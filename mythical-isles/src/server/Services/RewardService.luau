@@ -112,6 +112,17 @@ function RewardService.rollDrops(player: Player, tbl, label: string, opts)
 	end
 	local mults = S.LuckService.mults(player)
 	local results = DropLogic.roll(tbl, mults, RewardService.random, opts)
+	-- multiplicador de moedas da sequência de abates (StreakService); o extra volta em opts.bonusCoins
+	local coinMult = opts and opts.coinMult or 1
+	if coinMult > 1 then
+		for _, r in ipairs(results) do
+			if r.item == "coins" then
+				local extra = math.floor(r.amount * (coinMult - 1) + 0.5)
+				r.amount += extra
+				opts.bonusCoins = (opts.bonusCoins or 0) + extra
+			end
+		end
+	end
 	local granted = {}
 	for _, r in ipairs(results) do
 		if applyResult(player, data, r, label) then

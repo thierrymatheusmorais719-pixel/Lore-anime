@@ -173,6 +173,18 @@ async function main() {
         inner.style.background = gradCss(it.gr, it.tc, 1 - it.tt);
         inner.style.webkitBackgroundClip = 'text';
         inner.style.color = 'transparent';
+        // com background-clip:text o navegador pinta o text-shadow/text-stroke POR CIMA do degradê (no Roblox o
+        // contorno fica por baixo): o contorno vira drop-shadow, que segue o alfa do texto já recortado
+        let oc = null, ow = 1;
+        if (it.st && it.st.mode === 'Contextual' && it.st.t < 1) { oc = rgb(it.st.c, 1 - it.st.t); ow = it.st.th; }
+        else if (it.tst < 1) { oc = rgb(it.tsk, 1 - it.tst); ow = 1; }
+        inner.style.webkitTextStroke = '';
+        inner.style.textShadow = '';
+        if (oc) {
+          const d = [];
+          for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) d.push(`drop-shadow(${dx * ow}px ${dy * ow}px 0 ${oc})`);
+          inner.style.filter = d.join(' ');
+        }
       }
       t.appendChild(inner);
       stage.appendChild(t);

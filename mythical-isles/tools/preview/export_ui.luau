@@ -437,6 +437,27 @@ do
 	snapshot("cutin") -- (o snapshot já espera 20 quadros: a faixa está parada no meio)
 	frames(60)
 end
+-- sequência de abates (Frenesi): x20 acabando de chegar ao IMPARÁVEL (contador, chamada no centro, bordas)
+do
+	local Push3 = game:GetService("ReplicatedStorage"):FindFirstChild("Remotes"):FindFirstChild("Push")
+	local Streak = require(__proxy("Shared/Config/Streak"))
+	for n = 2, 20 do
+		local idx, info = 0, nil
+		for i, t in ipairs(Streak.Tiers) do
+			if n >= t.at then
+				idx, info = i, t
+			end
+		end
+		local nt = Streak.Tiers[idx + 1]
+		Push3:FireClient(lp, "Streak", { count = n, tier = idx, label = info and info.label, up = info ~= nil and info.at == n, coins = info and info.coins or 1,
+			xp = info and info.xp or 1, window = info and info.window or Streak.window, nextAt = nt and nt.at, best = n })
+		frames(n == 20 and 0 or 4)
+	end
+	snapshot("streak")
+	Push3:FireClient(lp, "StreakEnd", { count = 20, bonusCoins = 1840, record = true })
+	snapshot("streak_end")
+	frames(150)
+end
 -- cinemática de entrada de boss (barras, nome e título)
 do
 	local Push2 = game:GetService("ReplicatedStorage"):FindFirstChild("Remotes"):FindFirstChild("Push")

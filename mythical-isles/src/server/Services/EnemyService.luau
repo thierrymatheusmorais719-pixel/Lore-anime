@@ -566,12 +566,21 @@ function EnemyService.onDeath(e, killer: Player?)
 					S.QuestService.checkCollection(player)
 				end
 				data.stats.kills += 1
-				S.RewardService.rollDrops(player, e.id, e.name, { worldIndex = w and w.index or 1 })
+				-- sequência de abates: só o jogador que deu o golpe final soma (e não com a Estrela Errante)
+				local coinMult, xpMult = 1, 1
+				if killer == player and not e.passive and S.StreakService then
+					coinMult, xpMult = S.StreakService.onKill(player)
+				end
+				local dropOpts = { worldIndex = w and w.index or 1, coinMult = coinMult }
+				S.RewardService.rollDrops(player, e.id, e.name, dropOpts)
+				if S.StreakService and dropOpts.bonusCoins then
+					S.StreakService.addBonus(player, dropOpts.bonusCoins)
+				end
 				S.QuestService.event(player, { type = "defeat_enemy", target = e.id, world = e.world })
 				local xp = {}
 				local byPet = e.pets[userId] or {}
 				for _, st in ipairs(S.PetService.team(player)) do
-					xp[st.uid] = byPet[st.uid] and e.cfg.xp or math.floor(e.cfg.xp * 0.3)
+					xp[st.uid] = math.floor((byPet[st.uid] and e.cfg.xp or e.cfg.xp * 0.3) * xpMult)
 				end
 				S.PetService.grantXp(player, xp)
 			end

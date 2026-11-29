@@ -28,7 +28,7 @@ SIM.run(0.5)
 check("servidor inicia sem erros", #SIM.errors == 0, SIM.errors[1])
 
 local S = {}
-for _, n in ipairs({ "DataService", "LuckService", "PetService", "CombatService", "EnemyService", "BossService", "WorldService", "EggService", "ExplorationService", "QuestService" }) do
+for _, n in ipairs({ "DataService", "LuckService", "PetService", "CombatService", "EnemyService", "BossService", "WorldService", "EggService", "ExplorationService", "QuestService", "StreakService" }) do
 	S[n] = require(__proxy("Server/Services/" .. n))
 end
 local Entities = require(__proxy("Server/Services/Entities"))
@@ -2717,6 +2717,45 @@ do
 	Push:FireClient(lp, "OpenUnlock", { world = "sky" })
 	frames(400)
 	check("cliente processa toasts, drops, anúncios, fases e vitórias", #SIM.errors == before, SIM.errors[before + 1])
+	-- SEQUÊNCIA DE ABATES (Frenesi): abates reais seguidos somam no servidor, o 5º dá o patamar com bônus de moedas,
+	-- o cliente mostra contador e chamada, e a sequência acaba sozinha depois da janela (recorde salvo)
+	;(function()
+		local SS = S.StreakService
+		local SH = require(__proxy("Client/Controllers/StreakHUD"))
+		local Streak = require(__proxy("Shared/Config/Streak"))
+		local data = S.DataService.get(lp)
+		local before2 = #SIM.errors
+		frames(60 * (Streak.window + 1)) -- começa sem sequência
+		local foes = {}
+		for _, e in ipairs(S.EnemyService.activeList()) do
+			if #foes < 6 and e.alive and not e.passive and not e.summoner and e.world == "verdant" then
+				table.insert(foes, e)
+			end
+		end
+		local coins0 = data.coins
+		local sawCallout = false
+		local pgui = lp:FindFirstChild("PlayerGui")
+		local gui = pgui and pgui:FindFirstChild("StreakHUD")
+		for i, e in ipairs(foes) do
+			S.CombatService.damageEntity(e, 1e9, { player = lp, kind = "player" })
+			frames(20)
+			if i == Streak.Tiers[1].at and gui and gui:FindFirstChild("Callout") then
+				sawCallout = true
+			end
+		end
+		local st = SS.state(lp)
+		local counter = gui and gui:FindFirstChild("Counter")
+		check("Frenesi — 6 abates seguidos: servidor conta 6, cliente mostra x6 no patamar 1 com a chamada",
+			#foes == 6 and st.count == 6 and SH._state.count == 6 and SH._state.tier == 1 and counter and counter.Visible and sawCallout
+				and counter:FindFirstChild("Count").Text == "x6",
+			string.format("%d inimigos, servidor %d, cliente %d (patamar %d), chamada %s", #foes, st.count, SH._state.count, SH._state.tier, tostring(sawCallout)))
+		check("Frenesi — bônus de moedas do patamar entra no perfil", st.bonusCoins > 0 and data.coins > coins0,
+			string.format("bônus %d, moedas %d → %d", st.bonusCoins, coins0, data.coins))
+		frames(60 * (Streak.window + 1))
+		check("Frenesi — a sequência acaba sozinha depois da janela e o recorde fica salvo",
+			st.count == 0 and not SH._state.active and data.stats.bestStreak >= 6 and #SIM.errors == before2,
+			string.format("servidor %d, cliente ativo %s, recorde %s, erro %s", st.count, tostring(SH._state.active), tostring(data.stats.bestStreak), tostring(SIM.errors[before2 + 1])))
+	end)()
 	-- ÁRVORE-SANTUÁRIO (Verdant Haven): escala, caminhos que dá para andar, elevador de seiva, baús e runas
 	local function sanctuaryChecks()
 		local WS = require(__proxy("Server/Services/WorldService"))
