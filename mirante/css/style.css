@@ -1,0 +1,74 @@
+/* Paleta do pôr do sol para "Colapso no Mirante de Vidro" (estende ../css/style.css) */
+body.mirante {
+  --gold: #ff9a3c;
+  --gold-soft: #ffd9b0;
+  --cyan: #8ff3ff;
+  --violet: #c99bff;
+}
+
+body.mirante #flash {
+  background: radial-gradient(circle at 50% 50%, #ffffff 0%, #f4fbff 50%, #bfefff 100%);
+}
+
+body.mirante #title-card {
+  text-shadow: 0 0 18px rgba(255, 120, 40, .8), 0 0 50px rgba(120, 220, 255, .35);
+}
+body.mirante .title-main {
+  font-style: italic;
+  letter-spacing: .06em;
+  background: linear-gradient(180deg, #ffffff 0%, #ffd7a0 45%, #ff6a2a 100%);
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+  transform: skewX(-8deg);
+}
+.title-sub2 {
+  font-size: clamp(16px, 2.4vw, 34px);
+  letter-spacing: .35em;
+  text-transform: uppercase;
+  color: #e9f9ff;
+  margin-top: .2em;
+  text-shadow: 0 0 14px rgba(143, 243, 255, .8);
+}
+
+#end-card {
+  position: absolute;
+  right: 7vw;
+  bottom: calc(var(--letterbox) + 6vh);
+  z-index: 7;
+  text-align: right;
+  pointer-events: none;
+  opacity: 0;
+  transform: translateX(30px);
+  transition: opacity 1s ease, transform 1.6s cubic-bezier(.2,.8,.2,1);
+}
+#end-card.show { opacity: 1; transform: translateX(0); }
+.end-main {
+  font-size: clamp(34px, 5.5vw, 84px);
+  font-weight: 900;
+  font-style: italic;
+  letter-spacing: .08em;
+  color: #fff;
+  text-shadow: 0 0 20px rgba(255, 140, 60, .9);
+}
+.end-main span { color: var(--cyan); text-shadow: 0 0 20px rgba(143, 243, 255, .9); }
+.end-sub {
+  font-size: clamp(13px, 1.4vw, 20px);
+  letter-spacing: .5em;
+  color: var(--gold-soft);
+  text-transform: uppercase;
+}
+
+body.mirante #start {
+  background: radial-gradient(ellipse at 50% 70%, #5a1f3a 0%, #1a0d24 55%, #05030b 100%);
+}
+body.mirante #start h1 {
+  font-style: italic;
+  background: linear-gradient(180deg, #ffffff, #ffc48a 50%, #ff5a2a);
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+  filter: drop-shadow(0 0 24px rgba(255, 120, 40, .55));
+}
+body.mirante #start-btn {
+  background: linear-gradient(180deg, #e9fdff, #8ff3ff);
+  color: #04131a;
+  box-shadow: 0 0 30px rgba(143, 243, 255, .6);
+}
+body.mirante #start-btn:hover { box-shadow: 0 0 50px rgba(143, 243, 255, .9); }

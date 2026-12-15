@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Colapso no Mirante de Vidro</title>
+  <link rel="icon" href="data:," />
+  <link rel="stylesheet" href="../css/style.css" />
+  <link rel="stylesheet" href="css/style.css" />
+  <!-- Three.js r160 incluído localmente em ../vendor/ (funciona offline). -->
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "../vendor/three/build/three.module.js",
+      "three/addons/": "../vendor/three/examples/jsm/"
+    }
+  }
+  </script>
+  <script>
+    window.addEventListener('load', function () {
+      setTimeout(function () {
+        if (window.__MIRANTE_READY__) return;
+        var el = document.getElementById('error');
+        el.textContent = location.protocol === 'file:'
+          ? 'Os módulos JavaScript não carregam via file://.\nNa pasta RAIZ do projeto rode:\n  python3 -m http.server 8000\ne abra http://localhost:8000/mirante/'
+          : 'Não foi possível iniciar a cena. Abra o console (F12) para detalhes.';
+        el.hidden = false;
+        var l = document.getElementById('loading'); if (l) l.textContent = 'Falha ao carregar.';
+      }, 5000);
+    });
+  </script>
+</head>
+<body class="mirante">
+  <div id="stage">
+    <canvas id="scene"></canvas>
+    <div class="letterbox top"></div>
+    <div class="letterbox bottom"></div>
+    <div id="flash"></div>
+    <div id="fade"></div>
+
+    <div id="title-card">
+      <div class="title-sub">Episódio 07</div>
+      <div class="title-main">COLAPSO</div>
+      <div class="title-sub2">no Mirante de Vidro</div>
+    </div>
+    <div id="end-card">
+      <div class="end-main">KAEL <span>×</span> VEX</div>
+      <div class="end-sub">continua…</div>
+    </div>
+
+    <div id="hud">
+      <span id="hud-time">00.0s</span>
+      <span class="hud-keys">Espaço pausar · R reiniciar · ←/→ ±5 s · C câmera livre · M som · H ocultar</span>
+    </div>
+
+    <div id="start">
+      <div class="start-inner">
+        <div class="start-sub">uma cena de luta</div>
+        <h1>COLAPSO</h1>
+        <div class="start-sub2">no Mirante de Vidro</div>
+        <button id="start-btn" disabled>▶ Iniciar</button>
+        <label class="start-opt"><input type="checkbox" id="opt-sound" checked /> Som procedural</label>
+        <div id="loading">Carregando Three.js…</div>
+      </div>
+    </div>
+    <div id="error" hidden></div>
+  </div>
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>
