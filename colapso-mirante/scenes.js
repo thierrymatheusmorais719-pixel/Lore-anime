@@ -1109,5 +1109,5 @@
     },
   });
 
-  globalThis.SCN = { shots, cam, K, V, sm, win };
+  globalThis.SCN = { shots, cam, K, V, sm, win, runPose };
 })();

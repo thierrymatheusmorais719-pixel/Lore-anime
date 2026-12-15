@@ -6,7 +6,7 @@
   const { clamp, lerp } = U;
   const { C, cel, capsule, ribbon, glow, smoothPath, path, mk } = A;
 
-  const L = { thigh: 0.25, shin: 0.26, torso: 0.3, upper: 0.17, fore: 0.165, headR: 0.086 };
+  const L = { thigh: 0.28, shin: 0.29, torso: 0.31, upper: 0.18, fore: 0.17, headR: 0.068 };
 
   const PAL = {
     kael: {
@@ -85,7 +85,7 @@
   }
 
   // ------------------------------------------------------------ partes
-  const lw0 = (s) => Math.max(2, s * 0.009);
+  const lw0 = (s) => Math.max(1.6, s * 0.0055);
   /** Membro contínuo a→j→b (coxa+canela, braço+antebraço) com larguras w0,w1,w2. */
   function limbPath(c, a, j, b, w0, w1, w2) {
     const pts = [], ws = [];
@@ -233,7 +233,7 @@
    */
   function fighter(ctx, who, pose, x, y, s, f, opts = {}) {
     const { t = 0, wind = 0.6, windDir = -f, power = 0, dark = 0, rimA = 1 } = opts;
-    const pal = PAL[who];
+    const pal = opts.tone ? toned(PAL[who], opts.tone) : PAL[who];
     const R = rig(pose, x, y, s, f);
     const rim = rimA > 0 ? pal.rim : null;
     const lw = lw0(s);
@@ -279,6 +279,16 @@
     return R;
   }
   const PUPdark = (c) => mixDark(c, 0.35);
+  /** Contraluz: escurece a paleta inteira (menos a luz de borda, olhos e energia). */
+  const toneCache = {};
+  function toned(pal, k) {
+    const key = pal.eye + k.toFixed(2);
+    if (toneCache[key]) return toneCache[key];
+    const o = {};
+    for (const [n, c] of Object.entries(pal)) o[n] = ['rim', 'eye', 'energy'].includes(n) ? c : mixDark(c, k * (n === 'scarf' || n === 'scarfS' || n === 'trim' ? 0.5 : 0.85));
+    o.rim = '#ffb070';
+    return (toneCache[key] = o);
+  }
   function mixDark(col, k) {
     if (!col || col[0] !== '#') return col;
     const n = parseInt(col.slice(1), 16);
@@ -320,16 +330,16 @@
     const [nx, ny] = R.neck;
     const pts = [[nx - R.f * s * 0.02, ny + s * 0.02]];
     let px = pts[0][0], py = pts[0][1];
-    const n = 12;
+    const n = 16;
     for (let i = 1; i <= n; i++) {
       const k = i / n;
       const flap = Math.sin(t * 11 - i * 0.75) * (0.12 + k * 0.5) * wind;
       const droop = (1 - wind) * 1.2;
       const a = Math.atan2(Math.sin(flap) * 0.9 + droop + 0.08, windDir * Math.cos(flap));
-      px += Math.cos(a) * s * 0.07; py += Math.sin(a) * s * 0.07;
+      px += Math.cos(a) * s * 0.085; py += Math.sin(a) * s * 0.085;
       pts.push([px, py]);
     }
-    cel(ctx, (c) => ribbon(c, pts, s * 0.034, s * 0.022), { fill: pal.scarf, shade: pal.scarfS, off: [0, -s * 0.02], lw: lw0(s) });
+    cel(ctx, (c) => ribbon(c, pts, s * 0.03, s * 0.06), { fill: pal.scarf, shade: pal.scarfS, off: [s * 0.01, -s * 0.03], lit: '#ff7a5a', litOff: [-s * 0.006, s * 0.008], lw: lw0(s) });
     // segunda ponta, mais curta
     const pts2 = [pts[0]];
     px = pts[0][0]; py = pts[0][1];

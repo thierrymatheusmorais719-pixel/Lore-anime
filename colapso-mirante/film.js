@@ -32,6 +32,20 @@
       sx.filter = 'grayscale(1) contrast(6) brightness(1.6)'; sx.drawImage(cv, 0, 0); sx.filter = 'none';
       ctx.globalCompositeOperation = 'copy'; ctx.drawImage(scratch, 0, 0);
       ctx.globalCompositeOperation = 'source-over'; ctx.fillStyle = 'rgba(255,255,250,0.55)'; ctx.fillRect(0, 0, cv.width, cv.height);
+    } else if (mode === 'redbrush') {
+      // silhueta em tinta preta sobre vermelho + pinceladas diagonais
+      sx.filter = 'grayscale(1) contrast(12) brightness(1.15)'; sx.drawImage(cv, 0, 0); sx.filter = 'none';
+      ctx.globalCompositeOperation = 'copy'; ctx.drawImage(scratch, 0, 0);
+      ctx.globalCompositeOperation = 'multiply'; ctx.fillStyle = '#ff2a1f'; ctx.fillRect(0, 0, cv.width, cv.height);
+      ctx.globalCompositeOperation = 'source-over';
+      const k = cv.width / W, r = U.mulberry32(Math.floor(performance.now ? 7 : 7));
+      for (let i = 0; i < 70; i++) {
+        const x = r() * cv.width, y = r() * cv.height, L = (80 + r() * 420) * k, ang = -0.45 + (r() - 0.5) * 0.2;
+        ctx.save(); ctx.translate(x, y); ctx.rotate(ang);
+        ctx.fillStyle = r() > 0.25 ? 'rgba(20,4,8,0.85)' : 'rgba(255,120,100,0.7)';
+        ctx.beginPath(); ctx.moveTo(-L / 2, 0); ctx.quadraticCurveTo(0, -(4 + r() * 10) * k, L / 2, 0); ctx.quadraticCurveTo(0, (2 + r() * 6) * k, -L / 2, 0); ctx.fill();
+        ctx.restore();
+      }
     } else if (mode === 'hush') {
       sx.filter = 'grayscale(1) contrast(2.2) brightness(0.45)'; sx.drawImage(cv, 0, 0); sx.filter = 'none';
       ctx.globalCompositeOperation = 'copy'; ctx.drawImage(scratch, 0, 0);
@@ -72,6 +86,7 @@
       let ch = 0;
       for (const h of hits) if (t >= h && t < h + 0.3) ch = Math.max(ch, 1 - (t - h) / 0.3);
       chroma(ctx, ch);
+      if (s.paint) globalThis.PAINT.texture(ctx, 0.2);
       frameFx(ctx, s.post ? s.post(t) : null);
       // letterbox cinematográfico
       ctx.fillStyle = '#050508';
