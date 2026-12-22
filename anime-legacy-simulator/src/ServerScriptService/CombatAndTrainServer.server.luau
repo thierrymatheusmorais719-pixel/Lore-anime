@@ -15,6 +15,7 @@ local ServerStorage = game:GetService("ServerStorage")
 
 local GameConfig = require(ReplicatedStorage:WaitForChild("Modules"):WaitForChild("GameConfig"))
 local DataManager = require(script.Parent:WaitForChild("DataManager"))
+local EnemyRig = require(script.Parent:WaitForChild("EnemyRig"))
 
 local TrainRequest = DataManager.remote("TrainRequest", "RemoteEvent") :: RemoteEvent
 local AttackRequest = DataManager.remote("AttackRequest", "RemoteEvent") :: RemoteEvent
@@ -204,33 +205,26 @@ local function buildDummy(config: GameConfig.Enemy): Model
 	face.Name = "face"
 	face.Texture = "rbxasset://textures/face.png"
 	face.Parent = head
-	local limbs = {
-		{ "Left Arm", Vector3.new(-1.5, 0, 0), skin },
-		{ "Right Arm", Vector3.new(1.5, 0, 0), skin },
-		{ "Left Leg", Vector3.new(-0.5, -2, 0), config.BodyColor:Lerp(Color3.new(0, 0, 0), 0.35) },
-		{ "Right Leg", Vector3.new(0.5, -2, 0), config.BodyColor:Lerp(Color3.new(0, 0, 0), 0.35) },
+	local dark = config.BodyColor:Lerp(Color3.new(0, 0, 0), 0.35)
+	local limbs: { [string]: BasePart } = {
+		Head = head,
+		["Left Arm"] = part("Left Arm", Vector3.new(1, 2, 1), skin),
+		["Right Arm"] = part("Right Arm", Vector3.new(1, 2, 1), skin),
+		["Left Leg"] = part("Left Leg", Vector3.new(1, 2, 1), dark),
+		["Right Leg"] = part("Right Leg", Vector3.new(1, 2, 1), dark),
 	}
-	local function weld(a: BasePart, b: BasePart, offset: Vector3, jointName: string?)
-		b.CFrame = a.CFrame * CFrame.new(offset * s)
-		local w = Instance.new("Motor6D")
-		w.Name = jointName or (b.Name .. "Joint")
-		w.Part0 = a
-		w.Part1 = b
-		w.C0 = CFrame.new(offset * s)
-		w.Parent = a
-	end
 	root.CFrame = CFrame.new()
-	weld(root, torso, Vector3.zero)
-	weld(torso, head, Vector3.new(0, 1.5, 0), "Neck")
-	for _, l in ipairs(limbs) do
-		local p = part(l[1] :: string, Vector3.new(1, 2, 1), l[3] :: Color3)
-		weld(torso, p, l[2] :: Vector3)
+	torso.CFrame = CFrame.new()
+	for name, p in pairs(limbs) do
+		p.CFrame = EnemyRig.restCFrame(name, s)
 	end
+	EnemyRig.join(root, torso, limbs, s)
 	if config.IsBoss then
 		-- coroa do boss
 		local crown = part("Crown", Vector3.new(2.2, 0.5, 1.2), Color3.fromRGB(255, 200, 40))
 		crown.Material = Enum.Material.Neon
-		weld(head, crown, Vector3.new(0, 0.8, 0))
+		crown.CFrame = head.CFrame * CFrame.new(0, 0.8 * s, 0)
+		EnemyRig.attach(head, crown)
 	end
 	local hum = Instance.new("Humanoid")
 	hum.RigType = Enum.HumanoidRigType.R6
@@ -244,7 +238,7 @@ local function makeHealthGui(state: EnemyState)
 	local gui = Instance.new("BillboardGui")
 	gui.Name = "HealthGui"
 	gui.Size = UDim2.fromOffset(state.config.IsBoss and 260 or 150, state.config.IsBoss and 52 or 40)
-	gui.StudsOffset = Vector3.new(0, 3.2 * state.config.Scale + 1, 0)
+	gui.StudsOffset = Vector3.new(0, 4.1 * state.config.Scale + 0.6, 0)
 	gui.AlwaysOnTop = true
 	gui.MaxDistance = state.config.IsBoss and 250 or 90
 	gui.Adornee = state.root
@@ -302,9 +296,10 @@ local function spawnEnemy(spawnPart: BasePart, config: GameConfig.Enemy)
 	local template = templates and templates:FindFirstChild(config.Id)
 	local model: Model
 	if template and template:IsA("Model") and template:FindFirstChildOfClass("Humanoid") and template:FindFirstChild("HumanoidRootPart") then
-		model = template:Clone()
+		model = template:Clone() :: Model -- rig pronto (feito no Rig Builder)
 	else
-		model = buildDummy(config)
+		-- skin importada de modelos/<Id>.glb: o EnemyRig monta o personagem; sem skin, boneco de blocos
+		model = (template and EnemyRig.assemble(template, config.Scale)) or buildDummy(config)
 	end
 	model.Name = config.Id
 	local hum = model:FindFirstChildOfClass("Humanoid") :: Humanoid
@@ -387,6 +382,14 @@ local function enrage(state: EnemyState)
 			d.Color = d.Color:Lerp(Color3.fromRGB(255, 30, 30), 0.5)
 		end
 	end
+	-- skin com textura não muda de cor: o contorno vermelho mostra a fúria em qualquer modelo
+	local glow = Instance.new("Highlight")
+	glow.Name = "RageGlow"
+	glow.FillColor = Color3.fromRGB(255, 40, 20)
+	glow.FillTransparency = 0.75
+	glow.OutlineColor = Color3.fromRGB(255, 90, 40)
+	glow.DepthMode = Enum.HighlightDepthMode.Occluded
+	glow.Parent = state.model
 	local fire = Instance.new("Fire")
 	fire.Color = Color3.fromRGB(255, 60, 30)
 	fire.SecondaryColor = Color3.fromRGB(255, 200, 60)

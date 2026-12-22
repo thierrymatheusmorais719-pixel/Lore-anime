@@ -216,6 +216,10 @@ function C3.ToHex(c)
 end
 Color3 = {
 	new = c3,
+	fromHex = function(h)
+		h = string.gsub(h, "#", "")
+		return c3(tonumber(string.sub(h, 1, 2), 16) / 255, tonumber(string.sub(h, 3, 4), 16) / 255, tonumber(string.sub(h, 5, 6), 16) / 255)
+	end,
 	fromRGB = function(r, g, b)
 		return c3(r / 255, g / 255, b / 255)
 	end,
@@ -511,6 +515,11 @@ function Inst.Clone(self)
 	end
 	return root
 end
+function Inst.ClearAllChildren(self)
+	for _, c in ipairs(self:GetChildren()) do
+		c:Destroy()
+	end
+end
 function Inst.Destroy(self)
 	self.Parent = nil
 	rawset(self, "_destroyed", true)
@@ -620,6 +629,7 @@ local function solvedCFrames(m)
 	end
 	return parts, cfs
 end
+__MOCK_SOLVE = solvedCFrames -- usado pelos testes e pela prévia
 function Inst.GetBoundingBox(self)
 	local mn, mx = v3(math.huge, math.huge, math.huge), v3(-math.huge, -math.huge, -math.huge)
 	local parts, cfs = solvedCFrames(self)

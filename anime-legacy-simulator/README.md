@@ -30,6 +30,8 @@ Entrega em partes:
 - **Parte 3:** `DataManager`, `CombatAndTrainServer`, `GachaAndRebirthServer` (+ `MapBuilder`, mapa inicial opcional).
 - **Parte 4:** `ClientController` e o guia de montagem da HUD.
 
+![As cinco skins, modeladas no Blender](preview/12_skins.png)
+
 ![Prévia: Golpe Final com cut-in de anime, desperto](preview/09_golpe_final.png)
 
 | Golpe Final (visto de lado) | Arena do boss: aviso da pancada |
@@ -63,27 +65,31 @@ ReplicatedStorage
 └── Remotes                      (Folder — ver 1.2)
 
 ServerStorage
-└── EnemyTemplates               (Folder — OPCIONAL)
-    └── Bandido ...              (Model com Humanoid + HumanoidRootPart, nome = Id do inimigo)
+├── EnemyTemplates               (Folder — skins dos inimigos, importadas de modelos/; ver 1.5)
+│   └── Bandido, NinjaRenegado, CapitaoEspiritual, BossImperador
+└── PlayerSkins                  (Folder — OPCIONAL)
+    └── Heroi
 
 ServerScriptService
 ├── DataManager                  (ModuleScript — Parte 3)
 ├── CombatAndTrainServer         (Script — Parte 3)
 ├── GachaAndRebirthServer        (Script — Parte 3)
+├── EnemyRig                     (ModuleScript — monta as skins importadas: juntas, detalhes, Neon)
+├── PlayerSkin                   (Script — opcional: todos jogam com a skin Heroi)
 ├── LightingSetup                (Script — opcional: céu de fim de tarde, Bloom, SunRays, nuvens e oceano de Terrain)
 └── MapBuilder                   (Script — opcional: monta as 4 ilhas se Workspace.Islands não existir)
 
 StarterPlayer
 └── StarterPlayerScripts
-    └── ClientController         (LocalScript — Parte 4)
+    ├── ClientController         (LocalScript — Parte 4)
+    └── EnemyAnimator            (LocalScript — anima os inimigos: respiração, passada, pancada do boss)
 
 StarterGui
 └── MainHUD                      (ScreenGui — montagem na Parte 4)
 ```
 
-Sem modelo em `ServerStorage > EnemyTemplates`, o servidor monta sozinho um boneco simples (R6 de blocos) com o
-tamanho e a cor de `GameConfig.Enemies`. Para usar modelos próprios, crie um rig no **Avatar > Rig Builder**, dê a ele
-o nome do Id (por exemplo `Bandido`) e coloque na pasta.
+**Sem as skins importadas, os inimigos aparecem como bonecos de blocos.** Veja a seção 1.5. Também dá para usar um rig
+próprio: crie no **Avatar > Rig Builder**, dê a ele o nome do Id (por exemplo `Bandido`) e coloque na pasta.
 
 ### 1.2 Remotes: criar em `ReplicatedStorage > Remotes`
 
@@ -143,6 +149,29 @@ Também é o servidor que cria o `leaderstats` (Ki, Ienes, Rebirths), com os nú
    `LightingSetup` não consegue fazer isso. Com `Future`, as lanternas, braseiros e cristais iluminam o chão.
 4. Em **Workspace**, deixe `StreamingEnabled` desligado nesta base. Os inimigos e portais precisam existir no cliente
    para a mira e o Auto-Farm. Com streaming ligado, as partes longe do jogador não chegam ao cliente.
+
+### 1.5 Skins (modelos 3D)
+
+A pasta [`modelos/`](modelos) tem cinco personagens originais feitos no Blender, com a textura dentro do arquivo:
+
+| Arquivo | Quem é | Onde colocar no Studio |
+|---|---|---|
+| `Bandido.glb` | inimigo da Vila | `ServerStorage > EnemyTemplates` |
+| `NinjaRenegado.glb` | inimigo da Floresta | `ServerStorage > EnemyTemplates` |
+| `CapitaoEspiritual.glb` | inimigo do Templo | `ServerStorage > EnemyTemplates` |
+| `BossImperador.glb` | boss do Palácio | `ServerStorage > EnemyTemplates` |
+| `Heroi.glb` | jogador (opcional) | `ServerStorage > PlayerSkins` |
+
+Para cada arquivo:
+1. No Studio, abra **Import 3D** e escolha o `.glb`. Mantenha as malhas separadas (não use "Merge Meshes" nem importe
+   como uma malha só) e deixe o tipo de rig em **No Rig**.
+2. Confira se o Model tem o nome do arquivo (por exemplo `Bandido`) e arraste-o para a pasta da tabela.
+
+Não é preciso criar juntas, Humanoid nem ajustar tamanho ou direção: o `EnemyRig` faz isso ao iniciar o jogo, usando a
+malha `Raiz` como referência. Se faltar alguma malha, ele avisa no Output e usa o boneco de blocos.
+
+Para mudar o visual, edite [`tools/blender/skins.py`](tools/blender/skins.py) e rode `python tools/blender/build_skins.py`
+(precisa de `pip install bpy pillow`).
 
 ---
 
@@ -356,6 +385,8 @@ Ferramentas em [`tools/`](tools):
   - ilhas e portais;
   - salvamento, e o DataStore fora do ar;
   - a HUD do cliente.
+- `python3 tools/run_sim.py <luau> tools/sim_skins.luau`: 31 cenários das skins, com as medidas reais dos `.glb`: montagem
+  com o modelo girado ou em outra escala, skin incompleta, animação de andar e braços do boss na pancada.
 - `python3 tools/preview/make_preview.py <luau> <node_modules>`: gera as imagens de `preview/`. Precisa de
   three.js, das fontes do @fontsource e do Playwright.
 

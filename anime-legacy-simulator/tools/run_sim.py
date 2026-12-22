@@ -11,7 +11,7 @@ Monta um único arquivo Luau com:
 Uso: python3 tools/run_sim.py [caminho/do/luau] [cenario.luau]
 O simulador NÃO é o Roblox: não há renderização, colisão real, rede, nem o motor de física.
 """
-import os, re, subprocess, sys, tempfile
+import json, os, re, struct, subprocess, sys, tempfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 SRC = os.path.join(HERE, "..", "src")
@@ -22,6 +22,26 @@ def wrap(path):
     code = re.sub(r"^--!\w+\s*$", "", code, flags=re.M)
     code = re.sub(r"\bexport type\b", "type", code)
     return "function(script)\n" + ENV + code + "\nend"
+
+def skins_lua():
+    """nome, centro e tamanho de cada malha dos modelos/*.glb (lidos do próprio arquivo)"""
+    folder, out = os.path.join(HERE, "..", "modelos"), []
+    for f in sorted(os.listdir(folder)) if os.path.isdir(folder) else []:
+        if not f.endswith(".glb"):
+            continue
+        raw = open(os.path.join(folder, f), "rb").read()
+        g = json.loads(raw[20:20 + struct.unpack("<I", raw[12:16])[0]])
+        rows = []
+        for n in g["nodes"]:
+            if "mesh" in n:
+                acc = [g["accessors"][p["attributes"]["POSITION"]] for p in g["meshes"][n["mesh"]]["primitives"]]
+                lo = [min(a["min"][i] for a in acc) for i in range(3)]
+                hi = [max(a["max"][i] for a in acc) for i in range(3)]
+                t = n.get("translation", [0, 0, 0])
+                assert not {"rotation", "scale", "matrix"} & set(n), (f, n["name"])
+                rows.append('{"%s",%s}' % (n["name"], ",".join("%.5f" % v for v in [t[i] + (lo[i] + hi[i]) / 2 for i in range(3)] + [hi[i] - lo[i] for i in range(3)])))
+        out.append("%s={%s}" % (f[:-4], ",".join(rows)))
+    return "SIM.skins = {" + ",\n".join(out) + "}"
 
 def main():
     args = sys.argv[1:]
@@ -48,6 +68,7 @@ def main():
     for f in sorted(os.listdir(sps)):
         if f.endswith(".client.luau"):
             tree.append('table.insert(GAME.client, SIM.script(nil, "LocalScript", "%s", %s))' % (f[:-len(".client.luau")], wrap(os.path.join(sps, f))))
+    parts.append(skins_lua())
     parts.append("\n".join(tree))
     parts.append(ENV + open(scenario, encoding="utf-8").read())
     with tempfile.NamedTemporaryFile("w", suffix=".luau", delete=False, encoding="utf-8") as fh:

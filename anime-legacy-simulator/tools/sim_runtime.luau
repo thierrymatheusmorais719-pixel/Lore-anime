@@ -488,7 +488,7 @@ local services = {
 	HttpService = HttpService, PathfindingService = PathfindingService, ReplicatedStorage = ReplicatedStorage, Workspace = workspace,
 	TweenService = service("TweenService"), Debris = service("Debris"), Lighting = service("Lighting"), SoundService = service("SoundService"),
 	ServerStorage = service("ServerStorage"), ServerScriptService = service("ServerScriptService"), UserInputService = service("UserInputService"),
-	StarterGui = service("StarterGui"),
+	StarterGui = service("StarterGui"), StarterPlayer = service("StarterPlayer"),
 	AssetService = services_AssetService,
 }
 function SIM.registerService(name, inst)
