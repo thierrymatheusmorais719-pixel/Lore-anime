@@ -5,6 +5,8 @@
 --   nascimento, perseguem jogadores próximos, morrem e renascem depois de RespawnTime.
 -- * Golpe (AttackRequest) e Skill em área (SkillRequest): distância, cooldown e dano calculados AQUI.
 -- * Auto-Farm: o servidor ataca o inimigo mais perto dentro do alcance; o cliente só anda até ele.
+-- * Combo (bônus de dano por acertos seguidos), Crítico (sorteado aqui), Energia + Despertar (tecla Q),
+--   Golpe Final (tecla R: raio em linha) e a pancada do boss com aviso. Tudo calculado no servidor.
 -- O cliente nunca diz quanto dano deu nem quanto Ki ganhou: ele só pede a ação.
 
 local Players = game:GetService("Players")
@@ -21,9 +23,61 @@ local SetAutoTrain = DataManager.remote("SetAutoTrain", "RemoteEvent") :: Remote
 local SetAutoFarm = DataManager.remote("SetAutoFarm", "RemoteEvent") :: RemoteEvent
 local DamageIndicator = DataManager.remote("DamageIndicator", "RemoteEvent") :: RemoteEvent
 local PowerEffect = DataManager.remote("PowerEffect", "RemoteEvent") :: RemoteEvent
+local AwakenRequest = DataManager.remote("AwakenRequest", "RemoteEvent") :: RemoteEvent
+local UltimateRequest = DataManager.remote("UltimateRequest", "RemoteEvent") :: RemoteEvent
+local Debris = game:GetService("Debris")
+local TweenService = game:GetService("TweenService")
+local rng = Random.new()
 
 local Training = GameConfig.Training
 local Combat = GameConfig.Combat
+local Awakening = GameConfig.Awakening
+local BossSlam = GameConfig.BossSlam
+
+--------------------------------------------------------------------------------
+-- ESTADO DE COMBATE POR JOGADOR (combo, energia, despertar, golpe final)
+-- Publicado em Attributes do Player para a HUD: Combo, Energy, Awakened, AwakenedUntil, UltimateReadyAt
+--------------------------------------------------------------------------------
+type Fighter = { combo: number, lastHitAt: number, energy: number, awakenUntil: number, ultReadyAt: number }
+local fighters: { [Player]: Fighter } = {}
+
+local function fighter(player: Player): Fighter
+	local f = fighters[player]
+	if not f then
+		f = { combo = 0, lastHitAt = 0, energy = 0, awakenUntil = 0, ultReadyAt = 0 }
+		fighters[player] = f
+	end
+	return f
+end
+
+local function isAwakened(player: Player): boolean
+	local f = fighters[player]
+	return f ~= nil and os.clock() < f.awakenUntil
+end
+
+-- Multiplicador do momento: combo (antes deste acerto) e despertar
+local function momentMultiplier(player: Player): number
+	local f = fighter(player)
+	local combo = (os.clock() - f.lastHitAt <= Combat.ComboWindow) and f.combo or 0
+	local bonus = math.min(combo * Combat.ComboBonusPerHit, Combat.ComboMaxBonus)
+	return (1 + bonus) * (isAwakened(player) and Awakening.DamageMultiplier or 1)
+end
+
+-- Registra uma ação que acertou: soma o combo e a energia (a energia não enche durante o despertar)
+local function registerHit(player: Player, energy: number)
+	local f = fighter(player)
+	local now = os.clock()
+	if now - f.lastHitAt > Combat.ComboWindow then
+		f.combo = 0
+	end
+	f.combo += 1
+	f.lastHitAt = now
+	player:SetAttribute("Combo", f.combo)
+	if not isAwakened(player) and energy > 0 then
+		f.energy = math.min(Awakening.MaxEnergy, f.energy + energy)
+		player:SetAttribute("Energy", f.energy)
+	end
+end
 
 --------------------------------------------------------------------------------
 -- UTILIDADES
@@ -62,7 +116,8 @@ local lastAutoTrain: { [Player]: number } = {}
 local function kiPerTrain(player: Player): number
 	local powerMult, rebirthMult = DataManager.multipliers(player)
 	local island = GameConfig.getIsland(currentIsland(player))
-	return Training.BaseKiPerTrain * powerMult * rebirthMult * (island and island.KiMultiplier or 1)
+	local awake = isAwakened(player) and Awakening.KiMultiplier or 1
+	return Training.BaseKiPerTrain * powerMult * rebirthMult * (island and island.KiMultiplier or 1) * awake
 end
 
 TrainRequest.OnServerEvent:Connect(function(player: Player)
@@ -106,6 +161,8 @@ type EnemyState = {
 	nextThink: number,
 	healthFill: Frame?,
 	healthText: TextLabel?,
+	nextSlam: number, -- (bosses) próxima pancada
+	enraged: boolean, -- (bosses) abaixo de 50% de vida
 }
 
 local enemiesFolder = workspace:FindFirstChild("Enemies")
@@ -279,6 +336,8 @@ local function spawnEnemy(spawnPart: BasePart, config: GameConfig.Enemy)
 		nextThink = 0,
 		healthFill = nil,
 		healthText = nil,
+		nextSlam = os.clock() + BossSlam.Interval,
+		enraged = false,
 	}
 	enemies[model] = state
 	makeHealthGui(state)
@@ -319,18 +378,45 @@ local function killEnemy(state: EnemyState)
 	end)
 end
 
--- Aplica dano de um jogador; devolve o dano dado.
-local function damageEnemy(player: Player, state: EnemyState, amount: number, isSkill: boolean): number
+local function enrage(state: EnemyState)
+	state.enraged = true
+	state.humanoid.WalkSpeed = state.config.WalkSpeed * 1.5
+	state.model:SetAttribute("Enraged", true)
+	for _, d in ipairs(state.model:GetDescendants()) do
+		if d:IsA("BasePart") and d.Name == "Torso" then
+			d.Color = d.Color:Lerp(Color3.fromRGB(255, 30, 30), 0.5)
+		end
+	end
+	local fire = Instance.new("Fire")
+	fire.Color = Color3.fromRGB(255, 60, 30)
+	fire.SecondaryColor = Color3.fromRGB(255, 200, 60)
+	fire.Size = 6 * state.config.Scale
+	fire.Heat = 12
+	fire.Parent = state.root
+	PowerEffect:FireAllClients(nil, "", "BossRage", state.root.Position)
+	DataManager.notifyAll(state.config.Name .. " está ENFURECIDO!", Color3.fromRGB(255, 70, 50))
+end
+
+-- Aplica dano de um jogador; `kind` = "hit" | "skill" | "ult". Devolve o dano dado.
+-- O crítico é sorteado aqui (o cliente só recebe o resultado para desenhar o número).
+local function damageEnemy(player: Player, state: EnemyState, amount: number, kind: string): number
 	if not state.alive or amount <= 0 then
 		return 0
 	end
+	local crit = rng:NextNumber() < Combat.CritChance
+	if crit then
+		amount = math.min(amount * Combat.CritMultiplier, Combat.MaxDamagePerHit)
+	end
+	amount = math.floor(amount)
 	local dealt = math.min(amount, state.health)
 	state.health -= dealt
 	state.damageBy[player] = (state.damageBy[player] or 0) + dealt
 	updateHealthGui(state)
-	DamageIndicator:FireClient(player, state.root.Position + Vector3.new(0, 2 * state.config.Scale, 0), math.floor(amount), isSkill)
+	DamageIndicator:FireClient(player, state.root.Position + Vector3.new(0, 2 * state.config.Scale, 0), amount, kind, crit)
 	if state.health <= 0 then
 		killEnemy(state)
+	elseif state.config.IsBoss and not state.enraged and state.health < state.config.MaxHealth * 0.5 then
+		enrage(state)
 	end
 	return dealt
 end
@@ -422,7 +508,8 @@ local function tryAttack(player: Player, state: EnemyState): boolean
 		return false
 	end
 	lastAttack[player] = now
-	damageEnemy(player, state, hitDamage(player), false)
+	damageEnemy(player, state, hitDamage(player) * momentMultiplier(player), "hit")
+	registerHit(player, Awakening.EnergyPerHit)
 	PowerEffect:FireAllClients(player, "", "Hit", state.root.Position)
 	return true
 end
@@ -453,14 +540,145 @@ SkillRequest.OnServerEvent:Connect(function(player: Player)
 	end
 	skillReadyAt[player] = now + power.SkillCooldown
 	player:SetAttribute("SkillReadyAt", workspace:GetServerTimeNow() + power.SkillCooldown)
-	local dmg = math.clamp(math.floor(hitDamage(player) * power.SkillDamageMultiplier), 1, Combat.MaxDamagePerHit)
+	local dmg = math.clamp(hitDamage(player) * power.SkillDamageMultiplier * momentMultiplier(player), 1, Combat.MaxDamagePerHit)
+	local hits = 0
 	for _, state in pairs(enemies) do
 		if state.alive and inRange(root, state, power.SkillRadius) then
-			damageEnemy(player, state, dmg, true)
+			damageEnemy(player, state, dmg, "skill")
+			hits += 1
 		end
+	end
+	if hits > 0 then
+		registerHit(player, Awakening.EnergyPerSkillHit * hits)
 	end
 	PowerEffect:FireAllClients(player, power.Id, "Skill", root.Position)
 end)
+
+--------------------------------------------------------------------------------
+-- DESPERTAR (Q) e GOLPE FINAL (R)
+--------------------------------------------------------------------------------
+AwakenRequest.OnServerEvent:Connect(function(player: Player)
+	local data = DataManager.get(player)
+	local root = rootOf(player)
+	if not data or not root then
+		return
+	end
+	local f = fighter(player)
+	if isAwakened(player) or f.energy < Awakening.MaxEnergy then
+		return -- energia não está cheia (o cliente não decide isso)
+	end
+	f.energy = 0
+	f.awakenUntil = os.clock() + Awakening.Duration
+	player:SetAttribute("Energy", 0)
+	player:SetAttribute("AwakenedUntil", workspace:GetServerTimeNow() + Awakening.Duration)
+	player:SetAttribute("Awakened", true) -- o GachaAndRebirthServer deixa a aura mais forte
+	PowerEffect:FireAllClients(player, data.EquippedPower, "Awaken", root.Position)
+end)
+
+local function validDirection(dir: any, root: BasePart): Vector3
+	if typeof(dir) == "Vector3" then
+		local flat = Vector3.new(dir.X, 0, dir.Z)
+		local m = flat.Magnitude
+		if m == m and m > 0.05 and m < 1e6 then
+			return flat.Unit
+		end
+	end
+	local look = root.CFrame.LookVector
+	return Vector3.new(look.X, 0, look.Z).Unit
+end
+
+UltimateRequest.OnServerEvent:Connect(function(player: Player, dir: any)
+	local data = DataManager.get(player)
+	local root = rootOf(player)
+	if not data or not root then
+		return
+	end
+	local power = GameConfig.getPower(data.EquippedPower)
+	if not power then
+		return
+	end
+	local f = fighter(player)
+	local now = os.clock()
+	if now < f.ultReadyAt then
+		return
+	end
+	local cooldown = power.UltimateCooldown * (isAwakened(player) and Awakening.UltimateCooldownMultiplier or 1)
+	f.ultReadyAt = now + cooldown
+	player:SetAttribute("UltimateReadyAt", workspace:GetServerTimeNow() + cooldown)
+	local direction = validDirection(dir, root)
+	local origin = root.Position
+	local dmg = math.clamp(hitDamage(player) * power.UltimateDamageMultiplier * momentMultiplier(player), 1, Combat.MaxDamagePerHit)
+	local hits = 0
+	for _, state in pairs(enemies) do
+		if state.alive then
+			local rel = state.root.Position - origin
+			local flat = Vector3.new(rel.X, 0, rel.Z)
+			local along = flat:Dot(direction)
+			local side = (flat - direction * along).Magnitude
+			local pad = 2 * state.config.Scale
+			if along >= -pad and along <= power.UltimateLength + pad and side <= power.UltimateWidth / 2 + pad and math.abs(rel.Y) < 30 then
+				damageEnemy(player, state, dmg, "ult")
+				hits += 1
+			end
+		end
+	end
+	if hits > 0 then
+		registerHit(player, Awakening.EnergyPerSkillHit * hits)
+	end
+	PowerEffect:FireAllClients(player, power.Id, "Ultimate", origin, direction)
+end)
+
+--------------------------------------------------------------------------------
+-- PANCADA DO BOSS: círculo vermelho de aviso e depois uma onda que empurra (o empurrão é aplicado pelo
+-- cliente de cada jogador atingido, que é dono da física do próprio personagem)
+--------------------------------------------------------------------------------
+local bossFx = Instance.new("Folder")
+bossFx.Name = "BossFx"
+bossFx.Parent = workspace
+
+local function bossSlam(state: EnemyState)
+	local pos = state.root.Position
+	local groundY = pos.Y - 3 * state.config.Scale
+	local radius = BossSlam.Radius * (state.enraged and 1.25 or 1)
+	local ring = Instance.new("Part")
+	ring.Name = "SlamWarning"
+	ring.Anchored = true
+	ring.CanCollide = false
+	ring.CanQuery = false
+	ring.CanTouch = false
+	ring.Shape = Enum.PartType.Cylinder
+	ring.Material = Enum.Material.Neon
+	ring.Color = Color3.fromRGB(255, 40, 40)
+	ring.Transparency = 0.55
+	ring.Size = Vector3.new(0.3, 2, 2)
+	ring.CFrame = CFrame.new(pos.X, groundY + 0.6, pos.Z) * CFrame.Angles(0, 0, math.rad(90))
+	ring.Parent = bossFx
+	TweenService:Create(ring, TweenInfo.new(BossSlam.Warning, Enum.EasingStyle.Linear), { Size = Vector3.new(0.3, radius * 2, radius * 2) }):Play()
+	Debris:AddItem(ring, BossSlam.Warning + 0.1)
+	state.humanoid:MoveTo(state.root.Position) -- para enquanto carrega
+	task.delay(BossSlam.Warning, function()
+		if not state.alive then
+			return
+		end
+		PowerEffect:FireAllClients(nil, "", "BossSlam", Vector3.new(pos.X, groundY, pos.Z), Vector3.new(radius, BossSlam.Knockback, 0))
+	end)
+end
+
+local function thinkBoss(state: EnemyState, now: number)
+	if now < state.nextSlam then
+		return
+	end
+	local interval = BossSlam.Interval * (state.enraged and 0.6 or 1)
+	for _, player in ipairs(Players:GetPlayers()) do
+		local root = rootOf(player)
+		if root and (root.Position - state.root.Position).Magnitude < BossSlam.Radius + 12 then
+			state.nextSlam = now + interval
+			bossSlam(state)
+			return
+		end
+	end
+	state.nextSlam = now + 1
+end
 
 --------------------------------------------------------------------------------
 -- LAÇOS: IA dos inimigos, Auto-Train e Auto-Farm
@@ -488,6 +706,19 @@ task.spawn(function()
 		for _, state in pairs(enemies) do
 			if state.alive then
 				thinkEnemy(state, now)
+				if state.config.IsBoss then
+					thinkBoss(state, now)
+				end
+			end
+		end
+		-- combo zera sem acertos; despertar acaba no tempo
+		for player, f in pairs(fighters) do
+			if f.combo > 0 and now - f.lastHitAt > Combat.ComboWindow then
+				f.combo = 0
+				player:SetAttribute("Combo", 0)
+			end
+			if player:GetAttribute("Awakened") == true and now >= f.awakenUntil then
+				player:SetAttribute("Awakened", false)
 			end
 		end
 		for _, player in ipairs(Players:GetPlayers()) do
@@ -515,6 +746,7 @@ Players.PlayerRemoving:Connect(function(player)
 	lastAttack[player] = nil
 	lastAutoFarm[player] = nil
 	skillReadyAt[player] = nil
+	fighters[player] = nil
 	for _, state in pairs(enemies) do
 		state.damageBy[player] = nil
 	end

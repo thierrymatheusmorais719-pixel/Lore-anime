@@ -1,6 +1,7 @@
 --!strict
 -- ClientController (LocalScript) — StarterPlayer > StarterPlayerScripts > ClientController
--- Entrada do jogador (clique = golpe, E/F = Skill, botões da HUD) e todo o "juice" visual LOCAL:
+-- Entrada do jogador (clique = golpe, E/F = Skill, R = Golpe Final, Q = Despertar, botões da HUD) e todo o
+-- "juice" visual LOCAL: raio do golpe final, cut-in de anime, flash, tinta de tela no Despertar, combo, críticos,
 -- números de dano flutuantes, tremor de câmera, sons, efeitos de Skill/aura, roleta do Gacha e avisos.
 -- O cliente só PEDE ações ao servidor; Ki, Ienes, dano e sorteios são decididos lá.
 --
@@ -38,6 +39,8 @@ local Notify = remote("Notify") :: RemoteEvent
 local SpinGacha = remote("SpinGacha") :: RemoteFunction
 local RequestRebirth = remote("RequestRebirth") :: RemoteFunction
 local UnlockIsland = remote("UnlockIsland") :: RemoteFunction
+local AwakenRequest = remote("AwakenRequest") :: RemoteEvent
+local UltimateRequest = remote("UltimateRequest") :: RemoteEvent
 
 --------------------------------------------------------------------------------
 -- ESTILO
@@ -305,6 +308,118 @@ if not skillName then
 		Font = FONT, Text = "", TextXAlignment = Enum.TextXAlignment.Right, ZIndex = 4, Parent = gui })
 end
 
+if skillName then
+	skillName.Size = UDim2.fromOffset(380, 22)
+	skillName.Position = UDim2.new(1, -24, 1, -128)
+end
+
+-- botão do Golpe Final (R), à esquerda da Skill
+local ultButton = find("UltimateButton") :: TextButton?
+if not ultButton then
+	local b = button("UltimateButton", "R", C.orange, UDim2.fromOffset(84, 84), gui)
+	b.AnchorPoint = Vector2.new(1, 1)
+	b.Position = UDim2.new(1, -132, 1, -30)
+	;(b:FindFirstChildOfClass("UICorner") :: UICorner).CornerRadius = UDim.new(0.5, 0)
+	;(b:FindFirstChildOfClass("UITextSizeConstraint") :: UITextSizeConstraint).MaxTextSize = 36
+	local f = Instance.new("Frame")
+	f.Name = "Cooldown"
+	f.AnchorPoint = Vector2.new(0, 1)
+	f.Position = UDim2.fromScale(0, 1)
+	f.Size = UDim2.fromScale(1, 0)
+	f.BackgroundColor3 = Color3.new(0, 0, 0)
+	f.BackgroundTransparency = 0.45
+	f.ZIndex = 3
+	corner(f, 38)
+	f.Parent = b
+	ultButton = b
+end
+local ult = ultButton :: TextButton
+local ultShade = ult:FindFirstChild("Cooldown") :: Frame?
+
+-- barra de energia = botão do Despertar (Q)
+local awakenButton = find("AwakenButton") :: TextButton?
+if not awakenButton then
+	local b = Instance.new("TextButton")
+	b.Name = "AwakenButton"
+	b.AnchorPoint = Vector2.new(1, 1)
+	b.Position = UDim2.new(1, -24, 1, -158)
+	b.Size = UDim2.fromOffset(260, 26)
+	b.BackgroundColor3 = C.panel
+	b.AutoButtonColor = false
+	b.Text = ""
+	corner(b, 13)
+	stroke(b, C.stroke, 3)
+	b.Parent = gui
+	local fill = Instance.new("Frame")
+	fill.Name = "Fill"
+	fill.Size = UDim2.fromScale(0, 1)
+	fill.BackgroundColor3 = Color3.fromRGB(255, 200, 60)
+	corner(fill, 13)
+	gradient(fill, Color3.new(1, 1, 1), Color3.fromRGB(200, 200, 200))
+	fill.Parent = b
+	local t = label({ Name = "Text", Size = UDim2.new(1, 0, 1, -6), Position = UDim2.fromOffset(0, 3), Text = "ENERGIA", Font = FONT, ZIndex = 3, Parent = b })
+	maxText(t, 18)
+	awakenButton = b
+end
+local awaken = awakenButton :: TextButton
+local energyFill = awaken:FindFirstChild("Fill") :: Frame
+local energyText = awaken:FindFirstChild("Text") :: TextLabel
+
+-- contador de combo (direita, meio da tela)
+local comboLabel = find("ComboLabel") :: TextLabel?
+local comboSub: TextLabel
+if not comboLabel then
+	local f = Instance.new("Frame")
+	f.Name = "ComboFrame"
+	f.AnchorPoint = Vector2.new(1, 0.5)
+	f.Position = UDim2.new(1, -36, 0.42, 0)
+	f.Size = UDim2.fromOffset(240, 120)
+	f.BackgroundTransparency = 1
+	f.Rotation = -6
+	f.Parent = gui
+	comboLabel = label({ Name = "ComboLabel", Size = UDim2.new(1, 0, 0, 78), Text = "", TextXAlignment = Enum.TextXAlignment.Right, Parent = f })
+	comboSub = label({ Name = "ComboSub", Position = UDim2.fromOffset(0, 76), Size = UDim2.new(1, 0, 0, 30), Text = "", TextXAlignment = Enum.TextXAlignment.Right, Parent = f })
+	local st = Instance.new("UIStroke")
+	st.Thickness = 4
+	st.Color = C.stroke
+	st.Parent = comboLabel
+else
+	comboSub = (comboLabel.Parent and comboLabel.Parent:FindFirstChild("ComboSub") or label({ Name = "ComboSub", Text = "", Parent = comboLabel })) :: TextLabel
+end
+local combo = comboLabel :: TextLabel
+
+-- flash de tela e borda colorida do Despertar
+local flash = Instance.new("Frame")
+flash.Name = "Flash"
+flash.Size = UDim2.fromScale(1, 1)
+flash.BackgroundColor3 = Color3.new(1, 1, 1)
+flash.BackgroundTransparency = 1
+flash.BorderSizePixel = 0
+flash.ZIndex = 50
+flash.Parent = gui
+local vignette = Instance.new("Frame")
+vignette.Name = "AwakenVignette"
+vignette.Size = UDim2.fromScale(1, 1)
+vignette.BackgroundTransparency = 1
+vignette.Visible = false
+vignette.ZIndex = 0
+vignette.Parent = gui
+for i, spec in ipairs({ { UDim2.new(1, 0, 0.22, 0), UDim2.fromScale(0, 0), 90 }, { UDim2.new(1, 0, 0.22, 0), UDim2.fromScale(0, 0.78), -90 },
+	{ UDim2.new(0.14, 0, 1, 0), UDim2.fromScale(0, 0), 0 }, { UDim2.new(0.14, 0, 1, 0), UDim2.fromScale(0.86, 0), 180 } }) do
+	local edge = Instance.new("Frame")
+	edge.Name = "Edge" .. i
+	edge.Size = spec[1]
+	edge.Position = spec[2]
+	edge.BorderSizePixel = 0
+	edge.BackgroundColor3 = Color3.new(1, 1, 1)
+	edge.ZIndex = 0
+	local g = Instance.new("UIGradient")
+	g.Rotation = spec[3]
+	g.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.35), NumberSequenceKeypoint.new(1, 1) })
+	g.Parent = edge
+	edge.Parent = vignette
+end
+
 -- aviso no topo
 local notifyLabel = find("NotifyLabel") :: TextLabel?
 if not notifyLabel then
@@ -455,21 +570,41 @@ local function anchorPart(pos: Vector3, life: number): Part
 	return p
 end
 
-DamageIndicator.OnClientEvent:Connect(function(pos: any, amount: any, isSkill: any)
+-- kind: "hit" | "skill" | "ult" (ou true/false da versão antiga); crit: golpe crítico sorteado pelo servidor
+local DMG_STYLE = {
+	hit = { prefix = "", color = Color3.fromRGB(255, 255, 255), w = 110, h = 40 },
+	skill = { prefix = "✦ ", color = Color3.fromRGB(255, 220, 80), w = 170, h = 60 },
+	ult = { prefix = "☄ ", color = Color3.fromRGB(120, 240, 255), w = 230, h = 78 },
+}
+DamageIndicator.OnClientEvent:Connect(function(pos: any, amount: any, kind: any, crit: any)
 	if typeof(pos) ~= "Vector3" or type(amount) ~= "number" then
 		return
 	end
-	local big = isSkill == true
+	if kind == true then
+		kind = "skill"
+	end
+	local style = DMG_STYLE[kind :: any] or DMG_STYLE.hit
+	local isCrit = crit == true
+	local big = style ~= DMG_STYLE.hit or isCrit
 	local anchor = anchorPart(pos + Vector3.new((math.random() - 0.5) * 3, math.random() * 1.5, (math.random() - 0.5) * 3), 1.2)
 	local bb = Instance.new("BillboardGui")
-	bb.Size = UDim2.fromOffset(big and 170 or 110, big and 60 or 40)
+	bb.Size = UDim2.fromOffset(style.w * (isCrit and 1.25 or 1), style.h * (isCrit and 1.35 or 1))
 	bb.AlwaysOnTop = true
 	bb.Adornee = anchor
 	bb.Parent = anchor
-	local t = label({ Size = UDim2.fromScale(1, 1), Text = (big and "✦ " or "") .. NumberFormat.short(amount),
-		TextColor3 = big and Color3.fromRGB(255, 220, 80) or Color3.fromRGB(255, 255, 255), Parent = bb })
+	local t = label({ Size = UDim2.fromScale(1, isCrit and 0.72 or 1), Position = UDim2.fromScale(0, isCrit and 0.28 or 0),
+		Text = style.prefix .. NumberFormat.short(amount) .. (isCrit and "!" or ""),
+		TextColor3 = isCrit and Color3.fromRGB(255, 70, 50) or style.color, Parent = bb })
+	if isCrit then
+		local tag = label({ Size = UDim2.fromScale(1, 0.32), Text = "CRÍTICO", TextColor3 = Color3.fromRGB(255, 220, 80), Parent = bb })
+		task.delay(0.55, function()
+			tween(tag, 0.4, { TextTransparency = 1, TextStrokeTransparency = 1 })
+		end)
+		playSound("Crit", 0.5)
+		shake(0.45, 0.1)
+	end
 	local sc = Instance.new("UIScale")
-	sc.Scale = big and 1.8 or 1.4
+	sc.Scale = big and 1.9 or 1.4
 	sc.Parent = t
 	tween(sc, 0.25, { Scale = 1 }, Enum.EasingStyle.Back)
 	tween(bb, 0.9, { StudsOffset = Vector3.new(0, 3, 0) })
@@ -549,7 +684,126 @@ local function pillar(pos: Vector3, color: Color3)
 	Debris:AddItem(p, 1.4)
 end
 
-PowerEffect.OnClientEvent:Connect(function(who: any, powerId: any, kind: any, pos: any)
+local function fxPart(shape: Enum.PartType, material: Enum.Material, color: Color3, size: Vector3, cf: CFrame, transparency: number): Part
+	local p = Instance.new("Part")
+	p.Anchored = true
+	p.CanCollide = false
+	p.CanQuery = false
+	p.CanTouch = false
+	p.CastShadow = false
+	p.Shape = shape
+	p.Material = material
+	p.Color = color
+	p.Size = size
+	p.CFrame = cf
+	p.Transparency = transparency
+	p.Parent = fxFolder
+	return p
+end
+
+local function screenFlash(color: Color3, strength: number)
+	flash.BackgroundColor3 = color
+	flash.BackgroundTransparency = 1 - strength
+	tween(flash, 0.45, { BackgroundTransparency = 1 })
+end
+
+-- Cut-in de anime: faixa inclinada atravessando a tela com o nome do golpe e linhas de velocidade
+local function cutIn(title: string, subtitle: string, color: Color3)
+	local band = Instance.new("Frame")
+	band.Name = "CutIn"
+	band.AnchorPoint = Vector2.new(0.5, 0.5)
+	band.Position = UDim2.fromScale(-0.6, 0.5)
+	band.Size = UDim2.new(1.4, 0, 0, 150)
+	band.Rotation = -5
+	band.BackgroundColor3 = color:Lerp(Color3.new(0, 0, 0), 0.55)
+	band.BorderSizePixel = 0
+	band.ZIndex = 40
+	band.ClipsDescendants = true
+	local g = Instance.new("UIGradient")
+	g.Color = ColorSequence.new(color:Lerp(Color3.new(0, 0, 0), 0.7), color)
+	g.Rotation = 0
+	g.Parent = band
+	for i = 1, 16 do
+		local line = Instance.new("Frame")
+		line.Name = "SpeedLine"
+		line.BackgroundColor3 = Color3.new(1, 1, 1)
+		line.BackgroundTransparency = 0.25 + math.random() * 0.5
+		line.BorderSizePixel = 0
+		line.Size = UDim2.new(0.12 + math.random() * 0.25, 0, 0, math.random(2, 5))
+		line.Position = UDim2.fromScale(math.random(), (i - 0.5) / 16)
+		line.ZIndex = 41
+		line.Parent = band
+		tween(line, 0.9, { Position = UDim2.fromScale(-0.5, line.Position.Y.Scale) }, Enum.EasingStyle.Linear)
+	end
+	local edgeTop = Instance.new("Frame")
+	edgeTop.Size = UDim2.new(1, 0, 0, 6)
+	edgeTop.BackgroundColor3 = Color3.new(1, 1, 1)
+	edgeTop.BorderSizePixel = 0
+	edgeTop.ZIndex = 42
+	edgeTop.Parent = band
+	local edgeBottom = edgeTop:Clone()
+	edgeBottom.Position = UDim2.new(0, 0, 1, -6)
+	edgeBottom.Parent = band
+	local t = label({ Name = "Title", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.42), Size = UDim2.new(0.55, 0, 0, 84),
+		Text = title, TextColor3 = Color3.new(1, 1, 1), ZIndex = 43, Parent = band })
+	local ts = Instance.new("UIStroke")
+	ts.Thickness = 5
+	ts.Color = color:Lerp(Color3.new(0, 0, 0), 0.6)
+	ts.Parent = t
+	label({ Name = "Subtitle", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.82), Size = UDim2.new(0.5, 0, 0, 30),
+		Text = subtitle, TextColor3 = color:Lerp(Color3.new(1, 1, 1), 0.6), Font = FONT_BODY, ZIndex = 43, Parent = band })
+	band.Parent = gui
+	tween(band, 0.18, { Position = UDim2.fromScale(0.5, 0.5) }, Enum.EasingStyle.Quart)
+	task.delay(0.95, function()
+		tween(band, 0.22, { Position = UDim2.fromScale(1.6, 0.5) }, Enum.EasingStyle.Quart, Enum.EasingDirection.In)
+	end)
+	Debris:AddItem(band, 1.3)
+end
+
+-- Golpe final: esfera carregando, raio (núcleo + casca), anéis ao longo do raio e explosão na ponta
+local function ultimateBeam(origin: Vector3, dir: Vector3, power: GameConfig.Power)
+	local start = origin + dir * 3 + Vector3.new(0, 0.5, 0)
+	local orb = fxPart(Enum.PartType.Ball, Enum.Material.Neon, power.SecondaryColor, Vector3.new(0.5, 0.5, 0.5), CFrame.new(start), 0)
+	tween(orb, 0.25, { Size = Vector3.new(5, 5, 5) }, Enum.EasingStyle.Back)
+	Debris:AddItem(orb, 1.2)
+	task.delay(0.25, function()
+		local L, W = power.UltimateLength, power.UltimateWidth
+		local mid = start + dir * (L / 2)
+		local axis = CFrame.lookAt(mid, mid + dir) * CFrame.Angles(0, math.rad(90), 0) -- eixo X do cilindro na direção do raio
+		local core = fxPart(Enum.PartType.Cylinder, Enum.Material.Neon, power.SecondaryColor, Vector3.new(L, W * 0.2, W * 0.2), axis, 0)
+		local shell = fxPart(Enum.PartType.Cylinder, Enum.Material.ForceField, power.AuraColor, Vector3.new(L, W * 0.3, W * 0.3), axis, 0)
+		local glow = fxPart(Enum.PartType.Cylinder, Enum.Material.Neon, power.AuraColor, Vector3.new(L, W * 0.55, W * 0.55), axis, 0.6)
+		tween(core, 0.12, { Size = Vector3.new(L, W * 0.45, W * 0.45) }, Enum.EasingStyle.Back)
+		tween(shell, 0.12, { Size = Vector3.new(L, W, W) }, Enum.EasingStyle.Back)
+		for i = 1, math.floor(L / 12) do
+			local ringCf = CFrame.lookAt(start + dir * (i * 12), start + dir * (i * 12 + 1)) * CFrame.Angles(0, math.rad(90), 0)
+			local ring = fxPart(Enum.PartType.Cylinder, Enum.Material.Neon, power.AuraColor, Vector3.new(0.4, W * 0.6, W * 0.6), ringCf, 0.2)
+			tween(ring, 0.5, { Size = Vector3.new(0.2, W * 1.8, W * 1.8), Transparency = 1 })
+			Debris:AddItem(ring, 0.55)
+		end
+		local tip = start + dir * L
+		shockwave(tip, power.AuraColor, W * 1.6, 0.6)
+		burst(tip, power.SecondaryColor, 50, 50)
+		burst(start, power.AuraColor, 30, 35)
+		tween(orb, 0.5, { Size = Vector3.new(9, 9, 9), Transparency = 1 })
+		task.delay(0.45, function()
+			for _, p in ipairs({ core, shell, glow }) do
+				tween(p, 0.35, { Size = Vector3.new(L, 0.1, 0.1), Transparency = 1 })
+			end
+		end)
+		for _, p in ipairs({ core, shell, glow }) do
+			Debris:AddItem(p, 0.9)
+		end
+	end)
+end
+
+-- tinta de tela local no Despertar (ColorCorrection na câmera só afeta este jogador)
+local awakenGrade = Instance.new("ColorCorrectionEffect")
+awakenGrade.Name = "AwakenGrade"
+awakenGrade.Enabled = false
+awakenGrade.Parent = camera
+
+PowerEffect.OnClientEvent:Connect(function(who: any, powerId: any, kind: any, pos: any, extra: any)
 	local mine = who == player
 	local power = type(powerId) == "string" and GameConfig.getPower(powerId) or nil
 	local color = power and power.AuraColor or Color3.fromRGB(255, 255, 255)
@@ -577,6 +831,52 @@ PowerEffect.OnClientEvent:Connect(function(who: any, powerId: any, kind: any, po
 		end
 	elseif kind == "Spin" and mine then
 		playSound("Spin", 0.6)
+	elseif kind == "Ultimate" and typeof(pos) == "Vector3" and typeof(extra) == "Vector3" and power then
+		ultimateBeam(pos, extra, power)
+		if mine then
+			local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
+			if root then
+				root.CFrame = CFrame.lookAt(root.Position, root.Position + extra)
+			end
+			cutIn(power.UltimateName, power.Name, color)
+			playSound("Ultimate", 0.9)
+			task.delay(0.25, function()
+				screenFlash(power.SecondaryColor, 0.55)
+				shake(1.6, 0.55)
+			end)
+		end
+	elseif kind == "Awaken" and typeof(pos) == "Vector3" and power then
+		pillar(pos, color)
+		shockwave(pos, color, 30, 0.8)
+		burst(pos, power.SecondaryColor, 60, 45)
+		if mine then
+			cutIn("DESPERTAR!", power.Name .. "  ·  dano x" .. GameConfig.Awakening.DamageMultiplier, color)
+			screenFlash(Color3.new(1, 1, 1), 0.8)
+			playSound("Awaken", 0.9)
+			shake(1.4, 0.6)
+		end
+	elseif kind == "BossSlam" and typeof(pos) == "Vector3" and typeof(extra) == "Vector3" then
+		local radius, force = extra.X, extra.Y
+		shockwave(pos + Vector3.new(0, 2.5, 0), Color3.fromRGB(255, 60, 40), radius, 0.5)
+		burst(pos + Vector3.new(0, 1, 0), Color3.fromRGB(255, 120, 60), 60, 60)
+		local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
+		if root then
+			local away = root.Position - pos
+			local flat = Vector3.new(away.X, 0, away.Z)
+			if flat.Magnitude <= radius then
+				-- o empurrão é aplicado aqui: o cliente é dono da física do próprio personagem
+				local d = flat.Magnitude > 0.1 and flat.Unit or Vector3.new(1, 0, 0)
+				root.AssemblyLinearVelocity = d * force + Vector3.new(0, 45, 0)
+				shake(1.5, 0.4)
+				screenFlash(Color3.fromRGB(255, 60, 40), 0.35)
+			elseif flat.Magnitude <= radius * 2.5 then
+				shake(0.6, 0.25)
+			end
+		end
+	elseif kind == "BossRage" and typeof(pos) == "Vector3" then
+		pillar(pos, Color3.fromRGB(255, 40, 30))
+		shockwave(pos, Color3.fromRGB(255, 40, 30), 40, 0.9)
+		shake(1, 0.5)
 	end
 end)
 
@@ -645,6 +945,46 @@ local function refreshIslands()
 	end
 end
 
+local lastCombo = 0
+local function refreshCombo()
+	local n = attr("Combo", 0) :: number
+	if n >= 2 then
+		local bonus = math.min(n * GameConfig.Combat.ComboBonusPerHit, GameConfig.Combat.ComboMaxBonus)
+		combo.Text = tostring(n) .. " HITS"
+		combo.TextColor3 = n >= 20 and Color3.fromRGB(255, 70, 200) or n >= 10 and Color3.fromRGB(255, 120, 40) or Color3.fromRGB(255, 230, 90)
+		comboSub.Text = string.format("COMBO  +%d%% dano", math.floor(bonus * 100 + 0.5))
+		combo.TextTransparency = 0
+		comboSub.TextTransparency = 0
+		if n > lastCombo then
+			pop(combo, n % 10 == 0 and 0.6 or 0.25)
+		end
+	elseif lastCombo >= 2 then
+		tween(combo, 0.3, { TextTransparency = 1 })
+		tween(comboSub, 0.3, { TextTransparency = 1 })
+	end
+	lastCombo = n
+end
+player:GetAttributeChangedSignal("Combo"):Connect(refreshCombo)
+combo.Text = ""
+comboSub.Text = ""
+
+local function refreshAwaken()
+	local awakened = attr("Awakened", false) == true
+	local power = GameConfig.getPower(attr("EquippedPower", GameConfig.DefaultPowerId) :: string)
+	local color = power and power.AuraColor or C.orange
+	vignette.Visible = awakened
+	for _, edgeFrame in ipairs(vignette:GetChildren()) do
+		if edgeFrame:IsA("Frame") then
+			edgeFrame.BackgroundColor3 = color
+		end
+	end
+	awakenGrade.Enabled = awakened
+	awakenGrade.TintColor = Color3.new(1, 1, 1):Lerp(color, 0.25)
+	awakenGrade.Saturation = 0.35
+	awakenGrade.Contrast = 0.15
+end
+player:GetAttributeChangedSignal("Awakened"):Connect(refreshAwaken)
+
 local function refresh()
 	local ki = attr("Ki", 0) :: number
 	local yen = attr("Yen", 0) :: number
@@ -661,7 +1001,7 @@ local function refresh()
 		if badge and rarity then
 			badge.BackgroundColor3 = rarity.Color
 		end
-		;(skillName :: TextLabel).Text = power.SkillName
+		;(skillName :: TextLabel).Text = "E  " .. power.SkillName .. "     R  " .. power.UltimateName
 	end
 	local cost = GameConfig.getRebirthCost(rebirths)
 	local frac = math.clamp(ki / cost, 0, 1)
@@ -694,6 +1034,29 @@ RunService.RenderStepped:Connect(function()
 	local frac = math.clamp(left / total, 0, 1)
 	;(skillShade :: Frame).Size = UDim2.fromScale(1, frac)
 	skill.Text = left > 0 and string.format("%.1f", left) or "E"
+	-- golpe final
+	local now = workspace:GetServerTimeNow()
+	local ultLeft = (attr("UltimateReadyAt", 0) :: number) - now
+	local ultTotal = (power and power.UltimateCooldown or 1) * (attr("Awakened", false) and GameConfig.Awakening.UltimateCooldownMultiplier or 1)
+	if ultShade then
+		ultShade.Size = UDim2.fromScale(1, math.clamp(ultLeft / ultTotal, 0, 1))
+	end
+	ult.Text = ultLeft > 0 and string.format("%d", math.ceil(ultLeft)) or "R"
+	-- energia / despertar
+	local color = power and power.AuraColor or C.orange
+	if attr("Awakened", false) == true then
+		local remain = math.max(0, (attr("AwakenedUntil", 0) :: number) - now)
+		energyFill.Size = UDim2.fromScale(math.clamp(remain / GameConfig.Awakening.Duration, 0, 1), 1)
+		energyFill.BackgroundColor3 = color
+		energyText.Text = string.format("DESPERTO  %ds", math.ceil(remain))
+	else
+		local e = attr("Energy", 0) :: number
+		local full = e >= GameConfig.Awakening.MaxEnergy
+		energyFill.Size = UDim2.fromScale(math.clamp(e / GameConfig.Awakening.MaxEnergy, 0, 1), 1)
+		local pulse = full and (0.5 + 0.5 * math.sin(os.clock() * 8)) or 0
+		energyFill.BackgroundColor3 = Color3.fromRGB(255, 200, 60):Lerp(Color3.new(1, 1, 1), pulse * 0.6)
+		energyText.Text = full and "DESPERTAR!  [Q]" or string.format("ENERGIA  %d%%", math.floor(e / GameConfig.Awakening.MaxEnergy * 100))
+	end
 end)
 
 --------------------------------------------------------------------------------
@@ -749,6 +1112,25 @@ local function attackAt(screenPos: Vector2)
 	end
 end
 
+local function useUltimate()
+	if workspace:GetServerTimeNow() < (attr("UltimateReadyAt", 0) :: number) then
+		pop(ult, 0.08)
+		return
+	end
+	local look = camera.CFrame.LookVector
+	UltimateRequest:FireServer(Vector3.new(look.X, 0, look.Z))
+	pop(ult, 0.3)
+end
+
+local function useAwaken()
+	if attr("Awakened", false) == true or (attr("Energy", 0) :: number) < GameConfig.Awakening.MaxEnergy then
+		pop(awaken, 0.05)
+		return
+	end
+	AwakenRequest:FireServer()
+	pop(awaken, 0.3)
+end
+
 local function useSkill()
 	local readyAt = attr("SkillReadyAt", 0) :: number
 	if workspace:GetServerTimeNow() < readyAt then
@@ -767,6 +1149,10 @@ UserInputService.InputBegan:Connect(function(input, processed)
 		attackAt(Vector2.new(input.Position.X, input.Position.Y))
 	elseif input.KeyCode == GameConfig.Combat.SkillKey or input.KeyCode == GameConfig.Combat.SkillAltKey then
 		useSkill()
+	elseif input.KeyCode == GameConfig.Combat.UltimateKey then
+		useUltimate()
+	elseif input.KeyCode == GameConfig.Combat.AwakenKey then
+		useAwaken()
 	end
 end)
 
@@ -790,6 +1176,8 @@ autoFarmButton.Activated:Connect(function()
 end)
 
 skill.Activated:Connect(useSkill)
+ult.Activated:Connect(useUltimate)
+awaken.Activated:Connect(useAwaken)
 
 rebirthButton.Activated:Connect(function()
 	local res = RequestRebirth:InvokeServer()

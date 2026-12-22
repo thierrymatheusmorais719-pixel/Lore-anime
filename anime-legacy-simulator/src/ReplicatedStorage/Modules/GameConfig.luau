@@ -9,7 +9,7 @@ local GameConfig = {}
 --------------------------------------------------------------------------------
 -- TIPOS
 --------------------------------------------------------------------------------
-export type Rarity = "Comum" | "Raro" | "Épico" | "Lendário" | "Mítico"
+export type Rarity = "Comum" | "Raro" | "Épico" | "Lendário" | "Mítico" | "Secreto"
 
 export type Power = {
 	Id: string,
@@ -22,6 +22,12 @@ export type Power = {
 	SkillCooldown: number, -- segundos (o servidor aplica)
 	SkillDamageMultiplier: number, -- dano da Skill = dano do golpe x este valor
 	SkillRadius: number, -- raio da área (studs)
+	SecondaryColor: Color3, -- segunda cor dos efeitos (núcleo do raio, faíscas)
+	UltimateName: string, -- golpe final (tecla R): raio na direção em que o jogador olha
+	UltimateCooldown: number, -- segundos
+	UltimateDamageMultiplier: number, -- dano = dano do golpe x este valor
+	UltimateLength: number, -- alcance do raio (studs)
+	UltimateWidth: number, -- largura do raio (studs)
 }
 
 export type Enemy = {
@@ -62,6 +68,7 @@ GameConfig.Rarities = {
 	["Épico"] = { Color = Color3.fromRGB(170, 80, 255), Order = 3 },
 	["Lendário"] = { Color = Color3.fromRGB(255, 190, 40), Order = 4 },
 	["Mítico"] = { Color = Color3.fromRGB(255, 60, 90), Order = 5 },
+	["Secreto"] = { Color = Color3.fromRGB(20, 255, 220), Order = 6 },
 } :: { [string]: RarityInfo }
 
 --------------------------------------------------------------------------------
@@ -73,13 +80,19 @@ GameConfig.Powers = {
 		Id = "AuraIniciante",
 		Name = "Aura Iniciante",
 		Rarity = "Comum",
-		Chance = 60,
+		Chance = 59.5,
 		KiMultiplier = 1.0,
 		AuraColor = Color3.fromRGB(235, 235, 235),
 		SkillName = "Explosão de Ki",
 		SkillCooldown = 8,
 		SkillDamageMultiplier = 3,
 		SkillRadius = 12,
+		SecondaryColor = Color3.fromRGB(140, 200, 255),
+		UltimateName = "Onda Espiritual",
+		UltimateCooldown = 30,
+		UltimateDamageMultiplier = 8,
+		UltimateLength = 40,
+		UltimateWidth = 6,
 	},
 	{
 		Id = "ChamaAzul",
@@ -92,6 +105,12 @@ GameConfig.Powers = {
 		SkillCooldown = 7,
 		SkillDamageMultiplier = 4,
 		SkillRadius = 14,
+		SecondaryColor = Color3.fromRGB(200, 240, 255),
+		UltimateName = "Inferno Cerúleo",
+		UltimateCooldown = 28,
+		UltimateDamageMultiplier = 10,
+		UltimateLength = 48,
+		UltimateWidth = 7,
 	},
 	{
 		Id = "RelampagoRoxo",
@@ -104,6 +123,12 @@ GameConfig.Powers = {
 		SkillCooldown = 6,
 		SkillDamageMultiplier = 5.5,
 		SkillRadius = 16,
+		SecondaryColor = Color3.fromRGB(255, 230, 120),
+		UltimateName = "Lança do Trovão",
+		UltimateCooldown = 26,
+		UltimateDamageMultiplier = 13,
+		UltimateLength = 56,
+		UltimateWidth = 8,
 	},
 	{
 		Id = "InstintoSuperior",
@@ -116,6 +141,12 @@ GameConfig.Powers = {
 		SkillCooldown = 5,
 		SkillDamageMultiplier = 7,
 		SkillRadius = 18,
+		SecondaryColor = Color3.fromRGB(150, 160, 255),
+		UltimateName = "Corte Prateado",
+		UltimateCooldown = 24,
+		UltimateDamageMultiplier = 16,
+		UltimateLength = 64,
+		UltimateWidth = 9,
 	},
 	{
 		Id = "EnergiaDestruidora",
@@ -128,6 +159,30 @@ GameConfig.Powers = {
 		SkillCooldown = 5,
 		SkillDamageMultiplier = 10,
 		SkillRadius = 22,
+		SecondaryColor = Color3.fromRGB(255, 200, 60),
+		UltimateName = "Ruptura Carmesim",
+		UltimateCooldown = 22,
+		UltimateDamageMultiplier = 22,
+		UltimateLength = 76,
+		UltimateWidth = 11,
+	},
+	{
+		Id = "VazioCeleste",
+		Name = "Vazio Celeste",
+		Rarity = "Secreto",
+		Chance = 0.5,
+		KiMultiplier = 12.0,
+		AuraColor = Color3.fromRGB(20, 255, 220),
+		SkillName = "Colapso Estelar",
+		SkillCooldown = 4,
+		SkillDamageMultiplier = 14,
+		SkillRadius = 26,
+		SecondaryColor = Color3.fromRGB(255, 80, 230),
+		UltimateName = "Horizonte de Eventos",
+		UltimateCooldown = 20,
+		UltimateDamageMultiplier = 30,
+		UltimateLength = 90,
+		UltimateWidth = 13,
 	},
 } :: { Power }
 
@@ -227,9 +282,39 @@ GameConfig.Combat = {
 	KiToDamage = 0.1, -- cada 10 de Ki soma 1 de dano
 	SkillKey = Enum.KeyCode.E,
 	SkillAltKey = Enum.KeyCode.F,
+	UltimateKey = Enum.KeyCode.R,
+	AwakenKey = Enum.KeyCode.Q,
+	CritChance = 0.12, -- 12% dos golpes e Skills são críticos (sorteio no servidor)
+	CritMultiplier = 2.5,
+	ComboWindow = 1.6, -- segundos sem acertar até o combo zerar
+	ComboBonusPerHit = 0.03, -- +3% de dano por acerto no combo...
+	ComboMaxBonus = 0.75, -- ...até +75% (25 acertos)
 	AutoFarmInterval = 0.5, -- o Auto-Farm ataca o inimigo mais perto a cada X segundos
 	AutoFarmRange = 40, -- raio de busca do Auto-Farm
 	MaxDamagePerHit = 1e15, -- teto de segurança
+}
+
+--------------------------------------------------------------------------------
+-- DESPERTAR (tecla Q): a energia enche ao acertar inimigos; cheia, libera 15 s de poder total
+--------------------------------------------------------------------------------
+GameConfig.Awakening = {
+	MaxEnergy = 100,
+	EnergyPerHit = 4, -- por golpe que acerta
+	EnergyPerSkillHit = 3, -- por inimigo atingido pela Skill ou pelo golpe final
+	Duration = 15, -- segundos
+	DamageMultiplier = 2, -- dano x2 enquanto desperto
+	KiMultiplier = 2, -- treino x2 enquanto desperto
+	UltimateCooldownMultiplier = 0.5, -- recarga do golpe final pela metade
+}
+
+--------------------------------------------------------------------------------
+-- ATAQUE DO BOSS (pancada no chão com aviso: círculo vermelho e depois onda que empurra)
+--------------------------------------------------------------------------------
+GameConfig.BossSlam = {
+	Interval = 7, -- segundos entre pancadas
+	Warning = 1.4, -- tempo do círculo de aviso
+	Radius = 28, -- studs
+	Knockback = 90, -- velocidade do empurrão
 }
 
 --------------------------------------------------------------------------------
@@ -272,6 +357,9 @@ GameConfig.Sounds = {
 	Train = "rbxasset://sounds/electronicpingshort.wav",
 	Spin = "rbxasset://sounds/electronicpingshort.wav",
 	Rebirth = "rbxasset://sounds/electronicpingshort.wav",
+	Ultimate = "rbxasset://sounds/swordlunge.wav",
+	Awaken = "rbxasset://sounds/electronicpingshort.wav",
+	Crit = "rbxasset://sounds/swordslash.wav",
 }
 
 --------------------------------------------------------------------------------
@@ -321,6 +409,9 @@ function GameConfig.validate(): { string }
 		end
 		if not GameConfig.Rarities[p.Rarity] then
 			table.insert(problems, "Poder " .. p.Id .. " com raridade desconhecida: " .. p.Rarity)
+		end
+		if p.UltimateCooldown <= 0 or p.UltimateLength <= 0 or p.UltimateWidth <= 0 then
+			table.insert(problems, "Poder " .. p.Id .. " com golpe final inválido")
 		end
 		if p.SkillCooldown <= 0 then
 			table.insert(problems, "Poder " .. p.Id .. " com SkillCooldown <= 0")

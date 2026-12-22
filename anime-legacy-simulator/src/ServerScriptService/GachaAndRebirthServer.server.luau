@@ -65,7 +65,9 @@ local function applyAura(player: Player)
 		oldHighlight:Destroy()
 	end
 	local rarity = GameConfig.Rarities[power.Rarity]
-	local strength = rarity and rarity.Order or 1 -- raridades altas têm aura mais forte
+	local awakened = player:GetAttribute("Awakened") == true
+	-- raridades altas têm aura mais forte; o Despertar soma +3 níveis
+	local strength = (rarity and rarity.Order or 1) + (awakened and 3 or 0)
 
 	local attachment = Instance.new("Attachment")
 	attachment.Name = AURA_NAME
@@ -95,6 +97,39 @@ local function applyAura(player: Player)
 	light.Brightness = 0.5 + strength * 0.3
 	light.Range = 6 + strength * 2
 	light.Parent = attachment
+	-- faíscas na cor secundária (raridade Épico+ ou desperto)
+	if strength >= 3 then
+		local sparks = Instance.new("ParticleEmitter")
+		sparks.Name = "Sparks"
+		sparks.Color = ColorSequence.new(power.SecondaryColor)
+		sparks.LightEmission = 1
+		sparks.LightInfluence = 0
+		sparks.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.25), NumberSequenceKeypoint.new(1, 0) })
+		sparks.Lifetime = NumberRange.new(0.2, 0.45)
+		sparks.Rate = 6 * strength
+		sparks.Speed = NumberRange.new(8, 14)
+		sparks.SpreadAngle = Vector2.new(180, 180)
+		sparks.Drag = 4
+		sparks.Parent = attachment
+	end
+	-- desperto: anel de energia no chão e coluna de luz
+	if awakened then
+		local ring = Instance.new("ParticleEmitter")
+		ring.Name = "AwakenWave"
+		ring.Color = ColorSequence.new(power.AuraColor, power.SecondaryColor)
+		ring.LightEmission = 1
+		ring.LightInfluence = 0
+		ring.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1.2), NumberSequenceKeypoint.new(1, 3.5) })
+		ring.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.2), NumberSequenceKeypoint.new(1, 1) })
+		ring.Lifetime = NumberRange.new(0.6)
+		ring.Rate = 25
+		ring.Speed = NumberRange.new(12)
+		ring.SpreadAngle = Vector2.new(0, 180)
+		ring.EmissionDirection = Enum.NormalId.Front
+		ring.Parent = attachment
+		light.Range = 24
+		light.Brightness = 4
+	end
 	attachment.Parent = root
 
 	local highlight = Instance.new("Highlight")
@@ -102,6 +137,10 @@ local function applyAura(player: Player)
 	highlight.FillTransparency = 1
 	highlight.OutlineColor = power.AuraColor
 	highlight.OutlineTransparency = strength >= 3 and 0 or 0.4
+	if awakened then
+		highlight.FillColor = power.AuraColor
+		highlight.FillTransparency = 0.7
+	end
 	highlight.DepthMode = Enum.HighlightDepthMode.Occluded
 	highlight.Parent = char
 end
@@ -292,6 +331,9 @@ DataManager.onLoaded(function(player: Player)
 		applyAura(player)
 	end
 	player.CharacterAdded:Connect(onCharacter)
+	player:GetAttributeChangedSignal("Awakened"):Connect(function()
+		applyAura(player)
+	end)
 	if player.Character then
 		task.spawn(onCharacter, player.Character)
 	end
