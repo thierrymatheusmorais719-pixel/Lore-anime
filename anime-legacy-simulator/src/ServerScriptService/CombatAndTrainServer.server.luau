@@ -153,9 +153,10 @@ local function buildDummy(config: GameConfig.Enemy): Model
 		{ "Left Leg", Vector3.new(-0.5, -2, 0), config.BodyColor:Lerp(Color3.new(0, 0, 0), 0.35) },
 		{ "Right Leg", Vector3.new(0.5, -2, 0), config.BodyColor:Lerp(Color3.new(0, 0, 0), 0.35) },
 	}
-	local function weld(a: BasePart, b: BasePart, offset: Vector3)
+	local function weld(a: BasePart, b: BasePart, offset: Vector3, jointName: string?)
 		b.CFrame = a.CFrame * CFrame.new(offset * s)
 		local w = Instance.new("Motor6D")
+		w.Name = jointName or (b.Name .. "Joint")
 		w.Part0 = a
 		w.Part1 = b
 		w.C0 = CFrame.new(offset * s)
@@ -163,7 +164,7 @@ local function buildDummy(config: GameConfig.Enemy): Model
 	end
 	root.CFrame = CFrame.new()
 	weld(root, torso, Vector3.zero)
-	weld(torso, head, Vector3.new(0, 1.5, 0))
+	weld(torso, head, Vector3.new(0, 1.5, 0), "Neck")
 	for _, l in ipairs(limbs) do
 		local p = part(l[1] :: string, Vector3.new(1, 2, 1), l[3] :: Color3)
 		weld(torso, p, l[2] :: Vector3)
@@ -176,6 +177,7 @@ local function buildDummy(config: GameConfig.Enemy): Model
 	end
 	local hum = Instance.new("Humanoid")
 	hum.RigType = Enum.HumanoidRigType.R6
+	hum.RequiresNeck = false -- o boneco de blocos nunca "morre" pelo Humanoid; a vida real fica no servidor
 	hum.Parent = model
 	model.PrimaryPart = root
 	return model

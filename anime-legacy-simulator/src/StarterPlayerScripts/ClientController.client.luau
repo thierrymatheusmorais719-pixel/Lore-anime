@@ -725,7 +725,11 @@ local function attackAt(screenPos: Vector2)
 	local ray = camera:ViewportPointToRay(screenPos.X, screenPos.Y)
 	local params = RaycastParams.new()
 	params.FilterType = Enum.RaycastFilterType.Exclude
-	params.FilterDescendantsInstances = { player.Character :: Instance, fxFolder }
+	local ignore: { Instance } = { fxFolder }
+	if player.Character then
+		table.insert(ignore, player.Character)
+	end
+	params.FilterDescendantsInstances = ignore
 	local hit = workspace:Raycast(ray.Origin, ray.Direction * 300, params)
 	local target = enemyFrom(hit and hit.Instance) or nearestEnemy(GameConfig.Combat.AttackRange + 4)
 	if target then

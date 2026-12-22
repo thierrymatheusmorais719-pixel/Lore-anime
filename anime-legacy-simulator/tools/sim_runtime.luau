@@ -164,19 +164,27 @@ CLASS_METHODS.Humanoid = {
 	end,
 }
 CLASS_METHODS.RemoteEvent = {
-	FireClient = function(self, player, kind, payload)
-		SIM.checkRemote(payload, "FireClient " .. tostring(kind))
+	-- registra cada envio em SIM.outbox[player] = { remote, args, t }; o cliente simulado recebe ao vivo
+	FireClient = function(self, player, ...)
+		local args = table.pack(...)
+		for i = 1, args.n do
+			SIM.checkRemote(args[i], "FireClient " .. self.Name)
+		end
 		local box = SIM.outbox[player]
 		if not box then
 			box = {}
 			SIM.outbox[player] = box
 		end
-		table.insert(box, { kind = kind, payload = payload, t = SIM.now })
+		table.insert(box, { remote = self.Name, args = args, t = SIM.now })
 		if SIM.localPlayer == player then
-			self.OnClientEvent:Fire(kind, payload) -- cliente simulado recebe ao vivo
+			self.OnClientEvent:Fire(...)
 		end
 	end,
-	FireAllClients = function() end,
+	FireAllClients = function(self, ...)
+		for _, p in ipairs(SIM.players) do
+			CLASS_METHODS.RemoteEvent.FireClient(self, p, ...)
+		end
+	end,
 	FireServer = function(self, ...)
 		self.OnServerEvent:Fire(SIM.localPlayer, ...)
 	end,
@@ -423,12 +431,7 @@ function PathfindingService.CreatePath()
 end
 
 local ReplicatedStorage = service("ReplicatedStorage")
-__MOCK_WAIT_HOOK = function(inst, name)
-	if inst == ReplicatedStorage and name == "Shared" then
-		return __proxy("Shared")
-	end
-	return nil
-end
+__MOCK_WAIT_HOOK = nil
 -- AssetService/EditableMesh (malhas dos pets): guarda a geometria e confere índices e faces
 local services_AssetService
 SIM.meshStats = { meshes = 0, tris = 0, verts = 0, badFaces = 0 }
@@ -484,6 +487,8 @@ local services = {
 	Players = Players, RunService = RunService, DataStoreService = DataStoreService, MessagingService = MessagingService,
 	HttpService = HttpService, PathfindingService = PathfindingService, ReplicatedStorage = ReplicatedStorage, Workspace = workspace,
 	TweenService = service("TweenService"), Debris = service("Debris"), Lighting = service("Lighting"), SoundService = service("SoundService"),
+	ServerStorage = service("ServerStorage"), ServerScriptService = service("ServerScriptService"), UserInputService = service("UserInputService"),
+	StarterGui = service("StarterGui"),
 	AssetService = services_AssetService,
 }
 function SIM.registerService(name, inst)
@@ -696,11 +701,12 @@ end
 function SIM.teleport(p, pos)
 	p.Character:PivotTo(CFrame.new(pos))
 end
-function SIM.messages(p, kind)
+-- mensagens enviadas a um jogador por um remote (lista de argumentos empacotados)
+function SIM.messages(p, remote)
 	local out = {}
 	for _, m in ipairs(SIM.outbox[p] or {}) do
-		if kind == nil or m.kind == kind then
-			table.insert(out, m.payload)
+		if remote == nil or m.remote == remote then
+			table.insert(out, m.args)
 		end
 	end
 	return out
