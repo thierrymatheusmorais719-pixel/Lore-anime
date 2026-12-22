@@ -86,6 +86,13 @@ local function gradient(parent: Instance, top: Color3, bottom: Color3)
 	g.Parent = parent
 end
 
+local function maxText(obj: Instance, size: number)
+	local c = Instance.new("UITextSizeConstraint")
+	c.MaxTextSize = size
+	c.MinTextSize = 8
+	c.Parent = obj
+end
+
 local function label(props: { [string]: any }): TextLabel
 	local l = Instance.new("TextLabel")
 	l.BackgroundTransparency = 1
@@ -122,6 +129,7 @@ local function button(name: string, text: string, color: Color3, size: UDim2, pa
 	pad.PaddingLeft = UDim.new(0, 8)
 	pad.PaddingRight = UDim.new(0, 8)
 	pad.Parent = b
+	maxText(b, 28)
 	b.Parent = parent
 	return b
 end
@@ -177,8 +185,10 @@ local function statRow(parent: Instance, name: string, icon: string, color: Colo
 	stroke(badge, C.stroke, 3)
 	badge.Parent = row
 	label({ Size = UDim2.fromScale(1, 1), Text = icon, Parent = badge })
-	return label({ Name = name, Position = UDim2.fromOffset(48, 4), Size = UDim2.new(1, -60, 1, -8), Text = "0",
+	local value = label({ Name = name, Position = UDim2.fromOffset(50, 6), Size = UDim2.new(1, -62, 1, -12), Text = "0",
 		TextXAlignment = Enum.TextXAlignment.Left, Parent = row })
+	maxText(value, 24)
+	return value
 end
 
 local statsFrame = find("StatsFrame") :: Frame?
@@ -196,7 +206,7 @@ if not statsFrame then
 	statsFrame = f
 end
 local stats = statsFrame :: Frame
-local kiLabel = (find("KiLabel") or statRow(stats, "KiLabel", "气", C.ki, 1)) :: TextLabel
+local kiLabel = (find("KiLabel") or statRow(stats, "KiLabel", "⚡", C.ki, 1)) :: TextLabel
 local yenLabel = (find("YenLabel") or statRow(stats, "YenLabel", "¥", C.yen, 2)) :: TextLabel
 local rebirthLabel = (find("RebirthLabel") or statRow(stats, "RebirthLabel", "↻", C.rebirth, 3)) :: TextLabel
 local powerLabel = (find("PowerLabel") or statRow(stats, "PowerLabel", "✦", C.orange, 4)) :: TextLabel
@@ -235,7 +245,7 @@ if not buttonsFrame then
 	f.Name = "ButtonsFrame"
 	f.AnchorPoint = Vector2.new(0.5, 1)
 	f.Position = UDim2.new(0.5, 0, 1, -16)
-	f.Size = UDim2.fromOffset(760, 64)
+	f.Size = UDim2.fromOffset(830, 64)
 	f.BackgroundTransparency = 1
 	f.Parent = gui
 	local list = Instance.new("UIListLayout")
@@ -252,7 +262,7 @@ local function ensureButton(name: string, text: string, color: Color3, order: nu
 	if b then
 		return b
 	end
-	local nb = button(name, text, color, UDim2.fromOffset(116, 60), buttons)
+	local nb = button(name, text, color, UDim2.fromOffset(128, 60), buttons)
 	nb.LayoutOrder = order
 	return nb
 end
@@ -269,7 +279,8 @@ if not skillButton then
 	local b = button("SkillButton", "E", C.red, UDim2.fromOffset(96, 96), gui)
 	b.AnchorPoint = Vector2.new(1, 1)
 	b.Position = UDim2.new(1, -24, 1, -24)
-	corner(b, 48)
+	;(b:FindFirstChildOfClass("UICorner") :: UICorner).CornerRadius = UDim.new(0.5, 0)
+	;(b:FindFirstChildOfClass("UITextSizeConstraint") :: UITextSizeConstraint).MaxTextSize = 40
 	skillButton = b
 end
 local skill = skillButton :: TextButton
@@ -283,14 +294,15 @@ if not skillShade then
 	f.BackgroundColor3 = Color3.new(0, 0, 0)
 	f.BackgroundTransparency = 0.45
 	f.ZIndex = 3
-	corner(f, 48)
+	corner(f, 44)
 	f.Parent = skill
 	skillShade = f
 end
-local skillName = skill:FindFirstChild("SkillName") :: TextLabel?
+local skillName = find("SkillName") :: TextLabel?
 if not skillName then
-	skillName = label({ Name = "SkillName", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 1, 4), Size = UDim2.fromOffset(160, 22),
-		Font = FONT_BODY, Text = "", ZIndex = 4, Parent = skill })
+	-- nome da Skill acima do botão, alinhado à direita (não sai da tela)
+	skillName = label({ Name = "SkillName", AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -24, 1, -126), Size = UDim2.fromOffset(200, 22),
+		Font = FONT, Text = "", TextXAlignment = Enum.TextXAlignment.Right, ZIndex = 4, Parent = gui })
 end
 
 -- aviso no topo

@@ -2,7 +2,7 @@
 <html>
 <head>
 <meta charset="utf-8">
-<title>Mythical Isles - UI preview</title>
+<title>Anime Legacy Simulator - prévia da HUD</title>
 <link rel="stylesheet" href="data/fonts/local.css">
 <style>
   html, body { margin: 0; padding: 0; background: #1b2a1d; overflow: hidden; }
@@ -102,6 +102,8 @@ async function main() {
     if (qs.get('blur')) { back.style.filter = `blur(${qs.get('blur')}px)`; back.style.transform = 'scale(1.03)'; }
     stage.appendChild(back);
   }
+  // carrega as fontes ANTES de medir o texto (senão o TextScaled é calculado com a fonte reserva)
+  await Promise.all(["28px 'Fredoka One'", "700 20px Montserrat", "900 20px Montserrat"].map(f => document.fonts.load(f)));
   await document.fonts.ready;
   let z = 1;
   const loads = [];

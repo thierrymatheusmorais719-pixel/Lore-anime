@@ -1,85 +1,63 @@
--- Exporta a INTERFACE REAL do cliente (ScreenGuis criados pelos controladores, ligados ao servidor
--- simulado) com o layout calculado (UDim2, AnchorPoint, UIListLayout, UIGridLayout, UIPadding, UIScale da
--- tela), cores, gradientes, cantos, contornos e textos. tools/preview/ui.html desenha o resultado.
--- Uso: python3 tools/run_tests.py luau --uiexport > saida.txt  (linhas "UISCENE <nome> {json}")
-local Worlds = require(__proxy("Shared/Config/Worlds"))
-for _, id in ipairs(Worlds.Order) do
-	local w = Worlds.Info[id]
-	table.insert(SIM.groundPlanes, { center = w.center, radius = w.radius, y = w.center.Y })
-end
-__modules["Server/Main"](__proxy("Server/Main"))
-SIM.run(0.5)
+-- Prévia do jogo SEM o Roblox Studio: roda o servidor e o cliente REAIS no simulador, provoca uma luta
+-- (golpes + Skill) e exporta:
+--   SCENE {json}   peças 3D (mapa, inimigos, efeitos), billboards (vida, nomes, dano) e o jogador
+--   UISCENE nome {json}  a HUD real do ClientController com layout calculado (tools/preview/ui.html)
+-- Uso: python3 tools/preview/make_preview.py  (gera os JSON e as imagens)
 
-local S = {
-	DataService = require(__proxy("Server/Services/DataService")),
-	PetService = require(__proxy("Server/Services/PetService")),
-	LuckService = require(__proxy("Server/Services/LuckService")),
-}
-local InventoryLogic = require(__proxy("Shared/Logic/InventoryLogic"))
+local RS = game:GetService("ReplicatedStorage")
+local SSS = game:GetService("ServerScriptService")
+local GameConfig = require(RS.Modules.GameConfig)
+for _, s in ipairs(GAME.server) do
+	SIM.runScript(s)
+end
+SIM.run(2)
+local DM = require(SSS.DataManager)
 local lp = SIM.addPlayer("Jogador", 1)
 SIM.run(1)
-local d = S.DataService.get(lp)
-d.coins, d.essence, d.astral = 1254300, 3420, 87
-d.worlds.crystal = true
-local team = {}
-for _, spec in ipairs({ { "bloomfox", "Golden" }, { "verdantwolf_1" }, { "grovekin" }, { "mossling" }, { "kit_1" }, { "owlet_1", "Radiant" }, { "thornpup" },
-	{ "elderstag_1" }, { "spectralhound_1" }, { "sylvanox" }, { "hop_1" }, { "leafcat_1" }, { "golemling_1" }, { "turfmammoth_1" }, { "fawn_1" }, { "cap_1" } }) do
-	local pet = InventoryLogic.addPet(d, spec[1], spec[2], os.time(), "preview")
-	pet.level = math.random(3, 30)
-	if #team < 4 then
-		table.insert(team, pet.uid)
-	end
-end
-d.team = team
-S.PetService.spawnTeam(lp)
+local d = DM.get(lp)
+-- estado de um jogador no meio do jogo
+DM.addKi(lp, 48_300)
+DM.addYen(lp, 12_750)
+d.Rebirths = 2
+DM.givePower(lp, "RelampagoRoxo")
+DM.equipPower(lp, "RelampagoRoxo")
+DM.unlockIsland(lp, "Floresta")
+DM.addKi(lp, 0)
+-- reaplica a aura do poder novo (como acontece ao renascer)
+lp.CharacterAdded:Fire(lp.Character)
+SIM.run(0.5)
 
--- cliente real
-local Players = game:GetService("Players")
-SIM.localPlayer = lp
-Players.LocalPlayer = lp
-local pg = Instance.new("PlayerGui")
-pg.Name = "PlayerGui"
-pg.Parent = lp
-local uis = Instance.new("UserInputService")
-uis.TouchEnabled = UI_MOBILE == true
-uis.KeyboardEnabled = UI_MOBILE ~= true
-SIM.registerService("UserInputService", uis)
 local VW, VH = 1600, 900
-if UI_MOBILE then
-	VW, VH = 844, 390 -- celular deitado
-end
-local cam = Instance.new("Camera")
-cam.CFrame = CFrame.new(0, 50, 0)
-cam.ViewportSize = Vector2.new(VW, VH)
-workspace.CurrentCamera = cam
-local rs = game:GetService("RunService")
-rs.RenderStepped = SIM.Signal()
-rs.Stepped = SIM.Signal()
-local bound = {}
-function rs.BindToRenderStep(_, name, _priority, fn)
-	bound[name] = fn
-end
-function rs.UnbindFromRenderStep(_, name)
-	bound[name] = nil
-end
+local pg = SIM.setupClient(lp, VW, VH)
 local function frames(n)
-	for _ = 1, n do
-		rs.Stepped:Fire(SIM.now, 1 / 60)
-		for _, fn in pairs(bound) do
-			fn(1 / 60)
-		end
-		rs.RenderStepped:Fire(1 / 60)
-		SIM.run(1 / 60)
+	SIM.frames(n)
+end
+SIM.runScript(GAME.client[1])
+frames(30)
+
+-- posiciona o jogador perto de um grupo de Bandidos
+local bandits = {}
+for _, m in ipairs(workspace.Enemies:GetChildren()) do
+	if m:GetAttribute("EnemyId") == "Bandido" then
+		table.insert(bandits, m)
 	end
 end
-lp:SetAttribute("World", "verdant")
-__modules["Client/Main"](__proxy("Client/Main"))
-frames(10)
-S.DataService.pushState(lp)
-S.LuckService.push(lp, true)
-frames(40)
+table.sort(bandits, function(a, b)
+	return a.HumanoidRootPart.Position.X < b.HumanoidRootPart.Position.X
+end)
+local target = bandits[1]
+local tpos = target.HumanoidRootPart.Position
+SIM.teleport(lp, Vector3.new(tpos.X - 7, 3, tpos.Z + 1))
+frames(60) -- os bandidos se aproximam
+local Remotes = RS.Remotes
+local function hit(enemy)
+	Remotes.AttackRequest.OnServerEvent:Fire(lp, enemy)
+end
+for i = 1, 3 do
+	hit(target)
+	frames(25)
+end
 
--------------------------------------------------------------------------------
 -- Layout e serialização
 -------------------------------------------------------------------------------
 
@@ -422,71 +400,114 @@ local function snapshot(name: string)
 	print(string.format('UISCENE %s {"w":%d,"h":%d,"items":[%s]}', name, VW, VH, table.concat(out, ",")))
 end
 
-local Panels = require(__proxy("Client/Controllers/Panels"))
-snapshot("hud")
--- notificações reais vindas do servidor: toast, feed de drops e anúncio de raro
-local Push = game:GetService("ReplicatedStorage"):FindFirstChild("Remotes"):FindFirstChild("Push")
-Push:FireClient(lp, "Toast", { text = "Missão concluída: <b>Primeiro Companheiro</b>!", kind = "quest" })
-Push:FireClient(lp, "Drop", { source = "Thornling", items = { { item = "coins", amount = 120 }, { item = "verdant_sap", amount = 2 }, { item = "pet:Bloomfox", amount = 1, notable = true } } })
-Push:FireClient(lp, "Announce", { player = "Bia", text = "Celestial Lumifox", rarity = "Celestial", remote = true })
-snapshot("hud_fx")
--- cut-in de anime de um poder do seu pet
-do
-	local FxM = require(__proxy("Client/Controllers/Fx"))
-	FxM._cutIn("Fúria da Floresta", "Bloomfox", Color3.fromRGB(110, 210, 90))
-	snapshot("cutin") -- (o snapshot já espera 20 quadros: a faixa está parada no meio)
-	frames(60)
+local function num(x)
+	return string.format("%.3f", x)
 end
--- sequência de abates (Frenesi): x20 acabando de chegar ao IMPARÁVEL (contador, chamada no centro, bordas)
-do
-	local Push3 = game:GetService("ReplicatedStorage"):FindFirstChild("Remotes"):FindFirstChild("Push")
-	local Streak = require(__proxy("Shared/Config/Streak"))
-	for n = 2, 20 do
-		local idx, info = 0, nil
-		for i, t in ipairs(Streak.Tiers) do
-			if n >= t.at then
-				idx, info = i, t
+local function c3(c)
+	return string.format("[%d,%d,%d]", math.floor(c.R * 255 + 0.5), math.floor(c.G * 255 + 0.5), math.floor(c.B * 255 + 0.5))
+end
+local function partJson(p)
+	local cf = p.CFrame
+	local shape = "Block"
+	if p.ClassName == "WedgePart" then
+		shape = "Wedge"
+	elseif p.Shape then
+		shape = p.Shape.Name
+	end
+	for _, c in ipairs(p:GetChildren()) do
+		if c.ClassName == "SpecialMesh" then
+			shape = "Ellipsoid"
+		end
+	end
+	local r = cf.r
+	return string.format('{"s":"%s","z":[%s,%s,%s],"p":[%s,%s,%s],"r":[%s],"c":%s,"m":"%s","t":%s}',
+		shape, num(p.Size.X), num(p.Size.Y), num(p.Size.Z), num(cf.p.X), num(cf.p.Y), num(cf.p.Z),
+		table.concat({ num(r[1]), num(r[2]), num(r[3]), num(r[4]), num(r[5]), num(r[6]), num(r[7]), num(r[8]), num(r[9]) }, ","),
+		c3(p.Color or Color3.new(0.6, 0.6, 0.6)), p.Material and p.Material.Name or "Plastic", num(p.Transparency or 0))
+end
+local function jstr(s)
+	s = tostring(s or "")
+	s = s:gsub("\\", "\\\\"):gsub('"', '\\"'):gsub("\n", "\\n")
+	return '"' .. s .. '"'
+end
+local function exportScene(name)
+	local parts, boards = {}, {}
+	for _, root in ipairs({ workspace.Islands, workspace.Enemies, workspace:FindFirstChild("LocalFx") }) do
+		for _, dsc in ipairs(root and root:GetDescendants() or {}) do
+			if dsc:IsA("BasePart") and (dsc.Transparency or 0) < 1 then
+				table.insert(parts, partJson(dsc))
+			elseif dsc.ClassName == "BillboardGui" then
+				local adornee = dsc.Adornee or dsc.Parent
+				if adornee and adornee:IsA("Model") then
+					adornee = adornee.PrimaryPart
+				end
+				if adornee and adornee.Position then
+					local pos = adornee.Position + (dsc.StudsOffset or Vector3.zero)
+					local kind, text, color, frac, extra = "text", "", Color3.new(1, 1, 1), 0, ""
+					if dsc.Name == "HealthGui" then
+						kind = "hp"
+						for _, c in ipairs(dsc:GetChildren()) do
+							if c.ClassName == "TextLabel" then
+								text, color = c.Text, c.TextColor3
+							elseif c.ClassName == "Frame" then
+								for _, f in ipairs(c:GetChildren()) do
+									if f.ClassName == "Frame" then
+										frac = f.Size.X.Scale
+										extra = c3(f.BackgroundColor3)
+									elseif f.ClassName == "TextLabel" then
+										extra = extra .. "|" .. f.Text
+									end
+								end
+							end
+						end
+					else
+						local l = dsc:FindFirstChildOfClass("TextLabel")
+						if l then
+							text, color = l.Text, l.TextColor3
+							kind = root.Name == "LocalFx" and "dmg" or "text"
+							local sc = l:FindFirstChildOfClass("UIScale")
+							frac = (sc and sc.Scale or 1) * (1 - (l.TextTransparency or 0))
+						end
+					end
+					table.insert(boards, string.format('{"k":"%s","p":[%s,%s,%s],"tx":%s,"c":%s,"f":%s,"x":%s,"w":%d,"h":%d}', kind, num(pos.X), num(pos.Y),
+						num(pos.Z), jstr(text), c3(color), num(frac), jstr(extra), dsc.Size.X.Offset, dsc.Size.Y.Offset))
+				end
 			end
 		end
-		local nt = Streak.Tiers[idx + 1]
-		Push3:FireClient(lp, "Streak", { count = n, tier = idx, label = info and info.label, up = info ~= nil and info.at == n, coins = info and info.coins or 1,
-			xp = info and info.xp or 1, window = info and info.window or Streak.window, nextAt = nt and nt.at, best = n })
-		frames(n == 20 and 0 or 4)
 	end
-	snapshot("streak")
-	Push3:FireClient(lp, "StreakEnd", { count = 20, bonusCoins = 1840, record = true })
-	snapshot("streak_end")
-	frames(150)
+	local char = lp.Character
+	local auraColor = GameConfig.getPower(d.EquippedPower).AuraColor
+	local rp = char.HumanoidRootPart.Position
+	print(string.format('SCENE %s {"player":{"p":[%s,%s,%s],"aura":%s},"parts":[%s],"boards":[%s]}', name, num(rp.X), num(rp.Y), num(rp.Z), c3(auraColor),
+		table.concat(parts, ","), table.concat(boards, ",")))
 end
--- cinemática de entrada de boss (barras, nome e título)
-do
-	local Push2 = game:GetService("ReplicatedStorage"):FindFirstChild("Remotes"):FindFirstChild("Push")
-	Push2:FireClient(lp, "BossIntro", { name = "Elderroot", title = "Guardião da Floresta Ancestral", color = Color3.fromRGB(120, 220, 110), players = 1,
-		at = Vector3.new(60, 8, 0), radius = 6, time = 3 })
-	frames(45)
-	snapshot("cinematic")
-	frames(200)
+
+-- 1) luta: golpe + Skill no meio da onda de choque
+hit(target)
+frames(4)
+Remotes.SkillRequest.OnServerEvent:Fire(lp)
+frames(14)
+exportScene("luta")
+snapshot("hud")
+frames(240)
+
+-- 2) roleta do Gacha com o resultado na tela
+DM.addYen(lp, 0)
+pg.MainHUD:FindFirstChild("SpinButton", true).Activated:Fire()
+frames(110)
+exportScene("gacha")
+snapshot("gacha")
+frames(200)
+
+-- 3) painel de ilhas aberto
+pg.MainHUD:FindFirstChild("IslandsButton", true).Activated:Fire()
+frames(20)
+snapshot("ilhas")
+pg.MainHUD:FindFirstChild("IslandsButton", true).Activated:Fire()
+frames(5)
+
+-- 4) visão geral das ilhas (sem HUD)
+exportScene("mapa")
+for _, e in ipairs(SIM.errors) do
+	print("ERRO: " .. e)
 end
-Panels.open("Pets")
-snapshot("pets")
-Panels.open("Map")
-snapshot("map")
--- missões com a mineração de cristais (cristais e contratos do dia no perfil real do servidor)
-do
-	local DS = require(__proxy("Server/Services/DataService"))
-	local d = DS.get(lp)
-	if d then
-		d.items.emerald_crystal = 14
-		d.items.sapphire_crystal = 3
-		d.mining.mined = 31
-		d.mining.contracts = { day = math.floor(os.time() / 86400), ids = { "mc_emerald_s", "mc_emerald_l", "mc_heart" }, done = {} }
-		d.quests.daily.ids = { "d_mine", "d_mine_emerald", "d_contract" }
-		d.quests.daily.progress = { d_mine = 14, d_mine_emerald = 12 }
-		DS.pushState(lp)
-		frames(10)
-	end
-	Panels.open("Quests")
-	snapshot("quests")
-end
-Panels.close()
-frames(10)

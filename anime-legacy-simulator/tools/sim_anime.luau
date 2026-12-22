@@ -167,3 +167,53 @@ function Players.GetPlayerFromCharacter(_, char)
 	end
 	return nil
 end
+
+-- TweenService com interpolação no relógio virtual (Quad Out), para a prévia capturar efeitos no meio
+local TweenService = game:GetService("TweenService")
+local function lerp(a, b, t)
+	local ta = SIM.typeof(a)
+	if type(a) == "number" then
+		return a + (b - a) * t
+	elseif ta == "Vector3" then
+		return a + (b - a) * t
+	elseif type(a) == "table" and a.__type == "UDim2" then
+		return UDim2.new(a.X.Scale + (b.X.Scale - a.X.Scale) * t, a.X.Offset + (b.X.Offset - a.X.Offset) * t,
+			a.Y.Scale + (b.Y.Scale - a.Y.Scale) * t, a.Y.Offset + (b.Y.Offset - a.Y.Offset) * t)
+	elseif type(a) == "table" and a.R ~= nil and b.R ~= nil then
+		return Color3.new(a.R + (b.R - a.R) * t, a.G + (b.G - a.G) * t, a.B + (b.B - a.B) * t)
+	end
+	return t >= 1 and b or a
+end
+TweenService.Create = function(_, inst, info, goal)
+	local duration = (type(info) == "table" and info[1]) or 1
+	local tw = { Completed = SIM.Signal(), _cancel = false }
+	function tw.Play()
+		local from = {}
+		for k in pairs(goal) do
+			from[k] = inst[k]
+		end
+		SIM.task.spawn(function()
+			local start = SIM.now
+			while not tw._cancel do
+				local t = duration > 0 and math.min(1, (SIM.now - start) / duration) or 1
+				local e = 1 - (1 - t) * (1 - t)
+				for k, v in pairs(goal) do
+					if from[k] ~= nil then
+						inst[k] = lerp(from[k], v, e)
+					else
+						inst[k] = v
+					end
+				end
+				if t >= 1 then
+					break
+				end
+				SIM.task.wait(1 / 60)
+			end
+			tw.Completed:Fire(Enum.PlaybackState.Completed)
+		end)
+	end
+	function tw.Cancel()
+		tw._cancel = true
+	end
+	return tw
+end

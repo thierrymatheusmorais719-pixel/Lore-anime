@@ -243,7 +243,8 @@ for index, island in ipairs(GameConfig.Islands) do
 		local arena = center + Vector3.new(r * 0.25, 0, 0)
 		part(deco, { Name = "Arena", Shape = Enum.PartType.Cylinder, Size = Vector3.new(1, 90, 90),
 			CFrame = CFrame.new(arena + Vector3.new(0, 0.5, 0)) * CFrame.Angles(0, 0, math.rad(90)), Color = Color3.fromRGB(50, 35, 60), Material = Enum.Material.Marble })
-		part(deco, { Name = "ArenaRing", Shape = Enum.PartType.Cylinder, Size = Vector3.new(1.2, 92, 92),
+		-- borda de neon: um pouco maior e mais baixa que a arena (só o aro aparece, sem brigar com o piso)
+		part(deco, { Name = "ArenaRing", Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.8, 93, 93),
 			CFrame = CFrame.new(arena + Vector3.new(0, 0.4, 0)) * CFrame.Angles(0, 0, math.rad(90)), Color = theme.accent, Material = Enum.Material.Neon })
 		for i = 0, 7 do
 			local a = i / 8 * math.pi * 2

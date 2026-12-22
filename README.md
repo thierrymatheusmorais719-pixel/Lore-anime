@@ -1,5 +1,8 @@
 # LORE — O Rei Mago · Cutscene em WebGL
 
+> Este repositório também contém **[Anime Legacy Simulator](anime-legacy-simulator/README.md)**, um simulador
+> de anime para Roblox (Luau): treino de Ki, Gacha de poderes, Skills, inimigos, bosses, Rebirth e ilhas.
+
 Cutscene cinematográfica de anime (≈34 s, em loop) protagonizada por **Lore, o Rei Mago**,
 renderizada em tempo real no navegador com **Three.js (WebGL)**.
 

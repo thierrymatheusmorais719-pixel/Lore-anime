@@ -4,13 +4,21 @@ Simulador de anime: o jogador treina para aumentar o **Ki**, gira a roleta (Gach
 usa a **Skill** do poder (tecla E ou F), derrota **inimigos e bosses** para ganhar **Ienes** e faz **Rebirth** para
 liberar novas **ilhas**.
 
-> **Status:** o código desta pasta foi conferido fora do Roblox, com o analisador oficial do Luau e um teste da
-> configuração e da formatação de números. **Ainda não foi aberto no Roblox Studio.** Confira no Studio seguindo
-> este guia.
+> **Status:** as 4 partes estão escritas. **Nada disto foi aberto no Roblox Studio ainda.** O código foi
+> conferido fora do Roblox de três jeitos:
+> - o analisador oficial do Luau;
+> - uma checagem de nomes de classes, propriedades e Enums contra o dump oficial da API do Roblox;
+> - 85 cenários rodando os scripts reais num simulador (veja "Testes fora do Studio").
+>
+> As imagens em [`preview/`](preview) foram geradas por esse simulador e desenhadas com three.js. **Não são
+> capturas do Roblox:** a luz, os materiais e o avatar são aproximações.
 
 Entrega em partes:
-- **Parte 1 e Parte 2:** prontas (este arquivo e `src/ReplicatedStorage/Modules`).
-- **Parte 3 e Parte 4:** depois da sua confirmação.
+- **Parte 1 e Parte 2:** arquitetura e ModuleScripts de configuração.
+- **Parte 3:** `DataManager`, `CombatAndTrainServer`, `GachaAndRebirthServer` (+ `MapBuilder`, mapa inicial opcional).
+- **Parte 4:** `ClientController` e o guia de montagem da HUD.
+
+![Prévia: luta na Vila com a Skill](preview/01_luta.png)
 
 ---
 
@@ -45,7 +53,8 @@ ServerStorage
 ServerScriptService
 ├── DataManager                  (ModuleScript — Parte 3)
 ├── CombatAndTrainServer         (Script — Parte 3)
-└── GachaAndRebirthServer        (Script — Parte 3)
+├── GachaAndRebirthServer        (Script — Parte 3)
+└── MapBuilder                   (Script — opcional: monta as 4 ilhas se Workspace.Islands não existir)
 
 StarterPlayer
 └── StarterPlayerScripts
@@ -126,3 +135,153 @@ continuar 100. Para um inimigo novo, acrescente em `GameConfig.Enemies` e ponha 
 
 Os sons usam caminhos internos do Roblox (`rbxasset://sounds/...`), que existem em qualquer instalação do Studio.
 Para usar sons seus, troque por `rbxassetid://<id>`.
+
+---
+
+## PARTE 3 — Servidor (ServerScriptService)
+
+Copie cada arquivo para o objeto de mesmo nome. O tipo do objeto está no nome do arquivo: `.server.luau` é um
+**Script** e `.luau` sem sufixo é um **ModuleScript**.
+
+| Arquivo | Objeto no Studio | O que faz |
+|---|---|---|
+| [`DataManager.luau`](src/ServerScriptService/DataManager.luau) | ModuleScript `DataManager` | Veja abaixo. |
+| [`CombatAndTrainServer.server.luau`](src/ServerScriptService/CombatAndTrainServer.server.luau) | Script `CombatAndTrainServer` | Treino e combate (veja abaixo). |
+| [`GachaAndRebirthServer.server.luau`](src/ServerScriptService/GachaAndRebirthServer.server.luau) | Script `GachaAndRebirthServer` | Gacha, Rebirth e ilhas (veja abaixo). |
+| [`MapBuilder.server.luau`](src/ServerScriptService/MapBuilder.server.luau) | Script `MapBuilder` (opcional) | Monta as 4 ilhas (veja abaixo). |
+
+**DataManager** cuida do salvamento:
+- Lê e salva no DataStore com `pcall` e 3 tentativas, mais autosave e `BindToClose`.
+- Guarda Ki, Ienes, Rebirths, poder equipado, poderes obtidos, ilhas liberadas e abates.
+- Se a leitura falhar, o jogador joga com um perfil temporário que **não** é salvo, para nunca apagar o
+  progresso real.
+- Espelha os valores em Attributes e no `leaderstats`, com os números formatados.
+
+**CombatAndTrainServer** cuida do treino e do combate:
+- Treino com cooldown e Auto-Treino.
+- Nascimento e IA simples dos inimigos.
+- Golpe com distância e cooldown conferidos no servidor.
+- Skill em área com recarga por poder.
+- Recompensas e renascimento dos inimigos.
+- O Auto-Farm do lado do servidor.
+
+**GachaAndRebirthServer** cuida do Gacha, do Rebirth e das ilhas:
+- Roleta com peso, sorteada no servidor.
+- Aura com ParticleEmitter, Highlight e PointLight.
+- Anúncio das raridades altas.
+- Rebirth com custo progressivo.
+- Compra de ilhas, viagem e Portais.
+
+**MapBuilder** monta as 4 ilhas (chão, decoração, Spawn, pontos de inimigos e Portais). Só age se
+`Workspace.Islands` **não** existir: com o seu mapa no lugar, ele não faz nada.
+
+**Segurança (anti-exploit):**
+- O cliente só *pede* as ações. Quem decide o Ki, os Ienes, o dano, o sorteio e o Rebirth é o servidor.
+- Cada pedido tem cooldown por jogador no servidor: treino 0,25 s, golpe 0,35 s, Skill de 5 a 8 s, Gacha 1,5 s,
+  Rebirth 3 s e viagem 2 s.
+- Os argumentos são validados:
+  - o alvo precisa ser um inimigo vivo da pasta `Enemies` e estar dentro do alcance;
+  - booleanos precisam ser booleanos;
+  - o id da ilha precisa existir e estar liberado.
+- A física dos inimigos fica com o servidor (`SetNetworkOwner(nil)`), então o cliente não consegue puxar nem
+  teleportar NPCs.
+- A vida real do inimigo fica numa tabela do servidor; o `Humanoid` do NPC não recebe dano.
+
+---
+
+## PARTE 4 — Cliente e HUD
+
+### 4.1 ClientController (LocalScript)
+
+Copie [`ClientController.client.luau`](src/StarterPlayerScripts/ClientController.client.luau) para um **LocalScript**
+chamado `ClientController` em `StarterPlayer > StarterPlayerScripts`. Ele cuida de:
+
+- **Entrada:** clique ou toque golpeia o inimigo sob o cursor (ou o mais perto no alcance). **E** ou **F** usam a
+  Skill. Os botões da HUD chamam os Remotes.
+- **Juice:**
+  - números de dano flutuantes (os da Skill são maiores e dourados);
+  - tremor de câmera leve via `Humanoid.CameraOffset`;
+  - sons locais e partículas de golpe;
+  - onda de choque e esfera da Skill na cor do poder;
+  - coluna de luz no Rebirth;
+  - "+Ki" subindo da barra de Ki;
+  - roleta do Gacha passando pelos nomes;
+  - avisos no topo da tela.
+- **Auto-Farm:** anda até o inimigo mais perto. Quem ataca é o servidor, com o mesmo cooldown do clique.
+
+### 4.2 Montagem da HUD no StarterGui
+
+**Atalho:** se você não montar nada, o `ClientController` cria a HUD inteira sozinho (é a que aparece nas imagens).
+Para montar a sua no Studio e mudar o visual, siga os passos abaixo. Os scripts acham cada elemento **pelo nome**, em
+qualquer profundidade dentro de `MainHUD`. O que faltar é criado com o visual padrão.
+
+1. Em **StarterGui**, crie uma **ScreenGui** chamada `MainHUD`. Desligue `ResetOnSpawn` e deixe `ZIndexBehavior =
+   Sibling`.
+2. **Painel de status** (canto superior esquerdo):
+   - Crie um **Frame** `StatsFrame` com Position `{0,16},{0,16}`, Size `{0,250},{0,220}`, BackgroundTransparency 1
+     e um **UIListLayout** (Padding 8, SortOrder LayoutOrder).
+   - Dentro dele, um **Frame** por linha, com 40 px de altura, cor `24,22,40`, **UICorner** 20 e **UIStroke**
+     preto de 3.
+   - Em cada linha, um **TextLabel** com estes nomes exatos: `KiLabel`, `YenLabel`, `RebirthLabel` e
+     `PowerLabel`. Use TextScaled, fonte FredokaOne e um **UITextSizeConstraint** com MaxTextSize 24.
+   - Por fim, um **Frame** `RebirthBar` (22 px de altura) com um **Frame** filho `Fill`, que é a barra (Size
+     `{0,0},{1,0}`), e um **TextLabel** filho `Text`.
+3. **Barra de botões** (embaixo, no centro):
+   - Crie um **Frame** `ButtonsFrame` com AnchorPoint `0.5,1`, Position `{0.5,0},{1,-16}`, Size `{0,830},{0,64}` e
+     um **UIListLayout** horizontal, centralizado, com Padding 10.
+   - Dentro, crie seis **TextButton** de 128×60: `TrainButton` ("Treinar"), `SpinButton` ("Girar ¥500"),
+     `AutoTrainButton`, `AutoFarmButton`, `RebirthButton` e `IslandsButton`.
+   - Sugestão de visual: UICorner 12, UIStroke de 3, UIGradient branco → cinza (90°) e UITextSizeConstraint 28.
+     Os botões Auto ficam verdes quando ligados (o script troca a cor).
+4. **Skill:**
+   - Crie um **TextButton** `SkillButton` de 96×96 com AnchorPoint `1,1`, Position `{1,-24},{1,-24}` e
+     UICorner `{0.5,0}`.
+   - Dentro dele, um **Frame** `Cooldown` com AnchorPoint `0,1`, Position `{0,0},{1,0}`, fundo preto e
+     transparência 0,45. É a sombra da recarga.
+   - Fora do botão, um **TextLabel** `SkillName` acima dele.
+5. **Avisos:** um **TextLabel** `NotifyLabel` no topo, com AnchorPoint `0.5,0`, Position `{0.5,0},{0,18}` e Size
+   `{0,620},{0,34}`.
+6. **Gacha:**
+   - Crie um **Frame** `GachaFrame` no centro, de 420×170, com `Visible = false`.
+   - Dentro, crie os **TextLabel** `Title`, `ResultLabel` (o nome grande do poder), `RarityLabel` e `InfoLabel`.
+7. **Ilhas:**
+   - Crie um **Frame** `IslandsFrame` no centro, de 460×330, com `Visible = false`.
+   - Dentro, crie um **TextLabel** `Title`, um **Frame** `List` com UIListLayout (o script cria uma linha por
+     ilha) e um **TextButton** `Close`.
+
+Imagens da HUD, geradas pela prévia:
+
+| Luta | Gacha | Ilhas |
+|---|---|---|
+| ![](preview/01_luta.png) | ![](preview/02_gacha.png) | ![](preview/03_ilhas_menu.png) |
+
+| Mapa | Vila | Floresta | Templo | Palácio (boss) |
+|---|---|---|---|---|
+| ![](preview/04_mapa.png) | ![](preview/05_vila.png) | ![](preview/07_floresta.png) | ![](preview/06_templo.png) | ![](preview/08_palacio.png) |
+
+---
+
+## Testes fora do Studio
+
+Ferramentas em [`tools/`](tools):
+
+- `python3 tools/lint.py <luau-analyze>`: roda o analisador oficial do Luau. Os avisos que só aparecem por faltarem
+  as definições do Roblox são filtrados.
+- `python3 tools/api_check.py <API-Dump.json>`: confere Enums, propriedades e métodos contra o dump da API
+  ([Roblox-Client-Tracker](https://github.com/MaximumADHD/Roblox-Client-Tracker)).
+- `python3 tools/run_sim.py <luau>`: roda os scripts **reais** de `src/` num simulador com relógio virtual, com
+  DataStore em memória e física mínima. Executa os 85 cenários de [`tools/sim_scenarios.luau`](tools/sim_scenarios.luau):
+  - treino e autoclicker;
+  - golpe de longe e alvos falsos;
+  - recompensas e renascimento;
+  - recarga da Skill e Auto-Farm;
+  - Gacha: cobrança, cooldown e a distribuição de 3000 giros contra as chances;
+  - Rebirth;
+  - ilhas e portais;
+  - salvamento, e o DataStore fora do ar;
+  - a HUD do cliente.
+- `python3 tools/preview/make_preview.py <luau> <node_modules>`: gera as imagens de `preview/`. Precisa de
+  three.js, das fontes do @fontsource e do Playwright.
+
+O simulador **não é o Roblox**: não tem renderização, colisão de verdade, rede, replicação nem o motor de física.
+Ainda é preciso testar no Studio, de preferência com **Test > Start** usando 2 jogadores.
