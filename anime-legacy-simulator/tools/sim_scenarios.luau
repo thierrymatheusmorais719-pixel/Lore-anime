@@ -109,7 +109,8 @@ end
 local dmgMsgs = SIM.messages(p, "DamageIndicator")
 local expected = math.floor(GameConfig.Combat.BaseDamage + d.Ki * GameConfig.Combat.KiToDamage)
 check(#dmgMsgs == 1, "15 golpes no mesmo instante: só 1 vale", #dmgMsgs)
-check(dmgMsgs[1] and dmgMsgs[1][2] == expected, "dano = (10 + Ki x 0,1) x multiplicadores", dmgMsgs[1] and dmgMsgs[1][2])
+check(dmgMsgs[1] and (dmgMsgs[1][2] == expected and dmgMsgs[1][4] == false or dmgMsgs[1][2] == math.floor(expected * GameConfig.Combat.CritMultiplier) and dmgMsgs[1][4] == true),
+	"dano = (10 + Ki x 0,1) x multiplicadores (ou x2,5 se crítico)", dmgMsgs[1] and dmgMsgs[1][2])
 check(state0 ~= nil, "inimigo tem barra de vida")
 -- alvos falsos
 SIM.clearMessages(p)
@@ -158,7 +159,7 @@ end
 check(#skillHits >= 1, "Skill acerta inimigos no raio", #skillHits)
 local allSkill = true
 for _, m in ipairs(skillHits) do
-	allSkill = allSkill and m[3] == true
+	allSkill = allSkill and m[3] == "skill"
 end
 check(allSkill, "números de dano marcados como Skill")
 local firstBurst = #skillHits
@@ -179,6 +180,148 @@ check(farmHits >= 4 and farmHits <= 7, "Auto-Farm: ~2 golpes/s (intervalo 0,5 s)
 fire("SetAutoFarm", p, false)
 SIM.teleport(p, Vector3.new(-80, 3, 40))
 SIM.run(0.5)
+
+section("Combo")
+local function powerFx(pl, kind)
+	local out = {}
+	for _, m in ipairs(SIM.messages(pl, "PowerEffect")) do
+		if m[3] == kind then
+			table.insert(out, m)
+		end
+	end
+	return out
+end
+SIM.run(GameConfig.Combat.ComboWindow + 0.3)
+check((p:GetAttribute("Combo") or 0) == 0, "combo zera depois da janela sem acertos")
+local cb = enemiesOf("BossImperador")[1] -- 5M de vida: não morre no meio do teste
+for _ = 1, 3 do
+	SIM.teleport(p, cb.HumanoidRootPart.Position + Vector3.new(6, 0, 0))
+	fire("AttackRequest", p, cb)
+	SIM.run(GameConfig.Combat.AttackCooldown + 0.02)
+end
+check(p:GetAttribute("Combo") == 3, "3 golpes seguidos = combo 3", p:GetAttribute("Combo"))
+SIM.run(GameConfig.Combat.ComboWindow + 0.3)
+check(p:GetAttribute("Combo") == 0, "combo some sem acertos")
+
+section("Despertar recusado sem energia")
+local novato = SIM.addPlayer("Novato", 303)
+SIM.run(1)
+fire("AwakenRequest", novato)
+SIM.run(0.2)
+check(novato:GetAttribute("Awakened") ~= true, "Despertar com energia vazia é recusado")
+SIM.removePlayer(novato)
+SIM.run(0.5)
+
+section("Golpe Final (raio em linha, validado no servidor)")
+SIM.run(1)
+local ub = enemiesOf("Bandido")
+local aim = ub[1].HumanoidRootPart.Position
+SIM.teleport(p, Vector3.new(aim.X - 10, 3, aim.Z))
+SIM.run(0.05)
+local ultPower = GameConfig.getPower(d.EquippedPower)
+local origin = root(p).Position
+local expectedHits = 0
+for _, m in ipairs(enemiesOf("Bandido")) do
+	local rel = m.HumanoidRootPart.Position - origin
+	local along = rel.X
+	local side = math.abs(rel.Z)
+	if along >= -2 and along <= ultPower.UltimateLength + 2 and side <= ultPower.UltimateWidth / 2 + 2 then
+		expectedHits += 1
+	end
+end
+SIM.clearMessages(p)
+fire("UltimateRequest", p, Vector3.new(1, 0, 0))
+fire("UltimateRequest", p, Vector3.new(1, 0, 0))
+local ultMsgs = SIM.messages(p, "DamageIndicator")
+local allUlt = #ultMsgs > 0
+for _, m in ipairs(ultMsgs) do
+	allUlt = allUlt and m[3] == "ult"
+end
+check(expectedHits >= 1 and #ultMsgs == expectedHits, "acerta exatamente os inimigos dentro do raio", #ultMsgs .. " de " .. expectedHits)
+check(allUlt, "números marcados como golpe final")
+check(#powerFx(p, "Ultimate") == 1, "2º pedido imediato ignorado (recarga)")
+check((p:GetAttribute("UltimateReadyAt") or 0) > workspace:GetServerTimeNow() + ultPower.UltimateCooldown - 1, "UltimateReadyAt publicado")
+SIM.run(ultPower.UltimateCooldown + 0.1)
+SIM.clearMessages(p)
+fire("UltimateRequest", p, "pra frente")
+SIM.run(ultPower.UltimateCooldown + 0.1)
+fire("UltimateRequest", p, Vector3.new(0 / 0, 0, 0))
+SIM.run(0.1)
+check(#powerFx(p, "Ultimate") == 2 and #SIM.errors == 0, "direção inválida (texto, NaN) cai na direção do personagem, sem erro")
+
+section("Boss: críticos, combo máximo, energia e pancada com aviso")
+local boss = enemiesOf("BossImperador")[1]
+local bpos = boss.HumanoidRootPart.Position
+SIM.clearMessages(p)
+local hits, crits = 0, 0
+local maxNormal = 0
+local slamWarnings = 0
+local bossFx = workspace:FindFirstChild("BossFx")
+for _ = 1, 400 do
+	SIM.teleport(p, boss.HumanoidRootPart.Position + Vector3.new(6, 0, 0))
+	fire("AttackRequest", p, boss)
+	SIM.run(GameConfig.Combat.AttackCooldown + 0.01)
+	if bossFx and bossFx:FindFirstChild("SlamWarning") then
+		slamWarnings += 1
+	end
+end
+local base = math.floor((GameConfig.Combat.BaseDamage + d.Ki * GameConfig.Combat.KiToDamage) * GameConfig.getPower(d.EquippedPower).KiMultiplier * GameConfig.getRebirthMultiplier(d.Rebirths))
+for _, m in ipairs(SIM.messages(p, "DamageIndicator")) do
+	hits += 1
+	if m[4] then
+		crits += 1
+	else
+		maxNormal = math.max(maxNormal, m[2])
+	end
+end
+local rate = crits / math.max(hits, 1)
+local sd = math.sqrt(GameConfig.Combat.CritChance * (1 - GameConfig.Combat.CritChance) / math.max(hits, 1))
+check(hits >= 390, "400 golpes no boss aceitos", hits)
+check(math.abs(rate - GameConfig.Combat.CritChance) <= 4 * sd, string.format("críticos: %.1f%% (esperado %d%%)", rate * 100, GameConfig.Combat.CritChance * 100))
+check(maxNormal == math.floor(base * (1 + GameConfig.Combat.ComboMaxBonus)), "combo para em +75% de dano", maxNormal .. " vs base " .. base)
+check(p:GetAttribute("Energy") == GameConfig.Awakening.MaxEnergy, "energia encheu (100)", p:GetAttribute("Energy"))
+check(#powerFx(p, "BossSlam") >= 10, "boss fez a pancada várias vezes", #powerFx(p, "BossSlam"))
+check(slamWarnings >= 5, "círculo de aviso aparece antes da pancada", slamWarnings)
+check(boss:GetAttribute("Alive") == true and (boss.HumanoidRootPart.Position - bpos).Magnitude < 60, "boss segue vivo na arena")
+
+section("Despertar")
+fire("AwakenRequest", p)
+SIM.run(0.1)
+check(p:GetAttribute("Awakened") == true and p:GetAttribute("Energy") == 0, "Despertar com energia cheia: ativa e gasta a energia")
+check(#powerFx(p, "Awaken") == 1, "efeito do Despertar enviado a todos")
+local auraAtt = root(p):FindFirstChild("PowerAura")
+check(auraAtt and auraAtt:FindFirstChild("AwakenWave") ~= nil, "aura reforçada (onda de energia) no personagem")
+SIM.run(GameConfig.Combat.ComboWindow + 0.3)
+SIM.clearMessages(p)
+SIM.teleport(p, boss.HumanoidRootPart.Position + Vector3.new(6, 0, 0))
+fire("AttackRequest", p, boss)
+local aw = SIM.messages(p, "DamageIndicator")[1]
+local want = math.floor(base * GameConfig.Awakening.DamageMultiplier)
+check(aw and (aw[2] == want or aw[2] == math.floor(want * GameConfig.Combat.CritMultiplier)), "dano x2 desperto", aw and aw[2] .. " vs " .. want)
+local kiA = d.Ki
+SIM.run(0.3)
+fire("TrainRequest", p)
+local pm2, rm2 = DM.multipliers(p)
+check(near(d.Ki - kiA, pm2 * rm2 * GameConfig.Awakening.KiMultiplier), "treino x2 desperto", d.Ki - kiA)
+SIM.run(GameConfig.Awakening.Duration)
+check(p:GetAttribute("Awakened") == false and not root(p).PowerAura:FindFirstChild("AwakenWave"), "Despertar acaba no tempo e a aura volta ao normal")
+
+section("Boss enfurecido abaixo de 50%")
+local kiSaved = d.Ki
+DM.addKi(p, 4e6)
+local guardB = 0
+while not boss:GetAttribute("Enraged") and boss:GetAttribute("Alive") and guardB < 40 do
+	SIM.teleport(p, boss.HumanoidRootPart.Position + Vector3.new(6, 0, 0))
+	fire("AttackRequest", p, boss)
+	SIM.run(GameConfig.Combat.AttackCooldown + 0.01)
+	guardB += 1
+end
+check(boss:GetAttribute("Enraged") == true and boss:GetAttribute("Alive") == true, "boss enfurece abaixo de 50% de vida", guardB)
+check(boss.HumanoidRootPart:FindFirstChildOfClass("Fire") ~= nil and #powerFx(p, "BossRage") == 1, "fogo no boss e efeito de fúria")
+d.Ki = kiSaved
+DM.addKi(p, 0)
+SIM.teleport(p, Vector3.new(-80, 3, 40))
+SIM.run(GameConfig.Combat.ComboWindow + 0.5)
 
 section("Gacha")
 local r = invoke("SpinGacha", p)
@@ -302,7 +445,7 @@ SIM.frames(30)
 local hud = pg:FindFirstChild("MainHUD")
 check(hud ~= nil, "HUD criada (MainHUD)")
 for _, name in ipairs({ "KiLabel", "YenLabel", "RebirthLabel", "PowerLabel", "TrainButton", "SpinButton", "AutoTrainButton", "AutoFarmButton",
-	"RebirthButton", "IslandsButton", "SkillButton", "GachaFrame", "IslandsFrame", "RebirthBar" }) do
+	"RebirthButton", "IslandsButton", "SkillButton", "GachaFrame", "IslandsFrame", "RebirthBar", "UltimateButton", "AwakenButton", "ComboLabel" }) do
 	check(hud and hud:FindFirstChild(name, true) ~= nil, "elemento " .. name)
 end
 local kiBefore = d2.Ki
@@ -323,6 +466,37 @@ local fx = workspace:FindFirstChild("LocalFx")
 check(fx and #fx:GetChildren() > 0 and fx:GetChildren()[#fx:GetChildren()]:FindFirstChildOfClass("BillboardGui") ~= nil, "número de dano flutuante criado")
 SIM.frames(120)
 check(#fx:GetChildren() == 0, "números de dano somem sozinhos (Debris)")
+-- efeitos de poder no cliente: golpe final (raio + cut-in), pancada do boss (empurrão local)
+local rootC = p2.Character.HumanoidRootPart
+Remotes.PowerEffect:FireClient(p2, p2, d2.EquippedPower, "Ultimate", rootC.Position, Vector3.new(1, 0, 0))
+SIM.frames(20)
+check(hud:FindFirstChild("CutIn") ~= nil, "cut-in de anime aparece no golpe final")
+local beamParts = 0
+for _, c in ipairs(fx:GetChildren()) do
+	if c.ClassName == "Part" and c.Shape == Enum.PartType.Cylinder then
+		beamParts += 1
+	end
+end
+check(beamParts >= 3, "raio do golpe final criado (núcleo, casca, anéis)", beamParts)
+rootC.AssemblyLinearVelocity = Vector3.zero
+Remotes.PowerEffect:FireClient(p2, nil, "", "BossSlam", rootC.Position + Vector3.new(-5, -3, 0), Vector3.new(28, 90, 0))
+SIM.frames(2)
+local v = rootC.AssemblyLinearVelocity
+check(v and v.X > 50 and v.Y > 0, "pancada do boss empurra o jogador para longe", v and v.X)
+Remotes.DamageIndicator:FireClient(p2, Vector3.new(0, 5, 0), 999, "hit", true)
+SIM.frames(2)
+local critShown = false
+for _, c in ipairs(fx:GetDescendants()) do
+	if c.ClassName == "TextLabel" and c.Text == "CRÍTICO" then
+		critShown = true
+	end
+end
+check(critShown, "número de crítico com a etiqueta CRÍTICO")
+p2:SetAttribute("Combo", 12)
+SIM.frames(3)
+check(string.find(hud:FindFirstChild("ComboLabel", true).Text, "12") ~= nil, "contador de combo na tela: " .. hud:FindFirstChild("ComboLabel", true).Text)
+SIM.frames(120)
+
 -- Gacha pela HUD
 DM.addYen(p2, 1000)
 SIM.run(2)

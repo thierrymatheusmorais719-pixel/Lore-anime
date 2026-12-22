@@ -431,9 +431,30 @@ local function jstr(s)
 	return '"' .. s .. '"'
 end
 local function exportScene(name)
-	local parts, boards = {}, {}
-	for _, root in ipairs({ workspace.Islands, workspace.Enemies, workspace:FindFirstChild("LocalFx") }) do
+	local parts, boards, fx = {}, {}, {}
+	for _, root in ipairs({ workspace.Islands, workspace.Enemies, workspace:FindFirstChild("LocalFx"), workspace:FindFirstChild("BossFx") }) do
 		for _, dsc in ipairs(root and root:GetDescendants() or {}) do
+			-- luzes, fogo e emissores (o three.js desenha pontos de luz e nuvens de partículas aproximadas)
+			local host = dsc.Parent
+			if host and host.ClassName == "Attachment" then
+				host = host.Parent
+			end
+			if host and host:IsA("BasePart") and (dsc.ClassName == "PointLight" or dsc.ClassName == "Fire" or dsc.ClassName == "ParticleEmitter") then
+				local hp, hs = host.Position, host.Size
+				if dsc.ClassName == "PointLight" then
+					table.insert(fx, string.format('{"k":"light","p":[%s,%s,%s],"c":%s,"r":%s,"b":%s}', num(hp.X), num(hp.Y), num(hp.Z), c3(dsc.Color), num(dsc.Range), num(dsc.Brightness)))
+				elseif dsc.ClassName == "Fire" then
+					table.insert(fx, string.format('{"k":"fire","p":[%s,%s,%s],"s":%s,"c":%s,"c2":%s}', num(hp.X), num(hp.Y), num(hp.Z), num(dsc.Size), c3(dsc.Color), c3(dsc.SecondaryColor)))
+				elseif dsc.Enabled ~= false and (dsc.Rate or 0) > 0 then
+					local cs = dsc.Color
+					local col = typeof(cs) == "ColorSequence" and cs.Keypoints[1].Value or Color3.new(1, 1, 1)
+					local life = dsc.Lifetime
+					local acc = dsc.Acceleration or Vector3.zero
+					table.insert(fx, string.format('{"k":"emit","n":%s,"p":[%s,%s,%s],"z":[%s,%s,%s],"c":%s,"rate":%s,"life":%s,"acc":[%s,%s,%s],"glow":%s}', jstr(dsc.Name),
+						num(hp.X), num(hp.Y), num(hp.Z), num(hs.X), num(hs.Y), num(hs.Z), c3(col), num(dsc.Rate), num(typeof(life) == "NumberRange" and life.Max or 2),
+						num(acc.X), num(acc.Y), num(acc.Z), num(dsc.LightEmission or 0)))
+				end
+			end
 			if dsc:IsA("BasePart") and (dsc.Transparency or 0) < 1 then
 				table.insert(parts, partJson(dsc))
 			elseif dsc.ClassName == "BillboardGui" then
@@ -478,8 +499,9 @@ local function exportScene(name)
 	local char = lp.Character
 	local auraColor = GameConfig.getPower(d.EquippedPower).AuraColor
 	local rp = char.HumanoidRootPart.Position
-	print(string.format('SCENE %s {"player":{"p":[%s,%s,%s],"aura":%s},"parts":[%s],"boards":[%s]}', name, num(rp.X), num(rp.Y), num(rp.Z), c3(auraColor),
-		table.concat(parts, ","), table.concat(boards, ",")))
+	local awakened = lp:GetAttribute("Awakened") == true
+	print(string.format('SCENE %s {"player":{"p":[%s,%s,%s],"aura":%s,"awake":%s},"parts":[%s],"boards":[%s],"fx":[%s]}', name, num(rp.X), num(rp.Y), num(rp.Z), c3(auraColor),
+		tostring(awakened), table.concat(parts, ","), table.concat(boards, ","), table.concat(fx, ",")))
 end
 
 -- 1) luta: golpe + Skill no meio da onda de choque
@@ -490,6 +512,51 @@ frames(14)
 exportScene("luta")
 snapshot("hud")
 frames(240)
+
+-- 1b) Despertar + Golpe Final: o servidor exige energia cheia, então batemos no boss até encher (como um jogador faria)
+local savedPos = lp.Character.HumanoidRootPart.Position
+local boss
+for _, m in ipairs(workspace.Enemies:GetChildren()) do
+	if m:GetAttribute("EnemyId") == "BossImperador" then
+		boss = m
+	end
+end
+d.Rebirths = 6
+DM.unlockIsland(lp, "Palacio")
+local guard = 0
+while (lp:GetAttribute("Energy") or 0) < GameConfig.Awakening.MaxEnergy and guard < 60 do
+	SIM.teleport(lp, boss.HumanoidRootPart.Position + Vector3.new(7, 0, 0))
+	hit(boss)
+	frames(25)
+	guard += 1
+end
+-- volta para os bandidos para a foto do golpe final
+SIM.teleport(lp, savedPos)
+frames(40)
+Remotes.AwakenRequest.OnServerEvent:Fire(lp)
+frames(150) -- o cut-in do Despertar já saiu da tela
+local dir = (target.HumanoidRootPart.Position - lp.Character.HumanoidRootPart.Position) * Vector3.new(1, 0, 1)
+Remotes.UltimateRequest.OnServerEvent:Fire(lp, dir.Unit)
+frames(26) -- raio no auge, cut-in no meio da tela
+exportScene("golpe_final")
+snapshot("golpe_final")
+frames(200)
+
+-- 1c) arena do Imperador: aviso vermelho da pancada no chão
+SIM.teleport(lp, boss.HumanoidRootPart.Position + Vector3.new(20, 0, 12))
+local waitGuard = 0
+while not (workspace:FindFirstChild("BossFx") and workspace.BossFx:FindFirstChild("SlamWarning")) and waitGuard < 900 do
+	frames(5)
+	SIM.teleport(lp, boss.HumanoidRootPart.Position + Vector3.new(20, 0, 12))
+	waitGuard += 5
+end
+frames(30)
+exportScene("boss")
+snapshot("boss")
+SIM.teleport(lp, savedPos)
+frames(60)
+SIM.run(GameConfig.Awakening.Duration)
+frames(10)
 
 -- 2) roleta do Gacha com o resultado na tela
 DM.addYen(lp, 0)

@@ -404,8 +404,8 @@ vignette.BackgroundTransparency = 1
 vignette.Visible = false
 vignette.ZIndex = 0
 vignette.Parent = gui
-for i, spec in ipairs({ { UDim2.new(1, 0, 0.22, 0), UDim2.fromScale(0, 0), 90 }, { UDim2.new(1, 0, 0.22, 0), UDim2.fromScale(0, 0.78), -90 },
-	{ UDim2.new(0.14, 0, 1, 0), UDim2.fromScale(0, 0), 0 }, { UDim2.new(0.14, 0, 1, 0), UDim2.fromScale(0.86, 0), 180 } }) do
+for i, spec in ipairs({ { UDim2.new(1, 0, 0.16, 0), UDim2.fromScale(0, 0), 90 }, { UDim2.new(1, 0, 0.16, 0), UDim2.fromScale(0, 0.84), -90 },
+	{ UDim2.new(0.1, 0, 1, 0), UDim2.fromScale(0, 0), 0 }, { UDim2.new(0.1, 0, 1, 0), UDim2.fromScale(0.9, 0), 180 } }) do
 	local edge = Instance.new("Frame")
 	edge.Name = "Edge" .. i
 	edge.Size = spec[1]
@@ -415,7 +415,7 @@ for i, spec in ipairs({ { UDim2.new(1, 0, 0.22, 0), UDim2.fromScale(0, 0), 90 },
 	edge.ZIndex = 0
 	local g = Instance.new("UIGradient")
 	g.Rotation = spec[3]
-	g.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.35), NumberSequenceKeypoint.new(1, 1) })
+	g.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.55), NumberSequenceKeypoint.new(1, 1) })
 	g.Parent = edge
 	edge.Parent = vignette
 end

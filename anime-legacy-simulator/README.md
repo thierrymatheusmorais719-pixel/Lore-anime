@@ -4,11 +4,23 @@ Simulador de anime: o jogador treina para aumentar o **Ki**, gira a roleta (Gach
 usa a **Skill** do poder (tecla E ou F), derrota **inimigos e bosses** para ganhar **Ienes** e faz **Rebirth** para
 liberar novas **ilhas**.
 
+Sistemas de combate (tudo decidido no servidor):
+- **Combo:** golpes seguidos dentro de 1,6 s somam +3% de dano cada, até +75%.
+- **Crítico:** 12% de chance de dano x2,5, com o número vermelho "CRÍTICO".
+- **Despertar (Q):** cada acerto enche a energia. Com 100%, o jogador desperta por 15 s: dano x2, Ki x2, recarga do
+  Golpe Final pela metade, aura reforçada, tela tingida e cut-in de anime.
+- **Golpe Final (R):** um raio em linha na direção da câmera, com nome e recarga próprios por poder. Por exemplo,
+  "Lança do Trovão" tem 56 studs de alcance e dano x13.
+- **Boss:**
+  - marca um círculo vermelho no chão e, 1,4 s depois, dá uma pancada que empurra quem estiver dentro;
+  - abaixo de 50% de vida, fica enfurecido: pega fogo, anda mais rápido e ataca mais vezes.
+- **Poder Secreto (0,5%):** "Vazio Celeste".
+
 > **Status:** as 4 partes estão escritas. **Nada disto foi aberto no Roblox Studio ainda.** O código foi
 > conferido fora do Roblox de três jeitos:
 > - o analisador oficial do Luau;
 > - uma checagem de nomes de classes, propriedades e Enums contra o dump oficial da API do Roblox;
-> - 85 cenários rodando os scripts reais num simulador (veja "Testes fora do Studio").
+> - 119 cenários rodando os scripts reais num simulador (veja "Testes fora do Studio").
 >
 > As imagens em [`preview/`](preview) foram geradas por esse simulador e desenhadas com three.js. **Não são
 > capturas do Roblox:** a luz, os materiais e o avatar são aproximações.
@@ -18,7 +30,11 @@ Entrega em partes:
 - **Parte 3:** `DataManager`, `CombatAndTrainServer`, `GachaAndRebirthServer` (+ `MapBuilder`, mapa inicial opcional).
 - **Parte 4:** `ClientController` e o guia de montagem da HUD.
 
-![Prévia: luta na Vila com a Skill](preview/01_luta.png)
+![Prévia: Golpe Final com cut-in de anime, desperto](preview/09_golpe_final.png)
+
+| Golpe Final (visto de lado) | Arena do boss: aviso da pancada |
+|---|---|
+| ![](preview/11_raio_lateral.png) | ![](preview/10_boss_arena.png) |
 
 ---
 
@@ -54,6 +70,7 @@ ServerScriptService
 ├── DataManager                  (ModuleScript — Parte 3)
 ├── CombatAndTrainServer         (Script — Parte 3)
 ├── GachaAndRebirthServer        (Script — Parte 3)
+├── LightingSetup                (Script — opcional: céu de fim de tarde, Bloom, SunRays, nuvens e oceano de Terrain)
 └── MapBuilder                   (Script — opcional: monta as 4 ilhas se Workspace.Islands não existir)
 
 StarterPlayer
@@ -78,8 +95,10 @@ o nome do Id (por exemplo `Bandido`) e coloque na pasta.
 | `SetAutoTrain` | RemoteEvent | cliente → servidor | `enabled: boolean` | liga/desliga o Auto-Train |
 | `SetAutoFarm` | RemoteEvent | cliente → servidor | `enabled: boolean` | liga/desliga o Auto-Farm |
 | `TeleportRequest` | RemoteEvent | cliente → servidor | `islandId: string` | viajar para uma ilha liberada |
-| `DamageIndicator` | RemoteEvent | servidor → cliente | `position: Vector3, amount: number, isSkill: boolean` | número de dano flutuante |
-| `PowerEffect` | RemoteEvent | servidor → todos | `player: Player, powerId: string, kind: string` | efeito da Skill/aura nos clientes |
+| `AwakenRequest` | RemoteEvent | cliente → servidor | (nenhum) | Despertar (só com a energia cheia) |
+| `UltimateRequest` | RemoteEvent | cliente → servidor | `direction: Vector3` | Golpe Final (a direção é achatada e validada; inválida = frente do personagem) |
+| `DamageIndicator` | RemoteEvent | servidor → cliente | `position: Vector3, amount: number, kind: "hit"/"skill"/"ult", crit: boolean` | número de dano flutuante |
+| `PowerEffect` | RemoteEvent | servidor → todos | `player: Player?, powerId: string, kind: string, position: Vector3?, extra: Vector3?` | efeitos: Hit, Skill, Ultimate, Awaken, BossSlam, BossRage, Rebirth… |
 | `Notify` | RemoteEvent | servidor → cliente | `text: string, color: Color3?` | avisos na tela |
 | `SpinGacha` | RemoteFunction | cliente → servidor | (nenhum) | gira a roleta; devolve o resultado |
 | `RequestRebirth` | RemoteFunction | cliente → servidor | (nenhum) | faz Rebirth; devolve `{ ok, message }` |
@@ -106,6 +125,11 @@ avisa no Output. Mesmo assim, crie todos para o Explorer ficar igual ao desta li
 | Player | `UnlockedIslands` | string | Ids separados por vírgula, ex. `Vila,Floresta` |
 | Player | `AutoTrain`, `AutoFarm` | boolean | estado dos automáticos |
 | Player | `SkillReadyAt` | number | horário do servidor em que a Skill volta (para a barra de recarga) |
+| Player | `UltimateReadyAt` | number | horário do servidor em que o Golpe Final volta |
+| Player | `Combo` | number | acertos seguidos (a HUD mostra "12 HITS") |
+| Player | `Energy` | number | energia do Despertar (0 a 100) |
+| Player | `Awakened`, `AwakenedUntil` | boolean, number | Despertar ativo e até quando |
+| Model do inimigo | `Enraged` | boolean | boss enfurecido (abaixo de 50% de vida) |
 | Model do inimigo | `EnemyId` | string | Id em GameConfig.Enemies |
 | Model do inimigo | `IsBoss` | boolean | mostra a barra de boss |
 
@@ -115,7 +139,9 @@ Também é o servidor que cria o `leaderstats` (Ki, Ienes, Rebirths), com os nú
 
 1. **File > Publish to Roblox** (o DataStore só funciona num jogo publicado).
 2. **Game Settings > Security > Enable Studio Access to API Services**: liga o DataStore no Play do Studio.
-3. Em **Workspace**, deixe `StreamingEnabled` desligado nesta base. Os inimigos e portais precisam existir no cliente
+3. **Lighting > Technology = Future** (ou ShadowMap). Essa propriedade **não pode ser mudada por script**, então o
+   `LightingSetup` não consegue fazer isso. Com `Future`, as lanternas, braseiros e cristais iluminam o chão.
+4. Em **Workspace**, deixe `StreamingEnabled` desligado nesta base. Os inimigos e portais precisam existir no cliente
    para a mira e o Auto-Farm. Com streaming ligado, as partes longe do jogador não chegam ao cliente.
 
 ---
@@ -172,13 +198,38 @@ Copie cada arquivo para o objeto de mesmo nome. O tipo do objeto está no nome d
 - Rebirth com custo progressivo.
 - Compra de ilhas, viagem e Portais.
 
-**MapBuilder** monta as 4 ilhas (chão, decoração, Spawn, pontos de inimigos e Portais). Só age se
-`Workspace.Islands` **não** existir: com o seu mapa no lugar, ele não faz nada.
+**MapBuilder** monta as 4 ilhas: chão, Spawn, pontos de inimigos e Portais. Só age se `Workspace.Islands`
+**não** existir: com o seu mapa no lugar, ele não faz nada. Cada ilha tem uma base de rochas, pedras flutuando em
+volta e lanternas com luz ao longo do caminho, além da decoração do tema:
+
+| Ilha | Decoração |
+|---|---|
+| Vila | cerejeiras com pétalas caindo |
+| Floresta | bambus, uma árvore anciã e vaga-lumes |
+| Templo | cristais com luz e um orbe espiritual com partículas |
+| Palácio | braseiros com `Fire`, estandartes, obeliscos com runas e brasas subindo |
+
+**LightingSetup** (opcional) monta o visual de fim de tarde:
+- `Atmosphere`, `Bloom`, `SunRays`, `ColorCorrection`, `DepthOfField` e `Clouds`;
+- um oceano de água do Terrain, preenchido aos poucos com `FillBlock`.
+
+Se você já tem a sua iluminação, não copie este script.
 
 **Segurança (anti-exploit):**
 - O cliente só *pede* as ações. Quem decide o Ki, os Ienes, o dano, o sorteio e o Rebirth é o servidor.
-- Cada pedido tem cooldown por jogador no servidor: treino 0,25 s, golpe 0,35 s, Skill de 5 a 8 s, Gacha 1,5 s,
-  Rebirth 3 s e viagem 2 s.
+- Cada pedido tem cooldown por jogador no servidor:
+
+  | Pedido | Cooldown |
+  |---|---|
+  | treino | 0,25 s |
+  | golpe | 0,35 s |
+  | Skill | 4 a 8 s |
+  | Golpe Final | 20 a 30 s (metade se desperto) |
+  | Gacha | 1,5 s |
+  | Rebirth | 3 s |
+  | viagem | 2 s |
+
+- Combo, crítico, energia e Despertar são calculados e guardados só no servidor. O cliente apenas lê os Attributes.
 - Os argumentos são validados:
   - o alvo precisa ser um inimigo vivo da pasta `Enemies` e estar dentro do alcance;
   - booleanos precisam ser booleanos;
@@ -196,10 +247,24 @@ Copie cada arquivo para o objeto de mesmo nome. O tipo do objeto está no nome d
 Copie [`ClientController.client.luau`](src/StarterPlayerScripts/ClientController.client.luau) para um **LocalScript**
 chamado `ClientController` em `StarterPlayer > StarterPlayerScripts`. Ele cuida de:
 
-- **Entrada:** clique ou toque golpeia o inimigo sob o cursor (ou o mais perto no alcance). **E** ou **F** usam a
-  Skill. Os botões da HUD chamam os Remotes.
+- **Entrada:**
+  - clique ou toque golpeia o inimigo sob o cursor (ou o mais perto no alcance);
+  - **E** ou **F** usam a Skill;
+  - **R** solta o Golpe Final na direção da câmera;
+  - **Q** desperta;
+  - os botões da HUD chamam os Remotes.
 - **Juice:**
-  - números de dano flutuantes (os da Skill são maiores e dourados);
+  - números de dano flutuantes: os da Skill são dourados, os do Golpe Final azuis e os críticos vermelhos, com
+    "CRÍTICO";
+  - **Golpe Final:**
+    - esfera carregando, depois um raio Neon com casca de ForceField, anéis ao longo do caminho e explosão na
+      ponta;
+    - flash de tela e **cut-in de anime**: faixa inclinada com linhas de velocidade e o nome do golpe;
+  - **Despertar:** coluna de luz, cut-in, `ColorCorrectionEffect` local na câmera e borda colorida na tela;
+  - contador de combo ("12 HITS · +36% dano");
+  - barra de energia (vira o botão "DESPERTAR! [Q]" quando enche) e botão do Golpe Final com recarga;
+  - pancada do boss: onda vermelha. Quem estiver dentro é empurrado pelo próprio cliente, que é dono da física do
+    personagem.
   - tremor de câmera leve via `Humanoid.CameraOffset`;
   - sons locais e partículas de golpe;
   - onda de choque e esfera da Skill na cor do poder;
@@ -233,12 +298,16 @@ qualquer profundidade dentro de `MainHUD`. O que faltar é criado com o visual p
      `AutoTrainButton`, `AutoFarmButton`, `RebirthButton` e `IslandsButton`.
    - Sugestão de visual: UICorner 12, UIStroke de 3, UIGradient branco → cinza (90°) e UITextSizeConstraint 28.
      Os botões Auto ficam verdes quando ligados (o script troca a cor).
-4. **Skill:**
+4. **Skill, Golpe Final e Despertar:**
    - Crie um **TextButton** `SkillButton` de 96×96 com AnchorPoint `1,1`, Position `{1,-24},{1,-24}` e
      UICorner `{0.5,0}`.
    - Dentro dele, um **Frame** `Cooldown` com AnchorPoint `0,1`, Position `{0,0},{1,0}`, fundo preto e
      transparência 0,45. É a sombra da recarga.
    - Fora do botão, um **TextLabel** `SkillName` acima dele.
+   - Um **TextButton** `UltimateButton` de 84×84 à esquerda da Skill, com o seu próprio **Frame** `Cooldown`.
+   - Um **TextButton** `AwakenButton` de 260×26 acima dos botões. Dentro dele, um **Frame** `Fill` (a barra de
+     energia) e um **TextLabel** `Text`.
+   - Um **TextLabel** `ComboLabel` no meio da direita. Um **TextLabel** `ComboSub` no mesmo pai mostra o bônus.
 5. **Avisos:** um **TextLabel** `NotifyLabel` no topo, com AnchorPoint `0.5,0`, Position `{0.5,0},{0,18}` e Size
    `{0,620},{0,34}`.
 6. **Gacha:**
@@ -251,9 +320,9 @@ qualquer profundidade dentro de `MainHUD`. O que faltar é criado com o visual p
 
 Imagens da HUD, geradas pela prévia:
 
-| Luta | Gacha | Ilhas |
-|---|---|---|
-| ![](preview/01_luta.png) | ![](preview/02_gacha.png) | ![](preview/03_ilhas_menu.png) |
+| Luta | Golpe Final | Boss | Gacha | Ilhas |
+|---|---|---|---|---|
+| ![](preview/01_luta.png) | ![](preview/09_golpe_final.png) | ![](preview/10_boss_arena.png) | ![](preview/02_gacha.png) | ![](preview/03_ilhas_menu.png) |
 
 | Mapa | Vila | Floresta | Templo | Palácio (boss) |
 |---|---|---|---|---|
@@ -270,11 +339,18 @@ Ferramentas em [`tools/`](tools):
 - `python3 tools/api_check.py <API-Dump.json>`: confere Enums, propriedades e métodos contra o dump da API
   ([Roblox-Client-Tracker](https://github.com/MaximumADHD/Roblox-Client-Tracker)).
 - `python3 tools/run_sim.py <luau>`: roda os scripts **reais** de `src/` num simulador com relógio virtual, com
-  DataStore em memória e física mínima. Executa os 85 cenários de [`tools/sim_scenarios.luau`](tools/sim_scenarios.luau):
+  DataStore em memória e física mínima. Executa os 119 cenários de [`tools/sim_scenarios.luau`](tools/sim_scenarios.luau):
   - treino e autoclicker;
   - golpe de longe e alvos falsos;
   - recompensas e renascimento;
   - recarga da Skill e Auto-Farm;
+  - combo, críticos e a taxa de crítico em 400 golpes;
+  - Despertar: recusado sem energia, dano x2, Ki x2 e fim no tempo certo;
+  - Golpe Final:
+    - acerta só quem está dentro do raio;
+    - respeita a recarga;
+    - não quebra com uma direção inválida (texto ou NaN);
+  - boss: pancada com aviso e fúria abaixo de 50%;
   - Gacha: cobrança, cooldown e a distribuição de 3000 giros contra as chances;
   - Rebirth;
   - ilhas e portais;

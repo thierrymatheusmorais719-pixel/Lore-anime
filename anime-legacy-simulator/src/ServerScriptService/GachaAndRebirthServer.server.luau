@@ -56,9 +56,11 @@ local function applyAura(player: Player)
 	if not power then
 		return
 	end
-	local old = char:FindFirstChild(AURA_NAME)
-	if old then
-		old:Destroy()
+	-- a aura fica no HumanoidRootPart: remove TODAS as anteriores (senão acumulam a cada troca)
+	for _, old in ipairs(root:GetChildren()) do
+		if old.Name == AURA_NAME then
+			old:Destroy()
+		end
 	end
 	local oldHighlight = char:FindFirstChild(AURA_NAME .. "Highlight")
 	if oldHighlight then

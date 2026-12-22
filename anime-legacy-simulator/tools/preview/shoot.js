@@ -7,12 +7,15 @@ const TAG = encodeURIComponent('Prévia gerada fora do Roblox Studio (simulador 
 // [nome, cena 3D, parâmetros da câmera (relativos ao jogador), HUD por cima]
 const shots = [
   ['01_luta', 'luta', 'pos=-17,9,13&look=10,1,-3&fov=62&shadow=70', 'hud'],
+  ['09_golpe_final', 'golpe_final', 'pos=-8,26,30&look=22,-2,-2&fov=62&shadow=90', 'golpe_final'],
+  ['11_raio_lateral', 'golpe_final', 'abs=1&pos=20,20,-22&look=22,2,14&fov=72&shadow=110', null],
+  ['10_boss_arena', 'boss', 'pos=14,12,18&look=-22,1,-12&fov=60&shadow=90', 'boss'],
   ['02_gacha', 'gacha', 'pos=-15,7,10&look=8,2,-2&fov=60&shadow=70', 'gacha'],
   ['03_ilhas_menu', 'luta', 'pos=-17,9,13&look=10,1,-3&fov=62&shadow=70', 'ilhas'],
   ['04_mapa', 'mapa', 'abs=1&pos=1050,820,1350&look=1050,-60,0&fov=55&shadow=1400&fogn=3000&fogf=9000', null],
   ['05_vila', 'mapa', 'abs=1&pos=-150,70,150&look=10,0,-10&fov=55&shadow=200&fogn=600&fogf=4000', null],
   ['06_templo', 'mapa', 'abs=1&pos=1290,55,140&look=1426,14,0&fov=58&shadow=220&fogn=600&fogf=4000', null],
-  ['07_floresta', 'mapa', 'abs=1&pos=620,40,90&look=740,6,0&fov=60&shadow=220&fogn=500&fogf=3000', null],
+  ['07_floresta', 'mapa', 'abs=1&pos=590,75,170&look=715,0,-10&fov=58&shadow=240&fogn=600&fogf=3500', null],
   ['08_palacio', 'mapa', 'abs=1&pos=2075,32,75&look=2140,9,0&fov=58&shadow=160&fogn=600&fogf=4000', null],
 ];
 (async () => {
