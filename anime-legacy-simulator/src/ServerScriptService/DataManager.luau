@@ -1,0 +1,441 @@
+--!strict
+-- DataManager (ModuleScript) — ServerScriptService > DataManager
+-- Carrega, guarda e salva os dados de cada jogador (DataStoreService, com pcall, novas tentativas e UpdateAsync).
+-- Espelha os valores em Attributes do Player (a HUD lê daqui) e no leaderstats (números formatados).
+-- Só o SERVIDOR altera dados: os outros scripts chamam DataManager.addKi / addYen / set...
+--
+-- Salvamento: autosave a cada GameConfig.AutoSaveInterval, ao sair e ao fechar o servidor (BindToClose).
+-- Se o carregamento falhar (DataStore fora do ar), o jogador joga com dados novos MARCADOS COMO NÃO SALVÁVEIS,
+-- para nunca sobrescrever o progresso real com dados vazios; ele recebe um aviso.
+
+local Players = game:GetService("Players")
+local DataStoreService = game:GetService("DataStoreService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+
+local Modules = ReplicatedStorage:WaitForChild("Modules")
+local GameConfig = require(Modules:WaitForChild("GameConfig"))
+local NumberFormat = require(Modules:WaitForChild("NumberFormat"))
+
+export type PlayerData = {
+	Version: number,
+	Ki: number,
+	Yen: number,
+	Rebirths: number,
+	EquippedPower: string,
+	OwnedPowers: { [string]: boolean },
+	UnlockedIslands: { string },
+	TotalKills: number,
+}
+
+type Profile = {
+	data: PlayerData,
+	canSave: boolean, -- false quando o carregamento falhou (não sobrescreve o progresso real)
+	dirty: boolean,
+	saving: boolean,
+}
+
+local DataManager = {}
+
+local DATA_VERSION = 1
+local MAX_VALUE = 1e300 -- teto de segurança para Ki e Ienes
+local RETRIES = 3
+
+local store: DataStore? = nil
+do
+	local ok, result = pcall(function()
+		return DataStoreService:GetDataStore(GameConfig.DataStoreName)
+	end)
+	if ok then
+		store = result
+	else
+		warn("[DataManager] DataStore indisponível (publique o jogo e ligue 'Enable Studio Access to API Services'):", result)
+	end
+end
+
+local profiles: { [Player]: Profile } = {}
+local loadedCallbacks: { (Player, PlayerData) -> () } = {}
+
+--------------------------------------------------------------------------------
+-- REMOTES (pasta ReplicatedStorage > Remotes; cria o que faltar e avisa)
+--------------------------------------------------------------------------------
+local remotesFolder = ReplicatedStorage:FindFirstChild("Remotes")
+if not remotesFolder then
+	remotesFolder = Instance.new("Folder")
+	remotesFolder.Name = "Remotes"
+	remotesFolder.Parent = ReplicatedStorage
+	warn("[DataManager] Pasta ReplicatedStorage.Remotes não existia: criada automaticamente.")
+end
+
+-- Devolve o Remote pelo nome, criando se não existir. className: "RemoteEvent" ou "RemoteFunction".
+function DataManager.remote(name: string, className: string): Instance
+	local folder = remotesFolder :: Instance
+	local existing = folder:FindFirstChild(name)
+	if existing then
+		if existing.ClassName ~= className then
+			warn(string.format("[DataManager] Remote %s é %s, mas deveria ser %s", name, existing.ClassName, className))
+		end
+		return existing
+	end
+	local r = Instance.new(className)
+	r.Name = name
+	r.Parent = folder
+	warn("[DataManager] Remote " .. name .. " não existia: criado automaticamente.")
+	return r
+end
+
+local NotifyRemote = DataManager.remote("Notify", "RemoteEvent") :: RemoteEvent
+
+function DataManager.notify(player: Player, text: string, color: Color3?)
+	NotifyRemote:FireClient(player, text, color)
+end
+
+function DataManager.notifyAll(text: string, color: Color3?)
+	NotifyRemote:FireAllClients(text, color)
+end
+
+--------------------------------------------------------------------------------
+-- DADOS PADRÃO E RECONCILIAÇÃO
+--------------------------------------------------------------------------------
+local function defaultData(): PlayerData
+	return {
+		Version = DATA_VERSION,
+		Ki = 0,
+		Yen = 0,
+		Rebirths = 0,
+		EquippedPower = GameConfig.DefaultPowerId,
+		OwnedPowers = { [GameConfig.DefaultPowerId] = true },
+		UnlockedIslands = { GameConfig.Islands[1].Id },
+		TotalKills = 0,
+	}
+end
+
+local function safeNumber(v: any, default: number): number
+	if type(v) ~= "number" or v ~= v or v == math.huge or v == -math.huge then
+		return default
+	end
+	return math.clamp(v, 0, MAX_VALUE)
+end
+
+-- Completa campos que faltam e descarta valores inválidos (dados antigos ou corrompidos).
+local function reconcile(raw: any): PlayerData
+	local d = defaultData()
+	if type(raw) ~= "table" then
+		return d
+	end
+	d.Ki = safeNumber(raw.Ki, 0)
+	d.Yen = safeNumber(raw.Yen, 0)
+	d.Rebirths = math.floor(safeNumber(raw.Rebirths, 0))
+	d.TotalKills = math.floor(safeNumber(raw.TotalKills, 0))
+	if type(raw.OwnedPowers) == "table" then
+		for id, owned in pairs(raw.OwnedPowers) do
+			if owned == true and type(id) == "string" and GameConfig.getPower(id) then
+				d.OwnedPowers[id] = true
+			end
+		end
+	end
+	if type(raw.EquippedPower) == "string" and d.OwnedPowers[raw.EquippedPower] then
+		d.EquippedPower = raw.EquippedPower
+	end
+	if type(raw.UnlockedIslands) == "table" then
+		for _, id in ipairs(raw.UnlockedIslands) do
+			if type(id) == "string" and GameConfig.getIsland(id) and not table.find(d.UnlockedIslands, id) then
+				table.insert(d.UnlockedIslands, id)
+			end
+		end
+	end
+	return d
+end
+
+--------------------------------------------------------------------------------
+-- ATRIBUTOS E LEADERSTATS (o que o cliente enxerga)
+--------------------------------------------------------------------------------
+local function setStat(player: Player, name: string, text: string)
+	local ls = player:FindFirstChild("leaderstats")
+	local v = ls and ls:FindFirstChild(name)
+	if v and v:IsA("StringValue") then
+		v.Value = text
+	end
+end
+
+local function sync(player: Player)
+	local profile = profiles[player]
+	if not profile then
+		return
+	end
+	local d = profile.data
+	player:SetAttribute("Ki", d.Ki)
+	player:SetAttribute("Yen", d.Yen)
+	player:SetAttribute("Rebirths", d.Rebirths)
+	player:SetAttribute("EquippedPower", d.EquippedPower)
+	player:SetAttribute("UnlockedIslands", table.concat(d.UnlockedIslands, ","))
+	local owned = {}
+	for id in pairs(d.OwnedPowers) do
+		table.insert(owned, id)
+	end
+	table.sort(owned)
+	player:SetAttribute("OwnedPowers", table.concat(owned, ","))
+	setStat(player, "Ki", NumberFormat.short(d.Ki))
+	setStat(player, "Ienes", NumberFormat.short(d.Yen))
+	setStat(player, "Rebirths", NumberFormat.short(d.Rebirths))
+end
+
+local function makeLeaderstats(player: Player)
+	local ls = Instance.new("Folder")
+	ls.Name = "leaderstats"
+	for _, name in ipairs({ "Ki", "Ienes", "Rebirths" }) do
+		local v = Instance.new("StringValue")
+		v.Name = name
+		v.Value = "0"
+		v.Parent = ls
+	end
+	ls.Parent = player
+end
+
+--------------------------------------------------------------------------------
+-- CARREGAR / SALVAR
+--------------------------------------------------------------------------------
+local function key(player: Player): string
+	return "Player_" .. player.UserId
+end
+
+local function withRetries<T>(label: string, fn: () -> T): (boolean, T?)
+	local lastErr
+	for attempt = 1, RETRIES do
+		local ok, result = pcall(fn)
+		if ok then
+			return true, result
+		end
+		lastErr = result
+		warn(string.format("[DataManager] %s falhou (tentativa %d/%d): %s", label, attempt, RETRIES, tostring(result)))
+		if attempt < RETRIES then
+			task.wait(attempt * 2) -- espera 2 s, depois 4 s
+		end
+	end
+	warn("[DataManager] " .. label .. " desistiu: " .. tostring(lastErr))
+	return false, nil
+end
+
+local function load(player: Player)
+	local profile: Profile = { data = defaultData(), canSave = false, dirty = false, saving = false }
+	local ds = store
+	if ds then
+		local ok, raw = withRetries("GetAsync " .. player.Name, function()
+			return ds:GetAsync(key(player))
+		end)
+		if ok then
+			profile.data = reconcile(raw)
+			profile.canSave = true
+		end
+	end
+	if not player.Parent then
+		return -- saiu durante o carregamento
+	end
+	profiles[player] = profile
+	makeLeaderstats(player)
+	sync(player)
+	player:SetAttribute("DataLoaded", true)
+	if not profile.canSave then
+		DataManager.notify(player, "Não foi possível carregar seus dados: o progresso desta sessão NÃO será salvo.", Color3.fromRGB(255, 90, 90))
+	end
+	for _, cb in ipairs(loadedCallbacks) do
+		task.spawn(cb, player, profile.data)
+	end
+end
+
+function DataManager.save(player: Player): boolean
+	local profile = profiles[player]
+	local ds = store
+	if not profile or not profile.canSave or not ds or profile.saving then
+		return false
+	end
+	profile.saving = true
+	local snapshot = table.clone(profile.data)
+	snapshot.OwnedPowers = table.clone(profile.data.OwnedPowers)
+	snapshot.UnlockedIslands = table.clone(profile.data.UnlockedIslands)
+	snapshot.Version = DATA_VERSION
+	local ok = withRetries("UpdateAsync " .. player.Name, function()
+		return ds:UpdateAsync(key(player), function(_old)
+			return snapshot
+		end)
+	end)
+	profile.saving = false
+	if ok then
+		profile.dirty = false
+	end
+	return ok
+end
+
+--------------------------------------------------------------------------------
+-- API PARA OS OUTROS SCRIPTS DO SERVIDOR
+--------------------------------------------------------------------------------
+-- Dados do jogador (nil enquanto carrega). NÃO altere a tabela direto: use as funções abaixo.
+function DataManager.get(player: Player): PlayerData?
+	local p = profiles[player]
+	return p and p.data
+end
+
+-- Chama fn(player, data) quando os dados de cada jogador terminam de carregar (inclusive os que já carregaram).
+function DataManager.onLoaded(fn: (Player, PlayerData) -> ())
+	table.insert(loadedCallbacks, fn)
+	for player, profile in pairs(profiles) do
+		task.spawn(fn, player, profile.data)
+	end
+end
+
+local function changed(player: Player)
+	local p = profiles[player]
+	if p then
+		p.dirty = true
+	end
+	sync(player)
+end
+
+function DataManager.addKi(player: Player, amount: number)
+	local d = DataManager.get(player)
+	if d and amount == amount and amount > 0 then
+		d.Ki = math.min(d.Ki + amount, MAX_VALUE)
+		changed(player)
+	end
+end
+
+function DataManager.addYen(player: Player, amount: number)
+	local d = DataManager.get(player)
+	if d and amount == amount and amount > 0 then
+		d.Yen = math.min(d.Yen + amount, MAX_VALUE)
+		changed(player)
+	end
+end
+
+-- Gasta Ienes; devolve false se não tiver o suficiente.
+function DataManager.spendYen(player: Player, amount: number): boolean
+	local d = DataManager.get(player)
+	if not d or amount ~= amount or amount < 0 or d.Yen < amount then
+		return false
+	end
+	d.Yen -= amount
+	changed(player)
+	return true
+end
+
+function DataManager.addKill(player: Player)
+	local d = DataManager.get(player)
+	if d then
+		d.TotalKills += 1
+		changed(player)
+	end
+end
+
+-- Dá um poder ao jogador; devolve true se era novo.
+function DataManager.givePower(player: Player, powerId: string): boolean
+	local d = DataManager.get(player)
+	if not d or not GameConfig.getPower(powerId) then
+		return false
+	end
+	local isNew = not d.OwnedPowers[powerId]
+	d.OwnedPowers[powerId] = true
+	changed(player)
+	return isNew
+end
+
+function DataManager.equipPower(player: Player, powerId: string): boolean
+	local d = DataManager.get(player)
+	if not d or not d.OwnedPowers[powerId] then
+		return false
+	end
+	d.EquippedPower = powerId
+	changed(player)
+	return true
+end
+
+function DataManager.unlockIsland(player: Player, islandId: string)
+	local d = DataManager.get(player)
+	if d and GameConfig.getIsland(islandId) and not table.find(d.UnlockedIslands, islandId) then
+		table.insert(d.UnlockedIslands, islandId)
+		changed(player)
+	end
+end
+
+function DataManager.hasIsland(player: Player, islandId: string): boolean
+	local d = DataManager.get(player)
+	return d ~= nil and table.find(d.UnlockedIslands, islandId) ~= nil
+end
+
+-- Rebirth: zera Ki e Ienes e soma 1 Rebirth (quem chama confere o custo antes).
+function DataManager.applyRebirth(player: Player)
+	local d = DataManager.get(player)
+	if d then
+		d.Ki = 0
+		d.Yen = 0
+		d.Rebirths += 1
+		changed(player)
+	end
+end
+
+-- Multiplicadores do jogador (poder equipado x rebirths).
+function DataManager.multipliers(player: Player): (number, number)
+	local d = DataManager.get(player)
+	if not d then
+		return 1, 1
+	end
+	local power = GameConfig.getPower(d.EquippedPower)
+	return power and power.KiMultiplier or 1, GameConfig.getRebirthMultiplier(d.Rebirths)
+end
+
+DataManager.format = NumberFormat.short
+
+--------------------------------------------------------------------------------
+-- CICLO DE VIDA
+--------------------------------------------------------------------------------
+Players.PlayerAdded:Connect(load)
+for _, p in ipairs(Players:GetPlayers()) do
+	task.spawn(load, p)
+end
+
+Players.PlayerRemoving:Connect(function(player)
+	if profiles[player] then
+		DataManager.save(player)
+	end
+	profiles[player] = nil
+end)
+
+-- autosave
+task.spawn(function()
+	while true do
+		task.wait(GameConfig.AutoSaveInterval)
+		for player, profile in pairs(profiles) do
+			if profile.dirty then
+				task.spawn(DataManager.save, player)
+			end
+		end
+	end
+end)
+
+-- servidor fechando: salva todo mundo em paralelo (o Roblox dá até 30 s)
+game:BindToClose(function()
+	if RunService:IsStudio() and not store then
+		return
+	end
+	local pending = 0
+	for player in pairs(profiles) do
+		pending += 1
+		task.spawn(function()
+			DataManager.save(player)
+			pending -= 1
+		end)
+	end
+	local start = os.clock()
+	while pending > 0 and os.clock() - start < 25 do
+		task.wait(0.2)
+	end
+end)
+
+-- confere a configuração ao iniciar
+do
+	local problems = GameConfig.validate()
+	for _, msg in ipairs(problems) do
+		warn("[GameConfig] " .. msg)
+	end
+end
+
+return DataManager
