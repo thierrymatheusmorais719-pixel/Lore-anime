@@ -251,10 +251,10 @@ volta e lanternas com luz ao longo do caminho, além da decoração do tema:
 
 | Ilha | Decoração |
 |---|---|
-| Vila | cerejeiras com pétalas caindo |
-| Floresta | bambus, uma árvore anciã e vaga-lumes |
-| Templo | cristais com luz e um orbe espiritual com partículas |
-| Palácio | braseiros com `Fire`, estandartes, obeliscos com runas e brasas subindo |
+| Vila Inicial | 4 casas, dojo, feira, bonecos de treino, lago com ponte e cachoeira, cerejeiras, torii |
+| Floresta Ninja | Árvore anciã, pinheiros, bambuzal, 2 torres de vigia, cabana, cogumelos que brilham |
+| Templo Espiritual | Pagode de 5 andares, colunata, altar com orbe, lagoa, cristais, árvores claras |
+| Palácio Imperial | Castelo de 4 andares, arena do boss, muralha, bordos vermelhos, obeliscos, braseiros |
 
 **LightingSetup** (opcional) monta o visual de fim de tarde:
 - `Atmosphere`, `Bloom`, `SunRays`, `ColorCorrection`, `DepthOfField` e `Clouds`;
