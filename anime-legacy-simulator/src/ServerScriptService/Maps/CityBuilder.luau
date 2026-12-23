@@ -6,6 +6,7 @@
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local MapConfig = require(ReplicatedStorage:WaitForChild("Modules"):WaitForChild("MapConfig"))
+local SeaConfig = require(ReplicatedStorage:WaitForChild("Modules"):WaitForChild("SeaConfig"))
 local Kit = require(script.Parent.Parent:WaitForChild("MapKit"))
 local CityKit = require(script.Parent:WaitForChild("CityKit"))
 local CityProps = require(script.Parent:WaitForChild("CityProps"))
@@ -56,6 +57,8 @@ function CityBuilder.build(map: MapConfig.Map, parent: Instance): Folder
 	local plate = half * 2 + 16
 	block(terrain, "Asphalt", V(plate, 4, plate), CF(center - V(0, 2, 0)), rgb(70, 72, 78), M.Asphalt)
 	block(terrain, "Quay", V(plate + 6, 40, plate + 6), CF(center - V(0, 24, 0)), rgb(138, 134, 130), M.Concrete)
+	local floor = SeaConfig.Bed - 2 -- o cais desce até a areia
+	block(terrain, "QuayRoot", V(plate - 4, center.Y - 44 - floor, plate - 4), CF(center.X, (center.Y - 44 + floor) / 2, center.Z), rgb(104, 104, 106), M.Rock)
 	local edge = half + 5
 	for side = 0, 3 do
 		local turn = CF(center) * CFrame.Angles(0, side * math.pi / 2, 0)

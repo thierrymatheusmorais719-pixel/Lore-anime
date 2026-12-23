@@ -93,48 +93,28 @@ if PART ~= "socos" then
 else
 	local Socos = require(RS.Modules.VfxSocos)
 	local side, look = V(-13, 5.5, -1.5), V(0, 3.4, -5)
-	for step = 1, 4 do
-		HeroMoves.play(me, function(t)
-			return HeroPose.combo(step, t / HeroPose.ComboTime)
-		end, HeroPose.ComboTime, false)
-		SIM.frames(4)
-		Socos.combo(ORIGIN, ORIGIN + AHEAD * 7, step, rgb(150, 200, 255))
-		SIM.frames(5)
-		export("soco_" .. step, side, look, 55)
-		SIM.frames(120)
-	end
 	local function where()
 		return ORIGIN
 	end
-	for _, move in ipairs(GameConfig.Moves) do
-		local punches = move.Hits * move.Interval
+	local far = { V(-31, 11, 13), V(0, 6, -6), 66 }
+	local shots = { { 5 }, { 5 }, { 5 }, { 20, 34 }, { 5 }, { 20, 36, 52 } } -- quadros de cada golpe
+	for step, move in ipairs(GameConfig.Chain) do
 		HeroMoves.play(me, function(t)
-			if t < punches then
-				return HeroPose.barrage(math.floor(t / move.Interval) + 1, t % move.Interval / move.Interval, 1.3)
-			elseif move.Id == "Rajada" then
-				return HeroPose.combo(2, math.clamp((t - punches) / 0.6, 0, 1))
+			return HeroPose.golpe(move, step, t)
+		end, HeroPose.golpeTime(move), move.Radius > 0)
+		SIM.frames(4)
+		Socos.golpe(where, ORIGIN + AHEAD * 7, step, rgb(150, 200, 255), true, function() end)
+		local at = 0
+		for i, frame in ipairs(shots[step]) do
+			SIM.frames(frame - at)
+			at = frame
+			if step == 6 and i > 1 then
+				export("golpe_6_" .. i, far[1], far[2], far[3])
+			else
+				export("golpe_" .. step .. "_" .. i, side, look, if step == 6 then 66 else 55)
 			end
-			local u = (t - punches) / move.FinisherDelay
-			return HeroPose.meteor(if u < 1 then u else 1 + (u - 1) * move.FinisherDelay / 0.7)
-		end, punches + move.FinisherDelay + 0.6, true)
-		if move.Id == "Rajada" then
-			Socos.rajada(where, AHEAD, move)
-			SIM.frames(math.floor(punches * 60) - 3)
-			export("rajada_1", side, look, 60)
-			SIM.frames(math.floor(move.FinisherDelay * 60) + 9)
-			export("rajada_2", side, look, 66)
-		else
-			Socos.relampago(where, AHEAD, move, function() end)
-			SIM.frames(math.floor(punches * 60) + 4)
-			export("punho_1", side, look, 60)
-			SIM.frames(math.floor(move.FinisherDelay * 60 * 0.62))
-			export("punho_2", V(-20, 7, 3), V(0, 7, -5), 62)
-			SIM.frames(math.floor(move.FinisherDelay * 60 * 0.38) + 6)
-			export("punho_3", V(-31, 11, 13), V(0, 6, -6), 66)
-			SIM.frames(20)
-			export("punho_4", V(-31, 11, 13), V(0, 6, -6), 66)
 		end
-		SIM.frames(240)
+		SIM.frames(200)
 	end
 end
 for _, e in ipairs(SIM.errors) do

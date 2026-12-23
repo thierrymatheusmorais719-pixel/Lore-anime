@@ -10,6 +10,7 @@
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local GuiService = game:GetService("GuiService")
 local UserInputService = game:GetService("UserInputService")
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
@@ -50,7 +51,6 @@ local UnlockIsland = remote("UnlockIsland") :: RemoteFunction
 local AwakenRequest = remote("AwakenRequest") :: RemoteEvent
 local UltimateRequest = remote("UltimateRequest") :: RemoteEvent
 local TechniqueRequest = remote("TechniqueRequest") :: RemoteEvent
-local MoveRequest = remote("MoveRequest") :: RemoteEvent
 local SprintRequest = remote("SprintRequest") :: RemoteEvent
 
 --------------------------------------------------------------------------------
@@ -348,18 +348,15 @@ end
 local ult = ultButton :: TextButton
 local ultShade = ult:FindFirstChild("Cooldown") :: Frame?
 
--- golpes de combate (Z e C): dois botões menores ao lado do Golpe Final
-local moveButtons: { TextButton } = {}
-for i, move in ipairs(GameConfig.Moves) do
-	local b = find("MoveButton" .. i) :: TextButton?
-	if not b then
-		local n = button("MoveButton" .. i, move.Key.Name, move.Color, UDim2.fromOffset(52, 52), combat)
-		n.AnchorPoint = Vector2.new(1, 1)
-		n.Position = UDim2.new(1, -234, 1, -(22 + (i - 1) * 60))
-		;(n:FindFirstChildOfClass("UICorner") :: UICorner).CornerRadius = UDim.new(0.5, 0)
-		b = n
-	end
-	moveButtons[i] = b :: TextButton
+-- celular: um botão de soco (segure para continuar a sequência). No computador é só clicar
+local touch = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
+local punchButton = find("PunchButton") :: TextButton?
+if touch and not punchButton then
+	local n = button("PunchButton", "👊", C.orange, UDim2.fromOffset(76, 76), combat)
+	n.AnchorPoint = Vector2.new(1, 1)
+	n.Position = UDim2.new(1, -234, 1, -22)
+	;(n:FindFirstChildOfClass("UICorner") :: UICorner).CornerRadius = UDim.new(0.5, 0)
+	punchButton = n
 end
 
 -- barra de energia = botão do Despertar (Q)
@@ -938,84 +935,71 @@ local function specialEffect(who: any, mine: boolean, power: GameConfig.Power, k
 	end
 end
 
--- Rajada de Socos e Punho Relâmpago: pose, efeitos e som nos mesmos tempos do servidor
-local function combatMove(who: any, mine: boolean, move: GameConfig.Move, dir: Vector3)
-	local punches = move.Hits * move.Interval
-	local impact = punches + move.FinisherDelay
+-- LUTA: pose, efeitos e som de um golpe da sequência, nos mesmos tempos do servidor
+local lastSent, nextSwing = 0, 0 -- ritmo dos seus golpes (ver "segurar o clique")
+local function fight(who: any, mine: boolean, pos: Vector3, step: number, landed: boolean, color: Color3)
+	local move = GameConfig.Chain[step]
 	local where = follow(who)
-	local thunder = move.Id == "PunhoRelampago"
-	HeroMoves.play(heroOf(who), function(t)
-		if t < punches then
-			return HeroPose.barrage(math.floor(t / move.Interval) + 1, t % move.Interval / move.Interval, if thunder then 1.5 else 1)
-		elseif thunder then
-			local u = (t - punches) / move.FinisherDelay
-			return HeroPose.meteor(if u < 1 then u else 1 + (t - impact) / 0.7)
+	local from = where()
+	if not from then
+		return
+	end
+	local final = move.Radius > 0
+	local model = heroOf(who)
+	local hum = model and model:FindFirstChildOfClass("Humanoid")
+	local seated = hum ~= nil and hum.SeatPart ~= nil
+	local pose, time = step, HeroPose.golpeTime(move)
+	local posed = HeroMoves.play(model, function(t)
+		if seated and final then
+			return HeroPose.combo(4, t / HeroPose.ComboTime) -- no barco não dá para saltar
 		end
-		return HeroPose.combo(2, math.clamp((t - punches) / 0.6, 0, 1))
-	end, impact + (if thunder then 0.6 else 0.3), thunder)
-	local function boom(center: Vector3)
+		return HeroPose.golpe(move, pose, t)
+	end, if seated and final then HeroPose.ComboTime else time, final)
+	VfxSocos.golpe(where, pos, step, color, landed, function(center)
 		if mine then
-			task.spawn(ImpactFrames.play, center, ImpactFrames.Light)
-			screenFlash(Color3.new(1, 1, 1), if thunder then 0.7 else 0.2)
-			shake(if thunder then 2.2 else 1.1, if thunder then 0.8 else 0.35)
-			punchFov(if thunder then 14 else 8, 0.5)
-			playSound("Ultimate", 0.9, if thunder then 0.6 else 0.8)
+			ImpactFrames.play(center, ImpactFrames.Light)
+			screenFlash(Color3.new(1, 1, 1), 0.45)
+			shake(1.8, 0.6)
+			punchFov(12, 0.45)
+			playSound("Ultimate", 0.8, 0.7)
 		end
+	end)
+	if not mine then
+		return
 	end
-	if thunder then
-		VfxSocos.relampago(where, dir, move, boom)
-	else
-		VfxSocos.rajada(where, dir, move)
+	nextSwing = math.max(os.clock(), lastSent + move.Time + 0.02)
+	if not posed then
+		swing() -- avatar R6: animação pronta do Roblox
 	end
-	if mine then
-		faceTowards(dir)
-		notify(move.Name .. "!", move.Color:Lerp(Color3.new(1, 1, 1), 0.35))
-		task.spawn(function()
-			for n = 1, move.Hits do
-				task.wait(move.Interval)
-				playSound("Hit", 0.35, 0.95 + (n % 3) * 0.14)
-				shake(if thunder then 0.5 else 0.28, 0.09)
+	if landed then
+		faceTowards(pos - from)
+	end
+	if final then
+		playSound("Hit", 0.35, 0.6)
+		return
+	end
+	task.spawn(function()
+		for n = 1, move.Hits do
+			playSound("Hit", if landed then 0.4 else 0.2, if move.Hits > 1 then 0.95 + n % 3 * 0.14 else ({ 1.1, 0.95, 1.2, 1, 0.75 })[step])
+			if landed then
+				shake(if step == 5 then 0.7 else 0.25, if step == 5 then 0.18 else 0.08)
 			end
-			if not thunder then
-				task.wait(move.FinisherDelay)
-				local at = where()
-				if at then
-					boom(at + dir * 6)
-				end
-			end
-		end)
+			task.wait(move.Interval)
+		end
+	end)
+	if step == 5 then
+		punchFov(5, 0.3)
 	end
 end
 
-PowerEffect.OnClientEvent:Connect(function(who: any, powerId: any, kind: any, pos: any, extra: any)
+PowerEffect.OnClientEvent:Connect(function(who: any, powerId: any, kind: any, pos: any, extra: any, landed: any)
 	local mine = who == player
 	local power = type(powerId) == "string" and GameConfig.getPower(powerId) or nil
 	local color = power and power.AuraColor or Color3.fromRGB(255, 255, 255)
 	if kind == "Hit" and typeof(pos) == "Vector3" then
 		local attacker = typeof(who) == "Instance" and who:IsA("Player") and GameConfig.getPower(who:GetAttribute("EquippedPower")) or nil
-		local step = if type(extra) == "number" then math.clamp(math.floor(extra), 1, 4) else 1
-		local from = follow(who)()
-		if from then
-			VfxSocos.combo(from, pos, step, attacker and attacker.AuraColor or Color3.fromRGB(255, 240, 200))
-		end
-		local posed = HeroMoves.play(heroOf(who), function(t)
-			return HeroPose.combo(step, t / HeroPose.ComboTime)
-		end, HeroPose.ComboTime, false)
-		if mine then
-			if not posed then
-				swing() -- avatar R6: animação pronta do Roblox
-			end
-			if from then
-				faceTowards(pos - from)
-			end
-			playSound("Hit", 0.4, ({ 1.1, 0.95, 1.2, 0.75 })[step])
-			shake(if step == 4 then 0.7 else 0.25, if step == 4 then 0.18 else 0.08)
-			if step == 4 then
-				punchFov(5, 0.3)
-			end
-		end
-	elseif type(kind) == "string" and typeof(extra) == "Vector3" and GameConfig.getMove(kind) then
-		combatMove(who, mine, GameConfig.getMove(kind) :: any, extra)
+		local step = if type(extra) == "number" then math.clamp(math.floor(extra), 1, #GameConfig.Chain) else 1
+		fight(who, mine, pos, step, landed == true, attacker and attacker.AuraColor or Color3.fromRGB(255, 240, 200))
 	elseif kind == "Skill" and typeof(pos) == "Vector3" and power then
 		local special = SPECIAL[power.Id]
 		if special and special.skill then
@@ -1283,12 +1267,6 @@ RunService.RenderStepped:Connect(function()
 			b.BackgroundColor3 = wait > 0 and C.gray or tech.Color
 		end
 	end
-	for i, move in ipairs(GameConfig.Moves) do
-		local wait = (attr(move.Id .. "ReadyAt", 0) :: number) - now
-		local tired = (attr("Stamina", GameConfig.Stamina.Max) :: number) < move.Stamina
-		moveButtons[i].Text = if wait > 0 then tostring(math.ceil(wait)) else move.Key.Name
-		moveButtons[i].BackgroundColor3 = if wait > 0 or tired then C.gray else move.Color
-	end
 	ult.Text = ultLeft > 0 and string.format("%d", math.ceil(ultLeft)) or "R"
 	-- energia / despertar
 	local color = power and power.AuraColor or C.orange
@@ -1347,7 +1325,7 @@ local function nearestEnemy(range: number): Model?
 end
 
 local function attackAt(screenPos: Vector2)
-	local ray = camera:ViewportPointToRay(screenPos.X, screenPos.Y)
+	local ray = camera:ScreenPointToRay(screenPos.X, screenPos.Y)
 	local params = RaycastParams.new()
 	params.FilterType = Enum.RaycastFilterType.Exclude
 	local ignore: { Instance } = { fxFolder }
@@ -1356,11 +1334,59 @@ local function attackAt(screenPos: Vector2)
 	end
 	params.FilterDescendantsInstances = ignore
 	local hit = workspace:Raycast(ray.Origin, ray.Direction * 300, params)
-	local target = enemyFrom(hit and hit.Instance) or nearestEnemy(GameConfig.Combat.AttackRange + 4)
-	if target then
+	local reach = GameConfig.Combat.AttackRange
+	local clicked = enemyFrom(hit and hit.Instance)
+	local root = myRoot()
+	if clicked and root and clicked.PrimaryPart then -- clicou num inimigo longe: bate em quem estiver perto, ou no ar
+		local config = GameConfig.getEnemy(clicked:GetAttribute("EnemyId") :: any)
+		if (clicked.PrimaryPart.Position - root.Position).Magnitude > reach + (if config then GameConfig.reachOf(config) else 0) then
+			clicked = nil
+		end
+	end
+	local target = clicked or nearestEnemy(reach + 4)
+	local char = player.Character
+	local hum = char and char:FindFirstChildOfClass("Humanoid")
+	if target or (hum and hum.Health > 0 and not hum.SeatPart) then -- dirigindo ou navegando não soca o ar
+		lastSent = os.clock()
+		nextSwing = lastSent + 0.12 -- se o servidor recusar, tenta de novo logo; se aceitar, o tempo do golpe manda
 		AttackRequest:FireServer(target)
 	end
 end
+
+-- segurar o clique (ou o botão, no celular) continua a sequência; um clique adiantado espera a vez dele
+local holding, wantUntil = false, 0
+local aim: Vector2? = nil
+local function attackNow(at: Vector2?)
+	aim, wantUntil = at, os.clock() + 0.35
+	if os.clock() >= nextSwing then
+		wantUntil = 0
+		attackAt(at or camera.ViewportSize / 2)
+	end
+end
+local function release()
+	holding = false
+end
+RunService.Heartbeat:Connect(function()
+	local now = os.clock()
+	if (holding or now < wantUntil) and now >= nextSwing then
+		wantUntil = 0
+		attackAt(if touch then (aim or camera.ViewportSize / 2) else UserInputService:GetMouseLocation() - (GuiService:GetGuiInset()))
+	end
+end)
+if punchButton then
+	punchButton.InputBegan:Connect(function(input)
+		if input.UserInputType == Enum.UserInputType.Touch or input.UserInputType == Enum.UserInputType.MouseButton1 then
+			holding = true
+			attackNow(nil)
+		end
+	end)
+	punchButton.InputEnded:Connect(release)
+end
+UserInputService.TouchTap:Connect(function(points, processed)
+	if not processed and points[1] then -- toque rápido; arrastar o dedo só gira a câmera
+		attackNow(points[1])
+	end
+end)
 
 local function useUltimate()
 	if workspace:GetServerTimeNow() < (attr("UltimateReadyAt", 0) :: number) then
@@ -1406,21 +1432,6 @@ local function useTechnique(index: number)
 	end
 end
 
-local function useMove(index: number)
-	local move = GameConfig.Moves[index]
-	local ready = workspace:GetServerTimeNow() >= (attr(move.Id .. "ReadyAt", 0) :: number)
-	if ready then
-		local look = camera.CFrame.LookVector
-		local target, root = nearestEnemy(move.Range + 4), myRoot()
-		-- mira sozinho no inimigo mais perto; sem ninguém por perto, vai para onde a câmera olha
-		if target and target.PrimaryPart and root then
-			look = target.PrimaryPart.Position - root.Position
-		end
-		MoveRequest:FireServer(move.Id, Vector3.new(look.X, 0, look.Z))
-	end
-	pop(moveButtons[index], if ready then 0.25 else 0.06)
-end
-
 -- corrida: segure Shift, ou toque no brasão da bota para ligar e desligar
 local sprintOn = false
 local function sprint(on: boolean)
@@ -1434,11 +1445,15 @@ bars.sprint.Activated:Connect(function()
 	pop(bars.sprint, 0.1)
 end)
 UserInputService.InputEnded:Connect(function(input)
+	if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+		release()
+	end
 	if input.KeyCode == GameConfig.Stamina.SprintKey then
 		sprint(false)
 	end
 end)
 UserInputService.WindowFocusReleased:Connect(function()
+	release()
 	sprint(false)
 end)
 
@@ -1446,8 +1461,9 @@ UserInputService.InputBegan:Connect(function(input, processed)
 	if processed then
 		return
 	end
-	if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
-		attackAt(Vector2.new(input.Position.X, input.Position.Y))
+	if input.UserInputType == Enum.UserInputType.MouseButton1 then
+		holding = true
+		attackNow(Vector2.new(input.Position.X, input.Position.Y))
 	elseif input.KeyCode == GameConfig.Combat.SkillKey or input.KeyCode == GameConfig.Combat.SkillAltKey then
 		useSkill()
 	elseif input.KeyCode == GameConfig.Combat.UltimateKey then
@@ -1457,11 +1473,6 @@ UserInputService.InputBegan:Connect(function(input, processed)
 	elseif input.KeyCode == GameConfig.Stamina.SprintKey then
 		sprint(true)
 	else
-		for i, move in ipairs(GameConfig.Moves) do
-			if input.KeyCode == move.Key then
-				useMove(i)
-			end
-		end
 		local power = GameConfig.getPower(attr("EquippedPower", GameConfig.DefaultPowerId) :: string)
 		for i, tech in ipairs(power and power.Techniques or {}) do
 			if input.KeyCode == tech.Key then
@@ -1493,11 +1504,6 @@ end)
 skill.Activated:Connect(useSkill)
 ult.Activated:Connect(useUltimate)
 awaken.Activated:Connect(useAwaken)
-for i, b in ipairs(moveButtons) do
-	b.Activated:Connect(function()
-		useMove(i)
-	end)
-end
 for i, b in ipairs(techButtons) do
 	b.Activated:Connect(function()
 		useTechnique(i)

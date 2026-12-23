@@ -1,4 +1,4 @@
-"""Fundo do mar: corais, esponjas, anêmona, algas, pedra, estrela-do-mar e monte de areia.
+"""Fundo do mar: corais, esponjas, anêmona, algas (também as gigantes, o capim, a vermelha e a que brilha), pedra, estrela-do-mar e monte de areia.
 
 Uso: python corais.py pasta_saida [foto.png]     Cada peça nasce com a base na origem; cima = +Z, em studs.
 """
@@ -68,6 +68,62 @@ def kelp():
                     q = [rows[i][j], rows[i][j + 1], rows[i + 1][j + 1], rows[i + 1][j]]; n = np.cross(q[1] - q[0], q[3] - q[0]); n /= np.linalg.norm(n) or 1
                     ts = [(0, 1, 2), (0, 2, 3)] if side > 0 else [(0, 2, 1), (0, 3, 2)]; m.add(q, [n * side] * 4, ts, "base" if (i + k) % 2 else "tip")
     return m
+def ribbon(m, rows, g, both=True): # tira de folha: linhas de 3 pontos, dos dois lados
+    for side in (1, -1) if both else (1,):
+        for i in range(len(rows) - 1):
+            for j in range(2):
+                q = [rows[i][j], rows[i][j + 1], rows[i + 1][j + 1], rows[i + 1][j]]; n = np.cross(q[1] - q[0], q[3] - q[0]); n /= np.linalg.norm(n) or 1
+                m.add(q, [n * side] * 4, [(0, 1, 2), (0, 2, 3)] if side > 0 else [(0, 2, 1), (0, 3, 2)], g(i, j))
+def giant_kelp(): # floresta de algas: caules altos com folhas compridas e bolhas de ar na base de cada folha
+    m = Mesh(); rng = np.random.default_rng(12)
+    for k in range(4):
+        a = k * 1.7; h = rng.uniform(34, 50); lean = rng.uniform(1.5, 4); ph = rng.uniform(0, 6)
+        at = lambda t: V(math.cos(a) * (.9 + lean * t * t) + .9 * math.sin(t * 7 + ph), math.sin(a) * (.9 + lean * t * t) + .9 * math.cos(t * 6 + ph), -.4 + h * t)
+        for i in range(12): # caule: dois planos cruzados
+            for w in (V(.17, 0, 0), V(0, .17, 0)):
+                p0, p1 = at(i / 12), at((i + 1) / 12); n = np.cross(w, p1 - p0); n /= np.linalg.norm(n)
+                for sd in (1, -1): m.add([p0 - w, p0 + w, p1 + w * .8, p1 - w * .8], [n * sd] * 4, [(0, 1, 2), (0, 2, 3)] if sd > 0 else [(0, 2, 1), (0, 3, 2)], "stem")
+        for i in range(17):
+            t = .1 + .9 * i / 16; b = at(t); d = i * 2.4 + k; out = V(math.cos(d), math.sin(d), 0); side = V(-out[1], out[0], 0); L = rng.uniform(4.2, 6.4) * (1.1 - .4 * t); rows = []
+            for r in range(5):
+                u = r / 4; w = .78 * math.sin(math.pi * (.1 + .9 * u)) ** .7 + .02; mid = b + out * L * u * (1 - .25 * u) + V(0, 0, L * (.62 * u - .75 * u * u)) + side * .3 * math.sin(u * 6 + i); rows.append([mid + side * w * j + V(0, 0, .16 * abs(j)) for j in (-1, 0, 1)])
+            ribbon(m, rows, lambda i_, j: "tip" if i_ > 1 else "base")
+            if i % 3 == 0: m.merge(pill(b + out * .35, (.3, .3, .42), "bulb", 2, (5, 3)))
+    return m
+def grass(): # capim-marinho: tufo largo de folhas finas
+    m = Mesh(); rng = np.random.default_rng(21)
+    for k in range(34):
+        a, d = k * 2.4, .55 * math.sqrt(k); b = V(math.cos(a) * d, math.sin(a) * d, -.2); f = rng.uniform(0, 6.28); out = V(math.cos(f), math.sin(f), 0); side = V(-out[1], out[0], 0) * .15; h = rng.uniform(2.6, 5.4); bend = rng.uniform(.5, 1.8); rows = []
+        for r in range(4):
+            u = r / 3; mid = b + out * bend * u * u + V(0, 0, h * u); w = 1 - .85 * u; rows.append([mid - side * w, mid + out * .03, mid + side * w])
+        ribbon(m, rows, lambda i, j: "tip" if i > 1 else "base")
+    return m
+def fern(): # alga vermelha: penas abertas em leque
+    m = Mesh(); rng = np.random.default_rng(31)
+    for k in range(9):
+        a = k * 2.4; out = V(math.cos(a), math.sin(a), 0); side = V(-out[1], out[0], 0); h = rng.uniform(4, 7); sp = rng.uniform(1, 2.6); at = lambda u: out * (.2 + sp * u * u) + V(0, 0, -.2 + h * u * (1 - .12 * u))
+        for i in range(1, 11):
+            u = i / 10; L = 1.55 * math.sin(math.pi * (.12 + .84 * u)) + .15; b = at(u); up = at(min(1, u + .05)) - at(u - .05); up /= np.linalg.norm(up)
+            for sd in (-1, 1):
+                tip = b + side * sd * L + up * L * .55; w = up * .2; n = np.cross(side, up); n /= np.linalg.norm(n)
+                for f in (1, -1): m.add([b - w, tip, b + w], [n * f] * 3, [(0, 1, 2)] if f * sd > 0 else [(0, 2, 1)], "tip" if i % 2 else "base")
+        for i in range(10):
+            p0, p1 = at(i / 10), at((i + 1) / 10); w = side * .09; n = np.cross(side, p1 - p0); n /= np.linalg.norm(n)
+            for f in (1, -1): m.add([p0 - w, p0 + w, p1 + w, p1 - w], [n * f] * 4, [(0, 1, 2), (0, 2, 3)] if f > 0 else [(0, 2, 1), (0, 3, 2)], "stem")
+    return m
+LAMPS = [(i * 2.4, 5.2 + 3.1 * math.sin(i * 1.9) + (i % 3) * 1.6, .7 + .34 * i) for i in range(7)]
+def lamp_plant(): # planta que brilha: caules curvos; as lâmpadas são outra peça (Glow, em neon)
+    segs = []
+    for a, h, d in LAMPS:
+        o = V(math.cos(a), math.sin(a), 0); segs += [(o * .25 + V(0, 0, -.3), o * d * .5 + V(0, 0, h * .6), .2, .13), (o * d * .5 + V(0, 0, h * .6), o * d + V(0, 0, h), .13, .09)]
+    m = sculpt(lambda p: many(p, segs, .1), (-3.6, -3.6, -.7), (3.6, 3.6, 11), .15, 620)
+    for i in range(8):
+        a = i * .79; out = V(math.cos(a), math.sin(a), 0); side = V(-out[1], out[0], 0); ribbon(m, [[out * (.2 + 2.6 * u) + V(0, 0, 1.5 * math.sin(u * 2.6)) + side * j * (.5 * math.sin(math.pi * (.15 + .85 * u)) + .02) for j in (-1, 0, 1)] for u in (0, .33, .66, 1)], lambda i_, j: "leaf")
+    return m
+def lamp_glow():
+    m = Mesh()
+    for a, h, d in LAMPS: o = V(math.cos(a), math.sin(a), 0); m.merge(pill(o * d + V(0, 0, h + .35), (.5, .5, .68), "glow", 2, (8, 6)))
+    return m
 def rock():
     f = lambda p: smin(ellipsoid(p, (0, 0, .7), (3.2, 2.5, 2.3), (0, 0, 20)), ellipsoid(p, (2, 1, .1), (2, 1.8, 1.5)), .6) + .22 * np.sin(p[:, 0] * 1.9 + p[:, 2]) * np.sin(p[:, 1] * 2.2 + 1) + .1 * np.sin(p[:, 2] * 4 + p[:, 0] * 3)
     m = sculpt(f, (-4, -3.6, -1.4), (4.6, 3.6, 3.8), .2, 420)
@@ -90,6 +146,8 @@ def pieces():
     return [("GalhoRosa", pink, {"base": (238, 92, 128), "tip": (255, 214, 214)}, tone), ("GalhoAzul", pink, {"base": (62, 120, 224), "tip": (190, 232, 255)}, tone), ("Dedos", purple, {"base": (150, 76, 206), "tip": (236, 190, 255)}, tone),
         ("Leque", fan, {"base": (240, 112, 44), "tip": (255, 196, 92)}, tone), ("Cerebro", brain(), {"base": (150, 196, 84), "groove": (78, 116, 62)}, tone), ("Tubos", tubes(), {"base": (250, 200, 60), "hole": (160, 88, 30)}, tone),
         ("Mesa", table(), {"base": (52, 168, 160), "tip": (186, 246, 226)}, tone), ("Anemona", anemone(), {"base": (242, 126, 150), "tip": (255, 240, 170)}, tone), ("Alga", kelp(), {"base": (58, 138, 66), "tip": (92, 172, 72)}, tone),
+        ("AlgaGigante", giant_kelp(), {"base": (54, 104, 44), "tip": (128, 142, 52), "stem": (96, 92, 40), "bulb": (190, 176, 84)}, tone), ("Capim", grass(), {"base": (30, 104, 66), "tip": (104, 190, 98)}, tone),
+        ("Samambaia", fern(), {"base": (150, 34, 62), "tip": (214, 74, 92), "stem": (110, 26, 50)}, tone), ("Lampada", lamp_plant(), {"base": (38, 96, 116), "leaf": (28, 118, 122)}, tone), ("Glow", lamp_glow(), {"glow": (92, 246, 226)}, flat),
         ("Pedra", rock(), {"base": (120, 112, 116), "moss": (104, 136, 84), "tip": (196, 110, 140)}, tone), ("Estrela", star(), {"base": (240, 104, 50), "tip": (255, 220, 150)}, tone), ("Duna", dune(), {"base": (226, 204, 150)}, flat)]
 
 if __name__ == "__main__":
@@ -97,5 +155,5 @@ if __name__ == "__main__":
     if len(sys.argv) > 2:
         put = []
         for i, (_, m, c, sh) in enumerate(items):
-            M = np.eye(4); M[:3, 3] = ((i % 6) * 9.5 - 23, (i // 6) * -13, 0) if i < 11 else (0, 22, 0); put.append((m, c, sh, M))
-        photo(put, sys.argv[2], (0, -62, 26), (0, -5, 1), 40, (1500, 800))
+            M = np.eye(4); M[:3, 3] = ((i % 6) * 9.5 - 23, (i // 6) * -13, 0) if i < len(items) - 1 else (0, 40, 0); put.append((m, c, sh, M))
+        photo(put, sys.argv[2], (0, -92, 34), (0, -6, 7), 40, (1500, 800))

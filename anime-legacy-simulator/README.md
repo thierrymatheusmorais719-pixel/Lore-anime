@@ -11,10 +11,11 @@ O mapa, os scripts, os Remotes e os personagens já estão dentro. Aperte **Play
 copiar scripts. Para salvar o progresso dos jogadores, siga a seção 1.4.
 
 Sistemas de combate (tudo decidido no servidor):
-- **Sequência de golpes (clique):** direto, cruzado, gancho e um golpe de baixo para cima que joga o inimigo. Cada um
-  tem a sua pose e o seu efeito.
-- **Rajada de Socos (Z)** e **Punho Relâmpago (C):** todo jogador tem, com qualquer poder. Gastam fôlego e têm recarga.
-- **Fôlego (barra verde):** correr com **Shift** (no celular, toque no brasão da bota) e os golpes Z e C gastam; volta sozinho.
+- **Luta normal (clique, ou segure o clique):** sequência de seis golpes: direto, cruzado, gancho, rajada de socos,
+  soco de baixo para cima e, no fim, um salto com o Punho Relâmpago, que explode e joga todos em volta. Não é habilidade:
+  vale com qualquer poder, sem botão, sem recarga e sem gastar fôlego. Parou por 1,2 s, volta ao primeiro golpe.
+- **No celular:** toque na tela ou segure o botão 👊.
+- **Fôlego (barra verde):** correr com **Shift** (no celular, toque no brasão da bota) gasta; volta sozinho.
 - **Combo:** golpes seguidos dentro de 1,6 s somam +3% de dano cada, até +75%.
 - **Crítico:** 12% de chance de dano x2,5, com o número vermelho "CRÍTICO".
 - **Despertar (Q):** cada acerto enche a energia. Com 100%, o jogador desperta por 15 s: dano x2, Ki x2, recarga do
@@ -30,7 +31,7 @@ Sistemas de combate (tudo decidido no servidor):
 > conferido fora do Roblox de três jeitos:
 > - o analisador oficial do Luau;
 > - uma checagem de nomes de classes, propriedades e Enums contra o dump oficial da API do Roblox;
-> - 703 checagens (jogo, combate, mapas, mar, animais, Kraken, barcos, clima, bandidos, menu ADM, carros, skins e poderes especiais), rodando os scripts reais num simulador (veja "Testes fora do Studio").
+> - 706 checagens (jogo, combate, mapas, mar, animais, Kraken, barcos, clima, bandidos, menu ADM, carros, skins e poderes especiais), rodando os scripts reais num simulador (veja "Testes fora do Studio").
 >
 > As imagens em [`preview/`](preview) foram geradas por esse simulador e desenhadas com three.js. **Não são
 > capturas do Roblox:** a luz, os materiais e o avatar são aproximações. Os personagens aparecem nelas
@@ -161,7 +162,7 @@ StarterPlayer
     ├── VehicleSkin              (LocalScript — troca o carro ou barco simples pelo modelo 3D quando você chega perto)
     ├── BoatClient               (LocalScript — pilotagem do barco)
     ├── BoatMenu                 (LocalScript — menu Barcos: escolher, pintar, chamar e guardar)
-    ├── ReefClient               (LocalScript — corais, algas e areia no fundo; água clara ao mergulhar)
+    ├── ReefClient               (LocalScript — corais, florestas de algas e areia no fundo; a água escurece ao descer)
     ├── SeaLifeClient            (LocalScript — peixes, tartaruga, polvo, baleia e o desenho dos tubarões)
     ├── KrakenClient             (LocalScript — desenho, golpes e empurrão do Kraken)
     ├── SeaClient                (LocalScript — mapa do mar, nome da ilha ao chegar e clima)
@@ -182,14 +183,13 @@ StarterGui
 | Nome | Tipo | Direção | Argumentos | Para quê |
 |---|---|---|---|---|
 | `TrainRequest` | RemoteEvent | cliente → servidor | (nenhum) | um treino manual de Ki |
-| `AttackRequest` | RemoteEvent | cliente → servidor | `enemy: Model` | golpe num inimigo |
+| `AttackRequest` | RemoteEvent | cliente → servidor | `enemy: Model?` | próximo golpe da sequência (sem alvo = soco no ar); o servidor conta a sequência e confere ritmo, alcance e dano |
 | `SkillRequest` | RemoteEvent | cliente → servidor | (nenhum) | Skill do poder equipado (dano em área em volta do jogador) |
 | `TechniqueRequest` | RemoteEvent | cliente → servidor | `techniqueId: string, direction: Vector3` | técnica extra do poder equipado (X e G) |
 | `SetAutoTrain` | RemoteEvent | cliente → servidor | `enabled: boolean` | liga/desliga o Auto-Train |
 | `SetAutoFarm` | RemoteEvent | cliente → servidor | `enabled: boolean` | liga/desliga o Auto-Farm |
 | `TeleportRequest` | RemoteEvent | cliente → servidor | `islandId: string` | viajar para uma ilha liberada |
 | `AwakenRequest` | RemoteEvent | cliente → servidor | (nenhum) | Despertar (só com a energia cheia) |
-| `MoveRequest` | RemoteEvent | cliente → servidor | `moveId: string, direction: Vector3` | Rajada ou Punho Relâmpago (o servidor confere recarga, fôlego, alcance e dano) |
 | `SprintRequest` | RemoteEvent | cliente → servidor | `on: boolean` | começar ou parar de correr |
 | `UltimateRequest` | RemoteEvent | cliente → servidor | `direction: Vector3` | Golpe Final (a direção é achatada e validada; inválida = frente do personagem) |
 | `DamageIndicator` | RemoteEvent | servidor → cliente | `position: Vector3, amount: number, kind: "hit"/"skill"/"ult", crit: boolean` | número de dano flutuante |
@@ -292,7 +292,7 @@ tiram vida** do jogador.
 
 ![Vazio Roxo, da carga à cratera](preview/vazio_sequencia.png)
 
-![Golpes de combate](preview/luta_sequencia.png)
+![Sequência de luta no clique](preview/luta_sequencia.png)
 
 ### 1.7 Poder Ceifa Lunar (Secreto, 0,2%)
 
@@ -455,8 +455,10 @@ calma. Todos os jogadores veem a mesma onda no mesmo lugar, e o barco acompanha 
 
 ![](preview/90_recife.png)
 
-- O fundo é de areia, com montes, pedras, algas, estrelas-do-mar e oito tipos de coral. Os recifes ficam sempre nos mesmos lugares.
-- Eles começam a uns 95 studs das ilhas, onde o mar já é fundo.
+- O fundo é de areia, com montes, pedras, algas, estrelas-do-mar e oito tipos de coral.
+- **Vegetação:** florestas de algas gigantes, canteiros de capim, algas de fita, algas vermelhas e plantas que brilham no escuro. No celular nasce metade.
+- O mar aberto tem 94 studs de fundura e escurece até a areia. Os recifes ficam sempre nos mesmos lugares.
+- Eles começam a uns 100 studs das ilhas, onde o mar já é fundo.
 - **Desempenho:** só existem em volta da câmera (160 studs) e só são desenhados quando ela está embaixo da água.
 - Quantidade e distância ficam em `SeaLifeConfig.Reef`.
 
@@ -484,7 +486,8 @@ O servidor sorteia o tempo, igual para todos: Sol, Nublado, Chuva, Tempestade ou
 
 - A chuva não cai debaixo de telhado, e lá dentro o som fica abafado.
 - No Pico Branco a chuva vira neve; nas Dunas vira vento de areia.
-- Na tempestade há raios, trovão atrasado pela distância, vento forte e ondas 60% maiores.
+- **Raios na chuva e na tempestade** (mais frequentes na tempestade): canal quebrado com galhos, clarão nas nuvens, faíscas onde bate e trovão atrasado pela distância. Alguns só acendem as nuvens.
+- Na tempestade há também vento forte e ondas 60% maiores.
 - Chance, duração e força de cada tempo ficam em `WeatherConfig`. Para desligar o clima, use `Enabled = false`.
 - O administrador troca o tempo no menu ADM, aba **Servidor**.
 
@@ -748,7 +751,7 @@ Ferramentas em [`tools/`](tools):
   removido, catálogo fora do ar ou travado), animação, rosto e efeitos que somem sozinhos.
 - `python3 tools/run_sim.py <luau> tools/sim_map.luau`: caminho e pontos de inimigos livres, Spawn, Portais, limite de peças
   do mapa, SceneryLod e SceneryLife (dragão, roda d'água, clima).
-- `python3 tools/run_sim.py <luau> tools/sim_combate.luau`: sequência, Rajada, Punho Relâmpago, fôlego, corrida, barras,
+- `python3 tools/run_sim.py <luau> tools/sim_combate.luau`: sequência no clique, golpe final, ritmo, fôlego, corrida, barras,
   poses e câmera de cinema.
 - `python3 tools/run_sim.py <luau> tools/sim_infinito.luau`: véu, atração, repulsão, Vazio Roxo, domínio, recargas e
   pedidos inválidos.

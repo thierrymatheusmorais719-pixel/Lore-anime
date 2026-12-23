@@ -1,11 +1,12 @@
 --!strict
 -- ReefClient (LocalScript) — StarterPlayer > StarterPlayerScripts > ReefClient
--- Fundo do mar em volta da câmera: recifes de coral, algas que balançam, pedras, estrelas-do-mar e montes de areia.
--- Também deixa a água clara quando a câmera mergulha (de cima ela continua azul-escura). Existe só nesta tela.
+-- Fundo do mar em volta da câmera: recifes de coral, florestas de algas gigantes, capim, plantas que brilham, pedras, estrelas-do-mar e montes de areia.
+-- Ao mergulhar, a água é azul perto da superfície e escurece até o fundo; uma luz fraca acompanha a câmera. Existe só nesta tela.
 
 local Lighting = game:GetService("Lighting")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
 local Modules = ReplicatedStorage:WaitForChild("Modules")
 local SeaConfig = require(Modules:WaitForChild("SeaConfig"))
 local SeaLifeConfig = require(Modules:WaitForChild("SeaLifeConfig"))
@@ -17,7 +18,12 @@ local Reef = SeaLifeConfig.Reef
 local WATER, BED = SeaConfig.Water, SeaConfig.Bed
 local FLAT = Vector3.new(1, 0, 1)
 local CORALS = { "GalhoRosa", "GalhoAzul", "Dedos", "Leque", "Cerebro", "Tubos", "Mesa", "Anemona" }
-local SWAY = { Alga = 0.11, Leque = 0.05, Anemona = 0.06 } -- quanto balança com a corrente, em radianos
+local SWAY = { Alga = 0.11, Leque = 0.05, Anemona = 0.06, AlgaGigante = 0.035, Capim = 0.13, Samambaia = 0.08, Lampada = 0.05, Glow = 0.05 } -- quanto balança com a corrente, em radianos
+
+local PHONE = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
+local function some(count: number): number
+	return if PHONE then math.ceil(count * Reef.Mobile) else count
+end
 
 local folder = Instance.new("Folder")
 folder.Name = "Reef"
@@ -38,23 +44,28 @@ local function build(ix: number, iz: number): Cell
 	local cell: Cell = { folder = home, center = center, sway = {} }
 	local shores = SeaTerrain.shoresNear(center.X, center.Z, Reef.Coast + Reef.Cell)
 	local pieces = SeaMesh.pieces("Corais")
-	local function put(name: string, x: number, z: number, y: number, scale: number)
+	local yaw, phase = 0, 0 -- da última peça (a lâmpada balança junto com o caule)
+	local function put(name: string, x: number, z: number, y: number, scale: number, follow: boolean?): BasePart?
 		local piece = pieces[name]
 		local at = Vector3.new(x, BED, z)
 		if not piece or SeaTerrain.coastDistance(x, z, shores) < Reef.Coast or ((at - lair) * FLAT).Magnitude < 120 or ((at - rock) * FLAT).Magnitude < 60 then
-			return
+			return nil
 		end
 		local part, offset = SeaMesh.clone(piece, scale, home)
-		local base = CFrame.new(x, BED + y, z) * CFrame.Angles(0, rng:NextNumber(0, 6.28), 0)
+		if not follow then
+			yaw, phase = rng:NextNumber(0, 6.28), rng:NextNumber(0, 6.28)
+		end
+		local base = CFrame.new(x, BED + y, z) * CFrame.Angles(0, yaw, 0)
 		part.CFrame = base * offset
-		part.CastShadow = name ~= "Duna"
+		part.CastShadow = name ~= "Duna" and name ~= "Capim" and name ~= "Glow"
 		if name == "Duna" then
 			part.Material = Enum.Material.Sand
 		end
 		local amount = SWAY[name]
 		if amount then
-			table.insert(cell.sway, { part = part, base = base, offset = offset, amount = amount, phase = rng:NextNumber(0, 6.28) })
+			table.insert(cell.sway, { part = part, base = base, offset = offset, amount = amount, phase = phase })
 		end
+		return part
 	end
 	local function around(middle: Vector3, radius: number): (number, number)
 		local a, d = rng:NextNumber(0, 6.28), radius * math.sqrt(rng:NextNumber(0, 1))
@@ -76,9 +87,41 @@ local function build(ix: number, iz: number): Cell
 	else
 		put("Duna", reef.X, reef.Z, 0, rng:NextNumber(1, 1.7))
 	end
-	for _ = 1, 5 do
+	for _ = 1, some(Reef.Weeds) do
+		local x, z = around(center, Reef.Cell * 0.55)
+		put("Alga", x, z, 0, rng:NextNumber(0.8, 1.7))
+	end
+	local forest = rng:NextNumber() < Reef.Forest
+	local grove = center + Vector3.new(rng:NextNumber(-16, 16), 0, rng:NextNumber(-16, 16))
+	for _ = 1, if forest then some(Reef.Kelp) else rng:NextInteger(0, 2) do
+		local x, z = around(grove, Reef.Cell * 0.42)
+		put("AlgaGigante", x, z, 0, rng:NextNumber(0.75, 1.45))
+	end
+	local meadows = { center, center } -- o capim nasce em canteiros
+	for i = 1, 2 do
+		local x, z = around(center, Reef.Cell * 0.45)
+		meadows[i] = Vector3.new(x, 0, z)
+	end
+	for i = 1, some(Reef.Grass) do
+		local x, z = around(meadows[i % 2 + 1], 15)
+		put("Capim", x, z, 0, rng:NextNumber(0.9, 1.7))
+	end
+	for _ = 1, some(Reef.Ferns) do
 		local x, z = around(center, Reef.Cell * 0.5)
-		put("Alga", x, z, 0, rng:NextNumber(0.7, 1.25))
+		put("Samambaia", x, z, 0, rng:NextNumber(0.7, 1.4))
+	end
+	for _ = 1, some(Reef.Lamps) do
+		local x, z = around(center, Reef.Cell * 0.45)
+		local scale = rng:NextNumber(0.9, 1.5)
+		if put("Lampada", x, z, 0, scale) then
+			local glow = put("Glow", x, z, 0, scale, true)
+			if glow then
+				local light = Instance.new("PointLight")
+				light.Color, light.Range, light.Brightness = Color3.fromRGB(96, 236, 226), 22, 1.6
+				light.Shadows = false
+				light.Parent = glow
+			end
+		end
 	end
 	for _ = 1, 2 do
 		local x, z = around(center, Reef.Cell * 0.45)
@@ -119,12 +162,11 @@ local function refresh(eye: Vector3)
 end
 
 --------------------------------------------------------------------------------
--- MERGULHO: água clara e azulada só enquanto a câmera está embaixo
+-- MERGULHO: azul perto da superfície, quase preto lá no fundo; só enquanto a câmera está embaixo
 --------------------------------------------------------------------------------
 local tint = Instance.new("ColorCorrectionEffect")
 tint.Name = "Mergulho"
 tint.TintColor = Color3.fromRGB(196, 236, 255)
-tint.Brightness = 0.04
 tint.Saturation = 0.12
 tint.Enabled = false
 tint.Parent = Lighting
@@ -145,18 +187,33 @@ bubbles.Size = NumberSequence.new(0.16)
 bubbles.Color = ColorSequence.new(Color3.fromRGB(214, 244, 255))
 bubbles.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.3, 0.45), NumberSequenceKeypoint.new(1, 1) })
 bubbles.Parent = specks
+local torch = Instance.new("PointLight") -- luz fraca em volta de quem mergulha: no fundo quase não chega sol
+torch.Color, torch.Range, torch.Brightness = Color3.fromRGB(170, 214, 255), 60, 0
+torch.Shadows = false
+torch.Parent = specks
 
 local terrain = workspace.Terrain
 local under = false
 local kept: { color: Color3, clear: number, shine: number } = { color = terrain.WaterColor, clear = terrain.WaterTransparency, shine = terrain.WaterReflectance }
+local shade = -1
+local function darken(k: number) -- k = 0 na superfície, 1 na areia
+	if math.abs(k - shade) < 0.01 then
+		return
+	end
+	shade = k
+	terrain.WaterColor = Color3.fromRGB(16, 84, 134):Lerp(Color3.fromRGB(3, 18, 42), k)
+	terrain.WaterTransparency = 1 - 0.2 * k
+	tint.TintColor = Color3.fromRGB(190, 230, 255):Lerp(Color3.fromRGB(132, 176, 232), k)
+	tint.Brightness = 0.02 - 0.07 * k
+	torch.Brightness = 1.3 * k
+end
 local function dive(inside: boolean)
 	under = inside
 	tint.Enabled = inside
 	if inside then
 		kept = { color = terrain.WaterColor, clear = terrain.WaterTransparency, shine = terrain.WaterReflectance }
-		terrain.WaterColor = Color3.fromRGB(28, 122, 168)
-		terrain.WaterTransparency = 1
 		terrain.WaterReflectance = 0.1
+		shade = -1
 	else
 		terrain.WaterColor, terrain.WaterTransparency, terrain.WaterReflectance = kept.color, kept.clear, kept.shine
 	end
@@ -172,9 +229,10 @@ RunService.RenderStepped:Connect(function()
 		return
 	end
 	local eye, now = camera.CFrame.Position, workspace:GetServerTimeNow()
-	local inside = false
+	local inside, below = false, 0
 	if eye.Y > BED - 6 and eye.Y < WATER + SeaWaves.Max and math.abs(eye.X) < SeaConfig.Half + 300 and math.abs(eye.Z) < SeaConfig.Half + 300 then
 		local surface = WATER + (if SeaWaves.On then SeaWaves.height(eye.X, eye.Z, now) else 0)
+		below = math.clamp((surface - eye.Y) / SeaConfig.Depth, 0, 1)
 		inside = eye.Y < surface - (if under then 0 else 0.4) -- a folga evita piscar na linha d'água
 	end
 	if inside ~= under then
@@ -189,6 +247,7 @@ RunService.RenderStepped:Connect(function()
 	if not under then
 		return
 	end
+	darken(below)
 	specks.CFrame = CFrame.new(eye - Vector3.new(0, 6, 0))
 	local parts: { BasePart }, frames: { CFrame } = {}, {}
 	for _, cell in pairs(cells) do

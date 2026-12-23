@@ -44,6 +44,8 @@ check(kinds == #Config.List, "em 66 minutos passam todos os tempos", kinds)
 check(jump < 0.05, "o mar muda de força aos poucos, sem pulo", string.format("maior mudança em meio segundo: %.3f", jump))
 check(Control.set("Granizo") == nil and Control.set(5 :: any) == nil, "tempo inventado é recusado")
 
+check(Config.get("Chuva").Lightning > 0 and Config.get("Chuva").Lightning < Config.get("Tempestade").Lightning and Config.get("Sol").Lightning == 0, "raio na chuva e, mais ainda, na tempestade")
+
 print("CLIENTE")
 Control.set("Sol")
 local roof = Instance.new("Part")
@@ -104,6 +106,7 @@ check(falling("Sand") > 0 and falling("Rain") == 0, "nas dunas vira vento de are
 Scenery.applyMood("Mar")
 Control.set("Tempestade")
 local bolts, most = 0, 0
+local forked, halo = 0, 0
 local had = false
 for _ = 1, 60 * 45 do
 	SIM.frames(1)
@@ -112,10 +115,19 @@ for _ = 1, 60 * 45 do
 		bolts += 1
 	end
 	had = holder ~= nil
+	if holder then
+		local a, b = 0, 0
+		for _, d in ipairs(holder:GetChildren()) do
+			a += if d.Name == "Bolt" then 1 else 0
+			b += if d.Name == "Halo" then 1 else 0
+		end
+		forked, halo = math.max(forked, a), math.max(halo, b)
+	end
 	most = math.max(most, #fx:GetDescendants())
 end
-check(bolts >= 2, "tempestade: caem raios", bolts .. " em 45 s")
-check(most < 420, "poucos objetos ao mesmo tempo", most)
+check(bolts >= 4, "tempestade: caem raios", bolts .. " em 45 s")
+check(forked > 60 and halo > 15, "raio com canal quebrado, galhos e brilho em volta", forked .. " trechos")
+check(most < 520, "poucos objetos ao mesmo tempo", most)
 check(math.abs(Waves.power(workspace:GetServerTimeNow()) - Config.get("Tempestade").Waves) < 0.01, "tempestade: ondas maiores", Waves.power(workspace:GetServerTimeNow()))
 check(workspace.GlobalWind.Magnitude > 30, "tempestade: vento forte")
 rays = 0

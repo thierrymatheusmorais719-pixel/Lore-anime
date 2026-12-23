@@ -681,7 +681,10 @@ for index, island in ipairs(GameConfig.Islands) do
 	for i = 1, 3 do
 		local a = i * 2.1 + index + (if index == 1 then 0.75 else 0) -- na Vila, desvia do torii do mar
 		local dir = V(math.cos(a), 0, math.sin(a))
-		Kit.seaStack(deco, center + dir * (big + 95 + i * 22) - V(0, 38, 0), rng:NextNumber(0.8, 1.4), theme.rock, theme.ground, if island.Id == "Palacio" then rgb(150, 40, 54) else rgb(56, 124, 82))
+		local size = rng:NextNumber(0.8, 1.4)
+		local foot = center + dir * (big + 95 + i * 22)
+		Kit.disc(deco, "SeaStackRoot", -36 - SeaConfig.Bed, 17 * size, CF(foot.X, SeaConfig.Bed, foot.Z), theme.rock, Enum.Material.Rock)
+		Kit.seaStack(deco, center + dir * (big + 95 + i * 22) - V(0, 38, 0), size, theme.rock, theme.ground, if island.Id == "Palacio" then rgb(150, 40, 54) else rgb(56, 124, 82))
 	end
 	for i = 1, 5 do
 		local a = i * 1.26 + index * 0.7

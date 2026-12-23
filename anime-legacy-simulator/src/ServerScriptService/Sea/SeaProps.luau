@@ -27,7 +27,7 @@ function SeaProps.pier(parent: Instance, cf: CFrame, length: number, water: numb
 		Kit.block(m, "PierPlank", V(w + rng:NextNumber(-0.6, 0.6), 0.6, 2.7), cf * CF(0, -0.3, -z) * CFrame.Angles(0, rng:NextNumber(-0.015, 0.015), 0), Kit.shade(WOOD, rng:NextNumber(-0.14, 0.12)), M.WoodPlanks)
 		z += 3
 	end
-	local drop = cf.Position.Y - water + 9
+	local drop = cf.Position.Y - water + 34
 	for i = 0, math.floor(length / 14) do
 		local at = math.min(i * 14 + 1, length - 1)
 		for side = -1, 1, 2 do

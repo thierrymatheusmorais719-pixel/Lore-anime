@@ -757,6 +757,16 @@ function Kit.cliffs(parent: Instance, center: Vector3, r: number, grass: Color3,
 			Kit.boulder(parent, center + dir * (r + rng:NextNumber(18, 32)) - V(0, 35.5, 0), rng:NextNumber(1.1, 2.4), rock)
 		end
 	end
+	-- a ilha continua por baixo da água até a areia, em degraus de pedra cada vez mais largos
+	local steps, low = 4, SeaConfig.Bed - 2
+	for i = 0, steps - 1 do
+		local top = -37 - (i / steps) ^ 1.2 * (-37 - low)
+		disc(parent, "IslandRoot", top - low, (r + 9 + i * 11) * 2, CF(center.X, low, center.Z), shade(rock, -0.08 * i), M.Rock).CastShadow = false
+	end
+	for i = 0, columns // 2 do
+		local a = i / (columns // 2) * math.pi * 2 + rng:NextNumber(-0.05, 0.05)
+		Kit.boulder(parent, V(center.X + math.cos(a) * (r + 42), low + rng:NextNumber(-2, 24), center.Z + math.sin(a) * (r + 42)), rng:NextNumber(2.4, 4.6), rock)
+	end
 	local foam = ghost(disc(parent, "Foam", 0.3, r * 2 + 52, CF(center - V(0, 34, 0)), rgb(214, 240, 245), M.SmoothPlastic))
 	foam.Transparency = 0.6
 	foam.CastShadow = false

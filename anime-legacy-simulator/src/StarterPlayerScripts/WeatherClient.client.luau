@@ -1,9 +1,10 @@
 --!strict
 -- WeatherClient (LocalScript) — StarterPlayer > StarterPlayerScripts > WeatherClient
 -- Desenha o tempo que o servidor escolheu: chuva que respeita telhados, respingos no chão e no mar, neve no pico, areia
--- nas dunas, vento, raios com trovão atrasado e sons. A luz e a névoa são misturadas com o clima da ilha (Scenery).
+-- nas dunas, vento, raios (canal quebrado com galhos, descargas repetidas e clarão nas nuvens) com trovão atrasado e sons. A luz e a névoa são misturadas com o clima da ilha (Scenery).
 -- Tudo acontece só em volta da câmera, então o custo é o mesmo em qualquer tamanho de mapa.
 
+local GuiService = game:GetService("GuiService")
 local Lighting = game:GetService("Lighting")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -160,62 +161,218 @@ local flash = Instance.new("ColorCorrectionEffect")
 flash.Name = "LightningFlash"
 flash.Parent = Lighting
 
-local function bolt(from: Vector3, to: Vector3, width: number, steps: number, parent: Instance)
-	local last = from
-	local spread = (to - from).Magnitude * 0.055
-	for i = 1, steps do
-		local at = from:Lerp(to, i / steps)
-		if i < steps then
-			at += V(random:NextNumber(-1, 1), random:NextNumber(-0.4, 0.4), random:NextNumber(-1, 1)) * spread
+local WHITE, GLOW = rgb(236, 240, 255), rgb(128, 156, 255)
+local ZIG = 0.15 -- quanto o canal entorta, em relação ao comprimento
+
+-- caminho quebrado de um raio: parte ao meio várias vezes, cada vez com um desvio menor
+local function zigzag(from: Vector3, to: Vector3, times: number): { Vector3 }
+	local points = { from, to }
+	local bend = (to - from).Magnitude * ZIG
+	for _ = 1, times do
+		local finer = { points[1] }
+		for i = 2, #points do
+			local a, b = points[i - 1], points[i]
+			table.insert(finer, (a + b) / 2 + V(random:NextNumber(-1, 1), random:NextNumber(-0.35, 0.35), random:NextNumber(-1, 1)) * bend)
+			table.insert(finer, b)
 		end
+		points, bend = finer, bend * 0.52
+	end
+	return points
+end
+
+type Stroke = { part: BasePart, main: boolean, at: number } -- at: quando acende, de 0 (nuvem) a 1 (chão)
+type Halo = { beam: Beam, at: number, full: number }
+
+local function pin(holder: Part, at: Vector3): Attachment -- o suporte não gira: a posição local é só a diferença
+	local a = Instance.new("Attachment")
+	a.Position = at - holder.Position
+	a.Parent = holder
+	return a
+end
+
+-- desenha um canal: núcleo branco e fino que afina até a ponta, com brilho azulado em volta
+local function channel(points: { Vector3 }, width: number, from: number, to: number, main: boolean, holder: Part, strokes: { Stroke }, halos: { Halo })
+	local n = #points - 1
+	local last: Attachment? = nil
+	for i = 1, n do
+		local a, b = points[i], points[i + 1]
+		local k = i / n
+		local w = width * (if main then 1 - 0.35 * k else 1 - 0.8 * k)
 		local p = Instance.new("Part")
 		p.Name = "Bolt"
 		p.Material = Enum.Material.Neon
-		p.Color = rgb(224, 232, 255)
+		p.Color = WHITE
+		p.Transparency = 1
 		p.Anchored, p.CastShadow = true, false
 		p.CanCollide, p.CanTouch, p.CanQuery = false, false, false
-		p.Size = V(width, width, (at - last).Magnitude + width * 0.4)
-		p.CFrame = CFrame.lookAt((at + last) / 2, at)
-		p.Parent = parent
-		if width > 1.6 and i > 1 and i < steps - 1 and random:NextNumber() < 0.45 then -- galho
-			local side = V(random:NextNumber(-1, 1), -random:NextNumber(0.4, 1), random:NextNumber(-1, 1)).Unit
-			bolt(at, at + side * (to - from).Magnitude * 0.3, width * 0.45, 5, parent)
+		p.Size = V(w, w, (b - a).Magnitude + w * 0.5)
+		p.CFrame = CFrame.lookAt((a + b) / 2, b)
+		p.Parent = holder
+		table.insert(strokes, { part = p, main = main, at = from + (to - from) * k })
+		if i % 2 == 0 or not main then
+			continue -- o brilho acompanha de dois em dois trechos; os galhos usam só um
 		end
-		last = at
+		local start = last or pin(holder, a)
+		local finish = pin(holder, points[math.min(i + 2, n + 1)])
+		last = finish
+		local beam = Instance.new("Beam")
+		beam.Name = "Halo"
+		beam.Texture = TEX .. "smoke_main.dds"
+		beam.Attachment0, beam.Attachment1 = start, finish
+		beam.FaceCamera, beam.Segments = true, 1
+		beam.Width0, beam.Width1 = width * 9, width * 9
+		beam.Color = ColorSequence.new(GLOW)
+		beam.LightEmission, beam.LightInfluence, beam.Brightness = 1, 0, 2.5
+		beam.Transparency = NumberSequence.new(1)
+		beam.Parent = holder
+		table.insert(halos, { beam = beam, at = from + (to - from) * k, full = 0.72 })
 	end
+end
+
+local function cloudGlow(at: Vector3, eye: Vector3, holder: Part, halos: { Halo }) -- a nuvem acende por dentro
+	local side = ((at - eye) * V(1, 0, 1)).Unit:Cross(Vector3.yAxis)
+	for i, size in ipairs({ 420, 210 }) do
+		local a, b = pin(holder, at - side * size * 0.8), pin(holder, at + side * size * 0.8)
+		local beam = Instance.new("Beam")
+		beam.Name = "CloudGlow"
+		beam.Texture = TEX .. "smoke_main.dds"
+		beam.Attachment0, beam.Attachment1 = a, b
+		beam.FaceCamera, beam.Segments = true, 1
+		beam.Width0, beam.Width1 = size, size
+		beam.Color = ColorSequence.new(if i == 1 then GLOW else WHITE)
+		beam.LightEmission, beam.LightInfluence, beam.Brightness = 1, 0, 1.6
+		beam.Transparency = NumberSequence.new(1)
+		beam.Parent = holder
+		table.insert(halos, { beam = beam, at = 0, full = if i == 1 then 0.62 else 0.5 })
+	end
+end
+
+local function impact(ground: Vector3) -- clarão, faíscas e vapor onde o raio bate
+	local spot = ghost("LightningHit", V(1, 1, 1))
+	spot.CFrame = CF(ground + V(0, 1, 0))
+	local light = Instance.new("PointLight")
+	light.Color, light.Range, light.Brightness = GLOW, 60, 12
+	light.Parent = spot
+	TweenService:Create(light, TweenInfo.new(0.5), { Brightness = 0 }):Play()
+	local function burst(name: string, texture: string, color: Color3, count: number, change: (ParticleEmitter) -> ())
+		local e = Instance.new("ParticleEmitter")
+		e.Name, e.Rate, e.Texture, e.Color = name, 0, TEX .. texture, ColorSequence.new(color)
+		e.EmissionDirection = Enum.NormalId.Top
+		change(e)
+		e.Parent = spot
+		e:Emit(count)
+	end
+	burst("Flare", "sparkles_main.dds", WHITE, 2, function(e)
+		e.Size, e.Transparency = range(34, 10), range(0, 1)
+		e.Speed, e.Lifetime = NumberRange.new(0.01), NumberRange.new(0.22, 0.4)
+		e.LightEmission, e.LightInfluence, e.Brightness = 1, 0, 4
+	end)
+	burst("Sparks", "sparkles_main.dds", rgb(255, 232, 190), 26, function(e)
+		e.Size, e.Transparency = range(1.1, 0.2), range(0, 0.6)
+		e.Speed, e.Lifetime, e.SpreadAngle = NumberRange.new(26, 70), NumberRange.new(0.5, 1.1), Vector2.new(70, 70)
+		e.Acceleration, e.LightEmission, e.LightInfluence = V(0, -80, 0), 1, 0
+	end)
+	burst("Steam", "smoke_main.dds", rgb(196, 204, 220), 12, function(e)
+		e.Size, e.Transparency = range(5, 20), range(0.55, 1)
+		e.Speed, e.Lifetime, e.SpreadAngle = NumberRange.new(5, 18), NumberRange.new(1.2, 2.4), Vector2.new(40, 40)
+		e.Drag, e.LightInfluence = 2, 1
+	end)
+	task.delay(2.6, function()
+		spot:Destroy()
+	end)
 end
 
 local function strike(slot: number, camera: Vector3)
 	local dice = Random.new(slot)
-	if dice:NextNumber() > WeatherConfig.LightningChance then
+	if dice:NextNumber() > weather.Lightning then
 		return
 	end
-	local a, d = dice:NextNumber(0, 2 * math.pi), dice:NextNumber(420, 1300)
+	local near, far = WeatherConfig.LightningNear, WeatherConfig.LightningFar
+	local a, d = dice:NextNumber(0, 2 * math.pi), near + (far - near) * dice:NextNumber() ^ 1.5
 	-- quadras de 600 studs: jogadores próximos veem o raio no mesmo lugar
 	local base = V(math.round(camera.X / 600) * 600, SeaConfig.Water, math.round(camera.Z / 600) * 600)
 	local ground = base + V(math.cos(a) * d, 0, math.sin(a) * d)
-	local holder = Instance.new("Folder")
-	holder.Name = "Lightning"
-	holder.Parent = folder
-	bolt(ground + V(dice:NextNumber(-120, 120), 520, dice:NextNumber(-120, 120)), ground, 3.2, 13, holder)
-	-- clarão suave em dois pulsos (sem piscar forte na tela)
-	task.spawn(function()
-		for _, power in ipairs({ 0.16, 0.09 }) do
-			flash.Brightness = power
-			TweenService:Create(flash, TweenInfo.new(0.32, Enum.EasingStyle.Quad), { Brightness = 0 }):Play()
-			task.wait(0.14)
+	local gap = (ground - camera) * V(1, 0, 1)
+	if gap.Magnitude < near then -- nunca em cima de quem joga
+		ground += (if gap.Magnitude > 1 then gap.Unit else V(1, 0, 0)) * (near - gap.Magnitude)
+	end
+	local sheet = dice:NextNumber() < WeatherConfig.SheetChance
+	local hit = if sheet then nil else workspace:Raycast(ground + V(0, 400, 0), V(0, -450, 0), cast) -- topo de árvore, telhado, morro ou mar
+	if hit then
+		ground = hit.Position
+	end
+	local top = V(ground.X, SeaConfig.Water + 560, ground.Z) + V(dice:NextNumber(-150, 150), 0, dice:NextNumber(-150, 150))
+	local holder = ghost("Lightning", V(1, 1, 1))
+	holder.CFrame = CF(top)
+	local strokes: { Stroke }, halos: { Halo } = {}, {}
+	cloudGlow(top, camera, holder, halos)
+	if not sheet then
+		local main = zigzag(top, ground, 5)
+		channel(main, 2.1, 0, 1, true, holder, strokes, halos)
+		local down = ground - top
+		local branches = 0
+		for i = 5, #main - 5 do
+			if branches < 7 and random:NextNumber() < 0.34 then
+				branches += 1
+				local k = i / #main
+				local out = V(random:NextNumber(-1, 1), 0, random:NextNumber(-1, 1)).Unit
+				local tip = main[i] + (down.Unit * random:NextNumber(0.55, 1) + out * random:NextNumber(0.5, 0.95)) * down.Magnitude * random:NextNumber(0.14, 0.34) * (1.1 - k * 0.6)
+				local fork = zigzag(main[i], tip, 3)
+				channel(fork, 0.95, k, k + 0.3, false, holder, strokes, halos)
+				if random:NextNumber() < 0.6 then -- galho do galho
+					local from = fork[4]
+					local twig = from + (tip - from).Magnitude * (down.Unit * 0.7 + V(random:NextNumber(-1, 1), 0, random:NextNumber(-1, 1)) * 0.7)
+					channel(zigzag(from, twig, 2), 0.5, k + 0.12, k + 0.35, false, holder, strokes, halos)
+				end
+			end
 		end
-		for _, p in ipairs(holder:GetChildren()) do
-			TweenService:Create(p, TweenInfo.new(0.3), { Transparency = 1 }):Play()
-		end
-		task.wait(0.32)
-		holder:Destroy()
-	end)
+	end
 	local distance = (ground - camera).Magnitude
+	local glare = (if sheet then 0.07 else 0.2 * math.clamp(1.25 - distance / 1400, 0.4, 1)) * (if GuiService.ReducedMotionEnabled then 0.4 else 1)
+	-- o raio desce da nuvem, estoura no chão e repica no mesmo canal; os galhos só brilham na primeira descarga
+	local LEADER, PULSES = 0.09, { { 0, 1 }, { 0.13, 0.62 }, { 0.27, 0.8 } }
+	local started, struck, pulse = os.clock(), false, 0
+	local run: RBXScriptConnection
+	run = RunService.RenderStepped:Connect(function()
+		local t = os.clock() - started
+		if t > 0.95 then
+			run:Disconnect()
+			holder:Destroy()
+			flash.Brightness = 0
+			return
+		end
+		local reach = t / LEADER
+		local since = t - LEADER
+		local bright = 0.45 -- descendo, ainda fraco
+		if since >= 0 then
+			if not struck then
+				struck = true
+				if hit and distance < 1100 then
+					impact(ground)
+				end
+			end
+			bright = 0
+			for i, p in ipairs(PULSES) do
+				local age = since - p[1]
+				if age >= 0 then
+					bright = math.max(bright, p[2] * math.exp(-age * (if i == #PULSES then 5 else 13)))
+					pulse = math.max(pulse, i)
+				end
+			end
+			flash.Brightness = glare * bright
+		end
+		for _, s in ipairs(strokes) do
+			local power = if reach < s.at then 0 elseif s.main then bright elseif pulse > 1 then bright * 0.25 else bright * 0.85
+			s.part.Transparency = 1 - math.clamp(power * 1.5, 0, 1)
+		end
+		for _, h in ipairs(halos) do
+			h.beam.Transparency = NumberSequence.new(1 - (1 - h.full) * (if reach < h.at then 0 else bright))
+		end
+	end)
 	task.delay(distance / WeatherConfig.ThunderSpeed, function()
 		local s = thunders[dice:NextInteger(1, #thunders)]
-		s.Volume = math.clamp(1 - distance / 2200, 0.25, 0.9)
-		s.PlaybackSpeed = dice:NextNumber(0.8, 1)
+		s.Volume = math.clamp(1.1 - distance / 1700, 0.25, 1) * (if sheet then 0.6 else 1)
+		s.PlaybackSpeed = math.clamp(1.05 - distance / 3600, 0.7, 1) * dice:NextNumber(0.92, 1.05) -- longe: mais grave
 		s:Play()
 	end)
 end
@@ -249,7 +406,7 @@ RunService.Heartbeat:Connect(function(dt: number)
 	local always = if snowing then 0.35 else 0 -- no pico sempre cai uma nevinha
 	local fall = math.max(power, always)
 
-	if weather.Lightning and power > 0.5 then
+	if weather.Lightning > 0 and power > 0.35 then
 		local slot = workspace:GetServerTimeNow() // WeatherConfig.LightningSlot
 		if slot ~= lastSlot then
 			lastSlot = slot

@@ -1,9 +1,10 @@
 --!strict
 -- HeroPose (ModuleScript) — ReplicatedStorage > Modules > HeroPose
--- Poses de luta do jogador (R15), feitas à mão: sequência de quatro golpes, rajada, Punho Relâmpago e a carga do Vazio Roxo.
+-- Poses de luta do jogador (R15), feitas à mão: a sequência de luta (GameConfig.Chain) e a carga do Vazio Roxo.
 -- Só a conta, em graus de cada junta; quem aplica no avatar é o HeroMoves. Usa as mesmas juntas do BanditPose.
 
 local BanditPose = require(script.Parent:WaitForChild("BanditPose"))
+local GameConfig = require(script.Parent:WaitForChild("GameConfig"))
 local HeroPose = {}
 
 type Pose = BanditPose.Pose
@@ -46,7 +47,7 @@ local function straight(p: Pose, side: string, wind: number, hit: number, twist:
 end
 
 HeroPose.ComboTime = 0.42
--- golpe `step` (1 a 4) da sequência; u de 0 a 1
+-- golpes simples: 1 direto, 2 cruzado, 3 gancho, 4 ascendente; u de 0 a 1
 function HeroPose.combo(step: number, u: number): Pose
 	local p: Pose = {}
 	local wind, hit = bump(u, -0.1, 0.12, 0.14, 0.3), bump(u, 0.12, 0.32, 0.55, 1)
@@ -110,6 +111,19 @@ function HeroPose.meteor(u: number): Pose
 	p.LeftElbow = V(40, 0, 0)
 	p.LeftWrist = V(0, 0, 0)
 	return p
+end
+
+-- pose do golpe `step` da sequência no segundo t, e quanto tempo ela dura
+function HeroPose.golpe(move: GameConfig.Blow, step: number, t: number): Pose
+	if move.Radius > 0 then
+		return HeroPose.meteor(if t < move.Delay then t / move.Delay else 1 + (t - move.Delay) / 0.7)
+	elseif move.Hits > 1 then
+		return HeroPose.barrage(math.floor(t / move.Interval) + 1, t % move.Interval / move.Interval, 1.2)
+	end
+	return HeroPose.combo(math.min(step, 4), t / HeroPose.ComboTime)
+end
+function HeroPose.golpeTime(move: GameConfig.Blow): number
+	return if move.Radius > 0 then move.Delay + 0.5 elseif move.Hits > 1 then move.Hits * move.Interval + 0.06 else HeroPose.ComboTime
 end
 
 -- Vazio Roxo. u: 0 a 1 é a carga (mão direita, mão esquerda, juntar); depois de 1, o disparo

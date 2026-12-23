@@ -48,67 +48,80 @@ local function count(name, kind)
 	end
 	return n, last
 end
-local rajada, punho = GameConfig.getMove("Rajada"), GameConfig.getMove("PunhoRelampago")
+local Chain = GameConfig.Chain
 local boss = enemy("BossImperador")
 local function near(gap)
 	SIM.teleport(p, at(boss) + V(gap, 0, 0))
 end
 
--- sequência de quatro golpes
+-- a sequência inteira, só no clique
 SIM.clearMessages(p)
-local steps = {}
-for _ = 1, 5 do
+local steps, blows = {}, {}
+for i = 1, #Chain + 1 do
 	near(9)
+	local before = count("DamageIndicator")
 	fire("AttackRequest", p, boss)
 	local _, m = count("PowerEffect", "Hit")
 	table.insert(steps, m and m[5])
-	SIM.run(0.4)
+	SIM.run(Chain[(i - 1) % #Chain + 1].Time + 0.02)
+	blows[i] = count("DamageIndicator") - before
 end
-check(table.concat(steps, ",") == "1,2,3,4,1", "o servidor conta a sequência: direto, cruzado, gancho e final", table.concat(steps, ","))
+check(table.concat(steps, ",") == "1,2,3,4,5,6,1", "o servidor conta a sequência de seis golpes e recomeça", table.concat(steps, ","))
+check(blows[1] == 1 and blows[4] == Chain[4].Hits and blows[6] >= 1, "a rajada dá vários socos e o final explode", table.concat(blows, ","))
+SIM.run(4)
+near(9)
+fire("AttackRequest", p, boss)
+local _, first = count("PowerEffect", "Hit")
+check(first[5] == 1, "parou de bater: volta ao primeiro golpe", first[5])
+SIM.run(4)
 
--- Rajada
-SIM.run(3)
+-- ritmo: pedir sem parar não acelera nada
 near(9)
 SIM.clearMessages(p)
-p:SetAttribute("ki", nil)
-local before = p:GetAttribute("Stamina")
-fire("MoveRequest", p, "Rajada", V(-1, 0, 0))
-check(count("PowerEffect", "Rajada") == 1, "Rajada: todos veem o golpe")
-check(p:GetAttribute("Stamina") == before - rajada.Stamina, "Rajada: gasta fôlego", p:GetAttribute("Stamina"))
-fire("MoveRequest", p, "Rajada", V(-1, 0, 0))
-fire("MoveRequest", p, "PunhoRelampago", V(-1, 0, 0))
-fire("UltimateRequest", p, V(-1, 0, 0))
-check(count("PowerEffect", "Rajada") == 1 and count("PowerEffect", "PunhoRelampago") == 0 and count("PowerEffect", "Ultimate") == 0, "no meio da Rajada nenhum outro golpe comprido sai")
-near(9)
-SIM.run(rajada.Hits * rajada.Interval + rajada.FinisherDelay + 0.4)
-local hits = count("DamageIndicator")
-check(hits == rajada.Hits + 1, "Rajada: um dano por soco e mais o final", hits)
-fire("MoveRequest", p, "Rajada", V(-1, 0, 0))
-check(count("PowerEffect", "Rajada") == 1, "Rajada: recarga no servidor")
+local started, longest = os.clock(), 0
+for _, blow in ipairs(Chain) do
+	longest += blow.Time
+end
+while os.clock() - started < longest - 0.05 do
+	near(9)
+	fire("AttackRequest", p, boss)
+	SIM.run(0.03, 0.03)
+end
+check(count("PowerEffect", "Hit") == #Chain, "autoclicker: uma sequência inteira leva o tempo certo", count("PowerEffect", "Hit"))
+SIM.run(4)
 
--- pedidos inválidos
-SIM.run(10)
-SIM.clearMessages(p)
-fire("MoveRequest", p, "NaoExiste", V(1, 0, 0))
-fire("MoveRequest", p, { "x" }, "lixo")
-fire("MoveRequest", p, nil, nil)
-check(#SIM.messages(p, "PowerEffect") == 0, "golpe que não existe é recusado")
+-- soco no ar e pedidos inválidos
 SIM.teleport(p, at(boss) + V(200, 0, 0))
-fire("MoveRequest", p, "Rajada", V(0 / 0, 0, 0))
-SIM.run(3)
-check(count("DamageIndicator") == 0, "de longe ninguém apanha")
-
--- Punho Relâmpago
-SIM.run(12)
-near(9)
 SIM.clearMessages(p)
-fire("MoveRequest", p, "PunhoRelampago", V(-1, 0, 0))
-SIM.run(punho.Hits * punho.Interval + 0.2)
-local punches = count("DamageIndicator")
-SIM.run(punho.FinisherDelay + 0.3)
-local total, last = count("DamageIndicator")
-check(punches >= 5 and total > punches, "Punho Relâmpago: socos e depois a explosão", punches .. "/" .. total)
-check(last and last[3] == "skill", "Punho Relâmpago: o final é o golpe grande")
+fire("AttackRequest", p, nil)
+local _, air = count("PowerEffect", "Hit")
+check(air and air[6] == false, "sem ninguém perto o soco sai no ar")
+SIM.run(1)
+fire("AttackRequest", p, boss)
+SIM.run(1)
+check(count("DamageIndicator") == 0, "de longe ninguém apanha")
+local n = count("PowerEffect", "Hit")
+fire("AttackRequest", p, "lixo")
+fire("AttackRequest", p, {})
+fire("AttackRequest", p, p.Character)
+check(count("PowerEffect", "Hit") == n, "alvo inventado é recusado")
+check(RS.Remotes:FindFirstChild("MoveRequest") == nil, "não existe mais golpe de luta como habilidade")
+
+-- o inimigo comum fica parado ao apanhar e voa no golpe final
+SIM.run(4)
+local foe = enemy("GuardaImperial") or enemy("NinjaRenegado") or enemy("Bandido")
+local flew = 0
+for i = 1, #Chain do
+	if not foe:GetAttribute("Alive") then
+		foe = enemy(foe.Name) or foe
+	end
+	SIM.teleport(p, at(foe) + V(6, 0, 0))
+	local was = at(foe)
+	fire("AttackRequest", p, foe)
+	SIM.run(Chain[i].Time + 0.02)
+	flew = (at(foe) - was).Magnitude
+end
+check(flew > 8 or not foe:GetAttribute("Alive"), "o golpe final joga o inimigo longe", flew)
 
 -- sem fôlego
 SIM.run(16)
@@ -116,8 +129,9 @@ SIM.clearMessages(p)
 p:SetAttribute("Stamina", 9999) -- o cliente mentindo não muda nada: o valor de verdade fica no servidor
 local Stamina = require(SSS.Stamina)
 check(Stamina.spend(p, GameConfig.Stamina.Max) and not Stamina.spend(p, 40), "fôlego: não dá para gastar o que não tem")
-fire("MoveRequest", p, "Rajada", V(-1, 0, 0))
-check(count("PowerEffect", "Rajada") == 0, "sem fôlego o golpe não sai")
+near(9)
+fire("AttackRequest", p, boss)
+check(count("PowerEffect", "Hit") == 1, "a luta normal não gasta fôlego")
 SIM.run(12)
 check(p:GetAttribute("Stamina") == GameConfig.Stamina.Max, "o fôlego volta sozinho até encher", p:GetAttribute("Stamina"))
 
@@ -191,33 +205,40 @@ local function rest()
 end
 rest()
 local seen = {}
-for step = 1, 4 do
-	Remotes.PowerEffect:FireClient(p, p, "", "Hit", at(avatar) + V(0, 0, -6), step)
-	SIM.frames(9)
+for step, blow in ipairs(Chain) do
+	Remotes.PowerEffect:FireClient(p, p, "", "Hit", at(avatar) + V(0, 0, -6), step, true)
+	SIM.frames(if blow.Radius > 0 then math.floor(blow.Delay * 60) + 6 else 9)
 	seen[step] = pose()
-	check(#folder:GetChildren() > 2, "golpe " .. step .. ": efeito na tela")
-	SIM.frames(60)
+	check(#folder:GetChildren() > 2, blow.Name .. ": efeito na tela")
+	SIM.frames(90)
 	rest()
 end
-check(differs(seen[1], seen[2]) > 4 and differs(seen[2], seen[3]) > 4 and differs(seen[3], seen[4]) > 4, "os quatro golpes têm poses diferentes")
-SIM.frames(240)
+local different = true
+for step = 2, #Chain do
+	different = different and differs(seen[step - 1], seen[step]) > 4
+end
+check(different, "cada golpe tem a sua pose")
+SIM.frames(420)
 check(#folder:GetChildren() == 0, "golpes: efeitos somem", #folder:GetChildren())
-for _, move in ipairs(GameConfig.Moves) do
-	rest()
-	local calm = pose()
-	Remotes.PowerEffect:FireClient(p, p, "", move.Id, at(avatar), V(0, 0, -1))
-	SIM.frames(math.floor((move.Hits * move.Interval + move.FinisherDelay) * 60 + 14))
-	check(#folder:GetChildren() > 8 and differs(pose(), calm) > 4, move.Name .. ": pose e efeito na tela", #folder:GetChildren())
-	SIM.frames(420)
-	check(#folder:GetChildren() == 0, move.Name .. ": efeitos somem", #folder:GetChildren())
-end
+check(hud:FindFirstChild("MoveButton1", true) == nil and hud:FindFirstChild("PunchButton", true) == nil, "nenhum botão de golpe na tela do computador")
+-- segurar o clique
 SIM.run(20)
+SIM.teleport(p, V(0, 4, 4000))
 SIM.clearMessages(p)
-hud:FindFirstChild("MoveButton1", true).Activated:Fire()
-SIM.frames(3)
-check(count("PowerEffect", "Rajada") == 1, "botão da Rajada funciona")
+local UIS = game:GetService("UserInputService")
+local click = { UserInputType = Enum.UserInputType.MouseButton1, KeyCode = Enum.KeyCode.Unknown, Position = V(800, 450, 0) }
+UIS.InputBegan:Fire(click, false)
+local before = count("PowerEffect", "Hit")
+check(before == 1, "clicou: o soco sai na hora", before)
+SIM.frames(60 * 3)
+UIS.InputEnded:Fire(click, false)
+local held = count("PowerEffect", "Hit")
+check(held >= 5, "segurar o clique continua a sequência", held .. " golpes em 3 s")
+SIM.frames(120)
+check(count("PowerEffect", "Hit") - held <= 1, "soltou: para")
 
 -- câmera de cinema do Vazio Roxo: liga, e devolve a câmera no fim
+SIM.teleport(p, V(0, 4, 60))
 SIM.run(20)
 SIM.frames(300)
 local CameraCine = require(RS.Modules.CameraCine)

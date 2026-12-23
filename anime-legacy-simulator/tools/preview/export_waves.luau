@@ -85,6 +85,18 @@ for frame = 1, 480 do
 	local v = chassis.Push.VectorVelocity
 	chassis.AssemblyLinearVelocity = v
 	boat:PivotTo(CFrame.new(chassis.Position + v / 60) * chassis.Steer.CFrame.Rotation)
+	if STORM and frame == 478 then -- espera um raio aceso dentro da foto
+		local look = (chassis.Position - eye).Unit
+		for _ = 1, 60 * 200 do
+			SIM.frames(1)
+			local h = workspace.WeatherFx:FindFirstChild("Lightning")
+			local b = h and h:FindFirstChild("Bolt")
+			local gap = h and (h.Position - eye) * V(1, 0, 1)
+			if b and b.Transparency < 0.25 and gap.Magnitude < 1000 and gap.Unit:Dot((look * V(1, 0, 1)).Unit) > 0.88 then
+				break
+			end
+		end
+	end
 	if frame > (if STORM then 476 else 180) and frame % 2 == 0 then -- 30 quadros por segundo
 		local m, o = SIM.lastMesh.batch, workspace.OceanSurface.Position
 		local side = math.sqrt(#m.points)
@@ -126,9 +138,9 @@ end
 local mood = Scenery.Moods.Mar
 local vfx = if STORM then table.concat(SIM.exportFx({ workspace.WeatherFx }), ",") else ""
 for _, d in ipairs(STORM and workspace.WeatherFx:GetDescendants() or {}) do -- raio, se houver
-	if d.Name == "Bolt" then
+	if d.Name == "Bolt" and d.Transparency < 0.95 then
 		local cf = d.CFrame
-		table.insert(parts, string.format('{"s":"Block","z":%s,"p":%s,"r":%s,"c":[224,232,255],"m":"Neon","t":0}', join({ d.Size.X, d.Size.Y, d.Size.Z }, "%.3f"), join({ cf.p.X, cf.p.Y, cf.p.Z }, "%.3f"), join({ table.unpack(cf.r) }, "%.4f")))
+		table.insert(parts, string.format('{"s":"Block","z":%s,"p":%s,"r":%s,"c":[224,232,255],"m":"Neon","t":%.2f}', join({ d.Size.X, d.Size.Y, d.Size.Z }, "%.3f"), join({ cf.p.X, cf.p.Y, cf.p.Z }, "%.3f"), join({ table.unpack(cf.r) }, "%.4f"), d.Transparency))
 	end
 end
 local weather = require(RS.Modules.WeatherConfig).get(TEMPO)

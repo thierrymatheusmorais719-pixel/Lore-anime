@@ -28,12 +28,12 @@ export type Isle = {
 
 SeaConfig.Name = "Mar 1"
 SeaConfig.Water = -34 -- altura da superfície da água
-SeaConfig.Depth = 30 -- fundura do mar aberto
+SeaConfig.Depth = 94 -- fundura do mar aberto (30 + um múltiplo de 4, para casar com a grade do terreno)
 SeaConfig.Bed = SeaConfig.Water - SeaConfig.Depth + 1 -- altura do chão de areia
 SeaConfig.Sand = Color3.fromRGB(226, 204, 150)
 -- cores da água: o mar 3D, a água do Terrain, os lagos e as fontes usam estas mesmas cores
-SeaConfig.Deep = Color3.fromRGB(5, 27, 62)
-SeaConfig.Mid = Color3.fromRGB(11, 50, 100)
+SeaConfig.Deep = Color3.fromRGB(2, 11, 30)
+SeaConfig.Mid = Color3.fromRGB(5, 27, 60)
 SeaConfig.Pond = Color3.fromRGB(18, 62, 118)
 SeaConfig.Ripple = 0.3 -- marola da água do Terrain em dia calmo (a tempestade aumenta)
 SeaConfig.Half = 5200 -- o mar vai de -Half a +Half em X e em Z

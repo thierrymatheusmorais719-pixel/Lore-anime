@@ -227,7 +227,7 @@ CLASS_METHODS.RemoteFunction = {
 	end,
 }
 CLASS_METHODS.Camera = {
-	ViewportPointToRay = function(self, x, y)
+	ScreenPointToRay = function(self, x, y)
 		return { Origin = self.CFrame.p, Direction = Vector3.new(0, -1, 0) }
 	end,
 	ScreenPointToRay = function(self, x, y)
@@ -622,6 +622,13 @@ function services.StarterGui.SetCoreGuiEnabled(_, kind, on)
 	SIM.coreGui[kind.Name] = on
 end
 services.UserInputService.WindowFocusReleased = Signal()
+services.UserInputService.TouchTap = Signal()
+function services.UserInputService.GetMouseLocation()
+	return Vector2.new(800, 486)
+end
+function services.GuiService.GetGuiInset()
+	return Vector2.new(0, 36), Vector2.new(0, 0)
+end
 Enum.RenderPriority.Camera.Value = 200
 -- a câmera de cinema roda junto com o RenderStepped
 SIM.renderSteps = {}

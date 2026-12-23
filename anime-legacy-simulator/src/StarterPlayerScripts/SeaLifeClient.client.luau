@@ -32,7 +32,7 @@ end
 --------------------------------------------------------------------------------
 -- cada peixe decide sozinho: at/yaw/pitch/speed são dele; side é o lugar que ele prefere no cardume
 type Member = { rig: SeaPose.Rig, side: Vector3, phase: number, at: Vector3, yaw: number, pitch: number, speed: number, burst: number, rest: number, fear: number }
-type Herd = { kind: string, animal: SeaLifeConfig.Animal, members: { Member }, at: Vector3, yaw: number, turn: number, lean: number, nextTurn: number, clock: number, shores: { any }, gone: boolean }
+type Herd = { kind: string, animal: SeaLifeConfig.Animal, members: { Member }, at: Vector3, yaw: number, turn: number, lean: number, nextTurn: number, clock: number, level: number, shores: { any }, gone: boolean }
 local herds: { Herd } = {}
 local pending: { [string]: number } = {}
 
@@ -49,16 +49,17 @@ local function spawnHerd(kind: string, eye: Vector3)
 		local reach = animal.Coast + 260
 		local shores = SeaTerrain.shoresNear(at.X, at.Z, reach)
 		if SeaTerrain.coastDistance(at.X, at.Z, shores) > animal.Coast + 12 and math.abs(at.X) < SeaConfig.Half and math.abs(at.Z) < SeaConfig.Half then
+			local level = if rng:NextNumber() < 0.55 then 13 else rng:NextNumber(20, SeaConfig.Depth - 22) -- uns cardumes ficam nos corais, outros no meio da água
 			local members: { Member } = {}
 			for i = 1, animal.Group do -- a primeira vez espera a malha ficar pronta
 				local rig = SeaPose.new(kind, animal.Size * rng:NextNumber(0.85, 1.15), folder)
 				local spread = if animal.Group > 1 then 4 + math.sqrt(i) * 3.4 else 0
 				local b = i * 2.4
 				local side = Vector3.new(math.cos(b) * spread, rng:NextNumber(-3.5, 3.5), math.sin(b) * spread)
-				table.insert(members, { rig = rig, side = side, phase = rng:NextNumber(0, 6.28), at = Vector3.new(at.X, BED + 13, at.Z) + side, yaw = rng:NextNumber(0, 6.28), pitch = 0, speed = animal.Speed,
+				table.insert(members, { rig = rig, side = side, phase = rng:NextNumber(0, 6.28), at = Vector3.new(at.X, BED + level, at.Z) + side, yaw = rng:NextNumber(0, 6.28), pitch = 0, speed = animal.Speed,
 					burst = 0, rest = rng:NextNumber(0, 2), fear = 0 })
 			end
-			table.insert(herds, { kind = kind, animal = animal, members = members, at = at, yaw = rng:NextNumber(0, 6.28), turn = 0, lean = 0, nextTurn = 0, clock = rng:NextNumber(0, 30), shores = shores, gone = false })
+			table.insert(herds, { kind = kind, animal = animal, members = members, at = at, yaw = rng:NextNumber(0, 6.28), turn = 0, lean = 0, nextTurn = 0, clock = rng:NextNumber(0, 30), level = level, shores = shores, gone = false })
 			return
 		end
 	end
@@ -102,7 +103,7 @@ local FISH_LOW, FISH_HIGH = BED + 4.5, WATER - 6
 local function moveShoal(herd: Herd, dt: number, now: number)
 	local cruise = herd.animal.Speed
 	steer(herd, dt, now, cruise * 0.72)
-	local center = Vector3.new(herd.at.X, BED + 13 + math.sin(now * 0.22 + herd.clock) * 4.5, herd.at.Z)
+	local center = Vector3.new(herd.at.X, BED + herd.level + math.sin(now * 0.22 + herd.clock) * 4.5, herd.at.Z)
 	local frame = CFrame.Angles(0, herd.yaw, 0)
 	for i, m in ipairs(herd.members) do
 		local wander = Vector3.new(math.sin(now * 0.31 + m.phase * 3), math.sin(now * 0.43 + m.phase) * 0.5, math.sin(now * 0.37 + m.phase * 5)) * 4.5

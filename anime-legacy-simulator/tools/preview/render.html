@@ -323,9 +323,9 @@ if (data.waves) { // mar do OceanClient, quadro a quadro: alturas, normais e cor
         m.position.set(s[0] + (rnd() - .5) * s[3] * 1.3, s[1], s[2] + (rnd() - .5) * s[3] * 1.3); m.renderOrder = 3; sc.add(m);
         foam.push({ m, s: [0, 0, 0, s[3] * .5, k / 31, .8, 0, 62], t: 0, v: new THREE.Vector3((rnd() - .5) * k * .8, k, (rnd() - .5) * k * .8) }); } } };
   if (w.under) { // câmera debaixo d'água
-    water.material.side = cover.material.side = THREE.DoubleSide; sea.visible = false; wake.visible = false; water.material.envMapIntensity = 0; water.material.emissive = new THREE.Color(0x1c6f9c); water.material.emissiveIntensity = .55;
-    sc.fog = new THREE.Fog(0x15648f, 10, 230); sky.material.uniforms.top.value.set(0x2a86b4); sky.material.uniforms.bot.value.set(0x15648f);
-    const sand = new THREE.Mesh(new THREE.PlaneGeometry(1200, 1200), new THREE.MeshStandardMaterial({ color: 0xe2cc96, roughness: 1 })); sand.rotation.x = -Math.PI / 2; sand.position.set(P[0], P[1] - 29, P[2]); sand.receiveShadow = true; sc.add(sand); }
+    water.material.side = cover.material.side = THREE.DoubleSide; sea.visible = false; wake.visible = false; water.material.envMapIntensity = 0; water.material.emissive = new THREE.Color(0x10486e); water.material.emissiveIntensity = .45;
+    const dk = w.dark || 0, tone = new THREE.Color(0x15648f).lerp(new THREE.Color(0x05203c), dk); sc.fog = new THREE.Fog(tone, 10, 230 - 30 * dk); sky.material.uniforms.top.value.set(0x2a86b4).lerp(new THREE.Color(0x0b3a5e), dk); sky.material.uniforms.bot.value.copy(tone); sun.intensity *= 1 - .72 * dk; for (const o of sc.children) if (o.isHemisphereLight) { o.intensity *= 1 - .5 * dk; o.color.set(0x8cc4f0); } const torch = new THREE.PointLight(0xaad6ff, 900 * dk, 75, 1.8); sc.add(torch); window.TORCH = torch;
+    const sand = new THREE.Mesh(new THREE.PlaneGeometry(1200, 1200), new THREE.MeshStandardMaterial({ color: 0xe2cc96, roughness: 1 })); sand.rotation.x = -Math.PI / 2; sand.position.set(P[0], w.bed === undefined ? P[1] - 29 : w.bed, P[2]); sand.receiveShadow = true; sc.add(sand); }
   const cam = (q.get('chase') || '-38,26,74,2,9,-14').split(',').map(Number); let y = null, last = -1;
   window.FRAMES = w.frames.length;
   const place = i => { const f = w.frames[i], r = f.r; boatGroup.matrixAutoUpdate = false; boatGroup.matrix.set(r[0], r[1], r[2], f.b[0], r[3], r[4], r[5], f.b[1], r[6], r[7], r[8], f.b[2], 0, 0, 0, 1); boatGroup.matrixWorldNeedsUpdate = true; return f; };
@@ -337,7 +337,7 @@ if (data.waves) { // mar do OceanClient, quadro a quadro: alturas, normais e cor
     g.attributes.position.needsUpdate = g.attributes.normal.needsUpdate = g2.attributes.color.needsUpdate = true;
     const yaw = Math.atan2(-f.r[2] * -1, -f.r[8] * -1), at = (x, h, z) => new THREE.Vector3(f.b[0] + Math.cos(yaw) * x + Math.sin(yaw) * z, y + h, f.b[2] - Math.sin(yaw) * x + Math.cos(yaw) * z);
     camera.position.copy(at(cam[0], cam[1], cam[2])); camera.lookAt(at(cam[3], cam[4], cam[5]));
-    if (f.cam) { camera.position.set(...f.cam.slice(0, 3)); camera.lookAt(...f.cam.slice(3, 6)); } move(f); if (w.noboat) boatGroup.visible = false; if (w.noboat) wake.visible = false; sky.position.copy(camera.position);
+    if (f.cam) { camera.position.set(...f.cam.slice(0, 3)); camera.lookAt(...f.cam.slice(3, 6)); if (window.TORCH) window.TORCH.position.copy(camera.position); } move(f); if (w.noboat) boatGroup.visible = false; if (w.noboat) wake.visible = false; sky.position.copy(camera.position);
     sun.target.position.set(...(f.cam ? f.cam.slice(3, 6) : f.b)); sun.position.copy(sun.target.position).add(new THREE.Vector3(240, 190, 120)); composer.render(); };
   window.show(Number(q.get('frame') || (w.movers && !q.get('video') ? w.frames.length - 1 : 0)));
 }

@@ -44,10 +44,10 @@ function SeaFloor.rock()
 		local a = math.rad(118 + i / 11 * 304)
 		local d = rng:NextNumber(205, 250)
 		local base = V(lair.X + math.cos(a) * d, floor, lair.Z + math.sin(a) * d)
-		local height = rng:NextNumber(70, 125)
+		local height = rng:NextNumber(70, 125) + SeaConfig.Depth - 30
 		local lean = V(-math.cos(a), 0, -math.sin(a)) * height * 0.22
-		for k = 0, 5 do
-			terrain:FillBall(base + V(0, height * k / 5, 0) + lean * (k / 5) ^ 2, 15 - k * 2.2, if k < 3 then basalt else rock)
+		for k = 0, 11 do
+			terrain:FillBall(base + V(0, height * k / 11, 0) + lean * (k / 11) ^ 2, 19 - k * 1.35, if k < 7 then basalt else rock)
 		end
 	end
 end

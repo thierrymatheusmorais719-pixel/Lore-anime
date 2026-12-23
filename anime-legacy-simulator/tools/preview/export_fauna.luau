@@ -153,6 +153,9 @@ local function film(name, count, options, each)
 	end
 	local mood = Scenery.Moods.Mar
 	local near = camera.CFrame.Position
+	if options ~= "" then
+		options ..= string.format('"bed":%.1f,"dark":%.2f,', SeaConfig.Bed, math.clamp((WATER - near.Y) / SeaConfig.Depth, 0, 1))
+	end
 	print(string.format('SCENE %s {"player":{"p":[%.1f,%.1f,%.1f],"aura":[255,255,255],"awake":false,"hide":true},"parts":[%s],"boards":[],"fx":[],"vfx":[],"waves":{"axis":%s,"colors":[%s],"tile":96,%s,"still":true,%s"movers":[%s],"frames":[%s]},"moods":[{"haze":%s,"decay":%s,"shade":%s,"tint":%s,"clock":%.2f}]}',
 		name, near.X, WATER, near.Z, table.concat(if options == "" then shipParts() else {}, ","), join(axis, "%.2f"), table.concat(colors, ","), maps, options, table.concat(movers, ","), table.concat(frames, ","), c3(mood.Haze), c3(mood.Decay), c3(mood.Shade), c3(mood.Tint), mood.Clock))
 end
@@ -214,13 +217,13 @@ if PART == "bichos" then
 	SIM.frames(120, 0.1)
 	visit("Palhaco", "peixes", V(-13, -11, 13), 2, UNDER)
 	visit("Tartaruga", "tartaruga", V(-8, 6, -11), 4, OPEN, nil, "Body")
-	visit("Polvo", "polvo", V(10, -17, -27), 4, UNDER, nil, "Body")
+	visit("Polvo", "polvo", V(10, SeaConfig.Bed - WATER + 12, -27), 4, UNDER, nil, "Body")
 	visit("Baleia", "baleia", V(-62, 14, 40), 24, OPEN, function(c)
 		return c.Y > WATER + 16
 	end)
 	visit("Cirurgiao", "fundo", V(-24, -9, 22), 2, UNDER)
 	do -- um recife visto de perto
-		local eye = far + V(60, -34, 40)
+		local eye = V(far.X + 60, SeaConfig.Bed + 20, far.Z + 40)
 		look(eye, eye + V(-30, -8, -30))
 		SIM.frames(60, 0.1)
 		local best, count = nil, 0
@@ -231,7 +234,7 @@ if PART == "bichos" then
 			end
 		end
 		film("recife", 2, UNDER, function()
-			return V(best.X - 27, SeaConfig.Bed + 12, best.Z + 31), V(best.X + 4, SeaConfig.Bed + 3, best.Z - 4)
+			return V(best.X - 34, SeaConfig.Bed + 11, best.Z + 40), V(best.X + 4, SeaConfig.Bed + 9, best.Z - 4)
 		end)
 	end
 end

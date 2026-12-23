@@ -60,7 +60,7 @@ end
 
 -- cores prontas: do vale escuro à crista clara, e da água à espuma
 local TONES, FOAMS = 14, 8
-local DEEP, MID, CREST, FOAM = SeaConfig.Deep, SeaConfig.Mid, rgb(40, 104, 160), rgb(232, 244, 252)
+local DEEP, MID, CREST, FOAM = SeaConfig.Deep, SeaConfig.Mid, rgb(22, 68, 114), rgb(232, 244, 252)
 local palette: { Color3 } = {}
 local paletteAlpha: { number } = {} -- com relevo fino, a camada de cima só desenha a espuma
 for t = 0, TONES - 1 do

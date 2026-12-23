@@ -696,7 +696,7 @@ GameConfig.Training = {
 -- COMBATE (validado no servidor)
 --------------------------------------------------------------------------------
 GameConfig.Combat = {
-	AttackCooldown = 0.35, -- intervalo mínimo entre golpes aceitos
+	AttackCooldown = 0.34, -- intervalo mínimo entre golpes aceitos (cada golpe da sequência tem o seu Time)
 	AttackRange = 12, -- studs entre o jogador e o inimigo
 	BaseDamage = 10,
 	KiToDamage = 0.1, -- cada 10 de Ki soma 1 de dano
@@ -706,7 +706,8 @@ GameConfig.Combat = {
 	AwakenKey = Enum.KeyCode.Q,
 	CritChance = 0.12, -- 12% dos golpes e Skills são críticos (sorteio no servidor)
 	CritMultiplier = 2.5,
-	ChainPush = 7, -- o 4º golpe da sequência joga o inimigo esta distância
+	ChainReset = 1.2, -- segundos sem bater até a sequência voltar ao primeiro golpe
+	HitStun = 0.45, -- segundos que o inimigo comum fica parado ao apanhar
 	ComboWindow = 1.6, -- segundos sem acertar até o combo zerar
 	ComboBonusPerHit = 0.03, -- +3% de dano por acerto no combo...
 	ComboMaxBonus = 0.75, -- ...até +75% (25 acertos)
@@ -716,41 +717,27 @@ GameConfig.Combat = {
 }
 
 --------------------------------------------------------------------------------
--- GOLPES DE COMBATE (todo jogador tem, com qualquer poder). O servidor confere recarga, fôlego, alcance e dano.
--- Rajada = socos muito rápidos seguidos; Punho Relâmpago = socos elétricos que terminam numa explosão.
+-- SEQUÊNCIA DE LUTA: é o combate normal do jogo, no clique (ou segurando). Todo jogador tem, com qualquer poder, sem
+-- gastar fôlego e sem recarga de habilidade. O servidor conta a sequência e confere tempo, alcance e dano.
 --------------------------------------------------------------------------------
-export type Move = {
-	Id: string,
+export type Blow = {
 	Name: string,
-	Label: string,
-	Key: Enum.KeyCode,
-	Color: Color3,
-	Cooldown: number,
-	Stamina: number, -- fôlego que gasta
-	Hits: number,
-	Interval: number, -- segundos entre socos
-	Range: number, -- studs à frente
-	Width: number,
-	DamageMultiplier: number, -- cada soco = dano do golpe x este valor
-	FinisherDelay: number, -- depois do último soco
-	FinisherMultiplier: number,
-	FinisherRadius: number,
-	Push: number, -- studs que o golpe final joga os inimigos
+	Time: number, -- segundos até o próximo golpe poder sair
+	Damage: number, -- dano do golpe x este valor (em cada soco)
+	Hits: number, -- socos dentro do golpe
+	Interval: number, -- segundos entre eles
+	Delay: number, -- segundos até o primeiro soco bater
+	Push: number, -- studs que o inimigo é jogado
+	Radius: number, -- 0 = só o alvo; maior = explosão que pega todos em volta
 }
-GameConfig.Moves = {
-	{ Id = "Rajada", Name = "Rajada de Socos", Label = "Rajada", Key = Enum.KeyCode.Z, Color = Color3.fromRGB(120, 176, 226), Cooldown = 7, Stamina = 70, Hits = 12, Interval = 0.12, Range = 13, Width = 9,
-		DamageMultiplier = 0.45, FinisherDelay = 0.24, FinisherMultiplier = 2.5, FinisherRadius = 9, Push = 12 },
-	{ Id = "PunhoRelampago", Name = "Punho Relâmpago", Label = "Punho", Key = Enum.KeyCode.C, Color = Color3.fromRGB(120, 110, 240), Cooldown = 15, Stamina = 130, Hits = 6, Interval = 0.24, Range = 14, Width = 11,
-		DamageMultiplier = 0.9, FinisherDelay = 0.6, FinisherMultiplier = 7, FinisherRadius = 20, Push = 22 },
-} :: { Move }
-function GameConfig.getMove(id: string): Move?
-	for _, move in ipairs(GameConfig.Moves) do
-		if move.Id == id then
-			return move
-		end
-	end
-	return nil
-end
+GameConfig.Chain = {
+	{ Name = "Direto", Time = 0.34, Damage = 1, Hits = 1, Interval = 0, Delay = 0, Push = 0, Radius = 0 },
+	{ Name = "Cruzado", Time = 0.34, Damage = 1, Hits = 1, Interval = 0, Delay = 0, Push = 0, Radius = 0 },
+	{ Name = "Gancho", Time = 0.4, Damage = 1.1, Hits = 1, Interval = 0, Delay = 0, Push = 0, Radius = 0 },
+	{ Name = "Rajada", Time = 0.8, Damage = 0.35, Hits = 6, Interval = 0.11, Delay = 0, Push = 0, Radius = 0 },
+	{ Name = "Ascendente", Time = 0.46, Damage = 1.4, Hits = 1, Interval = 0, Delay = 0, Push = 4, Radius = 0 },
+	{ Name = "Punho Relâmpago", Time = 1.15, Damage = 3, Hits = 1, Interval = 0, Delay = 0.5, Push = 16, Radius = 14 },
+} :: { Blow }
 
 -- FÔLEGO (barra verde)
 GameConfig.Stamina = {

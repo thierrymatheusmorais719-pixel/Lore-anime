@@ -16,7 +16,7 @@ export type Weather = {
 	Rain: number, -- 0 = seco, 1 = temporal. Na ilha de neve vira neve e nas dunas vira vento de areia
 	Wind: number, -- studs por segundo
 	Waves: number, -- altura das ondas em mar aberto (1 = normal)
-	Lightning: boolean,
+	Lightning: number, -- chance de raio a cada LightningSlot segundos (0 = nunca)
 	Notice: string?, -- aviso para todos quando chega
 }
 
@@ -24,17 +24,19 @@ local WeatherConfig = {
 	Enabled = true,
 	First = "Sol",
 	WindAngle = 24, -- para onde o vento sopra, em graus (o mesmo das ondas)
-	LightningSlot = 6, -- a cada tantos segundos pode cair um raio...
-	LightningChance = 0.6, -- ...com esta chance
+	LightningSlot = 5, -- a cada tantos segundos pode cair um raio (a chance fica em cada tempo)
+	LightningNear = 220, -- distância mínima da câmera, em studs
+	LightningFar = 1200,
+	SheetChance = 0.25, -- parte dos raios que só acende as nuvens por dentro
 	ThunderSpeed = 900, -- studs por segundo: raio longe, trovão atrasado
 	-- sons oficiais da conta Roblox na Creator Store
 	Sounds = { Rain = "rbxassetid://1516791621", Thunder = { "rbxassetid://12222030", "rbxassetid://9120031442" } },
 	List = {
-		{ Id = "Sol", Name = "Sol", Chance = 40, Time = NumberRange.new(180, 300), Cover = 0.5, CloudShade = 0, Sun = 1, Gray = 0, Fog = 0, Rain = 0, Wind = 6, Waves = 1, Lightning = false },
-		{ Id = "Nublado", Name = "Nublado", Chance = 20, Time = NumberRange.new(120, 200), Cover = 0.82, CloudShade = 0.2, Sun = 0.62, Gray = 0.4, Fog = 0.05, Rain = 0, Wind = 12, Waves = 1.15, Lightning = false },
-		{ Id = "Chuva", Name = "Chuva", Chance = 20, Time = NumberRange.new(120, 200), Cover = 0.92, CloudShade = 0.42, Sun = 0.4, Gray = 0.65, Fog = 0.1, Rain = 0.55, Wind = 16, Waves = 1.25, Lightning = false },
-		{ Id = "Tempestade", Name = "Tempestade", Chance = 10, Time = NumberRange.new(100, 160), Cover = 1, CloudShade = 0.68, Sun = 0.2, Gray = 0.85, Fog = 0.14, Rain = 1, Wind = 34, Waves = 1.6, Lightning = true, Notice = "Tempestade chegando: ondas maiores no mar!" },
-		{ Id = "Neblina", Name = "Neblina", Chance = 10, Time = NumberRange.new(90, 150), Cover = 0.75, CloudShade = 0.1, Sun = 0.6, Gray = 0.5, Fog = 0.24, Rain = 0, Wind = 3, Waves = 0.7, Lightning = false },
+		{ Id = "Sol", Name = "Sol", Chance = 40, Time = NumberRange.new(180, 300), Cover = 0.5, CloudShade = 0, Sun = 1, Gray = 0, Fog = 0, Rain = 0, Wind = 6, Waves = 1, Lightning = 0 },
+		{ Id = "Nublado", Name = "Nublado", Chance = 20, Time = NumberRange.new(120, 200), Cover = 0.82, CloudShade = 0.2, Sun = 0.62, Gray = 0.4, Fog = 0.05, Rain = 0, Wind = 12, Waves = 1.15, Lightning = 0 },
+		{ Id = "Chuva", Name = "Chuva", Chance = 20, Time = NumberRange.new(120, 200), Cover = 0.92, CloudShade = 0.42, Sun = 0.4, Gray = 0.65, Fog = 0.1, Rain = 0.55, Wind = 16, Waves = 1.25, Lightning = 0.45 },
+		{ Id = "Tempestade", Name = "Tempestade", Chance = 10, Time = NumberRange.new(100, 160), Cover = 1, CloudShade = 0.68, Sun = 0.2, Gray = 0.85, Fog = 0.14, Rain = 1, Wind = 34, Waves = 1.6, Lightning = 0.85, Notice = "Tempestade chegando: ondas maiores no mar!" },
+		{ Id = "Neblina", Name = "Neblina", Chance = 10, Time = NumberRange.new(90, 150), Cover = 0.75, CloudShade = 0.1, Sun = 0.6, Gray = 0.5, Fog = 0.24, Rain = 0, Wind = 3, Waves = 0.7, Lightning = 0 },
 	} :: { Weather },
 }
 

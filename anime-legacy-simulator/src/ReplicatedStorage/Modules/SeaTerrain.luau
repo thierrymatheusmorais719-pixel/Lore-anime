@@ -83,7 +83,8 @@ function SeaTerrain.height(isle: Isle, x: number, z: number): number
 	local d = math.sqrt(x * x + z * z)
 	local inland = SeaTerrain.shore(isle, math.atan2(z, x)) - d
 	if inland <= 0 then
-		return WATER + inland * 0.4 -- fundo do mar descendo
+		-- fundo do mar: raso perto da praia e cada vez mais íngreme até o mar aberto
+		return WATER + inland * 0.3 - inland * inland * 0.0072
 	end
 	local y = 9 * smooth(0, 70, inland)
 	y += isle.Hill * smooth(48, 150, inland) * hills(isle, x, z)
@@ -185,7 +186,7 @@ end
 -- DESENHO DO TERRENO (servidor): blocos de 64 x 64 studs, dividindo o trabalho em vários quadros
 --------------------------------------------------------------------------------
 local CELL, SIDE = 4, 16
-local FLOOR = WATER - SeaConfig.Depth -- múltiplo de 4: -64
+local FLOOR = WATER - SeaConfig.Depth -- múltiplo de 4
 
 local function writeChunk(isle: Isle, x0: number, z0: number): boolean
 	local c = isle.Center
@@ -255,7 +256,7 @@ end
 
 function SeaTerrain.write(isle: Isle): number
 	local size = SIDE * CELL
-	local reach = math.max(isle.Radius * 1.2 + 60, if isle.Float then isle.Float.R * 1.2 else 0)
+	local reach = math.max(isle.Radius * 1.2 + 100, if isle.Float then isle.Float.R * 1.2 else 0)
 	local c = isle.Center
 	local chunks, started = 0, os.clock()
 	for x = math.floor((c.X - reach) / size) * size, c.X + reach, size do

@@ -32,9 +32,17 @@ SeaLifeConfig.Reef = {
 	Cell = 84, -- lado do quadrado; cada quadrado tem no máximo um recife
 	Chance = 0.7, -- parte dos quadrados que tem recife; o resto é areia com algas soltas
 	View = 160, -- distância em que o recife aparece
-	Coast = 95, -- mais perto da ilha o chão já sobe
+	Coast = 100, -- mais perto da ilha o chão já sobe
 	Radius = 24,
 	Corals = 12, -- corais por recife
+	-- plantas por quadrado (além dos corais)
+	Forest = 0.4, -- parte dos quadrados com floresta de algas gigantes
+	Kelp = 8, -- algas gigantes numa floresta (fora dela aparece uma ou outra)
+	Grass = 22, -- tufos de capim-marinho
+	Ferns = 7, -- algas vermelhas
+	Weeds = 10, -- algas de fita
+	Lamps = 3, -- plantas que brilham no escuro
+	Mobile = 0.5, -- no celular planta só esta parte
 }
 SeaLifeConfig.Forget = 1.5 -- o animal some quando fica a mais de Far * Forget da câmera
 
@@ -69,7 +77,7 @@ SeaLifeConfig.Kraken = {
 	Sleep = 700, -- volta para o fundo quando todos passam disto por SleepTime segundos
 	SleepTime = 12,
 	RiseTime = 3.6, -- subindo ele não leva dano
-	Depth = 135,
+	Depth = 200, -- dorme enterrado abaixo da areia
 	Arms = 8, ArmStart = 24, ArmHeight = 3, Segments = 15, SegmentLength = 14.5, Shrink = 0.89,
 	Slam = { Interval = 5.5, Warning = 1.7, Radius = 24, MinReach = 48, MaxReach = 112, Damage = 30, Push = 85 },
 	Ink = { Interval = 9, Warning = 1.9, Radius = 17, Range = 330, Balls = 3, Damage = 18, Push = 45 },

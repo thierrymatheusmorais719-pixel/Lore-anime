@@ -101,7 +101,7 @@ const shots = [
   ['inf_3_vermelho', 'inf_vermelho', 'pos=6,8,-28&look=17,2,0&fov=60&shadow=60', null],
   ['inf_4_explosao', 'inf_vermelho_boom', 'pos=8,12,-38&look=30,3,0&fov=60&shadow=80', null],
   ...Array.from({ length: 11 }, (_, i) => [`vazio_${String(i + 1).padStart(2, '0')}`, `vazio_${i + 1}`, 'shadow=70&fogn=300&fogf=1200', null]),
-  ...['soco_1', 'soco_2', 'soco_3', 'soco_4', 'rajada_1', 'rajada_2', 'punho_1', 'punho_2', 'punho_3', 'punho_4'].map(n => ['luta_' + n, n, 'shadow=50&fogn=300&fogf=1200', null]),
+  ...['1_1', '2_1', '3_1', '4_1', '4_2', '5_1', '6_1', '6_2', '6_3'].map(n => ['luta_' + n, 'golpe_' + n, 'shadow=50&fogn=300&fogf=1200', null]),
   ['inf_7_dominio', 'inf_dominio', 'pos=-17,5,5&look=20,9,-1&fov=74&shadow=60', null],
   ['cei_1_meialua', 'cei_meialua', 'pos=2,16,-38&look=0,2,0&fov=62&shadow=60', null],
   ['cei_2_lanterna', 'cei_lanterna', 'pos=6,8,-28&look=17,4,0&fov=60&shadow=60', null],

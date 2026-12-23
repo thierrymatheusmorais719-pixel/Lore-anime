@@ -177,8 +177,11 @@ fire("SetAutoFarm", p, true)
 SIM.clearMessages(p)
 SIM.teleport(p, enemiesOf("Bandido")[1].HumanoidRootPart.Position + Vector3.new(3, 0, 0))
 SIM.run(3)
-local farmHits = #SIM.messages(p, "DamageIndicator")
-check(farmHits >= 4 and farmHits <= 7, "Auto-Farm: ~2 golpes/s (intervalo 0,5 s)", farmHits)
+local farmHits = 0 -- golpes da sequência (a rajada dá vários danos num golpe só)
+for _, m in ipairs(SIM.messages(p, "PowerEffect")) do
+	farmHits += if m[3] == "Hit" and m[6] then 1 else 0
+end
+check(farmHits >= 4 and farmHits <= 7, "Auto-Farm: até 2 golpes/s, seguindo a sequência", farmHits)
 fire("SetAutoFarm", p, false)
 SIM.teleport(p, Vector3.new(-80, 3, 40))
 SIM.run(0.5)
@@ -279,9 +282,9 @@ for _, m in ipairs(SIM.messages(p, "DamageIndicator")) do
 end
 local rate = crits / math.max(hits, 1)
 local sd = math.sqrt(GameConfig.Combat.CritChance * (1 - GameConfig.Combat.CritChance) / math.max(hits, 1))
-check(hits >= 390, "400 golpes no boss aceitos", hits)
+check(hits >= 300, "140 s de sequência no boss: mais de 300 danos", hits)
 check(math.abs(rate - GameConfig.Combat.CritChance) <= 4 * sd, string.format("críticos: %.1f%% (esperado %d%%)", rate * 100, GameConfig.Combat.CritChance * 100))
-check(maxNormal == math.floor(base * (1 + GameConfig.Combat.ComboMaxBonus)), "combo para em +75% de dano", maxNormal .. " vs base " .. base)
+check(maxNormal == math.floor(base * (1 + GameConfig.Combat.ComboMaxBonus) * GameConfig.Chain[#GameConfig.Chain].Damage), "combo para em +75% de dano", maxNormal .. " vs base " .. base)
 check(p:GetAttribute("Energy") == GameConfig.Awakening.MaxEnergy, "energia encheu (100)", p:GetAttribute("Energy"))
 check(#powerFx(p, "BossSlam") >= 10, "boss fez a pancada várias vezes", #powerFx(p, "BossSlam"))
 check(slamWarnings >= 5, "círculo de aviso aparece antes da pancada", slamWarnings)
@@ -477,13 +480,13 @@ do -- tela limpa: só um punhado de botões à vista; o resto abre pelo Menu
 		return names
 	end
 	local names = seen()
-	check(#names == 7, "na tela ficam só Treinar, Menu, Skill, Golpe Final, Despertar e os dois golpes de combate", table.concat(names, ", "))
+	check(#names == 5, "na tela ficam só Treinar, Menu, Skill, Golpe Final e Despertar", table.concat(names, ", "))
 	hud.MenuButton.Activated:Fire()
-	check(hud.MenuFrame.Visible and #seen() == 15, "o Menu mostra os outros sete botões e o de fechar", #seen())
+	check(hud.MenuFrame.Visible and #seen() == 13, "o Menu mostra os outros sete botões e o de fechar", #seen())
 	hud:FindFirstChild("IslandsButton", true).Activated:Fire()
 	check(hud.IslandsFrame.Visible and not hud.MenuFrame.Visible, "abrir uma janela fecha a outra")
 	hud.IslandsFrame.Close.Activated:Fire()
-	check(not hud.IslandsFrame.Visible and #seen() == 7, "e o X fecha")
+	check(not hud.IslandsFrame.Visible and #seen() == 5, "e o X fecha")
 end
 hud:FindFirstChild("TrainButton", true).Activated:Fire()
 SIM.frames(5)

@@ -142,15 +142,20 @@ do
 		if d:IsA("BasePart") and d.Name ~= "Bolhas" then
 			corals += 1
 			kinds[d.Name] = true
-			low = low and d.Position.Y < SeaConfig.Bed + 14 and d.Position.Y > SeaConfig.Bed - 3
+			low = low and d.Position.Y < SeaConfig.Bed + (if d.Name == "AlgaGigante" then 45 else 14) and d.Position.Y > SeaConfig.Bed - 3
 		end
 	end
 	local variety = 0
 	for _ in pairs(kinds) do
 		variety += 1
 	end
-	check(corals > 80 and corals < 400 and variety == 12 and low, "mergulhando aparecem os recifes no fundo", corals .. " peças de " .. variety .. " tipos")
-	check(workspace.Terrain.WaterTransparency == 1, "a água fica clara embaixo")
+	check(corals > 80 and corals < 900 and variety == 17 and low, "mergulhando aparecem os recifes no fundo", corals .. " peças de " .. variety .. " tipos")
+	check(workspace.Terrain.WaterTransparency > 0.9, "perto da superfície dá para enxergar embaixo")
+	local up = workspace.Terrain.WaterColor
+	camera.CFrame = CFrame.new(V(1700, SeaConfig.Bed + 8, 900))
+	SIM.frames(5, 0.1)
+	local down = workspace.Terrain.WaterColor
+	check(down.B < up.B * 0.5 and SeaConfig.Water - SeaConfig.Bed > 90, "o mar é fundo e escurece até a areia", string.format("azul %.2f em cima, %.2f embaixo", up.B, down.B))
 	camera.CFrame = CFrame.new(spot)
 	SIM.frames(3, 0.1)
 	check(workspace.Terrain.WaterTransparency == clear and workspace:FindFirstChild("Reef") == nil, "e volta ao normal ao subir")

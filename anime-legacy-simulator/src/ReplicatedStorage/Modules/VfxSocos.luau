@@ -1,7 +1,7 @@
 --!strict
 -- VfxSocos (ModuleScript) — ReplicatedStorage > Modules > VfxSocos
--- Efeitos do combate corpo a corpo: estocadas de luz, redemoinhos de vento, estrelas de impacto e a explosão do Punho Relâmpago.
--- Só desenho, no CLIENTE. Os tempos vêm de GameConfig.Moves, os mesmos que o servidor usa para dar o dano.
+-- Efeitos do combate corpo a corpo: estocadas de luz, redemoinhos de vento, estrelas de impacto e a explosão final.
+-- Só desenho, no CLIENTE. Os tempos vêm de GameConfig.Chain, os mesmos que o servidor usa para dar o dano.
 
 local Vfx = require(script.Parent:WaitForChild("Vfx"))
 local Formas = require(script.Parent:WaitForChild("VfxFormas"))
@@ -21,36 +21,12 @@ local function facing(pos: Vector3, dir: Vector3): CFrame -- eixo Y apontado par
 	return CFrame.lookAt(pos, pos + dir) * CFrame.Angles(math.rad(-90), 0, 0)
 end
 
--- golpe `step` (1 a 4) da sequência normal
-function VfxSocos.combo(from: Vector3, target: Vector3, step: number, color: Color3)
-	if not kit.visible(target) then
-		return
-	end
-	local dir = (target - from) * V(1, 0.4, 1)
-	dir = if dir.Magnitude > 0.1 then dir.Unit else V(0, 0, -1)
-	local fist = from + dir * 1.8 + V(0, 0.7, 0)
-	if step == 3 then -- gancho: o vento varre deitado
-		Formas.swirl(CFrame.new(from + V(0, 0.8, 0)), 4.4, 6, 0.3, AIR, 0.36)
-	elseif step == 4 then
-		Formas.swirl(CFrame.new(from + V(0, 0.5, 0)), 4.8, 8, 0.36, AIR, 0.46)
-		Formas.thrust(fist - V(0, 2, 0), (dir * 0.5 + V(0, 1, 0)).Unit, 11, 1.5, color, 0.26)
-	else
-		Formas.thrust(fist, dir, 9 + step * 1.5, 1.1, color, 0.2)
-		Formas.swirl(facing(fist + dir * 1.6, dir), 2.5, 5, 0.24, AIR, 0.34)
-	end
-	Formas.starburst(target + V(rand(-0.5, 0.5), rand(0, 1), rand(-0.5, 0.5)), if step == 4 then 2.9 else 1.55, color, if step == 4 then 0.2 else 0.13)
-	if step == 4 then
-		kit.dust(V(target.X, from.Y + kit.GROUND.Y, target.Z), 4, DUST)
-	end
-end
-
 -- acompanha quem está batendo: os efeitos saem de onde a pessoa está agora
 type Where = () -> Vector3?
 
-function VfxSocos.rajada(where: Where, dir: Vector3, move: GameConfig.Move)
+local function flurry(where: Where, dir: Vector3, move: GameConfig.Blow, color: Color3) -- muitos socos seguidos
 	task.spawn(function()
 		for n = 1, move.Hits do
-			task.wait(move.Interval)
 			local at = where()
 			if not at then
 				return
@@ -58,25 +34,13 @@ function VfxSocos.rajada(where: Where, dir: Vector3, move: GameConfig.Move)
 			if kit.visible(at) then
 				local side = V(-dir.Z, 0, dir.X) * rand(-1.3, 1.3)
 				local fist = at + dir * 1.8 + side + V(0, rand(-0.4, 1.3), 0)
-				Formas.thrust(fist, dir, rand(8, 12), rand(0.6, 1.2), move.Color, 0.16)
-				if n % 2 == 0 then
+				Formas.thrust(fist, dir, rand(8, 12), rand(0.6, 1.2), AIR, 0.16)
+				if n % 2 == 1 then
 					Formas.swirl(facing(at + dir * 2.6 + V(0, 0.6, 0), dir), rand(2.4, 3.6), 4, 0.2, AIR, 0.3)
 				end
-				if n % 3 == 0 then
-					Formas.starburst(fist + dir * rand(3.5, 6), rand(1.2, 1.8), AIR, 0.11)
-				end
+				Formas.starburst(fist + dir * rand(3.5, 6), rand(1.1, 1.8), if n % 3 == 0 then color else AIR, 0.11)
 			end
-		end
-		task.wait(move.FinisherDelay)
-		local at = where()
-		if at and kit.visible(at) then
-			local fist = at + dir * 2 + V(0, 0.7, 0)
-			Formas.thrust(fist, dir, 19, 3, move.Color, 0.34)
-			Formas.starburst(fist + dir * 5, 3.6, AIR, 0.22)
-			Formas.swirl(facing(fist + dir * 2, dir), 5.4, 9, 0.4, AIR, 0.5)
-			kit.ring(facing(fist + dir * 3, dir), WHITE, 1, 11, 0.4, 0.4)
-			kit.streaks(fist + dir * 3, AIR, 26, 60, 0.7)
-			kit.dust(V(at.X, at.Y + kit.GROUND.Y, at.Z) + dir * 4, 7, DUST)
+			task.wait(move.Interval)
 		end
 	end)
 end
@@ -104,41 +68,69 @@ function VfxSocos.explosion(center: Vector3, ground: Vector3, radius: number)
 	kit.embers(ground + V(0, 1.5, 0), Color3.fromRGB(255, 226, 180), 60, 30, -14)
 end
 
-function VfxSocos.relampago(where: Where, dir: Vector3, move: GameConfig.Move, onBoom: (center: Vector3) -> ())
-	task.spawn(function()
-		for n = 1, move.Hits do
-			task.wait(move.Interval)
-			local at = where()
-			if not at then
-				return
-			end
-			if kit.visible(at) then
-				local fist = at + dir * 2 + V(0, rand(0.2, 1), 0)
-				Formas.thrust(fist, dir, 14, 1.7, VOLT, 0.24)
-				Formas.swirl(facing(at + dir * 2.4 + V(0, 0.6, 0), dir), 3 + n * 0.35, 7, 0.3, AIR, 0.4)
-				Formas.starburst(fist + dir * rand(3, 5), 1.7 + n * 0.2, VOLT, 0.15)
-				for _ = 1, 3 do
-					kit.bolt(fist, fist + dir * rand(6, 12) + V(rand(-4, 4), rand(-2, 5), rand(-4, 4)), VOLT, 0.16, 0.2, 1)
+
+local function thunder(where: Where, dir: Vector3, move: GameConfig.Blow, onBoom: (center: Vector3) -> ()) -- salto e soco no chão
+	local up = where()
+	if up and kit.visible(up) then
+		kit.dust(up + kit.GROUND, 5, DUST)
+		Formas.swirl(CFrame.new(up + V(0, 1, 0)), 4, 8, 0.32, AIR, 0.45)
+		for i = 1, 5 do -- faíscas no punho enquanto sobe
+			task.delay(move.Delay * i / 6, function()
+				local at = where()
+				if at then
+					local fist = at + V(0, 3 + i * 0.7, 0)
+					kit.bolt(fist, fist + V(rand(-4, 4), rand(-3, 3), rand(-4, 4)), VOLT, 0.16, 0.2, 1)
 				end
-			end
+			end)
 		end
-		task.wait(move.FinisherDelay * 0.35)
-		local up = where()
-		if up and kit.visible(up) then -- o salto
-			kit.dust(up + kit.GROUND, 5, DUST)
-			Formas.swirl(CFrame.new(up + V(0, 2, 0)), 3.4, 7, 0.3, AIR, 0.4)
-		end
-		task.wait(move.FinisherDelay * 0.65)
+	end
+	task.delay(move.Delay, function()
 		local at = where()
 		if at then
-			local spot = at + dir * math.min(move.Range, move.FinisherRadius) * 0.35
-			local ground = Formas.floor(spot, at.Y + kit.GROUND.Y)
+			local ground = Formas.floor(at + dir * 5, at.Y + kit.GROUND.Y)
 			onBoom(ground + V(0, 2, 0))
 			if kit.visible(at) then
-				VfxSocos.explosion(ground + V(0, 2.5, 0), ground, move.FinisherRadius)
+				Formas.thrust(ground + V(0, 9, 0), V(0, -1, 0), 10, 2.4, VOLT, 0.22)
+				VfxSocos.explosion(ground + V(0, 2.5, 0), ground, move.Radius)
 			end
 		end
 	end)
+end
+
+-- golpe `step` da sequência; `target` é onde bate e `landed` diz se acertou alguém
+function VfxSocos.golpe(where: Where, target: Vector3, step: number, color: Color3, landed: boolean, onBoom: (center: Vector3) -> ())
+	local from, move = where(), GameConfig.Chain[step]
+	if not from or not move then
+		return
+	end
+	local dir = (target - from) * V(1, 0.4, 1)
+	dir = if dir.Magnitude > 0.1 then dir.Unit else V(0, 0, -1)
+	if move.Radius > 0 then
+		thunder(where, (dir * V(1, 0, 1)).Unit, move, onBoom)
+		return
+	elseif not kit.visible(target) then
+		return
+	elseif move.Hits > 1 then
+		flurry(where, dir, move, color)
+		return
+	end
+	local fist = from + dir * 1.8 + V(0, 0.7, 0)
+	local rising = step == 5
+	if step == 3 then -- gancho: o vento varre deitado
+		Formas.swirl(CFrame.new(from + V(0, 0.8, 0)), 4.4, 6, 0.3, AIR, 0.36)
+	elseif rising then
+		Formas.swirl(CFrame.new(from + V(0, 0.5, 0)), 4.8, 8, 0.36, AIR, 0.46)
+		Formas.thrust(fist - V(0, 2, 0), (dir * 0.5 + V(0, 1, 0)).Unit, 11, 1.5, color, 0.26)
+	else
+		Formas.thrust(fist, dir, 9 + step * 1.5, 1.1, color, 0.2)
+		Formas.swirl(facing(fist + dir * 1.6, dir), 2.5, 5, 0.24, AIR, 0.34)
+	end
+	if landed or step >= 3 then
+		Formas.starburst(target + V(rand(-0.5, 0.5), rand(0, 1), rand(-0.5, 0.5)), if rising then 2.9 elseif landed then 1.7 else 1.2, color, if rising then 0.2 else 0.13)
+	end
+	if rising then
+		kit.dust(V(target.X, from.Y + kit.GROUND.Y, target.Z), 4, DUST)
+	end
 end
 
 return VfxSocos
