@@ -77,6 +77,8 @@ ReplicatedStorage
 │   ├── NumberFormat             (ModuleScript — Parte 2)
 │   ├── MapConfig                (ModuleScript — tamanho, quadras e carros ligados/desligados de cada mapa extra)
 │   ├── VehicleConfig            (ModuleScript — velocidade, direção, suspensão e cores dos carros)
+│   ├── CarMesh                  (ModuleScript — lê as malhas e veste os carros com o modelo 3D)
+│   ├── CarMeshes                (Folder — as malhas: Brisa1, Brisa2, Cometa1, Cometa2, Bigorna1, Bigorna2)
 │   ├── VehiclePhysics           (ModuleScript — a física do carro: molas, tração e aderência das 4 rodas)
 │   ├── Vfx                      (ModuleScript — efeitos de todos os poderes)
 │   ├── VfxInfinito              (ModuleScript — esferas, véu e domínio do Infinito Celeste)
@@ -109,6 +111,7 @@ StarterPlayer
 └── StarterPlayerScripts
     ├── ClientController         (LocalScript — Parte 4)
     ├── VehicleClient            (LocalScript — direção, rodas e velocímetro)
+    ├── VehicleSkin              (LocalScript — troca o carro simples pelo modelo 3D quando você chega perto)
     ├── CityLod                  (LocalScript — esconde os enfeites das quadras longe e troca o clima na cidade)
     └── EnemyFace                (LocalScript — rosto dos inimigos: piscar, olhar em volta, raiva)
 
@@ -251,7 +254,22 @@ Cidade de 588 x 588 studs (cada ilha tem de 240 a 300 de diâmetro), com 16 quad
 | Shift esquerdo | freio de mão |
 | Espaço | sair do carro |
 
-Três modelos originais: **Brisa** (compacto), **Cometa** (esportivo) e **Bigorna** (picape), com lugar para um carona.
+Três carros: **Brisa** (compacto), **Cometa** (esportivo) e **Bigorna** (picape), com lugar para um carona.
+
+| Brisa | Bigorna |
+|---|---|
+| ![](preview/49_compacto.png) | ![](preview/47_picape.png) |
+
+**Modelos 3D:** cada carro é uma malha curva de 14 a 16 mil triângulos, montada no computador do jogador pelo `CarMesh`.
+Funciona no Studio sem configurar nada. **No jogo publicado, ligue `Experience Settings > Security > Allow Mesh / Image
+APIs`**; o Roblox exige isso (e conta verificada) para criar malhas por script. Sem essa opção, aparecem os carros simples de peças.
+As malhas são geradas por `tools/cars` (Blender).
+
+**Créditos (obrigatório manter):** o Cometa é baseado em
+["Car Concept"](https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/CarConcept), de Eric Chadwick / Darmstadt
+Graphics Group GmbH, licença [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), modificado (simplificado, sem texturas
+nem logotipos). Copie este crédito para a descrição do jogo ao publicar. O Brisa e a Bigorna são modelos próprios.
+
 Um carro vazio longe da vaga volta sozinho depois de 60 s; se cair no mar volta na hora; se virar, é posto em pé.
 
 **Para mudar:**

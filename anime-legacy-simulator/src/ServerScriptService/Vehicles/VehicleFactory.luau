@@ -1,6 +1,6 @@
 --!strict
 -- VehicleFactory (ModuleScript) — ServerScriptService > Vehicles > VehicleFactory
--- Constrói um carro. Só o Chassis tem massa; o resto é Massless e preso nele com Weld, então nada se solta.
+-- Constrói o carro simples de peças (o cliente veste o modelo 3D por cima: ver CarMesh). Só o Chassis tem massa; o resto é Massless e preso nele com Weld, então nada se solta.
 -- Frente = -Z. Os pneus são só visuais (CanCollide desligado): quem segura o carro é a suspensão do VehiclePhysics.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -17,6 +17,7 @@ function VehicleFactory.build(cfg: VehicleConfig.Vehicle, pad: CFrame, paint: Co
 	local car = Instance.new("Model")
 	car.Name = cfg.Id
 	car:SetAttribute("VehicleId", cfg.Id)
+	car:SetAttribute("Paint", paint)
 	local base = pad * CF(0, VehiclePhysics.rideHeight(cfg), 0)
 	local w, l = cfg.Width, cfg.Length
 
@@ -71,34 +72,40 @@ function VehicleFactory.build(cfg: VehicleConfig.Vehicle, pad: CFrame, paint: Co
 		return p
 	end
 
+	-- colisão: duas caixas invisíveis (lataria e cabine), iguais com ou sem o modelo 3D
+	local ride = VehiclePhysics.rideHeight(cfg)
+	local pickup = cfg.Body == "Picape"
+	box("BodyCollider", V(w - 0.3, cfg.Belt - 1, l), CF(0, (cfg.Belt + 1) / 2 - ride, 0), paint, M.SmoothPlastic, true).Transparency = 1
+	box("CabinCollider", V(w * 0.8, cfg.Height - cfg.Belt, l * (if pickup then 0.3 else 0.5)), CF(0, (cfg.Height + cfg.Belt) / 2 - ride, if pickup then -0.4 else l * 0.06), paint, M.SmoothPlastic, true).Transparency = 1
+
 	-- carroceria: saia, portas, capô inclinado e traseira
-	local sport, pickup = cfg.Body == "Esportivo", cfg.Body == "Picape"
+	local sport = cfg.Body == "Esportivo"
 	local belt = if sport then 2.1 elseif pickup then 3 else 2.7 -- altura da linha das portas
 	local front, back = -l * 0.2, if pickup then l * 0.1 else l * 0.27 -- começo e fim da cabine
 	for s = -1, 1, 2 do
-		box("SidePanel", V(0.6, belt, back - front + 1.2), CF(s * (w / 2 - 0.3), belt / 2, (front + back) / 2), paint, M.SmoothPlastic, true)
+		box("SidePanel", V(0.6, belt, back - front + 1.2), CF(s * (w / 2 - 0.3), belt / 2, (front + back) / 2), paint, M.SmoothPlastic)
 		box("DoorHandle", V(0.15, 0.25, 0.9), CF(s * (w / 2 + 0.05), belt - 0.6, back - 1.6), CHROME, M.Metal)
 		box("Mirror", V(0.9, 0.7, 0.5), CF(s * (w / 2 + 0.4), belt + 0.4, front + 0.6), paint, M.SmoothPlastic)
 	end
 	local nose = l / 2 + front
-	box("Hood", V(w - 0.1, belt * 0.62, nose), CF(0, belt * 0.31, -l / 2 + nose / 2), paint, M.SmoothPlastic, true)
+	box("Hood", V(w - 0.1, belt * 0.62, nose), CF(0, belt * 0.31, -l / 2 + nose / 2), paint, M.SmoothPlastic)
 	ramp("HoodSlope", V(w - 0.5, belt * 0.38, nose), CF(0, belt * 0.81, -l / 2 + nose / 2), paint, M.SmoothPlastic)
 	local tail = l / 2 - back
 	if pickup then
-		box("BedFloor", V(w - 0.4, 0.6, tail - 0.8), CF(0, 0.65, back + tail / 2 - 0.4), BLACK, M.DiamondPlate, true)
+		box("BedFloor", V(w - 0.4, 0.6, tail - 0.8), CF(0, 0.65, back + tail / 2 - 0.4), BLACK, M.DiamondPlate)
 		for s = -1, 1, 2 do
-			box("BedSide", V(0.6, belt, tail), CF(s * (w / 2 - 0.3), belt / 2, back + tail / 2), paint, M.SmoothPlastic, true)
+			box("BedSide", V(0.6, belt, tail), CF(s * (w / 2 - 0.3), belt / 2, back + tail / 2), paint, M.SmoothPlastic)
 		end
-		box("Tailgate", V(w, belt, 0.6), CF(0, belt / 2, l / 2 - 0.3), paint, M.SmoothPlastic, true)
+		box("Tailgate", V(w, belt, 0.6), CF(0, belt / 2, l / 2 - 0.3), paint, M.SmoothPlastic)
 	else
-		box("Trunk", V(w - 0.1, belt * (if sport then 0.95 else 1), tail), CF(0, belt / 2, back + tail / 2), paint, M.SmoothPlastic, true)
+		box("Trunk", V(w - 0.1, belt * (if sport then 0.95 else 1), tail), CF(0, belt / 2, back + tail / 2), paint, M.SmoothPlastic)
 	end
 	box("CabinFloor", V(w - 1.2, 0.3, back - front), CF(0, 0.3, (front + back) / 2), rgb(52, 48, 48), M.Fabric)
 	box("Dashboard", V(w - 1.2, 0.9, 0.9), CF(0, belt - 0.4, front + 0.5), rgb(40, 40, 46), M.SmoothPlastic)
 	tube("SteeringWheel", 0.2, 1.5, CF(-w * 0.22, belt + 0.1, front + 1.3) * CFrame.Angles(0, math.rad(90), math.rad(20)), BLACK, M.SmoothPlastic)
 
 	-- parte de baixo: só entre as rodas e nas pontas, para formar as caixas de roda
-	local axle, arch = l * 0.31, cfg.WheelRadius + 0.4
+	local axle, arch = cfg.Axle, cfg.WheelRadius + 0.4
 	local low, lowTop = -1.15, 0.35
 	local lowY, lowH = (low + lowTop) / 2, lowTop - low
 	local tip = l / 2 - axle - arch
@@ -127,7 +134,7 @@ function VehicleFactory.build(cfg: VehicleConfig.Vehicle, pad: CFrame, paint: Co
 		box("Spoiler", V(w - 0.4, 0.25, 1.6), CF(0, belt + 1.25, l / 2 - 0.9) * CFrame.Angles(math.rad(6), 0, 0), paint, M.SmoothPlastic)
 	else
 		local roofLength = back - front - 1.6
-		box("Roof", V(w - 0.8, 0.4, roofLength), CF(0, top + 0.1, (front + back) / 2 + 0.8), paint, M.SmoothPlastic, true)
+		box("Roof", V(w - 0.8, 0.4, roofLength), CF(0, top + 0.1, (front + back) / 2 + 0.8), paint, M.SmoothPlastic)
 		for s = -1, 1, 2 do
 			box("RoofPillar", V(0.4, top - belt, 0.5), CF(s * (w / 2 - 0.6), (top + belt) / 2, back - 0.3), paint, M.SmoothPlastic)
 			box("WindshieldPillar", V(0.35, top - belt + 0.6, 0.35), CF(s * (w / 2 - 0.5), (top + belt) / 2, front + 0.7) * CFrame.Angles(math.rad(24), 0, 0), paint, M.SmoothPlastic)
@@ -137,7 +144,7 @@ function VehicleFactory.build(cfg: VehicleConfig.Vehicle, pad: CFrame, paint: Co
 
 	-- para-choques, grade, faróis, lanternas e placa
 	for s = -1, 1, 2 do
-		box("Bumper", V(w + 0.2, 0.9, 0.8), CF(0, -0.75, s * (l / 2 + 0.1)), BLACK, M.Metal, true)
+		box("Bumper", V(w + 0.2, 0.9, 0.8), CF(0, -0.75, s * (l / 2 + 0.1)), BLACK, M.Metal)
 		local lamp = box("Headlight", V(1.5, 0.7, 0.3), CF(s * (w / 2 - 1.2), belt * 0.42, -l / 2 - 0.1), rgb(255, 244, 214), M.Neon)
 		local beam = Instance.new("SpotLight")
 		beam.Name = "Beam"
@@ -152,15 +159,16 @@ function VehicleFactory.build(cfg: VehicleConfig.Vehicle, pad: CFrame, paint: Co
 	box("Plate", V(2.2, 0.7, 0.15), CF(0, belt * 0.3, l / 2 + 0.12), rgb(238, 236, 226), M.SmoothPlastic)
 
 	-- bancos: motorista à esquerda
-	for i, x in ipairs({ -w * 0.22, w * 0.22 }) do
+	for i, at in ipairs({ cfg.Seat, cfg.PassengerSeat }) do
+		local spot = at - V(0, ride, 0)
 		local seat = (if i == 1 then Instance.new("VehicleSeat") else Instance.new("Seat")) :: any
 		seat.Size = V(2.2, 0.6, 2.2)
-		attach(seat, CF(x, 0.75, front + 4), if i == 1 then "DriverSeat" else "PassengerSeat", rgb(62, 50, 46), M.Leather, false)
+		attach(seat, CF(spot), if i == 1 then "DriverSeat" else "PassengerSeat", rgb(62, 50, 46), M.Leather, false)
 		if i == 1 then
 			seat.HeadsUpDisplay = false
 			seat.MaxSpeed, seat.Torque, seat.TurnSpeed = 0, 0, 0 -- quem move o carro é o VehiclePhysics
 		end
-		box("SeatBack", V(2.2, 2.8, 0.5), CF(x, 2.2, front + 5.3) * CFrame.Angles(math.rad(8), 0, 0), rgb(62, 50, 46), M.Leather)
+		box("SeatBack", V(2.2, 2.8, 0.5), CF(spot + V(0, 1.45, 1.3)) * CFrame.Angles(math.rad(8), 0, 0), rgb(62, 50, 46), M.Leather)
 		local prompt = Instance.new("ProximityPrompt")
 		prompt.ActionText = if i == 1 then "Dirigir" else "Ir de carona"
 		prompt.ObjectText = cfg.Name
@@ -172,8 +180,7 @@ function VehicleFactory.build(cfg: VehicleConfig.Vehicle, pad: CFrame, paint: Co
 
 	-- rodas e molas
 	for i, mount in ipairs(VehiclePhysics.mounts(cfg)) do
-		local side = if mount.X < 0 then -1 else 1
-		local center = CF(mount + V(side * 0.4, -(VehiclePhysics.rideHeight(cfg) - 0.3 - cfg.WheelRadius), 0))
+		local center = CF(mount + V(0, -(VehiclePhysics.rideHeight(cfg) - 0.3 - cfg.WheelRadius), 0))
 		local r = cfg.WheelRadius
 		tube("Wheel" .. i, 1.3, r * 2, center, rgb(24, 24, 26), M.Rubber)
 		local wheel = car:FindFirstChild("Wheel" .. i) :: Part

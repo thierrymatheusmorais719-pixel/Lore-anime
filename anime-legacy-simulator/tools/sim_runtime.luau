@@ -503,6 +503,7 @@ do
 			self.tris += 1
 			return self.tris
 		end
+		function em.Destroy() end
 		function em.SetFaceNormals(self, f, ids)
 			assert(#ids == 3, "SetFaceNormals: 3 normais")
 		end
@@ -520,6 +521,10 @@ do
 		local mp = Instance.new("MeshPart")
 		mp:SetAttribute("__tris", em.tris)
 		return mp
+	end
+	asset.CreateDataModelContentAsync = function(_, content)
+		SIM.meshStats.frozen = (SIM.meshStats.frozen or 0) + 1
+		return Enum.CreateContentResult.Success, content
 	end
 	Content = { fromObject = function(o)
 		return { Object = o }

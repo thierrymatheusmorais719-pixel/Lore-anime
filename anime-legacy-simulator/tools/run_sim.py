@@ -36,6 +36,10 @@ def main():
     for f in sorted(os.listdir(mods)):
         if f.endswith(".luau"):
             tree.append('SIM.module(Modules, "%s", %s)' % (f[:-5], wrap(os.path.join(mods, f))))
+        elif os.path.isdir(os.path.join(mods, f)): # pasta de módulos (CarMeshes)
+            tree.append('local Mod_%s = Instance.new("Folder"); Mod_%s.Name = "%s"; Mod_%s.Parent = Modules' % (f, f, f, f))
+            for g in sorted(os.listdir(os.path.join(mods, f))):
+                tree.append('SIM.module(Mod_%s, "%s", %s)' % (f, g[:-5], wrap(os.path.join(mods, f, g))))
     sss = os.path.join(SRC, "ServerScriptService")
     # MapBuilder primeiro (como no Roblox, a ordem não é garantida; os outros esperam Workspace.Islands)
     for f in sorted(os.listdir(sss), key=lambda n: (n != "MapBuilder.server.luau", n)):

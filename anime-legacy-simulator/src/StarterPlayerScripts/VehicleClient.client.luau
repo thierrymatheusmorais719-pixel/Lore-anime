@@ -140,8 +140,7 @@ RunService.RenderStepped:Connect(function(dt: number)
 					local mount = rig.mounts[i]
 					local distance = rig.cast(cf:PointToWorldSpace(mount), cf.UpVector * -reach) or reach
 					local drop = math.max(0, distance - rig.cfg.WheelRadius)
-					local side = if mount.X < 0 then -0.4 else 0.4
-					weld.C0 = CFrame.new(mount + Vector3.new(side, -drop, 0)) * CFrame.Angles(0, if i <= 2 then -steer else 0, 0) * CFrame.Angles(rig.roll, 0, 0)
+					weld.C0 = CFrame.new(mount + Vector3.new(0, -drop, 0)) * CFrame.Angles(0, if i <= 2 then -steer else 0, 0) * CFrame.Angles(rig.roll, 0, 0)
 				end
 			end
 		end

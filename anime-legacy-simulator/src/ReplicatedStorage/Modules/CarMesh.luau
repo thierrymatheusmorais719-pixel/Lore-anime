@@ -1,0 +1,160 @@
+--!strict
+-- CarMesh (ModuleScript) — ReplicatedStorage > Modules > CarMesh
+-- Lê as malhas de Modules.CarMeshes e veste os carros com elas. Roda no CLIENTE: cada modelo é montado uma vez e
+-- copiado para os outros carros iguais. Se o Roblox não liberar a criação de malhas, o carro simples de peças continua.
+
+local AssetService = game:GetService("AssetService")
+
+local CarMesh = {}
+
+type Look = { Color: Color3, Transparency: number?, Reflectance: number?, Material: Enum.Material? }
+type Piece = { name: string, part: MeshPart, center: Vector3 }
+
+local rgb = Color3.fromRGB
+local LOOKS: { [string]: Look } = {
+	Paint = { Color = rgb(255, 255, 255), Reflectance = 0.14 }, -- a cor vem do atributo Paint do carro
+	Trim = { Color = rgb(30, 31, 36) },
+	Glass = { Color = rgb(56, 72, 88), Transparency = 0.45, Reflectance = 0.2, Material = Enum.Material.Glass },
+	Interior = { Color = rgb(44, 42, 46) },
+	Accent = { Color = rgb(134, 52, 44) },
+	Metal = { Color = rgb(206, 210, 216), Reflectance = 0.3 },
+	HeadLight = { Color = rgb(255, 246, 224), Material = Enum.Material.Neon },
+	TailLight = { Color = rgb(224, 30, 34), Material = Enum.Material.Neon },
+	Plate = { Color = rgb(236, 234, 224) },
+	Tire = { Color = rgb(24, 24, 27) },
+	Rim = { Color = rgb(190, 194, 202), Reflectance = 0.25 },
+}
+local ON_WHEEL = { Rim = true, Tire = true }
+
+--------------------------------------------------------------------------------
+-- LEITURA: base64 -> vértices (posição em 16 bits, normal em 8) e triângulos
+--------------------------------------------------------------------------------
+local VALUE: { [number]: number } = {}
+for i = 1, 64 do
+	VALUE[string.byte("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/", i)] = i - 1
+end
+
+function CarMesh.decode(text: string): buffer
+	local size = #text // 4 * 3
+	local out = buffer.create(size)
+	local at = 0
+	for i = 1, #text, 4 do
+		local a, b, c, d = string.byte(text, i, i + 3)
+		local n = VALUE[a] * 262144 + VALUE[b] * 4096 + (VALUE[c] or 0) * 64 + (VALUE[d] or 0)
+		buffer.writeu8(out, at, n // 65536)
+		buffer.writeu8(out, at + 1, n // 256 % 256)
+		buffer.writeu8(out, at + 2, n % 256)
+		at += 3
+	end
+	return out
+end
+
+local function buildMesh(entry: any): MeshPart
+	local data = CarMesh.decode(entry.Data)
+	local count, faces = buffer.readu16(data, 0), buffer.readu16(data, 2)
+	local size: Vector3 = entry.Max - entry.Min
+	local mesh = AssetService:CreateEditableMesh()
+	if not mesh then
+		error("o Roblox não liberou a criação de malhas")
+	end
+	local points, normals = table.create(count), table.create(count)
+	local at = 4
+	for i = 1, count do
+		local x, y, z = buffer.readu16(data, at), buffer.readu16(data, at + 2), buffer.readu16(data, at + 4)
+		points[i] = mesh:AddVertex(Vector3.new((x / 65535 - 0.5) * size.X, (y / 65535 - 0.5) * size.Y, (z / 65535 - 0.5) * size.Z))
+		normals[i] = mesh:AddNormal(Vector3.new(buffer.readi8(data, at + 6), buffer.readi8(data, at + 7), buffer.readi8(data, at + 8)).Unit)
+		at += 9
+	end
+	for i = 1, faces do
+		local a, b, c = buffer.readu16(data, at) + 1, buffer.readu16(data, at + 2) + 1, buffer.readu16(data, at + 4) + 1
+		mesh:SetFaceNormals(mesh:AddTriangle(points[a], points[b], points[c]), { normals[a], normals[b], normals[c] })
+		at += 6
+		if i % 1500 == 0 then
+			task.wait() -- divide o trabalho em vários quadros
+		end
+	end
+	-- "congela" a malha pronta: gasta bem menos memória do que a editável
+	local content = Content.fromObject(mesh)
+	local ok, result, frozen = pcall(function(): (any, any)
+		return AssetService:CreateDataModelContentAsync(content)
+	end)
+	local isFrozen = ok and result == Enum.CreateContentResult.Success
+	local part = AssetService:CreateMeshPartAsync(if isFrozen then frozen else content, { CollisionFidelity = Enum.CollisionFidelity.Box })
+	if not part then
+		error("o Roblox não criou a MeshPart")
+	end
+	if isFrozen then
+		mesh:Destroy()
+	end
+	part.Size = size
+	return part
+end
+
+local cache: { [string]: { Piece } } = {}
+local function piecesOf(id: string): { Piece }
+	if cache[id] then
+		return cache[id]
+	end
+	local list: { Piece } = {}
+	for page = 1, 9 do
+		local module = script.Parent:WaitForChild("CarMeshes"):FindFirstChild(id .. page)
+		if not module then
+			break
+		end
+		for _, entry in ipairs((require :: any)(module)) do
+			local part = buildMesh(entry)
+			local look = LOOKS[entry.Name]
+			part.Name = entry.Name
+			part.Color = look.Color
+			part.Material = look.Material or Enum.Material.SmoothPlastic
+			part.Transparency = look.Transparency or 0
+			part.Reflectance = look.Reflectance or 0
+			part.Anchored, part.Massless = false, true
+			part.CanCollide, part.CanTouch, part.CanQuery = false, false, false
+			part.CastShadow = entry.Name == "Paint" or entry.Name == "Tire"
+			table.insert(list, { name = entry.Name, part = part, center = (entry.Min + entry.Max) / 2 })
+		end
+	end
+	if #list == 0 then
+		error("sem malha para o carro " .. id)
+	end
+	cache[id] = list
+	return list
+end
+
+-- Veste o carro. height = altura do centro do chassi acima do chão (as malhas têm o chão em Y = 0)
+function CarMesh.dress(car: Model, height: number)
+	local chassis = car:FindFirstChild("Chassis") :: BasePart
+	local pieces = piecesOf(car:GetAttribute("VehicleId") :: string)
+	local skin = Instance.new("Folder")
+	skin.Name = "Skin"
+	local function put(piece: Piece, to: BasePart, offset: CFrame)
+		local p = piece.part:Clone()
+		if piece.name == "Paint" then
+			p.Color = car:GetAttribute("Paint") :: Color3
+		end
+		p.CFrame = to.CFrame * offset
+		local weld = Instance.new("Weld")
+		weld.Part0, weld.Part1, weld.C0 = to, p, offset
+		weld.Parent = p
+		p.Parent = skin
+	end
+	for _, piece in ipairs(pieces) do
+		if ON_WHEEL[piece.name] then
+			for i = 1, 4 do -- a malha é a da esquerda; na direita vira o lado de fora para fora
+				put(piece, car:FindFirstChild("Wheel" .. i) :: BasePart, CFrame.Angles(0, if i % 2 == 0 then math.pi else 0, 0) * CFrame.new(piece.center))
+			end
+		else
+			put(piece, chassis, CFrame.new(piece.center - Vector3.new(0, height, 0)))
+		end
+	end
+	for _, d in ipairs(car:GetDescendants()) do -- esconde (só nesta tela) o carro simples
+		if d:IsA("BasePart") then
+			d.Transparency = 1
+			d.CastShadow = false
+		end
+	end
+	skin.Parent = car
+end
+
+return CarMesh

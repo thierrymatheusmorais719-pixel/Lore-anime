@@ -294,7 +294,11 @@ seat.ProximityPrompt.Triggered:Fire(pl2)
 SIM.run(0.1)
 check(seat.Occupant == humanoid, "outro jogador não toma o volante")
 car:PivotTo(home + V(0, 0, -60))
+SIM.teleport(pl, seat.Position + V(0, 2, 0)) -- o simulador não leva o personagem junto com o carro
 SIM.stand(humanoid)
+SIM.run(0.2)
+local side = chassis.CFrame:VectorToObjectSpace(root.Position - chassis.Position)
+check(math.abs(side.X) > car.BodyCollider.Size.X / 2 + 1 and side.Magnitude < 10, "ao sair, aparece ao lado da porta", string.format("%.1f studs do centro", side.Magnitude))
 SIM.run(9)
 check(chassis.Anchored and not car.Headlight.Beam.Enabled, "sem motorista: para, trava e apaga")
 check((chassis.Position - home.Position).Magnitude > 50, "fica onde foi deixado")
@@ -339,13 +343,35 @@ SIM.run(9)
 SIM.setupClient(pl, 1600, 900)
 workspace.CurrentCamera.CFrame = CFrame.new(map.Center + V(0, 20, 0))
 for _, s in ipairs(GAME.client) do
-	if s.Name == "CityLod" or s.Name == "VehicleClient" then
+	if s.Name == "CityLod" or s.Name == "VehicleClient" or s.Name == "VehicleSkin" then
 		SIM.runScript(s)
 	end
 end
 SIM.frames(60)
 local gui = pl.PlayerGui.VehicleHUD
 check(gui.Enabled == false, "velocímetro escondido a pé")
+SIM.frames(400)
+local dressed, basic = 0, 0
+for _, c in ipairs(cars) do
+	dressed += c:FindFirstChild("Skin") and #c.Skin:GetChildren() or 0
+	for _, d in ipairs(c:GetDescendants()) do
+		if d:IsA("BasePart") and not d:IsDescendantOf(c:FindFirstChild("Skin") or city) and d.Transparency < 1 then
+			basic += 1
+		end
+	end
+end
+check(dressed >= #cars * 15 and basic == 0, "todos os carros recebem o modelo 3D e o de peças some", dressed .. " malhas")
+check(SIM.meshStats.badFaces == 0 and SIM.meshStats.frozen == SIM.meshStats.meshes, "malhas lidas sem triângulo estragado e congeladas", SIM.meshStats.tris .. " triângulos em " .. SIM.meshStats.meshes .. " malhas")
+for _, cfg in ipairs(VehicleConfig.Vehicles) do
+	for _, c in ipairs(cars) do
+		if c.Name == cfg.Id then
+			local ground = c.Chassis.Position.Y - Physics.rideHeight(cfg)
+			local tire, paint = c.Skin.Tire, c.Skin.Paint
+			check(math.abs(tire.Size.Y / 2 - cfg.WheelRadius) < 0.15 and paint.Position.Y - paint.Size.Y / 2 > ground + 0.3 and paint.Size.Z > cfg.Length * 0.9 and paint.Size.Z < cfg.Length * 1.1, cfg.Id .. ": modelo 3D do tamanho certo e acima do chão")
+			break
+		end
+	end
+end
 car:PivotTo(home)
 check(enter(), "entra de novo")
 seat.ThrottleFloat, seat.SteerFloat = 1, 0

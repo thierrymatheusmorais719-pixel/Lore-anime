@@ -79,6 +79,14 @@ const GEO = {
   // CornerWedgePart: base inteira e a ponta alta em (+X, -Z)
   CornerWedge: poly([[-.5,-.5,-.5],[.5,-.5,-.5],[.5,-.5,.5],[-.5,-.5,.5],[.5,.5,-.5]], [[0,1,2],[0,2,3],[0,4,1],[1,4,2],[2,4,3],[3,4,0]]),
 };
+if (data.parts.some(p => p.s.startsWith('Mesh:'))) { // mesmas malhas que o módulo CarMesh lê
+  const cars = await (await fetch('data/cars.json')).json();
+  for (const [key, b64] of Object.entries(cars)) {
+    const v = new DataView(Uint8Array.from(atob(b64), c => c.charCodeAt(0)).buffer); const n = v.getUint16(0, true), f = v.getUint16(2, true);
+    const pos = [], nor = [], idx = []; let at = 4;
+    for (let i = 0; i < n; i++, at += 9) { for (let k = 0; k < 3; k++) { pos.push(v.getUint16(at + k * 2, true) / 65535 - .5); nor.push(v.getInt8(at + 6 + k) / 127); } }
+    for (let i = 0; i < f * 3; i++, at += 2) idx.push(v.getUint16(at, true));
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setIndex(idx); GEO[key] = g; } }
 const headShape = new THREE.CapsuleGeometry(.5, .12, 10, 24);
 const ROUGH = { Grass: .95, Wood: .8, WoodPlanks: .85, Slate: .9, Rock: .92, Ground: .95, Pebble: .9, Marble: .35, Brick: .9 };
 function material(p) {
@@ -112,7 +120,10 @@ const PATTERN = { Grass: 1, LeafyGrass: 6, ClayRoofTiles: 2, Rock: 3, Slate: 3, 
 const groups = new Map();
 for (const p of data.parts) { const neon = p.m === 'Neon' || p.m === 'ForceField'; const key = [p.s, p.m, p.t, neon ? p.c.join() : ''].join('|'); if (!groups.has(key)) groups.set(key, []); groups.get(key).push(p); }
 for (const list of groups.values()) {
-  const p0 = list[0]; const mesh = new THREE.InstancedMesh(p0.s === 'Head' ? headShape : GEO[p0.s] || GEO.Block, material(p0), list.length);
+  const p0 = list[0];
+  if (p0.s.startsWith('Mesh:') && !GEO[p0.s].sized) { const g = GEO[p0.s], a = g.attributes.normal; g.sized = true; // o three.js divide a normal pela escala; aqui ela já vem pronta
+    for (let i = 0; i < a.count; i++) a.setXYZ(i, a.getX(i) * p0.z[0], a.getY(i) * p0.z[1], a.getZ(i) * p0.z[2]); }
+  const mesh = new THREE.InstancedMesh(p0.s === 'Head' ? headShape : GEO[p0.s] || GEO.Block, material(p0), list.length);
   list.forEach((p, i) => {
     let s = p.z;
     if (p.s === 'Ball') { const m = Math.min(...s); s = [m, m, m]; }

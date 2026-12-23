@@ -99,6 +99,42 @@ local function onOccupant(car: Car)
 	end
 end
 
+-- quem sai aparece ao lado da porta, e não dentro da lataria
+local function stepOut(car: Car, humanoid: Humanoid)
+	local char = humanoid.Parent
+	local root = char and char:FindFirstChild("HumanoidRootPart") :: BasePart?
+	if humanoid.Health <= 0 or humanoid.SeatPart or not root or (root.Position - car.chassis.Position).Magnitude > 14 then
+		return -- morreu, sentou de novo ou já viajou para outro lugar
+	end
+	local cf = car.chassis.CFrame
+	local reach = car.cfg.Width / 2 + 2.5
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Exclude
+	params.FilterDescendantsInstances = { car.model, char :: Instance }
+	local spot = cf.Position + Vector3.new(0, 7, 0) -- os dois lados fechados: em cima do carro
+	for _, side in ipairs({ -1, 1 }) do
+		local out = cf.RightVector * side * reach
+		if not workspace:Raycast(cf.Position, out * 1.2, params) then
+			spot = cf.Position + out + Vector3.new(0, 1.5, 0)
+			break
+		end
+	end
+	local look = cf.LookVector * Vector3.new(1, 0, 1)
+	;(char :: Model):PivotTo(if look.Magnitude > 0.1 then CFrame.lookAt(spot, spot + look) else CFrame.new(spot))
+end
+
+local function watchExit(car: Car, seat: any)
+	local last: Humanoid? = nil
+	seat:GetPropertyChangedSignal("Occupant"):Connect(function()
+		local before = last
+		last = seat.Occupant
+		if before and not last then
+			task.wait() -- espera o Roblox soltar o assento
+			stepOut(car, before)
+		end
+	end)
+end
+
 local function hookPrompt(seat: any)
 	seat.ProximityPrompt.Triggered:Connect(function(player: Player)
 		local char = player.Character
@@ -124,6 +160,8 @@ local function spawnCar(map: MapConfig.Map, pad: BasePart, folder: Instance)
 	table.insert(cars, car)
 	hookPrompt(car.seat)
 	hookPrompt(car.passenger)
+	watchExit(car, car.seat)
+	watchExit(car, car.passenger)
 	car.seat:GetPropertyChangedSignal("Occupant"):Connect(function()
 		onOccupant(car)
 	end)

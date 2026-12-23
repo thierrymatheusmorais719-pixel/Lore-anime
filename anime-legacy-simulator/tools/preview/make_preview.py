@@ -10,7 +10,7 @@ Requer: luau (CLI), node com playwright, e uma pasta com node_modules de three@0
 (fredoka-one, montserrat). Uso:
   python3 tools/preview/make_preview.py <luau> <pasta_node_modules> [filtro dos nomes]
 """
-import functools, http.server, io, json, os, shutil, subprocess, sys, threading, urllib.request
+import functools, http.server, io, json, os, re, shutil, subprocess, sys, threading, urllib.request
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 GAME = os.path.abspath(os.path.join(HERE, "..", ".."))
@@ -55,6 +55,12 @@ def main():
     if not os.environ.get("REUSAR"):
         export(luau)
     textures()
+    # malhas dos carros, para o three.js desenhar os mesmos dados que o jogo lê
+    cars, folder = {}, os.path.join(GAME, "src", "ReplicatedStorage", "Modules", "CarMeshes")
+    for f in sorted(os.listdir(folder)):
+        for m in re.finditer(r'Name = "(\w+)", Min = Vector3.new\((.*?)\), Max = Vector3.new\((.*?)\), Data = "(.*?)"', open(os.path.join(folder, f), encoding="utf-8").read()):
+            cars["Mesh:%s/%s" % (re.sub(r"\d+\.luau$", "", f), m[1])] = m[4]
+    json.dump(cars, open(os.path.join(DATA, "cars.json"), "w"))
     # fontes locais (Fredoka One ~ FredokaOne do Roblox; Montserrat ~ Gotham)
     css = []
     for fam, pkg, files in [("Fredoka One", "fredoka-one", [("fredoka-one-latin-400-normal.woff2", 400)]),

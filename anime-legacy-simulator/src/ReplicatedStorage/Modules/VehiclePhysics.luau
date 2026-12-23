@@ -15,7 +15,7 @@ local SAG = 0.35 -- quanto da mola o peso do carro ocupa, parado
 
 -- Pontos das molas no chassi: 1 e 2 na frente (esquerda, direita), 3 e 4 atrás
 function VehiclePhysics.mounts(cfg: VehicleConfig.Vehicle): { Vector3 }
-	local x, z = cfg.Width / 2 - 0.7, cfg.Length * 0.31
+	local x, z = cfg.Track, cfg.Axle
 	return { Vector3.new(-x, -0.3, -z), Vector3.new(x, -0.3, -z), Vector3.new(-x, -0.3, z), Vector3.new(x, -0.3, z) }
 end
 
