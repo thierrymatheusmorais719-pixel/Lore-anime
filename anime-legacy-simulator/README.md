@@ -193,7 +193,7 @@ piscarem. Os jogadores usam o próprio avatar.
 
 ### 1.7 Poder Ceifa Lunar (Secreto, 0,2%)
 
-Poder original do jogo, com o tema lua e colheita.
+Poder original do jogo, com o tema lua de sangue e colheita: fumaça, destroços, faíscas e cortes em brasa no chão.
 
 | Tecla | Golpe | O que faz |
 |---|---|---|
