@@ -240,7 +240,15 @@ local function ctor(name)
 end
 NumberSequence = ctor("NumberSequence")
 NumberSequenceKeypoint = ctor("NumberSequenceKeypoint")
-ColorSequence = ctor("ColorSequence")
+ColorSequence = { new = function(a, b)
+	local seq = { __type = "ColorSequence", a, b }
+	local list = a.R == nil and a or { ColorSequenceKeypoint.new(0, a), ColorSequenceKeypoint.new(1, b or a) }
+	seq.Keypoints = {}
+	for i, k in ipairs(list) do
+		seq.Keypoints[i] = { Time = k[1], Value = k[2] }
+	end
+	return seq
+end }
 ColorSequenceKeypoint = ctor("ColorSequenceKeypoint")
 NumberRange = ctor("NumberRange")
 -- UDim / UDim2 com campos reais (Scale/Offset, X/Y) e soma: a prévia da interface (tools/preview/export_ui)

@@ -472,12 +472,12 @@ Remotes.PowerEffect:FireClient(p2, p2, d2.EquippedPower, "Ultimate", rootC.Posit
 SIM.frames(20)
 check(hud:FindFirstChild("CutIn") ~= nil, "cut-in de anime aparece no golpe final")
 local beamParts = 0
-for _, c in ipairs(fx:GetChildren()) do
-	if c.ClassName == "Part" and c.Shape == Enum.PartType.Cylinder then
+for _, c in ipairs(fx:GetDescendants()) do
+	if c.ClassName == "Beam" then
 		beamParts += 1
 	end
 end
-check(beamParts >= 3, "raio do golpe final criado (núcleo, casca, anéis)", beamParts)
+check(beamParts >= 20, "raio do golpe final criado (camadas, espirais, ondas)", beamParts)
 rootC.AssemblyLinearVelocity = Vector3.zero
 Remotes.PowerEffect:FireClient(p2, nil, "", "BossSlam", rootC.Position + Vector3.new(-5, -3, 0), Vector3.new(28, 90, 0))
 SIM.frames(2)

@@ -8,14 +8,26 @@
 
 Requer: luau (CLI), node com playwright, e uma pasta com node_modules de three@0.160 e @fontsource
 (fredoka-one, montserrat). Uso:
-  python3 tools/preview/make_preview.py <luau> <pasta_node_modules>
+  python3 tools/preview/make_preview.py <luau> <pasta_node_modules> [filtro dos nomes]
 """
-import functools, http.server, json, os, shutil, subprocess, sys, threading
+import functools, http.server, io, json, os, shutil, subprocess, sys, threading, urllib.request
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 GAME = os.path.abspath(os.path.join(HERE, "..", ".."))
 DATA = os.path.join(HERE, "data")
 OUT = os.path.join(GAME, "preview")
+
+# texturas de partícula que vêm instaladas com o Roblox (cópia pública do Roblox-Client-Tracker); só para a prévia
+TRACKER = "https://raw.githubusercontent.com/MaximumADHD/Roblox-Client-Tracker/roblox/textures/particles/"
+
+def textures():
+    from PIL import Image
+    folder = os.path.join(DATA, "tex")
+    os.makedirs(folder, exist_ok=True)
+    for name in ("explosion01_implosion_main", "explosion01_shockwave_main", "explosion01_core_main", "fire_main", "smoke_main", "sparkles_main", "forcefield_vortex_main"):
+        png = os.path.join(folder, name + ".png")
+        if not os.path.exists(png):
+            Image.open(io.BytesIO(urllib.request.urlopen(TRACKER + name + ".dds", timeout=30).read())).convert("RGBA").save(png)
 
 def main():
     luau, nm = sys.argv[1], os.path.abspath(sys.argv[2])
@@ -36,6 +48,7 @@ def main():
     if proc.returncode != 0 or scenes == 0:
         print(proc.stdout[-3000:], proc.stderr[-3000:])
         sys.exit("falha ao exportar a cena")
+    textures()
     # fontes locais (Fredoka One ~ FredokaOne do Roblox; Montserrat ~ Gotham)
     css = []
     for fam, pkg, files in [("Fredoka One", "fredoka-one", [("fredoka-one-latin-400-normal.woff2", 400)]),
@@ -57,7 +70,7 @@ def main():
     srv = http.server.ThreadingHTTPServer(("127.0.0.1", 8766), handler)
     threading.Thread(target=srv.serve_forever, daemon=True).start()
     try:
-        r = subprocess.run(["node", os.path.join(HERE, "shoot.js"), OUT, "http://127.0.0.1:8766/preview/"], env=dict(os.environ, NODE_PATH=os.pathsep.join(p for p in [nm, os.environ.get("NODE_PATH", ""), subprocess.run(["npm", "root", "-g"], capture_output=True, text=True).stdout.strip()] if p)))
+        r = subprocess.run(["node", os.path.join(HERE, "shoot.js"), OUT, "http://127.0.0.1:8766/preview/"] + sys.argv[3:4], env=dict(os.environ, NODE_PATH=os.pathsep.join(p for p in [nm, os.environ.get("NODE_PATH", ""), subprocess.run(["npm", "root", "-g"], capture_output=True, text=True).stdout.strip()] if p)))
         if r.returncode != 0:
             sys.exit("falha ao renderizar")
     finally:

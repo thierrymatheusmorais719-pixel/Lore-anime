@@ -19,6 +19,7 @@ local Debris = game:GetService("Debris")
 local Modules = ReplicatedStorage:WaitForChild("Modules")
 local GameConfig = require(Modules:WaitForChild("GameConfig"))
 local NumberFormat = require(Modules:WaitForChild("NumberFormat"))
+local Vfx = require(Modules:WaitForChild("Vfx"))
 local Remotes = ReplicatedStorage:WaitForChild("Remotes")
 
 local player = Players.LocalPlayer
@@ -616,90 +617,7 @@ end)
 --------------------------------------------------------------------------------
 -- EFEITOS (PowerEffect: Hit, Skill, EnemyDown, Spin, Rebirth)
 --------------------------------------------------------------------------------
-local function burst(pos: Vector3, color: Color3, count: number, speed: number)
-	local p = anchorPart(pos, 2)
-	local att = Instance.new("Attachment")
-	att.Parent = p
-	local e = Instance.new("ParticleEmitter")
-	e.Color = ColorSequence.new(color, Color3.new(1, 1, 1))
-	e.LightEmission = 1
-	e.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.8), NumberSequenceKeypoint.new(1, 0) })
-	e.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.1), NumberSequenceKeypoint.new(1, 1) })
-	e.Lifetime = NumberRange.new(0.3, 0.6)
-	e.Speed = NumberRange.new(speed * 0.6, speed)
-	e.SpreadAngle = Vector2.new(180, 180)
-	e.Rate = 0
-	e.Parent = att
-	e:Emit(count)
-end
-
-local function shockwave(pos: Vector3, color: Color3, radius: number, time: number)
-	local ring = Instance.new("Part")
-	ring.Anchored = true
-	ring.CanCollide = false
-	ring.CanQuery = false
-	ring.CanTouch = false
-	ring.Shape = Enum.PartType.Cylinder
-	ring.Material = Enum.Material.Neon
-	ring.Color = color
-	ring.Transparency = 0.2
-	ring.Size = Vector3.new(0.4, 2, 2)
-	ring.CFrame = CFrame.new(pos - Vector3.new(0, 2.5, 0)) * CFrame.Angles(0, 0, math.rad(90))
-	ring.Parent = fxFolder
-	tween(ring, time, { Size = Vector3.new(0.2, radius * 2, radius * 2), Transparency = 1 })
-	Debris:AddItem(ring, time + 0.1)
-	local sphere = Instance.new("Part")
-	sphere.Anchored = true
-	sphere.CanCollide = false
-	sphere.CanQuery = false
-	sphere.CanTouch = false
-	sphere.Shape = Enum.PartType.Ball
-	sphere.Material = Enum.Material.ForceField
-	sphere.Color = color
-	sphere.Transparency = 0
-	sphere.Size = Vector3.new(2, 2, 2)
-	sphere.CFrame = CFrame.new(pos)
-	sphere.Parent = fxFolder
-	tween(sphere, time * 0.8, { Size = Vector3.new(radius * 2, radius * 2, radius * 2), Transparency = 1 })
-	Debris:AddItem(sphere, time)
-end
-
-local function pillar(pos: Vector3, color: Color3)
-	local p = Instance.new("Part")
-	p.Anchored = true
-	p.CanCollide = false
-	p.CanQuery = false
-	p.CanTouch = false
-	p.Shape = Enum.PartType.Cylinder
-	p.Material = Enum.Material.Neon
-	p.Color = color
-	p.Transparency = 0.1
-	p.Size = Vector3.new(80, 1, 1)
-	p.CFrame = CFrame.new(pos + Vector3.new(0, 38, 0)) * CFrame.Angles(0, 0, math.rad(90))
-	p.Parent = fxFolder
-	tween(p, 0.25, { Size = Vector3.new(80, 10, 10) }, Enum.EasingStyle.Back)
-	task.delay(0.5, function()
-		tween(p, 0.6, { Size = Vector3.new(80, 0.2, 0.2), Transparency = 1 })
-	end)
-	Debris:AddItem(p, 1.4)
-end
-
-local function fxPart(shape: Enum.PartType, material: Enum.Material, color: Color3, size: Vector3, cf: CFrame, transparency: number): Part
-	local p = Instance.new("Part")
-	p.Anchored = true
-	p.CanCollide = false
-	p.CanQuery = false
-	p.CanTouch = false
-	p.CastShadow = false
-	p.Shape = shape
-	p.Material = material
-	p.Color = color
-	p.Size = size
-	p.CFrame = cf
-	p.Transparency = transparency
-	p.Parent = fxFolder
-	return p
-end
+Vfx.start(fxFolder)
 
 local function screenFlash(color: Color3, strength: number)
 	flash.BackgroundColor3 = color
@@ -760,71 +678,69 @@ local function cutIn(title: string, subtitle: string, color: Color3)
 	Debris:AddItem(band, 1.3)
 end
 
--- Golpe final: esfera carregando, raio (núcleo + casca), anéis ao longo do raio e explosão na ponta
-local function ultimateBeam(origin: Vector3, dir: Vector3, power: GameConfig.Power)
-	local start = origin + dir * 3 + Vector3.new(0, 0.5, 0)
-	local orb = fxPart(Enum.PartType.Ball, Enum.Material.Neon, power.SecondaryColor, Vector3.new(0.5, 0.5, 0.5), CFrame.new(start), 0)
-	tween(orb, 0.25, { Size = Vector3.new(5, 5, 5) }, Enum.EasingStyle.Back)
-	Debris:AddItem(orb, 1.2)
-	task.delay(0.25, function()
-		local L, W = power.UltimateLength, power.UltimateWidth
-		local mid = start + dir * (L / 2)
-		local axis = CFrame.lookAt(mid, mid + dir) * CFrame.Angles(0, math.rad(90), 0) -- eixo X do cilindro na direção do raio
-		local core = fxPart(Enum.PartType.Cylinder, Enum.Material.Neon, power.SecondaryColor, Vector3.new(L, W * 0.2, W * 0.2), axis, 0)
-		local shell = fxPart(Enum.PartType.Cylinder, Enum.Material.ForceField, power.AuraColor, Vector3.new(L, W * 0.3, W * 0.3), axis, 0)
-		local glow = fxPart(Enum.PartType.Cylinder, Enum.Material.Neon, power.AuraColor, Vector3.new(L, W * 0.55, W * 0.55), axis, 0.6)
-		tween(core, 0.12, { Size = Vector3.new(L, W * 0.45, W * 0.45) }, Enum.EasingStyle.Back)
-		tween(shell, 0.12, { Size = Vector3.new(L, W, W) }, Enum.EasingStyle.Back)
-		for i = 1, math.floor(L / 12) do
-			local ringCf = CFrame.lookAt(start + dir * (i * 12), start + dir * (i * 12 + 1)) * CFrame.Angles(0, math.rad(90), 0)
-			local ring = fxPart(Enum.PartType.Cylinder, Enum.Material.Neon, power.AuraColor, Vector3.new(0.4, W * 0.6, W * 0.6), ringCf, 0.2)
-			tween(ring, 0.5, { Size = Vector3.new(0.2, W * 1.8, W * 1.8), Transparency = 1 })
-			Debris:AddItem(ring, 0.55)
-		end
-		local tip = start + dir * L
-		shockwave(tip, power.AuraColor, W * 1.6, 0.6)
-		burst(tip, power.SecondaryColor, 50, 50)
-		burst(start, power.AuraColor, 30, 35)
-		tween(orb, 0.5, { Size = Vector3.new(9, 9, 9), Transparency = 1 })
-		task.delay(0.45, function()
-			for _, p in ipairs({ core, shell, glow }) do
-				tween(p, 0.35, { Size = Vector3.new(L, 0.1, 0.1), Transparency = 1 })
-			end
-		end)
-		for _, p in ipairs({ core, shell, glow }) do
-			Debris:AddItem(p, 0.9)
-		end
-	end)
-end
-
 -- tinta de tela local no Despertar (ColorCorrection na câmera só afeta este jogador)
 local awakenGrade = Instance.new("ColorCorrectionEffect")
 awakenGrade.Name = "AwakenGrade"
 awakenGrade.Enabled = false
 awakenGrade.Parent = camera
 
+-- animação de golpe do seu avatar (o Roblox mostra para os outros jogadores)
+local swingTracks: { AnimationTrack } = {}
+local swingOwner: Humanoid? = nil
+local swingIndex = 0
+local function swing()
+	local hum = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
+	local animator = hum and hum:FindFirstChildOfClass("Animator")
+	if not hum or not animator then
+		return
+	end
+	if swingOwner ~= hum then
+		swingOwner = hum
+		swingTracks = {}
+		local ids = hum.RigType == Enum.HumanoidRigType.R15 and GameConfig.Animations.AttackR15 or GameConfig.Animations.AttackR6
+		for _, id in ipairs(ids) do
+			local animation = Instance.new("Animation")
+			animation.AnimationId = "rbxassetid://" .. id
+			local ok, track = pcall(function()
+				return animator:LoadAnimation(animation)
+			end)
+			if ok then
+				track.Priority = Enum.AnimationPriority.Action
+				track.Looped = false
+				table.insert(swingTracks, track)
+			end
+		end
+	end
+	if #swingTracks > 0 then
+		swingIndex = swingIndex % #swingTracks + 1
+		swingTracks[swingIndex]:Play(0.05)
+	end
+end
+
 PowerEffect.OnClientEvent:Connect(function(who: any, powerId: any, kind: any, pos: any, extra: any)
 	local mine = who == player
 	local power = type(powerId) == "string" and GameConfig.getPower(powerId) or nil
 	local color = power and power.AuraColor or Color3.fromRGB(255, 255, 255)
 	if kind == "Hit" and typeof(pos) == "Vector3" then
-		burst(pos, Color3.fromRGB(255, 240, 200), 8, 18)
+		local attacker = typeof(who) == "Instance" and who:IsA("Player") and GameConfig.getPower(who:GetAttribute("EquippedPower")) or nil
+		Vfx.hit(pos, attacker and attacker.AuraColor or Color3.fromRGB(255, 240, 200))
 		if mine then
+			swing()
 			playSound("Hit", 0.4)
 			shake(0.25, 0.08)
 		end
 	elseif kind == "Skill" and typeof(pos) == "Vector3" and power then
-		shockwave(pos, color, power.SkillRadius, 0.55)
-		burst(pos, color, 40, 40)
+		Vfx.skill(power, pos)
 		if mine then
+			swing()
 			playSound("Skill", 0.7)
 			shake(0.9, 0.3)
 			notify(power.SkillName .. "!", color)
 		end
 	elseif kind == "EnemyDown" and typeof(pos) == "Vector3" then
-		burst(pos, Color3.fromRGB(255, 210, 80), 30, 30)
+		Vfx.enemyDown(pos)
 	elseif kind == "Rebirth" and typeof(pos) == "Vector3" then
-		pillar(pos, C.rebirth)
+		Vfx.rebirth(pos, C.rebirth)
 		if mine then
 			playSound("Rebirth", 0.8)
 			shake(1.2, 0.5)
@@ -832,12 +748,13 @@ PowerEffect.OnClientEvent:Connect(function(who: any, powerId: any, kind: any, po
 	elseif kind == "Spin" and mine then
 		playSound("Spin", 0.6)
 	elseif kind == "Ultimate" and typeof(pos) == "Vector3" and typeof(extra) == "Vector3" and power then
-		ultimateBeam(pos, extra, power)
+		Vfx.ultimate(power, pos, extra)
 		if mine then
 			local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
 			if root then
 				root.CFrame = CFrame.lookAt(root.Position, root.Position + extra)
 			end
+			swing()
 			cutIn(power.UltimateName, power.Name, color)
 			playSound("Ultimate", 0.9)
 			task.delay(0.25, function()
@@ -846,9 +763,7 @@ PowerEffect.OnClientEvent:Connect(function(who: any, powerId: any, kind: any, po
 			end)
 		end
 	elseif kind == "Awaken" and typeof(pos) == "Vector3" and power then
-		pillar(pos, color)
-		shockwave(pos, color, 30, 0.8)
-		burst(pos, power.SecondaryColor, 60, 45)
+		Vfx.awaken(power, pos)
 		if mine then
 			cutIn("DESPERTAR!", power.Name .. "  ·  dano x" .. GameConfig.Awakening.DamageMultiplier, color)
 			screenFlash(Color3.new(1, 1, 1), 0.8)
@@ -857,8 +772,7 @@ PowerEffect.OnClientEvent:Connect(function(who: any, powerId: any, kind: any, po
 		end
 	elseif kind == "BossSlam" and typeof(pos) == "Vector3" and typeof(extra) == "Vector3" then
 		local radius, force = extra.X, extra.Y
-		shockwave(pos + Vector3.new(0, 2.5, 0), Color3.fromRGB(255, 60, 40), radius, 0.5)
-		burst(pos + Vector3.new(0, 1, 0), Color3.fromRGB(255, 120, 60), 60, 60)
+		Vfx.bossSlam(pos, radius)
 		local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
 		if root then
 			local away = root.Position - pos
@@ -874,8 +788,7 @@ PowerEffect.OnClientEvent:Connect(function(who: any, powerId: any, kind: any, po
 			end
 		end
 	elseif kind == "BossRage" and typeof(pos) == "Vector3" then
-		pillar(pos, Color3.fromRGB(255, 40, 30))
-		shockwave(pos, Color3.fromRGB(255, 40, 30), 40, 0.9)
+		Vfx.bossRage(pos)
 		shake(1, 0.5)
 	end
 end)

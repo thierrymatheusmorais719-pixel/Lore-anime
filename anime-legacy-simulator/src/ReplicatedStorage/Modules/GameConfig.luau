@@ -45,15 +45,12 @@ export type Enemy = {
 	BodyColor: Color3,
 }
 
--- Skin R6 de um inimigo. Items = ids do catálogo do Roblox (o número do link roblox.com/catalog/<id>).
--- As cores vestem a versão de peças, usada só se o catálogo não carregar.
+-- Skin R15 de um inimigo. Items = ids do catálogo do Roblox (o número do link roblox.com/catalog/<id>).
 export type EnemySkin = {
 	SkinColor: Color3,
-	ShirtColor: Color3,
-	PantsColor: Color3,
-	TrimColor: Color3,
-	HairColor: Color3,
-	Items: { [string]: number }, -- Shirt, Pants, Hair, Hat, FaceAccessory, Back
+	IdleAnimation: number, -- animações oficiais do Roblox
+	WalkAnimation: number,
+	Items: { [string]: number }, -- Head (cabeça animada), Shirt, Pants, Hair, Hat, FaceAccessory, Back
 }
 
 export type Island = {
@@ -212,7 +209,7 @@ GameConfig.Islands = {
 
 --------------------------------------------------------------------------------
 -- INIMIGOS E BOSSES
--- O modelo vem de ServerStorage > EnemyTemplates > [Id]; sem template, usa a skin R6 de GameConfig.EnemySkins.
+-- O modelo vem de ServerStorage > EnemyTemplates > [Id]; sem template, usa a skin R15 de GameConfig.EnemySkins.
 --------------------------------------------------------------------------------
 GameConfig.Enemies = {
 	{
@@ -277,56 +274,59 @@ GameConfig.Enemies = {
 GameConfig.EnemySkins = {
 	Bandido = {
 		SkinColor = Color3.fromRGB(204, 142, 105),
-		ShirtColor = Color3.fromRGB(110, 75, 45),
-		PantsColor = Color3.fromRGB(80, 65, 45),
-		TrimColor = Color3.fromRGB(180, 40, 35),
-		HairColor = Color3.fromRGB(80, 45, 25),
+		IdleAnimation = 750781874, -- Pirate_Idle
+		WalkAnimation = 750785693, -- Pirate Walk
 		Items = {
-			Shirt = 5612088618, -- Retro Arm Bandages
-			Pants = 13864159904, -- Tattered Military Pants w/ Boots - Brown
+			Head = 96296240695607, -- Swaggy Anime Boy Smirk Face
+			Shirt = 1993190167, -- Bandit +
+			Pants = 1993185865, -- Bandit -
 			Hair = 8035045018, -- Spiky Brown Anime Hair
 		},
 	},
 	NinjaRenegado = {
 		SkinColor = Color3.fromRGB(234, 184, 146),
-		ShirtColor = Color3.fromRGB(30, 30, 42),
-		PantsColor = Color3.fromRGB(24, 24, 34),
-		TrimColor = Color3.fromRGB(160, 25, 45),
-		HairColor = Color3.fromRGB(35, 25, 55),
+		IdleAnimation = 656117400, -- Ninja_Idle
+		WalkAnimation = 656118852, -- Ninja_Run
 		Items = {
-			Shirt = 6449808993, -- Ninja Suit 'DARKNESS' (Classic Shirt)
-			Pants = 1148608872, -- Fully Black Pants
-			FaceAccessory = 13640654478, -- Black Snake Eyes Mask
+			Head = 83905868917193, -- fanged smirk red anime boy face
+			Shirt = 5981949759, -- Ninja
+			Pants = 5839114155, -- Ninja
+			Hair = 11203098913, -- Spiky Anime Black Hair
+			FaceAccessory = 5231192146, -- Black Mouth Mask
 			Back = 10076288934, -- Dual Sheathed Back Katanas (Black)
 		},
 	},
 	CapitaoEspiritual = {
 		SkinColor = Color3.fromRGB(255, 221, 190),
-		ShirtColor = Color3.fromRGB(240, 242, 250),
-		PantsColor = Color3.fromRGB(215, 220, 235),
-		TrimColor = Color3.fromRGB(225, 175, 60),
-		HairColor = Color3.fromRGB(235, 240, 250),
+		IdleAnimation = 657595757, -- Knight_Idle
+		WalkAnimation = 657552124, -- Knight_Walk
 		Items = {
-			Shirt = 11592380175, -- Royal White and Gold Shirt
-			Pants = 11592386013, -- Royal White and Gold Pants
+			Head = 118500795911769, -- fanged smirk blue anime boy face
+			Shirt = 101613121151124, -- Royal Emperor White Gold Suit
+			Pants = 97080270281766, -- Royal White Gold Embroidery Pants
 			Hair = 16070013526, -- Long Flowy Anime Hair w/ Bangs (White)
 		},
 	},
 	BossImperador = {
 		SkinColor = Color3.fromRGB(190, 130, 105),
-		ShirtColor = Color3.fromRGB(130, 20, 35),
-		PantsColor = Color3.fromRGB(35, 25, 35),
-		TrimColor = Color3.fromRGB(240, 190, 60),
-		HairColor = Color3.fromRGB(25, 15, 20),
+		IdleAnimation = 616111295, -- SuperHero_Idle
+		WalkAnimation = 616122287, -- SuperHero_Walk
 		Items = {
-			Shirt = 5972396470, -- Red Samurai Armor
-			Pants = 7173265928, -- Black Samurai [-]
+			Head = 96378158776724, -- Serious Anime Face Glowing Orange Eye
+			Shirt = 12124747023, -- Red Samurai Armor Top
+			Pants = 12124768105, -- Red Samurai Armor Bottom
 			Hair = 14282300628, -- Super Spikey Anime Hair (black)
 			Hat = 14953378270, -- Gold Emperor Crown
 			Back = 7550747484, -- Red Royal Cape
 		},
 	},
 } :: { [string]: EnemySkin }
+
+-- Golpes oficiais do Roblox, alternados a cada ataque (o avatar do jogador pode ser R15 ou R6)
+GameConfig.Animations = {
+	AttackR15 = { 522635514, 522638767 }, -- R15 Sword Slash, R15 Sword Lunge
+	AttackR6 = { 129967390, 129967478 }, -- Slash, Lunge
+}
 
 --------------------------------------------------------------------------------
 -- TREINO DE KI (validado no servidor)

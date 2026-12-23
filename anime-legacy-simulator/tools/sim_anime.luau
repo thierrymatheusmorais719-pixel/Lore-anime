@@ -221,3 +221,180 @@ TweenService.Create = function(_, inst, info, goal)
 	return tw
 end
 
+
+-- Avatar R15 SIMULADO: caixas cinza com os nomes e tamanhos do R15, no lugar do que o Roblox monta com os itens do catálogo.
+-- (roupa, cabelo e rosto só existem no Roblox)
+do
+	local LIMBS = {
+		{ "LowerTorso", 2, 0.4, 1, 0, -0.8 }, { "UpperTorso", 2, 1.6, 1, 0, 0.2 }, { "Head", 1.2, 1.2, 1.2, 0, 1.6 },
+		{ "LeftUpperArm", 1, 0.9, 1, -1.5, 0.55 }, { "LeftLowerArm", 1, 0.8, 1, -1.5, -0.3 }, { "LeftHand", 1, 0.3, 1, -1.5, -0.85 },
+		{ "RightUpperArm", 1, 0.9, 1, 1.5, 0.55 }, { "RightLowerArm", 1, 0.8, 1, 1.5, -0.3 }, { "RightHand", 1, 0.3, 1, 1.5, -0.85 },
+		{ "LeftUpperLeg", 1, 0.9, 1, -0.5, -1.45 }, { "LeftLowerLeg", 1, 0.8, 1, -0.5, -2.3 }, { "LeftFoot", 1, 0.3, 1, -0.5, -2.85 },
+		{ "RightUpperLeg", 1, 0.9, 1, 0.5, -1.45 }, { "RightLowerLeg", 1, 0.8, 1, 0.5, -2.3 }, { "RightFoot", 1, 0.3, 1, 0.5, -2.85 },
+	}
+	function SIM.makeR15(scale)
+		local m = Instance.new("Model")
+		local root = Instance.new("Part")
+		root.Name = "HumanoidRootPart"
+		root.Size = Vector3.new(2, 2, 1) * scale
+		root.Transparency = 1
+		root.CanCollide = false
+		root.Parent = m
+		for _, l in ipairs(LIMBS) do
+			local p = Instance.new("Part")
+			p.Name = l[1]
+			p.Size = Vector3.new(l[2], l[3], l[4]) * scale
+			p.CFrame = CFrame.new(Vector3.new(l[5], l[6], 0) * scale)
+			p.Color = Color3.fromRGB(205, 205, 200)
+			p.Material = Enum.Material.SmoothPlastic
+			p.Parent = m
+		end
+		Instance.new("FaceControls").Parent = m.Head
+		local hum = Instance.new("Humanoid")
+		hum.RigType = Enum.HumanoidRigType.R15
+		hum.Parent = m
+		Instance.new("Animator").Parent = hum
+		m.PrimaryPart = root
+		return m
+	end
+	Players.CreateHumanoidModelFromDescriptionAsync = function(_, d)
+		return SIM.makeR15(d.HeightScale or 1)
+	end
+	SIM.tracks = {} -- toda animação carregada, para os testes
+	SIM.classMethods.Animator = {
+		LoadAnimation = function(self, animation)
+			local t = { id = animation.AnimationId, humanoid = self.Parent, IsPlaying = false, plays = 0, speed = 1 }
+			function t.Play()
+				t.IsPlaying = true
+				t.plays += 1
+			end
+			function t.Stop()
+				t.IsPlaying = false
+			end
+			function t.AdjustSpeed(_, v)
+				t.speed = v
+			end
+			table.insert(SIM.tracks, t)
+			return t
+		end,
+	}
+end
+
+-- Exporta partículas (Emit e Rate) e Beams para a prévia em three.js. Aproxima as regras do Roblox: velocidade, espalhamento,
+-- arrasto, aceleração, tamanho/transparência ao longo da vida e curva de Bézier dos Beams.
+do
+	SIM.classMethods.ParticleEmitter.Emit = function(self, n)
+		local list = rawget(self, "_bursts") or {}
+		rawset(self, "_bursts", list)
+		table.insert(list, { n = n, t = SIM.now })
+	end
+	local function keys(s, default) -- sequência do simulador -> { {tempo, valor}, ... }
+		if type(s) ~= "table" then
+			return { { 0, s or default }, { 1, s or default } }
+		end
+		if type(s[1]) == "table" and s[1].R == nil then
+			return s[1]
+		end
+		return { { 0, s[1] }, { 1, s[2] or s[1] } }
+	end
+	local function sample(ks, t)
+		for i = 2, #ks do
+			if t <= ks[i][1] then
+				local a, b = ks[i - 1], ks[i]
+				local f = (t - a[1]) / math.max(1e-6, b[1] - a[1])
+				if type(a[2]) == "number" then
+					return a[2] + (b[2] - a[2]) * f
+				end
+				return a[2]:Lerp(b[2], f)
+			end
+		end
+		return ks[#ks][2]
+	end
+	local function range(r, default)
+		if type(r) ~= "table" then
+			return default
+		end
+		local a, b = r[1], r[2] or r[1]
+		return a + (b - a) * math.random()
+	end
+	local function f(...)
+		local t = { ... }
+		for i, v in ipairs(t) do
+			t[i] = string.format("%.3f", v)
+		end
+		return table.concat(t, ",")
+	end
+	local function tex(s)
+		return s and string.match(s, "([%w_]+)%.%a+$") or ""
+	end
+	local function world(att)
+		local host = att.Parent
+		return att:IsA("BasePart") and att.CFrame or host.CFrame * (att.CFrame or CFrame.new(att.Position or Vector3.zero))
+	end
+	local DIR = { Top = Vector3.yAxis, Bottom = -Vector3.yAxis, Front = -Vector3.zAxis, Back = Vector3.zAxis, Right = Vector3.xAxis, Left = -Vector3.xAxis }
+	function SIM.exportFx(roots)
+		local out = {}
+		for _, root in ipairs(roots) do
+			for _, d in ipairs(root:GetDescendants()) do
+				if d.ClassName == "Beam" and (d.Width0 > 0.02 or d.Width1 > 0.02) then
+					local a, b = world(d.Attachment0), world(d.Attachment1)
+					local p1 = a.Position + a.RightVector * (d.CurveSize0 or 0)
+					local p2 = b.Position - b.RightVector * (d.CurveSize1 or 0)
+					local c, al = keys(d.Color), keys(d.Transparency, 0)
+					local cols = {}
+					for i = 0, 4 do
+						local k, t = sample(c, i / 4), sample(al, i / 4)
+						table.insert(cols, "[" .. f(k.R, k.G, k.B, 1 - t) .. "]")
+					end
+					table.insert(out, string.format('{"k":"beam","b":[%s],"w":[%s],"c":[%s],"br":%s,"tex":"%s","le":%s,"z":%s,"rep":%s}',
+						f(a.X, a.Y, a.Z, p1.X, p1.Y, p1.Z, p2.X, p2.Y, p2.Z, b.X, b.Y, b.Z), f(d.Width0, d.Width1), table.concat(cols, ","), f(d.Brightness or 1),
+						tex(d.Texture), f(d.LightEmission or 0), f(d.ZOffset or 0), f(d.TextureMode == Enum.TextureMode.Wrap and (a.Position - b.Position).Magnitude / (d.TextureLength or 1) or 0)))
+				elseif d.ClassName == "ParticleEmitter" and d.Enabled ~= false then
+					local base = world(d.Parent)
+					local ages = {}
+					for _, burst in ipairs(rawget(d, "_bursts") or {}) do
+						for _ = 1, burst.n do
+							local life = range(d.Lifetime, 5)
+							if SIM.now - burst.t < life then
+								table.insert(ages, { SIM.now - burst.t, life })
+							end
+						end
+					end
+					for _ = 1, math.min(200, (d.Rate or 0) * range(d.Lifetime, 1)) do
+						local life = range(d.Lifetime, 5)
+						table.insert(ages, { math.random() * life, life })
+					end
+					local dir = DIR[d.EmissionDirection and d.EmissionDirection.Name or "Top"]
+					local spread = d.SpreadAngle or { X = 0, Y = 0 }
+					local drag, acc = d.Drag or 0, d.Acceleration or Vector3.zero
+					for _, x in ipairs(ages) do
+						local age, life = x[1], x[2]
+						local t = age / life
+						local side = math.abs(dir.Y) > 0.5 and Vector3.xAxis or Vector3.yAxis
+						local other = dir:Cross(side)
+						local ax, ay = math.rad(spread.X) * (math.random() * 2 - 1), math.rad(spread.Y) * (math.random() * 2 - 1)
+						local v = dir * math.cos(ax) * math.cos(ay) + side * math.sin(ax) + other * math.cos(ax) * math.sin(ay)
+						v = base.Rotation * v
+						local vel = v * range(d.Speed, 5)
+						local travel = drag > 0 and (1 - 0.5 ^ (drag * age)) / (drag * math.log(2)) or age
+						local p = base.Position + vel * travel + acc * age * age * 0.5
+						if d.Parent:IsA("BasePart") then
+							local z = d.Parent.Size
+							p += base.Rotation * Vector3.new((math.random() - 0.5) * z.X, (math.random() - 0.5) * z.Y, (math.random() - 0.5) * z.Z)
+						end
+						local c = sample(keys(d.Color), t)
+						local size = sample(keys(d.Size, 1), t)
+						local alpha = 1 - sample(keys(d.Transparency, 0), t)
+						local along = d.Orientation == Enum.ParticleOrientation.VelocityParallel
+						if size > 0.03 and alpha > 0.01 then
+							table.insert(out, string.format('{"k":"p","p":[%s],"s":%s,"sq":%s,"r":%s,"c":[%s],"br":%s,"tex":"%s","le":%s,"z":%s,"v":[%s]}', f(p.X, p.Y, p.Z), f(size),
+								f(d.Squash and sample(keys(d.Squash, 0), t) or 0), f(range(d.Rotation, 0) + range(d.RotSpeed, 0) * age), f(c.R, c.G, c.B, alpha), f(d.Brightness or 1), tex(d.Texture),
+								f(d.LightEmission or 0), f(d.ZOffset or 0), along and f(v.X, v.Y, v.Z) or "0,0,0"))
+						end
+					end
+				end
+			end
+		end
+		return out
+	end
+end

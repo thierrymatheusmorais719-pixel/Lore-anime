@@ -73,6 +73,7 @@ const GEO = {
     const F = [[0,2,1],[3,4,5],[0,1,4],[0,4,3],[1,2,5],[1,5,4],[0,3,5],[0,5,2]]; const pos = []; F.forEach(f => f.forEach(i => pos.push(...V[i])));
     g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.computeVertexNormals(); return g; })(),
 };
+const headShape = new THREE.CapsuleGeometry(.5, .12, 10, 24);
 const ROUGH = { Grass: .95, Wood: .8, WoodPlanks: .85, Slate: .9, Rock: .92, Ground: .95, Pebble: .9, Marble: .35, Brick: .9 };
 function material(p) {
   const color = new THREE.Color(`rgb(${p.c[0]},${p.c[1]},${p.c[2]})`);
@@ -87,8 +88,7 @@ for (const p of data.parts) {
   let s = p.z;
   if (p.s === 'Ball') { const m = Math.min(...s); s = [m, m, m]; }
   if (p.s === 'Cylinder') { const dd = Math.min(s[1], s[2]); s = [s[0], dd, dd]; }
-  if (p.s === 'Ellipsoid') s = [s[0] * 1.25, s[1] * 1.25, s[2] * 1.25]; // SpecialMesh Head (escala 1.25)
-  const mesh = new THREE.Mesh(GEO[p.s] || GEO.Block, material(p));
+  const mesh = new THREE.Mesh(p.s === 'Head' ? headShape : GEO[p.s] || GEO.Block, material(p));
   const r = p.r;
   const m4 = new THREE.Matrix4().set(r[0], r[1], r[2], p.p[0], r[3], r[4], r[5], p.p[1], r[6], r[7], r[8], p.p[2], 0, 0, 0, 1);
   m4.multiply(new THREE.Matrix4().makeScale(...s));
@@ -97,34 +97,62 @@ for (const p of data.parts) {
   sc.add(mesh);
 }
 
-// personagem (no simulador o personagem é só o HumanoidRootPart; aqui um avatar de blocos padrão do Roblox)
+// jogador: avatar R15 cinza (no simulador ele é só o HumanoidRootPart; roupa e rosto só existem no Roblox)
 const aura = new THREE.Color(`rgb(${data.player.aura.join(',')})`);
-const av = new THREE.Group();
-const blk = (w, h, d, c, x, y, z) => { const m = new THREE.Mesh(GEO.Block, new THREE.MeshStandardMaterial({ color: c, roughness: .6 }));
-  m.scale.set(w, h, d); m.position.set(x, y, z); m.castShadow = true; av.add(m);
-  const o = new THREE.Mesh(GEO.Block, new THREE.MeshBasicMaterial({ color: aura, side: THREE.BackSide })); // Highlight (contorno)
-  o.scale.set(w + .22, h + .22, d + .22); o.position.copy(m.position); av.add(o); return m; };
-blk(2, 2, 1, 0x2d2d3a, 0, 0, 0); blk(1, 2, 1, 0xf2c79a, -1.5, 0, 0); blk(1, 2, 1, 0xf2c79a, 1.5, 0, 0);
-blk(1, 2, 1, 0x1f2a5a, -.5, -2, 0); blk(1, 2, 1, 0x1f2a5a, .5, -2, 0);
-const head = new THREE.Mesh(GEO.Ellipsoid, new THREE.MeshStandardMaterial({ color: 0xf2c79a, roughness: .6 })); head.scale.set(2.4, 1.25, 1.25); head.position.set(0, 1.5, 0); head.castShadow = true; av.add(head);
-const hair = new THREE.Mesh(new THREE.ConeGeometry(.55, 1.6, 5), new THREE.MeshStandardMaterial({ color: 0xffe14a, roughness: .5 }));
-for (const [x, z, rz, rx] of [[-.5, 0, .5, 0], [0, 0, 0, 0], [.5, 0, -.5, 0], [0, .4, 0, .6], [-.3, -.3, .3, -.4], [.35, -.3, -.3, -.4]]) {
-  const h = hair.clone(); h.position.set(x, 2.55, z); h.rotation.set(rx, 0, rz); av.add(h); }
-av.position.set(P[0], P[1], P[2]);
-av.lookAt(new THREE.Vector3(look.x, P[1], look.z)); av.rotateY(Math.PI);
-sc.add(av);
-{ const L = new THREE.PointLight(aura, 40, 18); L.position.set(P[0], P[1], P[2]); sc.add(L); }
-// partículas da aura (ParticleEmitter: subindo e sumindo)
+const headGeo = new THREE.CapsuleGeometry(.5, .12, 10, 24);
+if (!data.player.hide) {
+  const av = new THREE.Group();
+  const blk = (geo, w, h, d, x, y, z) => { const m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: 0xcdcdc8, roughness: .6 }));
+    m.scale.set(w, h, d); m.position.set(x, y, z); m.castShadow = true; av.add(m);
+    const o = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: aura, side: THREE.BackSide })); // Highlight (contorno)
+    o.scale.set(w + .16, h + .16, d + .16); o.position.copy(m.position); av.add(o); };
+  blk(GEO.Block, 2, 2, 1, 0, 0, 0); blk(GEO.Block, 1, 2, 1, -1.5, 0, 0); blk(GEO.Block, 1, 2, 1, 1.5, 0, 0);
+  blk(GEO.Block, 1, 2, 1, -.5, -2, 0); blk(GEO.Block, 1, 2, 1, .5, -2, 0); blk(headGeo, 1.2, 1.1, 1.2, 0, 1.6, 0);
+  av.position.set(P[0], P[1], P[2]);
+  av.lookAt(new THREE.Vector3(look.x, P[1], look.z)); av.rotateY(Math.PI);
+  sc.add(av);
+}
 const tex = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d');
   const gr = g.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(.35, 'rgba(255,255,255,.6)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
   g.fillStyle = gr; g.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(c); })();
-let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-for (let i = 0; i < 70; i++) {
-  const t = rnd(), a = rnd() * Math.PI * 2, rr = .6 + rnd() * 1.6;
-  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, color: aura.clone().lerp(new THREE.Color(1, 1, 1), rnd() * .5), transparent: true,
-    opacity: .9 * (1 - t), blending: THREE.AdditiveBlending, depthWrite: false }));
-  const s = (1.4 + rnd()) * (1 - t * .8); sp.scale.set(s, s, s);
-  sp.position.set(P[0] + Math.cos(a) * rr, P[1] - 3 + t * 7.5, P[2] + Math.sin(a) * rr); sc.add(sp);
+
+// partículas e Beams reais do jogo, com as texturas que vêm no Roblox
+const list = data.vfx || [];
+const loader = new THREE.TextureLoader(); const T = {};
+await Promise.all([...new Set(list.map(e => e.tex).filter(Boolean))].map(async n => { T[n] = await loader.loadAsync(`data/tex/${n}.png`);
+  T[n].wrapS = T[n].wrapT = THREE.RepeatWrapping; T[n].colorSpace = THREE.SRGBColorSpace; }));
+// O Roblox mistura em sRGB e satura no branco; aqui a cor é limitada para o Bloom não estourar
+const lin = (r, g, b, k) => { const c = new THREE.Color().setRGB(Math.min(1, r), Math.min(1, g), Math.min(1, b), THREE.SRGBColorSpace); return c.multiplyScalar(k); };
+// LightEmission do Roblox: 0 = mistura normal, 1 = soma com o fundo
+const blend = (m, le) => { m.blending = THREE.CustomBlending; m.blendSrc = THREE.OneFactor; m.blendDst = THREE.OneMinusSrcAlphaFactor; m.premultipliedAlpha = false;
+  m.onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader.replace('#include <dithering_fragment>', `gl_FragColor.rgb *= gl_FragColor.a; gl_FragColor.a *= ${(1 - le).toFixed(3)};`); };
+  m.customProgramCacheKey = () => 'le' + le.toFixed(3); return m; };
+const cx = new THREE.Vector3(), cy = new THREE.Vector3(), cz = new THREE.Vector3(); camera.updateMatrixWorld(); camera.matrixWorld.extractBasis(cx, cy, cz);
+for (const e of list) {
+  if (e.k === 'p') {
+    const [r, g, b, a] = e.c;
+    const mat = new THREE.MeshBasicMaterial({ map: T[e.tex] || tex, transparent: true, opacity: a, depthWrite: false, side: THREE.DoubleSide, fog: false,
+      color: lin(r, g, b, e.tex === "fire_main" ? e.br : Math.min(1.5, .7 + e.br * .3)) });
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), blend(mat, e.le));
+    let w = e.s, h = e.s; if (e.sq > 0) { h *= 1 + e.sq; w /= 1 + e.sq; }
+    m.scale.set(w * 1, h * 1, 1); m.position.set(...e.p);
+    const v = new THREE.Vector3(...e.v);
+    const roll = v.lengthSq() > 0 ? Math.atan2(-v.dot(cx), v.dot(cy)) : e.r * Math.PI / 180;
+    m.quaternion.copy(camera.quaternion).multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), roll));
+    m.renderOrder = 5 + e.z; sc.add(m);
+  } else {
+    const q4 = [0, 3, 6, 9].map(i => new THREE.Vector3(e.b[i], e.b[i + 1], e.b[i + 2]));
+    const curve = new THREE.CubicBezierCurve3(...q4); const N = 24; const pos = [], uv = [], col = [], idx = [];
+    for (let i = 0; i <= N; i++) { const t = i / N; const p = curve.getPoint(t), d = curve.getTangent(t); const side = d.cross(camera.position.clone().sub(p)).normalize();
+      const w = (e.w[0] + (e.w[1] - e.w[0]) * t) / 2; const k = t * 4, j = Math.min(3, Math.floor(k)), f = k - j; const c = e.c[j].map((x, n) => x + (e.c[j + 1][n] - x) * f);
+      const l = lin(c[0], c[1], c[2], e.tex === "fire_main" ? e.br : Math.min(1.5, .7 + e.br * .3));
+      for (const s of [-1, 1]) { pos.push(p.x + side.x * w * s, p.y + side.y * w * s, p.z + side.z * w * s); uv.push(e.rep > 0 ? t * e.rep : t, (s + 1) / 2); col.push(l.r, l.g, l.b, c[3]); }
+      if (i < N) { const o = i * 2; idx.push(o, o + 1, o + 2, o + 1, o + 3, o + 2); } }
+    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+    geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 4)); geo.setIndex(idx);
+    const m = new THREE.Mesh(geo, blend(new THREE.MeshBasicMaterial({ map: T[e.tex] || null, vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide, fog: false }), e.le));
+    m.renderOrder = 5 + e.z; m.frustumCulled = false; sc.add(m);
+  }
 }
 
 // efeitos exportados: PointLight, Fire e ParticleEmitter (aproximados: pontos de luz e nuvens de sprites)
@@ -151,15 +179,6 @@ for (const f of data.fx || []) {
     }
   }
 }
-// Despertar: coluna de energia e anel no chão em volta do jogador
-if (data.player.awake) {
-  for (let i = 0; i < 110; i++) { const t = frnd(), a = frnd() * 6.28, rr = 1 + frnd() * 2.6;
-    spr(aura.clone().lerp(new THREE.Color(1, 1, 1), frnd() * .4), .8 * (1 - t), (2.2 + frnd()) * (1 - t * .6), P[0] + Math.cos(a) * rr, P[1] - 3 + t * 12, P[2] + Math.sin(a) * rr); }
-  const ring = new THREE.Mesh(new THREE.RingGeometry(3.2, 4.2, 48), new THREE.MeshBasicMaterial({ color: aura, transparent: true, opacity: .8, blending: THREE.AdditiveBlending, side: THREE.DoubleSide }));
-  ring.rotation.x = -Math.PI / 2; ring.position.set(P[0], P[1] - 2.9, P[2]); sc.add(ring);
-  const L2 = new THREE.PointLight(aura, 120, 30); L2.position.set(P[0], P[1] + 1, P[2]); sc.add(L2);
-}
-
 const composer = new EffectComposer(renderer);
 composer.addPass(new RenderPass(sc, camera));
 composer.addPass(new UnrealBloomPass(new THREE.Vector2(W, H), .45, .5, .85));

@@ -76,12 +76,18 @@ local function applyAura(player: Player)
 	attachment.Position = Vector3.new(0, -1, 0)
 	local emitter = Instance.new("ParticleEmitter")
 	emitter.Name = "Aura"
+	emitter.Texture = "rbxasset://textures/particles/fire_main.dds" -- textura que já vem no Roblox
+	emitter.Rotation = NumberRange.new(0, 360)
+	emitter.RotSpeed = NumberRange.new(-120, 120)
+	emitter.Brightness = 2
+	emitter.LockedToPart = true
 	emitter.Color = ColorSequence.new(power.AuraColor, power.AuraColor:Lerp(Color3.new(1, 1, 1), 0.6))
-	emitter.LightEmission = 1
+	emitter.LightEmission = 0.4
 	emitter.LightInfluence = 0
 	emitter.Size = NumberSequence.new({
-		NumberSequenceKeypoint.new(0, 0.6 + strength * 0.15),
-		NumberSequenceKeypoint.new(1, 0),
+		NumberSequenceKeypoint.new(0, 2.2 + strength * 0.25),
+		NumberSequenceKeypoint.new(0.4, 3 + strength * 0.35),
+		NumberSequenceKeypoint.new(1, 0.6),
 	})
 	emitter.Transparency = NumberSequence.new({
 		NumberSequenceKeypoint.new(0, 0.3),
@@ -118,6 +124,7 @@ local function applyAura(player: Player)
 	if awakened then
 		local ring = Instance.new("ParticleEmitter")
 		ring.Name = "AwakenWave"
+		ring.Texture = "rbxasset://textures/particles/explosion01_implosion_main.dds"
 		ring.Color = ColorSequence.new(power.AuraColor, power.SecondaryColor)
 		ring.LightEmission = 1
 		ring.LightInfluence = 0

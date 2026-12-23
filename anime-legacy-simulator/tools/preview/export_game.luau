@@ -32,7 +32,11 @@ local pg = SIM.setupClient(lp, VW, VH)
 local function frames(n)
 	SIM.frames(n)
 end
-SIM.runScript(GAME.client[1])
+for _, s in ipairs(GAME.client) do
+	if s.Name == "ClientController" then
+		SIM.runScript(s)
+	end
+end
 frames(30)
 
 -- posiciona o jogador perto de um grupo de Bandidos
@@ -414,10 +418,8 @@ local function partJson(p)
 	elseif p.Shape then
 		shape = p.Shape.Name
 	end
-	for _, c in ipairs(p:GetChildren()) do
-		if c.ClassName == "SpecialMesh" then
-			shape = "Ellipsoid"
-		end
+	if p:FindFirstChildOfClass("FaceControls") then
+		shape = "Head"
 	end
 	local r = cf.r
 	return string.format('{"s":"%s","z":[%s,%s,%s],"p":[%s,%s,%s],"r":[%s],"c":%s,"m":"%s","t":%s}',
@@ -430,16 +432,17 @@ local function jstr(s)
 	s = s:gsub("\\", "\\\\"):gsub('"', '\\"'):gsub("\n", "\\n")
 	return '"' .. s .. '"'
 end
+local showcase = false -- vitrine dos efeitos: sem inimigos nem jogador
 local function exportScene(name)
 	local parts, boards, fx = {}, {}, {}
-	for _, root in ipairs({ workspace.Islands, workspace.Enemies, workspace:FindFirstChild("LocalFx"), workspace:FindFirstChild("BossFx") }) do
+	for _, root in ipairs({ workspace.Islands, showcase and Instance.new("Folder") or workspace.Enemies, workspace:FindFirstChild("LocalFx"), workspace:FindFirstChild("BossFx") }) do
 		for _, dsc in ipairs(root and root:GetDescendants() or {}) do
 			-- luzes, fogo e emissores (o three.js desenha pontos de luz e nuvens de partículas aproximadas)
 			local host = dsc.Parent
 			if host and host.ClassName == "Attachment" then
 				host = host.Parent
 			end
-			if host and host:IsA("BasePart") and (dsc.ClassName == "PointLight" or dsc.ClassName == "Fire" or dsc.ClassName == "ParticleEmitter") then
+			if host and host:IsA("BasePart") and root.Name ~= "LocalFx" and (dsc.ClassName == "PointLight" or dsc.ClassName == "Fire" or dsc.ClassName == "ParticleEmitter") then
 				local hp, hs = host.Position, host.Size
 				if dsc.ClassName == "PointLight" then
 					table.insert(fx, string.format('{"k":"light","p":[%s,%s,%s],"c":%s,"r":%s,"b":%s}', num(hp.X), num(hp.Y), num(hp.Z), c3(dsc.Color), num(dsc.Range), num(dsc.Brightness)))
@@ -455,7 +458,8 @@ local function exportScene(name)
 						num(acc.X), num(acc.Y), num(acc.Z), num(dsc.LightEmission or 0)))
 				end
 			end
-			if dsc:IsA("BasePart") and (dsc.Transparency or 0) < 1 then
+			local tree = showcase and dsc.Parent and string.find(dsc.Parent.Name, "Tree") -- na vitrine, nada tampa a câmera
+			if dsc:IsA("BasePart") and (dsc.Transparency or 0) < 1 and not tree then
 				table.insert(parts, partJson(dsc))
 			elseif dsc.ClassName == "BillboardGui" then
 				local adornee = dsc.Adornee or dsc.Parent
@@ -500,8 +504,9 @@ local function exportScene(name)
 	local auraColor = GameConfig.getPower(d.EquippedPower).AuraColor
 	local rp = char.HumanoidRootPart.Position
 	local awakened = lp:GetAttribute("Awakened") == true
-	print(string.format('SCENE %s {"player":{"p":[%s,%s,%s],"aura":%s,"awake":%s},"parts":[%s],"boards":[%s],"fx":[%s]}', name, num(rp.X), num(rp.Y), num(rp.Z), c3(auraColor),
-		tostring(awakened), table.concat(parts, ","), table.concat(boards, ","), table.concat(fx, ",")))
+	print(string.format('SCENE %s {"player":{"p":[%s,%s,%s],"aura":%s,"awake":%s,"hide":%s},"parts":[%s],"boards":[%s],"fx":[%s],"vfx":[%s]}', name, num(rp.X), num(rp.Y), num(rp.Z), c3(auraColor),
+		tostring(awakened), tostring(showcase), table.concat(parts, ","), table.concat(boards, ","), table.concat(fx, ","),
+		table.concat(SIM.exportFx({ workspace:FindFirstChild("LocalFx") or Instance.new("Folder"), showcase and Instance.new("Folder") or char }), ",")))
 end
 
 -- 1) luta: golpe + Skill no meio da onda de choque
@@ -572,6 +577,32 @@ frames(20)
 snapshot("ilhas")
 pg.MainHUD:FindFirstChild("IslandsButton", true).Activated:Fire()
 frames(5)
+
+-- 5) vitrine dos efeitos: cada poder, no meio da Skill e do Golpe Final, num canto livre da Vila
+local Vfx = require(RS.Modules.Vfx)
+SIM.teleport(lp, Vector3.new(0, 4, 60))
+frames(30)
+local here = lp.Character.HumanoidRootPart.Position
+showcase = true
+for _, p in ipairs(GameConfig.Powers) do
+	Vfx.skill(p, here)
+	frames(p.Id == "VazioCeleste" and 34 or 14)
+	exportScene("skill_" .. p.Id)
+	frames(200)
+	Vfx.ultimate(p, here, Vector3.new(1, 0, 0))
+	frames(27)
+	exportScene("raio_" .. p.Id)
+	frames(200)
+end
+Vfx.hit(here + Vector3.new(4, 0, 0), Color3.fromRGB(160, 70, 255))
+frames(5)
+exportScene("golpe")
+frames(200)
+Vfx.awaken(GameConfig.getPower("RelampagoRoxo"), here)
+frames(16)
+exportScene("despertar")
+frames(200)
+showcase = false
 
 -- 4) visão geral das ilhas (sem HUD)
 exportScene("mapa")

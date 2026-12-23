@@ -240,7 +240,7 @@ local function spawnEnemy(spawnPart: BasePart, config: GameConfig.Enemy)
 	if template and template:IsA("Model") and template:FindFirstChildOfClass("Humanoid") and template:FindFirstChild("HumanoidRootPart") then
 		model = template:Clone() :: Model -- rig pronto (feito no Rig Builder)
 	else
-		model = EnemySkin.create(config) -- R6 com itens do catálogo do Roblox (espera carregar na 1ª vez)
+		model = EnemySkin.create(config) -- avatar R15 do Roblox (espera carregar na 1ª vez)
 	end
 	model.Name = config.Id
 	local hum = model:FindFirstChildOfClass("Humanoid") :: Humanoid
@@ -256,6 +256,7 @@ local function spawnEnemy(spawnPart: BasePart, config: GameConfig.Enemy)
 	model:SetAttribute("Alive", true)
 	model:PivotTo(spawnPart.CFrame * CFrame.new(0, 3 * config.Scale, 0))
 	model.Parent = enemiesFolder
+	EnemySkin.animate(model, config)
 	-- física do inimigo fica com o servidor (o cliente não consegue mover/teleportar o NPC)
 	pcall(function()
 		root:SetNetworkOwner(nil)
@@ -318,12 +319,7 @@ local function enrage(state: EnemyState)
 	state.enraged = true
 	state.humanoid.WalkSpeed = state.config.WalkSpeed * 1.5
 	state.model:SetAttribute("Enraged", true)
-	for _, d in ipairs(state.model:GetDescendants()) do
-		if d:IsA("BasePart") and d.Name == "Torso" then
-			d.Color = d.Color:Lerp(Color3.fromRGB(255, 30, 30), 0.5)
-		end
-	end
-	-- camisa do catálogo não muda de cor: o contorno vermelho mostra a fúria em qualquer modelo
+	-- a roupa do catálogo não muda de cor: o contorno vermelho mostra a fúria em qualquer modelo
 	local glow = Instance.new("Highlight")
 	glow.Name = "RageGlow"
 	glow.FillColor = Color3.fromRGB(255, 40, 20)
@@ -604,6 +600,11 @@ local function bossSlam(state: EnemyState)
 	TweenService:Create(ring, TweenInfo.new(BossSlam.Warning, Enum.EasingStyle.Linear), { Size = Vector3.new(0.3, radius * 2, radius * 2) }):Play()
 	Debris:AddItem(ring, BossSlam.Warning + 0.1)
 	state.humanoid:MoveTo(state.root.Position) -- para enquanto carrega
+	task.delay(math.max(0, BossSlam.Warning - 0.25), function()
+		if state.alive then
+			EnemySkin.attack(state.model) -- o golpe chega junto com a pancada
+		end
+	end)
 	task.delay(BossSlam.Warning, function()
 		if not state.alive then
 			return
