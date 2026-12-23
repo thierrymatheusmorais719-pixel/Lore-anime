@@ -134,14 +134,14 @@ Kit.pyramid = pyramid
 --------------------------------------------------------------------------------
 -- Fileiras de telhas em relevo numa água do telhado. `turn` = centro da base, descida para -Z
 local function tileRows(parent: Instance, turn: CFrame, halfTop: number, halfBase: number, out: number, inset: number, h: number, color: Color3)
-	local n = math.floor(halfBase * 2 / 2.6)
+	local n = math.floor(halfBase * 2 / 4.2)
 	for i = 0, n do
 		local x = -halfBase + halfBase * 2 * (i + 0.5) / (n + 1)
 		-- nas pontas a fileira começa mais embaixo, acompanhando a quina
 		local cut = math.clamp((math.abs(x) - halfTop) / math.max(halfBase - halfTop, 0.01), 0, 0.9)
 		local top = turn:PointToWorldSpace(V(x, h * (1 - cut) + 0.05, -(out - inset) - inset * cut))
 		local low = turn:PointToWorldSpace(V(x, 0.08, -out - 0.1))
-		ghost(limb(parent, "TileRow", top, low, 0.42, color, M.ClayRoofTiles))
+		ghost(limb(parent, "TileRow", top, low, 0.55, color, M.ClayRoofTiles))
 	end
 end
 
@@ -530,13 +530,13 @@ end
 -- Copa em nuvem: camadas de elipsoides, escuras embaixo e claras em cima
 local function canopy(parent: Instance, name: string, center: Vector3, r: number, dark: Color3, mid: Color3, lightTone: Color3)
 	local turn = rng:NextNumber(0, 6)
-	for i = 0, 4 do
-		local a = turn + i / 5 * math.pi * 2
-		blob(parent, name, V(r * 1.15, r * 0.72, r * 1.15) * rng:NextNumber(0.9, 1.15), CF(center + V(math.cos(a) * r * 0.62, rng:NextNumber(-0.12, 0.06) * r, math.sin(a) * r * 0.62)), dark)
-	end
 	for i = 0, 3 do
-		local a = turn + 0.6 + i / 4 * math.pi * 2
-		blob(parent, name, V(r * 1.05, r * 0.7, r * 1.05) * rng:NextNumber(0.9, 1.1), CF(center + V(math.cos(a) * r * 0.42, r * 0.3, math.sin(a) * r * 0.42)), mid)
+		local a = turn + i / 4 * math.pi * 2
+		blob(parent, name, V(r * 1.3, r * 0.74, r * 1.3) * rng:NextNumber(0.9, 1.15), CF(center + V(math.cos(a) * r * 0.62, rng:NextNumber(-0.12, 0.06) * r, math.sin(a) * r * 0.62)), dark)
+	end
+	for i = 0, 2 do
+		local a = turn + 0.6 + i / 3 * math.pi * 2
+		blob(parent, name, V(r * 1.2, r * 0.72, r * 1.2) * rng:NextNumber(0.9, 1.1), CF(center + V(math.cos(a) * r * 0.42, r * 0.3, math.sin(a) * r * 0.42)), mid)
 	end
 	blob(parent, name, V(r * 1.1, r * 0.7, r * 1.1), CF(center + V(0, r * 0.52, 0)), lightTone)
 	blob(parent, name, V(r * 0.6, r * 0.42, r * 0.6), CF(center + V(r * 0.35, r * 0.62, -r * 0.25)), shade(lightTone, 0.12))
@@ -553,7 +553,7 @@ function Kit.tree(parent: Instance, pos: Vector3, scale: number, leaf: Color3, b
 	local p2 = pos + (side * -0.3 + V(0, 8.8, 0)) * scale
 	limb(m, "Trunk", pos - V(0, 0.5, 0), p1, 2 * scale, bark, M.Wood)
 	limb(m, "Trunk", p1 - V(0, 0.3 * scale, 0), p2, 1.5 * scale, bark, M.Wood)
-	for i = 0, 2 do -- raízes
+	for i = 0, if scale > 1.3 then 2 else -1 do -- raízes: só nas árvores grandes
 		local r = a + 0.4 + i * math.pi * 2 / 3
 		limb(m, "Root", pos + V(0, 1.1 * scale, 0), pos + V(math.cos(r) * 2.1, -0.3, math.sin(r) * 2.1) * scale, 0.75 * scale, shade(bark, -0.1), M.Wood)
 	end
@@ -617,9 +617,9 @@ function Kit.bush(parent: Instance, pos: Vector3, scale: number, leaf: Color3, f
 		blob(parent, "Bush", V(s, s * 0.78, s), CF(pos + V(math.cos(a) * 1.2, 0.8, math.sin(a) * 1.2) * scale), shade(leaf, -0.15 + i * 0.09))
 	end
 	if flower then
-		for _ = 1, 5 do
+		for _ = 1, 3 do
 			local a = rng:NextNumber(0, 6.28)
-			blob(parent, "Flower", V(0.6, 0.6, 0.6) * scale, CF(pos + V(math.cos(a) * 2, rng:NextNumber(1.4, 2), math.sin(a) * 2) * scale), flower, M.SmoothPlastic)
+			blob(parent, "Flower", V(0.8, 0.8, 0.8) * scale, CF(pos + V(math.cos(a) * 2, rng:NextNumber(1.4, 2), math.sin(a) * 2) * scale), flower, M.SmoothPlastic)
 		end
 	end
 end
@@ -635,7 +635,7 @@ end
 function Kit.flowers(parent: Instance, pos: Vector3, color: Color3)
 	for _ = 1, 2 do
 		local p, h = pos + V(rng:NextNumber(-1.3, 1.3), 0, rng:NextNumber(-1.3, 1.3)), rng:NextNumber(0.9, 1.5)
-		ghost(block(parent, "Stem", V(0.12, h, 0.12), CF(p + V(0, h / 2, 0)), rgb(80, 150, 70), M.SmoothPlastic))
+		h *= 0.5 -- baixinha, no meio do capim: não precisa de caule
 		blob(parent, "Flower", V(0.95, 0.45, 0.95), CF(p + V(0, h, 0)), color, M.SmoothPlastic)
 		blob(parent, "FlowerHeart", V(0.35, 0.4, 0.35), CF(p + V(0, h + 0.14, 0)), rgb(255, 215, 90), M.SmoothPlastic)
 	end
@@ -655,17 +655,17 @@ end
 
 function Kit.bamboo(parent: Instance, pos: Vector3)
 	local green = rgb(120, 176, 72)
-	for i = 1, 5 do
+	for i = 1, 4 do
 		local h = rng:NextNumber(16, 26)
 		local base = pos + V(rng:NextNumber(-3, 3), 0, rng:NextNumber(-3, 3))
 		local top = base + V(rng:NextNumber(-2, 2), h, rng:NextNumber(-2, 2))
 		limb(parent, "Bamboo", base, top, 0.85, shade(green, -0.12 + i * 0.06), M.SmoothPlastic)
-		for k = 1, 3 do
+		for k = 1, 3, 2 do
 			disc(parent, "BambooNode", 0.22, 1.05, CF(base:Lerp(top, k / 4)), shade(green, -0.3), M.SmoothPlastic)
 		end
-		for k = 1, 3 do -- folhas pontudas
+		for k = 1, 2 do -- folhas pontudas
 			local a = rng:NextNumber(0, 6.28)
-			ghost(wedge(parent, "BambooLeaf", V(0.12, 1.1, 4.2), CF(base:Lerp(top, 0.62 + k * 0.12)) * CFrame.Angles(0, a, 0) * CFrame.Angles(-0.45, 0, 0) * CF(0, 0, 2.2), shade(green, 0.12), M.LeafyGrass))
+			ghost(wedge(parent, "BambooLeaf", V(0.12, 1.3, 5), CF(base:Lerp(top, 0.62 + k * 0.15)) * CFrame.Angles(0, a, 0) * CFrame.Angles(-0.45, 0, 0) * CF(0, 0, 2.2), shade(green, 0.12), M.LeafyGrass))
 		end
 	end
 end
@@ -686,8 +686,8 @@ end
 
 -- Cristal lapidado: prismas de ponta afiada saindo da mesma base
 function Kit.crystal(parent: Instance, pos: Vector3, color: Color3, scale: number)
-	for i = 0, 4 do
-		local a = i * 1.26 + rng:NextNumber(0, 0.6)
+	for i = 0, 3 do
+		local a = i * 1.57 + rng:NextNumber(0, 0.6)
 		local h = (if i == 0 then 9 else rng:NextNumber(3.5, 6)) * scale
 		local w = (if i == 0 then 2.4 else rng:NextNumber(1.1, 1.7)) * scale
 		local lean = if i == 0 then 0.06 else rng:NextNumber(0.35, 0.65)
@@ -695,8 +695,8 @@ function Kit.crystal(parent: Instance, pos: Vector3, color: Color3, scale: numbe
 		local tone = shade(color, i * 0.09)
 		local body = block(parent, "Crystal", V(w, h, w), cf * CF(0, h / 2, 0), tone, M.Glass)
 		body.Transparency = 0.2
-		block(parent, "CrystalHeart", V(w * 0.45, h * 0.92, w * 0.45), cf * CF(0, h / 2, 0), shade(color, 0.35), M.Neon)
 		if i == 0 then
+			block(parent, "CrystalHeart", V(w * 0.45, h * 0.92, w * 0.45), cf * CF(0, h / 2, 0), shade(color, 0.35), M.Neon)
 			pyramid(parent, "CrystalTip", cf * CF(0, h, 0), w / 2, w * 1.5, tone, M.Glass)
 		else -- lascas: ponta chanfrada
 			wedge(parent, "CrystalTip", V(w, w * 1.4, w), cf * CF(0, h + w * 0.7, 0), tone, M.Glass)
@@ -719,12 +719,12 @@ end
 
 -- Borda da ilha: contorno irregular de grama, paredão de pedra até o mar, espuma e rochas caídas
 function Kit.cliffs(parent: Instance, center: Vector3, r: number, grass: Color3, grassMat: Enum.Material, rock: Color3, gap: number?)
-	local n = 18
+	local n = math.max(18, math.floor(r * 0.16))
 	for i = 0, n - 1 do
 		local a = i / n * math.pi * 2 + rng:NextNumber(-0.08, 0.08)
 		local size, d = rng:NextNumber(17, 27), r - rng:NextNumber(4, 9)
 		local dir = V(math.cos(a), 0, math.sin(a))
-		if gap and math.abs(math.atan2(math.sin(a - gap), math.cos(a - gap))) < 0.2 then
+		if gap and math.abs(math.atan2(math.sin(a - gap), math.cos(a - gap))) < 24 / r then
 			continue -- espaço da cachoeira
 		end
 		local drop = 0.05 + i * 0.012 -- cada disco numa altura, para não piscar
@@ -735,7 +735,7 @@ function Kit.cliffs(parent: Instance, center: Vector3, r: number, grass: Color3,
 	for i = 0, columns - 1 do
 		local a = i / columns * math.pi * 2
 		local dir = V(math.cos(a), 0, math.sin(a))
-		local open = gap ~= nil and math.abs(math.atan2(math.sin(a - gap), math.cos(a - gap))) < 0.17
+		local open = gap ~= nil and math.abs(math.atan2(math.sin(a - gap), math.cos(a - gap))) < 20 / r
 		for layer = 0, if open then 0 else 1 do
 			local h = if layer == 0 then rng:NextNumber(27, 33) else rng:NextNumber(12, 20)
 			local w = rng:NextNumber(17, 24)
@@ -776,7 +776,8 @@ end
 -- VILA E FLORESTA: lago, ponte, barraca, boneco, torre, árvore anciã
 --------------------------------------------------------------------------------
 -- Lago de carpas com córrego que cai do penhasco. `out` = direção (unitária) da saída; `edge` = distância até a beira
-function Kit.pond(parent: Instance, pos: Vector3, radius: number, out: Vector3, edge: number)
+-- `dry` = o córrego termina em outro lago, sem cachoeira
+function Kit.pond(parent: Instance, pos: Vector3, radius: number, out: Vector3, edge: number, dry: boolean?)
 	local water = rgb(70, 178, 205)
 	disc(parent, "PondBed", 0.14, radius * 2 + 3, CF(pos), rgb(96, 92, 84), M.Pebble)
 	local w = disc(parent, "PondWater", 0.24, radius * 2, CF(pos), water, M.SmoothPlastic)
@@ -804,23 +805,25 @@ function Kit.pond(parent: Instance, pos: Vector3, radius: number, out: Vector3, 
 	end
 	-- cachoeira
 	local lip = pos + out * edge
-	for k = -1, 1 do
-		local fall = ghost(block(parent, "Waterfall", V(2.6, 35, 0.5), CFrame.lookAt(lip, lip + out) * CF(k * 2.3, -17.3, -0.4 - math.abs(k) * 0.25), shade(water, 0.3 + (k + 1) * 0.12), M.SmoothPlastic))
-		fall.Transparency = 0.2
+	if not dry then
+		for k = -1, 1 do
+			local fall = ghost(block(parent, "Waterfall", V(2.6, 35, 0.5), CFrame.lookAt(lip, lip + out) * CF(k * 2.3, -17.3, -0.4 - math.abs(k) * 0.25), shade(water, 0.3 + (k + 1) * 0.12), M.SmoothPlastic))
+			fall.Transparency = 0.2
+		end
+		local mist = ghost(block(parent, "Mist", V(12, 2, 12), CF(lip + out * 2 - V(0, 32, 0)), WHITE, M.SmoothPlastic))
+		mist.Transparency = 1
+		mist.CastShadow = false
+		local e = Instance.new("ParticleEmitter")
+		e.Name = "Mist"
+		e.Texture = "rbxasset://textures/particles/smoke_main.dds"
+		e.Color = ColorSequence.new(rgb(235, 248, 255))
+		e.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.3, 0.6), NumberSequenceKeypoint.new(1, 1) })
+		e.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 4), NumberSequenceKeypoint.new(1, 11) })
+		e.Lifetime = NumberRange.new(1.5, 2.8)
+		e.Rate = 12
+		e.Speed = NumberRange.new(2, 6)
+		e.Parent = mist
 	end
-	local mist = ghost(block(parent, "Mist", V(12, 2, 12), CF(lip + out * 2 - V(0, 32, 0)), WHITE, M.SmoothPlastic))
-	mist.Transparency = 1
-	mist.CastShadow = false
-	local e = Instance.new("ParticleEmitter")
-	e.Name = "Mist"
-	e.Texture = "rbxasset://textures/particles/smoke_main.dds"
-	e.Color = ColorSequence.new(rgb(235, 248, 255))
-	e.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.3, 0.6), NumberSequenceKeypoint.new(1, 1) })
-	e.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 4), NumberSequenceKeypoint.new(1, 11) })
-	e.Lifetime = NumberRange.new(1.5, 2.8)
-	e.Rate = 12
-	e.Speed = NumberRange.new(2, 6)
-	e.Parent = mist
 	-- ninfeias e carpas
 	for i = 1, 6 do
 		local a, d = i * 1.1, radius * rng:NextNumber(0.35, 0.8)

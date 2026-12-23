@@ -3,6 +3,7 @@
 local RS = game:GetService("ReplicatedStorage")
 local GameConfig = require(RS.Modules.GameConfig)
 local ok, bad = 0, 0
+local started = os.clock()
 local function check(cond, name, info)
 	if cond then
 		ok += 1
@@ -18,6 +19,7 @@ for _, s in ipairs(GAME.server) do
 end
 SIM.run(2)
 local islands = workspace.Islands
+print(string.format("  montagem do mapa: %.1f s", os.clock() - started))
 
 -- o ponto está dentro da peça (com folga)? considera a rotação; esfera pela distância, cilindro como caixa
 local function inside(p, point, pad)
@@ -42,10 +44,19 @@ for index, cfg in ipairs(GameConfig.Islands) do
 	end
 	local function blockers(points)
 		local names = {}
+		local lo, hi = points[1], points[1]
 		for _, pt in ipairs(points) do
-			for _, d in ipairs(solid) do
-				if inside(d, pt, 0.8) then
-					names[d.Name] = true
+			lo = Vector3.new(math.min(lo.X, pt.X), math.min(lo.Y, pt.Y), math.min(lo.Z, pt.Z))
+			hi = Vector3.new(math.max(hi.X, pt.X), 0, math.max(hi.Z, pt.Z))
+		end
+		for _, d in ipairs(solid) do
+			local c, reach = d.Position, d.Size.Magnitude / 2 + 1
+			if c.X + reach > lo.X and c.X - reach < hi.X and c.Z + reach > lo.Z and c.Z - reach < hi.Z and c.Y + reach > lo.Y then
+				for _, pt in ipairs(points) do
+					if math.abs(pt.X - c.X) < reach and math.abs(pt.Z - c.Z) < reach and inside(d, pt, 0.8) then
+						names[d.Name] = true
+						break
+					end
 				end
 			end
 		end
@@ -56,9 +67,9 @@ for index, cfg in ipairs(GameConfig.Islands) do
 		return l
 	end
 	local c = island.Ground.Position
-	local r = island.Ground.Size.Y / 2
+	local gate = island:FindFirstChild("Portal")
 	local path = {}
-	for x = -r * 0.8, (index == 4 and r * 0.45 or r * 0.74), 3 do
+	for x = island.Spawn.Position.X - c.X - 14, (gate and gate.Position.X - c.X - 9 or 68), 3 do
 		for _, z in ipairs({ -4, 0, 4 }) do
 			for _, y in ipairs({ 3, 5.5 }) do
 				table.insert(path, Vector3.new(c.X + x, y, z))
@@ -79,7 +90,7 @@ for index, cfg in ipairs(GameConfig.Islands) do
 	check(island.Spawn.Transparency == 1 and island.Spawn.CanCollide ~= false, cfg.Id .. ": Spawn invisível e sólido")
 	check((GameConfig.Islands[index + 1] == nil) == (island:FindFirstChild("Portal") == nil), cfg.Id .. ": Portal só quando há próxima ilha")
 end
-check(total < 18500, "limite de peças do mapa", total)
+check(total < 42000, "limite de peças do mapa", total)
 print("  peças do mapa: " .. total)
 local function shown()
 	local n = 0
@@ -110,14 +121,31 @@ local dragonStart = far.SkyDragon.DragonHead.Position
 SIM.frames(300)
 check(far.SkyDragon.DragonHead.Position == dragonStart, "vida: ilha longe fica parada")
 print("  peças na tela de quem está na Vila: " .. shown())
-check(count("Vila") == vila, "LOD: a ilha onde o jogador está fica inteira", count("Vila") .. "/" .. vila)
+local deco = islands.Vila.Decoration
+local function near(cx, cz, reach, name)
+	local n = 0
+	for _, d in ipairs(deco:GetChildren()) do
+		if d.Name == name and d:IsA("BasePart") and (d.Position - Vector3.new(cx, d.Position.Y, cz)).Magnitude < reach then
+			n += 1
+		end
+	end
+	return n
+end
+check(near(0, 0, 150, "TallGrass") > 60 and near(0, 330, 60, "TallGrass") == 0, "LOD: capim só em volta da câmera", near(0, 0, 150, "TallGrass") .. " / " .. near(0, 330, 60, "TallGrass"))
+check(count("Vila") < vila * 0.8 and deco:FindFirstChild("House") ~= nil, "LOD: na ilha grande, o que está longe fica simples", count("Vila") .. "/" .. vila)
+check(shown() < 10500, "LOD: peças na tela de quem está na Vila", shown())
 check(islands.Palacio:FindFirstChild("Decoration") == nil, "LOD: ilha do outro lado do mar sai inteira")
 workspace.CurrentCamera.CFrame = CFrame.new(GameConfig.getIsland("Palacio").Center + Vector3.new(-1000, 60, 0))
 SIM.frames(240)
-check(count("Palacio") < palacio * 0.6 and islands.Palacio.Decoration:FindFirstChild("Castle") ~= nil, "LOD: longe só fica o que é grande", count("Palacio") .. "/" .. palacio)
+check(count("Palacio") < palacio * 0.7 and islands.Palacio.Decoration:FindFirstChild("Castle") ~= nil, "LOD: longe só fica o que é grande", count("Palacio") .. "/" .. palacio)
 workspace.CurrentCamera.CFrame = CFrame.new(GameConfig.getIsland("Palacio").Center + Vector3.new(0, 20, 0))
 SIM.frames(180)
-check(count("Palacio") == palacio and count("Vila") < vila, "LOD: ao chegar perto tudo volta", count("Palacio") .. "/" .. palacio)
+local back = count("Palacio")
+workspace.CurrentCamera.CFrame = CFrame.new(GameConfig.getIsland("Palacio").Center + Vector3.new(200, 20, 0))
+SIM.frames(120)
+workspace.CurrentCamera.CFrame = CFrame.new(GameConfig.getIsland("Palacio").Center + Vector3.new(0, 20, 0))
+SIM.frames(120)
+check(back > palacio * 0.55 and math.abs(back - count("Palacio")) < back * 0.03 and islands.Vila:FindFirstChild("Decoration") == nil, "LOD: ao chegar perto os detalhes voltam, sem perder peças", back .. "/" .. count("Palacio") .. "/" .. palacio)
 -- SceneryLife: cenário que se mexe e clima da ilha
 local dragon = far.SkyDragon
 local head = dragon.DragonHead

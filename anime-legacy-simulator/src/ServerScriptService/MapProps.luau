@@ -57,8 +57,8 @@ end
 
 -- Samambaia: folhas arqueadas em roda
 function Props.fern(parent: Instance, pos: Vector3, s: number, color: Color3)
-	for i = 0, 5 do
-		local cf = CF(pos) * CFrame.Angles(0, i * 1.047 + rng:NextNumber(-0.2, 0.2), 0)
+	for i = 0, 4 do
+		local cf = CF(pos) * CFrame.Angles(0, i * 1.257 + rng:NextNumber(-0.2, 0.2), 0)
 		ghost(wedge(parent, "FernLeaf", V(0.9 * s, 0.14, 2.2 * s), cf * CFrame.Angles(0.75, 0, 0) * CF(0, 0, -1 * s), color, M.LeafyGrass))
 		ghost(wedge(parent, "FernLeaf", V(0.8 * s, 0.14, 2 * s), cf * CF(0, 1.4 * s, -1.5 * s) * CFrame.Angles(-0.25, 0, 0) * CF(0, 0, -0.9 * s), shade(color, 0.12), M.LeafyGrass))
 	end

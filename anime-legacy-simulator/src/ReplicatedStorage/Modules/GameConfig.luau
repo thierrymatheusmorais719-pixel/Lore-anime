@@ -86,6 +86,7 @@ export type Island = {
 	YenCost: number, -- Ienes para desbloquear (uma vez)
 	KiMultiplier: number, -- bônus de treino nesta ilha
 	Center: Vector3, -- lugar no Mar 1
+	Radius: number, -- do centro até o penhasco, em studs
 }
 
 export type RarityInfo = {
@@ -283,10 +284,10 @@ GameConfig.StudioTestPower = "CeifaLunar"
 -- ILHAS (desbloqueadas por Rebirths + Ienes). A primeira é sempre liberada.
 --------------------------------------------------------------------------------
 GameConfig.Islands = {
-	{ Id = "Vila", Name = "Vila Inicial", Order = 1, RebirthsRequired = 0, YenCost = 0, KiMultiplier = 1, Center = Vector3.new(0, 0, 0) },
-	{ Id = "Floresta", Name = "Floresta Ninja", Order = 2, RebirthsRequired = 1, YenCost = 25_000, KiMultiplier = 2, Center = Vector3.new(2100, 0, -350) },
-	{ Id = "Templo", Name = "Templo Espiritual", Order = 3, RebirthsRequired = 3, YenCost = 500_000, KiMultiplier = 4, Center = Vector3.new(-1900, 0, -2500) },
-	{ Id = "Palacio", Name = "Palácio Imperial", Order = 4, RebirthsRequired = 6, YenCost = 10_000_000, KiMultiplier = 8, Center = Vector3.new(3500, 0, -3300) },
+	{ Id = "Vila", Name = "Vila Inicial", Order = 1, RebirthsRequired = 0, YenCost = 0, KiMultiplier = 1, Center = Vector3.new(0, 0, 0), Radius = 340 },
+	{ Id = "Floresta", Name = "Floresta Ninja", Order = 2, RebirthsRequired = 1, YenCost = 25_000, KiMultiplier = 2, Center = Vector3.new(2100, 0, -350), Radius = 240 },
+	{ Id = "Templo", Name = "Templo Espiritual", Order = 3, RebirthsRequired = 3, YenCost = 500_000, KiMultiplier = 4, Center = Vector3.new(-1900, 0, -2500), Radius = 240 },
+	{ Id = "Palacio", Name = "Palácio Imperial", Order = 4, RebirthsRequired = 6, YenCost = 10_000_000, KiMultiplier = 8, Center = Vector3.new(3500, 0, -3300), Radius = 250 },
 } :: { Island }
 
 --------------------------------------------------------------------------------

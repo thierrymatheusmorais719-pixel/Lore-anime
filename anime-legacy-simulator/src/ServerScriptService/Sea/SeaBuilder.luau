@@ -17,6 +17,7 @@ local SeaBuilder = {}
 local V, CF, M, rgb = Vector3.new, CFrame.new, Enum.Material, Color3.fromRGB
 local rng = Kit.rng
 local WATER = SeaConfig.Water
+local K = SeaConfig.Grow -- lugares fixos acompanham o tamanho da ilha; as construções não esticam
 type Isle = SeaConfig.Isle
 
 export type Site = {
@@ -43,7 +44,7 @@ local function siteOf(isle: Isle, deco: Instance): Site
 		table.insert(taken, { x, z, r })
 	end
 	local function scatter(count: number, radius: number, minT: number, maxT: number, place: (Vector3) -> ())
-		for _ = 1, count do
+		for _ = 1, math.floor(count * K ^ 1.2) do -- ilha maior, mais mato
 			for _ = 1, 30 do
 				local a = rng:NextNumber(-math.pi, math.pi)
 				local reach = if isle.Float then isle.Float.R * 0.86 else SeaTerrain.shore(isle, a)
@@ -87,13 +88,24 @@ STYLE.Praia = function(s: Site)
 		Props.barrel(d, CF(s.at(land.X + 6 - i * 4, land.Z + 40 + (i % 2) * 3)), 1)
 		Props.crate(d, CF(s.at(land.X - 40 + (i % 3) * 4, land.Z - 30 - i * 2)) * CFrame.Angles(0, i, 0), 1.2)
 	end
-	Props.treasure(d, s.face(-130, 40, -90, 20))
-	SeaProps.rockArch(d, CF(s.at(60, 190)) * CFrame.Angles(0, 0.5, 0), 1.25, rgb(150, 132, 116))
-	s.reserve(60, 190, 34)
+	Props.treasure(d, s.face(-130 * K, 40 * K, -90 * K, 20 * K))
+	SeaProps.rockArch(d, CF(s.at(60 * K, 190 * K)) * CFrame.Angles(0, 0.5, 0), 1.7, rgb(150, 132, 116))
+	s.reserve(60 * K, 190 * K, 44)
 	for i = 0, 2 do
-		SeaProps.cannon(d, s.face(-60 + i * 14, -190 + i * 3, -60 + i * 16, -260))
+		SeaProps.cannon(d, s.face(-60 * K + i * 14, -190 * K + i * 3, -60 * K + i * 16, -260 * K))
 	end
-	s.reserve(-46, -186, 26)
+	s.reserve(-60 * K + 14, -190 * K + 4, 26)
+	-- vila de pescadores no alto e farol na ponta
+	for i, p in ipairs({ { 96, -30 }, { 150, 10 }, { 120, 70 }, { 60, 40 } }) do
+		Kit.house(d, s.face(p[1], p[2], 104, 18), { w = 18, d = 13, floors = 1, wall = rgb(206, 176, 136), roof = if i % 2 == 0 then rgb(52, 104, 140) else rgb(176, 92, 56), trim = rgb(232, 214, 176), cloth = rgb(52, 104, 168) })
+		s.reserve(p[1], p[2], 16)
+	end
+	Props.well(d, s.face(104, 18, 60, 0), rgb(120, 78, 60))
+	s.reserve(104, 18, 14)
+	local tip = math.rad(74)
+	local far = SeaTerrain.shore(isle, tip) - 40
+	SeaProps.lighthouse(d, s.at(math.cos(tip) * far, math.sin(tip) * far))
+	s.reserve(math.cos(tip) * far, math.sin(tip) * far, 16)
 	s.scatter(46, 7, 0.45, 0.93, function(p)
 		SeaProps.palm(d, p, rng:NextNumber(0.9, 1.45))
 	end)
@@ -108,19 +120,25 @@ end
 STYLE.Selva = function(s: Site)
 	local d, land = s.deco, s.land
 	local mossy, leaf = rgb(136, 146, 116), rgb(60, 138, 62)
-	local front = math.atan2(land.Z - 40, land.X)
-	SeaProps.stepPyramid(d, s.face(0, 40, math.cos(front) * 100, 40 + math.sin(front) * 100), 44, 6, 46, mossy, M.Cobblestone, rgb(90, 255, 170))
-	Kit.ancientTree(d, s.at(-80, 200), leaf)
+	local front = math.atan2(land.Z - 40 * K, land.X)
+	SeaProps.stepPyramid(d, s.face(0, 40 * K, math.cos(front) * 100, 40 * K + math.sin(front) * 100), 44, 6, 46, mossy, M.Cobblestone, rgb(90, 255, 170))
+	Kit.ancientTree(d, s.at(-80 * K, 200 * K), leaf)
 	for i = 0, 7 do
 		local a = i / 8 * math.pi * 2
-		Kit.column(d, s.at(math.cos(a) * 62, 40 + math.sin(a) * 62), if i % 3 == 0 then 9 else 16, mossy, rgb(96, 116, 84), i % 3 == 0)
+		Kit.column(d, s.at(math.cos(a) * 62, 40 * K + math.sin(a) * 62), if i % 3 == 0 then 9 else 16, mossy, rgb(96, 116, 84), i % 3 == 0)
 	end
 	for side = -1, 1, 2 do
 		Wonders.foxGuardian(d, s.face(land.X + side * 20, land.Z + 24, land.X, land.Z - 60), 1.3, rgb(110, 240, 160))
 	end
 	Props.camp(d, s.face(land.X + 34, land.Z - 6, land.X, land.Z), rgb(92, 120, 74))
-	Props.treehouse(d, s.face(150, 180, 60, 120), leaf, rgb(120, 84, 56))
-	s.reserve(150, 180, 20)
+	for i, p in ipairs({ { 150, 180 }, { 196, 120 }, { -190, 130 } }) do -- aldeia nas árvores
+		Props.treehouse(d, s.face(p[1] * K, p[2] * K, 0, 40 * K), leaf, if i == 2 then rgb(92, 110, 66) else rgb(120, 84, 56))
+		s.reserve(p[1] * K, p[2] * K, 20)
+	end
+	for i, p in ipairs({ { -210, -120 }, { 40, 262 } }) do -- pirâmides menores, tomadas pela mata
+		SeaProps.stepPyramid(d, s.face(p[1] * K, p[2] * K, 0, 40 * K), 24, 4 + i % 2, 26, Kit.shade(mossy, -0.06), M.Cobblestone, rgb(90, 255, 170))
+		s.reserve(p[1] * K, p[2] * K, 40)
+	end
 	s.scatter(64, 10, 0.25, 0.9, function(p)
 		Kit.tree(d, p, rng:NextNumber(1.5, 2.6), Kit.shade(leaf, rng:NextNumber(-0.12, 0.14)), rgb(96, 70, 50))
 	end)
@@ -136,19 +154,19 @@ STYLE.Selva = function(s: Site)
 	s.scatter(22, 4, 0.2, 0.9, function(p)
 		Kit.boulder(d, p, rng:NextNumber(1, 2.4), rgb(116, 118, 106), leaf)
 	end)
-	Kit.motes(d, s.at(0, 40) + V(0, 14, 0), V(260, 26, 260), rgb(170, 255, 140), 16, 0.1)
+	Kit.motes(d, s.at(0, 40 * K) + V(0, 14, 0), V(260, 26, 260), rgb(170, 255, 140), 16, 0.1)
 end
 
 STYLE.Arena = function(s: Site)
 	local d, land = s.deco, s.land
-	local toLand = math.atan2(land.Z + 60, land.X + 40)
-	SeaProps.colosseum(d, CF(s.at(-40, -60)) * CFrame.Angles(0, -toLand, 0), 68)
+	local toLand = math.atan2(land.Z + 60 * K, land.X + 40 * K)
+	SeaProps.colosseum(d, CF(s.at(-40 * K, -60 * K)) * CFrame.Angles(0, -toLand, 0), 68)
 	for i = 0, 3 do -- avenida de estátuas até a entrada
 		for side = -1, 1, 2 do
 			local t = 0.2 + i * 0.2
-			local x, z = land.X + (-40 - land.X) * t, land.Z + (-60 - land.Z) * t
+			local x, z = land.X + (-40 * K - land.X) * t, land.Z + (-60 * K - land.Z) * t
 			local px, pz = x - math.sin(toLand) * side * 13, z + math.cos(toLand) * side * 13
-			if (px + 40) ^ 2 + (pz + 60) ^ 2 > 80 ^ 2 then
+			if (px + 40 * K) ^ 2 + (pz + 60 * K) ^ 2 > 80 ^ 2 then
 				Kit.column(d, s.at(px, pz), 13, rgb(232, 220, 196), rgb(200, 160, 80), i == 2 and side == 1)
 				Kit.brazier(d, s.at(px + math.cos(toLand) * 7, pz + math.sin(toLand) * 7))
 			end
@@ -156,8 +174,17 @@ STYLE.Arena = function(s: Site)
 	end
 	Props.weaponRack(d, s.face(land.X + 30, land.Z - 14, land.X, land.Z))
 	Kit.stall(d, s.face(land.X - 32, land.Z + 14, land.X, land.Z), rgb(176, 44, 46))
-	Props.swordMonument(d, s.face(130, -120, 60, -60), rgb(255, 180, 70))
-	s.reserve(130, -120, 14)
+	Props.swordMonument(d, s.face(130 * K, -120 * K, 60, -60), rgb(255, 180, 70))
+	s.reserve(130 * K, -120 * K, 14)
+	for i = 0, 4 do -- alojamento dos gladiadores e alvos de treino
+		local a = math.rad(-8 + i * 17)
+		local x, z = -40 * K + math.cos(a) * 176, -60 * K + math.sin(a) * 176
+		Kit.house(d, s.face(x, z, -40 * K, -60 * K), { w = 20, d = 14, floors = 1, wall = rgb(236, 224, 198), roof = rgb(186, 84, 56), trim = rgb(200, 160, 80), cloth = rgb(176, 44, 46) })
+		s.reserve(x, z, 17)
+		local tx, tz = -40 * K + math.cos(a + 0.15) * 140, -60 * K + math.sin(a + 0.15) * 140
+		Props.target(d, s.face(tx, tz, x, z))
+		s.reserve(tx, tz, 5)
+	end
 	s.scatter(44, 8, 0.35, 0.9, function(p)
 		Kit.tree(d, p, rng:NextNumber(1.1, 1.7), if rng:NextNumber() < 0.5 then rgb(120, 170, 76) else rgb(224, 170, 70), rgb(116, 84, 60))
 	end)
@@ -172,18 +199,18 @@ end
 STYLE.Dunas = function(s: Site)
 	local d, land = s.deco, s.land
 	local sand = rgb(226, 182, 118)
-	SeaProps.stepPyramid(d, s.face(-130, 40, 200, 0), 72, 9, 82, sand, M.Sandstone, rgb(255, 190, 70))
+	SeaProps.stepPyramid(d, s.face(-130 * K, 40 * K, 200 * K, 0), 72, 9, 82, sand, M.Sandstone, rgb(255, 190, 70))
 	for side = -1, 1, 2 do
-		Kit.obelisk(d, s.at(-14, 26 + side * 34), rgb(80, 220, 230))
-		SeaProps.stepPyramid(d, s.face(-190, 40 + side * 175, 200, 40 + side * 175), 28, 5, 32, Kit.shade(sand, -0.05), M.Sandstone, rgb(80, 220, 230))
-		s.reserve(-190, 40 + side * 175, 46)
+		Kit.obelisk(d, s.at(-130 * K + 116, 40 * K - 14 + side * 34), rgb(80, 220, 230))
+		SeaProps.stepPyramid(d, s.face(-190 * K, (40 + side * 175) * K, 200 * K, (40 + side * 175) * K), 28, 5, 32, Kit.shade(sand, -0.05), M.Sandstone, rgb(80, 220, 230))
+		s.reserve(-190 * K, (40 + side * 175) * K, 46)
 	end
 	-- oásis
-	local pool = Kit.disc(d, "OasisWater", 0.3, 50, CF(s.at(100, 170) + V(0, 0.3, 0)), rgb(56, 176, 196), M.SmoothPlastic)
+	local pool = Kit.disc(d, "OasisWater", 0.3, 50, CF(s.at(100 * K, 170 * K) + V(0, 0.3, 0)), rgb(56, 176, 196), M.SmoothPlastic)
 	pool.Reflectance = 0.25
 	for i = 0, 13 do
 		local a = i / 14 * math.pi * 2
-		local p = s.at(100 + math.cos(a) * 30, 170 + math.sin(a) * 30)
+		local p = s.at(100 * K + math.cos(a) * 30, 170 * K + math.sin(a) * 30)
 		if i % 2 == 0 then
 			SeaProps.palm(d, p, rng:NextNumber(1, 1.4))
 		else
@@ -194,8 +221,19 @@ STYLE.Dunas = function(s: Site)
 		Kit.stall(d, s.face(land.X - 30 + i * 4, land.Z - 44 + i * 22, land.X + 20, land.Z), c)
 	end
 	Props.camp(d, s.face(land.X + 10, land.Z + 36, land.X, land.Z), rgb(196, 120, 60))
-	SeaProps.rockArch(d, CF(s.at(230, -230)) * CFrame.Angles(0, 1, 0), 1.7, rgb(206, 142, 92))
-	s.reserve(230, -230, 44)
+	SeaProps.rockArch(d, CF(s.at(230 * K, -230 * K)) * CFrame.Angles(0, 1, 0), 2.2, rgb(206, 142, 92))
+	s.reserve(230 * K, -230 * K, 54)
+	for i = 0, 6 do -- cidade de barro em volta do oásis
+		local a = i / 7 * math.pi * 1.5 + 0.3
+		local x, z = 100 * K + math.cos(a) * 66, 170 * K + math.sin(a) * 66
+		local h = 10 + (i % 3) * 5
+		local cf = s.face(x, z, 100 * K, 170 * K)
+		Kit.block(d, "ClayHouse", V(17, h + 6, 15), cf * CF(0, h / 2 - 3, 0), Kit.shade(sand, (i % 3) * 0.05 - 0.04), M.Sandstone)
+		Kit.block(d, "ClayRim", V(18.4, 1.4, 16.4), cf * CF(0, h + 0.4, 0), Kit.shade(sand, -0.14), M.Sandstone)
+		Kit.block(d, "ClayDoor", V(4.4, 7, 0.6), cf * CF(0, 3.4, -7.5), rgb(92, 60, 44), M.WoodPlanks)
+		Kit.block(d, "ClayAwning", V(7.5, 0.4, 4.5), cf * CF(0, 8, -9.4) * CFrame.Angles(-0.28, 0, 0), ({ rgb(196, 84, 52), rgb(60, 116, 150), rgb(206, 156, 60) })[i % 3 + 1], M.Fabric)
+		s.reserve(x, z, 14)
+	end
 	s.scatter(60, 5, 0.25, 0.92, function(p)
 		SeaProps.cactus(d, p, rng:NextNumber(0.8, 1.6))
 	end)
@@ -213,16 +251,16 @@ STYLE.Neve = function(s: Site)
 	for i, p in ipairs({ { -36, -8, 0.4 }, { 34, 4, -0.4 }, { -6, -40, 0 } }) do
 		Kit.house(d, s.face(land.X + p[1], land.Z + p[2], land.X, land.Z + 12), { w = 18, d = 14, floors = if i == 3 then 2 else 1, wall = rgb(150, 112, 82), roof = snow, trim = rgb(226, 234, 250), cloth = rgb(52, 92, 150) })
 	end
-	local lake = Kit.disc(d, "FrozenLake", 0.3, 66, CF(s.at(90, 230) + V(0, 0.3, 0)), rgb(176, 226, 250), M.Ice)
+	local lake = Kit.disc(d, "FrozenLake", 0.3, 66, CF(s.at(90 * K, 230 * K) + V(0, 0.3, 0)), rgb(176, 226, 250), M.Ice)
 	lake.Reflectance = 0.2
-	Kit.pagoda(d, s.face(-120, 200, 0, 260), 4, 10, rgb(232, 232, 244), rgb(70, 92, 140), snow, rgb(206, 220, 244), rgb(255, 206, 130))
-	s.reserve(-120, 200, 24)
+	Kit.pagoda(d, s.face(-120 * K, 200 * K, 0, 260 * K), 4, 10, rgb(232, 232, 244), rgb(70, 92, 140), snow, rgb(206, 220, 244), rgb(255, 206, 130))
+	s.reserve(-120 * K, 200 * K, 24)
 	for i = 0, 6 do -- coroa de gelo em volta do pico
 		local a = i / 7 * math.pi * 2
-		Kit.crystal(d, s.at(40 + math.cos(a) * 150, -110 + math.sin(a) * 150), ice, 3.2)
+		Kit.crystal(d, s.at(40 * K + math.cos(a) * 150 * K, -110 * K + math.sin(a) * 150 * K), ice, 4)
 	end
-	Props.camp(d, s.face(190, 160, 150, 130), rgb(70, 110, 160))
-	s.reserve(190, 160, 18)
+	Props.camp(d, s.face(190 * K, 160 * K, 150 * K, 130 * K), rgb(70, 110, 160))
+	s.reserve(190 * K, 160 * K, 18)
 	s.scatter(96, 8, 0.4, 0.92, function(p)
 		SeaProps.snowPine(d, p, rng:NextNumber(1.3, 2.4), if rng:NextNumber() < 0.5 then rgb(66, 128, 118) else rgb(84, 146, 128))
 	end)
@@ -238,7 +276,7 @@ end
 STYLE.Forte = function(s: Site)
 	local d, land, isle = s.deco, s.land, s.isle
 	local wall, navy, gold = rgb(222, 222, 228), rgb(44, 70, 124), rgb(236, 186, 70)
-	local cx, cz, h = 55, 45, 84
+	local cx, cz, h = 55 * K, 45 * K, 84
 	local base = s.at(cx, cz)
 	-- a frente da muralha olha para o cais
 	local turn = CF(base) * CFrame.Angles(0, -math.atan2(land.Z - cz, land.X - cx) - math.rad(90), 0)
@@ -266,12 +304,18 @@ STYLE.Forte = function(s: Site)
 		end
 	end
 	Kit.castle(d, CFrame.lookAt(spot(0, 44), spot(0, 0)), wall, navy, rgb(255, 206, 120))
-	Kit.disc(d, "ParadeRing", 0.6, 66, CF(s.at(35, 25)), gold, M.Metal)
-	Kit.disc(d, "ParadeGround", 0.7, 62, CF(s.at(35, 25)), rgb(196, 200, 212), M.Marble)
+	Kit.disc(d, "ParadeRing", 0.6, 66, CF(s.at(35 * K, 25 * K)), gold, M.Metal)
+	Kit.disc(d, "ParadeGround", 0.7, 62, CF(s.at(35 * K, 25 * K)), rgb(196, 200, 212), M.Marble)
 	for i = 0, 3 do
 		Kit.house(d, CFrame.lookAt(spot(if i % 2 == 0 then -64 else 64, -44 + (i // 2) * 44), spot(0, -44 + (i // 2) * 44)), { w = 20, d = 13, floors = 1, wall = wall, roof = navy, trim = gold, cloth = navy })
 	end
 	s.reserve(cx, cz, h * 1.45)
+	for i = 0, 5 do -- vila dos marinheiros do lado de fora
+		local a = math.atan2(land.Z - cz, land.X - cx) + math.pi + (i - 2.5) * 0.3
+		local x, z = cx + math.cos(a) * 158, cz + math.sin(a) * 158
+		Kit.house(d, s.face(x, z, cx, cz), { w = 18, d = 13, floors = 1 + i % 2, wall = wall, roof = navy, trim = gold, cloth = navy })
+		s.reserve(x, z, 16)
+	end
 	local a = math.rad(isle.Dock + 34)
 	local r = SeaTerrain.shore(isle, a) - 34
 	SeaProps.lighthouse(d, s.at(math.cos(a) * r, math.sin(a) * r))
@@ -304,22 +348,26 @@ STYLE.Ceu = function(s: Site)
 	s.reserve(land.X, land.Z, 34)
 	for i = 0, 9 do
 		local a = i * 0.7 + 1.4
-		local r = 40 + (i % 3) * 26
+		local r = (40 + (i % 3) * 26) * K
 		local x, z = math.cos(a) * r, math.sin(a) * r
 		Kit.crystal(d, V(c.X + x, SeaTerrain.height(isle, x, z) - 0.5, c.Z + z), glow, 1.6 + i % 3 * 0.7)
 	end
 	-- em cima: palácio, colunata e jardins
-	Kit.pagoda(d, s.face(10, -90, land.X, land.Z), 6, 16, marble, gold, rgb(120, 170, 226), gold, rgb(255, 226, 160))
-	Wonders.halo(d, CF(s.at(10, -140) + V(0, 62, 0)), 52, rgb(255, 230, 160))
+	Kit.pagoda(d, s.face(10 * K, -90 * K, land.X, land.Z), 6, 16, marble, gold, rgb(120, 170, 226), gold, rgb(255, 226, 160))
+	Wonders.halo(d, CF(s.at(10 * K, -90 * K - 50) + V(0, 62, 0)), 52, rgb(255, 230, 160))
 	for i = 0, 11 do
 		local a = i / 12 * math.pi * 2
-		Kit.column(d, s.at(10 + math.cos(a) * 42, -90 + math.sin(a) * 42), 20, marble, gold, i == 5)
+		Kit.column(d, s.at(10 * K + math.cos(a) * 42, -90 * K + math.sin(a) * 42), 20, marble, gold, i == 5)
 	end
-	s.reserve(10, -90, 48)
-	Wonders.greatSakura(d, s.at(-60, 140) - V(0, 1, 0), 2.2, rgb(120, 190, 100), rgb(150, 144, 156), pink)
-	s.reserve(-60, 140, 40)
-	Kit.pond(d, s.at(120, 90) + V(0, 0.4, 0), 14, V(1, 0, 0), 18)
-	s.reserve(120, 90, 22)
+	s.reserve(10 * K, -90 * K, 48)
+	Wonders.greatSakura(d, s.at(-60 * K, 140 * K) - V(0, 1, 0), 2.2, rgb(120, 190, 100), rgb(150, 144, 156), pink)
+	s.reserve(-60 * K, 140 * K, 40)
+	Kit.pond(d, s.at(120 * K, 90 * K) + V(0, 0.4, 0), 14, V(1, 0, 0), 18)
+	s.reserve(120 * K, 90 * K, 22)
+	for i, p in ipairs({ { -150, -90 }, { 160, 10 }, { -170, 50 } }) do -- pagodes menores com lampiões
+		Kit.pagoda(d, s.face(p[1] * K, p[2] * K, 0, 0), 3, 9, marble, gold, if i == 2 then pink else rgb(120, 170, 226), gold, rgb(255, 226, 160))
+		s.reserve(p[1] * K, p[2] * K, 22)
+	end
 	s.scatter(38, 8, 0.2, 0.86, function(p)
 		Kit.tree(d, p, rng:NextNumber(1.1, 1.8), if rng:NextNumber() < 0.55 then pink else rgb(255, 236, 200), rgb(196, 170, 160), pink)
 	end)
@@ -331,7 +379,7 @@ STYLE.Ceu = function(s: Site)
 	end)
 	for i = 1, 12 do
 		local a = i / 12 * math.pi * 2
-		Wonders.cloud(d, V(c.X + math.cos(a) * 340, WATER + 130 + (i % 4) * 16, c.Z + math.sin(a) * 340), 1 + (i % 3) * 0.3, rgb(255, 250, 246))
+		Wonders.cloud(d, V(c.X + math.cos(a) * 340 * K, WATER + 130 + (i % 4) * 16, c.Z + math.sin(a) * 340 * K), 1 + (i % 3) * 0.3, rgb(255, 250, 246))
 	end
 end
 
@@ -347,17 +395,17 @@ STYLE.Magma = function(s: Site)
 		Wonders.cloud(d, V(isle.Center.X + peak.X + i * i * 9 + (i % 2) * 14, rim + 52 + i * 40, isle.Center.Z + peak.Z + i * 12 - (i % 2) * 20), 1 + i * 0.34, Kit.shade(rgb(112, 84, 92), i * 0.1))
 	end
 	-- forja
-	Kit.house(d, s.face(-190, -120, land.X, land.Z), { w = 30, d = 18, floors = 2, wall = rgb(96, 78, 84), roof = rgb(120, 36, 34), trim = rgb(236, 150, 60), cloth = rgb(150, 34, 30) })
+	Kit.house(d, s.face(-190 * K, -120 * K, land.X, land.Z), { w = 30, d = 18, floors = 2, wall = rgb(96, 78, 84), roof = rgb(120, 36, 34), trim = rgb(236, 150, 60), cloth = rgb(150, 34, 30) })
 	for side = -1, 1, 2 do
-		Kit.brazier(d, s.at(-190 + side * 22, -92))
+		Kit.brazier(d, s.at(-190 * K + side * 22, -120 * K + 28))
 		Props.weaponRack(d, s.face(land.X + side * 26, land.Z + 26, land.X, land.Z))
 		Kit.obelisk(d, s.at(land.X + 34, land.Z + side * 26), lava)
 	end
 	for i, p in ipairs({ { -150, 90 }, { -170, 0 }, { 20, 290 }, { 60, -310 } }) do
-		Props.lavaPool(d, s.at(p[1], p[2]), 9 + i)
-		s.reserve(p[1], p[2], 18)
+		Props.lavaPool(d, s.at(p[1] * K, p[2] * K), 12 + i * 2)
+		s.reserve(p[1] * K, p[2] * K, 24)
 	end
-	SeaProps.rockArch(d, CF(s.at(-20, -335)) * CFrame.Angles(0, 0.2, 0), 1.5, rock)
+	SeaProps.rockArch(d, CF(s.at(-20 * K, -335 * K)) * CFrame.Angles(0, 0.2, 0), 2, rock)
 	s.scatter(48, 6, 0.3, 0.94, function(p) -- pilares de basalto
 		for i = 0, 2 do
 			local h = rng:NextNumber(5, 17)

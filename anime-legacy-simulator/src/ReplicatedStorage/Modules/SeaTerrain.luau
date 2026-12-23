@@ -278,7 +278,7 @@ end
 export type Zone = { Id: string, Name: string, Center: Vector3, Radius: number, Kind: string } -- Kind: Main, Isle ou City
 SeaTerrain.Zones = {} :: { Zone }
 for _, island in ipairs(GameConfig.Islands) do
-	table.insert(SeaTerrain.Zones, { Id = island.Id, Name = island.Name, Center = island.Center, Radius = 170, Kind = "Main" })
+	table.insert(SeaTerrain.Zones, { Id = island.Id, Name = island.Name, Center = island.Center, Radius = island.Radius + 50, Kind = "Main" })
 end
 for _, isle in ipairs(SeaConfig.Isles) do
 	table.insert(SeaTerrain.Zones, { Id = isle.Id, Name = isle.Name, Center = isle.Center, Radius = math.max(isle.Radius, if isle.Float then isle.Float.R else 0) * 1.12, Kind = "Isle" })

@@ -23,14 +23,14 @@ for _, s in ipairs(GAME.server) do
 	SIM.runScript(s)
 end
 for _ = 1, 60 do
-	if workspace:FindFirstChild("Boats") and #workspace.Enemies:GetChildren() >= 103 then
+	if workspace:FindFirstChild("Boats") and #workspace.Enemies:GetChildren() >= 151 then
 		break
 	end
 	SIM.run(1)
 end
 local sea = workspace:FindFirstChild("Sea")
 check(sea ~= nil and #SIM.errors == 0, "o mar sobe sem erros", SIM.errors[1])
-check(#workspace.Enemies:GetChildren() == 103, "inimigos das ilhas antigas e novas", #workspace.Enemies:GetChildren())
+check(#workspace.Enemies:GetChildren() == 151, "inimigos das ilhas antigas e novas", #workspace.Enemies:GetChildren())
 
 --------------------------------------------------------------------------------
 print("TERRENO")
@@ -110,7 +110,7 @@ for _, isle in ipairs(SeaConfig.Isles) do
 	local model, dock = sea[isle.Id], sea.Docks[isle.Id]
 	local solid, loose, n = survey(model)
 	local dockSolid = survey(dock)
-	check(loose == 0 and n > 250 and n < 5200, isle.Name .. ": peças (todas presas)", n)
+	check(loose == 0 and n > 250 and n < 6200, isle.Name .. ": peças (todas presas)", n)
 	local blocked = {}
 	local function clear(p, list)
 		for _, d in ipairs(list) do

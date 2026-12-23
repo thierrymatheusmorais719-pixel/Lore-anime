@@ -13,6 +13,8 @@ local Scenery = require(ReplicatedStorage:WaitForChild("Modules"):WaitForChild("
 local Kit = require(ServerScriptService:WaitForChild("MapKit"))
 local Props = require(ServerScriptService:WaitForChild("MapProps"))
 local Wonders = require(ServerScriptService:WaitForChild("MapWonders"))
+local Districts = require(ServerScriptService:WaitForChild("MapDistricts"))
+local SeaConfig = require(ReplicatedStorage:WaitForChild("Modules"):WaitForChild("SeaConfig"))
 
 if workspace:FindFirstChild("Islands") then
 	return
@@ -26,20 +28,20 @@ type Theme = {
 	accent: Color3,
 	rock: Color3,
 	lamp: Color3,
-	radius: number,
+	core: number, -- raio do centro da ilha; dali até a beira (GameConfig.Islands.Radius) quem monta é o MapDistricts
 	enemies: number,
 }
 
 local rgb = Color3.fromRGB
 local THEMES: { [string]: Theme } = {
 	Vila = { ground = rgb(116, 188, 92), groundMat = Enum.Material.Grass, path = rgb(206, 182, 142), pathMat = Enum.Material.Cobblestone,
-		accent = rgb(255, 120, 90), rock = rgb(142, 126, 112), lamp = rgb(255, 190, 110), radius = 120, enemies = 8 },
+		accent = rgb(255, 120, 90), rock = rgb(142, 126, 112), lamp = rgb(255, 190, 110), core = 120, enemies = 8 },
 	Floresta = { ground = rgb(74, 140, 78), groundMat = Enum.Material.Grass, path = rgb(140, 112, 82), pathMat = Enum.Material.Ground,
-		accent = rgb(120, 230, 150), rock = rgb(104, 104, 104), lamp = rgb(255, 190, 110), radius = 130, enemies = 8 },
+		accent = rgb(120, 230, 150), rock = rgb(104, 104, 104), lamp = rgb(255, 190, 110), core = 130, enemies = 8 },
 	Templo = { ground = rgb(168, 196, 168), groundMat = Enum.Material.Grass, path = rgb(226, 220, 208), pathMat = Enum.Material.Limestone,
-		accent = rgb(90, 170, 255), rock = rgb(158, 162, 178), lamp = rgb(140, 210, 255), radius = 130, enemies = 6 },
+		accent = rgb(90, 170, 255), rock = rgb(158, 162, 178), lamp = rgb(140, 210, 255), core = 130, enemies = 6 },
 	Palacio = { ground = rgb(112, 88, 120), groundMat = Enum.Material.Slate, path = rgb(150, 126, 120), pathMat = Enum.Material.Slate,
-		accent = rgb(255, 170, 60), rock = rgb(74, 60, 88), lamp = rgb(255, 120, 60), radius = 150, enemies = 1 },
+		accent = rgb(255, 170, 60), rock = rgb(74, 60, 88), lamp = rgb(255, 120, 60), core = 150, enemies = 1 },
 }
 
 local islandsFolder = Instance.new("Folder")
@@ -65,12 +67,16 @@ local function label(parent: BasePart, text: string, color: Color3, height: numb
 	t.Parent = bb
 end
 
+local FALL = V(-0.62, 0, 0.785).Unit -- por onde sai o córrego da Vila
+-- lado (radianos) da cachoeira de cada ilha: ali o penhasco fica aberto
+local WATERFALL: { [string]: number } = { Vila = math.rad(131), Floresta = math.atan2(-0.515, -0.857) }
+
 for index, island in ipairs(GameConfig.Islands) do
 	local theme = THEMES[island.Id] or THEMES.Vila
 	local center = island.Center
 	local model = Instance.new("Model")
 	model.Name = island.Id
-	local r = theme.radius
+	local r, big = theme.core, island.Radius
 	local deco = Instance.new("Folder")
 	deco.Name = "Decoration"
 	deco.Parent = model
@@ -78,11 +84,10 @@ for index, island in ipairs(GameConfig.Islands) do
 	----------------------------------------------------------------------------
 	-- CHÃO: topo, terra, base, penhascos e caminho de pedras
 	----------------------------------------------------------------------------
-	Kit.disc(model, "Ground", 4, r * 2, CF(center - V(0, 4, 0)), theme.ground, theme.groundMat)
-	Kit.disc(model, "Dirt", 16, r * 2 - 6, CF(center - V(0, 20, 0)), rgb(120, 90, 60), Enum.Material.Ground)
-	Kit.disc(model, "Base", 24, r * 1.8, CF(center - V(0, 42, 0)), theme.rock, Enum.Material.Rock)
-	local FALL = V(-0.62, 0, 0.785).Unit -- por onde sai o córrego da Vila
-	Kit.cliffs(deco, center, r, theme.ground, theme.groundMat, theme.rock, if island.Id == "Vila" then math.atan2(FALL.Z, FALL.X) else nil)
+	Kit.disc(model, "Ground", 4, big * 2, CF(center - V(0, 4, 0)), theme.ground, theme.groundMat)
+	Kit.disc(model, "Dirt", 16, big * 2 - 6, CF(center - V(0, 20, 0)), rgb(120, 90, 60), Enum.Material.Ground)
+	Kit.disc(model, "Base", 24, big * 1.94, CF(center - V(0, 42, 0)), theme.rock, Enum.Material.Rock)
+	Kit.cliffs(deco, center, big, theme.ground, theme.groundMat, theme.rock, WATERFALL[island.Id])
 
 	Kit.block(model, "Path", V(r * 1.7, 0.2, 13), CF(center + V(0, 0.1, 0)), Kit.shade(theme.path, -0.25), theme.pathMat)
 	local x = -r * 0.84
@@ -100,7 +105,7 @@ for index, island in ipairs(GameConfig.Islands) do
 		x += w
 	end
 
-	Wonders.groundPatches(deco, center, r, theme.ground, theme.groundMat, 26)
+	Wonders.groundPatches(deco, center, big, theme.ground, theme.groundMat, math.floor(big * 0.24))
 
 	-- Spawn: a peça é invisível; quem aparece é a plataforma redonda
 	local spawnCf = CF(center + V(-r * 0.7, 0.5, 0))
@@ -133,6 +138,12 @@ for index, island in ipairs(GameConfig.Islands) do
 			break
 		end
 	end
+	local function enemyAt(pos: Vector3)
+		local sp = Kit.ghost(Kit.block(enemyFolder, "Spawn" .. #enemyFolder:GetChildren() + 1, V(4, 1, 4), CF(pos), theme.accent, Enum.Material.SmoothPlastic))
+		sp.Transparency = 1
+		sp.CastShadow = false
+		sp:SetAttribute("EnemyId", enemyId)
+	end
 	if enemyId then
 		for i = 1, theme.enemies do
 			local pos: Vector3
@@ -142,10 +153,7 @@ for index, island in ipairs(GameConfig.Islands) do
 				local a = (i - 1) / theme.enemies * math.pi * 2
 				pos = center + Vector3.new(r * 0.2 + math.cos(a) * r * 0.3, 0.5, math.sin(a) * r * 0.35)
 			end
-			local sp = Kit.ghost(Kit.block(enemyFolder, "Spawn" .. i, V(4, 1, 4), CF(pos), theme.accent, Enum.Material.SmoothPlastic))
-			sp.Transparency = 1
-			sp.CastShadow = false
-			sp:SetAttribute("EnemyId", enemyId)
+			enemyAt(pos)
 		end
 	end
 
@@ -161,7 +169,7 @@ for index, island in ipairs(GameConfig.Islands) do
 	-- LUGARES LIVRES: nada nasce no caminho, na área de luta nem em cima de outra coisa
 	----------------------------------------------------------------------------
 	local taken: { { x: number, z: number, r: number } } = {}
-	local function reserve(px: number, pz: number, radius: number)
+	local function reserve(px: number, pz: number, radius: number): ()
 		table.insert(taken, { x = px, z = pz, r = radius })
 	end
 	local function isFree(px: number, pz: number, radius: number): boolean
@@ -232,8 +240,8 @@ for index, island in ipairs(GameConfig.Islands) do
 		local leaf, pinks = rgb(98, 176, 78), { rgb(255, 160, 200), rgb(255, 184, 214), rgb(246, 140, 188) }
 		local bark = rgb(98, 66, 58)
 		-- montanhas ao fundo do arquipélago
-		Wonders.seaTorii(deco, CF(center + V(-250, -36, 0)) * CFrame.Angles(0, math.rad(90), 0), 3.4)
-		Wonders.greatSakura(deco, center + V(-20, 4, -235), 3.6, theme.ground, theme.rock, pinks[1])
+		Wonders.seaTorii(deco, CF(center + V(-big - 130, -36, 0)) * CFrame.Angles(0, math.rad(90), 0), 3.4)
+		Wonders.greatSakura(deco, center + V(-20, 4, -big - 125), 3.6, theme.ground, theme.rock, pinks[1])
 		-- casas em volta da praça
 		local blue, red, green = rgb(66, 92, 140), rgb(176, 66, 58), rgb(70, 120, 104)
 		for _, h in ipairs({ { -74, -48, 18, 14, 1, red }, { -47, -76, 20, 15, 2, blue }, { -8, -87, 20, 14, 1, green }, { 32, -88, 18, 14, 2, red } }) do
@@ -271,7 +279,16 @@ for index, island in ipairs(GameConfig.Islands) do
 		Kit.torii(deco, CF(center + V(-r * 0.55, 0, 0)) * CFrame.Angles(0, math.rad(90), 0), rgb(212, 58, 46))
 		-- lago com ponte e cachoeira
 		local pond = V(-60, 0, 58)
-		Kit.pond(deco, center + pond, 15, FALL, 42)
+		Kit.pond(deco, center + pond, 15, FALL, 108, true) -- o córrego segue até o lago grande...
+		local lake = pond + FALL * 140
+		Kit.pond(deco, center + lake, 34, FALL, math.sqrt(big * big - lake.Magnitude ^ 2 + lake:Dot(FALL) ^ 2) - lake:Dot(FALL)) -- ...e de lá cai no mar
+		Kit.bridge(deco, CF(center + pond + FALL * 86) * CFrame.lookAt(Vector3.zero, V(-FALL.Z, 0, FALL.X)).Rotation, 24, 7, rgb(206, 62, 50))
+		reserve(lake.X, lake.Z, 41)
+		for t = 30, 260, 12 do
+			if t < 100 or t > 176 then
+				reserve(pond.X + FALL.X * t, pond.Z + FALL.Z * t, 8)
+			end
+		end
 		Kit.bridge(deco, CF(center + pond + FALL * 5) * CFrame.lookAt(Vector3.zero, V(-FALL.Z, 0, FALL.X)).Rotation, 37, 6, rgb(206, 62, 50))
 		reserve(pond.X, pond.Z, 20)
 		reserve(pond.X + FALL.X * 26, pond.Z + FALL.Z * 26, 12)
@@ -306,8 +323,8 @@ for index, island in ipairs(GameConfig.Islands) do
 		Props.crane(deco, facing(-50, 71, -60, 58))
 		Props.crane(deco, facing(-54, 74, -66, 70))
 		reserve(-52, 73, 4)
-		Props.boat(deco, CF(center + V(-190, -34, 90)) * CFrame.Angles(0, 0.7, 0), red)
-		Props.boat(deco, CF(center + V(90, -34, 205)) * CFrame.Angles(0, -1.1, 0), blue)
+		Props.boat(deco, CF(center + V(-big - 60, -34, 110)) * CFrame.Angles(0, 0.7, 0), red)
+		Props.boat(deco, CF(center + V(190, -34, big + 40)) * CFrame.Angles(0, -1.1, 0), blue)
 		Props.fence(deco, center + V(-90, 0, -58), center + V(-68, 0, -82))
 		Props.fence(deco, center + V(12, 0, -104), center + V(46, 0, -102))
 		-- árvores e morros
@@ -646,15 +663,29 @@ for index, island in ipairs(GameConfig.Islands) do
 		Kit.motes(deco, arena + V(0, 8, 0), V(100, 14, 100), rgb(255, 130, 50), 18, 2)
 	end
 
+	-- bairros novos, do centro até a beira
+	local dock = 180
+	for _, spot in ipairs(SeaConfig.CliffDocks) do
+		dock = if spot.Id == island.Id then spot.Dock else dock
+	end
+	Districts.build(island.Id, {
+		deco = deco, center = center, core = r, big = big, ground = theme.ground, groundMat = theme.groundMat, path = theme.path, pathMat = theme.pathMat,
+		rock = theme.rock, lamp = theme.lamp, hills = {}, reserve = reserve, dock = math.rad(dock),
+		enemy = function(px: number, pz: number)
+			enemyAt(center + V(px, 0.5, pz))
+		end,
+	}, taken)
+	model:SetAttribute("LodRange", big + 120)
+
 	-- rochedos no mar e pedras flutuantes em volta
 	for i = 1, 3 do
 		local a = i * 2.1 + index + (if index == 1 then 0.75 else 0) -- na Vila, desvia do torii do mar
 		local dir = V(math.cos(a), 0, math.sin(a))
-		Kit.seaStack(deco, center + dir * (r + 95 + i * 22) - V(0, 38, 0), rng:NextNumber(0.8, 1.4), theme.rock, theme.ground, if island.Id == "Palacio" then rgb(150, 40, 54) else rgb(56, 124, 82))
+		Kit.seaStack(deco, center + dir * (big + 95 + i * 22) - V(0, 38, 0), rng:NextNumber(0.8, 1.4), theme.rock, theme.ground, if island.Id == "Palacio" then rgb(150, 40, 54) else rgb(56, 124, 82))
 	end
 	for i = 1, 5 do
 		local a = i * 1.26 + index * 0.7
-		local p = center + V(math.cos(a), 0, math.sin(a)) * (r + rng:NextNumber(26, 60)) + V(0, rng:NextNumber(10, 34), 0)
+		local p = center + V(math.cos(a), 0, math.sin(a)) * (big + rng:NextNumber(26, 60)) + V(0, rng:NextNumber(10, 34), 0)
 		local s = rng:NextNumber(4, 8)
 		Kit.pyramid(deco, "FloatingRock", CF(p) * CFrame.Angles(math.pi, a, 0), s, s * 1.7, theme.rock, Enum.Material.Rock)
 		Kit.pyramid(deco, "FloatingRock", CF(p) * CFrame.Angles(math.pi, a + math.pi / 4, 0), s * 0.92, s * 1.3, Kit.shade(theme.rock, 0.08), Enum.Material.Rock)
@@ -666,7 +697,7 @@ for index, island in ipairs(GameConfig.Islands) do
 	local cloudColor = Scenery.Moods[island.Id] and Scenery.Moods[island.Id].Cloud or rgb(255, 255, 255)
 	for i = 1, 7 do
 		local a = i * 0.9 + index * 0.4
-		local far = rng:NextNumber(300, 520)
+		local far = big + rng:NextNumber(150, 420)
 		Wonders.cloud(deco, center + V(math.cos(a) * far, rng:NextNumber(70, 170), math.sin(a) * far), rng:NextNumber(0.9, 1.9), cloudColor)
 	end
 

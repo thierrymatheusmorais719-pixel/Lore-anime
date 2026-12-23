@@ -74,15 +74,15 @@ function SeaProps.palm(parent: Instance, pos: Vector3, s: number)
 	local lean, turn = rng:NextNumber(2, 5) * s, rng:NextNumber(0, 6.28)
 	local dir = V(math.cos(turn), 0, math.sin(turn))
 	local last = pos - V(0, 1, 0)
-	for i = 1, 5 do
-		local t = i / 5
+	for i = 1, 3 do
+		local t = i / 3
 		local p = pos + V(0, 17 * s * t, 0) + dir * lean * t * t
 		Kit.limb(m, "PalmTrunk", last, p, (2 - t * 0.8) * s, Kit.shade(rgb(158, 122, 84), if i % 2 == 0 then -0.08 else 0.06), M.Wood)
 		last = p
 	end
 	local green = Kit.shade(rgb(72, 158, 74), rng:NextNumber(-0.1, 0.12))
-	for i = 1, 8 do
-		local a = i / 8 * math.pi * 2 + turn
+	for i = 1, 7 do
+		local a = i / 7 * math.pi * 2 + turn
 		local out = V(math.cos(a), 0, math.sin(a))
 		local mid = last + out * 4.6 * s + V(0, 1.7 * s, 0)
 		local tip = mid + out * 4.4 * s - V(0, (3.2 + i % 2) * s, 0)
@@ -92,7 +92,7 @@ function SeaProps.palm(parent: Instance, pos: Vector3, s: number)
 			Kit.ghost(leaf)
 		end
 	end
-	for i = 0, 2 do
+	for i = 0, 1 do
 		local nut = Kit.block(m, "Coconut", V(1.2, 1.2, 1.2) * s, CF(last + V(math.cos(i * 2.1) * s, -0.8 * s, math.sin(i * 2.1) * s)), rgb(110, 76, 48), M.Wood)
 		nut.Shape = Enum.PartType.Ball
 	end
