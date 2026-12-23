@@ -458,10 +458,10 @@ local function exportScene(name)
 						num(acc.X), num(acc.Y), num(acc.Z), num(dsc.LightEmission or 0)))
 				end
 			end
-			local tree = showcase and dsc.Parent and string.find(dsc.Parent.Name, "Tree") -- na vitrine, nada tampa a câmera
-			if dsc:IsA("BasePart") and (dsc.Transparency or 0) < 1 and not tree then
+			local tree = (showcase or name:sub(1, 4) == "inf_") and dsc.Parent and string.find(dsc.Parent.Name, "Tree") -- na vitrine, nada tampa a câmera
+			if dsc:IsA("BasePart") and (dsc.Transparency or 0) < 1 and (dsc.LocalTransparencyModifier or 0) < 1 and not tree then
 				table.insert(parts, partJson(dsc))
-			elseif dsc.ClassName == "BillboardGui" then
+			elseif dsc.ClassName == "BillboardGui" and dsc.Enabled ~= false then
 				local adornee = dsc.Adornee or dsc.Parent
 				if adornee and adornee:IsA("Model") then
 					adornee = adornee.PrimaryPart
@@ -603,6 +603,37 @@ frames(16)
 exportScene("despertar")
 frames(200)
 showcase = false
+
+-- 6) kit do Infinito Celeste, com o jogador e os bandidos
+local VfxI = require(RS.Modules.VfxInfinito)
+DM.givePower(lp, "InfinitoCeleste")
+DM.equipPower(lp, "InfinitoCeleste")
+lp.Character:PivotTo(CFrame.lookAt(here, here + Vector3.new(1, 0, 0)))
+local infinite = GameConfig.getPower("InfinitoCeleste")
+VfxI.barrier(here, Vector3.new(1, 0.1, 0), 8, true)
+frames(14)
+exportScene("inf_veu")
+frames(200)
+VfxI.pull(here + Vector3.new(15, 0, 0), infinite.SkillRadius, 0.8)
+frames(34)
+exportScene("inf_azul")
+frames(200)
+VfxI.repel(here, Vector3.new(34, 0, 0), 15, 0.4, 110)
+frames(36)
+exportScene("inf_vermelho")
+frames(12)
+exportScene("inf_vermelho_boom")
+frames(200)
+VfxI.merge(here, Vector3.new(1, 0, 0), 95, 13, 1.1, 110)
+frames(38)
+exportScene("inf_fusao")
+frames(56)
+exportScene("inf_roxo")
+frames(400)
+VfxI.domain("previa", here, Vector3.new(1, 0, 0), 46, 8)
+frames(150)
+exportScene("inf_dominio")
+frames(700)
 
 -- 4) visão geral das ilhas (sem HUD)
 exportScene("mapa")

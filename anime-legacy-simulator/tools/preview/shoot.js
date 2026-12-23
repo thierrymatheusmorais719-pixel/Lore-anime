@@ -22,6 +22,13 @@ const shots = [
     [`vfx_raio_${id}`, `raio_${id}`, 'pos=8,14,-44&look=30,3,0&fov=66&shadow=90', null]]),
   ['vfx_golpe', 'golpe', 'pos=2,2,-11&look=4,0,0&fov=55&shadow=40', null],
   ['vfx_despertar', 'despertar', 'pos=2,12,-42&look=0,11,0&fov=66&shadow=60', null],
+  ['inf_1_veu', 'inf_veu', 'pos=-7,3,-13&look=5,0,0&fov=55&shadow=40', null],
+  ['inf_2_azul', 'inf_azul', 'pos=-14,9,-24&look=13,3,0&fov=60&shadow=60', null],
+  ['inf_3_vermelho', 'inf_vermelho', 'pos=6,8,-28&look=17,2,0&fov=60&shadow=60', null],
+  ['inf_4_explosao', 'inf_vermelho_boom', 'pos=8,12,-38&look=30,3,0&fov=60&shadow=80', null],
+  ['inf_5_fusao', 'inf_fusao', 'pos=-14,6,-9&look=8,2,1&fov=60&shadow=40', null],
+  ['inf_6_roxo', 'inf_roxo', 'pos=4,16,-44&look=44,2,0&fov=66&shadow=110', null],
+  ['inf_7_dominio', 'inf_dominio', 'pos=-17,5,5&look=20,9,-1&fov=74&shadow=60', null],
 ].filter(s => !process.argv[4] || new RegExp(process.argv[4]).test(s[0]));
 (async () => {
   const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });

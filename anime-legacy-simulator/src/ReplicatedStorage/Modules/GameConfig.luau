@@ -28,6 +28,29 @@ export type Power = {
 	UltimateDamageMultiplier: number, -- dano = dano do golpe x este valor
 	UltimateLength: number, -- alcance do raio (studs)
 	UltimateWidth: number, -- largura do raio (studs)
+	-- só para poderes especiais (opcionais)
+	InfinityRadius: number?, -- Véu Infinito: nada chega mais perto que isso (studs)
+	Pull: { Ahead: number, Time: number }?, -- a Skill puxa os inimigos para um ponto à frente
+	Projectile: { Charge: number, Speed: number }?, -- o Golpe Final carrega e depois viaja
+	Techniques: { Technique }?, -- golpes extras, cada um com a sua tecla
+}
+
+export type Technique = {
+	Id: string,
+	Name: string,
+	Label: string, -- texto curto do botão
+	Key: Enum.KeyCode,
+	Kind: "Repel" | "Domain",
+	Color: Color3,
+	Cooldown: number,
+	DamageMultiplier: number, -- Repel: na explosão; Domain: em cada pulso
+	Radius: number,
+	Range: number, -- Repel: alcance da esfera
+	Speed: number, -- Repel: studs por segundo
+	Charge: number, -- Repel: segundos até disparar
+	Push: number, -- Repel: studs que os inimigos são jogados
+	Duration: number, -- Domain
+	TickInterval: number, -- Domain: segundos entre pulsos de dano
 }
 
 export type Enemy = {
@@ -88,7 +111,7 @@ GameConfig.Powers = {
 		Id = "AuraIniciante",
 		Name = "Aura Iniciante",
 		Rarity = "Comum",
-		Chance = 59.5,
+		Chance = 59.3,
 		KiMultiplier = 1.0,
 		AuraColor = Color3.fromRGB(235, 235, 235),
 		SkillName = "Explosão de Ki",
@@ -192,10 +215,41 @@ GameConfig.Powers = {
 		UltimateLength = 90,
 		UltimateWidth = 13,
 	},
+	{
+		Id = "InfinitoCeleste",
+		Name = "Infinito Celeste",
+		Rarity = "Secreto",
+		Chance = 0.2,
+		KiMultiplier = 15.0,
+		AuraColor = Color3.fromRGB(70, 170, 255),
+		SkillName = "Atração Azul",
+		SkillCooldown = 5,
+		SkillDamageMultiplier = 14,
+		SkillRadius = 28,
+		SecondaryColor = Color3.fromRGB(170, 80, 255),
+		UltimateName = "Singularidade Violeta",
+		UltimateCooldown = 22,
+		UltimateDamageMultiplier = 40,
+		UltimateLength = 95,
+		UltimateWidth = 13,
+		InfinityRadius = 8,
+		Pull = { Ahead = 15, Time = 0.8 },
+		Projectile = { Charge = 1.1, Speed = 110 },
+		Techniques = {
+			{ Id = "Repulsao", Name = "Repulsão Vermelha", Label = "Repulsão", Key = Enum.KeyCode.X, Kind = "Repel", Color = Color3.fromRGB(230, 45, 60), Cooldown = 7,
+				DamageMultiplier = 18, Radius = 15, Range = 55, Speed = 110, Charge = 0.4, Push = 24, Duration = 0, TickInterval = 0 },
+			{ Id = "Dominio", Name = "Domínio: Cosmos Sem Fim", Label = "Domínio", Key = Enum.KeyCode.G, Kind = "Domain", Color = Color3.fromRGB(110, 50, 200), Cooldown = 60,
+				DamageMultiplier = 4, Radius = 46, Range = 0, Speed = 0, Charge = 0, Push = 0, Duration = 8, TickInterval = 0.5 },
+		} :: { Technique },
+	},
 } :: { Power }
 
 -- Poder dado a todo jogador novo (precisa existir em Powers).
 GameConfig.DefaultPowerId = "AuraIniciante"
+
+-- Só dentro do Roblox Studio: quem entra no teste já recebe este poder. No jogo publicado não faz nada.
+-- Deixe "" para testar como um jogador novo.
+GameConfig.StudioTestPower = "InfinitoCeleste"
 
 --------------------------------------------------------------------------------
 -- ILHAS (desbloqueadas por Rebirths + Ienes). A primeira é sempre liberada.
@@ -478,6 +532,11 @@ function GameConfig.validate(): { string }
 		end
 		if p.UltimateCooldown <= 0 or p.UltimateLength <= 0 or p.UltimateWidth <= 0 then
 			table.insert(problems, "Poder " .. p.Id .. " com golpe final inválido")
+		end
+		for _, t in ipairs(p.Techniques or {}) do
+			if t.Cooldown <= 0 or t.Radius <= 0 or (t.Kind == "Repel" and t.Speed <= 0) or (t.Kind == "Domain" and (t.Duration <= 0 or t.TickInterval <= 0)) then
+				table.insert(problems, "Poder " .. p.Id .. " com técnica inválida: " .. t.Id)
+			end
 		end
 		if p.SkillCooldown <= 0 then
 			table.insert(problems, "Poder " .. p.Id .. " com SkillCooldown <= 0")

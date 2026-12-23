@@ -20,17 +20,17 @@ Sistemas de combate (tudo decidido no servidor):
 - **Boss:**
   - marca um círculo vermelho no chão e, 1,4 s depois, dá uma pancada que empurra quem estiver dentro;
   - abaixo de 50% de vida, fica enfurecido: pega fogo, anda mais rápido e ataca mais vezes.
-- **Poder Secreto (0,5%):** "Vazio Celeste".
+- **Poderes Secretos:** "Vazio Celeste" (0,5%) e "Infinito Celeste" (0,2%).
 
 > **Status:** as 4 partes estão escritas. **Nada disto foi aberto no Roblox Studio ainda.** O código foi
 > conferido fora do Roblox de três jeitos:
 > - o analisador oficial do Luau;
 > - uma checagem de nomes de classes, propriedades e Enums contra o dump oficial da API do Roblox;
-> - 119 cenários do jogo e 28 das skins, rodando os scripts reais num simulador (veja "Testes fora do Studio").
+> - mais de 180 checagens (jogo, skins e poder Infinito Celeste), rodando os scripts reais num simulador (veja "Testes fora do Studio").
 >
 > As imagens em [`preview/`](preview) foram geradas por esse simulador e desenhadas com three.js. **Não são
-> capturas do Roblox:** a luz, os materiais e o avatar são aproximações. Os inimigos aparecem nelas com a roupa de
-> reserva, feita de peças, porque o simulador não baixa itens do catálogo.
+> capturas do Roblox:** a luz, os materiais e o avatar são aproximações. Os personagens aparecem nelas
+> como **bonecos cinza** porque o simulador não baixa roupa, cabelo nem rosto do catálogo do Roblox.
 
 Entrega em partes:
 - **Parte 1 e Parte 2:** arquitetura e ModuleScripts de configuração.
@@ -66,7 +66,9 @@ Workspace
 ReplicatedStorage
 ├── Modules                      (Folder)
 │   ├── GameConfig               (ModuleScript — Parte 2)
-│   └── NumberFormat             (ModuleScript — Parte 2)
+│   ├── NumberFormat             (ModuleScript — Parte 2)
+│   ├── Vfx                      (ModuleScript — efeitos de todos os poderes)
+│   └── VfxInfinito              (ModuleScript — esferas, véu e domínio do Infinito Celeste)
 └── Remotes                      (Folder — ver 1.2)
 
 ServerStorage
@@ -76,14 +78,14 @@ ServerScriptService
 ├── DataManager                  (ModuleScript — Parte 3)
 ├── CombatAndTrainServer         (Script — Parte 3)
 ├── GachaAndRebirthServer        (Script — Parte 3)
-├── EnemySkin                    (ModuleScript — monta os inimigos R6 com itens do catálogo)
+├── EnemySkin                    (ModuleScript — monta os inimigos R15 com itens do catálogo e toca as animações oficiais)
 ├── LightingSetup                (Script — opcional: céu de fim de tarde, Bloom, SunRays, nuvens e oceano de Terrain)
 └── MapBuilder                   (Script — opcional: monta as 4 ilhas se Workspace.Islands não existir)
 
 StarterPlayer
 └── StarterPlayerScripts
     ├── ClientController         (LocalScript — Parte 4)
-    └── EnemyAnimator            (LocalScript — anima os inimigos: respiração, passada, pancada do boss)
+    └── EnemyFace                (LocalScript — rosto dos inimigos: piscar, olhar em volta, raiva)
 
 StarterGui
 └── MainHUD                      (ScreenGui — montagem na Parte 4)
@@ -96,6 +98,7 @@ StarterGui
 | `TrainRequest` | RemoteEvent | cliente → servidor | (nenhum) | um treino manual de Ki |
 | `AttackRequest` | RemoteEvent | cliente → servidor | `enemy: Model` | golpe num inimigo |
 | `SkillRequest` | RemoteEvent | cliente → servidor | (nenhum) | Skill do poder equipado (dano em área em volta do jogador) |
+| `TechniqueRequest` | RemoteEvent | cliente → servidor | `techniqueId: string, direction: Vector3` | técnica extra do poder equipado (X e G) |
 | `SetAutoTrain` | RemoteEvent | cliente → servidor | `enabled: boolean` | liga/desliga o Auto-Train |
 | `SetAutoFarm` | RemoteEvent | cliente → servidor | `enabled: boolean` | liga/desliga o Auto-Farm |
 | `TeleportRequest` | RemoteEvent | cliente → servidor | `islandId: string` | viajar para uma ilha liberada |
@@ -148,23 +151,42 @@ Também é o servidor que cria o `leaderstats` (Ki, Ienes, Rebirths), com os nú
 4. Em **Workspace**, deixe `StreamingEnabled` desligado nesta base. Os inimigos e portais precisam existir no cliente
    para a mira e o Auto-Farm. Com streaming ligado, as partes longe do jogador não chegam ao cliente.
 
-### 1.5 Skins dos inimigos (R6 do Roblox)
+### 1.5 Skins dos inimigos (R15 do Roblox)
 
-O `EnemySkin` monta cada inimigo quando o jogo começa: corpo **R6** padrão do Roblox com cabelo, camisa, calça e
-acessórios do catálogo. Os jogadores usam o próprio avatar.
+O `EnemySkin` monta cada inimigo quando o jogo começa: avatar **R15** do Roblox com cabeça animada, cabelo, roupa e
+acessórios do catálogo. Parado e andando, ele usa as animações oficiais do Roblox. O `EnemyFace` faz os olhos
+piscarem. Os jogadores usam o próprio avatar.
 
 | Inimigo | Itens do catálogo |
 |---|---|
-| Bandido | [Retro Arm Bandages](https://www.roblox.com/catalog/5612088618), [Tattered Military Pants](https://www.roblox.com/catalog/13864159904), [Spiky Brown Anime Hair](https://www.roblox.com/catalog/8035045018) |
-| Ninja Renegado | [Ninja Suit 'DARKNESS'](https://www.roblox.com/catalog/6449808993), [Fully Black Pants](https://www.roblox.com/catalog/1148608872), [Black Snake Eyes Mask](https://www.roblox.com/catalog/13640654478), [Dual Sheathed Back Katanas](https://www.roblox.com/catalog/10076288934) |
-| Capitão Espiritual | [Royal White and Gold Shirt](https://www.roblox.com/catalog/11592380175), [Royal White and Gold Pants](https://www.roblox.com/catalog/11592386013), [Long Flowy Anime Hair](https://www.roblox.com/catalog/16070013526) |
-| Boss Imperador | [Red Samurai Armor](https://www.roblox.com/catalog/5972396470), [Black Samurai [-]](https://www.roblox.com/catalog/7173265928), [Super Spikey Anime Hair](https://www.roblox.com/catalog/14282300628), [Gold Emperor Crown](https://www.roblox.com/catalog/14953378270), [Red Royal Cape](https://www.roblox.com/catalog/7550747484) |
+| Bandido | [cabeça](https://www.roblox.com/catalog/96296240695607), [camisa](https://www.roblox.com/catalog/1993190167), [calça](https://www.roblox.com/catalog/1993185865), [cabelo](https://www.roblox.com/catalog/8035045018) |
+| Ninja Renegado | [cabeça](https://www.roblox.com/catalog/83905868917193), [camisa](https://www.roblox.com/catalog/5981949759), [calça](https://www.roblox.com/catalog/5839114155), [cabelo](https://www.roblox.com/catalog/11203098913), [máscara](https://www.roblox.com/catalog/5231192146), [katanas](https://www.roblox.com/catalog/10076288934) |
+| Capitão Espiritual | [cabeça](https://www.roblox.com/catalog/118500795911769), [camisa](https://www.roblox.com/catalog/101613121151124), [calça](https://www.roblox.com/catalog/97080270281766), [cabelo](https://www.roblox.com/catalog/16070013526) |
+| Boss Imperador | [cabeça](https://www.roblox.com/catalog/96378158776724), [camisa](https://www.roblox.com/catalog/12124747023), [calça](https://www.roblox.com/catalog/12124768105), [cabelo](https://www.roblox.com/catalog/14282300628), [coroa](https://www.roblox.com/catalog/14953378270), [capa](https://www.roblox.com/catalog/7550747484) |
 
 - **Trocar uma roupa:** abra o item no site do Roblox, copie o número do link e cole em `GameConfig.EnemySkins`.
-- **Item que não carregar** é ignorado, com um aviso no Output. Se o catálogo inteiro falhar, o inimigo usa uma roupa
-  de reserva feita de peças.
-- Os nomes e números vieram das páginas do catálogo numa busca. O visual de cada um no jogo **ainda não foi visto**.
+- **Item que não carregar** é ignorado, com um aviso no Output. Se o catálogo inteiro falhar, o jogo tenta de novo a
+  cada 5 segundos.
+- Os itens foram conferidos no catálogo do Roblox. O personagem montado **ainda não foi visto** no jogo.
 - Para usar um rig seu, coloque-o em `ServerStorage > EnemyTemplates` com o nome do Id (por exemplo `Bandido`).
+
+### 1.6 Poder Infinito Celeste (Secreto, 0,2%)
+
+| Tecla | Golpe | O que faz |
+|---|---|---|
+| sempre ligado | Véu Infinito | inimigos ficam lentos e param antes de encostar; a pancada do boss não empurra; bloqueia `Humanoid:TakeDamage` |
+| E | Atração Azul | puxa os inimigos para a esfera e implode |
+| X | Repulsão Vermelha | esfera que voa, explode e joga todos para longe |
+| R | Singularidade Violeta | a azul e a vermelha se juntam numa esfera roxa que atravessa tudo |
+| G | Domínio: Cosmos Sem Fim | 8 s: inimigos na cúpula não andam nem atacam e levam dano em pulsos |
+
+- Bosses não são puxados nem empurrados, mas o Domínio prende.
+- No **Studio**, quem entra no teste já recebe este poder (`GameConfig.StudioTestPower`; deixe `""` para desligar). No
+  jogo publicado, só pela roleta.
+
+| Véu | Azul | Vermelha | Roxa | Domínio |
+|---|---|---|---|---|
+| ![](preview/inf_1_veu.png) | ![](preview/inf_2_azul.png) | ![](preview/inf_4_explosao.png) | ![](preview/inf_6_roxo.png) | ![](preview/inf_7_dominio.png) |
 
 ---
 
@@ -361,7 +383,7 @@ Ferramentas em [`tools/`](tools):
 - `python3 tools/api_check.py <API-Dump.json>`: confere Enums, propriedades e métodos contra o dump da API
   ([Roblox-Client-Tracker](https://github.com/MaximumADHD/Roblox-Client-Tracker)).
 - `python3 tools/run_sim.py <luau>`: roda os scripts **reais** de `src/` num simulador com relógio virtual, com
-  DataStore em memória e física mínima. Executa os 119 cenários de [`tools/sim_scenarios.luau`](tools/sim_scenarios.luau):
+  DataStore em memória e física mínima. Executa os cenários de [`tools/sim_scenarios.luau`](tools/sim_scenarios.luau):
   - treino e autoclicker;
   - golpe de longe e alvos falsos;
   - recompensas e renascimento;
@@ -378,8 +400,10 @@ Ferramentas em [`tools/`](tools):
   - ilhas e portais;
   - salvamento, e o DataStore fora do ar;
   - a HUD do cliente.
-- `python3 tools/run_sim.py <luau> tools/sim_skins.luau`: 28 cenários das skins com um catálogo **simulado**: itens
-  pedidos, item removido, catálogo fora do ar ou travado, juntas do R6 e animação.
+- `python3 tools/run_sim.py <luau> tools/sim_skins.luau`: skins com um catálogo **simulado** (itens pedidos, item
+  removido, catálogo fora do ar ou travado), animação, rosto e efeitos que somem sozinhos.
+- `python3 tools/run_sim.py <luau> tools/sim_infinito.luau`: véu, atração, repulsão, singularidade, domínio, recargas e
+  pedidos inválidos.
 - `python3 tools/place/build_place.py <luau> <rojo>`: refaz o `AnimeLegacySimulator.rbxl` com o
   [Rojo](https://rojo.space) e confere se os scripts e o mapa dentro dele são os mesmos de `src/`. Rode depois de
   mudar qualquer script.

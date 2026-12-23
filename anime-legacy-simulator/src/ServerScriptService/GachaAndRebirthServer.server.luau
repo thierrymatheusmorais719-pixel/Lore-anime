@@ -8,6 +8,7 @@
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 
 local GameConfig = require(ReplicatedStorage:WaitForChild("Modules"):WaitForChild("GameConfig"))
 local DataManager = require(script.Parent:WaitForChild("DataManager"))
@@ -79,10 +80,10 @@ local function applyAura(player: Player)
 	emitter.Texture = "rbxasset://textures/particles/fire_main.dds" -- textura que já vem no Roblox
 	emitter.Rotation = NumberRange.new(0, 360)
 	emitter.RotSpeed = NumberRange.new(-120, 120)
-	emitter.Brightness = 2
+	emitter.Brightness = 5
 	emitter.LockedToPart = true
 	emitter.Color = ColorSequence.new(power.AuraColor, power.AuraColor:Lerp(Color3.new(1, 1, 1), 0.6))
-	emitter.LightEmission = 0.4
+	emitter.LightEmission = 1 -- a textura de fogo é escura: precisa somar luz
 	emitter.LightInfluence = 0
 	emitter.Size = NumberSequence.new({
 		NumberSequenceKeypoint.new(0, 2.2 + strength * 0.25),
@@ -140,6 +141,17 @@ local function applyAura(player: Player)
 		light.Brightness = 4
 	end
 	attachment.Parent = root
+
+	-- Véu Infinito: ForceField invisível, que bloqueia todo Humanoid:TakeDamage
+	local oldVeil = char:FindFirstChild("InfinityVeil")
+	if power.InfinityRadius and not oldVeil then
+		local veil = Instance.new("ForceField")
+		veil.Name = "InfinityVeil"
+		veil.Visible = false
+		veil.Parent = char
+	elseif oldVeil and not power.InfinityRadius then
+		oldVeil:Destroy()
+	end
 
 	local highlight = Instance.new("Highlight")
 	highlight.Name = AURA_NAME .. "Highlight"
@@ -334,6 +346,9 @@ end
 -- PERSONAGEM: aura e ilha atual ao nascer
 --------------------------------------------------------------------------------
 DataManager.onLoaded(function(player: Player)
+	if RunService:IsStudio() and DataManager.givePower(player, GameConfig.StudioTestPower) then
+		DataManager.equipPower(player, GameConfig.StudioTestPower)
+	end
 	local function onCharacter(char: Model)
 		char:WaitForChild("HumanoidRootPart", 10)
 		player:SetAttribute("CurrentIsland", GameConfig.Islands[1].Id)

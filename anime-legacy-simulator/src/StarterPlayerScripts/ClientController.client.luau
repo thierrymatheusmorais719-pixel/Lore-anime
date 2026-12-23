@@ -20,6 +20,7 @@ local Modules = ReplicatedStorage:WaitForChild("Modules")
 local GameConfig = require(Modules:WaitForChild("GameConfig"))
 local NumberFormat = require(Modules:WaitForChild("NumberFormat"))
 local Vfx = require(Modules:WaitForChild("Vfx"))
+local VfxInfinito = require(Modules:WaitForChild("VfxInfinito"))
 local Remotes = ReplicatedStorage:WaitForChild("Remotes")
 
 local player = Players.LocalPlayer
@@ -42,6 +43,7 @@ local RequestRebirth = remote("RequestRebirth") :: RemoteFunction
 local UnlockIsland = remote("UnlockIsland") :: RemoteFunction
 local AwakenRequest = remote("AwakenRequest") :: RemoteEvent
 local UltimateRequest = remote("UltimateRequest") :: RemoteEvent
+local TechniqueRequest = remote("TechniqueRequest") :: RemoteEvent
 
 --------------------------------------------------------------------------------
 -- ESTILO
@@ -365,6 +367,21 @@ end
 local awaken = awakenButton :: TextButton
 local energyFill = awaken:FindFirstChild("Fill") :: Frame
 local energyText = awaken:FindFirstChild("Text") :: TextLabel
+
+-- botões das técnicas extras, acima da energia; só aparecem com um poder que tem técnicas
+local techButtons: { TextButton } = {}
+for i = 1, 2 do
+	local existing = find("TechniqueButton" .. i) :: TextButton?
+	if existing then
+		techButtons[i] = existing
+	else
+		local b = button("TechniqueButton" .. i, "", C.gray, UDim2.fromOffset(126, 38), gui)
+		b.AnchorPoint = Vector2.new(1, 1)
+		b.Position = UDim2.new(1, i == 1 and -158 or -24, 1, -194)
+		b.Visible = false
+		techButtons[i] = b
+	end
+end
 
 -- contador de combo (direita, meio da tela)
 local comboLabel = find("ComboLabel") :: TextLabel?
@@ -717,6 +734,70 @@ local function swing()
 	end
 end
 
+-- vira o seu personagem para a direção do golpe
+local function faceTowards(dir: Vector3)
+	local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
+	local flat = Vector3.new(dir.X, 0, dir.Z)
+	if root and flat.Magnitude > 0.05 then
+		root.CFrame = CFrame.lookAt(root.Position, root.Position + flat)
+	end
+end
+
+-- golpes do poder Infinito Celeste (os números vêm do GameConfig, iguais aos do servidor)
+local function infinityEffect(who: any, mine: boolean, power: GameConfig.Power, kind: string, pos: Vector3, extra: any)
+	if kind == "Infinity" and typeof(extra) == "Vector3" then
+		VfxInfinito.barrier(pos, extra, power.InfinityRadius or 8, false)
+	elseif kind == "Pull" and power.Pull then
+		VfxInfinito.pull(pos, power.SkillRadius, power.Pull.Time)
+		if mine then
+			swing()
+			playSound("Skill", 0.7)
+			notify(power.SkillName .. "!", power.AuraColor)
+			task.delay(power.Pull.Time, function()
+				shake(1.1, 0.35)
+			end)
+		end
+	elseif kind == "Merge" and power.Projectile and typeof(extra) == "Vector3" then
+		VfxInfinito.merge(pos, extra, power.UltimateLength, power.UltimateWidth, power.Projectile.Charge, power.Projectile.Speed)
+		if mine then
+			faceTowards(extra)
+			cutIn(power.UltimateName, power.Name, power.SecondaryColor)
+			playSound("Ultimate", 0.9)
+			task.delay(power.Projectile.Charge, function()
+				swing()
+				screenFlash(power.SecondaryColor, 0.6)
+				shake(1.8, 0.9)
+			end)
+		end
+	elseif kind == "DomainEnd" then
+		VfxInfinito.endDomain(who)
+	else
+		for _, tech in ipairs(power.Techniques or {}) do
+			if tech.Id == kind and typeof(extra) == "Vector3" then
+				if tech.Kind == "Domain" then
+					VfxInfinito.domain(who, pos, extra, tech.Radius, tech.Duration)
+					if mine then
+						cutIn(tech.Name, power.Name, tech.Color)
+						playSound("Awaken", 0.9)
+						shake(1.6, 0.8)
+					end
+				else
+					VfxInfinito.repel(pos, extra, tech.Radius, tech.Charge, tech.Speed)
+					if mine then
+						faceTowards(extra)
+						swing()
+						playSound("Skill", 0.8)
+						notify(tech.Name .. "!", tech.Color)
+						task.delay(tech.Charge + extra.Magnitude / tech.Speed, function()
+							shake(1.4, 0.4)
+						end)
+					end
+				end
+			end
+		end
+	end
+end
+
 PowerEffect.OnClientEvent:Connect(function(who: any, powerId: any, kind: any, pos: any, extra: any)
 	local mine = who == player
 	local power = type(powerId) == "string" and GameConfig.getPower(powerId) or nil
@@ -777,7 +858,12 @@ PowerEffect.OnClientEvent:Connect(function(who: any, powerId: any, kind: any, po
 		if root then
 			local away = root.Position - pos
 			local flat = Vector3.new(away.X, 0, away.Z)
-			if flat.Magnitude <= radius then
+			local mineNow = GameConfig.getPower(player:GetAttribute("EquippedPower") :: any)
+			if flat.Magnitude <= radius and mineNow and mineNow.InfinityRadius then
+				-- Véu Infinito: a onda para na barreira e não empurra
+				VfxInfinito.barrier(root.Position, -flat, mineNow.InfinityRadius, true)
+				shake(0.4, 0.2)
+			elseif flat.Magnitude <= radius then
 				-- o empurrão é aplicado aqui: o cliente é dono da física do próprio personagem
 				local d = flat.Magnitude > 0.1 and flat.Unit or Vector3.new(1, 0, 0)
 				root.AssemblyLinearVelocity = d * force + Vector3.new(0, 45, 0)
@@ -790,6 +876,8 @@ PowerEffect.OnClientEvent:Connect(function(who: any, powerId: any, kind: any, po
 	elseif kind == "BossRage" and typeof(pos) == "Vector3" then
 		Vfx.bossRage(pos)
 		shake(1, 0.5)
+	elseif power and type(kind) == "string" and typeof(pos) == "Vector3" then
+		infinityEffect(who, mine, power, kind, pos, extra)
 	end
 end)
 
@@ -915,6 +1003,13 @@ local function refresh()
 			badge.BackgroundColor3 = rarity.Color
 		end
 		;(skillName :: TextLabel).Text = "E  " .. power.SkillName .. "     R  " .. power.UltimateName
+		for i, b in ipairs(techButtons) do
+			local tech = power.Techniques and power.Techniques[i]
+			b.Visible = tech ~= nil
+			if tech then
+				b.BackgroundColor3 = tech.Color
+			end
+		end
 	end
 	local cost = GameConfig.getRebirthCost(rebirths)
 	local frac = math.clamp(ki / cost, 0, 1)
@@ -953,6 +1048,14 @@ RunService.RenderStepped:Connect(function()
 	local ultTotal = (power and power.UltimateCooldown or 1) * (attr("Awakened", false) and GameConfig.Awakening.UltimateCooldownMultiplier or 1)
 	if ultShade then
 		ultShade.Size = UDim2.fromScale(1, math.clamp(ultLeft / ultTotal, 0, 1))
+	end
+	for i, tech in ipairs(power and power.Techniques or {}) do
+		local b = techButtons[i]
+		if b then
+			local wait = (attr(tech.Id .. "ReadyAt", 0) :: number) - now
+			b.Text = wait > 0 and string.format("%s  %ds", tech.Label, math.ceil(wait)) or (tech.Key.Name .. "  " .. tech.Label)
+			b.BackgroundColor3 = wait > 0 and C.gray or tech.Color
+		end
 	end
 	ult.Text = ultLeft > 0 and string.format("%d", math.ceil(ultLeft)) or "R"
 	-- energia / despertar
@@ -1054,6 +1157,21 @@ local function useSkill()
 	pop(skill, 0.25)
 end
 
+local function useTechnique(index: number)
+	local power = GameConfig.getPower(attr("EquippedPower", GameConfig.DefaultPowerId) :: string)
+	local tech = power and power.Techniques and power.Techniques[index]
+	if not tech then
+		return
+	end
+	local ready = workspace:GetServerTimeNow() >= (attr(tech.Id .. "ReadyAt", 0) :: number)
+	if ready then
+		TechniqueRequest:FireServer(tech.Id, camera.CFrame.LookVector)
+	end
+	if techButtons[index] then
+		pop(techButtons[index], ready and 0.2 or 0.05)
+	end
+end
+
 UserInputService.InputBegan:Connect(function(input, processed)
 	if processed then
 		return
@@ -1066,6 +1184,13 @@ UserInputService.InputBegan:Connect(function(input, processed)
 		useUltimate()
 	elseif input.KeyCode == GameConfig.Combat.AwakenKey then
 		useAwaken()
+	else
+		local power = GameConfig.getPower(attr("EquippedPower", GameConfig.DefaultPowerId) :: string)
+		for i, tech in ipairs(power and power.Techniques or {}) do
+			if input.KeyCode == tech.Key then
+				useTechnique(i)
+			end
+		end
 	end
 end)
 
@@ -1091,6 +1216,11 @@ end)
 skill.Activated:Connect(useSkill)
 ult.Activated:Connect(useUltimate)
 awaken.Activated:Connect(useAwaken)
+for i, b in ipairs(techButtons) do
+	b.Activated:Connect(function()
+		useTechnique(i)
+	end)
+end
 
 rebirthButton.Activated:Connect(function()
 	local res = RequestRebirth:InvokeServer()

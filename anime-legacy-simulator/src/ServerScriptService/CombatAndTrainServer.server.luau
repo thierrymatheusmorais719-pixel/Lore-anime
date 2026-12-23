@@ -7,6 +7,7 @@
 -- * Auto-Farm: o servidor ataca o inimigo mais perto dentro do alcance; o cliente só anda até ele.
 -- * Combo (bônus de dano por acertos seguidos), Crítico (sorteado aqui), Energia + Despertar (tecla Q),
 --   Golpe Final (tecla R: raio em linha) e a pancada do boss com aviso. Tudo calculado no servidor.
+-- * Poder Infinito Celeste: Véu Infinito (inimigos param antes de encostar), atração, repulsão e domínio.
 -- O cliente nunca diz quanto dano deu nem quanto Ki ganhou: ele só pede a ação.
 
 local Players = game:GetService("Players")
@@ -26,6 +27,7 @@ local DamageIndicator = DataManager.remote("DamageIndicator", "RemoteEvent") :: 
 local PowerEffect = DataManager.remote("PowerEffect", "RemoteEvent") :: RemoteEvent
 local AwakenRequest = DataManager.remote("AwakenRequest", "RemoteEvent") :: RemoteEvent
 local UltimateRequest = DataManager.remote("UltimateRequest", "RemoteEvent") :: RemoteEvent
+local TechniqueRequest = DataManager.remote("TechniqueRequest", "RemoteEvent") :: RemoteEvent
 local Debris = game:GetService("Debris")
 local TweenService = game:GetService("TweenService")
 local rng = Random.new()
@@ -164,6 +166,9 @@ type EnemyState = {
 	healthText: TextLabel?,
 	nextSlam: number, -- (bosses) próxima pancada
 	enraged: boolean, -- (bosses) abaixo de 50% de vida
+	heldUntil: number, -- preso (puxado, empurrado ou dentro de um domínio) até este instante
+	moveId: number, -- só o último empurrão/puxão vale
+	nextRipple: number, -- próxima onda do Véu Infinito
 }
 
 local enemiesFolder = workspace:FindFirstChild("Enemies")
@@ -275,6 +280,9 @@ local function spawnEnemy(spawnPart: BasePart, config: GameConfig.Enemy)
 		healthText = nil,
 		nextSlam = os.clock() + BossSlam.Interval,
 		enraged = false,
+		heldUntil = 0,
+		moveId = 0,
+		nextRipple = 0,
 	}
 	enemies[model] = state
 	makeHealthGui(state)
@@ -317,7 +325,6 @@ end
 
 local function enrage(state: EnemyState)
 	state.enraged = true
-	state.humanoid.WalkSpeed = state.config.WalkSpeed * 1.5
 	state.model:SetAttribute("Enraged", true)
 	-- a roupa do catálogo não muda de cor: o contorno vermelho mostra a fúria em qualquer modelo
 	local glow = Instance.new("Highlight")
@@ -393,7 +400,7 @@ end
 
 -- IA simples: persegue o jogador mais perto dentro de 35 studs do ponto de nascimento; senão volta e passeia
 local function thinkEnemy(state: EnemyState, now: number)
-	if now < state.nextThink then
+	if now < state.nextThink or now < state.heldUntil then
 		return
 	end
 	state.nextThink = now + 0.5 + math.random() * 0.3
@@ -429,6 +436,93 @@ local function thinkEnemy(state: EnemyState, now: number)
 	elseif math.random() < 0.25 then
 		state.humanoid:MoveTo(home + Vector3.new(math.random(-8, 8), 0, math.random(-8, 8)))
 	end
+end
+
+--------------------------------------------------------------------------------
+-- VÉU INFINITO, PUXAR E EMPURRAR
+--------------------------------------------------------------------------------
+local displace: (state: EnemyState, target: Vector3, time: number) -> ()
+
+-- Quanto mais perto de quem tem o Véu, mais devagar o inimigo anda; no limite ele para. Se você andar para cima
+-- dele, ele é afastado.
+local function updateSpeed(state: EnemyState, now: number)
+	local speed = state.config.WalkSpeed * (state.enraged and 1.5 or 1)
+	if now < state.heldUntil then
+		speed = 0
+	else
+		for _, player in ipairs(Players:GetPlayers()) do
+			local data = DataManager.get(player)
+			local power = data and GameConfig.getPower(data.EquippedPower)
+			local radius = power and power.InfinityRadius
+			local root = radius and rootOf(player)
+			if radius and root then
+				local rel = (state.root.Position - root.Position) * Vector3.new(1, 0, 1)
+				local gap = rel.Magnitude - radius - state.config.Scale
+				if gap < 8 then
+					speed = math.min(speed, state.config.WalkSpeed * math.clamp(gap / 8, 0, 1))
+					if gap < -2 then
+						local out = rel.Magnitude > 0.1 and rel.Unit or root.CFrame.LookVector
+						displace(state, root.Position + out * (radius + state.config.Scale + 1), 0.3)
+					end
+					if gap < 1 and now >= state.nextRipple then
+						state.nextRipple = now + 1.2
+						PowerEffect:FireAllClients(player, (power :: GameConfig.Power).Id, "Infinity", root.Position, rel)
+					end
+				end
+			end
+		end
+	end
+	if state.humanoid.WalkSpeed ~= speed then
+		state.humanoid.WalkSpeed = speed
+	end
+end
+
+local wallParams = RaycastParams.new()
+wallParams.FilterType = Enum.RaycastFilterType.Include
+
+-- Leva um inimigo até `target` em `time` segundos (bosses são pesados demais). Para antes de paredes e não
+-- passa de 45 studs do ponto de nascimento, para ninguém ser jogado para fora da ilha.
+function displace(state: EnemyState, target: Vector3, time: number)
+	if state.config.IsBoss then
+		return
+	end
+	local from = state.root.Position
+	local home = state.spawnPart.Position
+	local rel = Vector3.new(target.X - home.X, 0, target.Z - home.Z)
+	if rel.Magnitude > 45 then
+		rel = rel.Unit * 45
+	end
+	local to = Vector3.new(home.X + rel.X, from.Y, home.Z + rel.Z)
+	local path = to - from
+	if path.Magnitude < 0.5 then
+		return
+	end
+	wallParams.FilterDescendantsInstances = { workspace:FindFirstChild("Islands") :: Instance }
+	local wall = workspace:Raycast(from, path, wallParams)
+	if wall then
+		to = from + path.Unit * math.max(0, (wall.Position - from).Magnitude - 2 * state.config.Scale)
+	end
+	state.moveId += 1
+	local id = state.moveId
+	local started = os.clock()
+	state.heldUntil = math.max(state.heldUntil, started + time + 0.4)
+	task.spawn(function()
+		while state.alive and state.moveId == id and state.model.Parent do
+			local t = math.clamp((os.clock() - started) / time, 0, 1)
+			local spot = from:Lerp(to, 1 - (1 - t) * (1 - t))
+			state.model:PivotTo(state.model:GetPivot() + (spot - state.root.Position))
+			state.root.AssemblyLinearVelocity = Vector3.zero
+			if t >= 1 then
+				return
+			end
+			task.wait()
+		end
+	end)
+end
+
+-- o jogador ainda está no jogo? (golpes que demoram a chegar)
+local function present(player: Player): boolean
+	return player.Parent ~= nil and DataManager.get(player) ~= nil
 end
 
 --------------------------------------------------------------------------------
@@ -486,6 +580,35 @@ SkillRequest.OnServerEvent:Connect(function(player: Player)
 	player:SetAttribute("SkillReadyAt", workspace:GetServerTimeNow() + power.SkillCooldown)
 	local dmg = math.clamp(hitDamage(player) * power.SkillDamageMultiplier * momentMultiplier(player), 1, Combat.MaxDamagePerHit)
 	local hits = 0
+	local pull = power.Pull
+	if pull then
+		-- Atração: puxa todos para um ponto à frente e causa o dano quando a esfera implode
+		local look = root.CFrame.LookVector
+		local flat = Vector3.new(look.X, 0, look.Z)
+		local center = root.Position + (flat.Magnitude > 0.05 and flat.Unit or Vector3.new(0, 0, -1)) * pull.Ahead
+		local caught: { EnemyState } = {}
+		for _, state in pairs(enemies) do
+			if state.alive and (state.root.Position - center).Magnitude <= power.SkillRadius + 2 * state.config.Scale then
+				table.insert(caught, state)
+				local away = state.root.Position - center
+				local side = Vector3.new(away.X, 0, away.Z)
+				displace(state, center + (side.Magnitude > 0.1 and side.Unit * math.min(2.5, side.Magnitude) or Vector3.zero), pull.Time)
+			end
+		end
+		PowerEffect:FireAllClients(player, power.Id, "Pull", center)
+		task.delay(pull.Time, function()
+			if not present(player) then
+				return
+			end
+			for _, state in ipairs(caught) do
+				damageEnemy(player, state, dmg, "skill")
+			end
+			if #caught > 0 then
+				registerHit(player, Awakening.EnergyPerSkillHit * #caught)
+			end
+		end)
+		return
+	end
 	for _, state in pairs(enemies) do
 		if state.alive and inRange(root, state, power.SkillRadius) then
 			damageEnemy(player, state, dmg, "skill")
@@ -552,24 +675,150 @@ UltimateRequest.OnServerEvent:Connect(function(player: Player, dir: any)
 	local direction = validDirection(dir, root)
 	local origin = root.Position
 	local dmg = math.clamp(hitDamage(player) * power.UltimateDamageMultiplier * momentMultiplier(player), 1, Combat.MaxDamagePerHit)
-	local hits = 0
+	local shot = power.Projectile
+	-- atinge quem está na faixa do golpe; com projétil, cada um leva o dano quando a esfera passa por ele
+	local function strike()
+		local hits = 0
+		for _, state in pairs(enemies) do
+			if state.alive then
+				local rel = state.root.Position - origin
+				local flat = Vector3.new(rel.X, 0, rel.Z)
+				local along = flat:Dot(direction)
+				local side = (flat - direction * along).Magnitude
+				local pad = 2 * state.config.Scale
+				if along >= -pad and along <= power.UltimateLength + pad and side <= power.UltimateWidth / 2 + pad and math.abs(rel.Y) < 30 then
+					hits += 1
+					if shot then
+						task.delay(math.max(0, along) / shot.Speed, function()
+							if present(player) then
+								damageEnemy(player, state, dmg, "ult")
+							end
+						end)
+					else
+						damageEnemy(player, state, dmg, "ult")
+					end
+				end
+			end
+		end
+		if hits > 0 then
+			registerHit(player, Awakening.EnergyPerSkillHit * hits)
+		end
+	end
+	if shot then
+		PowerEffect:FireAllClients(player, power.Id, "Merge", origin, direction)
+		task.delay(shot.Charge, function()
+			if present(player) then
+				strike()
+			end
+		end)
+		return
+	end
+	strike()
+	PowerEffect:FireAllClients(player, power.Id, "Ultimate", origin, direction)
+end)
+
+--------------------------------------------------------------------------------
+-- TÉCNICAS EXTRAS (poderes com Techniques: Repulsão e Domínio)
+--------------------------------------------------------------------------------
+local techniqueReadyAt: { [Player]: { [string]: number } } = {}
+
+-- Esfera que voa até o primeiro inimigo da linha (ou até o fim do alcance), explode e joga todos para longe
+local function castRepel(player: Player, power: GameConfig.Power, tech: GameConfig.Technique, root: BasePart, direction: Vector3)
+	local origin = root.Position
+	local dist = tech.Range
 	for _, state in pairs(enemies) do
 		if state.alive then
 			local rel = state.root.Position - origin
 			local flat = Vector3.new(rel.X, 0, rel.Z)
 			local along = flat:Dot(direction)
-			local side = (flat - direction * along).Magnitude
-			local pad = 2 * state.config.Scale
-			if along >= -pad and along <= power.UltimateLength + pad and side <= power.UltimateWidth / 2 + pad and math.abs(rel.Y) < 30 then
-				damageEnemy(player, state, dmg, "ult")
-				hits += 1
+			if along > 0 and along < dist and (flat - direction * along).Magnitude <= 2 + 2 * state.config.Scale and math.abs(rel.Y) < 20 then
+				dist = along
 			end
 		end
 	end
-	if hits > 0 then
-		registerHit(player, Awakening.EnergyPerSkillHit * hits)
+	dist = math.max(dist, 5)
+	local dmg = math.clamp(hitDamage(player) * tech.DamageMultiplier * momentMultiplier(player), 1, Combat.MaxDamagePerHit)
+	PowerEffect:FireAllClients(player, power.Id, tech.Id, origin, direction * dist)
+	task.delay(tech.Charge + dist / tech.Speed, function()
+		if not present(player) then
+			return
+		end
+		local center = origin + direction * dist
+		local hits = 0
+		for _, state in pairs(enemies) do
+			local rel = state.root.Position - center
+			if state.alive and rel.Magnitude <= tech.Radius + 2 * state.config.Scale then
+				local flat = Vector3.new(rel.X, 0, rel.Z)
+				-- para fora da explosão e sempre para longe de quem atirou (o inimigo pode ter andado para a frente dela)
+				local out = (flat.Magnitude > 1 and flat.Unit or Vector3.zero) + direction * 1.5
+				displace(state, state.root.Position + out.Unit * tech.Push, 0.45)
+				damageEnemy(player, state, dmg, "skill")
+				hits += 1
+			end
+		end
+		if hits > 0 then
+			registerHit(player, Awakening.EnergyPerSkillHit * hits)
+		end
+	end)
+end
+
+-- Cúpula: quem está dentro não anda nem ataca e leva dano em pulsos. Acaba antes se o dono morrer, sair ou trocar de poder.
+local function castDomain(player: Player, power: GameConfig.Power, tech: GameConfig.Technique, root: BasePart, direction: Vector3)
+	local center = root.Position
+	PowerEffect:FireAllClients(player, power.Id, tech.Id, center, direction)
+	task.spawn(function()
+		local finish = os.clock() + tech.Duration
+		while os.clock() < finish do
+			task.wait(tech.TickInterval)
+			local me = present(player) and rootOf(player)
+			local data = DataManager.get(player)
+			if not me or not data or data.EquippedPower ~= power.Id or (me.Position - center).Magnitude > tech.Radius + 4 then
+				PowerEffect:FireAllClients(player, power.Id, "DomainEnd", center)
+				return
+			end
+			local now = os.clock()
+			local dmg = math.clamp(hitDamage(player) * tech.DamageMultiplier * momentMultiplier(player), 1, Combat.MaxDamagePerHit)
+			local hits = 0
+			for _, state in pairs(enemies) do
+				if state.alive and (state.root.Position - center).Magnitude <= tech.Radius then
+					state.heldUntil = math.max(state.heldUntil, now + tech.TickInterval + 0.2)
+					state.humanoid:MoveTo(state.root.Position)
+					damageEnemy(player, state, dmg, "skill")
+					hits += 1
+				end
+			end
+			if hits > 0 then
+				registerHit(player, 0) -- soma combo, mas não enche a energia
+			end
+		end
+	end)
+end
+
+TechniqueRequest.OnServerEvent:Connect(function(player: Player, techId: any, dir: any)
+	local data = DataManager.get(player)
+	local root = rootOf(player)
+	local power = data and GameConfig.getPower(data.EquippedPower)
+	if type(techId) ~= "string" or not root or not power then
+		return
 	end
-	PowerEffect:FireAllClients(player, power.Id, "Ultimate", origin, direction)
+	for _, tech in ipairs(power.Techniques or {}) do -- só as técnicas do poder equipado
+		if tech.Id == techId then
+			local ready = techniqueReadyAt[player] or {}
+			techniqueReadyAt[player] = ready
+			local now = os.clock()
+			if now < (ready[techId] or 0) then
+				return
+			end
+			ready[techId] = now + tech.Cooldown
+			player:SetAttribute(techId .. "ReadyAt", workspace:GetServerTimeNow() + tech.Cooldown)
+			if tech.Kind == "Domain" then
+				castDomain(player, power, tech, root, validDirection(dir, root))
+			else
+				castRepel(player, power, tech, root, validDirection(dir, root))
+			end
+			return
+		end
+	end
 end)
 
 --------------------------------------------------------------------------------
@@ -606,7 +855,7 @@ local function bossSlam(state: EnemyState)
 		end
 	end)
 	task.delay(BossSlam.Warning, function()
-		if not state.alive then
+		if not state.alive or os.clock() < state.heldUntil then -- um domínio cancela a pancada
 			return
 		end
 		PowerEffect:FireAllClients(nil, "", "BossSlam", Vector3.new(pos.X, groundY, pos.Z), Vector3.new(radius, BossSlam.Knockback, 0))
@@ -614,7 +863,7 @@ local function bossSlam(state: EnemyState)
 end
 
 local function thinkBoss(state: EnemyState, now: number)
-	if now < state.nextSlam then
+	if now < state.nextSlam or now < state.heldUntil then
 		return
 	end
 	local interval = BossSlam.Interval * (state.enraged and 0.6 or 1)
@@ -654,6 +903,7 @@ task.spawn(function()
 		local now = os.clock()
 		for _, state in pairs(enemies) do
 			if state.alive then
+				updateSpeed(state, now)
 				thinkEnemy(state, now)
 				if state.config.IsBoss then
 					thinkBoss(state, now)
@@ -696,6 +946,7 @@ Players.PlayerRemoving:Connect(function(player)
 	lastAutoFarm[player] = nil
 	skillReadyAt[player] = nil
 	fighters[player] = nil
+	techniqueReadyAt[player] = nil
 	for _, state in pairs(enemies) do
 		state.damageBy[player] = nil
 	end

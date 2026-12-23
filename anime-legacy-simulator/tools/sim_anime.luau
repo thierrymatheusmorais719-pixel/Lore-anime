@@ -152,7 +152,8 @@ local GUI = { Frame = true, TextLabel = true, TextButton = true, ImageLabel = tr
 local baseOnNew = __MOCK_ON_NEW
 __MOCK_ON_NEW = function(t, cls)
 	baseOnNew(t, cls)
-	if cls == "Part" or cls == "MeshPart" then
+	if cls == "Part" or cls == "MeshPart" or cls == "WedgePart" or cls == "SpawnLocation" or cls == "CornerWedgePart" then
+		t._props.LocalTransparencyModifier = 0
 		t._props.AssemblyLinearVelocity = Vector3.zero -- no Roblox nunca é nil
 	end
 	if GUI[cls] then
@@ -185,7 +186,23 @@ local function lerp(a, b, t)
 	elseif type(a) == "table" and a.R ~= nil and b.R ~= nil then
 		return Color3.new(a.R + (b.R - a.R) * t, a.G + (b.G - a.G) * t, a.B + (b.B - a.B) * t)
 	end
+	if ta == "CFrame" then
+		return a:Lerp(b, t)
+	end
 	return t >= 1 and b or a
+end
+local EASE = {
+	Linear = function(t) return t end,
+	Quad = function(t) return t * t end,
+	Quart = function(t) return t ^ 4 end,
+	Back = function(t) return t * t * (2.70158 * t - 1.70158) end,
+}
+local function ease(info, t)
+	local style = info[2] and EASE[info[2].Name] or EASE.Quad
+	if info[3] and info[3].Name == "In" then
+		return style(t)
+	end
+	return 1 - style(1 - t)
 end
 TweenService.Create = function(_, inst, info, goal)
 	local duration = (type(info) == "table" and info[1]) or 1
@@ -194,12 +211,15 @@ TweenService.Create = function(_, inst, info, goal)
 		local from = {}
 		for k in pairs(goal) do
 			from[k] = inst[k]
+			if k == "Position" and inst.ClassName == "Attachment" then
+				from[k] = inst.CFrame and inst.CFrame.Position or from[k]
+			end
 		end
 		SIM.task.spawn(function()
 			local start = SIM.now
 			while not tw._cancel do
 				local t = duration > 0 and math.min(1, (SIM.now - start) / duration) or 1
-				local e = 1 - (1 - t) * (1 - t)
+				local e = t >= 1 and 1 or ease(type(info) == "table" and info or {}, t)
 				for k, v in pairs(goal) do
 					if from[k] ~= nil then
 						inst[k] = lerp(from[k], v, e)

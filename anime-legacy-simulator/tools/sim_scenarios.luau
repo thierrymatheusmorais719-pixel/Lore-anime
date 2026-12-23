@@ -439,6 +439,7 @@ check(store.writes == writes and store.data["Player_202"] == nil, "perfil tempor
 store.GetAsync = real
 
 section("Cliente (ClientController) sobre o servidor")
+DM.equipPower(p2, GameConfig.DefaultPowerId) -- a roleta de cima pode ter dado um poder que bloqueia o empurrão
 local pg = SIM.setupClient(p2)
 SIM.runScript(GAME.client[1])
 SIM.frames(30)
