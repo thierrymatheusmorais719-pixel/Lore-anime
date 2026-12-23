@@ -1,7 +1,7 @@
 --!strict
 -- SeaLifeConfig (ModuleScript) — ReplicatedStorage > Modules > SeaLifeConfig
 -- Vida marinha e Boss Kraken: quantidade, tamanho, comportamento e golpes. Vida e recompensas ficam em GameConfig.Enemies.
--- As malhas estão em Modules.SeaMeshes (geradas por tools/fauna); as juntas abaixo são os pontos onde cada peça dobra.
+-- As malhas estão em Modules.SeaMeshes (geradas por tools/fauna) e já trazem os pontos onde cada peça dobra; o jeito de nadar está em SeaPose.
 
 local SeaConfig = require(script.Parent:WaitForChild("SeaConfig"))
 local V = Vector3.new
@@ -15,20 +15,17 @@ export type Animal = {
 	Coast: number, -- distância mínima da costa
 	Near: number, -- nasce entre Near e Far studs da câmera
 	Far: number,
-	Joints: { [string]: Vector3 },
 }
 
 local SeaLifeConfig = {}
 
 -- animais mansos: só enfeitam, cada jogador vê os seus (não pesam no servidor)
 SeaLifeConfig.Animals = {
-	Palhaco = { Name = "Peixe-palhaço", Size = 1.5, Count = 2, Group = 8, Speed = 7, Coast = 80, Near = 35, Far = 170, Joints = { Tail = V(0, 0, 1.5) } },
-	Cirurgiao = { Name = "Peixe-cirurgião", Size = 1.6, Count = 1, Group = 8, Speed = 8, Coast = 80, Near = 35, Far = 170, Joints = { Tail = V(0, 0, 1.6) } },
-	Tartaruga = { Name = "Tartaruga-verde", Size = 1.1, Count = 2, Group = 1, Speed = 5, Coast = 25, Near = 50, Far = 220,
-		Joints = { FinL = V(-3, -0.35, -2.9), FinR = V(3, -0.35, -2.9), LegL = V(-2.5, -0.4, 3.2), LegR = V(2.5, -0.4, 3.2) } },
-	Polvo = { Name = "Polvo", Size = 1.05, Count = 2, Group = 1, Speed = 2.5, Coast = 95, Near = 60, Far = 200, Joints = {} },
-	Baleia = { Name = "Baleia-jubarte", Size = 1.35, Count = 1, Group = 1, Speed = 16, Coast = 260, Near = 170, Far = 420,
-		Joints = { Tail = V(0, 0.6, 9), FinL = V(-4.6, -2.6, -9.6), FinR = V(4.6, -2.6, -9.6) } },
+	Palhaco = { Name = "Peixe-palhaço", Size = 1.5, Count = 2, Group = 8, Speed = 7, Coast = 80, Near = 35, Far = 170 },
+	Cirurgiao = { Name = "Peixe-cirurgião", Size = 1.6, Count = 1, Group = 8, Speed = 8, Coast = 80, Near = 35, Far = 170 },
+	Tartaruga = { Name = "Tartaruga-verde", Size = 1.1, Count = 2, Group = 1, Speed = 5, Coast = 25, Near = 50, Far = 220 },
+	Polvo = { Name = "Polvo", Size = 1.05, Count = 2, Group = 1, Speed = 2.5, Coast = 95, Near = 60, Far = 200 },
+	Baleia = { Name = "Baleia-jubarte", Size = 1.35, Count = 1, Group = 1, Speed = 16, Coast = 260, Near = 170, Far = 420 },
 } :: { [string]: Animal }
 -- recifes no fundo de areia: cada jogador monta os seus em volta da câmera, sempre nos mesmos lugares
 SeaLifeConfig.Reef = {
@@ -44,7 +41,6 @@ SeaLifeConfig.Forget = 1.5 -- o animal some quando fica a mais de Far * Forget d
 -- tubarões: inimigos de verdade (o servidor manda); nadam em volta de um ponto e perseguem quem estiver nadando
 SeaLifeConfig.Shark = {
 	Size = 0.85,
-	Joints = { Tail = V(0, 0.3, 6.2), Jaw = V(0, -1.15, -8.1) },
 	Patrol = 70, -- raio da ronda
 	PatrolSpeed = 15,
 	ChaseSpeed = 25, -- mais rápido que nadar; mais lento que barco

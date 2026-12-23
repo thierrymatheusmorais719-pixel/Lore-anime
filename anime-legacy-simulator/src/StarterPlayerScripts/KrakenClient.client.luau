@@ -212,7 +212,7 @@ RunService.RenderStepped:Connect(function(dt: number)
 			if model:IsA("Model") and type(risen) == "number" and risen > 0 then
 				building = true
 				task.spawn(function() -- a primeira vez monta a malha
-					local rig = SeaPose.new("Kraken", Kraken.Size, {}, folder)
+					local rig = SeaPose.new("Kraken", Kraken.Size, folder)
 					if model.Parent then
 						view = reset(model, rig)
 					else

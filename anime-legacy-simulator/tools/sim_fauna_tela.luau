@@ -104,6 +104,34 @@ do
 	end
 	check(wet > 100 and dry == 0, "os peixes nadam sempre entre a areia e a superfície", wet .. " medidas")
 	check(octopus and octopus < WATER - 8 and lowest > SeaConfig.Bed - 0.5, "o polvo anda na areia, sem afundar nela", octopus and string.format("topo %.0f studs abaixo da água, braço mais baixo a %.1f da areia", WATER - octopus, lowest - SeaConfig.Bed))
+	-- cada peixe nada por conta própria, e a onda corre do corpo até a cauda
+	local swim, tail = {}, {}
+	for _ = 1, 60 do
+		SIM.frames(1, 0.05)
+		for _, home in ipairs(workspace.SeaLife:GetChildren()) do
+			if home.Name == "Palhaco" then
+				local list = swim[home] or {}
+				swim[home] = list
+				table.insert(list, home.Body.Position)
+				local last = home:FindFirstChild("S6")
+				if last then
+					local turn = home.Body.CFrame:ToObjectSpace(last.CFrame).LookVector.X
+					tail[home] = { math.min(turn, (tail[home] or { 9 })[1]), math.max(turn, (tail[home] or { 0, -9 })[2]) }
+				end
+			end
+		end
+	end
+	local speeds, swings, n = {}, 0, 0
+	for home, list in pairs(swim) do
+		if #list == 60 then
+			table.insert(speeds, (list[60] - list[1]).Magnitude)
+			n += 1
+			swings += if tail[home] and tail[home][2] - tail[home][1] > 0.12 then 1 else 0
+		end
+	end
+	table.sort(speeds)
+	check(n >= 8 and speeds[#speeds] - speeds[1] > 3, "cada peixe nada por conta própria", string.format("em 3 s um andou %.0f studs e outro %.0f", speeds[1] or 0, speeds[#speeds] or 0))
+	check(swings == n, "a cauda de cada peixe bate de um lado para o outro", swings .. " de " .. n)
 	-- recifes
 	local clear = workspace.Terrain.WaterTransparency
 	check(workspace:FindFirstChild("Reef") == nil, "de cima os corais não são desenhados")
@@ -138,7 +166,7 @@ do
 	shark:SetAttribute("EnemyId", "Tubarao")
 	shark:SetAttribute("Alive", true)
 	shark:SetAttribute("Bites", 0)
-	SIM.frames(20, 0.05)
+	SIM.frames(60, 0.05)
 	local function jaw()
 		for _, d in ipairs(workspace.SeaLife:GetDescendants()) do
 			if d.Name == "Jaw" then

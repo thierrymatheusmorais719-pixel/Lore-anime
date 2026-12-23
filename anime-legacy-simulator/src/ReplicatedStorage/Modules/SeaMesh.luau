@@ -8,7 +8,8 @@ local CarMesh = require(script.Parent:WaitForChild("CarMesh"))
 
 local SeaMesh = {}
 
-export type Piece = { part: BasePart, center: Vector3, size: Vector3 }
+-- joint: onde a peça gira (nas medidas do bicho parado); parent: a peça em que ela está presa; order: a presa vem sempre depois
+export type Piece = { part: BasePart, center: Vector3, size: Vector3, joint: Vector3, parent: string?, order: number }
 export type Pieces = { [string]: Piece }
 
 local function build(entry: any): BasePart
@@ -77,6 +78,7 @@ function SeaMesh.pieces(species: string): Pieces
 	end
 	loading[species] = true
 	local list: Pieces = {}
+	local order = 0
 	for page = 1, 9 do
 		local module = script.Parent:WaitForChild("SeaMeshes"):FindFirstChild(species .. page)
 		if not module then
@@ -94,7 +96,8 @@ function SeaMesh.pieces(species: string): Pieces
 			p.Material = if entry.Name == "Glow" then Enum.Material.Neon else Enum.Material.SmoothPlastic
 			p.Anchored = true
 			p.CanCollide, p.CanTouch, p.CanQuery = false, false, false
-			list[entry.Name] = { part = p, center = (entry.Min + entry.Max) / 2, size = size }
+			order += 1
+			list[entry.Name] = { part = p, center = (entry.Min + entry.Max) / 2, size = size, joint = entry.Joint or Vector3.zero, parent = entry.Parent, order = order }
 		end
 	end
 	cache[species] = list

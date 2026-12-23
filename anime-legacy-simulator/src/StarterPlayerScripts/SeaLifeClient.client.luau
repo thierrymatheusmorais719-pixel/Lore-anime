@@ -3,6 +3,7 @@
 -- Bichos do mar em volta da câmera: cardumes e polvos lá embaixo, tartaruga na superfície, baleia que respira e salta, e o
 -- desenho dos tubarões (que são inimigos do servidor). Os mansos existem só nesta tela, então não pesam no servidor.
 
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local Modules = ReplicatedStorage:WaitForChild("Modules")
@@ -29,8 +30,9 @@ end
 --------------------------------------------------------------------------------
 -- ANIMAIS MANSOS
 --------------------------------------------------------------------------------
-type Member = { rig: SeaPose.Rig, side: Vector3, phase: number }
-type Herd = { kind: string, animal: SeaLifeConfig.Animal, members: { Member }, at: Vector3, yaw: number, turn: number, nextTurn: number, clock: number, shores: { any }, gone: boolean }
+-- cada peixe decide sozinho: at/yaw/pitch/speed são dele; side é o lugar que ele prefere no cardume
+type Member = { rig: SeaPose.Rig, side: Vector3, phase: number, at: Vector3, yaw: number, pitch: number, speed: number, burst: number, rest: number, fear: number }
+type Herd = { kind: string, animal: SeaLifeConfig.Animal, members: { Member }, at: Vector3, yaw: number, turn: number, lean: number, nextTurn: number, clock: number, shores: { any }, gone: boolean }
 local herds: { Herd } = {}
 local pending: { [string]: number } = {}
 
@@ -49,12 +51,14 @@ local function spawnHerd(kind: string, eye: Vector3)
 		if SeaTerrain.coastDistance(at.X, at.Z, shores) > animal.Coast + 12 and math.abs(at.X) < SeaConfig.Half and math.abs(at.Z) < SeaConfig.Half then
 			local members: { Member } = {}
 			for i = 1, animal.Group do -- a primeira vez espera a malha ficar pronta
-				local rig = SeaPose.new(kind, animal.Size * rng:NextNumber(0.85, 1.15), animal.Joints, folder)
+				local rig = SeaPose.new(kind, animal.Size * rng:NextNumber(0.85, 1.15), folder)
 				local spread = if animal.Group > 1 then 4 + math.sqrt(i) * 3.4 else 0
 				local b = i * 2.4
-				table.insert(members, { rig = rig, side = Vector3.new(math.cos(b) * spread, rng:NextNumber(-3.5, 3.5), math.sin(b) * spread), phase = rng:NextNumber(0, 6.28) })
+				local side = Vector3.new(math.cos(b) * spread, rng:NextNumber(-3.5, 3.5), math.sin(b) * spread)
+				table.insert(members, { rig = rig, side = side, phase = rng:NextNumber(0, 6.28), at = Vector3.new(at.X, BED + 13, at.Z) + side, yaw = rng:NextNumber(0, 6.28), pitch = 0, speed = animal.Speed,
+					burst = 0, rest = rng:NextNumber(0, 2), fear = 0 })
 			end
-			table.insert(herds, { kind = kind, animal = animal, members = members, at = at, yaw = rng:NextNumber(0, 6.28), turn = 0, nextTurn = 0, clock = rng:NextNumber(0, 30), shores = shores, gone = false })
+			table.insert(herds, { kind = kind, animal = animal, members = members, at = at, yaw = rng:NextNumber(0, 6.28), turn = 0, lean = 0, nextTurn = 0, clock = rng:NextNumber(0, 30), shores = shores, gone = false })
 			return
 		end
 	end
@@ -72,32 +76,95 @@ local function steer(herd: Herd, dt: number, now: number, speed: number)
 		herd.nextTurn = now + rng:NextNumber(3, 8)
 		herd.turn = rng:NextNumber(-0.22, 0.22)
 	end
-	herd.yaw += herd.turn * dt
+	herd.lean += (herd.turn - herd.lean) * math.min(1, dt * 0.8) -- a curva começa e termina devagar
+	herd.yaw += herd.lean * dt
 	local look = CFrame.Angles(0, herd.yaw, 0).LookVector
 	local probe = herd.at + look * (18 + speed)
 	if SeaTerrain.coastDistance(probe.X, probe.Z, herd.shores) < herd.animal.Coast then
-		herd.yaw += dt * 1.6 -- costa à frente: vira
-		look = CFrame.Angles(0, herd.yaw, 0).LookVector
+		herd.turn = if herd.turn < 0 then -0.9 else 0.9 -- costa à frente: vira para o lado que já ia
+		herd.nextTurn = now + 1
 	end
 	herd.at += look * speed * dt
 end
 
--- cardume: nada entre a areia e a superfície, subindo e descendo devagar, sem nunca sair da água
+-- vira de `from` para `to` pelo lado mais curto, no máximo `step`
+local function turnTo(from: number, to: number, step: number): number
+	local gap = (to - from + math.pi) % (2 * math.pi) - math.pi
+	return from + math.clamp(gap, -step, step)
+end
+
+-- do que os peixes fogem: do jogador mergulhando e dos tubarões
+local scares: { Vector3 } = {}
+local FISH_LOW, FISH_HIGH = BED + 4.5, WATER - 6
+
+-- cardume: o grupo passeia, mas cada peixe nada por conta própria — arranca com umas batidas de cauda, plana, desvia dos
+-- vizinhos, passeia em volta do seu lugar e foge de susto. Nunca sai de entre a areia e a superfície.
 local function moveShoal(herd: Herd, dt: number, now: number)
-	steer(herd, dt, now, herd.animal.Speed)
+	local cruise = herd.animal.Speed
+	steer(herd, dt, now, cruise * 0.72)
+	local center = Vector3.new(herd.at.X, BED + 13 + math.sin(now * 0.22 + herd.clock) * 4.5, herd.at.Z)
 	local frame = CFrame.Angles(0, herd.yaw, 0)
-	local depth = now * 0.22 + herd.clock
-	local y, slope = BED + 13 + math.sin(depth) * 4.5, math.cos(depth) * 0.12
-	for _, m in ipairs(herd.members) do
-		local offset = frame:VectorToWorldSpace(m.side)
-		local bob = math.sin(now * 1.3 + m.phase)
-		local cf = CFrame.new(herd.at.X + offset.X, y + m.side.Y + bob * 0.5, herd.at.Z + offset.Z) * frame * CFrame.Angles(slope, bob * 0.1, 0)
-		SeaPose.swim(m.rig, cf, now, 0.5)
+	for i, m in ipairs(herd.members) do
+		local wander = Vector3.new(math.sin(now * 0.31 + m.phase * 3), math.sin(now * 0.43 + m.phase) * 0.5, math.sin(now * 0.37 + m.phase * 5)) * 4.5
+		local wish = center + frame:VectorToWorldSpace(m.side) + wander + frame.LookVector * 7 - m.at
+		local gap = wish.Magnitude
+		if gap > 90 then -- o cardume acabou de nascer ou o jogo engasgou
+			m.at, gap = m.at + wish, 1
+		end
+		for j, other in ipairs(herd.members) do
+			if j ~= i then
+				local apart = m.at - other.at
+				local near = apart.Magnitude
+				if near < 5 and near > 0.01 then
+					wish += apart / near * (5 - near) * 5
+				end
+			end
+		end
+		m.fear = math.max(0, m.fear - dt * 0.7)
+		for _, scare in ipairs(scares) do
+			local away = m.at - scare
+			local near = away.Magnitude
+			if near < 17 and near > 0.01 then
+				m.fear = 1
+				wish = away / near * 60
+			end
+		end
+		-- arranca e plana
+		if m.burst > 0 then
+			m.burst -= dt
+			if m.burst <= 0 then
+				m.rest = rng:NextNumber(0.3, 1.5)
+			end
+		else
+			m.rest -= dt
+			if m.rest <= 0 or gap > 16 or m.fear > 0.5 then
+				m.burst = rng:NextNumber(0.35, 0.9)
+			end
+		end
+		local pushing = m.burst > 0
+		local goal = cruise * (if pushing then 1.15 + math.min(0.9, gap / 26) else 0.45) + m.fear * cruise * 2.2
+		m.speed += (goal - m.speed) * math.min(1, dt * (if goal > m.speed then 4.5 else 1.1))
+		local flat = math.sqrt(wish.X * wish.X + wish.Z * wish.Z)
+		if flat > 0.1 then
+			m.yaw = turnTo(m.yaw, math.atan2(-wish.X, -wish.Z), dt * (1.7 + 5 * m.fear))
+		end
+		local climb = math.clamp(math.atan2(wish.Y, flat + 6), -0.5, 0.5)
+		if m.at.Y < FISH_LOW + 1.5 then
+			climb = math.max(climb, 0.2)
+		elseif m.at.Y > FISH_HIGH - 1.5 then
+			climb = math.min(climb, -0.2)
+		end
+		m.pitch += (climb - m.pitch) * math.min(1, dt * 2.5)
+		local turn = CFrame.Angles(0, m.yaw, 0) * CFrame.Angles(m.pitch, 0, 0)
+		local at = m.at + turn.LookVector * m.speed * dt
+		m.at = Vector3.new(at.X, math.clamp(at.Y, FISH_LOW, FISH_HIGH), at.Z)
+		SeaPose.swim(m.rig, CFrame.new(m.at) * turn, dt, (if pushing then 0.6 else 0.12) + m.fear * 0.5)
 	end
 end
 
 local function moveTurtle(herd: Herd, dt: number, now: number)
-	steer(herd, dt, now, herd.animal.Speed)
+	local turtle = herd.members[1].rig
+	steer(herd, dt, now, herd.animal.Speed * (1 - 0.4 * math.cos(turtle.Phase))) -- anda mais em cada puxada das nadadeiras
 	herd.clock += dt
 	local cycle = herd.clock % 34 -- boia bastante tempo e dá um mergulho curto
 	local dive = math.sin(math.clamp((cycle - 24) / 10, 0, 1) * math.pi)
@@ -108,15 +175,24 @@ local function moveTurtle(herd: Herd, dt: number, now: number)
 	if SeaWaves.On then
 		h, tiltX, tiltZ = SeaWaves.float(herd.at, CFrame.Angles(0, herd.yaw, 0).LookVector, 10, 8, now)
 	end
-	SeaPose.swim(herd.members[1].rig, CFrame.new(x, WATER + h + y, z) * CFrame.Angles(0, herd.yaw, 0) * CFrame.Angles(pitch + tiltX * 0.8, 0, tiltZ * 0.8), now, 0.4)
+	SeaPose.swim(turtle, CFrame.new(x, WATER + h + y, z) * CFrame.Angles(0, herd.yaw, 0) * CFrame.Angles(pitch + tiltX * 0.8, 0, tiltZ * 0.8), dt, 0.45 + dive * 0.55)
 end
 
--- polvo: anda na areia do fundo, com os braços espalhados
+-- polvo: passeia na areia com os braços deitados no chão; de vez em quando levanta e nada a jato, com os braços para trás
+local JET = 26 -- a cada tantos segundos, um nado de 6 segundos
 local function moveOctopus(herd: Herd, dt: number, now: number)
-	steer(herd, dt, now, herd.animal.Speed)
-	local size = herd.members[1].rig.Size
-	local lift = 2.3 * size + math.sin(now * 0.9 + herd.clock) * 0.35
-	SeaPose.swim(herd.members[1].rig, CFrame.new(herd.at.X, BED + lift, herd.at.Z) * CFrame.Angles(0, herd.yaw, 0) * CFrame.Angles(math.sin(now * 0.7) * 0.05, 0, 0), now, 0.3)
+	herd.clock += dt
+	local rig = herd.members[1].rig
+	local size = rig.Size
+	local k = math.clamp((herd.clock % JET - (JET - 6)) / 6, 0, 1)
+	local rise = math.sin(k * math.pi)
+	local jet = rise * rise * (3 - 2 * rise)
+	local push = math.max(0, math.sin(rig.Phase * 1.5)) -- cada aperto do manto é um empurrão
+	steer(herd, dt, now, herd.animal.Speed * (0.75 + 0.5 * math.sin(rig.Phase) * (1 - jet) + jet * (1.5 + 3.5 * push)))
+	rig.Floor, rig.Stream = BED + 0.15, jet
+	local lift = 2.3 * size + math.sin(now * 0.9 + herd.clock) * 0.3 + jet * 9
+	-- no jato o manto aponta para a frente
+	SeaPose.swim(rig, CFrame.new(herd.at.X, BED + lift, herd.at.Z) * CFrame.Angles(0, herd.yaw, 0) * CFrame.Angles(math.sin(now * 0.7) * 0.05 - jet * 1.05, 0, math.sin(now * 0.5) * 0.04), dt, 0.25 + jet * 0.6)
 end
 
 -- baleia: ciclo de 40 s — respira duas vezes com o dorso de fora, mergulha mostrando a cauda e volta num salto
@@ -145,7 +221,7 @@ local function moveWhale(herd: Herd, dt: number, now: number)
 	local x, z = herd.at.X, herd.at.Z
 	local sea = surfaceAt(x, z, now)
 	local cf = CFrame.new(x, sea + y, z) * CFrame.Angles(0, herd.yaw, 0) * CFrame.Angles(pitch, 0, roll)
-	SeaPose.swim(herd.members[1].rig, cf, now, if c > 32 then 1 else 0.45)
+	SeaPose.swim(herd.members[1].rig, cf, dt, if c > 30 then 1.1 elseif c > 18 and c < 24 then 0.75 else 0.35)
 	local function passed(mark: number): boolean
 		return before < mark and c >= mark
 	end
@@ -195,7 +271,7 @@ local function moveShark(model: Model, root: BasePart, eye: Vector3, dt: number,
 		if not view.busy then
 			view.busy = true
 			task.spawn(function()
-				local rig = SeaPose.new("Tubarao", SeaLifeConfig.Shark.Size, SeaLifeConfig.Shark.Joints, folder)
+				local rig = SeaPose.new("Tubarao", SeaLifeConfig.Shark.Size, folder)
 				if sharks[model] == view then
 					view.rig = rig
 				else
@@ -205,7 +281,7 @@ local function moveShark(model: Model, root: BasePart, eye: Vector3, dt: number,
 		end
 		return
 	end
-	view.cf = view.cf:Lerp(root.CFrame, math.min(1, dt * 7))
+	view.cf = view.cf:Lerp(root.CFrame, 1 - math.exp(-dt * 5))
 	local bites = (model:GetAttribute("Bites") or 0) :: number
 	if bites ~= view.bites then
 		view.bites = bites
@@ -226,7 +302,7 @@ local function moveShark(model: Model, root: BasePart, eye: Vector3, dt: number,
 	-- a boca escancara no começo do bote, fecha no fim dele e fica entreaberta na perseguição
 	local open = if not alive then 0.25 elseif view.lunge > 0 then math.sin(math.min(1, (view.lunge / 0.7) ^ 1.6 * 1.25) * math.pi / 2) else if chase then 0.3 else 0
 	rig.Bite += (open - rig.Bite) * math.min(1, dt * 16)
-	SeaPose.swim(rig, cf, now, if not alive then 0 elseif chase then 1.1 else 0.35)
+	SeaPose.swim(rig, cf, if alive then dt else 0, if chase then 1 else 0.3)
 end
 
 --------------------------------------------------------------------------------
@@ -271,6 +347,15 @@ RunService.RenderStepped:Connect(function(dt: number)
 				end
 			end
 		end
+	end
+	table.clear(scares)
+	local character = Players.LocalPlayer.Character
+	local me = character and character:FindFirstChild("HumanoidRootPart")
+	if me and me:IsA("BasePart") and me.Position.Y < WATER + 2 then
+		table.insert(scares, me.Position)
+	end
+	for _, view in pairs(sharks) do
+		table.insert(scares, view.cf.Position)
 	end
 	for _, herd in ipairs(herds) do
 		MOVES[herd.kind](herd, dt, now)

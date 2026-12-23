@@ -1,7 +1,8 @@
 --!strict
 -- SeaPose (ModuleScript) — ReplicatedStorage > Modules > SeaPose
--- Monta e anima os bichos do mar no CLIENTE: cauda do tubarão, nadadeiras da tartaruga, braços do polvo e tentáculos do Kraken.
--- Cada bicho é uma lista de peças ancoradas; `pose` calcula onde cada uma fica e `SeaPose.flush` move todas de uma vez.
+-- Monta e anima os bichos do mar no CLIENTE. O corpo é uma fila de vértebras: uma onda corre da cabeça até a cauda, e nas
+-- curvas a cauda chega atrasada, como num bicho de verdade. Nadadeiras e braços também dobram em gomos.
+-- `swim` calcula onde cada peça fica e `SeaPose.flush` move todas de uma vez.
 
 local Modules = script.Parent
 local SeaMesh = require(Modules:WaitForChild("SeaMesh"))
@@ -11,6 +12,7 @@ local SeaPose = {}
 local Kraken = SeaLifeConfig.Kraken
 local A, rad, sin, cos = CFrame.Angles, math.rad, math.sin, math.cos
 
+type Link = { parent: number, step: CFrame, kind: string, index: number, count: number, side: number }
 export type Rig = {
 	Species: string,
 	Folder: Folder,
@@ -18,7 +20,16 @@ export type Rig = {
 	Parts: { BasePart },
 	Offsets: { CFrame },
 	Names: { string },
-	Joints: { [string]: Vector3 },
+	Links: { Link }, -- como cada peça se prende na outra (mesma ordem de Parts)
+	Frames: { CFrame }, -- onde cada peça ficou no último quadro
+	Phase: number, -- fase da batida; anda com o tempo, então mudar o ritmo não dá tranco
+	Clock: number,
+	Last: CFrame?,
+	Turn: number, -- quanto está virando (radianos por segundo, suavizado)
+	Lift: number, -- quanto está subindo ou descendo o focinho
+	Effort: number,
+	Floor: number?, -- altura do chão: os braços do polvo se deitam nele
+	Stream: number, -- 0 = andando, 1 = nadando a jato, com os braços para trás
 	Seed: number,
 	Arms: { { cf: CFrame, first: number } }?, -- primeira peça de cada braço
 	Steps: { CFrame }?, -- distância até a próxima junta
@@ -59,20 +70,51 @@ local function chain(rig: Rig, pieces: SeaMesh.Pieces, arms: number, segments: n
 	end
 end
 
-function SeaPose.new(species: string, size: number, joints: { [string]: Vector3 }, parent: Instance): Rig
+-- "S7" = vértebra 7; "FinL2" = segundo gomo da nadadeira esquerda; o resto é uma peça só
+local function read(name: string): (string, number, number)
+	local spine = string.match(name, "^S(%d+)$")
+	if spine then
+		return "Spine", (tonumber(spine) or 2) - 1, 0
+	end
+	local limb, side, number = string.match(name, "^(%a-)([LR])(%d*)$")
+	if limb == "Fin" or limb == "Leg" then
+		return limb, tonumber(number) or 1, if side == "L" then -1 else 1
+	end
+	return name, 1, 0
+end
+
+function SeaPose.new(species: string, size: number, parent: Instance): Rig
 	local pieces = SeaMesh.pieces(species)
 	local folder = Instance.new("Folder")
 	folder.Name = species
-	local rig: Rig = { Species = species, Folder = folder, Size = size, Parts = {}, Offsets = {}, Names = {}, Joints = joints, Seed = math.random() * 100, Arms = nil, Steps = nil, Bite = 0 }
-	for name, piece in pairs(pieces) do
+	local rig: Rig = { Species = species, Folder = folder, Size = size, Parts = {}, Offsets = {}, Names = {}, Links = {}, Frames = {}, Phase = math.random() * 6.28, Clock = 0, Last = nil,
+		Turn = 0, Lift = 0, Effort = 0.4, Floor = nil, Stream = 0, Seed = math.random() * 100, Arms = nil, Steps = nil, Bite = 0 }
+	local names = {}
+	for name in pairs(pieces) do
 		if name ~= "Arm" and name ~= "Tip" then
-			for _, side in ipairs(if name == "Eye" then { -1, 1 } else { 0 }) do
-				local part, offset = SeaMesh.clone(piece, size, folder)
-				table.insert(rig.Parts, part)
-				table.insert(rig.Offsets, offset)
-				table.insert(rig.Names, if side == 0 then name elseif side < 0 then "EyeL" else "EyeR")
-			end
+			table.insert(names, name)
 		end
+	end
+	table.sort(names, function(a, b)
+		return pieces[a].order < pieces[b].order
+	end)
+	local where, longest = {}, {}
+	for _, name in ipairs(names) do
+		local piece = pieces[name]
+		for _, side in ipairs(if name == "Eye" then { -1, 1 } else { 0 }) do
+			local part, offset = SeaMesh.clone(piece, size, folder)
+			table.insert(rig.Parts, part)
+			table.insert(rig.Offsets, offset)
+			table.insert(rig.Names, if side == 0 then name elseif side < 0 then "EyeL" else "EyeR")
+			local kind, index, hand = read(name)
+			local up = piece.parent
+			table.insert(rig.Links, { parent = if up then where[up] else 0, step = CFrame.new((piece.joint - (if up then pieces[up].joint else Vector3.zero)) * size), kind = kind, index = index, count = 1, side = hand })
+			where[name] = #rig.Parts
+			longest[kind] = math.max(longest[kind] or 1, index)
+		end
+	end
+	for _, link in ipairs(rig.Links) do
+		link.count = longest[link.kind]
 	end
 	if species == "Polvo" then
 		chain(rig, pieces, OCTOPUS.Arms, OCTOPUS.Segments, OCTOPUS.Length, OCTOPUS.Shrink, OCTOPUS.Start, OCTOPUS.Height, OCTOPUS.Segments - 1)
@@ -88,63 +130,138 @@ function SeaPose.destroy(rig: Rig)
 end
 
 --------------------------------------------------------------------------------
--- NADO: t = relógio, effort = quanto bate a cauda (0 a 1,5)
+-- NADO. Beat = batidas por segundo com esforço 0 e 1; Wave = quanto a cauda abre (radianos somados na coluna inteira);
+-- Delay = atraso da onda da cabeça até a cauda; Head = quanto a cabeça balança; Lag = atraso da cauda nas curvas; Bank = inclina na curva
 --------------------------------------------------------------------------------
-local function limb(rig: Rig, name: string, t: number, effort: number): CFrame
-	local species = rig.Species
-	if species == "Tubarao" then
-		if name == "Jaw" then -- mandíbula: respira devagar e abre toda na mordida
-			return A(-rad(7 + 3 * sin(t * 1.6) + 34 * rig.Bite), 0, 0)
-		end
-		return A(0, sin(t * (3 + 3 * effort)) * (0.2 + 0.24 * effort), 0)
-	elseif species == "Baleia" then
-		if name == "Tail" then
-			return A(sin(t * 1.7) * (0.08 + 0.08 * effort), 0, 0)
-		end
-		local side = if name == "FinL" then 1 else -1
-		return A(0, side * 0.35, side * (0.35 + 0.22 * sin(t * 0.9 + 1)))
-	elseif species == "Tartaruga" then
-		local side = if name == "FinL" or name == "LegL" then 1 else -1
-		if name == "LegL" or name == "LegR" then
-			return A(0, side * (0.35 + 0.3 * sin(t * 2.1 + side)), side * 0.15)
-		end
-		return A(0.25 * cos(t * 2.1), side * (0.1 + 0.25 * cos(t * 2.1)), -side * 0.62 * sin(t * 2.1))
-	end
-	return A(0, sin(t * (9 + 8 * effort)) * (0.3 + 0.2 * effort), 0) -- peixes
+type Style = { Beat: Vector2, Wave: Vector2, Delay: number, Head: number, Lag: number, Bank: number }
+local STYLE: { [string]: Style } = {
+	Tubarao = { Beat = Vector2.new(0.42, 1.15), Wave = Vector2.new(0.75, 1.5), Delay = 3.1, Head = 0.07, Lag = 0.75, Bank = 0.3 },
+	Baleia = { Beat = Vector2.new(0.2, 0.42), Wave = Vector2.new(0.35, 0.85), Delay = 2.4, Head = 0.03, Lag = 1.1, Bank = 0.5 },
+	Palhaco = { Beat = Vector2.new(1.1, 4.4), Wave = Vector2.new(0.45, 1.5), Delay = 2.7, Head = 0.11, Lag = 0.3, Bank = 0.12 },
+	Cirurgiao = { Beat = Vector2.new(0.9, 3.8), Wave = Vector2.new(0.4, 1.35), Delay = 2.4, Head = 0.08, Lag = 0.28, Bank = 0.12 },
+	Tartaruga = { Beat = Vector2.new(0.24, 0.6), Wave = Vector2.new(0, 0), Delay = 0, Head = 0, Lag = 0.5, Bank = 0.3 },
+	Polvo = { Beat = Vector2.new(0.24, 0.9), Wave = Vector2.new(0, 0), Delay = 0, Head = 0, Lag = 0.4, Bank = 0 },
+}
+local clamp = math.clamp
+
+-- desce depressa e sobe devagar: a batida de nadadeira não é um pêndulo
+local function stroke(phase: number): number
+	return sin(phase + 0.42 * sin(phase))
 end
 
-function SeaPose.swim(rig: Rig, cf: CFrame, t: number, effort: number)
-	t += rig.Seed
-	local species, size = rig.Species, rig.Size
-	local body = cf
-	if species == "Tubarao" then
-		body = cf * A(0, -sin(t * (3 + 3 * effort) + 0.9) * 0.07 * (1 + effort), 0)
-	elseif species == "Palhaco" or species == "Cirurgiao" then
-		body = cf * A(0, -sin(t * (9 + 8 * effort) + 0.7) * 0.12, 0)
-	end
-	for i, part in ipairs(rig.Parts) do
-		local name = rig.Names[i]
-		if name == "Arm" then
-			break
+local function bend(rig: Rig, style: Style, link: Link): CFrame
+	local kind, side, phase, clock = link.kind, link.side, rig.Phase, rig.Clock
+	local effort = rig.Effort
+	local u = link.index / link.count -- 0 = perto do corpo, 1 = ponta
+	if kind == "Spine" then
+		if rig.Species == "Polvo" then -- manto: respira, balança e pende para trás quando anda
+			local sway = 0.045 + 0.03 * effort
+			return A(sin(clock * 0.9 - u * 1.4) * sway + 0.05 * (1 - rig.Stream), 0, sin(clock * 0.63 - u * 1.7) * sway - clamp(rig.Turn * 0.08, -0.08, 0.08))
 		end
-		local joint = rig.Joints[name]
-		place(part, (if joint then body * CFrame.new(joint * size) * limb(rig, name, t, effort) else body) * rig.Offsets[i])
-	end
-	local arms, steps = rig.Arms, rig.Steps
-	if arms and steps then -- polvo: os braços ondulam, cada um no seu tempo
-		for k, arm in ipairs(arms) do
-			local at = body * arm.cf
-			local phase = t * 1.5 + k * 1.9
-			for i = 1, #steps do
-				local u = i * 10 / #steps -- posição no braço, de 0 a 10
-				local curl = (if k % 2 == 0 then -4 + u * 4 else -10 + u * 4.6) + sin(phase - u * 0.55) * (7 + u * 0.9)
-				at *= A(rad(curl * 10 / #steps), rad(sin(phase * 0.7 + u * 0.5) * 5), 0)
-				local n = arm.first + i - 1
-				place(rig.Parts[n], at * rig.Offsets[n])
-				at *= steps[i]
+		-- a onda cresce até a cauda; as primeiras vértebras quase não mexem
+		local swing = (style.Wave.X + (style.Wave.Y - style.Wave.X) * effort) * (0.25 + 1.6 * u * u) / link.count
+		local wave = sin(phase - u * style.Delay) * swing
+		local yaw = -clamp(rig.Turn * style.Lag, -0.95, 0.95) * (0.6 + 0.8 * u) / link.count
+		local pitch = -clamp(rig.Lift * style.Lag, -0.6, 0.6) * (0.6 + 0.8 * u) / link.count
+		if rig.Species == "Baleia" then -- baleia bate a cauda para cima e para baixo
+			return A(pitch + wave, yaw, 0)
+		end
+		return A(pitch, yaw + wave, 0)
+	elseif kind == "Jaw" then -- mandíbula: respira devagar e abre toda na mordida
+		return A(-rad(7 + 3 * sin(clock * 1.6) + 34 * rig.Bite), 0, 0)
+	elseif kind == "Neck" or kind == "Head" then -- tartaruga: a cabeça espia os lados e se antecipa na curva
+		local look = sin(clock * 0.37) * 0.16 + sin(clock * 0.83 + 1) * 0.07 + clamp(rig.Turn * 0.3, -0.25, 0.25)
+		return A(0.06 * sin(clock * 0.51) + 0.045 * sin(phase - 0.6) - clamp(rig.Lift * 0.25, -0.2, 0.2), look, 0)
+	elseif kind == "Fin" then
+		local species = rig.Species
+		if species == "Baleia" then -- asas compridas: sobem e descem devagar, com a ponta sempre atrasada
+			local beat = stroke(phase * 0.5 - (link.index - 1) * 0.5)
+			if link.index == 1 then
+				return A(0.12 * cos(phase * 0.5), -side * (0.32 + 0.1 * sin(clock * 0.31)), -side * (0.3 + 0.2 * beat + side * rig.Turn * 0.25))
 			end
+			return A(0, -side * 0.05, side * (0.055 + 0.075 * beat))
+		elseif species == "Tartaruga" then -- voo: puxa para baixo com força, volta de lado e plana um instante
+			local beat = stroke(phase - (link.index - 1) * 0.5)
+			local wide = 0.35 + 0.5 * effort
+			if link.index == 1 then
+				local speed = cos(phase)
+				return A(0.42 * speed * wide, -side * (0.12 - 0.3 * speed * wide), side * (0.1 + 0.62 * beat * wide) - rig.Turn * 0.1)
+			end
+			return A(0.05 * cos(phase - link.index * 0.5), -side * 0.05, side * 0.27 * beat * wide)
+		elseif species == "Tubarao" then -- asas quase firmes: inclinam para virar e para subir
+			return A(clamp(rig.Lift * 0.35, -0.25, 0.25) + side * clamp(rig.Turn * 0.12, -0.2, 0.2), 0, side * (0.05 * sin(phase * 0.5 + 1) - 0.04) + clamp(rig.Turn * 0.12, -0.16, 0.16))
+		end
+		-- peixinhos remam com as nadadeiras do lado, mais ainda quando estão devagar
+		local paddle = sin(clock * (7 + 5 * effort) + side * 0.9)
+		return A(0.12 * paddle, -side * (0.25 + 0.34 * paddle * (1.15 - 0.6 * effort)), side * 0.16 * cos(clock * 7 + side))
+	elseif kind == "Leg" then -- pernas da tartaruga: leme e remo
+		local kick = sin(phase + side * 0.5 - (link.index - 1) * 0.7)
+		return A(0.1 * kick, -side * (0.14 + 0.16 * kick) + clamp(rig.Turn * 0.35, -0.35, 0.35) / link.count, side * (0.05 + 0.12 * kick))
+	end
+	return CFrame.identity
+end
+
+-- polvo: cada braço ondula no seu tempo, se deita no chão e, no jato, todos se juntam para trás
+local function octopusArms(rig: Rig, body: CFrame)
+	local arms, steps = rig.Arms, rig.Steps
+	if not arms or not steps then
+		return
+	end
+	local count, floor, stream, clock = #steps, rig.Floor, rig.Stream, rig.Clock
+	for k, arm in ipairs(arms) do
+		local at = body * arm.cf
+		local walk = rig.Phase + k * 2.4 -- braços vizinhos nunca andam juntos
+		local reach = sin(walk)
+		for i = 1, count do
+			local u = i / count
+			local crawl = (if k % 2 == 0 then -5 else -9) + u * u * (if k % 3 == 0 then 62 else 40) + sin(walk - u * 6) * (6 + 15 * u) + reach * 7 * (1 - u)
+			local side = sin(clock * 0.8 + k * 1.9 - u * 5.2) * (5 + 13 * u) + cos(walk) * 6 * (1 - u)
+			local trail = -26 * math.max(0, 1 - u * 2.6) + sin(rig.Phase * 1.5 - u * 4) * (3 + 6 * u) - 5 * sin(rig.Phase * 1.5) * (1 - u)
+			at *= A(rad(crawl + (trail - crawl) * stream) * 10 / count, rad(side * (1 - stream * 0.75)) * 10 / count, 0)
+			if floor then -- não atravessa a areia: dobra o gomo para cima o quanto falta
+				local long = -steps[i].Z
+				local low = (at * steps[i]).Y - (floor + 0.55 * rig.Size * OCTOPUS.Shrink ^ i)
+				if low < 0 then
+					at *= A(math.asin(math.min(0.95, -low / long)), 0, 0)
+				end
+			end
+			local n = arm.first + i - 1
+			place(rig.Parts[n], at * rig.Offsets[n])
+			at *= steps[i]
 		end
 	end
+end
+
+-- cf = onde o bicho está; effort = quanto se esforça (0 = planando, 1 = nadando forte)
+function SeaPose.swim(rig: Rig, cf: CFrame, dt: number, effort: number)
+	local style = STYLE[rig.Species]
+	local last = rig.Last or cf
+	rig.Last = cf
+	if dt > 0 then
+		local before = last:VectorToObjectSpace(cf.LookVector) -- para onde o focinho foi, visto de antes
+		local ease = 1 - math.exp(-dt * 5)
+		rig.Turn += (clamp(math.atan2(-before.X, -before.Z) / dt, -3, 3) - rig.Turn) * ease
+		rig.Lift += (clamp(math.asin(clamp(before.Y, -1, 1)) / dt, -2, 2) - rig.Lift) * ease
+		rig.Effort += (clamp(effort, 0, 1.2) - rig.Effort) * (1 - math.exp(-dt * 6))
+		rig.Clock += dt
+		rig.Phase += dt * 2 * math.pi * (style.Beat.X + (style.Beat.Y - style.Beat.X) * rig.Effort)
+	end
+	local head = style.Head * (0.5 + rig.Effort) -- a cabeça vai para o lado contrário da cauda
+	local body = cf
+	if rig.Species == "Baleia" then
+		body *= A(-sin(rig.Phase + 0.6) * head, 0, clamp(rig.Turn * style.Bank, -0.4, 0.4))
+	else
+		body *= A(0, -sin(rig.Phase + 0.6) * head, clamp(rig.Turn * style.Bank, -0.5, 0.5))
+	end
+	if rig.Species == "Tartaruga" then -- o corpo sobe um pouco a cada puxada
+		body *= CFrame.new(0, -0.22 * rig.Size * cos(rig.Phase) * rig.Effort, 0) * A(0.05 * sin(rig.Phase) * rig.Effort, 0, 0)
+	end
+	for i, link in ipairs(rig.Links) do
+		local frame = (if link.parent > 0 then rig.Frames[link.parent] else body) * link.step * bend(rig, style, link)
+		rig.Frames[i] = frame
+		place(rig.Parts[i], frame * rig.Offsets[i])
+	end
+	octopusArms(rig, body)
 end
 
 --------------------------------------------------------------------------------

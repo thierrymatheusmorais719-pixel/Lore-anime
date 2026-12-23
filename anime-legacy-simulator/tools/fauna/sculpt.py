@@ -10,6 +10,7 @@ import numpy as np
 import bpy
 from mathutils import Euler, Vector
 from skimage.measure import marching_cubes
+from scipy.interpolate import PchipInterpolator
 from common import reset, only, apply, tris
 from shapes import Mesh, pill, surface
 
@@ -60,7 +61,17 @@ def fin(p, pts, origin, u, v, thick, soft, bend=0., rays=None, rim=.05):
     d = poly2(a, b, pts)
     return smax(d, np.abs(c) - thick * np.sqrt(np.clip(-d / soft, rim, 1)), np.min(thick) * .5)
 
+def smooth(x, xs, ys): return PchipInterpolator(xs, ys)(np.clip(x, xs[0], xs[-1])) # perfil curvo, sem quinas
+
 # ---------------------------------------------------------------- escultura -> malha
+def settle(f, P, step, turns=3):
+    """Encosta cada ponto na superfície exata da forma: tira os serrilhados da grade."""
+    e = step * .3
+    for _ in range(turns):
+        G = np.column_stack([f(P + e * np.eye(3)[i]) - f(P - e * np.eye(3)[i]) for i in range(3)]) / (2 * e); d = f(P)
+        P = P - G * np.clip(d / np.maximum((G * G).sum(1), .2), -step * .4, step * .4)[:, None]
+    return P
+
 def sculpt(f, lo, hi, step, target, name="x"):
     """Transforma a forma f em malha com `target` triângulos e a normal exata da forma."""
     lo, hi = np.array(lo, float), np.array(hi, float); n = np.ceil((hi - lo) / step).astype(int) + 1
@@ -69,12 +80,12 @@ def sculpt(f, lo, hi, step, target, name="x"):
     for i, x in enumerate(ax[0]):
         Y, Z = np.meshgrid(ax[1], ax[2], indexing="ij")
         vol[i] = f(np.column_stack([np.full(Y.size, x), Y.ravel(), Z.ravel()])).reshape(Y.shape)
-    P, F, _, _ = marching_cubes(vol, 0., spacing=(step,) * 3); P = P + lo
+    P, F, _, _ = marching_cubes(vol, 0., spacing=(step,) * 3); P = settle(f, P + lo, step)
     me = bpy.data.meshes.new(name); me.from_pydata(P.tolist(), [], F.tolist()); me.update()
     o = bpy.data.objects.new(name, me); bpy.context.collection.objects.link(o)
     if len(F) > target: apply(o, "DECIMATE", ratio=target / len(F), use_collapse_triangulate=True)
     me = o.data; me.calc_loop_triangles()
-    P = np.array([v.co[:] for v in me.vertices]); T = np.array([t.vertices[:] for t in me.loop_triangles])
+    P = settle(f, np.array([v.co[:] for v in me.vertices]), step, 2); T = np.array([t.vertices[:] for t in me.loop_triangles])
     e = step * .8; N = np.column_stack([f(P + e * np.eye(3)[i]) - f(P - e * np.eye(3)[i]) for i in range(3)])
     N /= np.maximum(np.linalg.norm(N, axis=1, keepdims=True), 1e-9)
     fn = np.cross(P[T[:, 1]] - P[T[:, 0]], P[T[:, 2]] - P[T[:, 0]]); flip = (fn * N[T].mean(1)).sum(1) < 0
@@ -82,6 +93,74 @@ def sculpt(f, lo, hi, step, target, name="x"):
     bpy.data.objects.remove(o)
     m = Mesh(); m.add(P, N, [tuple(int(i) for i in t) for t in T], "base")
     return m
+
+def refine(m, f, size, of=None):
+    """Divide só os triângulos que o risco f = 0 atravessa, até ficarem menores que size: a linha pintada sai curva."""
+    for _ in range(4):
+        P = np.array(m.P); T = np.array(m.T); val = f(P) < 0; ok = np.array([not of or g in of for g in m.G]); mid = {}
+        for i in range(3):
+            a, b = T[:, i], T[:, (i + 1) % 3]
+            for x, y in zip(*(q[ok & (val[a] != val[b]) & (np.linalg.norm(P[a] - P[b], axis=1) > size)] for q in (a, b))): mid.setdefault((min(x, y), max(x, y)), 0)
+        if not mid: return
+        for a, b in mid:
+            n = m.N[a] + m.N[b]; mid[a, b] = len(m.P); m.P.append((m.P[a] + m.P[b]) / 2); m.N.append(n / (np.linalg.norm(n) or 1))
+        T2, G2 = [], []
+        for t, g in zip(m.T, m.G):
+            k = [mid.get((min(t[i], t[(i + 1) % 3]), max(t[i], t[(i + 1) % 3]))) for i in range(3)]; n = sum(q is not None for q in k)
+            if n == 0: new = [t]
+            elif n == 3: new = [(t[0], k[0], k[2]), (k[0], t[1], k[1]), (k[2], k[1], t[2]), tuple(k)]
+            else:
+                i = next(i for i in range(3) if k[i] is not None and (n == 1 or k[(i + 1) % 3] is not None)); a, b, c = t[i], t[(i + 1) % 3], t[(i + 2) % 3]; x, y = k[i], k[(i + 1) % 3]
+                new = [(a, x, c), (x, b, c)] if n == 1 else [(x, b, y), (a, x, y), (a, y, c)]
+            T2 += new; G2 += [g] * len(new)
+        m.T, m.G = T2, G2
+
+def spline(pts, n):
+    q = np.array(pts, float); at = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(q, axis=0), axis=1))]); return PchipInterpolator(at, q)(np.linspace(0, at[-1], n))
+
+def membrane(base, tip, rays, bands, thick=.05, bow=0., scallop=.05):
+    """Nadadeira de peixe: pele fina esticada entre raios, da linha base até a linha tip. bands = [(até onde, grupo)]."""
+    cols = 2 * rays + 1; B, E = spline(base, cols), spline(tip, cols); rows = sorted({0, .4, 1, *[b for b, _ in bands]}); W = np.cross(np.gradient(B * .5 + E * .5, axis=0), E - B); W /= np.linalg.norm(W, axis=1, keepdims=True)
+    m = Mesh(); ray = np.arange(cols) % 2 == 0; long = np.where(ray, 1, 1 - scallop)[:, None]; arch = np.sin(np.linspace(0, math.pi, cols))[:, None]; sides = []
+    for s in (1, -1):
+        G = np.array([B + (E - B) * v * long + W * (bow * arch * v * v + s * (thick * (1 - .85 * v) * np.where(ray, 1, .4))[:, None]) for v in rows]); N = np.cross(np.gradient(G, axis=0), np.gradient(G, axis=1)); N /= np.maximum(np.linalg.norm(N, axis=2, keepdims=True), 1e-9)
+        N *= np.sign((N * W[None] * s).sum(2, keepdims=True)); sides.append(G); at = len(m.P); m.P += list(G.reshape(-1, 3)); m.N += list(N.reshape(-1, 3))
+        for i in range(len(rows) - 1):
+            g = next(name for top, name in bands if (rows[i] + rows[i + 1]) / 2 < top)
+            for j in range(cols - 1):
+                a, b, c, d = at + i * cols + j, at + i * cols + j + 1, at + (i + 1) * cols + j + 1, at + (i + 1) * cols + j
+                for t in ((a, b, c), (a, c, d)): m.T.append(t if np.cross(m.P[t[1]] - m.P[t[0]], m.P[t[2]] - m.P[t[0]]) @ m.N[t[0]] > 0 else (t[0], t[2], t[1])); m.G.append(g)
+    def rim(A, C, out): # fecha a borda
+        n = len(A); q = np.vstack([A, C]); m.add(q, np.vstack([out, out]), [t if np.cross(q[t[1]] - q[t[0]], q[t[2]] - q[t[0]]) @ out[t[0] % n] > 0 else (t[0], t[2], t[1]) for j in range(n - 1) for t in ((j, j + 1, n + j + 1), (j, n + j + 1, n + j))], bands[-1][1])
+    unit = lambda q: q / np.maximum(np.linalg.norm(q, axis=1, keepdims=True), 1e-9)
+    rim(sides[0][-1], sides[1][-1], unit(E - B)); rim(sides[0][:, 0], sides[1][:, 0], np.repeat(unit((E[:1] - E[1:2])), len(rows), 0)); rim(sides[0][:, -1], sides[1][:, -1], np.repeat(unit(E[-1:] - E[-2:-1]), len(rows), 0))
+    return m
+
+def slices(m, cuts, lap, axis=1, whole=0.):
+    """Fatia a malha em vértebras ao longo de um eixo. Cada fatia entra um pouco por baixo da vizinha (lap), então dobrar não
+    abre fresta. Pedaços soltos menores que `whole` (olhos, dentes, verrugas) ficam inteiros numa fatia só."""
+    P = np.array(m.P); T = np.array(m.T); up = list(range(len(P)))
+    def top(i):
+        while up[i] != i: up[i] = up[up[i]]; i = up[i]
+        return i
+    for a, b, c in m.T:
+        x = top(a)
+        for q in (b, c): up[top(q)] = x
+    root = np.array([top(t[0]) for t in m.T]); q = P[:, axis][T]; lo, hi = q.min(1), q.max(1); edges = [-1e9, *cuts, 1e9]; alone = np.full(len(T), -1)
+    for g in np.unique(root):
+        k = root == g; a, b = lo[k].min(), hi[k].max()
+        if b - a < whole: alone[k] = np.searchsorted(cuts, (a + b) / 2)
+    out = []
+    for i in range(len(edges) - 1):
+        a, b = edges[i] - lap, edges[i + 1] + lap; keep = np.where((alone == i) | ((alone < 0) & (hi > a) & (lo < b)))[0]; used = np.unique(T[keep]); where = {v: j for j, v in enumerate(used)}; free = {where[v] for t in keep if alone[t] == i for v in T[t]}
+        s = Mesh(); s.P = [P[v].copy() for v in used]; s.N = [m.N[v] for v in used]; s.T = [tuple(where[v] for v in T[t]) for t in keep]; s.G = [m.G[t] for t in keep]
+        skip = {tuple(s.P[v]) for v in free}
+        for edge, way in ((a, 1), (b, -1)):
+            if abs(edge) < 1e8: s.cut(lambda p, n: 1 if tuple(p) in skip else (p[axis] - edge) * way, None)
+        for j, p in enumerate(s.P):
+            if tuple(p) not in skip: s.P[j] = p - s.N[j] * .1 * max(0, edges[i] - p[axis], p[axis] - edges[i + 1])
+        out.append(s)
+    return out
 
 def ring(m, c, n, profile, sides, up=None):
     """Gira o perfil [(altura, raio, grupo da faixa seguinte)] em volta de n: ventosas, cracas, pálpebras."""
@@ -131,7 +210,7 @@ def pack(m, paint, shade):
 def export(species, pieces, folder, note):
     """pieces: [(nome, malha, tintas, sombra)]. Cada peça nasce com a junta na origem. Vértice = posição 16 bits, normal 8, cor 8."""
     lines, total = [], 0; os.makedirs(folder, exist_ok=True)
-    for name, m, paint, shade in pieces:
+    for name, m, paint, shade, *link in pieces:
         verts, idx = pack(m, paint, shade); assert len(verts) < 60000 and len(idx) < 20000, (name, len(verts), len(idx)) # limite do EditableMesh
         P = np.array([v[0] for v in verts]); lo, hi = P.min(0), P.max(0); raw = bytearray(struct.pack("<HH", len(verts), len(idx)))
         for p, n, c in verts:
@@ -139,7 +218,8 @@ def export(species, pieces, folder, note):
         for t in idx: raw += struct.pack("<HHH", *t)
         total += len(idx); vec = lambda v: "Vector3.new(%.3f, %.3f, %.3f)" % tuple(v)
         mean = np.mean([v[2] for v in verts], 0)
-        lines.append('\t{ Name = "%s", Min = %s, Max = %s, Color = Color3.fromRGB(%d, %d, %d), Data = "%s" },' % (name, vec(lo), vec(hi), *mean, base64.b64encode(bytes(raw)).decode()))
+        joint = "" if not link else 'Joint = %s, %s' % (vec((-link[0][0], link[0][2], link[0][1])), 'Parent = "%s", ' % link[1] if link[1] else "")
+        lines.append('\t{ Name = "%s", ' % name + joint + 'Min = %s, Max = %s, Color = Color3.fromRGB(%d, %d, %d), Data = "%s" },' % (vec(lo), vec(hi), *mean, base64.b64encode(bytes(raw)).decode()))
         print("  %-10s %5d triângulos %5d vértices" % (name, len(idx), len(verts)))
     for old in os.listdir(folder):
         if re.fullmatch(species + r"\d+\.luau", old): os.remove(os.path.join(folder, old))
