@@ -459,6 +459,32 @@ for _, name in ipairs({ "KiLabel", "YenLabel", "RebirthLabel", "PowerLabel", "Tr
 end
 local kiBefore = d2.Ki
 SIM.run(0.3)
+do -- tela limpa: só um punhado de botões à vista; o resto abre pelo Menu
+	local function seen()
+		local names = {}
+		for _, b in ipairs(hud:GetDescendants()) do
+			if b:IsA("TextButton") then
+				local at, visible = b, true
+				while at ~= hud do
+					visible = visible and at.Visible ~= false
+					at = at.Parent
+				end
+				if visible then
+					table.insert(names, b.Name)
+				end
+			end
+		end
+		return names
+	end
+	local names = seen()
+	check(#names == 5, "na tela ficam só Treinar, Menu, Skill, Golpe Final e Despertar", table.concat(names, ", "))
+	hud.MenuButton.Activated:Fire()
+	check(hud.MenuFrame.Visible and #seen() == 13, "o Menu mostra os outros sete botões e o de fechar", #seen())
+	hud:FindFirstChild("IslandsButton", true).Activated:Fire()
+	check(hud.IslandsFrame.Visible and not hud.MenuFrame.Visible, "abrir uma janela fecha a outra")
+	hud.IslandsFrame.Close.Activated:Fire()
+	check(not hud.IslandsFrame.Visible and #seen() == 5, "e o X fecha")
+end
 hud:FindFirstChild("TrainButton", true).Activated:Fire()
 SIM.frames(5)
 check(d2.Ki > kiBefore, "botão Treinar treina no servidor")

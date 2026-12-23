@@ -19,10 +19,10 @@ function SeaFloor.build(parent: Instance)
 			local p = Instance.new("Part")
 			p.Name = "Sand"
 			p.Size = V(sx, 4, sz)
-			p.Position = V(x + sx / 2, SeaConfig.Water - SeaConfig.Depth - 1, z + sz / 2)
+			p.Position = V(x + sx / 2, SeaConfig.Bed - 2, z + sz / 2)
 			p.Anchored = true
 			p.Material = Enum.Material.Sand
-			p.Color = Color3.fromRGB(150, 146, 118)
+			p.Color = SeaConfig.Sand
 			p.CastShadow = false
 			p.Parent = folder
 		end

@@ -1,6 +1,6 @@
 --!strict
 -- SeaLifeClient (LocalScript) — StarterPlayer > StarterPlayerScripts > SeaLifeClient
--- Bichos do mar em volta da câmera: cardumes que saltam, tartarugas e polvos boiando, baleia que respira e salta, e o
+-- Bichos do mar em volta da câmera: cardumes e polvos lá embaixo, tartaruga na superfície, baleia que respira e salta, e o
 -- desenho dos tubarões (que são inimigos do servidor). Os mansos existem só nesta tela, então não pesam no servidor.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -14,6 +14,7 @@ local SeaTerrain = require(Modules:WaitForChild("SeaTerrain"))
 local SeaWaves = require(Modules:WaitForChild("SeaWaves"))
 
 local WATER = SeaConfig.Water
+local BED = SeaConfig.Bed -- chão de areia
 local FLAT = Vector3.new(1, 0, 1)
 local rng = Random.new()
 
@@ -28,7 +29,7 @@ end
 --------------------------------------------------------------------------------
 -- ANIMAIS MANSOS
 --------------------------------------------------------------------------------
-type Member = { rig: SeaPose.Rig, side: Vector3, leap: number, wet: boolean }
+type Member = { rig: SeaPose.Rig, side: Vector3, phase: number }
 type Herd = { kind: string, animal: SeaLifeConfig.Animal, members: { Member }, at: Vector3, yaw: number, turn: number, nextTurn: number, clock: number, shores: { any }, gone: boolean }
 local herds: { Herd } = {}
 local pending: { [string]: number } = {}
@@ -51,7 +52,7 @@ local function spawnHerd(kind: string, eye: Vector3)
 				local rig = SeaPose.new(kind, animal.Size * rng:NextNumber(0.85, 1.15), animal.Joints, folder)
 				local spread = if animal.Group > 1 then 4 + math.sqrt(i) * 3.4 else 0
 				local b = i * 2.4
-				table.insert(members, { rig = rig, side = Vector3.new(math.cos(b) * spread, -rng:NextNumber(0, 2.6), math.sin(b) * spread), leap = rng:NextNumber(0, 1), wet = true })
+				table.insert(members, { rig = rig, side = Vector3.new(math.cos(b) * spread, rng:NextNumber(-3.5, 3.5), math.sin(b) * spread), phase = rng:NextNumber(0, 6.28) })
 			end
 			table.insert(herds, { kind = kind, animal = animal, members = members, at = at, yaw = rng:NextNumber(0, 6.28), turn = 0, nextTurn = 0, clock = rng:NextNumber(0, 30), shores = shores, gone = false })
 			return
@@ -81,28 +82,17 @@ local function steer(herd: Herd, dt: number, now: number, speed: number)
 	herd.at += look * speed * dt
 end
 
--- cardume: nada junto à superfície e, de tempos em tempos, cada peixe salta para fora d'água
-local LEAP_EVERY, LEAP_TIME = 5.5, 1.1
+-- cardume: nada entre a areia e a superfície, subindo e descendo devagar, sem nunca sair da água
 local function moveShoal(herd: Herd, dt: number, now: number)
 	steer(herd, dt, now, herd.animal.Speed)
 	local frame = CFrame.Angles(0, herd.yaw, 0)
+	local depth = now * 0.22 + herd.clock
+	local y, slope = BED + 13 + math.sin(depth) * 4.5, math.cos(depth) * 0.12
 	for _, m in ipairs(herd.members) do
 		local offset = frame:VectorToWorldSpace(m.side)
-		local x, z = herd.at.X + offset.X, herd.at.Z + offset.Z
-		local t = (now / LEAP_EVERY + m.leap * 0.35) % 1 * LEAP_EVERY
-		local y, pitch = -1.7 + m.side.Y, 0
-		local up = t < LEAP_TIME
-		if up then
-			local k = t / LEAP_TIME
-			y += 4 * k * (1 - k) * (8 + 5 * m.leap)
-			pitch = (1 - 2 * k) * 0.95
-		end
-		local cf = CFrame.new(x, surfaceAt(x, z, now) + y, z) * frame * CFrame.Angles(pitch, 0, 0)
-		SeaPose.swim(m.rig, cf, now, if up then 1.3 else 0.5)
-		if up == m.wet then -- entrou ou saiu da água
-			m.wet = not up
-			SeaSplash.at(Vector3.new(x, surfaceAt(x, z, now), z), 1.6, 5)
-		end
+		local bob = math.sin(now * 1.3 + m.phase)
+		local cf = CFrame.new(herd.at.X + offset.X, y + m.side.Y + bob * 0.5, herd.at.Z + offset.Z) * frame * CFrame.Angles(slope, bob * 0.1, 0)
+		SeaPose.swim(m.rig, cf, now, 0.5)
 	end
 end
 
@@ -121,15 +111,12 @@ local function moveTurtle(herd: Herd, dt: number, now: number)
 	SeaPose.swim(herd.members[1].rig, CFrame.new(x, WATER + h + y, z) * CFrame.Angles(0, herd.yaw, 0) * CFrame.Angles(pitch + tiltX * 0.8, 0, tiltZ * 0.8), now, 0.4)
 end
 
+-- polvo: anda na areia do fundo, com os braços espalhados
 local function moveOctopus(herd: Herd, dt: number, now: number)
 	steer(herd, dt, now, herd.animal.Speed)
-	local x, z = herd.at.X, herd.at.Z
-	local h, tiltX, tiltZ = 0, 0, 0
-	if SeaWaves.On then
-		h, tiltX, tiltZ = SeaWaves.float(herd.at, CFrame.Angles(0, herd.yaw, 0).LookVector, 16, 16, now)
-	end
-	local bob = math.sin(now * 1.1) * 0.8 - 1
-	SeaPose.swim(herd.members[1].rig, CFrame.new(x, WATER + h + bob, z) * CFrame.Angles(0, herd.yaw, 0) * CFrame.Angles(tiltX * 0.7, 0, tiltZ * 0.7), now, 0.3)
+	local size = herd.members[1].rig.Size
+	local lift = 2.3 * size + math.sin(now * 0.9 + herd.clock) * 0.35
+	SeaPose.swim(herd.members[1].rig, CFrame.new(herd.at.X, BED + lift, herd.at.Z) * CFrame.Angles(0, herd.yaw, 0) * CFrame.Angles(math.sin(now * 0.7) * 0.05, 0, 0), now, 0.3)
 end
 
 -- baleia: ciclo de 40 s — respira duas vezes com o dorso de fora, mergulha mostrando a cauda e volta num salto

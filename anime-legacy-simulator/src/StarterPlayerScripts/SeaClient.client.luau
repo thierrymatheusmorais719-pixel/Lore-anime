@@ -1,6 +1,6 @@
 --!strict
 -- SeaClient (LocalScript) — StarterPlayer > StarterPlayerScripts > SeaClient
--- Mapa do mar (tecla M ou botão Mapa), nome da ilha ao chegar e o clima (luz e névoa) das ilhas do SeaConfig.
+-- Mapa do mar (tecla M ou Menu > Mapa), nome da ilha ao chegar e o clima (luz e névoa) das ilhas do SeaConfig.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -14,6 +14,7 @@ local SeaConfig = require(Modules:WaitForChild("SeaConfig"))
 local SeaLifeConfig = require(Modules:WaitForChild("SeaLifeConfig"))
 local SeaTerrain = require(Modules:WaitForChild("SeaTerrain"))
 local Ui = require(Modules:WaitForChild("FantasyUi"))
+local HudWindows = require(Modules:WaitForChild("HudWindows"))
 
 local player = Players.LocalPlayer
 local rgb = Color3.fromRGB
@@ -73,7 +74,6 @@ end
 --------------------------------------------------------------------------------
 -- MAPA
 --------------------------------------------------------------------------------
-local openButton = button(gui, "MapButton", "Mapa", Ui.C.blue, UDim2.fromOffset(16, 262), UDim2.fromOffset(110, 44))
 local map = Instance.new("Frame")
 map.Name = "SeaMap"
 map.AnchorPoint = Vector2.new(0.5, 0.5)
@@ -146,10 +146,12 @@ local me = label(map, "Me", "▲", UDim2.fromScale(0.5, 0.5), UDim2.fromOffset(2
 me.AnchorPoint = Vector2.new(0.5, 0.5)
 me.ZIndex = 5
 
+HudWindows.register("Mapa", function(open: boolean)
+	map.Visible = open
+end)
 local function toggle()
-	map.Visible = not map.Visible
+	HudWindows.toggle("Mapa")
 end
-openButton.Activated:Connect(toggle)
 closeButton.Activated:Connect(toggle)
 UserInputService.InputBegan:Connect(function(input: InputObject, processed: boolean)
 	if not processed and input.KeyCode == Enum.KeyCode.M then

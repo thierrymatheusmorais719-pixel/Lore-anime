@@ -1,6 +1,6 @@
 --!strict
 -- AdminClient (LocalScript) — StarterPlayer > StarterPlayerScripts > AdminClient
--- Painel ADM (botão ADM ou tecla P). Só aparece para quem o servidor marcou como administrador, e mesmo assim cada
+-- Painel ADM (Menu > ADM ou tecla P). Só aparece para quem o servidor marcou como administrador, e mesmo assim cada
 -- pedido é conferido de novo no AdminService. O voo mexe apenas no seu próprio personagem.
 
 local Players = game:GetService("Players")
@@ -20,6 +20,7 @@ end
 
 local rgb = Color3.fromRGB
 local Ui = require(Modules:WaitForChild("FantasyUi"))
+local HudWindows = require(Modules:WaitForChild("HudWindows"))
 local C = Ui.C
 local INK, CARD, MUTED = C.stroke, C.card, C.muted
 local RED, GREEN, BLUE, GOLD, PURPLE, GRAY = C.red, C.green, C.blue, rgb(196, 134, 36), C.rebirth, C.gray
@@ -80,7 +81,6 @@ end
 --------------------------------------------------------------------------------
 -- JANELA
 --------------------------------------------------------------------------------
-local openButton = button(gui, "AdminButton", "ADM", RED, 142, 262, 110, 44)
 local W, H = 640, 432
 local panel = Instance.new("Frame")
 panel.Name = "AdminPanel"
@@ -333,12 +333,16 @@ RunService.RenderStepped:Connect(function()
 	f.push.VectorVelocity = velocity * (if UserInputService:IsKeyDown(Enum.KeyCode.LeftShift) then 260 else 90)
 end)
 
+HudWindows.register("ADM", function(open: boolean)
+	if open then
+		fit()
+		showTarget()
+	end
+	panel.Visible = open
+end)
 local function toggle()
-	fit()
-	showTarget()
-	panel.Visible = not panel.Visible
+	HudWindows.toggle("ADM")
 end
-openButton.Activated:Connect(toggle)
 closeButton.Activated:Connect(toggle)
 UserInputService.InputBegan:Connect(function(input: InputObject, processed: boolean)
 	if not processed and input.KeyCode == Enum.KeyCode.P then

@@ -26,7 +26,7 @@ Sistemas de combate (tudo decidido no servidor):
 > conferido fora do Roblox de três jeitos:
 > - o analisador oficial do Luau;
 > - uma checagem de nomes de classes, propriedades e Enums contra o dump oficial da API do Roblox;
-> - 651 checagens (jogo, mapas, mar, animais, Kraken, barcos, clima, bandidos, menu ADM, carros, skins e poderes especiais), rodando os scripts reais num simulador (veja "Testes fora do Studio").
+> - 661 checagens (jogo, mapas, mar, animais, Kraken, barcos, clima, bandidos, menu ADM, carros, skins e poderes especiais), rodando os scripts reais num simulador (veja "Testes fora do Studio").
 >
 > As imagens em [`preview/`](preview) foram geradas por esse simulador e desenhadas com three.js. **Não são
 > capturas do Roblox:** a luz, os materiais e o avatar são aproximações. Os personagens aparecem nelas
@@ -83,9 +83,10 @@ ReplicatedStorage
 │   ├── SeaWaves                 (ModuleScript — a conta das ondas: tamanho, direção e calmaria perto da costa)
 │   ├── SeaLifeConfig            (ModuleScript — animais, tubarões e Kraken: tamanho, quantidade, lugares e golpes)
 │   ├── SeaMesh                  (ModuleScript — lê as malhas pintadas dos animais)
-│   ├── SeaMeshes                (Folder — as malhas: Kraken1, Kraken2, Tubarao1, Tubarao2, Polvo1, Polvo2, Baleia1, Baleia2, Tartaruga1 a Tartaruga4, Palhaco1, Cirurgiao1)
+│   ├── SeaMeshes                (Folder — as malhas: Kraken1, Kraken2, Tubarao1, Tubarao2, Polvo1, Polvo2, Baleia1, Baleia2, Tartaruga1 a Tartaruga4, Palhaco1, Cirurgiao1, Corais1, Corais2)
 │   ├── SeaPose                  (ModuleScript — o nado de cada bicho e os tentáculos)
 │   ├── SeaSplash                (ModuleScript — água espirrada)
+│   ├── HudWindows               (ModuleScript — janelas da tela: só uma aberta por vez)
 │   ├── FantasyUi                (ModuleScript — o estilo de fantasia da interface: cores, letras, molduras e pedras)
 │   ├── SeaTerrain               (ModuleScript — relevo das ilhas e "em que ilha estou?")
 │   ├── FoamTexture              (ModuleScript — desenha a espuma do mar)
@@ -146,6 +147,7 @@ StarterPlayer
     ├── VehicleSkin              (LocalScript — troca o carro ou barco simples pelo modelo 3D quando você chega perto)
     ├── BoatClient               (LocalScript — pilotagem do barco)
     ├── BoatMenu                 (LocalScript — menu Barcos: escolher, pintar, chamar e guardar)
+    ├── ReefClient               (LocalScript — corais, algas e areia no fundo; água clara ao mergulhar)
     ├── SeaLifeClient            (LocalScript — peixes, tartaruga, polvo, baleia e o desenho dos tubarões)
     ├── KrakenClient             (LocalScript — desenho, golpes e empurrão do Kraken)
     ├── SeaClient                (LocalScript — mapa do mar, nome da ilha ao chegar e clima)
@@ -363,7 +365,7 @@ terreno natural. As ilhas novas são abertas a todos; o que segura o jogador é 
 |---|---|---|---|
 | ![](preview/51_naufragio.png) | ![](preview/52_selva.png) | ![](preview/55_pico.png) | ![](preview/57_jardins.png) |
 
-**Barcos:** aperte **B** (ou o botão **Barcos**), escolha o barco e a cor e toque em **Chamar**.
+**Barcos:** aperte **B** (ou **Menu > Barcos**), escolha o barco e a cor e toque em **Chamar**.
 
 - Com um cais por perto, ele encosta numa vaga. Chegue perto dele e aperte **T** para pilotar.
 - Na praia ou no mar aberto, ele aparece na água ao lado. Se você estiver nadando, já sobe no leme.
@@ -383,8 +385,8 @@ terreno natural. As ilhas novas são abertas a todos; o que segura o jogador é 
 | A / D | virar |
 | Shift | correr |
 | Espaço | levantar |
-| B (ou botão Barcos) | menu de barcos |
-| M (ou botão Mapa) | mapa do mar, com a sua posição e o Ki de cada ilha |
+| B (ou Menu > Barcos) | menu de barcos |
+| M (ou Menu > Mapa) | mapa do mar, com a sua posição e o Ki de cada ilha |
 
 - As ilhas novas são erguidas **ao dar Play**, em alguns segundos: antes disso elas não aparecem no Studio.
 - Chegar de barco numa ilha principal bloqueada é permitido, mas lá não dá para lutar nem ganhar o bônus até liberá-la.
@@ -423,8 +425,18 @@ calma. Todos os jogadores veem a mesma onda no mesmo lugar, e o barco acompanha 
 - Cada animal é uma malha pintada: de 5 a 8 mil triângulos nos peixes e de 20 a 41 mil nos grandes.
 - O tubarão tem mandíbula própria, com dentes e língua: fica entreaberta e abre toda na mordida.
 - **Tubarão** (3.000 de vida): ronda 14 pontos do mar e persegue quem estiver **nadando**. Não ataca quem está no barco.
-- A água é escura por cima: você vê barbatanas, saltos e mergulhos. Para ver tudo, mergulhe.
-- O mar aberto tem 30 studs de fundura e areia no fundo.
+- **Peixes e polvos ficam embaixo da água:** os cardumes nadam entre a areia e a superfície e o polvo anda no fundo.
+- A tartaruga, a baleia e a barbatana do tubarão ainda aparecem por cima.
+- O mar aberto tem 30 studs de fundura. A água é escura por cima e clara quando a câmera mergulha.
+
+**Recifes**
+
+![](preview/90_recife.png)
+
+- O fundo é de areia, com montes, pedras, algas, estrelas-do-mar e oito tipos de coral. Os recifes ficam sempre nos mesmos lugares.
+- Eles começam a uns 95 studs das ilhas, onde o mar já é fundo.
+- **Desempenho:** só existem em volta da câmera (160 studs) e só são desenhados quando ela está embaixo da água.
+- Quantidade e distância ficam em `SeaLifeConfig.Reef`.
 
 **Boss Kraken**
 
@@ -458,7 +470,7 @@ O servidor sorteia o tempo, igual para todos: Sol, Nublado, Chuva, Tempestade ou
 
 ![](preview/70_adm_jogador.png)
 
-Abra com o botão **ADM** ou a tecla **P**. Escolha o jogador com as setas do topo.
+Abra em **Menu > ADM** ou com a tecla **P**. Escolha o jogador com as setas do topo.
 
 - **Jogador:** dar Ki e Ienes (aceita `10k`, `2,5M`, `1B`), definir Rebirths, velocidade, pulo, curar, liberar ilhas, ir até, trazer e expulsar (pede dois toques).
 - **Poderes:** dar e equipar qualquer poder, ou todos.
@@ -618,6 +630,14 @@ cores abaixo são só uma sugestão para quem quer montar a própria HUD.
 
 1. Em **StarterGui**, crie uma **ScreenGui** chamada `MainHUD`. Desligue `ResetOnSpawn` e deixe `ZIndexBehavior =
    Sibling`.
+   - **O que fica na tela:** Ki, Ienes, **Menu**, **Treinar**, os golpes **E** e **R** e a barra de energia. Poderes com
+     técnicas mostram mais dois botões.
+   - **No Menu:** Rebirths e progresso, poder atual, Girar, Rebirth, Ilhas, Auto-Treino, Auto-Farm, Mapa, Barcos e ADM
+     (só para administradores). Um ponto verde no botão Menu avisa que um automático está ligado.
+   - Os passos abaixo só servem para trocar o visual: sem eles, o script já cria essa tela.
+
+![](preview/75_menu.png)
+
 2. **Painel de status** (canto superior esquerdo):
    - Crie um **Frame** `StatsFrame` com Position `{0,16},{0,16}`, Size `{0,250},{0,220}`, BackgroundTransparency 1
      e um **UIListLayout** (Padding 8, SortOrder LayoutOrder).
@@ -627,19 +647,17 @@ cores abaixo são só uma sugestão para quem quer montar a própria HUD.
      `PowerLabel`. Use TextScaled, fonte FredokaOne e um **UITextSizeConstraint** com MaxTextSize 24.
    - Por fim, um **Frame** `RebirthBar` (22 px de altura) com um **Frame** filho `Fill`, que é a barra (Size
      `{0,0},{1,0}`), e um **TextLabel** filho `Text`.
-3. **Barra de botões** (embaixo, no centro):
-   - Crie um **Frame** `ButtonsFrame` com AnchorPoint `0.5,1`, Position `{0.5,0},{1,-16}`, Size `{0,830},{0,64}` e
-     um **UIListLayout** horizontal, centralizado, com Padding 10.
-   - Dentro, crie seis **TextButton** de 128×60: `TrainButton` ("Treinar"), `SpinButton` ("Girar ¥500"),
-     `AutoTrainButton`, `AutoFarmButton`, `RebirthButton` e `IslandsButton`.
-   - Sugestão de visual: UICorner 12, UIStroke de 3, UIGradient branco → cinza (90°) e UITextSizeConstraint 28.
-     Os botões Auto ficam verdes quando ligados (o script troca a cor).
+3. **Botões:**
+   - `TrainButton` ("Treinar") fica embaixo, no centro, e `MenuButton` embaixo do Ki e dos Ienes.
+   - `SpinButton`, `RebirthButton`, `IslandsButton`, `AutoTrainButton`, `AutoFarmButton`, `MapButton`, `BoatButton` e
+     `AdminButton` são criados dentro de `MenuFrame`. Se você criar um **TextButton** com o mesmo nome em outro lugar da
+     `MainHUD`, o script usa o seu.
 4. **Skill, Golpe Final e Despertar:**
    - Crie um **TextButton** `SkillButton` de 96×96 com AnchorPoint `1,1`, Position `{1,-24},{1,-24}` e
      UICorner `{0.5,0}`.
    - Dentro dele, um **Frame** `Cooldown` com AnchorPoint `0,1`, Position `{0,0},{1,0}`, fundo preto e
      transparência 0,45. É a sombra da recarga.
-   - Fora do botão, um **TextLabel** `SkillName` acima dele.
+   - Opcional: um **TextLabel** `SkillName` com os nomes dos golpes.
    - Um **TextButton** `UltimateButton` de 84×84 à esquerda da Skill, com o seu próprio **Frame** `Cooldown`.
    - Um **TextButton** `AwakenButton` de 260×26 acima dos botões. Dentro dele, um **Frame** `Fill` (a barra de
      energia) e um **TextLabel** `Text`.
@@ -723,7 +741,7 @@ Ferramentas em [`tools/`](tools):
   mudar qualquer script.
 - `python3 tools/run_sim.py <luau> tools/sim_fauna.luau`: tubarões, Kraken (subir, golpes, desviar, dormir, morrer) e chamar barco, com pedidos inválidos.
 - `python3 tools/run_sim.py <luau> tools/sim_fauna_tela.luau`: o que o cliente desenha: Kraken, animais e menu Barcos.
-- `tools/fauna/kraken.py` e `tools/fauna/bichos.py`: esculpem os animais no Blender e escrevem `Modules/SeaMeshes`.
+- `tools/fauna/kraken.py`, `bichos.py` e `corais.py`: esculpem os animais e os corais no Blender e escrevem `Modules/SeaMeshes`.
 - `CENA=cidade`, `mar`, `ondas`, `tempestade`, `bandido` ou `fauna` antes do comando abaixo exporta só aquela cena.
 - `REUSAR=1` antes do comando abaixo tira fotos sem exportar as cenas de novo.
 - `python3 tools/preview/make_preview.py <luau> <node_modules>`: gera as imagens de `preview/`. Precisa de

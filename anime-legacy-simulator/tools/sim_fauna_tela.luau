@@ -41,7 +41,7 @@ kraken:SetAttribute("Risen", workspace:GetServerTimeNow())
 print("DESENHO NO CLIENTE")
 do
 	for _, s in ipairs(GAME.client) do
-		if s.Name == "SeaLifeClient" or s.Name == "KrakenClient" or s.Name == "BoatMenu" then
+		if s.Name == "SeaLifeClient" or s.Name == "ReefClient" or s.Name == "KrakenClient" or s.Name == "BoatMenu" then
 			SIM.runScript(s)
 		end
 	end
@@ -82,6 +82,50 @@ do
 		seen[d.Name] = true
 	end
 	check(seen.Shell or count > 40, "cardumes, tartaruga, polvo e baleia em volta da câmera", count .. " peças")
+	-- peixes e polvos moram embaixo da água
+	local wet, dry, lowest, octopus = 0, 0, 1e9, nil
+	for _ = 1, 40 do
+		SIM.frames(5, 0.1)
+		for _, home in ipairs(workspace.SeaLife:GetChildren()) do
+			local body = home:FindFirstChild("Body")
+			if body and (home.Name == "Palhaco" or home.Name == "Cirurgiao") then
+				if body.Position.Y < WATER - 3 and body.Position.Y > SeaConfig.Bed + 2 then
+					wet += 1
+				else
+					dry += 1
+				end
+			elseif home.Name == "Polvo" then
+				octopus = body.Position.Y + body.Size.Y / 2
+				for _, piece in ipairs(home:GetChildren()) do
+					lowest = math.min(lowest, piece.Position.Y)
+				end
+			end
+		end
+	end
+	check(wet > 100 and dry == 0, "os peixes nadam sempre entre a areia e a superfície", wet .. " medidas")
+	check(octopus and octopus < WATER - 8 and lowest > SeaConfig.Bed - 0.5, "o polvo anda na areia, sem afundar nela", octopus and string.format("topo %.0f studs abaixo da água, braço mais baixo a %.1f da areia", WATER - octopus, lowest - SeaConfig.Bed))
+	-- recifes
+	local clear = workspace.Terrain.WaterTransparency
+	check(workspace:FindFirstChild("Reef") == nil, "de cima os corais não são desenhados")
+	camera.CFrame = CFrame.new(V(1700, WATER - 14, 900))
+	SIM.frames(60, 0.1)
+	local kinds, corals, low = {}, 0, true
+	for _, d in ipairs(workspace.Reef:GetDescendants()) do
+		if d:IsA("BasePart") and d.Name ~= "Bolhas" then
+			corals += 1
+			kinds[d.Name] = true
+			low = low and d.Position.Y < SeaConfig.Bed + 14 and d.Position.Y > SeaConfig.Bed - 3
+		end
+	end
+	local variety = 0
+	for _ in pairs(kinds) do
+		variety += 1
+	end
+	check(corals > 80 and corals < 400 and variety == 12 and low, "mergulhando aparecem os recifes no fundo", corals .. " peças de " .. variety .. " tipos")
+	check(workspace.Terrain.WaterTransparency == 1, "a água fica clara embaixo")
+	camera.CFrame = CFrame.new(spot)
+	SIM.frames(3, 0.1)
+	check(workspace.Terrain.WaterTransparency == clear and workspace:FindFirstChild("Reef") == nil, "e volta ao normal ao subir")
 	camera.CFrame = CFrame.new(V(-3900, WATER + 20, -3900))
 	SIM.frames(12, 0.1)
 	check(#workspace.SeaLife:GetDescendants() < count + 40, "bichos que ficaram longe somem", #workspace.SeaLife:GetDescendants())
@@ -119,8 +163,8 @@ do
 	local pg = p.PlayerGui
 	local menu = pg.BoatMenuHUD.BoatMenu
 	check(menu.Visible == false, "o menu começa fechado")
-	pg.BoatMenuHUD.BoatButton.Activated:Fire()
-	check(menu.Visible and menu.Veleiro.Call.Text and menu.Navio.View ~= nil, "o botão abre o menu com os dois barcos")
+	require(RS.Modules.HudWindows).toggle("Barcos")
+	check(menu.Visible and menu.Veleiro.Call.Text and menu.Navio.View ~= nil, "o menu Barcos abre com os dois barcos")
 	local sent
 	local conn = RS.Remotes.BoatRequest.OnServerEvent:Connect(function(_, ...)
 		sent = { ... }

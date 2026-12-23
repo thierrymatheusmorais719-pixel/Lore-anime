@@ -57,7 +57,7 @@ local function look(eye, target)
 end
 look(K.Lair + V(120, 40, 170), K.Lair)
 for _, s in ipairs(GAME.client) do
-	if s.Name == "VehicleSkin" or s.Name == "OceanClient" or s.Name == "BoatClient" or s.Name == "SeaLifeClient" or s.Name == "KrakenClient" then
+	if s.Name == "VehicleSkin" or s.Name == "OceanClient" or s.Name == "BoatClient" or s.Name == "SeaLifeClient" or s.Name == "ReefClient" or s.Name == "KrakenClient" then
 		SIM.runScript(s)
 	end
 end
@@ -129,7 +129,7 @@ local function film(name, count, options, each)
 			end
 		end
 		local moving = {}
-		for _, root in ipairs({ workspace.SeaLife, workspace.KrakenFx }) do
+		for _, root in ipairs({ workspace.SeaLife, workspace.KrakenFx, workspace:FindFirstChild("Reef") }) do
 			for _, d in ipairs(root:GetDescendants()) do
 				if d:IsA("BasePart") and (d.Transparency or 0) < 1 and (d.Position - target).Magnitude < 400 then
 					if not ids[d] then
@@ -212,15 +212,28 @@ local OPEN, UNDER = '"noboat":true,', '"noboat":true,"under":true,'
 if PART == "bichos" then
 	look(far, far + V(1, 0, 0))
 	SIM.frames(120, 0.1)
-	visit("Palhaco", "peixes", V(-13, -3.5, 9), 2, UNDER, function(c)
-		return c.Y > WATER + Waves.height(c.X, c.Z, workspace:GetServerTimeNow()) - 2.2
-	end)
+	visit("Palhaco", "peixes", V(-13, -11, 13), 2, UNDER)
 	visit("Tartaruga", "tartaruga", V(-8, 6, -11), 4, OPEN, nil, "Body")
-	visit("Polvo", "polvo", V(11, 10, -31), 4, OPEN, nil, "Body")
+	visit("Polvo", "polvo", V(10, -17, -27), 4, UNDER, nil, "Body")
 	visit("Baleia", "baleia", V(-62, 14, 40), 24, OPEN, function(c)
 		return c.Y > WATER + 16
 	end)
-	visit("Cirurgiao", "fundo", V(-15, -9, 13), 2, UNDER)
+	visit("Cirurgiao", "fundo", V(-24, -9, 22), 2, UNDER)
+	do -- um recife visto de perto
+		local eye = far + V(60, -34, 40)
+		look(eye, eye + V(-30, -8, -30))
+		SIM.frames(60, 0.1)
+		local best, count = nil, 0
+		for _, home in ipairs(workspace.Reef:GetChildren()) do
+			local dune = home:FindFirstChild("Duna")
+			if dune and #home:GetChildren() > count then
+				best, count = dune.Position, #home:GetChildren()
+			end
+		end
+		film("recife", 2, UNDER, function()
+			return V(best.X - 27, SeaConfig.Bed + 12, best.Z + 31), V(best.X + 4, SeaConfig.Bed + 3, best.Z - 4)
+		end)
+	end
 end
 
 --------------------------------------------------------------------------------

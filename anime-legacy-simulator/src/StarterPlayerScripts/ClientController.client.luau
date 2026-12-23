@@ -50,6 +50,7 @@ local TechniqueRequest = remote("TechniqueRequest") :: RemoteEvent
 -- ESTILO
 --------------------------------------------------------------------------------
 local Ui = require(Modules:WaitForChild("FantasyUi")) -- madeira, ouro e pedras: o mesmo estilo em todas as janelas
+local HudWindows = require(Modules:WaitForChild("HudWindows"))
 local C = Ui.C
 local FONT, FONT_BODY = Ui.FONT, Ui.BODY
 
@@ -151,7 +152,7 @@ if not statsFrame then
 	local f = Instance.new("Frame")
 	f.Name = "StatsFrame"
 	f.Position = UDim2.fromOffset(16, 16)
-	f.Size = UDim2.fromOffset(250, 220)
+	f.Size = UDim2.fromOffset(176, 88)
 	f.BackgroundTransparency = 1
 	f.Parent = gui
 	local list = Instance.new("UIListLayout")
@@ -163,10 +164,44 @@ end
 local stats = statsFrame :: Frame
 local kiLabel = (find("KiLabel") or statRow(stats, "KiLabel", "⚡", C.ki, 1)) :: TextLabel
 local yenLabel = (find("YenLabel") or statRow(stats, "YenLabel", "¥", C.yen, 2)) :: TextLabel
-local rebirthLabel = (find("RebirthLabel") or statRow(stats, "RebirthLabel", "↻", C.rebirth, 3)) :: TextLabel
-local powerLabel = (find("PowerLabel") or statRow(stats, "PowerLabel", "✦", C.orange, 4)) :: TextLabel
 
--- barra de progresso do Rebirth (embaixo dos status)
+-- botão Menu e a janela dele: tudo o que não é usado a todo momento fica aqui dentro
+local MENU_W, MENU_H = 442, 382
+local menuButton = find("MenuButton") :: TextButton?
+if not menuButton then
+	local b = button("MenuButton", "Menu", C.blue, UDim2.fromOffset(112, 42), gui)
+	b.Position = UDim2.fromOffset(16, 116)
+	local on = Ui.gem(b, UDim2.new(1, 8, 0, -5), 13, C.green) -- aceso quando algum automático está ligado
+	on.Name = "AutoOn"
+	on.Visible = false
+	menuButton = b
+end
+local menuFrame = Instance.new("Frame")
+menuFrame.Name = "MenuFrame"
+menuFrame.Position = UDim2.fromOffset(212, 34)
+menuFrame.Size = UDim2.fromOffset(MENU_W, MENU_H)
+menuFrame.Visible = false
+menuFrame.ZIndex = 8
+Ui.panel(menuFrame, C.blue)
+menuFrame.Parent = gui
+local menuScale = Instance.new("UIScale") -- em tela pequena a janela encolhe inteira
+menuScale.Parent = menuFrame
+Ui.ribbon(label({ Name = "Title", Text = "Menu", Parent = menuFrame }), 200)
+local menuClose = button("CloseMenu", "X", C.red, UDim2.fromOffset(34, 32), menuFrame)
+menuClose.Position = UDim2.new(1, -42, 0, 10)
+menuClose.ZIndex = 6
+local function menuSlot(name: string, x: number, y: number, w: number, h: number): Frame
+	local f = Instance.new("Frame")
+	f.Name = name
+	f.Position, f.Size = UDim2.fromOffset(x, y), UDim2.fromOffset(w, h)
+	f.BackgroundTransparency = 1
+	f.Parent = menuFrame
+	return f
+end
+local rebirthLabel = (find("RebirthLabel") or statRow(menuSlot("RebirthSlot", 24, 50, 190, 40), "RebirthLabel", "↻", C.rebirth, 3)) :: TextLabel
+local powerLabel = (find("PowerLabel") or statRow(menuSlot("PowerSlot", 236, 50, 182, 40), "PowerLabel", "✦", C.orange, 4)) :: TextLabel
+
+-- barra de progresso do Rebirth (dentro do Menu)
 local rebirthBar = find("RebirthBar") :: Frame?
 local rebirthFill: Frame
 local rebirthBarText: TextLabel
@@ -177,9 +212,8 @@ else
 	local bar = Instance.new("Frame")
 	bar.Name = "RebirthBar"
 	bar.Size = UDim2.new(1, 0, 0, 22)
-	bar.LayoutOrder = 5
 	Ui.trough(bar, 6)
-	bar.Parent = stats
+	bar.Parent = menuSlot("ProgressSlot", 24, 102, 394, 22)
 	local fill = Instance.new("Frame")
 	fill.Name = "Fill"
 	fill.Size = UDim2.fromScale(0, 1)
@@ -192,58 +226,63 @@ else
 	rebirthBar = bar
 end
 
--- botões (embaixo, no centro)
-local buttonsFrame = find("ButtonsFrame") :: Frame?
-if not buttonsFrame then
-	local f = Instance.new("Frame")
-	f.Name = "ButtonsFrame"
-	f.AnchorPoint = Vector2.new(0.5, 1)
-	f.Position = UDim2.new(0.5, 0, 1, -18)
-	f.Size = UDim2.fromOffset(860, 58)
-	f.BackgroundTransparency = 1
-	f.Parent = gui
-	local list = Instance.new("UIListLayout")
-	list.FillDirection = Enum.FillDirection.Horizontal
-	list.HorizontalAlignment = Enum.HorizontalAlignment.Center
-	list.Padding = UDim.new(0, 10)
-	list.SortOrder = Enum.SortOrder.LayoutOrder
-	list.Parent = f
-	local plank = Instance.new("Frame") -- a viga de madeira que segura os botões
-	plank.Name = "ButtonsPlank"
-	plank.AnchorPoint = Vector2.new(0.5, 1)
-	plank.Position = UDim2.new(0.5, 0, 1, -30)
-	plank.Size = UDim2.fromOffset(880, 30)
-	plank.BackgroundColor3 = C.panel
-	plank.ZIndex = 0
-	corner(plank, 5)
-	Ui.gradient(plank, Color3.new(1, 1, 1), Color3.fromRGB(140, 124, 116))
-	Ui.gild(plank, 2.5)
-	Ui.gem(plank, UDim2.fromScale(0, 0.5), 24, C.blue)
-	Ui.gem(plank, UDim2.fromScale(1, 0.5), 24, C.blue)
-	plank.Parent = gui
-	buttonsFrame = f
-end
-local buttons = buttonsFrame :: Frame
+-- Treinar fica sozinho embaixo, no centro; os outros botões ficam na janela do Menu
+local menuGrid = menuSlot("ButtonsFrame", 24, 160, 394, 204)
+local menuLayout = Instance.new("UIGridLayout")
+menuLayout.CellSize = UDim2.fromOffset(124, 50)
+menuLayout.CellPadding = UDim2.fromOffset(11, 26)
+menuLayout.SortOrder = Enum.SortOrder.LayoutOrder
+menuLayout.Parent = menuGrid
 local function ensureButton(name: string, text: string, color: Color3, order: number, icon: string): TextButton
 	local b = find(name) :: TextButton?
 	if b then
 		return b
 	end
-	local nb = button(name, text, color, UDim2.fromOffset(130, 56), buttons, icon)
+	local nb = button(name, text, color, UDim2.fromOffset(124, 50), menuGrid, icon)
 	nb.LayoutOrder = order
 	return nb
 end
-local trainButton = ensureButton("TrainButton", "Treinar", C.blue, 1, "⚔️")
-local spinButton = ensureButton("SpinButton", "Girar ¥" .. NumberFormat.short(GameConfig.Gacha.SpinCost), C.orange, 2, "🔮")
-local autoTrainButton = ensureButton("AutoTrainButton", "Auto-Treino", C.gray, 3, "🔥")
-local autoFarmButton = ensureButton("AutoFarmButton", "Auto-Farm", C.gray, 4, "🏹")
-local rebirthButton = ensureButton("RebirthButton", "Rebirth", C.rebirth, 5, "👑")
-local islandsButton = ensureButton("IslandsButton", "Ilhas", C.green, 6, "🗺️")
+local trainButton = find("TrainButton") :: TextButton
+if not trainButton then
+	trainButton = button("TrainButton", "Treinar", C.blue, UDim2.fromOffset(150, 54), gui, "⚔️")
+	trainButton.AnchorPoint = Vector2.new(0.5, 1)
+	trainButton.Position = UDim2.new(0.5, 0, 1, -18)
+end
+local spinButton = ensureButton("SpinButton", "Girar ¥" .. NumberFormat.short(GameConfig.Gacha.SpinCost), C.orange, 1, "🔮")
+local rebirthButton = ensureButton("RebirthButton", "Rebirth", C.rebirth, 2, "👑")
+local islandsButton = ensureButton("IslandsButton", "Ilhas", C.green, 3, "🗺️")
+local autoTrainButton = ensureButton("AutoTrainButton", "Auto-Treino", C.gray, 4, "🔥")
+local autoFarmButton = ensureButton("AutoFarmButton", "Auto-Farm", C.gray, 5, "🏹")
+local mapButton = ensureButton("MapButton", "Mapa", C.blue, 6, "🧭")
+local boatButton = ensureButton("BoatButton", "Barcos", C.blue, 7, "⛵")
+local adminButton = ensureButton("AdminButton", "ADM", C.red, 8, "🛡️") -- só aparece para administradores
+adminButton.Visible = false
+
+-- os botões de luta ficam juntos num canto; no celular o grupo vai para o lado do botão de pular
+local combat = Instance.new("Frame")
+combat.Name = "CombatFrame"
+combat.AnchorPoint = Vector2.new(1, 1)
+combat.Position = UDim2.fromScale(1, 1)
+combat.Size = UDim2.fromOffset(300, 240)
+combat.BackgroundTransparency = 1
+combat.Parent = gui
+do
+	local view = camera.ViewportSize
+	local small = math.min(view.X, view.Y) <= 500
+	if UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled then
+		combat.Position = UDim2.new(1, if small then -92 else -168, 1, 0)
+	end
+	if small then
+		local scale = Instance.new("UIScale")
+		scale.Scale = 0.8
+		scale.Parent = combat
+	end
+end
 
 -- botão da Skill (canto inferior direito) com recarga
 local skillButton = find("SkillButton") :: TextButton?
 if not skillButton then
-	local b = button("SkillButton", "E", C.red, UDim2.fromOffset(96, 96), gui)
+	local b = button("SkillButton", "E", C.red, UDim2.fromOffset(96, 96), combat)
 	b.AnchorPoint = Vector2.new(1, 1)
 	b.Position = UDim2.new(1, -24, 1, -24)
 	;(b:FindFirstChildOfClass("UICorner") :: UICorner).CornerRadius = UDim.new(0.5, 0)
@@ -266,22 +305,12 @@ if not skillShade then
 	f.Parent = skill
 	skillShade = f
 end
-local skillName = find("SkillName") :: TextLabel?
-if not skillName then
-	-- nome da Skill acima do botão, alinhado à direita (não sai da tela)
-	skillName = label({ Name = "SkillName", AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -24, 1, -126), Size = UDim2.fromOffset(200, 22),
-		Font = FONT, Text = "", TextXAlignment = Enum.TextXAlignment.Right, ZIndex = 4, Parent = gui })
-end
-
-if skillName then
-	skillName.Size = UDim2.fromOffset(380, 22)
-	skillName.Position = UDim2.new(1, -24, 1, -128)
-end
+local skillName = find("SkillName") :: TextLabel? -- opcional: o nome do golpe já aparece no topo quando você usa
 
 -- botão do Golpe Final (R), à esquerda da Skill
 local ultButton = find("UltimateButton") :: TextButton?
 if not ultButton then
-	local b = button("UltimateButton", "R", C.orange, UDim2.fromOffset(84, 84), gui)
+	local b = button("UltimateButton", "R", C.orange, UDim2.fromOffset(84, 84), combat)
 	b.AnchorPoint = Vector2.new(1, 1)
 	b.Position = UDim2.new(1, -132, 1, -30)
 	;(b:FindFirstChildOfClass("UICorner") :: UICorner).CornerRadius = UDim.new(0.5, 0)
@@ -308,14 +337,14 @@ if not awakenButton then
 	local b = Instance.new("TextButton")
 	b.Name = "AwakenButton"
 	b.AnchorPoint = Vector2.new(1, 1)
-	b.Position = UDim2.new(1, -24, 1, -158)
+	b.Position = UDim2.new(1, -24, 1, -138)
 	b.Size = UDim2.fromOffset(260, 26)
 	b.AutoButtonColor = false
 	b.Text = ""
 	Ui.trough(b, 6)
 	Ui.gem(b, UDim2.fromScale(0, 0.5), 18, C.yen)
 	Ui.gem(b, UDim2.fromScale(1, 0.5), 18, C.yen)
-	b.Parent = gui
+	b.Parent = combat
 	local fill = Instance.new("Frame")
 	fill.Name = "Fill"
 	fill.Size = UDim2.fromScale(0, 1)
@@ -338,9 +367,9 @@ for i = 1, 2 do
 	if existing then
 		techButtons[i] = existing
 	else
-		local b = button("TechniqueButton" .. i, "", C.gray, UDim2.fromOffset(126, 38), gui)
+		local b = button("TechniqueButton" .. i, "", C.gray, UDim2.fromOffset(126, 38), combat)
 		b.AnchorPoint = Vector2.new(1, 1)
-		b.Position = UDim2.new(1, i == 1 and -158 or -24, 1, -194)
+		b.Position = UDim2.new(1, i == 1 and -158 or -24, 1, -176)
 		b.Visible = false
 		techButtons[i] = b
 	end
@@ -417,6 +446,7 @@ if not gachaFrame then
 	f.Position = UDim2.fromScale(0.5, 0.42)
 	f.Size = UDim2.fromOffset(420, 170)
 	f.Visible = false
+	f.ZIndex = 12
 	Ui.panel(f)
 	f.Parent = gui
 	Ui.ribbon(label({ Name = "Title", Text = "Despertando poder...", Parent = f }), 330)
@@ -990,7 +1020,7 @@ local function refreshIslands()
 			b.Activated:Connect(function()
 				if unlocked(island.Id) then
 					TeleportRequest:FireServer(island.Id)
-					islandsPanel.Visible = false
+					HudWindows.close()
 				else
 					local res = UnlockIsland:InvokeServer(island.Id)
 					if type(res) == "table" then
@@ -1069,7 +1099,9 @@ local function refresh()
 		if badge and rarity then
 			badge.BackgroundColor3 = rarity.Color
 		end
-		;(skillName :: TextLabel).Text = "E  " .. power.SkillName .. "     R  " .. power.UltimateName
+		if skillName then
+			skillName.Text = "E  " .. power.SkillName .. "     R  " .. power.UltimateName
+		end
 		for i, b in ipairs(techButtons) do
 			local tech = power.Techniques and power.Techniques[i]
 			b.Visible = tech ~= nil
@@ -1085,6 +1117,10 @@ local function refresh()
 	rebirthButton.BackgroundColor3 = frac >= 1 and C.rebirth or C.gray
 	autoTrainButton.BackgroundColor3 = attr("AutoTrain", false) and C.green or C.gray
 	autoFarmButton.BackgroundColor3 = attr("AutoFarm", false) and C.green or C.gray
+	local autoOn = (menuButton :: TextButton):FindFirstChild("AutoOn") :: GuiObject?
+	if autoOn then
+		autoOn.Visible = attr("AutoTrain", false) == true or attr("AutoFarm", false) == true
+	end
 	if ki > lastKi and player:GetAttribute("DataLoaded") then
 		floatGain(kiLabel, "+" .. NumberFormat.short(ki - lastKi), C.ki)
 	end
@@ -1298,18 +1334,28 @@ rebirthButton.Activated:Connect(function()
 	end
 end)
 
-islandsButton.Activated:Connect(function()
-	islandsPanel.Visible = not islandsPanel.Visible
-	if islandsPanel.Visible then
+HudWindows.register("Menu", function(open: boolean)
+	menuFrame.Visible = open
+	if open then
+		adminButton.Visible = HudWindows.has("ADM")
+		menuScale.Scale = math.clamp(math.min((camera.ViewportSize.X - 230) / MENU_W, (camera.ViewportSize.Y - 60) / MENU_H), 0.45, 1)
+	end
+end)
+HudWindows.register("Ilhas", function(open: boolean)
+	islandsPanel.Visible = open
+	if open then
 		refreshIslands()
 		pop(islandsPanel, 0.08)
 	end
 end)
 local closeIslands = islandsPanel:FindFirstChild("Close") :: TextButton?
-if closeIslands then
-	closeIslands.Activated:Connect(function()
-		islandsPanel.Visible = false
+for b, name in pairs({ [menuButton :: TextButton] = "Menu", [menuClose] = "Menu", [islandsButton] = "Ilhas", [mapButton] = "Mapa", [boatButton] = "Barcos", [adminButton] = "ADM" }) do
+	b.Activated:Connect(function()
+		HudWindows.toggle(name)
 	end)
+end
+if closeIslands then
+	closeIslands.Activated:Connect(HudWindows.close)
 end
 
 -- Gacha: roleta passando pelos nomes e parando no resultado do servidor

@@ -323,7 +323,7 @@ if (data.waves) { // mar do OceanClient, quadro a quadro: alturas, normais e cor
   if (w.under) { // câmera debaixo d'água
     water.material.side = cover.material.side = THREE.DoubleSide; sea.visible = false; wake.visible = false; water.material.envMapIntensity = 0; water.material.emissive = new THREE.Color(0x1c6f9c); water.material.emissiveIntensity = .55;
     sc.fog = new THREE.Fog(0x15648f, 10, 230); sky.material.uniforms.top.value.set(0x2a86b4); sky.material.uniforms.bot.value.set(0x15648f);
-    const sand = new THREE.Mesh(new THREE.PlaneGeometry(1200, 1200), new THREE.MeshStandardMaterial({ color: 0xc9b48a, roughness: 1 })); sand.rotation.x = -Math.PI / 2; sand.position.set(P[0], P[1] - 30, P[2]); sand.receiveShadow = true; sc.add(sand); }
+    const sand = new THREE.Mesh(new THREE.PlaneGeometry(1200, 1200), new THREE.MeshStandardMaterial({ color: 0xe2cc96, roughness: 1 })); sand.rotation.x = -Math.PI / 2; sand.position.set(P[0], P[1] - 29, P[2]); sand.receiveShadow = true; sc.add(sand); }
   const cam = (q.get('chase') || '-38,26,74,2,9,-14').split(',').map(Number); let y = null, last = -1;
   window.FRAMES = w.frames.length;
   const place = i => { const f = w.frames[i], r = f.r; boatGroup.matrixAutoUpdate = false; boatGroup.matrix.set(r[0], r[1], r[2], f.b[0], r[3], r[4], r[5], f.b[1], r[6], r[7], r[8], f.b[2], 0, 0, 0, 1); boatGroup.matrixWorldNeedsUpdate = true; return f; };

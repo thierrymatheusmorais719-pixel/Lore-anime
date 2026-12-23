@@ -393,7 +393,7 @@ sail(240)
 check(chassis.AssemblyLinearVelocity:Dot(chassis.CFrame.LookVector) < -20, "depois de encalhar, a ré solta o barco")
 boat.DriverSeat.ThrottleFloat = 1
 boat:PivotTo(CFrame.new(SeaConfig.Half - 200, WATER + 1, -500) * CFrame.Angles(0, -math.pi / 2, 0))
-pg.SeaHUD.MapButton.Activated:Fire()
+require(game:GetService("ReplicatedStorage").Modules.HudWindows).toggle("Mapa")
 check(pg.SeaHUD.SeaMap.Visible and #pg.SeaHUD.SeaMap:GetChildren() > 30, "mapa abre com todas as ilhas")
 SIM.stand(p.Character.Humanoid)
 SIM.frames(2)
@@ -544,7 +544,7 @@ for _, s in ipairs(GAME.client) do
 end
 SIM.frames(5)
 local panel = ui.AdminHUD.AdminPanel
-ui.AdminHUD.AdminButton.Activated:Fire()
+require(game:GetService("ReplicatedStorage").Modules.HudWindows).toggle("ADM")
 check(panel.Visible and panel.Jogador.Visible and not panel.Viajar.Visible, "painel abre na primeira aba")
 local mine = DM.get(boss).Ki
 panel.Jogador.Amount.Text = "2,5M"

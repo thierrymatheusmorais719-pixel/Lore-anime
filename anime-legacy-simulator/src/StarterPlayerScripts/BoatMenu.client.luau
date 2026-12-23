@@ -1,6 +1,6 @@
 --!strict
 -- BoatMenu (LocalScript) — StarterPlayer > StarterPlayerScripts > BoatMenu
--- Menu Barcos (botão Barcos ou tecla B): escolhe o barco e a cor das velas e chama. O servidor (BoatService) decide se
+-- Menu Barcos (Menu > Barcos ou tecla B): escolhe o barco e a cor das velas e chama. O servidor (BoatService) decide se
 -- pode e onde o barco aparece: no cais mais perto, ou direto na água.
 
 local Players = game:GetService("Players")
@@ -10,6 +10,7 @@ local Modules = ReplicatedStorage:WaitForChild("Modules")
 local BoatConfig = require(Modules:WaitForChild("BoatConfig"))
 local CarMesh = require(Modules:WaitForChild("CarMesh"))
 local Ui = require(Modules:WaitForChild("FantasyUi"))
+local HudWindows = require(Modules:WaitForChild("HudWindows"))
 local BoatRequest = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("BoatRequest") :: RemoteEvent
 local C = Ui.C
 local player = Players.LocalPlayer
@@ -41,7 +42,6 @@ local function label(parent: Instance, name: string, text: string, pos: UDim2, s
 	return t
 end
 
-local openButton = button(gui, "BoatButton", "Barcos", C.blue, UDim2.fromOffset(16, 318), UDim2.fromOffset(110, 44), 22)
 local W, H = 640, 446
 local panel = Instance.new("Frame")
 panel.Name = "BoatMenu"
@@ -136,7 +136,7 @@ for i, cfg in ipairs(BoatConfig.Boats) do
 	local callButton = button(card, "Call", "Chamar", C.green, UDim2.fromOffset(44, 250), UDim2.new(1, -88, 0, 38), 25)
 	callButton.Activated:Connect(function()
 		BoatRequest:FireServer("Summon", cfg.Id, chosen)
-		panel.Visible = false
+		HudWindows.close()
 	end)
 	table.insert(callButtons, callButton)
 end
@@ -155,22 +155,27 @@ end
 paint()
 button(panel, "Store", "Guardar barco", C.gray, UDim2.fromOffset(424, 372), UDim2.fromOffset(188, 40), 22).Activated:Connect(function()
 	BoatRequest:FireServer("Store")
-	panel.Visible = false
+	HudWindows.close()
 end)
 local hint = label(panel, "Hint", "Perto de um cais ele encosta lá; na praia ou nadando, aparece na água ao seu lado.", UDim2.fromOffset(26, 418), UDim2.new(1, -52, 0, 18), C.muted, 16)
 hint.TextStrokeTransparency = 1
 
-local function toggle()
+HudWindows.register("Barcos", function(open: boolean)
+	panel.Visible = open
+	if not open then
+		return
+	end
 	local camera = workspace.CurrentCamera
 	local view = if camera then camera.ViewportSize else Vector2.new(1280, 720)
 	scale.Scale = math.clamp(math.min(view.X / (W + 40), view.Y / (H + 80)), 0.45, 1)
-	panel.Visible = not panel.Visible
 	for _, load in ipairs(loaders) do
 		task.spawn(load)
 	end
 	table.clear(loaders)
+end)
+local function toggle()
+	HudWindows.toggle("Barcos")
 end
-openButton.Activated:Connect(toggle)
 closeButton.Activated:Connect(toggle)
 UserInputService.InputBegan:Connect(function(input: InputObject, processed: boolean)
 	if not processed and input.KeyCode == BoatConfig.MenuKey then

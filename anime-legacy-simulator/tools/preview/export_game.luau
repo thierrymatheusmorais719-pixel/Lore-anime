@@ -598,6 +598,9 @@ snapshot("gacha")
 frames(200)
 
 -- 3) painel de ilhas aberto
+pg.MainHUD.MenuButton.Activated:Fire()
+frames(20)
+snapshot("menu")
 pg.MainHUD:FindFirstChild("IslandsButton", true).Activated:Fire()
 frames(20)
 snapshot("ilhas")
@@ -605,14 +608,14 @@ pg.MainHUD:FindFirstChild("IslandsButton", true).Activated:Fire()
 frames(5)
 
 -- 4) mapa do mar e painel de administrador
-pg.SeaHUD.MapButton.Activated:Fire()
+pg.MainHUD:FindFirstChild("MapButton", true).Activated:Fire()
 frames(20)
 snapshot("mapa_mar")
-pg.SeaHUD.MapButton.Activated:Fire()
-pg.BoatMenuHUD.BoatButton.Activated:Fire()
+pg.MainHUD:FindFirstChild("MapButton", true).Activated:Fire()
+pg.MainHUD:FindFirstChild("BoatButton", true).Activated:Fire()
 frames(20)
 snapshot("menu_barcos")
-pg.BoatMenuHUD.BoatButton.Activated:Fire()
+pg.MainHUD:FindFirstChild("BoatButton", true).Activated:Fire()
 do -- barra de chefe com o Kraken (o mar tem a sua prévia; aqui basta um inimigo com os mesmos atributos)
 	local m = Instance.new("Model")
 	local r = Instance.new("Part")
@@ -645,12 +648,12 @@ for _, s in ipairs(GAME.client) do
 	end
 end
 frames(5)
-pg.AdminHUD.AdminButton.Activated:Fire()
+pg.MainHUD:FindFirstChild("AdminButton", true).Activated:Fire()
 for _, tab in ipairs({ "Jogador", "Poderes", "Viajar", "Servidor" }) do
 	pg.AdminHUD.AdminPanel["Tab" .. tab].Activated:Fire()
 	snapshot("adm_" .. tab)
 end
-pg.AdminHUD.AdminButton.Activated:Fire()
+pg.MainHUD:FindFirstChild("AdminButton", true).Activated:Fire()
 
 -- 5) vitrine dos efeitos: cada poder, no meio da Skill e do Golpe Final, num canto livre da Vila
 local Vfx = require(RS.Modules.Vfx)
