@@ -79,7 +79,7 @@ clouds.Color = Color3.fromRGB(255, 236, 228)
 terrain.WaterColor = Color3.fromRGB(20, 120, 170)
 terrain.WaterReflectance = 0.6
 terrain.WaterTransparency = 0.35
-terrain.WaterWaveSize = 0.25
+terrain.WaterWaveSize = 0.3 -- perto da costa; em mar aberto as ondas grandes são do OceanClient
 terrain.WaterWaveSpeed = 12
 
 if workspace:GetAttribute("OceanBuilt") ~= true then

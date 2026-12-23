@@ -277,6 +277,18 @@ check(fight(enemyOf(locked)) == 0 and #SIM.messages(p, "Notify") > 0, "ilha bloq
 check(fight(enemyOf("Pirata")) > 0, "ilha do mar: dá para lutar à vontade")
 
 --------------------------------------------------------------------------------
+do
+	local wet, Waves = 0, require(RS.Modules.SeaWaves)
+	for _, dock in ipairs(sea.Docks:GetChildren()) do
+		for i = 1, 4 do
+			local b = dock:GetAttribute("Berth" .. i)
+			wet = math.max(wet, b and Waves.height(b.X, b.Z, 1.7e9) or 0)
+		end
+	end
+	check(wet == 0, "cais e vagas ficam em água calma (as ondas têm teste próprio: sim_waves.luau)", wet)
+end
+
+--------------------------------------------------------------------------------
 print("BARCOS")
 local dock = sea.Docks.Vila
 local call = dock.Boatman:FindFirstChildOfClass("ProximityPrompt")

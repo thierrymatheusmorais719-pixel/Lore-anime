@@ -101,7 +101,7 @@ check(late ~= nil, "catálogo travado: desiste do pedido e tenta de novo")
 
 -- jogo inteiro
 for _, s in ipairs(GAME.server) do
-	if s.Name ~= "SeaService" and s.Name ~= "BoatService" then -- o mar tem o seu teste: sim_sea.luau
+	if s.Name ~= "SeaService" and s.Name ~= "BoatService" then -- o mar tem os seus testes: sim_sea.luau e sim_waves.luau
 		SIM.runScript(s)
 	end
 end

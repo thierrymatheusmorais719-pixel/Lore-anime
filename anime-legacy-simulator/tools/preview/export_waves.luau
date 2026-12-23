@@ -1,0 +1,106 @@
+-- Prévia das ondas SEM o Roblox Studio: o barco navega com os scripts REAIS do cliente e cada quadro do mar é exportado.
+-- Uso: CENA=ondas python3 tools/preview/make_preview.py ...
+local RS = game:GetService("ReplicatedStorage")
+local SeaConfig = require(RS.Modules.SeaConfig)
+local BoatConfig = require(RS.Modules.BoatConfig)
+local Scenery = require(RS.Modules.Scenery)
+local V = Vector3.new
+workspace:SetAttribute("OceanReady", true)
+local maps = Instance.new("Folder")
+maps.Name = "Maps"
+maps.Parent = workspace
+local folder = Instance.new("Folder")
+folder.Name = "Boats"
+folder.Parent = workspace
+local p = SIM.addPlayer("Jogador", 1)
+SIM.localPlayer = p
+p.Character = SIM.makeCharacter(p)
+SIM.setupClient(p, 1600, 900)
+local boat = require(game:GetService("ServerScriptService").Boats.BoatFactory).build(CFrame.new(1700, SeaConfig.Water, -1300) * CFrame.Angles(0, math.rad(60), 0), BoatConfig.Colors[1])
+boat.Parent = folder
+workspace.CurrentCamera.CFrame = CFrame.new(boat.Chassis.Position)
+for _, s in ipairs(GAME.client) do
+	if s.Name == "VehicleSkin" or s.Name == "OceanClient" or s.Name == "BoatClient" then
+		SIM.runScript(s)
+	end
+end
+SIM.frames(160)
+local chassis = boat.Chassis
+boat.DriverSeat.Occupant = p.Character.Humanoid
+p.Character.Humanoid.SeatPart = boat.DriverSeat
+chassis.Anchored = false
+
+local function join(t, fmt)
+	local out = {}
+	for i, v in ipairs(t) do
+		out[i] = string.format(fmt, v)
+	end
+	return "[" .. table.concat(out, ",") .. "]"
+end
+local function c3(c)
+	return string.format("[%d,%d,%d]", c.R * 255 + 0.5, c.G * 255 + 0.5, c.B * 255 + 0.5)
+end
+local parts = {}
+for _, d in ipairs(boat:GetDescendants()) do
+	if d:IsA("BasePart") and (d.Transparency or 0) < 1 then
+		local weld = d:FindFirstChildOfClass("Weld")
+		local cf = weld and weld.C0 or CFrame.new()
+		local shape = if d.ClassName == "MeshPart" then "Mesh:" .. BoatConfig.Id .. "/" .. d.Name else "Block"
+		table.insert(parts, string.format('{"b":1,"s":"%s","z":%s,"p":%s,"r":%s,"c":%s,"m":"%s","t":0}', shape, join({ d.Size.X, d.Size.Y, d.Size.Z }, "%.3f"),
+			join({ cf.p.X, cf.p.Y, cf.p.Z }, "%.3f"), join({ table.unpack(cf.r) }, "%.4f"), c3(d.Color), d.Material and d.Material.Name or "Plastic"))
+	end
+end
+local colorIds, colors = {}, {}
+local frames, axis = {}, nil
+boat.DriverSeat.ThrottleFloat = 0.6
+for frame = 1, 480 do
+	boat.DriverSeat.SteerFloat = if frame > 300 and frame < 380 then 0.25 else 0
+	workspace.CurrentCamera.CFrame = CFrame.new(chassis.Position)
+	SIM.frames(1)
+	local v = chassis.Push.VectorVelocity
+	chassis.AssemblyLinearVelocity = v
+	boat:PivotTo(CFrame.new(chassis.Position + v / 60) * chassis.Steer.CFrame.Rotation)
+	if frame > 180 and frame % 2 == 0 then -- 30 quadros por segundo
+		local m, o = SIM.lastMesh.batch, workspace.OceanSurface.Position
+		local side = math.sqrt(#m.points)
+		local h, nx, nz, c, al = {}, {}, {}, {}, {}
+		for i, q in ipairs(m.points) do
+			h[i], nx[i], nz[i] = q.Y, m.normals[i].X, m.normals[i].Z
+			local color = m.colors[i]
+			if not colorIds[color] then
+				table.insert(colors, c3(color))
+				colorIds[color] = #colors - 1
+			end
+			c[i] = colorIds[color]
+			al[i] = m.alphas[i]
+		end
+		if not axis then
+			axis = {}
+			for i = 1, side do
+				axis[i] = m.points[i].X
+			end
+		end
+		local cf = chassis.CFrame
+		local rates = {}
+		for _, d in ipairs(chassis:GetDescendants()) do
+			if d.ClassName == "ParticleEmitter" then
+				table.insert(rates, d.Rate)
+			end
+		end
+		table.insert(frames, string.format('{"o":%s,"b":%s,"r":%s,"h":%s,"nx":%s,"nz":%s,"c":%s,"a":%s}', join({ o.X, o.Y, o.Z }, "%.1f"), join({ cf.p.X, cf.p.Y, cf.p.Z }, "%.3f"),
+			join({ table.unpack(cf.r) }, "%.4f"), join(h, "%.2f"), join(nx, "%.2f"), join(nz, "%.2f"), join(c, "%d"), join(al, "%.2f")))
+	end
+end
+local function hex(content) -- a imagem que o OceanClient fez, ponto a ponto
+	local img, out = content.Object, {}
+	for i = 0, buffer.len(img.pixels) - 1, 4 do
+		table.insert(out, string.format("%02x%02x%02x", buffer.readu8(img.pixels, i), buffer.readu8(img.pixels, i + 1), buffer.readu8(img.pixels, i + 2)))
+	end
+	return table.concat(out)
+end
+local mood = Scenery.Moods.Mar
+print(string.format('SCENE ondas {"player":{"p":[%.1f,%.1f,%.1f],"aura":[255,255,255],"awake":false,"hide":true},"parts":[%s],"boards":[],"fx":[],"vfx":[],"waves":{"axis":%s,"colors":[%s],"tile":48,"tint":"%s","relief":"%s","frames":[%s]},"moods":[{"haze":%s,"decay":%s,"shade":%s,"tint":%s,"clock":%.2f}]}',
+	chassis.Position.X, SeaConfig.Water, chassis.Position.Z, table.concat(parts, ","), join(axis, "%.2f"), table.concat(colors, ","), hex(SIM.lastMaps.ColorMap), hex(SIM.lastMaps.NormalMap), table.concat(frames, ","), c3(mood.Haze), c3(mood.Decay), c3(mood.Shade), c3(mood.Tint), mood.Clock))
+for _, e in ipairs(SIM.errors) do
+	print("ERRO: " .. e)
+end

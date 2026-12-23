@@ -12,7 +12,7 @@ local function check(cond, name, info)
 	print((cond and "  OK     " or "  FALHA  ") .. name .. ((not cond and info) and (" -> " .. tostring(info)) or ""))
 end
 for _, s in ipairs(GAME.server) do
-	if s.Name ~= "SeaService" and s.Name ~= "BoatService" then -- o mar tem o seu teste: sim_sea.luau
+	if s.Name ~= "SeaService" and s.Name ~= "BoatService" then -- o mar tem os seus testes: sim_sea.luau e sim_waves.luau
 		SIM.runScript(s)
 	end
 end

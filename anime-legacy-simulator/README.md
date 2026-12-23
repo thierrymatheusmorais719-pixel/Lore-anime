@@ -80,6 +80,7 @@ ReplicatedStorage
 │   ├── MapConfig                (ModuleScript — tamanho, quadras e carros ligados/desligados de cada mapa extra)
 │   ├── VehicleConfig            (ModuleScript — velocidade, direção, suspensão e cores dos carros)
 │   ├── SeaConfig                (ModuleScript — tamanho do mar, ilhas, inimigos de cada acampamento e cais)
+│   ├── SeaWaves                 (ModuleScript — a conta das ondas: tamanho, direção e calmaria perto da costa)
 │   ├── SeaTerrain               (ModuleScript — relevo das ilhas e "em que ilha estou?")
 │   ├── BoatConfig               (ModuleScript — velocidade, cores e tempos do barco)
 │   ├── CarMesh                  (ModuleScript — lê as malhas e veste carros e barcos com o modelo 3D)
@@ -130,6 +131,7 @@ StarterPlayer
     ├── VehicleSkin              (LocalScript — troca o carro ou barco simples pelo modelo 3D quando você chega perto)
     ├── BoatClient               (LocalScript — pilotagem do barco)
     ├── SeaClient                (LocalScript — mapa do mar, nome da ilha ao chegar e clima)
+    ├── OceanClient              (LocalScript — mar com ondas 3D, espuma, borrifo e esteira dos barcos)
     ├── AdminClient              (LocalScript — painel ADM)
     ├── CityLod                  (LocalScript — esconde os enfeites das quadras longe e troca o clima na cidade)
     └── EnemyFace                (LocalScript — rosto dos inimigos: piscar, olhar em volta, raiva)
@@ -344,6 +346,16 @@ lado; chegue perto dele e aperte **T** para pilotar. Cabem mais 3 amigos.
 - Para mover ou mudar uma ilha, edite `SeaConfig`. Para esculpir à mão, dê Play, copie o terreno e a pasta `Sea`
   para o jogo parado e crie em `Workspace` o atributo `SeaTerrainBuilt = true`.
 - **Desempenho:** a mais de 2.000 studs os enfeites de uma ilha saem da sua tela e sobra o relevo; ao chegar perto, voltam.
+
+**Ondas:** em mar aberto a água sobe e desce até uns 10 studs, com espuma nas cristas; perto das praias e dos cais ela é
+calma. Todos os jogadores veem a mesma onda no mesmo lugar, e o barco acompanha a onda, andando ou parado.
+
+![](preview/63_ondas.png)
+
+- Para mudar o tamanho, edite `Height` e `Length` no começo de `ReplicatedStorage > Modules > SeaWaves`.
+- As ondas 3D precisam de **Allow Mesh / Image APIs** (Experience Settings > Security) no jogo publicado. Sem isso, o
+  jogo usa a água normal do Roblox com a ondulação mais forte.
+- **Desempenho:** a malha muda no máximo 30 vezes por segundo, só em volta da câmera, e menos vezes em aparelhos lentos.
 
 ### 1.10 Menu ADM
 
@@ -599,6 +611,8 @@ Ferramentas em [`tools/`](tools):
 - `python3 tools/run_sim.py <luau> tools/sim_infinito.luau`: véu, atração, repulsão, singularidade, domínio, recargas e
   pedidos inválidos.
 - `python3 tools/run_sim.py <luau> tools/sim_city.luau`: cidade (pastas, peças presas, ruas livres), portões, física dos carros, quem dirige e CityLod
+- `python3 tools/run_sim.py <luau> tools/sim_waves.luau`: tamanho das ondas, malha do mar, barco andando e parado
+  sobre as ondas (o convés tem de ficar seco) e nado em mar aberto.
 - `python3 tools/run_sim.py <luau> tools/sim_sea.luau`: terreno, ilhas, caminhos dos cais, vagas e saída dos barcos,
   pilotagem (com motores **simplificados**), ilha bloqueada, elevador e o menu ADM (permissões, valores inválidos e botões).
 - `python3 tools/run_sim.py <luau> tools/sim_ceifa.luau`: os quatro golpes da Ceifa Lunar, recargas, pedidos inválidos e limpeza dos efeitos.

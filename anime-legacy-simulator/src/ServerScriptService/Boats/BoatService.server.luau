@@ -76,7 +76,7 @@ local function sit(boat: Boat, seat: any, player: Player)
 	if not humanoid or not root or humanoid.Health <= 0 or humanoid.SeatPart or seat.Occupant then
 		return
 	end
-	if (root.Position - seat.Position).Magnitude > BoatConfig.PromptDistance + 6 then
+	if (root.Position - seat.Position).Magnitude > BoatConfig.PromptDistance + 10 then -- folga: na tela o barco parado sobe com a onda
 		return
 	end
 	if seat == boat.driver and player ~= boat.owner then

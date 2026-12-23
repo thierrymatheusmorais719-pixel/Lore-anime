@@ -65,6 +65,9 @@ const shots = [
   ['59_barco', 'mar_barco', 'pos=33,11,-3&look=-4,8,0&fov=62&shadow=160&fogn=900&fogf=5000', null],
   ['60_cais_vila', 'mar_vila', 'abs=1&pos=150,34,262&look=30,-12,176&fov=62&shadow=220&fogn=700&fogf=4000', null],
   ['61_naufragio_perto', 'mar_Naufragio', 'pos=-330,34,60&look=-205,14,112&fov=62&shadow=170&fogn=700&fogf=4000', null],
+  ['63_ondas', 'ondas', 'frame=60&fov=62&shadow=70&fogn=500&fogf=2600', null],
+  ['64_ondas_perto', 'ondas', 'frame=101&chase=44,5,8,-10,4,-4&fov=60&shadow=70&fogn=500&fogf=2600', null],
+  ...[1, 2, 3].map(i => ['65_ondas_video' + i, 'ondas', 'fov=62&shadow=70&fogn=500&fogf=2600', `VIDEO:${i}/3`]), // cada página filma um terço
   ['62_mapa_mar', 'mar_barco', 'pos=33,11,-3&look=-4,8,0&fov=62&shadow=160&fogn=900&fogf=5000', 'mapa_mar'],
   ...['Jogador', 'Poderes', 'Viajar', 'Servidor'].map((t, i) => [`7${i}_adm_${t.toLowerCase()}`, 'luta', 'pos=-17,9,13&look=10,1,-3&fov=62&shadow=70', 'adm_' + t]),
   ['vfx_golpe', 'golpe', 'pos=2,2,-11&look=4,0,0&fov=55&shadow=40', null],
@@ -93,6 +96,21 @@ const shots = [
   page.on('pageerror', e => console.log('pageerror:', e.message));
   while (queue.length) {
     const [name, scene, cam, hud] = queue.shift();
+    if (hud && hud.startsWith('VIDEO')) { // uma imagem por quadro em data/video; o ffmpeg junta depois
+      const fs = require('fs'), dir = path.join(__dirname, 'data', 'video');
+      fs.mkdirSync(dir, { recursive: true });
+      await page.setViewportSize({ width: 960, height: 540 });
+      await page.goto(`${base}render.html?scene=${scene}&${cam}&tag=${TAG}`);
+      await page.waitForFunction(() => window.READY === true, null, { timeout: 180000 });
+      const total = await page.evaluate(() => window.FRAMES);
+      const [a, b] = hud.slice(6).split('/').map(Number);
+      for (let i = Math.floor(total * (a - 1) / b); i < Math.floor(total * a / b); i++) {
+        await page.evaluate(i => window.show(i), i);
+        await page.screenshot({ path: path.join(dir, `f${String(i).padStart(4, '0')}.jpg`), type: 'jpeg', quality: 92 });
+      }
+      console.log('ok', name);
+      continue;
+    }
     const bg = path.join(out, `_${name}_3d.png`);
     await page.goto(`${base}render.html?scene=${scene}&${cam}${hud ? '' : '&tag=' + TAG}`);
     await page.waitForFunction(() => window.READY === true, null, { timeout: 180000 });

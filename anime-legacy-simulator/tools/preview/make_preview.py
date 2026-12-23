@@ -30,7 +30,7 @@ def textures():
             Image.open(io.BytesIO(urllib.request.urlopen(TRACKER + name + ".dds", timeout=30).read())).convert("RGBA").save(png)
 
 def export(luau):
-    proc = subprocess.run([sys.executable, os.path.join(HERE, "..", "run_sim.py"), luau, os.path.join(HERE, {"cidade": "export_city.luau", "mar": "export_sea.luau"}.get(os.environ.get("CENA"), "export_game.luau"))],
+    proc = subprocess.run([sys.executable, os.path.join(HERE, "..", "run_sim.py"), luau, os.path.join(HERE, {"cidade": "export_city.luau", "mar": "export_sea.luau", "ondas": "export_waves.luau"}.get(os.environ.get("CENA"), "export_game.luau"))],
                           capture_output=True, text=True)
     scenes = 0
     for line in proc.stdout.splitlines():
@@ -50,7 +50,7 @@ def main():
     luau, nm = sys.argv[1], os.path.abspath(sys.argv[2])
     os.makedirs(os.path.join(DATA, "fonts"), exist_ok=True)
     os.makedirs(OUT, exist_ok=True)
-    # CENA=cidade ou CENA=mar: exporta só a cidade ou o Mar 1; sem isso, exporta o resto do jogo
+    # CENA=cidade, CENA=mar ou CENA=ondas: exporta só a cidade, o Mar 1 ou o vídeo das ondas; sem isso, exporta o resto do jogo
     # REUSAR=1: usa as cenas exportadas da última vez (só tira fotos)
     if not os.environ.get("REUSAR"):
         export(luau)

@@ -503,7 +503,7 @@ SIM.meshStats = { meshes = 0, tris = 0, verts = 0, badFaces = 0 }
 do
 	local asset = service("AssetService")
 	asset.CreateEditableMesh = function()
-		local em = { verts = 0, normals = 0, colors = 0, tris = 0 }
+		local em = { verts = 0, normals = 0, colors = 0, tris = 0, batch = {} } -- ids: vértice n, normal 1e6+n, cor 2e6+n
 		function em.AddVertex(self, p)
 			assert(typeof(p) == "Vector3" or (type(p) == "table" and p.X ~= nil), "AddVertex: posição inválida")
 			self.verts += 1
@@ -511,26 +511,46 @@ do
 		end
 		function em.AddNormal(self, n)
 			self.normals += 1
-			return self.normals
+			return 1e6 + self.normals
 		end
 		function em.AddColor(self, c, a)
 			assert(c ~= nil and a ~= nil, "AddColor: cor/alfa")
 			self.colors += 1
-			return self.colors
+			return 2e6 + self.colors
 		end
 		function em.AddTriangle(self, a, b, c)
 			if not (a and b and c) or a > self.verts or b > self.verts or c > self.verts or a == b or b == c or a == c then
 				SIM.meshStats.badFaces += 1
 			end
 			self.tris += 1
+			if self.keep then
+				table.insert(self.keep, { a, b, c })
+			end
 			return self.tris
 		end
 		function em.Destroy() end
+		function em.AddUV(self, uv)
+			self.uvs = (self.uvs or 0) + 1
+			return 3e6 + self.uvs
+		end
+		function em.SetFaceUVs(self, f, ids)
+			assert(#ids == 3 and ids[1] // 1e6 == 3, "SetFaceUVs: 3 UVs")
+		end
+		function em.BatchSetValues(self, ids, values)
+			assert(#ids == #values and #ids > 0, "BatchSetValues: tamanhos diferentes")
+			local kind = ids[1] // 1e6
+			SIM.lastMesh = self -- a malha animada (o mar)
+			local limit = kind * 1e6 + ({ [0] = self.verts, self.normals, self.colors })[kind]
+			for i = 1, #ids, 97 do
+				assert(ids[i] // 1e6 == kind and ids[i] <= limit and values[i] ~= nil, "BatchSetValues: id ou valor inválido")
+			end
+			self.batch[({ [0] = "points", "normals", if type(values[1]) == "number" then "alphas" else "colors" })[kind]] = table.clone(values) -- o Roblox copia os valores nesta hora
+		end
 		function em.SetFaceNormals(self, f, ids)
-			assert(#ids == 3, "SetFaceNormals: 3 normais")
+			assert(#ids == 3 and ids[1] // 1e6 == 1, "SetFaceNormals: 3 normais")
 		end
 		function em.SetFaceColors(self, f, ids)
-			assert(#ids == 3, "SetFaceColors: 3 cores")
+			assert(#ids == 3 and ids[1] // 1e6 == 2, "SetFaceColors: 3 cores")
 		end
 		SIM.meshStats.meshes += 1
 		return em
@@ -543,6 +563,17 @@ do
 		local mp = Instance.new("MeshPart")
 		mp:SetAttribute("__tris", em.tris)
 		return mp
+	end
+	asset.CreateEditableImage = function(_, options)
+		return { Size = options.Size, WritePixelsBuffer = function(self, _, size, pixels)
+			assert(buffer.len(pixels) == size.X * size.Y * 4, "WritePixelsBuffer: tamanho errado")
+			self.pixels = pixels
+		end }
+	end
+	asset.CreateSurfaceAppearanceAsync = function(_, maps)
+		local look = Instance.new("SurfaceAppearance")
+		SIM.lastMaps = maps
+		return look
 	end
 	asset.CreateDataModelContentAsync = function(_, content)
 		SIM.meshStats.frozen = (SIM.meshStats.frozen or 0) + 1
