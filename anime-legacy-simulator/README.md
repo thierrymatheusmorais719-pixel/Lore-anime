@@ -426,6 +426,8 @@ calma. Todos os jogadores veem a mesma onda no mesmo lugar, e o barco acompanha 
 
 ![](preview/81_kraken_golpe.png)
 
+[Vídeo do Kraken](preview/88_kraken.mp4)
+
 Dorme no fundo, ao norte da Vila (procure o polvo no mapa). Sobe quando alguém chega a 430 studs e volta a dormir, com a
 vida cheia, quando todos vão embora. Tem 25 milhões de vida e dá 4 milhões de Ienes e 200 mil de Ki; o Ki recomendado é 6 milhões.
 
