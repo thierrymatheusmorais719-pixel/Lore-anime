@@ -17,6 +17,12 @@ const shots = [
   ['06_templo', 'mapa', 'abs=1&pos=1290,55,140&look=1426,14,0&fov=58&shadow=220&fogn=600&fogf=4000', null],
   ['07_floresta', 'mapa', 'abs=1&pos=590,75,170&look=715,0,-10&fov=58&shadow=240&fogn=600&fogf=3500', null],
   ['08_palacio', 'mapa', 'abs=1&pos=2075,32,75&look=2140,9,0&fov=58&shadow=160&fogn=600&fogf=4000', null],
+  ['12_vila_rua', 'mapa', 'abs=1&pos=-84,9,8&look=-20,9,-16&fov=70&shadow=130&fogn=600&fogf=3500', null],
+  ['13_vila_lago', 'mapa', 'abs=1&pos=-32,20,34&look=-66,0,64&fov=65&shadow=90&fogn=600&fogf=3500', null],
+  ['14_arvore_ancia', 'mapa', 'abs=1&pos=700,12,-14&look=664,20,-78&fov=70&shadow=110&fogn=600&fogf=3500', null],
+  ['15_pagode', 'mapa', 'abs=1&pos=1380,14,-22&look=1410,26,-92&fov=72&shadow=120&fogn=600&fogf=3500', null],
+  ['16_castelo', 'mapa', 'abs=1&pos=2062,16,-30&look=2200,22,0&fov=66&shadow=150&fogn=600&fogf=3500', null],
+  ['17_cachoeira', 'mapa', 'abs=1&pos=-150,-8,170&look=-84,-10,92&fov=60&shadow=150&fogn=600&fogf=3500', null],
   ...['AuraIniciante', 'ChamaAzul', 'RelampagoRoxo', 'InstintoSuperior', 'EnergiaDestruidora', 'VazioCeleste'].flatMap(id => [
     [`vfx_skill_${id}`, `skill_${id}`, 'pos=2,13,-34&look=0,3,0&fov=60&shadow=60', null],
     [`vfx_skill_${id}_b`, `skillb_${id}`, 'pos=2,13,-34&look=0,3,0&fov=60&shadow=60', null],
@@ -35,8 +41,8 @@ const shots = [
 (async () => {
   const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
   const queue = shots.slice();
-  // duas páginas ao mesmo tempo
-  await Promise.all([0, 1].map(async () => {
+  // três páginas ao mesmo tempo
+  await Promise.all([0, 1, 2].map(async () => {
   const page = await browser.newPage({ viewport: { width: 1600, height: 900 } });
   page.on('console', m => { if (m.type() === 'error') console.log('console:', m.text()); });
   page.on('pageerror', e => console.log('pageerror:', e.message));

@@ -137,6 +137,7 @@ function VfxInfinito.pull(center: Vector3, radius: number, time: number)
 		kit.ring(CFrame.new(spot) * CFrame.Angles(0.3, 0, 0.2), ICE, 1, radius * 0.7, 0.5, 0.5)
 		kit.cracks(ground, radius * 0.6, ICE, 8, 1.2)
 		kit.scorch(ground, radius * 0.45, 2)
+		kit.puffs(spot, radius * 0.4, radius * 0.18, ICE, BLUE, 10, 0.6)
 		kit.dust(ground, radius * 0.6, DUST)
 	end)
 end
@@ -183,6 +184,7 @@ function VfxInfinito.repel(origin: Vector3, path: Vector3, radius: number, charg
 		kit.burst(hit, RED, 22, radius * 1.4, 2.8, 0.75, -0.35)
 		kit.burst(hit, ORANGE, 12, radius * 0.9, 1.8, 0.6, -0.35)
 		kit.scorch(ground, radius, 2.2)
+		kit.puffs(hit, radius * 0.85, radius * 0.42, ORANGE, RED, 14, 0.8)
 		local a = kit.at(kit.anchor(CFrame.new(hit), 1.6))
 		kit.emitter(a, TEX.fireball, WHITE, { Lifetime = NumberRange.new(0.4, 0.8), Speed = NumberRange.new(15, 55), Drag = 4, Size = kit.seq(0, 4, 0.4, 9, 1, 12),
 			RotSpeed = NumberRange.new(-60, 60), Transparency = kit.seq(0, 0, 0.5, 0.3, 1, 1), Brightness = 2 }):Emit(16)
@@ -277,6 +279,7 @@ function VfxInfinito.merge(origin: Vector3, dir: Vector3, length: number, width:
 		kit.burst(tip, PURPLE, 24, width * 2.9, 3.4, 0.9, -0.5)
 		kit.burst(tip, PINK, 14, width * 2, 2, 0.7, -0.5)
 		kit.scorch(ground + dir * (length + 7), width * 1.8, 2.2)
+		kit.puffs(tip, width * 1.7, width * 0.85, PINK, PURPLE, 16, 0.95)
 		kit.energy(tip, PURPLE, 40, width * 7, width * 1.1, 4)
 		kit.streaks(tip, PINK, 80, width * 16, 1.2)
 		kit.embers(tip, PINK, 60, width * 7, 4)

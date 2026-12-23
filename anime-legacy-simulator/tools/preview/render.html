@@ -53,25 +53,27 @@ const sky = new THREE.Mesh(new THREE.SphereGeometry(4000, 32, 16), new THREE.Sha
   vertexShader: 'varying vec3 p; void main(){ p = normalize(position); gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.); }',
   fragmentShader: 'uniform vec3 top; uniform vec3 bot; varying vec3 p; void main(){ gl_FragColor = vec4(mix(bot, top, clamp(p.y*1.8+0.1,0.,1.)),1.); }' }));
 sc.add(sky);
-const sea = new THREE.Mesh(new THREE.PlaneGeometry(20000, 20000), new THREE.MeshStandardMaterial({ color: 0x1f86b8, roughness: .12, metalness: .35 }));
+const sea = new THREE.Mesh(new THREE.PlaneGeometry(20000, 20000), new THREE.MeshStandardMaterial({ color: 0x2f9cc4, roughness: .3, metalness: 0 }));
 sea.rotation.x = -Math.PI / 2; sea.position.y = -34; sc.add(sea);
 sc.add(new THREE.HemisphereLight(0xdfe8ff, 0x7a5a48, 1.1));
 const sun = new THREE.DirectionalLight(0xffd9a8, 2.9);
 const sz = Number(q.get('shadow') || 90);
-sun.castShadow = true; sun.shadow.mapSize.set(4096, 4096); sun.shadow.bias = -0.0004;
+sun.castShadow = true; sun.shadow.mapSize.set(sz > 70 ? 4096 : 2048, sz > 70 ? 4096 : 2048); sun.shadow.bias = -0.0004;
 Object.assign(sun.shadow.camera, { left: -sz, right: sz, top: sz, bottom: -sz, near: 1, far: 1600 });
 sun.target.position.copy(look); sun.position.copy(look).add(new THREE.Vector3(240, 190, 120));
 sc.add(sun, sun.target);
 sc.fog = new THREE.Fog(0xf3dcc8, Number(q.get('fogn') || 260), Number(q.get('fogf') || 2400));
 
+function poly(V, F) { const g = new THREE.BufferGeometry(), pos = []; F.forEach(f => f.forEach(i => pos.push(...V[i])));
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.computeVertexNormals(); return g; }
 const GEO = {
   Block: new THREE.BoxGeometry(1, 1, 1),
   Ball: new THREE.SphereGeometry(0.5, 32, 20),
   Ellipsoid: new THREE.SphereGeometry(0.5, 32, 20),
   Cylinder: new THREE.CylinderGeometry(0.5, 0.5, 1, 64).rotateZ(Math.PI / 2),
-  Wedge: (() => { const g = new THREE.BufferGeometry(); const V = [[-.5,-.5,-.5],[-.5,-.5,.5],[-.5,.5,.5],[.5,-.5,-.5],[.5,-.5,.5],[.5,.5,.5]];
-    const F = [[0,2,1],[3,4,5],[0,1,4],[0,4,3],[1,2,5],[1,5,4],[0,3,5],[0,5,2]]; const pos = []; F.forEach(f => f.forEach(i => pos.push(...V[i])));
-    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.computeVertexNormals(); return g; })(),
+  Wedge: poly([[-.5,-.5,-.5],[-.5,-.5,.5],[-.5,.5,.5],[.5,-.5,-.5],[.5,-.5,.5],[.5,.5,.5]], [[0,1,2],[3,5,4],[0,4,1],[0,3,4],[1,5,2],[1,4,5],[0,5,3],[0,2,5]]),
+  // CornerWedgePart: base inteira e a ponta alta em (+X, -Z)
+  CornerWedge: poly([[-.5,-.5,-.5],[.5,-.5,-.5],[.5,-.5,.5],[-.5,-.5,.5],[.5,.5,-.5]], [[0,1,2],[0,2,3],[0,4,1],[1,4,2],[2,4,3],[3,4,0]]),
 };
 const headShape = new THREE.CapsuleGeometry(.5, .12, 10, 24);
 const ROUGH = { Grass: .95, Wood: .8, WoodPlanks: .85, Slate: .9, Rock: .92, Ground: .95, Pebble: .9, Marble: .35, Brick: .9 };
@@ -82,18 +84,38 @@ function material(p) {
   if (p.m === 'Metal') { o.metalness = .8; o.roughness = .3; }
   if (p.m === 'ForceField') { o.transparent = true; o.opacity = .3 * (1 - p.t); o.emissive = color; o.emissiveIntensity = 1.2; o.depthWrite = false; o.side = THREE.DoubleSide; }
   else if (p.t > 0) { o.transparent = true; o.opacity = 1 - p.t; o.depthWrite = p.t < .3; }
-  return new THREE.MeshStandardMaterial(o);
+  o.color = new THREE.Color(1, 1, 1); if (o.emissive) o.emissive = color;
+  const mat = new THREE.MeshStandardMaterial(o); const kind = PATTERN[p.m] || 0;
+  // desenho aproximado dos materiais do Roblox (grama, telha, pedra, tábua), calculado pela posição no mundo
+  mat.onBeforeCompile = sh => {
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 wP; varying vec3 wN;').replace('#include <begin_vertex>',
+      '#include <begin_vertex>\nmat4 iM = modelMatrix * instanceMatrix; wP = (iM * vec4(position, 1.)).xyz; wN = normalize(mat3(iM) * (normal / vec3(dot(iM[0].xyz,iM[0].xyz), dot(iM[1].xyz,iM[1].xyz), dot(iM[2].xyz,iM[2].xyz))));');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
+      varying vec3 wP; varying vec3 wN;
+      float h3(vec3 p){ return fract(sin(dot(p, vec3(127.1,311.7,74.7))) * 43758.5453); }
+      float n3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f*f*(3.-2.*f);
+        return mix(mix(mix(h3(i),h3(i+vec3(1,0,0)),f.x), mix(h3(i+vec3(0,1,0)),h3(i+vec3(1,1,0)),f.x), f.y), mix(mix(h3(i+vec3(0,0,1)),h3(i+vec3(1,0,1)),f.x), mix(h3(i+vec3(0,1,1)),h3(i+vec3(1,1,1)),f.x), f.y), f.z); }`)
+      .replace('#include <color_fragment>', `#include <color_fragment>
+      { float fade = 1. / (1. + length(wP - cameraPosition) * .012); float k = 1.; vec3 t = normalize(vec3(wN.z, 0., -wN.x) + 1e-4);
+        ${['', 'k = .82 + .2*n3(wP*.12) + .22*n3(wP*2.6)*fade;', 'k = mix(.88, .62 + .5*smoothstep(.0,.35,fract(wP.y*1.1 + .02)) * (.72 + .28*abs(sin(dot(wP,t)*2.6))), min(1., fade*2.));',
+          'k = .74 + .3*n3(wP*.35) + .26*n3(wP*1.7);', 'k = .86 + .2*n3(wP*vec3(3.,.4,3.))*fade + .06*n3(wP*.5);', 'k = .8 + .5*(n3(wP*1.3)-.3)*fade + .1;', 'k = .8 + .2*n3(wP*.5) + .3*n3(wP*4.)*fade;'][kind]}
+        diffuseColor.rgb *= k; }`);
+  };
+  mat.customProgramCacheKey = () => 'mat' + kind; return mat;
 }
-for (const p of data.parts) {
-  let s = p.z;
-  if (p.s === 'Ball') { const m = Math.min(...s); s = [m, m, m]; }
-  if (p.s === 'Cylinder') { const dd = Math.min(s[1], s[2]); s = [s[0], dd, dd]; }
-  const mesh = new THREE.Mesh(p.s === 'Head' ? headShape : GEO[p.s] || GEO.Block, material(p));
-  const r = p.r;
-  const m4 = new THREE.Matrix4().set(r[0], r[1], r[2], p.p[0], r[3], r[4], r[5], p.p[1], r[6], r[7], r[8], p.p[2], 0, 0, 0, 1);
-  m4.multiply(new THREE.Matrix4().makeScale(...s));
-  mesh.matrixAutoUpdate = false; mesh.matrix.copy(m4);
-  mesh.castShadow = p.t < .5 && p.m !== 'ForceField'; mesh.receiveShadow = true;
+const PATTERN = { Grass: 1, LeafyGrass: 6, ClayRoofTiles: 2, Rock: 3, Slate: 3, Basalt: 3, Wood: 4, WoodPlanks: 4, Cobblestone: 5, Pebble: 5, Limestone: 5, Ground: 1 };
+const groups = new Map();
+for (const p of data.parts) { const neon = p.m === 'Neon' || p.m === 'ForceField'; const key = [p.s, p.m, p.t, neon ? p.c.join() : ''].join('|'); if (!groups.has(key)) groups.set(key, []); groups.get(key).push(p); }
+for (const list of groups.values()) {
+  const p0 = list[0]; const mesh = new THREE.InstancedMesh(p0.s === 'Head' ? headShape : GEO[p0.s] || GEO.Block, material(p0), list.length);
+  list.forEach((p, i) => {
+    let s = p.z;
+    if (p.s === 'Ball') { const m = Math.min(...s); s = [m, m, m]; }
+    if (p.s === 'Cylinder') { const dd = Math.min(s[1], s[2]); s = [s[0], dd, dd]; }
+    const r = p.r; const m4 = new THREE.Matrix4().set(r[0], r[1], r[2], p.p[0], r[3], r[4], r[5], p.p[1], r[6], r[7], r[8], p.p[2], 0, 0, 0, 1);
+    mesh.setMatrixAt(i, m4.multiply(new THREE.Matrix4().makeScale(...s))); mesh.setColorAt(i, new THREE.Color(`rgb(${p.c[0]},${p.c[1]},${p.c[2]})`));
+  });
+  mesh.frustumCulled = false; mesh.castShadow = p0.t < .5 && p0.m !== 'ForceField' && p0.m !== 'Neon'; mesh.receiveShadow = true;
   sc.add(mesh);
 }
 

@@ -29,10 +29,7 @@ def textures():
         if not os.path.exists(png):
             Image.open(io.BytesIO(urllib.request.urlopen(TRACKER + name + ".dds", timeout=30).read())).convert("RGBA").save(png)
 
-def main():
-    luau, nm = sys.argv[1], os.path.abspath(sys.argv[2])
-    os.makedirs(os.path.join(DATA, "fonts"), exist_ok=True)
-    os.makedirs(OUT, exist_ok=True)
+def export(luau):
     proc = subprocess.run([sys.executable, os.path.join(HERE, "..", "run_sim.py"), luau, os.path.join(HERE, "export_game.luau")],
                           capture_output=True, text=True)
     scenes = 0
@@ -48,6 +45,14 @@ def main():
     if proc.returncode != 0 or scenes == 0:
         print(proc.stdout[-3000:], proc.stderr[-3000:])
         sys.exit("falha ao exportar a cena")
+
+def main():
+    luau, nm = sys.argv[1], os.path.abspath(sys.argv[2])
+    os.makedirs(os.path.join(DATA, "fonts"), exist_ok=True)
+    os.makedirs(OUT, exist_ok=True)
+    # REUSAR=1: usa as cenas exportadas da última vez (só tira fotos)
+    if not os.environ.get("REUSAR"):
+        export(luau)
     textures()
     # fontes locais (Fredoka One ~ FredokaOne do Roblox; Montserrat ~ Gotham)
     css = []

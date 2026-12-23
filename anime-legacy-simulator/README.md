@@ -80,6 +80,7 @@ ServerScriptService
 ├── GachaAndRebirthServer        (Script — Parte 3)
 ├── EnemySkin                    (ModuleScript — monta os inimigos R15 com itens do catálogo e toca as animações oficiais)
 ├── LightingSetup                (Script — opcional: céu de fim de tarde, Bloom, SunRays, nuvens e oceano de Terrain)
+├── MapKit                       (ModuleScript — peças do cenário: casas, pagode, castelo, árvores, lago...)
 └── MapBuilder                   (Script — opcional: monta as 4 ilhas se Workspace.Islands não existir)
 
 StarterPlayer
@@ -218,6 +219,8 @@ Copie cada arquivo para o objeto de mesmo nome. O tipo do objeto está no nome d
 | [`DataManager.luau`](src/ServerScriptService/DataManager.luau) | ModuleScript `DataManager` | Veja abaixo. |
 | [`CombatAndTrainServer.server.luau`](src/ServerScriptService/CombatAndTrainServer.server.luau) | Script `CombatAndTrainServer` | Treino e combate (veja abaixo). |
 | [`GachaAndRebirthServer.server.luau`](src/ServerScriptService/GachaAndRebirthServer.server.luau) | Script `GachaAndRebirthServer` | Gacha, Rebirth e ilhas (veja abaixo). |
+| [`MapKit.luau`](src/ServerScriptService/MapKit.luau) | ModuleScript `MapKit` | Peças do cenário usadas pelo MapBuilder. |
+| [`SceneryLod.client.luau`](src/StarterPlayerScripts/SceneryLod.client.luau) | LocalScript `SceneryLod` (StarterPlayerScripts) | Tira da sua tela os enfeites pequenos das ilhas longe, para o jogo ficar leve. |
 | [`MapBuilder.server.luau`](src/ServerScriptService/MapBuilder.server.luau) | Script `MapBuilder` (opcional) | Monta as 4 ilhas (veja abaixo). |
 
 **DataManager** cuida do salvamento:
@@ -372,6 +375,10 @@ Imagens da HUD, geradas pela prévia:
 |---|---|---|---|---|
 | ![](preview/04_mapa.png) | ![](preview/05_vila.png) | ![](preview/07_floresta.png) | ![](preview/06_templo.png) | ![](preview/08_palacio.png) |
 
+| Rua da Vila | Lago | Árvore anciã | Pagode | Castelo |
+|---|---|---|---|---|
+| ![](preview/12_vila_rua.png) | ![](preview/13_vila_lago.png) | ![](preview/14_arvore_ancia.png) | ![](preview/15_pagode.png) | ![](preview/16_castelo.png) |
+
 ---
 
 ## Testes fora do Studio
@@ -402,11 +409,14 @@ Ferramentas em [`tools/`](tools):
   - a HUD do cliente.
 - `python3 tools/run_sim.py <luau> tools/sim_skins.luau`: skins com um catálogo **simulado** (itens pedidos, item
   removido, catálogo fora do ar ou travado), animação, rosto e efeitos que somem sozinhos.
+- `python3 tools/run_sim.py <luau> tools/sim_map.luau`: caminho e pontos de inimigos livres, Spawn, Portais, limite de peças
+  do mapa e o SceneryLod.
 - `python3 tools/run_sim.py <luau> tools/sim_infinito.luau`: véu, atração, repulsão, singularidade, domínio, recargas e
   pedidos inválidos.
 - `python3 tools/place/build_place.py <luau> <rojo>`: refaz o `AnimeLegacySimulator.rbxl` com o
   [Rojo](https://rojo.space) e confere se os scripts e o mapa dentro dele são os mesmos de `src/`. Rode depois de
   mudar qualquer script.
+- `REUSAR=1` antes do comando abaixo tira fotos sem exportar as cenas de novo.
 - `python3 tools/preview/make_preview.py <luau> <node_modules>`: gera as imagens de `preview/`. Precisa de
   three.js, das fontes do @fontsource e do Playwright.
 

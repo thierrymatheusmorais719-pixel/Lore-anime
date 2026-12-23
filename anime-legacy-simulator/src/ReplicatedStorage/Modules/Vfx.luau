@@ -81,7 +81,21 @@ end
 -- cor mais viva e um pouco mais escura, para aparecer também de dia
 local function vivid(color: Color3): Color3
 	local h, sat, v = color:ToHSV()
-	return Color3.fromHSV(h, math.min(1, sat * 1.25), math.min(1, v))
+	if sat < 0.05 then
+		return color
+	end
+	return Color3.fromHSV(h, math.clamp(sat * 1.5, 0.42, 1), math.min(1, v))
+end
+
+-- contorno escuro da mesma cor (traço de anime): faz o efeito aparecer contra o céu e a grama claros
+local function ink(color: Color3): Color3
+	local h, sat, v = color:ToHSV()
+	return Color3.fromHSV(h, math.min(1, sat * 1.3 + 0.1), v * 0.42)
+end
+
+-- miolo quente: quase branco, mas ainda com a cor do poder
+local function core(color: Color3): Color3
+	return color:Lerp(WHITE, 0.8)
 end
 
 local function emitter(host: Instance, texture: string, color: Color3, props: { [string]: any }): ParticleEmitter
@@ -198,7 +212,7 @@ local function ring(center: CFrame, color: Color3, from: number, to: number, tim
 		table.insert(atts, a)
 	end
 	for i = 1, 4 do
-		for order, layer in ipairs({ { width * 3.6, color, 0.75 }, { width * 2.2, color, 0.5 }, { width * 1.2, color, 0 }, { width * 0.4, WHITE, 0.1 } }) do
+		for order, layer in ipairs({ { width * 3.4, color, 0.72 }, { width * 1.9, ink(color), 0.2 }, { width * 1.3, color, 0 }, { width * 0.4, core(color), 0 } }) do
 			local w = layer[1] :: number
 			local b = beam(host, atts[i], atts[i % 4 + 1], ColorSequence.new(layer[2] :: Color3), w, w, NumberSequence.new(layer[3] :: number))
 			b.ZOffset = order * 0.15
@@ -225,7 +239,7 @@ local function slash(cf: CFrame, color: Color3, radius: number, width: number, t
 	end
 	local a, m, b = point(-HALF), point(0), point(HALF)
 	local curve = radius * 4 / 3 * math.tan(HALF / 4)
-	for order, layer in ipairs({ { width * 2.6, color, 0.75 }, { width * 1.9, color, 0.5 }, { width * 1.2, color, 0 }, { width * 0.45, WHITE, 0 } }) do
+	for order, layer in ipairs({ { width * 2.6, color, 0.72 }, { width * 1.75, ink(color), 0.15 }, { width * 1.25, color, 0 }, { width * 0.5, core(color), 0 } }) do
 		local w, alpha = layer[1] :: number, NumberSequence.new(layer[3] :: number)
 		local c = ColorSequence.new(layer[2] :: Color3)
 		for i, s in ipairs({ beam(host, a, m, c, 0, 0, alpha), beam(host, m, b, c, 0, 0, alpha) }) do
@@ -257,7 +271,7 @@ local function bolt(from: Vector3, to: Vector3, color: Color3, width: number, li
 			end
 		end
 		local nextAtt = at(host, p - from)
-		for order, layer in ipairs({ { width * 5, color, 0.8 }, { width * 3.2, color, 0.55 }, { width * 1.8, color, 0 }, { width * 0.8, WHITE, 0 } }) do
+		for order, layer in ipairs({ { width * 5.5, color, 0.75 }, { width * 2.9, ink(color), 0.2 }, { width * 2, color, 0 }, { width * 0.75, core(color), 0 } }) do
 			local w = layer[1] :: number
 			local b = beam(host, last, nextAtt, ColorSequence.new(layer[2] :: Color3), w, w, NumberSequence.new(layer[3] :: number))
 			b.Segments = 1
@@ -339,7 +353,7 @@ local function burst(pos: Vector3, color: Color3, count: number, length: number,
 		local len = length * (0.55 + math.random() * 0.65)
 		local tip = at(host, dir * len * 0.1)
 		tween(tip, time * 0.35, { Position = dir * len }, Enum.EasingStyle.Quart)
-		for order, layer in ipairs({ { 1.7, color, 0.6 }, { 1, color, 0 }, { 0.4, WHITE, 0 } }) do
+		for order, layer in ipairs({ { 1.45, ink(color), 0.2 }, { 1, color, 0 }, { 0.42, core(color), 0 } }) do
 			local w = width * (layer[1] :: number)
 			local b = beam(host, center, tip, ColorSequence.new(layer[2] :: Color3), w, 0, NumberSequence.new(layer[3] :: number))
 			b.Segments = 1
@@ -356,7 +370,7 @@ local function tongue(base: Vector3, height: number, lean: Vector3, color: Color
 	local host = anchor(CFrame.new(base - Vector3.new(0, 0.9, 0)), life + 0.1) -- a base fica enterrada, para não aparecer reta
 	local root = at(host)
 	root.CFrame = xAlong(Vector3.zero, Vector3.yAxis)
-	for order, layer in ipairs({ { 1.25, color, 0.45, 1.1 }, { 0.85, color, 0, 0.95 }, { 0.42, hot, 0, 0.6 }, { 0.16, WHITE, 0.1, 0.36 } }) do
+	for order, layer in ipairs({ { 1.15, ink(color), 0.15, 1.08 }, { 0.92, color, 0, 0.98 }, { 0.5, color:Lerp(hot, 0.65), 0, 0.68 }, { 0.22, core(hot), 0, 0.4 } }) do
 		local h = height * (layer[4] :: number)
 		local w = width * (layer[1] :: number)
 		local tip = at(host)
@@ -392,7 +406,7 @@ local function cutLine(center: Vector3, dir: Vector3, length: number, width: num
 	for side = -1, 1, 2 do
 		local tip = at(host, dir * side * length * 0.1)
 		tween(tip, time * 0.25, { Position = dir * side * length / 2 }, Enum.EasingStyle.Quart)
-		for order, layer in ipairs({ { 3.2, color, 0.65 }, { 1.5, color, 0 }, { 0.7, WHITE, 0 } }) do
+		for order, layer in ipairs({ { 2.6, ink(color), 0.2 }, { 1.7, color, 0 }, { 0.65, core(color), 0 } }) do
 			local b = beam(host, mid, tip, ColorSequence.new(layer[2] :: Color3), width * (layer[1] :: number), 0, NumberSequence.new(layer[3] :: number))
 			b.Segments = 1
 			b.ZOffset = order * 0.1
@@ -413,7 +427,7 @@ local function blade(from: Vector3, dir: Vector3, distance: number, radius: numb
 	end
 	local a, m, b = point(-HALF), point(0), point(HALF)
 	local curve = radius * 4 / 3 * math.tan(HALF / 4)
-	for order, layer in ipairs({ { 2.6, color, 0.8 }, { 1.8, color, 0.5 }, { 1, color, 0 }, { 0.45, WHITE, 0 } }) do
+	for order, layer in ipairs({ { 2.6, color, 0.72 }, { 1.55, ink(color), 0.15 }, { 1.1, color, 0 }, { 0.42, core(color), 0 } }) do
 		local w = width * (layer[1] :: number)
 		local alpha, c = NumberSequence.new(layer[3] :: number), ColorSequence.new(layer[2] :: Color3)
 		for i, s in ipairs({ beam(host, a, m, c, 0, 0, alpha), beam(host, m, b, c, 0, 0, alpha) }) do
@@ -454,12 +468,51 @@ local function halo(host: BasePart, tilt: CFrame, color: Color3, radius: number,
 		table.insert(atts, a)
 	end
 	for i = 1, 4 do
-		for order, layer in ipairs({ { width * 3, color, 0.65 }, { width * 1.3, color, 0 }, { width * 0.5, WHITE, 0 } }) do
+		for order, layer in ipairs({ { width * 2.4, ink(color), 0.25 }, { width * 1.5, color, 0 }, { width * 0.5, core(color), 0 } }) do
 			local w = layer[1] :: number
 			local b = beam(host, atts[i], atts[i % 4 + 1], ColorSequence.new(layer[2] :: Color3), w, w, NumberSequence.new(layer[3] :: number))
 			b.CurveSize0, b.CurveSize1, b.ZOffset = radius * ARC, radius * ARC, order * 0.1
 		end
 	end
+end
+
+-- Nuvens de explosão: fumaça colorida em três camadas (contorno escuro, cor do poder e miolo quente)
+local function puffs(center: Vector3, spread: number, size: number, hot: Color3, color: Color3, count: number, life: number)
+	local a = at(anchor(CFrame.new(center + Vector3.new(0, size * 0.35, 0)), life + 0.5))
+	for order, layer in ipairs({ { 1.25, ink(color), 0.15, 1.15 }, { 1, color, 0, 1 }, { 0.55, hot, 0, 0.75 } }) do
+		local s, reach = size * 1.7 * (layer[1] :: number), spread * (layer[4] :: number)
+		emitter(a, TEX.smoke, layer[2] :: Color3, { Lifetime = NumberRange.new(life * 0.7, life * 1.1), Speed = NumberRange.new(reach * 1.5, reach * 5), Drag = 5, SpreadAngle = Vector2.new(75, 180),
+			EmissionDirection = Enum.NormalId.Top, Acceleration = Vector3.new(0, size * 1.4, 0), Size = seq(0, s * 0.35, 0.25, s, 1, s * 0.25), RotSpeed = NumberRange.new(-70, 70),
+			Transparency = seq(0, layer[3] :: number, 0.55, (layer[3] :: number) + 0.05, 1, 1), Brightness = if order == 1 then 1 else 1.8, LightEmission = if order == 1 then 0 else 0.3,
+			ZOffset = order * 0.4 }):Emit(count)
+	end
+end
+
+-- Círculo mágico no chão: dois aros e uma estrela de seis pontas girando
+local function sigil(ground: Vector3, color: Color3, second: Color3, radius: number, life: number)
+	local base = CFrame.new(ground + Vector3.new(0, 0.35, 0))
+	local host = anchor(base, life + 0.1)
+	halo(host, CFrame.new(), color, radius, 0.3)
+	halo(host, CFrame.new(), second, radius * 0.78, 0.18)
+	for k = 0, 1 do
+		local points = {}
+		for i = 0, 2 do
+			local a = i / 3 * math.pi * 2 + k * math.pi / 3
+			points[i + 1] = at(host, Vector3.new(math.cos(a), 0, math.sin(a)) * radius * 0.96)
+		end
+		for i = 1, 3 do
+			local b = beam(host, points[i], points[i % 3 + 1], ColorSequence.new(if k == 0 then color else second), 0.42, 0.42, NumberSequence.new(0))
+			b.Segments = 1
+		end
+	end
+	tween(host, life, { CFrame = base * CFrame.Angles(0, 1.8, 0) }, Enum.EasingStyle.Quad)
+	task.delay(life * 0.65, function()
+		for _, b in ipairs(host:GetChildren()) do
+			if b:IsA("Beam") then
+				tween(b, life * 0.33, { Width0 = 0, Width1 = 0 })
+			end
+		end
+	end)
 end
 
 --------------------------------------------------------------------------------
@@ -485,7 +538,8 @@ local SKILL: { [string]: (Vector3, Vector3, Power) -> () } = {}
 -- Explosão de Ki: coroa de pontas, bolha de choque e colunas de energia em volta
 SKILL.AuraIniciante = function(pos, ground, power)
 	local R, c = power.SkillRadius, power.SecondaryColor
-	flash(pos, c, 4)
+	flash(pos, c, 3)
+	puffs(ground, R * 0.75, R * 0.3, core(c), c, 9, 0.6)
 	dome(pos, c, R, 0.55)
 	burst(ground + Vector3.new(0, 1, 0), c, 16, R * 1.15, 1.8, 0.6, 0.05)
 	streaks(pos, c, 40, R * 7, 0.8)
@@ -512,6 +566,7 @@ SKILL.ChamaAzul = function(pos, ground, power)
 	end)
 	energy(pos, c, 18, R * 2, 5, 18)
 	embers(pos, hot, 60, 45, 12)
+	puffs(ground, R * 0.8, R * 0.26, hot, c, 10, 0.7)
 	scorch(ground, R * 0.9, 2.2)
 end
 
@@ -531,6 +586,7 @@ SKILL.RelampagoRoxo = function(pos, ground, power)
 		end)
 	end
 	cracks(ground, R * 0.8, c, 8, 1)
+	puffs(ground, R * 0.45, R * 0.24, core(c), c, 8, 0.6)
 	scorch(ground, R * 0.55, 2)
 end
 
@@ -565,6 +621,7 @@ SKILL.EnergiaDestruidora = function(pos, ground, power)
 	rocks(ground, R * 0.5, 10, 1.8)
 	rocks(ground, R * 0.88, 16, 2.4)
 	embers(pos, hot, 60, 60, 6)
+	puffs(ground, R * 0.8, R * 0.36, hot, c, 14, 0.85)
 	scorch(ground, R, 2.4)
 end
 
@@ -607,6 +664,7 @@ SKILL.VazioCeleste = function(pos, ground, power)
 		embers(center, second, 60, 70, -4)
 		ring(CFrame.new(center) * CFrame.Angles(0.25, 0, 0.15), c, 3, R * 1.05, 0.8, 0.8)
 		ring(CFrame.new(center) * CFrame.Angles(-0.5, 0, 0.6), second, 3, R * 0.8, 0.7, 0.5)
+		puffs(center - Vector3.new(0, 3, 0), R * 0.6, R * 0.26, c, second, 14, 0.8)
 		scorch(ground, R * 0.6, 2)
 	end)
 end
@@ -649,7 +707,7 @@ local function helix(s: Shot, radius: number, width: number, time: number)
 			local att = at(host)
 			att.CFrame = xAlong(Vector3.new(math.cos(t) * r, math.sin(t) * r, -i * quarter), tangent)
 			if last then
-				for order, layer in ipairs({ { 2.2, h == 0 and s.second or s.c, 0.6 }, { 1, h == 0 and s.second or s.c, 0 } }) do
+				for order, layer in ipairs({ { 1.8, ink(h == 0 and s.second or s.c), 0.25 }, { 1.1, h == 0 and s.second or s.c, 0 } }) do
 					local w = width * (layer[1] :: number)
 					local e = beam(host, last, att, ColorSequence.new(layer[2] :: Color3), w, w, NumberSequence.new(layer[3] :: number))
 					e.CurveSize0, e.CurveSize1, e.Segments, e.ZOffset = tangent.Magnitude / 3, tangent.Magnitude / 3, 8, order * 0.1
@@ -677,7 +735,7 @@ end
 
 -- Onda Espiritual: raio de ki em cone, com fitas em espiral e explosão em pontas
 ULTIMATE.AuraIniciante = function(s)
-	ray(s, { { 2.1, s.second, 0.85 }, { 1.7, s.second, 0.65 }, { 1.35, s.second, 0.25 }, { 1, s.second:Lerp(WHITE, 0.35), 0 }, { 0.6, WHITE, 0 }, { 1.6, s.second, 0, TEX.energy } }, 0.5)
+	ray(s, { { 2.1, s.second, 0.75 }, { 1.6, ink(s.second), 0.15 }, { 1.4, s.second, 0 }, { 0.95, s.second:Lerp(WHITE, 0.45), 0 }, { 0.5, core(s.second), 0 }, { 1.5, s.second, 0, TEX.energy } }, 0.5)
 	helix(s, s.W * 0.95, 0.45, 0.7)
 	burst(s.start, s.second, 10, s.W * 1.3, 1.1, 0.5, -0.9)
 	along(s, 13, 0.14, function(d)
@@ -689,6 +747,7 @@ ULTIMATE.AuraIniciante = function(s)
 		dome(s.tip, s.second, s.W * 2, 0.5)
 		burst(s.tip, s.second, 18, s.W * 2.6, 1.8, 0.7, -0.4)
 		streaks(s.tip, s.second, 50, s.W * 14, 1)
+		puffs(s.tip, s.W * 1.4, s.W * 0.75, core(s.second), s.second, 12, 0.7)
 	end)
 end
 
@@ -724,6 +783,7 @@ ULTIMATE.ChamaAzul = function(s)
 		end
 		embers(s.tip, s.second, 70, 60, 16)
 		groundRing(base, s.c, s.W * 2.2, 0.6, 0.8)
+		puffs(base, s.W * 1.7, s.W * 0.6, s.second, s.c, 12, 0.8)
 		scorch(base, s.W * 1.5, 2.2)
 	end)
 end
@@ -733,7 +793,7 @@ ULTIMATE.RelampagoRoxo = function(s)
 	local FLY = 0.3
 	local host = anchor(s.face, FLY + 0.9)
 	local point, guard, tail = at(host, Vector3.new(0, 0, -s.W * 2)), at(host), at(host, Vector3.new(0, 0, s.W * 4))
-	for order, layer in ipairs({ { 1, s.c, 0.6 }, { 0.62, s.c, 0 }, { 0.3, WHITE, 0 } }) do
+	for order, layer in ipairs({ { 0.92, ink(s.c), 0.15 }, { 0.66, s.c, 0 }, { 0.28, core(s.c), 0 } }) do
 		local w = s.W * 1.25 * (layer[1] :: number)
 		local color, alpha = ColorSequence.new(layer[2] :: Color3), NumberSequence.new(layer[3] :: number)
 		for _, b in ipairs({ beam(host, guard, point, color, w, 0, alpha), beam(host, guard, tail, color, w * 0.55, 0, alpha) }) do -- ponta e cabo
@@ -766,6 +826,7 @@ ULTIMATE.RelampagoRoxo = function(s)
 		burst(base + Vector3.new(0, 1, 0), s.second, 16, s.W * 2.4, 1.6, 0.6, 0.02)
 		cracks(base, s.W * 1.9, s.c, 10, 1.4)
 		groundRing(base, s.c, s.W * 2.6, 0.6, 0.9)
+		puffs(base, s.W * 1.5, s.W * 0.7, core(s.c), s.c, 12, 0.75)
 		scorch(base, s.W * 1.5, 2.2)
 	end)
 end
@@ -828,13 +889,14 @@ ULTIMATE.EnergiaDestruidora = function(s)
 		groundRing(base, s.second, s.W * 2.8, 0.7, 1.1)
 		rocks(base, s.W * 1.5, 14, 2.6)
 		cracks(base, s.W * 2, s.second, 10, 1.5)
+		puffs(base, s.W * 2, s.W, s.second, s.c, 16, 0.95)
 		scorch(base, s.W * 1.7, 2.4)
 	end)
 end
 
 -- Horizonte de Eventos: raio de escuridão com borda de luz; na ponta, um buraco negro vira supernova
 ULTIMATE.VazioCeleste = function(s)
-	ray(s, { { 1.9, s.c, 0.85 }, { 1.55, s.c, 0.5 }, { 1.25, s.c, 0 }, { 1.12, s.second, 0 }, { 0.98, BLACK, 0 }, { 0.6, s.second, 0.55, TEX.energy } }, 0.75)
+	ray(s, { { 1.9, s.c, 0.75 }, { 1.45, ink(s.c), 0.15 }, { 1.28, s.c, 0 }, { 1.12, s.second, 0 }, { 0.98, BLACK, 0 }, { 0.6, s.second, 0.55, TEX.energy } }, 0.75)
 	helix(s, s.W * 1.05, 0.4, 0.9)
 	burst(s.start, s.second, 12, s.W * 1.1, 1.3, 0.5, -0.9)
 	along(s, 13, 0.16, function(d, i)
@@ -849,6 +911,7 @@ ULTIMATE.VazioCeleste = function(s)
 		burst(s.tip, s.second, 14, s.W * 1.9, 1.8, 0.65, -0.8)
 		ring(CFrame.new(s.tip) * CFrame.Angles(0.2, 0, 0.12), s.c, 2, s.W * 2.6, 0.8, 0.9)
 		streaks(s.tip, s.second, 60, s.W * 14, 1.1)
+		puffs(s.tip, s.W * 1.6, s.W * 0.8, s.c, s.second, 14, 0.85)
 		scorch(s.ground + s.dir * s.L, s.W * 1.4, 2)
 	end)
 end
@@ -865,6 +928,10 @@ local function boosted(power: Power): Power
 	local p = table.clone(power)
 	p.AuraColor = vivid(power.AuraColor)
 	p.SecondaryColor = vivid(power.SecondaryColor)
+	local _, sat = power.AuraColor:ToHSV()
+	if sat < 0.05 then -- poder branco: os efeitos usam a segunda cor, senão somem no céu claro
+		p.AuraColor = p.SecondaryColor
+	end
 	return p
 end
 
@@ -902,6 +969,7 @@ function Vfx.skill(original: Power, pos: Vector3)
 	local ground = pos + GROUND
 	groundRing(ground, power.AuraColor, power.SkillRadius, 0.55, 0.7)
 	dust(ground, power.SkillRadius, DUST)
+	sigil(ground, power.AuraColor, power.SecondaryColor, power.SkillRadius * 0.72, 0.8)
 	local style = SKILL[power.Id] or SKILL.AuraIniciante
 	style(pos, ground, power)
 end
@@ -921,7 +989,7 @@ function Vfx.ultimate(original: Power, origin: Vector3, dir: Vector3)
 	local charge = at(anchor(CFrame.new(start), 0.6))
 	emitter(charge, TEX.glow, power.AuraColor, { Lifetime = NumberRange.new(0.3), Speed = NumberRange.new(0), Size = seq(0, 0, 1, W * 1.2), Transparency = seq(0, 0.4, 1, 0), Brightness = 3 }):Emit(2)
 	crossRing(shot, 0, power.SecondaryColor, W, 0.5, 0.28, 0.4)
-	groundRing(shot.ground, power.AuraColor, W * 1.4, 0.4, 0.5)
+	sigil(shot.ground, power.AuraColor, power.SecondaryColor, W * 1.25, 1.1)
 	for _ = 1, 14 do -- energia sugada para as mãos
 		local from = start + randomDir() * W * (0.8 + math.random() * 0.6)
 		local mote = solid(Enum.PartType.Block, Enum.Material.Neon, power.SecondaryColor, Vector3.new(0.14, 0.14, 1), CFrame.lookAt(from, start), 0.27)
@@ -948,6 +1016,8 @@ function Vfx.awaken(original: Power, pos: Vector3)
 	cracks(ground, 13, power.AuraColor, 9, 1.4)
 	streaks(pos, power.SecondaryColor, 50, 90, 0.9)
 	dome(pos, power.AuraColor, 18, 0.7)
+	sigil(ground, power.AuraColor, power.SecondaryColor, 15, 1.6)
+	puffs(ground, 11, 4.5, power.SecondaryColor, power.AuraColor, 12, 0.9)
 	burst(ground + Vector3.new(0, 1, 0), power.AuraColor, 16, 17, 1.8, 0.8, 0.05)
 	fireRing(ground, 6, 9, 10, power.AuraColor, power.SecondaryColor, 1.1)
 	for i = 1, 5 do
@@ -994,6 +1064,7 @@ function Vfx.bossSlam(ground: Vector3, radius: number)
 	cracks(ground, radius * 0.9, orange, 12, 1.5)
 	burst(ground + Vector3.new(0, 1, 0), red, 18, radius * 0.8, 2.6, 0.7, 0.05)
 	scorch(ground, radius * 0.7, 2.2)
+	puffs(ground, radius * 0.75, radius * 0.26, orange, red, 14, 0.85)
 	rocks(ground, radius * 0.4, 10, 2.5)
 	rocks(ground, radius * 0.8, 18, 3.5)
 	embers(ground + Vector3.new(0, 2, 0), orange, 60, 70, -10)
@@ -1015,7 +1086,7 @@ end
 Vfx.kit = {
 	TEX = TEX, GROUND = GROUND, ARC = ARC, tween = tween, seq = seq, visible = visible, solid = solid, anchor = anchor, emitter = emitter, at = at, light = light,
 	beam = beam, flash = flash, streaks = streaks, embers = embers, energy = energy, dust = dust, ring = ring, groundRing = groundRing, bolt = bolt, rocks = rocks,
-	cracks = cracks, around = around, burst = burst, tongue = tongue, cutLine = cutLine, dome = dome, scorch = scorch, halo = halo, randomDir = randomDir,
+	cracks = cracks, around = around, burst = burst, tongue = tongue, cutLine = cutLine, dome = dome, scorch = scorch, halo = halo, randomDir = randomDir, puffs = puffs, sigil = sigil, ink = ink, core = core,
 }
 
 return Vfx

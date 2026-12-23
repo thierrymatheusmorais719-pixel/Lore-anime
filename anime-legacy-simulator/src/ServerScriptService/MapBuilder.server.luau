@@ -1,12 +1,15 @@
 --!strict
 -- MapBuilder (Script) — ServerScriptService > MapBuilder
 -- Mapa inicial pronto: se NÃO existir Workspace.Islands, este script monta as 4 ilhas do GameConfig com
--- chão, decoração, Spawn, pontos de inimigos (atributo EnemyId) e Portais (atributo IslandId).
+-- chão, cenário, Spawn, pontos de inimigos (atributo EnemyId) e Portais (atributo IslandId).
+-- As peças (casas, árvores, castelo...) ficam no ModuleScript MapKit; aqui fica só ONDE cada coisa vai.
 -- Se você já construiu o seu mapa no Studio (pasta Workspace.Islands), ele não faz nada.
 -- Os outros scripts esperam Workspace.Islands com WaitForChild, então a ordem de execução não importa.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local ServerScriptService = game:GetService("ServerScriptService")
 local GameConfig = require(ReplicatedStorage:WaitForChild("Modules"):WaitForChild("GameConfig"))
+local Kit = require(ServerScriptService:WaitForChild("MapKit"))
 
 if workspace:FindFirstChild("Islands") then
 	return
@@ -16,20 +19,24 @@ type Theme = {
 	ground: Color3,
 	groundMat: Enum.Material,
 	path: Color3,
+	pathMat: Enum.Material,
 	accent: Color3,
+	rock: Color3,
+	lamp: Color3,
 	radius: number,
 	enemies: number,
 }
 
+local rgb = Color3.fromRGB
 local THEMES: { [string]: Theme } = {
-	Vila = { ground = Color3.fromRGB(110, 190, 90), groundMat = Enum.Material.Grass, path = Color3.fromRGB(200, 170, 120),
-		accent = Color3.fromRGB(200, 70, 60), radius = 120, enemies = 8 },
-	Floresta = { ground = Color3.fromRGB(60, 130, 70), groundMat = Enum.Material.Grass, path = Color3.fromRGB(110, 85, 60),
-		accent = Color3.fromRGB(60, 60, 90), radius = 130, enemies = 8 },
-	Templo = { ground = Color3.fromRGB(170, 160, 140), groundMat = Enum.Material.Slate, path = Color3.fromRGB(220, 210, 190),
-		accent = Color3.fromRGB(90, 160, 255), radius = 130, enemies = 6 },
-	Palacio = { ground = Color3.fromRGB(70, 50, 80), groundMat = Enum.Material.Marble, path = Color3.fromRGB(200, 170, 90),
-		accent = Color3.fromRGB(255, 200, 60), radius = 150, enemies = 1 },
+	Vila = { ground = rgb(116, 188, 92), groundMat = Enum.Material.Grass, path = rgb(206, 182, 142), pathMat = Enum.Material.Cobblestone,
+		accent = rgb(255, 120, 90), rock = rgb(142, 126, 112), lamp = rgb(255, 190, 110), radius = 120, enemies = 8 },
+	Floresta = { ground = rgb(74, 140, 78), groundMat = Enum.Material.Grass, path = rgb(140, 112, 82), pathMat = Enum.Material.Ground,
+		accent = rgb(120, 230, 150), rock = rgb(104, 104, 104), lamp = rgb(255, 190, 110), radius = 130, enemies = 8 },
+	Templo = { ground = rgb(168, 196, 168), groundMat = Enum.Material.Grass, path = rgb(226, 220, 208), pathMat = Enum.Material.Limestone,
+		accent = rgb(90, 170, 255), rock = rgb(158, 162, 178), lamp = rgb(140, 210, 255), radius = 130, enemies = 6 },
+	Palacio = { ground = rgb(112, 88, 120), groundMat = Enum.Material.Slate, path = rgb(150, 126, 120), pathMat = Enum.Material.Slate,
+		accent = rgb(255, 170, 60), rock = rgb(74, 60, 88), lamp = rgb(255, 120, 60), radius = 150, enemies = 1 },
 }
 
 local ISLAND_SPACING = 700 -- longe o bastante para Skills e inimigos não cruzarem ilhas
@@ -37,69 +44,8 @@ local ISLAND_SPACING = 700 -- longe o bastante para Skills e inimigos não cruza
 local islandsFolder = Instance.new("Folder")
 islandsFolder.Name = "Islands"
 
-local rng = Random.new(2024)
-
-local function part(parent: Instance, props: { [string]: any }): Part
-	local p = Instance.new("Part")
-	p.Anchored = true
-	p.TopSurface = Enum.SurfaceType.Smooth
-	p.BottomSurface = Enum.SurfaceType.Smooth
-	p.Material = Enum.Material.SmoothPlastic
-	for k, v in pairs(props) do
-		(p :: any)[k] = v
-	end
-	p.Parent = parent
-	return p
-end
-
-local function tree(parent: Instance, pos: Vector3, scale: number, leaf: Color3)
-	local m = Instance.new("Model")
-	m.Name = "Tree"
-	part(m, { Name = "Trunk", Size = Vector3.new(2, 10, 2) * scale, CFrame = CFrame.new(pos + Vector3.new(0, 5 * scale, 0)),
-		Color = Color3.fromRGB(110, 75, 45), Material = Enum.Material.Wood })
-	part(m, { Name = "Leaves", Shape = Enum.PartType.Ball, Size = Vector3.new(11, 11, 11) * scale, CFrame = CFrame.new(pos + Vector3.new(0, 12 * scale, 0)),
-		Color = leaf, Material = Enum.Material.Grass })
-	part(m, { Name = "Leaves2", Shape = Enum.PartType.Ball, Size = Vector3.new(7, 7, 7) * scale,
-		CFrame = CFrame.new(pos + Vector3.new(2.5 * scale, 16 * scale, 1 * scale)), Color = leaf:Lerp(Color3.new(1, 1, 1), 0.12), Material = Enum.Material.Grass })
-	m.Parent = parent
-end
-
-local function house(parent: Instance, cf: CFrame, wall: Color3, roof: Color3)
-	local m = Instance.new("Model")
-	m.Name = "House"
-	part(m, { Name = "Walls", Size = Vector3.new(16, 10, 14), CFrame = cf * CFrame.new(0, 5, 0), Color = wall, Material = Enum.Material.WoodPlanks })
-	part(m, { Name = "Door", Size = Vector3.new(4, 7, 0.4), CFrame = cf * CFrame.new(0, 3.5, -7.1), Color = Color3.fromRGB(90, 60, 40), Material = Enum.Material.Wood })
-	local r1 = Instance.new("WedgePart")
-	r1.Anchored = true
-	r1.Size = Vector3.new(18, 5, 8)
-	r1.CFrame = cf * CFrame.new(0, 12.5, -4)
-	r1.Color = roof
-	r1.Material = Enum.Material.Slate
-	r1.Parent = m
-	local r2 = r1:Clone()
-	r2.CFrame = cf * CFrame.new(0, 12.5, 4) * CFrame.Angles(0, math.pi, 0)
-	r2.Parent = m
-	m.Parent = parent
-end
-
-local function pillar(parent: Instance, pos: Vector3, height: number, color: Color3)
-	part(parent, { Name = "Pillar", Shape = Enum.PartType.Cylinder, Size = Vector3.new(height, 4, 4),
-		CFrame = CFrame.new(pos + Vector3.new(0, height / 2, 0)) * CFrame.Angles(0, 0, math.rad(90)), Color = color, Material = Enum.Material.Marble })
-	part(parent, { Name = "PillarCap", Size = Vector3.new(5.5, 1.2, 5.5), CFrame = CFrame.new(pos + Vector3.new(0, height + 0.6, 0)),
-		Color = color:Lerp(Color3.new(0, 0, 0), 0.15), Material = Enum.Material.Marble })
-end
-
-local function torii(parent: Instance, cf: CFrame, color: Color3)
-	part(parent, { Name = "ToriiL", Size = Vector3.new(2, 18, 2), CFrame = cf * CFrame.new(-8, 9, 0), Color = color })
-	part(parent, { Name = "ToriiR", Size = Vector3.new(2, 18, 2), CFrame = cf * CFrame.new(8, 9, 0), Color = color })
-	part(parent, { Name = "ToriiTop", Size = Vector3.new(24, 2, 3), CFrame = cf * CFrame.new(0, 18, 0), Color = color })
-	part(parent, { Name = "ToriiBar", Size = Vector3.new(20, 1.2, 1.6), CFrame = cf * CFrame.new(0, 14.5, 0), Color = color })
-end
-
-local function rock(parent: Instance, pos: Vector3, s: number)
-	part(parent, { Name = "Rock", Size = Vector3.new(6, 4, 5) * s, CFrame = CFrame.new(pos + Vector3.new(0, 1.5 * s, 0)) * CFrame.Angles(0, rng:NextNumber(0, 6.28), rng:NextNumber(-0.2, 0.2)),
-		Color = Color3.fromRGB(120, 120, 125), Material = Enum.Material.Slate })
-end
+local rng = Kit.rng
+local V, CF = Vector3.new, CFrame.new
 
 local function label(parent: BasePart, text: string, color: Color3, height: number)
 	local bb = Instance.new("BillboardGui")
@@ -118,157 +64,59 @@ local function label(parent: BasePart, text: string, color: Color3, height: numb
 	t.Parent = bb
 end
 
-
--- luz quente em poste de pedra (as luzes ficam sem sombra, para pesar pouco)
-local function lantern(parent: Instance, pos: Vector3, glow: Color3)
-	local m = Instance.new("Model")
-	m.Name = "Lantern"
-	part(m, { Name = "Base", Size = Vector3.new(2.2, 1, 2.2), CFrame = CFrame.new(pos + Vector3.new(0, 0.5, 0)), Color = Color3.fromRGB(120, 115, 110), Material = Enum.Material.Slate })
-	part(m, { Name = "Post", Size = Vector3.new(0.9, 4, 0.9), CFrame = CFrame.new(pos + Vector3.new(0, 3, 0)), Color = Color3.fromRGB(130, 125, 118), Material = Enum.Material.Slate })
-	local lamp = part(m, { Name = "Lamp", Size = Vector3.new(1.6, 1.4, 1.6), CFrame = CFrame.new(pos + Vector3.new(0, 5.7, 0)), Color = glow, Material = Enum.Material.Neon })
-	part(m, { Name = "Roof", Size = Vector3.new(2.6, 0.6, 2.6), CFrame = CFrame.new(pos + Vector3.new(0, 6.7, 0)), Color = Color3.fromRGB(90, 70, 60), Material = Enum.Material.Wood })
-	local light = Instance.new("PointLight")
-	light.Color = glow
-	light.Range = 16
-	light.Brightness = 1.6
-	light.Shadows = false
-	light.Parent = lamp
-	m.Parent = parent
-end
-
-local function cherryTree(parent: Instance, pos: Vector3, scale: number)
-	local m = Instance.new("Model")
-	m.Name = "CherryTree"
-	part(m, { Name = "Trunk", Size = Vector3.new(1.6, 9, 1.6) * scale, CFrame = CFrame.new(pos + Vector3.new(0, 4.5 * scale, 0)) * CFrame.Angles(0, 0, math.rad(6)),
-		Color = Color3.fromRGB(95, 60, 55), Material = Enum.Material.Wood })
-	part(m, { Name = "Branch", Size = Vector3.new(1, 6, 1) * scale, CFrame = CFrame.new(pos + Vector3.new(1.8 * scale, 8.5 * scale, 0)) * CFrame.Angles(0, 0, math.rad(-50)),
-		Color = Color3.fromRGB(95, 60, 55), Material = Enum.Material.Wood })
-	local pinks = { Color3.fromRGB(255, 170, 205), Color3.fromRGB(255, 196, 222), Color3.fromRGB(250, 145, 190) }
-	for i, off in ipairs({ Vector3.new(0, 11, 0), Vector3.new(3.5, 10, 1), Vector3.new(-3, 10, -1), Vector3.new(1, 12.5, -2.5), Vector3.new(-1, 12, 2.6) }) do
-		local d = (i == 1 and 9 or 6.5) * scale
-		part(m, { Name = "Blossom", Shape = Enum.PartType.Ball, Size = Vector3.new(d, d, d), CFrame = CFrame.new(pos + off * scale),
-			Color = pinks[(i - 1) % #pinks + 1], Material = Enum.Material.Grass, CanCollide = false })
-	end
-	-- pétalas caindo
-	local emitterPart = part(m, { Name = "Petals", Size = Vector3.new(10, 1, 10) * scale, CFrame = CFrame.new(pos + Vector3.new(0, 11 * scale, 0)),
-		Transparency = 1, CanCollide = false, CanQuery = false, CanTouch = false })
-	local e = Instance.new("ParticleEmitter")
-	e.Name = "Petals"
-	e.Color = ColorSequence.new(Color3.fromRGB(255, 190, 215))
-	e.LightInfluence = 0.6
-	e.Size = NumberSequence.new(0.35)
-	e.Lifetime = NumberRange.new(4, 6)
-	e.Rate = 4
-	e.Speed = NumberRange.new(1, 2)
-	e.Acceleration = Vector3.new(1.5, -2, 0.5)
-	e.Rotation = NumberRange.new(0, 360)
-	e.RotSpeed = NumberRange.new(-90, 90)
-	e.EmissionDirection = Enum.NormalId.Bottom
-	e.Parent = emitterPart
-	m.Parent = parent
-end
-
-local function bamboo(parent: Instance, pos: Vector3)
-	for i = 1, rng:NextInteger(4, 7) do
-		local h = rng:NextNumber(14, 24)
-		local off = Vector3.new(rng:NextNumber(-2.5, 2.5), 0, rng:NextNumber(-2.5, 2.5))
-		local tilt = CFrame.Angles(rng:NextNumber(-0.08, 0.08), 0, rng:NextNumber(-0.08, 0.08))
-		part(parent, { Name = "Bamboo", Shape = Enum.PartType.Cylinder, Size = Vector3.new(h, 0.9, 0.9),
-			CFrame = CFrame.new(pos + off + Vector3.new(0, h / 2, 0)) * tilt * CFrame.Angles(0, 0, math.rad(90)),
-			Color = Color3.fromRGB(110 + i * 6, 170, 70), Material = Enum.Material.SmoothPlastic })
-	end
-end
-
-local function crystal(parent: Instance, pos: Vector3, color: Color3, scale: number)
-	for i = 1, 4 do
-		local h = rng:NextNumber(4, 9) * scale
-		local w = rng:NextNumber(1.2, 2.2) * scale
-		part(parent, { Name = "Crystal", Size = Vector3.new(w, h, w),
-			CFrame = CFrame.new(pos + Vector3.new(rng:NextNumber(-1.5, 1.5) * scale, h * 0.4, rng:NextNumber(-1.5, 1.5) * scale))
-				* CFrame.Angles(rng:NextNumber(-0.4, 0.4), rng:NextNumber(0, 6.28), rng:NextNumber(-0.4, 0.4)),
-			Color = color, Material = i == 1 and Enum.Material.Neon or Enum.Material.Glass, Transparency = i == 1 and 0 or 0.25 })
-	end
-	local glow = part(parent, { Name = "CrystalGlow", Size = Vector3.new(1, 1, 1), CFrame = CFrame.new(pos + Vector3.new(0, 3 * scale, 0)),
-		Transparency = 1, CanCollide = false, CanQuery = false, CanTouch = false })
-	local light = Instance.new("PointLight")
-	light.Color = color
-	light.Range = 14 * scale
-	light.Brightness = 2
-	light.Shadows = false
-	light.Parent = glow
-end
-
-local function brazier(parent: Instance, pos: Vector3)
-	part(parent, { Name = "BrazierStand", Shape = Enum.PartType.Cylinder, Size = Vector3.new(5, 1.6, 1.6),
-		CFrame = CFrame.new(pos + Vector3.new(0, 2.5, 0)) * CFrame.Angles(0, 0, math.rad(90)), Color = Color3.fromRGB(60, 45, 40), Material = Enum.Material.Metal })
-	local bowl = part(parent, { Name = "BrazierBowl", Shape = Enum.PartType.Cylinder, Size = Vector3.new(1.4, 5, 5),
-		CFrame = CFrame.new(pos + Vector3.new(0, 5.4, 0)) * CFrame.Angles(0, 0, math.rad(90)), Color = Color3.fromRGB(180, 140, 50), Material = Enum.Material.Metal })
-	local fire = Instance.new("Fire")
-	fire.Size = 7
-	fire.Heat = 14
-	fire.Color = Color3.fromRGB(255, 110, 30)
-	fire.SecondaryColor = Color3.fromRGB(255, 220, 80)
-	fire.Parent = bowl
-	local light = Instance.new("PointLight")
-	light.Color = Color3.fromRGB(255, 150, 60)
-	light.Range = 22
-	light.Brightness = 2.5
-	light.Shadows = false
-	light.Parent = bowl
-end
-
--- vaga-lumes / brasas / poeira de luz: uma área invisível com ParticleEmitter
-local function motes(parent: Instance, pos: Vector3, size: Vector3, color: Color3, rate: number, rise: number)
-	local area = part(parent, { Name = "Motes", Size = size, CFrame = CFrame.new(pos), Transparency = 1, CanCollide = false, CanQuery = false, CanTouch = false })
-	local e = Instance.new("ParticleEmitter")
-	e.Name = "Motes"
-	e.Color = ColorSequence.new(color)
-	e.LightEmission = 1
-	e.LightInfluence = 0
-	e.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0), NumberSequenceKeypoint.new(0.3, 0.35), NumberSequenceKeypoint.new(1, 0) })
-	e.Lifetime = NumberRange.new(3, 6)
-	e.Rate = rate
-	e.Speed = NumberRange.new(0.5, 1.5)
-	e.SpreadAngle = Vector2.new(180, 180)
-	e.Acceleration = Vector3.new(0, rise, 0)
-	e.Parent = area
-end
-
 for index, island in ipairs(GameConfig.Islands) do
 	local theme = THEMES[island.Id] or THEMES.Vila
-	local center = Vector3.new((index - 1) * ISLAND_SPACING, 0, 0)
+	local center = V((index - 1) * ISLAND_SPACING, 0, 0)
 	local model = Instance.new("Model")
 	model.Name = island.Id
-
-	-- chão em camadas (topo + "terra" + base)
 	local r = theme.radius
-	part(model, { Name = "Ground", Shape = Enum.PartType.Cylinder, Size = Vector3.new(4, r * 2, r * 2),
-		CFrame = CFrame.new(center + Vector3.new(0, -2, 0)) * CFrame.Angles(0, 0, math.rad(90)), Color = theme.ground, Material = theme.groundMat })
-	part(model, { Name = "Dirt", Shape = Enum.PartType.Cylinder, Size = Vector3.new(16, r * 2 - 6, r * 2 - 6),
-		CFrame = CFrame.new(center + Vector3.new(0, -12, 0)) * CFrame.Angles(0, 0, math.rad(90)), Color = Color3.fromRGB(120, 90, 60), Material = Enum.Material.Ground })
-	part(model, { Name = "Base", Shape = Enum.PartType.Cylinder, Size = Vector3.new(24, r * 1.4, r * 1.4),
-		CFrame = CFrame.new(center + Vector3.new(0, -30, 0)) * CFrame.Angles(0, 0, math.rad(90)), Color = Color3.fromRGB(95, 85, 80), Material = Enum.Material.Rock })
-	-- caminho central (do Spawn ao Portal)
-	part(model, { Name = "Path", Size = Vector3.new(r * 1.7, 0.2, 14), CFrame = CFrame.new(center + Vector3.new(0, 0.1, 0)),
-		Color = theme.path, Material = Enum.Material.Pebble })
+	local deco = Instance.new("Folder")
+	deco.Name = "Decoration"
+	deco.Parent = model
 
-	-- Spawn
-	local spawnCf = CFrame.new(center + Vector3.new(-r * 0.7, 0.5, 0))
+	----------------------------------------------------------------------------
+	-- CHÃO: topo, terra, base, penhascos e caminho de pedras
+	----------------------------------------------------------------------------
+	Kit.disc(model, "Ground", 4, r * 2, CF(center - V(0, 4, 0)), theme.ground, theme.groundMat)
+	Kit.disc(model, "Dirt", 16, r * 2 - 6, CF(center - V(0, 20, 0)), rgb(120, 90, 60), Enum.Material.Ground)
+	Kit.disc(model, "Base", 24, r * 1.8, CF(center - V(0, 42, 0)), theme.rock, Enum.Material.Rock)
+	local FALL = V(-0.62, 0, 0.785).Unit -- por onde sai o córrego da Vila
+	Kit.cliffs(deco, center, r, theme.ground, theme.groundMat, theme.rock, if island.Id == "Vila" then math.atan2(FALL.Z, FALL.X) else nil)
+
+	Kit.block(model, "Path", V(r * 1.7, 0.2, 13), CF(center + V(0, 0.1, 0)), Kit.shade(theme.path, -0.25), theme.pathMat)
+	local x = -r * 0.84
+	while x < r * 0.82 do -- lajes irregulares, com meio-fio
+		local w = rng:NextNumber(4.5, 6.5)
+		local split = rng:NextNumber(-2, 2)
+		for _, lane in ipairs({ { -6, split }, { split, 6 } }) do
+			local z0, z1 = lane[1], lane[2]
+			Kit.block(deco, "Paver", V(w - 0.4, 0.3, z1 - z0 - 0.4), CF(center + V(x + w / 2, 0.15, (z0 + z1) / 2)) * CFrame.Angles(0, rng:NextNumber(-0.03, 0.03), 0),
+				Kit.shade(theme.path, rng:NextNumber(-0.1, 0.12)), theme.pathMat)
+		end
+		for side = -1, 1, 2 do
+			Kit.block(deco, "Curb", V(w - 0.6, rng:NextNumber(0.5, 0.8), 1), CF(center + V(x + w / 2, 0.25, side * 6.9)) * CFrame.Angles(0, rng:NextNumber(-0.08, 0.08), 0), Kit.shade(theme.path, -0.3), Enum.Material.Slate)
+		end
+		x += w
+	end
+
+	-- Spawn: a peça é invisível; quem aparece é a plataforma redonda
+	local spawnCf = CF(center + V(-r * 0.7, 0.5, 0))
+	Kit.landing(deco, center + V(-r * 0.7, 0, 0), theme.accent, Kit.shade(theme.rock, 0.25))
 	local spawnPart: BasePart
 	if index == 1 then
 		local sl = Instance.new("SpawnLocation")
 		sl.Anchored = true
-		sl.Size = Vector3.new(12, 1, 12)
+		sl.Size = V(12, 1, 12)
 		sl.CFrame = spawnCf
-		sl.Color = theme.accent
-		sl.Material = Enum.Material.Neon
 		sl.Duration = 0
 		sl.Parent = model
 		spawnPart = sl
 	else
-		spawnPart = part(model, { Size = Vector3.new(12, 1, 12), CFrame = spawnCf, Color = theme.accent, Material = Enum.Material.Neon, CanCollide = true })
+		spawnPart = Kit.block(model, "Spawn", V(12, 1, 12), spawnCf, theme.accent, Enum.Material.SmoothPlastic)
 	end
 	spawnPart.Name = "Spawn"
+	spawnPart.Transparency = 1
+	spawnPart.CastShadow = false
 	label(spawnPart, island.Name, Color3.new(1, 1, 1), 8)
 
 	-- pontos de inimigos (do lado direito da ilha, longe do Spawn)
@@ -291,8 +139,9 @@ for index, island in ipairs(GameConfig.Islands) do
 				local a = (i - 1) / theme.enemies * math.pi * 2
 				pos = center + Vector3.new(r * 0.2 + math.cos(a) * r * 0.3, 0.5, math.sin(a) * r * 0.35)
 			end
-			local sp = part(enemyFolder, { Name = "Spawn" .. i, Size = Vector3.new(4, 1, 4), CFrame = CFrame.new(pos),
-				Transparency = 1, CanCollide = false, CanQuery = false, CanTouch = false })
+			local sp = Kit.ghost(Kit.block(enemyFolder, "Spawn" .. i, V(4, 1, 4), CF(pos), theme.accent, Enum.Material.SmoothPlastic))
+			sp.Transparency = 1
+			sp.CastShadow = false
 			sp:SetAttribute("EnemyId", enemyId)
 		end
 	end
@@ -300,169 +149,348 @@ for index, island in ipairs(GameConfig.Islands) do
 	-- portal para a PRÓXIMA ilha (na ponta direita)
 	local nextIsland = GameConfig.Islands[index + 1]
 	if nextIsland then
-		local portalCf = CFrame.new(center + Vector3.new(r * 0.82, 0, 0)) * CFrame.Angles(0, math.rad(90), 0)
-		local ring = Instance.new("Model")
-		ring.Name = "PortalFrame"
-		part(ring, { Size = Vector3.new(2, 16, 2), CFrame = portalCf * CFrame.new(-6, 8, 0), Color = theme.accent, Material = Enum.Material.Neon })
-		part(ring, { Size = Vector3.new(2, 16, 2), CFrame = portalCf * CFrame.new(6, 8, 0), Color = theme.accent, Material = Enum.Material.Neon })
-		part(ring, { Size = Vector3.new(14, 2, 2), CFrame = portalCf * CFrame.new(0, 16, 0), Color = theme.accent, Material = Enum.Material.Neon })
-		ring.Parent = model
-		local portal = part(model, { Name = "Portal", Size = Vector3.new(10, 14, 1), CFrame = portalCf * CFrame.new(0, 8, 0),
-			Color = Color3.fromRGB(150, 90, 255), Material = Enum.Material.ForceField, Transparency = 0.2, CanCollide = false })
+		local portal = Kit.portal(model, CF(center + V(r * 0.82, 0, 0)) * CFrame.Angles(0, math.rad(90), 0), theme.accent)
 		portal:SetAttribute("IslandId", nextIsland.Id)
-		label(portal, "→ " .. nextIsland.Name, Color3.fromRGB(230, 200, 255), 10)
+		label(portal, "→ " .. nextIsland.Name, rgb(230, 200, 255), 13)
 	end
 
-	-- decoração por tema
-	local deco = Instance.new("Folder")
-	deco.Name = "Decoration"
-	deco.Parent = model
-	local function ringPos(minR: number, maxR: number): Vector3
-		local a = rng:NextNumber(0, math.pi * 2)
-		local d = rng:NextNumber(minR, maxR)
-		return center + Vector3.new(math.cos(a) * d, 0, math.sin(a) * d)
+	----------------------------------------------------------------------------
+	-- LUGARES LIVRES: nada nasce no caminho, na área de luta nem em cima de outra coisa
+	----------------------------------------------------------------------------
+	local taken: { { x: number, z: number, r: number } } = {}
+	local function reserve(px: number, pz: number, radius: number)
+		table.insert(taken, { x = px, z = pz, r = radius })
 	end
+	local function isFree(px: number, pz: number, radius: number): boolean
+		if math.abs(pz) < 9 + radius or math.sqrt(px * px + pz * pz) > r * 0.97 - radius * 0.4 then
+			return false
+		end
+		local fx, fz = (px - r * 0.2) / (r * 0.38 + radius), pz / (r * 0.43 + radius)
+		if fx * fx + fz * fz < 1 then
+			return false -- onde os inimigos andam
+		end
+		for _, t in ipairs(taken) do
+			local dx, dz = px - t.x, pz - t.z
+			if dx * dx + dz * dz < (t.r + radius) ^ 2 then
+				return false
+			end
+		end
+		return true
+	end
+	-- tenta `count` vezes um ponto livre entre as distâncias minR e maxR do centro
+	local function scatter(count: number, radius: number, minR: number, maxR: number, place: (Vector3) -> ())
+		for _ = 1, count do
+			for _ = 1, 25 do
+				local a, d = rng:NextNumber(0, math.pi * 2), r * math.sqrt(rng:NextNumber(minR * minR, maxR * maxR))
+				local px, pz = math.cos(a) * d, math.sin(a) * d
+				if isFree(px, pz, radius) then
+					reserve(px, pz, radius)
+					place(center + V(px, 0, pz))
+					break
+				end
+			end
+		end
+	end
+	-- enfeite rasteiro (capim, flores): pode ficar também na área de luta, porque não atrapalha
+	local function sprinkle(count: number, place: (Vector3) -> ())
+		for _ = 1, count do
+			local a, d = rng:NextNumber(0, math.pi * 2), r * 0.96 * math.sqrt(rng:NextNumber(0, 1))
+			local px, pz = math.cos(a) * d, math.sin(a) * d
+			if math.abs(pz) > 9 then
+				place(center + V(px, 0, pz))
+			end
+		end
+	end
+	local function facing(px: number, pz: number, tx: number, tz: number): CFrame
+		return CFrame.lookAt(center + V(px, 0, pz), center + V(tx, 0, tz))
+	end
+	reserve(-r * 0.7, 0, 15)
+	reserve(r * 0.82, 0, 16)
+	for lx = -r * 0.52, r * 0.68, 34 do
+		for side = 0, 1 do
+			local px = lx + side * 17
+			if island.Id ~= "Palacio" or px < -r * 0.1 then -- a arena do boss fica livre
+				Kit.stoneLantern(deco, center + V(px, 0, if side == 0 then 9.6 else -9.6), theme.lamp, Kit.shade(theme.rock, 0.15))
+			end
+		end
+	end
+	for i = 1, 10 do -- manchas de grama em outro tom
+		local a, d = i * 2.4, r * rng:NextNumber(0.3, 0.75)
+		local p = Kit.disc(deco, "GrassPatch", 0.03 + i * 0.004, rng:NextNumber(18, 38), CF(center + V(math.cos(a) * d, 0, math.sin(a) * d)), Kit.shade(theme.ground, if i % 2 == 0 then -0.08 else 0.08), theme.groundMat)
+		p.CanCollide = false
+		p.CastShadow = false
+	end
+
 	if island.Id == "Vila" then
-		for i = 1, 5 do
-			local a = math.rad(-150 + i * 22)
-			house(deco, CFrame.new(center + Vector3.new(-r * 0.25 + math.cos(a) * 60, 0, math.sin(a) * 60)) * CFrame.Angles(0, -a + math.pi / 2, 0),
-				Color3.fromRGB(235, 215, 180), theme.accent)
+		local leaf, pinks = rgb(98, 176, 78), { rgb(255, 160, 200), rgb(255, 184, 214), rgb(246, 140, 188) }
+		local bark = rgb(98, 66, 58)
+		-- montanhas ao fundo do arquipélago
+		Kit.mountain(deco, center + V(420, -44, -1080), 420, 330, rgb(132, 146, 188))
+		Kit.mountain(deco, center + V(1500, -44, -1160), 500, 430, rgb(124, 138, 182))
+		-- casas em volta da praça
+		local blue, red, green = rgb(66, 92, 140), rgb(176, 66, 58), rgb(70, 120, 104)
+		for _, h in ipairs({ { -74, -48, 18, 14, 1, red }, { -47, -76, 20, 15, 2, blue }, { -8, -87, 20, 14, 1, green }, { 32, -88, 18, 14, 2, red } }) do
+			local hx, hz = h[1] :: number, h[2] :: number
+			Kit.house(deco, facing(hx, hz, hx * 0.35, 0), { w = h[3] :: number, d = h[4] :: number, floors = h[5] :: number, wall = rgb(246, 234, 210), roof = h[6] :: Color3,
+				trim = rgb(236, 226, 206), cloth = h[6] :: Color3 })
+			reserve(hx, hz, 17)
 		end
-		for _ = 1, 18 do
-			tree(deco, ringPos(r * 0.75, r * 0.92), rng:NextNumber(0.9, 1.3), Color3.fromRGB(80, 170, 70))
+		-- dojo
+		Kit.house(deco, facing(8, 88, 0, 0), { w = 32, d = 18, floors = 2, wall = rgb(250, 240, 220), roof = rgb(58, 62, 84), trim = rgb(222, 180, 84), cloth = rgb(150, 40, 44) })
+		reserve(8, 88, 24)
+		for side = -1, 1, 2 do
+			Kit.banner(deco, facing(8 + side * 20, 70, 8 + side * 20, 0), rgb(176, 44, 46), rgb(250, 236, 200))
+			reserve(8 + side * 20, 70, 4)
 		end
-		-- poste de treino (visual)
-		local dummy = part(deco, { Name = "TrainingPost", Size = Vector3.new(3, 7, 3), CFrame = CFrame.new(center + Vector3.new(-r * 0.5, 3.5, 22)),
-			Color = Color3.fromRGB(170, 120, 70), Material = Enum.Material.Wood })
-		label(dummy, "Clique em Treinar!", Color3.fromRGB(120, 210, 255), 6)
+		-- feira, bonecos de treino e entrada
+		for _, s in ipairs({ { -58, -19, red }, { -40, -21, blue }, { -44, 21, green } }) do
+			Kit.stall(deco, facing(s[1] :: number, s[2] :: number, s[1] :: number, 0), s[3] :: Color3)
+			reserve(s[1] :: number, s[2] :: number, 8)
+		end
+		for i = 0, 2 do
+			local post = Kit.dummy(deco, CF(center + V(-34 + i * 8, 0, 50 - i * 4)) * CFrame.Angles(0, 0.4 - i * 0.3, 0))
+			reserve(-34 + i * 8, 50 - i * 4, 4)
+			if i == 1 then
+				label(post, "Clique em Treinar!", rgb(120, 210, 255), 7)
+			end
+		end
+		Kit.torii(deco, CF(center + V(-r * 0.55, 0, 0)) * CFrame.Angles(0, math.rad(90), 0), rgb(212, 58, 46))
+		-- lago com ponte e cachoeira
+		local pond = V(-60, 0, 58)
+		Kit.pond(deco, center + pond, 15, FALL, 42)
+		Kit.bridge(deco, CF(center + pond + FALL * 5) * CFrame.lookAt(Vector3.zero, V(-FALL.Z, 0, FALL.X)).Rotation, 37, 6, rgb(206, 62, 50))
+		reserve(pond.X, pond.Z, 20)
+		reserve(pond.X + FALL.X * 26, pond.Z + FALL.Z * 26, 12)
+		-- árvores e morros
+		for _, m in ipairs({ { 88, 52 }, { 70, -66 }, { -96, 26 } }) do
+			Kit.mound(deco, center + V(m[1], 0, m[2]), 34, 5, Kit.shade(theme.ground, 0.05), theme.groundMat)
+			Kit.tree(deco, center + V(m[1], 4.6, m[2]), 1.35, pinks[1], bark, rgb(255, 190, 215))
+			reserve(m[1], m[2], 17)
+		end
+		scatter(9, 8, 0.3, 0.92, function(p)
+			Kit.tree(deco, p, rng:NextNumber(0.95, 1.25), pinks[rng:NextInteger(1, 3)], bark, rgb(255, 190, 215))
+		end)
+		scatter(12, 7, 0.72, 0.98, function(p)
+			Kit.tree(deco, p, rng:NextNumber(0.85, 1.15), leaf, rgb(112, 78, 50))
+		end)
+		scatter(16, 3, 0.35, 0.97, function(p)
+			Kit.bush(deco, p, rng:NextNumber(0.9, 1.3), leaf, pinks[rng:NextInteger(1, 3)])
+		end)
+		scatter(6, 4, 0.6, 0.97, function(p)
+			Kit.boulder(deco, p, rng:NextNumber(0.6, 1), theme.rock, leaf)
+		end)
+		sprinkle(46, function(p)
+			Kit.tuft(deco, p, 1, Kit.shade(theme.ground, 0.1))
+		end)
+		local petals = { rgb(255, 255, 250), rgb(255, 210, 90), rgb(255, 150, 190), rgb(170, 150, 255) }
+		sprinkle(26, function(p)
+			Kit.flowers(deco, p, petals[rng:NextInteger(1, 4)])
+		end)
+		Kit.motes(deco, center + V(0, 12, 0), V(r * 1.6, 16, r * 1.6), rgb(255, 225, 150), 6, 0.3)
 	elseif island.Id == "Floresta" then
-		for _ = 1, 45 do
-			tree(deco, ringPos(r * 0.55, r * 0.95), rng:NextNumber(1.2, 2.0), Color3.fromRGB(40, 110, 55))
-		end
-		for _ = 1, 10 do
-			rock(deco, ringPos(r * 0.3, r * 0.9), rng:NextNumber(0.8, 1.6))
-		end
-		torii(deco, CFrame.new(center + Vector3.new(-r * 0.4, 0, 0)) * CFrame.Angles(0, math.rad(90), 0), theme.accent)
+		local pine, leaf = rgb(46, 118, 74), rgb(70, 146, 70)
+		Kit.torii(deco, CF(center + V(-r * 0.48, 0, 0)) * CFrame.Angles(0, math.rad(90), 0), rgb(196, 56, 48))
+		Kit.ancientTree(deco, center + V(-34, 0, -78), leaf)
+		reserve(-34, -78, 24)
+		Kit.watchtower(deco, facing(-42, 42, 0, 0), rgb(70, 60, 120))
+		reserve(-42, 42, 11)
+		Kit.watchtower(deco, facing(88, -58, 0, 0), rgb(70, 60, 120))
+		reserve(88, -58, 11)
+		Kit.house(deco, facing(14, 94, 6, 0), { w = 22, d = 14, floors = 1, wall = rgb(214, 200, 172), roof = rgb(66, 78, 92), trim = rgb(150, 160, 170), cloth = rgb(60, 62, 110) })
+		reserve(14, 94, 18)
+		-- mini santuário perto da árvore anciã
+		Kit.torii(deco, facing(-24, -46, -34, -78) * CFrame.Angles(0, 0, 0), rgb(196, 56, 48))
+		reserve(-24, -46, 12)
+		scatter(9, 6, 0.35, 0.9, function(p)
+			Kit.bamboo(deco, p)
+		end)
+		scatter(34, 7, 0.45, 0.99, function(p)
+			Kit.pine(deco, p, rng:NextNumber(1.2, 2.1), if rng:NextNumber() < 0.5 then pine else Kit.shade(pine, 0.08))
+		end)
+		scatter(10, 7, 0.4, 0.95, function(p)
+			Kit.tree(deco, p, rng:NextNumber(1.1, 1.6), leaf, rgb(98, 70, 50))
+		end)
+		scatter(12, 4, 0.3, 0.97, function(p)
+			Kit.boulder(deco, p, rng:NextNumber(0.8, 1.6), theme.rock, leaf)
+		end)
+		scatter(16, 3, 0.3, 0.97, function(p)
+			local glow = rng:NextNumber() < 0.6
+			for i = 1, 3 do
+				Kit.mushroom(deco, p + V(math.cos(i * 2.1) * 1.8, 0, math.sin(i * 2.1) * 1.8), 0.45 + i * 0.22, if glow then rgb(90, 220, 235) else rgb(214, 66, 56), glow and i == 3)
+			end
+		end)
+		scatter(16, 3, 0.3, 0.97, function(p)
+			Kit.bush(deco, p, rng:NextNumber(0.9, 1.4), leaf, nil)
+		end)
+		scatter(4, 5, 0.4, 0.8, function(p) -- troncos caídos com musgo
+			local a = rng:NextNumber(0, 3)
+			local d = V(math.cos(a), 0, math.sin(a)) * 6
+			Kit.limb(deco, "FallenLog", p - d + V(0, 1.2, 0), p + d + V(0, 1.4, 0), 2.6, rgb(96, 70, 52), Enum.Material.Wood)
+			Kit.blob(deco, "Moss", V(6, 1.2, 2.6), CF(p + V(0, 2.5, 0)) * CFrame.Angles(0, -a, 0), leaf)
+		end)
+		sprinkle(56, function(p)
+			Kit.tuft(deco, p, 1.2, Kit.shade(theme.ground, 0.12))
+		end)
+		Kit.motes(deco, center + V(0, 6, 0), V(r * 1.6, 10, r * 1.6), rgb(200, 255, 120), 14, 0.1)
 	elseif island.Id == "Templo" then
-		for i = 0, 11 do
-			local a = i / 12 * math.pi * 2
-			pillar(deco, center + Vector3.new(r * 0.2 + math.cos(a) * r * 0.55, 0, math.sin(a) * r * 0.55), 22, Color3.fromRGB(230, 225, 215))
+		local marble, trim, mint = rgb(238, 236, 232), rgb(206, 184, 130), rgb(120, 206, 190)
+		-- pagode sagrado e altar
+		Kit.pagoda(deco, facing(8, -92, 14, 0), 5, 12, rgb(244, 240, 230), rgb(150, 50, 46), rgb(58, 104, 128), trim, rgb(150, 215, 255))
+		reserve(8, -92, 24)
+		local altar = center + V(r * 0.2, 0, 0)
+		for i = 0, 2 do
+			Kit.disc(deco, "Altar", 0.7 + i * 0.6, 24 - i * 5, CF(altar), if i == 1 then trim else marble, Enum.Material.Marble)
 		end
-		part(deco, { Name = "Altar", Size = Vector3.new(20, 2, 20), CFrame = CFrame.new(center + Vector3.new(r * 0.2, 1, 0)), Color = Color3.fromRGB(200, 195, 185), Material = Enum.Material.Marble })
-		part(deco, { Name = "SpiritOrb", Shape = Enum.PartType.Ball, Size = Vector3.new(6, 6, 6), CFrame = CFrame.new(center + Vector3.new(r * 0.2, 14, 0)),
-			Color = theme.accent, Material = Enum.Material.Neon, CanCollide = false })
-		torii(deco, CFrame.new(center + Vector3.new(-r * 0.4, 0, 0)) * CFrame.Angles(0, math.rad(90), 0), Color3.fromRGB(210, 60, 50))
-		for _ = 1, 8 do
-			rock(deco, ringPos(r * 0.8, r * 0.95), rng:NextNumber(1, 2))
+		local orb = Kit.block(deco, "SpiritOrb", V(6, 6, 6), CF(altar + V(0, 14, 0)), theme.accent, Enum.Material.Neon)
+		orb.Shape = Enum.PartType.Ball
+		orb.CanCollide = false
+		for k = 0, 1 do -- anéis de pedra flutuando em volta do orbe
+			for i = 0, 9 do
+				local a = i / 10 * math.pi * 2
+				Kit.ghost(Kit.block(deco, "OrbRing", V(1, 3.2, 0.8), CF(altar + V(0, 14, 0)) * CFrame.Angles(0.5 - k * 1.1, 0, 0.35) * CFrame.Angles(0, a, 0) * CF(6 + k * 2.6, 0, 0) * CFrame.Angles(math.rad(90), 0, 0),
+					if i % 2 == 0 then trim else marble, Enum.Material.Marble))
+			end
 		end
+		Kit.pointLight(orb, theme.accent, 40, 3)
+		local e = Instance.new("ParticleEmitter")
+		e.Color = ColorSequence.new(rgb(160, 220, 255), rgb(90, 140, 255))
+		e.LightEmission = 1
+		e.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1.2), NumberSequenceKeypoint.new(1, 0) })
+		e.Lifetime = NumberRange.new(1.5, 2.5)
+		e.Rate = 20
+		e.Speed = NumberRange.new(3, 6)
+		e.SpreadAngle = Vector2.new(180, 180)
+		e.Parent = orb
+		-- colunata em volta da área de luta, com vigas ligando as colunas
+		local spots: { Vector3 } = {}
+		for i = 0, 13 do
+			local a = (i + 0.5) / 14 * math.pi * 2
+			table.insert(spots, V(r * 0.2 + math.cos(a) * r * 0.46, 0, math.sin(a) * r * 0.49))
+		end
+		for i, p in ipairs(spots) do
+			local broken = i == 4 or i == 9
+			Kit.column(deco, center + p, if broken then 11 else 22, marble, trim, broken)
+			reserve(p.X, p.Z, 5)
+			local q = spots[i % #spots + 1]
+			if not broken and i ~= 3 and i ~= 8 and i % 7 ~= 0 then
+				local a, b = center + p + V(0, 24.6, 0), center + q + V(0, 24.6, 0)
+				Kit.block(deco, "Architrave", V(4, 1.8, (b - a).Magnitude + 3), CFrame.lookAt((a + b) / 2, b), marble, Enum.Material.Marble)
+				Kit.block(deco, "ArchitraveTrim", V(4.8, 0.6, (b - a).Magnitude + 4), CFrame.lookAt((a + b) / 2, b) * CF(0, 1.2, 0), trim, Enum.Material.Marble)
+			end
+		end
+		Kit.torii(deco, CF(center + V(-r * 0.48, 0, 0)) * CFrame.Angles(0, math.rad(90), 0), rgb(232, 232, 240))
+		-- lagoa espiritual (sem córrego) e natureza clara
+		Kit.disc(deco, "SpiritPool", 0.24, 34, CF(center + V(-34, 0, 62)), rgb(120, 206, 236), Enum.Material.SmoothPlastic).Reflectance = 0.3
+		for i = 0, 21 do
+			local a = i / 22 * math.pi * 2
+			Kit.block(deco, "PoolStone", V(2.6, 1.4, 2), CF(center + V(-34 + math.cos(a) * 17.4, 0.4, 62 + math.sin(a) * 17.4)) * CFrame.Angles(0.15, -a, 0.1), marble, Enum.Material.Marble)
+		end
+		Kit.crystal(deco, center + V(-34, 0, 62), rgb(110, 190, 255), 1.5)
+		reserve(-34, 62, 21)
+		scatter(8, 5, 0.3, 0.92, function(p)
+			Kit.crystal(deco, p, rgb(110, 190, 255), rng:NextNumber(0.8, 1.4))
+		end)
+		scatter(12, 8, 0.45, 0.96, function(p)
+			Kit.tree(deco, p, rng:NextNumber(1, 1.4), if rng:NextNumber() < 0.5 then mint else rgb(178, 190, 255), rgb(206, 200, 206))
+		end)
+		scatter(12, 4, 0.5, 0.97, function(p)
+			Kit.boulder(deco, p, rng:NextNumber(0.8, 1.7), theme.rock, mint)
+		end)
+		scatter(14, 3, 0.35, 0.97, function(p)
+			Kit.bush(deco, p, rng:NextNumber(0.9, 1.3), mint, rgb(255, 255, 255))
+		end)
+		sprinkle(30, function(p)
+			Kit.flowers(deco, p, if rng:NextNumber() < 0.5 then rgb(150, 190, 255) else rgb(255, 255, 255))
+		end)
+		sprinkle(36, function(p)
+			Kit.tuft(deco, p, 1, Kit.shade(mint, -0.05))
+		end)
+		Kit.motes(deco, center + V(r * 0.2, 10, 0), V(r, 14, r), rgb(150, 210, 255), 10, 0.8)
 	elseif island.Id == "Palacio" then
-		local arena = center + Vector3.new(r * 0.25, 0, 0)
-		part(deco, { Name = "Arena", Shape = Enum.PartType.Cylinder, Size = Vector3.new(1, 90, 90),
-			CFrame = CFrame.new(arena + Vector3.new(0, 0.5, 0)) * CFrame.Angles(0, 0, math.rad(90)), Color = Color3.fromRGB(50, 35, 60), Material = Enum.Material.Marble })
-		-- borda de neon: um pouco maior e mais baixa que a arena (só o aro aparece, sem brigar com o piso)
-		part(deco, { Name = "ArenaRing", Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.8, 93, 93),
-			CFrame = CFrame.new(arena + Vector3.new(0, 0.4, 0)) * CFrame.Angles(0, 0, math.rad(90)), Color = theme.accent, Material = Enum.Material.Neon })
+		local gold, maple = rgb(236, 186, 70), { rgb(206, 48, 48), rgb(232, 88, 44), rgb(176, 34, 60) }
+		local arena = center + V(r * 0.25, 0, 0)
+		-- arena: piso em anéis, raios dourados e aro de luz (o topo continua em Y = 1)
+		Kit.disc(deco, "ArenaRing", 0.8, 93, CF(arena), theme.accent, Enum.Material.Neon)
+		Kit.disc(deco, "Arena", 1, 90, CF(arena), rgb(58, 42, 68), Enum.Material.Marble)
+		Kit.disc(deco, "ArenaInlay", 1.03, 66, CF(arena), gold, Enum.Material.Metal)
+		Kit.disc(deco, "ArenaInlay", 1.06, 64.4, CF(arena), rgb(78, 56, 88), Enum.Material.Marble)
+		Kit.disc(deco, "ArenaInlay", 1.09, 26, CF(arena), gold, Enum.Material.Metal)
+		Kit.disc(deco, "ArenaInlay", 1.12, 24.6, CF(arena), rgb(120, 28, 44), Enum.Material.Marble)
+		for i = 0, 15 do
+			Kit.block(deco, "ArenaRay", V(if i % 2 == 0 then 1.4 else 0.6, 0.1, 19), CF(arena) * CFrame.Angles(0, i / 16 * math.pi * 2, 0) * CF(0, 1.05, 22.6), gold, Enum.Material.Metal)
+		end
 		for i = 0, 7 do
 			local a = i / 8 * math.pi * 2
-			pillar(deco, arena + Vector3.new(math.cos(a) * 55, 0, math.sin(a) * 55), 30, Color3.fromRGB(90, 60, 110))
+			if i ~= 0 and i ~= 4 then -- livre na entrada e na frente do castelo
+				Kit.column(deco, arena + V(math.cos(a) * 54, 0, math.sin(a) * 54), 26, rgb(112, 78, 130), gold, false)
+			end
+			local b = (i + 0.5) / 8 * math.pi * 2
+			Kit.brazier(deco, arena + V(math.cos(b) * 50, 0, math.sin(b) * 50))
 		end
-		-- palácio ao fundo
-		part(deco, { Name = "Keep", Size = Vector3.new(40, 40, 60), CFrame = CFrame.new(center + Vector3.new(r * 0.8, 20, 0)), Color = Color3.fromRGB(80, 55, 95), Material = Enum.Material.Brick })
-		part(deco, { Name = "Roof", Size = Vector3.new(46, 4, 66), CFrame = CFrame.new(center + Vector3.new(r * 0.8, 42, 0)), Color = theme.accent, Material = Enum.Material.Metal })
-	end
-
-
-	----------------------------------------------------------------------------
-	-- DETALHES: base de ilha flutuante, rochas no ar, lanternas no caminho e temas
-	----------------------------------------------------------------------------
-	local rockColor = island.Id == "Palacio" and Color3.fromRGB(60, 45, 70) or Color3.fromRGB(105, 92, 84)
-	for i = 1, 14 do
-		local a = i / 14 * math.pi * 2 + rng:NextNumber(-0.15, 0.15)
-		local d = rng:NextNumber(r * 0.35, r * 0.8)
-		local h = rng:NextNumber(18, 46)
-		local w = rng:NextNumber(10, 22)
-		part(model, { Name = "UnderRock", Size = Vector3.new(w, h, w * 0.9),
-			CFrame = CFrame.new(center + Vector3.new(math.cos(a) * d, -14 - h / 2, math.sin(a) * d)) * CFrame.Angles(rng:NextNumber(-0.2, 0.2), a, rng:NextNumber(-0.2, 0.2)),
-			Color = rockColor, Material = Enum.Material.Rock })
-	end
-	for _ = 1, 8 do
-		local a = rng:NextNumber(0, math.pi * 2)
-		local d = r + rng:NextNumber(18, 60)
-		local s = rng:NextNumber(4, 11)
-		local rockPos = center + Vector3.new(math.cos(a) * d, rng:NextNumber(6, 40), math.sin(a) * d)
-		part(deco, { Name = "FloatingRock", Size = Vector3.new(s, s * 0.7, s), CFrame = CFrame.new(rockPos) * CFrame.Angles(rng:NextNumber(-0.5, 0.5), rng:NextNumber(0, 6), rng:NextNumber(-0.5, 0.5)),
-			Color = rockColor, Material = Enum.Material.Rock })
-		part(deco, { Name = "FloatingGrass", Size = Vector3.new(s * 0.9, 0.6, s * 0.9), CFrame = CFrame.new(rockPos + Vector3.new(0, s * 0.38, 0)),
-			Color = theme.ground, Material = theme.groundMat })
-	end
-	local lampColor = island.Id == "Templo" and Color3.fromRGB(140, 210, 255) or island.Id == "Palacio" and Color3.fromRGB(255, 120, 60) or Color3.fromRGB(255, 190, 110)
-	for x = -r * 0.55, r * 0.7, 32 do
-		lantern(deco, center + Vector3.new(x, 0, 10), lampColor)
-		lantern(deco, center + Vector3.new(x + 16, 0, -10), lampColor)
-	end
-	if island.Id == "Vila" then
-		for i = 1, 10 do
-			local side = i % 2 == 0 and 1 or -1
-			cherryTree(deco, center + Vector3.new(-r * 0.6 + i * 18, 0, side * rng:NextNumber(20, 30)), rng:NextNumber(0.9, 1.25))
+		reserve(r * 0.25, 0, 60)
+		-- castelo, muros e jardim de bordos vermelhos
+		Kit.castle(deco, facing(r * 0.78, 0, 0, 0), rgb(176, 132, 176), rgb(96, 62, 128), rgb(255, 176, 84))
+		reserve(r * 0.78, 0, 42)
+		local last = V(math.cos(-1.25), 0, math.sin(-1.25)) * r * 0.9
+		for i = 1, 14 do -- muralha fechando os fundos da ilha
+			local a = -1.25 + 2.5 * i / 14
+			local p = V(math.cos(a), 0, math.sin(a)) * r * 0.9
+			Kit.wall(deco, center + last, center + p, 10, rgb(160, 122, 164), rgb(96, 62, 128))
+			reserve(p.X, p.Z, 6)
+			last = p
 		end
-		torii(deco, CFrame.new(center + Vector3.new(-r * 0.55, 0, 0)) * CFrame.Angles(0, math.rad(90), 0), Color3.fromRGB(215, 50, 45))
-		motes(deco, center + Vector3.new(0, 12, 0), Vector3.new(r * 1.6, 16, r * 1.6), Color3.fromRGB(255, 225, 150), 6, 0.3)
-	elseif island.Id == "Floresta" then
-		for _ = 1, 12 do
-			bamboo(deco, ringPos(r * 0.3, r * 0.7))
-		end
-		-- árvore anciã
-		local gp = center + Vector3.new(-r * 0.15, 0, -r * 0.45)
-		part(deco, { Name = "AncientTrunk", Shape = Enum.PartType.Cylinder, Size = Vector3.new(40, 9, 9),
-			CFrame = CFrame.new(gp + Vector3.new(0, 20, 0)) * CFrame.Angles(0, 0, math.rad(90)), Color = Color3.fromRGB(85, 60, 45), Material = Enum.Material.Wood })
-		for i, off in ipairs({ Vector3.new(0, 42, 0), Vector3.new(10, 37, 4), Vector3.new(-10, 37, -3), Vector3.new(3, 36, -11), Vector3.new(-3, 38, 10) }) do
-			local d = i == 1 and 26 or 18
-			part(deco, { Name = "AncientCanopy", Shape = Enum.PartType.Ball, Size = Vector3.new(d, d, d), CFrame = CFrame.new(gp + off),
-				Color = Color3.fromRGB(35, 105 + i * 6, 55), Material = Enum.Material.Grass })
-		end
-		motes(deco, center + Vector3.new(0, 6, 0), Vector3.new(r * 1.6, 10, r * 1.6), Color3.fromRGB(200, 255, 120), 14, 0.1)
-	elseif island.Id == "Templo" then
-		for _ = 1, 9 do
-			crystal(deco, ringPos(r * 0.25, r * 0.85), Color3.fromRGB(110, 190, 255), rng:NextNumber(0.8, 1.5))
-		end
-		local orb = deco:FindFirstChild("SpiritOrb")
-		if orb then
-			local light = Instance.new("PointLight")
-			light.Color = theme.accent
-			light.Range = 40
-			light.Brightness = 3
-			light.Parent = orb
-			local e = Instance.new("ParticleEmitter")
-			e.Color = ColorSequence.new(Color3.fromRGB(160, 220, 255), Color3.fromRGB(90, 140, 255))
-			e.LightEmission = 1
-			e.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1.2), NumberSequenceKeypoint.new(1, 0) })
-			e.Lifetime = NumberRange.new(1.5, 2.5)
-			e.Rate = 20
-			e.Speed = NumberRange.new(3, 6)
-			e.SpreadAngle = Vector2.new(180, 180)
-			e.Parent = orb
-		end
-		motes(deco, center + Vector3.new(r * 0.2, 10, 0), Vector3.new(r, 14, r), Color3.fromRGB(150, 210, 255), 10, 0.8)
-	elseif island.Id == "Palacio" then
-		local arena = center + Vector3.new(r * 0.25, 0, 0)
-		for i = 0, 7 do
-			local a = (i + 0.5) / 8 * math.pi * 2
-			brazier(deco, arena + Vector3.new(math.cos(a) * 50, 0.5, math.sin(a) * 50))
-		end
-		for i = -1, 1, 2 do
-			-- estandartes vermelhos no palácio
-			part(deco, { Name = "Banner", Size = Vector3.new(0.4, 22, 8), CFrame = CFrame.new(center + Vector3.new(r * 0.8 - 20.5, 22, i * 16)),
-				Color = Color3.fromRGB(170, 20, 35), Material = Enum.Material.Fabric })
-			part(deco, { Name = "BannerTrim", Size = Vector3.new(0.5, 1, 8.4), CFrame = CFrame.new(center + Vector3.new(r * 0.8 - 20.5, 11, i * 16)),
-				Color = theme.accent, Material = Enum.Material.Neon })
+		Kit.torii(deco, CF(center + V(-r * 0.5, 0, 0)) * CFrame.Angles(0, math.rad(90), 0), rgb(150, 28, 40))
+		for i = 0, 5 do
+			local side = if i % 2 == 0 then 1 else -1
+			local bx = -r * 0.46 + (i // 2) * 15
+			Kit.banner(deco, CF(center + V(bx, 0, side * 14)) * CFrame.Angles(0, math.rad(90) * side, 0), rgb(150, 24, 40), gold)
+			reserve(bx, side * 14, 3)
 		end
 		for i = 0, 3 do
-			local a = i / 4 * math.pi * 2 + 0.4
-			local op = center + Vector3.new(math.cos(a) * r * 0.75, 0, math.sin(a) * r * 0.75)
-			part(deco, { Name = "Obelisk", Size = Vector3.new(5, 34, 5), CFrame = CFrame.new(op + Vector3.new(0, 17, 0)), Color = Color3.fromRGB(35, 25, 45), Material = Enum.Material.Basalt })
-			part(deco, { Name = "ObeliskRune", Size = Vector3.new(5.2, 20, 1), CFrame = CFrame.new(op + Vector3.new(0, 17, 0)), Color = Color3.fromRGB(255, 70, 50), Material = Enum.Material.Neon })
+			local a = i / 4 * math.pi * 2 + 0.95
+			local ox, oz = math.cos(a) * r * 0.72, math.sin(a) * r * 0.72
+			if isFree(ox, oz, 4) then
+				Kit.obelisk(deco, center + V(ox, 0, oz), rgb(255, 80, 50))
+				reserve(ox, oz, 6)
+			end
 		end
-		motes(deco, arena + Vector3.new(0, 8, 0), Vector3.new(100, 14, 100), Color3.fromRGB(255, 130, 50), 18, 2)
+		scatter(18, 7, 0.3, 0.9, function(p)
+			Kit.tree(deco, p, rng:NextNumber(1, 1.5), maple[rng:NextInteger(1, 3)], rgb(62, 44, 52), rgb(255, 110, 70))
+		end)
+		scatter(12, 4, 0.4, 0.97, function(p)
+			Kit.boulder(deco, p, rng:NextNumber(0.8, 1.6), theme.rock)
+		end)
+		scatter(6, 5, 0.4, 0.95, function(p)
+			Kit.crystal(deco, p, rgb(255, 90, 60), rng:NextNumber(0.7, 1.1))
+		end)
+		scatter(16, 3, 0.3, 0.95, function(p)
+			Kit.bush(deco, p, rng:NextNumber(0.9, 1.3), rgb(150, 50, 70), rgb(255, 190, 90))
+		end)
+		for i = 0, 11 do -- fendas de lava em volta da arena
+			local a = i / 12 * math.pi * 2 + 0.2
+			local d = rng:NextNumber(60, 66)
+			local p = V(r * 0.25 + math.cos(a) * d, 0.06, math.sin(a) * d)
+			if math.abs(p.Z) > 14 and p.X < r * 0.52 then
+				Kit.block(deco, "LavaCrack", V(0.8, 0.1, 9), CF(center + p) * CFrame.Angles(0, -a + rng:NextNumber(-0.8, 0.8), 0), rgb(255, 96, 40), Enum.Material.Neon)
+			end
+		end
+		Kit.motes(deco, arena + V(0, 8, 0), V(100, 14, 100), rgb(255, 130, 50), 18, 2)
+	end
+
+	-- rochedos no mar e pedras flutuantes em volta
+	for i = 1, 3 do
+		local a = i * 2.1 + index
+		local dir = V(math.cos(a), 0, math.sin(a))
+		Kit.seaStack(deco, center + dir * (r + 95 + i * 22) - V(0, 38, 0), rng:NextNumber(0.8, 1.4), theme.rock, theme.ground, if island.Id == "Palacio" then rgb(150, 40, 54) else rgb(56, 124, 82))
+	end
+	for i = 1, 5 do
+		local a = i * 1.26 + index * 0.7
+		local p = center + V(math.cos(a), 0, math.sin(a)) * (r + rng:NextNumber(26, 60)) + V(0, rng:NextNumber(10, 34), 0)
+		local s = rng:NextNumber(4, 8)
+		Kit.pyramid(deco, "FloatingRock", CF(p) * CFrame.Angles(math.pi, a, 0), s, s * 1.7, theme.rock, Enum.Material.Rock)
+		Kit.pyramid(deco, "FloatingRock", CF(p) * CFrame.Angles(math.pi, a + math.pi / 4, 0), s * 0.92, s * 1.3, Kit.shade(theme.rock, 0.08), Enum.Material.Rock)
+		Kit.disc(deco, "FloatingGrass", 0.8, s * 2.2, CF(p), theme.ground, theme.groundMat)
+		Kit.bush(deco, p + V(0, 0.8, 0), s * 0.22, theme.ground, nil)
 	end
 
 	model.Parent = islandsFolder

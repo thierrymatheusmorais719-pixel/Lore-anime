@@ -667,6 +667,19 @@ local function punchFov(amount: number, time: number)
 	end)
 end
 
+-- Quadro de impacto: a tela escurece e perde a cor por um instante, e o golpe salta aos olhos
+local impactGrade = Instance.new("ColorCorrectionEffect")
+impactGrade.Name = "ImpactFrame"
+impactGrade.Parent = game:GetService("Lighting")
+local function impactFrame(power: number)
+	impactGrade.Brightness = -0.18 * power
+	impactGrade.Contrast = 0.45 * power
+	impactGrade.Saturation = -0.5 * power
+	task.delay(0.07, function()
+		tween(impactGrade, 0.4, { Brightness = 0, Contrast = 0, Saturation = 0 })
+	end)
+end
+
 -- Cut-in de anime: faixa inclinada atravessando a tela com o nome do golpe e linhas de velocidade
 local function cutIn(title: string, subtitle: string, color: Color3)
 	local band = Instance.new("Frame")
@@ -791,7 +804,8 @@ local function infinityEffect(who: any, mine: boolean, power: GameConfig.Power, 
 			playSound("Ultimate", 0.9)
 			task.delay(power.Projectile.Charge, function()
 				swing()
-				screenFlash(power.SecondaryColor, 0.45)
+				impactFrame(1)
+				screenFlash(power.SecondaryColor, 0.3)
 				punchFov(16, 0.9)
 				shake(1.8, 0.9)
 			end)
@@ -845,6 +859,7 @@ PowerEffect.OnClientEvent:Connect(function(who: any, powerId: any, kind: any, po
 			playSound("Skill", 0.7)
 			shake(0.9, 0.3)
 			punchFov(6, 0.35)
+			impactFrame(0.45)
 			notify(power.SkillName .. "!", color)
 		end
 	elseif kind == "EnemyDown" and typeof(pos) == "Vector3" then
@@ -868,7 +883,8 @@ PowerEffect.OnClientEvent:Connect(function(who: any, powerId: any, kind: any, po
 			cutIn(power.UltimateName, power.Name, color)
 			playSound("Ultimate", 0.9)
 			task.delay(0.25, function()
-				screenFlash(power.SecondaryColor, 0.4)
+				impactFrame(1)
+				screenFlash(power.SecondaryColor, 0.25)
 				punchFov(14, 0.6)
 				shake(1.6, 0.55)
 			end)

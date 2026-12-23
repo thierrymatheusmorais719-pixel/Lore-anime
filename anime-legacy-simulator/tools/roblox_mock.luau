@@ -118,6 +118,9 @@ function CFm.Inverse(a)
 	local p = rotV(rt, -a.p)
 	return cf(p.X, p.Y, p.Z, rt)
 end
+function CFm.PointToWorldSpace(a, v)
+	return a * v
+end
 function CFm.VectorToWorldSpace(a, v)
 	return rotV(a.r, v)
 end

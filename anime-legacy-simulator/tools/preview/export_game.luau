@@ -415,6 +415,10 @@ local function partJson(p)
 	local shape = "Block"
 	if p.ClassName == "WedgePart" then
 		shape = "Wedge"
+	elseif p.ClassName == "CornerWedgePart" then
+		shape = "CornerWedge"
+	elseif p:FindFirstChildOfClass("SpecialMesh") then
+		shape = "Ellipsoid"
 	elseif p.Shape then
 		shape = p.Shape.Name
 	end
@@ -459,7 +463,8 @@ local function exportScene(name)
 				end
 			end
 			local tree = (showcase or name:sub(1, 4) == "inf_") and dsc.Parent and string.find(dsc.Parent.Name, "Tree") -- na vitrine, nada tampa a câmera
-			if dsc:IsA("BasePart") and (dsc.Transparency or 0) < 1 and (dsc.LocalTransparencyModifier or 0) < 1 and not tree then
+			if dsc:IsA("BasePart") and (dsc.Transparency or 0) < 1 and (dsc.LocalTransparencyModifier or 0) < 1 and not tree
+				and (name == "mapa" or dsc.Size.Magnitude > 60 or (dsc.Position - lp.Character.HumanoidRootPart.Position).Magnitude < 260) then -- longe: só o que é grande
 				table.insert(parts, partJson(dsc))
 			elseif dsc.ClassName == "BillboardGui" and dsc.Enabled ~= false then
 				local adornee = dsc.Adornee or dsc.Parent
