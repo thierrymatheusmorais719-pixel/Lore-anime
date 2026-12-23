@@ -7,15 +7,6 @@
 local RS = game:GetService("ReplicatedStorage")
 local SSS = game:GetService("ServerScriptService")
 local GameConfig = require(RS.Modules.GameConfig)
--- skins importadas (as malhas entram no lugar dos bonecos de blocos; o EnemyRig real monta tudo)
-local templates = Instance.new("Folder")
-templates.Name = "EnemyTemplates"
-templates.Parent = game:GetService("ServerStorage")
-for _, id in ipairs({ "Bandido", "NinjaRenegado", "CapitaoEspiritual", "BossImperador" }) do
-	SIM.skinTemplate(id).Parent = templates
-end
-local EnemyRig = require(SSS.EnemyRig)
-local STEP = SIM.Signal()
 for _, s in ipairs(GAME.server) do
 	SIM.runScript(s)
 end
@@ -42,12 +33,6 @@ local function frames(n)
 	SIM.frames(n)
 end
 SIM.runScript(GAME.client[1])
-game:GetService("RunService").Stepped = STEP
-for _, s in ipairs(GAME.client) do
-	if s.Name == "EnemyAnimator" then
-		SIM.runScript(s)
-	end
-end
 frames(30)
 
 -- posiciona o jogador perto de um grupo de Bandidos
@@ -446,60 +431,7 @@ local function jstr(s)
 	return '"' .. s .. '"'
 end
 local function exportScene(name)
-	local parts, boards, fx, skins = {}, {}, {}, {}
-	-- animação dos NPCs: alguns segundos do EnemyAnimator real com a câmera perto de cada um
-	for _, e in ipairs(workspace.Enemies:GetChildren()) do
-		workspace.CurrentCamera.CFrame = CFrame.new(e.HumanoidRootPart.Position)
-		for _ = 1, 40 do
-			STEP:Fire(0, 1 / 60)
-		end
-	end
-	local function skinJson(model, id)
-		local _, cfs = __MOCK_SOLVE(model)
-		for p, c in pairs(cfs) do
-			if p.ClassName == "MeshPart" then
-				local r = c.r
-				table.insert(skins, string.format('{"id":"%s","n":"%s","p":[%.3f,%.3f,%.3f],"r":[%s],"z":[%.4f,%.4f,%.4f]}', id, p.Name, c.p.X, c.p.Y, c.p.Z,
-					table.concat(r, ","), p.Size.X, p.Size.Y, p.Size.Z))
-			end
-		end
-	end
-	for _, e in ipairs(workspace.Enemies:GetChildren()) do
-		-- no Roblox o Humanoid vira o NPC para onde ele anda (o jogador); o simulador não gira ninguém
-		local er = e.HumanoidRootPart
-		local to = (lp.Character.HumanoidRootPart.Position - er.Position) * Vector3.new(1, 0, 1)
-		if to.Magnitude > 0.5 and to.Magnitude < 60 then
-			er.CFrame = CFrame.lookAt(er.Position, er.Position + to)
-		end
-		skinJson(e, e:GetAttribute("EnemyId"))
-	end
-	-- jogador com a skin Heroi, olhando para o inimigo mais perto
-	do
-		local hero = EnemyRig.assemble(SIM.skinTemplate("Heroi"), 1)
-		local at = lp.Character.HumanoidRootPart.Position
-		local face, best = Vector3.new(1, 0, 0), 60
-		for _, e in ipairs(workspace.Enemies:GetChildren()) do
-			local v = (e.HumanoidRootPart.Position - at) * Vector3.new(1, 0, 1)
-			if v.Magnitude < best and v.Magnitude > 0.5 then
-				face, best = v.Unit, v.Magnitude
-			end
-		end
-		hero.HumanoidRootPart.CFrame = CFrame.lookAt(at, at + face)
-		local function pose(joint, cf)
-			hero:FindFirstChild(joint, true).Transform = cf
-		end
-		if name == "golpe_final" then
-			pose("Right Shoulder", CFrame.Angles(0, 0, 1.5))
-			pose("Left Shoulder", CFrame.Angles(0, 0, -1.45))
-		else
-			pose("Right Shoulder", CFrame.Angles(0, 0, 1.35))
-			pose("Left Shoulder", CFrame.Angles(0, 0, 0.5))
-		end
-		pose("Right Hip", CFrame.Angles(0, 0, -0.35))
-		pose("Left Hip", CFrame.Angles(0, 0, -0.4))
-		pose("RootJoint", CFrame.Angles(0.12, 0, 0))
-		skinJson(hero, "Heroi")
-	end
+	local parts, boards, fx = {}, {}, {}
 	for _, root in ipairs({ workspace.Islands, workspace.Enemies, workspace:FindFirstChild("LocalFx"), workspace:FindFirstChild("BossFx") }) do
 		for _, dsc in ipairs(root and root:GetDescendants() or {}) do
 			-- luzes, fogo e emissores (o three.js desenha pontos de luz e nuvens de partículas aproximadas)
@@ -523,7 +455,7 @@ local function exportScene(name)
 						num(acc.X), num(acc.Y), num(acc.Z), num(dsc.LightEmission or 0)))
 				end
 			end
-			if dsc:IsA("BasePart") and dsc.ClassName ~= "MeshPart" and (dsc.Transparency or 0) < 1 then
+			if dsc:IsA("BasePart") and (dsc.Transparency or 0) < 1 then
 				table.insert(parts, partJson(dsc))
 			elseif dsc.ClassName == "BillboardGui" then
 				local adornee = dsc.Adornee or dsc.Parent
@@ -568,8 +500,8 @@ local function exportScene(name)
 	local auraColor = GameConfig.getPower(d.EquippedPower).AuraColor
 	local rp = char.HumanoidRootPart.Position
 	local awakened = lp:GetAttribute("Awakened") == true
-	print(string.format('SCENE %s {"player":{"p":[%s,%s,%s],"aura":%s,"awake":%s},"parts":[%s],"boards":[%s],"fx":[%s],"skins":[%s]}', name, num(rp.X), num(rp.Y), num(rp.Z), c3(auraColor),
-		tostring(awakened), table.concat(parts, ","), table.concat(boards, ","), table.concat(fx, ","), table.concat(skins, ",")))
+	print(string.format('SCENE %s {"player":{"p":[%s,%s,%s],"aura":%s,"awake":%s},"parts":[%s],"boards":[%s],"fx":[%s]}', name, num(rp.X), num(rp.Y), num(rp.Z), c3(auraColor),
+		tostring(awakened), table.concat(parts, ","), table.concat(boards, ","), table.concat(fx, ",")))
 end
 
 -- 1) luta: golpe + Skill no meio da onda de choque

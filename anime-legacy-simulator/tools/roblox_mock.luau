@@ -304,6 +304,7 @@ end })
 -- Instance -------------------------------------------------------------------
 local PART_CLASSES = { Part = true, WedgePart = true, CornerWedgePart = true, MeshPart = true, SpawnLocation = true }
 local IS = {
+	LuaSourceContainer = { Script = true, LocalScript = true, ModuleScript = true },
 	BasePart = PART_CLASSES,
 	Model = { Model = true },
 	Motor6D = { Motor6D = true },
@@ -591,6 +592,23 @@ function Inst.PivotTo(self, target)
 		p._props.CFrame = cf(c.p.X, c.p.Y, c.p.Z, { x.X, y.X, z.X, x.Y, y.Y, z.Y, x.Z, y.Z, z.Z })
 	end
 	self._pivot = target
+end
+-- Escala o modelo inteiro em volta do pivô: tamanhos, posições e juntas
+function Inst.ScaleTo(self, k)
+	local pivot = self:GetPivot()
+	for _, p in ipairs(modelParts(self)) do
+		local rel = pivot:Inverse() * p._props.CFrame
+		p._props.Size = p._props.Size * k
+		p._props.CFrame = pivot * (rel.Rotation + rel.Position * k)
+	end
+	for _, d in ipairs(self:GetDescendants()) do
+		for _, key in ipairs({ "C0", "C1" }) do
+			local c = d._props[key]
+			if c then
+				d._props[key] = c.Rotation + c.Position * k
+			end
+		end
+	end
 end
 -- Posições como o Roblox as veria: peças presas por Motor6D/Weld/WeldConstraint seguem a junta (Part1 = Part0 · C0 · Transform · C1⁻¹).
 -- O simulador não move peças por juntas, então a caixa usaria posições velhas (ex.: o molde do boss na origem).

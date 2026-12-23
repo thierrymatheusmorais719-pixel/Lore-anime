@@ -15,7 +15,7 @@ local ServerStorage = game:GetService("ServerStorage")
 
 local GameConfig = require(ReplicatedStorage:WaitForChild("Modules"):WaitForChild("GameConfig"))
 local DataManager = require(script.Parent:WaitForChild("DataManager"))
-local EnemyRig = require(script.Parent:WaitForChild("EnemyRig"))
+local EnemySkin = require(script.Parent:WaitForChild("EnemySkin"))
 
 local TrainRequest = DataManager.remote("TrainRequest", "RemoteEvent") :: RemoteEvent
 local AttackRequest = DataManager.remote("AttackRequest", "RemoteEvent") :: RemoteEvent
@@ -176,64 +176,6 @@ end
 
 local enemies: { [Model]: EnemyState } = {}
 
--- Boneco simples de blocos (usado quando não há template em ServerStorage.EnemyTemplates).
-local function buildDummy(config: GameConfig.Enemy): Model
-	local s = config.Scale
-	local model = Instance.new("Model")
-	local function part(name: string, size: Vector3, color: Color3): Part
-		local p = Instance.new("Part")
-		p.Name = name
-		p.Size = size * s
-		p.Color = color
-		p.Material = Enum.Material.SmoothPlastic
-		p.TopSurface = Enum.SurfaceType.Smooth
-		p.BottomSurface = Enum.SurfaceType.Smooth
-		p.Parent = model
-		return p
-	end
-	local skin = Color3.fromRGB(240, 200, 160)
-	local root = part("HumanoidRootPart", Vector3.new(2, 2, 1), config.BodyColor)
-	root.Transparency = 1
-	root.CanCollide = false
-	local torso = part("Torso", Vector3.new(2, 2, 1), config.BodyColor)
-	local head = part("Head", Vector3.new(2, 1, 1), skin)
-	local mesh = Instance.new("SpecialMesh")
-	mesh.MeshType = Enum.MeshType.Head
-	mesh.Scale = Vector3.new(1.25, 1.25, 1.25)
-	mesh.Parent = head
-	local face = Instance.new("Decal")
-	face.Name = "face"
-	face.Texture = "rbxasset://textures/face.png"
-	face.Parent = head
-	local dark = config.BodyColor:Lerp(Color3.new(0, 0, 0), 0.35)
-	local limbs: { [string]: BasePart } = {
-		Head = head,
-		["Left Arm"] = part("Left Arm", Vector3.new(1, 2, 1), skin),
-		["Right Arm"] = part("Right Arm", Vector3.new(1, 2, 1), skin),
-		["Left Leg"] = part("Left Leg", Vector3.new(1, 2, 1), dark),
-		["Right Leg"] = part("Right Leg", Vector3.new(1, 2, 1), dark),
-	}
-	root.CFrame = CFrame.new()
-	torso.CFrame = CFrame.new()
-	for name, p in pairs(limbs) do
-		p.CFrame = EnemyRig.restCFrame(name, s)
-	end
-	EnemyRig.join(root, torso, limbs, s)
-	if config.IsBoss then
-		-- coroa do boss
-		local crown = part("Crown", Vector3.new(2.2, 0.5, 1.2), Color3.fromRGB(255, 200, 40))
-		crown.Material = Enum.Material.Neon
-		crown.CFrame = head.CFrame * CFrame.new(0, 0.8 * s, 0)
-		EnemyRig.attach(head, crown)
-	end
-	local hum = Instance.new("Humanoid")
-	hum.RigType = Enum.HumanoidRigType.R6
-	hum.RequiresNeck = false -- o boneco de blocos nunca "morre" pelo Humanoid; a vida real fica no servidor
-	hum.Parent = model
-	model.PrimaryPart = root
-	return model
-end
-
 local function makeHealthGui(state: EnemyState)
 	local gui = Instance.new("BillboardGui")
 	gui.Name = "HealthGui"
@@ -298,8 +240,7 @@ local function spawnEnemy(spawnPart: BasePart, config: GameConfig.Enemy)
 	if template and template:IsA("Model") and template:FindFirstChildOfClass("Humanoid") and template:FindFirstChild("HumanoidRootPart") then
 		model = template:Clone() :: Model -- rig pronto (feito no Rig Builder)
 	else
-		-- skin importada de modelos/<Id>.glb: o EnemyRig monta o personagem; sem skin, boneco de blocos
-		model = (template and EnemyRig.assemble(template, config.Scale)) or buildDummy(config)
+		model = EnemySkin.create(config) -- R6 com itens do catálogo do Roblox (espera carregar na 1ª vez)
 	end
 	model.Name = config.Id
 	local hum = model:FindFirstChildOfClass("Humanoid") :: Humanoid
@@ -382,7 +323,7 @@ local function enrage(state: EnemyState)
 			d.Color = d.Color:Lerp(Color3.fromRGB(255, 30, 30), 0.5)
 		end
 	end
-	-- skin com textura não muda de cor: o contorno vermelho mostra a fúria em qualquer modelo
+	-- camisa do catálogo não muda de cor: o contorno vermelho mostra a fúria em qualquer modelo
 	local glow = Instance.new("Highlight")
 	glow.Name = "RageGlow"
 	glow.FillColor = Color3.fromRGB(255, 40, 20)
@@ -430,6 +371,10 @@ local function setupSpawns()
 	if not islands then
 		warn("[CombatAndTrainServer] Workspace.Islands não encontrado: nenhum inimigo vai nascer.")
 		return
+	end
+	-- carrega as 4 skins ao mesmo tempo, para uma lenta não atrasar as outras ilhas
+	for _, config in ipairs(GameConfig.Enemies) do
+		task.spawn(EnemySkin.load, config)
 	end
 	local count = 0
 	for _, island in ipairs(islands:GetChildren()) do

@@ -1,0 +1,54 @@
+#!/usr/bin/env python3
+"""Junta tudo (scripts, Remotes, mapa) em AnimeLegacySimulator.rbxl, pronto para abrir no Roblox Studio.
+
+Uso: python3 tools/place/build_place.py <luau> <rojo>
+Depois confere o conteúdo: monta também em XML e compara cada script com src/ e o mapa com o do MapBuilder.
+"""
+import json, os, subprocess, sys, tempfile
+import xml.etree.ElementTree as ET
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+GAME = os.path.abspath(os.path.join(HERE, "..", ".."))
+
+def main():
+    luau, rojo = sys.argv[1:3]
+    out = subprocess.run([sys.executable, os.path.join(HERE, "..", "run_sim.py"), luau, os.path.join(HERE, "export_map.luau")], capture_output=True, text=True)
+    line = next((l for l in out.stdout.splitlines() if l.startswith("MAPA ")), None)
+    if not line:
+        sys.exit("falha ao exportar o mapa:\n" + out.stdout[-2000:] + out.stderr[-2000:])
+    tree = json.loads(line[5:])
+    with open(os.path.join(HERE, "Islands.model.json"), "w", encoding="utf-8") as fh:
+        json.dump({k: v for k, v in tree.items() if k != "name"}, fh, ensure_ascii=False, separators=(",", ":"))
+    project = os.path.join(GAME, "default.project.json")
+    subprocess.run([rojo, "build", project, "-o", os.path.join(GAME, "AnimeLegacySimulator.rbxl")], check=True)
+    with tempfile.TemporaryDirectory() as tmp:
+        path = os.path.join(tmp, "x.rbxlx")
+        subprocess.run([rojo, "build", project, "-o", path], check=True)
+        root = ET.parse(path).getroot()
+    found, scripts = {}, {}
+    def walk(item, where):
+        name = next((p.text for p in item.findall("Properties/string") if p.get("name") == "Name"), item.get("class"))
+        here = where + "/" + name
+        found.setdefault(here, item)
+        if item.get("class") in ("Script", "LocalScript", "ModuleScript"):
+            source = next(p.text for p in item.find("Properties") if p.get("name") == "Source")
+            scripts[name] = (item.get("class"), source)
+        return 1 + sum(walk(c, here) for c in item.findall("Item"))
+    for item in root.findall("Item"):
+        walk(item, "")
+    total = 0
+    for folder, _, files in os.walk(os.path.join(GAME, "src")):
+        for f in files:
+            cls = "Script" if f.endswith(".server.luau") else "LocalScript" if f.endswith(".client.luau") else "ModuleScript"
+            code = open(os.path.join(folder, f), encoding="utf-8").read()
+            got = scripts.get(f.split(".")[0])
+            assert got and got[0] == cls and got[1].strip() == code.strip(), "script diferente no arquivo: " + f
+            total += 1
+    assert total == len(scripts), "script a mais no arquivo"
+    count = lambda n: 1 + sum(map(count, n["children"]))
+    xml = found["/Workspace/Islands"]
+    assert 1 + len(list(xml.iter("Item"))) - 1 == count(tree), "mapa incompleto"
+    print("OK: %d scripts iguais a src/, mapa com %d objetos" % (total, count(tree)))
+
+if __name__ == "__main__":
+    main()

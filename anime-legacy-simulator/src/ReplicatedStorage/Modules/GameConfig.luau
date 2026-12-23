@@ -45,6 +45,17 @@ export type Enemy = {
 	BodyColor: Color3,
 }
 
+-- Skin R6 de um inimigo. Items = ids do catálogo do Roblox (o número do link roblox.com/catalog/<id>).
+-- As cores vestem a versão de peças, usada só se o catálogo não carregar.
+export type EnemySkin = {
+	SkinColor: Color3,
+	ShirtColor: Color3,
+	PantsColor: Color3,
+	TrimColor: Color3,
+	HairColor: Color3,
+	Items: { [string]: number }, -- Shirt, Pants, Hair, Hat, FaceAccessory, Back
+}
+
 export type Island = {
 	Id: string,
 	Name: string,
@@ -201,7 +212,7 @@ GameConfig.Islands = {
 
 --------------------------------------------------------------------------------
 -- INIMIGOS E BOSSES
--- O modelo vem de ServerStorage > EnemyTemplates > [Id]; sem template, o servidor monta um boneco simples.
+-- O modelo vem de ServerStorage > EnemyTemplates > [Id]; sem template, usa a skin R6 de GameConfig.EnemySkins.
 --------------------------------------------------------------------------------
 GameConfig.Enemies = {
 	{
@@ -261,6 +272,61 @@ GameConfig.Enemies = {
 		BodyColor = Color3.fromRGB(120, 20, 40),
 	},
 } :: { Enemy }
+
+-- Para trocar a roupa de alguém: abra o item no site do Roblox e copie o número do link para cá.
+GameConfig.EnemySkins = {
+	Bandido = {
+		SkinColor = Color3.fromRGB(204, 142, 105),
+		ShirtColor = Color3.fromRGB(110, 75, 45),
+		PantsColor = Color3.fromRGB(80, 65, 45),
+		TrimColor = Color3.fromRGB(180, 40, 35),
+		HairColor = Color3.fromRGB(80, 45, 25),
+		Items = {
+			Shirt = 5612088618, -- Retro Arm Bandages
+			Pants = 13864159904, -- Tattered Military Pants w/ Boots - Brown
+			Hair = 8035045018, -- Spiky Brown Anime Hair
+		},
+	},
+	NinjaRenegado = {
+		SkinColor = Color3.fromRGB(234, 184, 146),
+		ShirtColor = Color3.fromRGB(30, 30, 42),
+		PantsColor = Color3.fromRGB(24, 24, 34),
+		TrimColor = Color3.fromRGB(160, 25, 45),
+		HairColor = Color3.fromRGB(35, 25, 55),
+		Items = {
+			Shirt = 6449808993, -- Ninja Suit 'DARKNESS' (Classic Shirt)
+			Pants = 1148608872, -- Fully Black Pants
+			FaceAccessory = 13640654478, -- Black Snake Eyes Mask
+			Back = 10076288934, -- Dual Sheathed Back Katanas (Black)
+		},
+	},
+	CapitaoEspiritual = {
+		SkinColor = Color3.fromRGB(255, 221, 190),
+		ShirtColor = Color3.fromRGB(240, 242, 250),
+		PantsColor = Color3.fromRGB(215, 220, 235),
+		TrimColor = Color3.fromRGB(225, 175, 60),
+		HairColor = Color3.fromRGB(235, 240, 250),
+		Items = {
+			Shirt = 11592380175, -- Royal White and Gold Shirt
+			Pants = 11592386013, -- Royal White and Gold Pants
+			Hair = 16070013526, -- Long Flowy Anime Hair w/ Bangs (White)
+		},
+	},
+	BossImperador = {
+		SkinColor = Color3.fromRGB(190, 130, 105),
+		ShirtColor = Color3.fromRGB(130, 20, 35),
+		PantsColor = Color3.fromRGB(35, 25, 35),
+		TrimColor = Color3.fromRGB(240, 190, 60),
+		HairColor = Color3.fromRGB(25, 15, 20),
+		Items = {
+			Shirt = 5972396470, -- Red Samurai Armor
+			Pants = 7173265928, -- Black Samurai [-]
+			Hair = 14282300628, -- Super Spikey Anime Hair (black)
+			Hat = 14953378270, -- Gold Emperor Crown
+			Back = 7550747484, -- Red Royal Cape
+		},
+	},
+} :: { [string]: EnemySkin }
 
 --------------------------------------------------------------------------------
 -- TREINO DE KI (validado no servidor)

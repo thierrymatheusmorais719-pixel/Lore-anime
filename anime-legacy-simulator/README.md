@@ -4,6 +4,12 @@ Simulador de anime: o jogador treina para aumentar o **Ki**, gira a roleta (Gach
 usa a **Skill** do poder (tecla E ou F), derrota **inimigos e bosses** para ganhar **Ienes** e faz **Rebirth** para
 liberar novas **ilhas**.
 
+## Como abrir (jeito fácil)
+
+Baixe só o arquivo [`AnimeLegacySimulator.rbxl`](AnimeLegacySimulator.rbxl) e abra com dois cliques no Roblox Studio.
+O mapa, os scripts, os Remotes e os personagens já estão dentro. Aperte **Play**. Não é preciso importar modelos nem
+copiar scripts. Para salvar o progresso dos jogadores, siga a seção 1.4.
+
 Sistemas de combate (tudo decidido no servidor):
 - **Combo:** golpes seguidos dentro de 1,6 s somam +3% de dano cada, até +75%.
 - **Crítico:** 12% de chance de dano x2,5, com o número vermelho "CRÍTICO".
@@ -20,17 +26,16 @@ Sistemas de combate (tudo decidido no servidor):
 > conferido fora do Roblox de três jeitos:
 > - o analisador oficial do Luau;
 > - uma checagem de nomes de classes, propriedades e Enums contra o dump oficial da API do Roblox;
-> - 119 cenários rodando os scripts reais num simulador (veja "Testes fora do Studio").
+> - 119 cenários do jogo e 28 das skins, rodando os scripts reais num simulador (veja "Testes fora do Studio").
 >
 > As imagens em [`preview/`](preview) foram geradas por esse simulador e desenhadas com three.js. **Não são
-> capturas do Roblox:** a luz, os materiais e o avatar são aproximações.
+> capturas do Roblox:** a luz, os materiais e o avatar são aproximações. Os inimigos aparecem nelas com a roupa de
+> reserva, feita de peças, porque o simulador não baixa itens do catálogo.
 
 Entrega em partes:
 - **Parte 1 e Parte 2:** arquitetura e ModuleScripts de configuração.
 - **Parte 3:** `DataManager`, `CombatAndTrainServer`, `GachaAndRebirthServer` (+ `MapBuilder`, mapa inicial opcional).
 - **Parte 4:** `ClientController` e o guia de montagem da HUD.
-
-![As cinco skins, modeladas no Blender](preview/12_skins.png)
 
 ![Prévia: Golpe Final com cut-in de anime, desperto](preview/09_golpe_final.png)
 
@@ -65,17 +70,13 @@ ReplicatedStorage
 └── Remotes                      (Folder — ver 1.2)
 
 ServerStorage
-├── EnemyTemplates               (Folder — skins dos inimigos, importadas de modelos/; ver 1.5)
-│   └── Bandido, NinjaRenegado, CapitaoEspiritual, BossImperador
-└── PlayerSkins                  (Folder — OPCIONAL)
-    └── Heroi
+└── EnemyTemplates               (Folder — OPCIONAL: rigs seus, com o nome do Id do inimigo; ver 1.5)
 
 ServerScriptService
 ├── DataManager                  (ModuleScript — Parte 3)
 ├── CombatAndTrainServer         (Script — Parte 3)
 ├── GachaAndRebirthServer        (Script — Parte 3)
-├── EnemyRig                     (ModuleScript — monta as skins importadas: juntas, detalhes, Neon)
-├── PlayerSkin                   (Script — opcional: todos jogam com a skin Heroi)
+├── EnemySkin                    (ModuleScript — monta os inimigos R6 com itens do catálogo)
 ├── LightingSetup                (Script — opcional: céu de fim de tarde, Bloom, SunRays, nuvens e oceano de Terrain)
 └── MapBuilder                   (Script — opcional: monta as 4 ilhas se Workspace.Islands não existir)
 
@@ -87,9 +88,6 @@ StarterPlayer
 StarterGui
 └── MainHUD                      (ScreenGui — montagem na Parte 4)
 ```
-
-**Sem as skins importadas, os inimigos aparecem como bonecos de blocos.** Veja a seção 1.5. Também dá para usar um rig
-próprio: crie no **Avatar > Rig Builder**, dê a ele o nome do Id (por exemplo `Bandido`) e coloque na pasta.
 
 ### 1.2 Remotes: criar em `ReplicatedStorage > Remotes`
 
@@ -150,28 +148,23 @@ Também é o servidor que cria o `leaderstats` (Ki, Ienes, Rebirths), com os nú
 4. Em **Workspace**, deixe `StreamingEnabled` desligado nesta base. Os inimigos e portais precisam existir no cliente
    para a mira e o Auto-Farm. Com streaming ligado, as partes longe do jogador não chegam ao cliente.
 
-### 1.5 Skins (modelos 3D)
+### 1.5 Skins dos inimigos (R6 do Roblox)
 
-A pasta [`modelos/`](modelos) tem cinco personagens originais feitos no Blender, com a textura dentro do arquivo:
+O `EnemySkin` monta cada inimigo quando o jogo começa: corpo **R6** padrão do Roblox com cabelo, camisa, calça e
+acessórios do catálogo. Os jogadores usam o próprio avatar.
 
-| Arquivo | Quem é | Onde colocar no Studio |
-|---|---|---|
-| `Bandido.glb` | inimigo da Vila | `ServerStorage > EnemyTemplates` |
-| `NinjaRenegado.glb` | inimigo da Floresta | `ServerStorage > EnemyTemplates` |
-| `CapitaoEspiritual.glb` | inimigo do Templo | `ServerStorage > EnemyTemplates` |
-| `BossImperador.glb` | boss do Palácio | `ServerStorage > EnemyTemplates` |
-| `Heroi.glb` | jogador (opcional) | `ServerStorage > PlayerSkins` |
+| Inimigo | Itens do catálogo |
+|---|---|
+| Bandido | [Retro Arm Bandages](https://www.roblox.com/catalog/5612088618), [Tattered Military Pants](https://www.roblox.com/catalog/13864159904), [Spiky Brown Anime Hair](https://www.roblox.com/catalog/8035045018) |
+| Ninja Renegado | [Ninja Suit 'DARKNESS'](https://www.roblox.com/catalog/6449808993), [Fully Black Pants](https://www.roblox.com/catalog/1148608872), [Black Snake Eyes Mask](https://www.roblox.com/catalog/13640654478), [Dual Sheathed Back Katanas](https://www.roblox.com/catalog/10076288934) |
+| Capitão Espiritual | [Royal White and Gold Shirt](https://www.roblox.com/catalog/11592380175), [Royal White and Gold Pants](https://www.roblox.com/catalog/11592386013), [Long Flowy Anime Hair](https://www.roblox.com/catalog/16070013526) |
+| Boss Imperador | [Red Samurai Armor](https://www.roblox.com/catalog/5972396470), [Black Samurai [-]](https://www.roblox.com/catalog/7173265928), [Super Spikey Anime Hair](https://www.roblox.com/catalog/14282300628), [Gold Emperor Crown](https://www.roblox.com/catalog/14953378270), [Red Royal Cape](https://www.roblox.com/catalog/7550747484) |
 
-Para cada arquivo:
-1. No Studio, abra **Import 3D** e escolha o `.glb`. Mantenha as malhas separadas (não use "Merge Meshes" nem importe
-   como uma malha só) e deixe o tipo de rig em **No Rig**.
-2. Confira se o Model tem o nome do arquivo (por exemplo `Bandido`) e arraste-o para a pasta da tabela.
-
-Não é preciso criar juntas, Humanoid nem ajustar tamanho ou direção: o `EnemyRig` faz isso ao iniciar o jogo, usando a
-malha `Raiz` como referência. Se faltar alguma malha, ele avisa no Output e usa o boneco de blocos.
-
-Para mudar o visual, edite [`tools/blender/skins.py`](tools/blender/skins.py) e rode `python tools/blender/build_skins.py`
-(precisa de `pip install bpy pillow`).
+- **Trocar uma roupa:** abra o item no site do Roblox, copie o número do link e cole em `GameConfig.EnemySkins`.
+- **Item que não carregar** é ignorado, com um aviso no Output. Se o catálogo inteiro falhar, o inimigo usa uma roupa
+  de reserva feita de peças.
+- Os nomes e números vieram das páginas do catálogo numa busca. O visual de cada um no jogo **ainda não foi visto**.
+- Para usar um rig seu, coloque-o em `ServerStorage > EnemyTemplates` com o nome do Id (por exemplo `Bandido`).
 
 ---
 
@@ -385,8 +378,11 @@ Ferramentas em [`tools/`](tools):
   - ilhas e portais;
   - salvamento, e o DataStore fora do ar;
   - a HUD do cliente.
-- `python3 tools/run_sim.py <luau> tools/sim_skins.luau`: 31 cenários das skins, com as medidas reais dos `.glb`: montagem
-  com o modelo girado ou em outra escala, skin incompleta, animação de andar e braços do boss na pancada.
+- `python3 tools/run_sim.py <luau> tools/sim_skins.luau`: 28 cenários das skins com um catálogo **simulado**: itens
+  pedidos, item removido, catálogo fora do ar ou travado, juntas do R6 e animação.
+- `python3 tools/place/build_place.py <luau> <rojo>`: refaz o `AnimeLegacySimulator.rbxl` com o
+  [Rojo](https://rojo.space) e confere se os scripts e o mapa dentro dele são os mesmos de `src/`. Rode depois de
+  mudar qualquer script.
 - `python3 tools/preview/make_preview.py <luau> <node_modules>`: gera as imagens de `preview/`. Precisa de
   three.js, das fontes do @fontsource e do Playwright.
 

@@ -221,19 +221,3 @@ TweenService.Create = function(_, inst, info, goal)
 	return tw
 end
 
--- Skins: SIM.skins (gerado por run_sim.py) traz nome, centro e tamanho REAIS de cada malha dos modelos/*.glb.
--- `where`/`scale` imitam um importador que gire ou redimensione o modelo.
-function SIM.skinTemplate(id, where, scale)
-	local m = Instance.new("Model")
-	m.Name = id
-	where, scale = where or CFrame.new(), scale or 1
-	for _, d in ipairs(SIM.skins[id]) do
-		local p = Instance.new("MeshPart")
-		p.Name = d[1]
-		p.Size = Vector3.new(d[5], d[6], d[7]) * scale
-		p.CFrame = where * CFrame.new(Vector3.new(d[2], d[3], d[4]) * scale)
-		p.TextureID = "importada"
-		p.Parent = m
-	end
-	return m
-end

@@ -44,7 +44,6 @@ def main():
             shutil.copy(os.path.join(nm, "@fontsource", pkg, "files", f), os.path.join(DATA, "fonts", f))
             css.append("@font-face{font-family:'%s';font-weight:%d;src:url(%s) format('woff2')}" % (fam, w, f))
     open(os.path.join(DATA, "fonts", "local.css"), "w").write("\n".join(css))
-    shutil.copytree(os.path.join(GAME, "modelos"), os.path.join(DATA, "modelos"), dirs_exist_ok=True)
     # servidor HTTP: /vendor/three -> node_modules/three ; /preview -> esta pasta
     root = os.path.join(DATA, "_www")
     shutil.rmtree(root, ignore_errors=True)
