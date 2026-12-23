@@ -24,7 +24,7 @@ local rgb = Color3.fromRGB
 -- GRADE: quadrados pequenos perto da câmera e grandes longe
 --------------------------------------------------------------------------------
 local CELL, NEAR_CELLS, FAR_CELLS, GROW = 8, 14, 22, 1.122
-local BOX = 16 -- metade da altura da caixa da malha
+local BOX = 30 -- metade da altura da caixa da malha (cabe a onda da tempestade)
 local axis: { number } = { 0 }
 local spacing: { number } = { CELL }
 do

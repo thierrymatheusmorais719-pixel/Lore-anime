@@ -1,0 +1,113 @@
+--!strict
+-- SeaMesh (ModuleScript) — ReplicatedStorage > Modules > SeaMesh
+-- Lê as malhas pintadas de Modules.SeaMeshes e monta os bichos. Roda no CLIENTE; cada espécie é montada uma vez e copiada.
+-- Se o Roblox não liberar a criação de malhas, cada peça vira uma forma arredondada da mesma cor e tamanho.
+
+local AssetService = game:GetService("AssetService")
+local CarMesh = require(script.Parent:WaitForChild("CarMesh"))
+
+local SeaMesh = {}
+
+export type Piece = { part: BasePart, center: Vector3, size: Vector3 }
+export type Pieces = { [string]: Piece }
+
+local function build(entry: any): BasePart
+	local data = CarMesh.decode(entry.Data)
+	local count, faces = buffer.readu16(data, 0), buffer.readu16(data, 2)
+	local size: Vector3 = entry.Max - entry.Min
+	local mesh = AssetService:CreateEditableMesh()
+	if not mesh then
+		error("o Roblox não liberou a criação de malhas")
+	end
+	local points, normals, colors = table.create(count), table.create(count), table.create(count)
+	local palette: { [number]: number } = {}
+	local at = 4
+	for i = 1, count do
+		points[i] = mesh:AddVertex(Vector3.new((buffer.readu16(data, at) / 65535 - 0.5) * size.X, (buffer.readu16(data, at + 2) / 65535 - 0.5) * size.Y, (buffer.readu16(data, at + 4) / 65535 - 0.5) * size.Z))
+		normals[i] = mesh:AddNormal(Vector3.new(buffer.readi8(data, at + 6), buffer.readi8(data, at + 7), buffer.readi8(data, at + 8)).Unit)
+		local r, g, b = buffer.readu8(data, at + 9), buffer.readu8(data, at + 10), buffer.readu8(data, at + 11)
+		local key = r * 65536 + g * 256 + b
+		palette[key] = palette[key] or mesh:AddColor(Color3.fromRGB(r, g, b), 1)
+		colors[i] = palette[key]
+		at += 12
+	end
+	for i = 1, faces do
+		local a, b, c = buffer.readu16(data, at) + 1, buffer.readu16(data, at + 2) + 1, buffer.readu16(data, at + 4) + 1
+		local face = mesh:AddTriangle(points[a], points[b], points[c])
+		mesh:SetFaceNormals(face, { normals[a], normals[b], normals[c] })
+		mesh:SetFaceColors(face, { colors[a], colors[b], colors[c] })
+		at += 6
+		if i % 1000 == 0 then
+			task.wait() -- divide o trabalho em vários quadros
+		end
+	end
+	local content = Content.fromObject(mesh)
+	local ok, result, frozen = pcall(function(): (any, any)
+		return AssetService:CreateDataModelContentAsync(content)
+	end)
+	local isFrozen = ok and result == Enum.CreateContentResult.Success
+	local part = AssetService:CreateMeshPartAsync(if isFrozen then frozen else content, { CollisionFidelity = Enum.CollisionFidelity.Box })
+	if not part then
+		error("o Roblox não criou a MeshPart")
+	end
+	if isFrozen then
+		mesh:Destroy()
+	end
+	part.Color = Color3.new(1, 1, 1) -- a cor vem dos vértices
+	return part
+end
+
+local function simple(entry: any): BasePart
+	local part = Instance.new("Part")
+	part.Color = entry.Color
+	local round = Instance.new("SpecialMesh")
+	round.MeshType = Enum.MeshType.Sphere
+	round.Parent = part
+	return part
+end
+
+local cache: { [string]: Pieces } = {}
+local loading: { [string]: boolean } = {}
+function SeaMesh.pieces(species: string): Pieces
+	while loading[species] do
+		task.wait() -- outro script já está montando esta espécie
+	end
+	if cache[species] then
+		return cache[species]
+	end
+	loading[species] = true
+	local list: Pieces = {}
+	for page = 1, 9 do
+		local module = script.Parent:WaitForChild("SeaMeshes"):FindFirstChild(species .. page)
+		if not module then
+			break
+		end
+		for _, entry in ipairs((require :: any)(module)) do
+			local ok, part = pcall(build, entry)
+			if not ok then
+				part = simple(entry)
+			end
+			local p = part :: BasePart
+			local size = entry.Max - entry.Min
+			p.Name = entry.Name
+			p.Size = size
+			p.Material = if entry.Name == "Glow" then Enum.Material.Neon else Enum.Material.SmoothPlastic
+			p.Anchored = true
+			p.CanCollide, p.CanTouch, p.CanQuery = false, false, false
+			list[entry.Name] = { part = p, center = (entry.Min + entry.Max) / 2, size = size }
+		end
+	end
+	cache[species] = list
+	loading[species] = nil
+	return list
+end
+
+-- uma cópia de uma peça, `scale` vezes maior. Devolve a peça e a distância do centro dela até a junta
+function SeaMesh.clone(piece: Piece, scale: number, parent: Instance): (BasePart, CFrame)
+	local p = piece.part:Clone()
+	p.Size = piece.size * scale
+	p.Parent = parent
+	return p, CFrame.new(piece.center * scale)
+end
+
+return SeaMesh

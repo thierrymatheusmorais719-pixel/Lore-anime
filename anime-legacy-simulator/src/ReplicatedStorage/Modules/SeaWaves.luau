@@ -12,11 +12,11 @@ export type Wave = { Length: number, Height: number, X: number, Z: number, Speed
 
 -- AJUSTE AQUI: Length = distância entre as cristas, Height = altura da crista, Angle = para onde a onda vai (graus)
 local SETTINGS = {
-	{ Length = 205, Height = 5.2, Angle = 18 },
-	{ Length = 127, Height = 3.1, Angle = -34 },
-	{ Length = 79, Height = 1.7, Angle = 58 },
-	{ Length = 49, Height = 0.8, Angle = -8 },
-	{ Length = 31, Height = 0.35, Angle = 36 },
+	{ Length = 300, Height = 9, Angle = 18 },
+	{ Length = 180, Height = 5, Angle = -34 },
+	{ Length = 105, Height = 2.3, Angle = 58 },
+	{ Length = 58, Height = 0.95, Angle = -8 },
+	{ Length = 34, Height = 0.4, Angle = 36 },
 }
 SeaWaves.Gravity = 62 -- maior = ondas mais rápidas
 SeaWaves.CalmNear = 190 -- até esta distância da costa a água é calma (cais e praias)

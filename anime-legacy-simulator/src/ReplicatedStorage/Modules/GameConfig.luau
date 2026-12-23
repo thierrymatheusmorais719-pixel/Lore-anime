@@ -67,6 +67,7 @@ export type Enemy = {
 	IsBoss: boolean,
 	WalkSpeed: number,
 	Scale: number, -- tamanho do modelo gerado quando não há template
+	Reach: number?, -- do centro até a borda do corpo, em studs (sem isto vale 2 x Scale)
 	BodyColor: Color3,
 }
 
@@ -648,6 +649,37 @@ GameConfig.EnemySkins = {
 GameConfig.Animations = {
 	AttackR15 = { 522635514, 522638767 }, -- R15 Sword Slash, R15 Sword Lunge
 	AttackR6 = { 129967390, 129967478 }, -- Slash, Lunge
+	-- MAR: tubarões e o Boss Kraken (comportamento e golpes em SeaLifeConfig)
+	{
+		Id = "Tubarao",
+		Name = "Tubarão-branco",
+		IslandId = "Mar",
+		MaxHealth = 3_000,
+		YenReward = 420,
+		KiReward = 45,
+		RecommendedKi = 1_800,
+		RespawnTime = 40,
+		IsBoss = false,
+		WalkSpeed = 0,
+		Scale = 1.8,
+		Reach = 10,
+		BodyColor = Color3.fromRGB(92, 112, 130),
+	},
+	{
+		Id = "BossKraken",
+		Name = "KRAKEN, O TERROR DO ABISMO",
+		IslandId = "Mar",
+		MaxHealth = 25_000_000,
+		YenReward = 4_000_000,
+		KiReward = 200_000,
+		RecommendedKi = 6_000_000,
+		RespawnTime = 240,
+		IsBoss = true,
+		WalkSpeed = 0,
+		Scale = 14,
+		Reach = 66,
+		BodyColor = Color3.fromRGB(46, 118, 120),
+	},
 }
 
 --------------------------------------------------------------------------------
@@ -780,6 +812,11 @@ function GameConfig.getEnemy(id: string): Enemy?
 	return enemiesById[id]
 end
 
+-- do centro do inimigo até a borda: os golpes medem o alcance até aqui
+function GameConfig.reachOf(enemy: Enemy): number
+	return enemy.Reach or 2 * enemy.Scale
+end
+
 -- bônus de treino do lugar onde o jogador está (mar aberto e cidade: 1)
 function GameConfig.kiMultiplierAt(id: string): number
 	local place: any = islandsById[id] or SeaConfig.get(id)
@@ -823,7 +860,7 @@ function GameConfig.validate(): { string }
 		table.insert(problems, "DefaultPowerId não existe em Powers: " .. GameConfig.DefaultPowerId)
 	end
 	for _, e in ipairs(GameConfig.Enemies) do
-		if not islandsById[e.IslandId] and not SeaConfig.get(e.IslandId) then
+		if e.IslandId ~= "Mar" and not islandsById[e.IslandId] and not SeaConfig.get(e.IslandId) then
 			table.insert(problems, "Inimigo " .. e.Id .. " aponta para ilha inexistente: " .. e.IslandId)
 		end
 		if e.MaxHealth <= 0 or e.RespawnTime <= 0 then
