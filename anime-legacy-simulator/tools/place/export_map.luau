@@ -78,7 +78,8 @@ local function node(inst)
 		end
 	end
 	for k, v in pairs(rawget(inst, "_attrs")) do
-		table.insert(attrs, str(k) .. ":" .. value(class, k, v))
+		local text = value(class, k, v)
+		table.insert(attrs, str(k) .. ":" .. (if typeof(v) == "Vector3" then '{"Vector3":' .. text .. "}" else text)) -- atributo precisa dizer o tipo
 	end
 	table.sort(props)
 	table.sort(attrs)

@@ -9,8 +9,10 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerScriptService = game:GetService("ServerScriptService")
 local GameConfig = require(ReplicatedStorage:WaitForChild("Modules"):WaitForChild("GameConfig"))
+local Scenery = require(ReplicatedStorage:WaitForChild("Modules"):WaitForChild("Scenery"))
 local Kit = require(ServerScriptService:WaitForChild("MapKit"))
 local Props = require(ServerScriptService:WaitForChild("MapProps"))
+local Wonders = require(ServerScriptService:WaitForChild("MapWonders"))
 
 if workspace:FindFirstChild("Islands") then
 	return
@@ -99,6 +101,8 @@ for index, island in ipairs(GameConfig.Islands) do
 		end
 		x += w
 	end
+
+	Wonders.groundPatches(deco, center, r, theme.ground, theme.groundMat, 26)
 
 	-- Spawn: a peça é invisível; quem aparece é a plataforma redonda
 	local spawnCf = CF(center + V(-r * 0.7, 0.5, 0))
@@ -232,6 +236,8 @@ for index, island in ipairs(GameConfig.Islands) do
 		-- montanhas ao fundo do arquipélago
 		Kit.mountain(deco, center + V(420, -44, -1080), 420, 330, rgb(132, 146, 188))
 		Kit.mountain(deco, center + V(1500, -44, -1160), 500, 430, rgb(124, 138, 182))
+		Wonders.seaTorii(deco, CF(center + V(-250, -36, 0)) * CFrame.Angles(0, math.rad(90), 0), 3.4)
+		Wonders.greatSakura(deco, center + V(-20, 4, -235), 3.6, theme.ground, theme.rock, pinks[1])
 		-- casas em volta da praça
 		local blue, red, green = rgb(66, 92, 140), rgb(176, 66, 58), rgb(70, 120, 104)
 		for _, h in ipairs({ { -74, -48, 18, 14, 1, red }, { -47, -76, 20, 15, 2, blue }, { -8, -87, 20, 14, 1, green }, { 32, -88, 18, 14, 2, red } }) do
@@ -338,10 +344,17 @@ for index, island in ipairs(GameConfig.Islands) do
 		sprinkle(24, function(p)
 			Props.pebbles(deco, p, theme.rock)
 		end)
+		sprinkle(34, function(p)
+			Wonders.tallGrass(deco, p, 1, Kit.shade(theme.ground, 0.04))
+		end)
 		Kit.motes(deco, center + V(0, 12, 0), V(r * 1.6, 16, r * 1.6), rgb(255, 225, 150), 6, 0.3)
 	elseif island.Id == "Floresta" then
 		local pine, leaf = rgb(46, 118, 74), rgb(70, 146, 70)
 		Kit.torii(deco, CF(center + V(-r * 0.48, 0, 0)) * CFrame.Angles(0, math.rad(90), 0), rgb(196, 56, 48))
+		for side = -1, 1, 2 do
+			Wonders.foxGuardian(deco, facing(-r * 0.48 + 1, side * 18, -r, side * 10), 1.45, rgb(110, 240, 190))
+			reserve(-r * 0.48 + 1, side * 18, 8)
+		end
 		Kit.ancientTree(deco, center + V(-34, 0, -78), leaf)
 		reserve(-34, -78, 24)
 		Kit.watchtower(deco, facing(-42, 42, 0, 0), rgb(70, 60, 120))
@@ -411,6 +424,9 @@ for index, island in ipairs(GameConfig.Islands) do
 		scatter(26, 3, 0.35, 0.98, function(p)
 			Props.fern(deco, p, rng:NextNumber(0.9, 1.4), Kit.shade(leaf, rng:NextNumber(-0.15, 0.1)))
 		end)
+		sprinkle(46, function(p)
+			Wonders.tallGrass(deco, p, 1.25, Kit.shade(theme.ground, 0.06))
+		end)
 		sprinkle(34, function(p)
 			Props.spiderLily(deco, p, rgb(226, 50, 56))
 		end)
@@ -427,6 +443,8 @@ for index, island in ipairs(GameConfig.Islands) do
 		Kit.pagoda(deco, facing(8, -92, 14, 0), 5, 12, rgb(244, 240, 230), rgb(150, 50, 46), rgb(58, 104, 128), trim, rgb(150, 215, 255))
 		reserve(8, -92, 24)
 		local altar = center + V(r * 0.2, 0, 0)
+		Wonders.halo(deco, CF(center + V(8, 46, -124)), 46, rgb(150, 215, 255))
+		Wonders.spiritKoi(deco, altar + V(0, 17, 0))
 		for i = 0, 2 do
 			Kit.disc(deco, "Altar", 0.7 + i * 0.6, 24 - i * 5, CF(altar), if i == 1 then trim else marble, Enum.Material.Marble)
 		end
@@ -519,6 +537,9 @@ for index, island in ipairs(GameConfig.Islands) do
 		sprinkle(36, function(p)
 			Kit.tuft(deco, p, 1, Kit.shade(mint, -0.05))
 		end)
+		sprinkle(30, function(p)
+			Wonders.tallGrass(deco, p, 1, Kit.shade(mint, 0.1))
+		end)
 		sprinkle(26, function(p)
 			Props.pebbles(deco, p, marble)
 		end)
@@ -554,6 +575,8 @@ for index, island in ipairs(GameConfig.Islands) do
 		-- castelo, muros e jardim de bordos vermelhos
 		Kit.castle(deco, facing(r * 0.78, 0, 0, 0), rgb(176, 132, 176), rgb(96, 62, 128), rgb(255, 176, 84))
 		reserve(r * 0.78, 0, 42)
+		Wonders.dragon(deco, center + V(r * 0.78, 0, 0))
+		Wonders.volcano(deco, center + V(620, -44, -760), 330, 300)
 		local last = V(math.cos(-1.25), 0, math.sin(-1.25)) * r * 0.9
 		for i = 1, 14 do -- muralha fechando os fundos da ilha
 			local a = -1.25 + 2.5 * i / 14
@@ -630,7 +653,7 @@ for index, island in ipairs(GameConfig.Islands) do
 
 	-- rochedos no mar e pedras flutuantes em volta
 	for i = 1, 3 do
-		local a = i * 2.1 + index
+		local a = i * 2.1 + index + (if index == 1 then 0.75 else 0) -- na Vila, desvia do torii do mar
 		local dir = V(math.cos(a), 0, math.sin(a))
 		Kit.seaStack(deco, center + dir * (r + 95 + i * 22) - V(0, 38, 0), rng:NextNumber(0.8, 1.4), theme.rock, theme.ground, if island.Id == "Palacio" then rgb(150, 40, 54) else rgb(56, 124, 82))
 	end
@@ -642,6 +665,14 @@ for index, island in ipairs(GameConfig.Islands) do
 		Kit.pyramid(deco, "FloatingRock", CF(p) * CFrame.Angles(math.pi, a + math.pi / 4, 0), s * 0.92, s * 1.3, Kit.shade(theme.rock, 0.08), Enum.Material.Rock)
 		Kit.disc(deco, "FloatingGrass", 0.8, s * 2.2, CF(p), theme.ground, theme.groundMat)
 		Kit.bush(deco, p + V(0, 0.8, 0), s * 0.22, theme.ground, nil)
+	end
+
+	-- nuvens fofas em volta da ilha: umas altas, outras longe e baixas
+	local cloudColor = Scenery.Moods[island.Id] and Scenery.Moods[island.Id].Cloud or rgb(255, 255, 255)
+	for i = 1, 7 do
+		local a = i * 0.9 + index * 0.4
+		local far = rng:NextNumber(300, 520)
+		Wonders.cloud(deco, center + V(math.cos(a) * far, rng:NextNumber(70, 170), math.sin(a) * far), rng:NextNumber(0.9, 1.9), cloudColor)
 	end
 
 	model.Parent = islandsFolder

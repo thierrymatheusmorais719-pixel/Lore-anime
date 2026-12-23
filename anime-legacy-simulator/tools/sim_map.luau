@@ -77,7 +77,7 @@ for index, cfg in ipairs(GameConfig.Islands) do
 	check(island.Spawn.Transparency == 1 and island.Spawn.CanCollide ~= false, cfg.Id .. ": Spawn invisível e sólido")
 	check((GameConfig.Islands[index + 1] == nil) == (island:FindFirstChild("Portal") == nil), cfg.Id .. ": Portal só quando há próxima ilha")
 end
-check(total < 16500, "limite de peças do mapa", total)
+check(total < 18500, "limite de peças do mapa", total)
 print("  peças do mapa: " .. total)
 local function shown()
 	local n = 0
@@ -97,16 +97,45 @@ end
 local vila, palacio = count("Vila"), count("Palacio")
 workspace.CurrentCamera.CFrame = CFrame.new(0, 20, 0)
 for _, s in ipairs(GAME.client) do
-	if s.Name == "SceneryLod" then
+	if s.Name == "SceneryLod" or s.Name == "SceneryLife" then
 		SIM.runScript(s)
 	end
 end
-SIM.frames(120)
+local wheel = islands.Vila.Decoration.WaterWheel.WheelPaddle
+local dragonStart = islands.Palacio.Decoration.SkyDragon.DragonHead.Position
+SIM.frames(300)
+check(islands.Palacio.Decoration.SkyDragon.DragonHead.Position == dragonStart, "vida: ilha longe fica parada")
 print("  peças na tela de quem está na Vila: " .. shown())
 check(count("Vila") == vila, "LOD: a ilha onde o jogador está fica inteira", count("Vila") .. "/" .. vila)
 check(count("Palacio") < palacio * 0.6 and islands.Palacio.Decoration:FindFirstChild("Castle") ~= nil, "LOD: longe só fica o que é grande", count("Palacio") .. "/" .. palacio)
 workspace.CurrentCamera.CFrame = CFrame.new(2100, 20, 0)
 SIM.frames(180)
 check(count("Palacio") == palacio and count("Vila") < vila, "LOD: ao chegar perto tudo volta", count("Palacio") .. "/" .. palacio)
+-- SceneryLife: cenário que se mexe e clima da ilha
+local dragon = islands.Palacio.Decoration.SkyDragon
+local head = dragon.DragonHead
+local before, neck = head.CFrame, (head.Position - dragon.DragonBody.Position).Magnitude
+local still = wheel.Position
+SIM.frames(12)
+check((head.Position - before.Position).Magnitude < 8, "vida: o dragão anda sem pulos", (head.Position - before.Position).Magnitude)
+SIM.frames(240)
+check((head.Position - before.Position).Magnitude > 20, "vida: o dragão voa", (head.Position - before.Position).Magnitude)
+check(math.abs((head.Position - dragon.DragonBody.Position).Magnitude - neck) < 2.5, "vida: o corpo do dragão continua inteiro")
+check(wheel.Position == still or (wheel.Position - still).Magnitude < 0.01, "vida: longe da câmera nada se mexe")
+check(math.abs(game:GetService("Lighting").ClockTime - 17.4) < 0.05, "clima: pôr do sol no Palácio", game:GetService("Lighting").ClockTime)
+local low, nearest = math.huge, math.huge
+local Scenery = require(RS.Modules.Scenery)
+for i = 0, 400 do
+	local p = Scenery.Paths.Dragon.Point(i / 400)
+	low = math.min(low, p.Y)
+	if p.Y < 62 then
+		nearest = math.min(nearest, math.sqrt(p.X * p.X + p.Z * p.Z))
+	end
+end
+check(low > 33 and nearest > 40, "vida: o dragão passa acima da arena e fora do castelo", low .. " / " .. nearest)
+workspace.CurrentCamera.CFrame = CFrame.new(0, 20, 0)
+SIM.frames(200)
+check((wheel.Position - still).Magnitude > 1, "vida: a roda d'água gira")
+check(math.abs(game:GetService("Lighting").ClockTime - 16.2) < 0.05, "clima: tarde dourada na Vila", game:GetService("Lighting").ClockTime)
 check(#SIM.errors == 0, "sem erros de script", SIM.errors[1])
 print(string.format("RESULTADO MAPA: %d OK, %d FALHAS", ok, bad))

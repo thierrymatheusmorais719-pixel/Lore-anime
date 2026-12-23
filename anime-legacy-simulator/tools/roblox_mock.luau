@@ -180,6 +180,11 @@ CFrame = {
 		return cf(a, b or 0, c or 0)
 	end,
 	Angles = angles,
+	fromAxisAngle = function(axis, t)
+		local u, c, s = axis.Unit, math.cos(t), math.sin(t)
+		local x, y, z, k = u.X, u.Y, u.Z, 1 - c
+		return cf(0, 0, 0, { c + x * x * k, x * y * k - z * s, x * z * k + y * s, y * x * k + z * s, c + y * y * k, y * z * k - x * s, z * x * k - y * s, z * y * k + x * s, c + z * z * k })
+	end,
 	fromMatrix = function(pos, rx, ry, rz)
 		rz = rz or rx:Cross(ry).Unit
 		return cf(pos.X, pos.Y, pos.Z, { rx.X, ry.X, rz.X, rx.Y, ry.Y, rz.Y, rx.Z, ry.Z, rz.Z })

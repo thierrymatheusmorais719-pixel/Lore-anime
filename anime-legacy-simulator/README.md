@@ -81,6 +81,7 @@ ServerScriptService
 ├── EnemySkin                    (ModuleScript — monta os inimigos R15 com itens do catálogo e toca as animações oficiais)
 ├── LightingSetup                (Script — opcional: céu de fim de tarde, Bloom, SunRays, nuvens e oceano de Terrain)
 ├── MapKit                       (ModuleScript — peças do cenário: casas, pagode, castelo, árvores, lago...)
+├── MapWonders                   (ModuleScript — marcos gigantes: dragão, raposas, sakura e torii colossais, halo, vulcão, nuvens)
 ├── MapProps                     (ModuleScript — objetos do cenário: poço, horta, sino, acampamento, casa na árvore...)
 └── MapBuilder                   (Script — opcional: monta as 4 ilhas se Workspace.Islands não existir)
 
@@ -222,6 +223,9 @@ Copie cada arquivo para o objeto de mesmo nome. O tipo do objeto está no nome d
 | [`GachaAndRebirthServer.server.luau`](src/ServerScriptService/GachaAndRebirthServer.server.luau) | Script `GachaAndRebirthServer` | Gacha, Rebirth e ilhas (veja abaixo). |
 | [`MapKit.luau`](src/ServerScriptService/MapKit.luau) | ModuleScript `MapKit` | Peças do cenário usadas pelo MapBuilder. |
 | [`SceneryLod.client.luau`](src/StarterPlayerScripts/SceneryLod.client.luau) | LocalScript `SceneryLod` (StarterPlayerScripts) | Tira da sua tela os enfeites pequenos das ilhas longe, para o jogo ficar leve. |
+| [`MapWonders.luau`](src/ServerScriptService/MapWonders.luau) | ModuleScript `MapWonders` | Marcos gigantes do mapa, usados pelo MapBuilder. |
+| [`Scenery.luau`](src/ReplicatedStorage/Modules/Scenery.luau) | ModuleScript `Scenery` (Modules) | Caminho do dragão e das carpas e o clima (luz e névoa) de cada ilha. |
+| [`SceneryLife.client.luau`](src/StarterPlayerScripts/SceneryLife.client.luau) | LocalScript `SceneryLife` (StarterPlayerScripts) | Move o cenário, cria borboletas e pássaros e troca o clima conforme a ilha. |
 | [`MapProps.luau`](src/ServerScriptService/MapProps.luau) | ModuleScript `MapProps` | Objetos que dão vida às ilhas, usados pelo MapBuilder. |
 | [`MapBuilder.server.luau`](src/ServerScriptService/MapBuilder.server.luau) | Script `MapBuilder` (opcional) | Monta as 4 ilhas (veja abaixo). |
 
@@ -381,6 +385,10 @@ Imagens da HUD, geradas pela prévia:
 |---|---|---|---|---|
 | ![](preview/12_vila_rua.png) | ![](preview/13_vila_lago.png) | ![](preview/14_arvore_ancia.png) | ![](preview/15_pagode.png) | ![](preview/16_castelo.png) |
 
+| Dragão do Palácio | Raposas guardiãs | Carpas e halo | Torii no mar | Sakura gigante |
+|---|---|---|---|---|
+| ![](preview/25_dragao.png) | ![](preview/26_raposas.png) | ![](preview/27_carpas_halo.png) | ![](preview/28_torii_mar.png) | ![](preview/29_sakura.png) |
+
 | Poço da Vila | Acampamento | Sino do Templo | Entrada do Palácio | Casa na árvore |
 |---|---|---|---|---|
 | ![](preview/18_vila_vida.png) | ![](preview/19_acampamento.png) | ![](preview/20_templo_jardim.png) | ![](preview/21_palacio_entrada.png) | ![](preview/22_casa_arvore.png) |
@@ -416,7 +424,7 @@ Ferramentas em [`tools/`](tools):
 - `python3 tools/run_sim.py <luau> tools/sim_skins.luau`: skins com um catálogo **simulado** (itens pedidos, item
   removido, catálogo fora do ar ou travado), animação, rosto e efeitos que somem sozinhos.
 - `python3 tools/run_sim.py <luau> tools/sim_map.luau`: caminho e pontos de inimigos livres, Spawn, Portais, limite de peças
-  do mapa e o SceneryLod.
+  do mapa, SceneryLod e SceneryLife (dragão, roda d'água, clima).
 - `python3 tools/run_sim.py <luau> tools/sim_infinito.luau`: véu, atração, repulsão, singularidade, domínio, recargas e
   pedidos inválidos.
 - `python3 tools/place/build_place.py <luau> <rojo>`: refaz o `AnimeLegacySimulator.rbxl` com o

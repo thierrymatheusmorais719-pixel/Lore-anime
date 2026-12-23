@@ -2,7 +2,7 @@
 -- Vfx (ModuleScript) — ReplicatedStorage > Modules > Vfx
 -- Todos os efeitos visuais do combate. Roda só no cliente (quem chama é o ClientController).
 -- Usa apenas texturas que já vêm instaladas com o Roblox (rbxasset://textures/particles), sem upload.
--- Cada poder tem uma forma: ondas de ki, chamas, lança de raio, lâminas, chão explodindo e buraco negro.
+-- Cada poder tem uma forma e um espírito: falcão de ki, dragões de fogo, círculos no céu, katana gigante, meteoro com garras e galáxia.
 
 local Debris = game:GetService("Debris")
 local TweenService = game:GetService("TweenService")
@@ -516,6 +516,225 @@ local function sigil(ground: Vector3, color: Color3, second: Color3, radius: num
 end
 
 --------------------------------------------------------------------------------
+-- ESPÍRITOS: cada poder chama uma figura feita de luz (dragão, falcão, katana, garras, meteoro, galáxia)
+--------------------------------------------------------------------------------
+-- Ponta presa em `host` (anda e gira com ele): larga em `a`, fina em `b`, curvada por `bend`
+local function spike(host: BasePart, a: Vector3, b: Vector3, width: number, color: Color3, bend: Vector3?, fadeAt: number?, z: number?): { Beam }
+	local from, to = at(host), at(host)
+	local dir = b - a
+	local curve = bend or Vector3.zero
+	from.CFrame = xAlong(a, dir + curve * 2)
+	to.CFrame = xAlong(b, dir - curve * 2)
+	local beams = {}
+	for order, layer in ipairs({ { 1.5, ink(color), 0.1 }, { 1.05, color, 0 }, { 0.42, core(color), 0 } }) do
+		local e = beam(host, from, to, ColorSequence.new(layer[2] :: Color3), width * (layer[1] :: number), 0, NumberSequence.new(layer[3] :: number))
+		e.Segments = if bend then 8 else 1
+		e.CurveSize0, e.CurveSize1 = dir.Magnitude / 3, dir.Magnitude / 3
+		e.ZOffset = order * 0.1 + (z or 0)
+		table.insert(beams, e)
+		if fadeAt then
+			task.delay(fadeAt, function()
+				tween(e, 0.3, { Width0 = 0 })
+			end)
+		end
+	end
+	return beams
+end
+
+-- Cabeça de dragão de energia, olhando para -Z do `host`
+local function dragonHead(host: BasePart, k: number, c: Color3, hot: Color3, fadeAt: number)
+	local V = Vector3.new
+	spike(host, V(0, 0.5, 1.2) * k, V(0, 0.5, -3.2) * k, 1.9 * k, c, V(0, 0.5, 0) * k, fadeAt, 1) -- focinho
+	spike(host, V(0, -0.5, 1) * k, V(0, -1.5, -2.3) * k, 1 * k, c, V(0, -0.5, 0) * k, fadeAt, 0.8) -- queixo aberto
+	for sx = -1, 1, 2 do
+		spike(host, V(sx * 0.5, 1.1, 0.6) * k, V(sx * 1.7, 2.9, 4) * k, 0.6 * k, hot, V(0, 0.9, 0) * k, fadeAt, 1.2) -- chifre
+		spike(host, V(sx * 0.4, 0.2, -2.4) * k, V(sx * 2.6, -0.6, 1.8) * k, 0.2 * k, hot, V(sx * 1.4, 0, 0) * k, fadeAt, 1.4) -- bigode
+		spike(host, V(sx * 0.62, 1.05, 0.2) * k, V(sx * 0.42, 0.9, -1.1) * k, 0.42 * k, WHITE, nil, fadeAt, 2.4) -- olho
+		for i = 0, 2 do -- juba
+			spike(host, V(sx * 0.5, 0.6 - i * 0.6, 1) * k, V(sx * (1.5 + i * 0.3), 1.6 - i * 1.5, 4.4) * k, 0.95 * k, if i == 1 then hot else c, V(sx * 0.6, 0, 0) * k, fadeAt, 0.4)
+		end
+	end
+end
+
+-- Dragão-serpente que percorre `path` em `time` segundos: a cabeça vai na frente e o corpo se desenha atrás
+local function serpent(path: { Vector3 }, time: number, width: number, headSize: number, c: Color3, hot: Color3, hold: number)
+	local n = #path
+	local stepTime = time / (n - 1)
+	local head = anchor(CFrame.lookAt(path[1], path[2]), time + 0.6)
+	dragonHead(head, headSize, c, hot, time + 0.15)
+	light(head, c, 40, time + 0.5)
+	local body = anchor(CFrame.new(path[1]), time + hold + 0.8)
+	local function tangent(i: number): Vector3
+		return (path[math.min(n, i + 1)] - path[math.max(1, i - 1)]) / 2
+	end
+	local last: Attachment? = nil
+	for i, p in ipairs(path) do
+		local a = at(body)
+		a.CFrame = xAlong(p - path[1], tangent(i))
+		local previous = last
+		last = a
+		if i > 1 and previous then
+			task.delay((i - 2) * stepTime, function()
+				tween(head, stepTime, { CFrame = CFrame.lookAt(p, p + tangent(i)) }, Enum.EasingStyle.Linear)
+				local w0 = width * math.min(1, 0.35 + (i - 1) / n)
+				local w1 = width * math.min(1, 0.35 + i / n)
+				for order, layer in ipairs({ { 1.45, ink(c), 0.1 }, { 1.1, c, 0 }, { 0.6, hot, 0 }, { 0.22, core(hot), 0 } }) do
+					local k = layer[1] :: number
+					local e = beam(body, previous, a, ColorSequence.new(layer[2] :: Color3), 0, 0, NumberSequence.new(layer[3] :: number))
+					e.CurveSize0, e.CurveSize1 = tangent(i - 1).Magnitude / 3, tangent(i).Magnitude / 3
+					e.Segments, e.ZOffset = 6, order * 0.1
+					tween(e, stepTime * 2, { Width0 = w0 * k, Width1 = w1 * k })
+					task.delay(hold, function()
+						tween(e, 0.35, { Width0 = 0, Width1 = 0 })
+					end)
+				end
+				if i % 2 == 0 then -- barbatanas de fogo nas costas
+					local back = -tangent(i).Unit
+					tongue(p, width * 1.5, (back + Vector3.new(0, 0.3, 0)) * width * 1.3, c, hot, width * 0.7, 0.5)
+				end
+			end)
+		end
+	end
+end
+
+-- Falcão de ki: as asas se abrem enquanto voa
+local function falcon(from: CFrame, distance: number, time: number, k: number, c: Color3, hold: number)
+	local V = Vector3.new
+	local host = anchor(from, time + hold + 0.4)
+	local gone = time + hold
+	spike(host, V(0, 0, 1.4) * k, V(0, 0, -3) * k, 1.6 * k, c, nil, gone, 1.2) -- cabeça e bico
+	spike(host, V(0, 0, -0.6) * k, V(0, -0.2, 4.6) * k, 1.5 * k, c, nil, gone, 0.6) -- corpo
+	for sx = -1, 1, 2 do
+		spike(host, V(sx * 0.35, 0.35, -1) * k, V(sx * 0.2, 0.25, -1.9) * k, 0.3 * k, WHITE, nil, gone, 2.4) -- olho
+		spike(host, V(0, 0, 3.4) * k, V(sx * 1.4, 0, 6.6) * k, 0.8 * k, c, nil, gone, 0.4) -- cauda
+		for i = 0, 5 do -- penas
+			local spread = i / 5
+			local open = V(sx * (5.6 - spread * 3.2), 6.2 - spread * 5.4, 1.2 + spread * 4) * k
+			for _, b in ipairs(spike(host, V(sx * (0.3 + spread * 1.3), 0.2 + spread * 0.7, -0.5) * k, open, (1 - spread * 0.25) * k, c, V(sx * 0.7, 0.2, -0.5) * k, gone, 0.8 - spread * 0.4)) do
+				local tip = b.Attachment1 :: Attachment
+				tip.Position = open * 0.65
+				tween(tip, time * 0.7, { Position = open }, Enum.EasingStyle.Back)
+			end
+		end
+	end
+	tween(host, time, { CFrame = from * CFrame.new(0, 0, -distance) }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+end
+
+-- Katana gigante que cai do céu e fica cravada no chão
+local function katana(ground: Vector3, height: number, c: Color3, second: Color3, fall: number, hold: number, yaw: number)
+	local V = Vector3.new
+	local stuck = CFrame.new(ground) * CFrame.Angles(0, yaw, 0) * CFrame.Angles(0, 0, 0.12)
+	local host = anchor(stuck + V(0, height * 1.6, 0), fall + hold + 0.5)
+	local gone = fall + hold
+	-- lâmina e cabo têm a mesma largura do começo ao fim; só a ponta afina
+	for _, piece in ipairs({ { 0.72, 0.16, 0.05, second, 1 }, { 0.74, 0.98, 0.034, c, 0.8 } }) do
+		for _, e in ipairs(spike(host, V(0, height * (piece[1] :: number), 0), V(0, height * (piece[2] :: number), 0), height * (piece[3] :: number), piece[4] :: Color3, nil, gone, piece[5] :: number)) do
+			e.Width1 = e.Width0
+			task.delay(gone, function()
+				tween(e, 0.3, { Width1 = 0 })
+			end)
+		end
+	end
+	spike(host, V(0, height * 0.165, 0), V(height * 0.02, -height * 0.05, 0), height * 0.05, second, nil, gone, 1)
+	for sx = -1, 1, 2 do -- guarda
+		spike(host, V(0, height * 0.72, 0), V(sx * height * 0.1, height * 0.73, 0), height * 0.045, c, nil, gone, 1.6)
+		spike(host, V(0, height * 0.72, 0), V(0, height * 0.73, sx * height * 0.1), height * 0.045, c, nil, gone, 1.6)
+	end
+	tween(host, fall, { CFrame = stuck }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+end
+
+-- Garras demoníacas: saem do chão em roda e fecham para dentro
+local function claws(ground: Vector3, radius: number, height: number, count: number, c: Color3, hot: Color3, life: number)
+	for i = 1, count do
+		local a = i / count * math.pi * 2 + 0.3
+		local out = Vector3.new(math.cos(a), 0, math.sin(a))
+		local host = anchor(CFrame.new(ground + out * radius - Vector3.new(0, height, 0)), life + 0.4)
+		spike(host, Vector3.new(0, -1, 0), Vector3.new(0, height, 0) - out * radius * 0.62, height * 0.3, if i % 2 == 0 then hot else c, out * height * 0.32, life, 0.6)
+		tween(host, 0.22, { CFrame = CFrame.new(ground + out * radius) }, Enum.EasingStyle.Back)
+		task.delay(life * 0.55, function() -- fecham
+			tween(host, 0.18, { CFrame = CFrame.new(ground + out * radius * 0.72) * CFrame.fromAxisAngle(Vector3.new(-out.Z, 0, out.X), 0.35) }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+		end)
+	end
+end
+
+-- Meteoro em chamas caindo de `from` até `to`
+local function meteor(from: Vector3, to: Vector3, size: number, c: Color3, hot: Color3, time: number)
+	local cf = CFrame.lookAt(from, to)
+	local rock = solid(Enum.PartType.Ball, Enum.Material.Slate, Color3.fromRGB(58, 26, 30), Vector3.one * size, cf, time + 0.05)
+	local host = anchor(cf, time + 0.35)
+	for i = 0, 9 do -- cauda de fogo
+		local a = i / 10 * math.pi * 2
+		local side = Vector3.new(math.cos(a), math.sin(a), 0) * size
+		spike(host, side * 0.3 + Vector3.new(0, 0, -size * 0.2), side * (0.5 + (i % 3) * 0.25) + Vector3.new(0, 0, size * (2.4 + (i % 4) * 0.7)), size * 0.75, if i % 3 == 0 then hot else c, side * 0.25, time, if i % 2 == 0 then -0.5 else 0.5)
+	end
+	spike(host, Vector3.new(0, 0, -size * 0.3), Vector3.new(0, 0, size * 5), size * 1.3, hot, nil, time, -0.8)
+	halo(host, CFrame.new(0, 0, -size * 0.35) * CFrame.Angles(math.rad(90), 0, 0), hot, size * 0.75, size * 0.07)
+	light(host, c, 60, time + 0.3)
+	local fall = to - from
+	tween(rock, time, { CFrame = cf * CFrame.Angles(2, 1, 0) + fall }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+	tween(host, time, { CFrame = cf + fall }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+end
+
+-- Galáxia: braços em espiral que giram em volta do centro
+local function galaxy(center: Vector3, radius: number, c: Color3, second: Color3, life: number, tilt: CFrame)
+	local base = CFrame.new(center) * tilt
+	local host = anchor(base, life + 0.4)
+	for arm = 0, 3 do
+		local color = if arm % 2 == 0 then c else second
+		local points = {}
+		for i = 0, 4 do
+			local t = i / 4
+			local a = arm * math.pi / 2 + t * 2.7
+			local p = Vector3.new(math.cos(a), 0, math.sin(a)) * radius * (0.14 + t * 0.86)
+			local outward = Vector3.new(math.cos(a), 0, math.sin(a)) * 0.86 * radius + Vector3.new(-math.sin(a), 0, math.cos(a)) * 2.7 * radius * (0.14 + t * 0.86)
+			local att = at(host)
+			att.CFrame = xAlong(p, outward)
+			points[i + 1] = { att, outward.Magnitude / 12 } :: any
+		end
+		for i = 1, 4 do
+			local w0, w1 = radius * 0.2 * (1 - (i - 1) / 4), radius * 0.2 * (1 - i / 4)
+			for order, layer in ipairs({ { 1.9, color, 0.6 }, { 1.2, ink(color), 0.15 }, { 0.85, color, 0 }, { 0.3, core(color), 0 } }) do
+				local k = layer[1] :: number
+				local e = beam(host, points[i][1], points[i + 1][1], ColorSequence.new(layer[2] :: Color3), 0, 0, NumberSequence.new(layer[3] :: number))
+				e.CurveSize0, e.CurveSize1, e.Segments, e.ZOffset = points[i][2], points[i + 1][2], 8, order * 0.08 - 0.5
+				tween(e, 0.25, { Width0 = w0 * k, Width1 = w1 * k })
+				task.delay(life, function()
+					tween(e, 0.3, { Width0 = 0, Width1 = 0 })
+				end)
+			end
+		end
+	end
+	emitter(at(host), TEX.star, core(second), { Lifetime = NumberRange.new(life * 0.6, life), Speed = NumberRange.new(radius * 0.6, radius * 2), Drag = 3, SpreadAngle = Vector2.new(6, 180),
+		EmissionDirection = Enum.NormalId.Front, Size = seq(0, 0, 0.2, radius * 0.07, 1, 0), RotSpeed = NumberRange.new(-120, 120), Transparency = seq(0, 0, 1, 0.3), Brightness = 3 }):Emit(40)
+	tween(host, life + 0.3, { CFrame = base * CFrame.Angles(0, -3, 0) }, Enum.EasingStyle.Sine)
+end
+
+-- Círculos mágicos empilhados no céu, por onde o raio desce
+local function skySigils(ground: Vector3, c: Color3, second: Color3, radius: number, life: number)
+	for i = 0, 2 do
+		task.delay(i * 0.06, function()
+			sigil(ground + Vector3.new(0, 44 - i * 11, 0), if i == 1 then second else c, if i == 1 then c else second, radius * (1 - i * 0.24), life - i * 0.06)
+		end)
+	end
+end
+
+-- Resto de calor: brasas e fumaça fina que sobem do lugar do golpe
+local function afterglow(ground: Vector3, radius: number, c: Color3, hot: Color3)
+	local a = at(anchor(CFrame.new(ground + Vector3.new(0, 0.5, 0)), 3))
+	local flat = { SpreadAngle = Vector2.new(0, 180), EmissionDirection = Enum.NormalId.Front, Drag = 2.5 }
+	for order, spec in ipairs({ { TEX.star, hot, 26, 0.75, 9 }, { TEX.smoke, ink(c), 8, radius * 0.3, 4 } }) do
+		local e = emitter(a, spec[1] :: string, spec[2] :: Color3, flat)
+		local size = spec[4] :: number
+		e.Lifetime, e.Speed = NumberRange.new(1.2, 2.3), NumberRange.new(radius * 0.4, radius * 2.4)
+		e.Acceleration = Vector3.new(0, spec[5] :: number, 0)
+		e.Size = if order == 1 then seq(0, size, 0.7, size * 0.7, 1, 0) else seq(0, size * 0.4, 1, size * 1.5)
+		e.Transparency = if order == 1 then seq(0, 0, 1, 0.3) else seq(0, 1, 0.25, 0.6, 1, 1)
+		e.Brightness = if order == 1 then 3 else 1
+		e:Emit(spec[3] :: number)
+	end
+end
+
+--------------------------------------------------------------------------------
 -- SKILLS (E)
 --------------------------------------------------------------------------------
 type Power = GameConfig.Power
@@ -551,12 +770,22 @@ SKILL.AuraIniciante = function(pos, ground, power)
 		end)
 	end
 	rocks(ground, R * 0.5, 8, 1.1)
+	falcon(CFrame.lookAt(pos, pos + Vector3.new(0, 1, 0.35)), 17, 0.5, 2, c, 0.1) -- o falcão sobe do centro
 end
 
 -- Labareda Azul: duas rodas de chamas que se abrem e uma fogueira no meio
 SKILL.ChamaAzul = function(pos, ground, power)
 	local R, c, hot = power.SkillRadius, power.AuraColor, power.SecondaryColor
 	flash(pos, c, 5)
+	for k = 0, 1 do -- dois dragões sobem em espiral
+		local path = {}
+		for i = 0, 11 do
+			local a = k * math.pi + i * 0.62
+			local r = R * (0.62 - i * 0.022)
+			path[i + 1] = ground + Vector3.new(math.cos(a) * r, 1 + i * 1.9, math.sin(a) * r)
+		end
+		serpent(path, 0.5, 2.4, 1.25, if k == 0 then c else hot, if k == 0 then hot else core(hot), 0.4)
+	end
 	fireRing(ground, R * 0.3, 7, 13, c, hot, 0.95)
 	task.delay(0.08, function()
 		fireRing(ground, R * 0.62, 11, 9.5, c, hot, 0.85)
@@ -573,6 +802,7 @@ end
 -- Trovão Violeta: um raio enorme no centro, outros em volta e eletricidade correndo pelo chão
 SKILL.RelampagoRoxo = function(pos, ground, power)
 	local R, c, gold = power.SkillRadius, power.AuraColor, power.SecondaryColor
+	skySigils(ground, c, gold, R * 0.8, 0.8)
 	bolt(ground + Vector3.new(4, 46, 3), ground, c, 1.3, 0.5, 4)
 	flash(ground + Vector3.new(0, 1.5, 0), c, 7)
 	burst(ground + Vector3.new(0, 0.6, 0), gold, 12, R * 0.8, 1.2, 0.45, 0.02)
@@ -599,6 +829,16 @@ SKILL.InstintoSuperior = function(pos, ground, power)
 			cutLine(Vector3.new(center.X, math.max(center.Y, ground.Y + 1), center.Z), (randomDir() * Vector3.new(1, 0.55, 1)).Unit, R * (1 + math.random() * 0.8), 0.5, i % 3 == 0 and second or c, 0.4)
 		end)
 	end
+	for i = 1, 6 do -- katanas caem em volta
+		task.delay(0.1 + i * 0.035, function()
+			local a = i / 6 * math.pi * 2
+			local foot = ground + Vector3.new(math.cos(a), 0, math.sin(a)) * R * 0.8
+			katana(foot, 11, c, second, 0.14, 0.55, -a)
+			task.delay(0.14, function()
+				burst(foot, second, 5, 3.5, 0.45, 0.3, 0.05)
+			end)
+		end)
+	end
 	task.delay(0.36, function()
 		for i = 0, 2 do
 			slash(CFrame.new(pos) * CFrame.Angles(0.12, i * math.pi * 2 / 3, 0.1), i == 1 and second or c, R * 0.85, 2.2, 0.5)
@@ -616,6 +856,7 @@ SKILL.EnergiaDestruidora = function(pos, ground, power)
 	dome(pos, c, R * 1.05, 0.6)
 	burst(ground + Vector3.new(0, 1, 0), c, 20, R * 1.2, 3, 0.75, 0.05)
 	burst(ground + Vector3.new(0, 1, 0), hot, 10, R * 0.75, 1.8, 0.6, 0.3)
+	claws(ground, R * 0.95, 17, 7, c, hot, 0.75)
 	fireRing(ground, R * 0.4, 9, 13, c, hot, 0.9)
 	cracks(ground, R, hot, 10, 1.4)
 	rocks(ground, R * 0.5, 10, 1.8)
@@ -653,6 +894,7 @@ end
 SKILL.VazioCeleste = function(pos, ground, power)
 	local R, c, second = power.SkillRadius, power.AuraColor, power.SecondaryColor
 	local center = pos + Vector3.new(0, 7, 0)
+	galaxy(center, R * 0.95, c, second, 0.75, CFrame.Angles(0.28, 0, 0.14))
 	collapse(center, power, 7, 0.55)
 	task.delay(0.57, function()
 		flash(center, c, 9)
@@ -737,6 +979,7 @@ end
 ULTIMATE.AuraIniciante = function(s)
 	ray(s, { { 2.1, s.second, 0.75 }, { 1.6, ink(s.second), 0.15 }, { 1.4, s.second, 0 }, { 0.95, s.second:Lerp(WHITE, 0.45), 0 }, { 0.5, core(s.second), 0 }, { 1.5, s.second, 0, TEX.energy } }, 0.5)
 	helix(s, s.W * 0.95, 0.45, 0.7)
+	falcon(s.face + Vector3.new(0, s.W * 0.75, 0), s.L, 0.34, s.W * 0.26, s.second, 0.3) -- falcão de ki abre caminho
 	burst(s.start, s.second, 10, s.W * 1.3, 1.1, 0.5, -0.9)
 	along(s, 13, 0.14, function(d)
 		crossRing(s, d, s.second, s.W * 0.4, s.W * 1.5, 0.45, 0.3)
@@ -754,7 +997,18 @@ end
 -- Inferno Cerúleo: uma serpente de chamas corre pelo chão e termina num tornado de fogo
 ULTIMATE.ChamaAzul = function(s)
 	burst(s.start, s.c, 10, s.W * 1.2, 1.2, 0.45, -0.6)
-	along(s, 2.6, 0.32, function(d, i)
+	local path = {}
+	for i = 0, 13 do -- corre ondulando pelo caminho
+		local t = i / 13
+		local wave = math.sin(t * 7)
+		path[i + 1] = s.start + s.dir * s.L * t + s.side * wave * s.W * 0.55 + Vector3.new(0, 3 + math.cos(t * 9) * 2.5, 0)
+	end
+	for i = 1, 10 do -- e sobe enrolado no tornado
+		local a = i * 0.75
+		path[14 + i] = s.start + s.dir * s.L + (s.dir * math.cos(a) + s.side * math.sin(a)) * s.W * 0.85 + Vector3.new(0, 3 + i * 3.1, 0)
+	end
+	serpent(path, 0.62, s.W * 0.42, s.W * 0.24, s.c, s.second, 0.5)
+	along(s, 4.2, 0.32, function(d, i)
 		local wave = math.sin(d * 0.22)
 		local spot = s.ground + s.dir * d + s.side * wave * s.W * 0.4
 		local h = 9 + math.abs(math.cos(i * 1.7)) * 7
@@ -804,6 +1058,7 @@ ULTIMATE.RelampagoRoxo = function(s)
 		end
 	end
 	halo(host, CFrame.Angles(math.rad(90), 0, 0), s.second, s.W * 0.9, 0.4)
+	skySigils(s.ground + s.dir * s.L, s.c, s.second, s.W * 2.2, 1.15)
 	tween(host, FLY, { CFrame = s.face * CFrame.new(0, 0, -s.L) }, Enum.EasingStyle.Linear)
 	along(s, 8, FLY, function(d, i)
 		local spot = s.ground + s.dir * d
@@ -852,7 +1107,14 @@ ULTIMATE.InstintoSuperior = function(s)
 		along(s, 4.5, 0.2, function(d, i)
 			cutLine(s.start + s.dir * d + Vector3.new(0, math.random() * 4 - 1, 0), (s.side * (i % 2 == 0 and 1 or -1) + Vector3.new(0, 0.5 + math.random(), 0) + s.dir * (math.random() - 0.5)).Unit, s.W * 3, 0.9, i % 3 == 0 and s.second or s.c, 0.45)
 		end)
+		local base = s.ground + s.dir * s.L
+		katana(base, 46, s.c, s.second, 0.2, 0.75, math.atan2(-s.dir.Z, s.dir.X) + math.rad(90))
 		task.delay(0.2, function()
+			burst(base + Vector3.new(0, 0.6, 0), s.second, 16, s.W * 2.2, 1.5, 0.6, 0.03)
+			groundRing(base, s.c, s.W * 2.4, 0.6, 0.8)
+			cracks(base, s.W * 1.8, s.second, 9, 1.3)
+			rocks(base, s.W * 0.7, 9, 1.7)
+			puffs(base, s.W * 1.4, s.W * 0.5, core(s.second), s.second, 9, 0.7)
 			flash(s.tip, s.second, s.W * 0.8)
 			dome(s.tip, s.second, s.W * 1.8, 0.45)
 			for i = 0, 2 do
@@ -865,6 +1127,7 @@ end
 -- Ruptura Carmesim: o chão explode em sequência até uma erupção no fim
 ULTIMATE.EnergiaDestruidora = function(s)
 	burst(s.start, s.c, 12, s.W * 1.1, 1.5, 0.5, -0.5)
+	meteor(s.ground + s.dir * (s.L - 34) + Vector3.new(0, 62, 0), s.ground + s.dir * s.L, s.W * 1.25, s.c, s.second, 0.42)
 	along(s, 9.5, 0.4, function(d, i)
 		local spot = s.ground + s.dir * d
 		local grow = 0.6 + 0.6 * d / s.L
@@ -883,6 +1146,7 @@ ULTIMATE.EnergiaDestruidora = function(s)
 		flash(s.tip, s.c, s.W * 1.3)
 		dome(base, s.c, s.W * 2.4, 0.65)
 		pillar(base, s.c, s.second, s.W * 0.8, 55)
+		claws(base, s.W * 1.9, 24, 8, s.c, s.second, 0.85)
 		burst(base + Vector3.new(0, 1, 0), s.c, 20, s.W * 2.8, 3.2, 0.85, 0.05)
 		fireRing(base, s.W * 0.8, 10, 15, s.c, s.second, 1)
 		embers(s.tip, s.second, 70, 75, 0)
@@ -904,6 +1168,7 @@ ULTIMATE.VazioCeleste = function(s)
 		dust(s.ground + s.dir * d, s.W * 0.6, DUST)
 	end)
 	collapse(s.tip, s.power, s.W * 1.1, 0.75)
+	galaxy(s.tip, s.W * 2.3, s.c, s.second, 0.95, CFrame.Angles(0.3, 0, 0.18))
 	task.delay(0.77, function()
 		flash(s.tip, s.c, s.W * 1.1)
 		dome(s.tip, s.second, s.W * 2.4, 0.7)
@@ -972,6 +1237,7 @@ function Vfx.skill(original: Power, pos: Vector3)
 	sigil(ground, power.AuraColor, power.SecondaryColor, power.SkillRadius * 0.72, 0.8)
 	local style = SKILL[power.Id] or SKILL.AuraIniciante
 	style(pos, ground, power)
+	task.delay(0.35, afterglow, ground, power.SkillRadius * 0.8, power.AuraColor, power.SecondaryColor)
 end
 
 -- Golpe Final: 0,25 s de carga (igual para todos) e depois a forma de cada poder
@@ -999,6 +1265,7 @@ function Vfx.ultimate(original: Power, origin: Vector3, dir: Vector3)
 		flash(start, power.AuraColor, W * 0.5)
 		local style = ULTIMATE[power.Id] or ULTIMATE.AuraIniciante
 		style(shot)
+		task.delay(0.6, afterglow, shot.ground + dir * L, W * 1.8, shot.c, shot.second)
 	end)
 end
 
@@ -1020,6 +1287,8 @@ function Vfx.awaken(original: Power, pos: Vector3)
 	puffs(ground, 11, 4.5, power.SecondaryColor, power.AuraColor, 12, 0.9)
 	burst(ground + Vector3.new(0, 1, 0), power.AuraColor, 16, 17, 1.8, 0.8, 0.05)
 	fireRing(ground, 6, 9, 10, power.AuraColor, power.SecondaryColor, 1.1)
+	skySigils(ground, power.AuraColor, power.SecondaryColor, 15, 1.2)
+	afterglow(ground, 14, power.AuraColor, power.SecondaryColor)
 	for i = 1, 5 do
 		task.delay(i * 0.08, function()
 			bolt(pos + Vector3.new(0, 20, 0), around(ground, 12), power.SecondaryColor, 0.3, 0.35, 1)
@@ -1065,6 +1334,8 @@ function Vfx.bossSlam(ground: Vector3, radius: number)
 	burst(ground + Vector3.new(0, 1, 0), red, 18, radius * 0.8, 2.6, 0.7, 0.05)
 	scorch(ground, radius * 0.7, 2.2)
 	puffs(ground, radius * 0.75, radius * 0.26, orange, red, 14, 0.85)
+	claws(ground, radius * 0.75, 20, 9, red, orange, 0.8)
+	afterglow(ground, radius * 0.8, red, orange)
 	rocks(ground, radius * 0.4, 10, 2.5)
 	rocks(ground, radius * 0.8, 18, 3.5)
 	embers(ground + Vector3.new(0, 2, 0), orange, 60, 70, -10)

@@ -33,7 +33,7 @@ local function frames(n)
 	SIM.frames(n)
 end
 for _, s in ipairs(GAME.client) do
-	if s.Name == "ClientController" then
+	if s.Name == "ClientController" or s.Name == "SceneryLife" then
 		SIM.runScript(s)
 	end
 end
@@ -436,10 +436,16 @@ local function jstr(s)
 	s = s:gsub("\\", "\\\\"):gsub('"', '\\"'):gsub("\n", "\\n")
 	return '"' .. s .. '"'
 end
+local Scenery = require(RS.Modules.Scenery)
+local moods = {}
+for i, island in ipairs(GameConfig.Islands) do
+	local m = Scenery.Moods[island.Id]
+	moods[i] = string.format('{"haze":%s,"decay":%s,"shade":%s,"tint":%s,"clock":%s}', c3(m.Haze), c3(m.Decay), c3(m.Shade), c3(m.Tint), num(m.Clock))
+end
 local showcase = false -- vitrine dos efeitos: sem inimigos nem jogador
 local function exportScene(name)
 	local parts, boards, fx = {}, {}, {}
-	for _, root in ipairs({ workspace.Islands, showcase and Instance.new("Folder") or workspace.Enemies, workspace:FindFirstChild("LocalFx"), workspace:FindFirstChild("BossFx") }) do
+	for _, root in ipairs({ workspace.Islands, showcase and Instance.new("Folder") or workspace.Enemies, workspace:FindFirstChild("LocalFx"), workspace:FindFirstChild("SceneryLife"), workspace:FindFirstChild("BossFx") }) do
 		for _, dsc in ipairs(root and root:GetDescendants() or {}) do
 			-- luzes, fogo e emissores (o three.js desenha pontos de luz e nuvens de partículas aproximadas)
 			local host = dsc.Parent
@@ -464,7 +470,7 @@ local function exportScene(name)
 			end
 			local tree = (showcase or name:sub(1, 4) == "inf_") and dsc.Parent and string.find(dsc.Parent.Name, "Tree") -- na vitrine, nada tampa a câmera
 			if dsc:IsA("BasePart") and (dsc.Transparency or 0) < 1 and (dsc.LocalTransparencyModifier or 0) < 1 and not tree
-				and (name == "mapa" or dsc.Size.Magnitude > 60 or (dsc.Position - lp.Character.HumanoidRootPart.Position).Magnitude < 260) then -- longe: só o que é grande
+				and (name == "mapa" or dsc.Name == "CloudPuff" or dsc.Size.Magnitude > 60 or (dsc.Position - lp.Character.HumanoidRootPart.Position).Magnitude < 260) then -- longe: só o que é grande
 				table.insert(parts, partJson(dsc))
 			elseif dsc.ClassName == "BillboardGui" and dsc.Enabled ~= false then
 				local adornee = dsc.Adornee or dsc.Parent
@@ -509,9 +515,9 @@ local function exportScene(name)
 	local auraColor = GameConfig.getPower(d.EquippedPower).AuraColor
 	local rp = char.HumanoidRootPart.Position
 	local awakened = lp:GetAttribute("Awakened") == true
-	print(string.format('SCENE %s {"player":{"p":[%s,%s,%s],"aura":%s,"awake":%s,"hide":%s},"parts":[%s],"boards":[%s],"fx":[%s],"vfx":[%s]}', name, num(rp.X), num(rp.Y), num(rp.Z), c3(auraColor),
+	print(string.format('SCENE %s {"player":{"p":[%s,%s,%s],"aura":%s,"awake":%s,"hide":%s},"parts":[%s],"boards":[%s],"fx":[%s],"vfx":[%s],"moods":[%s]}', name, num(rp.X), num(rp.Y), num(rp.Z), c3(auraColor),
 		tostring(awakened), tostring(showcase), table.concat(parts, ","), table.concat(boards, ","), table.concat(fx, ","),
-		table.concat(SIM.exportFx({ workspace:FindFirstChild("LocalFx") or Instance.new("Folder"), showcase and Instance.new("Folder") or char }), ",")))
+		table.concat(SIM.exportFx({ workspace:FindFirstChild("LocalFx") or Instance.new("Folder"), showcase and Instance.new("Folder") or char }), ","), table.concat(moods, ",")))
 end
 
 -- 1) luta: golpe + Skill no meio da onda de choque
@@ -599,7 +605,7 @@ for _, p in ipairs(GameConfig.Powers) do
 	Vfx.ultimate(p, here, Vector3.new(1, 0, 0))
 	frames(({ VazioCeleste = 38, ChamaAzul = 34 })[p.Id] or 27)
 	exportScene("raio_" .. p.Id)
-	frames(({ VazioCeleste = 33, InstintoSuperior = 30, EnergiaDestruidora = 22 })[p.Id] or 14)
+	frames(({ VazioCeleste = 33, InstintoSuperior = 41, EnergiaDestruidora = 22 })[p.Id] or 14)
 	exportScene("raiob_" .. p.Id)
 	frames(200)
 end

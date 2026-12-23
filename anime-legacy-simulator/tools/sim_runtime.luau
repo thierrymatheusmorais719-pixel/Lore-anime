@@ -289,6 +289,12 @@ local function service(cls)
 end
 workspace = Instance.new("Workspace")
 workspace.Name = "Workspace"
+function workspace.BulkMoveTo(_, parts, cframes)
+	assert(#parts == #cframes, "BulkMoveTo: listas de tamanhos diferentes")
+	for i, p in ipairs(parts) do
+		p.CFrame = cframes[i]
+	end
+end
 local terrain = Instance.new("Terrain")
 terrain.Name = "Terrain"
 terrain.Parent = workspace

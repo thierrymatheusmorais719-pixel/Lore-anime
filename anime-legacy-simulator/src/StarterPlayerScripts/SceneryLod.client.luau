@@ -14,6 +14,12 @@ if not islands then
 	return
 end
 
+-- o SceneryLife precisa ver o mapa inteiro antes de algo ser escondido (sem ele, segue depois de 15 s)
+local limit = os.clock() + 15
+while not islands:GetAttribute("SceneryReady") and os.clock() < limit do
+	task.wait(0.2)
+end
+
 type Entry = { inst: Instance, home: Instance }
 
 local function isSmall(inst: Instance, limit: number): boolean
