@@ -26,7 +26,7 @@ Sistemas de combate (tudo decidido no servidor):
 > conferido fora do Roblox de três jeitos:
 > - o analisador oficial do Luau;
 > - uma checagem de nomes de classes, propriedades e Enums contra o dump oficial da API do Roblox;
-> - 648 checagens (jogo, mapas, mar, animais, Kraken, barcos, clima, bandidos, menu ADM, carros, skins e poderes especiais), rodando os scripts reais num simulador (veja "Testes fora do Studio").
+> - 651 checagens (jogo, mapas, mar, animais, Kraken, barcos, clima, bandidos, menu ADM, carros, skins e poderes especiais), rodando os scripts reais num simulador (veja "Testes fora do Studio").
 >
 > As imagens em [`preview/`](preview) foram geradas por esse simulador e desenhadas com three.js. **Não são
 > capturas do Roblox:** a luz, os materiais e o avatar são aproximações. Os personagens aparecem nelas
@@ -83,7 +83,7 @@ ReplicatedStorage
 │   ├── SeaWaves                 (ModuleScript — a conta das ondas: tamanho, direção e calmaria perto da costa)
 │   ├── SeaLifeConfig            (ModuleScript — animais, tubarões e Kraken: tamanho, quantidade, lugares e golpes)
 │   ├── SeaMesh                  (ModuleScript — lê as malhas pintadas dos animais)
-│   ├── SeaMeshes                (Folder — as malhas: Kraken1, Kraken2, Tubarao1, Polvo1, Baleia1, Baleia2, Tartaruga1, Tartaruga2, Palhaco1, Cirurgiao1)
+│   ├── SeaMeshes                (Folder — as malhas: Kraken1, Kraken2, Tubarao1, Tubarao2, Polvo1, Polvo2, Baleia1, Baleia2, Tartaruga1 a Tartaruga4, Palhaco1, Cirurgiao1)
 │   ├── SeaPose                  (ModuleScript — o nado de cada bicho e os tentáculos)
 │   ├── SeaSplash                (ModuleScript — água espirrada)
 │   ├── FantasyUi                (ModuleScript — o estilo de fantasia da interface: cores, letras, molduras e pedras)
@@ -417,7 +417,11 @@ calma. Todos os jogadores veem a mesma onda no mesmo lugar, e o barco acompanha 
 |---|---|---|
 | ![](preview/84_tartaruga.png) | ![](preview/85_polvo.png) | ![](preview/86_baleia.png) |
 
+![Os seis modelos de perto, no Blender](preview/89_animais_detalhe.png)
+
 - Peixes, tartaruga, polvo e baleia são mansos. Cada jogador vê os seus, em volta da câmera.
+- Cada animal é uma malha pintada: de 5 a 8 mil triângulos nos peixes e de 20 a 41 mil nos grandes.
+- O tubarão tem mandíbula própria, com dentes e língua: fica entreaberta e abre toda na mordida.
 - **Tubarão** (3.000 de vida): ronda 14 pontos do mar e persegue quem estiver **nadando**. Não ataca quem está no barco.
 - A água é escura por cima: você vê barbatanas, saltos e mergulhos. Para ver tudo, mergulhe.
 - O mar aberto tem 30 studs de fundura e areia no fundo.

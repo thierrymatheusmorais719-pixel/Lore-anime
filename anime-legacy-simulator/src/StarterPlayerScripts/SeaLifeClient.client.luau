@@ -111,7 +111,7 @@ local function moveTurtle(herd: Herd, dt: number, now: number)
 	herd.clock += dt
 	local cycle = herd.clock % 34 -- boia bastante tempo e dá um mergulho curto
 	local dive = math.sin(math.clamp((cycle - 24) / 10, 0, 1) * math.pi)
-	local y = -0.4 - dive * 9
+	local y = 0.4 - dive * 9.8
 	local pitch = -math.cos(math.clamp((cycle - 24) / 10, 0, 1) * math.pi) * dive * 0.5
 	local x, z = herd.at.X, herd.at.Z
 	local h, tiltX, tiltZ = 0, 0, 0
@@ -235,7 +235,11 @@ local function moveShark(model: Model, root: BasePart, eye: Vector3, dt: number,
 	-- a barbatana corta a superfície; no bote ele salta com a boca para cima
 	local y = surfaceAt(p.X, p.Z, now) - (if chase then 3.6 else 4.6) * size + k * 7 - view.sink * 5
 	local cf = CFrame.new(p.X, y, p.Z) * view.cf.Rotation * CFrame.Angles(k * 0.55, 0, math.min(view.sink * 1.6, math.pi)) * CFrame.new(0, 0, -k * 6)
-	SeaPose.swim(view.rig :: SeaPose.Rig, cf, now, if not alive then 0 elseif chase then 1.1 else 0.35)
+	local rig = view.rig :: SeaPose.Rig
+	-- a boca escancara no começo do bote, fecha no fim dele e fica entreaberta na perseguição
+	local open = if not alive then 0.25 elseif view.lunge > 0 then math.sin(math.min(1, (view.lunge / 0.7) ^ 1.6 * 1.25) * math.pi / 2) else if chase then 0.3 else 0
+	rig.Bite += (open - rig.Bite) * math.min(1, dt * 16)
+	SeaPose.swim(rig, cf, now, if not alive then 0 elseif chase then 1.1 else 0.35)
 end
 
 --------------------------------------------------------------------------------

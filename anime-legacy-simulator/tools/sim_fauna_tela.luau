@@ -85,6 +85,36 @@ do
 	camera.CFrame = CFrame.new(V(-3900, WATER + 20, -3900))
 	SIM.frames(12, 0.1)
 	check(#workspace.SeaLife:GetDescendants() < count + 40, "bichos que ficaram longe somem", #workspace.SeaLife:GetDescendants())
+	-- mandíbula do tubarão: peça própria, abre no bote e fecha depois
+	local at = V(-3900, WATER, -3960)
+	local shark = make("Model", "Tubarao", enemies)
+	local body = make("Part", "HumanoidRootPart", shark)
+	body.CFrame = CFrame.new(at)
+	shark.PrimaryPart = body
+	shark:SetAttribute("EnemyId", "Tubarao")
+	shark:SetAttribute("Alive", true)
+	shark:SetAttribute("Bites", 0)
+	SIM.frames(20, 0.05)
+	local function jaw()
+		for _, d in ipairs(workspace.SeaLife:GetDescendants()) do
+			if d.Name == "Jaw" then
+				local head = d.Parent:FindFirstChild("Body")
+				return math.deg(math.asin(math.clamp(-head.CFrame:VectorToObjectSpace(d.CFrame.LookVector).Y, -1, 1)))
+			end
+		end
+		return nil
+	end
+	local rest = jaw()
+	check(rest and rest > 2 and rest < 12, "o tubarão tem a parte de baixo da boca, entreaberta", rest and string.format("%.0f graus", rest))
+	shark:SetAttribute("Bites", 1)
+	local widest = 0
+	for _ = 1, 16 do
+		SIM.frames(1, 0.05)
+		widest = math.max(widest, jaw() or 0)
+	end
+	check(widest > 25, "a boca escancara na mordida", string.format("%.0f graus", widest))
+	SIM.frames(20, 0.05)
+	check((jaw() or 99) < 12, "e fecha depois", string.format("%.0f graus", jaw() or 99))
 	-- menu de barcos
 	local pg = p.PlayerGui
 	local menu = pg.BoatMenuHUD.BoatMenu

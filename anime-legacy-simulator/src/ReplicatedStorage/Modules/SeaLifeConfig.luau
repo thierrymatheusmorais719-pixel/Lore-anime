@@ -35,7 +35,7 @@ SeaLifeConfig.Forget = 1.5 -- o animal some quando fica a mais de Far * Forget d
 -- tubarões: inimigos de verdade (o servidor manda); nadam em volta de um ponto e perseguem quem estiver nadando
 SeaLifeConfig.Shark = {
 	Size = 0.85,
-	Joints = { Tail = V(0, 0.3, 6.2) },
+	Joints = { Tail = V(0, 0.3, 6.2), Jaw = V(0, -1.15, -8.1) },
 	Patrol = 70, -- raio da ronda
 	PatrolSpeed = 15,
 	ChaseSpeed = 25, -- mais rápido que nadar; mais lento que barco

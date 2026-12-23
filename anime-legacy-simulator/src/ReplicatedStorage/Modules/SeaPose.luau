@@ -22,6 +22,7 @@ export type Rig = {
 	Seed: number,
 	Arms: { { cf: CFrame, first: number } }?, -- primeira peça de cada braço
 	Steps: { CFrame }?, -- distância até a próxima junta
+	Bite: number, -- 0 = boca quase fechada, 1 = escancarada (tubarão)
 }
 
 local moveParts: { BasePart }, moveFrames: { CFrame } = {}, {}
@@ -37,7 +38,7 @@ function SeaPose.flush()
 	end
 end
 
-local OCTOPUS = { Arms = 8, Segments = 10, Length = 1.5, Shrink = 0.87, Start = 2.7, Height = 0.3 }
+local OCTOPUS = { Arms = 8, Segments = 14, Length = 1.095, Shrink = 0.905, Start = 2.7, Height = 0.3 } -- o último gomo é a ponta (Tip)
 
 local function chain(rig: Rig, pieces: SeaMesh.Pieces, arms: number, segments: number, length: number, shrink: number, start: number, height: number, tipFrom: number)
 	rig.Arms, rig.Steps = {}, {}
@@ -62,7 +63,7 @@ function SeaPose.new(species: string, size: number, joints: { [string]: Vector3 
 	local pieces = SeaMesh.pieces(species)
 	local folder = Instance.new("Folder")
 	folder.Name = species
-	local rig: Rig = { Species = species, Folder = folder, Size = size, Parts = {}, Offsets = {}, Names = {}, Joints = joints, Seed = math.random() * 100, Arms = nil, Steps = nil }
+	local rig: Rig = { Species = species, Folder = folder, Size = size, Parts = {}, Offsets = {}, Names = {}, Joints = joints, Seed = math.random() * 100, Arms = nil, Steps = nil, Bite = 0 }
 	for name, piece in pairs(pieces) do
 		if name ~= "Arm" and name ~= "Tip" then
 			for _, side in ipairs(if name == "Eye" then { -1, 1 } else { 0 }) do
@@ -74,7 +75,7 @@ function SeaPose.new(species: string, size: number, joints: { [string]: Vector3 
 		end
 	end
 	if species == "Polvo" then
-		chain(rig, pieces, OCTOPUS.Arms, OCTOPUS.Segments, OCTOPUS.Length, OCTOPUS.Shrink, OCTOPUS.Start, OCTOPUS.Height, 99)
+		chain(rig, pieces, OCTOPUS.Arms, OCTOPUS.Segments, OCTOPUS.Length, OCTOPUS.Shrink, OCTOPUS.Start, OCTOPUS.Height, OCTOPUS.Segments - 1)
 	elseif species == "Kraken" then
 		chain(rig, pieces, Kraken.Arms, Kraken.Segments, Kraken.SegmentLength, Kraken.Shrink, Kraken.ArmStart, Kraken.ArmHeight, 9)
 	end
@@ -92,6 +93,9 @@ end
 local function limb(rig: Rig, name: string, t: number, effort: number): CFrame
 	local species = rig.Species
 	if species == "Tubarao" then
+		if name == "Jaw" then -- mandíbula: respira devagar e abre toda na mordida
+			return A(-rad(7 + 3 * sin(t * 1.6) + 34 * rig.Bite), 0, 0)
+		end
 		return A(0, sin(t * (3 + 3 * effort)) * (0.2 + 0.24 * effort), 0)
 	elseif species == "Baleia" then
 		if name == "Tail" then
@@ -132,8 +136,9 @@ function SeaPose.swim(rig: Rig, cf: CFrame, t: number, effort: number)
 			local at = body * arm.cf
 			local phase = t * 1.5 + k * 1.9
 			for i = 1, #steps do
-				local curl = (if k % 2 == 0 then -4 + i * 4 else -10 + i * 4.6) + sin(phase - i * 0.55) * (7 + i * 0.9)
-				at *= A(rad(curl), rad(sin(phase * 0.7 + i * 0.5) * 7), 0)
+				local u = i * 10 / #steps -- posição no braço, de 0 a 10
+				local curl = (if k % 2 == 0 then -4 + u * 4 else -10 + u * 4.6) + sin(phase - u * 0.55) * (7 + u * 0.9)
+				at *= A(rad(curl * 10 / #steps), rad(sin(phase * 0.7 + u * 0.5) * 5), 0)
 				local n = arm.first + i - 1
 				place(rig.Parts[n], at * rig.Offsets[n])
 				at *= steps[i]

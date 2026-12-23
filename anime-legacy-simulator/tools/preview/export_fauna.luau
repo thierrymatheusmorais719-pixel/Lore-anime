@@ -215,8 +215,8 @@ if PART == "bichos" then
 	visit("Palhaco", "peixes", V(-13, -3.5, 9), 2, UNDER, function(c)
 		return c.Y > WATER + Waves.height(c.X, c.Z, workspace:GetServerTimeNow()) - 2.2
 	end)
-	visit("Tartaruga", "tartaruga", V(-9, 6.5, -13), 4, OPEN, nil, "Body")
-	visit("Polvo", "polvo", V(9, 7, -24), 4, OPEN, nil, "Body")
+	visit("Tartaruga", "tartaruga", V(-8, 6, -11), 4, OPEN, nil, "Body")
+	visit("Polvo", "polvo", V(11, 10, -31), 4, OPEN, nil, "Body")
 	visit("Baleia", "baleia", V(-62, 14, 40), 24, OPEN, function(c)
 		return c.Y > WATER + 16
 	end)
