@@ -192,7 +192,7 @@ function Props.well(parent: Instance, cf: CFrame, roof: Color3)
 			block(m, "WellStone", V(1.3, 1.4, 2), cf * CFrame.Angles(0, -a - row * 0.3, 0) * CF(2.9, 0.7 + row * 1.3, 0), shade(STONE, rng:NextNumber(-0.15, 0.1)), M.Slate)
 		end
 	end
-	disc(m, "WellWater", 1.6, 5, cf, rgb(60, 140, 170), M.SmoothPlastic)
+	disc(m, "WellWater", 1.6, 5, cf, rgb(18, 62, 118), M.SmoothPlastic)
 	for sx = -1, 1, 2 do
 		block(m, "WellPost", V(0.6, 8, 0.6), cf * CF(sx * 3.2, 4, 0), DARK, M.Wood)
 	end

@@ -9,6 +9,8 @@ local Kit = require(ServerScriptService:WaitForChild("MapKit"))
 local Props = require(ServerScriptService:WaitForChild("MapProps"))
 local Wonders = require(ServerScriptService:WaitForChild("MapWonders"))
 
+local SeaConfig = require(game:GetService("ReplicatedStorage"):WaitForChild("Modules"):WaitForChild("SeaConfig"))
+
 local rgb = Color3.fromRGB
 local V, CF, M = Vector3.new, CFrame.new, Enum.Material
 local rng = Kit.rng
@@ -147,7 +149,7 @@ end
 -- arrozal: espelho d'água com barrancos e pés de arroz
 local function paddy(land: Land, x: number, z: number, w: number, d: number)
 	local p = land.center + V(x, 0, z)
-	local water = Kit.block(land.deco, "PaddyWater", V(w, 0.24, d), CF(p + V(0, 0.12, 0)), rgb(96, 158, 164), M.SmoothPlastic)
+	local water = Kit.block(land.deco, "PaddyWater", V(w, 0.24, d), CF(p + V(0, 0.12, 0)), SeaConfig.Pond, M.SmoothPlastic)
 	water.Reflectance = 0.28
 	water.CastShadow = false
 	for side = -1, 1, 2 do
@@ -405,7 +407,7 @@ BUILD.Templo = function(land, taken)
 	land.reserve(-60, 170, 18)
 	Props.bellTower(d, face(land, 60, -186, 30, -100), rgb(58, 104, 128), rgb(150, 50, 46))
 	land.reserve(60, -186, 13)
-	Kit.disc(d, "SpiritPool", 0.24, 56, CF(at(land, -176, -40)), rgb(120, 206, 236), M.SmoothPlastic).Reflectance = 0.3
+	Kit.disc(d, "SpiritPool", 0.24, 56, CF(at(land, -176, -40)), SeaConfig.Pond, M.SmoothPlastic).Reflectance = 0.3
 	for i = 0, 27 do
 		local a = i / 28 * math.pi * 2
 		Kit.block(d, "PoolStone", V(3.2, 1.6, 2.4), CF(at(land, -176 + math.cos(a) * 28.6, -40 + math.sin(a) * 28.6)) * CFrame.Angles(0.15, -a, 0.1), marble, M.Marble)

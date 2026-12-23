@@ -168,6 +168,8 @@ type EnemyState = {
 	heldUntil: number, -- preso (puxado, empurrado ou dentro de um domínio) até este instante
 	moveId: number, -- só o último empurrão/puxão vale
 	nextRipple: number, -- próxima onda do Véu Infinito
+	asleep: boolean, -- sem ninguém por perto: não pensa nem usa física
+	nextLook: number, -- próxima vez que confere se tem alguém por perto
 }
 
 local enemiesFolder = workspace:FindFirstChild("Enemies")
@@ -282,6 +284,8 @@ local function spawnEnemy(spawnPart: BasePart, config: GameConfig.Enemy)
 		heldUntil = 0,
 		moveId = 0,
 		nextRipple = 0,
+		asleep = false,
+		nextLook = 0,
 	}
 	enemies[model] = state
 	makeHealthGui(state)
@@ -383,6 +387,7 @@ local function damageEnemy(player: Player, state: EnemyState, amount: number, ki
 	state.health -= dealt
 	state.damageBy[player] = (state.damageBy[player] or 0) + dealt
 	updateHealthGui(state)
+	state.model:SetAttribute("Hits", ((state.model:GetAttribute("Hits") or 0) :: number) + 1) -- o BanditMoves mostra o tranco do golpe
 	DamageIndicator:FireClient(player, state.root.Position + Vector3.new(0, 2 * state.config.Scale, 0), amount, kind, crit)
 	if state.health <= 0 then
 		killEnemy(state)
@@ -933,6 +938,32 @@ local function nearestEnemy(root: BasePart, range: number): EnemyState?
 	return best
 end
 
+-- DORMIR LONGE DOS JOGADORES: inimigo sem ninguém a menos de WAKE studs fica preso no lugar, sem física e sem pensar.
+-- É a maior economia do servidor: em cada momento só trabalham os inimigos que alguém consegue ver.
+local WAKE, SLEEP = 230, 270
+local function rest(state: EnemyState, now: number, roots: { BasePart }): boolean
+	if now < state.nextLook then
+		return state.asleep
+	end
+	state.nextLook = now + 0.4 + math.random() * 0.2
+	local at, limit = state.root.Position, if state.asleep then WAKE else SLEEP
+	local alone = true
+	for _, root in ipairs(roots) do
+		if (root.Position - at).Magnitude < limit then
+			alone = false
+			break
+		end
+	end
+	if alone and not state.asleep and state.root.AssemblyLinearVelocity.Magnitude > 0.6 then
+		state.humanoid:MoveTo(state.root.Position) -- primeiro para de andar; dorme na próxima conferida
+	elseif alone ~= state.asleep then
+		state.asleep = alone
+		state.root.Anchored = alone
+		state.humanoid.EvaluateStateMachine = not alone
+	end
+	return state.asleep
+end
+
 task.spawn(setupSpawns)
 
 local lastAutoFarm: { [Player]: number } = {}
@@ -940,8 +971,15 @@ task.spawn(function()
 	while true do
 		task.wait(0.1)
 		local now = os.clock()
+		local roots: { BasePart } = {}
+		for _, player in ipairs(Players:GetPlayers()) do
+			local root = rootOf(player)
+			if root then
+				table.insert(roots, root)
+			end
+		end
 		for _, state in pairs(enemies) do
-			if state.alive then
+			if state.alive and not rest(state, now, roots) then
 				updateSpeed(state, now)
 				thinkEnemy(state, now)
 				if state.config.IsBoss then

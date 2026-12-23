@@ -5,6 +5,7 @@ local RS = game:GetService("ReplicatedStorage")
 local SeaConfig = require(RS.Modules.SeaConfig)
 local BoatConfig = require(RS.Modules.BoatConfig)
 local Waves = require(RS.Modules.SeaWaves)
+local SeaTerrain = require(RS.Modules.SeaTerrain)
 local WATER, V, FLAT = SeaConfig.Water, Vector3.new, Vector3.new(1, 0, 1)
 local ok, bad = 0, 0
 local function check(cond, name, info)
@@ -38,11 +39,14 @@ local p = SIM.addPlayer("Jogador", 1)
 SIM.localPlayer = p
 p.Character = SIM.makeCharacter(p)
 SIM.setupClient(p, 1600, 900)
-local boat = require(game:GetService("ServerScriptService").Boats.BoatFactory).build(CFrame.new(1700, SeaConfig.Water, -1300) * CFrame.Angles(0, math.rad(60), 0), BoatConfig.Colors[1])
+local Factory = require(game:GetService("ServerScriptService").Boats.BoatFactory)
+local ship = Factory.build(BoatConfig.get("Navio"), CFrame.new(1400, SeaConfig.Water, -1500), BoatConfig.Colors[1])
+ship.Parent = folder
+local boat = Factory.build(BoatConfig.get("Veleiro"), CFrame.new(1700, SeaConfig.Water, -1300) * CFrame.Angles(0, math.rad(60), 0), BoatConfig.Colors[1])
 boat.Parent = folder
 workspace.CurrentCamera.CFrame = CFrame.new(boat.Chassis.Position)
 for _, s in ipairs(GAME.client) do
-	if s.Name == "VehicleSkin" or s.Name == "OceanClient" or s.Name == "BoatClient" then
+	if s.Name == "VehicleSkin" or s.Name == "OceanClient" or s.Name == "WakeClient" or s.Name == "BoatClient" then
 		SIM.runScript(s)
 	end
 end
@@ -78,14 +82,31 @@ do
 		local u, v = (x - o.X - a.X) / (b.X - a.X), (z - o.Z - a.Z) / (c.Z - a.Z)
 		return o.Y + (a.Y * (1 - u) + b.Y * u) * (1 - v) + (c.Y * (1 - u) + d.Y * u) * v
 	end
-	for _, speed in ipairs({ 0, 1 }) do
+	local spots = { Veleiro = { V(0, 1.1, 0), V(0, 1.1, 7), V(0, 1.1, -7), V(2.6, 1.1, 3), V(-2.6, 1.1, 3) },
+		Navio = { V(0, 2.4, 0), V(0, 2.4, 7), V(0, 3.9, -17), V(5, 2.4, 0), V(-5, 2.4, 0), V(5, 2.4, -8), V(-5, 2.4, 7) } }
+	for _, case in ipairs({ { boat, 0, 1 }, { boat, 1, 1 }, { ship, 0, 1 }, { ship, 1, 1 }, { ship, 1, 1.5 }, { boat, 1, 1.5 } }) do
+		local speed = case[2]
+		if boat ~= case[1] then -- troca de barco
+			chassis.Anchored = true
+			p.Character.Humanoid.SeatPart = nil
+			boat.DriverSeat.Occupant = nil
+			SIM.frames(3)
+			boat = case[1]
+			chassis = boat.Chassis
+			boat.DriverSeat.Occupant = p.Character.Humanoid
+			p.Character.Humanoid.SeatPart = boat.DriverSeat
+			chassis.Anchored = false
+		end
+		workspace:SetAttribute("WaveFrom", case[3])
+		workspace:SetAttribute("WaveTo", case[3])
+		workspace:SetAttribute("WaveAt", 0)
 		boat.DriverSeat.ThrottleFloat = speed
 		local wet, samples, low, high, worst = 0, 0, math.huge, -math.huge, -math.huge
 		for frame = 1, 170 do
 			workspace.CurrentCamera.CFrame = CFrame.new(chassis.Position + V(0, 14, 30))
 			sail(1)
 			if frame > 60 and frame % 3 == 0 then
-				for _, at in ipairs({ V(0, 1.1, 0), V(0, 1.1, 7), V(0, 1.1, -7), V(2.6, 1.1, 3), V(-2.6, 1.1, 3) }) do
+				for _, at in ipairs(spots[boat:GetAttribute("VehicleId")]) do
 					local spot = chassis.CFrame * at -- pouco acima do convés, por dentro das bordas
 					local over = surfaceAt(spot.X, spot.Z) - spot.Y
 					samples += 1
@@ -95,10 +116,34 @@ do
 				low, high = math.min(low, chassis.Position.Y), math.max(high, chassis.Position.Y)
 			end
 		end
-		check(wet / samples < 0.03 and high - low > 2, (if speed == 0 then "parado" else "andando") .. " no mar aberto: sobe e desce com a onda e o convés fica seco",
+		check(wet / samples < 0.03 and high - low > 2, boat:GetAttribute("VehicleId") .. (if speed == 0 then " parado" else " andando") .. (if case[3] > 1 then " na tempestade" else "") .. " no mar aberto: sobe e desce com a onda e o convés fica seco",
 			string.format("%.0f studs/s, balanço %.1f studs, água no convés em %.1f%% das medidas (folga mínima %.2f)", (chassis.AssemblyLinearVelocity * FLAT).Magnitude, high - low, wet / samples * 100, -worst))
+		if speed == 1 then
+			local wake, part = nil, nil
+			for _, w in ipairs(workspace:GetChildren()) do -- o rastro mais perto deste barco
+				if w.Name == "BoatWake" and (not part or (w.Position - chassis.Position).Magnitude < (part.Position - chassis.Position).Magnitude) then
+					wake, part = SIM.meshOf[w], w
+				end
+			end
+			local wide, foam, low, high = 0, 0, math.huge, -math.huge
+			local back = -chassis.CFrame.LookVector * FLAT
+			local cfg = BoatConfig.get(boat)
+			for i, q in ipairs(wake.batch.points) do
+				if wake.batch.alphas[i] > 0.15 then
+					foam += 1
+					local at = q + part.Position
+					local rel = (at - chassis.Position) * FLAT
+					wide = math.max(wide, (rel - back * rel:Dot(back)).Magnitude)
+					local above = at.Y - surfaceAt(at.X, at.Z)
+					low, high = math.min(low, above), math.max(high, above)
+				end
+			end
+			check(foam > 60 and wide > cfg.Width * 1.6 and low > -0.6, "rastro em V atrás do " .. cfg.Name, string.format("%d pontos com espuma, abre até %.0f studs de cada lado, de %.1f a %.1f acima da água", foam, wide, low, high))
+		end
 	end
 end
+workspace:SetAttribute("WaveFrom", 1)
+workspace:SetAttribute("WaveTo", 1)
 chassis.Anchored = true
 do
 	local at, look = chassis.Position, chassis.CFrame.LookVector * FLAT
@@ -136,7 +181,8 @@ do
 	SIM.frames(6)
 	local far = true
 	for _, q in ipairs(SIM.lastMesh.batch.points) do
-		far = far and (math.abs(q.X) > 300 or math.abs(q.Z) > 300 or q.Y < 0)
+		local at = q + workspace.OceanSurface.Position
+		far = far and (SeaTerrain.coastDistance(at.X, at.Z, SeaTerrain.shoresNear(at.X, at.Z, 10)) > -60 or q.Y < 0)
 	end
 	check(far, "no meio da ilha não aparece mar por cima do chão")
 end

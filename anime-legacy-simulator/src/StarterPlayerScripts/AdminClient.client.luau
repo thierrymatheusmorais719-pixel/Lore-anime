@@ -9,6 +9,7 @@ local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
 local Modules = ReplicatedStorage:WaitForChild("Modules")
 local GameConfig = require(Modules:WaitForChild("GameConfig"))
+local WeatherConfig = require(Modules:WaitForChild("WeatherConfig"))
 local SeaTerrain = require(Modules:WaitForChild("SeaTerrain"))
 local AdminRequest = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("AdminRequest") :: RemoteFunction
 
@@ -270,6 +271,12 @@ do
 	end)
 	flyButton = button(page, "Fly", "Voar: desligado", GRAY, 14, 146, 430, 42)
 	label(page, "FlyHint", "Voo: ande para onde a câmera aponta. Espaço sobe, Ctrl desce, Shift acelera.", 14, 194, 430, 40, 16, MUTED).TextWrapped = true
+	label(page, "WeatherLabel", "Tempo (vale para o servidor todo)", 14, 236, 430, 22, 17, MUTED)
+	for i, w in ipairs(WeatherConfig.List) do
+		button(page, w.Id, w.Name, if w.Rain > 0 then BLUE else GRAY, 14 + (i - 1) * 87, 262, 82, 40).Activated:Connect(function()
+			ask("Weather", w.Id)
+		end)
+	end
 end
 
 local flight: { root: BasePart, humanoid: Humanoid, push: LinearVelocity, hold: Attachment }? = nil

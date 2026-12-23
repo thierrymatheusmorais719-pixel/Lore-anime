@@ -91,7 +91,7 @@ end
 function CityProps.fountain(parent: Instance, pos: Vector3)
 	local m = model(parent, "Fountain")
 	disc(m, "Basin", 2, 26, CF(pos), rgb(196, 190, 182), M.Marble)
-	ghost(disc(m, "BasinWater", 0.3, 23.4, CF(pos + V(0, 1.9, 0)), rgb(96, 186, 214), M.Glass)).Transparency = 0.25
+	ghost(disc(m, "BasinWater", 0.3, 23.4, CF(pos + V(0, 1.9, 0)), rgb(18, 62, 118), M.Glass)).Transparency = 0.25
 	disc(m, "Pedestal", 6, 3.4, CF(pos), rgb(206, 200, 192), M.Marble)
 	disc(m, "Bowl", 0.9, 11, CF(pos + V(0, 6, 0)), rgb(206, 200, 192), M.Marble)
 	-- a peça do alto é o símbolo da cidade: um sol nascendo atrás de uma onda

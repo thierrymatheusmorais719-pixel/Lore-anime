@@ -6,6 +6,8 @@
 local Lighting = game:GetService("Lighting")
 local TweenService = game:GetService("TweenService")
 
+local WeatherConfig = require(script.Parent:WaitForChild("WeatherConfig"))
+
 local Scenery = {}
 
 local TAU = math.pi * 2
@@ -72,22 +74,45 @@ Scenery.Moods = {
 	Magma = { Clock = 17.6, Haze = rgb(255, 140, 96), Decay = rgb(96, 44, 70), Density = 0.4, Tint = rgb(255, 232, 220), Shade = rgb(140, 96, 110), Cloud = rgb(196, 132, 128) },
 } :: { [string]: Mood }
 
--- muda luz, névoa e nuvens aos poucos (chamado no cliente: cada jogador vê o clima de onde está)
-function Scenery.applyMood(id: string)
-	local mood = Scenery.Moods[id]
+-- o tempo (sol, chuva, tempestade) se mistura com o clima da ilha; quem manda é o WeatherClient
+local place = "Vila"
+local sky: WeatherConfig.Weather = WeatherConfig.get(WeatherConfig.First)
+local STORM = rgb(96, 108, 128)
+
+local function paint(seconds: number)
+	local mood = Scenery.Moods[place]
 	if not mood then
 		return
 	end
-	local info = TweenInfo.new(2.5, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut)
+	local info = TweenInfo.new(seconds, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut)
 	local function to(inst: Instance?, goal: { [string]: any })
 		if inst then
 			TweenService:Create(inst, info, goal):Play()
 		end
 	end
-	to(Lighting, { ClockTime = mood.Clock, OutdoorAmbient = mood.Shade })
-	to(Lighting:FindFirstChild("AnimeAtmosphere"), { Color = mood.Haze, Decay = mood.Decay, Density = mood.Density })
-	to(Lighting:FindFirstChild("AnimeGrade"), { TintColor = mood.Tint })
-	to(workspace.Terrain:FindFirstChild("AnimeClouds"), { Color = mood.Cloud })
+	local gray = sky.Gray
+	to(Lighting, { ClockTime = mood.Clock, OutdoorAmbient = mood.Shade:Lerp(STORM, gray * 0.6), Brightness = 3 * sky.Sun, ExposureCompensation = 0.15 - gray * 0.1, ShadowSoftness = 0.25 + gray * 0.7 })
+	to(Lighting:FindFirstChild("AnimeAtmosphere"), { Color = mood.Haze:Lerp(STORM, gray * 0.8), Decay = mood.Decay:Lerp(STORM, gray * 0.7), Density = math.min(0.62, mood.Density + sky.Fog), Glare = 0.6 * (1 - gray), Haze = 1.6 + gray * 1.4 })
+	to(Lighting:FindFirstChild("AnimeGrade"), { TintColor = mood.Tint:Lerp(rgb(226, 234, 248), gray * 0.8), Saturation = 0.22 - gray * 0.26 })
+	to(Lighting:FindFirstChild("AnimeSunRays"), { Intensity = 0.09 * (1 - gray) })
+	to(workspace.Terrain:FindFirstChild("AnimeClouds"), { Color = mood.Cloud:Lerp(rgb(70, 78, 94), sky.CloudShade), Cover = sky.Cover, Density = 0.6 + sky.CloudShade * 0.4 })
+end
+
+-- muda luz, névoa e nuvens aos poucos (chamado no cliente: cada jogador vê o clima de onde está)
+function Scenery.applyMood(id: string)
+	if Scenery.Moods[id] then
+		place = id
+		paint(2.5)
+	end
+end
+
+function Scenery.setWeather(weather: WeatherConfig.Weather, seconds: number)
+	sky = weather
+	paint(seconds)
+end
+
+function Scenery.current(): string
+	return place
 end
 
 return Scenery

@@ -30,7 +30,7 @@ def textures():
             Image.open(io.BytesIO(urllib.request.urlopen(TRACKER + name + ".dds", timeout=30).read())).convert("RGBA").save(png)
 
 def export(luau):
-    proc = subprocess.run([sys.executable, os.path.join(HERE, "..", "run_sim.py"), luau, os.path.join(HERE, {"cidade": "export_city.luau", "mar": "export_sea.luau", "ondas": "export_waves.luau"}.get(os.environ.get("CENA"), "export_game.luau"))],
+    proc = subprocess.run([sys.executable, os.path.join(HERE, "..", "run_sim.py"), luau, os.path.join(HERE, {"cidade": "export_city.luau", "mar": "export_sea.luau", "ondas": "export_waves.luau", "bandido": "export_bandit.luau"}.get(os.environ.get("CENA"), "export_game.luau"))],
                           capture_output=True, text=True)
     scenes = 0
     for line in proc.stdout.splitlines():

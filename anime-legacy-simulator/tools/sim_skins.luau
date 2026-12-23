@@ -112,7 +112,7 @@ for _, e in ipairs(list) do
 	boss = e:GetAttribute("IsBoss") and e or boss
 	bandit = e:GetAttribute("EnemyId") == "Bandido" and e or bandit
 end
-check(#list == 23, "os 23 inimigos nascem", #list)
+check(#list == 57, "os 57 inimigos nascem", #list)
 local function track(model, id)
 	for _, t in ipairs(SIM.tracks) do
 		if t.humanoid == model.Humanoid and t.id == "rbxassetid://" .. id then

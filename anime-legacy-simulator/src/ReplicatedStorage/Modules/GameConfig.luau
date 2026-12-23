@@ -75,6 +75,7 @@ export type EnemySkin = {
 	SkinColor: Color3,
 	IdleAnimation: number, -- animações oficiais do Roblox
 	WalkAnimation: number,
+	Blade: string?, -- "Dagger" ou "Cutlass": arma na mão e as animações próprias de bandido (BanditPose)
 	Items: { [string]: number }, -- Head (cabeça animada), Shirt, Pants, Hair, Hat, FaceAccessory, Front, Back
 }
 
@@ -483,6 +484,7 @@ GameConfig.Enemies = {
 -- Para trocar a roupa de alguém: abra o item no site do Roblox e copie o número do link para cá.
 GameConfig.EnemySkins = {
 	Bandido = {
+		Blade = "Dagger",
 		SkinColor = Color3.fromRGB(204, 142, 105),
 		IdleAnimation = 750781874, -- Pirate_Idle
 		WalkAnimation = 750785693, -- Pirate Walk
@@ -531,6 +533,7 @@ GameConfig.EnemySkins = {
 		},
 	},
 	Pirata = {
+		Blade = "Cutlass",
 		SkinColor = Color3.fromRGB(204, 142, 105),
 		IdleAnimation = 750781874,
 		WalkAnimation = 750785693,

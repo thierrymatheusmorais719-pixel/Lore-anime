@@ -61,10 +61,19 @@ function SeaWaves.zonesNear(x: number, z: number, reach: number): { SeaTerrain.Z
 	return list
 end
 
--- o mar 3D fica escondido debaixo da água do Terrain onde não há onda e aparece aos poucos
-function SeaWaves.base(strength: number): number
-	return -0.9 + 1.25 * math.min(1, strength * 8)
+-- MARÉ DO TEMPO: o servidor escreve em Workspace a força do mar (WaveFrom, WaveTo) e a hora da mudança (WaveAt).
+-- Todos fazem a mesma conta, então a tempestade cresce igual para todo mundo.
+SeaWaves.ChangeTime = 25 -- segundos de um tempo para o outro
+function SeaWaves.power(now: number): number
+	local from, to, since = workspace:GetAttribute("WaveFrom"), workspace:GetAttribute("WaveTo"), workspace:GetAttribute("WaveAt")
+	if type(from) ~= "number" or type(to) ~= "number" or type(since) ~= "number" then
+		return 1
+	end
+	local t = math.clamp((now - since) / SeaWaves.ChangeTime, 0, 1)
+	return from + (to - from) * t * t * (3 - 2 * t)
 end
+
+SeaWaves.Rise = 0.35 -- o mar 3D fica este tanto acima da água do Terrain, para uma nunca aparecer no meio da outra
 
 -- altura da superfície acima da linha d'água (nunca menor que 0)
 function SeaWaves.height(x: number, z: number, now: number): number
@@ -72,12 +81,13 @@ function SeaWaves.height(x: number, z: number, now: number): number
 	if strength <= 0 then
 		return 0
 	end
+	local power = strength * SeaWaves.power(now)
 	local h = 0
 	for _, w in ipairs(SeaWaves.List) do
 		local s = 0.5 + 0.5 * math.sin(w.X * x + w.Z * z - w.Speed * now)
 		h += w.Height * s * s
 	end
-	return math.max(0, SeaWaves.base(strength) + h * strength)
+	return SeaWaves.Rise * math.min(1, strength * 8) + h * power
 end
 
 -- como um casco assenta na onda: altura da água, inclinação da proa e tombo (radianos)

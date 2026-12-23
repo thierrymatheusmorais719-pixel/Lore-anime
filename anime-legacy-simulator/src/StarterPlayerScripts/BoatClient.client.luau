@@ -45,7 +45,7 @@ local speedText = text("Speed", 6, 38, Color3.new(1, 1, 1))
 local hintText = text("Hint", 48, 18, Color3.fromRGB(150, 220, 255))
 hintText.Text = "Shift: correr   M: mapa   Espaço: levantar"
 
-type Sailing = { chassis: BasePart, seat: VehicleSeat, push: LinearVelocity, steer: AlignOrientation, yaw: number, speed: number, lean: number }
+type Sailing = { cfg: BoatConfig.Boat, chassis: BasePart, seat: VehicleSeat, push: LinearVelocity, steer: AlignOrientation, yaw: number, speed: number, lean: number }
 local sailing: Sailing? = nil
 local AHEAD = 1 / 30 -- segundos: olha a onda logo à frente
 
@@ -62,7 +62,7 @@ local function refresh()
 	local push, steer = chassis and chassis:FindFirstChild("Push"), chassis and chassis:FindFirstChild("Steer")
 	if seat and seat:IsA("VehicleSeat") and chassis and chassis:IsA("BasePart") and push and push:IsA("LinearVelocity") and steer and steer:IsA("AlignOrientation") then
 		local look = chassis.CFrame.LookVector
-		sailing = { chassis = chassis, seat = seat, push = push, steer = steer, yaw = math.atan2(-look.X, -look.Z), speed = 0, lean = 0 }
+		sailing = { cfg = BoatConfig.get(boat), chassis = chassis, seat = seat, push = push, steer = steer, yaw = math.atan2(-look.X, -look.Z), speed = 0, lean = 0 }
 	end
 	gui.Enabled = sailing ~= nil
 end
@@ -73,10 +73,11 @@ RunService.Stepped:Connect(function(now: number, dt: number)
 	if not s or s.chassis.Anchored then
 		return
 	end
+	local cfg = s.cfg
 	local throttle, turn = s.seat.ThrottleFloat, s.seat.SteerFloat
 	local turbo = UserInputService:IsKeyDown(BoatConfig.TurboKey)
-	local target = if throttle > 0 then throttle * (if turbo then BoatConfig.TurboSpeed else BoatConfig.MaxSpeed) else throttle * BoatConfig.ReverseSpeed
-	local rate = BoatConfig.Acceleration * (if throttle == 0 then 0.7 else 1) * dt
+	local target = if throttle > 0 then throttle * (if turbo then cfg.TurboSpeed else cfg.MaxSpeed) else throttle * cfg.ReverseSpeed
+	local rate = cfg.Acceleration * (if throttle == 0 then 0.7 else 1) * dt
 	s.speed += math.clamp(target - s.speed, -rate, rate)
 	-- bateu na praia ou numa pedra: não acumula velocidade contra ela
 	local real = s.chassis.AssemblyLinearVelocity:Dot(s.chassis.CFrame.LookVector)
@@ -84,27 +85,27 @@ RunService.Stepped:Connect(function(now: number, dt: number)
 		s.speed = real + math.sign(s.speed) * 12
 	end
 	local grip = math.clamp(math.abs(s.speed) / 35, 0.25, 1) * (if s.speed < -1 then -1 else 1)
-	s.yaw -= turn * BoatConfig.TurnRate * grip * dt
-	s.lean += (turn * math.clamp(s.speed / BoatConfig.MaxSpeed, 0, 1.2) - s.lean) * math.min(1, dt * 4)
+	s.yaw -= turn * cfg.TurnRate * grip * dt
+	s.lean += (turn * math.clamp(s.speed / cfg.MaxSpeed, 0, 1.2) - s.lean) * math.min(1, dt * 4)
 	-- balanço leve sempre; com velocidade, levanta a proa
 	local wave = math.sin(now * 1.5)
-	local pitch = math.rad(1.6 * math.sin(now * 1.1 + 1) + 3 * math.clamp(s.speed / BoatConfig.TurboSpeed, 0, 1))
-	local roll = math.rad(1.8 * wave)
+	local pitch = math.rad(1.6 * cfg.Rock * math.sin(now * 1.1 + 1) + 3 * math.clamp(s.speed / cfg.TurboSpeed, 0, 1))
+	local roll = math.rad(1.8 * cfg.Rock * wave)
 	local heading = CFrame.Angles(0, s.yaw, 0)
 	local go = heading.LookVector * s.speed
 	local p = s.chassis.Position
-	local height, rise = wave * 0.35, 0
+	local height, rise = wave * 0.35 * cfg.Rock, 0
 	if SeaWaves.On then -- acompanha a onda que está debaixo do casco
 		local clock = workspace:GetServerTimeNow()
-		local h, bow, side = SeaWaves.float(p, heading.LookVector, BoatConfig.Length, BoatConfig.Width, clock)
-		local ahead = SeaWaves.float(p + go * AHEAD, heading.LookVector, BoatConfig.Length, BoatConfig.Width, clock + AHEAD)
+		local h, bow, side = SeaWaves.float(p, heading.LookVector, cfg.Length, cfg.Width, clock)
+		local ahead = SeaWaves.float(p + go * AHEAD, heading.LookVector, cfg.Length, cfg.Width, clock + AHEAD)
 		height += h
 		rise = (ahead - h) / AHEAD -- velocidade com que a água sobe ali: o barco sobe junto, sem atraso
 		pitch += bow
 		roll += side
 	end
-	s.steer.CFrame = heading * CFrame.Angles(pitch, 0, 0) * CFrame.Angles(0, 0, roll - s.lean * 0.16)
-	local lift = math.clamp((SeaConfig.Water + BoatConfig.Float + height - p.Y) * 8 + rise, -80, 80)
+	s.steer.CFrame = heading * CFrame.Angles(pitch, 0, 0) * CFrame.Angles(0, 0, roll - s.lean * cfg.Lean)
+	local lift = math.clamp((SeaConfig.Water + cfg.Float + height - p.Y) * 8 + rise, -80, 80)
 	-- borda do mar: não deixa passar
 	local x = if math.abs(p.X) > SeaConfig.Half and go.X * p.X > 0 then 0 else go.X
 	local z = if math.abs(p.Z) > SeaConfig.Half and go.Z * p.Z > 0 then 0 else go.Z

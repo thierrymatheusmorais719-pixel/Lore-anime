@@ -6,7 +6,7 @@ import base64, math, os, re, struct
 import bpy
 from mathutils import Vector
 
-GROUPS = ["Paint", "Trim", "Glass", "Interior", "Accent", "Metal", "HeadLight", "TailLight", "Plate", "Tire", "Rim", "Wood", "Sail"]
+GROUPS = ["Paint", "Trim", "Glass", "Interior", "Accent", "Metal", "HeadLight", "TailLight", "Plate", "Tire", "Rim", "Wood", "Sail", "Hull", "Timber", "Deck", "Iron", "Rope", "Linen"]
 
 def reset():
     bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -111,7 +111,7 @@ def export(car, groups, folder, credit):
     print("%s: %d triângulos, %d KB em %d módulos" % (car, total, sum(map(len, lines)) // 1024, len(pages)))
 
 COLORS = {"Paint": (.55, .02, .03), "Trim": (.02, .02, .025), "Glass": (.03, .05, .07), "Interior": (.05, .045, .045), "Accent": (.35, .05, .05), "Metal": (.6, .6, .62),
-          "HeadLight": (1, .95, .85), "TailLight": (.8, .02, .02), "Plate": (.8, .8, .75), "Tire": (.015, .015, .015), "Rim": (.55, .56, .6), "Wood": (.3, .15, .06), "Sail": (.88, .82, .68)}
+          "HeadLight": (1, .95, .85), "TailLight": (.8, .02, .02), "Plate": (.8, .8, .75), "Tire": (.015, .015, .015), "Rim": (.55, .56, .6), "Wood": (.3, .15, .06), "Sail": (.88, .82, .68), "Hull": (.13, .058, .03), "Timber": (.062, .03, .018), "Deck": (.3, .17, .105), "Iron": (.075, .08, .09), "Rope": (.23, .165, .1), "Linen": (.62, .55, .42)}
 
 def photo(objs, path, cam, look=(0, 0, 1.8), paint=None, lens=40, samples=10):
     sc = bpy.context.scene

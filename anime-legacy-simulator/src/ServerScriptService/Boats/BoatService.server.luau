@@ -12,7 +12,7 @@ local SeaConfig = require(Modules:WaitForChild("SeaConfig"))
 local DataManager = require(ServerScriptService:WaitForChild("DataManager"))
 local BoatFactory = require(script.Parent:WaitForChild("BoatFactory"))
 
-type Boat = { model: Model, chassis: BasePart, driver: VehicleSeat, seats: { any }, owner: Player, emptySince: number, strikes: number }
+type Boat = { cfg: BoatConfig.Boat, model: Model, chassis: BasePart, driver: VehicleSeat, seats: { any }, owner: Player, emptySince: number, strikes: number }
 local boats: { [Player]: Boat } = {}
 local lastCall: { [Player]: number } = {}
 local RED = Color3.fromRGB(255, 120, 120)
@@ -45,7 +45,7 @@ local function moor(boat: Boat, at: Vector3?)
 	local p = at or boat.chassis.Position
 	local look = boat.chassis.CFrame.LookVector * Vector3.new(1, 0, 1)
 	local dir = if look.Magnitude > 0.1 then look.Unit else Vector3.new(0, 0, -1)
-	local spot = Vector3.new(p.X, SeaConfig.Water + BoatConfig.Float, p.Z)
+	local spot = Vector3.new(p.X, SeaConfig.Water + boat.cfg.Float, p.Z)
 	boat.chassis.AssemblyLinearVelocity = Vector3.zero
 	boat.chassis.AssemblyAngularVelocity = Vector3.zero
 	boat.chassis.Anchored = true
@@ -76,7 +76,7 @@ local function sit(boat: Boat, seat: any, player: Player)
 	if not humanoid or not root or humanoid.Health <= 0 or humanoid.SeatPart or seat.Occupant then
 		return
 	end
-	if (root.Position - seat.Position).Magnitude > BoatConfig.PromptDistance + 10 then -- folga: na tela o barco parado sobe com a onda
+	if (root.Position - seat.Position).Magnitude > BoatConfig.PromptDistance + 10 + (seat:GetAttribute("Reach") or 0) then -- folga: na tela o barco parado sobe com a onda
 		return
 	end
 	if seat == boat.driver and player ~= boat.owner then
@@ -86,13 +86,16 @@ local function sit(boat: Boat, seat: any, player: Player)
 	seat:Sit(humanoid)
 end
 
-local function freeBerth(dock: Instance): Vector3?
+local function freeBerth(dock: Instance, out: Vector3, length: number): Vector3?
 	for i = 1, 4 do
 		local spot = dock:GetAttribute("Berth" .. i)
 		if typeof(spot) == "Vector3" then
 			local free = true
 			for _, other in pairs(boats) do
-				free = free and ((other.chassis.Position - spot) * Vector3.new(1, 0, 1)).Magnitude > BoatConfig.Length
+				local gap = (other.chassis.Position - spot) * Vector3.new(1, 0, 1)
+				local along = math.abs(gap:Dot(out)) -- ao longo do píer; o outro lado do píer é sempre livre
+				local across = (gap - out * gap:Dot(out)).Magnitude
+				free = free and (along > (length + other.cfg.Length) / 2 + 3 or across > 24)
 			end
 			if free then
 				return spot
@@ -102,7 +105,7 @@ local function freeBerth(dock: Instance): Vector3?
 	return nil
 end
 
-local function call(player: Player, dock: Instance, post: BasePart)
+local function call(player: Player, dock: Instance, post: BasePart, cfg: BoatConfig.Boat)
 	local char = player.Character
 	local root = char and char:FindFirstChild("HumanoidRootPart") :: BasePart?
 	local now = os.clock()
@@ -118,13 +121,13 @@ local function call(player: Player, dock: Instance, post: BasePart)
 		end
 		remove(old)
 	end
-	local spot = freeBerth(dock)
 	local out = dock:GetAttribute("Out")
-	if not spot or typeof(out) ~= "Vector3" then
+	local spot = if typeof(out) == "Vector3" then freeBerth(dock, out, cfg.Length) else nil
+	if not spot then
 		DataManager.notify(player, "Cais cheio: espere uma vaga.", RED)
 		return
 	end
-	local model = BoatFactory.build(CFrame.lookAt(spot, spot + out), BoatConfig.Colors[player.UserId % #BoatConfig.Colors + 1])
+	local model = BoatFactory.build(cfg, CFrame.lookAt(spot, spot + out), BoatConfig.Colors[player.UserId % #BoatConfig.Colors + 1])
 	model:SetAttribute("Owner", player.UserId)
 	local seats = {}
 	for _, d in ipairs(model:GetChildren()) do
@@ -132,10 +135,10 @@ local function call(player: Player, dock: Instance, post: BasePart)
 			table.insert(seats, d)
 		end
 	end
-	local boat: Boat = { model = model, chassis = model.PrimaryPart :: BasePart, driver = model:FindFirstChild("DriverSeat") :: VehicleSeat, seats = seats, owner = player, emptySince = now, strikes = 0 }
+	local boat: Boat = { cfg = cfg, model = model, chassis = model.PrimaryPart :: BasePart, driver = model:FindFirstChild("DriverSeat") :: VehicleSeat, seats = seats, owner = player, emptySince = now, strikes = 0 }
 	boats[player] = boat
 	for _, seat in ipairs(seats) do
-		seat.ProximityPrompt.Triggered:Connect(function(who: Player)
+		seat:FindFirstChildWhichIsA("ProximityPrompt", true).Triggered:Connect(function(who: Player)
 			sit(boat, seat, who)
 		end)
 		seat:GetPropertyChangedSignal("Occupant"):Connect(function()
@@ -146,18 +149,19 @@ local function call(player: Player, dock: Instance, post: BasePart)
 		end)
 	end
 	model.Parent = folder
-	DataManager.notify(player, "Seu barco está no cais. W/S anda, A/D vira, Shift corre, M abre o mapa.", Color3.fromRGB(140, 220, 255))
+	DataManager.notify(player, cfg.Name .. " está no cais. W/S anda, A/D vira, Shift corre, M abre o mapa.", Color3.fromRGB(140, 220, 255))
 end
 
 local sea = workspace:WaitForChild("Sea", 180)
 local docks = sea and sea:WaitForChild("Docks", 30)
 for _, dock in ipairs(docks and docks:GetChildren() or {}) do
 	local post = dock:FindFirstChild("Boatman")
-	local prompt = post and post:FindFirstChildOfClass("ProximityPrompt")
-	if post and prompt then
-		prompt.Triggered:Connect(function(player: Player)
-			call(player, dock, post :: BasePart)
-		end)
+	for _, prompt in ipairs(post and post:GetChildren() or {}) do
+		if prompt:IsA("ProximityPrompt") then -- um botão para cada barco
+			prompt.Triggered:Connect(function(player: Player)
+				call(player, dock, post :: BasePart, BoatConfig.get(prompt.Name))
+			end)
+		end
 	end
 end
 
@@ -182,7 +186,7 @@ while true do
 		end
 		if not boat.chassis.Anchored then
 			local flat = boat.chassis.AssemblyLinearVelocity * Vector3.new(1, 0, 1)
-			boat.strikes = if flat.Magnitude > BoatConfig.TurboSpeed * 1.4 + 20 then boat.strikes + 1 else 0
+			boat.strikes = if flat.Magnitude > boat.cfg.TurboSpeed * 1.4 + 20 then boat.strikes + 1 else 0
 			local lost = math.abs(p.X) > limit + 60 or math.abs(p.Z) > limit + 60 or math.abs(p.Y - SeaConfig.Water) > 40
 			if lost or boat.strikes >= 3 then -- saiu do mar ou velocidade impossível: tira do volante e segura o barco
 				boat.strikes = 0

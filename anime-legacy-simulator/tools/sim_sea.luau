@@ -291,7 +291,7 @@ end
 --------------------------------------------------------------------------------
 print("BARCOS")
 local dock = sea.Docks.Vila
-local call = dock.Boatman:FindFirstChildOfClass("ProximityPrompt")
+local call = dock.Boatman:FindFirstChild("Veleiro")
 local function boatOf(who)
 	for _, b in ipairs(workspace.Boats:GetChildren()) do
 		if b:GetAttribute("Owner") == who.UserId then
@@ -306,7 +306,7 @@ check(boatOf(p) == nil, "longe do barqueiro não chama barco")
 SIM.teleport(p, dock.Boatman.Position + V(2, 0, 0))
 call.Triggered:Fire(p)
 local boat = boatOf(p)
-check(boat ~= nil and boat.Chassis.Anchored and math.abs(boat.Chassis.Position.Y - WATER - BoatConfig.Float) < 0.01, "barco nasce na vaga, na linha d'água")
+check(boat ~= nil and boat.Chassis.Anchored and math.abs(boat.Chassis.Position.Y - WATER - BoatConfig.get(boat).Float) < 0.01, "barco nasce na vaga, na linha d'água")
 call.Triggered:Fire(p)
 check(boatOf(p) == boat, "pedido repetido espera o tempo")
 SIM.run(BoatConfig.Cooldown + 0.5)
@@ -315,7 +315,7 @@ check(#workspace.Boats:GetChildren() == 1 and boatOf(p) ~= boat, "novo pedido tr
 boat = boatOf(p)
 SIM.teleport(q, dock.Boatman.Position + V(-2, 0, 0))
 call.Triggered:Fire(q)
-check(boatOf(q) ~= nil and (boatOf(q).Chassis.Position - boat.Chassis.Position).Magnitude > BoatConfig.Length, "dois barcos usam vagas diferentes")
+check(boatOf(q) ~= nil and (boatOf(q).Chassis.Position - boat.Chassis.Position).Magnitude > BoatConfig.get(boat).Width * 2, "dois barcos usam vagas diferentes")
 local function use(who, seat)
 	SIM.teleport(who, seat.Position + V(0, 2, 0))
 	seat.ProximityPrompt.Triggered:Fire(who)
@@ -353,7 +353,7 @@ local start = chassis.Position
 boat.DriverSeat.ThrottleFloat = 1
 local low, high = sail(300)
 local speed = (chassis.AssemblyLinearVelocity * FLAT).Magnitude
-check(math.abs(speed - BoatConfig.MaxSpeed) < 3, "acelera até a velocidade máxima", speed)
+check(math.abs(speed - BoatConfig.get(boat).MaxSpeed) < 3, "acelera até a velocidade máxima", speed)
 check(low > 0.3 and high < 1.9, "flutua balançando na linha d'água", string.format("%.2f a %.2f", low, high))
 check((chassis.Position - start):Dot(dock:GetAttribute("Out")) > 250, "sai do cais para o mar aberto")
 local before = chassis.CFrame.LookVector
@@ -391,6 +391,37 @@ SIM.stand(p.Character.Humanoid)
 SIM.stand(q.Character.Humanoid)
 SIM.run(BoatConfig.EmptyTime + 2, 0.5)
 check(boatOf(p) == nil, "barco abandonado some")
+-- navio pirata: chamado no mesmo barqueiro
+do
+	local ship = dock.Boatman:FindFirstChild("Navio")
+	SIM.teleport(p, dock.Boatman.Position + V(2, 0, 0))
+	ship.Triggered:Fire(p)
+	SIM.teleport(q, dock.Boatman.Position + V(-2, 0, 0))
+	ship.Triggered:Fire(q)
+	local a, b = boatOf(p), boatOf(q)
+	check(a and b and a:GetAttribute("VehicleId") == "Navio" and (a.Chassis.Position - b.Chassis.Position).Magnitude > 30, "navio pirata: dois cabem no cais", a and b and (a.Chassis.Position - b.Chassis.Position).Magnitude)
+	local hits = 0
+	for _, part in ipairs(a:GetChildren()) do
+		if part:IsA("BasePart") and part.CanCollide then
+			for _, o in ipairs(dock:GetDescendants()) do
+				if o:IsA("BasePart") and o.CanCollide then
+					local d, s = part.Position - o.Position, (part.Size + o.Size) / 2
+					local r = math.max(part.Size.X, part.Size.Z) / 2
+					if (part.Position * FLAT - o.Position * FLAT).Magnitude < 3 and math.abs(d.Y) < s.Y and r > 0 then
+						hits += 1
+					end
+				end
+			end
+		end
+	end
+	check(hits == 0, "navio na vaga não encosta no píer", hits)
+	local nest = a.Seat8
+	SIM.teleport(p, a.Chassis.Position + V(0, 6, 0))
+	nest:FindFirstChildWhichIsA("ProximityPrompt", true).Triggered:Fire(p)
+	check(nest.Occupant == p.Character.Humanoid and nest.Position.Y - WATER > 30, "dá para subir na gávea", nest.Position.Y - WATER)
+	SIM.stand(p.Character.Humanoid)
+	SIM.run(BoatConfig.EmptyTime + 2, 0.5)
+end
 -- elevador de luz
 local pads = {}
 for _, d in ipairs(sea.Jardins:GetDescendants()) do

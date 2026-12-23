@@ -500,7 +500,7 @@ for index, island in ipairs(GameConfig.Islands) do
 		end
 		Kit.torii(deco, CF(center + V(-r * 0.48, 0, 0)) * CFrame.Angles(0, math.rad(90), 0), rgb(232, 232, 240))
 		-- lagoa espiritual (sem córrego) e natureza clara
-		Kit.disc(deco, "SpiritPool", 0.24, 34, CF(center + V(-34, 0, 62)), rgb(120, 206, 236), Enum.Material.SmoothPlastic).Reflectance = 0.3
+		Kit.disc(deco, "SpiritPool", 0.24, 34, CF(center + V(-34, 0, 62)), SeaConfig.Pond, Enum.Material.SmoothPlastic).Reflectance = 0.3
 		for i = 0, 21 do
 			local a = i / 22 * math.pi * 2
 			Kit.block(deco, "PoolStone", V(2.6, 1.4, 2), CF(center + V(-34 + math.cos(a) * 17.4, 0.4, 62 + math.sin(a) * 17.4)) * CFrame.Angles(0.15, -a, 0.1), marble, Enum.Material.Marble)

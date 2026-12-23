@@ -474,10 +474,14 @@ function Inst.FindFirstChildOfClass(self, cls)
 	end
 	return nil
 end
-function Inst.FindFirstChildWhichIsA(self, cls)
+function Inst.FindFirstChildWhichIsA(self, cls, deep)
 	for _, c in ipairs(self._children) do
 		if c:IsA(cls) then
 			return c
+		end
+		local inside = deep and c:FindFirstChildWhichIsA(cls, true)
+		if inside then
+			return inside
 		end
 	end
 	return nil

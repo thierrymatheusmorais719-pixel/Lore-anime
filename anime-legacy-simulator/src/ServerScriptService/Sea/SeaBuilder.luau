@@ -7,6 +7,7 @@ local ServerScriptService = game:GetService("ServerScriptService")
 local Modules = ReplicatedStorage:WaitForChild("Modules")
 local SeaConfig = require(Modules:WaitForChild("SeaConfig"))
 local SeaTerrain = require(Modules:WaitForChild("SeaTerrain"))
+local BoatConfig = require(Modules:WaitForChild("BoatConfig"))
 local GameConfig = require(Modules:WaitForChild("GameConfig"))
 local Kit = require(ServerScriptService:WaitForChild("MapKit"))
 local Props = require(ServerScriptService:WaitForChild("MapProps"))
@@ -206,7 +207,7 @@ STYLE.Dunas = function(s: Site)
 		s.reserve(-190 * K, (40 + side * 175) * K, 46)
 	end
 	-- oásis
-	local pool = Kit.disc(d, "OasisWater", 0.3, 50, CF(s.at(100 * K, 170 * K) + V(0, 0.3, 0)), rgb(56, 176, 196), M.SmoothPlastic)
+	local pool = Kit.disc(d, "OasisWater", 0.3, 50, CF(s.at(100 * K, 170 * K) + V(0, 0.3, 0)), SeaConfig.Pond, M.SmoothPlastic)
 	pool.Reflectance = 0.25
 	for i = 0, 13 do
 		local a = i / 14 * math.pi * 2
@@ -428,7 +429,7 @@ end
 --------------------------------------------------------------------------------
 -- CAIS (com o barqueiro e quatro vagas para barcos)
 --------------------------------------------------------------------------------
-local PIER = 96
+local PIER = 134 -- cabem quatro navios
 local function dock(parent: Instance, id: string, name: string, start: Vector3, out: Vector3)
 	local m = Instance.new("Model")
 	m.Name = id
@@ -439,18 +440,23 @@ local function dock(parent: Instance, id: string, name: string, start: Vector3, 
 	local board = Kit.block(m, "BoatBoard", V(6, 3.4, 0.5), cf * CF(5.6, 6.2, -PIER + 12), rgb(196, 150, 96), M.WoodPlanks)
 	Kit.block(m, "BoardTrim", V(6.6, 0.5, 0.9), cf * CF(5.6, 8.1, -PIER + 12), rgb(190, 62, 52), M.Wood)
 	SeaProps.sign(board, "Barcos", rgb(255, 226, 150), 3.6, 160)
-	local prompt = Instance.new("ProximityPrompt")
-	prompt.ActionText = "Chamar meu barco"
-	prompt.ObjectText = "Barqueiro"
-	prompt.KeyboardKeyCode = Enum.KeyCode.T
-	prompt.MaxActivationDistance = 16
-	prompt.RequiresLineOfSight = false
-	prompt.Parent = post
+	for i, boat in ipairs(BoatConfig.Boats) do
+		local prompt = Instance.new("ProximityPrompt")
+		prompt.Name = boat.Id
+		prompt.ActionText = "Chamar " .. boat.Name
+		prompt.ObjectText = if boat.Length > 40 then "Navio pirata" else "Veleiro"
+		prompt.KeyboardKeyCode = boat.Key
+		prompt.Exclusivity = Enum.ProximityPromptExclusivity.OnePerButton -- os dois botões aparecem juntos
+		prompt.UIOffset = Vector2.new(0, (i - 1) * 84)
+		prompt.MaxActivationDistance = 16
+		prompt.RequiresLineOfSight = false
+		prompt.Parent = post
+	end
 	SeaProps.sign(Kit.ghost(Kit.block(m, "DockName", V(1, 1, 1), cf * CF(0, 12, -PIER), rgb(255, 255, 255), M.SmoothPlastic)), name, Color3.new(1, 1, 1), 0, 900)
 	;(m:FindFirstChild("DockName") :: BasePart).Transparency = 1
 	for i = 1, 4 do
 		local side = if i % 2 == 0 then 1 else -1
-		local berth = cf * CF(side * 16, 0, -PIER + (if i <= 2 then 6 else 34))
+		local berth = cf * CF(side * 17, 0, -PIER + (if i <= 2 then 14 else 66))
 		m:SetAttribute("Berth" .. i, berth.Position * V(1, 0, 1) + V(0, WATER, 0))
 	end
 	m:SetAttribute("Out", out)

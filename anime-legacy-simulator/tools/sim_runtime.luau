@@ -539,12 +539,16 @@ do
 		function em.BatchSetValues(self, ids, values)
 			assert(#ids == #values and #ids > 0, "BatchSetValues: tamanhos diferentes")
 			local kind = ids[1] // 1e6
-			SIM.lastMesh = self -- a malha animada (o mar)
-			local limit = kind * 1e6 + ({ [0] = self.verts, self.normals, self.colors })[kind]
+			if self.verts > 3000 then
+				SIM.lastMesh = self -- a malha animada (o mar)
+			else
+				SIM.wakeMesh = self -- o rastro do barco
+			end
+			local limit = kind * 1e6 + ({ [0] = self.verts, self.normals, self.colors, self.uvs })[kind]
 			for i = 1, #ids, 97 do
 				assert(ids[i] // 1e6 == kind and ids[i] <= limit and values[i] ~= nil, "BatchSetValues: id ou valor inválido")
 			end
-			self.batch[({ [0] = "points", "normals", if type(values[1]) == "number" then "alphas" else "colors" })[kind]] = table.clone(values) -- o Roblox copia os valores nesta hora
+			self.batch[({ [0] = "points", "normals", if type(values[1]) == "number" then "alphas" else "colors", "uvs" })[kind]] = table.clone(values) -- o Roblox copia os valores nesta hora
 		end
 		function em.SetFaceNormals(self, f, ids)
 			assert(#ids == 3 and ids[1] // 1e6 == 1, "SetFaceNormals: 3 normais")
@@ -562,6 +566,9 @@ do
 		SIM.meshStats.verts += em.verts
 		local mp = Instance.new("MeshPart")
 		mp:SetAttribute("__tris", em.tris)
+		em.part = mp
+		SIM.meshOf = SIM.meshOf or {}
+		SIM.meshOf[mp] = em
 		return mp
 	end
 	asset.CreateEditableImage = function(_, options)

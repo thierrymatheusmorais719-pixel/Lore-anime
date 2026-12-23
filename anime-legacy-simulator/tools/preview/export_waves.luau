@@ -16,11 +16,11 @@ local p = SIM.addPlayer("Jogador", 1)
 SIM.localPlayer = p
 p.Character = SIM.makeCharacter(p)
 SIM.setupClient(p, 1600, 900)
-local boat = require(game:GetService("ServerScriptService").Boats.BoatFactory).build(CFrame.new(1700, SeaConfig.Water, -1300) * CFrame.Angles(0, math.rad(60), 0), BoatConfig.Colors[1])
+local boat = require(game:GetService("ServerScriptService").Boats.BoatFactory).build(BoatConfig.get("Navio"), CFrame.new(1700, SeaConfig.Water, -1300) * CFrame.Angles(0, math.rad(60), 0), BoatConfig.Colors[1])
 boat.Parent = folder
 workspace.CurrentCamera.CFrame = CFrame.new(boat.Chassis.Position)
 for _, s in ipairs(GAME.client) do
-	if s.Name == "VehicleSkin" or s.Name == "OceanClient" or s.Name == "BoatClient" then
+	if s.Name == "VehicleSkin" or s.Name == "OceanClient" or s.Name == "WakeClient" or s.Name == "BoatClient" then
 		SIM.runScript(s)
 	end
 end
@@ -45,10 +45,24 @@ for _, d in ipairs(boat:GetDescendants()) do
 	if d:IsA("BasePart") and (d.Transparency or 0) < 1 then
 		local weld = d:FindFirstChildOfClass("Weld")
 		local cf = weld and weld.C0 or CFrame.new()
-		local shape = if d.ClassName == "MeshPart" then "Mesh:" .. BoatConfig.Id .. "/" .. d.Name else "Block"
+		local shape = if d.ClassName == "MeshPart" then "Mesh:" .. boat:GetAttribute("VehicleId") .. "/" .. d.Name else "Block"
 		table.insert(parts, string.format('{"b":1,"s":"%s","z":%s,"p":%s,"r":%s,"c":%s,"m":"%s","t":0}', shape, join({ d.Size.X, d.Size.Y, d.Size.Z }, "%.3f"),
 			join({ cf.p.X, cf.p.Y, cf.p.Z }, "%.3f"), join({ table.unpack(cf.r) }, "%.4f"), c3(d.Color), d.Material and d.Material.Name or "Plastic"))
 	end
+end
+local function wakeJson() -- rastro do WakeClient, ponto a ponto
+	local part = workspace:FindFirstChild("BoatWake")
+	local w = part and SIM.meshOf[part]
+	if not w or not w.batch.points then
+		return "null"
+	end
+	local xyz, uv = {}, {}
+	for i, q in ipairs(w.batch.points) do
+		local at = q + part.Position
+		table.insert(xyz, at.X); table.insert(xyz, at.Y); table.insert(xyz, at.Z)
+		table.insert(uv, w.batch.uvs[i].X); table.insert(uv, w.batch.uvs[i].Y)
+	end
+	return string.format('{"p":%s,"uv":%s,"a":%s}', join(xyz, "%.2f"), join(uv, "%.3f"), join(w.batch.alphas, "%.2f"))
 end
 local colorIds, colors = {}, {}
 local frames, axis = {}, nil
@@ -87,20 +101,20 @@ for frame = 1, 480 do
 				table.insert(rates, d.Rate)
 			end
 		end
-		table.insert(frames, string.format('{"o":%s,"b":%s,"r":%s,"h":%s,"nx":%s,"nz":%s,"c":%s,"a":%s}', join({ o.X, o.Y, o.Z }, "%.1f"), join({ cf.p.X, cf.p.Y, cf.p.Z }, "%.3f"),
-			join({ table.unpack(cf.r) }, "%.4f"), join(h, "%.2f"), join(nx, "%.2f"), join(nz, "%.2f"), join(c, "%d"), join(al, "%.2f")))
+		table.insert(frames, string.format('{"o":%s,"b":%s,"r":%s,"h":%s,"nx":%s,"nz":%s,"c":%s,"a":%s,"w":%s}', join({ o.X, o.Y, o.Z }, "%.1f"), join({ cf.p.X, cf.p.Y, cf.p.Z }, "%.3f"),
+			join({ table.unpack(cf.r) }, "%.4f"), join(h, "%.2f"), join(nx, "%.2f"), join(nz, "%.2f"), join(c, "%d"), join(al, "%.2f"), wakeJson()))
 	end
 end
-local function hex(content) -- a imagem que o OceanClient fez, ponto a ponto
+local function hex(content, alpha) -- a imagem que o OceanClient fez, ponto a ponto
 	local img, out = content.Object, {}
 	for i = 0, buffer.len(img.pixels) - 1, 4 do
-		table.insert(out, string.format("%02x%02x%02x", buffer.readu8(img.pixels, i), buffer.readu8(img.pixels, i + 1), buffer.readu8(img.pixels, i + 2)))
+		table.insert(out, if alpha then string.format("%02x", buffer.readu8(img.pixels, i + 3)) else string.format("%02x%02x%02x", buffer.readu8(img.pixels, i), buffer.readu8(img.pixels, i + 1), buffer.readu8(img.pixels, i + 2)))
 	end
 	return table.concat(out)
 end
 local mood = Scenery.Moods.Mar
-print(string.format('SCENE ondas {"player":{"p":[%.1f,%.1f,%.1f],"aura":[255,255,255],"awake":false,"hide":true},"parts":[%s],"boards":[],"fx":[],"vfx":[],"waves":{"axis":%s,"colors":[%s],"tile":48,"tint":"%s","relief":"%s","frames":[%s]},"moods":[{"haze":%s,"decay":%s,"shade":%s,"tint":%s,"clock":%.2f}]}',
-	chassis.Position.X, SeaConfig.Water, chassis.Position.Z, table.concat(parts, ","), join(axis, "%.2f"), table.concat(colors, ","), hex(SIM.lastMaps.ColorMap), hex(SIM.lastMaps.NormalMap), table.concat(frames, ","), c3(mood.Haze), c3(mood.Decay), c3(mood.Shade), c3(mood.Tint), mood.Clock))
+print(string.format('SCENE ondas {"player":{"p":[%.1f,%.1f,%.1f],"aura":[255,255,255],"awake":false,"hide":true},"parts":[%s],"boards":[],"fx":[],"vfx":[],"waves":{"axis":%s,"colors":[%s],"tile":96,"tint":"%s","relief":"%s","foam":"%s","frames":[%s]},"moods":[{"haze":%s,"decay":%s,"shade":%s,"tint":%s,"clock":%.2f}]}',
+	chassis.Position.X, SeaConfig.Water, chassis.Position.Z, table.concat(parts, ","), join(axis, "%.2f"), table.concat(colors, ","), hex(SIM.lastMaps.ColorMap), hex(SIM.lastMaps.NormalMap), hex(require(RS.Modules.FoamTexture).get(), true), table.concat(frames, ","), c3(mood.Haze), c3(mood.Decay), c3(mood.Shade), c3(mood.Tint), mood.Clock))
 for _, e in ipairs(SIM.errors) do
 	print("ERRO: " .. e)
 end

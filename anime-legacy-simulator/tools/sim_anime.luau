@@ -132,6 +132,7 @@ function SIM.setupClient(p, vw, vh)
 	local rs = game:GetService("RunService")
 	rs.RenderStepped = SIM.Signal()
 	rs.Heartbeat = SIM.Signal()
+	rs.Stepped = SIM.Signal()
 	return pg
 end
 function SIM.frames(n)
@@ -139,6 +140,9 @@ function SIM.frames(n)
 	for _ = 1, n do
 		if rs.RenderStepped and rs.RenderStepped.Fire then
 			rs.RenderStepped:Fire(1 / 60)
+		end
+		if rs.Stepped and rs.Stepped.Fire then
+			rs.Stepped:Fire(0, 1 / 60)
 		end
 		if rs.Heartbeat and rs.Heartbeat.Fire then
 			rs.Heartbeat:Fire(1 / 60)
@@ -269,6 +273,18 @@ do
 			p.Color = Color3.fromRGB(205, 205, 200)
 			p.Material = Enum.Material.SmoothPlastic
 			p.Parent = m
+		end
+		-- juntas do R15 (posições aproximadas): { junta, de, para, ponto }
+		for _, j in ipairs({ { "Root", "HumanoidRootPart", "LowerTorso", 0, -0.9 }, { "Waist", "LowerTorso", "UpperTorso", 0, -0.6 }, { "Neck", "UpperTorso", "Head", 0, 1 },
+			{ "RightShoulder", "UpperTorso", "RightUpperArm", 1.1, 0.7 }, { "RightElbow", "RightUpperArm", "RightLowerArm", 1.5, 0.1 }, { "RightWrist", "RightLowerArm", "RightHand", 1.5, -0.7 },
+			{ "LeftShoulder", "UpperTorso", "LeftUpperArm", -1.1, 0.7 }, { "LeftElbow", "LeftUpperArm", "LeftLowerArm", -1.5, 0.1 }, { "LeftWrist", "LeftLowerArm", "LeftHand", -1.5, -0.7 },
+			{ "RightHip", "LowerTorso", "RightUpperLeg", 0.5, -1 }, { "RightKnee", "RightUpperLeg", "RightLowerLeg", 0.5, -1.9 }, { "RightAnkle", "RightLowerLeg", "RightFoot", 0.5, -2.7 },
+			{ "LeftHip", "LowerTorso", "LeftUpperLeg", -0.5, -1 }, { "LeftKnee", "LeftUpperLeg", "LeftLowerLeg", -0.5, -1.9 }, { "LeftAnkle", "LeftLowerLeg", "LeftFoot", -0.5, -2.7 } }) do
+			local joint, a, b, at = Instance.new("Motor6D"), m[j[2]], m[j[3]], Vector3.new(j[4], j[5], 0) * scale
+			joint.Name, joint.Part0, joint.Part1 = j[1], a, b
+			joint.C0, joint.C1 = CFrame.new(at - a.CFrame.Position), CFrame.new(at - b.CFrame.Position)
+			joint.Transform = CFrame.new()
+			joint.Parent = b
 		end
 		Instance.new("FaceControls").Parent = m.Head
 		local hum = Instance.new("Humanoid")

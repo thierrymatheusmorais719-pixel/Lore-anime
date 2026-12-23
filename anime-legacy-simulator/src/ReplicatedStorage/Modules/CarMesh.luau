@@ -24,6 +24,12 @@ local LOOKS: { [string]: Look } = {
 	Tire = { Color = rgb(24, 24, 27) },
 	Wood = { Color = rgb(150, 100, 62), Material = Enum.Material.Wood }, -- barco
 	Sail = { Color = rgb(244, 236, 214), Material = Enum.Material.Fabric },
+	Hull = { Color = rgb(112, 72, 48), Material = Enum.Material.WoodPlanks }, -- navio pirata
+	Timber = { Color = rgb(74, 48, 34), Material = Enum.Material.Wood },
+	Deck = { Color = rgb(158, 118, 88), Material = Enum.Material.WoodPlanks },
+	Iron = { Color = rgb(74, 79, 88), Material = Enum.Material.Metal },
+	Rope = { Color = rgb(140, 116, 82), Material = Enum.Material.Fabric },
+	Linen = { Color = rgb(214, 202, 174), Material = Enum.Material.Fabric },
 	Rim = { Color = rgb(190, 194, 202), Reflectance = 0.25 },
 }
 local ON_WHEEL = { Rim = true, Tire = true }
@@ -113,7 +119,7 @@ local function piecesOf(id: string): { Piece }
 			part.Reflectance = look.Reflectance or 0
 			part.Anchored, part.Massless = false, true
 			part.CanCollide, part.CanTouch, part.CanQuery = false, false, false
-			part.CastShadow = entry.Name == "Paint" or entry.Name == "Sail" or entry.Name == "Wood" or entry.Name == "Tire"
+			part.CastShadow = entry.Name == "Paint" or entry.Name == "Sail" or entry.Name == "Wood" or entry.Name == "Hull" or entry.Name == "Linen" or entry.Name == "Tire"
 			table.insert(list, { name = entry.Name, part = part, center = (entry.Min + entry.Max) / 2 })
 		end
 	end

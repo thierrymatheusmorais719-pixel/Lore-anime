@@ -4,6 +4,7 @@
 -- Tudo é montado com Parts, cunhas (WedgePart/CornerWedgePart) e materiais que já vêm no Roblox: nenhum asset externo.
 -- Quem usa é o MapBuilder. Nas construções, a FRENTE é o lado -Z do CFrame recebido.
 
+local SeaConfig = require(game:GetService("ReplicatedStorage"):WaitForChild("Modules"):WaitForChild("SeaConfig"))
 local Kit = {}
 
 local rng = Random.new(2024)
@@ -778,11 +779,11 @@ end
 -- Lago de carpas com córrego que cai do penhasco. `out` = direção (unitária) da saída; `edge` = distância até a beira
 -- `dry` = o córrego termina em outro lago, sem cachoeira
 function Kit.pond(parent: Instance, pos: Vector3, radius: number, out: Vector3, edge: number, dry: boolean?)
-	local water = rgb(70, 178, 205)
+	local water = SeaConfig.Pond
 	disc(parent, "PondBed", 0.14, radius * 2 + 3, CF(pos), rgb(96, 92, 84), M.Pebble)
 	local w = disc(parent, "PondWater", 0.24, radius * 2, CF(pos), water, M.SmoothPlastic)
 	w.Reflectance = 0.25
-	local inner = disc(parent, "PondDeep", 0.26, radius * 1.35, CF(pos), shade(water, -0.18), M.SmoothPlastic)
+	local inner = disc(parent, "PondDeep", 0.26, radius * 1.35, CF(pos), shade(water, -0.3), M.SmoothPlastic)
 	inner.Reflectance = 0.25
 	local side = V(-out.Z, 0, out.X)
 	for i = 0, 25 do
@@ -807,7 +808,7 @@ function Kit.pond(parent: Instance, pos: Vector3, radius: number, out: Vector3, 
 	local lip = pos + out * edge
 	if not dry then
 		for k = -1, 1 do
-			local fall = ghost(block(parent, "Waterfall", V(2.6, 35, 0.5), CFrame.lookAt(lip, lip + out) * CF(k * 2.3, -17.3, -0.4 - math.abs(k) * 0.25), shade(water, 0.3 + (k + 1) * 0.12), M.SmoothPlastic))
+			local fall = ghost(block(parent, "Waterfall", V(2.6, 35, 0.5), CFrame.lookAt(lip, lip + out) * CF(k * 2.3, -17.3, -0.4 - math.abs(k) * 0.25), shade(water, 0.45 + (k + 1) * 0.12), M.SmoothPlastic))
 			fall.Transparency = 0.2
 		end
 		local mist = ghost(block(parent, "Mist", V(12, 2, 12), CF(lip + out * 2 - V(0, 32, 0)), WHITE, M.SmoothPlastic))

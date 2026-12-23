@@ -28,6 +28,10 @@ export type Isle = {
 
 SeaConfig.Name = "Mar 1"
 SeaConfig.Water = -34 -- altura da superfície da água
+-- cores da água: o mar 3D, a água do Terrain, os lagos e as fontes usam estas mesmas cores
+SeaConfig.Deep = Color3.fromRGB(5, 27, 62)
+SeaConfig.Mid = Color3.fromRGB(11, 50, 100)
+SeaConfig.Pond = Color3.fromRGB(18, 62, 118)
 SeaConfig.Half = 5200 -- o mar vai de -Half a +Half em X e em Z
 
 SeaConfig.Grow = 1.5 -- 1 = tamanho antigo; 1.5 = ilhas com mais que o dobro da área

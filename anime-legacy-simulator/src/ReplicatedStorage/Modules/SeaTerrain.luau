@@ -287,6 +287,45 @@ for _, map in ipairs(MapConfig.Maps) do
 	table.insert(SeaTerrain.Zones, { Id = map.Id, Name = map.Name, Center = map.Center, Radius = MapConfig.half(map) * 1.42, Kind = "City" })
 end
 
+-- BEIRA DA ÁGUA: distância até a costa mais próxima (negativa = dentro da ilha). Conta leve, para a espuma da praia
+export type Shore = { Center: Vector3, Reach: number, Isle: Isle?, Round: number?, Half: number? }
+local shores: { Shore } = {}
+for _, island in ipairs(GameConfig.Islands) do
+	table.insert(shores, { Center = island.Center, Reach = island.Radius, Round = island.Radius + 9 })
+end
+for _, isle in ipairs(SeaConfig.Isles) do
+	table.insert(shores, { Center = isle.Center, Reach = isle.Radius * 1.2, Isle = isle })
+end
+for _, map in ipairs(MapConfig.Maps) do
+	table.insert(shores, { Center = map.Center, Reach = MapConfig.half(map) * 1.42, Half = MapConfig.half(map) })
+end
+
+function SeaTerrain.shoresNear(x: number, z: number, reach: number): { Shore }
+	local list = {}
+	for _, s in ipairs(shores) do
+		if math.abs(x - s.Center.X) < s.Reach + reach + 60 and math.abs(z - s.Center.Z) < s.Reach + reach + 60 then
+			table.insert(list, s)
+		end
+	end
+	return list
+end
+
+function SeaTerrain.coastDistance(x: number, z: number, near: { Shore }): number
+	local best = 1e3
+	for _, s in ipairs(near) do
+		local dx, dz = x - s.Center.X, z - s.Center.Z
+		if s.Half then
+			best = math.min(best, math.max(math.abs(dx), math.abs(dz)) - s.Half)
+		else
+			local d = math.sqrt(dx * dx + dz * dz)
+			if d < s.Reach + 60 then
+				best = math.min(best, d - (if s.Isle then SeaTerrain.shore(s.Isle, math.atan2(dz, dx)) else s.Round :: number))
+			end
+		end
+	end
+	return best
+end
+
 function SeaTerrain.zoneAt(pos: Vector3): Zone?
 	for _, zone in ipairs(SeaTerrain.Zones) do
 		if ((pos - zone.Center) * Vector3.new(1, 0, 1)).Magnitude < zone.Radius then

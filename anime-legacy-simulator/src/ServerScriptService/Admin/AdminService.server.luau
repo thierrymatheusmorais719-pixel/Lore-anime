@@ -14,6 +14,7 @@ local GameConfig = require(Modules:WaitForChild("GameConfig"))
 local SeaTerrain = require(Modules:WaitForChild("SeaTerrain"))
 local DataManager = require(ServerScriptService:WaitForChild("DataManager"))
 local Travel = require(ServerScriptService:WaitForChild("Travel"))
+local WeatherControl = require(ServerScriptService:WaitForChild("Weather"):WaitForChild("WeatherControl"))
 local AdminConfig = require(script.Parent:WaitForChild("AdminConfig"))
 
 local AdminRequest = DataManager.remote("AdminRequest", "RemoteFunction") :: RemoteFunction
@@ -215,6 +216,14 @@ end
 function actions.ClearEnemies(admin)
 	clearEnemies:Fire(admin)
 	return "Inimigos derrotados (eles renascem sozinhos)", nil
+end
+
+function actions.Weather(_, _, value)
+	local weather = if type(value) == "string" then WeatherControl.set(value) else nil
+	if not weather then
+		return nil, "Tempo inválido"
+	end
+	return "Tempo: " .. weather.Name, nil
 end
 
 function actions.Announce(admin, _, value)

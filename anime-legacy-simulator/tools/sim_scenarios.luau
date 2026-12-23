@@ -52,7 +52,7 @@ end
 section("Inicialização")
 check(#SIM.errors == 0, "servidor sobe sem erros", SIM.errors[1])
 check(#workspace.Islands:GetChildren() == #GameConfig.Islands, "MapBuilder criou as " .. #GameConfig.Islands .. " ilhas")
-check(#workspace.Enemies:GetChildren() == 23, "23 inimigos nasceram nos EnemySpawns", #workspace.Enemies:GetChildren())
+check(#workspace.Enemies:GetChildren() == 57, "57 inimigos nasceram nos EnemySpawns", #workspace.Enemies:GetChildren())
 for _, island in ipairs(workspace.Islands:GetChildren()) do
 	check(island:FindFirstChild("Spawn") ~= nil, "ilha " .. island.Name .. " tem Spawn")
 end
@@ -140,7 +140,7 @@ check(#notes > 0 and string.find(notes[#notes][1], "Bandido") ~= nil, "aviso de 
 SIM.run(1.5)
 check(bandit.Parent == nil, "corpo some depois da morte")
 SIM.run(GameConfig.getEnemy("Bandido").RespawnTime)
-check(#enemiesOf("Bandido") == 8, "Bandido renasce depois do RespawnTime", #enemiesOf("Bandido"))
+check(#enemiesOf("Bandido") == 21, "Bandido renasce depois do RespawnTime", #enemiesOf("Bandido"))
 
 section("Skill em área (E/F) com recarga no servidor")
 local power = GameConfig.getPower(d.EquippedPower)
