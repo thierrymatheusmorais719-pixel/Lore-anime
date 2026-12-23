@@ -364,32 +364,62 @@ local function slash(cf: CFrame, color: Color3, radius: number, width: number, t
 	tween(host, time, { CFrame = cf * CFrame.Angles(0, -0.5, 0) }, Enum.EasingStyle.Quart)
 end
 
--- Raio elétrico: linha quebrada de Beams com halo e ramificações
+-- Raio elétrico: canal fino e tortuoso que afina até a ponta, pisca duas vezes e se ramifica, com brilho difuso em volta
 local function bolt(from: Vector3, to: Vector3, color: Color3, width: number, life: number, branches: number)
 	local host = anchor(CFrame.new(from), life + 0.1)
 	local dist = (to - from).Magnitude
-	local n = math.clamp(math.floor(dist / 4), 3, 9)
-	local jitter = dist / n * 0.45
+	local dir = if dist > 0.01 then (to - from) / dist else Vector3.yAxis
+	-- caminho: divide ao meio várias vezes, com desvio cada vez menor, como um raio de verdade
+	local path = { from, to }
+	local sway = dist * 0.13
+	for _ = 1, if dist > 26 then 4 elseif dist > 9 then 3 else 2 do
+		local finer = { path[1] }
+		for i = 2, #path do
+			local push = Vector3.new(math.random() - 0.5, math.random() - 0.5, math.random() - 0.5) * 2 * sway
+			table.insert(finer, (path[i - 1] + path[i]) / 2 + push - dir * push:Dot(dir) * 0.6)
+			table.insert(finer, path[i])
+		end
+		path = finer
+		sway *= 0.52
+	end
+	-- brilho difuso: um só feixe largo, com a textura que já some nas bordas
+	local halo = beam(host, at(host), at(host, to - from), ColorSequence.new(color), width * 9, width * 9, NumberSequence.new(0.45), TEX.glow)
+	halo.Segments = 1
+	tween(halo, life, { Width0 = 0, Width1 = 0 }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+
+	local n = #path - 1
+	local strands: { { b: Beam, w0: number, w1: number } } = {}
 	local last = at(host)
 	for i = 1, n do
-		local p = from:Lerp(to, i / n)
-		if i < n then
-			p += Vector3.new(math.random() - 0.5, math.random() - 0.5, math.random() - 0.5) * 2 * jitter
-			if branches > 0 and math.random() < 0.45 then
-				branches -= 1
-				bolt(p, p + (to - from).Unit * dist * 0.25 + Vector3.new(math.random() - 0.5, 0, math.random() - 0.5) * dist * 0.5, color, width * 0.5, life * 0.8, 0)
-			end
+		local p = path[i + 1]
+		if i < n and branches > 0 and math.random() < 0.3 then
+			branches -= 1
+			local aside = Vector3.new(math.random() - 0.5, (math.random() - 0.5) * 0.5, math.random() - 0.5)
+			bolt(p, p + (dir * 0.6 + aside * 1.3) * dist * (0.16 + math.random() * 0.16), color, width * 0.42, life * 0.7, 0)
 		end
 		local nextAtt = at(host, p - from)
-		for order, layer in ipairs({ { width * 5.5, color, 0.88 }, { width * 2.9, ink(color), 0.76 }, { width * 2, color, 0 }, { width * 0.75, core(color), 0 } }) do
-			local w = layer[1] :: number
-			local b = beam(host, last, nextAtt, ColorSequence.new(layer[2] :: Color3), w, w, NumberSequence.new(layer[3] :: number))
+		for order, layer in ipairs({ { 0.8, color }, { 0.34, core(color) } }) do
+			local w = math.max(width * (layer[1] :: number), 0.05)
+			local w0, w1 = w * (1 - 0.55 * (i - 1) / n), w * (1 - 0.55 * i / n)
+			local b = beam(host, last, nextAtt, ColorSequence.new(layer[2] :: Color3), w0, w1, NumberSequence.new(if order == 1 then 0.25 else 0))
 			b.Segments = 1
 			b.ZOffset = order * 0.1
-			tween(b, life, { Width0 = 0, Width1 = 0 }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+			table.insert(strands, { b = b, w0 = w0, w1 = w1 })
 		end
 		last = nextAtt
 	end
+	local function strength(k: number)
+		for _, s in ipairs(strands) do
+			s.b.Width0, s.b.Width1 = s.w0 * k, s.w1 * k
+		end
+	end
+	task.delay(life * 0.22, strength, 0.25)
+	task.delay(life * 0.34, function()
+		strength(1)
+		for _, s in ipairs(strands) do
+			tween(s.b, life * 0.62, { Width0 = 0, Width1 = 0 }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+		end
+	end)
 end
 
 -- Pedras arrancadas do chão, em círculo
