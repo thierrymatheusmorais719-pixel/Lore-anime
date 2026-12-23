@@ -72,7 +72,7 @@ const shots = [
   isle('57_jardins', 'Jardins', 47, 860, 330, 170),
   isle('58_caldeira', 'Caldeira', 176, 860, 210, 60),
   ['59_barco', 'mar_barco', 'pos=33,11,-3&look=-4,8,0&fov=62&shadow=160&fogn=900&fogf=5000', null],
-  ['60_cais_vila', 'mar_vila', 'abs=1&pos=150,34,262&look=30,-12,176&fov=62&shadow=220&fogn=700&fogf=4000', null],
+  ['60_cais_vila', 'mar_vila', 'abs=1&pos=165,44,490&look=32,-10,385&fov=62&shadow=220&fogn=700&fogf=4000', null],
   ['61_naufragio_perto', 'mar_Naufragio', 'pos=-330,34,60&look=-205,14,112&fov=62&shadow=170&fogn=700&fogf=4000', null],
   ['66_bandido', 'bandido', 'abs=1&pos=0,9.5,20&look=0,2,-1&fov=48&shadow=40', null],
   ['67_tempestade', 'tempestade', 'frame=0&fov=66&shadow=70&fogn=160&fogf=1300', null],
