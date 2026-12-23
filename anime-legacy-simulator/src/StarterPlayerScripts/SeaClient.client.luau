@@ -116,12 +116,15 @@ for _, zone in ipairs(SeaTerrain.Zones) do
 	corner(dot, UDim.new(0.5, 0))
 	outline(dot, 2)
 	dot.Parent = map
-	local tip = label(map, zone.Id .. "Name", zone.Name, onMap(zone.Center) + UDim2.new(-0.13, 0, size / 2, 2), UDim2.new(0.26, 0, 0, 15), if zone.Kind == "Main" then rgb(190, 255, 170) else Color3.new(1, 1, 1))
-	tip.ZIndex = 3
 	local ki = advice[zone.Id]
-	if ki and ki > 0 then
-		label(map, zone.Id .. "Ki", "Ki " .. NumberFormat.short(ki), onMap(zone.Center) + UDim2.new(-0.1, 0, size / 2, 17), UDim2.new(0.2, 0, 0, 13), rgb(150, 224, 255)).ZIndex = 3
-	end
+	local caption = zone.Name .. (if ki and ki > 0 then '\n<font color="rgb(150,224,255)">Ki ' .. NumberFormat.short(ki) .. "</font>" else "")
+	local tip = label(map, zone.Id .. "Name", caption, onMap(zone.Center) + UDim2.new(-0.09, 0, size / 2, 2), UDim2.new(0.18, 0, 0, 42), if zone.Kind == "Main" then rgb(190, 255, 170) else Color3.new(1, 1, 1))
+	tip.TextScaled = false
+	tip.TextSize = 13
+	tip.RichText = true
+	tip.TextWrapped = true -- nome comprido quebra em duas linhas e não encosta no vizinho
+	tip.TextYAlignment = Enum.TextYAlignment.Top
+	tip.ZIndex = 3
 end
 local me = label(map, "Me", "▲", UDim2.fromScale(0.5, 0.5), UDim2.fromOffset(26, 26), rgb(255, 226, 60))
 me.AnchorPoint = Vector2.new(0.5, 0.5)

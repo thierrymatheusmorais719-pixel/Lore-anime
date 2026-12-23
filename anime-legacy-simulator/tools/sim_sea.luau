@@ -194,6 +194,33 @@ for _, spot in ipairs(SeaConfig.CliffDocks) do
 			end
 		end
 	end
+	-- tem chão de madeira em cada passo, do gramado até a ponta do cais?
+	local floors, holes, worst = {}, 0, 0
+	for _, m in ipairs(sea.Docks:GetChildren()) do
+		for _, d in ipairs(m:GetDescendants()) do
+			if d.Name == "RampFloor" or d.Name == "PierBase" then
+				table.insert(floors, d)
+			end
+		end
+	end
+	local before = 0
+	for d = r - 7, r + 88 + 94, 1 do
+		local best = nil
+		for _, f in ipairs(floors) do
+			local up = f.CFrame.UpVector
+			local top = f.Position + up * f.Size.Y / 2
+			local q = c + out * d
+			local y = top.Y - ((q.X - top.X) * up.X + (q.Z - top.Z) * up.Z) / up.Y -- altura do piso ali
+			local rel = f.CFrame:Inverse() * V(q.X, y, q.Z)
+			if math.abs(rel.X) < f.Size.X / 2 and math.abs(rel.Z) < f.Size.Z / 2 + 0.3 then
+				best = math.max(best or -1e3, y)
+			end
+		end
+		holes += if best then 0 else 1
+		worst = math.max(worst, math.abs((best or before) - before))
+		before = best or before
+	end
+	check(holes == 0 and worst < 1.6, "cais em " .. id .. ": chão contínuo do gramado até a ponta", holes .. " buracos, maior degrau " .. string.format("%.2f", worst))
 	check(next(hits) == nil and dock:FindFirstChild("Boatman") ~= nil, "cais em " .. id .. ": ponte, rampa e saída livres", next(hits))
 end
 survey(sea.Docks)

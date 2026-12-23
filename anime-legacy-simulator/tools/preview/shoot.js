@@ -63,7 +63,7 @@ const shots = [
   isle('57_jardins', 'Jardins', 47, 860, 330, 170),
   isle('58_caldeira', 'Caldeira', 176, 860, 210, 60),
   ['59_barco', 'mar_barco', 'pos=33,11,-3&look=-4,8,0&fov=62&shadow=160&fogn=900&fogf=5000', null],
-  ['60_cais_vila', 'mar_vila', 'abs=1&pos=-20,34,330&look=-104,-14,186&fov=62&shadow=220&fogn=700&fogf=4000', null],
+  ['60_cais_vila', 'mar_vila', 'abs=1&pos=150,34,262&look=30,-12,176&fov=62&shadow=220&fogn=700&fogf=4000', null],
   ['61_naufragio_perto', 'mar_Naufragio', 'pos=-330,34,60&look=-205,14,112&fov=62&shadow=170&fogn=700&fogf=4000', null],
   ['62_mapa_mar', 'mar_barco', 'pos=33,11,-3&look=-4,8,0&fov=62&shadow=160&fogn=900&fogf=5000', 'mapa_mar'],
   ...['Jogador', 'Poderes', 'Viajar', 'Servidor'].map((t, i) => [`7${i}_adm_${t.toLowerCase()}`, 'luta', 'pos=-17,9,13&look=10,1,-3&fov=62&shadow=70', 'adm_' + t]),

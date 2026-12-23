@@ -126,7 +126,7 @@ SIM.frames(150)
 scene("mar_barco", V(at.X, SeaConfig.Water, at.Z), "Mar", { sea.Naufragio, sea.Docks.Naufragio, boat }, terrain(isle, 5), 0)
 -- cais de uma ilha principal
 local vila = workspace.Islands.Vila
-scene("mar_vila", V(vila.Ground.Position.X, 0, vila.Ground.Position.Z), "Vila", { vila, sea.Docks.Vila }, "", 0)
+scene("mar_vila", V(vila.Ground.Position.X, 0, vila.Ground.Position.Z), "Vila", { vila, sea.Docks }, "", 0)
 for _, e in ipairs(SIM.errors) do
 	print("ERRO: " .. e)
 end
