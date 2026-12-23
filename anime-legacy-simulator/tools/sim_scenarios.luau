@@ -23,7 +23,9 @@ local SSS = game:GetService("ServerScriptService")
 local GameConfig = require(RS.Modules.GameConfig)
 
 for _, s in ipairs(GAME.server) do
-	SIM.runScript(s)
+	if s.Name ~= "SeaService" and s.Name ~= "BoatService" then -- o mar tem o seu teste: sim_sea.luau
+		SIM.runScript(s)
+	end
 end
 SIM.run(2)
 local DM = require(SSS.DataManager)
@@ -250,6 +252,7 @@ SIM.run(0.1)
 check(#powerFx(p, "Ultimate") == 2 and #SIM.errors == 0, "direção inválida (texto, NaN) cai na direção do personagem, sem erro")
 
 section("Boss: críticos, combo máximo, energia e pancada com aviso")
+DM.unlockIsland(p, "Palacio") -- numa ilha bloqueada o servidor não deixa lutar
 local boss = enemiesOf("BossImperador")[1]
 local bpos = boss.HumanoidRootPart.Position
 SIM.clearMessages(p)
@@ -377,6 +380,7 @@ check(rb2.ok == false, "Rebirth em sequência bloqueado pelo cooldown")
 local pm, rm = DM.multipliers(p)
 check(rm == 1.5, "multiplicador de Rebirth 1 = x1,5", rm)
 
+table.remove(DM.get(p).UnlockedIslands, (table.find(DM.get(p).UnlockedIslands, "Palacio"))) -- volta a ficar bloqueada
 section("Ilhas, viagem e portais")
 local u = invoke("UnlockIsland", p, "Floresta")
 check(u.ok == false and d.Yen == 0, "Floresta sem Ienes: recusada", u.message)

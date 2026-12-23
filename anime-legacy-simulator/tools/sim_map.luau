@@ -12,7 +12,9 @@ local function check(cond, name, info)
 	print((cond and "  OK     " or "  FALHA  ") .. name .. ((not cond and info) and (" -> " .. tostring(info)) or ""))
 end
 for _, s in ipairs(GAME.server) do
-	SIM.runScript(s)
+	if s.Name ~= "SeaService" and s.Name ~= "BoatService" then -- o mar tem o seu teste: sim_sea.luau
+		SIM.runScript(s)
+	end
 end
 SIM.run(2)
 local islands = workspace.Islands
@@ -92,7 +94,8 @@ local p = SIM.addPlayer("Jogador", 1)
 SIM.run(1)
 SIM.setupClient(p, 1600, 900)
 local function count(id)
-	return #islands[id].Decoration:GetDescendants()
+	local deco = islands[id]:FindFirstChild("Decoration")
+	return if deco then #deco:GetDescendants() else 0
 end
 local vila, palacio = count("Vila"), count("Palacio")
 workspace.CurrentCamera.CFrame = CFrame.new(0, 20, 0)
@@ -101,18 +104,22 @@ for _, s in ipairs(GAME.client) do
 		SIM.runScript(s)
 	end
 end
+local far = islands.Palacio.Decoration
 local wheel = islands.Vila.Decoration.WaterWheel.WheelPaddle
-local dragonStart = islands.Palacio.Decoration.SkyDragon.DragonHead.Position
+local dragonStart = far.SkyDragon.DragonHead.Position
 SIM.frames(300)
-check(islands.Palacio.Decoration.SkyDragon.DragonHead.Position == dragonStart, "vida: ilha longe fica parada")
+check(far.SkyDragon.DragonHead.Position == dragonStart, "vida: ilha longe fica parada")
 print("  peças na tela de quem está na Vila: " .. shown())
 check(count("Vila") == vila, "LOD: a ilha onde o jogador está fica inteira", count("Vila") .. "/" .. vila)
+check(islands.Palacio:FindFirstChild("Decoration") == nil, "LOD: ilha do outro lado do mar sai inteira")
+workspace.CurrentCamera.CFrame = CFrame.new(GameConfig.getIsland("Palacio").Center + Vector3.new(-1000, 60, 0))
+SIM.frames(240)
 check(count("Palacio") < palacio * 0.6 and islands.Palacio.Decoration:FindFirstChild("Castle") ~= nil, "LOD: longe só fica o que é grande", count("Palacio") .. "/" .. palacio)
-workspace.CurrentCamera.CFrame = CFrame.new(2100, 20, 0)
+workspace.CurrentCamera.CFrame = CFrame.new(GameConfig.getIsland("Palacio").Center + Vector3.new(0, 20, 0))
 SIM.frames(180)
 check(count("Palacio") == palacio and count("Vila") < vila, "LOD: ao chegar perto tudo volta", count("Palacio") .. "/" .. palacio)
 -- SceneryLife: cenário que se mexe e clima da ilha
-local dragon = islands.Palacio.Decoration.SkyDragon
+local dragon = far.SkyDragon
 local head = dragon.DragonHead
 local before, neck = head.CFrame, (head.Position - dragon.DragonBody.Position).Magnitude
 local still = wheel.Position

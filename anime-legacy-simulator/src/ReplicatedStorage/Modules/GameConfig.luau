@@ -4,6 +4,8 @@
 -- Para adicionar um poder, inimigo ou ilha: acrescente uma entrada na tabela correspondente.
 -- O servidor confere a tabela ao iniciar (GameConfig.validate) e avisa no Output se algo estiver errado.
 
+local SeaConfig = require(script.Parent:WaitForChild("SeaConfig"))
+
 local GameConfig = {}
 
 --------------------------------------------------------------------------------
@@ -56,7 +58,7 @@ export type Technique = {
 export type Enemy = {
 	Id: string,
 	Name: string,
-	IslandId: string,
+	IslandId: string, -- ilha principal (Islands) ou ilha do mar (SeaConfig)
 	MaxHealth: number,
 	YenReward: number,
 	KiReward: number, -- Ki bônus por derrotar
@@ -73,7 +75,7 @@ export type EnemySkin = {
 	SkinColor: Color3,
 	IdleAnimation: number, -- animações oficiais do Roblox
 	WalkAnimation: number,
-	Items: { [string]: number }, -- Head (cabeça animada), Shirt, Pants, Hair, Hat, FaceAccessory, Back
+	Items: { [string]: number }, -- Head (cabeça animada), Shirt, Pants, Hair, Hat, FaceAccessory, Front, Back
 }
 
 export type Island = {
@@ -83,6 +85,7 @@ export type Island = {
 	RebirthsRequired: number, -- Rebirths mínimos para entrar
 	YenCost: number, -- Ienes para desbloquear (uma vez)
 	KiMultiplier: number, -- bônus de treino nesta ilha
+	Center: Vector3, -- lugar no Mar 1
 }
 
 export type RarityInfo = {
@@ -280,10 +283,10 @@ GameConfig.StudioTestPower = "CeifaLunar"
 -- ILHAS (desbloqueadas por Rebirths + Ienes). A primeira é sempre liberada.
 --------------------------------------------------------------------------------
 GameConfig.Islands = {
-	{ Id = "Vila", Name = "Vila Inicial", Order = 1, RebirthsRequired = 0, YenCost = 0, KiMultiplier = 1 },
-	{ Id = "Floresta", Name = "Floresta Ninja", Order = 2, RebirthsRequired = 1, YenCost = 25_000, KiMultiplier = 2 },
-	{ Id = "Templo", Name = "Templo Espiritual", Order = 3, RebirthsRequired = 3, YenCost = 500_000, KiMultiplier = 4 },
-	{ Id = "Palacio", Name = "Palácio Imperial", Order = 4, RebirthsRequired = 6, YenCost = 10_000_000, KiMultiplier = 8 },
+	{ Id = "Vila", Name = "Vila Inicial", Order = 1, RebirthsRequired = 0, YenCost = 0, KiMultiplier = 1, Center = Vector3.new(0, 0, 0) },
+	{ Id = "Floresta", Name = "Floresta Ninja", Order = 2, RebirthsRequired = 1, YenCost = 25_000, KiMultiplier = 2, Center = Vector3.new(2100, 0, -350) },
+	{ Id = "Templo", Name = "Templo Espiritual", Order = 3, RebirthsRequired = 3, YenCost = 500_000, KiMultiplier = 4, Center = Vector3.new(-1900, 0, -2500) },
+	{ Id = "Palacio", Name = "Palácio Imperial", Order = 4, RebirthsRequired = 6, YenCost = 10_000_000, KiMultiplier = 8, Center = Vector3.new(3500, 0, -3300) },
 } :: { Island }
 
 --------------------------------------------------------------------------------
@@ -347,6 +350,133 @@ GameConfig.Enemies = {
 		Scale = 3,
 		BodyColor = Color3.fromRGB(120, 20, 40),
 	},
+	-- ilhas do mar (SeaConfig), da mais fácil para a mais difícil
+	{
+		Id = "Pirata",
+		Name = "Pirata Encalhado",
+		IslandId = "Naufragio",
+		MaxHealth = 600,
+		YenReward = 90,
+		KiReward = 12,
+		RecommendedKi = 300,
+		RespawnTime = 6,
+		IsBoss = false,
+		WalkSpeed = 11,
+		Scale = 1,
+		BodyColor = Color3.fromRGB(150, 60, 50),
+	},
+	{
+		Id = "GuardiaoSelva",
+		Name = "Guardião da Selva",
+		IslandId = "Selva",
+		MaxHealth = 2_000,
+		YenReward = 280,
+		KiReward = 30,
+		RecommendedKi = 1_200,
+		RespawnTime = 7,
+		IsBoss = false,
+		WalkSpeed = 14,
+		Scale = 1.05,
+		BodyColor = Color3.fromRGB(120, 150, 70),
+	},
+	{
+		Id = "Gladiador",
+		Name = "Gladiador",
+		IslandId = "Arena",
+		MaxHealth = 14_000,
+		YenReward = 1_800,
+		KiReward = 170,
+		RecommendedKi = 8_000,
+		RespawnTime = 8,
+		IsBoss = false,
+		WalkSpeed = 13,
+		Scale = 1.15,
+		BodyColor = Color3.fromRGB(190, 150, 70),
+	},
+	{
+		Id = "Saqueador",
+		Name = "Saqueador das Dunas",
+		IslandId = "Dunas",
+		MaxHealth = 35_000,
+		YenReward = 4_500,
+		KiReward = 380,
+		RecommendedKi = 20_000,
+		RespawnTime = 9,
+		IsBoss = false,
+		WalkSpeed = 14,
+		Scale = 1.1,
+		BodyColor = Color3.fromRGB(200, 160, 100),
+	},
+	{
+		Id = "GuerreiroGlacial",
+		Name = "Guerreiro Glacial",
+		IslandId = "Pico",
+		MaxHealth = 220_000,
+		YenReward = 28_000,
+		KiReward = 2_200,
+		RecommendedKi = 140_000,
+		RespawnTime = 12,
+		IsBoss = false,
+		WalkSpeed = 12,
+		Scale = 1.3,
+		BodyColor = Color3.fromRGB(170, 210, 240),
+	},
+	{
+		Id = "SoldadoMare",
+		Name = "Soldado da Maré",
+		IslandId = "Forte",
+		MaxHealth = 450_000,
+		YenReward = 60_000,
+		KiReward = 4_500,
+		RecommendedKi = 300_000,
+		RespawnTime = 12,
+		IsBoss = false,
+		WalkSpeed = 13,
+		Scale = 1.2,
+		BodyColor = Color3.fromRGB(240, 240, 250),
+	},
+	{
+		Id = "BossAlmirante",
+		Name = "Boss Almirante da Maré",
+		IslandId = "Forte",
+		MaxHealth = 12_000_000,
+		YenReward = 1_600_000,
+		KiReward = 90_000,
+		RecommendedKi = 4_000_000,
+		RespawnTime = 90,
+		IsBoss = true,
+		WalkSpeed = 9,
+		Scale = 2.8,
+		BodyColor = Color3.fromRGB(40, 70, 130),
+	},
+	{
+		Id = "SentinelaCeleste",
+		Name = "Sentinela Celeste",
+		IslandId = "Jardins",
+		MaxHealth = 1_000_000,
+		YenReward = 130_000,
+		KiReward = 10_000,
+		RecommendedKi = 700_000,
+		RespawnTime = 13,
+		IsBoss = false,
+		WalkSpeed = 13,
+		Scale = 1.35,
+		BodyColor = Color3.fromRGB(255, 240, 200),
+	},
+	{
+		Id = "ForjadorMagma",
+		Name = "Forjador de Magma",
+		IslandId = "Caldeira",
+		MaxHealth = 1_900_000,
+		YenReward = 240_000,
+		KiReward = 18_000,
+		RecommendedKi = 1_200_000,
+		RespawnTime = 14,
+		IsBoss = false,
+		WalkSpeed = 12,
+		Scale = 1.45,
+		BodyColor = Color3.fromRGB(200, 70, 40),
+	},
 } :: { Enemy }
 
 -- Para trocar a roupa de alguém: abra o item no site do Roblox e copie o número do link para cá.
@@ -397,6 +527,115 @@ GameConfig.EnemySkins = {
 			Hair = 14282300628, -- Super Spikey Anime Hair (black)
 			Hat = 14953378270, -- Gold Emperor Crown
 			Back = 7550747484, -- Red Royal Cape
+		},
+	},
+	Pirata = {
+		SkinColor = Color3.fromRGB(204, 142, 105),
+		IdleAnimation = 750781874,
+		WalkAnimation = 750785693,
+		Items = {
+			Head = 96296240695607, -- Swaggy Anime Boy Smirk Face
+			Shirt = 7430050158, -- Pirate Shirt
+			Pants = 7430053304, -- Pirate Pants
+			Hair = 8035045018, -- Spiky Brown Anime Hair
+			Hat = 16333714206, -- Pirate Hat
+		},
+	},
+	GuardiaoSelva = {
+		SkinColor = Color3.fromRGB(160, 104, 74),
+		IdleAnimation = 656117400,
+		WalkAnimation = 656118852,
+		Items = {
+			Head = 83905868917193, -- fanged smirk red anime boy face
+			Shirt = 1388992532, -- Tribal
+			Pants = 8473029970, -- tribal
+			Hair = 11203098913, -- Spiky Anime Black Hair
+			FaceAccessory = 129677237844140, -- Tribal Warrior Face Markings Red
+		},
+	},
+	Gladiador = {
+		SkinColor = Color3.fromRGB(196, 136, 100),
+		IdleAnimation = 657595757,
+		WalkAnimation = 657552124,
+		Items = {
+			Head = 96378158776724, -- Serious Anime Face Glowing Orange Eye
+			Shirt = 1993190167, -- Bandit +
+			Pants = 5840831803, -- Viking Pants
+			Hat = 81220218121267, -- Gladiator Helmet
+			Front = 135093713581151, -- Leather Brown Roman Gladiator Body Armor
+		},
+	},
+	Saqueador = {
+		SkinColor = Color3.fromRGB(178, 120, 84),
+		IdleAnimation = 656117400,
+		WalkAnimation = 656118852,
+		Items = {
+			Head = 83905868917193, -- fanged smirk red anime boy face
+			Shirt = 127795334197205, -- Desert Warrior [+]
+			Pants = 2784440540, -- desert warrior -
+			Hat = 134830859388638, -- Turban
+			FaceAccessory = 5231192146, -- Black Mouth Mask
+		},
+	},
+	GuerreiroGlacial = {
+		SkinColor = Color3.fromRGB(236, 206, 190),
+		IdleAnimation = 657595757,
+		WalkAnimation = 657552124,
+		Items = {
+			Head = 118500795911769, -- fanged smirk blue anime boy face
+			Shirt = 17606802466, -- Viking Shirt
+			Pants = 5840831803, -- Viking Pants
+			Hair = 16070013526, -- Long Flowy Anime Hair w/ Bangs (White)
+			Hat = 138473773575755, -- Viking Helmet
+		},
+	},
+	SoldadoMare = {
+		SkinColor = Color3.fromRGB(234, 184, 146),
+		IdleAnimation = 657595757,
+		WalkAnimation = 657552124,
+		Items = {
+			Head = 118500795911769, -- fanged smirk blue anime boy face
+			Shirt = 101613121151124, -- Royal Emperor White Gold Suit
+			Pants = 97080270281766, -- Royal White Gold Embroidery Pants
+			Hair = 8035045018, -- Spiky Brown Anime Hair
+			Hat = 117669487853458, -- Navy Captain Hat
+		},
+	},
+	BossAlmirante = {
+		SkinColor = Color3.fromRGB(224, 172, 136),
+		IdleAnimation = 616111295,
+		WalkAnimation = 616122287,
+		Items = {
+			Head = 96378158776724, -- Serious Anime Face Glowing Orange Eye
+			Shirt = 101613121151124, -- Royal Emperor White Gold Suit
+			Pants = 97080270281766, -- Royal White Gold Embroidery Pants
+			Hair = 11203098913, -- Spiky Anime Black Hair
+			Hat = 1098283, -- Navy Captain Hat (Roblox)
+			Back = 7550747484, -- Red Royal Cape
+		},
+	},
+	SentinelaCeleste = {
+		SkinColor = Color3.fromRGB(255, 226, 200),
+		IdleAnimation = 657595757,
+		WalkAnimation = 657552124,
+		Items = {
+			Head = 118500795911769, -- fanged smirk blue anime boy face
+			Shirt = 101613121151124, -- Royal Emperor White Gold Suit
+			Pants = 97080270281766, -- Royal White Gold Embroidery Pants
+			Hair = 16070013526, -- Long Flowy Anime Hair w/ Bangs (White)
+			Front = 133296010508998, -- Golden Sun Roman Gladiator Body Armor
+		},
+	},
+	ForjadorMagma = {
+		SkinColor = Color3.fromRGB(150, 84, 64),
+		IdleAnimation = 616111295,
+		WalkAnimation = 616122287,
+		Items = {
+			Head = 96378158776724, -- Serious Anime Face Glowing Orange Eye
+			Shirt = 12124747023, -- Red Samurai Armor Top
+			Pants = 8872131583, -- Lava Pants
+			Hair = 14282300628, -- Super Spikey Anime Hair (black)
+			Front = 114330838870900, -- Doom Bringer Armor (Lava)
 		},
 	},
 } :: { [string]: EnemySkin }
@@ -537,6 +776,12 @@ function GameConfig.getEnemy(id: string): Enemy?
 	return enemiesById[id]
 end
 
+-- bônus de treino do lugar onde o jogador está (mar aberto e cidade: 1)
+function GameConfig.kiMultiplierAt(id: string): number
+	local place: any = islandsById[id] or SeaConfig.get(id)
+	return if place then place.KiMultiplier else 1
+end
+
 function GameConfig.getIsland(id: string): Island?
 	return islandsById[id]
 end
@@ -574,7 +819,7 @@ function GameConfig.validate(): { string }
 		table.insert(problems, "DefaultPowerId não existe em Powers: " .. GameConfig.DefaultPowerId)
 	end
 	for _, e in ipairs(GameConfig.Enemies) do
-		if not islandsById[e.IslandId] then
+		if not islandsById[e.IslandId] and not SeaConfig.get(e.IslandId) then
 			table.insert(problems, "Inimigo " .. e.Id .. " aponta para ilha inexistente: " .. e.IslandId)
 		end
 		if e.MaxHealth <= 0 or e.RespawnTime <= 0 then

@@ -1,0 +1,100 @@
+--!strict
+-- BoatClient (LocalScript) — StarterPlayer > StarterPlayerScripts > BoatClient
+-- Pilotagem do barco: W/S anda e dá ré, A/D vira, Shift corre, Espaço levanta. No celular usa o controle do Roblox.
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
+local Modules = ReplicatedStorage:WaitForChild("Modules")
+local BoatConfig = require(Modules:WaitForChild("BoatConfig"))
+local SeaConfig = require(Modules:WaitForChild("SeaConfig"))
+
+local player = Players.LocalPlayer
+
+local gui = Instance.new("ScreenGui")
+gui.Name = "BoatHUD"
+gui.ResetOnSpawn = false
+gui.Enabled = false
+gui.Parent = player:WaitForChild("PlayerGui")
+local panel = Instance.new("Frame")
+panel.AnchorPoint = Vector2.new(0.5, 0)
+panel.Position = UDim2.new(0.5, 0, 0, 14)
+panel.Size = UDim2.fromOffset(300, 74)
+panel.BackgroundColor3 = Color3.fromRGB(16, 38, 58)
+panel.BackgroundTransparency = 0.2
+panel.Parent = gui
+local round = Instance.new("UICorner")
+round.CornerRadius = UDim.new(0, 14)
+round.Parent = panel
+local function text(name: string, y: number, h: number, color: Color3): TextLabel
+	local t = Instance.new("TextLabel")
+	t.Name = name
+	t.BackgroundTransparency = 1
+	t.Position = UDim2.fromOffset(8, y)
+	t.Size = UDim2.new(1, -16, 0, h)
+	t.Font = Enum.Font.FredokaOne
+	t.TextScaled = true
+	t.TextColor3 = color
+	t.Text = ""
+	t.Parent = panel
+	return t
+end
+local speedText = text("Speed", 6, 38, Color3.new(1, 1, 1))
+local hintText = text("Hint", 48, 18, Color3.fromRGB(150, 220, 255))
+hintText.Text = "Shift: correr   M: mapa   Espaço: levantar"
+
+type Sailing = { chassis: BasePart, seat: VehicleSeat, push: LinearVelocity, steer: AlignOrientation, yaw: number, speed: number, lean: number }
+local sailing: Sailing? = nil
+
+local function refresh()
+	local char = player.Character
+	local humanoid = char and char:FindFirstChildOfClass("Humanoid")
+	local seat = humanoid and humanoid.SeatPart
+	if sailing and sailing.seat == seat then
+		return
+	end
+	sailing = nil
+	local boat = seat and seat.Parent
+	local chassis = boat and boat:FindFirstChild("Chassis")
+	local push, steer = chassis and chassis:FindFirstChild("Push"), chassis and chassis:FindFirstChild("Steer")
+	if seat and seat:IsA("VehicleSeat") and chassis and chassis:IsA("BasePart") and push and push:IsA("LinearVelocity") and steer and steer:IsA("AlignOrientation") then
+		local look = chassis.CFrame.LookVector
+		sailing = { chassis = chassis, seat = seat, push = push, steer = steer, yaw = math.atan2(-look.X, -look.Z), speed = 0, lean = 0 }
+	end
+	gui.Enabled = sailing ~= nil
+end
+
+RunService.Stepped:Connect(function(now: number, dt: number)
+	refresh()
+	local s = sailing
+	if not s or s.chassis.Anchored then
+		return
+	end
+	local throttle, turn = s.seat.ThrottleFloat, s.seat.SteerFloat
+	local turbo = UserInputService:IsKeyDown(BoatConfig.TurboKey)
+	local target = if throttle > 0 then throttle * (if turbo then BoatConfig.TurboSpeed else BoatConfig.MaxSpeed) else throttle * BoatConfig.ReverseSpeed
+	local rate = BoatConfig.Acceleration * (if throttle == 0 then 0.7 else 1) * dt
+	s.speed += math.clamp(target - s.speed, -rate, rate)
+	-- bateu na praia ou numa pedra: não acumula velocidade contra ela
+	local real = s.chassis.AssemblyLinearVelocity:Dot(s.chassis.CFrame.LookVector)
+	if math.abs(real) < math.abs(s.speed) - 25 then
+		s.speed = real + math.sign(s.speed) * 12
+	end
+	local grip = math.clamp(math.abs(s.speed) / 35, 0.25, 1) * (if s.speed < -1 then -1 else 1)
+	s.yaw -= turn * BoatConfig.TurnRate * grip * dt
+	s.lean += (turn * math.clamp(s.speed / BoatConfig.MaxSpeed, 0, 1.2) - s.lean) * math.min(1, dt * 4)
+	-- ondas: sobe, desce e balança um pouco; com velocidade, levanta a proa
+	local wave = math.sin(now * 1.5)
+	local pitch = math.rad(1.6 * math.sin(now * 1.1 + 1) + 4 * math.clamp(s.speed / BoatConfig.TurboSpeed, 0, 1))
+	local heading = CFrame.Angles(0, s.yaw, 0)
+	s.steer.CFrame = heading * CFrame.Angles(pitch, 0, math.rad(1.8 * wave) - s.lean * 0.16)
+	local p = s.chassis.Position
+	local lift = math.clamp((SeaConfig.Water + BoatConfig.Float + wave * 0.35 - p.Y) * 6, -30, 30)
+	local go = heading.LookVector * s.speed
+	-- borda do mar: não deixa passar
+	local x = if math.abs(p.X) > SeaConfig.Half and go.X * p.X > 0 then 0 else go.X
+	local z = if math.abs(p.Z) > SeaConfig.Half and go.Z * p.Z > 0 then 0 else go.Z
+	s.push.VectorVelocity = Vector3.new(x, lift, z)
+	speedText.Text = string.format("%d nós", math.floor(math.abs(real) * 0.5 + 0.5))
+end)

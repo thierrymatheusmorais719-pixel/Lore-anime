@@ -91,33 +91,6 @@ function Wonders.greatSakura(parent: Instance, pos: Vector3, k: number, grass: C
 	end
 end
 
--- Vulcão ao longe, com lava escorrendo e fumaça
-function Wonders.volcano(parent: Instance, pos: Vector3, half: number, height: number)
-	local m = group(parent, "Volcano")
-	local rock = rgb(74, 52, 74)
-	for i = 0, 2 do
-		Kit.frustum(m, "VolcanoRock", CF(pos) * CFrame.Angles(0, 0.2 + i * 0.52, 0), half, half, height * (1 - i * 0.03), half * 0.8, shade(rock, i * 0.05), M.Basalt)
-	end
-	local top = pos + V(0, height, 0)
-	disc(m, "Crater", 3, half * 0.42, CF(top - V(0, 1, 0)), rgb(255, 120, 40), M.Neon)
-	for i = 0, 6 do -- rios de lava em zigue-zague descendo a encosta
-		local a = i * 0.9 + 0.3
-		local last = top + V(math.cos(a), 0, math.sin(a)) * half * 0.2
-		for step = 1, 3 + i % 2 do
-			local t = step * 0.17
-			a += rng:NextNumber(-0.12, 0.12)
-			local p = pos + V(math.cos(a), 0, math.sin(a)) * half * (0.24 + t * 0.85) + V(0, height * (1 - t), 0)
-			limb(m, "LavaRiver", last, p, half * 0.055 * (1.25 - t), if step % 2 == 0 then rgb(255, 96, 30) else rgb(255, 140, 50), M.Neon)
-			last = p
-		end
-	end
-	for i = 0, 5 do
-		local p = blob(m, "CloudPuff", V(80, 60, 80) * (1 + i * 0.25), CF(top + V(i * 34, 40 + i * 42, i * 12)), shade(rgb(120, 84, 106), i * 0.08), M.SmoothPlastic)
-		ghost(p)
-		p.CastShadow = false
-	end
-end
-
 --------------------------------------------------------------------------------
 -- CHÃO
 --------------------------------------------------------------------------------

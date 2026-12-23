@@ -12,6 +12,7 @@ local RunService = game:GetService("RunService")
 
 local GameConfig = require(ReplicatedStorage:WaitForChild("Modules"):WaitForChild("GameConfig"))
 local DataManager = require(script.Parent:WaitForChild("DataManager"))
+local Travel = require(script.Parent:WaitForChild("Travel"))
 
 local SpinGacha = DataManager.remote("SpinGacha", "RemoteFunction") :: RemoteFunction
 local RequestRebirth = DataManager.remote("RequestRebirth", "RemoteFunction") :: RemoteFunction
@@ -263,18 +264,9 @@ local function teleport(player: Player, islandId: string): boolean
 	if not char or not spawn then
 		return false
 	end
-	local humanoid = char:FindFirstChildOfClass("Humanoid")
-	if humanoid and humanoid.SeatPart then -- levanta do carro primeiro; senão o carro iria junto
-		humanoid.Sit = false
-		local limit = os.clock() + 1
-		while humanoid.SeatPart and os.clock() < limit do
-			task.wait()
-		end
-		if humanoid.SeatPart or not char.Parent then
-			return false
-		end
+	if not Travel.move(char, spawn.CFrame * CFrame.new(0, 4, 0)) then
+		return false
 	end
-	char:PivotTo(spawn.CFrame * CFrame.new(0, 4, 0))
 	player:SetAttribute("CurrentIsland", islandId)
 	return true
 end

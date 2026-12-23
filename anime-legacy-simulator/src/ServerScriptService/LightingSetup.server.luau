@@ -7,6 +7,8 @@
 -- Para desligar algo, apague a linha correspondente ou mude o valor.
 
 local Lighting = game:GetService("Lighting")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local SeaConfig = require(ReplicatedStorage:WaitForChild("Modules"):WaitForChild("SeaConfig"))
 
 local function ensure(parent: Instance, className: string, name: string): Instance
 	local found = parent:FindFirstChild(name)
@@ -82,17 +84,22 @@ terrain.WaterWaveSpeed = 12
 
 if workspace:GetAttribute("OceanBuilt") ~= true then
 	workspace:SetAttribute("OceanBuilt", true)
-	-- as ilhas do MapBuilder ficam em X = 0..2100 (700 entre elas); a água fica 34 studs abaixo do chão
-	local WATER_TOP = -34
+	-- tamanho e altura da água: SeaConfig. Fica 34 studs abaixo do chão das ilhas principais.
+	local WATER_TOP = SeaConfig.Water
 	local DEPTH = 12
-	local minX, maxX, minZ, maxZ = -700, 2800, -700, 2300 -- a cidade (MapConfig) fica em Z = 1350
-	local CHUNK = 500 -- em pedaços, para não travar o servidor num único FillBlock gigante
+	local half = SeaConfig.Half + 300 -- passa um pouco do limite dos barcos
+	local minX, maxX, minZ, maxZ = -half, half, -half, half
+	local CHUNK, count = 500, 0 -- em pedaços, para não travar o servidor num único FillBlock gigante
 	for x = minX, maxX - 1, CHUNK do
 		for z = minZ, maxZ - 1, CHUNK do
 			local sx = math.min(CHUNK, maxX - x)
 			local sz = math.min(CHUNK, maxZ - z)
 			terrain:FillBlock(CFrame.new(x + sx / 2, WATER_TOP - DEPTH / 2, z + sz / 2), Vector3.new(sx, DEPTH, sz), Enum.Material.Water)
-			task.wait()
+			count += 1
+			if count % 4 == 0 then
+				task.wait()
+			end
 		end
 	end
 end
+workspace:SetAttribute("OceanReady", true) -- o SeaService espera isto para erguer as ilhas

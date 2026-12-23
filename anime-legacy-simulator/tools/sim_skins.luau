@@ -101,7 +101,9 @@ check(late ~= nil, "catálogo travado: desiste do pedido e tenta de novo")
 
 -- jogo inteiro
 for _, s in ipairs(GAME.server) do
-	SIM.runScript(s)
+	if s.Name ~= "SeaService" and s.Name ~= "BoatService" then -- o mar tem o seu teste: sim_sea.luau
+		SIM.runScript(s)
+	end
 end
 SIM.run(5)
 local list = workspace.Enemies:GetChildren()

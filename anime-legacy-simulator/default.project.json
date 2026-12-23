@@ -24,6 +24,8 @@
         "TeleportRequest": { "$className": "RemoteEvent" },
         "TrainRequest": { "$className": "RemoteEvent" },
         "UltimateRequest": { "$className": "RemoteEvent" },
+        "TechniqueRequest": { "$className": "RemoteEvent" },
+        "AdminRequest": { "$className": "RemoteFunction" },
         "RequestRebirth": { "$className": "RemoteFunction" },
         "SpinGacha": { "$className": "RemoteFunction" },
         "UnlockIsland": { "$className": "RemoteFunction" }

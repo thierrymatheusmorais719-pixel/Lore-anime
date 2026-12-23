@@ -89,7 +89,7 @@ end
 SIM.Signal = Signal
 
 local SIGNALS = {
-	Running = true, ChildAdded = true, ChildRemoved = true, DescendantAdded = true, AncestryChanged = true, Triggered = true, PromptButtonHoldBegan = true, PromptButtonHoldEnded = true, OnServerEvent = true,
+	Event = true, Running = true, ChildAdded = true, ChildRemoved = true, DescendantAdded = true, AncestryChanged = true, Triggered = true, PromptButtonHoldBegan = true, PromptButtonHoldEnded = true, OnServerEvent = true,
 	CharacterAdded = true, HealthChanged = true, Changed = true, Touched = true, Died = true,
 	OnClientEvent = true, TouchTapInWorld = true, Activated = true, MouseButton1Click = true, InputBegan = true, InputEnded = true, MouseEnter = true, MouseLeave = true, MouseButton1Down = true, MouseButton1Up = true,
 }
@@ -137,6 +137,7 @@ __MOCK_ON_NEW = function(t, cls)
 		t._props.Health = 100
 		t._props.MaxHealth = 100
 		t._props.WalkSpeed = 16
+		t._props.MoveDirection = Vector3.zero
 		t._props.HipHeight = 2
 		table.insert(SIM.humanoids, t)
 	elseif cls == "VehicleSeat" then
@@ -149,6 +150,10 @@ __MOCK_ON_NEW = function(t, cls)
 	end
 end
 SIM.classMethods = CLASS_METHODS
+CLASS_METHODS.Part = { GetMass = function(self)
+	local physical = self.CustomPhysicalProperties
+	return self.Size.X * self.Size.Y * self.Size.Z * (physical and physical[1] or 0.7)
+end }
 -- assentos: Sit prende o Humanoid; SIM.stand solta (como Humanoid.Sit = false no Roblox)
 local function occupy(seat, humanoid)
 	seat._props.Occupant = humanoid
@@ -230,6 +235,10 @@ CLASS_METHODS.Camera = {
 	end,
 }
 SIM.terrainFills = {}
+SIM.voxels = {}
+Region3 = { new = function(a, b)
+	return { min = a, max = b }
+end }
 SIM.terrainColors = {}
 CLASS_METHODS.Terrain = {
 	FillCylinder = function(_, cf, height, radius, mat)
@@ -240,6 +249,18 @@ CLASS_METHODS.Terrain = {
 	end,
 	FillBlock = function(_, cf, size, mat)
 		table.insert(SIM.terrainFills, { kind = "block", cf = cf, size = size, m = mat.Name })
+	end,
+	-- confere as regras do Roblox e guarda o resultado (SIM.voxels) para os testes
+	WriteVoxelChannels = function(_, region, res, channels)
+		local size = region.max - region.min
+		local lx, ly, lz = size.X / 4, size.Y / 4, size.Z / 4
+		assert(res == 4 and region.min.X % 4 == 0 and region.min.Y % 4 == 0 and region.min.Z % 4 == 0, "WriteVoxelChannels: região fora da grade de 4 studs")
+		assert(lx * ly * lz <= 4194304, "WriteVoxelChannels: região grande demais")
+		for name, grid in pairs(channels) do
+			assert(name == "SolidMaterial" or name == "SolidOccupancy" or name == "LiquidOccupancy", "canal desconhecido: " .. name)
+			assert(#grid == lx and #grid[1] == ly and #grid[lx][ly] == lz, "WriteVoxelChannels: tabela com tamanho errado")
+		end
+		table.insert(SIM.voxels, { min = region.min, max = region.max, layers = ly, channels = channels })
 	end,
 	SetMaterialColor = function(_, mat, color)
 		SIM.terrainColors[mat.Name] = color
@@ -325,6 +346,7 @@ terrain.Name = "Terrain"
 terrain.Parent = workspace
 SIM.groundPlanes = {}
 workspace.Gravity = 196.2
+workspace:SetAttribute("SeaTerrainBuilt", true) -- só o sim_sea.luau desenha o terreno (o resto fica mais rápido)
 function workspace.GetServerTimeNow()
 	return SIM.base + SIM.now
 end
@@ -553,6 +575,24 @@ services.TweenService.Create = function(_, inst, _info, goal)
 	end, Cancel = function() end, Completed = Signal() }
 end
 game = Instance.new("DataModel")
+game.CreatorType, game.CreatorId = Enum.CreatorType.User, 0
+SIM.keys = {} -- teclas seguradas: SIM.keys[Enum.KeyCode.X] = true
+function services.UserInputService.IsKeyDown(_, key)
+	return SIM.keys[key] == true
+end
+services.TextService = service("TextService")
+function services.TextService.FilterStringAsync(_, text, _userId)
+	return { GetNonChatStringForBroadcastAsync = function()
+		return (text:gsub("palavrao", "####"))
+	end }
+end
+services.GroupService = service("GroupService")
+function services.GroupService.GetGroupsAsync()
+	return SIM.groups or {}
+end
+CLASS_METHODS.BindableEvent = { Fire = function(self, ...)
+	self.Event:Fire(...)
+end }
 game.JobId = "sim-job-1"
 function game.GetService(_, name)
 	local s = services[name]

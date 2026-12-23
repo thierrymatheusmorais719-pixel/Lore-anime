@@ -772,17 +772,6 @@ function Kit.seaStack(parent: Instance, pos: Vector3, s: number, rock: Color3, g
 	Kit.pine(parent, top + V(-4 * s, 0.6, -2 * s), 0.6 * s, leaf)
 end
 
--- Montanha nevada ao longe
-function Kit.mountain(parent: Instance, pos: Vector3, half: number, height: number, rock: Color3)
-	for k = 0, 2 do
-		local cf = CF(pos) * CFrame.Angles(0, 0.25 + k * math.pi / 6, 0)
-		local s = 1 - k * 0.05
-		pyramid(parent, "Mountain", cf, half * s, height * (1 - k * 0.04), shade(rock, k * 0.05), M.Rock)
-		local cap = 0.34 - k * 0.03
-		pyramid(parent, "Snow", cf * CF(0, height * (1 - k * 0.04) * (1 - cap) + 2, 0), half * s * cap * 1.03, height * (1 - k * 0.04) * cap * 1.02, rgb(240, 244, 255), M.Snow)
-	end
-end
-
 --------------------------------------------------------------------------------
 -- VILA E FLORESTA: lago, ponte, barraca, boneco, torre, árvore anciã
 --------------------------------------------------------------------------------

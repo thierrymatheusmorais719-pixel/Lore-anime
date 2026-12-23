@@ -13,7 +13,9 @@ local RS = game:GetService("ReplicatedStorage")
 local GameConfig = require(RS.Modules.GameConfig)
 check(#GameConfig.validate() == 0, "configuração válida (chances somam 100)", GameConfig.validate()[1])
 for _, s in ipairs(GAME.server) do
-	SIM.runScript(s)
+	if s.Name ~= "SeaService" and s.Name ~= "BoatService" then -- o mar tem o seu teste: sim_sea.luau
+		SIM.runScript(s)
+	end
 end
 SIM.run(2)
 local DM = require(game:GetService("ServerScriptService").DataManager)
@@ -49,6 +51,9 @@ end
 
 local p = SIM.addPlayer("Tester", 501)
 SIM.run(2)
+for _, island in ipairs(require(game:GetService("ReplicatedStorage").Modules.GameConfig).Islands) do -- a luta do teste é no Templo
+	require(game:GetService("ServerScriptService").DataManager).unlockIsland(p, island.Id)
+end
 local d = DM.get(p)
 check(d.EquippedPower == GameConfig.DefaultPowerId, "fora do Studio ninguém ganha o poder de teste", d.EquippedPower)
 SIM.clearMessages(p)

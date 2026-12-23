@@ -372,6 +372,15 @@ function DataManager.applyRebirth(player: Player)
 	end
 end
 
+-- Só para o menu de administrador.
+function DataManager.setRebirths(player: Player, count: number)
+	local d = DataManager.get(player)
+	if d and count == count and count >= 0 then
+		d.Rebirths = math.floor(math.min(count, 100_000))
+		changed(player)
+	end
+end
+
 -- Multiplicadores do jogador (poder equipado x rebirths).
 function DataManager.multipliers(player: Player): (number, number)
 	local d = DataManager.get(player)

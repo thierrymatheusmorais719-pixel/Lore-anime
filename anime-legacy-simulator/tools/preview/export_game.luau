@@ -8,7 +8,9 @@ local RS = game:GetService("ReplicatedStorage")
 local SSS = game:GetService("ServerScriptService")
 local GameConfig = require(RS.Modules.GameConfig)
 for _, s in ipairs(GAME.server) do
-	SIM.runScript(s)
+	if s.Name ~= "SeaService" and s.Name ~= "BoatService" then -- o mar tem a sua prévia: export_sea.luau
+		SIM.runScript(s)
+	end
 end
 SIM.run(2)
 local DM = require(SSS.DataManager)
@@ -33,7 +35,7 @@ local function frames(n)
 	SIM.frames(n)
 end
 for _, s in ipairs(GAME.client) do
-	if s.Name == "ClientController" or s.Name == "SceneryLife" then
+	if s.Name == "ClientController" or s.Name == "SceneryLife" or s.Name == "SeaClient" then
 		SIM.runScript(s)
 	end
 end
@@ -192,13 +194,17 @@ local function emit(obj, r)
 	end
 	if cls == "TextLabel" or cls == "TextButton" or cls == "TextBox" then
 		local text = obj.Text or ""
+		local empty = cls == "TextBox" and text == ""
+		if empty then
+			text = obj.PlaceholderText or ""
+		end
 		if text ~= "" then
 			local fnt = obj.Font and obj.Font.Name or "GothamBold"
 			local xa = obj.TextXAlignment and obj.TextXAlignment.Name or "Center"
 			local ya = obj.TextYAlignment and obj.TextYAlignment.Name or "Center"
 			local textStroke = child(obj, "UIStroke")
 			table.insert(parts, string.format('"tx":%s,"ts":%s,"tsc":%s,"f":"%s","tc":%s,"tt":%s,"tsk":%s,"tst":%s,"xa":"%s","ya":"%s","rich":%s,"wrap":%s', jstr(text), num((obj.TextSize or 14) * scaleK),
-				obj.TextScaled and "true" or "false", fnt, col(obj.TextColor3 or Color3.new(0, 0, 0)), num(obj.TextTransparency or 0), col(obj.TextStrokeColor3 or Color3.new(0, 0, 0)),
+				obj.TextScaled and "true" or "false", fnt, col((if empty then obj.PlaceholderColor3 else obj.TextColor3) or Color3.new(0, 0, 0)), num(obj.TextTransparency or 0), col(obj.TextStrokeColor3 or Color3.new(0, 0, 0)),
 				num(obj.TextStrokeTransparency == nil and 1 or obj.TextStrokeTransparency), xa, ya, obj.RichText and "true" or "false", obj.TextWrapped and "true" or "false"))
 			local _ = textStroke
 			local cons = child(obj, "UITextSizeConstraint")
@@ -440,7 +446,7 @@ local Scenery = require(RS.Modules.Scenery)
 local moods = {}
 for i, island in ipairs(GameConfig.Islands) do
 	local m = Scenery.Moods[island.Id]
-	moods[i] = string.format('{"haze":%s,"decay":%s,"shade":%s,"tint":%s,"clock":%s}', c3(m.Haze), c3(m.Decay), c3(m.Shade), c3(m.Tint), num(m.Clock))
+	moods[i] = string.format('{"haze":%s,"decay":%s,"shade":%s,"tint":%s,"clock":%s,"at":[%d,%d]}', c3(m.Haze), c3(m.Decay), c3(m.Shade), c3(m.Tint), num(m.Clock), island.Center.X, island.Center.Z)
 end
 local showcase = false -- vitrine dos efeitos: sem inimigos nem jogador
 local function exportScene(name)
@@ -588,6 +594,25 @@ frames(20)
 snapshot("ilhas")
 pg.MainHUD:FindFirstChild("IslandsButton", true).Activated:Fire()
 frames(5)
+
+-- 4) mapa do mar e painel de administrador
+pg.SeaHUD.MapButton.Activated:Fire()
+frames(20)
+snapshot("mapa_mar")
+pg.SeaHUD.MapButton.Activated:Fire()
+lp:SetAttribute("IsAdmin", true)
+for _, s in ipairs(GAME.client) do
+	if s.Name == "AdminClient" then
+		SIM.runScript(s)
+	end
+end
+frames(5)
+pg.AdminHUD.AdminButton.Activated:Fire()
+for _, tab in ipairs({ "Jogador", "Poderes", "Viajar", "Servidor" }) do
+	pg.AdminHUD.AdminPanel["Tab" .. tab].Activated:Fire()
+	snapshot("adm_" .. tab)
+end
+pg.AdminHUD.AdminButton.Activated:Fire()
 
 -- 5) vitrine dos efeitos: cada poder, no meio da Skill e do Golpe Final, num canto livre da Vila
 local Vfx = require(RS.Modules.Vfx)

@@ -46,6 +46,8 @@ local function describe(skin: GameConfig.EnemySkin, items: { Item }, scale: numb
 			d.HatAccessory = tostring(item.id)
 		elseif item.slot == "FaceAccessory" then
 			d.FaceAccessory = tostring(item.id)
+		elseif item.slot == "Front" then
+			d.FrontAccessory = tostring(item.id)
 		elseif item.slot == "Back" then
 			d.BackAccessory = tostring(item.id)
 		end

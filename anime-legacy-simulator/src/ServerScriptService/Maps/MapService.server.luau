@@ -57,9 +57,7 @@ for _, door in ipairs((maps :: Instance):GetDescendants()) do
 			end
 			lastTravel[player] = now
 			;(char :: Model):PivotTo(spot.CFrame * CFrame.new(0, 4, 0))
-			if not MapConfig.get(id) then
-				player:SetAttribute("CurrentIsland", id)
-			end
+			player:SetAttribute("CurrentIsland", id)
 		end)
 	end
 end

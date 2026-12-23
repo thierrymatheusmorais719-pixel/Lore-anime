@@ -60,6 +60,16 @@ Scenery.Moods = {
 	Palacio = { Clock = 17.4, Haze = rgb(255, 150, 116), Decay = rgb(112, 50, 112), Density = 0.36, Tint = rgb(255, 234, 226), Shade = rgb(146, 104, 146), Cloud = rgb(255, 188, 168) },
 	-- cidade: hora azul, com as luzes já acesas
 	PortoAurora = { Clock = 17.9, Haze = rgb(255, 184, 150), Decay = rgb(84, 82, 150), Density = 0.3, Tint = rgb(255, 242, 232), Shade = rgb(142, 138, 176), Cloud = rgb(255, 206, 190) },
+	-- mar aberto e ilhas do SeaConfig (pelo Style de cada uma)
+	Mar = { Clock = 15.4, Haze = rgb(206, 230, 250), Decay = rgb(92, 126, 186), Density = 0.24, Tint = rgb(250, 252, 255), Shade = rgb(140, 154, 186), Cloud = rgb(255, 252, 248) },
+	Praia = { Clock = 15, Haze = rgb(224, 236, 244), Decay = rgb(96, 140, 180), Density = 0.24, Tint = rgb(255, 250, 240), Shade = rgb(144, 156, 180), Cloud = rgb(255, 252, 248) },
+	Selva = { Clock = 14.6, Haze = rgb(190, 232, 200), Decay = rgb(60, 116, 110), Density = 0.34, Tint = rgb(242, 255, 238), Shade = rgb(110, 146, 132), Cloud = rgb(240, 252, 244) },
+	Arena = { Clock = 16.6, Haze = rgb(255, 222, 176), Decay = rgb(140, 104, 120), Density = 0.28, Tint = rgb(255, 246, 230), Shade = rgb(150, 138, 150), Cloud = rgb(255, 240, 220) },
+	Dunas = { Clock = 16.4, Haze = rgb(255, 214, 156), Decay = rgb(170, 110, 90), Density = 0.36, Tint = rgb(255, 244, 222), Shade = rgb(164, 138, 134), Cloud = rgb(255, 234, 208) },
+	Neve = { Clock = 13.6, Haze = rgb(222, 236, 255), Decay = rgb(130, 150, 210), Density = 0.38, Tint = rgb(240, 247, 255), Shade = rgb(152, 168, 210), Cloud = rgb(244, 248, 255) },
+	Forte = { Clock = 14.8, Haze = rgb(214, 230, 250), Decay = rgb(90, 116, 180), Density = 0.26, Tint = rgb(250, 252, 255), Shade = rgb(140, 152, 184), Cloud = rgb(252, 252, 255) },
+	Ceu = { Clock = 16, Haze = rgb(255, 224, 236), Decay = rgb(150, 140, 220), Density = 0.26, Tint = rgb(255, 248, 252), Shade = rgb(166, 156, 200), Cloud = rgb(255, 246, 250) },
+	Magma = { Clock = 17.6, Haze = rgb(255, 140, 96), Decay = rgb(96, 44, 70), Density = 0.4, Tint = rgb(255, 232, 220), Shade = rgb(140, 96, 110), Cloud = rgb(196, 132, 128) },
 } :: { [string]: Mood }
 
 -- muda luz, névoa e nuvens aos poucos (chamado no cliente: cada jogador vê o clima de onde está)

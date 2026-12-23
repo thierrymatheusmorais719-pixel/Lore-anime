@@ -1,0 +1,132 @@
+-- Prévia do Mar 1 SEM o Roblox Studio: sobe as ilhas com os scripts REAIS e exporta uma cena por ilha, a vista aérea e o barco.
+-- O relevo é a mesma conta do SeaTerrain, desenhada como malha. Uso: CENA=mar python3 tools/preview/make_preview.py ...
+local RS = game:GetService("ReplicatedStorage")
+for _, s in ipairs(GAME.server) do
+	if s.Name == "MapBuilder" or s.Name == "MapService" or s.Name == "LightingSetup" or s.Name == "SeaService" or s.Name == "BoatService" then
+		SIM.runScript(s)
+	end
+end
+for _ = 1, 40 do
+	SIM.run(1)
+	if workspace:FindFirstChild("Boats") then
+		break
+	end
+end
+local SeaConfig = require(RS.Modules.SeaConfig)
+local T = require(RS.Modules.SeaTerrain)
+local GameConfig = require(RS.Modules.GameConfig)
+local Scenery = require(RS.Modules.Scenery)
+local V = Vector3.new
+
+local function num(x)
+	return string.format("%.2f", x)
+end
+local function list(...)
+	local t = { ... }
+	for i, v in ipairs(t) do
+		t[i] = string.format("%.3f", v)
+	end
+	return "[" .. table.concat(t, ",") .. "]"
+end
+local function c3(c)
+	return string.format("[%d,%d,%d]", c.R * 255 + 0.5, c.G * 255 + 0.5, c.B * 255 + 0.5)
+end
+local function mood(id)
+	local m = Scenery.Moods[id]
+	return string.format('{"haze":%s,"decay":%s,"shade":%s,"tint":%s,"clock":%s}', c3(m.Haze), c3(m.Decay), c3(m.Shade), c3(m.Tint), num(m.Clock))
+end
+local mats, index = {}, {}
+for m, c in pairs(T.Colors) do
+	table.insert(mats, c3(c))
+	index[m] = #mats - 1
+end
+-- grade de alturas; -9999 = nada ali
+local function grid(isle, reach, step, height, material)
+	local n = math.floor(reach * 2 / step) + 1
+	local h, m = {}, {}
+	for k = 0, n - 1 do
+		for i = 0, n - 1 do
+			local x, z = -reach + i * step, -reach + k * step
+			local y = height(x, z)
+			table.insert(h, y and string.format("%.1f", y) or "-9999")
+			table.insert(m, y and index[material(x, z, y)] or 0)
+		end
+	end
+	return string.format('{"x":%s,"z":%s,"step":%d,"n":%d,"h":[%s],"m":[%s]}', num(isle.Center.X - reach), num(isle.Center.Z - reach), step, n, table.concat(h, ","), table.concat(m, ","))
+end
+local function terrain(isle, step)
+	local out = { grid(isle, isle.Radius * 1.2 + 60, step, function(x, z)
+		return T.height(isle, x, z)
+	end, function(x, z, y)
+		local slope = math.max(math.abs(T.height(isle, x + 4, z) - T.height(isle, x - 4, z)), math.abs(T.height(isle, x, z + 4) - T.height(isle, x, z - 4))) / 8
+		return T.material(isle, x, z, y, slope)
+	end) }
+	if isle.Float then
+		for side = 1, 2 do
+			table.insert(out, grid(isle, isle.Float.R * 1.2, step, function(x, z)
+				return (select(side, T.floating(isle, x, z)))
+			end, function()
+				return if side == 1 then Enum.Material.Grass else Enum.Material.Rock
+			end))
+		end
+	end
+	return table.concat(out, ",")
+end
+local function collect(roots, small)
+	local parts, fx = {}, {}
+	for _, root in ipairs(roots) do
+		for _, d in ipairs(root:GetDescendants()) do
+			if d:IsA("BasePart") and (d.Transparency or 0) < 1 and d.Size.Magnitude > small then
+				local shape = if d.ClassName == "MeshPart" then "Mesh:" .. d.Parent.Parent:GetAttribute("VehicleId") .. "/" .. d.Name elseif d.ClassName == "WedgePart" then "Wedge" elseif d:FindFirstChildOfClass("SpecialMesh") then "Ellipsoid" elseif d.Shape then d.Shape.Name else "Block"
+				local cf = d.CFrame
+				table.insert(parts, string.format('{"s":"%s","z":%s,"p":%s,"r":%s,"c":%s,"m":"%s","t":%s}', shape, list(d.Size.X, d.Size.Y, d.Size.Z),
+					list(cf.p.X, cf.p.Y, cf.p.Z), list(table.unpack(cf.r)), c3(d.Color), d.Material and d.Material.Name or "Plastic", num(d.Transparency or 0)))
+			elseif d.ClassName == "PointLight" and small == 0 then
+				local p = d.Parent.Position
+				table.insert(fx, string.format('{"k":"light","p":%s,"c":%s,"r":%s,"b":%s}', list(p.X, p.Y, p.Z), c3(d.Color), num(d.Range), num(d.Brightness)))
+			end
+		end
+	end
+	return table.concat(parts, ","), table.concat(fx, ",")
+end
+local function scene(name, at, style, roots, ground, small)
+	local parts, fx = collect(roots, small)
+	print(string.format('SCENE %s {"player":{"p":%s,"aura":[255,255,255],"awake":false,"hide":true},"mats":[%s],"terrain":[%s],"parts":[%s],"boards":[],"fx":[%s],"vfx":[],"moods":[%s]}',
+		name, list(at.X, at.Y, at.Z), table.concat(mats, ","), ground, parts, fx, mood(style)))
+end
+
+local sea = workspace.Sea
+for _, isle in ipairs(SeaConfig.Isles) do
+	scene("mar_" .. isle.Id, V(isle.Center.X, SeaConfig.Water, isle.Center.Z), isle.Style, { sea[isle.Id], sea.Docks[isle.Id] }, terrain(isle, 5), 0)
+end
+local all = {}
+for _, isle in ipairs(SeaConfig.Isles) do
+	table.insert(all, terrain(isle, 14))
+end
+scene("mar_aereo", V(0, 0, 0), "Mar", { sea, workspace.Islands, workspace.Maps }, table.concat(all, ","), 11)
+
+-- barco navegando perto da Enseada, com o modelo 3D posto pelo script real do cliente
+local p = SIM.addPlayer("Jogador", 1)
+SIM.localPlayer = p
+p.Character = SIM.makeCharacter(p)
+SIM.setupClient(p, 1600, 900)
+local isle = SeaConfig.get("Naufragio")
+local a = math.rad(isle.Dock)
+local at = isle.Center * V(1, 0, 1) + V(math.cos(a), 0, math.sin(a)) * 520
+local BoatConfig = require(RS.Modules.BoatConfig)
+local boat = require(game:GetService("ServerScriptService").Boats.BoatFactory).build(CFrame.lookAt(V(at.X, SeaConfig.Water, at.Z), V(isle.Center.X + 60, SeaConfig.Water, isle.Center.Z + 420)), BoatConfig.Colors[1])
+boat.Parent = workspace.Boats
+workspace.CurrentCamera.CFrame = CFrame.new(at)
+for _, s in ipairs(GAME.client) do
+	if s.Name == "VehicleSkin" then
+		SIM.runScript(s)
+	end
+end
+SIM.frames(150)
+scene("mar_barco", V(at.X, SeaConfig.Water, at.Z), "Mar", { sea.Naufragio, sea.Docks.Naufragio, boat }, terrain(isle, 5), 0)
+-- cais de uma ilha principal
+local vila = workspace.Islands.Vila
+scene("mar_vila", V(vila.Ground.Position.X, 0, vila.Ground.Position.Z), "Vila", { vila, sea.Docks.Vila }, "", 0)
+for _, e in ipairs(SIM.errors) do
+	print("ERRO: " .. e)
+end

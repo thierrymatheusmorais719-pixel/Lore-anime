@@ -2,7 +2,7 @@
 
 Simulador de anime: o jogador treina para aumentar o **Ki**, gira a roleta (Gacha) para despertar **Poderes/Auras**,
 usa a **Skill** do poder (tecla E ou F), derrota **inimigos e bosses** para ganhar **Ienes** e faz **Rebirth** para
-liberar novas **ilhas**.
+liberar novas **ilhas**. O **Mar 1** tem 13 lugares para visitar de barco, e o dono do jogo tem um **menu ADM**.
 
 ## Como abrir (jeito fácil)
 
@@ -26,7 +26,7 @@ Sistemas de combate (tudo decidido no servidor):
 > conferido fora do Roblox de três jeitos:
 > - o analisador oficial do Luau;
 > - uma checagem de nomes de classes, propriedades e Enums contra o dump oficial da API do Roblox;
-> - mais de 320 checagens (jogo, mapas, carros, skins e poderes especiais), rodando os scripts reais num simulador (veja "Testes fora do Studio").
+> - mais de 530 checagens (jogo, mapas, mar, barcos, menu ADM, carros, skins e poderes especiais), rodando os scripts reais num simulador (veja "Testes fora do Studio").
 >
 > As imagens em [`preview/`](preview) foram geradas por esse simulador e desenhadas com three.js. **Não são
 > capturas do Roblox:** a luz, os materiais e o avatar são aproximações. Os personagens aparecem nelas
@@ -69,6 +69,8 @@ Workspace
 │       ├── Props                (uma pasta por quadra: postes, semáforos, árvores, bancos, pontos de ônibus...)
 │       ├── Spawns               (Spawn, VehicleSpawn1..6 e os dois TravelGate)
 │       └── Vehicles             (os carros, criados ao dar Play)
+├── Sea                          (Folder — criado ao dar Play: 8 ilhas do mar e a pasta Docks; ver 1.9)
+├── Boats                        (Folder — barcos dos jogadores)
 └── Enemies                      (Folder — vazio; o servidor coloca os inimigos vivos aqui)
 
 ReplicatedStorage
@@ -77,8 +79,11 @@ ReplicatedStorage
 │   ├── NumberFormat             (ModuleScript — Parte 2)
 │   ├── MapConfig                (ModuleScript — tamanho, quadras e carros ligados/desligados de cada mapa extra)
 │   ├── VehicleConfig            (ModuleScript — velocidade, direção, suspensão e cores dos carros)
-│   ├── CarMesh                  (ModuleScript — lê as malhas e veste os carros com o modelo 3D)
-│   ├── CarMeshes                (Folder — as malhas: Brisa1, Brisa2, Cometa1, Cometa2, Bigorna1, Bigorna2)
+│   ├── SeaConfig                (ModuleScript — tamanho do mar, ilhas, inimigos de cada acampamento e cais)
+│   ├── SeaTerrain               (ModuleScript — relevo das ilhas e "em que ilha estou?")
+│   ├── BoatConfig               (ModuleScript — velocidade, cores e tempos do barco)
+│   ├── CarMesh                  (ModuleScript — lê as malhas e veste carros e barcos com o modelo 3D)
+│   ├── CarMeshes                (Folder — as malhas: Brisa1, Brisa2, Cometa1, Cometa2, Bigorna1, Bigorna2, Veleiro1, Veleiro2)
 │   ├── VehiclePhysics           (ModuleScript — a física do carro: molas, tração e aderência das 4 rodas)
 │   ├── Vfx                      (ModuleScript — efeitos de todos os poderes)
 │   ├── VfxInfinito              (ModuleScript — esferas, véu e domínio do Infinito Celeste)
@@ -99,11 +104,22 @@ ServerScriptService
 │   ├── CityBuilder              (ModuleScript — distribui ruas, quadras, vagas e pastas)
 │   ├── CityKit                  (ModuleScript — torre, prédio, casa, barraca, muro, barreira, garagem)
 │   └── CityProps                (ModuleScript — poste, semáforo, árvore, banco, ponto de ônibus, fonte, portão)
+├── Sea                          (Folder — o Mar 1)
+│   ├── SeaService               (Script — ergue as ilhas, ilha atual de cada jogador, elevador de luz)
+│   ├── SeaBuilder               (ModuleScript — onde vai cada coisa em cada ilha, e os cais)
+│   └── SeaProps                 (ModuleScript — naufrágio, coliseu, pirâmide, farol, palmeira, cacto, cais...)
+├── Boats                        (Folder — barcos)
+│   ├── BoatService              (Script — barqueiros, quem pilota, limites e barcos abandonados)
+│   └── BoatFactory              (ModuleScript — monta o barco)
+├── Admin                        (Folder — menu ADM; o cliente não enxerga nada daqui)
+│   ├── AdminConfig              (ModuleScript — quem é administrador)
+│   └── AdminService             (Script — confere a permissão e executa cada pedido)
+├── Travel                       (ModuleScript — leva um personagem a outro lugar, levantando do carro ou barco)
 ├── Vehicles                     (Folder — só carros; não conhece os poderes)
 │   ├── VehicleService           (Script — vagas, quem dirige, limites e devolução dos carros)
 │   └── VehicleFactory           (ModuleScript — monta o carro peça por peça)
 ├── MapKit                       (ModuleScript — peças do cenário: casas, pagode, castelo, árvores, lago...)
-├── MapWonders                   (ModuleScript — marcos gigantes: dragão, raposas, sakura e torii colossais, halo, vulcão, nuvens)
+├── MapWonders                   (ModuleScript — marcos gigantes: dragão, raposas, sakura e torii colossais, halo, nuvens)
 ├── MapProps                     (ModuleScript — objetos do cenário: poço, horta, sino, acampamento, casa na árvore...)
 └── MapBuilder                   (Script — opcional: monta as 4 ilhas se Workspace.Islands não existir)
 
@@ -111,7 +127,10 @@ StarterPlayer
 └── StarterPlayerScripts
     ├── ClientController         (LocalScript — Parte 4)
     ├── VehicleClient            (LocalScript — direção, rodas e velocímetro)
-    ├── VehicleSkin              (LocalScript — troca o carro simples pelo modelo 3D quando você chega perto)
+    ├── VehicleSkin              (LocalScript — troca o carro ou barco simples pelo modelo 3D quando você chega perto)
+    ├── BoatClient               (LocalScript — pilotagem do barco)
+    ├── SeaClient                (LocalScript — mapa do mar, nome da ilha ao chegar e clima)
+    ├── AdminClient              (LocalScript — painel ADM)
     ├── CityLod                  (LocalScript — esconde os enfeites das quadras longe e troca o clima na cidade)
     └── EnemyFace                (LocalScript — rosto dos inimigos: piscar, olhar em volta, raiva)
 
@@ -138,6 +157,7 @@ StarterGui
 | `SpinGacha` | RemoteFunction | cliente → servidor | (nenhum) | gira a roleta; devolve o resultado |
 | `RequestRebirth` | RemoteFunction | cliente → servidor | (nenhum) | faz Rebirth; devolve `{ ok, message }` |
 | `UnlockIsland` | RemoteFunction | cliente → servidor | `islandId: string` | compra a ilha com Ienes; devolve `{ ok, message }` |
+| `AdminRequest` | RemoteFunction | cliente → servidor | `action: string, targetUserId: number, value: any` | pedido do menu ADM; devolve `{ ok, message }` |
 
 O servidor confere cada argumento (tipo, valor, distância, cooldown). Se faltar algum Remote, o servidor cria e
 avisa no Output. Mesmo assim, crie todos para o Explorer ficar igual ao desta lista.
@@ -286,6 +306,62 @@ jogador vê os enfeites só das quadras a até 270 studs. Carro parado fica pres
 **Segurança:** o servidor decide quem senta e para onde o portão leva. O carro é movido pelo computador de quem dirige
 (assim não há atraso), e o servidor confere velocidade e limites do mapa e recolhe o carro se algo não bater.
 
+### 1.9 Mar 1: o mapa grande
+
+![](preview/50_mar_aereo.png)
+
+O mar tem 10.400 x 10.400 studs. As 4 ilhas principais ficaram espalhadas nele, junto com a cidade e 8 ilhas novas de
+terreno natural. As ilhas novas são abertas a todos; o que segura o jogador é a força dos inimigos.
+
+| Ilha | O que tem | Inimigos | Ki recomendado | Treino |
+|---|---|---|---|---|
+| Enseada do Naufrágio | praia, palmeiras, navio partido | Pirata Encalhado | 300 | x1,1 |
+| Selva dos Ancestrais | mata fechada, templo em degraus | Guardião da Selva | 1.200 | x1,15 |
+| Arena dos Campeões | coliseu | Gladiador | 8.000 | x1,2 |
+| Dunas de Âmbar | pirâmides, oásis, cactos | Saqueador das Dunas | 20 mil | x1,25 |
+| Pico Branco | montanha nevada, vila de inverno | Guerreiro Glacial | 140 mil | x1,3 |
+| Fortaleza da Maré | muralha, canhões, farol | Soldado e **Boss Almirante da Maré** | 300 mil (boss: 4 mi) | x1,35 |
+| Jardins do Céu | ilha flutuante, com elevador de luz | Sentinela Celeste | 700 mil | x1,4 |
+| Caldeira Rubra | vulcão com lava | Forjador de Magma | 1,2 mi | x1,5 |
+
+| Naufrágio | Selva | Pico Branco | Jardins do Céu |
+|---|---|---|---|
+| ![](preview/51_naufragio.png) | ![](preview/52_selva.png) | ![](preview/55_pico.png) | ![](preview/57_jardins.png) |
+
+**Barco:** vá até a ponta de qualquer cais, chegue perto da placa **Barcos** e aperte **T**. O barco aparece na vaga ao
+lado; chegue perto dele e aperte **T** para pilotar. Cabem mais 3 amigos.
+
+| Tecla | Ação |
+|---|---|
+| W / S | andar / ré |
+| A / D | virar |
+| Shift | correr |
+| Espaço | levantar |
+| M (ou botão Mapa) | mapa do mar, com a sua posição e o Ki de cada ilha |
+
+- As ilhas novas são erguidas **ao dar Play**, em alguns segundos: antes disso elas não aparecem no Studio.
+- Chegar de barco numa ilha principal bloqueada é permitido, mas lá não dá para lutar nem ganhar o bônus até liberá-la.
+- Para mover ou mudar uma ilha, edite `SeaConfig`. Para esculpir à mão, dê Play, copie o terreno e a pasta `Sea`
+  para o jogo parado e crie em `Workspace` o atributo `SeaTerrainBuilt = true`.
+- **Desempenho:** a mais de 2.000 studs os enfeites de uma ilha saem da sua tela e sobra o relevo; ao chegar perto, voltam.
+
+### 1.10 Menu ADM
+
+![](preview/70_adm_jogador.png)
+
+Abra com o botão **ADM** ou a tecla **P**. Escolha o jogador com as setas do topo.
+
+- **Jogador:** dar Ki e Ienes (aceita `10k`, `2,5M`, `1B`), definir Rebirths, velocidade, pulo, curar, liberar ilhas, ir até, trazer e expulsar (pede dois toques).
+- **Poderes:** dar e equipar qualquer poder, ou todos.
+- **Viajar:** as 13 ilhas e mapas.
+- **Servidor:** aviso para todos (passa pelo filtro de texto do Roblox), derrotar todos os inimigos e voar.
+
+**Quem é administrador:** o dono do jogo, sempre. Em jogo de grupo, quem tem cargo 254 ou 255. No teste do Studio, todos.
+Para dar o menu a um amigo, coloque o UserId dele em `ServerScriptService > Admin > AdminConfig` (o número do link do perfil).
+
+**Segurança:** esconder o botão é só enfeite. O servidor confere a permissão, o jogador e o valor em cada pedido, limita a
+frequência e escreve no Output quem fez o quê. O que você der em Ki, Ienes, Rebirths, poderes e ilhas **fica salvo**.
+
 ---
 
 ## PARTE 2 — ModuleScripts de configuração (ReplicatedStorage > Modules)
@@ -299,7 +375,7 @@ jogador vê os enfeites só das quadras a até 270 studs. Carro parado fica pres
 
 Para adicionar um poder novo, acrescente uma entrada em `GameConfig.Powers` e ajuste as chances para a soma
 continuar 100. Para um inimigo novo, acrescente em `GameConfig.Enemies` e ponha uma Part com o atributo
-`EnemyId` na pasta `EnemySpawns` da ilha.
+`EnemyId` na pasta `EnemySpawns` da ilha (nas ilhas do mar, acrescente um acampamento em `SeaConfig`).
 
 Os sons usam caminhos internos do Roblox (`rbxasset://sounds/...`), que existem em qualquer instalação do Studio.
 Para usar sons seus, troque por `rbxassetid://<id>`.
@@ -474,7 +550,7 @@ Imagens da HUD, geradas pela prévia:
 
 | Mapa | Vila | Floresta | Templo | Palácio (boss) |
 |---|---|---|---|---|
-| ![](preview/04_mapa.png) | ![](preview/05_vila.png) | ![](preview/07_floresta.png) | ![](preview/06_templo.png) | ![](preview/08_palacio.png) |
+| ![](preview/50_mar_aereo.png) | ![](preview/05_vila.png) | ![](preview/07_floresta.png) | ![](preview/06_templo.png) | ![](preview/08_palacio.png) |
 
 | Rua da Vila | Lago | Árvore anciã | Pagode | Castelo |
 |---|---|---|---|---|
@@ -523,10 +599,13 @@ Ferramentas em [`tools/`](tools):
 - `python3 tools/run_sim.py <luau> tools/sim_infinito.luau`: véu, atração, repulsão, singularidade, domínio, recargas e
   pedidos inválidos.
 - `python3 tools/run_sim.py <luau> tools/sim_city.luau`: cidade (pastas, peças presas, ruas livres), portões, física dos carros, quem dirige e CityLod
+- `python3 tools/run_sim.py <luau> tools/sim_sea.luau`: terreno, ilhas, caminhos dos cais, vagas e saída dos barcos,
+  pilotagem (com motores **simplificados**), ilha bloqueada, elevador e o menu ADM (permissões, valores inválidos e botões).
 - `python3 tools/run_sim.py <luau> tools/sim_ceifa.luau`: os quatro golpes da Ceifa Lunar, recargas, pedidos inválidos e limpeza dos efeitos.
 - `python3 tools/place/build_place.py <luau> <rojo>`: refaz o `AnimeLegacySimulator.rbxl` com o
   [Rojo](https://rojo.space) e confere se os scripts e o mapa dentro dele são os mesmos de `src/`. Rode depois de
   mudar qualquer script.
+- `CENA=cidade` ou `CENA=mar` antes do comando abaixo exporta só a cidade ou só o mar.
 - `REUSAR=1` antes do comando abaixo tira fotos sem exportar as cenas de novo.
 - `python3 tools/preview/make_preview.py <luau> <node_modules>`: gera as imagens de `preview/`. Precisa de
   three.js, das fontes do @fontsource e do Playwright.

@@ -42,8 +42,6 @@ local THEMES: { [string]: Theme } = {
 		accent = rgb(255, 170, 60), rock = rgb(74, 60, 88), lamp = rgb(255, 120, 60), radius = 150, enemies = 1 },
 }
 
-local ISLAND_SPACING = 700 -- longe o bastante para Skills e inimigos não cruzarem ilhas
-
 local islandsFolder = Instance.new("Folder")
 islandsFolder.Name = "Islands"
 
@@ -69,7 +67,7 @@ end
 
 for index, island in ipairs(GameConfig.Islands) do
 	local theme = THEMES[island.Id] or THEMES.Vila
-	local center = V((index - 1) * ISLAND_SPACING, 0, 0)
+	local center = island.Center
 	local model = Instance.new("Model")
 	model.Name = island.Id
 	local r = theme.radius
@@ -234,8 +232,6 @@ for index, island in ipairs(GameConfig.Islands) do
 		local leaf, pinks = rgb(98, 176, 78), { rgb(255, 160, 200), rgb(255, 184, 214), rgb(246, 140, 188) }
 		local bark = rgb(98, 66, 58)
 		-- montanhas ao fundo do arquipélago
-		Kit.mountain(deco, center + V(420, -44, -1080), 420, 330, rgb(132, 146, 188))
-		Kit.mountain(deco, center + V(1500, -44, -1160), 500, 430, rgb(124, 138, 182))
 		Wonders.seaTorii(deco, CF(center + V(-250, -36, 0)) * CFrame.Angles(0, math.rad(90), 0), 3.4)
 		Wonders.greatSakura(deco, center + V(-20, 4, -235), 3.6, theme.ground, theme.rock, pinks[1])
 		-- casas em volta da praça
@@ -576,7 +572,6 @@ for index, island in ipairs(GameConfig.Islands) do
 		Kit.castle(deco, facing(r * 0.78, 0, 0, 0), rgb(176, 132, 176), rgb(96, 62, 128), rgb(255, 176, 84))
 		reserve(r * 0.78, 0, 42)
 		Wonders.dragon(deco, center + V(r * 0.78, 0, 0))
-		Wonders.volcano(deco, center + V(620, -44, -760), 330, 300)
 		local last = V(math.cos(-1.25), 0, math.sin(-1.25)) * r * 0.9
 		for i = 1, 14 do -- muralha fechando os fundos da ilha
 			local a = -1.25 + 2.5 * i / 14

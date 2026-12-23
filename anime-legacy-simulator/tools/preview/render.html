@@ -42,13 +42,14 @@ renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadow
 renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.0;
 document.body.appendChild(renderer.domElement);
 const sc = new THREE.Scene();
-const camera = new THREE.PerspectiveCamera(Number(q.get('fov') || 60), W / H, 0.5, 6000);
+const camera = new THREE.PerspectiveCamera(Number(q.get('fov') || 60), W / H, q.get('far') ? 8 : 0.5, Number(q.get('far') || 6000));
 camera.position.set(...rel(q.get('pos') || '-20,12,14'));
 const look = new THREE.Vector3(...rel(q.get('look') || '12,2,-2'));
 camera.lookAt(look);
 
 // clima da ilha mais perto da câmera (módulo Scenery), aproximado no céu, na névoa e na luz
-const mood = (data.moods || [])[Math.max(0, Math.min(3, Math.round(camera.position.x / 700)))] || { haze: [255, 214, 190], decay: [120, 100, 170], shade: [135, 140, 175], tint: [255, 246, 236], clock: 16.2 };
+const dist = m => m.at ? Math.hypot(m.at[0] - camera.position.x, m.at[1] - camera.position.z) : 0;
+const mood = (data.moods || []).slice().sort((a, b) => dist(a) - dist(b))[0] || { haze: [255, 214, 190], decay: [120, 100, 170], shade: [135, 140, 175], tint: [255, 246, 236], clock: 16.2 };
 const mc = a => new THREE.Color(`rgb(${a.join()})`); const dusk = Math.max(0, Math.min(1, (mood.clock - 16.2) / 1.2));
 const skyTop = new THREE.Color('#3a7fe0').lerp(mc(mood.decay), .12 + dusk * .6), skyBot = mc(mood.haze).lerp(new THREE.Color(1, 1, 1), .22);
 // céu do Roblox (azul claro) e mar
@@ -56,9 +57,17 @@ const sky = new THREE.Mesh(new THREE.SphereGeometry(4000, 32, 16), new THREE.Sha
   uniforms: { top: { value: skyTop }, bot: { value: skyBot } },
   vertexShader: 'varying vec3 p; void main(){ p = normalize(position); gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.); }',
   fragmentShader: 'uniform vec3 top; uniform vec3 bot; varying vec3 p; void main(){ gl_FragColor = vec4(mix(bot, top, clamp(p.y*1.8+0.1,0.,1.)),1.); }' }));
-sc.add(sky);
+if (q.get('far')) sky.scale.setScalar(4);
+sky.position.copy(camera.position); sc.add(sky);
 const sea = new THREE.Mesh(new THREE.PlaneGeometry(20000, 20000), new THREE.MeshStandardMaterial({ color: 0x2f9cc4, roughness: .3, metalness: 0 }));
 sea.rotation.x = -Math.PI / 2; sea.position.y = -34; sc.add(sea);
+if (data.terrain) sea.material.roughness = .5;
+for (const t of data.terrain || []) { // relevo das ilhas do mar (mesma conta do módulo SeaTerrain)
+  const pos = [], col = [], idx = [], c = data.mats.map(a => new THREE.Color(`rgb(${a.join()})`));
+  for (let k = 0; k < t.n; k++) for (let i = 0; i < t.n; i++) { const o = k * t.n + i; pos.push(t.x + i * t.step, t.h[o], t.z + k * t.step); const m = c[t.m[o]]; const v = .93 + .14 * Math.abs(Math.sin(i * 12.9 + k * 78.2) * 43758.5 % 1); col.push(m.r * v, m.g * v, m.b * v);
+    if (i < t.n - 1 && k < t.n - 1 && [o, o + 1, o + t.n, o + t.n + 1].every(j => t.h[j] > -9000)) idx.push(o, o + t.n, o + 1, o + 1, o + t.n, o + t.n + 1); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setIndex(idx); g.computeVertexNormals();
+  const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .95, side: THREE.DoubleSide })); m.castShadow = m.receiveShadow = true; sc.add(m); }
 sc.add(new THREE.HemisphereLight(mc(mood.shade).lerp(new THREE.Color(1, 1, 1), .55), 0x7a5a48, 1.1));
 const sun = new THREE.DirectionalLight(new THREE.Color(0xffd9a8).multiply(mc(mood.tint)).lerp(new THREE.Color(0xff8a58), dusk * .55), 2.9);
 const sz = Number(q.get('shadow') || 90);

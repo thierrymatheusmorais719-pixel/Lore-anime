@@ -118,9 +118,8 @@ local lastAutoTrain: { [Player]: number } = {}
 
 local function kiPerTrain(player: Player): number
 	local powerMult, rebirthMult = DataManager.multipliers(player)
-	local island = GameConfig.getIsland(currentIsland(player))
 	local awake = isAwakened(player) and Awakening.KiMultiplier or 1
-	return Training.BaseKiPerTrain * powerMult * rebirthMult * (island and island.KiMultiplier or 1) * awake
+	return Training.BaseKiPerTrain * powerMult * rebirthMult * GameConfig.kiMultiplierAt(currentIsland(player)) * awake
 end
 
 TrainRequest.OnServerEvent:Connect(function(player: Player)
@@ -323,6 +322,21 @@ local function killEnemy(state: EnemyState)
 	end)
 end
 
+-- menu ADM (AdminService): derrota todos os inimigos, sem recompensa
+task.spawn(function()
+	local event = script.Parent:WaitForChild("AdminClearEnemies", 60)
+	if event and event:IsA("BindableEvent") then
+		event.Event:Connect(function()
+			for _, state in pairs(table.clone(enemies)) do
+				if state.alive then
+					table.clear(state.damageBy)
+					killEnemy(state)
+				end
+			end
+		end)
+	end
+end)
+
 local function enrage(state: EnemyState)
 	state.enraged = true
 	state.model:SetAttribute("Enraged", true)
@@ -344,10 +358,20 @@ local function enrage(state: EnemyState)
 	DataManager.notifyAll(state.config.Name .. " está ENFURECIDO!", Color3.fromRGB(255, 70, 50))
 end
 
+local lockedNotice: { [Player]: number } = {}
+
 -- Aplica dano de um jogador; `kind` = "hit" | "skill" | "ult". Devolve o dano dado.
 -- O crítico é sorteado aqui (o cliente só recebe o resultado para desenhar o número).
 local function damageEnemy(player: Player, state: EnemyState, amount: number, kind: string): number
 	if not state.alive or amount <= 0 then
+		return 0
+	end
+	if GameConfig.getIsland(state.config.IslandId) and not DataManager.hasIsland(player, state.config.IslandId) then
+		local now = os.clock() -- chegou de barco numa ilha que ainda não liberou: pode olhar, mas não lutar
+		if now - (lockedNotice[player] or -10) > 4 then
+			lockedNotice[player] = now
+			DataManager.notify(player, "Libere esta ilha no menu Ilhas para lutar aqui", Color3.fromRGB(255, 120, 120))
+		end
 		return 0
 	end
 	local crit = rng:NextNumber() < Combat.CritChance
@@ -375,12 +399,12 @@ local function setupSpawns()
 		warn("[CombatAndTrainServer] Workspace.Islands não encontrado: nenhum inimigo vai nascer.")
 		return
 	end
-	-- carrega as 4 skins ao mesmo tempo, para uma lenta não atrasar as outras ilhas
+	-- carrega todas as skins ao mesmo tempo, para uma lenta não atrasar as outras ilhas
 	for _, config in ipairs(GameConfig.Enemies) do
 		task.spawn(EnemySkin.load, config)
 	end
 	local count = 0
-	for _, island in ipairs(islands:GetChildren()) do
+	local function populate(island: Instance)
 		local spawns = island:FindFirstChild("EnemySpawns")
 		for _, p in ipairs(spawns and spawns:GetChildren() or {}) do
 			if p:IsA("BasePart") then
@@ -394,6 +418,14 @@ local function setupSpawns()
 				end
 			end
 		end
+	end
+	for _, island in ipairs(islands:GetChildren()) do
+		populate(island)
+	end
+	-- ilhas do mar: o SeaService só entrega a pasta depois que o terreno está pronto
+	local sea = workspace:WaitForChild("Sea", 120)
+	for _, isle in ipairs(sea and sea:GetChildren() or {}) do
+		populate(isle)
 	end
 	print(string.format("[CombatAndTrainServer] %d inimigos criados", count))
 end
@@ -497,7 +529,14 @@ function displace(state: EnemyState, target: Vector3, time: number)
 	if path.Magnitude < 0.5 then
 		return
 	end
-	wallParams.FilterDescendantsInstances = { workspace:FindFirstChild("Islands") :: Instance }
+	local solid: { Instance } = { workspace.Terrain }
+	for _, name in ipairs({ "Islands", "Sea" }) do
+		local folder = workspace:FindFirstChild(name)
+		if folder then
+			table.insert(solid, folder)
+		end
+	end
+	wallParams.FilterDescendantsInstances = solid
 	local wall = workspace:Raycast(from, path, wallParams)
 	if wall then
 		to = from + path.Unit * math.max(0, (wall.Position - from).Magnitude - 2 * state.config.Scale)
@@ -947,6 +986,7 @@ Players.PlayerRemoving:Connect(function(player)
 	skillReadyAt[player] = nil
 	fighters[player] = nil
 	techniqueReadyAt[player] = nil
+	lockedNotice[player] = nil
 	for _, state in pairs(enemies) do
 		state.damageBy[player] = nil
 	end
