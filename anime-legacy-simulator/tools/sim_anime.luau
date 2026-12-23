@@ -127,6 +127,7 @@ function SIM.setupClient(p, vw, vh)
 	local cam = Instance.new("Camera")
 	cam.CFrame = CFrame.new(0, 50, 0)
 	cam.ViewportSize = Vector2.new(vw or 1600, vh or 900)
+	cam.FieldOfView = 70 -- padrão do Roblox
 	workspace.CurrentCamera = cam
 	local rs = game:GetService("RunService")
 	rs.RenderStepped = SIM.Signal()

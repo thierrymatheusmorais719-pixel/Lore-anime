@@ -1,2 +1,3 @@
 tools/preview/data/
 __pycache__/
+preview/*_b.png

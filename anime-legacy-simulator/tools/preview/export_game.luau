@@ -586,12 +586,16 @@ local here = lp.Character.HumanoidRootPart.Position
 showcase = true
 for _, p in ipairs(GameConfig.Powers) do
 	Vfx.skill(p, here)
-	frames(p.Id == "VazioCeleste" and 34 or 14)
+	frames(({ VazioCeleste = 26, InstintoSuperior = 26, ChamaAzul = 20 })[p.Id] or 12)
 	exportScene("skill_" .. p.Id)
+	frames(p.Id == "VazioCeleste" and 17 or 6)
+	exportScene("skillb_" .. p.Id)
 	frames(200)
 	Vfx.ultimate(p, here, Vector3.new(1, 0, 0))
-	frames(27)
+	frames(({ VazioCeleste = 38, ChamaAzul = 34 })[p.Id] or 27)
 	exportScene("raio_" .. p.Id)
+	frames(({ VazioCeleste = 33, InstintoSuperior = 30, EnergiaDestruidora = 22 })[p.Id] or 14)
+	exportScene("raiob_" .. p.Id)
 	frames(200)
 end
 Vfx.hit(here + Vector3.new(4, 0, 0), Color3.fromRGB(160, 70, 255))

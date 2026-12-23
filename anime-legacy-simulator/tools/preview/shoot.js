@@ -19,7 +19,9 @@ const shots = [
   ['08_palacio', 'mapa', 'abs=1&pos=2075,32,75&look=2140,9,0&fov=58&shadow=160&fogn=600&fogf=4000', null],
   ...['AuraIniciante', 'ChamaAzul', 'RelampagoRoxo', 'InstintoSuperior', 'EnergiaDestruidora', 'VazioCeleste'].flatMap(id => [
     [`vfx_skill_${id}`, `skill_${id}`, 'pos=2,13,-34&look=0,3,0&fov=60&shadow=60', null],
-    [`vfx_raio_${id}`, `raio_${id}`, 'pos=8,14,-44&look=30,3,0&fov=66&shadow=90', null]]),
+    [`vfx_skill_${id}_b`, `skillb_${id}`, 'pos=2,13,-34&look=0,3,0&fov=60&shadow=60', null],
+    [`vfx_raio_${id}_b`, `raiob_${id}`, 'pos=8,16,-48&look=34,5,0&fov=70&shadow=90', null],
+    [`vfx_raio_${id}`, `raio_${id}`, 'pos=8,16,-48&look=34,5,0&fov=70&shadow=90', null]]),
   ['vfx_golpe', 'golpe', 'pos=2,2,-11&look=4,0,0&fov=55&shadow=40', null],
   ['vfx_despertar', 'despertar', 'pos=2,12,-42&look=0,11,0&fov=66&shadow=60', null],
   ['inf_1_veu', 'inf_veu', 'pos=-7,3,-13&look=5,0,0&fov=55&shadow=40', null],
@@ -32,10 +34,14 @@ const shots = [
 ].filter(s => !process.argv[4] || new RegExp(process.argv[4]).test(s[0]));
 (async () => {
   const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+  const queue = shots.slice();
+  // duas páginas ao mesmo tempo
+  await Promise.all([0, 1].map(async () => {
   const page = await browser.newPage({ viewport: { width: 1600, height: 900 } });
   page.on('console', m => { if (m.type() === 'error') console.log('console:', m.text()); });
   page.on('pageerror', e => console.log('pageerror:', e.message));
-  for (const [name, scene, cam, hud] of shots) {
+  while (queue.length) {
+    const [name, scene, cam, hud] = queue.shift();
     const bg = path.join(out, `_${name}_3d.png`);
     await page.goto(`${base}render.html?scene=${scene}&${cam}${hud ? '' : '&tag=' + TAG}`);
     await page.waitForFunction(() => window.READY === true, null, { timeout: 180000 });
@@ -55,5 +61,6 @@ const shots = [
     }
     console.log('ok', name);
   }
+  }));
   await browser.close();
 })();

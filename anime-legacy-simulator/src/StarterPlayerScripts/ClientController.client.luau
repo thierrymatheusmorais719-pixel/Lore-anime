@@ -604,6 +604,10 @@ DamageIndicator.OnClientEvent:Connect(function(pos: any, amount: any, kind: any,
 	local style = DMG_STYLE[kind :: any] or DMG_STYLE.hit
 	local isCrit = crit == true
 	local big = style ~= DMG_STYLE.hit or isCrit
+	if kind == "skill" or kind == "ult" then -- faísca do acerto em cada inimigo atingido
+		local mine = GameConfig.getPower(player:GetAttribute("EquippedPower") :: any)
+		Vfx.impact(pos, mine and mine.AuraColor or Color3.new(1, 1, 1), kind == "ult")
+	end
 	local anchor = anchorPart(pos + Vector3.new((math.random() - 0.5) * 3, math.random() * 1.5, (math.random() - 0.5) * 3), 1.2)
 	local bb = Instance.new("BillboardGui")
 	bb.Size = UDim2.fromOffset(style.w * (isCrit and 1.25 or 1), style.h * (isCrit and 1.35 or 1))
@@ -640,6 +644,27 @@ local function screenFlash(color: Color3, strength: number)
 	flash.BackgroundColor3 = color
 	flash.BackgroundTransparency = 1 - strength
 	tween(flash, 0.45, { BackgroundTransparency = 1 })
+end
+
+-- Soco de câmera: abre o campo de visão e volta (sempre para o valor original, mesmo com golpes seguidos)
+local baseFov: number? = nil
+local fovSerial = 0
+local function punchFov(amount: number, time: number)
+	fovSerial += 1
+	local serial = fovSerial
+	local base = baseFov or camera.FieldOfView
+	baseFov = base
+	tween(camera, 0.08, { FieldOfView = base + amount })
+	task.delay(0.1, function()
+		if serial == fovSerial then
+			tween(camera, time, { FieldOfView = base }, Enum.EasingStyle.Quart)
+		end
+	end)
+	task.delay(0.15 + time, function()
+		if serial == fovSerial then
+			baseFov = nil
+		end
+	end)
 end
 
 -- Cut-in de anime: faixa inclinada atravessando a tela com o nome do golpe e linhas de velocidade
@@ -755,6 +780,7 @@ local function infinityEffect(who: any, mine: boolean, power: GameConfig.Power, 
 			notify(power.SkillName .. "!", power.AuraColor)
 			task.delay(power.Pull.Time, function()
 				shake(1.1, 0.35)
+				punchFov(-6, 0.4)
 			end)
 		end
 	elseif kind == "Merge" and power.Projectile and typeof(extra) == "Vector3" then
@@ -765,7 +791,8 @@ local function infinityEffect(who: any, mine: boolean, power: GameConfig.Power, 
 			playSound("Ultimate", 0.9)
 			task.delay(power.Projectile.Charge, function()
 				swing()
-				screenFlash(power.SecondaryColor, 0.6)
+				screenFlash(power.SecondaryColor, 0.45)
+				punchFov(16, 0.9)
 				shake(1.8, 0.9)
 			end)
 		end
@@ -790,6 +817,7 @@ local function infinityEffect(who: any, mine: boolean, power: GameConfig.Power, 
 						notify(tech.Name .. "!", tech.Color)
 						task.delay(tech.Charge + extra.Magnitude / tech.Speed, function()
 							shake(1.4, 0.4)
+							punchFov(8, 0.4)
 						end)
 					end
 				end
@@ -816,6 +844,7 @@ PowerEffect.OnClientEvent:Connect(function(who: any, powerId: any, kind: any, po
 			swing()
 			playSound("Skill", 0.7)
 			shake(0.9, 0.3)
+			punchFov(6, 0.35)
 			notify(power.SkillName .. "!", color)
 		end
 	elseif kind == "EnemyDown" and typeof(pos) == "Vector3" then
@@ -839,7 +868,8 @@ PowerEffect.OnClientEvent:Connect(function(who: any, powerId: any, kind: any, po
 			cutIn(power.UltimateName, power.Name, color)
 			playSound("Ultimate", 0.9)
 			task.delay(0.25, function()
-				screenFlash(power.SecondaryColor, 0.55)
+				screenFlash(power.SecondaryColor, 0.4)
+				punchFov(14, 0.6)
 				shake(1.6, 0.55)
 			end)
 		end

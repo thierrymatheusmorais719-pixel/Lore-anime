@@ -10,6 +10,7 @@
 local Vfx = require(script.Parent:WaitForChild("Vfx"))
 local kit = Vfx.kit
 local TEX = kit.TEX
+local halo = kit.halo
 
 local VfxInfinito = {}
 
@@ -24,24 +25,6 @@ local DUST = Color3.fromRGB(190, 180, 170)
 -- MODELO DA ESFERA: núcleo de luz + casca de energia + dois anéis em órbita + brilho
 --------------------------------------------------------------------------------
 type Orb = { move: (cf: CFrame, scale: number) -> (), host: Part }
-
--- anel que não cresce: fica preso em `host` e gira junto com ele
-local function halo(host: BasePart, tilt: CFrame, color: Color3, radius: number, width: number)
-	local atts = {}
-	for i = 0, 3 do
-		local t = i * math.pi / 2
-		local a = kit.at(host)
-		a.CFrame = tilt * (CFrame.Angles(0, -t - math.pi / 2, 0) + Vector3.new(math.cos(t), 0, math.sin(t)) * radius)
-		table.insert(atts, a)
-	end
-	for i = 1, 4 do
-		for order, layer in ipairs({ { width * 3, color, 0.65 }, { width * 1.3, color, 0 }, { width * 0.5, WHITE, 0 } }) do
-			local w = layer[1] :: number
-			local b = kit.beam(host, atts[i], atts[i % 4 + 1], ColorSequence.new(layer[2] :: Color3), w, w, NumberSequence.new(layer[3] :: number))
-			b.CurveSize0, b.CurveSize1, b.ZOffset = radius * kit.ARC, radius * kit.ARC, order * 0.1
-		end
-	end
-end
 
 local function orb(color: Color3, second: Color3, size: number, cf: CFrame, life: number): Orb
 	local host = kit.anchor(cf, life)
@@ -145,11 +128,15 @@ function VfxInfinito.pull(center: Vector3, radius: number, time: number)
 		animate(time, function(t)
 			blue.move(CFrame.new(spot) * CFrame.Angles(t * 5, t * 9, 0), t < 0.85 and math.min(1, t * 2.2) or (1 - t) / 0.15)
 		end)
-		kit.flash(spot, BLUE, 8)
+		kit.flash(spot, BLUE, 7)
+		kit.dome(spot, BLUE, radius * 0.7, 0.55)
+		kit.burst(spot, BLUE, 18, radius * 0.75, 2, 0.6, -0.5)
+		kit.burst(spot, ICE, 10, radius * 0.5, 1.2, 0.5, -0.5)
 		kit.streaks(spot, ICE, 50, radius * 5, 0.8)
 		kit.energy(spot, BLUE, 22, radius * 2, 6, 0)
 		kit.ring(CFrame.new(spot) * CFrame.Angles(0.3, 0, 0.2), ICE, 1, radius * 0.7, 0.5, 0.5)
 		kit.cracks(ground, radius * 0.6, ICE, 8, 1.2)
+		kit.scorch(ground, radius * 0.45, 2)
 		kit.dust(ground, radius * 0.6, DUST)
 	end)
 end
@@ -191,7 +178,11 @@ function VfxInfinito.repel(origin: Vector3, path: Vector3, radius: number, charg
 		end)
 		local hit = start + dir * dist
 		local ground = origin + dir * dist + kit.GROUND
-		kit.flash(hit, RED, 11)
+		kit.flash(hit, RED, 8)
+		kit.dome(hit, RED, radius * 1.2, 0.6)
+		kit.burst(hit, RED, 22, radius * 1.4, 2.8, 0.75, -0.35)
+		kit.burst(hit, ORANGE, 12, radius * 0.9, 1.8, 0.6, -0.35)
+		kit.scorch(ground, radius, 2.2)
 		local a = kit.at(kit.anchor(CFrame.new(hit), 1.6))
 		kit.emitter(a, TEX.fireball, WHITE, { Lifetime = NumberRange.new(0.4, 0.8), Speed = NumberRange.new(15, 55), Drag = 4, Size = kit.seq(0, 4, 0.4, 9, 1, 12),
 			RotSpeed = NumberRange.new(-60, 60), Transparency = kit.seq(0, 0, 0.5, 0.3, 1, 1), Brightness = 2 }):Emit(16)
@@ -244,7 +235,8 @@ function VfxInfinito.merge(origin: Vector3, dir: Vector3, length: number, width:
 		-- fusão
 		local size = width * 1.15
 		local violet = orb(PURPLE, PINK, size, face, travel + 0.6)
-		kit.flash(start, PURPLE, width * 1.1)
+		kit.flash(start, PURPLE, width * 0.9)
+		kit.burst(start, PINK, 16, width * 1.6, 1.6, 0.5, -0.9)
 		kit.streaks(start, PINK, 50, 90, 0.9)
 		kit.ring(face * CFrame.Angles(math.rad(90), 0, 0), PINK, 1, width * 2, 0.5, 0.7)
 		local tail = kit.anchor(face, travel + 1)
@@ -280,7 +272,11 @@ function VfxInfinito.merge(origin: Vector3, dir: Vector3, length: number, width:
 		end)
 		-- fim: a esfera se fecha e apaga tudo em volta
 		local tip = start + dir * length
-		kit.flash(tip, PURPLE, width * 1.6)
+		kit.flash(tip, PURPLE, width * 1.2)
+		kit.dome(tip, PURPLE, width * 2.6, 0.8)
+		kit.burst(tip, PURPLE, 24, width * 2.9, 3.4, 0.9, -0.5)
+		kit.burst(tip, PINK, 14, width * 2, 2, 0.7, -0.5)
+		kit.scorch(ground + dir * (length + 7), width * 1.8, 2.2)
 		kit.energy(tip, PURPLE, 40, width * 7, width * 1.1, 4)
 		kit.streaks(tip, PINK, 80, width * 16, 1.2)
 		kit.embers(tip, PINK, 60, width * 7, 4)

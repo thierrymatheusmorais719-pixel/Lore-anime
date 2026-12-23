@@ -2,7 +2,7 @@
 -- Vfx (ModuleScript) — ReplicatedStorage > Modules > Vfx
 -- Todos os efeitos visuais do combate. Roda só no cliente (quem chama é o ClientController).
 -- Usa apenas texturas que já vêm instaladas com o Roblox (rbxasset://textures/particles), sem upload.
--- Cada poder tem um estilo: ki, fogo, raio, corte, destruição e vazio.
+-- Cada poder tem uma forma: ondas de ki, chamas, lança de raio, lâminas, chão explodindo e buraco negro.
 
 local Debris = game:GetService("Debris")
 local TweenService = game:GetService("TweenService")
@@ -72,6 +72,9 @@ end
 
 -- LightEmission 1 soma com o fundo (some no céu claro); perto de 0 a cor fica cheia. Cor = cheia, branco = luz.
 local function glowOf(color: Color3): number
+	if math.max(color.R, color.G, color.B) < 0.05 then
+		return 0 -- preto precisa cobrir o fundo
+	end
 	return if math.min(color.R, color.G, color.B) > 0.85 then 0.9 else 0.25
 end
 
@@ -316,115 +319,537 @@ local function pillar(ground: Vector3, color: Color3, second: Color3, width: num
 end
 
 --------------------------------------------------------------------------------
--- ESTILOS POR PODER
+-- FORMAS DE ANIME (feitas de Beams que afinam: pontas, chamas, cortes e lâminas)
+--------------------------------------------------------------------------------
+-- CFrame em `p` com o eixo X apontando para `v` (é por ele que o Beam faz a curva)
+local function xAlong(p: Vector3, v: Vector3): CFrame
+	local up = math.abs(v.Unit.Y) > 0.95 and Vector3.zAxis or Vector3.yAxis
+	return CFrame.lookAt(p, p + v, up) * CFrame.Angles(0, math.rad(90), 0)
+end
+
+-- Explosão de pontas: triângulos de luz que saltam do centro. `low` = altura mínima da direção (-1 = todos os lados)
+local function burst(pos: Vector3, color: Color3, count: number, length: number, width: number, time: number, low: number)
+	local host = anchor(CFrame.new(pos), time + 0.1)
+	local center = at(host)
+	for i = 1, count do
+		local a = (i + math.random() * 0.8) / count * math.pi * 2
+		local y = low + (1 - low) * math.random()
+		local flat = math.sqrt(math.max(0, 1 - y * y))
+		local dir = Vector3.new(math.cos(a) * flat, y, math.sin(a) * flat)
+		local len = length * (0.55 + math.random() * 0.65)
+		local tip = at(host, dir * len * 0.1)
+		tween(tip, time * 0.35, { Position = dir * len }, Enum.EasingStyle.Quart)
+		for order, layer in ipairs({ { 1.7, color, 0.6 }, { 1, color, 0 }, { 0.4, WHITE, 0 } }) do
+			local w = width * (layer[1] :: number)
+			local b = beam(host, center, tip, ColorSequence.new(layer[2] :: Color3), w, 0, NumberSequence.new(layer[3] :: number))
+			b.Segments = 1
+			b.ZOffset = order * 0.1
+			task.delay(time * 0.25, function()
+				tween(b, time * 0.7, { Width0 = 0 })
+			end)
+		end
+	end
+end
+
+-- Língua de fogo: nasce no chão, sobe curvada, balança e se solta. `lean` = para onde a ponta tomba
+local function tongue(base: Vector3, height: number, lean: Vector3, color: Color3, hot: Color3, width: number, life: number)
+	local host = anchor(CFrame.new(base - Vector3.new(0, 0.9, 0)), life + 0.1) -- a base fica enterrada, para não aparecer reta
+	local root = at(host)
+	root.CFrame = xAlong(Vector3.zero, Vector3.yAxis)
+	for order, layer in ipairs({ { 1.25, color, 0.45, 1.1 }, { 0.85, color, 0, 0.95 }, { 0.42, hot, 0, 0.6 }, { 0.16, WHITE, 0.1, 0.36 } }) do
+		local h = height * (layer[4] :: number)
+		local w = width * (layer[1] :: number)
+		local tip = at(host)
+		local peak = Vector3.new(0, h, 0) + lean * (layer[4] :: number)
+		tip.CFrame = xAlong(Vector3.new(0, h * 0.1, 0), lean + Vector3.new(0, height * 0.15, 0))
+		local b = beam(host, root, tip, ColorSequence.new(layer[2] :: Color3), w, 0, NumberSequence.new(layer[3] :: number))
+		b.ZOffset = order * 0.1
+		b.CurveSize0, b.CurveSize1, b.Segments = h * 0.1, lean.Magnitude * 0.2, 10
+		tween(tip, life * 0.35, { Position = peak }, Enum.EasingStyle.Quart)
+		tween(b, life * 0.35, { CurveSize0 = h * 0.55, CurveSize1 = lean.Magnitude * 0.5 }, Enum.EasingStyle.Quart)
+		task.delay(life * 0.45, function()
+			tween(tip, life * 0.55, { Position = peak * 1.25 - lean * 0.5 })
+			tween(b, life * 0.55, { Width0 = 0, CurveSize1 = 0 }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+		end)
+	end
+end
+
+-- Roda de chamas inclinadas, como um redemoinho
+local function fireRing(ground: Vector3, radius: number, count: number, height: number, color: Color3, hot: Color3, life: number)
+	for i = 1, count do
+		local a = (i + math.random() * 0.5) / count * math.pi * 2
+		local out = Vector3.new(math.cos(a), 0, math.sin(a))
+		local swirl = Vector3.new(-out.Z, 0, out.X)
+		local h = height * (0.65 + math.random() * 0.6)
+		tongue(ground + out * radius, h, (swirl * 0.55 + out * 0.15) * h, color, hot, h * 0.36, life * (0.8 + math.random() * 0.4))
+	end
+end
+
+-- Risco de corte: uma linha reta que abre no meio e fecha
+local function cutLine(center: Vector3, dir: Vector3, length: number, width: number, color: Color3, time: number)
+	local host = anchor(CFrame.new(center), time + 0.1)
+	local mid = at(host)
+	for side = -1, 1, 2 do
+		local tip = at(host, dir * side * length * 0.1)
+		tween(tip, time * 0.25, { Position = dir * side * length / 2 }, Enum.EasingStyle.Quart)
+		for order, layer in ipairs({ { 3.2, color, 0.65 }, { 1.5, color, 0 }, { 0.7, WHITE, 0 } }) do
+			local b = beam(host, mid, tip, ColorSequence.new(layer[2] :: Color3), width * (layer[1] :: number), 0, NumberSequence.new(layer[3] :: number))
+			b.Segments = 1
+			b.ZOffset = order * 0.1
+			tween(b, time, { Width0 = 0 }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+		end
+	end
+end
+
+-- Lâmina de energia que voa: lua crescente em pé, de frente para `dir`
+local function blade(from: Vector3, dir: Vector3, distance: number, radius: number, width: number, color: Color3, time: number, roll: number)
+	local cf = xAlong(from, dir) * CFrame.Angles(math.rad(90) + roll, 0, 0) * CFrame.new(-radius * 0.6, 0, 0)
+	local host = anchor(cf, time + 0.35)
+	local HALF = math.rad(78)
+	local function point(angle: number): Attachment
+		local a = at(host)
+		a.CFrame = CFrame.Angles(0, -angle - math.pi / 2, 0) + Vector3.new(math.cos(angle), 0, math.sin(angle)) * radius
+		return a
+	end
+	local a, m, b = point(-HALF), point(0), point(HALF)
+	local curve = radius * 4 / 3 * math.tan(HALF / 4)
+	for order, layer in ipairs({ { 2.6, color, 0.8 }, { 1.8, color, 0.5 }, { 1, color, 0 }, { 0.45, WHITE, 0 } }) do
+		local w = width * (layer[1] :: number)
+		local alpha, c = NumberSequence.new(layer[3] :: number), ColorSequence.new(layer[2] :: Color3)
+		for i, s in ipairs({ beam(host, a, m, c, 0, 0, alpha), beam(host, m, b, c, 0, 0, alpha) }) do
+			s.CurveSize0, s.CurveSize1, s.ZOffset = curve, curve, order * 0.1
+			tween(s, 0.12, i == 1 and { Width1 = w } or { Width0 = w })
+			task.delay(time, function()
+				tween(s, 0.3, { Width0 = 0, Width1 = 0 })
+			end)
+		end
+	end
+	tween(host, time, { CFrame = cf + dir * distance }, Enum.EasingStyle.Linear)
+end
+
+-- Bolha de choque
+local function dome(pos: Vector3, color: Color3, radius: number, time: number)
+	local p = solid(Enum.PartType.Ball, Enum.Material.ForceField, color, Vector3.one * radius * 0.3, CFrame.new(pos), time + 0.1)
+	tween(p, time, { Size = Vector3.one * radius * 2, Transparency = 1 }, Enum.EasingStyle.Quart)
+end
+
+-- Marca queimada que fica no chão um instante depois do golpe
+local function scorch(ground: Vector3, radius: number, life: number)
+	local p = solid(Enum.PartType.Cylinder, Enum.Material.SmoothPlastic, Color3.fromRGB(24, 18, 26), Vector3.new(0.12, radius, radius),
+		CFrame.new(ground + Vector3.new(0, 0.12, 0)) * CFrame.Angles(0, 0, math.rad(90)), life)
+	p.Transparency = 0.35
+	tween(p, 0.2, { Size = Vector3.new(0.12, radius * 2, radius * 2) }, Enum.EasingStyle.Quart)
+	task.delay(life * 0.5, function()
+		tween(p, life * 0.5, { Transparency = 1 })
+	end)
+end
+
+-- Anel parado, preso em `host` (gira e anda junto com ele)
+local function halo(host: BasePart, tilt: CFrame, color: Color3, radius: number, width: number)
+	local atts = {}
+	for i = 0, 3 do
+		local t = i * math.pi / 2
+		local a = at(host)
+		a.CFrame = tilt * (CFrame.Angles(0, -t - math.pi / 2, 0) + Vector3.new(math.cos(t), 0, math.sin(t)) * radius)
+		table.insert(atts, a)
+	end
+	for i = 1, 4 do
+		for order, layer in ipairs({ { width * 3, color, 0.65 }, { width * 1.3, color, 0 }, { width * 0.5, WHITE, 0 } }) do
+			local w = layer[1] :: number
+			local b = beam(host, atts[i], atts[i % 4 + 1], ColorSequence.new(layer[2] :: Color3), w, w, NumberSequence.new(layer[3] :: number))
+			b.CurveSize0, b.CurveSize1, b.ZOffset = radius * ARC, radius * ARC, order * 0.1
+		end
+	end
+end
+
+--------------------------------------------------------------------------------
+-- SKILLS (E)
 --------------------------------------------------------------------------------
 type Power = GameConfig.Power
 local GROUND = Vector3.new(0, -2.9, 0) -- do centro do personagem até os pés
+local DUST = Color3.fromRGB(190, 180, 170)
 
 local function around(center: Vector3, radius: number): Vector3
 	local a, r = math.random() * math.pi * 2, radius * math.sqrt(math.random())
 	return center + Vector3.new(math.cos(a) * r, 0, math.sin(a) * r)
 end
 
+local function randomDir(): Vector3
+	local a, y = math.random() * math.pi * 2, math.random() * 2 - 1
+	local f = math.sqrt(1 - y * y)
+	return Vector3.new(math.cos(a) * f, y, math.sin(a) * f)
+end
+
 local SKILL: { [string]: (Vector3, Vector3, Power) -> () } = {}
 
+-- Explosão de Ki: coroa de pontas, bolha de choque e colunas de energia em volta
 SKILL.AuraIniciante = function(pos, ground, power)
-	flash(pos, power.SecondaryColor, 5)
-	energy(pos, power.SecondaryColor, 26, power.SkillRadius * 3, 5, 10)
-	streaks(pos, power.SecondaryColor, 40, power.SkillRadius * 7, 0.8)
-	ring(CFrame.new(pos) * CFrame.Angles(0.5, 0, 0.3), power.SecondaryColor, 2, power.SkillRadius * 0.8, 0.5, 0.35)
+	local R, c = power.SkillRadius, power.SecondaryColor
+	flash(pos, c, 4)
+	dome(pos, c, R, 0.55)
+	burst(ground + Vector3.new(0, 1, 0), c, 16, R * 1.15, 1.8, 0.6, 0.05)
+	streaks(pos, c, 40, R * 7, 0.8)
+	for i = 1, 8 do
+		local a = i / 8 * math.pi * 2
+		local out = Vector3.new(math.cos(a), 0, math.sin(a))
+		task.delay(0.06 + i * 0.012, function()
+			tongue(ground + out * R * 0.72, 7, out * 2, c, c:Lerp(WHITE, 0.5), 1.8, 0.65)
+		end)
+	end
+	rocks(ground, R * 0.5, 8, 1.1)
 end
 
+-- Labareda Azul: duas rodas de chamas que se abrem e uma fogueira no meio
 SKILL.ChamaAzul = function(pos, ground, power)
-	flash(pos, power.AuraColor, 6)
-	energy(pos, power.AuraColor, 40, power.SkillRadius * 3, 7, 18)
-	for i = 1, 10 do -- roda de chamas
-		local a = i / 10 * math.pi * 2
-		local spot = ground + Vector3.new(math.cos(a), 0, math.sin(a)) * power.SkillRadius * 0.7
-		task.delay(0.05 + i * 0.015, function()
-			local host = at(anchor(CFrame.new(spot), 1.6))
-			emitter(host, TEX.energy, power.AuraColor, { Lifetime = NumberRange.new(0.4, 0.8), Speed = NumberRange.new(10, 26), SpreadAngle = Vector2.new(12, 12), EmissionDirection = Enum.NormalId.Top,
-				Size = seq(0, 3.5, 0.4, 5, 1, 1), RotSpeed = NumberRange.new(-120, 120), Transparency = seq(0, 0, 0.6, 0.3, 1, 1), Brightness = 5, ZOffset = 0.5 }):Emit(10)
-			-- corpo da chama: gotas de luz que sobem afinando
-			emitter(host, TEX.glow, power.AuraColor, { Lifetime = NumberRange.new(0.35, 0.7), Speed = NumberRange.new(8, 24), SpreadAngle = Vector2.new(9, 9), EmissionDirection = Enum.NormalId.Top,
-				Size = seq(0, 4.5, 0.3, 4, 1, 0), Squash = seq(0, 0.5, 1, 1.5), Rotation = NumberRange.new(0), Transparency = seq(0, 0, 0.7, 0.1, 1, 0.6) }):Emit(16)
-			emitter(host, TEX.glow, power.SecondaryColor:Lerp(WHITE, 0.4), { Lifetime = NumberRange.new(0.2, 0.4), Speed = NumberRange.new(4, 12), SpreadAngle = Vector2.new(6, 6), EmissionDirection = Enum.NormalId.Top,
-				Size = seq(0, 2.6, 1, 0), Transparency = seq(0, 0, 1, 0.5), ZOffset = 0.3 }):Emit(6)
-		end)
-	end
-	embers(pos, power.SecondaryColor, 50, 45, 10)
+	local R, c, hot = power.SkillRadius, power.AuraColor, power.SecondaryColor
+	flash(pos, c, 5)
+	fireRing(ground, R * 0.3, 7, 13, c, hot, 0.95)
+	task.delay(0.08, function()
+		fireRing(ground, R * 0.62, 11, 9.5, c, hot, 0.85)
+	end)
+	task.delay(0.16, function()
+		fireRing(ground, R * 0.95, 15, 6.5, c, hot, 0.75)
+	end)
+	energy(pos, c, 18, R * 2, 5, 18)
+	embers(pos, hot, 60, 45, 12)
+	scorch(ground, R * 0.9, 2.2)
 end
 
+-- Trovão Violeta: um raio enorme no centro, outros em volta e eletricidade correndo pelo chão
 SKILL.RelampagoRoxo = function(pos, ground, power)
-	flash(pos, power.AuraColor, 6)
-	for i = 1, 9 do
-		task.delay((i - 1) * 0.035, function()
-			local hit = around(ground, power.SkillRadius * 0.95)
-			bolt(hit + Vector3.new(math.random(-8, 8), 34, math.random(-8, 8)), hit, i % 3 == 0 and power.SecondaryColor or power.AuraColor, 0.45, 0.4, 2)
-			flash(hit + Vector3.new(0, 0.6, 0), power.AuraColor, 2.4)
-			streaks(hit, power.SecondaryColor, 8, 40, 0.5)
+	local R, c, gold = power.SkillRadius, power.AuraColor, power.SecondaryColor
+	bolt(ground + Vector3.new(4, 46, 3), ground, c, 1.3, 0.5, 4)
+	flash(ground + Vector3.new(0, 1.5, 0), c, 7)
+	burst(ground + Vector3.new(0, 0.6, 0), gold, 12, R * 0.8, 1.2, 0.45, 0.02)
+	for i = 1, 7 do
+		task.delay(0.05 + i * 0.045, function()
+			local a = i / 7 * math.pi * 2
+			local hit = ground + Vector3.new(math.cos(a), 0, math.sin(a)) * R * (0.6 + math.random() * 0.35)
+			bolt(hit + Vector3.new(math.random(-8, 8), 34, math.random(-8, 8)), hit, i % 3 == 0 and gold or c, 0.5, 0.4, 1)
+			burst(hit, c, 6, 5, 0.6, 0.35, 0.1)
+			bolt(ground + Vector3.new(0, 0.7, 0), hit + Vector3.new(0, 0.7, 0), gold, 0.18, 0.35, 1)
 		end)
 	end
-	cracks(ground, power.SkillRadius * 0.8, power.AuraColor, 7, 0.9)
+	cracks(ground, R * 0.8, c, 8, 1)
+	scorch(ground, R * 0.55, 2)
 end
 
+-- Golpe Instintivo: chuva de cortes retos e, no fim, uma lâmina completa em volta
 SKILL.InstintoSuperior = function(pos, ground, power)
-	for i = 1, 12 do
-		task.delay((i - 1) * 0.025, function()
-			local cf = CFrame.new(around(pos, power.SkillRadius * 0.4)) * CFrame.Angles(math.random() * 6.3, math.random() * 6.3, math.random() * 6.3)
-			slash(cf, i % 2 == 0 and power.SecondaryColor or power.AuraColor, power.SkillRadius * (0.45 + math.random() * 0.4), 1.5, 0.45)
+	local R, c, second = power.SkillRadius, power.AuraColor, power.SecondaryColor
+	for i = 1, 16 do
+		task.delay((i - 1) * 0.022, function()
+			local center = pos + randomDir() * R * 0.35
+			cutLine(Vector3.new(center.X, math.max(center.Y, ground.Y + 1), center.Z), (randomDir() * Vector3.new(1, 0.55, 1)).Unit, R * (1 + math.random() * 0.8), 0.5, i % 3 == 0 and second or c, 0.4)
 		end)
 	end
-	flash(pos, power.SecondaryColor, 5)
-	streaks(pos, power.AuraColor, 45, power.SkillRadius * 7, 0.7)
-end
-
-SKILL.EnergiaDestruidora = function(pos, ground, power)
-	flash(pos, power.AuraColor, 9)
-	local a = at(anchor(CFrame.new(pos), 1.6))
-	emitter(a, TEX.fireball, WHITE, { Lifetime = NumberRange.new(0.5, 0.9), Speed = NumberRange.new(10, 45), Drag = 4, Size = seq(0, 5, 0.4, 11, 1, 14),
-		RotSpeed = NumberRange.new(-60, 60), Transparency = seq(0, 0, 0.5, 0.3, 1, 1), Brightness = 2 }):Emit(18)
-	energy(pos, power.AuraColor, 30, power.SkillRadius * 3, 8, 12)
-	cracks(ground, power.SkillRadius, power.SecondaryColor, 10, 1.4)
-	rocks(ground, power.SkillRadius * 0.45, 10, 2)
-	rocks(ground, power.SkillRadius * 0.85, 16, 3)
-	embers(pos, power.SecondaryColor, 60, 60, 6)
-end
-
--- buraco negro: puxa tudo para o centro e depois explode
-local function collapse(pos: Vector3, power: Power, size: number, hold: number)
-	local core = solid(Enum.PartType.Ball, Enum.Material.SmoothPlastic, BLACK, Vector3.new(0.5, 0.5, 0.5), CFrame.new(pos), hold + 0.35)
-	tween(core, hold * 0.7, { Size = Vector3.new(size, size, size) }, Enum.EasingStyle.Back)
-	local a = at(core)
-	emitter(a, TEX.glow, power.AuraColor, { Lifetime = NumberRange.new(hold + 0.1), Speed = NumberRange.new(0), Size = seq(0, size, 1, size * 3.2), Transparency = seq(0, 0.3, 0.9, 0.1, 1, 1),
-		Brightness = 2, ZOffset = -size }):Emit(2)
-	emitter(a, TEX.vortex, power.SecondaryColor, { Lifetime = NumberRange.new(hold), Speed = NumberRange.new(0), Size = seq(0, size * 4, 1, size * 1.2), RotSpeed = NumberRange.new(500, 700),
-		Transparency = seq(0, 0.6, 1, 0), Brightness = 3 }):Emit(3)
-	for i = 1, 3 do -- discos de luz girando em volta
-		ring(CFrame.new(pos) * CFrame.Angles(0.35 * i, i * 1.1, 0.3), i % 2 == 0 and power.SecondaryColor or power.AuraColor, size * 2.6, size * (0.65 + i * 0.12), hold + 0.1, 0.5)
-	end
-	for _ = 1, 10 do
-		local from = pos + (around(pos, size * 3) - pos) + Vector3.new(0, math.random(-5, 9), 0)
-		local mote = solid(Enum.PartType.Ball, Enum.Material.Neon, power.SecondaryColor, Vector3.new(0.6, 0.6, 0.6), CFrame.new(from), hold)
-		tween(mote, hold * (0.6 + math.random() * 0.4), { CFrame = CFrame.new(pos), Size = Vector3.new(0.1, 0.1, 0.1) }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
-	end
-	task.delay(hold, function()
-		tween(core, 0.12, { Size = Vector3.new(0.1, 0.1, 0.1) })
+	task.delay(0.36, function()
+		for i = 0, 2 do
+			slash(CFrame.new(pos) * CFrame.Angles(0.12, i * math.pi * 2 / 3, 0.1), i == 1 and second or c, R * 0.85, 2.2, 0.5)
+		end
+		dome(pos, second, R, 0.45)
+		flash(pos, second, 4)
+		streaks(pos, c, 45, R * 7, 0.7)
 	end)
 end
 
+-- Aniquilação: o chão se quebra, sobem chamas e a explosão abre em pontas vermelhas
+SKILL.EnergiaDestruidora = function(pos, ground, power)
+	local R, c, hot = power.SkillRadius, power.AuraColor, power.SecondaryColor
+	flash(pos, c, 8)
+	dome(pos, c, R * 1.05, 0.6)
+	burst(ground + Vector3.new(0, 1, 0), c, 20, R * 1.2, 3, 0.75, 0.05)
+	burst(ground + Vector3.new(0, 1, 0), hot, 10, R * 0.75, 1.8, 0.6, 0.3)
+	fireRing(ground, R * 0.4, 9, 13, c, hot, 0.9)
+	cracks(ground, R, hot, 10, 1.4)
+	rocks(ground, R * 0.5, 10, 1.8)
+	rocks(ground, R * 0.88, 16, 2.4)
+	embers(pos, hot, 60, 60, 6)
+	scorch(ground, R, 2.4)
+end
+
+-- buraco negro com disco de luz: suga tudo para o centro e some
+local function collapse(pos: Vector3, power: Power, size: number, hold: number)
+	local core = solid(Enum.PartType.Ball, Enum.Material.SmoothPlastic, BLACK, Vector3.one * 0.5, CFrame.new(pos), hold + 0.35)
+	tween(core, hold * 0.6, { Size = Vector3.one * size }, Enum.EasingStyle.Back)
+	local back = at(core)
+	emitter(back, TEX.glow, power.AuraColor, { Lifetime = NumberRange.new(hold + 0.1), Speed = NumberRange.new(0), Size = seq(0, size, 1, size * 3), Transparency = seq(0, 0.3, 0.9, 0.2, 1, 1),
+		Brightness = 2, ZOffset = -size }):Emit(2)
+	local disk = anchor(CFrame.new(pos) * CFrame.Angles(0.3, 0, 0.2), hold + 0.15)
+	halo(disk, CFrame.new(), power.AuraColor, size * 0.85, size * 0.07)
+	halo(disk, CFrame.new(), power.SecondaryColor, size * 1.15, size * 0.06)
+	halo(disk, CFrame.Angles(math.rad(80), 0, 0.3), WHITE, size * 0.56, size * 0.03)
+	for i = 1, 3 do
+		ring(CFrame.new(pos) * CFrame.Angles(0.3 * i, i * 1.1, 0.2), i % 2 == 0 and power.SecondaryColor or power.AuraColor, size * (2.2 + i * 0.5), size * 0.7, hold, 0.35)
+	end
+	for _ = 1, 18 do -- riscos sugados
+		local from = pos + randomDir() * size * (2 + math.random() * 1.5)
+		local mote = solid(Enum.PartType.Block, Enum.Material.Neon, math.random() < 0.5 and power.SecondaryColor or power.AuraColor, Vector3.new(0.25, 0.25, size * 0.35), CFrame.lookAt(from, pos), hold)
+		tween(mote, hold * (0.6 + math.random() * 0.4), { CFrame = CFrame.lookAt(from:Lerp(pos, 0.95), pos), Size = Vector3.new(0.05, 0.05, size * 0.7) }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+	end
+	task.delay(hold, function()
+		tween(core, 0.12, { Size = Vector3.one * 0.1 })
+	end)
+end
+
+-- Colapso Estelar: buraco negro que vira supernova
 SKILL.VazioCeleste = function(pos, ground, power)
+	local R, c, second = power.SkillRadius, power.AuraColor, power.SecondaryColor
 	local center = pos + Vector3.new(0, 7, 0)
-	collapse(center, power, 6, 0.4)
-	task.delay(0.42, function()
-		flash(center, power.AuraColor, 10)
-		energy(center, power.SecondaryColor, 26, power.SkillRadius * 3, 8, 0)
-		energy(center, power.AuraColor, 22, power.SkillRadius * 4, 7, 0)
-		streaks(center, power.AuraColor, 60, power.SkillRadius * 7, 1)
-		embers(center, power.SecondaryColor, 60, 70, -4)
-		for i = 1, 3 do
-			ring(CFrame.new(center) * CFrame.Angles(i, i * 2, 0.4), i == 2 and power.SecondaryColor or power.AuraColor, 3, power.SkillRadius * (0.6 + i * 0.15), 0.7, 0.6)
+	collapse(center, power, 7, 0.55)
+	task.delay(0.57, function()
+		flash(center, c, 9)
+		dome(center, second, R, 0.7)
+		burst(center, c, 18, R * 1.1, 2.4, 0.8, -0.9)
+		burst(center, second, 14, R * 0.8, 1.6, 0.65, -0.9)
+		energy(center, second, 22, R * 3, 7, 0)
+		streaks(center, c, 60, R * 7, 1)
+		embers(center, second, 60, 70, -4)
+		ring(CFrame.new(center) * CFrame.Angles(0.25, 0, 0.15), c, 3, R * 1.05, 0.8, 0.8)
+		ring(CFrame.new(center) * CFrame.Angles(-0.5, 0, 0.6), second, 3, R * 0.8, 0.7, 0.5)
+		scorch(ground, R * 0.6, 2)
+	end)
+end
+
+--------------------------------------------------------------------------------
+-- GOLPES FINAIS (R): cada poder tem uma forma
+--------------------------------------------------------------------------------
+type Shot = { start: Vector3, tip: Vector3, ground: Vector3, dir: Vector3, side: Vector3, face: CFrame, L: number, W: number, c: Color3, second: Color3, power: Power }
+local ULTIMATE: { [string]: (Shot) -> () } = {}
+
+-- Raio que dispara do ponto até a ponta em camadas { largura, cor, transparência, textura? }
+local function ray(s: Shot, layers: { any }, hold: number)
+	local host = anchor(s.face, hold + 0.6)
+	local a, b = at(host), at(host, Vector3.new(0, 0, -2))
+	tween(b, 0.12, { Position = Vector3.new(0, 0, -s.L) })
+	for order, layer in ipairs(layers) do
+		local w, alpha = layer[1] * s.W, layer[3]
+		local e = beam(host, a, b, ColorSequence.new(layer[2]), 0, 0, seq(0, alpha, 0.9, alpha, 1, math.min(1, alpha + 0.5)), layer[4])
+		e.ZOffset = order * 0.1
+		if layer[4] then
+			e.Brightness, e.TextureMode, e.TextureLength, e.TextureSpeed = 4, Enum.TextureMode.Wrap, s.W * 1.4, 6
 		end
+		tween(e, 0.12, { Width0 = w * 0.12, Width1 = w }, Enum.EasingStyle.Back) -- abre em cone
+		task.delay(hold, function()
+			tween(e, 0.35, { Width0 = 0, Width1 = 0 })
+		end)
+	end
+end
+
+-- fitas em espiral ao longo do caminho
+local function helix(s: Shot, radius: number, width: number, time: number)
+	local host = anchor(s.face, time + 0.1)
+	local quarter = s.W * 0.9
+	for h = 0, 1 do
+		local last: Attachment? = nil
+		for i = 0, math.floor(s.L / quarter) do
+			local t = i * math.pi / 2 + h * math.pi
+			local r = radius * math.min(1, 0.35 + i * 0.12)
+			local tangent = Vector3.new(-math.sin(t) * r * math.pi / 2, math.cos(t) * r * math.pi / 2, -quarter)
+			local att = at(host)
+			att.CFrame = xAlong(Vector3.new(math.cos(t) * r, math.sin(t) * r, -i * quarter), tangent)
+			if last then
+				for order, layer in ipairs({ { 2.2, h == 0 and s.second or s.c, 0.6 }, { 1, h == 0 and s.second or s.c, 0 } }) do
+					local w = width * (layer[1] :: number)
+					local e = beam(host, last, att, ColorSequence.new(layer[2] :: Color3), w, w, NumberSequence.new(layer[3] :: number))
+					e.CurveSize0, e.CurveSize1, e.Segments, e.ZOffset = tangent.Magnitude / 3, tangent.Magnitude / 3, 8, order * 0.1
+					tween(e, time, { Width0 = 0, Width1 = 0 }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+				end
+			end
+			last = att
+		end
+	end
+end
+
+-- percorre o caminho: chama fn(distância, i) a cada `gap` studs, levando `time` segundos
+local function along(s: Shot, gap: number, time: number, fn: (distance: number, index: number) -> ())
+	local n = math.floor(s.L / gap)
+	for i = 1, n do
+		task.delay(time * i / n, function()
+			fn(i * gap, i)
+		end)
+	end
+end
+
+local function crossRing(s: Shot, distance: number, color: Color3, from: number, to: number, time: number, width: number)
+	ring(s.face * CFrame.new(0, 0, -distance) * CFrame.Angles(math.rad(90), 0, 0), color, from, to, time, width)
+end
+
+-- Onda Espiritual: raio de ki em cone, com fitas em espiral e explosão em pontas
+ULTIMATE.AuraIniciante = function(s)
+	ray(s, { { 2.1, s.second, 0.85 }, { 1.7, s.second, 0.65 }, { 1.35, s.second, 0.25 }, { 1, s.second:Lerp(WHITE, 0.35), 0 }, { 0.6, WHITE, 0 }, { 1.6, s.second, 0, TEX.energy } }, 0.5)
+	helix(s, s.W * 0.95, 0.45, 0.7)
+	burst(s.start, s.second, 10, s.W * 1.3, 1.1, 0.5, -0.9)
+	along(s, 13, 0.14, function(d)
+		crossRing(s, d, s.second, s.W * 0.4, s.W * 1.5, 0.45, 0.3)
+		dust(s.ground + s.dir * d, s.W * 0.7, DUST)
+	end)
+	task.delay(0.12, function()
+		flash(s.tip, s.second, s.W * 0.9)
+		dome(s.tip, s.second, s.W * 2, 0.5)
+		burst(s.tip, s.second, 18, s.W * 2.6, 1.8, 0.7, -0.4)
+		streaks(s.tip, s.second, 50, s.W * 14, 1)
+	end)
+end
+
+-- Inferno Cerúleo: uma serpente de chamas corre pelo chão e termina num tornado de fogo
+ULTIMATE.ChamaAzul = function(s)
+	burst(s.start, s.c, 10, s.W * 1.2, 1.2, 0.45, -0.6)
+	along(s, 2.6, 0.32, function(d, i)
+		local wave = math.sin(d * 0.22)
+		local spot = s.ground + s.dir * d + s.side * wave * s.W * 0.4
+		local h = 9 + math.abs(math.cos(i * 1.7)) * 7
+		tongue(spot, h, (s.dir * 0.5 + s.side * wave * 0.35) * h, s.c, s.second, h * 0.4, 0.8)
+		if i % 4 == 0 then
+			energy(spot + Vector3.new(0, 3, 0), s.c, 5, 14, 5, 14)
+			scorch(spot, s.W * 0.55, 1.8)
+		end
+	end)
+	task.delay(0.3, function()
+		local base = s.ground + s.dir * s.L
+		flash(s.tip, s.c, s.W)
+		-- tornado: duas fitas de fogo que sobem abrindo, chamas altas no pé e anéis de vento
+		local up = table.clone(s)
+		up.face, up.L, up.W = xAlong(base, Vector3.yAxis) * CFrame.Angles(0, math.rad(-90), 0), 34, 4.5
+		helix(up, s.W * 1.25, 2.6, 1.1)
+		up.c, up.second = s.second, s.c
+		up.face *= CFrame.Angles(0, 0, math.rad(90))
+		helix(up, s.W * 0.8, 1.6, 0.95)
+		fireRing(base, s.W * 0.45, 7, 24, s.c, s.second, 1.1)
+		fireRing(base, s.W * 1.15, 10, 11, s.c, s.second, 0.95)
+		for level = 1, 3 do
+			task.delay(level * 0.08, function()
+				ring(CFrame.new(base + Vector3.new(0, level * 8, 0)) * CFrame.Angles(0.15, 0, 0.1), s.second, 1, s.W * (0.9 + level * 0.35), 0.7, 0.3)
+			end)
+		end
+		embers(s.tip, s.second, 70, 60, 16)
+		groundRing(base, s.c, s.W * 2.2, 0.6, 0.8)
+		scorch(base, s.W * 1.5, 2.2)
+	end)
+end
+
+-- Lança do Trovão: uma lança de energia atravessa o caminho e chama um raio gigante do céu
+ULTIMATE.RelampagoRoxo = function(s)
+	local FLY = 0.3
+	local host = anchor(s.face, FLY + 0.9)
+	local point, guard, tail = at(host, Vector3.new(0, 0, -s.W * 2)), at(host), at(host, Vector3.new(0, 0, s.W * 4))
+	for order, layer in ipairs({ { 1, s.c, 0.6 }, { 0.62, s.c, 0 }, { 0.3, WHITE, 0 } }) do
+		local w = s.W * 1.25 * (layer[1] :: number)
+		local color, alpha = ColorSequence.new(layer[2] :: Color3), NumberSequence.new(layer[3] :: number)
+		for _, b in ipairs({ beam(host, guard, point, color, w, 0, alpha), beam(host, guard, tail, color, w * 0.55, 0, alpha) }) do -- ponta e cabo
+			b.Segments, b.ZOffset = 1, order * 0.1
+			task.delay(FLY + 0.2, function()
+				tween(b, 0.35, { Width0 = 0 })
+			end)
+		end
+	end
+	halo(host, CFrame.Angles(math.rad(90), 0, 0), s.second, s.W * 0.9, 0.4)
+	tween(host, FLY, { CFrame = s.face * CFrame.new(0, 0, -s.L) }, Enum.EasingStyle.Linear)
+	along(s, 8, FLY, function(d, i)
+		local spot = s.ground + s.dir * d
+		crossRing(s, d, i % 2 == 0 and s.second or s.c, s.W * 0.3, s.W * 1.1, 0.4, 0.25)
+		local foot = spot + s.side * (i % 2 == 0 and 1 or -1) * s.W * (0.6 + math.random() * 0.5)
+		bolt(s.start + s.dir * d, foot, s.second, 0.25, 0.35, 1)
+		burst(foot, s.c, 5, 4, 0.5, 0.35, 0.1)
+	end)
+	task.delay(FLY, function()
+		local base = s.ground + s.dir * s.L
+		bolt(base + Vector3.new(6, 60, 4), base, s.c, 2.2, 0.6, 5)
+		for i = 1, 4 do
+			task.delay(i * 0.05, function()
+				local hit = around(base, s.W * 1.7)
+				bolt(hit + Vector3.new(math.random(-9, 9), 44, math.random(-9, 9)), hit, s.second, 0.6, 0.4, 2)
+			end)
+		end
+		flash(base + Vector3.new(0, 3, 0), s.c, s.W * 1.3)
+		dome(base, s.c, s.W * 2.2, 0.5)
+		burst(base + Vector3.new(0, 1, 0), s.second, 16, s.W * 2.4, 1.6, 0.6, 0.02)
+		cracks(base, s.W * 1.9, s.c, 10, 1.4)
+		groundRing(base, s.c, s.W * 2.6, 0.6, 0.9)
+		scorch(base, s.W * 1.5, 2.2)
+	end)
+end
+
+-- Corte Prateado: uma lâmina gigante cruza o mapa; um instante depois, o caminho inteiro se abre em cortes
+ULTIMATE.InstintoSuperior = function(s)
+	local FLY = 0.38
+	local from = s.start + Vector3.new(0, 1.5, 0)
+	blade(from, s.dir, s.L, s.W * 1.45, 4, s.second, FLY, 0)
+	blade(from - s.dir * 3, s.dir, s.L, s.W * 1.1, 2, s.c, FLY, 0.5)
+	blade(from - s.dir * 3, s.dir, s.L, s.W * 1.1, 2, s.c, FLY, -0.5)
+	-- corte limpo no chão
+	local line = solid(Enum.PartType.Block, Enum.Material.Neon, s.second, Vector3.new(0.9, 0.14, 1), CFrame.lookAt(s.ground, s.ground + s.dir) + Vector3.new(0, 0.2, 0), 1.7)
+	tween(line, FLY, { Size = Vector3.new(0.9, 0.14, s.L), CFrame = line.CFrame + s.dir * s.L / 2 }, Enum.EasingStyle.Linear)
+	task.delay(0.9, function()
+		tween(line, 0.7, { Size = Vector3.new(0, 0.14, s.L) })
+	end)
+	along(s, 9, FLY, function(d)
+		streaks(s.start + s.dir * d, s.c, 7, 45, 0.6)
+		dust(s.ground + s.dir * d, s.W * 0.5, DUST)
+	end)
+	task.delay(FLY + 0.12, function()
+		along(s, 4.5, 0.2, function(d, i)
+			cutLine(s.start + s.dir * d + Vector3.new(0, math.random() * 4 - 1, 0), (s.side * (i % 2 == 0 and 1 or -1) + Vector3.new(0, 0.5 + math.random(), 0) + s.dir * (math.random() - 0.5)).Unit, s.W * 3, 0.9, i % 3 == 0 and s.second or s.c, 0.45)
+		end)
+		task.delay(0.2, function()
+			flash(s.tip, s.second, s.W * 0.8)
+			dome(s.tip, s.second, s.W * 1.8, 0.45)
+			for i = 0, 2 do
+				slash(CFrame.new(s.tip) * CFrame.Angles(i * 1.05, i * 2, 0.4), i == 1 and s.second or s.c, s.W * 1.5, 1.8, 0.5)
+			end
+		end)
+	end)
+end
+
+-- Ruptura Carmesim: o chão explode em sequência até uma erupção no fim
+ULTIMATE.EnergiaDestruidora = function(s)
+	burst(s.start, s.c, 12, s.W * 1.1, 1.5, 0.5, -0.5)
+	along(s, 9.5, 0.4, function(d, i)
+		local spot = s.ground + s.dir * d
+		local grow = 0.6 + 0.6 * d / s.L
+		flash(spot + Vector3.new(0, 2, 0), s.c, 3.5 * grow)
+		burst(spot + Vector3.new(0, 0.5, 0), i % 2 == 0 and s.second or s.c, 9, 16 * grow, 2.4 * grow, 0.6, 0.45)
+		for side = -1, 1, 2 do
+			local h = 11 * grow
+			tongue(spot + s.side * side * s.W * 0.3, h, (s.side * side * 0.45 + s.dir * 0.25) * h, s.c, s.second, h * 0.38, 0.85)
+		end
+		rocks(spot, s.W * 0.5, 5, 1.8)
+		cracks(spot, s.W * 0.7, s.second, 4, 1.3)
+		scorch(spot, s.W * 0.6, 2.2)
+	end)
+	task.delay(0.42, function()
+		local base = s.ground + s.dir * s.L
+		flash(s.tip, s.c, s.W * 1.3)
+		dome(base, s.c, s.W * 2.4, 0.65)
+		pillar(base, s.c, s.second, s.W * 0.8, 55)
+		burst(base + Vector3.new(0, 1, 0), s.c, 20, s.W * 2.8, 3.2, 0.85, 0.05)
+		fireRing(base, s.W * 0.8, 10, 15, s.c, s.second, 1)
+		embers(s.tip, s.second, 70, 75, 0)
+		groundRing(base, s.second, s.W * 2.8, 0.7, 1.1)
+		rocks(base, s.W * 1.5, 14, 2.6)
+		cracks(base, s.W * 2, s.second, 10, 1.5)
+		scorch(base, s.W * 1.7, 2.4)
+	end)
+end
+
+-- Horizonte de Eventos: raio de escuridão com borda de luz; na ponta, um buraco negro vira supernova
+ULTIMATE.VazioCeleste = function(s)
+	ray(s, { { 1.9, s.c, 0.85 }, { 1.55, s.c, 0.5 }, { 1.25, s.c, 0 }, { 1.12, s.second, 0 }, { 0.98, BLACK, 0 }, { 0.6, s.second, 0.55, TEX.energy } }, 0.75)
+	helix(s, s.W * 1.05, 0.4, 0.9)
+	burst(s.start, s.second, 12, s.W * 1.1, 1.3, 0.5, -0.9)
+	along(s, 13, 0.16, function(d, i)
+		crossRing(s, d, i % 2 == 0 and s.second or s.c, s.W * 1.7, s.W * 0.7, 0.6, 0.35) -- os anéis fecham: tudo é sugado
+		dust(s.ground + s.dir * d, s.W * 0.6, DUST)
+	end)
+	collapse(s.tip, s.power, s.W * 1.1, 0.75)
+	task.delay(0.77, function()
+		flash(s.tip, s.c, s.W * 1.1)
+		dome(s.tip, s.second, s.W * 2.4, 0.7)
+		burst(s.tip, s.c, 18, s.W * 2.6, 2.6, 0.8, -0.8)
+		burst(s.tip, s.second, 14, s.W * 1.9, 1.8, 0.65, -0.8)
+		ring(CFrame.new(s.tip) * CFrame.Angles(0.2, 0, 0.12), s.c, 2, s.W * 2.6, 0.8, 0.9)
+		streaks(s.tip, s.second, 60, s.W * 14, 1.1)
+		scorch(s.ground + s.dir * s.L, s.W * 1.4, 2)
 	end)
 end
 
@@ -443,7 +868,7 @@ local function boosted(power: Power): Power
 	return p
 end
 
--- Golpe comum: corte + faíscas + clarão, na cor do poder
+-- Golpe comum: corte + pontas + faíscas, na cor do poder
 function Vfx.hit(pos: Vector3, color: Color3)
 	if not visible(pos) then
 		return
@@ -453,8 +878,20 @@ function Vfx.hit(pos: Vector3, color: Color3)
 	-- o corte fica de frente para a câmera, com um giro diferente a cada golpe
 	local face = CFrame.lookAt(pos, pos + away) * CFrame.Angles(math.rad(90), 0, 0) * CFrame.Angles(0, math.random() * 6.3, 0)
 	slash(face * CFrame.new(-1.6, 0, 0), color, 3.4, 0.9, 0.3)
-	flash(pos, color, 1.5)
+	burst(pos, color, 7, 3.6, 0.55, 0.28, -0.9)
+	flash(pos, color, 1.3)
 	streaks(pos, color, 14, 45, 0.45)
+end
+
+-- Acerto de Skill ou Golpe Final em cada inimigo
+function Vfx.impact(pos: Vector3, color: Color3, big: boolean)
+	if not visible(pos) then
+		return
+	end
+	local k = big and 1.7 or 1
+	burst(pos, color, 8, 5 * k, 0.8 * k, 0.35, -0.9)
+	cutLine(pos, (randomDir() * Vector3.new(1, 0.6, 1)).Unit, 9 * k, 0.35 * k, color, 0.3)
+	streaks(pos, color, 12, 50, 0.5)
 end
 
 function Vfx.skill(original: Power, pos: Vector3)
@@ -463,16 +900,13 @@ function Vfx.skill(original: Power, pos: Vector3)
 	end
 	local power = boosted(original)
 	local ground = pos + GROUND
-	groundRing(ground, power.AuraColor, power.SkillRadius, 0.55, 0.9)
-	task.delay(0.08, function()
-		groundRing(ground, power.SecondaryColor, power.SkillRadius * 0.8, 0.5, 0.45)
-	end)
-	dust(ground, power.SkillRadius, Color3.fromRGB(190, 180, 170))
+	groundRing(ground, power.AuraColor, power.SkillRadius, 0.55, 0.7)
+	dust(ground, power.SkillRadius, DUST)
 	local style = SKILL[power.Id] or SKILL.AuraIniciante
 	style(pos, ground, power)
 end
 
--- Golpe Final: carrega energia, dispara o raio com espirais, rasga o chão e explode na ponta
+-- Golpe Final: 0,25 s de carga (igual para todos) e depois a forma de cada poder
 function Vfx.ultimate(original: Power, origin: Vector3, dir: Vector3)
 	if not visible(origin) then
 		return
@@ -480,105 +914,23 @@ function Vfx.ultimate(original: Power, origin: Vector3, dir: Vector3)
 	local power = boosted(original)
 	local L, W = power.UltimateLength, power.UltimateWidth
 	local start = origin + dir * 3 + Vector3.new(0, 0.5, 0)
-	local ground = origin + GROUND
-	local face = CFrame.lookAt(start, start + dir) -- o raio segue -Z deste CFrame
-	-- carga
+	local shot: Shot = {
+		start = start, tip = start + dir * L, ground = origin + GROUND, dir = dir, side = Vector3.new(-dir.Z, 0, dir.X), face = CFrame.lookAt(start, start + dir),
+		L = L, W = W, c = power.AuraColor, second = power.SecondaryColor, power = power,
+	}
 	local charge = at(anchor(CFrame.new(start), 0.6))
 	emitter(charge, TEX.glow, power.AuraColor, { Lifetime = NumberRange.new(0.3), Speed = NumberRange.new(0), Size = seq(0, 0, 1, W * 1.2), Transparency = seq(0, 0.4, 1, 0), Brightness = 3 }):Emit(2)
-	ring(face * CFrame.Angles(math.rad(90), 0, 0), power.SecondaryColor, W, 0.5, 0.28, 0.4)
-	groundRing(ground, power.AuraColor, W * 1.4, 0.4, 0.5)
+	crossRing(shot, 0, power.SecondaryColor, W, 0.5, 0.28, 0.4)
+	groundRing(shot.ground, power.AuraColor, W * 1.4, 0.4, 0.5)
+	for _ = 1, 14 do -- energia sugada para as mãos
+		local from = start + randomDir() * W * (0.8 + math.random() * 0.6)
+		local mote = solid(Enum.PartType.Block, Enum.Material.Neon, power.SecondaryColor, Vector3.new(0.14, 0.14, 1), CFrame.lookAt(from, start), 0.27)
+		tween(mote, 0.25, { CFrame = CFrame.lookAt(from:Lerp(start, 0.95), start), Size = Vector3.new(0.05, 0.05, 2.4) }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+	end
 	task.delay(0.25, function()
-		local host = anchor(face, 1.1)
-		local a, b = at(host), at(host, Vector3.new(0, 0, -L))
-		local tip = start + dir * L
-		-- raio em camadas: halo, energia correndo, corpo colorido e núcleo branco
-		local layers = {
-			{ W * 1.9, power.AuraColor, 0.88, nil },
-			{ W * 1.6, power.AuraColor, 0.75, nil },
-			{ W * 1.35, power.AuraColor, 0.55, nil },
-			{ W * 1.1, power.AuraColor, 0.2, nil },
-			{ W * 0.85, power.AuraColor:Lerp(WHITE, 0.3), 0.2, nil },
-			{ W * 0.65, power.AuraColor:Lerp(WHITE, 0.6), 0.1, nil },
-			{ W * 0.45, WHITE, 0, nil },
-			{ W * 1.5, power.SecondaryColor, 0, TEX.energy },
-		} :: { any }
-		for order, layer in ipairs(layers) do
-			local s = beam(host, a, b, ColorSequence.new(layer[2]), 0, 0, seq(0, layer[3], 0.85, layer[3], 1, math.min(1, layer[3] + 0.4)), layer[4])
-			s.ZOffset = order * 0.1
-			if layer[4] == TEX.energy then
-				s.Brightness = 4
-				s.TextureMode = Enum.TextureMode.Wrap
-				s.TextureLength = W * 1.4
-				s.TextureSpeed = 6
-			end
-			tween(s, 0.1, { Width0 = layer[1] * 0.75, Width1 = layer[1] }, Enum.EasingStyle.Back)
-			task.delay(0.5, function()
-				tween(s, 0.35, { Width0 = 0, Width1 = 0 })
-			end)
-		end
-		-- esferas de energia na boca e na ponta, para o raio não terminar reto
-		for _, spot in ipairs({ start, tip }) do
-			local big = spot == tip and 1.35 or 1.1
-			local ball = solid(Enum.PartType.Ball, Enum.Material.Neon, power.AuraColor:Lerp(WHITE, 0.35), Vector3.one, CFrame.new(spot), 1)
-			tween(ball, 0.12, { Size = Vector3.one * W * big }, Enum.EasingStyle.Back)
-			task.delay(0.5, function()
-				tween(ball, 0.35, { Size = Vector3.one * 0.1 })
-			end)
-		end
-		-- duas espirais em volta do raio
-		local quarter = W * 0.75
-		local steps = math.floor(L / quarter)
-		for h = 0, 1 do
-			local last: Attachment? = nil
-			for i = 0, steps do
-				local t = i * math.pi / 2 + h * math.pi
-				local r = W * 0.75
-				local p = Vector3.new(math.cos(t) * r, math.sin(t) * r, -i * quarter)
-				local tangent = Vector3.new(-math.sin(t) * r * math.pi / 2, math.cos(t) * r * math.pi / 2, -quarter)
-				local att = at(host)
-				att.CFrame = CFrame.lookAt(p, p + tangent) * CFrame.Angles(0, math.rad(90), 0) -- eixo X = tangente
-				if last then
-					local s = beam(host, last, att, ColorSequence.new(h == 0 and power.SecondaryColor or power.AuraColor), 0.8, 0.8, NumberSequence.new(0))
-					s.CurveSize0, s.CurveSize1, s.Segments = tangent.Magnitude / 3, tangent.Magnitude / 3, 8
-					tween(s, 0.75, { Width0 = 0, Width1 = 0 }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
-				end
-				last = att
-			end
-		end
-		flash(start, power.AuraColor, W * 0.7)
-		streaks(start, power.SecondaryColor, 30, 70, 0.8)
-		for i = 1, math.floor(L / 14) do -- ondas atravessadas pelo raio e chão rasgado
-			local d = i * 14
-			task.delay(i * 0.025, function()
-				ring(face * CFrame.new(0, 0, -d) * CFrame.Angles(math.rad(90), 0, 0), power.AuraColor, W * 0.5, W * 1.5, 0.45, 0.35)
-				local spot = ground + dir * d
-				local side = Vector3.new(-dir.Z, 0, dir.X) * W * 0.55
-				dust(spot, W * 0.7, Color3.fromRGB(190, 180, 170))
-				rocks(spot + side, 1.6, 2, 1.8)
-				rocks(spot - side, 1.6, 2, 1.8)
-			end)
-		end
-		-- explosão na ponta
-		flash(tip, power.AuraColor, W * 1.2)
-		energy(tip, power.AuraColor, 34, W * 6, W * 1.1, 10)
-		streaks(tip, power.SecondaryColor, 50, W * 14, 1.1)
-		embers(tip, power.SecondaryColor, 40, W * 7, 2)
-		ring(face * CFrame.new(0, 0, -L) * CFrame.Angles(math.rad(90), 0, 0), power.SecondaryColor, 1, W * 2.4, 0.6, 0.8)
-		groundRing(ground + dir * L, power.AuraColor, W * 2.2, 0.6, 0.8)
-		if power.Id == "RelampagoRoxo" then
-			for i = 1, 6 do
-				bolt(start + dir * (L * i / 7) + Vector3.new(0, 26, 0), ground + dir * (L * i / 7) + Vector3.new(math.random(-6, 6), 0, math.random(-6, 6)), power.SecondaryColor, 0.4, 0.45, 2)
-			end
-		elseif power.Id == "InstintoSuperior" then
-			for i = 1, 8 do
-				slash(CFrame.new(start + dir * (L * i / 8)) * CFrame.Angles(math.random() * 6.3, math.random() * 6.3, 0), power.AuraColor, W * 1.2, 1.6, 0.5)
-			end
-		elseif power.Id == "VazioCeleste" then
-			collapse(tip, power, W * 0.9, 0.35)
-		elseif power.Id == "EnergiaDestruidora" then
-			cracks(ground + dir * L, W * 2, power.SecondaryColor, 9, 1.4)
-			rocks(ground + dir * L, W * 1.5, 14, 3)
-		end
+		flash(start, power.AuraColor, W * 0.5)
+		local style = ULTIMATE[power.Id] or ULTIMATE.AuraIniciante
+		style(shot)
 	end)
 end
 
@@ -595,6 +947,9 @@ function Vfx.awaken(original: Power, pos: Vector3)
 	rocks(ground, 7, 12, 1.8)
 	cracks(ground, 13, power.AuraColor, 9, 1.4)
 	streaks(pos, power.SecondaryColor, 50, 90, 0.9)
+	dome(pos, power.AuraColor, 18, 0.7)
+	burst(ground + Vector3.new(0, 1, 0), power.AuraColor, 16, 17, 1.8, 0.8, 0.05)
+	fireRing(ground, 6, 9, 10, power.AuraColor, power.SecondaryColor, 1.1)
 	for i = 1, 5 do
 		task.delay(i * 0.08, function()
 			bolt(pos + Vector3.new(0, 20, 0), around(ground, 12), power.SecondaryColor, 0.3, 0.35, 1)
@@ -637,6 +992,8 @@ function Vfx.bossSlam(ground: Vector3, radius: number)
 	groundRing(ground, orange, radius * 0.7, 0.5, 0.8)
 	dust(ground, radius, Color3.fromRGB(150, 125, 115))
 	cracks(ground, radius * 0.9, orange, 12, 1.5)
+	burst(ground + Vector3.new(0, 1, 0), red, 18, radius * 0.8, 2.6, 0.7, 0.05)
+	scorch(ground, radius * 0.7, 2.2)
 	rocks(ground, radius * 0.4, 10, 2.5)
 	rocks(ground, radius * 0.8, 18, 3.5)
 	embers(ground + Vector3.new(0, 2, 0), orange, 60, 70, -10)
@@ -658,7 +1015,7 @@ end
 Vfx.kit = {
 	TEX = TEX, GROUND = GROUND, ARC = ARC, tween = tween, seq = seq, visible = visible, solid = solid, anchor = anchor, emitter = emitter, at = at, light = light,
 	beam = beam, flash = flash, streaks = streaks, embers = embers, energy = energy, dust = dust, ring = ring, groundRing = groundRing, bolt = bolt, rocks = rocks,
-	cracks = cracks, around = around,
+	cracks = cracks, around = around, burst = burst, tongue = tongue, cutLine = cutLine, dome = dome, scorch = scorch, halo = halo, randomDir = randomDir,
 }
 
 return Vfx
