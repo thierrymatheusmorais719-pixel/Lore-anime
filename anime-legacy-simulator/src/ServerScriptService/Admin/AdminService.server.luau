@@ -11,6 +11,7 @@ local ServerScriptService = game:GetService("ServerScriptService")
 local TextService = game:GetService("TextService")
 local Modules = ReplicatedStorage:WaitForChild("Modules")
 local GameConfig = require(Modules:WaitForChild("GameConfig"))
+local SeaLifeConfig = require(Modules:WaitForChild("SeaLifeConfig"))
 local SeaTerrain = require(Modules:WaitForChild("SeaTerrain"))
 local DataManager = require(ServerScriptService:WaitForChild("DataManager"))
 local Travel = require(ServerScriptService:WaitForChild("Travel"))
@@ -25,6 +26,10 @@ local MAX_GIVE = 1e15
 local clearEnemies = Instance.new("BindableEvent")
 clearEnemies.Name = "AdminClearEnemies"
 clearEnemies.Parent = ServerScriptService
+-- e este para trazer o Kraken de volta na hora, se ele estiver derrotado
+local callKraken = Instance.new("BindableEvent")
+callKraken.Name = "AdminCallKraken"
+callKraken.Parent = ServerScriptService
 
 --------------------------------------------------------------------------------
 -- QUEM É ADMINISTRADOR
@@ -216,6 +221,14 @@ end
 function actions.ClearEnemies(admin)
 	clearEnemies:Fire(admin)
 	return "Inimigos derrotados (eles renascem sozinhos)", nil
+end
+
+function actions.Kraken(_, target)
+	callKraken:Fire()
+	if not Travel.move(target.Character, CFrame.lookAt(SeaLifeConfig.Kraken.Rock + Vector3.new(0, 30, 0), SeaLifeConfig.Kraken.Lair + Vector3.new(0, 30, 0))) then
+		return nil, "Personagem fora do jogo agora"
+	end
+	return target.DisplayName .. " foi para o Rochedo do Kraken", nil
 end
 
 function actions.Weather(_, _, value)

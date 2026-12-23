@@ -34,8 +34,9 @@ local pg = SIM.setupClient(lp, VW, VH)
 local function frames(n)
 	SIM.frames(n)
 end
+DM.remote("BoatRequest", "RemoteEvent") -- o BoatService não roda nesta prévia
 for _, s in ipairs(GAME.client) do
-	if s.Name == "ClientController" or s.Name == "SceneryLife" or s.Name == "SeaClient" then
+	if s.Name == "ClientController" or s.Name == "SceneryLife" or s.Name == "SeaClient" or s.Name == "BoatMenu" then
 		SIM.runScript(s)
 	end
 end
@@ -187,6 +188,10 @@ local function emit(obj, r)
 		local tg = child(stroke, "UIGradient")
 		table.insert(parts, string.format('"st":{"c":%s,"th":%s,"t":%s,"mode":"%s","g":%s}', col(stroke.Color or Color3.new(0, 0, 0)), num((stroke.Thickness or 1) * scaleK),
 			num(stroke.Transparency or 0), stroke.ApplyStrokeMode and stroke.ApplyStrokeMode.Name or "Contextual", gradJson(tg)))
+	end
+	local ink = obj:FindFirstChild("Ink")
+	if ink and ink.ClassName == "UIStroke" then -- segunda moldura, por fora da primeira
+		table.insert(parts, string.format('"ink":{"c":%s,"th":%s,"off":%s}', col(ink.Color), num(ink.Thickness * scaleK), num(ink.BorderOffset.Offset * scaleK)))
 	end
 	local grad = child(obj, "UIGradient")
 	if grad then
@@ -600,6 +605,10 @@ pg.SeaHUD.MapButton.Activated:Fire()
 frames(20)
 snapshot("mapa_mar")
 pg.SeaHUD.MapButton.Activated:Fire()
+pg.BoatMenuHUD.BoatButton.Activated:Fire()
+frames(20)
+snapshot("menu_barcos")
+pg.BoatMenuHUD.BoatButton.Activated:Fire()
 lp:SetAttribute("IsAdmin", true)
 for _, s in ipairs(GAME.client) do
 	if s.Name == "AdminClient" then

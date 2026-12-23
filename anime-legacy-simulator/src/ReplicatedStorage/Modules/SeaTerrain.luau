@@ -185,7 +185,7 @@ end
 -- DESENHO DO TERRENO (servidor): blocos de 64 x 64 studs, dividindo o trabalho em vários quadros
 --------------------------------------------------------------------------------
 local CELL, SIDE = 4, 16
-local FLOOR = WATER - 22 -- múltiplo de 4: -56
+local FLOOR = WATER - SeaConfig.Depth -- múltiplo de 4: -64
 
 local function writeChunk(isle: Isle, x0: number, z0: number): boolean
 	local c = isle.Center
@@ -242,7 +242,7 @@ local function writeChunk(isle: Isle, x0: number, z0: number): boolean
 				if fill > 0 then
 					materials[i][j][k], solid[i][j][k] = m, fill
 				end
-				if fill < 1 and y >= WATER - 14 and y < WATER then
+				if fill < 1 and y < WATER then
 					liquid[i][j][k] = math.clamp((WATER - y) / CELL, 0, 1)
 				end
 			end

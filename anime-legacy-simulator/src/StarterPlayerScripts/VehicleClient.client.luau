@@ -12,6 +12,7 @@ local Modules = ReplicatedStorage:WaitForChild("Modules")
 local VehicleConfig = require(Modules:WaitForChild("VehicleConfig"))
 local VehiclePhysics = require(Modules:WaitForChild("VehiclePhysics"))
 
+local Ui = require(Modules:WaitForChild("FantasyUi"))
 local player = Players.LocalPlayer
 local SHOW = 220 -- rodas só giram até esta distância da câmera
 
@@ -21,22 +22,18 @@ gui.ResetOnSpawn = false
 gui.Enabled = false
 gui.Parent = player:WaitForChild("PlayerGui")
 local panel = Instance.new("Frame")
-panel.AnchorPoint = Vector2.new(0.5, 0)
-panel.Position = UDim2.new(0.5, 0, 0, 14)
+panel.AnchorPoint = Vector2.new(0.5, 1)
+panel.Position = UDim2.new(0.5, 0, 1, -124) -- acima dos botões
 panel.Size = UDim2.fromOffset(250, 74)
-panel.BackgroundColor3 = Color3.fromRGB(24, 26, 34)
-panel.BackgroundTransparency = 0.25
+Ui.panel(panel, Ui.C.blue)
 panel.Parent = gui
-local round = Instance.new("UICorner")
-round.CornerRadius = UDim.new(0, 14)
-round.Parent = panel
 local function text(name: string, y: number, h: number, color: Color3): TextLabel
 	local t = Instance.new("TextLabel")
 	t.Name = name
 	t.BackgroundTransparency = 1
 	t.Position = UDim2.fromOffset(8, y)
 	t.Size = UDim2.new(1, -16, 0, h)
-	t.Font = Enum.Font.FredokaOne
+	t.Font = Ui.FONT
 	t.TextScaled = true
 	t.TextColor3 = color
 	t.Text = ""

@@ -30,7 +30,7 @@ def textures():
             Image.open(io.BytesIO(urllib.request.urlopen(TRACKER + name + ".dds", timeout=30).read())).convert("RGBA").save(png)
 
 def export(luau):
-    scene = os.path.join(HERE, {"cidade": "export_city.luau", "mar": "export_sea.luau", "ondas": "export_waves.luau", "bandido": "export_bandit.luau"}.get(os.environ.get("CENA"), "export_game.luau"))
+    scene = os.path.join(HERE, {"cidade": "export_city.luau", "mar": "export_sea.luau", "ondas": "export_waves.luau", "bandido": "export_bandit.luau", "fauna": "export_fauna.luau"}.get(os.environ.get("CENA"), "export_game.luau"))
     if os.environ.get("CENA") == "tempestade":
         code = open(os.path.join(HERE, "export_waves.luau"), encoding="utf-8").read()
         scene = os.path.join(DATA, "_tempestade.luau")
@@ -66,10 +66,17 @@ def main():
         for m in re.finditer(r'Name = "(\w+)", Min = Vector3.new\((.*?)\), Max = Vector3.new\((.*?)\), Data = "(.*?)"', open(os.path.join(folder, f), encoding="utf-8").read()):
             cars["Mesh:%s/%s" % (re.sub(r"\d+\.luau$", "", f), m[1])] = m[4]
     json.dump(cars, open(os.path.join(DATA, "cars.json"), "w"))
+    # malhas pintadas dos bichos do mar
+    beasts, folder = {}, os.path.join(GAME, "src", "ReplicatedStorage", "Modules", "SeaMeshes")
+    for f in sorted(os.listdir(folder)):
+        for m in re.finditer(r'Name = "(\w+)".*?Data = "(.*?)"', open(os.path.join(folder, f), encoding="utf-8").read(), re.S):
+            beasts["Sea:%s/%s" % (re.sub(r"\d+\.luau$", "", f), m[1])] = m[2]
+    json.dump(beasts, open(os.path.join(DATA, "sea.json"), "w"))
     # fontes locais (Fredoka One ~ FredokaOne do Roblox; Montserrat ~ Gotham)
     css = []
     for fam, pkg, files in [("Fredoka One", "fredoka-one", [("fredoka-one-latin-400-normal.woff2", 400)]),
-                            ("Montserrat", "montserrat", [("montserrat-latin-700-normal.woff2", 700), ("montserrat-latin-900-normal.woff2", 900)])]:
+                            ("Montserrat", "montserrat", [("montserrat-latin-700-normal.woff2", 700), ("montserrat-latin-900-normal.woff2", 900)]),
+                            ("Fondamento", "fondamento", [("fondamento-latin-400-normal.woff2", 400)]), ("Merriweather", "merriweather", [("merriweather-latin-700-normal.woff2", 700)])]:
         for f, w in files:
             shutil.copy(os.path.join(nm, "@fontsource", pkg, "files", f), os.path.join(DATA, "fonts", f))
             css.append("@font-face{font-family:'%s';font-weight:%d;src:url(%s) format('woff2')}" % (fam, w, f))

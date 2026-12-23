@@ -9,6 +9,7 @@ export type Boat = {
 	Id: string, -- nome da malha em CarMeshes
 	Name: string,
 	Key: Enum.KeyCode, -- tecla no barqueiro
+	About: string, -- frase do menu
 	Length: number,
 	Width: number,
 	MaxSpeed: number,
@@ -30,17 +31,20 @@ local BoatConfig = {
 	Cooldown = 5, -- segundos entre dois pedidos de barco
 	EmptyTime = 240, -- some depois deste tempo vazio
 	PromptDistance = 14,
+	MenuKey = Enum.KeyCode.B, -- abre o menu Barcos
+	DockReach = 240, -- com um cais a esta distância o barco encosta nele
+	SummonReach = 170, -- sem cais: até onde procura água livre
 	TurboKey = Enum.KeyCode.LeftShift,
 	Colors = { Color3.fromRGB(196, 52, 46), Color3.fromRGB(44, 92, 168), Color3.fromRGB(40, 132, 104), Color3.fromRGB(226, 160, 46), Color3.fromRGB(122, 70, 160) },
 	Boats = {
-		{ Id = "Veleiro", Name = "Vento Norte", Key = T, Length = 24, Width = 8.4, MaxSpeed = 120, TurboSpeed = 190, ReverseSpeed = 30, Acceleration = 45, TurnRate = 1.15, Lean = 0.16, Rock = 1, Float = 1.1,
+		{ Id = "Veleiro", Name = "Vento Norte", Key = T, About = "Veleiro leve: rápido e ágil nas curvas.", Length = 24, Width = 8.4, MaxSpeed = 120, TurboSpeed = 190, ReverseSpeed = 30, Acceleration = 45, TurnRate = 1.15, Lean = 0.16, Rock = 1, Float = 1.1,
 			Hull = V(6.7, 1.8, 20.6),
 			Seats = { { At = V(0, 2.1, 8) }, { At = V(-2.2, 2.1, 3.4) }, { At = V(2.2, 2.1, 3.4) }, { At = V(0, 2.1, -6) } },
 			Blocks = {
 				{ Name = "Side", Size = V(0.6, 3, 19.2), At = V(-3.9, 1.8, 0.8) }, { Name = "Side", Size = V(0.6, 3, 19.2), At = V(3.9, 1.8, 0.8) },
 				{ Name = "Stern", Size = V(7.6, 3.4, 0.6), At = V(0, 2, 10.3), Dark = true },
 			} },
-		{ Id = "Navio", Name = "Corvo do Mar", Key = G, Length = 45, Width = 14, MaxSpeed = 105, TurboSpeed = 170, ReverseSpeed = 24, Acceleration = 30, TurnRate = 0.75, Lean = 0.1, Rock = 0.6, Float = 1,
+		{ Id = "Navio", Name = "Corvo do Mar", Key = G, About = "Navio pirata: grande, firme e com gávea.", Length = 45, Width = 14, MaxSpeed = 105, TurboSpeed = 170, ReverseSpeed = 24, Acceleration = 30, TurnRate = 0.75, Lean = 0.1, Rock = 0.6, Float = 1,
 			Hull = V(12, 4.4, 38), -- o topo da caixa é o convés
 			Seats = { { At = V(0, 9.9, 13.8) }, { At = V(-3, 3.8, -4) }, { At = V(3, 3.8, 1.6) }, { At = V(-3, 3.8, 4.4) }, { At = V(-2.2, 5.3, -16.5) }, { At = V(2.2, 5.3, -16.5) }, { At = V(3.4, 9.9, 17) },
 				{ At = V(0, 35.4, -0.2), Action = "Subir na gávea", Foot = V(0, 5.5, -0.3) } },

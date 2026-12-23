@@ -480,6 +480,37 @@ GameConfig.Enemies = {
 		Scale = 1.45,
 		BodyColor = Color3.fromRGB(200, 70, 40),
 	},
+	-- MAR: tubarões e o Boss Kraken (comportamento e golpes em SeaLifeConfig)
+	{
+		Id = "Tubarao",
+		Name = "Tubarão-branco",
+		IslandId = "Mar",
+		MaxHealth = 3_000,
+		YenReward = 420,
+		KiReward = 45,
+		RecommendedKi = 1_800,
+		RespawnTime = 40,
+		IsBoss = false,
+		WalkSpeed = 0,
+		Scale = 1.8,
+		Reach = 10,
+		BodyColor = Color3.fromRGB(92, 112, 130),
+	},
+	{
+		Id = "BossKraken",
+		Name = "KRAKEN, O TERROR DO ABISMO",
+		IslandId = "Mar",
+		MaxHealth = 25_000_000,
+		YenReward = 4_000_000,
+		KiReward = 200_000,
+		RecommendedKi = 6_000_000,
+		RespawnTime = 240,
+		IsBoss = true,
+		WalkSpeed = 0,
+		Scale = 14,
+		Reach = 66,
+		BodyColor = Color3.fromRGB(46, 118, 120),
+	},
 } :: { Enemy }
 
 -- Para trocar a roupa de alguém: abra o item no site do Roblox e copie o número do link para cá.
@@ -649,37 +680,6 @@ GameConfig.EnemySkins = {
 GameConfig.Animations = {
 	AttackR15 = { 522635514, 522638767 }, -- R15 Sword Slash, R15 Sword Lunge
 	AttackR6 = { 129967390, 129967478 }, -- Slash, Lunge
-	-- MAR: tubarões e o Boss Kraken (comportamento e golpes em SeaLifeConfig)
-	{
-		Id = "Tubarao",
-		Name = "Tubarão-branco",
-		IslandId = "Mar",
-		MaxHealth = 3_000,
-		YenReward = 420,
-		KiReward = 45,
-		RecommendedKi = 1_800,
-		RespawnTime = 40,
-		IsBoss = false,
-		WalkSpeed = 0,
-		Scale = 1.8,
-		Reach = 10,
-		BodyColor = Color3.fromRGB(92, 112, 130),
-	},
-	{
-		Id = "BossKraken",
-		Name = "KRAKEN, O TERROR DO ABISMO",
-		IslandId = "Mar",
-		MaxHealth = 25_000_000,
-		YenReward = 4_000_000,
-		KiReward = 200_000,
-		RecommendedKi = 6_000_000,
-		RespawnTime = 240,
-		IsBoss = true,
-		WalkSpeed = 0,
-		Scale = 14,
-		Reach = 66,
-		BodyColor = Color3.fromRGB(46, 118, 120),
-	},
 }
 
 --------------------------------------------------------------------------------

@@ -13,6 +13,7 @@ local SeaTerrain = require(Modules:WaitForChild("SeaTerrain"))
 local DataManager = require(ServerScriptService:WaitForChild("DataManager"))
 local Travel = require(ServerScriptService:WaitForChild("Travel"))
 local SeaBuilder = require(script.Parent:WaitForChild("SeaBuilder"))
+local SeaFloor = require(script.Parent:WaitForChild("SeaFloor"))
 
 if not workspace:FindFirstChild("Sea") then
 	workspace:WaitForChild("Islands", 30) -- os cais das ilhas principais encostam nelas
@@ -27,6 +28,7 @@ if not workspace:FindFirstChild("Sea") then
 		for _, isle in ipairs(SeaConfig.Isles) do
 			SeaTerrain.write(isle)
 		end
+		SeaFloor.rock()
 		workspace:SetAttribute("SeaTerrainBuilt", true)
 	end
 	local sea = Instance.new("Folder")
@@ -36,6 +38,7 @@ if not workspace:FindFirstChild("Sea") then
 		task.wait()
 	end
 	SeaBuilder.docks(sea)
+	SeaFloor.build(workspace)
 	sea.Parent = workspace
 	print("[SeaService] " .. SeaConfig.Name .. " pronto: " .. #SeaConfig.Isles .. " ilhas novas")
 end

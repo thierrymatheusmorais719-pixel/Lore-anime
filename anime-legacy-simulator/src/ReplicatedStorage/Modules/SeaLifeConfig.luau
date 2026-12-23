@@ -65,7 +65,7 @@ SeaLifeConfig.Kraken = {
 	SleepTime = 12,
 	RiseTime = 3.6, -- subindo ele não leva dano
 	Depth = 135,
-	Arms = 8, ArmStart = 24, ArmHeight = 3, Segments = 15, SegmentLength = 11.5, Shrink = 0.89,
+	Arms = 8, ArmStart = 24, ArmHeight = 3, Segments = 15, SegmentLength = 14.5, Shrink = 0.89,
 	Slam = { Interval = 5.5, Warning = 1.7, Radius = 24, MinReach = 48, MaxReach = 112, Damage = 30, Push = 85 },
 	Ink = { Interval = 9, Warning = 1.9, Radius = 17, Range = 330, Balls = 3, Damage = 18, Push = 45 },
 	Roar = { Interval = 15, Warning = 1.9, Trigger = 95, Radius = 135, Damage = 14, Push = 120 },

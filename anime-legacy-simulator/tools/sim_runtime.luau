@@ -335,6 +335,22 @@ local function service(cls)
 end
 workspace = Instance.new("Workspace")
 workspace.Name = "Workspace"
+-- caixa alinhada, só nos cais e nos barcos (é o que os scripts perguntam)
+function workspace.GetPartBoundsInBox(_, cf, size)
+	local found = {}
+	local docks = workspace:FindFirstChild("Sea") and workspace.Sea:FindFirstChild("Docks")
+	for _, root in ipairs({ docks or false, workspace:FindFirstChild("Boats") or false }) do
+		for _, p in ipairs(root and root:GetDescendants() or {}) do
+			if p:IsA("BasePart") then
+				local d, r = p.Position - cf.Position, p.Size.Magnitude / 2
+				if math.abs(d.X) < size.X / 2 + r and math.abs(d.Y) < size.Y / 2 + r and math.abs(d.Z) < size.Z / 2 + r then
+					table.insert(found, p)
+				end
+			end
+		end
+	end
+	return found
+end
 function workspace.BulkMoveTo(_, parts, cframes)
 	assert(#parts == #cframes, "BulkMoveTo: listas de tamanhos diferentes")
 	for i, p in ipairs(parts) do

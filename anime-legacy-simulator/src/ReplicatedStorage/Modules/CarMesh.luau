@@ -99,10 +99,19 @@ local function buildMesh(entry: any): MeshPart
 end
 
 local cache: { [string]: { Piece } } = {}
+local building: { [string]: boolean } = {}
 local function piecesOf(id: string): { Piece }
+	local limit = os.clock() + 20
+	while building[id] and os.clock() < limit do
+		task.wait() -- outro script já está montando este modelo
+	end
 	if cache[id] then
 		return cache[id]
 	end
+	building[id] = true
+	task.delay(20, function()
+		building[id] = nil -- se a montagem falhou no meio, libera
+	end)
 	local list: { Piece } = {}
 	for page = 1, 9 do
 		local module = script.Parent:WaitForChild("CarMeshes"):FindFirstChild(id .. page)
@@ -127,6 +136,7 @@ local function piecesOf(id: string): { Piece }
 		error("sem malha para o carro " .. id)
 	end
 	cache[id] = list
+	building[id] = nil
 	return list
 end
 
@@ -163,6 +173,24 @@ function CarMesh.dress(car: Model, height: number)
 		end
 	end
 	skin.Parent = car
+end
+
+-- o modelo parado, para mostrar numa janela (menu Barcos). Sem permissão de malhas devolve nil
+function CarMesh.show(id: string): Model?
+	local ok, pieces = pcall(piecesOf, id)
+	if not ok then
+		return nil
+	end
+	local model = Instance.new("Model")
+	for _, piece in ipairs(pieces :: { Piece }) do
+		if not ON_WHEEL[piece.name] then
+			local p = piece.part:Clone()
+			p.Anchored = true
+			p.CFrame = CFrame.new(piece.center)
+			p.Parent = model
+		end
+	end
+	return model
 end
 
 return CarMesh

@@ -1,0 +1,284 @@
+-- Prévia da vida marinha e do Boss Kraken SEM o Roblox Studio: os scripts REAIS do cliente desenham os bichos e o mar, e
+-- cada quadro é exportado. O servidor é trocado por avisos iguais aos dele. Uso: CENA=fauna python3 tools/preview/make_preview.py ...
+local RS = game:GetService("ReplicatedStorage")
+local Modules = RS.Modules
+local SeaConfig, Life, BoatConfig = require(Modules.SeaConfig), require(Modules.SeaLifeConfig), require(Modules.BoatConfig)
+local SeaMesh, SeaSplash, Waves, Scenery = require(Modules.SeaMesh), require(Modules.SeaSplash), require(Modules.SeaWaves), require(Modules.Scenery)
+local V, WATER, K = Vector3.new, SeaConfig.Water, Life.Kraken
+workspace:SetAttribute("OceanReady", true)
+workspace:SetAttribute("Weather", "Sol")
+workspace:SetAttribute("WaveFrom", 1)
+workspace:SetAttribute("WaveTo", 1)
+workspace:SetAttribute("WaveAt", 0)
+local function folderOf(name, parent)
+	local f = Instance.new("Folder")
+	f.Name = name
+	f.Parent = parent
+	return f
+end
+folderOf("Maps", workspace)
+local boats, enemies = folderOf("Boats", workspace), folderOf("Enemies", workspace)
+local remotes = RS:FindFirstChild("Remotes") or folderOf("Remotes", RS)
+local effect = Instance.new("RemoteEvent")
+effect.Name = "PowerEffect"
+effect.Parent = remotes
+
+-- anota de que espécie é cada peça e cada jato de água
+local species, meshOf, splashes = {}, {}, {}
+local pieces, clone, at = SeaMesh.pieces, SeaMesh.clone, SeaSplash.at
+SeaMesh.pieces = function(name)
+	local list = pieces(name)
+	for key, piece in pairs(list) do
+		species[piece] = { name, "Sea:" .. name .. "/" .. key }
+	end
+	return list
+end
+SeaMesh.clone = function(piece, scale, parent)
+	local p, offset = clone(piece, scale, parent)
+	meshOf[p] = species[piece]
+	return p, offset
+end
+SeaSplash.at = function(pos, size, count, color)
+	table.insert(splashes, { pos, size, count, color or Color3.new(0.94, 0.98, 1) })
+	return at(pos, size, count, color)
+end
+
+local p = SIM.addPlayer("Jogador", 1)
+SIM.localPlayer = p
+p.Character = SIM.makeCharacter(p)
+SIM.setupClient(p, 1600, 900)
+local ship = require(game:GetService("ServerScriptService").Boats.BoatFactory).build(BoatConfig.get("Navio"),
+	CFrame.lookAt(K.Lair + V(92, 0, 62), K.Lair + V(140, 0, 190)), BoatConfig.Colors[1])
+ship.Parent = boats
+local chassis = ship.Chassis
+local camera = workspace.CurrentCamera
+local function look(eye, target)
+	camera.CFrame = CFrame.lookAt(eye, target)
+end
+look(K.Lair + V(120, 40, 170), K.Lair)
+for _, s in ipairs(GAME.client) do
+	if s.Name == "VehicleSkin" or s.Name == "OceanClient" or s.Name == "BoatClient" or s.Name == "SeaLifeClient" or s.Name == "KrakenClient" then
+		SIM.runScript(s)
+	end
+end
+SIM.frames(200)
+
+local foam
+task.spawn(function()
+	foam = require(Modules.FoamTexture).get()
+end)
+while not foam do
+	SIM.frames(10)
+end
+
+local function join(t, fmt)
+	local out = {}
+	for i, v in ipairs(t) do
+		out[i] = string.format(fmt, v)
+	end
+	return "[" .. table.concat(out, ",") .. "]"
+end
+local function c3(c)
+	return string.format("[%d,%d,%d]", c.R * 255 + 0.5, c.G * 255 + 0.5, c.B * 255 + 0.5)
+end
+local function shipParts()
+	local parts = {}
+	for _, d in ipairs(ship:GetDescendants()) do
+		if d:IsA("BasePart") and (d.Transparency or 0) < 1 then
+			local weld = d:FindFirstChildOfClass("Weld")
+			local cf = weld and weld.C0 or CFrame.new()
+			table.insert(parts, string.format('{"b":1,"s":"%s","z":%s,"p":%s,"r":%s,"c":%s,"m":"%s","t":0}', if d.ClassName == "MeshPart" then "Mesh:Navio/" .. d.Name else "Block",
+				join({ d.Size.X, d.Size.Y, d.Size.Z }, "%.3f"), join({ cf.p.X, cf.p.Y, cf.p.Z }, "%.3f"), join({ table.unpack(cf.r) }, "%.4f"), c3(d.Color), d.Material and d.Material.Name or "Plastic"))
+		end
+	end
+	return parts
+end
+local function hex(content, alpha)
+	local img, out = content.Object, {}
+	for i = 0, buffer.len(img.pixels) - 1, 4 do
+		table.insert(out, if alpha then string.format("%02x", buffer.readu8(img.pixels, i + 3)) else string.format("%02x%02x%02x", buffer.readu8(img.pixels, i), buffer.readu8(img.pixels, i + 1), buffer.readu8(img.pixels, i + 2)))
+	end
+	return table.concat(out)
+end
+local maps = string.format('"tint":"%s","relief":"%s","foam":"%s"', hex(SIM.lastMaps.ColorMap), hex(SIM.lastMaps.NormalMap), hex(foam, true))
+
+-- filma `count` quadros (30 por segundo). `each(i)` mexe na câmera antes de cada quadro
+local function film(name, count, options, each)
+	local colorIds, colors, frames, axis = {}, {}, {}, nil
+	local ids, movers = {}, {}
+	table.clear(splashes)
+	for i = 1, count do
+		local eye, target = each(i)
+		look(eye, target)
+		SIM.frames(2)
+		local m, o = SIM.lastMesh.batch, workspace.OceanSurface.Position
+		local h, nx, nz, c, al = {}, {}, {}, {}, {}
+		for j, q in ipairs(m.points) do
+			h[j], nx[j], nz[j] = q.Y, m.normals[j].X, m.normals[j].Z
+			local color = m.colors[j]
+			if not colorIds[color] then
+				table.insert(colors, c3(color))
+				colorIds[color] = #colors - 1
+			end
+			c[j], al[j] = colorIds[color], m.alphas[j]
+		end
+		if not axis then
+			axis = {}
+			for j = 1, math.sqrt(#m.points) do
+				axis[j] = m.points[j].X
+			end
+		end
+		local moving = {}
+		for _, root in ipairs({ workspace.SeaLife, workspace.KrakenFx }) do
+			for _, d in ipairs(root:GetDescendants()) do
+				if d:IsA("BasePart") and (d.Transparency or 0) < 1 and (d.Position - target).Magnitude < 400 then
+					if not ids[d] then
+						local shape = if meshOf[d] then meshOf[d][2] else d.Shape and d.Shape.Name or "Block"
+						table.insert(movers, string.format('{"s":"%s","c":%s,"m":"%s","t":%.2f}', shape, c3(d.Color), d.Material.Name, d.Transparency or 0))
+						ids[d] = #movers - 1
+					end
+					local cf = d.CFrame
+					table.insert(moving, string.format("%d,%.2f,%.2f,%.2f,%.2f,%.2f,%.2f,", ids[d], d.Size.X, d.Size.Y, d.Size.Z, cf.p.X, cf.p.Y, cf.p.Z) .. join({ table.unpack(cf.r) }, "%.3f"):sub(2, -2))
+				end
+			end
+		end
+		local jets = {}
+		for _, s in ipairs(splashes) do
+			table.insert(jets, string.format("[%.1f,%.1f,%.1f,%.1f,%d,%d,%d,%d]", s[1].X, s[1].Y, s[1].Z, s[2], s[3], s[4].R * 255, s[4].G * 255, s[4].B * 255))
+		end
+		table.clear(splashes)
+		local cf = chassis.CFrame
+		table.insert(frames, string.format('{"o":%s,"b":%s,"r":%s,"h":%s,"nx":%s,"nz":%s,"c":%s,"a":%s,"w":null,"m":[%s],"s":[%s],"cam":%s}', join({ o.X, o.Y, o.Z }, "%.1f"), join({ cf.p.X, cf.p.Y, cf.p.Z }, "%.3f"),
+			join({ table.unpack(cf.r) }, "%.4f"), join(h, "%.2f"), join(nx, "%.2f"), join(nz, "%.2f"), join(c, "%d"), join(al, "%.2f"), table.concat(moving, ","), table.concat(jets, ","), join({ eye.X, eye.Y, eye.Z, target.X, target.Y, target.Z }, "%.2f")))
+	end
+	local mood = Scenery.Moods.Mar
+	local near = camera.CFrame.Position
+	print(string.format('SCENE %s {"player":{"p":[%.1f,%.1f,%.1f],"aura":[255,255,255],"awake":false,"hide":true},"parts":[%s],"boards":[],"fx":[],"vfx":[],"waves":{"axis":%s,"colors":[%s],"tile":96,%s,"still":true,%s"movers":[%s],"frames":[%s]},"moods":[{"haze":%s,"decay":%s,"shade":%s,"tint":%s,"clock":%.2f}]}',
+		name, near.X, WATER, near.Z, table.concat(if options == "" then shipParts() else {}, ","), join(axis, "%.2f"), table.concat(colors, ","), maps, options, table.concat(movers, ","), table.concat(frames, ","), c3(mood.Haze), c3(mood.Decay), c3(mood.Shade), c3(mood.Tint), mood.Clock))
+end
+
+--------------------------------------------------------------------------------
+-- BICHOS MANSOS: a câmera chega perto de cada um
+--------------------------------------------------------------------------------
+local function center(kind) -- centro do bicho (ou do cardume) mais perto
+	local sum, n = Vector3.zero, 0
+	local first
+	for _, d in ipairs(workspace.SeaLife:GetDescendants()) do
+		if meshOf[d] and meshOf[d][1] == kind then
+			first = first or d.Position
+			if (d.Position - first).Magnitude < 45 then
+				sum += d.Position
+				n += 1
+			end
+		end
+	end
+	return n > 0 and sum / n or nil
+end
+local far = V(1700, WATER + 20, 900) -- mar aberto
+look(far, far + V(1, 0, 0))
+SIM.frames(700)
+local function visit(kind, name, offset, count, options, ready)
+	local c = center(kind)
+	for _ = 1, 1500 do
+		if c and (not ready or ready(c)) then
+			break
+		end
+		SIM.frames(3)
+		c = center(kind) or c
+		if c then
+			look(V(c.X, WATER + 20, c.Z) + offset, c)
+		end
+	end
+	if not c then
+		print("ERRO: sem " .. kind)
+		return
+	end
+	film(name, count, options, function()
+		c = center(kind) or c
+		local base = V(c.X, WATER, c.Z)
+		local eye = base + offset
+		if offset.Y > 0 then -- câmera sempre acima da onda
+			eye += V(0, Waves.height(eye.X, eye.Z, workspace:GetServerTimeNow()) + Waves.height(c.X, c.Z, workspace:GetServerTimeNow()) * 0.5, 0)
+		end
+		return eye, c
+	end)
+end
+local OPEN = '"noboat":true,'
+visit("Palhaco", "peixes", V(-15, 5, 13), 24, OPEN, function(c)
+	return c.Y > WATER + Waves.height(c.X, c.Z, workspace:GetServerTimeNow()) - 2.2
+end)
+visit("Tartaruga", "tartaruga", V(-11, 9, -13), 4, OPEN)
+visit("Polvo", "polvo", V(-19, 14, -21), 4, OPEN)
+visit("Baleia", "baleia", V(-62, 14, 40), 24, OPEN, function(c)
+	return c.Y > WATER + 16
+end)
+visit("Cirurgiao", "fundo", V(-15, -9, 13), 2, '"noboat":true,"under":true,')
+
+--------------------------------------------------------------------------------
+-- TUBARÃO no bote
+--------------------------------------------------------------------------------
+local function beast(id, cf)
+	local m = Instance.new("Model")
+	m.Name = id
+	local r = Instance.new("Part")
+	r.Name = "HumanoidRootPart"
+	r.Transparency = 1
+	r.CFrame = cf
+	r.Parent = m
+	m.PrimaryPart = r
+	m:SetAttribute("EnemyId", id)
+	m:SetAttribute("Alive", true)
+	m.Parent = enemies
+	return m
+end
+do
+	local spot = far + V(150, -22, 80)
+	local shark = beast("Tubarao", CFrame.lookAt(spot, spot + V(-1, 0, 0.35)))
+	shark:SetAttribute("Bites", 0)
+	shark:SetAttribute("Chase", true)
+	look(spot + V(-24, 9, 17), spot)
+	SIM.frames(90)
+	shark:SetAttribute("Bites", 1)
+	film("tubarao", 11, OPEN, function()
+		local eye = spot + V(-27, 0, 21)
+		return V(eye.X, WATER + 7 + Waves.height(eye.X, eye.Z, workspace:GetServerTimeNow()), eye.Z), V(spot.X - 4, WATER + 3 + Waves.height(spot.X, spot.Z, workspace:GetServerTimeNow()), spot.Z)
+	end)
+	shark:Destroy()
+end
+
+--------------------------------------------------------------------------------
+-- KRAKEN: emerge, bate com o tentáculo e ruge
+--------------------------------------------------------------------------------
+local kraken = beast("BossKraken", CFrame.new(K.Lair))
+kraken:SetAttribute("Risen", 0)
+kraken:SetAttribute("Life", 1)
+local eye0, aim = K.Lair + V(178, 40, 128), K.Lair + V(22, 30, 22)
+look(eye0, aim)
+SIM.frames(120)
+kraken:SetAttribute("Risen", workspace:GetServerTimeNow())
+local function fire(kind, pos, extra)
+	effect:FireAllClients(nil, "", kind, pos, extra)
+end
+local target = K.Lair + V(82, 0, 58)
+local function shot(i)
+	if i == 125 then
+		fire("KrakenSlam", K.Lair + V(98, 0, -30), V(1, K.Slam.Radius, K.Slam.Warning))
+	elseif i == 200 then
+		fire("KrakenInk", target, V(1, K.Ink.Radius, K.Ink.Warning))
+	end
+	local a = i / 270 * 0.35
+	local rel = eye0 - K.Lair
+	return K.Lair + V(rel.X * math.cos(a) - rel.Z * math.sin(a), rel.Y, rel.X * math.sin(a) + rel.Z * math.cos(a)), aim
+end
+film("kraken", 270, "", shot)
+fire("KrakenSlam", K.Lair + V(98, 0, -30), V(1, K.Slam.Radius, K.Slam.Warning))
+SIM.frames(math.floor(K.Slam.Warning * 0.72 * 60))
+film("kraken_foto", 1, "", function()
+	return eye0, aim
+end)
+film("kraken_golpe", 21, "", function()
+	return K.Lair + V(190, 44, 60), K.Lair + V(34, 24, 0)
+end)
+for _, e in ipairs(SIM.errors) do
+	print("ERRO: " .. e)
+end

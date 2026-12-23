@@ -119,7 +119,7 @@ function CityProps.gate(parent: Instance, cf: CFrame, target: string, text: stri
 	local t = Instance.new("TextLabel")
 	t.Size = UDim2.fromScale(1, 1)
 	t.BackgroundTransparency = 1
-	t.Font = Enum.Font.FredokaOne
+	t.Font = Enum.Font.Fondamento
 	t.TextScaled = true
 	t.TextColor3 = rgb(255, 232, 200)
 	t.TextStrokeTransparency = 0

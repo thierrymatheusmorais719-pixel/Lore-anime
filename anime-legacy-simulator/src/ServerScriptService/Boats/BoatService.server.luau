@@ -1,6 +1,7 @@
 --!strict
 -- BoatService (Script) — ServerScriptService > Boats > BoatService
--- Um barco por jogador, chamado no barqueiro dos cais. Quem pilota controla a física (sem atraso); o servidor decide
+-- Um barco por jogador, chamado no barqueiro dos cais ou pelo menu Barcos (tecla B): perto de um cais ele encosta numa vaga;
+-- na praia, nadando ou no mar aberto ele surge na água ao lado. Quem pilota controla a física (sem atraso); o servidor decide
 -- quem senta, confere velocidade e limites do mar e recolhe barcos abandonados.
 
 local Players = game:GetService("Players")
@@ -9,6 +10,7 @@ local ServerScriptService = game:GetService("ServerScriptService")
 local Modules = ReplicatedStorage:WaitForChild("Modules")
 local BoatConfig = require(Modules:WaitForChild("BoatConfig"))
 local SeaConfig = require(Modules:WaitForChild("SeaConfig"))
+local SeaTerrain = require(Modules:WaitForChild("SeaTerrain"))
 local DataManager = require(ServerScriptService:WaitForChild("DataManager"))
 local BoatFactory = require(script.Parent:WaitForChild("BoatFactory"))
 
@@ -105,29 +107,9 @@ local function freeBerth(dock: Instance, out: Vector3, length: number): Vector3?
 	return nil
 end
 
-local function call(player: Player, dock: Instance, post: BasePart, cfg: BoatConfig.Boat)
-	local char = player.Character
-	local root = char and char:FindFirstChild("HumanoidRootPart") :: BasePart?
-	local now = os.clock()
-	if not root or (root.Position - post.Position).Magnitude > 26 or now - (lastCall[player] or -60) < BoatConfig.Cooldown then
-		return
-	end
-	lastCall[player] = now
-	local old = boats[player]
-	if old then
-		if occupied(old) then
-			DataManager.notify(player, "Tem gente no seu barco agora.", RED)
-			return
-		end
-		remove(old)
-	end
-	local out = dock:GetAttribute("Out")
-	local spot = if typeof(out) == "Vector3" then freeBerth(dock, out, cfg.Length) else nil
-	if not spot then
-		DataManager.notify(player, "Cais cheio: espere uma vaga.", RED)
-		return
-	end
-	local model = BoatFactory.build(cfg, CFrame.lookAt(spot, spot + out), BoatConfig.Colors[player.UserId % #BoatConfig.Colors + 1])
+-- põe o barco do jogador na água em `spot`, virado para `out`
+local function launch(player: Player, cfg: BoatConfig.Boat, spot: Vector3, out: Vector3, color: Color3): Boat
+	local model = BoatFactory.build(cfg, CFrame.lookAt(spot, spot + out), color)
 	model:SetAttribute("Owner", player.UserId)
 	local seats = {}
 	for _, d in ipairs(model:GetChildren()) do
@@ -135,7 +117,7 @@ local function call(player: Player, dock: Instance, post: BasePart, cfg: BoatCon
 			table.insert(seats, d)
 		end
 	end
-	local boat: Boat = { cfg = cfg, model = model, chassis = model.PrimaryPart :: BasePart, driver = model:FindFirstChild("DriverSeat") :: VehicleSeat, seats = seats, owner = player, emptySince = now, strikes = 0 }
+	local boat: Boat = { cfg = cfg, model = model, chassis = model.PrimaryPart :: BasePart, driver = model:FindFirstChild("DriverSeat") :: VehicleSeat, seats = seats, owner = player, emptySince = os.clock(), strikes = 0 }
 	boats[player] = boat
 	for _, seat in ipairs(seats) do
 		seat:FindFirstChildWhichIsA("ProximityPrompt", true).Triggered:Connect(function(who: Player)
@@ -149,11 +131,148 @@ local function call(player: Player, dock: Instance, post: BasePart, cfg: BoatCon
 		end)
 	end
 	model.Parent = folder
-	DataManager.notify(player, cfg.Name .. " está no cais. W/S anda, A/D vira, Shift corre, M abre o mapa.", Color3.fromRGB(140, 220, 255))
+	return boat
 end
 
+-- pode trocar de barco agora? (o antigo é guardado)
+local function putAway(player: Player): boolean
+	local old = boats[player]
+	if old then
+		if occupied(old) then
+			DataManager.notify(player, "Tem gente no seu barco agora.", RED)
+			return false
+		end
+		remove(old)
+	end
+	return true
+end
+
+local CONTROLS = " W/S anda, A/D vira, Shift corre, M abre o mapa."
+local BLUE = Color3.fromRGB(140, 220, 255)
+local function defaultColor(player: Player): Color3
+	return BoatConfig.Colors[player.UserId % #BoatConfig.Colors + 1]
+end
+
+local function toBerth(player: Player, dock: Instance, cfg: BoatConfig.Boat, color: Color3): boolean
+	local out = dock:GetAttribute("Out")
+	local spot = if typeof(out) == "Vector3" then freeBerth(dock, out, cfg.Length) else nil
+	if not spot then
+		return false
+	end
+	launch(player, cfg, spot, out, color)
+	return true
+end
+
+local function call(player: Player, dock: Instance, post: BasePart, cfg: BoatConfig.Boat)
+	local char = player.Character
+	local root = char and char:FindFirstChild("HumanoidRootPart") :: BasePart?
+	local now = os.clock()
+	if not root or (root.Position - post.Position).Magnitude > 26 or now - (lastCall[player] or -60) < BoatConfig.Cooldown then
+		return
+	end
+	lastCall[player] = now
+	if putAway(player) then
+		if toBerth(player, dock, cfg, defaultColor(player)) then
+			DataManager.notify(player, cfg.Name .. " está no cais." .. CONTROLS, BLUE)
+		else
+			DataManager.notify(player, "Cais cheio: espere uma vaga.", RED)
+		end
+	end
+end
+
+--------------------------------------------------------------------------------
+-- MENU BARCOS: o cliente só diz qual barco e qual cor; o lugar é escolhido aqui
+--------------------------------------------------------------------------------
+-- água livre perto do jogador: longe da costa o bastante para o casco e sem outro barco em cima
+local function openWater(at: Vector3, cfg: BoatConfig.Boat): (Vector3?, Vector3?)
+	local reach = BoatConfig.SummonReach
+	local shores = SeaTerrain.shoresNear(at.X, at.Z, reach)
+	for d = cfg.Width + 8, reach, 14 do -- em anéis: pega a água mais perto
+		for i = 0, 15 do
+			local a = i / 16 * 2 * math.pi
+			local dir = Vector3.new(math.cos(a), 0, math.sin(a))
+			local spot = Vector3.new(at.X, SeaConfig.Water, at.Z) + dir * d
+			local clear = math.abs(spot.X) < SeaConfig.Half - 60 and math.abs(spot.Z) < SeaConfig.Half - 60
+				and SeaTerrain.coastDistance(spot.X, spot.Z, shores) > cfg.Length * 0.5 + 14
+			for _, other in pairs(boats) do
+				clear = clear and ((other.chassis.Position - spot) * Vector3.new(1, 0, 1)).Magnitude > (cfg.Length + other.cfg.Length) / 2 + 6
+			end
+			if clear and #workspace:GetPartBoundsInBox(CFrame.new(spot + Vector3.new(0, 8, 0)), Vector3.new(cfg.Length, 14, cfg.Length)) == 0 then
+				-- a proa aponta para longe da costa
+				local ahead = SeaTerrain.coastDistance(spot.X + dir.X * 40, spot.Z + dir.Z * 40, shores)
+				local behind = SeaTerrain.coastDistance(spot.X - dir.X * 40, spot.Z - dir.Z * 40, shores)
+				return spot, if ahead >= behind then dir else -dir
+			end
+		end
+	end
+	return nil, nil
+end
+
+local docks: Instance? = nil
+local function summon(player: Player, cfg: BoatConfig.Boat, color: Color3)
+	local char = player.Character
+	local root = char and char:FindFirstChild("HumanoidRootPart")
+	local humanoid = char and char:FindFirstChildOfClass("Humanoid")
+	if not root or not root:IsA("BasePart") or not humanoid or humanoid.Health <= 0 then
+		return
+	elseif humanoid.SeatPart then
+		DataManager.notify(player, "Saia do veículo primeiro.", RED)
+		return
+	elseif not putAway(player) then
+		return
+	end
+	local at = root.Position
+	-- 1) um cais por perto
+	local best, bestDist = nil, BoatConfig.DockReach
+	for _, dock in ipairs(if docks then docks:GetChildren() else {}) do
+		local post = dock:FindFirstChild("Boatman")
+		local d = if post and post:IsA("BasePart") then (post.Position - at).Magnitude else math.huge
+		if d < bestDist then
+			best, bestDist = dock, d
+		end
+	end
+	local swimming = at.Y < SeaConfig.Water + 6
+	if best and not swimming and toBerth(player, best, cfg, color) then
+		DataManager.notify(player, cfg.Name .. " está no cais, a " .. math.floor(bestDist) .. " passos." .. CONTROLS, BLUE)
+		return
+	end
+	-- 2) direto na água
+	local spot, out = openWater(at, cfg)
+	if not spot or not out or at.Y > SeaConfig.Water + 80 then
+		DataManager.notify(player, "Chegue mais perto do mar ou de um cais para chamar o barco.", RED)
+		return
+	end
+	local boat = launch(player, cfg, spot, out, color)
+	if swimming then -- já sobe no leme
+		boat.driver:Sit(humanoid)
+	end
+	DataManager.notify(player, cfg.Name .. " chegou!" .. CONTROLS, BLUE)
+end
+
+local BoatRequest = DataManager.remote("BoatRequest", "RemoteEvent") :: RemoteEvent
+BoatRequest.OnServerEvent:Connect(function(player: Player, action: any, id: any, color: any)
+	local now = os.clock()
+	if not DataManager.get(player) or now - (lastCall[player] or -60) < BoatConfig.Cooldown then
+		return
+	end
+	if action == "Store" then
+		lastCall[player] = now
+		if boats[player] and putAway(player) then
+			DataManager.notify(player, "Barco guardado.", BLUE)
+		end
+	elseif action == "Summon" and type(id) == "string" then
+		for _, cfg in ipairs(BoatConfig.Boats) do
+			if cfg.Id == id then
+				lastCall[player] = now
+				player:SetAttribute("BoatReadyAt", workspace:GetServerTimeNow() + BoatConfig.Cooldown)
+				summon(player, cfg, if type(color) == "number" and BoatConfig.Colors[color] then BoatConfig.Colors[color] else defaultColor(player))
+			end
+		end
+	end
+end)
+
 local sea = workspace:WaitForChild("Sea", 180)
-local docks = sea and sea:WaitForChild("Docks", 30)
+docks = sea and sea:WaitForChild("Docks", 30)
 for _, dock in ipairs(docks and docks:GetChildren() or {}) do
 	local post = dock:FindFirstChild("Boatman")
 	for _, prompt in ipairs(post and post:GetChildren() or {}) do

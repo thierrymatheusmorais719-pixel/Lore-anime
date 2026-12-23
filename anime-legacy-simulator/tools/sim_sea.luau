@@ -30,7 +30,7 @@ for _ = 1, 60 do
 end
 local sea = workspace:FindFirstChild("Sea")
 check(sea ~= nil and #SIM.errors == 0, "o mar sobe sem erros", SIM.errors[1])
-check(#workspace.Enemies:GetChildren() == 151, "inimigos das ilhas antigas e novas", #workspace.Enemies:GetChildren())
+check(#workspace.Enemies:GetChildren() == 151 + #require(game:GetService("ReplicatedStorage").Modules.SeaLifeConfig).Shark.Homes + 1, "inimigos das ilhas antigas e novas", #workspace.Enemies:GetChildren())
 
 --------------------------------------------------------------------------------
 print("TERRENO")
@@ -227,7 +227,7 @@ survey(sea.Docks)
 print("  peças no mar inteiro: " .. totalParts)
 for _, e in ipairs(GameConfig.Enemies) do
 	local skin = GameConfig.EnemySkins[e.Id]
-	check(skin ~= nil and GameConfig.Enemies ~= nil and #e.Name > 0, e.Name .. " tem skin")
+	check((skin ~= nil or e.IslandId == "Mar") and #e.Name > 0, e.Name .. " tem skin (os do mar têm malha própria)")
 end
 
 --------------------------------------------------------------------------------
@@ -528,7 +528,7 @@ ask(boss, "ClearEnemies", 77)
 SIM.run(0.2)
 local alive = 0
 for _, m in ipairs(workspace.Enemies:GetChildren()) do
-	alive += m:GetAttribute("Alive") and 1 or 0
+	alive += m:GetAttribute("Alive") and m:GetAttribute("Risen") ~= 0 and 1 or 0 -- Kraken dormindo no fundo não conta
 end
 check(alive == 0, "derrotar todos os inimigos", alive)
 SIM.run(20)

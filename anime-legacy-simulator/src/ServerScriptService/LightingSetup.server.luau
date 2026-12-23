@@ -86,7 +86,7 @@ if workspace:GetAttribute("OceanBuilt") ~= true then
 	workspace:SetAttribute("OceanBuilt", true)
 	-- tamanho e altura da água: SeaConfig. Fica 34 studs abaixo do chão das ilhas principais.
 	local WATER_TOP = SeaConfig.Water
-	local DEPTH = 12
+	local DEPTH = SeaConfig.Depth
 	local half = SeaConfig.Half + 300 -- passa um pouco do limite dos barcos
 	local minX, maxX, minZ, maxZ = -half, half, -half, half
 	local CHUNK, count = 500, 0 -- em pedaços, para não travar o servidor num único FillBlock gigante

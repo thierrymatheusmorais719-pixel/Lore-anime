@@ -19,8 +19,10 @@ while player:GetAttribute("IsAdmin") ~= true do
 end
 
 local rgb = Color3.fromRGB
-local INK, PANEL, CARD, MUTED = rgb(10, 8, 20), rgb(24, 22, 40), rgb(40, 37, 64), rgb(190, 190, 220)
-local RED, GREEN, BLUE, GOLD, PURPLE, GRAY = rgb(226, 62, 76), rgb(56, 178, 92), rgb(56, 122, 226), rgb(228, 160, 40), rgb(150, 92, 226), rgb(84, 84, 108)
+local Ui = require(Modules:WaitForChild("FantasyUi"))
+local C = Ui.C
+local INK, CARD, MUTED = C.stroke, C.card, C.muted
+local RED, GREEN, BLUE, GOLD, PURPLE, GRAY = C.red, C.green, C.blue, rgb(196, 134, 36), C.rebirth, C.gray
 
 local gui = Instance.new("ScreenGui")
 gui.Name = "AdminHUD"
@@ -29,19 +31,13 @@ gui.DisplayOrder = 20
 gui.Parent = player:WaitForChild("PlayerGui")
 
 local function dress(inst: GuiObject, radius: number, thickness: number)
-	local c = Instance.new("UICorner")
-	c.CornerRadius = UDim.new(0, radius)
-	c.Parent = inst
-	local s = Instance.new("UIStroke")
-	s.Color = INK
-	s.Thickness = thickness
-	s.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
-	s.Parent = inst
+	Ui.corner(inst, radius)
+	Ui.gild(inst, thickness)
 end
 local function write(t: any, text: string, size: number)
-	t.Font = Enum.Font.FredokaOne
+	t.Font = Ui.FONT
 	t.Text = text
-	t.TextColor3 = Color3.new(1, 1, 1)
+	t.TextColor3 = C.text
 	t.TextScaled = true
 	local limit = Instance.new("UITextSizeConstraint")
 	limit.MaxTextSize = size
@@ -53,7 +49,7 @@ local function label(parent: Instance, name: string, text: string, x: number, y:
 	t.BackgroundTransparency = 1
 	t.Position, t.Size = UDim2.fromOffset(x, y), UDim2.fromOffset(w, h)
 	write(t, text, size)
-	t.TextColor3 = color or Color3.new(1, 1, 1)
+	t.TextColor3 = color or C.text
 	t.TextXAlignment = Enum.TextXAlignment.Left
 	t.Parent = parent
 	return t
@@ -62,12 +58,8 @@ local function button(parent: Instance, name: string, text: string, color: Color
 	local b = Instance.new("TextButton")
 	b.Name = name
 	b.Position, b.Size = UDim2.fromOffset(x, y), UDim2.fromOffset(w, h)
-	b.BackgroundColor3 = color
-	write(b, text, 19)
-	dress(b, 10, 2)
-	local pad = Instance.new("UIPadding")
-	pad.PaddingLeft, pad.PaddingRight = UDim.new(0, 6), UDim.new(0, 6)
-	pad.Parent = b
+	b.Text = text
+	Ui.button(b, color, 6, 21)
 	b.Parent = parent
 	return b
 end
@@ -75,12 +67,12 @@ local function box(parent: Instance, name: string, hint: string, x: number, y: n
 	local t = Instance.new("TextBox")
 	t.Name = name
 	t.Position, t.Size = UDim2.fromOffset(x, y), UDim2.fromOffset(w, h)
-	t.BackgroundColor3 = INK
-	write(t, "", 18)
+	t.BackgroundColor3 = C.deep
+	write(t, "", 19)
 	t.PlaceholderText = hint
 	t.PlaceholderColor3 = MUTED
 	t.ClearTextOnFocus = false
-	dress(t, 10, 2)
+	dress(t, 5, 1.5)
 	t.Parent = parent
 	return t
 end
@@ -88,16 +80,15 @@ end
 --------------------------------------------------------------------------------
 -- JANELA
 --------------------------------------------------------------------------------
-local openButton = button(gui, "AdminButton", "ADM", RED, 136, 262, 110, 44)
+local openButton = button(gui, "AdminButton", "ADM", RED, 142, 262, 110, 44)
 local W, H = 640, 432
 local panel = Instance.new("Frame")
 panel.Name = "AdminPanel"
 panel.AnchorPoint = Vector2.new(0.5, 0.5)
 panel.Position = UDim2.fromScale(0.5, 0.47)
 panel.Size = UDim2.fromOffset(W, H)
-panel.BackgroundColor3 = PANEL
 panel.Visible = false
-dress(panel, 18, 4)
+Ui.panel(panel)
 panel.Parent = gui
 -- em tela pequena (celular) a janela encolhe inteira
 local scale = Instance.new("UIScale")
@@ -108,8 +99,8 @@ local function fit()
 	scale.Scale = math.clamp(math.min(view.X / (W + 40), view.Y / (H + 70)), 0.45, 1)
 end
 
-label(panel, "Title", "MENU ADM", 20, 12, 160, 32, 28)
-local closeButton = button(panel, "Close", "X", RED, W - 52, 12, 38, 34)
+label(panel, "Title", "Menu ADM", 24, 14, 160, 32, 30, rgb(255, 226, 140))
+local closeButton = button(panel, "Close", "X", RED, W - 60, 14, 36, 34)
 local status = label(panel, "Status", "As mudanças ficam salvas no jogador.", 20, H - 38, W - 40, 24, 17, MUTED)
 
 local targetId = player.UserId
@@ -176,7 +167,7 @@ for i, name in ipairs({ "Jogador", "Poderes", "Viajar", "Servidor" }) do
 	page.Name = name
 	page.Position, page.Size = UDim2.fromOffset(156, 62), UDim2.fromOffset(W - 176, H - 108)
 	page.BackgroundColor3 = CARD
-	dress(page, 12, 2)
+	dress(page, 6, 1.5)
 	page.Parent = panel
 	pages[name] = page
 	tab.Activated:Connect(function()
@@ -266,7 +257,10 @@ do
 	button(page, "Announce", "Enviar", GOLD, 334, 34, 110, 42).Activated:Connect(function()
 		ask("Announce", message.Text)
 	end)
-	button(page, "ClearEnemies", "Derrotar todos os inimigos", RED, 14, 92, 430, 42).Activated:Connect(function()
+	button(page, "Kraken", "Chamar o Kraken", PURPLE, 234, 92, 210, 42).Activated:Connect(function()
+		ask("Kraken")
+	end)
+	button(page, "ClearEnemies", "Derrotar inimigos", RED, 14, 92, 210, 42).Activated:Connect(function()
 		ask("ClearEnemies")
 	end)
 	flyButton = button(page, "Fly", "Voar: desligado", GRAY, 14, 146, 430, 42)

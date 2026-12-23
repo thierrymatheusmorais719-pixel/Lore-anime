@@ -322,7 +322,7 @@ function SeaProps.sign(host: BasePart, text: string, color: Color3, height: numb
 	local t = Instance.new("TextLabel")
 	t.Size = UDim2.fromScale(1, 1)
 	t.BackgroundTransparency = 1
-	t.Font = Enum.Font.FredokaOne
+	t.Font = Enum.Font.Fondamento
 	t.TextScaled = true
 	t.TextColor3 = color
 	t.TextStrokeTransparency = 0

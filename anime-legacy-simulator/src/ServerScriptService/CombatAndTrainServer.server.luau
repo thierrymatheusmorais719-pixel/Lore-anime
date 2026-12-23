@@ -15,8 +15,10 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerStorage = game:GetService("ServerStorage")
 
 local GameConfig = require(ReplicatedStorage:WaitForChild("Modules"):WaitForChild("GameConfig"))
+local FantasyUi = require(ReplicatedStorage:WaitForChild("Modules"):WaitForChild("FantasyUi"))
 local DataManager = require(script.Parent:WaitForChild("DataManager"))
 local EnemySkin = require(script.Parent:WaitForChild("EnemySkin"))
+local SeaCreatures = require(script.Parent:WaitForChild("Sea"):WaitForChild("SeaCreatures"))
 
 local TrainRequest = DataManager.remote("TrainRequest", "RemoteEvent") :: RemoteEvent
 local AttackRequest = DataManager.remote("AttackRequest", "RemoteEvent") :: RemoteEvent
@@ -193,32 +195,31 @@ local function makeHealthGui(state: EnemyState)
 	local name = Instance.new("TextLabel")
 	name.Size = UDim2.new(1, 0, 0.5, 0)
 	name.BackgroundTransparency = 1
-	name.Font = Enum.Font.GothamBlack
+	name.Font = FantasyUi.FONT
 	name.TextScaled = true
 	name.TextColor3 = state.config.IsBoss and Color3.fromRGB(255, 200, 60) or Color3.new(1, 1, 1)
 	name.TextStrokeTransparency = 0.2
 	name.Text = state.config.Name
 	name.Parent = gui
 	local bar = Instance.new("Frame")
-	bar.Position = UDim2.new(0, 0, 0.55, 0)
-	bar.Size = UDim2.new(1, 0, 0.4, 0)
-	bar.BackgroundColor3 = Color3.fromRGB(30, 20, 30)
+	bar.Position = UDim2.new(0, 4, 0.56, 0)
+	bar.Size = UDim2.new(1, -8, 0.34, 0)
 	bar.BorderSizePixel = 0
+	FantasyUi.corner(bar, 4)
+	bar.BackgroundColor3 = FantasyUi.C.deep
+	FantasyUi.gild(bar, if state.config.IsBoss then 2.5 else 1.5)
 	bar.Parent = gui
-	local corner = Instance.new("UICorner")
-	corner.CornerRadius = UDim.new(0, 6)
-	corner.Parent = bar
 	local fill = Instance.new("Frame")
 	fill.Size = UDim2.fromScale(1, 1)
 	fill.BackgroundColor3 = state.config.IsBoss and Color3.fromRGB(230, 50, 70) or Color3.fromRGB(90, 220, 90)
 	fill.BorderSizePixel = 0
 	fill.Parent = bar
-	local c2 = corner:Clone()
-	c2.Parent = fill
+	FantasyUi.corner(fill, 4)
+	FantasyUi.gradient(fill, Color3.new(1, 1, 1), Color3.fromRGB(150, 140, 140))
 	local text = Instance.new("TextLabel")
 	text.Size = UDim2.fromScale(1, 1)
 	text.BackgroundTransparency = 1
-	text.Font = Enum.Font.GothamBold
+	text.Font = FantasyUi.BODY
 	text.TextScaled = true
 	text.TextColor3 = Color3.new(1, 1, 1)
 	text.TextStrokeTransparency = 0.3
@@ -231,6 +232,9 @@ end
 
 local function updateHealthGui(state: EnemyState)
 	local frac = math.clamp(state.health / state.config.MaxHealth, 0, 1)
+	if state.config.IsBoss then
+		state.model:SetAttribute("Life", frac) -- barra de chefe na HUD
+	end
 	if state.healthFill then
 		state.healthFill.Size = UDim2.fromScale(frac, 1)
 	end
@@ -243,7 +247,10 @@ local function spawnEnemy(spawnPart: BasePart, config: GameConfig.Enemy)
 	local templates = ServerStorage:FindFirstChild("EnemyTemplates")
 	local template = templates and templates:FindFirstChild(config.Id)
 	local model: Model
-	if template and template:IsA("Model") and template:FindFirstChildOfClass("Humanoid") and template:FindFirstChild("HumanoidRootPart") then
+	local sea = SeaCreatures.is(config) -- tubarões e Kraken: corpo e cérebro próprios
+	if sea then
+		model = SeaCreatures.create(config, spawnPart.Position)
+	elseif template and template:IsA("Model") and template:FindFirstChildOfClass("Humanoid") and template:FindFirstChild("HumanoidRootPart") then
 		model = template:Clone() :: Model -- rig pronto (feito no Rig Builder)
 	else
 		model = EnemySkin.create(config) -- avatar R15 do Roblox (espera carregar na 1ª vez)
@@ -260,13 +267,17 @@ local function spawnEnemy(spawnPart: BasePart, config: GameConfig.Enemy)
 	model:SetAttribute("EnemyId", config.Id)
 	model:SetAttribute("IsBoss", config.IsBoss)
 	model:SetAttribute("Alive", true)
-	model:PivotTo(spawnPart.CFrame * CFrame.new(0, 3 * config.Scale, 0))
+	if not sea then
+		model:PivotTo(spawnPart.CFrame * CFrame.new(0, 3 * config.Scale, 0))
+	end
 	model.Parent = enemiesFolder
-	EnemySkin.animate(model, config)
-	-- física do inimigo fica com o servidor (o cliente não consegue mover/teleportar o NPC)
-	pcall(function()
-		root:SetNetworkOwner(nil)
-	end)
+	if not sea then
+		EnemySkin.animate(model, config)
+		-- física do inimigo fica com o servidor (o cliente não consegue mover/teleportar o NPC)
+		pcall(function()
+			root:SetNetworkOwner(nil)
+		end)
+	end
 	local state: EnemyState = {
 		config = config,
 		model = model,
@@ -288,7 +299,9 @@ local function spawnEnemy(spawnPart: BasePart, config: GameConfig.Enemy)
 		nextLook = 0,
 	}
 	enemies[model] = state
-	makeHealthGui(state)
+	if not (sea and config.IsBoss) then -- a vida do Kraken aparece na barra grande do topo da tela
+		makeHealthGui(state)
+	end
 	updateHealthGui(state)
 end
 
@@ -315,11 +328,16 @@ local function killEnemy(state: EnemyState)
 		end
 	end
 	local spawnPart, config, model = state.spawnPart, state.config, state.model
-	task.delay(1.2, function()
+	task.delay(if SeaCreatures.is(config) then 4 else 1.2, function() -- bicho do mar afunda antes de sumir
 		enemies[model] = nil
 		model:Destroy()
 	end)
 	task.delay(config.RespawnTime, function()
+		for _, other in pairs(enemies) do
+			if other.spawnPart == spawnPart and other.alive then
+				return -- já voltou (menu ADM)
+			end
+		end
 		if spawnPart.Parent then
 			spawnEnemy(spawnPart, config)
 		end
@@ -332,7 +350,7 @@ task.spawn(function()
 	if event and event:IsA("BindableEvent") then
 		event.Event:Connect(function()
 			for _, state in pairs(table.clone(enemies)) do
-				if state.alive then
+				if state.alive and SeaCreatures.canHit(state.model) then -- o Kraken dormindo no fundo não conta
 					table.clear(state.damageBy)
 					killEnemy(state)
 				end
@@ -341,9 +359,34 @@ task.spawn(function()
 	end
 end)
 
+-- menu ADM: Kraken na superfície agora (renasce se estiver derrotado)
+local krakenSpawn: BasePart? = nil
+task.spawn(function()
+	local event = script.Parent:WaitForChild("AdminCallKraken", 60)
+	if event and event:IsA("BindableEvent") then
+		event.Event:Connect(function()
+			local config = GameConfig.getEnemy("BossKraken")
+			for model, state in pairs(enemies) do
+				if state.config == config and state.alive then
+					SeaCreatures.rise(model)
+					return
+				end
+			end
+			if config and krakenSpawn then
+				spawnEnemy(krakenSpawn, config)
+			end
+		end)
+	end
+end)
+
 local function enrage(state: EnemyState)
 	state.enraged = true
 	state.model:SetAttribute("Enraged", true)
+	if SeaCreatures.is(state.config) then -- o KrakenClient mostra a fúria dele
+		PowerEffect:FireAllClients(nil, "", "BossRage", state.root.Position)
+		DataManager.notifyAll(state.config.Name .. " está ENFURECIDO!", Color3.fromRGB(255, 70, 50))
+		return
+	end
 	-- a roupa do catálogo não muda de cor: o contorno vermelho mostra a fúria em qualquer modelo
 	local glow = Instance.new("Highlight")
 	glow.Name = "RageGlow"
@@ -367,7 +410,7 @@ local lockedNotice: { [Player]: number } = {}
 -- Aplica dano de um jogador; `kind` = "hit" | "skill" | "ult". Devolve o dano dado.
 -- O crítico é sorteado aqui (o cliente só recebe o resultado para desenhar o número).
 local function damageEnemy(player: Player, state: EnemyState, amount: number, kind: string): number
-	if not state.alive or amount <= 0 then
+	if not state.alive or amount <= 0 or not SeaCreatures.canHit(state.model) then
 		return 0
 	end
 	if GameConfig.getIsland(state.config.IslandId) and not DataManager.hasIsland(player, state.config.IslandId) then
@@ -406,7 +449,9 @@ local function setupSpawns()
 	end
 	-- carrega todas as skins ao mesmo tempo, para uma lenta não atrasar as outras ilhas
 	for _, config in ipairs(GameConfig.Enemies) do
-		task.spawn(EnemySkin.load, config)
+		if not SeaCreatures.is(config) then
+			task.spawn(EnemySkin.load, config)
+		end
 	end
 	local count = 0
 	local function populate(island: Instance)
@@ -431,6 +476,16 @@ local function setupSpawns()
 	local sea = workspace:WaitForChild("Sea", 120)
 	for _, isle in ipairs(sea and sea:GetChildren() or {}) do
 		populate(isle)
+	end
+	local home = Instance.new("Folder")
+	home.Name = "SeaSpawns"
+	home.Parent = workspace
+	for _, p in ipairs(SeaCreatures.spawns(home)) do
+		if p:GetAttribute("EnemyId") == "BossKraken" then
+			krakenSpawn = p
+		end
+		spawnEnemy(p, GameConfig.getEnemy(p:GetAttribute("EnemyId") :: string) :: GameConfig.Enemy)
+		count += 1
 	end
 	print(string.format("[CombatAndTrainServer] %d inimigos criados", count))
 end
@@ -520,7 +575,7 @@ wallParams.FilterType = Enum.RaycastFilterType.Include
 -- Leva um inimigo até `target` em `time` segundos (bosses são pesados demais). Para antes de paredes e não
 -- passa de 45 studs do ponto de nascimento, para ninguém ser jogado para fora da ilha.
 function displace(state: EnemyState, target: Vector3, time: number)
-	if state.config.IsBoss then
+	if state.config.IsBoss or SeaCreatures.is(state.config) then
 		return
 	end
 	local from = state.root.Position
@@ -577,7 +632,7 @@ local skillReadyAt: { [Player]: number } = {}
 
 local function inRange(root: BasePart, state: EnemyState, range: number): boolean
 	-- alcance medido até a borda do inimigo (inimigos grandes contam o tamanho)
-	return (root.Position - state.root.Position).Magnitude <= range + 2 * state.config.Scale
+	return (root.Position - state.root.Position).Magnitude <= range + GameConfig.reachOf(state.config)
 end
 
 local function tryAttack(player: Player, state: EnemyState): boolean
@@ -632,7 +687,7 @@ SkillRequest.OnServerEvent:Connect(function(player: Player)
 		local center = root.Position + (flat.Magnitude > 0.05 and flat.Unit or Vector3.new(0, 0, -1)) * pull.Ahead
 		local caught: { EnemyState } = {}
 		for _, state in pairs(enemies) do
-			if state.alive and (state.root.Position - center).Magnitude <= power.SkillRadius + 2 * state.config.Scale then
+			if state.alive and (state.root.Position - center).Magnitude <= power.SkillRadius + GameConfig.reachOf(state.config) then
 				table.insert(caught, state)
 				local away = state.root.Position - center
 				local side = Vector3.new(away.X, 0, away.Z)
@@ -729,7 +784,7 @@ UltimateRequest.OnServerEvent:Connect(function(player: Player, dir: any)
 				local flat = Vector3.new(rel.X, 0, rel.Z)
 				local along = flat:Dot(direction)
 				local side = (flat - direction * along).Magnitude
-				local pad = 2 * state.config.Scale
+				local pad = GameConfig.reachOf(state.config)
 				if along >= -pad and along <= power.UltimateLength + pad and side <= power.UltimateWidth / 2 + pad and math.abs(rel.Y) < 30 then
 					hits += 1
 					if shot then
@@ -775,8 +830,8 @@ local function castRepel(player: Player, power: GameConfig.Power, tech: GameConf
 			local rel = state.root.Position - origin
 			local flat = Vector3.new(rel.X, 0, rel.Z)
 			local along = flat:Dot(direction)
-			if along > 0 and along < dist and (flat - direction * along).Magnitude <= 2 + 2 * state.config.Scale and math.abs(rel.Y) < 20 then
-				dist = along
+			if along > 0 and along < dist and (flat - direction * along).Magnitude <= 2 + GameConfig.reachOf(state.config) and math.abs(rel.Y) < 20 then
+				dist = math.max(1, along - (state.config.Reach or 0)) -- bicho enorme: explode na borda dele
 			end
 		end
 	end
@@ -791,7 +846,7 @@ local function castRepel(player: Player, power: GameConfig.Power, tech: GameConf
 		local hits = 0
 		for _, state in pairs(enemies) do
 			local rel = state.root.Position - center
-			if state.alive and rel.Magnitude <= tech.Radius + 2 * state.config.Scale then
+			if state.alive and rel.Magnitude <= tech.Radius + GameConfig.reachOf(state.config) then
 				local flat = Vector3.new(rel.X, 0, rel.Z)
 				-- para fora da explosão e sempre para longe de quem atirou (o inimigo pode ter andado para a frente dela)
 				local out = (flat.Magnitude > 1 and flat.Unit or Vector3.zero) + direction * 1.5
@@ -824,7 +879,7 @@ local function castDomain(player: Player, power: GameConfig.Power, tech: GameCon
 			local dmg = math.clamp(hitDamage(player) * tech.DamageMultiplier * momentMultiplier(player), 1, Combat.MaxDamagePerHit)
 			local hits = 0
 			for _, state in pairs(enemies) do
-				if state.alive and (state.root.Position - center).Magnitude <= tech.Radius then
+				if state.alive and (state.root.Position - center).Magnitude <= tech.Radius + (state.config.Reach or 0) then
 					state.heldUntil = math.max(state.heldUntil, now + tech.TickInterval + 0.2)
 					state.humanoid:MoveTo(state.root.Position)
 					damageEnemy(player, state, dmg, "skill")
@@ -930,7 +985,7 @@ local function nearestEnemy(root: BasePart, range: number): EnemyState?
 	for _, state in pairs(enemies) do
 		if state.alive then
 			local d = (state.root.Position - root.Position).Magnitude
-			if d <= range + 2 * state.config.Scale and d < bestDist then
+			if d <= range + GameConfig.reachOf(state.config) and d < bestDist then
 				best, bestDist = state, d
 			end
 		end
@@ -979,7 +1034,14 @@ task.spawn(function()
 			end
 		end
 		for _, state in pairs(enemies) do
-			if state.alive and not rest(state, now, roots) then
+			if SeaCreatures.is(state.config) then
+				if state.alive and SeaCreatures.think(state, state.spawnPart.Position, roots, now) then
+					state.health, state.enraged = state.config.MaxHealth, false -- o Kraken voltou para o fundo: descansa
+					table.clear(state.damageBy)
+					state.model:SetAttribute("Enraged", nil)
+					updateHealthGui(state)
+				end
+			elseif state.alive and not rest(state, now, roots) then
 				updateSpeed(state, now)
 				thinkEnemy(state, now)
 				if state.config.IsBoss then

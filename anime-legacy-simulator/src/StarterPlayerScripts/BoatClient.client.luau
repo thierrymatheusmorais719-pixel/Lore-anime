@@ -11,6 +11,7 @@ local BoatConfig = require(Modules:WaitForChild("BoatConfig"))
 local SeaConfig = require(Modules:WaitForChild("SeaConfig"))
 local SeaWaves = require(Modules:WaitForChild("SeaWaves"))
 
+local Ui = require(Modules:WaitForChild("FantasyUi"))
 local player = Players.LocalPlayer
 
 local gui = Instance.new("ScreenGui")
@@ -19,22 +20,18 @@ gui.ResetOnSpawn = false
 gui.Enabled = false
 gui.Parent = player:WaitForChild("PlayerGui")
 local panel = Instance.new("Frame")
-panel.AnchorPoint = Vector2.new(0.5, 0)
-panel.Position = UDim2.new(0.5, 0, 0, 14)
+panel.AnchorPoint = Vector2.new(0.5, 1)
+panel.Position = UDim2.new(0.5, 0, 1, -124) -- acima dos botões
 panel.Size = UDim2.fromOffset(300, 74)
-panel.BackgroundColor3 = Color3.fromRGB(16, 38, 58)
-panel.BackgroundTransparency = 0.2
+Ui.panel(panel, Ui.C.blue)
 panel.Parent = gui
-local round = Instance.new("UICorner")
-round.CornerRadius = UDim.new(0, 14)
-round.Parent = panel
 local function text(name: string, y: number, h: number, color: Color3): TextLabel
 	local t = Instance.new("TextLabel")
 	t.Name = name
 	t.BackgroundTransparency = 1
 	t.Position = UDim2.fromOffset(8, y)
 	t.Size = UDim2.new(1, -16, 0, h)
-	t.Font = Enum.Font.FredokaOne
+	t.Font = Ui.FONT
 	t.TextScaled = true
 	t.TextColor3 = color
 	t.Text = ""
@@ -47,6 +44,7 @@ hintText.Text = "Shift: correr   M: mapa   Espaço: levantar"
 
 type Sailing = { cfg: BoatConfig.Boat, chassis: BasePart, seat: VehicleSeat, push: LinearVelocity, steer: AlignOrientation, yaw: number, speed: number, lean: number }
 local sailing: Sailing? = nil
+local push = Vector3.zero
 local AHEAD = 1 / 30 -- segundos: olha a onda logo à frente
 
 local function refresh()
@@ -92,7 +90,14 @@ RunService.Stepped:Connect(function(now: number, dt: number)
 	local pitch = math.rad(1.6 * cfg.Rock * math.sin(now * 1.1 + 1) + 3 * math.clamp(s.speed / cfg.TurboSpeed, 0, 1))
 	local roll = math.rad(1.8 * cfg.Rock * wave)
 	local heading = CFrame.Angles(0, s.yaw, 0)
-	local go = heading.LookVector * s.speed
+	local shove = player:GetAttribute("Shove") -- empurrão do Kraken, vai perdendo a força
+	if typeof(shove) == "Vector3" then
+		push = shove
+		player:SetAttribute("Shove", nil)
+		s.speed *= 0.3
+	end
+	push *= math.max(0, 1 - dt * 1.6)
+	local go = heading.LookVector * s.speed + push
 	local p = s.chassis.Position
 	local height, rise = wave * 0.35 * cfg.Rock, 0
 	if SeaWaves.On then -- acompanha a onda que está debaixo do casco

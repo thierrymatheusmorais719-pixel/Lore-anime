@@ -49,22 +49,9 @@ local TechniqueRequest = remote("TechniqueRequest") :: RemoteEvent
 --------------------------------------------------------------------------------
 -- ESTILO
 --------------------------------------------------------------------------------
-local C = {
-	panel = Color3.fromRGB(24, 22, 40),
-	stroke = Color3.fromRGB(10, 8, 20),
-	text = Color3.fromRGB(255, 255, 255),
-	muted = Color3.fromRGB(190, 190, 220),
-	ki = Color3.fromRGB(80, 190, 255),
-	yen = Color3.fromRGB(255, 205, 60),
-	rebirth = Color3.fromRGB(190, 110, 255),
-	green = Color3.fromRGB(70, 210, 100),
-	orange = Color3.fromRGB(255, 140, 40),
-	red = Color3.fromRGB(240, 70, 80),
-	blue = Color3.fromRGB(60, 140, 255),
-	gray = Color3.fromRGB(90, 90, 110),
-}
-local FONT = Enum.Font.FredokaOne
-local FONT_BODY = Enum.Font.GothamBold
+local Ui = require(Modules:WaitForChild("FantasyUi")) -- madeira, ouro e pedras: o mesmo estilo em todas as janelas
+local C = Ui.C
+local FONT, FONT_BODY = Ui.FONT, Ui.BODY
 
 local function tween(inst: Instance, time: number, goal: { [string]: any }, style: Enum.EasingStyle?, dir: Enum.EasingDirection?)
 	local t = TweenService:Create(inst, TweenInfo.new(time, style or Enum.EasingStyle.Quad, dir or Enum.EasingDirection.Out), goal)
@@ -72,26 +59,7 @@ local function tween(inst: Instance, time: number, goal: { [string]: any }, styl
 	return t
 end
 
-local function corner(parent: Instance, r: number)
-	local c = Instance.new("UICorner")
-	c.CornerRadius = UDim.new(0, r)
-	c.Parent = parent
-end
-
-local function stroke(parent: Instance, color: Color3, thickness: number)
-	local s = Instance.new("UIStroke")
-	s.Color = color
-	s.Thickness = thickness
-	s.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
-	s.Parent = parent
-end
-
-local function gradient(parent: Instance, top: Color3, bottom: Color3)
-	local g = Instance.new("UIGradient")
-	g.Color = ColorSequence.new(top, bottom)
-	g.Rotation = 90
-	g.Parent = parent
-end
+local corner = Ui.corner
 
 local function maxText(obj: Instance, size: number)
 	local c = Instance.new("UITextSizeConstraint")
@@ -114,29 +82,13 @@ local function label(props: { [string]: any }): TextLabel
 	return l
 end
 
--- botão "doce": cor viva com degradê, borda escura e texto com contorno
-local function button(name: string, text: string, color: Color3, size: UDim2, parent: Instance): TextButton
+-- botão de pedra com moldura de ouro; `icon` vira um medalhão em cima
+local function button(name: string, text: string, color: Color3, size: UDim2, parent: Instance, icon: string?): TextButton
 	local b = Instance.new("TextButton")
 	b.Name = name
 	b.Size = size
-	b.BackgroundColor3 = color
-	b.AutoButtonColor = true
-	b.Font = FONT
 	b.Text = text
-	b.TextScaled = true
-	b.TextColor3 = C.text
-	b.TextStrokeColor3 = C.stroke
-	b.TextStrokeTransparency = 0
-	corner(b, 12)
-	stroke(b, C.stroke, 3)
-	gradient(b, Color3.new(1, 1, 1), Color3.fromRGB(190, 190, 190))
-	local pad = Instance.new("UIPadding")
-	pad.PaddingTop = UDim.new(0, 6)
-	pad.PaddingBottom = UDim.new(0, 6)
-	pad.PaddingLeft = UDim.new(0, 8)
-	pad.PaddingRight = UDim.new(0, 8)
-	pad.Parent = b
-	maxText(b, 28)
+	Ui.button(b, color, 7, 25, icon)
 	b.Parent = parent
 	return b
 end
@@ -180,18 +132,14 @@ local function statRow(parent: Instance, name: string, icon: string, color: Colo
 	row.Name = name .. "Row"
 	row.Size = UDim2.new(1, 0, 0, 40)
 	row.BackgroundColor3 = C.panel
-	row.BackgroundTransparency = 0.15
+	row.BackgroundTransparency = 0.08
 	row.LayoutOrder = order
-	corner(row, 20)
-	stroke(row, C.stroke, 3)
+	corner(row, 6)
+	Ui.gradient(row, Color3.new(1, 1, 1), Color3.fromRGB(150, 134, 126))
+	Ui.gild(row, 2.5)
 	row.Parent = parent
-	local badge = Instance.new("Frame")
-	badge.Size = UDim2.fromOffset(40, 40)
-	badge.BackgroundColor3 = color
-	corner(badge, 20)
-	stroke(badge, C.stroke, 3)
-	badge.Parent = row
-	label({ Size = UDim2.fromScale(1, 1), Text = icon, Parent = badge })
+	Ui.medal(row, "Badge", icon, 40, color)
+	Ui.gem(row, UDim2.fromScale(1, 0.5), 12, color)
 	local value = label({ Name = name, Position = UDim2.fromOffset(50, 6), Size = UDim2.new(1, -62, 1, -12), Text = "0",
 		TextXAlignment = Enum.TextXAlignment.Left, Parent = row })
 	maxText(value, 24)
@@ -229,16 +177,15 @@ else
 	local bar = Instance.new("Frame")
 	bar.Name = "RebirthBar"
 	bar.Size = UDim2.new(1, 0, 0, 22)
-	bar.BackgroundColor3 = C.panel
 	bar.LayoutOrder = 5
-	corner(bar, 11)
-	stroke(bar, C.stroke, 3)
+	Ui.trough(bar, 6)
 	bar.Parent = stats
 	local fill = Instance.new("Frame")
 	fill.Name = "Fill"
 	fill.Size = UDim2.fromScale(0, 1)
 	fill.BackgroundColor3 = C.rebirth
-	corner(fill, 11)
+	corner(fill, 6)
+	Ui.gradient(fill, Color3.new(1, 1, 1), Color3.fromRGB(150, 140, 150))
 	fill.Parent = bar
 	rebirthFill = fill
 	rebirthBarText = label({ Name = "Text", Size = UDim2.new(1, 0, 1, -4), Position = UDim2.fromOffset(0, 2), Font = FONT_BODY, ZIndex = 2, Parent = bar })
@@ -251,8 +198,8 @@ if not buttonsFrame then
 	local f = Instance.new("Frame")
 	f.Name = "ButtonsFrame"
 	f.AnchorPoint = Vector2.new(0.5, 1)
-	f.Position = UDim2.new(0.5, 0, 1, -16)
-	f.Size = UDim2.fromOffset(830, 64)
+	f.Position = UDim2.new(0.5, 0, 1, -18)
+	f.Size = UDim2.fromOffset(860, 58)
 	f.BackgroundTransparency = 1
 	f.Parent = gui
 	local list = Instance.new("UIListLayout")
@@ -261,24 +208,37 @@ if not buttonsFrame then
 	list.Padding = UDim.new(0, 10)
 	list.SortOrder = Enum.SortOrder.LayoutOrder
 	list.Parent = f
+	local plank = Instance.new("Frame") -- a viga de madeira que segura os botões
+	plank.Name = "ButtonsPlank"
+	plank.AnchorPoint = Vector2.new(0.5, 1)
+	plank.Position = UDim2.new(0.5, 0, 1, -30)
+	plank.Size = UDim2.fromOffset(880, 30)
+	plank.BackgroundColor3 = C.panel
+	plank.ZIndex = 0
+	corner(plank, 5)
+	Ui.gradient(plank, Color3.new(1, 1, 1), Color3.fromRGB(140, 124, 116))
+	Ui.gild(plank, 2.5)
+	Ui.gem(plank, UDim2.fromScale(0, 0.5), 24, C.blue)
+	Ui.gem(plank, UDim2.fromScale(1, 0.5), 24, C.blue)
+	plank.Parent = gui
 	buttonsFrame = f
 end
 local buttons = buttonsFrame :: Frame
-local function ensureButton(name: string, text: string, color: Color3, order: number): TextButton
+local function ensureButton(name: string, text: string, color: Color3, order: number, icon: string): TextButton
 	local b = find(name) :: TextButton?
 	if b then
 		return b
 	end
-	local nb = button(name, text, color, UDim2.fromOffset(128, 60), buttons)
+	local nb = button(name, text, color, UDim2.fromOffset(130, 56), buttons, icon)
 	nb.LayoutOrder = order
 	return nb
 end
-local trainButton = ensureButton("TrainButton", "Treinar", C.blue, 1)
-local spinButton = ensureButton("SpinButton", "Girar ¥" .. NumberFormat.short(GameConfig.Gacha.SpinCost), C.orange, 2)
-local autoTrainButton = ensureButton("AutoTrainButton", "Auto-Treino", C.gray, 3)
-local autoFarmButton = ensureButton("AutoFarmButton", "Auto-Farm", C.gray, 4)
-local rebirthButton = ensureButton("RebirthButton", "Rebirth", C.rebirth, 5)
-local islandsButton = ensureButton("IslandsButton", "Ilhas", C.green, 6)
+local trainButton = ensureButton("TrainButton", "Treinar", C.blue, 1, "⚔️")
+local spinButton = ensureButton("SpinButton", "Girar ¥" .. NumberFormat.short(GameConfig.Gacha.SpinCost), C.orange, 2, "🔮")
+local autoTrainButton = ensureButton("AutoTrainButton", "Auto-Treino", C.gray, 3, "🔥")
+local autoFarmButton = ensureButton("AutoFarmButton", "Auto-Farm", C.gray, 4, "🏹")
+local rebirthButton = ensureButton("RebirthButton", "Rebirth", C.rebirth, 5, "👑")
+local islandsButton = ensureButton("IslandsButton", "Ilhas", C.green, 6, "🗺️")
 
 -- botão da Skill (canto inferior direito) com recarga
 local skillButton = find("SkillButton") :: TextButton?
@@ -287,7 +247,8 @@ if not skillButton then
 	b.AnchorPoint = Vector2.new(1, 1)
 	b.Position = UDim2.new(1, -24, 1, -24)
 	;(b:FindFirstChildOfClass("UICorner") :: UICorner).CornerRadius = UDim.new(0.5, 0)
-	;(b:FindFirstChildOfClass("UITextSizeConstraint") :: UITextSizeConstraint).MaxTextSize = 40
+	;(b:FindFirstChildOfClass("UITextSizeConstraint") :: UITextSizeConstraint).MaxTextSize = 44
+	Ui.compass(b, 17, C.yen, 8, 5)
 	skillButton = b
 end
 local skill = skillButton :: TextButton
@@ -324,7 +285,8 @@ if not ultButton then
 	b.AnchorPoint = Vector2.new(1, 1)
 	b.Position = UDim2.new(1, -132, 1, -30)
 	;(b:FindFirstChildOfClass("UICorner") :: UICorner).CornerRadius = UDim.new(0.5, 0)
-	;(b:FindFirstChildOfClass("UITextSizeConstraint") :: UITextSizeConstraint).MaxTextSize = 36
+	;(b:FindFirstChildOfClass("UITextSizeConstraint") :: UITextSizeConstraint).MaxTextSize = 38
+	Ui.compass(b, 14, C.yen, 8, 5)
 	local f = Instance.new("Frame")
 	f.Name = "Cooldown"
 	f.AnchorPoint = Vector2.new(0, 1)
@@ -348,18 +310,18 @@ if not awakenButton then
 	b.AnchorPoint = Vector2.new(1, 1)
 	b.Position = UDim2.new(1, -24, 1, -158)
 	b.Size = UDim2.fromOffset(260, 26)
-	b.BackgroundColor3 = C.panel
 	b.AutoButtonColor = false
 	b.Text = ""
-	corner(b, 13)
-	stroke(b, C.stroke, 3)
+	Ui.trough(b, 6)
+	Ui.gem(b, UDim2.fromScale(0, 0.5), 18, C.yen)
+	Ui.gem(b, UDim2.fromScale(1, 0.5), 18, C.yen)
 	b.Parent = gui
 	local fill = Instance.new("Frame")
 	fill.Name = "Fill"
 	fill.Size = UDim2.fromScale(0, 1)
 	fill.BackgroundColor3 = Color3.fromRGB(255, 200, 60)
-	corner(fill, 13)
-	gradient(fill, Color3.new(1, 1, 1), Color3.fromRGB(200, 200, 200))
+	corner(fill, 6)
+	Ui.gradient(fill, Color3.new(1, 1, 1), Color3.fromRGB(170, 150, 130))
 	fill.Parent = b
 	local t = label({ Name = "Text", Size = UDim2.new(1, 0, 1, -6), Position = UDim2.fromOffset(0, 3), Text = "ENERGIA", Font = FONT, ZIndex = 3, Parent = b })
 	maxText(t, 18)
@@ -454,12 +416,10 @@ if not gachaFrame then
 	f.AnchorPoint = Vector2.new(0.5, 0.5)
 	f.Position = UDim2.fromScale(0.5, 0.42)
 	f.Size = UDim2.fromOffset(420, 170)
-	f.BackgroundColor3 = C.panel
 	f.Visible = false
-	corner(f, 18)
-	stroke(f, C.stroke, 4)
+	Ui.panel(f)
 	f.Parent = gui
-	label({ Name = "Title", Position = UDim2.fromOffset(0, 10), Size = UDim2.new(1, 0, 0, 26), Font = FONT_BODY, TextColor3 = C.muted, Text = "DESPERTANDO PODER...", Parent = f })
+	Ui.ribbon(label({ Name = "Title", Text = "Despertando poder...", Parent = f }), 330)
 	label({ Name = "ResultLabel", Position = UDim2.fromOffset(10, 44), Size = UDim2.new(1, -20, 0, 62), Text = "", Parent = f })
 	label({ Name = "RarityLabel", Position = UDim2.fromOffset(0, 110), Size = UDim2.new(1, 0, 0, 26), Text = "", Parent = f })
 	label({ Name = "InfoLabel", Position = UDim2.fromOffset(0, 138), Size = UDim2.new(1, 0, 0, 20), Font = FONT_BODY, TextColor3 = C.muted, Text = "", Parent = f })
@@ -475,28 +435,76 @@ if not islandsFrame then
 	f.AnchorPoint = Vector2.new(0.5, 0.5)
 	f.Position = UDim2.fromScale(0.5, 0.45)
 	f.Size = UDim2.fromOffset(460, 330)
-	f.BackgroundColor3 = C.panel
 	f.Visible = false
-	corner(f, 18)
-	stroke(f, C.stroke, 4)
+	Ui.panel(f)
 	f.Parent = gui
-	label({ Name = "Title", Position = UDim2.fromOffset(0, 10), Size = UDim2.new(1, 0, 0, 34), Text = "ILHAS", Parent = f })
+	Ui.ribbon(label({ Name = "Title", Text = "Ilhas", Parent = f }), 240)
 	local list = Instance.new("Frame")
 	list.Name = "List"
-	list.Position = UDim2.fromOffset(16, 54)
-	list.Size = UDim2.new(1, -32, 1, -70)
+	list.Position = UDim2.fromOffset(24, 44)
+	list.Size = UDim2.new(1, -48, 1, -64)
 	list.BackgroundTransparency = 1
 	list.Parent = f
 	local layout = Instance.new("UIListLayout")
 	layout.Padding = UDim.new(0, 8)
 	layout.SortOrder = Enum.SortOrder.LayoutOrder
 	layout.Parent = list
-	local close = button("Close", "X", C.red, UDim2.fromOffset(40, 40), f)
+	local close = button("Close", "X", C.red, UDim2.fromOffset(38, 38), f)
 	close.AnchorPoint = Vector2.new(1, 0)
-	close.Position = UDim2.new(1, 10, 0, -10)
+	close.Position = UDim2.new(1, -18, 0, 16)
+	close.ZIndex = 6
 	islandsFrame = f
 end
 local islandsPanel = islandsFrame :: Frame
+
+-- barra de chefe (topo): aparece perto de qualquer boss vivo; o Kraken é visto de longe
+local bossBar = Instance.new("Frame")
+bossBar.Name = "BossBar"
+bossBar.AnchorPoint = Vector2.new(0.5, 0)
+bossBar.Position = UDim2.new(0.5, 0, 0, 96)
+bossBar.Size = UDim2.fromOffset(600, 24)
+bossBar.Visible = false
+Ui.trough(bossBar, 5)
+bossBar.Parent = gui
+local bossFill = Instance.new("Frame")
+bossFill.Name = "Fill"
+bossFill.Size = UDim2.fromScale(1, 1)
+bossFill.BackgroundColor3 = Color3.fromRGB(196, 40, 44)
+corner(bossFill, 5)
+Ui.gradient(bossFill, Color3.new(1, 1, 1), Color3.fromRGB(130, 110, 110))
+bossFill.Parent = bossBar
+local bossName = label({ Name = "BossName", Position = UDim2.fromOffset(40, -34), Size = UDim2.new(1, -80, 0, 30), TextColor3 = Color3.fromRGB(255, 222, 140), Parent = bossBar })
+local bossLife = label({ Name = "BossLife", Position = UDim2.fromOffset(0, 3), Size = UDim2.new(1, 0, 1, -6), Font = FONT_BODY, ZIndex = 5, Parent = bossBar })
+for x = 0, 1 do
+	local skull = Ui.medal(bossBar, "Skull" .. x, "💀", 46, C.red)
+	skull.AnchorPoint = Vector2.new(0.5, 0.5)
+	skull.Position = UDim2.fromScale(x, 0.5)
+end
+task.spawn(function()
+	local folder = workspace:WaitForChild("Enemies")
+	while true do
+		task.wait(0.15)
+		local eye = camera.CFrame.Position
+		local best, bestDist = nil, math.huge
+		for _, m in ipairs(folder:GetChildren()) do
+			local root = if m:GetAttribute("IsBoss") == true and m:GetAttribute("Alive") == true and m:IsA("Model") then m.PrimaryPart else nil
+			if root and m:GetAttribute("Risen") ~= 0 then -- Kraken no fundo do mar não conta
+				local d = (root.Position - eye).Magnitude
+				if d < (if m:GetAttribute("Risen") then 750 else 150) and d < bestDist then
+					best, bestDist = m, d
+				end
+			end
+		end
+		bossBar.Visible = best ~= nil
+		local config = if best then GameConfig.getEnemy(best:GetAttribute("EnemyId") :: any) else nil
+		if best and config then
+			local life = (best:GetAttribute("Life") or 1) :: number
+			bossName.Text = config.Name
+			bossFill.Size = UDim2.fromScale(life, 1)
+			bossLife.Text = NumberFormat.short(life * config.MaxHealth) .. " / " .. NumberFormat.short(config.MaxHealth)
+		end
+	end
+end)
 
 --------------------------------------------------------------------------------
 -- AVISOS
@@ -930,6 +938,11 @@ PowerEffect.OnClientEvent:Connect(function(who: any, powerId: any, kind: any, po
 	elseif kind == "BossRage" and typeof(pos) == "Vector3" then
 		Vfx.bossRage(pos)
 		shake(1, 0.5)
+	elseif kind == "KrakenSlam" or kind == "KrakenRoar" then -- o KrakenClient desenha; aqui só o tremor da tela
+		local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
+		if root and typeof(pos) == "Vector3" and typeof(extra) == "Vector3" and (root.Position - pos).Magnitude < 260 then
+			task.delay(extra.Z, shake, 1.6, 0.5)
+		end
 	elseif power and type(kind) == "string" and typeof(pos) == "Vector3" then
 		specialEffect(who, mine, power, kind, pos, extra)
 	end
@@ -1154,11 +1167,13 @@ local function nearestEnemy(range: number): Model?
 	if not root or not enemiesFolder then
 		return nil
 	end
-	local best, bestDist = nil, range
+	local best, bestDist = nil, math.huge
 	for _, m in ipairs(enemiesFolder:GetChildren()) do
 		if m:IsA("Model") and m:GetAttribute("Alive") ~= false and m.PrimaryPart then
 			local d = (m.PrimaryPart.Position - root.Position).Magnitude
-			if d < bestDist then
+			local config = GameConfig.getEnemy(m:GetAttribute("EnemyId") :: any)
+			local pad = if config and config.Reach then config.Reach else 0
+			if d <= range + pad and d < bestDist then
 				best, bestDist = m, d
 			end
 		end

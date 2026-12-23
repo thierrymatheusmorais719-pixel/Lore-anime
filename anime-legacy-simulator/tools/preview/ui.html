@@ -25,6 +25,7 @@ const scene = qs.get('scene') || 'hud';
 const bg = qs.get('bg');
 const FONTS = {
   FredokaOne: ["'Fredoka One'", 400], GothamBold: ["'Montserrat'", 700], GothamBlack: ["'Montserrat'", 900],
+  Fondamento: ["'Fondamento'", 400], Merriweather: ["'Merriweather'", 700],
   GothamMedium: ["'Montserrat'", 700], Gotham: ["'Montserrat'", 700], PatrickHand: ["'Patrick Hand'", 400],
   SourceSansBold: ["'Montserrat'", 700], Cartoon: ["'Fredoka One'", 400], Arcade: ["'Fredoka One'", 400],
 };
@@ -103,7 +104,7 @@ async function main() {
     stage.appendChild(back);
   }
   // carrega as fontes ANTES de medir o texto (senão o TextScaled é calculado com a fonte reserva)
-  await Promise.all(["28px 'Fredoka One'", "700 20px Montserrat", "900 20px Montserrat"].map(f => document.fonts.load(f)));
+  await Promise.all(["28px 'Fredoka One'", "700 20px Montserrat", "900 20px Montserrat", "28px Fondamento", "700 20px Merriweather"].map(f => document.fonts.load(f)));
   await document.fonts.ready;
   let z = 1;
   const loads = [];
@@ -119,6 +120,9 @@ async function main() {
     if (it.cl && (it.cl[2] <= 0 || it.cl[3] <= 0 || it.x >= it.cl[0] + it.cl[2] || it.y >= it.cl[1] + it.cl[3] || it.x + it.w <= it.cl[0] || it.y + it.h <= it.cl[1])) continue;
     const rot = it.rot ? `rotate(${it.rot}deg)` : '';
     const rad = it.rad || 0;
+    if (it.ink) { const s = document.createElement('div'), o = it.ink.off + it.ink.th; s.className = 'g';
+      Object.assign(s.style, { left: (it.x - o) + 'px', top: (it.y - o) + 'px', width: (it.w + 2 * o) + 'px', height: (it.h + 2 * o) + 'px', borderRadius: (rad ? rad + o : 0) + 'px', zIndex: z, transform: rot, boxShadow: `inset 0 0 0 ${it.ink.th + .5}px ${rgb(it.ink.c)}`, clipPath: clipFor(it, it.x - o, it.y - o, it.w + 2 * o, it.h + 2 * o) });
+      stage.appendChild(s); }
     // contorno (UIStroke Border) desenhado por fora da caixa
     if (it.st && it.st.mode === 'Border' && it.st.t < 1) {
       const s = document.createElement('div');
