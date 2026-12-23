@@ -111,7 +111,7 @@ GameConfig.Powers = {
 		Id = "AuraIniciante",
 		Name = "Aura Iniciante",
 		Rarity = "Comum",
-		Chance = 59.3,
+		Chance = 59.1,
 		KiMultiplier = 1.0,
 		AuraColor = Color3.fromRGB(235, 235, 235),
 		SkillName = "Explosão de Ki",
@@ -242,14 +242,39 @@ GameConfig.Powers = {
 				DamageMultiplier = 4, Radius = 46, Range = 0, Speed = 0, Charge = 0, Push = 0, Duration = 8, TickInterval = 0.5 },
 		} :: { Technique },
 	},
+	{
+		Id = "CeifaLunar",
+		Name = "Ceifa Lunar",
+		Rarity = "Secreto",
+		Chance = 0.2,
+		KiMultiplier = 16.0,
+		AuraColor = Color3.fromRGB(40, 210, 140),
+		SkillName = "Meia-Lua Tripla",
+		SkillCooldown = 4,
+		SkillDamageMultiplier = 15,
+		SkillRadius = 24,
+		SecondaryColor = Color3.fromRGB(205, 225, 235),
+		UltimateName = "Eclipse Crescente",
+		UltimateCooldown = 22,
+		UltimateDamageMultiplier = 42,
+		UltimateLength = 100,
+		UltimateWidth = 12,
+		Projectile = { Charge = 0.9, Speed = 130 },
+		Techniques = {
+			{ Id = "Lanterna", Name = "Lanterna Cadente", Label = "Lanterna", Key = Enum.KeyCode.X, Kind = "Repel", Color = Color3.fromRGB(225, 120, 30), Cooldown = 8,
+				DamageMultiplier = 20, Radius = 17, Range = 50, Speed = 60, Charge = 0.35, Push = 12, Duration = 0, TickInterval = 0 },
+			{ Id = "Colheita", Name = "Domínio: Campo da Colheita", Label = "Domínio", Key = Enum.KeyCode.G, Kind = "Domain", Color = Color3.fromRGB(20, 130, 95), Cooldown = 60,
+				DamageMultiplier = 4, Radius = 46, Range = 0, Speed = 0, Charge = 0, Push = 0, Duration = 8, TickInterval = 0.5 },
+		} :: { Technique },
+	},
 } :: { Power }
 
 -- Poder dado a todo jogador novo (precisa existir em Powers).
 GameConfig.DefaultPowerId = "AuraIniciante"
 
 -- Só dentro do Roblox Studio: quem entra no teste já recebe este poder. No jogo publicado não faz nada.
--- Deixe "" para testar como um jogador novo.
-GameConfig.StudioTestPower = "InfinitoCeleste"
+-- Troque por "InfinitoCeleste" para testar o outro poder especial, ou deixe "" para testar como um jogador novo.
+GameConfig.StudioTestPower = "CeifaLunar"
 
 --------------------------------------------------------------------------------
 -- ILHAS (desbloqueadas por Rebirths + Ienes). A primeira é sempre liberada.

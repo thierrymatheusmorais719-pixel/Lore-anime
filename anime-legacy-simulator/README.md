@@ -20,13 +20,13 @@ Sistemas de combate (tudo decidido no servidor):
 - **Boss:**
   - marca um círculo vermelho no chão e, 1,4 s depois, dá uma pancada que empurra quem estiver dentro;
   - abaixo de 50% de vida, fica enfurecido: pega fogo, anda mais rápido e ataca mais vezes.
-- **Poderes Secretos:** "Vazio Celeste" (0,5%) e "Infinito Celeste" (0,2%).
+- **Poderes Secretos:** "Vazio Celeste" (0,5%), "Infinito Celeste" (0,2%) e "Ceifa Lunar" (0,2%).
 
 > **Status:** as 4 partes estão escritas. **Nada disto foi aberto no Roblox Studio ainda.** O código foi
 > conferido fora do Roblox de três jeitos:
 > - o analisador oficial do Luau;
 > - uma checagem de nomes de classes, propriedades e Enums contra o dump oficial da API do Roblox;
-> - mais de 180 checagens (jogo, skins e poder Infinito Celeste), rodando os scripts reais num simulador (veja "Testes fora do Studio").
+> - mais de 240 checagens (jogo, mapa, skins e poderes especiais), rodando os scripts reais num simulador (veja "Testes fora do Studio").
 >
 > As imagens em [`preview/`](preview) foram geradas por esse simulador e desenhadas com three.js. **Não são
 > capturas do Roblox:** a luz, os materiais e o avatar são aproximações. Os personagens aparecem nelas
@@ -68,7 +68,8 @@ ReplicatedStorage
 │   ├── GameConfig               (ModuleScript — Parte 2)
 │   ├── NumberFormat             (ModuleScript — Parte 2)
 │   ├── Vfx                      (ModuleScript — efeitos de todos os poderes)
-│   └── VfxInfinito              (ModuleScript — esferas, véu e domínio do Infinito Celeste)
+│   ├── VfxInfinito              (ModuleScript — esferas, véu e domínio do Infinito Celeste)
+│   └── VfxCeifa                 (ModuleScript — luas, lanterna e domínio da Ceifa Lunar)
 └── Remotes                      (Folder — ver 1.2)
 
 ServerStorage
@@ -184,12 +185,28 @@ piscarem. Os jogadores usam o próprio avatar.
 | G | Domínio: Cosmos Sem Fim | 8 s: inimigos na cúpula não andam nem atacam e levam dano em pulsos |
 
 - Bosses não são puxados nem empurrados, mas o Domínio prende.
-- No **Studio**, quem entra no teste já recebe este poder (`GameConfig.StudioTestPower`; deixe `""` para desligar). No
-  jogo publicado, só pela roleta.
+- Para testar no **Studio**, coloque `GameConfig.StudioTestPower = "InfinitoCeleste"`. No jogo publicado, só pela roleta.
 
 | Véu | Azul | Vermelha | Roxa | Domínio |
 |---|---|---|---|---|
 | ![](preview/inf_1_veu.png) | ![](preview/inf_2_azul.png) | ![](preview/inf_4_explosao.png) | ![](preview/inf_6_roxo.png) | ![](preview/inf_7_dominio.png) |
+
+### 1.7 Poder Ceifa Lunar (Secreto, 0,2%)
+
+Poder original do jogo, com o tema lua e colheita.
+
+| Tecla | Golpe | O que faz |
+|---|---|---|
+| E | Meia-Lua Tripla | três luas crescentes cortam tudo em volta |
+| X | Lanterna Cadente | lanterna de papel que voa em arco, cai e abre uma florada de fogo |
+| R | Eclipse Crescente | uma lua crescente gigante atravessa 100 studs e abre uma fenda no chão |
+| G | Domínio: Campo da Colheita | 8 s: inimigos na cúpula não andam nem atacam e levam dano em pulsos |
+
+- No **Studio**, quem entra no teste já recebe este poder (`GameConfig.StudioTestPower`; deixe `""` para desligar).
+
+| Meia-Lua | Lanterna | Florada | Eclipse | Domínio |
+|---|---|---|---|---|
+| ![](preview/cei_1_meialua.png) | ![](preview/cei_2_lanterna.png) | ![](preview/cei_3_florada.png) | ![](preview/cei_4_eclipse.png) | ![](preview/cei_5_dominio.png) |
 
 ---
 
@@ -427,6 +444,7 @@ Ferramentas em [`tools/`](tools):
   do mapa, SceneryLod e SceneryLife (dragão, roda d'água, clima).
 - `python3 tools/run_sim.py <luau> tools/sim_infinito.luau`: véu, atração, repulsão, singularidade, domínio, recargas e
   pedidos inválidos.
+- `python3 tools/run_sim.py <luau> tools/sim_ceifa.luau`: os quatro golpes da Ceifa Lunar, recargas, pedidos inválidos e limpeza dos efeitos.
 - `python3 tools/place/build_place.py <luau> <rojo>`: refaz o `AnimeLegacySimulator.rbxl` com o
   [Rojo](https://rojo.space) e confere se os scripts e o mapa dentro dele são os mesmos de `src/`. Rode depois de
   mudar qualquer script.

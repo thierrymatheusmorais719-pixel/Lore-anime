@@ -468,7 +468,7 @@ local function exportScene(name)
 						num(acc.X), num(acc.Y), num(acc.Z), num(dsc.LightEmission or 0)))
 				end
 			end
-			local tree = (showcase or name:sub(1, 4) == "inf_") and dsc.Parent and string.find(dsc.Parent.Name, "Tree") -- na vitrine, nada tampa a câmera
+			local tree = (showcase or name:sub(1, 4) == "inf_" or name:sub(1, 4) == "cei_") and dsc.Parent and string.find(dsc.Parent.Name, "Tree") -- na vitrine, nada tampa a câmera
 			if dsc:IsA("BasePart") and (dsc.Transparency or 0) < 1 and (dsc.LocalTransparencyModifier or 0) < 1 and not tree
 				and (name == "mapa" or dsc.Name == "CloudPuff" or dsc.Size.Magnitude > 60 or (dsc.Position - lp.Character.HumanoidRootPart.Position).Magnitude < 260) then -- longe: só o que é grande
 				table.insert(parts, partJson(dsc))
@@ -596,6 +596,9 @@ frames(30)
 local here = lp.Character.HumanoidRootPart.Position
 showcase = true
 for _, p in ipairs(GameConfig.Powers) do
+	if p.Techniques then
+		continue -- os especiais têm cenas próprias (6 e 7)
+	end
 	Vfx.skill(p, here)
 	frames(({ VazioCeleste = 26, InstintoSuperior = 26, ChamaAzul = 20 })[p.Id] or 12)
 	exportScene("skill_" .. p.Id)
@@ -648,6 +651,31 @@ frames(400)
 VfxI.domain("previa", here, Vector3.new(1, 0, 0), 46, 8)
 frames(150)
 exportScene("inf_dominio")
+frames(700)
+
+-- 7) kit da Ceifa Lunar
+local VfxC = require(RS.Modules.VfxCeifa)
+DM.givePower(lp, "CeifaLunar")
+DM.equipPower(lp, "CeifaLunar")
+lp.Character:PivotTo(CFrame.lookAt(here, here + Vector3.new(1, 0, 0)))
+local reaper = GameConfig.getPower("CeifaLunar")
+VfxC.skill(here, reaper.SkillRadius)
+frames(20)
+exportScene("cei_meialua")
+frames(200)
+VfxC.repel(here, Vector3.new(34, 0, 0), 17, 0.35, 60)
+frames(36)
+exportScene("cei_lanterna")
+frames(37)
+exportScene("cei_florada")
+frames(200)
+VfxC.merge(here, Vector3.new(1, 0, 0), 100, 12, 0.9, 130)
+frames(80)
+exportScene("cei_eclipse")
+frames(400)
+VfxC.domain("previa", here, Vector3.new(1, 0, 0), 46, 8)
+frames(170)
+exportScene("cei_dominio")
 frames(700)
 
 -- 4) visão geral das ilhas (sem HUD)

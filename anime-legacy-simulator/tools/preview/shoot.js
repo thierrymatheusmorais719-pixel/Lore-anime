@@ -50,6 +50,11 @@ const shots = [
   ['inf_5_fusao', 'inf_fusao', 'pos=-14,6,-9&look=8,2,1&fov=60&shadow=40', null],
   ['inf_6_roxo', 'inf_roxo', 'pos=4,16,-44&look=44,2,0&fov=66&shadow=110', null],
   ['inf_7_dominio', 'inf_dominio', 'pos=-17,5,5&look=20,9,-1&fov=74&shadow=60', null],
+  ['cei_1_meialua', 'cei_meialua', 'pos=2,16,-38&look=0,2,0&fov=62&shadow=60', null],
+  ['cei_2_lanterna', 'cei_lanterna', 'pos=6,8,-28&look=17,4,0&fov=60&shadow=60', null],
+  ['cei_3_florada', 'cei_florada', 'pos=8,12,-38&look=32,4,0&fov=60&shadow=80', null],
+  ['cei_4_eclipse', 'cei_eclipse', 'pos=4,16,-44&look=44,4,0&fov=66&shadow=110', null],
+  ['cei_5_dominio', 'cei_dominio', 'pos=-22,7,6&look=20,11,-1&fov=74&shadow=60', null],
 ].filter(s => !process.argv[4] || new RegExp(process.argv[4]).test(s[0]));
 (async () => {
   const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });

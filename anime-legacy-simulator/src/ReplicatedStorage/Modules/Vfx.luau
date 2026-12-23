@@ -1353,11 +1353,12 @@ function Vfx.bossRage(pos: Vector3)
 	end
 end
 
--- peças usadas pelos módulos de poderes especiais (VfxInfinito)
+-- peças usadas pelos módulos de poderes especiais (VfxInfinito e VfxCeifa)
 Vfx.kit = {
 	TEX = TEX, GROUND = GROUND, ARC = ARC, tween = tween, seq = seq, visible = visible, solid = solid, anchor = anchor, emitter = emitter, at = at, light = light,
 	beam = beam, flash = flash, streaks = streaks, embers = embers, energy = energy, dust = dust, ring = ring, groundRing = groundRing, bolt = bolt, rocks = rocks,
 	cracks = cracks, around = around, burst = burst, tongue = tongue, cutLine = cutLine, dome = dome, scorch = scorch, halo = halo, randomDir = randomDir, puffs = puffs, sigil = sigil, ink = ink, core = core,
+	slash = slash, blade = blade,
 }
 
 return Vfx

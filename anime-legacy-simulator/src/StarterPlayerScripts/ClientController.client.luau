@@ -21,6 +21,7 @@ local GameConfig = require(Modules:WaitForChild("GameConfig"))
 local NumberFormat = require(Modules:WaitForChild("NumberFormat"))
 local Vfx = require(Modules:WaitForChild("Vfx"))
 local VfxInfinito = require(Modules:WaitForChild("VfxInfinito"))
+local VfxCeifa = require(Modules:WaitForChild("VfxCeifa"))
 local Remotes = ReplicatedStorage:WaitForChild("Remotes")
 
 local player = Players.LocalPlayer
@@ -781,8 +782,10 @@ local function faceTowards(dir: Vector3)
 	end
 end
 
--- golpes do poder Infinito Celeste (os números vêm do GameConfig, iguais aos do servidor)
-local function infinityEffect(who: any, mine: boolean, power: GameConfig.Power, kind: string, pos: Vector3, extra: any)
+-- golpes dos poderes especiais, cada um com o seu módulo de efeitos (os números vêm do GameConfig, iguais aos do servidor)
+local SPECIAL: { [string]: any } = { InfinitoCeleste = VfxInfinito, CeifaLunar = VfxCeifa }
+local function specialEffect(who: any, mine: boolean, power: GameConfig.Power, kind: string, pos: Vector3, extra: any)
+	local fx = SPECIAL[power.Id] or VfxInfinito
 	if kind == "Infinity" and typeof(extra) == "Vector3" then
 		VfxInfinito.barrier(pos, extra, power.InfinityRadius or 8, false)
 	elseif kind == "Pull" and power.Pull then
@@ -797,7 +800,7 @@ local function infinityEffect(who: any, mine: boolean, power: GameConfig.Power, 
 			end)
 		end
 	elseif kind == "Merge" and power.Projectile and typeof(extra) == "Vector3" then
-		VfxInfinito.merge(pos, extra, power.UltimateLength, power.UltimateWidth, power.Projectile.Charge, power.Projectile.Speed)
+		fx.merge(pos, extra, power.UltimateLength, power.UltimateWidth, power.Projectile.Charge, power.Projectile.Speed)
 		if mine then
 			faceTowards(extra)
 			cutIn(power.UltimateName, power.Name, power.SecondaryColor)
@@ -811,19 +814,19 @@ local function infinityEffect(who: any, mine: boolean, power: GameConfig.Power, 
 			end)
 		end
 	elseif kind == "DomainEnd" then
-		VfxInfinito.endDomain(who)
+		fx.endDomain(who)
 	else
 		for _, tech in ipairs(power.Techniques or {}) do
 			if tech.Id == kind and typeof(extra) == "Vector3" then
 				if tech.Kind == "Domain" then
-					VfxInfinito.domain(who, pos, extra, tech.Radius, tech.Duration)
+					fx.domain(who, pos, extra, tech.Radius, tech.Duration)
 					if mine then
 						cutIn(tech.Name, power.Name, tech.Color)
 						playSound("Awaken", 0.9)
 						shake(1.6, 0.8)
 					end
 				else
-					VfxInfinito.repel(pos, extra, tech.Radius, tech.Charge, tech.Speed)
+					fx.repel(pos, extra, tech.Radius, tech.Charge, tech.Speed)
 					if mine then
 						faceTowards(extra)
 						swing()
@@ -853,7 +856,12 @@ PowerEffect.OnClientEvent:Connect(function(who: any, powerId: any, kind: any, po
 			shake(0.25, 0.08)
 		end
 	elseif kind == "Skill" and typeof(pos) == "Vector3" and power then
-		Vfx.skill(power, pos)
+		local special = SPECIAL[power.Id]
+		if special and special.skill then
+			special.skill(pos, power.SkillRadius)
+		else
+			Vfx.skill(power, pos)
+		end
 		if mine then
 			swing()
 			playSound("Skill", 0.7)
@@ -923,7 +931,7 @@ PowerEffect.OnClientEvent:Connect(function(who: any, powerId: any, kind: any, po
 		Vfx.bossRage(pos)
 		shake(1, 0.5)
 	elseif power and type(kind) == "string" and typeof(pos) == "Vector3" then
-		infinityEffect(who, mine, power, kind, pos, extra)
+		specialEffect(who, mine, power, kind, pos, extra)
 	end
 end)
 

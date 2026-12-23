@@ -473,4 +473,8 @@ function VfxInfinito.domain(key: any, center: Vector3, facing: Vector3, radius: 
 	end)
 end
 
+-- também usados pelo VfxCeifa
+VfxInfinito.animate = animate
+VfxInfinito.hideScenery = hideScenery
+
 return VfxInfinito
