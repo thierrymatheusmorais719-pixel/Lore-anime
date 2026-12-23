@@ -317,6 +317,17 @@ do
 	}
 end
 
+NumberRange = { new = function(a, b)
+	return { a, b or a, Min = a, Max = b or a }
+end }
+SIM.classMethods.Sound = SIM.classMethods.Sound or {}
+SIM.classMethods.Sound.Play = SIM.classMethods.Sound.Play or function(self)
+	self.IsPlaying = true
+end
+SIM.classMethods.Sound.Stop = SIM.classMethods.Sound.Stop or function(self)
+	self.IsPlaying = false
+end
+
 -- Exporta partículas (Emit e Rate) e Beams para a prévia em three.js. Aproxima as regras do Roblox: velocidade, espalhamento,
 -- arrasto, aceleração, tamanho/transparência ao longo da vida e curva de Bézier dos Beams.
 do
@@ -424,9 +435,9 @@ do
 						local alpha = 1 - sample(keys(d.Transparency, 0), t)
 						local along = d.Orientation == Enum.ParticleOrientation.VelocityParallel
 						if size > 0.03 and alpha > 0.01 then
-							table.insert(out, string.format('{"k":"p","p":[%s],"s":%s,"sq":%s,"r":%s,"c":[%s],"br":%s,"tex":"%s","le":%s,"z":%s,"v":[%s]}', f(p.X, p.Y, p.Z), f(size),
+							table.insert(out, string.format('{"k":"p","p":[%s],"s":%s,"sq":%s,"r":%s,"c":[%s],"br":%s,"tex":"%s","le":%s,"z":%s,"v":[%s],"fl":%d}', f(p.X, p.Y, p.Z), f(size),
 								f(d.Squash and sample(keys(d.Squash, 0), t) or 0), f(range(d.Rotation, 0) + range(d.RotSpeed, 0) * age), f(c.R, c.G, c.B, alpha), f(d.Brightness or 1), tex(d.Texture),
-								f(d.LightEmission or 0), f(d.ZOffset or 0), along and f(v.X, v.Y, v.Z) or "0,0,0"))
+								f(d.LightEmission or 0), f(d.ZOffset or 0), along and f(v.X, v.Y, v.Z) or "0,0,0", if d.Orientation == Enum.ParticleOrientation.VelocityPerpendicular then 1 else 0))
 						end
 					end
 				end

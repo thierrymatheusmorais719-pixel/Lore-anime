@@ -79,7 +79,7 @@ clouds.Color = Color3.fromRGB(255, 236, 228)
 terrain.WaterColor = SeaConfig.Deep:Lerp(SeaConfig.Mid, 0.45) -- o mesmo azul do mar 3D
 terrain.WaterReflectance = 0.35
 terrain.WaterTransparency = 0.05
-terrain.WaterWaveSize = 0.3 -- perto da costa; em mar aberto as ondas grandes são do OceanClient
+terrain.WaterWaveSize = SeaConfig.Ripple -- perto da costa; em mar aberto as ondas grandes são do OceanClient
 terrain.WaterWaveSpeed = 12
 
 if workspace:GetAttribute("OceanBuilt") ~= true then

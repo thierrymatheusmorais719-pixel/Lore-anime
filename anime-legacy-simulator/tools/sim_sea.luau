@@ -288,6 +288,31 @@ do
 	check(wet == 0, "cais e vagas ficam em água calma (as ondas têm teste próprio: sim_waves.luau)", wet)
 end
 
+-- inimigos dormem longe dos jogadores
+do
+	SIM.teleport(p, V(5000, 3, 5000))
+	SIM.teleport(q, V(5000, 3, 5000))
+	SIM.run(3)
+	local function asleep()
+		local n = 0
+		for _, m in ipairs(workspace.Enemies:GetChildren()) do
+			n += if m.HumanoidRootPart.Anchored then 1 else 0
+		end
+		return n
+	end
+	check(asleep() == #workspace.Enemies:GetChildren(), "sem ninguém por perto todos os inimigos dormem", asleep())
+	SIM.teleport(p, V(0, 3, 0))
+	SIM.run(2)
+	local n, close = asleep(), 0
+	for _, m in ipairs(workspace.Enemies:GetChildren()) do
+		local d = (m.HumanoidRootPart.Position - root(p).Position).Magnitude
+		if d < 225 then
+			close += if m.HumanoidRootPart.Anchored then 100 else 1
+		end
+	end
+	check(n < #workspace.Enemies:GetChildren() and close > 0 and close < 100, "jogador chegou: os de perto acordam", string.format("%d acordados de %d", #workspace.Enemies:GetChildren() - n, #workspace.Enemies:GetChildren()))
+end
+
 --------------------------------------------------------------------------------
 print("BARCOS")
 local dock = sea.Docks.Vila

@@ -26,7 +26,7 @@ Sistemas de combate (tudo decidido no servidor):
 > conferido fora do Roblox de três jeitos:
 > - o analisador oficial do Luau;
 > - uma checagem de nomes de classes, propriedades e Enums contra o dump oficial da API do Roblox;
-> - mais de 530 checagens (jogo, mapas, mar, barcos, menu ADM, carros, skins e poderes especiais), rodando os scripts reais num simulador (veja "Testes fora do Studio").
+> - 599 checagens (jogo, mapas, mar, barcos, clima, bandidos, menu ADM, carros, skins e poderes especiais), rodando os scripts reais num simulador (veja "Testes fora do Studio").
 >
 > As imagens em [`preview/`](preview) foram geradas por esse simulador e desenhadas com three.js. **Não são
 > capturas do Roblox:** a luz, os materiais e o avatar são aproximações. Os personagens aparecem nelas
@@ -82,9 +82,12 @@ ReplicatedStorage
 │   ├── SeaConfig                (ModuleScript — tamanho do mar, ilhas, inimigos de cada acampamento e cais)
 │   ├── SeaWaves                 (ModuleScript — a conta das ondas: tamanho, direção e calmaria perto da costa)
 │   ├── SeaTerrain               (ModuleScript — relevo das ilhas e "em que ilha estou?")
-│   ├── BoatConfig               (ModuleScript — velocidade, cores e tempos do barco)
+│   ├── FoamTexture              (ModuleScript — desenha a espuma do mar)
+│   ├── WeatherConfig            (ModuleScript — os tempos do clima: chance, duração, chuva, vento e ondas)
+│   ├── BanditPose               (ModuleScript — as poses dos bandidos)
+│   ├── BoatConfig               (ModuleScript — os dois barcos: velocidade, assentos, cores e tempos)
 │   ├── CarMesh                  (ModuleScript — lê as malhas e veste carros e barcos com o modelo 3D)
-│   ├── CarMeshes                (Folder — as malhas: Brisa1, Brisa2, Cometa1, Cometa2, Bigorna1, Bigorna2, Veleiro1, Veleiro2)
+│   ├── CarMeshes                (Folder — as malhas: Brisa1, Brisa2, Cometa1, Cometa2, Bigorna1, Bigorna2, Veleiro1, Veleiro2, Navio1 a Navio4)
 │   ├── VehiclePhysics           (ModuleScript — a física do carro: molas, tração e aderência das 4 rodas)
 │   ├── Vfx                      (ModuleScript — efeitos de todos os poderes)
 │   ├── VfxInfinito              (ModuleScript — esferas, véu e domínio do Infinito Celeste)
@@ -112,6 +115,9 @@ ServerScriptService
 ├── Boats                        (Folder — barcos)
 │   ├── BoatService              (Script — barqueiros, quem pilota, limites e barcos abandonados)
 │   └── BoatFactory              (ModuleScript — monta o barco)
+├── Weather                      (Folder — clima)
+│   ├── WeatherService           (Script — sorteia o tempo, igual para todos)
+│   └── WeatherControl           (ModuleScript — troca o tempo; também usado pelo menu ADM)
 ├── Admin                        (Folder — menu ADM; o cliente não enxerga nada daqui)
 │   ├── AdminConfig              (ModuleScript — quem é administrador)
 │   └── AdminService             (Script — confere a permissão e executa cada pedido)
@@ -119,6 +125,7 @@ ServerScriptService
 ├── Vehicles                     (Folder — só carros; não conhece os poderes)
 │   ├── VehicleService           (Script — vagas, quem dirige, limites e devolução dos carros)
 │   └── VehicleFactory           (ModuleScript — monta o carro peça por peça)
+├── MapDistricts                 (ModuleScript — bairros que enchem a parte nova das 4 ilhas principais)
 ├── MapKit                       (ModuleScript — peças do cenário: casas, pagode, castelo, árvores, lago...)
 ├── MapWonders                   (ModuleScript — marcos gigantes: dragão, raposas, sakura e torii colossais, halo, nuvens)
 ├── MapProps                     (ModuleScript — objetos do cenário: poço, horta, sino, acampamento, casa na árvore...)
@@ -131,7 +138,10 @@ StarterPlayer
     ├── VehicleSkin              (LocalScript — troca o carro ou barco simples pelo modelo 3D quando você chega perto)
     ├── BoatClient               (LocalScript — pilotagem do barco)
     ├── SeaClient                (LocalScript — mapa do mar, nome da ilha ao chegar e clima)
-    ├── OceanClient              (LocalScript — mar com ondas 3D, espuma, borrifo e esteira dos barcos)
+    ├── OceanClient              (LocalScript — mar com ondas 3D, espuma, borrifo)
+    ├── WakeClient               (LocalScript — rastro de espuma em V atrás dos barcos)
+    ├── WeatherClient            (LocalScript — chuva, neve, areia, raios, trovão e vento)
+    ├── BanditMoves              (LocalScript — anima os bandidos e põe a faca na mão deles)
     ├── AdminClient              (LocalScript — painel ADM)
     ├── CityLod                  (LocalScript — esconde os enfeites das quadras longe e troca o clima na cidade)
     └── EnemyFace                (LocalScript — rosto dos inimigos: piscar, olhar em volta, raiva)
@@ -213,6 +223,14 @@ piscarem. Os jogadores usam o próprio avatar.
 | Ninja Renegado | [cabeça](https://www.roblox.com/catalog/83905868917193), [camisa](https://www.roblox.com/catalog/5981949759), [calça](https://www.roblox.com/catalog/5839114155), [cabelo](https://www.roblox.com/catalog/11203098913), [máscara](https://www.roblox.com/catalog/5231192146), [katanas](https://www.roblox.com/catalog/10076288934) |
 | Capitão Espiritual | [cabeça](https://www.roblox.com/catalog/118500795911769), [camisa](https://www.roblox.com/catalog/101613121151124), [calça](https://www.roblox.com/catalog/97080270281766), [cabelo](https://www.roblox.com/catalog/16070013526) |
 | Boss Imperador | [cabeça](https://www.roblox.com/catalog/96378158776724), [camisa](https://www.roblox.com/catalog/12124747023), [calça](https://www.roblox.com/catalog/12124768105), [cabelo](https://www.roblox.com/catalog/14282300628), [coroa](https://www.roblox.com/catalog/14953378270), [capa](https://www.roblox.com/catalog/7550747484) |
+
+**Bandidos e piratas** têm movimentos próprios, feitos por script (`BanditPose` e `BanditMoves`): ginga parado, andar
+sorrateiro, corrida, guarda, golpes com faca ou sabre e o tranco ao apanhar. Os golpes no ar são só visuais e **não
+tiram vida** do jogador.
+
+![](preview/66_bandido.png)
+
+**Desempenho:** inimigo sem nenhum jogador a menos de 270 studs dorme (sem física) e acorda quando alguém chega a 230.
 
 - **Trocar uma roupa:** abra o item no site do Roblox, copie o número do link e cole em `GameConfig.EnemySkins`.
 - **Item que não carregar** é ignorado, com um aviso no Output. Se o catálogo inteiro falhar, o jogo tenta de novo a
@@ -330,8 +348,13 @@ terreno natural. As ilhas novas são abertas a todos; o que segura o jogador é 
 |---|---|---|---|
 | ![](preview/51_naufragio.png) | ![](preview/52_selva.png) | ![](preview/55_pico.png) | ![](preview/57_jardins.png) |
 
-**Barco:** vá até a ponta de qualquer cais, chegue perto da placa **Barcos** e aperte **T**. O barco aparece na vaga ao
-lado; chegue perto dele e aperte **T** para pilotar. Cabem mais 3 amigos.
+**Barcos:** vá até a ponta de qualquer cais e chegue perto da placa **Barcos**. O barco aparece na vaga ao lado; chegue
+perto dele e aperte **T** para pilotar.
+
+| Barco | Tecla na placa | Velocidade (com Shift) | Lugares |
+|---|---|---|---|
+| Vento Norte (veleiro) | T | 120 (190) studs/s | 4 |
+| Corvo do Mar (navio pirata) | G | 105 (170) studs/s | 8, um deles na gávea |
 
 | Tecla | Ação |
 |---|---|
@@ -343,6 +366,8 @@ lado; chegue perto dele e aperte **T** para pilotar. Cabem mais 3 amigos.
 
 - As ilhas novas são erguidas **ao dar Play**, em alguns segundos: antes disso elas não aparecem no Studio.
 - Chegar de barco numa ilha principal bloqueada é permitido, mas lá não dá para lutar nem ganhar o bônus até liberá-la.
+- **Tamanho das ilhas:** `SeaConfig.Grow` muda todas as 8 ilhas novas de uma vez (1 = tamanho antigo, 1.5 = agora). As 4
+  principais usam o `Radius` de cada ilha em `GameConfig`.
 - Para mover ou mudar uma ilha, edite `SeaConfig`. Para esculpir à mão, dê Play, copie o terreno e a pasta `Sea`
   para o jogo parado e crie em `Workspace` o atributo `SeaTerrainBuilt = true`.
 - **Desempenho:** a mais de 2.000 studs os enfeites de uma ilha saem da sua tela e sobra o relevo; ao chegar perto, voltam.
@@ -352,12 +377,27 @@ calma. Todos os jogadores veem a mesma onda no mesmo lugar, e o barco acompanha 
 
 ![](preview/63_ondas.png)
 
+**Rastro:** o barco em movimento deixa um V de espuma que abre, acompanha as ondas e some aos poucos.
+**Cor da água:** `Deep`, `Mid` e `Pond` em `SeaConfig` mudam o mar, os lagos e as fontes.
+
 - Para mudar o tamanho, edite `Height` e `Length` no começo de `ReplicatedStorage > Modules > SeaWaves`.
 - As ondas 3D precisam de **Allow Mesh / Image APIs** (Experience Settings > Security) no jogo publicado. Sem isso, o
   jogo usa a água normal do Roblox com a ondulação mais forte.
 - **Desempenho:** a malha muda no máximo 30 vezes por segundo, só em volta da câmera, e menos vezes em aparelhos lentos.
 
-### 1.10 Menu ADM
+### 1.10 Clima
+
+![](preview/67_tempestade.png)
+
+O servidor sorteia o tempo, igual para todos: Sol, Nublado, Chuva, Tempestade ou Neblina.
+
+- A chuva não cai debaixo de telhado, e lá dentro o som fica abafado.
+- No Pico Branco a chuva vira neve; nas Dunas vira vento de areia.
+- Na tempestade há raios, trovão atrasado pela distância, vento forte e ondas 60% maiores.
+- Chance, duração e força de cada tempo ficam em `WeatherConfig`. Para desligar o clima, use `Enabled = false`.
+- O administrador troca o tempo no menu ADM, aba **Servidor**.
+
+### 1.11 Menu ADM
 
 ![](preview/70_adm_jogador.png)
 
@@ -366,7 +406,7 @@ Abra com o botão **ADM** ou a tecla **P**. Escolha o jogador com as setas do to
 - **Jogador:** dar Ki e Ienes (aceita `10k`, `2,5M`, `1B`), definir Rebirths, velocidade, pulo, curar, liberar ilhas, ir até, trazer e expulsar (pede dois toques).
 - **Poderes:** dar e equipar qualquer poder, ou todos.
 - **Viajar:** as 13 ilhas e mapas.
-- **Servidor:** aviso para todos (passa pelo filtro de texto do Roblox), derrotar todos os inimigos e voar.
+- **Servidor:** aviso para todos (passa pelo filtro de texto do Roblox), derrotar todos os inimigos, voar e trocar o clima.
 
 **Quem é administrador:** o dono do jogo, sempre. Em jogo de grupo, quem tem cargo 254 ou 255. No teste do Studio, todos.
 Para dar o menu a um amigo, coloque o UserId dele em `ServerScriptService > Admin > AdminConfig` (o número do link do perfil).
@@ -612,14 +652,16 @@ Ferramentas em [`tools/`](tools):
   pedidos inválidos.
 - `python3 tools/run_sim.py <luau> tools/sim_city.luau`: cidade (pastas, peças presas, ruas livres), portões, física dos carros, quem dirige e CityLod
 - `python3 tools/run_sim.py <luau> tools/sim_waves.luau`: tamanho das ondas, malha do mar, barco andando e parado
-  sobre as ondas (o convés tem de ficar seco) e nado em mar aberto.
+  sobre as ondas (o convés tem de ficar seco), rastro de espuma, tempestade e nado em mar aberto.
+- `python3 tools/run_sim.py <luau> tools/sim_weather.luau`: sorteio do clima, chuva e telhados, neve, areia, raios, e as
+  poses dos bandidos.
 - `python3 tools/run_sim.py <luau> tools/sim_sea.luau`: terreno, ilhas, caminhos dos cais, vagas e saída dos barcos,
-  pilotagem (com motores **simplificados**), ilha bloqueada, elevador e o menu ADM (permissões, valores inválidos e botões).
+  pilotagem (com motores **simplificados**), ilha bloqueada, elevador, inimigos que dormem longe e o menu ADM (permissões, valores inválidos e botões).
 - `python3 tools/run_sim.py <luau> tools/sim_ceifa.luau`: os quatro golpes da Ceifa Lunar, recargas, pedidos inválidos e limpeza dos efeitos.
 - `python3 tools/place/build_place.py <luau> <rojo>`: refaz o `AnimeLegacySimulator.rbxl` com o
   [Rojo](https://rojo.space) e confere se os scripts e o mapa dentro dele são os mesmos de `src/`. Rode depois de
   mudar qualquer script.
-- `CENA=cidade` ou `CENA=mar` antes do comando abaixo exporta só a cidade ou só o mar.
+- `CENA=cidade`, `mar`, `ondas`, `tempestade` ou `bandido` antes do comando abaixo exporta só aquela cena.
 - `REUSAR=1` antes do comando abaixo tira fotos sem exportar as cenas de novo.
 - `python3 tools/preview/make_preview.py <luau> <node_modules>`: gera as imagens de `preview/`. Precisa de
   three.js, das fontes do @fontsource e do Playwright.

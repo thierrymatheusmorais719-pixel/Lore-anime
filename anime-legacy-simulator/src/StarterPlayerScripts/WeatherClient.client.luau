@@ -223,12 +223,11 @@ end
 --------------------------------------------------------------------------------
 -- TROCA DE TEMPO
 --------------------------------------------------------------------------------
-local calmWave = workspace.Terrain.WaterWaveSize
 local function change(slow: boolean)
 	weather = WeatherConfig.get(workspace:GetAttribute("Weather"))
 	Scenery.setWeather(weather, if slow then 10 else 0.5)
 	workspace.GlobalWind = WeatherConfig.wind(weather.Wind)
-	TweenService:Create(workspace.Terrain, TweenInfo.new(if slow then 20 else 1), { WaterWaveSize = math.min(1, calmWave * weather.Waves ^ 2) }):Play()
+	TweenService:Create(workspace.Terrain, TweenInfo.new(if slow then 20 else 1), { WaterWaveSize = math.min(1, SeaConfig.Ripple * weather.Waves ^ 2) }):Play()
 end
 workspace:GetAttributeChangedSignal("Weather"):Connect(function()
 	change(true)
@@ -285,7 +284,7 @@ RunService.Heartbeat:Connect(function(dt: number)
 				local hit = workspace:Raycast(ground + V(0, 90, 0), V(0, -88, 0), cast)
 				c.open = hit == nil
 				local rate = if c.open then fall * LIGHT else 0
-				c.rain.Rate = if snowing or sandy then 0 else rate * 95
+				c.rain.Rate = if snowing or sandy then 0 else rate * 160
 				c.rain.Acceleration = lean * 2.4
 				c.snow.Rate = if snowing then rate * 34 else 0
 				c.snow.Acceleration = wind * 0.5

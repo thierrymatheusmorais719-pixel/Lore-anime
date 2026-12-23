@@ -30,7 +30,12 @@ def textures():
             Image.open(io.BytesIO(urllib.request.urlopen(TRACKER + name + ".dds", timeout=30).read())).convert("RGBA").save(png)
 
 def export(luau):
-    proc = subprocess.run([sys.executable, os.path.join(HERE, "..", "run_sim.py"), luau, os.path.join(HERE, {"cidade": "export_city.luau", "mar": "export_sea.luau", "ondas": "export_waves.luau", "bandido": "export_bandit.luau"}.get(os.environ.get("CENA"), "export_game.luau"))],
+    scene = os.path.join(HERE, {"cidade": "export_city.luau", "mar": "export_sea.luau", "ondas": "export_waves.luau", "bandido": "export_bandit.luau"}.get(os.environ.get("CENA"), "export_game.luau"))
+    if os.environ.get("CENA") == "tempestade":
+        code = open(os.path.join(HERE, "export_waves.luau"), encoding="utf-8").read()
+        scene = os.path.join(DATA, "_tempestade.luau")
+        open(scene, "w", encoding="utf-8").write("TEMPO = 'Tempestade'\n" + code)
+    proc = subprocess.run([sys.executable, os.path.join(HERE, "..", "run_sim.py"), luau, scene],
                           capture_output=True, text=True)
     scenes = 0
     for line in proc.stdout.splitlines():

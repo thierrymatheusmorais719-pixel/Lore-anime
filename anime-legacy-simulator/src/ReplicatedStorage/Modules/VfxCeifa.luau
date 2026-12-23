@@ -41,28 +41,9 @@ local function sparks(pos: Vector3, color: Color3, count: number, speed: number)
 		Transparency = kit.seq(0, 0, 0.8, 0.1, 1, 1), Brightness = 4 }):Emit(count)
 end
 
--- pedaços do chão arremessados: sobem, giram e caem
+-- pedaços do chão arremessados: voam, quicam e param (Vfx.debris)
 local function debris(ground: Vector3, radius: number, count: number, force: number)
-	local chunks: { any } = {}
-	for i = 1, count do
-		local a = (i + math.random()) / count * math.pi * 2
-		local out = Vector3.new(math.cos(a), 0, math.sin(a))
-		local size = 0.35 + math.random() ^ 2 * 1.7
-		local from = ground + out * radius * math.random() * 0.6
-		local part = kit.solid(Enum.PartType.Block, Enum.Material.Slate, Color3.fromRGB(74, 64, 60):Lerp(SOOT, math.random() * 0.5), Vector3.new(size, size * 0.7, size * 1.2), CFrame.new(from), 1.5)
-		table.insert(chunks, { part, from, out * force * (0.3 + math.random() * 0.7) + Vector3.new(0, force * (0.7 + math.random() * 0.8), 0), math.random() * 12 - 6 })
-	end
-	task.spawn(function()
-		VfxInfinito.animate(1.35, function(t)
-			local time = t * 1.35
-			for _, c in ipairs(chunks) do
-				local p = c[2] + c[3] * time + Vector3.new(0, -38 * time * time, 0)
-				if p.Y > ground.Y - 2 then
-					c[1].CFrame = CFrame.new(p) * CFrame.Angles(c[4] * time, c[4] * time * 0.7, 0)
-				end
-			end
-		end)
-	end)
+	kit.debris(ground, radius, count, force, 1.3)
 end
 
 -- corte aberto no chão: terra queimada nas bordas e brasa no fundo, que esfria aos poucos

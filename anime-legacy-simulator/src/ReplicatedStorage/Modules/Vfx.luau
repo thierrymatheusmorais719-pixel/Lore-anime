@@ -26,6 +26,13 @@ local TEX = {
 
 local folder: Folder
 
+type Soil = { color: Color3, material: Enum.Material }
+local cooling: (hot: Color3, color: Color3) -> ColorSequence
+local soil: (ground: Vector3) -> Soil
+local smoke: (a: Attachment, spread: number, size: number, count: number, life: number, color: Color3) -> ()
+local sparks: (pos: Vector3, color: Color3, count: number, speed: number) -> ()
+local debris: (ground: Vector3, radius: number, count: number, force: number, size: number) -> ()
+
 --------------------------------------------------------------------------------
 -- PEÇAS BÁSICAS
 --------------------------------------------------------------------------------
@@ -87,10 +94,10 @@ local function vivid(color: Color3): Color3
 	return Color3.fromHSV(h, math.clamp(sat * 1.5, 0.42, 1), math.min(1, v))
 end
 
--- contorno escuro da mesma cor (traço de anime): faz o efeito aparecer contra o céu e a grama claros
+-- halo da mesma cor, um pouco mais fundo: a luz se desfaz para os lados, sem traço de desenho
 local function ink(color: Color3): Color3
 	local h, sat, v = color:ToHSV()
-	return Color3.fromHSV(h, math.min(1, sat * 1.3 + 0.1), v * 0.42)
+	return Color3.fromHSV(h, math.min(1, sat * 1.15), v * 0.86)
 end
 
 -- miolo quente: quase branco, mas ainda com a cor do poder
@@ -174,11 +181,110 @@ local function streaks(pos: Vector3, color: Color3, count: number, speed: number
 		Orientation = Enum.ParticleOrientation.VelocityParallel, Brightness = 3 }):Emit(count)
 end
 
+--------------------------------------------------------------------------------
+-- MATÉRIA: o que dá peso ao golpe. O chão do lugar decide a cor da poeira e dos destroços.
+--------------------------------------------------------------------------------
+-- brilho que esfria: branco quente -> cor do poder -> quase apagado
+function cooling(hot: Color3, color: Color3): ColorSequence
+	return ColorSequence.new({ ColorSequenceKeypoint.new(0, hot:Lerp(WHITE, 0.75)), ColorSequenceKeypoint.new(0.22, hot:Lerp(color, 0.35)), ColorSequenceKeypoint.new(0.6, color),
+		ColorSequenceKeypoint.new(1, color:Lerp(BLACK, 0.72)) })
+end
+
+function soil(ground: Vector3): Soil
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Exclude
+	params.FilterDescendantsInstances = { folder, workspace:FindFirstChild("Enemies") or folder }
+	local hit = workspace:Raycast(ground + Vector3.new(0, 1.2, 0), Vector3.new(0, -8, 0), params)
+	if hit and hit.Instance.Parent and hit.Instance.Parent:FindFirstChildOfClass("Humanoid") then
+		hit = nil -- é o pé de um jogador
+	end
+	local color, material = Color3.fromRGB(112, 94, 78), Enum.Material.Slate
+	if hit then
+		if hit.Instance:IsA("Terrain") then
+			local ok, found = pcall(function()
+				return workspace.Terrain:GetMaterialColor(hit.Material)
+			end)
+			color = if ok then found else color
+		elseif hit.Instance:IsA("BasePart") then
+			color = hit.Instance.Color
+		end
+		material = if hit.Material == Enum.Material.Grass or hit.Material == Enum.Material.Water then Enum.Material.Ground else hit.Material
+		if hit.Material == Enum.Material.Grass then
+			color = Color3.fromRGB(104, 78, 54):Lerp(color, 0.15) -- embaixo da grama é terra
+		end
+	end
+	return { color = color, material = material }
+end
+
+function smoke(a: Attachment, spread: number, size: number, count: number, life: number, color: Color3)
+	emitter(a, TEX.smoke, color, { Color = ColorSequence.new(color:Lerp(BLACK, 0.35), color:Lerp(WHITE, 0.25)), Lifetime = NumberRange.new(life * 0.55, life), Speed = NumberRange.new(spread * 0.5, spread * 2.6), Drag = 3.4,
+		SpreadAngle = Vector2.new(82, 180), EmissionDirection = Enum.NormalId.Top, Acceleration = Vector3.new(0, 4.5, 0), Size = seq(0, size * 0.4, 0.25, size * 1.3, 1, size * 2.7), RotSpeed = NumberRange.new(-32, 32),
+		Transparency = seq(0, 0.3, 0.2, 0.42, 0.6, 0.72, 1, 1), LightEmission = 0, LightInfluence = 1, WindAffectsDrag = true }):Emit(count)
+end
+
+-- faíscas: riscos finos que voam rápido, perdem força e caem
+function sparks(pos: Vector3, color: Color3, count: number, speed: number)
+	local a = at(anchor(CFrame.new(pos), 1.5))
+	emitter(a, TEX.glow, color, { Color = cooling(color, color), Lifetime = NumberRange.new(0.25, 0.95), Speed = NumberRange.new(speed * 0.25, speed), Drag = 2, Acceleration = Vector3.new(0, -70, 0),
+		Size = seq(0, 0.4, 1, 0), Squash = seq(0, 3, 1, 3), Rotation = NumberRange.new(0), Orientation = Enum.ParticleOrientation.VelocityParallel, LightEmission = 1,
+		Transparency = seq(0, 0, 0.8, 0.1, 1, 1), Brightness = 5 }):Emit(count)
+end
+
+-- destroços: voam, giram, quicam no chão, param e somem. No máximo 90 ao mesmo tempo.
+type Chunk = { part: BasePart, p: Vector3, v: Vector3, spin: Vector3, turn: CFrame, floor: number, born: number, half: number }
+local chunks: { Chunk } = {}
+local flying = false
+local function fly()
+	flying = true
+	while #chunks > 0 do
+		local dt = math.min(task.wait(), 0.05)
+		local now = os.clock()
+		for i = #chunks, 1, -1 do
+			local c = chunks[i]
+			local age = now - c.born
+			if age > 2.6 or not c.part.Parent then
+				c.part:Destroy()
+				chunks[i] = chunks[#chunks]
+				chunks[#chunks] = nil
+				continue
+			end
+			if c.v.Magnitude > 0.4 then
+				c.v += Vector3.new(0, -95 * dt, 0)
+				c.p += c.v * dt
+				c.turn *= CFrame.Angles(c.spin.X * dt, c.spin.Y * dt, c.spin.Z * dt)
+				if c.p.Y < c.floor + c.half and c.v.Y < 0 then
+					c.p = Vector3.new(c.p.X, c.floor + c.half, c.p.Z)
+					c.v = if c.v.Y < -9 then c.v * Vector3.new(0.55, -0.32, 0.55) else Vector3.zero
+					c.spin *= 0.5
+				end
+			end
+			-- no fim afunda na terra
+			c.part.CFrame = CFrame.new(c.p - Vector3.new(0, math.max(0, age - 2) * 2.6 * c.half, 0)) * c.turn
+		end
+	end
+	flying = false
+end
+function debris(ground: Vector3, radius: number, count: number, force: number, size: number)
+	local floor = soil(ground)
+	for i = 1, math.min(count, 90 - #chunks) do
+		local a = (i + math.random()) / count * math.pi * 2
+		local out = Vector3.new(math.cos(a), 0, math.sin(a))
+		local s = math.clamp(size * (0.35 + math.random() ^ 2 * 1.2), 0.2, 2.4)
+		local part = solid(Enum.PartType.Block, floor.material, floor.color:Lerp(BLACK, 0.1 + math.random() * 0.35), Vector3.new(s * 1.2, s * 0.8, s * (0.6 + math.random() * 0.6)), CFrame.new(ground), 3)
+		table.insert(chunks, { part = part, p = ground + out * radius * math.random() * 0.7 + Vector3.new(0, 0.5, 0), v = out * force * (0.25 + math.random() * 0.8) + Vector3.new(0, force * (0.7 + math.random() * 1.1), 0),
+			spin = Vector3.new(math.random() - 0.5, math.random() - 0.5, math.random() - 0.5) * 26, turn = CFrame.Angles(math.random() * 6, math.random() * 6, 0), floor = ground.Y, born = os.clock(), half = s * 0.4 })
+	end
+	if not flying and #chunks > 0 then
+		task.spawn(fly)
+	end
+end
+
 -- Brasas: pontinhos que caem e apagam
 local function embers(pos: Vector3, color: Color3, count: number, speed: number, up: number)
-	local a = at(anchor(CFrame.new(pos), 2.2))
-	emitter(a, TEX.star, color, { Lifetime = NumberRange.new(0.7, 1.6), Speed = NumberRange.new(speed * 0.3, speed), Drag = 2.5, Acceleration = Vector3.new(0, up, 0),
-		Size = seq(0, 0.7, 0.6, 0.45, 1, 0), RotSpeed = NumberRange.new(-180, 180), Transparency = seq(0, 0, 1, 0.4), Brightness = 3 }):Emit(count)
+	local a = at(anchor(CFrame.new(pos), 2.6))
+	emitter(a, TEX.glow, color, { Color = cooling(color, color), Lifetime = NumberRange.new(0.6, 2.1), Speed = NumberRange.new(speed * 0.2, speed), Drag = 2.2, Acceleration = Vector3.new(0, up, 0),
+		Size = seq(0, 0.42, 0.5, 0.26, 1, 0), Transparency = seq(0, 0, 0.35, 0.1, 0.45, 0.6, 0.55, 0.1, 0.75, 0.55, 0.85, 0.2, 1, 1), LightEmission = 1, Brightness = 4,
+		WindAffectsDrag = true }):Emit(count)
 end
 
 -- Labaredas/energia rodopiando
@@ -192,10 +298,14 @@ end
 
 -- Poeira que se espalha rente ao chão
 local function dust(ground: Vector3, radius: number, color: Color3)
-	local a = at(anchor(CFrame.new(ground + Vector3.new(0, 1, 0)), 2.6))
-	emitter(a, TEX.smoke, color, { Lifetime = NumberRange.new(0.8, 1.6), Speed = NumberRange.new(radius * 0.8, radius * 2.2), Drag = 3.5, SpreadAngle = Vector2.new(0, 180),
-		EmissionDirection = Enum.NormalId.Front, Acceleration = Vector3.new(0, 3, 0), Size = seq(0, radius * 0.15, 1, radius * 0.55),
-		RotSpeed = NumberRange.new(-40, 40), Transparency = seq(0, 0.2, 0.4, 0.5, 1, 1), LightEmission = 0.1, LightInfluence = 0.6 }):Emit(math.floor(12 + radius))
+	local a = at(anchor(CFrame.new(ground + Vector3.new(0, 0.8, 0)), 3.1))
+	local tint = soil(ground).color:Lerp(color, 0.55)
+	-- duas camadas: a baixa corre rente ao chão, a alta fica flutuando e recebe a luz do cenário
+	for order, layer in ipairs({ { 1.1, 2.4, 0.5, 1.3, 2 }, { 0.5, 1.2, 0.85, 3, 5 } }) do
+		emitter(a, TEX.smoke, tint:Lerp(WHITE, 0.08 * order), { Lifetime = NumberRange.new(layer[4] * 0.6, layer[4]), Speed = NumberRange.new(radius * layer[1], radius * layer[2]), Drag = 3.4, SpreadAngle = Vector2.new(6 * order, 180),
+			EmissionDirection = Enum.NormalId.Front, Acceleration = Vector3.new(0, layer[5], 0), Size = seq(0, radius * 0.1, 0.3, radius * 0.5 * layer[3], 1, radius * layer[3]),
+			RotSpeed = NumberRange.new(-28, 28), Transparency = seq(0, 0.35, 0.3, 0.6, 1, 1), LightEmission = 0, LightInfluence = 1, WindAffectsDrag = true }):Emit(math.floor(9 + radius * 0.8))
+	end
 end
 
 -- Anel fino de energia: 4 arcos de Beam que crescem juntos. `plane` define a inclinação (padrão: deitado no chão)
@@ -212,7 +322,7 @@ local function ring(center: CFrame, color: Color3, from: number, to: number, tim
 		table.insert(atts, a)
 	end
 	for i = 1, 4 do
-		for order, layer in ipairs({ { width * 3.4, color, 0.72 }, { width * 1.9, ink(color), 0.2 }, { width * 1.3, color, 0 }, { width * 0.4, core(color), 0 } }) do
+		for order, layer in ipairs({ { width * 3.4, color, 0.88 }, { width * 1.9, ink(color), 0.76 }, { width * 1.3, color, 0 }, { width * 0.4, core(color), 0 } }) do
 			local w = layer[1] :: number
 			local b = beam(host, atts[i], atts[i % 4 + 1], ColorSequence.new(layer[2] :: Color3), w, w, NumberSequence.new(layer[3] :: number))
 			b.ZOffset = order * 0.15
@@ -239,7 +349,7 @@ local function slash(cf: CFrame, color: Color3, radius: number, width: number, t
 	end
 	local a, m, b = point(-HALF), point(0), point(HALF)
 	local curve = radius * 4 / 3 * math.tan(HALF / 4)
-	for order, layer in ipairs({ { width * 2.6, color, 0.72 }, { width * 1.75, ink(color), 0.15 }, { width * 1.25, color, 0 }, { width * 0.5, core(color), 0 } }) do
+	for order, layer in ipairs({ { width * 2.6, color, 0.88 }, { width * 1.75, ink(color), 0.76 }, { width * 1.25, color, 0 }, { width * 0.5, core(color), 0 } }) do
 		local w, alpha = layer[1] :: number, NumberSequence.new(layer[3] :: number)
 		local c = ColorSequence.new(layer[2] :: Color3)
 		for i, s in ipairs({ beam(host, a, m, c, 0, 0, alpha), beam(host, m, b, c, 0, 0, alpha) }) do
@@ -271,7 +381,7 @@ local function bolt(from: Vector3, to: Vector3, color: Color3, width: number, li
 			end
 		end
 		local nextAtt = at(host, p - from)
-		for order, layer in ipairs({ { width * 5.5, color, 0.75 }, { width * 2.9, ink(color), 0.2 }, { width * 2, color, 0 }, { width * 0.75, core(color), 0 } }) do
+		for order, layer in ipairs({ { width * 5.5, color, 0.88 }, { width * 2.9, ink(color), 0.76 }, { width * 2, color, 0 }, { width * 0.75, core(color), 0 } }) do
 			local w = layer[1] :: number
 			local b = beam(host, last, nextAtt, ColorSequence.new(layer[2] :: Color3), w, w, NumberSequence.new(layer[3] :: number))
 			b.Segments = 1
@@ -284,31 +394,44 @@ end
 
 -- Pedras arrancadas do chão, em círculo
 local function rocks(ground: Vector3, radius: number, count: number, size: number)
-	for i = 1, count do
-		local a = (i + math.random() * 0.6) / count * math.pi * 2
-		local s = size * (0.6 + math.random() * 0.9)
-		local spot = ground + Vector3.new(math.cos(a), 0, math.sin(a)) * radius * (0.85 + math.random() * 0.3)
-		local lean = CFrame.new(spot) * CFrame.Angles(0, -a, 0) * CFrame.Angles(0, 0, -0.5 - math.random() * 0.5) * CFrame.Angles(math.random(), math.random() * 3, 0)
-		local rock = solid(Enum.PartType.Block, Enum.Material.Slate, Color3.fromRGB(95, 85, 80), Vector3.new(s, s * 1.5, s * 0.9), lean - Vector3.new(0, s * 1.5, 0), 1.9)
-		tween(rock, 0.18, { CFrame = lean }, Enum.EasingStyle.Back)
-		task.delay(1.2, function()
-			tween(rock, 0.5, { CFrame = lean - Vector3.new(0, s * 2, 0) }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+	local floor = soil(ground)
+	for i = 1, math.ceil(count * 0.6) do
+		local a = (i + math.random() * 0.8) / math.ceil(count * 0.6) * math.pi * 2
+		local s = size * (0.45 + math.random() ^ 2 * 1.3)
+		local spot = ground + Vector3.new(math.cos(a), 0, math.sin(a)) * radius * (0.8 + math.random() * 0.4)
+		local lean = CFrame.new(spot) * CFrame.Angles(0, -a, 0) * CFrame.Angles(0, 0, -0.35 - math.random() * 0.6) * CFrame.Angles(math.random() * 0.6, math.random() * 3, 0)
+		local rock = solid(Enum.PartType.Block, floor.material, floor.color:Lerp(BLACK, 0.15 + math.random() * 0.25), Vector3.new(s * 1.5, s * 1.1, s * (0.5 + math.random() * 0.5)), lean - Vector3.new(0, s * 1.5, 0), 3.1)
+		tween(rock, 0.14 + math.random() * 0.1, { CFrame = lean }, Enum.EasingStyle.Quart)
+		task.delay(2.1 + math.random() * 0.3, function()
+			tween(rock, 0.6, { CFrame = lean - Vector3.new(0, s * 2, 0) }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
 		end)
 	end
+	debris(ground, radius, math.ceil(count * 0.7), 14 + size * 9, size * 0.42)
 end
 
 -- Rachaduras brilhantes no chão
 local function cracks(ground: Vector3, radius: number, color: Color3, count: number, life: number)
+	local burnt = soil(ground).color:Lerp(BLACK, 0.72)
 	for i = 1, count do
-		local a = (i + math.random() * 0.5) / count * math.pi * 2
-		local p = ground + Vector3.new(0, 0.25, 0)
-		for step = 1, 3 do
-			a += (math.random() - 0.5) * 0.9
-			local len = radius / 3 * (0.8 + math.random() * 0.4)
+		local a = (i + math.random() * 0.7) / count * math.pi * 2
+		local p = ground + Vector3.new(0, 0.12, 0)
+		local reach = 0.6 + math.random() * 0.6
+		for step = 1, 5 do
+			a += (math.random() - 0.5) * 1.1
+			local len = radius / 5 * reach * (0.7 + math.random() * 0.6)
 			local q = p + Vector3.new(math.cos(a), 0, math.sin(a)) * len
-			local w = 0.7 - step * 0.17
-			local c = solid(Enum.PartType.Block, Enum.Material.Neon, color, Vector3.new(w, 0.12, len), CFrame.lookAt((p + q) / 2, q), life + 0.1)
-			tween(c, life, { Size = Vector3.new(0, 0.12, len) }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+			local w = 0.62 - step * 0.1
+			local spot = CFrame.lookAt((p + q) / 2, q)
+			-- fenda escura com o calor no fundo, que esfria aos poucos
+			local gap = solid(Enum.PartType.Block, Enum.Material.Slate, burnt, Vector3.new(w * 2.1, 0.08, len * 1.08), spot, life + 1.3)
+			local heat = solid(Enum.PartType.Block, Enum.Material.Neon, core(color), Vector3.new(w * 0.8, 0.14, len * 1.04), spot, life + 0.1)
+			tween(heat, life * 0.35, { Color = color })
+			task.delay(life * 0.35, function()
+				tween(heat, life * 0.6, { Color = color:Lerp(BLACK, 0.75), Size = Vector3.new(0.02, 0.14, len) })
+			end)
+			task.delay(life + 0.6, function()
+				tween(gap, 0.7, { Transparency = 1 })
+			end)
 			p = q
 		end
 	end
@@ -344,48 +467,52 @@ end
 -- Explosão de pontas: triângulos de luz que saltam do centro. `low` = altura mínima da direção (-1 = todos os lados)
 local function burst(pos: Vector3, color: Color3, count: number, length: number, width: number, time: number, low: number)
 	local host = anchor(CFrame.new(pos), time + 0.1)
-	local center = at(host)
 	for i = 1, count do
 		local a = (i + math.random() * 0.8) / count * math.pi * 2
 		local y = low + (1 - low) * math.random()
 		local flat = math.sqrt(math.max(0, 1 - y * y))
 		local dir = Vector3.new(math.cos(a) * flat, y, math.sin(a) * flat)
-		local len = length * (0.55 + math.random() * 0.65)
-		local tip = at(host, dir * len * 0.1)
-		tween(tip, time * 0.35, { Position = dir * len }, Enum.EasingStyle.Quart)
-		for order, layer in ipairs({ { 1.45, ink(color), 0.2 }, { 1, color, 0 }, { 0.42, core(color), 0 } }) do
+		local len = length * (0.35 + math.random() ^ 2 * 0.9)
+		local root, tip = at(host, dir * len * 0.04), at(host, dir * len * 0.1)
+		tween(tip, time * 0.3, { Position = dir * len }, Enum.EasingStyle.Quart)
+		tween(root, time, { Position = dir * len * 0.7 }, Enum.EasingStyle.Quad, Enum.EasingDirection.In) -- a luz se solta do centro e apaga
+		for order, layer in ipairs({ { 1.5, color, 0.8 }, { 0.62, color, 0.25 }, { 0.2, core(color), 0 } }) do
 			local w = width * (layer[1] :: number)
-			local b = beam(host, center, tip, ColorSequence.new(layer[2] :: Color3), w, 0, NumberSequence.new(layer[3] :: number))
+			local b = beam(host, root, tip, ColorSequence.new(layer[2] :: Color3), w, 0, NumberSequence.new(layer[3] :: number, 1))
 			b.Segments = 1
 			b.ZOffset = order * 0.1
-			task.delay(time * 0.25, function()
-				tween(b, time * 0.7, { Width0 = 0 })
-			end)
+			b.LightEmission = 0.8
+			tween(b, time * 0.9, { Width0 = 0 }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
 		end
 	end
+	sparks(pos, color, math.ceil(count * 1.6), length * 5)
 end
 
 -- Língua de fogo: nasce no chão, sobe curvada, balança e se solta. `lean` = para onde a ponta tomba
 local function tongue(base: Vector3, height: number, lean: Vector3, color: Color3, hot: Color3, width: number, life: number)
-	local host = anchor(CFrame.new(base - Vector3.new(0, 0.9, 0)), life + 0.1) -- a base fica enterrada, para não aparecer reta
-	local root = at(host)
-	root.CFrame = xAlong(Vector3.zero, Vector3.yAxis)
-	for order, layer in ipairs({ { 1.15, ink(color), 0.15, 1.08 }, { 0.92, color, 0, 0.98 }, { 0.5, color:Lerp(hot, 0.65), 0, 0.68 }, { 0.22, core(hot), 0, 0.4 } }) do
-		local h = height * (layer[4] :: number)
-		local w = width * (layer[1] :: number)
-		local tip = at(host)
-		local peak = Vector3.new(0, h, 0) + lean * (layer[4] :: number)
-		tip.CFrame = xAlong(Vector3.new(0, h * 0.1, 0), lean + Vector3.new(0, height * 0.15, 0))
-		local b = beam(host, root, tip, ColorSequence.new(layer[2] :: Color3), w, 0, NumberSequence.new(layer[3] :: number))
-		b.ZOffset = order * 0.1
-		b.CurveSize0, b.CurveSize1, b.Segments = h * 0.1, lean.Magnitude * 0.2, 10
-		tween(tip, life * 0.35, { Position = peak }, Enum.EasingStyle.Quart)
-		tween(b, life * 0.35, { CurveSize0 = h * 0.55, CurveSize1 = lean.Magnitude * 0.5 }, Enum.EasingStyle.Quart)
-		task.delay(life * 0.45, function()
-			tween(tip, life * 0.55, { Position = peak * 1.25 - lean * 0.5 })
-			tween(b, life * 0.55, { Width0 = 0, CurveSize1 = 0 }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
-		end)
+	local host = anchor(CFrame.new(base), life + 2, Vector3.new(width * 0.5, 0.2, width * 0.5))
+	local rise = height * 2.1
+	local shared = { SpreadAngle = Vector2.new(9, 9), EmissionDirection = Enum.NormalId.Top, Acceleration = lean * 3 + Vector3.new(0, height * 0.6, 0), Drag = 0.8 }
+	local function flame(texture: string, props: { [string]: any }): ParticleEmitter
+		for k, v in pairs(shared) do
+			props[k] = props[k] or v
+		end
+		return emitter(host, texture, color, props)
 	end
+	-- corpo do fogo: nasce branco e quente, ganha a cor do poder e escurece na ponta
+	local body = flame(TEX.smoke, { Color = cooling(hot, color), Rate = 34, Lifetime = NumberRange.new(0.25, 0.5), Speed = NumberRange.new(rise * 0.5, rise), RotSpeed = NumberRange.new(-120, 120),
+		Size = seq(0, width * 0.55, 0.25, width * 1.05, 0.7, width * 0.6, 1, width * 0.1), Transparency = seq(0, 0.35, 0.2, 0.15, 0.7, 0.5, 1, 1), LightEmission = 0.75, Brightness = 2.2 })
+	local licks = flame(TEX.energy, { Color = cooling(hot, color), Rate = 22, Lifetime = NumberRange.new(0.3, 0.6), Speed = NumberRange.new(rise * 0.6, rise * 1.1), RotSpeed = NumberRange.new(-60, 60),
+		Rotation = NumberRange.new(-25, 25), Size = seq(0, width * 0.8, 0.3, width * 1.6, 1, width * 0.3), Transparency = seq(0, 0.2, 0.6, 0.25, 1, 1), LightEmission = 1, Brightness = 5, ZOffset = 0.4 })
+	local soot = flame(TEX.smoke, { Color = ColorSequence.new(Color3.fromRGB(58, 54, 56):Lerp(color, 0.1), Color3.fromRGB(120, 116, 118)), Rate = 5, Lifetime = NumberRange.new(1, 1.8), Speed = NumberRange.new(rise * 0.5, rise * 0.7),
+		RotSpeed = NumberRange.new(-30, 30), Size = seq(0, width * 0.4, 0.3, width * 1.2, 1, width * 2.6), Transparency = seq(0, 1, 0.25, 0.72, 1, 1), LightEmission = 0, LightInfluence = 1, ZOffset = -1, WindAffectsDrag = true })
+	body:Emit(3)
+	licks:Emit(2)
+	task.delay(life * 0.65, function()
+		body.Enabled, licks.Enabled = false, false
+		task.wait(life * 0.2)
+		soot.Enabled = false
+	end)
 end
 
 -- Roda de chamas inclinadas, como um redemoinho
@@ -406,7 +533,7 @@ local function cutLine(center: Vector3, dir: Vector3, length: number, width: num
 	for side = -1, 1, 2 do
 		local tip = at(host, dir * side * length * 0.1)
 		tween(tip, time * 0.25, { Position = dir * side * length / 2 }, Enum.EasingStyle.Quart)
-		for order, layer in ipairs({ { 2.6, ink(color), 0.2 }, { 1.7, color, 0 }, { 0.65, core(color), 0 } }) do
+		for order, layer in ipairs({ { 2.6, ink(color), 0.76 }, { 1.7, color, 0 }, { 0.65, core(color), 0 } }) do
 			local b = beam(host, mid, tip, ColorSequence.new(layer[2] :: Color3), width * (layer[1] :: number), 0, NumberSequence.new(layer[3] :: number))
 			b.Segments = 1
 			b.ZOffset = order * 0.1
@@ -427,7 +554,7 @@ local function blade(from: Vector3, dir: Vector3, distance: number, radius: numb
 	end
 	local a, m, b = point(-HALF), point(0), point(HALF)
 	local curve = radius * 4 / 3 * math.tan(HALF / 4)
-	for order, layer in ipairs({ { 2.6, color, 0.72 }, { 1.55, ink(color), 0.15 }, { 1.1, color, 0 }, { 0.42, core(color), 0 } }) do
+	for order, layer in ipairs({ { 2.6, color, 0.88 }, { 1.55, ink(color), 0.76 }, { 1.1, color, 0 }, { 0.42, core(color), 0 } }) do
 		local w = width * (layer[1] :: number)
 		local alpha, c = NumberSequence.new(layer[3] :: number), ColorSequence.new(layer[2] :: Color3)
 		for i, s in ipairs({ beam(host, a, m, c, 0, 0, alpha), beam(host, m, b, c, 0, 0, alpha) }) do
@@ -443,19 +570,20 @@ end
 
 -- Bolha de choque
 local function dome(pos: Vector3, color: Color3, radius: number, time: number)
-	local p = solid(Enum.PartType.Ball, Enum.Material.ForceField, color, Vector3.one * radius * 0.3, CFrame.new(pos), time + 0.1)
-	tween(p, time, { Size = Vector3.one * radius * 2, Transparency = 1 }, Enum.EasingStyle.Quart)
+	local p = solid(Enum.PartType.Ball, Enum.Material.ForceField, color:Lerp(WHITE, 0.4), Vector3.one * radius * 0.3, CFrame.new(pos), time * 0.6 + 0.1)
+	p.Transparency = 0.55
+	tween(p, time * 0.6, { Size = Vector3.one * radius * 2, Transparency = 1 }, Enum.EasingStyle.Quart)
 end
 
 -- Marca queimada que fica no chão um instante depois do golpe
 local function scorch(ground: Vector3, radius: number, life: number)
-	local p = solid(Enum.PartType.Cylinder, Enum.Material.SmoothPlastic, Color3.fromRGB(24, 18, 26), Vector3.new(0.12, radius, radius),
-		CFrame.new(ground + Vector3.new(0, 0.12, 0)) * CFrame.Angles(0, 0, math.rad(90)), life)
-	p.Transparency = 0.35
-	tween(p, 0.2, { Size = Vector3.new(0.12, radius * 2, radius * 2) }, Enum.EasingStyle.Quart)
-	task.delay(life * 0.5, function()
-		tween(p, life * 0.5, { Transparency = 1 })
-	end)
+	local a = at(anchor(CFrame.new(ground + Vector3.new(0, 0.14, 0)), life + 0.4))
+	-- manchas de fuligem deitadas no chão, umas sobre as outras: borda irregular, como terra queimada de verdade
+	for order, layer in ipairs({ { 2.5, 0.35, 3 }, { 1.6, 0.25, 3 }, { 0.8, 0.15, 2 } }) do
+		emitter(a, TEX.smoke, Color3.fromRGB(20, 16, 16), { Lifetime = NumberRange.new(life), Speed = NumberRange.new(0.01), SpreadAngle = Vector2.new(0, 0), EmissionDirection = Enum.NormalId.Top,
+			Orientation = Enum.ParticleOrientation.VelocityPerpendicular, Size = seq(0, radius * layer[1] * 0.6, 0.06, radius * layer[1], 1, radius * layer[1]),
+			Transparency = seq(0, 0.6, 0.06, layer[2], 0.6, layer[2] + 0.1, 1, 1), LightEmission = 0, LightInfluence = 1, ZOffset = order * 0.02 }):Emit(layer[3])
+	end
 end
 
 -- Anel parado, preso em `host` (gira e anda junto com ele)
@@ -468,7 +596,7 @@ local function halo(host: BasePart, tilt: CFrame, color: Color3, radius: number,
 		table.insert(atts, a)
 	end
 	for i = 1, 4 do
-		for order, layer in ipairs({ { width * 2.4, ink(color), 0.25 }, { width * 1.5, color, 0 }, { width * 0.5, core(color), 0 } }) do
+		for order, layer in ipairs({ { width * 2.4, ink(color), 0.76 }, { width * 1.5, color, 0 }, { width * 0.5, core(color), 0 } }) do
 			local w = layer[1] :: number
 			local b = beam(host, atts[i], atts[i % 4 + 1], ColorSequence.new(layer[2] :: Color3), w, w, NumberSequence.new(layer[3] :: number))
 			b.CurveSize0, b.CurveSize1, b.ZOffset = radius * ARC, radius * ARC, order * 0.1
@@ -478,13 +606,15 @@ end
 
 -- Nuvens de explosão: fumaça colorida em três camadas (contorno escuro, cor do poder e miolo quente)
 local function puffs(center: Vector3, spread: number, size: number, hot: Color3, color: Color3, count: number, life: number)
-	local a = at(anchor(CFrame.new(center + Vector3.new(0, size * 0.35, 0)), life + 0.5))
-	for order, layer in ipairs({ { 1.25, ink(color), 0.15, 1.15 }, { 1, color, 0, 1 }, { 0.55, hot, 0, 0.75 } }) do
-		local s, reach = size * 1.7 * (layer[1] :: number), spread * (layer[4] :: number)
-		emitter(a, TEX.smoke, layer[2] :: Color3, { Lifetime = NumberRange.new(life * 0.7, life * 1.1), Speed = NumberRange.new(reach * 1.5, reach * 5), Drag = 5, SpreadAngle = Vector2.new(75, 180),
-			EmissionDirection = Enum.NormalId.Top, Acceleration = Vector3.new(0, size * 1.4, 0), Size = seq(0, s * 0.35, 0.25, s, 1, s * 0.25), RotSpeed = NumberRange.new(-70, 70),
-			Transparency = seq(0, layer[3] :: number, 0.55, (layer[3] :: number) + 0.05, 1, 1), Brightness = if order == 1 then 1 else 1.8, LightEmission = if order == 1 then 0 else 0.3,
-			ZOffset = order * 0.4 }):Emit(count)
+	local a = at(anchor(CFrame.new(center + Vector3.new(0, size * 0.35, 0)), life * 2.6 + 0.5))
+	-- fumaça: recebe a luz do cenário, sobe e se desfaz bem depois do clarão
+	smoke(a, spread, size, math.ceil(count * 1.2), life * 2.4, Color3.fromRGB(74, 70, 72):Lerp(color, 0.12))
+	-- bola de fogo: miolo branco, corpo na cor do poder, borda que esfria
+	for order, layer in ipairs({ { 1, 1, 0.25, 0.55 }, { 0.6, 0.7, 0.1, 1 } }) do
+		local s, reach = size * 1.6 * layer[1], spread * layer[2]
+		emitter(a, TEX.smoke, color, { Color = cooling(hot, color), Lifetime = NumberRange.new(life * 0.35, life * 0.8), Speed = NumberRange.new(reach * 1.2, reach * 5), Drag = 5.5, SpreadAngle = Vector2.new(80, 180),
+			EmissionDirection = Enum.NormalId.Top, Acceleration = Vector3.new(0, size * 2, 0), Size = seq(0, s * 0.3, 0.2, s * 0.9, 1, s * 1.15), RotSpeed = NumberRange.new(-90, 90),
+			Transparency = seq(0, layer[3], 0.45, layer[3] + 0.25, 1, 1), Brightness = 2.4, LightEmission = layer[4], ZOffset = order * 0.4 }):Emit(count)
 	end
 end
 
@@ -526,7 +656,7 @@ local function spike(host: BasePart, a: Vector3, b: Vector3, width: number, colo
 	from.CFrame = xAlong(a, dir + curve * 2)
 	to.CFrame = xAlong(b, dir - curve * 2)
 	local beams = {}
-	for order, layer in ipairs({ { 1.5, ink(color), 0.1 }, { 1.05, color, 0 }, { 0.42, core(color), 0 } }) do
+	for order, layer in ipairs({ { 1.5, ink(color), 0.76 }, { 1.05, color, 0 }, { 0.42, core(color), 0 } }) do
 		local e = beam(host, from, to, ColorSequence.new(layer[2] :: Color3), width * (layer[1] :: number), 0, NumberSequence.new(layer[3] :: number))
 		e.Segments = if bend then 8 else 1
 		e.CurveSize0, e.CurveSize1 = dir.Magnitude / 3, dir.Magnitude / 3
@@ -578,7 +708,7 @@ local function serpent(path: { Vector3 }, time: number, width: number, headSize:
 				tween(head, stepTime, { CFrame = CFrame.lookAt(p, p + tangent(i)) }, Enum.EasingStyle.Linear)
 				local w0 = width * math.min(1, 0.35 + (i - 1) / n)
 				local w1 = width * math.min(1, 0.35 + i / n)
-				for order, layer in ipairs({ { 1.45, ink(c), 0.1 }, { 1.1, c, 0 }, { 0.6, hot, 0 }, { 0.22, core(hot), 0 } }) do
+				for order, layer in ipairs({ { 1.45, ink(c), 0.76 }, { 1.1, c, 0 }, { 0.6, hot, 0 }, { 0.22, core(hot), 0 } }) do
 					local k = layer[1] :: number
 					local e = beam(body, previous, a, ColorSequence.new(layer[2] :: Color3), 0, 0, NumberSequence.new(layer[3] :: number))
 					e.CurveSize0, e.CurveSize1 = tangent(i - 1).Magnitude / 3, tangent(i).Magnitude / 3
@@ -693,7 +823,7 @@ local function galaxy(center: Vector3, radius: number, c: Color3, second: Color3
 		end
 		for i = 1, 4 do
 			local w0, w1 = radius * 0.2 * (1 - (i - 1) / 4), radius * 0.2 * (1 - i / 4)
-			for order, layer in ipairs({ { 1.9, color, 0.6 }, { 1.2, ink(color), 0.15 }, { 0.85, color, 0 }, { 0.3, core(color), 0 } }) do
+			for order, layer in ipairs({ { 1.9, color, 0.6 }, { 1.2, ink(color), 0.76 }, { 0.85, color, 0 }, { 0.3, core(color), 0 } }) do
 				local k = layer[1] :: number
 				local e = beam(host, points[i][1], points[i + 1][1], ColorSequence.new(layer[2] :: Color3), 0, 0, NumberSequence.new(layer[3] :: number))
 				e.CurveSize0, e.CurveSize1, e.Segments, e.ZOffset = points[i][2], points[i + 1][2], 8, order * 0.08 - 0.5
@@ -949,7 +1079,7 @@ local function helix(s: Shot, radius: number, width: number, time: number)
 			local att = at(host)
 			att.CFrame = xAlong(Vector3.new(math.cos(t) * r, math.sin(t) * r, -i * quarter), tangent)
 			if last then
-				for order, layer in ipairs({ { 1.8, ink(h == 0 and s.second or s.c), 0.25 }, { 1.1, h == 0 and s.second or s.c, 0 } }) do
+				for order, layer in ipairs({ { 1.8, ink(h == 0 and s.second or s.c), 0.76 }, { 1.1, h == 0 and s.second or s.c, 0 } }) do
 					local w = width * (layer[1] :: number)
 					local e = beam(host, last, att, ColorSequence.new(layer[2] :: Color3), w, w, NumberSequence.new(layer[3] :: number))
 					e.CurveSize0, e.CurveSize1, e.Segments, e.ZOffset = tangent.Magnitude / 3, tangent.Magnitude / 3, 8, order * 0.1
@@ -977,7 +1107,7 @@ end
 
 -- Onda Espiritual: raio de ki em cone, com fitas em espiral e explosão em pontas
 ULTIMATE.AuraIniciante = function(s)
-	ray(s, { { 2.1, s.second, 0.75 }, { 1.6, ink(s.second), 0.15 }, { 1.4, s.second, 0 }, { 0.95, s.second:Lerp(WHITE, 0.45), 0 }, { 0.5, core(s.second), 0 }, { 1.5, s.second, 0, TEX.energy } }, 0.5)
+	ray(s, { { 2.1, s.second, 0.88 }, { 1.6, ink(s.second), 0.76 }, { 1.4, s.second, 0 }, { 0.95, s.second:Lerp(WHITE, 0.45), 0 }, { 0.5, core(s.second), 0 }, { 1.5, s.second, 0, TEX.energy } }, 0.5)
 	helix(s, s.W * 0.95, 0.45, 0.7)
 	falcon(s.face + Vector3.new(0, s.W * 0.75, 0), s.L, 0.34, s.W * 0.26, s.second, 0.3) -- falcão de ki abre caminho
 	burst(s.start, s.second, 10, s.W * 1.3, 1.1, 0.5, -0.9)
@@ -1047,7 +1177,7 @@ ULTIMATE.RelampagoRoxo = function(s)
 	local FLY = 0.3
 	local host = anchor(s.face, FLY + 0.9)
 	local point, guard, tail = at(host, Vector3.new(0, 0, -s.W * 2)), at(host), at(host, Vector3.new(0, 0, s.W * 4))
-	for order, layer in ipairs({ { 0.92, ink(s.c), 0.15 }, { 0.66, s.c, 0 }, { 0.28, core(s.c), 0 } }) do
+	for order, layer in ipairs({ { 0.92, ink(s.c), 0.76 }, { 0.66, s.c, 0 }, { 0.28, core(s.c), 0 } }) do
 		local w = s.W * 1.25 * (layer[1] :: number)
 		local color, alpha = ColorSequence.new(layer[2] :: Color3), NumberSequence.new(layer[3] :: number)
 		for _, b in ipairs({ beam(host, guard, point, color, w, 0, alpha), beam(host, guard, tail, color, w * 0.55, 0, alpha) }) do -- ponta e cabo
@@ -1160,7 +1290,7 @@ end
 
 -- Horizonte de Eventos: raio de escuridão com borda de luz; na ponta, um buraco negro vira supernova
 ULTIMATE.VazioCeleste = function(s)
-	ray(s, { { 1.9, s.c, 0.75 }, { 1.45, ink(s.c), 0.15 }, { 1.28, s.c, 0 }, { 1.12, s.second, 0 }, { 0.98, BLACK, 0 }, { 0.6, s.second, 0.55, TEX.energy } }, 0.75)
+	ray(s, { { 1.9, s.c, 0.88 }, { 1.45, ink(s.c), 0.76 }, { 1.28, s.c, 0 }, { 1.12, s.second, 0 }, { 0.98, BLACK, 0 }, { 0.6, s.second, 0.55, TEX.energy } }, 0.75)
 	helix(s, s.W * 1.05, 0.4, 0.9)
 	burst(s.start, s.second, 12, s.W * 1.1, 1.3, 0.5, -0.9)
 	along(s, 13, 0.16, function(d, i)
@@ -1212,7 +1342,7 @@ function Vfx.hit(pos: Vector3, color: Color3)
 	slash(face * CFrame.new(-1.6, 0, 0), color, 3.4, 0.9, 0.3)
 	burst(pos, color, 7, 3.6, 0.55, 0.28, -0.9)
 	flash(pos, color, 1.3)
-	streaks(pos, color, 14, 45, 0.45)
+	sparks(pos, color, 16, 60)
 end
 
 -- Acerto de Skill ou Golpe Final em cada inimigo
@@ -1223,7 +1353,11 @@ function Vfx.impact(pos: Vector3, color: Color3, big: boolean)
 	local k = big and 1.7 or 1
 	burst(pos, color, 8, 5 * k, 0.8 * k, 0.35, -0.9)
 	cutLine(pos, (randomDir() * Vector3.new(1, 0.6, 1)).Unit, 9 * k, 0.35 * k, color, 0.3)
-	streaks(pos, color, 12, 50, 0.5)
+	sparks(pos, color, 18, 75)
+	smoke(at(anchor(CFrame.new(pos), 1.8)), 3 * k, 1.5 * k, 4, 1.2, Color3.fromRGB(120, 114, 112))
+	if big then
+		debris(pos + GROUND, 3, 5, 30, 0.8)
+	end
 end
 
 function Vfx.skill(original: Power, pos: Vector3)
@@ -1237,6 +1371,8 @@ function Vfx.skill(original: Power, pos: Vector3)
 	sigil(ground, power.AuraColor, power.SecondaryColor, power.SkillRadius * 0.72, 0.8)
 	local style = SKILL[power.Id] or SKILL.AuraIniciante
 	style(pos, ground, power)
+	scorch(ground, power.SkillRadius * 0.6, 3)
+	debris(ground, power.SkillRadius * 0.5, 14, 34, 1)
 	task.delay(0.35, afterglow, ground, power.SkillRadius * 0.8, power.AuraColor, power.SecondaryColor)
 end
 
@@ -1265,6 +1401,13 @@ function Vfx.ultimate(original: Power, origin: Vector3, dir: Vector3)
 		flash(start, power.AuraColor, W * 0.5)
 		local style = ULTIMATE[power.Id] or ULTIMATE.AuraIniciante
 		style(shot)
+		for i = 1, 4 do -- o raio varre o chão por onde passa
+			task.delay(i * 0.07, function()
+				local spot = shot.ground + dir * L * i / 4.5
+				dust(spot, W * 0.7, DUST)
+				debris(spot, W * 0.4, 6, 32, 1)
+			end)
+		end
 		task.delay(0.6, afterglow, shot.ground + dir * L, W * 1.8, shot.c, shot.second)
 	end)
 end
@@ -1338,6 +1481,7 @@ function Vfx.bossSlam(ground: Vector3, radius: number)
 	afterglow(ground, radius * 0.8, red, orange)
 	rocks(ground, radius * 0.4, 10, 2.5)
 	rocks(ground, radius * 0.8, 18, 3.5)
+	debris(ground, radius * 0.6, 26, 48, 1.8)
 	embers(ground + Vector3.new(0, 2, 0), orange, 60, 70, -10)
 end
 
@@ -1358,7 +1502,7 @@ Vfx.kit = {
 	TEX = TEX, GROUND = GROUND, ARC = ARC, tween = tween, seq = seq, visible = visible, solid = solid, anchor = anchor, emitter = emitter, at = at, light = light,
 	beam = beam, flash = flash, streaks = streaks, embers = embers, energy = energy, dust = dust, ring = ring, groundRing = groundRing, bolt = bolt, rocks = rocks,
 	cracks = cracks, around = around, burst = burst, tongue = tongue, cutLine = cutLine, dome = dome, scorch = scorch, halo = halo, randomDir = randomDir, puffs = puffs, sigil = sigil, ink = ink, core = core,
-	slash = slash, blade = blade,
+	slash = slash, blade = blade, cooling = cooling, soil = soil, smoke = smoke, sparks = sparks, debris = debris,
 }
 
 return Vfx

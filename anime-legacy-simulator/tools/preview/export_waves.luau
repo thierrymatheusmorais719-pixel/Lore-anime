@@ -6,6 +6,15 @@ local BoatConfig = require(RS.Modules.BoatConfig)
 local Scenery = require(RS.Modules.Scenery)
 local V = Vector3.new
 workspace:SetAttribute("OceanReady", true)
+local TEMPO = TEMPO or "Sol" -- CENA=tempestade: o mesmo mar com o WeatherClient real
+local STORM = TEMPO ~= "Sol"
+do
+	local w = require(RS.Modules.WeatherConfig).get(TEMPO)
+	workspace:SetAttribute("Weather", TEMPO)
+	workspace:SetAttribute("WaveFrom", w.Waves)
+	workspace:SetAttribute("WaveTo", w.Waves)
+	workspace:SetAttribute("WaveAt", 0)
+end
 local maps = Instance.new("Folder")
 maps.Name = "Maps"
 maps.Parent = workspace
@@ -20,7 +29,7 @@ local boat = require(game:GetService("ServerScriptService").Boats.BoatFactory).b
 boat.Parent = folder
 workspace.CurrentCamera.CFrame = CFrame.new(boat.Chassis.Position)
 for _, s in ipairs(GAME.client) do
-	if s.Name == "VehicleSkin" or s.Name == "OceanClient" or s.Name == "WakeClient" or s.Name == "BoatClient" then
+	if s.Name == "VehicleSkin" or (STORM and s.Name == "WeatherClient") or s.Name == "OceanClient" or s.Name == "WakeClient" or s.Name == "BoatClient" then
 		SIM.runScript(s)
 	end
 end
@@ -69,12 +78,14 @@ local frames, axis = {}, nil
 boat.DriverSeat.ThrottleFloat = 0.6
 for frame = 1, 480 do
 	boat.DriverSeat.SteerFloat = if frame > 300 and frame < 380 then 0.25 else 0
-	workspace.CurrentCamera.CFrame = CFrame.new(chassis.Position)
+	local flat = (chassis.CFrame.LookVector * V(1, 0, 1)).Unit
+	local eye = chassis.Position - flat * 74 + flat:Cross(Vector3.yAxis) * -38 + V(0, 26, 0) -- a mesma câmera da foto
+	workspace.CurrentCamera.CFrame = if STORM then CFrame.lookAt(eye, chassis.Position) else CFrame.new(chassis.Position)
 	SIM.frames(1)
 	local v = chassis.Push.VectorVelocity
 	chassis.AssemblyLinearVelocity = v
 	boat:PivotTo(CFrame.new(chassis.Position + v / 60) * chassis.Steer.CFrame.Rotation)
-	if frame > 180 and frame % 2 == 0 then -- 30 quadros por segundo
+	if frame > (if STORM then 476 else 180) and frame % 2 == 0 then -- 30 quadros por segundo
 		local m, o = SIM.lastMesh.batch, workspace.OceanSurface.Position
 		local side = math.sqrt(#m.points)
 		local h, nx, nz, c, al = {}, {}, {}, {}, {}
@@ -113,8 +124,16 @@ local function hex(content, alpha) -- a imagem que o OceanClient fez, ponto a po
 	return table.concat(out)
 end
 local mood = Scenery.Moods.Mar
-print(string.format('SCENE ondas {"player":{"p":[%.1f,%.1f,%.1f],"aura":[255,255,255],"awake":false,"hide":true},"parts":[%s],"boards":[],"fx":[],"vfx":[],"waves":{"axis":%s,"colors":[%s],"tile":96,"tint":"%s","relief":"%s","foam":"%s","frames":[%s]},"moods":[{"haze":%s,"decay":%s,"shade":%s,"tint":%s,"clock":%.2f}]}',
-	chassis.Position.X, SeaConfig.Water, chassis.Position.Z, table.concat(parts, ","), join(axis, "%.2f"), table.concat(colors, ","), hex(SIM.lastMaps.ColorMap), hex(SIM.lastMaps.NormalMap), hex(require(RS.Modules.FoamTexture).get(), true), table.concat(frames, ","), c3(mood.Haze), c3(mood.Decay), c3(mood.Shade), c3(mood.Tint), mood.Clock))
+local vfx = if STORM then table.concat(SIM.exportFx({ workspace.WeatherFx }), ",") else ""
+for _, d in ipairs(STORM and workspace.WeatherFx:GetDescendants() or {}) do -- raio, se houver
+	if d.Name == "Bolt" then
+		local cf = d.CFrame
+		table.insert(parts, string.format('{"s":"Block","z":%s,"p":%s,"r":%s,"c":[224,232,255],"m":"Neon","t":0}', join({ d.Size.X, d.Size.Y, d.Size.Z }, "%.3f"), join({ cf.p.X, cf.p.Y, cf.p.Z }, "%.3f"), join({ table.unpack(cf.r) }, "%.4f")))
+	end
+end
+local weather = require(RS.Modules.WeatherConfig).get(TEMPO)
+print(string.format('SCENE %s {"player":{"p":[%.1f,%.1f,%.1f],"aura":[255,255,255],"awake":false,"hide":true},"parts":[%s],"boards":[],"fx":[],"vfx":[%s],"waves":{"axis":%s,"colors":[%s],"tile":96,"tint":"%s","relief":"%s","foam":"%s","frames":[%s]},"moods":[{"haze":%s,"decay":%s,"shade":%s,"tint":%s,"clock":%.2f,"storm":{"sun":%.2f,"gray":%.2f}}]}',
+	if STORM then "tempestade" else "ondas",	chassis.Position.X, SeaConfig.Water, chassis.Position.Z, table.concat(parts, ","), vfx, join(axis, "%.2f"), table.concat(colors, ","), hex(SIM.lastMaps.ColorMap), hex(SIM.lastMaps.NormalMap), hex(require(RS.Modules.FoamTexture).get(), true), table.concat(frames, ","), c3(mood.Haze), c3(mood.Decay), c3(mood.Shade), c3(mood.Tint), mood.Clock, weather.Sun, weather.Gray))
 for _, e in ipairs(SIM.errors) do
 	print("ERRO: " .. e)
 end

@@ -50,7 +50,7 @@ for _, s in ipairs(GAME.client) do
 		SIM.runScript(s)
 	end
 end
-SIM.frames(160)
+SIM.frames(360) -- as imagens do mar são desenhadas aos poucos (uns 5 segundos)
 local chassis = boat.Chassis
 boat.DriverSeat.Occupant = p.Character.Humanoid
 p.Character.Humanoid.SeatPart = boat.DriverSeat
@@ -102,7 +102,7 @@ do
 		workspace:SetAttribute("WaveAt", 0)
 		boat.DriverSeat.ThrottleFloat = speed
 		local wet, samples, low, high, worst = 0, 0, math.huge, -math.huge, -math.huge
-		for frame = 1, 170 do
+		for frame = 1, if speed == 0 then 660 else 170 do -- parado: 10 s, para passar uma onda inteira
 			workspace.CurrentCamera.CFrame = CFrame.new(chassis.Position + V(0, 14, 30))
 			sail(1)
 			if frame > 60 and frame % 3 == 0 then
