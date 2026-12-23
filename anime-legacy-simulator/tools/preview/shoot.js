@@ -22,6 +22,13 @@ const shots = [
   ['14_arvore_ancia', 'mapa', 'abs=1&pos=700,12,-14&look=664,20,-78&fov=70&shadow=110&fogn=600&fogf=3500', null],
   ['15_pagode', 'mapa', 'abs=1&pos=1380,14,-22&look=1410,26,-92&fov=72&shadow=120&fogn=600&fogf=3500', null],
   ['16_castelo', 'mapa', 'abs=1&pos=2062,16,-30&look=2200,22,0&fov=66&shadow=150&fogn=600&fogf=3500', null],
+  ['18_vila_vida', 'mapa', 'abs=1&pos=-6,13,-26&look=-44,4,-60&fov=66&shadow=110&fogn=600&fogf=3500', null],
+  ['19_acampamento', 'mapa', 'abs=1&pos=634,14,26&look=610,3,66&fov=66&shadow=100&fogn=600&fogf=3500', null],
+  ['20_templo_jardim', 'mapa', 'abs=1&pos=1352,17,-14&look=1336,8,-60&fov=68&shadow=110&fogn=600&fogf=3500', null],
+  ['21_palacio_entrada', 'mapa', 'abs=1&pos=2008,14,14&look=2075,8,-14&fov=70&shadow=120&fogn=600&fogf=3500', null],
+  ['22_casa_arvore', 'mapa', 'abs=1&pos=732,15,42&look=757,13,84&fov=66&shadow=100&fogn=600&fogf=3500', null],
+  ['23_vila_dojo', 'mapa', 'abs=1&pos=-14,18,30&look=26,8,84&fov=68&shadow=110&fogn=600&fogf=3500', null],
+  ['24_jardim_zen', 'mapa', 'abs=1&pos=1430,16,66&look=1460,1,94&fov=66&shadow=100&fogn=600&fogf=3500', null],
   ['17_cachoeira', 'mapa', 'abs=1&pos=-150,-8,170&look=-84,-10,92&fov=60&shadow=150&fogn=600&fogf=3500', null],
   ...['AuraIniciante', 'ChamaAzul', 'RelampagoRoxo', 'InstintoSuperior', 'EnergiaDestruidora', 'VazioCeleste'].flatMap(id => [
     [`vfx_skill_${id}`, `skill_${id}`, 'pos=2,13,-34&look=0,3,0&fov=60&shadow=60', null],

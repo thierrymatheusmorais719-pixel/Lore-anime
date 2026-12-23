@@ -81,6 +81,7 @@ ServerScriptService
 ├── EnemySkin                    (ModuleScript — monta os inimigos R15 com itens do catálogo e toca as animações oficiais)
 ├── LightingSetup                (Script — opcional: céu de fim de tarde, Bloom, SunRays, nuvens e oceano de Terrain)
 ├── MapKit                       (ModuleScript — peças do cenário: casas, pagode, castelo, árvores, lago...)
+├── MapProps                     (ModuleScript — objetos do cenário: poço, horta, sino, acampamento, casa na árvore...)
 └── MapBuilder                   (Script — opcional: monta as 4 ilhas se Workspace.Islands não existir)
 
 StarterPlayer
@@ -221,6 +222,7 @@ Copie cada arquivo para o objeto de mesmo nome. O tipo do objeto está no nome d
 | [`GachaAndRebirthServer.server.luau`](src/ServerScriptService/GachaAndRebirthServer.server.luau) | Script `GachaAndRebirthServer` | Gacha, Rebirth e ilhas (veja abaixo). |
 | [`MapKit.luau`](src/ServerScriptService/MapKit.luau) | ModuleScript `MapKit` | Peças do cenário usadas pelo MapBuilder. |
 | [`SceneryLod.client.luau`](src/StarterPlayerScripts/SceneryLod.client.luau) | LocalScript `SceneryLod` (StarterPlayerScripts) | Tira da sua tela os enfeites pequenos das ilhas longe, para o jogo ficar leve. |
+| [`MapProps.luau`](src/ServerScriptService/MapProps.luau) | ModuleScript `MapProps` | Objetos que dão vida às ilhas, usados pelo MapBuilder. |
 | [`MapBuilder.server.luau`](src/ServerScriptService/MapBuilder.server.luau) | Script `MapBuilder` (opcional) | Monta as 4 ilhas (veja abaixo). |
 
 **DataManager** cuida do salvamento:
@@ -251,10 +253,10 @@ volta e lanternas com luz ao longo do caminho, além da decoração do tema:
 
 | Ilha | Decoração |
 |---|---|
-| Vila Inicial | 4 casas, dojo, feira, bonecos de treino, lago com ponte e cachoeira, cerejeiras, torii |
-| Floresta Ninja | Árvore anciã, pinheiros, bambuzal, 2 torres de vigia, cabana, cogumelos que brilham |
-| Templo Espiritual | Pagode de 5 andares, colunata, altar com orbe, lagoa, cristais, árvores claras |
-| Palácio Imperial | Castelo de 4 andares, arena do boss, muralha, bordos vermelhos, obeliscos, braseiros |
+| Vila Inicial | 4 casas, dojo, feira, bonecos de treino, lago com ponte, roda d'água e cachoeira, cerejeiras, torii, poço, horta com espantalho, varal, carroça, sino, carpas de pano, barcos |
+| Floresta Ninja | Árvore anciã, pinheiros, bambuzal, 2 torres de vigia, cabana, cogumelos que brilham, acampamento com fogueira, casa na árvore, alvos com kunais, estatuazinhas de pedra, samambaias |
+| Templo Espiritual | Pagode de 5 andares, colunata, altar com orbe, lagoa, cristais, árvores claras, sino, incenso, plaquinhas de desejos, jardim de areia, bandeirinhas, lanternas na água |
+| Palácio Imperial | Castelo de 4 andares, arena do boss, muralha, bordos vermelhos, obeliscos, braseiros, tapete, tambores, armas, espadas gigantes, torres de guarda, poças de lava, tesouros |
 
 **LightingSetup** (opcional) monta o visual de fim de tarde:
 - `Atmosphere`, `Bloom`, `SunRays`, `ColorCorrection`, `DepthOfField` e `Clouds`;
@@ -378,6 +380,10 @@ Imagens da HUD, geradas pela prévia:
 | Rua da Vila | Lago | Árvore anciã | Pagode | Castelo |
 |---|---|---|---|---|
 | ![](preview/12_vila_rua.png) | ![](preview/13_vila_lago.png) | ![](preview/14_arvore_ancia.png) | ![](preview/15_pagode.png) | ![](preview/16_castelo.png) |
+
+| Poço da Vila | Acampamento | Sino do Templo | Entrada do Palácio | Casa na árvore |
+|---|---|---|---|---|
+| ![](preview/18_vila_vida.png) | ![](preview/19_acampamento.png) | ![](preview/20_templo_jardim.png) | ![](preview/21_palacio_entrada.png) | ![](preview/22_casa_arvore.png) |
 
 ---
 

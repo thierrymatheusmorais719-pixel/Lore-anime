@@ -10,6 +10,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerScriptService = game:GetService("ServerScriptService")
 local GameConfig = require(ReplicatedStorage:WaitForChild("Modules"):WaitForChild("GameConfig"))
 local Kit = require(ServerScriptService:WaitForChild("MapKit"))
+local Props = require(ServerScriptService:WaitForChild("MapProps"))
 
 if workspace:FindFirstChild("Islands") then
 	return
@@ -201,6 +202,10 @@ for index, island in ipairs(GameConfig.Islands) do
 			end
 		end
 	end
+	-- trilha de pedras do caminho principal até um ponto
+	local function trailTo(fromX: number, toX: number, toZ: number)
+		Props.trail(deco, center + V(fromX, 0, if toZ > 0 then 8.5 else -8.5), center + V(toX, 0, toZ), theme.path)
+	end
 	local function facing(px: number, pz: number, tx: number, tz: number): CFrame
 		return CFrame.lookAt(center + V(px, 0, pz), center + V(tx, 0, tz))
 	end
@@ -233,6 +238,13 @@ for index, island in ipairs(GameConfig.Islands) do
 			local hx, hz = h[1] :: number, h[2] :: number
 			Kit.house(deco, facing(hx, hz, hx * 0.35, 0), { w = h[3] :: number, d = h[4] :: number, floors = h[5] :: number, wall = rgb(246, 234, 210), roof = h[6] :: Color3,
 				trim = rgb(236, 226, 206), cloth = h[6] :: Color3 })
+			local door = facing(hx, hz, hx * 0.35, 0)
+			local step = door * CF(0, 0, -(h[4] :: number) / 2 - 8) - center
+			trailTo(math.clamp(hx + 14, -66, 20), step.X, step.Z)
+			Props.houseCorner(deco, door * CF((h[3] :: number) / 2 + 3.4, 0, -2) * CFrame.Angles(0, math.rad(-90), 0), leaf, pinks[2])
+			for side = -1, 1, 2 do
+				Props.pot(deco, (door * CF(side * 4.6, 0, -(h[4] :: number) / 2 - 6.4)).Position, 0.9, rgb(96, 118, 160), leaf, pinks[1])
+			end
 			reserve(hx, hz, 17)
 		end
 		-- dojo
@@ -261,6 +273,41 @@ for index, island in ipairs(GameConfig.Islands) do
 		Kit.bridge(deco, CF(center + pond + FALL * 5) * CFrame.lookAt(Vector3.zero, V(-FALL.Z, 0, FALL.X)).Rotation, 37, 6, rgb(206, 62, 50))
 		reserve(pond.X, pond.Z, 20)
 		reserve(pond.X + FALL.X * 26, pond.Z + FALL.Z * 26, 12)
+		trailTo(-20, 8, 70)
+		trailTo(-50, -52, 38)
+		-- vida da vila
+		Props.well(deco, facing(-27, -44, 0, 0), rgb(120, 78, 60))
+		reserve(-27, -44, 6)
+		trailTo(-32, -28, -39)
+		Props.garden(deco, facing(-101, -31, -60, -10))
+		reserve(-101, -31, 11)
+		Props.clothesline(deco, center + V(-31, 0, -66), center + V(-22, 0, -76))
+		reserve(-27, -71, 7)
+		Props.cart(deco, facing(56, -84, 30, -40))
+		reserve(56, -84, 6)
+		Props.bellTower(deco, facing(98, -34, 70, -20), rgb(70, 84, 120), rgb(150, 56, 48))
+		reserve(98, -34, 12)
+		Props.carpFlags(deco, CF(center + V(44, 0, 80)))
+		reserve(44, 80, 8)
+		Props.waterWheel(deco, CFrame.lookAt(center + pond + FALL * 25, center + pond + FALL * 40))
+		Props.noticeBoard(deco, facing(-63, 13, -63, 0), red)
+		reserve(-63, 13, 5)
+		Props.signpost(deco, facing(-101, 13, -80, 0))
+		reserve(-101, 13, 4)
+		for _, sx in ipairs({ -52, -36 }) do
+			Props.lanternString(deco, center + V(sx, 0, -11.6), center + V(sx, 0, 11.6), 14, { rgb(255, 120, 80), rgb(255, 214, 130), rgb(255, 170, 190) })
+		end
+		for _, b in ipairs({ { -38, 66 }, { -80, 40 } }) do
+			Props.bench(deco, facing(b[1], b[2], pond.X, pond.Z))
+			reserve(b[1], b[2], 4)
+		end
+		Props.crane(deco, facing(-50, 71, -60, 58))
+		Props.crane(deco, facing(-54, 74, -66, 70))
+		reserve(-52, 73, 4)
+		Props.boat(deco, CF(center + V(-190, -34, 90)) * CFrame.Angles(0, 0.7, 0), red)
+		Props.boat(deco, CF(center + V(90, -34, 205)) * CFrame.Angles(0, -1.1, 0), blue)
+		Props.fence(deco, center + V(-90, 0, -58), center + V(-68, 0, -82))
+		Props.fence(deco, center + V(12, 0, -104), center + V(46, 0, -102))
 		-- árvores e morros
 		for _, m in ipairs({ { 88, 52 }, { 70, -66 }, { -96, 26 } }) do
 			Kit.mound(deco, center + V(m[1], 0, m[2]), 34, 5, Kit.shade(theme.ground, 0.05), theme.groundMat)
@@ -269,6 +316,8 @@ for index, island in ipairs(GameConfig.Islands) do
 		end
 		scatter(9, 8, 0.3, 0.92, function(p)
 			Kit.tree(deco, p, rng:NextNumber(0.95, 1.25), pinks[rng:NextInteger(1, 3)], bark, rgb(255, 190, 215))
+			Props.litter(deco, p, pinks[1], 8)
+			Props.litter(deco, p, pinks[2], 5)
 		end)
 		scatter(12, 7, 0.72, 0.98, function(p)
 			Kit.tree(deco, p, rng:NextNumber(0.85, 1.15), leaf, rgb(112, 78, 50))
@@ -279,12 +328,15 @@ for index, island in ipairs(GameConfig.Islands) do
 		scatter(6, 4, 0.6, 0.97, function(p)
 			Kit.boulder(deco, p, rng:NextNumber(0.6, 1), theme.rock, leaf)
 		end)
-		sprinkle(46, function(p)
+		sprinkle(110, function(p)
 			Kit.tuft(deco, p, 1, Kit.shade(theme.ground, 0.1))
 		end)
 		local petals = { rgb(255, 255, 250), rgb(255, 210, 90), rgb(255, 150, 190), rgb(170, 150, 255) }
-		sprinkle(26, function(p)
+		sprinkle(44, function(p)
 			Kit.flowers(deco, p, petals[rng:NextInteger(1, 4)])
+		end)
+		sprinkle(24, function(p)
+			Props.pebbles(deco, p, theme.rock)
 		end)
 		Kit.motes(deco, center + V(0, 12, 0), V(r * 1.6, 16, r * 1.6), rgb(255, 225, 150), 6, 0.3)
 	elseif island.Id == "Floresta" then
@@ -301,6 +353,31 @@ for index, island in ipairs(GameConfig.Islands) do
 		-- mini santuário perto da árvore anciã
 		Kit.torii(deco, facing(-24, -46, -34, -78) * CFrame.Angles(0, 0, 0), rgb(196, 56, 48))
 		reserve(-24, -46, 12)
+		trailTo(-20, -24, -40)
+		trailTo(-30, -38, 32)
+		trailTo(-20, 12, 78)
+		Props.camp(deco, facing(-84, 58, -60, 20), rgb(92, 84, 130))
+		reserve(-84, 58, 17)
+		trailTo(-66, -78, 46)
+		Props.treehouse(deco, facing(58, 86, 40, 40), leaf, rgb(110, 70, 58))
+		reserve(58, 86, 15)
+		reserve(46, 60, 13) -- clareira na frente, para a casa aparecer
+		reserve(34, 36, 9)
+		trailTo(20, 50, 72)
+		for i = 0, 2 do
+			Props.target(deco, facing(-88 + i * 7, -46 - i * 6, -60, -14))
+			reserve(-88 + i * 7, -46 - i * 6, 5)
+		end
+		for i = 0, 4 do
+			Props.jizo(deco, facing(-2 + i * 3.4, -68 - i * 0.6, -6 + i * 3.4, -40), 0.8 + (i % 3) * 0.14)
+		end
+		reserve(5, -69, 10)
+		Props.miniShrine(deco, facing(98, 48, 70, 20), rgb(74, 88, 96))
+		reserve(98, 48, 7)
+		Props.signpost(deco, facing(-108, -13, -80, 0))
+		for _, sx in ipairs({ -40, -26 }) do
+			Props.lanternString(deco, center + V(sx, 0, -11.6), center + V(sx, 0, 11.6), 14, { rgb(255, 190, 100), rgb(140, 240, 170) })
+		end
 		scatter(9, 6, 0.35, 0.9, function(p)
 			Kit.bamboo(deco, p)
 		end)
@@ -330,6 +407,18 @@ for index, island in ipairs(GameConfig.Islands) do
 		end)
 		sprinkle(56, function(p)
 			Kit.tuft(deco, p, 1.2, Kit.shade(theme.ground, 0.12))
+		end)
+		scatter(26, 3, 0.35, 0.98, function(p)
+			Props.fern(deco, p, rng:NextNumber(0.9, 1.4), Kit.shade(leaf, rng:NextNumber(-0.15, 0.1)))
+		end)
+		sprinkle(34, function(p)
+			Props.spiderLily(deco, p, rgb(226, 50, 56))
+		end)
+		sprinkle(24, function(p)
+			Props.litter(deco, p, if rng:NextNumber() < 0.5 then rgb(196, 150, 70) else rgb(120, 160, 70), 4)
+		end)
+		sprinkle(24, function(p)
+			Props.pebbles(deco, p, theme.rock)
 		end)
 		Kit.motes(deco, center + V(0, 6, 0), V(r * 1.6, 10, r * 1.6), rgb(200, 255, 120), 14, 0.1)
 	elseif island.Id == "Templo" then
@@ -387,6 +476,31 @@ for index, island in ipairs(GameConfig.Islands) do
 		end
 		Kit.crystal(deco, center + V(-34, 0, 62), rgb(110, 190, 255), 1.5)
 		reserve(-34, 62, 21)
+		for i = 0, 5 do
+			local a = i * 1.05 + 0.4
+			Props.floatingLantern(deco, center + V(-34 + math.cos(a) * 11.5, 0.24, 62 + math.sin(a) * 11.5))
+		end
+		trailTo(-40, -36, 44)
+		Props.bellTower(deco, facing(-70, -54, -50, -20), rgb(58, 104, 128), rgb(150, 50, 46))
+		reserve(-70, -54, 13)
+		trailTo(-66, -64, -42)
+		Props.incense(deco, facing(-46, -38, -40, 0))
+		reserve(-46, -38, 4)
+		Props.wishRack(deco, facing(-38, -66, -34, -30), rgb(58, 104, 128))
+		reserve(-38, -66, 6)
+		Props.zenGarden(deco, facing(56, 92, 44, 40), mint)
+		reserve(56, 92, 17)
+		for _, l in ipairs({ { -6, -70 }, { 24, -72 }, { -26, -88 }, { 40, -84 } }) do
+			Kit.stoneLantern(deco, center + V(l[1], 0, l[2]), theme.lamp, marble)
+			reserve(l[1], l[2], 3)
+		end
+		local peak = center + V(8, 29, -92)
+		Props.prayerFlags(deco, peak + V(-13, 0, 13), center + V(-34, 7, -44), 4)
+		Props.prayerFlags(deco, peak + V(15, 0, 11), center + V(62, 9, -72), 4)
+		Kit.disc(deco, "FlagPole", 9.2, 0.6, CF(center + V(62, 0, -72)), rgb(150, 50, 46), Enum.Material.Wood)
+		Kit.disc(deco, "FlagPole", 7.2, 0.6, CF(center + V(-34, 0, -44)), rgb(150, 50, 46), Enum.Material.Wood)
+		reserve(62, -72, 3)
+		reserve(-34, -44, 3)
 		scatter(8, 5, 0.3, 0.92, function(p)
 			Kit.crystal(deco, p, rgb(110, 190, 255), rng:NextNumber(0.8, 1.4))
 		end)
@@ -404,6 +518,15 @@ for index, island in ipairs(GameConfig.Islands) do
 		end)
 		sprinkle(36, function(p)
 			Kit.tuft(deco, p, 1, Kit.shade(mint, -0.05))
+		end)
+		sprinkle(26, function(p)
+			Props.pebbles(deco, p, marble)
+		end)
+		sprinkle(24, function(p)
+			Props.litter(deco, p, if rng:NextNumber() < 0.5 then mint else rgb(188, 198, 255), 4)
+		end)
+		scatter(12, 3, 0.4, 0.96, function(p)
+			Props.fern(deco, p, 1, mint)
 		end)
 		Kit.motes(deco, center + V(r * 0.2, 10, 0), V(r, 14, r), rgb(150, 210, 255), 10, 0.8)
 	elseif island.Id == "Palacio" then
@@ -454,6 +577,25 @@ for index, island in ipairs(GameConfig.Islands) do
 				reserve(ox, oz, 6)
 			end
 		end
+		local carpet = Kit.block(deco, "Carpet", V(52, 0.1, 5.4), CF(center + V(-35, 0.38, 0)), rgb(158, 26, 42), Enum.Material.Carpet)
+		carpet.CanCollide = false
+		for side = -1, 1, 2 do
+			Kit.block(deco, "CarpetTrim", V(52, 0.12, 0.5), CF(center + V(-35, 0.38, side * 2.7)), gold, Enum.Material.Fabric).CanCollide = false
+			Props.taiko(deco, facing(-28, side * 25, -28, 0))
+			reserve(-28, side * 25, 6)
+			Props.weaponRack(deco, facing(-48, side * 24, -48, 0))
+			reserve(-48, side * 24, 6)
+			Props.swordMonument(deco, facing(-22, side * 48, -10, 0), rgb(255, 90, 60))
+			reserve(-22, side * 48, 7)
+			Props.treasure(deco, facing(92, side * 50, 60, side * 40))
+			reserve(92, side * 50, 5)
+			Props.guardTower(deco, facing(36, side * 122, 36, 0), rgb(176, 132, 176), rgb(96, 62, 128), rgb(255, 176, 84))
+			reserve(36, side * 122, 12)
+		end
+		for _, l in ipairs({ { -88, -66, 9 }, { -72, 84, 8 }, { -4, -104, 7 } }) do
+			Props.lavaPool(deco, center + V(l[1], 0, l[2]), l[3])
+			reserve(l[1], l[2], l[3] + 4)
+		end
 		scatter(18, 7, 0.3, 0.9, function(p)
 			Kit.tree(deco, p, rng:NextNumber(1, 1.5), maple[rng:NextInteger(1, 3)], rgb(62, 44, 52), rgb(255, 110, 70))
 		end)
@@ -465,6 +607,15 @@ for index, island in ipairs(GameConfig.Islands) do
 		end)
 		scatter(16, 3, 0.3, 0.95, function(p)
 			Kit.bush(deco, p, rng:NextNumber(0.9, 1.3), rgb(150, 50, 70), rgb(255, 190, 90))
+		end)
+		sprinkle(40, function(p)
+			Props.litter(deco, p, maple[rng:NextInteger(1, 3)], 4)
+		end)
+		sprinkle(30, function(p)
+			Props.pebbles(deco, p, theme.rock)
+		end)
+		sprinkle(34, function(p)
+			Kit.tuft(deco, p, 1.1, rgb(150, 70, 84))
 		end)
 		for i = 0, 11 do -- fendas de lava em volta da arena
 			local a = i / 12 * math.pi * 2 + 0.2

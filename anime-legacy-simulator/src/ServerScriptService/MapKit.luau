@@ -55,6 +55,8 @@ local function wedge(parent: Instance, name: string, size: Vector3, cf: CFrame, 
 	return setup(Instance.new("WedgePart"), parent, name, size, cf, color, mat)
 end
 
+Kit.wedge = wedge
+
 -- só enfeite: não segura o jogador nem entra nas buscas de parede
 local function ghost(p: any): any
 	p.CanCollide = false
@@ -130,6 +132,19 @@ Kit.pyramid = pyramid
 --------------------------------------------------------------------------------
 -- TELHADOS
 --------------------------------------------------------------------------------
+-- Fileiras de telhas em relevo numa água do telhado. `turn` = centro da base, descida para -Z
+local function tileRows(parent: Instance, turn: CFrame, halfTop: number, halfBase: number, out: number, inset: number, h: number, color: Color3)
+	local n = math.floor(halfBase * 2 / 2.6)
+	for i = 0, n do
+		local x = -halfBase + halfBase * 2 * (i + 0.5) / (n + 1)
+		-- nas pontas a fileira começa mais embaixo, acompanhando a quina
+		local cut = math.clamp((math.abs(x) - halfTop) / math.max(halfBase - halfTop, 0.01), 0, 0.9)
+		local top = turn:PointToWorldSpace(V(x, h * (1 - cut) + 0.05, -(out - inset) - inset * cut))
+		local low = turn:PointToWorldSpace(V(x, 0.08, -out - 0.1))
+		ghost(limb(parent, "TileRow", top, low, 0.42, color, M.ClayRoofTiles))
+	end
+end
+
 -- Aba de telhado: beiral de madeira, telhas inclinadas e quinas que viram para cima
 local function eaves(parent: Instance, cf: CFrame, a: number, b: number, h: number, inset: number, roof: Color3, trim: Color3)
 	block(parent, "Eave", V(a * 2 - 0.6, 0.35, b * 2 - 0.6), cf * CF(0, -0.17, 0), DARK_WOOD, M.Wood)
@@ -145,7 +160,9 @@ local function eaves(parent: Instance, cf: CFrame, a: number, b: number, h: numb
 	end
 	for side = 0, 3 do -- friso claro na borda
 		local len, out = if side % 2 == 0 then a else b, if side % 2 == 0 then b else a
-		block(parent, "EaveTrim", V(len * 2, 0.3, 0.3), cf * CFrame.Angles(0, side * math.pi / 2, 0) * CF(0, 0.02, -out), trim, M.SmoothPlastic)
+		local turn = cf * CFrame.Angles(0, side * math.pi / 2, 0)
+		block(parent, "EaveTrim", V(len * 2, 0.3, 0.3), turn * CF(0, 0.02, -out), trim, M.SmoothPlastic)
+		tileRows(parent, turn, len - inset, len, out, inset, h, shade(roof, 0.12))
 	end
 end
 
@@ -158,6 +175,7 @@ local function roofTop(parent: Instance, cf: CFrame, a: number, b: number, heigh
 		local turn = cf * CF(0, low - 0.05, 0) * CFrame.Angles(0, side * math.pi, 0)
 		wedge(parent, "RoofTiles", V(ta * 2, h, tb), turn * CF(0, h / 2, -tb / 2), roof, M.ClayRoofTiles)
 		wedge(parent, "GableWall", V(ta * 2 + 0.3, h * 0.72, tb * 0.72), turn * CF(0, h * 0.36, -tb * 0.36), plaster, M.Plaster)
+		tileRows(parent, turn, ta, ta, tb, tb, h, shade(roof, 0.12))
 		for sx = -1, 1, 2 do -- tábuas do beiral lateral
 			limb(parent, "Barge", turn:PointToWorldSpace(V(sx * (ta + 0.1), h + 0.1, 0)), turn:PointToWorldSpace(V(sx * (ta + 0.1), -0.1, -tb)), 0.6, trim, M.SmoothPlastic)
 		end
@@ -201,6 +219,10 @@ local function storey(parent: Instance, cf: CFrame, a: number, b: number, h: num
 	end
 end
 
+Kit.storey = storey
+Kit.eaves = eaves
+Kit.roofTop = roofTop
+
 local function paperLantern(parent: Instance, pos: Vector3, color: Color3, size: number)
 	limb(parent, "LanternCord", pos + V(0, size * 1.3, 0), pos, 0.1, DARK_WOOD, M.Fabric)
 	local lamp = blob(parent, "PaperLantern", V(size, size * 1.3, size), CF(pos), color, M.Neon)
@@ -238,6 +260,7 @@ function Kit.house(parent: Instance, cf: CFrame, s: HouseStyle)
 	end
 	-- telhadinho da varanda
 	wedge(m, "PorchRoof", V(s.w + 3, 1.9, 5.4), cf * CF(0, 9.4, -b - 2.9), s.roof, M.ClayRoofTiles)
+	tileRows(m, cf * CF(0, 8.45, 0), a + 1.5, a + 1.5, b + 5.6, 5.4, 1.9, shade(s.roof, 0.12))
 	block(m, "EaveTrim", V(s.w + 3, 0.35, 0.35), cf * CF(0, 8.5, -b - 5.6), s.trim, M.SmoothPlastic)
 	local top = floor * CF(0, 8.6, 0)
 	if s.floors >= 2 then
@@ -720,6 +743,14 @@ function Kit.cliffs(parent: Instance, center: Vector3, r: number, grass: Color3,
 			local top = if layer == 0 then -5 else -38 + h
 			block(parent, "Cliff", V(w, h, w * 0.85), CF(center + dir * d + V(0, top - h / 2, 0)) * CFrame.Angles(0, -a + rng:NextNumber(-0.5, 0.5), 0) * CFrame.Angles(rng:NextNumber(-0.09, 0.09), 0, rng:NextNumber(0, 0.13)),
 				vary(rock, 0.13), M.Rock)
+			if layer == 1 then
+				blob(parent, "LedgeMoss", V(w * 0.8, 2.4, w * 0.7), CF(center + dir * d + V(0, top + 0.2, 0)) * CFrame.Angles(0, -a, 0), vary(grass, 0.1))
+			elseif i % 2 == 0 and not open then
+				for k = -1, 1 do
+					local side = V(-dir.Z, 0, dir.X) * k * 3
+					ghost(limb(parent, "CliffVine", center + dir * (r + 13) + side - V(0, 2, 0), center + dir * (r + 14.5) + side - V(0, rng:NextNumber(10, 22), 0), 0.7, shade(grass, -0.25), M.LeafyGrass))
+				end
+			end
 		end
 		if i % 3 == 0 then
 			Kit.boulder(parent, center + dir * (r + rng:NextNumber(18, 32)) - V(0, 35.5, 0), rng:NextNumber(1.1, 2.4), rock)

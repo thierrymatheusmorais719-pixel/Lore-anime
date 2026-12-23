@@ -77,15 +77,22 @@ for index, cfg in ipairs(GameConfig.Islands) do
 	check(island.Spawn.Transparency == 1 and island.Spawn.CanCollide ~= false, cfg.Id .. ": Spawn invisível e sólido")
 	check((GameConfig.Islands[index + 1] == nil) == (island:FindFirstChild("Portal") == nil), cfg.Id .. ": Portal só quando há próxima ilha")
 end
-check(total < 11500, "limite de peças do mapa", total)
+check(total < 16500, "limite de peças do mapa", total)
 print("  peças do mapa: " .. total)
+local function shown()
+	local n = 0
+	for _, d in ipairs(islands:GetDescendants()) do
+		n += d:IsA("BasePart") and 1 or 0
+	end
+	return n
+end
 
 -- SceneryLod: enfeites pequenos somem nas ilhas longe e voltam ao chegar
 local p = SIM.addPlayer("Jogador", 1)
 SIM.run(1)
 SIM.setupClient(p, 1600, 900)
 local function count(id)
-	return #islands[id].Decoration:GetChildren()
+	return #islands[id].Decoration:GetDescendants()
 end
 local vila, palacio = count("Vila"), count("Palacio")
 workspace.CurrentCamera.CFrame = CFrame.new(0, 20, 0)
@@ -95,6 +102,7 @@ for _, s in ipairs(GAME.client) do
 	end
 end
 SIM.frames(120)
+print("  peças na tela de quem está na Vila: " .. shown())
 check(count("Vila") == vila, "LOD: a ilha onde o jogador está fica inteira", count("Vila") .. "/" .. vila)
 check(count("Palacio") < palacio * 0.6 and islands.Palacio.Decoration:FindFirstChild("Castle") ~= nil, "LOD: longe só fica o que é grande", count("Palacio") .. "/" .. palacio)
 workspace.CurrentCamera.CFrame = CFrame.new(2100, 20, 0)
