@@ -129,6 +129,13 @@ function SIM.setupClient(p, vw, vh)
 	cam.ViewportSize = Vector2.new(vw or 1600, vh or 900)
 	cam.FieldOfView = 70 -- padrão do Roblox
 	workspace.CurrentCamera = cam
+	SIM.classMethods.Camera = SIM.classMethods.Camera or {}
+	SIM.classMethods.Camera.WorldToViewportPoint = function(self, point)
+		local q = self.CFrame:PointToObjectSpace(point)
+		local size, depth = self.ViewportSize, math.max(0.01, -q.Z)
+		local f = size.Y / 2 / math.tan(math.rad(self.FieldOfView / 2))
+		return Vector3.new(size.X / 2 + q.X / depth * f, size.Y / 2 - q.Y / depth * f, -q.Z), q.Z < 0
+	end
 	local rs = game:GetService("RunService")
 	rs.RenderStepped = SIM.Signal()
 	rs.Heartbeat = SIM.Signal()

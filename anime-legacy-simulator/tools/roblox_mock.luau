@@ -56,9 +56,26 @@ function V3.Lerp(a, b, t)
 	return a + (b - a) * t
 end
 Vector3 = { new = v3, zero = v3(0, 0, 0), one = v3(1, 1, 1), xAxis = v3(1, 0, 0), yAxis = v3(0, 1, 0), zAxis = v3(0, 0, 1) }
-Vector2 = { new = function(x, y)
-	return { X = x or 0, Y = y or 0 }
-end, zero = { X = 0, Y = 0 } }
+local V2 = {}
+local function v2(x, y)
+	return setmetatable({ X = x or 0, Y = y or 0 }, V2)
+end
+V2.__index = function(v, k)
+	return if k == "Magnitude" then math.sqrt(v.X * v.X + v.Y * v.Y) else nil
+end
+V2.__add = function(a, b)
+	return v2(a.X + b.X, a.Y + b.Y)
+end
+V2.__sub = function(a, b)
+	return v2(a.X - b.X, a.Y - b.Y)
+end
+V2.__mul = function(a, b)
+	return if type(b) == "number" then v2(a.X * b, a.Y * b) elseif type(a) == "number" then v2(a * b.X, a * b.Y) else v2(a.X * b.X, a.Y * b.Y)
+end
+V2.__div = function(a, b)
+	return v2(a.X / b, a.Y / b)
+end
+Vector2 = { new = v2, zero = v2(0, 0) }
 
 -- CFrame (rotação 3x3 + posição) -------------------------------------------------
 local CFm = {}

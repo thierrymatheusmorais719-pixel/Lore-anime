@@ -477,13 +477,13 @@ do -- tela limpa: só um punhado de botões à vista; o resto abre pelo Menu
 		return names
 	end
 	local names = seen()
-	check(#names == 5, "na tela ficam só Treinar, Menu, Skill, Golpe Final e Despertar", table.concat(names, ", "))
+	check(#names == 7, "na tela ficam só Treinar, Menu, Skill, Golpe Final, Despertar e os dois golpes de combate", table.concat(names, ", "))
 	hud.MenuButton.Activated:Fire()
-	check(hud.MenuFrame.Visible and #seen() == 13, "o Menu mostra os outros sete botões e o de fechar", #seen())
+	check(hud.MenuFrame.Visible and #seen() == 15, "o Menu mostra os outros sete botões e o de fechar", #seen())
 	hud:FindFirstChild("IslandsButton", true).Activated:Fire()
 	check(hud.IslandsFrame.Visible and not hud.MenuFrame.Visible, "abrir uma janela fecha a outra")
 	hud.IslandsFrame.Close.Activated:Fire()
-	check(not hud.IslandsFrame.Visible and #seen() == 5, "e o X fecha")
+	check(not hud.IslandsFrame.Visible and #seen() == 7, "e o X fecha")
 end
 hud:FindFirstChild("TrainButton", true).Activated:Fire()
 SIM.frames(5)

@@ -32,7 +32,7 @@ def textures():
 from concurrent.futures import ThreadPoolExecutor
 
 def export(luau, part=None):
-    scene = os.path.join(HERE, {"cidade": "export_city.luau", "mar": "export_sea.luau", "ondas": "export_waves.luau", "bandido": "export_bandit.luau", "fauna": "export_fauna.luau"}.get(os.environ.get("CENA"), "export_game.luau"))
+    scene = os.path.join(HERE, {"cidade": "export_city.luau", "mar": "export_sea.luau", "ondas": "export_waves.luau", "bandido": "export_bandit.luau", "fauna": "export_fauna.luau", "combate": "export_combate.luau"}.get(os.environ.get("CENA"), "export_game.luau"))
     if os.environ.get("CENA") == "tempestade":
         code = open(os.path.join(HERE, "export_waves.luau"), encoding="utf-8").read()
         scene = os.path.join(DATA, "_tempestade.luau")
@@ -41,9 +41,13 @@ def export(luau, part=None):
         with ThreadPoolExecutor(3) as pool:
             list(pool.map(lambda p: export(luau, p), os.environ.get("PARTES", "bichos,ataque,video").split(",")))
         return
+    if os.environ.get("CENA") == "combate" and not part: # o Vazio Roxo e os socos, ao mesmo tempo
+        with ThreadPoolExecutor(2) as pool:
+            list(pool.map(lambda p: export(luau, p), ("vazio", "socos")))
+        return
     if part:
         code = open(scene, encoding="utf-8").read()
-        scene = os.path.join(DATA, "_fauna_%s.luau" % part)
+        scene = os.path.join(DATA, "_parte_%s.luau" % part)
         open(scene, "w", encoding="utf-8").write("PART = '%s'\n" % part + code)
     proc = subprocess.run([sys.executable, os.path.join(HERE, "..", "run_sim.py"), luau, scene],
                           capture_output=True, text=True)

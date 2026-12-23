@@ -46,6 +46,7 @@ const sc = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(Number(q.get('fov') || 60), W / H, q.get('far') ? 8 : 0.5, Number(q.get('far') || 6000));
 camera.position.set(...rel(q.get('pos') || '-20,12,14'));
 const look = new THREE.Vector3(...rel(q.get('look') || '12,2,-2'));
+if (data.cam) { camera.position.set(...data.cam.p); look.set(...data.cam.l); camera.fov = data.cam.f; camera.updateProjectionMatrix(); } // câmera escolhida pelo próprio jogo
 camera.lookAt(look);
 
 // clima da ilha mais perto da câmera (módulo Scenery), aproximado no céu, na névoa e na luz
@@ -115,7 +116,7 @@ function material(p) {
   const o = { color, roughness: ROUGH[p.m] ?? .55, metalness: 0 };
   if (p.m === 'Neon') { o.emissive = color; o.emissiveIntensity = 1.5; }
   if (p.m === 'Metal') { o.metalness = .25; o.roughness = .4; }
-  if (p.m === 'ForceField') { o.transparent = true; o.opacity = .3 * (1 - p.t); o.emissive = color; o.emissiveIntensity = 1.2; o.depthWrite = false; o.side = THREE.DoubleSide; }
+  if (p.m === 'ForceField') { o.transparent = true; o.opacity = (data.cam ? .1 : .3) * (1 - p.t); o.emissive = color; o.emissiveIntensity = 1.2; o.depthWrite = false; o.side = THREE.DoubleSide; }
   else if (p.t > 0) { o.transparent = true; o.opacity = 1 - p.t; o.depthWrite = p.t < .3; }
   o.color = new THREE.Color(1, 1, 1); if (o.emissive) o.emissive = color;
   const mat = new THREE.MeshStandardMaterial(o); const kind = PATTERN[p.m] || 0;
@@ -195,6 +196,7 @@ for (const e of list) {
     const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), blend(mat, e.le));
     let w = e.s, h = e.s; if (e.sq > 0) { h *= 1 + e.sq; w /= 1 + e.sq; }
     m.scale.set(w * 1, h * 1, 1); m.position.set(...e.p);
+    { const to = camera.position.clone().sub(m.position), d = to.length(), z = Math.min(e.z, d - 1); if (z) { m.position.addScaledVector(to, z / d); m.scale.multiplyScalar((d - z) / d); } } // ZOffset: chega mais perto da câmera sem mudar de tamanho na tela
     const v = new THREE.Vector3(...e.v);
     const roll = v.lengthSq() > 0 ? Math.atan2(-v.dot(cx), v.dot(cy)) : e.r * Math.PI / 180;
     m.quaternion.copy(camera.quaternion).multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), roll));
@@ -204,7 +206,7 @@ for (const e of list) {
     const q4 = [0, 3, 6, 9].map(i => new THREE.Vector3(e.b[i], e.b[i + 1], e.b[i + 2]));
     const curve = new THREE.CubicBezierCurve3(...q4); const N = 24; const pos = [], uv = [], col = [], idx = [];
     for (let i = 0; i <= N; i++) { const t = i / N; const p = curve.getPoint(t), d = curve.getTangent(t); const side = d.cross(camera.position.clone().sub(p)).normalize();
-      const w = (e.w[0] + (e.w[1] - e.w[0]) * t) / 2; const k = t * 4, j = Math.min(3, Math.floor(k)), f = k - j; const c = e.c[j].map((x, n) => x + (e.c[j + 1][n] - x) * f);
+      let w = (e.w[0] + (e.w[1] - e.w[0]) * t) / 2; { const to = camera.position.clone().sub(p), dd = to.length(), z = Math.min(e.z, dd - 1); if (z) { p.addScaledVector(to, z / dd); w *= (dd - z) / dd; } } const k = t * 4, j = Math.min(3, Math.floor(k)), f = k - j; const c = e.c[j].map((x, n) => x + (e.c[j + 1][n] - x) * f);
       const l = lin(c[0], c[1], c[2], e.tex === "fire_main" ? e.br : Math.min(1.5, .7 + e.br * .3));
       for (const s of [-1, 1]) { pos.push(p.x + side.x * w * s, p.y + side.y * w * s, p.z + side.z * w * s); uv.push(e.rep > 0 ? t * e.rep : t, (s + 1) / 2); col.push(l.r, l.g, l.b, c[3]); }
       if (i < N) { const o = i * 2; idx.push(o, o + 1, o + 2, o + 1, o + 3, o + 2); } }
@@ -338,6 +340,10 @@ if (data.waves) { // mar do OceanClient, quadro a quadro: alturas, normais e cor
     if (f.cam) { camera.position.set(...f.cam.slice(0, 3)); camera.lookAt(...f.cam.slice(3, 6)); } move(f); if (w.noboat) boatGroup.visible = false; if (w.noboat) wake.visible = false; sky.position.copy(camera.position);
     sun.target.position.set(...(f.cam ? f.cam.slice(3, 6) : f.b)); sun.position.copy(sun.target.position).add(new THREE.Vector3(240, 190, 120)); composer.render(); };
   window.show(Number(q.get('frame') || (w.movers && !q.get('video') ? w.frames.length - 1 : 0)));
+}
+if (data.grade) { // ColorCorrection do golpe: brilho, contraste e tinta
+  const [r, g, b, br, ct] = data.grade, cv = document.querySelector('canvas'); cv.style.filter = `brightness(${1 + br}) contrast(${1 + ct})`;
+  const t = document.createElement('div'); Object.assign(t.style, { position: 'absolute', inset: 0, background: `rgb(${r},${g},${b})`, mixBlendMode: 'multiply', pointerEvents: 'none' }); cv.after(t);
 }
 window.READY = true;
 </script>

@@ -1,6 +1,6 @@
 --!strict
 -- ClientController (LocalScript) — StarterPlayer > StarterPlayerScripts > ClientController
--- Entrada do jogador (clique = golpe, E/F = Skill, R = Golpe Final, Q = Despertar, botões da HUD) e todo o
+-- Entrada do jogador (clique = golpe, Z/C = golpes de combate, E/F = Skill, R = Golpe Final, Q = Despertar, Shift = correr) e todo o
 -- "juice" visual LOCAL: raio do golpe final, cut-in de anime, flash, tinta de tela no Despertar, combo, críticos,
 -- números de dano flutuantes, tremor de câmera, sons, efeitos de Skill/aura, roleta do Gacha e avisos.
 -- O cliente só PEDE ações ao servidor; Ki, Ienes, dano e sorteios são decididos lá.
@@ -22,6 +22,11 @@ local NumberFormat = require(Modules:WaitForChild("NumberFormat"))
 local Vfx = require(Modules:WaitForChild("Vfx"))
 local VfxInfinito = require(Modules:WaitForChild("VfxInfinito"))
 local VfxCeifa = require(Modules:WaitForChild("VfxCeifa"))
+local VfxSocos = require(Modules:WaitForChild("VfxSocos"))
+local HeroMoves = require(Modules:WaitForChild("HeroMoves"))
+local HeroPose = require(Modules:WaitForChild("HeroPose"))
+local ImpactFrames = require(Modules:WaitForChild("ImpactFrames"))
+local StatusBars = require(Modules:WaitForChild("StatusBars"))
 local Remotes = ReplicatedStorage:WaitForChild("Remotes")
 
 local player = Players.LocalPlayer
@@ -45,6 +50,8 @@ local UnlockIsland = remote("UnlockIsland") :: RemoteFunction
 local AwakenRequest = remote("AwakenRequest") :: RemoteEvent
 local UltimateRequest = remote("UltimateRequest") :: RemoteEvent
 local TechniqueRequest = remote("TechniqueRequest") :: RemoteEvent
+local MoveRequest = remote("MoveRequest") :: RemoteEvent
+local SprintRequest = remote("SprintRequest") :: RemoteEvent
 
 --------------------------------------------------------------------------------
 -- ESTILO
@@ -127,7 +134,17 @@ local function find(name: string): Instance?
 	return gui:FindFirstChild(name, true)
 end
 
--- painel de status (canto superior esquerdo)
+-- barras de vida e fôlego (canto superior esquerdo); em tela baixa elas encolhem
+local bars = StatusBars.mount(gui)
+local barScale = math.clamp(camera.ViewportSize.Y / 850, 0.6, 1)
+do
+	local s = Instance.new("UIScale")
+	s.Scale = barScale
+	s.Parent = bars.frame
+end
+local under = math.ceil(StatusBars.Height * barScale) + 8 -- o que vem embaixo das barras
+
+-- painel de status (Ki e Yen)
 local function statRow(parent: Instance, name: string, icon: string, color: Color3, order: number): TextLabel
 	local row = Instance.new("Frame")
 	row.Name = name .. "Row"
@@ -151,7 +168,7 @@ local statsFrame = find("StatsFrame") :: Frame?
 if not statsFrame then
 	local f = Instance.new("Frame")
 	f.Name = "StatsFrame"
-	f.Position = UDim2.fromOffset(16, 16)
+	f.Position = UDim2.fromOffset(16, under)
 	f.Size = UDim2.fromOffset(176, 88)
 	f.BackgroundTransparency = 1
 	f.Parent = gui
@@ -170,7 +187,7 @@ local MENU_W, MENU_H = 442, 382
 local menuButton = find("MenuButton") :: TextButton?
 if not menuButton then
 	local b = button("MenuButton", "Menu", C.blue, UDim2.fromOffset(112, 42), gui)
-	b.Position = UDim2.fromOffset(16, 116)
+	b.Position = UDim2.fromOffset(16, under + 100)
 	local on = Ui.gem(b, UDim2.new(1, 8, 0, -5), 13, C.green) -- aceso quando algum automático está ligado
 	on.Name = "AutoOn"
 	on.Visible = false
@@ -330,6 +347,20 @@ if not ultButton then
 end
 local ult = ultButton :: TextButton
 local ultShade = ult:FindFirstChild("Cooldown") :: Frame?
+
+-- golpes de combate (Z e C): dois botões menores ao lado do Golpe Final
+local moveButtons: { TextButton } = {}
+for i, move in ipairs(GameConfig.Moves) do
+	local b = find("MoveButton" .. i) :: TextButton?
+	if not b then
+		local n = button("MoveButton" .. i, move.Key.Name, move.Color, UDim2.fromOffset(52, 52), combat)
+		n.AnchorPoint = Vector2.new(1, 1)
+		n.Position = UDim2.new(1, -234, 1, -(22 + (i - 1) * 60))
+		;(n:FindFirstChildOfClass("UICorner") :: UICorner).CornerRadius = UDim.new(0.5, 0)
+		b = n
+	end
+	moveButtons[i] = b :: TextButton
+end
 
 -- barra de energia = botão do Despertar (Q)
 local awakenButton = find("AwakenButton") :: TextButton?
@@ -565,7 +596,7 @@ end)
 -- SONS (locais)
 --------------------------------------------------------------------------------
 local soundCache: { [string]: Sound } = {}
-local function playSound(name: string, volume: number?)
+local function playSound(name: string, volume: number?, pitch: number?)
 	local id = (GameConfig.Sounds :: any)[name]
 	if type(id) ~= "string" then
 		return
@@ -580,6 +611,7 @@ local function playSound(name: string, volume: number?)
 		s = n
 	end
 	s.Volume = volume or 0.5
+	s.PlaybackSpeed = pitch or 1
 	SoundService:PlayLocalSound(s)
 end
 
@@ -821,6 +853,19 @@ local function faceTowards(dir: Vector3)
 end
 
 -- golpes dos poderes especiais, cada um com o seu módulo de efeitos (os números vêm do GameConfig, iguais aos do servidor)
+local VOID_STAGE = { sound = playSound, flash = screenFlash }
+local function heroOf(who: any): Model?
+	return if typeof(who) == "Instance" and who:IsA("Player") then who.Character else nil
+end
+-- posição atual de quem usou o golpe (nil se saiu ou morreu)
+local function follow(who: any): () -> Vector3?
+	return function()
+		local model = heroOf(who)
+		local root = model and model:FindFirstChild("HumanoidRootPart")
+		return if root and root:IsA("BasePart") then root.Position else nil
+	end
+end
+
 local SPECIAL: { [string]: any } = { InfinitoCeleste = VfxInfinito, CeifaLunar = VfxCeifa }
 local function specialEffect(who: any, mine: boolean, power: GameConfig.Power, kind: string, pos: Vector3, extra: any)
 	local fx = SPECIAL[power.Id] or VfxInfinito
@@ -838,6 +883,18 @@ local function specialEffect(who: any, mine: boolean, power: GameConfig.Power, k
 			end)
 		end
 	elseif kind == "Merge" and power.Projectile and typeof(extra) == "Vector3" then
+		if fx == VfxInfinito then -- Vazio Roxo: a cena, a câmera e o som ficam no módulo VfxVazio
+			local charge = power.Projectile.Charge
+			HeroMoves.play(heroOf(who), function(t)
+				return HeroPose.void(if t < charge then t / charge else 1 + (t - charge))
+			end, charge + 1, true)
+			if mine then
+				faceTowards(extra)
+				notify(power.UltimateName .. "!", power.SecondaryColor :: any)
+			end
+			fx.merge(pos, extra, power.UltimateLength, power.UltimateWidth, charge, power.Projectile.Speed, if mine then VOID_STAGE else nil)
+			return
+		end
 		fx.merge(pos, extra, power.UltimateLength, power.UltimateWidth, power.Projectile.Charge, power.Projectile.Speed)
 		if mine then
 			faceTowards(extra)
@@ -881,18 +938,84 @@ local function specialEffect(who: any, mine: boolean, power: GameConfig.Power, k
 	end
 end
 
+-- Rajada de Socos e Punho Relâmpago: pose, efeitos e som nos mesmos tempos do servidor
+local function combatMove(who: any, mine: boolean, move: GameConfig.Move, dir: Vector3)
+	local punches = move.Hits * move.Interval
+	local impact = punches + move.FinisherDelay
+	local where = follow(who)
+	local thunder = move.Id == "PunhoRelampago"
+	HeroMoves.play(heroOf(who), function(t)
+		if t < punches then
+			return HeroPose.barrage(math.floor(t / move.Interval) + 1, t % move.Interval / move.Interval, if thunder then 1.5 else 1)
+		elseif thunder then
+			local u = (t - punches) / move.FinisherDelay
+			return HeroPose.meteor(if u < 1 then u else 1 + (t - impact) / 0.7)
+		end
+		return HeroPose.combo(2, math.clamp((t - punches) / 0.6, 0, 1))
+	end, impact + (if thunder then 0.6 else 0.3), thunder)
+	local function boom(center: Vector3)
+		if mine then
+			task.spawn(ImpactFrames.play, center, ImpactFrames.Light)
+			screenFlash(Color3.new(1, 1, 1), if thunder then 0.7 else 0.2)
+			shake(if thunder then 2.2 else 1.1, if thunder then 0.8 else 0.35)
+			punchFov(if thunder then 14 else 8, 0.5)
+			playSound("Ultimate", 0.9, if thunder then 0.6 else 0.8)
+		end
+	end
+	if thunder then
+		VfxSocos.relampago(where, dir, move, boom)
+	else
+		VfxSocos.rajada(where, dir, move)
+	end
+	if mine then
+		faceTowards(dir)
+		notify(move.Name .. "!", move.Color:Lerp(Color3.new(1, 1, 1), 0.35))
+		task.spawn(function()
+			for n = 1, move.Hits do
+				task.wait(move.Interval)
+				playSound("Hit", 0.35, 0.95 + (n % 3) * 0.14)
+				shake(if thunder then 0.5 else 0.28, 0.09)
+			end
+			if not thunder then
+				task.wait(move.FinisherDelay)
+				local at = where()
+				if at then
+					boom(at + dir * 6)
+				end
+			end
+		end)
+	end
+end
+
 PowerEffect.OnClientEvent:Connect(function(who: any, powerId: any, kind: any, pos: any, extra: any)
 	local mine = who == player
 	local power = type(powerId) == "string" and GameConfig.getPower(powerId) or nil
 	local color = power and power.AuraColor or Color3.fromRGB(255, 255, 255)
 	if kind == "Hit" and typeof(pos) == "Vector3" then
 		local attacker = typeof(who) == "Instance" and who:IsA("Player") and GameConfig.getPower(who:GetAttribute("EquippedPower")) or nil
-		Vfx.hit(pos, attacker and attacker.AuraColor or Color3.fromRGB(255, 240, 200))
-		if mine then
-			swing()
-			playSound("Hit", 0.4)
-			shake(0.25, 0.08)
+		local step = if type(extra) == "number" then math.clamp(math.floor(extra), 1, 4) else 1
+		local from = follow(who)()
+		if from then
+			VfxSocos.combo(from, pos, step, attacker and attacker.AuraColor or Color3.fromRGB(255, 240, 200))
 		end
+		local posed = HeroMoves.play(heroOf(who), function(t)
+			return HeroPose.combo(step, t / HeroPose.ComboTime)
+		end, HeroPose.ComboTime, false)
+		if mine then
+			if not posed then
+				swing() -- avatar R6: animação pronta do Roblox
+			end
+			if from then
+				faceTowards(pos - from)
+			end
+			playSound("Hit", 0.4, ({ 1.1, 0.95, 1.2, 0.75 })[step])
+			shake(if step == 4 then 0.7 else 0.25, if step == 4 then 0.18 else 0.08)
+			if step == 4 then
+				punchFov(5, 0.3)
+			end
+		end
+	elseif type(kind) == "string" and typeof(extra) == "Vector3" and GameConfig.getMove(kind) then
+		combatMove(who, mine, GameConfig.getMove(kind) :: any, extra)
 	elseif kind == "Skill" and typeof(pos) == "Vector3" and power then
 		local special = SPECIAL[power.Id]
 		if special and special.skill then
@@ -1160,6 +1283,12 @@ RunService.RenderStepped:Connect(function()
 			b.BackgroundColor3 = wait > 0 and C.gray or tech.Color
 		end
 	end
+	for i, move in ipairs(GameConfig.Moves) do
+		local wait = (attr(move.Id .. "ReadyAt", 0) :: number) - now
+		local tired = (attr("Stamina", GameConfig.Stamina.Max) :: number) < move.Stamina
+		moveButtons[i].Text = if wait > 0 then tostring(math.ceil(wait)) else move.Key.Name
+		moveButtons[i].BackgroundColor3 = if wait > 0 or tired then C.gray else move.Color
+	end
 	ult.Text = ultLeft > 0 and string.format("%d", math.ceil(ultLeft)) or "R"
 	-- energia / despertar
 	local color = power and power.AuraColor or C.orange
@@ -1277,6 +1406,42 @@ local function useTechnique(index: number)
 	end
 end
 
+local function useMove(index: number)
+	local move = GameConfig.Moves[index]
+	local ready = workspace:GetServerTimeNow() >= (attr(move.Id .. "ReadyAt", 0) :: number)
+	if ready then
+		local look = camera.CFrame.LookVector
+		local target, root = nearestEnemy(move.Range + 4), myRoot()
+		-- mira sozinho no inimigo mais perto; sem ninguém por perto, vai para onde a câmera olha
+		if target and target.PrimaryPart and root then
+			look = target.PrimaryPart.Position - root.Position
+		end
+		MoveRequest:FireServer(move.Id, Vector3.new(look.X, 0, look.Z))
+	end
+	pop(moveButtons[index], if ready then 0.25 else 0.06)
+end
+
+-- corrida: segure Shift, ou toque no brasão da bota para ligar e desligar
+local sprintOn = false
+local function sprint(on: boolean)
+	if on ~= sprintOn then
+		sprintOn = on
+		SprintRequest:FireServer(on)
+	end
+end
+bars.sprint.Activated:Connect(function()
+	sprint(not sprintOn)
+	pop(bars.sprint, 0.1)
+end)
+UserInputService.InputEnded:Connect(function(input)
+	if input.KeyCode == GameConfig.Stamina.SprintKey then
+		sprint(false)
+	end
+end)
+UserInputService.WindowFocusReleased:Connect(function()
+	sprint(false)
+end)
+
 UserInputService.InputBegan:Connect(function(input, processed)
 	if processed then
 		return
@@ -1289,7 +1454,14 @@ UserInputService.InputBegan:Connect(function(input, processed)
 		useUltimate()
 	elseif input.KeyCode == GameConfig.Combat.AwakenKey then
 		useAwaken()
+	elseif input.KeyCode == GameConfig.Stamina.SprintKey then
+		sprint(true)
 	else
+		for i, move in ipairs(GameConfig.Moves) do
+			if input.KeyCode == move.Key then
+				useMove(i)
+			end
+		end
 		local power = GameConfig.getPower(attr("EquippedPower", GameConfig.DefaultPowerId) :: string)
 		for i, tech in ipairs(power and power.Techniques or {}) do
 			if input.KeyCode == tech.Key then
@@ -1321,6 +1493,11 @@ end)
 skill.Activated:Connect(useSkill)
 ult.Activated:Connect(useUltimate)
 awaken.Activated:Connect(useAwaken)
+for i, b in ipairs(moveButtons) do
+	b.Activated:Connect(function()
+		useMove(i)
+	end)
+end
 for i, b in ipairs(techButtons) do
 	b.Activated:Connect(function()
 		useTechnique(i)

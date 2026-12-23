@@ -129,14 +129,18 @@ fire("TechniqueRequest", p, { "x" }, "lixo")
 fire("TechniqueRequest", p, "NaoExiste")
 check(fx(p, "Repulsao") == 1, "recarga da técnica e pedidos inválidos recusados")
 
--- Singularidade
+-- Vazio Roxo
+check(GameConfig.getPower("InfinitoCeleste").UltimateName == "Vazio Roxo", "o golpe final se chama Vazio Roxo")
 SIM.teleport(p, pos(cap) + Vector3.new(-30, 0, 0))
 SIM.clearMessages(p)
 fire("UltimateRequest", p, Vector3.new(1, 0, 0))
 SIM.run(1)
-check(fx(p, "Merge") == 1 and #SIM.messages(p, "DamageIndicator") == 0, "Singularidade Violeta: carrega antes de sair")
-SIM.run(1.2)
-check(#SIM.messages(p, "DamageIndicator") >= 1, "Singularidade Violeta: dano quando a esfera passa")
+check(p.Character.HumanoidRootPart.Anchored == true, "Vazio Roxo: quem usa fica parado na carga")
+SIM.run(1.5)
+check(fx(p, "Merge") == 1 and #SIM.messages(p, "DamageIndicator") == 0, "Vazio Roxo: carrega antes de sair")
+SIM.run(1.4)
+check(p.Character.HumanoidRootPart.Anchored == false, "Vazio Roxo: depois do disparo volta a andar")
+check(#SIM.messages(p, "DamageIndicator") >= 1, "Vazio Roxo: dano quando a esfera passa")
 
 -- Domínio com o boss dentro
 local boss = enemies("BossImperador")[1]
@@ -200,7 +204,7 @@ for _, kind in ipairs({ "Pull", "Merge" }) do
 	Remotes.PowerEffect:FireClient(p, p, "InfinitoCeleste", kind, root.Position, Vector3.new(1, 0, 0))
 	SIM.frames(45)
 	check(#folder:GetChildren() > 5, kind .. ": efeito na tela")
-	SIM.frames(400)
+	SIM.frames(if kind == "Merge" then 720 else 400)
 	check(#folder:GetChildren() == 0, kind .. ": efeitos somem", #folder:GetChildren())
 end
 local function hidden()

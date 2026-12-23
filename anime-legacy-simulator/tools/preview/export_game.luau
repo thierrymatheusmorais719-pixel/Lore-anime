@@ -162,6 +162,7 @@ local out = {}
 local scaleK = 1
 local clip = nil -- retângulo de recorte atual (ClipsDescendants / ScrollingFrame), em pixels finais
 
+local pictures, pictureCount = {}, 0
 local function emit(obj, r)
 	local cls = obj.ClassName
 	local parts = { string.format('"k":"%s","x":%s,"y":%s,"w":%s,"h":%s', cls, num(r.x * scaleK), num(INSET + r.y * scaleK), num(r.w * scaleK), num(r.h * scaleK)) }
@@ -221,6 +222,19 @@ local function emit(obj, r)
 				table.insert(parts, string.format('"tmin":%s,"tmax":%s', num((cons.MinTextSize or 1) * scaleK), num((cons.MaxTextSize or 100) * scaleK)))
 			end
 		end
+	end
+	if cls == "ImageLabel" and obj.ImageContent and obj.ImageContent.Object then -- imagem desenhada pelo jogo: guarda uma vez e repete o número
+		local image = obj.ImageContent.Object
+		if not pictures[image] then
+			pictureCount += 1
+			pictures[image] = pictureCount
+			local hex = table.create(buffer.len(image.pixels))
+			for i = 0, buffer.len(image.pixels) - 1 do
+				hex[i + 1] = string.format("%02x", buffer.readu8(image.pixels, i))
+			end
+			print(string.format('UISCENE imagem%d {"w":%d,"h":%d,"px":"%s"}', pictureCount, image.Size.X, image.Size.Y, table.concat(hex)))
+		end
+		table.insert(parts, string.format('"im":%d,"ic":%s', pictures[image], col(obj.ImageColor3 or Color3.new(1, 1, 1))))
 	end
 	if cls == "ViewportFrame" and obj:GetAttribute("Species") then
 		table.insert(parts, '"sp":' .. jstr(obj:GetAttribute("Species")))
@@ -708,12 +722,6 @@ exportScene("inf_vermelho")
 frames(12)
 exportScene("inf_vermelho_boom")
 frames(200)
-VfxI.merge(here, Vector3.new(1, 0, 0), 95, 13, 1.1, 110)
-frames(38)
-exportScene("inf_fusao")
-frames(56)
-exportScene("inf_roxo")
-frames(400)
 VfxI.domain("previa", here, Vector3.new(1, 0, 0), 46, 8)
 frames(150)
 exportScene("inf_dominio")

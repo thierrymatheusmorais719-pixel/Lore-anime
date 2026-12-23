@@ -33,7 +33,7 @@ export type Power = {
 	-- só para poderes especiais (opcionais)
 	InfinityRadius: number?, -- Véu Infinito: nada chega mais perto que isso (studs)
 	Pull: { Ahead: number, Time: number }?, -- a Skill puxa os inimigos para um ponto à frente
-	Projectile: { Charge: number, Speed: number }?, -- o Golpe Final carrega e depois viaja
+	Projectile: { Charge: number, Speed: number, Hold: boolean? }?, -- o Golpe Final carrega e depois viaja; Hold = quem usa fica parado na carga
 	Techniques: { Technique }?, -- golpes extras, cada um com a sua tecla
 }
 
@@ -233,14 +233,14 @@ GameConfig.Powers = {
 		SkillDamageMultiplier = 14,
 		SkillRadius = 28,
 		SecondaryColor = Color3.fromRGB(170, 80, 255),
-		UltimateName = "Singularidade Violeta",
+		UltimateName = "Vazio Roxo", -- visual em VfxVazio
 		UltimateCooldown = 22,
 		UltimateDamageMultiplier = 40,
 		UltimateLength = 95,
 		UltimateWidth = 13,
 		InfinityRadius = 8,
 		Pull = { Ahead = 15, Time = 0.8 },
-		Projectile = { Charge = 1.1, Speed = 110 },
+		Projectile = { Charge = 2.8, Speed = 80, Hold = true },
 		Techniques = {
 			{ Id = "Repulsao", Name = "Repulsão Vermelha", Label = "Repulsão", Key = Enum.KeyCode.X, Kind = "Repel", Color = Color3.fromRGB(230, 45, 60), Cooldown = 7,
 				DamageMultiplier = 18, Radius = 15, Range = 55, Speed = 110, Charge = 0.4, Push = 24, Duration = 0, TickInterval = 0 },
@@ -279,8 +279,8 @@ GameConfig.Powers = {
 GameConfig.DefaultPowerId = "AuraIniciante"
 
 -- Só dentro do Roblox Studio: quem entra no teste já recebe este poder. No jogo publicado não faz nada.
--- Troque por "InfinitoCeleste" para testar o outro poder especial, ou deixe "" para testar como um jogador novo.
-GameConfig.StudioTestPower = "CeifaLunar"
+-- "InfinitoCeleste" tem o Vazio Roxo (tecla R). Troque por "CeifaLunar" para testar o outro poder especial, ou deixe "" para testar como um jogador novo.
+GameConfig.StudioTestPower = "InfinitoCeleste"
 
 --------------------------------------------------------------------------------
 -- ILHAS (desbloqueadas por Rebirths + Ienes). A primeira é sempre liberada.
@@ -706,12 +706,61 @@ GameConfig.Combat = {
 	AwakenKey = Enum.KeyCode.Q,
 	CritChance = 0.12, -- 12% dos golpes e Skills são críticos (sorteio no servidor)
 	CritMultiplier = 2.5,
+	ChainPush = 7, -- o 4º golpe da sequência joga o inimigo esta distância
 	ComboWindow = 1.6, -- segundos sem acertar até o combo zerar
 	ComboBonusPerHit = 0.03, -- +3% de dano por acerto no combo...
 	ComboMaxBonus = 0.75, -- ...até +75% (25 acertos)
 	AutoFarmInterval = 0.5, -- o Auto-Farm ataca o inimigo mais perto a cada X segundos
 	AutoFarmRange = 40, -- raio de busca do Auto-Farm
 	MaxDamagePerHit = 1e15, -- teto de segurança
+}
+
+--------------------------------------------------------------------------------
+-- GOLPES DE COMBATE (todo jogador tem, com qualquer poder). O servidor confere recarga, fôlego, alcance e dano.
+-- Rajada = socos muito rápidos seguidos; Punho Relâmpago = socos elétricos que terminam numa explosão.
+--------------------------------------------------------------------------------
+export type Move = {
+	Id: string,
+	Name: string,
+	Label: string,
+	Key: Enum.KeyCode,
+	Color: Color3,
+	Cooldown: number,
+	Stamina: number, -- fôlego que gasta
+	Hits: number,
+	Interval: number, -- segundos entre socos
+	Range: number, -- studs à frente
+	Width: number,
+	DamageMultiplier: number, -- cada soco = dano do golpe x este valor
+	FinisherDelay: number, -- depois do último soco
+	FinisherMultiplier: number,
+	FinisherRadius: number,
+	Push: number, -- studs que o golpe final joga os inimigos
+}
+GameConfig.Moves = {
+	{ Id = "Rajada", Name = "Rajada de Socos", Label = "Rajada", Key = Enum.KeyCode.Z, Color = Color3.fromRGB(120, 176, 226), Cooldown = 7, Stamina = 70, Hits = 12, Interval = 0.12, Range = 13, Width = 9,
+		DamageMultiplier = 0.45, FinisherDelay = 0.24, FinisherMultiplier = 2.5, FinisherRadius = 9, Push = 12 },
+	{ Id = "PunhoRelampago", Name = "Punho Relâmpago", Label = "Punho", Key = Enum.KeyCode.C, Color = Color3.fromRGB(120, 110, 240), Cooldown = 15, Stamina = 130, Hits = 6, Interval = 0.24, Range = 14, Width = 11,
+		DamageMultiplier = 0.9, FinisherDelay = 0.6, FinisherMultiplier = 7, FinisherRadius = 20, Push = 22 },
+} :: { Move }
+function GameConfig.getMove(id: string): Move?
+	for _, move in ipairs(GameConfig.Moves) do
+		if move.Id == id then
+			return move
+		end
+	end
+	return nil
+end
+
+-- FÔLEGO (barra verde)
+GameConfig.Stamina = {
+	Max = 300,
+	Regen = 34, -- por segundo
+	RestDelay = 0.9, -- segundos parado de gastar até começar a voltar
+	SprintCost = 24, -- por segundo correndo
+	SprintSpeed = 1.65, -- a velocidade normal x este valor
+	SprintMin = 20, -- fôlego mínimo para começar a correr
+	SprintKey = Enum.KeyCode.LeftShift,
 }
 
 --------------------------------------------------------------------------------

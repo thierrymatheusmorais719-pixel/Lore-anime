@@ -4,10 +4,12 @@
 --   barrier  Véu Infinito: ondas no ponto em que algo para antes de encostar em você
 --   pull     Atração Azul: esfera azul que suga tudo e implode
 --   repel    Repulsão Vermelha: esfera vermelha que voa e explode para fora
---   merge    Singularidade Violeta: a azul e a vermelha giram, se juntam e viram uma esfera roxa que apaga o caminho
+--   merge    Vazio Roxo (tecla R): a azul e a vermelha se juntam numa esfera roxa que apaga o caminho — módulo VfxVazio
 --   domain   Domínio: Cosmos Sem Fim: cúpula de espaço com estrelas, nebulosas e um buraco negro
 
 local Vfx = require(script.Parent:WaitForChild("Vfx"))
+local VfxOrbe = require(script.Parent:WaitForChild("VfxOrbe"))
+local VfxVazio = require(script.Parent:WaitForChild("VfxVazio"))
 local kit = Vfx.kit
 local TEX = kit.TEX
 local halo = kit.halo
@@ -21,33 +23,9 @@ local PURPLE, PINK = Color3.fromRGB(150, 40, 255), Color3.fromRGB(235, 120, 255)
 local GOLD = Color3.fromRGB(255, 200, 120)
 local DUST = Color3.fromRGB(190, 180, 170)
 
---------------------------------------------------------------------------------
--- MODELO DA ESFERA: núcleo de luz + casca de energia + dois anéis em órbita + brilho
---------------------------------------------------------------------------------
-type Orb = { move: (cf: CFrame, scale: number) -> (), host: Part }
-
-local function orb(color: Color3, second: Color3, size: number, cf: CFrame, life: number): Orb
-	local host = kit.anchor(cf, life)
-	local core = kit.solid(Enum.PartType.Ball, Enum.Material.Neon, color:Lerp(WHITE, 0.8), Vector3.one * 0.1, cf, life)
-	local body = kit.solid(Enum.PartType.Ball, Enum.Material.Neon, color, Vector3.one * 0.1, cf, life)
-	body.Transparency = 0.25
-	local shell = kit.solid(Enum.PartType.Ball, Enum.Material.ForceField, color, Vector3.one * 0.1, cf, life)
-	halo(host, CFrame.Angles(0.5, 0, 0.35), second, size * 0.85, size * 0.05)
-	halo(host, CFrame.Angles(-0.7, 0, -0.6), color, size * 1.05, size * 0.04)
-	local a = kit.at(host)
-	kit.emitter(a, TEX.glow, color, { Rate = 24, Lifetime = NumberRange.new(0.25), Speed = NumberRange.new(0), Size = kit.seq(0, size * 2.2, 1, size * 2.8),
-		Transparency = kit.seq(0, 0.65, 1, 1), ZOffset = -1 })
-	kit.emitter(a, TEX.energy, second, { Rate = 30, Lifetime = NumberRange.new(0.25, 0.45), Speed = NumberRange.new(size * 0.5, size * 2), Size = kit.seq(0, size * 0.7, 1, size * 0.2),
-		RotSpeed = NumberRange.new(-300, 300), Transparency = kit.seq(0, 0, 1, 1), Brightness = 5 })
-	kit.light(host, color, size * 8, life)
-	local function move(to: CFrame, scale: number)
-		host.CFrame = to
-		core.CFrame, body.CFrame, shell.CFrame = to, to, to
-		local s = math.max(0.02, scale)
-		core.Size, body.Size, shell.Size = Vector3.one * size * 0.42 * s, Vector3.one * size * 0.85 * s, Vector3.one * size * 1.15 * s
-	end
-	move(cf, 0.05)
-	return { move = move, host = host }
+-- esfera de energia em camadas (módulo VfxOrbe)
+local function orb(color: Color3, second: Color3, size: number, cf: CFrame, life: number): VfxOrbe.Orb
+	return VfxOrbe.new(cf, { Color = color, Hot = second:Lerp(WHITE, 0.35), Size = size * 0.85, Life = life })
 end
 
 -- chama fn(0..1) a cada quadro durante `time` segundos; quem chama fica esperando
@@ -202,96 +180,9 @@ function VfxInfinito.repel(origin: Vector3, path: Vector3, radius: number, charg
 end
 
 --------------------------------------------------------------------------------
--- SINGULARIDADE VIOLETA (azul + vermelha)
+-- VAZIO ROXO (azul + vermelha): a cena inteira fica no módulo VfxVazio
 --------------------------------------------------------------------------------
-function VfxInfinito.merge(origin: Vector3, dir: Vector3, length: number, width: number, charge: number, speed: number)
-	if not kit.visible(origin) then
-		return
-	end
-	local start = origin + dir * 7 + Vector3.new(0, 2, 0)
-	local ground = origin + kit.GROUND
-	local face = CFrame.lookAt(start, start + dir)
-	local travel = length / speed
-	local blue = orb(BLUE, ICE, 4.5, face * CFrame.new(-8, 0, 0), charge + 0.1)
-	local red = orb(RED, ORANGE, 4.5, face * CFrame.new(8, 0, 0), charge + 0.1)
-	kit.groundRing(ground, BLUE, 12, charge * 0.8, 0.5)
-	task.delay(charge * 0.3, function()
-		kit.groundRing(ground, RED, 12, charge * 0.7, 0.5)
-	end)
-	task.spawn(function()
-		local nextArc = 0.25
-		animate(charge, function(t)
-			-- aparecem dos lados e depois giram uma em volta da outra até se tocar
-			local spin = math.max(0, t - 0.3) / 0.7
-			local r = 8 * (1 - spin * spin)
-			local angle = spin * spin * math.pi * 3
-			local offset = Vector3.new(math.cos(angle) * r, math.sin(angle) * r * 0.3, math.sin(angle) * r * 0.5)
-			local grow = math.min(1, t * 3.5)
-			blue.move(face * CFrame.new(-offset) * CFrame.Angles(t * 6, t * 9, 0), grow)
-			red.move(face * CFrame.new(offset) * CFrame.Angles(-t * 6, t * 9, 0), grow)
-			if t >= nextArc and r > 1.5 then
-				nextArc += 0.12
-				kit.bolt((face * CFrame.new(-offset)).Position, (face * CFrame.new(offset)).Position, t > 0.6 and PINK or WHITE, 0.16, 0.16, 1)
-			end
-		end)
-		-- fusão
-		local size = width * 1.15
-		local violet = orb(PURPLE, PINK, size, face, travel + 0.6)
-		kit.flash(start, PURPLE, width * 0.9)
-		kit.burst(start, PINK, 16, width * 1.6, 1.6, 0.5, -0.9)
-		kit.streaks(start, PINK, 50, 90, 0.9)
-		kit.ring(face * CFrame.Angles(math.rad(90), 0, 0), PINK, 1, width * 2, 0.5, 0.7)
-		local tail = kit.anchor(face, travel + 1)
-		local tailAtt, headAtt = kit.at(tail), kit.at(violet.host)
-		for order, layer in ipairs({ { 1.25, PURPLE, 0.7, nil }, { 0.95, PURPLE, 0.35, nil }, { 0.6, PINK, 0.15, nil }, { 0.25, WHITE, 0, nil }, { 1, PINK, 0, TEX.energy } } :: { any }) do
-			local b = kit.beam(tail, tailAtt, headAtt, ColorSequence.new(layer[2]), layer[1] * size * 0.25, layer[1] * size, kit.seq(0, 1, 0.5, layer[3], 1, layer[3]), layer[4])
-			b.ZOffset = order * 0.1
-			if layer[4] then
-				b.Brightness, b.TextureMode, b.TextureLength, b.TextureSpeed = 4, Enum.TextureMode.Wrap, size, -3
-			end
-			task.delay(travel + 0.1, function()
-				kit.tween(b, 0.5, { Width0 = 0, Width1 = 0 })
-			end)
-		end
-		local nextStep = 9
-		animate(travel, function(t)
-			violet.move(face * CFrame.new(0, 0, -length * t) * CFrame.Angles(t * 9, 0, t * 14), 1)
-			while length * t >= nextStep do
-				local spot = ground + dir * (nextStep + 7)
-				local at = start + dir * nextStep
-				kit.ring(face * CFrame.new(0, 0, -nextStep) * CFrame.Angles(math.rad(90), 0, 0), PURPLE, width * 0.6, width * 1.5, 0.5, 0.35)
-				-- sulco: o chão some por onde a esfera passa
-				local groove = kit.solid(Enum.PartType.Block, Enum.Material.SmoothPlastic, Color3.fromRGB(22, 8, 34), Vector3.new(width * 0.8, 0.2, 9.4), CFrame.lookAt(spot, spot + dir) + Vector3.new(0, 0.12, 0), 2.6)
-				task.delay(1.6, function()
-					kit.tween(groove, 0.9, { Transparency = 1 })
-				end)
-				local side = Vector3.new(-dir.Z, 0, dir.X) * width * 0.55
-				kit.rocks(spot + side, 1.6, 2, 2)
-				kit.rocks(spot - side, 1.6, 2, 2)
-				kit.bolt(at + Vector3.new(0, size * 0.5, 0), spot + side * (math.random() < 0.5 and 2 or -2), PINK, 0.22, 0.3, 1)
-				nextStep += 9
-			end
-		end)
-		-- fim: a esfera se fecha e apaga tudo em volta
-		local tip = start + dir * length
-		kit.flash(tip, PURPLE, width * 1.2)
-		kit.dome(tip, PURPLE, width * 2.6, 0.8)
-		kit.burst(tip, PURPLE, 24, width * 2.9, 3.4, 0.9, -0.5)
-		kit.burst(tip, PINK, 14, width * 2, 2, 0.7, -0.5)
-		kit.scorch(ground + dir * (length + 7), width * 1.8, 2.2)
-		kit.puffs(tip, width * 1.7, width * 0.85, PINK, PURPLE, 16, 0.95)
-		kit.energy(tip, PURPLE, 40, width * 7, width * 1.1, 4)
-		kit.streaks(tip, PINK, 80, width * 16, 1.2)
-		kit.embers(tip, PINK, 60, width * 7, 4)
-		for i = 0, 3 do
-			kit.ring(CFrame.new(tip) * CFrame.Angles(i * 0.9, 0, i * 0.7), i % 2 == 0 and PURPLE or PINK, 2, width * (2 + i * 0.3), 0.7, 0.7)
-		end
-		kit.groundRing(ground + dir * (length + 7), PURPLE, width * 3, 0.7, 1.1)
-		animate(0.35, function(t)
-			violet.move(CFrame.new(tip) * CFrame.Angles(t * 6, t * 9, 0), t < 0.4 and 1 + t or 1.4 * (1 - t) / 0.6)
-		end)
-	end)
-end
+VfxInfinito.merge = VfxVazio.play
 
 --------------------------------------------------------------------------------
 -- DOMÍNIO: COSMOS SEM FIM

@@ -79,6 +79,9 @@ function richToHtml(s, rich) {
     .replace(/<br\s*\/?>/gi, '\n');
 }
 
+const pics = {};
+const picture = n => pics[n] ||= fetch(`data/ui_imagem${n}.json?${Date.now()}`).then(r => r.json());
+
 function fitText(box, inner, item) {
   // UITextSizeConstraint (tmin/tmax, já na escala da tela) limita o tamanho escolhido
   let lo = item.tmin || 4, hi = Math.min(item.tmax || 100, 100, item.h * 1.4);
@@ -150,6 +153,16 @@ async function main() {
       loads.push(new Promise(res => { img.onload = res; img.onerror = () => { img.remove(); res(); }; }));
       Object.assign(img.style, { width: '100%', height: '100%', objectFit: 'contain', display: 'block' });
       d.appendChild(img);
+    }
+    if (it.im) { // imagem desenhada pelo jogo (EditableImage), pintada com ImageColor3
+      loads.push(picture(it.im).then(p => {
+        const c = document.createElement('canvas'); c.width = p.w; c.height = p.h;
+        const k = c.getContext('2d'), im = k.createImageData(p.w, p.h);
+        for (let i = 0; i < p.w * p.h * 4; i++) im.data[i] = parseInt(p.px.substr(i * 2, 2), 16) * (i % 4 < 3 ? it.ic[i % 4] / 255 : 1);
+        k.putImageData(im, 0, 0);
+        Object.assign(c.style, { width: '100%', height: '100%', display: 'block' });
+        d.appendChild(c);
+      }));
     }
     stage.appendChild(d);
     z += 2;

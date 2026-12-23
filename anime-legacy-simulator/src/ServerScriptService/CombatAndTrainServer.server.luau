@@ -30,6 +30,8 @@ local PowerEffect = DataManager.remote("PowerEffect", "RemoteEvent") :: RemoteEv
 local AwakenRequest = DataManager.remote("AwakenRequest", "RemoteEvent") :: RemoteEvent
 local UltimateRequest = DataManager.remote("UltimateRequest", "RemoteEvent") :: RemoteEvent
 local TechniqueRequest = DataManager.remote("TechniqueRequest", "RemoteEvent") :: RemoteEvent
+local MoveRequest = DataManager.remote("MoveRequest", "RemoteEvent") :: RemoteEvent
+local Stamina = require(script.Parent:WaitForChild("Stamina"))
 local Debris = game:GetService("Debris")
 local TweenService = game:GetService("TweenService")
 local rng = Random.new()
@@ -647,7 +649,15 @@ local function tryAttack(player: Player, state: EnemyState): boolean
 	lastAttack[player] = now
 	damageEnemy(player, state, hitDamage(player) * momentMultiplier(player), "hit")
 	registerHit(player, Awakening.EnergyPerHit)
-	PowerEffect:FireAllClients(player, "", "Hit", state.root.Position)
+	-- sequência de quatro golpes: direto, cruzado, gancho e um de baixo para cima que joga o inimigo
+	local step = (fighter(player).combo - 1) % 4 + 1
+	if step == 4 and state.alive then
+		local away = (state.root.Position - root.Position) * Vector3.new(1, 0, 1)
+		if away.Magnitude > 0.1 then
+			displace(state, state.root.Position + away.Unit * Combat.ChainPush, 0.3)
+		end
+	end
+	PowerEffect:FireAllClients(player, "", "Hit", state.root.Position, step)
 	return true
 end
 
@@ -753,6 +763,28 @@ local function validDirection(dir: any, root: BasePart): Vector3
 	return Vector3.new(look.X, 0, look.Z).Unit
 end
 
+-- quem está no meio de um golpe comprido não começa outro
+local busy: { [Player]: number } = {}
+local function busyUntil(player: Player): number
+	return busy[player] or 0
+end
+
+-- prende quem usou no lugar enquanto a energia se junta (não vale sentado, para não travar carro nem barco)
+local function hold(player: Player, root: BasePart, direction: Vector3, time: number)
+	busy[player] = os.clock() + time
+	local hum = root.Parent and root.Parent:FindFirstChildOfClass("Humanoid")
+	if root.Anchored or not hum or hum.SeatPart then
+		return
+	end
+	root.CFrame = CFrame.lookAt(root.Position, root.Position + direction) -- todos veem para onde a pessoa aponta
+	root.Anchored = true
+	task.delay(time, function()
+		if root.Parent then
+			root.Anchored = false
+		end
+	end)
+end
+
 UltimateRequest.OnServerEvent:Connect(function(player: Player, dir: any)
 	local data = DataManager.get(player)
 	local root = rootOf(player)
@@ -765,7 +797,7 @@ UltimateRequest.OnServerEvent:Connect(function(player: Player, dir: any)
 	end
 	local f = fighter(player)
 	local now = os.clock()
-	if now < f.ultReadyAt then
+	if now < f.ultReadyAt or now < busyUntil(player) then
 		return
 	end
 	local cooldown = power.UltimateCooldown * (isAwakened(player) and Awakening.UltimateCooldownMultiplier or 1)
@@ -804,6 +836,9 @@ UltimateRequest.OnServerEvent:Connect(function(player: Player, dir: any)
 		end
 	end
 	if shot then
+		if shot.Hold then
+			hold(player, root, direction, shot.Charge + 0.25)
+		end
 		PowerEffect:FireAllClients(player, power.Id, "Merge", origin, direction)
 		task.delay(shot.Charge, function()
 			if present(player) then
@@ -918,6 +953,100 @@ TechniqueRequest.OnServerEvent:Connect(function(player: Player, techId: any, dir
 			return
 		end
 	end
+end)
+
+--------------------------------------------------------------------------------
+-- GOLPES DE COMBATE (Rajada e Punho Relâmpago): o cliente só pede e diz a direção. Aqui se confere tudo, e cada soco
+-- procura de novo quem está na frente do jogador.
+--------------------------------------------------------------------------------
+local moveReadyAt: { [Player]: { [string]: number } } = {}
+
+local function punch(player: Player, move: GameConfig.Move, direction: Vector3)
+	local root = rootOf(player)
+	if not root then
+		return
+	end
+	local dmg = math.clamp(hitDamage(player) * move.DamageMultiplier * momentMultiplier(player), 1, Combat.MaxDamagePerHit)
+	local hits = 0
+	for _, state in pairs(enemies) do
+		if state.alive then
+			local rel = state.root.Position - root.Position
+			local flat = Vector3.new(rel.X, 0, rel.Z)
+			local along = flat:Dot(direction)
+			local pad = GameConfig.reachOf(state.config)
+			if along >= -pad and along <= move.Range + pad and (flat - direction * along).Magnitude <= move.Width / 2 + pad and math.abs(rel.Y) < 12 + pad then
+				if not state.config.IsBoss then
+					state.heldUntil = math.max(state.heldUntil, os.clock() + move.Interval + 0.15) -- apanhando não anda
+				end
+				damageEnemy(player, state, dmg, "hit")
+				hits += 1
+			end
+		end
+	end
+	if hits > 0 then
+		registerHit(player, 1)
+	end
+end
+
+local function finisher(player: Player, move: GameConfig.Move, direction: Vector3)
+	local root = rootOf(player)
+	if not root then
+		return
+	end
+	local center = root.Position + direction * math.min(move.Range, move.FinisherRadius) * 0.6
+	local dmg = math.clamp(hitDamage(player) * move.FinisherMultiplier * momentMultiplier(player), 1, Combat.MaxDamagePerHit)
+	local hits = 0
+	for _, state in pairs(enemies) do
+		local rel = state.root.Position - center
+		if state.alive and rel.Magnitude <= move.FinisherRadius + GameConfig.reachOf(state.config) then
+			local out = Vector3.new(rel.X, 0, rel.Z)
+			out = (if out.Magnitude > 1 then out.Unit else Vector3.zero) + direction
+			displace(state, state.root.Position + (if out.Magnitude > 0.1 then out.Unit else direction) * move.Push, 0.4)
+			damageEnemy(player, state, dmg, "skill")
+			hits += 1
+		end
+	end
+	if hits > 0 then
+		registerHit(player, Awakening.EnergyPerSkillHit * hits)
+	end
+end
+
+MoveRequest.OnServerEvent:Connect(function(player: Player, moveId: any, dir: any)
+	local root = rootOf(player)
+	local move = if type(moveId) == "string" then GameConfig.getMove(moveId) else nil
+	if not move or not root or not DataManager.get(player) then
+		return
+	end
+	local hum = root.Parent and root.Parent:FindFirstChildOfClass("Humanoid")
+	local ready = moveReadyAt[player] or {}
+	moveReadyAt[player] = ready
+	local now = os.clock()
+	if now < (ready[move.Id] or 0) or now < busyUntil(player) or root.Anchored or not hum or hum.SeatPart then
+		return
+	end
+	if not Stamina.spend(player, move.Stamina) then
+		DataManager.notify(player, "Sem fôlego! Espere a barra verde encher.", Color3.fromRGB(120, 230, 140))
+		return
+	end
+	ready[move.Id] = now + move.Cooldown
+	local total = move.Hits * move.Interval + move.FinisherDelay
+	busy[player] = now + total
+	player:SetAttribute(move.Id .. "ReadyAt", workspace:GetServerTimeNow() + move.Cooldown)
+	local direction = validDirection(dir, root)
+	PowerEffect:FireAllClients(player, "", move.Id, root.Position, direction)
+	task.spawn(function()
+		for _ = 1, move.Hits do
+			task.wait(move.Interval)
+			if not present(player) or not rootOf(player) then
+				return
+			end
+			punch(player, move, direction)
+		end
+		task.wait(move.FinisherDelay)
+		if present(player) then
+			finisher(player, move, direction)
+		end
+	end)
 end)
 
 --------------------------------------------------------------------------------
@@ -1086,6 +1215,8 @@ Players.PlayerRemoving:Connect(function(player)
 	skillReadyAt[player] = nil
 	fighters[player] = nil
 	techniqueReadyAt[player] = nil
+	moveReadyAt[player] = nil
+	busy[player] = nil
 	lockedNotice[player] = nil
 	for _, state in pairs(enemies) do
 		state.damageBy[player] = nil

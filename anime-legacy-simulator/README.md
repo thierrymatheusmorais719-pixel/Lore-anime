@@ -11,6 +11,10 @@ O mapa, os scripts, os Remotes e os personagens já estão dentro. Aperte **Play
 copiar scripts. Para salvar o progresso dos jogadores, siga a seção 1.4.
 
 Sistemas de combate (tudo decidido no servidor):
+- **Sequência de golpes (clique):** direto, cruzado, gancho e um golpe de baixo para cima que joga o inimigo. Cada um
+  tem a sua pose e o seu efeito.
+- **Rajada de Socos (Z)** e **Punho Relâmpago (C):** todo jogador tem, com qualquer poder. Gastam fôlego e têm recarga.
+- **Fôlego (barra verde):** correr com **Shift** (no celular, toque no brasão da bota) e os golpes Z e C gastam; volta sozinho.
 - **Combo:** golpes seguidos dentro de 1,6 s somam +3% de dano cada, até +75%.
 - **Crítico:** 12% de chance de dano x2,5, com o número vermelho "CRÍTICO".
 - **Despertar (Q):** cada acerto enche a energia. Com 100%, o jogador desperta por 15 s: dano x2, Ki x2, recarga do
@@ -26,7 +30,7 @@ Sistemas de combate (tudo decidido no servidor):
 > conferido fora do Roblox de três jeitos:
 > - o analisador oficial do Luau;
 > - uma checagem de nomes de classes, propriedades e Enums contra o dump oficial da API do Roblox;
-> - 661 checagens (jogo, mapas, mar, animais, Kraken, barcos, clima, bandidos, menu ADM, carros, skins e poderes especiais), rodando os scripts reais num simulador (veja "Testes fora do Studio").
+> - 703 checagens (jogo, combate, mapas, mar, animais, Kraken, barcos, clima, bandidos, menu ADM, carros, skins e poderes especiais), rodando os scripts reais num simulador (veja "Testes fora do Studio").
 >
 > As imagens em [`preview/`](preview) foram geradas por esse simulador e desenhadas com three.js. **Não são
 > capturas do Roblox:** a luz, os materiais e o avatar são aproximações. Os personagens aparecem nelas
@@ -97,6 +101,16 @@ ReplicatedStorage
 │   ├── CarMeshes                (Folder — as malhas: Brisa1, Brisa2, Cometa1, Cometa2, Bigorna1, Bigorna2, Veleiro1, Veleiro2, Navio1 a Navio4)
 │   ├── VehiclePhysics           (ModuleScript — a física do carro: molas, tração e aderência das 4 rodas)
 │   ├── Vfx                      (ModuleScript — efeitos de todos os poderes)
+│   ├── VfxVazio                 (ModuleScript — o VAZIO ROXO inteiro: carga, disparo, impacto e fim)
+│   ├── VfxOrbe                  (ModuleScript — esfera de energia em camadas, reutilizável)
+│   ├── VfxFormas                (ModuleScript — aros, vento, estrelas, meteoros e cratera, reutilizáveis)
+│   ├── VfxSocos                 (ModuleScript — efeitos da luta corpo a corpo)
+│   ├── CameraCine               (ModuleScript — câmera de cinema)
+│   ├── ImpactFrames             (ModuleScript — quadros de impacto de anime)
+│   ├── HeroPose                 (ModuleScript — poses de luta do jogador, R15)
+│   ├── HeroMoves                (ModuleScript — aplica as poses no avatar)
+│   ├── StatusBars               (ModuleScript — barras de vida e fôlego)
+│   ├── BarArt                   (pasta — o desenho das barras, gerado por tools/barras)
 │   ├── VfxInfinito              (ModuleScript — esferas, véu e domínio do Infinito Celeste)
 │   └── VfxCeifa                 (ModuleScript — luas, lanterna e domínio da Ceifa Lunar)
 └── Remotes                      (Folder — ver 1.2)
@@ -175,6 +189,8 @@ StarterGui
 | `SetAutoFarm` | RemoteEvent | cliente → servidor | `enabled: boolean` | liga/desliga o Auto-Farm |
 | `TeleportRequest` | RemoteEvent | cliente → servidor | `islandId: string` | viajar para uma ilha liberada |
 | `AwakenRequest` | RemoteEvent | cliente → servidor | (nenhum) | Despertar (só com a energia cheia) |
+| `MoveRequest` | RemoteEvent | cliente → servidor | `moveId: string, direction: Vector3` | Rajada ou Punho Relâmpago (o servidor confere recarga, fôlego, alcance e dano) |
+| `SprintRequest` | RemoteEvent | cliente → servidor | `on: boolean` | começar ou parar de correr |
 | `UltimateRequest` | RemoteEvent | cliente → servidor | `direction: Vector3` | Golpe Final (a direção é achatada e validada; inválida = frente do personagem) |
 | `DamageIndicator` | RemoteEvent | servidor → cliente | `position: Vector3, amount: number, kind: "hit"/"skill"/"ult", crit: boolean` | número de dano flutuante |
 | `PowerEffect` | RemoteEvent | servidor → todos | `player: Player?, powerId: string, kind: string, position: Vector3?, extra: Vector3?` | efeitos: Hit, Skill, Ultimate, Awaken, BossSlam, BossRage, Rebirth… |
@@ -206,6 +222,7 @@ avisa no Output. Mesmo assim, crie todos para o Explorer ficar igual ao desta li
 | Player | `UnlockedIslands` | string | Ids separados por vírgula, ex. `Vila,Floresta` |
 | Player | `AutoTrain`, `AutoFarm` | boolean | estado dos automáticos |
 | Player | `SkillReadyAt` | number | horário do servidor em que a Skill volta (para a barra de recarga) |
+| Player | `Stamina` / `Sprinting` | number / boolean | fôlego e corrida (só o servidor escreve) |
 | Player | `UltimateReadyAt` | number | horário do servidor em que o Golpe Final volta |
 | Player | `Combo` | number | acertos seguidos (a HUD mostra "12 HITS") |
 | Player | `Energy` | number | energia do Despertar (0 a 100) |
@@ -262,15 +279,20 @@ tiram vida** do jogador.
 | sempre ligado | Véu Infinito | inimigos ficam lentos e param antes de encostar; a pancada do boss não empurra; bloqueia `Humanoid:TakeDamage` |
 | E | Atração Azul | puxa os inimigos para a esfera e implode |
 | X | Repulsão Vermelha | esfera que voa, explode e joga todos para longe |
-| R | Singularidade Violeta | a azul e a vermelha se juntam numa esfera roxa que atravessa tudo |
+| **R** | **Vazio Roxo** | a vermelha e a azul se juntam numa esfera roxa que atravessa tudo e explode no fim |
 | G | Domínio: Cosmos Sem Fim | 8 s: inimigos na cúpula não andam nem atacam e levam dano em pulsos |
 
 - Bosses não são puxados nem empurrados, mas o Domínio prende.
-- Para testar no **Studio**, coloque `GameConfig.StudioTestPower = "InfinitoCeleste"`. No jogo publicado, só pela roleta.
+- No **Studio**, quem entra no teste já recebe este poder (`GameConfig.StudioTestPower`; deixe `""` para desligar). No jogo publicado, só pela roleta.
+- O visual do Vazio Roxo fica no módulo `VfxVazio`; tempo de carga e velocidade, em `GameConfig` (`Projectile`).
 
 | Véu | Azul | Vermelha | Roxa | Domínio |
 |---|---|---|---|---|
-| ![](preview/inf_1_veu.png) | ![](preview/inf_2_azul.png) | ![](preview/inf_4_explosao.png) | ![](preview/inf_6_roxo.png) | ![](preview/inf_7_dominio.png) |
+| ![](preview/inf_1_veu.png) | ![](preview/inf_2_azul.png) | ![](preview/inf_4_explosao.png) | ![](preview/vazio_08.png) | ![](preview/inf_7_dominio.png) |
+
+![Vazio Roxo, da carga à cratera](preview/vazio_sequencia.png)
+
+![Golpes de combate](preview/luta_sequencia.png)
 
 ### 1.7 Poder Ceifa Lunar (Secreto, 0,2%)
 
@@ -283,7 +305,7 @@ Poder original do jogo, com o tema lua de sangue e colheita: fumaça, destroços
 | R | Eclipse Crescente | uma lua crescente gigante atravessa 100 studs e abre uma fenda no chão |
 | G | Domínio: Campo da Colheita | 8 s: inimigos na cúpula não andam nem atacam e levam dano em pulsos |
 
-- No **Studio**, quem entra no teste já recebe este poder (`GameConfig.StudioTestPower`; deixe `""` para desligar).
+- Para testar no **Studio**, coloque `GameConfig.StudioTestPower = "CeifaLunar"`.
 
 | Meia-Lua | Lanterna | Florada | Eclipse | Domínio |
 |---|---|---|---|---|
@@ -726,7 +748,9 @@ Ferramentas em [`tools/`](tools):
   removido, catálogo fora do ar ou travado), animação, rosto e efeitos que somem sozinhos.
 - `python3 tools/run_sim.py <luau> tools/sim_map.luau`: caminho e pontos de inimigos livres, Spawn, Portais, limite de peças
   do mapa, SceneryLod e SceneryLife (dragão, roda d'água, clima).
-- `python3 tools/run_sim.py <luau> tools/sim_infinito.luau`: véu, atração, repulsão, singularidade, domínio, recargas e
+- `python3 tools/run_sim.py <luau> tools/sim_combate.luau`: sequência, Rajada, Punho Relâmpago, fôlego, corrida, barras,
+  poses e câmera de cinema.
+- `python3 tools/run_sim.py <luau> tools/sim_infinito.luau`: véu, atração, repulsão, Vazio Roxo, domínio, recargas e
   pedidos inválidos.
 - `python3 tools/run_sim.py <luau> tools/sim_city.luau`: cidade (pastas, peças presas, ruas livres), portões, física dos carros, quem dirige e CityLod
 - `python3 tools/run_sim.py <luau> tools/sim_waves.luau`: tamanho das ondas, malha do mar, barco andando e parado

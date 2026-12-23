@@ -615,6 +615,27 @@ local services = {
 	StarterGui = service("StarterGui"), StarterPlayer = service("StarterPlayer"),
 	AssetService = services_AssetService,
 }
+services.GuiService = service("GuiService")
+services.GuiService.ReducedMotionEnabled = false
+function services.StarterGui.SetCoreGuiEnabled(_, kind, on)
+	SIM.coreGui = SIM.coreGui or {}
+	SIM.coreGui[kind.Name] = on
+end
+services.UserInputService.WindowFocusReleased = Signal()
+Enum.RenderPriority.Camera.Value = 200
+-- a câmera de cinema roda junto com o RenderStepped
+SIM.renderSteps = {}
+function RunService.BindToRenderStep(_, name, _priority, fn)
+	SIM.renderSteps[name] = fn
+end
+function RunService.UnbindFromRenderStep(_, name)
+	SIM.renderSteps[name] = nil
+end
+table.insert(SIM.heartbeat, function(dt)
+	for _, fn in pairs(table.clone(SIM.renderSteps)) do
+		fn(dt)
+	end
+end)
 function SIM.registerService(name, inst)
 	services[name] = inst
 end
