@@ -207,6 +207,10 @@ local function emit(obj, r)
 			local fnt = obj.Font and obj.Font.Name or "GothamBold"
 			local xa = obj.TextXAlignment and obj.TextXAlignment.Name or "Center"
 			local ya = obj.TextYAlignment and obj.TextYAlignment.Name or "Center"
+			local tpad = child(obj, "UIPadding") -- a margem do botão também vale para o texto
+			if tpad then
+				table.insert(parts, string.format('"tp":[%s,%s,%s,%s]', num(udim(tpad.PaddingLeft, r.w) * scaleK), num(udim(tpad.PaddingTop, r.h) * scaleK), num(udim(tpad.PaddingRight, r.w) * scaleK), num(udim(tpad.PaddingBottom, r.h) * scaleK)))
+			end
 			local textStroke = child(obj, "UIStroke")
 			table.insert(parts, string.format('"tx":%s,"ts":%s,"tsc":%s,"f":"%s","tc":%s,"tt":%s,"tsk":%s,"tst":%s,"xa":"%s","ya":"%s","rich":%s,"wrap":%s', jstr(text), num((obj.TextSize or 14) * scaleK),
 				obj.TextScaled and "true" or "false", fnt, col((if empty then obj.PlaceholderColor3 else obj.TextColor3) or Color3.new(0, 0, 0)), num(obj.TextTransparency or 0), col(obj.TextStrokeColor3 or Color3.new(0, 0, 0)),
@@ -609,6 +613,31 @@ pg.BoatMenuHUD.BoatButton.Activated:Fire()
 frames(20)
 snapshot("menu_barcos")
 pg.BoatMenuHUD.BoatButton.Activated:Fire()
+do -- barra de chefe com o Kraken (o mar tem a sua prévia; aqui basta um inimigo com os mesmos atributos)
+	local m = Instance.new("Model")
+	local r = Instance.new("Part")
+	r.Name, r.Transparency, r.Parent = "HumanoidRootPart", 1, m
+	r.Position = workspace.CurrentCamera.CFrame.Position + Vector3.new(0, 0, 300)
+	m.PrimaryPart = r
+	for name, value in pairs({ EnemyId = "BossKraken", IsBoss = true, Alive = true, Risen = 1, Life = 0.72 }) do
+		m:SetAttribute(name, value)
+	end
+	m.Parent = workspace.Enemies
+	frames(30)
+	snapshot("hud_kraken")
+	m:Destroy()
+	frames(20)
+end
+for _, boat in ipairs(require(RS.Modules.BoatConfig).Boats) do -- miniaturas do menu Barcos
+	local list = {}
+	local model = require(RS.Modules.CarMesh).show(boat.Id)
+	for _, q in ipairs(model:GetDescendants()) do
+		if q:IsA("BasePart") then
+			table.insert(list, (partJson(q):gsub('"s":"%a+"', '"s":"Mesh:' .. boat.Id .. "/" .. q.Name .. '"')))
+		end
+	end
+	print(string.format('SCENE barco_%s {"player":{"p":[0,-500,0],"aura":[255,255,255],"awake":false,"hide":true},"parts":[%s],"boards":[],"fx":[],"vfx":[],"moods":[]}', boat.Id, table.concat(list, ",")))
+end
 lp:SetAttribute("IsAdmin", true)
 for _, s in ipairs(GAME.client) do
 	if s.Name == "AdminClient" then

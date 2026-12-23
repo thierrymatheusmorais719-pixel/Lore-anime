@@ -95,7 +95,7 @@ local function limb(rig: Rig, name: string, t: number, effort: number): CFrame
 		return A(0, sin(t * (3 + 3 * effort)) * (0.2 + 0.24 * effort), 0)
 	elseif species == "Baleia" then
 		if name == "Tail" then
-			return A(sin(t * 1.7) * (0.12 + 0.2 * effort), 0, 0)
+			return A(sin(t * 1.7) * (0.08 + 0.08 * effort), 0, 0)
 		end
 		local side = if name == "FinL" then 1 else -1
 		return A(0, side * 0.35, side * (0.35 + 0.22 * sin(t * 0.9 + 1)))

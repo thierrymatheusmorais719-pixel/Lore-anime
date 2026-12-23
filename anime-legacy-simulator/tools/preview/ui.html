@@ -194,6 +194,7 @@ async function main() {
       }
       t.appendChild(inner);
       stage.appendChild(t);
+      if (it.tp) { const [l, u, r, b] = it.tp; it.x += l; it.y += u; it.w -= l + r; it.h -= u + b; Object.assign(t.style, { left: it.x + 'px', top: it.y + 'px', width: it.w + 'px', height: it.h + 'px' }); }
       if (it.tsc) fitText(t, inner, it);
       z += 1;
     }

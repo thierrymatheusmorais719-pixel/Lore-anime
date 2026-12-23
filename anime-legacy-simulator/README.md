@@ -26,7 +26,7 @@ Sistemas de combate (tudo decidido no servidor):
 > conferido fora do Roblox de três jeitos:
 > - o analisador oficial do Luau;
 > - uma checagem de nomes de classes, propriedades e Enums contra o dump oficial da API do Roblox;
-> - 599 checagens (jogo, mapas, mar, barcos, clima, bandidos, menu ADM, carros, skins e poderes especiais), rodando os scripts reais num simulador (veja "Testes fora do Studio").
+> - 648 checagens (jogo, mapas, mar, animais, Kraken, barcos, clima, bandidos, menu ADM, carros, skins e poderes especiais), rodando os scripts reais num simulador (veja "Testes fora do Studio").
 >
 > As imagens em [`preview/`](preview) foram geradas por esse simulador e desenhadas com three.js. **Não são
 > capturas do Roblox:** a luz, os materiais e o avatar são aproximações. Os personagens aparecem nelas
@@ -81,6 +81,12 @@ ReplicatedStorage
 │   ├── VehicleConfig            (ModuleScript — velocidade, direção, suspensão e cores dos carros)
 │   ├── SeaConfig                (ModuleScript — tamanho do mar, ilhas, inimigos de cada acampamento e cais)
 │   ├── SeaWaves                 (ModuleScript — a conta das ondas: tamanho, direção e calmaria perto da costa)
+│   ├── SeaLifeConfig            (ModuleScript — animais, tubarões e Kraken: tamanho, quantidade, lugares e golpes)
+│   ├── SeaMesh                  (ModuleScript — lê as malhas pintadas dos animais)
+│   ├── SeaMeshes                (Folder — as malhas: Kraken1, Kraken2, Tubarao1, Polvo1, Baleia1, Baleia2, Tartaruga1, Tartaruga2, Palhaco1, Cirurgiao1)
+│   ├── SeaPose                  (ModuleScript — o nado de cada bicho e os tentáculos)
+│   ├── SeaSplash                (ModuleScript — água espirrada)
+│   ├── FantasyUi                (ModuleScript — o estilo de fantasia da interface: cores, letras, molduras e pedras)
 │   ├── SeaTerrain               (ModuleScript — relevo das ilhas e "em que ilha estou?")
 │   ├── FoamTexture              (ModuleScript — desenha a espuma do mar)
 │   ├── WeatherConfig            (ModuleScript — os tempos do clima: chance, duração, chuva, vento e ondas)
@@ -110,10 +116,12 @@ ServerScriptService
 │   └── CityProps                (ModuleScript — poste, semáforo, árvore, banco, ponto de ônibus, fonte, portão)
 ├── Sea                          (Folder — o Mar 1)
 │   ├── SeaService               (Script — ergue as ilhas, ilha atual de cada jogador, elevador de luz)
+│   ├── SeaCreatures             (ModuleScript — cérebro dos tubarões e do Kraken, e o dano deles)
+│   ├── SeaFloor                 (ModuleScript — areia do fundo e as pedras em volta da toca do Kraken)
 │   ├── SeaBuilder               (ModuleScript — onde vai cada coisa em cada ilha, e os cais)
 │   └── SeaProps                 (ModuleScript — naufrágio, coliseu, pirâmide, farol, palmeira, cacto, cais...)
 ├── Boats                        (Folder — barcos)
-│   ├── BoatService              (Script — barqueiros, quem pilota, limites e barcos abandonados)
+│   ├── BoatService              (Script — barqueiros, menu Barcos, quem pilota, limites e barcos abandonados)
 │   └── BoatFactory              (ModuleScript — monta o barco)
 ├── Weather                      (Folder — clima)
 │   ├── WeatherService           (Script — sorteia o tempo, igual para todos)
@@ -137,6 +145,9 @@ StarterPlayer
     ├── VehicleClient            (LocalScript — direção, rodas e velocímetro)
     ├── VehicleSkin              (LocalScript — troca o carro ou barco simples pelo modelo 3D quando você chega perto)
     ├── BoatClient               (LocalScript — pilotagem do barco)
+    ├── BoatMenu                 (LocalScript — menu Barcos: escolher, pintar, chamar e guardar)
+    ├── SeaLifeClient            (LocalScript — peixes, tartaruga, polvo, baleia e o desenho dos tubarões)
+    ├── KrakenClient             (LocalScript — desenho, golpes e empurrão do Kraken)
     ├── SeaClient                (LocalScript — mapa do mar, nome da ilha ao chegar e clima)
     ├── OceanClient              (LocalScript — mar com ondas 3D, espuma, borrifo)
     ├── WakeClient               (LocalScript — rastro de espuma em V atrás dos barcos)
@@ -169,6 +180,7 @@ StarterGui
 | `SpinGacha` | RemoteFunction | cliente → servidor | (nenhum) | gira a roleta; devolve o resultado |
 | `RequestRebirth` | RemoteFunction | cliente → servidor | (nenhum) | faz Rebirth; devolve `{ ok, message }` |
 | `UnlockIsland` | RemoteFunction | cliente → servidor | `islandId: string` | compra a ilha com Ienes; devolve `{ ok, message }` |
+| `BoatRequest` | RemoteEvent | cliente → servidor | `action: "Summon"/"Store", boatId: string, color: number` | chama ou guarda o barco; o servidor escolhe o lugar |
 | `AdminRequest` | RemoteFunction | cliente → servidor | `action: string, targetUserId: number, value: any` | pedido do menu ADM; devolve `{ ok, message }` |
 
 O servidor confere cada argumento (tipo, valor, distância, cooldown). Se faltar algum Remote, o servidor cria e
@@ -197,6 +209,9 @@ avisa no Output. Mesmo assim, crie todos para o Explorer ficar igual ao desta li
 | Player | `Energy` | number | energia do Despertar (0 a 100) |
 | Player | `Awakened`, `AwakenedUntil` | boolean, number | Despertar ativo e até quando |
 | Model do inimigo | `Enraged` | boolean | boss enfurecido (abaixo de 50% de vida) |
+| Model do inimigo | `Life` | number | vida do boss, de 0 a 1 (barra do topo) |
+| Model do Kraken | `Risen` | number | horário em que ele subiu; 0 = dormindo no fundo |
+| Player | `BoatReadyAt` | number | horário em que dá para chamar outro barco |
 | Model do inimigo | `EnemyId` | string | Id em GameConfig.Enemies |
 | Model do inimigo | `IsBoss` | boolean | mostra a barra de boss |
 
@@ -348,8 +363,14 @@ terreno natural. As ilhas novas são abertas a todos; o que segura o jogador é 
 |---|---|---|---|
 | ![](preview/51_naufragio.png) | ![](preview/52_selva.png) | ![](preview/55_pico.png) | ![](preview/57_jardins.png) |
 
-**Barcos:** vá até a ponta de qualquer cais e chegue perto da placa **Barcos**. O barco aparece na vaga ao lado; chegue
-perto dele e aperte **T** para pilotar.
+**Barcos:** aperte **B** (ou o botão **Barcos**), escolha o barco e a cor e toque em **Chamar**.
+
+- Com um cais por perto, ele encosta numa vaga. Chegue perto dele e aperte **T** para pilotar.
+- Na praia ou no mar aberto, ele aparece na água ao lado. Se você estiver nadando, já sobe no leme.
+- Longe da água ele não aparece. Cada jogador tem um barco por vez; **Guardar barco** some com o seu.
+- As placas **Barcos** na ponta dos cais continuam funcionando.
+
+![](preview/74_menu_barcos.png)
 
 | Barco | Tecla na placa | Velocidade (com Shift) | Lugares |
 |---|---|---|---|
@@ -362,6 +383,7 @@ perto dele e aperte **T** para pilotar.
 | A / D | virar |
 | Shift | correr |
 | Espaço | levantar |
+| B (ou botão Barcos) | menu de barcos |
 | M (ou botão Mapa) | mapa do mar, com a sua posição e o Ki de cada ilha |
 
 - As ilhas novas são erguidas **ao dar Play**, em alguns segundos: antes disso elas não aparecem no Studio.
@@ -372,7 +394,7 @@ perto dele e aperte **T** para pilotar.
   para o jogo parado e crie em `Workspace` o atributo `SeaTerrainBuilt = true`.
 - **Desempenho:** a mais de 2.000 studs os enfeites de uma ilha saem da sua tela e sobra o relevo; ao chegar perto, voltam.
 
-**Ondas:** em mar aberto a água sobe e desce até uns 10 studs, com espuma nas cristas; perto das praias e dos cais ela é
+**Ondas:** em mar aberto a água sobe e desce até uns 14 studs, com espuma nas cristas; perto das praias e dos cais ela é
 calma. Todos os jogadores veem a mesma onda no mesmo lugar, e o barco acompanha a onda, andando ou parado.
 
 ![](preview/63_ondas.png)
@@ -384,6 +406,35 @@ calma. Todos os jogadores veem a mesma onda no mesmo lugar, e o barco acompanha 
 - As ondas 3D precisam de **Allow Mesh / Image APIs** (Experience Settings > Security) no jogo publicado. Sem isso, o
   jogo usa a água normal do Roblox com a ondulação mais forte.
 - **Desempenho:** a malha muda no máximo 30 vezes por segundo, só em volta da câmera, e menos vezes em aparelhos lentos.
+
+**Animais marinhos**
+
+| Tubarão | Peixes-palhaço | Peixes-cirurgião |
+|---|---|---|
+| ![](preview/82_tubarao.png) | ![](preview/83_peixes.png) | ![](preview/87_fundo.png) |
+
+| Tartaruga | Polvo | Baleia |
+|---|---|---|
+| ![](preview/84_tartaruga.png) | ![](preview/85_polvo.png) | ![](preview/86_baleia.png) |
+
+- Peixes, tartaruga, polvo e baleia são mansos. Cada jogador vê os seus, em volta da câmera.
+- **Tubarão** (3.000 de vida): ronda 14 pontos do mar e persegue quem estiver **nadando**. Não ataca quem está no barco.
+- A água é escura por cima: você vê barbatanas, saltos e mergulhos. Para ver tudo, mergulhe.
+- O mar aberto tem 30 studs de fundura e areia no fundo.
+
+**Boss Kraken**
+
+![](preview/81_kraken_golpe.png)
+
+Dorme no fundo, ao norte da Vila (procure o polvo no mapa). Sobe quando alguém chega a 430 studs e volta a dormir, com a
+vida cheia, quando todos vão embora. Tem 25 milhões de vida e dá 4 milhões de Ienes e 200 mil de Ki; o Ki recomendado é 6 milhões.
+
+- **Tentáculo:** o círculo vermelho avisa onde ele vai bater. Saia de dentro.
+- **Tinta:** três bolas em quem está por perto.
+- **Rugido:** empurra quem está colado nele.
+- Com metade da vida ele se enfurece e ataca mais rápido. Os golpes também empurram o barco.
+- Há um rochedo em frente à toca para lutar a pé. O administrador chama o Kraken no menu ADM, aba **Servidor**.
+- Vida e prêmios ficam em `GameConfig.Enemies`; golpes, lugar e distâncias, em `SeaLifeConfig`.
 
 ### 1.10 Clima
 
@@ -406,7 +457,7 @@ Abra com o botão **ADM** ou a tecla **P**. Escolha o jogador com as setas do to
 - **Jogador:** dar Ki e Ienes (aceita `10k`, `2,5M`, `1B`), definir Rebirths, velocidade, pulo, curar, liberar ilhas, ir até, trazer e expulsar (pede dois toques).
 - **Poderes:** dar e equipar qualquer poder, ou todos.
 - **Viajar:** as 13 ilhas e mapas.
-- **Servidor:** aviso para todos (passa pelo filtro de texto do Roblox), derrotar todos os inimigos, voar e trocar o clima.
+- **Servidor:** aviso para todos (passa pelo filtro de texto do Roblox), derrotar todos os inimigos, chamar o Kraken, voar e trocar o clima.
 
 **Quem é administrador:** o dono do jogo, sempre. Em jogo de grupo, quem tem cargo 254 ou 255. No teste do Studio, todos.
 Para dar o menu a um amigo, coloque o UserId dele em `ServerScriptService > Admin > AdminConfig` (o número do link do perfil).
@@ -556,6 +607,9 @@ chamado `ClientController` em `StarterPlayer > StarterPlayerScripts`. Ele cuida 
 Para montar a sua no Studio e mudar o visual, siga os passos abaixo. Os scripts acham cada elemento **pelo nome**, em
 qualquer profundidade dentro de `MainHUD`. O que faltar é criado com o visual padrão.
 
+**Estilo:** as cores e as letras de todas as janelas ficam em `Modules > FantasyUi` (`C`, `FONT` e `BODY`). As medidas e
+cores abaixo são só uma sugestão para quem quer montar a própria HUD.
+
 1. Em **StarterGui**, crie uma **ScreenGui** chamada `MainHUD`. Desligue `ResetOnSpawn` e deixe `ZIndexBehavior =
    Sibling`.
 2. **Painel de status** (canto superior esquerdo):
@@ -661,7 +715,10 @@ Ferramentas em [`tools/`](tools):
 - `python3 tools/place/build_place.py <luau> <rojo>`: refaz o `AnimeLegacySimulator.rbxl` com o
   [Rojo](https://rojo.space) e confere se os scripts e o mapa dentro dele são os mesmos de `src/`. Rode depois de
   mudar qualquer script.
-- `CENA=cidade`, `mar`, `ondas`, `tempestade` ou `bandido` antes do comando abaixo exporta só aquela cena.
+- `python3 tools/run_sim.py <luau> tools/sim_fauna.luau`: tubarões, Kraken (subir, golpes, desviar, dormir, morrer) e chamar barco, com pedidos inválidos.
+- `python3 tools/run_sim.py <luau> tools/sim_fauna_tela.luau`: o que o cliente desenha: Kraken, animais e menu Barcos.
+- `tools/fauna/kraken.py` e `tools/fauna/bichos.py`: esculpem os animais no Blender e escrevem `Modules/SeaMeshes`.
+- `CENA=cidade`, `mar`, `ondas`, `tempestade`, `bandido` ou `fauna` antes do comando abaixo exporta só aquela cena.
 - `REUSAR=1` antes do comando abaixo tira fotos sem exportar as cenas de novo.
 - `python3 tools/preview/make_preview.py <luau> <node_modules>`: gera as imagens de `preview/`. Precisa de
   three.js, das fontes do @fontsource e do Playwright.

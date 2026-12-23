@@ -135,19 +135,20 @@ function SIM.setupClient(p, vw, vh)
 	rs.Stepped = SIM.Signal()
 	return pg
 end
-function SIM.frames(n)
+function SIM.frames(n, dt) -- dt maior = espera rápida
+	dt = dt or 1 / 60
 	local rs = game:GetService("RunService")
 	for _ = 1, n do
 		if rs.RenderStepped and rs.RenderStepped.Fire then
-			rs.RenderStepped:Fire(1 / 60)
+			rs.RenderStepped:Fire(dt)
 		end
 		if rs.Stepped and rs.Stepped.Fire then
-			rs.Stepped:Fire(0, 1 / 60)
+			rs.Stepped:Fire(0, dt)
 		end
 		if rs.Heartbeat and rs.Heartbeat.Fire then
-			rs.Heartbeat:Fire(1 / 60)
+			rs.Heartbeat:Fire(dt)
 		end
-		SIM.run(1 / 60, 1 / 60)
+		SIM.run(dt, dt)
 	end
 end
 

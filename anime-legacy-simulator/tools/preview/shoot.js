@@ -79,16 +79,17 @@ const shots = [
   ['63_ondas', 'ondas', 'frame=60&fov=62&shadow=70&fogn=500&fogf=2600', null],
   ['64_ondas_perto', 'ondas', 'frame=101&chase=30,62,96,0,0,26&fov=60&shadow=70&fogn=500&fogf=2600', null],
   ...[1, 2, 3].map(i => ['65_ondas_video' + i, 'ondas', 'fov=62&shadow=70&fogn=500&fogf=2600', `VIDEO:${i}/3`]), // cada página filma um terço
-  ['70_kraken', 'kraken_foto', 'fov=60&shadow=190&fogn=500&fogf=2600', null],
-  ['71_kraken_golpe', 'kraken_golpe', 'fov=60&shadow=190&fogn=500&fogf=2600', null],
-  ['72_tubarao', 'tubarao', 'fov=50&shadow=60&fogn=500&fogf=2600', null],
-  ['73_peixes', 'peixes', 'fov=50&shadow=60&fogn=500&fogf=2600', null],
-  ['74_tartaruga', 'tartaruga', 'fov=50&shadow=60&fogn=500&fogf=2600', null],
-  ['75_polvo', 'polvo', 'fov=50&shadow=60&fogn=500&fogf=2600', null],
-  ['76_baleia', 'baleia', 'fov=55&shadow=90&fogn=500&fogf=2600', null],
-  ['77_fundo_peixes', 'fundo', 'fov=62&shadow=80', null],
-  ...[1, 2, 3].map(i => ['78_kraken_video' + i, 'kraken', 'fov=60&shadow=190&fogn=500&fogf=2600', `VIDEO:${i}/3`]),
-  ['79_menu_barcos', 'mar_barco', 'pos=33,11,-3&look=-4,8,0&fov=62&shadow=160&fogn=900&fogf=5000', 'menu_barcos'],
+  ['80_kraken', 'kraken_foto', 'fov=60&shadow=190&fogn=500&fogf=2600', null],
+  ['81_kraken_golpe', 'kraken_golpe', 'fov=60&shadow=190&fogn=500&fogf=2600', null],
+  ['82_tubarao', 'tubarao', 'fov=50&shadow=60&fogn=500&fogf=2600', null],
+  ['83_peixes', 'peixes', 'fov=50&shadow=60&fogn=500&fogf=2600', null],
+  ['84_tartaruga', 'tartaruga', 'fov=50&shadow=60&fogn=500&fogf=2600', null],
+  ['85_polvo', 'polvo', 'fov=50&shadow=60&fogn=500&fogf=2600', null],
+  ['86_baleia', 'baleia', 'fov=55&shadow=90&fogn=500&fogf=2600', null],
+  ['87_fundo', 'fundo', 'fov=62&shadow=80', null],
+  ...[1, 2, 3].map(i => ['88_kraken_video' + i, 'kraken', 'fov=60&shadow=190&fogn=500&fogf=2600', `VIDEO:${i}/3`]),
+  ['01b_hud_kraken', 'kraken_foto', 'fov=60&shadow=190&fogn=500&fogf=2600', 'hud_kraken'],
+  ['74_menu_barcos', 'mar_barco', 'pos=33,11,-3&look=-4,8,0&fov=62&shadow=160&fogn=900&fogf=5000', 'menu_barcos'],
   ['62_mapa_mar', 'mar_barco', 'pos=33,11,-3&look=-4,8,0&fov=62&shadow=160&fogn=900&fogf=5000', 'mapa_mar'],
   ...['Jogador', 'Poderes', 'Viajar', 'Servidor'].map((t, i) => [`7${i}_adm_${t.toLowerCase()}`, 'luta', 'pos=-17,9,13&look=10,1,-3&fov=62&shadow=70', 'adm_' + t]),
   ['vfx_golpe', 'golpe', 'pos=2,2,-11&look=4,0,0&fov=55&shadow=40', null],
@@ -107,6 +108,8 @@ const shots = [
   ['cei_4_eclipse', 'cei_eclipse', 'pos=4,16,-44&look=44,4,0&fov=66&shadow=110', null],
   ['cei_5_dominio', 'cei_dominio', 'pos=-22,7,6&look=20,11,-1&fov=74&shadow=60', null],
 ].filter(s => !process.argv[4] || new RegExp(process.argv[4]).test(s[0]));
+const LENGTH = {}; // comprimento dos barcos, lido do BoatConfig
+for (const m of require('fs').readFileSync(path.join(__dirname, '../../src/ReplicatedStorage/Modules/BoatConfig.luau'), 'utf8').matchAll(/Id = "(\w+)"[\s\S]*?Length = ([\d.]+)/g)) LENGTH[m[1]] = Number(m[2]);
 (async () => {
   const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
   const queue = shots.slice();
@@ -131,6 +134,16 @@ const shots = [
       }
       console.log('ok', name);
       continue;
+    }
+    if (hud === 'menu_barcos') { // miniaturas dos barcos, no mesmo ângulo do menu
+      const fs = require('fs'), dir = path.join(__dirname, 'data', 'petthumbs'); fs.mkdirSync(dir, { recursive: true });
+      await page.setViewportSize({ width: 538, height: 236 });
+      for (const [id, k] of [['Veleiro', LENGTH.Veleiro], ['Navio', LENGTH.Navio]]) {
+        await page.goto(`${base}render.html?scene=barco_${id}&abs=1&pos=${-k * 1.5},${k * .75},${-k * 1.45}&look=0,${k * .42},0&fov=32&shadow=60&fogn=900&fogf=5000`);
+        await page.waitForFunction(() => window.READY === true, null, { timeout: 60000 });
+        await page.screenshot({ path: path.join(dir, `barco_${id}.png`) });
+      }
+      await page.setViewportSize({ width: 1600, height: 900 });
     }
     const bg = path.join(out, `_${name}_3d.png`);
     await page.goto(`${base}render.html?scene=${scene}&${cam}${hud ? '' : '&tag=' + TAG}`);

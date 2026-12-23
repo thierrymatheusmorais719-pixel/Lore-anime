@@ -29,12 +29,22 @@ def textures():
         if not os.path.exists(png):
             Image.open(io.BytesIO(urllib.request.urlopen(TRACKER + name + ".dds", timeout=30).read())).convert("RGBA").save(png)
 
-def export(luau):
+from concurrent.futures import ThreadPoolExecutor
+
+def export(luau, part=None):
     scene = os.path.join(HERE, {"cidade": "export_city.luau", "mar": "export_sea.luau", "ondas": "export_waves.luau", "bandido": "export_bandit.luau", "fauna": "export_fauna.luau"}.get(os.environ.get("CENA"), "export_game.luau"))
     if os.environ.get("CENA") == "tempestade":
         code = open(os.path.join(HERE, "export_waves.luau"), encoding="utf-8").read()
         scene = os.path.join(DATA, "_tempestade.luau")
         open(scene, "w", encoding="utf-8").write("TEMPO = 'Tempestade'\n" + code)
+    if os.environ.get("CENA") == "fauna" and not part: # três partes independentes, ao mesmo tempo
+        with ThreadPoolExecutor(3) as pool:
+            list(pool.map(lambda p: export(luau, p), os.environ.get("PARTES", "bichos,ataque,video").split(",")))
+        return
+    if part:
+        code = open(scene, encoding="utf-8").read()
+        scene = os.path.join(DATA, "_fauna_%s.luau" % part)
+        open(scene, "w", encoding="utf-8").write("PART = '%s'\n" % part + code)
     proc = subprocess.run([sys.executable, os.path.join(HERE, "..", "run_sim.py"), luau, scene],
                           capture_output=True, text=True)
     scenes = 0

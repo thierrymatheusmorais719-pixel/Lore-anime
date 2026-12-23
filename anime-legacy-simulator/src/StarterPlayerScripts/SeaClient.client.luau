@@ -124,6 +124,7 @@ for _, zone in ipairs(SeaTerrain.Zones) do
 	local caption = zone.Name .. (if ki and ki > 0 then '\n<font color="rgb(150,40,30)">Ki ' .. NumberFormat.short(ki) .. "</font>" else "")
 	local tip = label(map, zone.Id .. "Name", caption, onMap(zone.Center) + UDim2.new(-0.09, 0, size / 2, 2), UDim2.new(0.18, 0, 0, 42), if zone.Kind == "Main" then rgb(30, 84, 36) else rgb(64, 38, 20))
 	tip.TextStrokeTransparency = 1
+	tip.ZIndex = 2 -- o nome fica por cima da ilha vizinha
 	tip.TextScaled = false
 	tip.TextSize = 15
 	tip.RichText = true
@@ -136,7 +137,8 @@ do -- toca do Kraken
 	local mark = label(map, "Kraken", "🐙", onMap(lair), UDim2.fromOffset(40, 40), Color3.new(1, 1, 1))
 	mark.AnchorPoint = Vector2.new(0.5, 0.5)
 	mark.ZIndex = 3
-	local tip = label(map, "KrakenName", "Toca do Kraken", onMap(lair) + UDim2.fromOffset(-60, 18), UDim2.fromOffset(120, 18), rgb(150, 26, 24))
+	local tip = label(map, "KrakenName", "Toca do Kraken", onMap(lair) + UDim2.fromOffset(20, -10), UDim2.fromOffset(110, 18), rgb(150, 26, 24))
+	tip.TextXAlignment = Enum.TextXAlignment.Left
 	tip.TextStrokeTransparency = 1
 	tip.ZIndex = 3
 end

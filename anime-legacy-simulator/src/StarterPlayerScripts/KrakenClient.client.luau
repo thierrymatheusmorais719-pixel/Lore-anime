@@ -252,7 +252,7 @@ local function throwInk(spot: Vector3, radius: number, time: number)
 		if k >= 1 then
 			break
 		end
-		RunService.Heartbeat:Wait()
+		task.wait()
 	end
 	ball.Transparency = 1
 	trail.Rate = 0

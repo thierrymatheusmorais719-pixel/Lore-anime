@@ -174,16 +174,15 @@ local function center(kind) -- centro do bicho (ou do cardume) mais perto
 	end
 	return n > 0 and sum / n or nil
 end
+local PART = PART or "bichos" -- make_preview roda as três partes ao mesmo tempo
 local far = V(1700, WATER + 20, 900) -- mar aberto
-look(far, far + V(1, 0, 0))
-SIM.frames(700)
-local function visit(kind, name, offset, count, options, ready)
+local function visit(kind, name, offset, count, options, ready, face)
 	local c = center(kind)
 	for _ = 1, 1500 do
 		if c and (not ready or ready(c)) then
 			break
 		end
-		SIM.frames(3)
+		SIM.frames(1, 0.07)
 		c = center(kind) or c
 		if c then
 			look(V(c.X, WATER + 20, c.Z) + offset, c)
@@ -197,22 +196,32 @@ local function visit(kind, name, offset, count, options, ready)
 		c = center(kind) or c
 		local base = V(c.X, WATER, c.Z)
 		local eye = base + offset
+		for _, d in ipairs(face and workspace.SeaLife:GetDescendants() or {}) do -- de frente para o bicho
+			if meshOf[d] and meshOf[d][1] == kind and d.Name == face and (d.Position - c).Magnitude < 30 then
+				local f = d.CFrame.LookVector
+				eye = base + CFrame.Angles(0, math.atan2(-f.X, -f.Z), 0):VectorToWorldSpace(offset)
+			end
+		end
 		if offset.Y > 0 then -- câmera sempre acima da onda
 			eye += V(0, Waves.height(eye.X, eye.Z, workspace:GetServerTimeNow()) + Waves.height(c.X, c.Z, workspace:GetServerTimeNow()) * 0.5, 0)
 		end
 		return eye, c
 	end)
 end
-local OPEN = '"noboat":true,'
-visit("Palhaco", "peixes", V(-15, 5, 13), 24, OPEN, function(c)
-	return c.Y > WATER + Waves.height(c.X, c.Z, workspace:GetServerTimeNow()) - 2.2
-end)
-visit("Tartaruga", "tartaruga", V(-11, 9, -13), 4, OPEN)
-visit("Polvo", "polvo", V(-19, 14, -21), 4, OPEN)
-visit("Baleia", "baleia", V(-62, 14, 40), 24, OPEN, function(c)
-	return c.Y > WATER + 16
-end)
-visit("Cirurgiao", "fundo", V(-15, -9, 13), 2, '"noboat":true,"under":true,')
+local OPEN, UNDER = '"noboat":true,', '"noboat":true,"under":true,'
+if PART == "bichos" then
+	look(far, far + V(1, 0, 0))
+	SIM.frames(120, 0.1)
+	visit("Palhaco", "peixes", V(-13, -3.5, 9), 2, UNDER, function(c)
+		return c.Y > WATER + Waves.height(c.X, c.Z, workspace:GetServerTimeNow()) - 2.2
+	end)
+	visit("Tartaruga", "tartaruga", V(-9, 6.5, -13), 4, OPEN, nil, "Body")
+	visit("Polvo", "polvo", V(9, 7, -24), 4, OPEN, nil, "Body")
+	visit("Baleia", "baleia", V(-62, 14, 40), 24, OPEN, function(c)
+		return c.Y > WATER + 16
+	end)
+	visit("Cirurgiao", "fundo", V(-15, -9, 13), 2, UNDER)
+end
 
 --------------------------------------------------------------------------------
 -- TUBARÃO no bote
@@ -231,13 +240,13 @@ local function beast(id, cf)
 	m.Parent = enemies
 	return m
 end
-do
+if PART == "ataque" then
 	local spot = far + V(150, -22, 80)
 	local shark = beast("Tubarao", CFrame.lookAt(spot, spot + V(-1, 0, 0.35)))
 	shark:SetAttribute("Bites", 0)
 	shark:SetAttribute("Chase", true)
 	look(spot + V(-24, 9, 17), spot)
-	SIM.frames(90)
+	SIM.frames(12, 0.1)
 	shark:SetAttribute("Bites", 1)
 	film("tubarao", 11, OPEN, function()
 		local eye = spot + V(-27, 0, 21)
@@ -249,36 +258,42 @@ end
 --------------------------------------------------------------------------------
 -- KRAKEN: emerge, bate com o tentáculo e ruge
 --------------------------------------------------------------------------------
-local kraken = beast("BossKraken", CFrame.new(K.Lair))
-kraken:SetAttribute("Risen", 0)
-kraken:SetAttribute("Life", 1)
-local eye0, aim = K.Lair + V(178, 40, 128), K.Lair + V(22, 30, 22)
-look(eye0, aim)
-SIM.frames(120)
-kraken:SetAttribute("Risen", workspace:GetServerTimeNow())
-local function fire(kind, pos, extra)
-	effect:FireAllClients(nil, "", kind, pos, extra)
-end
-local target = K.Lair + V(82, 0, 58)
-local function shot(i)
-	if i == 125 then
-		fire("KrakenSlam", K.Lair + V(98, 0, -30), V(1, K.Slam.Radius, K.Slam.Warning))
-	elseif i == 200 then
-		fire("KrakenInk", target, V(1, K.Ink.Radius, K.Ink.Warning))
+if PART ~= "bichos" then
+	local kraken = beast("BossKraken", CFrame.new(K.Lair))
+	kraken:SetAttribute("Risen", 0)
+	kraken:SetAttribute("Life", 1)
+	local eye0, aim = K.Lair + V(196, 44, 40), K.Lair + V(30, 28, 14)
+	look(eye0, aim)
+	SIM.frames(12, 0.1)
+	kraken:SetAttribute("Risen", workspace:GetServerTimeNow())
+	local function fire(kind, pos, extra)
+		effect:FireAllClients(nil, "", kind, pos, extra)
 	end
-	local a = i / 270 * 0.35
-	local rel = eye0 - K.Lair
-	return K.Lair + V(rel.X * math.cos(a) - rel.Z * math.sin(a), rel.Y, rel.X * math.sin(a) + rel.Z * math.cos(a)), aim
+	local target = K.Lair + V(82, 0, 58)
+	local function shot(i)
+		if i == 125 then
+			fire("KrakenSlam", K.Lair + V(98, 0, -30), V(1, K.Slam.Radius, K.Slam.Warning))
+		elseif i == 200 then
+			fire("KrakenInk", target, V(1, K.Ink.Radius, K.Ink.Warning))
+		end
+		local a = i / 270 * 0.35
+		local rel = eye0 - K.Lair
+		return K.Lair + V(rel.X * math.cos(a) - rel.Z * math.sin(a), rel.Y, rel.X * math.sin(a) + rel.Z * math.cos(a)), aim
+	end
+	if PART == "video" then
+		film("kraken", 270, "", shot)
+	else
+		SIM.frames(90, 0.05)
+		fire("KrakenSlam", K.Lair + V(98, 0, -30), V(1, K.Slam.Radius, K.Slam.Warning))
+		SIM.frames(math.floor(K.Slam.Warning * 0.72 * 60))
+		film("kraken_foto", 1, "", function()
+			return eye0, aim
+		end)
+		film("kraken_golpe", 21, "", function()
+			return K.Lair + V(176, 40, 14), K.Lair + V(30, 26, 0)
+		end)
+	end
 end
-film("kraken", 270, "", shot)
-fire("KrakenSlam", K.Lair + V(98, 0, -30), V(1, K.Slam.Radius, K.Slam.Warning))
-SIM.frames(math.floor(K.Slam.Warning * 0.72 * 60))
-film("kraken_foto", 1, "", function()
-	return eye0, aim
-end)
-film("kraken_golpe", 21, "", function()
-	return K.Lair + V(190, 44, 60), K.Lair + V(34, 24, 0)
-end)
-for _, e in ipairs(SIM.errors) do
+for _, e in ipairs({ SIM.errors[1], SIM.errors[2] }) do
 	print("ERRO: " .. e)
 end
