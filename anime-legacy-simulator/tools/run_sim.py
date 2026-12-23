@@ -40,7 +40,15 @@ def main():
     # MapBuilder primeiro (como no Roblox, a ordem não é garantida; os outros esperam Workspace.Islands)
     for f in sorted(os.listdir(sss), key=lambda n: (n != "MapBuilder.server.luau", n)):
         full = os.path.join(sss, f)
-        if f.endswith(".server.luau"):
+        if os.path.isdir(full): # pasta de um sistema (Maps, Vehicles): módulos antes dos scripts
+            tree.append('local Dir_%s = Instance.new("Folder"); Dir_%s.Name = "%s"; Dir_%s.Parent = SSS' % (f, f, f, f))
+            for g in sorted(os.listdir(full), key=lambda n: (n.endswith(".server.luau"), n)):
+                code = wrap(os.path.join(full, g))
+                if g.endswith(".server.luau"):
+                    tree.append('table.insert(GAME.server, SIM.script(Dir_%s, "Script", "%s", %s))' % (f, g[:-len(".server.luau")], code))
+                else:
+                    tree.append('SIM.module(Dir_%s, "%s", %s)' % (f, g[:-5], code))
+        elif f.endswith(".server.luau"):
             tree.append('table.insert(GAME.server, SIM.script(SSS, "Script", "%s", %s))' % (f[:-len(".server.luau")], wrap(full)))
         elif f.endswith(".luau"):
             tree.append('SIM.module(SSS, "%s", %s)' % (f[:-5], wrap(full)))

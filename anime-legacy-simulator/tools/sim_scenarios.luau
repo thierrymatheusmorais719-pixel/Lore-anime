@@ -441,7 +441,11 @@ store.GetAsync = real
 section("Cliente (ClientController) sobre o servidor")
 DM.equipPower(p2, GameConfig.DefaultPowerId) -- a roleta de cima pode ter dado um poder que bloqueia o empurrão
 local pg = SIM.setupClient(p2)
-SIM.runScript(GAME.client[1])
+for _, s in ipairs(GAME.client) do
+	if s.Name == "ClientController" then
+		SIM.runScript(s)
+	end
+end
 SIM.frames(30)
 local hud = pg:FindFirstChild("MainHUD")
 check(hud ~= nil, "HUD criada (MainHUD)")

@@ -5,6 +5,7 @@
     "Workspace": {
       "$properties": { "StreamingEnabled": false },
       "Islands": { "$path": "tools/place/Islands.model.json" },
+      "Maps": { "$path": "tools/place/Maps.model.json" },
       "Enemies": { "$className": "Folder" }
     },
     "Lighting": { "$properties": { "Technology": "Future" } },

@@ -1,11 +1,11 @@
--- Roda o MapBuilder REAL no simulador e imprime Workspace.Islands no formato .model.json do Rojo.
+-- Roda o MapBuilder e o MapService REAIS no simulador e imprime Workspace.Islands e Workspace.Maps no formato .model.json do Rojo.
 for _, s in ipairs(GAME.server) do
-	if s.Name == "MapBuilder" then
+	if s.Name == "MapBuilder" or s.Name == "MapService" then
 		SIM.runScript(s)
 	end
 end
 SIM.run(1)
-local SKIP = { Parent = true, ClassName = true, Name = true, AssemblyLinearVelocity = true, AbsolutePosition = true, AbsoluteSize = true, Visible = true }
+local SKIP = { Parent = true, ClassName = true, Name = true, AssemblyLinearVelocity = true, AbsolutePosition = true, AbsoluteSize = true, Visible = true, Touched = true }
 local NUMSEQ = { Size = true, Transparency = true }
 local function n(x)
 	return string.format("%.6g", x)
@@ -89,4 +89,5 @@ local function node(inst)
 	return string.format('{"name":%s,"className":"%s","properties":{%s},"attributes":{%s},"children":[%s]}', str(inst.Name), class,
 		table.concat(props, ","), table.concat(attrs, ","), table.concat(kids, ","))
 end
-print("MAPA " .. node(workspace.Islands))
+print("MAPA Islands " .. node(workspace.Islands))
+print("MAPA Maps " .. node(workspace.Maps))

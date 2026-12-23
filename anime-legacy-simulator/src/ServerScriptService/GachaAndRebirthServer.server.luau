@@ -263,6 +263,17 @@ local function teleport(player: Player, islandId: string): boolean
 	if not char or not spawn then
 		return false
 	end
+	local humanoid = char:FindFirstChildOfClass("Humanoid")
+	if humanoid and humanoid.SeatPart then -- levanta do carro primeiro; senão o carro iria junto
+		humanoid.Sit = false
+		local limit = os.clock() + 1
+		while humanoid.SeatPart and os.clock() < limit do
+			task.wait()
+		end
+		if humanoid.SeatPart or not char.Parent then
+			return false
+		end
+	end
 	char:PivotTo(spawn.CFrame * CFrame.new(0, 4, 0))
 	player:SetAttribute("CurrentIsland", islandId)
 	return true

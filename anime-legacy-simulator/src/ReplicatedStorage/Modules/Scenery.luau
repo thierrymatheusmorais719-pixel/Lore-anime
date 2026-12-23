@@ -3,6 +3,9 @@
 -- O que o servidor (MapWonders) e o cliente (SceneryLife) precisam saber igual: o caminho por onde o dragão e as
 -- carpas espirituais voam, e o "clima" (luz, névoa e cores) de cada ilha.
 
+local Lighting = game:GetService("Lighting")
+local TweenService = game:GetService("TweenService")
+
 local Scenery = {}
 
 local TAU = math.pi * 2
@@ -55,6 +58,26 @@ Scenery.Moods = {
 	Templo = { Clock = 14.4, Haze = rgb(196, 216, 255), Decay = rgb(110, 110, 210), Density = 0.33, Tint = rgb(238, 244, 255), Shade = rgb(142, 154, 206), Cloud = rgb(240, 244, 255) },
 	-- pôr do sol vermelho
 	Palacio = { Clock = 17.4, Haze = rgb(255, 150, 116), Decay = rgb(112, 50, 112), Density = 0.36, Tint = rgb(255, 234, 226), Shade = rgb(146, 104, 146), Cloud = rgb(255, 188, 168) },
+	-- cidade: hora azul, com as luzes já acesas
+	PortoAurora = { Clock = 17.9, Haze = rgb(255, 184, 150), Decay = rgb(84, 82, 150), Density = 0.3, Tint = rgb(255, 242, 232), Shade = rgb(142, 138, 176), Cloud = rgb(255, 206, 190) },
 } :: { [string]: Mood }
+
+-- muda luz, névoa e nuvens aos poucos (chamado no cliente: cada jogador vê o clima de onde está)
+function Scenery.applyMood(id: string)
+	local mood = Scenery.Moods[id]
+	if not mood then
+		return
+	end
+	local info = TweenInfo.new(2.5, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut)
+	local function to(inst: Instance?, goal: { [string]: any })
+		if inst then
+			TweenService:Create(inst, info, goal):Play()
+		end
+	end
+	to(Lighting, { ClockTime = mood.Clock, OutdoorAmbient = mood.Shade })
+	to(Lighting:FindFirstChild("AnimeAtmosphere"), { Color = mood.Haze, Decay = mood.Decay, Density = mood.Density })
+	to(Lighting:FindFirstChild("AnimeGrade"), { TintColor = mood.Tint })
+	to(workspace.Terrain:FindFirstChild("AnimeClouds"), { Color = mood.Cloud })
+end
 
 return Scenery

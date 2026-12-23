@@ -318,7 +318,7 @@ Enum = setmetatable({}, { __index = function(_, enumName)
 end })
 
 -- Instance -------------------------------------------------------------------
-local PART_CLASSES = { Part = true, WedgePart = true, CornerWedgePart = true, MeshPart = true, SpawnLocation = true }
+local PART_CLASSES = { Part = true, WedgePart = true, CornerWedgePart = true, MeshPart = true, SpawnLocation = true, Seat = true, VehicleSeat = true }
 local IS = {
 	LuaSourceContainer = { Script = true, LocalScript = true, ModuleScript = true },
 	BasePart = PART_CLASSES,
@@ -326,7 +326,7 @@ local IS = {
 	Motor6D = { Motor6D = true },
 	JointInstance = { Motor6D = true, Weld = true },
 	ParticleEmitter = { ParticleEmitter = true },
-	Light = { PointLight = true },
+	Light = { PointLight = true, SpotLight = true },
 }
 local Inst = {}
 Inst.__index = function(t, k)

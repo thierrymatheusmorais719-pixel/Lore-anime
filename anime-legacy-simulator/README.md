@@ -26,11 +26,12 @@ Sistemas de combate (tudo decidido no servidor):
 > conferido fora do Roblox de três jeitos:
 > - o analisador oficial do Luau;
 > - uma checagem de nomes de classes, propriedades e Enums contra o dump oficial da API do Roblox;
-> - mais de 240 checagens (jogo, mapa, skins e poderes especiais), rodando os scripts reais num simulador (veja "Testes fora do Studio").
+> - mais de 320 checagens (jogo, mapas, carros, skins e poderes especiais), rodando os scripts reais num simulador (veja "Testes fora do Studio").
 >
 > As imagens em [`preview/`](preview) foram geradas por esse simulador e desenhadas com three.js. **Não são
 > capturas do Roblox:** a luz, os materiais e o avatar são aproximações. Os personagens aparecem nelas
 > como **bonecos cinza** porque o simulador não baixa roupa, cabelo nem rosto do catálogo do Roblox.
+> A direção dos carros foi conferida com uma conta de corpo rígido simples, **não** com o motor de física do Roblox.
 
 Entrega em partes:
 - **Parte 1 e Parte 2:** arquitetura e ModuleScripts de configuração.
@@ -61,12 +62,22 @@ Workspace
 │   ├── Floresta                 (mesma estrutura; EnemyId = "NinjaRenegado"; Portal IslandId = "Templo")
 │   ├── Templo                   (mesma estrutura; EnemyId = "CapitaoEspiritual"; Portal IslandId = "Palacio")
 │   └── Palacio                  (mesma estrutura; EnemyId = "BossImperador"; sem Portal)
+├── Maps                         (Folder — mapas extras do MapConfig; ver 1.8)
+│   └── PortoAurora              (Folder — a cidade)
+│       ├── Terrain              (cais, asfalto, faixas, calçadas, gramados, barreiras da orla)
+│       ├── Structures           (uma pasta por quadra: torres, prédios, casas, mercado, garagem)
+│       ├── Props                (uma pasta por quadra: postes, semáforos, árvores, bancos, pontos de ônibus...)
+│       ├── Spawns               (Spawn, VehicleSpawn1..6 e os dois TravelGate)
+│       └── Vehicles             (os carros, criados ao dar Play)
 └── Enemies                      (Folder — vazio; o servidor coloca os inimigos vivos aqui)
 
 ReplicatedStorage
 ├── Modules                      (Folder)
 │   ├── GameConfig               (ModuleScript — Parte 2)
 │   ├── NumberFormat             (ModuleScript — Parte 2)
+│   ├── MapConfig                (ModuleScript — tamanho, quadras e carros ligados/desligados de cada mapa extra)
+│   ├── VehicleConfig            (ModuleScript — velocidade, direção, suspensão e cores dos carros)
+│   ├── VehiclePhysics           (ModuleScript — a física do carro: molas, tração e aderência das 4 rodas)
 │   ├── Vfx                      (ModuleScript — efeitos de todos os poderes)
 │   ├── VfxInfinito              (ModuleScript — esferas, véu e domínio do Infinito Celeste)
 │   └── VfxCeifa                 (ModuleScript — luas, lanterna e domínio da Ceifa Lunar)
@@ -81,6 +92,14 @@ ServerScriptService
 ├── GachaAndRebirthServer        (Script — Parte 3)
 ├── EnemySkin                    (ModuleScript — monta os inimigos R15 com itens do catálogo e toca as animações oficiais)
 ├── LightingSetup                (Script — opcional: céu de fim de tarde, Bloom, SunRays, nuvens e oceano de Terrain)
+├── Maps                         (Folder — só mapas)
+│   ├── MapService               (Script — monta Workspace.Maps se não existir e cuida dos portões)
+│   ├── CityBuilder              (ModuleScript — distribui ruas, quadras, vagas e pastas)
+│   ├── CityKit                  (ModuleScript — torre, prédio, casa, barraca, muro, barreira, garagem)
+│   └── CityProps                (ModuleScript — poste, semáforo, árvore, banco, ponto de ônibus, fonte, portão)
+├── Vehicles                     (Folder — só carros; não conhece os poderes)
+│   ├── VehicleService           (Script — vagas, quem dirige, limites e devolução dos carros)
+│   └── VehicleFactory           (ModuleScript — monta o carro peça por peça)
 ├── MapKit                       (ModuleScript — peças do cenário: casas, pagode, castelo, árvores, lago...)
 ├── MapWonders                   (ModuleScript — marcos gigantes: dragão, raposas, sakura e torii colossais, halo, vulcão, nuvens)
 ├── MapProps                     (ModuleScript — objetos do cenário: poço, horta, sino, acampamento, casa na árvore...)
@@ -89,6 +108,8 @@ ServerScriptService
 StarterPlayer
 └── StarterPlayerScripts
     ├── ClientController         (LocalScript — Parte 4)
+    ├── VehicleClient            (LocalScript — direção, rodas e velocímetro)
+    ├── CityLod                  (LocalScript — esconde os enfeites das quadras longe e troca o clima na cidade)
     └── EnemyFace                (LocalScript — rosto dos inimigos: piscar, olhar em volta, raiva)
 
 StarterGui
@@ -207,6 +228,45 @@ Poder original do jogo, com o tema lua de sangue e colheita: fumaça, destroços
 | Meia-Lua | Lanterna | Florada | Eclipse | Domínio |
 |---|---|---|---|---|
 | ![](preview/cei_1_meialua.png) | ![](preview/cei_2_lanterna.png) | ![](preview/cei_3_florada.png) | ![](preview/cei_4_eclipse.png) | ![](preview/cei_5_dominio.png) |
+
+---
+
+### 1.8 Porto Aurora: a cidade com carros
+
+![](preview/40_cidade.png)
+
+Cidade de 588 x 588 studs (cada ilha tem de 240 a 300 de diâmetro), com 16 quadras e ruas de 44 studs. Entre pelo
+**portão dourado** ao lado da chegada da Vila; na praça da cidade há um portão de volta.
+
+| Avenida | Carro esportivo | Praça | Mercado |
+|---|---|---|---|
+| ![](preview/41_avenida.png) | ![](preview/42_carro.png) | ![](preview/44_praca.png) | ![](preview/46_mercado.png) |
+
+**Dirigir:** os carros ficam na garagem, na quadra ao lado da praça. Chegue perto e aperte **T** (no celular, toque no aviso).
+
+| Tecla | Ação |
+|---|---|
+| W / S | acelerar / frear e dar ré |
+| A / D | virar |
+| Shift esquerdo | freio de mão |
+| Espaço | sair do carro |
+
+Três modelos originais: **Brisa** (compacto), **Cometa** (esportivo) e **Bigorna** (picape), com lugar para um carona.
+Um carro vazio longe da vaga volta sozinho depois de 60 s; se cair no mar volta na hora; se virar, é posto em pé.
+
+**Para mudar:**
+- *Tamanho e quadras:* em `MapConfig`, edite `Layout` (uma letra por quadra; mantenha o mesmo número de linhas e
+  colunas), `Pitch`, `Road` e `Sidewalk`.
+- *Ligar/desligar carros num mapa:* `VehiclesEnabled` em `MapConfig`. As vagas ficam nas quadras `G`.
+- *Como o carro anda:* `VehicleConfig` (velocidade, aceleração, direção, aderência, suspensão).
+- O arquivo `.rbxl` já traz a cidade montada. Depois de mudar o `MapConfig`, apague `Workspace.Maps` e aperte Play:
+  ela é montada de novo com os números novos.
+
+**Desempenho:** as peças do cenário são Anchored; as pequenas não têm colisão, e as miúdas não têm sombra. Cada
+jogador vê os enfeites só das quadras a até 270 studs. Carro parado fica preso na vaga e não gasta física.
+
+**Segurança:** o servidor decide quem senta e para onde o portão leva. O carro é movido pelo computador de quem dirige
+(assim não há atraso), e o servidor confere velocidade e limites do mapa e recolhe o carro se algo não bater.
 
 ---
 
@@ -444,6 +504,7 @@ Ferramentas em [`tools/`](tools):
   do mapa, SceneryLod e SceneryLife (dragão, roda d'água, clima).
 - `python3 tools/run_sim.py <luau> tools/sim_infinito.luau`: véu, atração, repulsão, singularidade, domínio, recargas e
   pedidos inválidos.
+- `python3 tools/run_sim.py <luau> tools/sim_city.luau`: cidade (pastas, peças presas, ruas livres), portões, física dos carros, quem dirige e CityLod
 - `python3 tools/run_sim.py <luau> tools/sim_ceifa.luau`: os quatro golpes da Ceifa Lunar, recargas, pedidos inválidos e limpeza dos efeitos.
 - `python3 tools/place/build_place.py <luau> <rojo>`: refaz o `AnimeLegacySimulator.rbxl` com o
   [Rojo](https://rojo.space) e confere se os scripts e o mapa dentro dele são os mesmos de `src/`. Rode depois de

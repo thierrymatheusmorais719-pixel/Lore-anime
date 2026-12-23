@@ -4,10 +4,8 @@
 -- a roda d'água gira, bandeiras balançam, barcos e nuvens se movem, borboletas e pássaros voam. Também troca a luz
 -- e a névoa conforme a ilha em que você está. Só mexe no que está perto da câmera.
 
-local Lighting = game:GetService("Lighting")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
-local TweenService = game:GetService("TweenService")
 local Scenery = require(ReplicatedStorage:WaitForChild("Modules"):WaitForChild("Scenery"))
 
 local NEAR = 380 -- igual ao SceneryLod: além disso nada se mexe
@@ -252,20 +250,7 @@ end
 -- CLIMA DE CADA ILHA
 --------------------------------------------------------------------------------
 local function setMood(id: string)
-	local mood = Scenery.Moods[id]
-	if not mood then
-		return
-	end
-	local info = TweenInfo.new(2.5, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut)
-	local function to(inst: Instance?, goal: { [string]: any })
-		if inst then
-			TweenService:Create(inst, info, goal):Play()
-		end
-	end
-	to(Lighting, { ClockTime = mood.Clock, OutdoorAmbient = mood.Shade })
-	to(Lighting:FindFirstChild("AnimeAtmosphere"), { Color = mood.Haze, Decay = mood.Decay, Density = mood.Density })
-	to(Lighting:FindFirstChild("AnimeGrade"), { TintColor = mood.Tint })
-	to(workspace.Terrain:FindFirstChild("AnimeClouds"), { Color = mood.Cloud })
+	Scenery.applyMood(id)
 	local colors = WINGS[id]
 	if colors then
 		for i, f in ipairs(flyers) do
@@ -316,6 +301,8 @@ RunService.Heartbeat:Connect(function(dt: number)
 			current = best.id
 			setMood(current)
 		end
+	else
+		current = "" -- longe de todas: ao voltar, o clima da ilha entra de novo
 	end
 	if #parts > 0 then
 		workspace:BulkMoveTo(parts, cframes, Enum.BulkMoveMode.FireCFrameChanged)

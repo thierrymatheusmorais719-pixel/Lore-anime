@@ -13,12 +13,12 @@ GAME = os.path.abspath(os.path.join(HERE, "..", ".."))
 def main():
     luau, rojo = sys.argv[1:3]
     out = subprocess.run([sys.executable, os.path.join(HERE, "..", "run_sim.py"), luau, os.path.join(HERE, "export_map.luau")], capture_output=True, text=True)
-    line = next((l for l in out.stdout.splitlines() if l.startswith("MAPA ")), None)
-    if not line:
+    trees = {name: json.loads(js) for tag, name, js in (l.split(" ", 2) for l in out.stdout.splitlines() if l.startswith("MAPA "))}
+    if set(trees) != {"Islands", "Maps"}:
         sys.exit("falha ao exportar o mapa:\n" + out.stdout[-2000:] + out.stderr[-2000:])
-    tree = json.loads(line[5:])
-    with open(os.path.join(HERE, "Islands.model.json"), "w", encoding="utf-8") as fh:
-        json.dump({k: v for k, v in tree.items() if k != "name"}, fh, ensure_ascii=False, separators=(",", ":"))
+    for name, tree in trees.items():
+        with open(os.path.join(HERE, name + ".model.json"), "w", encoding="utf-8") as fh:
+            json.dump({k: v for k, v in tree.items() if k != "name"}, fh, ensure_ascii=False, separators=(",", ":"))
     project = os.path.join(GAME, "default.project.json")
     subprocess.run([rojo, "build", project, "-o", os.path.join(GAME, "AnimeLegacySimulator.rbxl")], check=True)
     with tempfile.TemporaryDirectory() as tmp:
@@ -46,9 +46,9 @@ def main():
             total += 1
     assert total == len(scripts), "script a mais no arquivo"
     count = lambda n: 1 + sum(map(count, n["children"]))
-    xml = found["/Workspace/Islands"]
-    assert 1 + len(list(xml.iter("Item"))) - 1 == count(tree), "mapa incompleto"
-    print("OK: %d scripts iguais a src/, mapa com %d objetos" % (total, count(tree)))
+    for name, tree in trees.items():
+        assert len(list(found["/Workspace/" + name].iter("Item"))) == count(tree), "mapa incompleto: " + name
+    print("OK: %d scripts iguais a src/, ilhas com %d objetos, cidade com %d" % (total, count(trees["Islands"]), count(trees["Maps"])))
 
 if __name__ == "__main__":
     main()

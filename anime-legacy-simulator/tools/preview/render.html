@@ -85,7 +85,7 @@ function material(p) {
   const color = new THREE.Color(`rgb(${p.c[0]},${p.c[1]},${p.c[2]})`);
   const o = { color, roughness: ROUGH[p.m] ?? .55, metalness: 0 };
   if (p.m === 'Neon') { o.emissive = color; o.emissiveIntensity = 1.5; }
-  if (p.m === 'Metal') { o.metalness = .8; o.roughness = .3; }
+  if (p.m === 'Metal') { o.metalness = .25; o.roughness = .4; }
   if (p.m === 'ForceField') { o.transparent = true; o.opacity = .3 * (1 - p.t); o.emissive = color; o.emissiveIntensity = 1.2; o.depthWrite = false; o.side = THREE.DoubleSide; }
   else if (p.t > 0) { o.transparent = true; o.opacity = 1 - p.t; o.depthWrite = p.t < .3; }
   o.color = new THREE.Color(1, 1, 1); if (o.emissive) o.emissive = color;
@@ -102,12 +102,13 @@ function material(p) {
       .replace('#include <color_fragment>', `#include <color_fragment>
       { float fade = 1. / (1. + length(wP - cameraPosition) * .012); float k = 1.; vec3 t = normalize(vec3(wN.z, 0., -wN.x) + 1e-4);
         ${['', 'k = .82 + .2*n3(wP*.12) + .22*n3(wP*2.6)*fade;', 'k = mix(.88, .62 + .5*smoothstep(.0,.35,fract(wP.y*1.1 + .02)) * (.72 + .28*abs(sin(dot(wP,t)*2.6))), min(1., fade*2.));',
-          'k = .74 + .3*n3(wP*.35) + .26*n3(wP*1.7);', 'k = .86 + .2*n3(wP*vec3(3.,.4,3.))*fade + .06*n3(wP*.5);', 'k = .8 + .5*(n3(wP*1.3)-.3)*fade + .1;', 'k = .8 + .2*n3(wP*.5) + .3*n3(wP*4.)*fade;'][kind]}
+          'k = .74 + .3*n3(wP*.35) + .26*n3(wP*1.7);', 'k = .86 + .2*n3(wP*vec3(3.,.4,3.))*fade + .06*n3(wP*.5);', 'k = .8 + .5*(n3(wP*1.3)-.3)*fade + .1;', 'k = .8 + .2*n3(wP*.5) + .3*n3(wP*4.)*fade;',
+          'float row = floor(wP.y*1.4); vec2 br = vec2(fract(dot(wP,t)*.6 + .5*mod(row,2.)), fract(wP.y*1.4)); k = mix(.94, 1.16 - .3*(1. - step(.06,br.x)*step(.12,br.y)) - .2*h3(vec3(row, floor(dot(wP,t)*.6 + .5*mod(row,2.)), 1.)), min(1., fade*1.6));'][kind]}
         diffuseColor.rgb *= k; }`);
   };
   mat.customProgramCacheKey = () => 'mat' + kind; return mat;
 }
-const PATTERN = { Grass: 1, LeafyGrass: 6, ClayRoofTiles: 2, Rock: 3, Slate: 3, Basalt: 3, Wood: 4, WoodPlanks: 4, Cobblestone: 5, Pebble: 5, Limestone: 5, Ground: 1 };
+const PATTERN = { Grass: 1, LeafyGrass: 6, ClayRoofTiles: 2, Rock: 3, Slate: 3, Basalt: 3, Wood: 4, WoodPlanks: 4, Cobblestone: 5, Pebble: 5, Limestone: 5, Ground: 1, Brick: 7, Asphalt: 6, Pavement: 6, Concrete: 6 };
 const groups = new Map();
 for (const p of data.parts) { const neon = p.m === 'Neon' || p.m === 'ForceField'; const key = [p.s, p.m, p.t, neon ? p.c.join() : ''].join('|'); if (!groups.has(key)) groups.set(key, []); groups.get(key).push(p); }
 for (const list of groups.values()) {

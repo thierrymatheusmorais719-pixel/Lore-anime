@@ -115,8 +115,10 @@ function Inst.GetAttributeChangedSignal(self, name)
 	end
 	return s
 end
-function Inst.GetPropertyChangedSignal(self, _name)
-	return Signal()
+function Inst.GetPropertyChangedSignal(self, name)
+	self._propSignals = self._propSignals or {}
+	self._propSignals[name] = self._propSignals[name] or Signal()
+	return self._propSignals[name]
 end
 local origSetAttr = Inst.SetAttribute
 function Inst.SetAttribute(self, k, v)
@@ -137,6 +139,8 @@ __MOCK_ON_NEW = function(t, cls)
 		t._props.WalkSpeed = 16
 		t._props.HipHeight = 2
 		table.insert(SIM.humanoids, t)
+	elseif cls == "VehicleSeat" then
+		t._props.ThrottleFloat, t._props.SteerFloat, t._props.Anchored = 0, 0, false
 	elseif cls == "AlignPosition" then
 		t._props.MaxVelocity = 1e9
 		table.insert(SIM.align, t)
@@ -145,6 +149,27 @@ __MOCK_ON_NEW = function(t, cls)
 	end
 end
 SIM.classMethods = CLASS_METHODS
+-- assentos: Sit prende o Humanoid; SIM.stand solta (como Humanoid.Sit = false no Roblox)
+local function occupy(seat, humanoid)
+	seat._props.Occupant = humanoid
+	if seat._propSignals and seat._propSignals.Occupant then
+		seat._propSignals.Occupant:Fire()
+	end
+end
+local SEAT = { Sit = function(self, humanoid)
+	if not self._props.Occupant and not humanoid._props.SeatPart then
+		humanoid._props.SeatPart = self
+		occupy(self, humanoid)
+	end
+end }
+CLASS_METHODS.Seat, CLASS_METHODS.VehicleSeat = SEAT, SEAT
+function SIM.stand(humanoid)
+	local seat = humanoid._props.SeatPart
+	if seat then
+		humanoid._props.SeatPart = nil
+		occupy(seat, nil)
+	end
+end
 CLASS_METHODS.Humanoid = {
 	MoveTo = function(self, pos)
 		if pos.X ~= pos.X or pos.Y ~= pos.Y or pos.Z ~= pos.Z then
@@ -299,6 +324,7 @@ local terrain = Instance.new("Terrain")
 terrain.Name = "Terrain"
 terrain.Parent = workspace
 SIM.groundPlanes = {}
+workspace.Gravity = 196.2
 function workspace.GetServerTimeNow()
 	return SIM.base + SIM.now
 end
@@ -340,7 +366,17 @@ RunService.Heartbeat = { Connect = function(_, fn)
 	table.insert(SIM.heartbeat, fn)
 	return { Disconnect = function() end }
 end }
-RunService.Stepped = RunService.Heartbeat
+RunService.Stepped = { Connect = function(_, fn)
+	local alive = true
+	table.insert(SIM.heartbeat, function(dt)
+		if alive then
+			fn(SIM.now, dt)
+		end
+	end)
+	return { Disconnect = function()
+		alive = false
+	end }
+end }
 function RunService.IsStudio()
 	return false
 end
@@ -525,6 +561,9 @@ end
 -------------------------------------------------------------------------------
 -- Tipos utilitários
 -------------------------------------------------------------------------------
+PhysicalProperties = { new = function(...)
+	return { ... }
+end }
 RaycastParams = { new = function()
 	return {}
 end }

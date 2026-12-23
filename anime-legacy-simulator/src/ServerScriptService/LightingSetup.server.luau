@@ -85,7 +85,7 @@ if workspace:GetAttribute("OceanBuilt") ~= true then
 	-- as ilhas do MapBuilder ficam em X = 0..2100 (700 entre elas); a água fica 34 studs abaixo do chão
 	local WATER_TOP = -34
 	local DEPTH = 12
-	local minX, maxX, minZ, maxZ = -700, 2800, -700, 700
+	local minX, maxX, minZ, maxZ = -700, 2800, -700, 2300 -- a cidade (MapConfig) fica em Z = 1350
 	local CHUNK = 500 -- em pedaços, para não travar o servidor num único FillBlock gigante
 	for x = minX, maxX - 1, CHUNK do
 		for z = minZ, maxZ - 1, CHUNK do
