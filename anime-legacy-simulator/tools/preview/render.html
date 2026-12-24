@@ -54,7 +54,7 @@ const dist = m => m.at ? Math.hypot(m.at[0] - camera.position.x, m.at[1] - camer
 const mood = (data.moods || []).slice().sort((a, b) => dist(a) - dist(b))[0] || { haze: [255, 214, 190], decay: [120, 100, 170], shade: [135, 140, 175], tint: [255, 246, 236], clock: 16.2 };
 { const t = (mood.tempos || {})[q.get('tempo')]; if (t) Object.assign(mood, t); }
 const mc = a => new THREE.Color(`rgb(${a.join()})`); const dusk = Math.max(0, Math.min(1, (mood.clock - 16.2) / 1.2));
-const skyTop = new THREE.Color('#3a7fe0').lerp(mc(mood.decay), .12 + dusk * .6), skyBot = mc(mood.haze).lerp(new THREE.Color(1, 1, 1), .22);
+const NIGHT = mood.night || 0, SUNK = mood.sun === undefined ? 1 : mood.sun; const skyTop = new THREE.Color('#3a7fe0').lerp(mc(mood.decay), .12 + Math.min(1, dusk) * (NIGHT > .9 ? 0 : .6)).lerp(new THREE.Color(0x0a1030), NIGHT * .93), skyBot = mc(mood.haze).lerp(new THREE.Color(1, 1, 1), .22 * (1 - NIGHT)).lerp(new THREE.Color(0x16204a), NIGHT * .6);
 const storm = mood.storm || { sun: 1, gray: 0 }; skyTop.lerp(new THREE.Color(0x2a3140), storm.gray); skyBot.lerp(new THREE.Color(0x6a7484), storm.gray * .8);
 // céu do Roblox (azul claro) e mar
 const sky = new THREE.Mesh(new THREE.SphereGeometry(4000, 32, 16), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false,
@@ -64,7 +64,7 @@ const sky = new THREE.Mesh(new THREE.SphereGeometry(4000, 32, 16), new THREE.Sha
     if (has > .5 && d.y > 0.) { vec4 k = texture2D(clouds, vec2(atan(d.z, d.x) / 6.2831853 + .5, d.y)); c = c * k.a + k.rgb; } gl_FragColor = vec4(c, 1.); }` }));
 if (mood.clouds) { // nuvens com volume, calculadas uma vez só: cor, cobertura e densidade são as que o Scenery dá ao objeto Clouds
   const [cr, cg, cb, cover, dens] = mood.clouds, rt = new THREE.WebGLRenderTarget(2048, 640, { type: THREE.HalfFloatType, wrapS: THREE.RepeatWrapping });
-  const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ uniforms: { tone: { value: new THREE.Color(`rgb(${cr},${cg},${cb})`) }, cover: { value: cover }, dens: { value: dens }, sunDir: { value: new THREE.Vector3(240, 190, 120).normalize() }, hz: { value: skyBot }, lit: { value: storm.sun } },
+  const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ uniforms: { tone: { value: new THREE.Color(`rgb(${cr},${cg},${cb})`) }, cover: { value: cover }, dens: { value: dens }, sunDir: { value: new THREE.Vector3(240, 190, 120).normalize() }, hz: { value: skyBot }, lit: { value: storm.sun * (1 - NIGHT * .85) } },
     vertexShader: 'varying vec2 u; void main(){ u = uv; gl_Position = vec4(position.xy, 0., 1.); }',
     fragmentShader: `varying vec2 u; uniform vec3 tone, sunDir, hz; uniform float cover, dens, lit;
       float h(vec3 p){ p = fract(p * .3183099 + .1); p *= 17.; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
@@ -89,14 +89,16 @@ for (const t of data.terrain || []) { // relevo das ilhas do mar (mesma conta do
     if (i < t.n - 1 && k < t.n - 1 && [o, o + 1, o + t.n, o + t.n + 1].every(j => t.h[j] > -9000)) idx.push(o, o + t.n, o + 1, o + 1, o + t.n, o + t.n + 1); }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setIndex(idx); g.computeVertexNormals();
   const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .95, side: THREE.DoubleSide })); m.castShadow = m.receiveShadow = true; sc.add(m); }
-sc.add(new THREE.HemisphereLight(mc(mood.shade).lerp(new THREE.Color(1, 1, 1), .55), 0x7a5a48, 1.1 * (1 - storm.gray * .35)));
-const sun = new THREE.DirectionalLight(new THREE.Color(0xffd9a8).multiply(mc(mood.tint)).lerp(new THREE.Color(0xff8a58), dusk * .55), 2.9 * storm.sun);
+sc.add(new THREE.HemisphereLight(mc(mood.shade).lerp(new THREE.Color(1, 1, 1), .55), new THREE.Color(0x7a5a48).lerp(new THREE.Color(0x1c2440), NIGHT), 1.1 * (1 - storm.gray * .35) * (1 - NIGHT * .35)));
+const sun = new THREE.DirectionalLight(new THREE.Color(0xffd9a8).multiply(mc(mood.tint)).lerp(new THREE.Color(0xff8a58), dusk * .55 * (NIGHT > .5 ? 0 : 1)).lerp(new THREE.Color(0x9db8ff), NIGHT), 2.9 * storm.sun * SUNK * (1 - NIGHT * .55));
 const sz = Number(q.get('shadow') || 90);
 sun.castShadow = true; sun.shadow.mapSize.set(sz > 70 ? 4096 : 2048, sz > 70 ? 4096 : 2048); sun.shadow.bias = -0.0004;
 Object.assign(sun.shadow.camera, { left: -sz, right: sz, top: sz, bottom: -sz, near: 1, far: 1600 });
 sun.target.position.copy(look); sun.position.copy(look).add(new THREE.Vector3(240, 190, 120));
 sc.add(sun, sun.target);
-sc.fog = new THREE.Fog(mc(mood.haze).lerp(new THREE.Color(1, 1, 1), .1).lerp(new THREE.Color(0x6a7484), storm.gray * .85), Number(q.get('fogn') || 260), Number(q.get('fogf') || 2400));
+{ const near = (data.fx || []).filter(f => f.k === 'lamp').map(f => [new THREE.Vector3(...f.p).distanceTo(look), f]).sort((a, b) => a[0] - b[0]).slice(0, 40); // luzes acesas mais perto do assunto
+  for (const [, f] of near) { const l = new THREE.PointLight(mc(f.c), f.power * 130, f.range * 1.6, 1.7); l.position.set(...f.p); sc.add(l); } }
+sc.fog = new THREE.Fog(mc(mood.haze).lerp(new THREE.Color(1, 1, 1), .1 * (1 - NIGHT)).lerp(new THREE.Color(0x16204a), NIGHT * .6).lerp(new THREE.Color(0x6a7484), storm.gray * .85), Number(q.get('fogn') || 260), Number(q.get('fogf') || 2400));
 
 function poly(V, F) { const g = new THREE.BufferGeometry(), pos = []; F.forEach(f => f.forEach(i => pos.push(...V[i])));
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.computeVertexNormals(); return g; }

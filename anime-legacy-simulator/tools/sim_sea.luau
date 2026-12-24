@@ -232,7 +232,7 @@ end
 
 --------------------------------------------------------------------------------
 print("ILHA ATUAL")
-local DM = require(SSS.DataManager)
+local DM = require(SSS.Core.DataManager)
 local p = SIM.addPlayer("Jogador", 1)
 local q = SIM.addPlayer("Visita", 2)
 SIM.run(2)

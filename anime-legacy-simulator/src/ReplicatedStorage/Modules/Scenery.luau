@@ -7,6 +7,7 @@ local Lighting = game:GetService("Lighting")
 local TweenService = game:GetService("TweenService")
 
 local WeatherConfig = require(script.Parent:WaitForChild("WeatherConfig"))
+local DayCycle = require(script.Parent:WaitForChild("DayCycle"))
 
 local Scenery = {}
 
@@ -42,7 +43,7 @@ end
 -- CLIMA DE CADA ILHA
 --------------------------------------------------------------------------------
 export type Mood = {
-	Clock: number, -- hora do dia
+	Clock: number, -- hora fixa da ilha, usada só com DayCycle.Enabled = false
 	Haze: Color3, -- cor da névoa
 	Decay: Color3, -- cor da névoa do lado oposto ao sol
 	Density: number,
@@ -81,41 +82,88 @@ local STORM = rgb(96, 108, 128)
 
 -- Nuvens: brancas e soltas no sol, um teto cinza fechado quando nubla e quase chumbo na tempestade
 local RAINCLOUD = rgb(82, 90, 104)
-function Scenery.clouds(id: string, weather: WeatherConfig.Weather): (Color3, number, number)
+function Scenery.clouds(id: string, weather: WeatherConfig.Weather, hour: number?): (Color3, number, number)
 	local mood = Scenery.Moods[id] or Scenery.Moods.Vila
-	return mood.Cloud:Lerp(rgb(255, 255, 255), 0.35):Lerp(RAINCLOUD, weather.CloudShade), weather.Cover, 0.42 + weather.CloudShade * 0.5
+	local color, rain = mood.Cloud:Lerp(rgb(255, 255, 255), 0.35), RAINCLOUD
+	if hour then
+		local phase = DayCycle.phase(hour)
+		color, rain = color:Lerp(phase.Cloud, phase.Mix), rain:Lerp(rgb(24, 28, 46), phase.Night * 0.85)
+	end
+	return color:Lerp(rain, weather.CloudShade), weather.Cover, 0.42 + weather.CloudShade * 0.5
 end
 
-local function paint(seconds: number)
-	local mood = Scenery.Moods[place]
-	if not mood then
-		return
+export type Look = { Lighting: { [string]: any }, Atmosphere: { [string]: any }, Grade: { [string]: any }, Rays: { [string]: any }, Clouds: { [string]: any } }
+
+-- aparência completa: cores da ilha + hora do dia (nil = hora fixa da ilha) + tempo
+function Scenery.look(id: string, weather: WeatherConfig.Weather, hour: number?): Look
+	local mood = Scenery.Moods[id] or Scenery.Moods.Vila
+	local gray = weather.Gray
+	local haze, decay, shade, tint = mood.Haze, mood.Decay, mood.Shade, mood.Tint
+	local storm, ambient = STORM, rgb(70, 60, 90)
+	local brightness, exposure, rays, dark = 3, 0.15, 0.09, 0
+	if hour then
+		local p = DayCycle.phase(hour)
+		haze, decay, shade, tint = haze:Lerp(p.Haze, p.Mix), decay:Lerp(p.Decay, p.Mix), shade:Lerp(p.Shade, p.Mix), tint:Lerp(p.Tint, p.Mix)
+		brightness, exposure, rays, ambient, dark = p.Brightness, p.Exposure, p.Rays, p.Ambient, p.Night
+		storm = STORM:Lerp(rgb(38, 46, 70), dark * 0.9) -- chuva de noite não clareia o céu
 	end
+	local color, cover, density = Scenery.clouds(id, weather, hour)
+	return {
+		Lighting = { Ambient = ambient, OutdoorAmbient = shade:Lerp(storm, gray * 0.6), Brightness = brightness * (weather.Sun + (1 - weather.Sun) * dark * 0.5), ExposureCompensation = exposure - gray * 0.1, ShadowSoftness = math.min(1, 0.25 + gray * 0.7 + dark * 0.2) },
+		Atmosphere = { Color = haze:Lerp(storm, gray * 0.8), Decay = decay:Lerp(storm, gray * 0.7), Density = math.min(0.62, mood.Density * 0.86 + weather.Fog), Glare = 0.6 * (1 - gray) * (1 - dark), Haze = 0.9 + gray * 2 }, -- pouca névoa no sol: as nuvens ficam nítidas
+		Grade = { TintColor = tint:Lerp(rgb(226, 234, 248), gray * 0.8), Saturation = 0.22 - gray * 0.26 - dark * 0.06 },
+		Rays = { Intensity = rays * (1 - gray) },
+		Clouds = { Color = color, Cover = cover, Density = density },
+	}
+end
+
+local clock: number? = nil -- hora que o DayClient mandou
+local busyUntil = 0 -- uma mudança de ilha ou de tempo está em andamento: a hora espera para não cortar
+
+local function paint(seconds: number)
+	local look = Scenery.look(place, sky, clock)
 	local info = TweenInfo.new(seconds, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut)
 	local function to(inst: Instance?, goal: { [string]: any })
 		if inst then
 			TweenService:Create(inst, info, goal):Play()
 		end
 	end
-	local gray = sky.Gray
-	to(Lighting, { ClockTime = mood.Clock, OutdoorAmbient = mood.Shade:Lerp(STORM, gray * 0.6), Brightness = 3 * sky.Sun, ExposureCompensation = 0.15 - gray * 0.1, ShadowSoftness = 0.25 + gray * 0.7 })
-	to(Lighting:FindFirstChild("AnimeAtmosphere"), { Color = mood.Haze:Lerp(STORM, gray * 0.8), Decay = mood.Decay:Lerp(STORM, gray * 0.7), Density = math.min(0.62, mood.Density * 0.86 + sky.Fog), Glare = 0.6 * (1 - gray), Haze = 0.9 + gray * 2 }) -- pouca névoa no sol: as nuvens ficam nítidas
-	to(Lighting:FindFirstChild("AnimeGrade"), { TintColor = mood.Tint:Lerp(rgb(226, 234, 248), gray * 0.8), Saturation = 0.22 - gray * 0.26 })
-	to(Lighting:FindFirstChild("AnimeSunRays"), { Intensity = 0.09 * (1 - gray) })
-	local color, cover, density = Scenery.clouds(place, sky)
-	to(workspace.Terrain:FindFirstChild("AnimeClouds"), { Color = color, Cover = cover, Density = density })
+	if not clock then
+		look.Lighting.ClockTime = Scenery.Moods[place].Clock
+	end
+	to(Lighting, look.Lighting)
+	to(Lighting:FindFirstChild("AnimeAtmosphere"), look.Atmosphere)
+	to(Lighting:FindFirstChild("AnimeGrade"), look.Grade)
+	to(Lighting:FindFirstChild("AnimeSunRays"), look.Rays)
+	to(workspace.Terrain:FindFirstChild("AnimeClouds"), look.Clouds)
+end
+
+-- a hora mudou: repinta em linha com o relógio (chamado pelo DayClient)
+function Scenery.setHour(hour: number, seconds: number)
+	local first = clock == nil
+	clock = hour
+	if first or os.clock() >= busyUntil then
+		paint(seconds)
+	end
+end
+
+-- céu fechado de tempestade?
+function Scenery.stormy(): boolean
+	return sky.Gray >= 0.8
 end
 
 -- muda luz, névoa e nuvens aos poucos (chamado no cliente: cada jogador vê o clima de onde está)
 function Scenery.applyMood(id: string)
 	if Scenery.Moods[id] then
 		place = id
+		busyUntil = math.max(busyUntil, os.clock() + 2.5)
 		paint(2.5)
 	end
 end
 
 function Scenery.setWeather(weather: WeatherConfig.Weather, seconds: number)
 	sky = weather
+	busyUntil = os.clock() + seconds
 	paint(seconds)
 end
 

@@ -18,7 +18,7 @@ for _, s in ipairs(GAME.server) do
 	end
 end
 SIM.run(2)
-local DM = require(game:GetService("ServerScriptService").DataManager)
+local DM = require(game:GetService("ServerScriptService").Core.DataManager)
 local Remotes = RS.Remotes
 local function fire(name, p, ...)
 	Remotes[name].OnServerEvent:Fire(p, ...)
@@ -52,7 +52,7 @@ end
 local p = SIM.addPlayer("Tester", 502)
 SIM.run(2)
 for _, island in ipairs(require(game:GetService("ReplicatedStorage").Modules.GameConfig).Islands) do -- a luta do teste é no Templo
-	require(game:GetService("ServerScriptService").DataManager).unlockIsland(p, island.Id)
+	require(game:GetService("ServerScriptService").Core.DataManager).unlockIsland(p, island.Id)
 end
 local d = DM.get(p)
 fire("TechniqueRequest", p, "Lanterna", Vector3.new(1, 0, 0))

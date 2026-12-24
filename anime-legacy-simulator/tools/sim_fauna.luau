@@ -29,7 +29,7 @@ SIM.run(2)
 local p = SIM.addPlayer("Capitao", 11)
 local q = SIM.addPlayer("Marujo", 12)
 SIM.run(3)
-local DM = require(game:GetService("ServerScriptService").DataManager)
+local DM = require(game:GetService("ServerScriptService").Core.DataManager)
 local function root(who)
 	return who.Character.HumanoidRootPart
 end

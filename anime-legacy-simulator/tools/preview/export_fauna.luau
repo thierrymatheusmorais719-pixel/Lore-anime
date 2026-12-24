@@ -47,7 +47,7 @@ local p = SIM.addPlayer("Jogador", 1)
 SIM.localPlayer = p
 p.Character = SIM.makeCharacter(p)
 SIM.setupClient(p, 1600, 900)
-local ship = require(game:GetService("ServerScriptService").Boats.BoatFactory).build(BoatConfig.get("Navio"),
+local ship = require(game:GetService("ServerScriptService").World.Boats.BoatFactory).build(BoatConfig.get("Navio"),
 	CFrame.lookAt(K.Lair + V(92, 0, 62), K.Lair + V(140, 0, 190)), BoatConfig.Colors[1])
 ship.Parent = boats
 local chassis = ship.Chassis

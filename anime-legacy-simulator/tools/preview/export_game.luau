@@ -13,7 +13,7 @@ for _, s in ipairs(GAME.server) do
 	end
 end
 SIM.run(2)
-local DM = require(SSS.DataManager)
+local DM = require(SSS.Core.DataManager)
 local lp = SIM.addPlayer("Jogador", 1)
 SIM.run(1)
 local d = DM.get(lp)
@@ -40,7 +40,7 @@ local function frames(n)
 end
 DM.remote("BoatRequest", "RemoteEvent") -- o BoatService não roda nesta prévia
 for _, s in ipairs(GAME.client) do
-	if s.Name == "ClientController" or s.Name == "SceneryLife" or s.Name == "SeaClient" or s.Name == "BoatMenu" or s.Name == "QuestClient" then
+	if s.Name == "ClientController" or s.Name == "SceneryLife" or s.Name == "SeaClient" or s.Name == "BoatMenu" or s.Name == "QuestClient" or (HORA and s.Name == "DayClient") then
 		SIM.runScript(s)
 	end
 end
@@ -494,7 +494,7 @@ for i, island in ipairs(GameConfig.Islands) do
 	moods[i] = string.format('{"haze":%s,"decay":%s,"shade":%s,"tint":%s,"clock":%s,"at":[%d,%d],%s,"tempos":{%s}}', c3(m.Haze), c3(m.Decay), c3(m.Shade), c3(m.Tint), num(m.Clock), island.Center.X, island.Center.Z, SIM.cloudJson(island.Id), tempos(island.Id))
 end
 local showcase = false -- vitrine dos efeitos: sem inimigos nem jogador
-local function exportScene(name)
+local function exportScene(name, as)
 	local parts, boards, fx = {}, {}, {}
 	for _, root in ipairs({ workspace.Islands, showcase and Instance.new("Folder") or workspace.Enemies, workspace:FindFirstChild("LocalFx"), workspace:FindFirstChild("SceneryLife"), workspace:FindFirstChild("BossFx"), workspace:FindFirstChild("QuestNpcs") }) do
 		for _, dsc in ipairs(root and root:GetDescendants() or {}) do
@@ -523,6 +523,9 @@ local function exportScene(name)
 			if dsc:IsA("BasePart") and (dsc.Transparency or 0) < 1 and (dsc.LocalTransparencyModifier or 0) < 1 and not tree
 				and (name == "mapa" or dsc.Size.Magnitude > 60 or (dsc.Position - lp.Character.HumanoidRootPart.Position).Magnitude < 260) then -- longe: só o que é grande
 				table.insert(parts, partJson(dsc))
+			elseif HORA and dsc.ClassName == "PointLight" and dsc.Enabled and dsc.Parent then
+				local lp0 = dsc.Parent.Position
+				table.insert(fx, string.format('{"k":"lamp","p":[%s,%s,%s],"c":%s,"range":%s,"power":%s}', num(lp0.X), num(lp0.Y), num(lp0.Z), c3(dsc.Color), num(dsc.Range), num(dsc.Brightness)))
 			elseif dsc.ClassName == "BillboardGui" and dsc.Enabled ~= false then
 				local adornee = dsc.Adornee or dsc.Parent
 				if adornee and adornee:IsA("Model") then
@@ -566,7 +569,7 @@ local function exportScene(name)
 	local auraColor = GameConfig.getPower(d.EquippedPower).AuraColor
 	local rp = char.HumanoidRootPart.Position
 	local awakened = lp:GetAttribute("Awakened") == true
-	print(string.format('SCENE %s {"player":{"p":[%s,%s,%s],"aura":%s,"awake":%s,"hide":%s},"parts":[%s],"boards":[%s],"fx":[%s],"vfx":[%s],"moods":[%s]}', name, num(rp.X), num(rp.Y), num(rp.Z), c3(auraColor),
+	print(string.format('SCENE %s {"player":{"p":[%s,%s,%s],"aura":%s,"awake":%s,"hide":%s},"parts":[%s],"boards":[%s],"fx":[%s],"vfx":[%s],"moods":[%s]}', as or name, num(rp.X), num(rp.Y), num(rp.Z), c3(auraColor),
 		tostring(awakened), tostring(showcase), table.concat(parts, ","), table.concat(boards, ","), table.concat(fx, ","),
 		table.concat(SIM.exportFx({ workspace:FindFirstChild("LocalFx") or Instance.new("Folder"), showcase and Instance.new("Folder") or char }), ","), table.concat(moods, ",")))
 end
@@ -607,6 +610,24 @@ frames(4)
 Remotes.SkillRequest.OnServerEvent:Fire(lp)
 frames(14)
 exportScene("luta")
+if HORA then -- CENA=hora: a mesma vila em quatro horas, com o DayClient de verdade trocando as lanternas
+	local Day = require(RS.Modules.DayCycle)
+	SIM.teleport(lp, Vector3.new(0, 3, 20))
+	for _, e in ipairs(workspace.Enemies:GetChildren()) do
+		e.Parent = nil
+	end
+	for _, h in ipairs({ { "amanhecer", 6.3 }, { "meiodia", 12 }, { "pordosol", 17.9 }, { "noite", 22 } }) do
+		Day.set(h[2])
+		frames(330)
+		local look = Scenery.look("Vila", require(RS.Modules.WeatherConfig).get("Sol"), h[2])
+		local cc = look.Clouds.Color
+		local phase = Day.phase(h[2])
+		moods = { string.format('{"haze":%s,"decay":%s,"shade":%s,"tint":%s,"clock":%s,"night":%.3f,"sun":%.3f,"at":[0,0],"clouds":[%d,%d,%d,%.3f,%.3f]}', c3(look.Atmosphere.Color), c3(look.Atmosphere.Decay), c3(look.Lighting.OutdoorAmbient), c3(look.Grade.TintColor),
+			num(h[2]), phase.Night, look.Lighting.Brightness / 3, cc.R * 255, cc.G * 255, cc.B * 255, look.Clouds.Cover, look.Clouds.Density) }
+		exportScene("mapa", "hora_" .. h[1])
+	end
+	return
+end
 if HUD then -- CENA=artes / CENA=celular: só a tela com a barra da Guerra Índigo
 	frames(200)
 	DM.givePower(lp, "GuerraIndigo")

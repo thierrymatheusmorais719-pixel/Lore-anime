@@ -52,7 +52,7 @@ for _, s in ipairs(GAME.server) do
 	end
 end
 SIM.run(3)
-local DM = require(SSS.DataManager)
+local DM = require(SSS.Core.DataManager)
 local folder = workspace.QuestNpcs
 local good, notes = 0, {}
 for _, npc in ipairs(QuestConfig.Npcs) do

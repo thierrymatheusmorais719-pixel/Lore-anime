@@ -4,7 +4,7 @@ local RS = game:GetService("ReplicatedStorage")
 local SSS = game:GetService("ServerScriptService")
 local Players = game:GetService("Players")
 local GameConfig = require(RS.Modules.GameConfig)
-local EnemySkin = require(SSS.EnemySkin)
+local EnemySkin = require(SSS.Combat.EnemySkin)
 local ok, bad = 0, 0
 local function check(c, name, extra)
 	if c then

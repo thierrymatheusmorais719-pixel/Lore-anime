@@ -52,7 +52,7 @@ boats.Name = "Boats"
 boats.Parent = workspace
 local p = SIM.addPlayer("Marujo", 1)
 SIM.setupClient(p, 1600, 900)
-local boat = require(game:GetService("ServerScriptService").Boats.BoatFactory).build(BoatConfig.get("Navio"), CFrame.new(1700, SeaConfig.Water, -1300), BoatConfig.Colors[1])
+local boat = require(game:GetService("ServerScriptService").World.Boats.BoatFactory).build(BoatConfig.get("Navio"), CFrame.new(1700, SeaConfig.Water, -1300), BoatConfig.Colors[1])
 boat.Parent = boats
 workspace.CurrentCamera.CFrame = CFrame.new(boat.Chassis.Position + V(0, 30, 90))
 for _, s in ipairs(GAME.client) do

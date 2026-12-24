@@ -40,26 +40,28 @@ def main():
             tree.append('local Mod_%s = Instance.new("Folder"); Mod_%s.Name = "%s"; Mod_%s.Parent = Modules' % (f, f, f, f))
             for g in sorted(os.listdir(os.path.join(mods, f))):
                 tree.append('SIM.module(Mod_%s, "%s", %s)' % (f, g[:-5], wrap(os.path.join(mods, f, g))))
-    sss = os.path.join(SRC, "ServerScriptService")
+    count = [0]
+    def walk(folder, parent, kind): # pastas dentro de pastas; em cada uma, módulos antes dos scripts
+        suffix = ".server.luau" if kind == "Script" else ".client.luau"
+        scripts = []
+        for f in sorted(os.listdir(folder)):
+            full = os.path.join(folder, f)
+            if os.path.isdir(full):
+                count[0] += 1
+                var = "DIRS[%d]" % count[0]
+                tree.append('%s = Instance.new("Folder"); %s.Name = "%s"; %s.Parent = %s' % (var, var, f, var, parent))
+                scripts += walk(full, var, kind)
+            elif f.endswith(suffix):
+                scripts.append((f[:-len(suffix)], parent, wrap(full)))
+            elif f.endswith(".luau"):
+                tree.append('SIM.module(%s, "%s", %s)' % (parent, f[:-5], wrap(full)))
+        return scripts
+    tree.append("local DIRS = {}")
     # MapBuilder primeiro (como no Roblox, a ordem não é garantida; os outros esperam Workspace.Islands)
-    for f in sorted(os.listdir(sss), key=lambda n: (n != "MapBuilder.server.luau", n)):
-        full = os.path.join(sss, f)
-        if os.path.isdir(full): # pasta de um sistema (Maps, Vehicles): módulos antes dos scripts
-            tree.append('local Dir_%s = Instance.new("Folder"); Dir_%s.Name = "%s"; Dir_%s.Parent = SSS' % (f, f, f, f))
-            for g in sorted(os.listdir(full), key=lambda n: (n.endswith(".server.luau"), n)):
-                code = wrap(os.path.join(full, g))
-                if g.endswith(".server.luau"):
-                    tree.append('table.insert(GAME.server, SIM.script(Dir_%s, "Script", "%s", %s))' % (f, g[:-len(".server.luau")], code))
-                else:
-                    tree.append('SIM.module(Dir_%s, "%s", %s)' % (f, g[:-5], code))
-        elif f.endswith(".server.luau"):
-            tree.append('table.insert(GAME.server, SIM.script(SSS, "Script", "%s", %s))' % (f[:-len(".server.luau")], wrap(full)))
-        elif f.endswith(".luau"):
-            tree.append('SIM.module(SSS, "%s", %s)' % (f[:-5], wrap(full)))
-    sps = os.path.join(SRC, "StarterPlayerScripts")
-    for f in sorted(os.listdir(sps)):
-        if f.endswith(".client.luau"):
-            tree.append('table.insert(GAME.client, SIM.script(nil, "LocalScript", "%s", %s))' % (f[:-len(".client.luau")], wrap(os.path.join(sps, f))))
+    for name, parent, code in sorted(walk(os.path.join(SRC, "ServerScriptService"), "SSS", "Script"), key=lambda t: (t[0] != "MapBuilder", t[0])):
+        tree.append('table.insert(GAME.server, SIM.script(%s, "Script", "%s", %s))' % (parent, name, code))
+    for name, _, code in sorted(walk(os.path.join(SRC, "StarterPlayerScripts"), "nil", "LocalScript"), key=lambda t: t[0]):
+        tree.append('table.insert(GAME.client, SIM.script(nil, "LocalScript", "%s", %s))' % (name, code))
     parts.append("\n".join(tree))
     parts.append(ENV + open(scenario, encoding="utf-8").read())
     with tempfile.NamedTemporaryFile("w", suffix=".luau", delete=False, encoding="utf-8") as fh:

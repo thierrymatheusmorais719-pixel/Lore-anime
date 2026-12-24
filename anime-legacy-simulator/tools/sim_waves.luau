@@ -39,7 +39,7 @@ local p = SIM.addPlayer("Jogador", 1)
 SIM.localPlayer = p
 p.Character = SIM.makeCharacter(p)
 SIM.setupClient(p, 1600, 900)
-local Factory = require(game:GetService("ServerScriptService").Boats.BoatFactory)
+local Factory = require(game:GetService("ServerScriptService").World.Boats.BoatFactory)
 local ship = Factory.build(BoatConfig.get("Navio"), CFrame.new(1400, SeaConfig.Water, -1500), BoatConfig.Colors[1])
 ship.Parent = folder
 local boat = Factory.build(BoatConfig.get("Veleiro"), CFrame.new(1700, SeaConfig.Water, -1300) * CFrame.Angles(0, math.rad(60), 0), BoatConfig.Colors[1])

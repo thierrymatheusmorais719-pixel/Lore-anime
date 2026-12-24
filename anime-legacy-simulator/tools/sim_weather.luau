@@ -26,7 +26,7 @@ for _, s in ipairs(GAME.server) do
 end
 SIM.run(1)
 check(workspace:GetAttribute("Weather") == "Sol", "começa com sol")
-local Control = require(SSS.Weather.WeatherControl)
+local Control = require(SSS.World.Weather.WeatherControl)
 local seen, repeated, last, jump, power = { Sol = true }, false, "Sol", 0, Waves.power(workspace:GetServerTimeNow())
 for _ = 1, 8000 do
 	SIM.run(0.5, 0.5)

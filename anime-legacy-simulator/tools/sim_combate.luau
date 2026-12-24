@@ -18,7 +18,7 @@ for _, s in ipairs(GAME.server) do
 	end
 end
 SIM.run(2)
-local DM = require(SSS.DataManager)
+local DM = require(SSS.Core.DataManager)
 local Remotes = RS.Remotes
 local function fire(name, who, ...)
 	Remotes[name].OnServerEvent:Fire(who, ...)
@@ -127,7 +127,7 @@ check(flew > 8 or not foe:GetAttribute("Alive"), "o golpe final joga o inimigo l
 SIM.run(16)
 SIM.clearMessages(p)
 p:SetAttribute("Stamina", 9999) -- o cliente mentindo não muda nada: o valor de verdade fica no servidor
-local Stamina = require(SSS.Stamina)
+local Stamina = require(SSS.Combat.Stamina)
 check(Stamina.spend(p, GameConfig.Stamina.Max) and not Stamina.spend(p, 40), "fôlego: não dá para gastar o que não tem")
 near(9)
 fire("AttackRequest", p, boss)

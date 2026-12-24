@@ -83,7 +83,7 @@ if REAL then -- expansão de domínio com o ClientController real: sinal de mão
 	local foes = Instance.new("Folder")
 	foes.Name = "Enemies"
 	foes.Parent = workspace
-	DMremote = require(game:GetService("ServerScriptService").DataManager).remote
+	DMremote = require(game:GetService("ServerScriptService").Core.DataManager).remote
 	for _, n in ipairs({ "TrainRequest", "AttackRequest", "SkillRequest", "SetAutoTrain", "SetAutoFarm", "DamageIndicator", "PowerEffect", "AwakenRequest", "UltimateRequest", "TechniqueRequest", "TeleportRequest", "SprintRequest" }) do
 		DMremote(n, "RemoteEvent")
 	end

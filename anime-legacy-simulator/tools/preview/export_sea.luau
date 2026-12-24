@@ -114,7 +114,7 @@ local isle = SeaConfig.get("Naufragio")
 local a = math.rad(isle.Dock)
 local at = isle.Center * V(1, 0, 1) + V(math.cos(a), 0, math.sin(a)) * 520
 local BoatConfig = require(RS.Modules.BoatConfig)
-local boat = require(game:GetService("ServerScriptService").Boats.BoatFactory).build(BoatConfig.get(CENA_BARCO or "Navio"), CFrame.lookAt(V(at.X, SeaConfig.Water, at.Z), V(isle.Center.X + 60, SeaConfig.Water, isle.Center.Z + 420)), BoatConfig.Colors[1])
+local boat = require(game:GetService("ServerScriptService").World.Boats.BoatFactory).build(BoatConfig.get(CENA_BARCO or "Navio"), CFrame.lookAt(V(at.X, SeaConfig.Water, at.Z), V(isle.Center.X + 60, SeaConfig.Water, isle.Center.Z + 420)), BoatConfig.Colors[1])
 boat.Parent = workspace.Boats
 workspace.CurrentCamera.CFrame = CFrame.new(at)
 for _, s in ipairs(GAME.client) do

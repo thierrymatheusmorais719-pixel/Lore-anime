@@ -14,6 +14,7 @@ const shots = [
   ['hud_colosso', 'gue_colosso', 'shadow=110&fogn=500&fogf=2200', 'hud_artes2'],
   ['hud_celular', 'gue_chamas', 'shadow=110&fogn=500&fogf=2200', 'hud_celular'],
   ['hud_celular_colosso', 'gue_colosso', 'shadow=110&fogn=500&fogf=2200', 'hud_celular2'],
+  ...['amanhecer', 'meiodia', 'pordosol', 'noite'].flatMap(h => [['dia_' + h, 'hora_' + h, 'abs=1&pos=-46,20,86&look=14,8,-20&fov=62&shadow=160&fogn=500&fogf=3000', null], ['dia_vila_' + h, 'hora_' + h, 'abs=1&pos=-150,70,150&look=10,0,-10&fov=55&shadow=200&fogn=600&fogf=4000', null]]),
   ['09_golpe_final', 'golpe_final', 'pos=-8,26,30&look=22,-2,-2&fov=62&shadow=90', 'golpe_final'],
   ['11_raio_lateral', 'golpe_final', 'abs=1&pos=20,20,-22&look=22,2,14&fov=72&shadow=110', null],
   ['10_boss_arena', 'boss', 'pos=14,12,18&look=-22,1,-12&fov=60&shadow=90', 'boss'],

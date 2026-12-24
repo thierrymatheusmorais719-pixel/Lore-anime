@@ -28,7 +28,7 @@ for _, s in ipairs(GAME.server) do
 	end
 end
 SIM.run(2)
-local DM = require(SSS.DataManager)
+local DM = require(SSS.Core.DataManager)
 local Remotes = RS.Remotes
 local function fire(name, p, ...)
 	Remotes[name].OnServerEvent:Fire(p, ...)
@@ -252,7 +252,7 @@ fire("UltimateRequest", p, "pra frente")
 SIM.run(ultPower.UltimateCooldown + 0.1)
 fire("UltimateRequest", p, Vector3.new(0 / 0, 0, 0))
 SIM.run(0.1)
-check(#powerFx(p, "Ultimate") == 2 and #SIM.errors == 0, "direção inválida (texto, NaN) cai na direção do personagem, sem erro")
+check(#powerFx(p, "Ultimate") == 1 and #SIM.errors == 0, "direção em texto cai na direção do personagem; direção NaN é recusada, sem erro", #powerFx(p, "Ultimate"))
 
 section("Boss: críticos, combo máximo, energia e pancada com aviso")
 DM.unlockIsland(p, "Palacio") -- numa ilha bloqueada o servidor não deixa lutar
