@@ -47,8 +47,9 @@ export type Power = {
 --   Shades   Range = quantas sombras, Speed = segundos entre golpes, TickInterval = do bote ao dano
 --   Gaze   Range = distância do alvo, Duration = tempo preso, Speed = fração desse tempo que vale para bosses
 --   Eye   olhos que ligam e desligam: DamageMultiplier = quanto o dano deste poder cresce
+--   Legion, Commander, Siege e Reign: o poder Regente do Crepúsculo; os guerreiros e os números deles ficam em LegiaoConfig
 --   Drain   Range = máximo de alvos, a cada TickInterval; tudo que bate em você também vira energia
-export type ArtKind = "Wall" | "Wave" | "Twin" | "Counter" | "Shades" | "Gaze" | "Drain" | "Eye"
+export type ArtKind = "Wall" | "Wave" | "Twin" | "Counter" | "Shades" | "Gaze" | "Drain" | "Eye" | "Legion" | "Commander" | "Siege" | "Reign"
 -- Golpes do Colosso (só com ele em campo; o clique continua sendo a sequência de cortes). Charge = segundos até bater:
 --   Arc      leque: Range = alcance, Width = abertura em graus
 --   Round    círculo de raio Width, Range studs à frente
@@ -67,6 +68,7 @@ export type Technique = {
 	Kind: "Repel" | "Domain" | "Titan" | ArtKind,
 	Color: Color3,
 	Cooldown: number,
+	Cost: number?, -- energia (fôlego) gasta ao usar
 	DamageMultiplier: number, -- Repel: na explosão; Domain: em cada pulso
 	Radius: number, -- Titan: alcance de cada corte
 	Range: number, -- Repel: alcance da esfera
@@ -147,7 +149,7 @@ GameConfig.Powers = {
 		Id = "AuraIniciante",
 		Name = "Aura Iniciante",
 		Rarity = "Comum",
-		Chance = 48,
+		Chance = 47.8,
 		KiMultiplier = 1.0,
 		AuraColor = Color3.fromRGB(235, 235, 235),
 		SkillName = "Explosão de Ki",
@@ -347,6 +349,36 @@ GameConfig.Powers = {
 				DamageMultiplier = 1.15, Radius = 0, Range = 0, Speed = 0, Charge = 0, Push = 0, Duration = 0, TickInterval = 0 },
 		} :: { Technique },
 	},
+	{
+		-- comanda guerreiros feitos do fim da tarde: guardas de um relógio de sol (LegiaoConfig)
+		Id = "RegenteCrepusculo",
+		Name = "Regente do Crepúsculo",
+		Rarity = "Secreto",
+		Chance = 0.2,
+		KiMultiplier = 17.0,
+		AuraColor = Color3.fromRGB(255, 176, 74),
+		SkillName = "Corte do Poente",
+		SkillCooldown = 4,
+		SkillDamageMultiplier = 15,
+		SkillRadius = 10,
+		SecondaryColor = Color3.fromRGB(150, 62, 74),
+		UltimateName = "Queda do Meio-Dia",
+		UltimateCooldown = 24,
+		UltimateDamageMultiplier = 40,
+		UltimateLength = 34,
+		UltimateWidth = 34,
+		Techniques = {
+			{ Id = "Legiao", Name = "Legião do Crepúsculo", Label = "Legião", Key = Enum.KeyCode.X, Kind = "Legion", Color = Color3.fromRGB(214, 140, 60), Cooldown = 26, Cost = 60,
+				DamageMultiplier = 1, Radius = 12, Range = 0, Speed = 0, Charge = 0.75, Push = 0, Duration = 22, TickInterval = 0 },
+			{ Id = "Soberania", Name = "Soberania do Crepúsculo", Label = "Soberania", Key = Enum.KeyCode.G, Kind = "Reign", Color = Color3.fromRGB(255, 176, 74), Cooldown = 90, Cost = 140,
+				DamageMultiplier = 5, Radius = 44, Range = 0, Speed = 0, Charge = 2.3, Push = 14, Duration = 28, TickInterval = 1 },
+			{ Id = "ChamarVesper", Name = "Vésper, a Última Hora", Label = "Vésper", Key = Enum.KeyCode.One, Kind = "Commander", Color = Color3.fromRGB(236, 214, 170), Cooldown = 48, Cost = 90,
+				DamageMultiplier = 1, Radius = 10, Range = 0, Speed = 0, Charge = 0.7, Push = 0, Duration = 30, TickInterval = 0 },
+			-- o esquadrão inteiro mergulha na sombra e ataca junto quem está na mira; DamageMultiplier = reforço do primeiro golpe
+			{ Id = "Cerco", Name = "Cerco das Horas", Label = "Cerco", Key = Enum.KeyCode.Two, Kind = "Siege", Color = Color3.fromRGB(200, 84, 70), Cooldown = 10, Cost = 40,
+				DamageMultiplier = 1.8, Radius = 10, Range = 70, Speed = 0, Charge = 0, Push = 0, Duration = 5, TickInterval = 0 },
+		} :: { Technique },
+	},
 } :: { Power }
 
 -- os quatro poderes elementais ficam em PowerConfig, com as habilidades de cada tecla
@@ -358,8 +390,8 @@ end
 GameConfig.DefaultPowerId = "AuraIniciante"
 
 -- Só dentro do Roblox Studio: quem entra no teste já recebe este poder. No jogo publicado não faz nada.
--- "GuerraIndigo" tem o Sussanô Perfeito (tecla G). Troque por "CeifaLunar" ou "InfinitoCeleste" para testar os outros poderes especiais, ou deixe "" para testar como um jogador novo.
-GameConfig.StudioTestPower = "GuerraIndigo"
+-- "RegenteCrepusculo" tem a Soberania (tecla G). Troque por "GuerraIndigo" (Sussanô), "CeifaLunar" ou "InfinitoCeleste" para testar os outros poderes especiais, ou deixe "" para testar como um jogador novo.
+GameConfig.StudioTestPower = "RegenteCrepusculo"
 
 --------------------------------------------------------------------------------
 -- ILHAS (desbloqueadas por Rebirths + Ienes). A primeira é sempre liberada.
@@ -1104,8 +1136,8 @@ function GameConfig.validate(): { string }
 		end
 		for _, t in ipairs(p.Techniques or {}) do
 			if t.Cooldown <= 0 or (t.Radius <= 0 and t.Kind ~= "Eye") or (t.Kind == "Repel" and t.Speed <= 0) or ((t.Kind == "Wall" or t.Kind == "Wave" or t.Kind == "Twin" or t.Kind == "Shades") and t.Speed <= 0)
-				or ((t.Kind == "Counter" or t.Kind == "Gaze") and t.Duration <= 0)
-				or ((t.Kind == "Domain" or t.Kind == "Titan" or t.Kind == "Wave" or t.Kind == "Shades" or t.Kind == "Drain") and (t.Duration <= 0 or t.TickInterval <= 0)) then
+				or ((t.Kind == "Counter" or t.Kind == "Gaze" or t.Kind == "Legion" or t.Kind == "Commander" or t.Kind == "Siege") and t.Duration <= 0)
+				or ((t.Kind == "Domain" or t.Kind == "Reign" or t.Kind == "Titan" or t.Kind == "Wave" or t.Kind == "Shades" or t.Kind == "Drain") and (t.Duration <= 0 or t.TickInterval <= 0)) then
 				table.insert(problems, "Poder " .. p.Id .. " com técnica inválida: " .. t.Id)
 			end
 		end

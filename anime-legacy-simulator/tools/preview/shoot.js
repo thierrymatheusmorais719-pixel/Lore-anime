@@ -12,6 +12,7 @@ const shots = [
   ['01_luta', 'luta', 'pos=-17,9,13&look=10,1,-3&fov=62&shadow=70', 'hud'],
   ['hud_artes', 'gue_estrela', 'shadow=110&fogn=500&fogf=2200', 'hud_artes'],
   ...[['imperadorchamas', 6], ['zeroabsoluto', 5], ['senhortrovao', 5], ['bestainterior', 6]].flatMap(([k, n]) => [...Array(n)].map((_, i) => ['elem_' + k + (i + 1), 'elem_' + k + (i + 1), 'shadow=110&fogn=500&fogf=2200', null])),
+  ...require('fs').readdirSync(path.join(__dirname, 'data')).filter(f => f.startsWith('scene_reg_')).map(f => f.slice(6, -5)).map(n => [n, n, 'shadow=70&fogn=500&fogf=2200', null]), // Regente do Crepúsculo (PARTES=regente-...)
   ['hud_colosso', 'gue_colosso', 'shadow=110&fogn=500&fogf=2200', 'hud_artes2'],
   ['hud_celular', 'gue_chamas', 'shadow=110&fogn=500&fogf=2200', 'hud_celular'],
   ['hud_celular_colosso', 'gue_colosso', 'shadow=110&fogn=500&fogf=2200', 'hud_celular2'],

@@ -226,6 +226,9 @@ CFrame = {
 		return cf(pos.X, pos.Y, pos.Z, { rx.X, ry.X, rz.X, rx.Y, ry.Y, rz.Y, rx.Z, ry.Z, rz.Z })
 	end,
 	fromEulerAnglesXYZ = angles,
+	fromOrientation = function(x, y, z)
+		return angles(0, y, 0) * angles(x, 0, 0) * angles(0, 0, z)
+	end,
 	lookAt = lookAt,
 	identity = cf(0, 0, 0),
 }

@@ -26,6 +26,8 @@ local Tripulacao = require(script.Parent:WaitForChild("Tripulacao"))
 local Duelo = require(script.Parent:WaitForChild("Duelo"))
 local Guarda = require(script.Parent:WaitForChild("Guarda"))
 local Elementos = require(script.Parent:WaitForChild("Elementos"))
+local Stamina = require(script.Parent:WaitForChild("Stamina"))
+local Legiao = require(script.Parent:WaitForChild("Legiao"))
 local PowerConfig = require(ReplicatedStorage:WaitForChild("Modules"):WaitForChild("PowerConfig"))
 local Hitbox = require(script.Parent:WaitForChild("Hitbox"))
 local Crateras = require(ServerScriptService:WaitForChild("World"):WaitForChild("Crateras"))
@@ -47,7 +49,6 @@ local AwakenRequest = DataManager.remote("AwakenRequest", "RemoteEvent") :: Remo
 local UltimateRequest = DataManager.remote("UltimateRequest", "RemoteEvent") :: RemoteEvent
 local TechniqueRequest = DataManager.remote("TechniqueRequest", "RemoteEvent") :: RemoteEvent
 local CrewEffect = DataManager.remote("CrewEffect", "RemoteEvent") :: RemoteEvent -- efeitos da Tripulação e do aviso de golpe
-require(script.Parent:WaitForChild("Stamina")) -- fôlego e corrida
 local Debris = game:GetService("Debris")
 local TweenService = game:GetService("TweenService")
 local rng = Random.new()
@@ -128,7 +129,7 @@ local function hitDamage(player: Player, physical: boolean?): number
 		return 0
 	end
 	local powerMult, rebirthMult = DataManager.multipliers(player)
-	local dmg = (Combat.BaseDamage + data.Ki * Combat.KiToDamage) * powerMult * rebirthMult * DataManager.statDamage(player, physical == true)
+	local dmg = (Combat.BaseDamage + data.Ki * Combat.KiToDamage) * powerMult * rebirthMult * DataManager.statDamage(player, physical == true) * Legiao.bonus(player)
 	return math.clamp(math.floor(dmg), 1, Combat.MaxDamagePerHit)
 end
 
@@ -1288,6 +1289,7 @@ local combatTools: ArtesGuerra.Combat = {
 }
 ArtesGuerra.start(combatTools)
 Elementos.start(combatTools)
+Legiao.start(combatTools)
 Tripulacao.start(combatTools, function(player: Player): boolean
 	return os.clock() < busyUntil(player) or titans[player] ~= nil
 end)
@@ -1343,13 +1345,20 @@ TechniqueRequest.OnServerEvent:Connect(function(player: Player, techId: any, dir
 			if now < (ready[techId] or 0) or ((art or tech.Kind == "Repel") and now < busyUntil(player)) or (art and titan) then
 				return
 			end
+			if tech.Cost and not Stamina.has(player, tech.Cost) then
+				ready[techId] = now + 0.6
+				DataManager.notify(player, "Energia insuficiente", Color3.fromRGB(255, 150, 150))
+				return
+			end
 			ready[techId] = now + tech.Cooldown
 			player:SetAttribute(techId .. "ReadyAt", workspace:GetServerTimeNow() + tech.Cooldown)
 			if art then
 				if not art(player, power, tech, root, validDirection(dir, root)) then -- sem alvo: não gasta a recarga
 					ready[techId] = now + 0.6
 					player:SetAttribute(techId .. "ReadyAt", workspace:GetServerTimeNow() + 0.6)
-					DataManager.notify(player, "Nenhum alvo na mira", Color3.fromRGB(255, 150, 150))
+					DataManager.notify(player, if tech.Kind == "Siege" then "Precisa da legião em campo e de um alvo na mira" else "Nenhum alvo na mira", Color3.fromRGB(255, 150, 150))
+				elseif tech.Cost then
+					Stamina.spend(player, tech.Cost)
 				end
 			elseif tech.Kind == "Domain" then
 				castDomain(player, power, tech, root, validDirection(dir, root))

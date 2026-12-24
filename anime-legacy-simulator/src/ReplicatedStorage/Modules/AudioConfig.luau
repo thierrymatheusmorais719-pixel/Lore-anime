@@ -52,6 +52,14 @@ AudioConfig.Sounds = {
 	Raio = { layer(ZAP, 0.8, 1.5, 0, nil, 1.4), layer(WHOOSH, 0.5, 1.3) },
 	Besta = { layer(ROAR, 0.6, 1.25, 0, nil, 2.2), layer(HEAVY, 0.5, 1.1) },
 	Energia = { layer(SPELL, 0.5, 1.2, 0, nil, 3) },
+	-- Regente do Crepúsculo: metal grave, areia de ampulheta e o golpe de um relógio de torre
+	RegenteCarga = { layer(SPELL, 0.5, 0.6), layer(DEEP, 0.8, 0.6, 0.1, "Graves"), layer(SHIMMER, 0.25, 0.7, 0.3) },
+	RegenteOnda = { layer(BOOM, 1, 0.75, 0, "Graves"), layer(METAL, 0.5, 0.5, 0.02, nil, 2.6), layer(LUNGE, 0.6, 0.8) },
+	RegentePortal = { layer(WHOOSH, 0.7, 0.6), layer(DEEP, 0.6, 1.1, 0.05, "Graves", 1.6) },
+	RegenteEclipse = { layer(METAL, 0.7, 0.42, 0, nil, 4), layer(DEEP, 1, 0.55, 0.05, "Graves"), layer(SPELL, 0.35, 0.5, 0.2) },
+	RegenteLamina = { layer(METAL, 0.9, 1.05, 0, nil, 2.2), layer(SLASH, 0.6, 0.8), layer(HIT, 0.6, 0.9, 0.02, "Graves", 1.2) },
+	RegenteCorte = { layer(SLASH, 0.8, 0.82), layer(WHOOSH, 0.5, 0.8, 0, nil, 0.5) },
+	RegenteHora = { layer(METAL, 0.6, 0.62, 0, nil, 1.8), layer(DEEP, 0.5, 0.9, 0.01, "Graves", 1) },
 } :: { [string]: { Layer } }
 
 -- SONS FEITOS PARA ESTE JOGO (arquivos na pasta sons/, gerados por tools/sons/sons.py). O Roblox só toca áudio enviado à conta de quem

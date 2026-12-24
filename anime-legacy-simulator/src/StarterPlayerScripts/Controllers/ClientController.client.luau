@@ -25,6 +25,7 @@ local VfxCeifa = require(Modules:WaitForChild("VfxCeifa"))
 local VfxGuerra = require(Modules:WaitForChild("VfxGuerra"))
 local Colosso = require(Modules:WaitForChild("Colosso"))
 local ArtesClient = require(Modules:WaitForChild("ArtesClient"))
+local RegenteClient = require(Modules:WaitForChild("RegenteClient"))
 local BarraDeArtes = require(Modules:WaitForChild("BarraDeArtes"))
 local PowerConfig = require(Modules:WaitForChild("PowerConfig"))
 local CrewConfig = require(Modules:WaitForChild("CrewConfig"))
@@ -1044,6 +1045,9 @@ do
 end
 
 local function specialEffect(who: any, mine: boolean, power: GameConfig.Power, kind: string, pos: Vector3, extra: any, more: any, time: any)
+	if RegenteClient.play(who, mine, power, kind, pos, extra) then
+		return
+	end
 	local ability = PowerConfig.ability(power.Id, kind)
 	if ability and typeof(extra) == "Vector3" then
 		elementEffect(who, mine, power, ability, pos, extra, more, time)
@@ -1168,7 +1172,7 @@ local function fight(who: any, mine: boolean, pos: Vector3, step: number, landed
 	end
 end
 
-ArtesClient.start({
+local stageTools: ArtesClient.Stage = {
 	notify = notify, cutIn = cutIn, sound = playSound, flash = screenFlash, shake = shake, punch = punchFov, face = faceTowards, hero = heroOf,
 	giant = function(who: any): boolean
 		return titanOf[who] ~= nil and Colosso.active(who)
@@ -1176,7 +1180,9 @@ ArtesClient.start({
 	rest = function(time: number)
 		nextSwing = math.max(nextSwing, os.clock() + time)
 	end,
-})
+}
+ArtesClient.start(stageTools)
+RegenteClient.start(stageTools)
 
 Net.PowerEffect.OnClientEvent:Connect(function(who: any, powerId: any, kind: any, pos: any, extra: any, landed: any, time: any)
 	local mine = who == player

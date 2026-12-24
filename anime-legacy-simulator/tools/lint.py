@@ -32,7 +32,7 @@ def main():
             if m.group(1) in ROBLOX_GLOBALS:
                 continue
             print(line); shown += 1; continue
-        if re.search(r"UnknownType|Unknown type '|TypeError|not found|Cannot call|Unknown require|unknown require|could not be resolved|Type '|has no member|Key '|expects|is not|Argument count|cannot be|Unknown symbol|unknown member", line):
+        if re.search(r"Generic supertype escaping|^could not be converted into$|UnknownType|Unknown type '|TypeError|not found|Cannot call|Unknown require|unknown require|could not be resolved|Type '|has no member|Key '|expects|is not|Argument count|cannot be|Unknown symbol|unknown member", line):
             continue  # ruído esperado sem as definições do Roblox
         if line.strip() == "caused by:" or line.startswith("  "):
             continue

@@ -25,7 +25,7 @@ Sistemas de combate (tudo decidido no servidor):
 - **Boss:**
   - marca um círculo vermelho no chão e, 1,4 s depois, dá uma pancada que empurra quem estiver dentro;
   - abaixo de 50% de vida, fica enfurecido: pega fogo, anda mais rápido e ataca mais vezes.
-- **Poderes Secretos:** "Vazio Celeste" (0,5%), "Infinito Celeste" (0,2%), "Rei das Maldições" (0,2%) e "Madaro Utchira" (0,2%).
+- **Poderes Secretos:** "Vazio Celeste" (0,5%), "Infinito Celeste" (0,2%), "Rei das Maldições" (0,2%), "Madaro Utchira" (0,2%) e "Regente do Crepúsculo" (0,2%).
 
 > **Status:** as 4 partes estão escritas. **Nada disto foi aberto no Roblox Studio ainda.** O código foi
 > conferido fora do Roblox de três jeitos:
@@ -120,6 +120,8 @@ ReplicatedStorage
 │   ├── SailCloth                (ModuleScript — a física do pano das velas)
 │   ├── Colosso                  (ModuleScript — o guerreiro gigante da Madaro Utchira: corpo, andar e golpes)
 │   ├── ColossoPoses             (ModuleScript — as poses dos golpes do gigante)
+│   ├── LegiaoConfig, LegiaoPoses, LegiaoCorpo   (ModuleScripts — guerreiros do Regente do Crepúsculo: dados, animações e corpo)
+│   ├── VfxRegente, RegenteClient  (ModuleScripts — efeitos, traje, domínio e câmera do Regente do Crepúsculo)
 │   ├── ArtesClient              (ModuleScript — câmera, som e tempo das artes da Madaro Utchira)
 │   ├── VfxArtes                 (ModuleScript — efeitos das artes e do arsenal do Colosso)
 │   ├── BarraDeArtes             (ModuleScript — ícones com tecla e recarga)
@@ -369,7 +371,7 @@ Poder original do jogo: fogo, meteoro e um guerreiro gigante de energia. As arte
 - **Cliente:** `ArtesClient` (câmera, sons, tremor), `VfxArtes` (efeitos), `BarraDeArtes` (ícones, feitos por `tools/hud/desenhar.py`), `Colosso` e `ColossoPoses` (corpo, passos e golpes).
 - **PvP opcional:** botão "PvP" no Menu. Só há dano entre dois jogadores que ligaram, e não dá para desligar no meio da luta.
 - O avatar só sobe no desenho. Para o servidor ele continua no chão.
-- No **Studio** este poder já vem equipado (`GameConfig.StudioTestPower = "GuerraIndigo"`).
+- Para testar no **Studio**, coloque `GameConfig.StudioTestPower = "GuerraIndigo"`.
 
 | Barra de artes | Golpe Supremo | Correndo | Celular |
 |---|---|---|---|
@@ -394,6 +396,28 @@ A pasta `sons/` traz efeitos feitos só para este jogo, por programa (`tools/son
 golpes (`CorteAr`, `Toque`, `Peso`, `Hit`, `Crit`, `Dash`, `Block`, `Parry`, `Break`), pancadas (`Impact`, `Slam`, `Blast`), elementos (`Fogo`, `Gelo`, `Raio`, `Energia`), `Awaken` e `LevelUp`.
 O Roblox só toca áudio que foi enviado à conta de quem publica o jogo. Para ligar um deles: em *create.roblox.com* envie o arquivo `.ogg` como Áudio,
 copie o número e cole em `AudioConfig.Proprios`, assim: `SinalMao = "rbxassetid://NUMERO"`. Enquanto o campo estiver vazio, o jogo usa sons do catálogo do Roblox.
+
+### 1.7.4 Poder Regente do Crepúsculo (Secreto, 0,2%)
+
+![O domínio aberto](preview/reg_sob_208.png)
+
+Personagem, guerreiros, nomes e cenas originais. Quem usa comanda guardas de um relógio de sol, feitos de sombra e ouro queimado. Os cinco guerreiros e o traje são esculpidos por `tools/fauna/legiao.py` e `tools/fauna/regente.py`.
+
+| Tecla | Golpe | O que faz | Energia / recarga |
+|---|---|---|---|
+| Z | Corte do Poente | lua de sombra que corre pelo chão | 20 / 4 s |
+| X | Legião do Crepúsculo | chama quatro guerreiros por 22 s | 60 / 26 s |
+| C ou G | Soberania do Crepúsculo | cena de 2,3 s, traje por 28 s (dano +25%), domínio de 10 s, seis guerreiros e o Vésper | 140 / 90 s |
+| V | Queda do Meio-Dia | um ponteiro gigante cai do céu | 90 / 24 s |
+| F | Manto da Penumbra | escudo | (igual aos outros escudos) |
+| 1 | Vésper, a Última Hora | chama só o comandante por 30 s | 90 / 48 s |
+| 2 | Cerco das Horas | todos mergulham na sombra e atacam juntos quem está na mira | 40 / 10 s |
+
+- **Guerreiros** (`LegiaoConfig`): Sentinela (sabre), Punho (corpo a corpo), Baluarte (lança e escudo), Áugure (elite, ataca de longe) e Vésper (comandante, cinco golpes e uma finalização em inimigo quase caindo).
+- **Servidor** (`Combat/Legiao`): escolhe alvo, anda, bate e dá o dano. Cada guerreiro é uma peça invisível em `Workspace.Legiao`. No máximo 7 por pessoa e 42 no servidor. Somem se o dono morre, sai ou troca de poder.
+- **Cliente**: `LegiaoCorpo` (corpo e movimento), `LegiaoPoses` (animações, nos mesmos tempos do dano), `VfxRegente` (efeitos, domínio e traje) e `RegenteClient` (câmera, som e luz).
+- **Fim da Soberania**: `LegiaoConfig.AfterReign = "Partir"` faz todos irem embora; `"Ficar"` deixa mais 12 s em campo.
+- No **Studio** este poder já vem equipado (`GameConfig.StudioTestPower = "RegenteCrepusculo"`).
 
 ### 1.8 Porto Aurora: a cidade com carros
 
@@ -1003,6 +1027,7 @@ Ferramentas em [`tools/`](tools):
 - `python3 tools/run_sim.py <luau> tools/sim_raposa.luau`: todos os golpes da Enko, dano, fúria, divisão do prêmio, desistência, desenho, folhas e rostos.
 - `python3 tools/run_sim.py <luau> tools/sim_ceifa.luau`: os quatro golpes da Rei das Maldições, recargas, pedidos inválidos e limpeza dos efeitos.
 - `python3 tools/run_sim.py <luau> tools/sim_guerra_tela.luau`: efeitos das artes, barra de ícones, passos sem deslizar e golpes emendados do Colosso no cliente.
+- `python3 tools/run_sim.py <luau> tools/sim_regente.luau` e `tools/sim_regente_tela.luau`: Regente do Crepúsculo: regras no servidor, e corpos, golpes, traje e domínio no cliente.
 - `python3 tools/run_sim.py <luau> tools/sim_guerra.luau`: os golpes da Madaro Utchira, o Colosso (cortes, alcance, autoclicker, fim) e a limpeza dos efeitos.
 - `python3 tools/place/build_place.py <luau> <rojo>`: refaz o `AnimeLegacySimulator.rbxl` com o
   [Rojo](https://rojo.space) e confere se os scripts e o mapa dentro dele são os mesmos de `src/`. Rode depois de

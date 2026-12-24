@@ -131,6 +131,10 @@ PowerConfig.Extra = {
 	InfinitoCeleste = { Element = "Energia", Abilities = { shield("EscudoInfinito", "Barreira Celeste") } },
 	CeifaLunar = { Element = "Energia", Abilities = { shield("EscudoLunar", "Véu da Lua") } },
 	GuerraIndigo = { Element = "Fogo", Abilities = { ability("F", "VooIndigo", "Voo do Sussanô", "Voar", "🪽", "Fly", { Cost = 40, Cooldown = 20, Damage = 0, Speed = 74, Duration = 6 }) } },
+	RegenteCrepusculo = { Element = "Energia", Abilities = {
+		ability("Z", "CortePoente", "Corte do Poente", "Poente", "🌒", "Lane", { Cost = 20, Cooldown = 4, Damage = 15, CastTime = 0.2, Range = 90, Size = 9, Speed = 170, Push = 8 }),
+		ability("V", "QuedaMeioDia", "Queda do Meio-Dia", "Meio-Dia", "🌞", "Burst", { Cost = 90, Cooldown = 24, Damage = 40, CastTime = 1.1, HyperArmor = true, Range = 22, Size = 32, Push = 26, Status = "Atordoado" }),
+		shield("MantoPenumbra", "Manto da Penumbra") } },
 } :: { [string]: Kit }
 
 --------------------------------------------------------------------------------

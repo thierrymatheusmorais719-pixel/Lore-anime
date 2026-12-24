@@ -20,7 +20,7 @@ me.Parent = workspace
 me:PivotTo(CFrame.new(0, 3, 0))
 p.Character = me
 local fxFolder = Instance.new("Folder")
-local REAL = PART == "sinal" or PART == "onda" or PART == "guerra" or PART == "elem" -- roda o ClientController de verdade
+local REAL = PART == "sinal" or PART == "onda" or PART == "guerra" or PART == "elem" or PART == "regente" -- roda o ClientController de verdade
 fxFolder.Name = if REAL then "Antiga" else "LocalFx" -- no sinal, quem cria a pasta é o ClientController
 fxFolder.Parent = workspace
 require(RS.Modules.Vfx).start(fxFolder)
@@ -65,7 +65,13 @@ local function export(name, eye, look, fov)
 	for _, d in ipairs(fxFolder:GetDescendants()) do
 		if d:IsA("BasePart") and (d.Transparency or 0) < 1 then
 			local giant = d.Parent and d.Parent.Name == "Colosso"
-			table.insert(list, part(if string.sub(d.Name, 1, 3) == "Lua" then "Sea:Lua/" .. string.sub(d.Name, 4) elseif string.sub(d.Name, 1, 7) == "Meteoro" then "Sea:Meteoro/" .. string.sub(d.Name, 8) elseif string.sub(d.Name, 1, 6) == "Zenite" and (d.Name == "ZeniteRock" or d.Name == "ZeniteGlow") then "Sea:Meteoro/" .. string.sub(d.Name, 7) elseif string.sub(d.Name, 1, 8) == "Explosao" then "Sea:Explosao/" .. string.sub(d.Name, 9) elseif giant then "Sea:Colosso/" .. (if string.find(d.Name, "Sword") then "Sword" else d.Name) else d.Shape and d.Shape.Name or "Block", d.Size, d.CFrame, d.Color, d.Material.Name, d.Transparency or 0))
+			local own = if string.sub(d.Name, 1, 7) == "Regente" then "Sea:Regente/" .. string.sub(d.Name, 8) elseif d.Parent and string.sub(d.Parent.Name, 1, 6) == "Legiao" then "Sea:" .. d.Parent.Name .. "/" .. d.Name else nil
+			local weld = d:FindFirstChildOfClass("Weld")
+			if own and weld and weld.Part0 and d.Parent.Name == "TrajeRegente" then -- preso no avatar: a pose do corpo decide o lugar
+				local _, solved = __MOCK_SOLVE(me)
+				d.CFrame = (solved[weld.Part0] or weld.Part0.CFrame) * weld.C0 * weld.C1:Inverse()
+			end
+			table.insert(list, part(if own then own elseif string.sub(d.Name, 1, 3) == "Lua" then "Sea:Lua/" .. string.sub(d.Name, 4) elseif string.sub(d.Name, 1, 7) == "Meteoro" then "Sea:Meteoro/" .. string.sub(d.Name, 8) elseif string.sub(d.Name, 1, 6) == "Zenite" and (d.Name == "ZeniteRock" or d.Name == "ZeniteGlow") then "Sea:Meteoro/" .. string.sub(d.Name, 7) elseif string.sub(d.Name, 1, 8) == "Explosao" then "Sea:Explosao/" .. string.sub(d.Name, 9) elseif giant then "Sea:Colosso/" .. (if string.find(d.Name, "Sword") then "Sword" else d.Name) else d.Shape and d.Shape.Name or "Block", d.Size, d.CFrame, d.Color, d.Material.Name, d.Transparency or 0))
 		end
 	end
 	local all, cfs = __MOCK_SOLVE(me)
@@ -81,7 +87,7 @@ local function export(name, eye, look, fov)
 		local cf = camera.CFrame
 		eye, look, fov = cf.Position, cf.Position + cf.LookVector * 20, camera.FieldOfView
 	end
-	local g = game:GetService("Lighting"):FindFirstChild("VazioRoxoLuz") or camera:FindFirstChild("ZeniteTons") or camera:FindFirstChild("LuaVermelhaTons")
+	local g = game:GetService("Lighting"):FindFirstChild("VazioRoxoLuz") or camera:FindFirstChild("ZeniteTons") or camera:FindFirstChild("RegenteTons") or camera:FindFirstChild("LuaVermelhaTons")
 	local grade = if g and g.TintColor then string.format('"grade":[%d,%d,%d,%.3f,%.3f],', g.TintColor.R * 255, g.TintColor.G * 255, g.TintColor.B * 255, g.Brightness, g.Contrast) else ""
 	print(string.format('SCENE %s {%s"cam":{"p":%s,"l":%s,"f":%.1f},"player":{"p":[0,3,0],"aura":[255,255,255],"awake":false,"hide":true},"parts":[%s],"boards":[],"fx":[],"vfx":[%s],"moods":[{"haze":[196,206,236],"decay":[110,120,170],"shade":[120,126,160],"tint":[245,244,255],"clock":15.4,' .. SIM.cloudJson("Vila") .. '}]}',
 		name, grade, j({ eye.X, eye.Y, eye.Z }, "%.2f"), j({ look.X, look.Y, look.Z }, "%.2f"), fov, table.concat(list, ","), table.concat(SIM.exportFx({ fxFolder, me }), ",")))
@@ -155,6 +161,102 @@ if REAL then -- expansão de domínio com o ClientController real: sinal de mão
 				end
 			end
 		end
+	end
+	if PART == "regente" then -- Regente do Crepúsculo: cada grupo é uma parte independente
+		local Config = require(RS.Modules.LegiaoConfig)
+		local legion = Instance.new("Folder")
+		legion.Name = "Legiao"
+		legion.Parent = workspace
+		task.spawn(require(RS.Modules.LegiaoCorpo).preload)
+		SIM.frames(120)
+		SIM.steady = true
+		local function send(kind, extra, at)
+			RS.Remotes.PowerEffect:FireClient(p, p, "RegenteCrepusculo", kind, at or me.HumanoidRootPart.Position, extra or AHEAD)
+		end
+		local function unit(kind, x, z, look, age)
+			local u = Instance.new("Part")
+			u.Name, u.Anchored, u.Transparency, u.Size = kind, true, 1, Vector3.one
+			u.CFrame = CFrame.lookAt(V(x, 0, z), V(x, 0, z) + (look or AHEAD))
+			u:SetAttribute("Owner", p.UserId)
+			u:SetAttribute("Born", workspace:GetServerTimeNow() - (age or 0))
+			u.Parent = legion
+			return u
+		end
+		local function act(u, move, aim)
+			u:SetAttribute("Act", string.format("%d;%.3f;%.1f;%.1f;%.1f", move, workspace:GetServerTimeNow(), aim.X, aim.Y, aim.Z))
+		end
+		if GUERRA == "soberania" then
+			send("Soberania")
+			local all = false
+			local done = 0
+			for _, f in ipairs({ 40, 62, 90, 112, 134, 144, 176, 208, 226, 262, 300 }) do
+				if f > 138 and not all then
+					SIM.frames(138 - done)
+					done, all = 138, true
+					for i, kind in ipairs(Config.Court) do
+						local a = i / 6 * math.pi * 2
+						if kind == "Vesper" then
+							unit(kind, 0, -10, -AHEAD)
+						else
+							unit(kind, math.cos(a) * 17, math.sin(a) * 17, V(math.cos(a), 0, math.sin(a)))
+						end
+					end
+				end
+				SIM.frames(f - done)
+				done = f
+				export(string.format("reg_sob_%03d", f))
+			end
+			SIM.frames(130)
+			send("SoberaniaHora", { V(20, 1, -14), V(-16, 1, -20) })
+			SIM.frames(8)
+			export("reg_sob_hora", V(-26, 16, 40), V(0, 7, -8), 72)
+			export("reg_sob_traje", V(5, 4, -10), V(0, 3.4, 0), 48)
+			export("reg_sob_costas", V(-6, 6, 10), V(0, 3.4, 0), 48)
+		elseif GUERRA == "legiao" then
+			send("Legiao")
+			SIM.frames(45)
+			export("reg_leg_1", V(9, 6, -18), V(0, 3, -4), 62)
+			for i, kind in ipairs(Config.Squad) do
+				unit(kind, (i - 2.5) * 6, -8, AHEAD)
+			end
+			SIM.frames(24)
+			export("reg_leg_2", V(9, 5, -28), V(0, 3, -6), 58)
+			SIM.frames(20)
+			export("reg_leg_3", V(9, 5, -28), V(0, 3, -6), 58)
+			SIM.frames(120)
+			export("reg_leg_4", V(4, 4.5, -27), V(0, 3.6, -6), 52)
+		elseif GUERRA == "teclas" then
+			send("CortePoente")
+			SIM.frames(22)
+			export("reg_z", V(17, 9, 8), V(0, 3, -14), 62)
+			SIM.frames(500)
+			send("QuedaMeioDia", AHEAD, V(0, 3, -22))
+			SIM.frames(58)
+			export("reg_v1", V(34, 14, 26), V(0, 12, -18), 70)
+			SIM.frames(13)
+			export("reg_v2", V(34, 14, 26), V(0, 12, -18), 70)
+			SIM.frames(500)
+			local u = unit("Punho", 6, -20, AHEAD, 9)
+			SIM.frames(60)
+			send("Cerco", AHEAD, V(0, 3, -26))
+			SIM.frames(24)
+			export("reg_cerco", V(18, 10, -6), V(0, 2, -26), 60)
+			u:Destroy()
+		else -- golpes de um guerreiro: um quadro no preparo e um na batida
+			for m, move in ipairs(Config.Units[GUERRA].Moves) do
+				local u = unit(GUERRA, 0, -20, -AHEAD, 9)
+				SIM.frames(30)
+				act(u, m, V(0, 3, -10))
+				local a = math.floor(move.Hits[1] * 60)
+				SIM.frames(math.max(1, a - 14))
+				export(string.format("reg_%s_%d_a", GUERRA, m), V(11, 5.5, -9), V(0, 4.2, -18), 58)
+				SIM.frames(17)
+				export(string.format("reg_%s_%d_b", GUERRA, m), V(11, 5.5, -9), V(0, 4.2, -18), 58)
+				u:Destroy()
+				SIM.frames(260)
+			end
+		end
+		return
 	end
 	if PART == "guerra" then
 		local fire = RS.Remotes.PowerEffect

@@ -22,6 +22,7 @@ HudArte.Skills = {
 	InvestidaCarmesim = "cometa", EsferaRuina = "esfera", EscudoCarmesim = "escudo", DobraEstelar = "orbita", ChuvaEstelar = "meteoro", EscudoEstelar = "escudo",
 	EscudoInfinito = "escudo", EscudoLunar = "escudo", VooIndigo = "asas",
 	Repulsao = "repulsao", Dominio = "dominio", Lanterna = "flecha", Colheita = "santuario", Estrela = "meteoro", Colosso = "guerreiro", OlhoEterno = "despertar",
+	Legiao = "guerreiro", Soberania = "santuario", ChamarVesper = "luaCorte", Cerco = "contra", CortePoente = "garra", QuedaMeioDia = "sol", MantoPenumbra = "escudo",
 } :: { [string]: string }
 -- Z (Skill) e V (Golpe Final) dos poderes antigos usam sempre os mesmos Ids: aqui o desenho certo de cada poder
 HudArte.ByPower = {
@@ -33,6 +34,7 @@ HudArte.ByPower = {
 	VazioCeleste = { Skill = "estrelas", Ultimate = "vazio" },
 	InfinitoCeleste = { Skill = "atracao", Ultimate = "vazio" },
 	CeifaLunar = { Skill = "cortes", Ultimate = "luaCorte" },
+	RegenteCrepusculo = { Skill = "garra", Ultimate = "sol" },
 	GuerraIndigo = { Skill = "chama", Ultimate = "CorteColossal" },
 } :: { [string]: { [string]: string } }
 -- as duas artes de cada personagem (J e U)
