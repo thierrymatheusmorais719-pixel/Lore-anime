@@ -159,7 +159,7 @@ function material(p) {
   mat.customProgramCacheKey = () => 'mat' + kind; return mat;
 }
 function spectral(p) { // corpo de energia com contorno (no Roblox: malha transparente + Highlight), aproximado
-  if (p.m === 'Neon') return new THREE.MeshBasicMaterial({ color: p.s.includes('Meteoro') ? new THREE.Color(3.2, .95, .2) : new THREE.Color(3.2, 2.7, 1.7) });
+  if (p.m === 'Neon') return new THREE.MeshBasicMaterial({ color: p.s.includes('Raposa') ? new THREE.Color(3, .28, .16) : p.s.includes('Meteoro') ? new THREE.Color(3.2, .95, .2) : new THREE.Color(3.2, 2.7, 1.7) });
   const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .5, transparent: true, opacity: 1 - p.t });
   m.onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
     float rim = pow(1. - abs(dot(normalize(vViewPosition), normal)), 3.); totalEmissiveRadiance += vec3(.08,.08,.6) * .16 + diffuseColor.rgb * .1 + vec3(1.,.74,.36) * rim * .5;`); };
@@ -171,7 +171,7 @@ for (const list of groups.values()) {
   const p0 = list[0];
   if (/^(Mesh|Sea):/.test(p0.s) && !GEO[p0.s].sized) { const g = GEO[p0.s], a = g.attributes.normal; g.sized = true; // o three.js divide a normal pela escala; aqui ela já vem pronta
     for (let i = 0; i < a.count; i++) a.setXYZ(i, a.getX(i) * p0.z[0], a.getY(i) * p0.z[1], a.getZ(i) * p0.z[2]); }
-  const mesh = new THREE.InstancedMesh(p0.s === 'Head' ? headShape : GEO[p0.s] || GEO.Block, p0.s.startsWith('Sea:') ? p0.t > 0 || p0.m === 'Neon' ? spectral(p0) : new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .62 }) : material(p0), list.length);
+  const mesh = new THREE.InstancedMesh(p0.s === 'Head' ? headShape : GEO[p0.s] || GEO.Block, p0.s.startsWith('Sea:') ? p0.t > 0 || p0.m === 'Neon' ? spectral(p0) : new THREE.MeshStandardMaterial({ vertexColors: true, roughness: p0.s.startsWith('Sea:Folhagem') ? .9 : .62, side: p0.s.startsWith('Sea:Folhagem') ? THREE.DoubleSide : THREE.FrontSide }) : material(p0), list.length);
   list.forEach((p, i) => {
     let s = p.z;
     if (p.s === 'Ball') { const m = Math.min(...s); s = [m, m, m]; }

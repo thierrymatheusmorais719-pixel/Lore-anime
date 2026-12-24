@@ -53,6 +53,11 @@ def export(luau, part=None):
         with ThreadPoolExecutor(3) as pool:
             list(pool.map(lambda p: export(luau, p), os.environ.get("PARTES", "vazio,socos,sinal,guerra-artes,guerra-artes2,guerra-golpes,guerra-passos").split(",")))
         return
+    if not part and os.environ.get("CENA") in (None, "", "mar", "raposa"): # folhas e rostos: os mesmos módulos do jogo
+        base = os.path.join(HERE, "export_sea.luau") if os.environ.get("CENA") == "raposa" else scene
+        code = open(os.path.join(HERE, "folhas.luau"), encoding="utf-8").read() + open(base, encoding="utf-8").read()
+        scene = os.path.join(DATA, "_folhas_%s.luau" % (os.environ.get("CENA") or "jogo"))
+        open(scene, "w", encoding="utf-8").write("ILHA, RAPOSA = '%s', %s\n" % (os.environ.get("ILHA", ""), "true" if os.environ.get("CENA") == "raposa" else "false") + code)
     if part:
         code = open(scene, encoding="utf-8").read()
         scene = os.path.join(DATA, "_parte_%s.luau" % part)

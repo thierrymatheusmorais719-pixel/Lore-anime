@@ -77,7 +77,7 @@ local function collect(roots, small)
 	for _, root in ipairs(roots) do
 		for _, d in ipairs(root:GetDescendants()) do
 			if d:IsA("BasePart") and (d.Transparency or 0) < 1 and d.Size.Magnitude > small then
-				local shape = if d.ClassName == "MeshPart" then "Mesh:" .. d.Parent.Parent:GetAttribute("VehicleId") .. "/" .. d.Name elseif d.ClassName == "WedgePart" then "Wedge" elseif d:FindFirstChildOfClass("SpecialMesh") then "Ellipsoid" elseif d.Shape then d.Shape.Name else "Block"
+				local shape = SHAPE(d) or if d.ClassName == "MeshPart" then "Mesh:" .. d.Parent.Parent:GetAttribute("VehicleId") .. "/" .. d.Name elseif d.ClassName == "WedgePart" then "Wedge" elseif d:FindFirstChildOfClass("SpecialMesh") then "Ellipsoid" elseif d.Shape then d.Shape.Name else "Block"
 				local cf = d.CFrame
 				table.insert(parts, string.format('{"s":"%s","z":%s,"p":%s,"r":%s,"c":%s,"m":"%s","t":%s}', shape, list(d.Size.X, d.Size.Y, d.Size.Z),
 					list(cf.p.X, cf.p.Y, cf.p.Z), list(table.unpack(cf.r)), c3(d.Color), d.Material and d.Material.Name or "Plastic", num(d.Transparency or 0)))
@@ -96,8 +96,20 @@ local function scene(name, at, style, roots, ground, small)
 end
 
 local sea = workspace.Sea
+DRESS(sea)
+FACES(sea.Folhas)
+if RAPOSA then
+	RAPOSA_CENA(collect, terrain, list, mats, mood)
+	return
+end
 for _, isle in ipairs(SeaConfig.Isles) do
+	if ILHA ~= "" and not string.find(ILHA, isle.Id) then
+		continue
+	end
 	scene("mar_" .. isle.Id, V(isle.Center.X, SeaConfig.Water, isle.Center.Z), isle.Style, { sea[isle.Id], sea.Docks[isle.Id] }, terrain(isle, 5), 0)
+end
+if ILHA ~= "" then
+	return
 end
 local all = {}
 for _, isle in ipairs(SeaConfig.Isles) do

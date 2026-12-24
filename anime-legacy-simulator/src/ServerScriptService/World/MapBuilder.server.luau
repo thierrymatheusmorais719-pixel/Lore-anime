@@ -33,9 +33,9 @@ type Theme = {
 
 local rgb = Color3.fromRGB
 local THEMES: { [string]: Theme } = {
-	Vila = { ground = rgb(116, 188, 92), groundMat = Enum.Material.Grass, path = rgb(206, 182, 142), pathMat = Enum.Material.Cobblestone,
+	Vila = { ground = rgb(108, 150, 80), groundMat = Enum.Material.Grass, path = rgb(206, 182, 142), pathMat = Enum.Material.Cobblestone,
 		accent = rgb(255, 120, 90), rock = rgb(142, 126, 112), lamp = rgb(255, 190, 110), core = 120, enemies = 8 },
-	Floresta = { ground = rgb(74, 140, 78), groundMat = Enum.Material.Grass, path = rgb(140, 112, 82), pathMat = Enum.Material.Ground,
+	Floresta = { ground = rgb(72, 120, 72), groundMat = Enum.Material.Grass, path = rgb(140, 112, 82), pathMat = Enum.Material.Ground,
 		accent = rgb(120, 230, 150), rock = rgb(104, 104, 104), lamp = rgb(255, 190, 110), core = 130, enemies = 8 },
 	Templo = { ground = rgb(168, 196, 168), groundMat = Enum.Material.Grass, path = rgb(226, 220, 208), pathMat = Enum.Material.Limestone,
 		accent = rgb(90, 170, 255), rock = rgb(158, 162, 178), lamp = rgb(140, 210, 255), core = 130, enemies = 6 },

@@ -25,13 +25,21 @@ function Foliage.load(): boolean
 	return ready == true
 end
 
+local BRIGHT = 1.5 -- a malha é pintada com sombra entre as folhas; isto devolve a claridade
+local function lit(c: Color3): Color3
+	return Color3.new(math.min(1, c.R * BRIGHT), math.min(1, c.G * BRIGHT), math.min(1, c.B * BRIGHT))
+end
+
 local function put(name: string, cf: CFrame, size: Vector3, color: Color3, parent: Instance): BasePart
 	local piece = (pieces :: SeaMesh.Pieces)[name]
 	local p = SeaMesh.clone(piece, 1, parent)
 	p.Name = "LeafMesh"
 	p.Size = V(size.X, size.Y, size.Z)
 	p.CFrame = cf
-	p.Color = color
+	p.Color = lit(color)
+	if p:IsA("MeshPart") then
+		p.DoubleSided = true -- folha aparece dos dois lados
+	end
 	return p
 end
 
@@ -74,7 +82,7 @@ function Foliage.dress(model: Instance): { BasePart }
 		end
 		local n = #leaves
 		local mid, size = (lo + hi) / 2, (hi - lo) * 1.12
-		table.insert(made, put("Copa" .. pick(mid), CF(mid) * CFrame.Angles(0, math.rad(pick(mid + V(5, 0, 3)) * 90), 0), V(math.max(size.X, size.Z), size.Y * 1.06, math.max(size.X, size.Z)), Color3.new(math.min(1, r / n * 1.12), math.min(1, g / n * 1.12), math.min(1, b / n * 1.12)), model))
+		table.insert(made, put("Copa" .. pick(mid), CF(mid) * CFrame.Angles(0, math.rad(pick(mid + V(5, 0, 3)) * 90), 0), V(math.max(size.X, size.Z), size.Y * 1.06, math.max(size.X, size.Z)), Color3.new(r / n, g / n, b / n), model))
 	else -- árvores gigantes: uma copa de folhas por galho grande
 		table.sort(leaves, function(p, q)
 			return p.Size.X > q.Size.X

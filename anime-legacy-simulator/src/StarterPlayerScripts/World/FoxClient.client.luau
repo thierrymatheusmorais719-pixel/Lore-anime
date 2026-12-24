@@ -372,6 +372,14 @@ function EFFECT.FoxCharge(foot, extra)
 		core.CFrame, shell.CFrame, glow.CFrame = cf, cf, cf
 		task.wait()
 	end
+	task.wait(0.5)
+	if held[1] == core then -- o tiro não veio (ela caiu ou ficou presa): a esfera se apaga
+		held = {}
+		for _, p in ipairs({ core, shell, glow }) do
+			tween(p, 0.3, { Size = Vector3.one * 0.5, Transparency = 1 })
+			Debris:AddItem(p, 0.35)
+		end
+	end
 end
 
 function EFFECT.FoxShot(goal, from)

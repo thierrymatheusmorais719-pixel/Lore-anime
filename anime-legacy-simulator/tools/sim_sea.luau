@@ -110,7 +110,7 @@ for _, isle in ipairs(SeaConfig.Isles) do
 	local model, dock = sea[isle.Id], sea.Docks[isle.Id]
 	local solid, loose, n = survey(model)
 	local dockSolid = survey(dock)
-	check(loose == 0 and n > 250 and n < (if isle.Id == "Folhas" then 7200 else 6200), isle.Name .. ": peças (todas presas)", n)
+	check(loose == 0 and n > 250 and n < (if isle.Id == "Folhas" then 7700 else 6200), isle.Name .. ": peças (todas presas)", n)
 	local blocked = {}
 	local function clear(p, list)
 		for _, d in ipairs(list) do

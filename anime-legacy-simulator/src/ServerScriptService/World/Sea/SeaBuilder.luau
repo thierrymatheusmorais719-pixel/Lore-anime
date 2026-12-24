@@ -456,6 +456,14 @@ STYLE.Folhas = function(s: Site)
 	for i, p in ipairs({ { -78, -112 }, { 78, -112 }, { -72, -66 }, { 72, -66 }, { -98, -20 }, { 98, -20 } }) do -- em volta da praça
 		home(p[1], p[2], 0, -103, i + n, i == 3 or i == 4)
 	end
+	for i, p in ipairs({ { -134, -122 }, { 136, -124 }, { -140, -44 }, { 138, -36 }, { -112, 22 }, { 116, 24 }, { -166, -156 }, { 170, -160 } }) do -- bairro em volta
+		home(p[1], p[2], 0, -60, i, false)
+	end
+	for i, p in ipairs({ { -26, -152 }, { 28, -156 }, { -52, -84 }, { 54, -46 }, { -28, 2 }, { 30, -8 }, { -76, 52 }, { 78, 56 }, { -104, -66 }, { 104, -92 }, { -70, -206 }, { 70, -258 } }) do -- árvores de sombra dentro da aldeia
+		Village.leafTree(d, s.at(p[1], p[2]), 1 + i % 3 * 0.16, Kit.shade(leaf, i % 4 * 0.06 - 0.1))
+		s.reserve(p[1], p[2], 7)
+		Kit.bush(d, s.at(p[1] + 7, p[2] + 4), 1.1, Kit.shade(leaf, 0.05), if i % 2 == 0 then rgb(236, 212, 150) else rgb(232, 170, 170))
+	end
 	-- feira: lámen, frutas, barris e caixotes na beira da avenida
 	for i, p in ipairs({ { -22, -196, 0 }, { 23, -232, 1 }, { -22, -304, 1 } }) do
 		Village.ramen(d, s.face(p[1], p[2], 0, p[2]), if p[3] == 0 then red else green, function(board)
