@@ -961,8 +961,16 @@ end
 -- Cúpula: quem está dentro não anda nem ataca e leva dano em pulsos. Acaba antes se o dono morrer, sair ou trocar de poder.
 local function castDomain(player: Player, power: GameConfig.Power, tech: GameConfig.Technique, root: BasePart, direction: Vector3)
 	local center = root.Position
+	hold(player, root, direction, tech.Charge + 0.25) -- parado fazendo o sinal de mão
 	PowerEffect:FireAllClients(player, power.Id, tech.Id, center, direction)
 	task.spawn(function()
+		task.wait(tech.Charge)
+		local caster = present(player) and rootOf(player)
+		local owned = DataManager.get(player)
+		if not caster or not owned or owned.EquippedPower ~= power.Id or (caster.Position - center).Magnitude > tech.Radius then
+			PowerEffect:FireAllClients(player, power.Id, "DomainEnd", center) -- caiu antes de completar o sinal: não abre
+			return
+		end
 		local finish = os.clock() + tech.Duration
 		while os.clock() < finish do
 			task.wait(tech.TickInterval)

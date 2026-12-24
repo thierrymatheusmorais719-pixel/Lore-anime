@@ -24,9 +24,12 @@ local Vfx = require(Modules:WaitForChild("Vfx"))
 local VfxInfinito = require(Modules:WaitForChild("VfxInfinito"))
 local VfxCeifa = require(Modules:WaitForChild("VfxCeifa"))
 local VfxSocos = require(Modules:WaitForChild("VfxSocos"))
+local CameraCine = require(Modules:WaitForChild("CameraCine"))
 local HeroMoves = require(Modules:WaitForChild("HeroMoves"))
 local HeroPose = require(Modules:WaitForChild("HeroPose"))
 local ImpactFrames = require(Modules:WaitForChild("ImpactFrames"))
+local HandSign = require(Modules:WaitForChild("HandSign"))
+local VoidTravel = require(Modules:WaitForChild("VoidTravel"))
 local StatusBars = require(Modules:WaitForChild("StatusBars"))
 local Remotes = ReplicatedStorage:WaitForChild("Remotes")
 
@@ -620,6 +623,7 @@ local function shake(power: number, duration: number)
 	shakePower = math.max(shakePower, power)
 	shakeUntil = math.max(shakeUntil, os.clock() + duration)
 end
+CameraCine.Tremble = shake
 RunService.RenderStepped:Connect(function()
 	local char = player.Character
 	local hum = char and char:FindFirstChildOfClass("Humanoid")
@@ -864,6 +868,79 @@ local function follow(who: any): () -> Vector3?
 end
 
 local SPECIAL: { [string]: any } = { InfinitoCeleste = VfxInfinito, CeifaLunar = VfxCeifa }
+-- EXPANSÃO DE DOMÍNIO: sinal de mão de perto (com os dedos à mostra), a cúpula se fecha e, no Infinito Celeste, a viagem
+-- até o vazio com o campo de visão esticando. Todos veem o sinal; a câmera de perto é só de quem usou.
+local opening: { [any]: number } = {}
+local openings = 0
+task.delay(6, HandSign.preload) -- deixa as mãos prontas antes do primeiro domínio
+local function expand(who: any, mine: boolean, power: GameConfig.Power, tech: GameConfig.Technique, fx: any, pos: Vector3, dir: Vector3)
+	openings += 1
+	local serial = openings
+	opening[who] = serial
+	local kind: HandSign.Kind = if tech.Sign == "Selo" then "Selo" else "Cruzados"
+	local model = heroOf(who)
+	local charge = tech.Charge
+	local restFov = baseFov or camera.FieldOfView
+	if Vfx.kit.visible(pos) then
+		HeroMoves.play(model, function(t)
+			return HeroPose.sign(kind, t, charge)
+		end, charge + 0.8, true)
+		task.spawn(HandSign.show, model, kind, charge + 0.95, tech.Color)
+	end
+	local flat = dir * Vector3.new(1, 0, 1)
+	local face = CFrame.lookAt(pos, pos + (if flat.Magnitude > 0.05 then flat.Unit else Vector3.new(0, 0, -1)))
+	-- onde as mãos ficam: na frente do peito, um pouco abaixo do queixo
+	local hands = face * (if kind == "Selo" then CFrame.new(0, 1, -1.05) else CFrame.new(0.72, 1.5, -1.05))
+	if mine then
+		faceTowards(dir)
+		local function at(x: number, y: number, z: number): Vector3
+			return face:PointToWorldSpace(Vector3.new(x, y, z))
+		end
+		CameraCine.play({
+			{ At = 0, Eye = at(-3.4, 2.1, -6.4), Look = at(0.1, 1.2, 0), Fov = 50, Cut = true },
+			{ At = 0.34, Eye = at(-1.2, 1.7, -4.7), Look = hands.Position, Fov = 42 },
+			{ At = charge - 0.08, Eye = at(-0.6, 1.6, -3.7), Look = hands.Position, Fov = 34, Roll = 4 },
+			{ At = charge, Eye = at(5, 4.5, 11), Look = at(0, 1.5, -6), Fov = 74, Cut = true },
+			{ At = charge + 0.7, Eye = at(3, 4, 13), Look = at(0, 3, -10), Fov = 70 },
+		}, charge + 0.7)
+		playSound("Train", 0.6, 0.6)
+	end
+	task.delay(charge * 0.62, function() -- a energia acende entre os dedos
+		if opening[who] == serial and Vfx.kit.visible(pos) then
+			Vfx.kit.flash(hands.Position + Vector3.new(0, 0.5, 0), tech.Color, 0.55)
+		end
+	end)
+	task.delay(charge, function()
+		if opening[who] ~= serial then
+			return
+		end
+		fx.domain(who, pos, dir, tech.Radius, tech.Duration)
+		if mine then
+			cutIn(tech.Name, power.Name, tech.Color)
+			playSound("Awaken", 0.9)
+			shake(1.6, 0.8)
+		end
+		local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+		if fx ~= VfxInfinito or not root or not root:IsA("BasePart") or (root.Position - pos).Magnitude > tech.Radius then
+			return -- a viagem é só para quem foi engolido pela cúpula
+		end
+		task.wait(0.7) -- a cúpula termina de fechar
+		if opening[who] ~= serial then
+			return
+		end
+		fovSerial += 1 -- desliga qualquer soco de câmera
+		baseFov = nil
+		playSound("Ultimate", 0.5, 0.45)
+		VoidTravel.play(restFov, function()
+			return opening[who] == serial
+		end, function()
+			screenFlash(Color3.fromRGB(238, 240, 255), 0.95)
+			shake(1.2, 0.5)
+			playSound("Awaken", 0.7, 0.6)
+		end)
+	end)
+end
+
 local function specialEffect(who: any, mine: boolean, power: GameConfig.Power, kind: string, pos: Vector3, extra: any)
 	local fx = SPECIAL[power.Id] or VfxInfinito
 	if kind == "Infinity" and typeof(extra) == "Vector3" then
@@ -906,17 +983,13 @@ local function specialEffect(who: any, mine: boolean, power: GameConfig.Power, k
 			end)
 		end
 	elseif kind == "DomainEnd" then
+		opening[who] = nil
 		fx.endDomain(who)
 	else
 		for _, tech in ipairs(power.Techniques or {}) do
 			if tech.Id == kind and typeof(extra) == "Vector3" then
 				if tech.Kind == "Domain" then
-					fx.domain(who, pos, extra, tech.Radius, tech.Duration)
-					if mine then
-						cutIn(tech.Name, power.Name, tech.Color)
-						playSound("Awaken", 0.9)
-						shake(1.6, 0.8)
-					end
+					expand(who, mine, power, tech, fx, pos, extra)
 				else
 					fx.repel(pos, extra, tech.Radius, tech.Charge, tech.Speed)
 					if mine then

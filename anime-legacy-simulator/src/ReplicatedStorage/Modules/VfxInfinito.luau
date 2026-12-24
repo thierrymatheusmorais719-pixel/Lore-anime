@@ -71,9 +71,8 @@ function VfxInfinito.barrier(center: Vector3, outward: Vector3, radius: number, 
 		end)
 	end
 	if strong then
-		local bubble = kit.solid(Enum.PartType.Ball, Enum.Material.ForceField, ICE, Vector3.one * radius * 1.9, CFrame.new(center), 0.9)
-		kit.tween(bubble, 0.8, { Size = Vector3.one * radius * 2.15, Transparency = 1 })
-		kit.flash(spot, ICE, 3)
+		kit.flash(spot, ICE, 4)
+		kit.streaks(spot, ICE, 26, 60, 0.7) -- o golpe se desfaz em riscos de luz antes de encostar
 		kit.ring(CFrame.new(center), ICE, radius * 0.6, radius * 1.2, 0.7, 0.3)
 	end
 end

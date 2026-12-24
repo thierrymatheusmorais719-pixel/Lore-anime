@@ -9,6 +9,7 @@ local CarMesh = {}
 
 type Look = { Color: Color3, Transparency: number?, Reflectance: number?, Material: Enum.Material? }
 type Piece = { name: string, part: MeshPart, center: Vector3 }
+export type Live = { name: string, part: MeshPart, mesh: any, center: Vector3, pointIds: { number }, normalIds: { number }, points: { Vector3 }, normals: { Vector3 } }
 
 local rgb = Color3.fromRGB
 local LOOKS: { [string]: Look } = {
@@ -30,6 +31,7 @@ local LOOKS: { [string]: Look } = {
 	Iron = { Color = rgb(74, 79, 88), Material = Enum.Material.Metal },
 	Rope = { Color = rgb(140, 116, 82), Material = Enum.Material.Fabric },
 	Linen = { Color = rgb(214, 202, 174), Material = Enum.Material.Fabric },
+	Seam = { Color = rgb(140, 116, 82), Material = Enum.Material.Fabric }, -- costura da vela: mexe junto com o pano
 	Rim = { Color = rgb(190, 194, 202), Reflectance = 0.25 },
 }
 local ON_WHEEL = { Rim = true, Tire = true }
@@ -57,7 +59,7 @@ function CarMesh.decode(text: string): buffer
 	return out
 end
 
-local function buildMesh(entry: any): MeshPart
+local function buildMesh(entry: any, live: Live?): MeshPart
 	local data = CarMesh.decode(entry.Data)
 	local count, faces = buffer.readu16(data, 0), buffer.readu16(data, 2)
 	local size: Vector3 = entry.Max - entry.Min
@@ -69,8 +71,12 @@ local function buildMesh(entry: any): MeshPart
 	local at = 4
 	for i = 1, count do
 		local x, y, z = buffer.readu16(data, at), buffer.readu16(data, at + 2), buffer.readu16(data, at + 4)
-		points[i] = mesh:AddVertex(Vector3.new((x / 65535 - 0.5) * size.X, (y / 65535 - 0.5) * size.Y, (z / 65535 - 0.5) * size.Z))
-		normals[i] = mesh:AddNormal(Vector3.new(buffer.readi8(data, at + 6), buffer.readi8(data, at + 7), buffer.readi8(data, at + 8)).Unit)
+		local p = Vector3.new((x / 65535 - 0.5) * size.X, (y / 65535 - 0.5) * size.Y, (z / 65535 - 0.5) * size.Z)
+		local n = Vector3.new(buffer.readi8(data, at + 6), buffer.readi8(data, at + 7), buffer.readi8(data, at + 8)).Unit
+		points[i], normals[i] = mesh:AddVertex(p), mesh:AddNormal(n)
+		if live then
+			live.points[i], live.normals[i] = p, n
+		end
 		at += 9
 	end
 	for i = 1, faces do
@@ -83,9 +89,14 @@ local function buildMesh(entry: any): MeshPart
 	end
 	-- "congela" a malha pronta: gasta bem menos memória do que a editável
 	local content = Content.fromObject(mesh)
-	local ok, result, frozen = pcall(function(): (any, any)
-		return AssetService:CreateDataModelContentAsync(content)
-	end)
+	local ok, result, frozen = false, nil :: any, nil :: any
+	if live then -- esta continua editável: a vela mexe quadro a quadro
+		live.mesh, live.pointIds, live.normalIds = mesh, points, normals
+	else
+		ok, result, frozen = pcall(function(): (any, any)
+			return AssetService:CreateDataModelContentAsync(content)
+		end)
+	end
 	local isFrozen = ok and result == Enum.CreateContentResult.Success
 	local part = AssetService:CreateMeshPartAsync(if isFrozen then frozen else content, { CollisionFidelity = Enum.CollisionFidelity.Box })
 	if not part then
@@ -96,6 +107,38 @@ local function buildMesh(entry: any): MeshPart
 	end
 	part.Size = size
 	return part
+end
+
+local function finish(part: MeshPart, name: string)
+	local look = LOOKS[name]
+	part.Name = name
+	part.Color = look.Color
+	part.Material = look.Material or Enum.Material.SmoothPlastic
+	part.Transparency = look.Transparency or 0
+	part.Reflectance = look.Reflectance or 0
+	part.Anchored, part.Massless = false, true
+	part.CanCollide, part.CanTouch, part.CanQuery = false, false, false
+	part.CastShadow = name == "Paint" or name == "Sail" or name == "Wood" or name == "Hull" or name == "Linen" or name == "Tire"
+end
+
+-- As peças pedidas, montadas de novo com a malha editável (uma por barco). Pode falhar: chame com pcall
+function CarMesh.live(id: string, names: { [string]: boolean }): { Live }
+	local list: { Live } = {}
+	for page = 1, 9 do
+		local module = script.Parent:WaitForChild("CarMeshes"):FindFirstChild(id .. page)
+		if not module then
+			break
+		end
+		for _, entry in ipairs((require :: any)(module)) do
+			if names[entry.Name] then
+				local live: Live = { name = entry.Name, part = nil :: any, mesh = nil, center = (entry.Min + entry.Max) / 2, pointIds = {}, normalIds = {}, points = {}, normals = {} }
+				live.part = buildMesh(entry, live)
+				finish(live.part, entry.Name)
+				table.insert(list, live)
+			end
+		end
+	end
+	return list
 end
 
 local cache: { [string]: { Piece } } = {}
@@ -119,16 +162,8 @@ local function piecesOf(id: string): { Piece }
 			break
 		end
 		for _, entry in ipairs((require :: any)(module)) do
-			local part = buildMesh(entry)
-			local look = LOOKS[entry.Name]
-			part.Name = entry.Name
-			part.Color = look.Color
-			part.Material = look.Material or Enum.Material.SmoothPlastic
-			part.Transparency = look.Transparency or 0
-			part.Reflectance = look.Reflectance or 0
-			part.Anchored, part.Massless = false, true
-			part.CanCollide, part.CanTouch, part.CanQuery = false, false, false
-			part.CastShadow = entry.Name == "Paint" or entry.Name == "Sail" or entry.Name == "Wood" or entry.Name == "Hull" or entry.Name == "Linen" or entry.Name == "Tire"
+			local part = buildMesh(entry, nil)
+			finish(part, entry.Name)
 			table.insert(list, { name = entry.Name, part = part, center = (entry.Min + entry.Max) / 2 })
 		end
 	end

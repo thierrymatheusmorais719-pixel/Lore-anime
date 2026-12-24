@@ -405,6 +405,9 @@ do
 					table.insert(out, string.format('{"k":"beam","b":[%s],"w":[%s],"c":[%s],"br":%s,"tex":"%s","le":%s,"z":%s,"rep":%s}',
 						f(a.X, a.Y, a.Z, p1.X, p1.Y, p1.Z, p2.X, p2.Y, p2.Z, b.X, b.Y, b.Z), f(d.Width0, d.Width1), table.concat(cols, ","), f(d.Brightness or 1),
 						tex(d.Texture), f(d.LightEmission or 0), f(d.ZOffset or 0), f(d.TextureMode == Enum.TextureMode.Wrap and (a.Position - b.Position).Magnitude / (d.TextureLength or 1) or 0)))
+				elseif d.ClassName == "PointLight" and (d.Brightness or 0) > 0.05 then
+					local p = world(d.Parent).Position
+					table.insert(out, string.format('{"k":"light","p":[%s],"c":[%s],"br":%s,"range":%s}', f(p.X, p.Y, p.Z), f(d.Color.R, d.Color.G, d.Color.B), f(d.Brightness), f(d.Range)))
 				elseif d.ClassName == "ParticleEmitter" and d.Enabled ~= false then
 					local base = world(d.Parent)
 					local ages = {}

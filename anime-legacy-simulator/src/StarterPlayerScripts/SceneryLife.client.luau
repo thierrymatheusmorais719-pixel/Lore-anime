@@ -110,11 +110,6 @@ local function collectModel(m: Instance, out: { Mover })
 		if hull then
 			floating(m:GetChildren(), hull.Position, 0.6, 0.05, 0.9, out)
 		end
-	elseif m.Name == "Cloud" then
-		local puff = m:FindFirstChildWhichIsA("BasePart")
-		if puff then
-			floating(m:GetChildren(), puff.Position, 5, 0, 0.08, out)
-		end
 	elseif m.Name == "Clothesline" then
 		for _, p in ipairs(m:GetChildren()) do
 			if p:IsA("BasePart") and p.Name == "Cloth" then

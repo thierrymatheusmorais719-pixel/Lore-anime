@@ -146,4 +146,24 @@ function HeroPose.void(u: number): Pose
 	return p
 end
 
+-- Sinal de mão da expansão de domínio (ver HandSign). t em segundos, `charge` = quando o domínio abre
+function HeroPose.sign(kind: string, t: number, charge: number): Pose
+	local p: Pose = {}
+	local up = smooth(t / 0.32)
+	local press = bump(t, charge - 0.22, charge, charge + 0.35, charge + 0.7) -- aperta o sinal na hora de abrir
+	local shake = sin(t * 170) * 0.7 * smooth((t - 0.4) / (charge - 0.4)) * (1 - press)
+	stance(p, "Left", 8 + press * 12, 8)
+	p.Waist = V(-3 * up - press * 5, (if kind == "Selo" then 0 else 10) * up, 0)
+	p.Neck = V((if kind == "Selo" then -8 else -5) * up, (if kind == "Selo" then 0 else -8) * up, 0)
+	if kind == "Selo" then -- as duas mãos juntas na frente do peito
+		p.RightShoulder, p.LeftShoulder = V(45 * up + shake, 33 * up, -34 * up), V(45 * up + shake, -29 * up, 38 * up)
+		p.RightElbow, p.LeftElbow = V(57 * up, 0, 0), V(56 * up, 0, 0)
+		p.RightWrist, p.LeftWrist = V(30, 85, 60) * up, V(31, -87, -59) * up
+	else -- mão direita erguida ao lado do rosto, a esquerda solta
+		p.RightShoulder, p.RightElbow, p.RightWrist = V(40 * up + shake + press * 5, 50 * up, 15 * up), V(95 * up, 0, 0), V(-13, 95, 41) * up
+		p.LeftShoulder, p.LeftElbow, p.LeftWrist = V(-12 * up, 0, -14 * up), V(22 * up, 0, 0), V(0, 0, 0)
+	end
+	return p
+end
+
 return HeroPose

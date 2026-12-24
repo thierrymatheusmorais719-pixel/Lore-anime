@@ -79,6 +79,13 @@ local place = "Vila"
 local sky: WeatherConfig.Weather = WeatherConfig.get(WeatherConfig.First)
 local STORM = rgb(96, 108, 128)
 
+-- Nuvens: brancas e soltas no sol, um teto cinza fechado quando nubla e quase chumbo na tempestade
+local RAINCLOUD = rgb(82, 90, 104)
+function Scenery.clouds(id: string, weather: WeatherConfig.Weather): (Color3, number, number)
+	local mood = Scenery.Moods[id] or Scenery.Moods.Vila
+	return mood.Cloud:Lerp(rgb(255, 255, 255), 0.35):Lerp(RAINCLOUD, weather.CloudShade), weather.Cover, 0.42 + weather.CloudShade * 0.5
+end
+
 local function paint(seconds: number)
 	local mood = Scenery.Moods[place]
 	if not mood then
@@ -92,10 +99,11 @@ local function paint(seconds: number)
 	end
 	local gray = sky.Gray
 	to(Lighting, { ClockTime = mood.Clock, OutdoorAmbient = mood.Shade:Lerp(STORM, gray * 0.6), Brightness = 3 * sky.Sun, ExposureCompensation = 0.15 - gray * 0.1, ShadowSoftness = 0.25 + gray * 0.7 })
-	to(Lighting:FindFirstChild("AnimeAtmosphere"), { Color = mood.Haze:Lerp(STORM, gray * 0.8), Decay = mood.Decay:Lerp(STORM, gray * 0.7), Density = math.min(0.62, mood.Density + sky.Fog), Glare = 0.6 * (1 - gray), Haze = 1.6 + gray * 1.4 })
+	to(Lighting:FindFirstChild("AnimeAtmosphere"), { Color = mood.Haze:Lerp(STORM, gray * 0.8), Decay = mood.Decay:Lerp(STORM, gray * 0.7), Density = math.min(0.62, mood.Density * 0.86 + sky.Fog), Glare = 0.6 * (1 - gray), Haze = 0.9 + gray * 2 }) -- pouca névoa no sol: as nuvens ficam nítidas
 	to(Lighting:FindFirstChild("AnimeGrade"), { TintColor = mood.Tint:Lerp(rgb(226, 234, 248), gray * 0.8), Saturation = 0.22 - gray * 0.26 })
 	to(Lighting:FindFirstChild("AnimeSunRays"), { Intensity = 0.09 * (1 - gray) })
-	to(workspace.Terrain:FindFirstChild("AnimeClouds"), { Color = mood.Cloud:Lerp(rgb(70, 78, 94), sky.CloudShade), Cover = sky.Cover, Density = 0.6 + sky.CloudShade * 0.4 })
+	local color, cover, density = Scenery.clouds(place, sky)
+	to(workspace.Terrain:FindFirstChild("AnimeClouds"), { Color = color, Cover = cover, Density = density })
 end
 
 -- muda luz, névoa e nuvens aos poucos (chamado no cliente: cada jogador vê o clima de onde está)

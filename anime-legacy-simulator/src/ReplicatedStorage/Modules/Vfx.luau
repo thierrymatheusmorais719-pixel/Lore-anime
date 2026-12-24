@@ -82,7 +82,7 @@ local function glowOf(color: Color3): number
 	if math.max(color.R, color.G, color.B) < 0.05 then
 		return 0 -- preto precisa cobrir o fundo
 	end
-	return if math.min(color.R, color.G, color.B) > 0.85 then 0.9 else 0.25
+	return if math.min(color.R, color.G, color.B) > 0.85 then 0.95 else 0.45
 end
 
 -- cor mais viva e um pouco mais escura, para aparecer também de dia
@@ -128,13 +128,26 @@ local function at(host: BasePart, offset: Vector3?): Attachment
 	return a
 end
 
-local function light(host: BasePart, color: Color3, range: number, time: number)
+-- Luz de verdade: pinta o chão, as paredes e as pessoas em volta. Estala forte e apaga como uma explosão.
+-- Só os dois últimos clarões grandes fazem sombra, para não pesar.
+local shadowed: { PointLight } = {}
+local function light(host: BasePart, color: Color3, range: number, time: number, hold: boolean?): PointLight
 	local l = Instance.new("PointLight")
-	l.Color = color
-	l.Range = math.min(range, 60)
-	l.Brightness = 6
+	l.Color = color:Lerp(WHITE, 0.15)
+	l.Range = math.clamp(range * 1.25, 8, 60)
+	l.Brightness = if hold then 9 else 18
 	l.Parent = host
-	tween(l, time, { Brightness = 0 })
+	if range > 26 then
+		l.Shadows = true
+		table.insert(shadowed, l)
+		if #shadowed > 2 then
+			(table.remove(shadowed, 1) :: PointLight).Shadows = false
+		end
+	end
+	if not hold then
+		tween(l, math.max(time, 0.3) * 1.3, { Brightness = 0 }, Enum.EasingStyle.Cubic)
+	end
+	return l
 end
 
 local function beam(host: Instance, a: Attachment, b: Attachment, color: ColorSequence, w0: number, w1: number, alpha: NumberSequence, texture: string?): Beam
@@ -160,17 +173,21 @@ end
 --------------------------------------------------------------------------------
 -- BLOCOS DE EFEITO
 --------------------------------------------------------------------------------
--- Clarão: núcleo branco, halo colorido e estrela de brilho
+-- Clarão: miolo branco que ofusca, luz da cor do poder que vaza em volta (soma com o fundo), estrela e raios finos
 local function flash(pos: Vector3, color: Color3, size: number)
-	local host = anchor(CFrame.new(pos), 0.8)
+	local host = anchor(CFrame.new(pos), 0.9)
 	local a = at(host)
+	emitter(a, TEX.glow, vivid(color), { Lifetime = NumberRange.new(0.42), Speed = NumberRange.new(0), Size = seq(0, size * 3, 0.15, size * 5.4, 1, size * 6), Transparency = seq(0, 0.35, 0.2, 0.55, 1, 1),
+		LightEmission = 1, Brightness = 3, ZOffset = 0.5 }):Emit(1)
+	emitter(a, TEX.glow, color:Lerp(WHITE, 0.55), { Lifetime = NumberRange.new(0.12, 0.3), Speed = NumberRange.new(size * 0.6, size * 1.6), Size = seq(0, size * 0.5, 1, size * 0.2), Squash = seq(0, 7, 1, 9),
+		Rotation = NumberRange.new(0), Orientation = Enum.ParticleOrientation.VelocityParallel, Transparency = seq(0, 0.1, 1, 1), LightEmission = 1, Brightness = 5, ZOffset = 0.8 }):Emit(12)
 	emitter(a, TEX.glow, color, { Lifetime = NumberRange.new(0.3), Speed = NumberRange.new(0), Size = seq(0, size * 1.2, 0.3, size * 2.4, 1, size * 2.8),
 		Transparency = seq(0, 0.1, 0.4, 0.4, 1, 1), Brightness = 2 }):Emit(2)
-	emitter(a, TEX.glow, WHITE, { Lifetime = NumberRange.new(0.16), Speed = NumberRange.new(0), Size = seq(0, size * 1.1, 1, 0), Transparency = seq(0, 0, 1, 0.4),
-		Brightness = 3, ZOffset = 1 }):Emit(1)
+	emitter(a, TEX.glow, WHITE, { Lifetime = NumberRange.new(0.2), Speed = NumberRange.new(0), Size = seq(0, size * 1.6, 0.3, size * 1.3, 1, 0), Transparency = seq(0, 0, 1, 0.3),
+		LightEmission = 1, Brightness = 6, ZOffset = 1 }):Emit(2)
 	emitter(a, TEX.star, color:Lerp(WHITE, 0.6), { Lifetime = NumberRange.new(0.2), Speed = NumberRange.new(0), Size = seq(0, size * 0.8, 0.4, size * 3, 1, 0),
 		Transparency = seq(0, 0, 1, 0.6), Brightness = 2, ZOffset = 1.5 }):Emit(1)
-	light(host, color, size * 6, 0.4)
+	light(host, color, size * 7, 0.45)
 end
 
 -- Riscos de luz voando para fora, esticados na direção do movimento
@@ -322,10 +339,11 @@ local function ring(center: CFrame, color: Color3, from: number, to: number, tim
 		table.insert(atts, a)
 	end
 	for i = 1, 4 do
-		for order, layer in ipairs({ { width * 3.4, color, 0.88 }, { width * 1.9, ink(color), 0.76 }, { width * 1.3, color, 0 }, { width * 0.4, core(color), 0 } }) do
+		for order, layer in ipairs({ { width * 5, color, 0.9 }, { width * 2.7, color, 0.76 }, { width * 1.1, vivid(color), 0.42 }, { width * 0.32, core(color), 0 } }) do -- da luz difusa ao fio quase branco
 			local w = layer[1] :: number
 			local b = beam(host, atts[i], atts[i % 4 + 1], ColorSequence.new(layer[2] :: Color3), w, w, NumberSequence.new(layer[3] :: number))
 			b.ZOffset = order * 0.15
+			b.LightEmission = 0.9
 			b.CurveSize0 = from * ARC
 			b.CurveSize1 = from * ARC
 			tween(b, time, { CurveSize0 = to * ARC, CurveSize1 = to * ARC }, Enum.EasingStyle.Quart)
@@ -349,7 +367,7 @@ local function slash(cf: CFrame, color: Color3, radius: number, width: number, t
 	end
 	local a, m, b = point(-HALF), point(0), point(HALF)
 	local curve = radius * 4 / 3 * math.tan(HALF / 4)
-	for order, layer in ipairs({ { width * 2.6, color, 0.88 }, { width * 1.75, ink(color), 0.76 }, { width * 1.25, color, 0 }, { width * 0.5, core(color), 0 } }) do
+	for order, layer in ipairs({ { width * 3.8, color, 0.9 }, { width * 2.2, color, 0.74 }, { width * 1.15, vivid(color), 0.3 }, { width * 0.45, core(color), 0 } }) do
 		local w, alpha = layer[1] :: number, NumberSequence.new(layer[3] :: number)
 		local c = ColorSequence.new(layer[2] :: Color3)
 		for i, s in ipairs({ beam(host, a, m, c, 0, 0, alpha), beam(host, m, b, c, 0, 0, alpha) }) do
@@ -598,11 +616,23 @@ local function blade(from: Vector3, dir: Vector3, distance: number, radius: numb
 	tween(host, time, { CFrame = cf + dir * distance }, Enum.EasingStyle.Linear)
 end
 
--- Bolha de choque
+-- Onda de luz: massa de energia que estoura do miolo branco para fora e se rasga em chamas. Não existe bola nenhuma aqui:
+-- são camadas de luz que somam com o fundo, mais uma luz real que varre o cenário.
 local function dome(pos: Vector3, color: Color3, radius: number, time: number)
-	local p = solid(Enum.PartType.Ball, Enum.Material.ForceField, color:Lerp(WHITE, 0.4), Vector3.one * radius * 0.3, CFrame.new(pos), time * 0.6 + 0.1)
-	p.Transparency = 0.55
-	tween(p, time * 0.6, { Size = Vector3.one * radius * 2, Transparency = 1 }, Enum.EasingStyle.Quart)
+	local host = anchor(CFrame.new(pos), time * 2 + 0.6)
+	local a = at(host)
+	local strong = vivid(color)
+	emitter(a, TEX.glow, strong, { Lifetime = NumberRange.new(time * 0.9), Speed = NumberRange.new(0), Size = seq(0, radius * 0.8, 0.12, radius * 2.8, 1, radius * 3.4), Transparency = seq(0, 0.05, 0.3, 0.45, 1, 1),
+		LightEmission = 1, Brightness = 3 }):Emit(2)
+	emitter(a, TEX.glow, WHITE, { Lifetime = NumberRange.new(time * 0.5), Speed = NumberRange.new(0), Size = seq(0, radius * 0.5, 0.15, radius * 1.25, 1, 0), Transparency = seq(0, 0, 0.5, 0.1, 1, 1),
+		LightEmission = 1, Brightness = 6, ZOffset = 1 }):Emit(2)
+	-- línguas de energia abrindo em todas as direções
+	emitter(a, TEX.energy, color, { Color = ColorSequence.new(color:Lerp(WHITE, 0.75), strong), Lifetime = NumberRange.new(time * 0.45, time * 1.1), Speed = NumberRange.new(radius * 1.6, radius * 5.4), Drag = 5,
+		Size = seq(0, radius * 0.25, 0.25, radius * 0.75, 1, radius * 0.95), RotSpeed = NumberRange.new(-160, 160), Transparency = seq(0, 0, 0.35, 0.3, 1, 1), Brightness = 5, ZOffset = 0.5 }):Emit(math.clamp(math.ceil(radius * 0.9), 10, 26))
+	-- frente da onda: riscos finos saindo juntos
+	emitter(a, TEX.glow, color:Lerp(WHITE, 0.5), { Lifetime = NumberRange.new(time * 0.35, time * 0.7), Speed = NumberRange.new(radius * 4.6, radius * 6), Drag = 4, Size = seq(0, radius * 0.1, 1, 0), Squash = seq(0, 5, 1, 7),
+		Rotation = NumberRange.new(0), Orientation = Enum.ParticleOrientation.VelocityParallel, Transparency = seq(0, 0, 0.7, 0.2, 1, 1), LightEmission = 1, Brightness = 5, ZOffset = 0.6 }):Emit(28)
+	light(host, color, radius * 3.2, time)
 end
 
 -- Marca queimada que fica no chão um instante depois do golpe

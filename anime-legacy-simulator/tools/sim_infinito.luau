@@ -149,7 +149,9 @@ SIM.run(2)
 SIM.clearMessages(p)
 local tech = GameConfig.getPower("InfinitoCeleste").Techniques[2]
 fire("TechniqueRequest", p, "Dominio", Vector3.new(-1, 0, 0))
-SIM.run(1)
+SIM.run(tech.Charge * 0.8)
+check(fx(p, "Dominio") == 1 and #SIM.messages(p, "DamageIndicator") == 0 and p.Character.HumanoidRootPart.Anchored, "Domínio: primeiro o sinal de mão, parado e sem dano")
+SIM.run(1 + tech.Charge * 0.2)
 local held = pos(boss)
 SIM.clearMessages(p)
 SIM.run(tech.Duration - 1.5)
@@ -166,7 +168,7 @@ check(fx(p, "Dominio") == 0, "Domínio: recarga de 60 s no servidor")
 SIM.run(60)
 SIM.teleport(p, pos(boss) + Vector3.new(14, 0, 0))
 fire("TechniqueRequest", p, "Dominio", Vector3.new(-1, 0, 0))
-SIM.run(1)
+SIM.run(1 + tech.Charge)
 SIM.teleport(p, pos(boss) + Vector3.new(500, 0, 0))
 SIM.run(1)
 check(fx(p, "DomainEnd") == 1, "Domínio: acaba se o dono sair")
@@ -216,14 +218,56 @@ local function hidden()
 	end
 	return n
 end
-Remotes.PowerEffect:FireClient(p, p, "InfinitoCeleste", "Dominio", root.Position, Vector3.new(1, 0, 0))
+-- sinal de mão com dedos e viagem pelo vazio (o campo de visão estica)
+local body = p.Character
+local r15 = SIM.makeR15(1)
+r15.Name = p.Name
+r15.Parent = workspace
+r15:PivotTo(root.CFrame)
+p.Character = r15
+SIM.frames(400) -- o módulo prepara as malhas
+local cam = workspace.CurrentCamera
+local rest = cam.FieldOfView
+Remotes.PowerEffect:FireClient(p, p, "InfinitoCeleste", "Dominio", r15.HumanoidRootPart.Position, Vector3.new(1, 0, 0))
+SIM.frames(40)
+local sign = r15:FindFirstChild("SignHand")
+check(sign and sign.ClassName == "MeshPart" and r15.RightHand.LocalTransparencyModifier == 1, "Domínio: a mão com dedos entra no lugar da mão do avatar")
+check(sign and sign.Weld.Part0 == r15.RightHand and sign.Color == r15.RightHand.Color, "Domínio: a mão fica presa no punho, na cor da pele")
+check(cam.FieldOfView < rest - 15 and #folder:GetChildren() < 5, "Domínio: câmera de perto nos dedos antes da cúpula", cam.FieldOfView)
+local widest = 0
+for i = 1, 260 do
+	SIM.frames(1)
+	if cam.FieldOfView > widest then
+		widest = cam.FieldOfView
+	end
+end
+check(widest > 112 and widest <= 120, "Infinito: o campo de visão estica na viagem até o vazio", string.format("%.0f -> %.0f", rest, widest))
 SIM.frames(120)
+check(math.abs(cam.FieldOfView - rest) < 0.5, "Infinito: o campo de visão volta ao normal", cam.FieldOfView)
+check(not r15:FindFirstChild("SignHand") and r15.RightHand.LocalTransparencyModifier == 0, "Domínio: a mão do avatar volta")
+SIM.frames(600)
+check(#folder:GetChildren() == 0, "Domínio com sinal: nada sobra", #folder:GetChildren())
+-- interrompido no meio do sinal: a cúpula não abre
+Remotes.PowerEffect:FireClient(p, p, "InfinitoCeleste", "Dominio", r15.HumanoidRootPart.Position, Vector3.new(1, 0, 0))
+SIM.frames(50)
+Remotes.PowerEffect:FireClient(p, p, "InfinitoCeleste", "DomainEnd", root.Position)
+SIM.frames(120)
+local dome = false
+for _, x in ipairs(folder:GetChildren()) do
+	dome = dome or (x:IsA("BasePart") and x.Size.X > 40)
+end
+check(not dome, "Domínio interrompido no sinal: não abre")
+SIM.frames(300)
+r15:Destroy()
+p.Character = body
+Remotes.PowerEffect:FireClient(p, p, "InfinitoCeleste", "Dominio", root.Position, Vector3.new(1, 0, 0))
+SIM.frames(200)
 check(hidden() > 10, "Domínio: o cenário some por dentro da cúpula", hidden())
 print("  objetos do Domínio: " .. #folder:GetDescendants())
 SIM.frames(math.floor((tech.Duration + 3) * 60))
 check(hidden() == 0 and #folder:GetChildren() == 0, "Domínio: cenário volta e a cúpula some", hidden() .. "/" .. #folder:GetChildren())
 Remotes.PowerEffect:FireClient(p, p, "InfinitoCeleste", "Dominio", root.Position, Vector3.new(1, 0, 0))
-SIM.frames(120)
+SIM.frames(200)
 Remotes.PowerEffect:FireClient(p, p, "InfinitoCeleste", "DomainEnd", root.Position)
 SIM.frames(200)
 check(hidden() == 0, "Domínio interrompido: cenário volta", hidden())

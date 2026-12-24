@@ -49,7 +49,8 @@ export type Technique = {
 	Radius: number,
 	Range: number, -- Repel: alcance da esfera
 	Speed: number, -- Repel: studs por segundo
-	Charge: number, -- Repel: segundos até disparar
+	Charge: number, -- segundos até disparar (Domain: tempo do sinal de mão)
+	Sign: string?, -- Domain: sinal de mão, "Cruzados" ou "Selo" (ver HandSign)
 	Push: number, -- Repel: studs que os inimigos são jogados
 	Duration: number, -- Domain
 	TickInterval: number, -- Domain: segundos entre pulsos de dano
@@ -245,7 +246,7 @@ GameConfig.Powers = {
 			{ Id = "Repulsao", Name = "Repulsão Vermelha", Label = "Repulsão", Key = Enum.KeyCode.X, Kind = "Repel", Color = Color3.fromRGB(230, 45, 60), Cooldown = 7,
 				DamageMultiplier = 18, Radius = 15, Range = 55, Speed = 110, Charge = 0.4, Push = 24, Duration = 0, TickInterval = 0 },
 			{ Id = "Dominio", Name = "Domínio: Cosmos Sem Fim", Label = "Domínio", Key = Enum.KeyCode.G, Kind = "Domain", Color = Color3.fromRGB(110, 50, 200), Cooldown = 60,
-				DamageMultiplier = 4, Radius = 46, Range = 0, Speed = 0, Charge = 0, Push = 0, Duration = 8, TickInterval = 0.5 },
+				DamageMultiplier = 4, Radius = 46, Range = 0, Speed = 0, Charge = 1.25, Sign = "Cruzados", Push = 0, Duration = 8, TickInterval = 0.5 },
 		} :: { Technique },
 	},
 	{
@@ -270,7 +271,7 @@ GameConfig.Powers = {
 			{ Id = "Lanterna", Name = "Lanterna Cadente", Label = "Lanterna", Key = Enum.KeyCode.X, Kind = "Repel", Color = Color3.fromRGB(225, 120, 30), Cooldown = 8,
 				DamageMultiplier = 20, Radius = 17, Range = 50, Speed = 60, Charge = 0.35, Push = 12, Duration = 0, TickInterval = 0 },
 			{ Id = "Colheita", Name = "Domínio: Campo da Colheita", Label = "Domínio", Key = Enum.KeyCode.G, Kind = "Domain", Color = Color3.fromRGB(130, 10, 22), Cooldown = 60,
-				DamageMultiplier = 4, Radius = 46, Range = 0, Speed = 0, Charge = 0, Push = 0, Duration = 8, TickInterval = 0.5 },
+				DamageMultiplier = 4, Radius = 46, Range = 0, Speed = 0, Charge = 1.25, Sign = "Selo", Push = 0, Duration = 8, TickInterval = 0.5 },
 		} :: { Technique },
 	},
 } :: { Power }

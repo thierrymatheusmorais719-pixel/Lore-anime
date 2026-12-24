@@ -378,9 +378,9 @@ STYLE.Ceu = function(s: Site)
 	s.scatter(18, 4, 0.2, 0.9, function(p)
 		Kit.crystal(d, p, rgb(255, 220, 140), rng:NextNumber(0.8, 1.5))
 	end)
-	for i = 1, 12 do
-		local a = i / 12 * math.pi * 2
-		Wonders.cloud(d, V(c.X + math.cos(a) * 340 * K, WATER + 130 + (i % 4) * 16, c.Z + math.sin(a) * 340 * K), 1 + (i % 3) * 0.3, rgb(255, 250, 246))
+	for i = 1, 8 do -- colchão de nuvens embaixo da ilha que flutua
+		local a = i / 8 * math.pi * 2
+		Wonders.vapor(d, V(c.X + math.cos(a) * 300 * K, WATER + 130 + (i % 4) * 16, c.Z + math.sin(a) * 300 * K), 70, rgb(252, 250, 252), 0.5, 18, V(1, 1.4, 0.4))
 	end
 end
 
@@ -392,9 +392,7 @@ STYLE.Magma = function(s: Site)
 	local pool = Kit.disc(d, "LavaLake", 5, peak.Crater * 1.9, CF(isle.Center.X + peak.X, rim - 1, isle.Center.Z + peak.Z), lava, M.Neon)
 	Kit.pointLight(pool, lava, 60, 4)
 	Kit.motes(d, V(isle.Center.X + peak.X, rim + 26, isle.Center.Z + peak.Z), V(70, 40, 70), rgb(255, 150, 60), 40, 8)
-	for i = 0, 4 do -- fumaça: nuvens escuras que sobem levadas pelo vento
-		Wonders.cloud(d, V(isle.Center.X + peak.X + i * i * 9 + (i % 2) * 14, rim + 52 + i * 40, isle.Center.Z + peak.Z + i * 12 - (i % 2) * 20), 1 + i * 0.34, Kit.shade(rgb(112, 84, 92), i * 0.1))
-	end
+	Wonders.vapor(d, V(isle.Center.X + peak.X, rim + 20, isle.Center.Z + peak.Z), 44, rgb(74, 62, 68), 3, 14, V(9, 15, 4)) -- coluna de fumaça levada pelo vento
 	-- forja
 	Kit.house(d, s.face(-190 * K, -120 * K, land.X, land.Z), { w = 30, d = 18, floors = 2, wall = rgb(96, 78, 84), roof = rgb(120, 36, 34), trim = rgb(236, 150, 60), cloth = rgb(150, 34, 30) })
 	for side = -1, 1, 2 do

@@ -136,10 +136,12 @@ end
 -- explosão em camadas
 local function blast(tip: Vector3, ground: Vector3, width: number)
 	local R = width * 1.5
-	-- bola escura que abre por trás de tudo e faz o miolo saltar aos olhos
-	local void = kit.solid(Enum.PartType.Ball, Enum.Material.SmoothPlastic, Color3.fromRGB(16, 3, 32), V(R, R, R), CFrame.new(tip), 1.3)
-	kit.tween(void, 0.5, { Size = V(R, R, R) * 1.9 }, Enum.EasingStyle.Quart)
-	task.delay(0.5, kit.tween, void, 0.7, { Size = V(R, R, R) * 2.2, Transparency = 1 })
+	-- massa de energia roxa fervendo: fumaça escura por trás e plasma por cima, sem casca nenhuma
+	local cloud = kit.at(kit.anchor(CFrame.new(tip), 2.2))
+	kit.emitter(cloud, TEX.smoke, PURPLE, { Color = ColorSequence.new(Color3.fromRGB(58, 10, 96), Color3.fromRGB(24, 6, 44)), Lifetime = NumberRange.new(0.6, 1.3), Speed = NumberRange.new(R * 0.6, R * 2.4), Drag = 4, Size = kit.seq(0, R * 0.5, 0.3, R * 1.1, 1, R * 1.5),
+		RotSpeed = NumberRange.new(-60, 60), Transparency = kit.seq(0, 0.1, 0.5, 0.4, 1, 1), LightEmission = 0.1, LightInfluence = 0, ZOffset = -R * 0.5 }):Emit(18)
+	kit.emitter(cloud, TEX.energy, MAGENTA, { Color = ColorSequence.new(Color3.fromRGB(255, 214, 255), PURPLE), Lifetime = NumberRange.new(0.35, 0.95), Speed = NumberRange.new(R * 0.6, R * 3), Drag = 4, Size = kit.seq(0, R * 0.4, 0.3, R * 0.95, 1, R * 1.2),
+		RotSpeed = NumberRange.new(-190, 190), Transparency = kit.seq(0, 0, 0.45, 0.25, 1, 1), Brightness = 5, ZOffset = R * 0.4 }):Emit(26)
 	local front = kit.anchor(CFrame.lookAt(tip, if workspace.CurrentCamera then workspace.CurrentCamera.CFrame.Position else tip + V(0, 0, 1)), 1.6)
 	for i, tone in ipairs({ ICE, PINK, MAGENTA }) do -- ondas de choque de pé, viradas para a câmera
 		local hoop = Formas.hoop(front, CFrame.Angles(math.rad(90), 0, 0), 1, 0.9 - i * 0.18, tone, 0.1, 0.4)
@@ -153,9 +155,9 @@ local function blast(tip: Vector3, ground: Vector3, width: number)
 	end
 	-- miolo: três clarões, um dentro do outro, e pontas brancas e magentas
 	local a = kit.at(kit.anchor(CFrame.new(tip), 1.8))
-	for order, layer in ipairs({ { MAGENTA, 2.1, 0.8, 0.25 }, { PINK, 1.35, 0.6, 0.1 }, { WHITE, 0.8, 0.5, 0 } }) do
+	for order, layer in ipairs({ { MAGENTA, 3.6, 0.95, 0.3 }, { PINK, 2.1, 0.7, 0.1 }, { WHITE, 1.15, 0.5, 0 } }) do
 		kit.emitter(a, TEX.glow, layer[1] :: Color3, { Lifetime = NumberRange.new(layer[3] :: number), Speed = NumberRange.new(0), Size = kit.seq(0, R * 0.3, 0.18, R * (layer[2] :: number) * 0.8, 1, R * (layer[2] :: number)),
-			Transparency = kit.seq(0, layer[4] :: number, 0.55, (layer[4] :: number) + 0.15, 1, 1), Brightness = 3, LightEmission = 0.85, ZOffset = R * 1.05 + order }):Emit(1)
+			Transparency = kit.seq(0, layer[4] :: number, 0.55, (layer[4] :: number) + 0.15, 1, 1), Brightness = 4, LightEmission = 1, ZOffset = R * 1.05 + order }):Emit(1)
 	end
 	kit.emitter(a, TEX.star, WHITE, { Lifetime = NumberRange.new(0.5), Speed = NumberRange.new(0), Size = kit.seq(0, R, 0.25, R * 2.4, 1, 0), Transparency = kit.seq(0, 0, 1, 0.4), Brightness = 3, ZOffset = R * 1.2 }):Emit(1)
 	Formas.spikes(tip, WHITE, 24, R * 0.2, R * 1.4, R * 0.1, 0.5)
@@ -235,7 +237,7 @@ function VfxVazio.play(origin: Vector3, dir: Vector3, length: number, width: num
 	local born, meet = 0.24, 0.8 -- frações da carga: quando a azul nasce e quando as duas se juntam
 	levitate(origin, ground, charge)
 	kit.groundRing(V(origin.X, ground, origin.Z), RED, 11, 0.7, 0.4)
-	local red = VfxOrbe.new(redAt, { Color = RED, Hot = ROSE, Size = 2.5, Life = charge * meet + 0.12, Orbits = 4, Splinters = 9 })
+	local red = VfxOrbe.new(redAt, { Color = RED, Hot = ROSE, Size = 2.5, Life = charge * meet + 0.12, Orbits = 2, Splinters = 7 })
 	gather(function()
 		return redAt.Position
 	end, ground, ROSE, charge * 0.4)
@@ -254,7 +256,7 @@ function VfxVazio.play(origin: Vector3, dir: Vector3, length: number, width: num
 			red.move(middle * CFrame.new(off + wobble), (1 - (1 - grow) ^ 3) * (1 + 0.15 * join))
 			if t >= born then
 				if not blue then
-					blue = VfxOrbe.new(blueAt, { Color = BLUE, Hot = ICE, Size = 2.5, Life = charge * (meet - born) + 0.12, Orbits = 4, Splinters = 9 })
+					blue = VfxOrbe.new(blueAt, { Color = BLUE, Hot = ICE, Size = 2.5, Life = charge * (meet - born) + 0.12, Orbits = 2, Splinters = 7 })
 					gather(function()
 						return blueAt.Position
 					end, ground, ICE, charge * 0.34)
@@ -288,7 +290,7 @@ function VfxVazio.play(origin: Vector3, dir: Vector3, length: number, width: num
 			stage.flash(PINK, 0.35)
 			CameraCine.shake(0.7, 0.35)
 		end
-		local small = VfxOrbe.new(seed, { Color = PURPLE, Hot = PINK, Second = ICE, Size = 3.4, Life = charge * (1 - meet) + 0.06, Orbits = 5, Shells = 2, Zigzags = 5, Splinters = 10 })
+		local small = VfxOrbe.new(seed, { Color = PURPLE, Hot = PINK, Second = ICE, Size = 3.4, Life = charge * (1 - meet) + 0.06, Dark = true, Orbits = 3, Zigzags = 5, Splinters = 10 })
 		local rest = charge * (1 - meet)
 		animate(rest, function(t)
 			-- incha, treme e se aperta antes de sair
@@ -310,7 +312,7 @@ function VfxVazio.play(origin: Vector3, dir: Vector3, length: number, width: num
 		kit.ring(path * CFrame.Angles(math.rad(90), 0, 0), PINK, 2, width * 2, 0.5, 0.8)
 		kit.dust(V(origin.X, ground, origin.Z), width * 0.8, Color3.fromRGB(150, 120, 170))
 		kit.rocks(V(origin.X, ground, origin.Z), 5, 9, 1.8)
-		local violet = VfxOrbe.new(path, { Color = PURPLE, Hot = PINK, Second = ICE, Size = size, Life = travel + 0.3, Orbits = 5, Shells = 3, Zigzags = 6, Splinters = 12 })
+		local violet = VfxOrbe.new(path, { Color = PURPLE, Hot = PINK, Second = ICE, Size = size, Life = travel + 0.3, Dark = true, Orbits = 3, Zigzags = 6, Splinters = 12 })
 		-- rastro: três fitas de energia presas na esfera, mais riscos azuis e vermelhos que se soltam dela
 		local tail = kit.anchor(path, travel + 0.9)
 		local tailAtt, headAtt = kit.at(tail), kit.at(violet.host)

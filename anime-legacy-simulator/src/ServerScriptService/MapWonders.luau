@@ -38,15 +38,28 @@ end
 --------------------------------------------------------------------------------
 -- CÉU E MAR
 --------------------------------------------------------------------------------
--- Nuvem de anime: base reta e topo fofo
-function Wonders.cloud(parent: Instance, pos: Vector3, s: number, color: Color3)
-	local m = group(parent, "Cloud")
-	local turn = CF(pos) * CFrame.Angles(0, rng:NextNumber(0, 6), 0)
-	for _, b in ipairs({ { 0, 0, 0, 62, 20, 34 }, { -20, 9, 2, 32, 26, 26 }, { 2, 15, -3, 40, 36, 30 }, { 21, 8, 1, 28, 22, 24 }, { 36, 1, 3, 26, 13, 18 }, { -37, 1, -2, 28, 12, 18 } }) do
-		local p = blob(m, "CloudPuff", V(b[4], b[5], b[6]) * s, turn * CF(V(b[1], b[2], b[3]) * s), shade(color, if b[2] > 5 then -0.08 else -0.2), M.Neon) -- Neon: dois tons chapados, como nuvem pintada
-		ghost(p)
-		p.CastShadow = false
-	end
+-- Vapor de verdade (partículas macias): fumaça do vulcão e o colchão de nuvens da ilha que flutua. O céu em si é do Clouds
+function Wonders.vapor(parent: Instance, pos: Vector3, size: number, color: Color3, rate: number, life: number, move: Vector3)
+	local p = Kit.block(parent, "Vapor", V(size * 1.2, size * 0.2, size * 1.2), CF(pos), color, M.SmoothPlastic)
+	ghost(p)
+	p.Transparency = 1
+	p.CastShadow = false
+	local e = Instance.new("ParticleEmitter")
+	e.Name = "Vapor"
+	e.Texture = "rbxasset://textures/particles/smoke_main.dds"
+	e.Color = ColorSequence.new(color, Kit.shade(color, 0.12))
+	e.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, size * 0.6), NumberSequenceKeypoint.new(1, size * 1.9) })
+	e.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.2, 0.42), NumberSequenceKeypoint.new(0.6, 0.6), NumberSequenceKeypoint.new(1, 1) })
+	e.Lifetime = NumberRange.new(life * 0.8, life)
+	e.Rate = rate
+	e.Speed = NumberRange.new(move.Magnitude * 0.8, move.Magnitude * 1.2)
+	e.EmissionDirection = Enum.NormalId.Top
+	e.Acceleration = V(move.X, 0, move.Z) / life
+	e.SpreadAngle = Vector2.new(14, 14)
+	e.Rotation = NumberRange.new(0, 360)
+	e.RotSpeed = NumberRange.new(-6, 6)
+	e.LightInfluence = 1
+	e.Parent = p
 end
 
 -- Torii colossal com os pés no mar

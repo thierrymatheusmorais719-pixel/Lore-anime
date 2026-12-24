@@ -7,6 +7,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local Modules = ReplicatedStorage:WaitForChild("Modules")
+local CameraCine = require(Modules:WaitForChild("CameraCine"))
 local SeaConfig = require(Modules:WaitForChild("SeaConfig"))
 local SeaLifeConfig = require(Modules:WaitForChild("SeaLifeConfig"))
 local SeaPose = require(Modules:WaitForChild("SeaPose"))
@@ -196,42 +197,63 @@ local function moveOctopus(herd: Herd, dt: number, now: number)
 	SeaPose.swim(rig, CFrame.new(herd.at.X, BED + lift, herd.at.Z) * CFrame.Angles(0, herd.yaw, 0) * CFrame.Angles(math.sin(now * 0.7) * 0.05 - jet * 1.05, 0, math.sin(now * 0.5) * 0.04), dt, 0.25 + jet * 0.6)
 end
 
--- baleia: ciclo de 40 s — respira duas vezes com o dorso de fora, mergulha mostrando a cauda e volta num salto
+-- baleia: ciclo de 40 s — respira duas vezes com o dorso de fora, mergulha mostrando a cauda, pega impulso lá no fundo e
+-- salta quase inteira para fora, girando de lado, até desabar de barriga
+local LEAP, AIR = 32.2, 3.3 -- segundo em que rompe a água e tempo no ar
+local function ease(k: number): number
+	k = math.clamp(k, 0, 1)
+	return k * k * (3 - 2 * k)
+end
 local function moveWhale(herd: Herd, dt: number, now: number)
 	herd.clock += dt
 	local c, before = herd.clock % 40, (herd.clock - dt) % 40
-	steer(herd, dt, now, herd.animal.Speed * (if c > 30 then 1.5 else 1))
+	steer(herd, dt, now, herd.animal.Speed * (if c > LEAP - 1 and c < LEAP + AIR then 1.7 else 1))
 	local size = herd.members[1].rig.Size
 	local y, pitch, roll = 0, 0, 0
+	local k = (c - LEAP) / AIR
 	if c < 18 then -- dorso de fora, ondulando
 		y = -2.4 * size + math.sin(c / 9 * 2 * math.pi - 1.5) * 1.8 * size
 		pitch = math.cos(c / 9 * 2 * math.pi - 1.5) * 0.09
 	elseif c < 24 then -- mergulho: a cauda sobe por último
-		local k = (c - 18) / 6
-		y = -2.4 * size - k * k * 34 * size
-		pitch = -math.sin(math.min(1, k * 1.15) * math.pi) * 0.85
-	elseif c < 32 then
-		y = -36 * size
-	else -- salto
-		local k = (c - 32) / 8
-		local air = math.clamp((k - 0.15) / 0.62, 0, 1)
-		y = -36 * size * math.max(0, 1 - k / 0.15) + math.sin(air * math.pi) * 27 * size - 20 * size * (1 - math.sin(air * math.pi)) * (if k < 0.8 then 1 else math.max(0.12, (1 - k) / 0.2))
-		pitch = 0.95 * math.cos(air * math.pi) * (if k < 0.8 then 1 else (1 - k) / 0.2 * 0.9)
-		roll = math.sin(air * math.pi) * 0.9
+		local d = (c - 18) / 6
+		y = -2.4 * size - d * d * 34 * size
+		pitch = -math.sin(math.min(1, d * 1.15) * math.pi) * 0.85
+	elseif k < 0 then -- lá no fundo; no fim sobe cada vez mais rápido, de bico para cima
+		local rise = math.clamp((c - (LEAP - 1.7)) / 1.7, 0, 1)
+		y = (-36 + 26 * rise ^ 1.6) * size
+		pitch = 1.08 * ease(rise * 2.2)
+	elseif k < 1 then -- no ar: sobe e cai como qualquer coisa pesada
+		y = (-10 + 122 * k * (1 - k) + 4 * k) * size
+		pitch = 1.08 - 0.42 * k - 0.86 * ease((k - 0.42) / 0.58)
+		roll = 1.75 * ease((k - 0.12) / 0.8)
+	else -- afunda com o peso, desvira e volta a boiar
+		local d = (c - LEAP - AIR) / (40 - LEAP - AIR)
+		y = (-6 - 9 * math.sin(math.min(1, d * 1.25) * math.pi) * (1 - d * 0.4) + 1.8 * ease(d)) * size
+		pitch = -0.2 * (1 - ease(d * 1.4))
+		roll = 1.75 * (1 - ease(d * 1.5))
 	end
 	local x, z = herd.at.X, herd.at.Z
 	local sea = surfaceAt(x, z, now)
 	local cf = CFrame.new(x, sea + y, z) * CFrame.Angles(0, herd.yaw, 0) * CFrame.Angles(pitch, 0, roll)
-	SeaPose.swim(herd.members[1].rig, cf, dt, if c > 30 then 1.1 elseif c > 18 and c < 24 then 0.75 else 0.35)
+	SeaPose.swim(herd.members[1].rig, cf, dt, if k > -0.4 and k < 0.35 then 1.1 elseif c > 18 and c < 24 then 0.75 else 0.35)
 	local function passed(mark: number): boolean
 		return before < mark and c >= mark
 	end
 	if passed(2.5) or passed(11.5) then
 		SeaSplash.blow((cf * CFrame.new(0, 4.4 * size, -14 * size)).Position, size)
-	elseif passed(33.4) or passed(38.2) then
-		SeaSplash.at(Vector3.new(x, sea, z), 15 * size, 26)
 	elseif passed(21) then
 		SeaSplash.at((cf * CFrame.new(0, 0, 20 * size)).Position * FLAT + Vector3.new(0, sea, 0), 6 * size, 10)
+	elseif passed(LEAP + 0.12) then
+		SeaSplash.big(Vector3.new(x, sea, z), size * 0.62, herd.yaw, 0.6) -- rompe a água
+	elseif passed(LEAP + AIR * 0.9) then -- desaba: toneladas de água para o alto
+		SeaSplash.big(Vector3.new(x, sea, z), size, herd.yaw, 1)
+		local camera = workspace.CurrentCamera
+		local far = if camera then (camera.CFrame.Position - Vector3.new(x, sea, z)).Magnitude else 999
+		if far < 260 and CameraCine.Tremble then
+			CameraCine.Tremble(1.5 * (1 - far / 260), 0.9)
+		end
+	elseif k > 0.05 and k < 0.85 and math.floor(c * 9) ~= math.floor(before * 9) then
+		SeaSplash.drip((cf * CFrame.new(0, 0, (math.floor(c * 9) % 4 - 1.5) * 9 * size)).Position, size, cf.LookVector * 8)
 	end
 end
 

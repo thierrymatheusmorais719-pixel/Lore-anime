@@ -97,7 +97,7 @@ def cloth(corners, group_seams, bulge, rows=18, cols=14, square=False):
         side.T = face.T if s > 0 else [(x, z, y) for x, y, z in face.T]; side.G = list(face.G); m.merge(side)
         for u in group_seams: # costuras do pano
             pts = [at(u, v) + k * s * .06 for v in np.linspace(.01, .99, 14)]
-            m.merge(strip(pts, lambda i, s=s: k * s, .09, .03, "Rope"))
+            m.merge(strip(pts, lambda i, s=s: k * s, .09, .03, "Seam"))
     return m
 
 def cannon(m, x, y, z, side, k=1.0):

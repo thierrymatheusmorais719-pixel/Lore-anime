@@ -1,7 +1,8 @@
 --!strict
 -- VfxOrbe (ModuleScript) — ReplicatedStorage > Modules > VfxOrbe
--- Esfera de energia em camadas, reutilizável por qualquer poder: miolo escuro com energia rodando dentro, estrela de luz no
--- centro, aros finos em órbita, cascas translúcidas, raios em zigue-zague na superfície e lascas pretas em volta.
+-- Esfera de energia reutilizável por qualquer poder. É luz de verdade: miolo de Neon quase branco, massa de energia fervendo,
+-- coroa de chamas, brilho que vaza em volta e uma luz forte que ilumina o cenário enquanto ela existe.
+-- Com Dark = true (Vazio Roxo) o miolo é escuro, com raios em zigue-zague, e a luz sai do centro e da coroa.
 -- Uso: local o = VfxOrbe.new(cf, { Color, Hot, Size, Life, ... }); o.move(cf, escala) a cada quadro; ela some sozinha em Life segundos.
 
 local Vfx = require(script.Parent:WaitForChild("Vfx"))
@@ -19,8 +20,8 @@ export type Look = {
 	Hot: Color3, -- cor clara dos riscos
 	Size: number, -- diâmetro do miolo, em studs
 	Life: number,
-	Orbits: number?, -- aros girando (padrão 3)
-	Shells: number?, -- cascas translúcidas em volta (padrão 1)
+	Dark: boolean?, -- miolo escuro (padrão: miolo de luz)
+	Orbits: number?, -- aros girando (padrão 2)
 	Zigzags: number?, -- raios na superfície (padrão 0)
 	Splinters: number?, -- lascas pretas (padrão 6)
 	Second: Color3?, -- cor de alguns aros
@@ -32,36 +33,21 @@ local STEPS = 15 -- pedaços de cada raio
 function VfxOrbe.new(cf: CFrame, look: Look): Orb
 	local size, life, color, hot = look.Size, look.Life, look.Color, look.Hot
 	local r = size / 2
-	local deep = color:Lerp(BLACK, 0.93)
+	local dark = look.Dark == true
 	local host = kit.anchor(cf, life)
-	-- o miolo é escuro: é o contraste com ele que faz a luz parecer forte
-	local core = kit.solid(Enum.PartType.Ball, Enum.Material.SmoothPlastic, deep, V(0.1, 0.1, 0.1), cf, life)
-	local skin = kit.solid(Enum.PartType.Ball, Enum.Material.ForceField, color, V(0.1, 0.1, 0.1), cf, life)
-	skin.Transparency = 0.6 -- só um brilho na borda: o miolo tem de continuar escuro
-	local shells = {}
-	for i = 1, look.Shells or 1 do
-		local shell = kit.solid(Enum.PartType.Ball, Enum.Material.Neon, color, V(0.1, 0.1, 0.1), cf, life)
-		shell.Transparency = 0.94 + i * 0.01
-		table.insert(shells, shell)
-	end
-	-- `front` está sempre virado para a câmera: os contornos e os raios nunca ficam de lado
+	local core = kit.solid(Enum.PartType.Ball, if dark then Enum.Material.SmoothPlastic else Enum.Material.Neon, if dark then color:Lerp(BLACK, 0.9) else color:Lerp(hot, 0.45), V(0.1, 0.1, 0.1), cf, life)
+	-- `front` está sempre virado para a câmera: o contorno e os raios nunca ficam de lado
 	local front = kit.anchor(cf, life)
-	local FACE = CFrame.Angles(math.rad(90), 0, 0)
-	local rims = { Formas.hoop(front, FACE, r * 1.03, size * 0.022, hot, 0.05, 1) }
-	for i = 1, look.Shells or 1 do
-		table.insert(rims, Formas.hoop(front, FACE, r * (1.12 + i * 0.27), size * 0.016, color:Lerp(hot, 0.4), 0.2 + i * 0.12, 0.5))
+	local rims = {}
+	if dark then
+		table.insert(rims, Formas.hoop(front, CFrame.Angles(math.rad(90), 0, 0), r * 1.02, size * 0.03, hot, 0.05, 1))
 	end
 	-- aros em órbita, cada um no seu eixo
 	local orbits = {}
-	for i = 1, look.Orbits or 3 do
+	for i = 1, look.Orbits or 2 do
 		local ring = kit.anchor(cf, life)
 		local tone = if look.Second and i % 2 == 0 then look.Second else hot
-		table.insert(orbits, { host = ring, hoop = Formas.hoop(ring, CFrame.new(), r * (1.15 + 0.16 * i), size * 0.013, tone, 0.05, 1.5), axis = kit.randomDir(), speed = rand(2.2, 4.5) * (if i % 2 == 0 then -1 else 1), start = CFrame.Angles(rand(0, 6), rand(0, 6), rand(0, 6)) })
-	end
-	-- rede de fios finos colados na superfície: é ela que mostra que a bola gira
-	for i = 1, 4 do
-		local ring = kit.anchor(cf, life)
-		table.insert(orbits, { host = ring, hoop = Formas.hoop(ring, CFrame.new(0, r * (i - 2.5) * 0.36, 0), r * 1.03 * math.sqrt(1 - ((i - 2.5) * 0.36) ^ 2), size * 0.007, color:Lerp(hot, 0.25), 0.3, 0.2), axis = kit.randomDir(), speed = 3, start = CFrame.Angles(0.5, 0, 0.4) })
+		table.insert(orbits, { host = ring, hoop = Formas.hoop(ring, CFrame.new(), r * (1.2 + 0.2 * i), size * 0.011, tone, 0.1, 1.5), axis = kit.randomDir(), speed = rand(2.2, 4.5) * (if i % 2 == 0 then -1 else 1), start = CFrame.Angles(rand(0, 6), rand(0, 6), rand(0, 6)) })
 	end
 	-- raios em zigue-zague correndo de um lado a outro da superfície
 	local bolts = {}
@@ -88,34 +74,42 @@ function VfxOrbe.new(cf: CFrame, look: Look): Orb
 		table.insert(splinters, { a = a, b = b, turn = i })
 	end
 	local center = kit.at(host)
-	-- energia rodando dentro do miolo
-	local inner = kit.emitter(center, TEX.vortex, color, { Rate = 9, Lifetime = NumberRange.new(0.5), Speed = NumberRange.new(0), LockedToPart = true, Size = kit.seq(0, size * 0.98, 1, size * 0.75), RotSpeed = NumberRange.new(-260, 260),
-		Transparency = kit.seq(0, 1, 0.3, 0.6, 1, 1), LightEmission = 1, Brightness = 2.4, ZOffset = r * 1.32 })
-	local flames = kit.emitter(center, TEX.energy, hot, { Rate = 16, Lifetime = NumberRange.new(0.25, 0.5), Speed = NumberRange.new(size * 0.1, size * 0.5), LockedToPart = true, Size = kit.seq(0, size * 0.6, 1, size * 0.25), RotSpeed = NumberRange.new(-220, 220),
-		Transparency = kit.seq(0, 0.4, 1, 1), Brightness = 4, ZOffset = r * 1.36 })
-	-- estrela do centro
-	local star = kit.emitter(center, TEX.star, WHITE, { Rate = 22, Lifetime = NumberRange.new(0.09, 0.16), Speed = NumberRange.new(0), LockedToPart = true, Rotation = NumberRange.new(-12, 12), Size = kit.seq(0, size * 0.7, 0.5, size * 1.15, 1, size * 0.6),
-		Transparency = kit.seq(0, 0.1, 1, 0.3), Brightness = 4, ZOffset = r * 1.45 })
-	local glare = kit.emitter(center, TEX.glow, hot, { Rate = 14, Lifetime = NumberRange.new(0.2), Speed = NumberRange.new(0), LockedToPart = true, Size = kit.seq(0, size * 0.3, 1, size * 0.38), Transparency = kit.seq(0, 0.15, 1, 0.6), Brightness = 3, ZOffset = r * 1.4 })
-	-- névoa da cor da energia atrás de tudo e pontinhos de luz em volta
-	local mist = kit.emitter(center, TEX.glow, color, { Rate = 12, Lifetime = NumberRange.new(0.35), Speed = NumberRange.new(0), Size = kit.seq(0, size * 1.9, 1, size * 2.4), Transparency = kit.seq(0, 0.6, 1, 1), ZOffset = -r })
-	-- fumaça preta logo atrás da bola, para a luz destacar mesmo contra o céu claro
-	local shade = kit.emitter(center, TEX.glow, BLACK, { Rate = 9, Lifetime = NumberRange.new(0.4), Speed = NumberRange.new(0), Size = kit.seq(0, size * 1.75, 1, size * 1.95), Transparency = kit.seq(0, 0.55, 0.6, 0.45, 1, 1), LightEmission = 0, ZOffset = -r * 0.8 })
-	local specks = kit.emitter(host, TEX.glow, hot, { Rate = 26, Lifetime = NumberRange.new(0.3, 0.8), Speed = NumberRange.new(size * 0.4, size * 1.8), Drag = 2, Size = kit.seq(0, size * 0.045, 0.5, size * 0.06, 1, 0), LightEmission = 1, Brightness = 4,
-		Transparency = kit.seq(0, 0, 0.7, 0.2, 1, 1), ZOffset = 0.5 })
-	kit.light(host, color, size * 7, life)
+	local still = NumberRange.new(0)
+	local lights: { ParticleEmitter } = {}
+	local function glow(texture: string, tint: Color3, props: { [string]: any })
+		props.LightEmission = props.LightEmission or 1
+		table.insert(lights, kit.emitter(center, texture, tint, props))
+	end
+	-- energia fervendo por cima do miolo: chamas que giram, clareiam no centro e escurecem para a borda
+	glow(TEX.vortex, color:Lerp(hot, 0.4), { Rate = 10, Lifetime = NumberRange.new(0.5), Speed = still, LockedToPart = true, Size = kit.seq(0, size * 1.02, 1, size * 0.8), RotSpeed = NumberRange.new(-260, 260),
+		Transparency = kit.seq(0, 1, 0.3, if dark then 0.5 else 0.3, 1, 1), Brightness = 3, ZOffset = r * 1.32 })
+	glow(TEX.energy, hot, { Rate = 26, Lifetime = NumberRange.new(0.22, 0.45), Speed = NumberRange.new(size * 0.1, size * 0.5), LockedToPart = true, Size = kit.seq(0, size * 0.7, 1, size * 0.3), RotSpeed = NumberRange.new(-240, 240),
+		Transparency = kit.seq(0, 0.25, 1, 1), Brightness = 5, ZOffset = r * 1.36 })
+	-- centro: branco que ofusca, com a estrela piscando
+	glow(TEX.glow, WHITE, { Rate = 18, Lifetime = NumberRange.new(0.16), Speed = still, LockedToPart = true, Size = kit.seq(0, size * (if dark then 0.42 else 0.9), 1, size * (if dark then 0.55 else 1.05)), Transparency = kit.seq(0, 0, 1, 0.55), Brightness = 6, ZOffset = r * 1.42 })
+	glow(TEX.star, hot:Lerp(WHITE, 0.6), { Rate = 22, Lifetime = NumberRange.new(0.09, 0.16), Speed = still, LockedToPart = true, Rotation = NumberRange.new(-12, 12), Size = kit.seq(0, size * 1.2, 0.5, size * 2.1, 1, size),
+		Transparency = kit.seq(0, 0.1, 1, 0.4), Brightness = 5, ZOffset = r * 1.45 })
+	-- coroa: línguas de fogo da cor do poder escapando pela borda
+	glow(TEX.energy, color, { Rate = 38, Lifetime = NumberRange.new(0.25, 0.5), Speed = NumberRange.new(size * 0.7, size * 1.9), Drag = 3, Size = kit.seq(0, size * 0.85, 1, size * 0.35), RotSpeed = NumberRange.new(-200, 200),
+		Transparency = kit.seq(0, 0.35, 1, 1), Brightness = 4, ZOffset = -r * 0.4 })
+	-- brilho que vaza no ar: perto e forte, longe e fraco
+	glow(TEX.glow, color, { Rate = 14, Lifetime = NumberRange.new(0.3), Speed = still, Size = kit.seq(0, size * 2, 1, size * 2.4), Transparency = kit.seq(0, 0.25, 1, 0.9), Brightness = 3, ZOffset = -r * 0.6 })
+	glow(TEX.glow, color, { Rate = 8, Lifetime = NumberRange.new(0.45), Speed = still, Size = kit.seq(0, size * 4, 1, size * 4.8), Transparency = kit.seq(0, 1, 0.4, 0.68, 1, 1), Brightness = 2, ZOffset = -r })
+	if dark then -- sombra logo atrás do miolo escuro, para a luz destacar contra o céu claro
+		glow(TEX.glow, BLACK, { Rate = 9, Lifetime = NumberRange.new(0.4), Speed = still, Size = kit.seq(0, size * 1.6, 1, size * 1.8), Transparency = kit.seq(0, 0.6, 0.6, 0.5, 1, 1), LightEmission = 0, ZOffset = -r * 1.1 })
+	end
+	table.insert(lights, kit.emitter(host, TEX.glow, hot, { Rate = 34, Lifetime = NumberRange.new(0.3, 0.8), Speed = NumberRange.new(size * 0.4, size * 2), Drag = 2, Size = kit.seq(0, size * 0.05, 0.5, size * 0.07, 1, 0), LightEmission = 1, Brightness = 6,
+		Transparency = kit.seq(0, 0, 0.7, 0.2, 1, 1), ZOffset = 0.5 }))
+	local lamp = kit.light(host, color, size * 9, life, true)
 
 	local t0, nextSpark = os.clock(), 0
 	local function move(to: CFrame, scale: number)
 		local s, now = math.max(0.02, scale), os.clock()
 		local t = now - t0
 		local pulse = 1 + 0.035 * math.sin(t * 31)
-		host.CFrame, core.CFrame, skin.CFrame = to, to, to
-		core.Size, skin.Size = V(size, size, size) * s, V(size, size, size) * 1.09 * s * pulse
-		for i, shell in ipairs(shells) do
-			local d = size * (1.12 + i * 0.27) * s * (1 + 0.04 * math.sin(t * 19 + i * 2))
-			shell.CFrame, shell.Size = to, V(d, d, d)
-		end
+		host.CFrame, core.CFrame = to, to
+		core.Size = V(size, size, size) * s * (if dark then 1 else 0.74 * pulse)
+		lamp.Brightness = (8.5 + 1.6 * math.sin(t * 37) + 0.9 * math.sin(t * 61)) * math.min(1, s) -- a luz treme como a de um raio
 		local cam = workspace.CurrentCamera
 		local eye = if cam then cam.CFrame.Position else to.Position + V(0, 0, 10)
 		front.CFrame = if (eye - to.Position).Magnitude > 0.1 then CFrame.lookAt(to.Position, eye) else to
@@ -151,7 +145,7 @@ function VfxOrbe.new(cf: CFrame, look: Look): Orb
 			end
 		end
 		local on = scale > 0.25
-		for _, e in ipairs({ inner, flames, star, glare, mist, shade, specks }) do
+		for _, e in ipairs(lights) do
 			e.Enabled = on
 		end
 	end

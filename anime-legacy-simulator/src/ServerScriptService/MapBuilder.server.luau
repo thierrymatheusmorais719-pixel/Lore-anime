@@ -9,7 +9,6 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerScriptService = game:GetService("ServerScriptService")
 local GameConfig = require(ReplicatedStorage:WaitForChild("Modules"):WaitForChild("GameConfig"))
-local Scenery = require(ReplicatedStorage:WaitForChild("Modules"):WaitForChild("Scenery"))
 local Kit = require(ServerScriptService:WaitForChild("MapKit"))
 local Props = require(ServerScriptService:WaitForChild("MapProps"))
 local Wonders = require(ServerScriptService:WaitForChild("MapWonders"))
@@ -694,14 +693,6 @@ for index, island in ipairs(GameConfig.Islands) do
 		Kit.pyramid(deco, "FloatingRock", CF(p) * CFrame.Angles(math.pi, a + math.pi / 4, 0), s * 0.92, s * 1.3, Kit.shade(theme.rock, 0.08), Enum.Material.Rock)
 		Kit.disc(deco, "FloatingGrass", 0.8, s * 2.2, CF(p), theme.ground, theme.groundMat)
 		Kit.bush(deco, p + V(0, 0.8, 0), s * 0.22, theme.ground, nil)
-	end
-
-	-- nuvens fofas em volta da ilha: umas altas, outras longe e baixas
-	local cloudColor = Scenery.Moods[island.Id] and Scenery.Moods[island.Id].Cloud or rgb(255, 255, 255)
-	for i = 1, 7 do
-		local a = i * 0.9 + index * 0.4
-		local far = big + rng:NextNumber(150, 420)
-		Wonders.cloud(deco, center + V(math.cos(a) * far, rng:NextNumber(70, 170), math.sin(a) * far), rng:NextNumber(0.9, 1.9), cloudColor)
 	end
 
 	model.Parent = islandsFolder

@@ -41,7 +41,7 @@ atmosphere.Offset = 0.12
 atmosphere.Color = Color3.fromRGB(255, 214, 190)
 atmosphere.Decay = Color3.fromRGB(120, 100, 170)
 atmosphere.Glare = 0.6
-atmosphere.Haze = 1.6
+atmosphere.Haze = 0.9
 
 local bloom = ensure(Lighting, "BloomEffect", "AnimeBloom") :: BloomEffect
 bloom.Intensity = 0.9
@@ -65,13 +65,19 @@ dof.InFocusRadius = 90
 dof.NearIntensity = 0
 
 --------------------------------------------------------------------------------
--- NUVENS (objeto Clouds dentro do Terrain)
+-- CÉU E NUVENS: nuvens volumétricas do próprio Roblox (objeto Clouds), que andam com o vento, recebem a luz do sol e
+-- ficam cinza quando nubla (Scenery.clouds). Em qualidade gráfica muito baixa o Roblox não desenha nuvens.
 --------------------------------------------------------------------------------
 local terrain = workspace.Terrain
 local clouds = ensure(terrain, "Clouds", "AnimeClouds") :: Clouds
-clouds.Cover = 0.55
-clouds.Density = 0.6
-clouds.Color = Color3.fromRGB(255, 236, 228)
+clouds.Cover = 0.6
+clouds.Density = 0.42
+clouds.Color = Color3.fromRGB(255, 245, 240)
+clouds.Enabled = true
+local dome = ensure(Lighting, "Sky", "AnimeSky") :: Sky
+dome.CelestialBodiesShown = true
+dome.SunAngularSize = 13
+dome.StarCount = 4000
 
 --------------------------------------------------------------------------------
 -- OCEANO: água do Terrain cobrindo a região das ilhas (ondas e reflexo nativos)

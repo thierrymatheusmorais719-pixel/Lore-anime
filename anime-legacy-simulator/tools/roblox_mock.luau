@@ -49,6 +49,12 @@ end
 function V3.Dot(a, b)
 	return a.X * b.X + a.Y * b.Y + a.Z * b.Z
 end
+function V3.Min(a, b)
+	return v3(math.min(a.X, b.X), math.min(a.Y, b.Y), math.min(a.Z, b.Z))
+end
+function V3.Max(a, b)
+	return v3(math.max(a.X, b.X), math.max(a.Y, b.Y), math.max(a.Z, b.Z))
+end
 function V3.Cross(a, b)
 	return v3(a.Y * b.Z - a.Z * b.Y, a.Z * b.X - a.X * b.Z, a.X * b.Y - a.Y * b.X)
 end

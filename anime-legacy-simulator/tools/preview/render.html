@@ -188,7 +188,10 @@ const blend = (m, le) => { m.blending = THREE.CustomBlending; m.blendSrc = THREE
   m.onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader.replace('#include <dithering_fragment>', `gl_FragColor.rgb *= gl_FragColor.a; gl_FragColor.a *= ${(1 - le).toFixed(3)};`); };
   m.customProgramCacheKey = () => 'le' + le.toFixed(3); return m; };
 const cx = new THREE.Vector3(), cy = new THREE.Vector3(), cz = new THREE.Vector3(); camera.updateMatrixWorld(); camera.matrixWorld.extractBasis(cx, cy, cz);
+list.filter(e => e.k === 'light').sort((a, b) => b.br * b.range - a.br * a.range).slice(0, 10).forEach(e => { // luzes reais dos golpes no cenário
+  const l = new THREE.PointLight(new THREE.Color().setRGB(...e.c, THREE.SRGBColorSpace), e.br * e.range * .9, e.range * 1.15, 1.4); l.position.set(...e.p); sc.add(l); });
 for (const e of list) {
+  if (e.k === 'light') continue;
   if (e.k === 'p') {
     const [r, g, b, a] = e.c;
     const mat = new THREE.MeshBasicMaterial({ map: T[e.tex] || tex, transparent: true, opacity: a, depthWrite: false, side: THREE.DoubleSide, fog: false,
