@@ -6,6 +6,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerScriptService = game:GetService("ServerScriptService")
 local Modules = ReplicatedStorage:WaitForChild("Modules")
 local SeaConfig = require(Modules:WaitForChild("SeaConfig"))
+local PousadaConfig = require(Modules:WaitForChild("PousadaConfig"))
 local SeaTerrain = require(Modules:WaitForChild("SeaTerrain"))
 local BoatConfig = require(Modules:WaitForChild("BoatConfig"))
 local GameConfig = require(Modules:WaitForChild("GameConfig"))
@@ -44,6 +45,11 @@ local function siteOf(isle: Isle, deco: Instance): Site
 	end
 	local function reserve(x: number, z: number, r: number)
 		table.insert(taken, { x, z, r })
+	end
+	for _, inn in ipairs(PousadaConfig.Inns) do -- a pousada da ilha fica livre da mata
+		if inn.Place == isle.Id then
+			reserve(inn.At.X, inn.At.Z, PousadaConfig.Clear)
+		end
 	end
 	local function scatter(count: number, radius: number, minT: number, maxT: number, place: (Vector3) -> ())
 		for _ = 1, math.floor(count * K ^ 1.2) do -- ilha maior, mais mato
@@ -133,7 +139,6 @@ STYLE.Bosque = function(s: Site)
 			s.reserve(x1 + (x2 - x1) * i / 8, z1 + (z2 - z1) * i / 8, 9)
 		end
 	end
-	s.reserve(262, 22, 34) -- a Pousada Raízes (PousadaConfig)
 	-- clareira do meio: árvore anciã, pedras de runa em roda e a guardiã
 	Kit.ancientTree(d, s.at(0, 15), leaf)
 	for i = 0, 8 do
@@ -376,7 +381,6 @@ STYLE.Neve = function(s: Site)
 		Kit.house(d, s.face(land.X + p[1], land.Z + p[2], land.X, land.Z + 12), { w = 18, d = 14, floors = if i == 3 then 2 else 1, wall = rgb(150, 112, 82), roof = snow, trim = rgb(226, 234, 250), cloth = rgb(52, 92, 150) })
 		s.reserve(land.X + p[1], land.Z + p[2], 17)
 	end
-	s.reserve(-135, 505, 34) -- a Pousada Neve (PousadaConfig)
 	local lake = Kit.disc(d, "FrozenLake", 0.3, 66, CF(s.at(90 * K, 230 * K) + V(0, 0.3, 0)), rgb(176, 226, 250), M.Ice)
 	lake.Reflectance = 0.2
 	Kit.pagoda(d, s.face(-120 * K, 200 * K, 0, 260 * K), 4, 10, rgb(232, 232, 244), rgb(70, 92, 140), snow, rgb(206, 220, 244), rgb(255, 206, 130))
@@ -400,7 +404,6 @@ STYLE.Neve = function(s: Site)
 end
 
 STYLE.Forte = function(s: Site)
-	s.reserve(-288, -280, 34) -- a Pousada Maré (PousadaConfig)
 	local d, land, isle = s.deco, s.land, s.isle
 	local wall, navy, gold = rgb(222, 222, 228), rgb(44, 70, 124), rgb(236, 186, 70)
 	local cx, cz, h = 55 * K, 45 * K, 84

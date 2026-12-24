@@ -395,7 +395,7 @@ copie o número e cole em `AudioConfig.Proprios`, assim: `SinalMao = "rbxassetid
 ![](preview/40_cidade.png)
 
 Cidade de 588 x 588 studs (cada ilha tem de 240 a 300 de diâmetro), com 16 quadras e ruas de 44 studs. Entre pelo
-**portão dourado** ao lado da chegada da Vila; na praça da cidade há um portão de volta.
+**portão dourado** perto da chegada da Vila, ao lado da pousada; na praça da cidade há um portão de volta.
 
 | Avenida | Carro esportivo | Praça | Mercado |
 |---|---|---|---|
@@ -631,6 +631,11 @@ Sem ninguém na clareira por 10 segundos, ela volta a dormir e recupera a vida. 
 copas, cipós e bandeiras balançarem perto da câmera. Isso acontece só na tela do jogador. No Studio, sem dar Play, você ainda
 vê as copas antigas. Se o Roblox não liberar a criação de malhas (**Experience Settings > Security > Allow Mesh / Image APIs**), as
 copas antigas continuam no lugar.
+
+**Planta da Vila (`World/MapVila.luau`)** — a ilha inicial inteira sai de uma praça redonda com a fonte: **oeste** chegada, portais,
+pousada e mirante; **norte** rua das casas, arrozais, bambuzal e santuário; **sul** feira, laguinho, dojo e rua do porto até o cais;
+**leste** portão da vila e, do lado de fora, os bandidos. Dentro da vila só há árvore plantada em lugar escolhido. Para procurar coisas
+sobrepostas e ver a planta com os nomes: `python tools/preview/planta.py <luau> saida.png`.
 
 A vila inicial ganhou uma praça com fonte no centro, caminho de pedras com musgo, barris, caixotes, lanternas quentes, pétalas
 no vento e cores mais naturais.

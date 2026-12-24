@@ -34,7 +34,7 @@ MapConfig.Maps = {
 		},
 		VehiclesEnabled = true,
 		GateIsland = "Vila",
-		GateOffset = Vector3.new(-71, 0, -22),
+		GateOffset = Vector3.new(-104, 0, -30),
 	},
 } :: { Map }
 

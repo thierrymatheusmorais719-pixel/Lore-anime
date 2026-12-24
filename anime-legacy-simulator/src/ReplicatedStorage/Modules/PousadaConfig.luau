@@ -19,6 +19,7 @@ export type Inn = {
 }
 
 PousadaConfig.Distance = 13 -- studs: até onde dá para falar com o dono
+PousadaConfig.Clear = 36 -- raio em volta da pousada onde a mata sorteada não nasce
 PousadaConfig.Heal = 0.35 -- parte da vida máxima que o descanso devolve
 PousadaConfig.Cooldown = 45 -- segundos entre dois descansos, somando todas as pousadas
 PousadaConfig.Key = Enum.KeyCode.T
@@ -32,7 +33,7 @@ local function look(tone: Color3, idle: number, glance: number, greet: number, h
 end
 
 PousadaConfig.Inns = {
-	{ Place = "Vila", Name = "Lótus", Host = "Mika", Roof = rgb(168, 58, 48), At = V(-66, 0, -74), Turn = -45,
+	{ Place = "Vila", Name = "Lótus", Host = "Mika", Roof = rgb(168, 58, 48), At = V(-62, 0, -46), Turn = -53.4,
 		Tip = "Aperte H para ver as montarias. A baleia é de graça!",
 		Skin = look(rgb(248, 214, 188), 910004836, 910009958, WAVE, 0.93, 0.88, { Head = 123650325173624, Hair = 81688919, Shirt = 6279861907, Pants = 6279912649 }) },
 	{ Place = "Floresta", Name = "Cedro", Host = "Jun", Roof = rgb(24, 106, 82), At = V(-178, 0, -42), Turn = 0,

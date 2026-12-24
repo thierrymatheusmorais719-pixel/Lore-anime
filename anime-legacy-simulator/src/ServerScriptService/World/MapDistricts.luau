@@ -1,7 +1,7 @@
 --!strict
 -- MapDistricts (ModuleScript) — ServerScriptService > World > MapDistricts
 -- Os bairros em volta do centro de cada ilha principal: tudo que fica entre o centro antigo (`core`) e a beira (`big`).
--- O MapBuilder entrega as ferramentas (chão, reserva de lugar, sorteio) e aqui fica só ONDE cada coisa vai.
+-- A Vila Inicial tem a planta dela no MapVila. O MapBuilder entrega as ferramentas (chão, reserva de lugar, sorteio) e aqui fica só ONDE cada coisa vai.
 -- O tamanho de cada ilha está em GameConfig.Islands (campo Radius).
 
 local ServerScriptService = game:GetService("ServerScriptService")
@@ -166,147 +166,7 @@ local function paddy(land: Land, x: number, z: number, w: number, d: number)
 	land.reserve(x, z, math.max(w, d) * 0.62)
 end
 
---------------------------------------------------------------------------------
--- VILA: porto, arrozais, colina do santuário, bosque de bambu, lago e dois acampamentos de bandidos
---------------------------------------------------------------------------------
 local BUILD: { [string]: (Land, { { x: number, z: number, r: number } }) -> () } = {}
-
-BUILD.Vila = function(land, taken)
-	local d = land.deco
-	local leaf, bark = rgb(98, 176, 78), rgb(98, 66, 58)
-	local pinks = { rgb(244, 164, 190), rgb(248, 188, 208), rgb(232, 142, 174) }
-	local blue, red, green, cream = rgb(66, 92, 140), rgb(176, 66, 58), rgb(70, 120, 104), rgb(246, 234, 210)
-	local cloths = { red, blue, green }
-
-	-- rua do porto: do cais até o centro, com casas dos dois lados
-	local ux, uz = math.cos(land.dock), math.sin(land.dock)
-	road(land, ux * (land.big - 6), uz * (land.big - 6), ux * 122, uz * 122, 16, true)
-	for i = 0, 3 do
-		for side = -1, 1, 2 do
-			local along = 158 + i * 42
-			local x, z = ux * along - uz * side * 29, uz * along + ux * side * 29
-			local tone = cloths[(i + (if side > 0 then 1 else 0)) % 3 + 1]
-			local door = face(land, x, z, ux * along, uz * along)
-			Kit.house(d, door, { w = 19 + (i % 2) * 3, d = 15, floors = if (i + side) % 2 == 0 then 2 else 1, wall = cream, roof = tone, trim = rgb(236, 226, 206), cloth = tone })
-			Props.pot(d, (door * CF(6.8, 0, -19.5)).Position, 0.9, rgb(96, 118, 160), leaf, pinks[1])
-			land.reserve(x, z, 22)
-		end
-		if i < 3 then
-			local along = 179 + i * 42
-			local a, b = at(land, ux * along - uz * 10.5, uz * along + ux * 10.5), at(land, ux * along + uz * 10.5, uz * along - ux * 10.5)
-			Props.lanternString(d, a, b, 14, { rgb(255, 160, 88), rgb(255, 206, 132), rgb(255, 184, 108) })
-			Kit.stall(d, face(land, ux * along - uz * 17, uz * along + ux * 17, ux * along, uz * along), cloths[i + 1])
-			land.reserve(ux * along - uz * 17, uz * along + ux * 17, 8)
-		end
-	end
-	for i = 0, 5 do
-		Props.barrel(d, CF(at(land, ux * 322 + uz * (14 + i % 3 * 4), uz * 322 - ux * 14 - (i // 3) * 4)), 1.1)
-	end
-	land.reserve(ux * 322 + uz * 18, uz * 322 - 4, 10)
-
-	-- estrada do oeste até o mirante do torii do mar
-	road(land, -118, 0, -land.big + 22, 0, 14, true)
-	Kit.torii(d, CF(at(land, -land.big + 40, 0)) * CFrame.Angles(0, math.rad(90), 0), rgb(212, 58, 46))
-	for side = -1, 1, 2 do
-		Props.bench(d, face(land, -land.big + 22, side * 14, -land.big - 40, side * 6))
-		Wonders.foxGuardian(d, face(land, -land.big + 44, side * 18, -land.big, side * 10), 1.3, rgb(255, 190, 120))
-		land.reserve(-land.big + 40, side * 16, 12)
-	end
-
-	-- colina do santuário (nordeste): escadaria de torii até o topo
-	local hx, hz = 158, -186
-	hill(land, hx, hz, 110, 24)
-	for i = 0, 6 do
-		local t = i / 6
-		local x, z = hx - 72 + 58 * t, hz + 80 - 64 * t
-		Kit.torii(d, face(land, x, z, hx, hz), if i % 2 == 0 then rgb(212, 58, 46) else rgb(196, 48, 40))
-		land.reserve(x, z, 13)
-	end
-	Kit.pagoda(d, face(land, hx + 4, hz - 6, hx - 60, hz + 60), 4, 11, cream, red, rgb(58, 62, 84), rgb(222, 180, 84), rgb(255, 214, 140))
-	land.reserve(hx, hz, 26)
-	for i = 0, 5 do
-		local a = i * 1.05 + 0.3
-		local p = at(land, hx + math.cos(a) * 40, hz + math.sin(a) * 40)
-		if i ~= 2 then
-			Kit.tree(d, p - V(0, 0.6, 0), 1.5, pinks[i % 3 + 1], bark, rgb(255, 190, 215))
-			land.reserve(hx + math.cos(a) * 40, hz + math.sin(a) * 40, 9)
-		end
-	end
-
-	-- arrozais (norte) com casas de fazenda
-	for col = 0, 3 do
-		for row = 0, 2 do
-			if (col ~= 3 or row ~= 0) then
-				paddy(land, -92 + col * 40, -176 - row * 32, 35, 26)
-			end
-		end
-	end
-	Kit.house(d, face(land, -132, -196, -70, -196), { w = 22, d = 15, floors = 1, wall = cream, roof = rgb(126, 98, 62), trim = rgb(196, 170, 120), cloth = green })
-	Kit.house(d, face(land, -20, -292, -20, -240), { w = 20, d = 14, floors = 2, wall = cream, roof = rgb(126, 98, 62), trim = rgb(196, 170, 120), cloth = blue })
-	land.reserve(-132, -196, 17)
-	land.reserve(-20, -292, 17)
-	Props.cart(d, face(land, -118, -160, -80, -140))
-	Props.garden(d, face(land, -62, -290, -40, -250))
-	Props.well(d, face(land, -46, -142, 0, 0), rgb(120, 78, 60))
-	land.reserve(-118, -160, 7)
-	land.reserve(-62, -290, 12)
-	land.reserve(-46, -142, 7)
-
-	-- bosque de bambu com pagode pequeno e jardim zen (noroeste)
-	Kit.pagoda(d, face(land, -238, -128, -180, -90), 3, 9, cream, red, green, rgb(222, 180, 84), rgb(255, 214, 140))
-	Props.zenGarden(d, face(land, -206, -100, -170, -80), leaf)
-	land.reserve(-238, -128, 20)
-	land.reserve(-206, -100, 17)
-	for i = 0, 25 do
-		local a, r = i * 2.4, 26 + i * 1.7
-		local x, z = -232 + math.cos(a) * r, -118 + math.sin(a) * r * 0.8
-		if math.sqrt(x * x + z * z) < land.big - 14 and free(land, taken, x, z, 4) then
-			Kit.bamboo(d, at(land, x, z))
-			land.reserve(x, z, 4)
-		end
-	end
-
-	-- acampamentos dos bandidos: leste (grande) e sudeste
-	road(land, 122, 0, 196, 0, 13, false)
-	camp(land, 246, 6, 44, 7, rgb(120, 34, 34))
-	Kit.watchtower(d, face(land, 286, -48, 200, 0), rgb(120, 34, 34))
-	land.reserve(286, -48, 11)
-	camp(land, 196, 190, 38, 6, rgb(70, 52, 44))
-	Kit.watchtower(d, face(land, 152, 222, 60, 120), rgb(70, 52, 44))
-	land.reserve(152, 222, 11)
-
-	-- morros verdes
-	hill(land, -262, 96, 60, 13)
-	hill(land, 96, 246, 66, 12)
-	hill(land, 262, 104, 58, 12)
-	for _, p in ipairs({ { -262, 96 }, { 96, 246 }, { 262, 104 } }) do
-		Kit.tree(d, at(land, p[1], p[2]) - V(0, 0.5, 0), 1.9, pinks[1], bark, rgb(255, 190, 215))
-		land.reserve(p[1], p[2], 13)
-	end
-	scatter(land, taken, 34, 8, function(p)
-		Kit.tree(d, p, rng:NextNumber(1, 1.5), pinks[rng:NextInteger(1, 3)], bark, rgb(255, 190, 215))
-		Props.litter(d, p, pinks[1], 8)
-	end)
-	scatter(land, taken, 46, 7, function(p)
-		Kit.tree(d, p, rng:NextNumber(1, 1.6), Kit.shade(leaf, rng:NextNumber(-0.1, 0.1)), rgb(112, 78, 50))
-	end)
-	scatter(land, taken, 40, 3, function(p)
-		Kit.bush(d, p, rng:NextNumber(0.9, 1.5), leaf, pinks[rng:NextInteger(1, 3)])
-	end)
-	scatter(land, taken, 18, 4, function(p)
-		Kit.boulder(d, p, rng:NextNumber(0.8, 1.7), land.rock, leaf)
-	end)
-	scatter(land, taken, 120, 1, function(p)
-		Kit.tuft(d, p, 1.1, Kit.shade(land.ground, 0.1))
-	end)
-	scatter(land, taken, 80, 1.5, function(p)
-		Wonders.tallGrass(d, p, 1.1, Kit.shade(land.ground, 0.04))
-	end)
-	local petals = { rgb(255, 255, 250), rgb(255, 210, 90), rgb(255, 150, 190), rgb(170, 150, 255) }
-	scatter(land, taken, 70, 1.5, function(p)
-		Kit.flowers(d, p, petals[rng:NextInteger(1, 4)])
-	end)
-end
 
 --------------------------------------------------------------------------------
 -- FLORESTA: vila ninja, segunda árvore anciã, lagoa e mata fechada
@@ -508,6 +368,9 @@ BUILD.Palacio = function(land, taken)
 		Props.litter(d, p, maple[rng:NextInteger(1, 3)], 5)
 	end)
 end
+
+-- ferramentas que a planta da Vila (MapVila) também usa
+Districts.at, Districts.face, Districts.hill, Districts.road, Districts.free, Districts.camp, Districts.paddy = at, face, hill, road, free, camp, paddy
 
 function Districts.build(id: string, land: Land, taken: { { x: number, z: number, r: number } })
 	local build = BUILD[id]

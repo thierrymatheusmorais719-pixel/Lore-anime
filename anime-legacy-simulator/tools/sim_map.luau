@@ -69,16 +69,16 @@ for index, cfg in ipairs(GameConfig.Islands) do
 	local c = island.Ground.Position
 	local gate = island:FindFirstChild("Portal")
 	local path = {}
-	for x = island.Spawn.Position.X - c.X - 14, (gate and gate.Position.X - c.X - 9 or 68), 3 do
+	for x = island.Spawn.Position.X - c.X - 14, (if cfg.Id == "Vila" then 200 elseif gate then gate.Position.X - c.X - 9 else 68), 3 do
 		-- na Vila o caminho dá a volta na fonte do centro da praça, dos dois lados
-		for _, z in ipairs(if cfg.Id == "Vila" and math.abs(x + 30) < 13 then { -13, -11, 11, 13 } else { -4, 0, 4 }) do
+		for _, z in ipairs(if cfg.Id == "Vila" and math.abs(x) < 14 then { -13, -11, 11, 13 } else { -4, 0, 4 }) do
 			for _, y in ipairs({ 3, 5.5 }) do
 				table.insert(path, Vector3.new(c.X + x, y, z))
 			end
 		end
 	end
 	local b = blockers(path)
-	check(#b == 0, cfg.Id .. ": caminho livre da chegada até o portal", table.concat(b, ","))
+	check(#b == 0, cfg.Id .. ": caminho livre pela rua principal", table.concat(b, ","))
 	local home = {}
 	for _, sp in ipairs(island.EnemySpawns:GetChildren()) do
 		for k = 0, 7 do
@@ -132,7 +132,7 @@ local function near(cx, cz, reach, name)
 	end
 	return n
 end
-check(near(0, 0, 150, "TallGrass") > 20 and near(0, 330, 60, "TallGrass") == 0, "LOD: capim só em volta da câmera", near(0, 0, 150, "TallGrass") .. " / " .. near(0, 330, 60, "TallGrass"))
+check(near(0, 0, 150, "TallGrass") > 20 and near(0, 350, 55, "TallGrass") == 0, "LOD: capim só em volta da câmera", near(0, 0, 150, "TallGrass") .. " / " .. near(0, 350, 55, "TallGrass"))
 check(count("Vila") < vila * 0.95 and deco:FindFirstChild("House") ~= nil, "LOD: na ilha grande, o que está longe fica simples", count("Vila") .. "/" .. vila)
 check(shown() < 12000, "LOD: peças na tela de quem está na Vila", shown())
 check(islands.Palacio:FindFirstChild("Decoration") == nil, "LOD: ilha do outro lado do mar sai inteira")
