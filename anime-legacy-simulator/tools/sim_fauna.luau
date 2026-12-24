@@ -163,7 +163,7 @@ local function hitKraken()
 	SIM.run(0.5)
 	local before = kraken:GetAttribute("Life")
 	RS.Remotes.AttackRequest.OnServerEvent:Fire(p, kraken)
-	SIM.run(0.05)
+	SIM.run(0.2) -- o dano sai quando o punho chega
 	return before - kraken:GetAttribute("Life")
 end
 do

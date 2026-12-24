@@ -32,7 +32,6 @@ def golfinho():
     cut(m, lambda P: np.maximum(P[:, 2] - np.interp(P[:, 1], [-7.3, -5, -4.3, -3, 0, 3, 5.2, 6], [-.32, -.36, -.42, -.5, -.42, -.06, .1, -.4]) - wave(P), P[:, 1] - 5.6), "white")
     cut(m, lambda P: np.maximum(P[:, 2] - np.interp(P[:, 1], [-7.3, -5.2, -4, -2, 0, 2.5, 5, 6], [-.12, .1, .3, .42, .62, .86, .5, -.2]) - wave(P), P[:, 1] - 5.6), "side", ("base",))
     thin(m, lambda P: P[:, 2] - lip(P[:, 1]), .024, lambda P: P[:, 1] + 4.45, "mouth", "white"); thin(m, lambda P: P[:, 2] - lip(P[:, 1]), .024, lambda P: P[:, 1] + 4.45, "mouth", "side")
-    for s in (-1, 1): thin(m, lambda P: P[:, 2] - .02 - .1 * (P[:, 1] + 3.8), .05, lambda P: np.maximum(np.maximum(-5.1 - P[:, 1], P[:, 1] + 4.05), .2 - s * P[:, 0]), "mark", "side") # risco escuro do bico ao olho
     for s in (-1, 1): eye(m, body, (s * 1.12, -3.75, -.02), (s, -.24, .06), .135, "mark")
     wing = [(-.35, -.75), (.9, -.55), (2.1, .3), (2.85, 1.35), (2.45, 1.5), (1.5, .95), (.7, .7), (-.35, .7)]; root = V(1.02, -2.1, -.82); U, W = V(.86, .28, -.46), V(0, 1, 0)
     a = part(lambda p: fin(p, smooth_poly(wing, 3), root, U, W, .2, .7, .01, rim=.3), (.3, -3.3, -2.8), (4.2, .7, 0), .05, 420)

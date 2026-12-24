@@ -1,4 +1,4 @@
-"""Animais do mar: tubarão, polvo, baleia, peixe-palhaço, peixe-cirurgião e tartaruga.
+"""Animais do mar: tubarão, polvo, peixe-palhaço, peixe-cirurgião e tartaruga.
 
 Uso: python bichos.py pasta_saida Nome [foto.png]     Frente em -Y. O corpo sai fatiado em vértebras (Body, S2, S3...):
 cada peça nasce com a junta na origem e sabe em qual outra está presa.
@@ -42,7 +42,7 @@ def mirror(f): g = Mesh(); g.P = [p * V(-1, 1, 1) for p in f.P]; g.N = [n * V(-1
 def light(k=.86, up=.24): return lambda p, n, g: k + up * max(0, n[2]) - .06 * max(0, -n[2])
 
 # ================================================================ TUBARÃO-BRANCO (30 studs)
-def tubarao():
+def tubarao(dorsal=None, tail=None):
     ZM = -.75; HINGE = (0, -8.1, -1.15) # altura da boca, dobradiça da mandíbula
     def torso(p):
         y = p[:, 1]
@@ -56,10 +56,10 @@ def tubarao():
     GILLS = [(-7.15 + i * .5, 1.45 - i * .06) for i in range(5)]
     def body(p):
         d = torso(p); x = np.abs(p[:, 0]); d = d - .1 * np.exp(-((x - 1.35) / .55) ** 2 - ((p[:, 1] + 12) / 1.1) ** 2 - ((p[:, 2] - 1.15) / .3) ** 2) # sobrancelha
-        d = smin(d, fin(p, smooth_poly([(-3.4, -1), (2.9, -1), (1.5, 1.2), (1.15, 2.6), (1.6, 4.3), (2.5, 6), (1.9, 6.5), (-.1, 4.7)], 3), (0, -1.4, 2.6), (0, 1, 0), (0, 0, 1), .36, 1.3, rim=.3), .6)
+        d = smin(d, fin(p, smooth_poly(dorsal or [(-3.4, -1), (2.9, -1), (1.5, 1.2), (1.15, 2.6), (1.6, 4.3), (2.5, 6), (1.9, 6.5), (-.1, 4.7)], 3), (0, -1.4, 2.6), (0, 1, 0), (0, 0, 1), .36, 1.3, rim=.3), .6)
         d = smin(d, fin(p, smooth_poly([(-.8, -.4), (.8, -.4), (.55, .4), (1.1, 1.15), (.4, 1.15)], 2), (0, 8.4, 1.6), (0, 1, 0), (0, 0, 1), .16, .5, rim=.35), .3)
         d = smin(d, ellipsoid(p, (0, 12.4, .55), (1.12, 2, .24)), .4) # quilha
-        d = smin(d, fin(p, smooth_poly([(-1.4, 0), (.4, 2.1), (3.2, 7), (4.2, 7.5), (4, 6.6), (3.55, 6.1), (3.3, 5), (2.2, 2), (1.5, -.1), (2.1, -2.9), (2.8, -5.1), (1.7, -4.7), (0, -2.1)], 3), (0, 13.4, .55), (0, 1, 0), (0, 0, 1), .38, 1.1, rim=.3), .5)
+        d = smin(d, fin(p, smooth_poly(tail or [(-1.4, 0), (.4, 2.1), (3.2, 7), (4.2, 7.5), (4, 6.6), (3.55, 6.1), (3.3, 5), (2.2, 2), (1.5, -.1), (2.1, -2.9), (2.8, -5.1), (1.7, -4.7), (0, -2.1)], 3), (0, 13.4, .55), (0, 1, 0), (0, 0, 1), .38, 1.1, rim=.3), .5)
         for s in (-1, 1): d = smin(d, fin(p, smooth_poly([(-.3, -.8), (1.6, .2), (1.9, 1.5), (1, .95), (-.3, .9)], 2), (s * .9, 5.2, -1.2), (s * .72, .2, -.7), (0, 1, 0), .18, .6, rim=.35), .3)
         for y, h in GILLS: # guelras escavadas
             d = d + .15 * np.exp(-((p[:, 1] - y - .1 * (p[:, 2] - .3) ** 2) / .12) ** 2) * np.clip((h - np.abs(p[:, 2] - .1)) / .3, 0, 1) * (x > 1.4) * (x < 3.4)
@@ -67,7 +67,7 @@ def tubarao():
         d = smax(d, -(np.sqrt((x - .78) ** 2 * .6 + (p[:, 1] + 13.75) ** 2 + (p[:, 2] + .12) ** 2) - .15), .08) # narinas
         d = smax(d, -under(p), .14); d = smax(d, -roof(p), .1)
         return d
-    m = part(body, (-3.7, -15.8, -5.8), (3.7, 18.6, 9.4), .115, 9500, .34)
+    m = part(body, (-3.7, -15.8, -5.8), (3.7, 18.6, 11.4), .125, 7000, .5)
     line = lambda P: P[:, 2] + .55 + (.1 * np.sin(P[:, 1] * 1.3) + .07 * np.sin(P[:, 1] * 2.9 + 1)) * np.clip((P[:, 1] + 12.8) / 1.5, 0, 1) - np.interp(P[:, 1], [-15.2, -14.4, -12.6, -11, -8, 0, 7, 12], [.5, .5, .45, .45, .1, -.6, -.55, .2])
     cut(m, lambda P: line(P) + 9 * np.clip((P[:, 1] - 12) / 2, 0, 1), "white")
     cut(m, lambda P: np.minimum(roof(P, .05), np.maximum(np.maximum(np.abs(P[:, 1] + 7.95) - .3, P[:, 2] - ZM + .06), torso(P) + .12)), "gum")
@@ -167,68 +167,6 @@ def polvo():
     ac = {**c, "base": c["arm"]}; top = lambda p, n, g: .84 + .26 * max(0, n[2]) if g != "cup" else 1
     CUTS = [6.15, 7.5, 8.8, 10]
     return chain(m, CUTS, .3, c, shade, lambda z: (0, .55 + (z - 6.15) * .33, z), axis=2, whole=1.5) + [("Arm", seg(7), ac, top), ("Tip", seg(6, True), ac, top)], (-17, -37, 15), {"Arm": pose, "Tip": tips}
-
-# ================================================================ BALEIA-JUBARTE (58 studs)
-def baleia():
-    def body0(p):
-        y = p[:, 1]; w = smooth(y, [-28, -27.4, -26, -21, -13, -5, 3, 10, 17, 22, 25], [.7, 1.6, 2.7, 4.4, 5.4, 5.6, 4.8, 3.3, 1.9, 1.15, .9]); top = smooth(y, [-28, -25, -18, -6, 4, 14, 24], [.4, 1.3, 2.9, 4.3, 3.9, 2.8, 1.5]); bot = smooth(y, [-28, -26, -20, -12, -4, 5, 14, 24], [-1, -2.5, -4.9, -6, -5.2, -3, -.9, .15])
-        c, h = (top + bot) / 2, (top - bot) / 2; return smax((np.hypot(p[:, 0] / w, (p[:, 2] - c) / h) - 1) * np.minimum(w, h) * .8, np.abs(y + 1.4) - 26.2, 1)
-    lip = lambda P: np.interp(P[:, 1], [-28, -24, -18, -14.5, -12.4, -11], [.3, .55, 1.15, .7, -.7, -1.5])
-    GR = np.linspace(-3.8, 3.8, 11); spread = lambda P: np.interp(P[:, 1], [-27, -20, -8, 2], [.42, .85, 1, .75])
-    def body(p):
-        d = body0(p); x = np.abs(p[:, 0]); d = smin(d, fin(p, smooth_poly([(-2.6, -.6), (1.9, -.6), (2.2, 1.8), (1.3, 1.9)], 2), (0, 7.4, 3.4), (0, 1, 0), (0, 0, 1), .45, 1), .8)
-        d = d + .24 * np.exp(-((p[:, 2] - lip(p)) / .17) ** 2) * np.clip((-11.2 - p[:, 1]) / 1.4, 0, 1) - .16 * np.exp(-((p[:, 2] - lip(p) + .55) / .3) ** 2) * np.clip((-11.5 - p[:, 1]) / 2, 0, 1) # boca e lábio de baixo
-        for s in (-1, 1):
-            d = smin(d, ellipsoid(p, (s * 4.95, -12.6, -.35), (.8, 1.25, .95)), .5); d = smax(d, -ellipsoid(p, (s * 5.95, -12.8, -.35), (.5, .62, .42)), .16)
-            d = smin(d, cone(p, (s * .42, -15.2, 3.35), (s * .62, -13.4, 3.7), .3, .42), .4) # respiro
-            d = smax(d, -ellipsoid(p, (s * .34, -14.1, 4.02), (.12, .62, .3), (0, 0, -s * 12)), .1)
-        d = d - .22 * np.exp(-(x / .3) ** 2) * (p[:, 2] > 1) * np.clip((-15.5 - p[:, 1]) / 2, 0, 1) # quilha da cabeça
-        for y, k in ((10.2, .3), (11.8, .26), (13.4, .2)): d = smin(d, ellipsoid(p, (0, y, np.interp(y, [4, 14], [3.9, 2.8]) + .05), (.35, .62, k + .1)), .5) # nós depois da barbatana
-        for s in (-1, 1): d = smin(d, fin(p, smooth_poly([(-1, -1.6), (3, -.9), (7.4, 1.2), (10.8, 4.7), (9.9, 5.4), (8.4, 4.5), (7.2, 4.7), (6, 4.2), (4.8, 4.8), (3.4, 4.5), (2.2, 5), (.9, 4.1), (.1, 2.9), (-.8, 3)], 3), (0, 23.2, .85), (s, 0, .06), (0, 1, 0), .5, 1.6, .006, rim=.3), .7)
-        return d
-    m = part(body, (-12, -28.6, -7.4), (12, 30, 7), .19, 7600, 1.0)
-    line = lambda P: np.where(P[:, 1] < -11.8, P[:, 2] - lip(P), P[:, 2] + 1.6 + .5 * np.sin(P[:, 1] * 1.1) + .18 * np.sin(P[:, 1] * 3.1) + .15 * (P[:, 1] + 11.8))
-    cut(m, lambda P: line(P) + 9 * np.clip((P[:, 1] - 16) / 3, 0, 1), "white")
-    cut(m, lambda P: np.where(P[:, 1] > 21, np.maximum(P[:, 2] - .8 - .006 * P[:, 0] ** 2 - .06 * np.abs(P[:, 0]), np.maximum(1.5 + .5 * np.sin(P[:, 1] * 2) - np.abs(P[:, 0]), P[:, 1] - 26.9 + .5 * np.sin(P[:, 0] * 1.6) - .14 * np.abs(P[:, 0]))), 9), "white", ("base",)) # manchas brancas por baixo da cauda
-    cut(m, lambda P: np.maximum(np.maximum(P[:, 2] + 1.95 + .3 * np.sin(P[:, 1] * .9), -25.8 - P[:, 1]), P[:, 1] - 1.6 + .25 * np.abs(P[:, 0])), "_z", ("white",))
-    for x in GR: # sulcos da garganta: fundo escuro com a borda clara
-        stripe(m, lambda P: P[:, 0] - x * spread(P), .1, "groove", "_z")
-    m.G = ["white" if g == "_z" else g for g in m.G]
-    rng = np.random.default_rng(4)
-    for x0, zs, n in ((0, 1, 7), (1.1, 1, 8), (2.3, 1, 8), (3.3, 1, 6)): # calombos em fileiras na cabeça
-        for s in ((-1, 1) if x0 else (1,)):
-            for y in np.linspace(-26.4, -16.6, n):
-                t = (y + 28) / 12; q = snap(body, V(s * x0 * (.45 + .6 * t) + rng.uniform(-.1, .1), y + rng.uniform(-.35, .35), 3.4)); r = rng.uniform(.24, .4)
-                if q[2] > lip(q[None])[0] + .5: m.merge(pill(q, (r * 2.1, r * 2.1, r * 1.7), "bump", 2, (9, 6)))
-    for i in range(34): # queixo e lábio com calombos e cracas
-        s = 1 if i % 2 else -1; y = rng.uniform(-27.4, -17) if i > 11 else rng.uniform(-27.6, -25.4); q = V(s * 5, y, 0); q[2] = lip(q[None])[0] - rng.uniform(.6, 1.7); q = snap(body, q); n = grad(body, q); r = rng.uniform(.2, .36)
-        if i % 3 == 0: ring(m, q, n, [(-.1, r * 1.35, "shell"), (r * .8, r * .85, "shell"), (r * .85, r * .5, "hole"), (r * .3, r * .3, "hole"), (r * .3, .001, "hole")], 9)
-        else: m.merge(pill(q, (r * 2,) * 3, "white", 2, (9, 6)))
-    for s in (-1, 1):
-        eyeball(m, (s * 5.5, -12.8, -.38), (s, -.12, 0), .36, .8, .55, .8); ring(m, (s * 5.42, -12.8, -.38), (s, -.12, 0), [(0, .66, "lid"), (.2, .5, "lid"), (.24, .4, "lid"), (.1, .34, "lid")], 16)
-    def scars(mesh, spots):
-        for y, z, a, n in spots:
-            ca, sa = math.cos(a), math.sin(a); thin(mesh, lambda P: (P[:, 2] - z) * ca - (P[:, 1] - y) * sa, .06, lambda P: np.maximum(np.abs((P[:, 1] - y) * ca + (P[:, 2] - z) * sa) - n, 1.2 - np.abs(P[:, 0])), "scar", "base")
-    scars(m, [(-6, 1.6, .3, 1.8), (-5, 1.1, .3, 1.4), (1.5, 1.7, -.4, 1.5), (5, .9, .2, 1.2), (-9, 2.6, -.2, 1), (13, 1.6, .2, 1.1), (15, 1.2, -.3, .8)])
-    def flip(p): # nadadeira peitoral comprida, com calombos na borda da frente
-        edge = [(-.8, -1.7), (1.4, -2.1), (2.4, -1.8), (3.6, -2.35), (4.8, -1.9), (6, -2.2), (7.2, -1.65), (8.6, -2.0), (9.8, -1.45), (11.2, -1.55), (12.4, -.75), (13.8, -.5), (14.8, .7), (16, 1.6), (16.6, 3.1), (15, 3.25), (13, 2.75), (11, 2.85), (9, 2.45), (6, 2.6), (-.8, 2)]
-        return fin(p, smooth_poly(edge, 2), (0, 0, 0), (1, 0, 0), (0, 1, 0), .55, 1.6, -.004, rim=.3)
-    fl = part(flip, (-1.6, -3, -2.4), (17.6, 4.2, 1.2), .15, 1900, .5); front = lambda P: P[:, 1] + 1.3 - .0125 * np.maximum(P[:, 0] - 5, 0) ** 2 + .22 * np.sin(P[:, 0] * 2.1) + .1 * np.sin(P[:, 0] * 4.7)
-    cut(fl, lambda P: np.minimum(P[:, 2] + .1 + .004 * P[:, 0] ** 2, front(P)), "white"); rng2 = np.random.default_rng(8)
-    for q in ((4.1, .6), (7.6, 1.4), (9.2, .2), (12, 1.6)): cut(fl, lambda P: np.maximum(np.hypot(P[:, 0] - q[0], (P[:, 1] - q[1]) * 1.6) - .34, -.2 - P[:, 2] - .004 * P[:, 0] ** 2), "scar", ("base",))
-    for x in (3.6, 6, 8.6, 11.2, 13.6): # cracas na borda
-        y = min((y for y in np.arange(-3, 1, .05) if flip(V(x, y, -.004 * x * x)[None])[0] < 0), default=0); ring(fl, (x, y, -.004 * x * x), (0, -1, .1), [(-.12, .3, "shell"), (.16, .2, "shell"), (.17, .11, "hole"), (.06, .001, "hole")], 8)
-    fr = mirror(fl)
-    c = {"base": (36, 62, 112), "bump": (46, 74, 126), "scar": (84, 110, 156), "white": (226, 231, 236), "groove": (132, 146, 166), "shell": (214, 206, 186), "hole": (104, 98, 94), "lid": (28, 46, 84), "rim": (24, 22, 26), "iris": (104, 70, 44), "pupil": (10, 9, 12), "glint": (255, 255, 255)}; at = (4.6, -9.6, -2.6)
-    def shade(p, n, g):
-        if g in ("base", "bump", "scar"): return .8 + .34 * max(0, n[2]) + .07 * noise(p, .5) + .05 * noise(p, 1.7)
-        if g == "white": return .86 + .16 * max(0, n[2] + .3) + .05 * noise(p, .9)
-        return 1
-    CUTS = [-11.5, -7.5, -3.5, .5, 4.2, 7.8, 11.2, 14.4, 17.4, 20.2, 22.6, 24.8]; out = chain(m, CUTS, .75, c, shade, lambda y: (0, y, float(np.interp(y, [-12, 0, 14, 24], [-.9, 0, .9, .85]))), whole=3.2)
-    for side, f, k in (("L", fl, 1), ("R", fr, -1)): # nadadeira em cinco gomos
-        cuts = [3.2, 6.2, 9.2, 12.2]; f = move(f, (-k * at[0], -at[1], -at[2])); flip = slices(f if k > 0 else mirror(f), [q + at[0] for q in cuts], .5, 0, 1); last = "Body"
-        for i, g in enumerate(flip): n = "Fin%s%d" % (side, i + 1); x = at[0] + ([0] + cuts)[i]; out.append(link(n, g if k > 0 else mirror(g), c, shade, (k * x, at[1], at[2]), last)); last = n
-    return out, (-46, -64, -14)
 
 # ================================================================ PEIXES
 def swimmer(m, c, shade, cuts, side, wing): # peixe: corpo em vértebras e as duas nadadeiras que abanam
@@ -352,7 +290,7 @@ def tartaruga():
                 out.append(link(n, g if k > 0 else mirror(g), col, shade, (k * (at[0] + x), at[1] + (0 if i == 0 else .22 * x if name == "Fin" else 0), at[2]), last)); last = n
     return out, (-13, -17, 9)
 
-ALL = {"Tubarao": tubarao, "Polvo": polvo, "Baleia": baleia, "Palhaco": palhaco, "Cirurgiao": cirurgiao, "Tartaruga": tartaruga}
+ALL = {"Tubarao": tubarao, "Polvo": polvo, "Palhaco": palhaco, "Cirurgiao": cirurgiao, "Tartaruga": tartaruga}
 if __name__ == "__main__":
     reset(); name = sys.argv[2]; pieces, cam, *arms = ALL[name](); arms = arms[0] if arms else {}
     export(name, pieces, sys.argv[1], "Modelo original do jogo")

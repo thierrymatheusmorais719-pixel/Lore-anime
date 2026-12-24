@@ -1,0 +1,30 @@
+<!doctype html><meta charset="utf-8"><style>body{margin:0;overflow:hidden;background:#123}canvas{display:block}div{position:absolute;color:#fff;font:700 20px sans-serif;text-shadow:0 1px 4px #000a}</style>
+<script type="importmap">{"imports":{"three":"/three/build/three.module.js"}}</script>
+<script type="module">
+import * as THREE from 'three';
+const W = 1280, H = 720, page = new URLSearchParams(location.search).get('p');
+const [cast, sea] = await Promise.all([fetch(`p${page}.json`).then(r => r.json()), fetch('sea.json').then(r => r.json())]);
+const gl = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); gl.setSize(W, H); gl.toneMapping = THREE.ACESFilmicToneMapping; gl.toneMappingExposure = 1.05; gl.shadowMap.enabled = true; gl.shadowMap.type = THREE.PCFSoftShadowMap; gl.setScissorTest(true); document.body.appendChild(gl.domElement);
+const NAMES = { Tubarao: 'Tubarão', TubaraoBranco: 'Tubarão-branco', Palhaco: 'Peixe-palhaço', Dragao: 'Dragão', Baleia: 'Baleia', Tartaruga: 'Tartaruga' };
+const geos = {};
+function geo(key, z) { // mesmo formato que o módulo SeaMesh lê
+  if (geos[key]) return geos[key];
+  const v = new DataView(Uint8Array.from(atob(sea[key]), c => c.charCodeAt(0)).buffer), n = v.getUint16(0, true), f = v.getUint16(2, true), P = [], N = [], C = [], I = []; let at = 4;
+  for (let i = 0; i < n; i++, at += 12) { for (let k = 0; k < 3; k++) { P.push((v.getUint16(at + k * 2, true) / 65535 - .5) * z[k]); N.push(v.getInt8(at + 6 + k) / 127); C.push(((v.getUint8(at + 9 + k) / 255 + .055) / 1.055) ** 2.4); } }
+  for (let i = 0; i < f * 3; i++, at += 2) I.push(v.getUint16(at, true));
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); g.setIndex(I); return geos[key] = g;
+}
+const views = cast.map((c, i) => {
+  const scene = new THREE.Scene(), E = new THREE.Vector3(...c.eye), D = new THREE.Vector3(...c.cam), far = D.length();
+  scene.background = new THREE.Color(c.land ? 0x7fa88a : 0x2f7fae); scene.fog = new THREE.Fog(scene.background, far * 1.5, far * 5);
+  scene.add(new THREE.HemisphereLight(0xe4f2ff, c.land ? 0x6a7a52 : 0x24587c, 2.1)); const sun = new THREE.DirectionalLight(0xfff2dc, 2.6); sun.position.copy(E).add(new THREE.Vector3(.5, 1.1, -.7).multiplyScalar(far * 2)); sun.target.position.copy(E); sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024); const s = sun.shadow.camera; s.left = s.bottom = -far; s.right = s.top = far; s.far = far * 5; sun.shadow.normalBias = far * .002; sun.shadow.bias = -.0005; scene.add(sun, sun.target);
+  const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .5 }), meshes = c.parts.map(([key, ...z]) => { const m = new THREE.Mesh(geo(key, z), mat); m.matrixAutoUpdate = false; m.castShadow = m.receiveShadow = true; m.frustumCulled = false; scene.add(m); return m; });
+  const cam = new THREE.PerspectiveCamera(34, W / H, far * .05, far * 20); cam.position.copy(E).add(D); cam.lookAt(E.x * .55, E.y, E.z + (c.land ? 0 : far * .08));
+  const t = document.createElement('div'); t.textContent = NAMES[c.name] || c.name; t.style.left = (i % 2 * W / 2 + 14) + 'px'; t.style.top = ((i >> 1) * H / 2 + 10) + 'px'; document.body.appendChild(t);
+  return { scene, cam, meshes, frames: c.frames };
+});
+window.FRAMES = views[0].frames.length;
+window.show = n => views.forEach((v, i) => { const f = v.frames[n]; v.meshes.forEach((m, k) => { const q = f.slice(k * 12, k * 12 + 12); m.matrix.set(q[3], q[4], q[5], q[0], q[6], q[7], q[8], q[1], q[9], q[10], q[11], q[2], 0, 0, 0, 1); m.matrixWorldNeedsUpdate = true; });
+  const x = i % 2 * W / 2, y = (1 - (i >> 1)) * H / 2; gl.setViewport(x, y, W / 2 - 2, H / 2 - 2); gl.setScissor(x, y, W / 2 - 2, H / 2 - 2); gl.render(v.scene, v.cam); });
+window.show(0); window.READY = true;
+</script>

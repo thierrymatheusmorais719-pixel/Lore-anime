@@ -110,7 +110,7 @@ def refine(m, f, size, of=None, thin=False): # thin: divide também a aresta que
         for i in range(3):
             a, b = T[:, i], T[:, (i + 1) % 3]
             hit = (val[a] != val[b]) & (np.linalg.norm(P[a] - P[b], axis=1) > size)
-            if thin: hit |= (val[a] == val[b]) & (sum((f(P[a] + (P[b] - P[a]) * t) < 0) != val[a] for t in (.25, .5, .75)) > 0) & (np.linalg.norm(P[a] - P[b], axis=1) > .05)
+            if thin: hit |= (val[a] == val[b]) & (sum((f(P[a] + (P[b] - P[a]) * t) < 0) != val[a] for t in (.25, .5, .75)) > 0) & (np.linalg.norm(P[a] - P[b], axis=1) > (.05 if thin is True else thin))
             for x, y in zip(*(q[ok & hit] for q in (a, b))): mid.setdefault((min(x, y), max(x, y)), 0)
         if not mid: return
         for a, b in mid:
@@ -229,7 +229,7 @@ def export(species, pieces, folder, note):
         for t in idx: raw += struct.pack("<HHH", *t)
         total += len(idx); vec = lambda v: "Vector3.new(%.3f, %.3f, %.3f)" % tuple(v)
         mean = np.mean([v[2] for v in verts], 0)
-        joint = "" if not link else 'Joint = %s, %s' % (vec((-link[0][0], link[0][2], link[0][1])), 'Parent = "%s", ' % link[1] if link[1] else "")
+        joint = "" if not link else 'Joint = %s, %s' % (vec((-link[0][0], link[0][2], link[0][1])), 'Parent = "%s", ' % link[1] if link[1] else "") + ('Turn = Vector3.new(%.4f, %.4f, %.4f), ' % (-link[2][0], link[2][2], link[2][1]) if len(link) > 2 else "")
         lines.append('\t{ Name = "%s", ' % name + joint + 'Min = %s, Max = %s, Color = Color3.fromRGB(%d, %d, %d), Data = "%s" },' % (vec(lo), vec(hi), *mean, base64.b64encode(bytes(raw)).decode()))
         print("  %-10s %5d triângulos %5d vértices" % (name, len(idx), len(verts)))
     for old in os.listdir(folder):

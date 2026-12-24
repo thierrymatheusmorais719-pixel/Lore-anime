@@ -1,7 +1,7 @@
 """Sela da baleia-jubarte: assento de couro, manta, correias, fivelas, estribos e rédeas de corda, no formato do dorso dela.
-Uso: python selas.py pasta_saida Baleia [foto.png]     Mesmas medidas de bichos.py (frente em -Y, cima em +Z)."""
+Uso: python selas.py pasta_saida Baleia [foto.png]     Mesmas medidas de baleia.py (frente em -Y, cima em +Z)."""
 from montarias import *
-import bichos
+import baleia
 
 def soften(m, angle=52): # sombreado liso onde a dobra é suave; as quinas continuam marcadas
     P = np.array(m.P); T = np.array(m.T); a, b, c = P[T[:, 0]], P[T[:, 1]], P[T[:, 2]]; n = np.cross(b - a, c - a); size = np.linalg.norm(n, axis=1, keepdims=True); f = n / np.maximum(size, 1e-9)
@@ -20,9 +20,7 @@ def leather(p, n, g): # couro gasto: manchas suaves e luz de cima
     if g in ("metal", "gold", "stud"): return .82 + .4 * max(0, n[2])
     return .8 + .3 * max(0, n[2]) + .1 * noise(p, 1.3) + .06 * noise(p, 3.1)
 
-def back(y): # o mesmo perfil do corpo em bichos.baleia
-    w = smooth(np.array([y]), [-28, -27.4, -26, -21, -13, -5, 3, 10, 17, 22, 25], [.7, 1.6, 2.7, 4.4, 5.4, 5.6, 4.8, 3.3, 1.9, 1.15, .9])[0]
-    return y, w, smooth(np.array([y]), [-28, -25, -18, -6, 4, 14, 24], [.4, 1.3, 2.9, 4.3, 3.9, 2.8, 1.5])[0], smooth(np.array([y]), [-28, -26, -20, -12, -4, 5, 14, 24], [-1, -2.5, -4.9, -6, -5.2, -3, -.9, .15])[0]
+def back(y): return (y, *(float(q[0]) for q in baleia.frame(np.array([y])))) # o mesmo perfil do corpo dela
 def curve(pts, n): return [V(*p) for p in spline(pts, n)]
 
 def sela_baleia():
@@ -55,7 +53,7 @@ def sela_baleia():
 if __name__ == "__main__":
     reset(); pieces = sela_baleia(); export("SelaBaleia", pieces, sys.argv[1], "Modelo original do jogo")
     if len(sys.argv) > 3:
-        whale, cam = bichos.baleia(); items = []; cam = [float(v) for v in os.environ.get("CAM", "-30,-34,17").split(",")]; aim = [float(v) for v in os.environ.get("OLHA", "0,-6,1").split(",")]
+        whale = baleia.build(); items = []; cam = [float(v) for v in os.environ.get("CAM", "-30,-34,17").split(",")]; aim = [float(v) for v in os.environ.get("OLHA", "0,-6,1").split(",")]
         for n, m, c, sh, *l in whale + pieces: M = np.eye(4); M[:3, 3] = l[0]; items.append((m, c, sh, M))
         photo(items, sys.argv[3], cam, aim, 42)
         if len(sys.argv) > 4: photo(items, sys.argv[4], (-11, -12, 11), (0, -5.6, 4.6), 42)

@@ -4,6 +4,7 @@
 -- cada uma com nove gomos. `FoxPose.pose` recebe quanto cada movimento está ativo (0 a 1) e põe todas as peças no lugar.
 
 local Modules = script.Parent
+local Blink = require(script.Parent:WaitForChild("Blink"))
 local SeaMesh = require(Modules:WaitForChild("SeaMesh"))
 local FoxConfig = require(Modules:WaitForChild("FoxConfig"))
 
@@ -17,7 +18,7 @@ export type State = {
 	look: number, nod: number, -- para onde a cabeça vira
 }
 type Tail = { base: CFrame, first: number, spread: number, seed: number }
-export type Rig = { Folder: Folder, Parts: { BasePart }, Offsets: { CFrame }, Bones: { [string]: { step: CFrame, n: number } }, Tails: { Tail }, Size: number, Frames: { [string]: CFrame } }
+export type Rig = { Folder: Folder, Parts: { BasePart }, Offsets: { CFrame }, Bones: { [string]: { step: CFrame, n: number, turn: Vector3? } }, Eyes: Blink.Eyes, Time: number, Tails: { Tail }, Size: number, Frames: { [string]: CFrame } }
 
 local SEGMENT = 5.75
 local GIRTH = { 0.8, 0.95, 1.1, 1.2, 1.25, 1.2, 1.12, 1, 1 }
@@ -31,14 +32,14 @@ function FoxPose.new(size: number, parent: Instance): Rig
 	local pieces = SeaMesh.pieces("Raposa")
 	local folder = Instance.new("Folder")
 	folder.Name = "Enko"
-	local rig: Rig = { Folder = folder, Parts = {}, Offsets = {}, Bones = {}, Tails = {}, Size = size, Frames = {} }
+	local rig: Rig = { Folder = folder, Parts = {}, Offsets = {}, Bones = {}, Eyes = Blink.new(1.7), Time = 0, Tails = {}, Size = size, Frames = {} }
 	for name, piece in pairs(pieces) do
 		if string.sub(name, 1, 4) ~= "Tail" then
 			local part, offset = SeaMesh.clone(piece, size, folder)
 			table.insert(rig.Parts, part)
 			table.insert(rig.Offsets, offset)
 			local up = piece.parent
-			rig.Bones[name] = { step = CF((piece.joint - (if up then pieces[up].joint else Vector3.zero)) * size), n = #rig.Parts }
+			rig.Bones[name] = { step = CF((piece.joint - (if up then pieces[up].joint else Vector3.zero)) * size), n = #rig.Parts, turn = piece.turn }
 		end
 	end
 	for k = 1, FoxConfig.Tails do
@@ -86,7 +87,16 @@ function FoxPose.pose(rig: Rig, foot: CFrame, t: number, s: State): ({ BasePart 
 	local trunk = bone("Body", body, CFrame.identity)
 	local headUp = s.roar * 26 + s.charge * 12 - s.crouch * 6 - s.sleep * 34 - s.dash * 10 + s.air * -16 + breath * 1.6
 	local head = bone("Head", trunk, A(rad(headUp + s.nod), s.look, rad(sin(t * 0.7) * 2 * (1 - s.roar))))
-	bone("Glow", head, CFrame.identity)
+	local glow = bone("Glow", head, CFrame.identity)
+	-- pisca; aperta os olhos no rugido e na investida, e dorme ou cai de olho fechado
+	Blink.step(rig.Eyes, math.clamp(t - rig.Time, 0, 0.1), 0.3 * math.max(s.roar, s.charge, s.dash), math.clamp(math.max(s.sleep, s.fall) * 1.5, 0, 1))
+	rig.Time = t
+	for _, name in ipairs({ "LidL", "LidR", "LowL", "LowR" }) do
+		local lid = rig.Bones[name]
+		if lid and lid.turn then
+			bone(name, glow, Blink.lid(rig.Eyes, lid.turn))
+		end
+	end
 	bone("Jaw", head, A(rad(-4 - 30 * math.clamp(s.jaw, 0, 1) - math.abs(breath)), 0, 0))
 	-- patas: a de cima gira no ombro, a de baixo dobra no joelho; parada, os pés ficam no chão
 	for i, name in ipairs({ "FrontL", "FrontR", "BackL", "BackR" }) do

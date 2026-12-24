@@ -3,9 +3,9 @@ Uso: python baleia.py pasta_saida [foto.png]     Mesmas juntas da versão antiga
 from pintura import *
 
 YS = [-28, -27.4, -26, -21, -13, -5, 3, 10, 17, 22, 25]
+def frame(y):
+    w = smooth(y, YS, [.9, 2.0, 3.3, 5.0, 5.95, 5.75, 4.7, 3.1, 1.75, 1.05, .85]); top = smooth(y, [-28, -25, -18, -6, 4, 14, 24], [.5, 1.5, 3.1, 4.35, 3.9, 2.8, 1.5]); bot = smooth(y, [-28, -26, -20, -13, -5, 4, 13, 24], [-1.4, -3.5, -6.3, -7.3, -5.9, -3.1, -.7, .2]); return w, top, bot
 def build():
-    def frame(y):
-        w = smooth(y, YS, [.9, 2.0, 3.3, 5.0, 5.95, 5.75, 4.7, 3.1, 1.75, 1.05, .85]); top = smooth(y, [-28, -25, -18, -6, 4, 14, 24], [.5, 1.5, 3.1, 4.35, 3.9, 2.8, 1.5]); bot = smooth(y, [-28, -26, -20, -13, -5, 4, 13, 24], [-1.4, -3.5, -6.3, -7.3, -5.9, -3.1, -.7, .2]); return w, top, bot
     def body0(p):
         w, top, bot = frame(p[:, 1]); c, h = (top + bot) / 2, (top - bot) / 2
         return smax((np.hypot(p[:, 0] / w, (p[:, 2] - c) / h) - 1) * np.minimum(w, h) * .8, np.abs(p[:, 1] + 1.4) - 26.4, 1.1)
@@ -92,9 +92,9 @@ def build():
     return out
 
 if __name__ == "__main__":
-    reset(); pieces = build(); export("Baleia", pieces, sys.argv[1], "Modelo original do jogo")
+    from olhos import aplica, fechado
+    reset(); pieces = aplica("Baleia", build()); export("Baleia", pieces, sys.argv[1], "Modelo original do jogo")
     if len(sys.argv) > 2:
         env = lambda key, base: tuple(float(v) for v in os.environ[key].split(",")) if key in os.environ else base; items = []; place = {}
-        for n, m, c, sh, j, parent in pieces:
-            M = np.eye(4); M[:3, 3] = j; items.append((m, c, sh, M))
+        for n, m, c, sh, M in fechado(pieces, env("PISCA", (0,))[0]): items.append((m, c, sh, M))
         import time; photo(items, sys.argv[2], env("CAM", (-46, -58, 14)), env("OLHA", (0, -1, -1)), env("LENTE", (50,))[0], (1200, 760))

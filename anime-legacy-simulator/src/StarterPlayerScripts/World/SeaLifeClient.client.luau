@@ -170,6 +170,7 @@ local function moveShoal(herd: Herd, dt: number, now: number)
 		local turn = CFrame.Angles(0, m.yaw, 0) * CFrame.Angles(m.pitch, 0, 0)
 		local at = m.at + turn.LookVector * m.speed * dt
 		m.at = Vector3.new(at.X, math.clamp(at.Y, FISH_LOW, FISH_HIGH), at.Z)
+		m.rig.Fear = m.fear
 		SeaPose.swim(m.rig, CFrame.new(m.at) * turn, dt, (if pushing then 0.6 else 0.12) + m.fear * 0.5)
 	end
 end

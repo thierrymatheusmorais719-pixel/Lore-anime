@@ -4,6 +4,7 @@
 -- passo de trote, em pares cruzados; correndo vira galope, com o corpo subindo e descendo. O corpo respira, a cabeça espia e
 -- o rabo balança. Usa as mesmas peças de SeaPose; quem chama move tudo de uma vez com SeaPose.flush.
 
+local Blink = require(script.Parent:WaitForChild("Blink"))
 local SeaPose = require(script.Parent:WaitForChild("SeaPose"))
 
 local LandPose = {}
@@ -56,6 +57,10 @@ function LandPose.step(rig: SeaPose.Rig, cf: CFrame, dt: number, speed: number, 
 		rig.Turn += (clamp(math.atan2(-before.X, -before.Z) / dt, -4, 4) - rig.Turn) * (1 - math.exp(-dt * 6))
 		rig.Effort += (pace - rig.Effort) * (1 - math.exp(-dt * 9)) -- aqui Effort é a velocidade na medida do bicho
 		rig.Clock += dt
+		if rig.Eyes then -- correndo ou atacando aperta os olhos; caído, fecha
+			local fight = act or {} :: Act
+			Blink.step(rig.Eyes, dt, 0.12 * clamp(rig.Effort / 12, 0, 1) + (if (fight.strike or 0) > 0 then 0.3 else 0) - 0.3 * rig.Fear, clamp((fight.fall or 0) * 1.6, 0, 1))
+		end
 	end
 	local extra: Act = act or {}
 	local fly, climb = extra.fly or 0, extra.climb or 0
@@ -104,7 +109,9 @@ function LandPose.step(rig: SeaPose.Rig, cf: CFrame, dt: number, speed: number, 
 		local name = link.kind
 		local turnBy = CFrame.identity
 		local limb, half, side = string.match(name, "^(%a+)([UD])([LR])$")
-		if limb and half and side and (limb == "Front" or limb == "Back") then
+		if link.turn and rig.Eyes then
+			turnBy = Blink.lid(rig.Eyes, link.turn)
+		elseif limb and half and side and (limb == "Front" or limb == "Back") then
 			local key = limb .. side
 			local at = phase - TAU * (TROT[key] + (GALLOP[key] - TROT[key]) * run)
 			local reach = sin(at) * swing * go

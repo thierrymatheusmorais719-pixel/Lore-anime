@@ -381,9 +381,9 @@ def arreio_lobo(A, f, skull): # sela com cobertor e armadura de couro com friso 
 
 ALL = {"Esquilo": esquilo, "Coruja": coruja, "Dragao": dragao, "Urso": urso, "Lobo": lobo, "Tigre": tigre, "Raposinha": raposa}
 if __name__ == "__main__":
-    reset(); A, cam, aim = ALL[sys.argv[2]](); A.fuse(); export(A.name, A.P, sys.argv[1], "Modelo original do jogo"); G = A.gear() if hasattr(A, "gear") else []; G and export("Sela" + A.name, G, sys.argv[1], "Modelo original do jogo")
+    reset(); A, cam, aim = ALL[sys.argv[2]](); A.fuse(); from olhos import aplica, fechado; A.P = aplica(A.name, A.P); export(A.name, A.P, sys.argv[1], "Modelo original do jogo"); G = A.gear() if hasattr(A, "gear") else []; G and export("Sela" + A.name, G, sys.argv[1], "Modelo original do jogo")
     if len(sys.argv) > 3:
         if "PELADO" in os.environ: G = []
         cam = [float(v) for v in os.environ["CAM"].split(",")] if "CAM" in os.environ else cam; aim = [float(v) for v in os.environ["OLHA"].split(",")] if "OLHA" in os.environ else aim; items = []
-        for n, m, c, sh, j, up in A.P + G: M = np.eye(4); M[:3, 3] = j; items.append((m, c, sh, M))
+        items = [(m, c, sh, M) for n, m, c, sh, M in fechado(A.P + G, float(os.environ.get("PISCA", 0)))]
         photo(items, sys.argv[3], cam, aim, float(os.environ.get("LENTE", 33)))

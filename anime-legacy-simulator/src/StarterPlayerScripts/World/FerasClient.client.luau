@@ -151,6 +151,9 @@ local function live(one: Tame, rig: SeaPose.Rig, dt: number, me: Vector3?)
 		one.goal = if free(goal) then goal else one.home
 	end
 	one.scare = math.max(0, one.scare - dt)
+	if one.rig then
+		one.rig.Fear = math.min(1, one.scare)
+	end
 	one.rest -= dt
 	if not one.goal and one.rest <= 0 and kind.Walk > 0 then -- passeia perto de casa
 		local a = math.random() * math.pi * 2

@@ -219,6 +219,7 @@ do
 	check(fox and fox:GetAttribute("Alive"), "renasce")
 	play(2, near)
 	hit(p)
+	SIM.run(0.2) -- o dano sai no instante do contato
 	local wounded = fox:GetAttribute("Life")
 	play(C.Forget + 14, away2)
 	check(fox:GetAttribute("Fox") == "Dorme" and fox:GetAttribute("Life") > wounded, "sem ninguém volta para casa, dorme e se cura")

@@ -70,7 +70,7 @@ def build_head():
     teeth(m, [((1.15, -27.3, 28.4), (1.35, -27.6, 25.3), .5), ((.45, -28.3, 28.3), (.45, -28.5, 27.1), .25), ((1.7, -24.8, 28.4), (1.8, -24.8, 27), .33), ((1.95, -22.9, 28.4), (2.05, -22.9, 26.9), .36), ((2.2, -21, 28.4), (2.3, -21, 27), .36)])
     glow = Mesh()
     for s in (-1, 1):
-        e = pill((0, 0, 0), (2.2, .9, 1.15), "red", 2, (16, 10)); e.cut(lambda p, n: math.hypot(p[0] / .2, p[2] / .62) - 1 if p[1] < 0 else 1, "nose"); R = rot(0, s * -24, s * 28); e.P = [R @ q + V(s * 3.15, -21.25, 32.55) for q in e.P]; e.N = [R @ q for q in e.N]; glow.merge(e)
+        e = pill((0, 0, 0), (2.2, .9, 1.15), "iris", 2, (16, 10)); e.cut(lambda p, n: math.hypot(p[0] / .2, p[2] / .62) - 1 if p[1] < 0 else 1, "pupil"); R = rot(0, s * -24, s * 28); e.P = [R @ q + V(s * 3.15, -21.25, 32.55) for q in e.P]; e.N = [R @ q for q in e.N]; glow.merge(e)
     return m, glow
 JJ = V(0, -17.6, 27.9)
 def jaw(p):
@@ -123,15 +123,16 @@ def main():
     for n, big, seed in (("TailA", .8, 1), ("TailB", 1, 2)):
         P.append(link(n, sculpt(lambda p: tail(p, big, seed), (-4.5, -4, -4.5), (4.5, 11, 4.5), .34, 1000), C, shade, V(0, 0, 0), None))
     t = sculpt(tip, (-4, -4, -4), (4, 15, 4), .32, 1300); cut(t, lambda q: 5.2 + .9 * np.sin(np.arctan2(q[:, 0], q[:, 2]) * 5) - q[:, 1], "dark", ("base",)); P.append(link("TailC", t, C, shade, V(0, 0, 0), None))
+    from olhos import aplica, fechado; P = aplica("Raposa", P)
     export("Raposa", P, sys.argv[1], "Modelo original do jogo")
     if len(sys.argv) > 2:
         items = []; at = {}
-        for name, mesh, c, sh, j, up in P:
-            if name[:4] != "Tail": M = np.eye(4); M[:3, 3] = j; items.append((mesh, c, sh, M)); at[name] = len(items) - 1
+        for name, mesh, c, sh, M in fechado(P, float(os.environ.get("PISCA", 0))):
+            if name[:4] != "Tail": items.append((mesh, c, sh, M)); at[name] = len(items) - 1
         T = {p[0]: p for p in P}
         for k in range(9):
             a = (k - 4) / 4; M = np.eye(4); M[:3, :3] = rot(38 - abs(a) * 14, 0, 0) ; Z = np.eye(4); Z[:3, :3] = rot(0, 0, -a * 58); M = Z @ M; M[:3, 3] = (a * 2.6, 15.5, 22)
             for i in range(9):
                 J = np.eye(4); J[:3, :3] = rot([0, 8, 8, 6, 2, -6, -12, -14, -10][i], 0, a * -3); M = M @ J; s = [.8, .95, 1.1, 1.2, 1.25, 1.2, 1.12, 1, 1][i]; Q = np.diag([s, 1.15, s, 1]); _, mesh, c, sh, _, _ = T["TailA" if i < 2 else "TailC" if i == 8 else "TailB"]; items.append((mesh, c, sh, M @ Q)); D = np.eye(4); D[1, 3] = SEG * 1.15; M = M @ D
-        photo(items, sys.argv[2], (-46, -86, 34), (0, 6, 27), 46, (1300, 900), (at["Glow"],))
+        env = lambda k, d: tuple(float(v) for v in os.environ.get(k, d).split(",")); photo(items, sys.argv[2], env("CAM", "-46,-86,34"), env("OLHA", "0,6,27"), 46, (1300, 900), (at["Glow"],))
 if __name__ == "__main__": main()

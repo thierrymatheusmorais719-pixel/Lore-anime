@@ -8,13 +8,14 @@ local Modules = script.Parent
 local SeaMesh = require(Modules:WaitForChild("SeaMesh"))
 local SeaLifeConfig = require(Modules:WaitForChild("SeaLifeConfig"))
 
+local Blink = require(Modules:WaitForChild("Blink"))
 local MountConfig = require(Modules:WaitForChild("MountConfig"))
 
 local SeaPose = {}
 local Kraken = SeaLifeConfig.Kraken
 local A, rad, sin, cos = CFrame.Angles, math.rad, math.sin, math.cos
 
-type Link = { parent: number, step: CFrame, kind: string, index: number, count: number, side: number }
+type Link = { parent: number, step: CFrame, kind: string, index: number, count: number, side: number, turn: Vector3? }
 export type Rig = {
 	Species: string,
 	Folder: Folder,
@@ -37,6 +38,8 @@ export type Rig = {
 	Steps: { CFrame }?, -- distância até a próxima junta
 	Hold: number?, -- peça que fica firme (a da sela); o resto do corpo ondula em volta dela
 	HoldRest: CFrame?, -- onde ela fica com o bicho parado
+	Eyes: Blink.Eyes?, -- quem tem pálpebra pisca
+	Fear: number, -- susto: arregala os olhos
 	Bite: number, -- 0 = boca quase fechada, 1 = escancarada (tubarão)
 }
 
@@ -97,12 +100,15 @@ local function read(name: string): (string, number, number)
 	return name, 1, 0
 end
 
+-- quanto a piscada demora: bicho grande é mais lento
+local SLOW: { [string]: number } = { Baleia = 3, Orca = 1.7, Tubarao = 1.6, TubaraoBranco = 1.7, TubaraoMartelo = 1.5, ArraiaManta = 1.7, Polvo = 1.8, Tartaruga = 2, Dragao = 1.4, Urso = 1.3, Coruja = 1.2, Esquilo = 0.8 }
+
 function SeaPose.new(species: string, size: number, parent: Instance): Rig
 	local pieces = SeaMesh.pieces(species)
 	local folder = Instance.new("Folder")
 	folder.Name = species
 	local rig: Rig = { Species = species, Folder = folder, Size = size, Parts = {}, Offsets = {}, Names = {}, Links = {}, Frames = {}, Phase = math.random() * 6.28, Clock = 0, Last = nil,
-		Turn = 0, Lift = 0, Effort = 0.4, Floor = nil, Stream = 0, Seed = math.random() * 100, Arms = nil, Steps = nil, Bite = 0 }
+		Turn = 0, Lift = 0, Effort = 0.4, Floor = nil, Stream = 0, Seed = math.random() * 100, Arms = nil, Steps = nil, Eyes = nil, Fear = 0, Bite = 0 }
 	local names = {}
 	for name in pairs(pieces) do
 		if name ~= "Arm" and name ~= "Tip" then
@@ -122,7 +128,10 @@ function SeaPose.new(species: string, size: number, parent: Instance): Rig
 			table.insert(rig.Names, if side == 0 then name elseif side < 0 then "EyeL" else "EyeR")
 			local kind, index, hand = read(name)
 			local up = piece.parent
-			table.insert(rig.Links, { parent = if up then where[up] else 0, step = CFrame.new((piece.joint - (if up then pieces[up].joint else Vector3.zero)) * size), kind = kind, index = index, count = 1, side = hand })
+			table.insert(rig.Links, { parent = if up then where[up] else 0, step = CFrame.new((piece.joint - (if up then pieces[up].joint else Vector3.zero)) * size), kind = kind, index = index, count = 1, side = hand, turn = piece.turn })
+			if piece.turn and not rig.Eyes then
+				rig.Eyes = Blink.new(SLOW[species] or 1)
+			end
 			where[name] = #rig.Parts
 			longest[kind] = math.max(longest[kind] or 1, index)
 		end
@@ -210,6 +219,9 @@ local function stroke(phase: number): number
 end
 
 local function bend(rig: Rig, style: Style, link: Link): CFrame
+	if link.turn and rig.Eyes then
+		return Blink.lid(rig.Eyes, link.turn)
+	end
 	local kind, side, phase, clock = link.kind, link.side, rig.Phase, rig.Clock
 	local effort = rig.Effort
 	local u = link.index / link.count -- 0 = perto do corpo, 1 = ponta
@@ -316,6 +328,9 @@ function SeaPose.swim(rig: Rig, cf: CFrame, dt: number, effort: number)
 		rig.Lift += (clamp(math.asin(clamp(before.Y, -1, 1)) / dt, -2, 2) - rig.Lift) * ease
 		rig.Effort += (clamp(effort, 0, 1.2) - rig.Effort) * (1 - math.exp(-dt * 6))
 		rig.Clock += dt
+		if rig.Eyes then -- aperta um pouco nadando forte; na mordida fecha tudo
+			Blink.step(rig.Eyes, dt, 0.16 * clamp(rig.Effort - 0.5, 0, 0.6) + 0.02 - 0.3 * rig.Fear, clamp(rig.Bite * 2.2 - 1, 0, 1))
+		end
 		rig.Phase += dt * 2 * math.pi * (style.Beat.X + (style.Beat.Y - style.Beat.X) * rig.Effort)
 	end
 	local head = style.Head * (0.5 + rig.Effort) -- a cabeça vai para o lado contrário da cauda

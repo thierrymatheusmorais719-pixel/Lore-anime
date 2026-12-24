@@ -14,7 +14,8 @@ local SERVER = game:GetService("RunService"):IsServer()
 local PATIENCE = 14 -- segundos que o cliente espera a estante por espécie, no total
 
 -- joint: onde a peça gira (nas medidas do bicho parado); parent: a peça em que ela está presa; order: a presa vem sempre depois
-export type Piece = { part: BasePart, center: Vector3, size: Vector3, joint: Vector3, parent: string?, order: number }
+-- turn: só nas pálpebras: o giro que fecha o olho (eixo vezes ângulo)
+export type Piece = { part: BasePart, center: Vector3, size: Vector3, joint: Vector3, parent: string?, order: number, turn: Vector3? }
 export type Pieces = { [string]: Piece }
 
 local function build(entry: any): BasePart
@@ -87,7 +88,7 @@ local function simple(entry: any): BasePart
 end
 
 -- pele molhada: um pouco de reflexo do céu
-local WET: { [string]: boolean } = { Palhaco = true, Cirurgiao = true, Tartaruga = true, Polvo = true, Orca = true, ArraiaManta = true, Baleia = true, Tubarao = true, TubaraoBranco = true, Kraken = true }
+local WET: { [string]: boolean } = { Palhaco = true, Cirurgiao = true, Tartaruga = true, Polvo = true, Orca = true, ArraiaManta = true, Baleia = true, Tubarao = true, TubaraoBranco = true, Kraken = true, TubaraoMartelo = true, Golfinho = true, PeixeEspada = true, AguaViva = true }
 
 local cache: { [string]: Pieces } = {}
 local loading: { [string]: boolean } = {}
@@ -129,7 +130,7 @@ function SeaMesh.pieces(species: string): Pieces
 			p.Anchored = true
 			p.CanCollide, p.CanTouch, p.CanQuery = false, false, false
 			order += 1
-			list[entry.Name] = { part = p, center = (entry.Min + entry.Max) / 2, size = size, joint = entry.Joint or Vector3.zero, parent = entry.Parent, order = order }
+			list[entry.Name] = { part = p, center = (entry.Min + entry.Max) / 2, size = size, joint = entry.Joint or Vector3.zero, parent = entry.Parent, order = order, turn = entry.Turn }
 		end
 	end
 	cache[species] = list
