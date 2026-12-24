@@ -15,6 +15,7 @@ local SeaLifeConfig = require(Modules:WaitForChild("SeaLifeConfig"))
 local SeaPose = require(Modules:WaitForChild("SeaPose"))
 local SeaSplash = require(Modules:WaitForChild("SeaSplash"))
 local SeaTerrain = require(Modules:WaitForChild("SeaTerrain"))
+local SeaContact = require(Modules:WaitForChild("SeaContact"))
 local SeaWaves = require(Modules:WaitForChild("SeaWaves"))
 
 local WATER = SeaConfig.Water
@@ -71,8 +72,29 @@ end
 local function removeHerd(herd: Herd)
 	herd.gone = true
 	for _, m in ipairs(herd.members) do
+		SeaContact.drop(m.rig)
 		SeaPose.destroy(m.rig)
 	end
+end
+
+-- comprimento, largura, quanto desce e quanto sobe a partir do centro, com Size = 1 (studs)
+local BODY: { [string]: { number } } = { Golfinho = { 9, 3, 1.4, 1.6 }, Orca = { 26, 8, 3.6, 4.2 }, Baleia = { 44, 11, 4.5, 4.4 }, PeixeEspada = { 13, 3, 1.3, 1.6 }, Tartaruga = { 8, 6, 1.2, 1.5 }, Tubarao = { 20, 5.5, 2.6, 3 } }
+
+-- perto da superfície o corpo acompanha a ladeira da onda; no fundo ou no ar, não
+local function lay(kind: string, rig: SeaPose.Rig, at: Vector3, yaw: number, y: number, now: number): (number, CFrame)
+	local b = BODY[kind]
+	if not SeaWaves.On then
+		return WATER, CFrame.identity
+	end
+	local size = rig.Size
+	local h, bow, side = SeaWaves.float(at, CFrame.Angles(0, yaw, 0).LookVector, b[1] * size, b[2] * size, now)
+	local near = math.clamp(1.5 - math.abs(y) / ((b[3] + b[4]) * size), 0, 1)
+	return WATER + h, CFrame.Angles(bow * near, 0, 0) * CFrame.Angles(0, 0, side * near * 0.8)
+end
+-- espuma, gotas e a água que se afasta em volta do corpo
+local function wet(kind: string, rig: SeaPose.Rig, cf: CFrame, sea: number, dt: number)
+	local b, size = BODY[kind], rig.Size
+	SeaContact.touch(rig, cf, b[1] * size, b[2] * size, b[3] * size, b[4] * size, sea, dt)
 end
 
 local function steer(herd: Herd, dt: number, now: number, speed: number)
@@ -188,7 +210,9 @@ local function moveTurtle(herd: Herd, dt: number, now: number)
 	if SeaWaves.On then
 		h, tiltX, tiltZ = SeaWaves.float(herd.at, CFrame.Angles(0, herd.yaw, 0).LookVector, 10, 8, now)
 	end
-	SeaPose.swim(turtle, CFrame.new(x, WATER + h + y, z) * CFrame.Angles(0, herd.yaw, 0) * CFrame.Angles(pitch + tiltX * 0.8, 0, tiltZ * 0.8), dt, 0.45 + dive * 0.55)
+	local cf = CFrame.new(x, WATER + h + y, z) * CFrame.Angles(0, herd.yaw, 0) * CFrame.Angles(pitch + tiltX * (1 - dive), 0, tiltZ * (1 - dive))
+	SeaPose.swim(turtle, cf, dt, 0.45 + dive * 0.55)
+	wet("Tartaruga", turtle, cf, WATER + h, dt)
 end
 
 -- polvo: passeia na areia com os braços deitados no chão; de vez em quando levanta e nada a jato, com os braços para trás
@@ -252,9 +276,10 @@ local function moveOrcas(herd: Herd, dt: number, now: number)
 			pitch = 0.2 * math.cos(arc) * blend - (if k > 0 then 0.85 * (1 - blend) else 0)
 			roll, effort = 0, 0.4
 		end
-		local sea = surfaceAt(m.at.X, m.at.Z, now)
-		local cf = CFrame.new(m.at.X, sea + y, m.at.Z) * CFrame.Angles(0, m.yaw, 0) * CFrame.Angles(pitch, 0, roll)
+		local sea, slope = lay("Orca", m.rig, m.at, m.yaw, y, now)
+		local cf = CFrame.new(m.at.X, sea + y, m.at.Z) * CFrame.Angles(0, m.yaw, 0) * slope * CFrame.Angles(pitch, 0, roll)
 		SeaPose.swim(m.rig, cf, dt, effort)
+		wet("Orca", m.rig, cf, sea, dt)
 		local start = ORCA_CYCLE - ORCA_LEAP - 3
 		if (before < start + 0.1 and c >= start + 0.1) or (before < start + ORCA_LEAP and c >= start + ORCA_LEAP) then
 			SeaSplash.at(Vector3.new(m.at.X, sea, m.at.Z), 7 * size, 22) -- sai da água e cai
@@ -297,8 +322,10 @@ local function moveDolphins(herd: Herd, dt: number, now: number)
 			y = -1.8 - 3.7 * ease(d)
 			pitch, roll, effort = -0.8 * (1 - ease(d)), 0, 0.5
 		end
-		local sea = surfaceAt(m.at.X, m.at.Z, now)
-		SeaPose.swim(m.rig, CFrame.new(m.at.X, sea + y * size, m.at.Z) * CFrame.Angles(0, m.yaw, 0) * CFrame.Angles(pitch, 0, roll), dt, effort)
+		local sea, slope = lay("Golfinho", m.rig, m.at, m.yaw, y * size, now)
+		local cf = CFrame.new(m.at.X, sea + y * size, m.at.Z) * CFrame.Angles(0, m.yaw, 0) * slope * CFrame.Angles(pitch, 0, roll)
+		SeaPose.swim(m.rig, cf, dt, effort)
+		wet("Golfinho", m.rig, cf, sea, dt)
 		if (before < start + 0.08 and c >= start + 0.08) or (before < start + HOP_AIR and c >= start + HOP_AIR) then
 			SeaSplash.at(Vector3.new(m.at.X, sea, m.at.Z), 2.6 * size, 9)
 		end
@@ -334,8 +361,10 @@ local function moveSwordfish(herd: Herd, dt: number, now: number)
 			local sink = ease(c / 1.4)
 			y, pitch = -1.5 + (deep + 1.5) * sink, -0.7 * (1 - sink)
 		end
-		local sea = surfaceAt(m.at.X, m.at.Z, now)
-		SeaPose.swim(m.rig, CFrame.new(m.at.X, sea + y * size, m.at.Z) * CFrame.Angles(0, m.yaw, 0) * CFrame.Angles(pitch, 0, roll), dt, 0.25 + 0.95 * rush)
+		local sea, slope = lay("PeixeEspada", m.rig, m.at, m.yaw, y * size, now)
+		local cf = CFrame.new(m.at.X, sea + y * size, m.at.Z) * CFrame.Angles(0, m.yaw, 0) * slope * CFrame.Angles(pitch, 0, roll)
+		SeaPose.swim(m.rig, cf, dt, 0.25 + 0.95 * rush)
+		wet("PeixeEspada", m.rig, cf, sea, dt)
 		if before < start + 0.05 and c >= start + 0.05 or before > c and i == 1 then
 			SeaSplash.at(Vector3.new(m.at.X, sea, m.at.Z), 2.4 * size, 8)
 		end
@@ -422,8 +451,10 @@ local function moveWhale(herd: Herd, dt: number, now: number)
 		roll = 1.75 * (1 - ease(d * 1.5))
 	end
 	local x, z = herd.at.X, herd.at.Z
-	local sea = surfaceAt(x, z, now)
-	local cf = CFrame.new(x, sea + y, z) * CFrame.Angles(0, herd.yaw, 0) * CFrame.Angles(pitch, 0, roll)
+	local rig = herd.members[1].rig
+	local sea, slope = lay("Baleia", rig, herd.at, herd.yaw, y, now)
+	local cf = CFrame.new(x, sea + y, z) * CFrame.Angles(0, herd.yaw, 0) * slope * CFrame.Angles(pitch, 0, roll)
+	wet("Baleia", rig, cf, sea, dt)
 	SeaPose.swim(herd.members[1].rig, cf, dt, if k > -0.4 and k < 0.35 then 1.1 elseif c > 18 and c < 24 then 0.75 else 0.35)
 	local function passed(mark: number): boolean
 		return before < mark and c >= mark
@@ -458,6 +489,7 @@ enemies.ChildRemoved:Connect(function(child)
 	local view = sharks[child :: Model]
 	sharks[child :: Model] = nil
 	if view and view.rig then
+		SeaContact.drop(view.rig)
 		SeaPose.destroy(view.rig)
 	end
 end)
@@ -474,6 +506,7 @@ local function moveShark(model: Model, root: BasePart, eye: Vector3, dt: number,
 	end
 	if far > 620 then -- longe demais para ver
 		if view.rig then
+			SeaContact.drop(view.rig)
 			SeaPose.destroy(view.rig)
 		end
 		sharks[model] = nil
@@ -515,9 +548,12 @@ local function moveShark(model: Model, root: BasePart, eye: Vector3, dt: number,
 	local size = SeaLifeConfig.Shark.Size
 	local aiming = if alive and t < strike.Warning then math.sin(math.min(1, t / strike.Warning) * math.pi / 2) else 0 -- preparando o bote: sobe, abre a boca e se sacode
 	-- a barbatana corta a superfície; no bote ele salta com a boca para cima
-	local y = surfaceAt(p.X, p.Z, now) - (if chase then 3.6 else 4.6) * size + k * 7 + aiming * 1.6 * size - view.sink * 5
-	local cf = CFrame.new(p.X, y, p.Z) * view.cf.Rotation * CFrame.Angles(k * 0.55 + aiming * 0.12, aiming * math.sin(now * 22) * 0.09, math.min(view.sink * 1.6, math.pi)) * CFrame.new(0, 0, -k * 6)
+	local deep = -(if chase then 3.6 else 4.6) * size + k * 7 + aiming * 1.6 * size - view.sink * 5
 	local rig = view.rig :: SeaPose.Rig
+	local look = view.cf.LookVector
+	local sea, slope = lay("Tubarao", rig, p, math.atan2(-look.X, -look.Z), deep, now)
+	local cf = CFrame.new(p.X, sea + deep, p.Z) * view.cf.Rotation * slope * CFrame.Angles(k * 0.55 + aiming * 0.12, aiming * math.sin(now * 22) * 0.09, math.min(view.sink * 1.6, math.pi)) * CFrame.new(0, 0, -k * 6)
+	wet("Tubarao", rig, cf, sea, dt)
 	-- a boca escancara no começo do bote, fecha no fim dele e fica entreaberta na perseguição
 	local open = if not alive then 0.25 elseif view.lunge > 0 then math.sin(math.min(1, (view.lunge / 0.7) ^ 1.6 * 1.25) * math.pi / 2) else math.max(aiming * 0.8, if chase then 0.3 else 0)
 	rig.Bite += (open - rig.Bite) * math.min(1, dt * 16)

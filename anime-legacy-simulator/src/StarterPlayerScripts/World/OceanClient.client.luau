@@ -11,6 +11,7 @@ local RunService = game:GetService("RunService")
 local Modules = ReplicatedStorage:WaitForChild("Modules")
 local BoatConfig = require(Modules:WaitForChild("BoatConfig"))
 local SeaConfig = require(Modules:WaitForChild("SeaConfig"))
+local SeaContact = require(Modules:WaitForChild("SeaContact"))
 local SeaWaves = require(Modules:WaitForChild("SeaWaves"))
 local SeaTerrain = require(Modules:WaitForChild("SeaTerrain"))
 local SandConfig = require(Modules:WaitForChild("SandConfig"))
@@ -57,6 +58,24 @@ end
 local edge: { number } = {}
 for i = 1, SIDE do
 	edge[i] = math.clamp((REACH - math.abs(axis[i])) / (REACH * 0.3), 0, 1)
+end
+
+-- a mesma malha em passos iguais, para o SeaWaves saber a altura da água que está na tela
+local screen: SeaWaves.Screen = { X = 0, Z = 0, Reach = REACH, Step = CELL, Count = math.ceil(2 * REACH / CELL) + 2, Fade = {}, Edge = {} }
+do
+	local i = 1
+	for b = 1, screen.Count do
+		local at = math.min((b - 1) * CELL - REACH, REACH)
+		while i < SIDE - 1 and axis[i + 1] < at do
+			i += 1
+		end
+		local k = (at - axis[i]) / (axis[i + 1] - axis[i])
+		screen.Edge[b] = edge[i] + (edge[i + 1] - edge[i]) * k
+		for w in ipairs(WAVES) do
+			screen.Fade[w] = screen.Fade[w] or {}
+			screen.Fade[w][b] = detail[w][i] + (detail[w][i + 1] - detail[w][i]) * k
+		end
+	end
 end
 
 -- cores prontas: do vale escuro à crista clara, e da água à espuma
@@ -296,7 +315,7 @@ local sinX: { { number } }, cosX: { { number } } = {}, {}
 for w = 1, #WAVES do
 	sinX[w], cosX[w] = table.create(SIDE, 0), table.create(SIDE, 0)
 end
-local swimX, swimZ, swimCalm = 0, 0, 0 -- nadando: a água acalma em volta do jogador, para não cobrir a tela
+local calm = SeaWaves.Calm -- nadando: a água acalma em volta do jogador, para não cobrir a tela
 
 local function moveTo(x: number, z: number)
 	knownX, knownZ = x, z
@@ -373,9 +392,8 @@ local function compute(first: number, last: number)
 				dz += d * wave.Z
 			end
 			local all = power * edge[i] * edgeK
-			if swimCalm > 0 then
-				local ax, az = x - swimX, z - swimZ
-				all *= 1 - swimCalm * math.clamp(1.35 - math.sqrt(ax * ax + az * az) / 110, 0, 1)
+			if calm.Amount > 0 then
+				all *= SeaWaves.calmAt(x, z)
 			end
 			-- marola fina: só na luz (normal), sem mexer na altura
 			local ripple = math.sin(x * 0.17 + z * 0.05 - frameTime * 2.3) * 0.045
@@ -410,7 +428,33 @@ local function compute(first: number, last: number)
 	end
 end
 
+-- a água se afasta de cascos e bichos que cortam a superfície e sobe um pouco na frente de quem vai depressa
+local NEAR = NEAR_CELLS * CELL -- só onde os quadrados são pequenos
+local MIDDLE = (SIDE + 1) / 2
+local function makeRoom()
+	for _, b in pairs(SeaWaves.Bodies) do
+		local x, z = b.X - originX, b.Z - originZ
+		local reach = b.Length * 0.75 + CELL
+		if math.abs(x) + reach < NEAR and math.abs(z) + reach < NEAR then
+			for k = (z - reach) // CELL + MIDDLE, (z + reach) // CELL + 1 + MIDDLE do
+				for i = (x - reach) // CELL + MIDDLE, (x + reach) // CELL + 1 + MIDDLE do
+					local n = (k - 1) * SIDE + i
+					local dx, dz = axis[i] - x, axis[k] - z
+					local along, across = (dx * b.LookX + dz * b.LookZ) / (b.Length * 0.5 + 3), (dx * b.LookZ - dz * b.LookX) / (b.Width * 0.5 + 4)
+					local inside = 1 - along * along - across * across
+					local front = math.exp(-((along - 1.05) ^ 2) * 7 - across * across * 0.9)
+					points[n] += Vector3.new(0, 1.5 * b.Bow * front - b.Depth * math.clamp(inside * 1.6, 0, 1), 0)
+					alphas[n] = math.max(alphas[n], 0.75 * b.Bow * math.max(front, math.exp(-inside * inside * 5)))
+				end
+			end
+		end
+	end
+end
+
 local function commit()
+	makeRoom()
+	screen.X, screen.Z = originX, originZ
+	SeaWaves.Screen = screen
 	mesh:BatchSetValues(pointIds, points)
 	mesh:BatchSetValues(normalIds, normals)
 	if not cover then
@@ -488,7 +532,23 @@ local function sprayCrest(camera: Vector3)
 	end
 end
 
-type Wake = { cfg: BoatConfig.Boat, chassis: BasePart, stern: ParticleEmitter, bow: { ParticleEmitter }, last: Vector3 }
+-- quem está de pé num barco parado sobe e desce junto com ele
+local function carry(boat: Instance, from: CFrame, to: CFrame)
+	local char = player.Character
+	local root = char and char:FindFirstChild("HumanoidRootPart")
+	local humanoid = char and char:FindFirstChildOfClass("Humanoid")
+	if not root or not root:IsA("BasePart") or not humanoid or humanoid.SeatPart or (root.Position - from.Position).Magnitude > 60 then
+		return
+	end
+	local only = RaycastParams.new()
+	only.FilterType = Enum.RaycastFilterType.Include
+	only.FilterDescendantsInstances = { boat }
+	if workspace:Raycast(root.Position, Vector3.new(0, -5, 0), only) then
+		root.CFrame += (to * from:Inverse()) * root.Position - root.Position
+	end
+end
+
+type Wake = { cfg: BoatConfig.Boat, chassis: BasePart, stern: ParticleEmitter, bow: { ParticleEmitter }, last: Vector3, rest: number }
 local wakes: { [Instance]: Wake } = {}
 local function wakeOf(boat: Instance): Wake?
 	local found = wakes[boat]
@@ -509,7 +569,7 @@ local function wakeOf(boat: Instance): Wake?
 	local cfg = BoatConfig.get(boat)
 	local L, W = cfg.Length, cfg.Width
 	local big = math.sqrt(W / 8.4)
-	local wake: Wake = { cfg = cfg, chassis = chassis, last = chassis.Position, bow = {},
+	local wake: Wake = { cfg = cfg, chassis = chassis, last = chassis.Position, bow = {}, rest = 9,
 		stern = emitter(at(Vector3.new(0, -0.5, L * 0.4)), "Wake", 9 * big, 1.6, 0.45, NumberRange.new(0.2, 0.4), 0) }
 	wake.stern.Orientation = Enum.ParticleOrientation.VelocityPerpendicular -- deitada sobre a água
 	wake.stern.SpreadAngle = Vector2.new(6, 6)
@@ -525,6 +585,7 @@ local function updateBoats(dt: number, now: number, camera: Vector3)
 	for boat in pairs(wakes) do
 		if not boat.Parent then
 			wakes[boat] = nil
+			SeaContact.drop(boat)
 		end
 	end
 	for _, boat in ipairs(folder and folder:GetChildren() or {}) do
@@ -537,6 +598,7 @@ local function updateBoats(dt: number, now: number, camera: Vector3)
 		if (p - camera).Magnitude > 900 then
 			wake.stern.Rate = 0
 			wake.bow[1].Rate, wake.bow[2].Rate = 0, 0
+			SeaContact.drop(boat)
 			continue
 		end
 		local speed = ((p - wake.last) * Vector3.new(1, 0, 1)).Magnitude / math.max(dt, 1 / 240)
@@ -550,7 +612,18 @@ local function updateBoats(dt: number, now: number, camera: Vector3)
 			local look = if flat.Magnitude > 0.1 then flat.Unit else -Vector3.zAxis
 			local h, pitch, roll = SeaWaves.float(p, look, wake.cfg.Length, wake.cfg.Width, now)
 			local spot = Vector3.new(p.X, WATER + wake.cfg.Float + h, p.Z)
-			chassis.CFrame = CFrame.lookAt(spot, spot + look) * CFrame.Angles(pitch, 0, 0) * CFrame.Angles(0, 0, roll)
+			local goal = CFrame.lookAt(spot, spot + look) * CFrame.Angles(pitch, 0, 0) * CFrame.Angles(0, 0, roll)
+			-- quem pilotava acabou de sair: o casco assenta na água em vez de dar um pulo
+			wake.rest += dt
+			local before = chassis.CFrame
+			local cf = if wake.rest < 1.5 then before:Lerp(goal, 1 - math.exp(-dt * (4 + 22 * wake.rest))) else goal
+			chassis.CFrame = cf
+			carry(boat, before, cf)
+		elseif not chassis.Anchored then
+			wake.rest = 0
+		end
+		if SeaWaves.On and not wake.cfg.Creature then
+			SeaContact.touch(boat, chassis.CFrame, wake.cfg.Length, wake.cfg.Width, wake.cfg.Float + 2, 3, WATER + SeaWaves.height(p.X, p.Z, now), dt)
 		end
 	end
 end
@@ -599,11 +672,11 @@ RunService.RenderStepped:Connect(function(dt: number)
 		local char = player.Character
 		local root = char and char:FindFirstChild("HumanoidRootPart")
 		local humanoid = char and char:FindFirstChildOfClass("Humanoid")
-		local swimming = root and root:IsA("BasePart") and humanoid and not humanoid.SeatPart and root.Position.Y < WATER + 5
+		local swimming = root and root:IsA("BasePart") and humanoid and not humanoid.SeatPart and (humanoid:GetState() == Enum.HumanoidStateType.Swimming or root.Position.Y < WATER + 1)
 		if swimming and root and root:IsA("BasePart") then
-			swimX, swimZ = root.Position.X, root.Position.Z
+			calm.X, calm.Z = root.Position.X, root.Position.Z
 		end
-		swimCalm = math.clamp(swimCalm + (if swimming then 1 else -1) * dt * slices * 1.2, 0, 0.92)
+		calm.Amount = math.clamp(calm.Amount + (if swimming then 1 else -1) * dt * slices * 1.2, 0, 0.92)
 		begin(now + smoothDt * (slices - 1)) -- a malha aparece só no fim da conta: já calcula para aquele instante
 	end
 	-- a primeira e a última linha são a borda, que não se mexe

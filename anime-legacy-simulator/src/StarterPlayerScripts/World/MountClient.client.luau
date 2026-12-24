@@ -12,6 +12,7 @@ local MountConfig = require(Modules:WaitForChild("MountConfig"))
 local SeaConfig = require(Modules:WaitForChild("SeaConfig"))
 local SeaPose = require(Modules:WaitForChild("SeaPose"))
 local SeaSplash = require(Modules:WaitForChild("SeaSplash"))
+local SeaContact = require(Modules:WaitForChild("SeaContact"))
 local SeaWaves = require(Modules:WaitForChild("SeaWaves"))
 
 local FLAT = Vector3.new(1, 0, 1)
@@ -29,6 +30,7 @@ local function drop(boat: Instance)
 	local view = views[boat]
 	views[boat] = nil
 	if view and view.rig then
+		SeaContact.drop(view.rig)
 		SeaPose.destroy(view.rig)
 	end
 end
@@ -65,6 +67,7 @@ local function swim(view: View, rig: SeaPose.Rig, dt: number, now: number)
 	local size = rig.Size
 	local air = p.Y - surface(p, now) > 5 * size
 	SeaPose.swim(rig, cf, dt, if air then 1.15 else 0.15 + 0.85 * math.clamp(view.speed / view.cfg.TurboSpeed, 0, 1))
+	SeaContact.touch(rig, cf, view.cfg.Length * 0.8, view.cfg.Width * 0.85, 4.5 * size, 4.4 * size, surface(p, now), dt)
 	if air ~= view.air then -- rompeu a água ou caiu de volta
 		view.air = air
 		local yaw = math.atan2(-cf.LookVector.X, -cf.LookVector.Z)

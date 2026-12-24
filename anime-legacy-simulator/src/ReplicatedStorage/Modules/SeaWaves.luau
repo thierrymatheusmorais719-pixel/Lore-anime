@@ -75,8 +75,49 @@ end
 
 SeaWaves.Rise = 0.35 -- o mar 3D fica este tanto acima da água do Terrain, para uma nunca aparecer no meio da outra
 
+-- O MAR DESENHADO: o OceanClient conta aqui como a malha está na tela (onde está o centro, quanto cada onda aparece em cada
+-- distância). Assim barcos e bichos ficam exatamente na água que se vê, e não numa onda invisível.
+export type Screen = { X: number, Z: number, Reach: number, Step: number, Count: number, Fade: { { number } }, Edge: { number } }
+SeaWaves.Screen = nil :: Screen?
+-- água calma em volta de quem está nadando (vale para a malha, os barcos e os bichos)
+SeaWaves.Calm = { X = 0, Z = 0, Amount = 0 }
+function SeaWaves.calmAt(x: number, z: number): number
+	local calm = SeaWaves.Calm
+	if calm.Amount <= 0 then
+		return 1
+	end
+	local dx, dz = x - calm.X, z - calm.Z
+	return 1 - calm.Amount * math.clamp(1.35 - math.sqrt(dx * dx + dz * dz) / 110, 0, 1)
+end
+-- corpos que cortam a superfície: a malha abre espaço para eles (escrito pelo SeaContact)
+export type Body = { X: number, Z: number, LookX: number, LookZ: number, Length: number, Width: number, Depth: number, Bow: number }
+SeaWaves.Bodies = {} :: { [any]: Body }
+
+local function onScreen(s: Screen, x: number, z: number, now: number): number
+	local u, v = (x - s.X + s.Reach) / s.Step + 1, (z - s.Z + s.Reach) / s.Step + 1
+	if u < 1 or v < 1 or u >= s.Count or v >= s.Count then
+		return SeaWaves.Rise -- depois do fim da malha o mar é liso
+	end
+	local i, j = u // 1, v // 1
+	local a, b = u - i, v - j
+	local h = 0
+	for n, w in ipairs(SeaWaves.List) do
+		local fade = s.Fade[n]
+		local seen = (fade[i] + (fade[i + 1] - fade[i]) * a) * (fade[j] + (fade[j + 1] - fade[j]) * b)
+		local up = 0.5 + 0.5 * math.sin(w.X * x + w.Z * z - w.Speed * now)
+		h += w.Height * up * up * seen
+	end
+	local edge = s.Edge
+	local power = math.max(SeaWaves.strength(x, z) * SeaWaves.power(now), 0.05)
+	return SeaWaves.Rise + h * power * (edge[i] + (edge[i + 1] - edge[i]) * a) * (edge[j] + (edge[j + 1] - edge[j]) * b) * SeaWaves.calmAt(x, z)
+end
+
 -- altura da superfície acima da linha d'água (nunca menor que 0)
 function SeaWaves.height(x: number, z: number, now: number): number
+	local screen = SeaWaves.Screen
+	if screen then
+		return onScreen(screen, x, z, now)
+	end
 	local strength = SeaWaves.strength(x, z)
 	if strength <= 0 then
 		return 0

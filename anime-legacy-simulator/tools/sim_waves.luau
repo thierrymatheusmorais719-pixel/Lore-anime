@@ -175,6 +175,25 @@ do
 			end
 		end
 	end
+	-- a conta que os barcos e os bichos usam é a mesma altura da malha desenhada (com o mar calmo em volta de quem nada)
+	local worst, floating = 0, 0
+	for _ = 1, 40 do
+		SIM.frames(1)
+		local o = workspace.OceanSurface.Position
+		local now = workspace:GetServerTimeNow()
+		for i, q in ipairs(SIM.lastMesh.batch.points) do
+			if i % 7 == 0 and math.abs(q.X) < 420 and math.abs(q.Z) < 420 and q.Y > -2.5 then
+				worst = math.max(worst, math.abs(Waves.height(q.X + o.X, q.Z + o.Z, now) - q.Y))
+			end
+		end
+	end
+	for _, one in ipairs({ boat, ship }) do
+		local c = one.Chassis.Position
+		local cfg = BoatConfig.get(one)
+		floating = math.max(floating, math.abs(c.Y - cfg.Float - WATER - Waves.height(c.X, c.Z, workspace:GetServerTimeNow())))
+	end
+	check(worst < 1.8, "barcos e bichos usam a água que aparece na tela", string.format("diferença máxima %.2f studs (na água afastada pelo casco)", worst))
+	check(floating < 1.2, "quem pula na água não deixa o barco flutuando no ar", string.format("%.2f studs entre o casco e a água", floating))
 	check(top < 1.6, "nadando: a onda não cobre a tela", string.format("água até %.1f studs em volta do jogador", top))
 	-- dentro de uma ilha a malha é guardada
 	workspace.CurrentCamera.CFrame = CFrame.new(-3300, 10, 700)
