@@ -418,7 +418,7 @@ if not comboLabel then
 	local f = Instance.new("Frame")
 	f.Name = "ComboFrame"
 	f.AnchorPoint = Vector2.new(1, 0.5)
-	f.Position = UDim2.new(1, -36, 0.42, 0)
+	f.Position = UDim2.new(1, -36, if touch then 0.24 else 0.42, 0) -- no toque sobe, para não cobrir as artes
 	f.Size = UDim2.fromOffset(240, 120)
 	f.BackgroundTransparency = 1
 	f.Rotation = -6
@@ -1522,7 +1522,7 @@ do
 			end
 		end
 	end
-	arts.bar = BarraDeArtes.create(gui, touch, arts.use)
+	arts.bar = BarraDeArtes.create(if touch then combat else gui, touch, arts.use)
 end
 
 --------------------------------------------------------------------------------

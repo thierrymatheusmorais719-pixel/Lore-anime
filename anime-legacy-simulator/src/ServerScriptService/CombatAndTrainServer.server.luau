@@ -1155,7 +1155,12 @@ TechniqueRequest.OnServerEvent:Connect(function(player: Player, techId: any, dir
 				techniqueReadyAt[player] = ready
 				local now = os.clock()
 				-- espera a chegada dele terminar e o corte anterior bater
-				if now < (ready[techId] or 0) or now < busyUntil(player) or now < titan.nextAt - 0.4 or titan.finish - now < art.Charge then
+				if now < (ready[techId] or 0) or now < busyUntil(player) or now < titan.nextAt - 0.4 then
+					return
+				end
+				if titan.finish - now < art.Charge + 0.3 then -- não daria tempo de acertar: não gasta a recarga
+					ready[techId] = now + 0.6
+					DataManager.notify(player, "O Colosso já está partindo", Color3.fromRGB(255, 210, 130))
 					return
 				end
 				ready[techId] = now + art.Cooldown

@@ -276,6 +276,13 @@ for _, art in ipairs(GameConfig.Arsenal) do
 	SIM.run(art.Charge - early + 1.4)
 	check(fx(p, "Arsenal") == 1 and fx(p, "TitanSlash") == 0 and soon == 0 and hits() >= (art.Shape == "Supreme" and 3 or 1), art.Name .. ": carrega, acerta e respeita a recarga", fx(p, "Arsenal") .. " efeitos, " .. soon .. " cedo, " .. hits() .. " danos")
 end
+while (p:GetAttribute("TitanUntil") or 0) - workspace:GetServerTimeNow() > 2 do
+	SIM.run(0.5)
+end
+SIM.clearMessages(p)
+local readyBefore = p:GetAttribute("GolpeSupremoReadyAt")
+fire("TechniqueRequest", p, "GolpeSupremo", EAST)
+check(fx(p, "Arsenal") == 0 and p:GetAttribute("GolpeSupremoReadyAt") == readyBefore, "arsenal: no fim do Colosso o golpe é recusado sem gastar a recarga")
 SIM.run(tech.Duration)
 
 -- PvP: só entre quem ligou

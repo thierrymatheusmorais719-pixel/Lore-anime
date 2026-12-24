@@ -10,6 +10,10 @@ const isle = (n, id, dock, far, h, look = 10, turn = 24) => { const a = (dock + 
 // [nome, cena 3D, parâmetros da câmera (relativos ao jogador), HUD por cima]
 const shots = [
   ['01_luta', 'luta', 'pos=-17,9,13&look=10,1,-3&fov=62&shadow=70', 'hud'],
+  ['hud_artes', 'gue_estrela', 'shadow=110&fogn=500&fogf=2200', 'hud_artes'],
+  ['hud_colosso', 'gue_colosso', 'shadow=110&fogn=500&fogf=2200', 'hud_artes2'],
+  ['hud_celular', 'gue_chamas', 'shadow=110&fogn=500&fogf=2200', 'hud_celular'],
+  ['hud_celular_colosso', 'gue_colosso', 'shadow=110&fogn=500&fogf=2200', 'hud_celular2'],
   ['09_golpe_final', 'golpe_final', 'pos=-8,26,30&look=22,-2,-2&fov=62&shadow=90', 'golpe_final'],
   ['11_raio_lateral', 'golpe_final', 'abs=1&pos=20,20,-22&look=22,2,14&fov=72&shadow=110', null],
   ['10_boss_arena', 'boss', 'pos=14,12,18&look=-22,1,-12&fov=60&shadow=90', 'boss'],
@@ -143,7 +147,8 @@ for (const m of require('fs').readFileSync(path.join(__dirname, '../../src/Repli
         await page.evaluate(i => window.show(i), i);
         await page.screenshot({ path: path.join(dir, `f${String(i).padStart(4, '0')}.jpg`), type: 'jpeg', quality: 92 });
       }
-      console.log('ok', name);
+      if (phone) await page.setViewportSize({ width: 1600, height: 900 });
+    console.log('ok', name);
       continue;
     }
     if (hud === 'menu_barcos') { // miniaturas dos barcos, no mesmo ângulo do menu
@@ -156,6 +161,8 @@ for (const m of require('fs').readFileSync(path.join(__dirname, '../../src/Repli
       }
       await page.setViewportSize({ width: 1600, height: 900 });
     }
+    const phone = hud && hud.includes('celular');
+    if (phone) await page.setViewportSize({ width: 844, height: 390 });
     const bg = path.join(out, `_${name}_3d.png`);
     await page.goto(`${base}render.html?scene=${scene}&${cam}${hud ? '' : '&tag=' + TAG}`);
     await page.waitForFunction(() => window.READY === true, null, { timeout: 180000 });

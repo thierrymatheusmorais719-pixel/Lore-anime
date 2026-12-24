@@ -48,25 +48,20 @@ export type Bar = {
 }
 
 -- `use(id)` é chamado no clique ou toque
-function BarraDeArtes.create(gui: ScreenGui, touch: boolean, use: (id: string) -> ()): Bar
+-- `parent`: no toque é o grupo dos botões de luta (a barra fica logo acima dele e acompanha a escala); no computador, a tela
+function BarraDeArtes.create(parent: GuiObject | ScreenGui, touch: boolean, use: (id: string) -> ()): Bar
 	pcall(loadIcons)
 	local frame = Instance.new("Frame")
 	frame.Name = "BarraDeArtes"
-	frame.AnchorPoint = Vector2.new(0.5, 1)
-	frame.Position = UDim2.new(0.5, 0, 1, if touch then -76 else -84)
+	frame.AnchorPoint = Vector2.new(if touch then 1 else 0.5, 1)
+	frame.Position = if touch then UDim2.new(1, -24, 1, -222) else UDim2.new(0.5, 0, 1, -98)
 	frame.Size = UDim2.fromOffset(MAX * (SIZE + GAP) - GAP, SIZE)
 	frame.BackgroundTransparency = 1
 	frame.Visible = false
-	frame.Parent = gui
-	local camera = workspace.CurrentCamera
-	if touch and camera and camera.ViewportSize.Y <= 500 then
-		local small = Instance.new("UIScale")
-		small.Scale = 0.82
-		small.Parent = frame
-	end
+	frame.Parent = parent
 	local layout = Instance.new("UIListLayout")
 	layout.FillDirection = Enum.FillDirection.Horizontal
-	layout.HorizontalAlignment = Enum.HorizontalAlignment.Center
+	layout.HorizontalAlignment = if touch then Enum.HorizontalAlignment.Right else Enum.HorizontalAlignment.Center
 	layout.SortOrder = Enum.SortOrder.LayoutOrder
 	layout.Padding = UDim.new(0, GAP)
 	layout.Parent = frame

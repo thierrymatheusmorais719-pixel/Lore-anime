@@ -30,6 +30,10 @@ lp.CharacterAdded:Fire(lp.Character)
 SIM.run(0.5)
 
 local VW, VH = 1600, 900
+if HUD == "celular" then -- CENA=celular: tela pequena de toque
+	VW, VH = 844, 390
+	game:GetService("UserInputService").TouchEnabled, game:GetService("UserInputService").KeyboardEnabled = true, false
+end
 local pg = SIM.setupClient(lp, VW, VH)
 local function frames(n)
 	SIM.frames(n)
@@ -248,7 +252,7 @@ end
 -- calcula o retângulo dos filhos de `obj` (que ocupa `r`) e desce na árvore
 local layoutChildren
 
-local function place(obj, r)
+local function placeAt(obj, r)
 	if obj.Visible == false then
 		return
 	end
@@ -265,6 +269,16 @@ local function place(obj, r)
 	end
 	layoutChildren(obj, r)
 	clip = saved
+end
+-- UIScale em qualquer peça: escala a peça e tudo dentro dela em volta do ponto de âncora, como no Roblox
+local function place(obj, r)
+	local sc = child(obj, "UIScale")
+	local k = sc and sc.Scale or 1
+	local ap = obj.AnchorPoint or Vector2.new(0, 0)
+	local saved = scaleK
+	scaleK *= k
+	placeAt(obj, { x = (r.x + ap.X * r.w * (1 - k)) / k, y = (r.y + ap.Y * r.h * (1 - k)) / k, w = r.w, h = r.h })
+	scaleK = saved
 end
 
 local function sortedGui(obj)
@@ -593,6 +607,21 @@ frames(4)
 Remotes.SkillRequest.OnServerEvent:Fire(lp)
 frames(14)
 exportScene("luta")
+if HUD then -- CENA=artes / CENA=celular: só a tela com a barra da Guerra Índigo
+	frames(200)
+	DM.givePower(lp, "GuerraIndigo")
+	DM.equipPower(lp, "GuerraIndigo")
+	lp:SetAttribute("MareReadyAt", workspace:GetServerTimeNow() + 7)
+	lp:SetAttribute("SombrasReadyAt", workspace:GetServerTimeNow() + 2)
+	frames(60)
+	snapshot("hud_" .. HUD)
+	lp:SetAttribute("TitanUntil", workspace:GetServerTimeNow() + 30)
+	Remotes.PowerEffect:FireClient(lp, lp, "GuerraIndigo", "Colosso", lp.Character.HumanoidRootPart.Position, Vector3.new(1, 0, 0))
+	frames(260)
+	lp:SetAttribute("CorteVerticalReadyAt", workspace:GetServerTimeNow() + 5)
+	snapshot("hud_" .. HUD .. "2")
+	return
+end
 snapshot("hud")
 frames(240)
 

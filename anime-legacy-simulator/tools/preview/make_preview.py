@@ -37,6 +37,10 @@ def export(luau, part=None):
         code = open(os.path.join(HERE, "export_waves.luau"), encoding="utf-8").read()
         scene = os.path.join(DATA, "_tempestade.luau")
         open(scene, "w", encoding="utf-8").write("TEMPO = 'Tempestade'\n" + code)
+    if os.environ.get("CENA") in ("artes", "celular"):
+        code = open(os.path.join(HERE, "export_game.luau"), encoding="utf-8").read()
+        scene = os.path.join(DATA, "_hud.luau")
+        open(scene, "w", encoding="utf-8").write("HUD = '%s'\n" % os.environ["CENA"] + code)
     if os.environ.get("CENA") == "fauna" and not part: # três partes independentes, ao mesmo tempo
         with ThreadPoolExecutor(3) as pool:
             list(pool.map(lambda p: export(luau, p), os.environ.get("PARTES", "bichos,ataque,video").split(",")))

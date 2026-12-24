@@ -117,6 +117,10 @@ ReplicatedStorage
 │   ├── VoidTravel               (ModuleScript — a viagem para o vazio: túnel de estrelas e campo de visão que abre)
 │   ├── SailCloth                (ModuleScript — a física do pano das velas)
 │   ├── Colosso                  (ModuleScript — o guerreiro gigante da Guerra Índigo: corpo, andar e golpes)
+│   ├── ColossoPoses             (ModuleScript — as poses dos golpes do gigante)
+│   ├── ArtesClient              (ModuleScript — câmera, som e tempo das artes da Guerra Índigo)
+│   ├── VfxArtes                 (ModuleScript — efeitos das artes e do arsenal do Colosso)
+│   ├── BarraDeArtes             (ModuleScript — ícones com tecla e recarga)
 │   ├── VfxGuerra                (ModuleScript — fogo, meteoro, corte final e colosso da Guerra Índigo)
 │   ├── QuestConfig              (ModuleScript — os 13 NPCs de missão, as missões e os prêmios)
 │   └── VfxCeifa                 (ModuleScript — luas, lanterna e domínio da Ceifa Lunar)
@@ -127,6 +131,9 @@ ServerStorage
 
 ServerScriptService
 ├── DataManager                  (ModuleScript — Parte 3)
+├── ArtesGuerra                  (ModuleScript — dano, alcance e recarga das artes e do arsenal do Colosso)
+├── Guarda                       (ModuleScript — rebater e absorver golpes)
+├── Duelo                        (ModuleScript — PvP opcional)
 ├── CombatAndTrainServer         (Script — Parte 3)
 ├── GachaAndRebirthServer        (Script — Parte 3)
 ├── EnemySkin                    (ModuleScript — monta os inimigos R15 com itens do catálogo e toca as animações oficiais)
@@ -331,18 +338,30 @@ Poder original do jogo: fogo, meteoro e um guerreiro gigante de energia. As arte
 
 | Tecla | Golpe | O que faz |
 |---|---|---|
-| E | Mar de Chamas | três ondas de fogo em volta, até 30 studs |
-| X | Estrela Cadente | um meteoro cai a até 65 studs e abre uma cratera |
-| R | Corte do Horizonte | o colosso desce as duas espadas e parte o chão por 130 studs |
-| G | Colosso Índigo | 20 s: você flutua no peito dele; **cada clique é um corte de espada** com 48 studs de alcance |
+| E | Mar de Chamas | três ondas de fogo em volta |
+| X | Meteoro Celestial | um meteoro enorme cai onde você mira e abre uma cratera (visual) |
+| R | Corte do Horizonte | o colosso desce as duas espadas e parte o chão |
+| G | Colosso Índigo | 40 s com o gigante em campo: cada clique é um corte do combo de três |
+| 1 | Muralha de Chamas | parede de fogo que avança e queima cada um uma vez |
+| 2 | Maré de Fogo | onda larga que cobre a área e deixa todos queimando |
+| 3 | Céus Gêmeos | dois meteoros seguidos, com cinemática |
+| 4 | Espelho de Guerra | guarda curta: segura os golpes e devolve em onda de choque (fraca se nada bater) |
+| 5 | Sombras do Além | cópias de sombra com lanças atacam sozinhas |
+| 6 | Olhar da Ilusão | prende quem está na mira e machuca quando a ilusão se quebra |
+| 7 | Dreno de Ki | puxa energia dos inimigos perto, cura um pouco e absorve golpes |
 
-- Com o Colosso em campo, os animais do mar tiram só 40% do dano normal de você.
-- O avatar só sobe no desenho. Para o servidor ele continua no chão, então distância e colisão seguem iguais.
+**Com o Colosso em campo**, as teclas 1 a 6 viram os golpes dele: Corte Colossal, Impacto Terrestre, Corte Horizontal, Corte Vertical, Investida e Golpe Supremo.
+
+- **Onde mexer:** `GameConfig.Powers` (artes) e `GameConfig.Arsenal` (gigante). Dano, alcance (`Range`, `Radius`), carga e recarga são números ali.
+- **Servidor:** `ArtesGuerra` valida e aplica dano, alcance e recarga; `Guarda` cuida de rebater e absorver; `Duelo` cuida do PvP (`GameConfig.Pvp`).
+- **Cliente:** `ArtesClient` (câmera, sons, tremor), `VfxArtes` (efeitos), `BarraDeArtes` (ícones, feitos por `tools/barras/icones.py`), `Colosso` e `ColossoPoses` (corpo, passos e golpes).
+- **PvP opcional:** botão "PvP" no Menu. Só há dano entre dois jogadores que ligaram, e não dá para desligar no meio da luta.
+- O avatar só sobe no desenho. Para o servidor ele continua no chão.
 - No **Studio** este poder já vem equipado (`GameConfig.StudioTestPower = "GuerraIndigo"`).
 
-| Mar de Chamas | Estrela Cadente | Corte do Horizonte | Corte de espada |
+| Barra de artes | Golpe Supremo | Correndo | Celular |
 |---|---|---|---|
-| ![](preview/gue_chamas.png) | ![](preview/gue_estrela.png) | ![](preview/gue_corte2.png) | ![](preview/gue_golpe1.png) |
+| ![](preview/hud_artes.png) | ![](preview/gue_supremo1.png) | ![](preview/gue_correr2.png) | ![](preview/hud_celular.png) |
 
 ### 1.8 Porto Aurora: a cidade com carros
 
@@ -808,6 +827,7 @@ Ferramentas em [`tools/`](tools):
 - `python3 tools/run_sim.py <luau> tools/sim_sea.luau`: terreno, ilhas, caminhos dos cais, vagas e saída dos barcos,
   pilotagem (com motores **simplificados**), ilha bloqueada, elevador, inimigos que dormem longe e o menu ADM (permissões, valores inválidos e botões).
 - `python3 tools/run_sim.py <luau> tools/sim_ceifa.luau`: os quatro golpes da Ceifa Lunar, recargas, pedidos inválidos e limpeza dos efeitos.
+- `python3 tools/run_sim.py <luau> tools/sim_guerra_tela.luau`: efeitos das artes, barra de ícones, passos sem deslizar e golpes emendados do Colosso no cliente.
 - `python3 tools/run_sim.py <luau> tools/sim_guerra.luau`: os golpes da Guerra Índigo, o Colosso (cortes, alcance, autoclicker, fim) e a limpeza dos efeitos.
 - `python3 tools/place/build_place.py <luau> <rojo>`: refaz o `AnimeLegacySimulator.rbxl` com o
   [Rojo](https://rojo.space) e confere se os scripts e o mapa dentro dele são os mesmos de `src/`. Rode depois de

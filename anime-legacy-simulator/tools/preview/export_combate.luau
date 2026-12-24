@@ -241,6 +241,10 @@ if REAL then -- expansão de domínio com o ClientController real: sinal de mão
 				export("gue_Investida2", V(-70, 30, -124), V(0, 22, -70), 66)
 				me:PivotTo(CFrame.new(0, 3, 0))
 				SIM.frames(260)
+				send("TitanEnd")
+				SIM.frames(120)
+				send("Colosso", AHEAD) -- chama de novo: o tempo do primeiro acabou nas fotos acima
+				SIM.frames(260)
 				away("Arsenal", AHEAD, "GolpeSupremo")
 				local done = 0
 				for i, f in ipairs({ 60, 98, 138, 226, 252 }) do
