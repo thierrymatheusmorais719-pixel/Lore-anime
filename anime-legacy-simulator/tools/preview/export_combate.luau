@@ -1,5 +1,5 @@
 -- Prévia do Vazio Roxo e dos golpes de combate (CENA=combate): efeitos, poses e câmera REAIS do jogo, num chão liso.
--- O corpo é um boneco simples no lugar do avatar. PART = "vazio" ou "socos" (escolhido pelo make_preview.py).
+-- O corpo é um boneco simples no lugar do avatar. PART = "vazio", "socos" ou "sinal" (escolhido pelo make_preview.py).
 local RS = game:GetService("ReplicatedStorage")
 local GameConfig = require(RS.Modules.GameConfig)
 local rgb, V = Color3.fromRGB, Vector3.new
@@ -20,7 +20,7 @@ me.Parent = workspace
 me:PivotTo(CFrame.new(0, 3, 0))
 p.Character = me
 local fxFolder = Instance.new("Folder")
-fxFolder.Name = "LocalFx"
+fxFolder.Name = if PART == "sinal" then "Antiga" else "LocalFx" -- no sinal, quem cria a pasta é o ClientController
 fxFolder.Parent = workspace
 require(RS.Modules.Vfx).start(fxFolder)
 local HeroMoves, HeroPose = require(RS.Modules.HeroMoves), require(RS.Modules.HeroPose)
@@ -39,8 +39,8 @@ local function part(shape, size, cf, c, mat, t)
 	return string.format('{"s":"%s","z":%s,"p":%s,"r":%s,"c":[%d,%d,%d],"m":"%s","t":%.3f}', shape, j({ size.X, size.Y, size.Z }, "%.3f"), j({ cf.p.X, cf.p.Y, cf.p.Z }, "%.3f"), j({ table.unpack(cf.r) }, "%.4f"), c.R * 255, c.G * 255, c.B * 255, mat, t)
 end
 local function export(name, eye, look, fov)
-	local list = { part("Block", ground.Size, ground.CFrame, ground.Color, "Slate", 0) }
-	for i = 1, 90 do -- pedrinhas no chão, para dar noção de tamanho e de movimento
+	local list = if (ground.LocalTransparencyModifier or 0) >= 1 then {} else { part("Block", ground.Size, ground.CFrame, ground.Color, "Slate", 0) }
+	for i = 1, if #list > 0 then 90 else 0 do -- pedrinhas no chão, para dar noção de tamanho e de movimento
 		local a, r = i * 2.4, 12 + i * 1.7
 		local s = 0.5 + i * 7 % 5 * 0.35
 		table.insert(list, part("Block", V(s * 1.6, s, s), CFrame.new(math.cos(a) * r, s * 0.2, math.sin(a) * r - 30) * CFrame.Angles(a, a * 2, 0), rgb(88, 92, 90), "Slate", 0))
@@ -53,8 +53,10 @@ local function export(name, eye, look, fov)
 	local all, cfs = __MOCK_SOLVE(me)
 	local LOOK = { UpperTorso = rgb(38, 42, 58), LowerTorso = rgb(30, 32, 44), RightUpperArm = rgb(38, 42, 58), LeftUpperArm = rgb(38, 42, 58), RightUpperLeg = rgb(30, 32, 44), LeftUpperLeg = rgb(30, 32, 44), RightLowerLeg = rgb(30, 32, 44), LeftLowerLeg = rgb(30, 32, 44) }
 	for _, d in ipairs(all) do
-		if d.Name ~= "HumanoidRootPart" and cfs[d] then
-			table.insert(list, part(if d.Name == "Head" then "Head" else "Rounded", d.Size, cfs[d], LOOK[d.Name] or rgb(214, 208, 204), "Fabric", 0))
+		if d.Name == "SignHand" then
+			table.insert(list, part("Sea:Maos/" .. SIGN, d.Size, cfs[d], d.Color, "SmoothPlastic", 0))
+		elseif d.Name ~= "HumanoidRootPart" and cfs[d] and (d.LocalTransparencyModifier or 0) < 1 then
+			table.insert(list, part(if d.Name == "Head" then "Head" else "Rounded", d.Size, cfs[d], LOOK[d.Name] or (if PART == "sinal" then rgb(234, 188, 152) else rgb(214, 208, 204)), "Fabric", 0))
 		end
 	end
 	if not eye then
@@ -63,8 +65,8 @@ local function export(name, eye, look, fov)
 	end
 	local g = game:GetService("Lighting"):FindFirstChild("VazioRoxoLuz")
 	local grade = if g and g.TintColor then string.format('"grade":[%d,%d,%d,%.3f,%.3f],', g.TintColor.R * 255, g.TintColor.G * 255, g.TintColor.B * 255, g.Brightness, g.Contrast) else ""
-	print(string.format('SCENE %s {%s"cam":{"p":%s,"l":%s,"f":%.1f},"player":{"p":[0,3,0],"aura":[255,255,255],"awake":false,"hide":true},"parts":[%s],"boards":[],"fx":[],"vfx":[%s],"moods":[{"haze":[196,206,236],"decay":[110,120,170],"shade":[120,126,160],"tint":[245,244,255],"clock":15.4}]}',
-		name, grade, j({ eye.X, eye.Y, eye.Z }, "%.2f"), j({ look.X, look.Y, look.Z }, "%.2f"), fov, table.concat(list, ","), table.concat(SIM.exportFx({ fxFolder }), ",")))
+	print(string.format('SCENE %s {%s"cam":{"p":%s,"l":%s,"f":%.1f},"player":{"p":[0,3,0],"aura":[255,255,255],"awake":false,"hide":true},"parts":[%s],"boards":[],"fx":[],"vfx":[%s],"moods":[{"haze":[196,206,236],"decay":[110,120,170],"shade":[120,126,160],"tint":[245,244,255],"clock":15.4,' .. SIM.cloudJson("Vila") .. '}]}',
+		name, grade, j({ eye.X, eye.Y, eye.Z }, "%.2f"), j({ look.X, look.Y, look.Z }, "%.2f"), fov, table.concat(list, ","), table.concat(SIM.exportFx({ fxFolder, me }), ",")))
 end
 
 local now = 0
@@ -72,7 +74,40 @@ local function to(frame)
 	SIM.frames(frame - now)
 	now = frame
 end
-if PART ~= "socos" then
+if PART == "sinal" then -- expansão de domínio com o ClientController real: sinal de mão e, no Infinito, a viagem
+	for _, name in ipairs({ "RightHand", "LeftHand", "Head", "RightLowerArm", "LeftLowerArm" }) do
+		me[name].Color = rgb(234, 188, 152)
+	end
+	local foes = Instance.new("Folder")
+	foes.Name = "Enemies"
+	foes.Parent = workspace
+	DMremote = require(game:GetService("ServerScriptService").DataManager).remote
+	for _, n in ipairs({ "TrainRequest", "AttackRequest", "SkillRequest", "SetAutoTrain", "SetAutoFarm", "DamageIndicator", "PowerEffect", "AwakenRequest", "UltimateRequest", "TechniqueRequest", "TeleportRequest", "SprintRequest" }) do
+		DMremote(n, "RemoteEvent")
+	end
+	for _, n in ipairs({ "RequestRebirth", "SpinGacha", "UnlockIsland" }) do
+		DMremote(n, "RemoteFunction")
+	end
+	for _, s in ipairs(GAME.client) do
+		if s.Name == "ClientController" then
+			SIM.runScript(s)
+		end
+	end
+	SIM.frames(700)
+	fxFolder = workspace:FindFirstChild("LocalFx")
+	for _, d in ipairs({ { "CeifaLunar", "Colheita", "Selo", { 62 } }, { "InfinitoCeleste", "Dominio", "Cruzados", { 62, 150, 200, 226, 260, 330 } } }) do
+		SIGN = d[3]
+		RS.Remotes.PowerEffect:FireClient(p, p, d[1], d[2], ORIGIN, AHEAD)
+		local at = 0
+		for i, frame in ipairs(d[4]) do
+			SIM.frames(frame - at)
+			at = frame
+			export("sinal_" .. SIGN .. "_" .. i)
+		end
+		RS.Remotes.PowerEffect:FireClient(p, p, d[1], "DomainEnd", ORIGIN)
+		SIM.frames(400)
+	end
+elseif PART ~= "socos" then
 	local power = GameConfig.getPower("InfinitoCeleste")
 	local charge = power.Projectile.Charge
 	HeroMoves.play(me, function(t)

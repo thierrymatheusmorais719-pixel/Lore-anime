@@ -890,7 +890,7 @@ local function expand(who: any, mine: boolean, power: GameConfig.Power, tech: Ga
 	local flat = dir * Vector3.new(1, 0, 1)
 	local face = CFrame.lookAt(pos, pos + (if flat.Magnitude > 0.05 then flat.Unit else Vector3.new(0, 0, -1)))
 	-- onde as mãos ficam: na frente do peito, um pouco abaixo do queixo
-	local hands = face * (if kind == "Selo" then CFrame.new(0, 1, -1.05) else CFrame.new(0.72, 1.5, -1.05))
+	local hands = face * (if kind == "Selo" then CFrame.new(0, 1.45, -1.1) else CFrame.new(0.72, 2.15, -1.1))
 	if mine then
 		faceTowards(dir)
 		local function at(x: number, y: number, z: number): Vector3
@@ -898,8 +898,8 @@ local function expand(who: any, mine: boolean, power: GameConfig.Power, tech: Ga
 		end
 		CameraCine.play({
 			{ At = 0, Eye = at(-3.4, 2.1, -6.4), Look = at(0.1, 1.2, 0), Fov = 50, Cut = true },
-			{ At = 0.34, Eye = at(-1.2, 1.7, -4.7), Look = hands.Position, Fov = 42 },
-			{ At = charge - 0.08, Eye = at(-0.6, 1.6, -3.7), Look = hands.Position, Fov = 34, Roll = 4 },
+			{ At = 0.34, Eye = at(-1.4, 2.1, -6.6), Look = hands.Position, Fov = 44 },
+			{ At = charge - 0.08, Eye = at(-0.9, 1.9, -5.4), Look = hands.Position, Fov = 38, Roll = 4 },
 			{ At = charge, Eye = at(5, 4.5, 11), Look = at(0, 1.5, -6), Fov = 74, Cut = true },
 			{ At = charge + 0.7, Eye = at(3, 4, 13), Look = at(0, 3, -10), Fov = 70 },
 		}, charge + 0.7)

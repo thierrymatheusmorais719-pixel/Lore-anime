@@ -519,7 +519,7 @@ SIM.meshStats = { meshes = 0, tris = 0, verts = 0, badFaces = 0 }
 do
 	local asset = service("AssetService")
 	asset.CreateEditableMesh = function()
-		local em = { verts = 0, normals = 0, colors = 0, tris = 0, batch = {} } -- ids: vértice n, normal 1e6+n, cor 2e6+n
+		local em = { verts = 0, normals = 0, colors = 0, tris = 0, batch = {}, keep = if SIM.keepFaces then {} else nil } -- ids: vértice n, normal 1e6+n, cor 2e6+n
 		function em.AddVertex(self, p)
 			assert(typeof(p) == "Vector3" or (type(p) == "table" and p.X ~= nil), "AddVertex: posição inválida")
 			self.verts += 1

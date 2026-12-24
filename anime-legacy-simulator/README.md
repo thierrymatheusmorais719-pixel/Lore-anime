@@ -88,7 +88,7 @@ ReplicatedStorage
 │   ├── SeaWaves                 (ModuleScript — a conta das ondas: tamanho, direção e calmaria perto da costa)
 │   ├── SeaLifeConfig            (ModuleScript — animais, tubarões e Kraken: tamanho, quantidade, lugares e golpes)
 │   ├── SeaMesh                  (ModuleScript — lê as malhas pintadas dos animais)
-│   ├── SeaMeshes                (Folder — as malhas: Kraken1, Kraken2, Tubarao1, Tubarao2, Polvo1, Polvo2, Baleia1, Baleia2, Tartaruga1 a Tartaruga4, Palhaco1, Cirurgiao1, Corais1, Corais2)
+│   ├── SeaMeshes                (Folder — as malhas: Kraken1, Kraken2, Tubarao1, Tubarao2, Polvo1, Polvo2, Baleia1, Baleia2, Tartaruga1 a Tartaruga4, Palhaco1, Cirurgiao1, Corais1, Corais2, Maos1, Maos2)
 │   ├── SeaPose                  (ModuleScript — o nado de cada bicho e os tentáculos)
 │   ├── SeaSplash                (ModuleScript — água espirrada)
 │   ├── HudWindows               (ModuleScript — janelas da tela: só uma aberta por vez)
@@ -113,6 +113,10 @@ ReplicatedStorage
 │   ├── StatusBars               (ModuleScript — barras de vida e fôlego)
 │   ├── BarArt                   (pasta — o desenho das barras, gerado por tools/barras)
 │   ├── VfxInfinito              (ModuleScript — esferas, véu e domínio do Infinito Celeste)
+│   ├── HandSign                 (ModuleScript — a mão com dedos do sinal que abre os domínios)
+│   ├── VoidTravel               (ModuleScript — a viagem para o vazio: túnel de estrelas e campo de visão que abre)
+│   ├── SailCloth                (ModuleScript — a física do pano das velas)
+│   ├── QuestConfig              (ModuleScript — os 13 NPCs de missão, as missões e os prêmios)
 │   └── VfxCeifa                 (ModuleScript — luas, lanterna e domínio da Ceifa Lunar)
 └── Remotes                      (Folder — ver 1.2)
 
@@ -124,6 +128,7 @@ ServerScriptService
 ├── CombatAndTrainServer         (Script — Parte 3)
 ├── GachaAndRebirthServer        (Script — Parte 3)
 ├── EnemySkin                    (ModuleScript — monta os inimigos R15 com itens do catálogo e toca as animações oficiais)
+├── QuestService                 (Script — põe os NPCs nas ilhas, confere e paga as missões)
 ├── LightingSetup                (Script — opcional: céu de fim de tarde, Bloom, SunRays, nuvens e oceano de Terrain)
 ├── Maps                         (Folder — só mapas)
 │   ├── MapService               (Script — monta Workspace.Maps se não existir e cuida dos portões)
@@ -168,10 +173,12 @@ StarterPlayer
     ├── SeaClient                (LocalScript — mapa do mar, nome da ilha ao chegar e clima)
     ├── OceanClient              (LocalScript — mar com ondas 3D, espuma, borrifo)
     ├── WakeClient               (LocalScript — rastro de espuma em V atrás dos barcos)
+    ├── SailClient               (LocalScript — enche e balança as velas dos barcos perto de você)
     ├── WeatherClient            (LocalScript — chuva, neve, areia, raios, trovão e vento)
     ├── BanditMoves              (LocalScript — anima os bandidos e põe a faca na mão deles)
     ├── AdminClient              (LocalScript — painel ADM)
     ├── CityLod                  (LocalScript — esconde os enfeites das quadras longe e troca o clima na cidade)
+    ├── QuestClient              (LocalScript — janela de missões, missão em andamento e a marca "!" sobre o NPC)
     └── EnemyFace                (LocalScript — rosto dos inimigos: piscar, olhar em volta, raiva)
 
 StarterGui
@@ -199,6 +206,7 @@ StarterGui
 | `RequestRebirth` | RemoteFunction | cliente → servidor | (nenhum) | faz Rebirth; devolve `{ ok, message }` |
 | `UnlockIsland` | RemoteFunction | cliente → servidor | `islandId: string` | compra a ilha com Ienes; devolve `{ ok, message }` |
 | `BoatRequest` | RemoteEvent | cliente → servidor | `action: "Summon"/"Store", boatId: string, color: number` | chama ou guarda o barco; o servidor escolhe o lugar |
+| `QuestRequest` | RemoteEvent | cliente → servidor | `action: "Accept"/"Cancel", questId: string` | pega ou larga uma missão; o servidor confere a distância do NPC, a ilha e a contagem |
 | `AdminRequest` | RemoteFunction | cliente → servidor | `action: string, targetUserId: number, value: any` | pedido do menu ADM; devolve `{ ok, message }` |
 
 O servidor confere cada argumento (tipo, valor, distância, cooldown). Se faltar algum Remote, o servidor cria e
@@ -478,6 +486,17 @@ vida cheia, quando todos vão embora. Tem 25 milhões de vida e dá 4 milhões d
 - Há um rochedo em frente à toca para lutar a pé. O administrador chama o Kraken no menu ADM, aba **Servidor**.
 - Vida e prêmios ficam em `GameConfig.Enemies`; golpes, lugar e distâncias, em `SeaLifeConfig`.
 
+### 1.9.1 Missões
+
+![](preview/94_missoes.png)
+
+Há um NPC de missão em cada ilha (13 no total), ao lado do mural perto da chegada. Chegue perto e aperte **T**.
+
+- Cada um tem duas missões de derrotar inimigos daquela ilha. O prêmio da primeira vez vem em dobro.
+- Só uma missão por vez. Ela aparece no canto direito e fica salva se você sair do jogo.
+- O servidor conta as derrotas e paga; o jogo do jogador só mostra.
+- NPCs, falas, missões e prêmios ficam em `QuestConfig`.
+
 ### 1.10 Clima
 
 ![](preview/67_tempestade.png)
@@ -487,6 +506,9 @@ O servidor sorteia o tempo, igual para todos: Sol, Nublado, Chuva, Tempestade ou
 - A chuva não cai debaixo de telhado, e lá dentro o som fica abafado.
 - No Pico Branco a chuva vira neve; nas Dunas vira vento de areia.
 - **Raios na chuva e na tempestade** (mais frequentes na tempestade): canal quebrado com galhos, clarão nas nuvens, faíscas onde bate e trovão atrasado pela distância. Alguns só acendem as nuvens.
+- **Nuvens:** claras no sol, cinza quando fica nublado e quase pretas na tempestade. São as nuvens do próprio Roblox
+  (`Terrain.Clouds`), que não aparecem com a qualidade gráfica muito baixa.
+- **Velas:** o vento do clima enche o pano dos barcos perto da câmera. De longe volta a vela parada, para não pesar.
 - Na tempestade há também vento forte e ondas 60% maiores.
 - Chance, duração e força de cada tempo ficam em `WeatherConfig`. Para desligar o clima, use `Enabled = false`.
 - O administrador troca o tempo no menu ADM, aba **Servidor**.
@@ -768,7 +790,9 @@ Ferramentas em [`tools/`](tools):
   mudar qualquer script.
 - `python3 tools/run_sim.py <luau> tools/sim_fauna.luau`: tubarões, Kraken (subir, golpes, desviar, dormir, morrer) e chamar barco, com pedidos inválidos.
 - `python3 tools/run_sim.py <luau> tools/sim_fauna_tela.luau`: o que o cliente desenha: Kraken, animais e menu Barcos.
-- `tools/fauna/kraken.py`, `bichos.py` e `corais.py`: esculpem os animais e os corais no Blender e escrevem `Modules/SeaMeshes`.
+- `python3 tools/run_sim.py <luau> tools/sim_vento.luau`: velas com física, nuvens de cada tempo e o tombo da baleia.
+- `python3 tools/run_sim.py <luau> tools/sim_missoes.luau`: NPCs em todas as ilhas, aceitar, contar, pagar, pedidos inválidos e a tela.
+- `tools/fauna/kraken.py`, `bichos.py`, `corais.py` e `maos.py`: esculpem os animais, os corais e as mãos no Blender e escrevem `Modules/SeaMeshes`.
 - `CENA=cidade`, `mar`, `ondas`, `tempestade`, `bandido` ou `fauna` antes do comando abaixo exporta só aquela cena.
 - `REUSAR=1` antes do comando abaixo tira fotos sem exportar as cenas de novo.
 - `python3 tools/preview/make_preview.py <luau> <node_modules>`: gera as imagens de `preview/`. Precisa de

@@ -103,7 +103,7 @@ end
 local maps = string.format('"tint":"%s","relief":"%s","foam":"%s"', hex(SIM.lastMaps.ColorMap), hex(SIM.lastMaps.NormalMap), hex(foam, true))
 
 -- filma `count` quadros (30 por segundo). `each(i)` mexe na câmera antes de cada quadro
-local function film(name, count, options, each)
+local function film(name, count, options, each, real)
 	local colorIds, colors, frames, axis = {}, {}, {}, nil
 	local ids, movers = {}, {}
 	table.clear(splashes)
@@ -143,7 +143,7 @@ local function film(name, count, options, each)
 			end
 		end
 		local jets = {}
-		for _, s in ipairs(splashes) do
+		for _, s in ipairs(if real then {} else splashes) do -- `real`: em vez da água aproximada, exporta as partículas do jogo
 			table.insert(jets, string.format("[%.1f,%.1f,%.1f,%.1f,%d,%d,%d,%d]", s[1].X, s[1].Y, s[1].Z, s[2], s[3], s[4].R * 255, s[4].G * 255, s[4].B * 255))
 		end
 		table.clear(splashes)
@@ -156,8 +156,14 @@ local function film(name, count, options, each)
 	if options ~= "" then
 		options ..= string.format('"bed":%.1f,"dark":%.2f,', SeaConfig.Bed, math.clamp((WATER - near.Y) / SeaConfig.Depth, 0, 1))
 	end
-	print(string.format('SCENE %s {"player":{"p":[%.1f,%.1f,%.1f],"aura":[255,255,255],"awake":false,"hide":true},"parts":[%s],"boards":[],"fx":[],"vfx":[],"waves":{"axis":%s,"colors":[%s],"tile":96,%s,"still":true,%s"movers":[%s],"frames":[%s]},"moods":[{"haze":%s,"decay":%s,"shade":%s,"tint":%s,"clock":%.2f}]}',
-		name, near.X, WATER, near.Z, table.concat(if options == "" then shipParts() else {}, ","), join(axis, "%.2f"), table.concat(colors, ","), maps, options, table.concat(movers, ","), table.concat(frames, ","), c3(mood.Haze), c3(mood.Decay), c3(mood.Shade), c3(mood.Tint), mood.Clock))
+	local eye, cam = camera.CFrame, ""
+	local vfx = if real then table.concat(SIM.exportFx({ workspace }), ",") else ""
+	if real then
+		local far2 = eye.Position + eye.LookVector * 60
+		cam = string.format('"cam":{"p":%s,"l":%s,"f":60},', join({ eye.X, eye.Y, eye.Z }, "%.2f"), join({ far2.X, far2.Y, far2.Z }, "%.2f"))
+	end
+	print(string.format('SCENE %s {"player":{"p":[%.1f,%.1f,%.1f],"aura":[255,255,255],"awake":false,"hide":true},"parts":[%s],"boards":[],"fx":[],"vfx":[%s],%s"waves":{"axis":%s,"colors":[%s],"tile":96,%s,"still":true,%s"movers":[%s],"frames":[%s]},"moods":[{"haze":%s,"decay":%s,"shade":%s,"tint":%s,"clock":%.2f,%s}]}',
+		name, near.X, WATER, near.Z, table.concat(if options == "" then shipParts() else {}, ","), vfx, cam, join(axis, "%.2f"), table.concat(colors, ","), maps, options, table.concat(movers, ","), table.concat(frames, ","), c3(mood.Haze), c3(mood.Decay), c3(mood.Shade), c3(mood.Tint), mood.Clock, SIM.cloudJson("Mar")))
 end
 
 --------------------------------------------------------------------------------
@@ -221,6 +227,36 @@ if PART == "bichos" then
 	visit("Baleia", "baleia", V(-62, 14, 40), 24, OPEN, function(c)
 		return c.Y > WATER + 16
 	end)
+	do -- o tombo: espera a água voar e segue mais 0,5 s
+		local big, hit = SeaSplash.big, nil
+		SeaSplash.big = function(pos, size, yaw, force)
+			if force == 1 then
+				hit = pos
+			end
+			return big(pos, size, yaw, force)
+		end
+		for _ = 1, 6000 do
+			if hit then
+				break
+			end
+			local c = center("Baleia")
+			look(if c then V(c.X - 80, WATER + 30, c.Z + 60) else far, c or far + V(1, 0, 0))
+			SIM.frames(1)
+		end
+		SeaSplash.big = big
+		if hit then
+			local eye, aim = hit + V(-96, 20, 78), hit + V(0, 24, 0)
+			for i, wait in ipairs({ 18, 26, 50 }) do
+				look(eye, aim)
+				SIM.frames(wait)
+				film("baleia_tombo" .. i, 2, OPEN, function()
+					return eye, aim
+				end, true)
+			end
+		else
+			print("ERRO: a baleia não caiu")
+		end
+	end
 	visit("Cirurgiao", "fundo", V(-24, -9, 22), 2, UNDER)
 	do -- um recife visto de perto
 		local eye = V(far.X + 60, SeaConfig.Bed + 20, far.Z + 40)

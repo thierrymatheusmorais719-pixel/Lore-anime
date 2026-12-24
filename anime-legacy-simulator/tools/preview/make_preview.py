@@ -41,9 +41,9 @@ def export(luau, part=None):
         with ThreadPoolExecutor(3) as pool:
             list(pool.map(lambda p: export(luau, p), os.environ.get("PARTES", "bichos,ataque,video").split(",")))
         return
-    if os.environ.get("CENA") == "combate" and not part: # o Vazio Roxo e os socos, ao mesmo tempo
-        with ThreadPoolExecutor(2) as pool:
-            list(pool.map(lambda p: export(luau, p), ("vazio", "socos")))
+    if os.environ.get("CENA") == "combate" and not part: # partes independentes, ao mesmo tempo
+        with ThreadPoolExecutor(3) as pool:
+            list(pool.map(lambda p: export(luau, p), os.environ.get("PARTES", "vazio,socos,sinal").split(",")))
         return
     if part:
         code = open(scene, encoding="utf-8").read()
@@ -73,6 +73,8 @@ def main():
     # REUSAR=1: usa as cenas exportadas da última vez (só tira fotos)
     if not os.environ.get("REUSAR"):
         export(luau)
+    if os.environ.get("SO_EXPORTAR"): # várias cenas exportadas ao mesmo tempo; depois as fotos com REUSAR=1
+        return
     textures()
     # malhas dos carros, para o three.js desenhar os mesmos dados que o jogo lê
     cars, folder = {}, os.path.join(GAME, "src", "ReplicatedStorage", "Modules", "CarMeshes")

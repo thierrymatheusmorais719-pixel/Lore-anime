@@ -289,14 +289,15 @@ function VfxInfinito.domain(key: any, center: Vector3, facing: Vector3, radius: 
 		for i = 1, 12 do
 			local a, e = base + (i / 12) * math.pi * 2 + math.random() * 0.3, 0.2 + math.random() * 0.7
 			local p = ground + Vector3.new(math.cos(a) * math.cos(e), math.sin(e), math.sin(a) * math.cos(e)) * radius * 0.86
-			local host = kit.at(kit.anchor(CFrame.new(p), life))
+			-- a peça é comprida e inclinada: as manchas se espalham nela e a nuvem fica irregular, não uma bola
+			local host = kit.anchor(CFrame.lookAt(p, center) * CFrame.Angles(0, 0, math.random() - 0.5), life, Vector3.new(radius * 0.8, radius * 0.16, 0.2))
 			local color = ({ PURPLE, BLUE, PINK })[i % 3 + 1]
-			local cloud = kit.emitter(host, TEX.glow, color, { Lifetime = NumberRange.new(life), Speed = NumberRange.new(0, 0.3), Size = kit.seq(0, radius * 0.4, 1, radius * 0.6),
-				Transparency = kit.seq(0, 1, 0.08, 0.72, 0.9, 0.75, 1, 1), RotSpeed = NumberRange.new(-6, 6), LightEmission = 1 })
-			cloud:Emit(2)
-			local wisps = kit.emitter(host, TEX.energy, color:Lerp(WHITE, 0.2), { Lifetime = NumberRange.new(life), Speed = NumberRange.new(0, 0.4), Size = kit.seq(0, radius * 0.3, 1, radius * 0.55),
-				Transparency = kit.seq(0, 1, 0.08, 0.35, 0.9, 0.4, 1, 1), RotSpeed = NumberRange.new(-10, 10), Brightness = 2 })
-			wisps:Emit(2)
+			local cloud = kit.emitter(host, TEX.glow, color, { Lifetime = NumberRange.new(life), Speed = NumberRange.new(0, 0.3), Size = kit.seq(0, radius * 0.35, 1, radius * 0.5),
+				Transparency = kit.seq(0, 1, 0.08, 0.8, 0.9, 0.82, 1, 1), RotSpeed = NumberRange.new(-6, 6), LightEmission = 1 })
+			cloud:Emit(4)
+			local wisps = kit.emitter(host, TEX.energy, color:Lerp(WHITE, 0.2), { Lifetime = NumberRange.new(life), Speed = NumberRange.new(0, 0.4), Size = kit.seq(0, radius * 0.22, 1, radius * 0.4),
+				Transparency = kit.seq(0, 1, 0.08, 0.5, 0.9, 0.55, 1, 1), RotSpeed = NumberRange.new(-10, 10), Brightness = 2 })
+			wisps:Emit(7)
 			table.insert(effects, cloud)
 			table.insert(effects, wisps)
 		end
@@ -304,15 +305,24 @@ function VfxInfinito.domain(key: any, center: Vector3, facing: Vector3, radius: 
 		local hole = CFrame.lookAt(ground + ahead * radius * 0.68 + Vector3.new(0, radius * 0.42, 0), center)
 		local size = radius * 0.3
 		local back = kit.anchor(hole * CFrame.new(0, 0, size * 0.6), life)
-		local glow = kit.emitter(kit.at(back), TEX.glow, GOLD, { Lifetime = NumberRange.new(life), Speed = NumberRange.new(0), Size = kit.seq(0, size * 3, 1, size * 3.4), Transparency = kit.seq(0, 0.3, 0.9, 0.3, 1, 1), LightEmission = 1 })
+		local glow = kit.emitter(kit.at(back), TEX.glow, GOLD, { Lifetime = NumberRange.new(life), Speed = NumberRange.new(0), Size = kit.seq(0, size * 3, 1, size * 3.4), Transparency = kit.seq(0, 0.55, 0.9, 0.55, 1, 1), LightEmission = 1 })
 		glow:Emit(2)
 		table.insert(effects, glow)
 		table.insert(pieces, kit.solid(Enum.PartType.Ball, Enum.Material.Neon, BLACK, Vector3.one * size, hole, life))
 		local disk = kit.anchor(hole, life)
 		table.insert(pieces, disk)
-		halo(disk, CFrame.Angles(math.rad(90), 0, 0), WHITE, size * 0.54, size * 0.035)
-		for i = 0, 3 do -- disco de matéria inclinado
-			halo(disk, CFrame.Angles(0.28, 0, 0.18), i < 2 and GOLD or PINK, size * (0.72 + i * 0.15), size * 0.05)
+		halo(disk, CFrame.Angles(math.rad(90), 0, 0), GOLD, size * 0.52, size * 0.02) -- luz dobrada em volta da sombra
+		for i = 0, 2 do -- disco de matéria inclinado
+			halo(disk, CFrame.Angles(0.28, 0, 0.18), if i == 0 then WHITE elseif i == 1 then GOLD else PINK, size * (0.66 + i * 0.2), size * (0.03 + i * 0.02))
+		end
+		-- plasma girando no disco: três camadas deitadas nele, cada uma numa velocidade
+		local plane = kit.at(disk)
+		plane.CFrame = CFrame.Angles(0.28, 0, 0.18)
+		for i, tone in ipairs({ WHITE, GOLD, PINK }) do
+			local swirl = kit.emitter(plane, if i == 1 then TEX.vortex else TEX.energy, tone, { Lifetime = NumberRange.new(life), Speed = NumberRange.new(0.01), SpreadAngle = Vector2.zero, Orientation = Enum.ParticleOrientation.VelocityPerpendicular,
+				Size = kit.seq(0, size * (1.9 + i * 0.5), 1, size * (2 + i * 0.5)), Transparency = kit.seq(0, 1, 0.05, 0.15 + i * 0.12, 0.9, 0.3, 1, 1), RotSpeed = NumberRange.new(150 - i * 30), Brightness = 3, LightEmission = 1 })
+			swirl:Emit(2)
+			table.insert(effects, swirl)
 		end
 		-- fios de luz que sobem do piso e ondas no chão, enquanto durar
 		task.spawn(function()

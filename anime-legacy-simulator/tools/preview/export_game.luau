@@ -36,7 +36,7 @@ local function frames(n)
 end
 DM.remote("BoatRequest", "RemoteEvent") -- o BoatService não roda nesta prévia
 for _, s in ipairs(GAME.client) do
-	if s.Name == "ClientController" or s.Name == "SceneryLife" or s.Name == "SeaClient" or s.Name == "BoatMenu" then
+	if s.Name == "ClientController" or s.Name == "SceneryLife" or s.Name == "SeaClient" or s.Name == "BoatMenu" or s.Name == "QuestClient" then
 		SIM.runScript(s)
 	end
 end
@@ -467,14 +467,22 @@ local function jstr(s)
 end
 local Scenery = require(RS.Modules.Scenery)
 local moods = {}
+local function tempos(id)
+	local all = {}
+	for _, name in ipairs({ "Nublado", "Chuva", "Tempestade" }) do
+		local w = require(RS.Modules.WeatherConfig).get(name)
+		table.insert(all, string.format('"%s":{"storm":{"sun":%.2f,"gray":%.2f},%s}', name, w.Sun, w.Gray, SIM.cloudJson(id, name)))
+	end
+	return table.concat(all, ",")
+end
 for i, island in ipairs(GameConfig.Islands) do
 	local m = Scenery.Moods[island.Id]
-	moods[i] = string.format('{"haze":%s,"decay":%s,"shade":%s,"tint":%s,"clock":%s,"at":[%d,%d]}', c3(m.Haze), c3(m.Decay), c3(m.Shade), c3(m.Tint), num(m.Clock), island.Center.X, island.Center.Z)
+	moods[i] = string.format('{"haze":%s,"decay":%s,"shade":%s,"tint":%s,"clock":%s,"at":[%d,%d],%s,"tempos":{%s}}', c3(m.Haze), c3(m.Decay), c3(m.Shade), c3(m.Tint), num(m.Clock), island.Center.X, island.Center.Z, SIM.cloudJson(island.Id), tempos(island.Id))
 end
 local showcase = false -- vitrine dos efeitos: sem inimigos nem jogador
 local function exportScene(name)
 	local parts, boards, fx = {}, {}, {}
-	for _, root in ipairs({ workspace.Islands, showcase and Instance.new("Folder") or workspace.Enemies, workspace:FindFirstChild("LocalFx"), workspace:FindFirstChild("SceneryLife"), workspace:FindFirstChild("BossFx") }) do
+	for _, root in ipairs({ workspace.Islands, showcase and Instance.new("Folder") or workspace.Enemies, workspace:FindFirstChild("LocalFx"), workspace:FindFirstChild("SceneryLife"), workspace:FindFirstChild("BossFx"), workspace:FindFirstChild("QuestNpcs") }) do
 		for _, dsc in ipairs(root and root:GetDescendants() or {}) do
 			-- luzes, fogo e emissores (o three.js desenha pontos de luz e nuvens de partículas aproximadas)
 			local host = dsc.Parent
@@ -547,6 +555,36 @@ local function exportScene(name)
 	print(string.format('SCENE %s {"player":{"p":[%s,%s,%s],"aura":%s,"awake":%s,"hide":%s},"parts":[%s],"boards":[%s],"fx":[%s],"vfx":[%s],"moods":[%s]}', name, num(rp.X), num(rp.Y), num(rp.Z), c3(auraColor),
 		tostring(awakened), tostring(showcase), table.concat(parts, ","), table.concat(boards, ","), table.concat(fx, ","),
 		table.concat(SIM.exportFx({ workspace:FindFirstChild("LocalFx") or Instance.new("Folder"), showcase and Instance.new("Folder") or char }), ","), table.concat(moods, ",")))
+end
+
+-- 0) NPC de missão da Vila: a conversa aberta e, depois, a missão aceita no canto da tela
+do
+	local QuestConfig = require(RS.Modules.QuestConfig)
+	local spot = lp.Character.HumanoidRootPart.Position
+	for _, npc in ipairs(QuestConfig.Npcs) do -- o simulador não carrega as roupas do catálogo: cores lisas no lugar
+		local m = workspace.QuestNpcs:FindFirstChild(npc.Id)
+		for _, x in ipairs(m and m:GetChildren() or {}) do
+			if x:IsA("BasePart") then
+				x.Color = if string.find(x.Name, "Torso") or string.find(x.Name, "UpperArm") then Color3.fromRGB(52, 84, 132) elseif string.find(x.Name, "Leg") then Color3.fromRGB(56, 48, 52) else npc.Skin.SkinColor
+			end
+		end
+	end
+	local tomo = workspace.QuestNpcs.Tomo.HumanoidRootPart
+	SIM.teleport(lp, tomo.Position + tomo.CFrame.LookVector * 8 + tomo.CFrame.RightVector * 5)
+	frames(30)
+	exportScene("npc")
+	tomo.Talk.Triggered:Fire(lp)
+	frames(10)
+	snapshot("missoes")
+	pg.QuestHUD.QuestPanel.Quest1.Ask.Activated:Fire()
+	frames(40)
+	DM.addKill(lp, "Bandido")
+	DM.addKill(lp, "Bandido")
+	frames(40)
+	snapshot("missao_ativa")
+	DM.setQuest(lp, "", 0)
+	SIM.teleport(lp, spot)
+	frames(30)
 end
 
 -- 1) luta: golpe + Skill no meio da onda de choque

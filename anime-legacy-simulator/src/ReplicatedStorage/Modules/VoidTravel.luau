@@ -56,14 +56,19 @@ function VoidTravel.play(base: number, alive: () -> boolean, arrive: () -> ())
 	VoidTravel.Active = true
 	local time = VoidTravel.Time
 	-- a fonte dos riscos anda na frente da câmera e atira as estrelas para trás dela
-	local far = kit.anchor(camera.CFrame, time + 1, Vector3.new(44, 30, 0.2))
+	local far = kit.anchor(camera.CFrame, time + 1, Vector3.new(84, 56, 0.2))
 	local tunnel: { ParticleEmitter } = {}
 	for i, tone in ipairs({ WHITE, Color3.fromRGB(150, 200, 255), Color3.fromRGB(196, 120, 255) }) do
 		table.insert(tunnel, kit.emitter(far, TEX.glow, tone, { Rate = 0, EmissionDirection = Enum.NormalId.Back, SpreadAngle = Vector2.new(3, 3), Lifetime = NumberRange.new(0.35, 0.6), Speed = NumberRange.new(70, 130), Rotation = NumberRange.new(0),
-			Size = kit.seq(0, 0.05, 0.3, 0.3, 1, 0.45), Squash = kit.seq(0, 2, 0.4, 9, 1, 16), Orientation = Enum.ParticleOrientation.VelocityParallel, Transparency = kit.seq(0, 1, 0.15, 0.1, 1, 0.2), LightEmission = 1, Brightness = 4, ZOffset = i * 0.1 }))
+			Size = kit.seq(0, 0.1, 0.3, 0.5, 1, 0.8), Squash = kit.seq(0, 2, 0.4, 9, 1, 14), Orientation = Enum.ParticleOrientation.VelocityParallel, Transparency = kit.seq(0, 1, 0.15, 0.1, 1, 0.2), LightEmission = 1, Brightness = 4, ZOffset = i * 0.1 }))
 	end
 	local veil = kit.emitter(far, TEX.energy, Color3.fromRGB(110, 70, 255), { Rate = 0, EmissionDirection = Enum.NormalId.Back, SpreadAngle = Vector2.new(14, 14), Lifetime = NumberRange.new(0.5, 0.8), Speed = NumberRange.new(40, 70),
 		Size = kit.seq(0, 3, 1, 14), Transparency = kit.seq(0, 1, 0.3, 0.72, 1, 1), Brightness = 2, RotSpeed = NumberRange.new(-40, 40) }) -- véus de nebulosa
+	local rings: { ParticleEmitter } = {} -- as paredes do túnel: anéis de energia que nascem longe e passam por fora da tela
+	for i, tone in ipairs({ Color3.fromRGB(120, 70, 255), Color3.fromRGB(80, 170, 255) }) do
+		table.insert(rings, kit.emitter(kit.at(far), if i == 1 then TEX.vortex else TEX.energy, tone, { Rate = 0, EmissionDirection = Enum.NormalId.Back, SpreadAngle = Vector2.zero, Lifetime = NumberRange.new(0.5), Speed = NumberRange.new(56),
+			Size = kit.seq(0, 2, 0.5, 26, 1, 60), Transparency = kit.seq(0, 1, 0.25, 0.45, 0.8, 0.6, 1, 1), RotSpeed = NumberRange.new(120), LightEmission = 1, Brightness = 2 }))
+	end
 	local door = kit.emitter(kit.at(far), TEX.glow, WHITE, { Rate = 20, Lifetime = NumberRange.new(0.14), Speed = NumberRange.new(0), Size = NumberSequence.new(0.6), Transparency = kit.seq(0, 0.15, 1, 0.5), LightEmission = 1, Brightness = 5 }) -- a luz no fim do túnel
 	local t0, landed = os.clock(), false
 	local step = 0
@@ -71,6 +76,9 @@ function VoidTravel.play(base: number, alive: () -> boolean, arrive: () -> ())
 		local t = os.clock() - t0
 		if not alive() or t > time + LAND then
 			for _, e in ipairs(tunnel) do
+				e.Enabled = false
+			end
+			for _, e in ipairs(rings) do
 				e.Enabled = false
 			end
 			veil.Enabled, door.Enabled = false, false
@@ -83,8 +91,11 @@ function VoidTravel.play(base: number, alive: () -> boolean, arrive: () -> ())
 		far.CFrame = camera.CFrame * CFrame.new(0, 0, -38)
 		local on = t < time
 		for _, e in ipairs(tunnel) do
-			e.Rate = if on then 20 + 190 * speed else 0
+			e.Rate = if on then 25 + 330 * speed else 0
 			e.TimeScale = 0.35 + 0.65 * speed
+		end
+		for _, e in ipairs(rings) do
+			e.Rate = if on then 2 + 12 * speed else 0
 		end
 		veil.Rate = if on then 4 + 14 * speed else 0
 		local now = math.floor(k * 12)

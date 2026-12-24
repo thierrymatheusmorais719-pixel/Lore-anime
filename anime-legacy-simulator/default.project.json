@@ -18,6 +18,8 @@
         "DamageIndicator": { "$className": "RemoteEvent" },
         "Notify": { "$className": "RemoteEvent" },
         "PowerEffect": { "$className": "RemoteEvent" },
+        "QuestRequest": { "$className": "RemoteEvent" },
+        "BoatRequest": { "$className": "RemoteEvent" },
         "SetAutoFarm": { "$className": "RemoteEvent" },
         "SetAutoTrain": { "$className": "RemoteEvent" },
         "SkillRequest": { "$className": "RemoteEvent" },

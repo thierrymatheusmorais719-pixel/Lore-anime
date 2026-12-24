@@ -32,7 +32,7 @@ local WeatherConfig = {
 	-- sons oficiais da conta Roblox na Creator Store
 	Sounds = { Rain = "rbxassetid://1516791621", Thunder = { "rbxassetid://12222030", "rbxassetid://9120031442" } },
 	List = {
-		{ Id = "Sol", Name = "Sol", Chance = 40, Time = NumberRange.new(180, 300), Cover = 0.6, CloudShade = 0, Sun = 1, Gray = 0, Fog = 0, Rain = 0, Wind = 6, Waves = 1, Lightning = 0 },
+		{ Id = "Sol", Name = "Sol", Chance = 40, Time = NumberRange.new(180, 300), Cover = 0.52, CloudShade = 0, Sun = 1, Gray = 0, Fog = 0, Rain = 0, Wind = 6, Waves = 1, Lightning = 0 },
 		{ Id = "Nublado", Name = "Nublado", Chance = 20, Time = NumberRange.new(120, 200), Cover = 0.9, CloudShade = 0.62, Sun = 0.62, Gray = 0.4, Fog = 0.05, Rain = 0, Wind = 12, Waves = 1.15, Lightning = 0 },
 		{ Id = "Chuva", Name = "Chuva", Chance = 20, Time = NumberRange.new(120, 200), Cover = 0.95, CloudShade = 0.78, Sun = 0.4, Gray = 0.65, Fog = 0.1, Rain = 0.55, Wind = 16, Waves = 1.25, Lightning = 0.45 },
 		{ Id = "Tempestade", Name = "Tempestade", Chance = 10, Time = NumberRange.new(100, 160), Cover = 1, CloudShade = 1, Sun = 0.2, Gray = 0.85, Fog = 0.14, Rain = 1, Wind = 34, Waves = 1.6, Lightning = 0.85, Notice = "Tempestade chegando: ondas maiores no mar!" },

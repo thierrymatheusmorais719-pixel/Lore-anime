@@ -388,6 +388,12 @@ do
 		return att:IsA("BasePart") and att.CFrame or host.CFrame * (att.CFrame or CFrame.new(att.Position or Vector3.zero))
 	end
 	local DIR = { Top = Vector3.yAxis, Bottom = -Vector3.yAxis, Front = -Vector3.zAxis, Back = Vector3.zAxis, Right = Vector3.xAxis, Left = -Vector3.xAxis }
+	function SIM.cloudJson(id, weather) -- cor, cobertura e densidade das nuvens que o Scenery usaria
+		local mods = game:GetService("ReplicatedStorage").Modules
+		local w = require(mods.WeatherConfig).get(weather or "Sol")
+		local c, cover, density = require(mods.Scenery).clouds(id, w)
+		return string.format('"clouds":[%d,%d,%d,%.3f,%.3f]', c.R * 255, c.G * 255, c.B * 255, cover, density)
+	end
 	function SIM.exportFx(roots)
 		local out = {}
 		for _, root in ipairs(roots) do

@@ -51,7 +51,7 @@ function HandSign.show(model: Model?, kind: Kind, time: number, color: Color3): 
 	-- a energia do poder ilumina os dedos por trás
 	local lamp = kit.light(hand :: any, color, 7, time, true)
 	lamp.Brightness = 0
-	kit.tween(lamp, time * 0.6, { Brightness = 7 })
+	kit.tween(lamp, time * 0.6, { Brightness = 2.6 })
 	local t0 = os.clock()
 	local link: RBXScriptConnection
 	link = RunService.RenderStepped:Connect(function()
