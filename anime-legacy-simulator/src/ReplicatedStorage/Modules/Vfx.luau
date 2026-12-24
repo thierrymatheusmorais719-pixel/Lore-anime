@@ -119,6 +119,13 @@ local function emitter(host: Instance, texture: string, color: Color3, props: { 
 	for k, v in pairs(props) do
 		(e :: any)[k] = v
 	end
+	-- brilho com teto, para a tela não estourar; no modo leve, menos partículas
+	local me = game:GetService("Players").LocalPlayer
+	local light = me ~= nil and me:GetAttribute("FxLow") == true
+	e.Brightness = math.min(e.Brightness or 1, if light then 1.2 else 3.2)
+	if light then
+		e.Rate = (e.Rate or 0) * 0.4
+	end
 	e.Parent = host
 	return e
 end

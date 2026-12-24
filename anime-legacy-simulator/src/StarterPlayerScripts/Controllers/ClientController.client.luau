@@ -27,6 +27,7 @@ local Colosso = require(Modules:WaitForChild("Colosso"))
 local ArtesClient = require(Modules:WaitForChild("ArtesClient"))
 local BarraDeArtes = require(Modules:WaitForChild("BarraDeArtes"))
 local PowerConfig = require(Modules:WaitForChild("PowerConfig"))
+local CrewConfig = require(Modules:WaitForChild("CrewConfig"))
 local VfxSocos = require(Modules:WaitForChild("VfxSocos"))
 local CameraCine = require(Modules:WaitForChild("CameraCine"))
 local HeroMoves = require(Modules:WaitForChild("HeroMoves"))
@@ -58,6 +59,7 @@ local UnlockIsland = remote("UnlockIsland") :: RemoteFunction
 local AwakenRequest = remote("AwakenRequest") :: RemoteEvent
 local UltimateRequest = remote("UltimateRequest") :: RemoteEvent
 local TechniqueRequest = remote("TechniqueRequest") :: RemoteEvent
+local CrewRequest = Remotes:WaitForChild("CrewRequest") :: RemoteEvent
 local SprintRequest = remote("SprintRequest") :: RemoteEvent
 
 --------------------------------------------------------------------------------
@@ -547,6 +549,7 @@ end
 --------------------------------------------------------------------------------
 -- TREMOR DE CÂMERA (Humanoid.CameraOffset: não briga com a câmera padrão)
 --------------------------------------------------------------------------------
+local impactBus: any = nil -- ImpactFx, criado mais abaixo
 local shakeUntil, shakePower = 0, 0
 local cameraLift, liftNow = 0, 0 -- a câmera sobe junto com quem está dentro do Colosso
 local function shakeScale(): number -- janela Gráficos > Tremor
@@ -554,7 +557,7 @@ local function shakeScale(): number -- janela Gráficos > Tremor
 	return if v == "Zero" then 0 elseif v == "Metade" then 0.5 else 1
 end
 local function shake(power: number, duration: number)
-	power *= shakeScale()
+	power = math.min(power, 0.69) * shakeScale()
 	shakePower = math.max(shakePower, power)
 	shakeUntil = math.max(shakeUntil, os.clock() + duration)
 end
@@ -565,16 +568,16 @@ RunService.RenderStepped:Connect(function()
 	if not hum then
 		return
 	end
-	local lifted = liftNow
 	liftNow += (cameraLift - liftNow) * 0.12
 	if math.abs(cameraLift - liftNow) < 0.02 then
 		liftNow = cameraLift
 	end
-	local high = Vector3.new(0, liftNow, 0)
+	local knock = if impactBus then impactBus:offset() * shakeScale() else Vector3.zero
+	local high = Vector3.new(0, liftNow, 0) + knock
 	if os.clock() < shakeUntil then
 		local p = shakePower
 		hum.CameraOffset = high + Vector3.new((math.random() - 0.5) * p, (math.random() - 0.5) * p, (math.random() - 0.5) * p * 0.5)
-	elseif shakePower > 0 or lifted ~= liftNow then
+	else
 		shakePower = 0
 		hum.CameraOffset = high
 	end
@@ -589,24 +592,69 @@ fxFolder.Parent = workspace
 
 local DamageNumbers = require(Modules:WaitForChild("DamageNumbers"))
 DamageNumbers.start(fxFolder)
-DamageIndicator.OnClientEvent:Connect(function(pos: any, amount: any, kind: any, crit: any)
-	if typeof(pos) ~= "Vector3" or type(amount) ~= "number" then
+local ImpactFx = require(Modules:WaitForChild("ImpactFx"))
+local kit = Vfx.kit
+local lastDust = -1
+impactBus = ImpactFx.new({
+	folder = fxFolder,
+	sound = soundAt,
+	tween = kit.tween,
+	cut = kit.cutLine,
+	ring = kit.ring,
+	low = function(): boolean
+		return player:GetAttribute("FxLow") == true
+	end,
+	freeze = function(time: number)
+		if player.Character then
+			HeroMoves.freeze(player.Character, time)
+		end
+	end,
+	ground = function(pos: Vector3, color: Color3, size: number)
+		if os.clock() - lastDust < 0.18 then
+			return
+		end
+		lastDust = os.clock()
+		local params = RaycastParams.new()
+		params.FilterDescendantsInstances = { fxFolder, player.Character :: any, workspace:FindFirstChild("Enemies") :: any }
+		params.RespectCanCollide = true
+		local floor = workspace:Raycast(pos, Vector3.new(0, -9, 0), params)
+		if floor and floor.Material ~= Enum.Material.Water then
+			kit.groundRing(floor.Position, color, size * 2, 0.36, 0.26)
+			kit.dust(floor.Position, size * 1.3, color)
+		end
+	end,
+})
+-- golpes recebidos: defesa, aparo, guarda quebrada e ferida
+local TAKEN: { [string]: string } = { BlockHit = "Block", Parry = "Block", GuardBreak = "Heavy", Ferida = "Medium" }
+PowerEffect.OnClientEvent:Connect(function(who: any, _: any, kind: any, pos: any)
+	if who == player and typeof(pos) == "Vector3" and TAKEN[kind] then
+		impactBus:hit({ pos = pos, received = true, target = player.Character, profile = TAKEN[kind], color = Color3.fromRGB(255, 94, 70) })
+	end
+end)
+-- golpes que você acertou: o número e o impacto usam a cor do elemento
+local ELEMENTS: { [string]: string } = { Fogo = "Fire", Gelo = "Ice", Raio = "Storm", Trovao = "Storm", fogo = "Fire", gelo = "Ice", veneno = "Poison" }
+local TINTS = { Fire = Color3.fromRGB(255, 158, 82), Ice = Color3.fromRGB(102, 237, 255), Storm = Color3.fromRGB(223, 157, 255) }
+DamageIndicator.OnClientEvent:Connect(function(pos: any, amount: any, kind: any, crit: any, target: any, center: any, tag: any)
+	if typeof(pos) ~= "Vector3" or type(amount) ~= "number" or amount <= 0 then
 		return
 	end
 	if kind == true then
 		kind = "skill"
+	elseif type(kind) ~= "string" then
+		kind = "hit"
 	end
-	local isCrit = crit == true
-	if kind == "skill" or kind == "ult" then -- faísca do acerto em cada inimigo atingido
-		local mine = GameConfig.getPower(player:GetAttribute("EquippedPower") :: any)
-		Vfx.impact(pos, mine and mine.AuraColor or Color3.new(1, 1, 1), kind == "ult")
-		soundAt("Impact", pos, if kind == "ult" then 0.8 else 0.55)
+	local at = if typeof(center) == "Vector3" then center else pos
+	local char = player.Character
+	local power = GameConfig.getPower(player:GetAttribute("EquippedPower") :: any)
+	local element = if tag == "Fire" or tag == "Ice" or tag == "Storm" then tag else ELEMENTS[kind]
+	local set = power and PowerConfig.kit(power.Id)
+	if set and not element and kind ~= "hit" then
+		element = ELEMENTS[set.Element]
 	end
-	DamageNumbers.show(pos, amount, if type(kind) == "string" then kind else "hit", isCrit)
-	if isCrit then
-		playSound("Crit", 0.5)
-		shake(0.45, 0.1)
-	end
+	local profile = if tag == "Heavy" or tag == "Rush" then tag elseif kind == "ult" then "Area" elseif crit or kind ~= "hit" then "Medium" else "Light"
+	local tone = if kind == "hit" or not power then Color3.fromRGB(255, 207, 113) else power.AuraColor
+	DamageNumbers.show(pos, amount, kind, crit == true, if kind == "hit" then nil else TINTS[element] or tone)
+	impactBus:hit({ pos = at, profile = profile, element = element, target = target, normal = if char then char:GetPivot().Position - at else Vector3.yAxis, crit = crit, color = tone })
 end)
 
 --------------------------------------------------------------------------------
@@ -1089,6 +1137,9 @@ local function fight(who: any, mine: boolean, pos: Vector3, step: number, landed
 		return
 	end
 	local final = move.Radius > 0
+	if mine then
+		impactBus:wind(from, final)
+	end
 	local model = heroOf(who)
 	local hum = model and model:FindFirstChildOfClass("Humanoid")
 	local seated = hum ~= nil and hum.SeatPart ~= nil
@@ -1099,12 +1150,11 @@ local function fight(who: any, mine: boolean, pos: Vector3, step: number, landed
 		end
 		return HeroPose.golpe(move, pose, t)
 	end, if seated and final then HeroPose.ComboTime else time, final)
-	VfxSocos.golpe(where, pos, step, color, landed, function(center)
+	VfxSocos.golpe(where, pos, step, color, false, function(center)
 		if mine then
 			ImpactFrames.play(center, ImpactFrames.Light)
 			screenFlash(Color3.new(1, 1, 1), 0.45)
-			shake(1.8, 0.6)
-			punchFov(12, 0.45)
+			punchFov(5, 0.32)
 			playSound("Ultimate", 0.8, 0.7)
 		end
 	end)
@@ -1118,21 +1168,8 @@ local function fight(who: any, mine: boolean, pos: Vector3, step: number, landed
 	if landed then
 		faceTowards(pos - from)
 	end
-	if final then
-		playSound("Hit", 0.35, 0.6)
-		return
-	end
-	task.spawn(function()
-		for n = 1, move.Hits do
-			playSound("Hit", if landed then 0.4 else 0.2, if move.Hits > 1 then 0.95 + n % 3 * 0.14 else ({ 1.1, 0.95, 1.2, 1, 0.75 })[step])
-			if landed then
-				shake(if step == 5 then 0.7 else 0.25, if step == 5 then 0.18 else 0.08)
-			end
-			task.wait(move.Interval)
-		end
-	end)
 	if step == 5 then
-		punchFov(5, 0.3)
+		punchFov(3, 0.23)
 	end
 end
 
@@ -1456,18 +1493,22 @@ do
 end
 
 --------------------------------------------------------------------------------
--- GOLPES DO PODER: Z rápida, X movimento, C área, V suprema, F utilitária (PowerConfig + o que o poder já tinha)
+-- GOLPES DO PODER: Z rápida, X movimento, C área, V suprema, F utilitária (PowerConfig + o que o poder já tinha).
+-- J e U são as duas artes do personagem escolhido na tela inicial (CrewConfig)
 --------------------------------------------------------------------------------
 local moves = {} :: { bar: BarraDeArtes.Bar, now: () -> { any }, use: (slot: string) -> () }
 do
 	local lists: { [string]: { any } } = {}
+	local slots = table.clone(PowerConfig.Order) :: { string }
 	function moves.now(): { any }
-		local id = attr("EquippedPower", GameConfig.DefaultPowerId) :: string
+		local powerId = attr("EquippedPower", GameConfig.DefaultPowerId) :: string
+		local hero, heroIndex = CrewConfig.hero(attr("Hero", 1))
+		local id = powerId .. heroIndex
 		if not lists[id] then
-			local power = GameConfig.getPower(id) or GameConfig.getPower(GameConfig.DefaultPowerId) :: any
+			local power = GameConfig.getPower(powerId) or GameConfig.getPower(GameConfig.DefaultPowerId) :: any
 			local list = {}
 			for i, slot in ipairs(PowerConfig.Order) do
-				local a = PowerConfig.slot(id, slot)
+				local a = PowerConfig.slot(powerId, slot)
 				local tech = power.Techniques and ((slot == "X" and power.Techniques[1]) or (slot == "C" and power.Techniques[2]))
 				local item: any = { Slot = slot, Key = PowerConfig.Keys[slot], Color = power.AuraColor }
 				if a then
@@ -1480,6 +1521,10 @@ do
 					item.Id, item.Label, item.Icon, item.Cooldown = "Skill", string.split(power.SkillName, " ")[1], "✴️", power.SkillCooldown
 				end
 				list[i] = item
+			end
+			for _, art in ipairs(CrewConfig.Arts) do
+				local move = hero.Moves[art.Id]
+				table.insert(list, { Slot = art.Slot, Key = art.Key, Id = art.Id, Label = move.Label, Icon = move.Icon, Cooldown = art.Cooldown, Color = hero.Color })
 			end
 			lists[id] = list
 		end
@@ -1495,6 +1540,8 @@ do
 						SkillRequest:FireServer()
 					elseif item.Id == "Ultimate" then
 						UltimateRequest:FireServer(Vector3.new(look.X, 0, look.Z))
+					elseif CrewConfig.art(item.Id) then
+						CrewRequest:FireServer(item.Id, look)
 					else
 						TechniqueRequest:FireServer(item.Id, look)
 					end
@@ -1503,9 +1550,12 @@ do
 			end
 		end
 	end
+	for _, art in ipairs(CrewConfig.Arts) do
+		table.insert(slots, art.Slot)
+	end
 	moves.bar = BarraDeArtes.create(combat, touch, moves.use, {
 		Name = "BarraDePoder", Size = 54, Gap = 11, Anchor = Vector2.new(1, 1), Align = Enum.HorizontalAlignment.Right,
-		Position = UDim2.new(1, -24, 1, if touch then -112 else -28), Slots = PowerConfig.Order,
+		Position = UDim2.new(1, -24, 1, if touch then -112 else -28), Slots = slots,
 	})
 end
 
@@ -1576,6 +1626,9 @@ local function nearestEnemy(range: number): Model?
 end
 
 local function attackAt(screenPos: Vector2)
+	if player:GetAttribute("MenuLocal") then
+		return -- tela inicial aberta
+	end
 	local ray = camera:ScreenPointToRay(screenPos.X, screenPos.Y)
 	local params = RaycastParams.new()
 	params.FilterType = Enum.RaycastFilterType.Exclude
@@ -1755,7 +1808,7 @@ HudWindows.register("Ilhas", function(open: boolean)
 	end
 end)
 local closeIslands = islandsPanel:FindFirstChild("Close") :: TextButton?
-for b, name in pairs({ [menuButton :: TextButton] = "Menu", [menuClose] = "Menu", [islandsButton] = "Ilhas", [mapButton] = "Mapa", [boatButton] = "Barcos", [ensureButton("MountButton", "Montarias", C.green, 7, "🐋")] = "Montarias", [statsButton] = "Atributos", [graphicsButton] = "Gráficos", [adminButton] = "ADM" }) do
+for b, name in pairs({ [menuButton :: TextButton] = "Menu", [menuClose] = "Menu", [islandsButton] = "Ilhas", [mapButton] = "Mapa", [boatButton] = "Barcos", [ensureButton("MountButton", "Montarias", C.green, 7, "🐋")] = "Montarias", [ensureButton("StartButton", "Início", C.gold, 12, "🏠")] = "Início", [statsButton] = "Atributos", [graphicsButton] = "Gráficos", [adminButton] = "ADM" }) do
 	b.Activated:Connect(function()
 		HudWindows.toggle(name)
 	end)

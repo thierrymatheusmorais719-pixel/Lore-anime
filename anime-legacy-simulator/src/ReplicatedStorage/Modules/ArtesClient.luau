@@ -8,6 +8,7 @@ local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local GameConfig = require(script.Parent:WaitForChild("GameConfig"))
 local VfxArtes = require(script.Parent:WaitForChild("VfxArtes"))
+local VfxZenite = require(script.Parent:WaitForChild("VfxZenite"))
 local Colosso = require(script.Parent:WaitForChild("Colosso"))
 local HeroMoves = require(script.Parent:WaitForChild("HeroMoves"))
 local HeroPose = require(script.Parent:WaitForChild("HeroPose"))
@@ -98,23 +99,13 @@ type Play = (who: any, mine: boolean, tech: Tech, pos: Vector3, extra: Vector3, 
 local PLAY: { [string]: Play } = {}
 local mirrors: { [any]: () -> () } = {}
 
-function PLAY.Estrela(who, mine, tech, pos, extra)
-	local dir = flat(extra)
-	local fall = tech.Charge + extra.Magnitude / tech.Speed
-	local hit = pos + extra
-	pose(who, "Estrela", tech.Charge, fall, fall + 0.7, false)
-	VfxArtes.meteor(hit, dir, tech.Radius, tech.Charge, fall)
-	noise(pos, "Train", 0.6, 0.5)
-	task.delay(tech.Charge * 0.4, noise, hit, "Skill", 0.8, 0.35)
-	task.delay(fall, function()
-		thud(hit, 1, 0.42)
-		rumble(hit, 2.8, 0.9, 220)
-		if mine then
-			ImpactFrames.play(hit, ImpactFrames.Light)
-			stage.flash(GOLD, 0.4)
-			stage.punch(12, 0.6)
-		end
-	end)
+-- começo e duração vêm do servidor: quem recebe o aviso atrasado entra no meio da cena e a batida cai junto com o dano
+function PLAY.Estrela(who, _mine, tech, pos, extra, started, time)
+	local start = if type(started) == "number" then started else workspace:GetServerTimeNow()
+	local fall = if type(time) == "number" then time else tech.Fall or 4.6
+	local left = math.max(0.05, fall - (workspace:GetServerTimeNow() - start))
+	pose(who, "Estrela", math.min(tech.Charge, left * 0.78), left, left + 0.7, false)
+	VfxZenite.play(who, pos, extra, start)
 end
 
 function PLAY.Muralha(who, _mine, tech, pos, extra)

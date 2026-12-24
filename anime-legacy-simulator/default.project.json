@@ -21,6 +21,8 @@
         "QuestRequest": { "$className": "RemoteEvent" },
         "BoatRequest": { "$className": "RemoteEvent" },
         "MountRequest": { "$className": "RemoteEvent" },
+        "CrewRequest": { "$className": "RemoteEvent" },
+        "CrewEffect": { "$className": "RemoteEvent" },
         "SetAutoFarm": { "$className": "RemoteEvent" },
         "SetAutoTrain": { "$className": "RemoteEvent" },
         "SkillRequest": { "$className": "RemoteEvent" },

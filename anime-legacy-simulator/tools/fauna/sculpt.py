@@ -58,7 +58,9 @@ def fin(p, pts, origin, u, v, thick, soft, bend=0., rays=None, rim=.05):
     q = p - np.array(origin, float); a, b, c = q @ u, q @ v, q @ w
     if rays: n, amp, a0, b0 = rays; thick = thick * (1 - amp * (.5 + .5 * np.cos(n * np.arctan2(b - b0, a - a0)))) # raios da nadadeira
     if bend: c = c - bend * a * a
-    d = poly2(a, b, pts)
+    box = np.array(pts, float); lo, hi = box.min(0), box.max(0); far = np.hypot(np.maximum(np.maximum(lo[0] - a, a - hi[0]), 0), np.maximum(np.maximum(lo[1] - b, b - hi[1]), 0))
+    d = far.copy(); near = far < 1.5
+    if near.any(): d[near] = poly2(a[near], b[near], pts) # longe da nadadeira basta a distância até a caixa dela
     return smax(d, np.abs(c) - thick * np.sqrt(np.clip(-d / soft, rim, 1)), np.min(thick) * .5)
 
 def smooth(x, xs, ys): return PchipInterpolator(xs, ys)(np.clip(x, xs[0], xs[-1])) # perfil curvo, sem quinas
@@ -72,14 +74,21 @@ def settle(f, P, step, turns=3):
         P = P - G * np.clip(d / np.maximum((G * G).sum(1), .2), -step * .4, step * .4)[:, None]
     return P
 
+def volume(f, ax, step, jump=4):
+    """Valores da forma na grade: primeiro uma grade grossa, depois só os pontos perto da pele (bem mais rápido)."""
+    shape = [len(a) for a in ax]; big = [np.append(a[::jump], a[::jump][-1] + jump * step) for a in ax]
+    G = np.stack(np.meshgrid(*big, indexing="ij"), -1).reshape(-1, 3); far = np.concatenate([f(q) for q in np.array_split(G, max(1, len(G) // 60000))]).reshape([len(a) for a in big]).astype(np.float32)
+    vol = np.empty(shape, np.float32); reach = jump * step * 2.2
+    cell = np.minimum.reduce([np.abs(far[i:far.shape[0] - 1 + i, j:far.shape[1] - 1 + j, k:far.shape[2] - 1 + k]) for i in (0, 1) for j in (0, 1) for k in (0, 1)]) < reach
+    near = cell.repeat(jump, 0).repeat(jump, 1).repeat(jump, 2)[:shape[0], :shape[1], :shape[2]]; vol[:] = far[:-1, :-1, :-1].repeat(jump, 0).repeat(jump, 1).repeat(jump, 2)[:shape[0], :shape[1], :shape[2]]
+    I = np.argwhere(near); Q = np.column_stack([ax[k][I[:, k]] for k in range(3)]); vol[near] = np.concatenate([f(q) for q in np.array_split(Q, max(1, len(Q) // 60000))])
+    return vol
+
 def sculpt(f, lo, hi, step, target, name="x"):
     """Transforma a forma f em malha com `target` triângulos e a normal exata da forma."""
     lo, hi = np.array(lo, float), np.array(hi, float); n = np.ceil((hi - lo) / step).astype(int) + 1
     ax = [lo[i] + np.arange(n[i]) * step for i in range(3)]
-    vol = np.empty(n, np.float32)
-    for i, x in enumerate(ax[0]):
-        Y, Z = np.meshgrid(ax[1], ax[2], indexing="ij")
-        vol[i] = f(np.column_stack([np.full(Y.size, x), Y.ravel(), Z.ravel()])).reshape(Y.shape)
+    vol = volume(f, ax, step)
     P, F, _, _ = marching_cubes(vol, 0., spacing=(step,) * 3); P = settle(f, P + lo, step)
     me = bpy.data.meshes.new(name); me.from_pydata(P.tolist(), [], F.tolist()); me.update()
     o = bpy.data.objects.new(name, me); bpy.context.collection.objects.link(o)
@@ -96,7 +105,7 @@ def sculpt(f, lo, hi, step, target, name="x"):
 
 def refine(m, f, size, of=None, thin=False): # thin: divide também a aresta que passa por cima de um risco fino sem perceber
     """Divide só os triângulos que o risco f = 0 atravessa, até ficarem menores que size: a linha pintada sai curva."""
-    for _ in range(4):
+    for _ in range(5 if thin else 4):
         P = np.array(m.P); T = np.array(m.T); val = f(P) < 0; ok = np.array([not of or g in of for g in m.G]); mid = {}
         for i in range(3):
             a, b = T[:, i], T[:, (i + 1) % 3]

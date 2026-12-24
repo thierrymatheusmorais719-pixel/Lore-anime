@@ -337,7 +337,7 @@ local function thinkKraken(state: Creature, brain: Brain, home: Vector3, roots: 
 	end
 	if now >= brain.nextInk then
 		brain.nextInk = now + Kraken.Ink.Interval * pace
-		for i = 1, Kraken.Ink.Balls do
+		for i = 1, Kraken.Ink.Balls + (if state.enraged then 3 else 0) do
 			local root = close[(i - 1) % #close + 1]
 			local spread = if i <= #close then Vector3.zero else Vector3.new(math.random(-40, 40), 0, math.random(-40, 40))
 			local spot = (ahead(root, Kraken.Ink.Warning) + spread) * FLAT + Vector3.new(0, WATER, 0)

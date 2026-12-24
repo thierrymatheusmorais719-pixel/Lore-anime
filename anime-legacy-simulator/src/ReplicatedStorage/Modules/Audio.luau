@@ -103,6 +103,10 @@ end
 local last: { [string]: number } = {}
 -- pos = nil toca "na tela" (golpes do próprio jogador); com pos, vem daquele ponto e não toca de longe
 function Audio.play(name: string, volume: number?, pitch: number?, pos: Vector3?)
+	local me = game:GetService("Players").LocalPlayer
+	if me and me:GetAttribute("SomOff") then
+		return -- tela inicial > Configurações > Som de combate
+	end
 	local layers = AudioConfig.Sounds[name]
 	if not layers then
 		return

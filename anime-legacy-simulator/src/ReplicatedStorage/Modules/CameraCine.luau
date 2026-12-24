@@ -24,6 +24,7 @@ local BLEND = 0.45 -- volta suave para a câmera normal
 local serial = 0
 local quake, quakeUntil, quakeSpan = 0, 0, 1
 CameraCine.Active = false
+CameraCine.Owner = 0 -- número da cena em curso: quem começou confere se ainda é a sua
 CameraCine.Tremble = nil :: ((power: number, time: number) -> ())? -- tremor da câmera normal (quem preenche é o ClientController)
 
 -- tremor próprio (o CameraOffset do Humanoid não vale durante a cena); perde força até o fim
@@ -67,6 +68,7 @@ function CameraCine.play(shots: { Shot }, time: number)
 	end
 	serial += 1
 	local mine = serial
+	CameraCine.Owner = mine
 	local started, baseFov = os.clock(), camera.FieldOfView
 	local params = RaycastParams.new()
 	params.FilterType = Enum.RaycastFilterType.Include

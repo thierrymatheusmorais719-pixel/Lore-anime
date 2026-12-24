@@ -63,6 +63,8 @@ DATATYPE_METHODS = {
     "sub", "match", "gmatch", "gsub", "format", "find", "lower", "upper", "rep", "split", "byte", "len", "reverse",
     # objetos do próprio projeto
     "allow", "clear",
+    # controles do PlayerModule do Roblox (GetControls)
+    "GetControls", "Enable", "Disable",
 }
 CONSTRUCTOR_HELPERS = {
     r"UIKit\.frame\(\{": "Frame", r"UIKit\.label\(\{": "TextLabel", r"UIKit\.button\(\{": "TextButton", r"UIKit\.scroll\(\{": "ScrollingFrame",

@@ -1,12 +1,17 @@
 --!strict
 -- SeaMesh (ModuleScript) — ReplicatedStorage > Modules > SeaMesh
--- Lê as malhas pintadas de Modules.SeaMeshes e monta os bichos. Roda no CLIENTE; cada espécie é montada uma vez e copiada.
--- Se o Roblox não liberar a criação de malhas, cada peça vira uma forma arredondada da mesma cor e tamanho.
+-- Lê as malhas pintadas de Modules.SeaMeshes e monta os bichos; cada espécie é montada uma vez e copiada.
+-- O SERVIDOR monta tudo ao abrir (SeaService) e guarda em ReplicatedStorage.MareModelos; o CLIENTE copia de lá, então o jogador não
+-- gasta o aparelho dele montando malha. Se a estante demorar, o cliente monta sozinho. Se o Roblox não liberar a criação de
+-- malhas, cada peça vira uma forma arredondada da mesma cor e tamanho.
 
 local AssetService = game:GetService("AssetService")
 local CarMesh = require(script.Parent:WaitForChild("CarMesh"))
 
 local SeaMesh = {}
+SeaMesh.Shelf = "MareModelos"
+local SERVER = game:GetService("RunService"):IsServer()
+local PATIENCE = 14 -- segundos que o cliente espera a estante por espécie, no total
 
 -- joint: onde a peça gira (nas medidas do bicho parado); parent: a peça em que ela está presa; order: a presa vem sempre depois
 export type Piece = { part: BasePart, center: Vector3, size: Vector3, joint: Vector3, parent: string?, order: number }
@@ -47,6 +52,10 @@ local function build(entry: any): BasePart
 		return AssetService:CreateDataModelContentAsync(content)
 	end)
 	local isFrozen = ok and result == Enum.CreateContentResult.Success
+	if SERVER and not isFrozen then
+		mesh:Destroy() -- malha não congelada não chega aos clientes
+		error(tostring(result))
+	end
 	local part = AssetService:CreateMeshPartAsync(if isFrozen then frozen else content, { CollisionFidelity = Enum.CollisionFidelity.Box })
 	if not part then
 		error("o Roblox não criou a MeshPart")
@@ -56,6 +65,16 @@ local function build(entry: any): BasePart
 	end
 	part.Color = Color3.new(1, 1, 1) -- a cor vem dos vértices
 	return part
+end
+
+-- a peça pronta da estante do servidor, ou nil
+local function fromShelf(shelf: Instance?, name: string, limit: number): BasePart?
+	if not shelf then
+		return nil
+	end
+	local left = limit - os.clock()
+	local base = shelf:FindFirstChild(name) or (left > 0 and shelf:WaitForChild(name, left) or nil)
+	return if base and base:IsA("MeshPart") then base:Clone() else nil
 end
 
 local function simple(entry: any): BasePart
@@ -81,6 +100,9 @@ function SeaMesh.pieces(species: string): Pieces
 	end
 	loading[species] = true
 	local list: Pieces = {}
+	local limit = os.clock() + PATIENCE
+	local depot = if SERVER then nil else game:GetService("ReplicatedStorage"):WaitForChild(SeaMesh.Shelf, 6)
+	local shelf = depot and depot:FindFirstChild(species)
 	local order = 0
 	for page = 1, 12 do
 		local module = script.Parent:WaitForChild("SeaMeshes"):FindFirstChild(species .. page)
@@ -88,8 +110,14 @@ function SeaMesh.pieces(species: string): Pieces
 			break
 		end
 		for _, entry in ipairs((require :: any)(module)) do
-			local ok, part = pcall(build, entry)
+			local ok, part = true, fromShelf(shelf, entry.Name, limit) :: any
+			if not part then
+				ok, part = pcall(build, entry)
+			end
 			if not ok then
+				if SERVER then
+					warn("[SeaMesh]", species, entry.Name, part)
+				end
 				part = simple(entry)
 			end
 			local p = part :: BasePart
@@ -115,6 +143,49 @@ function SeaMesh.clone(piece: Piece, scale: number, parent: Instance): (BasePart
 	p.Size = piece.size * scale
 	p.Parent = parent
 	return p, CFrame.new(piece.center * scale)
+end
+
+-- SERVIDOR: monta todas as espécies na estante. Quatro por vez, começando pelo que se vê primeiro
+function SeaMesh.stock()
+	local depot = Instance.new("Folder")
+	depot.Name = SeaMesh.Shelf
+	local names: { string }, shelves: { [string]: Folder } = {}, {}
+	local function add(species: string)
+		if not shelves[species] and script.Parent:WaitForChild("SeaMeshes"):FindFirstChild(species .. 1) then
+			local shelf = Instance.new("Folder")
+			shelf.Name = species
+			shelf.Parent = depot
+			shelves[species] = shelf
+			table.insert(names, species)
+		end
+	end
+	for _, species in ipairs({ "Corais", "Folhagem", "Palhaco", "Cirurgiao", "Golfinho", "AguaViva", "PeixeEspada", "TubaraoBranco", "Baleia", "Raposa", "Guardioes" }) do
+		add(species)
+	end
+	local rest = {}
+	for _, module in ipairs(script.Parent:WaitForChild("SeaMeshes"):GetChildren()) do
+		table.insert(rest, (string.gsub(module.Name, "%d+$", "")))
+	end
+	table.sort(rest)
+	for _, species in ipairs(rest) do
+		add(species)
+	end
+	depot.Parent = game:GetService("ReplicatedStorage")
+	local at = 0
+	for _ = 1, 4 do
+		task.spawn(function()
+			while at < #names do
+				at += 1
+				local species = names[at]
+				for _, piece in pairs(SeaMesh.pieces(species)) do
+					if piece.part:IsA("MeshPart") then -- forma de reserva não vai para a estante: o cliente tenta montar a dele
+						piece.part.Parent = shelves[species]
+					end
+				end
+				task.wait()
+			end
+		end)
+	end
 end
 
 return SeaMesh

@@ -19,6 +19,10 @@ local function layer(id: string, volume: number, pitch: number, delay: number?, 
 end
 
 AudioConfig.Sounds = {
+	-- golpes: o braço cortando o ar, o acerto leve e o acerto pesado (ImpactFx)
+	CorteAr = { layer(WHOOSH, 0.78, 1, 0, nil, 0.33) },
+	Toque = { layer(HIT, 0.64, 1.2, 0, nil, 0.37), layer(DEEP, 0.26, 1.23, 0.018, "Graves", 0.42) },
+	Peso = { layer(HIT, 0.81, 1.06, 0, nil, 0.54), layer(DEEP, 0.6, 0.94, 0.018, "Graves", 0.85) },
 	Hit = { layer(SLASH, 0.8, 1), layer(PUNCH, 0.35, 1.5, 0, nil, 0.4) },
 	Crit = { layer(SLASH, 1, 1), layer(HIT, 0.4, 1.4, 0, "Graves", 1) },
 	Skill = { layer(LUNGE, 1, 1), layer(HEAVY, 0.4, 1.3) },

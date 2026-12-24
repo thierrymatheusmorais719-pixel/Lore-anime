@@ -109,6 +109,7 @@ SIM.run(0.5)
 for _ = 1, 15 do
 	fire("AttackRequest", p, bandit)
 end
+SIM.run(0.2) -- o dano sai quando o punho chega
 local dmgMsgs = SIM.messages(p, "DamageIndicator")
 local expected = math.floor(GameConfig.Combat.BaseDamage + d.Ki * GameConfig.Combat.KiToDamage)
 check(#dmgMsgs == 1, "15 golpes no mesmo instante: só 1 vale", #dmgMsgs)
@@ -117,12 +118,14 @@ check(dmgMsgs[1] and (dmgMsgs[1][2] == expected and dmgMsgs[1][4] == false or dm
 check(state0 ~= nil, "inimigo tem barra de vida")
 -- alvos falsos
 SIM.clearMessages(p)
+SIM.teleport(p, bandit.HumanoidRootPart.Position + Vector3.new(0, 60, 0)) -- longe: sem alvo válido, o golpe procura quem está na frente
 fire("AttackRequest", p, "Bandido")
 fire("AttackRequest", p, p.Character)
 fire("AttackRequest", p, workspace.Islands.Vila)
 fire("AttackRequest", p, nil)
 SIM.run(1)
 check(#SIM.messages(p, "DamageIndicator") == 0 and #SIM.errors == 0, "alvos falsos (texto, personagem, ilha, nil) são ignorados sem erro")
+SIM.teleport(p, bandit.HumanoidRootPart.Position + Vector3.new(4, 0, 0))
 
 section("Derrota, recompensa e renascimento")
 local yen0 = d.Yen
@@ -302,6 +305,7 @@ SIM.run(GameConfig.Combat.ComboWindow + 0.3)
 SIM.clearMessages(p)
 SIM.teleport(p, boss.HumanoidRootPart.Position + Vector3.new(6, 0, 0))
 fire("AttackRequest", p, boss)
+SIM.run(0.2)
 local aw = SIM.messages(p, "DamageIndicator")[1]
 local want = math.floor(base * GameConfig.Awakening.DamageMultiplier)
 check(aw and (aw[2] == want or aw[2] == math.floor(want * GameConfig.Combat.CritMultiplier)), "dano x2 desperto", aw and aw[2] .. " vs " .. want)
@@ -481,13 +485,13 @@ do -- tela limpa: só um punhado de botões à vista; o resto abre pelo Menu
 		return names
 	end
 	local names = seen()
-	check(#names == 8, "na tela ficam só Treinar, Menu, os cinco golpes do poder e Despertar", table.concat(names, ", "))
+	check(#names == 10, "na tela ficam só Treinar, Menu, Despertar, os cinco golpes do poder e as duas artes do personagem", table.concat(names, ", "))
 	hud.MenuButton.Activated:Fire()
-	check(hud.MenuFrame.Visible and #seen() == 20, "o Menu mostra os outros onze botões e o de fechar", #seen())
+	check(hud.MenuFrame.Visible and #seen() == 23, "o Menu mostra os outros doze botões e o de fechar", #seen())
 	hud:FindFirstChild("IslandsButton", true).Activated:Fire()
 	check(hud.IslandsFrame.Visible and not hud.MenuFrame.Visible, "abrir uma janela fecha a outra")
 	hud.IslandsFrame.Close.Activated:Fire()
-	check(not hud.IslandsFrame.Visible and #seen() == 8, "e o X fecha")
+	check(not hud.IslandsFrame.Visible and #seen() == 10, "e o X fecha")
 end
 hud:FindFirstChild("TrainButton", true).Activated:Fire()
 SIM.frames(5)
@@ -502,7 +506,7 @@ SIM.frames(3)
 Remotes.DamageIndicator:FireClient(p2, Vector3.new(0, 5, 0), 12345, true)
 SIM.frames(2)
 local fx = workspace:FindFirstChild("LocalFx")
-check(fx and #fx:GetChildren() > 0 and fx:GetChildren()[#fx:GetChildren()]:FindFirstChildOfClass("BillboardGui") ~= nil, "número de dano flutuante criado")
+check(fx and fx:FindFirstChildWhichIsA("BillboardGui", true) ~= nil, "número de dano flutuante criado")
 SIM.frames(120)
 check(#fx:GetChildren() == 0, "números de dano somem sozinhos (Debris)")
 -- efeitos de poder no cliente: golpe final (raio + cut-in), pancada do boss (empurrão local)

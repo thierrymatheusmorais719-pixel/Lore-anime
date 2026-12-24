@@ -210,6 +210,8 @@ for step, blow in ipairs(Chain) do
 	Remotes.PowerEffect:FireClient(p, p, "", "Hit", at(avatar) + V(0, 0, -6), step, true)
 	SIM.frames(if blow.Radius > 0 then math.floor(blow.Delay * 60) + 6 else 9)
 	seen[step] = pose()
+	Remotes.DamageIndicator:FireClient(p, at(avatar) + V(0, 2, -6), 10, "hit", false, nil, at(avatar) + V(0, 0, -6), nil)
+	SIM.frames(1)
 	check(#folder:GetChildren() > 2, blow.Name .. ": efeito na tela")
 	SIM.frames(90)
 	rest()

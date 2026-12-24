@@ -22,6 +22,7 @@ local RemoteGuard = require(ServerScriptService:WaitForChild("Core"):WaitForChil
 local EnemySkin = require(script.Parent:WaitForChild("EnemySkin"))
 
 local ArtesGuerra = require(script.Parent:WaitForChild("ArtesGuerra"))
+local Tripulacao = require(script.Parent:WaitForChild("Tripulacao"))
 local Duelo = require(script.Parent:WaitForChild("Duelo"))
 local Guarda = require(script.Parent:WaitForChild("Guarda"))
 local Elementos = require(script.Parent:WaitForChild("Elementos"))
@@ -44,6 +45,7 @@ local PowerEffect = DataManager.remote("PowerEffect", "RemoteEvent") :: RemoteEv
 local AwakenRequest = DataManager.remote("AwakenRequest", "RemoteEvent") :: RemoteEvent
 local UltimateRequest = DataManager.remote("UltimateRequest", "RemoteEvent") :: RemoteEvent
 local TechniqueRequest = DataManager.remote("TechniqueRequest", "RemoteEvent") :: RemoteEvent
+local CrewEffect = DataManager.remote("CrewEffect", "RemoteEvent") :: RemoteEvent -- efeitos da Tripulação e do aviso de golpe
 require(script.Parent:WaitForChild("Stamina")) -- fôlego e corrida
 local Debris = game:GetService("Debris")
 local TweenService = game:GetService("TweenService")
@@ -450,7 +452,8 @@ local lockedNotice: { [Player]: number } = {}
 
 -- Aplica dano de um jogador; `kind` = "hit" | "skill" | "ult". Devolve o dano dado.
 -- O crítico é sorteado aqui (o cliente só recebe o resultado para desenhar o número).
-local function damageEnemy(player: Player, state: EnemyState, amount: number, kind: string): number
+-- `tag` = "Heavy", "Rush", "Fire", "Ice" ou "Storm": só muda o efeito do acerto na tela.
+local function damageEnemy(player: Player, state: EnemyState, amount: number, kind: string, tag: string?): number
 	if not state.alive or amount <= 0 or not SeaCreatures.canHit(state.model) then
 		return 0
 	end
@@ -468,11 +471,14 @@ local function damageEnemy(player: Player, state: EnemyState, amount: number, ki
 	end
 	amount = math.floor(amount)
 	local dealt = math.min(amount, state.health)
+	if dealt <= 0 then
+		return 0
+	end
 	state.health -= dealt
 	state.damageBy[player] = (state.damageBy[player] or 0) + dealt
 	updateHealthGui(state)
 	state.model:SetAttribute("Hits", ((state.model:GetAttribute("Hits") or 0) :: number) + 1) -- o BanditMoves mostra o tranco do golpe
-	DamageIndicator:FireClient(player, state.root.Position + Vector3.new(0, 2 * state.config.Scale, 0), amount, kind, crit)
+	DamageIndicator:FireClient(player, state.root.Position + Vector3.new(0, 2 * state.config.Scale, 0), dealt, kind, crit, state.model, state.root.Position, tag)
 	if state.health <= 0 then
 		killEnemy(state)
 	elseif state.config.IsBoss and not state.enraged and state.health < state.config.MaxHealth * 0.5 then
@@ -536,7 +542,7 @@ local function thinkEnemy(state: EnemyState, now: number)
 	if now < state.nextThink or now < state.heldUntil then
 		return
 	end
-	state.nextThink = now + 0.5 + math.random() * 0.3
+	state.nextThink = now + 0.22 + math.random() * 0.1
 	local home = state.spawnPart.Position
 	-- caiu do mapa ou foi removido: volta ao ponto de nascimento
 	if not state.model.Parent or state.root.Position.Y < workspace.FallenPartsDestroyHeight + 20 then
@@ -551,7 +557,7 @@ local function thinkEnemy(state: EnemyState, now: number)
 	local best, bestDist = nil, 35
 	for _, player in ipairs(Players:GetPlayers()) do
 		local root = rootOf(player)
-		if root and (root.Position - home).Magnitude < 45 then
+		if root and not player:GetAttribute("NoMenu") and (root.Position - home).Magnitude < 45 then
 			local d = (root.Position - state.root.Position).Magnitude
 			if d < bestDist then
 				best, bestDist = root, d
@@ -683,8 +689,8 @@ local function busyUntil(player: Player): number
 	if Guarda.stunned(player) or Guarda.blocking(player) then
 		return math.huge -- atordoado ou de guarda erguida não ataca
 	end
-	if not Montaria.ready(player) then
-		return math.huge -- voando na montaria
+	if not Montaria.ready(player) or player:GetAttribute("NoMenu") then
+		return math.huge -- voando na montaria ou ainda na tela inicial
 	end
 	return busy[player] or 0
 end
@@ -698,11 +704,18 @@ local function push(state: EnemyState, from: Vector3, distance: number)
 	end
 end
 
+local STUN_REST = 1.32 -- segundos até o mesmo inimigo travar de novo: sem isso, clicar sem parar prendia ele para sempre
+local lastStun: { [EnemyState]: number } = setmetatable({}, { __mode = "k" }) :: any
 local function blow(player: Player, state: EnemyState, amount: number)
-	if not state.config.IsBoss then
-		state.heldUntil = math.max(state.heldUntil, os.clock() + Combat.HitStun) -- apanhando não anda
+	local step = chainStep[player]
+	if damageEnemy(player, state, amount, "hit", if step == 6 then "Heavy" elseif step == 4 then "Rush" else nil) <= 0 then
+		return
 	end
-	damageEnemy(player, state, amount, "hit")
+	local now = os.clock()
+	if not state.config.IsBoss and now - (lastStun[state] or -5) > STUN_REST then
+		lastStun[state] = now
+		state.heldUntil = math.max(state.heldUntil, now + Combat.HitStun) -- apanhando não anda
+	end
 end
 
 -- COLOSSO (técnica Kind = "Titan"): enquanto ele está em campo, cada clique vira um corte de espada em leque
@@ -758,6 +771,7 @@ local function titanSlash(player: Player, titan: Titan, root: BasePart, target: 
 end
 
 -- golpe da sequência normal. Sem alvo no alcance o soco sai no ar: todos veem, ninguém leva dano
+local HIT_DELAY = { 0.09, 0.1, 0.133, 0.067, 0.15 } -- segundos do clique até o punho encostar, em cada golpe da sequência
 local function tryAttack(player: Player, target: EnemyState?): boolean
 	local root = rootOf(player)
 	local now = os.clock()
@@ -782,6 +796,18 @@ local function tryAttack(player: Player, target: EnemyState?): boolean
 			local gap = near and (near.root.Position - root.Position).Magnitude or math.huge
 			if near and near.alive and gap < best then
 				state, best = near, gap
+			end
+		end
+	end
+	if not state then -- ninguém na caixa: o mais perto dentro do alcance, na frente (ou colado no corpo)
+		local best = Combat.AttackRange
+		for _, near in pairs(enemies) do
+			if near.alive and near.root.Parent and SeaCreatures.canHit(near.model) then
+				local delta = near.root.Position - root.Position
+				local gap = delta.Magnitude - GameConfig.reachOf(near.config)
+				if gap < best and (gap < 4 or delta:Dot(root.CFrame.LookVector) > 0) then
+					best, state = gap, near
+				end
 			end
 		end
 	end
@@ -834,21 +860,22 @@ local function tryAttack(player: Player, target: EnemyState?): boolean
 		end
 		return true
 	end
-	blow(player, state, amount())
-	registerHit(player, Awakening.EnergyPerHit)
-	push(state, root.Position, move.Push)
-	if move.Hits > 1 then
-		task.spawn(function()
-			for _ = 2, move.Hits do
-				task.wait(move.Interval)
-				local here = present(player) and rootOf(player)
-				if not here or not state.alive or not inRange(here, state, Combat.AttackRange) then
-					return
-				end
-				blow(player, state, amount())
+	task.delay(HIT_DELAY[step] or 0.09, function() -- o dano sai quando o punho chega, junto com o efeito na tela
+		if not present(player) or rootOf(player) ~= root or not state.alive or not inRange(root, state, Combat.AttackRange + 1) then
+			return
+		end
+		blow(player, state, amount())
+		registerHit(player, Awakening.EnergyPerHit)
+		push(state, root.Position, move.Push)
+		for _ = 2, move.Hits do
+			task.wait(move.Interval)
+			local here = present(player) and rootOf(player)
+			if not here or not state.alive or not inRange(here, state, Combat.AttackRange) then
+				return
 			end
-		end)
-	end
+			blow(player, state, amount())
+		end
+	end)
 	return true
 end
 
@@ -1116,8 +1143,9 @@ local function castRepel(player: Player, power: GameConfig.Power, tech: GameConf
 	end
 	dist = math.max(dist, 5)
 	local dmg = math.clamp(hitDamage(player) * tech.DamageMultiplier * momentMultiplier(player), 1, Combat.MaxDamagePerHit)
-	PowerEffect:FireAllClients(player, power.Id, tech.Id, origin, direction * dist)
-	task.delay(tech.Charge + dist / tech.Speed, function()
+	local duration = tech.Fall or tech.Charge + dist / tech.Speed
+	PowerEffect:FireAllClients(player, power.Id, tech.Id, origin, direction * dist, workspace:GetServerTimeNow(), duration)
+	task.delay(duration, function()
 		if not present(player) then
 			return
 		end
@@ -1242,6 +1270,9 @@ local combatTools: ArtesGuerra.Combat = {
 }
 ArtesGuerra.start(combatTools)
 Elementos.start(combatTools)
+Tripulacao.start(combatTools, function(player: Player): boolean
+	return os.clock() < busyUntil(player) or titans[player] ~= nil
+end)
 
 TechniqueRequest.OnServerEvent:Connect(function(player: Player, techId: any, dir: any)
 	if not RemoteGuard.allow(player, "TechniqueRequest", techId, dir) then
@@ -1385,6 +1416,7 @@ local function swingAt(state: EnemyState, now: number, roots: { BasePart })
 	if not target then
 		return
 	end
+	CrewEffect:FireAllClients("Claw", state.root.Position, target.Position, reach)
 	state.nextSwing = now + Swing.Every * (0.85 + math.random() * 0.4) * (if state.enraged then 0.7 else 1)
 	state.model:SetAttribute("Windup", workspace:GetServerTimeNow() + Swing.Windup)
 	EnemySkin.attack(state.model)
@@ -1480,7 +1512,7 @@ task.spawn(function()
 		local roots: { BasePart } = {}
 		for _, player in ipairs(Players:GetPlayers()) do
 			local root = rootOf(player)
-			if root then
+			if root and not player:GetAttribute("NoMenu") then
 				table.insert(roots, root)
 			end
 		end

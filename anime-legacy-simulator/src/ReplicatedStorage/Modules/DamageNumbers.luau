@@ -67,7 +67,7 @@ function DamageNumbers.start(parent: Instance)
 	folder = parent
 end
 
-function DamageNumbers.show(pos: Vector3, amount: number, kind: string, crit: boolean)
+function DamageNumbers.show(pos: Vector3, amount: number, kind: string, crit: boolean, tint: Color3?)
 	local style = (STYLE :: any)[kind] or STYLE.hit
 	if #used >= DamageNumbers.Max then
 		store(used[1])
@@ -80,7 +80,7 @@ function DamageNumbers.show(pos: Vector3, amount: number, kind: string, crit: bo
 	p.board.Size = UDim2.fromOffset(style.w * (if crit then 1.25 else 1), style.h * (if crit then 1.35 else 1))
 	p.board.StudsOffset = Vector3.zero
 	p.text.Text = style.prefix .. NumberFormat.short(amount) .. (if crit then "!" else "")
-	p.text.TextColor3 = if crit then Color3.fromRGB(255, 70, 50) else style.color
+	p.text.TextColor3 = if crit then Color3.fromRGB(255, 70, 50) else tint or style.color
 	p.text.Size, p.text.Position = UDim2.fromScale(1, if crit then 0.72 else 1), UDim2.fromScale(0, if crit then 0.28 else 0)
 	for _, t in ipairs({ p.text, p.tag }) do
 		t.TextTransparency, t.TextStrokeTransparency = 0, 0.1

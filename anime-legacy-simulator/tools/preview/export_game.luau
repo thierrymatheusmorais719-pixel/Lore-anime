@@ -39,6 +39,8 @@ local function frames(n)
 	SIM.frames(n)
 end
 DM.remote("MountRequest", "RemoteEvent")
+DM.remote("CrewRequest", "RemoteEvent")
+DM.remote("CrewEffect", "RemoteEvent")
 DM.remote("BoatRequest", "RemoteEvent") -- o BoatService não roda nesta prévia
 for _, s in ipairs(GAME.client) do
 	if s.Name == "ClientController" or s.Name == "SceneryLife" or s.Name == "SeaClient" or s.Name == "BoatMenu" or s.Name == "MountMenu" or s.Name == "QuestClient" or (HORA and s.Name == "DayClient") then

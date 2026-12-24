@@ -70,6 +70,7 @@ export type Technique = {
 	Range: number, -- Repel: alcance da esfera
 	Speed: number, -- Repel: studs por segundo; Titan: segundos entre um corte e outro
 	Charge: number, -- segundos até disparar (Domain: tempo do sinal de mão)
+	Fall: number?, -- Repel com cena de câmera: segundos do pedido até a batida (sem isto, Charge + distância / Speed)
 	Sign: string?, -- Domain: sinal de mão, "Cruzados" ou "Selo" (ver HandSign)
 	Push: number, -- Repel e Titan: studs que os inimigos são jogados
 	Duration: number, -- Domain e Titan
@@ -319,7 +320,7 @@ GameConfig.Powers = {
 		Projectile = { Charge = 1.3, Speed = 170, Hold = true },
 		Techniques = {
 			{ Id = "Estrela", Name = "Meteoro Celestial", Label = "Meteoro", Key = Enum.KeyCode.X, Kind = "Repel", Color = Color3.fromRGB(235, 90, 30), Cooldown = 16,
-				DamageMultiplier = 30, Radius = 38, Range = 90, Speed = 90, Charge = 1.5, Push = 26, Duration = 0, TickInterval = 0 },
+				DamageMultiplier = 30, Radius = 38, Range = 90, Speed = 90, Charge = 1.5, Fall = 4.6, Push = 26, Duration = 0, TickInterval = 0 },
 			{ Id = "Colosso", Name = "Colosso Índigo", Label = "Colosso", Key = Enum.KeyCode.G, Kind = "Titan", Color = Color3.fromRGB(62, 104, 246), Cooldown = 90, -- clique = corte de espada
 				DamageMultiplier = 13, Radius = 48, Range = 0, Speed = 1.05, Charge = 1.25, Sign = "Selo", Push = 9, Duration = 40, TickInterval = 0.55 },
 			-- artes: teclas 1 a 7 (barra pequena no pé da tela)

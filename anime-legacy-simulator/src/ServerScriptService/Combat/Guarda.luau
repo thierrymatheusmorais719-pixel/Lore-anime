@@ -228,7 +228,11 @@ function Guarda.hurt(root: BasePart, amount: number, blow: Blow?): string
 		end
 	end
 	if amount > 0 then
+		local before = humanoid.Health
 		humanoid:TakeDamage(amount) -- respeita o ForceField de quem acabou de nascer
+		if owner and humanoid.Health < before and (what == "acerto" or what == "armadura") then
+			PowerEffect:FireClient(owner, owner, "", "Ferida", root.Position) -- a tela de quem apanhou responde
+		end
 	end
 	return what
 end

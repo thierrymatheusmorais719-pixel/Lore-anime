@@ -31,9 +31,12 @@ def scales(m, seeds, w, g, of, flat=1): # cada semente vira uma placa; o que sob
 def move(m, at): m.P = [p - np.array(at, float) for p in m.P]; return m
 def balls(m, spots, group):
     for c, r in spots: m.merge(pill(c, (r * 2,) * 3, group, 2, (8, 5)))
-def grad(f, q, e=.05): g = V(*[f((q + e * d)[None])[0] - f((q - e * d)[None])[0] for d in np.eye(3)]); return g / (np.linalg.norm(g) or 1)
+def grad(f, q, e=.05): I = np.eye(3) * e; d = f(np.vstack([q + I, q - I])); g = d[:3] - d[3:]; return g / (np.linalg.norm(g) or 1)
 def snap(f, q): # leva o ponto q até a pele
-    for _ in range(14): q = q - grad(f, q) * f(q[None])[0] * .9
+    for _ in range(14):
+        d = f(q[None])[0]
+        if abs(d) < .002: break
+        q = q - grad(f, q) * d * .9
     return q
 def mirror(f): g = Mesh(); g.P = [p * V(-1, 1, 1) for p in f.P]; g.N = [n * V(-1, 1, 1) for n in f.N]; g.T = [(a, c, b) for a, b, c in f.T]; g.G = list(f.G); return g
 def light(k=.86, up=.24): return lambda p, n, g: k + up * max(0, n[2]) - .06 * max(0, -n[2])

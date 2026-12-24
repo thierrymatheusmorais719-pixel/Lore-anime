@@ -119,20 +119,6 @@ local function floorUnder(at: Vector3): number?
 	return best
 end
 
--- altura da sola do pé, medida no próprio avatar: cada um tem uma altura diferente
-local function soleOf(model: Model, root: BasePart, hip: number): number
-	local low: number? = nil
-	for _, name in ipairs({ "LeftFoot", "RightFoot" }) do
-		local foot = model:FindFirstChild(name)
-		if foot and foot:IsA("BasePart") then
-			local cf, half = foot.CFrame, foot.Size / 2
-			local bottom = cf.Position.Y - math.abs(cf.RightVector.Y) * half.X - math.abs(cf.UpVector.Y) * half.Y - math.abs(cf.LookVector.Y) * half.Z
-			low = math.min(low or bottom, bottom)
-		end
-	end
-	return low or root.Position.Y - root.Size.Y / 2 - hip
-end
-
 local spots: { [string]: Vector3 } = {}
 local function settle(npc: QuestConfig.Npc)
 	local cf = placeOf(npc.Place)
@@ -152,9 +138,7 @@ local function settle(npc: QuestConfig.Npc)
 	local root = model:FindFirstChild("HumanoidRootPart") :: BasePart
 	local humanoid = model:FindFirstChildOfClass("Humanoid") :: Humanoid
 	humanoid.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None
-	local hip = if humanoid.HipHeight and humanoid.HipHeight > 0 then humanoid.HipHeight else 2
-	model:PivotTo(cf * CFrame.new(0, hip + root.Size.Y / 2, 0) * root.CFrame:ToObjectSpace(model:GetPivot())) -- pelo tronco, não importa qual é a peça principal
-	model:PivotTo(model:GetPivot() + V(0, cf.Position.Y - soleOf(model, root, hip), 0)) -- sola do pé no chão
+	EnemySkin.stand(model, cf)
 	root.Anchored = true -- ninguém empurra; as animações continuam funcionando
 	local prompt = Instance.new("ProximityPrompt")
 	prompt.Name = "Talk"
