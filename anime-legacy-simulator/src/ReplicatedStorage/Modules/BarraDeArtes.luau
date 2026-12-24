@@ -10,8 +10,10 @@ local CarMesh = require(script.Parent:WaitForChild("CarMesh"))
 local Ui = require(script.Parent:WaitForChild("FantasyUi"))
 
 local BarraDeArtes = {}
-export type Item = { Id: string, Label: string, Key: Enum.KeyCode, Color: Color3, Cooldown: number }
-type Slot = { button: TextButton, icon: ImageLabel, key: TextLabel, name: TextLabel, shade: Frame, clock: TextLabel, scale: UIScale, item: Item?, ready: boolean }
+export type Item = { Id: string, Label: string, Key: Enum.KeyCode, Color: Color3, Cooldown: number, Icon: string? }
+-- aparência: a mesma fileira serve às artes (1 a 7) e aos golpes do poder (Z X C V F)
+export type Style = { Name: string, Size: number, Gap: number, Position: UDim2, Anchor: Vector2, Align: Enum.HorizontalAlignment, Slots: { string } }
+type Slot = { button: TextButton, icon: ImageLabel, key: TextLabel, name: TextLabel, emoji: TextLabel, shade: Frame, clock: TextLabel, scale: UIScale, item: Item?, ready: boolean }
 
 local SIZE, GAP = 50, 10
 local MAX = 7
@@ -49,19 +51,22 @@ export type Bar = {
 
 -- `use(id)` é chamado no clique ou toque
 -- `parent`: no toque é o grupo dos botões de luta (a barra fica logo acima dele e acompanha a escala); no computador, a tela
-function BarraDeArtes.create(parent: GuiObject | ScreenGui, touch: boolean, use: (id: string) -> ()): Bar
-	pcall(loadIcons)
+function BarraDeArtes.create(parent: GuiObject | ScreenGui, touch: boolean, use: (id: string) -> (), style: Style?): Bar
+	if not next(images) then
+		pcall(loadIcons)
+	end
+	local SIZE, GAP, MAX = if style then style.Size else SIZE, if style then style.Gap else GAP, if style then #style.Slots else MAX
 	local frame = Instance.new("Frame")
-	frame.Name = "BarraDeArtes"
-	frame.AnchorPoint = Vector2.new(if touch then 1 else 0.5, 1)
-	frame.Position = if touch then UDim2.new(1, -24, 1, -222) else UDim2.new(0.5, 0, 1, -98)
+	frame.Name = if style then style.Name else "BarraDeArtes"
+	frame.AnchorPoint = if style then style.Anchor else Vector2.new(if touch then 1 else 0.5, 1)
+	frame.Position = if style then style.Position elseif touch then UDim2.new(1, -24, 1, -222) else UDim2.new(0.5, 0, 1, -98)
 	frame.Size = UDim2.fromOffset(MAX * (SIZE + GAP) - GAP, SIZE)
 	frame.BackgroundTransparency = 1
 	frame.Visible = false
 	frame.Parent = parent
 	local layout = Instance.new("UIListLayout")
 	layout.FillDirection = Enum.FillDirection.Horizontal
-	layout.HorizontalAlignment = if touch then Enum.HorizontalAlignment.Right else Enum.HorizontalAlignment.Center
+	layout.HorizontalAlignment = if style then style.Align elseif touch then Enum.HorizontalAlignment.Right else Enum.HorizontalAlignment.Center
 	layout.SortOrder = Enum.SortOrder.LayoutOrder
 	layout.Padding = UDim.new(0, GAP)
 	layout.Parent = frame
@@ -82,7 +87,7 @@ function BarraDeArtes.create(parent: GuiObject | ScreenGui, touch: boolean, use:
 	local slots: { Slot } = {}
 	for i = 1, MAX do
 		local b = Instance.new("TextButton")
-		b.Name = "Arte" .. i
+		b.Name = if style then "Slot" .. style.Slots[i] else "Arte" .. i
 		b.LayoutOrder = i
 		b.Size = UDim2.fromOffset(SIZE, SIZE)
 		b.Text = ""
@@ -111,6 +116,7 @@ function BarraDeArtes.create(parent: GuiObject | ScreenGui, touch: boolean, use:
 		shade.BackgroundColor3, shade.BackgroundTransparency = Color3.fromRGB(8, 8, 20), 0.3
 		shade.BorderSizePixel = 0
 		shade.Parent = clip
+		local emoji = text("Emoji", UDim2.fromScale(1, 1), UDim2.fromScale(0.5, 0.5), math.floor(SIZE * 0.46), b)
 		local clock = text("Tempo", UDim2.fromScale(1, 1), UDim2.fromScale(0.5, 0.5), 19, b)
 		clock.ZIndex = 4
 		local key = text("Tecla", UDim2.fromOffset(18, 18), UDim2.fromOffset(6, 6), 12, b)
@@ -123,7 +129,7 @@ function BarraDeArtes.create(parent: GuiObject | ScreenGui, touch: boolean, use:
 		local scale = Instance.new("UIScale")
 		scale.Scale = 1
 		scale.Parent = b
-		local slot: Slot = { button = b, icon = icon, key = key, name = name, shade = shade, clock = clock, scale = scale, item = nil, ready = true }
+		local slot: Slot = { button = b, icon = icon, key = key, name = name, emoji = emoji, shade = shade, clock = clock, scale = scale, item = nil, ready = true }
 		b.Activated:Connect(function()
 			if slot.item then
 				use(slot.item.Id)
@@ -149,6 +155,7 @@ function BarraDeArtes.create(parent: GuiObject | ScreenGui, touch: boolean, use:
 					s.button.BackgroundColor3 = item.Color:Lerp(Color3.fromRGB(16, 14, 30), 0.55)
 					local image = images[item.Id]
 					s.icon.Visible = image ~= nil
+					s.emoji.Text = if image == nil and item.Icon then item.Icon else ""
 					if image then
 						s.icon.ImageContent = image
 					end
@@ -163,8 +170,9 @@ function BarraDeArtes.create(parent: GuiObject | ScreenGui, touch: boolean, use:
 				if item then
 					local wait = left(item)
 					s.shade.Size = UDim2.fromScale(1, math.clamp(wait / item.Cooldown, 0, 1))
-					s.clock.Text = if wait > 0 then (if wait < 3 then string.format("%.1f", wait) else tostring(math.ceil(wait))) elseif images[item.Id] then "" else s.key.Text
+					s.clock.Text = if wait > 0 then (if wait < 3 then string.format("%.1f", wait) else tostring(math.ceil(wait))) elseif images[item.Id] or item.Icon then "" else s.key.Text
 					s.icon.ImageTransparency = if wait > 0 then 0.35 else 0
+					s.emoji.TextTransparency = if wait > 0 then 0.65 else 0
 					if wait <= 0 and not s.ready then
 						s.scale.Scale = 1.18 -- pisca de leve quando volta
 					end

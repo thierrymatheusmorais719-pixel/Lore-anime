@@ -24,6 +24,11 @@ local EnemySkin = require(script.Parent:WaitForChild("EnemySkin"))
 local ArtesGuerra = require(script.Parent:WaitForChild("ArtesGuerra"))
 local Duelo = require(script.Parent:WaitForChild("Duelo"))
 local Guarda = require(script.Parent:WaitForChild("Guarda"))
+local Elementos = require(script.Parent:WaitForChild("Elementos"))
+local PowerConfig = require(ReplicatedStorage:WaitForChild("Modules"):WaitForChild("PowerConfig"))
+local Hitbox = require(script.Parent:WaitForChild("Hitbox"))
+local StatusEffect = require(script.Parent:WaitForChild("StatusEffect"))
+local MoveConfig = require(ReplicatedStorage:WaitForChild("Modules"):WaitForChild("MoveConfig"))
 local SeaCreatures = require(ServerScriptService:WaitForChild("World"):WaitForChild("Sea"):WaitForChild("SeaCreatures"))
 
 local TrainRequest = DataManager.remote("TrainRequest", "RemoteEvent") :: RemoteEvent
@@ -188,6 +193,8 @@ type EnemyState = {
 	nextRipple: number, -- próxima onda do Véu Infinito
 	asleep: boolean, -- sem ninguém por perto: não pensa nem usa física
 	nextLook: number, -- próxima vez que confere se tem alguém por perto
+	nextSwing: number, -- próximo golpe em jogador
+	slow: number?, -- veneno e gelo
 }
 
 local enemiesFolder = workspace:FindFirstChild("Enemies")
@@ -313,6 +320,8 @@ local function spawnEnemy(spawnPart: BasePart, config: GameConfig.Enemy)
 		nextRipple = 0,
 		asleep = false,
 		nextLook = 0,
+		nextSwing = 0,
+		slow = nil,
 	}
 	enemies[model] = state
 	if not (sea and config.IsBoss) then -- a vida do Kraken aparece na barra grande do topo da tela
@@ -324,6 +333,7 @@ end
 local function killEnemy(state: EnemyState)
 	state.alive = false
 	state.model:SetAttribute("Alive", false)
+	StatusEffect.clear(state)
 	-- recompensa: quem deu pelo menos 10% da vida ganha a recompensa inteira (justo em grupo)
 	local threshold = state.config.MaxHealth * 0.1
 	for player, dealt in pairs(state.damageBy) do
@@ -554,7 +564,7 @@ local displace: (state: EnemyState, target: Vector3, time: number) -> ()
 -- Quanto mais perto de quem tem o Véu, mais devagar o inimigo anda; no limite ele para. Se você andar para cima
 -- dele, ele é afastado.
 local function updateSpeed(state: EnemyState, now: number)
-	local speed = state.config.WalkSpeed * (state.enraged and 1.5 or 1)
+	local speed = state.config.WalkSpeed * (state.enraged and 1.5 or 1) * (state.slow or 1)
 	if now < state.heldUntil then
 		speed = 0
 	else
@@ -654,6 +664,9 @@ end
 -- quem está preso num golpe comprido (carga do Vazio Roxo) não bate
 local busy: { [Player]: number } = {}
 local function busyUntil(player: Player): number
+	if Guarda.stunned(player) or Guarda.blocking(player) then
+		return math.huge -- atordoado ou de guarda erguida não ataca
+	end
 	return busy[player] or 0
 end
 
@@ -743,6 +756,16 @@ local function tryAttack(player: Player, target: EnemyState?): boolean
 		return false
 	end
 	local state = if target and target.alive and inRange(root, target, Combat.AttackRange) then target else nil
+	if not state then -- sem alvo escolhido: quem estiver dentro da caixa na frente do punho apanha
+		local best = math.huge
+		for _, model in ipairs(Hitbox.box(root.CFrame * CFrame.new(0, 0, -5), Vector3.new(8, 8, 10), enemiesFolder :: Instance)) do
+			local near = enemies[model]
+			local gap = near and (near.root.Position - root.Position).Magnitude or math.huge
+			if near and near.alive and gap < best then
+				state, best = near, gap
+			end
+		end
+	end
 	local step = if since > wait + Combat.ChainReset then 1 else last % #GameConfig.Chain + 1
 	local move = GameConfig.Chain[step]
 	lastAttack[player], chainStep[player] = now, step
@@ -767,6 +790,9 @@ local function tryAttack(player: Player, target: EnemyState?): boolean
 				if other.alive and (other.root.Position - center).Magnitude <= move.Radius + GameConfig.reachOf(other.config) then
 					blow(player, other, dmg)
 					push(other, here.Position, move.Push)
+					if not other.config.IsBoss then
+						StatusEffect.apply(player, other :: any, "Atordoado", dmg) -- caiu tonto
+					end
 					hits += 1
 				end
 			end
@@ -821,6 +847,33 @@ AttackRequest.OnServerEvent:Connect(function(player: Player, target: any)
 	end
 end)
 
+local function validDirection(dir: any, root: BasePart): Vector3
+	if typeof(dir) == "Vector3" then
+		local flat = Vector3.new(dir.X, 0, dir.Z)
+		local m = flat.Magnitude
+		if m == m and m > 0.05 and m < 1e6 then
+			return flat.Unit
+		end
+	end
+	local look = root.CFrame.LookVector
+	return Vector3.new(look.X, 0, look.Z).Unit
+end
+
+-- habilidade por tecla: a Skill e o Golpe Final dos poderes elementais também passam por aqui
+local function useAbility(player: Player, power: GameConfig.Power, ability: PowerConfig.Ability, root: BasePart, dir: any)
+	if os.clock() < busyUntil(player) or titans[player] or root.Anchored then
+		return
+	end
+	if Elementos.cast(player, power, ability, root, validDirection(dir, root)) then
+		local finish = player:GetAttribute(ability.Id .. "ReadyAt")
+		if ability.Slot == "Z" then
+			player:SetAttribute("SkillReadyAt", finish)
+		elseif ability.Slot == "V" then
+			player:SetAttribute("UltimateReadyAt", finish)
+		end
+	end
+end
+
 SkillRequest.OnServerEvent:Connect(function(player: Player)
 	if not RemoteGuard.allow(player, "SkillRequest") then
 		return
@@ -834,8 +887,13 @@ SkillRequest.OnServerEvent:Connect(function(player: Player)
 	if not power then
 		return
 	end
+	local quick = PowerConfig.slot(power.Id, "Z")
+	if quick then -- poder elemental: a Skill é a habilidade da tecla Z
+		useAbility(player, power, quick, root, nil)
+		return
+	end
 	local now = os.clock()
-	if now < (skillReadyAt[player] or 0) then
+	if now < (skillReadyAt[player] or 0) or now < busyUntil(player) then
 		return -- ainda em recarga
 	end
 	skillReadyAt[player] = now + power.SkillCooldown
@@ -913,18 +971,6 @@ AwakenRequest.OnServerEvent:Connect(function(player: Player)
 	PowerEffect:FireAllClients(player, data.EquippedPower, "Awaken", root.Position)
 end)
 
-local function validDirection(dir: any, root: BasePart): Vector3
-	if typeof(dir) == "Vector3" then
-		local flat = Vector3.new(dir.X, 0, dir.Z)
-		local m = flat.Magnitude
-		if m == m and m > 0.05 and m < 1e6 then
-			return flat.Unit
-		end
-	end
-	local look = root.CFrame.LookVector
-	return Vector3.new(look.X, 0, look.Z).Unit
-end
-
 -- quem está no meio de um golpe comprido não começa outro
 
 -- prende quem usou no lugar enquanto a energia se junta (não vale sentado, para não travar carro nem barco)
@@ -954,6 +1000,11 @@ UltimateRequest.OnServerEvent:Connect(function(player: Player, dir: any)
 	end
 	local power = GameConfig.getPower(data.EquippedPower)
 	if not power then
+		return
+	end
+	local supreme = PowerConfig.slot(power.Id, "V")
+	if supreme then
+		useAbility(player, power, supreme, root, dir)
 		return
 	end
 	local f = fighter(player)
@@ -1144,8 +1195,13 @@ local function castTitan(player: Player, power: GameConfig.Power, tech: GameConf
 	end)
 end
 
+StatusEffect.start({ damage = damageEnemy :: any, push = push :: any })
+Guarda.onParry = function(player: Player)
+	registerHit(player, MoveConfig.Block.ParryEnergy) -- defesa perfeita enche o Despertar
+end
+
 -- ARTES (Muralha, Maré, Céus Gêmeos, Espelho, Sombras, Olhar e Dreno): as regras ficam no módulo ArtesGuerra
-ArtesGuerra.start({
+local combatTools: ArtesGuerra.Combat = {
 	enemies = enemies :: any,
 	effect = PowerEffect,
 	root = rootOf,
@@ -1161,7 +1217,12 @@ ArtesGuerra.start({
 		local data = DataManager.get(player)
 		return present(player) and rootOf(player) ~= nil and data ~= nil and data.EquippedPower == powerId
 	end,
-})
+	busy = function(player: Player, time: number)
+		busy[player] = math.max(busy[player] or 0, os.clock() + time)
+	end,
+}
+ArtesGuerra.start(combatTools)
+Elementos.start(combatTools)
 
 TechniqueRequest.OnServerEvent:Connect(function(player: Player, techId: any, dir: any)
 	if not RemoteGuard.allow(player, "TechniqueRequest", techId, dir) then
@@ -1200,6 +1261,11 @@ TechniqueRequest.OnServerEvent:Connect(function(player: Player, techId: any, dir
 			end
 		end
 	end
+	local ability = PowerConfig.ability(power.Id, techId)
+	if ability then -- habilidades por tecla (PowerConfig)
+		useAbility(player, power, ability, root, dir)
+		return
+	end
 	for _, tech in ipairs(power.Techniques or {}) do -- só as técnicas do poder equipado
 		if tech.Id == techId then
 			local ready = techniqueReadyAt[player] or {}
@@ -1237,6 +1303,7 @@ local bossFx = Instance.new("Folder")
 bossFx.Name = "BossFx"
 bossFx.Parent = workspace
 
+local Swing = MoveConfig.EnemySwing
 local function bossSlam(state: EnemyState)
 	local pos = state.root.Position
 	local groundY = pos.Y - 3 * state.config.Scale
@@ -1266,13 +1333,59 @@ local function bossSlam(state: EnemyState)
 		if not state.alive or os.clock() < state.heldUntil then -- um domínio cancela a pancada
 			return
 		end
-		for _, player in ipairs(Players:GetPlayers()) do -- quem está de guarda rebate a onda
+		for _, player in ipairs(Players:GetPlayers()) do -- esquiva, guarda e defesa perfeita valem contra a onda
 			local root = rootOf(player)
 			if root and ((root.Position - pos) * Vector3.new(1, 0, 1)).Magnitude <= radius then
-				Guarda.block(player)
+				Guarda.hurt(root, Swing.SlamDamage, { from = pos, heavy = true, parried = function()
+					state.heldUntil = math.max(state.heldUntil, os.clock() + MoveConfig.Block.ParryStun * MoveConfig.BossHold)
+				end })
 			end
 		end
 		PowerEffect:FireAllClients(nil, "", "BossSlam", Vector3.new(pos.X, groundY, pos.Z), Vector3.new(radius, BossSlam.Knockback, 0))
+	end)
+end
+
+-- GOLPE DO INIMIGO COMUM: avisa (atributo "Windup" = hora em que bate), espera e acerta quem continuar perto.
+-- Esquiva, guarda e defesa perfeita valem; a defesa perfeita deixa o inimigo tonto.
+local function swingAt(state: EnemyState, now: number, roots: { BasePart })
+	if now < state.nextSwing or now < state.heldUntil or (state.config.IsBoss and state.nextSlam - now < Swing.Windup + 0.5) then
+		return
+	end
+	local reach = Swing.Reach + 2.4 * (state.config.Scale - 1)
+	local target, best = nil, reach
+	for _, root in ipairs(roots) do
+		local gap = (root.Position - state.root.Position).Magnitude
+		if gap < best then
+			target, best = root, gap
+		end
+	end
+	if not target then
+		return
+	end
+	state.nextSwing = now + Swing.Every * (0.85 + math.random() * 0.4) * (if state.enraged then 0.7 else 1)
+	state.model:SetAttribute("Windup", workspace:GetServerTimeNow() + Swing.Windup)
+	EnemySkin.attack(state.model)
+	task.delay(Swing.Windup, function()
+		if not state.alive or os.clock() < state.heldUntil then
+			return -- apanhou no meio do golpe: ele falha
+		end
+		local root = target :: BasePart
+		if not root.Parent or (root.Position - state.root.Position).Magnitude > reach + 2.5 then
+			return -- saiu de perto a tempo
+		end
+		local owner = Players:GetPlayerFromCharacter(root.Parent :: Model)
+		local power = owner and GameConfig.getPower(owner:GetAttribute("EquippedPower") :: any)
+		if owner and power and power.InfinityRadius then
+			return -- o Véu Infinito segura o golpe
+		end
+		local amount = (if state.config.IsBoss then Swing.BossDamage else Swing.Damage) * (1 + 0.2 * math.max(0, math.log10(state.config.MaxHealth / 100)))
+		if owner and owner:GetAttribute("AutoFarm") == true then
+			amount *= Swing.AutoFarmShare -- quem está no automático não morre à toa
+		end
+		Guarda.hurt(root, amount, { from = state.root.Position, heavy = state.config.IsBoss, parried = function()
+			state.heldUntil = math.max(state.heldUntil, os.clock() + MoveConfig.Block.ParryStun * (if state.config.IsBoss then MoveConfig.BossHold else 1))
+			state.model:SetAttribute("FX_Atordoado", workspace:GetServerTimeNow() + MoveConfig.Block.ParryStun)
+		end })
 	end)
 end
 
@@ -1359,11 +1472,13 @@ task.spawn(function()
 			elseif state.alive and not rest(state, now, roots) then
 				updateSpeed(state, now)
 				thinkEnemy(state, now)
+				swingAt(state, now, roots)
 				if state.config.IsBoss then
 					thinkBoss(state, now)
 				end
 			end
 		end
+		StatusEffect.step(now)
 		-- combo zera sem acertos; despertar acaba no tempo
 		for player, f in pairs(fighters) do
 			if f.combo > 0 and now - f.lastHitAt > Combat.ComboWindow then

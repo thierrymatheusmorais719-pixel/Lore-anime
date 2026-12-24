@@ -73,8 +73,8 @@ for _, s in ipairs(GAME.client) do
 	end
 end
 SIM.frames(400)
-local b1, b2 = pg.MainHUD:FindFirstChild("TechniqueButton1", true), pg.MainHUD:FindFirstChild("TechniqueButton2", true)
-check(b1.Visible and b2.Visible and string.find(b2.Text, "Colosso") ~= nil, "botões aparecem: " .. b1.Text .. " | " .. b2.Text)
+local b1, b2 = pg.MainHUD:FindFirstChild("SlotX", true), pg.MainHUD:FindFirstChild("SlotC", true)
+check(b1.Visible and b2.Visible and string.find(b2.Nome.Text, "Colosso") ~= nil, "botões aparecem: " .. b1.Nome.Text .. " | " .. b2.Nome.Text)
 local root = p.Character.HumanoidRootPart
 local folder = workspace.LocalFx
 for _, kind in ipairs({ "Skill", "Estrela", "Merge" }) do

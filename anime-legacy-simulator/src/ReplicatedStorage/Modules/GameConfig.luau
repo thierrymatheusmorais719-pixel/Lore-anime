@@ -5,6 +5,7 @@
 -- O servidor confere a tabela ao iniciar (GameConfig.validate) e avisa no Output se algo estiver errado.
 
 local SeaConfig = require(script.Parent:WaitForChild("SeaConfig"))
+local PowerConfig = require(script.Parent:WaitForChild("PowerConfig"))
 
 local GameConfig = {}
 
@@ -137,7 +138,7 @@ GameConfig.Powers = {
 		Id = "AuraIniciante",
 		Name = "Aura Iniciante",
 		Rarity = "Comum",
-		Chance = 58.9,
+		Chance = 48,
 		KiMultiplier = 1.0,
 		AuraColor = Color3.fromRGB(235, 235, 235),
 		SkillName = "Explosão de Ki",
@@ -334,6 +335,11 @@ GameConfig.Powers = {
 		} :: { Technique },
 	},
 } :: { Power }
+
+-- os quatro poderes elementais ficam em PowerConfig, com as habilidades de cada tecla
+for _, power in ipairs(PowerConfig.asPowers()) do
+	table.insert(GameConfig.Powers, power)
+end
 
 -- Poder dado a todo jogador novo (precisa existir em Powers).
 GameConfig.DefaultPowerId = "AuraIniciante"
@@ -761,7 +767,7 @@ GameConfig.Combat = {
 	BaseDamage = 10,
 	KiToDamage = 0.1, -- cada 10 de Ki soma 1 de dano
 	SkillKey = Enum.KeyCode.E,
-	SkillAltKey = Enum.KeyCode.F,
+	SkillAltKey = Enum.KeyCode.Z,
 	UltimateKey = Enum.KeyCode.R,
 	AwakenKey = Enum.KeyCode.Q,
 	CritChance = 0.12, -- 12% dos golpes e Skills são críticos (sorteio no servidor)

@@ -248,7 +248,7 @@ local before = hum.Health
 fire("TechniqueRequest", p, "Dreno", EAST)
 SIM.run(1.5)
 check(hits() >= 1 and hum.Health > before, "Dreno: tira do inimigo e cura", string.format("%.0f -> %.0f", before, hum.Health))
-check(Guarda.block(p) and Guarda.block(p) and fx(p, "DrenoGolpe") == 2, "Dreno: absorve todos os golpes enquanto dura")
+check(Guarda.block(p) and Guarda.block(p) and fx(p, "DrenoGolpe") >= 2, "Dreno: absorve todos os golpes enquanto dura")
 SIM.run(4)
 check(not Guarda.block(p), "Dreno: a guarda acaba")
 

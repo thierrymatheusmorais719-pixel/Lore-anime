@@ -18,7 +18,7 @@ local STRIDE = 5.4 -- studs por passada completa, no tamanho normal
 local enemies = workspace:WaitForChild("Enemies")
 
 type Fighter = { model: Model, root: BasePart, joints: { [string]: any }, scale: number, pose: BanditPose.Pose, stride: number, seed: number,
-	hits: any, hurtAt: number, strikeAt: number, strikeKind: number, last: Vector3, speed: number, distance: number }
+	hits: any, windup: any, hurtAt: number, strikeAt: number, strikeKind: number, last: Vector3, speed: number, distance: number }
 local fighters: { [Model]: Fighter } = {}
 
 local function piece(parent: Instance, hand: BasePart, name: string, size: Vector3, offset: CFrame, color: Color3, material: Enum.Material, wedge: boolean?)
@@ -73,7 +73,7 @@ local function enlist(model: Model): Fighter?
 	local scale = root.Size.Y / 2
 	arm(model, hand, skin.Blade, scale)
 	return { model = model, root = root, joints = joints, scale = scale, pose = BanditPose.idle(0), stride = 0, seed = math.random() * 60,
-		hits = model:GetAttribute("Hits"), hurtAt = -9, strikeAt = -9, strikeKind = 1, last = root.Position, speed = 0, distance = 0 }
+		hits = model:GetAttribute("Hits"), windup = model:GetAttribute("Windup"), hurtAt = -9, strikeAt = -9, strikeKind = 1, last = root.Position, speed = 0, distance = 0 }
 end
 
 enemies.ChildRemoved:Connect(function(child)
@@ -137,12 +137,13 @@ local function animate(f: Fighter, dt: number, now: number)
 		quick = 14
 	elseif rival and gap < 14 * f.scale then
 		goal = BanditPose.guard(t)
-		if now - f.strikeAt > 1.7 + (f.seed % 1) and gap < 8 * f.scale then
-			f.strikeAt = now
-			f.strikeKind = f.strikeKind % 3 + 1
-		end
 	else
 		goal, quick = BanditPose.idle(t), 7
+	end
+	local windup = f.model:GetAttribute("Windup") -- o servidor avisou que o golpe vem: a faca sai junto
+	if windup ~= f.windup then
+		f.windup, f.strikeAt = windup, now
+		f.strikeKind = f.strikeKind % 3 + 1
 	end
 	local hits = f.model:GetAttribute("Hits")
 	if hits ~= f.hits then

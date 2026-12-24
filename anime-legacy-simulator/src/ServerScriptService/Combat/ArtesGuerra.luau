@@ -33,6 +33,7 @@ export type Combat = {
 	registerHit: (player: Player, energy: number) -> (),
 	amount: (player: Player, multiplier: number) -> number,
 	owns: (player: Player, powerId: string) -> boolean,
+	busy: (player: Player, time: number) -> (),
 }
 type Power = GameConfig.Power
 type Tech = GameConfig.Technique
@@ -107,6 +108,8 @@ local function award(player: Player, hits: number)
 		combat.registerHit(player, ENERGY * hits)
 	end
 end
+-- as mesmas ferramentas servem às habilidades por tecla (Elementos)
+ArtesGuerra.Targets = { each = each, around = around, lane = lane, hurt = hurt, shove = shove, award = award }
 
 --------------------------------------------------------------------------------
 -- MURALHA DE CHAMAS

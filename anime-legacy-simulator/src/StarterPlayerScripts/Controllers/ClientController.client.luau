@@ -27,6 +27,7 @@ local VfxGuerra = require(Modules:WaitForChild("VfxGuerra"))
 local Colosso = require(Modules:WaitForChild("Colosso"))
 local ArtesClient = require(Modules:WaitForChild("ArtesClient"))
 local BarraDeArtes = require(Modules:WaitForChild("BarraDeArtes"))
+local PowerConfig = require(Modules:WaitForChild("PowerConfig"))
 local VfxSocos = require(Modules:WaitForChild("VfxSocos"))
 local CameraCine = require(Modules:WaitForChild("CameraCine"))
 local HeroMoves = require(Modules:WaitForChild("HeroMoves"))
@@ -288,7 +289,7 @@ local combat = Instance.new("Frame")
 combat.Name = "CombatFrame"
 combat.AnchorPoint = Vector2.new(1, 1)
 combat.Position = UDim2.fromScale(1, 1)
-combat.Size = UDim2.fromOffset(300, 240)
+combat.Size = UDim2.fromOffset(350, 240)
 combat.BackgroundTransparency = 1
 combat.Parent = gui
 do
@@ -304,65 +305,13 @@ do
 	end
 end
 
--- botão da Skill (canto inferior direito) com recarga
-local skillButton = find("SkillButton") :: TextButton?
-if not skillButton then
-	local b = button("SkillButton", "E", C.red, UDim2.fromOffset(96, 96), combat)
-	b.AnchorPoint = Vector2.new(1, 1)
-	b.Position = UDim2.new(1, -24, 1, -24)
-	;(b:FindFirstChildOfClass("UICorner") :: UICorner).CornerRadius = UDim.new(0.5, 0)
-	;(b:FindFirstChildOfClass("UITextSizeConstraint") :: UITextSizeConstraint).MaxTextSize = 44
-	Ui.compass(b, 17, C.yen, 8, 5)
-	skillButton = b
-end
-local skill = skillButton :: TextButton
-local skillShade = skill:FindFirstChild("Cooldown") :: Frame?
-if not skillShade then
-	local f = Instance.new("Frame")
-	f.Name = "Cooldown"
-	f.AnchorPoint = Vector2.new(0, 1)
-	f.Position = UDim2.fromScale(0, 1)
-	f.Size = UDim2.fromScale(1, 0)
-	f.BackgroundColor3 = Color3.new(0, 0, 0)
-	f.BackgroundTransparency = 0.45
-	f.ZIndex = 3
-	corner(f, 44)
-	f.Parent = skill
-	skillShade = f
-end
-local skillName = find("SkillName") :: TextLabel? -- opcional: o nome do golpe já aparece no topo quando você usa
-
--- botão do Golpe Final (R), à esquerda da Skill
-local ultButton = find("UltimateButton") :: TextButton?
-if not ultButton then
-	local b = button("UltimateButton", "R", C.orange, UDim2.fromOffset(84, 84), combat)
-	b.AnchorPoint = Vector2.new(1, 1)
-	b.Position = UDim2.new(1, -132, 1, -30)
-	;(b:FindFirstChildOfClass("UICorner") :: UICorner).CornerRadius = UDim.new(0.5, 0)
-	;(b:FindFirstChildOfClass("UITextSizeConstraint") :: UITextSizeConstraint).MaxTextSize = 38
-	Ui.compass(b, 14, C.yen, 8, 5)
-	local f = Instance.new("Frame")
-	f.Name = "Cooldown"
-	f.AnchorPoint = Vector2.new(0, 1)
-	f.Position = UDim2.fromScale(0, 1)
-	f.Size = UDim2.fromScale(1, 0)
-	f.BackgroundColor3 = Color3.new(0, 0, 0)
-	f.BackgroundTransparency = 0.45
-	f.ZIndex = 3
-	corner(f, 38)
-	f.Parent = b
-	ultButton = b
-end
-local ult = ultButton :: TextButton
-local ultShade = ult:FindFirstChild("Cooldown") :: Frame?
-
 -- celular: um botão de soco (segure para continuar a sequência). No computador é só clicar
 local touch = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
 local punchButton = find("PunchButton") :: TextButton?
 if touch and not punchButton then
 	local n = button("PunchButton", "👊", C.orange, UDim2.fromOffset(76, 76), combat)
 	n.AnchorPoint = Vector2.new(1, 1)
-	n.Position = UDim2.new(1, -234, 1, -22)
+	n.Position = UDim2.new(1, -24, 1, -22)
 	;(n:FindFirstChildOfClass("UICorner") :: UICorner).CornerRadius = UDim.new(0.5, 0)
 	punchButton = n
 end
@@ -373,8 +322,8 @@ if not awakenButton then
 	local b = Instance.new("TextButton")
 	b.Name = "AwakenButton"
 	b.AnchorPoint = Vector2.new(1, 1)
-	b.Position = UDim2.new(1, -24, 1, -138)
-	b.Size = UDim2.fromOffset(260, 26)
+	b.Position = UDim2.new(1, -24, 1, if touch then -190 else -112)
+	b.Size = UDim2.fromOffset(314, 22)
 	b.AutoButtonColor = false
 	b.Text = ""
 	Ui.trough(b, 6)
@@ -395,21 +344,6 @@ end
 local awaken = awakenButton :: TextButton
 local energyFill = awaken:FindFirstChild("Fill") :: Frame
 local energyText = awaken:FindFirstChild("Text") :: TextLabel
-
--- botões das técnicas extras, acima da energia; só aparecem com um poder que tem técnicas
-local techButtons: { TextButton } = {}
-for i = 1, 2 do
-	local existing = find("TechniqueButton" .. i) :: TextButton?
-	if existing then
-		techButtons[i] = existing
-	else
-		local b = button("TechniqueButton" .. i, "", C.gray, UDim2.fromOffset(126, 38), combat)
-		b.AnchorPoint = Vector2.new(1, 1)
-		b.Position = UDim2.new(1, i == 1 and -158 or -24, 1, -176)
-		b.Visible = false
-		techButtons[i] = b
-	end
-end
 
 -- contador de combo (direita, meio da tela)
 local comboLabel = find("ComboLabel") :: TextLabel?
@@ -730,26 +664,9 @@ local function screenFlash(color: Color3, strength: number)
 	tween(flash, 0.45, { BackgroundTransparency = 1 })
 end
 
--- Soco de câmera: abre o campo de visão e volta (sempre para o valor original, mesmo com golpes seguidos)
-local baseFov: number? = nil
-local fovSerial = 0
-local function punchFov(amount: number, time: number)
-	fovSerial += 1
-	local serial = fovSerial
-	local base = baseFov or camera.FieldOfView
-	baseFov = base
-	tween(camera, 0.08, { FieldOfView = base + amount })
-	task.delay(0.1, function()
-		if serial == fovSerial then
-			tween(camera, time, { FieldOfView = base }, Enum.EasingStyle.Quart)
-		end
-	end)
-	task.delay(0.15 + time, function()
-		if serial == fovSerial then
-			baseFov = nil
-		end
-	end)
-end
+-- Soco de câmera: abre o campo de visão e volta (somado com a corrida e a esquiva no CameraFov)
+local CameraFov = require(Modules:WaitForChild("CameraFov"))
+local punchFov = CameraFov.punch
 
 -- Quadro de impacto: a tela escurece e perde a cor por um instante, e o golpe salta aos olhos
 local impactGrade = Instance.new("ColorCorrectionEffect")
@@ -892,7 +809,7 @@ local function expand(who: any, mine: boolean, power: GameConfig.Power, tech: Ga
 	local kind: HandSign.Kind = if tech.Sign == "Selo" then "Selo" else "Cruzados"
 	local model = heroOf(who)
 	local charge = tech.Charge
-	local restFov = baseFov or camera.FieldOfView
+	local restFov = CameraFov.rest()
 	if Vfx.kit.visible(pos) then
 		HeroMoves.play(model, function(t)
 			return HeroPose.sign(kind, t, charge)
@@ -940,8 +857,6 @@ local function expand(who: any, mine: boolean, power: GameConfig.Power, tech: Ga
 		if opening[who] ~= serial then
 			return
 		end
-		fovSerial += 1 -- desliga qualquer soco de câmera
-		baseFov = nil
 		playSound("Ultimate", 0.5, 0.45)
 		VoidTravel.play(restFov, function()
 			return opening[who] == serial
@@ -1075,7 +990,52 @@ Players.PlayerRemoving:Connect(function(who)
 	titanOf[who] = nil
 end)
 
+-- habilidades por tecla (PowerConfig): efeito, pose e câmera
+local elementEffect: (who: any, mine: boolean, power: GameConfig.Power, ability: PowerConfig.Ability, pos: Vector3, dir: Vector3, more: any, time: any) -> ()
+do
+	local MovePose = require(Modules:WaitForChild("MovePose"))
+	local VfxElementos = require(Modules:WaitForChild("VfxElementos"))
+	local POSE: { [string]: (number, number) -> any } = { Bolt = MovePose.palm, Chain = MovePose.palm, Lane = MovePose.palm, Burst = MovePose.raise, Strikes = MovePose.raise, Orb = MovePose.hurl, Cone = MovePose.roar,
+		Shield = MovePose.roar, Counter = MovePose.roar, Fly = MovePose.roar }
+	local lens = { shake = shake, punch = punchFov, impact = impactFrame, flash = screenFlash }
+	function elementEffect(who, mine, power, ability, pos, dir, more, time)
+		local model = heroOf(who)
+		local kit = PowerConfig.kit(power.Id)
+		VfxElementos.play({ element = if kit then kit.Element else "Energia", ability = ability, c = power.AuraColor, hot = power.SecondaryColor, model = model, pos = pos, dir = dir, more = more, time = time, mine = if mine then lens else nil })
+		if type(more) == "string" then
+			return -- continuação de um golpe que já começou
+		end
+		local cast = ability.CastTime
+		local pose = if ability.Slot == "V" and ability.Shape == "Lane" then MovePose.raise else POSE[ability.Shape]
+		if pose then
+			HeroMoves.play(model, function(t)
+				return pose(t, cast)
+			end, cast + 0.75, ability.Shape ~= "Fly")
+		else -- avanço e teleporte
+			local length = if type(time) == "number" then time + 0.12 else 0.3
+			HeroMoves.play(model, function(t)
+				return MovePose.dash(t / length, 0, false)
+			end, length, true)
+		end
+		if mine then
+			faceTowards(dir)
+			if ability.Slot == "V" then
+				cutIn(ability.Name, power.Name, power.AuraColor)
+				playSound("Ultimate", 0.9)
+			else
+				playSound("Skill", 0.7)
+				notify(ability.Name .. "!", power.AuraColor)
+			end
+		end
+	end
+end
+
 local function specialEffect(who: any, mine: boolean, power: GameConfig.Power, kind: string, pos: Vector3, extra: any, more: any, time: any)
+	local ability = PowerConfig.ability(power.Id, kind)
+	if ability and typeof(extra) == "Vector3" then
+		elementEffect(who, mine, power, ability, pos, extra, more, time)
+		return
+	end
 	if ArtesClient.play(who, mine, power, kind, pos, extra, more, time) then
 		return
 	end
@@ -1459,16 +1419,6 @@ local function refresh()
 		if badge and rarity then
 			badge.BackgroundColor3 = rarity.Color
 		end
-		if skillName then
-			skillName.Text = "E  " .. power.SkillName .. "     R  " .. power.UltimateName
-		end
-		for i, b in ipairs(techButtons) do
-			local tech = power.Techniques and power.Techniques[i]
-			b.Visible = tech ~= nil
-			if tech then
-				b.BackgroundColor3 = tech.Color
-			end
-		end
 	end
 	local cost = GameConfig.getRebirthCost(rebirths)
 	local frac = math.clamp(ki / cost, 0, 1)
@@ -1526,36 +1476,69 @@ do
 end
 
 --------------------------------------------------------------------------------
--- RECARGA DA SKILL
+-- GOLPES DO PODER: Z rápida, X movimento, C área, V suprema, F utilitária (PowerConfig + o que o poder já tinha)
 --------------------------------------------------------------------------------
-RunService.RenderStepped:Connect(function()
-	local readyAt = attr("SkillReadyAt", 0) :: number
-	local power = GameConfig.getPower(attr("EquippedPower", GameConfig.DefaultPowerId) :: string)
-	local left = readyAt - workspace:GetServerTimeNow()
-	local total = power and power.SkillCooldown or 1
-	local frac = math.clamp(left / total, 0, 1)
-	;(skillShade :: Frame).Size = UDim2.fromScale(1, frac)
-	skill.Text = left > 0 and string.format("%.1f", left) or "E"
-	-- golpe final
-	local now = workspace:GetServerTimeNow()
-	local ultLeft = (attr("UltimateReadyAt", 0) :: number) - now
-	local ultTotal = (power and power.UltimateCooldown or 1) * (attr("Awakened", false) and GameConfig.Awakening.UltimateCooldownMultiplier or 1)
-	if ultShade then
-		ultShade.Size = UDim2.fromScale(1, math.clamp(ultLeft / ultTotal, 0, 1))
+local moves = {} :: { bar: BarraDeArtes.Bar, now: () -> { any }, use: (slot: string) -> () }
+do
+	local lists: { [string]: { any } } = {}
+	function moves.now(): { any }
+		local id = attr("EquippedPower", GameConfig.DefaultPowerId) :: string
+		if not lists[id] then
+			local power = GameConfig.getPower(id) or GameConfig.getPower(GameConfig.DefaultPowerId) :: any
+			local list = {}
+			for i, slot in ipairs(PowerConfig.Order) do
+				local a = PowerConfig.slot(id, slot)
+				local tech = power.Techniques and ((slot == "X" and power.Techniques[1]) or (slot == "C" and power.Techniques[2]))
+				local item: any = { Slot = slot, Key = PowerConfig.Keys[slot], Color = power.AuraColor }
+				if a then
+					item.Id, item.Label, item.Icon, item.Cooldown = a.Id, a.Label, a.Icon, a.Cooldown
+				elseif tech then
+					item.Id, item.Label, item.Icon, item.Cooldown, item.Color, item.Alt = tech.Id, tech.Label, if slot == "X" then "💫" else "👁️", tech.Cooldown, tech.Color, tech.Key
+				elseif slot == "V" then
+					item.Id, item.Label, item.Icon, item.Cooldown, item.Color = "Ultimate", string.split(power.UltimateName, " ")[1], "🌟", power.UltimateCooldown, power.SecondaryColor
+				else
+					item.Id, item.Label, item.Icon, item.Cooldown = "Skill", string.split(power.SkillName, " ")[1], "✴️", power.SkillCooldown
+				end
+				list[i] = item
+			end
+			lists[id] = list
+		end
+		return lists[id]
 	end
-	for i, tech in ipairs(power and power.Techniques or {}) do
-		local b = techButtons[i]
-		if b then
-			local wait = (attr(tech.Id .. "ReadyAt", 0) :: number) - now
-			b.Text = wait > 0 and string.format("%s  %ds", tech.Label, math.ceil(wait)) or (tech.Key.Name .. "  " .. tech.Label)
-			b.BackgroundColor3 = wait > 0 and C.gray or tech.Color
+	function moves.use(which: string) -- tecla (Z, X...) ou Id do golpe
+		for _, item in ipairs(moves.now()) do
+			if item.Slot == which or item.Id == which then
+				local ready = workspace:GetServerTimeNow() >= (attr(item.Id .. "ReadyAt", 0) :: number)
+				if ready then
+					local look = camera.CFrame.LookVector
+					if item.Id == "Skill" then
+						SkillRequest:FireServer()
+					elseif item.Id == "Ultimate" then
+						UltimateRequest:FireServer(Vector3.new(look.X, 0, look.Z))
+					else
+						TechniqueRequest:FireServer(item.Id, look)
+					end
+				end
+				moves.bar.pop(item.Id, ready)
+			end
 		end
 	end
+	moves.bar = BarraDeArtes.create(combat, touch, moves.use, {
+		Name = "BarraDePoder", Size = 54, Gap = 11, Anchor = Vector2.new(1, 1), Align = Enum.HorizontalAlignment.Right,
+		Position = UDim2.new(1, -24, 1, if touch then -112 else -28), Slots = PowerConfig.Order,
+	})
+end
+
+RunService.RenderStepped:Connect(function()
+	local power = GameConfig.getPower(attr("EquippedPower", GameConfig.DefaultPowerId) :: string)
+	local now = workspace:GetServerTimeNow()
+	local function left(item: any): number
+		return (attr(item.Id .. "ReadyAt", 0) :: number) - now
+	end
+	moves.bar.show(moves.now())
+	moves.bar.update(left)
 	arts.bar.show(arts.now())
-	arts.bar.update(function(item)
-		return (attr(item.Id .. "ReadyAt", 0) :: number) - workspace:GetServerTimeNow()
-	end)
-	ult.Text = ultLeft > 0 and string.format("%d", math.ceil(ultLeft)) or "R"
+	arts.bar.update(left)
 	-- energia / despertar
 	local color = power and power.AuraColor or C.orange
 	if attr("Awakened", false) == true then
@@ -1676,16 +1659,6 @@ UserInputService.TouchTap:Connect(function(points, processed)
 	end
 end)
 
-local function useUltimate()
-	if workspace:GetServerTimeNow() < (attr("UltimateReadyAt", 0) :: number) then
-		pop(ult, 0.08)
-		return
-	end
-	local look = camera.CFrame.LookVector
-	UltimateRequest:FireServer(Vector3.new(look.X, 0, look.Z))
-	pop(ult, 0.3)
-end
-
 local function useAwaken()
 	if attr("Awakened", false) == true or (attr("Energy", 0) :: number) < GameConfig.Awakening.MaxEnergy then
 		pop(awaken, 0.05)
@@ -1693,31 +1666,6 @@ local function useAwaken()
 	end
 	AwakenRequest:FireServer()
 	pop(awaken, 0.3)
-end
-
-local function useSkill()
-	local readyAt = attr("SkillReadyAt", 0) :: number
-	if workspace:GetServerTimeNow() < readyAt then
-		pop(skill, 0.08)
-		return
-	end
-	SkillRequest:FireServer()
-	pop(skill, 0.25)
-end
-
-local function useTechnique(index: number)
-	local power = GameConfig.getPower(attr("EquippedPower", GameConfig.DefaultPowerId) :: string)
-	local tech = power and power.Techniques and power.Techniques[index]
-	if not tech then
-		return
-	end
-	local ready = workspace:GetServerTimeNow() >= (attr(tech.Id .. "ReadyAt", 0) :: number)
-	if ready then
-		TechniqueRequest:FireServer(tech.Id, camera.CFrame.LookVector)
-	end
-	if techButtons[index] then
-		pop(techButtons[index], ready and 0.2 or 0.05)
-	end
 end
 
 -- corrida: segure Shift, ou toque no brasão da bota para ligar e desligar
@@ -1752,10 +1700,10 @@ UserInputService.InputBegan:Connect(function(input, processed)
 	if input.UserInputType == Enum.UserInputType.MouseButton1 then
 		holding = true
 		attackNow(Vector2.new(input.Position.X, input.Position.Y))
-	elseif input.KeyCode == GameConfig.Combat.SkillKey or input.KeyCode == GameConfig.Combat.SkillAltKey then
-		useSkill()
+	elseif input.KeyCode == GameConfig.Combat.SkillKey then -- E e R continuam valendo
+		moves.use("Z")
 	elseif input.KeyCode == GameConfig.Combat.UltimateKey then
-		useUltimate()
+		moves.use("V")
 	elseif input.KeyCode == GameConfig.Combat.AwakenKey then
 		useAwaken()
 	elseif input.KeyCode == GameConfig.Stamina.SprintKey then
@@ -1766,10 +1714,10 @@ UserInputService.InputBegan:Connect(function(input, processed)
 				arts.use(item.Id)
 			end
 		end
-		local power = GameConfig.getPower(attr("EquippedPower", GameConfig.DefaultPowerId) :: string)
-		for i, tech in ipairs(power and power.Techniques or {}) do
-			if techButtons[i] and input.KeyCode == tech.Key then
-				useTechnique(i)
+		for _, item in ipairs(moves.now()) do
+			if input.KeyCode == item.Key or input.KeyCode == item.Alt then
+				moves.use(item.Slot)
+				break
 			end
 		end
 	end
@@ -1803,14 +1751,7 @@ player:GetAttributeChangedSignal("PvP"):Connect(function()
 	pvpButton.Text = if on then "PvP: Sim" else "PvP: Não"
 	pvpButton.BackgroundColor3 = if on then C.red else C.gray
 end)
-skill.Activated:Connect(useSkill)
-ult.Activated:Connect(useUltimate)
 awaken.Activated:Connect(useAwaken)
-for i, b in ipairs(techButtons) do
-	b.Activated:Connect(function()
-		useTechnique(i)
-	end)
-end
 
 rebirthButton.Activated:Connect(function()
 	local res = RequestRebirth:InvokeServer()

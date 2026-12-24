@@ -1,0 +1,147 @@
+--!strict
+-- VfxMovimento (ModuleScript) — ReplicatedStorage > Modules > VfxMovimento
+-- Efeitos de movimento e defesa: imagens da esquiva, anel de ar do pulo, poeira do pouso, faísca dourada da defesa perfeita,
+-- choque no bloqueio e estilhaços da guarda quebrada. Só desenho, no CLIENTE.
+
+local Debris = game:GetService("Debris")
+local TweenService = game:GetService("TweenService")
+local Vfx = require(script.Parent:WaitForChild("Vfx"))
+local Formas = require(script.Parent:WaitForChild("VfxFormas"))
+local kit = Vfx.kit
+local TEX = kit.TEX
+local V, rand = Vector3.new, Formas.rand
+local VfxMovimento = {}
+
+local WHITE = Color3.new(1, 1, 1)
+local AIR = Color3.fromRGB(214, 236, 255)
+local GOLD = Color3.fromRGB(255, 204, 84)
+local STEEL = Color3.fromRGB(150, 200, 255)
+
+local function fxFolder(): Instance
+	return workspace:FindFirstChild("LocalFx") or workspace
+end
+
+-- IMAGEM: cópia lisa do corpo, parada no ar, que some
+function VfxMovimento.afterimage(model: Model, color: Color3, life: number)
+	local ghost = Instance.new("Folder")
+	ghost.Name = "Afterimage"
+	for _, limb in ipairs(model:GetChildren()) do
+		if limb:IsA("BasePart") and limb.Transparency < 1 then
+			local copy = limb:Clone()
+			copy:ClearAllChildren()
+			copy.Anchored = true
+			copy.CanCollide, copy.CanTouch, copy.CanQuery = false, false, false
+			copy.CastShadow = false
+			copy.Material = Enum.Material.Neon
+			copy.Color = color
+			copy.Transparency = 0.45
+			copy.Parent = ghost
+			TweenService:Create(copy, TweenInfo.new(life, Enum.EasingStyle.Quad), { Transparency = 1 }):Play()
+		end
+	end
+	ghost.Parent = fxFolder()
+	Debris:AddItem(ghost, life + 0.05)
+end
+
+function VfxMovimento.dash(model: Model?, pos: Vector3, dir: Vector3, color: Color3, images: number, time: number)
+	if not kit.visible(pos) then
+		return
+	end
+	local ground = Formas.floor(pos, pos.Y + kit.GROUND.Y)
+	if pos.Y - ground.Y < 6 then
+		kit.dust(ground, 3.5, kit.soil(ground).color)
+	end
+	Formas.thrust(pos - dir * 1.5, dir, 13, 1.6, AIR, 0.26)
+	Formas.swirl(CFrame.lookAt(pos, pos + dir) * CFrame.Angles(math.rad(-90), 0, 0), 3, 6, 0.22, AIR, 0.35)
+	if model then
+		task.spawn(function()
+			for _ = 1, images do
+				if not model.Parent then
+					return
+				end
+				VfxMovimento.afterimage(model, color, 0.38)
+				task.wait(time / images)
+			end
+		end)
+	end
+end
+
+-- pulo no ar: anel de ar embaixo dos pés, maior a cada pulo
+function VfxMovimento.airJump(pos: Vector3, count: number)
+	local feet = pos + V(0, -2.8, 0)
+	if not kit.visible(feet) then
+		return
+	end
+	kit.ring(CFrame.new(feet), WHITE, 1, 7 + count * 1.5, 0.34, 0.5)
+	kit.ring(CFrame.new(feet - V(0, 0.6, 0)), AIR, 0.6, 4.5 + count, 0.45, 0.8)
+	Formas.swirl(CFrame.new(feet), 3 + count * 0.5, 6, 0.24, AIR, 0.4)
+	local a = kit.at(kit.anchor(CFrame.new(feet), 1.4))
+	kit.emitter(a, TEX.smoke, WHITE, { Lifetime = NumberRange.new(0.3, 0.6), Speed = NumberRange.new(9, 16), EmissionDirection = Enum.NormalId.Bottom, SpreadAngle = Vector2.new(70, 70), Drag = 5,
+		Size = kit.seq(0, 0.8, 1, 2.6), Transparency = kit.seq(0, 0.55, 1, 1), LightEmission = 0.4, LightInfluence = 1 }):Emit(12)
+end
+
+-- pouso: power de 0 a 1
+function VfxMovimento.land(ground: Vector3, power: number)
+	if not kit.visible(ground) then
+		return
+	end
+	local soil = kit.soil(ground)
+	kit.dust(ground, 4 + 7 * power, soil.color)
+	kit.groundRing(ground, WHITE, 6 + 9 * power, 0.35, 0.45)
+	if power > 0.5 then
+		kit.cracks(ground, 4 + 5 * power, soil.color:Lerp(Color3.new(0, 0, 0), 0.6), 7, 1.8)
+		kit.debris(ground, 3, 8, 26 * power, 0.7)
+		kit.rocks(ground, 3.5 + 2 * power, 8, 1.1)
+	end
+end
+
+-- defesa perfeita: cruz de luz dourada e chuva de faíscas
+function VfxMovimento.parry(pos: Vector3)
+	if not kit.visible(pos) then
+		return
+	end
+	Formas.starburst(pos, 3.6, GOLD, 0.22)
+	Formas.spikes(pos, WHITE, 6, 0.4, 7, 0.32, 0.24)
+	Formas.spikes(pos, GOLD, 10, 0.8, 5, 0.24, 0.3)
+	kit.ring(CFrame.new(pos) * CFrame.Angles(math.rad(90), 0, rand(0, 3)), GOLD, 0.6, 9, 0.32, 0.5)
+	kit.flash(pos, GOLD, 2.2)
+	kit.sparks(pos, GOLD, 26, 46)
+	kit.sparks(pos, WHITE, 10, 30)
+	kit.light(kit.anchor(CFrame.new(pos), 0.5), GOLD, 22, 0.4)
+end
+
+function VfxMovimento.blockHit(pos: Vector3)
+	if not kit.visible(pos) then
+		return
+	end
+	Formas.starburst(pos, 1.7, STEEL, 0.14)
+	kit.ring(CFrame.new(pos) * CFrame.Angles(math.rad(90), 0, 0), STEEL, 0.5, 4, 0.22, 0.3)
+	kit.sparks(pos, STEEL, 9, 24)
+end
+
+-- guarda quebrada: lascas de vidro
+function VfxMovimento.guardBreak(pos: Vector3)
+	if not kit.visible(pos) then
+		return
+	end
+	Formas.spikes(pos, Color3.fromRGB(255, 70, 60), 12, 0.6, 6, 0.3, 0.32)
+	kit.ring(CFrame.new(pos) * CFrame.Angles(math.rad(90), 0, 0), Color3.fromRGB(255, 90, 80), 1, 10, 0.4, 0.5)
+	kit.flash(pos, Color3.fromRGB(255, 120, 100), 2)
+	for _ = 1, 16 do
+		local s = rand(0.3, 1.1)
+		local out = V(rand(-1, 1), rand(-0.4, 1), rand(-1, 1))
+		local chip = kit.solid(Enum.PartType.Wedge, Enum.Material.Glass, STEEL, V(0.08, s, s * 0.7), CFrame.new(pos) * CFrame.Angles(rand(0, 6), rand(0, 6), 0), 0.9)
+		chip.Transparency = 0.25
+		kit.tween(chip, 0.8, { CFrame = CFrame.new(pos + out * rand(3, 7) - V(0, 2, 0)) * CFrame.Angles(rand(-6, 6), rand(-6, 6), 0), Transparency = 1 }, Enum.EasingStyle.Quart)
+	end
+end
+
+-- aviso do golpe de inimigo: brilho curto na altura do punho
+function VfxMovimento.warn(pos: Vector3, scale: number)
+	if kit.visible(pos) then
+		Formas.starburst(pos, 1.5 * scale, Color3.fromRGB(255, 90, 60), 0.3)
+		kit.ring(CFrame.new(pos) * CFrame.Angles(math.rad(90), 0, 0), Color3.fromRGB(255, 120, 80), 3.4 * scale, 0.4, 0.4, 0.22)
+	end
+end
+
+return VfxMovimento

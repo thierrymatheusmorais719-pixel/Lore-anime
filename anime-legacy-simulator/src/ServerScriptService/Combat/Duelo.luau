@@ -8,6 +8,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local GameConfig = require(ReplicatedStorage:WaitForChild("Modules"):WaitForChild("GameConfig"))
 local DataManager = require(ServerScriptService:WaitForChild("Core"):WaitForChild("DataManager"))
+local MoveConfig = require(ReplicatedStorage:WaitForChild("Modules"):WaitForChild("MoveConfig"))
 local RemoteGuard = require(ServerScriptService:WaitForChild("Core"):WaitForChild("RemoteGuard"))
 local Guarda = require(script.Parent:WaitForChild("Guarda"))
 local Pvp = GameConfig.Pvp
@@ -78,7 +79,11 @@ function Duelo.hit(player: Player, victim: Player, multiplier: number, kind: str
 	end
 	local now = os.clock()
 	foughtAt[player], foughtAt[victim] = now, now
-	if Guarda.block(victim) then
+	local mine = body(player)
+	local pass = Guarda.resolve(victim, { from = if mine then mine.Position else nil, heavy = multiplier >= 12, parried = function()
+		Guarda.stun(player, MoveConfig.Block.ParryStun)
+	end })
+	if pass <= 0 then
 		return false
 	end
 	local veil = root.Parent and root.Parent:FindFirstChild("InfinityVeil")
@@ -94,6 +99,7 @@ function Duelo.hit(player: Player, victim: Player, multiplier: number, kind: str
 	if veil then
 		share *= 0.5 -- o Véu Infinito segura metade (contra inimigos comuns ele segura tudo)
 	end
+	share *= pass -- de guarda erguida entra só uma parte
 	-- ninguém perde mais que BurstShare da vida em BurstTime segundos, mesmo com vários golpes juntos
 	local old = recent[victim]
 	local burst = if old and now - old.at <= Pvp.BurstTime then old else { at = now, lost = 0 }

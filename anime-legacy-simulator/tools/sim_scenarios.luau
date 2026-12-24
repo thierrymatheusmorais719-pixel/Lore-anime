@@ -101,7 +101,8 @@ local function hp(m)
 	return nil
 end
 SIM.clearMessages(p)
-fire("AttackRequest", p, bandit) -- longe (Spawn da Vila fica a ~60 studs)
+SIM.teleport(p, bandit.HumanoidRootPart.Position + Vector3.new(0, 60, 0))
+fire("AttackRequest", p, bandit)
 check(#SIM.messages(p, "DamageIndicator") == 0, "golpe de longe é ignorado")
 SIM.teleport(p, bandit.HumanoidRootPart.Position + Vector3.new(4, 0, 0))
 SIM.run(0.5)
@@ -457,7 +458,7 @@ SIM.frames(30)
 local hud = pg:FindFirstChild("MainHUD")
 check(hud ~= nil, "HUD criada (MainHUD)")
 for _, name in ipairs({ "KiLabel", "YenLabel", "RebirthLabel", "PowerLabel", "TrainButton", "SpinButton", "AutoTrainButton", "AutoFarmButton",
-	"RebirthButton", "IslandsButton", "SkillButton", "GachaFrame", "IslandsFrame", "RebirthBar", "UltimateButton", "AwakenButton", "ComboLabel" }) do
+	"RebirthButton", "IslandsButton", "SlotZ", "GachaFrame", "IslandsFrame", "RebirthBar", "SlotV", "AwakenButton", "ComboLabel" }) do
 	check(hud and hud:FindFirstChild(name, true) ~= nil, "elemento " .. name)
 end
 local kiBefore = d2.Ki
@@ -480,13 +481,13 @@ do -- tela limpa: só um punhado de botões à vista; o resto abre pelo Menu
 		return names
 	end
 	local names = seen()
-	check(#names == 5, "na tela ficam só Treinar, Menu, Skill, Golpe Final e Despertar", table.concat(names, ", "))
+	check(#names == 8, "na tela ficam só Treinar, Menu, os cinco golpes do poder e Despertar", table.concat(names, ", "))
 	hud.MenuButton.Activated:Fire()
-	check(hud.MenuFrame.Visible and #seen() == 14, "o Menu mostra os outros oito botões e o de fechar", #seen())
+	check(hud.MenuFrame.Visible and #seen() == 17, "o Menu mostra os outros oito botões e o de fechar", #seen())
 	hud:FindFirstChild("IslandsButton", true).Activated:Fire()
 	check(hud.IslandsFrame.Visible and not hud.MenuFrame.Visible, "abrir uma janela fecha a outra")
 	hud.IslandsFrame.Close.Activated:Fire()
-	check(not hud.IslandsFrame.Visible and #seen() == 5, "e o X fecha")
+	check(not hud.IslandsFrame.Visible and #seen() == 8, "e o X fecha")
 end
 hud:FindFirstChild("TrainButton", true).Activated:Fire()
 SIM.frames(5)

@@ -20,7 +20,7 @@ me.Parent = workspace
 me:PivotTo(CFrame.new(0, 3, 0))
 p.Character = me
 local fxFolder = Instance.new("Folder")
-local REAL = PART == "sinal" or PART == "guerra" -- roda o ClientController de verdade
+local REAL = PART == "sinal" or PART == "guerra" or PART == "elem" -- roda o ClientController de verdade
 fxFolder.Name = if REAL then "Antiga" else "LocalFx" -- no sinal, quem cria a pasta é o ClientController
 fxFolder.Parent = workspace
 require(RS.Modules.Vfx).start(fxFolder)
@@ -84,7 +84,7 @@ if REAL then -- expansão de domínio com o ClientController real: sinal de mão
 	foes.Name = "Enemies"
 	foes.Parent = workspace
 	DMremote = require(game:GetService("ServerScriptService").Core.DataManager).remote
-	for _, n in ipairs({ "TrainRequest", "AttackRequest", "SkillRequest", "SetAutoTrain", "SetAutoFarm", "DamageIndicator", "PowerEffect", "AwakenRequest", "UltimateRequest", "TechniqueRequest", "TeleportRequest", "SprintRequest" }) do
+	for _, n in ipairs({ "TrainRequest", "AttackRequest", "SkillRequest", "SetAutoTrain", "SetAutoFarm", "DamageIndicator", "PowerEffect", "AwakenRequest", "UltimateRequest", "TechniqueRequest", "TeleportRequest", "SprintRequest", "DashRequest", "AirJumpRequest", "BlockRequest" }) do
 		DMremote(n, "RemoteEvent")
 	end
 	for _, n in ipairs({ "RequestRebirth", "SpinGacha", "UnlockIsland" }) do
@@ -97,6 +97,38 @@ if REAL then -- expansão de domínio com o ClientController real: sinal de mão
 	end
 	SIM.frames(700)
 	fxFolder = workspace:FindFirstChild("LocalFx")
+	if PART == "elem" then -- habilidades por tecla: cada uma no seu melhor momento
+		local PowerConfig = require(RS.Modules.PowerConfig)
+		local fire = RS.Remotes.PowerEffect
+		local side, high, back = { V(-24, 12, 14), V(0, 5, -14), 64 }, { V(-52, 30, 34), V(0, 12, -14), 66 }, { V(9, 8, 17), V(-1, 4, -14), 66 }
+		local SHOTS: { [string]: { any } } = {
+			ImperadorChamas = { { "BalaFogo", 60, 3, 27, back }, { "ArranqueIgneo", 46, 0.354, 19, side }, { "PilarFogo", 14, 0.55, 60, high, 22 }, { "Supernova", 44, 1.3, 70, { V(-34, 12, 34), V(0, 10, 0), 62 } }, { "Supernova", 44, 1.3, 88, { V(-70, 40, 60), V(0, 8, 0), 66 } }, { "AsasBrasa", 7, nil, 60, { V(7, 6, 13), V(0, 4, 0), 58 } } },
+			ZeroAbsoluto = { { "LancasGelo", 60, 4, 24, back }, { "TrilhaGlacial", 50, 0.417, 25, side }, { "CampoCongelante", 27, 0.5, 58, high, 0 }, { "EraGlacial", 18, 1.1, 114, { V(-44, 34, 26), V(4, 6, -48), 68 } }, { "ArmaduraGelo", 5, nil, 60, { V(8, 6, 13), V(0, 3, 0), 58 } } },
+			SenhorTrovao = { { "FaiscaCadeia", "raio", nil, 20, back }, { "PassoRelampago", 48, nil, 6, side }, { "ChuvaRaios", 30, 0.45, 50, high, 18 }, { "JulgamentoCeu", 30, 1.2, 77, { V(-60, 26, 40), V(0, 26, -34), 70 }, 34 }, { "ContraChoque", 1.3, nil, 30, { V(8, 6, 13), V(0, 3, 0), 58 } } },
+			BestaInterior = { { "CorteDistancia", 9, 0.12, 17, back }, { "InvestidaBesta", 55, 0.367, 22, side }, { "RugidoBesta", 44, 0.5, 46, high }, { "EsferaBesta", 38, 2, 112, { V(-20, 8, 24), V(0, 9, 0), 62 } }, { "EsferaBesta", "tiro", 90, 58, { V(-64, 34, 10), V(0, 10, -78), 70 } }, { "MantoBesta", 6, nil, 70, { V(9, 6, -14), V(0, 3, 0), 58 } } },
+		}
+		for id, shots in pairs(SHOTS) do
+			if not GUERRA or GUERRA == "" or GUERRA == id then
+				for n, shot in ipairs(shots) do
+					local more: any = if shot[2] == "raio" then { V(-6, 3, -22), V(9, 3, -34), V(-10, 3, -46), V(6, 3, -58) } else shot[2]
+					fire:FireClient(p, p, id, shot[1], ORIGIN + AHEAD * (shot[6] or 0), AHEAD, more, shot[3])
+					if shot[1] == "ChuvaRaios" then
+						SIM.frames(30)
+						for k = 1, 5 do
+							fire:FireClient(p, p, id, shot[1], ORIGIN + V(math.cos(k * 2.3) * 16, 0, -18 + math.sin(k * 2.3) * 16), AHEAD, "golpe")
+							SIM.frames(4)
+						end
+						SIM.frames(1)
+					else
+						SIM.frames(shot[4])
+					end
+					local c = shot[5]
+					export("elem_" .. string.lower(id) .. n, c[1], c[2], c[3])
+					SIM.frames(500)
+				end
+			end
+		end
+	end
 	if PART == "guerra" then
 		local fire = RS.Remotes.PowerEffect
 		local function send(kind, extra, step)
@@ -257,7 +289,7 @@ if REAL then -- expansão de domínio com o ClientController real: sinal de mão
 			SIM.frames(300)
 		end
 	end
-	for _, d in ipairs(if PART == "guerra" then {} else { { "CeifaLunar", "Colheita", "Selo", { 62 } }, { "InfinitoCeleste", "Dominio", "Cruzados", { 62, 150, 200, 226, 260, 330 } } }) do
+	for _, d in ipairs(if PART == "guerra" or PART == "elem" then {} else { { "CeifaLunar", "Colheita", "Selo", { 62 } }, { "InfinitoCeleste", "Dominio", "Cruzados", { 62, 150, 200, 226, 260, 330 } } }) do
 		SIGN = d[3]
 		RS.Remotes.PowerEffect:FireClient(p, p, d[1], d[2], ORIGIN, AHEAD)
 		local at = 0

@@ -9,18 +9,19 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local GameConfig = require(ReplicatedStorage:WaitForChild("Modules"):WaitForChild("GameConfig"))
 local DataManager = require(ServerScriptService:WaitForChild("Core"):WaitForChild("DataManager"))
 local RemoteGuard = require(ServerScriptService:WaitForChild("Core"):WaitForChild("RemoteGuard"))
+local Speeds = require(script.Parent:WaitForChild("Speeds"))
 
 local Stamina = {}
 local Config = GameConfig.Stamina
 local SprintRequest = DataManager.remote("SprintRequest", "RemoteEvent") :: RemoteEvent
 
-type Lungs = { value: number, wants: boolean, restAt: number, humanoid: Humanoid?, base: number, fast: number, asked: number }
+type Lungs = { value: number, wants: boolean, restAt: number, humanoid: Humanoid?, asked: number }
 local lungs: { [Player]: Lungs } = {}
 
 local function of(player: Player): Lungs
 	local l = lungs[player]
 	if not l then
-		l = { value = Config.Max, wants = false, restAt = 0, humanoid = nil, base = 16, fast = 0, asked = 0 }
+		l = { value = Config.Max, wants = false, restAt = 0, humanoid = nil, asked = 0 }
 		lungs[player] = l
 		player:SetAttribute("Stamina", Config.Max)
 		player:SetAttribute("Sprinting", false)
@@ -35,17 +36,19 @@ local function publish(player: Player, l: Lungs)
 	end
 end
 
--- devolve a velocidade de antes (a não ser que outra coisa, como o ADM, tenha mudado no meio)
+-- para de correr
 local function walk(player: Player, l: Lungs)
 	local hum = l.humanoid
 	if hum then
-		if math.abs(hum.WalkSpeed - l.fast) < 0.01 then
-			hum.WalkSpeed = l.base
-		end
+		Speeds.set(hum, "Sprint", 1)
 		l.humanoid = nil
 		l.restAt = os.clock() + Config.RestDelay
 		player:SetAttribute("Sprinting", false)
 	end
+end
+
+function Stamina.has(player: Player, amount: number): boolean
+	return of(player).value >= amount
 end
 
 -- tenta gastar; devolve false (sem gastar nada) se não houver fôlego
@@ -84,13 +87,12 @@ task.spawn(function()
 			local l = of(player)
 			local character = player.Character
 			local hum = character and character:FindFirstChildOfClass("Humanoid")
-			local running = l.wants and hum ~= nil and hum.Health > 0 and hum.SeatPart == nil and hum.MoveDirection.Magnitude > 0.1
+			local running = l.wants and hum ~= nil and hum.Health > 0 and hum.SeatPart == nil and player:GetAttribute("Blocking") ~= true and hum.MoveDirection.Magnitude > 0.1
 			if running and hum and l.value > (if l.humanoid then 0 else Config.SprintMin) then
 				if l.humanoid ~= hum then
 					walk(player, l)
-					l.humanoid, l.base = hum, hum.WalkSpeed
-					l.fast = l.base * Config.SprintSpeed
-					hum.WalkSpeed = l.fast
+					l.humanoid = hum
+					Speeds.set(hum, "Sprint", Config.SprintSpeed)
 					player:SetAttribute("Sprinting", true)
 				end
 				l.value = math.max(0, l.value - Config.SprintCost * dt)

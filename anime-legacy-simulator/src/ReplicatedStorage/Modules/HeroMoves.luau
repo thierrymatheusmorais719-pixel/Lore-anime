@@ -10,7 +10,7 @@ local BanditPose = require(script.Parent:WaitForChild("BanditPose"))
 local HeroMoves = {}
 export type Sampler = (t: number) -> BanditPose.Pose
 
-type Act = { model: Model, joints: { [string]: any }, scale: number, pose: BanditPose.Pose, sample: Sampler, start: number, time: number, weight: number, legs: boolean, root: BasePart }
+type Act = { model: Model, joints: { [string]: any }, scale: number, pose: BanditPose.Pose, sample: Sampler, start: number, time: number, weight: number, legs: boolean, root: BasePart, frozen: number? }
 local acts: { [Model]: Act } = {}
 local LEGS = { Root = true, RightHip = true, RightKnee = true, RightAnkle = true, LeftHip = true, LeftKnee = true, LeftAnkle = true }
 
@@ -42,6 +42,15 @@ function HeroMoves.play(model: Model?, sample: Sampler, time: number, legs: bool
 	return true
 end
 
+-- pausa de impacto: a pose para no ar por `time` segundos e continua de onde estava
+function HeroMoves.freeze(model: Model, time: number)
+	local act = acts[model]
+	if act then
+		act.start += time
+		act.frozen = os.clock() + time
+	end
+end
+
 function HeroMoves.stop(model: Model)
 	local act = acts[model]
 	if act then
@@ -53,14 +62,17 @@ end
 RunService.Stepped:Connect(function(_, dt: number)
 	local now = os.clock()
 	for model, act in pairs(acts) do
-		local t = now - act.start
+		local t = math.max(0, now - act.start)
+		local held = act.frozen ~= nil and now < (act.frozen :: number)
 		local leaving = t >= act.time
 		act.weight = math.clamp(act.weight + (if leaving then -dt / 0.16 else dt / 0.05), 0, 1)
 		if not model.Parent or not act.root.Parent or (leaving and act.weight <= 0) then
 			acts[model] = nil
 			continue
 		end
-		BanditPose.blend(act.pose, act.sample(math.min(t, act.time)), 1 - math.exp(-dt * 34))
+		if not held then
+			BanditPose.blend(act.pose, act.sample(math.min(t, act.time)), 1 - math.exp(-dt * 34))
+		end
 		local k = act.weight * act.weight * (3 - 2 * act.weight)
 		-- andando, as pernas ficam com a animação normal
 		local still = act.legs or (act.root.AssemblyLinearVelocity * Vector3.new(1, 0, 1)).Magnitude < 3

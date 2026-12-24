@@ -794,6 +794,20 @@ Imagens da HUD, geradas pela prévia:
 
 ---
 
+### 4.3 Movimento e defesa (MoveConfig, MoveService, MoveClient)
+
+- **Ctrl** (ou dois toques em W/A/S/D): esquiva com imagens do corpo; por 0,32 s nenhum golpe entra.
+- **Espaço no ar**: até três pulos extras, com anel de ar. Queda alta termina em pouso pesado.
+- **Segurar T**: guarda. Erguida na hora certa vira defesa perfeita (faísca dourada, atordoa quem bateu). A postura acaba, a guarda quebra.
+- Efeitos de estado: queimadura, congelamento, sangramento, atordoado, eletrificado, veneno e repulsão (`MoveConfig.Status`).
+- Tudo é decidido no servidor (`Guarda`, `StatusEffect`, `Hitbox`, `Speeds`). Para ver as caixas de acerto: atributo `MostrarHitboxes = true` no Workspace.
+
+### 4.4 Poderes por tecla (PowerConfig, Elementos, VfxElementos)
+
+- **Z** rápida, **X** movimento, **C** área, **V** suprema, **F** utilitária. E e R continuam valendo como Z e V.
+- Quatro poderes novos completos: Imperador das Chamas (Épico 4%), Zero Absoluto (Épico 4%), Senhor do Trovão (Lendário 2%) e Besta Interior (Mítico 0,9%). Os antigos ganharam as teclas que faltavam.
+- Para criar um poder: copie um bloco de `PowerConfig.Powers`, troque os números e tire a chance dele de outro poder em `GameConfig.Powers` (a soma precisa dar 100).
+
 ## Testes fora do Studio
 
 Ferramentas em [`tools/`](tools):

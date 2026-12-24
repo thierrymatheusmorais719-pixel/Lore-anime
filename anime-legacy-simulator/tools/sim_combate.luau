@@ -137,7 +137,7 @@ check(p:GetAttribute("Stamina") == GameConfig.Stamina.Max, "o fôlego volta sozi
 
 -- corrida
 local hum = p.Character.Humanoid
-hum.WalkSpeed, hum.Health, hum.MaxHealth = 16, 100, 100
+hum.WalkSpeed, hum.MaxHealth, hum.Health = 16, 1e6, 1e6
 hum.MoveDirection = V(1, 0, 0)
 fire("SprintRequest", p, "sim")
 SIM.run(0.5)
@@ -177,6 +177,7 @@ check(life.Value.Text == "75/100" and breath.Value.Text == "300/300", "barras: n
 check(life.Fill.Size.X.Scale < breath.Fill.Size.X.Scale and life.Fill.Size.X.Scale > 0.4, "barras: a energia acompanha a vida", life.Fill.Size.X.Scale)
 check(life:FindFirstChild("Art") and life.Art.ImageContent ~= nil, "barras: moldura desenhada")
 check(SIM.coreGui and SIM.coreGui.Health == false, "a vida padrão do Roblox some")
+me.MaxHealth, me.Health = 1e6, 1e6 -- daqui em diante o boss bate de verdade
 local folder = workspace.LocalFx
 local function pose()
 	local list = {}

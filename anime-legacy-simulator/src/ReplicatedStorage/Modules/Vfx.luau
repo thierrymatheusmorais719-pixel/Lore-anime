@@ -1563,6 +1563,7 @@ Vfx.kit = {
 	beam = beam, flash = flash, streaks = streaks, embers = embers, energy = energy, dust = dust, ring = ring, groundRing = groundRing, bolt = bolt, rocks = rocks,
 	cracks = cracks, around = around, burst = burst, tongue = tongue, cutLine = cutLine, dome = dome, scorch = scorch, halo = halo, randomDir = randomDir, puffs = puffs, sigil = sigil, ink = ink, core = core,
 	slash = slash, blade = blade, cooling = cooling, soil = soil, smoke = smoke, sparks = sparks, debris = debris,
+	fireRing = fireRing, pillar = pillar, serpent = serpent, meteor = meteor, claws = claws,
 }
 
 return Vfx

@@ -91,7 +91,7 @@ SIM.Signal = Signal
 local SIGNALS = {
 	Event = true, Running = true, ChildAdded = true, ChildRemoved = true, DescendantAdded = true, AncestryChanged = true, Triggered = true, PromptButtonHoldBegan = true, PromptButtonHoldEnded = true, OnServerEvent = true,
 	CharacterAdded = true, HealthChanged = true, Changed = true, Touched = true, Died = true,
-	OnClientEvent = true, TouchTapInWorld = true, Activated = true, MouseButton1Click = true, InputBegan = true, InputEnded = true, MouseEnter = true, MouseLeave = true, MouseButton1Down = true, MouseButton1Up = true,
+	OnClientEvent = true, TouchTapInWorld = true, Activated = true, MouseButton1Click = true, InputBegan = true, InputEnded = true, JumpRequest = true, PromptShown = true, PromptHidden = true, MouseEnter = true, MouseLeave = true, MouseButton1Down = true, MouseButton1Up = true,
 }
 local CLASS_METHODS = {}
 __MOCK_INDEX_HOOK = function(t, k)
@@ -293,6 +293,10 @@ CLASS_METHODS.Player = {
 		end
 		local char = makeCharacter(self)
 		self.Character = char
+		local hum = char:FindFirstChildOfClass("Humanoid")
+		if SIM.tough ~= false and hum then
+			hum.MaxHealth, hum.Health = 1e6, 1e6 -- os inimigos batem: nos testes que não medem isso o jogador aguenta
+		end
 		SIM.loads = (SIM.loads or 0) + 1
 		self.CharacterAdded:Fire(char)
 	end,
@@ -336,8 +340,20 @@ end
 workspace = Instance.new("Workspace")
 workspace.Name = "Workspace"
 -- caixa alinhada, só nos cais e nos barcos (é o que os scripts perguntam)
-function workspace.GetPartBoundsInBox(_, cf, size)
+function workspace.GetPartBoundsInBox(_, cf, size, params)
 	local found = {}
+	local filter = params and params.FilterDescendantsInstances
+	if filter and filter[1] and filter[1] == workspace:FindFirstChild("Enemies") then -- Hitbox: caixa girada contra as peças dos inimigos
+		for _, p in ipairs(filter[1]:GetDescendants()) do
+			if p:IsA("BasePart") and p.CanQuery ~= false then
+				local d, r = cf:PointToObjectSpace(p.Position), math.min(p.Size.X, p.Size.Y, p.Size.Z) / 2
+				if math.abs(d.X) < size.X / 2 + r and math.abs(d.Y) < size.Y / 2 + r and math.abs(d.Z) < size.Z / 2 + r then
+					table.insert(found, p)
+				end
+			end
+		end
+		return found
+	end
 	local docks = workspace:FindFirstChild("Sea") and workspace.Sea:FindFirstChild("Docks")
 	for _, root in ipairs({ docks or false, workspace:FindFirstChild("Boats") or false }) do
 		for _, p in ipairs(root and root:GetDescendants() or {}) do
@@ -663,6 +679,7 @@ function services.UserInputService.IsKeyDown(_, key)
 	return SIM.keys[key] == true
 end
 services.TextService = service("TextService")
+services.ProximityPromptService = service("ProximityPromptService")
 function services.TextService.FilterStringAsync(_, text, _userId)
 	return { GetNonChatStringForBroadcastAsync = function()
 		return (text:gsub("palavrao", "####"))
@@ -692,6 +709,9 @@ PhysicalProperties = { new = function(...)
 	return { ... }
 end }
 RaycastParams = { new = function()
+	return {}
+end }
+OverlapParams = { new = function()
 	return {}
 end }
 Random = { new = function(seed)

@@ -21,6 +21,9 @@ RemoteGuard.Limits = {
 	UnlockIsland = { Rate = 3, Burst = 6 },
 	TeleportRequest = { Rate = 3, Burst = 6 },
 	SetPvP = { Rate = 2, Burst = 6 },
+	DashRequest = { Rate = 4, Burst = 8 },
+	AirJumpRequest = { Rate = 8, Burst = 12 },
+	BlockRequest = { Rate = 12, Burst = 24 },
 } :: { [string]: { Rate: number, Burst: number } }
 RemoteGuard.MaxText = 400 -- letras num argumento
 local WARN_EVERY = 30 -- segundos entre avisos no Output sobre o mesmo jogador

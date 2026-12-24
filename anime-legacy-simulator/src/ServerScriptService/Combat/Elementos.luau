@@ -1,0 +1,418 @@
+--!strict
+-- Elementos (ModuleScript) — ServerScriptService > Combat > Elementos
+-- Regras das habilidades de PowerConfig (teclas Z X C V F). Roda só no SERVIDOR: poder equipado, fôlego, recarga, alvo, dano e efeito
+-- de estado são decididos aqui. O cliente recebe só o que precisa desenhar (VfxElementos).
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local ServerScriptService = game:GetService("ServerScriptService")
+local Modules = ReplicatedStorage:WaitForChild("Modules")
+local GameConfig = require(Modules:WaitForChild("GameConfig"))
+local PowerConfig = require(Modules:WaitForChild("PowerConfig"))
+local DataManager = require(ServerScriptService:WaitForChild("Core"):WaitForChild("DataManager"))
+local ArtesGuerra = require(script.Parent:WaitForChild("ArtesGuerra"))
+local Guarda = require(script.Parent:WaitForChild("Guarda"))
+local Stamina = require(script.Parent:WaitForChild("Stamina"))
+local StatusEffect = require(script.Parent:WaitForChild("StatusEffect"))
+
+local Elementos = {}
+type Ability = PowerConfig.Ability
+type Foe = ArtesGuerra.Foe
+local FLAT = Vector3.new(1, 0, 1)
+local Targets = ArtesGuerra.Targets
+local combat: ArtesGuerra.Combat
+
+local readyAt: { [Player]: { [string]: number } } = {}
+
+function Elementos.start(tools: ArtesGuerra.Combat)
+	combat = tools
+end
+
+type Cast = { player: Player, power: GameConfig.Power, ability: Ability, root: BasePart, dir: Vector3, size: number, extra: number, scale: number }
+
+local function show(c: Cast, origin: Vector3, more: any, time: number?)
+	combat.effect:FireAllClients(c.player, c.power.Id, c.ability.Id, origin, c.dir, more, time)
+end
+local function alive(c: Cast): boolean
+	return combat.owns(c.player, c.power.Id)
+end
+
+-- dano, empurrão e efeito de estado em um alvo
+local function strike(c: Cast, foe: Foe, from: Vector3, share: number?): boolean
+	local a = c.ability
+	local multiplier = a.Damage * c.scale * (share or 1)
+	if multiplier <= 0 or not Targets.hurt(c.player, foe, multiplier, if a.Slot == "V" then "ult" else "skill") then
+		return false
+	end
+	if a.Push > 0 then
+		Targets.shove(foe, from, a.Push)
+	end
+	if a.Status then
+		if foe.rival then
+			StatusEffect.strike(c.player, foe.rival, a.Status)
+		else
+			StatusEffect.apply(c.player, foe :: any, a.Status, combat.amount(c.player, multiplier), from)
+		end
+	end
+	return true
+end
+local function strikeAll(c: Cast, foes: { Foe }, from: Vector3, share: number?): number
+	local hits = 0
+	for _, foe in ipairs(foes) do
+		if strike(c, foe, from, share) then
+			hits += 1
+		end
+	end
+	Targets.award(c.player, hits)
+	return hits
+end
+
+-- para onde dá para avançar: para antes de paredes
+local wallParams = RaycastParams.new()
+wallParams.FilterType = Enum.RaycastFilterType.Include
+local function reachOf(origin: Vector3, dir: Vector3, range: number): number
+	local solid: { Instance } = { workspace.Terrain }
+	for _, name in ipairs({ "Islands", "Sea", "Maps" }) do
+		local f = workspace:FindFirstChild(name)
+		if f then
+			table.insert(solid, f)
+		end
+	end
+	wallParams.FilterDescendantsInstances = solid
+	local free = range
+	for _, up in ipairs({ -0.5, 1.6 }) do
+		local wall = workspace:Raycast(origin + Vector3.new(0, up, 0), dir * range, wallParams)
+		if wall then
+			free = math.min(free, math.max(0, (wall.Position - origin).Magnitude - 2.5))
+		end
+	end
+	return free
+end
+
+-- primeiro inimigo na linha: a distância em que o projétil explode
+local function meet(c: Cast, origin: Vector3, half: number): number
+	local best = c.ability.Range
+	for _, foe in ipairs(Targets.each(c.player, origin, Targets.lane(c.dir, c.ability.Range, half))) do
+		local along = ((foe.root.Position - origin) * FLAT):Dot(c.dir)
+		best = math.min(best, math.max(3, along - (foe.config.Reach or 0)))
+	end
+	return best
+end
+
+--------------------------------------------------------------------------------
+-- AS FORMAS
+--------------------------------------------------------------------------------
+local shapes: { [string]: (c: Cast) -> boolean } = {}
+
+function shapes.Bolt(c)
+	local a = c.ability
+	local count = a.Hits + c.extra
+	combat.hold(c.player, c.root, c.dir, a.CastTime)
+	local goals = {}
+	for i = 1, count do
+		goals[i] = 0
+	end
+	local origin = c.root.Position
+	local dist = meet(c, origin, c.size * 0.6)
+	show(c, origin, dist, count)
+	for i = 1, count do
+		task.delay(a.CastTime + (i - 1) * a.Interval + dist / a.Speed, function()
+			if alive(c) then
+				local at = origin + c.dir * dist
+				strikeAll(c, Targets.around(c.player, at, c.size), origin)
+			end
+		end)
+	end
+	return true
+end
+
+function shapes.Dash(c)
+	local a = c.ability
+	local origin = c.root.Position
+	local dist = reachOf(origin, c.dir, a.Range)
+	local time = math.max(0.12, dist / a.Speed)
+	Guarda.evade(c.player, time + 0.1)
+	combat.busy(c.player, time)
+	show(c, origin, dist, time)
+	local hit: { [Model]: boolean } = {}
+	task.spawn(function()
+		local started, hits = os.clock(), 0
+		repeat
+			local front = math.min(1, (os.clock() - started) / time) * dist
+			for _, foe in ipairs(Targets.each(c.player, origin, Targets.lane(c.dir, front, c.size))) do
+				if not hit[foe.model] then
+					hit[foe.model] = true
+					if strike(c, foe, origin + c.dir * (front - 6)) then
+						hits += 1
+					end
+				end
+			end
+			task.wait(0.05)
+		until os.clock() - started > time + 0.05 or not alive(c)
+		Targets.award(c.player, hits)
+	end)
+	return true
+end
+
+function shapes.Blink(c)
+	local origin = c.root.Position
+	local dist = reachOf(origin, c.dir, c.ability.Range)
+	local goal = origin + c.dir * dist
+	Guarda.evade(c.player, 0.3)
+	show(c, origin, dist)
+	c.root.CFrame = CFrame.lookAt(goal, goal + c.dir)
+	c.root.AssemblyLinearVelocity = Vector3.zero
+	strikeAll(c, Targets.each(c.player, origin, Targets.lane(c.dir, dist, c.size)), origin)
+	return true
+end
+
+function shapes.Burst(c)
+	local a = c.ability
+	combat.hold(c.player, c.root, c.dir, a.CastTime + 0.1)
+	local center = c.root.Position + c.dir * a.Range
+	show(c, center, c.size, a.CastTime)
+	task.delay(a.CastTime, function()
+		for i = 1, a.Hits do
+			if not alive(c) then
+				return
+			end
+			strikeAll(c, Targets.around(c.player, center, c.size), if a.Range > 0 then center - c.dir * 0.5 else center)
+			if i < a.Hits then
+				task.wait(a.Interval)
+			end
+		end
+	end)
+	return true
+end
+
+function shapes.Lane(c)
+	local a = c.ability
+	combat.hold(c.player, c.root, c.dir, a.CastTime)
+	local origin = c.root.Position
+	show(c, origin, c.size, a.CastTime)
+	task.delay(a.CastTime, function()
+		local done: { [Model]: boolean } = {}
+		local started, hits = os.clock(), 0
+		repeat
+			if not alive(c) then
+				break
+			end
+			local front = math.min(a.Range, (os.clock() - started) * a.Speed + 4)
+			for _, foe in ipairs(Targets.each(c.player, origin, Targets.lane(c.dir, front, c.size))) do
+				if not done[foe.model] then
+					done[foe.model] = true
+					if strike(c, foe, origin) then
+						hits += 1
+					end
+				end
+			end
+			task.wait(0.06)
+		until front >= a.Range
+		Targets.award(c.player, hits)
+	end)
+	return true
+end
+
+function shapes.Cone(c)
+	local a = c.ability
+	combat.hold(c.player, c.root, c.dir, a.CastTime)
+	local origin = c.root.Position
+	show(c, origin, a.Range * c.size / a.Size, a.CastTime)
+	local open = math.cos(math.rad(a.Size / 2))
+	task.delay(a.CastTime, function()
+		if alive(c) then
+			strikeAll(c, Targets.each(c.player, origin, function(rel, pad)
+				local side = rel * FLAT
+				return side.Magnitude <= a.Range + pad and math.abs(rel.Y) < 30 and (side.Magnitude <= 5 + pad or side.Unit:Dot(c.dir) >= open)
+			end), origin)
+		end
+	end)
+	return true
+end
+
+function shapes.Chain(c)
+	local a = c.ability
+	local origin = c.root.Position
+	local used: { [Model]: boolean } = {}
+	local path: { Vector3 } = {}
+	local foes: { Foe } = {}
+	local from = origin
+	for i = 1, a.Hits + c.extra do
+		local best: Foe?, gap = nil, math.huge
+		for _, foe in ipairs(Targets.around(c.player, from, if i == 1 then a.Range else c.size)) do
+			local rel = (foe.root.Position - from) * FLAT
+			-- o primeiro precisa estar na frente; os saltos vão para o mais perto
+			if not used[foe.model] and rel.Magnitude < gap and (i > 1 or rel.Magnitude < 6 or rel.Unit:Dot(c.dir) > 0.35) then
+				best, gap = foe, rel.Magnitude
+			end
+		end
+		if not best then
+			break
+		end
+		used[best.model] = true
+		from = best.root.Position
+		table.insert(path, from)
+		table.insert(foes, best)
+	end
+	if #foes == 0 then
+		return false
+	end
+	show(c, origin, path)
+	for i, foe in ipairs(foes) do
+		task.delay((i - 1) * a.Interval, function()
+			if alive(c) and foe.alive and strike(c, foe, origin, 0.88 ^ (i - 1)) then
+				Targets.award(c.player, 1)
+			end
+		end)
+	end
+	return true
+end
+
+function shapes.Strikes(c)
+	local a = c.ability
+	combat.hold(c.player, c.root, c.dir, a.CastTime)
+	local center = c.root.Position + c.dir * a.Range
+	show(c, center, c.size, a.CastTime)
+	task.delay(a.CastTime, function()
+		for i = 1, a.Hits + c.extra do
+			if not alive(c) then
+				return
+			end
+			local foes = Targets.around(c.player, center, c.size)
+			local target = foes[(i - 1) % math.max(1, #foes) + 1]
+			local q, r = math.random() * math.pi * 2, c.size * math.sqrt(math.random())
+			local spot = if target then target.root.Position else center + Vector3.new(math.cos(q) * r, 0, math.sin(q) * r)
+			combat.effect:FireAllClients(c.player, c.power.Id, a.Id, spot, c.dir, "golpe")
+			strikeAll(c, Targets.around(c.player, spot, 7), spot)
+			task.wait(a.Interval)
+		end
+	end)
+	return true
+end
+
+function shapes.Orb(c)
+	local a = c.ability
+	combat.hold(c.player, c.root, c.dir, a.CastTime + 0.15)
+	local origin = c.root.Position
+	show(c, origin, c.size, a.CastTime)
+	task.delay(a.CastTime, function()
+		if not alive(c) then
+			return
+		end
+		local dist = meet(c, origin, 5)
+		combat.effect:FireAllClients(c.player, c.power.Id, a.Id, origin, c.dir, "tiro", dist)
+		task.wait(dist / a.Speed)
+		if alive(c) then
+			strikeAll(c, Targets.around(c.player, origin + c.dir * dist, c.size), origin + c.dir * dist)
+		end
+	end)
+	return true
+end
+
+function shapes.Fly(c)
+	local a = c.ability
+	c.player:SetAttribute("FlySpeed", a.Speed)
+	c.player:SetAttribute("FlyUntil", workspace:GetServerTimeNow() + a.Duration)
+	show(c, c.root.Position, a.Duration)
+	return true
+end
+
+function shapes.Shield(c)
+	local a = c.ability
+	local left = a.Hits
+	local over = false
+	local function burst(broken: boolean)
+		if over then
+			return
+		end
+		over = true
+		Guarda.drop(c.player)
+		local here = combat.root(c.player)
+		if here then
+			combat.effect:FireAllClients(c.player, c.power.Id, a.Id, here.Position, c.dir, if broken then "quebra" else "fim", c.size)
+			if broken and alive(c) then
+				strikeAll(c, Targets.around(c.player, here.Position, c.size), here.Position)
+			end
+		end
+	end
+	Guarda.raise(c.player, a.Duration, function()
+		left -= 1
+		if left <= 0 then
+			task.defer(burst, true) -- segurou tudo o que podia: estoura em volta
+		end
+	end)
+	show(c, c.root.Position, a.Duration)
+	task.delay(a.Duration, burst, false)
+	return true
+end
+
+function shapes.Counter(c)
+	local a = c.ability
+	local done = false
+	Guarda.raise(c.player, a.Duration, function()
+		if done then
+			return
+		end
+		done = true
+		task.defer(function()
+			Guarda.evade(c.player, 0.6)
+			Guarda.drop(c.player)
+			local here = combat.root(c.player)
+			if here and alive(c) then
+				combat.effect:FireAllClients(c.player, c.power.Id, a.Id, here.Position, c.dir, "quebra", c.size)
+				strikeAll(c, Targets.around(c.player, here.Position, c.size), here.Position)
+			end
+		end)
+	end)
+	combat.busy(c.player, 0.25)
+	show(c, c.root.Position, a.Duration)
+	return true
+end
+
+--------------------------------------------------------------------------------
+-- PEDIDO
+--------------------------------------------------------------------------------
+-- quem chama já conferiu poder equipado, atordoamento e direção. Devolve true se saiu
+function Elementos.cast(player: Player, power: GameConfig.Power, ability: Ability, root: BasePart, dir: Vector3): boolean
+	local shape = shapes[ability.Shape]
+	local list = readyAt[player] or {}
+	readyAt[player] = list
+	local now = os.clock()
+	if not shape or now < (list[ability.Id] or 0) then
+		return false
+	end
+	local awake = player:GetAttribute("Awakened") == true
+	local cost = ability.Cost * (if awake then PowerConfig.Awake.Cost else 1)
+	if not Stamina.has(player, cost) then
+		list[ability.Id] = now + 0.4
+		DataManager.notify(player, "Sem fôlego para " .. ability.Name, Color3.fromRGB(140, 230, 160))
+		return false
+	end
+	local level = (player:GetAttribute("Level") or 1) :: number
+	local c: Cast = {
+		player = player, power = power, ability = ability, root = root, dir = dir,
+		size = ability.Size * (if awake and ability.Shape ~= "Cone" then PowerConfig.Awake.Size else 1),
+		extra = if awake and (ability.Shape == "Bolt" or ability.Shape == "Chain" or ability.Shape == "Strikes") then PowerConfig.Awake.Bolts else 0,
+		scale = 1 + ability.Scaling * (level - 1),
+	}
+	if ability.HyperArmor then
+		Guarda.armor(player, ability.CastTime + 0.2)
+	end
+	if not shape(c) then
+		list[ability.Id] = now + 0.5
+		DataManager.notify(player, "Nenhum alvo na mira", Color3.fromRGB(255, 150, 150))
+		return false
+	end
+	Stamina.spend(player, cost)
+	local cooldown = ability.Cooldown * (if awake and ability.Slot == "V" then GameConfig.Awakening.UltimateCooldownMultiplier else 1)
+	list[ability.Id] = now + cooldown
+	local finish = workspace:GetServerTimeNow() + cooldown
+	player:SetAttribute(ability.Id .. "ReadyAt", finish)
+	return true
+end
+
+Players.PlayerRemoving:Connect(function(player: Player)
+	readyAt[player] = nil
+end)
+
+return Elementos

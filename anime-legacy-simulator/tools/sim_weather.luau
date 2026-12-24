@@ -188,7 +188,10 @@ check(worst > -0.3 and best < 0.4, "o pé de apoio fica no chão em todas as pos
 p.Character = SIM.makeCharacter(p)
 p.Character.HumanoidRootPart.CFrame = CFrame.new(0, 3, 6)
 local high, frames = 0, 0
-for _ = 1, 240 do
+for i = 1, 240 do
+	if i % 100 == 20 then
+		bandit:SetAttribute("Windup", i) -- o servidor avisa cada golpe
+	end
 	SIM.frames(1)
 	local reach = bandit.RightUpperArm.RightShoulder.Transform.RightVector
 	high = math.max(high, math.abs(reach.Z))

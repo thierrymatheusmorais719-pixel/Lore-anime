@@ -504,7 +504,7 @@ ask(boss, "AllIslands", 1)
 check(DM.hasIsland(p, "Palacio"), "liberar ilhas")
 p.Character.Humanoid.Health = 10
 ask(boss, "Heal", 1)
-check(p.Character.Humanoid.Health == 100, "curar")
+check(p.Character.Humanoid.Health == p.Character.Humanoid.MaxHealth, "curar")
 ask(boss, "Speed", 1, 80)
 ask(boss, "Jump", 1, 120)
 check(p.Character.Humanoid.WalkSpeed == 80 and p.Character.Humanoid.JumpPower == 120, "velocidade e pulo")

@@ -183,8 +183,8 @@ for _, s in ipairs(GAME.client) do
 end
 SIM.frames(30)
 local hud = pg.MainHUD
-local b1, b2 = hud:FindFirstChild("TechniqueButton1", true), hud:FindFirstChild("TechniqueButton2", true)
-check(b1.Visible and b2.Visible and string.find(b1.Text, "Repulsão") ~= nil, "botões das técnicas aparecem: " .. b1.Text .. " | " .. b2.Text)
+local b1, b2 = hud:FindFirstChild("SlotX", true), hud:FindFirstChild("SlotC", true)
+check(b1.Visible and b2.Visible and string.find(b1.Nome.Text, "Repulsão") ~= nil, "botões das técnicas aparecem: " .. b1.Nome.Text .. " | " .. b2.Nome.Text)
 local root = p.Character.HumanoidRootPart
 root.AssemblyLinearVelocity = Vector3.zero
 Remotes.PowerEffect:FireClient(p, nil, "", "BossSlam", root.Position + Vector3.new(-5, -3, 0), Vector3.new(28, 90, 0))
