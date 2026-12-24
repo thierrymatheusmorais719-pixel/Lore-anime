@@ -54,8 +54,7 @@ def tubarao_martelo():
     HEAD = smooth_poly(HEAD + [(-x, y) for x, y in HEAD[:0:-1]], 3)
     def hammer(p): # lâmina larga; a borda da frente é ondulada
         return smin(fin(p, HEAD, (0, -13, .34), (1, 0, 0), (0, 1, 0), .74, 1.5, rim=.42), np.minimum(ellipsoid(p, (5.62, -12.35, .34), (.62, .8, .6)), ellipsoid(p, (-5.62, -12.35, .34), (.62, .8, .6))), .45)
-    bowl = lambda p, g=0: ellipsoid(p, (0, CY, ZM), (1.62 + g, 2.2 + g, 1.4 + g)); under = lambda p: np.maximum(np.maximum(p[:, 1] - CY - .5, p[:, 2] - ZM), np.minimum(bowl(p, .2), 9))
-    roof = lambda p, g=0: ellipsoid(p, (0, CY + .2, ZM), (1.2 + g, 1.95 + g, .8 + g)); pit = lambda p, g=0: ellipsoid(p, (0, CY + .2, ZM + .1), (1.16 + g, 1.8 + g, .95 + g))
+    B = Boca(torso, ZM, -9.0, .82)
     GILLS = [(-7.2 + i * .5, 1.4 - i * .06) for i in range(5)]
     def body(p):
         d = smin(torso(p), hammer(p), .9); x = np.abs(p[:, 0])
@@ -66,28 +65,16 @@ def tubarao_martelo():
         for s in (-1, 1): d = smin(d, fin(p, smooth_poly([(-.3, -.8), (1.6, .2), (1.9, 1.5), (1, .95), (-.3, .9)], 2), (s * .8, 4.4, -1.2), (s * .72, .2, -.7), (0, 1, 0), .18, .6, rim=.35), .3)
         for y, h in GILLS: d = d + .14 * np.exp(-((p[:, 1] - y - .1 * (p[:, 2] - .3) ** 2) / .12) ** 2) * np.clip((h - np.abs(p[:, 2] - .1)) / .3, 0, 1) * (x > 1.2) * (x < 3)
         d = smax(d, -(np.sqrt((x - 4.35) ** 2 * .35 + (p[:, 1] + 13.75) ** 2 + (p[:, 2] - .2) ** 2) - .17), .08) # narinas na borda do martelo
-        return smax(smax(d, -under(p), .12), -roof(p), .1)
+        return B.corpo(d, p)
     m = part(body, (-6.8, -15, -5.4), (6.8, 19, 10.8), .12, 6000, .55)
     line = lambda P: P[:, 2] + .42 + .1 * np.sin(P[:, 1] * 1.3) + .06 * np.sin(P[:, 1] * 2.9 + 1) - np.interp(P[:, 1], [-14.6, -12.4, -11, -8, 0, 7, 12], [.55, .5, .3, .1, -.5, -.4, .2])
     cut(m, lambda P: line(P) + 9 * np.clip((P[:, 1] - 11.5) / 2, 0, 1), "white")
-    cut(m, lambda P: np.minimum(roof(P, .05), np.maximum(np.maximum(np.abs(P[:, 1] - CY - .45) - .3, P[:, 2] - ZM + .06), torso(P) + .12)), "gum")
+    cut(m, B.carne, "gum")
     for y, h in GILLS: [thin(m, lambda P: P[:, 1] - y - .1 * (P[:, 2] - .3) ** 2, .055, lambda P: np.maximum(np.abs(P[:, 2] - .1) - h + .1, 1.3 - np.abs(P[:, 0])), "slit", g) for g in ("base", "white")]
-    rng = np.random.default_rng(5)
-    def teeth(mesh, up, rx, ry, z, count, big, lean):
-        for a in np.linspace(-1.36, 1.36, count):
-            o = V(math.sin(a) * ry, -math.cos(a) * rx, 0); o /= np.linalg.norm(o); side = V(-o[1], o[0], 0); k0 = V(rx * math.sin(a), CY - ry * math.cos(a), z); h = big * (1 - .4 * abs(a) / 1.36) * rng.uniform(.88, 1.1); w = h * .38; k = V(0, 0, -up * h)
-            P = [k0 - side * w + k * -.3, k0 + side * w + k * -.3, k0 - o * .15 + k * -.3, k0 + o * .08 + k * .25, k0 + k + o * lean]
-            for t in ((0, 1, 3), (1, 4, 3), (4, 0, 3), (1, 2, 4), (2, 0, 4)):
-                q = [P[i] for i in t]; f = np.cross(q[1] - q[0], q[2] - q[0]); f /= np.linalg.norm(f) or 1
-                if f @ (sum(q) / 3 - (k0 + k * .2 - o * .03)) < 0: q = [q[0], q[2], q[1]]; f = -f
-                mesh.add(q, [f] * 3, [(0, 1, 2)], "tooth")
-    teeth(m, 1, 1.32, 1.94, ZM + .08, 17, .5, .02)
+    B.dentes(m, 1, .2, ZM + .07, 21, .56, .04); B.dentes(m, 1, .36, ZM + .13, 13, .4, .1, 5)
     for s in (-1, 1): eye(m, hammer, (s * 6.2, -12.4, .36), (s, -.1, .04), .33, "lid", .9, .5)
-    def jaw(p):
-        d = smax(bowl(p), p[:, 2] - ZM + .02, .14); d = smax(d, -pit(p), .1); d = smin(d, np.maximum(ellipsoid(p, (0, CY - .1, -1.35), (.7, 1.4, .36)), bowl(p, -.1)), .14)
-        return smax(d, p[:, 1] - CY - 1, .1)
-    j = part(jaw, (-2, -12.6, -2.4), (2, -8.6, -.3), .085, 1100); j.G = ["white"] * len(j.G); cut(j, lambda P: pit(P, .06), "gum"); cut(j, lambda P: np.maximum(ellipsoid(P, (0, CY - .1, -1.35), (.66, 1.34, .44)), -1.32 - P[:, 2]), "tongue", ("gum",))
-    teeth(j, -1, 1.24, 1.84, ZM - .08, 15, .42, .06)
+    j = part(B.mandibula, (-2.4, -13.8, -2.8), (2.4, -7.6, -.3), .08, 2200); B.pinta(j)
+    B.dentes(j, -1, .26, ZM - .07, 19, .45, .08, 3); B.dentes(j, -1, .42, ZM - .13, 12, .34, .1, 7)
     wing = [(-.9, -1.4), (2.6, -.9), (5, .8), (6.7, 2.9), (7, 3.9), (6, 3.7), (4.2, 2.4), (2.5, 1.7), (1.4, 1.7), (-.9, 1.6)]; root = V(1.6, -4.6, -1.3); U, W = V(.88, .16, -.45), V(0, 1, 0)
     a = part(lambda p: fin(p, smooth_poly(wing, 3), root, U, W, .42, 1.5, .012, rim=.3), (.3, -7, -6.4), (8.8, 1.2, .3), .1, 700, .5)
     up = np.cross(U / np.linalg.norm(U), W - U * (U @ W) / (U @ U)); up = up * np.sign(up[2]); cut(a, lambda P: (P - root) @ up + .06, "white")

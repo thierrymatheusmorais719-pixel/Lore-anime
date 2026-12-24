@@ -42,6 +42,34 @@ def mirror(f): g = Mesh(); g.P = [p * V(-1, 1, 1) for p in f.P]; g.N = [n * V(-1
 def light(k=.86, up=.24): return lambda p, n, g: k + up * max(0, n[2]) - .06 * max(0, -n[2])
 
 # ================================================================ TUBARÃO-BRANCO (30 studs)
+class Boca:
+    """Boca de tubarão tirada da própria cabeça: a mandíbula tem o mesmo contorno do focinho e entra por baixo da pele da garganta,
+    então abre e fecha sem fresta. ZM = altura da linha da boca, C = canto da boca (y)."""
+    def __init__(s, torso, ZM, C, k=1.): s.torso, s.ZM, s.C, s.k = torso, ZM, C, k
+    def fora(s, p): return np.maximum(p[:, 1] - s.C + .35 * (s.ZM - p[:, 2]), p[:, 2] - s.ZM) # parte da cabeça que virou mandíbula
+    def ceu(s, p): k = s.k; return smax(smax(s.torso(p) + .32 * k, p[:, 2] - s.ZM - .85 * k, .3), p[:, 1] - s.C - .9 * k, .3)
+    def garganta(s, p): k = s.k; return np.maximum(np.maximum(s.torso(p) + .21, p[:, 2] - s.ZM - .02), p[:, 1] - s.C - 1.7 * k)
+    def corpo(s, d, p): return smax(smax(smax(d, -s.fora(p), .24), -s.garganta(p), .06), -s.ceu(p), .1)
+    def carne(s, p): return np.minimum(s.ceu(p), s.garganta(p)) - .05
+    def fundo(s, p): k = s.k; return smax(s.torso(p) + .44 * k, s.ZM - .95 * k - p[:, 2], .25)
+    def lingua(s, p, g=0): k = s.k; return ellipsoid(p, (0, s.C - 1.3 * k, s.ZM - .95 * k), (.84 * k + g, 2.3 * k + g, .4 * k + g))
+    def mandibula(s, p):
+        k = s.k; d = s.torso(p) + np.interp(p[:, 1], [s.C - 2.4 * k, s.C - .3 * k, s.C + 2 * k], [.03, .28, .5])
+        d = smax(d, p[:, 2] - s.ZM + .02, .16); casca = smax(d, p[:, 1] - s.C - 1.2 * k, .4); d = smax(casca, -s.fundo(p), .14)
+        return smin(d, np.maximum(s.lingua(p), casca + .1), .14)
+    def pinta(s, j): j.G = ["white"] * len(j.G); cut(j, lambda P: s.fundo(P) - .08, "gum"); cut(j, lambda P: s.lingua(P, .03), "tongue", ("gum",))
+    def dentes(s, mesh, up, inset, z, count, big, lean, seed=2): # fileira de lâminas que acompanha o contorno do lábio
+        rng = np.random.default_rng(seed); A = np.linspace(-1.5, 1.5, 241); D = np.column_stack([np.sin(A), -np.cos(A), 0 * A]); O = V(0, s.C, s.ZM); T = np.zeros(len(A)); step = 6.4 * s.k
+        for _ in range(26): T = np.where(s.torso(O + D * (T + step)[:, None]) + inset < 0, T + step, T); step /= 2 if _ > 0 else 1.
+        Q = O + D * T[:, None]; L = np.r_[0, np.cumsum(np.linalg.norm(np.diff(Q, axis=0), axis=1))]; at = np.linspace(L[-1] * .035, L[-1] * .965, count)
+        for l in at:
+            c = V(*[np.interp(l, L, Q[:, i]) for i in range(3)]); e = V(*[np.interp(l + .05, L, Q[:, i]) - np.interp(l - .05, L, Q[:, i]) for i in range(3)]); side = e / np.linalg.norm(e); o = V(side[1], -side[0], 0); c[2] = z; m = abs(2 * l / L[-1] - 1)
+            h = big * (1 - .5 * m ** 1.6) * rng.uniform(.9, 1.1); w = min(h * .42, L[-1] / count * .5); K = V(0, 0, -up * h); P = [c - side * w - K * .35, c + side * w - K * .35, c - o * .15 * h - K * .35, c + o * .16 * h + K * .25, c + K - o * lean + side * rng.uniform(-.04, .04) * h]
+            for a in ((0, 1, 3), (1, 4, 3), (4, 0, 3), (1, 2, 4), (2, 0, 4)):
+                q = [P[i] for i in a]; f = np.cross(q[1] - q[0], q[2] - q[0]); f /= np.linalg.norm(f) or 1
+                if f @ (sum(q) / 3 - (c + K * .2)) < 0: q = [q[0], q[2], q[1]]; f = -f
+                mesh.add(q, [f] * 3, [(0, 1, 2)], "tooth")
+
 def tubarao(dorsal=None, tail=None):
     ZM = -.75; HINGE = (0, -8.1, -1.15) # altura da boca, dobradiça da mandíbula
     def torso(p):
@@ -49,10 +77,7 @@ def tubarao(dorsal=None, tail=None):
         r = smooth(y, [-15.4, -15, -14.3, -13, -11, -7.5, -3, 1, 5, 9, 12.2, 14], [.02, .34, .72, 1.24, 1.92, 2.72, 3.1, 2.95, 2.25, 1.25, .66, .5]); cz = smooth(y, [-15, -10, -3, 6, 14], [.5, .25, 0, .25, .55])
         d = (np.hypot(p[:, 0] / .92, (p[:, 2] - cz) / 1.06) - r) * .85
         return smax(d, np.abs(y + .5) - 14.5, .6)
-    bowl = lambda p, g=0: ellipsoid(p, (0, -8.6, ZM), (1.98 + g, 4.3 + g, 1.62 + g))
-    under = lambda p: np.maximum(p[:, 1] + 7.9, p[:, 2] - ZM) # parte da cabeça que virou mandíbula
-    roof = lambda p, g=0: ellipsoid(p, (0, -8.3, ZM), (1.46 + g, 3.95 + g, 1.0 + g)) # céu da boca
-    pit = lambda p, g=0: ellipsoid(p, (0, -8.3, ZM + .12), (1.4 + g, 3.74 + g, 1.12 + g)) # fundo da mandíbula
+    B = Boca(torso, ZM, -8.0)
     GILLS = [(-7.15 + i * .5, 1.45 - i * .06) for i in range(5)]
     def body(p):
         d = torso(p); x = np.abs(p[:, 0]); d = d - .1 * np.exp(-((x - 1.35) / .55) ** 2 - ((p[:, 1] + 12) / 1.1) ** 2 - ((p[:, 2] - 1.15) / .3) ** 2) # sobrancelha
@@ -65,36 +90,21 @@ def tubarao(dorsal=None, tail=None):
             d = d + .15 * np.exp(-((p[:, 1] - y - .1 * (p[:, 2] - .3) ** 2) / .12) ** 2) * np.clip((h - np.abs(p[:, 2] - .1)) / .3, 0, 1) * (x > 1.4) * (x < 3.4)
         d = d + .035 * np.exp(-((p[:, 2] - .75) / .1) ** 2) * (x > 1.2) * (p[:, 1] > -5) # linha lateral
         d = smax(d, -(np.sqrt((x - .78) ** 2 * .6 + (p[:, 1] + 13.75) ** 2 + (p[:, 2] + .12) ** 2) - .15), .08) # narinas
-        d = smax(d, -under(p), .14); d = smax(d, -roof(p), .1)
-        return d
+        return B.corpo(d, p)
     m = part(body, (-3.7, -15.8, -5.8), (3.7, 18.6, 11.4), .125, 7000, .5)
     line = lambda P: P[:, 2] + .55 + (.1 * np.sin(P[:, 1] * 1.3) + .07 * np.sin(P[:, 1] * 2.9 + 1)) * np.clip((P[:, 1] + 12.8) / 1.5, 0, 1) - np.interp(P[:, 1], [-15.2, -14.4, -12.6, -11, -8, 0, 7, 12], [.5, .5, .45, .45, .1, -.6, -.55, .2])
     cut(m, lambda P: line(P) + 9 * np.clip((P[:, 1] - 12) / 2, 0, 1), "white")
-    cut(m, lambda P: np.minimum(roof(P, .05), np.maximum(np.maximum(np.abs(P[:, 1] + 7.95) - .3, P[:, 2] - ZM + .06), torso(P) + .12)), "gum")
+    cut(m, B.carne, "gum")
     for y, h in GILLS: [thin(m, lambda P: P[:, 1] - y - .1 * (P[:, 2] - .3) ** 2, .055, lambda P: np.maximum(np.abs(P[:, 2] - .1) - h + .1, 1.5 - np.abs(P[:, 0])), "slit", g) for g in ("base", "white")]
     for y0, z0, a, n in ((-1.2, 1.2, .5, 1.1), (-.7, 1.05, .5, .9), (-.3, 1.0, .55, .6), (2.6, .5, -.35, .8), (-10.2, 1.5, .8, .45)): # cicatrizes finas
         ca, sa = math.cos(a), math.sin(a); thin(m, lambda P: (P[:, 2] - z0) * ca - (P[:, 1] - y0) * sa, .035, lambda P: np.maximum(np.abs((P[:, 1] - y0) * ca + (P[:, 2] - z0) * sa) - n, .5 - P[:, 0]), "scar", "base")
-    rng = np.random.default_rng(2)
-    def teeth(mesh, up, rx, ry, z, count, big, lean): # fileira de lâminas triangulares em volta da boca
-        for a in np.linspace(-1.42, 1.42, count):
-            o = V(math.sin(a) * ry, -math.cos(a) * rx, 0); o /= np.linalg.norm(o); side = V(-o[1], o[0], 0); c = V(rx * math.sin(a), -8.6 - ry * math.cos(a), z); h = big * (1 - .42 * abs(a) / 1.42) * rng.uniform(.88, 1.1); w = h * .36; k = V(0, 0, -up * h)
-            P = [c - side * w + k * -.3, c + side * w + k * -.3, c - o * .17 + k * -.3, c + o * .09 + k * .25, c + k + o * lean + side * rng.uniform(-.05, .05)]
-            for t in ((0, 1, 3), (1, 4, 3), (4, 0, 3), (1, 2, 4), (2, 0, 4)):
-                q = [P[i] for i in t]; f = np.cross(q[1] - q[0], q[2] - q[0]); f /= np.linalg.norm(f) or 1
-                if f @ (sum(q) / 3 - (c + k * .2 - o * .03)) < 0: q = [q[0], q[2], q[1]]; f = -f
-                mesh.add(q, [f] * 3, [(0, 1, 2)], "tooth")
-    teeth(m, 1, 1.66, 4.02, ZM + .1, 21, .66, .02); teeth(m, 1, 1.42, 3.66, ZM + .22, 15, .5, -.1)
+    B.dentes(m, 1, .24, ZM + .08, 25, .72, .04); B.dentes(m, 1, .42, ZM + .16, 17, .5, .1, 5)
     for s in (-1, 1):
         at = V(s * 1.5, -11.75, .72); out = V(s * .93, -.32, .12)
         ring(m, at, out, [(-.1, .42, "lid"), (.1, .37, "lid"), (.12, .32, "lid"), (.02, .29, "lid")], 20); eyeball(m, at - out * .07, out, .3, .96, .8)
     # mandíbula: peça própria, com gengiva, língua e dentes
-    def jaw(p):
-        d = smax(bowl(p), p[:, 2] - ZM + .02, .16); d = smax(d, -pit(p), .12)
-        d = smin(d, np.maximum(ellipsoid(p, (0, -9.1, -1.75), (.86, 2.5, .42)), bowl(p, -.1)), .16) # língua
-        d = d + .05 * np.exp(-((ellipsoid(p, (0, -8.6, ZM), (1.98, 4.3, 1.2)) ) / .1) ** 2) * (p[:, 2] < -1) # dobra do lábio
-        return smax(d, p[:, 1] + 7.2, .1)
-    j = part(jaw, (-2.4, -13.4, -2.8), (2.4, -6.9, -.4), .1, 2600); j.G = ["white"] * len(j.G); cut(j, lambda P: pit(P, .07), "gum"); cut(j, lambda P: np.maximum(ellipsoid(P, (0, -9.1, -1.75), (.8, 2.42, .5)), -1.7 - P[:, 2]), "tongue", ("gum",))
-    teeth(j, -1, 1.56, 3.9, ZM - .1, 19, .52, .1); teeth(j, -1, 1.36, 3.58, ZM - .26, 13, .4, 0)
+    j = part(B.mandibula, (-2.9, -14.2, -3.2), (2.9, -6.4, -.4), .09, 3000); B.pinta(j)
+    B.dentes(j, -1, .3, ZM - .08, 23, .56, .08, 3); B.dentes(j, -1, .5, ZM - .16, 15, .42, .1, 7)
     wing = [(-.9, -1.5), (3.2, -.9), (6.2, 1.1), (8.3, 3.4), (8.7, 4.5), (7.6, 4.3), (5.2, 2.7), (3, 1.9), (1.6, 1.9), (-.9, 1.7)]; root = V(1.9, -4.2, -1.5); U, W = V(.9, .16, -.42), V(0, 1, 0)
     pf = lambda p: fin(p, smooth_poly(wing, 3), root, U, W, .46, 1.6, .012, rim=.3); a = part(pf, (.6, -6.6, -7.2), (10.4, 2, .2), .11, 1500, .3)
     up = np.cross(U / np.linalg.norm(U), W - U * (U @ W) / (U @ U)); up = up * np.sign(up[2]); cut(a, lambda P: (P - root) @ up - .012 * ((P - root) @ U / np.linalg.norm(U)) ** 2 * np.sign(up @ np.cross(U, W)) + .1, "white")
