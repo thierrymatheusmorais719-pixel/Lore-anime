@@ -18,6 +18,7 @@ local GameConfig = require(Modules:WaitForChild("GameConfig"))
 local NumberFormat = require(Modules:WaitForChild("NumberFormat"))
 local LevelConfig = require(Modules:WaitForChild("LevelConfig"))
 local QuestConfig = require(Modules:WaitForChild("QuestConfig"))
+local MountConfig = require(Modules:WaitForChild("MountConfig"))
 
 export type PlayerData = {
 	Version: number,
@@ -34,6 +35,7 @@ export type PlayerData = {
 	Level: number,
 	XP: number,
 	Stats: { [string]: number }, -- pontos gastos em cada atributo (LevelConfig.Stats)
+	Mounts: { [string]: boolean }, -- montarias compradas (MountConfig)
 	Options: { [string]: string }, -- escolhas da janela Gráficos (LevelConfig.Options)
 }
 
@@ -122,6 +124,7 @@ local function defaultData(): PlayerData
 		Level = 1,
 		XP = 0,
 		Stats = {},
+		Mounts = {},
 		Options = {},
 	}
 end
@@ -175,6 +178,13 @@ local function reconcile(raw: any): PlayerData
 			left -= amount
 		end
 	end
+	if type(raw.Mounts) == "table" then
+		for id, owned in pairs(raw.Mounts) do
+			if owned == true and MountConfig.get(id) then
+				d.Mounts[id] = true
+			end
+		end
+	end
 	for key, list in pairs(LevelConfig.Options) do
 		local v = if type(raw.Options) == "table" then raw.Options[key] else nil
 		d.Options[key] = if table.find(list, v) then v else list[1]
@@ -217,6 +227,12 @@ local function sync(player: Player)
 	end
 	table.sort(owned)
 	player:SetAttribute("OwnedPowers", table.concat(owned, ","))
+	local mounts = {}
+	for id in pairs(d.Mounts) do
+		table.insert(mounts, id)
+	end
+	table.sort(mounts)
+	player:SetAttribute("OwnedMounts", table.concat(mounts, ","))
 	player:SetAttribute("Level", d.Level)
 	player:SetAttribute("XP", d.XP)
 	for key, list in pairs(LevelConfig.Options) do
@@ -317,6 +333,7 @@ function DataManager.save(player: Player): boolean
 	snapshot.OwnedPowers = table.clone(profile.data.OwnedPowers)
 	snapshot.UnlockedIslands = table.clone(profile.data.UnlockedIslands)
 	snapshot.QuestsDone = table.clone(profile.data.QuestsDone)
+	snapshot.Mounts = table.clone(profile.data.Mounts)
 	snapshot.Version = DATA_VERSION
 	local ok = withRetries("UpdateAsync " .. player.Name, function()
 		return ds:UpdateAsync(key(player), function(_old)
@@ -492,6 +509,22 @@ function DataManager.givePower(player: Player, powerId: string): boolean
 	d.OwnedPowers[powerId] = true
 	changed(player)
 	return isNew
+end
+
+function DataManager.hasMount(player: Player, id: string): boolean
+	local d = DataManager.get(player)
+	return d ~= nil and d.Mounts[id] == true
+end
+
+-- paga e entrega de uma vez só; false = já tem ou falta dinheiro
+function DataManager.buyMount(player: Player, id: string, price: number): boolean
+	local d = DataManager.get(player)
+	if not d or d.Mounts[id] or not DataManager.spendYen(player, price) then
+		return false
+	end
+	d.Mounts[id] = true
+	changed(player)
+	return true
 end
 
 function DataManager.equipPower(player: Player, powerId: string): boolean

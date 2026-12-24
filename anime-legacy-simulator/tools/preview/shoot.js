@@ -88,6 +88,7 @@ const shots = [
   ['5y_folhas_praca', 'mar_Folhas', 'pos=52,56,-92&look=-8,52,70&fov=66&shadow=200&fogn=900&fogf=4600', null],
   ['5y_folhas_rostos', 'mar_Folhas', 'pos=60,120,-120&look=0,96,95&fov=62&shadow=260&fogn=900&fogf=4600', null],
   ['5y_folhas_arena', 'mar_Folhas', 'pos=170,95,-60&look=352,24,45&fov=62&shadow=260&fogn=900&fogf=4600', null],
+  ...['lobos', 'tigres', 'ursos', 'boss', 'boss_pancada', 'manso_Raposinha', 'manso_Esquilo', 'manso_Coruja', 'montar_urso1', 'montar_lobo1', 'montar_dragao_chao1', 'montar_dragao1', 'montar_dragao2'].map(k => ['bq_' + k, 'bosque_' + k, 'shadow=120&fogn=700&fogf=4200', null]),
   ...['parada', 'garra1', 'garra2', 'rugido', 'esfera', 'explosao', 'salto'].map(k => ['rap_' + k, 'raposa_' + k, 'shadow=130&fogn=700&fogf=3600', null]),
   ['59_barco', 'mar_barco', 'pos=33,11,-3&look=-4,8,0&fov=62&shadow=160&fogn=900&fogf=5000', null],
   ['60_cais_vila', 'mar_vila', 'abs=1&pos=165,44,490&look=32,-10,385&fov=62&shadow=220&fogn=700&fogf=4000', null],

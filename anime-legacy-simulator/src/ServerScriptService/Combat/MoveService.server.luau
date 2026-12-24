@@ -25,7 +25,7 @@ local function body(player: Player): (BasePart?, Humanoid?)
 	local char = player.Character
 	local hum = char and char:FindFirstChildOfClass("Humanoid")
 	local root = char and char:FindFirstChild("HumanoidRootPart")
-	if DataManager.get(player) and hum and hum.Health > 0 and not hum.SeatPart and root and root:IsA("BasePart") and not root.Anchored then
+	if DataManager.get(player) and hum and hum.Health > 0 and not hum.SeatPart and not player:GetAttribute("Mount") and root and root:IsA("BasePart") and not root.Anchored then
 		return root, hum
 	end
 	return nil, nil

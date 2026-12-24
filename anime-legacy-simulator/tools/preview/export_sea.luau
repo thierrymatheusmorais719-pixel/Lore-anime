@@ -107,6 +107,10 @@ if RAPOSA then
 	RAPOSA_CENA(collect, terrain, list, mats, mood)
 	return
 end
+if BOSQUE then
+	BOSQUE_CENA(collect, terrain, list, mats, mood)
+	return
+end
 for _, isle in ipairs(SeaConfig.Isles) do
 	if ILHA ~= "" and not string.find(ILHA, isle.Id) then
 		continue

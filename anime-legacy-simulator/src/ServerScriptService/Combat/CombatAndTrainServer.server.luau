@@ -30,6 +30,7 @@ local Hitbox = require(script.Parent:WaitForChild("Hitbox"))
 local StatusEffect = require(script.Parent:WaitForChild("StatusEffect"))
 local MoveConfig = require(ReplicatedStorage:WaitForChild("Modules"):WaitForChild("MoveConfig"))
 local Feras = require(script.Parent:WaitForChild("Feras"))
+local Montaria = require(script.Parent:WaitForChild("Montaria"))
 local FoxBoss = require(ServerScriptService:WaitForChild("Combat"):WaitForChild("FoxBoss"))
 local SeaCreatures = require(ServerScriptService:WaitForChild("World"):WaitForChild("Sea"):WaitForChild("SeaCreatures"))
 
@@ -681,6 +682,9 @@ local busy: { [Player]: number } = {}
 local function busyUntil(player: Player): number
 	if Guarda.stunned(player) or Guarda.blocking(player) then
 		return math.huge -- atordoado ou de guarda erguida não ataca
+	end
+	if not Montaria.ready(player) then
+		return math.huge -- voando na montaria
 	end
 	return busy[player] or 0
 end

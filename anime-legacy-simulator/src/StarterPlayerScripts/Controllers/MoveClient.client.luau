@@ -59,7 +59,7 @@ local dashSpeed, dashTime, dashEven = Dash.Speed, Dash.Time, false -- a esquiva 
 local function dash(direction: Vector3?)
 	local root, hum = body()
 	local now = os.clock()
-	if not root or not hum or hum.SeatPart or root.Anchored or stunned() or now - dashAt < Dash.Cooldown or number("Stamina", 0) < Dash.Cost then
+	if not root or not hum or hum.SeatPart or player:GetAttribute("Mount") or root.Anchored or stunned() or now - dashAt < Dash.Cooldown or number("Stamina", 0) < Dash.Cost then
 		return
 	end
 	local flat = (direction or hum.MoveDirection) * Vector3.new(1, 0, 1)
@@ -101,7 +101,7 @@ local jumps, jumpAt = 0, -9
 local function airJump()
 	local root, hum = body()
 	local now = os.clock()
-	if not root or not hum or hum.SeatPart or root.Anchored or stunned() or hum.FloorMaterial ~= Enum.Material.Air then
+	if not root or not hum or hum.SeatPart or player:GetAttribute("Mount") or root.Anchored or stunned() or hum.FloorMaterial ~= Enum.Material.Air then
 		return
 	end
 	if jumps >= AirJump.Max or now - jumpAt < AirJump.Gap or number("Stamina", 0) < AirJump.Cost or number("FlyUntil", 0) > workspace:GetServerTimeNow() then
@@ -253,7 +253,7 @@ RunService.Heartbeat:Connect(function()
 		airborne = false
 		jumps = 0
 		local speed = -falling
-		if speed > MoveConfig.Landing.Speed and now - leftGroundAt > 0.35 and hum:GetState() ~= Enum.HumanoidStateType.Swimming then
+		if speed > MoveConfig.Landing.Speed and not player:GetAttribute("Mount") and now - leftGroundAt > 0.35 and hum:GetState() ~= Enum.HumanoidStateType.Swimming then
 			local power = math.clamp((speed - MoveConfig.Landing.Speed) / (MoveConfig.Landing.Heavy - MoveConfig.Landing.Speed), 0.15, 1)
 			Fx.land(Formas.floor(root.Position, root.Position.Y - 3), power)
 			CameraCine.shake(0.6 + 1.6 * power, 0.25 + 0.25 * power)

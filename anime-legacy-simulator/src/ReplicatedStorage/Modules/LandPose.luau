@@ -28,6 +28,8 @@ export type Act = {
 	slam: number?, -- 0 a 1: fica em pé e cai com as duas patas
 	fall: number?, -- 0 a 1: tomba de lado
 	sit: number?, -- 0 a 1: sentado (bicho manso parado)
+	fly: number?, -- 0 a 1: no ar, de asas abertas (dragão)
+	climb: number?, -- -1 a 1: descendo ou subindo
 	look: number?, -- para onde a cabeça vira (radianos)
 }
 
@@ -53,17 +55,26 @@ function LandPose.step(rig: SeaPose.Rig, cf: CFrame, dt: number, speed: number, 
 		rig.Effort += (pace - rig.Effort) * (1 - math.exp(-dt * 9)) -- aqui Effort é a velocidade na medida do bicho
 		rig.Clock += dt
 	end
+	local extra: Act = act or {}
+	local fly, climb = extra.fly or 0, extra.climb or 0
 	local run = ease((rig.Effort - gait.Gallop * 0.75) / (gait.Gallop * 0.5)) -- 0 = trote, 1 = galope
-	local go = ease(rig.Effort / 2.5)
+	local go = ease(rig.Effort / 2.5) * (1 - fly)
+	run *= 1 - fly
 	local swing = gait.Swing * (0.55 + 0.45 * math.min(1, rig.Effort / gait.Gallop) + 0.25 * run)
 	local stride = 4 * gait.Leg * math.sin(swing) * (1 + 0.55 * run) -- studs andados por ciclo (no galope há um instante no ar)
 	rig.Phase += dt * TAU * rig.Effort / stride
 	local phase, clock, turn = rig.Phase, rig.Clock, clamp(rig.Turn, -2.4, 2.4)
-	local extra: Act = act or {}
 	local strike, slam, fall, sit = extra.strike or -1, extra.slam or -1, extra.fall or 0, extra.sit or 0
 	local crouch = if strike >= 0 then hump(strike, 0, 0.4, 0.45, 0.62) else 0
 	local lunge = if strike >= 0 then hump(strike, 0.42, 0.62, 0.7, 1) else 0
 	local rear = if slam >= 0 then hump(slam, 0, 0.45, 0.8, 0.98) else 0
+
+	-- batida das asas: forte para subir, quase planando na descida e na velocidade
+	local effort = clamp(0.75 + 0.6 * climb - 0.012 * rig.Effort, 0.16, 1.25)
+	if fly > 0 then
+		rig.Stream += dt * (3.4 + 2.4 * effort)
+	end
+	local beat = sin(rig.Stream + 0.42 * sin(rig.Stream))
 
 	-- corpo
 	local breath = sin(clock * 2.1) * (1 - go)
@@ -81,6 +92,9 @@ function LandPose.step(rig: SeaPose.Rig, cf: CFrame, dt: number, speed: number, 
 	local sway = back * CFrame.new(0, (bob - 0.35 * crouch * gait.Leg / 5) * size, (0.7 * crouch - 1.5 * lunge) * size) * A(pitch, 0, turn * 0.05 * (1 + run) + go * (1 - run) * 0.02 * sin(phase))
 	if fall > 0 then
 		sway = CFrame.new(0, gait.Leg * 0.45 * size * sin(ease(fall) * math.pi / 2), 0) * A(0, 0, 1.5 * ease(fall)) * CFrame.new(0, -gait.Leg * 0.35 * size * ease(fall), 0) * sway
+	end
+	if fly > 0 then
+		sway *= CFrame.new(0, -0.55 * beat * effort * fly * size, 0) * A(0.03 * cos(rig.Stream) * effort * fly, 0, 0)
 	end
 	local body = cf * sway
 
@@ -101,6 +115,7 @@ function LandPose.step(rig: SeaPose.Rig, cf: CFrame, dt: number, speed: number, 
 				else
 					a += 0.26 * crouch - 0.34 * lunge - 0.95 * rear + 0.85 * sit
 				end
+				a += fly * (if front then -0.75 - 0.05 * sin(clock * 2 + (if side == "L" then 0 else 1)) else -0.95)
 				turnBy = A(a, 0, (if side == "L" then -1 else 1) * fall * 0.25)
 			else
 				local a = -(if front then 1.25 else 0.95) * lift
@@ -109,6 +124,7 @@ function LandPose.step(rig: SeaPose.Rig, cf: CFrame, dt: number, speed: number, 
 				else
 					a -= 0.5 * crouch + 0.1 * rear + 1.15 * sit
 				end
+				a += fly * (if front then -0.75 else 0.35)
 				turnBy = A(a, 0, 0)
 			end
 		elseif name == "Neck" then
@@ -116,6 +132,14 @@ function LandPose.step(rig: SeaPose.Rig, cf: CFrame, dt: number, speed: number, 
 		elseif name == "Head" then
 			local idle = (1 - go) * (0.22 * sin(clock * 0.43) + 0.12 * sin(clock * 0.91 + 1))
 			turnBy = A(0.03 * sin(clock * 1.3) - pitch * 0.3 + 0.12 * lunge - 0.3 * rear - 0.16 * sit, turn * 0.12 + idle * (1 - sit * 0.4) + (extra.look or 0) * 0.5, 0)
+		elseif name == "WingUL" or name == "WingUR" then -- fechada no chão, para trás e colada no corpo; no ar, bate inteira
+			local s = if name == "WingUL" then -1 else 1
+			local shut = 1 - fly
+			turnBy = A(0.1 * beat * effort * fly, -s * (0.85 * shut + 0.12 * fly), 0) * A(0, 0, s * ((-0.05 + 0.02 * sin(clock * 1.7)) * shut + (0.52 * beat * effort - 0.1) * fly))
+		elseif name == "WingDL" or name == "WingDR" then
+			local s = if name == "WingDL" then -1 else 1
+			local shut = 1 - fly
+			turnBy = A(0, -s * 1.75 * shut, 0) * A(0, 0, s * (-0.25 * shut + 0.5 * sin(rig.Stream - 0.95) * effort * fly))
 		elseif name == "Jaw" then
 			turnBy = A(0.07 - 0.04 * sin(clock * 2.1) - 0.1 * run - 0.6 * math.max(hump(strike, 0.1, 0.4, 0.55, 0.66), rear), 0, 0)
 		else
