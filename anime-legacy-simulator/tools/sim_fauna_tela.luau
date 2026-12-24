@@ -132,6 +132,38 @@ do
 	table.sort(speeds)
 	check(n >= 8 and speeds[#speeds] - speeds[1] > 3, "cada peixe nada por conta própria", string.format("em 3 s um andou %.0f studs e outro %.0f", speeds[1] or 0, speeds[#speeds] or 0))
 	check(swings == n, "a cauda de cada peixe bate de um lado para o outro", swings .. " de " .. n)
+	-- orcas e arraias-manta
+	camera.CFrame = CFrame.new(V(1700, WATER + 20, 900))
+	local high, blow, rays, deep, shallow, flap, loop = -99, 0, 0, 99, -99, { 9, -9 }, false
+	local pod = 0
+	for _ = 1, 900 do
+		SIM.frames(1, 0.07)
+		local near, orcas = nil, 0
+		for _, home in ipairs(workspace.SeaLife:GetChildren()) do
+			local body = home:FindFirstChild("Body")
+			if body and home.Name == "Orca" then
+				orcas += 1
+				near = near or body.Position
+				local mid = home.S3.Position -- meio do corpo, medido a partir da onda
+				high = math.max(high, mid.Y - WATER - require(RS.Modules.SeaWaves).height(mid.X, mid.Z, workspace:GetServerTimeNow()))
+				blow = math.min(blow, body.Position.Y - WATER)
+			elseif body and home.Name == "ArraiaManta" then
+				rays += 1
+				deep, shallow = math.min(deep, body.Position.Y - WATER), math.max(shallow, body.Position.Y - WATER)
+				local up = body.CFrame:ToObjectSpace(home.FinL4.CFrame).UpVector.X
+				flap = { math.min(flap[1], up), math.max(flap[2], up) }
+				loop = loop or body.CFrame.UpVector.Y < -0.8
+			end
+		end
+		pod = math.max(pod, orcas)
+		if near then
+			camera.CFrame = CFrame.new(near.X, WATER + 20, near.Z)
+		end
+	end
+	check(pod == 3 and high > 12 and blow > -20, "três orcas viajam juntas, saltam e não vão para o fundo", string.format("%d orcas, de %.0f a %.0f studs da superfície", pod, blow, high))
+	check(rays > 100 and shallow < -2 and deep > SeaConfig.Bed - WATER + 8, "as arraias-manta voam no meio da água", string.format("de %.0f a %.0f studs", deep, shallow))
+	check(flap[2] - flap[1] > 0.4 and loop, "as asas batem e a arraia dá a cambalhota", string.format("ponta da asa varia %.2f", flap[2] - flap[1]))
+	camera.CFrame = CFrame.new(spot)
 	-- recifes
 	local clear = workspace.Terrain.WaterTransparency
 	check(workspace:FindFirstChild("Reef") == nil, "de cima os corais não são desenhados")
@@ -171,6 +203,7 @@ do
 	shark:SetAttribute("EnemyId", "Tubarao")
 	shark:SetAttribute("Alive", true)
 	shark:SetAttribute("Bites", 0)
+	shark:SetAttribute("Skin", "TubaraoBranco")
 	SIM.frames(60, 0.05)
 	local function jaw()
 		for _, d in ipairs(workspace.SeaLife:GetDescendants()) do

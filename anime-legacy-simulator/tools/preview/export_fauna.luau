@@ -223,6 +223,37 @@ if PART == "bichos" then
 	SIM.frames(120, 0.1)
 	visit("Palhaco", "peixes", V(-13, -11, 13), 2, UNDER)
 	visit("Tartaruga", "tartaruga", V(-8, 6, -11), 4, OPEN, nil, "Body")
+	visit("ArraiaManta", "manta", V(-24, -13, -40), 2, UNDER, function(c)
+		return c.Y < WATER - 22
+	end, "Body")
+	do -- orca no alto do salto, vista de lado e com o sol nas costas da câmera
+		local star
+		for _ = 1, 4000 do
+			local c = center("Orca")
+			if c then
+				look(V(c.X + 40, WATER + 20, c.Z + 40), c)
+			end
+			SIM.frames(1, 0.04)
+			for _, home in ipairs(workspace.SeaLife:GetChildren()) do
+				if home.Name == "Orca" and home.S3.Position.Y > WATER + 14 + Waves.height(home.S3.Position.X, home.S3.Position.Z, workspace:GetServerTimeNow()) then
+					star = home.S3
+				end
+			end
+			if star then
+				break
+			end
+		end
+		if star then
+			local f = star.CFrame.RightVector * V(1, 0, 1)
+			local out = f.Unit * (if f:Dot(V(240, 0, 120)) > 0 then 1 else -1)
+			film("orca", 2, OPEN, function()
+				local at = star.Position
+				return V(at.X, WATER + 9, at.Z) + out * 40 + star.CFrame.LookVector * V(14, 0, 14), at - V(0, 6, 0)
+			end)
+		else
+			print("ERRO: nenhuma orca saltou")
+		end
+	end
 	visit("Polvo", "polvo", V(10, SeaConfig.Bed - WATER + 12, -27), 4, UNDER, nil, "Body")
 	visit("Baleia", "baleia", V(-62, 14, 40), 24, OPEN, function(c)
 		return c.Y > WATER + 16
@@ -297,6 +328,7 @@ if PART == "ataque" then
 	local shark = beast("Tubarao", CFrame.lookAt(spot, spot + V(-1, 0, 0.35)))
 	shark:SetAttribute("Bites", 0)
 	shark:SetAttribute("Chase", true)
+	shark:SetAttribute("Skin", "TubaraoBranco")
 	look(spot + V(-24, 9, 17), spot)
 	SIM.frames(12, 0.1)
 	shark:SetAttribute("Bites", 1)

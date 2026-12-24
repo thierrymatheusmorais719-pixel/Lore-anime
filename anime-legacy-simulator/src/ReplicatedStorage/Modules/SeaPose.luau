@@ -131,12 +131,16 @@ end
 
 --------------------------------------------------------------------------------
 -- NADO. Beat = batidas por segundo com esforço 0 e 1; Wave = quanto a cauda abre (radianos somados na coluna inteira);
+-- Vertical = bate a cauda para cima e para baixo (baleia e orca)
 -- Delay = atraso da onda da cabeça até a cauda; Head = quanto a cabeça balança; Lag = atraso da cauda nas curvas; Bank = inclina na curva
 --------------------------------------------------------------------------------
-type Style = { Beat: Vector2, Wave: Vector2, Delay: number, Head: number, Lag: number, Bank: number }
+type Style = { Beat: Vector2, Wave: Vector2, Delay: number, Head: number, Lag: number, Bank: number, Vertical: boolean? }
 local STYLE: { [string]: Style } = {
 	Tubarao = { Beat = Vector2.new(0.42, 1.15), Wave = Vector2.new(0.75, 1.5), Delay = 3.1, Head = 0.07, Lag = 0.75, Bank = 0.3 },
-	Baleia = { Beat = Vector2.new(0.2, 0.42), Wave = Vector2.new(0.35, 0.85), Delay = 2.4, Head = 0.03, Lag = 1.1, Bank = 0.5 },
+	TubaraoBranco = { Beat = Vector2.new(0.42, 1.15), Wave = Vector2.new(0.75, 1.5), Delay = 3.1, Head = 0.07, Lag = 0.75, Bank = 0.3 },
+	Baleia = { Beat = Vector2.new(0.2, 0.42), Wave = Vector2.new(0.35, 0.85), Delay = 2.4, Head = 0.03, Lag = 1.1, Bank = 0.5, Vertical = true },
+	Orca = { Beat = Vector2.new(0.35, 0.95), Wave = Vector2.new(0.4, 1.05), Delay = 2.3, Head = 0.04, Lag = 0.9, Bank = 0.55, Vertical = true },
+	ArraiaManta = { Beat = Vector2.new(0.2, 0.5), Wave = Vector2.new(0.25, 0.5), Delay = 2.2, Head = 0.02, Lag = 0.7, Bank = 0.8 },
 	Palhaco = { Beat = Vector2.new(1.1, 4.4), Wave = Vector2.new(0.45, 1.5), Delay = 2.7, Head = 0.11, Lag = 0.3, Bank = 0.12 },
 	Cirurgiao = { Beat = Vector2.new(0.9, 3.8), Wave = Vector2.new(0.4, 1.35), Delay = 2.4, Head = 0.08, Lag = 0.28, Bank = 0.12 },
 	Tartaruga = { Beat = Vector2.new(0.24, 0.6), Wave = Vector2.new(0, 0), Delay = 0, Head = 0, Lag = 0.5, Bank = 0.3 },
@@ -163,7 +167,7 @@ local function bend(rig: Rig, style: Style, link: Link): CFrame
 		local wave = sin(phase - u * style.Delay) * swing
 		local yaw = -clamp(rig.Turn * style.Lag, -0.95, 0.95) * (0.6 + 0.8 * u) / link.count
 		local pitch = -clamp(rig.Lift * style.Lag, -0.6, 0.6) * (0.6 + 0.8 * u) / link.count
-		if rig.Species == "Baleia" then -- baleia bate a cauda para cima e para baixo
+		if style.Vertical then -- baleia bate a cauda para cima e para baixo
 			return A(pitch + wave, yaw, 0)
 		end
 		return A(pitch, yaw + wave, 0)
@@ -188,7 +192,14 @@ local function bend(rig: Rig, style: Style, link: Link): CFrame
 				return A(0.42 * speed * wide, -side * (0.12 - 0.3 * speed * wide), side * (0.1 + 0.62 * beat * wide) - rig.Turn * 0.1)
 			end
 			return A(0.05 * cos(phase - link.index * 0.5), -side * 0.05, side * 0.27 * beat * wide)
-		elseif species == "Tubarao" then -- asas quase firmes: inclinam para virar e para subir
+		elseif species == "Orca" then -- remos largos: abrem e fecham devagar e viram o leme nas curvas
+			local beat = stroke(phase * 0.5)
+			return A(0.12 * cos(phase * 0.5) + side * clamp(rig.Turn * 0.2, -0.25, 0.25), -side * (0.12 + 0.1 * beat), side * 0.16 * beat)
+		elseif species == "ArraiaManta" then -- voo: a batida nasce no ombro e corre até a ponta da asa
+			local beat = stroke(phase - (link.index - 1) * 0.62)
+			local wide = 0.55 + 0.6 * effort
+			return A(0.05 * cos(phase - link.index * 0.62) * wide, 0, side * ((0.13 + 0.05 * link.index) * beat * wide - 0.03) - rig.Turn * 0.05)
+		elseif species == "Tubarao" or species == "TubaraoBranco" then -- asas quase firmes: inclinam para virar e para subir
 			return A(clamp(rig.Lift * 0.35, -0.25, 0.25) + side * clamp(rig.Turn * 0.12, -0.2, 0.2), 0, side * (0.05 * sin(phase * 0.5 + 1) - 0.04) + clamp(rig.Turn * 0.12, -0.16, 0.16))
 		end
 		-- peixinhos remam com as nadadeiras do lado, mais ainda quando estão devagar
@@ -248,12 +259,14 @@ function SeaPose.swim(rig: Rig, cf: CFrame, dt: number, effort: number)
 	end
 	local head = style.Head * (0.5 + rig.Effort) -- a cabeça vai para o lado contrário da cauda
 	local body = cf
-	if rig.Species == "Baleia" then
+	if style.Vertical then
 		body *= A(-sin(rig.Phase + 0.6) * head, 0, clamp(rig.Turn * style.Bank, -0.4, 0.4))
 	else
 		body *= A(0, -sin(rig.Phase + 0.6) * head, clamp(rig.Turn * style.Bank, -0.5, 0.5))
 	end
-	if rig.Species == "Tartaruga" then -- o corpo sobe um pouco a cada puxada
+	if rig.Species == "ArraiaManta" then -- o corpo sobe quando as asas descem
+		body *= CFrame.new(0, -0.55 * rig.Size * sin(rig.Phase - 0.3) * (0.4 + rig.Effort), 0)
+	elseif rig.Species == "Tartaruga" then -- o corpo sobe um pouco a cada puxada
 		body *= CFrame.new(0, -0.22 * rig.Size * cos(rig.Phase) * rig.Effort, 0) * A(0.05 * sin(rig.Phase) * rig.Effort, 0, 0)
 	end
 	for i, link in ipairs(rig.Links) do

@@ -25,6 +25,8 @@ SeaLifeConfig.Animals = {
 	Cirurgiao = { Name = "Peixe-cirurgião", Size = 1.6, Count = 1, Group = 8, Speed = 8, Coast = 80, Near = 35, Far = 170 },
 	Tartaruga = { Name = "Tartaruga-verde", Size = 1.1, Count = 2, Group = 1, Speed = 5, Coast = 25, Near = 50, Far = 220 },
 	Polvo = { Name = "Polvo", Size = 1.05, Count = 2, Group = 1, Speed = 2.5, Coast = 95, Near = 60, Far = 200 },
+	Orca = { Name = "Orca", Size = 0.85, Count = 1, Group = 3, Speed = 19, Coast = 170, Near = 110, Far = 330 },
+	ArraiaManta = { Name = "Arraia-manta", Size = 0.95, Count = 1, Group = 2, Speed = 10, Coast = 130, Near = 60, Far = 230 },
 	Baleia = { Name = "Baleia-jubarte", Size = 1.35, Count = 1, Group = 1, Speed = 16, Coast = 260, Near = 170, Far = 420 },
 } :: { [string]: Animal }
 -- recifes no fundo de areia: cada jogador monta os seus em volta da câmera, sempre nos mesmos lugares
@@ -49,6 +51,7 @@ SeaLifeConfig.Forget = 1.5 -- o animal some quando fica a mais de Far * Forget d
 -- tubarões: inimigos de verdade (o servidor manda); nadam em volta de um ponto e perseguem quem estiver nadando
 SeaLifeConfig.Shark = {
 	Size = 0.85,
+	Skins = { "TubaraoBranco", "Tubarao" }, -- malhas de SeaMeshes; os pontos de ronda se alternam entre elas
 	Patrol = 70, -- raio da ronda
 	PatrolSpeed = 15,
 	ChaseSpeed = 25, -- mais rápido que nadar; mais lento que barco

@@ -273,6 +273,16 @@ do
 	check(onBeach and coast > 20 and not onBeach.DriverSeat.Occupant, "na praia: aparece na água, fora da areia", coast and string.format("%.0f studs da costa", coast))
 end
 
+do
+	local looks = {}
+	for _, m in ipairs(workspace.Enemies:GetChildren()) do
+		if m:GetAttribute("EnemyId") == "Tubarao" then
+			local skin = tostring(m:GetAttribute("Skin"))
+			looks[skin] = (looks[skin] or 0) + 1
+		end
+	end
+	check((looks.TubaraoBranco or 0) >= 6 and (looks.Tubarao or 0) >= 6, "metade dos tubarões usa o modelo novo, metade o antigo", string.format("%d e %d", looks.TubaraoBranco or 0, looks.Tubarao or 0))
+end
 print(string.format("RESULTADO FAUNA: %d OK, %d FALHAS, %d erros de script", ok, bad, #SIM.errors))
 for _, e in ipairs(SIM.errors) do
 	print("ERRO: " .. e)

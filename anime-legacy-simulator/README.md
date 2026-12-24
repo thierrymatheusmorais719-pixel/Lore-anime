@@ -88,7 +88,7 @@ ReplicatedStorage
 │   ├── SeaWaves                 (ModuleScript — a conta das ondas: tamanho, direção e calmaria perto da costa)
 │   ├── SeaLifeConfig            (ModuleScript — animais, tubarões e Kraken: tamanho, quantidade, lugares e golpes)
 │   ├── SeaMesh                  (ModuleScript — lê as malhas pintadas dos animais)
-│   ├── SeaMeshes                (Folder — as malhas: Kraken1, Kraken2, Tubarao1, Tubarao2, Polvo1, Polvo2, Baleia1, Baleia2, Tartaruga1 a Tartaruga4, Palhaco1, Cirurgiao1, Corais1, Corais2, Maos1, Maos2, Colosso1 a Colosso9)
+│   ├── SeaMeshes                (Folder — as malhas: Kraken1, Kraken2, Tubarao1, Tubarao2, Polvo1, Polvo2, Baleia1, Baleia2, Tartaruga1 a Tartaruga4, Palhaco1, Cirurgiao1, Orca1, ArraiaManta1, TubaraoBranco1, TubaraoBranco2, Corais1, Corais2, Maos1, Maos2, Colosso1 a Colosso9)
 │   ├── SeaPose                  (ModuleScript — o nado de cada bicho e os tentáculos)
 │   ├── SeaSplash                (ModuleScript — água espirrada)
 │   ├── HudWindows               (ModuleScript — janelas da tela: só uma aberta por vez)
@@ -491,10 +491,19 @@ calma. Todos os jogadores veem a mesma onda no mesmo lugar, e o barco acompanha 
 |---|---|---|
 | ![](preview/84_tartaruga.png) | ![](preview/85_polvo.png) | ![](preview/86_baleia.png) |
 
+| Orca | Tubarão-branco (no bote) | Arraia-manta |
+|---|---|---|
+| ![](preview/88_orca.png) | ![](preview/82_tubarao.png) | ![](preview/89_arraia_manta.png) |
+
+![Orca, tubarão-branco e arraia-manta de perto, no Blender](preview/90_animais_facetados.png)
+
 ![Os seis modelos de perto, no Blender](preview/89_animais_detalhe.png)
 
-- Peixes, tartaruga, polvo e baleia são mansos. Cada jogador vê os seus, em volta da câmera.
-- Cada animal é uma malha pintada: de 5 a 8 mil triângulos nos peixes e de 20 a 41 mil nos grandes.
+- **Orcas:** três viajam juntas, respiram em arcos com a barbatana de fora e cada uma salta a cada 36 segundos.
+- **Arraias-manta:** duas voam entre 23 e 39 studs de fundura e dão uma cambalhota a cada 28 segundos.
+- **Tubarão-branco:** é o mesmo inimigo, com outra aparência. Sete dos 14 pontos de ronda usam este modelo e sete usam o antigo (`SeaLifeConfig.Shark.Skins`).
+- Peixes, tartaruga, polvo, orcas, arraias e baleia são mansos. Cada jogador vê os seus, em volta da câmera.
+- Cada animal é uma malha pintada: de 5 a 8 mil triângulos nos peixes e de 20 a 41 mil nos grandes. Os três facetados são leves: 2,8 mil na orca, 2,5 mil na arraia e 5,8 mil no tubarão-branco.
 - O tubarão tem mandíbula própria, com dentes e língua: fica entreaberta e abre toda na mordida.
 - **Tubarão** (3.000 de vida): ronda 14 pontos do mar e persegue quem estiver **nadando**. Não ataca quem está no barco.
 - **Peixes e polvos ficam embaixo da água:** os cardumes nadam entre a areia e a superfície e o polvo anda no fundo.
@@ -836,7 +845,7 @@ Ferramentas em [`tools/`](tools):
 - `python3 tools/run_sim.py <luau> tools/sim_fauna_tela.luau`: o que o cliente desenha: Kraken, animais e menu Barcos.
 - `python3 tools/run_sim.py <luau> tools/sim_vento.luau`: velas com física, nuvens de cada tempo e o tombo da baleia.
 - `python3 tools/run_sim.py <luau> tools/sim_missoes.luau`: NPCs em todas as ilhas, aceitar, contar, pagar, pedidos inválidos e a tela.
-- `tools/fauna/kraken.py`, `bichos.py`, `corais.py`, `maos.py` e `colosso.py`: esculpem os animais, os corais, as mãos e o colosso no Blender e escrevem `Modules/SeaMeshes`.
+- `tools/fauna/kraken.py`, `bichos.py`, `facetados.py`, `corais.py`, `maos.py` e `colosso.py`: esculpem os animais, os corais, as mãos e o colosso no Blender e escrevem `Modules/SeaMeshes`.
 - `CENA=cidade`, `mar`, `ondas`, `tempestade`, `bandido` ou `fauna` antes do comando abaixo exporta só aquela cena.
 - `REUSAR=1` antes do comando abaixo tira fotos sem exportar as cenas de novo.
 - `python3 tools/preview/make_preview.py <luau> <node_modules>`: gera as imagens de `preview/`. Precisa de

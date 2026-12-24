@@ -92,6 +92,8 @@ const shots = [
   ['81_kraken_golpe', 'kraken_golpe', 'fov=60&shadow=190&fogn=500&fogf=2600', null],
   ['82_tubarao', 'tubarao', 'fov=50&shadow=60&fogn=500&fogf=2600', null],
   ['83_peixes', 'peixes', 'fov=50&shadow=60&fogn=500&fogf=2600', null],
+  ['88_orca', 'orca', 'fov=50&shadow=90&fogn=500&fogf=2600', null],
+  ['89_arraia_manta', 'manta', 'fov=55&shadow=60&fogn=60&fogf=420', null],
   ['84_tartaruga', 'tartaruga', 'fov=50&shadow=60&fogn=500&fogf=2600', null],
   ['85_polvo', 'polvo', 'fov=50&shadow=60&fogn=500&fogf=2600', null],
   ['86_baleia', 'baleia', 'fov=55&shadow=90&fogn=500&fogf=2600', null],

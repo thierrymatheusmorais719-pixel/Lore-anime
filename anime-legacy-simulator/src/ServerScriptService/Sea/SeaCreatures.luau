@@ -87,6 +87,12 @@ function SeaCreatures.create(config: GameConfig.Enemy, at: Vector3): Model
 		body.CanQuery = false
 		body.Parent = model
 		model:SetAttribute("Risen", 0) -- hora do servidor em que começou a subir; 0 = no fundo
+	else
+		for i, home in ipairs(Shark.Homes) do -- cada ponto de ronda tem sempre a mesma aparência
+			if ((home - at) * FLAT).Magnitude < 1 then
+				model:SetAttribute("Skin", Shark.Skins[(i - 1) % #Shark.Skins + 1])
+			end
+		end
 	end
 	local now = os.clock()
 	brains[model] = { yaw = math.random() * 6.28, orbit = math.random() * 6.28, nextBite = 0, last = now, shores = SeaTerrain.shoresNear(at.X, at.Z, Shark.Leash + 100),
