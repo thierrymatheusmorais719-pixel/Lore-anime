@@ -5,7 +5,7 @@
 
 local Vfx = require(script.Parent:WaitForChild("Vfx"))
 local Formas = require(script.Parent:WaitForChild("VfxFormas"))
-local VfxExplosao = require(script.Parent:WaitForChild("VfxExplosao"))
+local VfxImpacto = require(script.Parent:WaitForChild("VfxImpacto"))
 local SeaMesh = require(script.Parent:WaitForChild("SeaMesh"))
 local kit = Vfx.kit
 local TEX = kit.TEX
@@ -161,18 +161,6 @@ local function rock(from: Vector3, ground: Vector3, size: number, time: number)
 	end)
 end
 
--- o impacto: explosão esculpida (VfxExplosao), cratera, cacos e brasas. `power` 1 = Meteoro, 1.4 = segundo dos gêmeos
-local function crash(ground: Vector3, radius: number, power: number)
-	local center = ground + V(0, 4, 0)
-	VfxExplosao.play(ground, radius, power)
-	Formas.crater(ground, radius * 0.7, LAVA, 6)
-	chunks(ground, radius, math.floor(22 * power), 62, 3)
-	kit.debris(ground, radius * 0.7, 36, 66, 1.8)
-	kit.sparks(center, GOLD, 120, radius * 5)
-	kit.embers(center, AMBER, 110, 66, 12)
-	kit.scorch(ground, radius * 1.2, 6)
-end
-
 -- olhos se abrindo: um sopro vermelho sai do corpo
 function VfxArtes.eyeOpen(pos: Vector3)
 	if not kit.visible(pos) then
@@ -201,29 +189,13 @@ local function openSky(at: Vector3, face: CFrame, size: number)
 	smoke(at, size * 1.6, size * 1.1, 10, 1.8, SMOKE)
 end
 
--- METEORO CELESTIAL (X): `fall` = segundos da invocação ao impacto
-function VfxArtes.meteor(hit: Vector3, dir: Vector3, radius: number, charge: number, fall: number)
-	if not kit.visible(hit) then
-		return
-	end
-	local ground = Formas.floor(hit, hit.Y + kit.GROUND.Y)
-	kit.sigil(ground, AMBER, GOLD, radius, fall)
-	local from = ground - flatOf(dir) * 95 + V(0, 190, 0)
-	task.delay(charge * 0.35, function()
-		openSky(from, CFrame.lookAt(from, ground), 26)
-		rock(from, ground, radius * 0.46, fall - charge * 0.35)
-	end)
-	task.delay(fall, function()
-		crash(ground, radius, 1)
-	end)
-end
-
 -- CÉUS GÊMEOS (3): o segundo é maior e cai em cima do primeiro
 function VfxArtes.twins(hit: Vector3, dir: Vector3, radius: number, charge: number, fall: number, gap: number)
 	if not kit.visible(hit) then
 		return
 	end
 	local ground = Formas.floor(hit, hit.Y + kit.GROUND.Y)
+	local soil = VfxImpacto.soil(ground)
 	kit.sigil(ground, INDIGO, GOLD, radius * 1.2, charge + fall + gap)
 	local side = V(-dir.Z, 0, dir.X)
 	for n = 1, 2 do
@@ -232,14 +204,7 @@ function VfxArtes.twins(hit: Vector3, dir: Vector3, radius: number, charge: numb
 			openSky(from, CFrame.lookAt(from, ground), 26 + n * 8)
 			rock(from, ground + V(0, (n - 1) * 4, 0), radius * (0.34 + n * 0.1), fall)
 			task.wait(fall)
-			crash(ground, radius * (if n == 1 then 0.8 else 1.1), if n == 1 then 0.9 else 1.35)
-			if n == 2 then
-				for i = 1, 8 do
-					local a = i / 8 * TAU
-					local h = rand(26, 44)
-					kit.tongue(ground + V(math.cos(a), 0, math.sin(a)) * radius * 0.5, h, V(math.cos(a), 0, math.sin(a)) * h * 0.2, LAVA, GOLD, h * 0.28, 1.6)
-				end
-			end
+			VfxImpacto.play(ground, radius * (if n == 1 then 0.8 else 1.1), soil, false) -- buraco e lajes: CraterClient
 		end)
 	end
 end

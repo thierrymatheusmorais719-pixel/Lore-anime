@@ -578,7 +578,14 @@ local function exportScene(name, as)
 		table.concat(SIM.exportFx({ workspace:FindFirstChild("LocalFx") or Instance.new("Folder"), showcase and Instance.new("Folder") or char }), ","), table.concat(moods, ",")))
 end
 
-DRESS(workspace.Islands) -- copas de folhas (o mesmo que o FoliageClient faz aos poucos)
+local dressed = false
+task.spawn(function()
+	DRESS(workspace.Islands) -- copas de folhas (o mesmo que o FoliageClient faz aos poucos)
+	dressed = true
+end)
+while not dressed do
+	SIM.run(0.1)
+end
 -- 0) NPC de missão da Vila: a conversa aberta e, depois, a missão aceita no canto da tela
 do
 	local QuestConfig = require(RS.Modules.QuestConfig)

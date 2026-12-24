@@ -29,7 +29,7 @@ function Grama.tile(ix: number, iz: number, eyeY: number, params: RaycastParams)
 	local x = (ix + 0.5 + (luck(ix, iz, 1) - 0.5) * 0.5) * Grama.Cell
 	local z = (iz + 0.5 + (luck(ix, iz, 2) - 0.5) * 0.5) * Grama.Cell
 	local hit = workspace:Raycast(Vector3.new(x, eyeY + 45, z), Vector3.new(0, -150, 0), params)
-	if not hit or not GRASSY[hit.Material] or hit.Normal.Y < 0.72 or hit.Position.Y < SeaConfig.Water + 1 then
+	if not hit or not GRASSY[hit.Material] or hit.Normal.Y < 0.58 or hit.Position.Y < SeaConfig.Water + 1 then
 		return nil
 	end
 	local color: Color3
@@ -66,9 +66,6 @@ function Grama.make(tile: Tile, parent: Instance): (BasePart, CFrame)
 	p.Name = "Grama"
 	p.Color = tile.color
 	p.CastShadow = false
-	if p:IsA("MeshPart") then
-		p.DoubleSided = true
-	end
 	p.CFrame = tile.frame * offset
 	return p, offset
 end

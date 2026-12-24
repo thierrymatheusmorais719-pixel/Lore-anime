@@ -140,6 +140,7 @@ function Village.cottage(parent: Instance, cf: CFrame, w: number, d: number, wal
 	block(m, "DoorStep", V(5, 0.7, 2.4), cf * CF(0, 0.4, -b - 1.7), STONE, M.Slate)
 	wedge(m, "DoorRoof", V(6.4, 1.6, 3.2), cf * CF(0, 9.8, -b - 1.5), shade(roof, 0.08), M.ClayRoofTiles)
 	lantern(m, (cf * CF(2.7, 7.6, -b - 1.4)).Position, 1.3)
+	Kit.enlarge(m, cf, Kit.HouseScale)
 	return m
 end
 

@@ -255,17 +255,18 @@ for index, island in ipairs(GameConfig.Islands) do
 			Kit.house(deco, facing(hx, hz, hx * 0.35, 0), { w = h[3] :: number, d = h[4] :: number, floors = h[5] :: number, wall = rgb(246, 234, 210), roof = h[6] :: Color3,
 				trim = rgb(236, 226, 206), cloth = h[6] :: Color3 })
 			local door = facing(hx, hz, hx * 0.35, 0)
-			local step = door * CF(0, 0, -(h[4] :: number) / 2 - 8) - center
+			local grow = Kit.HouseScale
+			local step = door * CF(0, 0, (-(h[4] :: number) / 2 - 8) * grow) - center
 			trailTo(math.clamp(hx + 14, -66, 20), step.X, step.Z)
-			Props.houseCorner(deco, door * CF((h[3] :: number) / 2 + 3.4, 0, -2) * CFrame.Angles(0, math.rad(-90), 0), leaf, pinks[2])
+			Props.houseCorner(deco, door * CF(((h[3] :: number) / 2 + 1) * grow + 3.6, 0, -2) * CFrame.Angles(0, math.rad(-90), 0), leaf, pinks[2])
 			for side = -1, 1, 2 do
-				Props.pot(deco, (door * CF(side * 4.6, 0, -(h[4] :: number) / 2 - 6.4)).Position, 0.9, rgb(96, 118, 160), leaf, pinks[1])
+				Props.pot(deco, (door * CF(side * 4.6 * grow, 0, (-(h[4] :: number) / 2 - 6.4) * grow)).Position, 0.9, rgb(96, 118, 160), leaf, pinks[1])
 			end
-			reserve(hx, hz, 17)
+			reserve(hx, hz, 22)
 		end
 		-- dojo
 		Kit.house(deco, facing(8, 88, 0, 0), { w = 32, d = 18, floors = 2, wall = rgb(250, 240, 220), roof = rgb(58, 62, 84), trim = rgb(222, 180, 84), cloth = rgb(150, 40, 44) })
-		reserve(8, 88, 24)
+		reserve(8, 88, 31)
 		for side = -1, 1, 2 do
 			Kit.banner(deco, facing(8 + side * 20, 70, 8 + side * 20, 0), rgb(176, 44, 46), rgb(250, 236, 200))
 			reserve(8 + side * 20, 70, 4)

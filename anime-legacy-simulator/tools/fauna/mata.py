@@ -62,10 +62,12 @@ def grass(seed, blades, tall, spread=5., lean=.5, wide=.13):
         o = V(math.cos(t), math.sin(t), 0); s = V(-o[1], o[0], 0) * wide * r.uniform(.75, 1.3); c = lean * r.uniform(.3, 1.5) * h; j = len(m.P); g = ("a", "b", "c")[r.integers(3)]
         for v in (root - s, root + s, root + o * c * .22 + V(0, 0, h * .55) + s * .85, root + o * c * .22 + V(0, 0, h * .55) - s * .85, root + o * c + V(0, 0, h)):
             n = V(0, 0, 1.) + o * .25; m.P.append(V(*v)); m.N.append(n / np.linalg.norm(n))
-        for q in ((0, 1, 2), (0, 2, 3), (3, 2, 4)): m.T.append(tuple(j + x for x in q)); m.G.append(g)
+        for back in (0, 5): # frente e verso com a mesma normal: nenhum lado fica preto
+            if back: m.P += m.P[j:j + 5]; m.N += m.N[j:j + 5]
+            for q in ((0, 1, 2), (0, 2, 3), (3, 2, 4)): m.T.append(tuple(j + back + x for x in (q[::-1] if back else q))); m.G.append(g)
     return m
 GRASS = {"a": (196, 200, 178), "b": (222, 226, 196), "c": (246, 244, 208)}
-def blade(tall): return lambda p, n, g: .42 + .62 * min(1, max(0, p[2]) / tall)
+def blade(tall): return lambda p, n, g: .64 + .4 * min(1, max(0, p[2]) / tall)
 WOOD = {"base": (232, 226, 218)}
 
 if __name__ == "__main__":
@@ -75,7 +77,7 @@ if __name__ == "__main__":
                        ("Tronco3", dict(seed=23, height=9.2, r=1.06, tris=1700, roots=6, bend=.7, plates=7, branches=oak(2.3))), ("TroncoPinho", dict(seed=31, height=15, r=.82, tris=1000, roots=4, bend=.12, plates=8, top=.2, flare=1.25, branches=[(3.2 + i * .55, i * 2.4, -.15, 1.5, .11) for i in range(3)]))):
         m, info = trunk(**args); items.append((name, m, WOOD, tint(info)))
     m, info = giant(); items.append(("TroncoAnciao", m, WOOD, tint(info)))
-    items += [("Capim1", grass(5, 120, 1.25), GRASS, blade(1.25)), ("Capim2", grass(6, 105, 1.5, lean=.7), GRASS, blade(1.5)), ("CapimAlto", grass(7, 60, 3.4, 2.6, .55, .17), GRASS, blade(3.4))]
+    items += [("Capim1", grass(5, 100, 1.25), GRASS, blade(1.25)), ("Capim2", grass(6, 90, 1.5, lean=.7), GRASS, blade(1.5)), ("CapimAlto", grass(7, 60, 3.4, 2.6, .55, .17), GRASS, blade(3.4))]
     export("Mata", items, sys.argv[1], "Modelo original do jogo")
     if len(sys.argv) > 2:
         put = []; paint = {"Tr": {"base": (124, 92, 66)}, "Ca": {"a": (74, 112, 40), "b": (92, 134, 48), "c": (126, 164, 66)}}

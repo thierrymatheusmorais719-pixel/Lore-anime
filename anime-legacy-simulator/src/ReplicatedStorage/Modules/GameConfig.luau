@@ -322,7 +322,7 @@ GameConfig.Powers = {
 		Projectile = { Charge = 1.3, Speed = 170, Hold = true },
 		Techniques = {
 			{ Id = "Estrela", Name = "Tengai Shinsen", Label = "Meteoro", Key = Enum.KeyCode.X, Kind = "Repel", Color = Color3.fromRGB(235, 90, 30), Cooldown = 16,
-				DamageMultiplier = 30, Radius = 38, Range = 90, Speed = 90, Charge = 1.5, Signs = 1.9, Fall = 6.5, Push = 26, Duration = 0, TickInterval = 0 },
+				DamageMultiplier = 30, Radius = 60, Range = 90, Speed = 90, Charge = 1.5, Signs = 1.9, Fall = 6.5, Push = 26, Duration = 0, TickInterval = 0 },
 			{ Id = "Colosso", Name = "Sussanô Perfeito", Label = "Sussanô", Key = Enum.KeyCode.G, Kind = "Titan", Color = Color3.fromRGB(62, 104, 246), Cooldown = 90, -- clique = corte de espada
 				DamageMultiplier = 13, Radius = 48, Range = 0, Speed = 1.05, Charge = 1.25, Sign = "Selo", Push = 9, Duration = 40, TickInterval = 0.55 },
 			-- artes: teclas 1 a 7 (barra pequena no pé da tela)
@@ -331,7 +331,7 @@ GameConfig.Powers = {
 			{ Id = "Mare", Name = "Katon: Gouka Meshitsu", Label = "Meshitsu", Key = Enum.KeyCode.Two, Kind = "Wave", Color = Color3.fromRGB(214, 52, 20), Cooldown = 18,
 				DamageMultiplier = 20, Radius = 70, Range = 140, Speed = 75, Charge = 0.9, Push = 8, Duration = 3, TickInterval = 0.5 },
 			{ Id = "Queda", Name = "Tengai Shinsen: Gêmeos", Label = "Gêmeos", Key = Enum.KeyCode.Three, Kind = "Twin", Color = Color3.fromRGB(168, 70, 40), Cooldown = 45,
-				DamageMultiplier = 40, Radius = 46, Range = 95, Speed = 2, Charge = 1.2, Sign = "Selo", Push = 30, Duration = 0, TickInterval = 1.5 },
+				DamageMultiplier = 40, Radius = 56, Range = 95, Speed = 2, Charge = 1.2, Sign = "Selo", Push = 30, Duration = 0, TickInterval = 1.5 },
 			{ Id = "Espelho", Name = "Utchira Gaeshi", Label = "Gaeshi", Key = Enum.KeyCode.Four, Kind = "Counter", Color = Color3.fromRGB(70, 150, 240), Cooldown = 14,
 				DamageMultiplier = 11, Radius = 30, Range = 0, Speed = 0, Charge = 0, Push = 26, Duration = 1.4, TickInterval = 0 },
 			{ Id = "Sombras", Name = "Limbo: Hengokku", Label = "Limbo", Key = Enum.KeyCode.Five, Kind = "Shades", Color = Color3.fromRGB(66, 58, 140), Cooldown = 40,

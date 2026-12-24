@@ -10,7 +10,7 @@ local shapes = require(modules.VfxFormas)
 local meshes = require(modules.SeaMesh)
 local moves = require(modules.HeroMoves)
 local cine = require(modules.CameraCine)
-local explosao = require(modules.VfxExplosao)
+local impacto = require(modules.VfxImpacto)
 local audio = require(modules.AudioConfig)
 local mixer = require(modules.Audio)
 local graphics = require(modules.Graphics)
@@ -60,8 +60,9 @@ local function direct(user, origin, ground, dir, start, predict, chain)
 		return nil
 	end
 	local side = dir:Cross(Y)
+	local wide = 1.42 -- as posições foram medidas para um golpe de 42 studs
 	local function at(s, y, z)
-		return ground + side * s + Y * y + dir * z
+		return ground + side * s * wide + Y * y * wide + dir * z * wide
 	end
 	local shots = {}
 	local function shot(t, eye, look, fov, roll, cut)
@@ -267,40 +268,6 @@ local function fireball(g, dir, r, low, ttl)
 	end
 	return update
 end
-local function scatter(g, r, low)
-	local pieces = {}
-	for j = 1, low and 4 or 11 do
-		local ray = radial(j * 2.39996)
-		local sz = 1.65 + j % 4 * 0.81
-		local pos = g + ray * r * 0.26 + Y * 2
-		local p = k.solid(Enum.PartType.Block, Enum.Material.Slate, R(61, 43, 41), V(sz, sz * 0.71, sz * 1.29), C(pos), 2.7)
-		local e = k.emitter(
-			k.at(p),
-			k.TEX.energy,
-			fire,
-			{ Rate = low and 4 or 10, Lifetime = NumberRange.new(0.22, 0.43), Size = seq(0, sz * 1.5, 1, 0), Speed = NumberRange.new(1, 5), Color = k.cooling(gold, red), LightEmission = 0.7 }
-		)
-		table.insert(pieces, { p, e, pos, ray * (31 + j % 5 * 8) + Y * (58 + j % 5 * 12) })
-	end
-	task.spawn(function()
-		local start = os.clock()
-		while #pieces > 0 do
-			local t = os.clock() - start
-			for i = #pieces, 1, -1 do
-				local a = pieces[i]
-				local pos = a[3] + a[4] * t - Y * (52 * t * t)
-				if pos.Y < g.Y or t > 2.2 or not a[1].Parent then
-					a[2].Enabled = false
-					a[1].Transparency = 1
-					table.remove(pieces, i)
-				else
-					a[1].CFrame = C(pos) * A(t * 6, t * 2 + i, t * 4)
-				end
-			end
-			task.wait()
-		end
-	end)
-end
 local function waveLeaves(g, r)
 	local params = OverlapParams.new()
 	params.MaxParts = 420
@@ -347,29 +314,12 @@ local function waveLeaves(g, r)
 		end
 	end)
 end
-local function blast(g, r, low)
-	local q = g + Y * 3
-	explosao.play(g, r, 1, low)
-	k.sparks(q, gold, low and 20 or 64, 142)
-	k.embers(q, fire, low and 12 or 44, 56, 14)
-	shapes.crater(g, r * 0.75, fire, 6)
-	k.scorch(g, r * 0.91, 6)
-	k.cracks(g, r * 0.93, gold, low and 5 or 12, 4.5)
-	local magma = disk(g + Y * 0.13, r * 0.48, 0.12, red, 0.32, 5.3)
-	magma.Material = Enum.Material.Neon
-	k.tween(magma, 5, { Color = ash, Transparency = 1 })
-	scatter(g, r, low)
+-- a batida: chão em pedaços e poeira, sem fogo. O buraco, as lajes e a brasa no fundo vêm do CraterClient
+local function blast(g, r, low, soil)
+	impacto.play(g, r, soil, low)
 	if not low then
 		waveLeaves(g, r)
-		k.fireRing(g, r * 0.65, 10, 27, red, gold, 0.94)
 	end
-	task.delay(0.12, function() -- labaredas que escapam por baixo da bola de fogo
-		local count = low and 4 or 10
-		for i = 1, count do
-			local a = tau * i / count
-			k.tongue(g + radial(a) * r * 0.55, 34 + i % 4 * 6, radial(a) * 26, red, gold, 9, 0.9)
-		end
-	end)
 end
 -- Amostras de efeitos já configuradas no jogo. Cada voz pertence só a esta habilidade.
 local function sound(host, id, vol, speed, looped, bus)
@@ -407,11 +357,13 @@ local function boom(host, gain)
 	end)
 end
 -- chain: a cena dos sinais de mão está na tela e emenda nesta
-function VfxZenite.play(who, origin, delta, start, chain)
+function VfxZenite.play(who, origin, delta, start, chain, radius)
 	local mine = who == me
 	local dir = delta.Magnitude > 0.01 and delta.Unit or V(0, 0, -1)
 	local g = shapes.floor(origin + delta, origin.Y + k.GROUND.Y)
-	local r = 38
+	local r = radius or 60
+	local big = r * 0.8 -- raio do meteoro
+	local soil = impacto.soil(g) -- antes do buraco abrir
 	local eye = workspace.CurrentCamera
 	if not eye then
 		return
@@ -434,8 +386,8 @@ function VfxZenite.play(who, origin, delta, start, chain)
 	task.delay(FINISH, function()
 		active = math.max(0, active - 1)
 	end)
-	local top = g - dir * 69 + Y * 226
-	local final = g + Y * 21
+	local top = g - dir * 95 + Y * 300
+	local final = g + Y * big * 0.72
 	local function predict(t)
 		return top:Lerp(final, path(t))
 	end
@@ -480,7 +432,7 @@ function VfxZenite.play(who, origin, delta, start, chain)
 	local clouds = {}
 	for i = 1, if low then 5 else 10 do
 		local a = i * tau / (if low then 5 else 10)
-		local point = top + radial(a) * 58 - Y * (32 + math.sin(a * 3) * 8)
+		local point = top + radial(a) * (big + 40) - Y * (32 + math.sin(a * 3) * 8)
 		local h = k.anchor(C(point), ttl + 1.3)
 		local fog = k.emitter(
 			k.at(h),
@@ -490,7 +442,7 @@ function VfxZenite.play(who, origin, delta, start, chain)
 				Rate = 0,
 				Speed = NumberRange.new(0),
 				Lifetime = NumberRange.new(3.7, 4.7),
-				Size = seq(0, 38, 0.2, 89, 1, 123),
+				Size = seq(0, 60, 0.2, 130, 1, 175),
 				Transparency = seq(0, 1, 0.19, 0.28, 0.65, 0.47, 1, 1),
 				LockedToPart = true,
 				RotSpeed = NumberRange.new(-12, 12),
@@ -502,7 +454,7 @@ function VfxZenite.play(who, origin, delta, start, chain)
 		clouds[i] = { h, point, radial(a) }
 	end
 	task.spawn(function()
-		local ok, result = pcall(fireball, top, (final - top).Unit, 25, low, ttl)
+		local ok, result = pcall(fireball, top, (final - top).Unit, big, low, ttl)
 		if ok then
 			update = result
 			if workspace:GetServerTimeNow() - start >= FALL then
@@ -576,7 +528,7 @@ function VfxZenite.play(who, origin, delta, start, chain)
 			end
 			local split = smooth((t - 1.83) / 0.87)
 			for _, c in clouds do
-				c[1].Position = c[2] + c[3] * split * 63
+				c[1].Position = c[2] + c[3] * split * 90
 			end
 			local shade = smooth((t - 3.52) / 1.07)
 			for i, d in shadow do
@@ -606,17 +558,17 @@ function VfxZenite.play(who, origin, delta, start, chain)
 			if cam then
 				cine.shake(2.3 * shake, 0.16)
 			end
-			task.spawn(blast, g, r, low)
+			task.spawn(blast, g, r, low, soil)
 			task.delay(0.16, function()
 				if cam and cam.token == cine.Owner and cine.Active then
 					cine.shake(0.91 * shake, 1.23)
 				end
 			end)
 		end
-		local dark = smooth(t / 0.91) * (1 - smooth((after - 0.16) / 2.68))
+		local dark = smooth(t / 0.91) * (1 - smooth((after - 0.05) / 0.6))
 		local pulse = if after >= 0 then 1 - smooth(after / 0.18) else 0
 		local tail = if after >= 0 then 1 - smooth(after / 1.22) else 0
-		local flash = if reduced or low then 0.17 else 0.98
+		local flash = if reduced or low then 0.1 else 0.42
 		grade.Brightness = strength * (-0.155 * dark + pulse * flash + tail * 0.09)
 		grade.Contrast = strength * (0.16 * dark + 0.19 * tail)
 		grade.Saturation = -0.24 * dark * strength

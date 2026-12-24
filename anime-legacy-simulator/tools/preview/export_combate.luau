@@ -39,8 +39,24 @@ end
 local function part(shape, size, cf, c, mat, t)
 	return string.format('{"s":"%s","z":%s,"p":%s,"r":%s,"c":[%d,%d,%d],"m":"%s","t":%.3f}', shape, j({ size.X, size.Y, size.Z }, "%.3f"), j({ cf.p.X, cf.p.Y, cf.p.Z }, "%.3f"), j({ table.unpack(cf.r) }, "%.4f"), c.R * 255, c.G * 255, c.B * 255, mat, t)
 end
+HOLE = nil
 local function export(name, eye, look, fov)
 	local list = if (ground.LocalTransparencyModifier or 0) >= 1 then {} else { part("Block", ground.Size, ground.CFrame, ground.Color, "Slate", 0) }
+	if HOLE and #list > 0 then -- o chão aberto: quatro placas em volta e uma grade com o fundo do buraco
+		local c, r, depth, q = HOLE.at, HOLE.r, HOLE.depth, 44
+		list = {}
+		for _, b in ipairs({ { -350 - q / 2, 0, 700 - q, 1400 }, { 350 + q / 2, 0, 700 - q, 1400 }, { 0, -350 - q / 2, q * 2, 700 - q }, { 0, 350 + q / 2, q * 2, 700 - q } }) do
+			table.insert(list, part("Block", V(b[3], 2, b[4]), CFrame.new(c.X + b[1], -1, c.Z + b[2]), ground.Color, "Slate", 0))
+		end
+		for x = -q + 1, q - 1, 2 do
+			for z = -q + 1, q - 1, 2 do
+				local t = math.sqrt(x * x + z * z) / r
+				local y = if t < 1 then -depth * (1 - t * t) elseif t < 1.25 then 2.4 * math.sin((t - 1) / 0.25 * math.pi) else 0
+				local tone = if t < 0.62 then rgb(66, 56, 56) elseif t < 1.25 then rgb(104, 82, 62) else ground.Color
+				table.insert(list, part("Block", V(2, 16, 2), CFrame.new(c.X + x, y - 8, c.Z + z), tone, "Slate", 0))
+			end
+		end
+	end
 	for i = 1, if #list > 0 then 90 else 0 do -- pedrinhas no chão, para dar noção de tamanho e de movimento
 		local a, r = i * 2.4, 12 + i * 1.7
 		local s = 0.5 + i * 7 % 5 * 0.35
@@ -149,6 +165,25 @@ if REAL then -- expansão de domínio com o ClientController real: sinal de mão
 			for i = 0, 314 do
 				export(string.format("met_%04d", i))
 				SIM.frames(2)
+			end
+		elseif GROUP == "impacto" then -- só a batida do meteoro
+			SIM.steady = true
+			away("Estrela", AHEAD * 80)
+			DMremote("CraterEffect", "RemoteEvent")
+			for _, s in ipairs(GAME.client) do
+				if s.Name == "CraterClient" then
+					SIM.runScript(s)
+				end
+			end
+			SIM.frames(330)
+			export("met_9000")
+			SIM.frames(62)
+			HOLE = { at = AHEAD * 80, r = 60 * 0.58, depth = 60 * 0.58 * 0.34 }
+			DMremote("CraterEffect", "RemoteEvent"):FireClient(p, HOLE.at, HOLE.r, HOLE.depth, 44)
+			for i, f in ipairs({ 1, 7, 14, 34, 50, 40 }) do
+				SIM.frames(f)
+				export("met_90" .. i .. "0", V(-110, 74, 60), V(0, 22, -80), 60)
+				export("met_90" .. i .. "1")
 			end
 		elseif GROUP == "artes" then
 			send("Skill", V(0, 0, 0))

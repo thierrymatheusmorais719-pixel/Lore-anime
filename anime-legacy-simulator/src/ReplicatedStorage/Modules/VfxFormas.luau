@@ -234,7 +234,8 @@ end
 --------------------------------------------------------------------------------
 -- CRATERA: buraco escuro com energia rodando dentro, borda de pedras erguidas e rachaduras retas brilhando
 --------------------------------------------------------------------------------
-function VfxFormas.crater(ground: Vector3, radius: number, color: Color3, life: number)
+-- `open` = o buraco é de verdade: ficam só as lajes e as rachaduras em volta dele
+function VfxFormas.crater(ground: Vector3, radius: number, color: Color3, life: number, open: boolean?)
 	local soil = kit.soil(ground)
 	local up = ground + V(0, 0.1, 0)
 	local flat = CFrame.Angles(0, 0, math.rad(90)) -- cilindro deitado
@@ -244,8 +245,12 @@ function VfxFormas.crater(ground: Vector3, radius: number, color: Color3, life: 
 	local a = kit.at(host)
 	local whirl = kit.emitter(a, TEX.vortex, color, { Rate = 7, Lifetime = NumberRange.new(1.2), Speed = NumberRange.new(0.01), SpreadAngle = Vector2.zero, EmissionDirection = Enum.NormalId.Top, Orientation = Enum.ParticleOrientation.VelocityPerpendicular,
 		Size = kit.seq(0, radius * 1.7, 1, radius * 0.3), RotSpeed = NumberRange.new(160, 220), Transparency = kit.seq(0, 1, 0.3, 0.45, 1, 1), LightEmission = 0.9, Brightness = 2 })
-	whirl:Emit(3)
-	local edge = VfxFormas.hoop(host, CFrame.new(0, 0.1, 0), radius * 0.86, 0.22, color, 0.1)
+	if open then
+		pit.Transparency, whirl.Enabled = 1, false
+	else
+		whirl:Emit(3)
+	end
+	local edge = VfxFormas.hoop(host, CFrame.new(0, 0.1, 0), radius * 0.86, 0.22, color, if open then 1 else 0.1)
 	-- pedras: duas fileiras de lajes tombadas para fora
 	local slabs = {}
 	for row = 0, 1 do

@@ -262,6 +262,28 @@ CLASS_METHODS.Terrain = {
 		end
 		table.insert(SIM.voxels, { min = region.min, max = region.max, layers = ly, channels = channels })
 	end,
+	-- devolve o que SIM.ground (função x, z -> altura) diz, ou o último pedaço escrito com a mesma região
+	ReadVoxelChannels = function(_, region, res, ids)
+		local size = region.max - region.min
+		assert(res == 4 and region.min.X % 4 == 0 and region.min.Y % 4 == 0 and region.min.Z % 4 == 0, "ReadVoxelChannels: região fora da grade")
+		local out = { Size = size / 4 }
+		for _, id in ipairs(ids) do
+			out[id] = {}
+			for i = 1, size.X / 4 do
+				out[id][i] = {}
+				for j = 1, size.Y / 4 do
+					local row = {}
+					for k = 1, size.Z / 4 do
+						local h = SIM.ground and SIM.ground(region.min.X + i * 4 - 2, region.min.Z + k * 4 - 2) or 0
+						local fill = math.clamp((h - region.min.Y - (j - 1) * 4) / 4, 0, 1)
+						row[k] = if id == "SolidOccupancy" then fill elseif id == "SolidMaterial" then (if fill > 0 then Enum.Material.Grass else Enum.Material.Air) else 0
+					end
+					out[id][i][j] = row
+				end
+			end
+		end
+		return out
+	end,
 	SetMaterialColor = function(_, mat, color)
 		SIM.terrainColors[mat.Name] = color
 	end,
@@ -346,6 +368,20 @@ end
 function workspace.GetPartBoundsInBox(_, cf, size, params)
 	local found = {}
 	local filter = params and params.FilterDescendantsInstances
+	if SIM.boxAll and filter then -- sim_cratera: caixas alinhadas contra todas as peças das pastas pedidas
+		for _, root in ipairs(filter) do
+			for _, p in ipairs(root:GetDescendants()) do
+				if p:IsA("BasePart") and (p.CanQuery ~= false or params.BruteForceAllSlow) then
+					local d, h = p.Position - cf.Position, p.Size / 2
+					local wide = if p.Shape == Enum.PartType.Cylinder then Vector3.new(h.Y, h.X, h.Z) else h
+					if math.abs(d.X) < size.X / 2 + wide.X and math.abs(d.Y) < size.Y / 2 + wide.Y and math.abs(d.Z) < size.Z / 2 + wide.Z then
+						table.insert(found, p)
+					end
+				end
+			end
+		end
+		return found
+	end
 	if filter and filter[1] and filter[1] == workspace:FindFirstChild("Enemies") then -- Hitbox: caixa girada contra as peças dos inimigos
 		for _, p in ipairs(filter[1]:GetDescendants()) do
 			if p:IsA("BasePart") and p.CanQuery ~= false then

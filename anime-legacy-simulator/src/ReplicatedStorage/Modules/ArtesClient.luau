@@ -140,11 +140,11 @@ function PLAY.Estrela(who, mine, tech, pos, extra, started, time)
 				{ At = signs + 1, Eye = at(0, 0.1, -7.4), Look = at(0, 1.4, -0.6), Fov = 50 },
 			}, signs + 1)
 		end
-		task.delay(signs - late, VfxZenite.play, who, pos, extra, start + signs, mine)
+		task.delay(signs - late, VfxZenite.play, who, pos, extra, start + signs, mine, tech.Radius)
 	else -- chegou atrasado: entra direto na queda
 		local left = math.max(0.05, signs + fall - late)
 		pose(who, "Estrela", math.min(tech.Charge, left * 0.78), left, left + 0.7, false)
-		task.delay(math.max(0, signs - late), VfxZenite.play, who, pos, extra, start + signs)
+		task.delay(math.max(0, signs - late), VfxZenite.play, who, pos, extra, start + signs, false, tech.Radius)
 	end
 end
 

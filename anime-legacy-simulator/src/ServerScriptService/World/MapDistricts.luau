@@ -188,8 +188,8 @@ BUILD.Vila = function(land, taken)
 			local tone = cloths[(i + (if side > 0 then 1 else 0)) % 3 + 1]
 			local door = face(land, x, z, ux * along, uz * along)
 			Kit.house(d, door, { w = 19 + (i % 2) * 3, d = 15, floors = if (i + side) % 2 == 0 then 2 else 1, wall = cream, roof = tone, trim = rgb(236, 226, 206), cloth = tone })
-			Props.pot(d, (door * CF(5, 0, -10)).Position, 0.9, rgb(96, 118, 160), leaf, pinks[1])
-			land.reserve(x, z, 17)
+			Props.pot(d, (door * CF(6.8, 0, -19.5)).Position, 0.9, rgb(96, 118, 160), leaf, pinks[1])
+			land.reserve(x, z, 22)
 		end
 		if i < 3 then
 			local along = 179 + i * 42

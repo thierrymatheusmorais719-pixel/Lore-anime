@@ -28,6 +28,7 @@ local Guarda = require(script.Parent:WaitForChild("Guarda"))
 local Elementos = require(script.Parent:WaitForChild("Elementos"))
 local PowerConfig = require(ReplicatedStorage:WaitForChild("Modules"):WaitForChild("PowerConfig"))
 local Hitbox = require(script.Parent:WaitForChild("Hitbox"))
+local Crateras = require(ServerScriptService:WaitForChild("World"):WaitForChild("Crateras"))
 local StatusEffect = require(script.Parent:WaitForChild("StatusEffect"))
 local MoveConfig = require(ReplicatedStorage:WaitForChild("Modules"):WaitForChild("MoveConfig"))
 local Feras = require(script.Parent:WaitForChild("Feras"))
@@ -1145,8 +1146,10 @@ local function castRepel(player: Player, power: GameConfig.Power, tech: GameConf
 	dist = math.max(dist, 5)
 	local dmg = math.clamp(hitDamage(player) * tech.DamageMultiplier * momentMultiplier(player), 1, Combat.MaxDamagePerHit)
 	local duration = tech.Fall or tech.Charge + dist / tech.Speed
+	local pit = if tech.Fall then Crateras.prepare(origin + direction * dist, tech.Radius) else nil -- meteoro: abre um buraco no chão
 	PowerEffect:FireAllClients(player, power.Id, tech.Id, origin, direction * dist, workspace:GetServerTimeNow(), duration)
 	task.delay(duration, function()
+		Crateras.open(pit)
 		if not present(player) then
 			return
 		end

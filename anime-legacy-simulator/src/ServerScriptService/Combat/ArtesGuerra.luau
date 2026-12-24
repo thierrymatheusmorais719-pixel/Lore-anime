@@ -15,6 +15,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local GameConfig = require(ReplicatedStorage:WaitForChild("Modules"):WaitForChild("GameConfig"))
 
 local Duelo = require(script.Parent:WaitForChild("Duelo"))
+local Crateras = require(script.Parent.Parent:WaitForChild("World"):WaitForChild("Crateras"))
 local Guarda = require(script.Parent:WaitForChild("Guarda"))
 
 local ArtesGuerra = {}
@@ -210,8 +211,10 @@ local function twin(player: Player, power: Power, tech: Tech, root: BasePart, di
 	local center = origin + dir * math.max(dist, 20)
 	combat.hold(player, root, dir, tech.Charge + 0.4)
 	combat.effect:FireAllClients(player, power.Id, tech.Id, origin, center - origin)
+	local pit = Crateras.prepare(center, tech.Radius)
 	for n = 1, 2 do
 		task.delay(tech.Charge + tech.Speed + (n - 1) * tech.TickInterval, function()
+			Crateras.open(pit) -- só o primeiro abre
 			if not combat.owns(player, power.Id) then
 				return
 			end

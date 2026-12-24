@@ -104,9 +104,6 @@ function Foliage.dressGrass(p: BasePart): BasePart?
 	m.CFrame = p.CFrame
 	m.Color = lit(p.Color)
 	m.CastShadow = false
-	if m:IsA("MeshPart") then
-		m.DoubleSided = true
-	end
 	return m
 end
 

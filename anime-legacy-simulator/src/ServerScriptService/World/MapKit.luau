@@ -58,6 +58,22 @@ end
 
 Kit.wedge = wedge
 
+-- aumenta uma construção pronta em volta do pé dela (`cf`): tamanho, lugar, luzes e pontos de encaixe
+Kit.HouseScale = 1.35 -- as casas são este tanto maiores que o desenho original
+function Kit.enlarge(model: Instance, cf: CFrame, k: number)
+	for _, d in ipairs(model:GetDescendants()) do
+		if d:IsA("BasePart") then
+			local rel = cf:ToObjectSpace(d.CFrame)
+			d.Size *= k
+			d.CFrame = cf * CFrame.new(rel.Position * k) * rel.Rotation
+		elseif d:IsA("Attachment") then
+			d.Position *= k
+		elseif d:IsA("PointLight") or d:IsA("SpotLight") then
+			d.Range = math.min(60, d.Range * k)
+		end
+	end
+end
+
 -- só enfeite: não segura o jogador nem entra nas buscas de parede
 local function ghost(p: any): any
 	p.CanCollide = false
@@ -271,6 +287,7 @@ function Kit.house(parent: Instance, cf: CFrame, s: HouseStyle)
 		top *= CF(0, 8.2, 0)
 	end
 	roofTop(m, top, a + 2.6, b + 2.6, 7, s.roof, s.trim, s.wall)
+	Kit.enlarge(m, cf, Kit.HouseScale)
 	m.Parent = parent
 end
 

@@ -431,7 +431,7 @@ do
 		local out = {}
 		for _, root in ipairs(roots) do
 			for _, d in ipairs(root:GetDescendants()) do
-				if d.ClassName == "Beam" and (d.Width0 > 0.02 or d.Width1 > 0.02) then
+				if d.ClassName == "Beam" and d.Enabled ~= false and (d.Width0 > 0.02 or d.Width1 > 0.02) then
 					local a, b = world(d.Attachment0), world(d.Attachment1)
 					local p1 = a.Position + a.RightVector * (d.CurveSize0 or 0)
 					local p2 = b.Position - b.RightVector * (d.CurveSize1 or 0)
