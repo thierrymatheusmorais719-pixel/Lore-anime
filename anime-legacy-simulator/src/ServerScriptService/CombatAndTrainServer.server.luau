@@ -316,7 +316,7 @@ local function killEnemy(state: EnemyState)
 			local _, rebirthMult = DataManager.multipliers(player)
 			DataManager.addYen(player, math.floor(state.config.YenReward * rebirthMult))
 			DataManager.addKi(player, state.config.KiReward * rebirthMult)
-			DataManager.addKill(player)
+			DataManager.addKill(player, state.config.Id)
 			DataManager.notify(player, string.format("+%s Ienes  ·  %s derrotado", DataManager.format(state.config.YenReward * rebirthMult), state.config.Name),
 				Color3.fromRGB(255, 215, 80))
 		end

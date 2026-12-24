@@ -16,6 +16,7 @@ local RunService = game:GetService("RunService")
 local Modules = ReplicatedStorage:WaitForChild("Modules")
 local GameConfig = require(Modules:WaitForChild("GameConfig"))
 local NumberFormat = require(Modules:WaitForChild("NumberFormat"))
+local QuestConfig = require(Modules:WaitForChild("QuestConfig"))
 
 export type PlayerData = {
 	Version: number,
@@ -26,6 +27,9 @@ export type PlayerData = {
 	OwnedPowers: { [string]: boolean },
 	UnlockedIslands: { string },
 	TotalKills: number,
+	QuestId: string, -- missão ativa ("" = nenhuma)
+	QuestCount: number, -- quantos já derrotou nela
+	QuestsDone: { [string]: boolean }, -- missões completadas pelo menos uma vez
 }
 
 type Profile = {
@@ -107,6 +111,9 @@ local function defaultData(): PlayerData
 		OwnedPowers = { [GameConfig.DefaultPowerId] = true },
 		UnlockedIslands = { GameConfig.Islands[1].Id },
 		TotalKills = 0,
+		QuestId = "",
+		QuestCount = 0,
+		QuestsDone = {},
 	}
 end
 
@@ -136,6 +143,18 @@ local function reconcile(raw: any): PlayerData
 	end
 	if type(raw.EquippedPower) == "string" and d.OwnedPowers[raw.EquippedPower] then
 		d.EquippedPower = raw.EquippedPower
+	end
+	local quest = QuestConfig.get(raw.QuestId)
+	if quest then
+		d.QuestId = quest.Id
+		d.QuestCount = math.min(math.floor(safeNumber(raw.QuestCount, 0)), quest.Count - 1)
+	end
+	if type(raw.QuestsDone) == "table" then
+		for id, finished in pairs(raw.QuestsDone) do
+			if finished == true and QuestConfig.get(id) then
+				d.QuestsDone[id] = true
+			end
+		end
 	end
 	if type(raw.UnlockedIslands) == "table" then
 		for _, id in ipairs(raw.UnlockedIslands) do
@@ -175,6 +194,14 @@ local function sync(player: Player)
 	end
 	table.sort(owned)
 	player:SetAttribute("OwnedPowers", table.concat(owned, ","))
+	player:SetAttribute("QuestCount", d.QuestCount)
+	player:SetAttribute("QuestId", d.QuestId)
+	local finished = {}
+	for id in pairs(d.QuestsDone) do
+		table.insert(finished, id)
+	end
+	table.sort(finished)
+	player:SetAttribute("QuestsDone", table.concat(finished, ","))
 	setStat(player, "Ki", NumberFormat.short(d.Ki))
 	setStat(player, "Ienes", NumberFormat.short(d.Yen))
 	setStat(player, "Rebirths", NumberFormat.short(d.Rebirths))
@@ -253,6 +280,7 @@ function DataManager.save(player: Player): boolean
 	local snapshot = table.clone(profile.data)
 	snapshot.OwnedPowers = table.clone(profile.data.OwnedPowers)
 	snapshot.UnlockedIslands = table.clone(profile.data.UnlockedIslands)
+	snapshot.QuestsDone = table.clone(profile.data.QuestsDone)
 	snapshot.Version = DATA_VERSION
 	local ok = withRetries("UpdateAsync " .. player.Name, function()
 		return ds:UpdateAsync(key(player), function(_old)
@@ -318,10 +346,37 @@ function DataManager.spendYen(player: Player, amount: number): boolean
 	return true
 end
 
-function DataManager.addKill(player: Player)
+local killCallbacks: { (Player, string) -> () } = {}
+
+-- Chama fn(player, enemyId) a cada derrota que vale recompensa (usado pelas missões).
+function DataManager.onKill(fn: (Player, string) -> ())
+	table.insert(killCallbacks, fn)
+end
+
+function DataManager.addKill(player: Player, enemyId: string)
 	local d = DataManager.get(player)
 	if d then
 		d.TotalKills += 1
+		changed(player)
+		for _, fn in ipairs(killCallbacks) do
+			task.spawn(fn, player, enemyId)
+		end
+	end
+end
+
+function DataManager.setQuest(player: Player, questId: string, count: number)
+	local d = DataManager.get(player)
+	if d then
+		d.QuestId, d.QuestCount = questId, count
+		changed(player)
+	end
+end
+
+function DataManager.finishQuest(player: Player, questId: string)
+	local d = DataManager.get(player)
+	if d then
+		d.QuestId, d.QuestCount = "", 0
+		d.QuestsDone[questId] = true
 		changed(player)
 	end
 end

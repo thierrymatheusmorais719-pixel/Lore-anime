@@ -138,16 +138,14 @@ end
 local molds: { [string]: Model } = {}
 local loading: { [string]: boolean } = {}
 
-function EnemySkin.load(config: GameConfig.Enemy): Model
-	local id = config.Id
+function EnemySkin.wear(id: string, skin: GameConfig.EnemySkin, scale: number): Model
 	while loading[id] do
 		task.wait()
 	end
 	if not molds[id] then
 		loading[id] = true
-		local skin = GameConfig.EnemySkins[id] or GameConfig.EnemySkins.Bandido
 		while not molds[id] do
-			local model = request(id, skin, config.Scale)
+			local model = request(id, skin, scale)
 			if model and model:FindFirstChild("HumanoidRootPart") and model:FindFirstChildOfClass("Humanoid") then
 				molds[id] = prepare(model)
 			else
@@ -158,6 +156,10 @@ function EnemySkin.load(config: GameConfig.Enemy): Model
 		loading[id] = nil
 	end
 	return molds[id]
+end
+
+function EnemySkin.load(config: GameConfig.Enemy): Model
+	return EnemySkin.wear(config.Id, GameConfig.EnemySkins[config.Id] or GameConfig.EnemySkins.Bandido, config.Scale)
 end
 
 function EnemySkin.create(config: GameConfig.Enemy): Model
@@ -182,6 +184,20 @@ local function loadTrack(animator: Animator, id: number, priority: Enum.Animatio
 	track.Priority = priority
 	track.Looped = looped
 	return track
+end
+
+-- quem fica parado (NPC de missão): só respira e olha em volta
+function EnemySkin.idle(model: Model, skin: GameConfig.EnemySkin)
+	local hum = model:FindFirstChildOfClass("Humanoid")
+	if not hum then
+		return
+	end
+	local animator = hum:FindFirstChildOfClass("Animator") or Instance.new("Animator")
+	animator.Parent = hum
+	local idle = loadTrack(animator, skin.IdleAnimation, Enum.AnimationPriority.Idle, true)
+	if idle then
+		idle:Play()
+	end
 end
 
 local attacks: { [Model]: AnimationTrack } = setmetatable({}, { __mode = "k" }) :: any
