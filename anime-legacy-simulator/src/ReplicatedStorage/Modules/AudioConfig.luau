@@ -62,6 +62,27 @@ AudioConfig.Proprios = {
 	OlhoAtiva = "",
 	MeteoroQueda = "",
 	MeteoroExplosao = "",
+	-- golpes
+	CorteAr = "",
+	Toque = "",
+	Peso = "",
+	Hit = "",
+	Crit = "",
+	Dash = "",
+	Block = "",
+	Parry = "",
+	Break = "",
+	-- pancadas grandes
+	Impact = "",
+	Slam = "",
+	Blast = "",
+	-- elementos e força
+	Fogo = "",
+	Gelo = "",
+	Raio = "",
+	Energia = "",
+	Awaken = "",
+	LevelUp = "",
 } :: { [string]: string }
 
 AudioConfig.Distance = { Near = 24, Far = 320 } -- começa a baixar em Near; some em Far
