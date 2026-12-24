@@ -18,7 +18,7 @@ SeaMesh.clone = function(piece, scale, parent)
 	return p, offset
 end
 -- nome, de terra?, câmera (vezes o tamanho do olho até o bicho): lado, altura, frente; ritmo
-local CAST = if BOCA then { { { "Tubarao", false, 7, 0.5, -9, 0.7 }, { "TubaraoBranco", false, 8, -2.5, -6, 0.7 }, { "TubaraoMartelo", false, 1, -3, -13, 0.6 }, { "Tubarao", false, 2.5, -1, -13, 0.7 } } } else {
+local CAST = if NOVOS then { { { "PeixeEspada", false, 11, 2.5, -9, 0.7 }, { "AguaViva", false, 4, 0, -15, 0.45 }, { "PeixeEspada", false, 4, 1, -4, 0.7 }, { "AguaViva", false, 5, 7, -13, 0.7 } } } elseif BOCA then { { { "Tubarao", false, 7, 0.5, -9, 0.7 }, { "TubaraoBranco", false, 8, -2.5, -6, 0.7 }, { "TubaraoMartelo", false, 1, -3, -13, 0.6 }, { "Tubarao", false, 2.5, -1, -13, 0.7 } } } else {
 	{ { "Tubarao", false, 8, 2.2, -10, 0.7 }, { "Orca", false, 6.5, 2, -8.5, 0.5 }, { "Golfinho", false, 3.8, 1, -4.6, 0.6 }, { "Palhaco", false, 3, 0.7, -3, 0.5 } },
 	{ { "TubaraoBranco", false, 8, 2.2, -10, 0.7 }, { "Tartaruga", false, 5, 2, -6, 0.5 }, { "Polvo", false, 6, 2, -8, 0.4 }, { "Baleia", false, 11, 2.5, -10, 0.4 } },
 	{ { "Coruja", true, 0.2, 0.5, -4.8, 0 }, { "Lobo", true, 4.2, 1.2, -6, 5 }, { "Tigre", true, 4.2, 1.2, -6, 4 }, { "Dragao", true, 5.5, 1.4, -7, 0 } },
@@ -34,16 +34,19 @@ for page, cast in ipairs(CAST) do
 		folder.Parent = workspace
 		local rig = SeaPose.new(name, 1, folder)
 		local lid = SeaMesh.pieces(name).LidR
-		assert(lid and rig.Eyes, name .. " sem pálpebra")
+		if not lid then -- água-viva: sem olhos
+			lid = { joint = Vector3.new(0, -2.4, 0) } :: any
+		end
 		local list, frames = {}, {}
 		for i, part in ipairs(rig.Parts) do
 			list[i] = string.format('["%s",%.4f,%.4f,%.4f]', meshOf[part], part.Size.X, part.Size.Y, part.Size.Z)
 		end
-		local worst, last = 0, nil
 		for i = -60, FPS * SECONDS - 1 do
 			if i < 0 then
-				rig.Eyes.Next = 9
-			elseif i == 0 then -- no vídeo a primeira piscada vem logo; depois segue o ritmo do jogo
+				if rig.Eyes then
+					rig.Eyes.Next = 9
+				end
+			elseif i == 0 and rig.Eyes then -- no vídeo a primeira piscada vem logo; depois segue o ritmo do jogo
 				rig.Eyes.Next = 0.3 + math.random() * 1.6
 			end
 			if name == "Coruja" then
@@ -58,8 +61,7 @@ for page, cast in ipairs(CAST) do
 				SeaPose.swim(rig, CFrame.identity, 1 / FPS, c[6])
 			end
 			SeaPose.flush()
-			last, worst = rig.Eyes.Shut, math.max(worst, rig.Eyes.Shut)
-			if i >= 0 then
+						if i >= 0 then
 				local row = {}
 				for k, part in ipairs(rig.Parts) do
 					local p = part.CFrame.p

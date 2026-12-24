@@ -39,6 +39,7 @@ export type Rig = {
 	Hold: number?, -- peça que fica firme (a da sela); o resto do corpo ondula em volta dela
 	HoldRest: CFrame?, -- onde ela fica com o bicho parado
 	Eyes: Blink.Eyes?, -- quem tem pálpebra pisca
+	Bell: Vector3?, -- tamanho do sino da água-viva em repouso
 	Fear: number, -- susto: arregala os olhos
 	Bite: number, -- 0 = boca quase fechada, 1 = escancarada (tubarão)
 }
@@ -93,6 +94,10 @@ local function read(name: string): (string, number, number)
 	if spine then
 		return "Spine", (tonumber(spine) or 2) - 1, 0
 	end
+	local tentacle, segment = string.match(name, "^T(%d+)_(%d+)$") -- água-viva: tentáculo e gomo
+	if tentacle and segment then
+		return "Tentacle", tonumber(segment) or 1, tonumber(tentacle) or 1
+	end
 	local throat = string.match(name, "^Gola(%d+)$")
 	if throat then
 		return "Throat", tonumber(throat) or 1, 0
@@ -112,7 +117,7 @@ function SeaPose.new(species: string, size: number, parent: Instance): Rig
 	local folder = Instance.new("Folder")
 	folder.Name = species
 	local rig: Rig = { Species = species, Folder = folder, Size = size, Parts = {}, Offsets = {}, Names = {}, Links = {}, Frames = {}, Phase = math.random() * 6.28, Clock = 0, Last = nil,
-		Turn = 0, Lift = 0, Effort = 0.4, Floor = nil, Stream = 0, Seed = math.random() * 100, Arms = nil, Steps = nil, Eyes = nil, Fear = 0, Bite = 0 }
+		Turn = 0, Lift = 0, Effort = 0.4, Floor = nil, Stream = 0, Seed = math.random() * 100, Arms = nil, Steps = nil, Eyes = nil, Bell = nil, Fear = 0, Bite = 0 }
 	local names = {}
 	for name in pairs(pieces) do
 		if name ~= "Arm" and name ~= "Tip" then
@@ -213,6 +218,8 @@ local STYLE: { [string]: Style } = {
 	Palhaco = { Beat = Vector2.new(1.1, 4.4), Wave = Vector2.new(0.45, 1.5), Delay = 2.7, Head = 0.11, Lag = 0.3, Bank = 0.12 },
 	Cirurgiao = { Beat = Vector2.new(0.9, 3.8), Wave = Vector2.new(0.4, 1.35), Delay = 2.4, Head = 0.08, Lag = 0.28, Bank = 0.12 },
 	Tartaruga = { Beat = Vector2.new(0.24, 0.6), Wave = Vector2.new(0, 0), Delay = 0, Head = 0, Lag = 0.5, Bank = 0.3 },
+	PeixeEspada = { Beat = Vector2.new(0.7, 2.6), Wave = Vector2.new(0.5, 1.15), Delay = 2.3, Head = 0.045, Lag = 0.4, Bank = 0.6 },
+	AguaViva = { Beat = Vector2.new(0.3, 0.75), Wave = Vector2.new(0, 0), Delay = 0, Head = 0, Lag = 0.3, Bank = 0 },
 	Polvo = { Beat = Vector2.new(0.24, 0.9), Wave = Vector2.new(0, 0), Delay = 0, Head = 0, Lag = 0.4, Bank = 0 },
 }
 local clamp = math.clamp
@@ -220,6 +227,12 @@ local clamp = math.clamp
 -- desce depressa e sobe devagar: a batida de nadadeira não é um pêndulo
 local function stroke(phase: number): number
 	return sin(phase + 0.42 * sin(phase))
+end
+
+-- sino da água-viva: fecha depressa e abre devagar (0 = aberto, 1 = apertado)
+function SeaPose.squeeze(phase: number): number
+	local k = (phase / (2 * math.pi)) % 1
+	return if k < 0.3 then sin(k / 0.3 * math.pi / 2) ^ 2 else cos((k - 0.3) / 0.7 * math.pi / 2) ^ 2
 end
 
 local function bend(rig: Rig, style: Style, link: Link): CFrame
@@ -246,6 +259,14 @@ local function bend(rig: Rig, style: Style, link: Link): CFrame
 			return A(pitch + wave, yaw, 0)
 		end
 		return A(pitch, yaw + wave, 0)
+	elseif kind == "Tentacle" then -- a onda do aperto desce pelo tentáculo; os oito de fora abrem mais que os babados do meio
+		local outer = side <= 8
+		local angle = rad(if outer then 22.5 + 45 * (side - 1) else 45 + 90 * (side - 9))
+		local axis = Vector3.new(cos(angle), 0, -sin(angle)) -- gira a ponta para fora do sino
+		local pull = SeaPose.squeeze(phase - link.index * 0.75)
+		local open = (if outer then 0.2 else 0.08) * (1 - link.index * 0.12) - (if outer then 0.34 else 0.16) * pull * (if link.index == 1 then 1 else -0.35)
+		local drift = (0.06 + 0.035 * link.index) * sin(clock * 0.9 + side * 1.7 - link.index * 0.9)
+		return CFrame.fromAxisAngle(axis, open + drift) * A(0.05 * sin(clock * 0.6 + side - link.index), 0, 0.05 * cos(clock * 0.7 + side * 2 - link.index))
 	elseif kind == "Jaw" or kind == "Throat" then -- respira devagar e abre toda na mordida; a pele da garganta acompanha, cada dobra um pouco menos
 		local share = if kind == "Jaw" then 1 else 1 - link.index / (link.count + 1)
 		return A(-rad(7 + 3 * sin(clock * 1.6) + 34 * rig.Bite) * share, 0, 0)
@@ -356,6 +377,12 @@ function SeaPose.swim(rig: Rig, cf: CFrame, dt: number, effort: number)
 		if not rig.Hold then
 			place(rig.Parts[i], frame * rig.Offsets[i])
 		end
+	end
+	if rig.Species == "AguaViva" then -- o sino estreita e estica a cada aperto
+		local pull = SeaPose.squeeze(rig.Phase)
+		rig.Bell = rig.Bell or rig.Parts[1].Size
+		local thin, tall = 1.07 - 0.2 * pull, 0.95 + 0.16 * pull
+		rig.Parts[1].Size = (rig.Bell :: Vector3) * Vector3.new(thin, tall, thin)
 	end
 	local hold = rig.Hold
 	if hold then -- desloca o corpo todo para a peça da sela ficar exatamente onde quem monta está

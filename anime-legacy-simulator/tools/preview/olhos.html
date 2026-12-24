@@ -5,7 +5,7 @@ import * as THREE from 'three';
 const W = 1280, H = 720, page = new URLSearchParams(location.search).get('p');
 const [cast, sea] = await Promise.all([fetch(`p${page}.json`).then(r => r.json()), fetch('sea.json').then(r => r.json())]);
 const gl = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); gl.setSize(W, H); gl.toneMapping = THREE.ACESFilmicToneMapping; gl.toneMappingExposure = 1.05; gl.shadowMap.enabled = true; gl.shadowMap.type = THREE.PCFSoftShadowMap; gl.setScissorTest(true); document.body.appendChild(gl.domElement);
-const NAMES = { Tubarao: 'Tubarão', TubaraoBranco: 'Tubarão-branco', TubaraoMartelo: 'Tubarão-martelo', Palhaco: 'Peixe-palhaço', Dragao: 'Dragão', Baleia: 'Baleia', Tartaruga: 'Tartaruga' };
+const NAMES = { Tubarao: 'Tubarão', TubaraoBranco: 'Tubarão-branco', TubaraoMartelo: 'Tubarão-martelo', Palhaco: 'Peixe-palhaço', Dragao: 'Dragão', Baleia: 'Baleia', PeixeEspada: 'Peixe-espada', AguaViva: 'Água-viva', Tartaruga: 'Tartaruga' };
 const geos = {};
 function geo(key, z) { // mesmo formato que o módulo SeaMesh lê
   if (geos[key]) return geos[key];

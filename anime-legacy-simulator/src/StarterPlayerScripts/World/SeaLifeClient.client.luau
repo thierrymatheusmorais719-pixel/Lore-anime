@@ -305,6 +305,59 @@ local function moveDolphins(herd: Herd, dt: number, now: number)
 	end
 end
 
+-- peixes-espada: rondam logo abaixo da superfície e, de tempos em tempos, disparam feito flecha e saltam de espada para cima
+local DASH, DASH_TIME, SAIL = 12, 2.6, 1.1 -- segundos entre arrancadas, duração e tempo no ar
+local function moveSwordfish(herd: Herd, dt: number, now: number)
+	herd.clock += dt
+	local c = herd.clock % DASH
+	local rush = ease((c - (DASH - DASH_TIME - SAIL)) / 0.7) * (1 - ease((c - (DASH - 0.5)) / 0.5))
+	steer(herd, dt, now, herd.animal.Speed * (0.45 + 1.1 * rush))
+	local turn = CFrame.Angles(0, herd.yaw, 0)
+	for i, m in ipairs(herd.members) do
+		local size = m.rig.Size
+		local spot = Vector3.new(herd.at.X, WATER, herd.at.Z) + turn:VectorToWorldSpace(Vector3.new((i - 1) * 13, 0, (i - 1) * 9 + 3 * math.sin(now * 0.3 + m.phase)))
+		if (spot - m.at).Magnitude > 110 then
+			m.at = spot
+		end
+		m.at = m.at:Lerp(spot, 1 - math.exp(-dt * 3))
+		m.yaw = turnTo(m.yaw, herd.yaw, dt * 1.3)
+		local start = DASH - SAIL - 0.35 * (i - 1)
+		local before, k = (herd.clock - dt) % DASH, (c - start) / SAIL
+		local deep = -13 - 4 * math.sin(now * 0.35 + m.phase)
+		local y, pitch, roll = deep, 0.08 * math.cos(now * 0.35 + m.phase), 0.1 * math.sin(now * 0.8 + m.phase)
+		if k < 0 and k > -1 then -- sobe em diagonal
+			local rise = ease(k + 1)
+			y, pitch = deep + (-1.5 - deep) * rise, 0.7 * math.sin((k + 1) * math.pi / 2)
+		elseif k >= 0 and k < 1 then
+			y, pitch, roll = -1.5 + 30 * k * (1 - k), 0.7 * math.cos(k * math.pi), 0.5 * math.sin(k * math.pi) * (if i % 2 == 0 then -1 else 1)
+		elseif c < 1.4 then -- volta para o fundo depois do mergulho
+			local sink = ease(c / 1.4)
+			y, pitch = -1.5 + (deep + 1.5) * sink, -0.7 * (1 - sink)
+		end
+		local sea = surfaceAt(m.at.X, m.at.Z, now)
+		SeaPose.swim(m.rig, CFrame.new(m.at.X, sea + y * size, m.at.Z) * CFrame.Angles(0, m.yaw, 0) * CFrame.Angles(pitch, 0, roll), dt, 0.25 + 0.95 * rush)
+		if before < start + 0.05 and c >= start + 0.05 or before > c and i == 1 then
+			SeaSplash.at(Vector3.new(m.at.X, sea, m.at.Z), 2.4 * size, 8)
+		end
+	end
+end
+
+-- águas-vivas: cada aperto do sino empurra para cima; entre um e outro elas descem devagar, espalhadas pela corrente
+local function moveJellies(herd: Herd, dt: number, now: number)
+	steer(herd, dt, now, herd.animal.Speed)
+	for i, m in ipairs(herd.members) do
+		local push = SeaPose.squeeze(m.rig.Phase + 0.5)
+		m.speed += (push * 3.4 - 1.15 - m.speed) * math.min(1, dt * 2.5)
+		m.pitch += m.speed * dt -- altura em volta do nível de cada uma
+		m.pitch -= m.pitch * math.min(1, dt * 0.22)
+		local spot = Vector3.new(herd.at.X + m.side.X * 2.1 + 2 * math.sin(now * 0.13 + m.phase), 0, herd.at.Z + m.side.Z * 2.1 + 2 * math.cos(now * 0.11 + m.phase))
+		local level = math.clamp(BED + 16 + (i * 7.3) % 26 + m.pitch * 1.6, BED + 10, WATER - 7)
+		m.at = Vector3.new(spot.X, level, spot.Z)
+		m.yaw += dt * 0.08
+		SeaPose.swim(m.rig, CFrame.new(m.at) * CFrame.Angles(0.16 * math.sin(now * 0.23 + m.phase), m.yaw, 0.16 * math.cos(now * 0.19 + m.phase)), dt, 0.35 + 0.25 * math.sin(now * 0.17 + m.phase))
+	end
+end
+
 -- cavalos-marinhos: em pé perto da areia, subindo e descendo de leve; param, olham em volta e seguem
 local function moveSeahorses(herd: Herd, dt: number, now: number)
 	herd.clock += dt
@@ -393,7 +446,7 @@ local function moveWhale(herd: Herd, dt: number, now: number)
 	end
 end
 
-local MOVES: { [string]: (Herd, number, number) -> () } = { Palhaco = moveShoal, Cirurgiao = moveShoal, Tartaruga = moveTurtle, Polvo = moveOctopus, Baleia = moveWhale, Orca = moveOrcas, Golfinho = moveDolphins, CavaloMarinho = moveSeahorses, ArraiaManta = moveMantas }
+local MOVES: { [string]: (Herd, number, number) -> () } = { Palhaco = moveShoal, Cirurgiao = moveShoal, Tartaruga = moveTurtle, Polvo = moveOctopus, Baleia = moveWhale, Orca = moveOrcas, Golfinho = moveDolphins, CavaloMarinho = moveSeahorses, PeixeEspada = moveSwordfish, AguaViva = moveJellies, ArraiaManta = moveMantas }
 
 --------------------------------------------------------------------------------
 -- TUBARÕES: o servidor diz onde estão dez vezes por segundo; aqui o nado fica liso
