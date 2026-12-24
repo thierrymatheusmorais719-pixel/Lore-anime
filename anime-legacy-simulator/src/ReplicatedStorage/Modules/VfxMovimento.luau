@@ -5,6 +5,7 @@
 
 local Debris = game:GetService("Debris")
 local TweenService = game:GetService("TweenService")
+local Audio = require(script.Parent:WaitForChild("Audio"))
 local Vfx = require(script.Parent:WaitForChild("Vfx"))
 local Formas = require(script.Parent:WaitForChild("VfxFormas"))
 local kit = Vfx.kit
@@ -44,6 +45,7 @@ function VfxMovimento.afterimage(model: Model, color: Color3, life: number)
 end
 
 function VfxMovimento.dash(model: Model?, pos: Vector3, dir: Vector3, color: Color3, images: number, time: number)
+	Audio.play("Dash", 0.6, 1, pos)
 	if not kit.visible(pos) then
 		return
 	end
@@ -68,6 +70,7 @@ end
 
 -- pulo no ar: anel de ar embaixo dos pés, maior a cada pulo
 function VfxMovimento.airJump(pos: Vector3, count: number)
+	Audio.play("Jump", 0.5, 1 + count * 0.12, pos)
 	local feet = pos + V(0, -2.8, 0)
 	if not kit.visible(feet) then
 		return
@@ -97,6 +100,7 @@ end
 
 -- defesa perfeita: cruz de luz dourada e chuva de faíscas
 function VfxMovimento.parry(pos: Vector3)
+	Audio.play("Parry", 0.8, 1, pos)
 	if not kit.visible(pos) then
 		return
 	end
@@ -111,6 +115,7 @@ function VfxMovimento.parry(pos: Vector3)
 end
 
 function VfxMovimento.blockHit(pos: Vector3)
+	Audio.play("Block", 0.6, 1, pos)
 	if not kit.visible(pos) then
 		return
 	end
@@ -121,6 +126,7 @@ end
 
 -- guarda quebrada: lascas de vidro
 function VfxMovimento.guardBreak(pos: Vector3)
+	Audio.play("Break", 0.9, 1, pos)
 	if not kit.visible(pos) then
 		return
 	end

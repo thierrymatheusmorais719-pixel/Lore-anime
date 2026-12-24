@@ -1,0 +1,73 @@
+--!strict
+-- AudioConfig (ModuleScript) — ReplicatedStorage > Modules > AudioConfig
+-- Todos os sons e músicas do jogo. Os IDs foram conferidos no catálogo do Roblox: são da própria Roblox (criador 1) ou da APM Music
+-- (APMOfficial, músicas que o Roblox libera para qualquer jogo). Para trocar, ponha "rbxassetid://SEU_ID".
+-- Cada som é feito de CAMADAS: conjuração (Efeitos), impacto (Efeitos) e grave com eco (Graves).
+
+local AudioConfig = {}
+
+export type Layer = { Id: string, Volume: number, Pitch: number, Delay: number?, Bus: string?, Length: number? }
+
+local SLASH, LUNGE, PING = "rbxasset://sounds/swordslash.wav", "rbxasset://sounds/swordlunge.wav", "rbxasset://sounds/electronicpingshort.wav"
+local WHOOSH, HEAVY, SPELL = "rbxassetid://15674975792", "rbxassetid://107073250463751", "rbxassetid://108306323478967" -- Roblox_UI_Whoosh_03, Whoosh Heavy Low, Whoosh Magic Spell
+local BOOM, DEEP, HIT = "rbxassetid://1837830263", "rbxassetid://1837830248", "rbxassetid://9043338036" -- Deep Boom 12, Deep Boom 09, Big Impact Hit 11
+local CANNON, GLASS, ZAP, ROCKET = "rbxassetid://3149249837", "rbxassetid://12222005", "rbxassetid://12222019", "rbxassetid://12222132" -- Cannon_Explode, glassbreak, HalloweenLightning, Shoulder fired rocket
+local ROAR, METAL, SHIMMER, PUNCH = "rbxassetid://9120031442", "rbxassetid://1837829231", "rbxassetid://1841209502", "rbxassetid://9043183024" -- Lion Roar Growl, Metal Hit 13, Beautiful Shimmer, Punch And Bass Swell
+
+local function layer(id: string, volume: number, pitch: number, delay: number?, bus: string?, length: number?): Layer
+	return { Id = id, Volume = volume, Pitch = pitch, Delay = delay, Bus = bus, Length = length }
+end
+
+AudioConfig.Sounds = {
+	Hit = { layer(SLASH, 0.8, 1), layer(PUNCH, 0.35, 1.5, 0, nil, 0.4) },
+	Crit = { layer(SLASH, 1, 1), layer(HIT, 0.4, 1.4, 0, "Graves", 1) },
+	Skill = { layer(LUNGE, 1, 1), layer(HEAVY, 0.4, 1.3) },
+	Ultimate = { layer(LUNGE, 1, 1), layer(SPELL, 0.5, 1), layer(BOOM, 0.8, 1, 0.25, "Graves") },
+	Awaken = { layer(PING, 0.6, 1), layer(SPELL, 0.6, 0.8), layer(DEEP, 0.9, 0.9, 0.1, "Graves") },
+	Train = { layer(PING, 1, 1) },
+	Spin = { layer(PING, 1, 1), layer(SHIMMER, 0.3, 1.2) },
+	Rebirth = { layer(PING, 1, 1), layer(SHIMMER, 0.7, 0.9), layer(DEEP, 0.6, 1, 0, "Graves") },
+	LevelUp = { layer(SHIMMER, 0.9, 1.15) },
+	Dash = { layer(WHOOSH, 0.7, 1.1) },
+	Jump = { layer(WHOOSH, 0.5, 1.4) },
+	Parry = { layer(METAL, 0.9, 1.3, 0, nil, 1.6) },
+	Block = { layer(METAL, 0.4, 0.8, 0, nil, 0.6) },
+	Break = { layer(GLASS, 0.9, 0.8), layer(HIT, 0.6, 1, 0, "Graves", 1.4) },
+	Impact = { layer(HIT, 0.6, 1.2, 0, nil, 1.2), layer(DEEP, 0.4, 1.2, 0, "Graves", 2.4) }, -- golpe de poder acertando
+	Blast = { layer(CANNON, 0.9, 0.9), layer(BOOM, 0.9, 0.8, 0, "Graves") }, -- explosão grande
+	Slam = { layer(HIT, 0.9, 0.8, 0, nil, 2), layer(BOOM, 0.8, 0.9, 0, "Graves") },
+	Roar = { layer(ROAR, 1, 0.9), layer(DEEP, 0.7, 0.7, 0.1, "Graves") },
+	-- conjuração de cada elemento
+	Fogo = { layer(ROCKET, 0.7, 0.8), layer(HEAVY, 0.6, 1) },
+	Gelo = { layer(GLASS, 0.6, 1.2), layer(SHIMMER, 0.3, 1.4, 0, nil, 1.6) },
+	Raio = { layer(ZAP, 0.8, 1.5, 0, nil, 1.4), layer(WHOOSH, 0.5, 1.3) },
+	Besta = { layer(ROAR, 0.6, 1.25, 0, nil, 2.2), layer(HEAVY, 0.5, 1.1) },
+	Energia = { layer(SPELL, 0.5, 1.2, 0, nil, 3) },
+} :: { [string]: { Layer } }
+
+AudioConfig.Distance = { Near = 24, Far = 320 } -- começa a baixar em Near; some em Far
+AudioConfig.MaxVoices = 28 -- sons ao mesmo tempo
+
+-- música de cada ilha (Mar = longe de todas)
+AudioConfig.Music = {
+	Vila = "rbxassetid://71364450485297", -- Koto Chill D
+	Floresta = "rbxassetid://1843006342", -- Night Ninja (Underscore)
+	Templo = "rbxassetid://1846310773", -- Minimal Koto
+	Palacio = "rbxassetid://9046674761", -- Taiko Thunderstorm (Underscore)
+	Naufragio = "rbxassetid://1837275525", -- Pirate Island
+	Selva = "rbxassetid://1836017217", -- Atmospheric Jungle
+	Arena = "rbxassetid://1839525927", -- Sword Fight
+	Dunas = "rbxassetid://9040296745", -- Desert Trails
+	Pico = "rbxassetid://1838438057", -- Frostbite
+	Forte = "rbxassetid://1835322551", -- Pirate King (Orchestra)
+	Jardins = "rbxassetid://1840267767", -- The Eternal Forest
+	Caldeira = "rbxassetid://1843728105", -- Heavy Drone 13
+	Folhas = "rbxassetid://119934484562593", -- Koto Chill A
+	Mar = "rbxassetid://1836393811", -- Shimmering Waters
+} :: { [string]: string }
+AudioConfig.Boss = { Calm = "rbxassetid://9046674561", Rage = "rbxassetid://9046414224", RageAt = 0.5 } -- Taiko Thunderstorm / Zengeance: troca com metade da vida
+AudioConfig.MusicVolume = { Alta = 0.4, Baixa = 0.16, Muda = 0 }
+AudioConfig.BossBoost = 1.35
+AudioConfig.Fade = 2.5 -- segundos de uma música para a outra
+
+return AudioConfig

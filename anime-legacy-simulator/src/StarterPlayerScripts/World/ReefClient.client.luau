@@ -192,6 +192,49 @@ torch.Color, torch.Range, torch.Brightness = Color3.fromRGB(170, 214, 255), 60, 
 torch.Shadows = false
 torch.Parent = specks
 
+-- raios de sol que descem da superfície e balançam devagar; somem com a profundidade
+local rays: { { beam: Beam, top: Attachment, foot: Attachment, x: number, z: number, phase: number } } = {}
+for i = 1, 9 do
+	local top, foot = Instance.new("Attachment"), Instance.new("Attachment")
+	top.Parent, foot.Parent = specks, specks
+	local beam = Instance.new("Beam")
+	beam.Name = "RaioDeSol"
+	beam.Attachment0, beam.Attachment1 = top, foot
+	beam.FaceCamera = true
+	beam.LightEmission, beam.LightInfluence = 1, 0
+	beam.Color = ColorSequence.new(Color3.fromRGB(196, 240, 255), Color3.fromRGB(90, 170, 220))
+	beam.Segments = 1
+	beam.Parent = specks
+	local a, d = i * 2.4, 14 + i * 6.5
+	rays[i] = { beam = beam, top = top, foot = foot, x = math.cos(a) * d, z = math.sin(a) * d, phase = i * 1.7 }
+end
+local function sunRays(eye: Vector3, below: number, now: number)
+	local sun = Lighting:GetSunDirection()
+	local glow = math.clamp(sun.Y * 2.2, 0, 1) * math.clamp(1 - below * 1.5, 0, 1)
+	local lean = Vector3.new(-sun.X, 0, -sun.Z) * 16
+	for _, r in ipairs(rays) do
+		-- presos ao mar (não à câmera): só trocam de lugar quando ficam para trás
+		local x = eye.X + (r.x - eye.X + 70) % 140 - 70
+		local z = eye.Z + (r.z - eye.Z + 70) % 140 - 70
+		local sway = math.sin(now * 0.35 + r.phase)
+		r.top.WorldPosition = Vector3.new(x + sway * 2, WATER, z)
+		r.foot.WorldPosition = Vector3.new(x + sway * 5, WATER - 58, z) + lean
+		r.beam.Width0, r.beam.Width1 = 2.5 + sway * 0.6, 10 + sway * 2
+		local fade = math.clamp(1 - math.sqrt((x - eye.X) ^ 2 + (z - eye.Z) ^ 2) / 72, 0, 1)
+		local alpha = 1 - 0.34 * glow * fade * (0.7 + 0.3 * math.sin(now * 0.9 + r.phase * 2))
+		r.beam.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, math.min(1, alpha + 0.03)), NumberSequenceKeypoint.new(0.25, alpha), NumberSequenceKeypoint.new(1, 1) })
+		r.beam.Enabled = alpha < 0.995
+	end
+end
+local dust = bubbles:Clone() -- poeirinha parada na água, que dá noção de movimento
+dust.Rate = 34
+dust.Texture = "rbxasset://textures/particles/smoke_main.dds"
+dust.Size = NumberSequence.new(0.09)
+dust.Speed = NumberRange.new(0.05, 0.25)
+dust.SpreadAngle = Vector2.new(180, 180)
+dust.Lifetime = NumberRange.new(4, 7)
+dust.Parent = specks
+
 local terrain = workspace.Terrain
 local under = false
 local kept: { color: Color3, clear: number, shine: number } = { color = terrain.WaterColor, clear = terrain.WaterTransparency, shine = terrain.WaterReflectance }
@@ -249,6 +292,7 @@ RunService.RenderStepped:Connect(function()
 	end
 	darken(below)
 	specks.CFrame = CFrame.new(eye - Vector3.new(0, 6, 0))
+	sunRays(eye, below, now)
 	local parts: { BasePart }, frames: { CFrame } = {}, {}
 	for _, cell in pairs(cells) do
 		if ((cell.center - eye) * FLAT).Magnitude < 130 then

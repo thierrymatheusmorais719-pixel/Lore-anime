@@ -626,7 +626,7 @@ end
 local services = {
 	Players = Players, RunService = RunService, DataStoreService = DataStoreService, MessagingService = MessagingService,
 	HttpService = HttpService, PathfindingService = PathfindingService, ReplicatedStorage = ReplicatedStorage, Workspace = workspace,
-	TweenService = service("TweenService"), Debris = service("Debris"), Lighting = service("Lighting"), SoundService = service("SoundService"),
+	TweenService = service("TweenService"), Debris = service("Debris"), Lighting = service("Lighting"), SoundService = service("SoundService"), ContentProvider = service("ContentProvider"),
 	ServerStorage = service("ServerStorage"), ServerScriptService = service("ServerScriptService"), UserInputService = service("UserInputService"),
 	StarterGui = service("StarterGui"), StarterPlayer = service("StarterPlayer"),
 	AssetService = services_AssetService,

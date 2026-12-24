@@ -43,4 +43,11 @@ function LevelConfig.bonus(stat: Stat, amount: number): string
 	return if stat.Per < 1 then string.format("+%d%% %s", math.floor(stat.Per * amount * 100 + 0.5), stat.Text) else string.format("+%d %s", stat.Per * amount, stat.Text)
 end
 
+-- escolhas da janela Gráficos, guardadas com os dados. A primeira de cada lista é o padrão
+LevelConfig.Options = {
+	Graphics = { "Auto", "Baixo", "Medio", "Alto" },
+	Music = { "Baixa", "Alta", "Muda" },
+	Shake = { "Total", "Metade", "Zero" }, -- tremor da câmera e clarão de impacto
+} :: { [string]: { string } }
+
 return LevelConfig

@@ -814,6 +814,21 @@ Imagens da HUD, geradas pela prévia:
 - **Menu > Gráficos**: Automático (mede os quadros por segundo e ajusta), Baixo, Médio e Alto. A escolha fica salva.
 - Os números de dano são reaproveitados (`DamageNumbers`, object pooling).
 
+### 4.6 Som, música e câmera (AudioConfig, Audio, MusicClient)
+
+- Cada golpe toca em camadas: conjuração, impacto e um grave com eco. O som vem do lugar do golpe e some com a distância.
+- Uma música por ilha, uma no mar e duas de boss (troca com metade da vida). Todas são da APM Music ou da própria Roblox.
+- **Menu > Gráficos** também tem Música (Alta, Baixa, Muda) e Tremor da câmera (Total, Metade, Zero).
+
+### 4.7 Praia e mar (SandConfig, BeachClient, OceanClient, ReefClient)
+
+- Areia seca dourada, areia molhada escura e grama entrando em línguas irregulares. O raso é turquesa; o mar aberto continua azul-escuro.
+- Água do Terrain (LightingSetup): `WaterReflectance = 0.35`, `WaterTransparency = 0.05`, `WaterWaveSpeed = 12`; a cor vem de `SeaConfig` e o raso de `SandConfig.Shallow`.
+- **Areia PBR própria (opcional)**: um script do jogo não pode criar isso, é preciso fazer no Studio.
+  1. Envie três imagens 1024x1024 que se repetem sem emenda: cor, normal (padrão OpenGL) e rugosidade (branco = fosco, preto = molhado).
+  2. Em **Material Manager**, crie um `MaterialVariant` com base `Sand` (rugosidade média 0,9) e outro com base `Mud` (0,35), ambos com `StudsPerTile = 14` e padrão `Organic`.
+  3. Marque **Set as Override** nos dois.
+
 ## Testes fora do Studio
 
 Ferramentas em [`tools/`](tools):

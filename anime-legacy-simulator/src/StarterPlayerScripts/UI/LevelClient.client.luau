@@ -9,12 +9,13 @@ local UserInputService = game:GetService("UserInputService")
 local Modules = ReplicatedStorage:WaitForChild("Modules")
 local LevelConfig = require(Modules:WaitForChild("LevelConfig"))
 local Graphics = require(Modules:WaitForChild("Graphics"))
+local Audio = require(Modules:WaitForChild("Audio"))
 local HudWindows = require(Modules:WaitForChild("HudWindows"))
 local Ui = require(Modules:WaitForChild("FantasyUi"))
 local Vfx = require(Modules:WaitForChild("Vfx"))
 local Remotes = ReplicatedStorage:WaitForChild("Remotes")
 local AssignStat = Remotes:WaitForChild("AssignStat") :: RemoteEvent
-local SetGraphics = Remotes:WaitForChild("SetGraphics") :: RemoteEvent
+local SetOption = Remotes:WaitForChild("SetOption") :: RemoteEvent
 local PowerEffect = Remotes:WaitForChild("PowerEffect") :: RemoteEvent
 
 local player = Players.LocalPlayer
@@ -127,19 +128,35 @@ for i, stat in ipairs(LevelConfig.Stats) do
 	rows[stat.Id] = { value = value, bonus = bonus, plus = plus }
 end
 
-local quality = window("GraphicsWindow", "Gráficos", 380, 306, Ui.C.blue)
+local quality = window("GraphicsWindow", "Gráficos", 380, 432, Ui.C.blue)
 local choices: { [string]: TextButton } = {}
 local TIPS = { Auto = "ajusta sozinho pelo desempenho", Baixo = "mais leve, sem sombras", Medio = "equilibrado", Alto = "tudo ligado" }
 for i, option in ipairs(Graphics.Options) do
 	local b = button(quality, option.Id, option.Name, Ui.C.gray, UDim2.fromOffset(24, 54 + (i - 1) * 60), UDim2.fromOffset(140, 46), 20)
 	text(quality, option.Id .. "Tip", TIPS[option.Id], UDim2.fromOffset(176, 54 + (i - 1) * 60), UDim2.fromOffset(186, 46), 14, Enum.TextXAlignment.Left)
 	b.Activated:Connect(function()
-		SetGraphics:FireServer(option.Id)
+		SetOption:FireServer("Graphics", option.Id)
 	end)
 	choices[option.Id] = b
 end
 
+-- música e tremor: cada toque passa para a próxima opção
+local cycles: { [string]: { button: TextButton, label: string } } = {}
+for i, item in ipairs({ { "Music", "Música" }, { "Shake", "Tremor" } }) do
+	local key, name = item[1], item[2]
+	local b = button(quality, key, name, Ui.C.orange, UDim2.fromOffset(24, 300 + (i - 1) * 60), UDim2.fromOffset(332, 46), 19)
+	b.Activated:Connect(function()
+		local list = LevelConfig.Options[key]
+		local at = table.find(list, (player:GetAttribute(key) or list[1]) :: string) or 1
+		SetOption:FireServer(key, list[at % #list + 1])
+	end)
+	cycles[key] = { button = b, label = name }
+end
+
 local function refresh()
+	for key, c in pairs(cycles) do
+		c.button.Text = c.label .. ":  " .. tostring(player:GetAttribute(key) or LevelConfig.Options[key][1])
+	end
 	local level, xp, points = number("Level", 1), number("XP", 0), number("StatPoints", 0)
 	chip.Text = "Nv " .. level
 	dot.Visible = points > 0
@@ -160,7 +177,7 @@ local function refresh()
 		b.BackgroundColor3 = if id == chosen then Ui.C.green else Ui.C.gray
 	end
 end
-for _, name in ipairs({ "Level", "XP", "StatPoints", "Graphics", "StatForca", "StatEspirito", "StatVitalidade", "StatFolego" }) do
+for _, name in ipairs({ "Level", "XP", "StatPoints", "Graphics", "Music", "Shake", "StatForca", "StatEspirito", "StatVitalidade", "StatFolego" }) do
 	player:GetAttributeChangedSignal(name):Connect(refresh)
 end
 refresh()
@@ -176,8 +193,9 @@ end)
 --------------------------------------------------------------------------------
 -- SUBIU DE NÍVEL: coluna de luz dourada
 --------------------------------------------------------------------------------
-PowerEffect.OnClientEvent:Connect(function(_who: any, _power: any, kind: any, pos: any)
+PowerEffect.OnClientEvent:Connect(function(who: any, _power: any, kind: any, pos: any)
 	if kind == "LevelUp" and typeof(pos) == "Vector3" and Vfx.kit.visible(pos) then
+		Audio.play("LevelUp", if who == player then 0.8 else 0.4, 1, if who == player then nil else pos)
 		local gold, ground = Color3.fromRGB(255, 206, 84), pos - Vector3.new(0, 2.9, 0)
 		Vfx.kit.pillar(ground, gold, Color3.fromRGB(255, 244, 200), 5, 26)
 		Vfx.kit.groundRing(ground, gold, 12, 0.6, 0.8)

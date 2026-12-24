@@ -34,7 +34,7 @@ export type PlayerData = {
 	Level: number,
 	XP: number,
 	Stats: { [string]: number }, -- pontos gastos em cada atributo (LevelConfig.Stats)
-	Graphics: string, -- qualidade escolhida na janela Gráficos
+	Options: { [string]: string }, -- escolhas da janela Gráficos (LevelConfig.Options)
 }
 
 type Profile = {
@@ -122,7 +122,7 @@ local function defaultData(): PlayerData
 		Level = 1,
 		XP = 0,
 		Stats = {},
-		Graphics = "Auto",
+		Options = {},
 	}
 end
 
@@ -175,8 +175,9 @@ local function reconcile(raw: any): PlayerData
 			left -= amount
 		end
 	end
-	if raw.Graphics == "Baixo" or raw.Graphics == "Medio" or raw.Graphics == "Alto" then
-		d.Graphics = raw.Graphics
+	for key, list in pairs(LevelConfig.Options) do
+		local v = if type(raw.Options) == "table" then raw.Options[key] else nil
+		d.Options[key] = if table.find(list, v) then v else list[1]
 	end
 	if type(raw.UnlockedIslands) == "table" then
 		for _, id in ipairs(raw.UnlockedIslands) do
@@ -218,7 +219,9 @@ local function sync(player: Player)
 	player:SetAttribute("OwnedPowers", table.concat(owned, ","))
 	player:SetAttribute("Level", d.Level)
 	player:SetAttribute("XP", d.XP)
-	player:SetAttribute("Graphics", d.Graphics)
+	for key, list in pairs(LevelConfig.Options) do
+		player:SetAttribute(key, d.Options[key] or list[1])
+	end
 	local spent = 0
 	for _, stat in ipairs(LevelConfig.Stats) do
 		local amount = d.Stats[stat.Id] or 0
@@ -453,10 +456,11 @@ function DataManager.statDamage(player: Player, physical: boolean): number
 	return (1 + (d.Level - 1) * LevelConfig.DamagePerLevel) * (1 + (d.Stats[stat.Id] or 0) * stat.Per)
 end
 
-function DataManager.setGraphics(player: Player, level: string)
+function DataManager.setOption(player: Player, key: string, value: string)
 	local d = DataManager.get(player)
-	if d and d.Graphics ~= level then
-		d.Graphics = level
+	local list = LevelConfig.Options[key]
+	if d and list and table.find(list, value) and d.Options[key] ~= value then
+		d.Options[key] = value
 		changed(player)
 	end
 end

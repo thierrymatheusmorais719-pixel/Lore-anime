@@ -869,10 +869,6 @@ function GameConfig.getRebirthMultiplier(rebirths: number): number
 	return 1 + rebirths * GameConfig.Rebirth.MultiplierPerRebirth
 end
 
---------------------------------------------------------------------------------
--- SONS (caminhos internos do Roblox, existem em qualquer Studio).
--- Troque por "rbxassetid://SEU_ID" para usar seus próprios sons.
---------------------------------------------------------------------------------
 GameConfig.Arsenal = {
 	{ Id = "CorteColossal", Name = "Corte Colossal", Label = "Colossal", Key = Enum.KeyCode.One, Shape = "Arc", Color = Color3.fromRGB(96, 140, 255), Cooldown = 9, DamageMultiplier = 26, Range = 66, Width = 150, Speed = 0, Charge = 0.95, Push = 16 },
 	{ Id = "ImpactoTerrestre", Name = "Impacto Terrestre", Label = "Terra", Key = Enum.KeyCode.Two, Shape = "Round", Color = Color3.fromRGB(214, 160, 90), Cooldown = 14, DamageMultiplier = 30, Range = 16, Width = 52, Speed = 0, Charge = 1.15, Push = 24 },
@@ -889,17 +885,6 @@ GameConfig.Pvp = {
 	BurstShare = 0.55, BurstTime = 2.5, -- limite de vida perdida em poucos segundos
 	StunFactor = 0.35, -- quanto do tempo de atordoar vale contra jogadores
 	LeaveTime = 8, -- segundos sem lutar para poder desligar
-}
-
-GameConfig.Sounds = {
-	Hit = "rbxasset://sounds/swordslash.wav",
-	Skill = "rbxasset://sounds/swordlunge.wav",
-	Train = "rbxasset://sounds/electronicpingshort.wav",
-	Spin = "rbxasset://sounds/electronicpingshort.wav",
-	Rebirth = "rbxasset://sounds/electronicpingshort.wav",
-	Ultimate = "rbxasset://sounds/swordlunge.wav",
-	Awaken = "rbxasset://sounds/electronicpingshort.wav",
-	Crit = "rbxasset://sounds/swordslash.wav",
 }
 
 --------------------------------------------------------------------------------

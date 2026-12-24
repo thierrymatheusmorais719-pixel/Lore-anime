@@ -330,4 +330,51 @@ function SeaProps.sign(host: BasePart, text: string, color: Color3, height: numb
 	t.Parent = bb
 end
 
+--------------------------------------------------------------------------------
+-- BEIRA DA PRAIA: conchas, estrelas-do-mar, galhos secos, pedrinhas, algas e capim de duna
+--------------------------------------------------------------------------------
+local SHELLS = { rgb(250, 232, 214), rgb(244, 190, 176), rgb(236, 214, 240), rgb(255, 244, 226) }
+local function small(p: any): any
+	p.CastShadow = false
+	return Kit.ghost(p)
+end
+function SeaProps.shell(parent: Instance, cf: CFrame, s: number)
+	local color = SHELLS[rng:NextInteger(1, #SHELLS)]
+	if rng:NextNumber() < 0.5 then -- leque: gomos abertos
+		for i = -2, 2 do
+			small(Kit.blob(parent, "Shell", V(0.3, 0.2, 1.05) * s, cf * CFrame.Angles(0.22, i * 0.3, 0) * CF(0, 0.1 * s, -0.42 * s), Kit.shade(color, if i % 2 == 0 then 0.05 else -0.12), M.SmoothPlastic))
+		end
+	else -- caracol: voltas que diminuem
+		for i = 0, 3 do
+			small(Kit.blob(parent, "Shell", V(0.62, 0.56, 0.5) * s * (1 - i * 0.2), cf * CF(0, 0.2 * s, -i * 0.3 * s), Kit.shade(color, -0.07 * i), M.SmoothPlastic))
+		end
+	end
+end
+function SeaProps.starfish(parent: Instance, cf: CFrame, s: number)
+	local color = if rng:NextNumber() < 0.5 then rgb(236, 112, 72) else rgb(214, 84, 108)
+	for i = 0, 4 do
+		small(Kit.blob(parent, "Starfish", V(0.42, 0.24, 1.15) * s, cf * CFrame.Angles(0, i / 5 * math.pi * 2, 0) * CF(0, 0.08 * s, -0.5 * s), color, M.Sand))
+	end
+end
+function SeaProps.driftwood(parent: Instance, cf: CFrame, s: number)
+	local wood = rgb(176, 160, 140)
+	local bend = cf * CF(1.8 * s, 0.7 * s, 0.5 * s)
+	Kit.limb(parent, "Driftwood", (cf * CF(-3.4 * s, 0.2 * s, 0)).Position, bend.Position, 0.95 * s, wood, M.Wood)
+	Kit.limb(parent, "Driftwood", bend.Position, (cf * CF(4.4 * s, 0.35 * s, -0.7 * s)).Position, 0.68 * s, Kit.shade(wood, 0.06), M.Wood)
+	small(Kit.limb(parent, "Driftwood", bend.Position, (cf * CF(2.7 * s, 2.3 * s, 1.5 * s)).Position, 0.34 * s, Kit.shade(wood, -0.08), M.Wood))
+	small(Kit.limb(parent, "Driftwood", (cf * CF(-1.4 * s, 0.45 * s, 0.1 * s)).Position, (cf * CF(-2.1 * s, 1.5 * s, -1.2 * s)).Position, 0.28 * s, wood, M.Wood))
+end
+function SeaProps.pebbles(parent: Instance, cf: CFrame, rock: Color3)
+	for i = 1, 5 do
+		local a, d = i * 1.3, 0.4 + i * 0.42
+		local w = rng:NextNumber(0.5, 1.3)
+		small(Kit.blob(parent, "Pebble", V(w, w * 0.55, w * 0.8), cf * CF(math.cos(a) * d, w * 0.12, math.sin(a) * d) * CFrame.Angles(0, a, 0), Kit.shade(rock, rng:NextNumber(-0.18, 0.18)), M.Slate))
+	end
+end
+function SeaProps.weed(parent: Instance, cf: CFrame) -- algas que a maré deixou
+	for i = -1, 1 do
+		small(Kit.blob(parent, "Seaweed", V(0.5, 0.12, 2.6), cf * CFrame.Angles(0, i * 0.7, 0) * CF(i * 0.5, 0.04, 0), rgb(66, 88, 48), M.LeafyGrass))
+	end
+end
+
 return SeaProps

@@ -21,7 +21,7 @@ RemoteGuard.Limits = {
 	UnlockIsland = { Rate = 3, Burst = 6 },
 	TeleportRequest = { Rate = 3, Burst = 6 },
 	AssignStat = { Rate = 10, Burst = 20 },
-	SetGraphics = { Rate = 2, Burst = 6 },
+	SetOption = { Rate = 4, Burst = 10 },
 	SetPvP = { Rate = 2, Burst = 6 },
 	DashRequest = { Rate = 4, Burst = 8 },
 	AirJumpRequest = { Rate = 8, Burst = 12 },

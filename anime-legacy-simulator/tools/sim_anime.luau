@@ -62,6 +62,9 @@ Debris.AddItem = function(_, inst, life)
 		inst:Destroy()
 	end)
 end
+game:GetService("Lighting").GetSunDirection = function()
+	return Vector3.new(0.5, 0.6, 0.62).Unit
+end
 local SoundService = game:GetService("SoundService")
 SIM.sounds = {}
 SoundService.PlayLocalSound = function(_, s)
@@ -332,6 +335,12 @@ NumberRange = { new = function(a, b)
 	return { a, b or a, Min = a, Max = b or a }
 end }
 SIM.classMethods.Sound = SIM.classMethods.Sound or {}
+SIM.classMethods.Sound.Resume = function(self)
+	self:Play()
+end
+SIM.classMethods.Sound.Pause = function(self)
+	self.IsPlaying = false
+end
 SIM.classMethods.Sound.Play = SIM.classMethods.Sound.Play or function(self)
 	self.IsPlaying = true
 end

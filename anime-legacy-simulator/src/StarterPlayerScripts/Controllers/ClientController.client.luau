@@ -14,7 +14,6 @@ local GuiService = game:GetService("GuiService")
 local UserInputService = game:GetService("UserInputService")
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
-local SoundService = game:GetService("SoundService")
 local Debris = game:GetService("Debris")
 
 local Modules = ReplicatedStorage:WaitForChild("Modules")
@@ -536,24 +535,13 @@ end)
 --------------------------------------------------------------------------------
 -- SONS (locais)
 --------------------------------------------------------------------------------
-local soundCache: { [string]: Sound } = {}
+local Audio = require(Modules:WaitForChild("Audio"))
 local function playSound(name: string, volume: number?, pitch: number?)
-	local id = (GameConfig.Sounds :: any)[name]
-	if type(id) ~= "string" then
-		return
-	end
-	local s = soundCache[name]
-	if not s then
-		local n = Instance.new("Sound")
-		n.Name = "Sfx_" .. name
-		n.SoundId = id
-		n.Parent = SoundService
-		soundCache[name] = n
-		s = n
-	end
-	s.Volume = volume or 0.5
-	s.PlaybackSpeed = pitch or 1
-	SoundService:PlayLocalSound(s)
+	Audio.play(name, volume, pitch)
+end
+-- som do golpe de OUTRO jogador ou inimigo: vem de onde ele está
+local function soundAt(name: string, pos: Vector3, volume: number?, pitch: number?)
+	Audio.play(name, volume, pitch, pos)
 end
 
 --------------------------------------------------------------------------------
@@ -561,7 +549,12 @@ end
 --------------------------------------------------------------------------------
 local shakeUntil, shakePower = 0, 0
 local cameraLift, liftNow = 0, 0 -- a câmera sobe junto com quem está dentro do Colosso
+local function shakeScale(): number -- janela Gráficos > Tremor
+	local v = player:GetAttribute("Shake")
+	return if v == "Zero" then 0 elseif v == "Metade" then 0.5 else 1
+end
 local function shake(power: number, duration: number)
+	power *= shakeScale()
 	shakePower = math.max(shakePower, power)
 	shakeUntil = math.max(shakeUntil, os.clock() + duration)
 end
@@ -607,6 +600,7 @@ DamageIndicator.OnClientEvent:Connect(function(pos: any, amount: any, kind: any,
 	if kind == "skill" or kind == "ult" then -- faísca do acerto em cada inimigo atingido
 		local mine = GameConfig.getPower(player:GetAttribute("EquippedPower") :: any)
 		Vfx.impact(pos, mine and mine.AuraColor or Color3.new(1, 1, 1), kind == "ult")
+		soundAt("Impact", pos, if kind == "ult" then 0.8 else 0.55)
 	end
 	DamageNumbers.show(pos, amount, if type(kind) == "string" then kind else "hit", isCrit)
 	if isCrit then
@@ -635,6 +629,9 @@ local impactGrade = Instance.new("ColorCorrectionEffect")
 impactGrade.Name = "ImpactFrame"
 impactGrade.Parent = game:GetService("Lighting")
 local function impactFrame(power: number)
+	if shakeScale() == 0 then
+		return -- quem desligou o tremor também não vê o clarão
+	end
 	impactGrade.Brightness = -0.18 * power
 	impactGrade.Contrast = 0.45 * power
 	impactGrade.Saturation = -0.5 * power
@@ -960,13 +957,24 @@ do
 	local POSE: { [string]: (number, number) -> any } = { Bolt = MovePose.palm, Chain = MovePose.palm, Lane = MovePose.palm, Burst = MovePose.raise, Strikes = MovePose.raise, Orb = MovePose.hurl, Cone = MovePose.roar,
 		Shield = MovePose.roar, Counter = MovePose.roar, Fly = MovePose.roar }
 	local lens = { shake = shake, punch = punchFov, impact = impactFrame, flash = screenFlash }
+	-- golpe grande de outra pessoa: treme mais perto, nada longe
+	local function tremor(pos: Vector3, power: number, time: number)
+		local d = (camera.CFrame.Position - pos).Magnitude
+		if d < 140 then
+			shake(power * (1 - d / 140), time)
+		end
+	end
 	function elementEffect(who, mine, power, ability, pos, dir, more, time)
 		local model = heroOf(who)
 		local kit = PowerConfig.kit(power.Id)
 		VfxElementos.play({ element = if kit then kit.Element else "Energia", ability = ability, c = power.AuraColor, hot = power.SecondaryColor, model = model, pos = pos, dir = dir, more = more, time = time, mine = if mine then lens else nil })
 		if type(more) == "string" then
+			if ability.Slot == "V" and not mine then
+				tremor(pos, 1.2, 0.4)
+			end
 			return -- continuação de um golpe que já começou
 		end
+		soundAt(if power.Id == "BestaInterior" then "Besta" elseif kit then kit.Element else "Energia", pos, if mine then 0.7 else 0.5)
 		local cast = ability.CastTime
 		local pose = if ability.Slot == "V" and ability.Shape == "Lane" then MovePose.raise else POSE[ability.Shape]
 		if pose then
@@ -1193,6 +1201,9 @@ PowerEffect.OnClientEvent:Connect(function(who: any, powerId: any, kind: any, po
 		playSound("Spin", 0.6)
 	elseif kind == "Ultimate" and typeof(pos) == "Vector3" and typeof(extra) == "Vector3" and power then
 		Vfx.ultimate(power, pos, extra)
+		if not mine then
+			soundAt("Ultimate", pos, 0.6)
+		end
 		if mine then
 			local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
 			if root then
@@ -1219,6 +1230,7 @@ PowerEffect.OnClientEvent:Connect(function(who: any, powerId: any, kind: any, po
 	elseif kind == "BossSlam" and typeof(pos) == "Vector3" and typeof(extra) == "Vector3" then
 		local radius, force = extra.X, extra.Y
 		Vfx.bossSlam(pos, radius)
+		soundAt("Slam", pos, 0.9)
 		local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
 		if root then
 			local away = root.Position - pos
@@ -1249,6 +1261,7 @@ PowerEffect.OnClientEvent:Connect(function(who: any, powerId: any, kind: any, po
 		end
 	elseif kind == "BossRage" and typeof(pos) == "Vector3" then
 		Vfx.bossRage(pos)
+		soundAt("Roar", pos, 0.9)
 		shake(1, 0.5)
 	elseif kind == "KrakenSlam" or kind == "KrakenRoar" then -- o KrakenClient desenha; aqui só o tremor da tela
 		local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart") :: BasePart?

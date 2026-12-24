@@ -8,10 +8,8 @@ local Debris = game:GetService("Debris")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
-local SoundService = game:GetService("SoundService")
 local TweenService = game:GetService("TweenService")
 local Modules = ReplicatedStorage:WaitForChild("Modules")
-local GameConfig = require(Modules:WaitForChild("GameConfig"))
 local SeaConfig = require(Modules:WaitForChild("SeaConfig"))
 local SeaLifeConfig = require(Modules:WaitForChild("SeaLifeConfig"))
 local SeaPose = require(Modules:WaitForChild("SeaPose"))
@@ -30,17 +28,9 @@ local folder = Instance.new("Folder")
 folder.Name = "KrakenFx"
 folder.Parent = workspace
 
+local Audio = require(ReplicatedStorage:WaitForChild("Modules"):WaitForChild("Audio"))
 local function sound(name: string, volume: number, pitch: number)
-	local id = (GameConfig.Sounds :: any)[name]
-	if type(id) == "string" then
-		local s = Instance.new("Sound")
-		s.SoundId = id
-		s.Volume = volume
-		s.PlaybackSpeed = pitch
-		s.Parent = SoundService
-		s:Play()
-		Debris:AddItem(s, 6)
-	end
+	Audio.play(name, volume, pitch)
 end
 
 local function shape(name: string, kind: Enum.PartType, color: Color3, material: Enum.Material, transparency: number): Part

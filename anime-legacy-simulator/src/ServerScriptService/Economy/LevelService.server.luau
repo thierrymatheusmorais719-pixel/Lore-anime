@@ -13,7 +13,7 @@ local DataManager = require(Core:WaitForChild("DataManager"))
 local RemoteGuard = require(Core:WaitForChild("RemoteGuard"))
 
 local AssignStat = DataManager.remote("AssignStat", "RemoteEvent") :: RemoteEvent
-local SetGraphics = DataManager.remote("SetGraphics", "RemoteEvent") :: RemoteEvent
+local SetOption = DataManager.remote("SetOption", "RemoteEvent") :: RemoteEvent
 local PowerEffect = DataManager.remote("PowerEffect", "RemoteEvent") :: RemoteEvent
 local BASE_HEALTH = 100
 
@@ -75,10 +75,9 @@ AssignStat.OnServerEvent:Connect(function(player: Player, statId: any, amount: a
 	end
 end)
 
--- qualidade dos gráficos: só guarda a escolha (quem aplica é a tela de cada um)
-local LEVELS = { Auto = true, Baixo = true, Medio = true, Alto = true }
-SetGraphics.OnServerEvent:Connect(function(player: Player, level: any)
-	if RemoteGuard.allow(player, "SetGraphics", level) and type(level) == "string" and LEVELS[level] then
-		DataManager.setGraphics(player, level)
+-- janela Gráficos: só guarda a escolha (quem aplica é a tela de cada um)
+SetOption.OnServerEvent:Connect(function(player: Player, key: any, value: any)
+	if RemoteGuard.allow(player, "SetOption", key, value) and type(key) == "string" and type(value) == "string" then
+		DataManager.setOption(player, key, value)
 	end
 end)

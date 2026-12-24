@@ -25,7 +25,7 @@
         "SkillRequest": { "$className": "RemoteEvent" },
         "TeleportRequest": { "$className": "RemoteEvent" },
         "AssignStat": { "$className": "RemoteEvent" },
-        "SetGraphics": { "$className": "RemoteEvent" },
+        "SetOption": { "$className": "RemoteEvent" },
         "DashRequest": { "$className": "RemoteEvent" },
         "AirJumpRequest": { "$className": "RemoteEvent" },
         "BlockRequest": { "$className": "RemoteEvent" },

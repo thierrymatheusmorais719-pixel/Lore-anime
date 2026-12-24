@@ -1,0 +1,137 @@
+--!strict
+-- Audio (ModuleScript) — ReplicatedStorage > Modules > Audio
+-- Toca os sons em camadas, no lugar certo do mundo e com poucas vozes. Mesa de som (SoundGroups):
+--   Mestre > Efeitos (conjuração e impacto), Graves (com eco) e Musica (abaixa um pouco quando há uma explosão).
+-- Roda só no CLIENTE.
+
+local SoundService = game:GetService("SoundService")
+local TweenService = game:GetService("TweenService")
+local Modules = script.Parent
+local AudioConfig = require(Modules:WaitForChild("AudioConfig"))
+
+local Audio = {}
+local FALL = AudioConfig.Distance
+
+local function bus(name: string, parent: Instance): SoundGroup
+	local found = parent:FindFirstChild(name)
+	if found and found:IsA("SoundGroup") then
+		return found
+	end
+	local g = Instance.new("SoundGroup")
+	g.Name = name
+	g.Volume = 1
+	g.Parent = parent
+	return g
+end
+local master = bus("Mestre", SoundService)
+local buses = { Efeitos = bus("Efeitos", master), Graves = bus("Graves", master), Musica = bus("Musica", master) }
+Audio.Buses = buses
+if not buses.Graves:FindFirstChildOfClass("EchoSoundEffect") then
+	local echo = Instance.new("EchoSoundEffect")
+	echo.Delay, echo.Feedback, echo.WetLevel, echo.DryLevel = 0.24, 0.3, -9, 0
+	echo.Parent = buses.Graves
+	local eq = Instance.new("EqualizerSoundEffect")
+	eq.LowGain, eq.MidGain, eq.HighGain = 4, -2, -14
+	eq.Parent = buses.Graves
+end
+
+type Voice = { host: Attachment, sound: Sound, serial: number, at: number }
+local voices: { Voice } = {}
+local anchor: Part? = nil
+local function voice(): Voice
+	if not anchor or not anchor.Parent then -- uma peça só guarda todos os pontos de som
+		local p = Instance.new("Part")
+		p.Name = "AudioHost"
+		p.Anchored = true
+		p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow = false, false, false, false
+		p.Transparency, p.Size, p.CFrame = 1, Vector3.one, CFrame.new()
+		p.Parent = workspace
+		anchor = p
+		table.clear(voices)
+	end
+	local oldest: Voice? = nil
+	for _, v in ipairs(voices) do
+		if not v.sound.IsPlaying and os.clock() - v.at > 0.5 then
+			return v
+		end
+		if not oldest or v.at < oldest.at then
+			oldest = v
+		end
+	end
+	if #voices >= AudioConfig.MaxVoices then
+		return oldest :: Voice
+	end
+	local host = Instance.new("Attachment")
+	host.Parent = anchor
+	local s = Instance.new("Sound")
+	s.RollOffMode = Enum.RollOffMode.InverseTapered
+	s.RollOffMinDistance, s.RollOffMaxDistance = FALL.Near, FALL.Far
+	s.Parent = host
+	local v = { host = host, sound = s, serial = 0, at = 0 }
+	table.insert(voices, v)
+	return v
+end
+
+local function start(layer: AudioConfig.Layer, volume: number, pitch: number, pos: Vector3?)
+	local v = voice()
+	v.serial += 1
+	v.at = os.clock()
+	local serial, s = v.serial, v.sound
+	s:Stop()
+	s.SoundId = layer.Id
+	s.Volume = layer.Volume * volume
+	s.PlaybackSpeed = layer.Pitch * pitch
+	s.SoundGroup = (buses :: any)[layer.Bus or "Efeitos"]
+	local camera = workspace.CurrentCamera
+	if pos then
+		v.host.WorldPosition = pos
+		s.RollOffMinDistance, s.RollOffMaxDistance = FALL.Near, FALL.Far
+	else -- som da tela: junto do ouvido, sem perder volume
+		v.host.WorldPosition = if camera then camera.CFrame.Position else Vector3.zero
+		s.RollOffMinDistance, s.RollOffMaxDistance = 5000, 10000
+	end
+	s:Play()
+	if layer.Length then
+		task.delay(layer.Length, function()
+			if v.serial == serial then
+				s:Stop()
+			end
+		end)
+	end
+end
+
+local last: { [string]: number } = {}
+-- pos = nil toca "na tela" (golpes do próprio jogador); com pos, vem daquele ponto e não toca de longe
+function Audio.play(name: string, volume: number?, pitch: number?, pos: Vector3?)
+	local layers = AudioConfig.Sounds[name]
+	if not layers then
+		return
+	end
+	local camera = workspace.CurrentCamera
+	if pos and camera and (camera.CFrame.Position - pos).Magnitude > FALL.Far then
+		return
+	end
+	local now = os.clock()
+	if now - (last[name] or -1) < 0.045 then
+		return -- vinte inimigos atingidos no mesmo instante = um som
+	end
+	last[name] = now
+	for _, layer in ipairs(layers) do
+		if layer.Delay and layer.Delay > 0 then
+			task.delay(layer.Delay, start, layer, volume or 0.5, pitch or 1, pos)
+		else
+			start(layer, volume or 0.5, pitch or 1, pos)
+		end
+	end
+	if name == "Blast" or name == "Ultimate" then
+		Audio.duck()
+	end
+end
+
+-- abaixa a música por um instante para o golpe aparecer
+function Audio.duck()
+	buses.Musica.Volume = 0.45
+	TweenService:Create(buses.Musica, TweenInfo.new(1.8, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { Volume = 1 }):Play()
+end
+
+return Audio

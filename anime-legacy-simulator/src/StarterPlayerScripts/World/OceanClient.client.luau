@@ -13,6 +13,7 @@ local BoatConfig = require(Modules:WaitForChild("BoatConfig"))
 local SeaConfig = require(Modules:WaitForChild("SeaConfig"))
 local SeaWaves = require(Modules:WaitForChild("SeaWaves"))
 local SeaTerrain = require(Modules:WaitForChild("SeaTerrain"))
+local SandConfig = require(Modules:WaitForChild("SandConfig"))
 local FoamTexture = require(Modules:WaitForChild("FoamTexture"))
 
 local player = Players.LocalPlayer
@@ -60,6 +61,7 @@ end
 
 -- cores prontas: do vale escuro à crista clara, e da água à espuma
 local TONES, FOAMS = 14, 8
+local SHALLOW = SandConfig.Shallow
 local DEEP, MID, CREST, FOAM = SeaConfig.Deep, SeaConfig.Mid, rgb(22, 68, 114), rgb(232, 244, 252)
 local palette: { Color3 } = {}
 local paletteAlpha: { number } = {} -- com relevo fino, a camada de cima só desenha a espuma
@@ -285,6 +287,8 @@ end
 --------------------------------------------------------------------------------
 local strength: { number } = table.create(COUNT, 0)
 local coast: { number } = table.create(COUNT, 1e3) -- studs até a beira da ilha mais próxima (arrebentação)
+local shallow: { number } = table.create(COUNT, 0) -- quanto a água é rasa ali (turquesa), 0 a SandConfig.ShallowAlpha
+local shallowNear = false
 local seaAround = false -- há ondas perto da câmera?
 local originX, originZ = 0, 0
 local knownX, knownZ = math.huge, math.huge -- onde a força das ondas foi calculada
@@ -299,13 +303,25 @@ local function moveTo(x: number, z: number)
 	local near = SeaWaves.zonesNear(x, z, REACH)
 	local shores = SeaTerrain.shoresNear(x, z, REACH)
 	seaAround = false
+	local before = shallowNear
+	shallowNear = false
 	for k = 1, SIDE do
 		for i = 1, SIDE do
 			local s = SeaWaves.strength(x + axis[i], z + axis[k], near)
 			strength[(k - 1) * SIDE + i] = s
 			coast[(k - 1) * SIDE + i] = if s < 0.5 and #shores > 0 then SeaTerrain.coastDistance(x + axis[i], z + axis[k], shores) else 1e3
 			seaAround = seaAround or s > 0.02
+			local n = (k - 1) * SIDE + i
+			local near2 = math.clamp(1 - math.max(coast[n], 0) / SandConfig.ShallowReach, 0, 1)
+			shallow[n] = if coast[n] < 1e3 and #shores > 0 then near2 * near2 * (3 - 2 * near2) * SandConfig.ShallowAlpha else 0
+			shallowNear = shallowNear or shallow[n] > 0
 		end
+	end
+	if before and not shallowNear and cover then -- saiu da costa: a camada volta a ser só espuma
+		for n = 1, COUNT do
+			colors[n] = FOAM
+		end
+		mesh:BatchSetValues(colorIds, colors)
 	end
 end
 
@@ -380,6 +396,16 @@ local function compute(first: number, last: number)
 				colors[n] = palette[pick]
 			end
 			alphas[n] = paletteAlpha[pick]
+			local turquoise = shallow[n]
+			if turquoise > 0 then -- raso: turquesa por baixo da espuma
+				local white = paletteAlpha[pick]
+				if cover then
+					colors[n] = SHALLOW:Lerp(FOAM, white)
+					alphas[n] = math.max(white, turquoise)
+				else
+					colors[n] = palette[pick]:Lerp(SHALLOW, turquoise * (1 - white))
+				end
+			end
 		end
 	end
 end
@@ -395,6 +421,9 @@ local function commit()
 		surface.Parent = workspace
 	end
 	if cover then
+		if shallowNear then
+			mesh:BatchSetValues(colorIds, colors)
+		end
 		mesh:BatchSetValues(colorIds, alphas)
 		cover.CFrame = CFrame.new(originX, WATER + 0.06, originZ)
 		cover.Parent = workspace

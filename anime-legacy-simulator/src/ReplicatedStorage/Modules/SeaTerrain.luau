@@ -7,6 +7,7 @@ local Modules = script.Parent
 local GameConfig = require(Modules:WaitForChild("GameConfig"))
 local MapConfig = require(Modules:WaitForChild("MapConfig"))
 local SeaConfig = require(Modules:WaitForChild("SeaConfig"))
+local SandConfig = require(Modules:WaitForChild("SandConfig"))
 
 local SeaTerrain = {}
 local WATER = SeaConfig.Water
@@ -146,7 +147,8 @@ local LOOKS: { [string]: Look } = {
 	Magma = { beach = M.Basalt, ground = M.Basalt, rock = M.Slate },
 }
 SeaTerrain.Colors = {
-	[M.Sand] = Color3.fromRGB(238, 216, 162),
+	[M.Sand] = SandConfig.Dry,
+	[M.Mud] = SandConfig.Wet, -- areia molhada
 	[M.Grass] = Color3.fromRGB(106, 178, 84),
 	[M.LeafyGrass] = Color3.fromRGB(76, 148, 66),
 	[M.Snow] = Color3.fromRGB(238, 244, 255),
@@ -172,7 +174,11 @@ function SeaTerrain.material(isle: Isle, x: number, z: number, y: number, slope:
 			return M.CrackedLava
 		end
 	end
-	if rel < 4.5 then
+	-- a grama entra na areia em línguas irregulares; perto da água a areia fica molhada, também sem linha reta
+	local ragged = math.noise(x / 17, z / 17, isle.Seed)
+	if look.beach == M.Sand and rel < SandConfig.WetHeight + ragged * 0.9 and rel > -7 then
+		return M.Mud
+	elseif rel < 4.5 + ragged * 2.2 then
 		return look.beach
 	elseif isle.Style == "Neve" and (rel > 105 or slope < 1.35) then
 		return look.ground -- o alto do pico é sempre branco

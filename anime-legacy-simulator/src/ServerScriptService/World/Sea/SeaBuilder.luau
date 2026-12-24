@@ -492,6 +492,36 @@ end
 --------------------------------------------------------------------------------
 -- UMA ILHA INTEIRA (menos o terreno)
 --------------------------------------------------------------------------------
+-- o que o mar deixa na areia, em volta da ilha toda (menos em frente ao cais)
+local function beach(s: Site)
+	local isle, d = s.isle, s.deco
+	local count = math.min(76, math.floor(isle.Radius * 0.2))
+	for i = 1, count do
+		local a = (i + rng:NextNumber(-0.4, 0.4)) / count * math.pi * 2
+		local off = a - math.rad(isle.Dock)
+		if math.abs(math.atan2(math.sin(off), math.cos(off))) * isle.Radius > 26 then
+			local kind = i % 7
+			local reach = SeaTerrain.shore(isle, a) - (if kind == 3 then rng:NextNumber(26, 40) elseif kind == 6 then rng:NextNumber(15, 20) else rng:NextNumber(17, 34))
+			local x, z = math.cos(a) * reach, math.sin(a) * reach
+			local p = s.at(x, z)
+			local ahead = s.at(x + 1, z) - s.at(x - 1, z)
+			local side = s.at(x, z + 1) - s.at(x, z - 1)
+			local cf = CFrame.fromMatrix(p, ahead.Unit, side:Cross(ahead).Unit) * CFrame.Angles(0, rng:NextNumber(0, 6.28), 0) -- deitado na inclinação da areia
+			if kind == 1 or kind == 5 then
+				SeaProps.shell(d, cf, rng:NextNumber(0.9, 1.5))
+			elseif kind == 2 then
+				SeaProps.starfish(d, cf, rng:NextNumber(0.8, 1.3))
+			elseif kind == 3 then
+				SeaProps.driftwood(d, cf, rng:NextNumber(0.8, 1.5))
+			elseif kind == 4 or kind == 0 then
+				SeaProps.pebbles(d, cf, rgb(150, 140, 130))
+			else
+				SeaProps.weed(d, cf)
+			end
+		end
+	end
+end
+
 function SeaBuilder.build(isle: Isle, parent: Instance)
 	local model = Instance.new("Model")
 	model.Name = isle.Id
@@ -538,6 +568,9 @@ function SeaBuilder.build(isle: Isle, parent: Instance)
 		site.reserve(pad.X, pad.Z, pad.R)
 	end
 	STYLE[isle.Style](site)
+	if isle.Style ~= "Neve" and isle.Style ~= "Magma" and not isle.Float then
+		beach(site)
+	end
 	model.Parent = parent
 end
 
