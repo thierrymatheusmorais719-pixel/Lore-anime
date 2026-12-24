@@ -508,7 +508,16 @@ SIM.frames(2)
 local fx = workspace:FindFirstChild("LocalFx")
 check(fx and fx:FindFirstChildWhichIsA("BillboardGui", true) ~= nil, "número de dano flutuante criado")
 SIM.frames(120)
-check(#fx:GetChildren() == 0, "números de dano somem sozinhos (Debris)")
+check(fx:FindFirstChildWhichIsA("BillboardGui", true) == nil, "números de dano somem sozinhos (Debris)")
+local before = fx:GetChildren() -- os inimigos seguem atacando: o que existe agora tem que sumir, mesmo que apareçam outros
+SIM.frames(480)
+local forgotten = 0
+for _, thing in ipairs(before) do
+	if thing.Parent then
+		forgotten += 1
+	end
+end
+check(forgotten == 0, "nenhum efeito fica esquecido no mapa (" .. forgotten .. ")")
 -- efeitos de poder no cliente: golpe final (raio + cut-in), pancada do boss (empurrão local)
 local rootC = p2.Character.HumanoidRootPart
 Remotes.PowerEffect:FireClient(p2, p2, d2.EquippedPower, "Ultimate", rootC.Position, Vector3.new(1, 0, 0))

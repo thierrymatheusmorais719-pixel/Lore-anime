@@ -133,6 +133,7 @@ STYLE.Bosque = function(s: Site)
 			s.reserve(x1 + (x2 - x1) * i / 8, z1 + (z2 - z1) * i / 8, 9)
 		end
 	end
+	s.reserve(262, 22, 34) -- a Pousada Raízes (PousadaConfig)
 	-- clareira do meio: árvore anciã, pedras de runa em roda e a guardiã
 	Kit.ancientTree(d, s.at(0, 15), leaf)
 	for i = 0, 8 do
@@ -397,6 +398,7 @@ STYLE.Neve = function(s: Site)
 end
 
 STYLE.Forte = function(s: Site)
+	s.reserve(-288, -280, 34) -- a Pousada Maré (PousadaConfig)
 	local d, land, isle = s.deco, s.land, s.isle
 	local wall, navy, gold = rgb(222, 222, 228), rgb(44, 70, 124), rgb(236, 186, 70)
 	local cx, cz, h = 55 * K, 45 * K, 84

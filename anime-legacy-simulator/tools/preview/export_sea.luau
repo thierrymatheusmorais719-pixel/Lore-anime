@@ -98,7 +98,21 @@ end
 local sea = workspace.Sea
 if ILHA == "Principais" then -- só as 4 ilhas de terra, com as fotos da cena "mapa"
 	DRESS(workspace.Islands)
-	scene("mapa", V(0, 0, 0), "Vila", { workspace.Islands }, "", 0)
+	for _, x in ipairs(GAME.server) do
+		if x.Name == "Pousadas" then
+			SIM.runScript(x)
+		end
+	end
+	SIM.run(2)
+	for _, inn in ipairs(require(RS.Modules.PousadaConfig).Inns) do -- o simulador não carrega as roupas do catálogo: cores lisas no lugar
+		for _, x in ipairs(workspace.Pousadas[inn.Host]:GetChildren()) do
+			if x:IsA("BasePart") then
+				x.Color = if string.find(x.Name, "Torso") or string.find(x.Name, "Arm") then inn.Roof elseif string.find(x.Name, "Leg") then Color3.fromRGB(56, 48, 52) else inn.Skin.SkinColor
+			end
+		end
+	end
+	scene("mapa", V(0, 0, 0), "Vila", { workspace.Islands, workspace.Pousadas, workspace.Quebraveis }, "", 0)
+	scene("pousada", workspace.Pousadas.Vila.Floor.Position, "Vila", { workspace.Islands.Vila, workspace.Pousadas.Vila, workspace.Pousadas.Mika, workspace.Quebraveis }, "", 0)
 	return
 end
 DRESS(sea)
