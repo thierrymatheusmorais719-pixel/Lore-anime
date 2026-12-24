@@ -157,7 +157,7 @@ function Colosso.summon(key: any, where: () -> CFrame?, time: number)
 	end
 	-- contorno de energia: deixa a silhueta acesa mesmo de noite
 	local rim = Instance.new("Highlight")
-	rim.FillColor, rim.FillTransparency = INDIGO, 0.66
+	rim.FillColor, rim.FillTransparency = INDIGO, 0.78
 	rim.OutlineColor, rim.OutlineTransparency = ICE, 0.15
 	rim.DepthMode = Enum.HighlightDepthMode.Occluded
 	rim.Adornee = model
@@ -304,7 +304,7 @@ local function update(key: any, g: Giant, dt: number, now: number)
 	g.grown = age > GROW + 0.1
 	local rim = g.model:FindFirstChildOfClass("Highlight")
 	if rim then
-		rim.FillTransparency = 1 - 0.34 * smooth(age / 0.8) * (1 - gone)
+		rim.FillTransparency = 1 - 0.22 * smooth(age / 0.8) * (1 - gone)
 		rim.OutlineTransparency = 1 - 0.85 * smooth(age / 0.5) * (1 - gone)
 	end
 	g.host.CFrame = g.base

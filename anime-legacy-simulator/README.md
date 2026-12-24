@@ -88,7 +88,7 @@ ReplicatedStorage
 │   ├── SeaWaves                 (ModuleScript — a conta das ondas: tamanho, direção e calmaria perto da costa)
 │   ├── SeaLifeConfig            (ModuleScript — animais, tubarões e Kraken: tamanho, quantidade, lugares e golpes)
 │   ├── SeaMesh                  (ModuleScript — lê as malhas pintadas dos animais)
-│   ├── SeaMeshes                (Folder — as malhas: Kraken1, Kraken2, Tubarao1, Tubarao2, Polvo1, Polvo2, Baleia1, Baleia2, Tartaruga1 a Tartaruga4, Palhaco1, Cirurgiao1, Corais1, Corais2, Maos1, Maos2, Colosso1 a Colosso5)
+│   ├── SeaMeshes                (Folder — as malhas: Kraken1, Kraken2, Tubarao1, Tubarao2, Polvo1, Polvo2, Baleia1, Baleia2, Tartaruga1 a Tartaruga4, Palhaco1, Cirurgiao1, Corais1, Corais2, Maos1, Maos2, Colosso1 a Colosso9)
 │   ├── SeaPose                  (ModuleScript — o nado de cada bicho e os tentáculos)
 │   ├── SeaSplash                (ModuleScript — água espirrada)
 │   ├── HudWindows               (ModuleScript — janelas da tela: só uma aberta por vez)
@@ -327,7 +327,7 @@ Poder original do jogo, com o tema lua de sangue e colheita: fumaça, destroços
 
 ![Colosso Índigo](preview/gue_peito.png)
 
-Poder original do jogo: fogo, meteoro e um guerreiro gigante de energia, esculpido em `tools/fauna/colosso.py`.
+Poder original do jogo: fogo, meteoro e um guerreiro gigante de energia. As artes do corpo e da asa foram geradas no ForgeGUI (`tools/fauna/arte`); o modelo 3D foi esculpido a partir delas em `tools/fauna/colosso.py`, e a espada foi desenhada direto ali. São cerca de 85 mil triângulos.
 
 | Tecla | Golpe | O que faz |
 |---|---|---|
