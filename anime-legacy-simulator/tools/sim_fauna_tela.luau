@@ -184,7 +184,7 @@ do
 	for _ in pairs(kinds) do
 		variety += 1
 	end
-	check(corals > 600 and corals < 2600 and variety == 17 and low, "mergulhando aparecem os recifes no fundo", corals .. " peças de " .. variety .. " tipos")
+	check(corals > 2500 and corals < 5500 and variety == 17 and low, "mergulhando aparecem os recifes no fundo", corals .. " peças de " .. variety .. " tipos")
 	do -- nadando e de barco: nada pode surgir de repente nem faltar embaixo de quem passa
 		local function modifiers()
 			local seen = {}

@@ -92,17 +92,17 @@ check(fx(p, "Estrela") == 1, "Tengai Shinsen: recarga e direção inválida")
 
 do -- olhos: liga, desliga, dano maior e apagam ao trocar de poder
 	fire("TechniqueRequest", p, "OlhoEterno", Vector3.new(1, 0, 0))
-	check(p:GetAttribute("Olho") == true and fx(p, "OlhoEterno") == 1, "Mangekiyou: a tecla acende os olhos")
+	check(p:GetAttribute("Olho") == true and fx(p, "OlhoEterno") == 1, "Olho do Eclipse: a tecla acende os olhos")
 	fire("TechniqueRequest", p, "OlhoEterno", Vector3.new(1, 0, 0))
-	check(p:GetAttribute("Olho") == true, "Mangekiyou: dois pedidos colados não apagam (recarga no servidor)")
+	check(p:GetAttribute("Olho") == true, "Olho do Eclipse: dois pedidos colados não apagam (recarga no servidor)")
 	local Artes = require(game:GetService("ServerScriptService").Combat.ArtesGuerra)
-	check(Artes.eyeBonus(p, "GuerraIndigo") > 1.1, "Mangekiyou: dano maior com os olhos acesos")
+	check(Artes.eyeBonus(p, "GuerraIndigo") > 1.1, "Olho do Eclipse: dano maior com os olhos acesos")
 	SIM.run(2.2)
 	fire("TechniqueRequest", p, "OlhoEterno", Vector3.new(1, 0, 0))
-	check(p:GetAttribute("Olho") == false, "Mangekiyou: a mesma tecla apaga")
+	check(p:GetAttribute("Olho") == false, "Olho do Eclipse: a mesma tecla apaga")
 	SIM.run(2.2)
 	fire("TechniqueRequest", p, "OlhoEterno", Vector3.new(1, 0, 0))
-	check(Artes.eyeBonus(p, "InfinitoCeleste") == 1 and p:GetAttribute("Olho") == false, "Mangekiyou: trocou de poder, apaga")
+	check(Artes.eyeBonus(p, "InfinitoCeleste") == 1 and p:GetAttribute("Olho") == false, "Olho do Eclipse: trocou de poder, apaga")
 end
 SIM.run(10)
 cap = enemies("CapitaoEspiritual")[1]

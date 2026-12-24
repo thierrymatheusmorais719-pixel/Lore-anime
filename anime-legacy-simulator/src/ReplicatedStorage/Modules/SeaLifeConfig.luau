@@ -37,13 +37,13 @@ SeaLifeConfig.Animals = {
 -- vista e aparece aos poucos com a distância, então ninguém vê nada surgir
 SeaLifeConfig.Reef = {
 	Cell = 84, -- lado do quadrado
-	Far = 340, -- até aqui se veem as peças grandes: montes, corais e algumas algas gigantes
-	Near = 160, -- até aqui se vê tudo: capim, algas, plantas que brilham, estrelas-do-mar
-	FarPhone = 220, NearPhone = 105, -- no celular
-	Fade = 70, -- nos últimos studs de cada alcance a peça vai de invisível a inteira
-	Ready = 60, -- fica montado esta distância antes de começar a aparecer
-	Budget = 45, -- peças postas por quadro
-	Wake = 200, -- começa a montar com a câmera até esta altura acima da água
+	Far = 300, Near = 300, -- tudo (corais, algas, capim, estrelas-do-mar) existe até aqui, de uma vez só
+	FarPhone = 200, NearPhone = 200, -- no celular
+	Haze = 0.8, -- névoa azul embaixo d'água: esconde o fim do recife, para nada ser visto nascendo
+	Fade = 60, -- o pedaço final, já dentro da névoa
+	Ready = 45, -- fica montado esta distância antes de entrar na vista
+	Budget = 70, -- peças postas por quadro
+	Wake = 320, -- começa a montar com a câmera até esta altura acima da água
 	Coast = 100, -- distância das ilhas principais e da cidade
 	Slope = 36, -- nas ilhas de terreno os corais descem pela encosta a partir daqui
 	Radius = 24,

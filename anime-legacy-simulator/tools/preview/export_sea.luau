@@ -141,18 +141,23 @@ for _, isle in ipairs(SeaConfig.Isles) do
 		end
 		local lawn = Instance.new("Folder")
 		lawn.Parent = workspace
-		local made = {}
+		local field
+		for _, f in ipairs(Grama.Fields) do
+			field = if f.id == "Bosque" then f else field
+		end
 		local land = T.landing(isle)
 		local spots = { mata1 = { { land.X * 0.62, land.Z * 0.62 }, { 58, 30 } }, mata2 = { { -128, 12 }, { -250, 14 } }, mata3 = { { 36, 120 }, { 150, 90 } } }
-		for _, s in pairs(spots) do
-			local cx, cz = isle.Center.X + s[1][1], isle.Center.Z + s[1][2]
-			for ix = math.floor((cx - 66) / Grama.Cell), math.ceil((cx + 66) / Grama.Cell) do
-				for iz = math.floor((cz - 66) / Grama.Cell), math.ceil((cz + 66) / Grama.Cell) do
-					if not made[ix .. "," .. iz] and ((ix + 0.5) * Grama.Cell - cx) ^ 2 + ((iz + 0.5) * Grama.Cell - cz) ^ 2 < 66 ^ 2 then
-						made[ix .. "," .. iz] = true
-						local tile = Grama.tile(ix, iz, 60, nil)
-						if tile then
-							Grama.make(tile, lawn)
+		local n = math.ceil(field.radius / Grama.Cell)
+		for ix = math.floor(isle.Center.X / Grama.Cell) - n, math.floor(isle.Center.X / Grama.Cell) + n do
+			for iz = math.floor(isle.Center.Z / Grama.Cell) - n, math.floor(isle.Center.Z / Grama.Cell) + n do
+				local tile = Grama.tile(ix, iz, field, nil)
+				if tile then
+					Grama.make(tile, lawn)
+					for _, s in pairs(spots) do
+						if ((tile.frame.Position - isle.Center - V(s[1][1], 0, s[1][2])) * V(1, 0, 1)).Magnitude < 58 then
+							local fine, offset = Grama.fine(tile, lawn)
+							fine.CFrame = tile.frame * offset
+							break
 						end
 					end
 				end

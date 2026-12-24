@@ -73,6 +73,13 @@ local function carve(pit: Pit)
 			if ok and made then
 				made.Name, made.Anchored, made.UsePartColor = p.Name, true, true
 				made.Color, made.Material = p.Color, p.Material
+				if pit.opened then
+					made:Destroy() -- ficou pronto tarde demais
+					break
+				end
+				-- já vai para o mapa, invisível: quando a batida chegar todos já baixaram a peça e o chão não pisca
+				made.Transparency, made.CanCollide, made.CanQuery, made.CanTouch = 1, false, false, false
+				made.Parent = p.Parent
 				table.insert(pit.cuts, { old = p, new = made })
 			end
 		end
@@ -85,16 +92,7 @@ function Crateras.prepare(center: Vector3, radius: number): Pit?
 	if not ground then
 		return nil -- caiu no mar
 	end
-	local hole = radius * Cratera.Hole
-	-- encolhe para não engolir loja, missão nem o lugar de nascer
-	local params = OverlapParams.new()
-	params.FilterType = Enum.RaycastFilterType.Include
-	params.FilterDescendantsInstances = Cratera.roots()
-	for _, p in ipairs(workspace:GetPartBoundsInBox(CFrame.new(ground + V(0, 6, 0)), V(hole * 2 + 12, 30, hole * 2 + 12), params)) do
-		if Cratera.keeps(p) then
-			hole = math.min(hole, ((p.Position - ground) * FLAT).Magnitude - 7)
-		end
-	end
+	local hole = Cratera.room(ground, radius * Cratera.Hole)
 	local depth = hole * Cratera.Depth
 	if terrain then
 		depth = math.min(depth, ground.Y - SeaConfig.Water - 1) -- perto da praia fica raso, para não abrir um poço abaixo do mar
@@ -105,6 +103,14 @@ function Crateras.prepare(center: Vector3, radius: number): Pit?
 	local pit: Pit = { ground = ground, hole = hole, depth = depth, scenery = radius * Cratera.Scenery, cuts = {}, terrain = terrain, opened = false }
 	if hole > 0 and not terrain then
 		task.spawn(carve, pit)
+		task.delay(20, function() -- o golpe não chegou a cair: joga fora o chão recortado
+			if not pit.opened then
+				pit.opened = true
+				for _, cut in ipairs(pit.cuts) do
+					cut.new:Destroy()
+				end
+			end
+		end)
 	end
 	return pit
 end
@@ -267,7 +273,7 @@ function Crateras.open(pit: Pit?)
 		drop(p)
 	end
 	for _, cut in ipairs(pit.cuts) do
-		cut.new.Parent = cut.old.Parent
+		cut.new.CanCollide, cut.new.CanQuery, cut.new.CanTouch, cut.new.Transparency = true, true, true, 0
 		drop(cut.old)
 		cut.old.Transparency = 1
 	end

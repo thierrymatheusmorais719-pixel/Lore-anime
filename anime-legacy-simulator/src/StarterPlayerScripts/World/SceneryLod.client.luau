@@ -8,7 +8,7 @@
 -- Assim uma ilha grande não custa mais que uma pequena: só o que está em volta de você tem todos os detalhes.
 
 local CELL = 96
-local TINY_AT, SMALL_AT, PLANTS_AT = 130, 230, 1100
+local TINY_AT, SMALL_AT, PLANTS_AT = 200, 330, 1500
 local SLACK = 24 -- folga entre esconder e mostrar, para não piscar na divisa
 local GONE, BACK = 2000, 1800 -- a ilha some por inteiro / volta a aparecer
 local SMALL = 8 -- maior lado de uma peça solta "pequena"

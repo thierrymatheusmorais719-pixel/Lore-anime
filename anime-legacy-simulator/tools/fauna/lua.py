@@ -1,4 +1,4 @@
-"""Lua vermelha do Tsukiyomi: uma esfera lisa e duas cascas finas com as manchas (mares e crateras) recortadas em curva.
+"""Lua do golpe Noite da Lua Rubra: uma esfera lisa e duas cascas finas com as manchas (mares e crateras) recortadas em curva.
 Cada peça é de uma cor só: quem pinta é o jogo (VfxArtes.moon). Raio 1, face virada para -Y.
 
 Uso: python lua.py pasta_saida [foto.png]

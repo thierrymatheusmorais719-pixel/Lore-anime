@@ -353,9 +353,9 @@ Poder original do jogo: fogo, meteoro e um guerreiro gigante de energia. As arte
 | 3 | Tengai Shinsen: Gêmeos | dois meteoros seguidos, com cinemática |
 | 4 | Utchira Gaeshi | guarda curta: segura os golpes e devolve em onda de choque (fraca se nada bater) |
 | 5 | Limbo: Hengokku | cópias de sombra com lanças atacam sozinhas |
-| 6 | Tsukiyomi Infindo | prende quem está na mira e machuca quando a ilusão se quebra |
+| 6 | Noite da Lua Rubra | prende quem está na mira e machuca quando a ilusão se quebra |
 | 7 | Caminho Pretta | puxa energia dos inimigos perto, cura um pouco e absorve golpes |
-| Y | Mangekiyou Sharingam | liga e desliga os olhos vermelhos: com eles, 15% mais dano |
+| Y | Olho do Eclipse | liga e desliga os olhos vermelhos: com eles, 15% mais dano |
 
 **Com o Colosso em campo**, as teclas 1 a 6 viram os golpes dele: Corte Colossal, Impacto Terrestre, Corte Horizontal, Corte Vertical, Investida e Golpe Supremo.
 
@@ -379,6 +379,7 @@ Só na ilha em que ele cai, o servidor abre um buraco de verdade e o cenário em
 
 - **Onde mexer:** `Cratera` (tempo, tamanho do buraco e do estrago). O raio do dano fica em `GameConfig.Powers`.
 - **Servidor:** `Crateras` prepara o buraco enquanto o meteoro cai, abre e fecha. Lojas, missões, pousadas com o dono e o ponto de chegada ficam inteiros.
+- **Objetos inteiros:** casa, árvore e pedra caem por completo ou ficam de pé, e o que estava apoiado cai junto. Perto de castelo ou loja o buraco encolhe.
 - **Cliente:** `CraterClient` despedaça e devolve o cenário na tela.
 - A onda de choque de todos os golpes é poeira do próprio chão, riscos da cor do poder e pedaços que pulam (`Vfx.groundRing`), sem anel transparente.
 
@@ -546,8 +547,8 @@ calma. Todos os jogadores veem a mesma onda no mesmo lugar, e o barco acompanha 
 - O fundo é de areia, com montes, pedras, algas, estrelas-do-mar e oito tipos de coral.
 - **Vegetação:** florestas de algas gigantes, canteiros de capim, algas de fita, algas vermelhas e plantas que brilham no escuro. No celular nasce metade.
 - O mar aberto tem 94 studs de fundura e escurece até a areia. Os recifes ficam sempre nos mesmos lugares.
-- Todo quadrado do fundo tem corais e algas, e eles descem pela encosta das ilhas. São montados antes de entrar na vista e aparecem
-  aos poucos com a distância (`SeaLifeConfig.Reef`; no celular, menos peças e mais perto).
+- Todo quadrado do fundo tem corais e algas, e eles descem pela encosta das ilhas. Num raio de 300 studs tudo existe de uma vez;
+  a névoa azul da água cobre o fim do recife, para nada ser visto nascendo. Mexa em `SeaLifeConfig.Reef`.
 - Eles começam a uns 100 studs das ilhas, onde o mar já é fundo.
 - **Desempenho:** só existem em volta da câmera (160 studs) e só são desenhados quando ela está embaixo da água.
 - Quantidade e distância ficam em `SeaLifeConfig.Reef`.
@@ -1001,6 +1002,7 @@ Ferramentas em [`tools/`](tools):
 - `python3 tools/run_sim.py <luau> tools/sim_vento.luau`: velas com física, nuvens de cada tempo e o tombo da baleia.
 - `python3 tools/run_sim.py <luau> tools/sim_montarias.luau`: comprar, salvar, montar, descer, combate, limites, voo do dragão e desenho das feras.
 - `python3 tools/run_sim.py <luau> tools/sim_cratera.luau`: buraco do meteoro só onde ele cai, o que fica protegido e a volta do chão.
+- `python3 tools/run_sim.py <luau> tools/sim_grama.luau`: a grama cobre a ilha inteira de uma vez (`GrassClient`, `Grama`) e nada nasce ao longe.
 - `python3 tools/run_sim.py <luau> tools/sim_pousadas.luau`: uma pousada livre em cada ilha, porta aberta, dono de pé e descanso conferido.
 - `python3 tools/run_sim.py <luau> tools/sim_missoes.luau`: NPCs em todas as ilhas, aceitar, contar, pagar, pedidos inválidos e a tela.
 - `tools/fauna/kraken.py`, `bichos.py`, `facetados.py`, `corais.py`, `dedos.py` e `colosso.py`: esculpem os animais, os corais, as mãos e o colosso no Blender e escrevem `Modules/SeaMeshes`.

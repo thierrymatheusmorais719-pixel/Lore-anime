@@ -6,7 +6,7 @@
 --   Twin     Tengai Shinsen: Gêmeos: dois meteoros no mesmo lugar, um depois do outro
 --   Counter  Utchira Gaeshi: guarda curta que anula golpes e devolve uma onda de impacto
 --   Shades   Limbo: Hengokku: cópias de quem usou atacam os inimigos por perto
---   Gaze     Tsukiyomi Infindo: um inimigo fica preso numa ilusão e leva o dano quando ela se quebra
+--   Gaze     Noite da Lua Rubra: um inimigo fica preso numa ilusão e leva o dano quando ela se quebra
 --   Eye      olhos acesos: dano maior enquanto estiverem ligados
 --   Drain    Caminho Pretta: suga os inimigos em volta; cura, enche a energia e absorve os golpes recebidos
 -- O CombatAndTrainServer confere poder equipado e recarga antes de chamar, e empresta as funções de dano (start).

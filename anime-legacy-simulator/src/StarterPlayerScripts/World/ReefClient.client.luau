@@ -33,7 +33,7 @@ folder.Name = "Reef"
 --------------------------------------------------------------------------------
 type Item = { name: string, base: CFrame, scale: number, phase: number }
 type Placed = { part: BasePart, name: string, base: CFrame, offset: CFrame, amount: number?, phase: number, light: PointLight? }
--- grupo 1 = peças grandes, vistas de longe; grupo 2 = o resto. shown = quanto aparece, de 0 a 1
+-- grupo 1 = peças grandes; grupo 2 = o resto. shown = quanto aparece, de 0 a 1
 type Group = { items: { Item }, placed: { Placed }, shown: number }
 type Cell = { folder: Folder, center: Vector3, groups: { Group } }
 local cells: { [string]: Cell } = {}
@@ -167,7 +167,7 @@ local function store(group: Group)
 	group.shown = -1
 end
 
--- quanto cada grupo aparece depende só da distância: some e volta aos poucos, em qualquer velocidade
+-- tudo fica inteiro até o começo da névoa; só a beirada mais distante, que a névoa já cobre, clareia aos poucos
 local function reveal(eye: Vector3)
 	for _, cell in pairs(cells) do
 		local far = ((cell.center - eye) * FLAT).Magnitude
@@ -354,6 +354,23 @@ local function darken(k: number) -- k = 0 na superfície, 1 na areia
 	tint.Brightness = 0.02 - 0.07 * k
 	torch.Brightness = 1.3 * k
 end
+-- a névoa do céu vira água: o DayCycle muda a do céu de tempos em tempos, por isso ela é reposta a cada quadro lá embaixo
+local air: { density: number, offset: number, color: Color3, decay: Color3, glare: number, haze: number }? = nil
+local function haze(inside: boolean)
+	local fog = Lighting:FindFirstChildOfClass("Atmosphere")
+	if not fog then
+		return
+	end
+	if inside then
+		air = air or { density = fog.Density, offset = fog.Offset, color = fog.Color, decay = fog.Decay, glare = fog.Glare, haze = fog.Haze }
+		fog.Density, fog.Offset, fog.Glare, fog.Haze = Reef.Haze, 0, 0, 2
+		fog.Color = Color3.fromRGB(38, 104, 148):Lerp(Color3.fromRGB(6, 26, 54), math.max(shade, 0))
+		fog.Decay = Color3.fromRGB(14, 50, 84):Lerp(Color3.fromRGB(2, 10, 26), math.max(shade, 0))
+	elseif air then
+		fog.Density, fog.Offset, fog.Color, fog.Decay, fog.Glare, fog.Haze = air.density, air.offset, air.color, air.decay, air.glare, air.haze
+		air = nil
+	end
+end
 local function dive(inside: boolean)
 	under = inside
 	tint.Enabled = inside
@@ -385,6 +402,7 @@ RunService.RenderStepped:Connect(function()
 	if inside ~= under then
 		dive(inside)
 	end
+	haze(inside)
 	if now >= nextCheck then
 		nextCheck = now + 0.25
 		if eye.Y < WATER + Reef.Wake then

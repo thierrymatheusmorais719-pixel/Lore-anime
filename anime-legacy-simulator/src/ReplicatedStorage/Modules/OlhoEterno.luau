@@ -1,7 +1,7 @@
 --!strict
 -- OlhoEterno (ModuleScript) — ReplicatedStorage > Modules > OlhoEterno
--- Os olhos do poder Madaro Utchira: a íris vermelha é pintada aqui mesmo, por conta (desenho original), e serve para o rosto do
--- avatar e para a cena de ativação. Quem liga e desliga é o servidor (atributo "Olho" do jogador). Roda só no CLIENTE.
+-- O Olho do Eclipse: íris vermelha de borda escura, pintada aqui mesmo (desenho original deste jogo): cinco luas crescentes
+-- correm em volta da pupila e se juntam num sol de oito raios. Serve para o rosto do avatar e para a cena de ativação. Quem liga e desliga é o servidor (atributo "Olho" do jogador). Roda só no CLIENTE.
 
 local AssetService = game:GetService("AssetService")
 local GuiService = game:GetService("GuiService")
@@ -14,39 +14,42 @@ local SIDE = 256
 local RED, DEEP, INK = Color3.fromRGB(226, 22, 30), Color3.fromRGB(104, 4, 12), Color3.fromRGB(10, 4, 8)
 local rgb = Color3.fromRGB
 
-type Kind = "Comum" | "Gotas" | "Aberto"
--- quanto há de tinta preta no ponto (x, y), de -1 a 1. Comum: íris normal; Gotas: três gotas; Aberto: lâminas vazadas
+type Kind = "Comum" | "Luas" | "Sol"
+-- há tinta escura no ponto (x, y), de -1 a 1? Comum: íris normal; Luas: cinco luas crescentes; Sol: estrela de oito raios
 local function ink(x: number, y: number, kind: Kind): boolean
-	local open = kind == "Aberto"
-	local r = math.sqrt(x * x + y * y)
-	if r > 0.94 or r < (if open then 0.13 elseif kind == "Comum" then 0.3 else 0.17) then
+	local r, a = math.sqrt(x * x + y * y), math.atan2(y, x)
+	if r > 0.94 then
 		return true
 	elseif kind == "Comum" then
-		return false
-	end
-	if not open and math.abs(r - 0.56) < 0.014 then
-		return true -- o fio por onde correm as gotas
-	end
-	for k = 0, 2 do
-		local a = k * 2 * math.pi / 3 + 0.5
-		local cx, cy = math.cos(a) * 0.56, math.sin(a) * 0.56
-		local d = math.sqrt((x - cx) ^ 2 + (y - cy) ^ 2)
-		local big = if open then 0.24 else 0.155
-		if d < big then
-			return not (open and d < 0.125) -- na forma aberta a gota é um anel
+		return r < 0.3
+	elseif kind == "Luas" then
+		if r < 0.2 then
+			return true
 		end
-		-- cauda: segue o giro e afina até a ponta; na forma aberta ela vai até a borda e volta ao centro
-		local turn = (math.atan2(y, x) - a) % (2 * math.pi)
-		local reach = if open then 1.75 else 0.95
-		if turn < reach then
-			local t = turn / reach
-			local path = 0.56 + (if open then 0.3 * math.sin(t * math.pi * 0.62) else 0.17 * t)
-			if math.abs(r - path) < (if open then 0.15 else 0.13) * (1 - t) then
+		for k = 0, 4 do
+			local at = k * 2 * math.pi / 5
+			local ox, oy = x - math.cos(at) * 0.6, y - math.sin(at) * 0.6
+			local cut = math.sqrt((ox + math.cos(at) * 0.09) ^ 2 + (oy + math.sin(at) * 0.09) ^ 2) -- a mordida da lua, virada para a pupila
+			if ox * ox + oy * oy < 0.17 * 0.17 and cut > 0.15 then
 				return true
 			end
 		end
+		return false
 	end
-	return false
+	-- sol: raios longos e curtos alternados em volta de um anel claro; pontinhos entre as pontas
+	if r < 0.1 then
+		return true
+	elseif r < 0.24 then
+		return false
+	end
+	local turn = a / (math.pi / 4)
+	local ray = math.floor(turn + 0.5)
+	local tip = if ray % 2 == 0 then 0.86 else 0.6
+	if math.abs(turn - ray) * r < 0.36 * math.max(0, tip - r) / (tip - 0.24) * 0.62 then
+		return true
+	end
+	local gap = (math.floor(turn) + 0.5) * math.pi / 4
+	return (x - math.cos(gap) * 0.76) ^ 2 + (y - math.sin(gap) * 0.76) ^ 2 < 0.045 ^ 2
 end
 
 -- cor da íris no ponto: fibras finas do centro para a borda, mais clara em volta da pupila e escura no fim
@@ -110,8 +113,8 @@ local function image(kind: Kind): Content?
 end
 -- deixa as três íris prontas antes do primeiro uso
 function OlhoEterno.preload()
-	image("Aberto")
-	image("Gotas")
+	image("Sol")
+	image("Luas")
 	image("Comum")
 end
 
@@ -181,7 +184,7 @@ local function wear(player: Player, head: BasePart)
 		gui.CanvasSize = Vector2.new(128, 128)
 		gui.LightInfluence, gui.Brightness = 0, 1.6
 		gui.Parent = plate
-		table.insert(irises, iris(gui, "Aberto"))
+		table.insert(irises, iris(gui, "Sol"))
 		-- o rastro vermelho que fica no ar quando a cabeça se mexe
 		local a, b = Instance.new("Attachment"), Instance.new("Attachment")
 		a.Position, b.Position = Vector3.new(0, 0.05, -0.02), Vector3.new(0, -0.05, -0.02)
@@ -203,10 +206,10 @@ local function wear(player: Player, head: BasePart)
 end
 
 --------------------------------------------------------------------------------
--- CENA DE ATIVAÇÃO: só a íris, bem de perto. Começa como um olho normal, o vermelho toma conta, as três gotas giram cada vez
--- mais rápido e, no estalo, viram a forma aberta
+-- CENA DE ATIVAÇÃO: só a íris, bem de perto. Começa como um olho normal, o vermelho toma conta, as cinco luas giram cada vez
+-- mais rápido e, no estalo, viram o sol
 --------------------------------------------------------------------------------
-OlhoEterno.Snap = 0.95 -- segundo em que a forma aberta aparece (o som e o tremor usam o mesmo tempo)
+OlhoEterno.Snap = 0.95 -- segundo em que o sol aparece (o som e o tremor usam o mesmo tempo)
 local LAST = 2.05
 local playing = 0
 local function disc(parent: Instance, size: number, color: Color3, clear: number, order: number): Frame
@@ -252,7 +255,7 @@ function OlhoEterno.scene(title: string)
 	local line = Instance.new("UIStroke")
 	line.Color, line.Thickness, line.Transparency = rgb(255, 110, 84), 5, 1
 	line.Parent = ripple
-	local plain, drops, open = iris(eye, "Comum"), iris(eye, "Gotas"), iris(eye, "Aberto")
+	local plain, drops, open = iris(eye, "Comum"), iris(eye, "Luas"), iris(eye, "Sol")
 	plain.ZIndex, drops.ZIndex, open.ZIndex = 4, 5, 6
 	open.Visible = false
 	for i, g in ipairs({ { 0.34, 0.3, 0.13 }, { 0.64, 0.66, 0.05 } }) do -- reflexos parados: a íris gira por baixo deles

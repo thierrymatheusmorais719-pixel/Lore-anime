@@ -133,8 +133,8 @@ local function near(cx, cz, reach, name)
 	return n
 end
 check(near(0, 0, 150, "TallGrass") > 20 and near(0, 330, 60, "TallGrass") == 0, "LOD: capim só em volta da câmera", near(0, 0, 150, "TallGrass") .. " / " .. near(0, 330, 60, "TallGrass"))
-check(count("Vila") < vila * 0.8 and deco:FindFirstChild("House") ~= nil, "LOD: na ilha grande, o que está longe fica simples", count("Vila") .. "/" .. vila)
-check(shown() < 10500, "LOD: peças na tela de quem está na Vila", shown())
+check(count("Vila") < vila * 0.95 and deco:FindFirstChild("House") ~= nil, "LOD: na ilha grande, o que está longe fica simples", count("Vila") .. "/" .. vila)
+check(shown() < 12000, "LOD: peças na tela de quem está na Vila", shown())
 check(islands.Palacio:FindFirstChild("Decoration") == nil, "LOD: ilha do outro lado do mar sai inteira")
 workspace.CurrentCamera.CFrame = CFrame.new(GameConfig.getIsland("Palacio").Center + Vector3.new(-1000, 60, 0))
 SIM.frames(240)

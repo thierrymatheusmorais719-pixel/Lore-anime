@@ -58,12 +58,43 @@ local function crater(ground: Vector3, hole: number, depth: number, scenery: num
 	end
 	local near = kit.visible(ground)
 	local hidden: { { part: BasePart, was: number } } = {}
+	local extras: { () -> () } = {} -- luz, fumaça, placa e desenho das peças que sumiram: apagam juntos e voltam juntos
+	local function hide(p: BasePart)
+		if p.LocalTransparencyModifier >= 1 then
+			return
+		end
+		table.insert(hidden, { part = p, was = p.LocalTransparencyModifier })
+		p.LocalTransparencyModifier = 1
+		for _, d in ipairs(p:GetDescendants()) do
+			if d:IsA("Decal") then
+				local was = d.Transparency
+				d.Transparency = 1
+				table.insert(extras, function()
+					d.Transparency = was
+				end)
+			elseif d:IsA("Light") or d:IsA("ParticleEmitter") or d:IsA("Beam") or d:IsA("Trail") or d:IsA("Fire") or d:IsA("Smoke") or d:IsA("LayerCollector") then
+				local item = d :: any
+				if item.Enabled then
+					item.Enabled = false
+					table.insert(extras, function()
+						item.Enabled = true
+					end)
+				end
+			end
+		end
+	end
 	local list = Cratera.pick(ground, scenery, true)
 	for _, p in ipairs(list) do
-		if p.LocalTransparencyModifier < 1 then
-			table.insert(hidden, { part = p, was = p.LocalTransparencyModifier })
-			p.LocalTransparencyModifier = 1
-		end
+		hide(p)
+	end
+	-- enfeite que só agora chegou à tela (estava longe) não pode aparecer boiando no meio do buraco
+	local links: { RBXScriptConnection } = {}
+	for _, root in ipairs(Cratera.roots()) do
+		table.insert(links, root.DescendantAdded:Connect(function(d)
+			if d:IsA("BasePart") and not d:IsA("UnionOperation") and math.max(d.Size.X, d.Size.Z) < 30 and ((d.Position - ground) * V(1, 0, 1)).Magnitude < scenery and math.abs(d.Position.Y - ground.Y) < 30 and not Cratera.keeps(d) then
+				hide(d)
+			end
+		end))
 	end
 	if near then
 		shatter(list, ground, scenery, if Graphics.Current.Effects <= 0.5 then 14 else 44)
@@ -81,6 +112,9 @@ local function crater(ground: Vector3, hole: number, depth: number, scenery: num
 		end
 	end
 	task.wait(Cratera.Close * 0.8)
+	for _, link in ipairs(links) do
+		link:Disconnect()
+	end
 	for step = 1, 12 do -- cada peça na sua vez, para não aparecer tudo de um golpe
 		for i, item in ipairs(hidden) do
 			if item.part.Parent then
@@ -89,6 +123,9 @@ local function crater(ground: Vector3, hole: number, depth: number, scenery: num
 			end
 		end
 		task.wait(0.07)
+	end
+	for _, back in ipairs(extras) do
+		back()
 	end
 end
 CraterEffect.OnClientEvent:Connect(crater)

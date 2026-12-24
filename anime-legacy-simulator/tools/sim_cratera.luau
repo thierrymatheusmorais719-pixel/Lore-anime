@@ -33,6 +33,27 @@ end
 local ground = part("Ground", V(500, 4, 500), home - V(0, 2, 0))
 local dirt = part("Dirt", V(494, 16, 494), home - V(0, 12, 0))
 local tree, far = part("Trunk", V(2, 9, 2), home + V(110, 4, 0)), part("Trunk", V(2, 9, 2), home + V(190, 4, 0))
+-- objetos inteiros: a casa tem uma parede dentro e outra fora do alcance; a flor está em cima de uma pedra; o castelo é grande demais
+local root = Instance.new("Model")
+root.Name = "Vila"
+root.Parent = islands
+local deco = Instance.new("Folder")
+deco.Name = "Decoration"
+deco.Parent = root
+local function model(name)
+	local m = Instance.new("Model")
+	m.Name = name
+	m.Parent = deco
+	return m
+end
+local house = model("House")
+local wallIn, wallOut = part("Wall", V(1, 12, 20), home + V(100, 6, 38), house), part("Wall", V(1, 12, 20), home + V(100, 6, 66), house)
+local lamp = Instance.new("PointLight")
+lamp.Enabled = true
+lamp.Parent = wallOut
+local stone = part("Rock", V(6, 6, 6), home + V(100, 3, -39), deco)
+local flower = part("Flower", V(1, 1, 1), home + V(100, 6.5, -41.8), deco)
+local lone = part("Flower", V(1, 1, 1), home + V(100, 0.5, -60), deco)
 local shop = part("Balcao", V(4, 4, 4), home + V(-60, 2, 0))
 Instance.new("ProximityPrompt").Parent = shop
 SIM.classMethods.Part.SubtractAsync = function(self, others) -- só confere as regras e devolve outra peça
@@ -55,13 +76,19 @@ workspace.CurrentCamera.CFrame = CFrame.lookAt(hit + V(0, 40, 90), hit)
 local pit = Crateras.prepare(hit + V(0, 3, 0), 60)
 SIM.run(0.5)
 check(pit and pit.hole > 30 and pit.depth > 8 and pit.ground.Y == home.Y, "ilha principal: o buraco é grande e fica no chão", pit and pit.hole)
-check(#pit.cuts == 2 and pit.cuts[1].new.Parent == nil, "o chão recortado fica pronto antes da batida, fora do mapa", #pit.cuts)
+check(#pit.cuts == 2 and pit.cuts[1].new.Parent == islands and pit.cuts[1].new.Transparency == 1 and not pit.cuts[1].new.CanCollide, "o chão recortado já está no mapa antes da batida, invisível e sem colisão (não pisca)", #pit.cuts)
 check(ground.CanCollide and tree.CanCollide, "antes da batida nada muda")
 SIM.teleport(p, hit + V(3, -6, 0))
 Crateras.open(pit)
 SIM.run(0.4)
 check(not ground.CanCollide and ground.Transparency == 1 and not dirt.CanCollide and pit.cuts[1].new.Parent == islands, "batida: o chão com buraco entra no lugar do inteiro")
 check(not tree.CanCollide and tree.LocalTransparencyModifier == 1, "a árvore perto some e deixa passar")
+check(not wallIn.CanCollide and not wallOut.CanCollide and wallOut.LocalTransparencyModifier == 1, "a casa cai inteira, sem deixar meia casa de pé")
+check(not lamp.Enabled, "a luz da casa que caiu se apaga")
+check(flower.LocalTransparencyModifier == 1 and lone.LocalTransparencyModifier == 0, "a flor em cima da pedra cai com ela; a flor longe fica")
+local arrived = part("Rock", V(3, 3, 3), hit + V(10, 1, 0), deco)
+SIM.run(0.1)
+check(arrived.LocalTransparencyModifier == 1, "enfeite que chega depois não aparece boiando no buraco")
 check(far.CanCollide and far.LocalTransparencyModifier == 0 and shop.CanCollide and shop.LocalTransparencyModifier == 0, "o que está longe e a loja continuam inteiros")
 local again = Crateras.prepare(hit + V(20, 3, 0), 60)
 SIM.run(0.2)
@@ -71,6 +98,11 @@ SIM.teleport(p, hit + V(3, -6, 0))
 SIM.run(Cratera.Life + Cratera.Close + 3)
 check(ground.CanCollide and ground.Transparency == 0 and dirt.CanCollide and islands:FindFirstChildOfClass("UnionOperation") == nil, "depois o chão volta inteiro")
 check(tree.CanCollide and tree.LocalTransparencyModifier == 0, "e a árvore também")
+check(wallOut.CanCollide and wallOut.LocalTransparencyModifier == 0 and lamp.Enabled and arrived.LocalTransparencyModifier == 0, "a casa volta com a luz acesa")
+local keep = model("Castle")
+part("Muro", V(4, 30, 4), home + V(-120, 15, 0), keep)
+part("Muro", V(4, 30, 4), home + V(-120, 15, 150), keep)
+check(Cratera.room(home + V(-90, 0, 20), 35) < 30 and #Cratera.pick(home + V(-118, 0, 0), 30, true) == 0, "prédio grande demais fica de pé e o buraco encolhe")
 check(p.Character.HumanoidRootPart.Position.Y > home.Y + 2, "quem estava no fundo sobe junto com o chão", p.Character.HumanoidRootPart.Position.Y - home.Y)
 check(#Crateras.Open == 0, "o lugar fica livre de novo")
 local shy = Crateras.prepare(home + V(-60, 3, 18), 60)
