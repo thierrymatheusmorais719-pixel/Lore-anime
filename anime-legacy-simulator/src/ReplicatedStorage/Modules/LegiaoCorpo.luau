@@ -86,7 +86,7 @@ local function build(b: Body)
 			local shift = -piece.center
 			local trail = Instance.new("Trail")
 			trail.Attachment0, trail.Attachment1 = kit.at(part, (shift + V(0, 0, -reach[1])) * scale), kit.at(part, (shift + V(0, 0, -reach[2])) * scale)
-			trail.Color, trail.Transparency = ColorSequence.new(VfxRegente.Gold, VfxRegente.Dusk), kit.seq(0, 0.15, 0.5, 0.5, 1, 1)
+			trail.Color, trail.Transparency = ColorSequence.new(VfxRegente.Violet, VfxRegente.Dusk), kit.seq(0, 0.15, 0.5, 0.5, 1, 1)
 			trail.Lifetime, trail.LightEmission, trail.LightInfluence, trail.MinLength = 0.22, 0.35, 0, 0.05
 			trail.Enabled = false
 			trail.Parent = part
@@ -94,7 +94,7 @@ local function build(b: Body)
 		elseif name == "Torso" then
 			local rich = b.kind == "Vesper"
 			table.insert(b.emitters, kit.emitter(part, TEX.smoke, VfxRegente.Dusk, { Rate = if rich then 9 else 4, Lifetime = NumberRange.new(0.7, 1.2), Speed = NumberRange.new(0.5, 2), Acceleration = V(0, 4, 0), Size = kit.seq(0, 0.8, 1, 2.2), Transparency = kit.seq(0, 1, 0.3, 0.65, 1, 1), LightEmission = 0, LightInfluence = 0.5, ZOffset = -0.6 }))
-			table.insert(b.emitters, kit.emitter(part, TEX.glow, VfxRegente.Gold, { Rate = if rich then 7 else 3, Lifetime = NumberRange.new(0.6, 1.1), Speed = NumberRange.new(1, 3), Acceleration = V(0, 4, 0), Size = kit.seq(0, 0.17, 1, 0), LightEmission = 1, Brightness = 2 }))
+			table.insert(b.emitters, kit.emitter(part, TEX.glow, VfxRegente.Violet, { Rate = if rich then 7 else 3, Lifetime = NumberRange.new(0.6, 1.1), Speed = NumberRange.new(1, 3), Acceleration = V(0, 4, 0), Size = kit.seq(0, 0.17, 1, 0), LightEmission = 1, Brightness = 2 }))
 		end
 	end
 	b.frames = table.create(#b.parts)
@@ -342,7 +342,7 @@ RunService.RenderStepped:Connect(function(dt: number)
 			b.swordLanded = true
 			if now - b.born < 2 then
 				kit.sparks(b.at + V(0, 8.4 * b.info.Scale, 0), VfxRegente.Pale, 26, 34)
-				kit.groundRing(b.at + V(0, 0.1, 0), VfxRegente.Gold, 9, 0.45, 0.6)
+				kit.groundRing(b.at + V(0, 0.1, 0), VfxRegente.Violet, 9, 0.45, 0.6)
 				stage.noise(b.at, "RegenteLamina", 0.9, 0.9)
 				stage.rumble(b.at, 1.3, 0.3, 120)
 			end

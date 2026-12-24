@@ -1,8 +1,8 @@
 --!strict
 -- VfxRegente (ModuleScript) — ReplicatedStorage > Modules > VfxRegente
--- Efeitos do poder Regente do Crepúsculo: portais em forma de mostrador, sombra densa com brasa dourada, o domínio com pilares e eclipse,
+-- Efeitos do poder Regente do Crepúsculo: portais em forma de mostrador, sombra densa com brilho roxo, o domínio com pilares e eclipse,
 -- o traje da transformação e o impacto de cada golpe dos guerreiros. Roda só no CLIENTE; tudo o que nasce aqui tem hora para sumir.
--- A cor do poder é ouro queimado sobre sombra quente; o brilho fica nas bordas para nunca esconder os personagens.
+-- A cor do poder é roxo vivo sobre preto; o brilho fica nas bordas para nunca esconder os personagens.
 
 local RunService = game:GetService("RunService")
 local SeaMesh = require(script.Parent:WaitForChild("SeaMesh"))
@@ -18,10 +18,10 @@ local function animate(time: number, fn: (t: number, dt: number) -> ()) -- corre
 end
 local TAU = math.pi * 2
 local BLACK, WHITE = Color3.new(0, 0, 0), Color3.new(1, 1, 1)
-local GOLD, EMBER, DUSK = Color3.fromRGB(255, 176, 74), Color3.fromRGB(226, 92, 48), Color3.fromRGB(26, 16, 24)
-local PALE = Color3.fromRGB(255, 226, 170)
+local VIOLET, ROYAL, DUSK = Color3.fromRGB(162, 78, 255), Color3.fromRGB(96, 34, 214), Color3.fromRGB(18, 12, 28)
+local PALE = Color3.fromRGB(226, 196, 255)
 
-local VfxRegente = { Gold = GOLD, Ember = EMBER, Dusk = DUSK, Pale = PALE }
+local VfxRegente = { Violet = VIOLET, Royal = ROYAL, Dusk = DUSK, Pale = PALE }
 
 local function polar(a: number, r: number): Vector3
 	return V(cos(a) * r, 0, sin(a) * r)
@@ -51,14 +51,14 @@ end
 --------------------------------------------------------------------------------
 -- BLOCOS PRÓPRIOS
 --------------------------------------------------------------------------------
--- sombra que sobe do chão: escura de verdade, com brasas dentro
+-- sombra que sobe do chão: escura de verdade, com faíscas roxas dentro
 local function shade(ground: Vector3, radius: number, count: number, life: number)
 	local a = kit.at(kit.anchor(CFrame.new(ground + V(0, 0.4, 0)), life + 0.3))
 	kit.emitter(a, TEX.smoke, DUSK, { Color = ColorSequence.new(BLACK, DUSK), Lifetime = NumberRange.new(life * 0.5, life), Speed = NumberRange.new(radius * 0.6, radius * 1.9), Drag = 2.6, SpreadAngle = Vector2.new(70, 180), EmissionDirection = Enum.NormalId.Top,
 		Acceleration = V(0, 5, 0), Size = kit.seq(0, radius * 0.3, 0.3, radius * 0.75, 1, radius * 1.2), RotSpeed = NumberRange.new(-50, 50), Transparency = kit.seq(0, 0.2, 0.35, 0.45, 1, 1), LightEmission = 0, LightInfluence = 0.4 }):Emit(math.ceil(count * Graphics.Current.Effects))
 end
 
--- raio escuro: um rasgo preto e torto com a borda em brasa. Corre de `from` até `to`
+-- raio escuro: um rasgo preto e torto com a borda roxa. Corre de `from` até `to`
 local function rift(from: Vector3, to: Vector3, width: number, life: number)
 	local camera = workspace.CurrentCamera
 	if camera and math.min((from - camera.CFrame.Position).Magnitude, (to - camera.CFrame.Position).Magnitude) < 5 then
@@ -73,7 +73,7 @@ local function rift(from: Vector3, to: Vector3, width: number, life: number)
 		local jitter = if i == count then Vector3.zero else V(rand(-1, 1), rand(-1, 1), rand(-1, 1)) * span.Magnitude * 0.07
 		local point = kit.at(host, span * k + jitter)
 		local w0, w1 = width * (1 - (i - 1) / count * 0.7), width * (1 - k * 0.7)
-		local rim = kit.beam(host, last, point, ColorSequence.new(EMBER, GOLD), w0 * 2.6, w1 * 2.6, NumberSequence.new(0.35))
+		local rim = kit.beam(host, last, point, ColorSequence.new(ROYAL, VIOLET), w0 * 2.6, w1 * 2.6, NumberSequence.new(0.35))
 		local heart = kit.beam(host, last, point, ColorSequence.new(BLACK), w0, w1, NumberSequence.new(0))
 		rim.Segments, heart.Segments, heart.ZOffset = 1, 1, 0.3
 		for _, b in ipairs({ rim, heart }) do
@@ -102,12 +102,12 @@ local function marks(ground: Vector3, radius: number, life: number, thick: numbe
 	for i = 1, 12 do
 		local a = i / 12 * TAU
 		local long = radius * (if i % 3 == 0 then 0.24 else 0.12)
-		local mark = kit.solid(Enum.PartType.Block, Enum.Material.Neon, if i % 3 == 0 then PALE else GOLD, V(thick * (if i % 3 == 0 then 2.4 else 1.3), 0.06, long), CFrame.lookAt(ground + polar(a, radius * 0.9 - long / 2), ground), life)
+		local mark = kit.solid(Enum.PartType.Block, Enum.Material.Neon, if i % 3 == 0 then PALE else VIOLET, V(thick * (if i % 3 == 0 then 2.4 else 1.3), 0.06, long), CFrame.lookAt(ground + polar(a, radius * 0.9 - long / 2), ground), life)
 		table.insert(list, mark)
 	end
 	for i = 1, rim do
 		local a = (i + 0.5) / rim * TAU
-		table.insert(list, kit.solid(Enum.PartType.Block, Enum.Material.Neon, GOLD, V(TAU * radius / rim * 1.02, 0.06, thick), CFrame.lookAt(ground + polar(a, radius), ground), life))
+		table.insert(list, kit.solid(Enum.PartType.Block, Enum.Material.Neon, VIOLET, V(TAU * radius / rim * 1.02, 0.06, thick), CFrame.lookAt(ground + polar(a, radius), ground), life))
 	end
 	return list
 end
@@ -119,7 +119,7 @@ function VfxRegente.gate(pos: Vector3, radius: number, hold: number, rich: boole
 	end
 	local ground = pos + V(0, 0.1, 0)
 	local life = hold + 0.75
-	local pit = kit.solid(Enum.PartType.Cylinder, Enum.Material.SmoothPlastic, Color3.fromRGB(10, 6, 10), V(0.1, 0.2, 0.2), CFrame.new(ground) * CFrame.Angles(0, 0, rad(90)), life)
+	local pit = kit.solid(Enum.PartType.Cylinder, Enum.Material.SmoothPlastic, Color3.fromRGB(6, 4, 12), V(0.1, 0.2, 0.2), CFrame.new(ground) * CFrame.Angles(0, 0, rad(90)), life)
 	kit.tween(pit, 0.28, { Size = V(0.1, radius * 2, radius * 2) }, Enum.EasingStyle.Back)
 	local list = marks(ground + V(0, 0.08, 0), radius, life, radius * 0.045, 24)
 	local at = {}
@@ -143,9 +143,9 @@ function VfxRegente.gate(pos: Vector3, radius: number, hold: number, rich: boole
 		end
 	end)
 	shade(ground, radius * 0.7, 9, 1.1)
-	kit.embers(ground + V(0, 0.4, 0), GOLD, 12, radius * 1.6, 9)
+	kit.embers(ground + V(0, 0.4, 0), VIOLET, 12, radius * 1.6, 9)
 	if rich then
-		kit.light(kit.anchor(CFrame.new(ground + V(0, 2, 0)), life), GOLD, radius * 3, life)
+		kit.light(kit.anchor(CFrame.new(ground + V(0, 2, 0)), life), VIOLET, radius * 3, life)
 		for i = 1, 3 do
 			local a = rand(0, TAU)
 			task.delay(i * 0.07, rift, ground, ground + polar(a, radius * 0.8) + V(0, radius * rand(0.7, 1.3), 0), 0.2, 0.32)
@@ -153,26 +153,26 @@ function VfxRegente.gate(pos: Vector3, radius: number, hold: number, rich: boole
 	end
 end
 
--- guerreiro se desfazendo: brasas e fumaça na altura do corpo
+-- guerreiro se desfazendo: faíscas e fumaça na altura do corpo
 function VfxRegente.dissolve(pos: Vector3, height: number)
 	if kit.visible(pos) then
 		shade(pos, height * 0.4, 8, 1.3)
-		kit.embers(pos + V(0, height * 0.5, 0), GOLD, 22, height * 1.2, 8)
-		kit.embers(pos + V(0, height * 0.3, 0), EMBER, 10, height * 0.8, 6)
+		kit.embers(pos + V(0, height * 0.5, 0), VIOLET, 22, height * 1.2, 8)
+		kit.embers(pos + V(0, height * 0.3, 0), ROYAL, 10, height * 0.8, 6)
 	end
 end
 
 --------------------------------------------------------------------------------
 -- GOLPES DOS GUERREIROS: um por golpe de LegiaoConfig
 --------------------------------------------------------------------------------
-local function cut(cf: CFrame, radius: number, width: number, time: number) -- corte escuro com fio de ouro
-	kit.slash(cf, GOLD, radius, width * 0.62, time)
-	kit.slash(cf * CFrame.new(0, -0.12, 0.25), EMBER, radius * 0.94, width * 0.5, time * 1.25)
+local function cut(cf: CFrame, radius: number, width: number, time: number) -- corte escuro com fio roxo
+	kit.slash(cf, VIOLET, radius, width * 0.62, time)
+	kit.slash(cf * CFrame.new(0, -0.12, 0.25), ROYAL, radius * 0.94, width * 0.5, time * 1.25)
 end
 local function slam(ground: Vector3, radius: number, big: boolean)
-	kit.groundRing(ground, GOLD, radius, 0.45, if big then 1.1 else 0.6)
-	kit.cracks(ground, radius * 0.75, GOLD, if big then 9 else 6, 1.6)
-	kit.sparks(ground + V(0, 1, 0), GOLD, if big then 26 else 16, radius * 3)
+	kit.groundRing(ground, VIOLET, radius, 0.45, if big then 1.1 else 0.6)
+	kit.cracks(ground, radius * 0.75, VIOLET, if big then 9 else 6, 1.6)
+	kit.sparks(ground + V(0, 1, 0), VIOLET, if big then 26 else 16, radius * 3)
 	shade(ground, radius * 0.45, if big then 12 else 7, 1.2)
 	if big then
 		kit.rocks(ground, radius * 0.6, 7, 1.3)
@@ -189,20 +189,20 @@ local STRIKE: { [string]: { Strike } } = {
 		end,
 		function(cf, _aim, _hit, s)
 			local from = (cf * CFrame.new(0, 3.6 * s, 6)).Position
-			lunge(from, cf.LookVector, 15, 0.8, GOLD, 0.3)
+			lunge(from, cf.LookVector, 15, 0.8, VIOLET, 0.3)
 			rift(from, from + cf.LookVector * 17, 0.24, 0.35)
 		end,
 	},
 	Punho = {
 		function(cf, _aim, _hit, s)
 			local p = (cf * CFrame.new(-0.6, 3.8 * s, -4.2 * s)).Position
-			kit.burst(p, GOLD, 8, 3.4, 0.4, 0.2, 0)
-			kit.sparks(p, GOLD, 14, 26)
+			kit.burst(p, VIOLET, 8, 3.4, 0.4, 0.2, 0)
+			kit.sparks(p, VIOLET, 14, 26)
 		end,
 		function(cf, _aim, _hit, s)
 			local p = (cf * CFrame.new(-0.4, 4.6 * s, -3.6 * s)).Position
-			lunge(p - V(0, 3, 0), V(0, 1, 0), 8, 1.1, GOLD, 0.28)
-			kit.sparks(p, EMBER, 16, 30)
+			lunge(p - V(0, 3, 0), V(0, 1, 0), 8, 1.1, VIOLET, 0.28)
+			kit.sparks(p, ROYAL, 16, 30)
 		end,
 		function(cf, _aim, _hit, _s)
 			slam(floorOf((cf * CFrame.new(0, 1, -3)).Position), 11, true)
@@ -210,24 +210,24 @@ local STRIKE: { [string]: { Strike } } = {
 	},
 	Baluarte = {
 		function(cf, _aim, _hit, s)
-			lunge((cf * CFrame.new(0.6, 3.7 * s, -1)).Position, cf.LookVector, 11, 0.9, GOLD, 0.26)
+			lunge((cf * CFrame.new(0.6, 3.7 * s, -1)).Position, cf.LookVector, 11, 0.9, VIOLET, 0.26)
 		end,
 		function(cf, _aim, _hit, s)
 			local p = (cf * CFrame.new(0, 3.4 * s, -3.6 * s)).Position
-			kit.burst(p, GOLD, 12, 4.4, 0.45, 0.22, 0)
+			kit.burst(p, VIOLET, 12, 4.4, 0.45, 0.22, 0)
 			kit.dust(floorOf(p), 3, kit.soil(floorOf(p)).color)
 			kit.sparks(p, PALE, 18, 32)
 		end,
 		function(cf, _aim, _hit, s)
 			local p = (cf * CFrame.new(0, 3.4 * s, -4)).Position
-			lunge(p - cf.LookVector * 12, cf.LookVector, 20, 1.6, EMBER, 0.34)
+			lunge(p - cf.LookVector * 12, cf.LookVector, 20, 1.6, ROYAL, 0.34)
 			slam(floorOf((cf * CFrame.new(0, 1, -4)).Position), 8, true)
 		end,
 	},
 	Augure = {
 		function(cf, aim, _hit, s)
 			rift((cf * CFrame.new(1, 5 * s, -3)).Position, aim, 0.26, 0.42)
-			kit.burst(aim, GOLD, 9, 4, 0.4, 0.24, 0)
+			kit.burst(aim, VIOLET, 9, 4, 0.4, 0.24, 0)
 			shade(aim - V(0, 1, 0), 2, 6, 0.8)
 		end,
 		function(cf, _aim, hit, s)
@@ -299,17 +299,17 @@ function VfxRegente.column(pos: Vector3, radius: number, height: number)
 	local ground = floorOf(pos)
 	local host = kit.anchor(CFrame.new(ground), 1.1)
 	local a, b = kit.at(host), kit.at(host, V(0, height, 0))
-	for order, layer in ipairs({ { radius * 3, EMBER, 0 }, { radius * 1.7, GOLD, 0 }, { radius * 0.5, BLACK, 0 } }) do
+	for order, layer in ipairs({ { radius * 3, ROYAL, 0 }, { radius * 1.7, VIOLET, 0 }, { radius * 0.5, BLACK, 0 } }) do
 		local s = kit.beam(host, a, b, ColorSequence.new(layer[2] :: Color3), 0, 0, kit.seq(0, layer[3] :: number, 0.5, layer[3] :: number, 1, 1), TEX.glow)
 		s.ZOffset = order * 0.2
 		kit.tween(s, 0.07, { Width0 = layer[1], Width1 = layer[1] })
 		task.delay(0.2, kit.tween, s, 0.45, { Width0 = 0, Width1 = 0 })
 	end
-	kit.groundRing(ground, GOLD, radius * 1.7, 0.4, 0.5)
-	kit.cracks(ground, radius * 1.1, GOLD, 5, 1.3)
-	kit.sparks(ground + V(0, 1, 0), GOLD, 14, radius * 5)
+	kit.groundRing(ground, VIOLET, radius * 1.7, 0.4, 0.5)
+	kit.cracks(ground, radius * 1.1, VIOLET, 5, 1.3)
+	kit.sparks(ground + V(0, 1, 0), VIOLET, 14, radius * 5)
 	shade(ground, radius * 0.6, 6, 1)
-	kit.light(host, GOLD, radius * 4, 0.5)
+	kit.light(host, VIOLET, radius * 4, 0.5)
 end
 
 -- ponteiro gigante descendo de `from` até fincar em `ground` no fim de `time`; depois racha e some
@@ -320,7 +320,7 @@ local function spear(ground: Vector3, from: Vector3, scale: number, time: number
 	end
 	part.Parent = kit.anchor(CFrame.new(ground), time + hold + 1.2)
 	local dir = (ground - from).Unit
-	local tail = kit.emitter(part, TEX.energy, GOLD, { Color = ColorSequence.new(PALE, EMBER), Rate = 60, Lifetime = NumberRange.new(0.25, 0.5), Speed = NumberRange.new(1, 6), Size = kit.seq(0, scale * 0.5, 1, scale * 0.2), Transparency = kit.seq(0, 0.2, 1, 1), Brightness = 3 })
+	local tail = kit.emitter(part, TEX.energy, VIOLET, { Color = ColorSequence.new(PALE, ROYAL), Rate = 60, Lifetime = NumberRange.new(0.25, 0.5), Speed = NumberRange.new(1, 6), Size = kit.seq(0, scale * 0.5, 1, scale * 0.2), Transparency = kit.seq(0, 0.2, 1, 1), Brightness = 3 })
 	animate(time, function(k)
 		local at = from:Lerp(ground - dir * scale * 0.9, k * k * k)
 		part.CFrame = CFrame.lookAt(at, at + dir, Vector3.xAxis) * CFrame.Angles(0, 0, k * 5) * offset
@@ -334,7 +334,7 @@ end
 --------------------------------------------------------------------------------
 -- GOLPES DAS TECLAS Z E V
 --------------------------------------------------------------------------------
--- Corte do Poente: uma lua de sombra com fio de ouro que corre rente ao chão, abrindo uma fenda
+-- Corte do Poente: uma lua de sombra com fio roxo que corre rente ao chão, abrindo uma fenda
 function VfxRegente.sunset(pos: Vector3, dir: Vector3, range: number, size: number, speed: number, cast: number)
 	task.delay(cast, function()
 		local time = range / speed
@@ -355,19 +355,19 @@ function VfxRegente.sunset(pos: Vector3, dir: Vector3, range: number, size: numb
 				b.CurveSize0, b.CurveSize1, b.ZOffset = curve, curve, z
 			end
 		end
-		edge(0.5, size, 7, EMBER, 0, 0)
+		edge(0.5, size, 7, ROYAL, 0, 0)
 		edge(0.2, size, 2.4, BLACK, 0.05, 0.2)
 		edge(-0.5, size, 0.7, PALE, 0, 0.4)
 		local trail = kit.emitter(kit.at(host, V(0, -1, 1)), TEX.smoke, DUSK, { Rate = 70, Lifetime = NumberRange.new(0.4, 0.8), Speed = NumberRange.new(2, 8), Size = kit.seq(0, 2.4, 1, 5), Transparency = kit.seq(0, 0.35, 1, 1), LightEmission = 0, LightInfluence = 0.4 })
-		kit.light(host, GOLD, 22, time, true)
+		kit.light(host, VIOLET, 22, time, true)
 		local marked = 0
 		animate(time, function(k)
 			host.CFrame = face + dir * range * k
 			if k * range > marked + 9 then
 				marked += 9
 				local ground = floorOf(pos + dir * marked)
-				kit.cracks(ground, 3.4, GOLD, 2, 1.1)
-				kit.sparks(ground + V(0, 0.6, 0), GOLD, 8, 22)
+				kit.cracks(ground, 3.4, VIOLET, 2, 1.1)
+				kit.sparks(ground + V(0, 0.6, 0), VIOLET, 8, 22)
 			end
 		end)
 		task.delay(time, function()
@@ -427,18 +427,18 @@ function VfxRegente.awaken(where: () -> Vector3?, pos: Vector3, charge: number)
 	local ground = floorOf(pos)
 	local host = kit.anchor(CFrame.new(pos), charge + 0.4)
 	local a = kit.at(host)
-	kit.emitter(a, TEX.glow, GOLD, { Color = kit.cooling(PALE, EMBER), Rate = 60, Lifetime = NumberRange.new(0.5, 0.75), Speed = NumberRange.new(-17, -11), Shape = Enum.ParticleEmitterShape.Sphere, SpreadAngle = Vector2.new(180, 180),
+	kit.emitter(a, TEX.glow, VIOLET, { Color = kit.cooling(PALE, ROYAL), Rate = 60, Lifetime = NumberRange.new(0.5, 0.75), Speed = NumberRange.new(-17, -11), Shape = Enum.ParticleEmitterShape.Sphere, SpreadAngle = Vector2.new(180, 180),
 		Size = kit.seq(0, 0, 0.5, 0.42, 1, 0.08), Squash = kit.seq(0, 2.4, 1, 3), Rotation = NumberRange.new(0), Orientation = Enum.ParticleOrientation.VelocityParallel, LightEmission = 1, Brightness = 3 })
 	kit.emitter(kit.anchor(CFrame.new(ground), charge + 0.4, V(15, 0.2, 15)), TEX.smoke, DUSK, { Rate = 26, Lifetime = NumberRange.new(0.7, 1.3), Speed = NumberRange.new(3, 9), EmissionDirection = Enum.NormalId.Top, SpreadAngle = Vector2.new(10, 10),
 		Size = kit.seq(0, 0.6, 1, 2.8), Transparency = kit.seq(0, 1, 0.2, 0.4, 1, 1), LightEmission = 0, LightInfluence = 0.4 })
-	local lamp = kit.light(host, GOLD, 18, charge, true)
+	local lamp = kit.light(host, VIOLET, 18, charge, true)
 	lamp.Brightness = 0
 	kit.tween(lamp, charge, { Brightness = 2.6, Range = 34 }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
 	for i, at in ipairs({ 0.25, 0.95, 1.65 }) do
 		task.delay(at / 2.3 * charge, function()
 			local size = 4 + i * 3.4
-			kit.cracks(ground, size, GOLD, 4 + i * 2, charge - at + 1)
-			kit.groundRing(ground, GOLD, size * 1.2, 0.4, 0.4)
+			kit.cracks(ground, size, VIOLET, 4 + i * 2, charge - at + 1)
+			kit.groundRing(ground, VIOLET, size * 1.2, 0.4, 0.4)
 			kit.rocks(ground, size * 0.8, 3 + i * 2, 0.5 + i * 0.2)
 			for _ = 1, i + 1 do
 				local p = where() or pos
@@ -470,11 +470,11 @@ function VfxRegente.wave(center: Vector3, radius: number)
 		lens.Transparency = 0.93
 		kit.tween(lens, 0.5, { Size = Vector3.one * radius * 1.7, Transparency = 0.99 }, Enum.EasingStyle.Quart)
 	end
-	kit.flash(center, GOLD, 5)
-	kit.groundRing(ground, GOLD, radius, 0.7, 1.4)
-	kit.groundRing(ground, EMBER, radius * 0.55, 0.5, 0.6)
+	kit.flash(center, VIOLET, 5)
+	kit.groundRing(ground, VIOLET, radius, 0.7, 1.4)
+	kit.groundRing(ground, ROYAL, radius * 0.55, 0.5, 0.6)
 	kit.debris(ground, 9, 14, 42, 1.4)
-	kit.embers(center, GOLD, 40, 34, 12)
+	kit.embers(center, VIOLET, 40, 34, 12)
 	for i = 1, 10 do
 		rift(center, ground + polar(i / 10 * TAU + rand(-0.2, 0.2), radius * rand(0.4, 0.75)) + V(0, rand(0, 9), 0), 0.5, 0.45)
 	end
@@ -496,7 +496,7 @@ function VfxRegente.arena(key: any, center: Vector3, dir: Vector3, radius: numbe
 	local host = kit.anchor(CFrame.new(ground), life)
 	host.Name = "ArenaRegente"
 	local alive, hour = true, 0
-	local floor = kit.solid(Enum.PartType.Cylinder, Enum.Material.Slate, Color3.fromRGB(34, 25, 34), V(0.12, 4, 4), CFrame.new(ground) * CFrame.Angles(0, 0, rad(90)), life)
+	local floor = kit.solid(Enum.PartType.Cylinder, Enum.Material.Slate, Color3.fromRGB(24, 19, 34), V(0.12, 4, 4), CFrame.new(ground) * CFrame.Angles(0, 0, rad(90)), life)
 	floor.Transparency = 0.12
 	kit.tween(floor, 0.75, { Size = V(0.12, radius * 2, radius * 2) }, Enum.EasingStyle.Quart)
 	local lines = marks(ground + V(0, 0.1, 0), radius * 0.97, life, 0.5, 56)
@@ -534,14 +534,14 @@ function VfxRegente.arena(key: any, center: Vector3, dir: Vector3, radius: numbe
 			end
 		end)
 	end
-	-- eclipse no alto: disco preto, coroa em brasa e raios
+	-- eclipse no alto: disco preto, coroa roxa e raios
 	local sky = center - dir * radius * 2.1 + V(0, 52, 0) -- atrás de quem usou: aparece por cima dos ombros na cena
 	local moon = kit.solid(Enum.PartType.Ball, Enum.Material.Neon, BLACK, Vector3.one * 2, CFrame.new(sky), life)
 	kit.tween(moon, 0.9, { Size = Vector3.one * 34 }, Enum.EasingStyle.Back)
 	local heart = kit.at(moon)
 	local corona = {
-		kit.emitter(heart, TEX.glow, GOLD, { Rate = 6, LockedToPart = true, Lifetime = NumberRange.new(1.4), Speed = NumberRange.new(0), Size = kit.seq(0, 56, 0.5, 74, 1, 56), Transparency = kit.seq(0, 1, 0.3, 0.3, 0.7, 0.3, 1, 1), LightEmission = 1, ZOffset = -14 }),
-		kit.emitter(heart, TEX.energy, EMBER, { Color = ColorSequence.new(PALE, EMBER), Rate = 16, LockedToPart = true, Lifetime = NumberRange.new(1, 1.8), Speed = NumberRange.new(8, 14), Size = kit.seq(0, 14, 0.4, 28, 1, 14), RotSpeed = NumberRange.new(-20, 20),
+		kit.emitter(heart, TEX.glow, VIOLET, { Rate = 6, LockedToPart = true, Lifetime = NumberRange.new(1.4), Speed = NumberRange.new(0), Size = kit.seq(0, 56, 0.5, 74, 1, 56), Transparency = kit.seq(0, 1, 0.3, 0.3, 0.7, 0.3, 1, 1), LightEmission = 1, ZOffset = -14 }),
+		kit.emitter(heart, TEX.energy, ROYAL, { Color = ColorSequence.new(PALE, ROYAL), Rate = 16, LockedToPart = true, Lifetime = NumberRange.new(1, 1.8), Speed = NumberRange.new(8, 14), Size = kit.seq(0, 14, 0.4, 28, 1, 14), RotSpeed = NumberRange.new(-20, 20),
 			Transparency = kit.seq(0, 1, 0.25, 0.3, 1, 1), ZOffset = -13 }),
 	}
 	local rays = kit.anchor(CFrame.lookAt(sky, sky + dir), life) -- aro fino e raios em volta do disco, virados para a arena
@@ -549,17 +549,17 @@ function VfxRegente.arena(key: any, center: Vector3, dir: Vector3, radius: numbe
 	for i = 1, 24 do
 		local a = i / 24 * TAU
 		local out = V(cos(a), sin(a), 0)
-		local ray = kit.beam(rays, kit.at(rays, out * 17.4), kit.at(rays, out * (if i % 6 == 0 then 46 elseif i % 2 == 0 then 31 else 25)), ColorSequence.new(PALE, GOLD), 4.4, 0, kit.seq(0, 0, 1, 0.5))
+		local ray = kit.beam(rays, kit.at(rays, out * 17.4), kit.at(rays, out * (if i % 6 == 0 then 46 elseif i % 2 == 0 then 31 else 25)), ColorSequence.new(PALE, VIOLET), 4.4, 0, kit.seq(0, 0, 1, 0.5))
 		ray.Segments = 1
 	end
-	-- ar do domínio: poeira de ouro subindo devagar e sombra rente ao chão
+	-- ar do domínio: poeira roxa subindo devagar e sombra rente ao chão
 	local field = kit.anchor(CFrame.new(ground + V(0, 1, 0)), life, V(radius * 1.7, 1, radius * 1.7))
 	local air = {
-		kit.emitter(field, TEX.glow, GOLD, { Rate = 26, Lifetime = NumberRange.new(2, 4), Speed = NumberRange.new(2, 6), EmissionDirection = Enum.NormalId.Top, SpreadAngle = Vector2.new(20, 20), Size = kit.seq(0, 0, 0.2, 0.34, 1, 0), LightEmission = 1, Brightness = 2 }),
+		kit.emitter(field, TEX.glow, VIOLET, { Rate = 26, Lifetime = NumberRange.new(2, 4), Speed = NumberRange.new(2, 6), EmissionDirection = Enum.NormalId.Top, SpreadAngle = Vector2.new(20, 20), Size = kit.seq(0, 0, 0.2, 0.34, 1, 0), LightEmission = 1, Brightness = 2 }),
 		kit.emitter(field, TEX.smoke, DUSK, { Rate = 12, Lifetime = NumberRange.new(2, 3.4), Speed = NumberRange.new(0.6, 2), EmissionDirection = Enum.NormalId.Top, SpreadAngle = Vector2.new(60, 60), Size = kit.seq(0, 4, 1, 11), Transparency = kit.seq(0, 1, 0.3, 0.7, 1, 1), LightEmission = 0, LightInfluence = 0.5 }),
 	}
 	local post = kit.anchor(CFrame.new(center + V(0, 30, 0)), life)
-	local lamp = kit.light(post, GOLD, 60, life, true)
+	local lamp = kit.light(post, VIOLET, 60, life, true)
 	lamp.Brightness = 1
 	local angle, shown = 0, 0
 	animate(life, function(_, dt)
@@ -649,7 +649,7 @@ function VfxRegente.dusk(on: boolean, time: number)
 			;(g :: any).Parent = camera
 			tone = g
 		end
-		kit.tween(g :: any, time, { Brightness = -0.1, Contrast = 0.2, Saturation = -0.08, TintColor = Color3.fromRGB(196, 158, 140) })
+		kit.tween(g :: any, time, { Brightness = -0.1, Contrast = 0.2, Saturation = -0.08, TintColor = Color3.fromRGB(164, 146, 204) })
 	elseif tone then
 		local g = tone :: ColorCorrectionEffect
 		kit.tween(g, time, { Brightness = 0, Contrast = 0, Saturation = 0, TintColor = WHITE })
@@ -707,7 +707,7 @@ function VfxRegente.kindle(model: Model?)
 		local e = kit.emitter(eye, TEX.glow, PALE, { Rate = 22, LockedToPart = true, Lifetime = NumberRange.new(0.16), Speed = NumberRange.new(0), Size = NumberSequence.new(0.34 * scale), Transparency = NumberSequence.new(0.15), LightEmission = 1, Brightness = 3, ZOffset = 0.1 })
 		local trail = Instance.new("Trail")
 		trail.Attachment0, trail.Attachment1 = eye, low
-		trail.Color, trail.Transparency = ColorSequence.new(PALE, EMBER), kit.seq(0, 0.2, 1, 1)
+		trail.Color, trail.Transparency = ColorSequence.new(PALE, ROYAL), kit.seq(0, 0.2, 1, 1)
 		trail.Lifetime, trail.LightEmission, trail.LightInfluence, trail.MinLength = 0.3, 1, 0, 0.1
 		trail.Parent = head
 		table.insert(list, e)
@@ -765,7 +765,7 @@ function VfxRegente.dress(model: Model?, time: number)
 		local p = limb(model, name)
 		if p then
 			local hand = string.find(name, "Hand") ~= nil
-			local e = kit.emitter(p, if hand then TEX.energy else TEX.smoke, if hand then GOLD else DUSK, { Color = if hand then ColorSequence.new(PALE, EMBER) else ColorSequence.new(BLACK, DUSK), Rate = if hand then 16 else 12, Lifetime = NumberRange.new(0.3, 0.6), Speed = NumberRange.new(0.5, 2.5),
+			local e = kit.emitter(p, if hand then TEX.energy else TEX.smoke, if hand then VIOLET else DUSK, { Color = if hand then ColorSequence.new(PALE, ROYAL) else ColorSequence.new(BLACK, DUSK), Rate = if hand then 16 else 12, Lifetime = NumberRange.new(0.3, 0.6), Speed = NumberRange.new(0.5, 2.5),
 				Acceleration = V(0, 5, 0), Size = kit.seq(0, 0.5 * scale, 0.4, (if hand then 0.7 else 0.9) * scale, 1, 0.1), Transparency = kit.seq(0, 0.45, 0.5, 0.65, 1, 1), LightEmission = if hand then 1 else 0 })
 			table.insert(d.emitters, e)
 			table.insert(d.extras, e)
@@ -773,7 +773,7 @@ function VfxRegente.dress(model: Model?, time: number)
 				local a, b = kit.at(p, V(0, 0.25, 0) * scale), kit.at(p, V(0, -0.35, 0) * scale)
 				local trail = Instance.new("Trail")
 				trail.Attachment0, trail.Attachment1 = a, b
-				trail.Color, trail.Transparency = ColorSequence.new(GOLD, EMBER), kit.seq(0, 0.35, 1, 1)
+				trail.Color, trail.Transparency = ColorSequence.new(VIOLET, ROYAL), kit.seq(0, 0.35, 1, 1)
 				trail.Lifetime, trail.LightEmission, trail.LightInfluence, trail.MinLength = 0.28, 0.8, 0, 0.12
 				trail.Parent = p
 				for _, x in ipairs({ a, b, trail } :: { Instance }) do
@@ -784,7 +784,7 @@ function VfxRegente.dress(model: Model?, time: number)
 	end
 	local aura = kit.emitter(torso, TEX.smoke, DUSK, { Color = ColorSequence.new(BLACK, DUSK), Rate = 16, Lifetime = NumberRange.new(0.6, 1.1), Speed = NumberRange.new(1, 4), Acceleration = V(0, 7, 0), Size = kit.seq(0, 1.2 * scale, 1, 2.6 * scale), Transparency = kit.seq(0, 1, 0.25, 0.62, 1, 1),
 		LightEmission = 0, LightInfluence = 0.4, ZOffset = -1 })
-	local motes = kit.emitter(root, TEX.glow, GOLD, { Color = kit.cooling(PALE, EMBER), Rate = 16, Lifetime = NumberRange.new(0.6, 1.2), Speed = NumberRange.new(2, 5), Acceleration = V(0, 6, 0), Size = kit.seq(0, 0.24, 1, 0), LightEmission = 1, Brightness = 2.4 })
+	local motes = kit.emitter(root, TEX.glow, VIOLET, { Color = kit.cooling(PALE, ROYAL), Rate = 16, Lifetime = NumberRange.new(0.6, 1.2), Speed = NumberRange.new(2, 5), Acceleration = V(0, 6, 0), Size = kit.seq(0, 0.24, 1, 0), LightEmission = 1, Brightness = 2.4 })
 	for _, e in ipairs({ aura, motes }) do
 		table.insert(d.emitters, e)
 		table.insert(d.extras, e)
@@ -797,11 +797,11 @@ function VfxRegente.dress(model: Model?, time: number)
 			table.insert(d.orbit, part)
 		end
 	end
-	d.lamp = kit.light(root, GOLD, 15, time, true)
+	d.lamp = kit.light(root, VIOLET, 15, time, true)
 	d.lamp.Brightness = 0.9
 	table.insert(d.extras, d.lamp)
 	local rim = Instance.new("Highlight")
-	rim.FillColor, rim.FillTransparency, rim.OutlineColor, rim.OutlineTransparency = DUSK, 0.86, GOLD, 0.35
+	rim.FillColor, rim.FillTransparency, rim.OutlineColor, rim.OutlineTransparency = DUSK, 0.86, VIOLET, 0.35
 	rim.DepthMode = Enum.HighlightDepthMode.Occluded
 	rim.Adornee = model
 	rim.Parent = host
@@ -819,8 +819,8 @@ function VfxRegente.undress(model: Model?)
 		for _, e in ipairs(d.emitters) do
 			e.Enabled = false
 		end
-		kit.embers(d.root.Position, GOLD, 34, 14, 8)
-		kit.groundRing(floorOf(d.root.Position), GOLD, 9, 0.5, 0.4)
+		kit.embers(d.root.Position, VIOLET, 34, 14, 8)
+		kit.groundRing(floorOf(d.root.Position), VIOLET, 9, 0.5, 0.4)
 	end
 end
 

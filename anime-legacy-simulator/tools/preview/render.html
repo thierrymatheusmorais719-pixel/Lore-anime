@@ -161,7 +161,7 @@ function material(p) {
 function spectral(p) { // corpo de energia com contorno (no Roblox: malha transparente + Highlight), aproximado
   if (p.s.includes('Sea:Lobby')) return new THREE.MeshBasicMaterial({ vertexColors: true, color: new THREE.Color(1.15, 1.15, 1.15), transparent: p.t > .02, opacity: 1 - p.t, depthWrite: p.t < .5, side: THREE.DoubleSide });
   if (p.s.includes('Sea:Lua')) return new THREE.MeshBasicMaterial({ color: 0xffffff });
-  if (p.m === 'Neon') return new THREE.MeshBasicMaterial({ color: p.s.includes('Raposa') ? new THREE.Color(3, .28, .16) : p.s.includes('Explosao') ? new THREE.Color(3.4, 2.1, .75) : p.s.includes('Meteoro') ? new THREE.Color(3.2, .95, .2) : new THREE.Color(3.2, 2.7, 1.7) });
+  if (p.m === 'Neon') return new THREE.MeshBasicMaterial({ color: p.s.includes('Raposa') ? new THREE.Color(3, .28, .16) : p.s.includes('Explosao') ? new THREE.Color(3.4, 2.1, .75) : p.s.includes('Meteoro') ? new THREE.Color(3.2, .95, .2) : /Legiao|Regente/.test(p.s) ? new THREE.Color(1.9, .75, 3) : new THREE.Color(3.2, 2.7, 1.7) });
   const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .5, transparent: true, opacity: 1 - p.t });
   m.onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
     float rim = pow(1. - abs(dot(normalize(vViewPosition), normal)), 3.); totalEmissiveRadiance += vec3(.08,.08,.6) * .16 + diffuseColor.rgb * .1 + vec3(1.,.74,.36) * rim * .5;`); };

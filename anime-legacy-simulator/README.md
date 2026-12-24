@@ -401,7 +401,7 @@ copie o número e cole em `AudioConfig.Proprios`, assim: `SinalMao = "rbxassetid
 
 ![O domínio aberto](preview/reg_sob_208.png)
 
-Personagem, guerreiros, nomes e cenas originais. Quem usa comanda guardas de um relógio de sol, feitos de sombra e ouro queimado. Os cinco guerreiros e o traje são esculpidos por `tools/fauna/legiao.py` e `tools/fauna/regente.py`.
+Personagem, guerreiros, nomes e cenas originais. Quem usa comanda guardas de um relógio de sol, pretos com detalhes e luz roxos. Os cinco guerreiros e o traje são esculpidos por `tools/fauna/legiao.py` e `tools/fauna/regente.py`.
 
 | Tecla | Golpe | O que faz | Energia / recarga |
 |---|---|---|---|

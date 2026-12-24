@@ -37,7 +37,7 @@ LegiaoConfig.Units = {
 		move("Estocada Longa", { 0.42 }, 0.9, 3.4, "Arc", 16, 60, { Dash = 12, Push = 6, Cooldown = 4 }),
 	} },
 	Punho = { Name = "Punho", Scale = 1.08, Speed = 23, Rest = 0.3, Rise = 1.1, Moves = {
-		move("Gancho de Bronze", { 0.32 }, 0.68, 2.2, "Arc", 6.5, 120),
+		move("Gancho de Ferro", { 0.32 }, 0.68, 2.2, "Arc", 6.5, 120),
 		move("Sino de Baixo", { 0.34 }, 0.74, 2.6, "Arc", 6.5, 110, { Push = 7 }),
 		move("Badalada", { 0.6 }, 1.15, 4.2, "Round", 9, 13, { Push = 12, Cooldown = 6, Heavy = true }),
 	} },

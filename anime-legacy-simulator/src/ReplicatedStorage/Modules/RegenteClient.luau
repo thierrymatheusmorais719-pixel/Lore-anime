@@ -19,8 +19,8 @@ local kit = Vfx.kit
 
 local RegenteClient = { Power = "RegenteCrepusculo" }
 local V = Vector3.new
-local GOLD = VfxRegente.Gold
-local PANELS: { ImpactFrames.Panel } = { { Back = Color3.new(0, 0, 0), Ink = Color3.fromRGB(255, 214, 140), Time = 0.07 }, { Back = Color3.fromRGB(255, 226, 170), Ink = Color3.fromRGB(40, 18, 20), Time = 0.05 } }
+local VIOLET = VfxRegente.Violet
+local PANELS: { ImpactFrames.Panel } = { { Back = Color3.new(0, 0, 0), Ink = Color3.fromRGB(206, 150, 255), Time = 0.07 }, { Back = Color3.fromRGB(226, 196, 255), Ink = Color3.fromRGB(26, 8, 48), Time = 0.05 } }
 local stage: ArtesClient.Stage
 local reign: { [any]: number } = {} -- número da Soberania em curso de cada pessoa
 local serial = 0
@@ -81,7 +81,7 @@ function PLAY.Legiao(s)
 	task.delay(tech.Charge * 0.5, function()
 		if kit.visible(s.pos) then
 			local ground = s.pos + kit.GROUND + s.dir * 4
-			kit.cracks(ground, 7, GOLD, 6, 1.4)
+			kit.cracks(ground, 7, VIOLET, 6, 1.4)
 			for i = 1, 4 do
 				VfxRegente.rift(ground, ground + s.dir * 4 + V(-s.dir.Z, 0, s.dir.X) * (i - 2.5) * 5 + V(0, 0.5, 0), 0.3, 0.5)
 			end
@@ -109,7 +109,7 @@ function PLAY.ChamarVesper(s)
 			local high = s.pos + s.dir * 9 + V(0, 62, 0)
 			VfxRegente.rift(from, high, 0.7, 0.7)
 			VfxRegente.rift(from, high, 0.35, 0.9)
-			kit.flash(from, GOLD, 1.4)
+			kit.flash(from, VIOLET, 1.4)
 			kit.sparks(from, VfxRegente.Pale, 14, 22)
 			VfxRegente.dial(s.pos + kit.GROUND, 5, 0.9)
 		end
@@ -205,7 +205,7 @@ function PLAY.Soberania(s)
 		if s.mine then
 			task.spawn(ImpactFrames.play, pos, PANELS)
 			stage.cutIn(tech.Name, s.power.Name, tech.Color)
-			stage.flash(GOLD, 0.35)
+			stage.flash(VIOLET, 0.35)
 		end
 	end)
 end
@@ -220,7 +220,7 @@ function PLAY.CortePoente(s)
 		rumble(s.pos, 0.8, 0.25, 60)
 		if s.mine then
 			stage.punch(6, 0.35)
-			stage.notify(a.Name .. "!", GOLD)
+			stage.notify(a.Name .. "!", VIOLET)
 		end
 	end)
 end
@@ -235,7 +235,7 @@ function PLAY.QuedaMeioDia(s)
 	end
 	noise(center, "RegenteCarga", 0.9, 1)
 	if s.mine then
-		stage.cutIn(a.Name, s.power.Name, GOLD)
+		stage.cutIn(a.Name, s.power.Name, VIOLET)
 		stage.punch(-8, a.CastTime)
 		stage.rest(a.CastTime)
 	end
