@@ -337,7 +337,7 @@ if PART == "ataque" then
 		effect:FireAllClients(nil, "", "SharkCharge", goal, V(from.X, 15, from.Z))
 		SIM.frames(40)
 		film("tubarao_aviso", 1, OPEN, function()
-			return V(spot.X - 74, WATER + 20, spot.Z - 14), V(spot.X - 12, WATER + 1, spot.Z + 6)
+			return V(spot.X - 40, WATER + 26, spot.Z - 46), V(spot.X - 26, WATER + 2, spot.Z + 9)
 		end)
 		SIM.frames(160)
 		shark:SetAttribute("Bites", 2)

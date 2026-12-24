@@ -223,6 +223,22 @@ do
 		widest = math.max(widest, jaw() or 0)
 	end
 	check(widest > 25, "a boca escancara na mordida", string.format("%.0f graus", widest))
+	do -- a faixa vermelha do bote acompanha a onda e some sozinha
+		local goal = at + V(-60, 0, 0)
+		fire("SharkCharge", goal, V(at.X, 15, at.Z))
+		SIM.frames(8, 0.05)
+		local n, under = 0, 0
+		for _, d in ipairs(workspace.SeaLife:GetChildren()) do
+			if d.Name == "Warning" then
+				n += 1
+				local h = WATER + require(RS.Modules.SeaWaves).height(d.Position.X, d.Position.Z, workspace:GetServerTimeNow())
+				under += d.Position.Y < h - 0.6 and 1 or 0
+			end
+		end
+		check(n >= 30 and under == 0, "a faixa do bote fica sempre por cima da onda", n .. " pedaços, " .. under .. " embaixo da água")
+		SIM.frames(60, 0.05)
+		check(workspace.SeaLife:FindFirstChild("Warning") == nil, "a faixa some depois do bote")
+	end
 	SIM.frames(20, 0.05)
 	check((jaw() or 99) < 12, "e fecha depois", string.format("%.0f graus", jaw() or 99))
 	-- menu de barcos

@@ -425,7 +425,9 @@ PowerEffect.OnClientEvent:Connect(function(_: any, _: any, kind: any, goal: any,
 	end
 	local c = SeaLifeConfig.Shark.Strike
 	local from = Vector3.new(extra.X, goal.Y, extra.Z)
-	GroundWarn.lane(folder, from + Vector3.new(0, 1.2, 0), goal + Vector3.new(0, 1.2, 0), extra.Y, c.Warning)
+	GroundWarn.waterLane(folder, from, goal, extra.Y, c.Warning, function(x: number, z: number): number
+		return surfaceAt(x, z, workspace:GetServerTimeNow())
+	end)
 	Audio.play("Roar", 0.35, 1.5, from)
 	task.wait(c.Warning)
 	Audio.play("Dash", 0.7, 0.8, from)

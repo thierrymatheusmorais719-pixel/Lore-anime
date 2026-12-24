@@ -53,4 +53,45 @@ function GroundWarn.lane(parent: Instance, from: Vector3, goal: Vector3, width: 
 	end
 end
 
+-- faixa na água: pedaços que sobem e descem com a onda, para o aviso nunca ficar escondido. `surface(x, z)` = altura da água
+function GroundWarn.waterLane(parent: Instance, from: Vector3, goal: Vector3, width: number, time: number, surface: (number, number) -> number)
+	local rel = (goal - from) * FLAT
+	local long = rel.Magnitude
+	if long < 1 then
+		return
+	end
+	local dir = rel.Unit
+	local side = V(-dir.Z, 0, dir.X)
+	local count = math.ceil(long / 6)
+	local step = long / count
+	type Strip = { part: Part, along: number, off: number }
+	local strips: { Strip } = {}
+	for i = 1, count do
+		for _, look in ipairs({ { 0, width * 0.86, 0.6 }, { -width / 2, 1.1, 0.05 }, { width / 2, 1.1, 0.05 } }) do
+			local p = shape(parent, "Warning", Enum.PartType.Block, DANGER, Enum.Material.Neon, look[3], V(look[2], 0.5, step + 0.6), CF(from), time)
+			table.insert(strips, { part = p, along = (i - 0.5) * step, off = look[1] })
+		end
+	end
+	local start = os.clock()
+	task.spawn(function()
+		while os.clock() - start < time and parent.Parent do
+			local k = (os.clock() - start) / time
+			local parts, frames = {}, {}
+			for _, s in ipairs(strips) do
+				local at = from + dir * s.along + side * s.off
+				local h0, h1 = surface(at.X - dir.X * 3, at.Z - dir.Z * 3), surface(at.X + dir.X * 3, at.Z + dir.Z * 3)
+				local a, b = V(at.X, h0 + 1, at.Z), V(at.X, h1 + 1, at.Z) + dir * 6
+				table.insert(parts, s.part)
+				table.insert(frames, CFrame.lookAt((a + V(b.X - dir.X * 6, b.Y, b.Z - dir.Z * 6)) / 2, (a + V(b.X - dir.X * 6, b.Y, b.Z - dir.Z * 6)) / 2 + (b - a)))
+				if s.off == 0 then -- o miolo acende do tubarão para a frente; chega ao fim na hora do bote
+					s.part.Color = if s.along / long <= k then FIRE else DANGER
+					s.part.Transparency = if s.along / long <= k then 0.35 else 0.75
+				end
+			end
+			workspace:BulkMoveTo(parts, frames, Enum.BulkMoveMode.FireCFrameChanged)
+			task.wait()
+		end
+	end)
+end
+
 return GroundWarn
