@@ -3,7 +3,8 @@
 Uso: python3 olhos.py <luau> <node_modules com three> <pasta de saída> [páginas, ex. 1,2,3]    (QUADRO=n tira só uma foto por página)"""
 import functools, http.server, json, os, re, shutil, subprocess, sys, threading
 HERE = os.path.dirname(os.path.abspath(__file__)); luau, nm, out = [os.path.abspath(p) for p in sys.argv[1:4]]; pages = (sys.argv[4] if len(sys.argv) > 4 else "1,2,3").split(","); www = os.path.join(out, "www"); os.makedirs(www, exist_ok=True)
-run = subprocess.run([sys.executable, os.path.join(HERE, "..", "run_sim.py"), luau, os.path.join(HERE, "export_olhos.luau")], capture_output=True, text=True); names = set()
+scene = os.path.join(www, "cena.luau"); open(scene, "w").write("local BOCA = %s\n" % ("true" if os.environ.get("BOCA") else "false") + open(os.path.join(HERE, "export_olhos.luau")).read()) # BOCA=1: só os tubarões mordendo
+run = subprocess.run([sys.executable, os.path.join(HERE, "..", "run_sim.py"), luau, scene], capture_output=True, text=True); names = set()
 for line in run.stdout.splitlines():
     if line.startswith("PAGINA "): _, k, data = line.split(" ", 2); open(os.path.join(www, "p%s.json" % k), "w").write(data); names |= set(re.findall(r'\["(\w+)/', data))
     elif line.strip(): print(line[:300])

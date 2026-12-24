@@ -45,7 +45,7 @@ def golfinho():
 
 # ================================================================ TUBARÃO-MARTELO (30 studs)
 def tubarao_martelo():
-    CY, ZM = -9.9, -.62; HINGE = (0, -9.5, -.95)
+    ZM = -.62
     def torso(p):
         y = p[:, 1]
         r = smooth(y, [-13.6, -13.1, -12, -10.4, -7.5, -3, 1, 5, 9, 12.2, 14], [.3, .85, 1.36, 1.78, 2.34, 2.7, 2.5, 1.92, 1.1, .6, .45]); cz = smooth(y, [-13, -10, -3, 6, 14], [.3, .2, 0, .25, .55])
@@ -73,7 +73,7 @@ def tubarao_martelo():
     for y, h in GILLS: [thin(m, lambda P: P[:, 1] - y - .1 * (P[:, 2] - .3) ** 2, .055, lambda P: np.maximum(np.abs(P[:, 2] - .1) - h + .1, 1.3 - np.abs(P[:, 0])), "slit", g) for g in ("base", "white")]
     B.dentes(m, 1, .2, ZM + .07, 21, .56, .04); B.dentes(m, 1, .36, ZM + .13, 13, .4, .1, 5)
     for s in (-1, 1): eye(m, hammer, (s * 6.2, -12.4, .36), (s, -.1, .04), .33, "lid", .9, .5)
-    j = part(B.mandibula, (-2.4, -13.8, -2.8), (2.4, -7.6, -.3), .08, 2200); B.pinta(j)
+    j = part(B.baixo, (-2.9, -13.8, -3.2), (2.9, -6.4, -.3), .085, 3200, .3); B.pinta(j, line)
     B.dentes(j, -1, .26, ZM - .07, 19, .45, .08, 3); B.dentes(j, -1, .42, ZM - .13, 12, .34, .1, 7)
     wing = [(-.9, -1.4), (2.6, -.9), (5, .8), (6.7, 2.9), (7, 3.9), (6, 3.7), (4.2, 2.4), (2.5, 1.7), (1.4, 1.7), (-.9, 1.6)]; root = V(1.6, -4.6, -1.3); U, W = V(.88, .16, -.45), V(0, 1, 0)
     a = part(lambda p: fin(p, smooth_poly(wing, 3), root, U, W, .42, 1.5, .012, rim=.3), (.3, -7, -6.4), (8.8, 1.2, .3), .1, 700, .5)
@@ -82,9 +82,9 @@ def tubarao_martelo():
     def shade(p, n, g):
         if g == "base": return .88 + .24 * max(0, n[2]) + .06 * noise(p, .8) + .04 * noise(p, 2.7) - .12 * max(0, min(1, (p[2] - .6) / 2.4)) - min(.24, max(0, p[2] - 8) * .09)
         if g == "white": return .9 + .1 * max(0, n[2]) + .03 * noise(p, 1.7)
-        if g == "gum": return .5 + .6 * max(0, min(1, (-p[1] + CY + .6) / 2))
+        if g == "gum": return .5 + .6 * max(0, min(1, (-p[1] - 9.3) / 2))
         return 1
-    return chain(m, [-3.4, -.8, 1.7, 4, 6.2, 8.2, 10, 11.6, 13, 14.6], .42, c, shade, lambda y: (0, y, float(np.interp(y, [-10, -3, 6, 14], [.2, 0, .25, .55]))), whole=1.4) + [link("Jaw", j, c, shade, HINGE, "Body"), link("FinL", a, c, shade, root, "Body"), link("FinR", mirror(a), c, shade, root * V(-1, 1, 1), "Body")], (-24, -31, 3)
+    return chain(m, [-3.4, -.8, 1.7, 4, 6.2, 8.2, 10, 11.6, 13, 14.6], .42, c, shade, lambda y: (0, y, float(np.interp(y, [-10, -3, 6, 14], [.2, 0, .25, .55]))), whole=1.4) + B.pecas(j, c, shade) + [link("FinL", a, c, shade, root, "Body"), link("FinR", mirror(a), c, shade, root * V(-1, 1, 1), "Body")], (-24, -31, 3)
 
 # ================================================================ CAVALO-MARINHO (em pé, 7 studs)
 def cavalo_marinho():

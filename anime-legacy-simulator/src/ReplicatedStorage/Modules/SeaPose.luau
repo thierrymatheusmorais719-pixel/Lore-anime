@@ -93,6 +93,10 @@ local function read(name: string): (string, number, number)
 	if spine then
 		return "Spine", (tonumber(spine) or 2) - 1, 0
 	end
+	local throat = string.match(name, "^Gola(%d+)$")
+	if throat then
+		return "Throat", tonumber(throat) or 1, 0
+	end
 	local limb, side, number = string.match(name, "^(%a-)([LR])(%d*)$")
 	if limb == "Fin" or limb == "Leg" then
 		return limb, tonumber(number) or 1, if side == "L" then -1 else 1
@@ -242,8 +246,9 @@ local function bend(rig: Rig, style: Style, link: Link): CFrame
 			return A(pitch + wave, yaw, 0)
 		end
 		return A(pitch, yaw + wave, 0)
-	elseif kind == "Jaw" then -- mandíbula: respira devagar e abre toda na mordida
-		return A(-rad(7 + 3 * sin(clock * 1.6) + 34 * rig.Bite), 0, 0)
+	elseif kind == "Jaw" or kind == "Throat" then -- respira devagar e abre toda na mordida; a pele da garganta acompanha, cada dobra um pouco menos
+		local share = if kind == "Jaw" then 1 else 1 - link.index / (link.count + 1)
+		return A(-rad(7 + 3 * sin(clock * 1.6) + 34 * rig.Bite) * share, 0, 0)
 	elseif kind == "Dorsal" then -- cavalo-marinho: é a nadadeira das costas, tremendo depressa, que empurra
 		return A(0, 0.3 * sin(clock * 26), 0.06 * sin(clock * 26 - 1))
 	elseif kind == "Neck" or kind == "Head" then -- tartaruga: a cabeça espia os lados e se antecipa na curva

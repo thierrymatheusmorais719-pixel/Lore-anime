@@ -18,7 +18,7 @@ SeaMesh.clone = function(piece, scale, parent)
 	return p, offset
 end
 -- nome, de terra?, câmera (vezes o tamanho do olho até o bicho): lado, altura, frente; ritmo
-local CAST = {
+local CAST = if BOCA then { { { "Tubarao", false, 7, 0.5, -9, 0.7 }, { "TubaraoBranco", false, 8, -2.5, -6, 0.7 }, { "TubaraoMartelo", false, 1, -3, -13, 0.6 }, { "Tubarao", false, 2.5, -1, -13, 0.7 } } } else {
 	{ { "Tubarao", false, 8, 2.2, -10, 0.7 }, { "Orca", false, 6.5, 2, -8.5, 0.5 }, { "Golfinho", false, 3.8, 1, -4.6, 0.6 }, { "Palhaco", false, 3, 0.7, -3, 0.5 } },
 	{ { "TubaraoBranco", false, 8, 2.2, -10, 0.7 }, { "Tartaruga", false, 5, 2, -6, 0.5 }, { "Polvo", false, 6, 2, -8, 0.4 }, { "Baleia", false, 11, 2.5, -10, 0.4 } },
 	{ { "Coruja", true, 0.2, 0.5, -4.8, 0 }, { "Lobo", true, 4.2, 1.2, -6, 5 }, { "Tigre", true, 4.2, 1.2, -6, 4 }, { "Dragao", true, 5.5, 1.4, -7, 0 } },
@@ -52,8 +52,8 @@ for page, cast in ipairs(CAST) do
 				LandPose.step(rig, CFrame.identity, 1 / FPS, c[6])
 			else
 				local t = i / FPS
-				if name == "Tubarao" or name == "TubaraoBranco" then -- uma mordida no fim do vídeo
-					rig.Bite = math.clamp(1 - math.abs(t - 4.6) / 0.35, 0, 1)
+				if string.sub(name, 1, 7) == "Tubarao" then -- uma mordida no fim do vídeo; no vídeo da boca, três
+					rig.Bite = math.clamp(1.25 - math.abs((if BOCA then t % 2.3 - 1.4 else t - 4.6)) / 0.4, 0, 1)
 				end
 				SeaPose.swim(rig, CFrame.identity, 1 / FPS, c[6])
 			end

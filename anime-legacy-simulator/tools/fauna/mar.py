@@ -207,7 +207,7 @@ if __name__ == "__main__":
     if len(sys.argv) > 3:
         env = lambda key, base: tuple(float(v) for v in os.environ[key].split(",")) if key in os.environ else base; items = []; wide = env("BOCA", (16,))[0]
         for n, m, c, sh, M in fechado([q for q in pieces if q[0] not in arms], env("PISCA", (0,))[0]):
-            if n == "Jaw": M[:3, :3] = rot(wide, 0, 0)
+            if n == "Jaw" or n[:4] == "Gola": M[:3, :3] = rot(wide * (1 - int(n[4:] or 0) / (1 + sum(q[0][:4] == "Gola" for q in pieces))), 0, 0)
             items.append((m, c, sh, M))
         for n, m, c, sh, *_ in pieces: items += [(m, c, sh, M) for M in arms.get(n, [])]
         photo(items, sys.argv[3], env("CAM", cam), env("OLHA", (0, 1, 3.4 if name == "Polvo" else -2 if name == "AguaViva" else 0)), env("LENTE", (50,))[0])
