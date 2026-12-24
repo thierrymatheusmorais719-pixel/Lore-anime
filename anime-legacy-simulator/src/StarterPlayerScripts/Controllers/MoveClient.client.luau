@@ -20,6 +20,8 @@ local HeroMoves = require(Modules:WaitForChild("HeroMoves"))
 local MovePose = require(Modules:WaitForChild("MovePose"))
 local Fx = require(Modules:WaitForChild("VfxMovimento"))
 local Formas = require(Modules:WaitForChild("VfxFormas"))
+local BarraDeArtes = require(Modules:WaitForChild("BarraDeArtes"))
+local HudArte = require(Modules:WaitForChild("HudArte"))
 local Ui = require(Modules:WaitForChild("FantasyUi"))
 local Remotes = ReplicatedStorage:WaitForChild("Remotes")
 local DashRequest = Remotes:WaitForChild("DashRequest") :: RemoteEvent
@@ -443,15 +445,19 @@ if UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled then
 			b.AnchorPoint = Vector2.new(1, 1)
 			b.Position = UDim2.new(1, x, 1, -26)
 			b.Size = UDim2.fromOffset(58, 58)
-			b.Text = icon
-			Ui.button(b, color, 29, 26)
+			b.Text = ""
+			b.AutoButtonColor = false
+			b.BackgroundTransparency = 1
+			BarraDeArtes.ring(b, color)
+			HudArte.put(b, icon, 0.58)
+			Ui.alive(b, nil, 1.08)
 			b.Parent = combat
 			return b
 		end
-		round("DashButton", "💨", Ui.C.blue, -114).Activated:Connect(function()
+		round("DashButton", "esquiva", Ui.C.blue, -114).Activated:Connect(function()
 			dash(nil)
 		end)
-		local shield = round("BlockButton", "🛡️", Ui.C.green, -184)
+		local shield = round("BlockButton", "defesa", Ui.C.green, -184)
 		shield.InputBegan:Connect(function(input: InputObject)
 			if input.UserInputType == Enum.UserInputType.Touch then
 				guard(true)

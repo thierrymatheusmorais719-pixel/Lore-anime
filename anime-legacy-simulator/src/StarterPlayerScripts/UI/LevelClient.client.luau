@@ -1,16 +1,16 @@
 --!strict
 -- LevelClient (LocalScript) — StarterPlayer > StarterPlayerScripts > UI > LevelClient
--- Plaquinha do nível com a barra fina de XP, janela Atributos (tecla K), janela Gráficos e o brilho de subir de nível.
+-- Nível e barra de XP no canto do jogador, janela Atributos, janela Gráficos e o brilho de subir de nível.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
-local UserInputService = game:GetService("UserInputService")
 local Modules = ReplicatedStorage:WaitForChild("Modules")
 local LevelConfig = require(Modules:WaitForChild("LevelConfig"))
 local Graphics = require(Modules:WaitForChild("Graphics"))
 local Audio = require(Modules:WaitForChild("Audio"))
 local HudWindows = require(Modules:WaitForChild("HudWindows"))
+local StatusBars = require(Modules:WaitForChild("StatusBars"))
 local Ui = require(Modules:WaitForChild("FantasyUi"))
 local Vfx = require(Modules:WaitForChild("Vfx"))
 local Remotes = ReplicatedStorage:WaitForChild("Remotes")
@@ -21,7 +21,7 @@ local PowerEffect = Remotes:WaitForChild("PowerEffect") :: RemoteEvent
 local player = Players.LocalPlayer
 Graphics.start()
 local gui = player:WaitForChild("PlayerGui"):WaitForChild("MainHUD") :: ScreenGui
-local menu = gui:WaitForChild("MenuButton") :: TextButton
+local corner = gui:WaitForChild("CantoDoJogador"):WaitForChild("StatusBars") :: Frame
 
 local function number(name: string, default: number): number
 	local v = player:GetAttribute(name)
@@ -49,68 +49,62 @@ local function button(parent: Instance, name: string, label: string, color: Colo
 end
 
 --------------------------------------------------------------------------------
--- NÍVEL: ao lado do botão Menu
+-- NÍVEL: em cima da barra de vida
 --------------------------------------------------------------------------------
-local chip = button(gui, "LevelButton", "Nv 1", Ui.C.orange, menu.Position + UDim2.fromOffset(menu.Size.X.Offset + 8, 0), UDim2.fromOffset(74, 42), 20)
+local chip = Instance.new("TextButton")
+chip.Name = "LevelButton"
+chip.Position, chip.Size = StatusBars.LevelAt, UDim2.fromOffset(94, 24)
+chip.BackgroundTransparency = 1
+chip.AutoButtonColor = false
+chip.Text = "Nível 1"
+chip.TextXAlignment = Enum.TextXAlignment.Left
+Ui.text(chip, 21)
+chip.TextStrokeTransparency = 0.3
+Ui.alive(chip, nil, 1.06)
+chip.Parent = corner
 local trough = Instance.new("Frame")
 trough.Name = "XpBar"
-trough.Position, trough.Size = menu.Position + UDim2.fromOffset(0, 48), UDim2.fromOffset(menu.Size.X.Offset + 82, 8)
-Ui.trough(trough, 4)
-trough.Parent = gui
+trough.Position, trough.Size = StatusBars.LevelAt + UDim2.fromOffset(98, 5), UDim2.fromOffset(StatusBars.BarWidth - 98, 15)
+Ui.trough(trough, 5)
+trough.Parent = corner
 local fill = Instance.new("Frame")
 fill.Name = "Fill"
 fill.Size = UDim2.fromScale(0, 1)
-fill.BackgroundColor3 = Color3.fromRGB(255, 206, 84)
-Ui.corner(fill, 4)
+fill.BackgroundColor3 = Color3.fromRGB(255, 196, 58)
+fill.BorderSizePixel = 0
+Ui.corner(fill, 5)
+Ui.gradient(fill, Color3.new(1, 1, 1), Color3.fromRGB(196, 150, 120))
 fill.Parent = trough
-local dot = Ui.gem(chip, UDim2.new(1, -4, 0, 2), 12, Ui.C.green) -- aceso quando há pontos para gastar
+local xpText = text(trough, "Value", "", UDim2.fromOffset(8, 0), UDim2.new(1, -16, 1, 0), 12, Enum.TextXAlignment.Right)
+xpText.ZIndex = 3
+xpText.TextStrokeTransparency = 0.3
 
 --------------------------------------------------------------------------------
 -- JANELAS
 --------------------------------------------------------------------------------
 local function window(name: string, title: string, w: number, h: number, color: Color3): Frame
-	local f = Instance.new("Frame")
-	f.Name = name
-	f.AnchorPoint, f.Position = Vector2.new(0.5, 0.5), UDim2.fromScale(0.5, 0.48)
-	f.Size = UDim2.fromOffset(w, h)
-	f.Visible = false
-	f.ZIndex = 8
-	Ui.panel(f, color)
-	f.Parent = gui
-	local scale = Instance.new("UIScale")
-	scale.Parent = f
-	local head = Instance.new("TextLabel")
-	head.Name = "Title"
-	head.Text = title
-	Ui.text(head, 26)
-	head.Parent = f
-	Ui.ribbon(head, 220)
-	local x = button(f, "Close", "X", Ui.C.red, UDim2.new(1, -42, 0, 10), UDim2.fromOffset(34, 32), 18)
-	x.ZIndex = 6
+	local f, x = Ui.window(gui, name, title, w, h, color)
 	x.Activated:Connect(HudWindows.close)
 	HudWindows.register(title, function(open: boolean)
-		local camera = workspace.CurrentCamera
-		if camera then
-			scale.Scale = math.clamp(math.min((camera.ViewportSize.X - 40) / w, (camera.ViewportSize.Y - 60) / h), 0.45, 1)
-		end
-		f.Visible = open
+		Ui.show(f, open, Ui.fit(w, h))
 	end)
 	return f
 end
 
-local stats = window("StatsWindow", "Atributos", 460, 366, Ui.C.orange)
-local head = text(stats, "Points", "", UDim2.fromOffset(20, 48), UDim2.new(1, -40, 0, 26), 19)
+local stats = window("StatsWindow", "Atributos", 460, 340, Ui.C.orange)
+local head = text(stats, "Points", "", UDim2.fromOffset(20, 20), UDim2.new(1, -40, 0, 26), 19)
 local rows: { [string]: { value: TextLabel, bonus: TextLabel, plus: { TextButton } } } = {}
 for i, stat in ipairs(LevelConfig.Stats) do
-	local y = 84 + (i - 1) * 66
+	local y = 58 + (i - 1) * 66
 	local row = Instance.new("Frame")
 	row.Name = stat.Id
 	row.Position, row.Size = UDim2.fromOffset(22, y), UDim2.new(1, -44, 0, 56)
-	row.BackgroundColor3, row.BackgroundTransparency = Ui.C.panel, 0.1
-	Ui.corner(row, 6)
+	row.BackgroundColor3, row.BackgroundTransparency = Ui.C.card, 0.25
+	row.BorderSizePixel = 0
+	Ui.corner(row, 10)
 	Ui.gild(row, 2)
 	row.Parent = stats
-	Ui.medal(row, "Badge", stat.Icon, 44, stat.Color)
+	Ui.medal(row, "Badge", stat.Icon, 42, stat.Color).Position = UDim2.fromOffset(9, 7)
 	text(row, "Name", stat.Name, UDim2.fromOffset(60, 6), UDim2.fromOffset(150, 24), 19, Enum.TextXAlignment.Left)
 	local bonus = text(row, "Bonus", "", UDim2.fromOffset(60, 30), UDim2.fromOffset(170, 18), 14, Enum.TextXAlignment.Left)
 	local value = text(row, "Value", "0", UDim2.fromOffset(232, 12), UDim2.fromOffset(58, 32), 24)
@@ -128,12 +122,12 @@ for i, stat in ipairs(LevelConfig.Stats) do
 	rows[stat.Id] = { value = value, bonus = bonus, plus = plus }
 end
 
-local quality = window("GraphicsWindow", "Gráficos", 380, 432, Ui.C.blue)
+local quality = window("GraphicsWindow", "Gráficos", 380, 404, Ui.C.blue)
 local choices: { [string]: TextButton } = {}
 local TIPS = { Auto = "ajusta sozinho pelo desempenho", Baixo = "mais leve, sem sombras", Medio = "equilibrado", Alto = "tudo ligado" }
 for i, option in ipairs(Graphics.Options) do
-	local b = button(quality, option.Id, option.Name, Ui.C.gray, UDim2.fromOffset(24, 54 + (i - 1) * 60), UDim2.fromOffset(140, 46), 20)
-	text(quality, option.Id .. "Tip", TIPS[option.Id], UDim2.fromOffset(176, 54 + (i - 1) * 60), UDim2.fromOffset(186, 46), 14, Enum.TextXAlignment.Left)
+	local b = button(quality, option.Id, option.Name, Ui.C.gray, UDim2.fromOffset(24, 24 + (i - 1) * 60), UDim2.fromOffset(140, 46), 20)
+	text(quality, option.Id .. "Tip", TIPS[option.Id], UDim2.fromOffset(176, 24 + (i - 1) * 60), UDim2.fromOffset(186, 46), 14, Enum.TextXAlignment.Left)
 	b.Activated:Connect(function()
 		SetOption:FireServer("Graphics", option.Id)
 	end)
@@ -144,7 +138,7 @@ end
 local cycles: { [string]: { button: TextButton, label: string } } = {}
 for i, item in ipairs({ { "Music", "Música" }, { "Shake", "Tremor" } }) do
 	local key, name = item[1], item[2]
-	local b = button(quality, key, name, Ui.C.orange, UDim2.fromOffset(24, 300 + (i - 1) * 60), UDim2.fromOffset(332, 46), 19)
+	local b = button(quality, key, name, Ui.C.orange, UDim2.fromOffset(24, 270 + (i - 1) * 60), UDim2.fromOffset(332, 46), 19)
 	b.Activated:Connect(function()
 		local list = LevelConfig.Options[key]
 		local at = table.find(list, (player:GetAttribute(key) or list[1]) :: string) or 1
@@ -158,10 +152,10 @@ local function refresh()
 		c.button.Text = c.label .. ":  " .. tostring(player:GetAttribute(key) or LevelConfig.Options[key][1])
 	end
 	local level, xp, points = number("Level", 1), number("XP", 0), number("StatPoints", 0)
-	chip.Text = "Nv " .. level
-	dot.Visible = points > 0
+	chip.Text = "Nível " .. level
 	local need = LevelConfig.need(level)
 	TweenService:Create(fill, TweenInfo.new(0.3), { Size = UDim2.fromScale(if level >= LevelConfig.MaxLevel then 1 else math.clamp(xp / need, 0, 1), 1) }):Play()
+	xpText.Text = if level >= LevelConfig.MaxLevel then "MÁXIMO" else string.format("%d / %d XP", xp, need)
 	head.Text = string.format("Nível %d   ·   %d / %d XP   ·   %d pontos", level, xp, need, points)
 	for _, stat in ipairs(LevelConfig.Stats) do
 		local amount = number("Stat" .. stat.Id, 0)
@@ -182,12 +176,7 @@ for _, name in ipairs({ "Level", "XP", "StatPoints", "Graphics", "Music", "Shake
 end
 refresh()
 chip.Activated:Connect(function()
-	HudWindows.toggle("Atributos")
-end)
-UserInputService.InputBegan:Connect(function(input: InputObject, processed: boolean)
-	if not processed and input.KeyCode == LevelConfig.Key then
-		HudWindows.toggle("Atributos")
-	end
+	HudWindows.toggle("Habilidades")
 end)
 
 --------------------------------------------------------------------------------

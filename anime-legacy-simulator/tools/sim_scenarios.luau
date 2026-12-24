@@ -485,13 +485,16 @@ do -- tela limpa: só um punhado de botões à vista; o resto abre pelo Menu
 		return names
 	end
 	local names = seen()
-	check(#names == 10, "na tela ficam só Treinar, Menu, Despertar, os cinco golpes do poder e as duas artes do personagem", table.concat(names, ", "))
-	hud.MenuButton.Activated:Fire()
-	check(hud.MenuFrame.Visible and #seen() == 23, "o Menu mostra os outros doze botões e o de fechar", #seen())
+	check(#names == 15, "na tela ficam só o menu lateral (6), Treinar, Despertar, os cinco golpes do poder e as duas artes do personagem", table.concat(names, ", "))
+	hud:FindFirstChild("MenuButton", true).Activated:Fire()
+	SIM.frames(12)
+	check(hud.MenuFrame.Visible and #seen() == 27, "o Menu mostra os outros onze botões e o de fechar", #seen())
 	hud:FindFirstChild("IslandsButton", true).Activated:Fire()
+	SIM.frames(12)
 	check(hud.IslandsFrame.Visible and not hud.MenuFrame.Visible, "abrir uma janela fecha a outra")
 	hud.IslandsFrame.Close.Activated:Fire()
-	check(not hud.IslandsFrame.Visible and #seen() == 10, "e o X fecha")
+	SIM.frames(12)
+	check(not hud.IslandsFrame.Visible and #seen() == 15, "e o X fecha")
 end
 hud:FindFirstChild("TrainButton", true).Activated:Fire()
 SIM.frames(5)

@@ -42,20 +42,8 @@ local function label(parent: Instance, name: string, text: string, pos: UDim2, s
 	return t
 end
 
-local W, H = 640, 446
-local panel = Instance.new("Frame")
-panel.Name = "BoatMenu"
-panel.AnchorPoint = Vector2.new(0.5, 0.5)
-panel.Position = UDim2.fromScale(0.5, 0.47)
-panel.Size = UDim2.fromOffset(W, H)
-panel.Visible = false
-Ui.panel(panel, C.blue)
-panel.Parent = gui
-local scale = Instance.new("UIScale") -- em tela pequena a janela encolhe inteira
-scale.Parent = panel
-Ui.ribbon(label(panel, "Title", "Chamar barco", UDim2.new(), UDim2.new(), C.text, 30), 290)
-local closeButton = button(panel, "Close", "X", C.red, UDim2.new(1, -54, 0, 18), UDim2.fromOffset(36, 34), 22)
-closeButton.ZIndex = 6
+local W, H = 640, 412
+local panel, closeButton = Ui.window(gui, "BoatMenu", "Chamar barco", W, H, C.blue)
 
 -- cor escolhida: a mesma conta do servidor, para começar na cor que o jogador já usa
 local chosen = player.UserId % #BoatConfig.Colors + 1
@@ -87,9 +75,11 @@ local loaders: { () -> () } = {} -- as miniaturas só são montadas na primeira 
 for i, cfg in ipairs(BoatConfig.Boats) do
 	local card = Instance.new("Frame")
 	card.Name = cfg.Id
-	card.Position, card.Size = UDim2.fromOffset(26 + (i - 1) * 299, 58), UDim2.fromOffset(289, 298)
+	card.Position, card.Size = UDim2.fromOffset(26 + (i - 1) * 299, 24), UDim2.fromOffset(289, 298)
 	card.BackgroundColor3 = C.card
-	Ui.corner(card, 6)
+	card.BackgroundTransparency = 0.25
+	card.BorderSizePixel = 0
+	Ui.corner(card, 10)
 	Ui.gild(card, 2)
 	card.Parent = panel
 	local view = Instance.new("ViewportFrame") -- o barco de verdade, em miniatura
@@ -141,9 +131,9 @@ for i, cfg in ipairs(BoatConfig.Boats) do
 	table.insert(callButtons, callButton)
 end
 
-label(panel, "ColorLabel", "Cor:", UDim2.fromOffset(32, 378), UDim2.fromOffset(50, 28), C.text, 24)
+label(panel, "ColorLabel", "Cor:", UDim2.fromOffset(32, 344), UDim2.fromOffset(50, 28), C.text, 24)
 for i, color in ipairs(BoatConfig.Colors) do
-	local b = button(panel, "Color" .. i, "", color, UDim2.fromOffset(92 + (i - 1) * 48, 374), UDim2.fromOffset(36, 36), 20)
+	local b = button(panel, "Color" .. i, "", color, UDim2.fromOffset(92 + (i - 1) * 48, 340), UDim2.fromOffset(36, 36), 20)
 	local mark = label(b, "Mark", "✓", UDim2.fromScale(0, 0), UDim2.fromScale(1, 1), Color3.new(1, 1, 1), 24)
 	mark.ZIndex = 5
 	b.Activated:Connect(function()
@@ -153,21 +143,18 @@ for i, color in ipairs(BoatConfig.Colors) do
 	swatches[i] = b
 end
 paint()
-button(panel, "Store", "Guardar barco", C.gray, UDim2.fromOffset(424, 372), UDim2.fromOffset(188, 40), 22).Activated:Connect(function()
+button(panel, "Store", "Guardar barco", C.gray, UDim2.fromOffset(424, 338), UDim2.fromOffset(188, 40), 22).Activated:Connect(function()
 	BoatRequest:FireServer("Store")
 	HudWindows.close()
 end)
-local hint = label(panel, "Hint", "Perto de um cais ele encosta lá; na praia ou nadando, aparece na água ao seu lado.", UDim2.fromOffset(26, 418), UDim2.new(1, -52, 0, 18), C.muted, 16)
+local hint = label(panel, "Hint", "Perto de um cais ele encosta lá; na praia ou nadando, aparece na água ao seu lado.", UDim2.fromOffset(26, 384), UDim2.new(1, -52, 0, 18), C.muted, 16)
 hint.TextStrokeTransparency = 1
 
 HudWindows.register("Barcos", function(open: boolean)
-	panel.Visible = open
+	Ui.show(panel, open, Ui.fit(W, H))
 	if not open then
 		return
 	end
-	local camera = workspace.CurrentCamera
-	local view = if camera then camera.ViewportSize else Vector2.new(1280, 720)
-	scale.Scale = math.clamp(math.min(view.X / (W + 40), view.Y / (H + 80)), 0.45, 1)
 	for _, load in ipairs(loaders) do
 		task.spawn(load)
 	end

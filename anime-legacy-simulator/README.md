@@ -111,6 +111,8 @@ ReplicatedStorage
 │   ├── HeroPose                 (ModuleScript — poses de luta do jogador, R15)
 │   ├── HeroMoves                (ModuleScript — aplica as poses no avatar)
 │   ├── StatusBars               (ModuleScript — barras de vida e fôlego)
+│   ├── FantasyUi, HudArte, HudArt, MenuLateral, BarraDeArtes, HudWindows, SocialConfig (a interface; ver 4.2)
+│   ├── Janelas                  (pasta — Loja, Festa, Cla, Arvore, Personagem)
 │   ├── BarArt                   (pasta — o desenho das barras, gerado por tools/barras)
 │   ├── VfxInfinito              (ModuleScript — esferas, véu e domínio do Infinito Celeste)
 │   ├── HandSign                 (ModuleScript — as mãos com dedos quadrados e juntas que dobram: sinais dos domínios e do meteoro)
@@ -205,6 +207,9 @@ StarterGui
 |---|---|---|---|---|
 | `TrainRequest` | RemoteEvent | cliente → servidor | (nenhum) | um treino manual de Ki |
 | `AttackRequest` | RemoteEvent | cliente → servidor | `enemy: Model?` | próximo golpe da sequência (sem alvo = soco no ar); o servidor conta a sequência e confere ritmo, alcance e dano |
+| `PartyRequest` | RemoteEvent | os dois lados | ação, UserId | festa: convidar, aceitar, recusar, tirar, sair |
+| `ClanRequest` | RemoteEvent | os dois lados | ação, dados | clã: fundar, convidar, aceitar, tirar, sair, lista |
+| `EquipPower` | RemoteEvent | cliente → servidor | Id do poder | equipar um poder que o jogador já tem |
 | `SkillRequest` | RemoteEvent | cliente → servidor | (nenhum) | Skill do poder equipado (dano em área em volta do jogador) |
 | `TechniqueRequest` | RemoteEvent | cliente → servidor | `techniqueId: string, direction: Vector3` | técnica extra do poder equipado (X e G) |
 | `SetAutoTrain` | RemoteEvent | cliente → servidor | `enabled: boolean` | liga/desliga o Auto-Train |
@@ -361,7 +366,7 @@ Poder original do jogo: fogo, meteoro e um guerreiro gigante de energia. As arte
 
 - **Onde mexer:** `GameConfig.Powers` (artes) e `GameConfig.Arsenal` (gigante). Dano, alcance (`Range`, `Radius`), carga e recarga são números ali.
 - **Servidor:** `ArtesGuerra` valida e aplica dano, alcance e recarga; `Guarda` cuida de rebater e absorver; `Duelo` cuida do PvP (`GameConfig.Pvp`).
-- **Cliente:** `ArtesClient` (câmera, sons, tremor), `VfxArtes` (efeitos), `BarraDeArtes` (ícones, feitos por `tools/barras/icones.py`), `Colosso` e `ColossoPoses` (corpo, passos e golpes).
+- **Cliente:** `ArtesClient` (câmera, sons, tremor), `VfxArtes` (efeitos), `BarraDeArtes` (ícones, feitos por `tools/hud/desenhar.py`), `Colosso` e `ColossoPoses` (corpo, passos e golpes).
 - **PvP opcional:** botão "PvP" no Menu. Só há dano entre dois jogadores que ligaram, e não dá para desligar no meio da luta.
 - O avatar só sobe no desenho. Para o servidor ele continua no chão.
 - No **Studio** este poder já vem equipado (`GameConfig.StudioTestPower = "GuerraIndigo"`).
@@ -863,60 +868,39 @@ chamado `ClientController` em `StarterPlayer > StarterPlayerScripts`. Ele cuida 
   - avisos no topo da tela.
 - **Auto-Farm:** anda até o inimigo mais perto. Quem ataca é o servidor, com o mesmo cooldown do clique.
 
-### 4.2 Montagem da HUD no StarterGui
+### 4.2 A interface
 
-**Atalho:** se você não montar nada, o `ClientController` cria a HUD inteira sozinho (é a que aparece nas imagens).
-Para montar a sua no Studio e mudar o visual, siga os passos abaixo. Os scripts acham cada elemento **pelo nome**, em
-qualquer profundidade dentro de `MainHUD`. O que faltar é criado com o visual padrão.
+Não precisa montar nada no StarterGui: os scripts criam a tela inteira. A arte (ícones, moldura, líquido das barras) é original,
+desenhada por `tools/hud/desenhar.py` e `tools/barras/desenhar.py` e guardada em `Modules > HudArt` e `BarArt`.
 
-**Estilo:** as cores e as letras de todas as janelas ficam em `Modules > FantasyUi` (`C`, `FONT` e `BODY`). As medidas e
-cores abaixo são só uma sugestão para quem quer montar a própria HUD.
+| Parte | Onde fica | Script |
+|---|---|---|
+| Vida, energia, nível, XP, Ki, Ienes, Rebirth e efeitos com tempo | canto inferior esquerdo | `StatusBars`, `LevelClient` |
+| Festa, Clã, Habilidades (K), Personagem (L), Menu, Loja (N) | menu lateral | `MenuLateral`, `JanelasClient` |
+| Golpes Z X C V F J U, com recarga e destaque | embaixo, no centro | `BarraDeArtes`, `ClientController` |
+| Atalhos, lugar, bússola, alvo da missão, jogadores online | faixa de cima | `TopoClient` |
+| Janelas | `Modules > Janelas` | `Loja`, `Festa`, `Cla`, `Arvore`, `Personagem` |
 
-1. Em **StarterGui**, crie uma **ScreenGui** chamada `MainHUD`. Desligue `ResetOnSpawn` e deixe `ZIndexBehavior =
-   Sibling`.
-   - **O que fica na tela:** Ki, Ienes, **Menu**, **Treinar**, os golpes **E** e **R** e a barra de energia. Poderes com
-     técnicas mostram mais dois botões.
-   - **No Menu:** Rebirths e progresso, poder atual, Girar, Rebirth, Ilhas, Auto-Treino, Auto-Farm, Mapa, Barcos e ADM
-     (só para administradores). Um ponto verde no botão Menu avisa que um automático está ligado.
-   - Os passos abaixo só servem para trocar o visual: sem eles, o script já cria essa tela.
+- **Estilo:** cores, letras, botões, sombras e animações ficam em `FantasyUi`. Janela nova: `Ui.window` + `HudWindows.register`.
+- **Celular e tablet:** o menu lateral vira uma gaveta e os golpes vão para perto do polegar. A escala se ajusta à tela.
+- **Festa** (`PartyService`): até 4 pessoas do mesmo servidor. Não se machucam no PvP e dividem 40% do XP quando estão perto.
+- **Clã** (`ClanService`): ¥5.000 para fundar, até 20 membros, pontos por inimigo derrotado, sigla na frente do nome. Fica num
+  DataStore próprio; o nome passa pelo filtro de texto do Roblox. Com o DataStore desligado, o clã só vale naquele servidor.
+- **Árvore de Habilidades:** `LevelConfig.Tree`. O bônus é calculado no servidor.
+- **Trocar de poder:** remote `EquipPower`, só entre os poderes que o jogador já tem.
+- Os números de Festa e Clã ficam em `SocialConfig`.
 
-![](preview/75_menu.png)
+| Computador | Celular |
+|---|---|
+| ![](preview/hudpc_04_luta.png) | ![](preview/hudcelular_04_luta.png) |
 
-2. **Painel de status** (canto superior esquerdo):
-   - Crie um **Frame** `StatsFrame` com Position `{0,16},{0,16}`, Size `{0,250},{0,220}`, BackgroundTransparency 1
-     e um **UIListLayout** (Padding 8, SortOrder LayoutOrder).
-   - Dentro dele, um **Frame** por linha, com 40 px de altura, cor `24,22,40`, **UICorner** 20 e **UIStroke**
-     preto de 3.
-   - Em cada linha, um **TextLabel** com estes nomes exatos: `KiLabel`, `YenLabel`, `RebirthLabel` e
-     `PowerLabel`. Use TextScaled, fonte FredokaOne e um **UITextSizeConstraint** com MaxTextSize 24.
-   - Por fim, um **Frame** `RebirthBar` (22 px de altura) com um **Frame** filho `Fill`, que é a barra (Size
-     `{0,0},{1,0}`), e um **TextLabel** filho `Text`.
-3. **Botões:**
-   - `TrainButton` ("Treinar") fica embaixo, no centro, e `MenuButton` embaixo do Ki e dos Ienes.
-   - `SpinButton`, `RebirthButton`, `IslandsButton`, `AutoTrainButton`, `AutoFarmButton`, `MapButton`, `BoatButton` e
-     `AdminButton` são criados dentro de `MenuFrame`. Se você criar um **TextButton** com o mesmo nome em outro lugar da
-     `MainHUD`, o script usa o seu.
-4. **Skill, Golpe Final e Despertar:**
-   - Crie um **TextButton** `SkillButton` de 96×96 com AnchorPoint `1,1`, Position `{1,-24},{1,-24}` e
-     UICorner `{0.5,0}`.
-   - Dentro dele, um **Frame** `Cooldown` com AnchorPoint `0,1`, Position `{0,0},{1,0}`, fundo preto e
-     transparência 0,45. É a sombra da recarga.
-   - Opcional: um **TextLabel** `SkillName` com os nomes dos golpes.
-   - Um **TextButton** `UltimateButton` de 84×84 à esquerda da Skill, com o seu próprio **Frame** `Cooldown`.
-   - Um **TextButton** `AwakenButton` de 260×26 acima dos botões. Dentro dele, um **Frame** `Fill` (a barra de
-     energia) e um **TextLabel** `Text`.
-   - Um **TextLabel** `ComboLabel` no meio da direita. Um **TextLabel** `ComboSub` no mesmo pai mostra o bônus.
-5. **Avisos:** um **TextLabel** `NotifyLabel` no topo, com AnchorPoint `0.5,0`, Position `{0.5,0},{0,18}` e Size
-   `{0,620},{0,34}`.
-6. **Gacha:**
-   - Crie um **Frame** `GachaFrame` no centro, de 420×170, com `Visible = false`.
-   - Dentro, crie os **TextLabel** `Title`, `ResultLabel` (o nome grande do poder), `RarityLabel` e `InfoLabel`.
-7. **Ilhas:**
-   - Crie um **Frame** `IslandsFrame` no centro, de 460×330, com `Visible = false`.
-   - Dentro, crie um **TextLabel** `Title`, um **Frame** `List` com UIListLayout (o script cria uma linha por
-     ilha) e um **TextButton** `Close`.
+| Menu | Árvore | Personagem | Clã |
+|---|---|---|---|
+| ![](preview/hudpc_05_menu.png) | ![](preview/hudpc_10_arvore.png) | ![](preview/hudpc_11_personagem.png) | ![](preview/hudpc_09_cla.png) |
 
-Imagens da HUD, geradas pela prévia:
+Fotos novas: `python3 tools/preview/hud.py <luau> <node_modules> <fundo.png>`. Testes: `tools/sim_hud.luau`.
+
+Outras imagens, geradas pela prévia (as cinco primeiras ainda mostram a tela antiga):
 
 | Luta | Golpe Final | Boss | Gacha | Ilhas |
 |---|---|---|---|---|

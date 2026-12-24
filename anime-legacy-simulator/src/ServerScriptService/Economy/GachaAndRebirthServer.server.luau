@@ -220,6 +220,36 @@ SpinGacha.OnServerInvoke = function(player: Player)
 end
 
 --------------------------------------------------------------------------------
+-- TROCAR DE PODER (janela Personagem): só entre os que o jogador já ganhou, e nunca no meio de um Despertar, do Colosso ou de um golpe
+--------------------------------------------------------------------------------
+local EquipPower = DataManager.remote("EquipPower", "RemoteEvent") :: RemoteEvent
+local EQUIP_WAIT = 4
+local equippedAt: { [Player]: number } = {}
+EquipPower.OnServerEvent:Connect(function(player: Player, powerId: any)
+	local data = DataManager.get(player)
+	if not RemoteGuard.allow(player, "EquipPower", powerId) or not data or type(powerId) ~= "string" or powerId == data.EquippedPower or not data.OwnedPowers[powerId] then
+		return
+	end
+	local now = os.clock()
+	if player:GetAttribute("Awakened") == true or ((player:GetAttribute("TitanUntil") or 0) :: number) > workspace:GetServerTimeNow() then
+		DataManager.notify(player, "Espere o Despertar acabar para trocar de poder", Color3.fromRGB(255, 150, 120))
+		return
+	elseif now - (equippedAt[player] or -EQUIP_WAIT) < EQUIP_WAIT then
+		DataManager.notify(player, "Espere um instante para trocar de novo", Color3.fromRGB(255, 150, 120))
+		return
+	end
+	equippedAt[player] = now
+	if DataManager.equipPower(player, powerId) then
+		applyAura(player)
+		local power = GameConfig.getPower(powerId)
+		DataManager.notify(player, "Equipado: " .. (if power then power.Name else powerId), if power then power.AuraColor else nil)
+	end
+end)
+Players.PlayerRemoving:Connect(function(player: Player)
+	equippedAt[player] = nil
+end)
+
+--------------------------------------------------------------------------------
 -- REBIRTH
 --------------------------------------------------------------------------------
 local lastRebirth: { [Player]: number } = {}

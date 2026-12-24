@@ -32,7 +32,7 @@ end
 local gui = Instance.new("ScreenGui")
 gui.Name = "SeaHUD"
 gui.ResetOnSpawn = false
-gui.DisplayOrder = 5
+gui.DisplayOrder = 6
 gui.Parent = player:WaitForChild("PlayerGui")
 
 local function corner(parent: Instance, r: UDim)
@@ -61,53 +61,31 @@ local function label(parent: Instance, name: string, text: string, pos: UDim2, s
 	t.Parent = parent
 	return t
 end
-local function button(parent: Instance, name: string, text: string, color: Color3, pos: UDim2, size: UDim2): TextButton
-	local b = Instance.new("TextButton")
-	b.Name = name
-	b.Position, b.Size = pos, size
-	b.Text = text
-	Ui.button(b, color, 7, 22)
-	b.Parent = parent
-	return b
-end
 
 --------------------------------------------------------------------------------
 -- MAPA
 --------------------------------------------------------------------------------
-local map = Instance.new("Frame")
-map.Name = "SeaMap"
-map.AnchorPoint = Vector2.new(0.5, 0.5)
-map.Position = UDim2.fromScale(0.5, 0.46)
-map.Size = UDim2.fromOffset(560, 560)
-map.Visible = false
-Ui.panel(map, rgb(48, 98, 176))
-map.BackgroundColor3 = Ui.C.parchment
-map.BackgroundTransparency = 0
-map.Parent = gui
-local ratio = Instance.new("UISizeConstraint")
-ratio.MaxSize = Vector2.new(560, 560)
-ratio.Parent = map
-Ui.ribbon(label(map, "Title", "Mapa do " .. SeaConfig.Name, UDim2.new(), UDim2.new(), Color3.new(1, 1, 1)), 260)
-for i = 1, 5 do -- linhas de navegação desenhadas à pena
+local map, closeButton = Ui.window(gui, "SeaMap", "Mapa do " .. SeaConfig.Name, 560, 560, Ui.C.blue)
+map.BackgroundColor3, map.BackgroundTransparency = rgb(17, 40, 62), 0.04
+for i = 1, 5 do -- linhas de navegação 
 	for _, across in ipairs({ true, false }) do
 		local line = Instance.new("Frame")
 		line.Name = "Rhumb"
 		line.BorderSizePixel = 0
-		line.BackgroundColor3 = rgb(120, 84, 44)
-		line.BackgroundTransparency = 0.78
+		line.BackgroundColor3 = rgb(150, 200, 235)
+		line.BackgroundTransparency = 0.88
 		line.Size = if across then UDim2.new(1, -26, 0, 1) else UDim2.new(0, 1, 1, -26)
 		line.Position = if across then UDim2.new(0, 13, i / 6, 0) else UDim2.new(i / 6, 0, 0, 13)
 		line.Parent = map
 	end
 end
-local rose = label(map, "Compass", "🧭", UDim2.new(0, 22, 1, -74), UDim2.fromOffset(52, 52), rgb(80, 52, 28))
-rose.TextStrokeTransparency = 1
-local closeButton = button(map, "Close", "X", Ui.C.red, UDim2.new(1, -56, 0, 18), UDim2.fromOffset(36, 36))
-closeButton.ZIndex = 6
+local north = label(map, "North", "N\n▲", UDim2.new(0.5, -20, 0, 8), UDim2.fromOffset(40, 40), Ui.C.accent)
+north.ZIndex = 4
 
 local function onMap(pos: Vector3): UDim2
 	return UDim2.fromScale(0.5 + pos.X / SeaConfig.Half * 0.47, 0.5 + pos.Z / SeaConfig.Half * 0.47)
 end
+local ASIDE = { Bosque = -1, Naufragio = 1, Vila = 1 } -- ilhas com outra logo embaixo: o nome vai para o lado
 for _, zone in ipairs(SeaTerrain.Zones) do
 	local isle = SeaConfig.get(zone.Id)
 	local dot = Instance.new("Frame")
@@ -121,9 +99,14 @@ for _, zone in ipairs(SeaTerrain.Zones) do
 	outline(dot, 2)
 	dot.Parent = map
 	local ki = advice[zone.Id]
-	local caption = zone.Name .. (if ki and ki > 0 then '\n<font color="rgb(150,40,30)">Ki ' .. NumberFormat.short(ki) .. "</font>" else "")
-	local tip = label(map, zone.Id .. "Name", caption, onMap(zone.Center) + UDim2.new(-0.09, 0, size / 2, 2), UDim2.new(0.18, 0, 0, 42), if zone.Kind == "Main" then rgb(30, 84, 36) else rgb(64, 38, 20))
-	tip.TextStrokeTransparency = 1
+	local caption = zone.Name .. (if ki and ki > 0 then '\n<font color="rgb(255,160,130)">Ki ' .. NumberFormat.short(ki) .. "</font>" else "")
+	local tip = label(map, zone.Id .. "Name", caption, onMap(zone.Center) + UDim2.new(-0.09, 0, size / 2, 2), UDim2.new(0.18, 0, 0, 42), if zone.Kind == "Main" then rgb(170, 236, 170) else rgb(232, 236, 245))
+	tip.TextStrokeTransparency = 0.4
+	local aside = ASIDE[zone.Id]
+	if aside then
+		tip.Position = onMap(zone.Center) + UDim2.new(if aside > 0 then size / 2 + 0.01 else -size / 2 - 0.19, 0, 0, -20)
+		tip.TextXAlignment = if aside > 0 then Enum.TextXAlignment.Left else Enum.TextXAlignment.Right
+	end
 	tip.ZIndex = 2 -- o nome fica por cima da ilha vizinha
 	tip.TextScaled = false
 	tip.TextSize = 15
@@ -134,10 +117,11 @@ for _, zone in ipairs(SeaTerrain.Zones) do
 end
 do -- toca do Kraken
 	local lair = SeaLifeConfig.Kraken.Lair
-	local mark = label(map, "Kraken", "🐙", onMap(lair), UDim2.fromOffset(40, 40), Color3.new(1, 1, 1))
+	local mark = Ui.medal(map, "Kraken", "fera", 34, Ui.C.red)
+	mark.Position = onMap(lair)
 	mark.AnchorPoint = Vector2.new(0.5, 0.5)
 	mark.ZIndex = 3
-	local tip = label(map, "KrakenName", "Toca do Kraken", onMap(lair) + UDim2.fromOffset(20, -10), UDim2.fromOffset(110, 18), rgb(150, 26, 24))
+	local tip = label(map, "KrakenName", "Toca do Kraken", onMap(lair) + UDim2.fromOffset(20, -10), UDim2.fromOffset(110, 18), rgb(255, 150, 130))
 	tip.TextXAlignment = Enum.TextXAlignment.Left
 	tip.TextStrokeTransparency = 1
 	tip.ZIndex = 3
@@ -147,7 +131,7 @@ me.AnchorPoint = Vector2.new(0.5, 0.5)
 me.ZIndex = 5
 
 HudWindows.register("Mapa", function(open: boolean)
-	map.Visible = open
+	Ui.show(map, open, Ui.fit(560, 560))
 end)
 local function toggle()
 	HudWindows.toggle("Mapa")

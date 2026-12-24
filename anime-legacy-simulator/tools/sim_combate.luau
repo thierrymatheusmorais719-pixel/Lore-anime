@@ -175,7 +175,7 @@ local bars = hud:FindFirstChild("StatusBars", true)
 local life, breath = bars.VidaBar, bars.StaminaBar
 check(life.Value.Text == "75/100" and breath.Value.Text == "300/300", "barras: números certos", life.Value.Text .. " " .. breath.Value.Text)
 check(life.Fill.Size.X.Scale < breath.Fill.Size.X.Scale and life.Fill.Size.X.Scale > 0.4, "barras: a energia acompanha a vida", life.Fill.Size.X.Scale)
-check(life:FindFirstChild("Art") and life.Art.ImageContent ~= nil, "barras: moldura desenhada")
+check(life:FindFirstChild("Fill"):FindFirstChildWhichIsA("GuiObject", true) ~= nil, "barras: líquido desenhado dentro da barra")
 check(SIM.coreGui and SIM.coreGui.Health == false, "a vida padrão do Roblox some")
 me.MaxHealth, me.Health = 1e6, 1e6 -- daqui em diante o boss bate de verdade
 local folder = workspace.LocalFx

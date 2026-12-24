@@ -88,6 +88,19 @@ def export(luau, part=None):
         print(proc.stdout[-3000:], proc.stderr[-3000:])
         sys.exit("falha ao exportar a cena")
 
+def fonts(nm):
+    os.makedirs(os.path.join(DATA, "fonts"), exist_ok=True)
+    css = []
+    for fam, pkg, files in [("Fredoka One", "fredoka-one", [("fredoka-one-latin-400-normal.woff2", 400)]),
+                            ("Montserrat", "montserrat", [("montserrat-latin-500-normal.woff2", 500), ("montserrat-latin-700-normal.woff2", 700), ("montserrat-latin-900-normal.woff2", 900)]),
+                            ("Oswald", "oswald", [("oswald-latin-600-normal.woff2", 600)]), ("Fondamento", "fondamento", [("fondamento-latin-400-normal.woff2", 400)]), ("Merriweather", "merriweather", [("merriweather-latin-700-normal.woff2", 700)]), ("Bangers", "bangers", [("bangers-latin-400-normal.woff2", 400)])]:
+        for f, w in files:
+            if not os.path.exists(os.path.join(nm, "@fontsource", pkg, "files", f)):
+                continue # sem a fonte instalada, a prévia usa a reserva
+            shutil.copy(os.path.join(nm, "@fontsource", pkg, "files", f), os.path.join(DATA, "fonts", f))
+            css.append("@font-face{font-family:'%s';font-weight:%d;src:url(%s) format('woff2')}" % (fam, w, f))
+    open(os.path.join(DATA, "fonts", "local.css"), "w").write("\n".join(css))
+
 def main():
     luau, nm = sys.argv[1], os.path.abspath(sys.argv[2])
     os.makedirs(os.path.join(DATA, "fonts"), exist_ok=True)
@@ -112,14 +125,7 @@ def main():
             beasts["Sea:%s/%s" % (re.sub(r"\d+\.luau$", "", f), m[1])] = m[2]
     json.dump(beasts, open(os.path.join(DATA, "sea.json"), "w"))
     # fontes locais (Fredoka One ~ FredokaOne do Roblox; Montserrat ~ Gotham)
-    css = []
-    for fam, pkg, files in [("Fredoka One", "fredoka-one", [("fredoka-one-latin-400-normal.woff2", 400)]),
-                            ("Montserrat", "montserrat", [("montserrat-latin-700-normal.woff2", 700), ("montserrat-latin-900-normal.woff2", 900)]),
-                            ("Fondamento", "fondamento", [("fondamento-latin-400-normal.woff2", 400)]), ("Merriweather", "merriweather", [("merriweather-latin-700-normal.woff2", 700)]), ("Bangers", "bangers", [("bangers-latin-400-normal.woff2", 400)])]:
-        for f, w in files:
-            shutil.copy(os.path.join(nm, "@fontsource", pkg, "files", f), os.path.join(DATA, "fonts", f))
-            css.append("@font-face{font-family:'%s';font-weight:%d;src:url(%s) format('woff2')}" % (fam, w, f))
-    open(os.path.join(DATA, "fonts", "local.css"), "w").write("\n".join(css))
+    fonts(nm)
     # servidor HTTP: /vendor/three -> node_modules/three ; /preview -> esta pasta
     root = os.path.join(DATA, "_www")
     shutil.rmtree(root, ignore_errors=True)

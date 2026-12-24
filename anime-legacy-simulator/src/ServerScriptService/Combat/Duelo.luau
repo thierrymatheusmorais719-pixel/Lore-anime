@@ -48,12 +48,17 @@ local function body(player: Player): (BasePart?, Humanoid?)
 	return nil, nil
 end
 
+-- companheiros de festa não se machucam (PartyService)
+local function allies(a: Player, b: Player): boolean
+	local party = a:GetAttribute("Party")
+	return party ~= nil and party == b:GetAttribute("Party")
+end
 -- adversários válidos de `player` que passam no teste (`rel` = posição deles a partir de `from`)
 function Duelo.each(player: Player, from: Vector3, test: (rel: Vector3, pad: number) -> boolean): { Player }
 	local list = {}
 	if player:GetAttribute("PvP") == true then
 		for _, other in ipairs(Players:GetPlayers()) do
-			local root = other ~= player and other:GetAttribute("PvP") == true and body(other)
+			local root = other ~= player and other:GetAttribute("PvP") == true and not allies(player, other) and body(other)
 			if root and test(root.Position - from, 1) then
 				table.insert(list, other)
 			end
@@ -74,7 +79,7 @@ end
 -- `multiplier` é o mesmo do golpe no GameConfig. Devolve true se acertou
 function Duelo.hit(player: Player, victim: Player, multiplier: number, kind: string): boolean
 	local root, hum = body(victim)
-	if not root or not hum or player:GetAttribute("PvP") ~= true or victim:GetAttribute("PvP") ~= true then
+	if not root or not hum or player:GetAttribute("PvP") ~= true or victim:GetAttribute("PvP") ~= true or allies(player, victim) then
 		return false
 	end
 	local now = os.clock()

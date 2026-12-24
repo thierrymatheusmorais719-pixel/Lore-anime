@@ -36,6 +36,8 @@ local ImpactFrames = require(Modules:WaitForChild("ImpactFrames"))
 local HandSign = require(Modules:WaitForChild("HandSign"))
 local VoidTravel = require(Modules:WaitForChild("VoidTravel"))
 local StatusBars = require(Modules:WaitForChild("StatusBars"))
+local HudArte = require(Modules:WaitForChild("HudArte"))
+local MenuLateral = require(Modules:WaitForChild("MenuLateral"))
 local Remotes = ReplicatedStorage:WaitForChild("Remotes")
 
 local player = Players.LocalPlayer
@@ -44,28 +46,30 @@ local camera = workspace.CurrentCamera
 local function remote(name: string): Instance
 	return Remotes:WaitForChild(name)
 end
-local TrainRequest = remote("TrainRequest") :: RemoteEvent
-local AttackRequest = remote("AttackRequest") :: RemoteEvent
-local SkillRequest = remote("SkillRequest") :: RemoteEvent
-local SetAutoTrain = remote("SetAutoTrain") :: RemoteEvent
-local SetAutoFarm = remote("SetAutoFarm") :: RemoteEvent
-local TeleportRequest = remote("TeleportRequest") :: RemoteEvent
-local DamageIndicator = remote("DamageIndicator") :: RemoteEvent
-local PowerEffect = remote("PowerEffect") :: RemoteEvent
-local Notify = remote("Notify") :: RemoteEvent
-local SpinGacha = remote("SpinGacha") :: RemoteFunction
-local RequestRebirth = remote("RequestRebirth") :: RemoteFunction
-local UnlockIsland = remote("UnlockIsland") :: RemoteFunction
-local AwakenRequest = remote("AwakenRequest") :: RemoteEvent
-local UltimateRequest = remote("UltimateRequest") :: RemoteEvent
-local TechniqueRequest = remote("TechniqueRequest") :: RemoteEvent
-local CrewRequest = Remotes:WaitForChild("CrewRequest") :: RemoteEvent
-local SprintRequest = remote("SprintRequest") :: RemoteEvent
+local Net = { -- numa tabela só: um script do Roblox aceita no máximo 200 variáveis locais
+	TrainRequest = remote("TrainRequest") :: RemoteEvent,
+	AttackRequest = remote("AttackRequest") :: RemoteEvent,
+	SkillRequest = remote("SkillRequest") :: RemoteEvent,
+	SetAutoTrain = remote("SetAutoTrain") :: RemoteEvent,
+	SetAutoFarm = remote("SetAutoFarm") :: RemoteEvent,
+	TeleportRequest = remote("TeleportRequest") :: RemoteEvent,
+	DamageIndicator = remote("DamageIndicator") :: RemoteEvent,
+	PowerEffect = remote("PowerEffect") :: RemoteEvent,
+	Notify = remote("Notify") :: RemoteEvent,
+	SpinGacha = remote("SpinGacha") :: RemoteFunction,
+	RequestRebirth = remote("RequestRebirth") :: RemoteFunction,
+	UnlockIsland = remote("UnlockIsland") :: RemoteFunction,
+	AwakenRequest = remote("AwakenRequest") :: RemoteEvent,
+	UltimateRequest = remote("UltimateRequest") :: RemoteEvent,
+	TechniqueRequest = remote("TechniqueRequest") :: RemoteEvent,
+	CrewRequest = Remotes:WaitForChild("CrewRequest") :: RemoteEvent,
+	SprintRequest = remote("SprintRequest") :: RemoteEvent,
+}
 
 --------------------------------------------------------------------------------
 -- ESTILO
 --------------------------------------------------------------------------------
-local Ui = require(Modules:WaitForChild("FantasyUi")) -- madeira, ouro e pedras: o mesmo estilo em todas as janelas
+local Ui = require(Modules:WaitForChild("FantasyUi")) -- o mesmo estilo em todas as janelas
 local HudWindows = require(Modules:WaitForChild("HudWindows"))
 local C = Ui.C
 local FONT, FONT_BODY = Ui.FONT, Ui.BODY
@@ -77,13 +81,6 @@ local function tween(inst: Instance, time: number, goal: { [string]: any }, styl
 end
 
 local corner = Ui.corner
-
-local function maxText(obj: Instance, size: number)
-	local c = Instance.new("UITextSizeConstraint")
-	c.MaxTextSize = size
-	c.MinTextSize = 8
-	c.Parent = obj
-end
 
 local function label(props: { [string]: any }): TextLabel
 	local l = Instance.new("TextLabel")
@@ -99,29 +96,12 @@ local function label(props: { [string]: any }): TextLabel
 	return l
 end
 
--- botão de pedra com moldura de ouro; `icon` vira um medalhão em cima
+-- botão; `icon` = nome de um desenho do HudArte (vira azulejo)
 local function button(name: string, text: string, color: Color3, size: UDim2, parent: Instance, icon: string?): TextButton
-	local b = Instance.new("TextButton")
-	b.Name = name
-	b.Size = size
-	b.Text = text
-	Ui.button(b, color, 7, 25, icon)
-	b.Parent = parent
-	return b
+	return Ui.make(parent, name, text, color, UDim2.new(), size, 20, icon)
 end
 
-local function pop(obj: GuiObject, amount: number?)
-	local sc = obj:FindFirstChild("PopScale") :: UIScale?
-	if not sc then
-		local n = Instance.new("UIScale")
-		n.Name = "PopScale"
-		n.Parent = obj
-		sc = n
-	end
-	local s = sc :: UIScale
-	s.Scale = 1 + (amount or 0.15)
-	tween(s, 0.3, { Scale = 1 }, Enum.EasingStyle.Back)
-end
+local pop = Ui.pop
 
 --------------------------------------------------------------------------------
 -- HUD (procura pelo nome; cria o que faltar)
@@ -143,79 +123,84 @@ local function find(name: string): Instance?
 	return gui:FindFirstChild(name, true)
 end
 
--- barras de vida e fôlego (canto superior esquerdo); em tela baixa elas encolhem
-local bars = StatusBars.mount(gui)
-local barScale = math.clamp(camera.ViewportSize.Y / 850, 0.6, 1)
-do
-	local s = Instance.new("UIScale")
-	s.Scale = barScale
-	s.Parent = bars.frame
-end
-local under = math.ceil(StatusBars.Height * barScale) + 8 -- o que vem embaixo das barras
+-- celular ou tablet sem teclado: os botões de luta ficam à direita e o resto vai para cima, longe do polegar
+local touch = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
 
--- painel de status (Ki e Yen)
-local function statRow(parent: Instance, name: string, icon: string, color: Color3, order: number): TextLabel
+-- caixas que encolhem com a tela: canto do jogador, barra de golpes e botões de luta (ver "TAMANHO DA TELA")
+local function box(name: string, anchor: Vector2, at: UDim2, size: UDim2): (Frame, UIScale)
+	local f = Instance.new("Frame")
+	f.Name = name
+	f.AnchorPoint, f.Position, f.Size = anchor, at, size
+	f.BackgroundTransparency = 1
+	local s = Instance.new("UIScale")
+	s.Scale = 1
+	s.Parent = f
+	f.Parent = gui
+	return f, s
+end
+
+-- menu lateral (cada botão abre uma janela de verdade; ver "BOTÕES")
+local SIDE: { MenuLateral.Entry } = {
+	{ Name = "FestaButton", Text = "Festa", Icon = "festa" },
+	{ Name = "ClaButton", Text = "Clã", Icon = "cla" },
+	{ Name = "ArvoreButton", Text = "Habilidades", Icon = "arvore", Key = "K" },
+	{ Name = "PersonagemButton", Text = "Personagem", Icon = "personagem", Key = "L" },
+	{ Name = "MenuButton", Text = "MENU", Icon = "menu", Color = Color3.fromRGB(196, 92, 34), Half = true },
+	{ Name = "LojaButton", Text = "LOJA", Icon = "loja", Color = Color3.fromRGB(30, 142, 104), Half = true },
+}
+local MENU_TALL = 5 * MenuLateral.Row
+local corners, cornersScale = box("CantoDoJogador", Vector2.new(0, if touch then 0 else 1), if touch then UDim2.fromOffset(10, 6) else UDim2.new(0, 22, 1, -20),
+	UDim2.fromOffset(StatusBars.Width, MENU_TALL + 8 + StatusBars.Height))
+local side = MenuLateral.create(corners, SIDE, touch)
+side.frame.Position = UDim2.fromOffset(0, if touch then StatusBars.Height + 12 else 0)
+local bars = StatusBars.mount(corners, touch)
+bars.frame.Position = UDim2.fromOffset(0, if touch then 0 else MENU_TALL + 8)
+local drawerButton: TextButton? = nil
+if touch then -- a gaveta do menu
+	local b = button("GavetaButton", "", C.panel, UDim2.fromOffset(44, 44), gui)
+	HudArte.put(b, "menu", 0.8)
+	b.Activated:Connect(function()
+		side.drawer(not side.opened())
+	end)
+	drawerButton = b
+end
+
+-- linha com desenho e valor (Ki, Ienes, Rebirths, poder)
+local function statRow(parent: Instance, name: string, icon: string, color: Color3, order: number, tall: number): TextLabel
 	local row = Instance.new("Frame")
 	row.Name = name .. "Row"
-	row.Size = UDim2.new(1, 0, 0, 40)
-	row.BackgroundColor3 = C.panel
-	row.BackgroundTransparency = 0.08
+	row.Size = UDim2.new(1, 0, 0, tall)
+	row.BackgroundColor3, row.BackgroundTransparency = C.panel, 0.3
+	row.BorderSizePixel = 0
 	row.LayoutOrder = order
-	corner(row, 6)
-	Ui.gradient(row, Color3.new(1, 1, 1), Color3.fromRGB(150, 134, 126))
-	Ui.gild(row, 2.5)
+	corner(row, 7)
+	Ui.gild(row, 2)
 	row.Parent = parent
-	Ui.medal(row, "Badge", icon, 40, color)
-	Ui.gem(row, UDim2.fromScale(1, 0.5), 12, color)
-	local value = label({ Name = name, Position = UDim2.fromOffset(50, 6), Size = UDim2.new(1, -62, 1, -12), Text = "0",
-		TextXAlignment = Enum.TextXAlignment.Left, Parent = row })
-	maxText(value, 24)
-	return value
+	local badge = Ui.medal(row, "Badge", icon, tall - 4, color)
+	badge.Position = UDim2.fromOffset(3, 2)
+	return Ui.label(row, name, "0", UDim2.fromOffset(tall + 5, 2), UDim2.new(1, -tall - 12, 1, -4), tall * 0.62)
 end
 
 local statsFrame = find("StatsFrame") :: Frame?
 if not statsFrame then
 	local f = Instance.new("Frame")
 	f.Name = "StatsFrame"
-	f.Position = UDim2.fromOffset(16, under)
-	f.Size = UDim2.fromOffset(176, 88)
+	f.Position = StatusBars.MoneyAt
+	f.Size = UDim2.fromOffset(StatusBars.BarWidth, 25)
 	f.BackgroundTransparency = 1
-	f.Parent = gui
-	local list = Instance.new("UIListLayout")
-	list.Padding = UDim.new(0, 8)
-	list.SortOrder = Enum.SortOrder.LayoutOrder
-	list.Parent = f
+	f.Parent = bars.frame
+	local grid = Instance.new("UIGridLayout")
+	grid.CellSize, grid.CellPadding = UDim2.new(0.5, -4, 1, 0), UDim2.fromOffset(8, 0)
+	grid.SortOrder = Enum.SortOrder.LayoutOrder
+	grid.Parent = f
 	statsFrame = f
 end
 local stats = statsFrame :: Frame
-local kiLabel = (find("KiLabel") or statRow(stats, "KiLabel", "⚡", C.ki, 1)) :: TextLabel
-local yenLabel = (find("YenLabel") or statRow(stats, "YenLabel", "¥", C.yen, 2)) :: TextLabel
+local kiLabel = (find("KiLabel") or statRow(stats, "KiLabel", "ki", C.ki, 1, 25)) :: TextLabel
+local yenLabel = (find("YenLabel") or statRow(stats, "YenLabel", "yen", C.yen, 2, 25)) :: TextLabel
 
--- botão Menu e a janela dele: tudo o que não é usado a todo momento fica aqui dentro
-local MENU_W, MENU_H = 442, 458
-local menuButton = find("MenuButton") :: TextButton?
-if not menuButton then
-	local b = button("MenuButton", "Menu", C.blue, UDim2.fromOffset(112, 42), gui)
-	b.Position = UDim2.fromOffset(16, under + 100)
-	local on = Ui.gem(b, UDim2.new(1, 8, 0, -5), 13, C.green) -- aceso quando algum automático está ligado
-	on.Name = "AutoOn"
-	on.Visible = false
-	menuButton = b
-end
-local menuFrame = Instance.new("Frame")
-menuFrame.Name = "MenuFrame"
-menuFrame.Position = UDim2.fromOffset(212, 34)
-menuFrame.Size = UDim2.fromOffset(MENU_W, MENU_H)
-menuFrame.Visible = false
-menuFrame.ZIndex = 8
-Ui.panel(menuFrame, C.blue)
-menuFrame.Parent = gui
-local menuScale = Instance.new("UIScale") -- em tela pequena a janela encolhe inteira
-menuScale.Parent = menuFrame
-Ui.ribbon(label({ Name = "Title", Text = "Menu", Parent = menuFrame }), 200)
-local menuClose = button("CloseMenu", "X", C.red, UDim2.fromOffset(34, 32), menuFrame)
-menuClose.Position = UDim2.new(1, -42, 0, 10)
-menuClose.ZIndex = 6
+-- a janela Menu: tudo o que não é usado a todo momento
+local menuFrame = Ui.window(gui, "MenuFrame", "Menu", 562, 404, C.accent)
 local function menuSlot(name: string, x: number, y: number, w: number, h: number): Frame
 	local f = Instance.new("Frame")
 	f.Name = name
@@ -224,8 +209,8 @@ local function menuSlot(name: string, x: number, y: number, w: number, h: number
 	f.Parent = menuFrame
 	return f
 end
-local rebirthLabel = (find("RebirthLabel") or statRow(menuSlot("RebirthSlot", 24, 50, 190, 40), "RebirthLabel", "↻", C.rebirth, 3)) :: TextLabel
-local powerLabel = (find("PowerLabel") or statRow(menuSlot("PowerSlot", 236, 50, 182, 40), "PowerLabel", "✦", C.orange, 4)) :: TextLabel
+local rebirthLabel = (find("RebirthLabel") or statRow(menuSlot("RebirthSlot", 26, 24, 250, 34), "RebirthLabel", "rebirth", C.rebirth, 3, 34)) :: TextLabel
+local powerLabel = (find("PowerLabel") or statRow(menuSlot("PowerSlot", 286, 24, 250, 34), "PowerLabel", "despertar", C.orange, 4, 34)) :: TextLabel
 
 -- barra de progresso do Rebirth (dentro do Menu)
 local rebirthBar = find("RebirthBar") :: Frame?
@@ -237,26 +222,27 @@ if rebirthBar then
 else
 	local bar = Instance.new("Frame")
 	bar.Name = "RebirthBar"
-	bar.Size = UDim2.new(1, 0, 0, 22)
+	bar.Size = UDim2.new(1, 0, 0, 20)
 	Ui.trough(bar, 6)
-	bar.Parent = menuSlot("ProgressSlot", 24, 102, 394, 22)
+	bar.Parent = menuSlot("ProgressSlot", 26, 68, 510, 20)
 	local fill = Instance.new("Frame")
 	fill.Name = "Fill"
 	fill.Size = UDim2.fromScale(0, 1)
 	fill.BackgroundColor3 = C.rebirth
+	fill.BorderSizePixel = 0
 	corner(fill, 6)
-	Ui.gradient(fill, Color3.new(1, 1, 1), Color3.fromRGB(150, 140, 150))
+	Ui.gradient(fill, Color3.new(1, 1, 1), Color3.fromRGB(150, 140, 170))
 	fill.Parent = bar
 	rebirthFill = fill
-	rebirthBarText = label({ Name = "Text", Size = UDim2.new(1, 0, 1, -4), Position = UDim2.fromOffset(0, 2), Font = FONT_BODY, ZIndex = 2, Parent = bar })
+	rebirthBarText = Ui.label(bar, "Text", "", UDim2.fromOffset(0, 1), UDim2.new(1, 0, 1, -2), 14, Enum.TextXAlignment.Center)
+	rebirthBarText.ZIndex = 2
 	rebirthBar = bar
 end
 
--- Treinar fica sozinho embaixo, no centro; os outros botões ficam na janela do Menu
-local menuGrid = menuSlot("ButtonsFrame", 24, 160, 394, 280)
+local menuGrid = menuSlot("ButtonsFrame", 26, 104, 510, 280)
 local menuLayout = Instance.new("UIGridLayout")
-menuLayout.CellSize = UDim2.fromOffset(124, 50)
-menuLayout.CellPadding = UDim2.fromOffset(11, 26)
+menuLayout.CellSize = UDim2.fromOffset(120, 84)
+menuLayout.CellPadding = UDim2.fromOffset(10, 10)
 menuLayout.SortOrder = Enum.SortOrder.LayoutOrder
 menuLayout.Parent = menuGrid
 local function ensureButton(name: string, text: string, color: Color3, order: number, icon: string): TextButton
@@ -264,84 +250,102 @@ local function ensureButton(name: string, text: string, color: Color3, order: nu
 	if b then
 		return b
 	end
-	local nb = button(name, text, color, UDim2.fromOffset(124, 50), menuGrid, icon)
+	local nb = button(name, text, color, UDim2.fromOffset(120, 84), menuGrid, icon)
 	nb.LayoutOrder = order
 	return nb
 end
-local trainButton = find("TrainButton") :: TextButton
-if not trainButton then
-	trainButton = button("TrainButton", "Treinar", C.blue, UDim2.fromOffset(150, 54), gui, "⚔️")
-	trainButton.AnchorPoint = Vector2.new(0.5, 1)
-	trainButton.Position = UDim2.new(0.5, 0, 1, -18)
-end
-local spinButton = ensureButton("SpinButton", "Girar ¥" .. NumberFormat.short(GameConfig.Gacha.SpinCost), C.orange, 1, "🔮")
-local rebirthButton = ensureButton("RebirthButton", "Rebirth", C.rebirth, 2, "👑")
-local islandsButton = ensureButton("IslandsButton", "Ilhas", C.green, 3, "🗺️")
-local autoTrainButton = ensureButton("AutoTrainButton", "Auto-Treino", C.gray, 4, "🔥")
-local autoFarmButton = ensureButton("AutoFarmButton", "Auto-Farm", C.gray, 5, "🏹")
-local mapButton = ensureButton("MapButton", "Mapa", C.blue, 6, "🧭")
-local boatButton = ensureButton("BoatButton", "Barcos", C.blue, 7, "⛵")
-local pvpButton = ensureButton("PvpButton", "PvP: Não", C.gray, 8, "🗡️")
-local statsButton = ensureButton("StatsButton", "Atributos", C.orange, 9, "💪")
-local graphicsButton = ensureButton("GraphicsButton", "Gráficos", C.blue, 10, "✨")
-local adminButton = ensureButton("AdminButton", "ADM", C.red, 11, "🛡️") -- só aparece para administradores
+local rebirthButton = ensureButton("RebirthButton", "Rebirth", C.gray, 1, "rebirth")
+local islandsButton = ensureButton("IslandsButton", "Ilhas", C.card, 2, "ilha")
+local mapButton = ensureButton("MapButton", "Mapa", C.card, 3, "mapa")
+local boatButton = ensureButton("BoatButton", "Barcos", C.card, 4, "barco")
+local autoTrainButton = ensureButton("AutoTrainButton", "Auto-Treino", C.gray, 6, "autoTreino")
+local autoFarmButton = ensureButton("AutoFarmButton", "Auto-Farm", C.gray, 7, "autoFarm")
+local pvpButton = ensureButton("PvpButton", "PvP: Não", C.gray, 8, "pvp")
+local statsButton = ensureButton("StatsButton", "Atributos", C.card, 9, "treino")
+local graphicsButton = ensureButton("GraphicsButton", "Gráficos", C.card, 10, "graficos")
+local adminButton = ensureButton("AdminButton", "ADM", C.red, 12, "adm") -- só aparece para administradores
 adminButton.Visible = false
 
--- os botões de luta ficam juntos num canto; no celular o grupo vai para o lado do botão de pular
-local combat = Instance.new("Frame")
-combat.Name = "CombatFrame"
-combat.AnchorPoint = Vector2.new(1, 1)
-combat.Position = UDim2.fromScale(1, 1)
-combat.Size = UDim2.fromOffset(350, 240)
-combat.BackgroundTransparency = 1
-combat.Parent = gui
-do
-	local view = camera.ViewportSize
-	local small = math.min(view.X, view.Y) <= 500
-	if UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled then
-		combat.Position = UDim2.new(1, if small then -92 else -168, 1, 0)
-	end
-	if small then
-		local scale = Instance.new("UIScale")
-		scale.Scale = 0.8
-		scale.Parent = combat
-	end
+-- a Loja: girar poder, e atalhos para montarias, barcos e ilhas
+local loja = require(Modules:WaitForChild("Janelas"):WaitForChild("Loja")).create(gui)
+local spinButton = (find("SpinButton") or loja.spin) :: TextButton
+
+-- barra de golpes no pé da tela (no toque ela mora junto dos botões de luta)
+local hotbar, hotbarScale = box("Hotbar", Vector2.new(0.5, 1), UDim2.new(0.5, 0, 1, -28), UDim2.fromOffset(560, 160))
+local trainButton = find("TrainButton") :: TextButton
+if not trainButton then
+	local b = Instance.new("TextButton")
+	b.Name = "TrainButton"
+	b.Text = ""
+	b.AutoButtonColor = false
+	b.BackgroundTransparency = 1
+	b.AnchorPoint = Vector2.new(0.5, 1)
+	b.Position, b.Size = UDim2.new(0.5, if touch then 0 else -242, 1, 0), UDim2.fromOffset(56, 56)
+	corner(b, UDim.new(0.5, 0))
+	BarraDeArtes.ring(b, Color3.fromRGB(255, 214, 150)).ZIndex = 2
+	HudArte.put(b, "treino", 0.6)
+	local caption = Ui.label(b, "Caption", "Treinar", UDim2.new(0.5, -28, 1, -4), UDim2.fromOffset(56, 17), 14, Enum.TextXAlignment.Center)
+	caption.BackgroundColor3, caption.BackgroundTransparency = C.deep, 0.05
+	caption.ZIndex = 7
+	corner(caption, 5)
+	Ui.gild(caption, 2)
+	Ui.alive(b, nil, 1.1)
+	b.Parent = hotbar
+	trainButton = b
 end
 
--- celular: um botão de soco (segure para continuar a sequência). No computador é só clicar
-local touch = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
+-- os botões de luta ficam juntos num canto; no celular o grupo vai para o lado do botão de pular
+local combat, combatScale = box("CombatFrame", Vector2.new(1, 1), UDim2.fromScale(1, 1), UDim2.fromOffset(350, 240))
 local punchButton = find("PunchButton") :: TextButton?
-if touch and not punchButton then
-	local n = button("PunchButton", "👊", C.orange, UDim2.fromOffset(76, 76), combat)
+if touch and not punchButton then -- um botão de soco (segure para continuar a sequência). No computador é só clicar
+	local n = Instance.new("TextButton")
+	n.Name = "PunchButton"
+	n.Text = ""
+	n.AutoButtonColor = false
+	n.BackgroundTransparency = 1
 	n.AnchorPoint = Vector2.new(1, 1)
-	n.Position = UDim2.new(1, -24, 1, -22)
-	;(n:FindFirstChildOfClass("UICorner") :: UICorner).CornerRadius = UDim.new(0.5, 0)
+	n.Position, n.Size = UDim2.new(1, -24, 1, -22), UDim2.fromOffset(76, 76)
+	corner(n, UDim.new(0.5, 0))
+	BarraDeArtes.ring(n, Color3.fromRGB(255, 196, 140)).ZIndex = 2
+	HudArte.put(n, "treino", 0.62)
+	Ui.alive(n, nil, 1.05)
+	n.Parent = combat
 	punchButton = n
 end
+if touch then -- a bota da corrida desce para perto do soco
+	bars.sprint.AnchorPoint = Vector2.new(1, 1)
+	bars.sprint.Position, bars.sprint.Size = UDim2.new(1, -254, 1, -26), UDim2.fromOffset(58, 58)
+	bars.sprint.Parent = combat
+end
 
--- barra de energia = botão do Despertar (Q)
+-- medidor do Despertar (Q): em pé ao lado das barras; no toque, deitado em cima dos golpes
 local awakenButton = find("AwakenButton") :: TextButton?
 if not awakenButton then
 	local b = Instance.new("TextButton")
 	b.Name = "AwakenButton"
-	b.AnchorPoint = Vector2.new(1, 1)
-	b.Position = UDim2.new(1, -24, 1, if touch then -190 else -112)
-	b.Size = UDim2.fromOffset(314, 22)
+	b.AnchorPoint = if touch then Vector2.new(1, 1) else Vector2.zero
+	b.Position = if touch then UDim2.new(1, -24, 1, -186) else UDim2.fromOffset(StatusBars.BarWidth + 9, 0)
+	b.Size = if touch then UDim2.fromOffset(314, 20) else UDim2.fromOffset(25, 77)
 	b.AutoButtonColor = false
 	b.Text = ""
-	Ui.trough(b, 6)
-	Ui.gem(b, UDim2.fromScale(0, 0.5), 18, C.yen)
-	Ui.gem(b, UDim2.fromScale(1, 0.5), 18, C.yen)
-	b.Parent = combat
+	Ui.trough(b, 7)
+	b.Parent = if touch then combat else bars.frame
 	local fill = Instance.new("Frame")
 	fill.Name = "Fill"
+	fill.AnchorPoint, fill.Position = Vector2.new(0, 1), UDim2.fromScale(0, 1)
 	fill.Size = UDim2.fromScale(0, 1)
-	fill.BackgroundColor3 = Color3.fromRGB(255, 200, 60)
-	corner(fill, 6)
-	Ui.gradient(fill, Color3.new(1, 1, 1), Color3.fromRGB(170, 150, 130))
+	fill.BackgroundColor3 = Color3.fromRGB(255, 170, 60)
+	fill.BorderSizePixel = 0
+	corner(fill, 7)
+	Ui.gradient(fill, Color3.new(1, 1, 1), Color3.fromRGB(190, 120, 110))
 	fill.Parent = b
-	local t = label({ Name = "Text", Size = UDim2.new(1, 0, 1, -6), Position = UDim2.fromOffset(0, 3), Text = "ENERGIA", Font = FONT, ZIndex = 3, Parent = b })
-	maxText(t, 18)
+	local eye = HudArte.put(b, "despertar", 1)
+	eye.Size = UDim2.fromOffset(23, 23)
+	eye.Position = if touch then UDim2.new(0, 16, 0.5, 0) else UDim2.new(0.5, 0, 0, 16)
+	local t = Ui.label(b, "Text", "", if touch then UDim2.fromOffset(30, 1) else UDim2.new(0, 0, 1, -21), if touch then UDim2.new(1, -40, 1, -2) else UDim2.new(1, 0, 0, 17), if touch then 15 else 13, Enum.TextXAlignment.Center)
+	t.TextStrokeTransparency = 0.2
+	t.ZIndex = 4
+	Ui.alive(b, b:FindFirstChild("Gold") :: UIStroke, 1.06)
 	awakenButton = b
 end
 local awaken = awakenButton :: TextButton
@@ -363,8 +367,9 @@ if not comboLabel then
 	comboLabel = label({ Name = "ComboLabel", Size = UDim2.new(1, 0, 0, 78), Text = "", TextXAlignment = Enum.TextXAlignment.Right, Parent = f })
 	comboSub = label({ Name = "ComboSub", Position = UDim2.fromOffset(0, 76), Size = UDim2.new(1, 0, 0, 30), Text = "", TextXAlignment = Enum.TextXAlignment.Right, Parent = f })
 	local st = Instance.new("UIStroke")
-	st.Thickness = 4
+	st.Thickness = 2.5
 	st.Color = C.stroke
+	st.Transparency = 0.2
 	st.Parent = comboLabel
 else
 	comboSub = (comboLabel.Parent and comboLabel.Parent:FindFirstChild("ComboSub") or label({ Name = "ComboSub", Text = "", Parent = comboLabel })) :: TextLabel
@@ -406,7 +411,7 @@ end
 -- aviso no topo
 local notifyLabel = find("NotifyLabel") :: TextLabel?
 if not notifyLabel then
-	notifyLabel = label({ Name = "NotifyLabel", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 18), Size = UDim2.fromOffset(620, 34),
+	notifyLabel = label({ Name = "NotifyLabel", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 70), Size = UDim2.new(0.6, 0, 0, 28),
 		Text = "", TextTransparency = 1, TextStrokeTransparency = 1, Parent = gui })
 end
 
@@ -421,8 +426,9 @@ if not gachaFrame then
 	f.Visible = false
 	f.ZIndex = 12
 	Ui.panel(f)
+	f.BackgroundTransparency = 0
 	f.Parent = gui
-	Ui.ribbon(label({ Name = "Title", Text = "Despertando poder...", Parent = f }), 330)
+	Ui.ribbon(label({ Name = "Title", Text = "Despertando poder...", Parent = f }), 0)
 	label({ Name = "ResultLabel", Position = UDim2.fromOffset(10, 44), Size = UDim2.new(1, -20, 0, 62), Text = "", Parent = f })
 	label({ Name = "RarityLabel", Position = UDim2.fromOffset(0, 110), Size = UDim2.new(1, 0, 0, 26), Text = "", Parent = f })
 	label({ Name = "InfoLabel", Position = UDim2.fromOffset(0, 138), Size = UDim2.new(1, 0, 0, 20), Font = FONT_BODY, TextColor3 = C.muted, Text = "", Parent = f })
@@ -433,29 +439,17 @@ local gacha = gachaFrame :: Frame
 -- painel de ilhas (centro)
 local islandsFrame = find("IslandsFrame") :: Frame?
 if not islandsFrame then
-	local f = Instance.new("Frame")
-	f.Name = "IslandsFrame"
-	f.AnchorPoint = Vector2.new(0.5, 0.5)
-	f.Position = UDim2.fromScale(0.5, 0.45)
-	f.Size = UDim2.fromOffset(460, 330)
-	f.Visible = false
-	Ui.panel(f)
-	f.Parent = gui
-	Ui.ribbon(label({ Name = "Title", Text = "Ilhas", Parent = f }), 240)
+	local f = Ui.window(gui, "IslandsFrame", "Ilhas", 480, 286, C.green)
 	local list = Instance.new("Frame")
 	list.Name = "List"
-	list.Position = UDim2.fromOffset(24, 44)
-	list.Size = UDim2.new(1, -48, 1, -64)
+	list.Position = UDim2.fromOffset(24, 24)
+	list.Size = UDim2.new(1, -48, 1, -44)
 	list.BackgroundTransparency = 1
 	list.Parent = f
 	local layout = Instance.new("UIListLayout")
 	layout.Padding = UDim.new(0, 8)
 	layout.SortOrder = Enum.SortOrder.LayoutOrder
 	layout.Parent = list
-	local close = button("Close", "X", C.red, UDim2.fromOffset(38, 38), f)
-	close.AnchorPoint = Vector2.new(1, 0)
-	close.Position = UDim2.new(1, -18, 0, 16)
-	close.ZIndex = 6
 	islandsFrame = f
 end
 local islandsPanel = islandsFrame :: Frame
@@ -464,8 +458,8 @@ local islandsPanel = islandsFrame :: Frame
 local bossBar = Instance.new("Frame")
 bossBar.Name = "BossBar"
 bossBar.AnchorPoint = Vector2.new(0.5, 0)
-bossBar.Position = UDim2.new(0.5, 0, 0, 96)
-bossBar.Size = UDim2.fromOffset(600, 24)
+bossBar.Position = UDim2.new(0.5, if touch then 40 else 0, 0, 40)
+bossBar.Size = UDim2.fromOffset(600, 22)
 bossBar.Visible = false
 Ui.trough(bossBar, 5)
 bossBar.Parent = gui
@@ -476,10 +470,10 @@ bossFill.BackgroundColor3 = Color3.fromRGB(196, 40, 44)
 corner(bossFill, 5)
 Ui.gradient(bossFill, Color3.new(1, 1, 1), Color3.fromRGB(130, 110, 110))
 bossFill.Parent = bossBar
-local bossName = label({ Name = "BossName", Position = UDim2.fromOffset(40, -34), Size = UDim2.new(1, -80, 0, 30), TextColor3 = Color3.fromRGB(255, 222, 140), Parent = bossBar })
-local bossLife = label({ Name = "BossLife", Position = UDim2.fromOffset(0, 3), Size = UDim2.new(1, 0, 1, -6), Font = FONT_BODY, ZIndex = 5, Parent = bossBar })
+local bossName = label({ Name = "BossName", Position = UDim2.fromOffset(40, -33), Size = UDim2.new(1, -80, 0, 29), TextColor3 = Color3.fromRGB(255, 226, 170), Parent = bossBar })
+local bossLife = label({ Name = "BossLife", Position = UDim2.fromOffset(0, 3), Size = UDim2.new(1, 0, 1, -6), ZIndex = 5, Parent = bossBar })
 for x = 0, 1 do
-	local skull = Ui.medal(bossBar, "Skull" .. x, "💀", 46, C.red)
+	local skull = Ui.medal(bossBar, "Skull" .. x, "mascara", 40, C.red)
 	skull.AnchorPoint = Vector2.new(0.5, 0.5)
 	skull.Position = UDim2.fromScale(x, 0.5)
 end
@@ -528,7 +522,7 @@ local function notify(text: string, color: Color3?)
 		end
 	end)
 end
-Notify.OnClientEvent:Connect(function(text: any, color: any)
+Net.Notify.OnClientEvent:Connect(function(text: any, color: any)
 	if type(text) == "string" then
 		notify(text, typeof(color) == "Color3" and color or nil)
 	end
@@ -626,7 +620,7 @@ impactBus = ImpactFx.new({
 })
 -- golpes recebidos: defesa, aparo, guarda quebrada e ferida
 local TAKEN: { [string]: string } = { BlockHit = "Block", Parry = "Block", GuardBreak = "Heavy", Ferida = "Medium" }
-PowerEffect.OnClientEvent:Connect(function(who: any, _: any, kind: any, pos: any)
+Net.PowerEffect.OnClientEvent:Connect(function(who: any, _: any, kind: any, pos: any)
 	if who == player and typeof(pos) == "Vector3" and TAKEN[kind] then
 		impactBus:hit({ pos = pos, received = true, target = player.Character, profile = TAKEN[kind], color = Color3.fromRGB(255, 94, 70) })
 	end
@@ -634,7 +628,7 @@ end)
 -- golpes que você acertou: o número e o impacto usam a cor do elemento
 local ELEMENTS: { [string]: string } = { Fogo = "Fire", Gelo = "Ice", Raio = "Storm", Trovao = "Storm", fogo = "Fire", gelo = "Ice", veneno = "Poison" }
 local TINTS = { Fire = Color3.fromRGB(255, 158, 82), Ice = Color3.fromRGB(102, 237, 255), Storm = Color3.fromRGB(223, 157, 255) }
-DamageIndicator.OnClientEvent:Connect(function(pos: any, amount: any, kind: any, crit: any, target: any, center: any, tag: any)
+Net.DamageIndicator.OnClientEvent:Connect(function(pos: any, amount: any, kind: any, crit: any, target: any, center: any, tag: any)
 	if typeof(pos) ~= "Vector3" or type(amount) ~= "number" or amount <= 0 then
 		return
 	end
@@ -658,7 +652,7 @@ DamageIndicator.OnClientEvent:Connect(function(pos: any, amount: any, kind: any,
 end)
 
 --------------------------------------------------------------------------------
--- EFEITOS (PowerEffect: Hit, Skill, EnemyDown, Spin, Rebirth)
+-- EFEITOS (Net.PowerEffect: Hit, Skill, EnemyDown, Spin, Rebirth)
 --------------------------------------------------------------------------------
 Vfx.start(fxFolder)
 
@@ -1184,7 +1178,7 @@ ArtesClient.start({
 	end,
 })
 
-PowerEffect.OnClientEvent:Connect(function(who: any, powerId: any, kind: any, pos: any, extra: any, landed: any, time: any)
+Net.PowerEffect.OnClientEvent:Connect(function(who: any, powerId: any, kind: any, pos: any, extra: any, landed: any, time: any)
 	local mine = who == player
 	local power = type(powerId) == "string" and GameConfig.getPower(powerId) or nil
 	local color = power and power.AuraColor or Color3.fromRGB(255, 255, 255)
@@ -1354,16 +1348,16 @@ local function refreshIslands()
 	for _, island in ipairs(GameConfig.Islands) do
 		local b = islandRows[island.Id]
 		if not b then
-			b = button("Island_" .. island.Id, "", C.gray, UDim2.new(1, 0, 0, 54), list)
+			b = button("Island_" .. island.Id, "", C.gray, UDim2.new(1, 0, 0, 50), list)
 			b.LayoutOrder = island.Order
 			b.TextXAlignment = Enum.TextXAlignment.Left
 			islandRows[island.Id] = b
 			b.Activated:Connect(function()
 				if unlocked(island.Id) then
-					TeleportRequest:FireServer(island.Id)
+					Net.TeleportRequest:FireServer(island.Id)
 					HudWindows.close()
 				else
-					local res = UnlockIsland:InvokeServer(island.Id)
+					local res = Net.UnlockIsland:InvokeServer(island.Id)
 					if type(res) == "table" then
 						notify(tostring(res.message), res.ok and C.green or C.red)
 					end
@@ -1378,7 +1372,7 @@ local function refreshIslands()
 			bb.Text = string.format("%s  ·  Liberar por ¥%s", island.Name, NumberFormat.short(island.YenCost))
 			bb.BackgroundColor3 = C.orange
 		else
-			bb.Text = string.format("%s  ·  🔒 %d Rebirth(s)", island.Name, island.RebirthsRequired)
+			bb.Text = string.format("%s  ·  Precisa de %d Rebirth(s)", island.Name, island.RebirthsRequired)
 			bb.BackgroundColor3 = C.gray
 		end
 	end
@@ -1443,15 +1437,17 @@ local function refresh()
 	end
 	local cost = GameConfig.getRebirthCost(rebirths)
 	local frac = math.clamp(ki / cost, 0, 1)
-	rebirthFill.Size = UDim2.fromScale(frac, 1)
+	Ui.tween(rebirthFill, 0.3, { Size = UDim2.fromScale(frac, 1) })
+	bars.rebirth(frac, if frac >= 1 then "REBIRTH PRONTO" else string.format("REBIRTH %d%%", math.floor(frac * 100)))
+	side.badge("MenuButton", if frac >= 1 then "REBIRTH" else nil)
+	side.badge("LojaButton", if yen >= GameConfig.Gacha.SpinCost then "GIRAR" else nil)
+	local points = attr("StatPoints", 0) :: number
+	side.badge("ArvoreButton", if points > 0 then "+" .. points else nil)
+	loja.refresh(yen)
 	rebirthBarText.Text = string.format("Rebirth: %s / %s Ki", NumberFormat.short(ki), NumberFormat.short(cost))
 	rebirthButton.BackgroundColor3 = frac >= 1 and C.rebirth or C.gray
 	autoTrainButton.BackgroundColor3 = attr("AutoTrain", false) and C.green or C.gray
 	autoFarmButton.BackgroundColor3 = attr("AutoFarm", false) and C.green or C.gray
-	local autoOn = (menuButton :: TextButton):FindFirstChild("AutoOn") :: GuiObject?
-	if autoOn then
-		autoOn.Visible = attr("AutoTrain", false) == true or attr("AutoFarm", false) == true
-	end
 	if ki > lastKi and player:GetAttribute("DataLoaded") then
 		floatGain(kiLabel, "+" .. NumberFormat.short(ki - lastKi), C.ki)
 	end
@@ -1459,7 +1455,7 @@ local function refresh()
 	refreshIslands()
 end
 
-for _, name in ipairs({ "Ki", "Yen", "Rebirths", "EquippedPower", "UnlockedIslands", "AutoTrain", "AutoFarm", "DataLoaded" }) do
+for _, name in ipairs({ "Ki", "Yen", "Rebirths", "EquippedPower", "UnlockedIslands", "AutoTrain", "AutoFarm", "DataLoaded", "StatPoints" }) do
 	player:GetAttributeChangedSignal(name):Connect(refresh)
 end
 lastKi = attr("Ki", 0)
@@ -1487,13 +1483,13 @@ do
 			if item.Id == id then
 				local ready = workspace:GetServerTimeNow() >= (attr(id .. "ReadyAt", 0) :: number)
 				if ready then
-					TechniqueRequest:FireServer(id, camera.CFrame.LookVector)
+					Net.TechniqueRequest:FireServer(id, camera.CFrame.LookVector)
 				end
 				arts.bar.pop(id, ready)
 			end
 		end
 	end
-	arts.bar = BarraDeArtes.create(if touch then combat else gui, touch, arts.use)
+	arts.bar = BarraDeArtes.create(if touch then combat else hotbar, touch, arts.use)
 end
 
 --------------------------------------------------------------------------------
@@ -1516,19 +1512,20 @@ do
 				local tech = power.Techniques and ((slot == "X" and power.Techniques[1]) or (slot == "C" and power.Techniques[2]))
 				local item: any = { Slot = slot, Key = PowerConfig.Keys[slot], Color = power.AuraColor }
 				if a then
-					item.Id, item.Label, item.Icon, item.Cooldown = a.Id, a.Label, a.Icon, a.Cooldown
+					item.Id, item.Label, item.Cooldown = a.Id, a.Label, a.Cooldown
 				elseif tech then
-					item.Id, item.Label, item.Icon, item.Cooldown, item.Color, item.Alt = tech.Id, tech.Label, if slot == "X" then "💫" else "👁️", tech.Cooldown, tech.Color, tech.Key
+					item.Id, item.Label, item.Cooldown, item.Color, item.Alt = tech.Id, tech.Label, tech.Cooldown, tech.Color, tech.Key
 				elseif slot == "V" then
-					item.Id, item.Label, item.Icon, item.Cooldown, item.Color = "Ultimate", string.split(power.UltimateName, " ")[1], "🌟", power.UltimateCooldown, power.SecondaryColor
+					item.Id, item.Label, item.Cooldown, item.Color = "Ultimate", string.split(power.UltimateName, " ")[1], power.UltimateCooldown, power.SecondaryColor
 				else
-					item.Id, item.Label, item.Icon, item.Cooldown = "Skill", string.split(power.SkillName, " ")[1], "✴️", power.SkillCooldown
+					item.Id, item.Label, item.Cooldown = "Skill", string.split(power.SkillName, " ")[1], power.SkillCooldown
 				end
+				item.Art = HudArte.skill(item.Id, powerId)
 				list[i] = item
 			end
 			for _, art in ipairs(CrewConfig.Arts) do
 				local move = hero.Moves[art.Id]
-				table.insert(list, { Slot = art.Slot, Key = art.Key, Id = art.Id, Label = move.Label, Icon = move.Icon, Cooldown = art.Cooldown, Color = hero.Color })
+				table.insert(list, { Slot = art.Slot, Key = art.Key, Id = art.Id, Label = move.Label, Art = HudArte.skill(art.Id, nil, heroIndex), Cooldown = art.Cooldown, Color = hero.Color })
 			end
 			lists[id] = list
 		end
@@ -1541,13 +1538,13 @@ do
 				if ready then
 					local look = camera.CFrame.LookVector
 					if item.Id == "Skill" then
-						SkillRequest:FireServer()
+						Net.SkillRequest:FireServer()
 					elseif item.Id == "Ultimate" then
-						UltimateRequest:FireServer(Vector3.new(look.X, 0, look.Z))
+						Net.UltimateRequest:FireServer(Vector3.new(look.X, 0, look.Z))
 					elseif CrewConfig.art(item.Id) then
-						CrewRequest:FireServer(item.Id, look)
+						Net.CrewRequest:FireServer(item.Id, look)
 					else
-						TechniqueRequest:FireServer(item.Id, look)
+						Net.TechniqueRequest:FireServer(item.Id, look)
 					end
 				end
 				moves.bar.pop(item.Id, ready)
@@ -1557,12 +1554,19 @@ do
 	for _, art in ipairs(CrewConfig.Arts) do
 		table.insert(slots, art.Slot)
 	end
-	moves.bar = BarraDeArtes.create(combat, touch, moves.use, {
-		Name = "BarraDePoder", Size = 54, Gap = 11, Anchor = Vector2.new(1, 1), Align = Enum.HorizontalAlignment.Right,
-		Position = UDim2.new(1, -24, 1, if touch then -112 else -28), Slots = slots,
+	moves.bar = BarraDeArtes.create(if touch then combat else hotbar, touch, moves.use, {
+		Name = "BarraDePoder", Size = 56, Gap = if touch then 9 else 12, Anchor = Vector2.new(if touch then 1 else 0.5, 1),
+		Align = if touch then Enum.HorizontalAlignment.Right else Enum.HorizontalAlignment.Center,
+		Position = if touch then UDim2.new(1, -24, 1, -112) else UDim2.new(0.5, 38, 1, 0), Slots = slots,
 	})
 end
 
+local function setEnergy(part: number, color: Color3, text: string)
+	local k = math.clamp(part, 0, 1)
+	energyFill.Size = if touch then UDim2.fromScale(k, 1) else UDim2.fromScale(1, k)
+	energyFill.BackgroundColor3 = color
+	energyText.Text = text
+end
 RunService.RenderStepped:Connect(function()
 	local power = GameConfig.getPower(attr("EquippedPower", GameConfig.DefaultPowerId) :: string)
 	local now = workspace:GetServerTimeNow()
@@ -1577,16 +1581,14 @@ RunService.RenderStepped:Connect(function()
 	local color = power and power.AuraColor or C.orange
 	if attr("Awakened", false) == true then
 		local remain = math.max(0, (attr("AwakenedUntil", 0) :: number) - now)
-		energyFill.Size = UDim2.fromScale(math.clamp(remain / GameConfig.Awakening.Duration, 0, 1), 1)
-		energyFill.BackgroundColor3 = color
-		energyText.Text = string.format("DESPERTO  %ds", math.ceil(remain))
+		setEnergy(remain / GameConfig.Awakening.Duration, color, string.format(if touch then "DESPERTO  %ds" else "%ds", math.ceil(remain)))
 	else
 		local e = attr("Energy", 0) :: number
 		local full = e >= GameConfig.Awakening.MaxEnergy
-		energyFill.Size = UDim2.fromScale(math.clamp(e / GameConfig.Awakening.MaxEnergy, 0, 1), 1)
 		local pulse = full and (0.5 + 0.5 * math.sin(os.clock() * 8)) or 0
-		energyFill.BackgroundColor3 = Color3.fromRGB(255, 200, 60):Lerp(Color3.new(1, 1, 1), pulse * 0.6)
-		energyText.Text = full and "DESPERTAR!  [Q]" or string.format("ENERGIA  %d%%", math.floor(e / GameConfig.Awakening.MaxEnergy * 100))
+		local percent = math.floor(e / GameConfig.Awakening.MaxEnergy * 100)
+		setEnergy(e / GameConfig.Awakening.MaxEnergy, Color3.fromRGB(255, 170, 60):Lerp(Color3.new(1, 1, 1), pulse * 0.6),
+			if touch then (if full then "DESPERTAR!" else "DESPERTAR  " .. percent .. "%") else (if full then "Q" else percent .. "%"))
 	end
 end)
 
@@ -1657,7 +1659,7 @@ local function attackAt(screenPos: Vector2)
 	if target or (hum and hum.Health > 0 and not hum.SeatPart) then -- dirigindo ou navegando não soca o ar
 		lastSent = os.clock()
 		nextSwing = lastSent + 0.12 -- se o servidor recusar, tenta de novo logo; se aceitar, o tempo do golpe manda
-		AttackRequest:FireServer(target)
+		Net.AttackRequest:FireServer(target)
 	end
 end
 
@@ -1701,16 +1703,17 @@ local function useAwaken()
 		pop(awaken, 0.05)
 		return
 	end
-	AwakenRequest:FireServer()
+	Net.AwakenRequest:FireServer()
 	pop(awaken, 0.3)
 end
 
--- corrida: segure Shift, ou toque no brasão da bota para ligar e desligar
+-- corrida: segure Shift, ou toque na bota para ligar e desligar
 local sprintOn = false
 local function sprint(on: boolean)
 	if on ~= sprintOn then
 		sprintOn = on
-		SprintRequest:FireServer(on)
+		bars.running(on)
+		Net.SprintRequest:FireServer(on)
 	end
 end
 bars.sprint.Activated:Connect(function()
@@ -1764,18 +1767,18 @@ end)
 -- BOTÕES
 --------------------------------------------------------------------------------
 trainButton.Activated:Connect(function()
-	TrainRequest:FireServer()
+	Net.TrainRequest:FireServer()
 	pop(trainButton, 0.12)
 	playSound("Train", 0.25)
 end)
 
 autoTrainButton.Activated:Connect(function()
-	SetAutoTrain:FireServer(not attr("AutoTrain", false))
+	Net.SetAutoTrain:FireServer(not attr("AutoTrain", false))
 	pop(autoTrainButton)
 end)
 
 autoFarmButton.Activated:Connect(function()
-	SetAutoFarm:FireServer(not attr("AutoFarm", false))
+	Net.SetAutoFarm:FireServer(not attr("AutoFarm", false))
 	pop(autoFarmButton)
 end)
 
@@ -1791,35 +1794,93 @@ end)
 awaken.Activated:Connect(useAwaken)
 
 rebirthButton.Activated:Connect(function()
-	local res = RequestRebirth:InvokeServer()
+	local res = Net.RequestRebirth:InvokeServer()
 	if type(res) == "table" then
 		notify(tostring(res.message), res.ok and C.rebirth or C.red)
 	end
 end)
 
 HudWindows.register("Menu", function(open: boolean)
-	menuFrame.Visible = open
 	if open then
 		adminButton.Visible = HudWindows.has("ADM")
-		menuScale.Scale = math.clamp(math.min((camera.ViewportSize.X - 230) / MENU_W, (camera.ViewportSize.Y - 60) / MENU_H), 0.45, 1)
 	end
+	Ui.show(menuFrame, open, Ui.fit(562, 404))
 end)
 HudWindows.register("Ilhas", function(open: boolean)
-	islandsPanel.Visible = open
 	if open then
 		refreshIslands()
-		pop(islandsPanel, 0.08)
 	end
+	Ui.show(islandsPanel, open, Ui.fit(480, 286))
 end)
-local closeIslands = islandsPanel:FindFirstChild("Close") :: TextButton?
-for b, name in pairs({ [menuButton :: TextButton] = "Menu", [menuClose] = "Menu", [islandsButton] = "Ilhas", [mapButton] = "Mapa", [boatButton] = "Barcos", [ensureButton("MountButton", "Montarias", C.green, 7, "🐋")] = "Montarias", [ensureButton("StartButton", "Início", C.gold, 12, "🏠")] = "Início", [statsButton] = "Atributos", [graphicsButton] = "Gráficos", [adminButton] = "ADM" }) do
-	b.Activated:Connect(function()
-		HudWindows.toggle(name)
+HudWindows.register("Loja", function(open: boolean)
+	Ui.show(loja.frame, open, Ui.fit(loja.width, loja.height))
+end)
+do
+	local opens: { [string]: { TextButton } } = {
+		Menu = { side.buttons.MenuButton }, Loja = { side.buttons.LojaButton }, Festa = { side.buttons.FestaButton }, ["Clã"] = { side.buttons.ClaButton },
+		Habilidades = { side.buttons.ArvoreButton }, Personagem = { side.buttons.PersonagemButton },
+		Ilhas = { islandsButton, loja.links.Ilhas }, Mapa = { mapButton }, Barcos = { boatButton, loja.links.Barcos },
+		Montarias = { ensureButton("MountButton", "Montarias", C.card, 5, "montaria"), loja.links.Montarias },
+		["Início"] = { ensureButton("StartButton", "Início", C.card, 11, "inicio") }, Atributos = { statsButton }, ["Gráficos"] = { graphicsButton }, ADM = { adminButton },
+	}
+	for name, list in pairs(opens) do
+		for _, b in ipairs(list) do
+			b.Activated:Connect(function()
+				side.drawer(false)
+				HudWindows.toggle(name)
+			end)
+		end
+	end
+	for _, f in ipairs({ menuFrame, islandsPanel, loja.frame }) do
+		local x = f:FindFirstChild("Close")
+		if x and x:IsA("TextButton") then
+			x.Activated:Connect(HudWindows.close)
+		end
+	end
+	UserInputService.InputBegan:Connect(function(input: InputObject, processed: boolean)
+		if not processed and input.KeyCode == Enum.KeyCode.N then
+			HudWindows.toggle("Loja")
+		end
 	end)
+	-- convites de festa e de clã: quem conta são as janelas deles
+	for name, key in pairs({ FestaButton = "ConvitesFesta", ClaButton = "ConvitesCla" }) do
+		local function show()
+			local n = gui:GetAttribute(key)
+			side.badge(name, if type(n) == "number" and n > 0 then tostring(n) else nil)
+		end
+		gui:GetAttributeChangedSignal(key):Connect(show)
+		show()
+	end
 end
-if closeIslands then
-	closeIslands.Activated:Connect(HudWindows.close)
+
+--------------------------------------------------------------------------------
+-- TAMANHO DA TELA: refaz a conta sempre que a janela muda ou o celular gira
+--------------------------------------------------------------------------------
+local function fitScreen()
+	local view = camera.ViewportSize
+	if view.X < 50 or view.Y < 50 then
+		return -- ainda não abriu
+	end
+	local small = math.min(view.X, view.Y) <= 500
+	if touch then
+		local k = math.clamp(math.min(view.Y / 900, view.X / 1450), 0.58, 1)
+		cornersScale.Scale = k
+		corners.Position = UDim2.fromOffset(10, Ui.under())
+		combatScale.Scale = if small then 0.8 else 1
+		combat.Position = UDim2.new(1, if small then -92 else -168, 1, 0)
+		hotbarScale.Scale = if small then 0.8 else 1
+		if drawerButton then
+			drawerButton.Position = UDim2.fromOffset(10 + StatusBars.Width * k + 8, Ui.under() + 2)
+		end
+		bossBar.Size = UDim2.fromOffset(math.min(600, view.X * 0.42), 22)
+	else
+		local k = math.clamp(math.min(view.Y / 860, view.X / 1420), 0.55, 1.2)
+		cornersScale.Scale, hotbarScale.Scale = k, k
+		bossBar.Size = UDim2.fromOffset(math.min(600, view.X * 0.5), 22)
+	end
 end
+camera:GetPropertyChangedSignal("ViewportSize"):Connect(fitScreen)
+fitScreen()
 
 -- Gacha: roleta passando pelos nomes e parando no resultado do servidor
 local spinning = false
@@ -1830,13 +1891,12 @@ spinButton.Activated:Connect(function()
 	spinning = true
 	local result: any = nil
 	task.spawn(function()
-		result = SpinGacha:InvokeServer()
+		result = Net.SpinGacha:InvokeServer()
 	end)
 	local resultLabel = gacha:FindFirstChild("ResultLabel") :: TextLabel
 	local rarityLabel = gacha:FindFirstChild("RarityLabel") :: TextLabel
 	local infoLabel = gacha:FindFirstChild("InfoLabel") :: TextLabel?
-	gacha.Visible = true
-	pop(gacha, 0.1)
+	Ui.show(gacha, true, Ui.fit(420, 170))
 	rarityLabel.Text = ""
 	if infoLabel then
 		infoLabel.Text = ""
@@ -1866,13 +1926,13 @@ spinButton.Activated:Connect(function()
 			shake(0.6, 0.25)
 		end
 	else
-		resultLabel.Text = "—"
+		resultLabel.Text = "Ainda não"
 		resultLabel.TextColor3 = C.muted
 		rarityLabel.Text = type(result) == "table" and tostring(result.message) or "Sem resposta do servidor"
 		rarityLabel.TextColor3 = C.red
 	end
 	task.wait(2.2)
-	gacha.Visible = false
+	Ui.show(gacha, false)
 	spinning = false
 end)
 

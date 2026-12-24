@@ -47,20 +47,8 @@ local function button(parent: Instance, name: string, text: string, color: Color
 end
 
 local CARD, GAP = 226, 12
-local W, H = math.max(2, #MountConfig.Mounts) * (CARD + GAP) - GAP + 52, 392
-local panel = Instance.new("Frame")
-panel.Name = "MountMenu"
-panel.AnchorPoint = Vector2.new(0.5, 0.5)
-panel.Position = UDim2.fromScale(0.5, 0.47)
-panel.Size = UDim2.fromOffset(W, H)
-panel.Visible = false
-Ui.panel(panel, C.green)
-panel.Parent = gui
-local scale = Instance.new("UIScale")
-scale.Parent = panel
-Ui.ribbon(label(panel, "Title", "Montarias", UDim2.new(), UDim2.new(), C.text, 30), 260)
-local closeButton = button(panel, "Close", "X", C.red, UDim2.new(1, -54, 0, 18), UDim2.fromOffset(36, 34), 22)
-closeButton.ZIndex = 6
+local W, H = math.max(2, #MountConfig.Mounts) * (CARD + GAP) - GAP + 52, 358
+local panel, closeButton = Ui.window(gui, "MountMenu", "Montarias", W, H, C.green)
 
 local callButtons: { [TextButton]: MountConfig.Mount } = {}
 local rigs: { [SeaPose.Rig]: MountConfig.Mount } = {}
@@ -73,9 +61,11 @@ local first = (W - (#MountConfig.Mounts * (CARD + GAP) - GAP)) / 2
 for i, mount in ipairs(MountConfig.Mounts) do
 	local card = Instance.new("Frame")
 	card.Name = mount.Id
-	card.Position, card.Size = UDim2.fromOffset(first + (i - 1) * (CARD + GAP), 58), UDim2.fromOffset(CARD, 272)
+	card.Position, card.Size = UDim2.fromOffset(first + (i - 1) * (CARD + GAP), 24), UDim2.fromOffset(CARD, 272)
 	card.BackgroundColor3 = C.card
-	Ui.corner(card, 6)
+	card.BackgroundTransparency = 0.25
+	card.BorderSizePixel = 0
+	Ui.corner(card, 10)
 	Ui.gild(card, 2)
 	card.Parent = panel
 	local view = Instance.new("ViewportFrame")
@@ -114,20 +104,17 @@ for i, mount in ipairs(MountConfig.Mounts) do
 	end)
 	callButtons[callButton] = mount
 end
-button(panel, "Store", "Guardar montaria", C.gray, UDim2.new(0.5, -100, 0, 340), UDim2.fromOffset(200, 36), 21).Activated:Connect(function()
+button(panel, "Store", "Guardar montaria", C.gray, UDim2.new(0.5, -100, 0, 306), UDim2.fromOffset(200, 36), 21).Activated:Connect(function()
 	BoatRequest:FireServer("Store")
 	MountRequest:FireServer("Leave")
 	HudWindows.close()
 end)
 
 HudWindows.register("Montarias", function(open: boolean)
-	panel.Visible = open
+	Ui.show(panel, open, Ui.fit(W, H))
 	if not open then
 		return
 	end
-	local camera = workspace.CurrentCamera
-	local size = if camera then camera.ViewportSize else Vector2.new(1280, 720)
-	scale.Scale = math.clamp(math.min(size.X / (W + 40), size.Y / (H + 80)), 0.45, 1)
 	for _, load in ipairs(loaders) do
 		task.spawn(load)
 	end

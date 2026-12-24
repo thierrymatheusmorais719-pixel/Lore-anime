@@ -9,6 +9,17 @@ local windows: { [string]: (boolean) -> () } = {}
 local current: string? = nil
 HudWindows.Lock = nil :: string? -- com um nome aqui, só essa janela abre e fecha (a tela inicial não some por causa de um atalho)
 
+local listeners: { (boolean) -> () } = {}
+-- avisa quando passa a haver (ou deixa de haver) uma janela aberta: os quadrinhos da tela saem da frente dela
+function HudWindows.onChange(fn: (open: boolean) -> ())
+	table.insert(listeners, fn)
+end
+local function tell()
+	for _, fn in ipairs(listeners) do
+		fn(current ~= nil)
+	end
+end
+
 function HudWindows.register(name: string, show: (boolean) -> ())
 	windows[name] = show
 end
@@ -25,6 +36,7 @@ function HudWindows.close()
 	current = nil
 	if name and windows[name] then
 		windows[name](false)
+		tell()
 	end
 end
 
@@ -37,6 +49,7 @@ function HudWindows.toggle(name: string)
 	if not wasOpen and windows[name] then
 		current = name
 		windows[name](true)
+		tell()
 	end
 end
 

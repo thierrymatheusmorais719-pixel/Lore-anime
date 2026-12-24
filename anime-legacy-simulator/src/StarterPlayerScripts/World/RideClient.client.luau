@@ -196,9 +196,9 @@ local leave = Instance.new("TextButton")
 leave.Name = "LeaveMount"
 leave.Text = "Descer"
 leave.AnchorPoint = Vector2.new(0.5, 0)
-leave.Position, leave.Size = UDim2.new(0.5, 0, 0, 96), UDim2.fromOffset(120, 38)
+leave.Position, leave.Size = UDim2.new(0.5, 0, 0, 76), UDim2.fromOffset(120, 38)
 leave.Visible = false
-Ui.button(leave, Ui.C.gray, 7, 21)
+Ui.button(leave, Ui.C.gray, 8, 21)
 leave.Parent = gui
 leave.Activated:Connect(function()
 	MountRequest:FireServer("Leave")

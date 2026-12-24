@@ -59,24 +59,12 @@ end
 --------------------------------------------------------------------------------
 -- JANELA DA CONVERSA
 --------------------------------------------------------------------------------
-local W, H = 560, 372
-local panel = Instance.new("Frame")
-panel.Name = "QuestPanel"
-panel.AnchorPoint = Vector2.new(0.5, 0.5)
-panel.Position = UDim2.fromScale(0.5, 0.5)
-panel.Size = UDim2.fromOffset(W, H)
-panel.Visible = false
-Ui.panel(panel, C.green)
-panel.Parent = gui
-local scale = Instance.new("UIScale")
-scale.Parent = panel
-local title = label(panel, "Title", "", UDim2.new(), UDim2.new(), C.text, 30)
-Ui.ribbon(title, 320)
-local close = button(panel, "Close", "X", C.red, UDim2.new(1, -54, 0, 18), UDim2.fromOffset(36, 34), 22)
-close.ZIndex = 6
-local role = label(panel, "Role", "", UDim2.fromOffset(30, 30), UDim2.fromOffset(440, 22), Color3.fromRGB(255, 226, 140), 21)
+local W, H = 560, 356
+local panel, close = Ui.window(gui, "QuestPanel", "Missão", W, H, C.green)
+local title = panel:FindFirstChild("Title") :: TextLabel
+local role = label(panel, "Role", "", UDim2.fromOffset(30, 14), UDim2.fromOffset(440, 22), Color3.fromRGB(255, 226, 140), 21)
 role.TextXAlignment = LEFT
-local talk = label(panel, "Talk", "", UDim2.fromOffset(30, 54), UDim2.new(1, -60, 0, 48), C.text, 20)
+local talk = label(panel, "Talk", "", UDim2.fromOffset(30, 38), UDim2.new(1, -60, 0, 48), C.text, 20)
 talk.TextXAlignment = LEFT
 talk.TextWrapped = true
 
@@ -85,9 +73,11 @@ local cards: { Card } = {}
 for i = 1, 2 do
 	local f = Instance.new("Frame")
 	f.Name = "Quest" .. i
-	f.Position, f.Size = UDim2.fromOffset(28, 112 + (i - 1) * 120), UDim2.new(1, -56, 0, 108)
+	f.Position, f.Size = UDim2.fromOffset(28, 98 + (i - 1) * 120), UDim2.new(1, -56, 0, 108)
 	f.BackgroundColor3 = C.card
-	Ui.corner(f, 6)
+	f.BackgroundTransparency = 0.25
+	f.BorderSizePixel = 0
+	Ui.corner(f, 10)
 	Ui.gild(f, 2)
 	f.Parent = panel
 	local name = label(f, "QuestName", "", UDim2.fromOffset(16, 8), UDim2.fromOffset(300, 28), Color3.fromRGB(255, 226, 140), 25)
@@ -128,18 +118,15 @@ local function paint()
 			local mine = now ~= nil and now.Id == quest.Id
 			card.name.Text = quest.Name .. (if first then "" else "  ✓")
 			card.goal.Text = if mine then string.format("%s: %d de %d", enemyName(quest), count, quest.Count) else string.format("Derrotar %d × %s", quest.Count, enemyName(quest))
-			card.prize.Text = string.format("¥ %s   ⚡ %s%s", NumberFormat.short(yen * rebirth), NumberFormat.short(ki * rebirth), if first then "   (1ª vez: em dobro)" else "")
+			card.prize.Text = string.format("¥ %s   +   %s de Ki%s", NumberFormat.short(yen * rebirth), NumberFormat.short(ki * rebirth), if first then "   (1ª vez: em dobro)" else "")
 			card.ask.Text = if mine then "Cancelar" elseif now then "Ocupado" else "Aceitar"
 			card.ask.BackgroundColor3 = if mine then C.red elseif now then C.gray else C.green
 		end
 	end
 end
 HudWindows.register("Missoes", function(open: boolean)
-	panel.Visible = open
+	Ui.show(panel, open, Ui.fit(W, H))
 	if open then
-		local camera = workspace.CurrentCamera
-		local view = if camera then camera.ViewportSize else Vector2.new(1280, 720)
-		scale.Scale = math.clamp(math.min(view.X / (W + 40), view.Y / (H + 80)), 0.45, 1)
 		paint()
 	else
 		talking = nil
@@ -218,14 +205,21 @@ end
 local tracker = Instance.new("Frame")
 tracker.Name = "Tracker"
 tracker.AnchorPoint = Vector2.new(1, 0)
-tracker.Position = UDim2.new(1, -18, 0, 150)
+tracker.Position = UDim2.new(1, -18, 0, 74)
 tracker.Size = UDim2.fromOffset(232, 78)
 tracker.BackgroundColor3 = C.panel
-tracker.BackgroundTransparency = 0.18
+tracker.BackgroundTransparency = 0.35
+tracker.BorderSizePixel = 0
 tracker.Visible = false
-Ui.corner(tracker, 6)
+Ui.corner(tracker, 10)
 Ui.gild(tracker, 2)
 tracker.Parent = gui
+if game:GetService("UserInputService").TouchEnabled and workspace.CurrentCamera.ViewportSize.Y < 600 then -- celular: menor, para não tapar a luta
+	local small = Instance.new("UIScale")
+	small.Scale = 0.72
+	small.Parent = tracker
+	tracker.Position = UDim2.new(1, -12, 0, 22)
+end
 local trackName = label(tracker, "QuestName", "", UDim2.fromOffset(12, 6), UDim2.new(1, -24, 0, 22), Color3.fromRGB(255, 226, 140), 20)
 local trackGoal = label(tracker, "Goal", "", UDim2.fromOffset(12, 28), UDim2.new(1, -24, 0, 18), C.text, 17)
 trackName.TextXAlignment, trackGoal.TextXAlignment = LEFT, LEFT
@@ -246,9 +240,10 @@ local function placeName(id: string): string
 	return if island then island.Name elseif isle then isle.Name else "mar aberto"
 end
 local where = ""
+local covered = false
 local function refresh()
 	local quest, count = active()
-	tracker.Visible = quest ~= nil
+	tracker.Visible = quest ~= nil and not covered
 	if quest then
 		trackName.Text = quest.Name
 		trackGoal.Text = string.format("%s  %d/%d%s", enemyName(quest), count, quest.Count, where)
@@ -259,6 +254,10 @@ local function refresh()
 		paint()
 	end
 end
+HudWindows.onChange(function(open: boolean)
+	covered = open
+	refresh()
+end)
 for _, name in ipairs({ "QuestId", "QuestCount", "QuestsDone" }) do
 	player:GetAttributeChangedSignal(name):Connect(refresh)
 end

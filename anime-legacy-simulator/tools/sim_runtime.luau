@@ -657,7 +657,10 @@ do
 		SIM.meshStats.frozen = (SIM.meshStats.frozen or 0) + 1
 		return Enum.CreateContentResult.Success, content
 	end
-	Content = { fromObject = function(o)
+	Font = { new = function(family, weight, style)
+		return { Family = family, Weight = weight, Style = style }
+	end }
+	Content = { none = {}, fromObject = function(o)
 		return { Object = o }
 	end }
 	services_AssetService = asset
@@ -684,6 +687,7 @@ function services.ContextActionService.SetTitle(_, name)
 end
 services.ContextActionService.SetPosition = services.ContextActionService.SetTitle
 services.GuiService.ReducedMotionEnabled = false
+services.GuiService.TopbarInset = { Min = Vector2.new(104, 0), Max = Vector2.new(0, 36), Width = 0, Height = 36 } -- Max.X é posto pelo setupClient
 function services.StarterGui.SetCoreGuiEnabled(_, kind, on)
 	SIM.coreGui = SIM.coreGui or {}
 	SIM.coreGui[kind.Name] = on

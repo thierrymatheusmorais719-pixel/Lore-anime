@@ -36,6 +36,7 @@ export type PlayerData = {
 	XP: number,
 	Stats: { [string]: number }, -- pontos gastos em cada atributo (LevelConfig.Stats)
 	Mounts: { [string]: boolean }, -- montarias compradas (MountConfig)
+	Clan: string, -- Id do clã ("" = nenhum); quem confere se ainda é membro é o ClanService
 	Options: { [string]: string }, -- escolhas da janela Gráficos (LevelConfig.Options)
 }
 
@@ -125,6 +126,7 @@ local function defaultData(): PlayerData
 		XP = 0,
 		Stats = {},
 		Mounts = {},
+		Clan = "",
 		Options = {},
 	}
 end
@@ -184,6 +186,9 @@ local function reconcile(raw: any): PlayerData
 				d.Mounts[id] = true
 			end
 		end
+	end
+	if type(raw.Clan) == "string" and #raw.Clan <= 40 then
+		d.Clan = raw.Clan
 	end
 	for key, list in pairs(LevelConfig.Options) do
 		local v = if type(raw.Options) == "table" then raw.Options[key] else nil
@@ -245,7 +250,7 @@ local function sync(player: Player)
 		player:SetAttribute("Stat" .. stat.Id, amount)
 	end
 	player:SetAttribute("StatPoints", LevelConfig.points(d.Level) - spent)
-	player:SetAttribute("StaminaMax", GameConfig.Stamina.Max + (d.Stats.Folego or 0) * (LevelConfig.stat("Folego") :: LevelConfig.Stat).Per)
+	player:SetAttribute("StaminaMax", GameConfig.Stamina.Max + LevelConfig.value(LevelConfig.stat("Folego") :: LevelConfig.Stat, d.Stats.Folego or 0))
 	player:SetAttribute("QuestCount", d.QuestCount)
 	player:SetAttribute("QuestId", d.QuestId)
 	local finished = {}
@@ -470,7 +475,7 @@ function DataManager.statDamage(player: Player, physical: boolean): number
 		return 1
 	end
 	local stat = LevelConfig.stat(if physical then "Forca" else "Espirito") :: LevelConfig.Stat
-	return (1 + (d.Level - 1) * LevelConfig.DamagePerLevel) * (1 + (d.Stats[stat.Id] or 0) * stat.Per)
+	return (1 + (d.Level - 1) * LevelConfig.DamagePerLevel) * (1 + LevelConfig.value(stat, d.Stats[stat.Id] or 0))
 end
 
 function DataManager.setOption(player: Player, key: string, value: string)
@@ -525,6 +530,14 @@ function DataManager.buyMount(player: Player, id: string, price: number): boolea
 	d.Mounts[id] = true
 	changed(player)
 	return true
+end
+
+function DataManager.setClan(player: Player, clanId: string)
+	local d = DataManager.get(player)
+	if d and d.Clan ~= clanId then
+		d.Clan = clanId
+		changed(player)
+	end
 end
 
 function DataManager.equipPower(player: Player, powerId: string): boolean

@@ -83,25 +83,7 @@ end
 -- JANELA
 --------------------------------------------------------------------------------
 local W, H = 640, 432
-local panel = Instance.new("Frame")
-panel.Name = "AdminPanel"
-panel.AnchorPoint = Vector2.new(0.5, 0.5)
-panel.Position = UDim2.fromScale(0.5, 0.47)
-panel.Size = UDim2.fromOffset(W, H)
-panel.Visible = false
-Ui.panel(panel)
-panel.Parent = gui
--- em tela pequena (celular) a janela encolhe inteira
-local scale = Instance.new("UIScale")
-scale.Parent = panel
-local function fit()
-	local camera = workspace.CurrentCamera
-	local view = if camera then camera.ViewportSize else Vector2.new(1280, 720)
-	scale.Scale = math.clamp(math.min(view.X / (W + 40), view.Y / (H + 70)), 0.45, 1)
-end
-
-label(panel, "Title", "Menu ADM", 24, 14, 160, 32, 30, rgb(255, 226, 140))
-local closeButton = button(panel, "Close", "X", RED, W - 60, 14, 36, 34)
+local panel, closeButton = Ui.window(gui, "AdminPanel", "ADM", W, H)
 local status = label(panel, "Status", "As mudanças ficam salvas no jogador.", 20, H - 38, W - 40, 24, 17, MUTED)
 
 local targetId = player.UserId
@@ -120,12 +102,12 @@ local function step(by: number)
 	targetId = list[(at - 1 + by) % #list + 1].UserId
 	showTarget()
 end
-button(panel, "Previous", "<", GRAY, 208, 12, 34, 34).Activated:Connect(function()
+button(panel, "Previous", "<", GRAY, 156, 12, 34, 34).Activated:Connect(function()
 	step(-1)
 end)
-targetText = label(panel, "Target", "", 250, 14, 270, 30, 20, rgb(255, 226, 120))
+targetText = label(panel, "Target", "", 200, 14, 370, 30, 20, rgb(255, 226, 120))
 targetText.TextXAlignment = Enum.TextXAlignment.Center
-button(panel, "Next", ">", GRAY, 528, 12, 34, 34).Activated:Connect(function()
+button(panel, "Next", ">", GRAY, 586, 12, 34, 34).Activated:Connect(function()
 	step(1)
 end)
 showTarget()
@@ -341,10 +323,9 @@ end)
 
 HudWindows.register("ADM", function(open: boolean)
 	if open then
-		fit()
 		showTarget()
 	end
-	panel.Visible = open
+	Ui.show(panel, open, Ui.fit(W, H))
 end)
 local function toggle()
 	HudWindows.toggle("ADM")

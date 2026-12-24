@@ -135,6 +135,8 @@ function SIM.setupClient(p, vw, vh)
 	cam.ViewportSize = Vector2.new(vw or 1600, vh or 900)
 	cam.FieldOfView = 70 -- padrão do Roblox
 	workspace.CurrentCamera = cam
+	local bar = if (vh or 900) < 500 then 48 else 58
+	game:GetService("GuiService").TopbarInset = { Min = Vector2.new(if bar == 48 then 96 else 116, 0), Max = Vector2.new((vw or 1600) - 12, bar), Width = (vw or 1600) - 128, Height = bar }
 	SIM.classMethods.Camera = SIM.classMethods.Camera or {}
 	SIM.classMethods.Camera.WorldToViewportPoint = function(self, point)
 		local q = self.CFrame:PointToObjectSpace(point)

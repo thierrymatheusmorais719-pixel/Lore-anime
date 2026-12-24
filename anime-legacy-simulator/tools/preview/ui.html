@@ -24,9 +24,10 @@ const qs = new URLSearchParams(location.search);
 const scene = qs.get('scene') || 'hud';
 const bg = qs.get('bg');
 const FONTS = {
+  Oswald: ["'Oswald'", 600],
   FredokaOne: ["'Fredoka One'", 400], GothamBold: ["'Montserrat'", 700], GothamBlack: ["'Montserrat'", 900],
   Bangers: ["'Bangers'", 400], Fondamento: ["'Fondamento'", 400], Merriweather: ["'Merriweather'", 700],
-  GothamMedium: ["'Montserrat'", 700], Gotham: ["'Montserrat'", 700], PatrickHand: ["'Patrick Hand'", 400],
+  GothamMedium: ["'Montserrat'", 500], Gotham: ["'Montserrat'", 700], PatrickHand: ["'Patrick Hand'", 400],
   SourceSansBold: ["'Montserrat'", 700], Cartoon: ["'Fredoka One'", 400], Arcade: ["'Fredoka One'", 400],
 };
 const EMOJI = ", 'Noto Color Emoji', sans-serif";
@@ -107,7 +108,7 @@ async function main() {
     stage.appendChild(back);
   }
   // carrega as fontes ANTES de medir o texto (senão o TextScaled é calculado com a fonte reserva)
-  await Promise.all(["28px 'Fredoka One'", "700 20px Montserrat", "900 20px Montserrat", "28px Fondamento", "28px Bangers", "700 20px Merriweather"].map(f => document.fonts.load(f)));
+  await Promise.all(["28px 'Fredoka One'", "600 28px Oswald", "500 20px Montserrat", "700 20px Montserrat", "900 20px Montserrat", "28px Fondamento", "28px Bangers", "700 20px Merriweather"].map(f => document.fonts.load(f)));
   await document.fonts.ready;
   let z = 1;
   const loads = [];
@@ -142,6 +143,7 @@ async function main() {
     const d = document.createElement('div');
     d.className = 'g';
     Object.assign(d.style, { left: it.x + 'px', top: it.y + 'px', width: it.w + 'px', height: it.h + 'px', borderRadius: rad + 'px', zIndex: z, transform: rot, clipPath: clipFor(it, it.x, it.y, it.w, it.h) });
+    if (it.sh && it.bgT < 1) d.style.boxShadow = `0 ${it.sh.y}px ${it.sh.b}px rgba(0,0,0,${1 - it.sh.t})`;
     const isText = it.tx !== undefined;
     if (it.bgT < 1) {
       d.style.background = it.gr ? gradCss(it.gr, it.bg, 1 - it.bgT) : rgb(it.bg, 1 - it.bgT);
@@ -160,7 +162,7 @@ async function main() {
         const k = c.getContext('2d'), im = k.createImageData(p.w, p.h);
         for (let i = 0; i < p.w * p.h * 4; i++) im.data[i] = parseInt(p.px.substr(i * 2, 2), 16) * (i % 4 < 3 ? it.ic[i % 4] / 255 : 1);
         k.putImageData(im, 0, 0);
-        Object.assign(c.style, { width: '100%', height: '100%', display: 'block', opacity: 1 - (it.it || 0) });
+        Object.assign(c.style, { width: '100%', height: '100%', display: 'block', opacity: 1 - (it.it || 0), objectFit: it.fit ? 'contain' : 'fill' });
         d.appendChild(c);
       }));
     }

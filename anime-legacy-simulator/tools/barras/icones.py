@@ -1,5 +1,4 @@
-"""Ícones originais das artes e dos golpes do Colosso (BarraDeArtes). Uso: python tools/barras/icones.py [foto.png]
-Cada desenho é feito por conta, em ouro claro sobre um disco escuro da cor da arte; nenhuma imagem de fora."""
+"""Traços originais (caneta e formas) dos golpes do Colosso e das artes. Quem usa: tools/hud/desenhar.py."""
 import base64, math, pathlib, sys
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
@@ -83,29 +82,3 @@ def supremo(p):
 
 ICONS = [("Muralha", muralha, (74, 60, 190)), ("Mare", mare, (110, 48, 170)), ("Queda", queda, (150, 66, 36)), ("Espelho", espelho, (36, 92, 170)), ("Sombras", sombras, (50, 40, 110)), ("Olhar", olhar, (126, 40, 150)), ("Dreno", dreno, (40, 100, 150)),
          ("CorteColossal", colossal, (46, 76, 180)), ("ImpactoTerrestre", terra, (130, 86, 40)), ("CorteHorizontal", horizontal, (30, 110, 160)), ("CorteVertical", vertical, (80, 64, 180)), ("Investida", investida, (160, 100, 30)), ("GolpeSupremo", supremo, (150, 116, 40))]
-
-
-def draw(fn, color):
-    p = Pen(); fn(p); mark = np.asarray(p.im, float) / 255; y, x = np.mgrid[0:R, 0:R] / R * 2 - 1; r = np.hypot(x, y); c = np.array(color, float)
-    base = (c * .28 + c * .75 * np.clip(1 - np.hypot(x + .25, y + .35) / 1.5, 0, 1)[..., None]); soft = lambda im, k: np.asarray(im.filter(ImageFilter.GaussianBlur(k * K)), float) / 255
-    base = base * (1 - .6 * soft(p.im.transform(p.im.size, Image.AFFINE, (1, 0, 0, 0, 1, -2 * K)), 1.4))[..., None]; g = soft(p.im, 4)[..., None]; base = base + (c * 1.5 + 40 - base) * g * .55
-    tone = np.array(LIGHT) + (np.array(GOLD) - np.array(LIGHT)) * np.clip((y + .5) / 1.1, 0, 1)[..., None]; rgb = base * (1 - mark[..., None]) + tone * mark[..., None]
-    rim = np.clip(1 - np.abs(r - .93) / .05, 0, 1)[..., None]; rgb = rgb * (1 - rim) + np.array((222, 174, 84)) * (1.1 - .45 * (y[..., None] + 1) / 2) * rim
-    im = Image.fromarray(np.dstack([rgb.clip(0, 255), (r < .985) * 255.]).astype(np.uint8), "RGBA"); a = np.asarray(im.resize((N, N), Image.LANCZOS)).copy(); a[a[..., 3] < 6] = 0; return a
-
-
-def main():
-    sheet = np.concatenate([draw(f, c) for _, f, c in ICONS], 0); flat = sheet.reshape(-1, 4).astype(float); rng = np.random.default_rng(3)
-    pal, _ = kmeans2(flat, flat[rng.choice(len(flat), 255, False)], iter=12, minit="matrix", missing="warn"); pal = np.vstack([np.nan_to_num(pal), [0, 0, 0, 0]]).round().clip(0, 255).astype(np.uint8)
-    idx = cKDTree(pal.astype(float)).query(flat)[1].astype(np.uint8); data = np.array([N, N * len(ICONS), len(pal)], "<u2").tobytes() + pal.tobytes() + idx.tobytes()
-    out = ROOT / "src/ReplicatedStorage/Modules/BarArt/IconesArtes.luau"; names = ", ".join('"%s"' % n for n, *_ in ICONS)
-    out.write_text("--!strict\n-- IconesArtes (ModuleScript) — ReplicatedStorage > Modules > BarArt\n-- Desenhos originais (%dx%d cada, um embaixo do outro), gerados por tools/barras/icones.py. Não edite à mão: quem lê é o BarraDeArtes.\n\nreturn { Size = %d, Names = { %s }, Data = \"%s\" }\n" % (N, N, N, names, base64.b64encode(data).decode()))
-    print(len(ICONS), "ícones", round(out.stat().st_size / 1024), "KB")
-    if len(sys.argv) > 1:
-        im = pal[idx].reshape(-1, N, N, 4); big = Image.new("RGBA", (7 * 160, 320), (40, 44, 52, 255))
-        for i, a in enumerate(im): t = Image.fromarray(a, "RGBA").resize((144, 144), Image.LANCZOS); big.alpha_composite(t, (i % 7 * 160 + 8, i // 7 * 160 + 8))
-        big.save(sys.argv[1])
-
-
-if __name__ == "__main__":
-    main()

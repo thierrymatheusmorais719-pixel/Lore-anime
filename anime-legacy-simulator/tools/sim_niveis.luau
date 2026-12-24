@@ -84,9 +84,10 @@ for _, s in ipairs(GAME.client) do
 end
 SIM.frames(60)
 local hud = pg.MainHUD
-check(hud.LevelButton.Text == "Nv 4", "a tela mostra o nível", hud.LevelButton.Text)
-hud.LevelButton.Activated:Fire()
-check(hud.StatsWindow.Visible, "o toque no nível abre a janela Atributos")
+local chip = hud:FindFirstChild("LevelButton", true)
+check(chip.Text == "Nível 4", "a tela mostra o nível", chip.Text)
+hud:FindFirstChild("StatsButton", true).Activated:Fire()
+check(hud.StatsWindow.Visible, "Menu > Atributos abre a janela")
 DM.addXp(q, LevelConfig.need(4))
 SIM.frames(10)
 hud.StatsWindow.Espirito.Plus10.Activated:Fire()

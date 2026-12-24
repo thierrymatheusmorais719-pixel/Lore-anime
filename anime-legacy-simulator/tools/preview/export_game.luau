@@ -79,7 +79,7 @@ local GUI_CLASSES = { Frame = true, TextLabel = true, TextButton = true, TextBox
 local INSET = 36 -- barra superior do Roblox (IgnoreGuiInset = false)
 
 local function num(x)
-	return string.format("%.1f", x)
+	return (string.format("%.3f", x):gsub("0+$", ""):gsub("%.$", ""))
 end
 local function col(c)
 	if not c then
@@ -197,6 +197,10 @@ local function emit(obj, r)
 		table.insert(parts, string.format('"st":{"c":%s,"th":%s,"t":%s,"mode":"%s","g":%s}', col(stroke.Color or Color3.new(0, 0, 0)), num((stroke.Thickness or 1) * scaleK),
 			num(stroke.Transparency or 0), stroke.ApplyStrokeMode and stroke.ApplyStrokeMode.Name or "Contextual", gradJson(tg)))
 	end
+	local shade = child(obj, "UIShadow")
+	if shade then
+		table.insert(parts, string.format('"sh":{"b":%s,"y":%s,"t":%s}', num(udim(shade.BlurRadius, math.min(r.w, r.h)) * scaleK), num(shade.Offset and shade.Offset.Y.Offset * scaleK or 0), num(shade.Transparency or 0)))
+	end
 	local ink = obj:FindFirstChild("Ink")
 	if ink and ink.ClassName == "UIStroke" then -- segunda moldura, por fora da primeira
 		table.insert(parts, string.format('"ink":{"c":%s,"th":%s,"off":%s}', col(ink.Color), num(ink.Thickness * scaleK), num(ink.BorderOffset.Offset * scaleK)))
@@ -212,7 +216,7 @@ local function emit(obj, r)
 			text = obj.PlaceholderText or ""
 		end
 		if text ~= "" then
-			local fnt = obj.Font and obj.Font.Name or "GothamBold"
+			local fnt = if obj.FontFace then "Oswald" elseif obj.Font then obj.Font.Name else "GothamBold"
 			local xa = obj.TextXAlignment and obj.TextXAlignment.Name or "Center"
 			local ya = obj.TextYAlignment and obj.TextYAlignment.Name or "Center"
 			local tpad = child(obj, "UIPadding") -- a margem do botão também vale para o texto
@@ -230,7 +234,7 @@ local function emit(obj, r)
 			end
 		end
 	end
-	if cls == "ImageLabel" and obj.ImageContent and obj.ImageContent.Object then -- imagem desenhada pelo jogo: guarda uma vez e repete o número
+	if (cls == "ImageLabel" or cls == "ImageButton") and obj.ImageContent and obj.ImageContent.Object then -- imagem desenhada pelo jogo: guarda uma vez e repete o número
 		local image = obj.ImageContent.Object
 		if not pictures[image] then
 			pictureCount += 1
@@ -241,7 +245,7 @@ local function emit(obj, r)
 			end
 			print(string.format('UISCENE imagem%d {"w":%d,"h":%d,"px":"%s"}', pictureCount, image.Size.X, image.Size.Y, table.concat(hex)))
 		end
-		table.insert(parts, string.format('"im":%d,"ic":%s,"it":%s', pictures[image], col(obj.ImageColor3 or Color3.new(1, 1, 1)), num(obj.ImageTransparency or 0)))
+		table.insert(parts, string.format('"im":%d,"ic":%s,"it":%s,"fit":true', pictures[image], col(obj.ImageColor3 or Color3.new(1, 1, 1)), num(obj.ImageTransparency or 0)))
 	end
 	if cls == "ViewportFrame" and obj:GetAttribute("Species") then
 		table.insert(parts, '"sp":' .. jstr(obj:GetAttribute("Species")))
@@ -712,7 +716,7 @@ snapshot("gacha")
 frames(200)
 
 -- 3) painel de ilhas aberto
-pg.MainHUD.MenuButton.Activated:Fire()
+pg.MainHUD:FindFirstChild("MenuButton", true).Activated:Fire()
 frames(20)
 snapshot("menu")
 pg.MainHUD:FindFirstChild("IslandsButton", true).Activated:Fire()

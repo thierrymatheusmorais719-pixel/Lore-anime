@@ -302,6 +302,7 @@ do
 	end)
 	menu.Color2.Activated:Fire()
 	menu.Navio.Call.Activated:Fire()
+	SIM.frames(12)
 	conn:Disconnect()
 	check(sent and sent[1] == "Summon" and sent[2] == "Navio" and sent[3] == 2 and not menu.Visible, "Chamar manda o barco e a cor escolhidos")
 end
@@ -320,6 +321,7 @@ do -- janela Montarias
 		sent = { ... }
 	end)
 	menu.MontariaBaleia.Call.Activated:Fire()
+	SIM.frames(12)
 	conn:Disconnect()
 	check(sent and sent[1] == "Summon" and sent[2] == "MontariaBaleia" and not menu.Visible, "Chamar pede a baleia ao servidor")
 end

@@ -25,7 +25,7 @@ local function refreshHealth(player: Player)
 		return
 	end
 	local stat = LevelConfig.stat("Vitalidade") :: LevelConfig.Stat
-	local top = BASE_HEALTH + (data.Stats.Vitalidade or 0) * stat.Per
+	local top = BASE_HEALTH + LevelConfig.value(stat, data.Stats.Vitalidade or 0)
 	if hum.MaxHealth ~= top then
 		local gain = top - hum.MaxHealth
 		hum.MaxHealth = top

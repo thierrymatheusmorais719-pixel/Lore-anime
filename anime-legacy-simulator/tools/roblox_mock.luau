@@ -356,6 +356,7 @@ end })
 -- Instance -------------------------------------------------------------------
 local PART_CLASSES = { Part = true, WedgePart = true, CornerWedgePart = true, MeshPart = true, SpawnLocation = true, Seat = true, VehicleSeat = true }
 local IS = {
+	GuiObject = { Frame = true, TextLabel = true, TextButton = true, TextBox = true, ImageLabel = true, ImageButton = true, ScrollingFrame = true, ViewportFrame = true, CanvasGroup = true, VideoFrame = true },
 	GuiButton = { TextButton = true, ImageButton = true },
 	LuaSourceContainer = { Script = true, LocalScript = true, ModuleScript = true },
 	BasePart = PART_CLASSES,

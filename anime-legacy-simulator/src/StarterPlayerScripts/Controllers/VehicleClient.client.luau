@@ -23,7 +23,7 @@ gui.Enabled = false
 gui.Parent = player:WaitForChild("PlayerGui")
 local panel = Instance.new("Frame")
 panel.AnchorPoint = Vector2.new(0.5, 1)
-panel.Position = UDim2.new(0.5, 0, 1, -124) -- acima dos botões
+panel.Position = UDim2.new(0.5, 0, 1, -170) -- acima da barra de artes
 panel.Size = UDim2.fromOffset(250, 74)
 Ui.panel(panel, Ui.C.blue)
 panel.Parent = gui
