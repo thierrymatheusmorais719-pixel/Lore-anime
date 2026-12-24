@@ -15,7 +15,11 @@ function BoatFactory.build(cfg: BoatConfig.Boat, waterline: CFrame, paint: Color
 	boat.Name = "Boat"
 	boat:SetAttribute("VehicleId", cfg.Id)
 	boat:SetAttribute("Paint", paint)
-	boat:SetAttribute("SkinHeight", cfg.Float)
+	if cfg.Creature then
+		boat:SetAttribute("Creature", cfg.Creature) -- quem desenha é o MountClient
+	else
+		boat:SetAttribute("SkinHeight", cfg.Float)
+	end
 	local base = waterline * CF(0, cfg.Float, 0)
 	local down = V(0, cfg.Float, 0) -- as medidas da ficha partem da linha d'água
 	local L, W = cfg.Length, cfg.Width
@@ -56,11 +60,13 @@ function BoatFactory.build(cfg: BoatConfig.Boat, waterline: CFrame, paint: Color
 			box(b.Name, b.Size, CF(b.At - down), if b.Dark then DARK else WOOD, M.WoodPlanks, true)
 		end
 	end
-	-- só para quem não tem o modelo 3D: convés, bico, mastro e vela simples
-	box("Deck", V(W * 0.86, 0.4, L * 0.84), CF(0, cfg.Hull.Y / 2 - 0.1, 0.4), WOOD, M.WoodPlanks, false)
-	box("Beak", V(W * 0.5, 3, W * 0.48), CF(0, 0.7, -L * 0.46) * CFrame.Angles(0, math.rad(45), 0), paint, M.Wood, false)
-	box("Pole", V(0.7, L * 0.8, 0.7), CF(0, L * 0.4, -1.5), DARK, M.Wood, false)
-	box("Sail", V(L * 0.48, L * 0.46, 0.2), CF(0, L * 0.5, -2.4), SAIL, M.Fabric, false)
+	if not cfg.Creature then
+		-- só para quem não tem o modelo 3D: convés, bico, mastro e vela simples
+		box("Deck", V(W * 0.86, 0.4, L * 0.84), CF(0, cfg.Hull.Y / 2 - 0.1, 0.4), WOOD, M.WoodPlanks, false)
+		box("Beak", V(W * 0.5, 3, W * 0.48), CF(0, 0.7, -L * 0.46) * CFrame.Angles(0, math.rad(45), 0), paint, M.Wood, false)
+		box("Pole", V(0.7, L * 0.8, 0.7), CF(0, L * 0.4, -1.5), DARK, M.Wood, false)
+		box("Sail", V(L * 0.48, L * 0.46, 0.2), CF(0, L * 0.5, -2.4), SAIL, M.Fabric, false)
+	end
 
 	for i, spot in ipairs(cfg.Seats) do
 		local seat = (if i == 1 then Instance.new("VehicleSeat") else Instance.new("Seat")) :: any
@@ -71,6 +77,9 @@ function BoatFactory.build(cfg: BoatConfig.Boat, waterline: CFrame, paint: Color
 			seat.MaxSpeed, seat.Torque, seat.TurnSpeed = 0, 0, 0 -- quem move o barco é o BoatClient
 		end
 		local prompt = Instance.new("ProximityPrompt")
+		if cfg.Creature then
+			seat.Transparency = 1 -- a sela é a do modelo
+		end
 		prompt.ActionText = spot.Action or (if i == 1 then "Pilotar" else "Ir de carona")
 		prompt.ObjectText = cfg.Name
 		prompt.KeyboardKeyCode = Enum.KeyCode.T

@@ -23,6 +23,9 @@ export type Boat = {
 	Hull: Vector3, -- caixa principal (flutua e bate nas pedras)
 	Seats: { Spot }, -- o primeiro é o de quem pilota; medidos a partir da linha d'água
 	Blocks: { Block },
+	Creature: string?, -- montaria viva: espécie desenhada pelo MountClient em vez de um casco
+	Size: number?, -- tamanho da espécie
+	Leap: { Height: number, Time: number, Every: number, MinSpeed: number }?, -- salto para fora da água
 }
 
 local V, T, G = Vector3.new, Enum.KeyCode.T, Enum.KeyCode.G
@@ -59,11 +62,25 @@ local BoatConfig = {
 				{ Name = "Mast", Size = V(1.1, 24, 1.1), At = V(0, 21, 15.4), Dark = true },
 			} },
 	} :: { Boat },
+	-- montarias do mar: usam a mesma física e as mesmas conferências dos barcos (BoatService), mas quem aparece é um bicho vivo.
+	-- A altura dos bancos vem da sela (tools/fauna/selas.py) vezes o Size.
+	Mounts = {
+		{ Id = "MontariaBaleia", Name = "Baleia-jubarte", Key = T, About = "Gigante mansa: leva dois, corre e salta para fora da água.", Length = 58, Width = 13, MaxSpeed = 95, TurboSpeed = 160, ReverseSpeed = 14, Acceleration = 34, TurnRate = 0.9, Lean = 0.2, Rock = 0.5,
+			Float = -1, Hull = V(8, 7, 40), Creature = "Baleia", Size = 1.1, Leap = { Height = 25, Time = 2.3, Every = 7, MinSpeed = 45 },
+			Seats = { { At = V(0, 4.15, -5.7), Action = "Montar" }, { At = V(0, 3.5, 0.9) } }, Blocks = {} },
+	} :: { Boat },
+	LeapKey = Enum.KeyCode.E, -- salto da montaria
 }
 
 local byId: { [string]: Boat } = {}
-for _, boat in ipairs(BoatConfig.Boats) do
-	byId[boat.Id] = boat
+for _, list in ipairs({ BoatConfig.Boats, BoatConfig.Mounts }) do
+	for _, boat in ipairs(list) do
+		byId[boat.Id] = boat
+	end
+end
+
+function BoatConfig.find(id: any): Boat?
+	return byId[id]
 end
 
 -- ficha de um barco (pelo Id ou pelo modelo que está no mundo)

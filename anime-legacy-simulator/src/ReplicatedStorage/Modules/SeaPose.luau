@@ -8,6 +8,8 @@ local Modules = script.Parent
 local SeaMesh = require(Modules:WaitForChild("SeaMesh"))
 local SeaLifeConfig = require(Modules:WaitForChild("SeaLifeConfig"))
 
+local MountConfig = require(Modules:WaitForChild("MountConfig"))
+
 local SeaPose = {}
 local Kraken = SeaLifeConfig.Kraken
 local A, rad, sin, cos = CFrame.Angles, math.rad, math.sin, math.cos
@@ -33,6 +35,8 @@ export type Rig = {
 	Seed: number,
 	Arms: { { cf: CFrame, first: number } }?, -- primeira peça de cada braço
 	Steps: { CFrame }?, -- distância até a próxima junta
+	Hold: number?, -- peça que fica firme (a da sela); o resto do corpo ondula em volta dela
+	HoldRest: CFrame?, -- onde ela fica com o bicho parado
 	Bite: number, -- 0 = boca quase fechada, 1 = escancarada (tubarão)
 }
 
@@ -47,6 +51,15 @@ function SeaPose.flush()
 		table.clear(moveParts)
 		table.clear(moveFrames)
 	end
+end
+
+-- para miniaturas: em vez de mover no mundo, põe cada peça no lugar na hora
+function SeaPose.settle()
+	for i, part in ipairs(moveParts) do
+		part.CFrame = moveFrames[i]
+	end
+	table.clear(moveParts)
+	table.clear(moveFrames)
 end
 
 local OCTOPUS = { Arms = 8, Segments = 14, Length = 1.095, Shrink = 0.905, Start = 2.7, Height = 0.3 } -- o último gomo é a ponta (Tip)
@@ -122,6 +135,43 @@ function SeaPose.new(species: string, size: number, parent: Instance): Rig
 		chain(rig, pieces, Kraken.Arms, Kraken.Segments, Kraken.SegmentLength, Kraken.Shrink, Kraken.ArmStart, Kraken.ArmHeight, 9)
 	end
 	folder.Parent = parent
+	return rig
+end
+
+-- prende uma peça de outra malha (sela, rédea) numa peça do corpo. As medidas das duas malhas são as mesmas
+function SeaPose.attach(rig: Rig, species: string, name: string, on: string)
+	local piece = SeaMesh.pieces(species)[name]
+	local at = table.find(rig.Names, on)
+	if not piece or not at then
+		return
+	end
+	local part, offset = SeaMesh.clone(piece, rig.Size, rig.Folder)
+	table.insert(rig.Parts, part)
+	table.insert(rig.Offsets, offset)
+	table.insert(rig.Names, "Gear")
+	table.insert(rig.Links, { parent = at, step = CFrame.identity, kind = "Gear", index = 1, count = 1, side = 0 })
+end
+
+-- deixa uma peça firme no lugar de repouso (quem monta senta nela)
+function SeaPose.hold(rig: Rig, name: string)
+	local at = table.find(rig.Names, name)
+	if at then
+		local rest, i = CFrame.identity, at
+		while i > 0 do
+			rest = rig.Links[i].step * rest
+			i = rig.Links[i].parent
+		end
+		rig.Hold, rig.HoldRest = at, rest
+	end
+end
+
+-- uma montaria inteira: corpo, sela e a peça firme
+function SeaPose.mount(mount: MountConfig.Mount, size: number, parent: Instance): Rig
+	local rig = SeaPose.new(mount.Species, size, parent)
+	for _, gear in ipairs(mount.Gear) do
+		SeaPose.attach(rig, gear.Species, gear.Piece, gear.On)
+	end
+	SeaPose.hold(rig, mount.Hold)
 	return rig
 end
 
@@ -272,7 +322,17 @@ function SeaPose.swim(rig: Rig, cf: CFrame, dt: number, effort: number)
 	for i, link in ipairs(rig.Links) do
 		local frame = (if link.parent > 0 then rig.Frames[link.parent] else body) * link.step * bend(rig, style, link)
 		rig.Frames[i] = frame
-		place(rig.Parts[i], frame * rig.Offsets[i])
+		if not rig.Hold then
+			place(rig.Parts[i], frame * rig.Offsets[i])
+		end
+	end
+	local hold = rig.Hold
+	if hold then -- desloca o corpo todo para a peça da sela ficar exatamente onde quem monta está
+		local fix = cf * (rig.HoldRest :: CFrame) * rig.Frames[hold]:Inverse()
+		for i, frame in ipairs(rig.Frames) do
+			rig.Frames[i] = fix * frame
+			place(rig.Parts[i], fix * frame * rig.Offsets[i])
+		end
 	end
 	octopusArms(rig, body)
 end

@@ -129,7 +129,7 @@ local function film(name, count, options, each, real)
 			end
 		end
 		local moving = {}
-		for _, root in ipairs({ workspace.SeaLife, workspace.KrakenFx, workspace:FindFirstChild("Reef") }) do
+		for _, root in ipairs({ workspace.SeaLife, workspace.KrakenFx, workspace:FindFirstChild("Mounts") or Instance.new("Folder"), workspace:FindFirstChild("Reef") }) do
 			for _, d in ipairs(root:GetDescendants()) do
 				if d:IsA("BasePart") and (d.Transparency or 0) < 1 and (d.Position - target).Magnitude < 400 then
 					if not ids[d] then
@@ -218,6 +218,75 @@ local function visit(kind, name, offset, count, options, ready, face)
 	end)
 end
 local OPEN, UNDER = '"noboat":true,', '"noboat":true,"under":true,'
+if PART == "montaria" then
+	for _, s in ipairs(GAME.client) do
+		if s.Name == "MountClient" then
+			SIM.runScript(s)
+		end
+	end
+	local cfg = BoatConfig.find("MontariaBaleia")
+	local spot = V(far.X, WATER, far.Z)
+	local whale = require(game:GetService("ServerScriptService").World.Boats.BoatFactory).build(cfg, CFrame.new(spot), Color3.new(1, 1, 1))
+	whale.Parent = boats
+	look(spot + V(-40, 20, -30), spot)
+	SIM.frames(120)
+	-- quem monta: um boneco simples sentado na sela (no jogo é o avatar do jogador)
+	local rider = {}
+	local function limb(size, cf, color)
+		local q = Instance.new("Part")
+		q.Name = "Rider"
+		q.Size = size
+		q.Color = color
+		q.Material = Enum.Material.SmoothPlastic
+		q.Parent = workspace.Mounts
+		table.insert(rider, { q, cf })
+	end
+	local SKIN, SHIRT, PANTS, HAIR = Color3.fromRGB(236, 188, 150), Color3.fromRGB(206, 58, 48), Color3.fromRGB(38, 42, 62), Color3.fromRGB(40, 28, 26)
+	limb(V(2, 1.7, 1), CFrame.new(0, 1.2, 0), SHIRT)
+	limb(V(2, 0.4, 1), CFrame.new(0, 0.25, 0), PANTS)
+	limb(V(1.2, 1.2, 1.2), CFrame.new(0, 2.65, 0), SKIN)
+	limb(V(1.36, 0.6, 1.36), CFrame.new(0, 3.12, 0.05), HAIR)
+	limb(V(1.36, 0.7, 0.4), CFrame.new(0, 2.7, 0.55), HAIR)
+	for side = -1, 1, 2 do
+		local hip = CFrame.new(side * 0.55, 0.25, 0) * CFrame.Angles(0, -side * math.rad(24), 0)
+		limb(V(0.95, 0.95, 1.5), hip * CFrame.new(0, 0, -0.75), PANTS)
+		limb(V(0.9, 1.5, 0.9), hip * CFrame.new(0, -0.8, -1.3), PANTS)
+		limb(V(0.95, 0.35, 1.2), hip * CFrame.new(0, -1.6, -1.45), HAIR)
+		limb(V(0.9, 0.9, 1.9), CFrame.new(side * 1.4, 1.35, -0.75) * CFrame.Angles(math.rad(-14), side * math.rad(18), 0), SKIN)
+	end
+	local clock = 0
+	local function pose(height, pitch, bank)
+		clock += 1 / 30
+		local at = spot + V(0, cfg.Float + height, -clock * 60)
+		local flat = Waves.height(at.X, at.Z, workspace:GetServerTimeNow())
+		local cf = CFrame.new(at + V(0, flat, 0)) * CFrame.Angles(pitch, 0, bank)
+		whale.Chassis.CFrame = cf
+		whale.Chassis.Anchored = false
+		whale.Chassis.Position = cf.Position
+		local seat = cf * CFrame.new(cfg.Seats[1].At - V(0, cfg.Float, 0)) * CFrame.new(0, 0.25, 0)
+		for _, r in ipairs(rider) do
+			r[1].CFrame = seat * r[2]
+		end
+		return cf.Position
+	end
+	-- o OceanClient assenta os cascos parados: aqui quem manda é a prévia
+	whale:SetAttribute("Creature", "Baleia")
+	whale.Parent = workspace.Boats
+	local function shot(name, height, pitch, bank, eye, aim)
+		for _ = 1, 40 do
+			local at = pose(height, pitch, bank)
+			look(at + eye, at + aim)
+			SIM.frames(2)
+		end
+		film(name, 2, OPEN, function()
+			local at = pose(height, pitch, bank)
+			return at + eye, at + aim
+		end)
+	end
+	shot("montaria_baleia", 0, 0.03, 0, V(33, 11, -36), V(0, 3, -6))
+	shot("montaria_sela", 0, 0.03, 0, V(14, 12, -18), V(0, 5, -4))
+	shot("montaria_salto", 22, 0.5, 0.1, V(50, -14, -30), V(0, 0, 0))
+end
 if PART == "bichos" then
 	look(far, far + V(1, 0, 0))
 	SIM.frames(120, 0.1)

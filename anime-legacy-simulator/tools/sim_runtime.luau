@@ -632,6 +632,18 @@ local services = {
 	AssetService = services_AssetService,
 }
 services.GuiService = service("GuiService")
+SIM.actions = {} -- ContextActionService: SIM.actions[nome] = { fn, teclas... }
+services.ContextActionService = service("ContextActionService")
+function services.ContextActionService.BindActionAtPriority(_, name, fn, _touch, _priority, ...)
+	SIM.actions[name] = { fn, ... }
+end
+function services.ContextActionService.UnbindAction(_, name)
+	SIM.actions[name] = nil
+end
+function services.ContextActionService.SetTitle(_, name)
+	assert(SIM.actions[name], "SetTitle antes do Bind")
+end
+services.ContextActionService.SetPosition = services.ContextActionService.SetTitle
 services.GuiService.ReducedMotionEnabled = false
 function services.StarterGui.SetCoreGuiEnabled(_, kind, on)
 	SIM.coreGui = SIM.coreGui or {}

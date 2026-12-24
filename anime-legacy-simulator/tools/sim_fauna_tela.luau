@@ -41,7 +41,7 @@ kraken:SetAttribute("Risen", workspace:GetServerTimeNow())
 print("DESENHO NO CLIENTE")
 do
 	for _, s in ipairs(GAME.client) do
-		if s.Name == "SeaLifeClient" or s.Name == "ReefClient" or s.Name == "KrakenClient" or s.Name == "BoatMenu" then
+		if s.Name == "SeaLifeClient" or s.Name == "ReefClient" or s.Name == "KrakenClient" or s.Name == "BoatMenu" or s.Name == "MountMenu" then
 			SIM.runScript(s)
 		end
 	end
@@ -255,6 +255,24 @@ do
 	menu.Navio.Call.Activated:Fire()
 	conn:Disconnect()
 	check(sent and sent[1] == "Summon" and sent[2] == "Navio" and sent[3] == 2 and not menu.Visible, "Chamar manda o barco e a cor escolhidos")
+end
+
+do -- janela Montarias
+	local menu = p.PlayerGui.MountMenuHUD.MountMenu
+	require(RS.Modules.HudWindows).toggle("Montarias")
+	SIM.frames(200)
+	local view = menu.MontariaBaleia.View
+	check(menu.Visible and view:FindFirstChild("Baleia") and view.Baleia:FindFirstChild("Sela"), "a janela Montarias mostra a baleia com sela")
+	local before = view.Baleia.S13.CFrame
+	SIM.frames(20)
+	check((view.Baleia.S13.Position - before.p).Magnitude > 0.05, "a miniatura se mexe")
+	local sent
+	local conn = RS.Remotes.BoatRequest.OnServerEvent:Connect(function(_, ...)
+		sent = { ... }
+	end)
+	menu.MontariaBaleia.Call.Activated:Fire()
+	conn:Disconnect()
+	check(sent and sent[1] == "Summon" and sent[2] == "MontariaBaleia" and not menu.Visible, "Chamar pede a baleia ao servidor")
 end
 
 print(string.format("RESULTADO FAUNA NA TELA: %d OK, %d FALHAS, %d erros de script", ok, bad, #SIM.errors))

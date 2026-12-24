@@ -502,6 +502,73 @@ do
 	SIM.stand(p.Character.Humanoid)
 	SIM.run(BoatConfig.EmptyTime + 2, 0.5)
 end
+-- baleia com sela
+do
+	local MountConfig, SeaWaves = require(RS.Modules.MountConfig), require(RS.Modules.SeaWaves)
+	for _, m in ipairs(MountConfig.Mounts) do
+		check(m.Kind ~= "Mar" or BoatConfig.find(m.Id) and BoatConfig.find(m.Id).Creature == m.Species, m.Name .. ": tem ficha de montaria")
+	end
+	for _, s in ipairs(GAME.client) do
+		if s.Name == "MountClient" then
+			SIM.runScript(s)
+		end
+	end
+	local open = V(300, WATER + 1, 1000)
+	SIM.run(BoatConfig.Cooldown + 1)
+	SIM.teleport(p, open)
+	RS.Remotes.BoatRequest.OnServerEvent:Fire(p, "Summon", "Inexistente")
+	SIM.run(0.2)
+	check(boatOf(p) == nil, "montaria inventada é ignorada")
+	RS.Remotes.BoatRequest.OnServerEvent:Fire(p, "Summon", "MontariaBaleia")
+	SIM.run(0.2)
+	boat = boatOf(p)
+	check(boat and boat:GetAttribute("Creature") == "Baleia" and boat.DriverSeat.Occupant == p.Character.Humanoid, "nadando: a baleia chega e o jogador já está na sela")
+	chassis = boat.Chassis
+	local loose = 0
+	for _, d in ipairs(boat:GetDescendants()) do
+		loose += if d:IsA("BasePart") and (d.Transparency or 0) < 1 then 1 else 0
+	end
+	check(loose == 0, "nenhuma peça do casco aparece", loose)
+	workspace.CurrentCamera.CFrame = CFrame.new(chassis.Position + V(0, 30, 80))
+	boat.DriverSeat.ThrottleFloat = 1
+	sail(200)
+	local body = workspace.Mounts:FindFirstChild("Baleia")
+	check(body and body:FindFirstChild("Sela") and body:FindFirstChild("S13"), "a baleia inteira é desenhada, com a sela")
+	local gap, wave = 0, 0
+	local tail = {}
+	local function seatGap() -- a sela tem de ficar sempre embaixo do banco
+		local sela = body.Sela
+		local at = chassis.CFrame:PointToObjectSpace(sela.Position)
+		seatGap0 = seatGap0 or at
+		gap = math.max(gap, (at - seatGap0).Magnitude)
+		table.insert(tail, chassis.CFrame:PointToObjectSpace(body.S13.Position).Y)
+	end
+	for _ = 1, 120 do
+		sail(1)
+		seatGap()
+	end
+	table.sort(tail)
+	check(gap < 0.6, "a sela não sai de baixo de quem monta", gap)
+	check(tail[#tail] - tail[1] > 1.5, "a cauda bate para cima e para baixo", tail[#tail] - tail[1])
+	check(math.abs((chassis.AssemblyLinearVelocity * FLAT).Magnitude - BoatConfig.get(boat).MaxSpeed) < 4, "nada na velocidade da ficha")
+	local act = SIM.actions.MountLeap
+	check(act and act[2] == BoatConfig.LeapKey, "montado: E (ou o botão do celular) salta")
+	act[1]("MountLeap", Enum.UserInputState.Begin)
+	local _, top = sail(140)
+	check(top > 18 and top < 34, "salta para fora da água", top)
+	act[1]("MountLeap", Enum.UserInputState.Begin)
+	local _, again = sail(60)
+	check(again < 6, "não salta de novo antes da recarga", again)
+	check(not chassis.Anchored, "o servidor aceita o salto")
+	SIM.stand(p.Character.Humanoid)
+	SIM.frames(3)
+	check(SIM.actions.MountLeap == nil and chassis.Anchored, "ao descer, o botão some e a baleia espera parada")
+	RS.Remotes.BoatRequest.OnServerEvent:Fire(p, "Store")
+	SIM.run(BoatConfig.Cooldown + 1)
+	RS.Remotes.BoatRequest.OnServerEvent:Fire(p, "Store")
+	SIM.frames(5)
+	check(boatOf(p) == nil and workspace.Mounts:FindFirstChild("Baleia") == nil, "guardar some com o corpo também")
+end
 -- elevador de luz
 local pads = {}
 for _, d in ipairs(sea.Jardins:GetDescendants()) do

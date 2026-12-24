@@ -1755,7 +1755,7 @@ HudWindows.register("Ilhas", function(open: boolean)
 	end
 end)
 local closeIslands = islandsPanel:FindFirstChild("Close") :: TextButton?
-for b, name in pairs({ [menuButton :: TextButton] = "Menu", [menuClose] = "Menu", [islandsButton] = "Ilhas", [mapButton] = "Mapa", [boatButton] = "Barcos", [statsButton] = "Atributos", [graphicsButton] = "Gráficos", [adminButton] = "ADM" }) do
+for b, name in pairs({ [menuButton :: TextButton] = "Menu", [menuClose] = "Menu", [islandsButton] = "Ilhas", [mapButton] = "Mapa", [boatButton] = "Barcos", [ensureButton("MountButton", "Montarias", C.green, 7, "🐋")] = "Montarias", [statsButton] = "Atributos", [graphicsButton] = "Gráficos", [adminButton] = "ADM" }) do
 	b.Activated:Connect(function()
 		HudWindows.toggle(name)
 	end)

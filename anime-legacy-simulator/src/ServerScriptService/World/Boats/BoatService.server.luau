@@ -83,7 +83,7 @@ local function sit(boat: Boat, seat: any, player: Player)
 		return
 	end
 	if seat == boat.driver and player ~= boat.owner then
-		DataManager.notify(player, "Este barco é de " .. boat.owner.DisplayName .. ". Chame o seu no barqueiro.", RED)
+		DataManager.notify(player, if boat.cfg.Creature then "Esta montaria é de " .. boat.owner.DisplayName .. ". Chame a sua com H." else "Este barco é de " .. boat.owner.DisplayName .. ". Chame o seu no barqueiro.", RED)
 		return
 	end
 	seat:Sit(humanoid)
@@ -140,7 +140,7 @@ local function putAway(player: Player): boolean
 	local old = boats[player]
 	if old then
 		if occupied(old) then
-			DataManager.notify(player, "Tem gente no seu barco agora.", RED)
+			DataManager.notify(player, if old.cfg.Creature then "Tem gente na sua montaria agora." else "Tem gente no seu barco agora.", RED)
 			return false
 		end
 		remove(old)
@@ -149,6 +149,7 @@ local function putAway(player: Player): boolean
 end
 
 local CONTROLS = " W/S anda, A/D vira, Shift corre, M abre o mapa."
+local RIDE = " W/S nada, A/D vira, Shift corre, E salta."
 local BLUE = Color3.fromRGB(140, 220, 255)
 local function defaultColor(player: Player): Color3
 	return BoatConfig.Colors[player.UserId % #BoatConfig.Colors + 1]
@@ -233,21 +234,21 @@ local function summon(player: Player, cfg: BoatConfig.Boat, color: Color3)
 		end
 	end
 	local swimming = at.Y < SeaConfig.Water + 6
-	if best and not swimming and toBerth(player, best, cfg, color) then
+	if best and not swimming and not cfg.Creature and toBerth(player, best, cfg, color) then
 		DataManager.notify(player, cfg.Name .. " está no cais, a " .. math.floor(bestDist) .. " passos." .. CONTROLS, BLUE)
 		return
 	end
 	-- 2) direto na água
 	local spot, out = openWater(at, cfg)
 	if not spot or not out or at.Y > SeaConfig.Water + 80 then
-		DataManager.notify(player, "Chegue mais perto do mar ou de um cais para chamar o barco.", RED)
+		DataManager.notify(player, if cfg.Creature then "Chegue mais perto do mar para chamar a montaria." else "Chegue mais perto do mar ou de um cais para chamar o barco.", RED)
 		return
 	end
 	local boat = launch(player, cfg, spot, out, color)
 	if swimming then -- já sobe no leme
 		boat.driver:Sit(humanoid)
 	end
-	DataManager.notify(player, cfg.Name .. " chegou!" .. CONTROLS, BLUE)
+	DataManager.notify(player, cfg.Name .. " chegou!" .. (if cfg.Creature then RIDE else CONTROLS), BLUE)
 end
 
 local BoatRequest = DataManager.remote("BoatRequest", "RemoteEvent") :: RemoteEvent
@@ -262,15 +263,14 @@ BoatRequest.OnServerEvent:Connect(function(player: Player, action: any, id: any,
 	if action == "Store" then
 		lastCall[player] = now
 		if boats[player] and putAway(player) then
-			DataManager.notify(player, "Barco guardado.", BLUE)
+			DataManager.notify(player, "Guardado.", BLUE)
 		end
 	elseif action == "Summon" and type(id) == "string" then
-		for _, cfg in ipairs(BoatConfig.Boats) do
-			if cfg.Id == id then
-				lastCall[player] = now
-				player:SetAttribute("BoatReadyAt", workspace:GetServerTimeNow() + BoatConfig.Cooldown)
-				summon(player, cfg, if type(color) == "number" and BoatConfig.Colors[color] then BoatConfig.Colors[color] else defaultColor(player))
-			end
+		local cfg = BoatConfig.find(id)
+		if cfg then
+			lastCall[player] = now
+			player:SetAttribute("BoatReadyAt", workspace:GetServerTimeNow() + BoatConfig.Cooldown)
+			summon(player, cfg, if type(color) == "number" and BoatConfig.Colors[color] then BoatConfig.Colors[color] else defaultColor(player))
 		end
 	end
 end)

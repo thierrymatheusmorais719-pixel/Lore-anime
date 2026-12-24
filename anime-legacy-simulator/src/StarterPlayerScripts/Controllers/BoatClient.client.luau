@@ -1,7 +1,8 @@
 --!strict
 -- BoatClient (LocalScript) — StarterPlayer > StarterPlayerScripts > Controllers > BoatClient
--- Pilotagem do barco: W/S anda e dá ré, A/D vira, Shift corre, Espaço levanta. No celular usa o controle do Roblox.
+-- Pilotagem do barco: W/S anda e dá ré, A/D vira, Shift corre, Espaço levanta. Montaria do mar: E salta. No celular usa o controle do Roblox.
 
+local ContextActionService = game:GetService("ContextActionService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -40,12 +41,22 @@ local function text(name: string, y: number, h: number, color: Color3): TextLabe
 end
 local speedText = text("Speed", 6, 38, Color3.new(1, 1, 1))
 local hintText = text("Hint", 48, 18, Color3.fromRGB(150, 220, 255))
-hintText.Text = "Shift: correr   M: mapa   Espaço: levantar"
 
-type Sailing = { cfg: BoatConfig.Boat, chassis: BasePart, seat: VehicleSeat, push: LinearVelocity, steer: AlignOrientation, yaw: number, speed: number, lean: number }
+type Sailing = { cfg: BoatConfig.Boat, chassis: BasePart, seat: VehicleSeat, push: LinearVelocity, steer: AlignOrientation, yaw: number, speed: number, lean: number, leap: number?, rested: number } -- leap = segundos desde o começo do salto
 local sailing: Sailing? = nil
 local push = Vector3.zero
 local AHEAD = 1 / 30 -- segundos: olha a onda logo à frente
+
+-- salto da montaria: uma parábola; a altura e a inclinação são contadas quadro a quadro no Stepped
+local function leap(_: string, state: Enum.UserInputState): Enum.ContextActionResult
+	local s = sailing
+	local rule = s and s.cfg.Leap
+	if s and rule and state == Enum.UserInputState.Begin and not s.leap and os.clock() >= s.rested and s.speed >= rule.MinSpeed then
+		s.leap = 0
+		s.rested = os.clock() + rule.Every
+	end
+	return Enum.ContextActionResult.Sink
+end
 
 local function refresh()
 	local char = player.Character
@@ -54,13 +65,23 @@ local function refresh()
 	if sailing and sailing.seat == seat then
 		return
 	end
+	if sailing and sailing.cfg.Leap then
+		ContextActionService:UnbindAction("MountLeap")
+	end
 	sailing = nil
 	local boat = seat and seat.Parent
 	local chassis = boat and boat:FindFirstChild("Chassis")
 	local push, steer = chassis and chassis:FindFirstChild("Push"), chassis and chassis:FindFirstChild("Steer")
 	if seat and seat:IsA("VehicleSeat") and chassis and chassis:IsA("BasePart") and push and push:IsA("LinearVelocity") and steer and steer:IsA("AlignOrientation") then
 		local look = chassis.CFrame.LookVector
-		sailing = { cfg = BoatConfig.get(boat), chassis = chassis, seat = seat, push = push, steer = steer, yaw = math.atan2(-look.X, -look.Z), speed = 0, lean = 0 }
+		sailing = { cfg = BoatConfig.get(boat), chassis = chassis, seat = seat, push = push, steer = steer, yaw = math.atan2(-look.X, -look.Z), speed = 0, lean = 0, leap = nil, rested = 0 }
+		local cfg = BoatConfig.get(boat)
+		hintText.Text = if cfg.Leap then "Shift: correr   E: saltar   Espaço: descer" else "Shift: correr   M: mapa   Espaço: levantar"
+		if cfg.Leap then -- no celular aparece um botão, só enquanto está montado
+			ContextActionService:BindActionAtPriority("MountLeap", leap, true, 3000, BoatConfig.LeapKey)
+			ContextActionService:SetTitle("MountLeap", "Saltar")
+			ContextActionService:SetPosition("MountLeap", UDim2.new(1, -170, 1, -150))
+		end
 	end
 	gui.Enabled = sailing ~= nil
 end
@@ -108,6 +129,16 @@ RunService.Stepped:Connect(function(now: number, dt: number)
 		rise = (ahead - h) / AHEAD -- velocidade com que a água sobe ali: o barco sobe junto, sem atraso
 		pitch += bow
 		roll += side
+	end
+	local rule = s.cfg.Leap
+	if s.leap and rule then
+		local t = s.leap + dt
+		s.leap = if t < rule.Time then t else nil
+		local k = math.min(t / rule.Time, 1)
+		height = height * (1 - math.sin(k * math.pi)) + 4 * rule.Height * k * (1 - k)
+		rise = 4 * rule.Height * (1 - 2 * k) / rule.Time
+		pitch = pitch * 0.2 + 0.72 * math.cos(k * math.pi)
+		roll *= 0.2
 	end
 	s.steer.CFrame = heading * CFrame.Angles(pitch, 0, 0) * CFrame.Angles(0, 0, roll - s.lean * cfg.Lean)
 	local lift = math.clamp((SeaConfig.Water + cfg.Float + height - p.Y) * 8 + rise, -80, 80)
