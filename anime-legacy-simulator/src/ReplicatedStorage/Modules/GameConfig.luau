@@ -38,15 +38,16 @@ export type Power = {
 	Techniques: { Technique }?, -- golpes extras, cada um com a sua tecla
 }
 
--- Artes da Guerra Índigo (regras em ServerScriptService.ArtesGuerra, desenho em Modules.VfxArtes). O que muda em cada campo:
+-- Artes da Madaro Utchira (regras em ServerScriptService.ArtesGuerra, desenho em Modules.VfxArtes). O que muda em cada campo:
 --   Wall   parede que avança: Radius = metade da largura, Range = até onde vai, Speed = studs por segundo
 --   Wave   onda em leque: Radius = alcance, Range = abertura em graus; quem é pego queima por Duration, a cada TickInterval
 --   Twin   dois meteoros: Speed = segundos de queda, TickInterval = do primeiro impacto ao segundo
 --   Counter   Duration = tempo de guarda; bloqueou, a onda sai com o dano dobrado
 --   Shades   Range = quantas sombras, Speed = segundos entre golpes, TickInterval = do bote ao dano
 --   Gaze   Range = distância do alvo, Duration = tempo preso, Speed = fração desse tempo que vale para bosses
+--   Eye   olhos que ligam e desligam: DamageMultiplier = quanto o dano deste poder cresce
 --   Drain   Range = máximo de alvos, a cada TickInterval; tudo que bate em você também vira energia
-export type ArtKind = "Wall" | "Wave" | "Twin" | "Counter" | "Shades" | "Gaze" | "Drain"
+export type ArtKind = "Wall" | "Wave" | "Twin" | "Counter" | "Shades" | "Gaze" | "Drain" | "Eye"
 -- Golpes do Colosso (só com ele em campo; o clique continua sendo a sequência de cortes). Charge = segundos até bater:
 --   Arc      leque: Range = alcance, Width = abertura em graus
 --   Round    círculo de raio Width, Range studs à frente
@@ -70,6 +71,7 @@ export type Technique = {
 	Range: number, -- Repel: alcance da esfera
 	Speed: number, -- Repel: studs por segundo; Titan: segundos entre um corte e outro
 	Charge: number, -- segundos até disparar (Domain: tempo do sinal de mão)
+	Signs: number?, -- Repel com sinais de mão: segundos da sequência, já contados dentro de Fall
 	Fall: number?, -- Repel com cena de câmera: segundos do pedido até a batida (sem isto, Charge + distância / Speed)
 	Sign: string?, -- Domain: sinal de mão, "Cruzados" ou "Selo" (ver HandSign)
 	Push: number, -- Repel e Titan: studs que os inimigos são jogados
@@ -255,7 +257,7 @@ GameConfig.Powers = {
 		Chance = 0.2,
 		KiMultiplier = 15.0,
 		AuraColor = Color3.fromRGB(70, 170, 255),
-		SkillName = "Atração Azul",
+		SkillName = "Azul",
 		SkillCooldown = 5,
 		SkillDamageMultiplier = 14,
 		SkillRadius = 28,
@@ -269,75 +271,78 @@ GameConfig.Powers = {
 		Pull = { Ahead = 15, Time = 0.8 },
 		Projectile = { Charge = 2.8, Speed = 80, Hold = true },
 		Techniques = {
-			{ Id = "Repulsao", Name = "Repulsão Vermelha", Label = "Repulsão", Key = Enum.KeyCode.X, Kind = "Repel", Color = Color3.fromRGB(230, 45, 60), Cooldown = 7,
+			{ Id = "Repulsao", Name = "Vermelho", Label = "Vermelho", Key = Enum.KeyCode.X, Kind = "Repel", Color = Color3.fromRGB(230, 45, 60), Cooldown = 7,
 				DamageMultiplier = 18, Radius = 15, Range = 55, Speed = 110, Charge = 0.4, Push = 24, Duration = 0, TickInterval = 0 },
-			{ Id = "Dominio", Name = "Domínio: Cosmos Sem Fim", Label = "Domínio", Key = Enum.KeyCode.G, Kind = "Domain", Color = Color3.fromRGB(110, 50, 200), Cooldown = 60,
+			{ Id = "Dominio", Name = "Expansão de Domínio: Vazio Infindo", Label = "Domínio", Key = Enum.KeyCode.G, Kind = "Domain", Color = Color3.fromRGB(110, 50, 200), Cooldown = 60,
 				DamageMultiplier = 4, Radius = 46, Range = 0, Speed = 0, Charge = 1.25, Sign = "Cruzados", Push = 0, Duration = 8, TickInterval = 0.5 },
 		} :: { Technique },
 	},
 	{
 		Id = "CeifaLunar",
-		Name = "Ceifa Lunar",
+		Name = "Rei das Maldições",
 		Rarity = "Secreto",
 		Chance = 0.2,
 		KiMultiplier = 16.0,
 		AuraColor = Color3.fromRGB(215, 14, 30),
-		SkillName = "Meia-Lua Tripla",
+		SkillName = "Desmantelar",
 		SkillCooldown = 4,
 		SkillDamageMultiplier = 15,
 		SkillRadius = 24,
 		SecondaryColor = Color3.fromRGB(255, 120, 90),
-		UltimateName = "Eclipse Crescente",
+		UltimateName = "Corte",
 		UltimateCooldown = 22,
 		UltimateDamageMultiplier = 42,
 		UltimateLength = 100,
 		UltimateWidth = 12,
 		Projectile = { Charge = 0.9, Speed = 130 },
 		Techniques = {
-			{ Id = "Lanterna", Name = "Lanterna Cadente", Label = "Lanterna", Key = Enum.KeyCode.X, Kind = "Repel", Color = Color3.fromRGB(225, 120, 30), Cooldown = 8,
+			{ Id = "Lanterna", Name = "Fuga", Label = "Fuga", Key = Enum.KeyCode.X, Kind = "Repel", Color = Color3.fromRGB(225, 120, 30), Cooldown = 8,
 				DamageMultiplier = 20, Radius = 17, Range = 50, Speed = 60, Charge = 0.35, Push = 12, Duration = 0, TickInterval = 0 },
-			{ Id = "Colheita", Name = "Domínio: Campo da Colheita", Label = "Domínio", Key = Enum.KeyCode.G, Kind = "Domain", Color = Color3.fromRGB(130, 10, 22), Cooldown = 60,
+			{ Id = "Colheita", Name = "Expansão de Domínio: Santuário Malevolente", Label = "Santuário", Key = Enum.KeyCode.G, Kind = "Domain", Color = Color3.fromRGB(130, 10, 22), Cooldown = 60,
 				DamageMultiplier = 4, Radius = 46, Range = 0, Speed = 0, Charge = 1.25, Sign = "Selo", Push = 0, Duration = 8, TickInterval = 0.5 },
 		} :: { Technique },
 	},
 	{
 		Id = "GuerraIndigo",
-		Name = "Guerra Índigo",
+		Name = "Madaro Utchira",
 		Rarity = "Secreto",
 		Chance = 0.2,
 		KiMultiplier = 17.0,
 		AuraColor = Color3.fromRGB(62, 104, 246),
-		SkillName = "Mar de Chamas",
+		SkillName = "Katon: Mar de Fogo",
 		SkillCooldown = 5,
 		SkillDamageMultiplier = 16,
 		SkillRadius = 30,
 		SecondaryColor = Color3.fromRGB(255, 120, 40),
-		UltimateName = "Corte do Horizonte",
+		UltimateName = "Lâmina do Sussanô",
 		UltimateCooldown = 22,
 		UltimateDamageMultiplier = 44,
 		UltimateLength = 130,
 		UltimateWidth = 18,
 		Projectile = { Charge = 1.3, Speed = 170, Hold = true },
 		Techniques = {
-			{ Id = "Estrela", Name = "Meteoro Celestial", Label = "Meteoro", Key = Enum.KeyCode.X, Kind = "Repel", Color = Color3.fromRGB(235, 90, 30), Cooldown = 16,
-				DamageMultiplier = 30, Radius = 38, Range = 90, Speed = 90, Charge = 1.5, Fall = 4.6, Push = 26, Duration = 0, TickInterval = 0 },
-			{ Id = "Colosso", Name = "Colosso Índigo", Label = "Colosso", Key = Enum.KeyCode.G, Kind = "Titan", Color = Color3.fromRGB(62, 104, 246), Cooldown = 90, -- clique = corte de espada
+			{ Id = "Estrela", Name = "Tengai Shinsen", Label = "Meteoro", Key = Enum.KeyCode.X, Kind = "Repel", Color = Color3.fromRGB(235, 90, 30), Cooldown = 16,
+				DamageMultiplier = 30, Radius = 38, Range = 90, Speed = 90, Charge = 1.5, Signs = 1.9, Fall = 6.5, Push = 26, Duration = 0, TickInterval = 0 },
+			{ Id = "Colosso", Name = "Sussanô Perfeito", Label = "Sussanô", Key = Enum.KeyCode.G, Kind = "Titan", Color = Color3.fromRGB(62, 104, 246), Cooldown = 90, -- clique = corte de espada
 				DamageMultiplier = 13, Radius = 48, Range = 0, Speed = 1.05, Charge = 1.25, Sign = "Selo", Push = 9, Duration = 40, TickInterval = 0.55 },
 			-- artes: teclas 1 a 7 (barra pequena no pé da tela)
-			{ Id = "Muralha", Name = "Muralha de Chamas", Label = "Muralha", Key = Enum.KeyCode.One, Kind = "Wall", Color = Color3.fromRGB(240, 92, 24), Cooldown = 12,
+			{ Id = "Muralha", Name = "Katon: Gouka Mekyaku", Label = "Mekyaku", Key = Enum.KeyCode.One, Kind = "Wall", Color = Color3.fromRGB(240, 92, 24), Cooldown = 12,
 				DamageMultiplier = 18, Radius = 26, Range = 95, Speed = 42, Charge = 0.7, Push = 14, Duration = 0, TickInterval = 0 },
-			{ Id = "Mare", Name = "Maré de Fogo", Label = "Maré", Key = Enum.KeyCode.Two, Kind = "Wave", Color = Color3.fromRGB(214, 52, 20), Cooldown = 18,
+			{ Id = "Mare", Name = "Katon: Gouka Meshitsu", Label = "Meshitsu", Key = Enum.KeyCode.Two, Kind = "Wave", Color = Color3.fromRGB(214, 52, 20), Cooldown = 18,
 				DamageMultiplier = 20, Radius = 70, Range = 140, Speed = 75, Charge = 0.9, Push = 8, Duration = 3, TickInterval = 0.5 },
-			{ Id = "Queda", Name = "Céus Gêmeos", Label = "2 Meteoros", Key = Enum.KeyCode.Three, Kind = "Twin", Color = Color3.fromRGB(168, 70, 40), Cooldown = 45,
+			{ Id = "Queda", Name = "Tengai Shinsen: Gêmeos", Label = "Gêmeos", Key = Enum.KeyCode.Three, Kind = "Twin", Color = Color3.fromRGB(168, 70, 40), Cooldown = 45,
 				DamageMultiplier = 40, Radius = 46, Range = 95, Speed = 2, Charge = 1.2, Sign = "Selo", Push = 30, Duration = 0, TickInterval = 1.5 },
-			{ Id = "Espelho", Name = "Espelho de Guerra", Label = "Rebater", Key = Enum.KeyCode.Four, Kind = "Counter", Color = Color3.fromRGB(70, 150, 240), Cooldown = 14,
+			{ Id = "Espelho", Name = "Utchira Gaeshi", Label = "Gaeshi", Key = Enum.KeyCode.Four, Kind = "Counter", Color = Color3.fromRGB(70, 150, 240), Cooldown = 14,
 				DamageMultiplier = 11, Radius = 30, Range = 0, Speed = 0, Charge = 0, Push = 26, Duration = 1.4, TickInterval = 0 },
-			{ Id = "Sombras", Name = "Sombras do Além", Label = "Sombras", Key = Enum.KeyCode.Five, Kind = "Shades", Color = Color3.fromRGB(66, 58, 140), Cooldown = 40,
+			{ Id = "Sombras", Name = "Limbo: Hengokku", Label = "Limbo", Key = Enum.KeyCode.Five, Kind = "Shades", Color = Color3.fromRGB(66, 58, 140), Cooldown = 40,
 				DamageMultiplier = 5, Radius = 46, Range = 4, Speed = 0.35, Charge = 0.8, Sign = "Selo", Push = 3, Duration = 10, TickInterval = 0.22 },
-			{ Id = "Olhar", Name = "Olhar da Ilusão", Label = "Ilusão", Key = Enum.KeyCode.Six, Kind = "Gaze", Color = Color3.fromRGB(200, 24, 44), Cooldown = 26,
+			{ Id = "Olhar", Name = "Tsukiyomi Infindo", Label = "Tsukiyomi", Key = Enum.KeyCode.Six, Kind = "Gaze", Color = Color3.fromRGB(200, 24, 44), Cooldown = 26,
 				DamageMultiplier = 26, Radius = 14, Range = 60, Speed = 0.5, Charge = 0.7, Push = 0, Duration = 4, TickInterval = 0 },
-			{ Id = "Dreno", Name = "Dreno de Ki", Label = "Absorver", Key = Enum.KeyCode.Seven, Kind = "Drain", Color = Color3.fromRGB(96, 120, 250), Cooldown = 24,
+			{ Id = "Dreno", Name = "Caminho Pretta", Label = "Pretta", Key = Enum.KeyCode.Seven, Kind = "Drain", Color = Color3.fromRGB(96, 120, 250), Cooldown = 24,
 				DamageMultiplier = 2.5, Radius = 28, Range = 6, Speed = 0, Charge = 0.4, Push = 0, Duration = 3, TickInterval = 0.3 },
+			-- liga e desliga os olhos: enquanto acesos, todo dano deste poder é DamageMultiplier vezes maior
+			{ Id = "OlhoEterno", Name = "Mangekiyou Sharingam", Label = "Olhos", Key = Enum.KeyCode.Y, Kind = "Eye", Color = Color3.fromRGB(214, 20, 30), Cooldown = 2,
+				DamageMultiplier = 1.15, Radius = 0, Range = 0, Speed = 0, Charge = 0, Push = 0, Duration = 0, TickInterval = 0 },
 		} :: { Technique },
 	},
 } :: { Power }
@@ -351,7 +356,7 @@ end
 GameConfig.DefaultPowerId = "AuraIniciante"
 
 -- Só dentro do Roblox Studio: quem entra no teste já recebe este poder. No jogo publicado não faz nada.
--- "GuerraIndigo" tem o Colosso Índigo (tecla G). Troque por "CeifaLunar" ou "InfinitoCeleste" para testar os outros poderes especiais, ou deixe "" para testar como um jogador novo.
+-- "GuerraIndigo" tem o Sussanô Perfeito (tecla G). Troque por "CeifaLunar" ou "InfinitoCeleste" para testar os outros poderes especiais, ou deixe "" para testar como um jogador novo.
 GameConfig.StudioTestPower = "GuerraIndigo"
 
 --------------------------------------------------------------------------------
@@ -1015,7 +1020,7 @@ GameConfig.Arsenal = {
 	{ Id = "ImpactoTerrestre", Name = "Impacto Terrestre", Label = "Terra", Key = Enum.KeyCode.Two, Shape = "Round", Color = Color3.fromRGB(214, 160, 90), Cooldown = 14, DamageMultiplier = 30, Range = 16, Width = 52, Speed = 0, Charge = 1.15, Push = 24 },
 	{ Id = "CorteHorizontal", Name = "Corte Horizontal", Label = "Horizontal", Key = Enum.KeyCode.Three, Shape = "Lane", Color = Color3.fromRGB(110, 200, 255), Cooldown = 11, DamageMultiplier = 22, Range = 140, Width = 27, Speed = 95, Charge = 0.9, Push = 14 },
 	{ Id = "CorteVertical", Name = "Corte Vertical", Label = "Vertical", Key = Enum.KeyCode.Four, Shape = "Lane", Color = Color3.fromRGB(150, 130, 255), Cooldown = 11, DamageMultiplier = 34, Range = 120, Width = 10, Speed = 190, Charge = 1.05, Push = 10 },
-	{ Id = "Investida", Name = "Investida do Colosso", Label = "Investida", Key = Enum.KeyCode.Five, Shape = "Dash", Color = Color3.fromRGB(255, 190, 90), Cooldown = 13, DamageMultiplier = 26, Range = 60, Width = 17, Speed = 100, Charge = 0.65, Push = 20 },
+	{ Id = "Investida", Name = "Investida do Sussanô", Label = "Investida", Key = Enum.KeyCode.Five, Shape = "Dash", Color = Color3.fromRGB(255, 190, 90), Cooldown = 13, DamageMultiplier = 26, Range = 60, Width = 17, Speed = 100, Charge = 0.65, Push = 20 },
 	{ Id = "GolpeSupremo", Name = "Golpe Supremo", Label = "Supremo", Key = Enum.KeyCode.Six, Shape = "Supreme", Color = Color3.fromRGB(255, 214, 120), Cooldown = 60, DamageMultiplier = 70, Range = 26, Width = 80, Speed = 0, Charge = 4, Push = 34 },
 } :: { TitanArt }
 
@@ -1096,7 +1101,7 @@ function GameConfig.validate(): { string }
 			table.insert(problems, "Poder " .. p.Id .. " com golpe final inválido")
 		end
 		for _, t in ipairs(p.Techniques or {}) do
-			if t.Cooldown <= 0 or t.Radius <= 0 or (t.Kind == "Repel" and t.Speed <= 0) or ((t.Kind == "Wall" or t.Kind == "Wave" or t.Kind == "Twin" or t.Kind == "Shades") and t.Speed <= 0)
+			if t.Cooldown <= 0 or (t.Radius <= 0 and t.Kind ~= "Eye") or (t.Kind == "Repel" and t.Speed <= 0) or ((t.Kind == "Wall" or t.Kind == "Wave" or t.Kind == "Twin" or t.Kind == "Shades") and t.Speed <= 0)
 				or ((t.Kind == "Counter" or t.Kind == "Gaze") and t.Duration <= 0)
 				or ((t.Kind == "Domain" or t.Kind == "Titan" or t.Kind == "Wave" or t.Kind == "Shades" or t.Kind == "Drain") and (t.Duration <= 0 or t.TickInterval <= 0)) then
 				table.insert(problems, "Poder " .. p.Id .. " com técnica inválida: " .. t.Id)

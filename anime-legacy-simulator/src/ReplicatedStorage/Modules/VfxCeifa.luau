@@ -1,13 +1,14 @@
 --!strict
 -- VfxCeifa (ModuleScript) — ReplicatedStorage > Modules > VfxCeifa
--- Efeitos do poder Ceifa Lunar (roda só no cliente):
---   skill   Meia-Lua Tripla: três luas crescentes giram em volta de você e abrem o chão
---   repel   Lanterna Cadente: uma lanterna de papel acesa sobe em arco, cai e solta uma florada de fogo
---   merge   Eclipse Crescente: uma lua cheia vira crescente gigante e atravessa tudo
---   domain  Domínio: Campo da Colheita: juncos vermelhos, névoa, brasas e uma lua de sangue enorme que ceifa em ondas
+-- Efeitos do poder Rei das Maldições (Id CeifaLunar) (roda só no cliente):
+--   skill   Desmantelar: três cortes em arco giram em volta de você e abrem o chão
+--   repel   Fuga: flecha de fogo que é puxada, voa reta e explode
+--   merge   Corte: uma lua cheia vira crescente gigante e atravessa tudo
+--   domain  Expansão de Domínio: Santuário Malevolente: juncos vermelhos, névoa, brasas e uma lua de sangue enorme que ceifa em ondas
 
 local Vfx = require(script.Parent:WaitForChild("Vfx"))
 local VfxInfinito = require(script.Parent:WaitForChild("VfxInfinito"))
+local VfxExplosao = require(script.Parent:WaitForChild("VfxExplosao"))
 local kit = Vfx.kit
 local TEX = kit.TEX
 
@@ -19,7 +20,6 @@ local PALE = Color3.fromRGB(255, 205, 185)
 local SOOT, SMOKE = Color3.fromRGB(14, 8, 10), Color3.fromRGB(70, 56, 56)
 local AMBER, HONEY = Color3.fromRGB(255, 88, 18), Color3.fromRGB(255, 190, 85)
 local NIGHT = Color3.fromRGB(20, 3, 7)
-local WOOD = Color3.fromRGB(62, 40, 34)
 local DUST = Color3.fromRGB(190, 180, 170)
 
 --------------------------------------------------------------------------------
@@ -133,9 +133,9 @@ function VfxCeifa.skill(pos: Vector3, radius: number)
 end
 
 --------------------------------------------------------------------------------
--- LANTERNA CADENTE (X)
+-- FUGA (X)
 --------------------------------------------------------------------------------
--- `path` = direção x distância até onde a lanterna cai
+-- `path` = direção x distância até onde a flecha chega
 function VfxCeifa.repel(origin: Vector3, path: Vector3, radius: number, charge: number, speed: number)
 	if not kit.visible(origin) or path.Magnitude < 0.1 then
 		return
@@ -145,23 +145,24 @@ function VfxCeifa.repel(origin: Vector3, path: Vector3, radius: number, charge: 
 	local ground = hit + kit.GROUND
 	local travel = path.Magnitude / speed
 	local life = charge + travel + 0.05
-	local rise = 7 + path.Magnitude * 0.16
-	-- lanterna: papel aceso, duas tampas de madeira, aros e um pingente
+	local rise = 1 + path.Magnitude * 0.03
+	-- a flecha: haste em brasa, ponta em quatro lâminas e penas de fogo atrás (a frente dela é -Z)
 	local pieces: { any } = {
-		{ kit.solid(Enum.PartType.Ball, Enum.Material.Neon, AMBER, Vector3.one * 3.4, CFrame.new(start), life), CFrame.new() },
-		{ kit.solid(Enum.PartType.Cylinder, Enum.Material.Wood, WOOD, Vector3.new(0.5, 2, 2), CFrame.new(start), life), CFrame.new(0, 1.65, 0) * CFrame.Angles(0, 0, math.rad(90)) },
-		{ kit.solid(Enum.PartType.Cylinder, Enum.Material.Wood, WOOD, Vector3.new(0.5, 2, 2), CFrame.new(start), life), CFrame.new(0, -1.65, 0) * CFrame.Angles(0, 0, math.rad(90)) },
-		{ kit.solid(Enum.PartType.Block, Enum.Material.Neon, CRIMSON, Vector3.new(0.25, 1.8, 0.25), CFrame.new(start), life), CFrame.new(0, -2.8, 0) },
+		{ kit.solid(Enum.PartType.Block, Enum.Material.Neon, HONEY, Vector3.new(0.34, 0.34, 9), CFrame.new(start), life), CFrame.new() },
+		{ kit.solid(Enum.PartType.Block, Enum.Material.Neon, AMBER, Vector3.new(0.62, 0.62, 6.4), CFrame.new(start), life), CFrame.new(0, 0, 0.6) * CFrame.Angles(0, 0, math.rad(45)) },
 	}
-	for i = -1, 1 do
-		table.insert(pieces, { kit.solid(Enum.PartType.Cylinder, Enum.Material.Neon, HONEY, Vector3.new(0.16, 3.5 - math.abs(i) * 0.4, 3.5 - math.abs(i) * 0.4), CFrame.new(start), life),
-			CFrame.new(0, i * 0.8, 0) * CFrame.Angles(0, 0, math.rad(90)) })
+	for i = 0, 3 do
+		local spin = CFrame.Angles(0, 0, i * math.pi / 2)
+		table.insert(pieces, { kit.solid(Enum.PartType.Block, Enum.Material.Neon, HONEY, Vector3.new(0.22, 0.5, 2.6), CFrame.new(start), life), spin * CFrame.new(0, 0.42, -4.5) * CFrame.Angles(math.rad(-20), 0, 0) })
+		table.insert(pieces, { kit.solid(Enum.PartType.Block, Enum.Material.Neon, CRIMSON, Vector3.new(0.14, 1, 2), CFrame.new(start), life), spin * CFrame.new(0, 0.6, 3.9) * CFrame.Angles(math.rad(24), 0, 0) })
 	end
 	local host = kit.anchor(CFrame.new(start), life + 0.8)
 	local a = kit.at(host)
 	kit.light(host, AMBER, 30, life)
 	local trail = kit.emitter(a, TEX.energy, AMBER, { Rate = 90, Lifetime = NumberRange.new(0.3, 0.6), Speed = NumberRange.new(1, 5), Size = kit.seq(0, 3.4, 1, 0.4),
 		Transparency = kit.seq(0, 0, 1, 1), Brightness = 4 })
+	local flames = kit.emitter(a, TEX.fireball, WHITE, { Rate = 46, Lifetime = NumberRange.new(0.25, 0.5), Speed = NumberRange.new(0, 3), Size = kit.seq(0, 4.4, 1, 1), RotSpeed = NumberRange.new(-90, 90),
+		Transparency = kit.seq(0, 0.15, 0.6, 0.4, 1, 1), Brightness = 2 })
 	kit.ring(CFrame.new(ground + Vector3.new(0, 0.4, 0)), AMBER, radius, 2, charge + travel, 0.35) -- mostra onde vai cair
 	task.spawn(function()
 		local function place(cf: CFrame)
@@ -171,16 +172,21 @@ function VfxCeifa.repel(origin: Vector3, path: Vector3, radius: number, charge: 
 			end
 		end
 		VfxInfinito.animate(charge, function(t)
-			place(CFrame.new(start + Vector3.new(0, t * 2, 0)) * CFrame.Angles(0, t * 4, 0))
+			-- puxada para trás como num arco, já apontando para o alvo
+			place(CFrame.lookAt(start, hit) * CFrame.new(0, 0, 3.4 * t * (2 - t)) * CFrame.Angles(0, 0, t * 3))
 		end)
-		local from = start + Vector3.new(0, 2, 0)
+		kit.ring(CFrame.lookAt(start, hit) * CFrame.Angles(math.rad(90), 0, 0), HONEY, 1, 7, 0.25, 0.5)
+		local from = start
 		VfxInfinito.animate(travel, function(t)
-			place(CFrame.new(from:Lerp(hit, t) + Vector3.new(0, 4 * t * (1 - t) * rise, 0)) * CFrame.Angles(t * 2, 4 + t * 9, 0))
+			local function spot(k: number): Vector3
+				return from:Lerp(hit, k) + Vector3.new(0, 4 * k * (1 - k) * rise, 0)
+			end
+			place(CFrame.lookAt(spot(t), spot(t + 0.02)) * CFrame.Angles(0, 0, t * 14))
 		end)
 		trail.Enabled = false
+		flames.Enabled = false
+		VfxExplosao.play(ground, radius, 0.85)
 		-- florada: pétalas de fogo que abrem em três voltas
-		kit.flash(hit, AMBER, 8)
-		kit.dome(hit, HONEY, radius * 1.1, 0.5)
 		for ringIndex = 1, 3 do
 			task.delay((ringIndex - 1) * 0.1, function()
 				local count = 5 + ringIndex * 3
@@ -193,15 +199,8 @@ function VfxCeifa.repel(origin: Vector3, path: Vector3, radius: number, charge: 
 				end
 			end)
 		end
-		local ball = kit.at(kit.anchor(CFrame.new(hit), 2))
-		kit.emitter(ball, TEX.fireball, WHITE, { Lifetime = NumberRange.new(0.5, 1.1), Speed = NumberRange.new(12, 48), Drag = 4, Acceleration = Vector3.new(0, 14, 0),
-			Size = kit.seq(0, radius * 0.25, 0.35, radius * 0.6, 1, radius * 0.8), RotSpeed = NumberRange.new(-70, 70), Transparency = kit.seq(0, 0, 0.5, 0.25, 1, 1), Brightness = 2 }):Emit(20)
 		debris(ground, radius * 0.5, 26, 34)
 		sparks(hit, HONEY, 90, radius * 6)
-		task.delay(0.25, function() -- a coluna de fumaça vem depois do fogo
-			smoke(ground + Vector3.new(0, 4, 0), radius * 0.9, 12, 16, 2.4, SOOT)
-			smoke(ground + Vector3.new(0, 9, 0), radius * 0.5, 14, 9, 2.8, SMOKE)
-		end)
 		kit.energy(hit, AMBER, 26, radius * 4, 6, 6)
 		kit.streaks(hit, HONEY, 60, radius * 9, 1)
 		kit.embers(hit, HONEY, 70, 45, 9) -- brasas sobem como vaga-lumes
@@ -212,7 +211,7 @@ function VfxCeifa.repel(origin: Vector3, path: Vector3, radius: number, charge: 
 end
 
 --------------------------------------------------------------------------------
--- ECLIPSE CRESCENTE (R)
+-- CORTE (R)
 --------------------------------------------------------------------------------
 function VfxCeifa.merge(origin: Vector3, dir: Vector3, length: number, width: number, charge: number, speed: number)
 	if not kit.visible(origin) then

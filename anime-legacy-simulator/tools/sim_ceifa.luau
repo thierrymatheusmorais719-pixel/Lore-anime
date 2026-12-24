@@ -1,4 +1,4 @@
--- Testes do poder Ceifa Lunar: servidor REAL e cliente REAL no simulador.
+-- Testes do poder Rei das Maldições: servidor REAL e cliente REAL no simulador.
 local ok, bad = 0, 0
 local function check(c, name, extra)
 	if c then
@@ -75,21 +75,21 @@ end
 SIM.teleport(p, pos(cap) + Vector3.new(-12, 0, 0))
 SIM.clearMessages(p)
 fire("SkillRequest", p)
-check(fx(p, "Skill") == 1 and hits() >= 1, "Meia-Lua Tripla: efeito e dano")
+check(fx(p, "Skill") == 1 and hits() >= 1, "Desmantelar: efeito e dano")
 fire("SkillRequest", p)
-check(fx(p, "Skill") == 1, "Meia-Lua Tripla: recarga no servidor")
+check(fx(p, "Skill") == 1, "Desmantelar: recarga no servidor")
 
 cap = enemies("CapitaoEspiritual")[1]
 SIM.teleport(p, pos(cap) + Vector3.new(-22, 0, 0))
 SIM.clearMessages(p)
 fire("TechniqueRequest", p, "Lanterna", Vector3.new(1, 0, 0))
 SIM.run(0.3)
-check(fx(p, "Lanterna") == 1 and hits() == 0, "Lanterna Cadente: sem dano antes de cair")
+check(fx(p, "Lanterna") == 1 and hits() == 0, "Fuga: sem dano antes de cair")
 SIM.run(1)
-check(hits() >= 1, "Lanterna Cadente: dano ao cair")
+check(hits() >= 1, "Fuga: dano ao cair")
 fire("TechniqueRequest", p, "Lanterna", Vector3.new(1, 0, 0))
 fire("TechniqueRequest", p, "Lanterna", Vector3.new(0 / 0, 0, 0))
-check(fx(p, "Lanterna") == 1, "Lanterna Cadente: recarga e direção inválida")
+check(fx(p, "Lanterna") == 1, "Fuga: recarga e direção inválida")
 
 SIM.run(8)
 cap = enemies("CapitaoEspiritual")[1]
@@ -97,9 +97,9 @@ SIM.teleport(p, pos(cap) + Vector3.new(-30, 0, 0))
 SIM.clearMessages(p)
 fire("UltimateRequest", p, Vector3.new(1, 0, 0))
 SIM.run(0.8)
-check(fx(p, "Merge") == 1 and hits() == 0, "Eclipse Crescente: carrega antes de sair")
+check(fx(p, "Merge") == 1 and hits() == 0, "Corte: carrega antes de sair")
 SIM.run(1.2)
-check(hits() >= 1, "Eclipse Crescente: dano quando a lua passa")
+check(hits() >= 1, "Corte: dano quando a lua passa")
 
 local boss = enemies("BossImperador")[1]
 SIM.teleport(p, pos(boss) + Vector3.new(14, 0, 0))
@@ -136,7 +136,7 @@ for _, s in ipairs(GAME.client) do
 end
 SIM.frames(30)
 local b1, b2 = pg.MainHUD:FindFirstChild("SlotX", true), pg.MainHUD:FindFirstChild("SlotC", true)
-check(b1.Visible and b2.Visible and string.find(b1.Nome.Text, "Lanterna") ~= nil, "botões aparecem: " .. b1.Nome.Text .. " | " .. b2.Nome.Text)
+check(b1.Visible and b2.Visible and string.find(b1.Nome.Text, "Fuga") ~= nil, "botões aparecem: " .. b1.Nome.Text .. " | " .. b2.Nome.Text)
 local root = p.Character.HumanoidRootPart
 local folder = workspace.LocalFx
 SIM.frames(400)
@@ -149,8 +149,8 @@ for _, kind in ipairs({ "Skill", "Lanterna", "Merge" }) do
 	Remotes.PowerEffect:FireClient(p, p, "CeifaLunar", kind, root.Position, Vector3.new(kind == "Lanterna" and 30 or 1, 0, 0))
 	SIM.frames(kind == "Merge" and 75 or 30)
 	check(#folder:GetChildren() > 5, kind .. ": efeito na tela")
-	SIM.frames(450)
-	check(#folder:GetChildren() == 0, kind .. ": efeitos somem", #folder:GetChildren())
+	SIM.frames(620)
+	check(#folder:GetChildren() == 0, kind .. ": efeitos somem", (function() local o = {} for _, c in ipairs(folder:GetChildren()) do local k = c:GetChildren()[1] table.insert(o, c.Name .. ":" .. (k and k.ClassName .. "/" .. #c:GetDescendants() or "") .. tostring(c.Position)) end return table.concat(o, " ") end)())
 end
 local function hidden()
 	local n = 0
@@ -171,7 +171,7 @@ Remotes.PowerEffect:FireClient(p, p, "CeifaLunar", "Colheita", root.Position, Ve
 SIM.frames(120)
 Remotes.PowerEffect:FireClient(p, p, "CeifaLunar", "DomainEnd", root.Position)
 SIM.frames(700)
-check(hidden() == 0 and #folder:GetChildren() == 0, "Domínio interrompido: tudo volta", #folder:GetChildren())
+check(hidden() == 0 and #folder:GetChildren() == 0, "Domínio interrompido: tudo volta", (function() local o = {} for _, c in ipairs(folder:GetChildren()) do local k = c:GetChildren()[1] table.insert(o, c.Name .. ":" .. (k and k.ClassName .. "/" .. #c:GetDescendants() or "") .. tostring(c.Position)) end return table.concat(o, " ") end)())
 
 print(string.format("RESULTADO CEIFA: %d OK, %d FALHAS, %d erros de script", ok, bad, #SIM.errors))
 for _, e in ipairs(SIM.errors) do

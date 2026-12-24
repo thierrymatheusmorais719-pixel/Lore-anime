@@ -378,12 +378,33 @@ do
 		end
 		return ks[#ks][2]
 	end
+	-- SIM.steady (vídeo): cada partícula tem a sua sorte guardada, senão tudo pularia de lugar a cada quadro
+	local state: number? = nil
+	local ids, count = {}, 0
+	local function seed(d, key)
+		if key then
+			if not ids[d] then
+				count += 1
+				ids[d] = count
+			end
+			state = (key * 48271 + ids[d] * 69621 + 11) % 2147483647
+		else
+			state = nil
+		end
+	end
+	local function rnd()
+		if not state then
+			return math.random()
+		end
+		state = (state * 48271 + 12345) % 2147483647
+		return state / 2147483647
+	end
 	local function range(r, default)
 		if type(r) ~= "table" then
 			return default
 		end
 		local a, b = r[1], r[2] or r[1]
-		return a + (b - a) * math.random()
+		return a + (b - a) * rnd()
 	end
 	local function f(...)
 		local t = { ... }
@@ -430,26 +451,33 @@ do
 					local base = world(d.Parent)
 					local ages = {}
 					for _, burst in ipairs(rawget(d, "_bursts") or {}) do
-						for _ = 1, burst.n do
+						for n = 1, burst.n do
+							local key = if SIM.steady then math.floor(burst.t * 997) * 131 + n * 7919 else nil
+							seed(d, key)
 							local life = range(d.Lifetime, 5)
 							if SIM.now - burst.t < life then
-								table.insert(ages, { SIM.now - burst.t, life })
+								table.insert(ages, { SIM.now - burst.t, life, key })
 							end
 						end
 					end
-					for _ = 1, math.min(200, (d.Rate or 0) * range(d.Lifetime, 1)) do
+					seed(d, if SIM.steady then 5 else nil)
+					for n = 1, math.min(200, (d.Rate or 0) * range(d.Lifetime, 1)) do
+						local key = if SIM.steady then n * 104729 + 3 else nil
+						seed(d, key)
 						local life = range(d.Lifetime, 5)
-						table.insert(ages, { math.random() * life, life })
+						local turn = rnd() + (if key then SIM.now / life else 0) -- no vídeo cada partícula envelhece e renasce
+						table.insert(ages, { turn % 1 * life, life, key and key + math.floor(turn) * 31 })
 					end
 					local dir = DIR[d.EmissionDirection and d.EmissionDirection.Name or "Top"]
 					local spread = d.SpreadAngle or { X = 0, Y = 0 }
 					local drag, acc = d.Drag or 0, d.Acceleration or Vector3.zero
 					for _, x in ipairs(ages) do
 						local age, life = x[1], x[2]
+						seed(d, x[3])
 						local t = age / life
 						local side = math.abs(dir.Y) > 0.5 and Vector3.xAxis or Vector3.yAxis
 						local other = dir:Cross(side)
-						local ax, ay = math.rad(spread.X) * (math.random() * 2 - 1), math.rad(spread.Y) * (math.random() * 2 - 1)
+						local ax, ay = math.rad(spread.X) * (rnd() * 2 - 1), math.rad(spread.Y) * (rnd() * 2 - 1)
 						local v = dir * math.cos(ax) * math.cos(ay) + side * math.sin(ax) + other * math.cos(ax) * math.sin(ay)
 						v = base.Rotation * v
 						local vel = v * range(d.Speed, 5)
@@ -457,7 +485,7 @@ do
 						local p = base.Position + vel * travel + acc * age * age * 0.5
 						if d.Parent:IsA("BasePart") then
 							local z = d.Parent.Size
-							p += base.Rotation * Vector3.new((math.random() - 0.5) * z.X, (math.random() - 0.5) * z.Y, (math.random() - 0.5) * z.Z)
+							p += base.Rotation * Vector3.new((rnd() - 0.5) * z.X, (rnd() - 0.5) * z.Y, (rnd() - 0.5) * z.Z)
 						end
 						local c = sample(keys(d.Color), t)
 						local size = sample(keys(d.Size, 1), t)

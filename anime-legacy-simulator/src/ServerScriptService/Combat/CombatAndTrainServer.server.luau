@@ -82,7 +82,8 @@ local function momentMultiplier(player: Player): number
 	local f = fighter(player)
 	local combo = (os.clock() - f.lastHitAt <= Combat.ComboWindow) and f.combo or 0
 	local bonus = math.min(combo * Combat.ComboBonusPerHit, Combat.ComboMaxBonus)
-	return (1 + bonus) * (isAwakened(player) and Awakening.DamageMultiplier or 1)
+	local data = DataManager.get(player)
+	return (1 + bonus) * (isAwakened(player) and Awakening.DamageMultiplier or 1) * ArtesGuerra.eyeBonus(player, data and data.EquippedPower)
 end
 
 -- Registra uma ação que acertou: soma o combo e a energia (a energia não enche durante o despertar)
@@ -1247,7 +1248,7 @@ Guarda.onParry = function(player: Player)
 	registerHit(player, MoveConfig.Block.ParryEnergy) -- defesa perfeita enche o Despertar
 end
 
--- ARTES (Muralha, Maré, Céus Gêmeos, Espelho, Sombras, Olhar e Dreno): as regras ficam no módulo ArtesGuerra
+-- ARTES (Muralha, Maré, Tengai Shinsen: Gêmeos, Espelho, Sombras, Olhar e Dreno): as regras ficam no módulo ArtesGuerra
 local combatTools: ArtesGuerra.Combat = {
 	enemies = enemies :: any,
 	effect = PowerEffect,
@@ -1297,7 +1298,7 @@ TechniqueRequest.OnServerEvent:Connect(function(player: Player, techId: any, dir
 				end
 				if titan.finish - now < art.Charge + 0.3 then -- não daria tempo de acertar: não gasta a recarga
 					ready[techId] = now + 0.6
-					DataManager.notify(player, "O Colosso já está partindo", Color3.fromRGB(255, 210, 130))
+					DataManager.notify(player, "O Sussanô já está partindo", Color3.fromRGB(255, 210, 130))
 					return
 				end
 				ready[techId] = now + art.Cooldown
@@ -1543,6 +1544,8 @@ task.spawn(function()
 			if player:GetAttribute("Awakened") == true and now >= f.awakenUntil then
 				player:SetAttribute("Awakened", false)
 			end
+			local data = DataManager.get(player)
+			ArtesGuerra.eyeBonus(player, data and data.EquippedPower) -- apaga os olhos de quem trocou de poder
 		end
 		for _, player in ipairs(Players:GetPlayers()) do
 			if DataManager.get(player) then

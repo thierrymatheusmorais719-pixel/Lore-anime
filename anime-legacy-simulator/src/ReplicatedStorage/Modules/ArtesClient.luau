@@ -1,6 +1,6 @@
 --!strict
 -- ArtesClient (ModuleScript) — ReplicatedStorage > Modules > ArtesClient
--- Junta pose, câmera, som e efeito de cada arte da Guerra Índigo e de cada golpe do Colosso, nos mesmos tempos do servidor.
+-- Junta pose, câmera, som e efeito de cada arte da Madaro Utchira e de cada golpe do Colosso, nos mesmos tempos do servidor.
 -- Roda no CLIENTE para todos que estão vendo; câmera, tremor e clarão são só de quem usou (ou de quem está perto do impacto).
 -- Nada aqui dá dano: quem decide é o ServerScriptService.ArtesGuerra.
 
@@ -8,6 +8,8 @@ local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local GameConfig = require(script.Parent:WaitForChild("GameConfig"))
 local VfxArtes = require(script.Parent:WaitForChild("VfxArtes"))
+local OlhoEterno = require(script.Parent:WaitForChild("OlhoEterno"))
+local VfxExplosao = require(script.Parent:WaitForChild("VfxExplosao"))
 local VfxZenite = require(script.Parent:WaitForChild("VfxZenite"))
 local Colosso = require(script.Parent:WaitForChild("Colosso"))
 local HeroMoves = require(script.Parent:WaitForChild("HeroMoves"))
@@ -99,13 +101,51 @@ type Play = (who: any, mine: boolean, tech: Tech, pos: Vector3, extra: Vector3, 
 local PLAY: { [string]: Play } = {}
 local mirrors: { [any]: () -> () } = {}
 
+-- os sinais que invocam o meteoro: segundo e forma das mãos (cabem em Technique.Signs)
+local SEALS: { { any } } = { { 0.26, "Cobra" }, { 0.44, "Carneiro" }, { 0.61, "Cavalo" }, { 0.77, "Passaro" }, { 0.93, "Cobra" }, { 1.08, "Cavalo" }, { 1.22, "Carneiro" }, { 1.42, "Palmas" } }
+
 -- começo e duração vêm do servidor: quem recebe o aviso atrasado entra no meio da cena e a batida cai junto com o dano
-function PLAY.Estrela(who, _mine, tech, pos, extra, started, time)
+function PLAY.Estrela(who, mine, tech, pos, extra, started, time)
 	local start = if type(started) == "number" then started else workspace:GetServerTimeNow()
-	local fall = if type(time) == "number" then time else tech.Fall or 4.6
-	local left = math.max(0.05, fall - (workspace:GetServerTimeNow() - start))
-	pose(who, "Estrela", math.min(tech.Charge, left * 0.78), left, left + 0.7, false)
-	VfxZenite.play(who, pos, extra, start)
+	local signs = tech.Signs or 0
+	local fall = (if type(time) == "number" then time else tech.Fall or 6.5) - signs
+	local late = math.max(0, workspace:GetServerTimeNow() - start)
+	local model = stage.hero(who)
+	if late < signs * 0.5 then
+		local dir = flat(extra)
+		HeroMoves.play(model, function(t)
+			if t < signs then
+				return HeroPose.seals(t, SEALS, signs)
+			end
+			return HeroPose.Artes.Estrela(t - signs, tech.Charge, fall)
+		end, signs + fall + 0.7, false)
+		HandSign.sequence(model, SEALS, signs + 0.06, tech.Color, function(n)
+			local root = rootOf(who)
+			local at = if root then root.Position else pos
+			noise(at, if n == #SEALS then "SinalFim" else "SinalMao", 0.95, 0.94 + (n * 5 % 4) * 0.045)
+			if mine then
+				CameraCine.shake(if n == #SEALS then 0.16 else 0.05, 0.12)
+			end
+		end)
+		if mine then
+			stage.face(dir)
+			stage.rest(signs)
+			local at = eyes(pos, dir)
+			CameraCine.play({ -- as mãos de perto, o rosto por trás delas e um recuo quando o último sinal fecha
+				{ At = 0, Eye = at(3.4, 1.5, -6.6), Look = at(0, 0.9, -0.9), Fov = 46, Cut = true },
+				{ At = SEALS[4][1], Eye = at(2, 1.3, -6), Look = at(0, 1, -0.9), Fov = 41, Roll = -3 },
+				{ At = SEALS[4][1] + 0.01, Eye = at(-4.6, 0.8, -4.8), Look = at(0, 1, -0.9), Fov = 42, Roll = 4, Cut = true },
+				{ At = SEALS[#SEALS][1] - 0.02, Eye = at(-3.8, 0.9, -5), Look = at(0, 1.05, -0.9), Fov = 39, Roll = 3 },
+				{ At = SEALS[#SEALS][1], Eye = at(0, 0.7, -5.6), Look = at(0, 1.25, -0.6), Fov = 40, Cut = true },
+				{ At = signs + 1, Eye = at(0, 0.1, -7.4), Look = at(0, 1.4, -0.6), Fov = 50 },
+			}, signs + 1)
+		end
+		task.delay(signs - late, VfxZenite.play, who, pos, extra, start + signs, mine)
+	else -- chegou atrasado: entra direto na queda
+		local left = math.max(0.05, signs + fall - late)
+		pose(who, "Estrela", math.min(tech.Charge, left * 0.78), left, left + 0.7, false)
+		task.delay(math.max(0, signs - late), VfxZenite.play, who, pos, extra, start + signs)
+	end
 end
 
 function PLAY.Muralha(who, _mine, tech, pos, extra)
@@ -252,6 +292,20 @@ function PLAY.Dreno(who, _mine, tech, pos, _extra)
 	end
 end
 
+function PLAY.OlhoEterno(_who, mine, tech, pos, _extra)
+	noise(pos, "Olho", 0.9, 1)
+	VfxArtes.eyeOpen(pos)
+	if mine then
+		task.spawn(OlhoEterno.scene, tech.Name)
+		task.delay(0.75, function()
+			stage.flash(tech.Color, 0.35)
+			stage.punch(-8, 0.5)
+			stage.shake(0.8, 0.25)
+		end)
+	end
+end
+RunService.RenderStepped:Connect(OlhoEterno.step)
+
 -- avisos que vêm no meio de uma arte
 local function follow(who: any, mine: boolean, power: GameConfig.Power, kind: string, pos: Vector3, extra: any, more: any): boolean
 	if kind == "EspelhoOnda" then
@@ -321,7 +375,10 @@ function ArtesClient.play(who: any, mine: boolean, power: GameConfig.Power, kind
 	return false
 end
 
-ArtesClient.preload = VfxArtes.preload
+function ArtesClient.preload()
+	VfxArtes.preload()
+	VfxExplosao.preload()
+end
 
 --------------------------------------------------------------------------------
 -- COLOSSO: passos e arsenal
@@ -360,7 +417,7 @@ local function dash(dir: Vector3, distance: number, speed: number)
 			break
 		end
 		root.AssemblyLinearVelocity = dir * speed + V(0, math.min(0, root.AssemblyLinearVelocity.Y), 0)
-		RunService.Heartbeat:Wait()
+		task.wait()
 	end
 	if root.Parent then
 		root.AssemblyLinearVelocity = V(0, root.AssemblyLinearVelocity.Y, 0)

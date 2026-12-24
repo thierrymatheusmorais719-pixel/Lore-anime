@@ -2,10 +2,10 @@
 -- VfxInfinito (ModuleScript) — ReplicatedStorage > Modules > VfxInfinito
 -- Efeitos do poder Infinito Celeste (roda só no cliente):
 --   barrier  Véu Infinito: ondas no ponto em que algo para antes de encostar em você
---   pull     Atração Azul: esfera azul que suga tudo e implode
---   repel    Repulsão Vermelha: esfera vermelha que voa e explode para fora
+--   pull     Azul: esfera azul que suga tudo e implode
+--   repel    Vermelho: esfera vermelha que voa e explode para fora
 --   merge    Vazio Roxo (tecla R): a azul e a vermelha se juntam numa esfera roxa que apaga o caminho — módulo VfxVazio
---   domain   Domínio: Cosmos Sem Fim: cúpula de espaço com estrelas, nebulosas e um buraco negro
+--   domain   Expansão de Domínio: Vazio Infindo: cúpula de espaço com estrelas, nebulosas e um buraco negro
 
 local Vfx = require(script.Parent:WaitForChild("Vfx"))
 local VfxOrbe = require(script.Parent:WaitForChild("VfxOrbe"))

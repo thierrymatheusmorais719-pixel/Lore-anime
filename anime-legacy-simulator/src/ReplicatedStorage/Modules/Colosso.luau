@@ -1,6 +1,6 @@
 --!strict
 -- Colosso (ModuleScript) — ReplicatedStorage > Modules > Colosso
--- O guerreiro gigante de energia do poder Guerra Índigo: monta a malha esculpida (SeaMeshes.Colosso), acompanha o dono, anda,
+-- O guerreiro gigante de energia do poder Madaro Utchira: monta a malha esculpida (SeaMeshes.Colosso), acompanha o dono, anda,
 -- corre, respira, bate as asas e luta com duas espadas. Os pés ficam presos onde pisam (sem deslizar). Roda no CLIENTE e só desenha: quem conta tempo e dano é o servidor.
 
 local RunService = game:GetService("RunService")

@@ -1,6 +1,6 @@
 --!strict
 -- ColossoPoses (ModuleScript) — ReplicatedStorage > Modules > ColossoPoses
--- Movimentos do Colosso Índigo, feitos à mão: pose parada, sequência de cortes e os golpes do arsenal (GameConfig.Arsenal).
+-- Movimentos do Sussanô Perfeito, feitos à mão: pose parada, sequência de cortes e os golpes do arsenal (GameConfig.Arsenal).
 -- Cada junta em graus: X = para a frente, Y = girar, Z = para o lado. Hips, RFoot e LFoot são distâncias (nas medidas da
 -- escultura, 11 de altura): quanto o quadril desce ou avança e onde cada pé vai pisar. Só a conta; quem desenha é o Colosso.
 

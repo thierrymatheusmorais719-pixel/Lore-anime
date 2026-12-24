@@ -107,7 +107,8 @@ function Audio.play(name: string, volume: number?, pitch: number?, pos: Vector3?
 	if me and me:GetAttribute("SomOff") then
 		return -- tela inicial > Configurações > Som de combate
 	end
-	local layers = AudioConfig.Sounds[name]
+	local own = AudioConfig.Proprios[name]
+	local layers = if own and own ~= "" then { { Id = own, Volume = 1, Pitch = 1 } } else AudioConfig.Sounds[name]
 	if not layers then
 		return
 	end

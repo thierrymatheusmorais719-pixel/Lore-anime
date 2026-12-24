@@ -1,9 +1,9 @@
 --!strict
 -- VfxGuerra (ModuleScript) — ReplicatedStorage > Modules > VfxGuerra
--- Efeitos do poder Guerra Índigo (roda só no cliente):
---   skill   Mar de Chamas: três ondas de fogo correm pelo chão e deixam tudo em brasa
---   merge   Corte do Horizonte: o colosso desce as duas espadas e uma lâmina de energia parte o chão até longe
---   titan / slash / endTitan   o Colosso Índigo: chegada, golpes e fim (o corpo é o módulo Colosso; artes e arsenal estão no VfxArtes)
+-- Efeitos do poder Madaro Utchira (roda só no cliente):
+--   skill   Katon: Mar de Fogo: três ondas de fogo correm pelo chão e deixam tudo em brasa
+--   merge   Lâmina do Sussanô: o colosso desce as duas espadas e uma lâmina de energia parte o chão até longe
+--   titan / slash / endTitan   o Sussanô Perfeito: chegada, golpes e fim (o corpo é o módulo Colosso; artes e arsenal estão no VfxArtes)
 
 local Vfx = require(script.Parent:WaitForChild("Vfx"))
 local Formas = require(script.Parent:WaitForChild("VfxFormas"))

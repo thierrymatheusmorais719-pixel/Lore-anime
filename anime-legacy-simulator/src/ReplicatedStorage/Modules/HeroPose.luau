@@ -166,6 +166,32 @@ function HeroPose.sign(kind: string, t: number, charge: number): Pose
 	return p
 end
 
+-- Sequência de sinais: as mãos batem na frente do peito a cada troca (`steps` = { segundo, sinal }) e o corpo acompanha
+function HeroPose.seals(t: number, steps: { { any } }, total: number): Pose
+	local n, since = 0, 9
+	for i, step in ipairs(steps) do
+		if t >= step[1] then
+			n, since = i, t - step[1]
+		end
+	end
+	local p = HeroPose.sign("Selo", math.min(t, 0.32), 9)
+	local up = smooth(t / 0.24)
+	local slap = math.exp(-since * 17) * (if n == 0 then 0 else 1) -- bate e assenta
+	local side = if n % 2 == 0 then 1 else -1
+	local lift = ({ 0, 9, -6, 13, -9, 6, 11, 4 })[(n - 1) % 8 + 1] * up * (1 - slap)
+	local hold = if n == #steps then smooth((t - steps[n][1]) / 0.3) else 0 -- no último a energia aperta e os braços tremem
+	local shake = math.sin(t * 190) * 1.1 * hold
+	stance(p, "Left", 12 + hold * 10, 10 + hold * 6)
+	p.Waist = V(-6 * up - 5 * slap - 6 * hold, side * 7 * slap, 0)
+	p.Neck = V(-9 * up + 6 * hold, -side * 4 * slap, side * 3 * slap)
+	for _, s in ipairs({ "Right", "Left" }) do
+		p[s .. "Shoulder"] += V(lift - 11 * slap + shake, 0, 0)
+		p[s .. "Elbow"] += V(9 * slap - lift * 0.4, 0, 0)
+		p[s .. "Wrist"] += V(0, 0, 0)
+	end
+	return p
+end
+
 -- ARTES DA GUERRA ÍNDIGO (GameConfig.Techniques). `t` em segundos, `charge` = quando o golpe sai, `last` = quando a arte termina
 local function arms(p: Pose, shoulder: Vector3, elbow: number, wrist: Vector3?, left: Vector3?, leftElbow: number?)
 	p.RightShoulder, p.RightElbow, p.RightWrist = shoulder, V(elbow, 0, 0), wrist or V(0, 0, 0)

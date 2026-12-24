@@ -23,6 +23,7 @@ local NAME = "CameraCine"
 local BLEND = 0.45 -- volta suave para a câmera normal
 local serial = 0
 local quake, quakeUntil, quakeSpan = 0, 0, 1
+CameraCine.RestFov = 70 -- abertura da câmera normal antes da primeira cena da fila
 CameraCine.Active = false
 CameraCine.Owner = 0 -- número da cena em curso: quem começou confere se ainda é a sua
 CameraCine.Tremble = nil :: ((power: number, time: number) -> ())? -- tremor da câmera normal (quem preenche é o ClientController)
@@ -63,13 +64,16 @@ function CameraCine.play(shots: { Shot }, time: number)
 	if not camera or not character or not humanoid or GuiService.ReducedMotionEnabled then
 		return -- quem pediu menos movimento no Roblox fica com a câmera normal
 	end
-	if CameraCine.Active then
+	local chained = CameraCine.Active -- uma cena emenda na outra: corte seco, sem passar pela câmera normal
+	if chained then
 		CameraCine.stop()
+	else
+		CameraCine.RestFov = camera.FieldOfView
 	end
 	serial += 1
 	local mine = serial
 	CameraCine.Owner = mine
-	local started, baseFov = os.clock(), camera.FieldOfView
+	local started, baseFov = os.clock(), CameraCine.RestFov
 	local params = RaycastParams.new()
 	params.FilterType = Enum.RaycastFilterType.Include
 	local walls = {}
@@ -107,7 +111,7 @@ function CameraCine.play(shots: { Shot }, time: number)
 		end
 		local goal = CFrame.lookAt(eye, look) * CFrame.Angles(0, 0, math.rad(roll))
 		local free = camera.CFrame -- a câmera normal deste quadro
-		local k = smooth(math.min(t / 0.22, (time - t) / BLEND))
+		local k = smooth(math.min(if chained then 1 else t / 0.22, (time - t) / BLEND))
 		camera.CFrame = free:Lerp(goal, k)
 		camera.FieldOfView = baseFov + (fov - baseFov) * k
 	end)

@@ -1,6 +1,6 @@
 --!nonstrict
 -- VfxZenite (ModuleScript) — ReplicatedStorage > Modules > VfxZenite
--- Cena do Meteoro Celestial (Guerra Índigo, tecla X): o céu escurece, as nuvens se abrem, o meteoro rompe a camada e cai, com câmera de
+-- Cena do Tengai Shinsen (Madaro Utchira, tecla X): o céu escurece, as nuvens se abrem, o meteoro rompe a camada e cai, com câmera de
 -- cinema para quem usou (dá para pular), sombra crescendo no chão, onda de choque, cratera e cogumelo de fumaça. Roda só no CLIENTE.
 -- O tempo vem do relógio do servidor, então a batida na tela e o dano caem juntos. Quem está longe ou no modo leve vê menos peças.
 
@@ -10,6 +10,8 @@ local shapes = require(modules.VfxFormas)
 local meshes = require(modules.SeaMesh)
 local moves = require(modules.HeroMoves)
 local cine = require(modules.CameraCine)
+local explosao = require(modules.VfxExplosao)
+local audio = require(modules.AudioConfig)
 local mixer = require(modules.Audio)
 local graphics = require(modules.Graphics)
 local me = game:GetService("Players").LocalPlayer
@@ -36,9 +38,6 @@ local function disk(p, r, h, col, alpha, life)
 	x.Transparency = alpha
 	return x
 end
-local function plume(p, w, s, n, time, color)
-	k.smoke(k.at(k.anchor(C(p), time + 0.7)), w, s, n, time, color)
-end
 local function path(u)
 	-- fração do percurso. A tangente fica curta no rompimento da camada de nuvens.
 	if u < 1.15 then
@@ -55,9 +54,9 @@ end
 local active = 0
 local VfxZenite = {}
 local FALL, FINISH = 4.6, 8 -- segundos: batida no chão (o servidor usa o mesmo número, GameConfig Fall) e fim da cena
-local function direct(user, origin, ground, dir, start, predict)
+local function direct(user, origin, ground, dir, start, predict, chain)
 	local cam = workspace.CurrentCamera
-	if not cam or gui.ReducedMotionEnabled or me:GetAttribute("MenuLocal") or me:GetAttribute("Shake") == "Zero" or cine.Active then
+	if not cam or gui.ReducedMotionEnabled or me:GetAttribute("MenuLocal") or me:GetAttribute("Shake") == "Zero" or (cine.Active and not chain) then
 		return nil
 	end
 	local side = dir:Cross(Y)
@@ -94,7 +93,7 @@ local function direct(user, origin, ground, dir, start, predict)
 		return nil
 	end
 	local token = cine.Owner
-	local saved = cam.FieldOfView
+	local saved = cine.RestFov
 	local panel = Instance.new("ScreenGui")
 	panel.Name = "ZeniteCamera"
 	panel.DisplayOrder = 130
@@ -233,7 +232,7 @@ local function fireball(g, dir, r, low, ttl)
 		trail.Color = ColorSequence.new(gold, red)
 		trail.LightEmission = 0.92
 		trail.Transparency = NumberSequence.new(0.1, 1)
-		table.insert(debrisList, p)
+		table.insert(debrisList, { p, trail })
 	end
 	local lamp = Instance.new("PointLight", core)
 	lamp.Color = fire
@@ -257,9 +256,10 @@ local function fireball(g, dir, r, low, ttl)
 			obj.p.Transparency = if show then 0 else 1
 			obj.p.CFrame = spin * obj.off
 		end
-		for j, p in debrisList do
+		for j, item in debrisList do
+			local p = item[1]
 			p.Transparency = if show then 0 else 1
-			p.Trail.Enabled = show
+			item[2].Enabled = show
 			local a = j * 2.4 + t * (0.86 + j * 0.08)
 			local d = r * (1.22 + 0.17 * (j % 3) + u * 0.87)
 			p.CFrame = cf * C(math.cos(a) * d, math.sin(a) * d, r * (0.27 + j % 3 * 0.44 + u * (1 + j % 4))) * A(t * 2, j + t * 3, j)
@@ -297,7 +297,7 @@ local function scatter(g, r, low)
 					a[1].CFrame = C(pos) * A(t * 6, t * 2 + i, t * 4)
 				end
 			end
-			run.Heartbeat:Wait()
+			task.wait()
 		end
 	end)
 end
@@ -343,57 +343,31 @@ local function waveLeaves(g, r)
 					a[1].CFrame = a[5]
 				end
 			end
-			run.Heartbeat:Wait()
+			task.wait()
 		end
 	end)
 end
 local function blast(g, r, low)
 	local q = g + Y * 3
-	k.dome(q, fire, r * 1.22, 0.83)
-	shapes.starburst(q, r * 0.49, gold, 0.23)
+	explosao.play(g, r, 1, low)
 	k.sparks(q, gold, low and 20 or 64, 142)
 	k.embers(q, fire, low and 12 or 44, 56, 14)
-	k.dust(g, r * 1.3, R(148, 100, 70))
 	shapes.crater(g, r * 0.75, fire, 6)
 	k.scorch(g, r * 0.91, 6)
 	k.cracks(g, r * 0.93, gold, low and 5 or 12, 4.5)
 	local magma = disk(g + Y * 0.13, r * 0.48, 0.12, red, 0.32, 5.3)
 	magma.Material = Enum.Material.Neon
 	k.tween(magma, 5, { Color = ash, Transparency = 1 })
-	for i = 1, low and 2 or 3 do
-		task.delay((i - 1) * 0.12, function()
-			k.groundRing(g + Y * 0.23, if i == 2 then gold else fire, r * ({ 1.32, 2.08, 2.76 })[i], ({ 0.42, 0.68, 1.02 })[i], 2.3 - 0.44 * i)
-		end)
-	end
 	scatter(g, r, low)
 	if not low then
 		waveLeaves(g, r)
-		local glass = k.solid(Enum.PartType.Ball, Enum.Material.Glass, R(255, 234, 197), Vector3.one * 18, C(q), 0.73)
-		glass.Transparency = 0.94
-		k.tween(glass, 0.64, { Size = Vector3.one * r * 3.25, Transparency = 1 })
 		k.fireRing(g, r * 0.65, 10, 27, red, gold, 0.94)
 	end
-	task.delay(0.16, function()
-		k.tongue(g, 105, V(0, 0, 0), fire, hot, 24, 1.34)
+	task.delay(0.12, function() -- labaredas que escapam por baixo da bola de fogo
 		local count = low and 4 or 10
 		for i = 1, count do
 			local a = tau * i / count
-			k.tongue(g + radial(a) * 13, 69 + i % 4 * 8, radial(a + 1.55) * 23, red, gold, 10, 1.22)
-		end
-		for i = 0, 4 do
-			task.delay(0.125 * i, function()
-				local top = g + Y * (19 + i * 18)
-				k.puffs(top, if i == 4 then 41 else 14, if i == 4 then 28 else 16, gold, fire, low and 3 or 7, 0.89)
-				plume(top, if i == 4 then 36 else 12, if i == 4 then 32 else 21, low and 4 or 9, 2.66, ash)
-			end)
-		end
-		if not low then
-			for j = 1, 9 do
-				task.delay(0.49 + j * 0.039, function()
-					local a = j * tau / 9
-					plume(g + Y * (88 + j % 3 * 5) + radial(a) * 35, 14, 24, 3, 2.48, R(66, 55, 54))
-				end)
-			end
+			k.tongue(g + radial(a) * r * 0.55, 34 + i % 4 * 6, radial(a) * 26, red, gold, 9, 0.9)
 		end
 	end)
 end
@@ -415,6 +389,11 @@ local function sound(host, id, vol, speed, looped, bus)
 	return s
 end
 local function boom(host, gain)
+	local own = string.match(audio.Proprios.MeteoroExplosao, "%d+")
+	if own then
+		sound(host, own, gain, 1, false)
+		return
+	end
 	sound(host, "3149249837", 0.76 * gain, 0.86, false)
 	sound(host, "1837830248", 0.9 * gain, 0.82, false, "Graves")
 	task.delay(0.075, function()
@@ -427,7 +406,8 @@ local function boom(host, gain)
 		sound(host, "9043338036", 0.15 * gain, 0.67, false)
 	end)
 end
-function VfxZenite.play(who, origin, delta, start)
+-- chain: a cena dos sinais de mão está na tela e emenda nesta
+function VfxZenite.play(who, origin, delta, start, chain)
 	local mine = who == me
 	local dir = delta.Magnitude > 0.01 and delta.Unit or V(0, 0, -1)
 	local g = shapes.floor(origin + delta, origin.Y + k.GROUND.Y)
@@ -471,7 +451,7 @@ function VfxZenite.play(who, origin, delta, start)
 	for i = 1, low and 1 or 3 do
 		shadow[i] = disk(g + Y * (0.06 + 0.012 * i), 2, 0.035, R(19, 12, 28), 1, ttl + 0.2)
 	end
-	local cam = if mine then direct(me, origin, g, dir, start, predict) else nil
+	local cam = if mine then direct(me, origin, g, dir, start, predict, chain) else nil
 	local grade = Instance.new("ColorCorrectionEffect", eye)
 	grade.Name = "ZeniteTons"
 	local bloom = Instance.new("BloomEffect", eye)
@@ -489,6 +469,10 @@ function VfxZenite.play(who, origin, delta, start)
 	local strength = if mine then 1 else math.clamp(1 - distance / 165, 0, 0.45)
 	local shake = if reduced then 0 elseif me:GetAttribute("Shake") == "Metade" then 0.5 else 1
 	local wind, roar
+	local ownFall = string.match(audio.Proprios.MeteoroQueda, "%d+") -- som próprio da descida: dura a queda inteira
+	if ownFall and age < 0.3 then
+		sound(host, ownFall, 0.8, 1, false)
+	end
 	local update
 	local already = false
 	local burst = false
@@ -568,7 +552,7 @@ function VfxZenite.play(who, origin, delta, start)
 			k.ring(C(top - Y * 36), fire, 9, 103, 0.86, 2.8)
 			k.ring(C(top - Y * 36), gold, 12, 72, 0.54, 1.4)
 			k.flash(top - Y * 32, gold, 19)
-			if t < 4.5 then
+			if t < 4.5 and not ownFall then
 				wind = sound(host, "15674975792", 0.14, 0.56, true)
 				roar = sound(host, "107073250463751", 0.09, 0.48, true)
 			end

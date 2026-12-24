@@ -477,7 +477,13 @@ local function newInstance(className)
 	end
 	return t
 end
-Instance = { new = newInstance }
+Instance = { new = function(class, parent)
+	local made = newInstance(class)
+	if parent then
+		made.Parent = parent
+	end
+	return made
+end }
 __MOCK_V3, __MOCK_C3, __MOCK_INST, __MOCK_CF = V3, C3, Inst, CFm
 
 function Inst.IsA(self, cls)

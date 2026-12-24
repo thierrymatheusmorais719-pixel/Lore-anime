@@ -25,7 +25,7 @@ Sistemas de combate (tudo decidido no servidor):
 - **Boss:**
   - marca um círculo vermelho no chão e, 1,4 s depois, dá uma pancada que empurra quem estiver dentro;
   - abaixo de 50% de vida, fica enfurecido: pega fogo, anda mais rápido e ataca mais vezes.
-- **Poderes Secretos:** "Vazio Celeste" (0,5%), "Infinito Celeste" (0,2%), "Ceifa Lunar" (0,2%) e "Guerra Índigo" (0,2%).
+- **Poderes Secretos:** "Vazio Celeste" (0,5%), "Infinito Celeste" (0,2%), "Rei das Maldições" (0,2%) e "Madaro Utchira" (0,2%).
 
 > **Status:** as 4 partes estão escritas. **Nada disto foi aberto no Roblox Studio ainda.** O código foi
 > conferido fora do Roblox de três jeitos:
@@ -116,14 +116,14 @@ ReplicatedStorage
 │   ├── HandSign                 (ModuleScript — a mão com dedos do sinal que abre os domínios)
 │   ├── VoidTravel               (ModuleScript — a viagem para o vazio: túnel de estrelas e campo de visão que abre)
 │   ├── SailCloth                (ModuleScript — a física do pano das velas)
-│   ├── Colosso                  (ModuleScript — o guerreiro gigante da Guerra Índigo: corpo, andar e golpes)
+│   ├── Colosso                  (ModuleScript — o guerreiro gigante da Madaro Utchira: corpo, andar e golpes)
 │   ├── ColossoPoses             (ModuleScript — as poses dos golpes do gigante)
-│   ├── ArtesClient              (ModuleScript — câmera, som e tempo das artes da Guerra Índigo)
+│   ├── ArtesClient              (ModuleScript — câmera, som e tempo das artes da Madaro Utchira)
 │   ├── VfxArtes                 (ModuleScript — efeitos das artes e do arsenal do Colosso)
 │   ├── BarraDeArtes             (ModuleScript — ícones com tecla e recarga)
-│   ├── VfxGuerra                (ModuleScript — fogo, meteoro, corte final e colosso da Guerra Índigo)
+│   ├── VfxGuerra                (ModuleScript — fogo, meteoro, corte final e colosso da Madaro Utchira)
 │   ├── QuestConfig              (ModuleScript — os 15 NPCs de missão, as missões e os prêmios)
-│   └── VfxCeifa                 (ModuleScript — luas, lanterna e domínio da Ceifa Lunar)
+│   └── VfxCeifa                 (ModuleScript — luas, lanterna e domínio da Rei das Maldições)
 └── Remotes                      (Folder — ver 1.2)
 
 ServerStorage
@@ -297,10 +297,10 @@ tiram vida** do jogador.
 | Tecla | Golpe | O que faz |
 |---|---|---|
 | sempre ligado | Véu Infinito | inimigos ficam lentos e param antes de encostar; a pancada do boss não empurra; bloqueia `Humanoid:TakeDamage` |
-| E | Atração Azul | puxa os inimigos para a esfera e implode |
-| X | Repulsão Vermelha | esfera que voa, explode e joga todos para longe |
+| E | Azul | puxa os inimigos para a esfera e implode |
+| X | Vermelho | esfera que voa, explode e joga todos para longe |
 | **R** | **Vazio Roxo** | a vermelha e a azul se juntam numa esfera roxa que atravessa tudo e explode no fim |
-| G | Domínio: Cosmos Sem Fim | 8 s: inimigos na cúpula não andam nem atacam e levam dano em pulsos |
+| G | Expansão de Domínio: Vazio Infindo | 8 s: inimigos na cúpula não andam nem atacam e levam dano em pulsos |
 
 - Bosses não são puxados nem empurrados, mas o Domínio prende.
 - Para testar no **Studio**, coloque `GameConfig.StudioTestPower = "InfinitoCeleste"`. No jogo publicado, só pela roleta.
@@ -314,16 +314,16 @@ tiram vida** do jogador.
 
 ![Sequência de luta no clique](preview/luta_sequencia.png)
 
-### 1.7 Poder Ceifa Lunar (Secreto, 0,2%)
+### 1.7 Poder Rei das Maldições (Secreto, 0,2%)
 
 Poder original do jogo, com o tema lua de sangue e colheita: fumaça, destroços, faíscas e cortes em brasa no chão.
 
 | Tecla | Golpe | O que faz |
 |---|---|---|
-| E | Meia-Lua Tripla | três luas crescentes cortam tudo em volta |
-| X | Lanterna Cadente | lanterna de papel que voa em arco, cai e abre uma florada de fogo |
-| R | Eclipse Crescente | uma lua crescente gigante atravessa 100 studs e abre uma fenda no chão |
-| G | Domínio: Campo da Colheita | 8 s: inimigos na cúpula não andam nem atacam e levam dano em pulsos |
+| E | Desmantelar | três luas crescentes cortam tudo em volta |
+| X | Fuga | flecha de fogo que voa reta e explode |
+| R | Corte | uma lua crescente gigante atravessa 100 studs e abre uma fenda no chão |
+| G | Expansão de Domínio: Santuário Malevolente | 8 s: inimigos na cúpula não andam nem atacam e levam dano em pulsos |
 
 - Para testar no **Studio**, coloque `GameConfig.StudioTestPower = "CeifaLunar"`.
 
@@ -333,25 +333,26 @@ Poder original do jogo, com o tema lua de sangue e colheita: fumaça, destroços
 
 ---
 
-### 1.7.1 Poder Guerra Índigo (Secreto, 0,2%)
+### 1.7.1 Poder Madaro Utchira (Secreto, 0,2%)
 
-![Colosso Índigo](preview/gue_peito.png)
+![Sussanô Perfeito](preview/gue_peito.png)
 
 Poder original do jogo: fogo, meteoro e um guerreiro gigante de energia. As artes do corpo e da asa foram geradas no ForgeGUI (`tools/fauna/arte`); o modelo 3D foi esculpido a partir delas em `tools/fauna/colosso.py`, e a espada foi desenhada direto ali. São cerca de 85 mil triângulos.
 
 | Tecla | Golpe | O que faz |
 |---|---|---|
-| E | Mar de Chamas | três ondas de fogo em volta |
-| X | Meteoro Celestial | um meteoro enorme cai onde você mira e abre uma cratera (visual) |
-| R | Corte do Horizonte | o colosso desce as duas espadas e parte o chão |
-| G | Colosso Índigo | 40 s com o gigante em campo: cada clique é um corte do combo de três |
-| 1 | Muralha de Chamas | parede de fogo que avança e queima cada um uma vez |
-| 2 | Maré de Fogo | onda larga que cobre a área e deixa todos queimando |
-| 3 | Céus Gêmeos | dois meteoros seguidos, com cinemática |
-| 4 | Espelho de Guerra | guarda curta: segura os golpes e devolve em onda de choque (fraca se nada bater) |
-| 5 | Sombras do Além | cópias de sombra com lanças atacam sozinhas |
-| 6 | Olhar da Ilusão | prende quem está na mira e machuca quando a ilusão se quebra |
-| 7 | Dreno de Ki | puxa energia dos inimigos perto, cura um pouco e absorve golpes |
+| E | Katon: Mar de Fogo | três ondas de fogo em volta |
+| X | Tengai Shinsen | oito sinais de mão, cada um com o seu som, e um meteoro enorme cai onde você mira |
+| R | Lâmina do Sussanô | o colosso desce as duas espadas e parte o chão |
+| G | Sussanô Perfeito | 40 s com o gigante em campo: cada clique é um corte do combo de três |
+| 1 | Katon: Gouka Mekyaku | parede de fogo que avança e queima cada um uma vez |
+| 2 | Katon: Gouka Meshitsu | onda larga que cobre a área e deixa todos queimando |
+| 3 | Tengai Shinsen: Gêmeos | dois meteoros seguidos, com cinemática |
+| 4 | Utchira Gaeshi | guarda curta: segura os golpes e devolve em onda de choque (fraca se nada bater) |
+| 5 | Limbo: Hengokku | cópias de sombra com lanças atacam sozinhas |
+| 6 | Tsukiyomi Infindo | prende quem está na mira e machuca quando a ilusão se quebra |
+| 7 | Caminho Pretta | puxa energia dos inimigos perto, cura um pouco e absorve golpes |
+| Y | Mangekiyou Sharingam | liga e desliga os olhos vermelhos: com eles, 15% mais dano |
 
 **Com o Colosso em campo**, as teclas 1 a 6 viram os golpes dele: Corte Colossal, Impacto Terrestre, Corte Horizontal, Corte Vertical, Investida e Golpe Supremo.
 
@@ -365,6 +366,12 @@ Poder original do jogo: fogo, meteoro e um guerreiro gigante de energia. As arte
 | Barra de artes | Golpe Supremo | Correndo | Celular |
 |---|---|---|---|
 | ![](preview/hud_artes.png) | ![](preview/gue_supremo1.png) | ![](preview/gue_correr2.png) | ![](preview/hud_celular.png) |
+
+### 1.7.2 Sons próprios
+
+A pasta `sons/` traz efeitos feitos só para este jogo, por programa (`tools/sons/sons.py`): `SinalMao`, `SinalFim`, `MeteoroQueda` e `MeteoroExplosao`.
+O Roblox só toca áudio que foi enviado à conta de quem publica o jogo. Para ligar um deles: em *create.roblox.com* envie o arquivo `.ogg` como Áudio,
+copie o número e cole em `AudioConfig.Proprios`, assim: `SinalMao = "rbxassetid://NUMERO"`. Enquanto o campo estiver vazio, o jogo usa sons do catálogo do Roblox.
 
 ### 1.8 Porto Aurora: a cidade com carros
 
@@ -960,9 +967,9 @@ Ferramentas em [`tools/`](tools):
 - `python3 tools/run_sim.py <luau> tools/sim_sea.luau`: terreno, ilhas, caminhos dos cais, vagas e saída dos barcos,
   pilotagem (com motores **simplificados**), ilha bloqueada, elevador, inimigos que dormem longe e o menu ADM (permissões, valores inválidos e botões).
 - `python3 tools/run_sim.py <luau> tools/sim_raposa.luau`: todos os golpes da Enko, dano, fúria, divisão do prêmio, desistência, desenho, folhas e rostos.
-- `python3 tools/run_sim.py <luau> tools/sim_ceifa.luau`: os quatro golpes da Ceifa Lunar, recargas, pedidos inválidos e limpeza dos efeitos.
+- `python3 tools/run_sim.py <luau> tools/sim_ceifa.luau`: os quatro golpes da Rei das Maldições, recargas, pedidos inválidos e limpeza dos efeitos.
 - `python3 tools/run_sim.py <luau> tools/sim_guerra_tela.luau`: efeitos das artes, barra de ícones, passos sem deslizar e golpes emendados do Colosso no cliente.
-- `python3 tools/run_sim.py <luau> tools/sim_guerra.luau`: os golpes da Guerra Índigo, o Colosso (cortes, alcance, autoclicker, fim) e a limpeza dos efeitos.
+- `python3 tools/run_sim.py <luau> tools/sim_guerra.luau`: os golpes da Madaro Utchira, o Colosso (cortes, alcance, autoclicker, fim) e a limpeza dos efeitos.
 - `python3 tools/place/build_place.py <luau> <rojo>`: refaz o `AnimeLegacySimulator.rbxl` com o
   [Rojo](https://rojo.space) e confere se os scripts e o mapa dentro dele são os mesmos de `src/`. Rode depois de
   mudar qualquer script.

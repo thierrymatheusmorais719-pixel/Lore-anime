@@ -1,7 +1,7 @@
 --!strict
 -- Guarda (ModuleScript) — ServerScriptService > Combat > Guarda
 -- Tudo que decide se um golpe entra num jogador: esquiva (i-frames), defesa perfeita, bloqueio com postura, quebra de guarda e as
--- guardas de poder (Espelho de Guerra, Dreno de Ki, armaduras). Todo dano em jogador passa por aqui: inimigos, bosses, mar e PvP.
+-- guardas de poder (Utchira Gaeshi, Caminho Pretta, armaduras). Todo dano em jogador passa por aqui: inimigos, bosses, mar e PvP.
 -- Só no SERVIDOR. Os números ficam em MoveConfig.
 
 local Players = game:GetService("Players")

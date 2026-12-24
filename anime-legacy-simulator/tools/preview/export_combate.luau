@@ -49,14 +49,14 @@ local function export(name, eye, look, fov)
 	for _, d in ipairs(fxFolder:GetDescendants()) do
 		if d:IsA("BasePart") and (d.Transparency or 0) < 1 then
 			local giant = d.Parent and d.Parent.Name == "Colosso"
-			table.insert(list, part(if string.sub(d.Name, 1, 7) == "Meteoro" then "Sea:Meteoro/" .. string.sub(d.Name, 8) elseif giant then "Sea:Colosso/" .. (if string.find(d.Name, "Sword") then "Sword" else d.Name) else d.Shape and d.Shape.Name or "Block", d.Size, d.CFrame, d.Color, d.Material.Name, d.Transparency or 0))
+			table.insert(list, part(if string.sub(d.Name, 1, 7) == "Meteoro" then "Sea:Meteoro/" .. string.sub(d.Name, 8) elseif string.sub(d.Name, 1, 6) == "Zenite" and (d.Name == "ZeniteRock" or d.Name == "ZeniteGlow") then "Sea:Meteoro/" .. string.sub(d.Name, 7) elseif string.sub(d.Name, 1, 8) == "Explosao" then "Sea:Explosao/" .. string.sub(d.Name, 9) elseif giant then "Sea:Colosso/" .. (if string.find(d.Name, "Sword") then "Sword" else d.Name) else d.Shape and d.Shape.Name or "Block", d.Size, d.CFrame, d.Color, d.Material.Name, d.Transparency or 0))
 		end
 	end
 	local all, cfs = __MOCK_SOLVE(me)
 	local LOOK = { UpperTorso = rgb(38, 42, 58), LowerTorso = rgb(30, 32, 44), RightUpperArm = rgb(38, 42, 58), LeftUpperArm = rgb(38, 42, 58), RightUpperLeg = rgb(30, 32, 44), LeftUpperLeg = rgb(30, 32, 44), RightLowerLeg = rgb(30, 32, 44), LeftLowerLeg = rgb(30, 32, 44) }
 	for _, d in ipairs(all) do
 		if d.Name == "SignHand" then
-			table.insert(list, part("Sea:Maos/" .. SIGN, d.Size, cfs[d], d.Color, "SmoothPlastic", 0))
+			table.insert(list, part("Sea:Maos/" .. (d:GetAttribute("Sinal") or SIGN), d.Size, cfs[d], d.Color, "SmoothPlastic", 0))
 		elseif d.Name ~= "HumanoidRootPart" and cfs[d] and (d.LocalTransparencyModifier or 0) < 1 then
 			table.insert(list, part(if d.Name == "Head" then "Head" else "Rounded", d.Size, cfs[d], LOOK[d.Name] or (if REAL then rgb(234, 188, 152) else rgb(214, 208, 204)), "Fabric", 0))
 		end
@@ -65,7 +65,7 @@ local function export(name, eye, look, fov)
 		local cf = camera.CFrame
 		eye, look, fov = cf.Position, cf.Position + cf.LookVector * 20, camera.FieldOfView
 	end
-	local g = game:GetService("Lighting"):FindFirstChild("VazioRoxoLuz")
+	local g = game:GetService("Lighting"):FindFirstChild("VazioRoxoLuz") or camera:FindFirstChild("ZeniteTons")
 	local grade = if g and g.TintColor then string.format('"grade":[%d,%d,%d,%.3f,%.3f],', g.TintColor.R * 255, g.TintColor.G * 255, g.TintColor.B * 255, g.Brightness, g.Contrast) else ""
 	print(string.format('SCENE %s {%s"cam":{"p":%s,"l":%s,"f":%.1f},"player":{"p":[0,3,0],"aura":[255,255,255],"awake":false,"hide":true},"parts":[%s],"boards":[],"fx":[],"vfx":[%s],"moods":[{"haze":[196,206,236],"decay":[110,120,170],"shade":[120,126,160],"tint":[245,244,255],"clock":15.4,' .. SIM.cloudJson("Vila") .. '}]}',
 		name, grade, j({ eye.X, eye.Y, eye.Z }, "%.2f"), j({ look.X, look.Y, look.Z }, "%.2f"), fov, table.concat(list, ","), table.concat(SIM.exportFx({ fxFolder, me }), ",")))
@@ -84,7 +84,7 @@ if REAL then -- expansão de domínio com o ClientController real: sinal de mão
 	foes.Name = "Enemies"
 	foes.Parent = workspace
 	DMremote = require(game:GetService("ServerScriptService").Core.DataManager).remote
-	for _, n in ipairs({ "TrainRequest", "AttackRequest", "SkillRequest", "SetAutoTrain", "SetAutoFarm", "DamageIndicator", "PowerEffect", "AwakenRequest", "UltimateRequest", "TechniqueRequest", "TeleportRequest", "SprintRequest", "DashRequest", "AirJumpRequest", "BlockRequest" }) do
+	for _, n in ipairs({ "TrainRequest", "AttackRequest", "SkillRequest", "SetAutoTrain", "SetAutoFarm", "DamageIndicator", "PowerEffect", "AwakenRequest", "UltimateRequest", "TechniqueRequest", "TeleportRequest", "SprintRequest", "DashRequest", "AirJumpRequest", "BlockRequest", "CrewRequest" }) do
 		DMremote(n, "RemoteEvent")
 	end
 	for _, n in ipairs({ "RequestRebirth", "SpinGacha", "UnlockIsland" }) do
@@ -136,21 +136,33 @@ if REAL then -- expansão de domínio com o ClientController real: sinal de mão
 		end
 		task.spawn(require(RS.Modules.Colosso).preload)
 		task.spawn(require(RS.Modules.VfxArtes).preload)
+		task.spawn(require(RS.Modules.VfxExplosao).preload)
+		task.spawn(require(RS.Modules.HandSign).preload)
 		SIM.frames(300) -- no jogo ele já está pronto quando o poder é equipado
 		local function away(kind, extra, more, time)
 			fire:FireClient(p, p, "GuerraIndigo", kind, me.HumanoidRootPart.Position, extra, more, time)
 		end
 		local GROUP = GUERRA or "artes"
-		if GROUP == "artes" then
+		if GROUP == "video" then -- o meteoro inteiro, do primeiro sinal de mão ao fim do cogumelo, com a câmera do jogo (meteoro_video.py)
+			SIM.steady = true
+			away("Estrela", AHEAD * 80)
+			for i = 0, 314 do
+				export(string.format("met_%04d", i))
+				SIM.frames(2)
+			end
+		elseif GROUP == "artes" then
 			send("Skill", V(0, 0, 0))
 			SIM.frames(26)
 			export("gue_chamas", V(-30, 20, 38), V(0, 5, 0), 66)
 			SIM.frames(400)
 			away("Estrela", AHEAD * 80)
-			SIM.frames(118)
+			SIM.frames(236)
 			export("gue_estrela", V(-26, 9, 40), V(4, 46, -68), 78)
-			SIM.frames(38)
-			export("gue_cratera", V(-54, 34, 20), V(0, 10, -80), 70)
+			SIM.frames(46)
+			for i, f in ipairs({ 4, 8, 14, 30, 60, 60, 60 }) do -- a explosão em sete momentos
+				SIM.frames(f)
+				export("gue_explosao" .. i, V(-96, 40, 70), V(0, 34, -80), 62)
+			end
 			SIM.frames(600)
 			away("Muralha", AHEAD)
 			SIM.frames(24)

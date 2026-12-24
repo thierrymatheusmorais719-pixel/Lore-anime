@@ -41,6 +41,9 @@ AudioConfig.Sounds = {
 	Blast = { layer(CANNON, 0.9, 0.9), layer(BOOM, 0.9, 0.8, 0, "Graves") }, -- explosão grande
 	Slam = { layer(HIT, 0.9, 0.8, 0, nil, 2), layer(BOOM, 0.8, 0.9, 0, "Graves") },
 	Roar = { layer(ROAR, 1, 0.9), layer(DEEP, 0.7, 0.7, 0.1, "Graves") },
+	-- sinais de mão: um "tsu" seco por troca; no último as palmas se fecham com peso
+	SinalMao = { layer(WHOOSH, 0.9, 2.5, 0, nil, 0.1), layer(SLASH, 0.3, 2.1, 0, nil, 0.08) },
+	SinalFim = { layer(WHOOSH, 0.9, 1.9, 0, nil, 0.16), layer(HIT, 0.55, 1.5, 0, nil, 0.3), layer(DEEP, 0.6, 1, 0.02, "Graves", 0.9) },
 	-- conjuração de cada elemento
 	Fogo = { layer(ROCKET, 0.7, 0.8), layer(HEAVY, 0.6, 1) },
 	Gelo = { layer(GLASS, 0.6, 1.2), layer(SHIMMER, 0.3, 1.4, 0, nil, 1.6) },
@@ -48,6 +51,15 @@ AudioConfig.Sounds = {
 	Besta = { layer(ROAR, 0.6, 1.25, 0, nil, 2.2), layer(HEAVY, 0.5, 1.1) },
 	Energia = { layer(SPELL, 0.5, 1.2, 0, nil, 3) },
 } :: { [string]: { Layer } }
+
+-- SONS FEITOS PARA ESTE JOGO (arquivos na pasta sons/, gerados por tools/sons/sons.py). O Roblox só toca áudio enviado à conta de quem
+-- publica o jogo: envie o arquivo (Criar > Áudio) e cole aqui o "rbxassetid://NUMERO". Vazio = usa as camadas de cima.
+AudioConfig.Proprios = {
+	SinalMao = "",
+	SinalFim = "",
+	MeteoroQueda = "",
+	MeteoroExplosao = "",
+} :: { [string]: string }
 
 AudioConfig.Distance = { Near = 24, Far = 320 } -- começa a baixar em Near; some em Far
 AudioConfig.MaxVoices = 28 -- sons ao mesmo tempo

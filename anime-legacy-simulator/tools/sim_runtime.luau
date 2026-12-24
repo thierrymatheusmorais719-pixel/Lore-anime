@@ -340,6 +340,9 @@ end
 workspace = Instance.new("Workspace")
 workspace.Name = "Workspace"
 -- caixa alinhada, só nos cais e nos barcos (é o que os scripts perguntam)
+function workspace.GetPartBoundsInRadius()
+	return {}
+end
 function workspace.GetPartBoundsInBox(_, cf, size, params)
 	local found = {}
 	local filter = params and params.FilterDescendantsInstances

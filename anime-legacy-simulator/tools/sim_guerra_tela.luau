@@ -1,4 +1,4 @@
--- Testes de TELA do poder Guerra Índigo: efeitos, barra de ícones, passos e golpes do Colosso no cliente REAL.
+-- Testes de TELA do poder Madaro Utchira: efeitos, barra de ícones, passos e golpes do Colosso no cliente REAL.
 local ok, bad = 0, 0
 local function check(c, name, extra)
 	if c then
@@ -74,7 +74,7 @@ for _, s in ipairs(GAME.client) do
 end
 SIM.frames(400)
 local b1, b2 = pg.MainHUD:FindFirstChild("SlotX", true), pg.MainHUD:FindFirstChild("SlotC", true)
-check(b1.Visible and b2.Visible and string.find(b2.Nome.Text, "Colosso") ~= nil, "botões aparecem: " .. b1.Nome.Text .. " | " .. b2.Nome.Text)
+check(b1.Visible and b2.Visible and string.find(b2.Nome.Text, "Sussanô") ~= nil, "botões aparecem: " .. b1.Nome.Text .. " | " .. b2.Nome.Text)
 local root = p.Character.HumanoidRootPart
 local folder = workspace.LocalFx
 for _, kind in ipairs({ "Skill", "Estrela", "Merge" }) do
@@ -82,10 +82,10 @@ for _, kind in ipairs({ "Skill", "Estrela", "Merge" }) do
 	SIM.frames(kind == "Merge" and 100 or 60)
 	check(#folder:GetChildren() > 5, kind .. ": efeito na tela")
 	if kind == "Merge" then
-		check(folder:FindFirstChild("Colosso") ~= nil, "Corte do Horizonte: o colosso aparece para o golpe")
+		check(folder:FindFirstChild("Colosso") ~= nil, "Lâmina do Sussanô: o colosso aparece para o golpe")
 	end
-	SIM.frames(600)
-	check(#folder:GetChildren() == 0, kind .. ": efeitos somem", #folder:GetChildren())
+	SIM.frames(if kind == "Estrela" then 960 else 600)
+	check(#folder:GetChildren() == 0, kind .. ": efeitos somem", (function() local o = {} for _, c in ipairs(folder:GetChildren()) do local k = c:GetChildren()[1] table.insert(o, c.Name .. ":" .. (k and k.ClassName .. "/" .. #c:GetDescendants() or "") .. tostring(c.Position)) end return table.concat(o, " ") end)())
 end
 local zoom = p.CameraMaxZoomDistance
 Remotes.PowerEffect:FireClient(p, p, "GuerraIndigo", "Colosso", root.Position, Vector3.new(1, 0, 0))
@@ -127,16 +127,33 @@ end
 for _, k in ipairs({ { "Muralha", 60, 700 }, { "Mare", 80, 800 }, { "Queda", 200, 900 }, { "Espelho", 30, 500 }, { "Sombras", 100, 1000 }, { "Olhar", 100, 700 }, { "Dreno", 80, 600 } }) do
 	show(k[1], Vector3.new(40, 0, 0), nil, 3)
 	SIM.frames(k[2])
-	check(#folder:GetChildren() > 5, k[1] .. ": efeito na tela", #folder:GetChildren())
+	check(#folder:GetDescendants() > 5, k[1] .. ": efeito na tela", #folder:GetDescendants())
 	if k[1] == "Espelho" then
 		show("EspelhoOnda", Vector3.new(1, 0, 0), true)
 	elseif k[1] == "Sombras" then
 		show("SombraGolpe", Vector3.new(10, 0, 0), 2)
 	end
 	SIM.frames(k[3])
-	check(#folder:GetChildren() == 0, k[1] .. ": efeitos somem", #folder:GetChildren())
+	check(#folder:GetChildren() == 0, k[1] .. ": efeitos somem", (function() local o = {} for _, c in ipairs(folder:GetChildren()) do local k = c:GetChildren()[1] table.insert(o, c.Name .. ":" .. (k and k.ClassName .. "/" .. #c:GetDescendants() or "") .. tostring(c.Position)) end return table.concat(o, " ") end)())
 end
 
+-- OLHOS: o atributo do servidor põe as íris no rosto; a cena passa e some
+do
+	show("OlhoEterno", Vector3.new(1, 0, 0))
+	p:SetAttribute("Olho", true)
+	SIM.frames(20)
+	local scene = pg:FindFirstChild("OlhoEternoCena")
+	local plates = 0
+	for _, d in ipairs(p.Character.Head:GetChildren()) do
+		plates += if d.Name == "OlhoEterno" then 1 else 0
+	end
+	check(scene ~= nil and plates == 2, "olhos: cena de ativação e as duas íris no rosto", plates)
+	SIM.frames(200)
+	check(pg:FindFirstChild("OlhoEternoCena") == nil, "olhos: a cena some sozinha")
+	p:SetAttribute("Olho", false)
+	SIM.frames(3)
+	check(p.Character.Head:FindFirstChild("OlhoEterno") == nil, "olhos: desligou, somem do rosto")
+end
 -- barra de ícones: 7 artes no chão, 6 golpes com o Colosso
 local bar = pg.MainHUD:FindFirstChild("BarraDeArtes", true)
 local function slots()
@@ -149,7 +166,7 @@ local function slots()
 	return n
 end
 SIM.frames(5)
-check(bar.Visible and slots() == 7, "barra: 7 artes", slots())
+check(bar.Visible and slots() == 8, "barra: 7 artes e os olhos", slots())
 
 -- PÉS: andando e correndo, o pé apoiado não desliza
 p:SetAttribute("TitanUntil", workspace:GetServerTimeNow() + 60)

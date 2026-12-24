@@ -1,13 +1,14 @@
 --!strict
 -- ArtesGuerra (ModuleScript) — ServerScriptService > Combat > ArtesGuerra
--- Regras das artes do poder Guerra Índigo. Roda só no SERVIDOR: alvo, dano, tempo e recarga são decididos aqui.
---   Wall     Muralha de Chamas: parede de fogo que avança e empurra
---   Wave     Maré de Fogo: onda em leque que deixa os inimigos queimando
---   Twin     Céus Gêmeos: dois meteoros no mesmo lugar, um depois do outro
---   Counter  Espelho de Guerra: guarda curta que anula golpes e devolve uma onda de impacto
---   Shades   Sombras do Além: cópias de quem usou atacam os inimigos por perto
---   Gaze     Olhar da Ilusão: um inimigo fica preso numa ilusão e leva o dano quando ela se quebra
---   Drain    Dreno de Ki: suga os inimigos em volta; cura, enche a energia e absorve os golpes recebidos
+-- Regras das artes do poder Madaro Utchira. Roda só no SERVIDOR: alvo, dano, tempo e recarga são decididos aqui.
+--   Wall     Katon: Gouka Mekyaku: parede de fogo que avança e empurra
+--   Wave     Katon: Gouka Meshitsu: onda em leque que deixa os inimigos queimando
+--   Twin     Tengai Shinsen: Gêmeos: dois meteoros no mesmo lugar, um depois do outro
+--   Counter  Utchira Gaeshi: guarda curta que anula golpes e devolve uma onda de impacto
+--   Shades   Limbo: Hengokku: cópias de quem usou atacam os inimigos por perto
+--   Gaze     Tsukiyomi Infindo: um inimigo fica preso numa ilusão e leva o dano quando ela se quebra
+--   Eye      olhos acesos: dano maior enquanto estiverem ligados
+--   Drain    Caminho Pretta: suga os inimigos em volta; cura, enche a energia e absorve os golpes recebidos
 -- O CombatAndTrainServer confere poder equipado e recarga antes de chamar, e empresta as funções de dano (start).
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -230,7 +231,7 @@ local function twin(player: Player, power: Power, tech: Tech, root: BasePart, di
 end
 
 --------------------------------------------------------------------------------
--- GUARDAS: Espelho de Guerra (uma vez, devolve) e Dreno de Ki (absorve tudo enquanto dura)
+-- GUARDAS: Utchira Gaeshi (uma vez, devolve) e Caminho Pretta (absorve tudo enquanto dura)
 --------------------------------------------------------------------------------
 local function counter(player: Player, power: Power, tech: Tech, root: BasePart, dir: Vector3): boolean
 	local answered = false
@@ -379,7 +380,33 @@ local function gaze(player: Player, power: Power, tech: Tech, root: BasePart, di
 	return true
 end
 
-ArtesGuerra.casts = { Wall = wall, Wave = wave, Twin = twin, Counter = counter, Shades = shades, Gaze = gaze, Drain = drain } :: { [string]: Cast }
+--------------------------------------------------------------------------------
+-- OLHOS: liga e desliga. O atributo "Olho" é do servidor; o cliente só desenha
+--------------------------------------------------------------------------------
+local function eye(player: Player, power: Power, tech: Tech, root: BasePart, dir: Vector3): boolean
+	local on = player:GetAttribute("Olho") ~= true
+	player:SetAttribute("Olho", on)
+	if on then
+		combat.effect:FireAllClients(player, power.Id, tech.Id, root.Position, dir)
+	end
+	return true
+end
+
+-- quanto o dano cresce com os olhos acesos (1 = nada). Só vale para o poder que tem os olhos
+function ArtesGuerra.eyeBonus(player: Player, powerId: string?): number
+	if player:GetAttribute("Olho") == true then
+		local power = GameConfig.getPower(powerId or "")
+		for _, tech in ipairs(power and power.Techniques or {}) do
+			if tech.Kind == "Eye" then
+				return tech.DamageMultiplier
+			end
+		end
+		player:SetAttribute("Olho", false) -- trocou de poder: os olhos se apagam
+	end
+	return 1
+end
+
+ArtesGuerra.casts = { Wall = wall, Wave = wave, Twin = twin, Counter = counter, Shades = shades, Gaze = gaze, Drain = drain, Eye = eye } :: { [string]: Cast }
 
 --------------------------------------------------------------------------------
 -- ARSENAL DO COLOSSO (GameConfig.Arsenal). `inField` = o Colosso ainda é o mesmo que começou o golpe

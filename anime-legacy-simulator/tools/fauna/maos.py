@@ -56,18 +56,27 @@ def crossed():
     t = th[-1]; w = (t[1] - t[0]) / np.linalg.norm(t[1] - t[0]); b = V(0, -1, 0); b = b - w * (b @ w); nail(m, t[1], w, b / np.linalg.norm(b), .1)
     return m
 
-def seal():
+UP, FOLD = (3, 2, 2), (60, 62, 30) # dedo em pé e dedo entrelaçado
+SIGNS = { # indicador, médio, anelar, mindinho; distância entre as mãos; polegar em pé?
+    "Cobra": ((58, 62, 30), (60, 62, 30), (62, 62, 30), (64, 62, 30), .19, False),
+    "Carneiro": (UP, UP, (62, 62, 30), (64, 62, 30), .19, True),
+    "Palmas": (UP, UP, UP, UP, .17, False),
+    "Cavalo": ((24, 8, 4), (64, 62, 30), (66, 62, 30), (68, 62, 30), .36, True),
+    "Passaro": ((56, 62, 30), (18, 6, 2), (18, 6, 2), (4, 2, 2), .27, True),
+}
+def seal(a=UP, b=(58, 62, 30), c=(62, 62, 30), e=(64, 62, 30), GAP=.19, stand=True):
     """Mão direita com a palma para +X... a esquerda é o espelho dela em X, encaixada palma com palma."""
-    idx, w1 = finger(0, (3, 2, 2), 0, 2); mid, _ = finger(1, (58, 62, 30), 0); ring, _ = finger(2, (62, 62, 30), 0); pin, _ = finger(3, (64, 62, 30), 0)
+    idx, w1 = finger(0, a, 0, 2 if a == UP else 0); mid, _ = finger(1, b, 0); ring, _ = finger(2, c, 0); pin, _ = finger(3, e, 0)
     th = [(V(.32, -.02, .22), V(.46, -.13, .5), .15, .125), (V(.46, -.13, .5), V(.47, -.16, .82), .125, .11), (V(.47, -.16, .82), V(.46, -.16, 1.06), .108, .09)]
+    if not stand: th = [(V(.32, -.02, .22), V(.46, -.13, .5), .15, .125), (V(.46, -.13, .5), V(.4, -.24, .8), .125, .11), (V(.4, -.24, .8), V(.26, -.27, 1.0), .108, .09)]
     one = hand([idx, mid, ring, pin], th)
     turn = rot(0, 0, 90) # a palma, que olhava para -Y, passa a olhar para +X
-    GAP = .19
     right = lambda p: one((p + V(GAP, 0, 0)) @ turn) # p em mundo -> mão
     def f(p):
         q = p * V(-1, 1, 1); q = q + V(0, 0, 0); return np.minimum(right(p), right(q - V(0, .1, 0))) # a esquerda um dedo para o lado: os dedos se alternam
     m = sculpt(f, (-1., -.8, -.62), (1., .8, 1.95), .032, 6800)
     for s in (1, -1):
+        if a != UP: break
         tip = turn @ idx[-1][1] - V(GAP, 0, 0); back = V(-1, 0, 0); w = V(0, 0, 1)
         if s < 0: tip = tip * V(-1, 1, 1) + V(0, .1, 0); back = V(1, 0, 0)
         nail(m, tip, w, back, R[0] * .75)
@@ -77,10 +86,10 @@ SKIN = {"base": (246, 244, 242), "nail": (255, 236, 232)}
 def shade(p, n, g): return 1.02 if g == "nail" else .93 + .07 * max(0, n[2] * .4 + .6)
 
 if __name__ == "__main__":
-    reset(); items = [("Cruzados", crossed(), SKIN, shade), ("Selo", seal(), SKIN, shade)]
+    reset(); items = [("Cruzados", crossed(), SKIN, shade), ("Selo", seal(), SKIN, shade)] + [(name, seal(*how), SKIN, shade) for name, how in SIGNS.items()]
     export("Maos", items, sys.argv[1], "Modelo original do jogo")
     if len(sys.argv) > 2:
         TAN = {"base": (232, 178, 142), "nail": (250, 206, 186)}; put = []
-        for i, (_, m, c, sh) in enumerate(items):
-            for k, a in enumerate((0, 90, 180)): M = np.eye(4); M[:3, :3] = rot(0, 0, a); M[:3, 3] = (i * 7.2 + k * 2.4 - 6, 0, 0); put.append((m, TAN, sh, M))
-        photo(put, sys.argv[2], (0, -17, 2.2), (0, 0, .7), 40, (1700, 420))
+        for i, (_, m, c, sh) in enumerate(items[1:]):
+            for k, a in enumerate((0, 70)): M = np.eye(4); M[:3, :3] = rot(0, 0, a); M[:3, 3] = (i * 2.3 - 5.8, 0, 1.4 - k * 2.9); put.append((m, TAN, sh, M))
+        photo(put, sys.argv[2], (0, -19, 1.2), (0, 0, .6), 40, (1500, 720))

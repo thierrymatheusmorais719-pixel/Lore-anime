@@ -1,7 +1,7 @@
 --!strict
 -- BarraDeArtes (ModuleScript) — ReplicatedStorage > Modules > BarraDeArtes
 -- Fileira de ícones redondos no pé da tela, com tecla, nome e recarga de cada golpe. Só aparece com um poder que tem artes; com o
--- Colosso em campo, mostra os golpes dele. Funciona com teclas (1 a 7), mouse e toque. Roda só no CLIENTE.
+-- Colosso em campo, mostra os golpes dele. Funciona com teclas (1 a 7 e Y), mouse e toque. Roda só no CLIENTE.
 -- Os desenhos são originais (BarArt.IconesArtes, feitos por tools/barras/icones.py) e montados com EditableImage; se o Roblox não liberar,
 -- fica o número da tecla dentro do disco colorido.
 
@@ -11,12 +11,12 @@ local Ui = require(script.Parent:WaitForChild("FantasyUi"))
 
 local BarraDeArtes = {}
 export type Item = { Id: string, Label: string, Key: Enum.KeyCode, Color: Color3, Cooldown: number, Icon: string? }
--- aparência: a mesma fileira serve às artes (1 a 7) e aos golpes do poder (Z X C V F)
+-- aparência: a mesma fileira serve às artes (1 a 7 e Y) e aos golpes do poder (Z X C V F)
 export type Style = { Name: string, Size: number, Gap: number, Position: UDim2, Anchor: Vector2, Align: Enum.HorizontalAlignment, Slots: { string } }
 type Slot = { button: TextButton, icon: ImageLabel, key: TextLabel, name: TextLabel, emoji: TextLabel, shade: Frame, clock: TextLabel, scale: UIScale, item: Item?, ready: boolean }
 
 local SIZE, GAP = 50, 10
-local MAX = 7
+local MAX = 8
 local KEYS: { [Enum.KeyCode]: string } = { [Enum.KeyCode.One] = "1", [Enum.KeyCode.Two] = "2", [Enum.KeyCode.Three] = "3", [Enum.KeyCode.Four] = "4", [Enum.KeyCode.Five] = "5", [Enum.KeyCode.Six] = "6", [Enum.KeyCode.Seven] = "7" }
 
 -- separa a folha de ícones em uma imagem por golpe

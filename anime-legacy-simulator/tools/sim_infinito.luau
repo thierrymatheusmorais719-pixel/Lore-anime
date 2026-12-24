@@ -94,16 +94,16 @@ p.Character:PivotTo(CFrame.lookAt(pos(p.Character), pos(p.Character) + Vector3.n
 SIM.clearMessages(p)
 fire("SkillRequest", p)
 local n, msg = fx(p, "Pull")
-check(n == 1, "Atração Azul: efeito enviado")
+check(n == 1, "Azul: efeito enviado")
 local spot = msg and msg[4]
 local before = flat(pos(bandit), spot)
 SIM.run(0.75)
-check(flat(pos(bandit), spot) < 3.5 and flat(pos(bandit), spot) < before, "Atração Azul: puxa o inimigo para a esfera", flat(pos(bandit), spot))
+check(flat(pos(bandit), spot) < 3.5 and flat(pos(bandit), spot) < before, "Azul: puxa o inimigo para a esfera", flat(pos(bandit), spot))
 local early = #SIM.messages(p, "DamageIndicator")
 SIM.run(0.3)
-check(early == 0 and #SIM.messages(p, "DamageIndicator") >= 1, "Atração Azul: o dano sai na implosão", early)
+check(early == 0 and #SIM.messages(p, "DamageIndicator") >= 1, "Azul: o dano sai na implosão", early)
 fire("SkillRequest", p)
-check(fx(p, "Pull") == 1, "Atração Azul: recarga no servidor")
+check(fx(p, "Pull") == 1, "Azul: recarga no servidor")
 
 -- Repulsão (num inimigo que aguenta o golpe)
 d.Ki = 0
@@ -113,16 +113,16 @@ SIM.clearMessages(p)
 local at = pos(cap)
 fire("TechniqueRequest", p, "Repulsao", Vector3.new(1, 0, 0))
 n, msg = fx(p, "Repulsao")
-check(n == 1 and msg[5].Magnitude < 40, "Repulsão Vermelha: a esfera para no primeiro inimigo", msg and msg[5].Magnitude)
+check(n == 1 and msg[5].Magnitude < 40, "Vermelho: a esfera para no primeiro inimigo", msg and msg[5].Magnitude)
 SIM.run(0.3)
-check(#SIM.messages(p, "DamageIndicator") == 0, "Repulsão Vermelha: sem dano antes de a esfera chegar")
+check(#SIM.messages(p, "DamageIndicator") == 0, "Vermelho: sem dano antes de a esfera chegar")
 SIM.run(1)
-check(#SIM.messages(p, "DamageIndicator") >= 1 and pos(cap).X > at.X + 8, "Repulsão Vermelha: dano e empurrão", pos(cap).X - at.X)
+check(#SIM.messages(p, "DamageIndicator") >= 1 and pos(cap).X > at.X + 8, "Vermelho: dano e empurrão", pos(cap).X - at.X)
 local home = math.huge
 for _, s in ipairs(workspace.Islands.Templo.EnemySpawns:GetChildren()) do
 	home = math.min(home, flat(pos(cap), s.Position))
 end
-check(home <= 46, "Repulsão Vermelha: não joga ninguém para fora da ilha", home)
+check(home <= 46, "Vermelho: não joga ninguém para fora da ilha", home)
 fire("TechniqueRequest", p, "Repulsao", Vector3.new(1, 0, 0))
 fire("TechniqueRequest", p, "Repulsao", Vector3.new(0 / 0, 0, 0))
 fire("TechniqueRequest", p, { "x" }, "lixo")
@@ -184,7 +184,7 @@ end
 SIM.frames(30)
 local hud = pg.MainHUD
 local b1, b2 = hud:FindFirstChild("SlotX", true), hud:FindFirstChild("SlotC", true)
-check(b1.Visible and b2.Visible and string.find(b1.Nome.Text, "Repulsão") ~= nil, "botões das técnicas aparecem: " .. b1.Nome.Text .. " | " .. b2.Nome.Text)
+check(b1.Visible and b2.Visible and string.find(b1.Nome.Text, "Vermelho") ~= nil, "botões das técnicas aparecem: " .. b1.Nome.Text .. " | " .. b2.Nome.Text)
 local root = p.Character.HumanoidRootPart
 root.AssemblyLinearVelocity = Vector3.zero
 Remotes.PowerEffect:FireClient(p, nil, "", "BossSlam", root.Position + Vector3.new(-5, -3, 0), Vector3.new(28, 90, 0))

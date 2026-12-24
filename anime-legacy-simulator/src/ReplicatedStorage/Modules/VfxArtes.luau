@@ -1,10 +1,11 @@
 --!strict
 -- VfxArtes (ModuleScript) — ReplicatedStorage > Modules > VfxArtes
--- Efeitos das artes da Guerra Índigo e do arsenal do Colosso. Só desenha (roda no cliente); os tempos vêm do GameConfig.
+-- Efeitos das artes da Madaro Utchira e do arsenal do Colosso. Só desenha (roda no cliente); os tempos vêm do GameConfig.
 -- Desenho original: fogo índigo com miolo dourado, olho de eclipse, sombras com lança e meteoros esculpidos (SeaMeshes.Meteoro).
 
 local Vfx = require(script.Parent:WaitForChild("Vfx"))
 local Formas = require(script.Parent:WaitForChild("VfxFormas"))
+local VfxExplosao = require(script.Parent:WaitForChild("VfxExplosao"))
 local SeaMesh = require(script.Parent:WaitForChild("SeaMesh"))
 local kit = Vfx.kit
 local TEX = kit.TEX
@@ -23,13 +24,10 @@ end
 local function smoke(pos: Vector3, spread: number, size: number, count: number, life: number, color: Color3)
 	kit.smoke(kit.at(kit.anchor(CFrame.new(pos), life + 0.6)), spread, size, count, life, color)
 end
--- distorção do ar: uma esfera de vidro quase invisível, que entorta o que está atrás dela, abre e some
+-- o ar empurrado pelo golpe: riscos curtos de vento e poeira baixa (o vidro de antes apagava o fogo que estava atrás dele)
 local function warp(pos: Vector3, radius: number, time: number)
-	local lens = kit.solid(Enum.PartType.Ball, Enum.Material.Glass, Color3.new(1, 1, 1), Vector3.one * radius * 0.5, CFrame.new(pos), time + 0.05)
-	lens.Transparency = 0.93
-	kit.tween(lens, time, { Size = Vector3.one * radius * 2, Transparency = 1 }, Enum.EasingStyle.Quart)
+	Formas.swirl(CFrame.new(pos), radius * 0.7, 6, 0.5, Color3.fromRGB(255, 240, 222), time)
 end
-VfxArtes.warp = warp
 
 -- FOGO VOLUMÉTRICO: três camadas no mesmo emissor de base larga (miolo dourado, corpo índigo, fuligem). `rate` por segundo
 type Flame = { host: BasePart, list: { ParticleEmitter }, sheets: { { b: Beam, tip: Attachment, home: Vector3, seed: number, w: number } } }
@@ -163,29 +161,32 @@ local function rock(from: Vector3, ground: Vector3, size: number, time: number)
 	end)
 end
 
--- o impacto: clarão, onda de choque, distorção, cratera, cacos e a coluna de fumaça. `power` 1 = Meteoro, 1.4 = segundo dos gêmeos
+-- o impacto: explosão esculpida (VfxExplosao), cratera, cacos e brasas. `power` 1 = Meteoro, 1.4 = segundo dos gêmeos
 local function crash(ground: Vector3, radius: number, power: number)
 	local center = ground + V(0, 4, 0)
-	kit.dome(center, LAVA, radius * power, 0.9)
-	kit.puffs(center, radius * 0.9, radius * 0.55 * power, GOLD, LAVA, 16, 1.1)
-	Formas.starburst(center, radius * 0.4 * power, GOLD, 0.22)
-	warp(center, radius * 1.6 * power, 0.7)
+	VfxExplosao.play(ground, radius, power)
 	Formas.crater(ground, radius * 0.7, LAVA, 6)
-	Formas.windDome(center, radius * 1.25 * power, 10, 1.8, GOLD, 0.7)
-	for i = 0, 2 do
-		task.delay(i * 0.12, function()
-			kit.groundRing(ground, if i == 1 then GOLD else LAVA, radius * (1.5 + i * 0.5) * power, 0.7, 1.8 - i * 0.4)
-		end)
-	end
 	chunks(ground, radius, math.floor(22 * power), 62, 3)
 	kit.debris(ground, radius * 0.7, 36, 66, 1.8)
 	kit.sparks(center, GOLD, 120, radius * 5)
 	kit.embers(center, AMBER, 110, 66, 12)
-	kit.dust(ground, radius * 1.7 * power, DUST)
 	kit.scorch(ground, radius * 1.2, 6)
-	task.delay(0.22, function()
-		smoke(center + V(0, 6, 0), radius * 0.8, 17, 18, 3.4, SOOT)
-		smoke(center + V(0, 24, 0), radius * 0.55, 21, 12, 4, SMOKE)
+end
+
+-- olhos se abrindo: um sopro vermelho sai do corpo
+function VfxArtes.eyeOpen(pos: Vector3)
+	if not kit.visible(pos) then
+		return
+	end
+	local red, wine = Color3.fromRGB(255, 44, 40), Color3.fromRGB(120, 0, 16)
+	task.delay(0.75, function()
+		kit.streaks(pos + V(0, 1.6, 0), red, 18, 14, 0.35)
+		kit.groundRing(pos + kit.GROUND, red, 15, 0.5, 1.2)
+		kit.embers(pos, red, 36, 22, 9)
+		for i = 1, 8 do
+			local a = i / 8 * TAU
+			kit.tongue(pos + kit.GROUND + V(math.cos(a), 0, math.sin(a)) * 3.4, rand(6, 10), V(math.cos(a), 0, math.sin(a)) * 2, wine, red, 2.4, 0.7)
+		end
 	end)
 end
 

@@ -1,4 +1,4 @@
--- Testes do poder Guerra Índigo: servidor REAL e cliente REAL no simulador.
+-- Testes do poder Madaro Utchira: servidor REAL e cliente REAL no simulador.
 local ok, bad = 0, 0
 local function check(c, name, extra)
 	if c then
@@ -71,31 +71,45 @@ local cap = enemies("CapitaoEspiritual")[1]
 SIM.teleport(p, pos(cap) + Vector3.new(-12, 0, 0))
 SIM.clearMessages(p)
 fire("SkillRequest", p)
-check(fx(p, "Skill") == 1 and hits() >= 1, "Mar de Chamas: efeito e dano")
+check(fx(p, "Skill") == 1 and hits() >= 1, "Katon: Mar de Fogo: efeito e dano")
 fire("SkillRequest", p)
-check(fx(p, "Skill") == 1, "Mar de Chamas: recarga no servidor")
+check(fx(p, "Skill") == 1, "Katon: Mar de Fogo: recarga no servidor")
 
 cap = enemies("CapitaoEspiritual")[1]
 SIM.teleport(p, pos(cap) + Vector3.new(-26, 0, 0))
 SIM.clearMessages(p)
 fire("TechniqueRequest", p, "Estrela", Vector3.new(1, 0, 0))
 SIM.run(1.4)
-check(fx(p, "Estrela") == 1 and hits() == 0, "Meteoro Celestial: sem dano antes de cair")
-SIM.run(1)
-check(hits() >= 1, "Meteoro Celestial: dano ao cair")
+check(fx(p, "Estrela") == 1 and hits() == 0, "Tengai Shinsen: sem dano antes de cair")
+SIM.run(5.3)
+check(hits() >= 1, "Tengai Shinsen: dano ao cair")
 fire("TechniqueRequest", p, "Estrela", Vector3.new(1, 0, 0))
 fire("TechniqueRequest", p, "Estrela", Vector3.new(0 / 0, 0, 0))
-check(fx(p, "Estrela") == 1, "Meteoro Celestial: recarga e direção inválida")
+check(fx(p, "Estrela") == 1, "Tengai Shinsen: recarga e direção inválida")
 
+do -- olhos: liga, desliga, dano maior e apagam ao trocar de poder
+	fire("TechniqueRequest", p, "OlhoEterno", Vector3.new(1, 0, 0))
+	check(p:GetAttribute("Olho") == true and fx(p, "OlhoEterno") == 1, "Mangekiyou: a tecla acende os olhos")
+	fire("TechniqueRequest", p, "OlhoEterno", Vector3.new(1, 0, 0))
+	check(p:GetAttribute("Olho") == true, "Mangekiyou: dois pedidos colados não apagam (recarga no servidor)")
+	local Artes = require(game:GetService("ServerScriptService").Combat.ArtesGuerra)
+	check(Artes.eyeBonus(p, "GuerraIndigo") > 1.1, "Mangekiyou: dano maior com os olhos acesos")
+	SIM.run(2.2)
+	fire("TechniqueRequest", p, "OlhoEterno", Vector3.new(1, 0, 0))
+	check(p:GetAttribute("Olho") == false, "Mangekiyou: a mesma tecla apaga")
+	SIM.run(2.2)
+	fire("TechniqueRequest", p, "OlhoEterno", Vector3.new(1, 0, 0))
+	check(Artes.eyeBonus(p, "InfinitoCeleste") == 1 and p:GetAttribute("Olho") == false, "Mangekiyou: trocou de poder, apaga")
+end
 SIM.run(10)
 cap = enemies("CapitaoEspiritual")[1]
 SIM.teleport(p, pos(cap) + Vector3.new(-40, 0, 0))
 SIM.clearMessages(p)
 fire("UltimateRequest", p, Vector3.new(1, 0, 0))
 SIM.run(1.1)
-check(fx(p, "Merge") == 1 and hits() == 0, "Corte do Horizonte: carrega antes de sair")
+check(fx(p, "Merge") == 1 and hits() == 0, "Lâmina do Sussanô: carrega antes de sair")
 SIM.run(1.2)
-check(hits() >= 1, "Corte do Horizonte: dano quando a lâmina passa")
+check(hits() >= 1, "Lâmina do Sussanô: dano quando a lâmina passa")
 
 local boss = enemies("BossImperador")[1]
 SIM.teleport(p, pos(boss) + Vector3.new(30, 0, 0))
@@ -200,11 +214,11 @@ near(30)
 fire("TechniqueRequest", p, "Queda", EAST)
 local tw = artOf("Queda")
 SIM.run(tw.Charge + tw.Speed - 0.2)
-check(hits() == 0, "Céus Gêmeos: sem dano antes do primeiro impacto", hits())
+check(hits() == 0, "Tengai Shinsen: Gêmeos: sem dano antes do primeiro impacto", hits())
 SIM.run(0.5)
 first = hits()
 SIM.run(tw.TickInterval)
-check(first >= 1 and hits() > first, "Céus Gêmeos: dois impactos", first .. " -> " .. hits())
+check(first >= 1 and hits() > first, "Tengai Shinsen: Gêmeos: dois impactos", first .. " -> " .. hits())
 
 near(12)
 fire("TechniqueRequest", p, "Espelho", EAST)

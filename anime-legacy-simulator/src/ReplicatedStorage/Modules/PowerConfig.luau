@@ -130,7 +130,7 @@ PowerConfig.Extra = {
 		ability("C", "ChuvaEstelar", "Chuva Estelar", "Estrelas", "✨", "Strikes", { Cost = 45, Cooldown = 12, Damage = 7, CastTime = 0.4, HyperArmor = true, Range = 20, Size = 32, Hits = 9, Interval = 0.12 }), shield("EscudoEstelar", "Escudo Estelar") } },
 	InfinitoCeleste = { Element = "Energia", Abilities = { shield("EscudoInfinito", "Barreira Celeste") } },
 	CeifaLunar = { Element = "Energia", Abilities = { shield("EscudoLunar", "Véu da Lua") } },
-	GuerraIndigo = { Element = "Fogo", Abilities = { ability("F", "VooIndigo", "Voo Índigo", "Voar", "🪽", "Fly", { Cost = 40, Cooldown = 20, Damage = 0, Speed = 74, Duration = 6 }) } },
+	GuerraIndigo = { Element = "Fogo", Abilities = { ability("F", "VooIndigo", "Voo do Sussanô", "Voar", "🪽", "Fly", { Cost = 40, Cooldown = 20, Damage = 0, Speed = 74, Duration = 6 }) } },
 } :: { [string]: Kit }
 
 --------------------------------------------------------------------------------

@@ -63,7 +63,7 @@ const sky = new THREE.Mesh(new THREE.SphereGeometry(4000, 32, 16), new THREE.Sha
   fragmentShader: `uniform vec3 top; uniform vec3 bot; uniform sampler2D clouds; uniform float has; varying vec3 p; void main(){ vec3 d = normalize(p); vec3 c = mix(bot, top, clamp(d.y*1.8+0.1,0.,1.));
     if (has > .5 && d.y > 0.) { vec4 k = texture2D(clouds, vec2(atan(d.z, d.x) / 6.2831853 + .5, d.y)); c = c * k.a + k.rgb; } gl_FragColor = vec4(c, 1.); }` }));
 if (mood.clouds) { // nuvens com volume, calculadas uma vez só: cor, cobertura e densidade são as que o Scenery dá ao objeto Clouds
-  const [cr, cg, cb, cover, dens] = mood.clouds, rt = new THREE.WebGLRenderTarget(2048, 640, { type: THREE.HalfFloatType, wrapS: THREE.RepeatWrapping });
+  const [cr, cg, cb, cover, dens] = mood.clouds, rt = new THREE.WebGLRenderTarget(q.get('leve') ? 704 : 2048, q.get('leve') ? 220 : 640, { type: THREE.HalfFloatType, wrapS: THREE.RepeatWrapping });
   const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ uniforms: { tone: { value: new THREE.Color(`rgb(${cr},${cg},${cb})`) }, cover: { value: cover }, dens: { value: dens }, sunDir: { value: new THREE.Vector3(240, 190, 120).normalize() }, hz: { value: skyBot }, lit: { value: storm.sun * (1 - NIGHT * .85) } },
     vertexShader: 'varying vec2 u; void main(){ u = uv; gl_Position = vec4(position.xy, 0., 1.); }',
     fragmentShader: `varying vec2 u; uniform vec3 tone, sunDir, hz; uniform float cover, dens, lit;
@@ -92,7 +92,7 @@ for (const t of data.terrain || []) { // relevo das ilhas do mar (mesma conta do
 sc.add(new THREE.HemisphereLight(mc(mood.shade).lerp(new THREE.Color(1, 1, 1), .55), new THREE.Color(0x7a5a48).lerp(new THREE.Color(0x1c2440), NIGHT), 1.1 * (1 - storm.gray * .35) * (1 - NIGHT * .35)));
 const sun = new THREE.DirectionalLight(new THREE.Color(0xffd9a8).multiply(mc(mood.tint)).lerp(new THREE.Color(0xff8a58), dusk * .55 * (NIGHT > .5 ? 0 : 1)).lerp(new THREE.Color(0x9db8ff), NIGHT), 2.9 * storm.sun * SUNK * (1 - NIGHT * .55));
 const sz = Number(q.get('shadow') || 90);
-sun.castShadow = true; sun.shadow.mapSize.set(sz > 70 ? 4096 : 2048, sz > 70 ? 4096 : 2048); sun.shadow.bias = -0.0004;
+sun.castShadow = true; sun.shadow.mapSize.setScalar(sz > 70 && !q.get('leve') ? 4096 : 2048); sun.shadow.bias = -0.0004;
 Object.assign(sun.shadow.camera, { left: -sz, right: sz, top: sz, bottom: -sz, near: 1, far: 1600 });
 sun.target.position.copy(look); sun.position.copy(look).add(new THREE.Vector3(240, 190, 120));
 sc.add(sun, sun.target);
@@ -159,7 +159,7 @@ function material(p) {
   mat.customProgramCacheKey = () => 'mat' + kind; return mat;
 }
 function spectral(p) { // corpo de energia com contorno (no Roblox: malha transparente + Highlight), aproximado
-  if (p.m === 'Neon') return new THREE.MeshBasicMaterial({ color: p.s.includes('Raposa') ? new THREE.Color(3, .28, .16) : p.s.includes('Meteoro') ? new THREE.Color(3.2, .95, .2) : new THREE.Color(3.2, 2.7, 1.7) });
+  if (p.m === 'Neon') return new THREE.MeshBasicMaterial({ color: p.s.includes('Raposa') ? new THREE.Color(3, .28, .16) : p.s.includes('Explosao') ? new THREE.Color(3.4, 2.1, .75) : p.s.includes('Meteoro') ? new THREE.Color(3.2, .95, .2) : new THREE.Color(3.2, 2.7, 1.7) });
   const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .5, transparent: true, opacity: 1 - p.t });
   m.onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
     float rim = pow(1. - abs(dot(normalize(vViewPosition), normal)), 3.); totalEmissiveRadiance += vec3(.08,.08,.6) * .16 + diffuseColor.rgb * .1 + vec3(1.,.74,.36) * rim * .5;`); };
