@@ -29,114 +29,176 @@ local folder = Instance.new("Folder")
 folder.Name = "Reef"
 
 --------------------------------------------------------------------------------
--- MONTAGEM: cada quadrado do mapa tem sempre o mesmo recife (o sorteio nasce da posição)
+-- PLANO: cada quadrado do mapa tem sempre o mesmo recife (o sorteio nasce da posição)
 --------------------------------------------------------------------------------
-type Swaying = { part: BasePart, base: CFrame, offset: CFrame, amount: number, phase: number }
-type Cell = { folder: Folder, center: Vector3, sway: { Swaying } }
+type Item = { name: string, base: CFrame, scale: number, phase: number }
+type Placed = { part: BasePart, name: string, base: CFrame, offset: CFrame, amount: number?, phase: number, light: PointLight? }
+-- grupo 1 = peças grandes, vistas de longe; grupo 2 = o resto. shown = quanto aparece, de 0 a 1
+type Group = { items: { Item }, placed: { Placed }, shown: number }
+type Cell = { folder: Folder, center: Vector3, groups: { Group } }
 local cells: { [string]: Cell } = {}
 local lair, rock = SeaLifeConfig.Kraken.Lair, SeaLifeConfig.Kraken.Rock
+local FAR, NEAR = if PHONE then Reef.FarPhone else Reef.Far, if PHONE then Reef.NearPhone else Reef.Near
+local REACH = { FAR, NEAR }
 
-local function build(ix: number, iz: number): Cell
+-- altura do chão de areia; nil = perto demais de terra para ter coral
+local function floorAt(x: number, z: number, shores: { any }): number?
+	local coast = SeaTerrain.coastDistance(x, z, shores)
+	if coast >= Reef.Coast then
+		return BED
+	elseif coast < Reef.Slope then
+		return nil
+	end
+	for _, shore in ipairs(shores) do -- encosta das ilhas de terreno; as outras têm parede reta
+		if not shore.Isle and SeaTerrain.coastDistance(x, z, { shore }) < Reef.Coast then
+			return nil
+		end
+	end
+	return math.max(BED, WATER - coast * 0.3 - coast * coast * 0.0072 - 0.6) -- mesma conta do SeaTerrain.height
+end
+
+local function plan(ix: number, iz: number): Cell
 	local rng = Random.new(ix * 7919 + iz * 104729 + 17)
 	local center = Vector3.new((ix + 0.5) * Reef.Cell, BED, (iz + 0.5) * Reef.Cell)
 	local home = Instance.new("Folder")
 	home.Name = "Recife"
-	local cell: Cell = { folder = home, center = center, sway = {} }
+	local big: { Item }, small: { Item } = {}, {}
 	local shores = SeaTerrain.shoresNear(center.X, center.Z, Reef.Coast + Reef.Cell)
-	local pieces = SeaMesh.pieces("Corais")
-	local yaw, phase = 0, 0 -- da última peça (a lâmpada balança junto com o caule)
-	local function put(name: string, x: number, z: number, y: number, scale: number, follow: boolean?): BasePart?
-		local piece = pieces[name]
+	local function put(name: string, x: number, z: number, y: number, scale: number, far: boolean?)
 		local at = Vector3.new(x, BED, z)
-		if not piece or SeaTerrain.coastDistance(x, z, shores) < Reef.Coast or ((at - lair) * FLAT).Magnitude < 120 or ((at - rock) * FLAT).Magnitude < 60 then
-			return nil
+		local floor = floorAt(x, z, shores)
+		if not floor or ((at - lair) * FLAT).Magnitude < 120 or ((at - rock) * FLAT).Magnitude < 60 then
+			return
 		end
-		local part, offset = SeaMesh.clone(piece, scale, home)
-		if not follow then
-			yaw, phase = rng:NextNumber(0, 6.28), rng:NextNumber(0, 6.28)
+		if name == "AlgaGigante" then -- não sai da água onde é raso
+			scale = math.min(scale, (WATER - 5 - floor) / 49)
+			if scale < 0.35 then
+				return
+			end
+		elseif name == "Duna" and floor > BED + 0.1 then
+			return -- monte de areia só no plano
 		end
-		local base = CFrame.new(x, BED + y, z) * CFrame.Angles(0, yaw, 0)
-		part.CFrame = base * offset
-		part.CastShadow = name ~= "Duna" and name ~= "Capim" and name ~= "Glow"
-		if name == "Duna" then
-			part.Material = Enum.Material.Sand
+		local item: Item = { name = name, base = CFrame.new(x, floor + y, z) * CFrame.Angles(0, rng:NextNumber(0, 6.28), 0), scale = scale, phase = rng:NextNumber(0, 6.28) }
+		table.insert(if far then big else small, item)
+		if name == "Lampada" then -- a parte que brilha balança junto com o caule
+			table.insert(small, { name = "Glow", base = item.base, scale = scale, phase = item.phase })
 		end
-		local amount = SWAY[name]
-		if amount then
-			table.insert(cell.sway, { part = part, base = base, offset = offset, amount = amount, phase = phase })
-		end
-		return part
 	end
 	local function around(middle: Vector3, radius: number): (number, number)
 		local a, d = rng:NextNumber(0, 6.28), radius * math.sqrt(rng:NextNumber(0, 1))
 		return middle.X + math.cos(a) * d, middle.Z + math.sin(a) * d
 	end
+	local function spread(count: number, name: string, middle: Vector3, radius: number, low: number, high: number, far: number?)
+		for i = 1, count do
+			local x, z = around(middle, radius)
+			put(name, x, z, if name == "Estrela" then 0.35 else 0, rng:NextNumber(low, high), i <= (far or 0))
+		end
+	end
 	local reef = center + Vector3.new(rng:NextNumber(-14, 14), 0, rng:NextNumber(-14, 14))
-	if rng:NextNumber() < Reef.Chance then
-		put("Duna", reef.X, reef.Z, 0, rng:NextNumber(0.9, 1.4))
-		local main, second = rng:NextInteger(1, #CORALS), rng:NextInteger(1, #CORALS) -- cada recife tem as suas espécies mais comuns
-		for i = 1, Reef.Corals do
-			local kind = if i % 3 == 0 then main elseif i % 4 == 0 then second else rng:NextInteger(1, #CORALS)
-			local x, z = around(reef, Reef.Radius)
-			put(CORALS[kind], x, z, 0, rng:NextNumber(0.75, 1.5))
-		end
-		for _ = 1, 4 do
-			local x, z = around(reef, Reef.Radius * 1.1)
-			put("Pedra", x, z, 0, rng:NextNumber(0.5, 1.4))
-		end
-	else
-		put("Duna", reef.X, reef.Z, 0, rng:NextNumber(1, 1.7))
+	put("Duna", reef.X, reef.Z, 0, rng:NextNumber(0.9, 1.6), true)
+	local main, second = rng:NextInteger(1, #CORALS), rng:NextInteger(1, #CORALS) -- cada recife tem as suas espécies mais comuns
+	for i = 1, Reef.Corals do
+		local kind = if i % 3 == 0 then main elseif i % 4 == 0 then second else rng:NextInteger(1, #CORALS)
+		local x, z = around(reef, Reef.Radius)
+		put(CORALS[kind], x, z, 0, rng:NextNumber(0.75, 1.5), i <= 4)
 	end
-	for _ = 1, some(Reef.Weeds) do
-		local x, z = around(center, Reef.Cell * 0.55)
-		put("Alga", x, z, 0, rng:NextNumber(0.8, 1.7))
+	for i = 1, some(Reef.Loose) do -- soltos por todo o quadrado: não fica areia vazia entre um recife e outro
+		put(CORALS[rng:NextInteger(1, #CORALS)], center.X + rng:NextNumber(-0.5, 0.5) * Reef.Cell, center.Z + rng:NextNumber(-0.5, 0.5) * Reef.Cell, 0, rng:NextNumber(0.6, 1.35), i <= 3)
 	end
+	spread(4, "Pedra", reef, Reef.Radius * 1.1, 0.5, 1.4)
+	spread(some(Reef.Weeds), "Alga", center, Reef.Cell * 0.55, 0.8, 1.7)
 	local forest = rng:NextNumber() < Reef.Forest
 	local grove = center + Vector3.new(rng:NextNumber(-16, 16), 0, rng:NextNumber(-16, 16))
-	for _ = 1, if forest then some(Reef.Kelp) else rng:NextInteger(0, 2) do
-		local x, z = around(grove, Reef.Cell * 0.42)
-		put("AlgaGigante", x, z, 0, rng:NextNumber(0.75, 1.45))
-	end
-	local meadows = { center, center } -- o capim nasce em canteiros
-	for i = 1, 2 do
+	spread(if forest then some(Reef.Kelp) else rng:NextInteger(0, 2), "AlgaGigante", grove, Reef.Cell * 0.42, 0.75, 1.45, 2)
+	for _ = 1, 2 do -- o capim nasce em canteiros
 		local x, z = around(center, Reef.Cell * 0.45)
-		meadows[i] = Vector3.new(x, 0, z)
+		spread(some(Reef.Grass) // 2, "Capim", Vector3.new(x, 0, z), 15, 0.9, 1.7)
 	end
-	for i = 1, some(Reef.Grass) do
-		local x, z = around(meadows[i % 2 + 1], 15)
-		put("Capim", x, z, 0, rng:NextNumber(0.9, 1.7))
+	spread(some(Reef.Ferns), "Samambaia", center, Reef.Cell * 0.5, 0.7, 1.4)
+	spread(some(Reef.Lamps), "Lampada", center, Reef.Cell * 0.45, 0.9, 1.5)
+	spread(2, "Estrela", center, Reef.Cell * 0.45, 0.8, 1.3)
+	home.Parent = folder
+	return { folder = home, center = center, groups = { { items = big, placed = {}, shown = -1 }, { items = small, placed = {}, shown = -1 } } }
+end
+
+--------------------------------------------------------------------------------
+-- MONTAGEM: as peças de um quadrado que ficou para trás são guardadas e servem para o próximo
+--------------------------------------------------------------------------------
+local spare: { [string]: { Placed } } = {}
+
+local function place(item: Item, piece: SeaMesh.Piece, home: Folder): Placed
+	local stock = spare[item.name]
+	local kept = stock and table.remove(stock)
+	local offset = CFrame.new(piece.center * item.scale)
+	local one: Placed
+	if kept then
+		one = kept
+		one.part.Size = piece.size * item.scale
+		one.base, one.offset, one.phase = item.base, offset, item.phase
+	else
+		local part = SeaMesh.clone(piece, item.scale, home)
+		part.CastShadow = item.name ~= "Duna" and item.name ~= "Capim" and item.name ~= "Glow" and item.name ~= "Samambaia"
+		if item.name == "Duna" then
+			part.Material = Enum.Material.Sand
+		end
+		one = { part = part, name = item.name, base = item.base, offset = offset, amount = SWAY[item.name], phase = item.phase, light = nil }
+		if item.name == "Glow" then
+			local light = Instance.new("PointLight")
+			light.Color, light.Range, light.Brightness = Color3.fromRGB(96, 236, 226), 22, 0
+			light.Shadows = false
+			light.Parent = part
+			one.light = light
+		end
 	end
-	for _ = 1, some(Reef.Ferns) do
-		local x, z = around(center, Reef.Cell * 0.5)
-		put("Samambaia", x, z, 0, rng:NextNumber(0.7, 1.4))
+	one.part.LocalTransparencyModifier = 1 -- quem mostra é o `reveal`
+	one.part.CFrame = item.base * offset
+	one.part.Parent = home
+	return one
+end
+
+local function store(group: Group)
+	for _, one in ipairs(group.placed) do
+		one.part.Parent = nil
+		local stock = spare[one.name] or {}
+		spare[one.name] = stock
+		table.insert(stock, one)
 	end
-	for _ = 1, some(Reef.Lamps) do
-		local x, z = around(center, Reef.Cell * 0.45)
-		local scale = rng:NextNumber(0.9, 1.5)
-		if put("Lampada", x, z, 0, scale) then
-			local glow = put("Glow", x, z, 0, scale, true)
-			if glow then
-				local light = Instance.new("PointLight")
-				light.Color, light.Range, light.Brightness = Color3.fromRGB(96, 236, 226), 22, 1.6
-				light.Shadows = false
-				light.Parent = glow
+	table.clear(group.placed)
+	group.shown = -1
+end
+
+-- quanto cada grupo aparece depende só da distância: some e volta aos poucos, em qualquer velocidade
+local function reveal(eye: Vector3)
+	for _, cell in pairs(cells) do
+		local far = ((cell.center - eye) * FLAT).Magnitude
+		for g, group in ipairs(cell.groups) do
+			local k = math.clamp((REACH[g] - far) / Reef.Fade, 0, 1)
+			if #group.placed > 0 and (math.abs(k - group.shown) > 0.03 or (k ~= group.shown and (k == 0 or k == 1))) then
+				group.shown = k
+				for _, one in ipairs(group.placed) do
+					one.part.LocalTransparencyModifier = 1 - k
+					if one.light then
+						one.light.Brightness = 1.6 * k
+					end
+				end
 			end
 		end
 	end
-	for _ = 1, 2 do
-		local x, z = around(center, Reef.Cell * 0.45)
-		put("Estrela", x, z, 0.35, rng:NextNumber(0.8, 1.3))
-	end
-	home.Parent = folder
-	return cell
 end
 
 local building = false
+local wanted = Vector3.zero -- onde a câmera está agora: a montagem segue quem se move
 local function refresh(eye: Vector3)
+	wanted = eye
 	for key, cell in pairs(cells) do
-		if ((cell.center - eye) * FLAT).Magnitude > Reef.View + Reef.Cell then
+		local far = ((cell.center - eye) * FLAT).Magnitude
+		if far > FAR + Reef.Ready * 2 then
+			store(cell.groups[1])
+			store(cell.groups[2])
 			cell.folder:Destroy()
 			cells[key] = nil
+		elseif far > NEAR + Reef.Ready * 2 and #cell.groups[2].placed > 0 then
+			store(cell.groups[2])
 		end
 	end
 	if building then
@@ -144,16 +206,58 @@ local function refresh(eye: Vector3)
 	end
 	building = true
 	task.spawn(function()
-		SeaMesh.pieces("Corais") -- a primeira vez espera as malhas ficarem prontas
-		local reach = math.ceil(Reef.View / Reef.Cell)
-		local cx, cz = math.floor(eye.X / Reef.Cell), math.floor(eye.Z / Reef.Cell)
+		local pieces = SeaMesh.pieces("Corais") -- a primeira vez espera as malhas ficarem prontas
+		local start = wanted
+		local todo: { { key: string, ix: number, iz: number, group: number, far: number } } = {}
+		local reach = math.ceil((FAR + Reef.Ready) / Reef.Cell)
+		local cx, cz = math.floor(start.X / Reef.Cell), math.floor(start.Z / Reef.Cell)
 		for ix = cx - reach, cx + reach do
 			for iz = cz - reach, cz + reach do
-				local key = ix .. "," .. iz
-				local far = ((Vector3.new((ix + 0.5) * Reef.Cell, 0, (iz + 0.5) * Reef.Cell) - eye) * FLAT).Magnitude
-				if not cells[key] and far < Reef.View and math.abs(ix * Reef.Cell) < SeaConfig.Half and math.abs(iz * Reef.Cell) < SeaConfig.Half then
-					cells[key] = build(ix, iz)
-					task.wait() -- um quadrado por quadro
+				local far = ((Vector3.new((ix + 0.5) * Reef.Cell, 0, (iz + 0.5) * Reef.Cell) - start) * FLAT).Magnitude
+				if math.abs(ix * Reef.Cell) < SeaConfig.Half and math.abs(iz * Reef.Cell) < SeaConfig.Half then
+					local key = ix .. "," .. iz
+					local cell = cells[key]
+					for g = 1, 2 do
+						local group = cell and cell.groups[g]
+						if far < REACH[g] + Reef.Ready and (not group or (#group.placed == 0 and #group.items > 0)) then
+							table.insert(todo, { key = key, ix = ix, iz = iz, group = g, far = far - REACH[g] })
+						end
+					end
+				end
+			end
+		end
+		table.sort(todo, function(a, b) -- primeiro o que está mais para dentro da vista
+			return a.far < b.far
+		end)
+		local count = 0
+		for _, job in ipairs(todo) do
+			if ((wanted - start) * FLAT).Magnitude > Reef.Cell then
+				break -- andou bastante: refaz a lista a partir daqui
+			end
+			local cell = cells[job.key]
+			if not cell then
+				cell = plan(job.ix, job.iz)
+				cells[job.key] = cell
+				count += 10
+			end
+			local group = cell.groups[job.group]
+			if #group.placed == 0 then
+				local ready: { Placed } = {}
+				for _, item in ipairs(group.items) do
+					local piece = pieces[item.name]
+					if cells[job.key] ~= cell then
+						break -- ficou para trás enquanto montava: as peças já foram embora com a pasta
+					elseif piece then
+						table.insert(ready, place(item, piece, cell.folder))
+						count += 1
+						if count >= Reef.Budget then
+							count = 0
+							task.wait()
+						end
+					end
+				end
+				if cells[job.key] == cell then
+					group.placed = ready
 				end
 			end
 		end
@@ -282,8 +386,8 @@ RunService.RenderStepped:Connect(function()
 		dive(inside)
 	end
 	if now >= nextCheck then
-		nextCheck = now + 0.5
-		if eye.Y < WATER + 60 then
+		nextCheck = now + 0.25
+		if eye.Y < WATER + Reef.Wake then
 			refresh(eye)
 		end
 	end
@@ -291,15 +395,21 @@ RunService.RenderStepped:Connect(function()
 		return
 	end
 	darken(below)
+	reveal(eye)
 	specks.CFrame = CFrame.new(eye - Vector3.new(0, 6, 0))
 	sunRays(eye, below, now)
 	local parts: { BasePart }, frames: { CFrame } = {}, {}
 	for _, cell in pairs(cells) do
 		if ((cell.center - eye) * FLAT).Magnitude < 130 then
-			for _, s in ipairs(cell.sway) do
-				local t = now * 0.9 + s.phase
-				table.insert(parts, s.part)
-				table.insert(frames, s.base * CFrame.Angles(math.sin(t) * s.amount, 0, math.sin(t * 0.7 + 1) * s.amount) * s.offset)
+			for _, group in ipairs(cell.groups) do
+				for _, s in ipairs(group.placed) do
+					local amount = s.amount
+					if amount then
+						local t = now * 0.9 + s.phase
+						table.insert(parts, s.part)
+						table.insert(frames, s.base * CFrame.Angles(math.sin(t) * amount, 0, math.sin(t * 0.7 + 1) * amount) * s.offset)
+					end
+				end
 			end
 		end
 	end

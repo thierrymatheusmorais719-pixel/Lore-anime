@@ -8,6 +8,7 @@ local RunService = game:GetService("RunService")
 local Modules = ReplicatedStorage:WaitForChild("Modules")
 local BeastConfig = require(Modules:WaitForChild("BeastConfig"))
 local BirdPose = require(Modules:WaitForChild("BirdPose"))
+local GroundFit = require(Modules:WaitForChild("GroundFit"))
 local LandPose = require(Modules:WaitForChild("LandPose"))
 local SeaConfig = require(Modules:WaitForChild("SeaConfig"))
 local SeaPose = require(Modules:WaitForChild("SeaPose"))
@@ -16,23 +17,14 @@ local SeaTerrain = require(Modules:WaitForChild("SeaTerrain"))
 local FLAT = Vector3.new(1, 0, 1)
 local HOME = SeaConfig.get(BeastConfig.Home) :: SeaConfig.Isle
 
--- inclina o bicho junto com o morro. at = ponto no chão; longo = distância entre as patas da frente e as de trás
-local function stand(at: Vector3, look: Vector3, long: number, pitch: number, dt: number): (CFrame, number)
-	local x, z = at.X - HOME.Center.X, at.Z - HOME.Center.Z
-	local want = 0
-	if x * x + z * z < HOME.Radius * HOME.Radius * 1.4 then
-		local ahead = SeaTerrain.ground(HOME, x + look.X * long, z + look.Z * long)
-		local behind = SeaTerrain.ground(HOME, x - look.X * long, z - look.Z * long)
-		want = math.clamp(math.atan2(ahead - behind, long * 2), -0.5, 0.5)
-	end
-	pitch += (want - pitch) * (1 - math.exp(-dt * 7))
-	return CFrame.lookAt(at, at + look) * CFrame.Angles(pitch, 0, 0), pitch
+local function guess(x: number, z: number): number -- altura calculada, enquanto o terreno não carregou
+	return SeaTerrain.ground(HOME, x - HOME.Center.X, z - HOME.Center.Z)
 end
 
 --------------------------------------------------------------------------------
 -- FERAS (inimigos)
 --------------------------------------------------------------------------------
-type View = { root: BasePart, beast: BeastConfig.Beast, foot: number, rig: SeaPose.Rig?, last: Vector3, speed: number, pitch: number, look: Vector3, fell: number }
+type View = { root: BasePart, beast: BeastConfig.Beast, foot: number, rig: SeaPose.Rig?, last: Vector3, speed: number, fit: GroundFit.Fit, look: Vector3, fell: number }
 local views: { [Model]: View } = {}
 
 local function drop(model: Model)
@@ -44,7 +36,7 @@ local function drop(model: Model)
 end
 
 local function raise(model: Model, root: BasePart, beast: BeastConfig.Beast)
-	local view: View = { root = root, beast = beast, foot = (model:GetAttribute("Foot") or 3) :: number, rig = nil, last = root.Position, speed = 0, pitch = 0, look = root.CFrame.LookVector, fell = 0 }
+	local view: View = { root = root, beast = beast, foot = (model:GetAttribute("Foot") or 3) :: number, rig = nil, last = root.Position, speed = 0, fit = GroundFit.new(), look = root.CFrame.LookVector, fell = 0 }
 	views[model] = view
 	task.spawn(function()
 		local rig = SeaPose.new(beast.Species, beast.Size, model) -- dentro do modelo: o brilho de fúria do boss pega nele
@@ -66,8 +58,11 @@ local function prowl(model: Model, view: View, rig: SeaPose.Rig, dt: number, now
 	if flat.Magnitude > 0.1 then
 		view.look = (view.look:Lerp(flat.Unit, math.min(1, dt * 9)) * FLAT).Unit
 	end
-	local cf
-	cf, view.pitch = stand(p - Vector3.new(0, view.foot, 0), view.look, 3.4 * view.beast.Size, view.pitch, dt)
+	local at = p - Vector3.new(0, view.foot, 0)
+	local cf = GroundFit.step(view.fit, at, view.look, 3 * view.beast.Size, 1.1 * view.beast.Size, dt, GroundFit.Terrain)
+	if at.Y - cf.Position.Y > 2 then
+		cf += Vector3.new(0, at.Y - cf.Position.Y, 0) -- jogado para o alto por um golpe
+	end
 	local act: LandPose.Act = {}
 	local hit, slam = model:GetAttribute("Windup"), model:GetAttribute("Slam")
 	if type(slam) == "number" and slam - now < 1.6 and now - slam < 0.1 then
@@ -85,7 +80,7 @@ end
 --------------------------------------------------------------------------------
 -- BICHOS MANSOS
 --------------------------------------------------------------------------------
-type Tame = { kind: BeastConfig.Tame, rig: SeaPose.Rig?, home: Vector3, at: Vector3, yaw: number, pitch: number, speed: number, goal: Vector3?, rest: number, scare: number, height: number }
+type Tame = { kind: BeastConfig.Tame, rig: SeaPose.Rig?, home: Vector3, at: Vector3, yaw: number, fit: GroundFit.Fit, speed: number, goal: Vector3?, rest: number, scare: number, height: number }
 local tame: { Tame } = {}
 local out = false -- estão montados?
 local folder = Instance.new("Folder")
@@ -122,7 +117,7 @@ local function settle()
 				end
 			end
 			if spot then
-				local one: Tame = { kind = kind, rig = nil, home = spot, at = spot, yaw = random:NextNumber(0, 6.28), pitch = 0, speed = 0, goal = nil, rest = random:NextNumber(0, 4), scare = 0, height = 0 }
+				local one: Tame = { kind = kind, rig = nil, home = spot, at = spot, yaw = random:NextNumber(0, 6.28), fit = GroundFit.new(), speed = 0, goal = nil, rest = random:NextNumber(0, 4), scare = 0, height = 0 }
 				table.insert(tame, one)
 				task.spawn(function()
 					local rig = SeaPose.new(species, kind.Size, folder)
@@ -185,13 +180,12 @@ local function live(one: Tame, rig: SeaPose.Rig, dt: number, me: Vector3?)
 	if one.speed > 0.05 then
 		one.at = groundAt(one.at + look * math.min(one.speed * dt, math.max(long, 0.01)))
 	end
+	local cf = GroundFit.step(one.fit, one.at, look, (if kind.Flies then 0.4 else 1.2) * kind.Size, 0.4 * kind.Size, dt, GroundFit.Terrain, guess)
 	if kind.Flies then
 		local up = if one.goal then math.clamp(long * 0.45, 0, 13) else 0
 		one.height += (up - one.height) * math.min(1, dt * 1.6)
-		BirdPose.step(rig, CFrame.new(one.at + Vector3.new(0, one.height, 0)) * CFrame.Angles(0, one.yaw, 0), dt, one.height / 3)
+		BirdPose.step(rig, CFrame.new(cf.Position + Vector3.new(0, one.height, 0)) * CFrame.Angles(0, one.yaw, 0), dt, one.height / 3)
 	else
-		local cf
-		cf, one.pitch = stand(one.at, look, 1.4 * kind.Size, one.pitch, dt)
 		LandPose.step(rig, cf, dt, one.speed, { sit = if one.goal then 0 else math.clamp((4 - one.rest) * 0.5, 0, 1) * math.clamp(one.rest, 0, 1) })
 	end
 end

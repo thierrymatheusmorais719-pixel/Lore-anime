@@ -31,14 +31,22 @@ SeaLifeConfig.Animals = {
 	ArraiaManta = { Name = "Arraia-manta", Size = 0.95, Count = 1, Group = 2, Speed = 10, Coast = 130, Near = 60, Far = 230 },
 	Baleia = { Name = "Baleia-jubarte", Size = 1.35, Count = 1, Group = 1, Speed = 16, Coast = 260, Near = 170, Far = 420 },
 } :: { [string]: Animal }
--- recifes no fundo de areia: cada jogador monta os seus em volta da câmera, sempre nos mesmos lugares
+-- fundo do mar: todo quadrado do mapa tem recife, sempre igual. Só existe em volta da câmera, mas fica pronto antes de entrar na
+-- vista e aparece aos poucos com a distância, então ninguém vê nada surgir
 SeaLifeConfig.Reef = {
-	Cell = 84, -- lado do quadrado; cada quadrado tem no máximo um recife
-	Chance = 0.7, -- parte dos quadrados que tem recife; o resto é areia com algas soltas
-	View = 160, -- distância em que o recife aparece
-	Coast = 100, -- mais perto da ilha o chão já sobe
+	Cell = 84, -- lado do quadrado
+	Far = 340, -- até aqui se veem as peças grandes: montes, corais e algumas algas gigantes
+	Near = 160, -- até aqui se vê tudo: capim, algas, plantas que brilham, estrelas-do-mar
+	FarPhone = 220, NearPhone = 105, -- no celular
+	Fade = 70, -- nos últimos studs de cada alcance a peça vai de invisível a inteira
+	Ready = 60, -- fica montado esta distância antes de começar a aparecer
+	Budget = 45, -- peças postas por quadro
+	Wake = 200, -- começa a montar com a câmera até esta altura acima da água
+	Coast = 100, -- distância das ilhas principais e da cidade
+	Slope = 36, -- nas ilhas de terreno os corais descem pela encosta a partir daqui
 	Radius = 24,
-	Corals = 12, -- corais por recife
+	Corals = 12, -- corais no recife do meio
+	Loose = 7, -- corais soltos pelo resto do quadrado
 	-- plantas por quadrado (além dos corais)
 	Forest = 0.4, -- parte dos quadrados com floresta de algas gigantes
 	Kelp = 8, -- algas gigantes numa floresta (fora dela aparece uma ou outra)

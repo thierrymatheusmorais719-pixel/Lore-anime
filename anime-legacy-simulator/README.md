@@ -122,7 +122,7 @@ ReplicatedStorage
 │   ├── VfxArtes                 (ModuleScript — efeitos das artes e do arsenal do Colosso)
 │   ├── BarraDeArtes             (ModuleScript — ícones com tecla e recarga)
 │   ├── VfxGuerra                (ModuleScript — fogo, meteoro, corte final e colosso da Guerra Índigo)
-│   ├── QuestConfig              (ModuleScript — os 13 NPCs de missão, as missões e os prêmios)
+│   ├── QuestConfig              (ModuleScript — os 15 NPCs de missão, as missões e os prêmios)
 │   └── VfxCeifa                 (ModuleScript — luas, lanterna e domínio da Ceifa Lunar)
 └── Remotes                      (Folder — ver 1.2)
 
@@ -190,7 +190,7 @@ StarterPlayer
     ├── AdminClient              (LocalScript — painel ADM)
     ├── CityLod                  (LocalScript — esconde os enfeites das quadras longe e troca o clima na cidade)
     ├── QuestClient              (LocalScript — janela de missões, missão em andamento e a marca "!" sobre o NPC)
-    └── EnemyFace                (LocalScript — rosto dos inimigos: piscar, olhar em volta, raiva)
+    └── EnemyFace                (LocalScript — rosto dos inimigos e dos NPCs: piscar, olhar em volta, raiva, sorriso)
 
 StarterGui
 └── MainHUD                      (ScreenGui — montagem na Parte 4)
@@ -523,6 +523,8 @@ calma. Todos os jogadores veem a mesma onda no mesmo lugar, e o barco acompanha 
 - O fundo é de areia, com montes, pedras, algas, estrelas-do-mar e oito tipos de coral.
 - **Vegetação:** florestas de algas gigantes, canteiros de capim, algas de fita, algas vermelhas e plantas que brilham no escuro. No celular nasce metade.
 - O mar aberto tem 94 studs de fundura e escurece até a areia. Os recifes ficam sempre nos mesmos lugares.
+- Todo quadrado do fundo tem corais e algas, e eles descem pela encosta das ilhas. São montados antes de entrar na vista e aparecem
+  aos poucos com a distância (`SeaLifeConfig.Reef`; no celular, menos peças e mais perto).
 - Eles começam a uns 100 studs das ilhas, onde o mar já é fundo.
 - **Desempenho:** só existem em volta da câmera (160 studs) e só são desenhados quando ela está embaixo da água.
 - Quantidade e distância ficam em `SeaLifeConfig.Reef`.
@@ -547,12 +549,17 @@ vida cheia, quando todos vão embora. Tem 25 milhões de vida e dá 4 milhões d
 
 ![](preview/94_missoes.png)
 
-Há um NPC de missão em cada ilha (13 no total), ao lado do mural perto da chegada. Chegue perto e aperte **T**.
+Há um NPC de missão em cada ilha (15 no total), ao lado do mural perto da chegada. Chegue perto e aperte **T**.
 
 - Cada um tem duas missões de derrotar inimigos daquela ilha. O prêmio da primeira vez vem em dobro.
 - Só uma missão por vez. Ela aparece no canto direito e fica salva se você sair do jogo.
 - O servidor conta as derrotas e paga; o jogo do jogador só mostra.
 - NPCs, falas, missões e prêmios ficam em `QuestConfig`.
+- Todos usam o corpo R15 normal. Cada um tem o seu rosto animado da loja, roupa, altura e jeito de ficar parado (pacotes de
+  animação oficiais do Roblox): respira, olha em volta de vez em quando e cumprimenta quem chega perto.
+- O servidor mede o chão embaixo de cada NPC durante o primeiro minuto e encosta a sola do pé nele.
+
+![](preview/npc_rostos.png)
 
 ### 1.9.2 Aldeia das Mil Folhas e a raposa Enko
 

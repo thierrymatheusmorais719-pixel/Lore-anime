@@ -182,7 +182,53 @@ do
 	for _ in pairs(kinds) do
 		variety += 1
 	end
-	check(corals > 80 and corals < 900 and variety == 17 and low, "mergulhando aparecem os recifes no fundo", corals .. " peças de " .. variety .. " tipos")
+	check(corals > 600 and corals < 2600 and variety == 17 and low, "mergulhando aparecem os recifes no fundo", corals .. " peças de " .. variety .. " tipos")
+	do -- nadando e de barco: nada pode surgir de repente nem faltar embaixo de quem passa
+		local function modifiers()
+			local seen = {}
+			for _, d in ipairs(workspace.Reef:GetDescendants()) do
+				if d:IsA("BasePart") and d.Name ~= "Bolhas" then
+					seen[d] = { d.LocalTransparencyModifier, d.Position * V(1, 0, 1) }
+				end
+			end
+			return seen
+		end
+		local worst, holes, before = 0, 0, modifiers()
+		for i = 1, 150 do -- 60 studs por segundo, por 10 segundos
+			local eye = V(1700 + i * 4, WATER - 14, 900)
+			camera.CFrame = CFrame.new(eye)
+			SIM.frames(4)
+			local now, near = modifiers(), 0
+			for part, look in pairs(now) do
+				local old = before[part]
+				local shown = if old and (old[2] - look[2]).Magnitude < 5 then old[1] else 1
+				worst = math.max(worst, shown - look[1])
+				if look[1] < 0.02 and (look[2] - eye * V(1, 0, 1)).Magnitude < 60 then
+					near += 1
+				end
+			end
+			holes += if near < 25 then 1 else 0
+			before = now
+		end
+		check(worst < 0.2, "nenhum coral surge de repente: aparecem aos poucos", string.format("maior salto %.2f", worst))
+		local isle, off, count = SeaConfig.get("Naufragio"), 0, 0
+		local SeaTerrain = require(RS.Modules.SeaTerrain)
+		camera.CFrame = CFrame.new(isle.Center * V(1, 0, 1) + V(isle.Radius + 60, WATER - 30, 0))
+		SIM.frames(60, 0.1)
+		for _, d in ipairs(workspace.Reef:GetDescendants()) do
+			if d:IsA("BasePart") and (d.Name == "Cerebro" or d.Name == "Pedra" or d.Name == "Mesa") then
+				local g = math.max(SeaConfig.Bed, SeaTerrain.height(isle, d.Position.X - isle.Center.X, d.Position.Z - isle.Center.Z))
+				if g > SeaConfig.Bed + 1 then
+					count += 1
+					off = math.max(off, math.abs(d.Position.Y - g))
+				end
+			end
+		end
+		check(count > 5 and off < 4, "na encosta das ilhas os corais ficam presos no chão", string.format("%d corais, no máximo %.1f studs entre o centro e o chão", count, off))
+		check(holes == 0, "sempre há corais inteiros em volta de quem nada", holes .. " momentos vazios")
+	end
+	camera.CFrame = CFrame.new(V(1700, WATER - 14, 900))
+	SIM.frames(20, 0.1)
 	check(workspace.Terrain.WaterTransparency > 0.9, "perto da superfície dá para enxergar embaixo")
 	local up = workspace.Terrain.WaterColor
 	camera.CFrame = CFrame.new(V(1700, SeaConfig.Bed + 8, 900))

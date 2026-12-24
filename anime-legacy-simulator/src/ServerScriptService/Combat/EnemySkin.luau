@@ -29,10 +29,11 @@ local function describe(skin: GameConfig.EnemySkin, items: { Item }, scale: numb
 	d.LeftLegColor = skin.SkinColor
 	d.RightLegColor = skin.SkinColor
 	-- o tamanho vai na descrição: o Roblox escala corpo, acessórios, juntas e altura do quadril juntos
-	d.HeightScale = scale
-	d.WidthScale = scale
-	d.DepthScale = scale
-	d.HeadScale = scale
+	local shape = skin.Build or { Height = 1, Width = 1 }
+	d.HeightScale = scale * shape.Height
+	d.WidthScale = scale * shape.Width
+	d.DepthScale = scale * shape.Width
+	d.HeadScale = scale * (shape.Head or 1)
 	for _, item in ipairs(items) do
 		if item.slot == "Head" then
 			d.Head = item.id
@@ -50,6 +51,8 @@ local function describe(skin: GameConfig.EnemySkin, items: { Item }, scale: numb
 			d.FrontAccessory = tostring(item.id)
 		elseif item.slot == "Back" then
 			d.BackAccessory = tostring(item.id)
+		elseif item.slot == "Neck" then
+			d.NeckAccessory = tostring(item.id)
 		end
 	end
 	return d
@@ -186,17 +189,35 @@ local function loadTrack(animator: Animator, id: number, priority: Enum.Animatio
 	return track
 end
 
--- quem fica parado (NPC de missão): só respira e olha em volta
-function EnemySkin.idle(model: Model, skin: GameConfig.EnemySkin)
+-- quem fica parado (NPC de missão): respira do seu jeito, olha em volta de vez em quando e cumprimenta quem chega.
+-- Devolve a função que faz o cumprimento.
+function EnemySkin.idle(model: Model, skin: GameConfig.EnemySkin): () -> ()
 	local hum = model:FindFirstChildOfClass("Humanoid")
 	if not hum then
-		return
+		return function() end
 	end
 	local animator = hum:FindFirstChildOfClass("Animator") or Instance.new("Animator")
 	animator.Parent = hum
 	local idle = loadTrack(animator, skin.IdleAnimation, Enum.AnimationPriority.Idle, true)
 	if idle then
 		idle:Play()
+	end
+	local look = if skin.LookAnimation then loadTrack(animator, skin.LookAnimation, Enum.AnimationPriority.Movement, false) else nil
+	local greet = if skin.Greet then loadTrack(animator, skin.Greet, Enum.AnimationPriority.Action, false) else nil
+	if look then
+		task.spawn(function()
+			while model.Parent do
+				task.wait(6 + math.random() * 9)
+				if model.Parent and not (greet and greet.IsPlaying) then
+					look:Play(0.35)
+				end
+			end
+		end)
+	end
+	return function()
+		if greet and not greet.IsPlaying then
+			greet:Play(0.25)
+		end
 	end
 end
 

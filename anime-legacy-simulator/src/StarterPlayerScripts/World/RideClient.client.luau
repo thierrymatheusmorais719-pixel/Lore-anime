@@ -10,6 +10,7 @@ local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
 local Modules = ReplicatedStorage:WaitForChild("Modules")
 local CameraFov = require(Modules:WaitForChild("CameraFov"))
+local GroundFit = require(Modules:WaitForChild("GroundFit"))
 local LandPose = require(Modules:WaitForChild("LandPose"))
 local MountConfig = require(Modules:WaitForChild("MountConfig"))
 local SeaConfig = require(Modules:WaitForChild("SeaConfig"))
@@ -24,7 +25,7 @@ local folder = Instance.new("Folder")
 folder.Name = "Rides"
 folder.Parent = workspace
 
-type View = { mount: MountConfig.Mount, model: Model, root: BasePart, rig: SeaPose.Rig?, last: Vector3, speed: number, climb: number, fly: number, clear: number, look: number, pitch: number, sway: CFrame }
+type View = { mount: MountConfig.Mount, model: Model, root: BasePart, rig: SeaPose.Rig?, last: Vector3, speed: number, climb: number, fly: number, clear: number, look: number, fit: GroundFit.Fit, sway: CFrame }
 local views: { [Player]: View } = {}
 
 local params = RaycastParams.new()
@@ -47,7 +48,7 @@ local function drop(player: Player)
 end
 
 local function raise(player: Player, mount: MountConfig.Mount, model: Model, root: BasePart)
-	local view: View = { mount = mount, model = model, root = root, rig = nil, last = root.Position, speed = 0, climb = 0, fly = 0, clear = 0, look = 0, pitch = 0, sway = CFrame.identity }
+	local view: View = { mount = mount, model = model, root = root, rig = nil, last = root.Position, speed = 0, climb = 0, fly = 0, clear = 0, look = 0, fit = GroundFit.new(), sway = CFrame.identity }
 	views[player] = view
 	task.spawn(function()
 		local rig = SeaPose.mount(mount, mount.Size or 1, folder)
@@ -77,7 +78,16 @@ local function carry(view: View, rig: SeaPose.Rig, dt: number)
 	view.fly += ((if mount.Fly and view.clear > 3 then 1 else 0) - view.fly) * math.min(1, dt * 5)
 	local seat = mount.Seat or Vector3.zero
 	local cf = root.CFrame * CFrame.new(0, -(MountConfig.hip(mount) + 1), -seat.Z * rig.Size)
-	view.sway = LandPose.step(rig, cf, dt, view.speed, { fly = view.fly, climb = view.climb })
+	local flat = cf.LookVector * FLAT
+	local lean = CFrame.identity -- no chão, o bicho acompanha o morro e quem monta vai junto
+	if view.fly < 1 and flat.Magnitude > 0.1 then
+		params.FilterDescendantsInstances = { view.model, folder }
+		local fitted = cf:ToObjectSpace(GroundFit.step(view.fit, cf.Position, flat.Unit, 3 * rig.Size, 1.1 * rig.Size, dt, params))
+		if math.abs(fitted.Y) < 2.5 then -- pulando ou caindo: fica como está
+			lean = fitted:Lerp(CFrame.identity, view.fly)
+		end
+	end
+	view.sway = lean * LandPose.step(rig, cf * lean, dt, view.speed, { fly = view.fly, climb = view.climb })
 end
 
 --------------------------------------------------------------------------------

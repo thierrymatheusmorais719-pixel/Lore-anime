@@ -1,6 +1,6 @@
 --!strict
 -- EnemyFace (LocalScript) — StarterPlayer > StarterPlayerScripts > Controllers > EnemyFace
--- Dá vida ao rosto dos inimigos: eles piscam, olham para os lados, franzem a testa e gritam (o boss, na pancada).
+-- Dá vida ao rosto dos inimigos e dos personagens de missão (que sorriem para quem chega perto): eles piscam, olham para os lados, franzem a testa e gritam (o boss, na pancada).
 -- Usa o FaceControls das cabeças animadas (Dynamic Heads) do Roblox. Essas propriedades não passam do servidor para o
 -- cliente, por isso o script roda em cada jogador. O corpo (parado, andando) é animado pelo servidor, no EnemySkin.
 -- O seu próprio avatar já pisca sozinho se você usar uma cabeça animada: o Roblox cuida disso.
@@ -11,8 +11,10 @@ local MAX_DISTANCE = 130 -- mais longe que isso não dá para ver o rosto
 local CLOSE, HOLD, OPEN = 0.07, 0.04, 0.12 -- segundos fechando, fechado e abrindo
 
 local enemiesFolder = workspace:WaitForChild("Enemies")
+local npcsFolder = workspace:WaitForChild("QuestNpcs")
+local SMILE_DISTANCE = 26
 
-type Face = { controls: FaceControls, root: BasePart, blinkAt: number, lookAt: number, look: number, lookGoal: number, angry: number, mouth: number }
+type Face = { controls: FaceControls, root: BasePart, blinkAt: number, lookAt: number, look: number, lookGoal: number, angry: number, mouth: number, smile: number }
 local faces: { [Model]: Face } = {}
 
 local function readFace(model: Model, now: number): Face?
@@ -22,12 +24,14 @@ local function readFace(model: Model, now: number): Face?
 	if not root or not root:IsA("BasePart") or not controls then
 		return nil -- ainda carregando, ou cabeça sem rosto animado
 	end
-	return { controls = controls, root = root, blinkAt = now + math.random() * 4, lookAt = now + math.random() * 3, look = 0, lookGoal = 0, angry = 0, mouth = 0 }
+	return { controls = controls, root = root, blinkAt = now + math.random() * 4, lookAt = now + math.random() * 3, look = 0, lookGoal = 0, angry = 0, mouth = 0, smile = 0 }
 end
 
-enemiesFolder.ChildRemoved:Connect(function(child)
-	faces[child :: Model] = nil
-end)
+for _, home in ipairs({ enemiesFolder, npcsFolder }) do
+	home.ChildRemoved:Connect(function(child)
+		faces[child :: Model] = nil
+	end)
+end
 
 -- quanto o olho está fechado (0 a 1) no instante t da piscada
 local function eyelid(t: number): number
@@ -80,6 +84,20 @@ RunService.RenderStepped:Connect(function(dt: number)
 	local now = os.clock()
 	local fx = workspace:FindFirstChild("BossFx")
 	local warning = fx ~= nil and fx:FindFirstChild("SlamWarning") ~= nil
+	for _, model in ipairs(npcsFolder:GetChildren()) do
+		if model:IsA("Model") and model:GetAttribute("NpcId") then
+			local face = faces[model] or readFace(model, now)
+			if face then
+				faces[model] = face
+				local far = (face.root.Position - camera.CFrame.Position).Magnitude
+				if far < MAX_DISTANCE then
+					animate(model, face, now, dt, false)
+					face.smile += ((if far < SMILE_DISTANCE then 0.7 else 0) - face.smile) * math.min(1, dt * 4)
+					face.controls.LeftLipCornerPuller, face.controls.RightLipCornerPuller = face.smile, face.smile
+				end
+			end
+		end
+	end
 	for _, model in ipairs(enemiesFolder:GetChildren()) do
 		if model:IsA("Model") then
 			local face = faces[model]

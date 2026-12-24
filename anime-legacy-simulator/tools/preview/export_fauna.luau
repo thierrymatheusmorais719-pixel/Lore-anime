@@ -131,7 +131,7 @@ local function film(name, count, options, each, real)
 		local moving = {}
 		for _, root in ipairs({ workspace.SeaLife, workspace.KrakenFx, workspace:FindFirstChild("Mounts") or Instance.new("Folder"), workspace:FindFirstChild("Reef") }) do
 			for _, d in ipairs(root:GetDescendants()) do
-				if d:IsA("BasePart") and (d.Transparency or 0) < 1 and (d.Position - target).Magnitude < 400 then
+				if d:IsA("BasePart") and (d.Transparency or 0) < 1 and (d.LocalTransparencyModifier or 0) < 0.6 and (d.Position - target).Magnitude < 400 then
 					if not ids[d] then
 						local shape = if meshOf[d] then meshOf[d][2] else d.Shape and d.Shape.Name or "Block"
 						table.insert(movers, string.format('{"s":"%s","c":%s,"m":"%s","t":%.2f}', shape, c3(d.Color), d.Material.Name, d.Transparency or 0))
@@ -432,6 +432,11 @@ if PART == "bichos" then
 				best, count = dune.Position, #home:GetChildren()
 			end
 		end
+		film("recife_longe", 2, UNDER, function()
+			return V(eye.X, SeaConfig.Bed + 34, eye.Z), V(eye.X - 100, SeaConfig.Bed + 4, eye.Z - 90)
+		end)
+		look(eye, eye + V(-30, -8, -30))
+		SIM.frames(60, 0.1)
 		film("recife", 2, UNDER, function()
 			return V(best.X - 34, SeaConfig.Bed + 11, best.Z + 40), V(best.X + 4, SeaConfig.Bed + 9, best.Z - 4)
 		end)

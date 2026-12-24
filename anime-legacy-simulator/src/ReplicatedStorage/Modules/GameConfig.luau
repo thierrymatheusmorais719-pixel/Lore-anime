@@ -99,6 +99,9 @@ export type EnemySkin = {
 	SkinColor: Color3,
 	IdleAnimation: number, -- animações oficiais do Roblox
 	WalkAnimation: number,
+	LookAnimation: number?, -- de vez em quando, parado: olha em volta do jeito dele
+	Greet: number?, -- gesto quando alguém chega perto
+	Build: { Height: number, Width: number, Head: number? }?, -- altura e largura do R15 (1 = normal)
 	Blade: string?, -- "Dagger" ou "Cutlass": arma na mão e as animações próprias de bandido (BanditPose)
 	Items: { [string]: number }, -- Head (cabeça animada), Shirt, Pants, Hair, Hat, FaceAccessory, Front, Back
 }

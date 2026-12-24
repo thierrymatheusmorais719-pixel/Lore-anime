@@ -117,6 +117,7 @@ const shots = [
   ['86_baleia', 'baleia', 'fov=55&shadow=90&fogn=500&fogf=2600', null],
   ...[1, 2, 3].map(i => ['86_baleia_tombo' + i, 'baleia_tombo' + i, 'fov=60&shadow=120&fogn=500&fogf=2600', null]),
   ['87_fundo', 'fundo', 'fov=62&shadow=80', null],
+  ['90b_recife_longe', 'recife_longe', 'fov=70&shadow=120', null],
   ['90_recife', 'recife', 'fov=62&shadow=80', null],
   ...[1, 2, 3].map(i => ['88_kraken_video' + i, 'kraken', 'fov=60&shadow=190&fogn=500&fogf=2600', `VIDEO:${i}/3`]),
   ['01b_hud_kraken', 'kraken_foto', 'fov=60&shadow=190&fogn=500&fogf=2600', 'hud_kraken'],

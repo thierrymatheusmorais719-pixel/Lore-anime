@@ -23,6 +23,8 @@ local GAIT: { [string]: Gait } = {
 local TROT = { FrontL = 0, FrontR = 0.5, BackL = 0.5, BackR = 0 }
 local GALLOP = { FrontL = 0.5, FrontR = 0.62, BackL = 0, BackR = 0.1 }
 
+local PAWS = { FrontDL = true, FrontDR = true, BackDL = true, BackDR = true }
+
 export type Act = {
 	strike: number?, -- 0 a 1: do recuo até a mordida ou patada; nil = sem golpe
 	slam: number?, -- 0 a 1: fica em pé e cai com as duas patas
@@ -154,9 +156,25 @@ function LandPose.step(rig: SeaPose.Rig, cf: CFrame, dt: number, speed: number, 
 		end
 		local frame = (if link.parent > 0 then rig.Frames[link.parent] else body) * link.step * turnBy
 		rig.Frames[i] = frame
-		SeaPose.place(rig.Parts[i], frame * rig.Offsets[i])
 	end
-	return sway
+	-- a pata mais baixa nunca passa do chão: se o balanço do corpo a empurrou para dentro da terra, o bicho inteiro sobe
+	local deep = 0
+	if fly < 1 then
+		for i, link in ipairs(rig.Links) do
+			if PAWS[link.kind] then
+				local center, half = cf:ToObjectSpace(rig.Frames[i] * rig.Offsets[i]), rig.Parts[i].Size / 2
+				for z = -1, 1, 2 do -- ponta e calcanhar
+					deep = math.max(deep, -(center * Vector3.new(0, -half.Y, z * half.Z * 0.6)).Y)
+				end
+			end
+		end
+		deep = math.min(deep, gait.Leg * 0.4 * size) * (1 - fly) * (1 - fall)
+	end
+	local up = cf.UpVector * deep
+	for i, part in ipairs(rig.Parts) do
+		SeaPose.place(part, rig.Frames[i] * rig.Offsets[i] + up)
+	end
+	return CFrame.new(0, deep, 0) * sway
 end
 
 return LandPose

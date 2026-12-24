@@ -91,6 +91,48 @@ local function tag(root: BasePart, npc: QuestConfig.Npc)
 	end
 end
 
+-- o chão de verdade embaixo do ponto: o mais alto em volta dos pés, para ninguém ficar enterrado. nil = ainda não existe
+local AROUND = { V(0, 0, 0), V(0.9, 0, 0), V(-0.9, 0, 0), V(0, 0, 0.9), V(0, 0, -0.9) }
+local function floorUnder(at: Vector3): number?
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Exclude
+	params.IgnoreWater = true
+	params.RespectCanCollide = true
+	local skip: { Instance } = { folder }
+	local enemies = workspace:FindFirstChild("Enemies")
+	if enemies then
+		table.insert(skip, enemies)
+	end
+	for _, player in ipairs(Players:GetPlayers()) do
+		if player.Character then
+			table.insert(skip, player.Character)
+		end
+	end
+	params.FilterDescendantsInstances = skip
+	local best: number? = nil
+	for _, step in ipairs(AROUND) do
+		local hit = workspace:Raycast(at + step + V(0, 5, 0), V(0, -10, 0), params)
+		if hit and (not best or hit.Position.Y > best) then
+			best = hit.Position.Y
+		end
+	end
+	return best
+end
+
+-- altura da sola do pé, medida no próprio avatar: cada um tem uma altura diferente
+local function soleOf(model: Model, root: BasePart, hip: number): number
+	local low: number? = nil
+	for _, name in ipairs({ "LeftFoot", "RightFoot" }) do
+		local foot = model:FindFirstChild(name)
+		if foot and foot:IsA("BasePart") then
+			local cf, half = foot.CFrame, foot.Size / 2
+			local bottom = cf.Position.Y - math.abs(cf.RightVector.Y) * half.X - math.abs(cf.UpVector.Y) * half.Y - math.abs(cf.LookVector.Y) * half.Z
+			low = math.min(low or bottom, bottom)
+		end
+	end
+	return low or root.Position.Y - root.Size.Y / 2 - hip
+end
+
 local spots: { [string]: Vector3 } = {}
 local function settle(npc: QuestConfig.Npc)
 	local cf = placeOf(npc.Place)
@@ -111,7 +153,8 @@ local function settle(npc: QuestConfig.Npc)
 	local humanoid = model:FindFirstChildOfClass("Humanoid") :: Humanoid
 	humanoid.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None
 	local hip = if humanoid.HipHeight and humanoid.HipHeight > 0 then humanoid.HipHeight else 2
-	model:PivotTo(cf * CFrame.new(0, hip + root.Size.Y / 2, 0))
+	model:PivotTo(cf * CFrame.new(0, hip + root.Size.Y / 2, 0) * root.CFrame:ToObjectSpace(model:GetPivot())) -- pelo tronco, não importa qual é a peça principal
+	model:PivotTo(model:GetPivot() + V(0, cf.Position.Y - soleOf(model, root, hip), 0)) -- sola do pé no chão
 	root.Anchored = true -- ninguém empurra; as animações continuam funcionando
 	local prompt = Instance.new("ProximityPrompt")
 	prompt.Name = "Talk"
@@ -124,7 +167,42 @@ local function settle(npc: QuestConfig.Npc)
 	tag(root, npc)
 	model.ModelStreamingMode = Enum.ModelStreamingMode.Persistent -- a seta da missão precisa achar o personagem de longe
 	model.Parent = folder
-	EnemySkin.idle(model, npc.Skin)
+	local greet = EnemySkin.idle(model, npc.Skin)
+	prompt.Triggered:Connect(greet)
+	-- o terreno e as construções podem ficar prontos depois do personagem: confere o chão durante o primeiro minuto
+	task.spawn(function()
+		local floor = cf.Position.Y
+		for _ = 1, 30 do
+			local real = floorUnder(V(cf.Position.X, floor, cf.Position.Z))
+			if real and math.abs(real - floor) > 0.02 then
+				local move = V(0, real - floor, 0)
+				floor = real
+				model:PivotTo(model:GetPivot() + move)
+				stand:PivotTo(stand:GetPivot() + move)
+				spots[npc.Id] += move
+			end
+			task.wait(2)
+		end
+	end)
+	-- cumprimenta quem chega perto (uma vez por visita)
+	task.spawn(function()
+		local near = false
+		while model.Parent do
+			local close = false
+			for _, player in ipairs(Players:GetPlayers()) do
+				local character = player.Character
+				local body = character and character:FindFirstChild("HumanoidRootPart")
+				if body and body:IsA("BasePart") and (body.Position - root.Position).Magnitude < QuestConfig.Greet then
+					close = true
+				end
+			end
+			if close and not near then
+				greet()
+			end
+			near = close
+			task.wait(0.5)
+		end
+	end)
 end
 for _, npc in ipairs(QuestConfig.Npcs) do
 	task.spawn(settle, npc)

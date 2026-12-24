@@ -15,26 +15,23 @@ local SeaConfig, MapConfig = require(RS.Modules.SeaConfig), require(RS.Modules.M
 
 print("CONFIGURAÇÃO")
 local places, wrong = {}, {}
-local known = {}
-for _, skin in pairs(GameConfig.EnemySkins) do
-	for slot, id in pairs(skin.Items) do
-		known[slot .. id] = true
-	end
-end
+local faces, styles, outfits, twins = {}, {}, {}, {}
 for _, npc in ipairs(QuestConfig.Npcs) do
 	places[npc.Place] = npc
-	for slot, id in pairs(npc.Skin.Items) do
-		if not known[slot .. id] then
-			table.insert(wrong, npc.Id .. "/" .. slot)
-		end
+	local skin = npc.Skin
+	local outfit = (skin.Items.Shirt or 0) .. "/" .. skin.Items.Pants
+	if faces[skin.Items.Head] or styles[skin.IdleAnimation] or outfits[outfit] or not (skin.LookAnimation and skin.Greet and skin.Build) then
+		table.insert(twins, npc.Id)
 	end
+	faces[skin.Items.Head], styles[skin.IdleAnimation], outfits[outfit] = true, true, true
 	for _, quest in ipairs(npc.Quests) do
 		if not GameConfig.getEnemy(quest.Enemy) or quest.Count < 1 then
 			table.insert(wrong, quest.Id)
 		end
 	end
 end
-check(#wrong == 0, "todas as roupas já conferidas no catálogo e todos os alvos existem", table.concat(wrong, " "))
+check(#wrong == 0, "todos os alvos das missões existem", table.concat(wrong, " "))
+check(#twins == 0, "cada personagem tem rosto, roupa e jeito de ficar parado só dele", table.concat(twins, " "))
 local missing = {}
 for _, list in ipairs({ GameConfig.Islands, SeaConfig.Isles, MapConfig.Maps }) do
 	for _, place in ipairs(list) do
@@ -97,6 +94,33 @@ for _, npc in ipairs(QuestConfig.Npcs) do
 end
 check(#clash == 0, "ninguém dentro de casa, pedra ou árvore", table.concat(clash, " "))
 
+local function sole(m)
+	local low = 1e9
+	for _, name in ipairs({ "LeftFoot", "RightFoot" }) do
+		low = math.min(low, m[name].Position.Y - m[name].Size.Y / 2)
+	end
+	return low
+end
+do -- chão que só fica pronto depois, mais alto ou mais baixo que o previsto
+	local before, mural = {}, folder.TomoMural.BoardPost.Position.Y
+	for _, npc in ipairs(QuestConfig.Npcs) do
+		before[npc.Id] = sole(folder[npc.Id])
+	end
+	for i, npc in ipairs(QuestConfig.Npcs) do
+		local at = folder[npc.Id].HumanoidRootPart.Position
+		table.insert(SIM.groundPlanes, { y = before[npc.Id] + (if i % 2 == 0 then 1.7 else -1.2), center = at, radius = 12 })
+	end
+	SIM.run(5)
+	local off = {}
+	for i, npc in ipairs(QuestConfig.Npcs) do
+		if math.abs(sole(folder[npc.Id]) - SIM.groundPlanes[#SIM.groundPlanes - #QuestConfig.Npcs + i].y) > 0.05 then
+			table.insert(off, npc.Id)
+		end
+	end
+	check(#off == 0, "a sola do pé encosta no chão de verdade, nem enterrada nem flutuando", table.concat(off, " "))
+	check(math.abs(folder.TomoMural.BoardPost.Position.Y - mural + 1.2) < 0.05, "o mural acompanha o chão")
+end
+
 print("PEDIDOS")
 local p = SIM.addPlayer("Heroi", 7)
 SIM.run(1)
@@ -116,6 +140,17 @@ near("Kaede")
 ask("Accept", "Floresta1")
 check(d.QuestId == "", "ilha bloqueada não dá missão")
 near("Tomo")
+SIM.run(1)
+local waved, looking = false, 0
+for _, t in ipairs(SIM.tracks) do
+	if t.humanoid == folder.Tomo.Humanoid and t.id == "rbxassetid://" .. QuestConfig.npc("Tomo").Skin.Greet and t.IsPlaying then
+		waved = true
+	end
+	if t.humanoid.Parent and t.humanoid.Parent.Parent == folder and t.IsPlaying then
+		looking += 1
+	end
+end
+check(waved and looking >= #QuestConfig.Npcs, "todos animados, e Tomo cumprimenta quem chega", looking .. " animações")
 for _, trash in ipairs({ 5, {}, "NaoExiste", "Floresta1", 0 / 0 }) do
 	ask("Accept", trash)
 end

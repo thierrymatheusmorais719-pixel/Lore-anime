@@ -236,6 +236,69 @@ send(p, "Leave")
 move(0.6)
 check(root():FindFirstChildOfClass("LinearVelocity") == nil and hum().PlatformStand == false and where("Body") == nil, "desmontar no ar solta o voo e some o dragão")
 
+print("== Patas no chão")
+do
+	local LandPose, SeaPose, GroundFit = require(RS.Modules.LandPose), require(RS.Modules.SeaPose), require(RS.Modules.GroundFit)
+	local real = workspace.Raycast
+	local function hill(x, z) -- morro inclinado para os dois lados, com ondulação
+		return 20 + 0.35 * x + 0.12 * z + 1.2 * math.sin(x / 9) * math.cos(z / 7)
+	end
+	workspace.Raycast = function(_, from, dir)
+		local y = hill(from.X, from.Z)
+		return if from.Y >= y and from.Y + dir.Y <= y then { Position = V(from.X, y, from.Z), Distance = from.Y - y } else nil
+	end
+	local folder = Instance.new("Folder")
+	folder.Parent = workspace
+	for _, one in ipairs({ { "Lobo", 0.62 }, { "Tigre", 0.8 }, { "Urso", 0.86 }, { "Urso", 1.75 }, { "Raposinha", 0.72 }, { "Esquilo", 0.8 }, { "Dragao", 1 } }) do
+		local species, size = one[1], one[2]
+		local rig
+		SIM.task.spawn(function()
+			rig = SeaPose.new(species, size, folder)
+		end)
+		SIM.run(3)
+		local flatLow, flatTouch, hillLow = 0, 0, 0
+		local function lowest(height)
+			local low = 1e9
+			for i, name in ipairs(rig.Names) do
+				if string.match(name, "^%a+D[LR]$") and not string.match(name, "^Wing") then
+					local part = rig.Parts[i]
+					for z = -1, 1, 2 do
+						local q = part.CFrame * V(0, -part.Size.Y / 2, z * part.Size.Z * 0.3)
+						low = math.min(low, q.Y - height(q.X, q.Z))
+					end
+				end
+			end
+			return low
+		end
+		for _, speed in ipairs({ 0, 5, 12, 26 }) do
+			local x, touch = 0, 1e9
+			for _ = 1, 150 do
+				x += speed / 60
+				LandPose.step(rig, CFrame.lookAt(V(x, 0, 0), V(x + 1, 0, 0)), 1 / 60, speed)
+				SeaPose.settle()
+				local low = lowest(function()
+					return 0
+				end)
+				flatLow, touch = math.min(flatLow, low), math.min(touch, low)
+			end
+			flatTouch = math.max(flatTouch, touch)
+			local fit = GroundFit.new()
+			for step = 1, 150 do
+				local px = x + step * speed / 60
+				local look = V(math.cos(step / 50), 0, math.sin(step / 50))
+				local cf = GroundFit.step(fit, V(px, hill(px, 0) + 1, 0), look, (if size < 0.81 and species ~= "Lobo" and species ~= "Tigre" then 1.2 else 3) * size, 1.1 * size, 1 / 60, GroundFit.Terrain)
+				LandPose.step(rig, cf, 1 / 60, speed)
+				SeaPose.settle()
+				hillLow = math.min(hillLow, lowest(hill))
+			end
+		end
+		check(flatLow > -0.02 and flatTouch < 0.3 * size, species .. " " .. size .. ": no plano a pata não afunda nem flutua", string.format("afunda %.2f, flutua %.2f", -flatLow, flatTouch))
+		check(hillLow > -0.3 * math.max(size, 0.8), species .. " " .. size .. ": no morro a pata não atravessa", string.format("afunda %.2f", -hillLow))
+		SeaPose.destroy(rig)
+	end
+	workspace.Raycast = real
+end
+
 print("== Feras do Bosque: desenho")
 for _, s in ipairs(GAME.client) do
 	if s.Name == "FerasClient" then
