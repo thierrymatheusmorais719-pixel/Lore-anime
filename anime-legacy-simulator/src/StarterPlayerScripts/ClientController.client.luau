@@ -23,6 +23,8 @@ local NumberFormat = require(Modules:WaitForChild("NumberFormat"))
 local Vfx = require(Modules:WaitForChild("Vfx"))
 local VfxInfinito = require(Modules:WaitForChild("VfxInfinito"))
 local VfxCeifa = require(Modules:WaitForChild("VfxCeifa"))
+local VfxGuerra = require(Modules:WaitForChild("VfxGuerra"))
+local Colosso = require(Modules:WaitForChild("Colosso"))
 local VfxSocos = require(Modules:WaitForChild("VfxSocos"))
 local CameraCine = require(Modules:WaitForChild("CameraCine"))
 local HeroMoves = require(Modules:WaitForChild("HeroMoves"))
@@ -619,6 +621,7 @@ end
 -- TREMOR DE CÂMERA (Humanoid.CameraOffset: não briga com a câmera padrão)
 --------------------------------------------------------------------------------
 local shakeUntil, shakePower = 0, 0
+local cameraLift, liftNow = 0, 0 -- a câmera sobe junto com quem está dentro do Colosso
 local function shake(power: number, duration: number)
 	shakePower = math.max(shakePower, power)
 	shakeUntil = math.max(shakeUntil, os.clock() + duration)
@@ -630,12 +633,18 @@ RunService.RenderStepped:Connect(function()
 	if not hum then
 		return
 	end
+	local lifted = liftNow
+	liftNow += (cameraLift - liftNow) * 0.12
+	if math.abs(cameraLift - liftNow) < 0.02 then
+		liftNow = cameraLift
+	end
+	local high = Vector3.new(0, liftNow, 0)
 	if os.clock() < shakeUntil then
 		local p = shakePower
-		hum.CameraOffset = Vector3.new((math.random() - 0.5) * p, (math.random() - 0.5) * p, (math.random() - 0.5) * p * 0.5)
-	elseif shakePower > 0 then
+		hum.CameraOffset = high + Vector3.new((math.random() - 0.5) * p, (math.random() - 0.5) * p, (math.random() - 0.5) * p * 0.5)
+	elseif shakePower > 0 or lifted ~= liftNow then
 		shakePower = 0
-		hum.CameraOffset = Vector3.zero
+		hum.CameraOffset = high
 	end
 end)
 
@@ -867,7 +876,7 @@ local function follow(who: any): () -> Vector3?
 	end
 end
 
-local SPECIAL: { [string]: any } = { InfinitoCeleste = VfxInfinito, CeifaLunar = VfxCeifa }
+local SPECIAL: { [string]: any } = { InfinitoCeleste = VfxInfinito, CeifaLunar = VfxCeifa, GuerraIndigo = VfxGuerra }
 -- EXPANSÃO DE DOMÍNIO: sinal de mão de perto (com os dedos à mostra), a cúpula se fecha e, no Infinito Celeste, a viagem
 -- até o vazio com o campo de visão esticando. Todos veem o sinal; a câmera de perto é só de quem usou.
 local opening: { [any]: number } = {}
@@ -941,6 +950,125 @@ local function expand(who: any, mine: boolean, power: GameConfig.Power, tech: Ga
 	end)
 end
 
+-- COLOSSO: sinal de mão, o guerreiro cresce em volta e quem usou flutua no peito dele. No chão nada muda para o servidor:
+-- só o desenho do avatar sobe (HeroMoves), então colisão, distância e golpes continuam certos.
+local titanOf: { [any]: number } = {}
+local zoomBefore: { number }? = nil
+local function titanCamera(on: boolean)
+	cameraLift = if on then 20 else 0
+	if on and not zoomBefore then
+		zoomBefore = { player.CameraMinZoomDistance, player.CameraMaxZoomDistance }
+		player.CameraMaxZoomDistance = math.max(player.CameraMaxZoomDistance, 110)
+		player.CameraMinZoomDistance = 66
+	elseif not on and zoomBefore then
+		local old = zoomBefore
+		zoomBefore = nil
+		player.CameraMinZoomDistance = old[1]
+		player.CameraMaxZoomDistance = 18 -- traz a câmera de volta para perto
+		task.delay(0.2, function()
+			if not zoomBefore then
+				player.CameraMaxZoomDistance = old[2]
+			end
+		end)
+	end
+end
+local function endTitan(who: any)
+	if not titanOf[who] then
+		return
+	end
+	titanOf[who] = nil
+	VfxGuerra.endTitan(who)
+	local model = heroOf(who)
+	local root = model and model:FindFirstChild("HumanoidRootPart")
+	local core = Colosso.core(who)
+	if core and root and root:IsA("BasePart") then -- desce do peito até o chão
+		local from = root.CFrame:PointToObjectSpace(core)
+		HeroMoves.play(model, function(t)
+			return HeroPose.hover(t, from * (1 - math.clamp(t / 0.45, 0, 1) ^ 2) / (root.Size.Y / 2))
+		end, 0.45, true)
+	elseif model then
+		HeroMoves.stop(model)
+	end
+	if who == player then
+		titanCamera(false)
+	end
+end
+local function titan(who: any, mine: boolean, power: GameConfig.Power, tech: GameConfig.Technique, pos: Vector3, dir: Vector3)
+	openings += 1
+	local serial = openings
+	titanOf[who] = serial
+	task.spawn(Colosso.preload)
+	local model = heroOf(who)
+	local charge = tech.Charge
+	local flat = dir * Vector3.new(1, 0, 1)
+	local face = CFrame.lookAt(pos, pos + (if flat.Magnitude > 0.05 then flat.Unit else Vector3.new(0, 0, -1)))
+	if Vfx.kit.visible(pos) then
+		HeroMoves.play(model, function(t)
+			return HeroPose.sign("Selo", t, charge)
+		end, charge + 0.1, true)
+		task.spawn(HandSign.show, model, "Selo", charge, tech.Color)
+		Vfx.kit.sigil(pos + Vfx.kit.GROUND, tech.Color, Color3.fromRGB(214, 240, 255), 12, charge + 0.4)
+	end
+	if mine then
+		faceTowards(dir)
+		local function at(x: number, y: number, z: number): Vector3
+			return face:PointToWorldSpace(Vector3.new(x, y, z))
+		end
+		CameraCine.play({
+			{ At = 0, Eye = at(-3.4, 2.1, -6.4), Look = at(0.1, 1.2, 0), Fov = 50, Cut = true },
+			{ At = charge * 0.35, Eye = at(-1.4, 2.1, -6.4), Look = at(0, 1.45, -1.1), Fov = 44 },
+			{ At = charge - 0.05, Eye = at(-0.7, 1.7, -5.4), Look = at(0, 1.5, -1), Fov = 36, Roll = 4 },
+			-- de baixo para cima, para ver o tamanho dele
+			{ At = charge, Eye = at(-22, 2, -46), Look = at(0, 14, 0), Fov = 66, Cut = true },
+			{ At = charge + 1.1, Eye = at(-15, 1, -58), Look = at(0, 31, 0), Fov = 72 },
+			{ At = charge + 1.75, Eye = at(-9, 34, -34), Look = at(0, 36, 0), Fov = 60 },
+		}, charge + 1.75)
+		playSound("Train", 0.6, 0.6)
+	end
+	task.delay(charge, function()
+		if titanOf[who] ~= serial then
+			return
+		end
+		VfxGuerra.titan(who, function()
+			local body = heroOf(who)
+			local root = body and body:FindFirstChild("HumanoidRootPart")
+			return if titanOf[who] == serial and root and root:IsA("BasePart") then root.CFrame else nil
+		end, pos, tech.Duration + 0.5)
+		HeroMoves.play(model, function(t)
+			local body = heroOf(who)
+			local root = body and body:FindFirstChild("HumanoidRootPart")
+			local core = Colosso.core(who)
+			local up = if core and root and root:IsA("BasePart") then root.CFrame:PointToObjectSpace(core) / (root.Size.Y / 2) else Vector3.zero
+			return HeroPose.hover(t, up)
+		end, tech.Duration + 1, true)
+		if mine then
+			cutIn(tech.Name, power.Name .. "  ·  clique para cortar", tech.Color)
+			playSound("Ultimate", 0.9, 0.55)
+			playSound("Awaken", 0.8, 0.6)
+			screenFlash(Color3.fromRGB(200, 220, 255), 0.6)
+			shake(2.4, 1.2)
+			titanCamera(true)
+		end
+	end)
+end
+-- monta a malha antes da primeira invocação, assim que alguém do servidor estiver com o poder
+local function warmTitan(who: Player)
+	local function check()
+		if who:GetAttribute("EquippedPower") == "GuerraIndigo" then
+			task.delay(4, Colosso.preload)
+		end
+	end
+	check()
+	who:GetAttributeChangedSignal("EquippedPower"):Connect(check)
+end
+for _, other in ipairs(Players:GetPlayers()) do
+	warmTitan(other)
+end
+Players.PlayerAdded:Connect(warmTitan)
+Players.PlayerRemoving:Connect(function(who)
+	titanOf[who] = nil
+end)
+
 local function specialEffect(who: any, mine: boolean, power: GameConfig.Power, kind: string, pos: Vector3, extra: any)
 	local fx = SPECIAL[power.Id] or VfxInfinito
 	if kind == "Infinity" and typeof(extra) == "Vector3" then
@@ -969,7 +1097,7 @@ local function specialEffect(who: any, mine: boolean, power: GameConfig.Power, k
 			fx.merge(pos, extra, power.UltimateLength, power.UltimateWidth, charge, power.Projectile.Speed, if mine then VOID_STAGE else nil)
 			return
 		end
-		fx.merge(pos, extra, power.UltimateLength, power.UltimateWidth, power.Projectile.Charge, power.Projectile.Speed)
+		fx.merge(pos, extra, power.UltimateLength, power.UltimateWidth, power.Projectile.Charge, power.Projectile.Speed, who)
 		if mine then
 			faceTowards(extra)
 			cutIn(power.UltimateName, power.Name, power.SecondaryColor)
@@ -982,6 +1110,8 @@ local function specialEffect(who: any, mine: boolean, power: GameConfig.Power, k
 				shake(1.8, 0.9)
 			end)
 		end
+	elseif kind == "TitanEnd" then
+		endTitan(who)
 	elseif kind == "DomainEnd" then
 		opening[who] = nil
 		fx.endDomain(who)
@@ -990,6 +1120,8 @@ local function specialEffect(who: any, mine: boolean, power: GameConfig.Power, k
 			if tech.Id == kind and typeof(extra) == "Vector3" then
 				if tech.Kind == "Domain" then
 					expand(who, mine, power, tech, fx, pos, extra)
+				elseif tech.Kind == "Titan" then
+					titan(who, mine, power, tech, pos, extra)
 				else
 					fx.repel(pos, extra, tech.Radius, tech.Charge, tech.Speed)
 					if mine then
@@ -1073,6 +1205,26 @@ PowerEffect.OnClientEvent:Connect(function(who: any, powerId: any, kind: any, po
 		local attacker = typeof(who) == "Instance" and who:IsA("Player") and GameConfig.getPower(who:GetAttribute("EquippedPower")) or nil
 		local step = if type(extra) == "number" then math.clamp(math.floor(extra), 1, #GameConfig.Chain) else 1
 		fight(who, mine, pos, step, landed == true, attacker and attacker.AuraColor or Color3.fromRGB(255, 240, 200))
+	elseif kind == "TitanSlash" and typeof(pos) == "Vector3" and typeof(extra) == "Vector3" and power then
+		local tech: GameConfig.Technique? = nil
+		for _, t in ipairs(power.Techniques or {}) do
+			if t.Kind == "Titan" then
+				tech = t
+			end
+		end
+		if tech and titanOf[who] then
+			VfxGuerra.slash(who, pos, extra, if type(landed) == "number" then landed else 1, tech.Radius, tech.TickInterval)
+			if mine then
+				nextSwing = lastSent + tech.Speed + 0.02
+				faceTowards(extra)
+				playSound("Hit", 0.5, 0.45)
+				task.delay(tech.TickInterval, function()
+					playSound("Skill", 0.6, 0.6)
+					shake(1.5, 0.3)
+					punchFov(5, 0.3)
+				end)
+			end
+		end
 	elseif kind == "Skill" and typeof(pos) == "Vector3" and power then
 		local special = SPECIAL[power.Id]
 		if special and special.skill then
@@ -1407,7 +1559,7 @@ local function attackAt(screenPos: Vector2)
 	end
 	params.FilterDescendantsInstances = ignore
 	local hit = workspace:Raycast(ray.Origin, ray.Direction * 300, params)
-	local reach = GameConfig.Combat.AttackRange
+	local reach = if titanOf[player] then 48 else GameConfig.Combat.AttackRange -- dentro do Colosso o corte vai longe
 	local clicked = enemyFrom(hit and hit.Instance)
 	local root = myRoot()
 	if clicked and root and clicked.PrimaryPart then -- clicou num inimigo longe: bate em quem estiver perto, ou no ar

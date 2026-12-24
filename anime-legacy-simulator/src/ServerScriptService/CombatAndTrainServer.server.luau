@@ -658,12 +658,64 @@ local function blow(player: Player, state: EnemyState, amount: number)
 	damageEnemy(player, state, amount, "hit")
 end
 
+-- COLOSSO (técnica Kind = "Titan"): enquanto ele está em campo, cada clique vira um corte de espada em leque
+type Titan = { power: GameConfig.Power, tech: GameConfig.Technique, finish: number, nextAt: number, step: number }
+local titans: { [Player]: Titan } = {}
+local function titanSlash(player: Player, titan: Titan, root: BasePart, target: EnemyState?): boolean
+	local now = os.clock()
+	if now < titan.nextAt or now >= titan.finish then
+		return false
+	end
+	local tech = titan.tech
+	titan.nextAt = now + tech.Speed
+	titan.step = titan.step % 3 + 1
+	local flat = root.CFrame.LookVector * Vector3.new(1, 0, 1)
+	local direction = if flat.Magnitude > 0.05 then flat.Unit else Vector3.new(0, 0, -1)
+	if target and target.alive then
+		local gap = (target.root.Position - root.Position) * Vector3.new(1, 0, 1)
+		if gap.Magnitude > 0.1 and gap.Magnitude <= tech.Radius + GameConfig.reachOf(target.config) then
+			direction = gap.Unit
+		end
+	end
+	PowerEffect:FireAllClients(player, titan.power.Id, "TitanSlash", root.Position, direction, titan.step)
+	task.delay(tech.TickInterval, function()
+		local here = present(player) and rootOf(player)
+		if not here or titans[player] ~= titan then
+			return
+		end
+		local dmg = math.clamp(hitDamage(player) * tech.DamageMultiplier * momentMultiplier(player), 1, Combat.MaxDamagePerHit)
+		local hits = 0
+		for _, state in pairs(enemies) do
+			if state.alive then
+				local rel = state.root.Position - here.Position
+				local side = rel * Vector3.new(1, 0, 1)
+				local pad = GameConfig.reachOf(state.config)
+				-- leque de 140 graus na frente, ou colado nos pés do colosso
+				local ahead = side.Magnitude <= 8 + pad or side.Unit:Dot(direction) > 0.34
+				if ahead and side.Magnitude <= tech.Radius + pad and math.abs(rel.Y) < 45 then
+					damageEnemy(player, state, dmg, "skill")
+					push(state, here.Position, tech.Push)
+					hits += 1
+				end
+			end
+		end
+		if hits > 0 then
+			registerHit(player, Awakening.EnergyPerHit)
+		end
+	end)
+	return true
+end
+
 -- golpe da sequência normal. Sem alvo no alcance o soco sai no ar: todos veem, ninguém leva dano
 local function tryAttack(player: Player, target: EnemyState?): boolean
 	local root = rootOf(player)
 	local now = os.clock()
 	if not root or now < busyUntil(player) then
 		return false
+	end
+	local titan = titans[player]
+	if titan then
+		return titanSlash(player, titan, root, target)
 	end
 	local last = chainStep[player] or 0
 	local wait = if last > 0 then GameConfig.Chain[last].Time else 0
@@ -998,6 +1050,34 @@ local function castDomain(player: Player, power: GameConfig.Power, tech: GameCon
 	end)
 end
 
+-- Colosso: faz o sinal de mão, invoca e dura até o tempo acabar, o dono morrer, sair ou trocar de poder
+local function castTitan(player: Player, power: GameConfig.Power, tech: GameConfig.Technique, root: BasePart, direction: Vector3)
+	hold(player, root, direction, tech.Charge + 0.25)
+	PowerEffect:FireAllClients(player, power.Id, tech.Id, root.Position, direction)
+	task.spawn(function()
+		local function fits(): boolean
+			local data = DataManager.get(player)
+			return present(player) and rootOf(player) ~= nil and data ~= nil and data.EquippedPower == power.Id
+		end
+		task.wait(tech.Charge)
+		if fits() then
+			local titan: Titan = { power = power, tech = tech, finish = os.clock() + tech.Duration, nextAt = os.clock() + 1, step = 0 }
+			titans[player] = titan
+			player:SetAttribute("TitanUntil", workspace:GetServerTimeNow() + tech.Duration) -- também corta o dano recebido no mar (SeaCreatures)
+			while os.clock() < titan.finish and fits() do
+				task.wait(0.2)
+			end
+			if titans[player] == titan then
+				titans[player] = nil
+			end
+		end
+		if player.Parent then
+			player:SetAttribute("TitanUntil", 0)
+		end
+		PowerEffect:FireAllClients(player, power.Id, "TitanEnd", root.Position)
+	end)
+end
+
 TechniqueRequest.OnServerEvent:Connect(function(player: Player, techId: any, dir: any)
 	local data = DataManager.get(player)
 	local root = rootOf(player)
@@ -1017,6 +1097,8 @@ TechniqueRequest.OnServerEvent:Connect(function(player: Player, techId: any, dir
 			player:SetAttribute(techId .. "ReadyAt", workspace:GetServerTimeNow() + tech.Cooldown)
 			if tech.Kind == "Domain" then
 				castDomain(player, power, tech, root, validDirection(dir, root))
+			elseif tech.Kind == "Titan" then
+				castTitan(player, power, tech, root, validDirection(dir, root))
 			else
 				castRepel(player, power, tech, root, validDirection(dir, root))
 			end
@@ -1191,6 +1273,7 @@ Players.PlayerRemoving:Connect(function(player)
 	skillReadyAt[player] = nil
 	fighters[player] = nil
 	techniqueReadyAt[player] = nil
+	titans[player] = nil
 	chainStep[player] = nil
 	busy[player] = nil
 	lockedNotice[player] = nil

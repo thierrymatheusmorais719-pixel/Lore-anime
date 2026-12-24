@@ -42,18 +42,18 @@ export type Technique = {
 	Name: string,
 	Label: string, -- texto curto do botão
 	Key: Enum.KeyCode,
-	Kind: "Repel" | "Domain",
+	Kind: "Repel" | "Domain" | "Titan",
 	Color: Color3,
 	Cooldown: number,
 	DamageMultiplier: number, -- Repel: na explosão; Domain: em cada pulso
-	Radius: number,
+	Radius: number, -- Titan: alcance de cada corte
 	Range: number, -- Repel: alcance da esfera
-	Speed: number, -- Repel: studs por segundo
+	Speed: number, -- Repel: studs por segundo; Titan: segundos entre um corte e outro
 	Charge: number, -- segundos até disparar (Domain: tempo do sinal de mão)
 	Sign: string?, -- Domain: sinal de mão, "Cruzados" ou "Selo" (ver HandSign)
-	Push: number, -- Repel: studs que os inimigos são jogados
-	Duration: number, -- Domain
-	TickInterval: number, -- Domain: segundos entre pulsos de dano
+	Push: number, -- Repel e Titan: studs que os inimigos são jogados
+	Duration: number, -- Domain e Titan
+	TickInterval: number, -- Domain: segundos entre pulsos de dano; Titan: do começo do corte até ele bater
 }
 
 export type Enemy = {
@@ -118,7 +118,7 @@ GameConfig.Powers = {
 		Id = "AuraIniciante",
 		Name = "Aura Iniciante",
 		Rarity = "Comum",
-		Chance = 59.1,
+		Chance = 58.9,
 		KiMultiplier = 1.0,
 		AuraColor = Color3.fromRGB(235, 235, 235),
 		SkillName = "Explosão de Ki",
@@ -274,14 +274,39 @@ GameConfig.Powers = {
 				DamageMultiplier = 4, Radius = 46, Range = 0, Speed = 0, Charge = 1.25, Sign = "Selo", Push = 0, Duration = 8, TickInterval = 0.5 },
 		} :: { Technique },
 	},
+	{
+		Id = "GuerraIndigo",
+		Name = "Guerra Índigo",
+		Rarity = "Secreto",
+		Chance = 0.2,
+		KiMultiplier = 17.0,
+		AuraColor = Color3.fromRGB(62, 104, 246),
+		SkillName = "Mar de Chamas",
+		SkillCooldown = 5,
+		SkillDamageMultiplier = 16,
+		SkillRadius = 30,
+		SecondaryColor = Color3.fromRGB(255, 120, 40),
+		UltimateName = "Corte do Horizonte",
+		UltimateCooldown = 22,
+		UltimateDamageMultiplier = 44,
+		UltimateLength = 130,
+		UltimateWidth = 18,
+		Projectile = { Charge = 1.3, Speed = 170, Hold = true },
+		Techniques = {
+			{ Id = "Estrela", Name = "Estrela Cadente", Label = "Meteoro", Key = Enum.KeyCode.X, Kind = "Repel", Color = Color3.fromRGB(235, 90, 30), Cooldown = 10,
+				DamageMultiplier = 24, Radius = 24, Range = 65, Speed = 90, Charge = 0.8, Push = 18, Duration = 0, TickInterval = 0 },
+			{ Id = "Colosso", Name = "Colosso Índigo", Label = "Colosso", Key = Enum.KeyCode.G, Kind = "Titan", Color = Color3.fromRGB(62, 104, 246), Cooldown = 75, -- clique = corte de espada
+				DamageMultiplier = 9, Radius = 48, Range = 0, Speed = 0.75, Charge = 1.25, Sign = "Selo", Push = 9, Duration = 20, TickInterval = 0.35 },
+		} :: { Technique },
+	},
 } :: { Power }
 
 -- Poder dado a todo jogador novo (precisa existir em Powers).
 GameConfig.DefaultPowerId = "AuraIniciante"
 
 -- Só dentro do Roblox Studio: quem entra no teste já recebe este poder. No jogo publicado não faz nada.
--- "InfinitoCeleste" tem o Vazio Roxo (tecla R). Troque por "CeifaLunar" para testar o outro poder especial, ou deixe "" para testar como um jogador novo.
-GameConfig.StudioTestPower = "InfinitoCeleste"
+-- "GuerraIndigo" tem o Colosso Índigo (tecla G). Troque por "CeifaLunar" ou "InfinitoCeleste" para testar os outros poderes especiais, ou deixe "" para testar como um jogador novo.
+GameConfig.StudioTestPower = "GuerraIndigo"
 
 --------------------------------------------------------------------------------
 -- ILHAS (desbloqueadas por Rebirths + Ienes). A primeira é sempre liberada.
@@ -882,7 +907,7 @@ function GameConfig.validate(): { string }
 			table.insert(problems, "Poder " .. p.Id .. " com golpe final inválido")
 		end
 		for _, t in ipairs(p.Techniques or {}) do
-			if t.Cooldown <= 0 or t.Radius <= 0 or (t.Kind == "Repel" and t.Speed <= 0) or (t.Kind == "Domain" and (t.Duration <= 0 or t.TickInterval <= 0)) then
+			if t.Cooldown <= 0 or t.Radius <= 0 or (t.Kind == "Repel" and t.Speed <= 0) or ((t.Kind == "Domain" or t.Kind == "Titan") and (t.Duration <= 0 or t.TickInterval <= 0)) then
 				table.insert(problems, "Poder " .. p.Id .. " com técnica inválida: " .. t.Id)
 			end
 		end

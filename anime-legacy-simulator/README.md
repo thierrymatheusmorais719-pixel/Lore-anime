@@ -25,7 +25,7 @@ Sistemas de combate (tudo decidido no servidor):
 - **Boss:**
   - marca um círculo vermelho no chão e, 1,4 s depois, dá uma pancada que empurra quem estiver dentro;
   - abaixo de 50% de vida, fica enfurecido: pega fogo, anda mais rápido e ataca mais vezes.
-- **Poderes Secretos:** "Vazio Celeste" (0,5%), "Infinito Celeste" (0,2%) e "Ceifa Lunar" (0,2%).
+- **Poderes Secretos:** "Vazio Celeste" (0,5%), "Infinito Celeste" (0,2%), "Ceifa Lunar" (0,2%) e "Guerra Índigo" (0,2%).
 
 > **Status:** as 4 partes estão escritas. **Nada disto foi aberto no Roblox Studio ainda.** O código foi
 > conferido fora do Roblox de três jeitos:
@@ -88,7 +88,7 @@ ReplicatedStorage
 │   ├── SeaWaves                 (ModuleScript — a conta das ondas: tamanho, direção e calmaria perto da costa)
 │   ├── SeaLifeConfig            (ModuleScript — animais, tubarões e Kraken: tamanho, quantidade, lugares e golpes)
 │   ├── SeaMesh                  (ModuleScript — lê as malhas pintadas dos animais)
-│   ├── SeaMeshes                (Folder — as malhas: Kraken1, Kraken2, Tubarao1, Tubarao2, Polvo1, Polvo2, Baleia1, Baleia2, Tartaruga1 a Tartaruga4, Palhaco1, Cirurgiao1, Corais1, Corais2, Maos1, Maos2)
+│   ├── SeaMeshes                (Folder — as malhas: Kraken1, Kraken2, Tubarao1, Tubarao2, Polvo1, Polvo2, Baleia1, Baleia2, Tartaruga1 a Tartaruga4, Palhaco1, Cirurgiao1, Corais1, Corais2, Maos1, Maos2, Colosso1 a Colosso5)
 │   ├── SeaPose                  (ModuleScript — o nado de cada bicho e os tentáculos)
 │   ├── SeaSplash                (ModuleScript — água espirrada)
 │   ├── HudWindows               (ModuleScript — janelas da tela: só uma aberta por vez)
@@ -116,6 +116,8 @@ ReplicatedStorage
 │   ├── HandSign                 (ModuleScript — a mão com dedos do sinal que abre os domínios)
 │   ├── VoidTravel               (ModuleScript — a viagem para o vazio: túnel de estrelas e campo de visão que abre)
 │   ├── SailCloth                (ModuleScript — a física do pano das velas)
+│   ├── Colosso                  (ModuleScript — o guerreiro gigante da Guerra Índigo: corpo, andar e golpes)
+│   ├── VfxGuerra                (ModuleScript — fogo, meteoro, corte final e colosso da Guerra Índigo)
 │   ├── QuestConfig              (ModuleScript — os 13 NPCs de missão, as missões e os prêmios)
 │   └── VfxCeifa                 (ModuleScript — luas, lanterna e domínio da Ceifa Lunar)
 └── Remotes                      (Folder — ver 1.2)
@@ -291,7 +293,7 @@ tiram vida** do jogador.
 | G | Domínio: Cosmos Sem Fim | 8 s: inimigos na cúpula não andam nem atacam e levam dano em pulsos |
 
 - Bosses não são puxados nem empurrados, mas o Domínio prende.
-- No **Studio**, quem entra no teste já recebe este poder (`GameConfig.StudioTestPower`; deixe `""` para desligar). No jogo publicado, só pela roleta.
+- Para testar no **Studio**, coloque `GameConfig.StudioTestPower = "InfinitoCeleste"`. No jogo publicado, só pela roleta.
 - O visual do Vazio Roxo fica no módulo `VfxVazio`; tempo de carga e velocidade, em `GameConfig` (`Projectile`).
 
 | Véu | Azul | Vermelha | Roxa | Domínio |
@@ -320,6 +322,27 @@ Poder original do jogo, com o tema lua de sangue e colheita: fumaça, destroços
 | ![](preview/cei_1_meialua.png) | ![](preview/cei_2_lanterna.png) | ![](preview/cei_3_florada.png) | ![](preview/cei_4_eclipse.png) | ![](preview/cei_5_dominio.png) |
 
 ---
+
+### 1.7.1 Poder Guerra Índigo (Secreto, 0,2%)
+
+![Colosso Índigo](preview/gue_peito.png)
+
+Poder original do jogo: fogo, meteoro e um guerreiro gigante de energia, esculpido em `tools/fauna/colosso.py`.
+
+| Tecla | Golpe | O que faz |
+|---|---|---|
+| E | Mar de Chamas | três ondas de fogo em volta, até 30 studs |
+| X | Estrela Cadente | um meteoro cai a até 65 studs e abre uma cratera |
+| R | Corte do Horizonte | o colosso desce as duas espadas e parte o chão por 130 studs |
+| G | Colosso Índigo | 20 s: você flutua no peito dele; **cada clique é um corte de espada** com 48 studs de alcance |
+
+- Com o Colosso em campo, os animais do mar tiram só 40% do dano normal de você.
+- O avatar só sobe no desenho. Para o servidor ele continua no chão, então distância e colisão seguem iguais.
+- No **Studio** este poder já vem equipado (`GameConfig.StudioTestPower = "GuerraIndigo"`).
+
+| Mar de Chamas | Estrela Cadente | Corte do Horizonte | Corte de espada |
+|---|---|---|---|
+| ![](preview/gue_chamas.png) | ![](preview/gue_estrela.png) | ![](preview/gue_corte2.png) | ![](preview/gue_golpe1.png) |
 
 ### 1.8 Porto Aurora: a cidade com carros
 
@@ -785,6 +808,7 @@ Ferramentas em [`tools/`](tools):
 - `python3 tools/run_sim.py <luau> tools/sim_sea.luau`: terreno, ilhas, caminhos dos cais, vagas e saída dos barcos,
   pilotagem (com motores **simplificados**), ilha bloqueada, elevador, inimigos que dormem longe e o menu ADM (permissões, valores inválidos e botões).
 - `python3 tools/run_sim.py <luau> tools/sim_ceifa.luau`: os quatro golpes da Ceifa Lunar, recargas, pedidos inválidos e limpeza dos efeitos.
+- `python3 tools/run_sim.py <luau> tools/sim_guerra.luau`: os golpes da Guerra Índigo, o Colosso (cortes, alcance, autoclicker, fim) e a limpeza dos efeitos.
 - `python3 tools/place/build_place.py <luau> <rojo>`: refaz o `AnimeLegacySimulator.rbxl` com o
   [Rojo](https://rojo.space) e confere se os scripts e o mapa dentro dele são os mesmos de `src/`. Rode depois de
   mudar qualquer script.
@@ -792,7 +816,7 @@ Ferramentas em [`tools/`](tools):
 - `python3 tools/run_sim.py <luau> tools/sim_fauna_tela.luau`: o que o cliente desenha: Kraken, animais e menu Barcos.
 - `python3 tools/run_sim.py <luau> tools/sim_vento.luau`: velas com física, nuvens de cada tempo e o tombo da baleia.
 - `python3 tools/run_sim.py <luau> tools/sim_missoes.luau`: NPCs em todas as ilhas, aceitar, contar, pagar, pedidos inválidos e a tela.
-- `tools/fauna/kraken.py`, `bichos.py`, `corais.py` e `maos.py`: esculpem os animais, os corais e as mãos no Blender e escrevem `Modules/SeaMeshes`.
+- `tools/fauna/kraken.py`, `bichos.py`, `corais.py`, `maos.py` e `colosso.py`: esculpem os animais, os corais, as mãos e o colosso no Blender e escrevem `Modules/SeaMeshes`.
 - `CENA=cidade`, `mar`, `ondas`, `tempestade`, `bandido` ou `fauna` antes do comando abaixo exporta só aquela cena.
 - `REUSAR=1` antes do comando abaixo tira fotos sem exportar as cenas de novo.
 - `python3 tools/preview/make_preview.py <luau> <node_modules>`: gera as imagens de `preview/`. Precisa de

@@ -855,6 +855,7 @@ function SIM.addPlayer(name, userId)
 	p.Name = name
 	p.DisplayName = name
 	p.UserId = userId
+	p.CameraMinZoomDistance, p.CameraMaxZoomDistance = 0.5, 128 -- padrão do Roblox
 	p.Parent = Players
 	table.insert(SIM.players, p)
 	Players.PlayerAdded:Fire(p) -- o servidor chama LoadCharacter (CharacterAutoLoads = false)

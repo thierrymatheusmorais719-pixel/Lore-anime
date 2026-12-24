@@ -1,5 +1,5 @@
 -- Prévia do Vazio Roxo e dos golpes de combate (CENA=combate): efeitos, poses e câmera REAIS do jogo, num chão liso.
--- O corpo é um boneco simples no lugar do avatar. PART = "vazio", "socos" ou "sinal" (escolhido pelo make_preview.py).
+-- O corpo é um boneco simples no lugar do avatar. PART = "vazio", "socos", "sinal" ou "guerra" (escolhido pelo make_preview.py).
 local RS = game:GetService("ReplicatedStorage")
 local GameConfig = require(RS.Modules.GameConfig)
 local rgb, V = Color3.fromRGB, Vector3.new
@@ -20,7 +20,8 @@ me.Parent = workspace
 me:PivotTo(CFrame.new(0, 3, 0))
 p.Character = me
 local fxFolder = Instance.new("Folder")
-fxFolder.Name = if PART == "sinal" then "Antiga" else "LocalFx" -- no sinal, quem cria a pasta é o ClientController
+local REAL = PART == "sinal" or PART == "guerra" -- roda o ClientController de verdade
+fxFolder.Name = if REAL then "Antiga" else "LocalFx" -- no sinal, quem cria a pasta é o ClientController
 fxFolder.Parent = workspace
 require(RS.Modules.Vfx).start(fxFolder)
 local HeroMoves, HeroPose = require(RS.Modules.HeroMoves), require(RS.Modules.HeroPose)
@@ -47,7 +48,8 @@ local function export(name, eye, look, fov)
 	end
 	for _, d in ipairs(fxFolder:GetDescendants()) do
 		if d:IsA("BasePart") and (d.Transparency or 0) < 1 then
-			table.insert(list, part(d.Shape and d.Shape.Name or "Block", d.Size, d.CFrame, d.Color, d.Material.Name, d.Transparency or 0))
+			local giant = d.Parent and d.Parent.Name == "Colosso"
+			table.insert(list, part(if giant then "Sea:Colosso/" .. (if string.find(d.Name, "Sword") then "Sword" else d.Name) else d.Shape and d.Shape.Name or "Block", d.Size, d.CFrame, d.Color, d.Material.Name, d.Transparency or 0))
 		end
 	end
 	local all, cfs = __MOCK_SOLVE(me)
@@ -56,7 +58,7 @@ local function export(name, eye, look, fov)
 		if d.Name == "SignHand" then
 			table.insert(list, part("Sea:Maos/" .. SIGN, d.Size, cfs[d], d.Color, "SmoothPlastic", 0))
 		elseif d.Name ~= "HumanoidRootPart" and cfs[d] and (d.LocalTransparencyModifier or 0) < 1 then
-			table.insert(list, part(if d.Name == "Head" then "Head" else "Rounded", d.Size, cfs[d], LOOK[d.Name] or (if PART == "sinal" then rgb(234, 188, 152) else rgb(214, 208, 204)), "Fabric", 0))
+			table.insert(list, part(if d.Name == "Head" then "Head" else "Rounded", d.Size, cfs[d], LOOK[d.Name] or (if REAL then rgb(234, 188, 152) else rgb(214, 208, 204)), "Fabric", 0))
 		end
 	end
 	if not eye then
@@ -74,7 +76,7 @@ local function to(frame)
 	SIM.frames(frame - now)
 	now = frame
 end
-if PART == "sinal" then -- expansão de domínio com o ClientController real: sinal de mão e, no Infinito, a viagem
+if REAL then -- expansão de domínio com o ClientController real: sinal de mão e, no Infinito, a viagem
 	for _, name in ipairs({ "RightHand", "LeftHand", "Head", "RightLowerArm", "LeftLowerArm" }) do
 		me[name].Color = rgb(234, 188, 152)
 	end
@@ -95,7 +97,47 @@ if PART == "sinal" then -- expansão de domínio com o ClientController real: si
 	end
 	SIM.frames(700)
 	fxFolder = workspace:FindFirstChild("LocalFx")
-	for _, d in ipairs({ { "CeifaLunar", "Colheita", "Selo", { 62 } }, { "InfinitoCeleste", "Dominio", "Cruzados", { 62, 150, 200, 226, 260, 330 } } }) do
+	if PART == "guerra" then
+		local fire = RS.Remotes.PowerEffect
+		local function send(kind, extra, step)
+			fire:FireClient(p, p, "GuerraIndigo", kind, me.HumanoidRootPart.Position, extra, step)
+		end
+		task.spawn(require(RS.Modules.Colosso).preload)
+		SIM.frames(300) -- no jogo ele já está pronto quando o poder é equipado
+		send("Skill", V(0, 0, 0))
+		SIM.frames(26)
+		export("gue_chamas", V(-30, 20, 38), V(0, 5, 0), 66)
+		SIM.frames(400)
+		send("Estrela", AHEAD * 60)
+		SIM.frames(70)
+		export("gue_estrela", V(-26, 9, 40), V(4, 26, -48), 74)
+		SIM.frames(30)
+		export("gue_cratera", V(-34, 24, 30), V(0, 8, -60), 66)
+		SIM.frames(500)
+		send("Merge", AHEAD)
+		SIM.frames(70)
+		export("gue_corte1", V(-44, 12, -62), V(0, 34, 0), 70)
+		SIM.frames(36)
+		export("gue_corte2", V(-66, 34, 22), V(0, 18, -44), 70)
+		SIM.frames(600)
+		send("Colosso", AHEAD)
+		SIM.frames(140)
+		export("gue_chegada")
+		SIM.frames(42)
+		export("gue_peito")
+		SIM.frames(120)
+		export("gue_colosso", V(-34, 16, -78), V(0, 30, 0), 56)
+		export("gue_costas", V(30, 40, 84), V(0, 30, 0), 60)
+		for step = 1, 3 do
+			send("TitanSlash", AHEAD, step)
+			SIM.frames(24)
+			export("gue_golpe" .. step, V(-62, 30, -50), V(0, 22, -14), 64)
+			SIM.frames(80)
+		end
+		send("TitanEnd")
+		SIM.frames(300)
+	end
+	for _, d in ipairs(if PART == "guerra" then {} else { { "CeifaLunar", "Colheita", "Selo", { 62 } }, { "InfinitoCeleste", "Dominio", "Cruzados", { 62, 150, 200, 226, 260, 330 } } }) do
 		SIGN = d[3]
 		RS.Remotes.PowerEffect:FireClient(p, p, d[1], d[2], ORIGIN, AHEAD)
 		local at = 0

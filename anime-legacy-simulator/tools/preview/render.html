@@ -156,6 +156,12 @@ function material(p) {
   };
   mat.customProgramCacheKey = () => 'mat' + kind; return mat;
 }
+function spectral(p) { // corpo de energia com contorno (no Roblox: malha transparente + Highlight), aproximado
+  if (p.m === 'Neon') return new THREE.MeshBasicMaterial({ color: new THREE.Color(2.4, 2.8, 3.4) });
+  const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .5, transparent: true, opacity: 1 - p.t });
+  m.onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+    float rim = pow(1. - abs(dot(normalize(vViewPosition), normal)), 3.); totalEmissiveRadiance += vec3(.05,.13,.75) * .34 + diffuseColor.rgb * .1 + vec3(.55,.8,1.) * rim * .75;`); };
+  m.customProgramCacheKey = () => 'spectral'; return m; }
 const PATTERN = { Grass: 1, LeafyGrass: 6, ClayRoofTiles: 2, Rock: 3, Slate: 3, Basalt: 3, Wood: 4, WoodPlanks: 4, Cobblestone: 5, Pebble: 5, Limestone: 5, Ground: 1, Brick: 7, Asphalt: 6, Pavement: 6, Concrete: 6 };
 const groups = new Map(), boatGroup = new THREE.Group(); sc.add(boatGroup); // peças com b=1 seguem o barco (vídeo das ondas)
 for (const p of data.parts) { const neon = p.m === 'Neon' || p.m === 'ForceField'; const key = [p.s, p.m, p.t, neon ? p.c.join() : '', p.b || 0].join('|'); if (!groups.has(key)) groups.set(key, []); groups.get(key).push(p); }
@@ -163,7 +169,7 @@ for (const list of groups.values()) {
   const p0 = list[0];
   if (/^(Mesh|Sea):/.test(p0.s) && !GEO[p0.s].sized) { const g = GEO[p0.s], a = g.attributes.normal; g.sized = true; // o three.js divide a normal pela escala; aqui ela já vem pronta
     for (let i = 0; i < a.count; i++) a.setXYZ(i, a.getX(i) * p0.z[0], a.getY(i) * p0.z[1], a.getZ(i) * p0.z[2]); }
-  const mesh = new THREE.InstancedMesh(p0.s === 'Head' ? headShape : GEO[p0.s] || GEO.Block, p0.s.startsWith('Sea:') ? new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .62 }) : material(p0), list.length);
+  const mesh = new THREE.InstancedMesh(p0.s === 'Head' ? headShape : GEO[p0.s] || GEO.Block, p0.s.startsWith('Sea:') ? p0.t > 0 || p0.m === 'Neon' ? spectral(p0) : new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .62 }) : material(p0), list.length);
   list.forEach((p, i) => {
     let s = p.z;
     if (p.s === 'Ball') { const m = Math.min(...s); s = [m, m, m]; }
@@ -171,7 +177,7 @@ for (const list of groups.values()) {
     const r = p.r; const m4 = new THREE.Matrix4().set(r[0], r[1], r[2], p.p[0], r[3], r[4], r[5], p.p[1], r[6], r[7], r[8], p.p[2], 0, 0, 0, 1);
     mesh.setMatrixAt(i, m4.multiply(new THREE.Matrix4().makeScale(...s))); mesh.setColorAt(i, new THREE.Color(`rgb(${p.c[0]},${p.c[1]},${p.c[2]})`));
   });
-  mesh.frustumCulled = false; mesh.castShadow = p0.t < .5 && p0.m !== 'ForceField' && p0.m !== 'Neon'; mesh.receiveShadow = true;
+  mesh.frustumCulled = false; mesh.castShadow = !p0.s.startsWith('Sea:Colosso') && p0.t < .5 && p0.m !== 'ForceField' && p0.m !== 'Neon'; mesh.receiveShadow = true;
   (p0.b ? boatGroup : sc).add(mesh);
 }
 

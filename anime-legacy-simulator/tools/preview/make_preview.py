@@ -43,7 +43,7 @@ def export(luau, part=None):
         return
     if os.environ.get("CENA") == "combate" and not part: # partes independentes, ao mesmo tempo
         with ThreadPoolExecutor(3) as pool:
-            list(pool.map(lambda p: export(luau, p), os.environ.get("PARTES", "vazio,socos,sinal").split(",")))
+            list(pool.map(lambda p: export(luau, p), os.environ.get("PARTES", "vazio,socos,sinal,guerra").split(",")))
         return
     if part:
         code = open(scene, encoding="utf-8").read()

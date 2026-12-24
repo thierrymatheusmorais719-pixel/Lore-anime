@@ -166,4 +166,23 @@ function HeroPose.sign(kind: string, t: number, charge: number): Pose
 	return p
 end
 
+-- Flutuando dentro do Colosso: peito aberto, braços abaixados e as pernas soltas. `up` = até onde o corpo sobe (na medida do HeroMoves)
+function HeroPose.hover(t: number, up: Vector3): Pose
+	local p: Pose = {}
+	local k, sway = smooth(t / 0.5), sin(t * 1.9)
+	p.Move = up * smooth(t / 0.9 + 0.35) + V(0, sway * 0.12 * k, 0)
+	p.Root = V(0, 0, 0)
+	p.Waist = V(4 * k, 0, 0)
+	p.Neck = V(-4 * k + sway, 0, 0)
+	for side, s in pairs({ Right = 1, Left = -1 }) do
+		p[side .. "Shoulder"] = V(-16 * k + sway * 2, 0, s * (30 * k + sway * 2))
+		p[side .. "Elbow"] = V(34 * k, 0, 0)
+		p[side .. "Wrist"] = V(0, 0, 0)
+		p[side .. "Hip"] = V((if s == 1 then 24 else 6) * k, 0, s * 5)
+		p[side .. "Knee"] = V((if s == 1 then -44 else -18) * k, 0, 0)
+		p[side .. "Ankle"] = V(-22 * k, 0, 0)
+	end
+	return p
+end
+
 return HeroPose
