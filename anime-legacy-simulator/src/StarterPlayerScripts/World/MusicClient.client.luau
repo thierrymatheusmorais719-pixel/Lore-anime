@@ -54,6 +54,9 @@ local function boss(eye: Vector3): number? -- vida (0 a 1) do boss vivo mais per
 end
 
 local function wanted(): (string, number)
+	if player:GetAttribute("MenuLocal") then
+		return AudioConfig.Music.Menu, 1
+	end
 	local camera = workspace.CurrentCamera
 	local eye = if camera then camera.CFrame.Position else Vector3.zero
 	local life = boss(eye)
@@ -118,6 +121,7 @@ task.spawn(function() -- baixa os sons curtos antes, para o primeiro golpe não 
 	end)
 end)
 player:GetAttributeChangedSignal("Music"):Connect(refresh)
+player:GetAttributeChangedSignal("MenuLocal"):Connect(refresh)
 while true do
 	refresh()
 	task.wait(1)

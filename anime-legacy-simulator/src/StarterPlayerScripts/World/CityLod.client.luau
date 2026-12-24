@@ -5,6 +5,7 @@
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Scenery = require(ReplicatedStorage:WaitForChild("Modules"):WaitForChild("Scenery"))
+local Olhar = require(game:GetService("ReplicatedStorage"):WaitForChild("Modules"):WaitForChild("Olhar"))
 
 local SHOW, HIDE = 230, 270 -- a folga entre os dois evita ficar piscando na divisa
 
@@ -33,7 +34,7 @@ local current = ""
 while true do
 	scan()
 	local camera = workspace.CurrentCamera
-	local eye = if camera then camera.CFrame.Position else Vector3.zero
+	local eye = if camera then Olhar.of(camera) else Vector3.zero
 	for _, cell in ipairs(cells) do
 		local distance = (eye - cell.center).Magnitude
 		local shown = cell.folder.Parent ~= nil

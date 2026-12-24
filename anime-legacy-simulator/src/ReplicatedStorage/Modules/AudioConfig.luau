@@ -90,6 +90,7 @@ AudioConfig.MaxVoices = 28 -- sons ao mesmo tempo
 
 -- música de cada ilha (Mar = longe de todas)
 AudioConfig.Music = {
+	Menu = "rbxassetid://119934484562593", -- Koto Chill A (tela inicial)
 	Vila = "rbxassetid://71364450485297", -- Koto Chill D
 	Floresta = "rbxassetid://1843006342", -- Night Ninja (Underscore)
 	Templo = "rbxassetid://1846310773", -- Minimal Koto

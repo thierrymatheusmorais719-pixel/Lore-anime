@@ -8,6 +8,8 @@ local RunService = game:GetService("RunService")
 local CameraCine = require(script.Parent:WaitForChild("CameraCine"))
 local VoidTravel = require(script.Parent:WaitForChild("VoidTravel"))
 
+local Olhar = require(script.Parent:WaitForChild("Olhar"))
+
 local CameraFov = {}
 type Layer = { goal: number, now: number, speed: number }
 local layers: { [string]: Layer } = {}
@@ -17,7 +19,7 @@ local kick, kickFrom, kickAt, kickTime = 0, 0, 0, 1
 -- o campo de visão sem efeitos
 function CameraFov.rest(): number
 	local camera = workspace.CurrentCamera
-	return base or (if camera then camera.FieldOfView else 70)
+	return base or (if camera and not Olhar.At then camera.FieldOfView else 70)
 end
 
 -- efeito que fica ligado (corrida, carga). offset = 0 desliga; speed = rapidez da transição
@@ -58,7 +60,7 @@ end
 RunService.RenderStepped:Connect(function(dt: number)
 	local rest = base
 	local camera = workspace.CurrentCamera
-	if not rest or not camera or CameraCine.Active or VoidTravel.Active then
+	if not rest or not camera or CameraCine.Active or VoidTravel.Active or Olhar.At then
 		return
 	end
 	local total, alive = 0, false

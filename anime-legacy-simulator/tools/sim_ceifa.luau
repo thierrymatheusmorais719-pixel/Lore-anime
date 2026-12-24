@@ -165,12 +165,22 @@ Remotes.PowerEffect:FireClient(p, p, "CeifaLunar", "Colheita", root.Position, Ve
 SIM.frames(120)
 check(hidden() > 10, "Domínio: o cenário some por dentro", hidden())
 print("  objetos do Domínio: " .. #folder:GetDescendants())
+local function settle() -- um golpe de bandido no jogador, bem nesta hora, deixa uma onda curta na tela: espera ela acabar
+	for _ = 1, 300 do
+		if #folder:GetChildren() == 0 then
+			return
+		end
+		SIM.frames(1)
+	end
+end
 SIM.frames(math.floor((tech.Duration + 3) * 60))
+settle()
 check(hidden() == 0 and #folder:GetChildren() == 0, "Domínio: cenário volta e nada sobra", hidden() .. "/" .. #folder:GetChildren())
 Remotes.PowerEffect:FireClient(p, p, "CeifaLunar", "Colheita", root.Position, Vector3.new(1, 0, 0))
 SIM.frames(120)
 Remotes.PowerEffect:FireClient(p, p, "CeifaLunar", "DomainEnd", root.Position)
 SIM.frames(700)
+settle()
 check(hidden() == 0 and #folder:GetChildren() == 0, "Domínio interrompido: tudo volta", (function() local o = {} for _, c in ipairs(folder:GetChildren()) do local k = c:GetChildren()[1] table.insert(o, c.Name .. ":" .. (k and k.ClassName .. "/" .. #c:GetDescendants() or "") .. tostring(c.Position)) end return table.concat(o, " ") end)())
 
 print(string.format("RESULTADO CEIFA: %d OK, %d FALHAS, %d erros de script", ok, bad, #SIM.errors))

@@ -25,7 +25,7 @@ const scene = qs.get('scene') || 'hud';
 const bg = qs.get('bg');
 const FONTS = {
   FredokaOne: ["'Fredoka One'", 400], GothamBold: ["'Montserrat'", 700], GothamBlack: ["'Montserrat'", 900],
-  Fondamento: ["'Fondamento'", 400], Merriweather: ["'Merriweather'", 700],
+  Bangers: ["'Bangers'", 400], Fondamento: ["'Fondamento'", 400], Merriweather: ["'Merriweather'", 700],
   GothamMedium: ["'Montserrat'", 700], Gotham: ["'Montserrat'", 700], PatrickHand: ["'Patrick Hand'", 400],
   SourceSansBold: ["'Montserrat'", 700], Cartoon: ["'Fredoka One'", 400], Arcade: ["'Fredoka One'", 400],
 };
@@ -107,7 +107,7 @@ async function main() {
     stage.appendChild(back);
   }
   // carrega as fontes ANTES de medir o texto (senão o TextScaled é calculado com a fonte reserva)
-  await Promise.all(["28px 'Fredoka One'", "700 20px Montserrat", "900 20px Montserrat", "28px Fondamento", "700 20px Merriweather"].map(f => document.fonts.load(f)));
+  await Promise.all(["28px 'Fredoka One'", "700 20px Montserrat", "900 20px Montserrat", "28px Fondamento", "28px Bangers", "700 20px Merriweather"].map(f => document.fonts.load(f)));
   await document.fonts.ready;
   let z = 1;
   const loads = [];
@@ -160,7 +160,7 @@ async function main() {
         const k = c.getContext('2d'), im = k.createImageData(p.w, p.h);
         for (let i = 0; i < p.w * p.h * 4; i++) im.data[i] = parseInt(p.px.substr(i * 2, 2), 16) * (i % 4 < 3 ? it.ic[i % 4] / 255 : 1);
         k.putImageData(im, 0, 0);
-        Object.assign(c.style, { width: '100%', height: '100%', display: 'block' });
+        Object.assign(c.style, { width: '100%', height: '100%', display: 'block', opacity: 1 - (it.it || 0) });
         d.appendChild(c);
       }));
     }

@@ -77,7 +77,9 @@ local function switch(lamp: Lamp, lit: boolean)
 end
 
 local hour = DayCycle.clock()
-Lighting.ClockTime = hour
+if not Scenery.held() then
+	Lighting.ClockTime = hour
+end
 Scenery.setHour(hour, 0.5)
 local sinceClock, sincePaint, sinceLamps, cursor = 0, 0, 0, 0
 RunService.Heartbeat:Connect(function(dt: number)
@@ -89,7 +91,9 @@ RunService.Heartbeat:Connect(function(dt: number)
 		local now = DayCycle.clock()
 		local jump = math.abs((now - hour + 12) % 24 - 12)
 		hour = now
-		Lighting.ClockTime = now
+		if not Scenery.held() then
+			Lighting.ClockTime = now
+		end
 		if jump > 0.5 then -- o ADM mudou a hora
 			sincePaint = 0
 			Scenery.setHour(now, 1.5)

@@ -1,0 +1,172 @@
+-- Prévia da tela inicial SEM o Roblox Studio: o MainMenu, a cena e a tela REAIS rodam no simulador e cada momento é exportado.
+-- O avatar é o boneco do simulador (no Roblox aparece o do jogador). Uso: CENA=lobby python3 tools/preview/make_preview.py ... 'lob_'
+local RS = game:GetService("ReplicatedStorage")
+local V, rgb = Vector3.new, Color3.fromRGB
+local PHONE = PART == "celular"
+RS:SetAttribute("PularMenu", nil)
+local VW, VH = 1600, 900
+local Input = game:GetService("UserInputService")
+Input.MouseEnabled, Input.KeyboardEnabled, Input.TouchEnabled, Input.GamepadEnabled = not PHONE, not PHONE, PHONE, false
+if PHONE then
+	VW, VH = 844, 390
+end
+local born = __MOCK_ON_NEW
+__MOCK_ON_NEW = function(t, cls)
+	born(t, cls)
+	if cls == "ScreenGui" then
+		t._props.AbsoluteSize = Vector2.new(VW, VH)
+	end
+end
+local function bag(name, parent)
+	local f = Instance.new("Folder")
+	f.Name, f.Parent = name, parent
+	return f
+end
+workspace:SetAttribute("Weather", "Tempestade")
+workspace:SetAttribute("DayFrom", 15.2)
+workspace:SetAttribute("DayAt", workspace:GetServerTimeNow())
+local enemies = bag("Enemies", workspace)
+for _, b in ipairs({ { "BossKraken", true, 0 }, { "BossImperador", true }, { "BossUrso", false }, { "BossRaposa", true } }) do -- os mesmos atributos que o servidor põe
+	local m = Instance.new("Model")
+	m:SetAttribute("EnemyId", b[1])
+	m:SetAttribute("IsBoss", true)
+	m:SetAttribute("Alive", b[2])
+	m:SetAttribute("Risen", b[3])
+	m:SetAttribute("Life", 1)
+	m.Parent = enemies
+end
+local remotes = RS:FindFirstChild("Remotes") or bag("Remotes", RS)
+for _, n in ipairs({ "CrewRequest", "CrewEffect", "SetOption" }) do
+	local r = Instance.new("RemoteEvent")
+	r.Name, r.Parent = n, remotes
+end
+local SeaMesh = require(RS.Modules.SeaMesh)
+local pieces, clone, kind = SeaMesh.pieces, SeaMesh.clone, {}
+if PART == "reserva" then -- como fica se o Roblox recusar as malhas
+	pieces = function()
+		return {}
+	end
+end
+SeaMesh.pieces = function(name)
+	local list = pieces(name)
+	for piece, p in pairs(list) do
+		kind[p] = "Sea:" .. name .. "/" .. piece
+	end
+	return list
+end
+SeaMesh.clone = function(piece, scale, parent)
+	local part, offset = clone(piece, scale, parent)
+	part:SetAttribute("Malha", kind[piece])
+	return part, offset
+end
+local lp = SIM.addPlayer("Kaito", 1)
+lp.DisplayName = "Kaito"
+lp.HasAppearanceLoaded = function()
+	return true
+end
+for k, v in pairs({ Hero = HERO or 1, Cor = 2, Level = 27, Music = "Baixa", Graphics = "Alto" }) do
+	lp:SetAttribute(k, v)
+end
+local me = SIM.makeR15(1)
+me.Name, me.Parent = lp.Name, workspace
+me.Humanoid.HipHeight = 2
+me:PivotTo(CFrame.new(0, 3, 0))
+lp.Character = me
+local LOOK = { UpperTorso = rgb(38, 42, 58), LowerTorso = rgb(30, 32, 44), RightUpperArm = rgb(38, 42, 58), LeftUpperArm = rgb(38, 42, 58), RightUpperLeg = rgb(30, 32, 44), LeftUpperLeg = rgb(30, 32, 44), RightLowerLeg = rgb(30, 32, 44), LeftLowerLeg = rgb(30, 32, 44), RightFoot = rgb(20, 20, 26), LeftFoot = rgb(20, 20, 26) }
+for _, p in ipairs(me:GetChildren()) do
+	if p:IsA("BasePart") then
+		p.Color = LOOK[p.Name] or rgb(234, 188, 152)
+	end
+end
+local pg = SIM.setupClient(lp, VW, VH)
+local frames = SIM.frames
+remotes.CrewRequest.OnServerEvent:Connect(function(who, action, value) -- o que o servidor faria
+	if action == "Hero" or action == "Cor" then
+		who:SetAttribute(action, value)
+	end
+end)
+for _, name in ipairs({ "CrewClient", "MainMenu" }) do
+	for _, s in ipairs(GAME.client) do
+		if s.Name == name then
+			SIM.runScript(s)
+		end
+	end
+end
+--#LAYOUT
+local function j(t, f)
+	local o = {}
+	for i, v in ipairs(t) do
+		o[i] = string.format(f, v)
+	end
+	return "[" .. table.concat(o, ",") .. "]"
+end
+local function part(shape, p, cf)
+	return string.format('{"s":"%s","z":%s,"p":%s,"r":%s,"c":[%d,%d,%d],"m":"%s","t":%.3f}', shape, j({ p.Size.X, p.Size.Y, p.Size.Z }, "%.3f"), j({ cf.p.X, cf.p.Y, cf.p.Z }, "%.3f"), j({ table.unpack(cf.r) }, "%.4f"), p.Color.R * 255, p.Color.G * 255, p.Color.B * 255, p.Material and p.Material.Name or "SmoothPlastic", p.Transparency or 0)
+end
+local function shoot(name)
+	local list, scene = {}, workspace:FindFirstChild("Santuario")
+	local model = scene and scene:FindFirstChild("Personagem")
+	for _, d in ipairs(scene and scene:GetDescendants() or {}) do
+		if d:IsA("BasePart") and (d.Transparency or 0) < 1 and not (model and d:IsDescendantOf(model)) and d.Name ~= "Lente" then
+			table.insert(list, part(d:GetAttribute("Malha") or (if d.Shape == Enum.PartType.Cylinder then "Cylinder" else "Block"), d, d.CFrame))
+		end
+	end
+	if model then
+		local all, cfs = __MOCK_SOLVE(model)
+		for _, d in ipairs(all) do
+			if d.Name ~= "HumanoidRootPart" and cfs[d] then
+				table.insert(list, part(if d.Name == "Head" then "Head" elseif d:FindFirstChildOfClass("SpecialMesh") then "Ellipsoid" else "Rounded", d, cfs[d]))
+			end
+		end
+	end
+	local head = model and model:FindFirstChild("Head")
+	if head then -- olhos simples: o rosto de verdade é o do avatar, que só existe no Roblox
+		local _, cfs = __MOCK_SOLVE(model)
+		for _, e in ipairs({ { -0.2, 0.24, 0.34 }, { 0.2, 0.24, 0.34 } }) do
+			table.insert(list, part("Ellipsoid", { Size = V(0.15, 0.3, 0.1), Color = rgb(24, 24, 32) }, cfs[head] * CFrame.new(e[1], 0.06, -head.Size.Z / 2 - 0.0)))
+		end
+	end
+	local cam = workspace.CurrentCamera
+	local eye, look = cam.CFrame.Position, cam.CFrame.Position + cam.CFrame.LookVector * 20
+	print(string.format('SCENE %s {"cam":{"p":%s,"l":%s,"f":%.1f},"player":{"p":[0,3,0],"aura":[255,255,255],"awake":false,"hide":true},"parts":[%s],"boards":[],"fx":[],"vfx":[%s],"moods":[{"haze":[44,92,132],"decay":[16,24,62],"shade":[74,104,150],"tint":[238,248,255],"clock":23,"night":1,"sun":0.55}]}',
+		name, j({ eye.X, eye.Y, eye.Z }, "%.2f"), j({ look.X, look.Y, look.Z }, "%.2f"), cam.FieldOfView, table.concat(list, ","), table.concat(SIM.exportFx({ scene or Instance.new("Folder") }), ",")))
+	snapshot(name .. (if PHONE then "_celular" else ""))
+end
+local function press(name)
+	for _, d in ipairs(pg.MainMenuHUD:GetDescendants()) do
+		if d.Name == name and d:IsA("GuiButton") then
+			d.Activated:Fire()
+			return
+		end
+	end
+	error("botão não encontrado: " .. name)
+end
+local tag = if PHONE then "lobc_" elseif PART == "reserva" then "lobr_" else "lob_"
+frames(390, 1 / 30)
+shoot(tag .. "1_inicio")
+press("Personagem")
+frames(150, 1 / 30)
+shoot(tag .. "2_personagem")
+press("Hero2")
+frames(110, 1 / 30)
+shoot(tag .. "2b_nilo")
+press("Hero3")
+frames(110, 1 / 30)
+shoot(tag .. "2c_yuna")
+press("Voltar")
+frames(60, 1 / 30)
+press("Loja")
+frames(150, 1 / 30)
+shoot(tag .. "3_loja")
+press("Voltar")
+frames(60, 1 / 30)
+press("Configuracoes")
+frames(150, 1 / 30)
+shoot(tag .. "4_ajustes")
+press("Voltar")
+frames(150, 1 / 30)
+press("Jogar")
+frames(26, 1 / 30)
+shoot(tag .. "5_corrida")
+frames(17, 1 / 30)
+shoot(tag .. "6_salto")

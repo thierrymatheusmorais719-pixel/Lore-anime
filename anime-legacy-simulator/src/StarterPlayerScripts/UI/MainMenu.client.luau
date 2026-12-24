@@ -1,24 +1,29 @@
 --!strict
 -- MainMenu (LocalScript) — StarterPlayer > StarterPlayerScripts > UI > MainMenu
--- Tela inicial: JOGAR, Personagem (Tripulação), Configurações e Loja, com a Vila passando atrás. Volta com F2 ou pelo Menu > Início.
--- Enquanto ela está aberta o resto da tela some e o boneco não anda. O servidor é avisado para ninguém atacar quem acabou de entrar.
+-- Quem manda na tela inicial: abre a cena 3D (LobbyCena) e a tela (LobbyUi), liga cada botão ao que ele faz e leva o jogador para
+-- dentro do jogo. Volta com F2 ou pelo Menu > Início. Enquanto está aberta, o resto da tela some e o boneco não anda. O servidor é
+-- avisado para ninguém atacar quem acabou de entrar (só na primeira vez); reabrindo no meio de uma luta, levar dano fecha a tela.
 -- Para testar no Studio sem ela: ReplicatedStorage, atributo PularMenu = true.
 
+local GuiService = game:GetService("GuiService")
 local MarketplaceService = game:GetService("MarketplaceService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
+local StarterGui = game:GetService("StarterGui")
 local UserInputService = game:GetService("UserInputService")
 local Modules = ReplicatedStorage:WaitForChild("Modules")
+local Audio = require(Modules:WaitForChild("Audio"))
 local CrewConfig = require(Modules:WaitForChild("CrewConfig"))
-local Graphics = require(Modules:WaitForChild("Graphics"))
 local HudWindows = require(Modules:WaitForChild("HudWindows"))
+local LobbyCena = require(Modules:WaitForChild("LobbyCena"))
+local LobbyConfig = require(Modules:WaitForChild("LobbyConfig"))
+local LobbyUi = require(Modules:WaitForChild("LobbyUi"))
 local Remotes = ReplicatedStorage:WaitForChild("Remotes")
 local CrewRequest = Remotes:WaitForChild("CrewRequest") :: RemoteEvent
 local player = Players.LocalPlayer
 local playerGui = player:WaitForChild("PlayerGui")
-local rgb = Color3.fromRGB
-local INK, NAVY, GOLD, WHITE, MINT = rgb(11, 23, 36), rgb(22, 43, 60), rgb(255, 202, 119), rgb(247, 242, 219), rgb(116, 235, 213)
+local NAME = "Início"
 
 local gui = Instance.new("ScreenGui")
 gui.Name = "MainMenuHUD"
@@ -26,193 +31,15 @@ gui.ResetOnSpawn = false
 gui.IgnoreGuiInset = true
 gui.DisplayOrder = 110
 gui.Parent = playerGui
-local overlay = Instance.new("Frame")
-overlay.Name = "TelaInicial"
-overlay.Size = UDim2.fromScale(1, 1)
-overlay.BackgroundColor3, overlay.BorderSizePixel = INK, 0
-overlay.Active = true
-overlay.Visible = false
-overlay.Parent = gui
-local fade = Instance.new("UIGradient")
-fade.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0), NumberSequenceKeypoint.new(0.25, 0.08), NumberSequenceKeypoint.new(0.76, 0.91), NumberSequenceKeypoint.new(1, 0.97) })
-fade.Parent = overlay
-local panel = Instance.new("Frame")
-panel.Name = "Painel"
-panel.AnchorPoint = Vector2.new(0, 0.5)
-panel.Position, panel.Size = UDim2.fromScale(0.071, 0.51), UDim2.fromOffset(484, 540)
-panel.BackgroundTransparency = 1
-panel.Parent = overlay
-local scale = Instance.new("UIScale")
-scale.Parent = panel
-local function resize()
-	local size = gui.AbsoluteSize
-	scale.Scale = math.clamp(math.min(size.Y / 643, size.X / 590), 0.35, 1.25)
-end
-gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(resize)
-resize()
+
+local started = false -- já entrou no jogo alguma vez
+local leaving = false -- a entrada no portal está em andamento
+local cena: LobbyCena.Cena? = nil
+local tela: LobbyUi.Tela? = nil
+local links: { RBXScriptConnection } = {}
 
 --------------------------------------------------------------------------------
--- PEÇAS
---------------------------------------------------------------------------------
-local function label(x: number, y: number, w: number, h: number, text: string, size: number, color: Color3, font: Enum.Font?): TextLabel
-	local t = Instance.new("TextLabel")
-	t.BackgroundTransparency = 1
-	t.Position, t.Size = UDim2.fromOffset(x, y), UDim2.fromOffset(w, h)
-	t.Text, t.TextSize, t.TextColor3 = text, size, color
-	t.Font = font or Enum.Font.GothamMedium
-	t.TextXAlignment = Enum.TextXAlignment.Left
-	t.Parent = panel
-	return t
-end
-local function action(name: string, x: number, y: number, w: number, h: number, text: string, primary: boolean, run: () -> ()): TextButton
-	local b = Instance.new("TextButton")
-	b.Name = name
-	b.Position, b.Size = UDim2.fromOffset(x, y), UDim2.fromOffset(w, h)
-	b.Text, b.TextSize, b.Font = text, if h > 43 then 17 else 14, Enum.Font.GothamBold
-	b.TextColor3 = if primary then INK else WHITE
-	b.BackgroundColor3, b.BackgroundTransparency = if primary then GOLD else NAVY, if primary then 0 else 0.09
-	b.AutoButtonColor = false
-	local corner = Instance.new("UICorner")
-	corner.CornerRadius = UDim.new(0, 8)
-	corner.Parent = b
-	local edge = Instance.new("UIStroke")
-	edge.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
-	edge.Color, edge.Transparency = if primary then GOLD else rgb(96, 139, 157), 0.48
-	edge.Parent = b
-	b.Activated:Connect(run)
-	b.MouseEnter:Connect(function()
-		b.BackgroundColor3 = if primary then WHITE else rgb(35, 75, 92)
-	end)
-	b.MouseLeave:Connect(function()
-		b.BackgroundColor3 = if primary then GOLD else NAVY
-	end)
-	b.Parent = panel
-	return b
-end
-local function page(section: string, title: string?)
-	for _, child in ipairs(panel:GetChildren()) do
-		if child ~= scale then
-			child:Destroy()
-		end
-	end
-	local bar = Instance.new("Frame")
-	bar.Position, bar.Size = UDim2.fromOffset(0, 4), UDim2.fromOffset(40, 3)
-	bar.BackgroundColor3, bar.BorderSizePixel = MINT, 0
-	bar.Parent = panel
-	label(55, -7, 400, 24, "NOVE MARÉS     /     " .. section, 14, MINT, Enum.Font.GothamBold)
-	if title then
-		label(0, 34, 472, 75, title, 48, WHITE, Enum.Font.GothamBlack)
-	end
-end
-
---------------------------------------------------------------------------------
--- PÁGINAS
---------------------------------------------------------------------------------
-local started = false -- já apertou JOGAR alguma vez
-local home: () -> ()
-local function back()
-	action("Voltar", 0, 469, 175, 44, "‹    Voltar", false, home)
-end
-local function number(name: string): number
-	local v = player:GetAttribute(name)
-	return if type(v) == "number" then v else 1
-end
-
-local function crewPage(hero: number, color: number)
-	page("TRIPULAÇÃO", "Personagem")
-	for i, item in ipairs(CrewConfig.Heroes) do
-		local b = action("Hero" .. i, 0, 133 + (i - 1) * 64, 411, 53, item.Name .. "    /    " .. item.Style, i == hero, function()
-			CrewRequest:FireServer("Hero", i)
-			crewPage(i, color)
-		end)
-		local mark = Instance.new("Frame")
-		mark.Position, mark.Size = UDim2.fromOffset(10, 10), UDim2.fromOffset(5, 33)
-		mark.BackgroundColor3, mark.BorderSizePixel = item.Color, 0
-		mark.Parent = b
-	end
-	label(0, 334, 410, 26, "COR DA FAIXA", 13, MINT)
-	for i, tone in ipairs(CrewConfig.Colors) do
-		local b = action("Cor" .. i, (i - 1) * 75, 371, 61, 41, if color == i then "◆" else "", false, function()
-			CrewRequest:FireServer("Cor", i)
-			crewPage(hero, i)
-		end)
-		b.BackgroundColor3 = tone
-	end
-	local moves = CrewConfig.Heroes[hero].Moves
-	label(0, 425, 445, 24, string.format("J   %s       U   %s", moves.Arte.Name, moves.Final.Name), 16, WHITE)
-	back()
-end
-
-local function settingsPage()
-	page("PREFERÊNCIAS", "Configurações")
-	local level = player:GetAttribute("Graphics") or "Auto"
-	local index = 1
-	for i, option in ipairs(Graphics.Options) do
-		if option.Id == level then
-			index = i
-		end
-	end
-	action("Graficos", 0, 132, 408, 58, "Gráficos      " .. Graphics.Options[index].Name, false, function()
-		(Remotes:WaitForChild("SetOption") :: RemoteEvent):FireServer("Graphics", Graphics.Options[index % #Graphics.Options + 1].Id)
-	end)
-	for i, option in ipairs({ { "Efeitos extras", "FxLow" }, { "Som de combate", "SomOff" } }) do
-		local off = player:GetAttribute(option[2]) == true
-		action(option[2], 0, 132 + i * 76, 408, 58, option[1] .. "      " .. (if off then "DESLIGADO" else "LIGADO"), false, function()
-			player:SetAttribute(option[2], not off)
-			settingsPage()
-		end)
-	end
-	back()
-end
-
-local function shopPage()
-	page("LOJA", "Passes")
-	local status = label(0, 372, 440, 40, "", 15, GOLD)
-	for i, pass in ipairs(CrewConfig.Passes) do
-		local b = action(pass.Key, 0, 142 + (i - 1) * 81, 412, 61, pass.Name .. (if pass.Id > 0 then "    •   Ver no Roblox" else "    •   Indisponível"), false, function()
-			if pass.Id <= 0 then
-				status.Text = "Este passe ainda não está à venda."
-				return
-			end
-			local ok, owned = pcall(function()
-				return MarketplaceService:UserOwnsGamePassAsync(player.UserId, pass.Id)
-			end)
-			if ok and owned then
-				status.Text = "Você já tem este passe."
-			elseif ok then
-				MarketplaceService:PromptGamePassPurchase(player, pass.Id)
-			else
-				status.Text = "O Roblox não respondeu. Tente de novo."
-			end
-		end)
-		if pass.Id <= 0 then
-			b.TextColor3 = rgb(159, 176, 193)
-		end
-	end
-	label(0, 326, 406, 46, "Só enfeites: nenhum passe dá força.", 15, MINT)
-	back()
-end
-
-home = function()
-	page("TEMPORADA  01")
-	label(-4, 36, 492, 83, "ANIME LEGACY", 56, WHITE, Enum.Font.GothamBlack)
-	label(0, 124, 428, 32, "A  L E N D A   D A S   M A R É S", 17, GOLD, Enum.Font.GothamBold)
-	action("Jogar", 0, 204, 370, 66, if started then "VOLTAR AO JOGO" else "JOGAR     ›", true, HudWindows.close)
-	action("Personagem", 0, 285, 370, 53, "Personagem", false, function()
-		crewPage(number("Hero"), number("Cor"))
-	end)
-	action("Configuracoes", 0, 349, 370, 53, "Configurações", false, settingsPage)
-	action("Loja", 0, 413, 370, 53, "Loja  •  Passes", false, shopPage)
-	label(1, 493, 445, 30, "PERSONAGEM    /    " .. CrewConfig.hero(number("Hero")).Name, 13, MINT, Enum.Font.GothamBold)
-end
-player:GetAttributeChangedSignal("Graphics"):Connect(function()
-	if overlay.Visible and panel:FindFirstChild("Graficos") then
-		settingsPage()
-	end
-end)
-
---------------------------------------------------------------------------------
--- ABRIR E FECHAR
+-- O RESTO DA TELA E O ANDAR DO BONECO
 --------------------------------------------------------------------------------
 local hidden: { [ScreenGui]: boolean } = {}
 local controls: any = nil
@@ -222,14 +49,11 @@ local function hide(child: Instance)
 		child.Enabled = false
 	end
 end
-local function panorama()
-	local camera = workspace.CurrentCamera
-	if camera then
-		local t = os.clock() * 0.09
-		camera.CameraType = Enum.CameraType.Scriptable
-		camera.CFrame = CFrame.lookAt(Vector3.new(-33 + math.sin(t) * 7, 39 + 2 * math.sin(t), 60), Vector3.new(-104, 14, -24))
+playerGui.ChildAdded:Connect(function(child)
+	if cena then
+		hide(child)
 	end
-end
+end)
 local function walk(on: boolean)
 	if controls then
 		if on then
@@ -239,36 +63,54 @@ local function walk(on: boolean)
 		end
 	end
 end
-playerGui.ChildAdded:Connect(function(child)
-	if overlay.Visible then
-		hide(child)
+local CORE = { Enum.CoreGuiType.PlayerList, Enum.CoreGuiType.Chat, Enum.CoreGuiType.EmotesMenu }
+local coreWas: { [Enum.CoreGuiType]: boolean } = {}
+local function core(on: boolean) -- lista de jogadores e chat do Roblox ficariam por cima dos painéis
+	for _, kind in ipairs(CORE) do
+		pcall(function()
+			if on then
+				StarterGui:SetCoreGuiEnabled(kind, coreWas[kind] ~= false)
+			else
+				coreWas[kind] = StarterGui:GetCoreGuiEnabled(kind)
+				StarterGui:SetCoreGuiEnabled(kind, false)
+			end
+		end)
 	end
-end)
+end
 
-HudWindows.register("Início", function(open: boolean)
-	overlay.Visible = open
-	player:SetAttribute("MenuLocal", open)
-	walk(not open)
-	if open then
-		home()
-		for _, child in ipairs(playerGui:GetChildren()) do
-			hide(child)
-		end
-		if not started then
-			CrewRequest:FireServer("Menu")
-			RunService:BindToRenderStep("Panorama", Enum.RenderPriority.Camera.Value + 10, panorama)
-		end
+--------------------------------------------------------------------------------
+-- O QUE CADA BOTÃO FAZ
+--------------------------------------------------------------------------------
+local function buy(pass: CrewConfig.Pass, say: (text: string) -> ())
+	if pass.Id <= 0 then
+		say("Este passe ainda não está à venda.")
 		return
 	end
-	if not started then
-		started = true
-		RunService:UnbindFromRenderStep("Panorama")
-		CrewRequest:FireServer("Play")
-		local camera, char = workspace.CurrentCamera, player.Character
-		if camera then
-			camera.CameraType = Enum.CameraType.Custom
-			camera.CameraSubject = char and char:FindFirstChildOfClass("Humanoid") or camera.CameraSubject
-		end
+	say("Falando com o Roblox...")
+	local ok, owned = pcall(function()
+		return MarketplaceService:UserOwnsGamePassAsync(player.UserId, pass.Id)
+	end)
+	if ok and owned then
+		say("Você já tem este passe.")
+	elseif ok then
+		say("")
+		MarketplaceService:PromptGamePassPurchase(player, pass.Id)
+	else
+		say("O Roblox não respondeu. Tente de novo.")
+	end
+end
+
+local function finish()
+	RunService:UnbindFromRenderStep("TelaInicial")
+	for _, link in ipairs(links) do
+		link:Disconnect()
+	end
+	table.clear(links)
+	cena = nil
+	HudWindows.Lock = nil
+	if tela then
+		tela.destroy()
+		tela = nil
 	end
 	for child in pairs(hidden) do
 		if child.Parent then
@@ -276,17 +118,137 @@ HudWindows.register("Início", function(open: boolean)
 		end
 	end
 	table.clear(hidden)
+	core(true)
+	player:SetAttribute("MenuLocal", false)
+	walk(true)
+	if not started then
+		started = true
+		CrewRequest:FireServer("Play")
+	end
+	leaving = false
+end
+
+-- JOGAR: a tela sai voando, o personagem corre para o portal e a câmera desce na ilha
+local function play()
+	local c, t = cena, tela
+	if not c or not t or leaving then
+		return
+	end
+	leaving = true
+	local entered = false
+	HudWindows.Lock = nil
+	HudWindows.close() -- só tira o nome da janela aberta; quem fecha de verdade é o finish
+	HudWindows.Lock = NAME -- os atalhos do jogo esperam a chegada
+	GuiService.SelectedObject = nil
+	t.leave()
+	Audio.play("Dash", 0.5, 0.8)
+	local plan = LobbyConfig.Leave
+	local quick = GuiService.ReducedMotionEnabled
+	if not quick then
+		task.delay(plan.Jump, Audio.play, "Energia", 0.5, 1)
+	end
+	task.delay(if quick then 0.1 else plan.Inside - 0.3, function()
+		-- quem ainda está carregando espera olhando o redemoinho, nunca uma tela lisa
+		local late = os.clock() + 0.5
+		while cena == c and not (player.Character and player.Character:FindFirstChild("HumanoidRootPart")) and not entered do
+			task.wait()
+		end
+		if not entered then
+			t.flash(true, if quick or os.clock() > late then 0.14 else 0.36)
+		end
+	end)
+	c.leave(function() -- dentro do clarão: por trás dele já é a ilha
+		entered = true
+		t.flash(false, 0.75)
+		Audio.play("Ultimate", 0.25, 1.2)
+	end, finish)
+end
+
+local function begin()
+	hidden = {}
+	player:SetAttribute("MenuLocal", true)
+	HudWindows.Lock = NAME
+	walk(false)
+	core(false)
+	for _, child in ipairs(playerGui:GetChildren()) do
+		hide(child)
+	end
+	if not started then
+		CrewRequest:FireServer("Menu")
+	end
+	local c = LobbyCena.open(player)
+	cena = c
+	local t = LobbyUi.create(gui, {
+		play = play,
+		hero = function(index: number)
+			CrewRequest:FireServer("Hero", index)
+		end,
+		color = function(index: number)
+			CrewRequest:FireServer("Cor", index)
+		end,
+		option = function(key: string, value: string)
+			(Remotes:WaitForChild("SetOption") :: RemoteEvent):FireServer(key, value)
+		end,
+		toggle = function(attribute: string)
+			player:SetAttribute(attribute, player:GetAttribute(attribute) ~= true)
+		end,
+		buy = buy,
+		page = c.shot,
+	}, started)
+	tela = t
+	for _, name in ipairs({ "Graphics", "Music", "FxLow", "SomOff", "Hero", "Cor", "Level" }) do
+		table.insert(links, player:GetAttributeChangedSignal(name):Connect(t.refresh)) -- mostra o que o servidor aceitou
+	end
+	table.insert(links, player:GetAttributeChangedSignal("Hero"):Connect(function()
+		c.hero(true)
+	end))
+	table.insert(links, player:GetAttributeChangedSignal("Cor"):Connect(function()
+		c.hero(false)
+	end))
+	if started then -- a proteção do servidor é só da primeira vez: apanhou, volta para o jogo
+		local char = player.Character
+		local hum = char and char:FindFirstChildOfClass("Humanoid")
+		local life = if hum then hum.Health else 0
+		if hum then
+			table.insert(links, hum.HealthChanged:Connect(function(new: number)
+				if new < life then
+					play()
+				end
+				life = new
+			end))
+		end
+	end
+	if UserInputService.GamepadEnabled and not UserInputService.MouseEnabled then
+		GuiService.SelectedObject = t.first()
+	end
+	RunService:BindToRenderStep("TelaInicial", Enum.RenderPriority.Camera.Value + 10, function(dt: number)
+		c.step(dt)
+		if tela == t then
+			t.step(dt)
+		end
+	end)
+end
+
+HudWindows.register(NAME, function(open: boolean)
+	if open and not cena then
+		begin()
+	end
 end)
 UserInputService.InputBegan:Connect(function(input: InputObject, processed: boolean)
-	if not processed and input.KeyCode == Enum.KeyCode.F2 then
-		HudWindows.toggle("Início")
+	if processed or input.KeyCode ~= Enum.KeyCode.F2 then
+		return
+	end
+	if cena then
+		play()
+	else
+		HudWindows.toggle(NAME)
 	end
 end)
 
 if ReplicatedStorage:GetAttribute("PularMenu") == true then
 	started = true
 else
-	HudWindows.toggle("Início")
+	HudWindows.toggle(NAME)
 end
 -- o andar do Roblox: desligado enquanto a tela está aberta
 task.spawn(function()
@@ -294,7 +256,7 @@ task.spawn(function()
 	local module = scripts and scripts:WaitForChild("PlayerModule", 15)
 	if module then
 		controls = (require :: any)(module):GetControls()
-		if overlay.Visible then
+		if cena then
 			walk(false)
 		end
 	end

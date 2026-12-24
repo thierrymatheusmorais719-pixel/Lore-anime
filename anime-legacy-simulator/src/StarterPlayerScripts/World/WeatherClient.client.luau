@@ -391,6 +391,7 @@ workspace:GetAttributeChangedSignal("Weather"):Connect(function()
 end)
 change(false)
 
+local Olhar = require(game:GetService("ReplicatedStorage"):WaitForChild("Modules"):WaitForChild("Olhar"))
 local power = 0 -- chuva de agora: sobe e desce devagar
 local shelter = 0
 local scan, splashClock, nextSplash, lastSlot = 0, 0, 1, 0
@@ -399,7 +400,7 @@ RunService.Heartbeat:Connect(function(dt: number)
 	if not camera then
 		return
 	end
-	local eye = camera.CFrame.Position
+	local eye = Olhar.of(camera)
 	power += math.clamp(weather.Rain - power, -dt / 9, dt / 9)
 	local style = Scenery.current()
 	local snowing, sandy = style == "Neve", style == "Dunas"
@@ -419,7 +420,7 @@ RunService.Heartbeat:Connect(function(dt: number)
 		local covered = workspace:Raycast(eye, V(0, 90, 0), cast) ~= nil
 		shelter += ((if covered then 1 else 0) - shelter) * math.min(1, scan * 5)
 		scan = 0
-		local wet = power > 0.02 and not snowing and not sandy
+		local wet = power > 0.02 and not Olhar.At and not snowing and not sandy
 		if wet and not rainSound.IsPlaying then
 			rainSound:Play()
 		elseif not wet and rainSound.IsPlaying then

@@ -45,6 +45,16 @@ def export(luau, part=None):
         code = open(os.path.join(HERE, "export_game.luau"), encoding="utf-8").read()
         scene = os.path.join(DATA, "_hud.luau")
         open(scene, "w", encoding="utf-8").write("HUD = '%s'\n" % os.environ["CENA"] + code)
+    if os.environ.get("CENA") == "lobby": # a tela inicial: computador e celular ao mesmo tempo
+        if not part:
+            with ThreadPoolExecutor(2) as pool:
+                list(pool.map(lambda p: export(luau, p), os.environ.get("PARTES", "pc,celular").split(",")))
+            return
+        game = open(os.path.join(HERE, "export_game.luau"), encoding="utf-8").read() # o cálculo da tela é o mesmo da prévia do jogo
+        layout = game[game.index("local GUI_CLASSES"):game.index('local function num(x)\n\treturn string.format("%.3f"')].replace("pictures, pictureCount = {}, 0", "pictures, pictureCount = {}, %d" % (100 if part == "pc" else 200))
+        code = open(os.path.join(HERE, "export_lobby.luau"), encoding="utf-8").read().replace("--#LAYOUT", layout)
+        scene = os.path.join(DATA, "_lobby_base.%s.luau" % part)
+        open(scene, "w", encoding="utf-8").write(code)
     if os.environ.get("CENA") == "fauna" and not part: # três partes independentes, ao mesmo tempo
         with ThreadPoolExecutor(3) as pool:
             list(pool.map(lambda p: export(luau, p), os.environ.get("PARTES", "bichos,ataque,video").split(",")))
@@ -105,7 +115,7 @@ def main():
     css = []
     for fam, pkg, files in [("Fredoka One", "fredoka-one", [("fredoka-one-latin-400-normal.woff2", 400)]),
                             ("Montserrat", "montserrat", [("montserrat-latin-700-normal.woff2", 700), ("montserrat-latin-900-normal.woff2", 900)]),
-                            ("Fondamento", "fondamento", [("fondamento-latin-400-normal.woff2", 400)]), ("Merriweather", "merriweather", [("merriweather-latin-700-normal.woff2", 700)])]:
+                            ("Fondamento", "fondamento", [("fondamento-latin-400-normal.woff2", 400)]), ("Merriweather", "merriweather", [("merriweather-latin-700-normal.woff2", 700)]), ("Bangers", "bangers", [("bangers-latin-400-normal.woff2", 400)])]:
         for f, w in files:
             shutil.copy(os.path.join(nm, "@fontsource", pkg, "files", f), os.path.join(DATA, "fonts", f))
             css.append("@font-face{font-family:'%s';font-weight:%d;src:url(%s) format('woff2')}" % (fam, w, f))

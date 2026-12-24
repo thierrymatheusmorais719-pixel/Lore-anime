@@ -122,15 +122,17 @@ end
 local clock: number? = nil -- hora que o DayClient mandou
 local busyUntil = 0 -- uma mudança de ilha ou de tempo está em andamento: a hora espera para não cortar
 
+local held: Look? = nil -- a tela inicial tem luz própria
+
 local function paint(seconds: number)
-	local look = Scenery.look(place, sky, clock)
+	local look = held or Scenery.look(place, sky, clock)
 	local info = TweenInfo.new(seconds, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut)
 	local function to(inst: Instance?, goal: { [string]: any })
 		if inst then
 			TweenService:Create(inst, info, goal):Play()
 		end
 	end
-	if not clock then
+	if not clock and not held then
 		look.Lighting.ClockTime = Scenery.Moods[place].Clock
 	end
 	to(Lighting, look.Lighting)
@@ -147,6 +149,20 @@ function Scenery.setHour(hour: number, seconds: number)
 	if first or os.clock() >= busyUntil then
 		paint(seconds)
 	end
+end
+
+-- prende uma aparência (a da tela inicial) por cima da ilha, da hora e do tempo; nil devolve a do mundo
+function Scenery.hold(look: Look?, seconds: number)
+	held = look
+	busyUntil = os.clock() + seconds
+	if not look and clock then
+		Lighting.ClockTime = clock
+	end
+	paint(seconds)
+end
+
+function Scenery.held(): boolean
+	return held ~= nil
 end
 
 -- céu fechado de tempestade?

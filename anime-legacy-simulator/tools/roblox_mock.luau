@@ -66,7 +66,13 @@ local V2 = {}
 local function v2(x, y)
 	return setmetatable({ X = x or 0, Y = y or 0 }, V2)
 end
+local function lerp2(a, b, t)
+	return v2(a.X + (b.X - a.X) * t, a.Y + (b.Y - a.Y) * t)
+end
 V2.__index = function(v, k)
+	if k == "Lerp" then
+		return lerp2
+	end
 	local m = math.sqrt(v.X * v.X + v.Y * v.Y)
 	return if k == "Magnitude" then m elseif k == "Unit" then v2(v.X / m, v.Y / m) else nil
 end
@@ -350,6 +356,7 @@ end })
 -- Instance -------------------------------------------------------------------
 local PART_CLASSES = { Part = true, WedgePart = true, CornerWedgePart = true, MeshPart = true, SpawnLocation = true, Seat = true, VehicleSeat = true }
 local IS = {
+	GuiButton = { TextButton = true, ImageButton = true },
 	LuaSourceContainer = { Script = true, LocalScript = true, ModuleScript = true },
 	BasePart = PART_CLASSES,
 	Model = { Model = true },

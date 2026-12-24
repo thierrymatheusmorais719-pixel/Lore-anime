@@ -7,6 +7,7 @@ local HudWindows = {}
 
 local windows: { [string]: (boolean) -> () } = {}
 local current: string? = nil
+HudWindows.Lock = nil :: string? -- com um nome aqui, só essa janela abre e fecha (a tela inicial não some por causa de um atalho)
 
 function HudWindows.register(name: string, show: (boolean) -> ())
 	windows[name] = show
@@ -18,6 +19,9 @@ end
 
 function HudWindows.close()
 	local name = current
+	if name and name == HudWindows.Lock then
+		return
+	end
 	current = nil
 	if name and windows[name] then
 		windows[name](false)
@@ -25,6 +29,9 @@ function HudWindows.close()
 end
 
 function HudWindows.toggle(name: string)
+	if HudWindows.Lock and HudWindows.Lock ~= name then
+		return
+	end
 	local wasOpen = current == name
 	HudWindows.close()
 	if not wasOpen and windows[name] then

@@ -21,6 +21,7 @@ local SOFT: { [string]: boolean } = { Bush = true, Bamboo = true, BambooLeaf = t
 
 local TWIGS: { [string]: boolean } = { Root = true, Branch = true, Coconut = true, Petals = true, CactusFlower = true }
 
+local Olhar = require(game:GetService("ReplicatedStorage"):WaitForChild("Modules"):WaitForChild("Olhar"))
 local islands = workspace:WaitForChild("Islands", 60)
 if not islands then
 	return
@@ -161,7 +162,7 @@ end
 while true do
 	local camera = workspace.CurrentCamera
 	if camera then
-		local eye = camera.CFrame.Position
+		local eye = Olhar.of(camera)
 		for _, root in ipairs(islands:GetChildren()) do
 			update(root, eye)
 		end

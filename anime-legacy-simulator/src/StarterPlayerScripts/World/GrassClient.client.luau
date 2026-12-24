@@ -15,6 +15,7 @@ local ARRIVE, LEAVE = 650, 1000 -- distância da beira da ilha em que o gramado 
 local FINE = 58 -- até aqui há lâminas finas; elas saem de dentro da relva nos últimos FADE studs
 local FADE = 16
 local RUSH, CALM = 0.007, 0.0025 -- segundos por quadro gastos plantando: em volta de você / no resto da ilha
+local Olhar = require(game:GetService("ReplicatedStorage"):WaitForChild("Modules"):WaitForChild("Olhar"))
 local STEP = 1 / 30
 local RETRY = 6 -- segundos até conferir de novo os pontos em que o chão ainda não tinha chegado
 
@@ -81,7 +82,7 @@ local function plant(lawn: Lawn)
 	local cell = Grama.Cell * lawn.step
 	local field = lawn.field
 	local camera = workspace.CurrentCamera
-	local eye = if camera then camera.CFrame.Position else field.center
+	local eye = if camera then Olhar.of(camera) else field.center
 	-- começa pelo ponto da ilha mais perto de você e vai abrindo em volta
 	local rel = (eye - field.center) * Vector3.new(1, 0, 1)
 	if rel.Magnitude > field.radius then
@@ -163,7 +164,7 @@ task.spawn(function()
 		local camera = workspace.CurrentCamera
 		if camera then
 			ignore()
-			local eye = camera.CFrame.Position
+			local eye = Olhar.of(camera)
 			local now = spacing()
 			if now ~= wanted then
 				wanted, since = now, os.clock()
@@ -198,7 +199,7 @@ RunService.Heartbeat:Connect(function(dt: number)
 		return
 	end
 	waited %= STEP
-	local eye = camera.CFrame.Position
+	local eye = Olhar.of(camera)
 	local feet: { Vector3 } = {}
 	for _, plr in ipairs(Players:GetPlayers()) do
 		local root = plr.Character and plr.Character:FindFirstChild("HumanoidRootPart")

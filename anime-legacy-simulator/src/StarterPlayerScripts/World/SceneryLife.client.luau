@@ -9,6 +9,7 @@ local RunService = game:GetService("RunService")
 local Scenery = require(ReplicatedStorage:WaitForChild("Modules"):WaitForChild("Scenery"))
 
 local NEAR = 380 -- igual ao SceneryLod: além disso nada se mexe
+local Olhar = require(game:GetService("ReplicatedStorage"):WaitForChild("Modules"):WaitForChild("Olhar"))
 local STEP = 1 / 30 -- 30 atualizações por segundo bastam para o cenário
 
 local islands = workspace:WaitForChild("Islands", 60)
@@ -284,7 +285,7 @@ RunService.Heartbeat:Connect(function(dt: number)
 	if not camera then
 		return
 	end
-	local eye = camera.CFrame.Position
+	local eye = Olhar.of(camera)
 	local parts: { BasePart }, cframes: { CFrame } = {}, {}
 	local best: Group? = nil
 	local bestDistance = NEAR

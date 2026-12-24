@@ -144,6 +144,8 @@ const shots = [
   ['sinal_selo', 'sinal_Selo_1', 'shadow=30&fogn=300&fogf=1200', null],
   ...[1, 2, 3, 4, 5, 6].map(i => ['sinal_infinito_' + i, 'sinal_Cruzados_' + i, 'shadow=30&fogn=300&fogf=1200', null]),
   ['inf_7_dominio', 'inf_dominio', 'pos=-17,5,5&look=20,9,-1&fov=74&shadow=60', null],
+  ['lobr_1_inicio', 'lobr_1_inicio', 'shadow=40&fogn=150&fogf=900', 'lobr_1_inicio'],
+  ...['1_inicio', '2_personagem', '2b_nilo', '2c_yuna', '3_loja', '4_ajustes', '5_corrida', '6_salto'].flatMap(n => [['lob_' + n, 'lob_' + n, 'shadow=40&fogn=150&fogf=900', 'lob_' + n], ['lobc_' + n, 'lobc_' + n, 'shadow=40&fogn=150&fogf=900', 'lobc_' + n + '_celular']]),
   ['cei_1_meialua', 'cei_meialua', 'pos=2,16,-38&look=0,2,0&fov=62&shadow=60', null],
   ['cei_2_lanterna', 'cei_lanterna', 'pos=6,8,-28&look=17,4,0&fov=60&shadow=60', null],
   ['cei_3_florada', 'cei_florada', 'pos=8,12,-38&look=32,4,0&fov=60&shadow=80', null],

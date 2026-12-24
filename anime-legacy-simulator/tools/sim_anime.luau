@@ -503,4 +503,4 @@ do
 		return out
 	end
 end
-game:GetService("ReplicatedStorage"):SetAttribute("PularMenu", true) -- os cenários começam jogando; sim_tripulacao liga a tela inicial
+game:GetService("ReplicatedStorage"):SetAttribute("PularMenu", true) -- os cenários começam jogando; sim_lobby liga a tela inicial

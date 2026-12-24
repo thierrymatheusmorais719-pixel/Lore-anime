@@ -684,6 +684,27 @@ O servidor sorteia o tempo, igual para todos: Sol, Nublado, Chuva, Tempestade ou
 - Chance, duração e força de cada tempo ficam em `WeatherConfig`. Para desligar o clima, use `Enabled = false`.
 - O administrador troca o tempo no menu ADM, aba **Servidor**.
 
+### 1.10b Tela inicial (o Santuário das Nove Marés)
+![](preview/lob_1_inicio.png)
+
+Ao entrar, o jogador vê o seu próprio avatar diante de um portal gigante. Volta com **F2** ou **Menu > Início**.
+
+| Botão | O que faz |
+|---|---|
+| **JOGAR** | a tela sai voando, o avatar corre e salta para dentro do portal, e a câmera desce até ele na ilha (uns 3 s, sem tela preta) |
+| **PERSONALIZAR** | troca o herói (artes J e U) e a cor da faixa; cada herói tem a sua pose |
+| **LOJA** | os passes de enfeite. Enquanto o `Id` em `CrewConfig.Passes` for 0, aparece "ainda não está à venda" |
+| Alto-falante e engrenagem | liga e desliga a música; gráficos, música, efeitos e som de combate |
+| **NOVIDADES** | textos em `LobbyConfig.News` (é só trocar ali) |
+| **AGORA NO MUNDO** | dia e noite, tempo e chefes como estão mesmo no servidor |
+
+- `LobbyConfig` guarda cores, tomadas da câmera, tempos e notícias; `LobbyPose`, as poses; `LobbyCena`, a cena 3D; `LobbyUi`, a tela;
+  `MainMenu` liga os botões ao jogo. As peças 3D saem de `tools/fauna/lobby.py` e os desenhos (logo, JOGAR, ícones) de `tools/lobby/desenhar.py`.
+- A logo, o botão JOGAR e os ícones usam `EditableImage`, e o portal usa `EditableMesh`. Se o Roblox recusar as imagens, entram letras no
+  lugar; se recusar as malhas, o portal e o piso são montados com peças comuns (mais simples). A permissão fica em **Game Settings > Security > Allow Mesh / Image APIs**.
+- Reabrir a tela no meio do jogo não protege de ataques: levar dano fecha a tela.
+- Para testar sem ela: em `ReplicatedStorage`, atributo `PularMenu` = true.
+
 ### 1.11 Menu ADM
 
 ![](preview/70_adm_jogador.png)
@@ -998,6 +1019,7 @@ Ferramentas em [`tools/`](tools):
   [Rojo](https://rojo.space) e confere se os scripts e o mapa dentro dele são os mesmos de `src/`. Rode depois de
   mudar qualquer script.
 - `python3 tools/run_sim.py <luau> tools/sim_fauna.luau`: tubarões, Kraken (subir, golpes, desviar, dormir, morrer) e chamar barco, com pedidos inválidos.
+- `python3 tools/run_sim.py <luau> tools/sim_lobby.luau`: a tela inicial: todos os botões, câmera, animação, tamanhos de tela e a entrada pelo portal.
 - `python3 tools/run_sim.py <luau> tools/sim_fauna_tela.luau`: o que o cliente desenha: Kraken, animais e menu Barcos.
 - `python3 tools/run_sim.py <luau> tools/sim_vento.luau`: velas com física, nuvens de cada tempo e o tombo da baleia.
 - `python3 tools/run_sim.py <luau> tools/sim_montarias.luau`: comprar, salvar, montar, descer, combate, limites, voo do dragão e desenho das feras.

@@ -13,6 +13,7 @@ local SeaConfig = require(Modules:WaitForChild("SeaConfig"))
 local PER_FRAME = 6 -- árvores vestidas por quadro
 local CELL, REACH = 48, 120 -- vento: quadras em volta da câmera
 local MAX_MOVED = 420
+local Olhar = require(game:GetService("ReplicatedStorage"):WaitForChild("Modules"):WaitForChild("Olhar"))
 local STEP = 1 / 30
 
 local TREES: { [string]: boolean } = { Tree = true, CherryTree = true, PineTree = true, AncientTree = true, GiantTree = true, GreatSakura = true, Treehouse = true, WildTree = true }
@@ -144,7 +145,7 @@ task.spawn(function()
 	local shown: Folder? = nil
 	while isle do
 		local camera = workspace.CurrentCamera
-		local d = if camera then (camera.CFrame.Position - isle.Center).Magnitude else 1e6
+		local d = if camera then (Olhar.of(camera) - isle.Center).Magnitude else 1e6
 		if not shown and d < 1700 then
 			local folder = Instance.new("Folder")
 			folder.Name = "StoneFaces"
@@ -172,7 +173,7 @@ RunService.Heartbeat:Connect(function(dt: number)
 	if not camera then
 		return
 	end
-	local eye = camera.CFrame.Position
+	local eye = Olhar.of(camera)
 	local reach = REACH * math.min(1, Graphics.Current.Range)
 	local limit = MAX_MOVED * math.min(1, Graphics.Current.Range)
 	local gust = 0.75 + 0.45 * math.sin(clock * 0.37) * math.sin(clock * 0.19 + 1) -- rajadas
