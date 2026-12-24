@@ -113,7 +113,7 @@ ReplicatedStorage
 │   ├── StatusBars               (ModuleScript — barras de vida e fôlego)
 │   ├── BarArt                   (pasta — o desenho das barras, gerado por tools/barras)
 │   ├── VfxInfinito              (ModuleScript — esferas, véu e domínio do Infinito Celeste)
-│   ├── HandSign                 (ModuleScript — a mão com dedos do sinal que abre os domínios)
+│   ├── HandSign                 (ModuleScript — as mãos com dedos quadrados e juntas que dobram: sinais dos domínios e do meteoro)
 │   ├── VoidTravel               (ModuleScript — a viagem para o vazio: túnel de estrelas e campo de visão que abre)
 │   ├── SailCloth                (ModuleScript — a física do pano das velas)
 │   ├── Colosso                  (ModuleScript — o guerreiro gigante da Madaro Utchira: corpo, andar e golpes)
@@ -369,7 +369,7 @@ Poder original do jogo: fogo, meteoro e um guerreiro gigante de energia. As arte
 
 ### 1.7.2 Sons próprios
 
-A pasta `sons/` traz efeitos feitos só para este jogo, por programa (`tools/sons/sons.py`): `SinalMao`, `SinalFim`, `MeteoroQueda` e `MeteoroExplosao`.
+A pasta `sons/` traz efeitos feitos só para este jogo, por programa (`tools/sons/sons.py`): `SinalMao`, `SinalFim`, `OlhoAtiva` (os olhos do Madaro Utchira acendendo), `MeteoroQueda` e `MeteoroExplosao`.
 O Roblox só toca áudio que foi enviado à conta de quem publica o jogo. Para ligar um deles: em *create.roblox.com* envie o arquivo `.ogg` como Áudio,
 copie o número e cole em `AudioConfig.Proprios`, assim: `SinalMao = "rbxassetid://NUMERO"`. Enquanto o campo estiver vazio, o jogo usa sons do catálogo do Roblox.
 
@@ -978,7 +978,7 @@ Ferramentas em [`tools/`](tools):
 - `python3 tools/run_sim.py <luau> tools/sim_vento.luau`: velas com física, nuvens de cada tempo e o tombo da baleia.
 - `python3 tools/run_sim.py <luau> tools/sim_montarias.luau`: comprar, salvar, montar, descer, combate, limites, voo do dragão e desenho das feras.
 - `python3 tools/run_sim.py <luau> tools/sim_missoes.luau`: NPCs em todas as ilhas, aceitar, contar, pagar, pedidos inválidos e a tela.
-- `tools/fauna/kraken.py`, `bichos.py`, `facetados.py`, `corais.py`, `maos.py` e `colosso.py`: esculpem os animais, os corais, as mãos e o colosso no Blender e escrevem `Modules/SeaMeshes`.
+- `tools/fauna/kraken.py`, `bichos.py`, `facetados.py`, `corais.py`, `dedos.py` e `colosso.py`: esculpem os animais, os corais, as mãos e o colosso no Blender e escrevem `Modules/SeaMeshes`.
 - `CENA=cidade`, `mar`, `ondas`, `tempestade`, `bandido` ou `fauna` antes do comando abaixo exporta só aquela cena.
 - `REUSAR=1` antes do comando abaixo tira fotos sem exportar as cenas de novo.
 - `python3 tools/preview/make_preview.py <luau> <node_modules>`: gera as imagens de `preview/`. Precisa de

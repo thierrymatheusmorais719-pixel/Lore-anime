@@ -23,19 +23,35 @@ def room(x, sec, wet, lo=120, hi=5200): # cauda de eco, com o agudo sumindo ante
     y = np.fft.irfft(np.fft.rfft(x, size) * np.fft.rfft(r, size), size); y[:len(x)] += x / max(wet, 1e-3) * 1.; return y * wet
 def level(x, peak=.92): return x / np.abs(x).max() * peak
 
+def curve(t, pts): # volume por pontos (milissegundo, dB)
+    ms, db = zip(*pts); return 10 ** (np.interp(t * 1000, ms, db) / 20)
 def tsu(pitch=1., weight=1.):
-    """Um sinal de mão: o ar cortado entre os dedos ("ts") e as palmas que se encontram ("u")."""
-    t = T(.2); out = np.zeros(len(t))
-    hiss = band(noise(.2), 4200 * pitch, 11500, .2) * (env(t, .012, .017) + .5 * env(np.maximum(t - .028, 0), .006, .02) * (t > .028))
-    air = band(noise(.2), 1300 * pitch, 3600 * pitch, .3) * env(np.maximum(t - .016, 0), .012, .024) * (t > .016)
-    palm = band(noise(.2), 420 * pitch, 1700 * pitch, .4) * env(np.maximum(t - .034, 0), .0015, .013) * (t > .034)
-    body = sweep(t, 330 * pitch, 150 * pitch, .02) * env(np.maximum(t - .034, 0), .002, .022) * (t > .034)
-    out = hiss * .62 + air * .75 + palm * 1.25 * weight + body * .55 * weight
-    return level(room(drive(out / np.abs(out).max(), 1.7), .22, .16, 500, 7000))
+    """Um sinal de mão: a manga e os dedos cortando o ar, "tsu". O ar agudo chega primeiro, a batida oca de 1 kHz logo atrás, e some em 0,2 s."""
+    t = T(.26); q = lambda lo, hi: level(band(noise(.26), lo * pitch, hi * pitch, .2), 1)
+    out = q(2100, 4200) * curve(t, ((0, -60), (15, -33), (45, -8), (62, -3), (90, -10), (120, -18), (200, -32), (240, -60)))
+    out += q(4200, 11000) * curve(t, ((0, -60), (15, -36), (50, -10), (62, -9), (90, -18), (200, -36), (240, -60))) * .9
+    out += q(1250, 2200) * curve(t, ((0, -60), (30, -20), (50, -9), (80, -9), (120, -20), (240, -60)))
+    out += q(780, 1300) * curve(t, ((0, -60), (45, -18), (68, 0), (108, -2), (125, -15), (165, -16), (200, -26), (240, -60))) * 1.25 * weight
+    out += q(380, 800) * curve(t, ((0, -60), (45, -20), (62, -9), (110, -11), (200, -22), (240, -60))) * .9 * weight
+    out += sweep(t, 420 * pitch, 210 * pitch, .03) * curve(t, ((0, -60), (55, -26), (66, -13), (110, -24), (240, -60))) * weight
+    return level(drive(out, 1.1))
+def olhos(sec=3.1):
+    """Os olhos despertando: um zunido grave que puxa, o corte e a lâmina de metal que fica vibrando no agudo."""
+    t = T(sec); hit = .19; u = np.maximum(t - hit, 0); on = (t >= hit) * np.clip(u / .006, 0, 1); out = np.zeros(len(t))
+    pull = np.clip(t / .05, 0, 1) * np.where(t < hit, .5 + .5 * t / hit, np.exp(-u / .03))
+    out += level(band(noise(sec), 90, 420), 1) * pull * .3 + np.sin(2 * np.pi * (930 + 500 * (t / hit) ** 3 * (t < hit)) * t) * pull * .09
+    hold = on * np.interp(u, (0, .12, 1.55, sec), (.8, 1, .72, 0)) ; beat = 1 + .16 * np.sin(2 * np.pi * 6.3 * t) + .08 * np.sin(2 * np.pi * 17 * t)
+    glide = 1 - .34 * np.exp(-u / .055) # a lâmina sobe até o tom e para ali
+    for f, g in ((2960, .3), (3615, .34), (3790, .13), (4835, .15), (6050, .2), (7420, .07), (10480, .05)):
+        out += np.sin(2 * np.pi * np.cumsum(f * glide * (1 + .0012 * np.sin(2 * np.pi * (4 + f % 5) * t))) / SR) * hold * beat * g * np.exp(-u * f / 9000)
+    out += level(band(noise(sec), 2300, 7000), 1) * hold * .62 + level(band(noise(sec), 7000, 13000), 1) * hold * .2 * np.exp(-u / .9)
+    out += level(band(noise(sec), 110, 900), 1) * hold * (.3 + .25 * np.interp(u, (0, 1.2, 1.7, sec), (0, .1, 1, 0)))
+    add(out, level(band(noise(.25), 500, 12000), 1) * np.exp(-T(.25) / .028), hit, .8); add(out, sweep(T(.7), 210, 58, .08) * env(T(.7), .003, .17), hit, .75)
+    out = room(drive(out, 1.5), 1.1, .14, 300, 7000)[:len(t)]; out[-int(.7 * SR):] *= np.linspace(1, 0, int(.7 * SR)) ** 1.6; return level(out, .9)
 def tsu_fim():
-    a = tsu(.82, 1.9); t = T(1.5); out = np.zeros(int(1.6 * SR)); add(out, a, 0, .85)
-    add(out, sweep(t, 170, 62, .07) * env(t, .003, .22), .034, .6)
-    add(out, band(noise(1.5), 180, 900) * env(t, .01, .14), .034, .9)
+    a = tsu(.82, 1.9); t = T(1.5); out = np.zeros(int(1.6 * SR)); add(out, a, 0, 1.)
+    add(out, sweep(t, 170, 62, .07) * env(t, .003, .22), .06, .5)
+    add(out, band(noise(1.5), 180, 900) * env(t, .01, .14), .06, .55)
     for f in (587, 883, 1174): add(out, np.sin(2 * np.pi * f * t * (1 + .0006 * np.sin(31 * t))) * env(t, .05, .3), .04, .05)
     return level(room(drive(out, 1.2), .9, .2))
 def queda(sec=4.6):
@@ -61,7 +77,7 @@ def explosao(sec=6.):
         add(out, (band(noise(.3), f, f * 5) + np.sin(2 * np.pi * f * n) * .5) * np.exp(-n / d), at, .09 + .26 * rng.random() * (1 - at / 5.4))
     out = room(drive(out, 1.1), 1.8, .16, 40, 2600)[:int(sec * SR)]; out[-SR:] *= np.linspace(1, 0, SR) ** 1.5; return level(out, .96)
 
-SONS = {"SinalMao": lambda: tsu(), "SinalFim": tsu_fim, "MeteoroQueda": queda, "MeteoroExplosao": explosao}
+SONS = {"SinalMao": lambda: tsu(), "SinalFim": tsu_fim, "OlhoAtiva": olhos, "MeteoroQueda": queda, "MeteoroExplosao": explosao}
 def save(x, path):
     raw = (np.clip(x, -1, 1) * 32767).astype("<i2").tobytes()
     subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-f", "s16le", "-ar", str(SR), "-ac", "1", "-i", "-", "-c:a", "libvorbis", "-q:a", "6", "-map_metadata", "-1", "-fflags", "+bitexact", "-flags:a", "+bitexact", path], input=raw, check=True)

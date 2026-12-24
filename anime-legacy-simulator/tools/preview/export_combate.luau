@@ -55,8 +55,8 @@ local function export(name, eye, look, fov)
 	local all, cfs = __MOCK_SOLVE(me)
 	local LOOK = { UpperTorso = rgb(38, 42, 58), LowerTorso = rgb(30, 32, 44), RightUpperArm = rgb(38, 42, 58), LeftUpperArm = rgb(38, 42, 58), RightUpperLeg = rgb(30, 32, 44), LeftUpperLeg = rgb(30, 32, 44), RightLowerLeg = rgb(30, 32, 44), LeftLowerLeg = rgb(30, 32, 44) }
 	for _, d in ipairs(all) do
-		if d.Name == "SignHand" then
-			table.insert(list, part("Sea:Maos/" .. (d:GetAttribute("Sinal") or SIGN), d.Size, cfs[d], d.Color, "SmoothPlastic", 0))
+		if string.sub(d.Name, 1, 4) == "Sign" and cfs[d] then
+			table.insert(list, part("Sea:Dedos/" .. (if d.Name == "SignFinger" then "Falange" else "Palma"), d.Size, cfs[d], d.Color, "SmoothPlastic", 0))
 		elseif d.Name ~= "HumanoidRootPart" and cfs[d] and (d.LocalTransparencyModifier or 0) < 1 then
 			table.insert(list, part(if d.Name == "Head" then "Head" else "Rounded", d.Size, cfs[d], LOOK[d.Name] or (if REAL then rgb(234, 188, 152) else rgb(214, 208, 204)), "Fabric", 0))
 		end

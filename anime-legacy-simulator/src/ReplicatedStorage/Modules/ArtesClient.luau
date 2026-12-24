@@ -293,7 +293,7 @@ function PLAY.Dreno(who, _mine, tech, pos, _extra)
 end
 
 function PLAY.OlhoEterno(_who, mine, tech, pos, _extra)
-	noise(pos, "Olho", 0.9, 1)
+	task.delay(0.56, noise, pos, "OlhoAtiva", 0.95, 1) -- o corte do som cai no instante em que o desenho do olho se abre
 	VfxArtes.eyeOpen(pos)
 	if mine then
 		task.spawn(OlhoEterno.scene, tech.Name)

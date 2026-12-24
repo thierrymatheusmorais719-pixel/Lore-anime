@@ -137,6 +137,9 @@ CFm.__index = function(t, k)
 	end
 	return CFm[k]
 end
+function CFm.GetComponents(a)
+	return a.p.X, a.p.Y, a.p.Z, table.unpack(a.r)
+end
 function CFm.Inverse(a)
 	local rt = transpose(a.r)
 	local p = rotV(rt, -a.p)

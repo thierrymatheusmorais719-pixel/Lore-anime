@@ -44,6 +44,8 @@ AudioConfig.Sounds = {
 	-- sinais de mão: um "tsu" seco por troca; no último as palmas se fecham com peso
 	SinalMao = { layer(WHOOSH, 0.9, 2.5, 0, nil, 0.1), layer(SLASH, 0.3, 2.1, 0, nil, 0.08) },
 	SinalFim = { layer(WHOOSH, 0.9, 1.9, 0, nil, 0.16), layer(HIT, 0.55, 1.5, 0, nil, 0.3), layer(DEEP, 0.6, 1, 0.02, "Graves", 0.9) },
+	-- os olhos despertando: o puxão, o corte e o metal vibrando no agudo
+	OlhoAtiva = { layer(SPELL, 0.35, 1.7, 0, nil, 0.5), layer(METAL, 0.85, 2.1, 0.16, nil, 2.2), layer(SHIMMER, 0.35, 1.7, 0.18, nil, 2), layer(DEEP, 0.7, 1.1, 0.16, "Graves", 1.2) },
 	-- conjuração de cada elemento
 	Fogo = { layer(ROCKET, 0.7, 0.8), layer(HEAVY, 0.6, 1) },
 	Gelo = { layer(GLASS, 0.6, 1.2), layer(SHIMMER, 0.3, 1.4, 0, nil, 1.6) },
@@ -57,6 +59,7 @@ AudioConfig.Sounds = {
 AudioConfig.Proprios = {
 	SinalMao = "",
 	SinalFim = "",
+	OlhoAtiva = "",
 	MeteoroQueda = "",
 	MeteoroExplosao = "",
 } :: { [string]: string }

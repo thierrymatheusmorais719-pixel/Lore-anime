@@ -10,7 +10,7 @@ if not os.environ.get("REUSAR"):
 sea, folder = {}, os.path.join(mp.GAME, "src", "ReplicatedStorage", "Modules", "SeaMeshes") # só as malhas desta cena: cada quadro abre depressa
 for f in os.listdir(folder):
     kind = re.sub(r"\d+\.luau$", "", f)
-    if kind in ("Maos", "Meteoro", "Explosao"):
+    if kind in ("Dedos", "Meteoro", "Explosao"):
         for m in re.finditer(r'Name = "(\w+)".*?Data = "(.*?)"', open(os.path.join(folder, f), encoding="utf-8").read(), re.S): sea["Sea:%s/%s" % (kind, m[1])] = m[2]
 sea = json.dumps(sea).encode()
 class Site(http.server.SimpleHTTPRequestHandler):
