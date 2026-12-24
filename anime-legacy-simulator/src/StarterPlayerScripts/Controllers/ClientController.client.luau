@@ -1268,6 +1268,11 @@ PowerEffect.OnClientEvent:Connect(function(who: any, powerId: any, kind: any, po
 		if root and typeof(pos) == "Vector3" and typeof(extra) == "Vector3" and (root.Position - pos).Magnitude < 260 then
 			task.delay(extra.Z, shake, 1.6, 0.5)
 		end
+	elseif (kind == "FoxRoar" or kind == "FoxLeap" or kind == "FoxClaw" or kind == "FoxBurst") and typeof(pos) == "Vector3" and typeof(extra) == "Vector3" then -- o FoxClient desenha
+		local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
+		if root and (root.Position - pos).Magnitude < 190 then
+			task.delay(if kind == "FoxBurst" then 0 else extra.Z, shake, if kind == "FoxClaw" then 0.8 else 2, if kind == "FoxRoar" then 1 else 0.55)
+		end
 	elseif power and type(kind) == "string" and typeof(pos) == "Vector3" then
 		specialEffect(who, mine, power, kind, pos, extra, landed, time)
 	end

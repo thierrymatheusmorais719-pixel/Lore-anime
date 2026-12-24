@@ -14,6 +14,7 @@ local SeaLifeConfig = require(Modules:WaitForChild("SeaLifeConfig"))
 local SeaTerrain = require(Modules:WaitForChild("SeaTerrain"))
 local DataManager = require(ServerScriptService:WaitForChild("Core"):WaitForChild("DataManager"))
 local Guarda = require(ServerScriptService:WaitForChild("Combat"):WaitForChild("Guarda"))
+local FoxBoss = require(ServerScriptService:WaitForChild("Combat"):WaitForChild("FoxBoss"))
 local PowerEffect = DataManager.remote("PowerEffect", "RemoteEvent") :: RemoteEvent
 
 local SeaCreatures = {}
@@ -30,7 +31,7 @@ type Brain = {
 local brains: { [Model]: Brain } = setmetatable({}, { __mode = "k" }) :: any -- o combate guarda o modelo; sumiu lá, some aqui
 
 function SeaCreatures.is(config: GameConfig.Enemy): boolean
-	return config.IslandId == "Mar"
+	return config.IslandId == "Mar" or FoxBoss.is(config) -- a raposa também tem corpo e cérebro próprios
 end
 
 -- pontos de nascimento (peças invisíveis com o atributo EnemyId, como nas ilhas)
@@ -68,6 +69,9 @@ local function block(name: string, size: Vector3, solid: boolean): Part
 end
 
 function SeaCreatures.create(config: GameConfig.Enemy, at: Vector3): Model
+	if FoxBoss.is(config) then
+		return FoxBoss.create(config, at)
+	end
 	local model = Instance.new("Model")
 	local boss = config.IsBoss
 	local root = block("HumanoidRootPart", if boss then Vector3.new(4, 4, 4) else Vector3.new(6, 6, 26) * Shark.Size, false)
@@ -295,6 +299,9 @@ end
 
 -- um passo do cérebro. Devolve true quando o Kraken volta a dormir (o combate enche a vida dele de novo)
 function SeaCreatures.think(state: Creature, home: Vector3, roots: { BasePart }, now: number): boolean
+	if FoxBoss.is(state.config) then
+		return FoxBoss.think(state, home, roots, now)
+	end
 	local brain = brains[state.model]
 	if not brain then
 		return false

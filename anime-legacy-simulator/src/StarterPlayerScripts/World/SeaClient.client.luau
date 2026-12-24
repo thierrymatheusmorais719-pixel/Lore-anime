@@ -19,7 +19,7 @@ local HudWindows = require(Modules:WaitForChild("HudWindows"))
 local player = Players.LocalPlayer
 local rgb = Color3.fromRGB
 local INK = Ui.C.stroke
-local TONE = { Praia = rgb(238, 210, 146), Selva = rgb(72, 150, 70), Arena = rgb(206, 176, 110), Dunas = rgb(232, 180, 96), Neve = rgb(232, 242, 255), Forte = rgb(120, 146, 206), Ceu = rgb(255, 186, 220), Magma = rgb(226, 84, 48) }
+local TONE = { Praia = rgb(238, 210, 146), Selva = rgb(72, 150, 70), Arena = rgb(206, 176, 110), Dunas = rgb(232, 180, 96), Neve = rgb(232, 242, 255), Forte = rgb(120, 146, 206), Ceu = rgb(255, 186, 220), Magma = rgb(226, 84, 48), Folhas = rgb(98, 172, 82) }
 
 -- Ki recomendado de cada lugar: o do inimigo comum que vive lá
 local advice: { [string]: number } = {}

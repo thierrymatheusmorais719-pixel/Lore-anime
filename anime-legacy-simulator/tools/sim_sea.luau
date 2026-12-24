@@ -23,14 +23,14 @@ for _, s in ipairs(GAME.server) do
 	SIM.runScript(s)
 end
 for _ = 1, 60 do
-	if workspace:FindFirstChild("Boats") and #workspace.Enemies:GetChildren() >= 151 then
+	if workspace:FindFirstChild("Boats") and #workspace.Enemies:GetChildren() >= 164 then
 		break
 	end
 	SIM.run(1)
 end
 local sea = workspace:FindFirstChild("Sea")
 check(sea ~= nil and #SIM.errors == 0, "o mar sobe sem erros", SIM.errors[1])
-check(#workspace.Enemies:GetChildren() == 151 + #require(game:GetService("ReplicatedStorage").Modules.SeaLifeConfig).Shark.Homes + 1, "inimigos das ilhas antigas e novas", #workspace.Enemies:GetChildren())
+check(#workspace.Enemies:GetChildren() == 164 + #require(game:GetService("ReplicatedStorage").Modules.SeaLifeConfig).Shark.Homes + 1, "inimigos das ilhas antigas e novas", #workspace.Enemies:GetChildren())
 
 --------------------------------------------------------------------------------
 print("TERRENO")
@@ -110,7 +110,7 @@ for _, isle in ipairs(SeaConfig.Isles) do
 	local model, dock = sea[isle.Id], sea.Docks[isle.Id]
 	local solid, loose, n = survey(model)
 	local dockSolid = survey(dock)
-	check(loose == 0 and n > 250 and n < 6200, isle.Name .. ": peças (todas presas)", n)
+	check(loose == 0 and n > 250 and n < (if isle.Id == "Folhas" then 7200 else 6200), isle.Name .. ": peças (todas presas)", n)
 	local blocked = {}
 	local function clear(p, list)
 		for _, d in ipairs(list) do
@@ -158,6 +158,21 @@ for _, isle in ipairs(SeaConfig.Isles) do
 				blocked.Vaga = true
 			end
 		end
+	end
+	if isle.Cliff then -- trilha até o mirante: nenhum trecho íngreme demais para subir andando
+		local steep, last = 0, nil
+		for _, q in ipairs({ { -44, -90 }, { -150, -84 }, { -214, 30 }, { -236, 160 }, { -196, 300 }, { -96, 356 }, { -20, 300 }, { 0, isle.Cliff.Z + 44 } }) do
+			local now = V(q[1], 0, q[2])
+			if last then
+				local k = math.floor((now - last).Magnitude / 4)
+				for i = 1, k do
+					local a, b = last:Lerp(now, (i - 1) / k), last:Lerp(now, i / k)
+					steep = math.max(steep, math.abs(T.ground(isle, a.X, a.Z) - T.ground(isle, b.X, b.Z)) / 4)
+				end
+			end
+			last = now
+		end
+		check(steep < 1, isle.Name .. ": dá para subir a pé até o mirante", steep)
 	end
 	check(depth < WATER - 2.2 and not blocked.Vaga, isle.Name .. ": vagas e saída em água funda", depth - WATER)
 end
@@ -227,7 +242,7 @@ survey(sea.Docks)
 print("  peças no mar inteiro: " .. totalParts)
 for _, e in ipairs(GameConfig.Enemies) do
 	local skin = GameConfig.EnemySkins[e.Id]
-	check((skin ~= nil or e.IslandId == "Mar") and #e.Name > 0, e.Name .. " tem skin (os do mar têm malha própria)")
+	check((skin ~= nil or e.IslandId == "Mar" or e.Id == "BossRaposa") and #e.Name > 0, e.Name .. " tem skin (os do mar têm malha própria)")
 end
 
 --------------------------------------------------------------------------------

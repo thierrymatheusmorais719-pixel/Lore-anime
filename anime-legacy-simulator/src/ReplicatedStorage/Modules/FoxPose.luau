@@ -1,0 +1,135 @@
+--!strict
+-- FoxPose (ModuleScript) — ReplicatedStorage > Modules > FoxPose
+-- Monta e anima a raposa Enko no CLIENTE: corpo, cabeça, mandíbula, quatro patas com dois ossos e nove caudas independentes,
+-- cada uma com nove gomos. `FoxPose.pose` recebe quanto cada movimento está ativo (0 a 1) e põe todas as peças no lugar.
+
+local Modules = script.Parent
+local SeaMesh = require(Modules:WaitForChild("SeaMesh"))
+local FoxConfig = require(Modules:WaitForChild("FoxConfig"))
+
+local FoxPose = {}
+local A, rad, sin, cos, V, CF = CFrame.Angles, math.rad, math.sin, math.cos, Vector3.new, CFrame.new
+
+export type State = {
+	walk: number, phase: number, -- força e fase do passo
+	jaw: number, crouch: number, air: number, claw: number, -- boca aberta, agachada, no ar, garra (0 = parada; 0,5 = erguida; 1 = bateu)
+	roar: number, charge: number, dash: number, rage: number, sleep: number, fall: number,
+	look: number, nod: number, -- para onde a cabeça vira
+}
+type Tail = { base: CFrame, first: number, spread: number, seed: number }
+export type Rig = { Folder: Folder, Parts: { BasePart }, Offsets: { CFrame }, Bones: { [string]: { step: CFrame, n: number } }, Tails: { Tail }, Size: number, Frames: { [string]: CFrame } }
+
+local SEGMENT = 5.75
+local GIRTH = { 0.8, 0.95, 1.1, 1.2, 1.25, 1.2, 1.12, 1, 1 }
+local CURL = { 0, 8, 8, 6, 2, -6, -12, -14, -10 } -- curva de cada gomo parado, em graus
+
+function FoxPose.blank(): State
+	return { walk = 0, phase = 0, jaw = 0, crouch = 0, air = 0, claw = 0, roar = 0, charge = 0, dash = 0, rage = 0, sleep = 0, fall = 0, look = 0, nod = 0 }
+end
+
+function FoxPose.new(size: number, parent: Instance): Rig
+	local pieces = SeaMesh.pieces("Raposa")
+	local folder = Instance.new("Folder")
+	folder.Name = "Enko"
+	local rig: Rig = { Folder = folder, Parts = {}, Offsets = {}, Bones = {}, Tails = {}, Size = size, Frames = {} }
+	for name, piece in pairs(pieces) do
+		if string.sub(name, 1, 4) ~= "Tail" then
+			local part, offset = SeaMesh.clone(piece, size, folder)
+			table.insert(rig.Parts, part)
+			table.insert(rig.Offsets, offset)
+			local up = piece.parent
+			rig.Bones[name] = { step = CF((piece.joint - (if up then pieces[up].joint else Vector3.zero)) * size), n = #rig.Parts }
+		end
+	end
+	for k = 1, FoxConfig.Tails do
+		local a = (k - 5) / 4 -- de -1 (um lado) a 1 (outro)
+		local base = CF(V(-a * 2.6, 3, 15.5) * size) * A(0, rad(-a * 58), 0) * A(rad(-(38 - math.abs(a) * 14)), 0, 0)
+		table.insert(rig.Tails, { base = base, first = #rig.Parts + 1, spread = a, seed = k * 1.37 })
+		for i = 1, FoxConfig.TailSegments do
+			local piece = pieces[if i <= 2 then "TailA" elseif i == FoxConfig.TailSegments then "TailC" else "TailB"]
+			local part = SeaMesh.clone(piece, size, folder)
+			local stretch = V(GIRTH[i], GIRTH[i], 1.15)
+			part.Size = piece.size * stretch * size
+			table.insert(rig.Parts, part)
+			table.insert(rig.Offsets, CF(piece.center * stretch * size))
+		end
+	end
+	folder.Parent = parent
+	return rig
+end
+
+-- `foot` = ponto no chão, no meio das patas, olhando para onde ela olha. Devolve as listas para o BulkMoveTo
+function FoxPose.pose(rig: Rig, foot: CFrame, t: number, s: State): ({ BasePart }, { CFrame })
+	local k = rig.Size
+	local parts: { BasePart }, frames: { CFrame } = {}, {}
+	local function put(n: number, cf: CFrame)
+		table.insert(parts, rig.Parts[n])
+		table.insert(frames, cf * rig.Offsets[n])
+	end
+	local function bone(name: string, base: CFrame, turn: CFrame): CFrame
+		local b = rig.Bones[name]
+		if not b then
+			return base
+		end
+		local cf = base * b.step * turn
+		put(b.n, cf)
+		rig.Frames[name] = cf
+		return cf
+	end
+	local breath = sin(t * 1.6) * (1 - s.walk)
+	local low = s.crouch * 6.5 + s.sleep * 11 + s.fall * 13
+	local bob = math.abs(sin(s.phase)) * 1.1 * s.walk
+	local shake = (s.roar + s.charge * 0.5) * sin(t * 46) * 0.25
+	local pitch = s.crouch * -7 + s.air * 14 - s.roar * 9 + s.dash * -6 - s.charge * 6 + sin(s.phase * 2) * 2 * s.walk
+	-- o corpo: a junta fica a 19 studs do chão
+	local body = foot * CF(shake * k, (bob - low + breath * 0.22) * k, 0) * A(rad(pitch), 0, rad(sin(s.phase) * 2 * s.walk + s.fall * 62))
+	local trunk = bone("Body", body, CFrame.identity)
+	local headUp = s.roar * 26 + s.charge * 12 - s.crouch * 6 - s.sleep * 34 - s.dash * 10 + s.air * -16 + breath * 1.6
+	local head = bone("Head", trunk, A(rad(headUp + s.nod), s.look, rad(sin(t * 0.7) * 2 * (1 - s.roar))))
+	bone("Glow", head, CFrame.identity)
+	bone("Jaw", head, A(rad(-4 - 30 * math.clamp(s.jaw, 0, 1) - math.abs(breath)), 0, 0))
+	-- patas: a de cima gira no ombro, a de baixo dobra no joelho; parada, os pés ficam no chão
+	for i, name in ipairs({ "FrontL", "FrontR", "BackL", "BackR" }) do
+		local front = i <= 2
+		local swing = sin(s.phase + (if i == 1 or i == 4 then 0 else math.pi))
+		local lift = math.max(0, cos(s.phase + (if i == 1 or i == 4 then 0 else math.pi)))
+		local upper, lower = swing * 26 * s.walk, -lift * 34 * s.walk
+		local fold = (s.crouch * 0.55 + s.sleep) * 1
+		if front then
+			upper += fold * 44 + s.air * 58 + s.dash * 48 - pitch
+			lower += -fold * 82 - s.air * 40 - s.dash * 20
+			if i == 2 and s.claw > 0 then -- garra direita: ergue e desce rasgando
+				local up = math.clamp(s.claw / 0.5, 0, 1)
+				local down = math.clamp((s.claw - 0.5) / 0.5, 0, 1)
+				upper += 96 * up - 62 * down
+				lower += -58 * up + 46 * down
+			end
+		else
+			upper += -fold * 40 - s.air * 52 - s.dash * 46 - pitch
+			lower += fold * 70 + s.air * 26 + s.dash * 18
+		end
+		local top = bone(string.sub(name, 1, -2) .. "U" .. string.sub(name, -1), trunk, A(rad(upper), 0, 0))
+		bone(string.sub(name, 1, -2) .. "D" .. string.sub(name, -1), top, A(rad(lower), 0, 0))
+	end
+	-- nove caudas: cada uma tem o seu ritmo; abrem em leque na fúria e no rugido, deitam para trás na corrida
+	local anger = math.max(s.rage * 0.6, s.roar, s.charge)
+	local speed = 1.15 + s.rage * 0.9
+	for _, tail in ipairs(rig.Tails) do
+		local flat = s.dash * 30 + s.air * 22 + s.walk * 8 + s.sleep * 40 + s.fall * 30
+		local at = trunk * tail.base * A(rad(flat - anger * 16), rad(-tail.spread * anger * 14), 0)
+		for i = 1, FoxConfig.TailSegments do
+			local wave = t * speed + tail.seed * 2.1 - i * 0.55
+			local curl = CURL[i] * (1 + anger * 0.25) + s.charge * i * 1.5 -- carregando, as pontas se curvam para a frente
+			at *= A(rad(-curl + sin(wave) * (1.6 + i * 0.75)), rad(-tail.spread * 3 + sin(wave * 0.63 + tail.seed) * (2 + i * 0.95)), 0)
+			put(tail.first + i - 1, at)
+			at *= CF(0, 0, SEGMENT * k)
+		end
+	end
+	return parts, frames
+end
+
+function FoxPose.destroy(rig: Rig)
+	rig.Folder:Destroy()
+end
+
+return FoxPose

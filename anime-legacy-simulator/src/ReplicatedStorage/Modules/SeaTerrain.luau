@@ -79,6 +79,19 @@ local function hills(isle: Isle, x: number, z: number): number
 	return math.max(0, 0.32 + math.noise(x / 120, z / 120, s) + 0.4 * math.noise(x / 48, z / 48, s + 9))
 end
 
+-- paredão: frente quase reta com saliências, um degrau perto do topo, platô e descida suave por trás (dá para subir andando)
+local BACK = 230 -- comprimento da descida
+local function cliffAt(isle: Isle, cliff: any, x: number, z: number): number
+	if z < -20 or z > cliff.D + BACK or math.abs(x) > cliff.W / 2 + 90 then
+		return 0
+	end
+	local bulge = 3 * math.sin(x / 19 + isle.Seed) + 2 * math.sin(x / 7.3)
+	local across = 1 - smooth(cliff.W / 2, cliff.W / 2 + 80, math.abs(x) + bulge)
+	local front = 0.88 * smooth(0, 9, z + bulge) + 0.12 * smooth(14, 22, z + bulge)
+	local back = 1 - smooth(cliff.D, cliff.D + BACK, z)
+	return 12 + (cliff.H - 12) * across * front * back - (if front * across < 0.02 then 14 else 0)
+end
+
 -- altura do chão (no mundo) da ilha apoiada no mar
 function SeaTerrain.height(isle: Isle, x: number, z: number): number
 	local d = math.sqrt(x * x + z * z)
@@ -105,6 +118,10 @@ function SeaTerrain.height(isle: Isle, x: number, z: number): number
 	end
 	if not isle.Float then
 		y = flatten(isle, x, z, y)
+	end
+	local cliff = isle.Cliff
+	if cliff then
+		y = math.max(y, cliffAt(isle, cliff, x - cliff.X, z - cliff.Z))
 	end
 	return WATER + math.max(y, 0)
 end
@@ -144,6 +161,7 @@ local LOOKS: { [string]: Look } = {
 	Neve = { beach = M.Glacier, ground = M.Snow, rock = M.Slate },
 	Forte = { beach = M.Sand, ground = M.Grass, rock = M.Rock },
 	Ceu = { beach = M.Sand, ground = M.Grass, rock = M.Rock },
+	Folhas = { beach = M.Sand, ground = M.Grass, rock = M.Rock },
 	Magma = { beach = M.Basalt, ground = M.Basalt, rock = M.Slate },
 }
 SeaTerrain.Colors = {

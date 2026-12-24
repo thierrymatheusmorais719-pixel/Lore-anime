@@ -29,6 +29,7 @@ local PowerConfig = require(ReplicatedStorage:WaitForChild("Modules"):WaitForChi
 local Hitbox = require(script.Parent:WaitForChild("Hitbox"))
 local StatusEffect = require(script.Parent:WaitForChild("StatusEffect"))
 local MoveConfig = require(ReplicatedStorage:WaitForChild("Modules"):WaitForChild("MoveConfig"))
+local FoxBoss = require(ServerScriptService:WaitForChild("Combat"):WaitForChild("FoxBoss"))
 local SeaCreatures = require(ServerScriptService:WaitForChild("World"):WaitForChild("Sea"):WaitForChild("SeaCreatures"))
 
 local TrainRequest = DataManager.remote("TrainRequest", "RemoteEvent") :: RemoteEvent
@@ -337,14 +338,19 @@ local function killEnemy(state: EnemyState)
 	state.model:SetAttribute("Alive", false)
 	StatusEffect.clear(state)
 	-- recompensa: quem deu pelo menos 10% da vida ganha a recompensa inteira (justo em grupo)
+	-- (ShareByDamage: a recompensa é dividida na proporção do dano de cada um)
 	local threshold = state.config.MaxHealth * 0.1
+	local shares = if state.config.ShareByDamage then FoxBoss.shares(state.damageBy) else nil
 	for player, dealt in pairs(state.damageBy) do
-		if player.Parent and dealt >= threshold and DataManager.get(player) then
+		local share = if shares then shares[player] else 1
+		if player.Parent and share and (shares or dealt >= threshold) and DataManager.get(player) then
 			local _, rebirthMult = DataManager.multipliers(player)
+			rebirthMult *= share
 			DataManager.addYen(player, math.floor(state.config.YenReward * rebirthMult))
 			DataManager.addKi(player, state.config.KiReward * rebirthMult)
 			DataManager.addKill(player, state.config.Id)
-			DataManager.notify(player, string.format("+%s Ienes  ·  %s derrotado", DataManager.format(state.config.YenReward * rebirthMult), state.config.Name),
+			local part = if shares then string.format(" (%d%% do dano)", math.floor(share * 100 + 0.5)) else ""
+			DataManager.notify(player, string.format("+%s Ienes%s  ·  %s derrotado", DataManager.format(state.config.YenReward * rebirthMult), part, state.config.Name),
 				Color3.fromRGB(255, 215, 80))
 		end
 	end

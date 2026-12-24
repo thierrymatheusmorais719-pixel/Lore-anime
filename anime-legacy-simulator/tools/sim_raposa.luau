@@ -1,0 +1,280 @@
+-- Testes da raposa Enko: todos os golpes, dano no servidor, fase 2, desistência, divisão do prêmio e o desenho no cliente.
+-- Uso: python3 tools/run_sim.py <luau> tools/sim_raposa.luau
+SIM.tough = false
+local RS = game:GetService("ReplicatedStorage")
+local Modules = RS.Modules
+local C, SeaConfig, GameConfig = require(Modules.FoxConfig), require(Modules.SeaConfig), require(Modules.GameConfig)
+local V, FLAT = Vector3.new, Vector3.new(1, 0, 1)
+local ok, bad = 0, 0
+local ENKO
+for _, e in pairs(GameConfig.Enemies) do
+	if e.Id == C.Id then
+		ENKO = e
+	end
+end
+local function check(cond, name, info)
+	if cond then
+		ok += 1
+	else
+		bad += 1
+	end
+	print((cond and "  OK     " or "  FALHA  ") .. name .. (info ~= nil and (" -> " .. tostring(info)) or ""))
+end
+workspace:SetAttribute("SeaTerrainBuilt", true)
+for _, s in ipairs(GAME.server) do
+	SIM.runScript(s)
+end
+for _ = 1, 120 do
+	if workspace:FindFirstChild("SeaSpawns") and workspace:FindFirstChild("Sea") then
+		break
+	end
+	SIM.run(1)
+end
+SIM.run(2)
+local p, q = SIM.addPlayer("Capitao", 11), SIM.addPlayer("Marujo", 12)
+SIM.run(3)
+local DM = require(game:GetService("ServerScriptService").Core.DataManager)
+local function find()
+	for _, m in ipairs(workspace.Enemies:GetChildren()) do
+		if m:GetAttribute("EnemyId") == C.Id then
+			return m
+		end
+	end
+	return nil
+end
+local fox = find()
+local home = fox.PrimaryPart.Position - V(0, C.BodyHeight, 0)
+local FAR = home + V(0, 6, -900)
+local function root(who)
+	return who.Character.HumanoidRootPart
+end
+local function heal(who)
+	local h = who.Character.Humanoid
+	h.MaxHealth, h.Health = 1e6, 1e6
+end
+-- roda `seconds`; `where(who)` diz onde cada jogador fica; devolve os avisos e o dano levado
+local function play(seconds, where, each)
+	SIM.clearMessages(p)
+	local hurt = { [p] = 0, [q] = 0 }
+	for _ = 1, math.floor(seconds / 0.1) do
+		for _, who in ipairs({ p, q }) do
+			heal(who)
+			root(who).CFrame = CFrame.new(where(who))
+		end
+		SIM.run(0.1)
+		for _, who in ipairs({ p, q }) do
+			hurt[who] += 1e6 - who.Character.Humanoid.Health
+		end
+		if each then
+			each()
+		end
+	end
+	local kinds, list = {}, {}
+	for _, m in ipairs(SIM.messages(p, "PowerEffect")) do
+		if type(m[3]) == "string" and m[3]:sub(1, 3) == "Fox" then
+			kinds[m[3]] = (kinds[m[3]] or 0) + 1
+			table.insert(list, m)
+		end
+	end
+	return kinds, hurt, list
+end
+local function hit(who)
+	local before = fox:GetAttribute("Life")
+	RS.Remotes.AttackRequest.OnServerEvent:Fire(who, fox)
+	SIM.run(0.05)
+	return before - fox:GetAttribute("Life")
+end
+
+print("ACORDAR")
+play(2, function()
+	return FAR
+end)
+check(fox:GetAttribute("Fox") == "Dorme", "dorme enquanto ninguém chega")
+local k = play(3, function(who)
+	return who == p and home + V(40, 4, 0) or FAR
+end)
+check(fox:GetAttribute("Fox") ~= "Dorme" and (k.FoxRoar or 0) >= 1, "acorda e ruge quando alguém entra na clareira")
+
+print("FASE 1")
+local h
+k, h = play(24, function(who)
+	return who == p and home + V(40, 4, 0) or FAR
+end)
+check((k.FoxClaw or 0) >= 1 and (k.FoxRoar or 0) >= 1, "de perto usa garra e rugido", string.format("garra %d, rugido %d", k.FoxClaw or 0, k.FoxRoar or 0))
+check(h[p] > 0 and h[q] == 0, "só quem está na área leva dano", h[p])
+local away = 0
+k = play(24, function(who)
+	away += 0.01
+	local dir = CFrame.Angles(0, away, 0).LookVector
+	return who == p and home + dir * 85 + V(0, 4, 0) or FAR
+end)
+check((k.FoxLeap or 0) >= 1, "de longe salta em cima", k.FoxLeap)
+check((k.FoxCharge or 0) == 0 and (k.FoxDash or 0) == 0, "esfera e investida só na fase 2")
+do -- sair do círculo antes do golpe evita o dano
+	local safe, last = home + V(0, 4, 0), 0
+	local _, dodged = play(16, function(who)
+		if who ~= p then
+			return FAR
+		end
+		for i = last + 1, #SIM.messages(p, "PowerEffect") do
+			local m = SIM.messages(p, "PowerEffect")[i]
+			last = i
+			if m[3] == "FoxLeap" or m[3] == "FoxClaw" or m[3] == "FoxRoar" then
+				local out = (safe - m[4]) * FLAT
+				out = out.Magnitude > 1 and out.Unit or V(1, 0, 0)
+				safe = m[4] + out * (m[5].Y + 6) + V(0, 4, 0)
+				if ((safe - home) * FLAT).Magnitude > C.Arena + 20 then
+					safe = m[4] - out * (m[5].Y + 6) + V(0, 4, 0)
+				end
+			end
+		end
+		return safe
+	end)
+	check(dodged[p] == 0, "quem sai do aviso vermelho não leva nada", dodged[p])
+end
+
+print("FASE 2")
+DM.addKi(p, 1e7)
+DM.addKi(q, 1e7)
+local near = function()
+	return fox.PrimaryPart.Position + V(8, -8, 8)
+end
+local dealt = { [p] = 0, [q] = 0 }
+play(1, near)
+for i = 1, 400 do
+	if fox:GetAttribute("Enraged") or not fox:GetAttribute("Alive") then
+		break
+	end
+	for _, who in ipairs({ p, q }) do
+		heal(who)
+		root(who).CFrame = CFrame.new(near())
+	end
+	dealt[p] += hit(p)
+	if i % 3 == 0 then
+		dealt[q] += hit(q)
+	end
+	SIM.run(0.4)
+end
+check(fox:GetAttribute("Enraged") == true and fox:GetAttribute("Alive"), "entra em fúria com metade da vida", string.format("%.0f%%", fox:GetAttribute("Life") * 100))
+local rage, list = false, nil
+k, h, list = play(34, function(who)
+	return who == p and home + V(60, 4, 20) or FAR
+end, function()
+	rage = rage or fox:GetAttribute("Fox") == "Furia"
+end)
+check((k.FoxCharge or 0) >= 1 and k.FoxShot == k.FoxCharge and (k.FoxBurst or 0) >= 1, "carrega, atira e explode a esfera", string.format("%d cargas, %d tiros, %d explosões", k.FoxCharge or 0, k.FoxShot or 0, k.FoxBurst or 0))
+check((k.FoxDash or 0) >= C.Dash.Count, "investidas em cadeia", k.FoxDash)
+do
+	local inside = true
+	for _, m in ipairs(list) do
+		if m[3] == "FoxDash" or m[3] == "FoxLeap" then
+			inside = inside and ((m[4] - home) * FLAT).Magnitude <= C.Arena + 0.5
+		end
+	end
+	check(inside, "nunca sai da clareira")
+	check(h[p] > 0, "a fase 2 machuca", h[p])
+end
+
+print("DIVISÃO DO PRÊMIO")
+do
+	local FoxBoss = require(game:GetService("ServerScriptService").Combat.FoxBoss)
+	local s = FoxBoss.shares({ [p] = 750, [q] = 250 })
+	check(s[p] == 0.75 and s[q] == 0.25, "75% do dano = 75% do prêmio")
+	s = FoxBoss.shares({ [p] = 9999, [q] = 1 })
+	check(s[q] == nil, "menos de 1% do dano não ganha")
+	local yen = { [p] = DM.get(p).Yen, [q] = DM.get(q).Yen }
+	local notes = {}
+	for i = 1, 600 do
+		if not fox:GetAttribute("Alive") then
+			break
+		end
+		for _, who in ipairs({ p, q }) do
+			heal(who)
+			root(who).CFrame = CFrame.new(near())
+		end
+		hit(p)
+		if i % 3 == 0 then
+			hit(q)
+		end
+		SIM.run(0.4)
+	end
+	SIM.run(0.5)
+	local a, b = DM.get(p).Yen - yen[p], DM.get(q).Yen - yen[q]
+	check(not fox:GetAttribute("Alive") and a > b and b > 0, "quem bateu mais ganhou mais", a .. " e " .. b)
+	check(math.abs(a + b - ENKO.YenReward) < ENKO.YenReward * 0.02, "as duas partes somam um prêmio inteiro", a + b)
+end
+
+print("DESISTÊNCIA")
+do
+	local function away2()
+		return FAR
+	end
+	for _ = 1, 60 do
+		play(10, away2)
+		fox = find()
+		if fox and fox:GetAttribute("Alive") then
+			break
+		end
+	end
+	check(fox and fox:GetAttribute("Alive"), "renasce")
+	play(2, near)
+	hit(p)
+	local wounded = fox:GetAttribute("Life")
+	play(C.Forget + 14, away2)
+	check(fox:GetAttribute("Fox") == "Dorme" and fox:GetAttribute("Life") > wounded, "sem ninguém volta para casa, dorme e se cura")
+end
+
+print("DESENHO NO CLIENTE")
+do
+	SIM.setupClient(p, 1600, 900)
+	for _, s in ipairs(GAME.client) do
+		if s.Name == "FoxClient" or s.Name == "FoliageClient" then
+			SIM.runScript(s)
+		end
+	end
+	local camera = workspace.CurrentCamera
+	camera.CFrame = CFrame.lookAt(home + V(70, 30, 0), home + V(0, 20, 0))
+	SIM.frames(60, 0.05)
+	local fx = workspace:FindFirstChild("FoxFx")
+	local body = fx and fx:FindFirstChild("Enko")
+	local n = body and #body:GetChildren() or 0
+	check(n == 12 + 81 or n > 81, "corpo e nove caudas de nove gomos", n .. " peças")
+	local lowest, finite = 1e9, true
+	for _, d in ipairs(body and body:GetChildren() or {}) do
+		lowest = math.min(lowest, d.Position.Y)
+		finite = finite and d.Position.X == d.Position.X and (d.Position - home).Magnitude < 150
+	end
+	check(finite, "nenhuma peça foge do corpo")
+	local effect, seen, most = RS.Remotes.PowerEffect, {}, 0
+	local foot = home
+	local shots = { { "FoxClaw", foot, V(0, 25, 1) }, { "FoxRoar", foot, V(0, 72, 1.3) }, { "FoxLeap", foot + V(40, 0, 0), V(0.7, 32, 1.7) }, { "FoxCharge", foot, V(0, 9, 2.4) }, { "FoxShot", foot + V(90, 4, 0), foot + V(20, 28, 0) }, { "FoxBurst", foot + V(90, 0, 0), V(0, 38, 14) }, { "FoxDash", foot + V(60, 0, 0), V(foot.X, 19, foot.Z) } }
+	for _, shot in ipairs(shots) do
+		effect:FireAllClients(nil, "", shot[1], shot[2], shot[3])
+		for _ = 1, 60 do
+			SIM.frames(1, 0.05)
+			for _, d in ipairs(fx:GetChildren()) do
+				seen[d.Name] = true
+			end
+			most = math.max(most, #fx:GetDescendants())
+		end
+	end
+	for _, name in ipairs({ "Warning", "ClawScar", "RoarWave", "SphereCore", "SphereTrail", "Fireball" }) do
+		check(seen[name], "aparece: " .. name)
+	end
+	SIM.frames(400, 0.05)
+	local left = 0
+	for _, d in ipairs(fx:GetChildren()) do
+		left += d.Name ~= "Enko" and 1 or 0
+	end
+	check(left == 0, "os efeitos somem sozinhos", left .. " sobrando (pico " .. most .. ")")
+	local dressed, faces = 0, workspace:FindFirstChild("StoneFaces")
+	for _, d in ipairs(workspace.Sea:GetDescendants()) do
+		dressed += d.Name == "LeafMesh" and 1 or 0
+	end
+	check(dressed > 100, "árvores ganharam folhas", dressed)
+	check(faces and #faces:GetChildren() == 4, "quatro rostos no paredão")
+	camera.CFrame = CFrame.new(FAR + V(0, 0, -3000))
+	SIM.frames(60, 0.05)
+	check(fx:FindFirstChild("Enko") == nil and workspace:FindFirstChild("StoneFaces") == nil, "longe, nada disso fica desenhado")
+end
+print(string.format("RESULTADO: %d OK, %d falhas", ok, bad))

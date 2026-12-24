@@ -12,6 +12,7 @@ local GameConfig = require(Modules:WaitForChild("GameConfig"))
 local Kit = require(ServerScriptService:WaitForChild("World"):WaitForChild("MapKit"))
 local Props = require(ServerScriptService:WaitForChild("World"):WaitForChild("MapProps"))
 local Wonders = require(ServerScriptService:WaitForChild("World"):WaitForChild("MapWonders"))
+local Village = require(ServerScriptService:WaitForChild("World"):WaitForChild("MapVillage"))
 local SeaProps = require(script.Parent:WaitForChild("SeaProps"))
 
 local SeaBuilder = {}
@@ -382,6 +383,202 @@ STYLE.Ceu = function(s: Site)
 		local a = i / 8 * math.pi * 2
 		Wonders.vapor(d, V(c.X + math.cos(a) * 300 * K, WATER + 130 + (i % 4) * 16, c.Z + math.sin(a) * 300 * K), 70, rgb(252, 250, 252), 0.5, 18, V(1, 1.4, 0.4))
 	end
+end
+
+-- ALDEIA DAS MIL FOLHAS: portão, avenida com feira e lámen, praça com fonte, torre do conselho aos pés do paredão com quatro
+-- rostos de pedra, cachoeiras, mirante no alto, mata fechada e a clareira sagrada da raposa. Medidas em studs (já no tamanho final).
+STYLE.Folhas = function(s: Site)
+	local d, isle, land = s.deco, s.isle, s.land
+	local red, green, leaf = rgb(170, 62, 50), rgb(66, 116, 82), rgb(92, 158, 70)
+	local stone, dirt, cream = rgb(158, 150, 138), rgb(146, 116, 84), rgb(238, 224, 196)
+	local cliff = isle.Cliff :: any
+	local function path(points: { Vector2 }, width: number)
+		Village.path(d, points, width, stone, s.at)
+		for i = 1, #points - 1 do
+			local a, b = points[i], points[i + 1]
+			for t = 0, math.floor((b - a).Magnitude / 18) do
+				local p = a + (b - a).Unit * t * 18
+				s.reserve(p.X, p.Y, width / 2 + 5)
+			end
+		end
+	end
+	local v2 = Vector2.new
+	-- entrada e avenida principal
+	local gateZ = land.Z + 62
+	Village.gate(d, s.face(0, gateZ, 0, land.Z - 100), green, rgb(92, 150, 74))
+	for _, x in ipairs({ -36, 0, 36 }) do
+		s.reserve(x, gateZ, 20)
+	end
+	path({ v2(0, land.Z + 14), v2(0, gateZ), v2(0, -146) }, 14)
+	path({ v2(0, -60), v2(0, 30) }, 14)
+	-- praça com fonte
+	for ring = 1, 3 do
+		local r = 17 + ring * 7
+		local points = {}
+		for i = 0, 14 do
+			local a = i / 14 * math.pi * 2
+			table.insert(points, v2(math.cos(a) * r, -103 + math.sin(a) * r))
+		end
+		Village.path(d, points, 6, Kit.shade(stone, ring % 2 * 0.06), s.at)
+	end
+	Village.fountain(d, s.at(0, -103), 1.55)
+	s.reserve(0, -103, 48)
+	for i = 0, 5 do
+		local a = math.rad(30 + i * 60)
+		Props.bench(d, s.face(math.cos(a) * 25, -103 + math.sin(a) * 25, 0, -103))
+		Kit.stoneLantern(d, s.at(math.cos(a + 0.32) * 41, -103 + math.sin(a + 0.32) * 41), rgb(255, 196, 120), stone)
+	end
+	-- casas de telhado vermelho e verde: duas fileiras de cada lado da avenida
+	local function home(x: number, z: number, tx: number, tz: number, i: number, rich: boolean)
+		local roof = if i % 2 == 0 then red else green
+		local w = 17 + i % 3 * 2
+		s.reserve(x, z, 15)
+		if not rich then
+			Village.cottage(d, s.face(x, z, tx, tz), w, 13, if i % 3 == 0 then rgb(220, 194, 152) else cream, Kit.shade(roof, (i % 3 - 1) * 0.07))
+			return
+		end
+		Kit.house(d, s.face(x, z, tx, tz), { w = w, d = 14, floors = if i % 3 == 1 then 2 else 1, wall = if i % 4 == 0 then rgb(226, 200, 158) else cream, roof = Kit.shade(roof, (i % 3 - 1) * 0.07), trim = rgb(222, 208, 180), cloth = roof })
+	end
+	local n = 0
+	for i = 0, 5 do
+		local z = gateZ + 40 + i * 36
+		if z < -150 then
+			for side = -1, 1, 2 do
+				n += 1
+				home(side * 47, z, 0, z, n, i % 3 == 0)
+				if i % 2 == 0 then
+					n += 1
+					home(side * 92, z + 14, side * 60, z + 14, n, false)
+				end
+			end
+		end
+	end
+	for i, p in ipairs({ { -78, -112 }, { 78, -112 }, { -72, -66 }, { 72, -66 }, { -98, -20 }, { 98, -20 } }) do -- em volta da praça
+		home(p[1], p[2], 0, -103, i + n, i == 3 or i == 4)
+	end
+	-- feira: lámen, frutas, barris e caixotes na beira da avenida
+	for i, p in ipairs({ { -22, -196, 0 }, { 23, -232, 1 }, { -22, -304, 1 } }) do
+		Village.ramen(d, s.face(p[1], p[2], 0, p[2]), if p[3] == 0 then red else green, function(board)
+			SeaProps.sign(board, if i == 1 then "LÁMEN DA HANAE" elseif i == 2 then "CASA DO CALDO" else "TIGELA CHEIA", rgb(120, 40, 34), 2, 120)
+		end)
+		s.reserve(p[1], p[2], 10)
+	end
+	for i, p in ipairs({ { 21, -178 }, { -21, -250 }, { 21, -286 }, { -21, -340 }, { 21, -340 } }) do
+		Kit.stall(d, s.face(p[1], p[2], 0, p[2]), if i % 2 == 0 then green else red)
+		s.reserve(p[1], p[2], 9)
+		local side = if p[1] < 0 then -1 else 1
+		for k = 0, 2 do
+			Props.barrel(d, CF(s.at(p[1] + side * (3 + k % 2 * 3), p[2] + 9 + k * 1.6)), 0.9 + k * 0.1)
+			Props.crate(d, CF(s.at(p[1] + side * (2 + k * 2.6), p[2] - 9)) * CFrame.Angles(0, k * 0.6, 0), 1.1)
+		end
+	end
+	for i = 0, 3 do
+		local z = -170 - i * 54
+		Props.lanternString(d, s.at(-13, z), s.at(13, z), 15, { rgb(255, 170, 96), rgb(255, 206, 140) })
+		for side = -1, 1, 2 do
+			Kit.banner(d, s.face(side * 12, z - 26, side * 12, z - 80), if (i + side) % 2 == 0 then red else green, cream)
+		end
+	end
+	Props.well(d, s.face(-46, -146, 0, -103), rgb(104, 74, 54))
+	s.reserve(-46, -146, 7)
+	Props.noticeBoard(d, s.face(40, -146, 0, -120), red)
+	s.reserve(40, -146, 6)
+	for i, p in ipairs({ { -126, -170 } }) do
+		Props.garden(d, s.face(p[1], p[2], 0, p[2]))
+		s.reserve(p[1], p[2], 12)
+	end
+	-- torre do conselho, com campo de treino do lado
+	Village.council(d, s.face(0, 62, 0, -100), rgb(186, 74, 54), rgb(150, 50, 42))
+	s.reserve(0, 62, 34)
+	for i = 0, 2 do
+		Kit.dummy(d, s.face(-56 + i * 9, 26, -56 + i * 9, -40))
+		Props.target(d, s.face(52 + i * 9, 28, 52 + i * 9, -40))
+	end
+	s.reserve(-48, 26, 16)
+	s.reserve(60, 28, 16)
+	-- paredão: rostos (o GuardiansClient põe a malha; aqui fica o corpo que segura quem encosta) e cachoeiras
+	local c = isle.Center
+	for i, face in ipairs(SeaConfig.Faces) do
+		local solid = Kit.block(d, "StoneFace", V(17, 30, 14) * face.Scale, CF(c.X + face.X, WATER + face.Y, c.Z + cliff.Z + 2), stone, M.Rock)
+		solid.Transparency = 1
+		solid.CastShadow = false
+		solid:SetAttribute("Face", i)
+		Kit.stoneLantern(d, s.at(face.X, cliff.Z - 26), rgb(255, 196, 120), stone)
+		s.reserve(face.X, cliff.Z - 14, 24)
+	end
+	for side = -1, 1, 2 do
+		local x = side * 138
+		local top = s.at(x, cliff.Z + 25)
+		Kit.pond(d, s.at(x, cliff.Z - 28), 17, V(0, 0, -1), 34, true)
+		Village.falls(d, V(top.X, top.Y - 0.5, c.Z + cliff.Z - 6), s.at(x, cliff.Z - 18), V(0, 0, -1), 15)
+		s.reserve(x, cliff.Z - 26, 26)
+		for k = -1, 1, 2 do
+			Village.vines(d, V(c.X + x + k * 21, WATER + 96, c.Z + cliff.Z - 5), V(0, 0, -1), 18, 38, rgb(78, 134, 62))
+		end
+	end
+	for i, x in ipairs({ -54, 0, 54 }) do
+		Village.vines(d, V(c.X + x, WATER + 101, c.Z + cliff.Z - 5), V(0, 0, -1), 13, 30 + i % 2 * 12, rgb(78, 134, 62))
+	end
+	-- mirante no alto e trilha que sobe por trás do paredão
+	local topZ = cliff.Z + 44
+	Village.lookout(d, s.face(0, topZ - 12, 0, -100), 96, red)
+	Kit.torii(d, s.face(0, topZ + 26, 0, topZ - 60), rgb(178, 66, 50))
+	s.reserve(0, topZ, 54)
+	path({ v2(-44, -90), v2(-150, -84), v2(-214, 30), v2(-236, 160), v2(-196, 300), v2(-96, 356), v2(-20, 300), v2(0, topZ + 30) }, 7)
+	-- clareira sagrada da raposa: árvores gigantes em roda, pedras quebradas, torii e chão queimado
+	local bx, bz = 235 * K, 30 * K
+	path({ v2(44, -90), v2(150, -76), v2(bx - 104, bz - 40), v2(bx - 62, bz - 22) }, 8)
+	Kit.torii(d, s.face(bx - 92, bz - 34, bx, bz), rgb(150, 52, 44))
+	s.reserve(bx, bz, 78)
+	Kit.ghost(Kit.disc(d, "BurntGround", 0.24, 104, CF(s.at(bx, bz) - V(0, 0.05, 0)), Kit.shade(dirt, -0.3), M.Ground))
+	Kit.ghost(Kit.disc(d, "BurntGround", 0.3, 62, CF(s.at(bx, bz) - V(0, 0.05, 0)), Kit.shade(dirt, -0.5), M.Ground))
+	for i = 0, 17 do -- beirada da cratera
+		local a = i / 18 * math.pi * 2
+		Kit.ghost(Kit.blob(d, "CraterRim", V(15, 3 + i % 3, 8), s.face(bx + math.cos(a) * 55, bz + math.sin(a) * 55, bx, bz) * CF(0, -0.6, 0), Kit.shade(dirt, -0.2 + i % 3 * 0.06), M.Ground))
+	end
+	for i = 0, 8 do
+		local a = math.rad(196 + 24) + i / 9 * math.rad(312) -- abertura virada para a aldeia
+		Village.giantTree(d, s.at(bx + math.cos(a) * 94, bz + math.sin(a) * 94), 0.86 + i % 3 * 0.08, Kit.shade(rgb(84, 140, 66), i % 3 * 0.05 - 0.05))
+		s.reserve(bx + math.cos(a) * 94, bz + math.sin(a) * 94, 17)
+		if i % 2 == 0 then
+			local b = a + 0.17
+			Village.brokenStone(d, s.face(bx + math.cos(b) * 72, bz + math.sin(b) * 72, bx, bz), 1.1 + i % 3 * 0.2)
+		end
+	end
+	for side = -1, 1, 2 do
+		Wonders.foxGuardian(d, s.face(bx - 74, bz - 27 + side * 17, bx - 160, bz - 60 + side * 17), 1.5, rgb(255, 150, 70))
+		Kit.brazier(d, s.at(bx - 58, bz - 20 + side * 26))
+	end
+	Kit.motes(d, s.at(bx, bz) + V(0, 14, 0), V(110, 20, 110), rgb(255, 160, 80), 14, 1.5)
+	-- acampamentos dos ninjas errantes
+	for _, camp in ipairs(isle.Camps) do
+		if camp.Enemy == "NinjaErrante" then
+			Props.camp(d, s.face(camp.X, camp.Z, 0, camp.Z), rgb(74, 92, 78))
+		end
+	end
+	-- folhas caindo na avenida, na praça e na clareira
+	Village.fallingLeaves(d, s.at(0, -103) + V(0, 44, 0), V(130, 2, 110), rgb(126, 176, 74), 9)
+	Village.fallingLeaves(d, s.at(0, -270) + V(0, 40, 0), V(110, 2, 170), rgb(150, 184, 82), 8)
+	Village.fallingLeaves(d, s.at(bx, bz) + V(0, 48, 0), V(150, 2, 150), rgb(214, 128, 58), 9)
+	-- mata fechada em volta
+	s.scatter(88, 8, 0.36, 0.93, function(p)
+		Village.leafTree(d, p, rng:NextNumber(1.05, 1.75), Kit.shade(leaf, rng:NextNumber(-0.16, 0.12)))
+	end)
+	s.scatter(5, 7, 0.4, 0.88, function(p)
+		Kit.bamboo(d, p)
+	end)
+	s.scatter(32, 3, 0.2, 0.92, function(p)
+		Kit.bush(d, p, rng:NextNumber(1, 1.7), Kit.shade(leaf, rng:NextNumber(-0.1, 0.1)), if rng:NextNumber() < 0.3 then rgb(236, 212, 150) else nil)
+	end)
+	s.scatter(15, 3, 0.25, 0.92, function(p)
+		Props.fern(d, p, rng:NextNumber(1.1, 1.8), rgb(74, 134, 62))
+	end)
+	s.scatter(40, 2, 0.1, 0.9, function(p)
+		Wonders.tallGrass(d, p, rng:NextNumber(0.9, 1.4), rgb(112, 170, 78))
+	end)
+	s.scatter(16, 5, 0.4, 0.94, function(p)
+		Kit.boulder(d, p, rng:NextNumber(1, 2.4), rgb(124, 114, 108), rgb(104, 136, 74))
+	end)
 end
 
 STYLE.Magma = function(s: Site)

@@ -67,7 +67,8 @@ local function v2(x, y)
 	return setmetatable({ X = x or 0, Y = y or 0 }, V2)
 end
 V2.__index = function(v, k)
-	return if k == "Magnitude" then math.sqrt(v.X * v.X + v.Y * v.Y) else nil
+	local m = math.sqrt(v.X * v.X + v.Y * v.Y)
+	return if k == "Magnitude" then m elseif k == "Unit" then v2(v.X / m, v.Y / m) else nil
 end
 V2.__add = function(a, b)
 	return v2(a.X + b.X, a.Y + b.Y)
@@ -382,6 +383,17 @@ Inst.__newindex = function(t, k, v)
 	if k == "Parent" then
 		local old = t._props.Parent
 		if old then
+			local a = old
+			while a do -- DescendantRemoving: avisa os ancestrais antes de sair
+				local dr = rawget(a._props, "DescendantRemoving")
+				if dr and dr.Fire then
+					dr:Fire(t)
+					for _, d in ipairs(t:GetDescendants()) do
+						dr:Fire(d)
+					end
+				end
+				a = a._props.Parent
+			end
 			for i, c in ipairs(old._children) do
 				if c == t then
 					table.remove(old._children, i)

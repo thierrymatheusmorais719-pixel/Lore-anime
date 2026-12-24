@@ -1,0 +1,196 @@
+--!strict
+-- FoliageClient (LocalScript) — StarterPlayer > StarterPlayerScripts > World > FoliageClient
+-- 1) veste as árvores, moitas e cipós com folhas (Foliage) conforme elas chegam; 2) põe os rostos no paredão da Aldeia;
+-- 3) vento: capim, folhas de bambu, copas, cipós e bandeiras balançam, só em volta da câmera.
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local Modules = ReplicatedStorage:WaitForChild("Modules")
+local Foliage = require(Modules:WaitForChild("Foliage"))
+local Graphics = require(Modules:WaitForChild("Graphics"))
+local SeaConfig = require(Modules:WaitForChild("SeaConfig"))
+
+local PER_FRAME = 6 -- árvores vestidas por quadro
+local CELL, REACH = 48, 120 -- vento: quadras em volta da câmera
+local MAX_MOVED = 420
+local STEP = 1 / 30
+
+local TREES: { [string]: boolean } = { Tree = true, CherryTree = true, AncientTree = true, GiantTree = true, GreatSakura = true, Treehouse = true }
+local SINGLE: { [string]: boolean } = { Bush = true, Vine = true }
+-- quanto cada coisa balança (radianos) e onde ela está presa: 1 = embaixo, -1 = em cima
+local SWAY: { [string]: { amount: number, root: number } } = {
+	TallGrass = { amount = 0.16, root = 1 }, GrassBlade = { amount = 0.16, root = 1 }, FernLeaf = { amount = 0.07, root = 1 }, BambooLeaf = { amount = 0.12, root = 1 },
+	LeafMesh = { amount = 0.022, root = 1 }, Cortina = { amount = 0.05, root = -1 }, RamenCloth = { amount = 0.16, root = -1 }, CouncilBanner = { amount = 0.06, root = -1 },
+}
+local FLAGS: { [string]: boolean } = { Banner = true, BannerTrim = true, BannerCrest = true } -- nas ilhas antigas quem mexe é o SceneryLife
+
+type Blade = { part: BasePart, rest: CFrame, pivot: CFrame, amount: number, phase: number, flag: boolean }
+local cells: { [string]: { [BasePart]: Blade } } = {}
+local where: { [BasePart]: string } = {}
+local rests: { [BasePart]: CFrame } = setmetatable({}, { __mode = "k" }) :: any -- posição parada: quem sai e volta não fica torto
+local queue: { Instance } = {}
+local waiting: { [Instance]: boolean } = {}
+local dressed: { [Instance]: boolean } = setmetatable({}, { __mode = "k" }) :: any
+
+local function plant(p: BasePart, style: { amount: number, root: number }?, flag: boolean)
+	if where[p] then
+		return
+	end
+	local rest = rests[p] or p.CFrame
+	rests[p] = rest
+	local key = math.floor(rest.Position.X / CELL) .. "," .. math.floor(rest.Position.Z / CELL)
+	local cell = cells[key]
+	if not cell then
+		cell = {}
+		cells[key] = cell
+	end
+	local pivot = if flag then CFrame.new(-2, 0, 0) else CFrame.new(0, -(style :: any).root * p.Size.Y / 2, 0)
+	cell[p] = { part = p, rest = rest, pivot = pivot, amount = if flag then 0.22 else (style :: any).amount, phase = p.Position.X * 0.21 + p.Position.Z * 0.17, flag = flag }
+	where[p] = key
+end
+
+local function forget(p: Instance)
+	local key = where[p :: any]
+	if key then
+		cells[key][p :: any] = nil
+		where[p :: any] = nil
+	end
+end
+
+local function arrived(inst: Instance, sea: boolean)
+	if inst:IsA("Model") then
+		if TREES[inst.Name] and not dressed[inst] and not waiting[inst] then
+			waiting[inst] = true
+			table.insert(queue, inst)
+		end
+	elseif inst:IsA("BasePart") then
+		if SINGLE[inst.Name] and not dressed[inst] and not waiting[inst] then
+			waiting[inst] = true
+			table.insert(queue, inst)
+		elseif SWAY[inst.Name] then
+			plant(inst, SWAY[inst.Name], false)
+		elseif sea and FLAGS[inst.Name] then
+			plant(inst, nil, true)
+		end
+	end
+end
+
+local function watch(root: Instance)
+	local sea = root.Name == "Sea"
+	root.DescendantAdded:Connect(function(d)
+		arrived(d, sea)
+	end)
+	root.DescendantRemoving:Connect(forget)
+	for i, d in ipairs(root:GetDescendants()) do
+		arrived(d, sea)
+		if i % 4000 == 0 then
+			task.wait()
+		end
+	end
+end
+for _, name in ipairs({ "Islands", "Sea" }) do
+	task.spawn(function()
+		local root = workspace:WaitForChild(name, 120)
+		if root then
+			watch(root)
+		end
+	end)
+end
+
+-- vestir: poucas por quadro; árvore que chegou pela metade (streaming) espera o resto
+task.spawn(function()
+	if not Foliage.load() then
+		return
+	end
+	while true do
+		for _ = 1, PER_FRAME do
+			local inst = table.remove(queue)
+			if not inst then
+				break
+			end
+			waiting[inst] = nil
+			if inst.Parent and not dressed[inst] then
+				if inst:IsA("BasePart") then
+					dressed[inst] = true
+					local mesh = if inst.Name == "Bush" then Foliage.dressBush(inst) else Foliage.dressVine(inst)
+					if mesh then
+						local vine = inst.Name == "Vine"
+						mesh.Name = if vine then "Cortina" else "LeafMesh"
+						plant(mesh, if vine then SWAY.Cortina else SWAY.LeafMesh, false)
+					end
+				elseif #inst:GetChildren() < 4 then
+					task.delay(2, arrived, inst, false)
+				else
+					dressed[inst] = true
+					for _, mesh in ipairs(Foliage.dress(inst)) do
+						plant(mesh, SWAY.LeafMesh, false)
+					end
+				end
+			end
+		end
+		task.wait()
+	end
+end)
+
+-- rostos do paredão: só para quem está perto o bastante para ver
+task.spawn(function()
+	local isle = SeaConfig.get("Folhas")
+	local shown: Folder? = nil
+	while isle do
+		local camera = workspace.CurrentCamera
+		local d = if camera then (camera.CFrame.Position - isle.Center).Magnitude else 1e6
+		if not shown and d < 1700 then
+			local folder = Instance.new("Folder")
+			folder.Name = "StoneFaces"
+			Foliage.faces(folder)
+			folder.Parent = workspace
+			shown = folder
+		elseif shown and d > 2000 then
+			shown:Destroy()
+			shown = nil
+		end
+		task.wait(1)
+	end
+end)
+
+-- vento
+local clock, waited = 0, 0
+RunService.Heartbeat:Connect(function(dt: number)
+	clock += dt
+	waited += dt
+	if waited < STEP then
+		return
+	end
+	waited %= STEP
+	local camera = workspace.CurrentCamera
+	if not camera then
+		return
+	end
+	local eye = camera.CFrame.Position
+	local reach = REACH * math.min(1, Graphics.Current.Range)
+	local limit = MAX_MOVED * math.min(1, Graphics.Current.Range)
+	local gust = 0.75 + 0.45 * math.sin(clock * 0.37) * math.sin(clock * 0.19 + 1) -- rajadas
+	local parts: { BasePart }, frames: { CFrame } = {}, {}
+	local x0, z0, n = math.floor(eye.X / CELL), math.floor(eye.Z / CELL), math.ceil(reach / CELL)
+	for ring = 0, n do -- de perto para longe: se passar do limite, quem fica parado é o de longe
+		for i = -ring, ring do
+			for k = -ring, ring do
+				if math.max(math.abs(i), math.abs(k)) == ring and #parts < limit then
+					local cell = cells[(x0 + i) .. "," .. (z0 + k)]
+					if cell then
+						for p, blade in pairs(cell) do
+							local s = math.sin(clock * 1.7 + blade.phase) * 0.7 + math.sin(clock * 4.1 + blade.phase * 1.7) * 0.3
+							local a = blade.amount * gust * (s + (if blade.flag then 0 else 0.4))
+							local turn = if blade.flag then CFrame.Angles(0, a, 0) else CFrame.Angles(a, 0, a * 0.6)
+							table.insert(parts, p)
+							table.insert(frames, blade.rest * blade.pivot * turn * blade.pivot:Inverse())
+						end
+					end
+				end
+			end
+		end
+	end
+	if #parts > 0 then
+		workspace:BulkMoveTo(parts, frames, Enum.BulkMoveMode.FireCFrameChanged)
+	end
+end)

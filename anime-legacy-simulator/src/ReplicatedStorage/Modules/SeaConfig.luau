@@ -15,7 +15,7 @@ export type Isle = {
 	Name: string,
 	Center: Vector3,
 	Radius: number,
-	Style: string, -- Praia, Selva, Arena, Dunas, Neve, Forte, Ceu ou Magma
+	Style: string, -- Praia, Selva, Arena, Dunas, Neve, Forte, Ceu, Magma ou Folhas
 	Seed: number,
 	Hill: number, -- altura dos morros
 	Dock: number, -- lado do cais, em graus (0 = +X, 90 = +Z)
@@ -24,6 +24,7 @@ export type Isle = {
 	Camps: { Camp },
 	Peak: { X: number, Z: number, R: number, H: number, Crater: number }?, -- montanha ou vulcão
 	Float: { Y: number, R: number }?, -- ilha flutuante acima da ilha de baixo
+	Cliff: { X: number, Z: number, W: number, D: number, H: number }?, -- paredão de pedra: a frente fica em Z e olha para -Z; D = fundo do platô
 }
 
 SeaConfig.Name = "Mar 1"
@@ -63,7 +64,18 @@ SeaConfig.Isles = {
 	{ Id = "Caldeira", Name = "Caldeira Rubra", Center = Vector3.new(3900, 0, 300), Radius = 400, Style = "Magma", Seed = 59, Hill = 18, Dock = 176, KiMultiplier = 1.5,
 		Pads = { { X = -190, Z = -120, R = 34, Y = 11 } }, Peak = { X = 80, Z = -20, R = 260, H = 190, Crater = 46 },
 		Camps = { { Enemy = "ForjadorMagma", X = -90, Z = 230, R = 38, Count = 6 }, { Enemy = "ForjadorMagma", X = -60, Z = -270, R = 38, Count = 6 } } },
+	{ Id = "Folhas", Name = "Aldeia das Mil Folhas", Center = Vector3.new(1500, 0, 3750), Radius = 430, Style = "Folhas", Seed = 67, Hill = 26, Dock = -90, KiMultiplier = 1.28,
+		Pads = { { X = 0, Z = -110, R = 215, Y = 12 }, { X = 235, Z = 30, R = 100, Y = 12 }, { X = -92, Z = 76, R = 32, Y = 12 }, { X = 92, Z = 76, R = 32, Y = 12 } }, Cliff = { X = 0, Z = 95, W = 215, D = 62, H = 104 },
+		Camps = { { Enemy = "NinjaErrante", X = -235, Z = -30, R = 38, Count = 6 }, { Enemy = "NinjaErrante", X = 215, Z = -160, R = 38, Count = 6 }, { Enemy = "BossRaposa", X = 235, Z = 30, R = 0, Count = 1 } } },
 } :: { Isle }
+
+-- rostos esculpidos no paredão da Aldeia (malhas de SeaMeshes/Guardioes; X em studs a partir do centro da ilha, Y acima da água)
+SeaConfig.Faces = {
+	{ Piece = "Rosto1", X = -81, Y = 74, Scale = 1.95 },
+	{ Piece = "Rosto2", X = -27, Y = 76, Scale = 1.95 },
+	{ Piece = "Rosto3", X = 27, Y = 76, Scale = 1.95 },
+	{ Piece = "Rosto4", X = 81, Y = 74, Scale = 1.95 },
+}
 
 -- cais das ilhas principais: elas são altas, então o caminho sai por uma ponte e desce uma rampa.
 -- Dock = lado em graus, escolhido onde não há pedra nem casa no caminho (o teste sim_sea.luau confere).
@@ -93,6 +105,10 @@ for _, isle in ipairs(SeaConfig.Isles) do
 	end
 	if float then
 		float.R *= k
+	end
+	local cliff = isle.Cliff
+	if cliff then
+		cliff.X, cliff.Z, cliff.W, cliff.D = cliff.X * k, cliff.Z * k, cliff.W * k, cliff.D * k
 	end
 	byId[isle.Id] = isle
 end

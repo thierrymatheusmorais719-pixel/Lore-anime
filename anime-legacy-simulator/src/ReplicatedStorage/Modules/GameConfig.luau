@@ -89,6 +89,7 @@ export type Enemy = {
 	WalkSpeed: number,
 	Scale: number, -- tamanho do modelo gerado quando não há template
 	Reach: number?, -- do centro até a borda do corpo, em studs (sem isto vale 2 x Scale)
+	ShareByDamage: boolean?, -- true: cada jogador ganha a parte da recompensa igual à parte do dano que deu
 	BodyColor: Color3,
 }
 
@@ -477,6 +478,37 @@ GameConfig.Enemies = {
 		BodyColor = Color3.fromRGB(200, 160, 100),
 	},
 	{
+		Id = "NinjaErrante",
+		Name = "Ninja Errante",
+		IslandId = "Folhas",
+		MaxHealth = 90_000,
+		YenReward = 11_500,
+		KiReward = 900,
+		RecommendedKi = 55_000,
+		RespawnTime = 10,
+		IsBoss = false,
+		WalkSpeed = 15,
+		Scale = 1.1,
+		BodyColor = Color3.fromRGB(70, 90, 80),
+	},
+	-- boss com corpo e cérebro próprios (golpes em FoxConfig); a recompensa é dividida pelo dano de cada um
+	{
+		Id = "BossRaposa",
+		Name = "ENKO, A RAPOSA DAS NOVE CHAMAS",
+		IslandId = "Folhas",
+		MaxHealth = 9_000_000,
+		YenReward = 2_400_000,
+		KiReward = 130_000,
+		RecommendedKi = 2_200_000,
+		RespawnTime = 180,
+		IsBoss = true,
+		WalkSpeed = 0,
+		Scale = 9,
+		Reach = 22,
+		ShareByDamage = true,
+		BodyColor = Color3.fromRGB(232, 104, 26),
+	},
+	{
 		Id = "GuerreiroGlacial",
 		Name = "Guerreiro Glacial",
 		IslandId = "Pico",
@@ -714,6 +746,18 @@ GameConfig.EnemySkins = {
 			Hair = 11203098913, -- Spiky Anime Black Hair
 			Hat = 1098283, -- Navy Captain Hat (Roblox)
 			Back = 7550747484, -- Red Royal Cape
+		},
+	},
+	NinjaErrante = {
+		SkinColor = Color3.fromRGB(234, 184, 146),
+		IdleAnimation = 656117400,
+		WalkAnimation = 656118852, -- Ninja_Run
+		Items = {
+			Head = 96378158776724, -- Serious Anime Face Glowing Orange Eye
+			Shirt = 5981949759,
+			Pants = 5839114155,
+			Hair = 14282300628, -- Super Spikey Anime Hair (black)
+			Back = 10076288934,
 		},
 	},
 	SentinelaCeleste = {
