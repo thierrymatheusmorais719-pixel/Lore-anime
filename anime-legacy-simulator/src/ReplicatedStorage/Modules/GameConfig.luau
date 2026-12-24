@@ -25,6 +25,7 @@ export type Power = {
 	SkillCooldown: number, -- segundos (o servidor aplica)
 	SkillDamageMultiplier: number, -- dano da Skill = dano do golpe x este valor
 	SkillRadius: number, -- raio da área (studs)
+	SkillWindup: number?, -- segundos parado antes de a Skill sair (sem isto sai na hora)
 	SecondaryColor: Color3, -- segunda cor dos efeitos (núcleo do raio, faíscas)
 	UltimateName: string, -- golpe final (tecla R): raio na direção em que o jogador olha
 	UltimateCooldown: number, -- segundos
@@ -313,6 +314,7 @@ GameConfig.Powers = {
 		SkillCooldown = 5,
 		SkillDamageMultiplier = 16,
 		SkillRadius = 30,
+		SkillWindup = 1.05, -- sinais de mão e sopro antes do fogo cair
 		SecondaryColor = Color3.fromRGB(255, 120, 40),
 		UltimateName = "Lâmina do Sussanô",
 		UltimateCooldown = 22,
@@ -327,9 +329,9 @@ GameConfig.Powers = {
 				DamageMultiplier = 13, Radius = 48, Range = 0, Speed = 1.05, Charge = 1.25, Sign = "Selo", Push = 9, Duration = 40, TickInterval = 0.55 },
 			-- artes: teclas 1 a 7 (barra pequena no pé da tela)
 			{ Id = "Muralha", Name = "Katon: Gouka Mekyaku", Label = "Mekyaku", Key = Enum.KeyCode.One, Kind = "Wall", Color = Color3.fromRGB(240, 92, 24), Cooldown = 12,
-				DamageMultiplier = 18, Radius = 26, Range = 95, Speed = 42, Charge = 0.7, Push = 14, Duration = 0, TickInterval = 0 },
+				DamageMultiplier = 18, Radius = 26, Range = 95, Speed = 42, Charge = 1.05, Push = 14, Duration = 0, TickInterval = 0 },
 			{ Id = "Mare", Name = "Katon: Gouka Meshitsu", Label = "Meshitsu", Key = Enum.KeyCode.Two, Kind = "Wave", Color = Color3.fromRGB(214, 52, 20), Cooldown = 18,
-				DamageMultiplier = 20, Radius = 70, Range = 140, Speed = 75, Charge = 0.9, Push = 8, Duration = 3, TickInterval = 0.5 },
+				DamageMultiplier = 20, Radius = 70, Range = 140, Speed = 75, Charge = 1.15, Push = 8, Duration = 3, TickInterval = 0.5 },
 			{ Id = "Queda", Name = "Tengai Shinsen: Gêmeos", Label = "Gêmeos", Key = Enum.KeyCode.Three, Kind = "Twin", Color = Color3.fromRGB(168, 70, 40), Cooldown = 45,
 				DamageMultiplier = 40, Radius = 56, Range = 95, Speed = 2, Charge = 1.2, Sign = "Selo", Push = 30, Duration = 0, TickInterval = 1.5 },
 			{ Id = "Espelho", Name = "Utchira Gaeshi", Label = "Gaeshi", Key = Enum.KeyCode.Four, Kind = "Counter", Color = Color3.fromRGB(70, 150, 240), Cooldown = 14,

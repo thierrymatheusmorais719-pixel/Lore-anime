@@ -9,6 +9,7 @@ local RunService = game:GetService("RunService")
 local GameConfig = require(script.Parent:WaitForChild("GameConfig"))
 local VfxArtes = require(script.Parent:WaitForChild("VfxArtes"))
 local OlhoEterno = require(script.Parent:WaitForChild("OlhoEterno"))
+local VfxGuerra = require(script.Parent:WaitForChild("VfxGuerra"))
 local VfxExplosao = require(script.Parent:WaitForChild("VfxExplosao"))
 local VfxZenite = require(script.Parent:WaitForChild("VfxZenite"))
 local Colosso = require(script.Parent:WaitForChild("Colosso"))
@@ -104,6 +105,37 @@ local mirrors: { [any]: () -> () } = {}
 -- os sinais que invocam o meteoro: segundo e forma das mãos (cabem em Technique.Signs)
 local SEALS: { { any } } = { { 0.26, "Cobra" }, { 0.44, "Carneiro" }, { 0.61, "Cavalo" }, { 0.77, "Passaro" }, { 0.93, "Cobra" }, { 1.08, "Cavalo" }, { 1.22, "Carneiro" }, { 1.42, "Palmas" } }
 
+-- os sinais do Katon, mais curtos
+local FIRE_SEALS: { { any } } = { { 0.13, "Cobra" }, { 0.27, "Carneiro" }, { 0.4, "Passaro" }, { 0.54, "Cavalo" }, { 0.68, "Selo" } }
+local FIRE_SIGNS = 0.78
+-- sinais de mão e fogo pela boca: serve para as três artes de fogo. `last` = quanto dura o sopro
+local function katon(who: any, mine: boolean, pos: Vector3, dir: Vector3, charge: number, last: number, length: number, tilt: number, color: Color3)
+	local model = stage.hero(who)
+	HeroMoves.play(model, function(t)
+		return HeroPose.katon(t, FIRE_SEALS, FIRE_SIGNS, charge, charge + last)
+	end, charge + last + 0.35, true)
+	HandSign.sequence(model, FIRE_SEALS, FIRE_SIGNS + 0.03, color, function(n)
+		noise(pos, if n == #FIRE_SEALS then "SinalFim" else "SinalMao", 0.8, 1 + (n * 5 % 4) * 0.04)
+	end)
+	if mine then
+		stage.face(dir)
+		stage.rest(charge)
+	end
+	task.delay(FIRE_SIGNS, noise, pos, "Dash", 0.45, 0.55) -- o ar entrando
+	task.delay(charge, function()
+		noise(pos, "Fogo", 1, 0.85)
+		VfxArtes.breath(function()
+			local head = model and model:FindFirstChild("Head")
+			local root = rootOf(who)
+			if head and head:IsA("BasePart") and root then
+				local mouth = head.CFrame * V(0, -head.Size.Y * 0.2, -head.Size.Z * 0.56)
+				return CFrame.lookAt(mouth, mouth + root.CFrame.LookVector) * CFrame.Angles(math.rad(tilt), 0, 0)
+			end
+			return nil
+		end, length, last)
+	end)
+end
+
 -- começo e duração vêm do servidor: quem recebe o aviso atrasado entra no meio da cena e a batida cai junto com o dano
 function PLAY.Estrela(who, mine, tech, pos, extra, started, time)
 	local start = if type(started) == "number" then started else workspace:GetServerTimeNow()
@@ -148,9 +180,26 @@ function PLAY.Estrela(who, mine, tech, pos, extra, started, time)
 	end
 end
 
-function PLAY.Muralha(who, _mine, tech, pos, extra)
+-- Katon: Mar de Fogo (E): o sopro bate no chão na frente e o fogo se abre em volta
+function ArtesClient.skill(who: any, mine: boolean, power: GameConfig.Power, pos: Vector3)
+	local windup = power.SkillWindup or 0
+	local root = rootOf(who)
+	local dir = flat(if root then root.CFrame.LookVector else V(0, 0, -1))
+	katon(who, mine, pos, dir, windup - 0.1, 0.8, 15, -24, power.SecondaryColor or power.AuraColor)
+	task.delay(windup, function()
+		VfxGuerra.skill(pos, power.SkillRadius)
+		noise(pos, "Blast", 0.7, 0.8)
+		rumble(pos, 1.2, 0.4, 100)
+		if mine then
+			stage.punch(6, 0.35)
+			stage.notify(power.SkillName .. "!", power.AuraColor)
+		end
+	end)
+end
+
+function PLAY.Muralha(who, mine, tech, pos, extra)
 	local dir = flat(extra)
-	pose(who, "Muralha", tech.Charge, tech.Charge, tech.Charge + 0.75, true)
+	katon(who, mine, pos, dir, tech.Charge, 0.95, 26, -2, tech.Color)
 	VfxArtes.wall(pos, dir, tech.Radius, tech.Range, tech.Speed, tech.Charge)
 	noise(pos, "Train", 0.5, 0.55)
 	task.delay(tech.Charge, function()
@@ -164,7 +213,7 @@ end
 
 function PLAY.Mare(who, mine, tech, pos, extra)
 	local dir = flat(extra)
-	pose(who, "Mare", tech.Charge, tech.Charge, tech.Charge + 0.9, true)
+	katon(who, mine, pos, dir, tech.Charge, 1.2, 30, -4, tech.Color)
 	VfxArtes.tide(pos, dir, tech.Radius, tech.Range, tech.Speed, tech.Charge, tech.Duration)
 	noise(pos, "Awaken", 0.5, 0.5)
 	task.delay(tech.Charge, function()
@@ -293,11 +342,11 @@ function PLAY.Dreno(who, _mine, tech, pos, _extra)
 end
 
 function PLAY.OlhoEterno(_who, mine, tech, pos, _extra)
-	task.delay(0.56, noise, pos, "OlhoAtiva", 0.95, 1) -- o corte do som cai no instante em que o desenho do olho se abre
+	task.delay(OlhoEterno.Snap - 0.19, noise, pos, "OlhoAtiva", 0.95, 1) -- o corte do som cai no instante em que o desenho do olho se abre
 	VfxArtes.eyeOpen(pos)
 	if mine then
 		task.spawn(OlhoEterno.scene, tech.Name)
-		task.delay(0.75, function()
+		task.delay(OlhoEterno.Snap, function()
 			stage.flash(tech.Color, 0.35)
 			stage.punch(-8, 0.5)
 			stage.shake(0.8, 0.25)

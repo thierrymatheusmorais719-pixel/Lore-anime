@@ -26,6 +26,14 @@ end
 
 ColossoPoses.Idle = both({ Torso = V(-3, 0, 0), Head = V(2, 0, 0), RUpper = V(14, 0, 16), RFore = V(34, 0, 0), RSword = V(-62, -14, 0), RWing = Vector3.zero, RFoot = Vector3.zero, Hips = Vector3.zero })
 
+-- PARADO: um pé à frente, a espada direita apoiada no ombro e a esquerda com a ponta para o chão
+ColossoPoses.Calm = { Torso = V(2, 14, 0), Head = V(-2, -12, 0), Hips = V(0.06, -0.3, 0.05), RUpper = V(44, -6, 20), RFore = V(108, 0, 0), RSword = V(-16, 6, 0), LUpper = V(6, 0, -24), LFore = V(26, 0, 0), LSword = V(-102, 0, 0),
+	RWing = V(0, 6, 4), LWing = V(0, -6, -4), RFoot = V(0.24, 0, 0.5), LFoot = V(-0.16, 0, -0.4) } :: Pose
+-- ANDANDO: peito aberto, espadas baixas para os lados e para trás, quase riscando o chão
+ColossoPoses.Walk = both({ Torso = V(-7, 0, 0), Head = V(6, 0, 0), RUpper = V(-10, 0, 24), RFore = V(30, 0, 0), RSword = V(-128, 0, 10), RWing = V(0, -12, 4), RFoot = Vector3.zero, Hips = Vector3.zero })
+-- CORRENDO: tronco baixo e as duas espadas esticadas para trás
+ColossoPoses.Run = both({ Torso = V(-27, 0, 0), Head = V(23, 0, 0), RUpper = V(-46, 0, 26), RFore = V(20, 0, 0), RSword = V(-134, 0, 8), RWing = V(0, -38, -6), RFoot = Vector3.zero, Hips = Vector3.zero })
+
 -- SEQUÊNCIA DE CORTES (clique): 1 direita na diagonal, 2 esquerda na volta, 3 as duas cruzando
 ColossoPoses.Combo = {
 	{ Hit = 0.55, Keys = {

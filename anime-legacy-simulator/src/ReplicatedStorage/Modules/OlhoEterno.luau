@@ -10,17 +10,21 @@ local Players = game:GetService("Players")
 local TweenService = game:GetService("TweenService")
 
 local OlhoEterno = {}
-local SIDE = 128
+local SIDE = 256
 local RED, DEEP, INK = Color3.fromRGB(226, 22, 30), Color3.fromRGB(104, 4, 12), Color3.fromRGB(10, 4, 8)
 local rgb = Color3.fromRGB
 
--- quanto há de tinta preta no ponto (x, y), de -1 a 1. `open` = false: três gotas; true: a forma aberta, com lâminas vazadas
-local function ink(x: number, y: number, open: boolean): boolean
+type Kind = "Comum" | "Gotas" | "Aberto"
+-- quanto há de tinta preta no ponto (x, y), de -1 a 1. Comum: íris normal; Gotas: três gotas; Aberto: lâminas vazadas
+local function ink(x: number, y: number, kind: Kind): boolean
+	local open = kind == "Aberto"
 	local r = math.sqrt(x * x + y * y)
-	if r > 0.93 or r < (if open then 0.13 else 0.17) then
+	if r > 0.94 or r < (if open then 0.13 elseif kind == "Comum" then 0.3 else 0.17) then
 		return true
+	elseif kind == "Comum" then
+		return false
 	end
-	if not open and math.abs(r - 0.56) < 0.018 then
+	if not open and math.abs(r - 0.56) < 0.014 then
 		return true -- o fio por onde correm as gotas
 	end
 	for k = 0, 2 do
@@ -45,12 +49,28 @@ local function ink(x: number, y: number, open: boolean): boolean
 	return false
 end
 
-local images: { [boolean]: Content } = {}
-local failed = false
-local function image(open: boolean): Content?
-	if images[open] or failed then
-		return images[open]
+-- cor da íris no ponto: fibras finas do centro para a borda, mais clara em volta da pupila e escura no fim
+local function flesh(x: number, y: number, kind: Kind): Color3
+	local r, a = math.sqrt(x * x + y * y), math.atan2(y, x)
+	local thread = 0.5 + 0.5 * math.sin(a * 46 + math.sin(a * 7) * 3 + r * 5) * math.sin(a * 19 - r * 9)
+	local light = math.clamp(1.12 - math.abs(r - 0.42) * 1.35, 0, 1) * (0.72 + 0.28 * thread)
+	if kind == "Comum" then
+		return rgb(22, 14, 16):Lerp(rgb(92, 62, 52), light)
 	end
+	return DEEP:Lerp(RED, light):Lerp(rgb(255, 96, 70), math.max(0, light - 0.82) * 1.6)
+end
+
+local images: { [string]: Content } = {}
+local painting: { [string]: boolean } = {}
+local failed = false
+local function image(kind: Kind): Content?
+	while painting[kind] do
+		task.wait()
+	end
+	if images[kind] or failed then
+		return images[kind]
+	end
+	painting[kind] = true
 	local ok = pcall(function()
 		local pixels = buffer.create(SIDE * SIDE * 4)
 		for j = 0, SIDE - 1 do
@@ -60,16 +80,20 @@ local function image(open: boolean): Content?
 					local x, y = ((i + 0.25 + (s % 2) * 0.5) / SIDE * 2 - 1) * 1.02, ((j + 0.25 + (s // 2) * 0.5) / SIDE * 2 - 1) * 1.02
 					if x * x + y * y < 1 then
 						alpha += 0.25
-						dark += if ink(x, y, open) then 0.25 else 0
+						dark += if ink(x, y, kind) then 0.25 else 0
 					end
 				end
-				local x, y = i / SIDE * 2 - 1, j / SIDE * 2 - 1
-				local c = RED:Lerp(DEEP, math.clamp((x * x + y * y) * 0.75, 0, 1)):Lerp(INK, if alpha > 0 then dark / alpha else 0)
-				local at = (j * SIDE + i) * 4
-				buffer.writeu8(pixels, at, c.R * 255 // 1)
-				buffer.writeu8(pixels, at + 1, c.G * 255 // 1)
-				buffer.writeu8(pixels, at + 2, c.B * 255 // 1)
-				buffer.writeu8(pixels, at + 3, alpha * 255 // 1)
+				if alpha > 0 then
+					local c = flesh(i / SIDE * 2 - 1, j / SIDE * 2 - 1, kind):Lerp(INK, dark / alpha)
+					local at = (j * SIDE + i) * 4
+					buffer.writeu8(pixels, at, c.R * 255 // 1)
+					buffer.writeu8(pixels, at + 1, c.G * 255 // 1)
+					buffer.writeu8(pixels, at + 2, c.B * 255 // 1)
+					buffer.writeu8(pixels, at + 3, alpha * 255 // 1)
+				end
+			end
+			if j % 24 == 23 then
+				task.wait() -- pinta aos poucos, sem travar a tela
 			end
 		end
 		local size = Vector2.new(SIDE, SIDE)
@@ -78,10 +102,17 @@ local function image(open: boolean): Content?
 			error("sem memória para a imagem")
 		end
 		img:WritePixelsBuffer(Vector2.zero, size, pixels)
-		images[open] = Content.fromObject(img)
+		images[kind] = Content.fromObject(img)
 	end)
 	failed = not ok
-	return images[open]
+	painting[kind] = false
+	return images[kind]
+end
+-- deixa as três íris prontas antes do primeiro uso
+function OlhoEterno.preload()
+	image("Aberto")
+	image("Gotas")
+	image("Comum")
 end
 
 local function round(parent: Instance)
@@ -90,18 +121,18 @@ local function round(parent: Instance)
 	c.Parent = parent
 end
 -- a íris: imagem pintada ou, se o Roblox não liberar imagens, um disco vermelho com pupila
-local function iris(parent: Instance, open: boolean): ImageLabel
+local function iris(parent: Instance, kind: Kind): ImageLabel
 	local l = Instance.new("ImageLabel")
 	l.Name = "Iris"
 	l.AnchorPoint, l.Position, l.Size = Vector2.new(0.5, 0.5), UDim2.fromScale(0.5, 0.5), UDim2.fromScale(1, 1)
 	l.BackgroundTransparency = 1
 	l.Rotation = 0
 	l.BorderSizePixel = 0
-	local content = image(open)
+	local content = image(kind)
 	if content then
 		l.ImageContent = content
 	else
-		l.BackgroundTransparency, l.BackgroundColor3 = 0, RED
+		l.BackgroundTransparency, l.BackgroundColor3 = 0, if kind == "Comum" then rgb(70, 48, 42) else RED
 		round(l)
 		local pupil = Instance.new("Frame")
 		pupil.AnchorPoint, pupil.Position, pupil.Size = Vector2.new(0.5, 0.5), UDim2.fromScale(0.5, 0.5), UDim2.fromScale(0.34, 0.34)
@@ -116,7 +147,7 @@ end
 --------------------------------------------------------------------------------
 -- NO ROSTO DO AVATAR
 --------------------------------------------------------------------------------
-type Worn = { head: BasePart, items: { Instance }, irises: { ImageLabel } }
+type Worn = { head: BasePart, items: { Instance }, irises: { ImageLabel }, since: number }
 local worn: { [Player]: Worn } = {}
 
 local function remove(player: Player)
@@ -150,7 +181,7 @@ local function wear(player: Player, head: BasePart)
 		gui.CanvasSize = Vector2.new(128, 128)
 		gui.LightInfluence, gui.Brightness = 0, 1.6
 		gui.Parent = plate
-		table.insert(irises, iris(gui, true))
+		table.insert(irises, iris(gui, "Aberto"))
 		-- o rastro vermelho que fica no ar quando a cabeça se mexe
 		local a, b = Instance.new("Attachment"), Instance.new("Attachment")
 		a.Position, b.Position = Vector3.new(0, 0.05, -0.02), Vector3.new(0, -0.05, -0.02)
@@ -168,13 +199,24 @@ local function wear(player: Player, head: BasePart)
 	light.Color, light.Range, light.Brightness, light.Shadows = rgb(255, 40, 40), 6, 1.1, false
 	light.Parent = head
 	table.insert(items, light)
-	worn[player] = { head = head, items = items, irises = irises }
+	worn[player] = { head = head, items = items, irises = irises, since = os.clock() }
 end
 
 --------------------------------------------------------------------------------
--- CENA DE ATIVAÇÃO: faixa escura com o olhar de perto; as gotas giram, se juntam e a forma aberta aparece num estalo
+-- CENA DE ATIVAÇÃO: só a íris, bem de perto. Começa como um olho normal, o vermelho toma conta, as três gotas giram cada vez
+-- mais rápido e, no estalo, viram a forma aberta
 --------------------------------------------------------------------------------
+OlhoEterno.Snap = 0.95 -- segundo em que a forma aberta aparece (o som e o tremor usam o mesmo tempo)
+local LAST = 2.05
 local playing = 0
+local function disc(parent: Instance, size: number, color: Color3, clear: number, order: number): Frame
+	local f = Instance.new("Frame")
+	f.AnchorPoint, f.Position, f.Size = Vector2.new(0.5, 0.5), UDim2.fromScale(0.5, 0.5), UDim2.fromScale(size, size)
+	f.BackgroundColor3, f.BackgroundTransparency, f.BorderSizePixel, f.ZIndex = color, clear, 0, order
+	round(f)
+	f.Parent = parent
+	return f
+end
 function OlhoEterno.scene(title: string)
 	local me = Players.LocalPlayer
 	local home = me and me:FindFirstChild("PlayerGui")
@@ -187,71 +229,79 @@ function OlhoEterno.scene(title: string)
 	if old then
 		old:Destroy()
 	end
+	local started = os.clock()
 	local gui = Instance.new("ScreenGui")
 	gui.Name = "OlhoEternoCena"
 	gui.IgnoreGuiInset, gui.ResetOnSpawn, gui.DisplayOrder = true, false, 70
-	local band = Instance.new("CanvasGroup")
-	band.AnchorPoint, band.Position, band.Size = Vector2.new(0.5, 0.5), UDim2.fromScale(0.5, 0.4), UDim2.fromScale(1, 0)
-	band.BackgroundColor3, band.BorderSizePixel = rgb(16, 8, 12), 0
-	band.Parent = gui
-	local shade = Instance.new("UIGradient")
-	shade.Color = ColorSequence.new({ ColorSequenceKeypoint.new(0, rgb(20, 6, 10)), ColorSequenceKeypoint.new(0.5, rgb(196, 150, 128)), ColorSequenceKeypoint.new(1, rgb(20, 6, 10)) })
-	shade.Rotation = 90
-	shade.Parent = band
-	band.BackgroundColor3 = Color3.new(1, 1, 1)
-	local eyes = {}
-	for side = -1, 1, 2 do
-		local white = Instance.new("Frame") -- o branco do olho, em forma de folha
-		white.Name = "Olho"
-		white.AnchorPoint, white.Position = Vector2.new(0.5, 0.5), UDim2.fromScale(0.5 + side * 0.2, 0.52)
-		white.Size = UDim2.fromScale(0.24, 0.44)
-		white.BackgroundColor3, white.BorderSizePixel, white.ClipsDescendants = rgb(238, 230, 228), 0, true
-		white.Rotation = side * 5
-		round(white)
-		white.Parent = band
-		local holder = Instance.new("Frame")
-		holder.AnchorPoint, holder.Position, holder.Size = Vector2.new(0.5, 0.5), UDim2.fromScale(0.5, 0.46), UDim2.fromScale(1.08, 1.08)
-		holder.BackgroundTransparency = 1
-		local square = Instance.new("UIAspectRatioConstraint")
-		square.Parent = holder
-		holder.Parent = white
-		local lid = Instance.new("Frame") -- pálpebra pesada: o olhar fica sério
-		lid.AnchorPoint, lid.Position, lid.Size = Vector2.new(0.5, 0), UDim2.fromScale(0.5, -0.12), UDim2.fromScale(1.3, 0.3)
-		lid.BackgroundColor3, lid.BorderSizePixel, lid.Rotation, lid.ZIndex = rgb(52, 26, 26), 0, side * 5, 4
-		lid.Parent = white
-		table.insert(eyes, { holder = holder, first = iris(holder, false), last = iris(holder, true) })
+	local dark = Instance.new("Frame") -- o jogo escurece em volta, mas continua visível
+	dark.Size, dark.BackgroundColor3, dark.BackgroundTransparency, dark.BorderSizePixel = UDim2.fromScale(1, 1), rgb(8, 0, 4), 1, 0
+	dark.Parent = gui
+	local all = Instance.new("CanvasGroup")
+	all.Size, all.BackgroundTransparency, all.GroupTransparency = UDim2.fromScale(1, 1), 1, 1
+	all.Parent = gui
+	local eye = Instance.new("Frame")
+	eye.AnchorPoint, eye.Position, eye.Size, eye.BackgroundTransparency = Vector2.new(0.5, 0.5), UDim2.fromScale(0.5, 0.45), UDim2.fromScale(0.56, 0.56), 1
+	local square = Instance.new("UIAspectRatioConstraint")
+	square.Parent = eye
+	eye.Parent = all
+	local halos = {}
+	for i = 1, 5 do -- brilho vermelho que vaza em volta da íris
+		halos[i] = disc(eye, 1.04 + i * 0.09, RED, 0.78 + i * 0.035, 1)
+	end
+	local ripple = disc(eye, 1, RED, 1, 2) -- onda que sai no estalo
+	local line = Instance.new("UIStroke")
+	line.Color, line.Thickness, line.Transparency = rgb(255, 110, 84), 5, 1
+	line.Parent = ripple
+	local plain, drops, open = iris(eye, "Comum"), iris(eye, "Gotas"), iris(eye, "Aberto")
+	plain.ZIndex, drops.ZIndex, open.ZIndex = 4, 5, 6
+	open.Visible = false
+	for i, g in ipairs({ { 0.34, 0.3, 0.13 }, { 0.64, 0.66, 0.05 } }) do -- reflexos parados: a íris gira por baixo deles
+		local shine = disc(eye, g[3], Color3.new(1, 1, 1), if i == 1 then 0.12 else 0.45, 9)
+		shine.Position = UDim2.fromScale(g[1], g[2])
 	end
 	local label = Instance.new("TextLabel")
-	label.AnchorPoint, label.Position, label.Size = Vector2.new(0.5, 1), UDim2.fromScale(0.5, 0.98), UDim2.fromScale(0.7, 0.16)
+	label.AnchorPoint, label.Position, label.Size = Vector2.new(0.5, 0), UDim2.fromScale(0.5, 0.8), UDim2.fromScale(0.7, 0.075)
 	label.BackgroundTransparency, label.Font, label.TextScaled = 1, Enum.Font.GothamBlack, true
 	label.TextColor3, label.TextStrokeColor3, label.TextStrokeTransparency = rgb(255, 72, 62), rgb(20, 0, 4), 0
 	label.Text, label.TextTransparency = title, 1
-	label.Parent = band
+	label.Parent = all
 	gui.Parent = home
-	TweenService:Create(band, TweenInfo.new(0.16, Enum.EasingStyle.Quart), { Size = UDim2.fromScale(1, 0.34) }):Play()
 	local calm = GuiService.ReducedMotionEnabled
-	local started = os.clock()
-	local opened = false
+	local snap = OlhoEterno.Snap
+	local spin = 0
+	local before = os.clock()
 	while gui.Parent and mine == playing do
-		local t = os.clock() - started
-		if t > 1.75 then
+		local now = os.clock()
+		local t, dt = now - started, now - before
+		before = now
+		if t > LAST then
 			break
 		end
-		local spin = if t < 0.75 then 900 * (t / 0.75) ^ 2.4 else 900 + 40 * (t - 0.75)
-		local open = t >= 0.75
-		for _, e in ipairs(eyes) do
-			e.first.Rotation, e.last.Rotation = spin, spin
-			e.first.Visible, e.last.Visible = not open, open
-			local pulse = if open and not calm then 1.08 + 0.3 * math.exp(-(t - 0.75) * 9) else 1.08
-			e.holder.Size = UDim2.fromScale(pulse, pulse)
+		local shown = math.clamp(t / 0.14, 0, 1) * math.clamp((LAST - t) / 0.28, 0, 1)
+		all.GroupTransparency, dark.BackgroundTransparency = 1 - shown, 1 - 0.62 * shown
+		local red = math.clamp((t - 0.22) / 0.2, 0, 1) -- o vermelho toma a íris comum
+		plain.ImageTransparency, drops.ImageTransparency = 0, 1 - red
+		plain.BackgroundTransparency, drops.BackgroundTransparency = if plain:FindFirstChildOfClass("Frame") then 0 else 1, if drops:FindFirstChildOfClass("Frame") then 1 - red else 1
+		for i, h in ipairs(halos) do
+			h.BackgroundTransparency = 1 - (0.22 - i * 0.035) * red * (0.85 + 0.15 * math.sin(t * 21))
 		end
-		if open and not opened then
-			opened = true
-			TweenService:Create(label, TweenInfo.new(0.15), { TextTransparency = 0 }):Play()
+		-- gira devagar, dispara até o estalo e depois vai freando
+		local speed = if t < 0.25 then 0 elseif t < snap then 1500 * ((t - 0.25) / (snap - 0.25)) ^ 2 else 60 + 900 * math.exp(-(t - snap) * 4.5)
+		spin += speed * (if calm then 0.25 else 1) * dt
+		drops.Rotation, open.Rotation = spin, spin
+		local after = t - snap
+		open.Visible = after >= 0
+		plain.Visible, drops.Visible = after < 0, after < 0
+		local size = 0.5 + 0.05 * math.min(t / snap, 1)
+		if after >= 0 then
+			local hit = if calm then 0 else math.exp(-after * 9)
+			size += 0.13 * hit
+			ripple.Size = UDim2.fromScale(1 + after * 3.2, 1 + after * 3.2)
+			line.Transparency = math.clamp(0.1 + after * 2.4, 0, 1)
+			label.TextTransparency = 1 - math.clamp(after / 0.15, 0, 1)
+			label.TextStrokeTransparency = label.TextTransparency
 		end
-		if t > 1.5 then
-			band.Size = UDim2.fromScale(1, 0.34 * (1 - (t - 1.5) / 0.25))
-		end
+		eye.Size = UDim2.fromScale(size, size)
 		task.wait()
 	end
 	gui:Destroy()
@@ -294,7 +344,7 @@ function OlhoEterno.step(dt: number)
 	end
 	for _, w in pairs(worn) do
 		for _, l in ipairs(w.irises) do
-			l.Rotation = (l.Rotation + dt * 26) % 360
+			l.Rotation = (l.Rotation + dt * (26 + 1100 * math.exp(-(os.clock() - w.since) * 1.6))) % 360 -- gira rápido ao acender e vai acalmando
 		end
 	end
 	vision(Players.LocalPlayer:GetAttribute("Olho") == true)

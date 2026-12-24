@@ -808,6 +808,7 @@ local SPECIAL: { [string]: any } = { InfinitoCeleste = VfxInfinito, CeifaLunar =
 -- até o vazio com o campo de visão esticando. Todos veem o sinal; a câmera de perto é só de quem usou.
 local opening: { [any]: number } = {}
 local openings = 0
+task.delay(8, require(Modules:WaitForChild("OlhoEterno")).preload)
 task.delay(6, HandSign.preload) -- deixa as mãos prontas antes do primeiro domínio
 local function expand(who: any, mine: boolean, power: GameConfig.Power, tech: GameConfig.Technique, fx: any, pos: Vector3, dir: Vector3)
 	openings += 1
@@ -1213,7 +1214,10 @@ PowerEffect.OnClientEvent:Connect(function(who: any, powerId: any, kind: any, po
 		end
 	elseif kind == "Skill" and typeof(pos) == "Vector3" and power then
 		local special = SPECIAL[power.Id]
-		if special and special.skill then
+		if power.SkillWindup then
+			ArtesClient.skill(who, mine, power, pos)
+			return
+		elseif special and special.skill then
 			special.skill(pos, power.SkillRadius)
 		else
 			Vfx.skill(power, pos)

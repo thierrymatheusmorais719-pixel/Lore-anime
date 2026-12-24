@@ -179,7 +179,7 @@ local function sole(name)
 	return f.Position
 end
 for _, pace in ipairs({ { "andando", 16 }, { "correndo", 27 } }) do
-	local slip, steps, lift2, down = 0, 0, 0, {}
+	local slip, steps, lift2, down, floorY = 0, 0, 0, {}, math.huge
 	for i = 1, 300 do
 		avatar:PivotTo(avatar:GetPivot() + Vector3.new(pace[2] / 60, 0, 0))
 		local a = { RFoot = sole("RFoot"), LFoot = sole("LFoot") }
@@ -188,7 +188,8 @@ for _, pace in ipairs({ { "andando", 16 }, { "correndo", 27 } }) do
 			for name, was in pairs(a) do
 				local now = sole(name)
 				local low = now.Y - was.Y
-				if math.abs(low) < 0.001 then -- apoiado
+				floorY = math.min(floorY, now.Y)
+				if math.abs(low) < 0.001 and now.Y < floorY + 0.3 then -- apoiado (no alto da passada a altura também para por um instante)
 					slip = math.max(slip, flat(now, was))
 					if not down[name] then
 						steps += 1

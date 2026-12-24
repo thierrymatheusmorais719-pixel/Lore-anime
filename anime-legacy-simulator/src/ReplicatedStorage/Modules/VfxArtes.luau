@@ -1,7 +1,7 @@
 --!strict
 -- VfxArtes (ModuleScript) — ReplicatedStorage > Modules > VfxArtes
 -- Efeitos das artes da Madaro Utchira e do arsenal do Colosso. Só desenha (roda no cliente); os tempos vêm do GameConfig.
--- Desenho original: fogo índigo com miolo dourado, olho de eclipse, sombras com lança e meteoros esculpidos (SeaMeshes.Meteoro).
+-- Desenho original: fogo com miolo dourado, lua vermelha, sombras com lança e meteoros esculpidos (SeaMeshes.Meteoro).
 
 local Vfx = require(script.Parent:WaitForChild("Vfx"))
 local Formas = require(script.Parent:WaitForChild("VfxFormas"))
@@ -15,6 +15,7 @@ local TAU = math.pi * 2
 local VfxArtes = {}
 local INDIGO, VIOLET, SKY, ICE = Color3.fromRGB(70, 88, 246), Color3.fromRGB(124, 70, 236), Color3.fromRGB(120, 190, 255), Color3.fromRGB(214, 240, 255)
 local GOLD, AMBER, LAVA = Color3.fromRGB(255, 212, 120), Color3.fromRGB(255, 164, 60), Color3.fromRGB(255, 96, 24)
+local FLAME = Color3.fromRGB(226, 48, 10) -- corpo do fogo das artes Katon
 local SOOT, SMOKE, DUST = Color3.fromRGB(26, 22, 30), Color3.fromRGB(84, 78, 90), Color3.fromRGB(180, 172, 164)
 
 local function flatOf(dir: Vector3): Vector3
@@ -38,7 +39,7 @@ local function flame(cf: CFrame, width: number, height: number, rate: number, li
 		for k, v in pairs(up) do
 			props[k] = v
 		end
-		return kit.emitter(host, texture, INDIGO, props)
+		return kit.emitter(host, texture, FLAME, props)
 	end
 	-- corpo do fogo: línguas largas de luz, do ouro na base ao índigo na ponta, que dançam (ver lick)
 	local sheets = {}
@@ -49,15 +50,15 @@ local function flame(cf: CFrame, width: number, height: number, rate: number, li
 		root.CFrame = CFrame.new(root.Position) * CFrame.Angles(0, 0, math.rad(90))
 		tip.CFrame = CFrame.new(tip.Position) * CFrame.Angles(0, 0, math.rad(90))
 		local w = width / 4 * rand(1.7, 2.5)
-		local b = kit.beam(host, root, tip, ColorSequence.new({ ColorSequenceKeypoint.new(0, GOLD), ColorSequenceKeypoint.new(0.28, AMBER:Lerp(VIOLET, 0.5)), ColorSequenceKeypoint.new(0.6, INDIGO), ColorSequenceKeypoint.new(1, Color3.fromRGB(40, 30, 150)) }), w, w * 0.12, kit.seq(0, 0.12, 0.5, 0.3, 1, 1), TEX.glow)
-		b.CurveSize0, b.CurveSize1, b.Segments, b.LightEmission, b.Brightness = tall * 0.4, tall * 0.3, 8, 0.6, 2
+		local b = kit.beam(host, root, tip, ColorSequence.new({ ColorSequenceKeypoint.new(0, GOLD), ColorSequenceKeypoint.new(0.28, AMBER:Lerp(LAVA, 0.5)), ColorSequenceKeypoint.new(0.6, FLAME), ColorSequenceKeypoint.new(1, Color3.fromRGB(120, 14, 4)) }), w, w * 0.12, kit.seq(0, 0.12, 0.5, 0.3, 1, 1), TEX.glow)
+		b.CurveSize0, b.CurveSize1, b.Segments, b.LightEmission, b.Brightness = tall * 0.4, tall * 0.3, 8, 0.4, 1.1
 		table.insert(sheets, { b = b, tip = tip, home = tip.Position, seed = rand(0, 9), w = w })
 	end
 	return { host = host, sheets = sheets, list = {
-		layer(TEX.fireball, { Color = ColorSequence.new({ ColorSequenceKeypoint.new(0, GOLD), ColorSequenceKeypoint.new(0.22, VIOLET), ColorSequenceKeypoint.new(1, INDIGO) }), Rate = rate * 1.5, Lifetime = NumberRange.new(0.35, 0.75), Speed = NumberRange.new(height * 0.7, height * 1.7), RotSpeed = NumberRange.new(-90, 90),
-			Size = kit.seq(0, height * 0.45, 0.3, height * 0.85, 1, height * 0.2), Transparency = kit.seq(0, 0.1, 0.5, 0.35, 1, 1), LightEmission = 0.85, Brightness = 3 }),
-		layer(TEX.energy, { Color = ColorSequence.new(VIOLET:Lerp(GOLD, 0.35), INDIGO), Rate = rate * 1.1, Lifetime = NumberRange.new(0.4, 0.8), Speed = NumberRange.new(height * 0.9, height * 2), RotSpeed = NumberRange.new(-50, 50),
-			Size = kit.seq(0, height * 0.5, 0.3, height, 1, height * 0.15), Transparency = kit.seq(0, 0, 0.5, 0.2, 1, 1), Brightness = 5, ZOffset = 0.5 }),
+		layer(TEX.fireball, { Color = ColorSequence.new({ ColorSequenceKeypoint.new(0, GOLD), ColorSequenceKeypoint.new(0.22, LAVA), ColorSequenceKeypoint.new(1, FLAME) }), Rate = rate * 1.5, Lifetime = NumberRange.new(0.35, 0.75), Speed = NumberRange.new(height * 0.7, height * 1.7), RotSpeed = NumberRange.new(-90, 90),
+			Size = kit.seq(0, height * 0.45, 0.3, height * 0.85, 1, height * 0.2), Transparency = kit.seq(0, 0.1, 0.5, 0.35, 1, 1), LightEmission = 0.5, Brightness = 1.7 }),
+		layer(TEX.energy, { Color = ColorSequence.new(LAVA:Lerp(GOLD, 0.2), FLAME), Rate = rate * 1.1, Lifetime = NumberRange.new(0.4, 0.8), Speed = NumberRange.new(height * 0.9, height * 2), RotSpeed = NumberRange.new(-50, 50),
+			Size = kit.seq(0, height * 0.5, 0.3, height, 1, height * 0.15), Transparency = kit.seq(0, 0, 0.5, 0.2, 1, 1), LightEmission = 0.5, Brightness = 1.9, ZOffset = 0.5 }),
 		layer(TEX.smoke, { Color = ColorSequence.new(SOOT, SMOKE), Rate = rate * 0.22, Lifetime = NumberRange.new(0.9, 1.7), Speed = NumberRange.new(height * 0.8, height * 1.3),
 			Size = kit.seq(0, height * 0.4, 1, height * 1.4), Transparency = kit.seq(0, 1, 0.25, 0.6, 1, 1), LightEmission = 0, LightInfluence = 1, ZOffset = -1 }),
 	} }
@@ -167,7 +168,7 @@ function VfxArtes.eyeOpen(pos: Vector3)
 		return
 	end
 	local red, wine = Color3.fromRGB(255, 44, 40), Color3.fromRGB(120, 0, 16)
-	task.delay(0.75, function()
+	task.delay(0.95, function()
 		kit.streaks(pos + V(0, 1.6, 0), red, 18, 14, 0.35)
 		kit.groundRing(pos + kit.GROUND, red, 15, 0.5, 1.2)
 		kit.embers(pos, red, 36, 22, 9)
@@ -181,6 +182,7 @@ end
 -- monta a malha do meteoro antes do primeiro uso
 function VfxArtes.preload()
 	SeaMesh.pieces("Meteoro")
+	SeaMesh.pieces("Lua")
 end
 
 local function openSky(at: Vector3, face: CFrame, size: number)
@@ -210,6 +212,58 @@ function VfxArtes.twins(hit: Vector3, dir: Vector3, radius: number, charge: numb
 end
 
 --------------------------------------------------------------------------------
+-- SOPRO DE FOGO: sai da boca (`mouth` = lugar e direção dela agora) e abre em cone até `length` studs
+--------------------------------------------------------------------------------
+function VfxArtes.breath(mouth: () -> CFrame?, length: number, time: number)
+	local first = mouth()
+	if not first or not kit.visible(first.Position) then
+		return
+	end
+	local host = kit.anchor(first, time + 1.6, V(0.4, 0.4, 0.4))
+	local reach = 0.42 -- segundos da boca até a ponta
+	local function layer(texture: string, color: Color3, props: { [string]: any }): ParticleEmitter
+		props.EmissionDirection = Enum.NormalId.Front
+		return kit.emitter(host, texture, color, props)
+	end
+	local list = {
+		layer(TEX.fireball, FLAME, { Color = ColorSequence.new({ ColorSequenceKeypoint.new(0, GOLD), ColorSequenceKeypoint.new(0.22, LAVA), ColorSequenceKeypoint.new(1, FLAME) }), Rate = 80, Lifetime = NumberRange.new(reach * 0.8, reach * 1.25), Speed = NumberRange.new(length / reach * 0.8, length / reach),
+			SpreadAngle = Vector2.new(9, 7), Size = kit.seq(0, 0.7, 0.35, length * 0.13, 1, length * 0.34), RotSpeed = NumberRange.new(-160, 160), Transparency = kit.seq(0, 0, 0.6, 0.25, 1, 1), LightEmission = 0.45, Brightness = 1.7 }),
+		layer(TEX.energy, GOLD, { Color = ColorSequence.new(Color3.fromRGB(255, 244, 206), AMBER), Rate = 60, Lifetime = NumberRange.new(reach * 0.5, reach * 0.8), Speed = NumberRange.new(length / reach * 0.8, length / reach),
+			SpreadAngle = Vector2.new(4, 4), Size = kit.seq(0, 0.6, 0.5, length * 0.08, 1, length * 0.05), Transparency = kit.seq(0, 0, 0.6, 0.2, 1, 1), LightEmission = 0.8, Brightness = 2, ZOffset = 0.6 }),
+		layer(TEX.glow, AMBER, { Rate = 70, Lifetime = NumberRange.new(0.5, 1.1), Speed = NumberRange.new(length, length * 2), SpreadAngle = Vector2.new(16, 16), Acceleration = V(0, 14, 0), Size = kit.seq(0, 0.45, 1, 0), Transparency = kit.seq(0, 0, 1, 1), LightEmission = 1, Brightness = 4 }),
+		layer(TEX.smoke, SOOT, { Rate = 14, Lifetime = NumberRange.new(0.9, 1.5), Speed = NumberRange.new(length * 0.7, length * 1.1), SpreadAngle = Vector2.new(12, 12), Acceleration = V(0, 9, 0), Size = kit.seq(0, 1, 1, length * 0.34), Transparency = kit.seq(0, 1, 0.4, 0.62, 1, 1), LightEmission = 0, LightInfluence = 1, ZOffset = -1 }),
+	}
+	-- línguas de luz que nascem finas na boca e se abrem: dão corpo ao jato
+	local tongues = {}
+	for i = 1, 5 do
+		local root, tip = kit.at(host), kit.at(host, V(0, 0, -length))
+		local b = kit.beam(host, root, tip, ColorSequence.new({ ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 240, 196)), ColorSequenceKeypoint.new(0.3, AMBER), ColorSequenceKeypoint.new(1, FLAME) }), 0.5, length * 0.24, kit.seq(0, 0.1, 0.5, 0.5, 1, 1))
+		b.Segments, b.LightEmission, b.Brightness = 10, 0.45, 1.3
+		table.insert(tongues, { b = b, tip = tip, seed = i * 1.7 })
+	end
+	kit.light(host, LAVA, length * 1.1, time, true).Brightness = 2.5
+	Formas.animate(time, function(t)
+		local at = mouth()
+		if at then
+			host.CFrame = at
+		end
+		local now = os.clock()
+		local far = length * math.min(1, t * time / 0.2)
+		for _, l in ipairs(tongues) do
+			local w = far * 0.13
+			l.tip.Position = V(math.sin(now * 11 + l.seed) * w, math.cos(now * 9 + l.seed * 2) * w * 0.7, -far * (0.82 + 0.18 * math.sin(now * 17 + l.seed)))
+			l.b.CurveSize0, l.b.CurveSize1 = math.sin(now * 14 + l.seed) * w, math.cos(now * 12 + l.seed) * w
+		end
+	end)
+	for _, l in ipairs(tongues) do
+		kit.tween(l.b, 0.22, { Width0 = 0, Width1 = 0 })
+	end
+	for _, e in ipairs(list) do
+		e.Enabled = false
+	end
+end
+
+--------------------------------------------------------------------------------
 -- MURALHA DE CHAMAS (1): a parede nasce, avança `range` studs e desaba
 --------------------------------------------------------------------------------
 function VfxArtes.wall(origin: Vector3, dir: Vector3, half: number, range: number, speed: number, charge: number)
@@ -220,12 +274,12 @@ function VfxArtes.wall(origin: Vector3, dir: Vector3, half: number, range: numbe
 	local face = CFrame.lookAt(ground, ground + dir)
 	-- preparação: as brasas correm para as mãos
 	local focus = kit.anchor(CFrame.new(origin + dir * 2), charge + 0.4)
-	kit.light(focus, INDIGO, 24, charge, true)
+	kit.light(focus, FLAME, 24, charge, true)
 	Formas.swirl(face * CFrame.new(0, 3, -2) * CFrame.Angles(math.rad(90), 0, 0), 5, 6, 0.4, GOLD, charge)
 	task.delay(charge, function()
 		local travel = range / speed
-		kit.flash(origin + dir * 4, GOLD, 9)
-		kit.groundRing(ground, INDIGO, 16, 0.4, 1)
+		kit.flash(origin + dir * 4, AMBER, 4)
+		kit.groundRing(ground, FLAME, 16, 0.4, 1)
 		warp(origin + dir * 6, 16, 0.4)
 		local COLUMNS = 7
 		local list = {}
@@ -235,7 +289,7 @@ function VfxArtes.wall(origin: Vector3, dir: Vector3, half: number, range: numbe
 			local f = flame(face * CFrame.new(x, 0.4, -4), half * 2 / COLUMNS * 1.25, tall, 26, travel + 0.5)
 			table.insert(list, { f = f, x = x, tall = tall, seed = rand(0, 6) })
 			if i % 3 == 2 then
-				kit.light(f.host, if i == 5 then GOLD else INDIGO, 44, travel + 0.3, true)
+				kit.light(f.host, LAVA, 40, travel + 0.3, true).Brightness = 3
 			end
 		end
 		local crest = kit.anchor(face, travel + 1)
@@ -258,7 +312,7 @@ function VfxArtes.wall(origin: Vector3, dir: Vector3, half: number, range: numbe
 				local cf = CFrame.lookAt(spot, spot + dir)
 				for s = -1, 1 do
 					local crack = kit.solid(Enum.PartType.Block, Enum.Material.Neon, AMBER, V(0.5, 0.14, 9), cf * CFrame.new(s * half * 0.6 + rand(-3, 3), 0.12, 0) * CFrame.Angles(0, rand(-0.5, 0.5), 0), 2.8)
-					kit.tween(crack, 2.6, { Color = Color3.fromRGB(30, 20, 70), Size = V(0.05, 0.12, 9) }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+					kit.tween(crack, 2.6, { Color = Color3.fromRGB(70, 16, 6), Size = V(0.05, 0.12, 9) }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
 				end
 				nextMark += 13
 			end
@@ -267,7 +321,7 @@ function VfxArtes.wall(origin: Vector3, dir: Vector3, half: number, range: numbe
 			quench(c.f)
 			if i % 2 == 1 then
 				local base = c.f.host.Position
-				kit.tongue(base, c.tall * 1.3, dir * c.tall * 0.8, INDIGO, GOLD, 6, 0.8)
+				kit.tongue(base, c.tall * 1.3, dir * c.tall * 0.8, FLAME, GOLD, 6, 0.8)
 			end
 		end
 		crest:FindFirstChildOfClass("ParticleEmitter").Enabled = false
@@ -289,11 +343,10 @@ function VfxArtes.tide(origin: Vector3, dir: Vector3, reach: number, degrees: nu
 		local a = yaw + math.rad(degrees / 2) * k
 		return V(-math.sin(a), 0, -math.cos(a))
 	end
-	Formas.swirl(CFrame.new(origin), 7, 9, 0.6, VIOLET, charge)
-	kit.sigil(ground, VIOLET, GOLD, 9, charge + 0.2)
+	Formas.swirl(CFrame.new(origin), 7, 9, 0.6, LAVA, charge)
+	kit.sigil(ground, LAVA, GOLD, 9, charge + 0.2)
 	task.delay(charge, function()
-		kit.flash(origin, GOLD, 12)
-		kit.dome(origin, VIOLET, 14, 0.5)
+		kit.flash(origin, AMBER, 5)
 		warp(origin, 26, 0.5)
 		local travel = reach / speed
 		local FRONT = 9
@@ -302,7 +355,7 @@ function VfxArtes.tide(origin: Vector3, dir: Vector3, reach: number, degrees: nu
 			local k = (i - 0.5) / FRONT * 2 - 1
 			table.insert(front, { d = ray(k), f = flame(CFrame.new(ground), 13, 17, 20, travel + 0.2) })
 		end
-		kit.light(front[3].f.host, VIOLET, 50, travel + 0.3, true)
+		kit.light(front[3].f.host, LAVA, 50, travel + 0.3, true)
 		kit.light(front[7].f.host, AMBER, 50, travel + 0.3, true)
 		local row = 0
 		Formas.animate(travel, function(t)
@@ -318,7 +371,7 @@ function VfxArtes.tide(origin: Vector3, dir: Vector3, reach: number, degrees: nu
 				for i = 1, n do
 					local d = ray(((i - 0.5) / n * 2 - 1) * 0.92)
 					local h = rand(7, 12)
-					kit.tongue(ground + d * far, h, d * h * 0.3, if i % 2 == 0 then VIOLET else INDIGO, GOLD, h * 0.4, burn * rand(0.8, 1.05))
+					kit.tongue(ground + d * far, h, d * h * 0.3, if i % 2 == 0 then LAVA else FLAME, GOLD, h * 0.4, burn * rand(0.8, 1.05))
 				end
 				kit.scorch(ground + dir * far, 14 + far * 0.4, burn + 1)
 			end
@@ -538,81 +591,106 @@ function VfxArtes.shadeStrike(who: any, target: Vector3, n: number, delay: numbe
 end
 
 --------------------------------------------------------------------------------
--- OLHAR DA ILUSÃO (6): um olho de eclipse se abre atrás do alvo, com relógio de luas girando em volta
+-- LUA VERMELHA (6): a noite cai, uma lua vermelha enorme nasce atrás do alvo e a luz dela prende quem está embaixo
 --------------------------------------------------------------------------------
+local BLOOD, WINE, ROSE = Color3.fromRGB(196, 8, 14), Color3.fromRGB(92, 0, 10), Color3.fromRGB(255, 120, 96)
+-- a lua é um modelo (tools/fauna/lua.py): disco, mares e crateras, cada peça de uma cor, acesas como Neon
+local MOON: { [string]: Color3 } = { Disco = BLOOD, Mares = BLOOD:Lerp(WINE, 0.62), Crateras = BLOOD:Lerp(WINE, 0.85) }
+function VfxArtes.moon(face: CFrame, radius: number, time: number): { { p: BasePart, at: CFrame } }
+	local parts = {}
+	local home = kit.anchor(face, time + 1.2).Parent :: Instance
+	for name, piece in pairs(SeaMesh.pieces("Lua")) do
+		local p, off = SeaMesh.clone(piece, radius, home)
+		p.Name = "Lua" .. name
+		p.Material, p.Color, p.CastShadow = Enum.Material.Neon, MOON[name] or BLOOD, false
+		p.CFrame = face * off
+		game:GetService("Debris"):AddItem(p, time + 1.2)
+		table.insert(parts, { p = p, at = off })
+	end
+	return parts
+end
+
+-- quem está perto vê o mundo escurecer em vermelho enquanto a lua está no céu
+local function night(at: Vector3, time: number)
+	local camera = workspace.CurrentCamera
+	if not camera or (camera.CFrame.Position - at).Magnitude > 180 then
+		return
+	end
+	local old = camera:FindFirstChild("LuaVermelhaTons")
+	if old then
+		old:Destroy()
+	end
+	local tone = Instance.new("ColorCorrectionEffect")
+	tone.Name = "LuaVermelhaTons"
+	tone.Parent = camera
+	kit.tween(tone, 0.7, { TintColor = Color3.fromRGB(255, 128, 122), Brightness = -0.14, Contrast = 0.16 }, Enum.EasingStyle.Quad)
+	task.delay(time, function()
+		kit.tween(tone, 0.45, { TintColor = Color3.new(1, 1, 1), Brightness = 0, Contrast = 0 }, Enum.EasingStyle.Quad)
+		task.wait(0.5)
+		tone:Destroy()
+	end)
+end
+
 function VfxArtes.gaze(from: Vector3, target: () -> Vector3?, charge: number, time: number)
 	local at = target()
 	if not at or not kit.visible(at) then
 		return
 	end
-	kit.flash(from + V(0, 1.6, 0), GOLD, 2)
-	kit.streaks(from + V(0, 1.6, 0), VIOLET, 14, 16, 0.4)
-	task.delay(charge, function()
+	kit.streaks(from + V(0, 1.6, 0), BLOOD, 14, 16, 0.4)
+	task.delay(charge * 0.5, function()
 		local spot = target()
 		if not spot then
 			return
 		end
-		local facing = CFrame.lookAt(spot + V(0, 7, 0), V(from.X, spot.Y + 7, from.Z))
-		local host = kit.anchor(facing, time + 0.6)
-		-- pálpebras: dois arcos que se abrem, íris em anéis e a pupila de eclipse
-		local lids = {}
-		for s = -1, 1, 2 do
-			local a, b = kit.at(host), kit.at(host)
-			a.CFrame, b.CFrame = CFrame.new(-9, 0, 0), CFrame.new(9, 0, 0)
-			for order, layer in ipairs({ { 1.6, VIOLET, 0.55 }, { 0.6, GOLD, 0 } }) do
-				local lid = kit.beam(host, a, b, ColorSequence.new(layer[2] :: Color3), layer[1] :: number, layer[1] :: number, NumberSequence.new(layer[3] :: number))
-				a.CFrame, b.CFrame = CFrame.new(-9, 0, 0) * CFrame.Angles(0, 0, s * 0.9), CFrame.new(9, 0, 0) * CFrame.Angles(0, 0, -s * 0.9)
-				lid.CurveSize0, lid.CurveSize1, lid.Segments, lid.ZOffset = 0, 0, 16, order * 0.1
-				kit.tween(lid, 0.35, { CurveSize0 = 8, CurveSize1 = 8 }, Enum.EasingStyle.Back)
-				table.insert(lids, lid)
+		local total = charge * 0.5 + time
+		local dir = flatOf(spot - from)
+		local RADIUS = 36
+		local low, high = spot + dir * 104 + V(0, -14, 0), spot + dir * 92 + V(0, 44, 0)
+		night(spot, total)
+		local moon = VfxArtes.moon(CFrame.lookAt(low, from), RADIUS, total)
+		-- o clarão em volta da lua e a névoa vermelha que passa na frente dela
+		local halo = kit.anchor(CFrame.new(low), total + 1.4)
+		local glow = kit.emitter(kit.at(halo), TEX.glow, BLOOD, { Rate = 7, Lifetime = NumberRange.new(1.1, 1.5), Speed = NumberRange.new(0, 0), LockedToPart = true, Size = kit.seq(0, RADIUS * 3.6, 1, RADIUS * 4.4), Transparency = kit.seq(0, 1, 0.4, 0.72, 1, 1), LightEmission = 1, ZOffset = -RADIUS * 1.4 })
+		local mist = kit.emitter(kit.at(halo, V(0, -RADIUS * 0.75, 0)), TEX.smoke, WINE, { Rate = 9, Lifetime = NumberRange.new(1.8, 2.6), Speed = NumberRange.new(5, 14), SpreadAngle = Vector2.new(180, 20), Size = kit.seq(0, RADIUS * 0.5, 1, RADIUS * 1.1),
+			Transparency = kit.seq(0, 1, 0.3, 0.45, 0.7, 0.6, 1, 1), LightEmission = 0.1, LightInfluence = 0, ZOffset = RADIUS })
+		-- a luz da lua no alvo: chão vermelho, brasas que sobem devagar e estacas de sombra que o prendem
+		local cage = kit.anchor(CFrame.new(spot), total + 0.6)
+		kit.light(cage, BLOOD, 46, total, true)
+		kit.emitter(kit.at(cage, V(0, -2, 0)), TEX.glow, ROSE, { Rate = 20, Lifetime = NumberRange.new(1, 2), Speed = NumberRange.new(2, 6), SpreadAngle = Vector2.new(60, 60), Acceleration = V(0, 5, 0), Size = kit.seq(0, 0.6, 1, 0), Transparency = kit.seq(0, 0.1, 1, 1), LightEmission = 1 })
+		local stakes = {}
+		task.delay(charge * 0.5, function()
+			for i = 1, 6 do
+				local a = i / 6 * TAU + 0.3
+				local foot = spot + kit.GROUND + V(math.cos(a), 0, math.sin(a)) * 4.2
+				local lean = CFrame.lookAt(foot, spot + V(0, 1.4, 0)) * CFrame.new(0, 0, -2.6)
+				local p = kit.solid(Enum.PartType.Block, Enum.Material.Neon, Color3.fromRGB(22, 2, 8), V(0.34, 0.34, 6.4), lean * CFrame.new(0, 0, 7), time + 0.5)
+				kit.tween(p, 0.16, { CFrame = lean }, Enum.EasingStyle.Quart)
+				table.insert(stakes, p)
 			end
-		end
-		local up = CFrame.Angles(math.rad(90), 0, 0)
-		local outer = Formas.hoop(host, up, 4.2, 0.3, VIOLET, 0.1)
-		local inner = Formas.hoop(host, up, 2.7, 0.22, GOLD, 0)
-		local pupil = kit.solid(Enum.PartType.Cylinder, Enum.Material.Neon, Color3.fromRGB(12, 4, 22), V(0.2, 4.6, 4.6), facing * CFrame.Angles(0, math.rad(90), 0), time + 0.3)
-		kit.light(host, VIOLET, 30, time, true)
-		local moons = {}
-		for i = 1, 6 do
-			table.insert(moons, kit.solid(Enum.PartType.Ball, Enum.Material.Neon, if i % 2 == 0 then GOLD else VIOLET, Vector3.one * 0.9, facing, time + 0.2))
-		end
-		-- prisão: aros que descem e apertam em volta do alvo, com pétalas de luz
-		local cage = kit.anchor(CFrame.new(spot), time + 0.4)
-		local bars = {}
-		for i = 1, 3 do
-			bars[i] = Formas.hoop(cage, CFrame.new(0, (i - 2) * 2.2, 0) * CFrame.Angles(rand(-0.3, 0.3), 0, rand(-0.3, 0.3)), 5, 0.16, if i == 2 then GOLD else VIOLET, 0)
-		end
-		kit.emitter(kit.at(cage), TEX.glow, VIOLET, { Rate = 22, Lifetime = NumberRange.new(0.8, 1.6), Speed = NumberRange.new(2, 7), Acceleration = V(0, 5, 0), Size = kit.seq(0, 0.8, 1, 0), Transparency = kit.seq(0, 0.1, 1, 1), LightEmission = 0.8 })
-		Formas.animate(time, function(t)
-			local here = target() or spot
-			cage.CFrame = CFrame.new(here) * CFrame.Angles(0, t * 7, 0)
-			local tight = 1 - 0.45 * math.min(1, t * 5) + math.sin(t * 40) * 0.02
-			for _, b in ipairs(bars) do
-				b.size(tight)
-			end
-			outer.size(1 + math.sin(t * 22) * 0.05)
-			inner.size(0.85 + math.sin(t * 30) * 0.12)
-			for i, m in ipairs(moons) do
-				local a = i / 6 * TAU - t * 6
-				m.CFrame = facing * CFrame.new(math.cos(a) * 6.4, math.sin(a) * 4.4, -0.4)
-			end
+			kit.sparks(spot, BLOOD, 30, 40)
 		end)
-		-- a ilusão se quebra
-		outer.fade(0)
-		inner.fade(0)
-		for _, l in ipairs(lids) do
-			kit.tween(l, 0.2, { CurveSize0 = 0, CurveSize1 = 0, Width0 = 0, Width1 = 0 })
+		Formas.animate(total, function(t)
+			local up = math.min(1, t * total / 0.9)
+			up = 1 - (1 - up) ^ 3
+			local face = CFrame.lookAt(low:Lerp(high, up), from + V(0, 4, 0)) * CFrame.Angles(0, 0, math.rad(-14 + t * 10))
+			for _, m in ipairs(moon) do
+				m.p.CFrame = face * m.at
+			end
+			halo.CFrame = CFrame.new(face.Position)
+			cage.CFrame = CFrame.new(target() or spot)
+		end)
+		-- a ilusão se quebra: a lua se apaga encolhendo e o golpe acerta
+		glow.Enabled, mist.Enabled = false, false
+		for _, m in ipairs(moon) do
+			kit.tween(m.p, 0.5, { Transparency = 1, Color = WINE }, Enum.EasingStyle.Quad)
 		end
-		pupil:Destroy()
 		local last = target() or spot
-		Formas.starburst(last, 6, VIOLET, 0.2)
-		Formas.spikes(last, VIOLET, 16, 2, 13, 0.6, 0.35)
-		kit.dome(last, VIOLET, 11, 0.5)
-		kit.sparks(last, GOLD, 50, 70)
-		for _ = 1, 14 do -- cacos de vidro
-			local shard = kit.solid(Enum.PartType.Block, Enum.Material.Neon, SKY, V(rand(0.6, 1.8), rand(0.6, 2.2), 0.08), CFrame.new(last + kit.randomDir() * 2), 0.8)
-			shard.Transparency = 0.3
-			kit.tween(shard, 0.7, { CFrame = CFrame.new(last + kit.randomDir() * rand(8, 15)) * CFrame.Angles(rand(0, 6), rand(0, 6), rand(0, 6)), Transparency = 1 }, Enum.EasingStyle.Quart)
+		Formas.starburst(last, 6, BLOOD, 0.2)
+		Formas.spikes(last, BLOOD, 16, 2, 13, 0.6, 0.35)
+		kit.sparks(last, ROSE, 50, 70)
+		kit.groundRing(last + kit.GROUND, BLOOD, 14, 0.5, 1.2)
+		for _, p in ipairs(stakes) do
+			kit.tween(p, 0.35, { CFrame = p.CFrame * CFrame.new(0, 0, 6), Transparency = 1 }, Enum.EasingStyle.Quart)
 		end
 	end)
 end

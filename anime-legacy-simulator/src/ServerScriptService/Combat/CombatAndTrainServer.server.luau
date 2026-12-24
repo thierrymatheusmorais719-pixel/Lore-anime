@@ -922,6 +922,22 @@ local function useAbility(player: Player, power: GameConfig.Power, ability: Powe
 	end
 end
 
+-- prende quem usou no lugar enquanto a energia se junta (não vale sentado, para não travar carro nem barco)
+local function hold(player: Player, root: BasePart, direction: Vector3, time: number)
+	busy[player] = os.clock() + time
+	local hum = root.Parent and root.Parent:FindFirstChildOfClass("Humanoid")
+	if root.Anchored or not hum or hum.SeatPart then
+		return
+	end
+	root.CFrame = CFrame.lookAt(root.Position, root.Position + direction) -- todos veem para onde a pessoa aponta
+	root.Anchored = true
+	task.delay(time, function()
+		if root.Parent then
+			root.Anchored = false
+		end
+	end)
+end
+
 SkillRequest.OnServerEvent:Connect(function(player: Player)
 	if not RemoteGuard.allow(player, "SkillRequest") then
 		return
@@ -980,17 +996,31 @@ SkillRequest.OnServerEvent:Connect(function(player: Player)
 		end)
 		return
 	end
-	for _, state in pairs(enemies) do
-		if state.alive and inRange(root, state, power.SkillRadius) then
-			damageEnemy(player, state, dmg, "skill")
-			hits += 1
+	local function land()
+		for _, state in pairs(enemies) do
+			if state.alive and inRange(root, state, power.SkillRadius) then
+				damageEnemy(player, state, dmg, "skill")
+				hits += 1
+			end
+		end
+		hits += Duelo.strike(player, root.Position, power.SkillDamageMultiplier, 8, "skill", function(rel, pad)
+			return rel.Magnitude <= power.SkillRadius + pad
+		end)
+		if hits > 0 then
+			registerHit(player, Awakening.EnergyPerSkillHit * hits)
 		end
 	end
-	hits += Duelo.strike(player, root.Position, power.SkillDamageMultiplier, 8, "skill", function(rel, pad)
-		return rel.Magnitude <= power.SkillRadius + pad
-	end)
-	if hits > 0 then
-		registerHit(player, Awakening.EnergyPerSkillHit * hits)
+	local windup = power.SkillWindup
+	if windup then -- faz os sinais parado; o fogo sai depois
+		hold(player, root, root.CFrame.LookVector, windup + 0.3)
+		task.delay(windup, function()
+			local mine = DataManager.get(player)
+			if mine and mine.EquippedPower == power.Id and rootOf(player) == root then
+				land()
+			end
+		end)
+	else
+		land()
 	end
 	PowerEffect:FireAllClients(player, power.Id, "Skill", root.Position)
 end)
@@ -1020,22 +1050,6 @@ AwakenRequest.OnServerEvent:Connect(function(player: Player)
 end)
 
 -- quem está no meio de um golpe comprido não começa outro
-
--- prende quem usou no lugar enquanto a energia se junta (não vale sentado, para não travar carro nem barco)
-local function hold(player: Player, root: BasePart, direction: Vector3, time: number)
-	busy[player] = os.clock() + time
-	local hum = root.Parent and root.Parent:FindFirstChildOfClass("Humanoid")
-	if root.Anchored or not hum or hum.SeatPart then
-		return
-	end
-	root.CFrame = CFrame.lookAt(root.Position, root.Position + direction) -- todos veem para onde a pessoa aponta
-	root.Anchored = true
-	task.delay(time, function()
-		if root.Parent then
-			root.Anchored = false
-		end
-	end)
-end
 
 UltimateRequest.OnServerEvent:Connect(function(player: Player, dir: any)
 	if not RemoteGuard.allow(player, "UltimateRequest", dir) then

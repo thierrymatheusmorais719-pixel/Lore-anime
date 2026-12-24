@@ -198,6 +198,26 @@ local function arms(p: Pose, shoulder: Vector3, elbow: number, wrist: Vector3?, 
 	local w = wrist or V(0, 0, 0)
 	p.LeftShoulder, p.LeftElbow, p.LeftWrist = left or V(shoulder.X, -shoulder.Y, -shoulder.Z), V(leftElbow or elbow, 0, 0), V(w.X, -w.Y, -w.Z)
 end
+-- Katon: sinais de mão, puxa o ar com a mão em concha na boca e sopra o fogo com o corpo para a frente.
+-- `signs` = quando os sinais acabam, `charge` = quando o fogo sai, `last` = quando o sopro termina
+function HeroPose.katon(t: number, steps: { { any } }, signs: number, charge: number, last: number): Pose
+	if t < signs then
+		return HeroPose.seals(t, steps, signs)
+	end
+	local p: Pose = {}
+	local inhale, out = smooth((t - signs) / math.max(0.1, charge - signs - 0.08)), smooth((t - charge + 0.08) / 0.12)
+	local hold = inhale * (1 - out)
+	local gone = smooth((t - last) / 0.3)
+	local blow = out * (1 - gone)
+	local shake = sin(t * 120) * 0.9 * blow
+	stance(p, "Left", 14 + hold * 8 + blow * 16, 12 + blow * 12)
+	p.Waist = V(20 * hold - 20 * blow + shake * 0.4, -6 * blow, 0)
+	p.Neck = V(16 * hold + 8 * blow, 6 * blow, 0)
+	-- a direita em concha na frente da boca; a esquerda segura o último sinal no peito e desce para o quadril
+	arms(p, V(56 * inhale * (1 - gone) + shake, 30 * (1 - gone), -30 * (1 - gone)), 112 * inhale * (1 - gone), V(8, 70, 20) * (1 - gone),
+		V(45 * (1 - blow) * (1 - gone) - 24 * blow, -29 * (1 - blow) * (1 - gone), 38 * (1 - blow) * (1 - gone) - 14 * blow), 56 * (1 - gone) + 20 * blow)
+	return p
+end
 HeroPose.Artes = {
 	Estrela = function(t: number, charge: number, last: number): Pose -- ergue a mão aberta ao céu e arranca o meteoro de lá
 		local p: Pose = {}
@@ -207,26 +227,6 @@ HeroPose.Artes = {
 		p.Waist = V(12 * up - 44 * pull, -14 * up + 34 * pull, 0)
 		p.Neck = V(20 * up - 6 * pull, 8 * up - 16 * pull, 0)
 		arms(p, V(178 * up - 108 * pull + shake, 0, 8 - 14 * pull), 14 * up, V(-30 * up + 60 * pull, 0, 0), V(-24 * up, 0, -26 * up), 40 * up)
-		return p
-	end,
-	Muralha = function(t: number, charge: number): Pose -- junta as mãos no quadril e empurra a parede com as duas palmas
-		local p: Pose = {}
-		local wind, out = smooth(t / (charge * 0.8)), smooth((t - charge + 0.1) / 0.16)
-		local hold = wind * (1 - out)
-		stance(p, "Left", 14 + hold * 16 + out * 18, 8 + out * 22)
-		p.Waist = V(-8 * hold - 16 * out, -46 * hold + 6 * out, 0)
-		p.Neck = V(6, 40 * hold - 6 * out, 0)
-		arms(p, V(-26 * hold + 92 * out, 0, 14 * hold - 6 * out), 88 * hold + 4 * out, V(-20 * hold + 78 * out, 0, 0), V(36 * hold + 92 * out, 34 * hold, -10 * hold + 6 * out), 92 * hold + 4 * out)
-		return p
-	end,
-	Mare = function(t: number, charge: number): Pose -- braços cruzados no peito, giro e abre tudo
-		local p: Pose = {}
-		local wind, out = smooth(t / (charge * 0.75)), smooth((t - charge + 0.12) / 0.2)
-		local hold = wind * (1 - out)
-		stance(p, "Right", 12 + hold * 22 + out * 16, 8 + out * 18)
-		p.Waist = V(-26 * hold + 14 * out, 30 * hold - 24 * out, 0)
-		p.Neck = V(16 * hold - 6 * out, -24 * hold + 18 * out, 0)
-		arms(p, V(66 * hold + 74 * out, 44 * hold, -34 * hold + 72 * out), 104 * hold + 8 * out, V(-30 * out, 0, 0))
 		return p
 	end,
 	Queda = function(t: number, charge: number, last: number): Pose -- depois do sinal: os dois braços sobem e descem em cada impacto

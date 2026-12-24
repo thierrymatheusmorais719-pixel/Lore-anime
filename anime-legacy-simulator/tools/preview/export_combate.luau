@@ -65,7 +65,7 @@ local function export(name, eye, look, fov)
 	for _, d in ipairs(fxFolder:GetDescendants()) do
 		if d:IsA("BasePart") and (d.Transparency or 0) < 1 then
 			local giant = d.Parent and d.Parent.Name == "Colosso"
-			table.insert(list, part(if string.sub(d.Name, 1, 7) == "Meteoro" then "Sea:Meteoro/" .. string.sub(d.Name, 8) elseif string.sub(d.Name, 1, 6) == "Zenite" and (d.Name == "ZeniteRock" or d.Name == "ZeniteGlow") then "Sea:Meteoro/" .. string.sub(d.Name, 7) elseif string.sub(d.Name, 1, 8) == "Explosao" then "Sea:Explosao/" .. string.sub(d.Name, 9) elseif giant then "Sea:Colosso/" .. (if string.find(d.Name, "Sword") then "Sword" else d.Name) else d.Shape and d.Shape.Name or "Block", d.Size, d.CFrame, d.Color, d.Material.Name, d.Transparency or 0))
+			table.insert(list, part(if string.sub(d.Name, 1, 3) == "Lua" then "Sea:Lua/" .. string.sub(d.Name, 4) elseif string.sub(d.Name, 1, 7) == "Meteoro" then "Sea:Meteoro/" .. string.sub(d.Name, 8) elseif string.sub(d.Name, 1, 6) == "Zenite" and (d.Name == "ZeniteRock" or d.Name == "ZeniteGlow") then "Sea:Meteoro/" .. string.sub(d.Name, 7) elseif string.sub(d.Name, 1, 8) == "Explosao" then "Sea:Explosao/" .. string.sub(d.Name, 9) elseif giant then "Sea:Colosso/" .. (if string.find(d.Name, "Sword") then "Sword" else d.Name) else d.Shape and d.Shape.Name or "Block", d.Size, d.CFrame, d.Color, d.Material.Name, d.Transparency or 0))
 		end
 	end
 	local all, cfs = __MOCK_SOLVE(me)
@@ -81,7 +81,7 @@ local function export(name, eye, look, fov)
 		local cf = camera.CFrame
 		eye, look, fov = cf.Position, cf.Position + cf.LookVector * 20, camera.FieldOfView
 	end
-	local g = game:GetService("Lighting"):FindFirstChild("VazioRoxoLuz") or camera:FindFirstChild("ZeniteTons")
+	local g = game:GetService("Lighting"):FindFirstChild("VazioRoxoLuz") or camera:FindFirstChild("ZeniteTons") or camera:FindFirstChild("LuaVermelhaTons")
 	local grade = if g and g.TintColor then string.format('"grade":[%d,%d,%d,%.3f,%.3f],', g.TintColor.R * 255, g.TintColor.G * 255, g.TintColor.B * 255, g.Brightness, g.Contrast) else ""
 	print(string.format('SCENE %s {%s"cam":{"p":%s,"l":%s,"f":%.1f},"player":{"p":[0,3,0],"aura":[255,255,255],"awake":false,"hide":true},"parts":[%s],"boards":[],"fx":[],"vfx":[%s],"moods":[{"haze":[196,206,236],"decay":[110,120,170],"shade":[120,126,160],"tint":[245,244,255],"clock":15.4,' .. SIM.cloudJson("Vila") .. '}]}',
 		name, grade, j({ eye.X, eye.Y, eye.Z }, "%.2f"), j({ look.X, look.Y, look.Z }, "%.2f"), fov, table.concat(list, ","), table.concat(SIM.exportFx({ fxFolder, me }), ",")))
@@ -195,6 +195,53 @@ if REAL then -- expansão de domínio com o ClientController real: sinal de mão
 				SIM.frames(f)
 				export("met_90" .. i .. "0", V(-110, 74, 60), V(0, 22, -80), 60)
 				export("met_90" .. i .. "1")
+			end
+		elseif GROUP == "novo" then -- Katon pela boca, lua vermelha e o gigante parado e andando
+			SIM.steady = true
+			send("Skill", V(0, 0, 0))
+			SIM.frames(34)
+			export("nov_e1", V(3.4, 4, -6.4), V(0, 3.8, 0), 48)
+			SIM.frames(22)
+			export("nov_e2", V(5.5, 4.6, -5), V(0, 3.6, -0.6), 50)
+			SIM.frames(20)
+			export("nov_e3", V(-20, 9, 8), V(0, 4, -7), 60)
+			SIM.frames(400)
+			away("Muralha", AHEAD)
+			SIM.frames(82)
+			export("nov_m1", V(-17, 6, -6), V(0, 4, -11), 58)
+			export("nov_m2", V(4.6, 4.8, -5.4), V(0, 4, -2), 50)
+			SIM.frames(400)
+			away("Mare", AHEAD)
+			SIM.frames(92)
+			export("nov_t1", V(-22, 12, 20), V(0, 4, -14), 60)
+			SIM.frames(500)
+			away("Olhar", AHEAD * 22, nil, 3)
+			SIM.frames(60)
+			export("nov_l1", V(0, 8, 17), V(0, 16, -40), 64)
+			SIM.frames(70)
+			export("nov_l2", V(0, 8, 17), V(0, 18, -40), 64)
+			export("nov_l3", V(-12, 5, 9), V(1, 13, -30), 66)
+		elseif GROUP == "gigante" then
+			SIM.steady = true
+			send("Colosso", AHEAD)
+			SIM.frames(330)
+			for i = 1, 4 do -- parado: respira, olha em volta e ajeita a espada
+				export("nov_p" .. i, V(if i == 4 then 60 else -34, 20, -84), V(0, 29, 0), 52)
+				SIM.frames(130)
+			end
+			for _, pace in ipairs({ { "a", 16, 13, 6 }, { "c", 27, 13, 3 } }) do
+				local function go(n)
+					for _ = 1, n do
+						me:PivotTo(me:GetPivot() + V(0, 0, -pace[2] / 60))
+						SIM.frames(1)
+					end
+				end
+				go(100)
+				for i = 1, pace[4] do
+					go(pace[3])
+					local at = me.HumanoidRootPart.Position
+					export("nov_" .. pace[1] .. i, at + V(-70, 22, -34), at + V(0, 27, 0), 52)
+				end
 			end
 		elseif GROUP == "artes" then
 			send("Skill", V(0, 0, 0))

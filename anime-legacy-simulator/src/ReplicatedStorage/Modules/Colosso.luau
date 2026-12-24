@@ -26,7 +26,7 @@ export type Limb = { part: BasePart, name: string, parent: string?, joint: Vecto
 export type Giant = {
 	limbs: { Limb }, host: BasePart, model: Model, where: () -> CFrame?, born: number, leaveAt: number?, finish: number, base: CFrame, yaw: number, speed: number, stride: number,
 	pose: Pose, start: Pose, move: ColossoPoses.Move?, moveAt: number, pace: number, core: Vector3, flames: { ParticleEmitter }, grown: boolean, size: number,
-	feet: { Foot }, way: Vector3, lean: Vector3, sink: number, blades: { any }, glow: { BasePart }, ring: BasePart, step: ((pos: Vector3, power: number) -> ())?, nextPulse: number,
+	feet: { Foot }, way: Vector3, lean: Vector3, calm: number, sink: number, blades: { any }, glow: { BasePart }, ring: BasePart, step: ((pos: Vector3, power: number) -> ())?, nextPulse: number,
 }
 local giants: { [any]: Giant } = {}
 
@@ -175,7 +175,7 @@ function Colosso.summon(key: any, where: () -> CFrame?, time: number, step: ((po
 	end
 	giants[key] = {
 		limbs = limbs, host = host, model = model, where = where, born = os.clock(), finish = os.clock() + time, base = base, yaw = yaw, speed = 0, stride = 0, pose = table.clone(IDLE), start = table.clone(IDLE), move = nil, moveAt = 0, pace = 1,
-		core = base * (CORE * SCALE), flames = flames, grown = false, size = SCALE, feet = feet, way = base.LookVector, lean = Vector3.zero, sink = 0, blades = blades, glow = glow, ring = ring, step = step, nextPulse = 0,
+		core = base * (CORE * SCALE), flames = flames, grown = false, size = SCALE, feet = feet, way = base.LookVector, lean = Vector3.zero, sink = 0, calm = 0, blades = blades, glow = glow, ring = ring, step = step, nextPulse = 0,
 	}
 end
 
@@ -328,7 +328,7 @@ local function walkFeet(g: Giant, dt: number, travelled: number, now: number)
 		end
 		if f.u then
 			local u = math.min(f.u :: number, 1)
-			f.at = f.from:Lerp(target, smooth(u)) * FLAT + V(0, 1, 0) * (0.42 + 0.5 * run) * size * sin(u * math.pi)
+			f.at = f.from:Lerp(target, smooth(u)) * FLAT + V(0, 1, 0) * (0.62 + 0.4 * run) * size * sin(u * math.pi) ^ 0.8
 			f.yaw = f.turn + wrap(facing - f.turn) * smooth(u)
 			f.tilt = -(24 + 16 * run) * sin(math.min(1, u * 1.6) * math.pi) + 14 * smooth((u - 0.6) / 0.25) * (1 - smooth((u - 0.88) / 0.12)) -- sai pela ponta e chega de calcanhar
 			if u >= 1 then
@@ -394,26 +394,36 @@ local function update(key: any, g: Giant, dt: number, now: number)
 	local still = 1 - walk
 	local cyc = g.stride * 2 * math.pi
 	local s, c2 = sin(cyc - 0.5), math.cos(cyc * 2 - 0.9)
-	local breath, slow, drift = sin(now * 1.45), sin(now * 0.53), sin(now * 0.37 + 1)
+	local late, later = sin(cyc - 1.2), sin(cyc - 1.9) -- ombro, depois antebraço e espada: o peso chega atrasado na ponta
+	local breath, breathLate, slow = sin(now * 1.3), sin(now * 1.3 - 0.7), sin(now * 0.45)
+	-- a guarda de luta entra na hora do golpe; fora dele o gigante relaxa na pose de descanso
+	g.calm += ((if g.move or age < GROW + 0.4 then 0 else 1) - g.calm) * (1 - math.exp(-dt * (if g.move then 9 else 2.6)))
 	local rest: Pose = {}
-	for name, a in pairs(IDLE) do
-		rest[name] = a
+	for name, guard in pairs(IDLE) do
+		local calm = guard:Lerp(ColossoPoses.Calm[name] or guard, g.calm)
+		local go = ColossoPoses.Walk[name]:Lerp(ColossoPoses.Run[name], run)
+		rest[name] = calm:Lerp(go, walk)
 	end
-	-- o peso passa para o pé que está no chão; parado, troca de apoio devagar
-	rest.Hips = V(-s * 0.13 * walk + slow * 0.12 * still, (-0.16 + breath * 0.03) * still + (-0.36 + c2 * 0.1 - run * (0.16 - c2 * 0.14)) * walk, 0)
-	rest.Torso = V(-3 + breath * 1.6 * still - walk * 5 - run * 15 + c2 * 1.6 * walk, s * (7 + 5 * run) * walk + slow * 3 * still, -slow * 1.4 * still + s * 2 * walk) + g.lean
-	rest.Head = V(2 - breath * 1.2 * still + walk * 3 + run * 12 - c2 * walk, -s * (6 + 4 * run) * walk + drift * 11 * still, slow * 2 * still) -- olha em volta quando parado; firme no horizonte quando corre
-	local swingR, swingL = -s * (15 + 24 * run) * walk, s * (15 + 24 * run) * walk
-	local lateR, lateL = -sin(cyc - 1.3) * (12 + 14 * run) * walk, sin(cyc - 1.3) * (12 + 14 * run) * walk -- antebraço e espada chegam depois
-	rest.RUpper = IDLE.RUpper + V(breath * 2.4 * still + swingR - run * 12, 0, breath * 2 * still + 5 * run)
-	rest.LUpper = IDLE.LUpper + V(breath * 2.4 * still + swingL - run * 12, 0, -breath * 2 * still - 5 * run)
-	rest.RFore = IDLE.RFore + V(sin(now * 1.45 - 0.6) * 3 * still + math.max(0, lateR) + run * 34, 0, 0)
-	rest.LFore = IDLE.LFore + V(sin(now * 1.45 - 0.6) * 3 * still + math.max(0, lateL) + run * 34, 0, 0)
-	rest.RSword = IDLE.RSword + V(sin(now * 1.45 - 1.1) * 4 * still + lateR * 0.7 + run * 26, drift * 5 * still, slow * 4 * still)
-	rest.LSword = IDLE.LSword + V(sin(now * 1.45 - 1.4) * 4 * still + lateL * 0.7 + run * 26, -drift * 4 * still, slow * 4 * still)
-	local open = smooth((age - 0.5) / 0.6) -- as asas nascem fechadas e se abrem; correndo, vão para trás
-	local flap = sin(now * 2.1) * (6 - 2 * run) + c2 * 4 * walk
-	rest.RWing, rest.LWing = V(0, -(1 - open) * 62 + flap - run * 34, (1 - open) * -30 + flap * 0.5), V(0, (1 - open) * 62 - flap + run * 34, (1 - open) * 30 - flap * 0.5)
+	-- a cada 9 segundos parado: levanta a espada do ombro, ajeita e apoia de novo, olhando para o lado
+	local turn = now % 9
+	local shrug = smooth((turn - 5.4) / 0.7) * (1 - smooth((turn - 6.7) / 0.35)) * still * g.calm
+	local thud = math.exp(-math.max(0, turn - 7) * 5) * (if turn > 7 then 1 else 0) * still * g.calm
+	local gaze = (smooth((turn - 1) / 0.9) * (1 - smooth((turn - 3.4) / 1.1)) - shrug * 0.7) * still
+	-- cada passo: o quadril cai sobre o pé que pisou, o tronco torce contra ele e a cabeça fica firme no horizonte
+	local heavy = walk * (1 - run * 0.35)
+	rest.Hips += V(-s * 0.2 * heavy + slow * 0.1 * still, (breath * 0.05 - thud * 0.1) * still + (-0.4 + c2 * (0.17 - 0.2 * run) - run * 0.14) * walk, 0)
+	rest.Torso += V(breath * 2.4 * still + shrug * 5 - thud * 4 + c2 * 3 * walk, s * (11 + 4 * run) * walk + slow * 4 * still - shrug * 8, s * 4.5 * heavy - slow * 2 * still) + g.lean
+	rest.Head += V(-breath * 1.6 * still - c2 * 2.4 * walk + shrug * 6, gaze * 30 - s * (10 + 4 * run) * walk, -s * 3 * heavy + gaze * 4)
+	rest.RUpper += V(breath * 2 * still + shrug * 26 - thud * 5 - late * (17 - 9 * run) * walk, 0, breath * 2 * still + shrug * 6 - s * 3 * walk)
+	rest.LUpper += V(breathLate * 2.6 * still + late * (17 - 9 * run) * walk, 0, -breath * 2.4 * still - s * 3 * walk)
+	rest.RFore += V(breathLate * 2 * still - shrug * 22 + math.max(0, -later) * 14 * walk, 0, 0)
+	rest.LFore += V(breathLate * 4 * still + math.max(0, later) * 14 * walk, 0, 0)
+	rest.RSword += V(breathLate * 2 * still + shrug * 20 - thud * 7 - later * 8 * walk, 0, 0)
+	rest.LSword += V(breathLate * 5 * still + later * 8 * walk, slow * 8 * still, slow * 3 * still)
+	local open = smooth((age - 0.5) / 0.6) -- as asas nascem fechadas e se abrem; batem uma vez a cada passo, com atraso
+	local flap = sin(now * 1.3 - 1) * 7 * still + math.cos(cyc * 2 - 2.1) * (8 - 4 * run) * walk + shrug * -16 + thud * 10
+	rest.RWing += V(0, -(1 - open) * 62 + flap, (1 - open) * -30 + flap * 0.5)
+	rest.LWing += V(0, (1 - open) * 62 - flap, (1 - open) * 30 - flap * 0.5)
 	g.pose = acting(g, rest, now)
 
 	-- PERNAS: o quadril desce o que for preciso para os dois pés alcançarem o chão, e o joelho dobra sozinho
