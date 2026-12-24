@@ -455,8 +455,9 @@ local function c3(c)
 end
 local function partJson(p)
 	local cf = p.CFrame
-	local shape = "Block"
-	if p.ClassName == "WedgePart" then
+	local shape = SHAPE(p) or "Block"
+	if SHAPE(p) then -- malha pintada (folhas): já tem nome
+	elseif p.ClassName == "WedgePart" then
 		shape = "Wedge"
 	elseif p.ClassName == "CornerWedgePart" then
 		shape = "CornerWedge"

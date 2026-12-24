@@ -17,7 +17,7 @@ local function folhasDaPrevia()
 		return p, offset
 	end
 	local Foliage = require(Modules.Foliage)
-	local TREES = { Tree = true, CherryTree = true, AncientTree = true, GiantTree = true, GreatSakura = true, Treehouse = true }
+	local TREES = { Tree = true, CherryTree = true, PineTree = true, AncientTree = true, GiantTree = true, GreatSakura = true, Treehouse = true }
 	SHAPE = function(d) -- forma da peça para o render.html (nil = peça comum)
 		return shapeOf[d]
 	end

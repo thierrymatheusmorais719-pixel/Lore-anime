@@ -174,7 +174,7 @@ local BUILD: { [string]: (Land, { { x: number, z: number, r: number } }) -> () }
 BUILD.Vila = function(land, taken)
 	local d = land.deco
 	local leaf, bark = rgb(98, 176, 78), rgb(98, 66, 58)
-	local pinks = { rgb(255, 160, 200), rgb(255, 184, 214), rgb(246, 140, 188) }
+	local pinks = { rgb(244, 164, 190), rgb(248, 188, 208), rgb(232, 142, 174) }
 	local blue, red, green, cream = rgb(66, 92, 140), rgb(176, 66, 58), rgb(70, 120, 104), rgb(246, 234, 210)
 	local cloths = { red, blue, green }
 
@@ -194,7 +194,7 @@ BUILD.Vila = function(land, taken)
 		if i < 3 then
 			local along = 179 + i * 42
 			local a, b = at(land, ux * along - uz * 10.5, uz * along + ux * 10.5), at(land, ux * along + uz * 10.5, uz * along - ux * 10.5)
-			Props.lanternString(d, a, b, 14, { rgb(255, 120, 80), rgb(255, 214, 130), rgb(255, 170, 190) })
+			Props.lanternString(d, a, b, 14, { rgb(255, 160, 88), rgb(255, 206, 132), rgb(255, 184, 108) })
 			Kit.stall(d, face(land, ux * along - uz * 17, uz * along + ux * 17, ux * along, uz * along), cloths[i + 1])
 			land.reserve(ux * along - uz * 17, uz * along + ux * 17, 8)
 		end

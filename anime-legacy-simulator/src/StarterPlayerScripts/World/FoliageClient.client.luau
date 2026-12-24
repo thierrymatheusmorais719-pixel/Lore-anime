@@ -15,7 +15,7 @@ local CELL, REACH = 48, 120 -- vento: quadras em volta da câmera
 local MAX_MOVED = 420
 local STEP = 1 / 30
 
-local TREES: { [string]: boolean } = { Tree = true, CherryTree = true, AncientTree = true, GiantTree = true, GreatSakura = true, Treehouse = true }
+local TREES: { [string]: boolean } = { Tree = true, CherryTree = true, PineTree = true, AncientTree = true, GiantTree = true, GreatSakura = true, Treehouse = true }
 local SINGLE: { [string]: boolean } = { Bush = true, Vine = true }
 -- quanto cada coisa balança (radianos) e onde ela está presa: 1 = embaixo, -1 = em cima
 local SWAY: { [string]: { amount: number, root: number } } = {

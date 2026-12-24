@@ -70,7 +70,8 @@ for index, cfg in ipairs(GameConfig.Islands) do
 	local gate = island:FindFirstChild("Portal")
 	local path = {}
 	for x = island.Spawn.Position.X - c.X - 14, (gate and gate.Position.X - c.X - 9 or 68), 3 do
-		for _, z in ipairs({ -4, 0, 4 }) do
+		-- na Vila o caminho dá a volta na fonte do centro da praça, dos dois lados
+		for _, z in ipairs(if cfg.Id == "Vila" and math.abs(x + 30) < 13 then { -13, -11, 11, 13 } else { -4, 0, 4 }) do
 			for _, y in ipairs({ 3, 5.5 }) do
 				table.insert(path, Vector3.new(c.X + x, y, z))
 			end

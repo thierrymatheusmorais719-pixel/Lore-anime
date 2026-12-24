@@ -12,6 +12,7 @@ local GameConfig = require(ReplicatedStorage:WaitForChild("Modules"):WaitForChil
 local Kit = require(ServerScriptService:WaitForChild("World"):WaitForChild("MapKit"))
 local Props = require(ServerScriptService:WaitForChild("World"):WaitForChild("MapProps"))
 local Wonders = require(ServerScriptService:WaitForChild("World"):WaitForChild("MapWonders"))
+local Village = require(ServerScriptService:WaitForChild("World"):WaitForChild("MapVillage"))
 local Districts = require(ServerScriptService:WaitForChild("World"):WaitForChild("MapDistricts"))
 local SeaConfig = require(ReplicatedStorage:WaitForChild("Modules"):WaitForChild("SeaConfig"))
 
@@ -34,7 +35,7 @@ type Theme = {
 local rgb = Color3.fromRGB
 local THEMES: { [string]: Theme } = {
 	Vila = { ground = rgb(108, 150, 80), groundMat = Enum.Material.Grass, path = rgb(206, 182, 142), pathMat = Enum.Material.Cobblestone,
-		accent = rgb(255, 120, 90), rock = rgb(142, 126, 112), lamp = rgb(255, 190, 110), core = 120, enemies = 8 },
+		accent = rgb(226, 126, 92), rock = rgb(142, 126, 112), lamp = rgb(255, 190, 110), core = 120, enemies = 8 },
 	Floresta = { ground = rgb(72, 120, 72), groundMat = Enum.Material.Grass, path = rgb(140, 112, 82), pathMat = Enum.Material.Ground,
 		accent = rgb(120, 230, 150), rock = rgb(104, 104, 104), lamp = rgb(255, 190, 110), core = 130, enemies = 8 },
 	Templo = { ground = rgb(168, 196, 168), groundMat = Enum.Material.Grass, path = rgb(226, 220, 208), pathMat = Enum.Material.Limestone,
@@ -90,6 +91,12 @@ for index, island in ipairs(GameConfig.Islands) do
 
 	Kit.block(model, "Path", V(r * 1.7, 0.2, 13), CF(center + V(0, 0.1, 0)), Kit.shade(theme.path, -0.25), theme.pathMat)
 	local x = -r * 0.84
+	if island.Id == "Vila" or island.Id == "Floresta" then -- pedras de rio irregulares, com musgo nas beiradas
+		Village.path(deco, { Vector2.new(-r * 0.84, 0), Vector2.new(r * 0.82, 0) }, 14, if island.Id == "Vila" then rgb(172, 162, 144) else rgb(132, 128, 118), function(px: number, pz: number)
+			return center + V(px, 0.16, pz)
+		end)
+		x = r
+	end
 	while x < r * 0.82 do -- lajes irregulares, com meio-fio
 		local w = rng:NextNumber(4.5, 6.5)
 		local split = rng:NextNumber(-2, 2)
@@ -223,7 +230,7 @@ for index, island in ipairs(GameConfig.Islands) do
 	for lx = -r * 0.52, r * 0.68, 34 do
 		for side = 0, 1 do
 			local px = lx + side * 17
-			if island.Id ~= "Palacio" or px < -r * 0.1 then -- a arena do boss fica livre
+			if (island.Id ~= "Palacio" or px < -r * 0.1) and (island.Id ~= "Vila" or math.abs(px + 30) > 15) then -- livres: a arena do boss e a praça da fonte
 				Kit.stoneLantern(deco, center + V(px, 0, if side == 0 then 9.6 else -9.6), theme.lamp, Kit.shade(theme.rock, 0.15))
 			end
 		end
@@ -236,7 +243,7 @@ for index, island in ipairs(GameConfig.Islands) do
 	end
 
 	if island.Id == "Vila" then
-		local leaf, pinks = rgb(98, 176, 78), { rgb(255, 160, 200), rgb(255, 184, 214), rgb(246, 140, 188) }
+		local leaf, pinks = rgb(94, 146, 70), { rgb(244, 164, 190), rgb(248, 188, 208), rgb(232, 142, 174) }
 		local bark = rgb(98, 66, 58)
 		-- montanhas ao fundo do arquipélago
 		Wonders.seaTorii(deco, CF(center + V(-big - 130, -36, 0)) * CFrame.Angles(0, math.rad(90), 0), 3.4)
@@ -275,7 +282,7 @@ for index, island in ipairs(GameConfig.Islands) do
 				label(post, "Clique em Treinar!", rgb(120, 210, 255), 7)
 			end
 		end
-		Kit.torii(deco, CF(center + V(-r * 0.55, 0, 0)) * CFrame.Angles(0, math.rad(90), 0), rgb(212, 58, 46))
+		Kit.torii(deco, CF(center + V(-r * 0.55, 0, 0)) * CFrame.Angles(0, math.rad(90), 0), rgb(178, 58, 46))
 		-- lago com ponte e cachoeira
 		local pond = V(-60, 0, 58)
 		Kit.pond(deco, center + pond, 15, FALL, 108, true) -- o córrego segue até o lago grande...
@@ -293,6 +300,25 @@ for index, island in ipairs(GameConfig.Islands) do
 		reserve(pond.X + FALL.X * 26, pond.Z + FALL.Z * 26, 12)
 		trailTo(-20, 8, 70)
 		trailTo(-50, -52, 38)
+		-- praça com a fonte no centro, cercada por um anel de pedras
+		local ring: { Vector2 } = {}
+		for i = 0, 12 do
+			local a = i / 12 * math.pi * 2
+			table.insert(ring, Vector2.new(-30 + math.cos(a) * 13, math.sin(a) * 13))
+		end
+		Village.path(deco, ring, 6, rgb(158, 150, 136), function(px: number, pz: number)
+			return center + V(px, 0.18, pz)
+		end)
+		Village.fountain(deco, center + V(-30, 0, 0), 1)
+		Village.fallingLeaves(deco, center + V(-24, 34, 0), V(110, 2, 90), rgb(240, 186, 204), 9) -- pétalas soltas no vento
+		-- mercadoria ao lado das barracas e lanternas quentes na rua
+		for i, b in ipairs({ { -67, -21 }, { -31, -23 }, { -53, 23 } }) do
+			for k = 0, 2 do
+				Props.barrel(deco, CF(center + V(b[1] + k % 2 * 2.6, 0, b[2] - k * 1.7)), 0.85 + k * 0.1)
+			end
+			Props.crate(deco, CF(center + V(b[1] + 5, 0, b[2] - 1)) * CFrame.Angles(0, i * 0.5, 0), 1)
+			reserve(b[1] + 2, b[2] - 1, 5)
+		end
 		-- vida da vila
 		Props.well(deco, facing(-27, -44, 0, 0), rgb(120, 78, 60))
 		reserve(-27, -44, 6)
@@ -312,8 +338,8 @@ for index, island in ipairs(GameConfig.Islands) do
 		reserve(-63, 13, 5)
 		Props.signpost(deco, facing(-101, 13, -80, 0))
 		reserve(-101, 13, 4)
-		for _, sx in ipairs({ -52, -36 }) do
-			Props.lanternString(deco, center + V(sx, 0, -11.6), center + V(sx, 0, 11.6), 14, { rgb(255, 120, 80), rgb(255, 214, 130), rgb(255, 170, 190) })
+		for _, sx in ipairs({ -52, -12 }) do
+			Props.lanternString(deco, center + V(sx, 0, -11.6), center + V(sx, 0, 11.6), 14, { rgb(255, 160, 88), rgb(255, 206, 132), rgb(255, 184, 108) })
 		end
 		for _, b in ipairs({ { -38, 66 }, { -80, 40 } }) do
 			Props.bench(deco, facing(b[1], b[2], pond.X, pond.Z))

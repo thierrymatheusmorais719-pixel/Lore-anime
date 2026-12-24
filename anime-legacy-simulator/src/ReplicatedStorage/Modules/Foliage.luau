@@ -11,7 +11,7 @@ local SeaConfig = require(Modules:WaitForChild("SeaConfig"))
 local Foliage = {}
 local V, CF = Vector3.new, CFrame.new
 local LEAFY: { [string]: boolean } = { Leaves = true, Blossom = true, AncientCanopy = true, SakuraLeaves = true }
-local TREES: { [string]: boolean } = { Tree = true, CherryTree = true } -- a copa toda vira uma peça só
+local TREES: { [string]: boolean } = { Tree = true, CherryTree = true, PineTree = true } -- a copa toda vira uma peça só
 local pieces: SeaMesh.Pieces? = nil
 local ready: boolean? = nil
 
@@ -26,8 +26,14 @@ function Foliage.load(): boolean
 end
 
 local BRIGHT = 1.5 -- a malha é pintada com sombra entre as folhas; isto devolve a claridade
-local function lit(c: Color3): Color3
-	return Color3.new(math.min(1, c.R * BRIGHT), math.min(1, c.G * BRIGHT), math.min(1, c.B * BRIGHT))
+local function lit(c: Color3): Color3 -- mais claro, sem estourar: cor que já é clara (cerejeira) fica mais viva em vez de virar branco
+	local top = math.max(c.R, c.G, c.B, 0.01)
+	local k = math.min(BRIGHT, 1 / top)
+	local vivid = 1 + (BRIGHT - k) * 0.55
+	local function channel(v: number): number
+		return math.clamp((top - (top - v) * vivid) * k, 0, 1)
+	end
+	return Color3.new(channel(c.R), channel(c.G), channel(c.B))
 end
 
 local function put(name: string, cf: CFrame, size: Vector3, color: Color3, parent: Instance): BasePart
@@ -44,7 +50,7 @@ local function put(name: string, cf: CFrame, size: Vector3, color: Color3, paren
 end
 
 local function isLeaf(p: Instance): boolean
-	return LEAFY[p.Name] == true and p:IsA("BasePart") and p:FindFirstChildOfClass("SpecialMesh") ~= nil
+	return LEAFY[p.Name] == true and p:IsA("BasePart") and p.Name ~= "LeafMesh"
 end
 
 local function hide(p: BasePart)
@@ -81,8 +87,15 @@ function Foliage.dress(model: Instance): { BasePart }
 			hide(p)
 		end
 		local n = #leaves
+		local color = Color3.new(r / n, g / n, b / n)
+		if model.Name == "PineTree" then
+			local mid, size = (lo + hi) / 2, hi - lo
+			local wide = math.max(size.X, size.Z) * 0.98
+			table.insert(made, put("Pinho", CF(mid) * CFrame.Angles(0, mid.X * 1.9, 0), V(wide, size.Y * 1.06, wide), color, model))
+			return made
+		end
 		local mid, size = (lo + hi) / 2, (hi - lo) * 1.12
-		table.insert(made, put("Copa" .. pick(mid), CF(mid) * CFrame.Angles(0, math.rad(pick(mid + V(5, 0, 3)) * 90), 0), V(math.max(size.X, size.Z), size.Y * 1.06, math.max(size.X, size.Z)), Color3.new(r / n, g / n, b / n), model))
+		table.insert(made, put("Copa" .. pick(mid), CF(mid) * CFrame.Angles(0, math.rad(pick(mid + V(5, 0, 3)) * 90), 0), V(math.max(size.X, size.Z), size.Y * 1.06, math.max(size.X, size.Z)), color, model))
 	else -- árvores gigantes: uma copa de folhas por galho grande
 		table.sort(leaves, function(p, q)
 			return p.Size.X > q.Size.X
