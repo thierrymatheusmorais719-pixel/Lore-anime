@@ -186,6 +186,7 @@ end
 type Look = { beach: Enum.Material, ground: Enum.Material, rock: Enum.Material }
 local LOOKS: { [string]: Look } = {
 	Praia = { beach = M.Sand, ground = M.Grass, rock = M.Rock },
+	Bosque = { beach = M.Sand, ground = M.LeafyGrass, rock = M.Rock },
 	Selva = { beach = M.Sand, ground = M.LeafyGrass, rock = M.Rock },
 	Arena = { beach = M.Sand, ground = M.Grass, rock = M.Limestone },
 	Dunas = { beach = M.Sand, ground = M.Sand, rock = M.Sandstone },

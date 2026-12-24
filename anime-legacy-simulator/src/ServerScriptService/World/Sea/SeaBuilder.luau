@@ -119,6 +119,115 @@ STYLE.Praia = function(s: Site)
 	end)
 end
 
+-- BOSQUE SELVAGEM: mata fechada em volta de uma clareira com a árvore anciã; trilhas levam às tocas das feras
+STYLE.Bosque = function(s: Site)
+	local d, land = s.deco, s.land
+	local leaf, bark, rock = rgb(74, 128, 52), rgb(92, 66, 46), rgb(120, 118, 108)
+	local autumn = { rgb(74, 128, 52), rgb(96, 140, 54), rgb(56, 108, 50), rgb(170, 132, 48), rgb(188, 98, 42) }
+	local function trail(x1: number, z1: number, x2: number, z2: number)
+		local steps = math.ceil(math.sqrt((x2 - x1) ^ 2 + (z2 - z1) ^ 2) / 12)
+		for i = 1, steps do -- em trechos curtos, para acompanhar o morro
+			Props.trail(d, s.at(x1 + (x2 - x1) * (i - 1) / steps, z1 + (z2 - z1) * (i - 1) / steps), s.at(x1 + (x2 - x1) * i / steps, z1 + (z2 - z1) * i / steps), rgb(150, 122, 84))
+		end
+		for i = 0, 8 do
+			s.reserve(x1 + (x2 - x1) * i / 8, z1 + (z2 - z1) * i / 8, 9)
+		end
+	end
+	-- clareira do meio: árvore anciã, pedras de runa em roda e a guardiã
+	Kit.ancientTree(d, s.at(0, 15), leaf)
+	for i = 0, 8 do
+		local a = i / 9 * math.pi * 2
+		local x, z = math.cos(a) * 46, 15 + math.sin(a) * 46
+		if i % 3 == 0 then
+			Kit.obelisk(d, s.at(x, z), rgb(150, 255, 130))
+		else
+			Kit.boulder(d, s.at(x, z), rng:NextNumber(1.6, 2.6), rock, leaf)
+		end
+	end
+	for side = -1, 1, 2 do
+		Wonders.foxGuardian(d, s.face(land.X - 20, land.Z + side * 20, land.X + 60, land.Z + side * 20), 1.2, rgb(150, 255, 130))
+	end
+	Kit.motes(d, s.at(0, 15) + V(0, 12, 0), V(150, 22, 150), rgb(214, 255, 120), 18, 0.1)
+	-- toca do Urso Ancião: morro de pedra com a boca escura virada para a arena dele
+	local bx, bz = -210 * K, 10 * K
+	local back = s.at(bx - 62, bz)
+	for i = -3, 3 do
+		local a = math.pi + i * 0.34
+		local x, z = bx + math.cos(a) * 66, bz + math.sin(a) * 66
+		if i ~= 0 then
+			Kit.boulder(d, s.at(x, z), rng:NextNumber(6, 8), Kit.shade(rock, rng:NextNumber(-0.1, 0.05)), leaf)
+			s.reserve(x, z, 20)
+		end
+	end
+	Kit.boulder(d, back + V(-8, 0, 0), 11, Kit.shade(rock, -0.06), leaf)
+	SeaProps.rockArch(d, CFrame.lookAt(back + V(6, -1, 0), back + V(60, -1, 0)), 1.5, Kit.shade(rock, -0.04))
+	s.reserve(bx - 62, bz, 40)
+	for i = 1, 9 do -- ossos e troncos arranhados na entrada
+		local a, r = i * 2.4, 34 + i * 2.6
+		local p = s.at(bx + math.cos(a) * r, bz + math.sin(a) * r)
+		if i % 3 == 0 then
+			Kit.limb(d, "FallenLog", p + V(-9, 1.6, 0), p + V(9, 2.2, 5), 3.4, bark, M.Wood)
+		else
+			Kit.limb(d, "Bone", p + V(-1.6, 0.5, 0), p + V(1.6, 0.6, 0.8), 0.5, rgb(232, 224, 204), M.SmoothPlastic)
+		end
+	end
+	-- acampamento dos caçadores
+	local cx, cz = -34 * K, 172 * K
+	Props.camp(d, s.face(cx + 30, cz + 20, cx, cz), rgb(112, 92, 58))
+	Props.camp(d, s.face(cx - 34, cz + 8, cx, cz), rgb(88, 98, 62))
+	Kit.watchtower(d, s.face(cx + 4, cz + 46, cx, cz), rgb(140, 60, 44))
+	Props.crate(d, s.face(cx + 18, cz - 22, cx, cz), 3)
+	Props.crate(d, s.face(cx + 22, cz - 19, cx + 6, cz), 2.4)
+	Props.barrel(d, s.face(cx - 20, cz - 20, cx, cz), 1.2)
+	Props.weaponRack(d, s.face(cx - 10, cz + 30, cx, cz))
+	s.reserve(cx, cz + 20, 50)
+	-- lago com ponte de troncos
+	local px, pz = 96 * K, 146 * K
+	Kit.pond(d, s.at(px, pz), 21, V(-1, 0, -0.4).Unit, 30)
+	for i = 1, 7 do
+		local a = i * 0.9
+		Props.fern(d, s.at(px + math.cos(a) * 28, pz + math.sin(a) * 28), rng:NextNumber(1.6, 2.6), leaf)
+	end
+	-- casas na árvore da guardiã, fora do alcance das feras
+	for i, p in ipairs({ { 60, 62 }, { -62, 66 }, { 40, -52 } }) do
+		Props.treehouse(d, s.face(p[1] * K, p[2] * K, 0, 15), leaf, if i == 2 then rgb(92, 110, 66) else rgb(132, 88, 54))
+		s.reserve(p[1] * K, p[2] * K, 20)
+	end
+	trail(land.X, land.Z, 58, 30)
+	trail(-52, 14, bx + 42, bz)
+	trail(-14, 66, cx + 8, cz - 54)
+	trail(40, 48, px - 36, pz - 30)
+	trail(24, -32, 70 * K - 30, -130 * K + 50)
+	trail(-34, -26, -118 * K + 42, -118 * K + 40)
+	-- a mata: árvores altas e fechadas, pinheiros nos morros, samambaias, cogumelos e troncos caídos
+	s.scatter(62, 10, 0.16, 0.9, function(p)
+		Kit.tree(d, p, rng:NextNumber(1.8, 3.1), Kit.shade(autumn[rng:NextInteger(1, #autumn)], rng:NextNumber(-0.1, 0.1)), bark)
+	end)
+	s.scatter(28, 8, 0.3, 0.92, function(p)
+		Kit.pine(d, p, rng:NextNumber(1.6, 2.7), Kit.shade(rgb(48, 98, 60), rng:NextNumber(-0.1, 0.1)))
+	end)
+	s.scatter(34, 3, 0.1, 0.9, function(p)
+		Props.fern(d, p, rng:NextNumber(1.4, 2.8), Kit.shade(leaf, rng:NextNumber(-0.1, 0.12)))
+	end)
+	s.scatter(26, 3, 0.1, 0.9, function(p)
+		Kit.bush(d, p, rng:NextNumber(1, 1.9), Kit.shade(leaf, rng:NextNumber(-0.12, 0.1)), if rng:NextNumber() < 0.3 then rgb(226, 92, 96) else nil)
+	end)
+	s.scatter(20, 3, 0.1, 0.8, function(p)
+		Kit.mushroom(d, p, rng:NextNumber(0.8, 1.7), if rng:NextNumber() < 0.7 then rgb(206, 58, 44) else rgb(150, 240, 190), rng:NextNumber() < 0.3)
+	end)
+	s.scatter(20, 5, 0.2, 0.9, function(p)
+		Kit.boulder(d, p, rng:NextNumber(1, 2.8), rock, leaf)
+	end)
+	s.scatter(12, 9, 0.2, 0.85, function(p)
+		local a = rng:NextNumber(0, 6.28)
+		local out = V(math.cos(a), 0, math.sin(a)) * rng:NextNumber(5, 8)
+		Kit.limb(d, "FallenLog", p - out + V(0, 1.7, 0), p + out + V(0, 1.7, 0), rng:NextNumber(2.4, 3.4), bark, M.Wood)
+	end)
+	s.scatter(24, 3, 0.1, 0.9, function(p)
+		Wonders.tallGrass(d, p, rng:NextNumber(1.4, 2.4), rgb(112, 150, 62))
+	end)
+end
+
 STYLE.Selva = function(s: Site)
 	local d, land = s.deco, s.land
 	local mossy, leaf = rgb(136, 146, 116), rgb(60, 138, 62)

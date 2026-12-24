@@ -29,6 +29,7 @@ local PowerConfig = require(ReplicatedStorage:WaitForChild("Modules"):WaitForChi
 local Hitbox = require(script.Parent:WaitForChild("Hitbox"))
 local StatusEffect = require(script.Parent:WaitForChild("StatusEffect"))
 local MoveConfig = require(ReplicatedStorage:WaitForChild("Modules"):WaitForChild("MoveConfig"))
+local Feras = require(script.Parent:WaitForChild("Feras"))
 local FoxBoss = require(ServerScriptService:WaitForChild("Combat"):WaitForChild("FoxBoss"))
 local SeaCreatures = require(ServerScriptService:WaitForChild("World"):WaitForChild("Sea"):WaitForChild("SeaCreatures"))
 
@@ -272,9 +273,12 @@ local function spawnEnemy(spawnPart: BasePart, config: GameConfig.Enemy)
 	local templates = ServerStorage:FindFirstChild("EnemyTemplates")
 	local template = templates and templates:FindFirstChild(config.Id)
 	local model: Model
+	local beast = Feras.of(config) -- lobos, tigres e ursos
 	local sea = SeaCreatures.is(config) -- tubarões e Kraken: corpo e cérebro próprios
 	if sea then
 		model = SeaCreatures.create(config, spawnPart.Position)
+	elseif beast then
+		model = Feras.create(config)
 	elseif template and template:IsA("Model") and template:FindFirstChildOfClass("Humanoid") and template:FindFirstChild("HumanoidRootPart") then
 		model = template:Clone() :: Model -- rig pronto (feito no Rig Builder)
 	else
@@ -298,7 +302,9 @@ local function spawnEnemy(spawnPart: BasePart, config: GameConfig.Enemy)
 	model.ModelStreamingMode = Enum.ModelStreamingMode.Persistent -- com StreamingEnabled, inimigo e boss existem sempre na tela de todos
 	model.Parent = enemiesFolder
 	if not sea then
-		EnemySkin.animate(model, config)
+		if not beast then
+			EnemySkin.animate(model, config)
+		end
 		-- física do inimigo fica com o servidor (o cliente não consegue mover/teleportar o NPC)
 		pcall(function()
 			root:SetNetworkOwner(nil)
@@ -483,7 +489,7 @@ local function setupSpawns()
 	end
 	-- carrega todas as skins ao mesmo tempo, para uma lenta não atrasar as outras ilhas
 	for _, config in ipairs(GameConfig.Enemies) do
-		if not SeaCreatures.is(config) then
+		if not SeaCreatures.is(config) and not Feras.of(config) then
 			task.spawn(EnemySkin.load, config)
 		end
 	end
@@ -552,7 +558,8 @@ local function thinkEnemy(state: EnemyState, now: number)
 		end
 	end
 	if best then
-		if bestDist > 4 * state.config.Scale then
+		local beast = Feras.of(state.config)
+		if bestDist > (if beast then beast.Reach * 0.8 else 4 * state.config.Scale) then
 			state.humanoid:MoveTo(best.Position)
 		else
 			state.humanoid:MoveTo(state.root.Position) -- para na frente do jogador
@@ -1332,6 +1339,9 @@ local function bossSlam(state: EnemyState)
 	TweenService:Create(ring, TweenInfo.new(BossSlam.Warning, Enum.EasingStyle.Linear), { Size = Vector3.new(0.3, radius * 2, radius * 2) }):Play()
 	Debris:AddItem(ring, BossSlam.Warning + 0.1)
 	state.humanoid:MoveTo(state.root.Position) -- para enquanto carrega
+	if Feras.of(state.config) then
+		Feras.slam(state.model, BossSlam.Warning)
+	end
 	task.delay(math.max(0, BossSlam.Warning - 0.25), function()
 		if state.alive then
 			EnemySkin.attack(state.model) -- o golpe chega junto com a pancada
@@ -1359,7 +1369,8 @@ local function swingAt(state: EnemyState, now: number, roots: { BasePart })
 	if now < state.nextSwing or now < state.heldUntil or (state.config.IsBoss and state.nextSlam - now < Swing.Windup + 0.5) then
 		return
 	end
-	local reach = Swing.Reach + 2.4 * (state.config.Scale - 1)
+	local beast = Feras.of(state.config)
+	local reach = if beast then beast.Reach else Swing.Reach + 2.4 * (state.config.Scale - 1)
 	local target, best = nil, reach
 	for _, root in ipairs(roots) do
 		local gap = (root.Position - state.root.Position).Magnitude

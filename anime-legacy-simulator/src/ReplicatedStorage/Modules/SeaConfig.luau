@@ -15,7 +15,7 @@ export type Isle = {
 	Name: string,
 	Center: Vector3,
 	Radius: number,
-	Style: string, -- Praia, Selva, Arena, Dunas, Neve, Forte, Ceu, Magma ou Folhas
+	Style: string, -- Praia, Bosque, Selva, Arena, Dunas, Neve, Forte, Ceu, Magma ou Folhas
 	Seed: number,
 	Hill: number, -- altura dos morros
 	Dock: number, -- lado do cais, em graus (0 = +X, 90 = +Z)
@@ -44,6 +44,10 @@ SeaConfig.Grow = 1.5 -- 1 = tamanho antigo; 1.5 = ilhas com mais que o dobro da 
 SeaConfig.Isles = {
 	{ Id = "Naufragio", Name = "Enseada do Naufrágio", Center = Vector3.new(-1250, 0, 900), Radius = 270, Style = "Praia", Seed = 3, Hill = 16, Dock = -36, KiMultiplier = 1.1,
 		Pads = {}, Camps = { { Enemy = "Pirata", X = -70, Z = -80, R = 34, Count = 6 }, { Enemy = "Pirata", X = 10, Z = 110, R = 34, Count = 6 } } },
+	{ Id = "Bosque", Name = "Bosque Selvagem", Center = Vector3.new(-1900, 0, -650), Radius = 290, Style = "Bosque", Seed = 73, Hill = 24, Dock = 19, KiMultiplier = 1.12,
+		Pads = { { X = 0, Z = 10, R = 40, Y = 15 }, { X = -222, Z = 10, R = 38, Y = 13 }, { X = 96, Z = 146, R = 30, Y = 9 } },
+		Camps = { { Enemy = "LoboSelvagem", X = 70, Z = -130, R = 36, Count = 5 }, { Enemy = "Cacador", X = -34, Z = 172, R = 34, Count = 6 }, { Enemy = "TigreListrado", X = -118, Z = -118, R = 36, Count = 4 },
+			{ Enemy = "UrsoPardo", X = -146, Z = 104, R = 38, Count = 4 }, { Enemy = "BossUrso", X = -210, Z = 10, R = 0, Count = 1 } } },
 	{ Id = "Selva", Name = "Selva dos Ancestrais", Center = Vector3.new(-900, 0, 2700), Radius = 370, Style = "Selva", Seed = 11, Hill = 44, Dock = -72, KiMultiplier = 1.15,
 		Pads = { { X = 0, Z = 40, R = 66, Y = 18 }, { X = -80, Z = 200, R = 34, Y = 12 } },
 		Camps = { { Enemy = "GuardiaoSelva", X = -170, Z = -20, R = 36, Count = 6 }, { Enemy = "GuardiaoSelva", X = 170, Z = 30, R = 36, Count = 6 } } },

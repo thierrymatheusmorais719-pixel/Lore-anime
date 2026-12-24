@@ -94,13 +94,15 @@ def sculpt(f, lo, hi, step, target, name="x"):
     m = Mesh(); m.add(P, N, [tuple(int(i) for i in t) for t in T], "base")
     return m
 
-def refine(m, f, size, of=None):
+def refine(m, f, size, of=None, thin=False): # thin: divide também a aresta que passa por cima de um risco fino sem perceber
     """Divide só os triângulos que o risco f = 0 atravessa, até ficarem menores que size: a linha pintada sai curva."""
     for _ in range(4):
         P = np.array(m.P); T = np.array(m.T); val = f(P) < 0; ok = np.array([not of or g in of for g in m.G]); mid = {}
         for i in range(3):
             a, b = T[:, i], T[:, (i + 1) % 3]
-            for x, y in zip(*(q[ok & (val[a] != val[b]) & (np.linalg.norm(P[a] - P[b], axis=1) > size)] for q in (a, b))): mid.setdefault((min(x, y), max(x, y)), 0)
+            hit = (val[a] != val[b]) & (np.linalg.norm(P[a] - P[b], axis=1) > size)
+            if thin: hit |= (val[a] == val[b]) & (sum((f(P[a] + (P[b] - P[a]) * t) < 0) != val[a] for t in (.25, .5, .75)) > 0) & (np.linalg.norm(P[a] - P[b], axis=1) > .05)
+            for x, y in zip(*(q[ok & hit] for q in (a, b))): mid.setdefault((min(x, y), max(x, y)), 0)
         if not mid: return
         for a, b in mid:
             n = m.N[a] + m.N[b]; mid[a, b] = len(m.P); m.P.append((m.P[a] + m.P[b]) / 2); m.N.append(n / (np.linalg.norm(n) or 1))

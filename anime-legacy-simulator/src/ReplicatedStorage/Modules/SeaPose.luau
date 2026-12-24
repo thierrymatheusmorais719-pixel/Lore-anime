@@ -45,6 +45,7 @@ local function place(part: BasePart, cf: CFrame)
 	table.insert(moveParts, part)
 	table.insert(moveFrames, cf)
 end
+SeaPose.place = place -- LandPose usa a mesma fila
 function SeaPose.flush()
 	if #moveParts > 0 then
 		workspace:BulkMoveTo(moveParts, moveFrames, Enum.BulkMoveMode.FireCFrameChanged)
@@ -171,7 +172,9 @@ function SeaPose.mount(mount: MountConfig.Mount, size: number, parent: Instance)
 	for _, gear in ipairs(mount.Gear) do
 		SeaPose.attach(rig, gear.Species, gear.Piece, gear.On)
 	end
-	SeaPose.hold(rig, mount.Hold)
+	if mount.Hold then
+		SeaPose.hold(rig, mount.Hold)
+	end
 	return rig
 end
 

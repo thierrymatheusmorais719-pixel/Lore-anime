@@ -55,6 +55,7 @@ AudioConfig.Music = {
 	Templo = "rbxassetid://1846310773", -- Minimal Koto
 	Palacio = "rbxassetid://9046674761", -- Taiko Thunderstorm (Underscore)
 	Naufragio = "rbxassetid://1837275525", -- Pirate Island
+	Bosque = "rbxassetid://1840267767", -- The Eternal Forest
 	Selva = "rbxassetid://1836017217", -- Atmospheric Jungle
 	Arena = "rbxassetid://1839525927", -- Sword Fight
 	Dunas = "rbxassetid://9040296745", -- Desert Trails

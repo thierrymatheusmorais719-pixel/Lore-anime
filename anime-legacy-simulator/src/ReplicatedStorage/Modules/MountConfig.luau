@@ -11,7 +11,7 @@ export type Mount = {
 	Kind: string,
 	Species: string, -- malha em SeaMeshes
 	Gear: { { Species: string, Piece: string, On: string } }, -- sela e arreios: malha, peça e em que peça do corpo ficam presos
-	Hold: string, -- peça que não balança: a da sela, para quem monta não atravessar o bicho
+	Hold: string?, -- peça que não balança: a da sela, para quem monta não atravessar o bicho
 	Eye: Vector3, -- câmera da miniatura, vezes o tamanho do bicho
 }
 

@@ -88,6 +88,7 @@ export type Enemy = {
 	IsBoss: boolean,
 	WalkSpeed: number,
 	Scale: number, -- tamanho do modelo gerado quando não há template
+	Beast: string?, -- fera de BeastConfig.Beasts em vez de um avatar
 	Reach: number?, -- do centro até a borda do corpo, em studs (sem isto vale 2 x Scale)
 	ShareByDamage: boolean?, -- true: cada jogador ganha a parte da recompensa igual à parte do dano que deu
 	BodyColor: Color3,
@@ -435,6 +436,85 @@ GameConfig.Enemies = {
 		Scale = 1,
 		BodyColor = Color3.fromRGB(150, 60, 50),
 	},
+	-- Bosque Selvagem
+	{
+		Id = "LoboSelvagem",
+		Name = "Lobo Selvagem",
+		IslandId = "Bosque",
+		MaxHealth = 900,
+		YenReward = 130,
+		KiReward = 16,
+		RecommendedKi = 500,
+		RespawnTime = 6,
+		IsBoss = false,
+		WalkSpeed = 17,
+		Scale = 1,
+		Beast = "Lobo",
+		Reach = 4,
+		BodyColor = Color3.fromRGB(74, 72, 78),
+	},
+	{
+		Id = "Cacador",
+		Name = "Caçador Furtivo",
+		IslandId = "Bosque",
+		MaxHealth = 1_300,
+		YenReward = 190,
+		KiReward = 21,
+		RecommendedKi = 800,
+		RespawnTime = 7,
+		IsBoss = false,
+		WalkSpeed = 12,
+		Scale = 1,
+		BodyColor = Color3.fromRGB(96, 84, 58),
+	},
+	{
+		Id = "TigreListrado",
+		Name = "Tigre Listrado",
+		IslandId = "Bosque",
+		MaxHealth = 1_700,
+		YenReward = 240,
+		KiReward = 26,
+		RecommendedKi = 1_000,
+		RespawnTime = 7,
+		IsBoss = false,
+		WalkSpeed = 19,
+		Scale = 1.2,
+		Beast = "Tigre",
+		Reach = 5,
+		BodyColor = Color3.fromRGB(222, 134, 52),
+	},
+	{
+		Id = "UrsoPardo",
+		Name = "Urso Pardo",
+		IslandId = "Bosque",
+		MaxHealth = 2_600,
+		YenReward = 370,
+		KiReward = 38,
+		RecommendedKi = 1_500,
+		RespawnTime = 8,
+		IsBoss = false,
+		WalkSpeed = 14,
+		Scale = 1.4,
+		Beast = "Urso",
+		Reach = 5.5,
+		BodyColor = Color3.fromRGB(136, 90, 64),
+	},
+	{
+		Id = "BossUrso",
+		Name = "Boss Urso Ancião",
+		IslandId = "Bosque",
+		MaxHealth = 40_000,
+		YenReward = 9_000,
+		KiReward = 700,
+		RecommendedKi = 12_000,
+		RespawnTime = 60,
+		IsBoss = true,
+		WalkSpeed = 12,
+		Scale = 2.6,
+		Beast = "UrsoAnciao",
+		Reach = 11,
+		BodyColor = Color3.fromRGB(110, 74, 54),
+	},
 	{
 		Id = "GuardiaoSelva",
 		Name = "Guardião da Selva",
@@ -613,6 +693,19 @@ GameConfig.Enemies = {
 
 -- Para trocar a roupa de alguém: abra o item no site do Roblox e copie o número do link para cá.
 GameConfig.EnemySkins = {
+	Cacador = {
+		Blade = "Cutlass",
+		SkinColor = Color3.fromRGB(204, 142, 105),
+		IdleAnimation = 750781874, -- Pirate_Idle
+		WalkAnimation = 750785693, -- Pirate Walk
+		Items = { -- peças já usadas por outros inimigos, combinadas de outro jeito
+			Head = 96378158776724,
+			Shirt = 1993190167, -- Bandit +
+			Pants = 8473029970,
+			Hair = 8035045018, -- Spiky Brown Anime Hair
+			Hat = 134830859388638,
+		},
+	},
 	Bandido = {
 		Blade = "Dagger",
 		SkinColor = Color3.fromRGB(204, 142, 105),

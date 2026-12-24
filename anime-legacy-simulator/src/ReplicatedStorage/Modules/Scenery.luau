@@ -66,6 +66,7 @@ Scenery.Moods = {
 	-- mar aberto e ilhas do SeaConfig (pelo Style de cada uma)
 	Mar = { Clock = 15.4, Haze = rgb(206, 230, 250), Decay = rgb(92, 126, 186), Density = 0.24, Tint = rgb(250, 252, 255), Shade = rgb(140, 154, 186), Cloud = rgb(255, 252, 248) },
 	Praia = { Clock = 15, Haze = rgb(224, 236, 244), Decay = rgb(96, 140, 180), Density = 0.24, Tint = rgb(255, 250, 240), Shade = rgb(144, 156, 180), Cloud = rgb(255, 252, 248) },
+	Bosque = { Clock = 15.8, Haze = rgb(214, 226, 190), Decay = rgb(92, 116, 82), Density = 0.33, Tint = rgb(255, 250, 234), Shade = rgb(122, 138, 116), Cloud = rgb(250, 246, 234) },
 	Selva = { Clock = 14.6, Haze = rgb(190, 232, 200), Decay = rgb(60, 116, 110), Density = 0.34, Tint = rgb(242, 255, 238), Shade = rgb(110, 146, 132), Cloud = rgb(240, 252, 244) },
 	Arena = { Clock = 16.6, Haze = rgb(255, 222, 176), Decay = rgb(140, 104, 120), Density = 0.28, Tint = rgb(255, 246, 230), Shade = rgb(150, 138, 150), Cloud = rgb(255, 240, 220) },
 	Dunas = { Clock = 16.4, Haze = rgb(255, 214, 156), Decay = rgb(170, 110, 90), Density = 0.36, Tint = rgb(255, 244, 222), Shade = rgb(164, 138, 134), Cloud = rgb(255, 234, 208) },
