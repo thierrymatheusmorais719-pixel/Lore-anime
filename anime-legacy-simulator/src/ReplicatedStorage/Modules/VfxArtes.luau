@@ -346,8 +346,8 @@ function VfxArtes.mirror(follow: () -> Vector3?, time: number): () -> ()
 	kit.light(host, SKY, 22, time, true)
 	local plates = {}
 	for i = 1, 8 do
-		local p = kit.solid(Enum.PartType.Block, Enum.Material.ForceField, if i % 2 == 0 then SKY else INDIGO, V(2.6, 5.4, 0.16), CFrame.new(at), time + 0.4)
-		p.Transparency = 0.1
+		local p = kit.solid(Enum.PartType.Block, Enum.Material.Metal, if i % 2 == 0 then SKY else INDIGO, V(2.6, 5.4, 0.16), CFrame.new(at), time + 0.4)
+		p.Reflectance = 0.35 -- espelho de verdade, sem transparência
 		table.insert(plates, p)
 	end
 	task.spawn(function()

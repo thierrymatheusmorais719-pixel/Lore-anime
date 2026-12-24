@@ -21,7 +21,7 @@ local player = Players.LocalPlayer
 local Kraken = SeaLifeConfig.Kraken
 local WATER = SeaConfig.Water
 local FLAT = Vector3.new(1, 0, 1)
-local INK, DANGER, GLOW = Color3.fromRGB(26, 16, 38), Color3.fromRGB(255, 60, 40), Color3.fromRGB(255, 150, 60)
+local INK, DANGER = Color3.fromRGB(26, 16, 38), Color3.fromRGB(255, 60, 40)
 local SHOW = 1500 -- além disto não desenha
 
 local folder = Instance.new("Folder")
@@ -50,17 +50,20 @@ local function waterAt(x: number, z: number): number
 	return WATER + (if SeaWaves.On then SeaWaves.height(x, z, workspace:GetServerTimeNow()) else 0)
 end
 
--- parede de luz vermelha: aparece por cima das ondas e vai enchendo até a hora do golpe
+-- estacas de luz vermelha na borda e um miolo que vai enchendo até a hora do golpe
 local function warn3d(spot: Vector3, radius: number, time: number)
 	local upright = CFrame.new(spot.X, WATER + 12, spot.Z) * CFrame.Angles(0, 0, math.rad(90))
-	local wall = shape("Warning", Enum.PartType.Cylinder, DANGER, Enum.Material.ForceField, 0.1)
-	wall.Size = Vector3.new(40, radius * 2, radius * 2)
-	wall.CFrame = upright
+	for i = 1, 20 do -- a borda: estacas de luz em volta, que saem da água
+		local a = i / 20 * 2 * math.pi
+		local post = shape("Warning", Enum.PartType.Block, DANGER, Enum.Material.Neon, 0)
+		post.Size = Vector3.new(1.4, 26, 1.4)
+		post.CFrame = CFrame.new(spot.X + math.cos(a) * radius, WATER + 6, spot.Z + math.sin(a) * radius)
+		Debris:AddItem(post, time)
+	end
 	local core = shape("Warning", Enum.PartType.Cylinder, DANGER, Enum.Material.Neon, 0.78)
 	core.Size = Vector3.new(36, 2, 2)
 	core.CFrame = upright
 	TweenService:Create(core, TweenInfo.new(time, Enum.EasingStyle.Linear), { Size = Vector3.new(36, radius * 2, radius * 2) }):Play()
-	Debris:AddItem(wall, time)
 	Debris:AddItem(core, time)
 end
 
@@ -291,11 +294,11 @@ PowerEffect.OnClientEvent:Connect(function(_: any, _: any, kind: any, pos: any, 
 			local x, z = pos.X + math.cos(a) * reach * 0.7, pos.Z + math.sin(a) * reach * 0.7
 			SeaSplash.at(Vector3.new(x, waterAt(x, z), z), 14, 12)
 		end
-		local wave = shape("RoarWave", Enum.PartType.Ball, GLOW, Enum.Material.ForceField, 0)
-		wave.CFrame = CFrame.new(pos + Vector3.new(0, 25, 0))
-		wave.Size = Vector3.new(20, 20, 20)
-		TweenService:Create(wave, TweenInfo.new(0.7), { Size = Vector3.one * reach * 2, Transparency = 1 }):Play()
-		Debris:AddItem(wave, 0.8)
+		for i = 1, 26 do -- segunda onda, mais longe: a água se levanta para todos os lados
+			local a = i / 26 * 2 * math.pi
+			local x, z = pos.X + math.cos(a) * reach * 0.98, pos.Z + math.sin(a) * reach * 0.98
+			task.delay(0.16, SeaSplash.at, Vector3.new(x, waterAt(x, z), z), 10, 16)
+		end
 		push(pos, reach, force, 45)
 		sound("Awaken", 1, 0.4)
 	end

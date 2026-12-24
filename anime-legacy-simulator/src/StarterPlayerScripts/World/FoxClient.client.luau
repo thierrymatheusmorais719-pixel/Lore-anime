@@ -277,8 +277,6 @@ function EFFECT.FoxRoar(spot, extra)
 	local up = spot + V(0, 20, 0)
 	for i = 0, 2 do -- ondas de choque, uma atrás da outra
 		task.delay(i * 0.14, function()
-			local wave = shape("RoarWave", Enum.PartType.Ball, if i == 1 then RED else FIRE, Enum.Material.ForceField, 0, V(16, 16, 16), CF(up), 0.8)
-			tween(wave, 0.7, { Size = Vector3.one * radius * 2, Transparency = 1 }, Enum.EasingStyle.Quad)
 			kit.groundRing(spot + V(0, 0.5, 0), if i == 1 then RED else rgb(255, 220, 170), radius, 0.6, 1.4)
 		end)
 	end
@@ -308,11 +306,10 @@ function EFFECT.FoxLeap(spot, extra)
 end
 
 -- a esfera: núcleo escuro, casca de fogo e fagulhas que são sugadas para dentro
-local function sphere(at: Vector3, size: number): (Part, Part, Part)
+local function sphere(at: Vector3, size: number): (Part, Part)
 	local core = shape("SphereCore", Enum.PartType.Ball, rgb(58, 8, 16), Enum.Material.SmoothPlastic, 0, Vector3.one * size * 0.8, CF(at), 8)
-	local shell = shape("SphereShell", Enum.PartType.Ball, RED, Enum.Material.Neon, 0.55, Vector3.one * size, CF(at), 8)
-	local glow = shape("SphereGlow", Enum.PartType.Ball, FIRE, Enum.Material.ForceField, 0, Vector3.one * size * 1.3, CF(at), 8)
-	return core, shell, glow
+	local shell = shape("SphereShell", Enum.PartType.Ball, RED, Enum.Material.Neon, 0.25, Vector3.one * size, CF(at), 8)
+	return core, shell
 end
 local held: { Part } = {}
 
@@ -329,8 +326,8 @@ function EFFECT.FoxCharge(foot, extra)
 		local head = if v then v.rig.Frames.Head else nil
 		return if head then (head * V(0, -3, -20 * FoxConfig.Size)) :: Vector3 else (CF(foot) * CFrame.Angles(0, yaw, 0) * FoxConfig.Mouth) :: Vector3
 	end
-	local core, shell, glow = sphere(mouth(), 0.5)
-	held = { core, shell, glow }
+	local core, shell = sphere(mouth(), 0.5)
+	held = { core, shell }
 	local a = Instance.new("Attachment")
 	a.Parent = core
 	kit.emitter(a, TEX.glow, FIRE, { Rate = 60, Lifetime = NumberRange.new(0.45, 0.7), Speed = NumberRange.new(-34, -22), SpreadAngle = Vector2.new(180, 180), Size = kit.seq(0, 0, 0.3, 1.6, 1, 0.2), Transparency = kit.seq(0, 1, 0.3, 0.1, 1, 0), LightEmission = 1 })
@@ -342,14 +339,14 @@ function EFFECT.FoxCharge(foot, extra)
 		end
 		local s = size * (0.08 + 0.92 * k * k) * (1 + math.sin(os.clock() * 40) * 0.04 * k)
 		local cf = CF(mouth()) * CFrame.Angles(os.clock() * 3, os.clock() * 4, 0)
-		core.Size, shell.Size, glow.Size = Vector3.one * s * 0.8, Vector3.one * s, Vector3.one * s * 1.35
-		core.CFrame, shell.CFrame, glow.CFrame = cf, cf, cf
+		core.Size, shell.Size = Vector3.one * s * 0.8, Vector3.one * s
+		core.CFrame, shell.CFrame = cf, cf
 		task.wait()
 	end
 	task.wait(0.5)
 	if held[1] == core then -- o tiro não veio (ela caiu ou ficou presa): a esfera se apaga
 		held = {}
-		for _, p in ipairs({ core, shell, glow }) do
+		for _, p in ipairs({ core, shell }) do
 			tween(p, 0.3, { Size = Vector3.one * 0.5, Transparency = 1 })
 			Debris:AddItem(p, 0.35)
 		end

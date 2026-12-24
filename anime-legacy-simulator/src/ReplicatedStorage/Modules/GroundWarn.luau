@@ -32,7 +32,12 @@ end
 
 function GroundWarn.circle(parent: Instance, spot: Vector3, radius: number, time: number)
 	local cf = CF(spot + V(0, 0.7, 0)) * LYING
-	shape(parent, "Warning", Enum.PartType.Cylinder, DANGER, Enum.Material.ForceField, 0, V(7, radius * 2, radius * 2), cf + V(0, 2.4, 0), time)
+	-- a borda: traços acesos em volta, encostados no chão
+	local count = math.clamp(math.floor(radius * 1.1), 14, 32)
+	for i = 1, count do
+		local turn = CF(spot + V(0, 0.8, 0)) * CFrame.Angles(0, i / count * 2 * math.pi, 0)
+		shape(parent, "Warning", Enum.PartType.Block, DANGER, Enum.Material.Neon, 0, V(2 * math.pi * radius / count * 0.62, 0.5, math.clamp(radius * 0.04, 0.5, 1.6)), turn * CF(0, 0, -radius), time)
+	end
 	shape(parent, "Warning", Enum.PartType.Cylinder, DANGER, Enum.Material.Neon, 0.86, V(0.3, radius * 2, radius * 2), cf, time)
 	local core = shape(parent, "Warning", Enum.PartType.Cylinder, FIRE, Enum.Material.Neon, 0.62, V(0.44, 2, 2), cf, time)
 	grow(core, time, { Size = V(0.44, radius * 2, radius * 2) })

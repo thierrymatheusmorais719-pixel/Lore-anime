@@ -247,6 +247,7 @@ do
 	end
 	check(finite, "nenhuma peça foge do corpo")
 	local effect, seen, most = RS.Remotes.PowerEffect, {}, 0
+	local bubble = false
 	local foot = home
 	local shots = { { "FoxClaw", foot, V(0, 25, 1) }, { "FoxRoar", foot, V(0, 72, 1.3) }, { "FoxLeap", foot + V(40, 0, 0), V(0.7, 32, 1.7) }, { "FoxCharge", foot, V(0, 9, 2.4) }, { "FoxShot", foot + V(90, 4, 0), foot + V(20, 28, 0) }, { "FoxBurst", foot + V(90, 0, 0), V(0, 38, 14) }, { "FoxDash", foot + V(60, 0, 0), V(foot.X, 19, foot.Z) } }
 	for _, shot in ipairs(shots) do
@@ -255,13 +256,15 @@ do
 			SIM.frames(1, 0.05)
 			for _, d in ipairs(fx:GetChildren()) do
 				seen[d.Name] = true
+				bubble = bubble or (d:IsA("BasePart") and d.Material == Enum.Material.ForceField)
 			end
 			most = math.max(most, #fx:GetDescendants())
 		end
 	end
-	for _, name in ipairs({ "Warning", "ClawScar", "RoarWave", "SphereCore", "SphereTrail", "Fireball" }) do
+	for _, name in ipairs({ "Warning", "ClawScar", "SphereCore", "SphereTrail", "Fireball" }) do
 		check(seen[name], "aparece: " .. name)
 	end
+	check(not bubble, "nenhuma bolha transparente nos golpes")
 	SIM.frames(400, 0.05)
 	local left = 0
 	for _, d in ipairs(fx:GetChildren()) do

@@ -122,6 +122,9 @@ ReplicatedStorage
 │   ├── VfxArtes                 (ModuleScript — efeitos das artes e do arsenal do Colosso)
 │   ├── BarraDeArtes             (ModuleScript — ícones com tecla e recarga)
 │   ├── VfxGuerra                (ModuleScript — fogo, meteoro, corte final e colosso da Madaro Utchira)
+│   ├── PousadaConfig            (ModuleScript — as 14 pousadas: lugar, dono, dica e quanto o descanso recupera)
+│   ├── Cratera                  (ModuleScript — tamanho e tempo do buraco do meteoro)
+│   ├── VfxImpacto               (ModuleScript — a batida do meteoro: chão voando e poeira)
 │   ├── QuestConfig              (ModuleScript — os 15 NPCs de missão, as missões e os prêmios)
 │   └── VfxCeifa                 (ModuleScript — luas, lanterna e domínio da Rei das Maldições)
 └── Remotes                      (Folder — ver 1.2)
@@ -342,7 +345,7 @@ Poder original do jogo: fogo, meteoro e um guerreiro gigante de energia. As arte
 | Tecla | Golpe | O que faz |
 |---|---|---|
 | E | Katon: Mar de Fogo | três ondas de fogo em volta |
-| X | Tengai Shinsen | oito sinais de mão, cada um com o seu som, e um meteoro enorme cai onde você mira |
+| X | Tengai Shinsen | oito sinais de mão, cada um com o seu som, e um meteoro gigante cai onde você mira, parte o chão e abre um buraco |
 | R | Lâmina do Sussanô | o colosso desce as duas espadas e parte o chão |
 | G | Sussanô Perfeito | 40 s com o gigante em campo: cada clique é um corte do combo de três |
 | 1 | Katon: Gouka Mekyaku | parede de fogo que avança e queima cada um uma vez |
@@ -367,9 +370,22 @@ Poder original do jogo: fogo, meteoro e um guerreiro gigante de energia. As arte
 |---|---|---|---|
 | ![](preview/hud_artes.png) | ![](preview/gue_supremo1.png) | ![](preview/gue_correr2.png) | ![](preview/hud_celular.png) |
 
-### 1.7.2 Sons próprios
+### 1.7.2 Meteoro, chão partido e cratera
 
-A pasta `sons/` traz efeitos feitos só para este jogo, por programa (`tools/sons/sons.py`): `SinalMao`, `SinalFim`, `OlhoAtiva` (os olhos do Madaro Utchira acendendo), `MeteoroQueda` e `MeteoroExplosao`.
+![Impacto do meteoro](preview/meteoro_impacto.png)
+
+A batida não tem fogo: o chão se parte e voa em pedaços para todos os lados, com uma parede de poeira e uma coluna que sobe (`VfxImpacto`).
+Só na ilha em que ele cai, o servidor abre um buraco de verdade e o cenário em volta quebra; depois de 14 s tudo se regenera.
+
+- **Onde mexer:** `Cratera` (tempo, tamanho do buraco e do estrago). O raio do dano fica em `GameConfig.Powers`.
+- **Servidor:** `Crateras` prepara o buraco enquanto o meteoro cai, abre e fecha. Lojas, missões, pousadas com o dono e o ponto de chegada ficam inteiros.
+- **Cliente:** `CraterClient` despedaça e devolve o cenário na tela.
+- A onda de choque de todos os golpes é poeira do próprio chão, riscos da cor do poder e pedaços que pulam (`Vfx.groundRing`), sem anel transparente.
+
+### 1.7.3 Sons próprios
+
+A pasta `sons/` traz efeitos feitos só para este jogo, por programa (`tools/sons/sons.py`): `SinalMao`, `SinalFim`, `OlhoAtiva` (os olhos do Madaro Utchira acendendo), `MeteoroQueda`, `MeteoroExplosao`,
+golpes (`CorteAr`, `Toque`, `Peso`, `Hit`, `Crit`, `Dash`, `Block`, `Parry`, `Break`), pancadas (`Impact`, `Slam`, `Blast`), elementos (`Fogo`, `Gelo`, `Raio`, `Energia`), `Awaken` e `LevelUp`.
 O Roblox só toca áudio que foi enviado à conta de quem publica o jogo. Para ligar um deles: em *create.roblox.com* envie o arquivo `.ogg` como Áudio,
 copie o número e cole em `AudioConfig.Proprios`, assim: `SinalMao = "rbxassetid://NUMERO"`. Enquanto o campo estiver vazio, o jogo usa sons do catálogo do Roblox.
 
@@ -567,6 +583,13 @@ Há um NPC de missão em cada ilha (15 no total), ao lado do mural perto da cheg
 - O servidor mede o chão embaixo de cada NPC durante o primeiro minuto e encosta a sola do pé nele.
 
 ![](preview/npc_rostos.png)
+
+### 1.9.1b Pousadas
+
+![Pousada](preview/pousada_fora.png)
+
+Cada ilha tem uma pousada em que dá para entrar. Fale com o dono (tecla T): ele recupera 35% da sua vida, uma vez a cada 45 s, e conta uma dica.
+Nomes, donos, dicas, lugar e valores ficam em `PousadaConfig`; `Pousadas` (servidor) constrói e confere distância, vida e intervalo.
 
 ### 1.9.2 Aldeia das Mil Folhas e a raposa Enko
 
@@ -796,7 +819,7 @@ chamado `ClientController` em `StarterPlayer > StarterPlayerScripts`. Ele cuida 
   - números de dano flutuantes: os da Skill são dourados, os do Golpe Final azuis e os críticos vermelhos, com
     "CRÍTICO";
   - **Golpe Final:**
-    - esfera carregando, depois um raio Neon com casca de ForceField, anéis ao longo do caminho e explosão na
+    - esfera carregando, depois um raio Neon, anéis ao longo do caminho e explosão na
       ponta;
     - flash de tela e **cut-in de anime**: faixa inclinada com linhas de velocidade e o nome do golpe;
   - **Despertar:** coluna de luz, cut-in, `ColorCorrectionEffect` local na câmera e borda colorida na tela;
@@ -977,6 +1000,8 @@ Ferramentas em [`tools/`](tools):
 - `python3 tools/run_sim.py <luau> tools/sim_fauna_tela.luau`: o que o cliente desenha: Kraken, animais e menu Barcos.
 - `python3 tools/run_sim.py <luau> tools/sim_vento.luau`: velas com física, nuvens de cada tempo e o tombo da baleia.
 - `python3 tools/run_sim.py <luau> tools/sim_montarias.luau`: comprar, salvar, montar, descer, combate, limites, voo do dragão e desenho das feras.
+- `python3 tools/run_sim.py <luau> tools/sim_cratera.luau`: buraco do meteoro só onde ele cai, o que fica protegido e a volta do chão.
+- `python3 tools/run_sim.py <luau> tools/sim_pousadas.luau`: uma pousada livre em cada ilha, porta aberta, dono de pé e descanso conferido.
 - `python3 tools/run_sim.py <luau> tools/sim_missoes.luau`: NPCs em todas as ilhas, aceitar, contar, pagar, pedidos inválidos e a tela.
 - `tools/fauna/kraken.py`, `bichos.py`, `facetados.py`, `corais.py`, `dedos.py` e `colosso.py`: esculpem os animais, os corais, as mãos e o colosso no Blender e escrevem `Modules/SeaMeshes`.
 - `CENA=cidade`, `mar`, `ondas`, `tempestade`, `bandido` ou `fauna` antes do comando abaixo exporta só aquela cena.

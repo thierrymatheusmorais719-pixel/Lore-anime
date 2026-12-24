@@ -20,7 +20,7 @@ me.Parent = workspace
 me:PivotTo(CFrame.new(0, 3, 0))
 p.Character = me
 local fxFolder = Instance.new("Folder")
-local REAL = PART == "sinal" or PART == "guerra" or PART == "elem" -- roda o ClientController de verdade
+local REAL = PART == "sinal" or PART == "onda" or PART == "guerra" or PART == "elem" -- roda o ClientController de verdade
 fxFolder.Name = if REAL then "Antiga" else "LocalFx" -- no sinal, quem cria a pasta é o ClientController
 fxFolder.Parent = workspace
 require(RS.Modules.Vfx).start(fxFolder)
@@ -113,6 +113,17 @@ if REAL then -- expansão de domínio com o ClientController real: sinal de mão
 	end
 	SIM.frames(700)
 	fxFolder = workspace:FindFirstChild("LocalFx")
+	if PART == "onda" then -- a onda de choque de todos os golpes, em três tamanhos e dois momentos
+		local kit = require(RS.Modules.Vfx).kit
+		for i, wave in ipairs({ { 10, 0.8, 0.45 }, { 26, 1.2, 0.5 }, { 48, 2, 0.7 } }) do
+			for k, wait in ipairs({ 9, 24 }) do
+				kit.groundRing(ORIGIN + kit.GROUND, Color3.fromRGB(110, 160, 255), wave[1], wave[3], wave[2])
+				SIM.frames(wait)
+				export("onda_" .. i .. k, V(-6, 9, 20) * (wave[1] / 18 + 0.35), V(0, 2, 0), 62)
+				SIM.frames(300)
+			end
+		end
+	end
 	if PART == "elem" then -- habilidades por tecla: cada uma no seu melhor momento
 		local PowerConfig = require(RS.Modules.PowerConfig)
 		local fire = RS.Remotes.PowerEffect
@@ -336,7 +347,7 @@ if REAL then -- expansão de domínio com o ClientController real: sinal de mão
 			SIM.frames(300)
 		end
 	end
-	for _, d in ipairs(if PART == "guerra" or PART == "elem" then {} else { { "CeifaLunar", "Colheita", "Selo", { 62 } }, { "InfinitoCeleste", "Dominio", "Cruzados", { 62, 150, 200, 226, 260, 330 } } }) do
+	for _, d in ipairs(if PART == "guerra" or PART == "onda" or PART == "elem" then {} else { { "CeifaLunar", "Colheita", "Selo", { 62 } }, { "InfinitoCeleste", "Dominio", "Cruzados", { 62, 150, 200, 226, 260, 330 } } }) do
 		SIGN = d[3]
 		RS.Remotes.PowerEffect:FireClient(p, p, d[1], d[2], ORIGIN, AHEAD)
 		local at = 0

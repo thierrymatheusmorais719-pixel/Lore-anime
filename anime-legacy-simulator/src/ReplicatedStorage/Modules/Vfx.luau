@@ -363,8 +363,24 @@ local function ring(center: CFrame, color: Color3, from: number, to: number, tim
 	end
 end
 
+-- Onda de choque: nada de anel transparente. A poeira do próprio chão corre para fora numa parede baixa e densa, riscos da cor
+-- do poder vão rente ao solo e, nos golpes fortes (`width` a partir de 0,9), pedaços do chão pulam junto.
 local function groundRing(ground: Vector3, color: Color3, radius: number, time: number, width: number)
-	ring(CFrame.new(ground + Vector3.new(0, 0.4, 0)), color, radius * 0.15, radius, time, width)
+	local floor = soil(ground)
+	local life = math.clamp(time * 1.9, 0.7, 2.2)
+	local host = anchor(CFrame.new(ground + Vector3.new(0, math.clamp(radius * 0.05, 0.4, 2.5), 0)), life + 0.1)
+	local a = at(host)
+	local pale = floor.color:Lerp(Color3.fromRGB(196, 176, 150), 0.45)
+	-- com arrasto 3, quem sai a 3,2 raios por segundo para perto da borda: todas juntas formam a frente da onda
+	emitter(a, TEX.smoke, pale, { Color = ColorSequence.new(pale:Lerp(BLACK, 0.22), pale:Lerp(WHITE, 0.22)), Lifetime = NumberRange.new(life * 0.6, life), Speed = NumberRange.new(radius * 2.3, radius * 3.2), Drag = 3,
+		SpreadAngle = Vector2.new(5, 180), EmissionDirection = Enum.NormalId.Front, Acceleration = Vector3.new(0, 2.4, 0), Size = seq(0, radius * 0.12, 0.25, radius * 0.36, 1, radius * 0.62), RotSpeed = NumberRange.new(-40, 40),
+		Transparency = seq(0, 0, 0.4, 0.12, 0.7, 0.5, 1, 1), LightEmission = 0, LightInfluence = 1, WindAffectsDrag = true }):Emit(math.clamp(math.floor(26 + radius * 0.9), 26, 64))
+	emitter(a, TEX.glow, vivid(color), { Color = cooling(color, color), Lifetime = NumberRange.new(0.18, 0.42), Speed = NumberRange.new(radius * 2.4, radius * 5), Drag = 3.4, SpreadAngle = Vector2.new(4, 180), EmissionDirection = Enum.NormalId.Front,
+		Size = seq(0, 0.5 + width * 0.7 + radius * 0.012, 1, 0.1), Squash = seq(0, 3, 1, 4), Rotation = NumberRange.new(0), Orientation = Enum.ParticleOrientation.VelocityParallel, Transparency = seq(0, 0, 0.7, 0.1, 1, 1),
+		LightEmission = 1, Brightness = 4 }):Emit(math.clamp(math.floor(14 + radius * 0.6), 14, 38))
+	if width >= 0.9 then
+		debris(ground, radius * 0.45, math.clamp(math.floor(radius * 0.45), 5, 16), math.clamp(radius * 1.3, 14, 44), math.clamp(radius * 0.05, 0.6, 1.7))
+	end
 end
 
 -- Corte: lua crescente que nasce fina, abre e some

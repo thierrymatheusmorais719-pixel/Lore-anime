@@ -191,9 +191,21 @@ Remotes.PowerEffect:FireClient(p, nil, "", "BossSlam", root.Position + Vector3.n
 SIM.frames(2)
 check(root.AssemblyLinearVelocity.Magnitude < 0.01, "Véu Infinito: a pancada do boss não empurra")
 local folder = workspace.LocalFx
+-- inimigos por perto seguem batendo (efeitos curtos, por sorteio): esquecido é o que ainda existe 4 segundos depois
+local function forgotten()
+	local before, left = folder:GetChildren(), 0
+	SIM.frames(240)
+	for _, thing in ipairs(before) do
+		if thing.Parent then
+			left += 1
+			print("  esquecido: " .. thing.Name)
+		end
+	end
+	return left
+end
 GameConfig.getPower("InfinitoCeleste").InfinityRadius = nil -- só para os bandidos por perto não criarem ondas novas
 SIM.frames(260)
-check(#folder:GetChildren() == 0, "efeito do Véu some sozinho", #folder:GetChildren())
+check(forgotten() == 0, "efeito do Véu some sozinho", #folder:GetChildren())
 SIM.clearMessages(p)
 b1.Activated:Fire()
 SIM.frames(3)
@@ -201,13 +213,13 @@ check(fx(p, "Repulsao") == 1, "botão da Repulsão funciona")
 SIM.frames(30)
 check(#folder:GetChildren() > 5, "efeito da Repulsão na tela")
 SIM.frames(260)
-check(#folder:GetChildren() == 0, "Repulsão: efeitos somem", #folder:GetChildren())
+check(forgotten() == 0, "Repulsão: efeitos somem", #folder:GetChildren())
 for _, kind in ipairs({ "Pull", "Merge" }) do
 	Remotes.PowerEffect:FireClient(p, p, "InfinitoCeleste", kind, root.Position, Vector3.new(1, 0, 0))
 	SIM.frames(45)
 	check(#folder:GetChildren() > 5, kind .. ": efeito na tela")
 	SIM.frames(if kind == "Merge" then 720 else 400)
-	check(#folder:GetChildren() == 0, kind .. ": efeitos somem", #folder:GetChildren())
+	check(forgotten() == 0, kind .. ": efeitos somem", #folder:GetChildren())
 end
 local function hidden()
 	local n = 0
@@ -246,7 +258,7 @@ SIM.frames(120)
 check(math.abs(cam.FieldOfView - rest) < 0.5, "Infinito: o campo de visão volta ao normal", cam.FieldOfView)
 check(not r15:FindFirstChild("SignHand") and r15.RightHand.LocalTransparencyModifier == 0, "Domínio: a mão do avatar volta")
 SIM.frames(600)
-check(#folder:GetChildren() == 0, "Domínio com sinal: nada sobra", #folder:GetChildren())
+check(forgotten() == 0, "Domínio com sinal: nada sobra", #folder:GetChildren())
 -- interrompido no meio do sinal: a cúpula não abre
 Remotes.PowerEffect:FireClient(p, p, "InfinitoCeleste", "Dominio", r15.HumanoidRootPart.Position, Vector3.new(1, 0, 0))
 SIM.frames(50)
@@ -265,14 +277,14 @@ SIM.frames(200)
 check(hidden() > 10, "Domínio: o cenário some por dentro da cúpula", hidden())
 print("  objetos do Domínio: " .. #folder:GetDescendants())
 SIM.frames(math.floor((tech.Duration + 3) * 60))
-check(hidden() == 0 and #folder:GetChildren() == 0, "Domínio: cenário volta e a cúpula some", hidden() .. "/" .. #folder:GetChildren())
+check(hidden() == 0 and forgotten() == 0, "Domínio: cenário volta e a cúpula some", hidden() .. "/" .. #folder:GetChildren())
 Remotes.PowerEffect:FireClient(p, p, "InfinitoCeleste", "Dominio", root.Position, Vector3.new(1, 0, 0))
 SIM.frames(200)
 Remotes.PowerEffect:FireClient(p, p, "InfinitoCeleste", "DomainEnd", root.Position)
 SIM.frames(200)
 check(hidden() == 0, "Domínio interrompido: cenário volta", hidden())
 SIM.frames(500)
-check(#folder:GetChildren() == 0, "Domínio interrompido: nada sobra", #folder:GetChildren())
+check(forgotten() == 0, "Domínio interrompido: nada sobra", #folder:GetChildren())
 
 print(string.format("RESULTADO INFINITO: %d OK, %d FALHAS, %d erros de script", ok, bad, #SIM.errors))
 for _, e in ipairs(SIM.errors) do

@@ -374,7 +374,9 @@ STYLE.Neve = function(s: Site)
 	local snow, ice = rgb(236, 242, 255), rgb(140, 214, 255)
 	for i, p in ipairs({ { -36, -8, 0.4 }, { 34, 4, -0.4 }, { -6, -40, 0 } }) do
 		Kit.house(d, s.face(land.X + p[1], land.Z + p[2], land.X, land.Z + 12), { w = 18, d = 14, floors = if i == 3 then 2 else 1, wall = rgb(150, 112, 82), roof = snow, trim = rgb(226, 234, 250), cloth = rgb(52, 92, 150) })
+		s.reserve(land.X + p[1], land.Z + p[2], 17)
 	end
+	s.reserve(-135, 505, 34) -- a Pousada Neve (PousadaConfig)
 	local lake = Kit.disc(d, "FrozenLake", 0.3, 66, CF(s.at(90 * K, 230 * K) + V(0, 0.3, 0)), rgb(176, 226, 250), M.Ice)
 	lake.Reflectance = 0.2
 	Kit.pagoda(d, s.face(-120 * K, 200 * K, 0, 260 * K), 4, 10, rgb(232, 232, 244), rgb(70, 92, 140), snow, rgb(206, 220, 244), rgb(255, 206, 130))

@@ -75,6 +75,7 @@ const shots = [
   ['47_picape', 'cidade', 'pos=18,8,8&look=33,3,-11&fov=52&shadow=80&fogn=400&fogf=2600', null],
   ['50_mar_aereo', 'mar_aereo', 'abs=1&pos=300,5200,5600&look=250,-34,-150&fov=56&shadow=5000&far=24000&fogn=9000&fogf=26000', null],
   isle('51_naufragio', 'Naufragio', -36, 560, 150),
+  ...[11, 12, 21, 22, 31, 32].map(i => ['onda_' + i, 'onda_' + i, 'shadow=80&fogn=500&fogf=2200', null]),
   ['pousada_fora', 'pousada', 'pos=20,8,46&look=-1,8,0&fov=56&shadow=90&fogn=600&fogf=3500', null],
   ['pousada_dentro', 'pousada', 'pos=-1,6.6,14&look=0,4,-9&fov=74&shadow=60&fogn=600&fogf=3500', null],
   isle('bosque_ilha', 'Bosque', 19, 600, 210, 14),
@@ -159,7 +160,7 @@ for (const m of require('fs').readFileSync(path.join(__dirname, '../../src/Repli
   const quick = process.env.RAPIDO && { width: 800, height: 450 }; // RAPIDO=1: rascunho pequeno, para conferir depressa
   const page = await browser.newPage({ viewport: quick || { width: 1600, height: 900 } });
   page.on('console', m => { if (m.type() === 'error') console.log('console:', m.text()); });
-  page.on('pageerror', e => console.log('pageerror:', e.message));
+  page.on('pageerror', e => { console.log('pageerror:', e.message); if (/is not valid JSON/.test(e.message)) { console.log('cena não exportada'); process.exit(1); } });
   while (queue.length) {
     const [name, scene, cam, hud] = queue.shift();
     if (hud && hud.startsWith('VIDEO')) { // uma imagem por quadro em data/video; o ffmpeg junta depois

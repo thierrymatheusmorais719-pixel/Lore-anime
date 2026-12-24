@@ -785,25 +785,19 @@ function FORM.Shield(s, el)
 	local host = kit.anchor(CFrame.new(s.pos), time + 0.8)
 	local beast = s.ability.Id == "MantoBesta"
 	local list = el.trail(host, if beast then 3 else 1, s.c, s.hot)
-	local shell = kit.solid(Enum.PartType.Ball, Enum.Material.ForceField, s.c, V(1, 1, 1), host.CFrame, time + 0.1)
-	shell.Transparency = if beast then 0.4 else 0
-	kit.tween(shell, 0.25, { Size = V(10, 10, 10) }, Enum.EasingStyle.Back)
 	local hoops = {}
 	for i = 1, 2 do
 		hoops[i] = Formas.hoop(host, CFrame.Angles(math.rad(35 * (if i == 1 then 1 else -1)), 0, 0), 5.2, 0.16, s.hot, 0.4)
 	end
 	local shards: { BasePart } = {}
-	if s.element == "Gelo" then -- placas de gelo em órbita
+	if not beast then -- placas do elemento em órbita: gelo de verdade, ou lâminas acesas
 		for i = 1, 6 do
-			local w = kit.solid(Enum.PartType.Wedge, Enum.Material.Ice, s.c:Lerp(s.hot, i / 6), V(0.5, 3.4, 1.4), host.CFrame, time)
-			w.Transparency = 0.15
-			shards[i] = w
+			shards[i] = kit.solid(Enum.PartType.Wedge, if s.element == "Gelo" then Enum.Material.Ice else Enum.Material.Neon, s.c:Lerp(s.hot, i / 9), V(if s.element == "Gelo" then 0.5 else 0.22, 3.4, 1.4), host.CFrame, time)
 		end
 	end
 	local nextTail = 0
 	follow(s, time, function(root, t)
 		host.CFrame = CFrame.new(root.Position)
-		shell.CFrame = host.CFrame * CFrame.Angles(0, os.clock() * 1.5, 0)
 		for i, w in ipairs(shards) do
 			local q = i / #shards * TAU + os.clock() * 2.4
 			w.CFrame = CFrame.new(root.Position + polar(q, 4.4) + V(0, math.sin(os.clock() * 3 + i) * 0.6, 0)) * CFrame.Angles(0, -q, math.rad(12))
@@ -820,7 +814,6 @@ function FORM.Shield(s, el)
 	for _, e in ipairs(list) do
 		e.Enabled = false
 	end
-	shell:Destroy()
 	host:Destroy()
 	for _, w in ipairs(shards) do
 		w:Destroy()
