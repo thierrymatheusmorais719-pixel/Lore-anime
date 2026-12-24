@@ -115,6 +115,47 @@ for _, isle in ipairs(SeaConfig.Isles) do
 	if ILHA ~= "" and not string.find(ILHA, isle.Id) then
 		continue
 	end
+	if isle.Id == "Bosque" and ILHA == "Bosque" then -- gramado 3D do GrassClient em volta de cada foto
+		local Grama = require(RS.Modules.Grama)
+		local sky = workspace.Raycast
+		workspace.Raycast = function(_, from) -- no jogo o raio acerta o relevo; aqui, a mesma conta dele
+			local x, z = from.X - isle.Center.X, from.Z - isle.Center.Z
+			local h = T.ground(isle, x, z)
+			local dx, dz = T.ground(isle, x + 2, z) - T.ground(isle, x - 2, z), T.ground(isle, x, z + 2) - T.ground(isle, x, z - 2)
+			local mat = T.material(isle, x, z, h, math.max(math.abs(dx), math.abs(dz)) / 4)
+			return { Position = V(from.X, h, from.Z), Normal = V(-dx / 4, 1, -dz / 4).Unit, Material = mat, Instance = { IsA = function(_, c) return c == "Terrain" end } }
+		end
+		local lawn = Instance.new("Folder")
+		lawn.Parent = workspace
+		local made = {}
+		local land = T.landing(isle)
+		local spots = { mata1 = { { land.X * 0.62, land.Z * 0.62 }, { 58, 30 } }, mata2 = { { -128, 12 }, { -250, 14 } }, mata3 = { { 36, 120 }, { 150, 90 } } }
+		for _, s in pairs(spots) do
+			local cx, cz = isle.Center.X + s[1][1], isle.Center.Z + s[1][2]
+			for ix = math.floor((cx - 66) / Grama.Cell), math.ceil((cx + 66) / Grama.Cell) do
+				for iz = math.floor((cz - 66) / Grama.Cell), math.ceil((cz + 66) / Grama.Cell) do
+					if not made[ix .. "," .. iz] and ((ix + 0.5) * Grama.Cell - cx) ^ 2 + ((iz + 0.5) * Grama.Cell - cz) ^ 2 < 66 ^ 2 then
+						made[ix .. "," .. iz] = true
+						local tile = Grama.tile(ix, iz, 60, nil)
+						if tile then
+							Grama.make(tile, lawn)
+						end
+					end
+				end
+			end
+		end
+		workspace.Raycast = sky
+		local parts, fx = collect({ sea.Bosque, lawn }, 0)
+		local ground = terrain(isle, 5)
+		for name, s in pairs(spots) do
+			local function at(q, up)
+				return V(isle.Center.X + q[1], T.ground(isle, q[1], q[2]) + up, isle.Center.Z + q[2])
+			end
+			local eye, look = at(s[1], 6.5), at(s[2], 13)
+			print(string.format('SCENE %s {"player":{"p":%s,"aura":[255,255,255],"awake":false,"hide":true},"mats":[%s],"terrain":[%s],"parts":[%s],"boards":[],"fx":[%s],"cam":{"p":%s,"l":%s,"f":66},"vfx":[],"moods":[%s]}',
+				name, list(look.X, look.Y, look.Z), table.concat(mats, ","), ground, parts, fx, list(eye.X, eye.Y, eye.Z), list(look.X, look.Y, look.Z), mood("Bosque")))
+		end
+	end
 	scene("mar_" .. isle.Id, V(isle.Center.X, SeaConfig.Water, isle.Center.Z), isle.Style, { sea[isle.Id], sea.Docks[isle.Id] }, terrain(isle, 5), 0)
 end
 if ILHA ~= "" then

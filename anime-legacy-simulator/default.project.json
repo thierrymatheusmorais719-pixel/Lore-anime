@@ -8,6 +8,7 @@
       "Maps": { "$path": "tools/place/Maps.model.json" },
       "Enemies": { "$className": "Folder" }
     },
+    "MaterialService": { "$properties": { "Use2022Materials": true } },
     "Lighting": { "$properties": { "Technology": "Future" } },
     "ReplicatedStorage": {
       "Modules": { "$path": "src/ReplicatedStorage/Modules" },

@@ -12,6 +12,7 @@ local Foliage = {}
 local V, CF = Vector3.new, CFrame.new
 local LEAFY: { [string]: boolean } = { Leaves = true, Blossom = true, AncientCanopy = true, SakuraLeaves = true }
 local TREES: { [string]: boolean } = { Tree = true, CherryTree = true, PineTree = true } -- a copa toda vira uma peça só
+local WOODY: { [string]: boolean } = { Trunk = true, Root = true, Branch = true, AncientTrunk = true, AncientRoot = true, AncientBranch = true, GiantTrunk = true, GiantRoot = true, GiantBranch = true }
 local pieces: SeaMesh.Pieces? = nil
 local ready: boolean? = nil
 
@@ -62,12 +63,60 @@ local function pick(at: Vector3): number
 	return math.floor(math.abs(at.X * 7.3 + at.Z * 3.1)) % 3 + 1
 end
 
+-- troca os cilindros do tronco pelo tronco esculpido, com casca, raízes e galhos (o cilindro fica invisível e continua segurando o jogador)
+function Foliage.dressTrunk(model: Instance)
+	local kind, foot, girth = model:GetAttribute("Trunk"), model:GetAttribute("Foot"), model:GetAttribute("Girth")
+	if type(kind) ~= "string" or typeof(foot) ~= "Vector3" or typeof(girth) ~= "Vector3" then
+		return
+	end
+	local piece = SeaMesh.pieces("Mata")[kind]
+	if not piece or not piece.part:IsA("MeshPart") then
+		return
+	end
+	local color: Color3? = nil
+	for _, p in ipairs(model:GetChildren()) do
+		if WOODY[p.Name] and p:IsA("BasePart") then
+			color = color or p.Color
+			hide(p)
+		end
+	end
+	if not color then
+		return
+	end
+	local grow = V(girth.X, girth.Y, girth.X)
+	local p = SeaMesh.clone(piece, 1, model)
+	p.Name = "TrunkMesh"
+	p.Size = piece.size * grow
+	p.CFrame = CF(foot) * CFrame.Angles(0, girth.Z, 0) * CF(piece.center * grow)
+	p.Color = lit(color)
+	p.Material = Enum.Material.Slate -- fosco e áspero, como casca
+end
+
+-- capim solto: a peça invisível do servidor ganha a moita de lâminas curvas
+function Foliage.dressGrass(p: BasePart): BasePart?
+	local piece = SeaMesh.pieces("Mata").CapimAlto
+	if not piece or not piece.part:IsA("MeshPart") then
+		return nil
+	end
+	local m = SeaMesh.clone(piece, 1, p)
+	m.Name = "GrassMesh"
+	m.Size = p.Size * V(1.25, 1, 1.25)
+	m.CFrame = p.CFrame
+	m.Color = lit(p.Color)
+	m.CastShadow = false
+	if m:IsA("MeshPart") then
+		m.DoubleSided = true
+	end
+	return m
+end
+
 -- veste uma árvore. Devolve as peças novas (vazio = nada a fazer)
 function Foliage.dress(model: Instance): { BasePart }
 	local made: { BasePart } = {}
 	if not Foliage.load() then
 		return made
 	end
+	Foliage.dressTrunk(model)
 	local leaves: { BasePart } = {}
 	for _, p in ipairs(model:GetChildren()) do
 		if isLeaf(p) and (p :: BasePart).Transparency < 1 then
@@ -96,6 +145,16 @@ function Foliage.dress(model: Instance): { BasePart }
 		end
 		local mid, size = (lo + hi) / 2, (hi - lo) * 1.12
 		table.insert(made, put("Copa" .. pick(mid), CF(mid) * CFrame.Angles(0, math.rad(pick(mid + V(5, 0, 3)) * 90), 0), V(math.max(size.X, size.Z), size.Y * 1.06, math.max(size.X, size.Z)), color, model))
+	elseif model.Name == "WildTree" then -- árvore da mata: uma copa por andar de folhas
+		for i, p in ipairs(leaves) do
+			hide(p)
+			table.insert(made, put("Copa" .. (pick(p.Position) + i) % 3 + 1, CF(p.Position) * CFrame.Angles(0, p.Position.X * 1.3, 0), p.Size * V(1.1, 1.16, 1.1), p.Color, model))
+		end
+		for _, p in ipairs(model:GetChildren()) do
+			if p.Name == "Vine" and p:IsA("BasePart") then
+				Foliage.dressVine(p)
+			end
+		end
 	else -- árvores gigantes: uma copa de folhas por galho grande
 		table.sort(leaves, function(p, q)
 			return p.Size.X > q.Size.X

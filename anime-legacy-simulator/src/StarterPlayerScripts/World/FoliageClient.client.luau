@@ -15,11 +15,11 @@ local CELL, REACH = 48, 120 -- vento: quadras em volta da câmera
 local MAX_MOVED = 420
 local STEP = 1 / 30
 
-local TREES: { [string]: boolean } = { Tree = true, CherryTree = true, PineTree = true, AncientTree = true, GiantTree = true, GreatSakura = true, Treehouse = true }
-local SINGLE: { [string]: boolean } = { Bush = true, Vine = true }
+local TREES: { [string]: boolean } = { Tree = true, CherryTree = true, PineTree = true, AncientTree = true, GiantTree = true, GreatSakura = true, Treehouse = true, WildTree = true }
+local SINGLE: { [string]: boolean } = { Bush = true, Vine = true, TallGrass = true, GrassBlade = true }
 -- quanto cada coisa balança (radianos) e onde ela está presa: 1 = embaixo, -1 = em cima
 local SWAY: { [string]: { amount: number, root: number } } = {
-	TallGrass = { amount = 0.16, root = 1 }, GrassBlade = { amount = 0.16, root = 1 }, FernLeaf = { amount = 0.07, root = 1 }, BambooLeaf = { amount = 0.12, root = 1 },
+	GrassMesh = { amount = 0.12, root = 1 }, FernLeaf = { amount = 0.07, root = 1 }, BambooLeaf = { amount = 0.12, root = 1 },
 	LeafMesh = { amount = 0.022, root = 1 }, Cortina = { amount = 0.05, root = -1 }, RamenCloth = { amount = 0.16, root = -1 }, CouncilBanner = { amount = 0.06, root = -1 },
 }
 local FLAGS: { [string]: boolean } = { Banner = true, BannerTrim = true, BannerCrest = true } -- nas ilhas antigas quem mexe é o SceneryLife
@@ -110,7 +110,13 @@ task.spawn(function()
 			end
 			waiting[inst] = nil
 			if inst.Parent and not dressed[inst] then
-				if inst:IsA("BasePart") then
+				if inst:IsA("BasePart") and (inst.Name == "TallGrass" or inst.Name == "GrassBlade") then
+					dressed[inst] = true
+					local mesh = Foliage.dressGrass(inst)
+					if mesh then
+						plant(mesh, SWAY.GrassMesh, false)
+					end
+				elseif inst:IsA("BasePart") then
 					dressed[inst] = true
 					local mesh = if inst.Name == "Bush" then Foliage.dressBush(inst) else Foliage.dressVine(inst)
 					if mesh then
@@ -118,7 +124,7 @@ task.spawn(function()
 						mesh.Name = if vine then "Cortina" else "LeafMesh"
 						plant(mesh, if vine then SWAY.Cortina else SWAY.LeafMesh, false)
 					end
-				elseif #inst:GetChildren() < 4 then
+				elseif #inst:GetChildren() < (if inst.Name == "WildTree" then 2 else 4) then
 					task.delay(2, arrived, inst, false)
 				else
 					dressed[inst] = true

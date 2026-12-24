@@ -633,8 +633,10 @@ local function dome(pos: Vector3, color: Color3, radius: number, time: number)
 	local host = anchor(CFrame.new(pos), time * 2 + 0.6)
 	local a = at(host)
 	local strong = vivid(color)
-	emitter(a, TEX.glow, strong, { Lifetime = NumberRange.new(time * 0.9), Speed = NumberRange.new(0), Size = seq(0, radius * 0.8, 0.12, radius * 2.8, 1, radius * 3.4), Transparency = seq(0, 0.05, 0.3, 0.45, 1, 1),
-		LightEmission = 1, Brightness = 3 }):Emit(2)
+	-- corpo da explosão: fumaça cheia na cor do poder, que escurece ao se abrir (antes era uma bolha transparente)
+	emitter(a, TEX.smoke, strong, { Color = ColorSequence.new({ ColorSequenceKeypoint.new(0, color:Lerp(WHITE, 0.6)), ColorSequenceKeypoint.new(0.35, strong), ColorSequenceKeypoint.new(1, strong:Lerp(BLACK, 0.72)) }),
+		Lifetime = NumberRange.new(time * 0.8, time * 1.7), Speed = NumberRange.new(radius * 0.8, radius * 3.2), Drag = 4.5, Size = seq(0, radius * 0.3, 0.3, radius * 0.75, 1, radius), RotSpeed = NumberRange.new(-60, 60),
+		Transparency = seq(0, 0, 0.45, 0.12, 1, 1), LightEmission = 0.25, Brightness = 2 }):Emit(math.clamp(math.ceil(radius * 0.7), 8, 18))
 	emitter(a, TEX.glow, WHITE, { Lifetime = NumberRange.new(time * 0.5), Speed = NumberRange.new(0), Size = seq(0, radius * 0.5, 0.15, radius * 1.25, 1, 0), Transparency = seq(0, 0, 0.5, 0.1, 1, 1),
 		LightEmission = 1, Brightness = 6, ZOffset = 1 }):Emit(2)
 	-- línguas de energia abrindo em todas as direções

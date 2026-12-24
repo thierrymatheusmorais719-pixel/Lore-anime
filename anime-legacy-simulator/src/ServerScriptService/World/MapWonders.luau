@@ -124,12 +124,10 @@ end
 
 -- Moita de capim alto
 function Wonders.tallGrass(parent: Instance, pos: Vector3, s: number, color: Color3)
-	for i = 0, 4 do
-		local a = i * 1.26 + rng:NextNumber(-0.3, 0.3)
-		local h = rng:NextNumber(1.6, 3) * s
-		local cf = CF(pos + V(math.cos(a), 0, math.sin(a)) * 0.5 * s) * CFrame.Angles(0, -a, 0) * CFrame.Angles(0, 0, -rng:NextNumber(0.15, 0.5))
-		ghost(wedge(parent, "TallGrass", V(0.14, h, 0.7 * s), cf * CF(0, h / 2 - 0.1, 0), shade(color, rng:NextNumber(-0.18, 0.2)), M.LeafyGrass)).CastShadow = false
-	end
+	local h = rng:NextNumber(2.4, 3.6) * s
+	local p = ghost(block(parent, "TallGrass", V(3.1 * s, h, 3.1 * s), CF(pos + V(0, h / 2 - 0.1, 0)) * CFrame.Angles(0, rng:NextNumber(0, 6), 0), shade(color, rng:NextNumber(-0.14, 0.14)), M.Grass))
+	p.Transparency = 1
+	p.CastShadow = false
 end
 
 --------------------------------------------------------------------------------

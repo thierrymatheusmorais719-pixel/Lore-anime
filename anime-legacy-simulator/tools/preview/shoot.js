@@ -76,6 +76,7 @@ const shots = [
   ['50_mar_aereo', 'mar_aereo', 'abs=1&pos=300,5200,5600&look=250,-34,-150&fov=56&shadow=5000&far=24000&fogn=9000&fogf=26000', null],
   isle('51_naufragio', 'Naufragio', -36, 560, 150),
   isle('bosque_ilha', 'Bosque', 19, 600, 210, 14),
+  ...[1, 2, 3].map(i => ['bosque_mata' + i, 'mata' + i, 'shadow=130&fogn=300&fogf=2400', null]),
   isle('52_selva', 'Selva', -72, 720, 200, 20),
   isle('53_arena', 'Arena', 70, 520, 160),
   isle('54_dunas', 'Dunas', -12, 800, 210, 20),

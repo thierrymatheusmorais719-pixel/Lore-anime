@@ -543,6 +543,14 @@ local function canopy(parent: Instance, name: string, center: Vector3, r: number
 	blob(parent, name, V(r * 0.6, r * 0.42, r * 0.6), CF(center + V(r * 0.35, r * 0.62, -r * 0.25)), shade(lightTone, 0.12))
 end
 
+-- anota onde e de que tamanho é o tronco: na tela, o cliente troca os cilindros pelo tronco esculpido (Foliage)
+local function rooted(m: Model, kind: string, pos: Vector3, wide: number, high: number, turn: number)
+	m:SetAttribute("Trunk", kind)
+	m:SetAttribute("Foot", pos)
+	m:SetAttribute("Girth", V(wide, high, turn))
+end
+Kit.rooted = rooted
+
 -- Árvore de copa redonda (também usada para cerejeira, bordo e árvore espiritual)
 function Kit.tree(parent: Instance, pos: Vector3, scale: number, leaf: Color3, bark: Color3, petals: Color3?)
 	local m = Instance.new("Model")
@@ -558,6 +566,7 @@ function Kit.tree(parent: Instance, pos: Vector3, scale: number, leaf: Color3, b
 		local r = a + 0.4 + i * math.pi * 2 / 3
 		limb(m, "Root", pos + V(0, 1.1 * scale, 0), pos + V(math.cos(r) * 2.1, -0.3, math.sin(r) * 2.1) * scale, 0.75 * scale, shade(bark, -0.1), M.Wood)
 	end
+	rooted(m, "Tronco" .. rng:NextInteger(1, 3), pos, scale, scale, a)
 	local ends = { p1 + (side * 4.6 + V(0, 3.6, 0)) * scale, p2 + (side * -4 + cross * 1.6 + V(0, 2, 0)) * scale, p2 + (cross * -4.2 + V(0, 2.4, 0)) * scale }
 	for i, e in ipairs(ends) do
 		limb(m, "Branch", if i == 1 then p1 else p2, e, 0.8 * scale, bark, M.Wood)
@@ -589,11 +598,44 @@ function Kit.tree(parent: Instance, pos: Vector3, scale: number, leaf: Color3, b
 	m.Parent = parent
 end
 
+-- Árvore da mata, leve para o servidor: poucas peças, porque a folha e a casca de verdade são postas na tela de cada um.
+-- `wide` engorda, `high` estica. Muda (menos de 1.1) é só uma haste com um tufo; gigante (mais de 3.4) tem três copas e cipós
+function Kit.wild(parent: Instance, pos: Vector3, wide: number, high: number, leaf: Color3, bark: Color3)
+	local m = Instance.new("Model")
+	m.Name = "WildTree"
+	local a = rng:NextNumber(0, math.pi * 2)
+	local side = V(math.cos(a), 0, math.sin(a))
+	local top = pos + side * wide * 0.5 + V(0, 9 * high, 0)
+	limb(m, "Trunk", pos - V(0, 0.6, 0), top, (if high < 1.1 then 0.8 else 1.9) * wide, bark, M.Wood)
+	if high < 1.1 then
+		blob(m, "Leaves", V(8.5 * wide, 7.5 * high, 8.5 * wide), CF(top + V(0, 0.6 * high, 0)), leaf)
+	else
+		rooted(m, "Tronco" .. rng:NextInteger(1, 3), pos, wide, high, a)
+		local r = 14.5 * wide * rng:NextNumber(0.9, 1.15)
+		blob(m, "Leaves", V(r, 8.4 * high * rng:NextNumber(0.85, 1.1), r), CF(top + V(0, 4 * high, 0)), leaf)
+		if high > 1.9 then -- segundo andar de folhas, mais baixo e para o lado
+			blob(m, "Leaves", V(r * 0.66, 5 * high, r * 0.66), CF(top + side * r * 0.42 + V(0, 0.4 * high, 0)), shade(leaf, -0.12))
+		end
+		if high > 3.4 then
+			blob(m, "Leaves", V(r * 0.72, 5.4 * high, r * 0.72), CF(top - side * r * 0.44 + V(0, 1.6 * high, 0)), shade(leaf, 0.08))
+			for i = 1, 3 do
+				local b = a + i * 2.1
+				local dir = V(math.cos(b), 0, math.sin(b))
+				local long = rng:NextNumber(2.2, 3.6) * high
+				local hook = top + dir * r * 0.3 + V(0, high, 0)
+				ghost(block(m, "Vine", V(5, long, 0.3), CFrame.lookAt(hook - V(0, long / 2, 0), hook - V(0, long / 2, 0) + dir), shade(leaf, -0.1), M.LeafyGrass))
+			end
+		end
+	end
+	m.Parent = parent
+end
+
 -- Pinheiro: saias de pontas em estrela (duas pirâmides cruzadas por camada)
 function Kit.pine(parent: Instance, pos: Vector3, scale: number, leaf: Color3)
 	local m = Instance.new("Model")
 	m.Name = "PineTree"
 	limb(m, "Trunk", pos - V(0, 0.5, 0), pos + V(0, 9 * scale, 0), 1.7 * scale, rgb(92, 62, 44), M.Wood)
+	rooted(m, "TroncoPinho", pos, scale, scale, rng:NextNumber(0, 6))
 	local y, spin = 4 * scale, rng:NextNumber(0, 1.5)
 	for i = 0, 2 do
 		local half, h = (6.4 - i * 1.6) * scale, (8 - i * 0.9) * scale
@@ -625,12 +667,12 @@ function Kit.bush(parent: Instance, pos: Vector3, scale: number, leaf: Color3, f
 	end
 end
 
--- Tufo de capim: folhas finas abertas em leque
+-- Tufo de capim: aqui só marca o lugar (peça invisível); na tela o cliente põe a moita de lâminas curvas
 function Kit.tuft(parent: Instance, pos: Vector3, scale: number, color: Color3)
-	for i = 1, 3 do
-		local h = rng:NextNumber(1.2, 2.3) * scale
-		ghost(wedge(parent, "GrassBlade", V(0.14, h, 0.55 * scale), CF(pos) * CFrame.Angles(0, i * 2.1 + rng:NextNumber(-0.4, 0.4), 0) * CFrame.Angles(0.35, 0, 0) * CF(0, h / 2 - 0.1, 0), vary(color, 0.12), M.SmoothPlastic))
-	end
+	local h = rng:NextNumber(1.5, 2.4) * scale
+	local p = ghost(block(parent, "GrassBlade", V(2.6 * scale, h, 2.6 * scale), CF(pos + V(0, h / 2 - 0.1, 0)) * CFrame.Angles(0, rng:NextNumber(0, 6), 0), vary(color, 0.12), M.Grass))
+	p.Transparency = 1
+	p.CastShadow = false
 end
 
 function Kit.flowers(parent: Instance, pos: Vector3, color: Color3)
@@ -948,6 +990,7 @@ function Kit.ancientTree(parent: Instance, pos: Vector3, leaf: Color3)
 	local m = Instance.new("Model")
 	m.Name = "AncientTree"
 	local bark = rgb(98, 70, 52)
+	rooted(m, "TroncoAnciao", pos, 1, 1, 0)
 	local p = { pos - V(0, 1, 0), pos + V(2.5, 13, 1), pos + V(-1, 25, -1.5), pos + V(1, 34, 0) }
 	limb(m, "AncientTrunk", p[1], p[2], 11, bark, M.Wood)
 	limb(m, "AncientTrunk", p[2] - V(0, 1.5, 0), p[3], 8.6, shade(bark, 0.04), M.Wood)

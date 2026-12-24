@@ -136,7 +136,7 @@ function VfxMovimento.guardBreak(pos: Vector3)
 	for _ = 1, 16 do
 		local s = rand(0.3, 1.1)
 		local out = V(rand(-1, 1), rand(-0.4, 1), rand(-1, 1))
-		local chip = kit.solid(Enum.PartType.Wedge, Enum.Material.Glass, STEEL, V(0.08, s, s * 0.7), CFrame.new(pos) * CFrame.Angles(rand(0, 6), rand(0, 6), 0), 0.9)
+		local chip = kit.solid(Enum.PartType.Wedge, Enum.Material.Metal, STEEL, V(0.08, s, s * 0.7), CFrame.new(pos) * CFrame.Angles(rand(0, 6), rand(0, 6), 0), 0.9)
 		chip.Transparency = 0.25
 		kit.tween(chip, 0.8, { CFrame = CFrame.new(pos + out * rand(3, 7) - V(0, 2, 0)) * CFrame.Angles(rand(-6, 6), rand(-6, 6), 0), Transparency = 1 }, Enum.EasingStyle.Quart)
 	end

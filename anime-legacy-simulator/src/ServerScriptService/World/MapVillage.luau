@@ -338,6 +338,7 @@ function Village.leafTree(parent: Instance, pos: Vector3, s: number, leaf: Color
 		local r = a + i * 2.1
 		limb(m, "Root", pos + V(0, 1.6 * s, 0), pos + V(math.cos(r) * 2.9, -0.5, math.sin(r) * 2.9) * s, 0.9 * s, shade(bark, -0.1), M.Wood)
 	end
+	Kit.rooted(m, "Tronco" .. rng:NextInteger(1, 3), pos, 1.2 * s, 1.4 * s, a)
 	local tip = p1 + (lean * -5 + V(0, 4.6, 0)) * s
 	limb(m, "Branch", p1, tip, 0.9 * s, bark, M.Wood)
 	local side = V(-lean.Z, 0, lean.X)
@@ -353,6 +354,7 @@ function Village.giantTree(parent: Instance, pos: Vector3, s: number, leaf: Colo
 	local a = rng:NextNumber(0, 6.28)
 	local lean = V(math.cos(a), 0, math.sin(a))
 	local p = { pos - V(0, 2, 0), pos + (lean * 2 + V(0, 18, 0)) * s, pos + (lean * -1 + V(0, 36, 0)) * s, pos + (lean * 1.5 + V(0, 50, 0)) * s }
+	Kit.rooted(m, "TroncoAnciao", pos, 1.25 * s, 1.4 * s, a)
 	limb(m, "GiantTrunk", p[1], p[2], 12 * s, bark, M.Wood)
 	limb(m, "GiantTrunk", p[2] - V(0, 2, 0), p[3], 9 * s, shade(bark, 0.05), M.Wood)
 	limb(m, "GiantTrunk", p[3] - V(0, 1.5, 0), p[4], 6 * s, bark, M.Wood)

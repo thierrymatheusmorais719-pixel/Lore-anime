@@ -645,7 +645,7 @@ function VfxArtes.gaze(from: Vector3, target: () -> Vector3?, charge: number, ti
 		kit.dome(last, VIOLET, 11, 0.5)
 		kit.sparks(last, GOLD, 50, 70)
 		for _ = 1, 14 do -- cacos de vidro
-			local shard = kit.solid(Enum.PartType.Block, Enum.Material.Glass, SKY, V(rand(0.6, 1.8), rand(0.6, 2.2), 0.08), CFrame.new(last + kit.randomDir() * 2), 0.8)
+			local shard = kit.solid(Enum.PartType.Block, Enum.Material.Neon, SKY, V(rand(0.6, 1.8), rand(0.6, 2.2), 0.08), CFrame.new(last + kit.randomDir() * 2), 0.8)
 			shard.Transparency = 0.3
 			kit.tween(shard, 0.7, { CFrame = CFrame.new(last + kit.randomDir() * rand(8, 15)) * CFrame.Angles(rand(0, 6), rand(0, 6), rand(0, 6)), Transparency = 1 }, Enum.EasingStyle.Quart)
 		end

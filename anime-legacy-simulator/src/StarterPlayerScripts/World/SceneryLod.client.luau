@@ -16,7 +16,7 @@ local SMALL_IN_MODEL = 5 -- o mesmo para peças dentro de casas, árvores, caste
 local PER_STEP = 300 -- peças movidas por quadro, para não travar
 local RESCAN, QUIET = 5, 4 -- procura peças novas a cada 5 s, até 4 buscas seguidas sem novidade
 
-local PLANTS: { [string]: boolean } = { Tree = true, CherryTree = true, PineTree = true, Palm = true, SnowPine = true, Cactus = true, Lantern = true }
+local PLANTS: { [string]: boolean } = { Tree = true, CherryTree = true, PineTree = true, Palm = true, SnowPine = true, WildTree = true, Cactus = true, Lantern = true }
 local SOFT: { [string]: boolean } = { Bush = true, Bamboo = true, BambooLeaf = true, BurntTree = true, BasaltColumn = true }
 
 local TWIGS: { [string]: boolean } = { Root = true, Branch = true, Coconut = true, Petals = true, CactusFlower = true }
