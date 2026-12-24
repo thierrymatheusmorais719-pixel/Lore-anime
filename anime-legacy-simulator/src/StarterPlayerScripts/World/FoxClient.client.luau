@@ -12,6 +12,7 @@ local Modules = ReplicatedStorage:WaitForChild("Modules")
 local Audio = require(Modules:WaitForChild("Audio"))
 local FoxConfig = require(Modules:WaitForChild("FoxConfig"))
 local FoxPose = require(Modules:WaitForChild("FoxPose"))
+local GroundWarn = require(Modules:WaitForChild("GroundWarn"))
 local Graphics = require(Modules:WaitForChild("Graphics"))
 local Vfx = require(Modules:WaitForChild("Vfx"))
 local Formas = require(Modules:WaitForChild("VfxFormas"))
@@ -22,7 +23,7 @@ local TEX = kit.TEX
 local player = Players.LocalPlayer
 local V, CF, rgb = Vector3.new, CFrame.new, Color3.fromRGB
 local FLAT = V(1, 0, 1)
-local FIRE, RED, DANGER, SMOKE, DUST = rgb(255, 128, 40), rgb(255, 50, 30), rgb(255, 60, 40), rgb(46, 30, 34), rgb(150, 116, 88)
+local FIRE, RED, SMOKE, DUST = rgb(255, 128, 40), rgb(255, 50, 30), rgb(46, 30, 34), rgb(150, 116, 88)
 local SHOW, HIDE = 620, 700
 
 local folder = Instance.new("Folder")
@@ -30,41 +31,14 @@ folder.Name = "FoxFx"
 folder.Parent = workspace
 
 local function shape(name: string, kind: Enum.PartType, color: Color3, material: Enum.Material, transparency: number, size: Vector3, cf: CFrame, life: number): Part
-	local p = Instance.new("Part")
-	p.Name = name
-	p.Shape = kind
-	p.Color, p.Material, p.Transparency = color, material, transparency
-	p.Size, p.CFrame = size, cf
-	p.Anchored = true
-	p.CanCollide, p.CanTouch, p.CanQuery, p.CastShadow = false, false, false, false
-	p.Parent = folder
-	Debris:AddItem(p, life)
-	return p
+	return GroundWarn.shape(folder, name, kind, color, material, transparency, size, cf, life)
 end
 local function tween(inst: Instance, time: number, goal: { [string]: any }, style: Enum.EasingStyle?)
 	TweenService:Create(inst, TweenInfo.new(time, style or Enum.EasingStyle.Linear), goal):Play()
 end
 
---------------------------------------------------------------------------------
--- AVISOS NO CHÃO: a borda mostra onde vai pegar; o miolo cresce e encosta na borda na hora do golpe
---------------------------------------------------------------------------------
-local LYING = CFrame.Angles(0, 0, math.rad(90))
 local function warnCircle(spot: Vector3, radius: number, time: number)
-	local cf = CF(spot + V(0, 0.7, 0)) * LYING
-	shape("Warning", Enum.PartType.Cylinder, DANGER, Enum.Material.ForceField, 0, V(7, radius * 2, radius * 2), cf + V(0, 2.4, 0), time)
-	shape("Warning", Enum.PartType.Cylinder, DANGER, Enum.Material.Neon, 0.86, V(0.3, radius * 2, radius * 2), cf, time)
-	local core = shape("Warning", Enum.PartType.Cylinder, FIRE, Enum.Material.Neon, 0.62, V(0.44, 2, 2), cf, time)
-	tween(core, time, { Size = V(0.44, radius * 2, radius * 2) })
-end
-local function warnLane(from: Vector3, goal: Vector3, width: number, time: number)
-	local rel = (goal - from) * FLAT
-	local cf = CFrame.lookAt(from + V(0, 0.8, 0), from + rel + V(0, 0.8 + goal.Y - from.Y, 0))
-	shape("Warning", Enum.PartType.Block, DANGER, Enum.Material.Neon, 0.82, V(width, 0.3, rel.Magnitude), cf * CF(0, 0, -rel.Magnitude / 2), time)
-	local core = shape("Warning", Enum.PartType.Block, FIRE, Enum.Material.Neon, 0.55, V(width * 0.86, 0.44, 1), cf, time)
-	tween(core, time, { Size = V(width * 0.86, 0.44, rel.Magnitude), CFrame = cf * CF(0, 0, -rel.Magnitude / 2) })
-	for side = -1, 1, 2 do
-		shape("Warning", Enum.PartType.Block, DANGER, Enum.Material.Neon, 0.1, V(0.5, 0.6, rel.Magnitude), cf * CF(side * width / 2, 0, -rel.Magnitude / 2), time)
-	end
+	GroundWarn.circle(folder, spot, radius, time)
 end
 
 -- empurrão no MEU personagem (cada cliente é dono da própria física); quem está com escudo de poder não sai do lugar
@@ -437,7 +411,7 @@ function EFFECT.FoxDash(goal, extra)
 		from = V(extra.X, view.foot.Position.Y, extra.Z)
 		view.rush = { from = from, to = goal, start = os.clock() }
 	end
-	warnLane(from, goal, width, c.Warning)
+	GroundWarn.lane(folder, from, goal, width, c.Warning)
 	task.wait(c.Warning)
 	local rel = goal - from
 	if rel.Magnitude < 1 then

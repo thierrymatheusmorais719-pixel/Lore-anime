@@ -59,9 +59,11 @@ SeaLifeConfig.Shark = {
 	Sight = 130,
 	Leash = 260, -- não se afasta mais do que isto de casa
 	CircleBoat = 34, -- em volta de barcos ele só ronda
-	BiteRange = 13,
-	BiteDamage = 12,
-	BiteInterval = 2.6,
+	-- o bote: para, mostra uma faixa vermelha na água e só então dispara em linha reta; quem sair da faixa escapa
+	Strike = { Range = 46, Warning = 1.05, Time = 0.42, Length = 62, Width = 15, Damage = 16, Push = 55, Rest = 1.5, Every = 4 },
+	-- contra barcos: depois de rondar um pouco, uma cabeçada no casco (dano pequeno e empurrão)
+	Ram = { After = 5, Every = 9, Damage = 7, Push = 42, Length = 84 },
+	Heal = 25, -- de volta ao território, chegando a esta distância da ronda, recupera a vida
 	Coast = 60,
 	Homes = {
 		V(620, 0, -420), V(-560, 0, 620), V(-640, 0, -560), V(150, 0, 900), V(1250, 0, -250), V(1500, 0, -900), V(-1500, 0, -1400), V(-300, 0, 1700),

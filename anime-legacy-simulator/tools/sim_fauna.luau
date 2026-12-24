@@ -84,15 +84,61 @@ do
 	local humanoid = p.Character.Humanoid
 	humanoid.Health = 100
 	stay(p, V(620, WATER + 1, -420), 14)
-	check(shark:GetAttribute("Chase") and (shark:GetAttribute("Bites") or 0) >= 1 and humanoid.Health < 100 and humanoid.Health >= 100 - 12 * 5, "persegue e morde quem nada", "vida " .. humanoid.Health)
+	check(shark:GetAttribute("Chase") and (shark:GetAttribute("Bites") or 0) >= 1 and humanoid.Health < 100 and humanoid.Health >= 100 - 16 * 4, "persegue e dá o bote em quem nada", "vida " .. humanoid.Health)
 	local seat = Instance.new("Seat")
 	humanoid.SeatPart = seat
 	stay(p, V(620, WATER + 4, -420), 1) -- um bote que já tinha começado termina
 	humanoid.Health = 100
 	local bites = shark:GetAttribute("Bites")
-	stay(p, V(620, WATER + 4, -420), 8)
-	check(shark:GetAttribute("Bites") == bites and humanoid.Health == 100, "não morde quem está num barco")
+	SIM.clearMessages(p)
+	stay(p, V(620, WATER + 4, -420), 16)
+	local rams, warned = shark:GetAttribute("Bites") - bites, 0
+	for _, m in ipairs(SIM.messages(p, "PowerEffect")) do
+		warned += m[3] == "SharkCharge" and 1 or 0
+	end
+	check(rams >= 1 and rams <= 3 and warned == rams, "contra barco: ronda e dá cabeçadas, sempre com aviso", rams .. " em 16 s")
+	check(humanoid.Health < 100 and humanoid.Health >= 100 - 7 * 3, "a cabeçada no barco machuca pouco", humanoid.Health)
 	humanoid.SeatPart = nil
+	do -- quem sai da faixa vermelha escapa
+		stay(p, FAR, 8)
+		humanoid.Health = 100
+		local spot, seen = V(620, WATER + 1, -420), 0
+		SIM.clearMessages(p)
+		for _ = 1, 160 do
+			root(p).CFrame = CFrame.new(spot)
+			SIM.run(0.1)
+			local list = SIM.messages(p, "PowerEffect")
+			for i = seen + 1, #list do
+				local m = list[i]
+				if m[3] == "SharkCharge" then
+					local dir = ((m[4] - V(m[5].X, m[4].Y, m[5].Z)) * FLAT).Unit
+					spot += V(-dir.Z, 0, dir.X) * (m[5].Y / 2 + 3)
+				end
+			end
+			seen = #list
+		end
+		check(humanoid.Health == 100 and seen >= 1, "quem sai da faixa vermelha não leva nada")
+	end
+	do -- arrastado para longe, volta para casa e se recupera
+		root(p).CFrame = CFrame.new(shark.PrimaryPart.Position + V(0, 4, 8))
+		RS.Remotes.AttackRequest.OnServerEvent:Fire(p, shark)
+		SIM.run(0.3)
+		local hurtLife = shark:GetAttribute("Life") or 1
+		local far = 0
+		for i = 1, 300 do
+			local at = shark.PrimaryPart.Position
+			if ((at - home) * FLAT).Magnitude > Life.Shark.Leash - 30 then
+				break
+			end
+			root(p).CFrame = CFrame.new(at.X + 24, WATER + 1, at.Z)
+			humanoid.Health = 100
+			SIM.run(0.1)
+			far = math.max(far, ((shark.PrimaryPart.Position - home) * FLAT).Magnitude)
+		end
+		root(p).CFrame = CFrame.new(FAR)
+		SIM.run(30)
+		check(far > 150 and ((shark.PrimaryPart.Position - home) * FLAT).Magnitude < Life.Shark.Patrol + 40, "volta ao território depois da perseguição", string.format("foi até %.0f, a vida era %.3f", far, hurtLife))
+	end
 	-- golpe do jogador vale e dá recompensa
 	DM.addKi(p, 1e6)
 	local yen = DM.get(p).Yen

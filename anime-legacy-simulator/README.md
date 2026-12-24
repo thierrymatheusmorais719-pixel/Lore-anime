@@ -74,7 +74,7 @@ Workspace
 │       ├── Props                (uma pasta por quadra: postes, semáforos, árvores, bancos, pontos de ônibus...)
 │       ├── Spawns               (Spawn, VehicleSpawn1..6 e os dois TravelGate)
 │       └── Vehicles             (os carros, criados ao dar Play)
-├── Sea                          (Folder — criado ao dar Play: 8 ilhas do mar e a pasta Docks; ver 1.9)
+├── Sea                          (Folder — criado ao dar Play: 9 ilhas do mar e a pasta Docks; ver 1.9)
 ├── Boats                        (Folder — barcos dos jogadores)
 └── Enemies                      (Folder — vazio; o servidor coloca os inimigos vivos aqui)
 
@@ -88,7 +88,7 @@ ReplicatedStorage
 │   ├── SeaWaves                 (ModuleScript — a conta das ondas: tamanho, direção e calmaria perto da costa)
 │   ├── SeaLifeConfig            (ModuleScript — animais, tubarões e Kraken: tamanho, quantidade, lugares e golpes)
 │   ├── SeaMesh                  (ModuleScript — lê as malhas pintadas dos animais)
-│   ├── SeaMeshes                (Folder — as malhas: Kraken1, Kraken2, Tubarao1, Tubarao2, Polvo1, Polvo2, Baleia1, Baleia2, Tartaruga1 a Tartaruga4, Palhaco1, Cirurgiao1, Orca1, ArraiaManta1, TubaraoBranco1, TubaraoBranco2, Corais1, Corais2, Maos1, Maos2, Colosso1 a Colosso9)
+│   ├── SeaMeshes                (Folder — as malhas: Kraken1, Kraken2, Raposa1 a Raposa5, Guardioes1, Guardioes2, Folhagem1, Folhagem2, Tubarao1, Tubarao2, Polvo1, Polvo2, Baleia1, Baleia2, Tartaruga1 a Tartaruga4, Palhaco1, Cirurgiao1, Orca1, ArraiaManta1, TubaraoBranco1, TubaraoBranco2, Corais1, Corais2, Maos1, Maos2, Colosso1 a Colosso9)
 │   ├── SeaPose                  (ModuleScript — o nado de cada bicho e os tentáculos)
 │   ├── SeaSplash                (ModuleScript — água espirrada)
 │   ├── HudWindows               (ModuleScript — janelas da tela: só uma aberta por vez)
@@ -256,7 +256,7 @@ Também é o servidor que cria o `leaderstats` (Ki, Ienes, Rebirths), com os nú
 ### 1.4 Configurações do jogo
 
 1. **File > Publish to Roblox** (o DataStore só funciona num jogo publicado).
-2. **Game Settings > Security > Enable Studio Access to API Services**: liga o DataStore no Play do Studio.
+2. **Experience Settings > Security > Enable Studio Access to API Services**: liga o DataStore no Play do Studio.
 3. **Lighting > Technology = Future** (ou ShadowMap). Essa propriedade **não pode ser mudada por script**, então o
    `LightingSetup` não consegue fazer isso. Com `Future`, as lanternas, braseiros e cristais iluminam o chão.
 4. **StreamingEnabled ligado** (o `.rbxl` já vem assim): `StreamingMinRadius = 768`, `StreamingTargetRadius = 3072`, `StreamOutBehavior = LowMemory`. Inimigos, bosses e NPCs são `Persistent`, então existem sempre no cliente.
@@ -419,7 +419,7 @@ jogador vê os enfeites só das quadras a até 270 studs. Carro parado fica pres
 
 ![](preview/50_mar_aereo.png)
 
-O mar tem 10.400 x 10.400 studs. As 4 ilhas principais ficaram espalhadas nele, junto com a cidade e 8 ilhas novas de
+O mar tem 10.400 x 10.400 studs. As 4 ilhas principais ficaram espalhadas nele, junto com a cidade e 9 ilhas novas de
 terreno natural. As ilhas novas são abertas a todos; o que segura o jogador é a força dos inimigos.
 
 | Ilha | O que tem | Inimigos | Ki recomendado | Treino |
@@ -462,7 +462,7 @@ terreno natural. As ilhas novas são abertas a todos; o que segura o jogador é 
 
 - As ilhas novas são erguidas **ao dar Play**, em alguns segundos: antes disso elas não aparecem no Studio.
 - Chegar de barco numa ilha principal bloqueada é permitido, mas lá não dá para lutar nem ganhar o bônus até liberá-la.
-- **Tamanho das ilhas:** `SeaConfig.Grow` muda todas as 8 ilhas novas de uma vez (1 = tamanho antigo, 1.5 = agora). As 4
+- **Tamanho das ilhas:** `SeaConfig.Grow` muda todas as 9 ilhas novas de uma vez (1 = tamanho antigo, 1.5 = agora). As 4
   principais usam o `Radius` de cada ilha em `GameConfig`.
 - Para mover ou mudar uma ilha, edite `SeaConfig`. Para esculpir à mão, dê Play, copie o terreno e a pasta `Sea`
   para o jogo parado e crie em `Workspace` o atributo `SeaTerrainBuilt = true`.
@@ -505,7 +505,7 @@ calma. Todos os jogadores veem a mesma onda no mesmo lugar, e o barco acompanha 
 - Peixes, tartaruga, polvo, orcas, arraias e baleia são mansos. Cada jogador vê os seus, em volta da câmera.
 - Cada animal é uma malha pintada: de 5 a 8 mil triângulos nos peixes e de 20 a 41 mil nos grandes. Os três facetados são leves: 2,8 mil na orca, 2,5 mil na arraia e 5,8 mil no tubarão-branco.
 - O tubarão tem mandíbula própria, com dentes e língua: fica entreaberta e abre toda na mordida.
-- **Tubarão** (3.000 de vida): ronda 14 pontos do mar e persegue quem estiver **nadando**. Não ataca quem está no barco.
+- **Tubarão** (3.000 de vida): ronda 14 pontos de água funda. Quando percebe alguém nadando, para, abre a boca e mostra uma **faixa vermelha** na água por 1 segundo; depois dispara em linha reta. Quem sai da faixa escapa. Se você está num barco, ele ronda por uns segundos e dá uma cabeçada no casco, também com aviso (dano pequeno e empurrão). Se for levado para longe, volta ao território sem atacar e recupera a vida. Ajustes em `SeaLifeConfig.Shark` (`Strike` e `Ram`).
 - **Peixes e polvos ficam embaixo da água:** os cardumes nadam entre a areia e a superfície e o polvo anda no fundo.
 - A tartaruga, a baleia e a barbatana do tubarão ainda aparecem por cima.
 - O mar aberto tem 30 studs de fundura. A água é escura por cima e clara quando a câmera mergulha.
@@ -547,6 +547,48 @@ Há um NPC de missão em cada ilha (13 no total), ao lado do mural perto da cheg
 - Só uma missão por vez. Ela aparece no canto direito e fica salva se você sair do jogo.
 - O servidor conta as derrotas e paga; o jogo do jogador só mostra.
 - NPCs, falas, missões e prêmios ficam em `QuestConfig`.
+
+### 1.9.2 Aldeia das Mil Folhas e a raposa Enko
+
+| Aldeia vista do mar | Praça e paredão | Enko |
+|---|---|---|
+| ![](preview/5x_folhas.png) | ![](preview/5y_folhas_praca.png) | ![](preview/rap_parada.png) |
+
+A nona ilha do mar fica em `SeaConfig` com o Id `Folhas`. Tem portão de entrada, avenida com barracas de lámen, casas de telhado
+vermelho e verde, praça com fonte, torre do conselho, mata em volta e um paredão com quatro rostos de pedra, duas cachoeiras
+e um mirante no alto (a trilha sobe por trás). Todos os rostos e nomes são **originais** do jogo.
+
+**Enko, a raposa das nove chamas** (9 milhões de vida) dorme numa clareira cercada de árvores gigantes, a leste da aldeia.
+
+| Fase | Golpe | O que faz | Como escapar |
+|---|---|---|---|
+| 1 e 2 | Garra | Rasga o chão na frente dela | Saia do círculo vermelho |
+| 1 e 2 | Rugido | Empurra quem está perto e treme a câmera | Afaste-se |
+| 1 e 2 | Salto | Cai em cima do lugar marcado | Saia do círculo |
+| 2 (abaixo de 50%) | Esfera | Cresce na boca por 2,4 s, voa reto e explode; a cratera some em 14 s | Mude de lado depois de 1,8 s, quando a mira trava |
+| 2 (abaixo de 50%) | Investidas | Três seguidas, cada uma com faixa no chão | Saia da faixa |
+
+O prêmio é dividido pela **porcentagem do dano**: quem deu 75% do dano leva 75% dele. Abaixo de 1% não ganha nada.
+Sem ninguém na clareira por 10 segundos, ela volta a dormir e recupera a vida. Os números ficam em `FoxConfig`.
+
+| Arquivo | Onde | Faz |
+|---|---|---|
+| `FoxConfig` | ReplicatedStorage > Modules | Tamanho, arena e golpes |
+| `FoxPose` | ReplicatedStorage > Modules | Corpo, patas e nove caudas independentes de nove gomos |
+| `FoxBoss` | ServerScriptService > Combat | Cérebro e dano (tudo no servidor) |
+| `FoxClient` | StarterPlayerScripts > World | Desenho, aura, avisos e efeitos |
+| `GroundWarn` | ReplicatedStorage > Modules | Avisos vermelhos no chão e na água |
+| `MapVillage` | ServerScriptService > World | Peças da aldeia (portão, fonte, casas, rostos, cachoeiras) |
+
+### 1.9.3 Folhas, vento e a vila nova
+
+`Foliage` e `FoliageClient` trocam as copas lisas das árvores, moitas, pinheiros e cipós por malhas de folhas e fazem capim,
+copas, cipós e bandeiras balançarem perto da câmera. Isso acontece só na tela do jogador. No Studio, sem dar Play, você ainda
+vê as copas antigas. Se o Roblox não liberar a criação de malhas (**Experience Settings > Security > Allow Mesh / Image APIs**), as
+copas antigas continuam no lugar.
+
+A vila inicial ganhou uma praça com fonte no centro, caminho de pedras com musgo, barris, caixotes, lanternas quentes, pétalas
+no vento e cores mais naturais.
 
 ### 1.10 Clima
 
@@ -870,6 +912,7 @@ Ferramentas em [`tools/`](tools):
   poses dos bandidos.
 - `python3 tools/run_sim.py <luau> tools/sim_sea.luau`: terreno, ilhas, caminhos dos cais, vagas e saída dos barcos,
   pilotagem (com motores **simplificados**), ilha bloqueada, elevador, inimigos que dormem longe e o menu ADM (permissões, valores inválidos e botões).
+- `python3 tools/run_sim.py <luau> tools/sim_raposa.luau`: todos os golpes da Enko, dano, fúria, divisão do prêmio, desistência, desenho, folhas e rostos.
 - `python3 tools/run_sim.py <luau> tools/sim_ceifa.luau`: os quatro golpes da Ceifa Lunar, recargas, pedidos inválidos e limpeza dos efeitos.
 - `python3 tools/run_sim.py <luau> tools/sim_guerra_tela.luau`: efeitos das artes, barra de ícones, passos sem deslizar e golpes emendados do Colosso no cliente.
 - `python3 tools/run_sim.py <luau> tools/sim_guerra.luau`: os golpes da Guerra Índigo, o Colosso (cortes, alcance, autoclicker, fim) e a limpeza dos efeitos.

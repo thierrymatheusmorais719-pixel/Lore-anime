@@ -67,6 +67,9 @@ local function simple(entry: any): BasePart
 	return part
 end
 
+-- pele molhada: um pouco de reflexo do céu
+local WET: { [string]: boolean } = { Palhaco = true, Cirurgiao = true, Tartaruga = true, Polvo = true, Orca = true, ArraiaManta = true, Baleia = true, Tubarao = true, TubaraoBranco = true, Kraken = true }
+
 local cache: { [string]: Pieces } = {}
 local loading: { [string]: boolean } = {}
 function SeaMesh.pieces(species: string): Pieces
@@ -94,6 +97,7 @@ function SeaMesh.pieces(species: string): Pieces
 			p.Name = entry.Name
 			p.Size = size
 			p.Material = if entry.Name == "Glow" then Enum.Material.Neon else Enum.Material.SmoothPlastic
+			p.Reflectance = if WET[species] and entry.Name ~= "Glow" then 0.07 else 0
 			p.Anchored = true
 			p.CanCollide, p.CanTouch, p.CanQuery = false, false, false
 			order += 1

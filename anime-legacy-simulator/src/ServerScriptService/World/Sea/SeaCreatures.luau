@@ -24,8 +24,9 @@ local Shark, Kraken = SeaLifeConfig.Shark, SeaLifeConfig.Kraken
 
 -- o que o combate empresta: o resto do estado do inimigo é dele
 export type Creature = { model: Model, root: BasePart, config: GameConfig.Enemy, alive: boolean, enraged: boolean, heldUntil: number }
+type Strike = { from: Vector3, goal: Vector3, at: number, hit: boolean, boat: boolean } -- bote em andamento
 type Brain = {
-	yaw: number, orbit: number, nextBite: number, last: number, shores: { any }, -- tubarão
+	yaw: number, orbit: number, nextBite: number, last: number, shores: { any }, since: number, away: boolean, strike: Strike?, -- tubarão
 	awake: boolean, risen: number, lastSeen: number, nextSlam: number, nextInk: number, nextRoar: number, -- kraken
 }
 local brains: { [Model]: Brain } = setmetatable({}, { __mode = "k" }) :: any -- o combate guarda o modelo; sumiu lá, some aqui
@@ -99,7 +100,7 @@ function SeaCreatures.create(config: GameConfig.Enemy, at: Vector3): Model
 		end
 	end
 	local now = os.clock()
-	brains[model] = { yaw = math.random() * 6.28, orbit = math.random() * 6.28, nextBite = 0, last = now, shores = SeaTerrain.shoresNear(at.X, at.Z, Shark.Leash + 100),
+	brains[model] = { yaw = math.random() * 6.28, orbit = math.random() * 6.28, nextBite = 0, last = now, since = now, away = false, strike = nil, shores = SeaTerrain.shoresNear(at.X, at.Z, Shark.Leash + 100),
 		awake = false, risen = 0, lastSeen = now, nextSlam = 0, nextInk = 0, nextRoar = 0 }
 	return model
 end
@@ -119,13 +120,76 @@ local function hurt(root: BasePart, amount: number)
 end
 
 --------------------------------------------------------------------------------
--- TUBARÃO: ronda a própria área; persegue quem está nadando; em volta de barco só circula
+-- TUBARÃO: ronda a própria área em água funda; persegue quem nada e circula barcos; avisa e dá o bote; depois volta para casa
 --------------------------------------------------------------------------------
-local function thinkShark(state: Creature, brain: Brain, home: Vector3, roots: { BasePart }, now: number)
+local function beginStrike(state: Creature, brain: Brain, target: BasePart, boat: boolean, now: number)
+	local c = Shark.Strike
+	local at = state.root.Position * FLAT + Vector3.new(0, WATER, 0)
+	local rel = (target.Position + target.AssemblyLinearVelocity * FLAT * 0.35 - at) * FLAT
+	local dir = if rel.Magnitude > 1 then rel.Unit else CFrame.Angles(0, brain.yaw, 0).LookVector
+	local long = if boat then Shark.Ram.Length else c.Length
+	while long > 12 do -- não encalha na praia
+		local p = at + dir * long
+		if SeaTerrain.coastDistance(p.X, p.Z, brain.shores) >= Shark.Coast * 0.6 then
+			break
+		end
+		long -= 6
+	end
+	brain.yaw = math.atan2(-dir.X, -dir.Z)
+	brain.strike = { from = at, goal = at + dir * long, at = now, hit = false, boat = boat }
+	state.model:SetAttribute("Bites", ((state.model:GetAttribute("Bites") or 0) :: number) + 1) -- o cliente mostra o bote
+	PowerEffect:FireAllClients(nil, "", "SharkCharge", at + dir * long, Vector3.new(at.X, c.Width, at.Z))
+end
+
+-- quem está na faixa quando ele passa: nadador leva a mordida, barco leva a cabeçada
+local function landStrike(strike: Strike)
+	local c = Shark.Strike
+	local line = (strike.goal - strike.from) * FLAT
+	if line.Magnitude < 1 then
+		return
+	end
+	local dir = line.Unit
+	for _, player in ipairs(Players:GetPlayers()) do
+		local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+		if root and root:IsA("BasePart") then
+			local rel = (root.Position - strike.from) * FLAT
+			local along = rel:Dot(dir)
+			if along > -6 and along < line.Magnitude + 6 and (rel - dir * along).Magnitude < c.Width / 2 then
+				local humanoid = (root.Parent :: Instance):FindFirstChildOfClass("Humanoid")
+				local seated = humanoid ~= nil and humanoid.SeatPart ~= nil
+				if seated and strike.boat and root.Position.Y < WATER + 45 then
+					hurt(root, Shark.Ram.Damage)
+				elseif not seated and root.Position.Y < WATER + 8 then
+					hurt(root, c.Damage)
+				end
+			end
+		end
+	end
+end
+
+-- devolve true quando chega em casa depois de uma perseguição (o combate recupera a vida dele)
+local function thinkShark(state: Creature, brain: Brain, home: Vector3, roots: { BasePart }, now: number): boolean
 	local dt = math.min(now - brain.last, 0.3)
 	brain.last = now
 	if now < state.heldUntil then
-		return
+		brain.strike = nil
+		return false
+	end
+	local strike = brain.strike
+	if strike then
+		local c = Shark.Strike
+		local t = now - strike.at
+		local k = math.clamp((t - c.Warning) / c.Time, 0, 1)
+		local p = strike.from:Lerp(strike.goal, k)
+		state.root.CFrame = CFrame.new(p.X, WATER - 2, p.Z) * CFrame.Angles(0, brain.yaw, 0)
+		if not strike.hit and t >= c.Warning + c.Time * 0.5 then
+			strike.hit = true
+			landStrike(strike)
+		end
+		if t >= c.Warning + c.Time + c.Rest then
+			brain.strike = nil
+		end
+		return false
 	end
 	local at = state.root.Position
 	local prey, best, swims = nil, Shark.Sight, false
@@ -136,7 +200,7 @@ local function thinkShark(state: Creature, brain: Brain, home: Vector3, roots: {
 			local humanoid = (root.Parent :: Instance):FindFirstChildOfClass("Humanoid")
 			local seated = humanoid ~= nil and humanoid.SeatPart ~= nil
 			local wet = not seated and p.Y < WATER + 6
-			if wet or (seated and p.Y < WATER + 45) then
+			if not brain.away and (wet or (seated and p.Y < WATER + 45)) then
 				prey, best, swims = root, d, wet
 			end
 		end
@@ -163,16 +227,25 @@ local function thinkShark(state: Creature, brain: Brain, home: Vector3, roots: {
 	end
 	state.root.CFrame = CFrame.new(nextAt.X, WATER - 2, nextAt.Z) * CFrame.Angles(0, brain.yaw, 0)
 	state.model:SetAttribute("Chase", prey ~= nil)
-	if prey and swims and best < Shark.BiteRange and now >= brain.nextBite then
-		brain.nextBite = now + Shark.BiteInterval
-		state.model:SetAttribute("Bites", ((state.model:GetAttribute("Bites") or 0) :: number) + 1) -- o cliente mostra o bote
-		local target = prey
-		task.delay(0.3, function()
-			if state.alive and target.Parent and flatDistance(target.Position, state.root.Position) < Shark.BiteRange + 3 and target.Position.Y < WATER + 8 then
-				hurt(target, Shark.BiteDamage)
-			end
-		end)
+	if not prey then
+		brain.since = now
+		local far = flatDistance(nextAt, home)
+		if far > Shark.Leash * 0.6 then
+			brain.away = true -- foi longe demais atrás de alguém: volta sem atacar
+		elseif brain.away and far < Shark.Patrol + Shark.Heal then
+			brain.away = false
+			return true
+		end
+	elseif swims then
+		if best < Shark.Strike.Range and now >= brain.nextBite then
+			brain.nextBite = now + Shark.Strike.Every
+			beginStrike(state, brain, prey, false, now)
+		end
+	elseif best < Shark.CircleBoat + 30 and now - brain.since > Shark.Ram.After and now >= brain.nextBite then
+		brain.nextBite = now + Shark.Ram.Every
+		beginStrike(state, brain, prey, true, now)
 	end
+	return false
 end
 
 --------------------------------------------------------------------------------
@@ -308,8 +381,7 @@ function SeaCreatures.think(state: Creature, home: Vector3, roots: { BasePart },
 	elseif state.config.IsBoss then
 		return thinkKraken(state, brain, home, roots, now)
 	end
-	thinkShark(state, brain, home, roots, now)
-	return false
+	return thinkShark(state, brain, home, roots, now)
 end
 
 return SeaCreatures

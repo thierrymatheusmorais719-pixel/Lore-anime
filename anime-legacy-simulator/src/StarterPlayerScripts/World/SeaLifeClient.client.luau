@@ -7,7 +7,9 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local Modules = ReplicatedStorage:WaitForChild("Modules")
+local Audio = require(Modules:WaitForChild("Audio"))
 local CameraCine = require(Modules:WaitForChild("CameraCine"))
+local GroundWarn = require(Modules:WaitForChild("GroundWarn"))
 local SeaConfig = require(Modules:WaitForChild("SeaConfig"))
 local SeaLifeConfig = require(Modules:WaitForChild("SeaLifeConfig"))
 local SeaPose = require(Modules:WaitForChild("SeaPose"))
@@ -113,6 +115,8 @@ local function moveShoal(herd: Herd, dt: number, now: number)
 		if gap > 90 then -- o cardume acabou de nascer ou o jogo engasgou
 			m.at, gap = m.at + wish, 1
 		end
+		-- boids: separação (não encosta), alinhamento (nada para onde os vizinhos nadam) e coesão (o lugar no grupo, acima)
+		local along = Vector3.zero
 		for j, other in ipairs(herd.members) do
 			if j ~= i then
 				local apart = m.at - other.at
@@ -120,7 +124,13 @@ local function moveShoal(herd: Herd, dt: number, now: number)
 				if near < 5 and near > 0.01 then
 					wish += apart / near * (5 - near) * 5
 				end
+				if near < 14 then
+					along += CFrame.Angles(0, other.yaw, 0).LookVector * other.speed
+				end
 			end
+		end
+		if along.Magnitude > 0.1 then
+			wish += along.Unit * 6
 		end
 		m.fear = math.max(0, m.fear - dt * 0.7)
 		for _, scare in ipairs(scares) do
@@ -333,7 +343,7 @@ local MOVES: { [string]: (Herd, number, number) -> () } = { Palhaco = moveShoal,
 --------------------------------------------------------------------------------
 -- TUBARÕES: o servidor diz onde estão dez vezes por segundo; aqui o nado fica liso
 --------------------------------------------------------------------------------
-type SharkView = { rig: SeaPose.Rig?, cf: CFrame, bites: number, lunge: number, sink: number, busy: boolean }
+type SharkView = { rig: SeaPose.Rig?, cf: CFrame, bites: number, lunge: number, sink: number, busy: boolean, charge: number }
 local sharks: { [Model]: SharkView } = {}
 local enemies = workspace:WaitForChild("Enemies")
 enemies.ChildRemoved:Connect(function(child)
@@ -351,7 +361,7 @@ local function moveShark(model: Model, root: BasePart, eye: Vector3, dt: number,
 		if far > 520 then
 			return
 		end
-		view = { rig = nil, cf = root.CFrame, bites = (model:GetAttribute("Bites") or 0) :: number, lunge = 0, sink = 0, busy = false }
+		view = { rig = nil, cf = root.CFrame, bites = (model:GetAttribute("Bites") or 0) :: number, lunge = 0, sink = 0, busy = false, charge = -9 }
 		sharks[model] = view
 	end
 	if far > 620 then -- longe demais para ver
@@ -375,10 +385,16 @@ local function moveShark(model: Model, root: BasePart, eye: Vector3, dt: number,
 		end
 		return
 	end
-	view.cf = view.cf:Lerp(root.CFrame, 1 - math.exp(-dt * 5))
+	local strike = SeaLifeConfig.Shark.Strike
+	local t = now - view.charge -- segundos desde o aviso
+	local rushing = t > strike.Warning - 0.05 and t < strike.Warning + strike.Time + 0.2
+	view.cf = view.cf:Lerp(root.CFrame, 1 - math.exp(-dt * (if rushing then 16 else 5)))
 	local bites = (model:GetAttribute("Bites") or 0) :: number
 	if bites ~= view.bites then
 		view.bites = bites
+		view.charge, t = now, 0
+	end
+	if t >= strike.Warning and view.lunge <= 0 and t < strike.Warning + 0.2 then
 		view.lunge = 0.7
 		SeaSplash.at(view.cf.Position * FLAT + Vector3.new(0, surfaceAt(view.cf.X, view.cf.Z, now), 0), 6, 14)
 	end
@@ -389,15 +405,54 @@ local function moveShark(model: Model, root: BasePart, eye: Vector3, dt: number,
 	local k = math.sin(view.lunge / 0.7 * math.pi)
 	local p = view.cf.Position
 	local size = SeaLifeConfig.Shark.Size
+	local aiming = if alive and t < strike.Warning then math.sin(math.min(1, t / strike.Warning) * math.pi / 2) else 0 -- preparando o bote: sobe, abre a boca e se sacode
 	-- a barbatana corta a superfície; no bote ele salta com a boca para cima
-	local y = surfaceAt(p.X, p.Z, now) - (if chase then 3.6 else 4.6) * size + k * 7 - view.sink * 5
-	local cf = CFrame.new(p.X, y, p.Z) * view.cf.Rotation * CFrame.Angles(k * 0.55, 0, math.min(view.sink * 1.6, math.pi)) * CFrame.new(0, 0, -k * 6)
+	local y = surfaceAt(p.X, p.Z, now) - (if chase then 3.6 else 4.6) * size + k * 7 + aiming * 1.6 * size - view.sink * 5
+	local cf = CFrame.new(p.X, y, p.Z) * view.cf.Rotation * CFrame.Angles(k * 0.55 + aiming * 0.12, aiming * math.sin(now * 22) * 0.09, math.min(view.sink * 1.6, math.pi)) * CFrame.new(0, 0, -k * 6)
 	local rig = view.rig :: SeaPose.Rig
 	-- a boca escancara no começo do bote, fecha no fim dele e fica entreaberta na perseguição
-	local open = if not alive then 0.25 elseif view.lunge > 0 then math.sin(math.min(1, (view.lunge / 0.7) ^ 1.6 * 1.25) * math.pi / 2) else if chase then 0.3 else 0
+	local open = if not alive then 0.25 elseif view.lunge > 0 then math.sin(math.min(1, (view.lunge / 0.7) ^ 1.6 * 1.25) * math.pi / 2) else math.max(aiming * 0.8, if chase then 0.3 else 0)
 	rig.Bite += (open - rig.Bite) * math.min(1, dt * 16)
-	SeaPose.swim(rig, cf, if alive then dt else 0, if chase then 1 else 0.3)
+	SeaPose.swim(rig, cf, if alive then dt else 0, if chase or aiming > 0 then 1 else 0.3)
 end
+
+-- aviso do bote: faixa vermelha na água e, na hora, o empurrão no MEU personagem ou barco (o dano é do servidor)
+local PowerEffect = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("PowerEffect") :: RemoteEvent
+PowerEffect.OnClientEvent:Connect(function(_: any, _: any, kind: any, goal: any, extra: any)
+	local camera = workspace.CurrentCamera
+	if kind ~= "SharkCharge" or typeof(goal) ~= "Vector3" or typeof(extra) ~= "Vector3" or not camera or (goal - camera.CFrame.Position).Magnitude > 420 then
+		return
+	end
+	local c = SeaLifeConfig.Shark.Strike
+	local from = Vector3.new(extra.X, goal.Y, extra.Z)
+	GroundWarn.lane(folder, from + Vector3.new(0, 1.2, 0), goal + Vector3.new(0, 1.2, 0), extra.Y, c.Warning)
+	Audio.play("Roar", 0.35, 1.5, from)
+	task.wait(c.Warning)
+	Audio.play("Dash", 0.7, 0.8, from)
+	SeaSplash.at(goal, 7, 18)
+	task.wait(c.Time * 0.5)
+	local player = Players.LocalPlayer
+	local character = player.Character
+	local root = character and character:FindFirstChild("HumanoidRootPart")
+	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+	local line = (goal - from) * FLAT
+	if not root or not root:IsA("BasePart") or not humanoid or line.Magnitude < 1 then
+		return
+	end
+	local dir = line.Unit
+	local rel = (root.Position - from) * FLAT
+	local along = rel:Dot(dir)
+	if along < -6 or along > line.Magnitude + 6 or (rel - dir * along).Magnitude > extra.Y / 2 then
+		return
+	end
+	if humanoid.SeatPart then
+		if root.Position.Y < WATER + 45 then
+			player:SetAttribute("Shove", dir * SeaLifeConfig.Shark.Ram.Push) -- o BoatClient soma ao movimento do barco
+		end
+	elseif root.Position.Y < WATER + 8 then
+		root.AssemblyLinearVelocity = dir * c.Push + Vector3.new(0, 24, 0)
+	end
+end)
 
 --------------------------------------------------------------------------------
 -- LAÇO
