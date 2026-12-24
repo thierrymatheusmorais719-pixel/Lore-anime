@@ -43,12 +43,12 @@ def export(luau, part=None):
         return
     if os.environ.get("CENA") == "combate" and not part: # partes independentes, ao mesmo tempo
         with ThreadPoolExecutor(3) as pool:
-            list(pool.map(lambda p: export(luau, p), os.environ.get("PARTES", "vazio,socos,sinal,guerra").split(",")))
+            list(pool.map(lambda p: export(luau, p), os.environ.get("PARTES", "vazio,socos,sinal,guerra-artes,guerra-artes2,guerra-golpes,guerra-passos").split(",")))
         return
     if part:
         code = open(scene, encoding="utf-8").read()
         scene = os.path.join(DATA, "_parte_%s.luau" % part)
-        open(scene, "w", encoding="utf-8").write("PART = '%s'\n" % part + code)
+        open(scene, "w", encoding="utf-8").write("PART, GUERRA = '%s', '%s'\n" % tuple((part + "-").split("-")[:2]) + code)
     proc = subprocess.run([sys.executable, os.path.join(HERE, "..", "run_sim.py"), luau, scene],
                           capture_output=True, text=True)
     scenes = 0

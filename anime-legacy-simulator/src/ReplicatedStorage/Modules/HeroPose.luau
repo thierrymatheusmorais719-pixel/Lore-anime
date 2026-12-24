@@ -166,6 +166,101 @@ function HeroPose.sign(kind: string, t: number, charge: number): Pose
 	return p
 end
 
+-- ARTES DA GUERRA ÍNDIGO (GameConfig.Techniques). `t` em segundos, `charge` = quando o golpe sai, `last` = quando a arte termina
+local function arms(p: Pose, shoulder: Vector3, elbow: number, wrist: Vector3?, left: Vector3?, leftElbow: number?)
+	p.RightShoulder, p.RightElbow, p.RightWrist = shoulder, V(elbow, 0, 0), wrist or V(0, 0, 0)
+	local w = wrist or V(0, 0, 0)
+	p.LeftShoulder, p.LeftElbow, p.LeftWrist = left or V(shoulder.X, -shoulder.Y, -shoulder.Z), V(leftElbow or elbow, 0, 0), V(w.X, -w.Y, -w.Z)
+end
+HeroPose.Artes = {
+	Estrela = function(t: number, charge: number, last: number): Pose -- ergue a mão aberta ao céu e arranca o meteoro de lá
+		local p: Pose = {}
+		local up, pull = smooth(t / 0.4), smooth((t - charge) / math.max(0.2, last - charge)) ^ 3
+		local shake = sin(t * 150) * 1.2 * up * (1 - pull)
+		stance(p, "Left", 10 + up * 6 + pull * 26, 10 + pull * 18)
+		p.Waist = V(12 * up - 44 * pull, -14 * up + 34 * pull, 0)
+		p.Neck = V(20 * up - 6 * pull, 8 * up - 16 * pull, 0)
+		arms(p, V(178 * up - 108 * pull + shake, 0, 8 - 14 * pull), 14 * up, V(-30 * up + 60 * pull, 0, 0), V(-24 * up, 0, -26 * up), 40 * up)
+		return p
+	end,
+	Muralha = function(t: number, charge: number): Pose -- junta as mãos no quadril e empurra a parede com as duas palmas
+		local p: Pose = {}
+		local wind, out = smooth(t / (charge * 0.8)), smooth((t - charge + 0.1) / 0.16)
+		local hold = wind * (1 - out)
+		stance(p, "Left", 14 + hold * 16 + out * 18, 8 + out * 22)
+		p.Waist = V(-8 * hold - 16 * out, -46 * hold + 6 * out, 0)
+		p.Neck = V(6, 40 * hold - 6 * out, 0)
+		arms(p, V(-26 * hold + 92 * out, 0, 14 * hold - 6 * out), 88 * hold + 4 * out, V(-20 * hold + 78 * out, 0, 0), V(36 * hold + 92 * out, 34 * hold, -10 * hold + 6 * out), 92 * hold + 4 * out)
+		return p
+	end,
+	Mare = function(t: number, charge: number): Pose -- braços cruzados no peito, giro e abre tudo
+		local p: Pose = {}
+		local wind, out = smooth(t / (charge * 0.75)), smooth((t - charge + 0.12) / 0.2)
+		local hold = wind * (1 - out)
+		stance(p, "Right", 12 + hold * 22 + out * 16, 8 + out * 18)
+		p.Waist = V(-26 * hold + 14 * out, 30 * hold - 24 * out, 0)
+		p.Neck = V(16 * hold - 6 * out, -24 * hold + 18 * out, 0)
+		arms(p, V(66 * hold + 74 * out, 44 * hold, -34 * hold + 72 * out), 104 * hold + 8 * out, V(-30 * out, 0, 0))
+		return p
+	end,
+	Queda = function(t: number, charge: number, last: number): Pose -- depois do sinal: os dois braços sobem e descem em cada impacto
+		if t < charge then
+			return HeroPose.sign("Selo", t, charge)
+		end
+		local p: Pose = {}
+		local up = smooth((t - charge) / 0.35)
+		local first, second = bump(t, last - 1.72, last - 1.5, last - 1.35, last - 0.8), smooth((t - last + 0.22) / 0.22)
+		local drop = math.max(first * 0.6, second)
+		stance(p, "Left", 10 + drop * 30, 10 + drop * 14)
+		p.Waist = V(16 * up - 50 * drop, 0, 0)
+		p.Neck = V(24 * up - 12 * drop, 0, 0)
+		arms(p, V(172 * up - 96 * drop + sin(t * 130) * up, 0, 26 * up - 14 * drop), 18 * up, V(-34 * up + 60 * drop, 0, 0))
+		return p
+	end,
+	Espelho = function(t: number, _charge: number, last: number): Pose -- antebraços cruzados na frente; no fim, abre com força
+		local p: Pose = {}
+		local up, out = smooth(t / 0.12), smooth((t - last) / 0.1)
+		local hold = up * (1 - out)
+		stance(p, "Left", 26 * hold + 18 * out, 14)
+		p.Waist = V(-14 * hold + 10 * out, 0, 0)
+		p.Neck = V(12 * hold - 6 * out, 0, 0)
+		arms(p, V(74 * hold + 60 * out, 30 * hold, -22 * hold + 66 * out), 98 * hold + 14 * out)
+		return p
+	end,
+	Sombras = function(t: number, charge: number): Pose -- depois do sinal, estende o braço dando a ordem de ataque
+		if t < charge then
+			return HeroPose.sign("Selo", t, charge)
+		end
+		local p: Pose = {}
+		local k = bump(t, charge, charge + 0.18, charge + 0.7, charge + 1)
+		stance(p, "Right", 14, 14)
+		p.Waist, p.Neck = V(-8 * k, 26 * k, 0), V(4 * k, -24 * k, 0)
+		arms(p, V(90 * k, 0, 10 * k), 4, V(-10 * k, 0, 0), V(-20 * k, 0, -16 * k), 60 * k)
+		return p
+	end,
+	Olhar = function(t: number, charge: number): Pose -- passa a mão na frente do rosto e revela o olhar
+		local p: Pose = {}
+		local up, wipe = smooth(t / 0.25), smooth((t - 0.3) / (charge - 0.3))
+		stance(p, "Left", 8, 8)
+		p.Waist = V(-6 * up, 12 * up - 16 * wipe, 0)
+		p.Neck = V(8 * up - 10 * wipe, -8 * up + 12 * wipe, 0)
+		arms(p, V(92 * up - 22 * wipe, 40 * up - 70 * wipe, 10 * up + 30 * wipe), 118 * up - 40 * wipe, V(0, 60 * up, 0), V(-14 * up, 0, -12 * up), 20 * up)
+		return p
+	end,
+	Dreno = function(t: number, charge: number, last: number): Pose -- uma palma puxa, a outra recolhe no peito
+		local p: Pose = {}
+		local up, off = smooth(t / charge), smooth((t - last + 0.3) / 0.3)
+		local pulse = sin(t * 9) * 4 * up
+		local k = up * (1 - off)
+		stance(p, "Left", 22 * k, 16 * k)
+		p.Waist = V(-10 * k + pulse * 0.4, 26 * k, 0)
+		p.Neck = V(4 * k, -22 * k, 0)
+		arms(p, V(-10 * k + pulse, 0, 28 * k), 108 * k, V(0, 0, 0), V(92 * k - pulse, 8 * k, 0), 10 * k)
+		p.LeftWrist = V(-58 * k, 0, 0)
+		return p
+	end,
+} :: { [string]: (t: number, charge: number, last: number) -> Pose }
+
 -- Flutuando dentro do Colosso: peito aberto, braços abaixados e as pernas soltas. `up` = até onde o corpo sobe (na medida do HeroMoves)
 function HeroPose.hover(t: number, up: Vector3): Pose
 	local p: Pose = {}

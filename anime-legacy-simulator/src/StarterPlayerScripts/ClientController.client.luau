@@ -25,6 +25,8 @@ local VfxInfinito = require(Modules:WaitForChild("VfxInfinito"))
 local VfxCeifa = require(Modules:WaitForChild("VfxCeifa"))
 local VfxGuerra = require(Modules:WaitForChild("VfxGuerra"))
 local Colosso = require(Modules:WaitForChild("Colosso"))
+local ArtesClient = require(Modules:WaitForChild("ArtesClient"))
+local BarraDeArtes = require(Modules:WaitForChild("BarraDeArtes"))
 local VfxSocos = require(Modules:WaitForChild("VfxSocos"))
 local CameraCine = require(Modules:WaitForChild("CameraCine"))
 local HeroMoves = require(Modules:WaitForChild("HeroMoves"))
@@ -277,7 +279,8 @@ local autoTrainButton = ensureButton("AutoTrainButton", "Auto-Treino", C.gray, 4
 local autoFarmButton = ensureButton("AutoFarmButton", "Auto-Farm", C.gray, 5, "🏹")
 local mapButton = ensureButton("MapButton", "Mapa", C.blue, 6, "🧭")
 local boatButton = ensureButton("BoatButton", "Barcos", C.blue, 7, "⛵")
-local adminButton = ensureButton("AdminButton", "ADM", C.red, 8, "🛡️") -- só aparece para administradores
+local pvpButton = ensureButton("PvpButton", "PvP: Não", C.gray, 8, "🗡️")
+local adminButton = ensureButton("AdminButton", "ADM", C.red, 9, "🛡️") -- só aparece para administradores
 adminButton.Visible = false
 
 -- os botões de luta ficam juntos num canto; no celular o grupo vai para o lado do botão de pular
@@ -1033,13 +1036,15 @@ local function titan(who: any, mine: boolean, power: GameConfig.Power, tech: Gam
 			local body = heroOf(who)
 			local root = body and body:FindFirstChild("HumanoidRootPart")
 			return if titanOf[who] == serial and root and root:IsA("BasePart") then root.CFrame else nil
-		end, pos, tech.Duration + 0.5)
+		end, pos, tech.Duration + 0.5, ArtesClient.step)
 		HeroMoves.play(model, function(t)
 			local body = heroOf(who)
 			local root = body and body:FindFirstChild("HumanoidRootPart")
 			local core = Colosso.core(who)
 			local up = if core and root and root:IsA("BasePart") then root.CFrame:PointToObjectSpace(core) / (root.Size.Y / 2) else Vector3.zero
-			return HeroPose.hover(t, up)
+			local pose = HeroPose.hover(t, up)
+			Colosso.mimic(who, pose) -- faz os gestos junto com o gigante
+			return pose
 		end, tech.Duration + 1, true)
 		if mine then
 			cutIn(tech.Name, power.Name .. "  ·  clique para cortar", tech.Color)
@@ -1056,6 +1061,7 @@ local function warmTitan(who: Player)
 	local function check()
 		if who:GetAttribute("EquippedPower") == "GuerraIndigo" then
 			task.delay(4, Colosso.preload)
+			task.delay(7, ArtesClient.preload)
 		end
 	end
 	check()
@@ -1069,7 +1075,10 @@ Players.PlayerRemoving:Connect(function(who)
 	titanOf[who] = nil
 end)
 
-local function specialEffect(who: any, mine: boolean, power: GameConfig.Power, kind: string, pos: Vector3, extra: any)
+local function specialEffect(who: any, mine: boolean, power: GameConfig.Power, kind: string, pos: Vector3, extra: any, more: any, time: any)
+	if ArtesClient.play(who, mine, power, kind, pos, extra, more, time) then
+		return
+	end
 	local fx = SPECIAL[power.Id] or VfxInfinito
 	if kind == "Infinity" and typeof(extra) == "Vector3" then
 		VfxInfinito.barrier(pos, extra, power.InfinityRadius or 8, false)
@@ -1197,7 +1206,17 @@ local function fight(who: any, mine: boolean, pos: Vector3, step: number, landed
 	end
 end
 
-PowerEffect.OnClientEvent:Connect(function(who: any, powerId: any, kind: any, pos: any, extra: any, landed: any)
+ArtesClient.start({
+	notify = notify, cutIn = cutIn, sound = playSound, flash = screenFlash, shake = shake, punch = punchFov, face = faceTowards, hero = heroOf,
+	giant = function(who: any): boolean
+		return titanOf[who] ~= nil and Colosso.active(who)
+	end,
+	rest = function(time: number)
+		nextSwing = math.max(nextSwing, os.clock() + time)
+	end,
+})
+
+PowerEffect.OnClientEvent:Connect(function(who: any, powerId: any, kind: any, pos: any, extra: any, landed: any, time: any)
 	local mine = who == player
 	local power = type(powerId) == "string" and GameConfig.getPower(powerId) or nil
 	local color = power and power.AuraColor or Color3.fromRGB(255, 255, 255)
@@ -1283,7 +1302,9 @@ PowerEffect.OnClientEvent:Connect(function(who: any, powerId: any, kind: any, po
 			local away = root.Position - pos
 			local flat = Vector3.new(away.X, 0, away.Z)
 			local mineNow = GameConfig.getPower(player:GetAttribute("EquippedPower") :: any)
-			if flat.Magnitude <= radius and mineNow and mineNow.InfinityRadius then
+			if flat.Magnitude <= radius and ((player:GetAttribute("ShieldUntil") or 0) :: number) > workspace:GetServerTimeNow() then
+				shake(0.5, 0.2) -- de guarda: a onda não empurra
+			elseif flat.Magnitude <= radius and mineNow and mineNow.InfinityRadius then
 				-- Véu Infinito: a onda para na barreira e não empurra
 				VfxInfinito.barrier(root.Position, -flat, mineNow.InfinityRadius, true)
 				shake(0.4, 0.2)
@@ -1297,6 +1318,13 @@ PowerEffect.OnClientEvent:Connect(function(who: any, powerId: any, kind: any, po
 				shake(0.6, 0.25)
 			end
 		end
+	elseif kind == "Shove" and typeof(extra) == "Vector3" then -- empurrão no PvP: o servidor manda só para quem foi atingido
+		local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
+		if root then
+			root.AssemblyLinearVelocity = extra
+			shake(1, 0.25)
+			screenFlash(Color3.fromRGB(255, 60, 40), 0.25)
+		end
 	elseif kind == "BossRage" and typeof(pos) == "Vector3" then
 		Vfx.bossRage(pos)
 		shake(1, 0.5)
@@ -1306,7 +1334,7 @@ PowerEffect.OnClientEvent:Connect(function(who: any, powerId: any, kind: any, po
 			task.delay(extra.Z, shake, 1.6, 0.5)
 		end
 	elseif power and type(kind) == "string" and typeof(pos) == "Vector3" then
-		specialEffect(who, mine, power, kind, pos, extra)
+		specialEffect(who, mine, power, kind, pos, extra, landed, time)
 	end
 end)
 
@@ -1467,6 +1495,37 @@ lastKi = attr("Ki", 0)
 refresh()
 
 --------------------------------------------------------------------------------
+-- ARTES: barra de ícones no pé da tela. Com o Colosso em campo ela mostra o arsenal dele
+--------------------------------------------------------------------------------
+local arts = {} :: { bar: BarraDeArtes.Bar, now: () -> { any }, use: (id: string) -> () }
+do
+	local lists: { [string]: { any } } = {} -- as técnicas além das duas dos botões, por poder
+	function arts.now(): { any }
+		if titanOf[player] and (attr("TitanUntil", 0) :: number) > workspace:GetServerTimeNow() then
+			return GameConfig.Arsenal
+		end
+		local id = attr("EquippedPower", GameConfig.DefaultPowerId) :: string
+		if not lists[id] then
+			local power = GameConfig.getPower(id)
+			lists[id] = table.move(power and power.Techniques or {}, 3, 20, 1, {})
+		end
+		return lists[id]
+	end
+	function arts.use(id: string)
+		for _, item in ipairs(arts.now()) do
+			if item.Id == id then
+				local ready = workspace:GetServerTimeNow() >= (attr(id .. "ReadyAt", 0) :: number)
+				if ready then
+					TechniqueRequest:FireServer(id, camera.CFrame.LookVector)
+				end
+				arts.bar.pop(id, ready)
+			end
+		end
+	end
+	arts.bar = BarraDeArtes.create(gui, touch, arts.use)
+end
+
+--------------------------------------------------------------------------------
 -- RECARGA DA SKILL
 --------------------------------------------------------------------------------
 RunService.RenderStepped:Connect(function()
@@ -1492,6 +1551,10 @@ RunService.RenderStepped:Connect(function()
 			b.BackgroundColor3 = wait > 0 and C.gray or tech.Color
 		end
 	end
+	arts.bar.show(arts.now())
+	arts.bar.update(function(item)
+		return (attr(item.Id .. "ReadyAt", 0) :: number) - workspace:GetServerTimeNow()
+	end)
 	ult.Text = ultLeft > 0 and string.format("%d", math.ceil(ultLeft)) or "R"
 	-- energia / despertar
 	local color = power and power.AuraColor or C.orange
@@ -1698,9 +1761,14 @@ UserInputService.InputBegan:Connect(function(input, processed)
 	elseif input.KeyCode == GameConfig.Stamina.SprintKey then
 		sprint(true)
 	else
+		for _, item in ipairs(arts.now()) do
+			if input.KeyCode == item.Key then
+				arts.use(item.Id)
+			end
+		end
 		local power = GameConfig.getPower(attr("EquippedPower", GameConfig.DefaultPowerId) :: string)
 		for i, tech in ipairs(power and power.Techniques or {}) do
-			if input.KeyCode == tech.Key then
+			if techButtons[i] and input.KeyCode == tech.Key then
 				useTechnique(i)
 			end
 		end
@@ -1726,6 +1794,15 @@ autoFarmButton.Activated:Connect(function()
 	pop(autoFarmButton)
 end)
 
+pvpButton.Activated:Connect(function()
+	(Remotes:WaitForChild("SetPvP") :: RemoteEvent):FireServer(attr("PvP", false) ~= true)
+	pop(pvpButton)
+end)
+player:GetAttributeChangedSignal("PvP"):Connect(function()
+	local on = attr("PvP", false) == true
+	pvpButton.Text = if on then "PvP: Sim" else "PvP: Não"
+	pvpButton.BackgroundColor3 = if on then C.red else C.gray
+end)
 skill.Activated:Connect(useSkill)
 ult.Activated:Connect(useUltimate)
 awaken.Activated:Connect(useAwaken)

@@ -1,10 +1,11 @@
 --!strict
 -- Colosso (ModuleScript) — ReplicatedStorage > Modules > Colosso
 -- O guerreiro gigante de energia do poder Guerra Índigo: monta a malha esculpida (SeaMeshes.Colosso), acompanha o dono, anda,
--- respira, bate as asas e luta com duas espadas. Roda no CLIENTE e só desenha: quem conta tempo e dano é o servidor.
+-- corre, respira, bate as asas e luta com duas espadas. Os pés ficam presos onde pisam (sem deslizar). Roda no CLIENTE e só desenha: quem conta tempo e dano é o servidor.
 
 local RunService = game:GetService("RunService")
 local SeaMesh = require(script.Parent:WaitForChild("SeaMesh"))
+local ColossoPoses = require(script.Parent:WaitForChild("ColossoPoses"))
 local Vfx = require(script.Parent:WaitForChild("Vfx"))
 local kit = Vfx.kit
 local TEX = kit.TEX
@@ -14,16 +15,18 @@ local V, rad, sin = Vector3.new, math.rad, math.sin
 local SCALE = 5 -- a escultura tem 11 unidades: 55 studs de altura
 local CLEAR = 0.1 -- transparência do corpo de energia
 local INDIGO, SKY, ICE = Color3.fromRGB(62, 104, 246), Color3.fromRGB(120, 190, 255), Color3.fromRGB(214, 240, 255)
+local GOLD = Color3.fromRGB(255, 206, 110)
 local CORE = V(0, 7.02, -0.5) -- abertura do peito, onde o dono flutua
 local GRIP = V(1.84, 4.2, 0) -- mão direita (a esquerda é o espelho)
 Colosso.Height = 11 * SCALE
 
-type Pose = { [string]: Vector3 } -- graus de cada junta: X = para a frente, Y = girar, Z = para o lado
-type Key = { At: number, Pose: Pose }
+type Pose = ColossoPoses.Pose
+type Foot = { name: string, side: number, at: Vector3, from: Vector3, u: number?, yaw: number, turn: number, tilt: number } -- `at` = onde pisa no mundo; `u` = progresso do passo no ar
 export type Limb = { part: BasePart, name: string, parent: string?, joint: Vector3, center: Vector3, size: Vector3, late: number }
 export type Giant = {
 	limbs: { Limb }, host: BasePart, model: Model, where: () -> CFrame?, born: number, leaveAt: number?, finish: number, base: CFrame, yaw: number, speed: number, stride: number,
-	pose: Pose, move: { Key }?, moveAt: number, core: Vector3, flames: { ParticleEmitter }, grown: boolean,
+	pose: Pose, start: Pose, move: ColossoPoses.Move?, moveAt: number, pace: number, core: Vector3, flames: { ParticleEmitter }, grown: boolean, size: number,
+	feet: { Foot }, way: Vector3, lean: Vector3, sink: number, blades: { any }, glow: { BasePart }, ring: BasePart, step: ((pos: Vector3, power: number) -> ())?, nextPulse: number,
 }
 local giants: { [any]: Giant } = {}
 
@@ -38,48 +41,11 @@ local function heading(cf: CFrame): number
 	return math.atan2(-look.X, -look.Z)
 end
 
--- os dois lados com os mesmos números: o esquerdo é o espelho do direito
-local function both(p: Pose): Pose
-	local out: Pose = {}
-	for name, a in pairs(p) do
-		out[name] = a
-		if string.sub(name, 1, 1) == "R" then
-			local other = "L" .. string.sub(name, 2)
-			out[other] = p[other] or V(a.X, -a.Y, -a.Z)
-		end
-	end
-	return out
-end
-local IDLE = both({ Torso = V(-3, 0, 0), Head = V(2, 0, 0), RUpper = V(14, 0, 16), RFore = V(34, 0, 0), RSword = V(-62, -14, 0), RThigh = V(5, 0, 7), RShin = V(-10, 0, -5) })
-
--- golpes: puxa, corta e volta. O corte passa na frente em HIT segundos (igual ao TickInterval do GameConfig)
-local HIT = 0.35
-local MOVES: { { Key } } = {
-	{ -- 1: direita, de cima para baixo na diagonal
-		{ At = 0.2, Pose = { Torso = V(4, -34, 0), Head = V(0, 24, 0), RUpper = V(168, 0, 26), RFore = V(58, 0, 0), RSword = V(-8, 0, 0), LUpper = V(30, 0, -34), LFore = V(48, 0, 0) } },
-		{ At = HIT, Pose = { Torso = V(-22, 30, 0), Head = V(12, -20, 0), RUpper = V(66, 26, -8), RFore = V(6, 0, 0), RSword = V(-72, 0, 0), LUpper = V(-26, 0, -40), LFore = V(36, 0, 0), RThigh = V(26, 0, 6), RShin = V(-30, 0, -4), LThigh = V(-18, 0, -8), LShin = V(-14, 0, 4) } },
-		{ At = 0.52, Pose = { Torso = V(-26, 44, 0), Head = V(14, -30, 0), RUpper = V(30, 44, -14), RFore = V(14, 0, 0), RSword = V(-58, 0, 0) } },
-	},
-	{ -- 2: esquerda, a volta
-		{ At = 0.2, Pose = { Torso = V(4, 34, 0), Head = V(0, -24, 0), LUpper = V(168, 0, -26), LFore = V(58, 0, 0), LSword = V(-8, 0, 0), RUpper = V(30, 0, 34), RFore = V(48, 0, 0) } },
-		{ At = HIT, Pose = { Torso = V(-22, -30, 0), Head = V(12, 20, 0), LUpper = V(66, -26, 8), LFore = V(6, 0, 0), LSword = V(-72, 0, 0), RUpper = V(-26, 0, 40), RFore = V(36, 0, 0), LThigh = V(26, 0, -6), LShin = V(-30, 0, 4), RThigh = V(-18, 0, 8), RShin = V(-14, 0, -4) } },
-		{ At = 0.52, Pose = { Torso = V(-26, -44, 0), Head = V(14, 30, 0), LUpper = V(30, -44, 14), LFore = V(14, 0, 0), LSword = V(-58, 0, 0) } },
-	},
-	{ -- 3: as duas espadas se cruzam na horizontal
-		{ At = 0.2, Pose = both({ Torso = V(12, 0, 0), Head = V(-8, 0, 0), RUpper = V(84, -78, 0), RFore = V(20, 0, 0), RSword = V(-80, 0, 0), RWing = V(0, 24, 0) }) },
-		{ At = HIT, Pose = both({ Torso = V(-20, 0, 0), Head = V(10, 0, 0), RUpper = V(80, 22, 0), RFore = V(10, 0, 0), RSword = V(-84, 16, 0), RWing = V(0, -26, 0), RThigh = V(12, 0, 10), RShin = V(-24, 0, -6) }) },
-		{ At = 0.54, Pose = both({ Torso = V(-22, 0, 0), Head = V(12, 0, 0), RUpper = V(70, 44, 0), RFore = V(24, 0, 0), RSword = V(-80, 20, 0) }) },
-	},
-}
--- corte final: levanta as duas espadas durante a carga e desce tudo
-local function chop(charge: number): { Key }
-	return {
-		{ At = charge * 0.55, Pose = both({ Torso = V(12, 0, 0), Head = V(-10, 0, 0), RUpper = V(172, 8, 6), RFore = V(34, 0, 0), RSword = V(-4, 0, 0), RWing = V(0, 30, 10) }) },
-		{ At = charge * 0.88, Pose = both({ Torso = V(17, 0, 0), Head = V(-14, 0, 0), RUpper = V(184, 8, 4), RFore = V(48, 0, 0), RSword = V(4, 0, 0), RWing = V(0, 34, 14) }) },
-		{ At = charge + 0.04, Pose = both({ Torso = V(-38, 0, 0), Head = V(24, 0, 0), RUpper = V(76, 6, -4), RFore = V(2, 0, 0), RSword = V(-66, 0, 0), RWing = V(0, -30, -8), RThigh = V(30, 0, 9), RShin = V(-44, 0, -5) }) },
-		{ At = charge + 0.55, Pose = both({ Torso = V(-40, 0, 0), Head = V(26, 0, 0), RUpper = V(70, 6, -4), RFore = V(4, 0, 0), RSword = V(-62, 0, 0), RThigh = V(30, 0, 9), RShin = V(-44, 0, -5) }) },
-	}
-end
+local IDLE = ColossoPoses.Idle
+-- corpo de baixo: quadril, joelho e tornozelo (escultura parada); as pernas são resolvidas a partir de onde o pé pisa
+local HIP, KNEE, ANKLE = V(0.55, 4.75, 0), V(0.74, 2.65, -0.1), V(0.8, 0.6, 0)
+local THIGH, SHIN = (KNEE - HIP).Magnitude, (ANKLE - KNEE).Magnitude
+local BACK = V(0, 0, 1)
 
 -- monta a malha antes da hora (demora cerca de um segundo, dividido em muitos quadros)
 function Colosso.preload()
@@ -96,7 +62,7 @@ function Colosso.core(key: any): Vector3?
 	return if g then g.core else nil
 end
 
-local LATE: { [string]: number } = { Torso = 0, Head = 0.3, Glow = 0.75, Upper = 0.18, Fore = 0.32, Thigh = 0.12, Shin = 0.22, Wing = 0.5, Sword = 0.6 }
+local LATE: { [string]: number } = { Torso = 0, Head = 0.3, Glow = 0.75, Upper = 0.18, Fore = 0.32, Thigh = 0.12, Shin = 0.22, Foot = 0.26, Wing = 0.5, Sword = 0.6 }
 local GROW = 1.15
 
 local function remove(key: any, g: Giant)
@@ -104,14 +70,15 @@ local function remove(key: any, g: Giant)
 		giants[key] = nil
 	end
 	g.model:Destroy()
+	g.ring:Destroy()
 	for _, e in ipairs(g.flames) do
 		e.Enabled = false
 	end
 	game:GetService("Debris"):AddItem(g.host, 1.2)
 end
 
--- `where` devolve a posição do dono (no chão: o meio do corpo dele); nil = sumiu e o colosso se desfaz
-function Colosso.summon(key: any, where: () -> CFrame?, time: number)
+-- `step` é chamado a cada pisada (posição, força de 0 a 1). `where` devolve a posição do dono (no chão: o meio do corpo dele); nil = sumiu e o colosso se desfaz
+function Colosso.summon(key: any, where: () -> CFrame?, time: number, step: ((pos: Vector3, power: number) -> ())?)
 	local start = where()
 	if not start then
 		return
@@ -155,10 +122,39 @@ function Colosso.summon(key: any, where: () -> CFrame?, time: number)
 			add(sword, name .. "Sword", name .. "Fore", grip, grip + sword.center)
 		end
 	end
+	-- rastro de luz de verdade: um Trail do cabo à ponta de cada espada, aceso só durante os golpes; e fogo correndo pela lâmina
+	local blades: { any } = {}
+	local glow: { BasePart } = {}
+	for _, l in ipairs(limbs) do
+		if l.name == "Glow" then
+			table.insert(glow, l.part)
+		elseif sword and string.find(l.name, "Sword") then
+			local tip, low = kit.at(l.part, V(0, 0, -l.size.Z * 0.48) * SCALE), kit.at(l.part, V(0, 0, -l.size.Z * 0.02) * SCALE)
+			local trail = Instance.new("Trail")
+			trail.Attachment0, trail.Attachment1 = tip, low
+			trail.Color = ColorSequence.new(ICE, INDIGO)
+			trail.Transparency = kit.seq(0, 0.25, 0.4, 0.6, 1, 1)
+			trail.Lifetime, trail.LightEmission, trail.LightInfluence, trail.FaceCamera = 0.34, 0.9, 0, false
+			trail.Enabled = false
+			trail.Parent = l.part
+			local fire = kit.emitter(l.part, TEX.glow, GOLD, { Color = ColorSequence.new(GOLD, INDIGO), Rate = 14, Lifetime = NumberRange.new(0.4, 0.9), Speed = NumberRange.new(1, 5), Acceleration = V(0, 9, 0), Size = kit.seq(0, 1.5, 1, 0), Transparency = kit.seq(0, 0.2, 1, 1), LightEmission = 1, Brightness = 3 })
+			table.insert(blades, { trail = trail, fire = fire })
+		end
+	end
+	-- anel de eclipse: o símbolo do Colosso, girando devagar atrás dos ombros, com oito raios
+	local ring = kit.anchor(base, time + 4)
+	kit.halo(ring, CFrame.Angles(rad(90), 0, 0), GOLD, 2.6 * SCALE, 0.7)
+	kit.halo(ring, CFrame.Angles(rad(90), 0, 0), INDIGO, 2.15 * SCALE, 0.35)
+	for i = 1, 8 do
+		local a = i / 8 * math.pi * 2
+		local dir = V(math.cos(a), sin(a), 0) * SCALE
+		local ray = kit.beam(ring, kit.at(ring, dir * 2.7), kit.at(ring, dir * (if i % 2 == 0 then 3.7 else 3.2)), ColorSequence.new(GOLD), 1.3, 0, NumberSequence.new(0.05))
+		ray.Segments = 1
+	end
 	-- contorno de energia: deixa a silhueta acesa mesmo de noite
 	local rim = Instance.new("Highlight")
 	rim.FillColor, rim.FillTransparency = INDIGO, 0.78
-	rim.OutlineColor, rim.OutlineTransparency = ICE, 0.15
+	rim.OutlineColor, rim.OutlineTransparency = GOLD, 0.15
 	rim.DepthMode = Enum.HighlightDepthMode.Occluded
 	rim.Adornee = model
 	rim.Parent = model
@@ -166,15 +162,20 @@ function Colosso.summon(key: any, where: () -> CFrame?, time: number)
 	-- labaredas azuis subindo dos ombros, das costas e dos pés
 	local flames: { ParticleEmitter } = {}
 	for _, f in ipairs({ { V(1.7, 8.2, 0.2), 9, 16 }, { V(-1.7, 8.2, 0.2), 9, 16 }, { V(0, 8.6, 1), 12, 14 }, { V(0, 4.6, 0.6), 12, 12 }, { V(0, 0.6, 0), 13, 16 } }) do
-		local e = kit.emitter(kit.at(host, (f[1] :: Vector3) * SCALE), TEX.energy, INDIGO, { Color = ColorSequence.new(SKY, INDIGO), Rate = f[3], LockedToPart = false, Lifetime = NumberRange.new(0.6, 1.3), Speed = NumberRange.new(6, 20), SpreadAngle = Vector2.new(48, 48), EmissionDirection = Enum.NormalId.Top,
+		local e = kit.emitter(kit.at(host, (f[1] :: Vector3) * SCALE), TEX.energy, INDIGO, { Color = ColorSequence.new(GOLD, INDIGO), Rate = f[3], LockedToPart = false, Lifetime = NumberRange.new(0.6, 1.3), Speed = NumberRange.new(6, 20), SpreadAngle = Vector2.new(48, 48), EmissionDirection = Enum.NormalId.Top,
 			Acceleration = V(0, 14, 0), Size = kit.seq(0, (f[2] :: number) * 0.5, 0.35, f[2], 1, 0.4), RotSpeed = NumberRange.new(-90, 90), Transparency = kit.seq(0, 1, 0.15, 0.35, 0.6, 0.6, 1, 1), Brightness = 3 })
 		table.insert(flames, e)
 	end
 	local lamp = kit.light(host, INDIGO, 48, time, true)
 	lamp.Brightness = 5
+	local feet: { Foot } = {}
+	for i, name in ipairs({ "RFoot", "LFoot" }) do
+		local at = (base * CFrame.new(ANKLE.X * SCALE * (3 - 2 * i), 0, 0)).Position
+		feet[i] = { name = name, side = 3 - 2 * i, at = at, from = at, yaw = yaw, turn = yaw, tilt = 0 }
+	end
 	giants[key] = {
-		limbs = limbs, host = host, model = model, where = where, born = os.clock(), finish = os.clock() + time, base = base, yaw = yaw, speed = 0, stride = 0, pose = table.clone(IDLE), move = nil, moveAt = 0,
-		core = base * (CORE * SCALE), flames = flames, grown = false,
+		limbs = limbs, host = host, model = model, where = where, born = os.clock(), finish = os.clock() + time, base = base, yaw = yaw, speed = 0, stride = 0, pose = table.clone(IDLE), start = table.clone(IDLE), move = nil, moveAt = 0, pace = 1,
+		core = base * (CORE * SCALE), flames = flames, grown = false, size = SCALE, feet = feet, way = base.LookVector, lean = Vector3.zero, sink = 0, blades = blades, glow = glow, ring = ring, step = step, nextPulse = 0,
 	}
 end
 
@@ -189,52 +190,156 @@ function Colosso.finish(key: any)
 	kit.energy(g.core, INDIGO, 26, 44, 9, 12)
 end
 
--- `step` 1 a 3 = cortes; `charge` = corte final (levanta as espadas por `charge` segundos)
-function Colosso.strike(key: any, step: number, dir: Vector3, charge: number?)
+local function begin(key: any, move: ColossoPoses.Move, dir: Vector3, hit: number)
 	local g = giants[key]
 	if not g or g.leaveAt then
 		return
 	end
-	g.move = if charge then chop(charge) else MOVES[(step - 1) % #MOVES + 1]
-	g.moveAt = os.clock()
+	g.start = table.clone(g.pose) -- sai da pose em que estiver, mesmo no meio de outro golpe
+	g.move, g.moveAt, g.pace = move, os.clock(), move.Hit / hit
 	if (dir * V(1, 0, 1)).Magnitude > 0.05 then
 		g.yaw = math.atan2(-dir.X, -dir.Z)
 	end
 end
+-- `step` 1 a 3 = sequência do clique, batendo em `hit` segundos; `charge` = corte final (levanta as espadas por `charge` segundos)
+function Colosso.strike(key: any, step: number, dir: Vector3, charge: number?, hit: number?)
+	if charge then
+		begin(key, ColossoPoses.Chop, dir, charge)
+	else
+		local move = ColossoPoses.Combo[(step - 1) % #ColossoPoses.Combo + 1]
+		begin(key, move, dir, hit or move.Hit)
+	end
+end
+-- golpe do arsenal (GameConfig.Arsenal); `hit` = segundo do último impacto
+function Colosso.perform(key: any, id: string, dir: Vector3, hit: number)
+	local move = ColossoPoses.Arsenal[id]
+	if move then
+		begin(key, move, dir, hit)
+	end
+end
+-- ponta de uma espada no mundo (side "R" ou "L")
+function Colosso.tip(key: any, side: string): Vector3?
+	local g = giants[key]
+	local sword = g and g.model:FindFirstChild(side .. "Sword")
+	return if sword and sword:IsA("BasePart") then sword.CFrame * V(0, 0, -sword.Size.Z * 0.46) else nil
+end
+-- quem está no peito faz os mesmos gestos do gigante: soma tronco, cabeça e braços dele na pose do avatar
+local MIMIC = { Torso = "Waist", Head = "Neck", RUpper = "RightShoulder", RFore = "RightElbow", LUpper = "LeftShoulder", LFore = "LeftElbow" }
+function Colosso.mimic(key: any, pose: { [string]: any })
+	local g = giants[key]
+	if g and g.move then
+		for from, to in pairs(MIMIC) do
+			pose[to] = (g.pose[from] or Vector3.zero) * (if from == "Torso" then 0.7 else 0.92)
+		end
+	end
+end
 
--- pose do golpe no segundo t, misturada com a pose parada; depois do último quadro volta sozinha
-local function acting(g: Giant, rest: Pose, t: number): Pose
+-- o corpo puxa e a ponta vem atrás: cada parte segue o golpe com um atraso, como um chicote pesado
+local LAG: { [string]: number } = { Hips = -0.05, Torso = -0.03, RFoot = -0.08, LFoot = -0.08, Head = 0.02, RFore = 0.03, LFore = 0.03, RSword = 0.05, LSword = 0.05, RWing = 0.12, LWing = 0.12 }
+local RETURN = 0.65 -- segundos para voltar à guarda
+
+local function acting(g: Giant, rest: Pose, now: number): Pose
 	local move = g.move
 	if not move then
 		return rest
 	end
-	local last = move[#move]
-	if t > last.At + 0.4 then
+	local clock = (now - g.moveAt) * g.pace
+	local keys = move.Keys
+	local last = keys[#keys]
+	if clock > last.At + RETURN + 0.15 then
 		g.move = nil
 		return rest
 	end
-	local from, to, k = rest, move[1].Pose, 0
-	if t >= last.At then
-		from, to, k = last.Pose, rest, smooth((t - last.At) / 0.4)
-	else
-		local before = 0
-		for i, key in ipairs(move) do
-			if t < key.At then
-				to = key.Pose
-				from = if i > 1 then move[i - 1].Pose else rest
-				local u = (t - before) / (key.At - before)
-				k = if i == #move - 1 then u * u else smooth(u) -- o corte acelera até bater
-				break
-			end
-			before = key.At
-		end
-	end
 	local out: Pose = {}
-	for name in pairs(g.pose) do
-		local base = rest[name] or Vector3.zero
-		out[name] = (from[name] or base):Lerp(to[name] or base, k)
+	for name, base in pairs(rest) do
+		local t = clock - (LAG[name] or 0) + 0.05
+		local value: Vector3
+		if t >= last.At then
+			value = (last.Pose[name] or base):Lerp(base, smooth((t - last.At) / RETURN))
+		else
+			local from, before = g.start[name] or base, 0
+			value = from
+			for i, key in ipairs(keys) do
+				local to = key.Pose[name] or base
+				if t < key.At then
+					local u = math.clamp((t - before) / (key.At - before), 0, 1)
+					local previous = keys[i - 1]
+					-- o corte acelera até bater; o que vem depois herda a velocidade e vai freando
+					local k = if key.Cut then u * u * u elseif previous and previous.Cut then 1 - (1 - u) ^ 3 else smooth(u)
+					value = from:Lerp(to, k)
+					break
+				end
+				from, before = to, key.At
+				value = to
+			end
+		end
+		out[name] = value
 	end
 	return out
+end
+
+local function wrap(a: number): number
+	return (a + math.pi) % (2 * math.pi) - math.pi
+end
+local FLAT = V(1, 0, 1)
+-- eixos de um osso: Y aponta da ponta para a raiz, Z para trás
+local function bone(dir: Vector3): CFrame
+	local up = -dir.Unit
+	local right = up:Cross(BACK).Unit
+	return CFrame.fromMatrix(Vector3.zero, right, up, right:Cross(up))
+end
+
+-- PÉS: cada um fica preso no lugar do mundo em que pisou até a hora do próximo passo. O comprimento da passada cresce com a velocidade.
+local function walkFeet(g: Giant, dt: number, travelled: number, now: number)
+	local size = g.size
+	local moving = g.speed > 2.5
+	local run = math.clamp((g.speed - 19) / 7, 0, 1)
+	local duty = 0.62 - 0.2 * run -- parte da passada em que o pé fica no chão
+	local cycle = (4.3 + 2.9 * run) * size
+	if moving then
+		g.stride = (g.stride + travelled / cycle) % 1
+	else
+		g.stride = 0
+	end
+	local facing = heading(g.base)
+	for i, f in ipairs(g.feet) do
+		local other = g.feet[3 - i]
+		local set = g.pose[f.name] or Vector3.zero
+		local home = (g.base * CFrame.new((ANKLE.X * f.side + set.X) * size, 0, set.Z * size)).Position
+		local phase = (g.stride + (i - 1) * 0.5) % 1
+		local swing = 1 - duty
+		local target = home
+		if moving and phase < swing then
+			local u = phase / swing
+			if not f.u then
+				f.u, f.from, f.turn = 0, f.at, f.yaw
+			end
+			f.u = math.max(f.u :: number, u)
+			target = home + g.way * ((1 - u) * swing * cycle + duty * cycle * 0.5) -- onde o quadril vai estar na hora de pisar, mais meia passada
+		elseif f.u then
+			f.u = (f.u :: number) + dt / (if g.move then 0.2 else 0.42)
+		else
+			local far = ((f.at - home) * FLAT).Magnitude / size
+			local twist = math.abs(wrap(facing - f.yaw))
+			-- parado: ajeita um pé de cada vez; longe demais (virada brusca, viagem): dá um passo já
+			if far > 2.6 or twist > 1.2 or (not moving and not other.u and (far > 0.16 or twist > 0.3)) then
+				f.u, f.from, f.turn = 0, f.at, f.yaw
+			end
+		end
+		if f.u then
+			local u = math.min(f.u :: number, 1)
+			f.at = f.from:Lerp(target, smooth(u)) * FLAT + V(0, 1, 0) * (0.42 + 0.5 * run) * size * sin(u * math.pi)
+			f.yaw = f.turn + wrap(facing - f.turn) * smooth(u)
+			f.tilt = -(24 + 16 * run) * sin(math.min(1, u * 1.6) * math.pi) + 14 * smooth((u - 0.6) / 0.25) * (1 - smooth((u - 0.88) / 0.12)) -- sai pela ponta e chega de calcanhar
+			if u >= 1 then
+				f.u, f.tilt = nil, 0
+				local power = math.clamp(0.25 + g.speed / 40 + (if g.move then 0.3 else 0), 0, 1)
+				if g.step and now - g.born > 1 then
+					g.step(V(f.at.X, g.base.Position.Y, f.at.Z), power)
+				end
+			end
+		end
+	end
 end
 
 local function update(key: any, g: Giant, dt: number, now: number)
@@ -247,52 +352,113 @@ local function update(key: any, g: Giant, dt: number, now: number)
 		remove(key, g)
 		return
 	end
+	local age = now - g.born
 	-- acompanha o dono com o peso de um gigante
+	local travelled = 0
 	if spot and not g.leaveAt then
 		local target = spot.Position + kit.GROUND
 		local before = g.base.Position
 		local at = before:Lerp(target, 1 - math.exp(-dt * 12))
-		local flat = ((at - before) * V(1, 0, 1)).Magnitude
-		g.speed += (flat / math.max(dt, 1e-3) - g.speed) * (1 - math.exp(-dt * 8))
-		g.stride += flat / (SCALE * 1.7)
+		local path = (at - before) * FLAT
+		travelled = path.Magnitude
+		local quick = g.speed
+		g.speed += (travelled / math.max(dt, 1e-3) - g.speed) * (1 - math.exp(-dt * 8))
+		if travelled > 0.01 then
+			local way = g.way:Lerp(path.Unit, 1 - math.exp(-dt * 7))
+			g.way = if way.Magnitude > 0.05 then way.Unit else path.Unit
+		end
 		if not g.move then
 			g.yaw = heading(spot)
 		end
 		local facing = heading(g.base)
-		local turn = (g.yaw - facing + math.pi) % (2 * math.pi) - math.pi
-		g.base = CFrame.new(at) * CFrame.Angles(0, facing + turn * (1 - math.exp(-dt * (if g.move then 16 else 7))), 0)
+		local turn = wrap(g.yaw - facing) * (1 - math.exp(-dt * (if g.move then 9 else 5.5)))
+		g.base = CFrame.new(at) * CFrame.Angles(0, facing + turn, 0)
+		-- inércia: inclina para trás ao arrancar, para a frente ao frear e para dentro nas curvas
+		local push = math.clamp((g.speed - quick) / math.max(dt, 1e-3) / 60, -1, 1)
+		local bank = math.clamp(turn / math.max(dt, 1e-3) / 3, -1, 1) * math.clamp(g.speed / 20, 0, 1)
+		g.lean = g.lean:Lerp(V(push * 9, 0, bank * 9), 1 - math.exp(-dt * 5))
+		if (at - target).Magnitude > 120 then -- viagem: pisa direto no lugar novo
+			for _, f in ipairs(g.feet) do
+				f.u = nil
+				f.at = (g.base * CFrame.new(ANKLE.X * f.side * g.size, 0, 0)).Position
+			end
+		end
 	end
-	local walk = math.clamp(g.speed / 14, 0, 1)
-	local s, breath = sin(g.stride), sin(now * 1.7)
+	local size = SCALE * (0.35 + 0.65 * (1 - (1 - math.clamp(age / GROW, 0, 1)) ^ 4))
+	g.size = size
+	walkFeet(g, dt, travelled, now)
+
+	-- PARADO, ANDANDO, CORRENDO: tudo misturado pela velocidade, sem troca brusca
+	local walk = math.clamp(g.speed / 12, 0, 1)
+	local run = math.clamp((g.speed - 19) / 7, 0, 1)
+	local still = 1 - walk
+	local cyc = g.stride * 2 * math.pi
+	local s, c2 = sin(cyc - 0.5), math.cos(cyc * 2 - 0.9)
+	local breath, slow, drift = sin(now * 1.45), sin(now * 0.53), sin(now * 0.37 + 1)
 	local rest: Pose = {}
 	for name, a in pairs(IDLE) do
 		rest[name] = a
 	end
-	rest.Torso = V(-3 + breath * 1.2 - walk * 7, s * 5 * walk, 0)
-	rest.RThigh, rest.LThigh = IDLE.RThigh + V(s * 27 * walk, 0, 0), IDLE.LThigh + V(-s * 27 * walk, 0, 0)
-	rest.RShin, rest.LShin = IDLE.RShin - V(math.max(0, -math.cos(g.stride + 0.6)) * 34 * walk, 0, 0), IDLE.LShin - V(math.max(0, math.cos(g.stride + 0.6)) * 34 * walk, 0, 0)
-	rest.RUpper, rest.LUpper = IDLE.RUpper + V(breath * 2 - s * 9 * walk, 0, breath), IDLE.LUpper + V(breath * 2 + s * 9 * walk, 0, -breath)
-	local age = now - g.born
-	local open = smooth((age - 0.5) / 0.6) -- as asas nascem fechadas e se abrem
-	local flap = sin(now * 2.1) * 7
-	rest.RWing, rest.LWing = V(0, -(1 - open) * 62 + flap, (1 - open) * -30 + flap * 0.5), V(0, (1 - open) * 62 - flap, (1 - open) * 30 - flap * 0.5)
-	rest.Head = V(2 + breath, 0, 0)
-	for name in pairs(rest) do
-		g.pose[name] = g.pose[name] or Vector3.zero
-	end
-	g.pose = acting(g, rest, now - g.moveAt)
-	-- encaixa peça por peça, da cintura para as pontas
-	local size = SCALE * (0.35 + 0.65 * (1 - (1 - math.clamp(age / GROW, 0, 1)) ^ 4))
-	local bob = V(0, -math.abs(s) * 0.12 * walk + breath * 0.02, 0)
-	local world: { [string]: CFrame } = {}
-	for _, l in ipairs(g.limbs) do
-		local a = g.pose[l.name] or Vector3.zero
-		local up = if l.parent then world[l.parent] or CFrame.identity else CFrame.new(bob)
-		if l.name == "RThigh" or l.name == "LThigh" then
-			up = CFrame.new(bob) -- o quadril não gira com o golpe: os pés ficam plantados
+	-- o peso passa para o pé que está no chão; parado, troca de apoio devagar
+	rest.Hips = V(-s * 0.13 * walk + slow * 0.12 * still, (-0.16 + breath * 0.03) * still + (-0.36 + c2 * 0.1 - run * (0.16 - c2 * 0.14)) * walk, 0)
+	rest.Torso = V(-3 + breath * 1.6 * still - walk * 5 - run * 15 + c2 * 1.6 * walk, s * (7 + 5 * run) * walk + slow * 3 * still, -slow * 1.4 * still + s * 2 * walk) + g.lean
+	rest.Head = V(2 - breath * 1.2 * still + walk * 3 + run * 12 - c2 * walk, -s * (6 + 4 * run) * walk + drift * 11 * still, slow * 2 * still) -- olha em volta quando parado; firme no horizonte quando corre
+	local swingR, swingL = -s * (15 + 24 * run) * walk, s * (15 + 24 * run) * walk
+	local lateR, lateL = -sin(cyc - 1.3) * (12 + 14 * run) * walk, sin(cyc - 1.3) * (12 + 14 * run) * walk -- antebraço e espada chegam depois
+	rest.RUpper = IDLE.RUpper + V(breath * 2.4 * still + swingR - run * 12, 0, breath * 2 * still + 5 * run)
+	rest.LUpper = IDLE.LUpper + V(breath * 2.4 * still + swingL - run * 12, 0, -breath * 2 * still - 5 * run)
+	rest.RFore = IDLE.RFore + V(sin(now * 1.45 - 0.6) * 3 * still + math.max(0, lateR) + run * 34, 0, 0)
+	rest.LFore = IDLE.LFore + V(sin(now * 1.45 - 0.6) * 3 * still + math.max(0, lateL) + run * 34, 0, 0)
+	rest.RSword = IDLE.RSword + V(sin(now * 1.45 - 1.1) * 4 * still + lateR * 0.7 + run * 26, drift * 5 * still, slow * 4 * still)
+	rest.LSword = IDLE.LSword + V(sin(now * 1.45 - 1.4) * 4 * still + lateL * 0.7 + run * 26, -drift * 4 * still, slow * 4 * still)
+	local open = smooth((age - 0.5) / 0.6) -- as asas nascem fechadas e se abrem; correndo, vão para trás
+	local flap = sin(now * 2.1) * (6 - 2 * run) + c2 * 4 * walk
+	rest.RWing, rest.LWing = V(0, -(1 - open) * 62 + flap - run * 34, (1 - open) * -30 + flap * 0.5), V(0, (1 - open) * 62 - flap + run * 34, (1 - open) * 30 - flap * 0.5)
+	g.pose = acting(g, rest, now)
+
+	-- PERNAS: o quadril desce o que for preciso para os dois pés alcançarem o chão, e o joelho dobra sozinho
+	local hips = g.pose.Hips or Vector3.zero
+	local reach = THIGH + SHIN - 0.02
+	local ankles: { Vector3 } = {}
+	local drop = 0
+	for i, f in ipairs(g.feet) do
+		local flat = V(f.at.X, g.base.Position.Y, f.at.Z)
+		local at = g.base:PointToObjectSpace(flat) / size
+		ankles[i] = V(at.X, ANKLE.Y + f.at.Y / size, at.Z)
+		if not f.u then
+			local rel = (ankles[i] - (V(HIP.X * f.side, HIP.Y, 0) + hips))
+			local side = math.min((rel * FLAT).Magnitude, reach * 0.82)
+			drop = math.max(drop, -rel.Y - math.sqrt(reach * reach - side * side))
 		end
-		local rel = up * CFrame.new(l.joint) * CFrame.Angles(0, rad(a.Y), 0) * CFrame.Angles(rad(a.X), 0, 0) * CFrame.Angles(0, 0, rad(a.Z)) * CFrame.new(-l.joint)
-		world[l.name] = rel
+	end
+	g.sink += (drop - g.sink) * (1 - math.exp(-dt * 26))
+	local body = CFrame.new(hips - V(0, g.sink, 0))
+	local world: { [string]: CFrame } = {}
+	for i, f in ipairs(g.feet) do
+		local hip = body * V(HIP.X * f.side, HIP.Y, 0)
+		local rel = ankles[i] - hip
+		local far = math.clamp(rel.Magnitude, 0.6, reach)
+		local dir = rel.Unit
+		local along = (THIGH * THIGH - SHIN * SHIN + far * far) / (2 * far)
+		local bend = V(f.side * 0.16, 0, -1) -- joelhos para a frente e um pouco para fora
+		bend = (bend - dir * bend:Dot(dir)).Unit
+		local knee = hip + dir * along + bend * math.sqrt(math.max(0, THIGH * THIGH - along * along))
+		local ankle = hip + dir * far
+		local mark = string.sub(f.name, 1, 1)
+		local hip0, knee0, ankle0 = V(HIP.X * f.side, HIP.Y, HIP.Z), V(KNEE.X * f.side, KNEE.Y, KNEE.Z), V(ANKLE.X * f.side, ANKLE.Y, ANKLE.Z)
+		world[mark .. "Thigh"] = CFrame.new(hip) * bone(knee - hip) * bone(knee0 - hip0):Inverse() * CFrame.new(-hip0)
+		world[mark .. "Shin"] = CFrame.new(knee) * bone(ankle - knee) * bone(ankle0 - knee0):Inverse() * CFrame.new(-knee0)
+		world[mark .. "Foot"] = CFrame.new(ankle) * CFrame.Angles(0, wrap(f.yaw - heading(g.base)), 0) * CFrame.Angles(rad(f.tilt), 0, 0) * CFrame.new(-ankle0)
+	end
+	-- encaixa peça por peça, da cintura para as pontas
+	for _, l in ipairs(g.limbs) do
+		local rel = world[l.name]
+		if not rel then
+			local a = g.pose[l.name] or Vector3.zero
+			local up = if l.parent then world[l.parent] or CFrame.identity else body
+			rel = up * CFrame.new(l.joint) * CFrame.Angles(0, rad(a.Y), 0) * CFrame.Angles(rad(a.X), 0, 0) * CFrame.Angles(0, 0, rad(a.Z)) * CFrame.new(-l.joint)
+			world[l.name] = rel
+		end
 		local mid = rel * CFrame.new(l.center)
 		l.part.CFrame = g.base * CFrame.new(mid.Position * size + V(0, gone * gone * 6, 0)) * mid.Rotation
 		if not g.grown then
@@ -302,11 +468,41 @@ local function update(key: any, g: Giant, dt: number, now: number)
 		l.part.Transparency = 1 - (1 - (if l.name == "Glow" then 0 else CLEAR)) * shown
 	end
 	g.grown = age > GROW + 0.1
+	-- energia: os olhos e o contorno pulsam com a respiração e estouram de luz nos golpes; ondas douradas sobem pela armadura
+	local move = g.move
+	local clock = (now - g.moveAt) * g.pace
+	local power, cutting = 0, false
+	if move then
+		power = math.clamp(clock / move.Hit, 0, 1) * (1 - smooth((clock - move.Hit) / 0.6))
+		for i, k in ipairs(move.Keys) do
+			if k.Cut and clock > move.Keys[i - 1].At - 0.02 and clock < k.At + 0.24 then
+				cutting = true
+			end
+		end
+	end
+	local heat = math.clamp(0.3 + breath * 0.2 + power * 0.7, 0, 1)
+	for _, b in ipairs(g.blades) do
+		b.trail.Enabled = cutting and gone == 0
+		b.fire.Rate = if gone > 0 then 0 else 14 + 60 * power
+	end
+	for _, p in ipairs(g.glow) do
+		p.Color = GOLD:Lerp(ICE, heat)
+	end
+	if gone == 0 and age > GROW and now > g.nextPulse and kit.visible(g.core) then
+		g.nextPulse = now + 0.16
+		local list = g.limbs
+		local limb = list[math.random(1, #list)]
+		local spark = kit.at(kit.anchor(limb.part.CFrame * CFrame.new(limb.part.Size * V(math.random() - 0.5, math.random() - 0.5, math.random() - 0.5) * 0.8), 1.1))
+		kit.emitter(spark, TEX.glow, GOLD, { Color = ColorSequence.new(GOLD, SKY), Lifetime = NumberRange.new(0.5, 0.9), Speed = NumberRange.new(3, 9), Drag = 1.5, Acceleration = V(0, 12, 0), Size = kit.seq(0, 1.1, 1, 0), Transparency = kit.seq(0, 0.1, 1, 1), LightEmission = 1, Brightness = 4 }):Emit(3)
+	end
 	local rim = g.model:FindFirstChildOfClass("Highlight")
 	if rim then
-		rim.FillTransparency = 1 - 0.22 * smooth(age / 0.8) * (1 - gone)
+		rim.OutlineColor = GOLD:Lerp(ICE, power * 0.8)
+		rim.FillTransparency = 1 - (0.2 + 0.05 * breath + 0.12 * power) * smooth(age / 0.8) * (1 - gone)
 		rim.OutlineTransparency = 1 - 0.85 * smooth(age / 0.5) * (1 - gone)
 	end
+	local halo = (world.Torso * V(0, 8.9, 1.5)) * size -- fica atrás da cabeça e acompanha o tronco
+	g.ring.CFrame = g.base * CFrame.new(halo) * world.Torso.Rotation * CFrame.Angles(0, 0, now * 0.35)
 	g.host.CFrame = g.base
 	g.core = g.base * ((world.Torso * CORE) * size)
 end

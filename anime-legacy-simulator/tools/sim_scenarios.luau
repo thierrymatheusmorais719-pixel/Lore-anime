@@ -482,7 +482,7 @@ do -- tela limpa: só um punhado de botões à vista; o resto abre pelo Menu
 	local names = seen()
 	check(#names == 5, "na tela ficam só Treinar, Menu, Skill, Golpe Final e Despertar", table.concat(names, ", "))
 	hud.MenuButton.Activated:Fire()
-	check(hud.MenuFrame.Visible and #seen() == 13, "o Menu mostra os outros sete botões e o de fechar", #seen())
+	check(hud.MenuFrame.Visible and #seen() == 14, "o Menu mostra os outros oito botões e o de fechar", #seen())
 	hud:FindFirstChild("IslandsButton", true).Activated:Fire()
 	check(hud.IslandsFrame.Visible and not hud.MenuFrame.Visible, "abrir uma janela fecha a outra")
 	hud.IslandsFrame.Close.Activated:Fire()

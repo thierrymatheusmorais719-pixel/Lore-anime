@@ -13,6 +13,7 @@ local SeaConfig = require(Modules:WaitForChild("SeaConfig"))
 local SeaLifeConfig = require(Modules:WaitForChild("SeaLifeConfig"))
 local SeaTerrain = require(Modules:WaitForChild("SeaTerrain"))
 local DataManager = require(ServerScriptService:WaitForChild("DataManager"))
+local Guarda = require(ServerScriptService:WaitForChild("Guarda"))
 local PowerEffect = DataManager.remote("PowerEffect", "RemoteEvent") :: RemoteEvent
 
 local SeaCreatures = {}
@@ -107,6 +108,9 @@ local function hurt(root: BasePart, amount: number)
 	local humanoid = root.Parent and root.Parent:FindFirstChildOfClass("Humanoid")
 	if humanoid and humanoid.Health > 0 then
 		local owner = Players:GetPlayerFromCharacter(root.Parent :: Model)
+		if owner and Guarda.block(owner) then
+			return -- Espelho de Guerra ou Dreno de Ki: o golpe não entra
+		end
 		if owner and ((owner:GetAttribute("TitanUntil") or 0) :: number) > workspace:GetServerTimeNow() then
 			amount *= 0.4 -- a armadura do Colosso segura boa parte
 		end

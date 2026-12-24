@@ -2,9 +2,8 @@
 -- VfxGuerra (ModuleScript) — ReplicatedStorage > Modules > VfxGuerra
 -- Efeitos do poder Guerra Índigo (roda só no cliente):
 --   skill   Mar de Chamas: três ondas de fogo correm pelo chão e deixam tudo em brasa
---   repel   Estrela Cadente: um meteoro enorme rasga o céu e abre uma cratera
 --   merge   Corte do Horizonte: o colosso desce as duas espadas e uma lâmina de energia parte o chão até longe
---   titan / slash / endTitan   o Colosso Índigo: chegada, golpes e fim (o corpo é o módulo Colosso)
+--   titan / slash / endTitan   o Colosso Índigo: chegada, golpes e fim (o corpo é o módulo Colosso; artes e arsenal estão no VfxArtes)
 
 local Vfx = require(script.Parent:WaitForChild("Vfx"))
 local Formas = require(script.Parent:WaitForChild("VfxFormas"))
@@ -67,87 +66,6 @@ function VfxGuerra.skill(pos: Vector3, radius: number)
 	kit.dust(ground, radius * 0.9, DUST)
 	task.delay(0.5, function()
 		smoke(ground + V(0, 6, 0), radius, 11, 18, 2.6, SOOT)
-	end)
-end
-
---------------------------------------------------------------------------------
--- ESTRELA CADENTE (X). `path` = direção x distância até o ponto da queda
---------------------------------------------------------------------------------
-function VfxGuerra.repel(origin: Vector3, path: Vector3, radius: number, charge: number, speed: number)
-	local hit = origin + path
-	if not kit.visible(hit) or path.Magnitude < 0.1 then
-		return
-	end
-	local ground = Formas.floor(hit, hit.Y + kit.GROUND.Y)
-	local fall = charge + path.Magnitude / speed
-	local size = radius * 0.62
-	local from = ground - path.Unit * 70 + V(0, 150, 0)
-	local cf = CFrame.lookAt(from, ground)
-	-- aviso no chão e o céu se abrindo
-	kit.sigil(ground, FIRE, GOLD, radius, fall)
-	kit.flash(from, GOLD, 10)
-	kit.ring(cf * CFrame.Angles(math.rad(90), 0, 0), FIRE, 4, 34, 0.7, 1.2)
-	-- rocha feita de blocos irregulares, com lava nas frestas
-	local rocks: { any } = {}
-	table.insert(rocks, { kit.solid(Enum.PartType.Ball, Enum.Material.Neon, Color3.fromRGB(255, 74, 12), Vector3.one * size * 0.96, cf, fall + 0.05), CFrame.new() })
-	for i = 1, 26 do
-		local y = 1 - (i - 0.5) / 26 * 2
-		local a, flat = i * 2.39996, math.sqrt(1 - y * y)
-		local dir = V(math.cos(a) * flat, y, math.sin(a) * flat)
-		local s = size * rand(0.24, 0.44)
-		table.insert(rocks, { kit.solid(Enum.PartType.Block, Enum.Material.Slate, Color3.fromRGB(58, 44, 42):Lerp(SOOT, rand(0, 0.6)), V(s, s * rand(0.7, 1), s * 0.5), cf, fall + 0.05),
-			CFrame.lookAt(dir * size * rand(0.3, 0.44), dir * size) * CFrame.Angles(0, 0, rand(0, 3)) })
-	end
-	local host = kit.anchor(cf, fall + 2.4)
-	local a = kit.at(host)
-	local tails = {
-		kit.emitter(a, TEX.fireball, FIRE, { Color = kit.cooling(GOLD, FIRE), Rate = 80, Lifetime = NumberRange.new(0.3, 0.75), Speed = NumberRange.new(4, 16), Size = kit.seq(0, size * 1.1, 0.4, size * 0.9, 1, size * 0.2), RotSpeed = NumberRange.new(-120, 120),
-			Transparency = kit.seq(0, 0.1, 0.6, 0.4, 1, 1), Brightness = 4 }),
-		kit.emitter(a, TEX.smoke, SMOKE, { Rate = 45, Lifetime = NumberRange.new(0.9, 1.9), Speed = NumberRange.new(2, 9), Size = kit.seq(0, size * 0.7, 1, size * 2), RotSpeed = NumberRange.new(-30, 30), Transparency = kit.seq(0, 1, 0.12, 0.5, 1, 1),
-			LightEmission = 0, LightInfluence = 1, ZOffset = -2 }),
-		kit.emitter(a, TEX.glow, GOLD, { Rate = 30, Lifetime = NumberRange.new(0.12), Speed = NumberRange.new(0), Size = kit.seq(0, size * 2.6, 1, size * 2), Transparency = kit.seq(0, 0.45, 1, 1), LightEmission = 1, Brightness = 3, ZOffset = -1 }),
-	}
-	kit.light(host, FIRE, 60, fall, true)
-	-- cauda comprida de fogo, feita de fitas de luz que apontam para cima
-	local back = (from - ground).Unit
-	for i = 1, 9 do
-		local turn = i / 9 * math.pi * 2
-		local side = (cf.RightVector * math.cos(turn) + cf.UpVector * math.sin(turn)) * size * (if i % 3 == 0 then 0.12 else 0.42)
-		local root, tip = kit.at(host, side), kit.at(host, side * 0.35 + back * size * rand(2.6, 5.4))
-		local b = kit.beam(host, root, tip, ColorSequence.new(if i % 3 == 0 then GOLD else FIRE, EMBER), size * rand(0.4, 0.7), 0.2, NumberSequence.new(0.05, 1))
-		b.LightEmission, b.Segments, b.ZOffset = 0.35, 4, -1
-		task.delay(fall, function()
-			kit.tween(b, 0.25, { Width0 = 0 })
-		end)
-	end
-	task.spawn(function()
-		Formas.animate(fall, function(t)
-			local at = from:Lerp(ground + V(0, size * 0.2, 0), t ^ 1.7)
-			host.CFrame = CFrame.new(at)
-			local spin = cf.Rotation * CFrame.Angles(t * 3, t * 1.4, 0)
-			for _, r in ipairs(rocks) do
-				r[1].CFrame = CFrame.new(at) * spin * r[2]
-			end
-		end)
-		for _, e in ipairs(tails) do
-			e.Enabled = false
-		end
-		local center = ground + V(0, 3, 0)
-		kit.dome(center, FIRE, radius * 1.1, 0.8)
-		kit.puffs(center, radius * 0.9, radius * 0.6, GOLD, FIRE, 14, 1)
-		Formas.starburst(center, radius * 0.4, GOLD, 0.22)
-		Formas.crater(ground, radius * 0.72, FIRE, 4.2)
-		Formas.meteors(center, FIRE, 11, radius * 3.4, 0.9, ground.Y)
-		Formas.windDome(center, radius * 1.2, 9, 1.6, GOLD, 0.6)
-		kit.groundRing(ground, FIRE, radius * 1.7, 0.6, 1.6)
-		kit.debris(ground, radius * 0.7, 46, 62, 2)
-		kit.sparks(center, GOLD, 120, radius * 6)
-		kit.embers(center, GOLD, 100, 60, 10)
-		kit.dust(ground, radius * 1.5, DUST)
-		kit.scorch(ground, radius * 1.2, 4)
-		task.wait(0.3)
-		smoke(center + V(0, 5, 0), radius * 0.8, 15, 18, 3, SOOT)
-		smoke(center + V(0, 18, 0), radius * 0.5, 18, 10, 3.4, SMOKE)
 	end)
 end
 
@@ -244,7 +162,7 @@ end
 -- COLOSSO ÍNDIGO (G)
 --------------------------------------------------------------------------------
 -- chegada: coluna de fogo azul, chão rachado e o guerreiro crescendo dela
-function VfxGuerra.titan(who: any, where: () -> CFrame?, pos: Vector3, time: number)
+function VfxGuerra.titan(who: any, where: () -> CFrame?, pos: Vector3, time: number, step: ((pos: Vector3, power: number) -> ())?)
 	local ground = pos + kit.GROUND
 	if kit.visible(pos) then
 		kit.flash(pos, SKY, 14)
@@ -262,12 +180,12 @@ function VfxGuerra.titan(who: any, where: () -> CFrame?, pos: Vector3, time: num
 		end
 		kit.embers(pos, SKY, 120, 70, 24)
 	end
-	Colosso.summon(who, where, time)
+	Colosso.summon(who, where, time, step)
 end
 
 -- corte do colosso: arco enorme de luz e a marca no chão, `delay` segundos depois de começar
 function VfxGuerra.slash(who: any, pos: Vector3, dir: Vector3, step: number, reach: number, delay: number)
-	Colosso.strike(who, step, dir)
+	Colosso.strike(who, step, dir, nil, delay)
 	if not kit.visible(pos) then
 		return
 	end

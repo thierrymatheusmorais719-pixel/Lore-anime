@@ -127,7 +127,10 @@ HP, KN = V(.55, 0, 4.75), V(.74, -.1, 2.65)
 def thigh(p): # calça larga com dobras
     d = chain(p, [(tuple(HP), .58), ((.7, -.04, 3.75), .62), ((.73, -.06, 3.1), .53), (tuple(KN), .42)], .12); z = p[:, 2]
     a = np.arctan2(p[:, 0] - .7, -p[:, 1]); return d - .045 * np.sin(z * 9 + 2.2 * np.sin(a * 2 + 1)) * np.clip((3.7 - z) * 1.2, 0, 1) - .02 * np.sin(a * 6 + z * 2)
-def shin(p):
+AN = V(.8, 0, .6) # tornozelo: a canela e o pé são peças separadas, para o pé ficar plano no chão
+def shin(p): return np.minimum(smax(lower(p), .56 - p[:, 2], .05), ellipsoid(p, tuple(AN), (.27, .27, .22)))
+def foot(p): return smax(lower(p), p[:, 2] - .7, .06)
+def lower(p):
     z = p[:, 2]; r = np.hypot(p[:, 0] - .79, p[:, 1] - .02); a = np.arctan2(p[:, 0] - .79, -p[:, 1]); d = chain(p, [(tuple(KN), .42), ((.78, .04, 1.8), .46), ((.8, .02, .6), .33)], .08)
     planks = np.abs(np.mod(a, math.pi / 5) - math.pi / 10) * r; tube = smax(r - (.5 + .05 * (z - 1.4)), np.abs(z - 1.5) - .72, .05); d = np.minimum(d, smax(tube, .03 - planks, .02)) # caneleira de ripas
     for h, k in ((2.2, .56), (.86, .5)): d = np.minimum(d, np.hypot(r - k, z - h) - .085) # aros
@@ -181,9 +184,9 @@ def sword(p): # cabo na origem, lâmina para -Y com leve curva, sulco perto das 
     d = np.minimum(d, ellipsoid(p, (0, 1.1, 0), (.19, .13, .19))) # ponta do cabo
     d = np.minimum(d, smax(r - .43 - .07 * np.cos(a * 4), np.abs(t - .46) - .055, .04)); return np.minimum(d, np.hypot(r - .4 - .07 * np.cos(a * 4), t - .46) - .075) # guarda em flor, com aro
 
-# tinta: azul profundo nas dobras, ciano nas bordas das placas
-DEEP, BASE, EDGE = np.array((20, 24, 108.)), np.array((58, 82, 214.)), np.array((150, 222, 250.))
-PAINT = {"base": tuple(BASE), "edge": tuple(EDGE), "glow": (236, 250, 255)}
+# tinta: índigo quase preto nas dobras, ouro nas bordas das placas
+DEEP, BASE, EDGE = np.array((12, 10, 44.)), np.array((52, 46, 128.)), np.array((255, 196, 96.))
+PAINT = {"base": tuple(BASE), "edge": tuple(EDGE), "glow": (255, 238, 190)}
 def tint(f, k=.07):
     """Clareia as quinas e escurece as frestas: mede se a superfície dobra para fora ou para dentro em volta de cada ponto."""
     def prepare(m):
@@ -204,7 +207,8 @@ PARTS = [ # nome, forma, caixa, passo, triângulos, junta, em que peça está pr
     ("Upper", upper, (.85, -1, 5.5), (2.75, 1.1, 8.9), .034, 6400, SH, "Torso"),
     ("Fore", fore, (1.2, -.7, 3.75), (2.6, 1.1, 6.5), .036, 4600, EL, "Upper"),
     ("Thigh", thigh, (-.1, -.85, 2.2), (1.45, .7, 5.35), .055, 1600, HP, "Torso"),
-    ("Shin", shin, (.2, -1.3, -.1), (1.45, .7, 3.4), .042, 4400, KN, "Thigh"),
+    ("Shin", shin, (.2, -1.3, .3), (1.45, .7, 3.4), .042, 3400, KN, "Thigh"),
+    ("Foot", foot, (.2, -1.3, -.1), (1.45, .7, .85), .036, 1500, AN, "Shin"),
     ("Wing", wing, (0, .4, 6.8), (6.6, 2.3, 11.6), .055, 1500, V(.45, .75, 7.25), "Torso"),
     ("Sword", sword, (-.6, -7.4, -.6), (.6, 1.3, 1.25), .024, 3200, V(0, 0, 0), None),
 ]
@@ -225,7 +229,7 @@ def main():
         with ThreadPoolExecutor(min(4, os.cpu_count() or 1)) as pool: done = list(pool.map(job, range(len(PARTS))))
     reset(); out = []; look = lambda table, s=1: lambda p, n, g: table.get((p[0] * s, p[1], p[2]), 1) if g == "base" else 1
     for (name, *_, joint, parent), (m, table) in zip(PARTS, done):
-        if name in ("Upper", "Fore", "Thigh", "Shin", "Wing"): # x > 0 aqui é a esquerda do guerreiro
+        if name in ("Upper", "Fore", "Thigh", "Shin", "Foot", "Wing"): # x > 0 aqui é a esquerda do guerreiro
             up = parent if parent == "Torso" else "L" + parent; out.append(("L" + name, m, PAINT, look(table), joint, up))
             out.append(("R" + name, mirror(m), PAINT, look(table, -1), joint * V(-1, 1, 1), up.replace("L", "R", 1) if up[0] == "L" else up))
         else: out.append((name, m, PAINT, look(table), joint, parent))

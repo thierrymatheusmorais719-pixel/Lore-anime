@@ -79,7 +79,7 @@ function SeaMesh.pieces(species: string): Pieces
 	loading[species] = true
 	local list: Pieces = {}
 	local order = 0
-	for page = 1, 9 do
+	for page = 1, 12 do
 		local module = script.Parent:WaitForChild("SeaMeshes"):FindFirstChild(species .. page)
 		if not module then
 			break

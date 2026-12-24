@@ -18,6 +18,10 @@ local GameConfig = require(ReplicatedStorage:WaitForChild("Modules"):WaitForChil
 local FantasyUi = require(ReplicatedStorage:WaitForChild("Modules"):WaitForChild("FantasyUi"))
 local DataManager = require(script.Parent:WaitForChild("DataManager"))
 local EnemySkin = require(script.Parent:WaitForChild("EnemySkin"))
+
+local ArtesGuerra = require(script.Parent:WaitForChild("ArtesGuerra"))
+local Duelo = require(script.Parent:WaitForChild("Duelo"))
+local Guarda = require(script.Parent:WaitForChild("Guarda"))
 local SeaCreatures = require(script.Parent:WaitForChild("Sea"):WaitForChild("SeaCreatures"))
 
 local TrainRequest = DataManager.remote("TrainRequest", "RemoteEvent") :: RemoteEvent
@@ -663,7 +667,7 @@ type Titan = { power: GameConfig.Power, tech: GameConfig.Technique, finish: numb
 local titans: { [Player]: Titan } = {}
 local function titanSlash(player: Player, titan: Titan, root: BasePart, target: EnemyState?): boolean
 	local now = os.clock()
-	if now < titan.nextAt or now >= titan.finish then
+	if now < titan.nextAt or now >= titan.finish or now < busyUntil(player) then
 		return false
 	end
 	local tech = titan.tech
@@ -699,6 +703,10 @@ local function titanSlash(player: Player, titan: Titan, root: BasePart, target: 
 				end
 			end
 		end
+		hits += Duelo.strike(player, here.Position, tech.DamageMultiplier, tech.Push, "skill", function(rel, pad)
+			local side = rel * Vector3.new(1, 0, 1)
+			return side.Magnitude <= tech.Radius + pad and (side.Magnitude <= 8 or side.Unit:Dot(direction) > 0.34)
+		end)
 		if hits > 0 then
 			registerHit(player, Awakening.EnergyPerHit)
 		end
@@ -751,6 +759,9 @@ local function tryAttack(player: Player, target: EnemyState?): boolean
 					hits += 1
 				end
 			end
+			hits += Duelo.strike(player, center, move.Damage, move.Push, "hit", function(rel, pad)
+				return rel.Magnitude <= move.Radius + pad
+			end)
 			if hits > 0 then
 				registerHit(player, Awakening.EnergyPerHit * 2)
 			end
@@ -758,6 +769,13 @@ local function tryAttack(player: Player, target: EnemyState?): boolean
 		return true
 	end
 	if not state then
+		local rivals = Duelo.strike(player, root.Position, move.Damage * move.Hits, move.Push, "hit", function(rel, pad)
+			local side = rel * Vector3.new(1, 0, 1)
+			return side.Magnitude <= Combat.AttackRange + pad and math.abs(rel.Y) < 8 and (side.Magnitude <= 3 or side.Unit:Dot(direction) > 0.4)
+		end)
+		if rivals > 0 then
+			registerHit(player, Awakening.EnergyPerHit)
+		end
 		return true
 	end
 	blow(player, state, amount())
@@ -830,6 +848,9 @@ SkillRequest.OnServerEvent:Connect(function(player: Player)
 			for _, state in ipairs(caught) do
 				damageEnemy(player, state, dmg, "skill")
 			end
+			Duelo.strike(player, center, power.SkillDamageMultiplier, 0, "skill", function(rel, pad)
+				return rel.Magnitude <= power.SkillRadius + pad
+			end)
 			if #caught > 0 then
 				registerHit(player, Awakening.EnergyPerSkillHit * #caught)
 			end
@@ -842,6 +863,9 @@ SkillRequest.OnServerEvent:Connect(function(player: Player)
 			hits += 1
 		end
 	end
+	hits += Duelo.strike(player, root.Position, power.SkillDamageMultiplier, 8, "skill", function(rel, pad)
+		return rel.Magnitude <= power.SkillRadius + pad
+	end)
 	if hits > 0 then
 		registerHit(player, Awakening.EnergyPerSkillHit * hits)
 	end
@@ -945,6 +969,19 @@ UltimateRequest.OnServerEvent:Connect(function(player: Player, dir: any)
 				end
 			end
 		end
+		for _, rival in ipairs(Duelo.each(player, origin, function(rel, pad)
+			local flat = rel * Vector3.new(1, 0, 1)
+			local along = flat:Dot(direction)
+			return along >= -pad and along <= power.UltimateLength + pad and (flat - direction * along).Magnitude <= power.UltimateWidth / 2 + pad and math.abs(rel.Y) < 30
+		end)) do
+			hits += 1
+			local there = rootOf(rival)
+			task.delay(if shot and there then (there.Position - origin).Magnitude / shot.Speed else 0, function()
+				if present(player) and Duelo.hit(player, rival, power.UltimateDamageMultiplier, "ult") then
+					Duelo.shove(rival, origin, 16)
+				end
+			end)
+		end
 		if hits > 0 then
 			registerHit(player, Awakening.EnergyPerSkillHit * hits)
 		end
@@ -1004,6 +1041,9 @@ local function castRepel(player: Player, power: GameConfig.Power, tech: GameConf
 				hits += 1
 			end
 		end
+		hits += Duelo.strike(player, center, tech.DamageMultiplier, tech.Push, "skill", function(rel, pad)
+			return rel.Magnitude <= tech.Radius + pad
+		end)
 		if hits > 0 then
 			registerHit(player, Awakening.EnergyPerSkillHit * hits)
 		end
@@ -1043,6 +1083,9 @@ local function castDomain(player: Player, power: GameConfig.Power, tech: GameCon
 					hits += 1
 				end
 			end
+			hits += Duelo.strike(player, center, tech.DamageMultiplier * 0.4, 0, "skill", function(rel, pad)
+				return rel.Magnitude <= tech.Radius + pad
+			end)
 			if hits > 0 then
 				registerHit(player, 0) -- soma combo, mas não enche a energia
 			end
@@ -1078,6 +1121,25 @@ local function castTitan(player: Player, power: GameConfig.Power, tech: GameConf
 	end)
 end
 
+-- ARTES (Muralha, Maré, Céus Gêmeos, Espelho, Sombras, Olhar e Dreno): as regras ficam no módulo ArtesGuerra
+ArtesGuerra.start({
+	enemies = enemies :: any,
+	effect = PowerEffect,
+	root = rootOf,
+	hold = hold,
+	displace = displace :: any,
+	push = push :: any,
+	damage = damageEnemy :: any,
+	registerHit = registerHit,
+	amount = function(player: Player, multiplier: number): number
+		return math.clamp(hitDamage(player) * multiplier * momentMultiplier(player), 1, Combat.MaxDamagePerHit)
+	end,
+	owns = function(player: Player, powerId: string): boolean -- ainda no jogo, vivo e com o mesmo poder
+		local data = DataManager.get(player)
+		return present(player) and rootOf(player) ~= nil and data ~= nil and data.EquippedPower == powerId
+	end,
+})
+
 TechniqueRequest.OnServerEvent:Connect(function(player: Player, techId: any, dir: any)
 	local data = DataManager.get(player)
 	local root = rootOf(player)
@@ -1085,17 +1147,46 @@ TechniqueRequest.OnServerEvent:Connect(function(player: Player, techId: any, dir
 	if type(techId) ~= "string" or not root or not power then
 		return
 	end
+	local titan = titans[player]
+	if titan and titan.power == power then -- com o Colosso em campo valem os golpes dele
+		for _, art in ipairs(GameConfig.Arsenal) do
+			if art.Id == techId then
+				local ready = techniqueReadyAt[player] or {}
+				techniqueReadyAt[player] = ready
+				local now = os.clock()
+				-- espera a chegada dele terminar e o corte anterior bater
+				if now < (ready[techId] or 0) or now < busyUntil(player) or now < titan.nextAt - 0.4 or titan.finish - now < art.Charge then
+					return
+				end
+				ready[techId] = now + art.Cooldown
+				player:SetAttribute(techId .. "ReadyAt", workspace:GetServerTimeNow() + art.Cooldown)
+				local travel = if art.Shape == "Dash" then art.Range / art.Speed else 0
+				titan.nextAt = now + art.Charge + travel + 0.6
+				ArtesGuerra.arsenal(player, power, art, root, validDirection(dir, root), function(): boolean
+					return present(player) and rootOf(player) ~= nil and titans[player] == titan
+				end)
+				return
+			end
+		end
+	end
 	for _, tech in ipairs(power.Techniques or {}) do -- só as técnicas do poder equipado
 		if tech.Id == techId then
 			local ready = techniqueReadyAt[player] or {}
 			techniqueReadyAt[player] = ready
 			local now = os.clock()
-			if now < (ready[techId] or 0) then
+			local art = ArtesGuerra.casts[tech.Kind]
+			if now < (ready[techId] or 0) or ((art or tech.Kind == "Repel") and now < busyUntil(player)) or (art and titan) then
 				return
 			end
 			ready[techId] = now + tech.Cooldown
 			player:SetAttribute(techId .. "ReadyAt", workspace:GetServerTimeNow() + tech.Cooldown)
-			if tech.Kind == "Domain" then
+			if art then
+				if not art(player, power, tech, root, validDirection(dir, root)) then -- sem alvo: não gasta a recarga
+					ready[techId] = now + 0.6
+					player:SetAttribute(techId .. "ReadyAt", workspace:GetServerTimeNow() + 0.6)
+					DataManager.notify(player, "Nenhum alvo na mira", Color3.fromRGB(255, 150, 150))
+				end
+			elseif tech.Kind == "Domain" then
 				castDomain(player, power, tech, root, validDirection(dir, root))
 			elseif tech.Kind == "Titan" then
 				castTitan(player, power, tech, root, validDirection(dir, root))
@@ -1143,6 +1234,12 @@ local function bossSlam(state: EnemyState)
 	task.delay(BossSlam.Warning, function()
 		if not state.alive or os.clock() < state.heldUntil then -- um domínio cancela a pancada
 			return
+		end
+		for _, player in ipairs(Players:GetPlayers()) do -- quem está de guarda rebate a onda
+			local root = rootOf(player)
+			if root and ((root.Position - pos) * Vector3.new(1, 0, 1)).Magnitude <= radius then
+				Guarda.block(player)
+			end
 		end
 		PowerEffect:FireAllClients(nil, "", "BossSlam", Vector3.new(pos.X, groundY, pos.Z), Vector3.new(radius, BossSlam.Knockback, 0))
 	end)

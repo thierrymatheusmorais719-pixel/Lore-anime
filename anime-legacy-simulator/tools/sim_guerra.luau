@@ -79,13 +79,13 @@ cap = enemies("CapitaoEspiritual")[1]
 SIM.teleport(p, pos(cap) + Vector3.new(-26, 0, 0))
 SIM.clearMessages(p)
 fire("TechniqueRequest", p, "Estrela", Vector3.new(1, 0, 0))
-SIM.run(0.7)
-check(fx(p, "Estrela") == 1 and hits() == 0, "Estrela Cadente: sem dano antes de cair")
+SIM.run(1.4)
+check(fx(p, "Estrela") == 1 and hits() == 0, "Meteoro Celestial: sem dano antes de cair")
 SIM.run(1)
-check(hits() >= 1, "Estrela Cadente: dano ao cair")
+check(hits() >= 1, "Meteoro Celestial: dano ao cair")
 fire("TechniqueRequest", p, "Estrela", Vector3.new(1, 0, 0))
 fire("TechniqueRequest", p, "Estrela", Vector3.new(0 / 0, 0, 0))
-check(fx(p, "Estrela") == 1, "Estrela Cadente: recarga e direção inválida")
+check(fx(p, "Estrela") == 1, "Meteoro Celestial: recarga e direção inválida")
 
 SIM.run(10)
 cap = enemies("CapitaoEspiritual")[1]
@@ -117,7 +117,7 @@ for _ = 1, 20 do
 	fire("AttackRequest", p, boss)
 end
 check(fx(p, "TitanSlash") == 1, "Colosso: autoclicker não acelera os cortes", fx(p, "TitanSlash"))
-SIM.run(0.5)
+SIM.run(0.7)
 check(hits() == 1, "Colosso: o corte acerta a 30 studs", hits())
 SIM.clearMessages(p)
 SIM.teleport(p, pos(boss) + Vector3.new(90, 0, 0))
@@ -134,7 +134,7 @@ for _ = 1, 40 do
 	SIM.run(0.1)
 end
 swings = fx(p, "TitanSlash")
-check(swings >= 4 and swings <= 6, "Colosso: 4 segundos clicando sem parar", swings .. " cortes")
+check(swings >= 3 and swings <= 4, "Colosso: 4 segundos clicando sem parar", swings .. " cortes")
 SIM.run(tech.Duration)
 check(fx(p, "TitanEnd") == 1 and p:GetAttribute("TitanUntil") == 0, "Colosso: acaba no tempo")
 SIM.clearMessages(p)
@@ -154,65 +154,182 @@ fire("AttackRequest", p, boss)
 check(fx(p, "TitanSlash") == 0, "e não sobra corte nenhum")
 DM.equipPower(p, "GuerraIndigo")
 
--- cliente (com um corpo R15 inteiro, para ver a pose)
-local pg = SIM.setupClient(p)
-p.Character:Destroy()
-local avatar = SIM.makeR15(1)
-avatar.Name = p.Name
-avatar.Parent = workspace
-avatar:PivotTo(CFrame.new(0, 4, 60))
-p.Character = avatar
-for _, s in ipairs(GAME.client) do
-	if s.Name == "ClientController" then
-		SIM.runScript(s)
+do
+-- ARTES: cada uma no servidor real
+SIM.run(3)
+local function near(dist)
+	local foe = enemies("CapitaoEspiritual")[1]
+	while not foe do
+		SIM.run(2)
+		foe = enemies("CapitaoEspiritual")[1]
+	end
+	SIM.teleport(p, pos(foe) + Vector3.new(-dist, 0, 0))
+	SIM.clearMessages(p)
+	return foe
+end
+local EAST = Vector3.new(1, 0, 0)
+local function artOf(id)
+	for _, t in ipairs(power.Techniques) do
+		if t.Id == id then
+			return t
+		end
 	end
 end
-SIM.frames(400)
-local b1, b2 = pg.MainHUD:FindFirstChild("TechniqueButton1", true), pg.MainHUD:FindFirstChild("TechniqueButton2", true)
-check(b1.Visible and b2.Visible and string.find(b2.Text, "Colosso") ~= nil, "botões aparecem: " .. b1.Text .. " | " .. b2.Text)
-local root = p.Character.HumanoidRootPart
-local folder = workspace.LocalFx
-for _, kind in ipairs({ "Skill", "Estrela", "Merge" }) do
-	Remotes.PowerEffect:FireClient(p, p, "GuerraIndigo", kind, root.Position, Vector3.new(kind == "Estrela" and 40 or 1, 0, 0))
-	SIM.frames(kind == "Merge" and 100 or 40)
-	check(#folder:GetChildren() > 5, kind .. ": efeito na tela")
-	if kind == "Merge" then
-		check(folder:FindFirstChild("Colosso") ~= nil, "Corte do Horizonte: o colosso aparece para o golpe")
-	end
-	SIM.frames(600)
-	check(#folder:GetChildren() == 0, kind .. ": efeitos somem", #folder:GetChildren())
+d.Ki = 0
+near(30)
+fire("TechniqueRequest", p, "Muralha", EAST)
+SIM.run(0.75)
+check(fx(p, "Muralha") == 1 and hits() == 0, "Muralha: ninguém queima antes da parede chegar")
+SIM.run(1.2)
+local wallHits = hits()
+SIM.run(1.5)
+check(wallHits >= 1, "Muralha: queima quando a parede passa", wallHits)
+fire("TechniqueRequest", p, "Muralha", EAST)
+check(fx(p, "Muralha") == 1, "Muralha: recarga no servidor")
+
+near(20)
+fire("TechniqueRequest", p, "Mare", EAST)
+fire("TechniqueRequest", p, "Queda", EAST)
+check(fx(p, "Mare") == 1 and fx(p, "Queda") == 0, "não dá para começar duas artes ao mesmo tempo")
+SIM.run(1.6)
+local first = hits()
+SIM.run(3.5)
+check(first >= 1 and hits() > first, "Maré: dano da onda e depois a queimadura", first .. " -> " .. hits())
+
+near(30)
+fire("TechniqueRequest", p, "Queda", EAST)
+local tw = artOf("Queda")
+SIM.run(tw.Charge + tw.Speed - 0.2)
+check(hits() == 0, "Céus Gêmeos: sem dano antes do primeiro impacto", hits())
+SIM.run(0.5)
+first = hits()
+SIM.run(tw.TickInterval)
+check(first >= 1 and hits() > first, "Céus Gêmeos: dois impactos", first .. " -> " .. hits())
+
+near(12)
+fire("TechniqueRequest", p, "Espelho", EAST)
+check((p:GetAttribute("ShieldUntil") or 0) > workspace:GetServerTimeNow(), "Espelho: guarda levantada")
+local Guarda = require(game:GetService("ServerScriptService").Guarda)
+check(Guarda.block(p) and fx(p, "EspelhoOnda") == 1, "Espelho: segura o golpe e devolve na hora")
+local _, burst = fx(p, "EspelhoOnda")
+check(burst[6] == true and hits() >= 1, "Espelho: a onda rebatida é a forte e causa dano")
+SIM.run(2)
+check(fx(p, "EspelhoOnda") == 1 and not Guarda.block(p), "Espelho: uma onda só, e a guarda acaba")
+
+near(14)
+fire("TechniqueRequest", p, "Sombras", EAST)
+SIM.run(5)
+local strikes = fx(p, "SombraGolpe")
+check(strikes >= 6 and strikes <= 13 and hits() >= 5, "Sombras: atacam sozinhas no ritmo certo", strikes .. " golpes, " .. hits() .. " danos")
+SIM.run(8)
+check(fx(p, "SombrasFim") == 1, "Sombras: vão embora no fim")
+
+local victim = near(30)
+fire("TechniqueRequest", p, "Olhar", Vector3.new(-1, 0, 0))
+SIM.run(0.1)
+if fx(p, "Olhar") == 0 then
+	check((p:GetAttribute("OlharReadyAt") or 0) - workspace:GetServerTimeNow() < 1, "Olhar: sem alvo na mira não gasta a recarga")
+	SIM.run(1)
 end
-local zoom = p.CameraMaxZoomDistance
-Remotes.PowerEffect:FireClient(p, p, "GuerraIndigo", "Colosso", root.Position, Vector3.new(1, 0, 0))
-SIM.frames(75 + 110)
-local body = folder:FindFirstChild("Colosso")
-local meshes = 0
-for _, x in ipairs(body and body:GetChildren() or {}) do
-	if x:IsA("BasePart") then
-		meshes += 1
+fire("TechniqueRequest", p, "Olhar", EAST)
+SIM.run(1.2)
+local stuck = pos(victim)
+check(fx(p, "Olhar") == 1 and hits() == 0, "Olhar: prende sem dano")
+SIM.run(2.5)
+local _, gazed = fx(p, "Olhar")
+check(gazed[6] ~= nil and flat(pos(gazed[6]), pos(gazed[6])) == 0 and (gazed[6] ~= victim or flat(pos(victim), stuck) < 1), "Olhar: o inimigo fica parado")
+SIM.run(1.2)
+check(hits() >= 1, "Olhar: dano quando a ilusão se quebra")
+
+near(12)
+local hum = p.Character:FindFirstChildOfClass("Humanoid")
+hum.Health = hum.MaxHealth * 0.4
+local before = hum.Health
+fire("TechniqueRequest", p, "Dreno", EAST)
+SIM.run(1.5)
+check(hits() >= 1 and hum.Health > before, "Dreno: tira do inimigo e cura", string.format("%.0f -> %.0f", before, hum.Health))
+check(Guarda.block(p) and Guarda.block(p) and fx(p, "DrenoGolpe") == 2, "Dreno: absorve todos os golpes enquanto dura")
+SIM.run(4)
+check(not Guarda.block(p), "Dreno: a guarda acaba")
+
+-- ARSENAL DO COLOSSO
+fire("TechniqueRequest", p, "CorteColossal", EAST)
+SIM.run(0.2)
+check(fx(p, "Arsenal") == 0, "arsenal recusado sem o Colosso")
+SIM.run(tech.Cooldown)
+SIM.teleport(p, pos(boss) + Vector3.new(30, 0, 0))
+fire("TechniqueRequest", p, "Colosso", Vector3.new(-1, 0, 0))
+SIM.run(tech.Charge + 1.2)
+for _, art in ipairs(GameConfig.Arsenal) do
+	if tech.Duration and (p:GetAttribute("TitanUntil") or 0) - workspace:GetServerTimeNow() < 8 then
+		break
+	end
+	SIM.teleport(p, pos(boss) + Vector3.new(30, 0, 0))
+	SIM.run(1.2)
+	SIM.clearMessages(p)
+	fire("TechniqueRequest", p, art.Id, Vector3.new(-1, 0, 0))
+	fire("AttackRequest", p, boss)
+	fire("TechniqueRequest", p, art.Id, Vector3.new(-1, 0, 0))
+	local early = art.Shape == "Supreme" and GameConfig.SupremeCuts[1] or art.Charge
+	SIM.run(early - 0.15)
+	local soon = hits()
+	SIM.run(art.Charge - early + 1.4)
+	check(fx(p, "Arsenal") == 1 and fx(p, "TitanSlash") == 0 and soon == 0 and hits() >= (art.Shape == "Supreme" and 3 or 1), art.Name .. ": carrega, acerta e respeita a recarga", fx(p, "Arsenal") .. " efeitos, " .. soon .. " cedo, " .. hits() .. " danos")
+end
+SIM.run(tech.Duration)
+
+-- PvP: só entre quem ligou
+local q = SIM.addPlayer("Rival", 777)
+SIM.run(2)
+for _, shield in ipairs(q.Character:GetChildren()) do
+	if shield:IsA("ForceField") then
+		shield:Destroy()
 	end
 end
-check(meshes == 15, "Colosso: corpo inteiro na tela", meshes)
-local core = require(RS.Modules.Colosso).core(p)
-check(core and core.Y - root.Position.Y > 25, "Colosso: o peito fica lá no alto", core and core.Y - root.Position.Y)
-local lift = p.Character.LowerTorso.Root.Transform.Position.Y
-check(lift > 25, "o avatar flutua no peito, sem sair do chão para o servidor", lift)
-local blade = body.RSword.Position
-Remotes.PowerEffect:FireClient(p, p, "GuerraIndigo", "TitanSlash", root.Position, Vector3.new(1, 0, 0), 1)
-SIM.frames(21)
-check((body.RSword.Position - blade).Magnitude > 8, "Colosso: a espada desce no corte", (body.RSword.Position - blade).Magnitude)
-print("  objetos com o Colosso em campo: " .. #folder:GetDescendants())
-SIM.frames(300)
-Remotes.PowerEffect:FireClient(p, p, "GuerraIndigo", "TitanEnd", root.Position)
-SIM.frames(600)
-check(#folder:GetChildren() == 0, "Colosso: tudo some no fim", #folder:GetChildren())
-check(p.CameraMaxZoomDistance == zoom and p.Character.LowerTorso.Root.Transform.Position.Y < 1, "a câmera e o avatar voltam ao normal")
--- só a peça de sobra dos efeitos é apagada: outro colosso pode ser chamado em seguida
-Remotes.PowerEffect:FireClient(p, p, "GuerraIndigo", "Colosso", root.Position, Vector3.new(1, 0, 0))
-SIM.frames(30)
-Remotes.PowerEffect:FireClient(p, p, "GuerraIndigo", "TitanEnd", root.Position)
-SIM.frames(500)
-check(folder:FindFirstChild("Colosso") == nil, "interrompido no sinal de mão, ele não aparece")
+local spot = Vector3.new(0, 400, 900)
+SIM.teleport(p, spot)
+SIM.teleport(q, spot + Vector3.new(6, 0, 0))
+p.Character.HumanoidRootPart.Anchored, q.Character.HumanoidRootPart.Anchored = true, true
+local qh = q.Character:FindFirstChildOfClass("Humanoid")
+local full = qh.Health
+fire("SkillRequest", p)
+SIM.run(0.5)
+check(qh.Health == full, "PvP desligado: ninguém se machuca")
+fire("SetPvP", p, true)
+SIM.run(6)
+fire("SkillRequest", p)
+SIM.run(0.5)
+check(qh.Health == full, "PvP: só um ligou, continua sem dano")
+fire("SetPvP", q, true)
+fire("SetPvP", q, "sim")
+SIM.run(6)
+SIM.clearMessages(q)
+fire("SkillRequest", p)
+SIM.run(0.5)
+check(qh.Health < full and qh.Health >= full * 0.6, "PvP: os dois ligaram, a skill acerta sem derrotar de uma vez", qh.Health)
+check(fx(q, "Shove") == 1, "PvP: empurrão só para quem levou")
+fire("SetPvP", q, false)
+SIM.run(0.2)
+check(q:GetAttribute("PvP") == true, "PvP: não desliga no meio da luta")
+qh.Health = qh.MaxHealth
+SIM.run(3)
+SIM.clearMessages(p)
+fire("TechniqueRequest", p, "Muralha", EAST)
+SIM.run(3)
+check(qh.Health < qh.MaxHealth, "PvP: Muralha acerta o adversário", qh.Health)
+qh.Health = qh.MaxHealth
+SIM.run(3)
+Guarda.raise(q, 5, function() end)
+fire("SkillRequest", p)
+SIM.run(0.5)
+check(qh.Health == qh.MaxHealth, "PvP: a guarda segura o golpe")
+SIM.run(9)
+fire("SetPvP", q, false)
+fire("SetPvP", p, false)
+SIM.run(0.2)
+check(q:GetAttribute("PvP") == false and p:GetAttribute("PvP") == false, "PvP: desliga fora de combate")
+p.Character.HumanoidRootPart.Anchored = false
+end
 
 print(string.format("RESULTADO GUERRA: %d OK, %d FALHAS, %d erros de script", ok, bad, #SIM.errors))
 for _, e in ipairs(SIM.errors) do

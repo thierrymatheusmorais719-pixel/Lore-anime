@@ -157,10 +157,10 @@ function material(p) {
   mat.customProgramCacheKey = () => 'mat' + kind; return mat;
 }
 function spectral(p) { // corpo de energia com contorno (no Roblox: malha transparente + Highlight), aproximado
-  if (p.m === 'Neon') return new THREE.MeshBasicMaterial({ color: new THREE.Color(2.4, 2.8, 3.4) });
+  if (p.m === 'Neon') return new THREE.MeshBasicMaterial({ color: p.s.includes('Meteoro') ? new THREE.Color(3.2, .95, .2) : new THREE.Color(3.2, 2.7, 1.7) });
   const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .5, transparent: true, opacity: 1 - p.t });
   m.onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
-    float rim = pow(1. - abs(dot(normalize(vViewPosition), normal)), 3.); totalEmissiveRadiance += vec3(.05,.13,.75) * .2 + diffuseColor.rgb * .1 + vec3(.55,.8,1.) * rim * .55;`); };
+    float rim = pow(1. - abs(dot(normalize(vViewPosition), normal)), 3.); totalEmissiveRadiance += vec3(.08,.08,.6) * .16 + diffuseColor.rgb * .1 + vec3(1.,.74,.36) * rim * .5;`); };
   m.customProgramCacheKey = () => 'spectral'; return m; }
 const PATTERN = { Grass: 1, LeafyGrass: 6, ClayRoofTiles: 2, Rock: 3, Slate: 3, Basalt: 3, Wood: 4, WoodPlanks: 4, Cobblestone: 5, Pebble: 5, Limestone: 5, Ground: 1, Brick: 7, Asphalt: 6, Pavement: 6, Concrete: 6 };
 const groups = new Map(), boatGroup = new THREE.Group(); sc.add(boatGroup); // peças com b=1 seguem o barco (vídeo das ondas)

@@ -37,12 +37,31 @@ export type Power = {
 	Techniques: { Technique }?, -- golpes extras, cada um com a sua tecla
 }
 
+-- Artes da Guerra Índigo (regras em ServerScriptService.ArtesGuerra, desenho em Modules.VfxArtes). O que muda em cada campo:
+--   Wall   parede que avança: Radius = metade da largura, Range = até onde vai, Speed = studs por segundo
+--   Wave   onda em leque: Radius = alcance, Range = abertura em graus; quem é pego queima por Duration, a cada TickInterval
+--   Twin   dois meteoros: Speed = segundos de queda, TickInterval = do primeiro impacto ao segundo
+--   Counter   Duration = tempo de guarda; bloqueou, a onda sai com o dano dobrado
+--   Shades   Range = quantas sombras, Speed = segundos entre golpes, TickInterval = do bote ao dano
+--   Gaze   Range = distância do alvo, Duration = tempo preso, Speed = fração desse tempo que vale para bosses
+--   Drain   Range = máximo de alvos, a cada TickInterval; tudo que bate em você também vira energia
+export type ArtKind = "Wall" | "Wave" | "Twin" | "Counter" | "Shades" | "Gaze" | "Drain"
+-- Golpes do Colosso (só com ele em campo; o clique continua sendo a sequência de cortes). Charge = segundos até bater:
+--   Arc      leque: Range = alcance, Width = abertura em graus
+--   Round    círculo de raio Width, Range studs à frente
+--   Lane     onda reta: Range = comprimento, Width = metade da largura, Speed = studs por segundo
+--   Dash     avança Range studs a Speed, acertando quem estiver a Width do caminho, e fecha com um corte
+--   Supreme  dois cortes durante a carga (SupremeCuts) e a queda das espadas, em círculo como o Round
+export type TitanArt = { Id: string, Name: string, Label: string, Key: Enum.KeyCode, Shape: "Arc" | "Round" | "Lane" | "Dash" | "Supreme", Color: Color3, Cooldown: number, DamageMultiplier: number,
+	Range: number, Width: number, Speed: number, Charge: number, Push: number }
+GameConfig.SupremeCuts = { 1.65, 2.3 } -- segundos dos dois primeiros cortes do Golpe Supremo (iguais aos do ColossoPoses)
+GameConfig.DashFinish = 0.05 -- segundos entre o fim da Investida e o corte
 export type Technique = {
 	Id: string,
 	Name: string,
 	Label: string, -- texto curto do botão
 	Key: Enum.KeyCode,
-	Kind: "Repel" | "Domain" | "Titan",
+	Kind: "Repel" | "Domain" | "Titan" | ArtKind,
 	Color: Color3,
 	Cooldown: number,
 	DamageMultiplier: number, -- Repel: na explosão; Domain: em cada pulso
@@ -293,10 +312,25 @@ GameConfig.Powers = {
 		UltimateWidth = 18,
 		Projectile = { Charge = 1.3, Speed = 170, Hold = true },
 		Techniques = {
-			{ Id = "Estrela", Name = "Estrela Cadente", Label = "Meteoro", Key = Enum.KeyCode.X, Kind = "Repel", Color = Color3.fromRGB(235, 90, 30), Cooldown = 10,
-				DamageMultiplier = 24, Radius = 24, Range = 65, Speed = 90, Charge = 0.8, Push = 18, Duration = 0, TickInterval = 0 },
-			{ Id = "Colosso", Name = "Colosso Índigo", Label = "Colosso", Key = Enum.KeyCode.G, Kind = "Titan", Color = Color3.fromRGB(62, 104, 246), Cooldown = 75, -- clique = corte de espada
-				DamageMultiplier = 9, Radius = 48, Range = 0, Speed = 0.75, Charge = 1.25, Sign = "Selo", Push = 9, Duration = 20, TickInterval = 0.35 },
+			{ Id = "Estrela", Name = "Meteoro Celestial", Label = "Meteoro", Key = Enum.KeyCode.X, Kind = "Repel", Color = Color3.fromRGB(235, 90, 30), Cooldown = 16,
+				DamageMultiplier = 30, Radius = 38, Range = 90, Speed = 90, Charge = 1.5, Push = 26, Duration = 0, TickInterval = 0 },
+			{ Id = "Colosso", Name = "Colosso Índigo", Label = "Colosso", Key = Enum.KeyCode.G, Kind = "Titan", Color = Color3.fromRGB(62, 104, 246), Cooldown = 90, -- clique = corte de espada
+				DamageMultiplier = 13, Radius = 48, Range = 0, Speed = 1.05, Charge = 1.25, Sign = "Selo", Push = 9, Duration = 40, TickInterval = 0.55 },
+			-- artes: teclas 1 a 7 (barra pequena no pé da tela)
+			{ Id = "Muralha", Name = "Muralha de Chamas", Label = "Muralha", Key = Enum.KeyCode.One, Kind = "Wall", Color = Color3.fromRGB(240, 92, 24), Cooldown = 12,
+				DamageMultiplier = 18, Radius = 26, Range = 95, Speed = 42, Charge = 0.7, Push = 14, Duration = 0, TickInterval = 0 },
+			{ Id = "Mare", Name = "Maré de Fogo", Label = "Maré", Key = Enum.KeyCode.Two, Kind = "Wave", Color = Color3.fromRGB(214, 52, 20), Cooldown = 18,
+				DamageMultiplier = 20, Radius = 70, Range = 140, Speed = 75, Charge = 0.9, Push = 8, Duration = 3, TickInterval = 0.5 },
+			{ Id = "Queda", Name = "Céus Gêmeos", Label = "2 Meteoros", Key = Enum.KeyCode.Three, Kind = "Twin", Color = Color3.fromRGB(168, 70, 40), Cooldown = 45,
+				DamageMultiplier = 40, Radius = 46, Range = 95, Speed = 2, Charge = 1.2, Sign = "Selo", Push = 30, Duration = 0, TickInterval = 1.5 },
+			{ Id = "Espelho", Name = "Espelho de Guerra", Label = "Rebater", Key = Enum.KeyCode.Four, Kind = "Counter", Color = Color3.fromRGB(70, 150, 240), Cooldown = 14,
+				DamageMultiplier = 11, Radius = 30, Range = 0, Speed = 0, Charge = 0, Push = 26, Duration = 1.4, TickInterval = 0 },
+			{ Id = "Sombras", Name = "Sombras do Além", Label = "Sombras", Key = Enum.KeyCode.Five, Kind = "Shades", Color = Color3.fromRGB(66, 58, 140), Cooldown = 40,
+				DamageMultiplier = 5, Radius = 46, Range = 4, Speed = 0.35, Charge = 0.8, Sign = "Selo", Push = 3, Duration = 10, TickInterval = 0.22 },
+			{ Id = "Olhar", Name = "Olhar da Ilusão", Label = "Ilusão", Key = Enum.KeyCode.Six, Kind = "Gaze", Color = Color3.fromRGB(200, 24, 44), Cooldown = 26,
+				DamageMultiplier = 26, Radius = 14, Range = 60, Speed = 0.5, Charge = 0.7, Push = 0, Duration = 4, TickInterval = 0 },
+			{ Id = "Dreno", Name = "Dreno de Ki", Label = "Absorver", Key = Enum.KeyCode.Seven, Kind = "Drain", Color = Color3.fromRGB(96, 120, 250), Cooldown = 24,
+				DamageMultiplier = 2.5, Radius = 28, Range = 6, Speed = 0, Charge = 0.4, Push = 0, Duration = 3, TickInterval = 0.3 },
 		} :: { Technique },
 	},
 } :: { Power }
@@ -833,6 +867,24 @@ end
 -- SONS (caminhos internos do Roblox, existem em qualquer Studio).
 -- Troque por "rbxassetid://SEU_ID" para usar seus próprios sons.
 --------------------------------------------------------------------------------
+GameConfig.Arsenal = {
+	{ Id = "CorteColossal", Name = "Corte Colossal", Label = "Colossal", Key = Enum.KeyCode.One, Shape = "Arc", Color = Color3.fromRGB(96, 140, 255), Cooldown = 9, DamageMultiplier = 26, Range = 66, Width = 150, Speed = 0, Charge = 0.95, Push = 16 },
+	{ Id = "ImpactoTerrestre", Name = "Impacto Terrestre", Label = "Terra", Key = Enum.KeyCode.Two, Shape = "Round", Color = Color3.fromRGB(214, 160, 90), Cooldown = 14, DamageMultiplier = 30, Range = 16, Width = 52, Speed = 0, Charge = 1.15, Push = 24 },
+	{ Id = "CorteHorizontal", Name = "Corte Horizontal", Label = "Horizontal", Key = Enum.KeyCode.Three, Shape = "Lane", Color = Color3.fromRGB(110, 200, 255), Cooldown = 11, DamageMultiplier = 22, Range = 140, Width = 27, Speed = 95, Charge = 0.9, Push = 14 },
+	{ Id = "CorteVertical", Name = "Corte Vertical", Label = "Vertical", Key = Enum.KeyCode.Four, Shape = "Lane", Color = Color3.fromRGB(150, 130, 255), Cooldown = 11, DamageMultiplier = 34, Range = 120, Width = 10, Speed = 190, Charge = 1.05, Push = 10 },
+	{ Id = "Investida", Name = "Investida do Colosso", Label = "Investida", Key = Enum.KeyCode.Five, Shape = "Dash", Color = Color3.fromRGB(255, 190, 90), Cooldown = 13, DamageMultiplier = 26, Range = 60, Width = 17, Speed = 100, Charge = 0.65, Push = 20 },
+	{ Id = "GolpeSupremo", Name = "Golpe Supremo", Label = "Supremo", Key = Enum.KeyCode.Six, Shape = "Supreme", Color = Color3.fromRGB(255, 214, 120), Cooldown = 60, DamageMultiplier = 70, Range = 26, Width = 80, Speed = 0, Charge = 4, Push = 34 },
+} :: { TitanArt }
+
+-- PvP opcional (regras em ServerScriptService.Duelo): só entre quem ligou no Menu
+GameConfig.Pvp = {
+	Share = 0.009, -- parte da vida por ponto de DamageMultiplier (x30 = 27%)
+	MinShare = 0.03, MaxShare = 0.38,
+	BurstShare = 0.55, BurstTime = 2.5, -- limite de vida perdida em poucos segundos
+	StunFactor = 0.35, -- quanto do tempo de atordoar vale contra jogadores
+	LeaveTime = 8, -- segundos sem lutar para poder desligar
+}
+
 GameConfig.Sounds = {
 	Hit = "rbxasset://sounds/swordslash.wav",
 	Skill = "rbxasset://sounds/swordlunge.wav",
@@ -895,6 +947,11 @@ end
 function GameConfig.validate(): { string }
 	local problems = {}
 	local total = 0
+	for _, a in ipairs(GameConfig.Arsenal) do
+		if a.Cooldown <= 0 or a.Range <= 0 or a.Width <= 0 or a.Charge <= 0 or ((a.Shape == "Lane" or a.Shape == "Dash") and a.Speed <= 0) then
+			table.insert(problems, "Golpe do Colosso inválido: " .. a.Id)
+		end
+	end
 	for _, p in ipairs(GameConfig.Powers) do
 		total += p.Chance
 		if p.Chance <= 0 then
@@ -907,7 +964,9 @@ function GameConfig.validate(): { string }
 			table.insert(problems, "Poder " .. p.Id .. " com golpe final inválido")
 		end
 		for _, t in ipairs(p.Techniques or {}) do
-			if t.Cooldown <= 0 or t.Radius <= 0 or (t.Kind == "Repel" and t.Speed <= 0) or ((t.Kind == "Domain" or t.Kind == "Titan") and (t.Duration <= 0 or t.TickInterval <= 0)) then
+			if t.Cooldown <= 0 or t.Radius <= 0 or (t.Kind == "Repel" and t.Speed <= 0) or ((t.Kind == "Wall" or t.Kind == "Wave" or t.Kind == "Twin" or t.Kind == "Shades") and t.Speed <= 0)
+				or ((t.Kind == "Counter" or t.Kind == "Gaze") and t.Duration <= 0)
+				or ((t.Kind == "Domain" or t.Kind == "Titan" or t.Kind == "Wave" or t.Kind == "Shades" or t.Kind == "Drain") and (t.Duration <= 0 or t.TickInterval <= 0)) then
 				table.insert(problems, "Poder " .. p.Id .. " com técnica inválida: " .. t.Id)
 			end
 		end

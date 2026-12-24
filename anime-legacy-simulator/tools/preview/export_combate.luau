@@ -49,7 +49,7 @@ local function export(name, eye, look, fov)
 	for _, d in ipairs(fxFolder:GetDescendants()) do
 		if d:IsA("BasePart") and (d.Transparency or 0) < 1 then
 			local giant = d.Parent and d.Parent.Name == "Colosso"
-			table.insert(list, part(if giant then "Sea:Colosso/" .. (if string.find(d.Name, "Sword") then "Sword" else d.Name) else d.Shape and d.Shape.Name or "Block", d.Size, d.CFrame, d.Color, d.Material.Name, d.Transparency or 0))
+			table.insert(list, part(if string.sub(d.Name, 1, 7) == "Meteoro" then "Sea:Meteoro/" .. string.sub(d.Name, 8) elseif giant then "Sea:Colosso/" .. (if string.find(d.Name, "Sword") then "Sword" else d.Name) else d.Shape and d.Shape.Name or "Block", d.Size, d.CFrame, d.Color, d.Material.Name, d.Transparency or 0))
 		end
 	end
 	local all, cfs = __MOCK_SOLVE(me)
@@ -103,39 +103,155 @@ if REAL then -- expansão de domínio com o ClientController real: sinal de mão
 			fire:FireClient(p, p, "GuerraIndigo", kind, me.HumanoidRootPart.Position, extra, step)
 		end
 		task.spawn(require(RS.Modules.Colosso).preload)
+		task.spawn(require(RS.Modules.VfxArtes).preload)
 		SIM.frames(300) -- no jogo ele já está pronto quando o poder é equipado
-		send("Skill", V(0, 0, 0))
-		SIM.frames(26)
-		export("gue_chamas", V(-30, 20, 38), V(0, 5, 0), 66)
-		SIM.frames(400)
-		send("Estrela", AHEAD * 60)
-		SIM.frames(70)
-		export("gue_estrela", V(-26, 9, 40), V(4, 26, -48), 74)
-		SIM.frames(30)
-		export("gue_cratera", V(-34, 24, 30), V(0, 8, -60), 66)
-		SIM.frames(500)
-		send("Merge", AHEAD)
-		SIM.frames(70)
-		export("gue_corte1", V(-44, 12, -62), V(0, 34, 0), 70)
-		SIM.frames(36)
-		export("gue_corte2", V(-66, 34, 22), V(0, 18, -44), 70)
-		SIM.frames(600)
-		send("Colosso", AHEAD)
-		SIM.frames(140)
-		export("gue_chegada")
-		SIM.frames(42)
-		export("gue_peito")
-		SIM.frames(120)
-		export("gue_colosso", V(-34, 16, -78), V(0, 30, 0), 56)
-		export("gue_costas", V(30, 40, 84), V(0, 30, 0), 60)
-		for step = 1, 3 do
-			send("TitanSlash", AHEAD, step)
-			SIM.frames(24)
-			export("gue_golpe" .. step, V(-62, 30, -50), V(0, 22, -14), 64)
-			SIM.frames(80)
+		local function away(kind, extra, more, time)
+			fire:FireClient(p, p, "GuerraIndigo", kind, me.HumanoidRootPart.Position, extra, more, time)
 		end
-		send("TitanEnd")
-		SIM.frames(300)
+		local GROUP = GUERRA or "artes"
+		if GROUP == "artes" then
+			send("Skill", V(0, 0, 0))
+			SIM.frames(26)
+			export("gue_chamas", V(-30, 20, 38), V(0, 5, 0), 66)
+			SIM.frames(400)
+			away("Estrela", AHEAD * 80)
+			SIM.frames(118)
+			export("gue_estrela", V(-26, 9, 40), V(4, 46, -68), 78)
+			SIM.frames(38)
+			export("gue_cratera", V(-54, 34, 20), V(0, 10, -80), 70)
+			SIM.frames(600)
+			away("Muralha", AHEAD)
+			SIM.frames(24)
+			export("gue_muralha0", V(4, 4.5, -9), V(0, 3, 0), 56)
+			SIM.frames(62)
+			export("gue_muralha", V(-34, 14, 24), V(4, 8, -26), 66)
+			SIM.frames(600)
+			away("Mare", AHEAD)
+			SIM.frames(92)
+			export("gue_mare", V(-36, 30, 34), V(0, 2, -22), 66)
+			SIM.frames(700)
+			away("Queda", AHEAD * 80)
+			SIM.frames(190)
+			export("gue_queda1")
+			SIM.frames(82)
+			export("gue_queda2")
+			SIM.frames(30)
+			export("gue_queda3")
+			SIM.frames(800)
+		elseif GROUP == "artes2" then
+			away("Espelho", AHEAD)
+			SIM.frames(30)
+			export("gue_espelho1", V(-8, 6, -14), V(0, 3, 0), 56)
+			away("EspelhoOnda", AHEAD, true)
+			SIM.frames(9)
+			export("gue_espelho2", V(-22, 14, -34), V(0, 4, 0), 62)
+			SIM.frames(400)
+			away("Sombras", AHEAD)
+			SIM.frames(110)
+			export("gue_sombras1", V(-9, 6, -17), V(0, 3.4, 0), 60)
+			for n = 1, 3 do
+				fire:FireClient(p, p, "GuerraIndigo", "SombraGolpe", V(n * 7 - 14, 3, -20), AHEAD, n)
+				SIM.frames(5)
+			end
+			SIM.frames(4)
+			export("gue_sombras2", V(-20, 12, 8), V(0, 3, -18), 60)
+			SIM.frames(900)
+			away("Olhar", AHEAD * 22, nil, 3)
+			SIM.frames(110)
+			export("gue_olhar", V(-7, 5, 10), V(1, 8, -22), 62)
+			SIM.frames(600)
+			local prey = Instance.new("Model")
+			prey.Name = "Alvo"
+			local pr = Instance.new("Part")
+			pr.Name, pr.Anchored, pr.CFrame, pr.Transparency, pr.Size = "HumanoidRootPart", true, CFrame.new(8, 3, -16), 1, V(2, 2, 1)
+			pr.Parent = prey
+			local prey2 = prey:Clone()
+			prey2.HumanoidRootPart.CFrame = CFrame.new(-9, 3, -13)
+			for _, m in ipairs({ prey, prey2 }) do
+				m:SetAttribute("EnemyId", GameConfig.Enemies[1].Id)
+				m:SetAttribute("Alive", true)
+				m.Parent = foes
+			end
+			away("Dreno", AHEAD)
+			SIM.frames(120)
+			export("gue_dreno", V(-14, 9, 13), V(0, 3, -7), 62)
+			prey:Destroy()
+			prey2:Destroy()
+			SIM.frames(600)
+			send("Merge", AHEAD)
+			SIM.frames(70)
+			export("gue_corte1", V(-44, 12, -62), V(0, 34, 0), 70)
+			SIM.frames(36)
+			export("gue_corte2", V(-66, 34, 22), V(0, 18, -44), 70)
+			SIM.frames(400)
+		else
+			send("Colosso", AHEAD)
+			SIM.frames(140)
+			export("gue_chegada")
+			SIM.frames(42)
+			export("gue_peito")
+			SIM.frames(120)
+			export("gue_colosso", V(-34, 16, -78), V(0, 30, 0), 56)
+			export("gue_costas", V(30, 40, 84), V(0, 30, 0), 60)
+			if GROUP == "passos" then -- seis momentos de uma passada, andando e correndo
+				local home = me:GetPivot()
+				for _, pace in ipairs({ { "andar", 16, 13 }, { "correr", 27, 13 } }) do
+					me:PivotTo(home)
+					SIM.frames(60)
+					local function go(n)
+						for _ = 1, n do
+							me:PivotTo(me:GetPivot() + V(0, 0, -pace[2] / 60))
+							SIM.frames(1)
+						end
+					end
+					go(100)
+					for i = 1, 6 do
+						go(pace[3])
+						local at = me.HumanoidRootPart.Position
+						export("gue_" .. pace[1] .. i, at + V(-76, 24, -10), at + V(0, 27, 0), 50)
+					end
+				end
+			else
+				for step = 1, 3 do
+					send("TitanSlash", AHEAD, step)
+					SIM.frames(36)
+					export("gue_golpe" .. step, V(-62, 30, -50), V(0, 22, -14), 64)
+					SIM.frames(110)
+				end
+				for _, a in ipairs({ { "CorteColossal", 46, 14, V(-70, 40, -64) }, { "ImpactoTerrestre", 57, 16, V(-66, 34, -72) }, { "CorteHorizontal", 43, 36, V(-60, 40, 36) }, { "CorteVertical", 51, 16, V(-74, 30, -50) } }) do
+					away("Arsenal", AHEAD, a[1])
+					SIM.frames(a[2])
+					export("gue_" .. a[1] .. "1", a[4], V(0, 24, -10), 64)
+					SIM.frames(a[3])
+					export("gue_" .. a[1] .. "2", a[4], V(0, 18, -20), 70)
+					SIM.frames(230)
+				end
+				away("Arsenal", AHEAD, "Investida")
+				SIM.frames(39)
+				for _ = 1, 30 do
+					me:PivotTo(me:GetPivot() + V(0, 0, -100 / 60))
+					SIM.frames(1)
+				end
+				export("gue_Investida1", V(-70, 24, -70), V(0, 24, -36), 64)
+				for _ = 1, 6 do
+					me:PivotTo(me:GetPivot() + V(0, 0, -100 / 60))
+					SIM.frames(1)
+				end
+				SIM.frames(10)
+				export("gue_Investida2", V(-70, 30, -124), V(0, 22, -70), 66)
+				me:PivotTo(CFrame.new(0, 3, 0))
+				SIM.frames(260)
+				away("Arsenal", AHEAD, "GolpeSupremo")
+				local done = 0
+				for i, f in ipairs({ 60, 98, 138, 226, 252 }) do
+					SIM.frames(f - done)
+					done = f
+					export("gue_supremo" .. i)
+				end
+			end
+			send("TitanEnd")
+			SIM.frames(300)
+		end
 	end
 	for _, d in ipairs(if PART == "guerra" then {} else { { "CeifaLunar", "Colheita", "Selo", { 62 } }, { "InfinitoCeleste", "Dominio", "Cruzados", { 62, 150, 200, 226, 260, 330 } } }) do
 		SIGN = d[3]
