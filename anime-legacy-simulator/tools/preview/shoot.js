@@ -84,6 +84,7 @@ const shots = [
   isle('58_caldeira', 'Caldeira', 176, 860, 210, 60),
   isle('5x_folhas', 'Folhas', -90, 900, 240, 40),
   ['5y_folhas_portal', 'mar_Folhas', 'pos=46,58,-338&look=0,36,-120&fov=62&shadow=260&fogn=900&fogf=4600', null],
+  ['5y_folhas_muralha', 'mar_Folhas', 'pos=26,30,-668&look=0,42,-500&fov=66&shadow=260&fogn=900&fogf=4600', null],
   ['5y_folhas_praca', 'mar_Folhas', 'pos=52,56,-92&look=-8,52,70&fov=66&shadow=200&fogn=900&fogf=4600', null],
   ['5y_folhas_rostos', 'mar_Folhas', 'pos=60,120,-120&look=0,96,95&fov=62&shadow=260&fogn=900&fogf=4600', null],
   ['5y_folhas_arena', 'mar_Folhas', 'pos=170,95,-60&look=352,24,45&fov=62&shadow=260&fogn=900&fogf=4600', null],

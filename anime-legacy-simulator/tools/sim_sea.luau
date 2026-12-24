@@ -161,7 +161,7 @@ for _, isle in ipairs(SeaConfig.Isles) do
 	end
 	if isle.Cliff then -- trilha até o mirante: nenhum trecho íngreme demais para subir andando
 		local steep, last = 0, nil
-		for _, q in ipairs({ { -44, -90 }, { -150, -84 }, { -214, 30 }, { -236, 160 }, { -196, 300 }, { -96, 356 }, { -20, 300 }, { 0, isle.Cliff.Z + 44 } }) do
+		for _, q in ipairs({ { -44, -90 }, { -150, -84 }, { -285, -74 }, { -290, 60 }, { -272, 190 }, { -196, 300 }, { -96, 356 }, { -20, 300 }, { 0, isle.Cliff.Z + 44 } }) do
 			local now = V(q[1], 0, q[2])
 			if last then
 				local k = math.floor((now - last).Magnitude / 4)
@@ -172,6 +172,46 @@ for _, isle in ipairs(SeaConfig.Isles) do
 			end
 			last = now
 		end
+		-- muralha: alta em volta da aldeia toda, aberta só no portão e nas duas passagens
+		local W, high, open, inside = SeaConfig.Wall, 0, {}, false
+		for a = 0, 359 do
+			local dir, top = V(math.cos(math.rad(a)), 0, math.sin(math.rad(a))), 0
+			for r = 120, 480, 2 do
+				top = math.max(top, T.ground(isle, dir.X * r, W.Z + dir.Z * r) - WATER)
+			end
+			if top > 70 then
+				high += 1
+				inside = false
+			elseif not inside then
+				inside = true
+				table.insert(open, a)
+			end
+		end
+		check(#open == 3 and high > 325, isle.Name .. ": a muralha cerca a aldeia, com três passagens", string.format("%d de 360 graus fechados; aberta em %s", high, table.concat(open, ", ")))
+		for _, way in ipairs({ { { 0, -610 }, { 0, -480 } }, { { 150, -76 }, { 264.5, 11 } }, { { -150, -84 }, { -285, -74 } } }) do
+			local a, b, worst = V(way[1][1], 0, way[1][2]), V(way[2][1], 0, way[2][2]), 0
+			for i = 0, 60 do
+				local q = a:Lerp(b, i / 60)
+				local p = a:Lerp(b, math.max(i - 1, 0) / 60)
+				worst = math.max(worst, math.abs(T.ground(isle, q.X, q.Z) - T.ground(isle, p.X, p.Z)) / ((b - a).Magnitude / 60))
+			end
+			check(worst < 0.8, isle.Name .. ": passagem da muralha dá para andar", worst)
+		end
+		local buried = {} -- nada da aldeia pode ficar enterrado na pedra
+		local skip = { Terrain = true, StoneFace = true, WallBanner = true, WallBannerRod = true, WallBannerCrest = true }
+		for _, p in ipairs(workspace.Sea:FindFirstChild(isle.Id):GetDescendants()) do
+			if p:IsA("BasePart") and p.CanCollide and not skip[p.Name] and p.Size.Y > 4 then
+				local x, z = p.Position.X - isle.Center.X, p.Position.Z - isle.Center.Z
+				if z < isle.Cliff.Z - 30 and T.ground(isle, x, z) - p.Position.Y > p.Size.Magnitude / 2 + 3 then
+					buried[p.Parent.Name .. "/" .. p.Name] = (buried[p.Parent.Name .. "/" .. p.Name] or 0) + 1
+				end
+			end
+		end
+		local names = {}
+		for name, n in pairs(buried) do
+			table.insert(names, name .. "=" .. n)
+		end
+		check(#names == 0, isle.Name .. ": nada enterrado na muralha", table.concat(names, " "))
 		check(steep < 1, isle.Name .. ": dá para subir a pé até o mirante", steep)
 	end
 	check(depth < WATER - 2.2 and not blocked.Vaga, isle.Name .. ": vagas e saída em água funda", depth - WATER)

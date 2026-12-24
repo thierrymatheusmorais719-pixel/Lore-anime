@@ -556,7 +556,8 @@ Há um NPC de missão em cada ilha (13 no total), ao lado do mural perto da cheg
 
 A nona ilha do mar fica em `SeaConfig` com o Id `Folhas`. Tem portão de entrada, avenida com barracas de lámen, casas de telhado
 vermelho e verde, praça com fonte, torre do conselho, mata em volta e um paredão com quatro rostos de pedra, duas cachoeiras
-e um mirante no alto (a trilha sobe por trás). Todos os rostos e nomes são **originais** do jogo.
+e um mirante no alto (a trilha sobe por trás). Uma **muralha de pedra** sai do paredão e cerca a aldeia toda, com cipós e estandartes;
+há três passagens: o portão, a clareira da raposa e a trilha do mirante. Altura, formato e passagens ficam em `SeaConfig.Wall`. Todos os rostos e nomes são **originais** do jogo.
 
 **Enko, a raposa das nove chamas** (9 milhões de vida) dorme numa clareira cercada de árvores gigantes, a leste da aldeia.
 

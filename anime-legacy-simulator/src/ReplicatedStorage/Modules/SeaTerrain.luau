@@ -92,6 +92,34 @@ local function cliffAt(isle: Isle, cliff: any, x: number, z: number): number
 	return 12 + (cliff.H - 12) * across * front * back - (if front * across < 0.02 then 14 else 0)
 end
 
+-- muralha em volta da aldeia (SeaConfig.Wall): altura dela neste ponto, ou 0 fora dela e nas passagens
+local Wall = SeaConfig.Wall
+local function wallAt(isle: Isle, x: number, z: number): number
+	local rz = z - Wall.Z
+	local r = math.sqrt(x * x + rz * rz)
+	if r < 120 then
+		return 0
+	end
+	local e = ((math.abs(x) / Wall.A) ^ Wall.Power + (math.abs(rz) / (if rz < 0 then Wall.Front else Wall.Back)) ^ Wall.Power) ^ (1 / Wall.Power)
+	local d = r * (1 - 1 / e) -- quanto passou da parede (negativo = dentro da aldeia)
+	if d < -6 or d > Wall.Outer + 6 then
+		return 0
+	end
+	local round = math.atan2(rz, x)
+	d += 2.6 * math.sin(round * 31 + isle.Seed) + 1.6 * math.sin(round * 83)
+	local k = (0.86 * smooth(0, Wall.Face, d) + 0.14 * smooth(Wall.Face + 3, Wall.Face + 9, d)) * (1 - smooth(Wall.Top, Wall.Outer, d))
+	for _, gap in ipairs(Wall.Gaps) do
+		local gx, gz = gap.X2 - gap.X1, gap.Z2 - gap.Z1
+		local t = math.clamp(((x - gap.X1) * gx + (z - gap.Z1) * gz) / (gx * gx + gz * gz), 0, 1)
+		local ox, oz = x - gap.X1 - gx * t, z - gap.Z1 - gz * t
+		k *= smooth(gap.Half, gap.Half + 8, math.sqrt(ox * ox + oz * oz))
+	end
+	if k < 0.02 then
+		return 0
+	end
+	return 12 + (Wall.Height + 5 * math.sin(round * 7) - 12) * k
+end
+
 -- altura do chão (no mundo) da ilha apoiada no mar
 function SeaTerrain.height(isle: Isle, x: number, z: number): number
 	local d = math.sqrt(x * x + z * z)
@@ -122,6 +150,9 @@ function SeaTerrain.height(isle: Isle, x: number, z: number): number
 	local cliff = isle.Cliff
 	if cliff then
 		y = math.max(y, cliffAt(isle, cliff, x - cliff.X, z - cliff.Z))
+	end
+	if isle.Id == Wall.Isle then
+		y = math.max(y, wallAt(isle, x, z))
 	end
 	return WATER + math.max(y, 0)
 end

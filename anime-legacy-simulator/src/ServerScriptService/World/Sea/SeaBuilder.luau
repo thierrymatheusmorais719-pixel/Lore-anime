@@ -527,15 +527,39 @@ STYLE.Folhas = function(s: Site)
 	for i, x in ipairs({ -54, 0, 54 }) do
 		Village.vines(d, V(c.X + x, WATER + 101, c.Z + cliff.Z - 5), V(0, 0, -1), 13, 30 + i % 2 * 12, rgb(78, 134, 62))
 	end
+	-- muralha que fecha a aldeia: cipós e estandartes compridos na face de dentro
+	local wall = SeaConfig.Wall
+	for i = 0, 33 do
+		local a = i / 34 * math.pi * 2
+		local cos, sin = math.cos(a), math.sin(a)
+		local x = wall.A * math.sign(cos) * math.abs(cos) ^ (2 / wall.Power)
+		local z = wall.Z + (if sin < 0 then wall.Front else wall.Back) * math.sign(sin) * math.abs(sin) ^ (2 / wall.Power)
+		local out = V(x, 0, z - wall.Z).Unit
+		local function high(d: number): boolean
+			return SeaTerrain.ground(isle, x + out.X * d, z + out.Z * d) > WATER + 70
+		end
+		if z < cliff.Z - 20 and high(18) then
+			local inside = V(c.X + x, WATER + 70, c.Z + z) - out * 5
+			if i % 3 == 0 then
+				local cloth = CFrame.lookAt(inside - V(0, 19, 0), inside - V(0, 19, 0) - out)
+				local tint = if i % 2 == 0 then red else green
+				Kit.ghost(Kit.block(d, "WallBanner", V(11, 36, 0.4), cloth, tint, M.Fabric))
+				Kit.ghost(Kit.block(d, "WallBannerRod", V(13, 1, 1), cloth * CF(0, 18.4, 0), rgb(96, 66, 46), M.Wood))
+				Kit.ghost(Kit.disc(d, "WallBannerCrest", 0.3, 7, cloth * CF(0, 5, -0.3) * CFrame.Angles(math.rad(90), 0, 0), cream, M.Fabric))
+			else
+				Village.vines(d, inside + V(0, 1, 0), -out, 17, 26 + i % 4 * 6, rgb(78, 134, 62))
+			end
+		end
+	end
 	-- mirante no alto e trilha que sobe por trás do paredão
 	local topZ = cliff.Z + 44
 	Village.lookout(d, s.face(0, topZ - 12, 0, -100), 96, red)
 	Kit.torii(d, s.face(0, topZ + 26, 0, topZ - 60), rgb(178, 66, 50))
 	s.reserve(0, topZ, 54)
-	path({ v2(-44, -90), v2(-150, -84), v2(-214, 30), v2(-236, 160), v2(-196, 300), v2(-96, 356), v2(-20, 300), v2(0, topZ + 30) }, 7)
+	path({ v2(-44, -90), v2(-150, -84), v2(-285, -74), v2(-290, 60), v2(-272, 190), v2(-196, 300), v2(-96, 356), v2(-20, 300), v2(0, topZ + 30) }, 7)
 	-- clareira sagrada da raposa: árvores gigantes em roda, pedras quebradas, torii e chão queimado
 	local bx, bz = 235 * K, 30 * K
-	path({ v2(44, -90), v2(150, -76), v2(bx - 104, bz - 40), v2(bx - 62, bz - 22) }, 8)
+	path({ v2(44, -90), v2(150, -76), v2(bx - 88, bz - 34), v2(bx - 62, bz - 22) }, 8)
 	Kit.torii(d, s.face(bx - 92, bz - 34, bx, bz), rgb(150, 52, 44))
 	s.reserve(bx, bz, 78)
 	Kit.ghost(Kit.disc(d, "BurntGround", 0.24, 104, CF(s.at(bx, bz) - V(0, 0.05, 0)), Kit.shade(dirt, -0.3), M.Ground))
