@@ -177,7 +177,9 @@ StarterPlayer
     ├── BoatClient               (LocalScript — pilotagem do barco)
     ├── BoatMenu                 (LocalScript — menu Barcos: escolher, pintar, chamar e guardar)
     ├── ReefClient               (LocalScript — corais, florestas de algas e areia no fundo; a água escurece ao descer)
-    ├── SeaLifeClient            (LocalScript — peixes, tartaruga, polvo, baleia e o desenho dos tubarões)
+    ├── SeaLifeClient            (LocalScript — peixes, tartaruga, polvo, golfinhos, cavalos-marinhos, baleia e o desenho dos tubarões)
+    ├── FerasClient              (LocalScript — desenha as feras do Bosque e os bichos mansos)
+    ├── RideClient               (LocalScript — desenha as montarias, senta o avatar na sela e controla o voo)
     ├── KrakenClient             (LocalScript — desenho, golpes e empurrão do Kraken)
     ├── SeaClient                (LocalScript — mapa do mar, nome da ilha ao chegar e clima)
     ├── OceanClient              (LocalScript — mar com ondas 3D, espuma, borrifo)
@@ -215,6 +217,7 @@ StarterGui
 | `RequestRebirth` | RemoteFunction | cliente → servidor | (nenhum) | faz Rebirth; devolve `{ ok, message }` |
 | `UnlockIsland` | RemoteFunction | cliente → servidor | `islandId: string` | compra a ilha com Ienes; devolve `{ ok, message }` |
 | `BoatRequest` | RemoteEvent | cliente → servidor | `action: "Summon"/"Store", boatId: string, color: number` | chama ou guarda o barco; o servidor escolhe o lugar |
+| `MountRequest` | RemoteEvent | cliente → servidor | `action: "Buy"/"Ride"/"Leave", mountId: string` | compra, monta ou desce das montarias de terra e céu; o servidor confere preço, posse e recarga |
 | `QuestRequest` | RemoteEvent | cliente → servidor | `action: "Accept"/"Cancel", questId: string` | pega ou larga uma missão; o servidor confere a distância do NPC, a ilha e a contagem |
 | `AdminRequest` | RemoteFunction | cliente → servidor | `action: string, targetUserId: number, value: any` | pedido do menu ADM; devolve `{ ok, message }` |
 
@@ -419,13 +422,14 @@ jogador vê os enfeites só das quadras a até 270 studs. Carro parado fica pres
 
 ![](preview/50_mar_aereo.png)
 
-O mar tem 10.400 x 10.400 studs. As 4 ilhas principais ficaram espalhadas nele, junto com a cidade e 9 ilhas novas de
+O mar tem 10.400 x 10.400 studs. As 4 ilhas principais ficaram espalhadas nele, junto com a cidade e 10 ilhas novas de
 terreno natural. As ilhas novas são abertas a todos; o que segura o jogador é a força dos inimigos.
 
 | Ilha | O que tem | Inimigos | Ki recomendado | Treino |
 |---|---|---|---|---|
 | Enseada do Naufrágio | praia, palmeiras, navio partido | Pirata Encalhado | 300 | x1,1 |
 | Selva dos Ancestrais | mata fechada, templo em degraus | Guardião da Selva | 1.200 | x1,15 |
+| Bosque Selvagem | floresta de outono, toca do urso, acampamento, casas na árvore | Lobo, Caçador, Tigre, Urso e **Boss Urso Ancião** | 500 a 1.500 (boss: 12 mil) | x1,12 |
 | Arena dos Campeões | coliseu | Gladiador | 8.000 | x1,2 |
 | Dunas de Âmbar | pirâmides, oásis, cactos | Saqueador das Dunas | 20 mil | x1,25 |
 | Pico Branco | montanha nevada, vila de inverno | Guerreiro Glacial | 140 mil | x1,3 |
@@ -501,8 +505,10 @@ calma. Todos os jogadores veem a mesma onda no mesmo lugar, e o barco acompanha 
 
 - **Orcas:** três viajam juntas, respiram em arcos com a barbatana de fora e cada uma salta a cada 36 segundos.
 - **Arraias-manta:** duas voam entre 23 e 39 studs de fundura e dão uma cambalhota a cada 28 segundos.
-- **Tubarão-branco:** é o mesmo inimigo, com outra aparência. Sete dos 14 pontos de ronda usam este modelo e sete usam o antigo (`SeaLifeConfig.Shark.Skins`).
-- Peixes, tartaruga, polvo, orcas, arraias e baleia são mansos. Cada jogador vê os seus, em volta da câmera.
+- **Tubarão-branco:** é o mesmo inimigo, com outra aparência. Os 14 pontos de ronda se dividem entre o branco, o **martelo** e o antigo (`SeaLifeConfig.Shark.Skins`).
+- **Golfinhos:** quatro nadam juntos e saltam em arco, um depois do outro, a cada 7,5 segundos.
+- **Cavalos-marinhos:** ficam em pé perto da areia, com o rabo enrolando e a nadadeira das costas tremendo.
+- Peixes, tartaruga, polvo, orcas, golfinhos, arraias e baleia são mansos. Cada jogador vê os seus, em volta da câmera.
 - Cada animal é uma malha pintada: de 5 a 8 mil triângulos nos peixes e de 20 a 41 mil nos grandes. Os três facetados são leves: 2,8 mil na orca, 2,5 mil na arraia e 5,8 mil no tubarão-branco.
 - O tubarão tem mandíbula própria, com dentes e língua: fica entreaberta e abre toda na mordida.
 - **Tubarão** (3.000 de vida): ronda 14 pontos de água funda. Quando percebe alguém nadando, para, abre a boca e mostra uma **faixa vermelha** na água por 1 segundo; depois dispara em linha reta. Quem sai da faixa escapa. Se você está num barco, ele ronda por uns segundos e dá uma cabeçada no casco, também com aviso (dano pequeno e empurrão). Se for levado para longe, volta ao território sem atacar e recupera a vida. Ajustes em `SeaLifeConfig.Shark` (`Strike` e `Ram`).
@@ -590,6 +596,39 @@ copas antigas continuam no lugar.
 
 A vila inicial ganhou uma praça com fonte no centro, caminho de pedras com musgo, barris, caixotes, lanternas quentes, pétalas
 no vento e cores mais naturais.
+
+### 1.9.4 Bosque Selvagem e as feras
+
+| Lobos | Tigres | Boss Urso Ancião |
+|---|---|---|
+| ![](preview/bq_lobos.png) | ![](preview/bq_tigres.png) | ![](preview/bq_boss_pancada.png) |
+
+- Ilha de floresta com toca do urso, acampamento de caçadores, lago, casas na árvore e trilhas.
+- Inimigos: Lobo Selvagem, Caçador, Tigre Listrado, Urso-pardo e o boss Urso Ancião, que se levanta e bate com as patas.
+- As feras usam o mesmo combate dos outros inimigos: bloqueio, esquiva e defesa perfeita funcionam contra elas.
+- Raposas, esquilos e corujas são mansos. A pessoa das missões da ilha se chama Jaci.
+- Vida e prêmios: `GameConfig.Enemies`. Tamanho e alcance: `BeastConfig`. Passo e golpes: `LandPose` e `BirdPose`.
+
+### 1.9.5 Montarias
+
+Aperte **H** (ou **Menu > Montarias**). Montado, **H** desce.
+
+| Montaria | Onde | Preço | Como anda |
+|---|---|---|---|
+| Baleia-jubarte | mar | grátis | leva dois; **E** salta |
+| Urso-pardo | terra | 15.000 Ienes | 1,9 vez a velocidade a pé |
+| Lobo de Guerra | terra | 60.000 Ienes | 2,6 vezes |
+| Dragão Azul | céu e terra | 250.000 Ienes | pule para decolar; a câmera guia; **Espaço** sobe, **Ctrl** desce, **Shift** acelera |
+
+| Baleia | Urso | Lobo | Dragão |
+|---|---|---|---|
+| ![](preview/mt1_baleia.png) | ![](preview/bq_montar_urso1.png) | ![](preview/bq_montar_lobo1.png) | ![](preview/bq_montar_dragao1.png) |
+
+- A compra fica salva no perfil. O servidor confere preço, posse, recarga, altura e limite do mapa.
+- Atacar no chão desmonta. Voando não dá para atacar: pouse primeiro.
+- Montaria de terra não nada: na água funda ela some e avisa para chamar a baleia.
+- Preço, velocidade, tamanho e altura do assento ficam em `MountConfig`. Regras: `Montaria` e `MountService`.
+- Malhas das feras: `tools/fauna/feras.py`; golfinho, martelo e cavalo-marinho: `tools/fauna/marinhos.py`.
 
 ### 1.10 Clima
 
@@ -923,6 +962,7 @@ Ferramentas em [`tools/`](tools):
 - `python3 tools/run_sim.py <luau> tools/sim_fauna.luau`: tubarões, Kraken (subir, golpes, desviar, dormir, morrer) e chamar barco, com pedidos inválidos.
 - `python3 tools/run_sim.py <luau> tools/sim_fauna_tela.luau`: o que o cliente desenha: Kraken, animais e menu Barcos.
 - `python3 tools/run_sim.py <luau> tools/sim_vento.luau`: velas com física, nuvens de cada tempo e o tombo da baleia.
+- `python3 tools/run_sim.py <luau> tools/sim_montarias.luau`: comprar, salvar, montar, descer, combate, limites, voo do dragão e desenho das feras.
 - `python3 tools/run_sim.py <luau> tools/sim_missoes.luau`: NPCs em todas as ilhas, aceitar, contar, pagar, pedidos inválidos e a tela.
 - `tools/fauna/kraken.py`, `bichos.py`, `facetados.py`, `corais.py`, `maos.py` e `colosso.py`: esculpem os animais, os corais, as mãos e o colosso no Blender e escrevem `Modules/SeaMeshes`.
 - `CENA=cidade`, `mar`, `ondas`, `tempestade`, `bandido` ou `fauna` antes do comando abaixo exporta só aquela cena.

@@ -327,7 +327,7 @@ do
 			looks[skin] = (looks[skin] or 0) + 1
 		end
 	end
-	check((looks.TubaraoBranco or 0) >= 6 and (looks.Tubarao or 0) >= 6, "metade dos tubarões usa o modelo novo, metade o antigo", string.format("%d e %d", looks.TubaraoBranco or 0, looks.Tubarao or 0))
+	check((looks.TubaraoBranco or 0) >= 4 and (looks.TubaraoMartelo or 0) >= 4 and (looks.Tubarao or 0) >= 4, "três tipos de tubarão bem divididos", string.format("%d, %d e %d", looks.TubaraoBranco or 0, looks.TubaraoMartelo or 0, looks.Tubarao or 0))
 end
 print(string.format("RESULTADO FAUNA: %d OK, %d FALHAS, %d erros de script", ok, bad, #SIM.errors))
 for _, e in ipairs(SIM.errors) do

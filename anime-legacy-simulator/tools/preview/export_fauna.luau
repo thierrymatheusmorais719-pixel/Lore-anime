@@ -287,6 +287,69 @@ if PART == "montaria" then
 	shot("montaria_sela", 0, 0.03, 0, V(14, 12, -18), V(0, 5, -4))
 	shot("montaria_salto", 22, 0.5, 0.1, V(50, -14, -30), V(0, 0, 0))
 end
+if PART == "novos" then -- golfinhos, cavalos-marinhos e tubarão-martelo
+	look(far, far + V(1, 0, 0))
+	SIM.frames(120, 0.1)
+	-- segue um bicho só: `at` = câmera nas medidas do corpo dele (direita, cima, frente)
+	local function star(kind, piece, ready)
+		for _ = 1, 4000 do
+			for _, home in ipairs(workspace.SeaLife:GetChildren()) do
+				local body = home.Name == kind and home:FindFirstChild(piece)
+				if body and (not ready or ready(body)) then
+					return body
+				end
+			end
+			local c = center(kind)
+			if c then
+				look(V(c.X - 40, WATER + 14, c.Z - 30), c)
+			end
+			SIM.frames(1, 0.05)
+		end
+		return nil
+	end
+	local function follow(name, body, at, options, lift)
+		film(name, 2, options, function()
+			local cf = body.CFrame
+			local flat = CFrame.lookAt(cf.Position, cf.Position + cf.LookVector * V(1, 0, 1))
+			return (flat * CFrame.new(at.X, at.Y, -at.Z)).Position, cf.Position + V(0, lift, 0)
+		end)
+	end
+	local horse = star("CavaloMarinho", "Body")
+	if horse then
+		look(horse.Position + V(8, 2, 8), horse.Position)
+		SIM.frames(90)
+		follow("cavalo", horse, V(12, 2, 13), UNDER, 0)
+	end
+	local dolphin = star("Golfinho", "S3", function(body)
+		return body.Position.Y > WATER + 6.5
+	end)
+	if dolphin then
+		follow("golfinho", dolphin, V(-15, 1.5, 9), OPEN, 0)
+	end
+	local shark = Instance.new("Model")
+	shark.Name = "Tubarao"
+	local root = Instance.new("Part")
+	root.Name = "HumanoidRootPart"
+	root.Transparency = 1
+	root.Parent = shark
+	shark.PrimaryPart = root
+	shark:SetAttribute("EnemyId", "Tubarao")
+	shark:SetAttribute("Alive", true)
+	shark:SetAttribute("Skin", "TubaraoMartelo")
+	shark.Parent = enemies
+	local a = 0
+	local function round()
+		a += 0.0045
+		root.CFrame = CFrame.new(far.X + math.cos(a) * 60, WATER - 16, far.Z + math.sin(a) * 60) * CFrame.Angles(0, -a + math.pi, 0)
+		return root.Position
+	end
+	for _ = 1, 160 do
+		local at = round()
+		look(at + V(20, 5, 20), at)
+		SIM.frames(1)
+	end
+	follow("martelo", star("TubaraoMartelo", "Body"), V(17, -7, 24), UNDER, 0)
+end
 if PART == "bichos" then
 	look(far, far + V(1, 0, 0))
 	SIM.frames(120, 0.1)

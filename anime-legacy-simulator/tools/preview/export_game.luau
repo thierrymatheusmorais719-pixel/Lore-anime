@@ -38,9 +38,10 @@ local pg = SIM.setupClient(lp, VW, VH)
 local function frames(n)
 	SIM.frames(n)
 end
+DM.remote("MountRequest", "RemoteEvent")
 DM.remote("BoatRequest", "RemoteEvent") -- o BoatService não roda nesta prévia
 for _, s in ipairs(GAME.client) do
-	if s.Name == "ClientController" or s.Name == "SceneryLife" or s.Name == "SeaClient" or s.Name == "BoatMenu" or s.Name == "QuestClient" or (HORA and s.Name == "DayClient") then
+	if s.Name == "ClientController" or s.Name == "SceneryLife" or s.Name == "SeaClient" or s.Name == "BoatMenu" or s.Name == "MountMenu" or s.Name == "QuestClient" or (HORA and s.Name == "DayClient") then
 		SIM.runScript(s)
 	end
 end
@@ -720,6 +721,10 @@ pg.MainHUD:FindFirstChild("BoatButton", true).Activated:Fire()
 frames(20)
 snapshot("menu_barcos")
 pg.MainHUD:FindFirstChild("BoatButton", true).Activated:Fire()
+pg.MainHUD:FindFirstChild("MountButton", true).Activated:Fire()
+frames(40)
+snapshot("menu_montarias")
+pg.MainHUD:FindFirstChild("MountButton", true).Activated:Fire()
 do -- barra de chefe com o Kraken (o mar tem a sua prévia; aqui basta um inimigo com os mesmos atributos)
 	local m = Instance.new("Model")
 	local r = Instance.new("Part")

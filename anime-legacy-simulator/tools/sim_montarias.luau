@@ -195,8 +195,12 @@ move(2)
 check(root().Position.Y > ground + 40, "pular e segurar espaço sobe", root().Position.Y - ground)
 check(hum().PlatformStand == true, "o voo comanda o corpo")
 do
-	local l, r = where("WingDL"), where("WingDR")
-	check((l.Position - r.Position).Magnitude > 20, "no ar as asas abrem", (l.Position - r.Position).Magnitude)
+	local widest = 0
+	for _ = 1, 20 do -- uma batida inteira
+		move(0.1)
+		widest = math.max(widest, (where("WingDL").Position - where("WingDR").Position).Magnitude)
+	end
+	check(widest > 20, "no ar as asas abrem", widest)
 end
 SIM.keys[Enum.KeyCode.Space] = nil
 hum().MoveDirection = V(1, 0, 0)

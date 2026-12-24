@@ -1,6 +1,6 @@
 --!strict
 -- SeaLifeClient (LocalScript) — StarterPlayer > StarterPlayerScripts > World > SeaLifeClient
--- Bichos do mar em volta da câmera: cardumes e polvos lá embaixo, tartaruga na superfície, orcas, arraias-manta, baleia que respira e salta, e o
+-- Bichos do mar em volta da câmera: cardumes e polvos lá embaixo, cavalos-marinhos, tartaruga na superfície, golfinhos, orcas, arraias-manta, baleia que respira e salta, e o
 -- desenho dos tubarões (que são inimigos do servidor). Os mansos existem só nesta tela, então não pesam no servidor.
 
 local Players = game:GetService("Players")
@@ -263,6 +263,60 @@ local function moveOrcas(herd: Herd, dt: number, now: number)
 	end
 end
 
+-- golfinhos: nadam depressa logo abaixo da superfície e saltam em arco, um depois do outro
+local HOP, HOP_AIR = 7.5, 1.35 -- segundos entre os saltos de cada um e tempo no ar
+local function moveDolphins(herd: Herd, dt: number, now: number)
+	steer(herd, dt, now, herd.animal.Speed)
+	herd.clock += dt
+	local turn = CFrame.Angles(0, herd.yaw, 0)
+	for i, m in ipairs(herd.members) do
+		local size = m.rig.Size
+		local side = Vector3.new((if i % 2 == 0 then -1 else 1) * (i // 2) * 7, 0, (i - 1) * 6.5 + math.sin(now * 0.4 + m.phase) * 3)
+		local spot = Vector3.new(herd.at.X, WATER, herd.at.Z) + turn:VectorToWorldSpace(side)
+		if (spot - m.at).Magnitude > 90 then
+			m.at = spot
+		end
+		m.at = m.at:Lerp(spot, 1 - math.exp(-dt * 3))
+		m.yaw = turnTo(m.yaw, herd.yaw, dt * 1.2)
+		local c = (herd.clock + 30 - i * 0.55) % HOP
+		local before = (herd.clock - dt + 30 - i * 0.55) % HOP
+		local start = HOP - HOP_AIR - 0.6
+		local k = (c - start) / HOP_AIR
+		local high = if i % 2 == 0 then 34 else 27
+		local y, pitch, roll, effort
+		if k < 0 then -- embaixo da água; no fim pega impulso
+			local rise = ease((k + 0.6) / 0.6)
+			y = -5.5 + 1.2 * math.sin(now * 1.3 + m.phase) * (1 - rise) + 3.7 * rise
+			pitch, roll, effort = 0.75 * rise, 0.18 * math.sin(now * 0.9 + m.phase), 0.55 + 0.6 * rise
+		elseif k < 1 then
+			y = -1.8 + high * k * (1 - k)
+			pitch, roll, effort = 0.8 * math.cos(k * math.pi), 0, 0.35
+		else -- entra de bico e desvira
+			local d = math.clamp((k - 1) * HOP_AIR / 0.6, 0, 1)
+			y = -1.8 - 3.7 * ease(d)
+			pitch, roll, effort = -0.8 * (1 - ease(d)), 0, 0.5
+		end
+		local sea = surfaceAt(m.at.X, m.at.Z, now)
+		SeaPose.swim(m.rig, CFrame.new(m.at.X, sea + y * size, m.at.Z) * CFrame.Angles(0, m.yaw, 0) * CFrame.Angles(pitch, 0, roll), dt, effort)
+		if (before < start + 0.08 and c >= start + 0.08) or (before < start + HOP_AIR and c >= start + HOP_AIR) then
+			SeaSplash.at(Vector3.new(m.at.X, sea, m.at.Z), 2.6 * size, 9)
+		end
+	end
+end
+
+-- cavalos-marinhos: em pé perto da areia, subindo e descendo de leve; param, olham em volta e seguem
+local function moveSeahorses(herd: Herd, dt: number, now: number)
+	herd.clock += dt
+	local walk = math.max(0, math.sin(herd.clock * 0.35))
+	steer(herd, dt, now, herd.animal.Speed * walk)
+	for i, m in ipairs(herd.members) do
+		local spot = Vector3.new(herd.at.X + m.side.X * 0.55, 0, herd.at.Z + m.side.Z * 0.55)
+		m.yaw = turnTo(m.yaw, herd.yaw + 0.9 * math.sin(now * 0.21 + m.phase), dt * 0.7)
+		local y = BED + 4.4 + i * 0.8 + 0.7 * math.sin(now * 0.8 + m.phase)
+		SeaPose.swim(m.rig, CFrame.new(spot.X, y, spot.Z) * CFrame.Angles(0, m.yaw, 0) * CFrame.Angles(-0.1 - 0.12 * walk + 0.05 * math.sin(now * 0.7 + m.phase), 0, 0.05 * math.sin(now * 0.5 + m.phase)), dt, 0.3 + 0.5 * walk)
+	end
+end
+
 -- arraias-manta: voam no meio da água batendo as asas devagar; de vez em quando dão uma cambalhota inteira para trás
 local LOOP, LOOP_TIME, LOOP_RADIUS = 28, 5, 9
 local function moveMantas(herd: Herd, dt: number, now: number)
@@ -338,7 +392,7 @@ local function moveWhale(herd: Herd, dt: number, now: number)
 	end
 end
 
-local MOVES: { [string]: (Herd, number, number) -> () } = { Palhaco = moveShoal, Cirurgiao = moveShoal, Tartaruga = moveTurtle, Polvo = moveOctopus, Baleia = moveWhale, Orca = moveOrcas, ArraiaManta = moveMantas }
+local MOVES: { [string]: (Herd, number, number) -> () } = { Palhaco = moveShoal, Cirurgiao = moveShoal, Tartaruga = moveTurtle, Polvo = moveOctopus, Baleia = moveWhale, Orca = moveOrcas, Golfinho = moveDolphins, CavaloMarinho = moveSeahorses, ArraiaManta = moveMantas }
 
 --------------------------------------------------------------------------------
 -- TUBARÕES: o servidor diz onde estão dez vezes por segundo; aqui o nado fica liso

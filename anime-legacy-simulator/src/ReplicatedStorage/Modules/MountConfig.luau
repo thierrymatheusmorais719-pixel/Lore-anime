@@ -47,7 +47,7 @@ MountConfig.Mounts = {
 	{ Id = "MontariaLobo", Name = "Lobo de Guerra", Where = "Terra", About = "De armadura. O mais rápido no chão.", Kind = "Terra", Price = 60_000, Species = "Lobo",
 		Gear = saddle("SelaLobo", { "GrevaFL", "GrevaFR", "GrevaTL", "GrevaTR" }), Eye = Vector3.new(-15, 10, -20), Focus = Vector3.new(0, 5.2, -1), Size = 0.74, Seat = Vector3.new(0, 7.75, 0.3), Speed = 2.6 },
 	{ Id = "MontariaDragao", Name = "Dragão Azul", Where = "Céu e terra", About = "Pule para decolar. A câmera guia o voo.", Kind = "Ceu", Price = 250_000, Species = "Dragao",
-		Gear = saddle("SelaDragao", { "Cabresto", "Redea" }), Eye = Vector3.new(-24, 15, -31), Focus = Vector3.new(0, 6.6, 0), Size = 1.1, Seat = Vector3.new(0, 7.45, -0.1), Speed = 1.7, Fly = { Speed = 82, Boost = 135 } },
+		Gear = saddle("SelaDragao", { "Cabresto", "Redea" }), Eye = Vector3.new(-27, 16.5, -35), Focus = Vector3.new(0, 6.6, 0), Size = 1.1, Seat = Vector3.new(0, 7.45, -0.1), Speed = 1.7, Fly = { Speed = 82, Boost = 135 } },
 } :: { Mount }
 
 function MountConfig.get(id: any): Mount?

@@ -370,6 +370,38 @@ BOSQUE_CENA = function(collect, terrain, list, mats, mood)
 	ride("MontariaLobo", "montar_lobo", 70, 10, 100, 34, 0, CFrame.identity, { { 14, 14, 1.5, -2.5 } })
 	ride("MontariaDragao", "montar_dragao_chao", 70, 10, 100, 0, 0, CFrame.identity, { { 20, 20, 3, -2 } })
 	ride("MontariaDragao", "montar_dragao", 60, 60, 130, 60, 92, CFrame.Angles(0.14, 0, 0) * CFrame.Angles(0, 0, 0.16), { { 32, 26, 7, 0 }, { -44, 14, 17, 2 } }, 190)
+	-- miniaturas da janela Montarias, com a mesma câmera dela
+	local SeaPose, LandPose = require(M.SeaPose), require(M.LandPose)
+	for _, mount in ipairs(MountConfig.Mounts) do
+		local box = Instance.new("Folder")
+		box.Parent = workspace
+		local rig
+		task.spawn(function() -- montar a malha espera alguns quadros
+			rig = SeaPose.mount(mount, 1, box)
+		end)
+		while not rig do
+			SIM.run(0.2)
+		end
+		for _ = 1, 40 do
+			if mount.Kind == "Mar" then
+				SeaPose.swim(rig, CFrame.identity, 1 / 60, 0.4)
+			elseif mount.Kind == "Ceu" then
+				LandPose.step(rig, CFrame.identity, 1 / 60, 30, { fly = 1, climb = 0.1 })
+			else
+				LandPose.step(rig, CFrame.identity, 1 / 60, 6)
+			end
+			SeaPose.settle()
+		end
+		local focus, up = mount.Focus or Vector3.zero, V(0, 500, 0)
+		for _, d in ipairs(box:GetDescendants()) do
+			if d:IsA("BasePart") then
+				d.CFrame += up
+			end
+		end
+		print(string.format('SCENE mini_%s {"player":{"p":%s,"aura":[255,255,255],"awake":false,"hide":true},"mats":[%s],"terrain":[],"parts":[%s],"boards":[],"fx":[],"cam":{"p":%s,"l":%s,"f":40},"vfx":[],"moods":[%s]}',
+			mount.Species, list(0, 500, 0), table.concat(mats, ","), (collect({ box }, 0)), list(mount.Eye.X, mount.Eye.Y + 500, mount.Eye.Z), list(focus.X, focus.Y + 500, focus.Z), mood("Bosque")))
+		box:Destroy()
+	end
 	for _, e in ipairs(SIM.errors) do
 		print("ERRO: " .. e)
 	end

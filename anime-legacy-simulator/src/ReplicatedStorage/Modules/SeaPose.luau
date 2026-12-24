@@ -191,8 +191,11 @@ type Style = { Beat: Vector2, Wave: Vector2, Delay: number, Head: number, Lag: n
 local STYLE: { [string]: Style } = {
 	Tubarao = { Beat = Vector2.new(0.42, 1.15), Wave = Vector2.new(0.75, 1.5), Delay = 3.1, Head = 0.07, Lag = 0.75, Bank = 0.3 },
 	TubaraoBranco = { Beat = Vector2.new(0.42, 1.15), Wave = Vector2.new(0.75, 1.5), Delay = 3.1, Head = 0.07, Lag = 0.75, Bank = 0.3 },
+	TubaraoMartelo = { Beat = Vector2.new(0.46, 1.2), Wave = Vector2.new(0.8, 1.55), Delay = 3.2, Head = 0.1, Lag = 0.7, Bank = 0.42 },
 	Baleia = { Beat = Vector2.new(0.2, 0.42), Wave = Vector2.new(0.35, 0.85), Delay = 2.4, Head = 0.03, Lag = 1.1, Bank = 0.5, Vertical = true },
 	Orca = { Beat = Vector2.new(0.35, 0.95), Wave = Vector2.new(0.4, 1.05), Delay = 2.3, Head = 0.04, Lag = 0.9, Bank = 0.55, Vertical = true },
+	Golfinho = { Beat = Vector2.new(0.6, 1.9), Wave = Vector2.new(0.45, 1.1), Delay = 2.4, Head = 0.05, Lag = 0.6, Bank = 0.6, Vertical = true },
+	CavaloMarinho = { Beat = Vector2.new(0.2, 0.5), Wave = Vector2.new(0, 0), Delay = 0, Head = 0, Lag = 0.3, Bank = 0.15 },
 	ArraiaManta = { Beat = Vector2.new(0.2, 0.5), Wave = Vector2.new(0.25, 0.5), Delay = 2.2, Head = 0.02, Lag = 0.7, Bank = 0.8 },
 	Palhaco = { Beat = Vector2.new(1.1, 4.4), Wave = Vector2.new(0.45, 1.5), Delay = 2.7, Head = 0.11, Lag = 0.3, Bank = 0.12 },
 	Cirurgiao = { Beat = Vector2.new(0.9, 3.8), Wave = Vector2.new(0.4, 1.35), Delay = 2.4, Head = 0.08, Lag = 0.28, Bank = 0.12 },
@@ -215,6 +218,9 @@ local function bend(rig: Rig, style: Style, link: Link): CFrame
 			local sway = 0.045 + 0.03 * effort
 			return A(sin(clock * 0.9 - u * 1.4) * sway + 0.05 * (1 - rig.Stream), 0, sin(clock * 0.63 - u * 1.7) * sway - clamp(rig.Turn * 0.08, -0.08, 0.08))
 		end
+		if rig.Species == "CavaloMarinho" then -- o rabo enrola e desenrola devagar
+			return A(0.03 + 0.055 * sin(clock * 0.8 + rig.Seed - u * 1.2), 0, 0.02 * sin(clock * 0.6 - u * 2))
+		end
 		-- a onda cresce até a cauda; as primeiras vértebras quase não mexem
 		local swing = (style.Wave.X + (style.Wave.Y - style.Wave.X) * effort) * (0.25 + 1.6 * u * u) / link.count
 		local wave = sin(phase - u * style.Delay) * swing
@@ -226,6 +232,8 @@ local function bend(rig: Rig, style: Style, link: Link): CFrame
 		return A(pitch, yaw + wave, 0)
 	elseif kind == "Jaw" then -- mandíbula: respira devagar e abre toda na mordida
 		return A(-rad(7 + 3 * sin(clock * 1.6) + 34 * rig.Bite), 0, 0)
+	elseif kind == "Dorsal" then -- cavalo-marinho: é a nadadeira das costas, tremendo depressa, que empurra
+		return A(0, 0.3 * sin(clock * 26), 0.06 * sin(clock * 26 - 1))
 	elseif kind == "Neck" or kind == "Head" then -- tartaruga: a cabeça espia os lados e se antecipa na curva
 		local look = sin(clock * 0.37) * 0.16 + sin(clock * 0.83 + 1) * 0.07 + clamp(rig.Turn * 0.3, -0.25, 0.25)
 		return A(0.06 * sin(clock * 0.51) + 0.045 * sin(phase - 0.6) - clamp(rig.Lift * 0.25, -0.2, 0.2), look, 0)
@@ -245,14 +253,14 @@ local function bend(rig: Rig, style: Style, link: Link): CFrame
 				return A(0.42 * speed * wide, -side * (0.12 - 0.3 * speed * wide), side * (0.1 + 0.62 * beat * wide) - rig.Turn * 0.1)
 			end
 			return A(0.05 * cos(phase - link.index * 0.5), -side * 0.05, side * 0.27 * beat * wide)
-		elseif species == "Orca" then -- remos largos: abrem e fecham devagar e viram o leme nas curvas
+		elseif species == "Orca" or species == "Golfinho" then -- remos largos: abrem e fecham devagar e viram o leme nas curvas
 			local beat = stroke(phase * 0.5)
 			return A(0.12 * cos(phase * 0.5) + side * clamp(rig.Turn * 0.2, -0.25, 0.25), -side * (0.12 + 0.1 * beat), side * 0.16 * beat)
 		elseif species == "ArraiaManta" then -- voo: a batida nasce no ombro e corre até a ponta da asa
 			local beat = stroke(phase - (link.index - 1) * 0.62)
 			local wide = 0.55 + 0.6 * effort
 			return A(0.05 * cos(phase - link.index * 0.62) * wide, 0, side * ((0.13 + 0.05 * link.index) * beat * wide - 0.03) - rig.Turn * 0.05)
-		elseif species == "Tubarao" or species == "TubaraoBranco" then -- asas quase firmes: inclinam para virar e para subir
+		elseif species == "Tubarao" or species == "TubaraoBranco" or species == "TubaraoMartelo" then -- asas quase firmes: inclinam para virar e para subir
 			return A(clamp(rig.Lift * 0.35, -0.25, 0.25) + side * clamp(rig.Turn * 0.12, -0.2, 0.2), 0, side * (0.05 * sin(phase * 0.5 + 1) - 0.04) + clamp(rig.Turn * 0.12, -0.16, 0.16))
 		end
 		-- peixinhos remam com as nadadeiras do lado, mais ainda quando estão devagar
