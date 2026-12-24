@@ -26,11 +26,9 @@ if not islands then
 	return
 end
 
--- o SceneryLife precisa ver o mapa inteiro antes de algo ser escondido (sem ele, segue depois de 15 s)
-local limit = os.clock() + 15
-while not islands:GetAttribute("SceneryReady") and os.clock() < limit do
-	task.wait(0.2)
-end
+-- o SceneryLife precisa ver cada ilha inteira antes de algo ser escondido (sem ele, segue depois de 45 s)
+local limit = os.clock() + 45
+local Graphics = require(game:GetService("ReplicatedStorage"):WaitForChild("Modules"):WaitForChild("Graphics"))
 
 type Entry = { inst: Instance, home: Instance }
 type Cell = { x: number, z: number, list: { Entry }, range: number, hidden: boolean }
@@ -115,10 +113,16 @@ local function update(root: Instance, eye: Vector3)
 	local place = places[root]
 	if not place then
 		local deco = root:FindFirstChild("Decoration")
-		if not deco or not ground then
+		if not deco or not ground or (root.Parent == islands and not root:GetAttribute("SceneryReady") and os.clock() < limit) then
 			return
 		end
 		place = { deco = deco, cells = {}, known = {}, scannedAt = -RESCAN, quiet = 0, gone = false }
+		local mine = place :: Place
+		deco.ChildAdded:Connect(function(child: Instance)
+			if not mine.known[child] then
+				mine.quiet = 0 -- chegou peça nova (streaming): procura de novo
+			end
+		end)
 		places[root] = place
 	end
 	if not ground or not ground:IsA("BasePart") then
@@ -142,11 +146,13 @@ local function update(root: Instance, eye: Vector3)
 		place.scannedAt = os.clock()
 		place.quiet = if scan(place) then 0 else place.quiet + 1
 	end
+	local scale = Graphics.Current.Range -- janela Gráficos: no Baixo os enfeites somem mais cedo
 	for _, cell in pairs(place.cells) do
+		local range = cell.range * scale
 		local d = math.sqrt((eye.X - cell.x) ^ 2 + (eye.Z - cell.z) ^ 2)
-		if cell.hidden and d < cell.range then
+		if cell.hidden and d < range then
 			switch(cell, false)
-		elseif not cell.hidden and d > cell.range + SLACK then
+		elseif not cell.hidden and d > range + SLACK then
 			switch(cell, true)
 		end
 	end

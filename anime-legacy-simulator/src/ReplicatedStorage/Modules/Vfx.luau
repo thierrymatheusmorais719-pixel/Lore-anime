@@ -25,6 +25,7 @@ local TEX = {
 }
 
 local folder: Folder
+local Graphics = require(script.Parent:WaitForChild("Graphics"))
 
 type Soil = { color: Color3, material: Enum.Material }
 local cooling: (hot: Color3, color: Color3) -> ColorSequence
@@ -50,8 +51,9 @@ local function seq(...: number): NumberSequence
 end
 
 local function visible(pos: Vector3): boolean
+	local far = math.min(MAX_DISTANCE, Graphics.Current.Far)
 	local cam = workspace.CurrentCamera
-	return cam == nil or (cam.CFrame.Position - pos).Magnitude < MAX_DISTANCE
+	return cam == nil or (cam.CFrame.Position - pos).Magnitude < far
 end
 
 local function solid(shape: Enum.PartType, material: Enum.Material, color: Color3, size: Vector3, cf: CFrame, life: number): Part
@@ -136,6 +138,7 @@ local function light(host: BasePart, color: Color3, range: number, time: number,
 	l.Color = color:Lerp(WHITE, 0.15)
 	l.Range = math.clamp(range * 1.25, 8, 60)
 	l.Brightness = if hold then 9 else 18
+	l.Enabled = Graphics.Current.Lights
 	l.Parent = host
 	if range > 26 then
 		l.Shadows = true
@@ -283,6 +286,7 @@ local function fly()
 end
 function debris(ground: Vector3, radius: number, count: number, force: number, size: number)
 	local floor = soil(ground)
+	count = math.ceil(count * Graphics.Current.Effects)
 	for i = 1, math.min(count, 90 - #chunks) do
 		local a = (i + math.random()) / count * math.pi * 2
 		local out = Vector3.new(math.cos(a), 0, math.sin(a))

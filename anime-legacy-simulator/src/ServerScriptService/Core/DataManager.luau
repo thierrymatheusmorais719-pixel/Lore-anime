@@ -16,6 +16,7 @@ local RunService = game:GetService("RunService")
 local Modules = ReplicatedStorage:WaitForChild("Modules")
 local GameConfig = require(Modules:WaitForChild("GameConfig"))
 local NumberFormat = require(Modules:WaitForChild("NumberFormat"))
+local LevelConfig = require(Modules:WaitForChild("LevelConfig"))
 local QuestConfig = require(Modules:WaitForChild("QuestConfig"))
 
 export type PlayerData = {
@@ -30,6 +31,10 @@ export type PlayerData = {
 	QuestId: string, -- missão ativa ("" = nenhuma)
 	QuestCount: number, -- quantos já derrotou nela
 	QuestsDone: { [string]: boolean }, -- missões completadas pelo menos uma vez
+	Level: number,
+	XP: number,
+	Stats: { [string]: number }, -- pontos gastos em cada atributo (LevelConfig.Stats)
+	Graphics: string, -- qualidade escolhida na janela Gráficos
 }
 
 type Profile = {
@@ -114,6 +119,10 @@ local function defaultData(): PlayerData
 		QuestId = "",
 		QuestCount = 0,
 		QuestsDone = {},
+		Level = 1,
+		XP = 0,
+		Stats = {},
+		Graphics = "Auto",
 	}
 end
 
@@ -156,6 +165,19 @@ local function reconcile(raw: any): PlayerData
 			end
 		end
 	end
+	d.Level = math.clamp(math.floor(safeNumber(raw.Level, 1)), 1, LevelConfig.MaxLevel)
+	d.XP = math.min(math.floor(safeNumber(raw.XP, 0)), LevelConfig.need(d.Level) - 1)
+	if type(raw.Stats) == "table" then
+		local left = LevelConfig.points(d.Level) -- nunca mais pontos do que o nível dá
+		for _, stat in ipairs(LevelConfig.Stats) do
+			local amount = math.min(math.floor(safeNumber(raw.Stats[stat.Id], 0)), LevelConfig.MaxPerStat, left)
+			d.Stats[stat.Id] = amount
+			left -= amount
+		end
+	end
+	if raw.Graphics == "Baixo" or raw.Graphics == "Medio" or raw.Graphics == "Alto" then
+		d.Graphics = raw.Graphics
+	end
 	if type(raw.UnlockedIslands) == "table" then
 		for _, id in ipairs(raw.UnlockedIslands) do
 			if type(id) == "string" and GameConfig.getIsland(id) and not table.find(d.UnlockedIslands, id) then
@@ -194,6 +216,17 @@ local function sync(player: Player)
 	end
 	table.sort(owned)
 	player:SetAttribute("OwnedPowers", table.concat(owned, ","))
+	player:SetAttribute("Level", d.Level)
+	player:SetAttribute("XP", d.XP)
+	player:SetAttribute("Graphics", d.Graphics)
+	local spent = 0
+	for _, stat in ipairs(LevelConfig.Stats) do
+		local amount = d.Stats[stat.Id] or 0
+		spent += amount
+		player:SetAttribute("Stat" .. stat.Id, amount)
+	end
+	player:SetAttribute("StatPoints", LevelConfig.points(d.Level) - spent)
+	player:SetAttribute("StaminaMax", GameConfig.Stamina.Max + (d.Stats.Folego or 0) * (LevelConfig.stat("Folego") :: LevelConfig.Stat).Per)
 	player:SetAttribute("QuestCount", d.QuestCount)
 	player:SetAttribute("QuestId", d.QuestId)
 	local finished = {}
@@ -361,6 +394,70 @@ function DataManager.addKill(player: Player, enemyId: string)
 		for _, fn in ipairs(killCallbacks) do
 			task.spawn(fn, player, enemyId)
 		end
+	end
+end
+
+local levelCallbacks: { (Player, number) -> () } = {}
+function DataManager.onLevelUp(fn: (Player, number) -> ())
+	table.insert(levelCallbacks, fn)
+end
+
+function DataManager.addXp(player: Player, amount: number)
+	local d = DataManager.get(player)
+	if not d or amount ~= amount or amount <= 0 or d.Level >= LevelConfig.MaxLevel then
+		return
+	end
+	d.XP += math.floor(amount)
+	local before = d.Level
+	while d.Level < LevelConfig.MaxLevel and d.XP >= LevelConfig.need(d.Level) do
+		d.XP -= LevelConfig.need(d.Level)
+		d.Level += 1
+	end
+	if d.Level >= LevelConfig.MaxLevel then
+		d.XP = 0
+	end
+	changed(player)
+	if d.Level > before then
+		for _, fn in ipairs(levelCallbacks) do
+			task.spawn(fn, player, d.Level)
+		end
+	end
+end
+
+-- gasta pontos num atributo; devolve false se não houver pontos ou se o atributo estiver cheio
+function DataManager.assignStat(player: Player, statId: string, amount: number): boolean
+	local d = DataManager.get(player)
+	if not d or not LevelConfig.stat(statId) or amount < 1 then
+		return false
+	end
+	local spent = 0
+	for _, n in pairs(d.Stats) do
+		spent += n
+	end
+	local now = d.Stats[statId] or 0
+	if spent + amount > LevelConfig.points(d.Level) or now + amount > LevelConfig.MaxPerStat then
+		return false
+	end
+	d.Stats[statId] = now + amount
+	changed(player)
+	return true
+end
+
+-- multiplicador de dano do nível e do atributo: physical = socos (Força); o resto é poder (Espírito)
+function DataManager.statDamage(player: Player, physical: boolean): number
+	local d = DataManager.get(player)
+	if not d then
+		return 1
+	end
+	local stat = LevelConfig.stat(if physical then "Forca" else "Espirito") :: LevelConfig.Stat
+	return (1 + (d.Level - 1) * LevelConfig.DamagePerLevel) * (1 + (d.Stats[stat.Id] or 0) * stat.Per)
+end
+
+function DataManager.setGraphics(player: Player, level: string)
+	local d = DataManager.get(player)
+	if d and d.Graphics ~= level then
+		d.Graphics = level
+		changed(player)
 	end
 end
 

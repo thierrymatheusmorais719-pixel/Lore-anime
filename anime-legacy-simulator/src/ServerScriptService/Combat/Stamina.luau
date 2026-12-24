@@ -18,6 +18,12 @@ local SprintRequest = DataManager.remote("SprintRequest", "RemoteEvent") :: Remo
 type Lungs = { value: number, wants: boolean, restAt: number, humanoid: Humanoid?, asked: number }
 local lungs: { [Player]: Lungs } = {}
 
+-- o atributo Fôlego aumenta o máximo
+local function top(player: Player): number
+	local v = player:GetAttribute("StaminaMax")
+	return if type(v) == "number" then v else Config.Max
+end
+
 local function of(player: Player): Lungs
 	local l = lungs[player]
 	if not l then
@@ -99,7 +105,7 @@ task.spawn(function()
 			else
 				walk(player, l)
 				if now >= l.restAt then
-					l.value = math.min(Config.Max, l.value + Config.Regen * dt)
+					l.value = math.min(top(player), l.value + Config.Regen * dt)
 				end
 			end
 			publish(player, l)

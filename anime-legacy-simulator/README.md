@@ -259,7 +259,7 @@ Também é o servidor que cria o `leaderstats` (Ki, Ienes, Rebirths), com os nú
 2. **Game Settings > Security > Enable Studio Access to API Services**: liga o DataStore no Play do Studio.
 3. **Lighting > Technology = Future** (ou ShadowMap). Essa propriedade **não pode ser mudada por script**, então o
    `LightingSetup` não consegue fazer isso. Com `Future`, as lanternas, braseiros e cristais iluminam o chão.
-4. Em **Workspace**, deixe `StreamingEnabled` desligado nesta base. Os inimigos e portais precisam existir no cliente
+4. **StreamingEnabled ligado** (o `.rbxl` já vem assim): `StreamingMinRadius = 768`, `StreamingTargetRadius = 3072`, `StreamOutBehavior = LowMemory`. Inimigos, bosses e NPCs são `Persistent`, então existem sempre no cliente.
    para a mira e o Auto-Farm. Com streaming ligado, as partes longe do jogador não chegam ao cliente.
 
 ### 1.5 Skins dos inimigos (R15 do Roblox)
@@ -807,6 +807,12 @@ Imagens da HUD, geradas pela prévia:
 - **Z** rápida, **X** movimento, **C** área, **V** suprema, **F** utilitária. E e R continuam valendo como Z e V.
 - Quatro poderes novos completos: Imperador das Chamas (Épico 4%), Zero Absoluto (Épico 4%), Senhor do Trovão (Lendário 2%) e Besta Interior (Mítico 0,9%). Os antigos ganharam as teclas que faltavam.
 - Para criar um poder: copie um bloco de `PowerConfig.Powers`, troque os números e tire a chance dele de outro poder em `GameConfig.Powers` (a soma precisa dar 100).
+
+### 4.5 Nível, atributos e gráficos (LevelConfig, LevelService, LevelClient, Graphics)
+
+- Derrotar inimigos e completar missões dá XP. Cada nível: +1% de dano e 3 pontos para Força, Espírito, Vitalidade ou Fôlego (tecla **K** ou a plaquinha "Nv"). O Rebirth não zera o nível.
+- **Menu > Gráficos**: Automático (mede os quadros por segundo e ajusta), Baixo, Médio e Alto. A escolha fica salva.
+- Os números de dano são reaproveitados (`DamageNumbers`, object pooling).
 
 ## Testes fora do Studio
 

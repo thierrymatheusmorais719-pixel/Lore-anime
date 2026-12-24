@@ -10,6 +10,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Modules = ReplicatedStorage:WaitForChild("Modules")
 local GameConfig = require(Modules:WaitForChild("GameConfig"))
 local QuestConfig = require(Modules:WaitForChild("QuestConfig"))
+local LevelConfig = require(Modules:WaitForChild("LevelConfig"))
 local SeaConfig = require(Modules:WaitForChild("SeaConfig"))
 local SeaTerrain = require(Modules:WaitForChild("SeaTerrain"))
 local DataManager = require(ServerScriptService:WaitForChild("Core"):WaitForChild("DataManager"))
@@ -121,6 +122,7 @@ local function settle(npc: QuestConfig.Npc)
 	prompt.RequiresLineOfSight = false
 	prompt.Parent = root
 	tag(root, npc)
+	model.ModelStreamingMode = Enum.ModelStreamingMode.Persistent -- a seta da missão precisa achar o personagem de longe
 	model.Parent = folder
 	EnemySkin.idle(model, npc.Skin)
 end
@@ -200,5 +202,7 @@ DataManager.onKill(function(player: Player, enemyId: string)
 	DataManager.finishQuest(player, quest.Id)
 	DataManager.addYen(player, yen * rebirth)
 	DataManager.addKi(player, ki * rebirth)
+	local foe = GameConfig.getEnemy(quest.Enemy)
+	DataManager.addXp(player, if foe then LevelConfig.reward(foe) * quest.Count else 100)
 	DataManager.notify(player, string.format("Missão completa: %s!  +%s Ienes  ·  +%s Ki", quest.Name, DataManager.format(yen * rebirth), DataManager.format(ki * rebirth)), GOLD)
 end)

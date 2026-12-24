@@ -104,6 +104,9 @@ function SIM.script(parent, className, name, fn)
 	return s
 end
 function SIM.runScript(s)
+	if s.Name == "LevelService" and SIM.tough ~= false then
+		return -- ele põe a vida certa do nível; o jogador resistente dos outros testes precisa da vida enorme (ver sim_niveis)
+	end
 	SIM.task.spawn(rawget(s, "_scriptFn"), s)
 end
 

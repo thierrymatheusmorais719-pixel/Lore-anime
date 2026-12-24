@@ -3,7 +3,7 @@
   "tree": {
     "$className": "DataModel",
     "Workspace": {
-      "$properties": { "StreamingEnabled": false },
+      "$properties": { "StreamingEnabled": true, "StreamingMinRadius": 768, "StreamingTargetRadius": 3072, "StreamOutBehavior": "LowMemory", "ModelStreamingBehavior": "Default" },
       "Islands": { "$path": "tools/place/Islands.model.json" },
       "Maps": { "$path": "tools/place/Maps.model.json" },
       "Enemies": { "$className": "Folder" }
@@ -24,6 +24,8 @@
         "SetAutoTrain": { "$className": "RemoteEvent" },
         "SkillRequest": { "$className": "RemoteEvent" },
         "TeleportRequest": { "$className": "RemoteEvent" },
+        "AssignStat": { "$className": "RemoteEvent" },
+        "SetGraphics": { "$className": "RemoteEvent" },
         "DashRequest": { "$className": "RemoteEvent" },
         "AirJumpRequest": { "$className": "RemoteEvent" },
         "BlockRequest": { "$className": "RemoteEvent" },

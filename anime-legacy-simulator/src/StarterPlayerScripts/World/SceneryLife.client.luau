@@ -16,12 +16,6 @@ if not islands then
 	return
 end
 
--- espera o mapa terminar de chegar (a quantidade de peças para de crescer)
-local seen = -1
-while #islands:GetDescendants() ~= seen do
-	seen = #islands:GetDescendants()
-	task.wait(1)
-end
 
 local V, CF = Vector3.new, CFrame.new
 local rgb = Color3.fromRGB
@@ -121,7 +115,7 @@ end
 
 local FLAGS: { [string]: boolean } = { Banner = true, BannerTrim = true, BannerCrest = true }
 local groups: { Group } = {}
-for _, island in ipairs(islands:GetChildren()) do
+local function collect(island: Instance)
 	local deco = island:FindFirstChild("Decoration")
 	local ground = island:FindFirstChild("Ground")
 	if deco and ground and ground:IsA("BasePart") then
@@ -165,7 +159,25 @@ for _, island in ipairs(islands:GetChildren()) do
 	end
 end
 
-islands:SetAttribute("SceneryReady", true) -- agora o SceneryLod já pode esconder peças
+-- cada ilha espera as peças dela chegarem (o servidor diz quantas são, em "Pieces"); depois de 40 s segue com o que houver
+for _, island in ipairs(islands:GetChildren()) do
+	task.spawn(function()
+		local limit = os.clock() + 40
+		local deco = island:WaitForChild("Decoration", 40)
+		local want = island:GetAttribute("Pieces")
+		local seen = -1
+		while deco and os.clock() < limit do
+			local now = #deco:GetDescendants()
+			if now == seen and (type(want) ~= "number" or now >= want) then
+				break
+			end
+			seen = now
+			task.wait(1)
+		end
+		collect(island)
+		island:SetAttribute("SceneryReady", true) -- agora o SceneryLod já pode esconder peças desta ilha
+	end)
+end
 
 --------------------------------------------------------------------------------
 -- BORBOLETAS E PÁSSAROS (criados aqui, seguem a ilha em que você está)

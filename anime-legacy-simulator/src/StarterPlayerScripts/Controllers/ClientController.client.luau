@@ -191,7 +191,7 @@ local kiLabel = (find("KiLabel") or statRow(stats, "KiLabel", "⚡", C.ki, 1)) :
 local yenLabel = (find("YenLabel") or statRow(stats, "YenLabel", "¥", C.yen, 2)) :: TextLabel
 
 -- botão Menu e a janela dele: tudo o que não é usado a todo momento fica aqui dentro
-local MENU_W, MENU_H = 442, 382
+local MENU_W, MENU_H = 442, 458
 local menuButton = find("MenuButton") :: TextButton?
 if not menuButton then
 	local b = button("MenuButton", "Menu", C.blue, UDim2.fromOffset(112, 42), gui)
@@ -252,7 +252,7 @@ else
 end
 
 -- Treinar fica sozinho embaixo, no centro; os outros botões ficam na janela do Menu
-local menuGrid = menuSlot("ButtonsFrame", 24, 160, 394, 204)
+local menuGrid = menuSlot("ButtonsFrame", 24, 160, 394, 280)
 local menuLayout = Instance.new("UIGridLayout")
 menuLayout.CellSize = UDim2.fromOffset(124, 50)
 menuLayout.CellPadding = UDim2.fromOffset(11, 26)
@@ -281,7 +281,9 @@ local autoFarmButton = ensureButton("AutoFarmButton", "Auto-Farm", C.gray, 5, "�
 local mapButton = ensureButton("MapButton", "Mapa", C.blue, 6, "🧭")
 local boatButton = ensureButton("BoatButton", "Barcos", C.blue, 7, "⛵")
 local pvpButton = ensureButton("PvpButton", "PvP: Não", C.gray, 8, "🗡️")
-local adminButton = ensureButton("AdminButton", "ADM", C.red, 9, "🛡️") -- só aparece para administradores
+local statsButton = ensureButton("StatsButton", "Atributos", C.orange, 9, "💪")
+local graphicsButton = ensureButton("GraphicsButton", "Gráficos", C.blue, 10, "✨")
+local adminButton = ensureButton("AdminButton", "ADM", C.red, 11, "🛡️") -- só aparece para administradores
 adminButton.Visible = false
 
 -- os botões de luta ficam juntos num canto; no celular o grupo vai para o lado do botão de pular
@@ -592,26 +594,8 @@ local fxFolder = Instance.new("Folder")
 fxFolder.Name = "LocalFx"
 fxFolder.Parent = workspace
 
-local function anchorPart(pos: Vector3, life: number): Part
-	local p = Instance.new("Part")
-	p.Anchored = true
-	p.CanCollide = false
-	p.CanQuery = false
-	p.CanTouch = false
-	p.Transparency = 1
-	p.Size = Vector3.new(0.2, 0.2, 0.2)
-	p.CFrame = CFrame.new(pos)
-	p.Parent = fxFolder
-	Debris:AddItem(p, life)
-	return p
-end
-
--- kind: "hit" | "skill" | "ult" (ou true/false da versão antiga); crit: golpe crítico sorteado pelo servidor
-local DMG_STYLE = {
-	hit = { prefix = "", color = Color3.fromRGB(255, 255, 255), w = 110, h = 40 },
-	skill = { prefix = "✦ ", color = Color3.fromRGB(255, 220, 80), w = 170, h = 60 },
-	ult = { prefix = "☄ ", color = Color3.fromRGB(120, 240, 255), w = 230, h = 78 },
-}
+local DamageNumbers = require(Modules:WaitForChild("DamageNumbers"))
+DamageNumbers.start(fxFolder)
 DamageIndicator.OnClientEvent:Connect(function(pos: any, amount: any, kind: any, crit: any)
 	if typeof(pos) ~= "Vector3" or type(amount) ~= "number" then
 		return
@@ -619,38 +603,16 @@ DamageIndicator.OnClientEvent:Connect(function(pos: any, amount: any, kind: any,
 	if kind == true then
 		kind = "skill"
 	end
-	local style = DMG_STYLE[kind :: any] or DMG_STYLE.hit
 	local isCrit = crit == true
-	local big = style ~= DMG_STYLE.hit or isCrit
 	if kind == "skill" or kind == "ult" then -- faísca do acerto em cada inimigo atingido
 		local mine = GameConfig.getPower(player:GetAttribute("EquippedPower") :: any)
 		Vfx.impact(pos, mine and mine.AuraColor or Color3.new(1, 1, 1), kind == "ult")
 	end
-	local anchor = anchorPart(pos + Vector3.new((math.random() - 0.5) * 3, math.random() * 1.5, (math.random() - 0.5) * 3), 1.2)
-	local bb = Instance.new("BillboardGui")
-	bb.Size = UDim2.fromOffset(style.w * (isCrit and 1.25 or 1), style.h * (isCrit and 1.35 or 1))
-	bb.AlwaysOnTop = true
-	bb.Adornee = anchor
-	bb.Parent = anchor
-	local t = label({ Size = UDim2.fromScale(1, isCrit and 0.72 or 1), Position = UDim2.fromScale(0, isCrit and 0.28 or 0),
-		Text = style.prefix .. NumberFormat.short(amount) .. (isCrit and "!" or ""),
-		TextColor3 = isCrit and Color3.fromRGB(255, 70, 50) or style.color, Parent = bb })
+	DamageNumbers.show(pos, amount, if type(kind) == "string" then kind else "hit", isCrit)
 	if isCrit then
-		local tag = label({ Size = UDim2.fromScale(1, 0.32), Text = "CRÍTICO", TextColor3 = Color3.fromRGB(255, 220, 80), Parent = bb })
-		task.delay(0.55, function()
-			tween(tag, 0.4, { TextTransparency = 1, TextStrokeTransparency = 1 })
-		end)
 		playSound("Crit", 0.5)
 		shake(0.45, 0.1)
 	end
-	local sc = Instance.new("UIScale")
-	sc.Scale = big and 1.9 or 1.4
-	sc.Parent = t
-	tween(sc, 0.25, { Scale = 1 }, Enum.EasingStyle.Back)
-	tween(bb, 0.9, { StudsOffset = Vector3.new(0, 3, 0) })
-	task.delay(0.55, function()
-		tween(t, 0.4, { TextTransparency = 1, TextStrokeTransparency = 1 })
-	end)
 end)
 
 --------------------------------------------------------------------------------
@@ -1775,7 +1737,7 @@ HudWindows.register("Ilhas", function(open: boolean)
 	end
 end)
 local closeIslands = islandsPanel:FindFirstChild("Close") :: TextButton?
-for b, name in pairs({ [menuButton :: TextButton] = "Menu", [menuClose] = "Menu", [islandsButton] = "Ilhas", [mapButton] = "Mapa", [boatButton] = "Barcos", [adminButton] = "ADM" }) do
+for b, name in pairs({ [menuButton :: TextButton] = "Menu", [menuClose] = "Menu", [islandsButton] = "Ilhas", [mapButton] = "Mapa", [boatButton] = "Barcos", [statsButton] = "Atributos", [graphicsButton] = "Gráficos", [adminButton] = "ADM" }) do
 	b.Activated:Connect(function()
 		HudWindows.toggle(name)
 	end)

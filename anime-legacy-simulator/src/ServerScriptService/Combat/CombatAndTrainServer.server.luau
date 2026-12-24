@@ -114,13 +114,14 @@ local function currentIsland(player: Player): string
 	return type(id) == "string" and id or GameConfig.Islands[1].Id
 end
 
-local function hitDamage(player: Player): number
+-- `physical` = soco (Força); sem ele, poder (Espírito)
+local function hitDamage(player: Player, physical: boolean?): number
 	local data = DataManager.get(player)
 	if not data then
 		return 0
 	end
 	local powerMult, rebirthMult = DataManager.multipliers(player)
-	local dmg = (Combat.BaseDamage + data.Ki * Combat.KiToDamage) * powerMult * rebirthMult
+	local dmg = (Combat.BaseDamage + data.Ki * Combat.KiToDamage) * powerMult * rebirthMult * DataManager.statDamage(player, physical == true)
 	return math.clamp(math.floor(dmg), 1, Combat.MaxDamagePerHit)
 end
 
@@ -293,6 +294,7 @@ local function spawnEnemy(spawnPart: BasePart, config: GameConfig.Enemy)
 	if not sea then
 		model:PivotTo(spawnPart.CFrame * CFrame.new(0, 3 * config.Scale, 0))
 	end
+	model.ModelStreamingMode = Enum.ModelStreamingMode.Persistent -- com StreamingEnabled, inimigo e boss existem sempre na tela de todos
 	model.Parent = enemiesFolder
 	if not sea then
 		EnemySkin.animate(model, config)
@@ -777,7 +779,7 @@ local function tryAttack(player: Player, target: EnemyState?): boolean
 	end
 	PowerEffect:FireAllClients(player, "", "Hit", if state then state.root.Position else root.Position + direction * 6, step, state ~= nil)
 	local function amount(): number
-		return hitDamage(player) * momentMultiplier(player) * move.Damage
+		return hitDamage(player, true) * momentMultiplier(player) * move.Damage
 	end
 	if move.Radius > 0 then -- final: explosão na frente de quem bate
 		task.delay(move.Delay, function()

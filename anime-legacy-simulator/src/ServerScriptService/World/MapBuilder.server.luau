@@ -698,5 +698,10 @@ for index, island in ipairs(GameConfig.Islands) do
 	model.Parent = islandsFolder
 end
 
+-- quantas peças cada ilha tem: com StreamingEnabled a tela espera chegar tudo antes de animar o cenário (SceneryLife)
+for _, model in ipairs(islandsFolder:GetChildren()) do
+	local deco = model:FindFirstChild("Decoration")
+	model:SetAttribute("Pieces", if deco then #deco:GetDescendants() else 0)
+end
 islandsFolder.Parent = workspace
 print("[MapBuilder] Mapa inicial criado (" .. #GameConfig.Islands .. " ilhas)")

@@ -151,9 +151,11 @@ function StatusBars.mount(gui: Instance): Hud
 		local hp, top = if hum then hum.Health else 0, if hum then math.max(1, hum.MaxHealth) else 100
 		local stamina = player:GetAttribute("Stamina")
 		local air = if type(stamina) == "number" then stamina else GameConfig.Stamina.Max
-		life.goal, breath.goal = math.clamp(hp / top, 0, 1), math.clamp(air / GameConfig.Stamina.Max, 0, 1)
+		local lungs = player:GetAttribute("StaminaMax")
+		local full = if type(lungs) == "number" then lungs else GameConfig.Stamina.Max
+		life.goal, breath.goal = math.clamp(hp / top, 0, 1), math.clamp(air / full, 0, 1)
 		life.value.Text = string.format("%d/%d", math.ceil(hp), top)
-		breath.value.Text = string.format("%d/%d", air, GameConfig.Stamina.Max)
+		breath.value.Text = string.format("%d/%d", air, full)
 		for _, b in ipairs({ life, breath }) do
 			b.shown += (b.goal - b.shown) * math.min(1, dt * 14)
 			b.late = if b.late > b.shown then math.max(b.shown, b.late - dt * 0.4) else b.shown
