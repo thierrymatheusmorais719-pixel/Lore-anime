@@ -14,6 +14,7 @@ local MoveConfig = require(Modules:WaitForChild("MoveConfig"))
 local GameConfig = require(Modules:WaitForChild("GameConfig"))
 local CameraCine = require(Modules:WaitForChild("CameraCine"))
 local CameraFov = require(Modules:WaitForChild("CameraFov"))
+local Colosso = require(Modules:WaitForChild("Colosso"))
 local HeroPose = require(Modules:WaitForChild("HeroPose"))
 local PowerConfig = require(Modules:WaitForChild("PowerConfig"))
 local HeroMoves = require(Modules:WaitForChild("HeroMoves"))
@@ -162,6 +163,12 @@ end
 -- a pose da guarda aparece para todos: quem manda é o atributo "Blocking" do servidor
 local function watchGuard(who: Player)
 	who:GetAttributeChangedSignal("Blocking"):Connect(function()
+		if Colosso.active(who) then
+			if who == player and who:GetAttribute("Blocking") ~= true then
+				wantBlock = false
+			end
+			return -- flutuando no peito do gigante: quem ergue a guarda é ele (Colosso)
+		end
 		local model = who.Character
 		if not model then
 			return
@@ -350,7 +357,9 @@ PowerEffect.OnClientEvent:Connect(function(who: any, _power: any, kind: any, pos
 		end, 0.5, true)
 	elseif kind == "Parry" then
 		Fx.parry(pos)
-		if model then
+		if Colosso.active(who) then
+			Colosso.struck(who, 1.2) -- dentro do gigante, quem apara o golpe é ele
+		elseif model then
 			HeroMoves.play(model, function(t)
 				return MovePose.parry(t / 0.45)
 			end, 0.45, true)
@@ -362,7 +371,9 @@ PowerEffect.OnClientEvent:Connect(function(who: any, _power: any, kind: any, pos
 		end
 	elseif kind == "BlockHit" then
 		Fx.blockHit(pos)
-		if model then
+		if Colosso.active(who) then
+			Colosso.struck(who, 0.7)
+		elseif model then
 			shaken[model] = os.clock()
 		end
 		if mine then
@@ -370,7 +381,9 @@ PowerEffect.OnClientEvent:Connect(function(who: any, _power: any, kind: any, pos
 		end
 	elseif kind == "GuardBreak" then
 		Fx.guardBreak(pos)
-		if model then
+		if Colosso.active(who) then
+			Colosso.struck(who, 1.8)
+		elseif model then
 			HeroMoves.play(model, function(t)
 				return MovePose.broken(t, Block.BreakStun)
 			end, Block.BreakStun, true)

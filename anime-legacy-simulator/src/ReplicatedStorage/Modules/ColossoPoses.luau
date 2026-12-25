@@ -34,6 +34,9 @@ ColossoPoses.Walk = both({ Torso = V(-7, 0, 0), Head = V(6, 0, 0), RUpper = V(-1
 -- CORRENDO: tronco baixo e as duas espadas esticadas para trás
 ColossoPoses.Run = both({ Torso = V(-27, 0, 0), Head = V(23, 0, 0), RUpper = V(-46, 0, 26), RFore = V(20, 0, 0), RSword = V(-134, 0, 8), RWing = V(0, -38, -6), RFoot = Vector3.zero, Hips = Vector3.zero })
 
+-- DEFESA (o dono segura o bloqueio): joelhos dobrados, espadas cruzadas na frente do peito e as asas fechadas como um escudo
+ColossoPoses.Guard = both({ Torso = V(-12, 0, 0), Head = V(8, 0, 0), Hips = V(0, -0.75, 0.25), RUpper = V(62, 30, 14), RFore = V(74, 0, 0), RSword = V(-40, 42, 0), RWing = V(0, 76, -6), RFoot = V(0.3, 0, 0.15) })
+
 -- SEQUÊNCIA DE CORTES (clique): 1 direita na diagonal, 2 esquerda na volta, 3 as duas cruzando
 ColossoPoses.Combo = {
 	{ Hit = 0.55, Keys = {

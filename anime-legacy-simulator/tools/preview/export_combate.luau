@@ -443,6 +443,15 @@ if REAL then -- expansão de domínio com o ClientController real: sinal de mão
 			SIM.frames(120)
 			export("gue_colosso", V(-34, 16, -78), V(0, 30, 0), 56)
 			export("gue_costas", V(30, 40, 84), V(0, 30, 0), 60)
+			if GROUP ~= "passos" then
+				p:SetAttribute("Blocking", true)
+				SIM.frames(50)
+				require(RS.Modules.Colosso).struck(p, 1)
+				SIM.frames(6)
+				export("gue_defesa", V(-34, 20, -78), V(0, 30, 0), 56)
+				p:SetAttribute("Blocking", false)
+				SIM.frames(60)
+			end
 			if GROUP == "passos" then -- seis momentos de uma passada, andando e correndo
 				local home = me:GetPivot()
 				for _, pace in ipairs({ { "andar", 16, 13 }, { "correr", 27, 13 } }) do

@@ -7,6 +7,7 @@ local RunService = game:GetService("RunService")
 local SeaMesh = require(script.Parent:WaitForChild("SeaMesh"))
 local ColossoPoses = require(script.Parent:WaitForChild("ColossoPoses"))
 local Vfx = require(script.Parent:WaitForChild("Vfx"))
+local VfxMalha = require(script.Parent:WaitForChild("VfxMalha"))
 local kit = Vfx.kit
 local TEX = kit.TEX
 
@@ -26,7 +27,7 @@ export type Limb = { part: BasePart, name: string, parent: string?, joint: Vecto
 export type Giant = {
 	limbs: { Limb }, host: BasePart, model: Model, where: () -> CFrame?, born: number, leaveAt: number?, finish: number, base: CFrame, yaw: number, speed: number, stride: number,
 	pose: Pose, start: Pose, move: ColossoPoses.Move?, moveAt: number, pace: number, core: Vector3, flames: { ParticleEmitter }, grown: boolean, size: number,
-	feet: { Foot }, way: Vector3, lean: Vector3, calm: number, sink: number, blades: { any }, glow: { BasePart }, ring: BasePart, step: ((pos: Vector3, power: number) -> ())?, nextPulse: number,
+	feet: { Foot }, way: Vector3, lean: Vector3, calm: number, sink: number, blades: { any }, glow: { BasePart }, ring: BasePart, guard: number, jolt: number, step: ((pos: Vector3, power: number) -> ())?, nextPulse: number,
 }
 local giants: { [any]: Giant } = {}
 
@@ -175,7 +176,7 @@ function Colosso.summon(key: any, where: () -> CFrame?, time: number, step: ((po
 	end
 	giants[key] = {
 		limbs = limbs, host = host, model = model, where = where, born = os.clock(), finish = os.clock() + time, base = base, yaw = yaw, speed = 0, stride = 0, pose = table.clone(IDLE), start = table.clone(IDLE), move = nil, moveAt = 0, pace = 1,
-		core = base * (CORE * SCALE), flames = flames, grown = false, size = SCALE, feet = feet, way = base.LookVector, lean = Vector3.zero, sink = 0, calm = 0, blades = blades, glow = glow, ring = ring, step = step, nextPulse = 0,
+		core = base * (CORE * SCALE), flames = flames, grown = false, size = SCALE, feet = feet, way = base.LookVector, lean = Vector3.zero, sink = 0, calm = 0, blades = blades, glow = glow, ring = ring, guard = 0, jolt = 0, step = step, nextPulse = 0,
 	}
 end
 
@@ -217,6 +218,18 @@ function Colosso.perform(key: any, id: string, dir: Vector3, hit: number)
 		begin(key, move, dir, hit)
 	end
 end
+-- o gigante defendeu uma pancada: recua com o tranco, as lâminas faíscam e o ar se parte na frente dele
+function Colosso.struck(key: any, power: number)
+	local g = giants[key]
+	if not g or g.leaveAt then
+		return
+	end
+	g.jolt = math.max(g.jolt, power)
+	local face = g.base * CFrame.new(V(0, 6.6, -2.6) * g.size) * CFrame.Angles(rad(90), 0, 0)
+	kit.sparks(face.Position, GOLD, math.floor(18 + power * 30), 60 + power * 50)
+	kit.flash(face.Position, SKY, 2 + power * 3)
+	VfxMalha.burst("Onda", face, { Color = if power > 0.8 then GOLD else SKY, Life = 0.45, From = V(3, 3, 3), To = V(1, 1.5, 1) * (14 + power * 12), Turn = 1.3, Shade = true })
+end
 -- ponta de uma espada no mundo (side "R" ou "L")
 function Colosso.tip(key: any, side: string): Vector3?
 	local g = giants[key]
@@ -227,7 +240,7 @@ end
 local MIMIC = { Torso = "Waist", Head = "Neck", RUpper = "RightShoulder", RFore = "RightElbow", LUpper = "LeftShoulder", LFore = "LeftElbow" }
 function Colosso.mimic(key: any, pose: { [string]: any })
 	local g = giants[key]
-	if g and g.move then
+	if g and (g.move or g.guard > 0.05) then
 		for from, to in pairs(MIMIC) do
 			pose[to] = (g.pose[from] or Vector3.zero) * (if from == "Torso" then 0.7 else 0.92)
 		end
@@ -424,6 +437,18 @@ local function update(key: any, g: Giant, dt: number, now: number)
 	local flap = sin(now * 1.3 - 1) * 7 * still + math.cos(cyc * 2 - 2.1) * (8 - 4 * run) * walk + shrug * -16 + thud * 10
 	rest.RWing += V(0, -(1 - open) * 62 + flap, (1 - open) * -30 + flap * 0.5)
 	rest.LWing += V(0, (1 - open) * 62 - flap, (1 - open) * 30 - flap * 0.5)
+	-- defesa: "Blocking" é o servidor quem liga, enquanto o dono segura o bloqueio
+	local shielded = not g.move and typeof(key) == "Instance" and key:GetAttribute("Blocking") == true
+	g.guard += ((if shielded then 1 else 0) - g.guard) * (1 - math.exp(-dt * (if shielded then 13 else 6)))
+	g.jolt *= math.exp(-dt * 7)
+	if g.guard > 0.01 then
+		for name, pose in pairs(ColossoPoses.Guard) do
+			rest[name] = (rest[name] or pose):Lerp(pose, g.guard)
+		end
+	end
+	rest.Torso += V(g.jolt * 13, 0, 0)
+	rest.Head -= V(g.jolt * 8, 0, 0)
+	rest.Hips += V(0, -g.jolt * 0.25, g.jolt * 0.55)
 	g.pose = acting(g, rest, now)
 
 	-- PERNAS: o quadril desce o que for preciso para os dois pés alcançarem o chão, e o joelho dobra sozinho
