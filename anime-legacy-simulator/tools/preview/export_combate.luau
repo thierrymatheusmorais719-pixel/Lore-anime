@@ -93,6 +93,87 @@ local function export(name, eye, look, fov)
 		name, grade, j({ eye.X, eye.Y, eye.Z }, "%.2f"), j({ look.X, look.Y, look.Z }, "%.2f"), fov, table.concat(list, ","), table.concat(SIM.exportFx({ fxFolder, me }), ",")))
 end
 
+-- FOLHA DE POSES (PART = "poses-<poder>" ou "poses-Queda"): um boneco por momento, lado a lado; cada linha é um golpe
+if PART == "poses" then
+	local rows = {}
+	if GUERRA == "Queda" then
+		local Queda = require(RS.Modules.Queda)
+		for _, name in ipairs({ "Costas", "Giro", "Joelhos", "Arremesso", "Chefe" }) do
+			local keys = Queda.Falls[name].Keys
+			local times = {}
+			for i = 1, 6 do
+				times[i] = (keys[#keys][1] + 0.1) * i / 6
+			end
+			table.insert(rows, { Queda.pose(name), times })
+		end
+	else
+		local Poses, PowerConfig = require(RS.Modules.PosePoderes), require(RS.Modules.PowerConfig)
+		local power = GameConfig.getPower(GUERRA)
+		local list = {}
+		for id in pairs(Poses.Moves[GUERRA] or {}) do
+			local a = PowerConfig.ability(GUERRA, id)
+			local tech
+			for _, t in ipairs(power.Techniques or {}) do
+				tech = if t.Id == id then t else tech
+			end
+			local cast = if a then (if a.Shape == "Dash" then a.Range / a.Speed elseif a.Shape == "Blink" then 0.16 else a.CastTime) elseif tech then tech.Charge elseif id == "Ultimate" then 0.25 elseif id == "Merge" then power.Projectile.Charge elseif power.Pull then power.Pull.Time else 0
+			table.insert(list, { id, cast, a or {} })
+		end
+		for _, a in ipairs((PowerConfig.kit(GUERRA) or { Abilities = {} }).Abilities) do
+			if not (Poses.Moves[GUERRA] or {})[a.Id] and Poses.get(GUERRA, a.Id, a.CastTime, a) then
+				table.insert(list, { a.Id, a.CastTime, a })
+			end
+		end
+		table.sort(list, function(a, b) return a[1] < b[1] end)
+		for _, l in ipairs(list) do
+			local sample, total = Poses.get(GUERRA, l[1], l[2], l[3])
+			local wait, times = math.max(l[2], 0.1), {}
+			for i, u in ipairs({ 0.45, 0.88 }) do
+				times[i] = wait * u
+			end
+			table.insert(times, wait + 0.03)
+			local rest = total - 0.32 - wait
+			table.insert(times, wait + rest * 0.45)
+			table.insert(times, wait + rest * 0.95)
+			table.insert(rows, { sample, times })
+			print("LINHA " .. l[1])
+		end
+	end
+	for r, row in ipairs(rows) do
+		local low_text = "" -- ponto mais baixo do corpo em cada momento: perto de 0 = encostado no chão
+		local list = { part("Block", V(60, 2, 40), CFrame.new(0, -1, 0), rgb(120, 126, 122), "Slate", 0) }
+		for c, t in ipairs(row[2]) do
+			local x = (c - (#row[2] + 1) / 2) * 4.9
+			me:PivotTo(CFrame.new(x, 3, 0) * CFrame.Angles(0, math.rad(-55), 0))
+			local pose = row[1](t)
+			local Bandit = require(RS.Modules.BanditPose)
+			for joint, limb in pairs(Bandit.Joints) do
+				me[limb][joint].Transform = Bandit.cframe(joint, pose, 1)
+			end
+			local all, cfs = __MOCK_SOLVE(me)
+			local low, who = 99, ""
+			for _, d in ipairs(all) do
+				if d.Name ~= "HumanoidRootPart" and cfs[d] then
+					local m, h = cfs[d].r, d.Size / 2
+					local y = cfs[d].p.Y - math.abs(m[4]) * h.X - math.abs(m[5]) * h.Y - math.abs(m[6]) * h.Z
+					if y < low then
+						low, who = y, d.Name
+					end
+					local tone = if d.Name == "Head" then rgb(234, 188, 152) elseif string.find(d.Name, "Right") then rgb(214, 96, 60) elseif string.find(d.Name, "Left") then rgb(60, 120, 214) else rgb(52, 58, 80)
+					table.insert(list, part(if d.Name == "Head" then "Head" else "Rounded", d.Size, cfs[d], tone, "Fabric", 0))
+				end
+			end
+			low_text ..= string.format("  %.2f %s", low, who)
+		end
+		print("PE " .. r .. low_text)
+		print(string.format('SCENE poses_%s%d {"cam":{"p":[0,6,27],"l":[0,2.8,0],"f":36},"player":{"p":[0,3,0],"aura":[255,255,255],"awake":false,"hide":true},"parts":[%s],"boards":[],"fx":[],"vfx":[],"moods":[{"haze":[196,206,236],"decay":[110,120,170],"shade":[120,126,160],"tint":[245,244,255],"clock":15.4,' .. SIM.cloudJson("Vila") .. '}]}', string.lower(GUERRA), r, table.concat(list, ",")))
+	end
+	for _, e in ipairs(SIM.errors) do
+		print("ERRO: " .. e)
+	end
+	return
+end
+
 local now = 0
 local function to(frame)
 	SIM.frames(frame - now)

@@ -47,6 +47,14 @@ end
 
 local function animate(model: Model, face: Face, now: number, dt: number, slam: boolean)
 	local c = face.controls
+	if model:GetAttribute("Alive") == false then -- derrotado: faz careta e os olhos se fecham devagar
+		local k = math.min(1, dt * 3.5)
+		c.LeftEyeClosed += (1 - c.LeftEyeClosed) * k
+		c.RightEyeClosed += (1 - c.RightEyeClosed) * k
+		c.JawDrop += (0.3 - c.JawDrop) * k
+		c.LeftBrowLowerer, c.RightBrowLowerer = 0.4, 0.4
+		return
+	end
 	local closed = eyelid(now - face.blinkAt)
 	if now - face.blinkAt > CLOSE + HOLD + OPEN then
 		-- às vezes pisca duas vezes seguidas, como uma pessoa

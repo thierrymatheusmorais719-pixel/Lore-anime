@@ -168,7 +168,7 @@ RunService.Stepped:Connect(function(_, dt: number)
 	end
 	local now = os.clock()
 	for _, f in ipairs(near) do
-		if f.root.Parent then
+		if f.root.Parent and f.model:GetAttribute("Alive") ~= false then
 			animate(f, dt, now)
 		end
 	end

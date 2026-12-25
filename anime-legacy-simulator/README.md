@@ -109,6 +109,9 @@ ReplicatedStorage
 │   ├── CameraCine               (ModuleScript — câmera de cinema)
 │   ├── ImpactFrames             (ModuleScript — quadros de impacto de anime)
 │   ├── HeroPose                 (ModuleScript — poses de luta do jogador, R15)
+│   ├── PosePoderes              (ModuleScript — uma animação para cada golpe de cada poder)
+│   ├── PoseChao                 (ModuleScript — assenta cada pose no chão)
+│   ├── Queda                    (ModuleScript — cinco quedas de derrota; o `QuedaClient` mostra)
 │   ├── HeroMoves                (ModuleScript — aplica as poses no avatar)
 │   ├── StatusBars               (ModuleScript — barras de vida e fôlego)
 │   ├── FantasyUi, HudArte, HudArt, MenuLateral, BarraDeArtes, HudWindows, SocialConfig (a interface; ver 4.2)
@@ -1067,3 +1070,9 @@ Ainda é preciso testar no Studio, de preferência com **Test > Start** usando 2
 - **Música de combate** (`AudioConfig.Fight`): entra depois de 3 s de luta e sai 7 s depois do último golpe que acertou. A de chefe continua com prioridade.
 - Teste: `python3 tools/run_sim.py <luau> tools/sim_jornada.luau`.
 - **Vitória e derrota** (`DesfechoClient`): derrotar um chefe mostra os ganhos e a pose de vitória; perder faz o corpo cair inteiro (`BreakJointsOnDeath` desligado no `LevelService`) e conta o tempo para voltar.
+
+## Animações dos golpes e da derrota
+
+- `PosePoderes`: cada golpe tem as suas chaves `{ quando, pose, corte }`. De 0 a 1 é a preparação (1 = o golpe sai, na hora do dano); acima de 1, segundos depois. Golpe novo sem animação usa a pose do formato (`MovePose`).
+- `Queda`: o servidor escolhe a queda dos inimigos pelo lado e pela força do último golpe (atributo `Fall`) e prende o corpo no chão; o `QuedaClient` anima, levanta poeira e desfaz o corpo em luz. O corpo do inimigo fica 2,7 s na tela e o do chefe 4,4 s. No ar, no mar ou no barco, quem cuida da queda é a física.
+- Só em avatar R15. Teste: `tools/sim_queda.luau`. Folha de poses: `CENA=combate PARTES=poses-<poder>` (ou `poses-Queda`).

@@ -19,6 +19,7 @@ local GameConfig = require(ReplicatedStorage:WaitForChild("Modules"):WaitForChil
 local FantasyUi = require(ReplicatedStorage:WaitForChild("Modules"):WaitForChild("FantasyUi"))
 local DataManager = require(ServerScriptService:WaitForChild("Core"):WaitForChild("DataManager"))
 local RemoteGuard = require(ServerScriptService:WaitForChild("Core"):WaitForChild("RemoteGuard"))
+local Queda = require(ReplicatedStorage:WaitForChild("Modules"):WaitForChild("Queda"))
 local EnemySkin = require(script.Parent:WaitForChild("EnemySkin"))
 
 local ArtesGuerra = require(script.Parent:WaitForChild("ArtesGuerra"))
@@ -350,8 +351,13 @@ local function spawnEnemy(spawnPart: BasePart, config: GameConfig.Enemy)
 	updateHealthGui(state)
 end
 
-local function killEnemy(state: EnemyState)
+local function killEnemy(state: EnemyState, from: Vector3?, heavy: boolean?)
 	state.alive = false
+	local person = state.model:FindFirstChild("UpperTorso") ~= nil and not Feras.of(state.config) and not SeaCreatures.is(state.config)
+	if person then -- o jeito de cair vai antes do aviso, para todos verem a mesma queda (o QuedaClient anima)
+		state.model:SetAttribute("Fall", if state.config.IsBoss then "Chefe" else Queda.choose(state.root.CFrame, from, heavy == true, rng:NextInteger(1, 1000)))
+		task.spawn(Queda.settle, state.model)
+	end
 	state.model:SetAttribute("Alive", false)
 	StatusEffect.clear(state)
 	-- recompensa: quem deu pelo menos 10% da vida ganha a recompensa inteira (justo em grupo)
@@ -382,7 +388,7 @@ local function killEnemy(state: EnemyState)
 		end
 	end
 	local spawnPart, config, model = state.spawnPart, state.config, state.model
-	task.delay(if SeaCreatures.is(config) then 4 else 1.2, function() -- bicho do mar afunda antes de sumir
+	task.delay(if SeaCreatures.is(config) then 4 elseif person then Queda.Stay[if config.IsBoss then "Boss" else "Enemy"] else 1.2, function() -- bicho do mar afunda antes de sumir
 		enemies[model] = nil
 		model:Destroy()
 	end)
@@ -494,7 +500,8 @@ local function damageEnemy(player: Player, state: EnemyState, amount: number, ki
 		DataManager.record(player, "Skills", 1)
 	end
 	if state.health <= 0 then
-		killEnemy(state)
+		local body = player.Character
+		killEnemy(state, if body then body:GetPivot().Position else nil, kind ~= "hit" or tag == "Heavy" or tag == "Rush")
 	elseif state.config.IsBoss and not state.enraged and state.health < state.config.MaxHealth * 0.5 then
 		enrage(state)
 	end

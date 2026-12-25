@@ -1,6 +1,6 @@
 --!strict
 -- DesfechoClient (LocalScript) — StarterPlayer > StarterPlayerScripts > UI > DesfechoClient
--- O fim das lutas. Vitória: quem derrotou um chefe ergue o punho e vê o que ganhou. Derrota: o corpo desaba inteiro, a cor do mundo some
+-- O fim das lutas. Vitória: quem derrotou um chefe ergue o punho e vê o que ganhou. Derrota: a cor do mundo some
 -- e a tela conta quanto falta para voltar. Só mostra: o prêmio já foi pago e a vida é do servidor.
 
 local Players = game:GetService("Players")
@@ -177,28 +177,15 @@ local function alive()
 	end
 end
 
--- o corpo de qualquer jogador fica mole ao cair; a física do Roblox faz a queda
-local function watch(who: Player)
-	local function body(char: Model)
-		if who == player then
-			alive()
-		end
-		local hum = char:WaitForChild("Humanoid", 10)
-		if hum and hum:IsA("Humanoid") then
-			hum.Died:Once(function()
-				HeroMoves.play(char, HeroPose.defeat, 12, true)
-				if who == player then
-					defeat()
-				end
-			end)
-		end
-	end
-	who.CharacterAdded:Connect(body)
-	if who.Character then
-		task.spawn(body, who.Character)
+-- a queda do corpo é do QuedaClient; aqui fica só a tela de quem perdeu
+local function body(char: Model)
+	alive()
+	local hum = char:WaitForChild("Humanoid", 10)
+	if hum and hum:IsA("Humanoid") then
+		hum.Died:Once(defeat)
 	end
 end
-Players.PlayerAdded:Connect(watch)
-for _, who in ipairs(Players:GetPlayers()) do
-	watch(who)
+player.CharacterAdded:Connect(body)
+if player.Character then
+	task.spawn(body, player.Character)
 end

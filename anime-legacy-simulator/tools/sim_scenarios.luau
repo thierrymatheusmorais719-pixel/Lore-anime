@@ -141,7 +141,7 @@ check(not bandit:GetAttribute("Alive"), "Bandido derrotado com golpes", guard)
 check(d.Yen - yen0 == 25 and d.TotalKills == kills0 + 1, "recompensa: +25 Ienes e +1 abate", d.Yen - yen0)
 local notes = SIM.messages(p, "Notify")
 check(#notes > 0 and string.find(notes[#notes][1], "Bandido") ~= nil, "aviso de inimigo derrotado enviado")
-SIM.run(1.5)
+SIM.run(2.9) -- a queda fica na tela antes de sumir
 check(bandit.Parent == nil, "corpo some depois da morte")
 SIM.run(GameConfig.getEnemy("Bandido").RespawnTime)
 check(#enemiesOf("Bandido") == 21, "Bandido renasce depois do RespawnTime", #enemiesOf("Bandido"))

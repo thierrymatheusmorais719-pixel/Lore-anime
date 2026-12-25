@@ -32,6 +32,7 @@ local CrewConfig = require(Modules:WaitForChild("CrewConfig"))
 local VfxSocos = require(Modules:WaitForChild("VfxSocos"))
 local CameraCine = require(Modules:WaitForChild("CameraCine"))
 local HeroMoves = require(Modules:WaitForChild("HeroMoves"))
+local PosePoderes = require(Modules:WaitForChild("PosePoderes"))
 local HeroPose = require(Modules:WaitForChild("HeroPose"))
 local ImpactFrames = require(Modules:WaitForChild("ImpactFrames"))
 local HandSign = require(Modules:WaitForChild("HandSign"))
@@ -1022,7 +1023,11 @@ do
 		soundAt(if power.Id == "BestaInterior" then "Besta" elseif kit then kit.Element else "Energia", pos, if mine then 0.7 else 0.5)
 		local cast = ability.CastTime
 		local pose = if ability.Slot == "V" and ability.Shape == "Lane" then MovePose.raise else POSE[ability.Shape]
-		if pose then
+		-- cada golpe tem a sua animação; as poses por formato são só para um golpe novo que ainda não tenha
+		local still = ability.Shape == "Dash" and type(time) == "number"
+		if PosePoderes.play(model, power.Id, ability.Id, if still then time elseif ability.Shape == "Blink" then 0.16 else cast, { Hits = ability.Hits, Interval = ability.Interval }) then
+			-- pronto
+		elseif pose then
 			HeroMoves.play(model, function(t)
 				return pose(t, cast)
 			end, cast + 0.75, ability.Shape ~= "Fly")
@@ -1062,8 +1067,11 @@ local function specialEffect(who: any, mine: boolean, power: GameConfig.Power, k
 		VfxInfinito.barrier(pos, extra, power.InfinityRadius or 8, false)
 	elseif kind == "Pull" and power.Pull then
 		VfxInfinito.pull(pos, power.SkillRadius, power.Pull.Time)
+		local posed = PosePoderes.play(heroOf(who), power.Id, "Skill", power.Pull.Time)
 		if mine then
-			swing()
+			if not posed then
+				swing()
+			end
 			playSound("Skill", 0.7)
 			notify(power.SkillName .. "!", power.AuraColor)
 			task.delay(power.Pull.Time, function()
@@ -1085,12 +1093,15 @@ local function specialEffect(who: any, mine: boolean, power: GameConfig.Power, k
 			return
 		end
 		fx.merge(pos, extra, power.UltimateLength, power.UltimateWidth, power.Projectile.Charge, power.Projectile.Speed, who)
+		local posed = PosePoderes.play(heroOf(who), power.Id, "Merge", power.Projectile.Charge)
 		if mine then
 			faceTowards(extra)
 			cutIn(power.UltimateName, power.Name, power.SecondaryColor)
 			playSound("Ultimate", 0.9)
 			task.delay(power.Projectile.Charge, function()
-				swing()
+				if not posed then
+					swing()
+				end
 				impactFrame(1)
 				screenFlash(power.SecondaryColor, 0.3)
 				punchFov(16, 0.9)
@@ -1111,9 +1122,12 @@ local function specialEffect(who: any, mine: boolean, power: GameConfig.Power, k
 					titan(who, mine, power, tech, pos, extra)
 				else
 					fx.repel(pos, extra, tech.Radius, tech.Charge, tech.Speed)
+					local posed = PosePoderes.play(heroOf(who), power.Id, tech.Id, tech.Charge)
 					if mine then
 						faceTowards(extra)
-						swing()
+						if not posed then
+							swing()
+						end
 						playSound("Skill", 0.8)
 						notify(tech.Name .. "!", tech.Color)
 						task.delay(tech.Charge + extra.Magnitude / tech.Speed, function()
@@ -1293,8 +1307,11 @@ Net.PowerEffect.OnClientEvent:Connect(function(who: any, powerId: any, kind: any
 		else
 			Vfx.skill(power, pos)
 		end
+		local posed = PosePoderes.play(heroOf(who), power.Id, "Skill", 0)
 		if mine then
-			swing()
+			if not posed then
+				swing()
+			end
 			playSound("Skill", 0.7)
 			shake(0.9, 0.3)
 			punchFov(6, 0.35)
@@ -1313,6 +1330,7 @@ Net.PowerEffect.OnClientEvent:Connect(function(who: any, powerId: any, kind: any
 		playSound("Spin", 0.6)
 	elseif kind == "Ultimate" and typeof(pos) == "Vector3" and typeof(extra) == "Vector3" and power then
 		Vfx.ultimate(power, pos, extra)
+		local posed = PosePoderes.play(heroOf(who), power.Id, "Ultimate", 0.25)
 		if not mine then
 			soundAt("Ultimate", pos, 0.6)
 		end
@@ -1321,7 +1339,9 @@ Net.PowerEffect.OnClientEvent:Connect(function(who: any, powerId: any, kind: any
 			if root then
 				root.CFrame = CFrame.lookAt(root.Position, root.Position + extra)
 			end
-			swing()
+			if not posed then
+				swing()
+			end
 			cutIn(power.UltimateName, power.Name, color)
 			playSound("Ultimate", 0.9)
 			task.delay(0.25, function()
@@ -1333,6 +1353,9 @@ Net.PowerEffect.OnClientEvent:Connect(function(who: any, powerId: any, kind: any
 		end
 	elseif kind == "Awaken" and typeof(pos) == "Vector3" and power then
 		Vfx.awaken(power, pos)
+		if not titanOf[who] then -- dentro do gigante o corpo flutua: não larga essa pose
+			PosePoderes.play(heroOf(who), power.Id, "Awaken", 0.28)
+		end
 		if mine then
 			cutIn("DESPERTAR!", power.Name .. "  ·  dano x" .. GameConfig.Awakening.DamageMultiplier, color)
 			screenFlash(Color3.new(1, 1, 1), 0.8)

@@ -10,7 +10,7 @@ local BanditPose = require(script.Parent:WaitForChild("BanditPose"))
 local HeroMoves = {}
 export type Sampler = (t: number) -> BanditPose.Pose
 
-type Act = { model: Model, joints: { [string]: any }, scale: number, pose: BanditPose.Pose, sample: Sampler, start: number, time: number, weight: number, legs: boolean, root: BasePart, frozen: number? }
+type Act = { model: Model, joints: { [string]: any }, scale: number, pose: BanditPose.Pose, sample: Sampler, start: number, time: number, weight: number, legs: boolean, root: BasePart, frozen: number?, last: boolean? }
 local acts: { [Model]: Act } = {}
 local LEGS = { Root = true, RightHip = true, RightKnee = true, RightAnkle = true, LeftHip = true, LeftKnee = true, LeftAnkle = true }
 
@@ -34,12 +34,24 @@ function HeroMoves.play(model: Model?, sample: Sampler, time: number, legs: bool
 		return false
 	end
 	local old = acts[model]
+	if old and old.last then
+		return true -- já caiu derrotado: nenhum golpe atrasado levanta o corpo
+	end
 	local joints = if old then old.joints else jointsOf(model)
 	if not joints then
 		return false
 	end
 	acts[model] = { model = model, joints = joints, scale = root.Size.Y / 2, pose = if old then old.pose else sample(0), sample = sample, start = os.clock(), time = time, weight = if old then old.weight else 0, legs = legs, root = root }
 	return true
+end
+
+-- a queda de quem foi derrotado: depois dela, nada mais mexe neste corpo
+function HeroMoves.fall(model: Model, sample: Sampler): boolean
+	local done = HeroMoves.play(model, sample, math.huge, true)
+	if done then
+		acts[model].last = true
+	end
+	return done
 end
 
 -- pausa de impacto: a pose para no ar por `time` segundos e continua de onde estava

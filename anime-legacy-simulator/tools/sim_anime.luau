@@ -303,7 +303,11 @@ do
 			joint.Transform = CFrame.new()
 			joint.Parent = b
 		end
-		Instance.new("FaceControls").Parent = m.Head
+		local face = Instance.new("FaceControls")
+		for _, muscle in ipairs({ "LeftEyeClosed", "RightEyeClosed", "JawDrop", "LeftBrowLowerer", "RightBrowLowerer" }) do
+			face[muscle] = 0 -- no Roblox todos começam em 0
+		end
+		face.Parent = m.Head
 		local hum = Instance.new("Humanoid")
 		hum.RigType = Enum.HumanoidRigType.R15
 		hum.Parent = m

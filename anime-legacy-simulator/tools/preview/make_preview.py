@@ -82,7 +82,7 @@ def export(luau, part=None):
             prefix = "scene_" if kind == "SCENE" else "ui_"
             open(os.path.join(DATA, prefix + name + ".json"), "w", encoding="utf-8").write(js)
             scenes += 1
-        elif line.startswith("ERRO"):
+        elif line.startswith(("ERRO", "PE ", "LINHA ")):
             print(line)
     if proc.returncode != 0 or scenes == 0:
         print(proc.stdout[-3000:], proc.stderr[-3000:])
