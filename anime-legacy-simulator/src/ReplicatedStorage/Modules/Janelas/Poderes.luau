@@ -11,6 +11,7 @@ local Espada = require(Modules:WaitForChild("Espada"))
 local GameConfig = require(Modules:WaitForChild("GameConfig"))
 local HudArte = require(Modules:WaitForChild("HudArte"))
 local PowerConfig = require(Modules:WaitForChild("PowerConfig"))
+local CargaConfig = require(Modules:WaitForChild("CargaConfig"))
 local Retrato = require(script.Parent:WaitForChild("Retrato"))
 local Ui = require(Modules:WaitForChild("FantasyUi"))
 
@@ -57,6 +58,19 @@ function Poderes.skills(power: GameConfig.Power, awake: boolean): { Line }
 		table.insert(list, { slot = tech.Key.Name, name = tech.Name, icon = HudArte.skill(tech.Id, power.Id), text = "Arte própria deste poder.", facts = string.format("Recarga %g s", tech.Cooldown) })
 		if #list >= 8 or i >= 8 then
 			break
+		end
+	end
+	local ids = { Z = "Skill", V = "Ultimate" }
+	for _, line in ipairs(list) do -- avisa quais golpes crescem ao segurar
+		local a = PowerConfig.slot(power.Id, line.slot, awake)
+		local id = if a then a.Id else ids[line.slot]
+		for _, tech in ipairs(power.Techniques or {}) do
+			if not a and tech.Name == line.name then
+				id = tech.Id
+			end
+		end
+		if CargaConfig.allows(power.Id, id, awake) then
+			line.facts ..= "  ·  Segure: até 2x maior"
 		end
 	end
 	return list

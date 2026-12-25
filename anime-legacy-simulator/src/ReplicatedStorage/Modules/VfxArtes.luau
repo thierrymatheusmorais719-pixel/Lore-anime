@@ -155,7 +155,7 @@ local function rock(from: Vector3, ground: Vector3, size: number, time: number)
 		local p, off = SeaMesh.clone(piece, size / 10, parent)
 		p.Name = "Meteoro" .. name
 		p.CFrame = cf
-		game:GetService("Debris"):AddItem(p, time + 0.04)
+		kit.expire(p, time + 0.04)
 		table.insert(parts, { part = p, off = off })
 	end
 	local a = kit.at(host)
@@ -536,7 +536,7 @@ local function shadeOf(body: Model, start: CFrame, life: number): Shade
 	rim.Parent = model
 	kit.emitter(parts[2].part, TEX.smoke, VIOLET, { Color = ColorSequence.new(VIOLET, SOOT), Rate = 12, Lifetime = NumberRange.new(0.5, 1), Speed = NumberRange.new(1, 3), Acceleration = V(0, 4, 0), Size = kit.seq(0, 1.2, 1, 3), Transparency = kit.seq(0, 0.5, 1, 1), LightEmission = 0.2 })
 	model.Parent = host.Parent
-	game:GetService("Debris"):AddItem(model, life)
+	kit.expire(model, life)
 	return { model = model, parts = parts, spear = spear, at = start, busy = 0 }
 end
 
@@ -642,7 +642,7 @@ function VfxArtes.moon(face: CFrame, radius: number, time: number): { { p: BaseP
 		p.Name = "Lua" .. name
 		p.Material, p.Color, p.CastShadow = Enum.Material.Neon, MOON[name] or BLOOD, false
 		p.CFrame = face * off
-		game:GetService("Debris"):AddItem(p, time + 1.2)
+		kit.expire(p, time + 1.2)
 		table.insert(parts, { p = p, at = off })
 	end
 	return parts

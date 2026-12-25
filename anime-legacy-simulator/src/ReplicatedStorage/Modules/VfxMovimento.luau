@@ -3,7 +3,6 @@
 -- Efeitos de movimento e defesa: imagens da esquiva, anel de ar do pulo, poeira do pouso, faísca dourada da defesa perfeita,
 -- choque no bloqueio e estilhaços da guarda quebrada. Só desenho, no CLIENTE.
 
-local Debris = game:GetService("Debris")
 local TweenService = game:GetService("TweenService")
 local Audio = require(script.Parent:WaitForChild("Audio"))
 local Vfx = require(script.Parent:WaitForChild("Vfx"))
@@ -41,7 +40,7 @@ function VfxMovimento.afterimage(model: Model, color: Color3, life: number)
 		end
 	end
 	ghost.Parent = fxFolder()
-	Debris:AddItem(ghost, life + 0.05)
+	task.delay(life + 0.05, ghost.Destroy, ghost)
 end
 
 function VfxMovimento.dash(model: Model?, pos: Vector3, dir: Vector3, color: Color3, images: number, time: number)

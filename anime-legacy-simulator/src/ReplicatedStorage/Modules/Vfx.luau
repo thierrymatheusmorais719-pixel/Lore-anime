@@ -4,7 +4,11 @@
 -- Usa apenas texturas que já vêm instaladas com o Roblox (rbxasset://textures/particles), sem upload.
 -- Cada poder tem uma forma e um espírito: falcão de ki, dragões de fogo, círculos no céu, katana gigante, meteoro com garras e galáxia.
 
-local Debris = game:GetService("Debris")
+-- O serviço Debris guarda no máximo 1.000 objetos e apaga os mais ANTIGOS quando passa disso: uma cúpula de domínio sumia pedaço por pedaço.
+-- Aqui cada peça tem o seu próprio relógio, então dura exatamente o tempo pedido.
+local function expire(thing: Instance, life: number)
+	task.delay(life, thing.Destroy, thing)
+end
 local TweenService = game:GetService("TweenService")
 local GameConfig = require(script.Parent:WaitForChild("GameConfig"))
 local SeaMesh = require(script.Parent:WaitForChild("SeaMesh"))
@@ -98,7 +102,7 @@ local function carved(piece: SeaMesh.Piece, material: Enum.Material, color: Colo
 	p.Material, p.Color = material, color
 	p.Size, p.CFrame = size, cf
 	p.Parent = folder
-	Debris:AddItem(p, life)
+	expire(p, life)
 	return p
 end
 
@@ -170,7 +174,7 @@ local function solid(shape: Enum.PartType, material: Enum.Material, color: Color
 	p.Size = size
 	p.CFrame = cf
 	p.Parent = folder
-	Debris:AddItem(p, life)
+	expire(p, life)
 	return p
 end
 
@@ -1780,7 +1784,7 @@ Vfx.kit = {
 	folder = function(): Instance
 		return folder
 	end,
-	pop = pop, tear = tear, gash = gash, pit = pit,
+	expire = expire, pop = pop, tear = tear, gash = gash, pit = pit,
 	stony = function(): boolean
 		return #stones > 0
 	end,

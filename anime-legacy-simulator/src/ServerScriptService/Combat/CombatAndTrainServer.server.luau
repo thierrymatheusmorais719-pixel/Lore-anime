@@ -30,6 +30,8 @@ local Aereo = require(script.Parent:WaitForChild("Aereo"))
 local Reacoes = require(script.Parent:WaitForChild("Reacoes"))
 local Guarda = require(script.Parent:WaitForChild("Guarda"))
 local Elementos = require(script.Parent:WaitForChild("Elementos"))
+local Carga = require(script.Parent:WaitForChild("Carga"))
+local CargaConfig = require(ReplicatedStorage:WaitForChild("Modules"):WaitForChild("CargaConfig"))
 local Stamina = require(script.Parent:WaitForChild("Stamina"))
 local Legiao = require(script.Parent:WaitForChild("Legiao"))
 local PowerConfig = require(ReplicatedStorage:WaitForChild("Modules"):WaitForChild("PowerConfig"))
@@ -922,8 +924,8 @@ local HIT_DELAY = { 0.09, 0.1, 0.133, 0.067, 0.15 } -- segundos do clique até o
 local function tryAttack(player: Player, target: EnemyState?, byHand: boolean?): boolean -- byHand = foi um clique (não o Auto-Farm)
 	local root = rootOf(player)
 	local now = os.clock()
-	if not root or now < busyUntil(player) then
-		return false
+	if not root or now < busyUntil(player) or Carga.active(player) then
+		return false -- com as mãos ocupadas juntando energia não soca
 	end
 	local titan = titans[player]
 	if titan then
@@ -1076,10 +1078,11 @@ end
 
 -- habilidade por tecla: a Skill e o Golpe Final dos poderes elementais também passam por aqui
 local function useAbility(player: Player, power: GameConfig.Power, ability: PowerConfig.Ability, root: BasePart, dir: any)
+	local charge = Carga.take(player, ability.Id, power.Id) -- antes de tudo: usar um golpe sempre encerra a carga
 	if os.clock() < busyUntil(player) or titans[player] or root.Anchored then
 		return
 	end
-	if Elementos.cast(player, power, ability, root, validDirection(dir, root)) then
+	if Elementos.cast(player, power, ability, root, validDirection(dir, root), charge) then
 		local finish = player:GetAttribute(ability.Id .. "ReadyAt")
 		if ability.Slot == "Z" then
 			player:SetAttribute("SkillReadyAt", finish)
@@ -1123,13 +1126,16 @@ SkillRequest.OnServerEvent:Connect(function(player: Player)
 		useAbility(player, power, quick, root, nil)
 		return
 	end
+	local charge = Carga.take(player, "Skill", power.Id)
+	local grow, force = CargaConfig.size(charge), CargaConfig.damage(charge)
+	local radius = power.SkillRadius * grow
 	local now = os.clock()
 	if now < (skillReadyAt[player] or 0) or now < busyUntil(player) then
 		return -- ainda em recarga
 	end
 	skillReadyAt[player] = now + power.SkillCooldown
 	player:SetAttribute("SkillReadyAt", workspace:GetServerTimeNow() + power.SkillCooldown)
-	local dmg = math.clamp(hitDamage(player) * power.SkillDamageMultiplier * momentMultiplier(player), 1, Combat.MaxDamagePerHit)
+	local dmg = math.clamp(hitDamage(player) * power.SkillDamageMultiplier * force * momentMultiplier(player), 1, Combat.MaxDamagePerHit)
 	local hits = 0
 	local pull = power.Pull
 	if pull then
@@ -1139,14 +1145,14 @@ SkillRequest.OnServerEvent:Connect(function(player: Player)
 		local center = root.Position + (flat.Magnitude > 0.05 and flat.Unit or Vector3.new(0, 0, -1)) * pull.Ahead
 		local caught: { EnemyState } = {}
 		for _, state in pairs(enemies) do
-			if state.alive and (state.root.Position - center).Magnitude <= power.SkillRadius + GameConfig.reachOf(state.config) then
+			if state.alive and (state.root.Position - center).Magnitude <= radius + GameConfig.reachOf(state.config) then
 				table.insert(caught, state)
 				local away = state.root.Position - center
 				local side = Vector3.new(away.X, 0, away.Z)
 				displace(state, center + (side.Magnitude > 0.1 and side.Unit * math.min(2.5, side.Magnitude) or Vector3.zero), pull.Time)
 			end
 		end
-		PowerEffect:FireAllClients(player, power.Id, "Pull", center)
+		PowerEffect:FireAllClients(player, power.Id, "Pull", center, nil, nil, nil, charge)
 		task.delay(pull.Time, function()
 			if not present(player) then
 				return
@@ -1154,8 +1160,8 @@ SkillRequest.OnServerEvent:Connect(function(player: Player)
 			for _, state in ipairs(caught) do
 				damageEnemy(player, state, dmg, "skill")
 			end
-			Duelo.strike(player, center, power.SkillDamageMultiplier, 0, "skill", function(rel, pad)
-				return rel.Magnitude <= power.SkillRadius + pad
+			Duelo.strike(player, center, power.SkillDamageMultiplier * force, 0, "skill", function(rel, pad)
+				return rel.Magnitude <= radius + pad
 			end)
 			if #caught > 0 then
 				registerHit(player, Awakening.EnergyPerSkillHit * #caught)
@@ -1165,13 +1171,13 @@ SkillRequest.OnServerEvent:Connect(function(player: Player)
 	end
 	local function land()
 		for _, state in pairs(enemies) do
-			if state.alive and inRange(root, state, power.SkillRadius) then
+			if state.alive and inRange(root, state, radius) then
 				damageEnemy(player, state, dmg, "skill")
 				hits += 1
 			end
 		end
-		hits += Duelo.strike(player, root.Position, power.SkillDamageMultiplier, 8, "skill", function(rel, pad)
-			return rel.Magnitude <= power.SkillRadius + pad
+		hits += Duelo.strike(player, root.Position, power.SkillDamageMultiplier * force, 8, "skill", function(rel, pad)
+			return rel.Magnitude <= radius + pad
 		end)
 		if hits > 0 then
 			registerHit(player, Awakening.EnergyPerSkillHit * hits)
@@ -1189,7 +1195,7 @@ SkillRequest.OnServerEvent:Connect(function(player: Player)
 	else
 		land()
 	end
-	PowerEffect:FireAllClients(player, power.Id, "Skill", root.Position)
+	PowerEffect:FireAllClients(player, power.Id, "Skill", root.Position, nil, nil, nil, charge)
 end)
 
 --------------------------------------------------------------------------------
@@ -1237,6 +1243,9 @@ UltimateRequest.OnServerEvent:Connect(function(player: Player, dir: any)
 		useAbility(player, power, supreme, root, dir)
 		return
 	end
+	local charge = Carga.take(player, "Ultimate", power.Id)
+	local force = CargaConfig.damage(charge)
+	local width = power.UltimateWidth * CargaConfig.size(charge)
 	local f = fighter(player)
 	local now = os.clock()
 	if now < f.ultReadyAt or now < busyUntil(player) then
@@ -1247,7 +1256,7 @@ UltimateRequest.OnServerEvent:Connect(function(player: Player, dir: any)
 	player:SetAttribute("UltimateReadyAt", workspace:GetServerTimeNow() + cooldown)
 	local direction = validDirection(dir, root)
 	local origin = root.Position
-	local dmg = math.clamp(hitDamage(player) * power.UltimateDamageMultiplier * momentMultiplier(player), 1, Combat.MaxDamagePerHit)
+	local dmg = math.clamp(hitDamage(player) * power.UltimateDamageMultiplier * force * momentMultiplier(player), 1, Combat.MaxDamagePerHit)
 	local shot = power.Projectile
 	-- atinge quem está na faixa do golpe; com projétil, cada um leva o dano quando a esfera passa por ele
 	local function strike()
@@ -1259,7 +1268,7 @@ UltimateRequest.OnServerEvent:Connect(function(player: Player, dir: any)
 				local along = flat:Dot(direction)
 				local side = (flat - direction * along).Magnitude
 				local pad = GameConfig.reachOf(state.config)
-				if along >= -pad and along <= power.UltimateLength + pad and side <= power.UltimateWidth / 2 + pad and math.abs(rel.Y) < 30 then
+				if along >= -pad and along <= power.UltimateLength + pad and side <= width / 2 + pad and math.abs(rel.Y) < 30 then
 					hits += 1
 					if shot then
 						task.delay(math.max(0, along) / shot.Speed, function()
@@ -1276,12 +1285,12 @@ UltimateRequest.OnServerEvent:Connect(function(player: Player, dir: any)
 		for _, rival in ipairs(Duelo.each(player, origin, function(rel, pad)
 			local flat = rel * Vector3.new(1, 0, 1)
 			local along = flat:Dot(direction)
-			return along >= -pad and along <= power.UltimateLength + pad and (flat - direction * along).Magnitude <= power.UltimateWidth / 2 + pad and math.abs(rel.Y) < 30
+			return along >= -pad and along <= power.UltimateLength + pad and (flat - direction * along).Magnitude <= width / 2 + pad and math.abs(rel.Y) < 30
 		end)) do
 			hits += 1
 			local there = rootOf(rival)
 			task.delay(if shot and there then (there.Position - origin).Magnitude / shot.Speed else 0, function()
-				if present(player) and Duelo.hit(player, rival, power.UltimateDamageMultiplier, "ult") then
+				if present(player) and Duelo.hit(player, rival, power.UltimateDamageMultiplier * force, "ult") then
 					Duelo.shove(rival, origin, 16)
 				end
 			end)
@@ -1294,7 +1303,7 @@ UltimateRequest.OnServerEvent:Connect(function(player: Player, dir: any)
 		if shot.Hold then
 			hold(player, root, direction, shot.Charge + 0.25)
 		end
-		PowerEffect:FireAllClients(player, power.Id, "Merge", origin, direction)
+		PowerEffect:FireAllClients(player, power.Id, "Merge", origin, direction, nil, nil, charge)
 		task.delay(shot.Charge, function()
 			if present(player) then
 				strike()
@@ -1303,7 +1312,7 @@ UltimateRequest.OnServerEvent:Connect(function(player: Player, dir: any)
 		return
 	end
 	strike()
-	PowerEffect:FireAllClients(player, power.Id, "Ultimate", origin, direction)
+	PowerEffect:FireAllClients(player, power.Id, "Ultimate", origin, direction, nil, nil, charge)
 end)
 
 --------------------------------------------------------------------------------
@@ -1312,7 +1321,8 @@ end)
 local techniqueReadyAt: { [Player]: { [string]: number } } = {}
 
 -- Esfera que voa até o primeiro inimigo da linha (ou até o fim do alcance), explode e joga todos para longe
-local function castRepel(player: Player, power: GameConfig.Power, tech: GameConfig.Technique, root: BasePart, direction: Vector3)
+local function castRepel(player: Player, power: GameConfig.Power, tech: GameConfig.Technique, root: BasePart, direction: Vector3, charge: number)
+	local radius, force = tech.Radius * CargaConfig.size(charge), CargaConfig.damage(charge)
 	local origin = root.Position
 	local dist = tech.Range
 	for _, state in pairs(enemies) do
@@ -1326,10 +1336,10 @@ local function castRepel(player: Player, power: GameConfig.Power, tech: GameConf
 		end
 	end
 	dist = math.max(dist, 5)
-	local dmg = math.clamp(hitDamage(player) * tech.DamageMultiplier * momentMultiplier(player), 1, Combat.MaxDamagePerHit)
+	local dmg = math.clamp(hitDamage(player) * tech.DamageMultiplier * force * momentMultiplier(player), 1, Combat.MaxDamagePerHit)
 	local duration = tech.Fall or tech.Charge + dist / tech.Speed
 	local pit = if tech.Fall then Crateras.prepare(origin + direction * dist, tech.Radius) else nil -- meteoro: abre um buraco no chão
-	PowerEffect:FireAllClients(player, power.Id, tech.Id, origin, direction * dist, workspace:GetServerTimeNow(), duration)
+	PowerEffect:FireAllClients(player, power.Id, tech.Id, origin, direction * dist, workspace:GetServerTimeNow(), duration, charge)
 	task.delay(duration, function()
 		Crateras.open(pit)
 		if not present(player) then
@@ -1339,7 +1349,7 @@ local function castRepel(player: Player, power: GameConfig.Power, tech: GameConf
 		local hits = 0
 		for _, state in pairs(enemies) do
 			local rel = state.root.Position - center
-			if state.alive and rel.Magnitude <= tech.Radius + GameConfig.reachOf(state.config) then
+			if state.alive and rel.Magnitude <= radius + GameConfig.reachOf(state.config) then
 				local flat = Vector3.new(rel.X, 0, rel.Z)
 				-- para fora da explosão e sempre para longe de quem atirou (o inimigo pode ter andado para a frente dela)
 				local out = (flat.Magnitude > 1 and flat.Unit or Vector3.zero) + direction * 1.5
@@ -1348,8 +1358,8 @@ local function castRepel(player: Player, power: GameConfig.Power, tech: GameConf
 				hits += 1
 			end
 		end
-		hits += Duelo.strike(player, center, tech.DamageMultiplier, tech.Push, "skill", function(rel, pad)
-			return rel.Magnitude <= tech.Radius + pad
+		hits += Duelo.strike(player, center, tech.DamageMultiplier * force, tech.Push, "skill", function(rel, pad)
+			return rel.Magnitude <= radius + pad
 		end)
 		if hits > 0 then
 			registerHit(player, Awakening.EnergyPerSkillHit * hits)
@@ -1456,6 +1466,9 @@ local combatTools: ArtesGuerra.Combat = {
 }
 ArtesGuerra.start(combatTools)
 Elementos.start(combatTools)
+Carga.start({ root = rootOf, busy = function(player: Player): boolean
+	return os.clock() < busyUntil(player) or titans[player] ~= nil
+end })
 Legiao.start(combatTools)
 Tripulacao.start(combatTools, function(player: Player): boolean
 	return os.clock() < busyUntil(player) or titans[player] ~= nil
@@ -1517,6 +1530,7 @@ TechniqueRequest.OnServerEvent:Connect(function(player: Player, techId: any, dir
 				DataManager.notify(player, "Energia insuficiente", Color3.fromRGB(255, 150, 150))
 				return
 			end
+			local charge = Carga.take(player, techId, power.Id)
 			ready[techId] = now + tech.Cooldown
 			player:SetAttribute(techId .. "ReadyAt", workspace:GetServerTimeNow() + tech.Cooldown)
 			if art then
@@ -1532,7 +1546,7 @@ TechniqueRequest.OnServerEvent:Connect(function(player: Player, techId: any, dir
 			elseif tech.Kind == "Titan" then
 				castTitan(player, power, tech, root, validDirection(dir, root))
 			else
-				castRepel(player, power, tech, root, validDirection(dir, root))
+				castRepel(player, power, tech, root, validDirection(dir, root), charge)
 			end
 			return
 		end

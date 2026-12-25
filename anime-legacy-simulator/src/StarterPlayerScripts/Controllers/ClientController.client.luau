@@ -35,7 +35,7 @@ local HeroMoves = require(Modules:WaitForChild("HeroMoves"))
 local PosePoderes = require(Modules:WaitForChild("PosePoderes"))
 local HeroPose = require(Modules:WaitForChild("HeroPose"))
 -- o que dá peso ao golpe (numa tabela só: um script do Roblox aceita no máximo 200 variáveis locais)
-local Peso = { Quadros = require(Modules:WaitForChild("ImpactFrames")), Pausa = require(Modules:WaitForChild("HitStop")), Rastro = require(Modules:WaitForChild("RastroMaos")), Solo = require(Modules:WaitForChild("ImpactoSolo")), Espada = require(Modules:WaitForChild("Espada")), Cine = require(Modules:WaitForChild("CameraCine")) }
+local Peso = { Carga = require(Modules:WaitForChild("CargaClient")), Tamanho = require(Modules:WaitForChild("CargaConfig")), Quadros = require(Modules:WaitForChild("ImpactFrames")), Pausa = require(Modules:WaitForChild("HitStop")), Rastro = require(Modules:WaitForChild("RastroMaos")), Solo = require(Modules:WaitForChild("ImpactoSolo")), Espada = require(Modules:WaitForChild("Espada")), Cine = require(Modules:WaitForChild("CameraCine")) }
 local HandSign = require(Modules:WaitForChild("HandSign"))
 local VoidTravel = require(Modules:WaitForChild("VoidTravel"))
 local StatusBars = require(Modules:WaitForChild("StatusBars"))
@@ -1065,13 +1065,15 @@ do
 	end
 end
 
-local function specialEffect(who: any, mine: boolean, power: GameConfig.Power, kind: string, pos: Vector3, extra: any, more: any, time: any)
+-- `charge` = carga de 0 a 1 (segurar o golpe): só aumenta o desenho; o tamanho e o dano de verdade já saíram do servidor
+local function specialEffect(who: any, mine: boolean, power: GameConfig.Power, kind: string, pos: Vector3, extra: any, more: any, time: any, charge: number)
+	local grow = Peso.Tamanho.size(charge)
 	if RegenteClient.play(who, mine, power, kind, pos, extra) then
 		return
 	end
 	local ability = PowerConfig.ability(power.Id, kind)
 	if ability and typeof(extra) == "Vector3" then
-		elementEffect(who, mine, power, ability, pos, extra, more, time)
+		elementEffect(who, mine, power, Peso.Tamanho.grown(ability, charge), pos, extra, more, time)
 		return
 	end
 	if ArtesClient.play(who, mine, power, kind, pos, extra, more, time) then
@@ -1081,7 +1083,7 @@ local function specialEffect(who: any, mine: boolean, power: GameConfig.Power, k
 	if kind == "Infinity" and typeof(extra) == "Vector3" then
 		VfxInfinito.barrier(pos, extra, power.InfinityRadius or 8, false)
 	elseif kind == "Pull" and power.Pull then
-		VfxInfinito.pull(pos, power.SkillRadius, power.Pull.Time)
+		VfxInfinito.pull(pos, power.SkillRadius * grow, power.Pull.Time)
 		local posed = PosePoderes.play(heroOf(who), power.Id, "Skill", power.Pull.Time)
 		if mine then
 			if not posed then
@@ -1097,18 +1099,18 @@ local function specialEffect(who: any, mine: boolean, power: GameConfig.Power, k
 		end
 	elseif kind == "Merge" and power.Projectile and typeof(extra) == "Vector3" then
 		if fx == VfxInfinito then -- Vazio Roxo: a cena, a câmera e o som ficam no módulo VfxVazio
-			local charge = power.Projectile.Charge
+			local wait = power.Projectile.Charge
 			HeroMoves.play(heroOf(who), function(t)
-				return HeroPose.void(if t < charge then t / charge else 1 + (t - charge))
-			end, charge + 1, true)
+				return HeroPose.void(if t < wait then t / wait else 1 + (t - wait))
+			end, wait + 1, true)
 			if mine then
 				faceTowards(extra)
 				notify(power.UltimateName .. "!", power.SecondaryColor :: any)
 			end
-			fx.merge(pos, extra, power.UltimateLength, power.UltimateWidth, charge, power.Projectile.Speed, if mine then VOID_STAGE else nil)
+			fx.merge(pos, extra, power.UltimateLength, power.UltimateWidth * grow, wait, power.Projectile.Speed, if mine then VOID_STAGE else nil)
 			return
 		end
-		fx.merge(pos, extra, power.UltimateLength, power.UltimateWidth, power.Projectile.Charge, power.Projectile.Speed, who)
+		fx.merge(pos, extra, power.UltimateLength, power.UltimateWidth * grow, power.Projectile.Charge, power.Projectile.Speed, who)
 		local posed = PosePoderes.play(heroOf(who), power.Id, "Merge", power.Projectile.Charge)
 		if mine then
 			faceTowards(extra)
@@ -1137,7 +1139,7 @@ local function specialEffect(who: any, mine: boolean, power: GameConfig.Power, k
 				elseif tech.Kind == "Titan" then
 					titan(who, mine, power, tech, pos, extra)
 				else
-					fx.repel(pos, extra, tech.Radius, tech.Charge, tech.Speed)
+					fx.repel(pos, extra, tech.Radius * grow, tech.Charge, tech.Speed)
 					local posed = PosePoderes.play(heroOf(who), power.Id, tech.Id, tech.Charge)
 					if mine then
 						faceTowards(extra)
@@ -1290,9 +1292,10 @@ local stageTools: ArtesClient.Stage = {
 ArtesClient.start(stageTools)
 RegenteClient.start(stageTools)
 
-Net.PowerEffect.OnClientEvent:Connect(function(who: any, powerId: any, kind: any, pos: any, extra: any, landed: any, time: any)
+Net.PowerEffect.OnClientEvent:Connect(function(who: any, powerId: any, kind: any, pos: any, extra: any, landed: any, time: any, charge: any)
 	local mine = who == player
 	local power = type(powerId) == "string" and GameConfig.getPower(powerId) or nil
+	charge = if type(charge) == "number" then math.clamp(charge, 0, 1) else 0
 	local color = power and power.AuraColor or Color3.fromRGB(255, 255, 255)
 	if kind == "Hit" and typeof(pos) == "Vector3" then
 		local attacker = typeof(who) == "Instance" and who:IsA("Player") and GameConfig.getPower(who:GetAttribute("EquippedPower")) or nil
@@ -1327,9 +1330,11 @@ Net.PowerEffect.OnClientEvent:Connect(function(who: any, powerId: any, kind: any
 			ArtesClient.skill(who, mine, power, pos)
 			return
 		elseif special and special.skill then
-			special.skill(pos, power.SkillRadius)
+			special.skill(pos, power.SkillRadius * Peso.Tamanho.size(charge))
 		else
-			Vfx.skill(power, pos)
+			local big = table.clone(power)
+			big.SkillRadius *= Peso.Tamanho.size(charge)
+			Vfx.skill(big, pos)
 		end
 		local posed = PosePoderes.play(heroOf(who), power.Id, "Skill", 0)
 		if mine then
@@ -1353,7 +1358,9 @@ Net.PowerEffect.OnClientEvent:Connect(function(who: any, powerId: any, kind: any
 	elseif kind == "Spin" and mine then
 		playSound("Spin", 0.6)
 	elseif kind == "Ultimate" and typeof(pos) == "Vector3" and typeof(extra) == "Vector3" and power then
-		Vfx.ultimate(power, pos, extra)
+		local big = table.clone(power)
+		big.UltimateWidth *= Peso.Tamanho.size(charge)
+		Vfx.ultimate(big, pos, extra)
 		local posed = PosePoderes.play(heroOf(who), power.Id, "Ultimate", 0.25)
 		if not mine then
 			soundAt("Ultimate", pos, 0.6)
@@ -1448,7 +1455,7 @@ Net.PowerEffect.OnClientEvent:Connect(function(who: any, powerId: any, kind: any
 			task.delay(if kind == "FoxBurst" then 0 else extra.Z, shake, if kind == "FoxClaw" then 0.8 else 2, if kind == "FoxRoar" then 1 else 0.55)
 		end
 	elseif power and type(kind) == "string" and typeof(pos) == "Vector3" then
-		specialEffect(who, mine, power, kind, pos, extra, landed, time)
+		specialEffect(who, mine, power, kind, pos, extra, landed, time, charge)
 	end
 end)
 
@@ -1637,7 +1644,7 @@ end
 -- GOLPES DO PODER: Z rápida, X movimento, C área, V suprema, F utilitária (PowerConfig + o que o poder já tinha).
 -- J e U são as duas artes do personagem escolhido na tela inicial (CrewConfig)
 --------------------------------------------------------------------------------
-local moves = {} :: { bar: BarraDeArtes.Bar, now: () -> { any }, use: (slot: string) -> () }
+local moves = {} :: { bar: BarraDeArtes.Bar, now: () -> { any }, use: (slot: string) -> (), press: (slot: string) -> boolean, key: Enum.KeyCode? }
 do
 	local lists: { [string]: { any } } = {}
 	local slots = table.clone(PowerConfig.Order) :: { string }
@@ -1696,11 +1703,29 @@ do
 	for _, art in ipairs(CrewConfig.Arts) do
 		table.insert(slots, art.Slot)
 	end
+	Peso.Carga.start({ gui = gui, touch = touch, hero = heroOf, use = moves.use, sound = playSound, shake = shake })
+	-- apertou a tecla (Z, X...) ou o botão: golpe que carrega espera soltar; os outros saem na hora
+	function moves.press(which: string): boolean
+		for _, item in ipairs(moves.now()) do
+			if item.Slot == which or item.Id == which then
+				if titanOf[player] == nil and Peso.Carga.press(item.Id) then
+					return true
+				end
+			end
+		end
+		return false
+	end
 	moves.bar = BarraDeArtes.create(if touch then combat else hotbar, touch, moves.use, {
 		Name = "BarraDePoder", Size = 56, Gap = if touch then 9 else 12, Anchor = Vector2.new(if touch then 1 else 0.5, 1),
 		Align = if touch then Enum.HorizontalAlignment.Right else Enum.HorizontalAlignment.Center,
 		Position = if touch then UDim2.new(1, -24, 1, -112) else UDim2.new(0.5, 38, 1, 0), Slots = slots,
-	})
+	}, function(id, down)
+		if down then
+			return moves.press(id)
+		end
+		Peso.Carga.release(id)
+		return true
+	end)
 end
 
 local function setEnergy(part: number, color: Color3, text: string)
@@ -1869,10 +1894,18 @@ UserInputService.InputEnded:Connect(function(input)
 	if input.KeyCode == GameConfig.Stamina.SprintKey then
 		sprint(false)
 	end
+	if moves.key and input.KeyCode == moves.key then
+		moves.key = nil
+		local id = Peso.Carga.holding()
+		if id then
+			Peso.Carga.release(id)
+		end
+	end
 end)
 UserInputService.WindowFocusReleased:Connect(function()
 	release()
 	sprint(false)
+	Peso.Carga.cancel()
 end)
 
 UserInputService.InputBegan:Connect(function(input, processed)
@@ -1882,10 +1915,6 @@ UserInputService.InputBegan:Connect(function(input, processed)
 	if input.UserInputType == Enum.UserInputType.MouseButton1 then
 		holding = true
 		attackNow(Vector2.new(input.Position.X, input.Position.Y))
-	elseif input.KeyCode == GameConfig.Combat.SkillKey then -- E e R continuam valendo
-		moves.use("Z")
-	elseif input.KeyCode == GameConfig.Combat.UltimateKey then
-		moves.use("V")
 	elseif input.KeyCode == GameConfig.Combat.AwakenKey then
 		useAwaken()
 	elseif input.KeyCode == GameConfig.Stamina.SprintKey then
@@ -1896,9 +1925,14 @@ UserInputService.InputBegan:Connect(function(input, processed)
 				arts.use(item.Id)
 			end
 		end
+		local slot = if input.KeyCode == GameConfig.Combat.SkillKey then "Z" elseif input.KeyCode == GameConfig.Combat.UltimateKey then "V" else nil -- E e R continuam valendo
 		for _, item in ipairs(moves.now()) do
-			if input.KeyCode == item.Key or input.KeyCode == item.Alt then
-				moves.use(item.Slot)
+			if input.KeyCode == item.Key or input.KeyCode == item.Alt or item.Slot == slot then
+				if moves.press(item.Slot) then
+					moves.key = input.KeyCode -- segurando: dispara ao soltar
+				else
+					moves.use(item.Slot)
+				end
 				break
 			end
 		end

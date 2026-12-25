@@ -11,6 +11,8 @@ local Vfx = require(script.Parent:WaitForChild("Vfx"))
 local VfxOrbe = require(script.Parent:WaitForChild("VfxOrbe"))
 local VfxVazio = require(script.Parent:WaitForChild("VfxVazio"))
 local VfxMalha = require(script.Parent:WaitForChild("VfxMalha"))
+local VfxCupula = require(script.Parent:WaitForChild("VfxCupula"))
+local VfxResto = require(script.Parent:WaitForChild("VfxResto"))
 local kit = Vfx.kit
 local TEX = kit.TEX
 local halo = kit.halo
@@ -141,6 +143,7 @@ function VfxInfinito.pull(center: Vector3, radius: number, time: number)
 		kit.scorch(ground, radius * 0.45, 2)
 		kit.puffs(spot, radius * 0.4, radius * 0.18, ICE, BLUE, 10, 0.6)
 		kit.dust(ground, radius * 0.6, DUST)
+		VfxResto.play({ Position = spot, Ground = ground, Radius = radius * 0.5, Color = BLUE, Hot = ICE, Time = 13, Form = "Espiral" }) -- fica no ar e evapora
 	end)
 end
 
@@ -214,6 +217,7 @@ function VfxInfinito.repel(origin: Vector3, path: Vector3, radius: number, charg
 		kit.dust(ground, radius, DUST)
 		kit.cracks(ground, radius, ORANGE, 10, 1.4)
 		kit.rocks(ground, radius * 0.6, 12, 2.2)
+		VfxResto.play({ Position = hit, Ground = ground, Radius = radius, Color = RED, Hot = ORANGE, Time = 13, Form = "Coroa" }) -- fica no ar e evapora
 	end)
 end
 
@@ -278,13 +282,13 @@ function VfxInfinito.domain(key: any, center: Vector3, facing: Vector3, radius: 
 	local life = duration + 2
 	local ground = center + kit.GROUND
 	local ended = false
+	local sky: { BasePart } = {} -- some junto com a casca
 	local pieces: { BasePart } = {}
 	local effects: { any } = {}
 	local restore: () -> () = function() end
 
 	-- por fora: uma esfera preta que engole tudo (de dentro ela não aparece)
-	local outer = kit.solid(Enum.PartType.Ball, Enum.Material.SmoothPlastic, Color3.fromRGB(6, 4, 16), Vector3.one, CFrame.new(ground), life)
-	kit.tween(outer, OPEN, { Size = Vector3.one * (radius * 2 + 3) }, Enum.EasingStyle.Quart)
+	local shell = VfxCupula.new(ground, radius, { Color = Color3.fromRGB(6, 4, 16), Glow = PINK, Open = OPEN, Life = life })
 	kit.flash(center, PURPLE, 9)
 	kit.groundRing(ground, ICE, radius, OPEN, 1.4)
 	kit.streaks(center, ICE, 60, 120, 1)
@@ -299,13 +303,13 @@ function VfxInfinito.domain(key: any, center: Vector3, facing: Vector3, radius: 
 		local floor = kit.solid(Enum.PartType.Cylinder, Enum.Material.SmoothPlastic, Color3.fromRGB(12, 8, 30), Vector3.new(0.3, radius * 2, radius * 2),
 			CFrame.new(ground + Vector3.new(0, 0.15, 0)) * CFrame.Angles(0, 0, math.rad(90)), life)
 		floor.Reflectance = 0.25
-		table.insert(pieces, floor)
+		table.insert(sky, floor)
 		-- céu: painéis virados para dentro, do violeta no horizonte ao preto no alto
 		local cosmos = VfxMalha.new("Cosmo", CFrame.new(ground), V(1, 1, 1) * radius, { Color = WHITE, Life = life }) -- céu esculpido: nebulosas pintadas numa peça só
 		local starry = VfxMalha.new("Estrelas", CFrame.new(ground), V(1, 1, 1) * radius, { Color = WHITE, Life = life })
 		if cosmos and starry then
-			table.insert(pieces, cosmos.part)
-			table.insert(pieces, starry.part)
+			table.insert(sky, cosmos.part)
+			table.insert(sky, starry.part)
 			task.spawn(function() -- o céu gira devagar
 				local t0 = os.clock()
 				while not ended and starry.part.Parent do
@@ -326,7 +330,7 @@ function VfxInfinito.domain(key: any, center: Vector3, facing: Vector3, radius: 
 			for i = 1, SIDES do
 				local a = i / SIDES * math.pi * 2
 				local p = ground + Vector3.new(math.cos(a) * math.cos(e), math.sin(e), math.sin(a) * math.cos(e)) * radius
-				table.insert(pieces, kit.solid(Enum.PartType.Block, Enum.Material.Neon, tint, Vector3.new(w, h, 0.4), CFrame.lookAt(p, ground), life))
+				table.insert(sky, kit.solid(Enum.PartType.Block, Enum.Material.Neon, tint, Vector3.new(w, h, 0.4), CFrame.lookAt(p, ground), life))
 			end
 		end
 		-- estrelas
@@ -416,19 +420,22 @@ function VfxInfinito.domain(key: any, center: Vector3, facing: Vector3, radius: 
 		end
 		ended = true
 		restore()
-		outer:Destroy()
-		for _, e in ipairs(effects) do
-			e:Destroy()
+		shell.shatter() -- a casca inteira, no mesmo instante
+		for _, p in ipairs(sky) do
+			p:Destroy()
 		end
-		-- a cúpula estilhaça como vidro
+		for _, e in ipairs(effects) do -- a peça invisível que segura o efeito vai junto
+			local host = if e:IsA("BasePart") then e else e:FindFirstAncestorWhichIsA("BasePart")
+			local whole = host or e
+			whole:Destroy()
+		end
+		-- o que flutuava lá dentro é jogado para fora
 		for _, p in ipairs(pieces) do
 			if p.Parent then
 				local away = p.Position - center
 				local out = away.Magnitude > 0.1 and away.Unit or Vector3.yAxis
 				kit.tween(p, 0.5 + math.random() * 0.4, { CFrame = (p.CFrame + out * (4 + math.random() * 10)) * CFrame.Angles(math.random() * 2, math.random() * 2, 0), Size = p.Size * 0.02, Transparency = 0.6 })
-				task.delay(0.95, function()
-					p:Destroy()
-				end)
+				kit.expire(p, 0.95)
 			end
 		end
 		kit.flash(center, WHITE, 12)
@@ -437,6 +444,11 @@ function VfxInfinito.domain(key: any, center: Vector3, facing: Vector3, radius: 
 	end
 	local record = { stop = stop }
 	domains[key] = record
+	task.delay(duration - VfxCupula.Crack, function()
+		if domains[key] == record then
+			shell.crack()
+		end
+	end)
 	task.delay(duration, function()
 		if domains[key] == record then
 			VfxInfinito.endDomain(key)

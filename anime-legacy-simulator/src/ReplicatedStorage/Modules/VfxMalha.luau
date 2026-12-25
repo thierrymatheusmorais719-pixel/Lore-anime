@@ -5,6 +5,8 @@
 --   Labareda línguas de fogo em pé (altura 1, base na origem) · Chama parede de fogo já pintada, do amarelo ao vermelho (largura 2 em X; use cor branca)
 --   Coroa explosão de pontas · Cauda casca que se abre em fitas para trás (a frente é o LookVector) · Disco matéria girando · Cosmo / Estrelas céu
 -- E gelo (malha "Glaciar"): Cristal1..3 cachos em pé (altura 1, base na origem) · Lanca comprida (ponta no LookVector) · Placa cacos no chão
+-- E a casca dos domínios (malha "Cupula": Caco1..32 que se encaixam numa meia esfera, e Trinca nas emendas) e o altar (malha "Santuario").
+-- E a nuvem de explosão em estilo de desenho (malha "Nuvem"): Nuvem1..3 é o corpo e Miolo1..3 as manchas claras por cima dele.
 -- Enquanto a malha não chega (ou se o Roblox não liberar), ready() é false, new() devolve nil e o poder usa só as partículas e fitas dele.
 
 local Vfx = require(script.Parent:WaitForChild("Vfx"))
@@ -26,6 +28,11 @@ export type Look = {
 export type Shape = { move: (cf: CFrame, size: Vector3) -> (), part: BasePart }
 
 local ICE = { "Cristal1", "Cristal2", "Cristal3", "Lanca", "Placa" }
+
+local EXTRA: { [string]: { string } } = { Santuario = { "Altar", "Fogo", "Pano", "Ceu", "Crescente", "Fio", "Tufo", "Espiga" }, Cupula = { "Trinca" }, Nuvem = { "Nuvem1", "Nuvem2", "Nuvem3", "Miolo1", "Miolo2", "Miolo3" } }
+for i = 1, 32 do
+	table.insert(EXTRA.Cupula, "Caco" .. i)
+end
 
 local pieces: { [string]: SeaMesh.Piece } = {}
 local prefix: { [string]: string } = {}
@@ -51,6 +58,15 @@ task.spawn(function()
 		pieces[name], prefix[name] = piece, "Glaciar"
 	end
 	frozen = true
+	for species, names in pairs(EXTRA) do
+		local found2 = SeaMesh.pieces(species)
+		for _, name in ipairs(names) do
+			local piece = found2[name]
+			if piece and piece.part:IsA("MeshPart") then
+				pieces[name], prefix[name] = piece, species
+			end
+		end
+	end
 end)
 
 function VfxMalha.ready(): boolean
@@ -58,6 +74,11 @@ function VfxMalha.ready(): boolean
 end
 function VfxMalha.icy(): boolean
 	return frozen
+end
+
+-- esta forma já chegou? (as do domínio são as últimas da fila)
+function VfxMalha.has(name: string): boolean
+	return whole and pieces[name] ~= nil
 end
 
 -- uma forma parada, que o poder move a cada quadro com move(lugar, raio em cada eixo)
@@ -71,14 +92,14 @@ function VfxMalha.new(name: string, cf: CFrame, size: Vector3, look: Look): Shap
 	p.Material = if look.Matte then Enum.Material.SmoothPlastic else Enum.Material.Neon
 	p.Color, p.Transparency = look.Color, look.Alpha or 0
 	p.CastShadow = false
-	p.Reflectance = if prefix[name] then 0.12 else 0
+	p.Reflectance = if prefix[name] == "Glaciar" then 0.12 else 0
 	local function move(to: CFrame, s: Vector3)
 		p.Size = piece.size * s
 		p.CFrame = to * CFrame.new(piece.center * s)
 	end
 	move(cf, size)
 	p.Parent = kit.folder()
-	game:GetService("Debris"):AddItem(p, look.Life)
+	kit.expire(p, look.Life)
 	return { move = move, part = p }
 end
 

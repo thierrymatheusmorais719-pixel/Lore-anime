@@ -315,7 +315,7 @@ tiram vida** do jogador.
 | E | Azul | puxa os inimigos para a esfera e implode |
 | X | Vermelho | esfera que voa, explode e joga todos para longe |
 | **R** | **Vazio Roxo** | a vermelha e a azul se juntam numa esfera roxa que atravessa tudo e explode no fim |
-| G | Expansão de Domínio: Vazio Infindo | 8 s: inimigos na cúpula não andam nem atacam e levam dano em pulsos |
+| G | Expansão de Domínio: Vazio Infindo | 16 s: inimigos na cúpula não andam nem atacam e levam dano em pulsos |
 
 - Bosses não são puxados nem empurrados, mas o Domínio prende.
 - Para testar no **Studio**, coloque `GameConfig.StudioTestPower = "InfinitoCeleste"`. No jogo publicado, só pela roleta.
@@ -339,7 +339,7 @@ Poder original do jogo, com o tema lua de sangue e colheita: fumaça, destroços
 | E | Desmantelar | três luas crescentes cortam tudo em volta |
 | X | Fuga | flecha de fogo que voa reta e explode |
 | R | Corte | uma lua crescente gigante atravessa 100 studs e abre uma fenda no chão |
-| G | Expansão de Domínio: Santuário Malevolente | 8 s: inimigos na cúpula não andam nem atacam e levam dano em pulsos |
+| G | Expansão de Domínio: Santuário Malevolente | 16 s: inimigos na cúpula não andam nem atacam e levam dano em pulsos |
 
 - Para testar no **Studio**, coloque `GameConfig.StudioTestPower = "CeifaLunar"`.
 
@@ -1095,3 +1095,12 @@ Ainda é preciso testar no Studio, de preferência com **Test > Start** usando 2
 - **Gráficos Ultra** e sons novos em `sons/` (Sombra, Vento, Lamina, Chute), que precisam ser enviados ao Roblox e colados em `AudioConfig.Proprios`; sem isso tocam camadas prontas do Roblox.
 - As animações são poses feitas em código (R15): nenhum AnimationId é necessário.
 - Testes: `tools/sim_aereo.luau` e `tools/sim_despertar.luau`.
+
+## Explosões que evaporam, domínios inteiros e ataque carregado
+
+- **VfxResto**: a nuvem da explosão fica no ar, encolhe, sobe e fica transparente até sumir. Vermelho e Azul: 13 s. Vazio Roxo: 15 s (o máximo). Fuga: 11 s. Explosões grandes dos poderes de elemento: 4 a 10 s. No máximo 6 restos ao mesmo tempo (3 na qualidade baixa, onde também duram menos).
+- **VfxCupula**: a casca preta dos domínios. Fica inteira o tempo todo, racha no último meio segundo e quebra em 32 cacos no mesmo instante.
+- **Causa do sumiço da esfera**: o serviço `Debris` do Roblox guarda no máximo 1.000 objetos e apaga os mais antigos. Os efeitos não o usam mais (`Vfx.kit.expire`).
+- **Domínios**: 16 s (eram 8), com pulsos de 2,6x (eram 4x). O Santuário da Ceifa (`tools/fauna/santuario.py`) é um desenho original.
+- **Ataque carregado** (`CargaConfig`, `Combat/Carga`, `CargaClient`): segurar a tecla ou o botão por até 1,6 s aumenta o golpe até 2x no tamanho e 1,5x no dano. Toque rápido = golpe normal. O servidor mede o tempo. Quem carrega anda mais devagar e perde a carga se for atordoado. Avanço, teleporte, escudo, voo, raio em cadeia, domínios, gigante, meteoro e as artes do Regente não carregam.
+- Malhas novas: `tools/fauna/cupula.py`, `santuario.py` e `nuvem.py`. Teste: `tools/sim_carga.luau`.

@@ -111,7 +111,7 @@ local held = pos(boss)
 SIM.clearMessages(p)
 SIM.run(tech.Duration - 1.5)
 check(flat(pos(boss), held) < 0.1 and fx(p, "BossSlam") == 0, "Domínio: o boss não anda nem ataca")
-check(hits() >= 10 and hits() <= 14, "Domínio: dano em pulsos", hits())
+check(tech.Duration >= 15 and hits() >= 2 * (tech.Duration - 1.5) - 3 and hits() <= 2 * (tech.Duration - 1.5) + 1, "Domínio: dura pelo menos 15 s, com dano em pulsos até o fim", hits())
 SIM.run(1.5)
 SIM.clearMessages(p)
 SIM.run(3)
@@ -149,7 +149,7 @@ for _, kind in ipairs({ "Skill", "Lanterna", "Merge" }) do
 	Remotes.PowerEffect:FireClient(p, p, "CeifaLunar", kind, root.Position, Vector3.new(kind == "Lanterna" and 30 or 1, 0, 0))
 	SIM.frames(kind == "Merge" and 75 or 30)
 	check(#folder:GetChildren() > 5, kind .. ": efeito na tela")
-	SIM.frames(620)
+	SIM.frames(900)
 	check(#folder:GetChildren() == 0, kind .. ": efeitos somem", (function() local o = {} for _, c in ipairs(folder:GetChildren()) do local k = c:GetChildren()[1] table.insert(o, c.Name .. ":" .. (k and k.ClassName .. "/" .. #c:GetDescendants() or "") .. tostring(c.Position)) end return table.concat(o, " ") end)())
 end
 local function hidden()
@@ -173,7 +173,33 @@ local function settle() -- um golpe de bandido no jogador, bem nesta hora, deixa
 		SIM.frames(1)
 	end
 end
-SIM.frames(math.floor((tech.Duration + 3) * 60))
+-- a casca preta: inteira e parada até o último instante; no fim, todos os cacos nascem no MESMO quadro
+local function shells()
+	local n, chunks = 0, 0
+	for _, x in ipairs(folder:GetChildren()) do
+		if x.Name == "CascaDominio" then
+			n += (x.Transparency or 0) == 0 and x.Size.X > 90 and 1 or 0
+		elseif string.sub(x.Name, 1, 10) == "CupulaCaco" then
+			chunks += 1
+		end
+	end
+	return n, chunks
+end
+check(folder:FindFirstChild("SantuarioAltar") ~= nil and folder:FindFirstChild("SantuarioCeu") ~= nil, "Domínio: o Santuário da Ceifa aparece dentro dele")
+local whole, first, born = true, nil, 0
+for i = 1, math.floor((tech.Duration + 2) * 60) do
+	SIM.frames(1)
+	local n, chunks = shells()
+	if n == 0 and chunks == 0 and not first then
+		whole = false
+	end
+	if chunks > 0 and not first then
+		first, born = i / 60, chunks
+	end
+end
+check(whole and first ~= nil, "Domínio: a esfera preta fica inteira o tempo todo", first)
+check(born == 32 and first > tech.Duration - 2.5, "Domínio: quebra toda de uma vez, só no fim", string.format("%d cacos em %.1f s", born, first or 0))
+SIM.frames(180)
 settle()
 check(hidden() == 0 and #folder:GetChildren() == 0, "Domínio: cenário volta e nada sobra", hidden() .. "/" .. #folder:GetChildren())
 Remotes.PowerEffect:FireClient(p, p, "CeifaLunar", "Colheita", root.Position, Vector3.new(1, 0, 0))

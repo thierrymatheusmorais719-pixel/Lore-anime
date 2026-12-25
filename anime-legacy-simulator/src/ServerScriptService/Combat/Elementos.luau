@@ -9,6 +9,7 @@ local ServerScriptService = game:GetService("ServerScriptService")
 local Modules = ReplicatedStorage:WaitForChild("Modules")
 local GameConfig = require(Modules:WaitForChild("GameConfig"))
 local PowerConfig = require(Modules:WaitForChild("PowerConfig"))
+local CargaConfig = require(Modules:WaitForChild("CargaConfig"))
 local DataManager = require(ServerScriptService:WaitForChild("Core"):WaitForChild("DataManager"))
 local ArtesGuerra = require(script.Parent:WaitForChild("ArtesGuerra"))
 local Guarda = require(script.Parent:WaitForChild("Guarda"))
@@ -30,10 +31,10 @@ function Elementos.start(tools: ArtesGuerra.Combat)
 	combat = tools
 end
 
-type Cast = { player: Player, power: GameConfig.Power, ability: Ability, root: BasePart, dir: Vector3, size: number, extra: number, scale: number }
+type Cast = { player: Player, power: GameConfig.Power, ability: Ability, root: BasePart, dir: Vector3, size: number, extra: number, scale: number, grow: number }
 
 local function show(c: Cast, origin: Vector3, more: any, time: number?)
-	combat.effect:FireAllClients(c.player, c.power.Id, c.ability.Id, origin, c.dir, more, time)
+	combat.effect:FireAllClients(c.player, c.power.Id, c.ability.Id, origin, c.dir, more, time, c.grow)
 end
 local function alive(c: Cast): boolean
 	return combat.owns(c.player, c.power.Id)
@@ -223,13 +224,14 @@ function shapes.Cone(c)
 	local a = c.ability
 	combat.hold(c.player, c.root, c.dir, a.CastTime)
 	local origin = c.root.Position
-	show(c, origin, a.Range * c.size / a.Size, a.CastTime)
+	local far = a.Range * c.size / a.Size -- carregado, o cone vai mais longe com a mesma abertura
+	show(c, origin, far, a.CastTime)
 	local open = math.cos(math.rad(a.Size / 2))
 	task.delay(a.CastTime, function()
 		if alive(c) then
 			strikeAll(c, Targets.each(c.player, origin, function(rel, pad)
 				local side = rel * FLAT
-				return side.Magnitude <= a.Range + pad and math.abs(rel.Y) < 30 and (side.Magnitude <= 5 + pad or side.Unit:Dot(c.dir) >= open)
+				return side.Magnitude <= far + pad and math.abs(rel.Y) < 30 and (side.Magnitude <= 5 + pad or side.Unit:Dot(c.dir) >= open)
 			end), origin)
 		end
 	end)
@@ -288,8 +290,8 @@ function shapes.Strikes(c)
 			local target = foes[(i - 1) % math.max(1, #foes) + 1]
 			local q, r = math.random() * math.pi * 2, c.size * math.sqrt(math.random())
 			local spot = if target then target.root.Position else center + Vector3.new(math.cos(q) * r, 0, math.sin(q) * r)
-			combat.effect:FireAllClients(c.player, c.power.Id, a.Id, spot, c.dir, "golpe")
-			strikeAll(c, Targets.around(c.player, spot, 7), spot)
+			combat.effect:FireAllClients(c.player, c.power.Id, a.Id, spot, c.dir, "golpe", nil, c.grow)
+			strikeAll(c, Targets.around(c.player, spot, 7 * CargaConfig.size(c.grow)), spot)
 			task.wait(a.Interval)
 		end
 	end)
@@ -306,7 +308,7 @@ function shapes.Orb(c)
 			return
 		end
 		local dist = meet(c, origin, 5)
-		combat.effect:FireAllClients(c.player, c.power.Id, a.Id, origin, c.dir, "tiro", dist)
+		combat.effect:FireAllClients(c.player, c.power.Id, a.Id, origin, c.dir, "tiro", dist, c.grow)
 		task.wait(dist / a.Speed)
 		if alive(c) then
 			smash(c, origin + c.dir * dist)
@@ -379,8 +381,8 @@ end
 --------------------------------------------------------------------------------
 -- PEDIDO
 --------------------------------------------------------------------------------
--- quem chama já conferiu poder equipado, atordoamento e direção. Devolve true se saiu
-function Elementos.cast(player: Player, power: GameConfig.Power, ability: Ability, root: BasePart, dir: Vector3): boolean
+-- quem chama já conferiu poder equipado, atordoamento e direção. `charge` = carga de 0 a 1, medida no servidor. Devolve true se saiu
+function Elementos.cast(player: Player, power: GameConfig.Power, ability: Ability, root: BasePart, dir: Vector3, charge: number?): boolean
 	if not PowerConfig.allowed(power.Id, ability, player:GetAttribute("Awakened") == true) then
 		return false -- a normal não vale no Despertar, e a especial só vale nele
 	end
@@ -399,11 +401,13 @@ function Elementos.cast(player: Player, power: GameConfig.Power, ability: Abilit
 		return false
 	end
 	local level = (player:GetAttribute("Level") or 1) :: number
+	local grow = charge or 0
 	local c: Cast = {
 		player = player, power = power, ability = ability, root = root, dir = dir,
-		size = ability.Size * (if awake and ability.Shape ~= "Cone" then PowerConfig.Awake.Size else 1),
+		size = ability.Size * (if awake and ability.Shape ~= "Cone" then PowerConfig.Awake.Size else 1) * CargaConfig.size(grow),
 		extra = if awake and (ability.Shape == "Bolt" or ability.Shape == "Chain" or ability.Shape == "Strikes") then PowerConfig.Awake.Bolts else 0,
-		scale = 1 + ability.Scaling * (level - 1),
+		scale = (1 + ability.Scaling * (level - 1)) * CargaConfig.damage(grow),
+		grow = grow,
 	}
 	if ability.HyperArmor then
 		Guarda.armor(player, ability.CastTime + 0.2)

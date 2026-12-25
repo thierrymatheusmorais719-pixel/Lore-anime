@@ -71,7 +71,7 @@ local function export(name, eye, look, fov)
 				local _, solved = __MOCK_SOLVE(me)
 				d.CFrame = (solved[weld.Part0] or weld.Part0.CFrame) * weld.C0 * weld.C1:Inverse()
 			end
-			table.insert(list, part(if own then own elseif string.sub(d.Name, 1, 7) == "Energia" then "Sea:Energia/" .. string.sub(d.Name, 8) elseif string.sub(d.Name, 1, 7) == "Glaciar" then "Sea:Glaciar/" .. string.sub(d.Name, 8) elseif string.sub(d.Name, 1, 6) == "Rochas" then "Sea:Rochas/" .. string.sub(d.Name, 7) elseif string.sub(d.Name, 1, 3) == "Lua" then "Sea:Lua/" .. string.sub(d.Name, 4) elseif string.sub(d.Name, 1, 7) == "Meteoro" then "Sea:Meteoro/" .. string.sub(d.Name, 8) elseif string.sub(d.Name, 1, 6) == "Zenite" and (d.Name == "ZeniteRock" or d.Name == "ZeniteGlow") then "Sea:Meteoro/" .. string.sub(d.Name, 7) elseif string.sub(d.Name, 1, 8) == "Explosao" then "Sea:Explosao/" .. string.sub(d.Name, 9) elseif giant then "Sea:Colosso/" .. (if string.find(d.Name, "Sword") then "Sword" else d.Name) else d.Shape and d.Shape.Name or "Block", d.Size, d.CFrame, d.Color, d.Material.Name, d.Transparency or 0))
+			table.insert(list, part(if own then own elseif string.sub(d.Name, 1, 7) == "Energia" then "Sea:Energia/" .. string.sub(d.Name, 8) elseif string.sub(d.Name, 1, 7) == "Glaciar" then "Sea:Glaciar/" .. string.sub(d.Name, 8) elseif string.sub(d.Name, 1, 5) == "Nuvem" then "Sea:Nuvem/" .. string.sub(d.Name, 6) elseif string.sub(d.Name, 1, 6) == "Cupula" then "Sea:Cupula/" .. string.sub(d.Name, 7) elseif string.sub(d.Name, 1, 9) == "Santuario" then "Sea:Santuario/" .. string.sub(d.Name, 10) elseif string.sub(d.Name, 1, 6) == "Rochas" then "Sea:Rochas/" .. string.sub(d.Name, 7) elseif string.sub(d.Name, 1, 3) == "Lua" then "Sea:Lua/" .. string.sub(d.Name, 4) elseif string.sub(d.Name, 1, 7) == "Meteoro" then "Sea:Meteoro/" .. string.sub(d.Name, 8) elseif string.sub(d.Name, 1, 6) == "Zenite" and (d.Name == "ZeniteRock" or d.Name == "ZeniteGlow") then "Sea:Meteoro/" .. string.sub(d.Name, 7) elseif string.sub(d.Name, 1, 8) == "Explosao" then "Sea:Explosao/" .. string.sub(d.Name, 9) elseif giant then "Sea:Colosso/" .. (if string.find(d.Name, "Sword") then "Sword" else d.Name) else d.Shape and d.Shape.Name or "Block", d.Size, d.CFrame, d.Color, d.Material.Name, d.Transparency or 0))
 		end
 	end
 	local all, cfs = __MOCK_SOLVE(me)
@@ -216,7 +216,7 @@ if REAL then -- expansão de domínio com o ClientController real: sinal de mão
 	foes.Name = "Enemies"
 	foes.Parent = workspace
 	DMremote = require(game:GetService("ServerScriptService").Core.DataManager).remote
-	for _, n in ipairs({ "TrainRequest", "AttackRequest", "SkillRequest", "SetAutoTrain", "SetAutoFarm", "DamageIndicator", "PowerEffect", "AwakenRequest", "UltimateRequest", "TechniqueRequest", "TeleportRequest", "SprintRequest", "DashRequest", "AirJumpRequest", "BlockRequest", "CrewRequest" }) do
+	for _, n in ipairs({ "TrainRequest", "AttackRequest", "SkillRequest", "SetAutoTrain", "SetAutoFarm", "DamageIndicator", "PowerEffect", "AwakenRequest", "UltimateRequest", "TechniqueRequest", "TeleportRequest", "SprintRequest", "DashRequest", "AirJumpRequest", "BlockRequest", "CrewRequest", "ChargeRequest" }) do
 		DMremote(n, "RemoteEvent")
 	end
 	for _, n in ipairs({ "RequestRebirth", "SpinGacha", "UnlockIsland" }) do
@@ -306,6 +306,48 @@ if REAL then -- expansão de domínio com o ClientController real: sinal de mão
 			SIM.frames(12)
 			export(name .. "_z2", eye, look, fov) -- o fogo e a poeira já abertos
 			SIM.frames(500)
+		end
+		if GUERRA == "carga" then -- segurar: a energia cresce; depois o Vermelho normal e o carregado, lado a lado
+			local UIS = game:GetService("UserInputService")
+			p:SetAttribute("EquippedPower", "InfinitoCeleste")
+			require(RS.Modules.CargaClient).press("Repulsao")
+			for i, frame in ipairs({ 34, 60, 50 }) do
+				SIM.frames(frame)
+				p:SetAttribute("ChargeId", "Repulsao")
+				export("quadro_carga_" .. i, V(11, 7, -13), V(0, 4, 0), 60)
+			end
+			UIS.WindowFocusReleased:Fire()
+			SIM.frames(200)
+			for i, k in ipairs({ 0, 1 }) do
+				fire:FireClient(p, p, "InfinitoCeleste", "Repulsao", V(0, 3, 0), V(0, 0, -30), nil, nil, k)
+				SIM.frames(75)
+				export("quadro_carga_" .. (3 + i), V(26, 14, 24), V(0, 8, -24), 62)
+				SIM.frames(1100)
+			end
+			return
+		end
+		if GUERRA == "resto" or GUERRA == "cupula" then -- explosões que evaporam e domínios que quebram de uma vez
+			local list = if GUERRA == "resto" then {
+				{ "InfinitoCeleste", "Repulsao", V(0, 0, -30), "vermelho", { 60, 240, 480, 700 }, V(17, 9, 15), V(0, 6, -20), 62 },
+				{ "InfinitoCeleste", "Pull", nil, "azul", { 75, 240, 480, 700 }, V(19, 10, 26), V(0, 5, -4), 62 },
+				{ "CeifaLunar", "Lanterna", V(0, 0, -30), "fuga", { 80, 300 }, V(17, 9, 15), V(0, 6, -20), 62 },
+				{ "InfinitoCeleste", "Merge", V(0, 0, -1), "roxo", { 300, 660, 960 }, V(44, 26, -46), V(0, 10, -120), 62 },
+			} else {
+				{ "CeifaLunar", "Colheita", AHEAD, "santuario", { 200, 330, 700, 999, 1026, 1043, 1062, 1085 }, V(3, 7, 21), V(0, 14, -24), 74 },
+				{ "InfinitoCeleste", "Dominio", AHEAD, "vazio", { 500, 1026, 1043, 1062 }, V(3, 7, 21), V(0, 14, -24), 74 },
+			}
+			for _, d in ipairs(list) do
+				fire:FireClient(p, p, d[1], d[2], if d[2] == "Pull" then V(0, 3, -8) else V(0, 3, 0), d[3])
+				local at = 0
+				for i, frame in ipairs(d[5]) do
+					SIM.frames(frame - at)
+					at = frame
+					local out = GUERRA == "cupula" and frame > 600
+					export("quadro_" .. d[4] .. "_" .. i, if out then V(70, 34, 104) else d[6], if out then V(0, 18, 0) else d[7], if out then 58 else d[8])
+				end
+				SIM.frames(1100)
+			end
+			return
 		end
 		local blow = V(9, 5, 5)
 		fire:FireClient(p, p, "ImperadorChamas", "Finish", V(0, 3, -5), FOE)

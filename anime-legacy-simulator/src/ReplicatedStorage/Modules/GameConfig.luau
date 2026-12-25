@@ -278,7 +278,7 @@ GameConfig.Powers = {
 			{ Id = "Repulsao", Name = "Vermelho", Label = "Vermelho", Key = Enum.KeyCode.X, Kind = "Repel", Color = Color3.fromRGB(230, 45, 60), Cooldown = 7,
 				DamageMultiplier = 18, Radius = 15, Range = 55, Speed = 110, Charge = 0.4, Push = 24, Duration = 0, TickInterval = 0 },
 			{ Id = "Dominio", Name = "Expansão de Domínio: Vazio Infindo", Label = "Domínio", Key = Enum.KeyCode.G, Kind = "Domain", Color = Color3.fromRGB(110, 50, 200), Cooldown = 60,
-				DamageMultiplier = 4, Radius = 46, Range = 0, Speed = 0, Charge = 1.25, Sign = "Cruzados", Push = 0, Duration = 8, TickInterval = 0.5 },
+				DamageMultiplier = 2.6, Radius = 46, Range = 0, Speed = 0, Charge = 1.25, Sign = "Cruzados", Push = 0, Duration = 16, TickInterval = 0.5 }, -- dura o dobro com pulsos mais fracos: o dano total quase não muda
 		} :: { Technique },
 	},
 	{
@@ -303,7 +303,7 @@ GameConfig.Powers = {
 			{ Id = "Lanterna", Name = "Fuga", Label = "Fuga", Key = Enum.KeyCode.X, Kind = "Repel", Color = Color3.fromRGB(225, 120, 30), Cooldown = 8,
 				DamageMultiplier = 20, Radius = 17, Range = 50, Speed = 60, Charge = 0.35, Push = 12, Duration = 0, TickInterval = 0 },
 			{ Id = "Colheita", Name = "Expansão de Domínio: Santuário Malevolente", Label = "Santuário", Key = Enum.KeyCode.G, Kind = "Domain", Color = Color3.fromRGB(130, 10, 22), Cooldown = 60,
-				DamageMultiplier = 4, Radius = 46, Range = 0, Speed = 0, Charge = 1.25, Sign = "Selo", Push = 0, Duration = 8, TickInterval = 0.5 },
+				DamageMultiplier = 2.6, Radius = 46, Range = 0, Speed = 0, Charge = 1.25, Sign = "Selo", Push = 0, Duration = 16, TickInterval = 0.5 }, -- dura o dobro com pulsos mais fracos: o dano total quase não muda
 		} :: { Technique },
 	},
 	{

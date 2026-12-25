@@ -12,6 +12,7 @@ local PowerConfig = require(script.Parent:WaitForChild("PowerConfig"))
 local VfxMalha = require(script.Parent:WaitForChild("VfxMalha"))
 local VfxFlip = require(script.Parent:WaitForChild("VfxFlip"))
 local ImpactoSolo = require(script.Parent:WaitForChild("ImpactoSolo"))
+local VfxResto = require(script.Parent:WaitForChild("VfxResto"))
 local kit = Vfx.kit
 local TEX = kit.TEX
 local V, rand, animate = Vector3.new, Formas.rand, Formas.animate
@@ -352,6 +353,18 @@ local ELEMENT: { [string]: Element } = {
 		end,
 	},
 }
+
+-- explosão grande não some de uma vez: um resto dela fica no ar e evapora (quanto maior, mais tempo)
+local LINGER: { [string]: string } = { Fogo = "Fogo", Gelo = "Bruma", Raio = "Rede", Sombra = "Sombra", Vento = "Espiral", Energia = "Coroa" }
+for name, el in pairs(ELEMENT) do
+	local burst = el.impact
+	el.impact = function(p, ground, size, c, hot)
+		burst(p, ground, size, c, hot)
+		if size >= 9 then
+			VfxResto.play({ Position = p, Ground = ground, Radius = math.min(size, 40) * 0.62, Color = c, Hot = hot, Time = math.clamp(size * 0.4, 4, 10), Form = LINGER[name] })
+		end
+	end
+end
 
 --------------------------------------------------------------------------------
 -- FORMAS

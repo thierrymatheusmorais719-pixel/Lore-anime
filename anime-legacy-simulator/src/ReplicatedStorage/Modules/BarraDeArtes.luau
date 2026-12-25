@@ -5,6 +5,7 @@
 -- Colosso. Funciona com teclas, mouse e toque. Roda só no CLIENTE; os desenhos vêm do HudArte.
 
 local TweenService = game:GetService("TweenService")
+local UserInputService = game:GetService("UserInputService")
 local HudArte = require(script.Parent:WaitForChild("HudArte"))
 local Ui = require(script.Parent:WaitForChild("FantasyUi"))
 
@@ -91,8 +92,9 @@ local function half(parent: Instance, right: boolean): UIGradient
 	return g
 end
 
--- `use(id)` é chamado no clique ou toque
-function BarraDeArtes.create(parent: GuiObject | ScreenGui, touch: boolean, use: (id: string) -> (), style: Style?): Bar
+-- `use(id)` é chamado no clique ou toque. `hold(id, true)` avisa que apertou e, se devolver true, o golpe é de segurar: quem dispara é
+-- `hold(id, false)`, quando o dedo ou o mouse solta (mesmo fora do botão)
+function BarraDeArtes.create(parent: GuiObject | ScreenGui, touch: boolean, use: (id: string) -> (), style: Style?, hold: ((id: string, down: boolean) -> boolean)?): Bar
 	local SIZE, GAP, MAX = if style then style.Size else SIZE, if style then style.Gap else GAP, if style then #style.Slots else MAX
 	local frame = Instance.new("Frame")
 	frame.Name = if style then style.Name else "BarraDeArtes"
@@ -162,8 +164,28 @@ function BarraDeArtes.create(parent: GuiObject | ScreenGui, touch: boolean, use:
 		b.MouseLeave:Connect(function()
 			name.Visible = last == slot and not touch
 		end)
+		local taken = false -- este toque já foi tratado pelo `hold`
+		if hold then
+			b.InputBegan:Connect(function(input: InputObject)
+				if (input.UserInputType == Enum.UserInputType.Touch or input.UserInputType == Enum.UserInputType.MouseButton1) and slot.item then
+					local id = slot.item.Id
+					taken = hold(id, true)
+					if taken then
+						local ended: RBXScriptConnection
+						ended = UserInputService.InputEnded:Connect(function(other: InputObject)
+							if other == input or (other.UserInputType == Enum.UserInputType.MouseButton1 and input.UserInputType == other.UserInputType) then
+								ended:Disconnect()
+								hold(id, false)
+							end
+						end)
+					end
+				end
+			end)
+		end
 		b.Activated:Connect(function()
-			if slot.item then
+			if taken then
+				taken = false
+			elseif slot.item then
 				use(slot.item.Id)
 			end
 		end)

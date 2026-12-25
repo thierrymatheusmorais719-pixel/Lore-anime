@@ -15,6 +15,7 @@ local VfxOrbe = require(script.Parent:WaitForChild("VfxOrbe"))
 local CameraCine = require(script.Parent:WaitForChild("CameraCine"))
 local ImpactFrames = require(script.Parent:WaitForChild("ImpactFrames"))
 local VfxMalha = require(script.Parent:WaitForChild("VfxMalha"))
+local VfxResto = require(script.Parent:WaitForChild("VfxResto"))
 local kit = Vfx.kit
 local TEX = kit.TEX
 local V, rand, animate = Vector3.new, Formas.rand, Formas.animate
@@ -27,7 +28,7 @@ local RED, ROSE = Color3.fromRGB(255, 20, 40), Color3.fromRGB(255, 130, 140)
 local PURPLE, PINK = Color3.fromRGB(150, 40, 255), Color3.fromRGB(240, 150, 255)
 local MAGENTA = Color3.fromRGB(225, 40, 230)
 
-VfxVazio.Residue = 6.5 -- segundos que a cratera e o sulco ficam no chão
+VfxVazio.Residue = 13 -- segundos que a cratera e o sulco ficam no chão
 
 -- o que só quem usou o golpe sente: som e quadros de tela
 export type Stage = { sound: (name: string, volume: number, pitch: number) -> (), flash: (color: Color3, strength: number) -> () }
@@ -198,6 +199,7 @@ local function blast(tip: Vector3, ground: Vector3, width: number)
 		task.wait(1.6)
 		motes.Enabled = false
 	end)
+	VfxResto.play({ Position = tip, Ground = ground, Radius = R * 1.15, Color = PURPLE, Hot = PINK, Time = 15, Form = "Coroa" }) -- a explosão fica no ar e evapora
 end
 
 --------------------------------------------------------------------------------

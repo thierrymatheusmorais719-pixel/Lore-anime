@@ -4,11 +4,15 @@
 --   skill   Desmantelar: três cortes em arco giram em volta de você e abrem o chão
 --   repel   Fuga: flecha de fogo que é puxada, voa reta e explode
 --   merge   Corte: uma lua cheia vira crescente gigante e atravessa tudo
---   domain  Expansão de Domínio: Santuário Malevolente: juncos vermelhos, névoa, brasas e uma lua de sangue enorme que ceifa em ondas
+--   domain  Expansão de Domínio: Santuário Malevolente: o Santuário da Ceifa (altar de foices, desenho original) sob uma lua de sangue, com
+--           juncos vermelhos, névoa e cortes em ondas. A casca preta (VfxCupula) fica inteira e só quebra no fim, toda de uma vez
 
 local Vfx = require(script.Parent:WaitForChild("Vfx"))
 local VfxInfinito = require(script.Parent:WaitForChild("VfxInfinito"))
 local VfxExplosao = require(script.Parent:WaitForChild("VfxExplosao"))
+local VfxCupula = require(script.Parent:WaitForChild("VfxCupula"))
+local VfxMalha = require(script.Parent:WaitForChild("VfxMalha"))
+local VfxResto = require(script.Parent:WaitForChild("VfxResto"))
 local kit = Vfx.kit
 local TEX = kit.TEX
 
@@ -69,6 +73,15 @@ end
 -- Lua crescente feita de blocos de luz, em pé e virada para -Z de `cf`. Devolve as peças e a posição de cada uma.
 type Moon = { move: (cf: CFrame, scale: number) -> (), parts: { BasePart } }
 local function crescent(cf: CFrame, radius: number, color: Color3, life: number): Moon
+	local body = VfxMalha.new("Crescente", cf, Vector3.one * radius, { Color = color, Life = life })
+	local edge = VfxMalha.new("Fio", cf, Vector3.one * radius, { Color = PALE, Life = life })
+	if body and edge then -- lua esculpida: duas peças só
+		return { parts = { body.part, edge.part }, move = function(to: CFrame, scale: number)
+			local s = Vector3.one * radius * math.max(0.02, scale)
+			body.move(to, s)
+			edge.move(to, s)
+		end }
+	end
 	local parts: { BasePart } = {}
 	local spots: { CFrame } = {}
 	local sizes: { Vector3 } = {}
@@ -210,6 +223,7 @@ function VfxCeifa.repel(origin: Vector3, path: Vector3, radius: number, charge: 
 		kit.groundRing(ground, AMBER, radius * 1.4, 0.6, 1)
 		kit.scorch(ground, radius * 0.9, 2.2)
 		kit.dust(ground, radius, DUST)
+		VfxResto.play({ Position = hit, Ground = ground, Radius = radius * 0.95, Color = AMBER, Hot = HONEY, Time = 11, Form = "Fogo" })
 	end)
 end
 
@@ -304,6 +318,28 @@ function VfxCeifa.endDomain(key: any)
 	end
 end
 
+-- quanto um junco se deita `t` segundos depois de a onda passar por ele (0 = em pé)
+local function gust(t: number): number
+	return if t <= 0 then 0 elseif t < 0.2 then t / 0.2 elseif t < 0.45 then 1 else math.max(0, 1 - (t - 0.45) / 0.6)
+end
+
+-- céu de painéis, para quando a malha não chegou
+local function bands(ground: Vector3, radius: number, life: number, keep: (p: BasePart) -> ())
+	local SIDES, BANDS = 24, 12
+	local step = math.rad(98) / BANDS
+	for band = 0, BANDS - 1 do
+		local e = math.rad(-6) + (band + 0.5) * step
+		local w = 2 * radius * math.cos(math.max(0, e - step / 2)) * math.tan(math.pi / SIDES) * 1.08
+		local h = 2 * radius * math.tan(step / 2) * 1.08
+		local tint = Color3.fromRGB(120, 18, 16):Lerp(Color3.fromRGB(10, 2, 6), math.min(1, band / (BANDS - 3)))
+		for i = 1, SIDES do
+			local a = i / SIDES * math.pi * 2
+			local p = ground + Vector3.new(math.cos(a) * math.cos(e), math.sin(e), math.sin(a) * math.cos(e)) * radius
+			keep(kit.solid(Enum.PartType.Block, Enum.Material.Neon, tint, Vector3.new(w, h, 0.4), CFrame.lookAt(p, ground), life))
+		end
+	end
+end
+
 function VfxCeifa.domain(key: any, center: Vector3, facing: Vector3, radius: number, duration: number)
 	VfxCeifa.endDomain(key)
 	if not kit.visible(center) then
@@ -312,11 +348,11 @@ function VfxCeifa.domain(key: any, center: Vector3, facing: Vector3, radius: num
 	local life = duration + 2
 	local ground = center + kit.GROUND
 	local ended = false
-	local pieces: { BasePart } = {}
-	local effects: { ParticleEmitter } = {}
+	local sky: { BasePart } = {} -- some junto com a casca
+	local pieces: { BasePart } = {} -- afunda no chão quando a casca quebra
+	local effects: { Instance } = {}
 	local restore: () -> () = function() end
-	local outer = kit.solid(Enum.PartType.Ball, Enum.Material.SmoothPlastic, NIGHT, Vector3.one, CFrame.new(ground), life)
-	kit.tween(outer, OPEN, { Size = Vector3.one * (radius * 2 + 3) }, Enum.EasingStyle.Quart)
+	local shell = VfxCupula.new(ground, radius, { Color = NIGHT, Glow = ROSE, Open = OPEN, Life = life })
 	kit.flash(center, CRIMSON, 9)
 	kit.groundRing(ground, ROSE, radius, OPEN, 1.4)
 
@@ -326,48 +362,85 @@ function VfxCeifa.domain(key: any, center: Vector3, facing: Vector3, radius: num
 		end
 		restore = VfxInfinito.hideScenery(center, radius)
 		kit.flash(center, WHITE, 10)
-		local function keep(p: Part): Part
-			table.insert(pieces, p)
-			return p
+		local floor = kit.solid(Enum.PartType.Cylinder, Enum.Material.SmoothPlastic, Color3.fromRGB(34, 9, 11), Vector3.new(0.3, radius * 2, radius * 2),
+			CFrame.new(ground + Vector3.new(0, 0.15, 0)) * CFrame.Angles(0, 0, math.rad(90)), life)
+		floor.Reflectance = 0.14 -- água rasa e escura
+		table.insert(sky, floor)
+		local heaven = VfxMalha.new("Ceu", CFrame.new(ground), Vector3.one * radius, { Color = WHITE, Life = life })
+		if heaven then
+			table.insert(sky, heaven.part)
+		else
+			bands(ground, radius, life, function(p)
+				table.insert(sky, p)
+			end)
 		end
-		keep(kit.solid(Enum.PartType.Cylinder, Enum.Material.Ground, Color3.fromRGB(52, 16, 16), Vector3.new(0.3, radius * 2, radius * 2),
-			CFrame.new(ground + Vector3.new(0, 0.15, 0)) * CFrame.Angles(0, 0, math.rad(90)), life))
-		-- céu: do vermelho no horizonte até o preto
-		local SIDES, BANDS = 24, 12
-		local step = math.rad(98) / BANDS
-		for band = 0, BANDS - 1 do
-			local e = math.rad(-6) + (band + 0.5) * step
-			local w = 2 * radius * math.cos(math.max(0, e - step / 2)) * math.tan(math.pi / SIDES) * 1.08
-			local h = 2 * radius * math.tan(step / 2) * 1.08
-			local tint = Color3.fromRGB(120, 18, 16):Lerp(Color3.fromRGB(10, 2, 6), math.min(1, band / (BANDS - 3)))
-			for i = 1, SIDES do
-				local a = i / SIDES * math.pi * 2
-				local p = ground + Vector3.new(math.cos(a) * math.cos(e), math.sin(e), math.sin(a) * math.cos(e)) * radius
-				keep(kit.solid(Enum.PartType.Block, Enum.Material.Neon, tint, Vector3.new(w, h, 0.4), CFrame.lookAt(p, ground), life))
-			end
-		end
-		-- lua crescente enorme na frente de quem abriu o domínio
 		local flat = Vector3.new(facing.X, 0, facing.Z)
 		local ahead = flat.Magnitude > 0.05 and flat.Unit or Vector3.new(0, 0, -1)
-		local spot = ground + ahead * radius * 0.78 + Vector3.new(0, radius * 0.42, 0)
-		local moonFace = CFrame.lookAt(spot, center) * CFrame.Angles(0, 0, 0.5)
-		local moon = crescent(moonFace, radius * 0.3, Color3.fromRGB(150, 4, 12), life)
-		for _, p in ipairs(moon.parts) do
-			table.insert(pieces, p)
+
+		-- o Santuário da Ceifa sobe do chão, na frente de quem abriu o domínio
+		local foot = ground + ahead * radius * 0.62
+		local home = CFrame.lookAt(foot, ground)
+		local size = radius * 0.0205
+		local altar = VfxMalha.new("Altar", home, Vector3.one * size, { Color = WHITE, Life = life, Matte = true })
+		local fire = VfxMalha.new("Fogo", home, Vector3.one * size, { Color = WHITE, Life = life })
+		local cloth = VfxMalha.new("Pano", home, Vector3.one * size, { Color = WHITE, Life = life, Matte = true })
+		if altar and fire and cloth then
+			for _, shape in ipairs({ altar, fire, cloth }) do
+				table.insert(pieces, shape.part)
+			end
+			altar.part.CastShadow = true
+			local lamp = kit.anchor(home * CFrame.new(0, 8.9 * size, 0), life)
+			table.insert(effects, lamp)
+			kit.light(lamp, AMBER, 34, life, true)
+			kit.emitter(kit.at(lamp), TEX.energy, AMBER, { Rate = 16, Lifetime = NumberRange.new(0.5, 0.9), Speed = NumberRange.new(3, 6), SpreadAngle = Vector2.new(24, 24), EmissionDirection = Enum.NormalId.Top,
+				Size = kit.seq(0, 2.6 * size, 0.3, 3.2 * size, 1, 0.3), RotSpeed = NumberRange.new(-120, 120), Transparency = kit.seq(0, 0.5, 0.4, 0.45, 1, 1), Brightness = 3 })
+			kit.dust(foot, radius * 0.4, Color3.fromRGB(80, 40, 40))
+			task.spawn(function()
+				local t0 = os.clock()
+				while not ended and altar.part.Parent do
+					local t = os.clock() - t0
+					local rise = math.min(1, t / 0.7)
+					local cf = home * CFrame.new(0, -30 * size * (1 - rise) ^ 3, 0)
+					if rise < 1 then
+						altar.move(cf, Vector3.one * size)
+					end
+					fire.move(cf, Vector3.one * size)
+					fire.part.Color = WHITE:Lerp(AMBER, 0.18 + 0.18 * math.sin(t * 9) * math.sin(t * 5.3)) -- a brasa respira
+					cloth.move(cf * CFrame.new(0, 14.8 * size, -5.4 * size) * CFrame.Angles(0.035 * math.sin(t * 1.7), 0, 0.02 * math.sin(t * 1.1 + 1)) * CFrame.new(0, -14.8 * size, 5.4 * size), Vector3.one * size)
+					task.wait()
+				end
+			end)
 		end
-		local glow = kit.emitter(kit.at(kit.anchor(moonFace * CFrame.new(radius * 0.2, 0, -2), life)), TEX.glow, CRIMSON, { Lifetime = NumberRange.new(life), Speed = NumberRange.new(0),
-			Size = kit.seq(0, radius * 0.8, 1, radius * 0.9), Transparency = kit.seq(0, 0.78, 0.9, 0.78, 1, 1) })
+
+		-- lua crescente enorme por trás do altar
+		local spot = ground + ahead * radius * 0.7 + Vector3.new(0, radius * 0.6, 0)
+		local moonFace = CFrame.lookAt(spot, center) * CFrame.Angles(0, 0, 0.5)
+		local moon = crescent(moonFace, radius * 0.27, Color3.fromRGB(176, 8, 16), life)
+		for _, p in ipairs(moon.parts) do
+			table.insert(sky, p)
+		end
+		local glow = kit.emitter(kit.at(kit.anchor(moonFace * CFrame.new(radius * 0.1, 0, -1), life)), TEX.glow, CRIMSON, { Lifetime = NumberRange.new(life), Speed = NumberRange.new(0),
+			Size = kit.seq(0, radius * 0.8, 1, radius * 0.9), Transparency = kit.seq(0, 0.8, 0.9, 0.8, 1, 1) })
 		glow:Emit(1)
 		table.insert(effects, glow)
-		-- juncos escuros com espiga vermelha, mais altos perto da borda
-		local reeds: { any } = {}
-		for i = 1, 240 do
-			local a, r = i * 2.39996, radius * (0.24 + 0.72 * math.sqrt(i / 240))
-			local h = 2 + r / radius * 5 + math.random() * 1.8
-			local base = CFrame.new(ground + Vector3.new(math.cos(a) * r, 0, math.sin(a) * r)) * CFrame.Angles((math.random() - 0.5) * 0.3, math.random() * 6, (math.random() - 0.5) * 0.3)
-			local stem = keep(kit.solid(Enum.PartType.Block, Enum.Material.SmoothPlastic, Color3.fromRGB(58, 22, 22), Vector3.new(0.24, h, 0.08), base * CFrame.new(0, h / 2, 0), life))
-			local ear = keep(kit.solid(Enum.PartType.Block, Enum.Material.Neon, i % 5 == 0 and ROSE or Color3.fromRGB(150, 10, 18), Vector3.new(0.2, 1 + math.random() * 0.8, 0.2), base * CFrame.new(0, h, 0), life))
-			table.insert(reeds, { stem, ear, base, h, r })
+
+		-- touceiras de junco escuro com espiga vermelha, mais altas perto da borda
+		local reeds: { { stem: VfxMalha.Shape, ear: VfxMalha.Shape, base: CFrame, size: Vector3, r: number, seed: number } } = {}
+		for i = 1, 62 do
+			local a, r = i * 2.39996, radius * (0.26 + 0.68 * math.sqrt(i / 62))
+			local at = ground + Vector3.new(math.cos(a) * r, 0, math.sin(a) * r)
+			if (at - foot).Magnitude > 17 * size then
+				local h = 2.6 + r / radius * 4.6 + math.random() * 1.6
+				local base = CFrame.new(at) * CFrame.Angles(0, math.random() * 6, 0)
+				local s = Vector3.new(h * 1.5, h, h * 1.5)
+				local stem = VfxMalha.new("Tufo", base, s, { Color = Color3.fromRGB(96, 34, 34), Life = life, Matte = true })
+				local ear = VfxMalha.new("Espiga", base, s, { Color = if i % 4 == 0 then ROSE else Color3.fromRGB(170, 12, 20), Life = life })
+				if stem and ear then
+					table.insert(pieces, stem.part)
+					table.insert(pieces, ear.part)
+					table.insert(reeds, { stem = stem, ear = ear, base = base, size = s, r = r, seed = math.random() * 6 })
+				end
+			end
 		end
 		-- brasas no ar
 		local flies = kit.emitter(kit.at(kit.anchor(CFrame.new(ground + Vector3.new(0, 5, 0)), life)), TEX.star, HONEY, { Rate = 26, Lifetime = NumberRange.new(2, 3.5),
@@ -377,33 +450,32 @@ function VfxCeifa.domain(key: any, center: Vector3, facing: Vector3, radius: num
 		for i = 1, 6 do
 			local a = i / 6 * math.pi * 2
 			local mist = kit.emitter(kit.at(kit.anchor(CFrame.new(ground + Vector3.new(math.cos(a), 0.05, math.sin(a)) * radius * 0.55), life)), TEX.smoke, Color3.fromRGB(105, 26, 26), { Rate = 5,
-				Lifetime = NumberRange.new(2.5, 4), Speed = NumberRange.new(2, 6), SpreadAngle = Vector2.new(0, 180), EmissionDirection = Enum.NormalId.Front, Size = kit.seq(0, 7, 1, 16),
+				Lifetime = NumberRange.new(2.5, 4), Speed = NumberRange.new(0.8, 2.4), SpreadAngle = Vector2.new(0, 180), EmissionDirection = Enum.NormalId.Front, Size = kit.seq(0, 6, 1, 11),
 				RotSpeed = NumberRange.new(-12, 12), Transparency = kit.seq(0, 1, 0.25, 0.72, 0.7, 0.78, 1, 1), LightEmission = 0.1 })
 			table.insert(effects, mist)
 		end
+
 		-- colheita: a cada onda os juncos se deitam do centro para fora e luas passam cortando
+		local waveAt = os.clock()
+		task.spawn(function() -- um relógio só mexe todas as touceiras
+			while not ended and #reeds > 0 and reeds[1].stem.part.Parent do
+				local now = os.clock()
+				for _, reed in ipairs(reeds) do
+					local lean = 0.6 * gust(now - waveAt - reed.r / radius * 0.45) + 0.05 * math.sin(now * 1.6 + reed.seed)
+					local cf = CFrame.lookAt(reed.base.Position, reed.base.Position + (reed.base.Position - ground)) * CFrame.Angles(-lean, 0, 0) * reed.base.Rotation
+					reed.stem.move(cf, reed.size)
+					reed.ear.move(cf, reed.size)
+				end
+				task.wait()
+			end
+		end)
 		task.spawn(function()
 			local t0 = os.clock()
 			local wave = 0
-			while not ended and os.clock() - t0 < duration - 1 do
+			while not ended and os.clock() - t0 < duration - 1.4 do
 				wave += 1
+				waveAt = os.clock()
 				kit.groundRing(ground, wave % 2 == 0 and PALE or CRIMSON, radius * 0.92, 0.9, 0.5)
-				for _, reed in ipairs(reeds) do
-					task.delay(reed[5] / radius * 0.45, function()
-						if ended then
-							return
-						end
-						local bent = reed[3] * CFrame.Angles(0.55, 0, 0)
-						kit.tween(reed[1], 0.2, { CFrame = bent * CFrame.new(0, reed[4] / 2, 0) })
-						kit.tween(reed[2], 0.2, { CFrame = bent * CFrame.new(0, reed[4], 0) })
-						task.delay(0.25, function()
-							if not ended then
-								kit.tween(reed[1], 0.6, { CFrame = reed[3] * CFrame.new(0, reed[4] / 2, 0) })
-								kit.tween(reed[2], 0.6, { CFrame = reed[3] * CFrame.new(0, reed[4], 0) })
-							end
-						end)
-					end)
-				end
 				for i = 1, 3 do
 					local a = wave * 0.9 + i * math.pi * 2 / 3
 					local out = Vector3.new(math.cos(a), 0, math.sin(a))
@@ -412,7 +484,7 @@ function VfxCeifa.domain(key: any, center: Vector3, facing: Vector3, radius: num
 					gash(ground + out * radius * 0.45, across, radius * 0.7, 0.45, 1.8)
 					sparks(center + out * radius * 0.45, ROSE, 20, 50)
 				end
-				task.wait(1)
+				task.wait(1.15)
 			end
 		end)
 	end)
@@ -423,25 +495,30 @@ function VfxCeifa.domain(key: any, center: Vector3, facing: Vector3, radius: num
 		end
 		ended = true
 		restore()
-		outer:Destroy()
-		for _, e in ipairs(effects) do
-			e:Destroy()
+		shell.shatter() -- a casca inteira, no mesmo instante
+		for _, p in ipairs(sky) do
+			p:Destroy()
 		end
-		-- o campo se desfaz: tudo encolhe e sobe como sementes ao vento
-		for _, p in ipairs(pieces) do
+		for _, e in ipairs(effects) do -- a peça invisível que segura o efeito vai junto
+			local host = if e:IsA("BasePart") then e else e:FindFirstAncestorWhichIsA("BasePart")
+			local whole = host or e
+			whole:Destroy()
+		end
+		for _, p in ipairs(pieces) do -- o altar e os juncos afundam na terra
 			if p.Parent then
-				kit.tween(p, 0.5 + math.random() * 0.4, { CFrame = p.CFrame + Vector3.new(math.random() * 6 - 3, 5 + math.random() * 9, math.random() * 6 - 3), Size = p.Size * 0.02, Transparency = 0.6 })
-				task.delay(0.95, function()
-					p:Destroy()
-				end)
+				kit.tween(p, 0.7, { CFrame = p.CFrame - Vector3.new(0, p.Size.Y + 2, 0) }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+				kit.expire(p, 0.72)
 			end
 		end
-		kit.flash(center, ROSE, 10)
-		kit.groundRing(ground, CRIMSON, radius, 0.7, 1.2)
 		kit.embers(center, ROSE, 70, 60, 10)
 	end
 	local record = { stop = stop }
 	domains[key] = record
+	task.delay(duration - VfxCupula.Crack, function()
+		if domains[key] == record then
+			shell.crack()
+		end
+	end)
 	task.delay(duration, function()
 		if domains[key] == record then
 			VfxCeifa.endDomain(key)
