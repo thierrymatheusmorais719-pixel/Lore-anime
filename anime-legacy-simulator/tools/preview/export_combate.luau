@@ -21,7 +21,7 @@ me.Parent = workspace
 me:PivotTo(CFrame.new(0, 3, 0))
 p.Character = me
 local fxFolder = Instance.new("Folder")
-local REAL = PART == "aura" or PART == "sinal" or PART == "onda" or PART == "guerra" or PART == "elem" or PART == "quadro" or PART == "regente" or PART == "luta" or PART == "segurar" or PART == "pacote" or PART == "golpes" or PART == "gear5" or PART == "punho" or PART == "fogo" -- roda o ClientController de verdade
+local REAL = PART == "aura" or PART == "sinal" or PART == "onda" or PART == "guerra" or PART == "elem" or PART == "quadro" or PART == "regente" or PART == "luta" or PART == "segurar" or PART == "pacote" or PART == "golpes" or PART == "gear5" or PART == "punho" or PART == "fogo" or PART == "roupa" -- roda o ClientController de verdade
 fxFolder.Name = if REAL then "Antiga" else "LocalFx" -- no sinal, quem cria a pasta é o ClientController
 fxFolder.Parent = workspace
 require(RS.Modules.Vfx).start(fxFolder)
@@ -44,7 +44,7 @@ HOLE, FOE = nil, nil
 SOLID = { Block = "Block", Ball = "Ball", Cylinder = "Cylinder", Wedge = "Wedge" } -- peças simples da roupa dos lutadores
 local function cloth(d, cf) -- peça da roupa
 	local name = string.sub(d.Name, 6)
-	return part(if SOLID[name] then name else "Sea:Lutas/" .. name, d.Size, cf, d.Color, d.Material.Name, d.Transparency or 0)
+	return part(if SOLID[name] then name else (if string.sub(name, 1, 4) == "Mola" then "Sea:Mola/" else "Sea:Lutas/") .. name, d.Size, cf, d.Color, d.Material.Name, d.Transparency or 0)
 end
 local function export(name, eye, look, fov)
 	local list = if (ground.LocalTransparencyModifier or 0) >= 1 then {} else { part("Block", ground.Size, ground.CFrame, ground.Color, "Slate", 0) }
@@ -139,6 +139,26 @@ local function export(name, eye, look, fov)
 	end
 	print(string.format('SCENE %s {%s"cam":{"p":%s,"l":%s,"f":%.1f},"player":{"p":[0,3,0],"aura":[255,255,255],"awake":false,"hide":true},"parts":[%s],"boards":[%s],"fx":[],"vfx":[%s],"moods":[{"haze":[196,206,236],"decay":[110,120,170],"shade":[120,126,160],"tint":[245,244,255],"clock":15.4,' .. SIM.cloudJson("Vila") .. '}]}',
 		name, grade, j({ eye.X, eye.Y, eye.Z }, "%.2f"), j({ look.X, look.Y, look.Z }, "%.2f"), fov, table.concat(list, ","), table.concat(boards, ","), table.concat(SIM.exportFx({ fxFolder, me, workspace:FindFirstChild("Quadros") or fxFolder }), ",")))
+end
+
+-- A ROUPA DE UM LUTADOR (PART = "roupa-<poder>"): parado, de frente, de lado, de costas, e o rosto de perto
+if PART == "roupa" then
+	local Adapter, Library, Lutas = require(RS.Modules.AnimationSystem.R6RigAdapter), require(RS.Modules.AnimationSystem.ProceduralPoseLibrary), require(RS.Modules.Lutas)
+	local rig = Adapter.find(me)
+	for _ = 1, 60 do -- as malhas chegam aos poucos
+		SIM.frames(20)
+		if require(RS.Modules.VfxMalha).has("MolaJaqueta") then
+			break
+		end
+	end
+	Lutas.dress(me, GUERRA)
+	for i, o in ipairs({ { "Idle", 0.2, 25, 11, 3.8, 3.2 }, { "Run", 0.3, 60, 12, 3.8, 3 }, { "Idle", 0.5, 205, 11, 4, 3.2 }, { "Idle", 0.2, 30, 6, 5, 4.7 } }) do
+		me:PivotTo(CFrame.new(0, 3, 0))
+		Adapter.apply(rig, Adapter.solve(Library.sample(o[1], o[2], Library.new()), Adapter.body()))
+		local dir = CFrame.Angles(0, math.rad(o[3]), 0).LookVector
+		export("luta_roupa_" .. GUERRA .. i, V(0, o[5], 0) + dir * o[4], V(0, o[6], 0), 38)
+	end
+	return
 end
 
 -- FOLHA DE POSES (PART = "poses-<poder>" ou "poses-Queda"): um boneco por momento, lado a lado; cada linha é um golpe

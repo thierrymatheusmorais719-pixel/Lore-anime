@@ -11,12 +11,13 @@ local Borracha = require(script.Parent:WaitForChild("Borracha"))
 local PosePoderes = require(script.Parent:WaitForChild("PosePoderes"))
 local VfxElementos = require(script.Parent:WaitForChild("VfxElementos"))
 local VfxMalha = require(script.Parent:WaitForChild("VfxMalha"))
+local RoupaMola = require(script.Parent:WaitForChild("RoupaMola"))
 local Espada = require(script.Parent:WaitForChild("Espada"))
 local Marcas = require(script.Parent:WaitForChild("LutasMarcas"))
 
 local Lutas = {}
 export type Style = Espada.Luta & { Sound: string, Limbs: { any }, Draw: (where: () -> Vector3?, target: Vector3, step: number, color: Color3, landed: boolean, onBoom: (center: Vector3) -> ()) -> () }
-type Art = { Element: any, Elemento: any, Vfx: { [string]: any }, Poses: { [string]: any }, Luta: Style, Traje: (add: any) -> () }
+type Art = { Element: any, Elemento: any, Vfx: { [string]: any }, Poses: { [string]: any }, Luta: Style, Traje: (add: any) -> (), Cabelo: boolean? }
 local arts: { [string]: Art } = {}
 Lutas.Arts = arts
 local function estiloNovo(spec: any, base: Art): Art
@@ -45,7 +46,12 @@ local function estiloNovo(spec: any, base: Art): Art
 	end
 	for _,a in ipairs(spec.Abilities) do montar(a,false) end
 	for _,a in ipairs(spec.Awake) do montar(a,true) end
+	local mola = spec.Id=="MolaRubra"
 	local function dress(add: any)
+		if mola then
+			RoupaMola.wear(add)
+			return
+		end
 		if spec.Bare then
 			return -- por enquanto sem roupa: só a forma desperta veste
 		end
@@ -68,7 +74,7 @@ local function estiloNovo(spec: any, base: Art): Art
 			vfx[a.Id] = Marcas.draw(n, a)
 		end
 	end
-	return {Luta=luta,Traje=dress,Poses=moves,Vfx=vfx,Element=Marcas.of(n).element,Elemento=Marcas.element(n)}
+	return {Cabelo=mola,Luta=luta,Traje=dress,Poses=moves,Vfx=vfx,Element=Marcas.of(n).element,Elemento=Marcas.element(n)}
 end
 
 for _, id in ipairs(PowerConfig.Fighters) do
@@ -101,7 +107,7 @@ local LIMB: { [string]: { string } } = {
 	RightLeg = { "Right Leg", "RightLowerLeg" }, LeftLeg = { "Left Leg", "LeftLowerLeg" }, RightHand = { "RightHand" }, LeftHand = { "LeftHand" },
 }
 local SHAPES: { [string]: Enum.PartType } = { Block = Enum.PartType.Block, Ball = Enum.PartType.Ball, Cylinder = Enum.PartType.Cylinder, Wedge = Enum.PartType.Wedge }
-type Float = { weld: Weld, home: CFrame, move: (clock: number) -> CFrame }
+type Float = { weld: Weld, home: CFrame, host: BasePart, move: (clock: number, home: CFrame, host: BasePart) -> CFrame }
 local floating: { [Model]: { Float } } = setmetatable({}, { __mode = "k" }) :: any
 
 -- Traje R6 feito a partir da referência do jogador. Uma malha por região.
@@ -253,7 +259,7 @@ local function dressGear(char:Model,who:Player)
 		part.CFrame=head.CFrame*center
 		local weld=Instance.new("Weld") weld.Part0=head weld.Part1=part weld.C0=center weld.Parent=part
 		part.Parent=suit
-		table.insert(hair,{weld=weld,home=CFrame.new(root),move=function(clock) return Borracha.sway(head,n,side,clock)*rest end})
+		table.insert(hair,{weld=weld,host=head,home=CFrame.new(root),move=function(clock) return Borracha.sway(head,n,side,clock)*rest end})
 	end
 	for limb,key in pairs({Head="Head",Torso="Torso",["Right Arm"]="Sleeve",["Left Arm"]="Sleeve",["Left Leg"]="Shorts",["Right Leg"]="Shorts"}) do
 		local host=char:FindFirstChild(limb)
@@ -315,9 +321,20 @@ function Lutas.dress(char: Model, id: string, still: boolean?): Model?
 	end
 	local model = Instance.new("Model")
 	model.Name = "Traje"
+	if art.Cabelo then -- a roupa traz cabelo: o cabelo e o chapéu do jogador somem enquanto ela estiver no corpo (strip devolve)
+		local hidden: any = {}
+		gearHidden[char] = hidden
+		for _, item in ipairs(char:GetChildren()) do
+			local handle = item:IsA("Accessory") and (item.AccessoryType == Enum.AccessoryType.Hair or item.AccessoryType == Enum.AccessoryType.Hat) and item:FindFirstChild("Handle")
+			if handle and handle:IsA("BasePart") then
+				hidden[handle] = handle.Transparency
+				handle.Transparency = 1
+			end
+		end
+	end
 	local list: { Float } = {}
 	-- add(peça do corpo, forma ou malha, tamanho, lugar, cor, material, balanço)
-	art.Traje(function(limb: string, shape: string, size: Vector3, cf: CFrame, color: Color3, material: Enum.Material?, move: ((clock: number) -> CFrame)?)
+	art.Traje(function(limb: string, shape: string, size: Vector3, cf: CFrame, color: Color3, material: Enum.Material?, move: ((clock: number, home: CFrame, host: BasePart) -> CFrame)?)
 		local host: BasePart? = nil
 		for _, name in ipairs(LIMB[limb]) do
 			local found = char:FindFirstChild(name)
@@ -352,7 +369,7 @@ function Lutas.dress(char: Model, id: string, still: boolean?): Model?
 		weld.Parent = part
 		part.Parent = model
 		if move and not still then
-			table.insert(list, { weld = weld, home = offset, move = move })
+			table.insert(list, { weld = weld, host = host, home = offset, move = move })
 		end
 	end)
 	model.Parent = char
@@ -428,6 +445,12 @@ function Lutas.start()
 		who.CharacterAdded:Connect(function()
 			dress(who)
 		end)
+		who.CharacterAppearanceLoaded:Connect(function() -- o cabelo do avatar chega depois do corpo
+			local art = arts[who:GetAttribute("EquippedPower") :: any]
+			if art and art.Cabelo then
+				dress(who)
+			end
+		end)
 		task.spawn(dress, who)
 	end
 	Players.PlayerAdded:Connect(watch)
@@ -448,7 +471,7 @@ function Lutas.start()
 				floating[char] = nil
 			elseif root and camera and (camera.CFrame.Position - root.Position).Magnitude < 140 then
 				for _, f in ipairs(list) do
-					f.weld.C0 = f.home * f.move(clock)
+					f.weld.C0 = f.home * f.move(clock, f.home, f.host)
 				end
 			end
 		end

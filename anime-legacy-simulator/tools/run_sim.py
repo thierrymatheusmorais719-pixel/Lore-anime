@@ -72,7 +72,11 @@ def main():
     with tempfile.NamedTemporaryFile("w", suffix=".luau", delete=False, encoding="utf-8") as fh:
         fh.write("\n\n".join(parts))
         bundle = fh.name
-    sys.exit(subprocess.run([luau, bundle]).returncode)
+    try:
+        code = subprocess.run([luau, bundle]).returncode
+    finally:
+        os.remove(bundle)  # ~30 MB cada: sem isto o disco enche
+    sys.exit(code)
 
 if __name__ == "__main__":
     main()

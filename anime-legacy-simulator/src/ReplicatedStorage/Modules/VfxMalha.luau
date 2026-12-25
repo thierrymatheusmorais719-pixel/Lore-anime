@@ -34,7 +34,8 @@ local ICE = { "Cristal1", "Cristal2", "Cristal3", "Lanca", "Placa" }
 local EXTRA: { [string]: { string } } = { Santuario = { "Altar", "Fogo", "Pano", "Ceu", "Crescente", "Fio", "Tufo", "Espiga" }, Cupula = { "Trinca" }, Nuvem = { "Nuvem1", "Nuvem2", "Nuvem3", "Miolo1", "Miolo2", "Miolo3" },
 	Lutas = { "Folha", "Petala", "Pena", "Lamina", "Punho", "Braco", "Lanterna", "Estrela", "Respingo1", "Respingo2", "Gota", "Carpa", "Bobina" },
 	Fera = { "Cabeca", "Mandibula", "Galhada", "Crina", "Gomo", "Rabo", "Pata" },
-	Borracha = { "Bulbo", "Veias", "Poente" } }
+	Borracha = { "Bulbo", "Veias", "Poente" },
+	Mola = { "MolaJaqueta", "MolaManga", "MolaPerna", "MolaTouca", "MolaCacho1", "MolaCacho2", "MolaCacho3", "MolaCacho4", "MolaCacho5", "MolaCacho6", "MolaCacho7", "MolaCacho8", "MolaFita" } }
 for i = 1, 32 do
 	table.insert(EXTRA.Cupula, "Caco" .. i)
 end

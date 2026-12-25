@@ -214,9 +214,10 @@ do
 	for _ = 1, 60 do -- o servidor desliga o Despertar de quem não encheu a energia: aqui ele é mantido ligado à força
 		p:SetAttribute("Awakened", true)
 		SIM.frames(3)
-		if body:FindFirstChild("Traje") and #body.Traje:GetChildren() > 3 then break end
+		if body:FindFirstChild("Traje") and body.Traje:GetAttribute("Forma") and #body.Traje:GetChildren() > 3 then break end
 	end
 	local suit = body:FindFirstChild("Traje")
+	check(suit ~= nil and suit:GetAttribute("Forma") == "Gear 5", "no Despertar entra a roupa branca do arquivo do dono")
 	local locks = {}
 	for _, d in ipairs(suit and suit:GetChildren() or {}) do
 		if string.find(d.Name, "Mecha") or string.find(d.Name, "Tufo") then table.insert(locks, d) end
@@ -266,7 +267,34 @@ do
 	end
 	p:SetAttribute("Awakened", false)
 	SIM.frames(60)
-	check(body:FindFirstChild("Traje") == nil or #body.Traje:GetChildren() == 0, "no fim do Despertar a roupa sai")
+	local Lutas, back = require(M.Lutas), body:FindFirstChild("Traje")
+	check(back ~= nil and back:GetAttribute("Forma") == nil and #back:GetChildren() >= 12, "no fim do Despertar volta o Traje Mola Viva", back and #back:GetChildren())
+	-- cabelo do avatar: some com a roupa e volta quando ela sai
+	local cap = Instance.new("Accessory")
+	cap.AccessoryType = Enum.AccessoryType.Hair
+	local handle = Instance.new("Part")
+	handle.Name, handle.Transparency, handle.Parent, cap.Parent = "Handle", 0, cap, body
+	Lutas.dress(body, "MolaRubra")
+	local gone = handle.Transparency
+	Lutas.dress(body, "MolaRubra") -- vestir de novo não pode perder a transparência de antes
+	Lutas.strip(body)
+	check(gone == 1 and handle.Transparency == 0, "o cabelo do avatar some com a roupa e volta depois", gone .. " / " .. handle.Transparency)
+	Lutas.dress(body, "MolaRubra")
+	local welds, moved, wild, first = {}, 0, 0, {}
+	for _, d in ipairs(body.Traje:GetChildren()) do
+		local w = d:FindFirstChildOfClass("Weld")
+		if w and (string.find(d.Name, "Cacho") or string.find(d.Name, "Fita") or string.find(d.Name, "Ball")) then table.insert(welds, w) first[w] = w.C0.Position end
+	end
+	workspace.CurrentCamera.CFrame = CFrame.new(body.HumanoidRootPart.Position + V(0, 4, 14))
+	for i = 1, 90 do
+		body.Head.CFrame += V(0, 0, if i < 45 then -0.7 else 0)
+		SIM.frames(2)
+		for _, w in ipairs(welds) do
+			local d = (w.C0.Position - first[w]).Magnitude
+			moved, wild = math.max(moved, d), math.max(wild, d)
+		end
+	end
+	check(#welds >= 9 and moved > 0.03 and wild < 1, "as mechas balançam sem se soltar da cabeça", #welds .. " / " .. moved)
 end
 print("RESULTADO CENAS: " .. ok .. " OK, " .. bad .. " FALHAS, " .. #SIM.errors .. " erros de script")
 for i = 1, math.min(6, #SIM.errors) do print("  ERRO " .. tostring(SIM.errors[i])) end

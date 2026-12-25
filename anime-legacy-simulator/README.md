@@ -1224,6 +1224,11 @@ cima e abre uma cratera (`Queda` na ficha; recarga 3 → 5 s, dano 7 → 5 no so
 punho que cresce entre as nuvens, queda e "BOOM!") e 1,5 s de saída (`Cena` na ficha; recarga 25 → 28 s, dano 32 → 34). O servidor prende quem estava na área
 até a batida e cancela tudo se o dono morrer ou trocar de poder. O céu e as nuvens só existem na tela de quem usa. As malhas saem de `tools/fauna/borracha.py`.
 
+**Traje Mola Viva** (`RoupaMola`, malhas de `tools/fauna/mola.py`): a roupa do MolaRubra fora do Despertar. Desenho original deste jogo: cabelo cor de cobre
+em 8 grupos de mechas com mola própria, testeira com espiral, jaqueta verde-água, cinto de corda, munhequeiras, calça roxa e bota com sola de mola. O cabelo e o chapéu
+do avatar somem enquanto ela está no corpo e voltam depois. No Despertar entra a roupa branca do arquivo do dono; no fim, o Traje volta. Sem malha
+editável, veste uma versão simples de peças.
+
 **Postura ninja**: parado, guarda, andar, correr, arrancar e frear foram redesenhados em `tools/anim/clipes.py`. O pacote R6 continua guardado;
 `CorridaDoPacote = true` em `AnimationConfig` volta a usar as animações dele.
 
