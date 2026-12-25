@@ -1391,13 +1391,39 @@ Net.PowerEffect.OnClientEvent:Connect(function(who: any, powerId: any, kind: any
 			end)
 		end
 	elseif kind == "Awaken" and typeof(pos) == "Vector3" and power then
-		Vfx.awaken(power, pos)
+		local gear = power.Id == "MolaRubra" and require(Modules:WaitForChild("CenaGear5")) or nil
+		if not gear then -- a cena do Gear 5 tem os próprios efeitos, todos claros
+			Vfx.awaken(power, pos)
+		end
+		if gear and typeof(who) == "Instance" and who.Character and (mine or Vfx.kit.visible(pos)) then
+			gear.play(who, who.Character, if mine then { shake = shake, flash = screenFlash } else nil)
+		end
+		local ficha=PowerConfig.Expansao[power.Id]
+		if ficha and typeof(who)=="Instance" and who:IsA("Player") then
+			local avatar=who.Character
+			if avatar then
+				local rim=Instance.new("Highlight")
+				rim.Name="FormaDesperta"
+				rim.DepthMode=Enum.HighlightDepthMode.Occluded
+				rim.FillColor=if ficha.Index==3 then Color3.fromRGB(45,0,4) elseif ficha.Index==12 then Color3.fromRGB(19,6,34) else power.AuraColor
+				rim.FillTransparency=if ficha.Index==5 then .97 elseif ficha.Index==3 then .38 else .76
+				rim.OutlineColor=if ficha.Index==5 then Color3.fromRGB(255,236,177) else power.AuraColor
+				rim.OutlineTransparency=.23
+				rim.Parent=avatar
+				game:GetService("Debris"):AddItem(rim,if ficha.Index==5 then GameConfig.Awakening.Gear5Duration else GameConfig.Awakening.Duration)
+				task.spawn(function()
+					task.wait(.6)
+					while rim.Parent and who.Character==avatar and who:GetAttribute("Awakened") do task.wait(.25) end
+					rim:Destroy()
+				end)
+			end
+		end
 		if not titanOf[who] then -- dentro do gigante o corpo flutua: não larga essa pose
-			PosePoderes.play(heroOf(who), power.Id, "Awaken", 0.28)
+			PosePoderes.play(heroOf(who), power.Id, "Awaken", if gear then gear.Time else .28)
 		end
 		if mine then
-			cutIn("DESPERTAR!", power.Name .. "  ·  dano x" .. GameConfig.Awakening.DamageMultiplier, color)
-			screenFlash(Color3.new(1, 1, 1), 0.8)
+			cutIn(if ficha then ficha.Despertar else "DESPERTAR!", power.Name .. "  ·  dano x" .. GameConfig.Awakening.DamageMultiplier, color)
+			screenFlash(Color3.new(1, 1, 1), if gear then 0.25 else 0.8)
 			playSound("Awaken", 0.9)
 			shake(1.4, 0.6)
 			local char = player.Character
@@ -1407,12 +1433,16 @@ Net.PowerEffect.OnClientEvent:Connect(function(who: any, powerId: any, kind: any
 				local function at(x: number, y: number, z: number): Vector3
 					return body * Vector3.new(x, y, z)
 				end
-				Peso.Cine.play({
+				if gear then
+					Peso.Cine.play(gear.shots(body), gear.Time)
+				else
+					Peso.Cine.play({
 					{ At = 0, Eye = at(-2.4, 0.2, -5), Look = at(0, 1.4, 0), Fov = 44, Roll = -5, Cut = true },
 					{ At = 0.42, Eye = at(-1.6, 0, -5.6), Look = at(0, 1.6, 0), Fov = 40, Roll = -3 },
 					{ At = 0.43, Eye = at(5, -1.4, -9), Look = at(0, 2, 0), Fov = 66, Roll = 4, Cut = true },
 					{ At = 1.1, Eye = at(7, 0.6, -13), Look = at(0, 2.6, 0), Fov = 72 },
 				}, 1.15)
+				end
 			end
 		end
 	elseif kind == "BossSlam" and typeof(pos) == "Vector3" and typeof(extra) == "Vector3" then
@@ -1756,7 +1786,10 @@ RunService.RenderStepped:Connect(function()
 	local color = power and power.AuraColor or C.orange
 	if attr("Awakened", false) == true then
 		local remain = math.max(0, (attr("AwakenedUntil", 0) :: number) - now)
-		setEnergy(remain / GameConfig.Awakening.Duration, color, string.format(if touch then "DESPERTO  %ds" else "%ds", math.ceil(remain)))
+		local duration=attr("AwakenedDuration",GameConfig.Awakening.Duration) :: number
+		local sec=math.ceil(remain)
+		local title=if duration>120 then string.format("%d:%02d",math.floor(sec/60),sec%60) else string.format(if touch then "DESPERTO  %ds" else "%ds",sec)
+		setEnergy(math.clamp(remain/math.max(1,duration),0,1), color,title)
 	else
 		local e = attr("Energy", 0) :: number
 		local full = e >= GameConfig.Awakening.MaxEnergy

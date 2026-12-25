@@ -78,7 +78,10 @@ local function start(layer: AudioConfig.Layer, volume: number, pitch: number, po
 	v.at = os.clock()
 	local serial, s = v.serial, v.sound
 	s:Stop()
-	s.SoundId = layer.Id
+	local alt = layer.Alt
+	local pick = if alt then math.random(0, #alt) else 0
+	s.SoundId = if alt and pick > 0 then alt[pick] else layer.Id
+	s.TimePosition = if pick == 0 then layer.From or 0 else 0
 	s.Volume = layer.Volume * volume
 	s.PlaybackSpeed = layer.Pitch * pitch
 	s.SoundGroup = (buses :: any)[layer.Bus or "Efeitos"]
@@ -93,6 +96,10 @@ local function start(layer: AudioConfig.Layer, volume: number, pitch: number, po
 	s:Play()
 	if layer.Length then
 		task.delay(layer.Length, function()
+			if v.serial == serial then -- some em 0,06 s: parar de repente estala no ouvido
+				TweenService:Create(s, TweenInfo.new(0.06), { Volume = 0 }):Play()
+			end
+			task.wait(0.07)
 			if v.serial == serial then
 				s:Stop()
 			end
@@ -121,11 +128,12 @@ function Audio.play(name: string, volume: number?, pitch: number?, pos: Vector3?
 		return -- vinte inimigos atingidos no mesmo instante = um som
 	end
 	last[name] = now
+	local tone = (pitch or 1) * (0.97 + math.random() * 0.06) -- um pouco diferente a cada vez
 	for _, layer in ipairs(layers) do
 		if layer.Delay and layer.Delay > 0 then
-			task.delay(layer.Delay, start, layer, volume or 0.5, pitch or 1, pos)
+			task.delay(layer.Delay, start, layer, volume or 0.5, tone, pos)
 		else
-			start(layer, volume or 0.5, pitch or 1, pos)
+			start(layer, volume or 0.5, tone, pos)
 		end
 	end
 	if name == "Blast" or name == "Ultimate" then

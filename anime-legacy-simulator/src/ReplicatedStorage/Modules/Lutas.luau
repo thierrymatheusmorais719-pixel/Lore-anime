@@ -11,14 +11,69 @@ local PosePoderes = require(script.Parent:WaitForChild("PosePoderes"))
 local VfxElementos = require(script.Parent:WaitForChild("VfxElementos"))
 local VfxMalha = require(script.Parent:WaitForChild("VfxMalha"))
 local Espada = require(script.Parent:WaitForChild("Espada"))
+local Marcas = require(script.Parent:WaitForChild("LutasMarcas"))
 
 local Lutas = {}
 export type Style = Espada.Luta & { Sound: string, Limbs: { any }, Draw: (where: () -> Vector3?, target: Vector3, step: number, color: Color3, landed: boolean, onBoom: (center: Vector3) -> ()) -> () }
 type Art = { Element: any, Vfx: { [string]: any }, Poses: { [string]: any }, Luta: Style, Traje: (add: any) -> () }
 local arts: { [string]: Art } = {}
 Lutas.Arts = arts
+local function estiloNovo(spec: any, base: Art): Art
+	local v,P = Vector3.new,PosePoderes.P
+	local n = spec.Index
+	local moves: any = {}
+	local side = if n%2==0 then 1 else -1
+	local function montar(a: any, up: boolean)
+		local heavy = a.Slot=="V"
+		local step = a.Shape=="Dash" or a.Shape=="Blink"
+		local sword = spec.Weapon~=nil
+		local kick = n==6 or (n==1 and step)
+		local twist = (if sword then 52 else 23+n)*side
+		local rise = if heavy then 145 elseif sword then 122 else 65
+		local guard = a.Slot=="F"
+		local wind = P(if step then 38 else 22,18,v(-7,-twist,4*side),v(5,twist*.6,0),v(rise,30,28),76,v(if heavy then rise else 48,-30,-28),68,{rh=v(if kick then 62 else 22,0,8),rk=54})
+		local reach = if guard then 68 elseif kick then -30 elseif heavy then 112 else 88
+		local hit = P(if step then 35 else 14,26,v(-15,twist,-9*side),v(9,-twist*.6,0),v(reach,if sword then -42 else 0,if guard then 65 else n*2),6,v(if heavy or guard then reach else -20,0,if guard then -65 else -28),18,{ahead=if step then .48 else .23,up=if kick then .4 else .05,rh=v(if kick then 108 else 16,0,0),rk=6})
+		local keys: any={{.58,wind},{1,hit,true}}
+		if a.Shape=="Strikes" or a.Shape=="Bolt" or (a.Shape=="Burst" and a.Hits>1) then
+			table.insert(keys,{1.29,wind})
+			table.insert(keys,{1.57,hit,true})
+		end
+		table.insert(keys,{if #keys>2 then 2 else 1.44,base.Luta.Guard})
+		moves[a.Id]={Keys=keys, Legs=step or heavy or kick, Shake=if heavy then 1.5 elseif up then .8 else .3}
+	end
+	for _,a in ipairs(spec.Abilities) do montar(a,false) end
+	for _,a in ipairs(spec.Awake) do montar(a,true) end
+	local function dress(add: any)
+		if spec.Bare then
+			return -- por enquanto sem roupa: só a forma desperta veste
+		end
+		base.Traje(function(limb,shape,size,cf,c,mat,motion)
+			local mix = if c.R+c.G+c.B>2 then spec.SecondaryColor else spec.AuraColor
+			add(limb,shape,size,cf,c:Lerp(mix,if mat==Enum.Material.Neon then .94 else .48),mat,motion)
+		end)
+		for i=1,2+n%3 do
+			add(if side==1 then "LeftArm" else "RightArm","Block",v(1.11,.052,1.11),CFrame.new(0,.87-i*.126,0),if i==1 then spec.SecondaryColor else spec.AuraColor,Enum.Material.Neon)
+		end
+	end
+	local luta = base.Luta
+	if Marcas.Punches[n] then
+		luta = table.clone(base.Luta)
+		luta.Draw = Marcas.Punches[n]
+	end
+	local vfx: any = {}
+	for _, list in ipairs({ spec.Abilities, spec.Awake }) do
+		for _, a in ipairs(list) do
+			vfx[a.Id] = Marcas.draw(n, a)
+		end
+	end
+	return {Luta=luta,Traje=dress,Poses=moves,Vfx=vfx,Element=Marcas.of(n).element}
+end
+
 for _, id in ipairs(PowerConfig.Fighters) do
-	local art: Art = (require :: any)(script.Parent:WaitForChild("LutadoresArte"):WaitForChild(id))
+	local spec = PowerConfig.Expansao[id]
+	local art: Art = (require :: any)(script.Parent:WaitForChild("LutadoresArte"):WaitForChild(if spec then spec.Base else id))
+	if spec then art=estiloNovo(spec,art) end
 	arts[id] = art
 	PosePoderes.Moves[id] = art.Poses
 	art.Poses.Entrada = { Keys = { { 0.6, art.Luta.Cuts[3][1][2] }, { 1, art.Luta.Cuts[4][2][2], true }, { 1.5, art.Luta.Guard } } } -- quando o jogador escolhe este lutador
@@ -48,7 +103,182 @@ local SHAPES: { [string]: Enum.PartType } = { Block = Enum.PartType.Block, Ball 
 type Float = { weld: Weld, home: CFrame, move: (clock: number) -> CFrame }
 local floating: { [Model]: { Float } } = setmetatable({}, { __mode = "k" }) :: any
 
+-- Traje R6 feito a partir da referência do jogador. Uma malha por região.
+local gearCache:any={}
+local gearBuilding=false
+local gearReady=false
+local gearHidden:any=setmetatable({},{__mode="k"})
+local function gearPiece(name:string):any
+	local asset=game:GetService("AssetService")
+	local m=assert(asset:CreateEditableMesh())
+	local V=Vector3.new
+	local tau=math.pi*2
+	local rgb=Color3.fromRGB
+	local cream,light,red,gold,sash=rgb(255,255,255),rgb(255,255,255),rgb(250,251,255),rgb(246,248,253),rgb(232,236,246)
+	local lower,upper=V(90,90,90),V(-90,-90,-90)
+	local function vertex(q:Vector3,c:Color3)
+		lower=lower:Min(q) upper=upper:Max(q)
+		return {m:AddVertex(q),m:AddColor(c,1)}
+	end
+	local function tri(a:any,b:any,c:any)
+		local f=m:AddTriangle(a[1],b[1],c[1]) m:SetFaceColors(f,{a[2],b[2],c[2]})
+	end
+	local function link(a:any,b:any)
+		for i=1,#a do
+			local j=i%#a+1
+			tri(a[i],b[i],a[j]) tri(a[j],b[i],b[j])
+		end
+	end
+	local function strand(points:any,widths:any,color:Color3,flat:number?)
+		local last:any=nil
+		local axis=V(0,0,1)
+		for i,pos in ipairs(points) do
+			local tangent=(points[math.min(i+1,#points)]-points[math.max(i-1,1)]).Unit
+			if math.abs(tangent:Dot(axis))>.98 then axis=V(1,0,0) end
+			local across=axis:Cross(tangent).Unit
+			axis=tangent:Cross(across).Unit
+			local row:any={}
+			for j=0,7 do
+				local a=j*tau/8
+				local offset=across*math.cos(a)+axis*math.sin(a)*(flat or 1)
+				local shade=color:Lerp(rgb(150,162,190),.22*(1-i/#points)+.09*(1-math.cos(a)))
+				table.insert(row,vertex(pos+offset*widths[i],shade))
+			end
+			if last then link(last,row) end last=row
+		end
+	end
+	local function shell(cx:number,cz:number,levels:any,col:Color3)
+		local last:any=nil
+		for k,b in ipairs(levels) do
+			local row:any={}
+			for j=0,19 do
+				local t=j*tau/20
+				local function squ(x:number) return math.sign(x)*math.abs(x)^.29 end
+				local base=col:Lerp(rgb(120,132,162),b[4] or 0)
+				local ripple=if k==1 or k==#levels then 0 else .026*math.sin(3*t+k)
+				table.insert(row,vertex(V(cx+b[2]*squ(math.cos(t)),b[1]+ripple,cz+b[3]*squ(math.sin(t))),base))
+			end
+			if last then link(last,row) end
+			if k==1 or k==#levels then
+				local mid=vertex(V(cx,b[1],cz),col)
+				for j=1,20 do
+					if k==1 then tri(mid,row[j],row[j%20+1]) else tri(mid,row[j%20+1],row[j]) end
+				end
+			end
+			last=row
+		end
+	end
+	if name=="Head" then
+		for tier=0,1 do
+			local count=if tier==0 then 12 else 8
+			for i=1,count do
+				local t=tau*i/count+tier*.34
+				local out=V(math.sin(t),0,-math.cos(t))
+				local side=V(math.cos(t),0,math.sin(t))
+				local h=.12*math.sin(i*7.8)+tier*.32
+				local base=V(0,.37+tier*.17,0)
+				local function at(r:number,y:number,k:number) return base+out*r+V(0,y,0)+side*k end
+				local drape=if tier==0 then .62*math.abs(math.sin(t))+.34*math.max(0,-math.cos(t)) else 0
+				local q=.73-tier*.32
+				strand({at(.04,0,0),at(q*.66,.14,-.08),at(q,.26+h*.38-drape*.73,0),at(q+.11,.48+h-drape,.16),at(q+.05,.63+h-drape,.26),at(q+.14,.75+h-drape,.16)},{.18,.31,.26,.166,.092,.009},light,.88)
+			end
+		end
+		for _,s in ipairs({-1,1}) do
+			strand({V(.37*s,.77,-.36),V(.58*s,.53,-.55),V(.62*s,.32,-.59),V(.51*s,.09,-.63),V(.58*s,-.14,-.55)},{.18,.19,.15,.072,.008},light,.65)
+			local curl:any={} local widths:any={}
+			for j=0,17 do
+				local t=j*.43 local r=.24*(1-j/21)
+				table.insert(curl,V((.33+r*math.cos(t))*s,.91+r*math.sin(t),-.61))
+				table.insert(widths,.077*(1-j/20))
+			end
+			strand(curl,widths,light)
+		end
+	elseif name=="Torso" then
+		shell(0,0,{{-.98,1.04,.55,.2},{-.54,1.03,.56},{.35,1.04,.58},{.92,1.02,.55,.02}},rgb(236,240,246))
+		for _,s in ipairs({-1,1}) do
+			shell(.86*s,0,{{-1.05,.23,.63,.23},{-.92,.26,.65},{-.54,.20,.63,.16},{-.41,.21,.64},{.08,.19,.62,.14},{.22,.23,.65},{.72,.32,.63},{1.01,.26,.58,.05}},red)
+			strand({V(.48*s,1,-.53),V(.55*s,.69,-.64),V(.72*s,.28,-.69),V(.69*s,-.2,-.67),V(.77*s,-.92,-.69)},{.11,.16,.10,.07,.035},rgb(255,255,255),.45)
+			strand({V(0,.42,-.60),V(.28*s,.28,-.61),V(.64*s,.26,-.60)},{.018,.025,.012},rgb(160,167,181))
+		end
+		shell(0,0,{{-.98,1.09,.66,.25},{-.88,1.1,.66},{-.78,1.06,.63,.22},{-.69,1.08,.65},{-.62,1.06,.62,.09}},sash)
+		for j=1,2 do strand({V(.82,-.74,-.63),V(1.13,-.85,-.57),V(1.24,-1.05,-.44),V(1.21+.22*j,-1.23-.16*j,-.35)},{.1,.12,.13,.045},sash,.45) end
+	elseif name=="Sleeve" then
+		shell(0,0,{{-.86,.56,.56,.18},{-.73,.62,.59},{-.38,.58,.57,.21},{-.28,.61,.6},{.06,.565,.565,.12},{.19,.59,.6},{.57,.56,.57,.16},{.63,.6,.59},{.92,.57,.55},{1.02,.46,.47,.04}},red)
+		shell(0,0,{{-1.01,.53,.53,.2},{-.92,.56,.56},{-.8,.555,.555}},cream)
+	else
+		shell(0,0,{{-.51,.51,.54,.18},{-.22,.53,.55},{-.07,.516,.52,.25},{.04,.53,.545},{.32,.515,.52,.16},{.44,.53,.54},{.98,.515,.51}},gold)
+		shell(0,0,{{-.64,.54,.55,.16},{-.5,.58,.59},{-.34,.56,.56},{-.28,.52,.53,.05}},cream)
+		shell(0,0,{{-1,.507,.515,.16},{-.6,.507,.515}},rgb(237,242,248))
+	end
+	local piece=asset:CreateMeshPartAsync(Content.fromObject(m),{CollisionFidelity=Enum.CollisionFidelity.Box})
+	piece.Name="Gear5_"..name piece.DoubleSided=true piece.Color=Color3.new(1,1,1)
+	piece.CanCollide=false piece.CanTouch=false piece.CanQuery=false piece.Massless=true
+	return {template=piece,offset=CFrame.new((upper+lower)*.5),mesh=m}
+end
+local function makeGear()
+	if gearReady or gearBuilding then return end
+	gearBuilding=true
+	for _,name in ipairs({"Head","Torso","Sleeve","Shorts"}) do
+		local ok,res=pcall(gearPiece,name)
+		if ok then gearCache[name]=res else warn("Gear 5",name,res) end
+	end
+	gearReady=true gearBuilding=false
+end
+-- x, y, z (na cabeça) e tamanho de cada tufo do cabelo reserva
+local TUFTS={{0,.62,.05,1.1},{.42,.56,-.1,.78},{-.42,.56,-.1,.78},{.3,.5,.42,.86},{-.3,.5,.42,.86},{0,.78,-.32,.72},{.5,.26,.3,.62},{-.5,.26,.3,.62},{.26,.94,.02,.6},{-.24,.98,.12,.56},{0,1.12,.2,.44},{0,.24,.6,.74},{.58,.62,.14,.5},{-.58,.62,.14,.5},{.2,.7,-.55,.4},{-.2,.72,-.55,.4}}
+local function dressGear(char:Model,who:Player)
+	makeGear()
+	while gearBuilding do task.wait() end
+	if who.Character~=char or who:GetAttribute("EquippedPower")~="MolaRubra" or not who:GetAttribute("Awakened") then return end
+	Lutas.strip(char)
+	local suit=Instance.new("Model") suit.Name="Traje" suit:SetAttribute("Forma","Gear 5")
+	local hidden:any={} gearHidden[char]=hidden
+	for _,item in ipairs(char:GetChildren()) do
+		if item:IsA("Accessory") and gearCache.Head then
+			local handle=item:FindFirstChild("Handle")
+			if handle and handle:IsA("BasePart") then hidden[handle]=handle.Transparency handle.Transparency=1 end
+		end
+	end
+	for limb,key in pairs({Head="Head",Torso="Torso",["Right Arm"]="Sleeve",["Left Arm"]="Sleeve",["Left Leg"]="Shorts",["Right Leg"]="Shorts"}) do
+		local host=char:FindFirstChild(limb)
+		if not host or not host:IsA("BasePart") then continue end
+		local info=gearCache[key]
+		local part:BasePart
+		if info then part=info.template:Clone() else
+			local box=Instance.new("Part")
+			box.Size=if key=="Head" then Vector3.new(1.3,.55,1.26) else host.Size*1.035
+			box.Color=if key=="Shorts" then Color3.fromRGB(238,241,250) else Color3.new(1,1,1)
+			part=box
+		end
+		if key=="Head" and not info then -- sem malha editável: cabelo de tufos redondos, sempre branco
+			for i,t in ipairs(TUFTS) do
+				local tuft=Instance.new("Part")
+				tuft.Name="Tufo"..i tuft.Shape=Enum.PartType.Ball tuft.Material=Enum.Material.SmoothPlastic
+				tuft.Color=if i%3==0 then Color3.fromRGB(238,241,250) else Color3.new(1,1,1)
+				tuft.Size=Vector3.one*t[4] tuft.CanCollide=false tuft.CanTouch=false tuft.CanQuery=false tuft.Massless=true
+				local home=CFrame.new(t[1],t[2],t[3])
+				tuft.CFrame=host.CFrame*home
+				local hold=Instance.new("Weld") hold.Part0=host hold.Part1=tuft hold.C0=home hold.Parent=tuft
+				tuft.Parent=suit
+			end
+			part:Destroy()
+			continue
+		end
+		local at=if info then info.offset elseif key=="Head" then CFrame.new(0,.56,0) else CFrame.identity
+		part.CanCollide=false part.CanTouch=false part.CanQuery=false part.Massless=true
+		part.CFrame=host.CFrame*at
+		local weld=Instance.new("Weld") weld.Part0=host weld.Part1=part weld.C0=at weld.Parent=part
+		part.Parent=suit
+	end
+	suit.Parent=char
+end
+
 function Lutas.strip(char: Model)
+	local hidden=gearHidden[char]
+	if hidden then
+		for handle,alpha in pairs(hidden) do if handle.Parent then handle.Transparency=alpha end end
+		gearHidden[char]=nil
+	end
 	floating[char] = nil
 	local old = char:FindFirstChild("Traje")
 	if old then
@@ -122,16 +352,27 @@ function Lutas.start()
 			Lutas.strip(char)
 			return
 		end
+		local gear=power.Id=="MolaRubra" and who:GetAttribute("Awakened")==true
+		if power.Id=="MolaRubra" and not gear then task.spawn(makeGear) end
 		local function same(): boolean
-			return who.Character == char and who:GetAttribute("EquippedPower") == power.Id
+			return who.Character == char and who:GetAttribute("EquippedPower") == power.Id and gear==(power.Id=="MolaRubra" and who:GetAttribute("Awakened")==true)
 		end
 		for _ = 1, 20 do -- espera as mãos do R6
-			if char:FindFirstChild("RightHand") then
+			if char:FindFirstChild("RightHand") or (PowerConfig.Expansao[power.Id] and char:FindFirstChild("Right Arm")) then
 				break
 			end
 			task.wait(0.25)
 		end
 		if not same() then
+			return
+		end
+		if gear then
+			local untilTime=who:GetAttribute("AwakenedUntil")
+			if type(untilTime)=="number" then
+				local waitTime=untilTime-workspace:GetServerTimeNow()-GameConfig.Awakening.Gear5Duration+3.1
+				if waitTime>0 then task.wait(math.min(3.1,waitTime)) end
+			end
+			if same() then dressGear(char,who) end
 			return
 		end
 		Lutas.dress(char, power.Id)
@@ -150,6 +391,9 @@ function Lutas.start()
 		end
 	end
 	local function watch(who: Player)
+		who:GetAttributeChangedSignal("Awakened"):Connect(function()
+			if who:GetAttribute("EquippedPower")=="MolaRubra" then dress(who) end
+		end)
 		who:GetAttributeChangedSignal("EquippedPower"):Connect(function()
 			local char, id = who.Character, who:GetAttribute("EquippedPower")
 			local art, power = arts[id :: any], GameConfig.getPower(id :: any)

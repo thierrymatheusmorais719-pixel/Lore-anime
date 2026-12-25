@@ -199,7 +199,8 @@ function BarraDeArtes.create(parent: GuiObject | ScreenGui, touch: boolean, use:
 		last = s
 		if s and s.item then
 			s.chosenLine.Color = s.item.Color:Lerp(WHITE, 0.25)
-			s.name.Visible = not touch
+			s.name.Visible = true
+			if touch then s.name.TextScaled = true end
 			s.chosen.Visible = true
 			s.chosen.Size = UDim2.fromScale(1.5, 1.5)
 			s.chosenLine.Transparency = 1

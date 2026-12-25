@@ -1,3 +1,4 @@
+-- COM PODERES APOSENTADOS
 -- Testes das habilidades por tecla (PowerConfig + Elementos + VfxElementos): servidor REAL e cliente REAL no simulador.
 local ok, bad = 0, 0
 local function check(c, name, extra)

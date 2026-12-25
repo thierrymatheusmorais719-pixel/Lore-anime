@@ -129,7 +129,7 @@ function Poderes.create(gui: Instance): (Frame, () -> ())
 		local b = Instance.new("TextButton")
 		b.Name, b.Text, b.AutoButtonColor = power.Id, "", false
 		b.BackgroundColor3, b.BackgroundTransparency, b.BorderSizePixel = C.deep, 0.2, 0
-		b.LayoutOrder = if power.Free then i else -i
+		b.LayoutOrder = if PowerConfig.Expansao[power.Id] then i-1000 elseif power.Free then i else -i
 		Ui.corner(b, 10)
 		local line = Instance.new("UIStroke")
 		line.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
@@ -146,7 +146,7 @@ function Poderes.create(gui: Instance): (Frame, () -> ())
 		Ui.medal(b, "Icon", HudArte.power(power.Id), 54, power.AuraColor).Position = UDim2.fromOffset(47, 7)
 		local label = Ui.label(b, "PowerName", power.Name, UDim2.fromOffset(6, 64), UDim2.new(1, -12, 0, 20), 15, Enum.TextXAlignment.Center)
 		label.TextTruncate = Enum.TextTruncate.AtEnd
-		local kind = Ui.label(b, "Style", (power.Style or STYLE[power.Id] or { "" })[1], UDim2.fromOffset(6, 84), UDim2.new(1, -12, 0, 16), 12, Enum.TextXAlignment.Center)
+		local kind = Ui.label(b, "Style", if PowerConfig.Expansao[power.Id] then PowerConfig.Expansao[power.Id].Despertar else (power.Style or STYLE[power.Id] or { "" })[1], UDim2.fromOffset(6, 84), UDim2.new(1, -12, 0, 16), 12, Enum.TextXAlignment.Center)
 		kind.TextTruncate = Enum.TextTruncate.AtEnd
 		local state = Ui.label(b, "State", "", UDim2.fromOffset(6, 102), UDim2.new(1, -12, 0, 16), 12, Enum.TextXAlignment.Center)
 		local mark = Ui.label(b, "Mark", "✓", UDim2.fromOffset(120, 4), UDim2.fromOffset(22, 22), 18, Enum.TextXAlignment.Center)
@@ -272,8 +272,9 @@ function Poderes.create(gui: Instance): (Frame, () -> ())
 			local has = owns(id)
 			row.line.Enabled, row.mark.Visible = id == chosen.Id, id == equipped
 			row.button.Visible = (power.Free == true) == (tab == "Lutadores")
+			row.button.BackgroundColor3 = if chosen.Id==id then C.deep:Lerp(power.AuraColor,.28) else C.deep
 			row.button.BackgroundTransparency = if has then 0.15 else 0.55
-			row.state.Text = if id == equipped then "Em uso" elseif power.Free then "Livre" elseif has then power.Rarity else string.format("Gacha  ·  %g%%", power.Chance)
+			row.state.Text = if id == equipped then "Em uso" elseif PowerConfig.Expansao[id] then "NOVO  ·  Livre" elseif power.Free then "Livre" elseif has then power.Rarity else string.format("Gacha  ·  %g%%", power.Chance)
 			row.state.TextColor3 = if id == equipped then C.green elseif has then C.gold else C.muted
 		end
 		for name, button in pairs(tabs) do

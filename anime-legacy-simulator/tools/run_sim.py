@@ -63,6 +63,11 @@ def main():
     for name, _, code in sorted(walk(os.path.join(SRC, "StarterPlayerScripts"), "nil", "LocalScript"), key=lambda t: t[0]):
         tree.append('table.insert(GAME.client, SIM.script(nil, "LocalScript", "%s", %s))' % (name, code))
     parts.append("\n".join(tree))
+    test = open(scenario, encoding="utf-8").read()
+    if "-- COM PODERES APOSENTADOS" in test:  # o código destes poderes continua no jogo; o teste liga os três de volta só no simulador
+        old = "local RETIRED = { InfinitoCeleste = true, CeifaLunar = true, RegenteCrepusculo = true }"
+        assert any(old in x for x in parts), "GameConfig.RETIRED mudou"
+        parts = [x.replace(old, "local RETIRED = {} :: { [string]: boolean }") for x in parts]
     parts.append(ENV + open(scenario, encoding="utf-8").read())
     with tempfile.NamedTemporaryFile("w", suffix=".luau", delete=False, encoding="utf-8") as fh:
         fh.write("\n\n".join(parts))

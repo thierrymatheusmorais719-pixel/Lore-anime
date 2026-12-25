@@ -1,3 +1,4 @@
+-- COM PODERES APOSENTADOS
 -- Testes do ATAQUE CARREGADO (CargaConfig + Combat.Carga + CargaClient): servidor REAL e cliente REAL no simulador.
 local ok, bad = 0, 0
 local function check(c, name, extra)

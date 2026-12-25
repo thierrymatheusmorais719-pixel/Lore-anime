@@ -1,0 +1,672 @@
+--!strict
+-- LutasMarcas (ModuleScript) — ReplicatedStorage > Modules > LutasMarcas
+-- O desenho próprio dos golpes de cada personagem novo (PowerConfig.Expansao). Cada um tem um TEMA com material, forma e movimento só dele:
+--   1 cata-ventos e rajadas · 2 agulhas de tempestade e o guardião de ossos · 3 eclipse e penas · 4 leque de lâminas e chuva · 5 molas e bolhas
+--   6 rastro de sol · 7 forja e metal quente · 8 constelação · 9 rio e carpas · 10 lentes e molduras · 11 ar rachado · 12 poça de sombra
+-- Um tema diz como é a preparação (hold), a batida (burst), a onda (wave), a marca no chão (mark) e o que gira na defesa (ring).
+-- Os TEMPOS continuam no LutaKit, iguais aos do servidor. Só desenho: dano, alcance e nomes ficam na ficha. Roda só no CLIENTE.
+
+local K = require(script.Parent:WaitForChild("LutaKit"))
+local Guardiao = require(script.Parent:WaitForChild("GuardiaoOsso"))
+local kit, Formas, V, CF, ANG, rand, TAU = K.kit, K.Formas, K.V, K.CF, K.ANG, K.rand, K.TAU
+local rad, sin, cos = math.rad, math.sin, math.cos
+local WHITE = Color3.new(1, 1, 1)
+local rgb = Color3.fromRGB
+
+type Along = (t: number) -> CFrame
+type Theme = {
+	hold: (p: Vector3, dir: Vector3, size: number, time: number, c: Color3, hot: Color3) -> (),
+	burst: (p: Vector3, ground: Vector3, dir: Vector3, r: number, i: number, big: boolean, c: Color3, hot: Color3) -> (),
+	wave: (along: Along, width: number, time: number, big: boolean, c: Color3, hot: Color3) -> (),
+	mark: (ground: Vector3, dir: Vector3, size: number, k: number, c: Color3, hot: Color3) -> (),
+	ring: K.Ring,
+}
+
+local function up(t: number): number -- nasce com um tranco e some no fim
+	return math.min(1, t * 7) * (if t > 0.7 then math.max(0.02, 1 - (t - 0.7) / 0.3) else 1)
+end
+local function orbit(radius: number, height: number, speed: number, tilt: CFrame?): (number, number, number, number) -> CFrame
+	return function(i, n, _t, clock)
+		return ANG(0, clock * speed + i / n * TAU, 0) * CF(0, height, -radius) * (tilt or CFrame.identity)
+	end
+end
+
+local THEMES: { Theme } = {}
+
+-- 1. CATA-VENTOS: quatro folhas girando em volta de um eixo, e rajadas que abrem em espiral
+local function pinwheel(at: Along, size: number, life: number, c: Color3, hot: Color3, spin: number)
+	K.swarm({ n = 4, mesh = "Folha", size = V(size * 0.55, size * 0.4, size * 0.5), life = life, color = function(i) return if i % 2 == 0 then hot else c end, trail = 0.5, glow = hot, scale = up,
+		at = function(i, t)
+			return at(t) * ANG(0, 0, t * spin + i * TAU / 4) * CF(0, size * 0.5, 0) * ANG(rad(90), rad(28), 0)
+		end })
+end
+THEMES[1] = {
+	hold = function(p, dir, size, time, c, hot)
+		local front = K.aim(p + dir * 2.4, dir)
+		pinwheel(function() return front end, size * 0.8, time + 0.15, c, hot, 16)
+	end,
+	burst = function(p, ground, dir, r, i, big, c, hot)
+		local a = i * 2.4
+		local spot = K.aim(p + K.polar(a, if big then r * 0.35 else r * 0.2, 1), dir)
+		pinwheel(function(t) return spot * CF(0, t * 2, 0) end, r * (if big then 0.75 else 0.5), 0.5, c, hot, 22)
+		Formas.swirl(CF(ground + V(0, 1 + i % 3, 0)), r * 0.7, 4, 0.4, hot, 0.45)
+		K.loose(p, { mesh = "Folha", n = 6, size = 0.7, spread = r, up = 5, life = 1, color = c, float = true, drop = 5 })
+	end,
+	wave = function(along, width, time, _big, c, hot)
+		pinwheel(function(t) return along(t) end, width * 1.1, time, c, hot, 30)
+		pinwheel(function(t) return along(math.max(0, t - 0.12)) end, width * 0.7, time, hot, c, -26)
+	end,
+	mark = function(ground, _dir, size, _k, _c, hot)
+		Formas.swirl(CF(ground + V(0, 0.5, 0)), size * 0.35, 2, 0.24, hot, 0.4)
+		kit.dust(ground, size * 0.3, kit.soil(ground).color)
+	end,
+	ring = { mesh = "Folha", n = 9, size = 1.1, at = orbit(4, 0.4, 4.5, ANG(0, rad(90), rad(24))) },
+}
+
+-- 2. AGULHAS DE TEMPESTADE: diapasões (duas hastes) que vibram, com o raio pulando entre as pontas
+local function fork(cf: CFrame, size: number, life: number, c: Color3, hot: Color3)
+	for _, s in ipairs({ -1, 1 }) do
+		local p = kit.solid(Enum.PartType.Cylinder, Enum.Material.Neon, c, V(size, size * 0.09, size * 0.09), cf * CF(s * size * 0.2, 0, -size * 0.5) * ANG(0, rad(90), 0), life)
+		kit.tween(p, life, { Transparency = 1, Size = V(size * 1.2, 0.05, 0.05) }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+	end
+	for k = 1, 3 do
+		local z = -size * (0.25 + k * 0.25)
+		kit.bolt((cf * CF(-size * 0.2, 0, z)).Position, (cf * CF(size * 0.2, 0, z)).Position, hot, size * 0.04, life * 0.7, 1)
+	end
+end
+THEMES[2] = {
+	hold = function(p, dir, size, time, c, hot)
+		fork(K.aim(p + dir * 1.6 + V(0, 0.4, 0), dir), size, time + 0.1, c, hot)
+	end,
+	burst = function(p, ground, _dir, r, i, big, c, hot)
+		local n = if big then 7 else 3
+		for k = 1, n do
+			local out = K.polar(k / n * TAU + i * 0.7, 1)
+			fork(K.aim(ground + out * r * 0.3 + V(0, 0.6, 0), (out + V(0, if big then 1.1 else 0.5, 0)).Unit), r * 0.62, 0.4, c, hot)
+		end
+		if big then
+			kit.bolt(p + V(rand(-3, 3), 34, rand(-3, 3)), ground, hot, 0.9, 0.35, 3)
+			kit.cracks(ground, r * 0.7, c, 7, 1.4)
+		end
+	end,
+	wave = function(along, width, time, _big, c, hot)
+		local last = along(0)
+		task.spawn(function()
+			local steps = 6
+			for i = 1, steps do
+				task.wait(time / steps)
+				local now = along(i / steps)
+				fork(now * CF(0, 0, width * 0.4), width * 1.3, 0.3, c, hot)
+				kit.bolt(last.Position, now.Position, hot, 0.5, 0.28, 2)
+				last = now
+			end
+		end)
+	end,
+	mark = function(ground, dir, size, _k, c, hot)
+		local r = K.side(dir) * size * 0.35
+		kit.bolt(ground - r + V(0, 0.4, 0), ground + r + V(0, 0.4, 0), hot, 0.16, 0.25, 1)
+		kit.scorch(ground, size * 0.22, 0.8)
+	end,
+	ring = { mesh = "Bobina", n = 4, size = V(1.6, 1.2, 1.6), at = function(i, n, t, clock) return CF(0, -2 + 6 * ((clock * 0.6 + i / n) % 1), 0) * ANG(0, clock * 5, rad(6) * sin(t * 40)) end },
+}
+
+-- 3. ECLIPSE: disco preto com borda fina de luz; o corte é o próprio disco abrindo em lua, e caem penas escuras
+local function eclipse(cf: CFrame, r: number, life: number, c: Color3, hot: Color3, open: number)
+	local host = kit.anchor(cf, life + 0.1)
+	Formas.arc(host, CFrame.identity, r * 0.86, -open / 2 - rad(90), open, r * 0.42, rgb(14, 8, 18), 0.04, life)
+	Formas.arc(host, CFrame.identity, r * 1.08, -open / 2 - rad(90), open, r * 0.07, hot, 0, life)
+	Formas.arc(host, CFrame.identity, r * 0.62, -open / 2 - rad(90), open, r * 0.04, c, 0.1, life)
+	return host
+end
+THEMES[3] = {
+	hold = function(p, dir, size, time, c, hot)
+		eclipse(K.aim(p + dir * 2 + V(0, 0.6, 0), dir) * ANG(rad(90), 0, 0), size * 0.5, time + 0.1, c, hot, TAU)
+	end,
+	burst = function(p, ground, dir, r, i, big, c, hot)
+		eclipse(K.aim(p + V(0, 1, 0), dir) * ANG(0, 0, i * 1.3) * ANG(0, i * 2.1, 0), r * 0.75, 0.36, c, hot, rad(200))
+		if big then
+			eclipse(CF(ground + V(0, 0.6, 0)), r * 0.8, 0.8, c, hot, TAU)
+		end
+		K.loose(p, { mesh = "Pena", n = if big then 12 else 4, size = 0.8, spread = r * 0.8, up = 6, life = 1.3, color = function(k) return if k % 3 == 0 then c else rgb(30, 22, 38) end, float = true, drop = 6 })
+	end,
+	wave = function(along, width, time, big, c, hot)
+		for k = 0, if big then 2 else 0 do
+			task.delay(k * 0.07, function()
+				local host = eclipse(along(0) * CF(0, 1, 0) * ANG(0, 0, rad(-28 + k * 34)), width * (1 - k * 0.16), time, c, hot, rad(170))
+				kit.tween(host, time, { CFrame = along(1) * CF(0, 1, 0) * ANG(0, 0, rad(-28 + k * 34)) }, Enum.EasingStyle.Linear)
+			end)
+		end
+	end,
+	mark = function(ground, dir, size, _k, _c, hot)
+		kit.cutLine(ground + V(0, 0.2, 0), dir, 7, size * 0.03, hot, 0.7)
+	end,
+	ring = { mesh = "Pena", n = 12, size = 1.1, color = function(i) return if i % 3 == 0 then WHITE else rgb(34, 24, 44) end, matte = true, at = function(i, n, _t, clock)
+		return ANG(0, i / n * TAU - clock * 2.4, 0) * CF(0, sin(i * 1.7 + clock * 2) * 2, -4) * ANG(rad(70), 0, 0)
+	end },
+}
+
+-- 4. LEQUE DE LÂMINAS: três folhas de aço abrem como um leque e uma chuva fina corta na diagonal
+local function fan(cf: CFrame, size: number, life: number, c: Color3, hot: Color3, open: number)
+	K.swarm({ n = 3, mesh = "Lamina", size = V(size * 0.32, size * 0.3, size * 0.5), life = life, color = function(i) return if i == 2 then hot else c end, trail = size * 0.12, glow = hot, scale = up, at = function(i, t)
+		return cf * ANG(0, (i - 2) * open * K.out(math.min(1, t * 2.4)), 0) * CF(0, 0, -size * 0.55)
+	end })
+end
+local function rain(p: Vector3, r: number, n: number, c: Color3)
+	for _ = 1, K.many(n) do
+		local top = p + K.polar(rand(0, TAU), rand(0, r), rand(6, 13))
+		local drop = kit.solid(Enum.PartType.Block, Enum.Material.Neon, c, V(0.05, 0.05, rand(2, 4)), K.aim(top, V(0.35, -1, 0)), 0.32)
+		kit.tween(drop, 0.3, { CFrame = drop.CFrame * CF(0, 0, -11), Transparency = 0.7 }, Enum.EasingStyle.Linear)
+	end
+end
+THEMES[4] = {
+	hold = function(p, dir, size, time, c, hot)
+		fan(K.aim(p + V(0, 1.2, 0), dir) * ANG(rad(35), 0, 0), size * 0.8, time + 0.15, c, hot, rad(38))
+	end,
+	burst = function(p, ground, dir, r, i, big, c, hot)
+		fan(K.aim(p, dir) * ANG(0, i * rad(120), rad(if i % 2 == 0 then 24 else -24)), r * 0.95, 0.38, c, hot, rad(52))
+		rain(p, r * 0.8, if big then 18 else 7, hot)
+		if big then
+			for k = -1, 1 do
+				kit.gash(ground + V(0, 0.1, 0), K.aim(Vector3.zero, dir):VectorToWorldSpace(V(sin(k * 0.5), 0, -cos(k * 0.5))), r * 1.4, r * 0.08, c:Lerp(rgb(20, 20, 20), 0.7), hot, c, 1)
+			end
+		end
+	end,
+	wave = function(along, width, time, _big, c, hot)
+		K.swarm({ n = 3, mesh = "Lamina", size = V(width * 0.34, width * 0.3, width * 0.42), life = time, color = function(i) return if i == 2 then hot else c end, trail = width * 0.16, glow = hot, scale = up, at = function(i, t)
+			return along(t) * CF((i - 2) * width * 0.34, 1 + math.abs(i - 2) * 0.8, math.abs(i - 2) * 2.4) * ANG(0, 0, rad((i - 2) * 40))
+		end })
+		rain(along(0.5).Position, width, 12, hot)
+	end,
+	mark = function(ground, dir, size, _k, c, _hot)
+		for k = -1, 1 do
+			local at = ground + K.side(dir) * k * size * 0.3 + V(0, 0.15, 0)
+			kit.cutLine(at, dir, 6, 0.14, c, 0.8)
+		end
+	end,
+	ring = { mesh = "Lamina", n = 6, size = V(1.6, 1.4, 1.5), at = function(i, n, _t, clock) return ANG(0, i / n * TAU + clock * 1.6, 0) * CF(0, 0.4, -4) * ANG(rad(90), 0, 0) end },
+}
+
+-- 5. MOLAS E BOLHAS: tudo redondo. A mola encolhe, solta, e o chão vira cama elástica (o afundamento é do AnimationSystem)
+local function spring(from: CFrame, long: number, r: number, life: number, c: Color3, hot: Color3, peak: number)
+	local n = 8
+	K.swarm({ n = n, mesh = "Bobina", size = V(r, r * 1.5, r), life = life, matte = true, color = function(i) return if i % 2 == 0 then hot else c end, scale = up, at = function(i, t)
+		local go = if t < peak then K.out(t / peak) else 1 - ((t - peak) / (1 - peak)) ^ 2
+		local wob = 1 + sin(t * 30) * 0.12 * (1 - t)
+		return from * CF(0, 0, -(i - 0.5) / n * long * math.max(0.08, go) * wob) * ANG(rad(90), 0, 0)
+	end })
+end
+local function bubble(p: Vector3, size: number, life: number, c: Color3)
+	local b = kit.solid(Enum.PartType.Ball, Enum.Material.SmoothPlastic, c, V(0.2, 0.2, 0.2), CF(p), life)
+	b.Transparency = 0.12
+	kit.tween(b, life * 0.35, { Size = V(1, 1, 1) * size }, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
+	task.delay(life * 0.6, function()
+		if b.Parent then
+			kit.tween(b, life * 0.4, { Size = V(1, 1, 1) * size * 1.25, Transparency = 1 })
+		end
+	end)
+end
+THEMES[5] = {
+	hold = function(p, dir, size, time, c, hot)
+		spring(K.aim(p - dir * 1.5, dir), size * 0.8, size * 0.24, time + 0.1, c, hot, 0.9)
+	end,
+	burst = function(p, ground, dir, r, i, big, c, hot)
+		local a = i * 2.2
+		spring(K.aim(p + K.polar(a, 1.2, 0.6), (dir + K.polar(a, 0.25, 0)).Unit), r * 0.9, r * 0.16, 0.34, c, hot, 0.35)
+		bubble(p + dir * r * 0.75 + K.polar(a, r * 0.18, 0.8), r * 0.34, 0.4, hot)
+		for k = 1, if big then 3 else 1 do
+			task.delay(k * 0.07, function()
+				kit.groundRing(ground + V(0, 0.15, 0), if k % 2 == 0 then hot else c, r * (0.6 + k * 0.3), 0.5, r * 0.05)
+			end)
+		end
+		if big then
+			for k = 1, K.many(9) do
+				bubble(ground + K.polar(k / 9 * TAU, r * 0.7, 1.4), rand(1.6, 3.4), rand(0.5, 0.8), if k % 2 == 0 then hot else WHITE)
+			end
+		end
+	end,
+	wave = function(along, width, time, big, c, hot)
+		local origin = along(0)
+		local long = (along(1).Position - origin.Position).Magnitude
+		spring(origin, long, width * 0.2, time * 1.5, c, hot, 0.66)
+		local ball = kit.solid(Enum.PartType.Ball, Enum.Material.SmoothPlastic, hot, V(1, 1, 1) * width * (if big then 0.8 else 0.55), origin, time * 1.5)
+		kit.tween(ball, time, { CFrame = along(1) }, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+		task.delay(time, function()
+			if ball.Parent then
+				kit.tween(ball, time * 0.45, { CFrame = origin, Size = V(0.3, 0.3, 0.3) }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+			end
+		end)
+	end,
+	mark = function(ground, _dir, size, _k, _c, hot)
+		kit.groundRing(ground + V(0, 0.15, 0), hot, size * 0.4, 0.35, 0.3)
+	end,
+	ring = { mesh = "Bobina", n = 5, size = V(1.9, 2.2, 1.9), matte = true, at = function(i, n, _t, clock) return CF(0, -2.2 + (i - 1) / n * 5.4 * (1 + 0.16 * sin(clock * 7)), 0) * ANG(0, clock * 3, 0) end },
+}
+
+-- 6. RASTRO DE SOL: discos de brasa que rolam pelo chão como rodas, sempre em arco
+local function wheel(at: Along, r: number, life: number, c: Color3, hot: Color3)
+	local host = kit.anchor(at(0), life + 0.2)
+	Formas.hoop(host, ANG(0, rad(90), 0), r, r * 0.22, c, 0)
+	Formas.hoop(host, ANG(0, rad(90), 0), r * 0.7, r * 0.1, hot, 0)
+	kit.emitter(kit.at(host), kit.TEX.flame, c, { Rate = 45, Lifetime = NumberRange.new(0.2, 0.42), Speed = NumberRange.new(1, 4), SpreadAngle = Vector2.new(180, 180), Size = kit.seq(0, r * 0.5, 1, 0) })
+	task.spawn(Formas.animate, life, function(t: number)
+		host.CFrame = at(t) * ANG(-t * 14, 0, 0)
+	end)
+end
+THEMES[6] = {
+	hold = function(p, dir, size, time, c, hot)
+		local at = K.aim(p - V(0, 1.6, 0) - dir, dir)
+		wheel(function() return at end, size * 0.3, time + 0.1, c, hot)
+	end,
+	burst = function(p, ground, dir, r, i, big, c, hot)
+		local n = if big then 5 else 1
+		for k = 1, n do
+			local a = i * 1.9 + k / n * TAU
+			wheel(function(t)
+				return K.aim(p + K.polar(a + t * 2.6, r * (0.25 + 0.6 * t), sin(t * math.pi) * r * 0.4), K.polar(a + t * 2.6 + rad(90), 1))
+			end, r * 0.24, 0.5, c, hot)
+		end
+		kit.puffs(p + dir * r * 0.3, r * 0.3, r * 0.4, hot, c, 4, 0.5)
+		if big then
+			kit.blaze(ground, r * 0.7, r * 0.6, c, hot, 0.9)
+		end
+	end,
+	wave = function(along, width, time, _big, c, hot)
+		wheel(along, width * 0.7, time, c, hot)
+	end,
+	mark = function(ground, dir, size, _k, c, hot)
+		kit.tongue(ground, size * 0.5, -dir * size * 0.3, c, hot, size * 0.16, 0.4)
+	end,
+	ring = { mesh = "Gota", n = 8, size = 0.8, at = orbit(3.6, -1.8, 7, ANG(0, rad(90), 0)) },
+}
+
+-- 7. FORJA: barras de metal quente martelam o chão, com chuva de fagulhas; o metal esfria e escurece
+local function ingot(at: CFrame, size: Vector3, life: number, hot: Color3)
+	size = V(math.min(size.X, 2.2), math.min(size.Y, 6.5), math.min(size.Z, 1.6)) -- barra fina: larga, tapava a luta
+	local p = kit.solid(Enum.PartType.Block, Enum.Material.Neon, hot:Lerp(rgb(255, 96, 24), 0.55), size, at * CF(0, 9, 0), life)
+	kit.tween(p, 0.1, { CFrame = at }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+	task.delay(0.12, function()
+		if p.Parent then
+			kit.sparks(at.Position, hot, 12, 26)
+			kit.tween(p, life - 0.15, { Color = rgb(74, 34, 30), CFrame = at * CF(0, -size.Y * 0.9, 0) }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+		end
+	end)
+end
+THEMES[7] = {
+	hold = function(p, dir, size, time, c, hot)
+		local bar = kit.solid(Enum.PartType.Block, Enum.Material.Neon, c, V(0.5, 0.5, size), K.aim(p + dir * 1.6 + V(0, 1, 0), dir), time + 0.1)
+		kit.tween(bar, time, { Color = hot, Size = V(1, 1, size * 1.2) })
+		kit.sparks(p + dir * 2, hot, 8, 14)
+	end,
+	burst = function(_p, ground, dir, r, i, big, c, hot)
+		local n = if big then 8 else 2
+		for k = 1, n do
+			local a = i * 1.7 + k / n * TAU
+			local out = K.polar(a, 1)
+			ingot(K.aim(ground + out * r * (if big then 0.6 else 0.42) + V(0, r * 0.1, 0), out) * ANG(rad(-24), 0, 0), V(r * 0.2, r * (if big then 0.7 else 0.42), r * 0.2), 0.8, hot)
+		end
+		kit.blaze(ground + dir * r * 0.1, r * 0.5, r * (if big then 0.8 else 0.4), c, hot, if big then 1 else 0.5)
+		if big then
+			kit.puffs(ground + V(0, r * 0.3, 0), r * 0.5, r * 0.6, hot, c, 8, 0.8)
+			kit.cracks(ground, r * 0.9, hot, 8, 1.8)
+		end
+	end,
+	wave = function(along, width, time, _big, _c, hot)
+		task.spawn(function()
+			for i = 1, 6 do
+				task.wait(time / 6)
+				local at = along(i / 6)
+				ingot(CF(K.floor(at.Position) + V(0, width * 0.2, 0)) * at.Rotation, V(width * 0.7, width * 0.5, width * 0.18), 0.7, hot)
+			end
+		end)
+	end,
+	mark = function(ground, _dir, size, _k, c, hot)
+		kit.scorch(ground, size * 0.35, 1.2)
+		kit.sparks(ground + V(0, 0.5, 0), hot, 4, 12)
+	end,
+	ring = { mesh = "Placa", n = 6, size = V(1.6, 1.6, 1.6), at = orbit(4, 0, 1.4, ANG(rad(90), 0, 0)) },
+}
+
+-- 8. CONSTELAÇÃO: estrelas se ligam por linhas finas e a figura inteira dispara
+local function figure(cf: CFrame, r: number, n: number, life: number, c: Color3, hot: Color3, seed: number)
+	local points = {}
+	for i = 1, n do
+		local a = i * 2.4 + seed
+		points[i] = (cf * CF(cos(a) * r * (0.45 + (i % 3) * 0.27), sin(a) * r * (0.45 + (i % 2) * 0.4), 0)).Position
+	end
+	K.wire(points, c, 0.12, life, life * 0.4)
+	K.swarm({ n = n, mesh = "Estrela", size = r * 0.13, life = life, color = hot, scale = up, at = function(i, t) return CF(points[i]) * cf.Rotation * ANG(0, 0, t * 5) end })
+	return points
+end
+THEMES[8] = {
+	hold = function(p, dir, size, time, c, hot)
+		figure(K.aim(p + dir * 2.6 + V(0, 0.6, 0), dir), size * 0.6, 5, time + 0.15, c, hot, 0)
+	end,
+	burst = function(p, ground, dir, r, i, big, c, hot)
+		local points = figure(K.aim(p + dir * r * 0.4 + V(0, 1, 0), dir), r * (if big then 0.8 else 0.5), if big then 9 else 5, 0.45, c, hot, i * 1.7)
+		for k, from in ipairs(points) do
+			if big or k % 2 == 0 then
+				local a = if big then from + V(0, 26, 0) else from
+				local b = if big then ground + K.polar(k * 2.4, r * 0.6) else from + dir * r * 0.6
+				Formas.thrust(a, (b - a).Unit, (b - a).Magnitude, r * 0.07, hot, 0.25)
+			end
+		end
+		if big then
+			kit.flash(p, c, 1.2)
+		end
+	end,
+	wave = function(along, width, time, big, c, hot)
+		local a, b = along(0).Position, along(1).Position
+		local right = K.side(along(0).LookVector)
+		for k = -1, 1 do -- três fios que convergem na mesma estrela
+			local from = a + right * k * width * 0.4
+			Formas.thrust(from, (b - from).Unit, (b - from).Magnitude, width * (if k == 0 then 0.5 else 0.18), if k == 0 then hot else c, time + 0.25)
+		end
+		K.swarm({ n = if big then 9 else 5, mesh = "Estrela", size = width * 0.17, life = time + 0.2, color = hot, scale = up, at = function(i, t)
+			return along(math.min(1, t * 1.2)) * ANG(0, 0, i * 1.3 + t * 9) * CF(0, width * 0.42, i * 1.1)
+		end })
+	end,
+	mark = function(ground, _dir, size, k, _c, hot)
+		K.loose(ground + V(0, 0.4, 0), { mesh = "Estrela", n = 2, size = 0.4, spread = size * 0.4, up = 3 + k * 3, life = 0.6, color = hot, drop = 3, matte = false })
+	end,
+	ring = { mesh = "Estrela", n = 7, size = 0.7, at = function(i, n, _t, clock) return ANG(rad(24) * sin(i), clock * 2 + i / n * TAU, 0) * CF(0, 0, -4) * ANG(0, 0, clock * 3) end },
+}
+
+-- 9. RIO: a água corre pelo chão, levanta em gotas e uma carpa salta no golpe grande
+local function carp(at: Along, size: number, life: number, c: Color3)
+	size = math.min(size, 3.2) -- maior que isto tapava o personagem e a tela
+	K.swarm({ n = 1, mesh = "Carpa", size = size, life = life, color = c, scale = up, at = function(_i, t) return at(t) * ANG(0, sin(t * 16) * 0.24, 0) end })
+end
+local function splash(p: Vector3, r: number, n: number, c: Color3, hot: Color3)
+	K.loose(p, { mesh = "Gota", n = n, size = r * 0.09, spread = r, up = r * 0.7, life = 0.8, color = function(i) return if i % 2 == 0 then hot else c end, drop = r * 1.1, matte = false })
+end
+THEMES[9] = {
+	hold = function(p, dir, size, time, c, hot)
+		K.swarm({ n = 7, mesh = "Gota", size = 0.6, life = time + 0.1, color = function(i) return if i % 2 == 0 then hot else c end, at = function(i, t)
+			return CF(p + dir * 1.4) * ANG(0, t * 9 + i, 0) * CF(0, -2.4 + t * 3.4 + i * 0.2, -size * 0.5 * (1 - t * 0.6)) * ANG(0, rad(90), 0)
+		end })
+	end,
+	burst = function(p, ground, dir, r, i, big, c, hot)
+		K.swarm({ n = 9, mesh = "Gota", size = V(r * 0.12, r * 0.12, r * 0.17), life = 0.45, color = function(k) return if k % 3 == 0 then hot else c end, trail = r * 0.1, glow = c, scale = up, at = function(k, t)
+			local a = k / 9 * 1.6 + t * 4.4 + i * 1.5
+			return CF(p) * ANG(rad(18 * (i % 3 - 1)), a, 0) * CF(0, sin(a * 2) * r * 0.12, -r * 0.7) * ANG(0, rad(90), 0)
+		end })
+		splash(ground + V(0, 0.4, 0), r * 0.7, if big then 14 else 5, c, hot)
+		if big then
+			local way = K.aim(ground, dir)
+			carp(function(t) return way * CF(0, sin(t * math.pi) * r * 0.9, r * 0.8 - t * r * 1.6) * ANG(rad(60 - t * 120), 0, 0) end, r * 0.5, 0.8, hot)
+		end
+	end,
+	wave = function(along, width, time, big, c, hot)
+		K.swarm({ n = 11, mesh = "Gota", size = V(width * 0.16, width * 0.16, width * 0.2), life = time, color = function(i) return if i % 3 == 0 then hot else c end, trail = width * 0.14, glow = hot, scale = up, at = function(i, t)
+			local x = (i - 6) / 5
+			return along(t) * CF(x * width * 0.5, -1 + (1 - x * x) * width * 0.34 + sin(t * 18 + i) * 0.4, math.abs(x) * width * 0.3)
+		end })
+		if big then
+			carp(function(t) return along(t) * CF(0, 2 + sin(t * TAU) * 2, 0) end, width * 0.42, time, hot)
+		end
+	end,
+	mark = function(ground, _dir, size, k, c, _hot)
+		local p = K.piece(if k > 0.5 then "Respingo1" else "Respingo2", CF(ground + V(0, 0.12, 0)) * ANG(0, k * 9, 0), V(1, 1, 1) * size * 0.3, c, 0.9)
+		kit.tween(p.part, 0.9, { Transparency = 1 })
+	end,
+	ring = { mesh = "Gota", n = 14, size = 0.7, at = function(i, n, _t, clock) local a = clock * 3 + i / n * TAU return ANG(0, a, 0) * CF(0, sin(a * 2) * 1.6, -4) * ANG(0, rad(90), 0) end },
+}
+
+-- 10. LENTES: molduras quadradas uma atrás da outra, cada uma um pouco girada; o espaço parece dobrar entre elas
+local function frame(cf: CFrame, r: number, color: Color3, width: number, life: number, grow: number?)
+	for k = 0, 3 do
+		local home = cf * ANG(0, 0, k * rad(90)) * CF(0, r, 0)
+		local bar = kit.solid(Enum.PartType.Block, Enum.Material.Neon, color, V(r * 2, width, width), home, life)
+		local to = cf * ANG(0, 0, k * rad(90) + rad(45)) * CF(0, r * (grow or 1.3), 0)
+		kit.tween(bar, life, { CFrame = to, Size = V(r * 2 * (grow or 1.3), width * 0.2, width * 0.2), Transparency = 0.8 }, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+	end
+end
+THEMES[10] = {
+	hold = function(p, dir, size, time, c, hot)
+		local at = K.aim(p + dir * 2 + V(0, 0.6, 0), dir)
+		for k = 0, 2 do
+			frame(at * CF(0, 0, -k * 1.1) * ANG(0, 0, k * 0.3), size * (0.6 - k * 0.14), if k == 1 then hot else c, 0.12, time + 0.1, 0.3)
+		end
+	end,
+	burst = function(p, ground, dir, r, i, big, c, hot)
+		for k = 0, if big then 4 else 2 do
+			local tilt = ANG(k * 0.6 + i, k * 0.9, i * 0.7)
+			frame(if big then CF(p) * tilt else K.aim(p + dir * k * r * 0.22, dir) * ANG(0, 0, k * 0.35), r * (0.3 + k * 0.1), if k % 2 == 0 then c else hot, r * 0.025, 0.42 + k * 0.05, if big then 2 else 1.5)
+		end
+		if big then
+			for k = 1, 3 do
+				frame(CF(ground + V(0, 0.3, 0)) * ANG(rad(90), 0, 0), r * k * 0.28, c, 0.35, 0.8, 1.2)
+			end
+		end
+	end,
+	wave = function(along, width, time, _big, c, hot)
+		task.spawn(function()
+			for i = 1, 7 do
+				frame(along(i / 7) * ANG(0, 0, i * 0.26), width * 0.5, if i % 2 == 0 then hot else c, 0.22, 0.4, 0.4)
+				task.wait(time / 7)
+			end
+		end)
+	end,
+	mark = function(ground, _dir, size, k, c, _hot)
+		frame(CF(ground + V(0, 0.2, 0)) * ANG(rad(90), 0, k * 2), size * 0.3, c, 0.12, 0.5, 1.2)
+	end,
+	ring = { mesh = "Placa", n = 8, size = V(1.2, 1.2, 1.2), at = function(i, n, _t, clock) return ANG(0, i / n * TAU + math.floor(clock * 3) * rad(22.5), 0) * CF(0, 0.4, -4) end },
+}
+
+-- 11. AR RACHADO: rachaduras em zigue-zague aparecem paradas no ar, seguram um instante e estouram em lascas
+local function fracture(p: Vector3, cf: CFrame, r: number, arms: number, life: number, c: Color3, hot: Color3)
+	for i = 1, arms do
+		local a = i / arms * TAU + rand(-0.3, 0.3)
+		local points = { p }
+		for k = 1, 3 do
+			local wide = a + rand(-0.35, 0.35)
+			points[k + 1] = p + cf:VectorToWorldSpace(V(cos(wide) * r * k / 3, sin(wide) * r * k / 3, rand(-0.4, 0.4)))
+		end
+		K.wire(points, if i % 2 == 0 then hot else c, r * 0.035, life, life * 0.2)
+	end
+end
+THEMES[11] = {
+	hold = function(p, dir, size, time, c, hot)
+		fracture(p + dir * 2.4 + V(0, 0.5, 0), K.aim(Vector3.zero, dir), size * 0.5, 5, time + 0.1, c, hot)
+	end,
+	burst = function(p, ground, dir, r, i, big, c, hot)
+		local at = p + dir * r * 0.4 + K.polar(i * 2.2, r * 0.25, rand(-1, 2))
+		fracture(at, K.aim(Vector3.zero, dir), r * (if big then 0.9 else 0.55), if big then 9 else 6, 0.4, c, hot)
+		task.delay(0.18, function()
+			K.loose(at, { mesh = "Placa", n = if big then 10 else 4, size = r * 0.06, spread = r * 0.7, up = 4, life = 0.8, color = function(k) return if k % 2 == 0 then c else rgb(46, 10, 16) end, drop = 12 })
+		end)
+		if big then
+			fracture(ground + V(0, 0.3, 0), ANG(rad(-90), 0, 0), r, 10, 1.2, c, hot)
+		end
+	end,
+	wave = function(along, width, time, _big, c, hot)
+		local points = {}
+		for i = 0, 9 do
+			points[i + 1] = (along(i / 9) * CF((if i % 2 == 0 then 1 else -1) * width * 0.22, 1 + (i % 3) * width * 0.12, 0)).Position
+		end
+		K.wire(points, hot, width * 0.06, time + 0.35, time)
+		task.spawn(function()
+			for i = 2, 10, 2 do
+				task.wait(time / 5)
+				fracture(points[i], along(0).Rotation, width * 0.5, 4, 0.35, c, hot)
+			end
+		end)
+	end,
+	mark = function(ground, dir, size, _k, c, hot)
+		kit.gash(ground + V(0, 0.1, 0), dir, 7, size * 0.07, rgb(40, 12, 16), hot, c, 0.9)
+	end,
+	ring = { mesh = "Placa", n = 10, size = V(1, 1.6, 1), at = function(i, n, _t, clock) return ANG(0, i / n * TAU, 0) * CF(0, sin(clock * 9 + i * 3) * 0.3 + (i % 3 - 1) * 1.6, -3.8) * ANG(rad(90), i, 0) end },
+}
+
+-- 12. POÇA DE SOMBRA: o chão escurece em poça e dela saem estacas; o golpe vem sempre de baixo
+local function stakes(ground: Vector3, r: number, n: number, tall: number, life: number, c: Color3, hot: Color3)
+	K.swarm({ n = K.many(n), mesh = function(i) return "Cristal" .. (i % 3 + 1) end, size = function(i) return V(tall * 0.3, tall * (0.6 + (i % 3) * 0.2), tall * 0.3) end, life = life, matte = true,
+		color = function(i) return if i % 4 == 0 then c else rgb(22, 14, 36) end, at = function(i, t)
+			local a = i * 2.4
+			local rise = K.out(math.min(1, t * 4)) - (if t > 0.75 then (t - 0.75) * 4 else 0)
+			return CF(ground + K.polar(a, r * math.sqrt(i / n), (rise - 1) * tall)) * ANG(sin(a) * 0.3, a, cos(a) * 0.3)
+		end })
+	kit.groundRing(ground + V(0, 0.2, 0), hot, r * 1.05, life * 0.6, 0.3)
+end
+local function pool(ground: Vector3, r: number, life: number)
+	local p = kit.solid(Enum.PartType.Cylinder, Enum.Material.SmoothPlastic, rgb(12, 8, 22), V(0.1, 0.5, 0.5), CF(ground + V(0, 0.08, 0)) * ANG(0, 0, rad(90)), life)
+	kit.tween(p, life * 0.3, { Size = V(0.1, r * 2, r * 2) }, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
+	task.delay(life * 0.65, function()
+		if p.Parent then
+			kit.tween(p, life * 0.35, { Transparency = 1 })
+		end
+	end)
+end
+THEMES[12] = {
+	hold = function(p, _dir, size, time, _c, _hot)
+		pool(K.floor(p), size * 0.9, time + 0.4)
+	end,
+	burst = function(_p, ground, dir, r, i, big, c, hot)
+		local at = if big then ground else ground + dir * r * 0.4 + K.polar(i * 2.3, r * 0.35)
+		pool(at, r * (if big then 0.95 else 0.4), 0.9)
+		stakes(at, r * (if big then 0.8 else 0.3), if big then 18 else 5, r * (if big then 0.5 else 0.4), 0.75, c, hot)
+	end,
+	wave = function(along, width, time, _big, c, hot)
+		task.spawn(function()
+			for i = 1, 7 do
+				task.wait(time / 7)
+				local ground = K.floor(along(i / 7).Position)
+				pool(ground, width * 0.5, 0.8)
+				stakes(ground, width * 0.35, 4, width * 0.55, 0.6, c, hot)
+			end
+		end)
+	end,
+	mark = function(ground, _dir, size, _k, _c, _hot)
+		pool(ground, size * 0.32, 0.7)
+	end,
+	ring = { mesh = "Cristal1", n = 7, size = V(0.8, 2.4, 0.8), matte = true, color = function(i) return if i % 3 == 0 then rgb(130, 80, 220) else rgb(24, 14, 40) end, at = function(i, n, _t, clock) return ANG(0, i / n * TAU - clock * 1.5, 0) * CF(0, -2.6, -3.8) * ANG(rad(14), 0, 0) end },
+}
+
+--------------------------------------------------------------------------------
+-- MONTAGEM: um desenho para cada formato de golpe, com o tema do personagem
+--------------------------------------------------------------------------------
+local function element(theme: Theme): K.Element
+	return {
+		trail = function(host, size, _c, hot)
+			return { kit.emitter(kit.at(host), kit.TEX.glow, hot, { Rate = 24, Lifetime = NumberRange.new(0.2, 0.4), Speed = NumberRange.new(1, 4), SpreadAngle = Vector2.new(180, 180), Size = kit.seq(0, size * 0.3, 1, 0) }) }
+		end,
+		charge = function(p, size, time, c, hot)
+			theme.hold(p, V(0, 0, -1), size, time, c, hot)
+		end,
+		impact = function(p, ground, size, c, hot)
+			theme.burst(p, ground, V(0, 0, -1), size, 1, false, c, hot)
+		end,
+		path = function(ground, dir, size, k, c, hot)
+			theme.mark(ground, dir, size, k, c, hot)
+		end,
+	}
+end
+
+local function draws(theme: Theme): { [string]: K.Draw }
+	local guard = K.guard({ ring = { theme.ring }, broken = function(s, ground, radius)
+		theme.burst(s.pos, ground, s.dir, radius, 1, false, s.c, s.hot)
+	end })
+	return {
+		Bolt = K.bolts({ mesh = theme.ring.mesh, size = 0.9 }),
+		Dash = K.dash({
+			leave = function(s, ground) theme.mark(ground, s.dir, s.ability.Size, 0, s.c, s.hot) end,
+			ride = function(s, along, time) theme.wave(function(t) return along(t) * CF(0, 0, 1.5) end, s.ability.Size * 0.6, time, false, s.c, s.hot) end,
+			step = function(s, ground, i) theme.mark(ground, s.dir, s.ability.Size, i / 8, s.c, s.hot) end,
+			arrive = function(s, goal, ground) theme.burst(goal, ground, s.dir, s.ability.Size, 1, s.ability.Slot == "V", s.c, s.hot) end,
+		}),
+		Blink = K.blink({
+			leave = function(s, ground) theme.mark(ground, s.dir, s.ability.Size * 1.4, 0.2, s.c, s.hot) end,
+			arrive = function(s, goal, ground) theme.burst(goal, ground, s.dir, s.ability.Size, 2, s.ability.Slot == "V", s.c, s.hot) end,
+		}),
+		Burst = K.burst({
+			cast = function(s, _ground, radius, time) theme.hold(s.pos, s.dir, math.min(8, radius * 0.6), time, s.c, s.hot) end,
+			hit = function(s, ground, radius, i) theme.burst(s.pos, ground, s.dir, radius, i, s.ability.Hits == 1 and (s.ability.Slot == "V" or radius >= 16), s.c, s.hot) end,
+			finish = function(s, ground, radius)
+				if s.ability.Hits > 1 then
+					theme.burst(s.pos, ground, s.dir, radius, s.ability.Hits + 1, s.ability.Slot == "V", s.c, s.hot)
+				end
+			end,
+		}),
+		Lane = K.lane({
+			cast = function(s, _ground, width, time) theme.hold(s.pos + V(0, 1, 0), s.dir, math.min(8, width * 0.7), time, s.c, s.hot) end,
+			launch = function(s, along, width, time) theme.wave(along, width, time, s.ability.Slot == "V", s.c, s.hot) end,
+			step = function(s, ground, k, width) theme.mark(ground, s.dir, width, k, s.c, s.hot) end,
+			finish = function(s, goal, ground, width) theme.burst(goal, ground, s.dir, width, 1, s.ability.Slot == "V", s.c, s.hot) end,
+		}),
+		Cone = K.cone({ blow = function(s, mouth, open)
+			for i = -1, 1 do
+				local dir = K.aim(Vector3.zero, s.dir):VectorToWorldSpace(V(sin(i * open * 0.7), 0, -cos(i * open * 0.7)))
+				theme.wave(function(t) return K.aim(mouth + dir * s.ability.Range * t, dir) end, 6, 0.35, false, s.c, s.hot)
+			end
+			theme.burst(mouth + s.dir * 8, K.floor(mouth + s.dir * 8), s.dir, 9, 1, false, s.c, s.hot)
+		end }),
+		Orb = K.orb({
+			hold = function(s, spot, time) theme.hold(spot.Position + V(0, 2, 0), s.dir, 6, time, s.c, s.hot) end,
+			fly = function(s, along, time) theme.wave(along, math.clamp(s.ability.Size * 0.4, 4, 9), time, true, s.c, s.hot) end,
+			boom = function(s, goal, ground, radius) theme.burst(goal, ground, s.dir, radius * 0.8, 1, true, s.c, s.hot) end,
+		}),
+		Strikes = K.strikes({
+			cast = function(s, _ground, radius, total) theme.hold(s.pos, s.dir, math.min(9, radius * 0.5), math.min(1.2, total), s.c, s.hot) end,
+			fall = function(s, ground) theme.burst(ground + V(0, 2, 0), ground, s.dir, 9, math.random(1, 6), false, s.c, s.hot) end,
+		}),
+		Chain = K.chain({ link = function(s, _from, to, i) theme.burst(to, K.floor(to), s.dir, 6, i, false, s.c, s.hot) end }),
+		Shield = guard, Counter = guard, Fly = guard,
+	}
+end
+
+-- golpes com cena própria, por Id
+local SPECIAL: { [string]: K.Draw } = {
+	-- o guardião de ossos levanta atrás de quem usa e bate as duas mãos no chão
+	ArcoVoltaicoAltaC = K.burst({
+		cast = function(s, ground, radius, time)
+			local at = K.aim(ground - s.dir * 7, s.dir)
+			Guardiao.show(at, 1.15, time + 0.12, time + 1.9, function(blow)
+				local p = blow.Position
+				kit.groundRing(p + V(0, 0.2, 0), Guardiao.Lilac, radius * 1.1, 0.6, 1)
+				kit.cracks(p, radius * 0.8, Guardiao.Lilac, 8, 1.6)
+				kit.dust(p, radius * 0.7, kit.soil(p).color)
+				kit.debris(p, radius * 0.4, 7, 26, 0.9)
+			end)
+		end,
+	}),
+}
+
+local LutasMarcas = {}
+LutasMarcas.Themes = THEMES
+local made: { [number]: { element: K.Element, draw: { [string]: K.Draw } } } = {}
+function LutasMarcas.of(index: number): { element: K.Element, draw: { [string]: K.Draw } }
+	local found = made[index]
+	if not found then
+		local theme = THEMES[index]
+		found = { element = element(theme), draw = draws(theme) }
+		made[index] = found
+	end
+	return found
+end
+-- desenho de uma habilidade: a cena própria dela ou o formato no tema do personagem
+function LutasMarcas.draw(index: number, a: any): K.Draw?
+	return SPECIAL[a.Id] or LutasMarcas.of(index).draw[a.Shape]
+end
+
+-- socos de quem não tem roupa: molas e bolhas no lugar dos punhos de barro
+LutasMarcas.Punches = {
+	[5] = K.luta({
+		blow = function(here, dir, step, color)
+			local x = if step % 2 == 0 then -0.9 else 0.9
+			local home = K.aim(here + V(0, 0.8, 0), dir) * CF(x, 0, -0.6)
+			spring(home, 6, if step >= 3 then 0.8 else 0.6, 0.3, color, WHITE, 0.35)
+			bubble((home * CF(0, 0, -6)).Position, if step >= 3 then 2.6 else 1.8, 0.28, WHITE)
+		end,
+		flurry = function(here, dir, n, color)
+			local home = K.aim(here + V(0, rand(0.2, 1.4), 0), dir) * CF(if n % 2 == 0 then 0.9 else -0.9, 0, -0.4)
+			spring(home, rand(5, 7), 0.5, 0.22, color, WHITE, 0.35)
+			bubble((home * CF(0, 0, -6)).Position, 1.6, 0.22, WHITE)
+		end,
+		final = function(center, ground, dir, radius, color)
+			THEMES[5].burst(center, ground, dir, radius, 1, true, color, WHITE)
+			kit.dust(ground, radius * 0.6, kit.soil(ground).color)
+		end,
+	}),
+} :: { [number]: any }
+
+return LutasMarcas

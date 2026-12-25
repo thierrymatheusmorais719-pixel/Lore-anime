@@ -69,11 +69,11 @@ for _, id in ipairs(PowerConfig.Fighters) do
 	local kit: any = PowerConfig.kit(id)
 	HudArte.Emblem[id] = kit.Symbol
 	for _, list in ipairs({ kit.Abilities, kit.Awake }) do
-		local used: { [string]: boolean } = {}
+		local used: { [string]: number } = {}
 		for _, a in ipairs(list) do
-			-- o segundo golpe com a mesma forma usa a outra montagem
-			HudArte.Skills[a.Id] = kit.Symbol .. "@" .. a.Shape .. (if used[a.Shape] then "2" else "") .. (if list == kit.Awake then "+" else "")
-			used[a.Shape] = true
+			-- o segundo e o terceiro golpes com a mesma forma usam outras montagens
+			HudArte.Skills[a.Id] = kit.Symbol .. "@" .. a.Shape .. (if used[a.Shape] then tostring(used[a.Shape] + 1) else "") .. (if list == kit.Awake then "+" else "")
+			used[a.Shape] = math.min(2, (used[a.Shape] or 0) + 1)
 		end
 	end
 end
@@ -133,7 +133,11 @@ local PLANS: { [string]: Plan } = {
 }
 PLANS.Burst2 = { S = { { 0, 0.1, 0.66, 0, 1 } }, L = { { -0.86, -0.7, 0.86, -0.7, 0.1 }, { -0.6, -0.88, 0.6, -0.88, 0.07 } }, A = { { 0.88, 15, 60, 0.09 }, { 0.88, 120, 165, 0.09 } } }
 PLANS.Lane2 = { S = { { -0.6, -0.36, 0.32, 0, 1 }, { -0.1, -0.16, 0.5, 0, 1 }, { 0.5, 0.12, 0.7, 0, 1 } }, L = { { -0.9, -0.84, 0.9, -0.84, 0.1 } } }
-PLANS.Fly = PLANS.Dash
+PLANS.Burst3 = { S = { { -0.36, -0.24, 0.5, 30, 1 }, { 0.36, -0.24, 0.5, -30, 1 }, { 0, 0.4, 0.52, 0, 1 } }, A = { { 0.92, 200, 340, 0.1 } } }
+PLANS.Dash2 = { S = { { -0.42, -0.34, 0.4, -60, 0.6 }, { 0.3, 0.24, 0.68, -60, 1 } }, L = { { -0.92, -0.78, -0.2, -0.36, 0.08 }, { -0.5, -0.9, 0.24, -0.46, 0.08 } } }
+PLANS.Dash3 = { S = { { 0.3, 0.34, 0.6, -90, 1 }, { 0.3, -0.42, 0.44, -90, 0.8 } }, L = { { -0.92, 0.34, -0.2, 0.34, 0.1 }, { -0.7, -0.42, -0.06, -0.42, 0.08 } } }
+PLANS.Lane3, PLANS.Orb2, PLANS.Bolt2, PLANS.Cone2, PLANS.Blink2, PLANS.Strikes2 = PLANS.Burst3, PLANS.Shield, PLANS.Dash3, PLANS.Burst2, PLANS.Dash2, PLANS.Burst2
+PLANS.Fly = { S = { { 0, 0.26, 0.72, 0, 1 } }, L = { { -0.42, -0.9, -0.42, -0.4, 0.08 }, { 0, -0.94, 0, -0.56, 0.09 }, { 0.42, -0.9, 0.42, -0.4, 0.08 } } }
 -- desenha a montagem num bloco igual aos das folhas (4 bits de traço e 4 de brilho)
 local function compose(name: string): Entry?
 	local symbol, shape, awake = string.match(name, "^(%w+)@(%a+%d?)(%+?)$")

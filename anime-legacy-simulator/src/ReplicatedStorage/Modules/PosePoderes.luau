@@ -396,6 +396,26 @@ for power, list in pairs({
 end
 
 -- DESPERTAR (todos): encolhe segurando a energia e a solta com o corpo inteiro
+-- Gear 5: 1 = a cena inteira (GameConfig.Awakening.Gear5Scene); os momentos são os mesmos do CenaGear5
+local BALL = D(120, 0, V(-62, 0, 0), V(-30, 0, 0), V(92, -20, 10), 100, 0, { up = 11 })
+local GEAR_RISE: Move = { Legs = true, Shake = 0.4, Back = 0.4, Keys = {
+	{ 0.05, D(30, 10, V(-16, 0, 0), V(-10, 0, 0), V(-20, 0, 34), 30) },
+	{ 0.155, D(74, 14, V(-40, 0, 0), V(16, 0, 0), V(-46, 0, 30), 24, 0, { up = -0.5 }) },
+	{ 0.2, D(4, 6, V(12, 0, 0), V(20, 0, 0), V(168, 0, 10), 8, 0, { up = 5 }), true },
+	{ 0.285, D(14, 18, V(8, 0, 0), V(6, 0, 0), V(150, 0, 30), 20, 0, { up = 11 }) },
+	{ 0.33, BALL }, { 0.43, BALL },
+	{ 0.45, D(12, 34, V(20, 0, 0), V(18, 0, 0), V(96, 0, 82), 6, 0, { up = 11.4 }), true },
+	{ 0.56, D(18, 30, V(12, 10, 0), V(8, 0, 0), V(104, 0, 74), 12, 0, { up = 11 }) },
+	{ 0.6, D(66, 10, V(-30, 0, 0), V(20, 0, 0), V(150, 0, 24), 30, 0, { up = 10 }) },
+	{ 0.643, D(80, 22, V(-34, 0, 0), V(20, 0, 0), V(24, 0, 58), 20, 0, { up = -0.6 }), true },
+	{ 0.69, D(14, 20, V(10, 16, 0), V(4, 0, 0), V(120, 0, 50), 16, 0, { up = 3.2 }) },
+	{ 0.743, D(52, 16, V(-20, 0, 0), V(10, 0, 0), V(20, 0, 44), 24, 0, { up = -0.3 }), true },
+	{ 0.78, D(12, 14, V(8, -14, 0), V(4, 0, 0), V(80, 0, 54), 20, 0, { up = 1.4 }) },
+	{ 0.814, D(36, 12, V(-12, 0, 0), V(6, 0, 0), V(20, 0, 34), 24) },
+	{ 0.886, P(16, 20, V(10, -18, 0), V(4, 16, 0), V(158, 0, 26), 14, V(-24, 0, -40), 74), true },
+	{ 1, P(14, 20, V(8, -16, 0), V(4, 14, 0), V(152, 0, 24), 18, V(-22, 0, -38), 76) },
+} }
+
 local AWAKEN: Move = { Shake = 2.6, Legs = true, Back = 0.5, Keys = {
 	{ 0.6, D(50, 6, V(-50, 0, 0), V(-14, 0, 0), V(46, 36, 0), 120) }, { 1, D(18, 10, V(26, 0, 0), V(-26, 0, 0), V(-30, 0, 62), 26, -20, { up = 0.6 }), true },
 	{ 1.6, D(20, 10, V(22, 0, 0), V(-24, 0, 0), V(-26, 0, 56), 34, -20, { up = 0.2 }) } } }
@@ -492,7 +512,7 @@ function PosePoderes.get(powerId: string, id: string, cast: number, info: Info?)
 			return if t < cast then HeroPose.barrage(1, 0, 1.2) else HeroPose.barrage(math.floor((t - cast) / step) + 1, (t - cast) % step / step, 1.4)
 		end, total + 0.1, false
 	end
-	local move = if id == "Awaken" then AWAKEN elseif BUILT[id] then BUILT[id](data) else MOVES[powerId] and MOVES[powerId][id]
+	local move = if id=="Awaken" and powerId=="MolaRubra" then GEAR_RISE elseif id == "Awaken" then AWAKEN elseif BUILT[id] then BUILT[id](data) else MOVES[powerId] and MOVES[powerId][id]
 	if type(move) == "function" then -- golpes em sequência dos lutadores
 		move = (move :: any)(data)
 	end

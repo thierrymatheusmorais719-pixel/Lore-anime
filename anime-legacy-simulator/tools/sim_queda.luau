@@ -1,3 +1,4 @@
+-- COM PODERES APOSENTADOS
 -- Testes das animações: todo golpe tem a sua, os pés não afundam no chão, e a derrota (inimigo, chefe e jogador) do servidor à tela.
 local ok, bad = 0, 0
 local function check(c, name, extra)

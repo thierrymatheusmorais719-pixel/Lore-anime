@@ -170,7 +170,7 @@ local function react(b: GuiButton, grow: number, over: ((on: boolean) -> ())?): 
 		inside = on
 		tween(s, 0.18, { Scale = if on then grow else 1 }, Enum.EasingStyle.Back)
 		if on then
-			Audio.play("Jump", 0.1, 1.5)
+			Audio.play("BotaoPassa", 0.4)
 		end
 		if over then
 			over(on)
@@ -247,7 +247,7 @@ local function button(parent: Instance, name: string, x: number, y: number, w: n
 		end
 	end)
 	b.Activated:Connect(function()
-		Audio.play("CorteAr", 0.3, 1.3)
+		Audio.play("BotaoTroca", 0.6)
 		run()
 	end)
 	return b
@@ -445,7 +445,7 @@ function LobbyUi.create(gui: ScreenGui, actions: Actions, again: boolean): Tela
 			about.TextYAlignment = Enum.TextYAlignment.Top
 			c.Activated:Connect(function() -- tocar no cartão mostra o próximo
 				if showNews and card == c then
-					Audio.play("CorteAr", 0.18, 1.5)
+					Audio.play("BotaoTroca", 0.5)
 					showNews(newsAt % total + 1, 1)
 				end
 			end)

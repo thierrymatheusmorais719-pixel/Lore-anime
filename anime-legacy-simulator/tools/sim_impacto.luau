@@ -1,3 +1,4 @@
+-- COM PODERES APOSENTADOS
 -- Testes do peso dos golpes: efeitos desenhados, quadros de impacto, pausa e rastro das mãos, com o cliente REAL no simulador.
 local ok, bad = 0, 0
 local function check(c, name, extra)

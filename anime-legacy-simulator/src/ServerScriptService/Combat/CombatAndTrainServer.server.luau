@@ -1223,10 +1223,17 @@ AwakenRequest.OnServerEvent:Connect(function(player: Player)
 		return -- energia não está cheia (o cliente não decide isso)
 	end
 	f.energy = 0
-	f.awakenUntil = os.clock() + Awakening.Duration
+	local gear=data.EquippedPower=="MolaRubra"
+	local duration=if gear then Awakening.Gear5Duration else Awakening.Duration
+	f.awakenUntil = os.clock() + duration
+	player:SetAttribute("AwakenedDuration",duration)
+	if gear and not root.Anchored and not titans[player] then
+		local direction=root.CFrame.LookVector*Vector3.new(1,0,1)
+		if direction.Magnitude>.01 then hold(player,root,direction.Unit,Awakening.Gear5Scene) end
+	end
 	player:SetAttribute("Energy", 0)
-	player:SetAttribute("AwakenedUntil", workspace:GetServerTimeNow() + Awakening.Duration)
-	Guarda.evade(player, 1.2) -- a cena da câmera dura isto: ninguém apanha sem enxergar
+	player:SetAttribute("AwakenedUntil", workspace:GetServerTimeNow() + duration)
+	Guarda.evade(player, if gear then Awakening.Gear5Scene else 1.2) -- a cena da câmera dura isto: ninguém apanha sem enxergar
 	player:SetAttribute("Awakened", true) -- o AuraClient de cada jogador desenha a aura
 	PowerEffect:FireAllClients(player, data.EquippedPower, "Awaken", root.Position)
 end)

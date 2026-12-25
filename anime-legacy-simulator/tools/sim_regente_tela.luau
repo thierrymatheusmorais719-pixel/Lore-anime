@@ -1,3 +1,4 @@
+-- COM PODERES APOSENTADOS
 -- Testes do poder Regente do Crepúsculo: TELA: corpos, golpes, transformação e domínio no cliente REAL. As regras estão em sim_regente.luau.
 local ok, bad = 0, 0
 local function check(c, name, extra)

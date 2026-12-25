@@ -928,8 +928,8 @@ function FORM.Orb(s, el)
 		local time = dist / a.Speed
 		local from = s.pos + s.dir * (3 + size * 0.5) + V(0, size * 0.25, 0)
 		local goal = s.pos + s.dir * dist
-		local orb = make(CFrame.new(from), time + 0.05)
-		orb.move(CFrame.new(from), 1)
+		local orb = if a.Name:find("Arrow") then nil else make(CFrame.new(from), time + 0.05)
+		if orb then orb.move(CFrame.new(from), 1) end
 		for i = 0, 2 do -- anéis do disparo
 			kit.ring(CFrame.lookAt(from, goal) * CFrame.new(0, 0, i * 4) * CFrame.Angles(math.rad(90), 0, 0), if i == 1 then s.hot else s.c, 2, size * (2.2 - i * 0.4), 0.4, 1)
 		end
@@ -940,7 +940,7 @@ function FORM.Orb(s, el)
 		local steps, stamps = math.ceil(dist / 9), 0
 		animate(time, function(t)
 			local p = from:Lerp(goal, t)
-			orb.move(CFrame.new(p), 1)
+			if orb then orb.move(CFrame.new(p), 1) end
 			if t * steps > stamps then
 				stamps += 1
 				local ground = floorOf(p)
@@ -1185,13 +1185,162 @@ end
 --------------------------------------------------------------------------------
 -- desenho próprio de cada golpe dos lutadores, por Id da habilidade (registrado pelo módulo Lutas)
 VfxElementos.Arts = {} :: { [string]: { draw: ((s: any, el: any) -> ())?, element: any } }
+local function onda(s: Scene,cf: CFrame,r: number,tilt: number,life: number,dist: number)
+	local host=kit.anchor(cf,life+.1)
+	local turn=CFrame.Angles(0,0,tilt)
+	if (s.ability :: any).Marca==3 then
+		Formas.arc(host,turn,r*.97,-2.82,2.5,r*.51,Color3.fromRGB(26,1,4),.04,life)
+		Formas.arc(host,turn,r*1.07,-2.82,2.5,r*.045,Color3.fromRGB(255,30,12),.02,life)
+	end
+	Formas.arc(host,turn,r,-2.82,2.5,r*.36,s.c,.13,life)
+	Formas.arc(host,turn,r*1.04,-2.82,2.5,r*.09,s.hot,.02,life)
+	if dist>0 then kit.tween(host,life,{CFrame=cf*CFrame.new(0,0,-dist)},Enum.EasingStyle.Linear) end
+end
+local function sombra(s: Scene,cf: CFrame,scale: number)
+	local m=s.model
+	if not m then return end
+	local base=m:GetPivot()
+	for _,part in ipairs(m:GetChildren()) do
+		if part:IsA("BasePart") and part.Name~="HumanoidRootPart" and part.Transparency<1 then
+			local rel=base:ToObjectSpace(part.CFrame)
+			local at=cf*CFrame.new(rel.Position*scale)*rel.Rotation
+			local echo=kit.solid(Enum.PartType.Block,Enum.Material.Neon,s.c,part.Size*scale,at,.52)
+			echo.Transparency=.46
+			kit.tween(echo,.42,{Transparency=1,CFrame=at+s.dir*3})
+		end
+	end
+end
+local function assinatura(s: Scene,n: number)
+	local a=s.ability
+	local id=a.Name
+	local p=s.pos
+	local dir=if s.dir.Magnitude>.001 then s.dir.Unit else Vector3.new(0,0,-1)
+	local cf=CFrame.lookAt(p,p+dir)
+	local sword=n==3 or n==4 or n==9 or n==11 or n==12
+	if a.Shape=="Lane" and sword then
+		task.wait(a.CastTime)
+		local r=math.min(14,a.Size*.72)
+		onda(s,cf*CFrame.new(0,0,r-2),r,if a.Awake then 1.14 else -.56,a.Range/a.Speed,a.Range)
+		if a.Awake then onda(s,cf,r*.75,-.78,a.Range/a.Speed,a.Range) end
+	elseif id:find("Rasengan") or id=="Chidori" then
+		local arm=s.model and (s.model:FindFirstChild("RightHand") or s.model:FindFirstChild("Right Arm"))
+		if arm and arm:IsA("BasePart") then
+			local t=if a.Shape=="Dash" then .38 else a.CastTime+.15
+			local host=kit.anchor(arm.CFrame,t+.2)
+			local c=Color3.fromRGB(55,183,255)
+			kit.light(host,c,12,t,true)
+			for k=1,4 do Formas.arc(host,CFrame.Angles(k*1.3,0,k*.7),if a.Awake then 2 else .95,0,5.6,.38,c,.05,t) end
+			animate(t,function(u) host.CFrame=arm.CFrame*CFrame.new(0,-.88,-.6)*CFrame.Angles(0,u*18,u*8) end)
+		end
+	elseif id:find("Arrow") and s.more=="tiro" then
+		local length=if type(s.time)=="number" then s.time else a.Range
+		local life=math.max(.05,length/a.Speed)
+		for k=-1,1 do
+			local at=cf*CFrame.new(k*.55,1,0)*CFrame.Angles(0,k*.48,0)
+			local shaft=kit.solid(Enum.PartType.Block,Enum.Material.Neon,if k==0 then s.hot else s.c,V(.22,.22,if k==0 then 8 else 2.6),at,life+.05)
+			kit.tween(shaft,life,{CFrame=at+dir*length},Enum.EasingStyle.Linear)
+		end
+	elseif id=="Spectral Warrior" then sombra(s,cf*CFrame.new(0,3,4),2.9)
+	elseif a.Shape=="Blink" or a.Shape=="Dash" then
+		local length=if type(s.more)=="number" then s.more else a.Range
+		for i=1,3 do
+			local x=cf*CFrame.new(0,0,-length*i/4)
+			if sword then onda(s,x,5,i*1.4,.34,2) end
+			if n==6 then Formas.swirl(x*CFrame.new(0,-2,0),2,5,.25,s.hot,.29)
+			else sombra(s,x,1) end
+			task.wait(.046)
+		end
+	elseif a.Shape=="Burst" then
+		task.wait(a.CastTime)
+		if id:find("Domain") then
+			kit.sigil(floorOf(p),s.c,s.hot,36,4.8)
+			kit.dome(p,s.c,36,.62)
+		end
+		if id:find("Wheel") or id:find("Cyclone") or id:find("Tornado") then
+			for i=1,4 do Formas.swirl(cf*CFrame.new(0,i*1.8,0),3+i*1.6,5,.48,s.c,.54+i*.09) end
+		end
+		for i=1,a.Hits do
+			local side=if i%2==0 then 1 else -1
+			if id:find("Clone") or id=="Shadow Army" then sombra(s,cf*CFrame.new(3*side,0,4-i),1) end
+			if id:find("Domain") then
+				onda(s,cf,27,i*.73,.56,0)
+				kit.groundRing(floorOf(p),s.hot,32,.56,.6)
+			elseif sword or a.Hits>1 then
+				onda(s,cf*CFrame.new(0,0,4),if a.Slot=="V" then 12 else 5,i*1.91,.26,3)
+			end
+			if i<a.Hits then task.wait(a.Interval) end
+		end
+	end
+end
+
+local function marca(s: Scene,n: number)
+	local a=s.ability
+	local big=a.Slot=="V"
+	local p=s.pos
+	local d=if s.dir.Magnitude>.01 then s.dir.Unit else V(0,0,-1)
+	local cf=CFrame.lookAt(p,p+d)
+	local cast=math.max(.12,a.CastTime)
+	local count=if big then 10 elseif s.mine then 5 else 3
+	if n==2 then
+		for i=-1,1,2 do kit.bolt(p+cf.RightVector*5*i+V(0,4,0),p+d*3,s.hot,.21,cast,1) end
+	end
+	for i=1,count do
+		local theta=math.pi*2*i/count+n*.6
+		local pivot=cf*CFrame.Angles(0,0,theta)
+		local r=if big then 8 else 3.4
+		local start=pivot*CFrame.new(r,0,0)
+		local goal=pivot*CFrame.Angles(0,0,if n==1 or n==4 or n==9 then 1.45 else .41)*CFrame.new(.7,0,-3)
+		if n==6 then start=cf*CFrame.new((i%2-.5)*1.6,-2,i*.43) end
+		local blade=kit.solid(Enum.PartType.Wedge,Enum.Material.Neon,if i%2==1 then s.hot else s.c,V(.09,if big then .56 else .24,if n==3 or n==4 then 4 else 2),start,cast+.42)
+		kit.tween(blade,cast,{CFrame=goal,Transparency=.45})
+		task.delay(cast,function()
+			if blade.Parent then
+				local length=if n==5 and a.Shape=="Lane" then a.Range else if big then 14 else 6
+				kit.tween(blade,.23,{CFrame=pivot*CFrame.new(if n==5 then .5 else r,0,-length*.5),Size=V(.06,.14,length),Transparency=1})
+			end
+		end)
+	end
+	if big then
+		task.wait(cast)
+		local ground=floorOf(p+d*3)
+		kit.cracks(ground,14,s.c,7,1.8)
+		kit.debris(ground,7,5,24,.8)
+	end
+end
+
 function VfxElementos.play(s: Scene)
+	local n=(s.ability :: any).Marca
+	local title=s.ability.Name
+	if n==1 and not s.ability.Awake then
+		s.c=Color3.fromRGB(20,155,255) s.hot=Color3.fromRGB(181,251,255)
+	elseif n==2 and not s.ability.Awake then
+		s.c=Color3.fromRGB(57,139,255) s.hot=Color3.fromRGB(190,255,255)
+	elseif n==3 then
+		s.element="Vento"
+		s.c=if s.ability.Awake then Color3.fromRGB(178,0,13) else Color3.fromRGB(239,18,45)
+		s.hot=if s.ability.Awake then Color3.fromRGB(255,42,31) else Color3.fromRGB(255,184,163)
+	elseif n==4 and s.ability.Awake then
+		s.c=Color3.fromRGB(36,155,64) s.hot=Color3.fromRGB(161,255,81)
+	elseif n==5 and s.ability.Awake then
+		s.c=Color3.fromRGB(230,243,255) s.hot=Color3.fromRGB(255,255,255)
+	elseif n==9 then s.element="Vento"
+	elseif n==10 then
+		s.c=if title:find("Blue") then Color3.fromRGB(25,107,255) elseif title:find("Red") then Color3.fromRGB(255,28,53) else Color3.fromRGB(146,61,255)
+	elseif n==11 then
+		s.c=Color3.fromRGB(178,9,18) s.hot=Color3.fromRGB(255,210,190)
+	end
+	if (n==9 and s.ability.Awake) or title:find("Arrow") or (n==2 and (title=="Fireball" or title=="Infernal Flames")) then s.element="Fogo" s.c=Color3.fromRGB(255,83,22) s.hot=Color3.fromRGB(255,238,121) end
 	local form, el = FORM[s.ability.Shape], ELEMENT[s.element] or ELEMENT.Energia
 	local art = VfxElementos.Arts[s.ability.Id]
 	if art then
 		form, el = art.draw or form, art.element or el
 	end
 	if form and (s.mine or kit.visible(s.pos)) then
+		if art and art.draw then -- o personagem já tem desenho próprio (LutasMarcas)
+		elseif n and type(s.more)~="string" and (s.mine or (workspace.CurrentCamera and (workspace.CurrentCamera.CFrame.Position-s.pos).Magnitude<95)) then
+			task.spawn(assinatura,s,n)
+			if n~=3 and n~=4 and n~=9 and n~=11 and n~=12 then task.spawn(marca,s,n) end
+		elseif n and s.more=="tiro" then task.spawn(assinatura,s,n) end
 		task.spawn(form, s, el)
 	end
 end

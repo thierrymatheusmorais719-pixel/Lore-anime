@@ -6,40 +6,59 @@
 
 local AudioConfig = {}
 
-export type Layer = { Id: string, Volume: number, Pitch: number, Delay: number?, Bus: string?, Length: number? }
+export type Layer = { Id: string, Volume: number, Pitch: number, Delay: number?, Bus: string?, Length: number?, From: number?, Alt: { string }? }
 
 local SLASH, LUNGE, PING = "rbxasset://sounds/swordslash.wav", "rbxasset://sounds/swordlunge.wav", "rbxasset://sounds/electronicpingshort.wav"
 local WHOOSH, HEAVY, SPELL = "rbxassetid://15674975792", "rbxassetid://107073250463751", "rbxassetid://108306323478967" -- Roblox_UI_Whoosh_03, Whoosh Heavy Low, Whoosh Magic Spell
 local BOOM, DEEP, HIT = "rbxassetid://1837830263", "rbxassetid://1837830248", "rbxassetid://9043338036" -- Deep Boom 12, Deep Boom 09, Big Impact Hit 11
-local CANNON, GLASS, ZAP, ROCKET = "rbxassetid://3149249837", "rbxassetid://12222005", "rbxassetid://12222019", "rbxassetid://12222132" -- Cannon_Explode, glassbreak, HalloweenLightning, Shoulder fired rocket
-local ROAR, METAL, SHIMMER, PUNCH = "rbxassetid://9120031442", "rbxassetid://1837829231", "rbxassetid://1841209502", "rbxassetid://9043183024" -- Lion Roar Growl, Metal Hit 13, Beautiful Shimmer, Punch And Bass Swell
+local GLASS, ZAP = "rbxassetid://12222005", "rbxassetid://12222019" -- glassbreak, HalloweenLightning
+local ROAR, METAL, SHIMMER = "rbxassetid://9120031442", "rbxassetid://1837829231", "rbxassetid://1841209502" -- Lion Roar Growl, Metal Hit 13, Beautiful Shimmer
+
+-- PACK DE SFX DO DONO DO JOGO: os sons dele que são das bibliotecas liberadas para qualquer jogo (ProSoundEffects, APMOfficial e Roblox), conferidos um a um
+local function id(n: string): string
+	return "rbxassetid://" .. n
+end
+local BEEFY, BEEFY2, BOXE, SOCO_AR = id("9117969687"), id("9117969717"), id("9113565281"), id("9120728815") -- Punch Kit Beefy Hit 2 e 3, Boxing Hits 1, Whoosh Heavy Punches 1
+local ZUNIDO, SALTO, TACO = id("9120742716"), id("9114890978"), id("9113305311") -- Whoosh Thick Quick, Jump Swish 1, Baseball Bat Swing 3
+local TROVAO, TROVAO2, RAJADA = id("9125401975"), id("9125402735"), id("9120705982") -- Boom Impact Deep Distant (dois), Whoosh Explosion 1
+local EXPLODE, GRAVE, FEIXE = id("1840977366"), id("9045206449"), id("1841310110") -- Explosive Hit 5, Rocket Punch Bass Drop, Fierce Energy Blast 1
+local SINO, CLANGOR, MARRETA, BATIDA = id("1837829449"), id("9125819216"), id("9116908179"), id("9116546968") -- Metallic Ring Hit 01, Metal Clangs, Metal Whomps, Metal Crash 8
+local GELO, FAISCA, CARGA_RAIO = id("9114857307"), id("9116278972"), id("9125980459") -- Ice Chunk Drop, Quick Electrical Bursts 45, Electric Charge Up
+local SOPRO, SOPRO2, SOPRO3, JATO, JATO2 = id("9116406151"), id("9125639499"), id("9116406375"), id("9120009740"), id("9120009225") -- Magic Poofs (três), Thruster Blast 14 e 5
+local SINTE, VENTOSA = id("9119783432"), id("9119668788") -- Synth Blast 3202, Suction Pop 1
+local BOLHAS = { id("9113263454"), id("9113263444"), id("9113263649"), id("9113263647") } -- Balloon Pop 1 a 4
+local TOQUE_UI, ESCOLHE_UI, PASSA_UI = id("10066936758"), id("10128760939"), id("10128766965") -- RBLX UI Hover 02, Select 01, Swipe
 
 local function layer(id: string, volume: number, pitch: number, delay: number?, bus: string?, length: number?): Layer
 	return { Id = id, Volume = volume, Pitch = pitch, Delay = delay, Bus = bus, Length = length }
 end
+-- `from` pula o silêncio do começo do arquivo; `alt` são outros arquivos para sortear, e o golpe não soar sempre igual
+local function pack(file: string, volume: number, pitch: number, delay: number?, bus: string?, length: number?, from: number?, alt: { string }?): Layer
+	return { Id = file, Volume = volume, Pitch = pitch, Delay = delay, Bus = bus, Length = length, From = from, Alt = alt }
+end
 
 AudioConfig.Sounds = {
 	-- golpes: o braço cortando o ar, o acerto leve e o acerto pesado (ImpactFx)
-	CorteAr = { layer(WHOOSH, 0.78, 1, 0, nil, 0.33) },
-	Toque = { layer(HIT, 0.64, 1.2, 0, nil, 0.37), layer(DEEP, 0.26, 1.23, 0.018, "Graves", 0.42) },
-	Peso = { layer(HIT, 0.81, 1.06, 0, nil, 0.54), layer(DEEP, 0.6, 0.94, 0.018, "Graves", 0.85) },
-	Hit = { layer(SLASH, 0.8, 1), layer(PUNCH, 0.35, 1.5, 0, nil, 0.4) },
-	Crit = { layer(SLASH, 1, 1), layer(HIT, 0.4, 1.4, 0, "Graves", 1) },
-	Skill = { layer(LUNGE, 1, 1), layer(HEAVY, 0.4, 1.3) },
-	Ultimate = { layer(LUNGE, 1, 1), layer(SPELL, 0.5, 1), layer(BOOM, 0.8, 1, 0.25, "Graves") },
-	Awaken = { layer(PING, 0.6, 1), layer(SPELL, 0.6, 0.8), layer(DEEP, 0.9, 0.9, 0.1, "Graves") },
+	CorteAr = { pack(ZUNIDO, 0.6, 1.1, 0, nil, 0.34, nil, { TACO, SALTO }) },
+	Toque = { pack(BOXE, 1, 1.1, 0, nil, 0.4, nil, { BEEFY }), layer(DEEP, 0.26, 1.23, 0.018, "Graves", 0.42) },
+	Peso = { pack(BEEFY2, 0.75, 0.9, 0, nil, 0.7, nil, { BEEFY }), layer(DEEP, 0.6, 0.94, 0.018, "Graves", 0.85) },
+	Hit = { pack(BEEFY, 0.6, 1.1, 0, nil, 0.45, nil, { BOXE, BEEFY2 }), pack(ZUNIDO, 0.25, 1.4, 0, nil, 0.25) },
+	Crit = { pack(BEEFY2, 0.9, 0.82, 0, nil, 0.8), pack(CLANGOR, 0.22, 1.5, 0, nil, 0.4), pack(TROVAO, 0.5, 1.25, 0.01, "Graves", 0.9) },
+	Skill = { pack(SOCO_AR, 0.9, 0.9, 0, nil, 0.6, 0.05), pack(RAJADA, 0.4, 1.15, 0.04, nil, 0.9) },
+	Ultimate = { pack(RAJADA, 0.75, 0.8), pack(GRAVE, 0.7, 0.9, 0.2, "Graves", 2.6, 0.28), pack(EXPLODE, 0.6, 1, 0.25, nil, 3, 0.27) },
+	Awaken = { pack(SINTE, 0.7, 0.75, 0, nil, 2.2, 0.2), pack(TROVAO2, 0.9, 0.85, 0.12, "Graves", 2.6), pack(RAJADA, 0.5, 0.9, 0.1) },
 	Train = { layer(PING, 1, 1) },
 	Spin = { layer(PING, 1, 1), layer(SHIMMER, 0.3, 1.2) },
 	Rebirth = { layer(PING, 1, 1), layer(SHIMMER, 0.7, 0.9), layer(DEEP, 0.6, 1, 0, "Graves") },
 	LevelUp = { layer(SHIMMER, 0.9, 1.15) },
-	Dash = { layer(WHOOSH, 0.7, 1.1) },
-	Jump = { layer(WHOOSH, 0.5, 1.4) },
-	Parry = { layer(METAL, 0.9, 1.3, 0, nil, 1.6) },
-	Block = { layer(METAL, 0.4, 0.8, 0, nil, 0.6) },
-	Break = { layer(GLASS, 0.9, 0.8), layer(HIT, 0.6, 1, 0, "Graves", 1.4) },
-	Impact = { layer(HIT, 0.6, 1.2, 0, nil, 1.2), layer(DEEP, 0.4, 1.2, 0, "Graves", 2.4) }, -- golpe de poder acertando
-	Blast = { layer(CANNON, 0.9, 0.9), layer(BOOM, 0.9, 0.8, 0, "Graves") }, -- explosão grande
-	Slam = { layer(HIT, 0.9, 0.8, 0, nil, 2), layer(BOOM, 0.8, 0.9, 0, "Graves") },
+	Dash = { pack(SALTO, 0.8, 1, 0, nil, 0.6, nil, { ZUNIDO }) },
+	Jump = { pack(SALTO, 0.5, 1.35, 0, nil, 0.45) },
+	Parry = { pack(SINO, 0.55, 1.35, 0, nil, 1.5), pack(CLANGOR, 0.3, 1.4, 0, nil, 0.4) },
+	Block = { pack(MARRETA, 0.45, 1.3, 0, nil, 0.4), pack(BOXE, 0.5, 0.8, 0, nil, 0.4) },
+	Break = { layer(GLASS, 0.8, 0.8), pack(BATIDA, 0.45, 0.95, 0, nil, 1.4, 0.15), pack(TROVAO, 0.5, 1.1, 0, "Graves", 1.4) },
+	Impact = { pack(RAJADA, 0.6, 1.05, 0, nil, 1.3), pack(TROVAO, 0.5, 1.15, 0, "Graves", 2) }, -- golpe de poder acertando
+	Blast = { pack(EXPLODE, 0.9, 0.9, 0, nil, 4, 0.27), pack(TROVAO2, 0.9, 0.8, 0, "Graves", 2.9), pack(RAJADA, 0.5, 0.75) }, -- explosão grande
+	Slam = { pack(MARRETA, 0.7, 0.7, 0, nil, 1.2), pack(TROVAO, 0.9, 0.85, 0, "Graves", 2.6, nil, { TROVAO2 }) },
 	Roar = { layer(ROAR, 1, 0.9), layer(DEEP, 0.7, 0.7, 0.1, "Graves") },
 	-- sinais de mão: um "tsu" seco por troca; no último as palmas se fecham com peso
 	SinalMao = { layer(WHOOSH, 0.9, 2.5, 0, nil, 0.1), layer(SLASH, 0.3, 2.1, 0, nil, 0.08) },
@@ -47,15 +66,22 @@ AudioConfig.Sounds = {
 	-- os olhos despertando: o puxão, o corte e o metal vibrando no agudo
 	OlhoAtiva = { layer(SPELL, 0.35, 1.7, 0, nil, 0.5), layer(METAL, 0.85, 2.1, 0.16, nil, 2.2), layer(SHIMMER, 0.35, 1.7, 0.18, nil, 2), layer(DEEP, 0.7, 1.1, 0.16, "Graves", 1.2) },
 	-- conjuração de cada elemento
-	Fogo = { layer(ROCKET, 0.7, 0.8), layer(HEAVY, 0.6, 1) },
-	Gelo = { layer(GLASS, 0.6, 1.2), layer(SHIMMER, 0.3, 1.4, 0, nil, 1.6) },
-	Raio = { layer(ZAP, 0.8, 1.5, 0, nil, 1.4), layer(WHOOSH, 0.5, 1.3) },
+	Fogo = { pack(JATO2, 0.75, 0.9, 0, nil, 1.6, 0.18, { JATO }), pack(SOPRO3, 0.6, 0.8, 0, nil, 0.9) },
+	Gelo = { pack(GELO, 1.2, 1.1, 0, nil, 1.4, 0.2), layer(GLASS, 0.35, 1.3), layer(SHIMMER, 0.25, 1.4, 0, nil, 1.4) },
+	Raio = { pack(FAISCA, 1, 1, 0, nil, 0.6), layer(ZAP, 0.55, 1.5, 0, nil, 1.2), pack(CARGA_RAIO, 0.7, 1.3, 0.03, nil, 0.8, 0.12) },
 	Besta = { layer(ROAR, 0.6, 1.25, 0, nil, 2.2), layer(HEAVY, 0.5, 1.1) },
-	Energia = { layer(SPELL, 0.5, 1.2, 0, nil, 3) },
-	Sombra = { layer(SPELL, 0.55, 0.62, 0, nil, 2.4), layer(DEEP, 0.7, 0.75, 0.04, "Graves", 1.6), layer(WHOOSH, 0.5, 0.6, 0, nil, 0.5) },
-	Vento = { layer(WHOOSH, 0.8, 0.8, 0, nil, 0.6), layer(WHOOSH, 0.5, 1.5, 0.07, nil, 0.3) },
-	Lamina = { layer(SLASH, 0.75, 1.15), layer(METAL, 0.22, 1.9, 0.02, nil, 0.7) }, -- a espada cortando o ar
-	Chute = { layer(WHOOSH, 0.8, 0.85, 0, nil, 0.35), layer(HIT, 0.6, 0.85, 0.05, nil, 0.7), layer(DEEP, 0.5, 1, 0.06, "Graves", 1) },
+	Energia = { pack(FEIXE, 0.45, 1.1, 0, nil, 1.6), pack(SINTE, 0.4, 1.2, 0, nil, 1.2, 0.2) },
+	Sombra = { pack(SOPRO3, 1.1, 0.55, 0, nil, 1.6), pack(SINTE, 0.5, 0.5, 0, nil, 2, 0.2), layer(DEEP, 0.7, 0.75, 0.04, "Graves", 1.6) },
+	Vento = { pack(SOPRO, 1.2, 0.9, 0, nil, 0.9, nil, { SOPRO2 }), pack(SALTO, 0.7, 0.75, 0.03, nil, 0.8) },
+	Lamina = { pack(TACO, 1.1, 1.35, 0, nil, 0.35), pack(SINO, 0.14, 1.9, 0.02, nil, 0.5), layer(SLASH, 0.35, 1.2) }, -- a espada cortando o ar
+	-- chão de borracha do Gear 5: a ventosa soltando, a bolha e o ar empurrado
+	Borracha = { pack(VENTOSA, 0.9, 0.55, 0, nil, 0.9), pack(BOLHAS[1], 0.4, 0.5, 0.02, nil, 0.7, nil, BOLHAS), pack(TROVAO, 0.35, 1.3, 0, "Graves", 0.9) },
+	Mola = { pack(VENTOSA, 0.7, 0.85, 0, nil, 0.6), pack(SALTO, 0.5, 0.8, 0.03, nil, 0.8) },
+	-- botões
+	BotaoPassa = { pack(TOQUE_UI, 1.6, 1) },
+	BotaoClica = { pack(ESCOLHE_UI, 1.6, 1) },
+	BotaoTroca = { pack(PASSA_UI, 1.6, 1) },
+	Chute = { pack(SOCO_AR, 0.9, 1, 0, nil, 0.5, 0.05), pack(BEEFY2, 0.55, 0.95, 0.05, nil, 0.6), layer(DEEP, 0.5, 1, 0.06, "Graves", 1) },
 	-- Regente do Crepúsculo: metal grave, areia de ampulheta e o golpe de um relógio de torre
 	RegenteCarga = { layer(SPELL, 0.5, 0.6), layer(DEEP, 0.8, 0.6, 0.1, "Graves"), layer(SHIMMER, 0.25, 0.7, 0.3) },
 	RegenteOnda = { layer(BOOM, 1, 0.75, 0, "Graves"), layer(METAL, 0.5, 0.5, 0.02, nil, 2.6), layer(LUNGE, 0.6, 0.8) },

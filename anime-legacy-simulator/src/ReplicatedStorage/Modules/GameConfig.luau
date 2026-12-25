@@ -389,12 +389,25 @@ for _, power in ipairs(PowerConfig.asPowers()) do
 	table.insert(GameConfig.Powers, power)
 end
 
+-- PODERES APOSENTADOS: saíram do jogo porque já existe o personagem novo. Ninguém sorteia, escolhe ou recebe; quem tinha um deles
+-- equipado volta ao poder inicial. A ficha fica guardada aqui (as técnicas são usadas pelos testes); para voltar, apague o Id desta lista.
+local RETIRED = { InfinitoCeleste = true, CeifaLunar = true, RegenteCrepusculo = true }
+GameConfig.Retired = {} :: { Power }
+for i = #GameConfig.Powers, 1, -1 do
+	local p = GameConfig.Powers[i]
+	if RETIRED[p.Id] then
+		table.insert(GameConfig.Retired, p)
+		table.remove(GameConfig.Powers, i)
+		GameConfig.Powers[1].Chance += p.Chance -- o sorteio continua somando 100
+	end
+end
+
 -- Poder dado a todo jogador novo (precisa existir em Powers).
 GameConfig.DefaultPowerId = "AuraIniciante"
 
 -- Só dentro do Roblox Studio: quem entra no teste já recebe este poder. No jogo publicado não faz nada.
--- "RegenteCrepusculo" tem a Soberania (tecla G). Troque por "GuerraIndigo" (Sussanô), "CeifaLunar" ou "InfinitoCeleste" para testar os outros poderes especiais, ou deixe "" para testar como um jogador novo.
-GameConfig.StudioTestPower = "RegenteCrepusculo"
+-- Coloque aqui o Id de qualquer poder (ex.: "GuerraIndigo", "ArcoVoltaico"), ou deixe "" para testar como um jogador novo.
+GameConfig.StudioTestPower = "MolaRubra"
 
 --------------------------------------------------------------------------------
 -- ILHAS (desbloqueadas por Rebirths + Ienes). A primeira é sempre liberada.
@@ -1032,6 +1045,8 @@ GameConfig.Awakening = {
 	EnergyPerHit = 4, -- por golpe que acerta
 	EnergyPerSkillHit = 3, -- por inimigo atingido pela Skill ou pelo golpe final
 	Duration = 15, -- segundos
+	Gear5Duration = 150,
+	Gear5Scene = 7, -- duração da cena (CenaGear5): o corpo fica parado e protegido durante ela
 	DamageMultiplier = 2, -- dano x2 enquanto desperto
 	KiMultiplier = 2, -- treino x2 enquanto desperto
 	UltimateCooldownMultiplier = 0.5, -- recarga do golpe final pela metade

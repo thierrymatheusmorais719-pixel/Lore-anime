@@ -1,3 +1,4 @@
+-- COM PODERES APOSENTADOS
 -- Prévia do Vazio Roxo e dos golpes de combate (CENA=combate): efeitos, poses e câmera REAIS do jogo, num chão liso.
 -- O corpo é um boneco simples no lugar do avatar. PART = "vazio", "socos", "sinal" ou "guerra" (escolhido pelo make_preview.py).
 local RS = game:GetService("ReplicatedStorage")
@@ -20,7 +21,7 @@ me.Parent = workspace
 me:PivotTo(CFrame.new(0, 3, 0))
 p.Character = me
 local fxFolder = Instance.new("Folder")
-local REAL = PART == "aura" or PART == "sinal" or PART == "onda" or PART == "guerra" or PART == "elem" or PART == "quadro" or PART == "regente" or PART == "luta" or PART == "pacote" or PART == "golpes" or PART == "fogo" -- roda o ClientController de verdade
+local REAL = PART == "aura" or PART == "sinal" or PART == "onda" or PART == "guerra" or PART == "elem" or PART == "quadro" or PART == "regente" or PART == "luta" or PART == "pacote" or PART == "golpes" or PART == "gear5" or PART == "fogo" -- roda o ClientController de verdade
 fxFolder.Name = if REAL then "Antiga" else "LocalFx" -- no sinal, quem cria a pasta é o ClientController
 fxFolder.Parent = workspace
 require(RS.Modules.Vfx).start(fxFolder)
@@ -79,6 +80,10 @@ local function export(name, eye, look, fov)
 			table.insert(list, part(if own then own elseif string.sub(d.Name, 1, 7) == "Energia" then "Sea:Energia/" .. string.sub(d.Name, 8) elseif string.sub(d.Name, 1, 7) == "Glaciar" then "Sea:Glaciar/" .. string.sub(d.Name, 8) elseif string.sub(d.Name, 1, 5) == "Lutas" and not SOLID[string.sub(d.Name, 6)] then "Sea:Lutas/" .. string.sub(d.Name, 6) elseif string.sub(d.Name, 1, 5) == "Nuvem" then "Sea:Nuvem/" .. string.sub(d.Name, 6) elseif string.sub(d.Name, 1, 6) == "Cupula" then "Sea:Cupula/" .. string.sub(d.Name, 7) elseif string.sub(d.Name, 1, 9) == "Santuario" then "Sea:Santuario/" .. string.sub(d.Name, 10) elseif string.sub(d.Name, 1, 6) == "Rochas" then "Sea:Rochas/" .. string.sub(d.Name, 7) elseif string.sub(d.Name, 1, 3) == "Lua" then "Sea:Lua/" .. string.sub(d.Name, 4) elseif string.sub(d.Name, 1, 7) == "Meteoro" then "Sea:Meteoro/" .. string.sub(d.Name, 8) elseif string.sub(d.Name, 1, 6) == "Zenite" and (d.Name == "ZeniteRock" or d.Name == "ZeniteGlow") then "Sea:Meteoro/" .. string.sub(d.Name, 7) elseif string.sub(d.Name, 1, 8) == "Explosao" then "Sea:Explosao/" .. string.sub(d.Name, 9) elseif giant then "Sea:Colosso/" .. (if string.find(d.Name, "Sword") then "Sword" else d.Name) else d.Shape and d.Shape.Name or "Block", d.Size, d.CFrame, d.Color, d.Material.Name, d.Transparency or 0))
 		end
 	end
+	local waves = workspace:FindFirstChild("OndasGear5")
+	for i, d in ipairs(waves and waves:GetChildren() or {}) do -- chão de borracha montado com peças
+		table.insert(list, part("Block", d.Size, d.CFrame, if i % 2 == 0 then rgb(98, 100, 108) else rgb(116, 119, 127), "Slate", 0))
+	end
 	local all, cfs = __MOCK_SOLVE(me)
 	if FOE then -- o inimigo ao lado, para as fotos de golpe
 		local more, spots = __MOCK_SOLVE(FOE)
@@ -99,6 +104,11 @@ local function export(name, eye, look, fov)
 			local tone, tip = BICOLOR[d.Name][1], BICOLOR[d.Name][2]
 			table.insert(list, part("Rounded", V(1, 1.42, 1), cfs[d] * CFrame.new(0, 0.29, 0), tone, "Fabric", 0))
 			table.insert(list, part("Rounded", V(0.96, 0.64, 0.96), cfs[d] * CFrame.new(0, -0.68, 0), tip, "Fabric", 0))
+		elseif d.GetAttribute and d:GetAttribute("MalhaFoto") then -- desenhada como malha no fim
+		elseif d.Parent and d.Parent.Name == "Traje" and d.Name == "Part" and cfs[d] then
+			table.insert(list, part("Rounded", d.Size, cfs[d], d.Color, "SmoothPlastic", 0))
+		elseif string.sub(d.Name, 1, 4) == "Tufo" and cfs[d] then
+			table.insert(list, part("Ball", d.Size, cfs[d], d.Color, "SmoothPlastic", 0))
 		elseif d.Name ~= "HumanoidRootPart" and cfs[d] and (d.Transparency or 0) < 1 and (d.LocalTransparencyModifier or 0) < 1 then
 			table.insert(list, part(if d.Name == "Head" then "Head" else "Rounded", if d.Name == "Head" and d.Parent == me then V(1.2, 1.2, 1.2) else d.Size, cfs[d], LOOK[d.Name] or (if REAL then rgb(234, 188, 152) else rgb(214, 208, 204)), "Fabric", 0))
 		end
@@ -119,6 +129,7 @@ local function export(name, eye, look, fov)
 		local c = if mark then mark.FillColor else panel:GetChildren()[1].BackgroundColor3
 		grade ..= string.format('"ink":{"back":[%d,%d,%d],"ink":[%d,%d,%d],"size":[%.1f,%.1f],"lines":[%s]},', tone.R * 255, tone.G * 255, tone.B * 255, c.R * 255, c.G * 255, c.B * 255, gui.CanvasSize.X, gui.CanvasSize.Y, table.concat(lines, ","))
 	end
+	grade ..= if RUBBER_MESH then RUBBER_MESH() else ""
 	print(string.format('SCENE %s {%s"cam":{"p":%s,"l":%s,"f":%.1f},"player":{"p":[0,3,0],"aura":[255,255,255],"awake":false,"hide":true},"parts":[%s],"boards":[],"fx":[],"vfx":[%s],"moods":[{"haze":[196,206,236],"decay":[110,120,170],"shade":[120,126,160],"tint":[245,244,255],"clock":15.4,' .. SIM.cloudJson("Vila") .. '}]}',
 		name, grade, j({ eye.X, eye.Y, eye.Z }, "%.2f"), j({ look.X, look.Y, look.Z }, "%.2f"), fov, table.concat(list, ","), table.concat(SIM.exportFx({ fxFolder, me, workspace:FindFirstChild("Quadros") or fxFolder }), ",")))
 end
@@ -422,6 +433,105 @@ if REAL then -- expansão de domínio com o ClientController real: sinal de mão
 					SIM.frames(500)
 				end
 			end
+		end
+	end
+	if PART == "gear5" then -- a cena do Gear 5 e o chão de borracha (GUERRA = "pecas": sem malha editável)
+		local fire, Asset = RS.Remotes.PowerEffect, game:GetService("AssetService")
+		local create, mesh = Asset.CreateEditableMesh, nil
+		ground.Shape, ground.Transparency, ground.LocalTransparencyModifier, ground.Anchored = Enum.PartType.Block, 0, 0, true
+		workspace.Raycast = function(_, from, dir)
+			if dir.Y < 0 and from.Y >= -0.1 and from.Y + dir.Y <= 0 then
+				return { Distance = from.Y, Position = V(from.X, 0, from.Z), Normal = V(0, 1, 0), Instance = ground, Material = Enum.Material.Slate }
+			end
+			return nil
+		end
+		Asset.CreateEditableMesh = function(...)
+			if GUERRA == "pecas" then error("sem permissão") end
+			local mesh0 = create(...)
+			local mesh1 = mesh0
+			local at, tris, add, face = {}, {}, mesh1.AddVertex, mesh1.AddTriangle
+			mesh1.at, mesh1.tris3 = at, tris
+			mesh1.AddVertex = function(self, v) local id = add(self, v) at[id] = v return id end
+			mesh1.AddTriangle = function(self, a, b, c) table.insert(tris, { a, b, c }) return face(self, a, b, c) end
+			mesh1.GetPosition = function(_, id) return at[id] end
+			mesh1.SetPosition = function(_, id, v) at[id] = v end
+			local paint, face4 = mesh1.AddColor, mesh1.SetFaceColors
+			local colors, faces = {}, {}
+			mesh1.colors3, mesh1.faces3 = colors, faces
+			mesh1.AddColor = function(self, c, a) local id = paint(self, c, a) colors[id] = c return id end
+			mesh1.SetFaceColors = function(self, f, ids) faces[f] = ids return face4(self, f, ids) end
+			return mesh1
+		end
+		local bake, MADE = Asset.CreateMeshPartAsync, {}
+		Asset.CreateMeshPartAsync = function(self, content, ...)
+			local out = bake(self, content, ...)
+			table.insert(MADE, content.Object)
+			out:SetAttribute("MalhaFoto", #MADE)
+			mesh = content.Object
+			return out
+		end
+		require(RS.Modules.AnimationSystem.R6AnimationController).attach(me, p, true)
+		local OUT = nil
+		RUBBER_MESH = function()
+			local part = workspace:FindFirstChild("PisoElastico")
+			local suits = {}
+			local _, spots = __MOCK_SOLVE(me)
+			for _, d in ipairs(me:GetDescendants()) do -- a roupa do Gear 5: malha com cor por ponto
+				local m = d:IsA("BasePart") and MADE[d:GetAttribute("MalhaFoto") or 0]
+				if m and spots[d] then
+					local lo, hi = V(1e9, 1e9, 1e9), V(-1e9, -1e9, -1e9) -- no Roblox a malha fica centrada na peça
+					for _, q in ipairs(m.at) do lo, hi = V(math.min(lo.X, q.X), math.min(lo.Y, q.Y), math.min(lo.Z, q.Z)), V(math.max(hi.X, q.X), math.max(hi.Y, q.Y), math.max(hi.Z, q.Z)) end
+					local mid = (lo + hi) / 2
+					local v, c = {}, {}
+					for f, t in ipairs(m.tris3) do
+						for k = 1, 3 do
+							local w = spots[d]:PointToWorldSpace(m.at[t[k]] - mid)
+							local q = m.faces3[f] and m.colors3[m.faces3[f][k]] or Color3.new(1, 1, 1)
+							table.insert(v, string.format("%.3f,%.3f,%.3f", w.X, w.Y, w.Z))
+							table.insert(c, string.format("%.2f,%.2f,%.2f", q.R, q.G, q.B))
+						end
+					end
+					table.insert(suits, string.format('{"v":[%s],"c":[%s]}', table.concat(v, ","), table.concat(c, ",")))
+				end
+			end
+			OUT = '"suits":[' .. table.concat(suits, ",") .. "],"
+			local mesh = part and MADE[part:GetAttribute("MalhaFoto") or 0]
+			if not mesh then return OUT end
+			local v, f = {}, {}
+			for i, q in ipairs(mesh.at) do local w = part.CFrame:PointToWorldSpace(q) table.insert(v, string.format("%.2f,%.3f,%.2f", w.X, w.Y, w.Z)) end
+			for _, t in ipairs(mesh.tris3) do table.insert(f, string.format("%d,%d,%d", t[1] - 1, t[2] - 1, t[3] - 1)) end
+			return OUT .. string.format('"rubber":{"v":[%s],"i":[%s]},', table.concat(v, ","), table.concat(f, ","))
+		end
+		local tag = "luta_gear5" .. (if GUERRA == "pecas" then "p" else "") .. "_"
+		local root = me.HumanoidRootPart
+		me:FindFirstChildOfClass("Humanoid").Health = 100
+		p:SetAttribute("EquippedPower", "MolaRubra")
+		SIM.frames(60)
+		export(tag .. "00", V(3.6, 4.6, -7.5), V(0, 3.1, 0), 46)
+		p:SetAttribute("Awakened", true)
+		p:SetAttribute("AwakenUntil", workspace:GetServerTimeNow() + GameConfig.Awakening.Gear5Duration)
+		fire:FireClient(p, p, "MolaRubra", "Awaken", ORIGIN)
+		local now = 0
+		for i, t in ipairs({ 0.9, 1.45, 2.5, 3.2, 4.25, 4.62, 5.0, 6.6 }) do
+			SIM.frames(math.round((t - now) * 60)) now = t
+			export(tag .. "c" .. i) -- a câmera da própria cena
+		end
+		SIM.frames(120)
+		export(tag .. "20", V(3.6, 4.6, -7.5), V(0, 3.1, 0), 46)
+		export(tag .. "21", V(-3.6, 4.8, 7.5), V(0, 3.1, 0), 46)
+		local function fly(seconds, y, rise)
+			for _ = 1, math.round(seconds * 60) do
+				me:PivotTo(CFrame.new(0, y, 0))
+				root.AssemblyLinearVelocity = V(0, rise, 0)
+				SIM.frames(1)
+			end
+		end
+		fly(0.1, 6, 30) fly(0.5, 15, 5) fly(0.4, 7, -40)
+		local far = { V(20, 17, 32), V(0, 0, 0), 58 }
+		local passed = 0
+		for i, t in ipairs({ 0.08, 0.2, 0.38, 0.55, 0.75, 1.0 }) do
+			fly(t - passed, 3, 0) passed = t
+			export(tag .. "3" .. i, far[1], far[2], far[3])
 		end
 	end
 	if PART == "luta" then -- lutador (GUERRA = Id): cada golpe em dois momentos, a sequência de cliques e a roupa

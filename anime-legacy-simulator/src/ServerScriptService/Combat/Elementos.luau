@@ -50,7 +50,10 @@ local function strike(c: Cast, foe: Foe, from: Vector3, share: number?): boolean
 	if multiplier <= 0 or not Targets.hurt(c.player, foe, multiplier, if a.Slot == "V" then "ult" else "skill", a.Breaks) then
 		return false
 	end
-	if a.Push > 0 then
+	if (a :: any).Pull then
+		local delta=(foe.root.Position-from)*FLAT
+		if delta.Magnitude>1 then Targets.shove(foe,foe.root.Position+delta,math.min(18,delta.Magnitude)) end
+	elseif a.Push > 0 then
 		Targets.shove(foe, from, a.Push)
 	end
 	if a.Status then

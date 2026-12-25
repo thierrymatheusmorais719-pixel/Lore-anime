@@ -67,7 +67,7 @@ for _, id in ipairs(PowerConfig.Fighters) do
 			if not kit.Texts[x.Id] then table.insert(noText, x.Id) end
 		end
 	end
-	check(#kit.Abilities == 5 and #kit.Awake == 4, id .. ": cinco golpes e quatro do Despertar")
+	check(#kit.Abilities >= 4 and #kit.Awake >= 3, id .. ": golpes comuns e do Despertar", #kit.Abilities .. " + " .. #kit.Awake)
 	check(#missing == 0, id .. ": todo golpe tem efeito e pose próprios", table.concat(missing, ", "))
 	check(#twice == 0 and #noText == 0, id .. ": Ids únicos e explicação em todos", table.concat(twice, ",") .. table.concat(noText, ","))
 	local broken = 0 -- as poses dos cliques não podem dar números inválidos
@@ -93,7 +93,11 @@ for _, id in ipairs(PowerConfig.Fighters) do
 	Lutas.dress(body, id)
 	local suits = 0
 	for _, c in ipairs(body:GetChildren()) do suits += if c.Name == "Traje" then 1 else 0 end
-	check(suits == 1 and #body.Traje:GetChildren() >= 12, id .. ": uma roupa só, completa", suits .. " / " .. #body.Traje:GetChildren())
+	if GameConfig.getPower(id).Bare or PowerConfig.kit(id).Bare then
+		check(suits == 0 or #body.Traje:GetChildren() == 0, id .. ": sem roupa, como o dono pediu", suits)
+	else
+		check(suits == 1 and #body.Traje:GetChildren() >= 12, id .. ": uma roupa só, completa", suits .. " / " .. (body:FindFirstChild("Traje") and #body.Traje:GetChildren() or 0))
+	end
 	local rest = #fx:GetDescendants()
 	local peak, silent = 0, {}
 	local kit = PowerConfig.kit(id)

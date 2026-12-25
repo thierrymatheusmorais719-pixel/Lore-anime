@@ -1169,6 +1169,22 @@ Se o personagem aparecer em R15, no Studio: *Home > Game Settings > Avatar > R6*
 - **Fazer ou mudar animações**: skill `animacao-r6-blender` (`.claude/skills`), ou `tools/anim/AnimacoesR6.blend` para olhar no Blender.
 - Teste: `tools/sim_animacao.luau`. Fotos: `python tools/anim/r6.py foto saida.png Run` ou `CENA=combate PARTES=poses-Animacao`.
 
+## Personagens novos, Gear 5, guardião de ossos e pack de sons
+
+- **Nomes**: os 12 personagens e os 120 ataques têm exatamente os nomes do arquivo do dono (`PowerConfig.Expansao`).
+- **Desenho dos golpes** (`LutasMarcas`): cada personagem tem um tema próprio deste jogo (cata-ventos, agulhas de tempestade, eclipse e penas, leque de lâminas,
+  molas e bolhas, rastro de sol, forja, constelação, rio, lentes, ar rachado e sombra). Dano, alcance e tempos continuam na ficha.
+- **Chão de borracha** (`R6AnimationController`): no Gear 5 o piso afunda numa cova redonda de 30 studs, sobe e se acalma; o pulo sai mais alto. Só o desenho mexe, a
+  colisão fica no lugar. Usa malha editável; onde ela não é permitida, monta a mesma cova com peças. Ajustes: `RUBBER` (raio), `DEEP` (força) e `WAVE` (duração).
+- **Cena do Gear 5** (`CenaGear5`, 7 s): afunda, é lançado, a roupa branca aparece, mergulha, o chão ondula e ele quica. Cena original deste jogo.
+- **Vigia de Marfim** (`GuardiaoOsso`): guardião original feito só de ossos, marfim com luz lilás, na especial C do Despertar de `ArcoVoltaico`. Cada osso é uma peça com
+  nome e grupo: para continuar o modelo, acrescente linhas `rod(...)` ou `knob(...)` em `bones()`.
+- **Poderes fora do jogo**: `InfinitoCeleste`, `CeifaLunar` e `RegenteCrepusculo` ficam em `GameConfig.Retired`. Quem os tinha salvo continua com o resto. O código não foi
+  apagado: para voltar, tire o Id de `RETIRED`. Os testes deles ligam os três de novo só no simulador (`-- COM PODERES APOSENTADOS`).
+- **Pack de SFX** (`AudioConfig`): 30 e poucos sons do pack do dono, todos públicos e de ProSoundEffects, APMOfficial ou Roblox, ligados pelo número. `Alt` sorteia variações e
+  `From` pula o silêncio do começo.
+- **Teste**: `tools/sim_gear5.luau`.
+
 ## Lutadores
 
 Oito personagens originais, livres para todos (não saem no gacha e não mudam as chances): **Eco de Jade** (chutes e folhas), **Fio de Cobre** (raio em

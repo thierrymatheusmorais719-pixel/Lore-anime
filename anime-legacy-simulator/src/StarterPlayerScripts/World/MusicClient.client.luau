@@ -66,9 +66,31 @@ local function fighting(): boolean
 	return now - since >= AudioConfig.Fight.After
 end
 
+-- Música do lobby. Para publicar, use o ID de um áudio autorizado no Roblox.
+local lobbyAssetId = 0
+local previewId = "rbxasset://sounds/WindLobby_59a3bb27.mp3"
+local lobbyId = AudioConfig.Music.Menu
+if lobbyAssetId > 0 then
+	lobbyId = "rbxassetid://" .. tostring(lobbyAssetId)
+elseif game:GetService("RunService"):IsStudio() then
+	lobbyId = previewId
+end
+if lobbyId ~= AudioConfig.Music.Menu then
+	local song = track(lobbyId)
+	task.spawn(function()
+		local deadline = os.clock() + 8
+		while not song.IsLoaded and os.clock() < deadline do
+			task.wait(0.15)
+		end
+		if not song.IsLoaded then
+			lobbyId = AudioConfig.Music.Menu
+		end
+	end)
+end
+
 local function wanted(): (string, number)
 	if player:GetAttribute("MenuLocal") then
-		return AudioConfig.Music.Menu, 1
+		return lobbyId, 1
 	end
 	local camera = workspace.CurrentCamera
 	local eye = if camera then camera.CFrame.Position else Vector3.zero
