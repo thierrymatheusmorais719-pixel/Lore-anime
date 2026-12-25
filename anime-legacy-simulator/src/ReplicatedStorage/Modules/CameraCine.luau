@@ -117,4 +117,21 @@ function CameraCine.play(shots: { Shot }, time: number)
 	end)
 end
 
+-- cena curta do golpe final de qualquer lutador: o rosto de baixo enquanto prepara, e um recuo pelas costas quando o golpe sai.
+-- Não prende quem joga nem dá invencibilidade; com "Câmera dos golpes: Simples" a câmera fica normal
+function CameraCine.final(pos: Vector3, dir: Vector3, cast: number)
+	local flat = Vector3.new(dir.X, 0, dir.Z)
+	if CameraCine.Active or cast < 0.6 or flat.Magnitude < 0.05 then
+		return
+	end
+	flat = flat.Unit
+	local side = Vector3.new(-flat.Z, 0, flat.X)
+	CameraCine.play({
+		{ At = 0, Eye = pos + flat * 6 + side * 2.2 - Vector3.yAxis * 1.1, Look = pos + Vector3.yAxis * 1.1, Fov = 46, Roll = 5, Cut = true },
+		{ At = cast * 0.62, Eye = pos + flat * 5 + side * 1.4 - Vector3.yAxis * 0.7, Look = pos + Vector3.yAxis * 1.3, Fov = 40, Roll = 3 },
+		{ At = cast * 0.66, Eye = pos - flat * 12 + side * 4 + Vector3.yAxis * 5, Look = pos + flat * 12 + Vector3.yAxis * 2, Fov = 72, Cut = true },
+		{ At = cast + 0.55, Eye = pos - flat * 15 + side * 3 + Vector3.yAxis * 6.5, Look = pos + flat * 14 + Vector3.yAxis * 2, Fov = 76 },
+	}, cast + 0.6)
+end
+
 return CameraCine

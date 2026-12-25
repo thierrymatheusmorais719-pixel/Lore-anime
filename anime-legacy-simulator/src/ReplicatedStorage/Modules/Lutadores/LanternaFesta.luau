@@ -11,7 +11,7 @@ return function(ability: any): any
 			ability("Z", "LanternasGuia", "Lanternas-Guia", "Lanternas", "🏮", "Bolt", { Cost = 18, Cooldown = 4.5, Damage = 2.7, Range = 75, Size = 8, Speed = 90, Hits = 3, Interval = 0.14, Push = 4, Status = "Queimadura" }),
 			ability("X", "SaltoRojao", "Salto do Rojão", "Rojão", "🧨", "Dash", { Cost = 26, Cooldown = 6, Damage = 6.5, Range = 50, Size = 10, Speed = 140, Push = 10, HyperArmor = true, Status = "Queimadura" }),
 			ability("C", "RodaFogo", "Roda de Fogos", "Roda", "🎡", "Burst", { Cost = 42, Cooldown = 12, Damage = 2.4, CastTime = 0.4, HyperArmor = true, Size = 17, Hits = 5, Interval = 0.16, Push = 6, Status = "Queimadura" }),
-			ability("V", "GrandeFinal", "Grande Final", "Final", "🎆", "Strikes", { Cost = 85, Cooldown = 28, Damage = 8, CastTime = 0.9, HyperArmor = true, Range = 24, Size = 36, Hits = 14, Interval = 0.12, Status = "Queimadura" }),
+			ability("V", "GrandeFinal", "Grande Final", "Final", "🎆", "Strikes", { Cost = 85, Cooldown = 28, Damage = 6.5, CastTime = 0.9, HyperArmor = true, Range = 24, Size = 36, Hits = 14, Interval = 0.12, Status = "Queimadura" }),
 			ability("F", "RodaLanternas", "Roda de Lanternas", "Guarda", "🛡️", "Shield", { Cost = 40, Cooldown = 18, Damage = 7, Size = 18, Hits = 4, Duration = 5, Push = 14, Status = "Queimadura" }),
 		},
 		Awake = {

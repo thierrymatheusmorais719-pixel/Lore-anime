@@ -133,6 +133,32 @@ for _, id in ipairs(PowerConfig.Fighters) do
 	check(#SIM.errors == errors, id .. ": nenhum erro de script", SIM.errors[#SIM.errors])
 	errors = #SIM.errors
 end
+-- cena do golpe final: toma a câmera por pouco tempo e devolve sozinha; no modo Simples nem começa
+local Cine = require(RS.Modules.CameraCine)
+local fov = workspace.CurrentCamera.FieldOfView
+SIM.frames(120)
+fire:FireClient(a, a, "EcoJade", "LotusMil", a.Character.PrimaryPart.Position, AHEAD, 22, 0.9)
+SIM.frames(10)
+check(Cine.Active, "o golpe final tem cena de câmera")
+SIM.frames(180)
+check(not Cine.Active and math.abs(workspace.CurrentCamera.FieldOfView - fov) < 0.6, "e a câmera volta sozinha", workspace.CurrentCamera.FieldOfView)
+a:SetAttribute("Scenes", "Simples")
+fire:FireClient(a, a, "EcoJade", "LotusMil", a.Character.PrimaryPart.Position, AHEAD, 22, 0.9)
+SIM.frames(10)
+check(not Cine.Active, "com a câmera Simples não há cena")
+a:SetAttribute("Scenes", "Completa")
+SIM.frames(300)
+-- a placa em cima dos golpes diz quem é e como está
+local plate = a.PlayerGui.MainHUD:FindFirstChild("PlacaLutador", true)
+local lastOne = GameConfig.getPower(PowerConfig.Fighters[#PowerConfig.Fighters])
+SIM.frames(20)
+check(plate and string.find(plate.Text, lastOne.Name, 1, true) ~= nil, "a placa mostra o nome do lutador", plate and plate.Text)
+a:SetAttribute("Blocking", true) SIM.frames(20)
+check(string.find(plate.Text, "guarda", 1, true) ~= nil, "e avisa a guarda", plate.Text)
+a:SetAttribute("StunUntil", workspace:GetServerTimeNow() + 1) SIM.frames(20)
+check(string.find(plate.Text, "Atordoado", 1, true) ~= nil, "o atordoamento vem primeiro", plate.Text)
+a:SetAttribute("Blocking", false) SIM.run(1.5) SIM.frames(20)
+check(not string.find(plate.Text, "·", 1, true), "e some quando acaba", plate.Text)
 -- voltar para um poder comum tira a roupa e o jeito de lutar
 DM.equipPower(a, "AuraIniciante")
 SIM.frames(60)

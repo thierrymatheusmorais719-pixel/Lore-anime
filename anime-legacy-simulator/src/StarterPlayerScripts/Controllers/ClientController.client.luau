@@ -355,6 +355,8 @@ end
 local awaken = awakenButton :: TextButton
 local energyFill = awaken:FindFirstChild("Fill") :: Frame
 local energyText = awaken:FindFirstChild("Text") :: TextLabel
+require(Modules:WaitForChild("PlacaLutador")).mount(if touch then awaken else hotbar, if touch then UDim2.new(1, -4, 0, -3) else UDim2.new(0.5, 38, 1, -80),
+	Vector2.new(if touch then 1 else 0.5, 1), if touch then Enum.TextXAlignment.Right else Enum.TextXAlignment.Center)
 
 -- contador de combo (direita, meio da tela)
 local comboLabel = find("ComboLabel") :: TextLabel?
@@ -1058,6 +1060,9 @@ do
 			if ability.Slot == "V" then
 				cutIn(ability.Name, power.Name, power.AuraColor)
 				playSound("Ultimate", 0.9)
+				if power.Free then
+					Peso.Cine.final(pos, dir, cast)
+				end
 			else
 				playSound("Skill", 0.7)
 				notify(ability.Name .. "!", power.AuraColor)
