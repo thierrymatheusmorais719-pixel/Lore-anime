@@ -35,7 +35,7 @@ local HeroMoves = require(Modules:WaitForChild("HeroMoves"))
 local PosePoderes = require(Modules:WaitForChild("PosePoderes"))
 local HeroPose = require(Modules:WaitForChild("HeroPose"))
 -- o que dá peso ao golpe (numa tabela só: um script do Roblox aceita no máximo 200 variáveis locais)
-local Peso = { Carga = require(Modules:WaitForChild("CargaClient")), Tamanho = require(Modules:WaitForChild("CargaConfig")), Quadros = require(Modules:WaitForChild("ImpactFrames")), Pausa = require(Modules:WaitForChild("HitStop")), Rastro = require(Modules:WaitForChild("RastroMaos")), Solo = require(Modules:WaitForChild("ImpactoSolo")), Espada = require(Modules:WaitForChild("Espada")), Cine = require(Modules:WaitForChild("CameraCine")) }
+local Peso = { Carga = require(Modules:WaitForChild("CargaClient")), Tamanho = require(Modules:WaitForChild("CargaConfig")), Quadros = require(Modules:WaitForChild("ImpactFrames")), Pausa = require(Modules:WaitForChild("HitStop")), Rastro = require(Modules:WaitForChild("RastroMaos")), Solo = require(Modules:WaitForChild("ImpactoSolo")), Espada = require(Modules:WaitForChild("Espada")), Cine = require(Modules:WaitForChild("CameraCine")), Lutas = require(Modules:WaitForChild("Lutas")) }
 local HandSign = require(Modules:WaitForChild("HandSign"))
 local VoidTravel = require(Modules:WaitForChild("VoidTravel"))
 local StatusBars = require(Modules:WaitForChild("StatusBars"))
@@ -659,6 +659,7 @@ end)
 --------------------------------------------------------------------------------
 Vfx.start(fxFolder)
 Peso.Espada.start()
+Peso.Lutas.start()
 
 local function screenFlash(color: Color3, strength: number)
 	flash.BackgroundColor3 = color
@@ -1026,7 +1027,7 @@ do
 			end
 			return -- continuação de um golpe que já começou
 		end
-		soundAt(if power.Id == "BestaInterior" then "Besta" elseif kit then kit.Element else "Energia", pos, if mine then 0.7 else 0.5)
+		soundAt(if power.Id == "BestaInterior" then "Besta" elseif kit then (kit :: any).Sound or kit.Element else "Energia", pos, if mine then 0.7 else 0.5)
 		if ability.Id == "ChuteExplosivo" then
 			soundAt("Chute", pos, 0.7)
 		elseif power.Weapon then
@@ -1178,7 +1179,8 @@ local function fight(who: any, mine: boolean, pos: Vector3, step: number, landed
 	local hum = model and model:FindFirstChildOfClass("Humanoid")
 	local seated = hum ~= nil and hum.SeatPart ~= nil
 	local pose, time = step, HeroPose.golpeTime(move)
-	local blade = if Peso.Espada.has(model) and not (seated and final) then Peso.Espada.golpe(move, step) else nil -- quem usa espada corta em vez de socar
+	local luta = Peso.Lutas.of(who) -- lutador com jeito próprio de lutar
+	local blade = if (luta or Peso.Espada.has(model)) and not (seated and final) then Peso.Espada.golpe(move, step, luta) else nil -- quem usa espada corta em vez de socar
 	local posed = not blade and not seated and Peso.Socos[step] ~= nil and HeroMoves.clip(model, Peso.Socos[step], time, final) or HeroMoves.play(model, function(t)
 		if seated and final then
 			return HeroPose.combo(4, t / HeroPose.ComboTime) -- no barco não dá para saltar
@@ -1186,13 +1188,13 @@ local function fight(who: any, mine: boolean, pos: Vector3, step: number, landed
 		return if blade then blade(t) else HeroPose.golpe(move, pose, t)
 	end, if seated and final then HeroPose.ComboTime else time, final)
 	if posed and model then -- a mão ou o pé deste golpe risca o ar
-		Peso.Rastro.play(model, color, math.min(time, 0.45), if step == 3 and not blade and HeroMoves.r6(model) then { "LeftFoot" } elseif step == 3 or final then nil else { if step % 2 == 0 then "LeftHand" else "RightHand" })
+		Peso.Rastro.play(model, color, math.min(time, 0.45), if luta then luta.Limbs[step] elseif step == 3 and not blade and HeroMoves.r6(model) then { "LeftFoot" } elseif step == 3 or final then nil else { if step % 2 == 0 then "LeftHand" else "RightHand" })
 	end
 	if blade then
 		Peso.Espada.swing(model, if final then move.Delay + 0.12 elseif move.Hits > 1 then move.Hits * move.Interval else 0.24)
-		soundAt("Lamina", from, if mine then 0.6 else 0.35, 1.12 - step * 0.04)
+		soundAt(if luta then luta.Sound else "Lamina", from, if mine then 0.6 else 0.35, 1.12 - step * 0.04)
 	end
-	;(if blade then Peso.Espada.efeito else VfxSocos.golpe)(where, pos, step, color, false, function(center)
+	;(if blade then (if luta then luta.Draw else Peso.Espada.efeito) else VfxSocos.golpe)(where, pos, step, color, false, function(center)
 		if mine then
 			Peso.Quadros.strike(center, color, 2)
 			screenFlash(Color3.new(1, 1, 1), 0.45)

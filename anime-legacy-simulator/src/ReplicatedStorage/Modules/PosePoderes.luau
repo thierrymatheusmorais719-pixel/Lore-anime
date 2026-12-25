@@ -493,6 +493,9 @@ function PosePoderes.get(powerId: string, id: string, cast: number, info: Info?)
 		end, total + 0.1, false
 	end
 	local move = if id == "Awaken" then AWAKEN elseif BUILT[id] then BUILT[id](data) else MOVES[powerId] and MOVES[powerId][id]
+	if type(move) == "function" then -- golpes em sequência dos lutadores
+		move = (move :: any)(data)
+	end
 	if not move then
 		return nil, 0, false
 	end

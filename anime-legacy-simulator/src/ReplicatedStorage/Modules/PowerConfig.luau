@@ -1,6 +1,7 @@
 --!strict
 -- PowerConfig (ModuleScript) — ReplicatedStorage > Modules > PowerConfig
 -- Habilidades dos poderes por TECLA: Z (rápida), X (movimento), C (área), V (suprema) e F (utilitária).
+-- PARA CRIAR UM LUTADOR NOVO: um módulo em Lutadores (ficha), um em LutadoresArte (desenho) e o nome dele em PowerConfig.Fighters.
 -- PARA CRIAR UM PODER NOVO: 1) copie um bloco de PowerConfig.Powers e troque Id, nome, raridade, chance, cores e as cinco habilidades;
 -- 2) tire a chance dele de outro poder em GameConfig.Powers (a soma precisa dar 100). O servidor (Elementos), os efeitos
 -- (VfxElementos) e os botões da tela leem tudo daqui, sem código novo.
@@ -125,6 +126,22 @@ PowerConfig.Powers = {
 } :: { any }
 
 --------------------------------------------------------------------------------
+-- OS LUTADORES: um módulo por lutador em Modules.Lutadores. São livres (Free): todo jogador já tem, sem sorteio
+--------------------------------------------------------------------------------
+PowerConfig.Fighters = { "EcoJade", "FioCobre", "PenaPrata" }
+local fighterAwake: { [string]: { Ability } } = {}
+local fighterTexts: { [string]: string } = {}
+for _, id in ipairs(PowerConfig.Fighters) do
+	local f = (require :: any)(script.Parent:WaitForChild("Lutadores"):WaitForChild(id))(ability)
+	f.Free, f.Chance, f.KiMultiplier = true, 0, 1
+	fighterAwake[id] = f.Awake
+	for skill, text in pairs(f.Texts) do
+		fighterTexts[skill] = text
+	end
+	table.insert(PowerConfig.Powers, f)
+end
+
+--------------------------------------------------------------------------------
 -- OS PODERES ANTIGOS: Z continua a Skill, V o Golpe Final, e X/C as técnicas de quem já tem. Aqui entram só as teclas que faltavam
 --------------------------------------------------------------------------------
 local function shield(id: string, name: string): Ability
@@ -185,7 +202,11 @@ end
 
 -- as especiais do Despertar: mesma tecla, mas só valem com o poder desperto
 local awakeSlot: { [string]: { [string]: Ability } } = {}
-for id, list in pairs(require(script.Parent:WaitForChild("Habilidades"):WaitForChild("Despertar"))(ability)) do
+local awakeLists = require(script.Parent:WaitForChild("Habilidades"):WaitForChild("Despertar"))(ability)
+for id, list in pairs(fighterAwake) do
+	awakeLists[id] = list
+end
+for id, list in pairs(awakeLists) do
 	awakeSlot[id] = {}
 	for _, a in ipairs(list) do
 		a.Awake = true
@@ -232,7 +253,7 @@ function PowerConfig.describe(a: Ability): (string, string)
 	if a.Breaks then
 		table.insert(facts, "Quebra a guarda")
 	end
-	return Textos[a.Id] or FORMS[a.Shape] or "", table.concat(facts, "  ·  ")
+	return Textos[a.Id] or fighterTexts[a.Id] or FORMS[a.Shape] or "", table.concat(facts, "  ·  ")
 end
 function PowerConfig.ability(powerId: any, id: any): Ability?
 	local list = if type(powerId) == "string" and type(id) == "string" then byId[powerId] else nil
@@ -245,7 +266,7 @@ function PowerConfig.asPowers(): { any }
 	for _, p in ipairs(PowerConfig.Powers) do
 		local z, v = bySlot[p.Id].Z, bySlot[p.Id].V
 		table.insert(list, {
-			Id = p.Id, Name = p.Name, Rarity = p.Rarity, Chance = p.Chance, KiMultiplier = p.KiMultiplier, AuraColor = p.AuraColor, SecondaryColor = p.SecondaryColor, Weapon = p.Weapon,
+			Id = p.Id, Name = p.Name, Rarity = p.Rarity, Chance = p.Chance, KiMultiplier = p.KiMultiplier, AuraColor = p.AuraColor, SecondaryColor = p.SecondaryColor, Weapon = p.Weapon, Free = p.Free, Style = p.Style,
 			SkillName = z.Name, SkillCooldown = z.Cooldown, SkillDamageMultiplier = z.Damage, SkillRadius = z.Size,
 			UltimateName = v.Name, UltimateCooldown = v.Cooldown, UltimateDamageMultiplier = v.Damage, UltimateLength = math.max(v.Range, v.Size), UltimateWidth = v.Size,
 		})

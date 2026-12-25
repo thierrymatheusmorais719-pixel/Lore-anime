@@ -121,7 +121,7 @@ local function defaultData(): PlayerData
 		Yen = 0,
 		Rebirths = 0,
 		EquippedPower = GameConfig.DefaultPowerId,
-		OwnedPowers = { [GameConfig.DefaultPowerId] = true },
+		OwnedPowers = GameConfig.freePowers(), -- o poder inicial e os lutadores livres
 		UnlockedIslands = { GameConfig.Islands[1].Id },
 		TotalKills = 0,
 		QuestId = "",

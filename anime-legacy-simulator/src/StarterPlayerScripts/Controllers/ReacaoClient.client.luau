@@ -10,6 +10,7 @@ local Modules = ReplicatedStorage:WaitForChild("Modules")
 local Audio = require(Modules:WaitForChild("Audio"))
 local GameConfig = require(Modules:WaitForChild("GameConfig"))
 local Espada = require(Modules:WaitForChild("Espada"))
+local Lutas = require(Modules:WaitForChild("Lutas"))
 local HeroMoves = require(Modules:WaitForChild("HeroMoves"))
 local HeroPose = require(Modules:WaitForChild("HeroPose"))
 local HitStop = require(Modules:WaitForChild("HitStop"))
@@ -175,7 +176,8 @@ PowerEffect.OnClientEvent:Connect(function(who: any, _power: any, kind: any, pos
 		local power = GameConfig.getPower(who:GetAttribute("EquippedPower") :: any)
 		local color = if power then power.AuraColor else WIND
 		local blow = ({ 1, 2, 3 })[(count - 1) % 3 + 1]
-		local blade = if Espada.has(who.Character) then Espada.golpe(GameConfig.Chain[blow], blow) else nil
+		local luta = Lutas.of(who)
+		local blade = if luta or Espada.has(who.Character) then Espada.golpe(GameConfig.Chain[blow], blow, luta) else nil
 		if blade or not HeroMoves.clip(who.Character, "Punch" .. blow, HeroPose.ComboTime, true) then
 			HeroMoves.play(who.Character, function(t)
 				return if blade then blade(t) else HeroPose.combo(blow, t / HeroPose.ComboTime)

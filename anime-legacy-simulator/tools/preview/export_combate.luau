@@ -20,7 +20,7 @@ me.Parent = workspace
 me:PivotTo(CFrame.new(0, 3, 0))
 p.Character = me
 local fxFolder = Instance.new("Folder")
-local REAL = PART == "sinal" or PART == "onda" or PART == "guerra" or PART == "elem" or PART == "quadro" or PART == "regente" -- roda o ClientController de verdade
+local REAL = PART == "sinal" or PART == "onda" or PART == "guerra" or PART == "elem" or PART == "quadro" or PART == "regente" or PART == "luta" -- roda o ClientController de verdade
 fxFolder.Name = if REAL then "Antiga" else "LocalFx" -- no sinal, quem cria a pasta é o ClientController
 fxFolder.Parent = workspace
 require(RS.Modules.Vfx).start(fxFolder)
@@ -40,6 +40,11 @@ local function part(shape, size, cf, c, mat, t)
 	return string.format('{"s":"%s","z":%s,"p":%s,"r":%s,"c":[%d,%d,%d],"m":"%s","t":%.3f}', shape, j({ size.X, size.Y, size.Z }, "%.3f"), j({ cf.p.X, cf.p.Y, cf.p.Z }, "%.3f"), j({ table.unpack(cf.r) }, "%.4f"), c.R * 255, c.G * 255, c.B * 255, mat, t)
 end
 HOLE, FOE = nil, nil
+SOLID = { Block = "Block", Ball = "Ball", Cylinder = "Cylinder", Wedge = "Wedge" } -- peças simples da roupa dos lutadores
+local function cloth(d, cf) -- peça da roupa
+	local name = string.sub(d.Name, 6)
+	return part(if SOLID[name] then name else "Sea:Lutas/" .. name, d.Size, cf, d.Color, d.Material.Name, d.Transparency or 0)
+end
 local function export(name, eye, look, fov)
 	local list = if (ground.LocalTransparencyModifier or 0) >= 1 then {} else { part("Block", ground.Size, ground.CFrame, ground.Color, "Slate", 0) }
 	if HOLE and #list > 0 then -- o chão aberto: quatro placas em volta e uma grade com o fundo do buraco
@@ -71,7 +76,7 @@ local function export(name, eye, look, fov)
 				local _, solved = __MOCK_SOLVE(me)
 				d.CFrame = (solved[weld.Part0] or weld.Part0.CFrame) * weld.C0 * weld.C1:Inverse()
 			end
-			table.insert(list, part(if own then own elseif string.sub(d.Name, 1, 7) == "Energia" then "Sea:Energia/" .. string.sub(d.Name, 8) elseif string.sub(d.Name, 1, 7) == "Glaciar" then "Sea:Glaciar/" .. string.sub(d.Name, 8) elseif string.sub(d.Name, 1, 5) == "Nuvem" then "Sea:Nuvem/" .. string.sub(d.Name, 6) elseif string.sub(d.Name, 1, 6) == "Cupula" then "Sea:Cupula/" .. string.sub(d.Name, 7) elseif string.sub(d.Name, 1, 9) == "Santuario" then "Sea:Santuario/" .. string.sub(d.Name, 10) elseif string.sub(d.Name, 1, 6) == "Rochas" then "Sea:Rochas/" .. string.sub(d.Name, 7) elseif string.sub(d.Name, 1, 3) == "Lua" then "Sea:Lua/" .. string.sub(d.Name, 4) elseif string.sub(d.Name, 1, 7) == "Meteoro" then "Sea:Meteoro/" .. string.sub(d.Name, 8) elseif string.sub(d.Name, 1, 6) == "Zenite" and (d.Name == "ZeniteRock" or d.Name == "ZeniteGlow") then "Sea:Meteoro/" .. string.sub(d.Name, 7) elseif string.sub(d.Name, 1, 8) == "Explosao" then "Sea:Explosao/" .. string.sub(d.Name, 9) elseif giant then "Sea:Colosso/" .. (if string.find(d.Name, "Sword") then "Sword" else d.Name) else d.Shape and d.Shape.Name or "Block", d.Size, d.CFrame, d.Color, d.Material.Name, d.Transparency or 0))
+			table.insert(list, part(if own then own elseif string.sub(d.Name, 1, 7) == "Energia" then "Sea:Energia/" .. string.sub(d.Name, 8) elseif string.sub(d.Name, 1, 7) == "Glaciar" then "Sea:Glaciar/" .. string.sub(d.Name, 8) elseif string.sub(d.Name, 1, 5) == "Lutas" and not SOLID[string.sub(d.Name, 6)] then "Sea:Lutas/" .. string.sub(d.Name, 6) elseif string.sub(d.Name, 1, 5) == "Nuvem" then "Sea:Nuvem/" .. string.sub(d.Name, 6) elseif string.sub(d.Name, 1, 6) == "Cupula" then "Sea:Cupula/" .. string.sub(d.Name, 7) elseif string.sub(d.Name, 1, 9) == "Santuario" then "Sea:Santuario/" .. string.sub(d.Name, 10) elseif string.sub(d.Name, 1, 6) == "Rochas" then "Sea:Rochas/" .. string.sub(d.Name, 7) elseif string.sub(d.Name, 1, 3) == "Lua" then "Sea:Lua/" .. string.sub(d.Name, 4) elseif string.sub(d.Name, 1, 7) == "Meteoro" then "Sea:Meteoro/" .. string.sub(d.Name, 8) elseif string.sub(d.Name, 1, 6) == "Zenite" and (d.Name == "ZeniteRock" or d.Name == "ZeniteGlow") then "Sea:Meteoro/" .. string.sub(d.Name, 7) elseif string.sub(d.Name, 1, 8) == "Explosao" then "Sea:Explosao/" .. string.sub(d.Name, 9) elseif giant then "Sea:Colosso/" .. (if string.find(d.Name, "Sword") then "Sword" else d.Name) else d.Shape and d.Shape.Name or "Block", d.Size, d.CFrame, d.Color, d.Material.Name, d.Transparency or 0))
 		end
 	end
 	local all, cfs = __MOCK_SOLVE(me)
@@ -88,6 +93,8 @@ local function export(name, eye, look, fov)
 	for _, d in ipairs(all) do
 		if string.sub(d.Name, 1, 4) == "Sign" and cfs[d] then
 			table.insert(list, part("Sea:Dedos/" .. (if d.Name == "SignFinger" then "Falange" else "Palma"), d.Size, cfs[d], d.Color, "SmoothPlastic", 0))
+		elseif string.sub(d.Name, 1, 5) == "Lutas" and cfs[d] then
+			table.insert(list, cloth(d, cfs[d]))
 		elseif d.Parent == me and BICOLOR[d.Name] and (d.LocalTransparencyModifier or 0) < 1 then -- manga e mão, calça e bota
 			local tone, tip = BICOLOR[d.Name][1], BICOLOR[d.Name][2]
 			table.insert(list, part("Rounded", V(1, 1.42, 1), cfs[d] * CFrame.new(0, 0.29, 0), tone, "Fabric", 0))
@@ -171,6 +178,17 @@ if PART == "poses" then
 			print("LINHA " .. l[1])
 		end
 	end
+	local Lutas = require(RS.Modules.Lutas)
+	if Lutas.Arts[GUERRA] then -- lutador: a roupa e a sequência de cliques dele
+		SIM.frames(60)
+		Lutas.dress(me, GUERRA)
+		local Espada, style = require(RS.Modules.Espada), Lutas.Arts[GUERRA].Luta
+		for step, move in ipairs(GameConfig.Chain) do
+			local span = if move.Radius > 0 then move.Delay elseif move.Hits > 1 then move.Interval * 3 else Espada.CutTime
+			table.insert(rows, { Espada.golpe(move, step, style), if move.Radius > 0 then { span * 0.3, span * 0.75, span * 0.93, span + 0.02, span + 0.4 } elseif move.Hits > 1 then { 0.01, move.Interval + 0.01, move.Interval * 2 + 0.01, move.Interval * 3 + 0.01, move.Interval * 4 + 0.01 } else { span * 0.17, span * 0.33, span * 0.45, span * 0.7, span } })
+			print("LINHA golpe" .. step)
+		end
+	end
 	if GUERRA == "LaminaVentania" then -- os seis golpes da sequência com a espada
 		local Espada = require(RS.Modules.Espada)
 		for step, move in ipairs(GameConfig.Chain) do
@@ -190,7 +208,9 @@ if PART == "poses" then
 			local all, cfs = __MOCK_SOLVE(me)
 			local low, who = 99, ""
 			for _, d in ipairs(all) do
-				if d.Name ~= "HumanoidRootPart" and cfs[d] and (d.Transparency or 0) < 1 then
+				if string.sub(d.Name, 1, 5) == "Lutas" and cfs[d] then
+					table.insert(list, cloth(d, cfs[d]))
+				elseif d.Name ~= "HumanoidRootPart" and cfs[d] and (d.Transparency or 0) < 1 then
 					local m, h = cfs[d].r, d.Size / 2
 					local y = cfs[d].p.Y - math.abs(m[4]) * h.X - math.abs(m[5]) * h.Y - math.abs(m[6]) * h.Z
 					if y < low then
@@ -222,7 +242,9 @@ local function to(frame)
 end
 if REAL then -- expansão de domínio com o ClientController real: sinal de mão e, no Infinito, a viagem
 	for _, name in ipairs({ "RightHand", "LeftHand", "Head", "RightLowerArm", "LeftLowerArm" }) do
-		me[name].Color = rgb(234, 188, 152)
+		if me:FindFirstChild(name) then
+			me[name].Color = rgb(234, 188, 152)
+		end
 	end
 	local foes = Instance.new("Folder")
 	foes.Name = "Enemies"
@@ -286,6 +308,70 @@ if REAL then -- expansão de domínio com o ClientController real: sinal de mão
 					export("elem_" .. string.lower(id) .. n, c[1], c[2], c[3])
 					SIM.frames(500)
 				end
+			end
+		end
+	end
+	if PART == "luta" then -- lutador (GUERRA = Id): cada golpe em dois momentos, a sequência de cliques e a roupa
+		local PowerConfig = require(RS.Modules.PowerConfig)
+		local fire, id = RS.Remotes.PowerEffect, GUERRA
+		p:SetAttribute("EquippedPower", id)
+		SIM.frames(240)
+		local tag = "luta_" .. string.lower(id) .. "_"
+		export(tag .. "00", V(3.6, 4.6, -7.5), V(0, 3.1, 0), 46)
+		export(tag .. "01", V(-3.6, 4.8, 7.5), V(0, 3.1, 0), 46)
+		local side, high, back, near, far = { V(-20, 9, 8), V(0, 4, -13), 62 }, { V(-31, 19, 14), V(0, 5, -14), 62 }, { V(9, 7, 13), V(-1, 4, -18), 60 }, { V(8, 5.4, -11), V(0, 3.4, 0), 56 }, { V(-40, 20, 22), V(0, 6, -34), 62 }
+		local shots = {}
+		for n, a in ipairs((function()
+			local list = table.clone(PowerConfig.kit(id).Abilities)
+			for _, a in ipairs(PowerConfig.kit(id).Awake) do table.insert(list, a) end
+			return list
+		end)()) do
+			local at, more, time, t1, t2, cam = ORIGIN, a.Size, a.CastTime, a.CastTime * 0.7, a.CastTime + 0.12, side
+			if a.Shape == "Bolt" then more, time, t1, t2, cam = 46, a.Hits, a.CastTime + 46 / a.Speed * 0.75 + a.Interval, a.CastTime + 46 / a.Speed + a.Interval * 2 + 0.08, back
+			elseif a.Shape == "Dash" then more, time, t1, t2 = a.Range, a.Range / a.Speed, a.Range / a.Speed * 0.6, a.Range / a.Speed + 0.1
+			elseif a.Shape == "Blink" then more, time, t1, t2 = a.Range, nil, 0.1, 0.32
+			elseif a.Shape == "Burst" then at = ORIGIN + AHEAD * a.Range cam = if a.Size > 16 then high elseif a.Range > 0 then back else high t2 = a.CastTime + (a.Hits - 1) * a.Interval * 0.6 + 0.12
+			elseif a.Shape == "Lane" then cam = if a.Slot == "V" then far else back t2 = a.CastTime + a.Range / a.Speed * 0.8
+			elseif a.Shape == "Strikes" then at, cam = ORIGIN + AHEAD * a.Range, high t1, t2 = a.CastTime * 0.9, a.CastTime + a.Hits * 0.06 + 0.16
+			elseif a.Shape == "Chain" then more, time, t1, t2, cam = { V(-6, 3, -22), V(9, 3, -34), V(-10, 3, -46), V(6, 3, -58) }, nil, 0.16, 0.36, back
+			elseif a.Shape == "Shield" or a.Shape == "Counter" or a.Shape == "Fly" then more, time, t1, t2, cam = a.Duration, nil, 0.5, 0.2, near end
+			table.insert(shots, { a, at, more, time, t1, t2, cam, n })
+		end
+		for _, o in ipairs(shots) do
+			if FILTRO == nil or string.find(FILTRO, o[1].Id, 1, true) then
+				local a, at, cam = o[1], o[2], o[7]
+				local name = string.format("%s%02d%s", tag, o[8] + 1, a.Slot)
+				fire:FireClient(p, p, id, a.Id, at, AHEAD, o[3], o[4])
+				local first = math.max(1, math.round(o[5] * 60))
+				SIM.frames(first)
+				export(name .. "a", cam[1], cam[2], cam[3])
+				if a.Shape == "Strikes" then
+					SIM.frames(math.max(1, math.round(a.CastTime * 6)))
+					for k = 1, 6 do
+						fire:FireClient(p, p, id, a.Id, at + V(math.cos(k * 2.3) * a.Size * 0.55, 0, math.sin(k * 2.3) * a.Size * 0.55), AHEAD, "golpe")
+						SIM.frames(5)
+					end
+					SIM.frames(6)
+				elseif a.Shape == "Orb" then
+					SIM.frames(math.max(1, math.round(a.CastTime * 60) - first))
+					fire:FireClient(p, p, id, a.Id, ORIGIN, AHEAD, "tiro", 60)
+					SIM.frames(math.round(60 / a.Speed * 60 + 9))
+				elseif a.Shape == "Shield" or a.Shape == "Counter" then
+					fire:FireClient(p, p, id, a.Id, ORIGIN, AHEAD, "quebra", a.Size)
+					SIM.frames(12)
+				else
+					SIM.frames(math.max(1, math.round(o[6] * 60) - first))
+				end
+				export(name .. "b", if a.Shape == "Shield" or a.Shape == "Counter" then side[1] elseif a.Shape == "Orb" then far[1] else cam[1], if a.Shape == "Orb" then far[2] else cam[2], cam[3])
+				SIM.frames(420)
+			end
+		end
+		if FILTRO == nil or FILTRO == "M1" then
+			for step, move in ipairs(GameConfig.Chain) do
+				fire:FireClient(p, p, "", "Hit", V(0, 3, -6), step, true)
+				SIM.frames(if move.Radius > 0 then 34 elseif move.Hits > 1 then 20 else 10)
+				export(tag .. "20m" .. step, V(-9, 6, 8), V(0, 3.4, -3), 60)
+				SIM.frames(260)
 			end
 		end
 	end

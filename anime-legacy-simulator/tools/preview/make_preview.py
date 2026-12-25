@@ -76,7 +76,7 @@ def export(luau, part=None):
     if part:
         code = open(scene, encoding="utf-8").read()
         scene = os.path.join(DATA, "_parte_%s.luau" % part)
-        open(scene, "w", encoding="utf-8").write("PART, GUERRA = '%s', '%s'\n" % tuple((part + "-").split("-")[:2]) + code)
+        open(scene, "w", encoding="utf-8").write("PART, GUERRA, FILTRO = '%s', '%s', '%s'\nFILTRO = if FILTRO == '' then nil else FILTRO\n" % tuple((part + "--").split("-")[:3]) + code)
     proc = subprocess.run([sys.executable, os.path.join(HERE, "..", "run_sim.py"), luau, scene],
                           capture_output=True, text=True)
     scenes = 0

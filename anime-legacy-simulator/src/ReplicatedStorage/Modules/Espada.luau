@@ -189,38 +189,42 @@ local FINAL: { any } = {
 	{ 1.55, P(52, 24, V(-44, 8, 0), V(32, 0, 0), V(42, 10, 0), 12, V(40, 26, 0), 24, { rw = V(38, 0, 0), ahead = 0.7 }) },
 }
 
-local ready = false
-local function seatAll()
-	ready = true
-	for _, list in ipairs(CUTS) do
+-- jeito de lutar: Cuts = golpes 1, 2, 3 e 5; Flurry = rajada; Final = o sexto (tempos até 1 = antes do impacto, depois em segundos)
+export type Luta = { Guard: BanditPose.Pose, Cuts: { { any } }, Flurry: { BanditPose.Pose }, Final: { any } }
+local OWN: Luta = { Guard = GUARD, Cuts = CUTS, Flurry = FLURRY :: any, Final = FINAL }
+local seated: { [any]: boolean } = {}
+local function seatAll(l: Luta)
+	seated[l] = true
+	for _, list in ipairs(l.Cuts) do
 		for _, key in ipairs(list) do
 			PoseChao.seat(key[2])
 		end
 	end
-	for _, pose in ipairs(FLURRY) do
-		PoseChao.seat(pose :: any)
+	for _, pose in ipairs(l.Flurry) do
+		PoseChao.seat(pose)
 	end
-	PoseChao.seat(FINAL[1][2])
-	PoseChao.seat(FINAL[3][2])
-	PoseChao.seat(FINAL[4][2])
-	PoseChao.seat(GUARD)
+	for _, i in ipairs({ 1, 3, 4 }) do -- o segundo é no ar
+		PoseChao.seat(l.Final[i][2])
+	end
+	PoseChao.seat(l.Guard)
 end
 
 Espada.CutTime = 0.42
--- pose do golpe `step` da sequência no segundo t (mesma conta do HeroPose.golpe, com a espada)
-function Espada.golpe(move: GameConfig.Blow, step: number): (t: number) -> BanditPose.Pose
-	if not ready then
-		seatAll()
+-- pose do golpe `step` da sequência no segundo t (mesma conta do HeroPose.golpe); sem `style`, a luta de espada
+function Espada.golpe(move: GameConfig.Blow, step: number, style: Luta?): (t: number) -> BanditPose.Pose
+	local l = style or OWN
+	if not seated[l] then
+		seatAll(l)
 	end
 	local pose: BanditPose.Pose = {}
 	if move.Hits > 1 then
 		return function(t: number): BanditPose.Pose
 			local n = math.floor(t / move.Interval)
-			return FLURRY[n % #FLURRY + 1]
+			return l.Flurry[n % #l.Flurry + 1]
 		end
 	end
 	local final = move.Radius > 0
-	local list = if final then FINAL else CUTS[if step >= 5 then 4 else math.clamp(step, 1, 3)]
+	local list = if final then l.Final else l.Cuts[if step >= 5 then 4 else math.clamp(step, 1, 3)]
 	local keys = {}
 	for i, key in ipairs(list) do
 		local at = key[1] :: number
@@ -228,7 +232,7 @@ function Espada.golpe(move: GameConfig.Blow, step: number): (t: number) -> Bandi
 	end
 	local stop = keys[#keys].At - 0.0001
 	return function(t: number): BanditPose.Pose
-		LegiaoPoses.sample(keys, math.min(t, stop), GUARD, 0.2, pose)
+		LegiaoPoses.sample(keys, math.min(t, stop), l.Guard, 0.2, pose)
 		return pose
 	end
 end

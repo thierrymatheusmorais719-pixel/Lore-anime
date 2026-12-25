@@ -9,6 +9,7 @@ local ServerScriptService = game:GetService("ServerScriptService")
 local Modules = ReplicatedStorage:WaitForChild("Modules")
 local Config = require(Modules:WaitForChild("JornadaConfig"))
 local Core = ServerScriptService:WaitForChild("Core")
+local GameConfig = require(Modules:WaitForChild("GameConfig"))
 local DataManager = require(Core:WaitForChild("DataManager"))
 local RemoteGuard = require(Core:WaitForChild("RemoteGuard"))
 
@@ -33,7 +34,7 @@ local function total(player: Player, key: string): number
 	elseif key == "Rebirths" then
 		return d.Rebirths
 	elseif key == "Powers" then
-		return count(d.OwnedPowers)
+		return count(d.OwnedPowers) - count(GameConfig.freePowers()) + 1 -- os lutadores livres não contam como conquista
 	elseif key == "Islands" then
 		return #d.UnlockedIslands
 	end

@@ -34,6 +34,8 @@ export type Power = {
 	UltimateWidth: number, -- largura do raio (studs)
 	-- só para poderes especiais (opcionais)
 	Weapon: string?, -- arma na mão ("Espada"): muda a luta e os efeitos (módulo Espada)
+	Free: boolean?, -- lutador livre: todo jogador já tem (não entra no sorteio; Chance = 0)
+	Style: { string }?, -- jeito de lutar e uma frase, para a tela de escolha
 	InfinityRadius: number?, -- Véu Infinito: nada chega mais perto que isso (studs)
 	Pull: { Ahead: number, Time: number }?, -- a Skill puxa os inimigos para um ponto à frente
 	Projectile: { Charge: number, Speed: number, Hold: boolean? }?, -- o Golpe Final carrega e depois viaja; Hold = quem usa fica parado na carga
@@ -1119,6 +1121,17 @@ function GameConfig.getPower(id: string): Power?
 	return powersById[id]
 end
 
+-- os poderes que todo jogador já tem
+function GameConfig.freePowers(): { [string]: boolean }
+	local list = { [GameConfig.DefaultPowerId] = true }
+	for _, p in ipairs(GameConfig.Powers) do
+		if p.Free then
+			list[p.Id] = true
+		end
+	end
+	return list
+end
+
 function GameConfig.getEnemy(id: string): Enemy?
 	return enemiesById[id]
 end
@@ -1151,7 +1164,7 @@ function GameConfig.validate(): { string }
 	end
 	for _, p in ipairs(GameConfig.Powers) do
 		total += p.Chance
-		if p.Chance <= 0 then
+		if p.Chance <= 0 and not p.Free then
 			table.insert(problems, "Poder " .. p.Id .. " com chance <= 0")
 		end
 		if not GameConfig.Rarities[p.Rarity] then

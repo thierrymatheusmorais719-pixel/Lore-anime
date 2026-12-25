@@ -7,6 +7,7 @@
 -- E gelo (malha "Glaciar"): Cristal1..3 cachos em pé (altura 1, base na origem) · Lanca comprida (ponta no LookVector) · Placa cacos no chão
 -- E a casca dos domínios (malha "Cupula": Caco1..32 que se encaixam numa meia esfera, e Trinca nas emendas) e o altar (malha "Santuario").
 -- E a nuvem de explosão em estilo de desenho (malha "Nuvem"): Nuvem1..3 é o corpo e Miolo1..3 as manchas claras por cima dele.
+-- E as peças dos lutadores (malha "Lutas"): folha, pétala, pena, espada, punho, lanterna... comprimento 2, com a ponta no LookVector.
 -- Enquanto a malha não chega (ou se o Roblox não liberar), ready() é false, new() devolve nil e o poder usa só as partículas e fitas dele.
 
 local Vfx = require(script.Parent:WaitForChild("Vfx"))
@@ -29,7 +30,8 @@ export type Shape = { move: (cf: CFrame, size: Vector3) -> (), part: BasePart }
 
 local ICE = { "Cristal1", "Cristal2", "Cristal3", "Lanca", "Placa" }
 
-local EXTRA: { [string]: { string } } = { Santuario = { "Altar", "Fogo", "Pano", "Ceu", "Crescente", "Fio", "Tufo", "Espiga" }, Cupula = { "Trinca" }, Nuvem = { "Nuvem1", "Nuvem2", "Nuvem3", "Miolo1", "Miolo2", "Miolo3" } }
+local EXTRA: { [string]: { string } } = { Santuario = { "Altar", "Fogo", "Pano", "Ceu", "Crescente", "Fio", "Tufo", "Espiga" }, Cupula = { "Trinca" }, Nuvem = { "Nuvem1", "Nuvem2", "Nuvem3", "Miolo1", "Miolo2", "Miolo3" },
+	Lutas = { "Folha", "Petala", "Pena", "Lamina", "Punho", "Braco", "Lanterna", "Estrela", "Respingo1", "Respingo2", "Gota", "Carpa", "Bobina" } }
 for i = 1, 32 do
 	table.insert(EXTRA.Cupula, "Caco" .. i)
 end
@@ -79,6 +81,15 @@ end
 -- esta forma já chegou? (as do domínio são as últimas da fila)
 function VfxMalha.has(name: string): boolean
 	return whole and pieces[name] ~= nil
+end
+
+-- cópia da peça original de uma forma, para prender no corpo (roupa dos lutadores); nil se ainda não chegou
+function VfxMalha.copy(name: string): (BasePart?, Vector3, Vector3)
+	local piece = pieces[name]
+	if not whole or not piece then
+		return nil, Vector3.one, Vector3.zero
+	end
+	return piece.part:Clone(), piece.size, piece.center
 end
 
 -- uma forma parada, que o poder move a cada quadro com move(lugar, raio em cada eixo)

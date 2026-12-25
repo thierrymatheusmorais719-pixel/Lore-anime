@@ -1165,8 +1165,14 @@ end
 --------------------------------------------------------------------------------
 -- ENTRADA
 --------------------------------------------------------------------------------
+-- desenho próprio de cada golpe dos lutadores, por Id da habilidade (registrado pelo módulo Lutas)
+VfxElementos.Arts = {} :: { [string]: { draw: ((s: any, el: any) -> ())?, element: any } }
 function VfxElementos.play(s: Scene)
 	local form, el = FORM[s.ability.Shape], ELEMENT[s.element] or ELEMENT.Energia
+	local art = VfxElementos.Arts[s.ability.Id]
+	if art then
+		form, el = art.draw or form, art.element or el
+	end
 	if form and (s.mine or kit.visible(s.pos)) then
 		task.spawn(form, s, el)
 	end
