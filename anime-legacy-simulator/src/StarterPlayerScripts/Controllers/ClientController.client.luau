@@ -1070,7 +1070,7 @@ do
 			if ability.Slot == "V" then
 				cutIn(ability.Name, power.Name, power.AuraColor)
 				playSound("Ultimate", 0.9)
-				if power.Free and not ability.Fera then -- a fera da tempestade tem a câmera dela
+				if power.Free and not ability.Fera and not ability.Cena then -- estes dois têm a própria câmera
 					Peso.Cine.final(pos, dir, cast)
 				end
 			else

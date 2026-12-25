@@ -179,6 +179,18 @@ function shapes.Blink(c)
 	return true
 end
 
+-- prende quem está na área por `time` segundos
+local function seize(c: Cast, foes: { Foe }, time: number)
+	for _, foe in ipairs(foes) do
+		if foe.rival then
+			StatusEffect.strike(c.player, foe.rival, "Atordoado")
+		else
+			foe.heldUntil = math.max(foe.heldUntil, os.clock() + time)
+			foe.humanoid:MoveTo(foe.root.Position)
+		end
+	end
+end
+
 -- EXPANSÃO DE DOMÍNIO: abre em volta de quem usa. Quem está dentro fica preso e leva um pulso a cada Interval. Cai antes da hora se o dono
 -- morrer, sair de dentro ou trocar de poder
 local WIDEST = 46 -- a cúpula não passa disto, nem carregada
@@ -205,13 +217,9 @@ local function domain(c: Cast): boolean
 				return
 			end
 			local hits = 0
-			for _, foe in ipairs(Targets.around(c.player, center, radius)) do
-				if foe.rival then
-					StatusEffect.strike(c.player, foe.rival, "Atordoado")
-				else
-					foe.heldUntil = math.max(foe.heldUntil, os.clock() + a.Interval + 0.2)
-					foe.humanoid:MoveTo(foe.root.Position)
-				end
+			local foes = Targets.around(c.player, center, radius)
+			seize(c, foes, a.Interval + 0.2)
+			for _, foe in ipairs(foes) do
 				if strike(c, foe, foe.root.Position) then -- lá dentro não há parede que proteja
 					hits += 1
 				end
@@ -222,10 +230,48 @@ local function domain(c: Cast): boolean
 	return true
 end
 
+-- CENA LONGA: quem estava na área quando começou fica preso até a batida; quem chega depois só leva o dano. Morrer ou trocar de poder cancela
+local function scene(c: Cast): boolean
+	local a = c.ability
+	local cena = a.Cena :: { After: number }
+	local center = c.root.Position + c.dir * a.Range
+	combat.hold(c.player, c.root, c.dir, a.CastTime + cena.After)
+	Guarda.armor(c.player, a.CastTime + cena.After)
+	show(c, center, c.size, a.CastTime)
+	local caught: { [Model]: boolean } = {}
+	for _, foe in ipairs(Targets.around(c.player, center, c.size)) do
+		caught[foe.model] = true
+	end
+	task.spawn(function()
+		local started = os.clock()
+		while alive(c) do
+			local left = a.CastTime - (os.clock() - started)
+			if left <= 0.02 then
+				break
+			end
+			local held = {}
+			for _, foe in ipairs(Targets.around(c.player, center, c.size + 6)) do
+				if caught[foe.model] then
+					table.insert(held, foe)
+				end
+			end
+			seize(c, held, 0.7)
+			task.wait(math.min(0.5, left))
+		end
+		if alive(c) then
+			smash(c, center)
+			strikeAll(c, Targets.around(c.player, center, c.size), center + Vector3.new(0, 6, 0))
+		end
+	end)
+	return true
+end
+
 function shapes.Burst(c)
 	local a = c.ability
 	if a.Dominio then
 		return domain(c)
+	elseif a.Cena then
+		return scene(c)
 	end
 	combat.hold(c.player, c.root, c.dir, a.CastTime + 0.1)
 	local center = c.root.Position + c.dir * a.Range
@@ -249,9 +295,19 @@ end
 
 function shapes.Lane(c)
 	local a = c.ability
-	combat.hold(c.player, c.root, c.dir, a.CastTime)
+	local drop = a.Queda
+	combat.hold(c.player, c.root, c.dir, a.CastTime + (if drop then drop.Wait + 0.5 else 0))
 	local origin = c.root.Position
 	show(c, origin, c.size, a.CastTime)
+	if drop then -- segundo tempo: a pancada de cima para baixo
+		task.delay(a.CastTime + drop.Wait, function()
+			if alive(c) then
+				local spot = origin + c.dir * drop.Range
+				smash(c, spot)
+				strikeAll(c, Targets.around(c.player, spot, drop.Size * c.size / a.Size), spot + Vector3.new(0, 5, 0), drop.Share)
+			end
+		end)
+	end
 	task.delay(a.CastTime, function()
 		local done: { [Model]: boolean } = {}
 		local started, hits, swept = os.clock(), 0, 4

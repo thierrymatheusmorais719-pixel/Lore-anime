@@ -1219,6 +1219,11 @@ O V abre uma cúpula de 5 s (`Dominio` na ficha): quem está dentro fica preso e
 **Corpo de borracha** (`Borracha`, MolaRubra): braço, mão e pé esticam até onde o golpe acerta. O cabelo do Despertar foi separado em mechas, cada uma com
 uma mola (`Borracha.sway`). Só desenho: o alcance e o dano continuam os do servidor.
 
+**Punho em dois tempos e cena do golpe final** (`CenaPunho`, teclas Z e V do MolaRubra no Despertar). Z: soco reto de longe e, 1 s depois, a mão desce de
+cima e abre uma cratera (`Queda` na ficha; recarga 3 → 5 s, dano 7 → 5 no soco e 8 na descida). V: cena de 4,3 s (salto, energia no peito, céu vermelho,
+punho que cresce entre as nuvens, queda e "BOOM!") e 1,5 s de saída (`Cena` na ficha; recarga 25 → 28 s, dano 32 → 34). O servidor prende quem estava na área
+até a batida e cancela tudo se o dono morrer ou trocar de poder. O céu e as nuvens só existem na tela de quem usa. As malhas saem de `tools/fauna/borracha.py`.
+
 **Postura ninja**: parado, guarda, andar, correr, arrancar e frear foram redesenhados em `tools/anim/clipes.py`. O pacote R6 continua guardado;
 `CorridaDoPacote = true` em `AnimationConfig` volta a usar as animações dele.
 

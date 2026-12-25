@@ -480,6 +480,28 @@ local function blades(hits: number, interval: number): Move
 	return { Keys = keys, Legs = true }
 end
 
+-- LUFFY NO DESPERTAR: os momentos são os mesmos do CenaPunho (1 = o soco sai no Z; 1 = a batida no V)
+local PUNHO: { [string]: Move } = {
+	MolaRubraAltaZ = { Shake = 0.6, Legs = true, Back = 0.3, Keys = {
+		{ 0.5, P(28, 26, V(-6, -44, 0), V(2, 38, 0), V(-80, 0, 26), 4, V(74, 0, -8), 36) },
+		{ 1, P(30, 32, V(-20, 40, 0), V(6, -34, 0), V(94, 0, 0), 0, V(-54, 0, -22), 50), true }, { 1.42, P(28, 30, V(-16, 36, 0), V(4, -30, 0), V(92, 0, 0), 2, V(-50, 0, -20), 46) },
+		{ 1.56, D(66, 8, V(-34, 0, 0), V(14, 0, 0), V(40, 0, 16), 40, 0, { up = -0.4 }) },
+		{ 1.8, P(20, 30, V(26, -14, 0), V(-4, 10, 0), V(196, 0, 8), 6, V(60, 0, -46), 20, { up = 8 }) },
+		{ 2, P(48, 22, V(-54, 26, 0), V(24, -14, 0), V(58, 0, 0), 0, V(-46, 0, -40), 30, { up = 8.4 }), true }, { 2.36, P(40, 20, V(-46, 22, 0), V(22, -12, 0), V(56, 0, 0), 2, V(-40, 0, -36), 30, { up = 7 }) },
+		{ 2.62, D(52, 14, V(-24, 0, 0), V(8, 0, 0), V(20, 0, 40), 26, 0, { up = -0.3 }) },
+	} },
+	MolaRubraAltaV = { Shake = 0.5, Legs = true, Back = 0.3, Keys = {
+		{ 0.045, D(74, 14, V(-42, 0, 0), V(18, 0, 0), V(-52, 0, 28), 20, 0, { up = -0.5 }) }, { 0.07, D(2, 4, V(14, 0, 0), V(24, 0, 0), V(172, 0, 8), 4, 0, { up = 3 }), true },
+		{ 0.19, D(12, 16, V(6, 0, 0), V(6, 0, 0), V(150, 0, 26), 16, 0, { up = 26 }) },
+		{ 0.215, D(36, 12, V(-34, 0, 0), V(-8, 0, 0), V(64, 30, 0), 74, 0, { up = 26 }) }, { 0.325, D(40, 10, V(-40, 0, 0), V(-4, 0, 0), V(66, 34, 0), 84, 0, { up = 26 }) },
+		{ 0.36, D(6, 10, V(26, 0, 0), V(26, 0, 0), V(-30, 0, 66), 10, 0, { up = 26.4 }), true }, { 0.44, D(10, 16, V(18, 0, 0), V(20, 0, 0), V(-24, 0, 74), 12, 0, { up = 26 }) },
+		{ 0.5, P(26, 34, V(10, -46, 0), V(2, 40, 0), V(-64, 0, 40), 4, V(86, 0, -10), 14, { up = 26 }) }, { 0.6, P(30, 36, V(16, -48, 0), V(4, 42, 0), V(-120, 0, 40), 4, V(92, 0, -8), 8, { up = 26.2 }) },
+		{ 0.82, P(34, 40, V(22, -46, 0), V(0, 40, 0), V(-168, 0, 26), 2, V(98, 0, -6), 6, { up = 26.6 }) }, { 0.86, P(40, 46, V(32, -54, 0), V(-6, 46, 0), V(-176, 0, 30), 2, V(104, 0, -10), 10, { up = 27.4 }) },
+		{ 0.93, P(30, 34, V(-10, 6, 0), V(6, -4, 0), V(150, 0, 6), 2, V(10, 0, -40), 30, { up = 26 }) }, { 1, P(46, 26, V(-58, 34, 0), V(26, -20, 0), V(62, 0, 0), 0, V(-60, 0, -44), 26, { up = 23 }), true },
+		{ 1.8, P(40, 24, V(-52, 30, 0), V(24, -18, 0), V(60, 0, 0), 0, V(-54, 0, -40), 28, { up = 22 }) }, { 2.12, D(60, 0, V(-40, 0, 0), V(-10, 0, 0), V(70, 0, 20), 70, 0, { up = 15 }) },
+		{ 2.4, D(70, 16, V(-34, 0, 0), V(18, 0, 0), V(16, 0, 50), 22, 0, { up = -0.5 }) },
+	} },
+}
 local BUILT: { [string]: (Info) -> Move } = {
 	BalaFogo = function(i) return throws("BalaFogo", i.Hits or 3, i.Interval or 0.14) end,
 	DancaLaminas = function(i) return blades(i.Hits or 8, i.Interval or 0.11) end,
@@ -532,7 +554,7 @@ function PosePoderes.get(powerId: string, id: string, cast: number, info: Info?)
 			end, hit + 0.7, true
 		end
 	end
-	local move = if id=="Awaken" and powerId=="MolaRubra" then GEAR_RISE elseif id == "Awaken" then AWAKEN elseif BUILT[id] then BUILT[id](data) else MOVES[powerId] and MOVES[powerId][id]
+	local move = if id=="Awaken" and powerId=="MolaRubra" then GEAR_RISE elseif id == "Awaken" then AWAKEN elseif PUNHO[id] then PUNHO[id] elseif BUILT[id] then BUILT[id](data) else MOVES[powerId] and MOVES[powerId][id]
 	if type(move) == "function" then -- golpes em sequência dos lutadores
 		move = (move :: any)(data)
 	end

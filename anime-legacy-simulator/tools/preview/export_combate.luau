@@ -21,7 +21,7 @@ me.Parent = workspace
 me:PivotTo(CFrame.new(0, 3, 0))
 p.Character = me
 local fxFolder = Instance.new("Folder")
-local REAL = PART == "aura" or PART == "sinal" or PART == "onda" or PART == "guerra" or PART == "elem" or PART == "quadro" or PART == "regente" or PART == "luta" or PART == "segurar" or PART == "pacote" or PART == "golpes" or PART == "gear5" or PART == "fogo" -- roda o ClientController de verdade
+local REAL = PART == "aura" or PART == "sinal" or PART == "onda" or PART == "guerra" or PART == "elem" or PART == "quadro" or PART == "regente" or PART == "luta" or PART == "segurar" or PART == "pacote" or PART == "golpes" or PART == "gear5" or PART == "punho" or PART == "fogo" -- roda o ClientController de verdade
 fxFolder.Name = if REAL then "Antiga" else "LocalFx" -- no sinal, quem cria a pasta é o ClientController
 fxFolder.Parent = workspace
 require(RS.Modules.Vfx).start(fxFolder)
@@ -77,7 +77,7 @@ local function export(name, eye, look, fov)
 				local _, solved = __MOCK_SOLVE(me)
 				d.CFrame = (solved[weld.Part0] or weld.Part0.CFrame) * weld.C0 * weld.C1:Inverse()
 			end
-			table.insert(list, part(if own then own elseif string.sub(d.Name, 1, 7) == "Energia" then "Sea:Energia/" .. string.sub(d.Name, 8) elseif string.sub(d.Name, 1, 7) == "Glaciar" then "Sea:Glaciar/" .. string.sub(d.Name, 8) elseif string.sub(d.Name, 1, 5) == "Lutas" and not SOLID[string.sub(d.Name, 6)] then "Sea:Lutas/" .. string.sub(d.Name, 6) elseif string.sub(d.Name, 1, 4) == "Fera" then "Sea:Fera/" .. string.sub(d.Name, 5) elseif string.sub(d.Name, 1, 5) == "Nuvem" then "Sea:Nuvem/" .. string.sub(d.Name, 6) elseif string.sub(d.Name, 1, 6) == "Cupula" then "Sea:Cupula/" .. string.sub(d.Name, 7) elseif string.sub(d.Name, 1, 9) == "Santuario" then "Sea:Santuario/" .. string.sub(d.Name, 10) elseif string.sub(d.Name, 1, 6) == "Rochas" then "Sea:Rochas/" .. string.sub(d.Name, 7) elseif string.sub(d.Name, 1, 3) == "Lua" then "Sea:Lua/" .. string.sub(d.Name, 4) elseif string.sub(d.Name, 1, 7) == "Meteoro" then "Sea:Meteoro/" .. string.sub(d.Name, 8) elseif string.sub(d.Name, 1, 6) == "Zenite" and (d.Name == "ZeniteRock" or d.Name == "ZeniteGlow") then "Sea:Meteoro/" .. string.sub(d.Name, 7) elseif string.sub(d.Name, 1, 8) == "Explosao" then "Sea:Explosao/" .. string.sub(d.Name, 9) elseif giant then "Sea:Colosso/" .. (if string.find(d.Name, "Sword") then "Sword" else d.Name) else d.Shape and d.Shape.Name or "Block", d.Size, d.CFrame, d.Color, d.Material.Name, d.Transparency or 0))
+			table.insert(list, part(if own then own elseif string.sub(d.Name, 1, 7) == "Energia" then "Sea:Energia/" .. string.sub(d.Name, 8) elseif string.sub(d.Name, 1, 7) == "Glaciar" then "Sea:Glaciar/" .. string.sub(d.Name, 8) elseif string.sub(d.Name, 1, 5) == "Lutas" and not SOLID[string.sub(d.Name, 6)] then "Sea:Lutas/" .. string.sub(d.Name, 6) elseif string.sub(d.Name, 1, 4) == "Fera" then "Sea:Fera/" .. string.sub(d.Name, 5) elseif string.sub(d.Name, 1, 8) == "Borracha" then "Sea:Borracha/" .. string.sub(d.Name, 9) elseif string.sub(d.Name, 1, 5) == "Nuvem" then "Sea:Nuvem/" .. string.sub(d.Name, 6) elseif string.sub(d.Name, 1, 6) == "Cupula" then "Sea:Cupula/" .. string.sub(d.Name, 7) elseif string.sub(d.Name, 1, 9) == "Santuario" then "Sea:Santuario/" .. string.sub(d.Name, 10) elseif string.sub(d.Name, 1, 6) == "Rochas" then "Sea:Rochas/" .. string.sub(d.Name, 7) elseif string.sub(d.Name, 1, 3) == "Lua" then "Sea:Lua/" .. string.sub(d.Name, 4) elseif string.sub(d.Name, 1, 7) == "Meteoro" then "Sea:Meteoro/" .. string.sub(d.Name, 8) elseif string.sub(d.Name, 1, 6) == "Zenite" and (d.Name == "ZeniteRock" or d.Name == "ZeniteGlow") then "Sea:Meteoro/" .. string.sub(d.Name, 7) elseif string.sub(d.Name, 1, 8) == "Explosao" then "Sea:Explosao/" .. string.sub(d.Name, 9) elseif giant then "Sea:Colosso/" .. (if string.find(d.Name, "Sword") then "Sword" else d.Name) else d.Shape and d.Shape.Name or "Block", d.Size, d.CFrame, d.Color, d.Material.Name, d.Transparency or 0))
 		end
 	end
 	local waves = workspace:FindFirstChild("OndasGear5")
@@ -117,8 +117,8 @@ local function export(name, eye, look, fov)
 		local cf = camera.CFrame
 		eye, look, fov = cf.Position, cf.Position + cf.LookVector * 20, camera.FieldOfView
 	end
-	local g = game:GetService("Lighting"):FindFirstChild("VazioRoxoLuz") or camera:FindFirstChild("ZeniteTons") or camera:FindFirstChild("RegenteTons") or camera:FindFirstChild("LuaVermelhaTons")
-	local grade = if g and g.TintColor then string.format('"grade":[%d,%d,%d,%.3f,%.3f],', g.TintColor.R * 255, g.TintColor.G * 255, g.TintColor.B * 255, g.Brightness, g.Contrast) else ""
+	local g = game:GetService("Lighting"):FindFirstChild("VazioRoxoLuz") or game:GetService("Lighting"):FindFirstChild("PunhoLuz") or camera:FindFirstChild("ZeniteTons") or camera:FindFirstChild("RegenteTons") or camera:FindFirstChild("LuaVermelhaTons")
+	local grade = if g and g.TintColor then string.format('"grade":[%d,%d,%d,%.3f,%.3f],', g.TintColor.R * 255, g.TintColor.G * 255, g.TintColor.B * 255, g.Brightness or 0, g.Contrast or 0) else ""
 	local gui = p.PlayerGui:FindFirstChild("ImpactFrames")
 	local panel = gui and gui.Enabled and gui:FindFirstChild("ImpactPanel")
 	if panel then -- quadro de impacto: só o fundo, os riscos e as silhuetas
@@ -130,8 +130,15 @@ local function export(name, eye, look, fov)
 		grade ..= string.format('"ink":{"back":[%d,%d,%d],"ink":[%d,%d,%d],"size":[%.1f,%.1f],"lines":[%s]},', tone.R * 255, tone.G * 255, tone.B * 255, c.R * 255, c.G * 255, c.B * 255, gui.CanvasSize.X, gui.CanvasSize.Y, table.concat(lines, ","))
 	end
 	grade ..= if RUBBER_MESH then RUBBER_MESH() else ""
-	print(string.format('SCENE %s {%s"cam":{"p":%s,"l":%s,"f":%.1f},"player":{"p":[0,3,0],"aura":[255,255,255],"awake":false,"hide":true},"parts":[%s],"boards":[],"fx":[],"vfx":[%s],"moods":[{"haze":[196,206,236],"decay":[110,120,170],"shade":[120,126,160],"tint":[245,244,255],"clock":15.4,' .. SIM.cloudJson("Vila") .. '}]}',
-		name, grade, j({ eye.X, eye.Y, eye.Z }, "%.2f"), j({ look.X, look.Y, look.Z }, "%.2f"), fov, table.concat(list, ","), table.concat(SIM.exportFx({ fxFolder, me, workspace:FindFirstChild("Quadros") or fxFolder }), ",")))
+	local boards = {}
+	for _, d in ipairs(fxFolder:GetDescendants()) do -- a palavra de gibi do golpe final
+		if d:IsA("BillboardGui") and d.Name == "Onomatopeia" then
+			local at, all = d.Parent.Position, d:FindFirstChildOfClass("Frame")
+			table.insert(boards, string.format('{"k":"gibi","p":[%.2f,%.2f,%.2f],"w":%.2f,"r":%.1f,"tx":"%s"}', at.X, at.Y, at.Z, d.Size.X.Scale * all.Size.X.Scale, all.Rotation, all:FindFirstChildOfClass("TextLabel").Text))
+		end
+	end
+	print(string.format('SCENE %s {%s"cam":{"p":%s,"l":%s,"f":%.1f},"player":{"p":[0,3,0],"aura":[255,255,255],"awake":false,"hide":true},"parts":[%s],"boards":[%s],"fx":[],"vfx":[%s],"moods":[{"haze":[196,206,236],"decay":[110,120,170],"shade":[120,126,160],"tint":[245,244,255],"clock":15.4,' .. SIM.cloudJson("Vila") .. '}]}',
+		name, grade, j({ eye.X, eye.Y, eye.Z }, "%.2f"), j({ look.X, look.Y, look.Z }, "%.2f"), fov, table.concat(list, ","), table.concat(boards, ","), table.concat(SIM.exportFx({ fxFolder, me, workspace:FindFirstChild("Quadros") or fxFolder }), ",")))
 end
 
 -- FOLHA DE POSES (PART = "poses-<poder>" ou "poses-Queda"): um boneco por momento, lado a lado; cada linha é um golpe
@@ -435,7 +442,7 @@ if REAL then -- expansão de domínio com o ClientController real: sinal de mão
 			end
 		end
 	end
-	if PART == "gear5" then -- a cena do Gear 5 e o chão de borracha (GUERRA = "pecas": sem malha editável)
+	if PART == "gear5" or PART == "punho" then -- a cena do Gear 5 e o chão de borracha (GUERRA = "pecas": sem malha editável)
 		local fire, Asset = RS.Remotes.PowerEffect, game:GetService("AssetService")
 		local create, mesh = Asset.CreateEditableMesh, nil
 		ground.Shape, ground.Transparency, ground.LocalTransparencyModifier, ground.Anchored = Enum.PartType.Block, 0, 0, true
@@ -501,6 +508,30 @@ if REAL then -- expansão de domínio com o ClientController real: sinal de mão
 			for i, q in ipairs(mesh.at) do local w = part.CFrame:PointToWorldSpace(q) table.insert(v, string.format("%.2f,%.3f,%.2f", w.X, w.Y, w.Z)) end
 			for _, t in ipairs(mesh.tris3) do table.insert(f, string.format("%d,%d,%d", t[1] - 1, t[2] - 1, t[3] - 1)) end
 			return OUT .. string.format('"rubber":{"v":[%s],"i":[%s]},', table.concat(v, ","), table.concat(f, ","))
+		end
+		if PART == "punho" then -- Luffy no Despertar: o soco com pancada (Z) e a cena do golpe final (V), com a câmera da própria cena
+			local PowerConfig = require(RS.Modules.PowerConfig)
+			local fire = RS.Remotes.PowerEffect
+			me:FindFirstChildOfClass("Humanoid").Health = 100
+			p:SetAttribute("EquippedPower", "MolaRubra")
+			for _, d in ipairs(me:GetChildren()) do if d:IsA("BasePart") then d.Color = rgb(234, 188, 152) end end
+			p:SetAttribute("Awakened", true)
+			p:SetAttribute("AwakenUntil", workspace:GetServerTimeNow() + 150)
+			SIM.frames(900) -- o chão de borracha da cena do Despertar assenta
+			for _, o in ipairs({ { "Z", "MolaRubraAltaZ", { 0.2, 0.4, 0.5, 0.75, 1, 1.16, 1.28, 1.36, 1.43, 1.6, 1.9 } }, { "V", "MolaRubraAltaV", { 0.22, 0.6, 1.1, 1.35, 1.6, 1.85, 2.2, 2.55, 2.8, 3.2, 3.6, 3.9, 4.15, 4.34, 4.5, 4.8, 5.2, 5.6 } } }) do
+				if GUERRA == "" or GUERRA == o[1] then
+					local a = PowerConfig.ability("MolaRubra", o[2])
+					fire:FireClient(p, p, "MolaRubra", a.Id, if o[1] == "V" then ORIGIN + AHEAD * a.Range else ORIGIN, AHEAD, a.Size, a.CastTime)
+					local now = 0
+					for i, t in ipairs(o[3]) do
+						SIM.frames(math.round((t - now) * 60)) now = t
+						local name = string.format("luta_punho_%s%02d", o[1], i)
+						if o[1] == "V" then export(name) else export(name, V(-46, 17, 3), V(0, 9, -14), 62) end
+					end
+					SIM.frames(600)
+				end
+			end
+			return
 		end
 		local tag = "luta_gear5" .. (if GUERRA == "pecas" then "p" else "") .. "_"
 		local root = me.HumanoidRootPart

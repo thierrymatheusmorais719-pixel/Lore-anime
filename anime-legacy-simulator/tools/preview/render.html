@@ -6,13 +6,13 @@
 <link rel="stylesheet" href="data/fonts/local.css">
 <style>
   html, body { margin: 0; overflow: hidden; background: #000; }
-  #boards { position: absolute; inset: 0; pointer-events: none; font-family: 'Fredoka One', sans-serif; }
+  #boards { position: absolute; inset: 0; z-index: 5; pointer-events: none; font-family: 'Fredoka One', sans-serif; }
   .bb { position: absolute; transform: translate(-50%, -50%); text-align: center; color: #fff; white-space: nowrap; }
   .out { -webkit-text-stroke: 3px #120c1e; paint-order: stroke fill; }
   .hp .bar { margin: 2px auto 0; height: 12px; border-radius: 6px; background: #1e141e; border: 2px solid #120c1e; position: relative; overflow: hidden; }
   .hp .fill { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 5px; }
   .hp .num { position: absolute; inset: 0; font: 700 9px Montserrat, sans-serif; line-height: 12px; color: #fff; }
-  #tag { position: absolute; left: 14px; bottom: 10px; font: 700 13px Montserrat, sans-serif; color: rgba(255,255,255,.75); text-shadow: 0 1px 2px #000; }
+  #tag { position: absolute; z-index: 6; left: 14px; bottom: 10px; font: 700 13px Montserrat, sans-serif; color: rgba(255,255,255,.75); text-shadow: 0 1px 2px #000; }
 </style>
 </head>
 <body>
@@ -173,7 +173,7 @@ for (const list of groups.values()) {
   const p0 = list[0];
   if (/^(Mesh|Sea):/.test(p0.s) && !GEO[p0.s].sized) { const g = GEO[p0.s], a = g.attributes.normal; g.sized = true; // o three.js divide a normal pela escala; aqui ela já vem pronta
     for (let i = 0; i < a.count; i++) a.setXYZ(i, a.getX(i) * p0.z[0], a.getY(i) * p0.z[1], a.getZ(i) * p0.z[2]); }
-  const mesh = new THREE.InstancedMesh(p0.s === 'Head' ? headShape : GEO[p0.s] || GEO.Block, /^Sea:(Energia|Fera|Cupula|Santuario|Nuvem|Lutas)/.test(p0.s) ? new (p0.m === 'Neon' ? THREE.MeshBasicMaterial : THREE.MeshStandardMaterial)({ vertexColors: true, color: new THREE.Color().setScalar(p0.m !== 'Neon' || /Cosmo|Ceu|Fogo|Nuvem/.test(p0.s) ? 1 : 1.5), transparent: p0.t > .02, opacity: 1 - p0.t, depthWrite: p0.t < .5 }) : p0.s.startsWith('Sea:') && !p0.s.startsWith('Sea:Rochas') ? p0.t > 0 || p0.m === 'Neon' ? spectral(p0) : new THREE.MeshStandardMaterial({ vertexColors: true, roughness: /Sea:(Folhagem|Mata|Relva)/.test(p0.s) ? .95 : .62, side: /Sea:Folhagem/.test(p0.s) ? THREE.DoubleSide : THREE.FrontSide }) : material(p0), list.length);
+  const mesh = new THREE.InstancedMesh(p0.s === 'Head' ? headShape : GEO[p0.s] || GEO.Block, /^Sea:(Energia|Fera|Borracha|Cupula|Santuario|Nuvem|Lutas)/.test(p0.s) ? new (p0.m === 'Neon' ? THREE.MeshBasicMaterial : THREE.MeshStandardMaterial)({ vertexColors: true, color: new THREE.Color().setScalar(p0.m !== 'Neon' || /Cosmo|Ceu|Fogo|Nuvem/.test(p0.s) ? 1 : 1.5), transparent: p0.t > .02, opacity: 1 - p0.t, depthWrite: p0.t < .5 }) : p0.s.startsWith('Sea:') && !p0.s.startsWith('Sea:Rochas') ? p0.t > 0 || p0.m === 'Neon' ? spectral(p0) : new THREE.MeshStandardMaterial({ vertexColors: true, roughness: /Sea:(Folhagem|Mata|Relva)/.test(p0.s) ? .95 : .62, side: /Sea:Folhagem/.test(p0.s) ? THREE.DoubleSide : THREE.FrontSide }) : material(p0), list.length);
   list.forEach((p, i) => {
     let s = p.z;
     if (p.s === 'Ball') { const m = Math.min(...s); s = [m, m, m]; }
@@ -325,6 +325,12 @@ for (const { b, d } of sorted) {
   if (b.k === 'text' && d > 200) continue;
   const el = document.createElement('div'); el.className = 'bb';
   el.style.left = ((v.x + 1) / 2 * W) + 'px'; el.style.top = ((1 - v.y) / 2 * H) + 'px';
+  if (b.k === 'gibi') { // estrela de gibi do CenaPunho: tamanho em studs
+    const px = b.w * H / (2 * d * Math.tan(camera.fov * Math.PI / 360)), h = px * .72;
+    const sq = ['rgb(120,10,16)', 'rgb(255,52,44)', 'rgb(255,206,84)'].map((c, l) => [0, 1, 2, 3].map(i => { const k = h * (.74 - (l + 1) * .07 - (i % 2) * .08); return `<i style="position:absolute;left:${(px - k) / 2}px;top:${(h - k) / 2}px;width:${k}px;height:${k}px;background:${c};transform:rotate(${i * 22.5}deg)"></i>`; }).join('')).join('');
+    el.innerHTML = `<div style="position:relative;width:${px}px;height:${h}px;transform:rotate(${b.r}deg)">${sq}<b style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font:${h * .36}px Bangers,Impact,sans-serif;color:#fff;-webkit-text-stroke:${h * .04}px rgb(60,6,12);paint-order:stroke fill">${b.tx}</b></div>`;
+    boards.appendChild(el); continue;
+  }
   if (b.k === 'hp') {
     const [fillCol, txt] = b.x.split('|'); const fc = JSON.parse(fillCol);
     el.classList.add('hp'); el.style.width = (b.w * .8) + 'px';

@@ -133,6 +133,54 @@ do
 	check(#heard(a.Id, "fim") == 1 and hurt() == n, "sair de dentro derruba o domínio", #heard(a.Id, "fim") .. " / " .. n .. " -> " .. hurt())
 end
 
+print("== PUNHO EM DOIS TEMPOS (Z) E CENA DO GOLPE FINAL (V)")
+do
+	local a = use("MolaRubra", "MolaRubraAltaZ", 24)
+	press(a.Id)
+	SIM.run(a.CastTime + 0.35)
+	local n1, first = hurt()
+	check(n1 == 1 and first > 0, "o soco reto acerta uma vez", n1 .. " / " .. first)
+	SIM.run(a.Queda.Wait - 0.6)
+	check(hurt() == 1, "enquanto o braço passa por cima da cabeça ninguém leva dano", hurt())
+	SIM.run(1)
+	local n2, both, big = hurt()
+	check(n2 == 2 and big > first, "depois a mão desce e bate mais forte", n2 .. " / " .. first .. " -> " .. big)
+	SIM.run(2)
+	check(hurt() == 2, "e acaba aí")
+end
+do
+	local a = use("MolaRubra", "MolaRubraAltaV", 24)
+	local br, r = boss.HumanoidRootPart, p.Character.HumanoidRootPart
+	press(a.Id)
+	SIM.run(0.4)
+	local at, mine = br.Position, r.Position
+	SIM.run(a.CastTime - 0.8)
+	check(hurt() == 0, "durante a cena ninguém leva dano", hurt())
+	check(((br.Position - at) * V(1, 0, 1)).Magnitude < 2, "quem está na área fica preso até a batida", (br.Position - at).Magnitude)
+	check((r.Position - mine).Magnitude < 2, "o dono fica no lugar", (r.Position - mine).Magnitude)
+	SIM.run(1)
+	local n, sum = hurt()
+	check(n == 1 and sum > 0, "o dano sai uma vez só, na batida", n .. " / " .. sum)
+	SIM.run(3)
+	check(hurt() == 1, "nada bate depois", hurt())
+	near(24)
+	SIM.clearMessages(p)
+	p:SetAttribute("Stamina", 100)
+	press(a.Id)
+	SIM.run(a.CastTime + 1)
+	check(hurt() == 0, "a recarga impede repetir em seguida", hurt())
+end
+do
+	local a = use("MolaRubra", "MolaRubraAltaV", 24)
+	press(a.Id)
+	SIM.run(2)
+	human.Health = 0
+	SIM.run(a.CastTime + 1)
+	check(hurt() == 0, "quem morre no meio da cena não acerta ninguém", hurt())
+	SIM.run(8)
+	human = p.Character:FindFirstChildOfClass("Humanoid")
+end
+
 print("== CORPO DE BORRACHA E CABELO")
 SIM.setupClient(p, 1600, 900)
 for _, s in ipairs(GAME.client) do
@@ -194,6 +242,28 @@ do
 	check(moving > still * 3 and moving > 0.2, "correndo, o cabelo vai para trás", still .. " -> " .. moving)
 	check(worst < 0.9 and worst == worst, "nem com quadros ruins a mola escapa", worst)
 	check(last < 0.12, "parado, ele assenta", last)
+	-- a cena do golpe final, na tela do dono
+	do
+		local a = PowerConfig.ability("MolaRubra", "MolaRubraAltaV")
+		local cam, light = workspace.CurrentCamera, game:GetService("Lighting")
+		SIM.frames(900)
+		local count, fov, kind = #fx:GetDescendants(), cam.FieldOfView, cam.CameraType
+		local at = body.HumanoidRootPart.Position
+		RS.Remotes.PowerEffect:FireClient(p, p, "MolaRubra", a.Id, at + EAST * a.Range, EAST, a.Size, a.CastTime)
+		local far, tinted, word, peak = 0, false, false, 0
+		for _ = 1, 100 do
+			SIM.frames(4)
+			far = math.max(far, (cam.CFrame.Position - at).Magnitude)
+			tinted = tinted or light:FindFirstChild("PunhoLuz") ~= nil
+			word = word or fx:FindFirstChild("Onomatopeia", true) ~= nil
+			peak = math.max(peak, #fx:GetDescendants() - count)
+		end
+		check(far > 20 and tinted and word, "a câmera, a luz vermelha e o BOOM! aparecem", far .. " / " .. tostring(tinted) .. " / " .. tostring(word))
+		check(peak < 1500, "a cena não passa de 1500 objetos", peak)
+		SIM.frames(1100)
+		check(light:FindFirstChild("PunhoLuz") == nil and fx:FindFirstChild("Onomatopeia", true) == nil and #fx:GetDescendants() <= count, "no fim não sobra nada na tela", #fx:GetDescendants() - count)
+		check(math.abs(cam.FieldOfView - fov) < 2 and cam.CameraType == kind, "a câmera volta para o jogador", cam.FieldOfView .. " / " .. fov .. " / " .. tostring(cam.CameraType))
+	end
 	p:SetAttribute("Awakened", false)
 	SIM.frames(60)
 	check(body:FindFirstChild("Traje") == nil or #body.Traje:GetChildren() == 0, "no fim do Despertar a roupa sai")

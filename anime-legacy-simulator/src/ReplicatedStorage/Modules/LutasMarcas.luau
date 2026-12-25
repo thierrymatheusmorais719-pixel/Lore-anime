@@ -16,6 +16,7 @@ local VfxVazio = require(script.Parent:WaitForChild("VfxVazio"))
 local VfxFera = require(script.Parent:WaitForChild("VfxFera"))
 local VfxArtes = require(script.Parent:WaitForChild("VfxArtes"))
 local Borracha = require(script.Parent:WaitForChild("Borracha"))
+local CenaPunho = require(script.Parent:WaitForChild("CenaPunho"))
 local HandSign = require(script.Parent:WaitForChild("HandSign"))
 local HeroPose = require(script.Parent:WaitForChild("HeroPose"))
 local kit, Formas, V, CF, ANG, rand, TAU = K.kit, K.Formas, K.V, K.CF, K.ANG, K.rand, K.TAU
@@ -855,6 +856,7 @@ local CHAMAS: K.Draw = K.orb({
 
 local SPECIAL: { [string]: K.Draw } = {
 	ParalaxeBaseZ = azul(1), ParalaxeAltaZ = azul(1.35), ParalaxeBaseX = vermelho(1), ParalaxeAltaX = vermelho(1.2), ParalaxeAltaC = ROXO, ArcoVoltaicoAltaX = CHAMAS,
+	MolaRubraAltaZ = CenaPunho.combo, MolaRubraAltaV = CenaPunho.final,
 	ArcoVoltaicoAltaV = tempestade, ParalaxeAltaV = function() end, -- a expansão de domínio é uma cena do ClientController
 	-- o guardião de ossos levanta atrás de quem usa e bate as duas mãos no chão
 	ArcoVoltaicoAltaC = K.burst({
@@ -927,13 +929,10 @@ local function pisao(s: K.Scene) -- a perna sobe até o alto e o pé desce esmag
 		return top:Lerp(ground, k * k)
 	end, out = rise, hold = cast - rise + 0.22, back = 0.16, size = 2.6, bend = 2 })
 end
-local function impacto(s: K.Scene) -- a mão incha no caminho
-	reach(s, { limb = "Right Arm", goal = long(s, s.ability.Range + 7), wait = math.max(0, castOf(s) - 0.08), out = 0.09, hold = 0.14, back = 0.24, size = 4.2, bend = 0.6 })
-end
 
 local EXTRA: { [string]: Extra } = {
 	MolaRubraBaseZ = soco(1.5, 0.1), MolaRubraBaseX = rajada(1.3, 12), MolaRubraBaseC = agarra(1.4), MolaRubraBaseV = pisao,
-	MolaRubraAltaZ = impacto, MolaRubraAltaX = rajada(1.9, 13), MolaRubraAltaC = agarra(1.9), MolaRubraAltaV = soco(7, 0.2),
+	MolaRubraAltaX = rajada(1.9, 13), MolaRubraAltaC = agarra(1.9),
 	ArcoVoltaicoBaseZ = raios, ArcoVoltaicoBaseC = correntes(9, 12), ArcoVoltaicoAltaZ = lanca, ArcoVoltaicoBaseX = sopro,
 }
 -- preparação própria de um golpe que, depois de sair, usa o desenho de sempre
