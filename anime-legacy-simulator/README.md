@@ -110,7 +110,7 @@ ReplicatedStorage
 │   ├── ImpactFrames             (ModuleScript — quadros de impacto de anime)
 │   ├── AnimationSystem          (Folder — animações R6 do jogador, ver "Animações R6")
 │   │   ├── AnimationConfig          (ModuleScript — todos os ajustes: velocidades, inclinação, transições, prioridades)
-│   │   ├── AnimationDefinitions     (ModuleScript — os 40 clipes feitos no Blender; gerado por tools/anim/r6.py)
+│   │   ├── AnimationDefinitions     (ModuleScript — os 41 clipes feitos no Blender; gerado por tools/anim/r6.py)
 │   │   ├── ProceduralPoseLibrary    (ModuleScript — lê e mistura os clipes; poses com nome)
 │   │   ├── R6RigAdapter             (ModuleScript — acha as seis juntas e converte as poses antigas para R6)
 │   │   ├── AnimationStateMachine    (ModuleScript — decide o estado: parado, correndo, caindo...)
@@ -1009,6 +1009,19 @@ Outras imagens, geradas pela prévia (as cinco primeiras ainda mostram a tela an
   2. Em **Material Manager**, crie um `MaterialVariant` com base `Sand` (rugosidade média 0,9) e outro com base `Mud` (0,35), ambos com `StudsPerTile = 14` e padrão `Organic`.
   3. Marque **Set as Override** nos dois.
 
+### 4.8 Natação livre (NadoConfig, Nado, NadoService, NadoClient)
+Mecânica adaptada do pacote "FREE Swim System" (@skaterstudios / @momentumcash), enviado pelo dono do projeto.
+- **Como nada**: vai para onde a câmera olha (para baixo, mergulha). Segurar o pulo sobe; dois toques rápidos dão um giro com impulso; pular
+  na superfície salta para fora da água. Parado perto da superfície, o corpo boia. No raso, volta a andar.
+- **Fôlego**: 24 s embaixo d'água, 4,5 s para encher na superfície. Barra ao lado da cabeça e borda vermelha quando falta. Sem ar perde 15% da
+  vida por segundo; quem solta os controles sobe sozinho. O ar (atributo `Ar`) e o dano são contados no **servidor**.
+- **Visual e som**: bolhas (no máximo 64), rastro nas mãos e nos pés de todos os nadadores por perto, som abafado, câmera que inclina.
+- **Integração**: montaria, barco, voo e cenas mandam no corpo e desligam o nado; gelo, veneno e atordoamento valem na água; a esquiva segue a
+  direção do nado; o teto de velocidade (24,5) fica abaixo do tubarão (25). Todos os números ficam em `NadoConfig`.
+- **O que mudou do pacote**: era R15 e pedia para publicar 3 animações; aqui elas foram refeitas para o R6 (`tools/anim/nado.py`) e já funcionam.
+  O afogamento era decidido pelo jogador; agora é pelo servidor.
+- **Teste**: `python3 tools/run_sim.py luau tools/sim_nado.luau` (simulador, não é o Roblox Studio).
+
 ## Testes fora do Studio
 
 Ferramentas em [`tools/`](tools):
@@ -1129,7 +1142,7 @@ Ainda é preciso testar no Studio, de preferência com **Test > Start** usando 2
 O **jogador** agora é R6 (o arquivo do jogo já vem com `StarterPlayer.GameSettingsAvatar = R6`). Inimigos e moradores continuam R15.
 Se o personagem aparecer em R15, no Studio: *Home > Game Settings > Avatar > R6*. O jogo avisa isso no Output.
 
-- **40 clipes originais**, desenhados no Blender (`tools/anim`): parado com dois gestos raros, guarda de luta, caminhada, corrida ninja,
+- **41 clipes** (nado, boiar e mergulho vêm do pacote de natação do dono; os outros são originais), desenhados no Blender (`tools/anim`): parado com dois gestos raros, guarda de luta, caminhada, corrida ninja,
   arrancada, freada, laterais, de costas, pulo, subida, alto, queda, mergulho, pouso leve e forte, cambalhota, quatro esquivas, bloqueio
   (entra, segura, treme, solta), defesa perfeita, três reações de dano, quatro golpes, nado, escada, sentado e montado.
 - **Estados** no `AnimationStateMachine`; camadas de golpe, esquiva e habilidade pelo `HeroMoves`; tudo escrito nas juntas uma vez por

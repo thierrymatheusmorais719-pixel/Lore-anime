@@ -30,6 +30,7 @@ Config.FolgaDirecao = 0.16 -- ignora desvios pequenos, para a diagonal não trem
 Config.Subindo, Config.Caindo, Config.CaindoRapido = 16, -14, -72
 Config.PousoLeve, Config.PousoForte = 20, 78
 Config.PousoCancela, Config.PousoForteCancela = 0.07, 0.34 -- segundos até andar cortar a recuperação
+Config.Mergulho = -18 -- caindo na água mais rápido que isto, entra de mergulho
 Config.FolgaChao = 0.1 -- degrau ou lombada: só vira "no ar" depois disto
 
 Config.Combate = 5 -- segundos em guarda depois do último golpe
@@ -39,7 +40,7 @@ Config.Variacao = { 9, 17 } -- de quantos em quantos segundos o parado faz um ge
 Config.Transicao = {
 	Idle = 0.22, CombatIdle = 0.18, IdleAjusta = 0.2, IdlePeso = 0.25, Move = 0.15, RunStart = 0.07, RunStop = 0.08,
 	Jump = 0.045, Rise = 0.12, Apex = 0.16, Fall = 0.18, FallFast = 0.2, LandSoft = 0.05, LandHard = 0.045,
-	Swim = 0.2, SwimIdle = 0.25, Climb = 0.14, Sit = 0.15, Ride = 0.18,
+	Swim = 0.2, SwimIdle = 0.25, Dive = 0.1, Climb = 0.14, Sit = 0.15, Ride = 0.18,
 } :: { [string]: number }
 
 -- quem manda quando duas animações pedem o corpo ao mesmo tempo (maior ganha; empate = a mais nova)

@@ -195,11 +195,8 @@ clip("Punch4", .46, False, [
     (.55, K(G, move=(0, .28, .22), torso=(15, 40, 4), head=(10, -34, 0), ra=(176, 0, 6), la=(-46, 0, -44), rf=(.5, .3, -1.0), lf=(-.5, 1.05, .8), hips=24)), (1, G)], "gancho que tira os pés do chão")
 
 # ---------------------------------------------------------------- ÁGUA, ESCADA E ASSENTO
-S0 = dict(move=(0, 0, 0), torso=(-72, 16, 0), head=(56, -10, 0), ra=(168, 0, 12), la=(14, 0, -16), rf=(.45, 1.7, -1.75), lf=(-.45, 1.1, -1.85), hips=0, spin=0)
-clip("Swim", 1.15, True, [(0, S0), (.25, K(S0, torso=(-74, 0, 0), ra=(84, 0, 30), la=(-46, 0, -34), rf=(.45, 1.1, -1.85), lf=(-.45, 1.7, -1.75))),
-    (.5, mirrored(S0)), (.75, K(S0, torso=(-74, 0, 0), ra=(-46, 0, 34), la=(84, 0, -30), rf=(.45, 1.7, -1.75), lf=(-.45, 1.1, -1.85))), (1, S0)], "nado de braçada")
-S1 = dict(move=(0, 0, 0), torso=(-12, 0, 0), head=(8, 0, 0), ra=(48, 0, 66), la=(48, 0, -66), rf=(.6, .3, -.5), lf=(-.6, .3, .5), hips=0, spin=0)
-clip("SwimIdle", 1.8, True, [(0, S1), (.5, K(S1, move=(0, .12, 0), ra=(38, 0, 32), la=(38, 0, -32), rf=(.6, .3, .5), lf=(-.6, .3, -.5))), (1, S1)], "boiando")
+from nado import NADO # Swim, SwimIdle e Dive
+for _n, (_t, _loop, _note, _keys) in NADO.items(): clip(_n, _t, _loop, _keys, _note)
 C0 = dict(move=(0, -.1, 0), torso=(-6, 0, 3), head=(16, 0, 0), ra=(166, 0, 6), la=(104, 0, -8), rf=(.5, .1, .55), lf=(-.5, .85, .8), hips=0, spin=0)
 clip("Climb", .8, True, [(0, C0), (.5, mirrored(C0)), (1, C0)], "sobe mão após mão")
 Q = dict(move=(0, 0, 0), torso=(-3, 0, 0), head=(3, 0, 0), ra=(38, 0, 4), la=(38, 0, -4), rf=(.55, 1.85, 1.9), lf=(-.55, 1.85, 1.9), hips=0, spin=0)

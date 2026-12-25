@@ -160,7 +160,7 @@ local function film(name, count, options, each, real)
 	local mood = Scenery.Moods.Mar
 	local near = camera.CFrame.Position
 	if options ~= "" then
-		options ..= string.format('"bed":%.1f,"dark":%.2f,', SeaConfig.Bed, math.clamp((WATER - near.Y) / SeaConfig.Depth, 0, 1))
+		options ..= string.format('"bed":%.1f,"dark":%.2f,', SeaConfig.Bed, math.clamp((WATER - near.Y) / SeaConfig.Depth, 0, if PART == "nado" then 0.12 else 1))
 	end
 	local eye, cam = camera.CFrame, ""
 	local vfx = if real then table.concat(SIM.exportFx({ workspace }), ",") else ""
@@ -224,6 +224,98 @@ local function visit(kind, name, offset, count, options, ready, face)
 	end)
 end
 local OPEN, UNDER = '"noboat":true,', '"noboat":true,"under":true,'
+if PART == "nado" then -- natação livre: as poses, as bolhas e a barra de ar são as do jogo; a posição do corpo é fixa para a foto
+	local Nado = require(Modules.Nado)
+	local M = SIM.makeR6(1)
+	M.Name = p.Name
+	M.Parent = workspace
+	p.Character = M
+	p.CharacterAdded, p.CharacterRemoving = SIM.Signal(), SIM.Signal()
+	M.Humanoid.WalkSpeed, M.Humanoid.MaxHealth, M.Humanoid.Health = 16, 100, 100
+	for _, s in ipairs(GAME.client) do
+		if s.Name == "NadoClient" or s.Name == "AnimacaoR6" then
+			SIM.runScript(s)
+		end
+	end
+	local show = folderOf("Mounts", workspace)
+	local LOOK = { Torso = Color3.fromRGB(44, 49, 68), Head = Color3.fromRGB(234, 188, 152) }
+	local LIMB = { ["Right Arm"] = { Color3.fromRGB(38, 42, 58), Color3.fromRGB(234, 188, 152) }, ["Left Arm"] = { Color3.fromRGB(38, 42, 58), Color3.fromRGB(234, 188, 152) }, ["Right Leg"] = { Color3.fromRGB(30, 32, 44), Color3.fromRGB(74, 80, 100) }, ["Left Leg"] = { Color3.fromRGB(30, 32, 44), Color3.fromRGB(74, 80, 100) } }
+	local function put(shape, size, cf, color, material, clear)
+		local q = Instance.new("Part")
+		q.Name = shape
+		meshOf[q] = { "Boneco", shape }
+		q.Size, q.CFrame, q.Color, q.Material, q.Transparency = size, cf, color, material or Enum.Material.Fabric, clear or 0
+		q.Parent = show
+	end
+	local function draw(eye)
+		show:ClearAllChildren()
+		local all, cfs = __MOCK_SOLVE(M)
+		for _, d in ipairs(all) do
+			local cf = cfs[d]
+			if cf and LIMB[d.Name] then
+				put("Rounded", V(1, 1.42, 1), cf * CFrame.new(0, 0.29, 0), LIMB[d.Name][1])
+				put("Rounded", V(0.96, 0.64, 0.96), cf * CFrame.new(0, -0.68, 0), LIMB[d.Name][2])
+			elseif cf and LOOK[d.Name] then
+				put("Rounded", if d.Name == "Head" then V(1.2, 1.2, 1.2) else d.Size, cf, LOOK[d.Name])
+				if d.Name == "Head" then -- cabelo simples (no jogo é o avatar da pessoa)
+					put("Rounded", V(1.34, 0.55, 1.34), cf * CFrame.new(0, 0.45, 0.04), Color3.fromRGB(40, 28, 26))
+					put("Rounded", V(1.34, 1, 0.45), cf * CFrame.new(0, 0.15, 0.5), Color3.fromRGB(40, 28, 26))
+				end
+			end
+		end
+		for _, b in ipairs(workspace.BolhasDoNado:GetChildren()) do
+			if b.Transparency < 1 then
+				put("Ball", b.Size, b.CFrame, b.Color, b.Material, b.Transparency)
+			end
+		end
+		local gui = p.PlayerGui.BarraDeAr
+		if gui.Enabled then -- no jogo é um desenho por cima da tela, ao lado da cabeça
+			local head = cfs[M.Head].Position
+			local at = CFrame.lookAt(head, eye) * CFrame.new(-3.6, -0.7, 0)
+			at = CFrame.lookAt(at.Position:Lerp(eye, 0.6), eye) -- mais perto da câmera e menor: fica por cima, do mesmo tamanho na tela
+			local air, k = p:GetAttribute("Ar"), 0.4 * (head - eye).Magnitude / 11
+			put("Rounded", V(0.26, 1.9, 0.03) * k, at, Color3.fromRGB(12, 26, 44), Enum.Material.Neon)
+			put("Rounded", V(0.16, 1.78 * air, 0.03) * k, at * CFrame.new(0, -0.89 * (1 - air) * k, -0.02), Nado.color(air), Enum.Material.Neon)
+		end
+	end
+	local root, hum = M.HumanoidRootPart, M.Humanoid
+	local states = setmetatable({}, { __mode = "k" })
+	SIM.classMethods.Humanoid.ChangeState = function(self, s) states[self] = s end
+	SIM.classMethods.Humanoid.GetState = function(self) return states[self] or Enum.HumanoidStateType.Freefall end
+	local function shot(name, from, way, seconds, air, offset, aim, options)
+		M:PivotTo(CFrame.new(from))
+		root.AssemblyLinearVelocity = V(0, -20, 0)
+		p:SetAttribute("Ar", air)
+		local still = way.Magnitude == 0
+		hum.MoveDirection = if still then V(0, 0, 0) else (way * V(1, 0, 1)).Unit
+		local heading = if still then V(0, 0, -1) else way.Unit
+		for _ = 1, math.floor(seconds * 30) do
+			look(root.Position - heading * 12, root.Position)
+			SIM.frames(2)
+			local v = root.NadoImpulso.VectorVelocity
+			root.AssemblyLinearVelocity = v
+			M:PivotTo(CFrame.new(root.Position + v / 30) * root.NadoGiro.CFrame.Rotation)
+		end
+		local eye, target = root.Position + offset, root.Position + aim
+		look(eye, target)
+		SIM.frames(1)
+		draw(eye)
+		for _, d in ipairs(if workspace:FindFirstChild("Reef") then workspace.Reef:GetDescendants() else {}) do -- tira da frente a alga alta (só na foto)
+			if d:IsA("BasePart") and ((d.Position - eye) * V(1, 0, 1)).Magnitude < 24 and d.Name ~= "Duna" and d.Size.Y > 6 then
+				d.LocalTransparencyModifier = 1
+			end
+		end
+		film(name, 1, options, function()
+			return eye, target
+		end)
+	end
+	local reef = V(far.X, SeaConfig.Bed + 26, far.Z)
+	look(reef + V(30, 0, 30), reef)
+	SIM.frames(60, 0.1)
+	shot("nado_fundo", reef + V(0, 34, 26), V(0.25, -0.42, -1), 2.3, 0.72, V(-8, 3, -6), V(0.6, -0.4, 0), UNDER)
+	shot("nado_lado", reef + V(-16, 22, 0), V(1, 0.05, 0), 1.75, 0.2, V(2.5, 1.5, -9), V(0.5, 0, 0), UNDER)
+	shot("nado_boia", V(far.X, WATER - 1, far.Z), V(0, 0, 0), 5, 1, V(-6, 4, -8), V(0, 0.8, 0), OPEN)
+end
 if PART == "montaria" then
 	for _, s in ipairs(GAME.client) do
 		if s.Name == "MountClient" then

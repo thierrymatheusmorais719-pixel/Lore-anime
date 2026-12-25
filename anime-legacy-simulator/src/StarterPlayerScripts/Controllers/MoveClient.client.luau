@@ -22,6 +22,7 @@ local Animador = require(Modules:WaitForChild("AnimationSystem"):WaitForChild("R
 local Rank = Animador.Config.Prioridade
 local HitStop = require(Modules:WaitForChild("HitStop"))
 local MovePose = require(Modules:WaitForChild("MovePose"))
+local Nado = require(Modules:WaitForChild("Nado"))
 local Fx = require(Modules:WaitForChild("VfxMovimento"))
 local Formas = require(Modules:WaitForChild("VfxFormas"))
 local BarraDeArtes = require(Modules:WaitForChild("BarraDeArtes"))
@@ -114,7 +115,7 @@ local function airJump()
 		return
 	end
 	local state = hum:GetState()
-	if state == Enum.HumanoidStateType.Swimming or state == Enum.HumanoidStateType.Climbing then
+	if Nado.Active or state == Enum.HumanoidStateType.Swimming or state == Enum.HumanoidStateType.Climbing then -- na água o pulo é do NadoClient
 		return
 	end
 	jumps += 1
@@ -234,7 +235,7 @@ RunService.Heartbeat:Connect(function()
 			dashUntil = 0
 		else
 			local left = (dashUntil - now) / dashTime
-			root.AssemblyLinearVelocity = dashDir * dashSpeed * (if dashEven then 1 else 0.55 + 0.45 * left) + Vector3.new(0, math.max(-6, root.AssemblyLinearVelocity.Y), 0)
+			root.AssemblyLinearVelocity = dashDir * dashSpeed * (if dashEven then 1 else 0.55 + 0.45 * left) + Vector3.new(0, if Nado.Active then Nado.Look.Y * dashSpeed * 0.7 else math.max(-6, root.AssemblyLinearVelocity.Y), 0)
 		end
 	end
 	-- voo de um poder: o servidor diz até quando (FlyUntil); para onde, é a câmera e o direcional
@@ -260,6 +261,9 @@ RunService.Heartbeat:Connect(function()
 		flying = false
 	end
 	local onAir = hum.FloorMaterial == Enum.Material.Air
+	if Nado.Active then -- a água segura a queda: sair dela não é um pouso
+		falling, jumps, leftGroundAt = 0, 0, now
+	end
 	if onAir then
 		if not airborne then
 			airborne, falling, leftGroundAt = true, 0, now

@@ -124,6 +124,7 @@ const shots = [
   ['85_polvo', 'polvo', 'fov=50&shadow=60&fogn=500&fogf=2600', null],
   ['86_baleia', 'baleia', 'fov=55&shadow=90&fogn=500&fogf=2600', null],
   ...[1, 2, 3].map(i => ['86_baleia_tombo' + i, 'baleia_tombo' + i, 'fov=60&shadow=120&fogn=500&fogf=2600', null]),
+  ...['fundo', 'lado', 'boia'].map(n => ['nd_' + n, 'nado_' + n, 'fov=52&shadow=50', null]),
   ['87_fundo', 'fundo', 'fov=62&shadow=80', null],
   ['90b_recife_longe', 'recife_longe', 'fov=70&shadow=120', null],
   ['90_recife', 'recife', 'fov=62&shadow=80', null],

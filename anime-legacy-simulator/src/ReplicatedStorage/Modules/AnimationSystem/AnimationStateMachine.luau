@@ -38,8 +38,9 @@ end
 local function choose(m: Memory, s: Senses, dt: number): string
 	local now = m.state
 	if s.ride or s.sit or s.climb or s.swim then
+		local plunge = s.swim and ((AIR[now] and m.fall < Config.Mergulho) or (now == "Dive" and m.t < Clips.Dive.Time)) -- caiu na água
 		m.air, m.fall, m.move, m.top = 0, 0, 0, 0
-		return if s.ride then "Ride" elseif s.sit then "Sit" elseif s.climb then "Climb" elseif s.speed > 3 then "Swim" else "SwimIdle"
+		return if s.ride then "Ride" elseif s.sit then "Sit" elseif s.climb then "Climb" elseif plunge then "Dive" elseif s.speed > 3 then "Swim" else "SwimIdle"
 	end
 	if not s.ground then
 		m.air += dt

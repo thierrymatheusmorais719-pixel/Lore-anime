@@ -720,6 +720,20 @@ end)
 function SIM.registerService(name, inst)
 	services[name] = inst
 end
+-- grupos de colisão (só o registro: a física daqui não usa)
+SIM.collision = { groups = {}, off = {} }
+services.PhysicsService = {
+	IsCollisionGroupRegistered = function(_, name)
+		return SIM.collision.groups[name] == true
+	end,
+	RegisterCollisionGroup = function(_, name)
+		SIM.collision.groups[name] = true
+	end,
+	CollisionGroupSetCollidable = function(_, a, b, on)
+		assert(SIM.collision.groups[a] and SIM.collision.groups[b], "grupo de colisão não registrado")
+		SIM.collision.off[a .. "/" .. b] = not on
+	end,
+}
 TweenInfo = { new = function(...)
 	return { ... }
 end }
@@ -733,6 +747,12 @@ end
 game = Instance.new("DataModel")
 game.CreatorType, game.CreatorId = Enum.CreatorType.User, 0
 SIM.keys = {} -- teclas seguradas: SIM.keys[Enum.KeyCode.X] = true
+function services.UserInputService.GetFocusedTextBox()
+	return nil
+end
+function services.UserInputService.IsGamepadButtonDown()
+	return false
+end
 function services.UserInputService.IsKeyDown(_, key)
 	return SIM.keys[key] == true
 end
@@ -791,6 +811,11 @@ Random = { new = function(seed)
 			return a + (b - a) * x
 		end
 		return x
+	end
+	function r.NextUnitVector(self)
+		local y, t = self:NextNumber(-1, 1), self:NextNumber(0, 2 * math.pi)
+		local k = math.sqrt(1 - y * y)
+		return Vector3.new(k * math.cos(t), y, k * math.sin(t))
 	end
 	function r.NextInteger(self, a, b)
 		return math.floor(self:NextNumber(a, b + 1 - 1e-9))

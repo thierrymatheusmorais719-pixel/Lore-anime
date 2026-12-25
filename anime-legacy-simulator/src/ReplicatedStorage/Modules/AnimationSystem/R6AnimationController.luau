@@ -11,6 +11,7 @@ local Library = require(here:WaitForChild("ProceduralPoseLibrary"))
 local Adapter = require(here:WaitForChild("R6RigAdapter"))
 local Machine = require(here:WaitForChild("AnimationStateMachine"))
 local Transition = require(here:WaitForChild("TransitionController"))
+local Nado = require(here.Parent:WaitForChild("Nado"))
 local Clips = Library.Clips
 
 local Controller = {}
@@ -102,13 +103,13 @@ local function sense(actor: Actor, dt: number)
 	s.sit = hum.SeatPart ~= nil or kind == Enum.HumanoidStateType.Seated
 	s.ride = player ~= nil and player:GetAttribute("Mount") ~= nil or (hum.SeatPart ~= nil and hum.SeatPart.Parent ~= nil and (hum.SeatPart.Parent :: Instance):GetAttribute("Creature") ~= nil)
 	s.climb = kind == Enum.HumanoidStateType.Climbing
-	s.swim = kind == Enum.HumanoidStateType.Swimming
-	s.ground = root.Anchored or (if mine then hum.FloorMaterial ~= Enum.Material.Air else hit ~= nil)
+	s.swim = kind == Enum.HumanoidStateType.Swimming or (if mine then Nado.Active else player ~= nil and Nado.swims(root, hum, player, if hit then root.Position.Y - hit.Position.Y else nil))
+	s.ground = root.Anchored or (if mine then hum.FloorMaterial ~= Enum.Material.Air else hit ~= nil and not s.swim)
 	s.rise = if root.Anchored then 0 else v.Y
 	s.combat = os.clock() < actor.fight
 	s.busy = actor.layer ~= nil
 	local flat = v * FLAT
-	local speed = if root.Anchored then 0 else flat.Magnitude
+	local speed = if root.Anchored then 0 elseif s.swim then math.max(0, v:Dot(root.CFrame.LookVector)) else flat.Magnitude -- nadando para baixo também é nadar
 	s.speed = speed
 	local k = 1 - math.exp(-dt * Config.SuaveDirecao)
 	if speed > Config.Parado then
