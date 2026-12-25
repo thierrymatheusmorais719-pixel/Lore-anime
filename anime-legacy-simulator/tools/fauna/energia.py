@@ -77,6 +77,19 @@ def fire(): # línguas de fogo em volta de um corpo: base no chão, altura 1, ra
         a = i * 2.39996 + g.uniform(-.2, .2); u = np.linspace(0, 1, 18); r0 = g.uniform(.45, .95); tall = g.uniform(.4, 1) * (1.25 - .45 * r0); k = g.uniform(0, 6); r = r0 * (1 - .5 * u ** 1.4) + .07 * np.sin(u * 7 + k) * u; t = a + .3 * np.sin(u * 5 + k) * u + .5 * u ** 2
         path = np.stack([np.cos(t) * r, np.sin(t) * r, u * tall], 1); w = g.uniform(.06, .13) * swell(np.clip(u + .12, 0, 1), .32) * (1 + .3 * np.sin(u * 11 + k)); ribbon(m, path, np.stack([np.cos(t), np.sin(t), 0 * t], 1), w, w * .35)
     return m
+def blaze(): # fogo com as cores já pintadas: lâminas finas e tortas lado a lado, que se bifurcam; largura 2 em X, altura 1
+    g = np.random.default_rng(31); m = Mesh()
+    def tongue(foot, tall, wide, drift):
+        u = np.linspace(0, 1, 22); o = g.uniform(0, 6.28); sway = (.035 + .09 * u) * np.sin(u * g.uniform(5, 8) + o) * tall; P = np.stack([foot[0] + drift * u ** 1.6 + sway, foot[1] + .1 * np.sin(u * 4 + o * 2) * u, foot[2] + tall * u], 1)
+        w = wide * np.sin(np.clip(u * 1.5 + .22, 0, 1) * math.pi / 2) * (1 - u) ** .75 * (1 + .25 * np.sin(u * 9 + o))
+        ribbon(m, P, np.tile(V(0, 1, 0), (22, 1)), w, w * .2)
+        return P, w
+    for i in range(30):
+        x = (i + g.uniform(-.4, .4)) / 29 * 2 - 1; deep = g.uniform(-.2, .2); tall = g.uniform(.45, 1) * (1 - .3 * abs(x) ** 3); P, w = tongue(V(x * .93, deep, 0), tall, g.uniform(.055, .11), g.uniform(-.12, .12))
+        if i % 2: j = int(g.integers(7, 13)); tongue(P[j], tall * g.uniform(.25, .42), w[j] * .75, g.choice([-1, 1]) * g.uniform(.08, .16)) # galho que se solta
+    return m
+def heat(p, n, g): # a cor vem da altura; a face de trás de cada lâmina fica um pouco mais escura
+    ramp = np.array([(1, .95, .66), (1, .74, .26), (1, .43, .08), (.9, .17, .03), (.5, .04, .01)]); h = p[2] * 1.05 + .06 * math.sin(p[0] * 19 + p[1] * 9); return np.array([np.interp(h, [0, .22, .5, .78, 1.05], ramp[:, k]) for k in range(3)]) * (.8 + .2 * glow.get(tuple(p), 1))
 def disc():
     g = np.random.default_rng(13); m = Mesh()
     for i in range(46):
@@ -97,10 +110,10 @@ def stars():
     return m
 PAINT = {"base": (255, 255, 255)}
 def main():
-    reset(); out = [("Nucleo", core()), ("Rede", web(2, 22)), ("Redemoinho", web(17, 14)), ("Vortice", vortex()), ("Onda", shock()), ("Coroa", crown()), ("Cauda", comet()), ("Labareda", fire()), ("Disco", disc()), ("Cosmo", sky()), ("Estrelas", stars())]
-    shade = lambda name: (lambda p, n, g: tone.get((name, tuple(p)), glow.get(tuple(p), 1)))
+    reset(); out = [("Nucleo", core()), ("Rede", web(2, 22)), ("Redemoinho", web(17, 14)), ("Vortice", vortex()), ("Onda", shock()), ("Coroa", crown()), ("Cauda", comet()), ("Labareda", fire()), ("Chama", blaze()), ("Disco", disc()), ("Cosmo", sky()), ("Estrelas", stars())]
+    shade = lambda name: heat if name == "Chama" else (lambda p, n, g: tone.get((name, tuple(p)), glow.get(tuple(p), 1)))
     export("Energia", [(n, m, PAINT, shade(n), V(0, 0, 0), None) for n, m in out], sys.argv[1], "Modelo original do jogo")
     if len(sys.argv) > 2:
-        tint = [(150, 60, 255), (120, 200, 255), (255, 120, 200), (60, 130, 255), (255, 90, 90), (255, 170, 240), (180, 90, 255), (130, 60, 230)]; shots = [(m, {"base": tint[i]}, shade(n), np.array([[1, 0, 0, (i % 4) * 2.6 - 3.9], [0, 1, 0, 1.5 - (i // 4) * 3.1], [0, 0, 1, 0], [0, 0, 0, 1]])) for i, (n, m) in enumerate(out[:8])]
+        tint = [(150, 60, 255), (120, 200, 255), (255, 120, 200), (60, 130, 255), (255, 90, 90), (255, 170, 240), (180, 90, 255), (255, 255, 255)]; shots = [(m, {"base": tint[i]}, shade(n), np.array([[1, 0, 0, (i % 4) * 2.6 - 3.9], [0, 1, 0, 1.5 - (i // 4) * 3.1], [0, 0, 1, 0], [0, 0, 0, 1]])) for i, (n, m) in enumerate(out[:7] + out[8:9])]
         photo(shots, sys.argv[2], (0, -6.5, 11), (0, -.4, 0), 34, (1300, 800), glow=range(8))
 if __name__ == "__main__": main()

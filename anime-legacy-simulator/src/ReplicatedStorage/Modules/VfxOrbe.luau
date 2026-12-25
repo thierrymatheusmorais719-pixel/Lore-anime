@@ -57,7 +57,7 @@ function VfxOrbe.new(cf: CFrame, look: Look): Orb
 	end
 	-- aros em órbita, cada um no seu eixo
 	local orbits = {}
-	for i = 1, look.Orbits or 2 do
+	for i = 1, if #shells > 0 then 0 else look.Orbits or 2 do -- com a massa esculpida, as fitas dela já fazem este papel
 		local ring = kit.anchor(cf, life)
 		local tone = if look.Second and i % 2 == 0 then look.Second else hot
 		table.insert(orbits, { host = ring, hoop = Formas.hoop(ring, CFrame.new(), r * (1.2 + 0.2 * i), size * 0.011, tone, 0.1, 1.5), axis = kit.randomDir(), speed = rand(2.2, 4.5) * (if i % 2 == 0 then -1 else 1), start = CFrame.Angles(rand(0, 6), rand(0, 6), rand(0, 6)) })

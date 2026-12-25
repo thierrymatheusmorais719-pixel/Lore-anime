@@ -109,8 +109,12 @@ local function show(kind, extra)
 end
 for _, kind in ipairs({ "CortePoente", "QuedaMeioDia", "Cerco", "Legiao", "ChamarVesper" }) do
 	show(kind)
-	SIM.frames(75)
-	check(#folder:GetDescendants() > 5, kind .. ": efeito na tela", #folder:GetDescendants())
+	local most = 0 -- o maior momento do golpe: no fim dele só sobra a rachadura, que é uma malha só
+	for _ = 1, 15 do
+		SIM.frames(5)
+		most = math.max(most, #folder:GetDescendants())
+	end
+	check(most > 5, kind .. ": efeito na tela", most)
 	SIM.frames(420)
 	check(#folder:GetChildren() == 0, kind .. ": some sozinho", left())
 end

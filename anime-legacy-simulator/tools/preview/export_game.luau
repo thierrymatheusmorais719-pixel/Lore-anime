@@ -462,7 +462,7 @@ local function c3(c)
 end
 local function partJson(p)
 	local cf = p.CFrame
-	local own = if string.sub(p.Name, 1, 7) == "Energia" then "Sea:Energia/" .. string.sub(p.Name, 8) elseif string.sub(p.Name, 1, 6) == "Rochas" then "Sea:Rochas/" .. string.sub(p.Name, 7) else SHAPE(p)
+	local own = if string.sub(p.Name, 1, 7) == "Energia" then "Sea:Energia/" .. string.sub(p.Name, 8) elseif string.sub(p.Name, 1, 7) == "Glaciar" then "Sea:Glaciar/" .. string.sub(p.Name, 8) elseif string.sub(p.Name, 1, 6) == "Rochas" then "Sea:Rochas/" .. string.sub(p.Name, 7) else SHAPE(p)
 	local shape = own or "Block"
 	if own then -- malha pintada (folhas): já tem nome
 	elseif p.ClassName == "WedgePart" then

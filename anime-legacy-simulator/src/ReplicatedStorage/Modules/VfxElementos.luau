@@ -9,6 +9,7 @@ local Formas = require(script.Parent:WaitForChild("VfxFormas"))
 local VfxOrbe = require(script.Parent:WaitForChild("VfxOrbe"))
 local Movimento = require(script.Parent:WaitForChild("VfxMovimento"))
 local PowerConfig = require(script.Parent:WaitForChild("PowerConfig"))
+local VfxMalha = require(script.Parent:WaitForChild("VfxMalha"))
 local kit = Vfx.kit
 local TEX = kit.TEX
 local V, rand, animate = Vector3.new, Formas.rand, Formas.animate
@@ -41,11 +42,48 @@ end
 --------------------------------------------------------------------------------
 -- GELO: cristais que brotam do chão
 --------------------------------------------------------------------------------
--- cristal pontudo (quatro cunhas em cruz). Brota, fica e afunda
+-- cacho de cristais. Brota com um tranco, fica e afunda
+local function grow(shape: VfxMalha.Shape, life: number, move: (k: number) -> ())
+	task.spawn(function()
+		local t0 = os.clock()
+		while true do
+			local t = os.clock() - t0
+			if t < 0.24 then
+				local u = t / 0.24 - 1
+				move(1 + 2.4 * u ^ 3 + 1.4 * u ^ 2) -- passa um pouco do tamanho e volta
+				task.wait()
+			elseif t < life then
+				move(1)
+				task.wait(life - t)
+			else
+				local u = math.min(1, (t - life) / 0.5)
+				move(1 - u * u)
+				shape.part.Transparency = math.max(shape.part.Transparency, u * u)
+				if u >= 1 then
+					break
+				end
+				task.wait()
+			end
+		end
+		shape.part:Destroy()
+	end)
+end
 local function crystal(base: Vector3, height: number, lean: Vector3, color: Color3, life: number)
 	local width = height * rand(0.36, 0.5)
 	local up = (V(0, 1, 0) + lean).Unit
 	local at = CFrame.lookAt(base, base + up) * CFrame.Angles(math.rad(-90), 0, 0) * CFrame.Angles(0, rand(0, TAU), 0)
+	if VfxMalha.icy() then
+		local shape = VfxMalha.new("Cristal" .. math.random(1, 3), at, V(1, 1, 1) * 0.05, { Color = color, Life = life + 0.8, Alpha = 0.04, Matte = true })
+		if shape then
+			shape.part.CastShadow = height > 5
+			grow(shape, life, function(k)
+				local tall = height * math.max(0.03, k)
+				shape.move(at, V(height * (0.75 + 0.35 * k), tall * 1.12, height * (0.75 + 0.35 * k)))
+			end)
+			return
+		end
+	end
+	-- sem a malha: quatro cunhas em cruz
 	for i = 0, 3 do
 		local w = kit.solid(Enum.PartType.Wedge, if i % 2 == 0 then Enum.Material.Glacier else Enum.Material.Ice, color:Lerp(WHITE, i * 0.1), V(width * 0.55, height, width * 0.55), at, life + 0.6)
 		w.Transparency = if i % 2 == 0 then 0.05 else 0.3
@@ -58,6 +96,15 @@ local function crystal(base: Vector3, height: number, lean: Vector3, color: Colo
 	end
 end
 local function frost(ground: Vector3, radius: number, life: number) -- placa de gelo no chão
+	local spot = CFrame.new(ground + V(0, 0.02, 0)) * CFrame.Angles(0, rand(0, TAU), 0)
+	local shape = if VfxMalha.icy() then VfxMalha.new("Placa", spot, V(0.1, 0.1, 0.1), { Color = Color3.fromRGB(176, 224, 250), Life = life + 0.8, Alpha = 0.12, Matte = true }) else nil
+	if shape then
+		local tall = math.clamp(radius, 3, 14)
+		grow(shape, life, function(k)
+			shape.move(spot, V(radius * math.clamp(k, 0.05, 1), tall * math.max(0.1, k), radius * math.clamp(k, 0.05, 1)))
+		end)
+		return
+	end
 	local plate = kit.solid(Enum.PartType.Cylinder, Enum.Material.Glacier, Color3.fromRGB(150, 212, 246), V(0.12, 1, 1), CFrame.new(ground + V(0, 0.08, 0)) * CFrame.Angles(0, 0, math.rad(90)), life + 0.7)
 	plate.Transparency = 0.25
 	kit.tween(plate, 0.35, { Size = V(0.12, radius * 2, radius * 2) }, Enum.EasingStyle.Quart)
@@ -99,6 +146,9 @@ local ELEMENT: { [string]: Element } = {
 		impact = function(p, ground, size, c, hot)
 			kit.flash(p, c, size * 0.3)
 			Formas.starburst(p, size * 0.42, hot, 0.16)
+			local foot = if p.Y - ground.Y < size then ground else p - V(0, size * 0.3, 0)
+			VfxMalha.burst("Labareda", CFrame.new(foot), { Color = c, Life = 0.6, From = V(size * 0.2, size * 0.2, size * 0.2), To = V(size * 0.62, size * 0.95, size * 0.62), Turn = 0.8, Hold = 0.2, Shade = true })
+			VfxMalha.burst("Labareda", CFrame.new(foot), { Color = hot, Life = 0.45, From = V(size * 0.1, size * 0.2, size * 0.1), To = V(size * 0.34, size * 0.7, size * 0.34), Turn = -0.9, Hold = 0.15 })
 			kit.puffs(p, size * 0.6, size * 0.28, kit.core(hot), c, 7, 0.55)
 			kit.sparks(p, c, 22, size * 5)
 			kit.embers(p, hot, 18, size * 2.4, 9)
@@ -244,7 +294,19 @@ function FORM.Bolt(s, el)
 			local host = kit.anchor(CFrame.lookAt(from, goal), time + 0.9)
 			local list = el.trail(host, width, s.c, s.hot)
 			local parts: { BasePart } = {}
-			if s.element == "Gelo" then -- lança de gelo: duas cunhas compridas
+			local sculpted: { { shape: VfxMalha.Shape, size: Vector3 } } = {}
+			local function shape(name: string, size: Vector3, color: Color3, matte: boolean?)
+				local made = VfxMalha.new(name, host.CFrame, size, { Color = color, Life = time + 0.1, Matte = matte })
+				if made then
+					table.insert(sculpted, { shape = made, size = size })
+				end
+			end
+			if s.element == "Gelo" and VfxMalha.icy() then
+				shape("Lanca", V(8, 8, 8), s.hot:Lerp(s.c, 0.35), true)
+			elseif s.element ~= "Gelo" and VfxMalha.ready() then -- miolo fervendo dentro de uma casca que se rasga para trás
+				shape("Nucleo", V(1, 1, 1) * width * 0.72, s.c:Lerp(s.hot, 0.25))
+				shape("Cauda", V(width, width, width * 3), s.c)
+			elseif s.element == "Gelo" then -- lança de gelo: duas cunhas compridas
 				for k = 0, 1 do
 					local w = kit.solid(Enum.PartType.Wedge, Enum.Material.Ice, s.hot:Lerp(s.c, 0.4), V(0.5, 5.5, 0.6), host.CFrame, time)
 					w.Transparency = 0.1
@@ -259,6 +321,9 @@ function FORM.Bolt(s, el)
 				local p = from:Lerp(goal, t) + lean * math.sin(t * math.pi) * 1.4
 				local cf = CFrame.lookAt(p, p + (goal - from) + lean * math.cos(t * math.pi) * 3)
 				host.CFrame = cf
+				for k, m in ipairs(sculpted) do
+					m.shape.move(cf * CFrame.new(0, 0, if k == 2 then -width * 0.9 else 0) * CFrame.Angles(0, 0, t * time * (if k == 2 then 9 else -6)), m.size)
+				end
 				for k, w in ipairs(parts) do
 					w.CFrame = if s.element == "Gelo" then cf * CFrame.Angles(math.rad(-90), 0, 0) * CFrame.Angles(0, (k - 1) * math.pi, 0) * CFrame.new(0, 0, -0.3) else cf
 				end
@@ -341,13 +406,14 @@ local BURST: { [string]: (s: Scene, el: Element, ground: Vector3, radius: number
 function BURST.Pilar(s, _el, ground, radius)
 	local a = s.ability
 	local time = (a.Hits - 1) * a.Interval + 0.4
-	kit.pillar(ground, s.c, s.c:Lerp(s.hot, 0.5), radius * 0.42, 48)
+	kit.pillar(ground, s.c, s.c:Lerp(s.hot, 0.5), radius * (if VfxMalha.ready() then 0.16 else 0.42), 48)
 	kit.fireRing(ground, radius * 0.5, 10, 24, s.c, s.hot, 1.1)
 	kit.fireRing(ground, radius * 0.9, 14, 12, s.c, s.hot, 1.1)
 	kit.cracks(ground, radius, s.c, 9, time + 1)
 	kit.scorch(ground, radius, 5)
 	kit.rocks(ground, radius * 0.7, 10, 1.4)
-	for k = 0, 2 do
+	local sculpted = VfxMalha.ready()
+	for k = 0, if sculpted then -1 else 2 do -- sem a malha: três serpentes de fogo
 		local path = {}
 		for i = 0, 12 do
 			local q = k / 3 * TAU + i * 0.7
@@ -357,7 +423,14 @@ function BURST.Pilar(s, _el, ground, radius)
 	end
 	for i = 0, a.Hits - 1 do
 		task.delay(i * a.Interval, function()
-			kit.fireRing(ground, radius * (0.35 + 0.12 * (i % 5)), 9, 11 - i, s.c, s.hot, 0.6)
+			local wide = radius * (0.75 + 0.12 * (i % 3))
+			-- língua escura por fora, clara e fina por dentro: o fogo ganha profundidade sem virar um clarão
+			VfxMalha.burst("Labareda", CFrame.new(ground), { Color = s.hot, Life = 0.6, From = V(wide * 0.4, 6, wide * 0.4), To = V(wide * 0.3, 26, wide * 0.3), Turn = -2, Hold = 0.25 })
+			VfxMalha.burst("Vortice", CFrame.new(ground + V(0, 1, 0)), { Color = s.c, Life = 0.9, From = V(radius * 1.1, 4, radius * 1.1), To = V(radius * 0.4, 60, radius * 0.4), Turn = -5, Hold = 0.3 })
+			VfxMalha.burst("Labareda", CFrame.new(ground), { Color = if i % 2 == 0 then s.c:Lerp(BLACK, 0.12) else s.c, Life = 0.85, Alpha = 0, From = V(wide * 0.8, 5, wide * 0.8), To = V(wide * 0.8, 34 + 6 * (i % 3), wide * 0.8), Turn = if i % 2 == 0 then 2.4 else 1.7, Hold = 0.3, Shade = i % 2 == 0 })
+			if not sculpted then
+				kit.fireRing(ground, radius * (0.35 + 0.12 * (i % 5)), 9, 11 - i, s.c, s.hot, 0.6)
+			end
 			kit.embers(ground + V(0, 4, 0), s.hot, 20, 34, 26)
 			if s.mine then
 				s.mine.shake(0.8, 0.2)
@@ -376,7 +449,15 @@ function BURST.Supernova(s, _el, ground, radius)
 	task.delay(0.1, function()
 		kit.dome(p, s.hot, radius * 0.75, 0.6)
 	end)
-	Formas.windDome(p, radius * 0.9, 9, 2, s.c, 0.7)
+	-- a bola de fogo: três coroas de chamas, uma dentro da outra, abrindo em tempos diferentes
+	for i, f in ipairs({ { s.c:Lerp(BLACK, 0.2), 0.8, 0.75, 1.3 }, { s.c, 0.62, 1, 1.1 }, { s.hot, 0.4, 0.85, 0.85 } } :: { { any } }) do
+		task.delay((i - 1) * 0.06, function()
+			VfxMalha.burst("Labareda", CFrame.new(ground), { Color = f[1], Life = f[4], From = V(radius * 0.2, radius * 0.15, radius * 0.2), To = V(f[2], f[3], f[2]) * radius, Turn = if i == 2 then -1.2 else 0.9, Hold = 0.25 })
+		end)
+	end
+	if not VfxMalha.ready() then
+		Formas.windDome(p, radius * 0.9, 9, 2, s.c, 0.7)
+	end
 	for i = 1, 3 do
 		task.delay((i - 1) * 0.09, function()
 			kit.fireRing(ground, radius * (0.25 + i * 0.22), 8 + i * 5, 17 - i * 3, s.c, s.hot, 1.1)
@@ -785,13 +866,26 @@ function FORM.Shield(s, el)
 	local host = kit.anchor(CFrame.new(s.pos), time + 0.8)
 	local beast = s.ability.Id == "MantoBesta"
 	local list = el.trail(host, if beast then 3 else 1, s.c, s.hot)
+	-- fitas de energia soltas em volta do corpo; os aros são só para quando a malha não vem
+	local shell: { { shape: VfxMalha.Shape, r: number, turn: number, alpha: number } } = {}
+	for i, layer in ipairs({ { if beast then "Redemoinho" else "Rede", 5, 1.1, s.c, 0.15 }, { "Rede", 4.5, -1.6, s.hot, 0.35 } } :: { { any } }) do
+		local made = VfxMalha.new(layer[1], CFrame.new(s.pos) * CFrame.Angles(i, 0, i), V(1, 1, 1) * layer[2], { Color = layer[4], Life = time + 0.5, Alpha = layer[5] })
+		if made then
+			table.insert(shell, { shape = made, r = layer[2], turn = layer[3], alpha = layer[5] })
+		end
+	end
 	local hoops = {}
-	for i = 1, 2 do
+	for i = 1, if #shell == 0 then 2 else 0 do
 		hoops[i] = Formas.hoop(host, CFrame.Angles(math.rad(35 * (if i == 1 then 1 else -1)), 0, 0), 5.2, 0.16, s.hot, 0.4)
 	end
 	local shards: { BasePart } = {}
 	if not beast then -- placas do elemento em órbita: gelo de verdade, ou lâminas acesas
 		for i = 1, 6 do
+			local ice = if s.element == "Gelo" then VfxMalha.new("Lanca", host.CFrame, V(1, 1, 1) * 4.4, { Color = s.c:Lerp(s.hot, i / 9), Life = time + 0.2, Matte = true }) else nil
+			if ice then
+				shards[i] = ice.part
+				continue
+			end
 			shards[i] = kit.solid(Enum.PartType.Wedge, if s.element == "Gelo" then Enum.Material.Ice else Enum.Material.Neon, s.c:Lerp(s.hot, i / 9), V(if s.element == "Gelo" then 0.5 else 0.22, 3.4, 1.4), host.CFrame, time)
 		end
 	end
@@ -801,6 +895,15 @@ function FORM.Shield(s, el)
 		for i, w in ipairs(shards) do
 			local q = i / #shards * TAU + os.clock() * 2.4
 			w.CFrame = CFrame.new(root.Position + polar(q, 4.4) + V(0, math.sin(os.clock() * 3 + i) * 0.6, 0)) * CFrame.Angles(0, -q, math.rad(12))
+			if w.Name == "GlaciarLanca" then -- a lança é deitada: fica em pé, com a ponta para cima
+				w.CFrame *= CFrame.Angles(math.rad(90), 0, 0)
+			end
+		end
+		local shown = if t > 0.85 then (1 - t) / 0.15 else math.min(1, t * time / 0.25)
+		for i, l in ipairs(shell) do
+			local clock = os.clock() * l.turn
+			l.shape.move(CFrame.new(root.Position) * CFrame.Angles(i + clock * 0.4, clock, i), V(1, 1, 1) * l.r * (0.7 + 0.3 * shown) * (1 + 0.03 * math.sin(os.clock() * 5 + i)))
+			l.shape.part.Transparency = 1 - (1 - l.alpha) * shown
 		end
 		for _, h in ipairs(hoops) do
 			h.fade(if t > 0.85 then (1 - t) / 0.15 else 1)
@@ -818,6 +921,9 @@ function FORM.Shield(s, el)
 	for _, w in ipairs(shards) do
 		w:Destroy()
 	end
+	for _, l in ipairs(shell) do
+		l.shape.part:Destroy()
+	end
 end
 
 function FORM.Counter(s, el)
@@ -828,13 +934,23 @@ function FORM.Counter(s, el)
 	local time = if type(s.more) == "number" then s.more else s.ability.Duration
 	kit.flash(s.pos, s.hot, 1.4)
 	local host = kit.anchor(CFrame.new(s.pos), time + 0.2)
-	local hoop = Formas.hoop(host, CFrame.new(), 4.6, 0.22, s.c, 0.3)
-	local inner = Formas.hoop(host, CFrame.Angles(math.rad(90), 0, 0), 3.8, 0.12, s.hot, 0.4)
+	-- postura de espera: espiral no chão e fitas que se fecham em volta do corpo
+	local floor = VfxMalha.new("Vortice", CFrame.new(s.pos), V(1, 1, 1), { Color = s.c, Life = time + 0.3 })
+	local cage = VfxMalha.new("Redemoinho", CFrame.new(s.pos), V(1, 1, 1), { Color = s.hot, Life = time + 0.3, Alpha = 0.1 })
+	local hoop = if floor then nil else Formas.hoop(host, CFrame.new(), 4.6, 0.22, s.c, 0.3)
+	local inner = if floor then nil else Formas.hoop(host, CFrame.Angles(math.rad(90), 0, 0), 3.8, 0.12, s.hot, 0.4)
 	local nextBolt = 0
 	follow(s, time, function(root, t)
 		host.CFrame = CFrame.new(root.Position) * CFrame.Angles(0, os.clock() * 5, 0)
-		hoop.size(1 - 0.25 * t)
-		inner.size(1 - 0.25 * t)
+		if hoop and inner then
+			hoop.size(1 - 0.25 * t)
+			inner.size(1 - 0.25 * t)
+		end
+		if floor and cage then
+			local r = 5.4 - 1.6 * t
+			floor.move(CFrame.new(root.Position - V(0, 2.4, 0)) * CFrame.Angles(0, os.clock() * -6, 0), V(r, 3, r))
+			cage.move(CFrame.new(root.Position) * CFrame.Angles(0.3, os.clock() * 4, 0.2), V(1, 1, 1) * (4.4 - 1.1 * t))
+		end
 		if s.element == "Raio" and os.clock() > nextBolt then
 			nextBolt = os.clock() + 0.09
 			local p = root.Position + kit.randomDir() * 4
@@ -842,6 +958,9 @@ function FORM.Counter(s, el)
 		end
 	end)
 	host:Destroy()
+	for _, shape in ipairs({ floor :: any, cage :: any }) do
+		shape.part:Destroy()
+	end
 end
 
 --------------------------------------------------------------------------------

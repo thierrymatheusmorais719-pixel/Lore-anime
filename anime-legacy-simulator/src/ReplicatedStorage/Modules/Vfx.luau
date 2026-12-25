@@ -438,7 +438,20 @@ end
 
 -- Anel fino de energia: 4 arcos de Beam que crescem juntos. `plane` define a inclinação (padrão: deitado no chão)
 local ARC = 0.5523 -- distância dos pontos de controle que faz 4 curvas virarem um círculo
+-- formas esculpidas para o anel e para a explosão: quem preenche é o VfxMalha, quando a malha chega. Sem ela, valem as fitas e partículas
+export type Sculpt = {
+	ring: (center: CFrame, color: Color3, from: number, to: number, time: number, width: number) -> boolean,
+	dome: (pos: Vector3, color: Color3, radius: number, time: number) -> (),
+}
+local sculpt: Sculpt? = nil
+function Vfx.setSculpt(shapes: Sculpt)
+	sculpt = shapes
+end
+
 local function ring(center: CFrame, color: Color3, from: number, to: number, time: number, width: number)
+	if sculpt and sculpt.ring(center, color, from, to, time, width) then
+		return
+	end
 	local host = anchor(center, time + 0.1)
 	local atts = {}
 	for i = 0, 3 do
@@ -782,6 +795,9 @@ local function dome(pos: Vector3, color: Color3, radius: number, time: number)
 	emitter(a, TEX.glow, color:Lerp(WHITE, 0.5), { Lifetime = NumberRange.new(time * 0.35, time * 0.7), Speed = NumberRange.new(radius * 4.6, radius * 6), Drag = 4, Size = seq(0, radius * 0.1, 1, 0), Squash = seq(0, 5, 1, 7),
 		Rotation = NumberRange.new(0), Orientation = Enum.ParticleOrientation.VelocityParallel, Transparency = seq(0, 0, 0.7, 0.2, 1, 1), LightEmission = 1, Brightness = 5, ZOffset = 0.6 }):Emit(28)
 	light(host, color, radius * 3.2, time)
+	if sculpt then
+		sculpt.dome(pos, color, radius, time)
+	end
 end
 
 -- Marca queimada que fica no chão um instante depois do golpe

@@ -316,7 +316,7 @@ tiram vida** do jogador.
 
 - Bosses não são puxados nem empurrados, mas o Domínio prende.
 - Para testar no **Studio**, coloque `GameConfig.StudioTestPower = "InfinitoCeleste"`. No jogo publicado, só pela roleta.
-- **Formas esculpidas dos golpes** (nada de blocos): `VfxMalha` traz núcleo, redes, vórtice, onda partida, coroa de pontas, cauda, labareda, disco, céu e estrelas (malha `Energia`, `tools/fauna/energia.py`). As pedras, rachaduras, sulcos e fundos de cratera são a malha `Rochas` (`tools/fauna/rochas.py`), ligada em `Vfx` (`solid`, `cracks`, `gash`, `pit`): todo bloco de chão pedido por um golpe já sai como pedra lascada, com a cor do lugar. Se o Roblox não liberar a criação de malhas, cada golpe volta para a versão simples.
+- **Formas esculpidas dos golpes** (nada de blocos): `VfxMalha` traz núcleo, redes, vórtice, onda partida, coroa de pontas, cauda, labareda, disco, céu e estrelas (malha `Energia`, `tools/fauna/energia.py`). Os anéis e as explosões de todos os poderes (`Vfx.kit.ring` e `Vfx.kit.dome`) também usam essas formas. O gelo é a malha `Glaciar` (`tools/fauna/glaciar.py`): cachos de cristal, lança e placa de cacos. As pedras, rachaduras, sulcos e fundos de cratera são a malha `Rochas` (`tools/fauna/rochas.py`), ligada em `Vfx` (`solid`, `cracks`, `gash`, `pit`): todo bloco de chão pedido por um golpe já sai como pedra lascada, com a cor do lugar. Se o Roblox não liberar a criação de malhas, cada golpe volta para a versão simples.
 - O visual do Vazio Roxo fica no módulo `VfxVazio`; tempo de carga e velocidade, em `GameConfig` (`Projectile`).
 
 | Véu | Azul | Vermelha | Roxa | Domínio |
@@ -1046,7 +1046,7 @@ Ferramentas em [`tools/`](tools):
 - `python3 tools/run_sim.py <luau> tools/sim_grama.luau`: a grama cobre a ilha inteira de uma vez (`GrassClient`, `Grama`) e nada nasce ao longe.
 - `python3 tools/run_sim.py <luau> tools/sim_pousadas.luau`: uma pousada livre em cada ilha, porta aberta, dono de pé e descanso conferido.
 - `python3 tools/run_sim.py <luau> tools/sim_missoes.luau`: NPCs em todas as ilhas, aceitar, contar, pagar, pedidos inválidos e a tela.
-- `tools/fauna/kraken.py`, `bichos.py`, `facetados.py`, `corais.py`, `dedos.py`, `rochas.py`, `energia.py` e `colosso.py`: esculpem os animais, os corais, as mãos, as pedras, as formas de energia e o colosso no Blender e escrevem `Modules/SeaMeshes`.
+- `tools/fauna/kraken.py`, `bichos.py`, `facetados.py`, `corais.py`, `dedos.py`, `rochas.py`, `energia.py`, `glaciar.py` e `colosso.py`: esculpem os animais, os corais, as mãos, as pedras, as formas de energia, o gelo e o colosso no Blender e escrevem `Modules/SeaMeshes`.
 - `CENA=cidade`, `mar`, `ondas`, `tempestade`, `bandido` ou `fauna` antes do comando abaixo exporta só aquela cena.
 - `REUSAR=1` antes do comando abaixo tira fotos sem exportar as cenas de novo.
 - `python3 tools/preview/make_preview.py <luau> <node_modules>`: gera as imagens de `preview/`. Precisa de
