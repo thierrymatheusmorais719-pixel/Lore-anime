@@ -52,7 +52,9 @@ function VfxSocos.explosion(center: Vector3, ground: Vector3, radius: number)
 	Formas.windDome(ground + V(0, 1, 0), radius * 1.05, 22, 1.3, Color3.fromRGB(226, 242, 255), 1)
 	task.delay(0.12, Formas.windDome, ground + V(0, 1, 0), radius * 1.35, 12, 0.8, Color3.fromRGB(190, 226, 255), 1.1)
 	Formas.spikes(center, BLACK, 14, radius * 0.2, radius * 1.2, radius * 0.05, 0.4)
-	kit.groundRing(ground, WHITE, radius * 1.4, 0.45, 0.6)
+	if not kit.combat("Impacto", CFrame.new(ground + V(0, 0.4, 0)), { Size = radius * 2, Color = VOLT, Hot = WHITE, Soil = kit.soil(ground).color:Lerp(WHITE, 0.25) }) then
+		kit.groundRing(ground, WHITE, radius * 1.4, 0.45, 0.6)
+	end
 	kit.groundRing(ground, VOLT, radius, 0.6, 0.9)
 	ImpactoSolo.play({ Position = ground, Radius = radius * 0.72, Intensity = 1.25, Duration = 2.2, Glow = VOLT })
 	for _ = 1, 26 do -- cacos pretos, como tinta, soltos no ar
@@ -125,8 +127,11 @@ function VfxSocos.golpe(where: Where, target: Vector3, step: number, color: Colo
 		Formas.thrust(fist, dir, 9 + step * 1.5, 1.1, color, 0.2)
 		Formas.swirl(facing(fist + dir * 1.6, dir), 2.5, 5, 0.24, AIR, 0.34)
 	end
-	if landed or step >= 3 then
-		Formas.starburst(target + V(rand(-0.5, 0.5), rand(0, 1), rand(-0.5, 0.5)), if rising then 2.9 elseif landed then 1.7 else 1.2, color, if rising then 0.2 else 0.13)
+	if landed or step >= 3 then -- o clarão do golpe vem do pacote; se a tela já está cheia, sai a estrela simples
+		local at = target + V(rand(-0.5, 0.5), rand(0, 1), rand(-0.5, 0.5))
+		if not kit.combat(if rising then "Forte" else "Golpe", CFrame.new(at), { Size = if rising then 7 elseif landed then 5 else 3.6, Color = color }) then
+			Formas.starburst(at, if rising then 2.9 elseif landed then 1.7 else 1.2, color, if rising then 0.2 else 0.13)
+		end
 	end
 	if rising then
 		kit.dust(V(target.X, from.Y + kit.GROUND.Y, target.Z), 4, DUST)
@@ -161,7 +166,9 @@ function VfxSocos.queda(where: Where, ground: Vector3, time: number, color: Colo
 		end
 		local radius = GameConfig.Aerial.Radius
 		local deep = color:Lerp(BLACK, 0.3) -- luz mais funda: o corpo continua aparecendo no meio
-		Formas.starburst(ground + dir * V(3, 0, 3) + V(0, 0.8, 0), 1, deep, 0.12)
+		if not kit.combat("Vento", CFrame.new(ground + V(0, 0.4, 0)), { Size = radius * 1.8, Color = AIR, Hot = WHITE, Soil = kit.soil(ground).color:Lerp(WHITE, 0.25) }) then
+			Formas.starburst(ground + dir * V(3, 0, 3) + V(0, 0.8, 0), 1, deep, 0.12)
+		end
 		Formas.windDome(ground + V(0, 0.6, 0), radius * 0.9, 12, 0.9, AIR, 0.6)
 		kit.groundRing(ground, deep, radius, 0.4, 0.5)
 		ImpactoSolo.play({ Position = ground, Radius = radius * 0.7, Intensity = 0.9, Duration = 1.6, Glow = deep })
@@ -192,7 +199,9 @@ function VfxSocos.finalizar(where: Where, target: Vector3, color: Color3, onHit:
 		end
 		Formas.spikes(target, BLACK, 12, 1, 11, 0.6, 0.4)
 		local deep = color:Lerp(BLACK, 0.3)
-		Formas.starburst(target, 1.3, deep, 0.12)
+		if not kit.combat("Critico", CFrame.new(target), { Size = 9, Color = color }) then
+			Formas.starburst(target, 1.3, deep, 0.12)
+		end
 		for i = -2, 2 do -- o leque: cinco lanças de vento de tamanhos diferentes saindo das costas do alvo
 			local ray = (CFrame.lookAt(target, target + dir) * CFrame.Angles(rand(-0.06, 0.14), i * 0.2, 0)).LookVector
 			task.delay(math.abs(i) * 0.025, Formas.thrust, target + ray, ray, 20 - math.abs(i) * 4 + rand(0, 3), if i == 0 then 2.2 else 1, if i % 2 == 0 then deep else AIR, 0.34)

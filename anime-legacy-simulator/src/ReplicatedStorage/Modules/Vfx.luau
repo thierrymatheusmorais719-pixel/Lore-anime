@@ -33,6 +33,7 @@ local folder: Folder
 local Graphics = require(script.Parent:WaitForChild("Graphics"))
 local VfxFlip = require(script.Parent:WaitForChild("VfxFlip"))
 local VfxPacote = require(script.Parent:WaitForChild("VfxPacote"))
+local VfxCombate = require(script.Parent:WaitForChild("VfxCombate"))
 
 type Soil = { color: Color3, material: Enum.Material }
 local cooling: (hot: Color3, color: Color3) -> ColorSequence
@@ -194,6 +195,18 @@ local function pack(name: string, pos: Vector3, o: VfxPacote.Options): boolean
 		return false
 	end
 	task.delay(time + 0.2, host.Destroy, host)
+	return true
+end
+
+-- efeito de combate do segundo pacote; `cf` diz o lugar e a inclinação. false = há efeitos demais na tela
+local function combat(name: string, cf: CFrame, o: VfxCombate.Options): boolean
+	local host = anchor(cf, 4)
+	local time = VfxCombate.fill(host, name, o)
+	if time <= 0 then
+		host:Destroy()
+		return false
+	end
+	task.delay(time + 0.1, host.Destroy, host)
 	return true
 end
 
@@ -1608,6 +1621,7 @@ function Vfx.start(parent: Folder)
 	folder = parent
 	VfxFlip.start(workspace)
 	VfxPacote.preload()
+	VfxCombate.preload()
 	if #stones == 0 then
 		task.spawn(loadStones)
 	end
@@ -1646,7 +1660,9 @@ function Vfx.impact(pos: Vector3, color: Color3, big: boolean)
 		return
 	end
 	local k = big and 1.7 or 1
-	burst(pos, color, 8, 5 * k, 0.8 * k, 0.35, -0.9)
+	if not combat(if big then "Forte" else "Golpe", CFrame.new(pos), { Size = if big then 8 else 5.5, Color = color }) then
+		burst(pos, color, 8, 5 * k, 0.8 * k, 0.35, -0.9)
+	end
 	cutLine(pos, (randomDir() * Vector3.new(1, 0.6, 1)).Unit, 9 * k, 0.35 * k, color, 0.3)
 	sparks(pos, color, 18, 75)
 	smoke(at(anchor(CFrame.new(pos), 1.8)), 3 * k, 1.5 * k, 4, 1.2, Color3.fromRGB(120, 114, 112))
@@ -1693,7 +1709,9 @@ function Vfx.ultimate(original: Power, origin: Vector3, dir: Vector3)
 		tween(mote, 0.25, { CFrame = CFrame.lookAt(from:Lerp(start, 0.95), start), Size = Vector3.new(0.05, 0.05, 2.4) }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
 	end
 	task.delay(0.25, function()
-		flash(start, power.AuraColor, W * 0.5)
+		if not combat("Clarao", shot.face, { Size = math.clamp(W * 2, 10, 26), Color = power.AuraColor, Hot = power.SecondaryColor }) then
+			flash(start, power.AuraColor, W * 0.5)
+		end
 		local style = ULTIMATE[power.Id] or ULTIMATE.AuraIniciante
 		style(shot)
 		for i = 1, 4 do -- o raio varre o chão por onde passa
@@ -1764,7 +1782,9 @@ function Vfx.bossSlam(ground: Vector3, radius: number)
 		return
 	end
 	local red, orange = Color3.fromRGB(255, 60, 40), Color3.fromRGB(255, 160, 60)
-	flash(ground + Vector3.new(0, 3, 0), red, 9)
+	if not combat("Cratera", CFrame.new(ground + Vector3.new(0, 0.4, 0)), { Size = math.min(radius * 2, 60), Color = orange, Hot = Color3.fromRGB(255, 226, 170) }) then
+		flash(ground + Vector3.new(0, 3, 0), red, 9)
+	end
 	groundRing(ground, red, radius, 0.6, 1.4)
 	groundRing(ground, orange, radius * 0.7, 0.5, 0.8)
 	dust(ground, radius, Color3.fromRGB(150, 125, 115))
@@ -1797,7 +1817,7 @@ Vfx.kit = {
 	TEX = TEX, GROUND = GROUND, ARC = ARC, tween = tween, seq = seq, visible = visible, solid = solid, anchor = anchor, emitter = emitter, at = at, light = light,
 	beam = beam, flash = flash, streaks = streaks, embers = embers, energy = energy, dust = dust, ring = ring, groundRing = groundRing, bolt = bolt, rocks = rocks,
 	cracks = cracks, around = around, burst = burst, tongue = tongue, cutLine = cutLine, dome = dome, scorch = scorch, halo = halo, randomDir = randomDir, puffs = puffs, sigil = sigil, ink = ink, core = core,
-	pack = pack, slash = slash, blade = blade, cooling = cooling, soil = soil, smoke = smoke, sparks = sparks, debris = debris,
+	pack = pack, combat = combat, slash = slash, blade = blade, cooling = cooling, soil = soil, smoke = smoke, sparks = sparks, debris = debris,
 	folder = function(): Instance
 		return folder
 	end,

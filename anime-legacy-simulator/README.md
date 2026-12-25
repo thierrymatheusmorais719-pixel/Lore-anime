@@ -987,6 +987,13 @@ Outras imagens, geradas pela prévia (as cinco primeiras ainda mostram a tela an
 - Fogo: bola de fogo no rastro, explosão e chão em brasa no impacto. Coluna de Fogo e Pilar Azul: tornado de fogo. Vento: tornado. Raio: raio desenhado e marca no chão. Gelo, Sombra e Energia: chão rachado na cor do poder.
 - Também em: Trovão Violeta, Inferno Cerúleo, Mar de Chamas e na flecha de fogo. Usar em outro golpe: `kit.pack("Tornado", lugar, { Scale = 1, Color = cor, Hot = corClara })`.
 
+### 4.4c Pacote de combate (VfxCombate, VfxCombateDados)
+
+14 dos 96 efeitos do arquivo "100+ Combat VFX Pack", escolhidos pela beleza e pelo peso, com as imagens e os números do arquivo. Mudanças: a cor é a do golpe, o tamanho é pedido em studs e o brilho tem limite. Há um teto de 110 emissores ao mesmo tempo (26 no modo leve); acima dele o golpe usa o clarão simples.
+
+- `Golpe` socos e defesa; `Forte` ascendente, guarda quebrada e acerto do Golpe Final; `Critico` defesa perfeita, finalização e gelo; `Corte` e `Giro` espada e vento; `Impacto` punho no chão; `Vento` queda; `Cratera` golpe do chefe; `Clarao` Golpe Final; `Fogo`, `Faisca`, `Sombra`, `Energia` elementos; `Supremo` raio e energia grandes.
+- Usar em outro golpe: `kit.combat("Golpe", CFrame.new(lugar), { Size = 6, Color = cor, Hot = corClara })`.
+
 ### 4.5 Nível, atributos e gráficos (LevelConfig, LevelService, LevelClient, Graphics)
 
 - Derrotar inimigos e completar missões dá XP. Cada nível: +1% de dano e 3 pontos para Força, Espírito, Vitalidade ou Fôlego (tecla **K** ou a plaquinha "Nv"). O Rebirth não zera o nível.

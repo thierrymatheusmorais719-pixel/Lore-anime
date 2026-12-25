@@ -505,7 +505,7 @@ do
 				elseif d.ClassName == "PointLight" and (d.Brightness or 0) > 0.05 then
 					local p = world(d.Parent).Position
 					table.insert(out, string.format('{"k":"light","p":[%s],"c":[%s],"br":%s,"range":%s}', f(p.X, p.Y, p.Z), f(d.Color.R, d.Color.G, d.Color.B), f(d.Brightness), f(d.Range)))
-				elseif d.ClassName == "ParticleEmitter" and d.Enabled ~= false then
+				elseif d.ClassName == "ParticleEmitter" and (d.Enabled ~= false or rawget(d, "_bursts")) then
 					local base = world(d.Parent)
 					local ages = {}
 					for _, burst in ipairs(rawget(d, "_bursts") or {}) do
@@ -519,7 +519,7 @@ do
 						end
 					end
 					seed(d, if SIM.steady then 5 else nil)
-					for n = 1, math.min(200, (d.Rate or 0) * range(d.Lifetime, 1)) do
+					for n = 1, if d.Enabled == false then 0 else math.min(200, (d.Rate or 0) * range(d.Lifetime, 1)) do
 						local key = if SIM.steady then n * 104729 + 3 else nil
 						seed(d, key)
 						local life = range(d.Lifetime, 5)
@@ -548,13 +548,16 @@ do
 						local c = sample(keys(d.Color), t)
 						local size = sample(keys(d.Size, 1), t)
 						local alpha = 1 - sample(keys(d.Transparency, 0), t)
-						local along = d.Orientation == Enum.ParticleOrientation.VelocityParallel
-						local grid = d.FlipbookLayout == Enum.ParticleFlipbookLayout.Grid4x4 -- quadro da vez (OneShot)
-						local frame = if grid then (math.floor(t * 16) + (if d.FlipbookStartRandom then math.floor(rnd() * 16) else 0)) % 16 else -1
+						local lying = d.Orientation == Enum.ParticleOrientation.VelocityPerpendicular
+						local along = lying or d.Orientation == Enum.ParticleOrientation.VelocityParallel
+						local layout = d.FlipbookLayout and d.FlipbookLayout.Name
+						local grid = if layout == "Grid4x4" then 4 elseif layout == "Grid2x2" then 2 elseif layout == "Grid8x8" then 8 else 0 -- quadro da vez (OneShot)
+						local cells = math.max(1, grid * grid)
+						local frame = if grid > 0 then (math.floor(t * cells) + (if d.FlipbookStartRandom then math.floor(rnd() * cells) else 0)) % cells else -1
 						if size > 0.03 and alpha > 0.01 then
-							table.insert(out, string.format('{"k":"p","p":[%s],"s":%s,"sq":%s,"r":%s,"c":[%s],"br":%s,"tex":"%s","le":%s,"z":%s,"v":[%s],"fl":%d,"fr":%d}', f(p.X, p.Y, p.Z), f(size),
+							table.insert(out, string.format('{"k":"p","p":[%s],"s":%s,"sq":%s,"r":%s,"c":[%s],"br":%s,"tex":"%s","le":%s,"z":%s,"v":[%s],"fl":%d,"fr":%d,"g":%d}', f(p.X, p.Y, p.Z), f(size),
 								f(d.Squash and sample(keys(d.Squash, 0), t) or 0), f(range(d.Rotation, 0) + range(d.RotSpeed, 0) * age), f(c.R, c.G, c.B, alpha), f(d.Brightness or 1), tex(d.Texture),
-								f(d.LightEmission or 0), f(d.ZOffset or 0), along and f(v.X, v.Y, v.Z) or "0,0,0", if d.Orientation == Enum.ParticleOrientation.VelocityPerpendicular then 1 else 0, frame))
+								f(d.LightEmission or 0), f(d.ZOffset or 0), along and f(v.X, v.Y, v.Z) or "0,0,0", if lying then 1 else 0, frame, grid))
 						end
 					end
 				end

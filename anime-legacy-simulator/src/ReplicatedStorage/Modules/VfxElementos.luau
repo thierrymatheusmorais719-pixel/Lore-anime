@@ -128,6 +128,10 @@ local CRACK = { Impact1 = true, Impact2 = true }
 local function crack(ground: Vector3, size: number, c: Color3, hot: Color3, only: boolean?)
 	kit.pack("Rachadura", ground + V(0, 0.3, 0), { Scale = math.min(size, 40) / 10, Color = c, Hot = hot, Only = if only then CRACK else nil })
 end
+-- clarão do segundo pacote no lugar do acerto, na cor do golpe. false = tela cheia, e o golpe usa o clarão simples
+local function blast(name: string, p: Vector3, size: number, c: Color3, hot: Color3): boolean
+	return kit.combat(name, CFrame.new(p), { Size = math.min(size * 1.5, 44), Color = c, Hot = hot })
+end
 type Element = {
 	trail: (host: BasePart, size: number, c: Color3, hot: Color3) -> { ParticleEmitter },
 	charge: (p: Vector3, size: number, time: number, c: Color3, hot: Color3) -> (),
@@ -146,8 +150,10 @@ local ELEMENT: { [string]: Element } = {
 			kit.light(host, c, size * 4, time, true)
 		end,
 		impact = function(p, ground, size, c, hot)
-			kit.flash(p, c, size * 0.3)
-			Formas.starburst(p, size * 0.42, hot, 0.16)
+			if not blast("Fogo", p, size, c, hot) then
+				kit.flash(p, c, size * 0.3)
+				Formas.starburst(p, size * 0.42, hot, 0.16)
+			end
 			local foot = if p.Y - ground.Y < size then ground else p - V(0, size * 0.3, 0)
 			VfxMalha.burst("Labareda", CFrame.new(foot), { Color = c, Life = 0.6, From = V(size * 0.2, size * 0.2, size * 0.2), To = V(size * 0.62, size * 0.95, size * 0.62), Turn = 0.8, Hold = 0.2, Shade = true })
 			kit.pack("Explosao", p, { Scale = math.min(size, 40) / 11, Color = c, Hot = hot })
@@ -180,7 +186,9 @@ local ELEMENT: { [string]: Element } = {
 			Formas.swirl(CFrame.new(p), size * 0.6, 8, 0.2, WHITE, time)
 		end,
 		impact = function(p, ground, size, c, hot)
-			kit.flash(p, c, size * 0.24)
+			if not blast("Critico", p, size * 0.8, c, hot) then
+				kit.flash(p, c, size * 0.24)
+			end
 			Formas.spikes(p, WHITE, 9, 0.4, size * 0.9, 0.28, 0.22)
 			mist(p, size * 0.7, 9)
 			for _ = 1, 9 do -- lascas que voam e caem
@@ -223,8 +231,10 @@ local ELEMENT: { [string]: Element } = {
 			end)
 		end,
 		impact = function(p, ground, size, c, hot)
-			kit.flash(p, c, size * 0.3)
-			Formas.starburst(p, size * 0.45, hot, 0.12)
+			if not blast(if size >= 14 then "Supremo" else "Faisca", p, size, c, hot) then
+				kit.flash(p, c, size * 0.3)
+				Formas.starburst(p, size * 0.45, hot, 0.12)
+			end
 			kit.sparks(p, hot, 20, size * 6)
 			local low = p.Y - ground.Y < size
 			kit.pack("Raio", if low then ground + V(0, 0.3, 0) else p, { Scale = math.min(size, 40) / 9, Color = c, Hot = hot })
@@ -263,7 +273,8 @@ local ELEMENT: { [string]: Element } = {
 				Size = kit.seq(0, size * 0.5, 1, 0.2), Transparency = kit.seq(0, 1, 0.4, 0.5, 1, 0.8), LightEmission = 0 })
 			kit.light(host, c, size * 3, time, true)
 		end,
-		impact = function(p, ground, size, c, _hot)
+		impact = function(p, ground, size, c, hot)
+			blast("Sombra", p, size, c, hot)
 			Formas.spikes(p, Color3.fromRGB(16, 6, 16), 13, size * 0.12, size * 1.05, size * 0.07, 0.34)
 			Formas.spikes(p, c, 7, size * 0.1, size * 0.8, size * 0.03, 0.26)
 			VfxFlip.play("Fumaca", p, { Size = math.min(34, size * 1.7), Color = Color3.fromRGB(34, 14, 34), Hot = c, Life = 0.7, From = 0.5, Alpha = 0.72 })
@@ -304,7 +315,9 @@ local ELEMENT: { [string]: Element } = {
 					kit.slash(CFrame.new(p) * CFrame.Angles(rand(-0.6, 0.6), rand(0, TAU), rand(-1.3, 1.3)), if i == 2 then hot else c, size * rand(0.7, 0.95), size * 0.09, 0.3)
 				end)
 			end
-			Formas.starburst(p, size * 0.3, hot, 0.12)
+			if not blast("Giro", p, size, c, hot) then
+				Formas.starburst(p, size * 0.3, hot, 0.12)
+			end
 			kit.pack("Tornado", if p.Y - ground.Y < size then ground + V(0, 0.3, 0) else p, { Scale = math.min(size, 34) / 9, Color = c, Hot = hot, Life = math.clamp(size * 0.07, 0.5, 1.2) })
 			kit.sparks(p, hot, 14, size * 5)
 			if p.Y - ground.Y < size then
@@ -333,8 +346,10 @@ local ELEMENT: { [string]: Element } = {
 			kit.light(host, hot, size * 4, time, true)
 		end,
 		impact = function(p, ground, size, c, hot)
-			kit.flash(p, c, size * 0.3)
-			Formas.starburst(p, size * 0.45, hot, 0.16)
+			if not blast(if size >= 14 then "Supremo" else "Energia", p, size, c, hot) then
+				kit.flash(p, c, size * 0.3)
+				Formas.starburst(p, size * 0.45, hot, 0.16)
+			end
 			Formas.windDome(p, size * 0.8, 5, 0.6, c, 0.4)
 			kit.sparks(p, c, 20, size * 5)
 			kit.energy(p, c, 10, size * 2, size * 0.3, 4)

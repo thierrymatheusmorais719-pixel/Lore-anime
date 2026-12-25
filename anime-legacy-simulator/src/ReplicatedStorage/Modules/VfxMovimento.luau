@@ -103,14 +103,16 @@ function VfxMovimento.parry(pos: Vector3)
 	if not kit.visible(pos) then
 		return
 	end
-	Formas.starburst(pos, 3.6, GOLD, 0.22)
+	if not kit.combat("Critico", CFrame.new(pos), { Size = 8, Color = GOLD }) then
+		Formas.starburst(pos, 3.6, GOLD, 0.22)
+		kit.flash(pos, GOLD, 2.2)
+		kit.light(kit.anchor(CFrame.new(pos), 0.5), GOLD, 22, 0.4)
+	end
 	Formas.spikes(pos, WHITE, 6, 0.4, 7, 0.32, 0.24)
 	Formas.spikes(pos, GOLD, 10, 0.8, 5, 0.24, 0.3)
 	kit.ring(CFrame.new(pos) * CFrame.Angles(math.rad(90), 0, rand(0, 3)), GOLD, 0.6, 9, 0.32, 0.5)
-	kit.flash(pos, GOLD, 2.2)
 	kit.sparks(pos, GOLD, 26, 46)
 	kit.sparks(pos, WHITE, 10, 30)
-	kit.light(kit.anchor(CFrame.new(pos), 0.5), GOLD, 22, 0.4)
 end
 
 function VfxMovimento.blockHit(pos: Vector3)
@@ -118,7 +120,9 @@ function VfxMovimento.blockHit(pos: Vector3)
 	if not kit.visible(pos) then
 		return
 	end
-	Formas.starburst(pos, 1.7, STEEL, 0.14)
+	if not kit.combat("Golpe", CFrame.new(pos), { Size = 4, Color = STEEL }) then
+		Formas.starburst(pos, 1.7, STEEL, 0.14)
+	end
 	kit.ring(CFrame.new(pos) * CFrame.Angles(math.rad(90), 0, 0), STEEL, 0.5, 4, 0.22, 0.3)
 	kit.sparks(pos, STEEL, 9, 24)
 end
@@ -131,7 +135,9 @@ function VfxMovimento.guardBreak(pos: Vector3)
 	end
 	Formas.spikes(pos, Color3.fromRGB(255, 70, 60), 12, 0.6, 6, 0.3, 0.32)
 	kit.ring(CFrame.new(pos) * CFrame.Angles(math.rad(90), 0, 0), Color3.fromRGB(255, 90, 80), 1, 10, 0.4, 0.5)
-	kit.flash(pos, Color3.fromRGB(255, 120, 100), 2)
+	if not kit.combat("Forte", CFrame.new(pos), { Size = 9, Color = Color3.fromRGB(255, 70, 60) }) then
+		kit.flash(pos, Color3.fromRGB(255, 120, 100), 2)
+	end
 	for _ = 1, 16 do
 		local s = rand(0.3, 1.1)
 		local out = V(rand(-1, 1), rand(-0.4, 1), rand(-1, 1))

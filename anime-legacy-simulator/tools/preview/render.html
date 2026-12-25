@@ -232,7 +232,7 @@ for (const e of list) {
   if (e.k === 'p') {
     const [r, g, b, a] = e.c;
     let map = T[e.tex] || tex; const own = e.tex.startsWith("id_"); // imagem do catálogo
-    if (e.fr >= 0) { map = map.clone(); map.needsUpdate = true; map.repeat.set(.25, .25); map.offset.set(e.fr % 4 * .25, .75 - Math.floor(e.fr / 4) * .25); }
+    if (e.fr >= 0) { map = map.clone(); map.needsUpdate = true; const g = e.g || 4; map.repeat.set(1 / g, 1 / g); map.offset.set(e.fr % g / g, 1 - (Math.floor(e.fr / g) + 1) / g); }
     const mat = new THREE.MeshBasicMaterial({ map, transparent: true, opacity: a, depthWrite: false, side: THREE.DoubleSide, fog: false,
       color: lin(r, g, b, e.tex === "fire_main" || own ? e.br : Math.min(1.5, .7 + e.br * .3)) });
     const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), blend(mat, e.le));
@@ -243,7 +243,7 @@ for (const e of list) {
     const roll = v.lengthSq() > 0 ? (() => { const a = new THREE.Vector3(...e.p).sub(camera.position), b = a.clone().addScaledVector(v.clone().normalize(), Math.min(1, Math.max(.05, a.dot(cz) * -.3))); // direção vista na tela, com perspectiva
       const s = p => [p.dot(cx) / -p.dot(cz), p.dot(cy) / -p.dot(cz)], [x0, y0] = s(a), [x1, y1] = s(b); return Math.atan2(-(x1 - x0), y1 - y0); })() : e.r * Math.PI / 180;
     m.quaternion.copy(camera.quaternion).multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), roll));
-    if (e.fl) m.quaternion.setFromEuler(new THREE.Euler(-Math.PI / 2, 0, e.r * Math.PI / 180)); // deitada no chão
+    if (e.fl) { m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), v.lengthSq() > .01 ? v.clone().normalize() : new THREE.Vector3(0, 1, 0)); m.rotateZ(e.r * Math.PI / 180); } // deitada, de costas para onde vai
     m.renderOrder = 5 + e.z; sc.add(m);
   } else {
     const q4 = [0, 3, 6, 9].map(i => new THREE.Vector3(e.b[i], e.b[i + 1], e.b[i + 2]));

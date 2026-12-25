@@ -280,6 +280,9 @@ function Espada.efeito(where: () -> Vector3?, target: Vector3, step: number, col
 			task.delay((i - 1) * move.Interval, function()
 				local here = where()
 				if here then
+					if i == move.Hits then -- o último corte da rajada fecha em volta do corpo
+						kit.combat("Giro", CFrame.new(here + V(0, 0.4, 0)), { Size = 10, Color = color, Hot = color:Lerp(white, 0.4), Max = 6 })
+					end
 					cut(here + dir * 3.4 + V(0, math.sin(i * 2.1) * 0.9 + 0.6, 0), (i * 71) % 180 - 90, 2.9, 0.4, 0.17)
 				end
 			end)
@@ -287,7 +290,12 @@ function Espada.efeito(where: () -> Vector3?, target: Vector3, step: number, col
 		return
 	end
 	task.delay(0.1, function() -- junto com a lâmina
-		cut(from + dir * 2.2 + V(0, if step == 5 then 1.6 else 0.7, 0), TILT[step] or 0, if step >= 3 then 4.6 else 3.8, if step >= 3 then 0.9 else 0.6, 0.22)
+		local at = from + dir * 2.2 + V(0, if step == 5 then 1.6 else 0.7, 0)
+		cut(at, TILT[step] or 0, if step >= 3 then 4.6 else 3.8, if step >= 3 then 0.9 else 0.6, 0.22)
+		if step >= 3 then -- os cortes fortes levam junto a meia-lua do pacote
+			local face = CFrame.lookAt(at, at + dir) * CFrame.Angles(0, math.rad(90), 0) * CFrame.Angles(math.rad(TILT[step] or 0), 0, 0)
+			kit.combat("Corte", face, { Size = 9, Color = color, Hot = white })
+		end
 		if step == 5 then
 			kit.dust(from + dir * 2.5 + kit.GROUND, 3.4, Color3.fromRGB(190, 182, 168))
 		end

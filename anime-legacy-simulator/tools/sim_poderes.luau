@@ -269,6 +269,74 @@ do
 		SIM.frames(340, 1 / 30)
 	end
 end
+-- SEGUNDO PACOTE (VfxCombate): 14 efeitos do "100+ Combat VFX Pack"
+do
+	local Combate = require(RS.Modules.VfxCombate)
+	local kit = require(RS.Modules.Vfx).kit
+	local ORANGE = Color3.fromRGB(255, 120, 40)
+	SIM.frames(400, 1 / 30)
+	local kinds = 0
+	for name, effect in pairs(Combate.Effects) do
+		kinds += 1
+		local before = #folder:GetChildren()
+		local done = kit.combat(name, CFrame.new(0, 3, 0), { Size = 8, Color = ORANGE })
+		SIM.frames(1, 1 / 30)
+		local n, bright, dyed = 0, 0, 0
+		for _, d in ipairs(folder:GetDescendants()) do
+			if d:IsA("ParticleEmitter") and string.match(d.Texture, "^rbxassetid://%d+$") then
+				n += 1
+				bright = math.max(bright, d.Brightness)
+				dyed += if d.Name == "cor" and d.Color.Keypoints[1].Value == ORANGE then 1 else 0
+			end
+		end
+		check(done and n == #effect.Parts and n >= 5, "combate " .. name .. ": todas as partículas saem", n)
+		check(bright <= 6 and dyed > 0, "combate " .. name .. ": leva a cor do golpe, sem brilho demais", bright .. "/" .. dyed)
+		SIM.frames(200, 1 / 30)
+		check(#folder:GetChildren() == before and Combate.active() == 0, "combate " .. name .. ": some sozinho", #folder:GetChildren())
+	end
+	check(kinds == 14, "combate: 14 efeitos", kinds)
+	local function flood(): number
+		local made = 0
+		for _ = 1, 60 do
+			made += if kit.combat("Impacto", CFrame.new(0, 3, 0), { Size = 8 }) then 1 else 0
+		end
+		return made
+	end
+	local many = flood()
+	check(many > 3 and Combate.active() <= Combate.Max, "combate: teto de partículas", Combate.active())
+	SIM.frames(200, 1 / 30)
+	p:SetAttribute("FxLow", true)
+	many = flood()
+	check(many >= 3 and Combate.active() <= Combate.MaxLow, "combate: aparelho fraco usa bem menos", Combate.active())
+	SIM.frames(200, 1 / 30)
+	p:SetAttribute("FxLow", nil)
+	check(Combate.active() == 0 and #folder:GetChildren() == 0, "combate: nada acumulado")
+	-- os golpes de verdade usam o pacote
+	local Socos, Move, Espada = require(RS.Modules.VfxSocos), require(RS.Modules.VfxMovimento), require(RS.Modules.Espada)
+	local here = function() return V(0, 3, 0) end
+	local none = function() end
+	for name, play in pairs({
+		soco = function() Socos.golpe(here, V(0, 3, -4), 1, ORANGE, true, none) end,
+		["punho no chão"] = function() Socos.golpe(here, V(0, 3, -4), 6, ORANGE, true, none) end,
+		queda = function() Socos.queda(here, V(0, 0, -4), 0.2, ORANGE, none) end,
+		["finalização"] = function() Socos.finalizar(here, V(0, 3, -4), ORANGE, none) end,
+		["espada forte"] = function() Espada.efeito(here, V(0, 3, -4), 3, ORANGE, true, none) end,
+		["rajada da espada"] = function() Espada.efeito(here, V(0, 3, -4), 4, ORANGE, true, none) end,
+		["defesa perfeita"] = function() Move.parry(V(0, 3, 0)) end,
+		["guarda quebrada"] = function() Move.guardBreak(V(0, 3, 0)) end,
+		["golpe do chefe"] = function() require(RS.Modules.Vfx).bossSlam(V(0, 0, 0), 20) end,
+	}) do
+		local top = 0
+		play()
+		for _ = 1, 40 do
+			SIM.frames(1, 1 / 30)
+			top = math.max(top, Combate.active())
+		end
+		check(top > 0, "combate: " .. name .. " usa o pacote", top)
+		SIM.frames(260, 1 / 30)
+	end
+	check(Combate.active() == 0, "combate: tudo devolvido no fim", Combate.active())
+end
 print("  pico de peças de um golpe: " .. peak)
 print(string.format("RESULTADO PODERES: %d OK, %d FALHAS, %d erros de script", ok, bad, #SIM.errors))
 for _, e in ipairs(SIM.errors) do

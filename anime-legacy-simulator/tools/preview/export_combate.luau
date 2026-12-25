@@ -20,7 +20,7 @@ me.Parent = workspace
 me:PivotTo(CFrame.new(0, 3, 0))
 p.Character = me
 local fxFolder = Instance.new("Folder")
-local REAL = PART == "aura" or PART == "sinal" or PART == "onda" or PART == "guerra" or PART == "elem" or PART == "quadro" or PART == "regente" or PART == "luta" or PART == "pacote" -- roda o ClientController de verdade
+local REAL = PART == "aura" or PART == "sinal" or PART == "onda" or PART == "guerra" or PART == "elem" or PART == "quadro" or PART == "regente" or PART == "luta" or PART == "pacote" or PART == "golpes" -- roda o ClientController de verdade
 fxFolder.Name = if REAL then "Antiga" else "LocalFx" -- no sinal, quem cria a pasta é o ClientController
 fxFolder.Parent = workspace
 require(RS.Modules.Vfx).start(fxFolder)
@@ -322,6 +322,41 @@ if REAL then -- expansão de domínio com o ClientController real: sinal de mão
 			end
 			SIM.frames(shot[3])
 			export("pacote_" .. n, V(10, 9, 14), V(0, 5, -10), 60)
+			SIM.frames(400)
+		end
+	end
+	if PART == "golpes" then -- os 14 efeitos do VfxCombate, cada um sozinho, em dois momentos e numa cor de poder
+		local kit = require(RS.Modules.Vfx).kit
+		local TINT = { Golpe = rgb(120, 190, 255), Forte = rgb(255, 90, 50), Critico = rgb(255, 206, 80), Clarao = rgb(150, 110, 255), Corte = rgb(255, 50, 60), Giro = rgb(90, 220, 190), Fogo = rgb(255, 104, 28), Impacto = rgb(130, 150, 255), Cratera = rgb(255, 160, 60), Vento = rgb(170, 240, 220), Faisca = rgb(110, 130, 255), Sombra = rgb(220, 30, 50), Supremo = rgb(160, 80, 255), Energia = rgb(190, 90, 255) }
+		for name, c in pairs(TINT) do
+			local flat = name == "Impacto" or name == "Cratera" or name == "Vento"
+			for n, when in ipairs({ 3, 12 }) do
+				kit.combat(name, CFrame.new(0, if flat then 0.4 else 5, -10) * (if name == "Corte" then CFrame.Angles(0, 0, math.rad(35)) else CFrame.identity), { Size = if flat then 18 else 11, Color = c, Hot = c:Lerp(Color3.new(1, 1, 1), 0.65) })
+				SIM.frames(when)
+				export("pacote_g" .. name .. n, V(9, 9, 11), V(0, 4, -10), 60)
+				SIM.frames(300)
+			end
+		end
+	end
+	if PART == "golpes" then -- os golpes de verdade, com os efeitos misturados ao resto do desenho do jogo
+		local Socos, Move, Espada = require(RS.Modules.VfxSocos), require(RS.Modules.VfxMovimento), require(RS.Modules.Espada)
+		local Vfx = require(RS.Modules.Vfx)
+		local here, none = function() return V(0, 3, 0) end, function() end
+		local RED, BLUE, GOLD = rgb(255, 70, 60), rgb(110, 180, 255), rgb(255, 190, 70)
+		for name, shot in pairs({
+			soco = { function() Socos.golpe(here, V(0, 3, -5), 2, BLUE, true, none) end, 4 },
+			ascendente = { function() Socos.golpe(here, V(0, 3, -5), 5, RED, true, none) end, 4 },
+			punho = { function() Socos.golpe(here, V(0, 3, -5), 6, BLUE, true, none) end, 42, V(20, 16, 20) },
+			queda = { function() Socos.queda(here, V(0, 0, -9), 0.1, GOLD, none) end, 12, V(16, 12, 14) },
+			finalizar = { function() Socos.finalizar(here, V(0, 3, -5), RED, none) end, 24 },
+			espada = { function() Espada.efeito(here, V(0, 3, -5), 3, RED, true, none) end, 11 },
+			rajada = { function() Espada.efeito(here, V(0, 3, -5), 4, BLUE, true, none) end, 38 },
+			defesa = { function() Move.parry(V(0, 3.4, -2.4)) end, 4 },
+			chefe = { function() Vfx.bossSlam(V(0, 0, -20), 18) end, 8, V(26, 18, 22) },
+		}) do
+			shot[1]()
+			SIM.frames(shot[2])
+			export("pacote_z" .. name, shot[3] or V(9, 7, 9), V(0, 3, -6), 60)
 			SIM.frames(400)
 		end
 	end
