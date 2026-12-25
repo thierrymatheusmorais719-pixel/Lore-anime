@@ -96,6 +96,7 @@ local function direct(user, origin, ground, dir, start, predict, chain)
 	local token = cine.Owner
 	local saved = cine.RestFov
 	local panel = Instance.new("ScreenGui")
+	panel.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 	panel.Name = "ZeniteCamera"
 	panel.DisplayOrder = 130
 	panel.ResetOnSpawn = false

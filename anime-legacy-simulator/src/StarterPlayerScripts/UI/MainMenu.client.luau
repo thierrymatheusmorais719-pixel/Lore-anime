@@ -26,6 +26,7 @@ local playerGui = player:WaitForChild("PlayerGui")
 local NAME = "Início"
 
 local gui = Instance.new("ScreenGui")
+gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 gui.Name = "MainMenuHUD"
 gui.ResetOnSpawn = false
 gui.IgnoreGuiInset = true

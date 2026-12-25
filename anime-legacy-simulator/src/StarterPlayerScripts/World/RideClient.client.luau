@@ -190,6 +190,7 @@ end)
 
 -- celular: botão para descer (no teclado é a tecla H)
 local gui = Instance.new("ScreenGui")
+gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 gui.Name = "RideHUD"
 gui.ResetOnSpawn = false
 gui.Parent = me:WaitForChild("PlayerGui")

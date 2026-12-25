@@ -234,6 +234,7 @@ function OlhoEterno.scene(title: string)
 	end
 	local started = os.clock()
 	local gui = Instance.new("ScreenGui")
+	gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 	gui.Name = "OlhoEternoCena"
 	gui.IgnoreGuiInset, gui.ResetOnSpawn, gui.DisplayOrder = true, false, 70
 	local dark = Instance.new("Frame") -- o jogo escurece em volta, mas continua visível

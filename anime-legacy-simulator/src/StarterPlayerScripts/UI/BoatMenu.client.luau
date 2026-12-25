@@ -16,6 +16,7 @@ local C = Ui.C
 local player = Players.LocalPlayer
 
 local gui = Instance.new("ScreenGui")
+gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 gui.Name = "BoatMenuHUD"
 gui.ResetOnSpawn = false
 gui.DisplayOrder = 6

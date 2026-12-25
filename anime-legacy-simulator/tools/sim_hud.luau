@@ -159,6 +159,29 @@ local function find(name)
 	end
 	return nil
 end
+-- no Roblox uma tela criada por script nasce em ZIndexBehavior.Global: peça com ZIndex menor que o da janela some atrás dela (era o "ADM preto")
+local function covered(folder)
+	local list = {}
+	for _, g in ipairs(folder:GetChildren()) do
+		if g:IsA("ScreenGui") and g.ZIndexBehavior ~= Enum.ZIndexBehavior.Sibling then
+			for _, x in ipairs(g:GetDescendants()) do
+				local up = x.Parent
+				while x:IsA("GuiObject") and up and up ~= g do
+					if up:IsA("GuiObject") and (up.ZIndex or 1) > (x.ZIndex or 1) then
+						list[g.Name] = (list[g.Name] or 0) + 1
+						break
+					end
+					up = up.Parent
+				end
+			end
+		end
+	end
+	local text = {}
+	for name, n in pairs(list) do table.insert(text, name .. "=" .. n) end
+	table.sort(text)
+	return table.concat(text, " ")
+end
+check(covered(pg) == "", "nenhum fundo de janela fica na frente dos próprios botões", covered(pg))
 local HudWindows = require(RS.Modules.HudWindows)
 local WINDOWS = { FestaButton = "FestaFrame", ClaButton = "ClaFrame", ArvoreButton = "ArvoreFrame", PersonagemButton = "PersonagemFrame", JornadaButton = "JornadaFrame", MenuButton = "MenuFrame", LojaButton = "LojaFrame", LevelButton = "ArvoreFrame", AtalhoIlhas = "IslandsFrame", AtalhoMapa = "SeaMap", AtalhoBarcos = "BoatMenu", AtalhoMontarias = "MountMenu" }
 for button, frame in pairs(WINDOWS) do

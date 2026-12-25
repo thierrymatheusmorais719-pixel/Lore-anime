@@ -19,6 +19,7 @@ local player = Players.LocalPlayer
 local CENTER = Enum.TextXAlignment.Center
 
 local gui = Instance.new("ScreenGui")
+gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 gui.Name = "DesfechoHUD"
 gui.ResetOnSpawn = false
 gui.IgnoreGuiInset = true

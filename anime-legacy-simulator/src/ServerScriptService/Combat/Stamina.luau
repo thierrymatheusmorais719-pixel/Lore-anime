@@ -69,6 +69,13 @@ function Stamina.spend(player: Player, amount: number): boolean
 	return true
 end
 
+-- enche de uma vez (menu ADM)
+function Stamina.fill(player: Player)
+	local l = of(player)
+	l.value = top(player)
+	publish(player, l)
+end
+
 SprintRequest.OnServerEvent:Connect(function(player: Player, on: any)
 	if not RemoteGuard.allow(player, "SprintRequest", on) then
 		return

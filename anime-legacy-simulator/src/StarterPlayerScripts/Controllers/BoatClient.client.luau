@@ -16,6 +16,7 @@ local Ui = require(Modules:WaitForChild("FantasyUi"))
 local player = Players.LocalPlayer
 
 local gui = Instance.new("ScreenGui")
+gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 gui.Name = "BoatHUD"
 gui.ResetOnSpawn = false
 gui.Enabled = false

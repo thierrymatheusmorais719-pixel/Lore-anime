@@ -27,6 +27,7 @@ local INK, CARD, MUTED = C.stroke, C.card, C.muted
 local RED, GREEN, BLUE, GOLD, PURPLE, GRAY = C.red, C.green, C.blue, rgb(196, 134, 36), C.rebirth, C.gray
 
 local gui = Instance.new("ScreenGui")
+gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 gui.Name = "AdminHUD"
 gui.ResetOnSpawn = false
 gui.DisplayOrder = 20
@@ -80,11 +81,13 @@ local function box(parent: Instance, name: string, hint: string, x: number, y: n
 end
 
 --------------------------------------------------------------------------------
--- JANELA
+-- JANELA: colunas à esquerda, uma página com rolagem à direita. O jogo continua aparecendo em volta e por trás dela
 --------------------------------------------------------------------------------
-local W, H = 640, 432
-local panel, closeButton = Ui.window(gui, "AdminPanel", "ADM", W, H)
-local status = label(panel, "Status", "As mudanças ficam salvas no jogador.", 20, H - 38, W - 40, 24, 17, MUTED)
+local W, H = 700, 440
+local PAGE = W - 180 -- largura de uma página
+local panel, closeButton = Ui.window(gui, "AdminPanel", "ADM", W, H, PURPLE)
+panel.BackgroundTransparency = 0.22
+local status = label(panel, "Status", "As mudanças ficam salvas no jogador.", 20, H - 36, W - 40, 24, 17, MUTED)
 
 local targetId = player.UserId
 local targetText: TextLabel
@@ -102,16 +105,21 @@ local function step(by: number)
 	targetId = list[(at - 1 + by) % #list + 1].UserId
 	showTarget()
 end
-button(panel, "Previous", "<", GRAY, 156, 12, 34, 34).Activated:Connect(function()
+button(panel, "Previous", "<", GRAY, 162, 12, 38, 36).Activated:Connect(function()
 	step(-1)
 end)
-targetText = label(panel, "Target", "", 200, 14, 370, 30, 20, rgb(255, 226, 120))
+targetText = label(panel, "Target", "", 208, 14, W - 272, 32, 20, rgb(255, 226, 120))
 targetText.TextXAlignment = Enum.TextXAlignment.Center
-button(panel, "Next", ">", GRAY, 586, 12, 34, 34).Activated:Connect(function()
+targetText.TextTruncate = Enum.TextTruncate.AtEnd
+button(panel, "Next", ">", GRAY, W - 56, 12, 38, 36).Activated:Connect(function()
 	step(1)
 end)
 showTarget()
 
+local function say(text: string, good: boolean)
+	status.Text = text
+	status.TextColor3 = if good then rgb(130, 240, 150) else rgb(255, 130, 130)
+end
 local busy = false
 local function ask(action: string, value: any?)
 	if busy then
@@ -122,8 +130,7 @@ local function ask(action: string, value: any?)
 		return AdminRequest:InvokeServer(action, target().UserId, value)
 	end)
 	local good = ok and type(res) == "table" and res.ok == true
-	status.Text = if ok and type(res) == "table" then tostring(res.message) else "O servidor não respondeu"
-	status.TextColor3 = if good then rgb(130, 240, 150) else rgb(255, 130, 130)
+	say(if ok and type(res) == "table" then tostring(res.message) else "O servidor não respondeu", good)
 	busy = false
 end
 
@@ -135,22 +142,27 @@ local function parse(text: string): number?
 	return if n then n * (times[suffix :: string] or 1) else nil
 end
 
-local pages: { [string]: Frame } = {}
+local TABS = { "Jogador", "Poderes", "Combate", "Viajar", "Mundo", "Moderacao", "Ajustes" }
+local TITLES: { [string]: string } = { Moderacao = "Moderação" }
+local pages: { [string]: ScrollingFrame } = {}
 local tabs: { [string]: TextButton } = {}
 local function show(name: string)
 	for id, page in pairs(pages) do
 		page.Visible = id == name
-		tabs[id].BackgroundColor3 = if id == name then BLUE else GRAY
+		tabs[id].BackgroundColor3 = if id == name then PURPLE else GRAY
 	end
 end
-for i, name in ipairs({ "Jogador", "Poderes", "Viajar", "Servidor" }) do
-	local tab = button(panel, "Tab" .. name, name, GRAY, 20, 62 + (i - 1) * 50, 122, 42)
+for i, name in ipairs(TABS) do
+	local tab = button(panel, "Tab" .. name, TITLES[name] or name, GRAY, 18, 14 + (i - 1) * 54, 128, 46)
 	tabs[name] = tab
-	local page = Instance.new("Frame")
+	local page = Instance.new("ScrollingFrame")
 	page.Name = name
-	page.Position, page.Size = UDim2.fromOffset(156, 62), UDim2.fromOffset(W - 176, H - 108)
-	page.BackgroundColor3 = CARD
-	dress(page, 6, 1.5)
+	page.Position, page.Size = UDim2.fromOffset(162, 58), UDim2.fromOffset(PAGE, H - 102)
+	page.BackgroundColor3, page.BackgroundTransparency, page.BorderSizePixel = CARD, 0.35, 0
+	page.ScrollBarThickness, page.ScrollBarImageColor3 = 5, MUTED
+	page.CanvasSize, page.AutomaticCanvasSize = UDim2.new(), Enum.AutomaticSize.Y
+	page.ScrollingDirection = Enum.ScrollingDirection.Y
+	dress(page, 10, 1.5)
 	page.Parent = panel
 	pages[name] = page
 	tab.Activated:Connect(function()
@@ -159,106 +171,162 @@ for i, name in ipairs({ "Jogador", "Poderes", "Viajar", "Servidor" }) do
 end
 show("Jogador")
 
+-- monta uma página de cima para baixo: cada linha é repartida por igual e nada sai do lugar quando entra um botão novo
+type Item = { any } -- { nome, texto, cor, função }
+type Flow = { page: ScrollingFrame, y: number }
+local GAP, EDGE, ROW = 8, 14, 42
+local function flow(name: string): Flow
+	return { page = pages[name], y = 10 }
+end
+local function title(f: Flow, name: string, text: string)
+	label(f.page, name, text, EDGE, f.y, PAGE - EDGE * 2 - 8, 22, 17, MUTED)
+	f.y += 26
+end
+local function grid(f: Flow, columns: number, items: { Item }): { TextButton }
+	local wide = (PAGE - EDGE * 2 - 8 - GAP * (columns - 1)) / columns
+	local made = {}
+	for i, item in ipairs(items) do
+		local b = button(f.page, item[1], item[2], item[3], EDGE + ((i - 1) % columns) * (wide + GAP), f.y + (i - 1) // columns * (ROW + GAP), wide, ROW)
+		b.Activated:Connect(item[4])
+		made[i] = b
+	end
+	f.y += math.ceil(#items / columns) * (ROW + GAP) + 6
+	return made
+end
+local function finish(f: Flow) -- respiro no fim da rolagem
+	label(f.page, "Fim", "", EDGE, f.y, 10, 4, 8)
+end
+local function act(action: string, value: any?): () -> ()
+	return function()
+		ask(action, value)
+	end
+end
+
 --------------------------------------------------------------------------------
 -- JOGADOR
 --------------------------------------------------------------------------------
 do
-	local page = pages.Jogador
-	label(page, "AmountLabel", "Quantidade (aceita 10k, 2M, 1B)", 14, 8, 430, 22, 17, MUTED)
-	local amount = box(page, "Amount", "Ex.: 100k", 14, 34, 200, 38)
-	local function give(action: string)
-		local n = parse(amount.Text)
-		if n then
-			ask(action, n)
-		else
-			status.Text, status.TextColor3 = "Escreva um número primeiro", rgb(255, 130, 130)
+	local f = flow("Jogador")
+	title(f, "AmountLabel", "Quantidade (aceita 10k, 2M, 1B)")
+	local amount = box(f.page, "Amount", "Ex.: 100k", EDGE, f.y, PAGE - EDGE * 2 - 8, 40)
+	f.y += 48
+	local function give(action: string): () -> ()
+		return function()
+			local n = parse(amount.Text)
+			if n then
+				ask(action, n)
+			else
+				say("Escreva um número primeiro", false)
+			end
 		end
 	end
-	for i, item in ipairs({ { "Dar Ki", "Ki", BLUE }, { "Dar Ienes", "Yen", GOLD } }) do
-		button(page, item[2] :: string, item[1] :: string, item[3] :: Color3, 224 + (i - 1) * 114, 34, 106, 38).Activated:Connect(function()
-			give(item[2] :: string)
-		end)
+	grid(f, 3, { { "Ki", "Dar Ki", BLUE, give("Ki") }, { "Yen", "Dar Ienes", GOLD, give("Yen") }, { "Rebirths", "Definir Rebirths", PURPLE, give("Rebirths") } })
+	grid(f, 2, { { "Speed", "Velocidade (16-200)", GREEN, give("Speed") }, { "Jump", "Pulo (50-300)", GREEN, give("Jump") } })
+	title(f, "QuickLabel", "Ações rápidas")
+	grid(f, 2, { { "Heal", "Curar", GREEN, act("Heal") }, { "AllIslands", "Liberar ilhas", GREEN, act("AllIslands") } })
+	finish(f)
+end
+
+--------------------------------------------------------------------------------
+-- PODERES, COMBATE E VIAGENS (as listas saem da configuração)
+--------------------------------------------------------------------------------
+do
+	local f = flow("Poderes")
+	grid(f, 1, { { "AllPowers", "Dar todos os poderes", GOLD, act("AllPowers") } })
+	title(f, "PowersLabel", "Dar e equipar")
+	local items: { Item } = {}
+	for _, power in ipairs(GameConfig.Powers) do
+		table.insert(items, { power.Id, power.Name, power.AuraColor:Lerp(INK, 0.5), act("Power", power.Id) })
 	end
-	for i, item in ipairs({ { "Definir Rebirths", "Rebirths", PURPLE }, { "Velocidade (16-200)", "Speed", GREEN }, { "Pulo (50-300)", "Jump", GREEN } }) do
-		button(page, item[2] :: string, item[1] :: string, item[3] :: Color3, 14 + (i - 1) * 146, 82, 138, 38).Activated:Connect(function()
-			give(item[2] :: string)
-		end)
+	grid(f, 2, items)
+	finish(f)
+end
+do
+	local f = flow("Combate")
+	title(f, "FightLabel", "No jogador escolhido")
+	grid(f, 2, { { "FillEnergy", "Encher o Despertar", PURPLE, act("FillEnergy") }, { "Breath", "Encher o fôlego", GREEN, act("Breath") } })
+	title(f, "FoesLabel", "Inimigos")
+	grid(f, 2, { { "ClearEnemies", "Derrotar inimigos", RED, act("ClearEnemies") }, { "Kraken", "Chamar o Kraken", PURPLE, act("Kraken") } })
+	finish(f)
+end
+do
+	local f = flow("Viajar")
+	local items: { Item } = {}
+	for _, zone in ipairs(SeaTerrain.Zones) do
+		table.insert(items, { zone.Id, zone.Name, if zone.Kind == "Isle" then BLUE elseif zone.Kind == "City" then PURPLE else GREEN, act("Travel", zone.Id) })
 	end
-	for i, item in ipairs({ { "Curar", "Heal", GREEN }, { "Liberar ilhas", "AllIslands", GREEN }, { "Ir até", "GoTo", BLUE }, { "Trazer", "Bring", BLUE } }) do
-		button(page, item[2] :: string, item[1] :: string, item[3] :: Color3, 14 + ((i - 1) % 2) * 219, 136 + ((i - 1) // 2) * 48, 211, 40).Activated:Connect(function()
-			ask(item[2] :: string)
-		end)
+	grid(f, 2, items)
+	finish(f)
+end
+
+--------------------------------------------------------------------------------
+-- MUNDO, MODERAÇÃO E AJUSTES
+--------------------------------------------------------------------------------
+do
+	local f = flow("Mundo")
+	title(f, "AnnounceLabel", "Aviso para todo mundo")
+	local message = box(f.page, "Message", "Escreva o aviso", EDGE, f.y, PAGE - EDGE * 2 - 126, ROW)
+	button(f.page, "Announce", "Enviar", GOLD, PAGE - EDGE - 118, f.y, 110, ROW).Activated:Connect(function()
+		ask("Announce", message.Text)
+	end)
+	f.y += ROW + 14
+	title(f, "WeatherLabel", "Tempo (vale para o servidor todo)")
+	local skies: { Item } = {}
+	for _, w in ipairs(WeatherConfig.List) do
+		table.insert(skies, { w.Id, w.Name, if w.Rain > 0 then BLUE else GRAY, act("Weather", w.Id) })
 	end
+	grid(f, 3, skies)
+	title(f, "HourLabel", "Hora do mundo")
+	local hours: { Item } = {}
+	for i, preset in ipairs(DayCycle.Presets) do
+		table.insert(hours, { "Hora" .. preset.Id, ({ "Amanhecer", "Meio-dia", "Pôr do sol", "Noite" })[i], GOLD, act("Hour", preset.Id) })
+	end
+	grid(f, 4, hours)
+	finish(f)
+end
+do
+	local f = flow("Moderacao")
+	title(f, "MoveLabel", "Mover")
+	grid(f, 2, { { "GoTo", "Ir até", BLUE, act("GoTo") }, { "Bring", "Trazer", BLUE, act("Bring") } })
+	title(f, "HoldLabel", "Prender no lugar (sai ao renascer)")
+	grid(f, 2, { { "Freeze", "Prender", RED, act("Freeze", true) }, { "Unfreeze", "Soltar", GREEN, act("Freeze", false) } })
+	title(f, "KickLabel", "Expulsar pede dois toques")
 	-- expulsar pede dois toques, para não acontecer sem querer
-	local kick = button(page, "Kick", "Expulsar do servidor", RED, 14, 236, 430, 40)
-	local armed = 0
-	kick.Activated:Connect(function()
-		if os.clock() - armed < 3 then
+	local armed, armedFor = 0, 0
+	local kick: TextButton
+	kick = grid(f, 1, { { "Kick", "Expulsar do servidor", RED, function()
+		if os.clock() - armed < 3 and armedFor == target().UserId then
 			armed = 0
 			kick.Text = "Expulsar do servidor"
 			ask("Kick")
 			showTarget()
 		else
-			armed = os.clock()
+			armed, armedFor = os.clock(), target().UserId
 			kick.Text = "Tocar de novo expulsa " .. target().DisplayName
 			task.delay(3, function()
 				kick.Text = "Expulsar do servidor"
 			end)
 		end
-	end)
+	end } })[1]
+	finish(f)
 end
-
---------------------------------------------------------------------------------
--- PODERES E VIAGENS (grades montadas pela configuração)
---------------------------------------------------------------------------------
-do
-	local page = pages.Poderes
-	for i, power in ipairs(GameConfig.Powers) do
-		button(page, power.Id, power.Name, GameConfig.Rarities[power.Rarity].Color:Lerp(INK, 0.4), 14 + ((i - 1) % 2) * 219, 14 + ((i - 1) // 2) * 48, 211, 40).Activated:Connect(function()
-			ask("Power", power.Id)
-		end)
-	end
-	button(page, "AllPowers", "Dar todos os poderes", GOLD, 14, 262, 430, 44).Activated:Connect(function()
-		ask("AllPowers")
-	end)
-end
-for i, zone in ipairs(SeaTerrain.Zones) do
-	button(pages.Viajar, zone.Id, zone.Name, if zone.Kind == "Isle" then BLUE elseif zone.Kind == "City" then PURPLE else GREEN,
-		14 + ((i - 1) % 2) * 219, 12 + ((i - 1) // 2) * 43, 211, 36).Activated:Connect(function()
-		ask("Travel", zone.Id)
-	end)
-end
-
---------------------------------------------------------------------------------
--- SERVIDOR E VOO
---------------------------------------------------------------------------------
 local flyButton: TextButton
 do
-	local page = pages.Servidor
-	label(page, "AnnounceLabel", "Aviso para todo mundo", 14, 8, 430, 22, 17, MUTED)
-	local message = box(page, "Message", "Escreva o aviso", 14, 34, 310, 42)
-	button(page, "Announce", "Enviar", GOLD, 334, 34, 110, 42).Activated:Connect(function()
-		ask("Announce", message.Text)
-	end)
-	button(page, "Kraken", "Chamar o Kraken", PURPLE, 234, 92, 210, 42).Activated:Connect(function()
-		ask("Kraken")
-	end)
-	button(page, "ClearEnemies", "Derrotar inimigos", RED, 14, 92, 210, 42).Activated:Connect(function()
-		ask("ClearEnemies")
-	end)
-	flyButton = button(page, "Fly", "Voar: desligado", GRAY, 14, 146, 430, 42)
-	label(page, "FlyHint", "Voo: ande para onde a câmera aponta. Espaço sobe, Ctrl desce, Shift acelera.", 14, 194, 430, 40, 16, MUTED).TextWrapped = true
-	label(page, "WeatherLabel", "Tempo (vale para o servidor todo)", 14, 236, 430, 22, 17, MUTED)
-	for i, w in ipairs(WeatherConfig.List) do
-		button(page, w.Id, w.Name, if w.Rain > 0 then BLUE else GRAY, 14 + (i - 1) * 87, 262, 82, 40).Activated:Connect(function()
-			ask("Weather", w.Id)
-		end)
+	local f = flow("Ajustes")
+	title(f, "FlyLabel", "Voo (só no seu personagem)")
+	flyButton = button(f.page, "Fly", "Voar: desligado", GRAY, EDGE, f.y, PAGE - EDGE * 2 - 8, ROW)
+	f.y += ROW + 6
+	label(f.page, "FlyHint", "Ande para onde a câmera aponta. Espaço sobe, Ctrl desce, Shift acelera.", EDGE, f.y, PAGE - EDGE * 2 - 8, 40, 16, MUTED).TextWrapped = true
+	f.y += 50
+	title(f, "GlassLabel", "Quanto do jogo aparece atrás do painel")
+	local function glass(amount: number): () -> ()
+		return function()
+			Ui.tween(panel, 0.2, { BackgroundTransparency = amount })
+			say("Transparência do painel: " .. math.floor(amount * 100 + 0.5) .. "%", true)
+		end
 	end
-	for i, preset in ipairs(DayCycle.Presets) do
-		button(page, "Hora" .. preset.Id, ({ "Amanhecer", "Meio-dia", "Pôr do sol", "Noite" })[i], GOLD, 14 + (i - 1) * 109, 308, 103, 36).Activated:Connect(function()
-			ask("Hour", preset.Id)
-		end)
-	end
+	grid(f, 3, { { "GlassLow", "Pouco", GRAY, glass(0.08) }, { "GlassMid", "Médio", GRAY, glass(0.22) }, { "GlassHigh", "Muito", GRAY, glass(0.5) } })
+	finish(f)
 end
 
 local flight: { root: BasePart, humanoid: Humanoid, push: LinearVelocity, hold: Attachment }? = nil

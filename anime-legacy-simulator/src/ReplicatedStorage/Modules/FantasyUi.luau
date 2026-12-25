@@ -381,6 +381,10 @@ function FantasyUi.window(gui: Instance, name: string, title: string, w: number,
 	f.Visible = false
 	f.ZIndex = 8
 	FantasyUi.panel(f, color)
+	-- tela criada por script nasce em Global: o fundo (ZIndex 8) seria pintado POR CIMA dos botões (ZIndex 1) e viraria um retângulo preto
+	if gui:IsA("LayerCollector") then
+		gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+	end
 	f.Parent = gui
 	local s = Instance.new("UIScale")
 	s.Scale = 1

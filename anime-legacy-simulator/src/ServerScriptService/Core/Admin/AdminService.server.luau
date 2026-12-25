@@ -18,6 +18,7 @@ local RemoteGuard = require(ServerScriptService:WaitForChild("Core"):WaitForChil
 local Travel = require(ServerScriptService:WaitForChild("Core"):WaitForChild("Travel"))
 local WeatherControl = require(ServerScriptService:WaitForChild("World"):WaitForChild("Weather"):WaitForChild("WeatherControl"))
 local DayCycle = require(ReplicatedStorage:WaitForChild("Modules"):WaitForChild("DayCycle"))
+local Stamina = require(ServerScriptService:WaitForChild("Combat"):WaitForChild("Stamina"))
 local AdminConfig = require(script.Parent:WaitForChild("AdminConfig"))
 
 local AdminRequest = DataManager.remote("AdminRequest", "RemoteFunction") :: RemoteFunction
@@ -32,6 +33,11 @@ clearEnemies.Parent = ServerScriptService
 local callKraken = Instance.new("BindableEvent")
 callKraken.Name = "AdminCallKraken"
 callKraken.Parent = ServerScriptService
+
+-- e este para encher a barra do Despertar de um jogador
+local fillEnergy = Instance.new("BindableEvent")
+fillEnergy.Name = "AdminFillEnergy"
+fillEnergy.Parent = ServerScriptService
 
 --------------------------------------------------------------------------------
 -- QUEM É ADMINISTRADOR
@@ -263,6 +269,31 @@ function actions.Announce(admin, _, value)
 	end
 	DataManager.notifyAll("[ADM] " .. text, GOLD)
 	return "Aviso enviado", nil
+end
+
+function actions.FillEnergy(_, target)
+	if not humanoidOf(target) then
+		return nil, "Personagem fora do jogo agora"
+	end
+	fillEnergy:Fire(target)
+	return "Despertar de " .. target.DisplayName .. " cheio", nil
+end
+
+function actions.Breath(_, target)
+	Stamina.fill(target)
+	return "Fôlego de " .. target.DisplayName .. " cheio", nil
+end
+
+-- prende ou solta: ancorar vale no servidor, então o jogador não consegue desfazer. Ao renascer o corpo é outro e nasce solto
+function actions.Freeze(admin, target, value)
+	local root = rootOf(target)
+	if type(value) ~= "boolean" or not root then
+		return nil, "Personagem fora do jogo agora"
+	elseif value and (admin == target or admins[target]) then
+		return nil, "Não dá para prender um administrador"
+	end
+	root.Anchored = value
+	return target.DisplayName .. (if value then " está preso no lugar" else " está solto"), nil
 end
 
 function actions.Kick(admin, target)

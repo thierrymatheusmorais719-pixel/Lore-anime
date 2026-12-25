@@ -17,6 +17,7 @@ local player = Players.LocalPlayer
 local SHOW = 220 -- rodas só giram até esta distância da câmera
 
 local gui = Instance.new("ScreenGui")
+gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 gui.Name = "VehicleHUD"
 gui.ResetOnSpawn = false
 gui.Enabled = false

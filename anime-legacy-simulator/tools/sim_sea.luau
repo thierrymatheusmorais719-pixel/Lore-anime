@@ -655,6 +655,13 @@ end
 check(alive == 0, "derrotar todos os inimigos", alive)
 SIM.run(20)
 check(enemyOf("Pirata") ~= nil, "e eles renascem")
+p:SetAttribute("Awakened", false)
+ask(boss, "FillEnergy", 1)
+check(p:GetAttribute("Energy") == require(RS.Modules.GameConfig).Awakening.MaxEnergy, "encher o Despertar", p:GetAttribute("Energy"))
+check(ask(boss, "Breath", 1).ok, "encher o fôlego")
+check(ask(boss, "Freeze", 1, true).ok and root(p).Anchored and not ask(boss, "Freeze", 77, true).ok and not ask(boss, "Freeze", 1, "x").ok, "prender um jogador comum (nunca um administrador)")
+check(ask(boss, "Freeze", 1, false).ok and not root(p).Anchored, "e soltar")
+check(not ask(p, "Freeze", 77, true).ok and not ask(p, "FillEnergy", 1).ok, "jogador comum não prende nem enche nada")
 ask(boss, "Kick", 2)
 check(SIM.kicked[q] ~= nil and SIM.kicked[boss] == nil, "expulsar jogador comum")
 -- o painel de verdade
@@ -679,11 +686,55 @@ panel.Viajar.Pico.Activated:Fire()
 check(panel.Viajar.Visible and T.zoneAt(root(boss).Position).Id == "Pico", "botão de viagem", panel.Status.Text)
 panel.Next.Activated:Fire()
 check(panel.Target.Text ~= "Dono (você)", "escolher outro jogador", panel.Target.Text)
-panel.Servidor.Fly.Activated:Fire()
+panel.Ajustes.Fly.Activated:Fire()
 SIM.frames(3)
 check(root(boss):FindFirstChildOfClass("LinearVelocity") ~= nil, "voo liga")
-panel.Servidor.Fly.Activated:Fire()
+panel.Ajustes.Fly.Activated:Fire()
 check(root(boss):FindFirstChildOfClass("LinearVelocity") == nil, "voo desliga e limpa")
+-- o defeito do fundo preto: ordem de desenho, transparência, fechar de verdade e não duplicar
+local Windows = require(RS.Modules.HudWindows)
+check(ui.AdminHUD.ZIndexBehavior == Enum.ZIndexBehavior.Sibling, "os botões ficam na frente do fundo")
+check(panel.BackgroundTransparency >= 0.2, "dá para ver o jogo através do painel", panel.BackgroundTransparency)
+SIM.frames(40) -- as ondinhas dos cliques de antes já sumiram
+local pieces = #ui.AdminHUD:GetDescendants()
+local good = 0
+for _ = 1, 12 do
+	Windows.toggle("ADM") SIM.frames(20)
+	local shut = not panel.Visible
+	Windows.toggle("ADM") SIM.frames(20)
+	good += if shut and panel.Visible then 1 else 0
+end
+check(good == 12 and #ui.AdminHUD:GetDescendants() == pieces, "abre e fecha 12 vezes sem duplicar nada", good .. " " .. pieces .. "/" .. #ui.AdminHUD:GetDescendants())
+panel.Close.Activated:Fire() SIM.frames(20)
+local left = 0
+for _, x in ipairs(ui.AdminHUD:GetChildren()) do left += if x:IsA("GuiObject") and x.Visible then 1 else 0 end
+check(left == 0, "fechado, não sobra nada na tela tapando os cliques", left)
+local huge = nil
+for _, x in ipairs(ui.AdminHUD:GetDescendants()) do
+	if x:IsA("GuiObject") and x.Size and x.Parent == ui.AdminHUD and (x.Size.X.Scale >= 1 or x.Size.Y.Scale >= 1) then huge = x.Name end
+end
+check(huge == nil, "nenhuma peça do ADM ocupa a tela inteira", huge)
+local Fui = require(RS.Modules.FantasyUi)
+local camera, before = workspace.CurrentCamera, workspace.CurrentCamera.ViewportSize
+local out = {}
+for _, v in ipairs({ { 1920, 1080 }, { 1366, 768 }, { 3440, 1440 }, { 1024, 768 }, { 844, 390 }, { 667, 375 } }) do
+	camera.ViewportSize = Vector2.new(v[1], v[2])
+	local k = Fui.fit(700, 440)
+	if 700 * k > v[1] or (440 + 50) * k > v[2] then table.insert(out, v[1] .. "x" .. v[2]) end
+end
+camera.ViewportSize = before
+check(#out == 0, "o painel cabe em computador, ultrawide, tablet e celular", table.concat(out, " "))
+for name, list in pairs({ Poderes = require(RS.Modules.GameConfig).Powers, Viajar = T.Zones }) do
+	local spots, clash = {}, nil
+	for _, x in ipairs(panel[name]:GetChildren()) do
+		if x:IsA("TextButton") then
+			local key = x.Position.X.Offset .. ":" .. x.Position.Y.Offset
+			clash = if spots[key] then x.Name else clash
+			spots[key] = true
+		end
+	end
+	check(clash == nil and #list > 0, "botões de " .. name .. " não ficam um em cima do outro", clash)
+end
 SIM.localPlayer = p
 SIM.removePlayer(p)
 SIM.run(1)

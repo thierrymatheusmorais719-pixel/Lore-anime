@@ -30,6 +30,7 @@ for _, enemy in ipairs(GameConfig.Enemies) do
 end
 
 local gui = Instance.new("ScreenGui")
+gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 gui.Name = "SeaHUD"
 gui.ResetOnSpawn = false
 gui.DisplayOrder = 6

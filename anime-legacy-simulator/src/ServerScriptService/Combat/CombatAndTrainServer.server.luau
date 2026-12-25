@@ -412,6 +412,18 @@ end
 
 -- menu ADM (AdminService): derrota todos os inimigos, sem recompensa
 task.spawn(function()
+	local event = ServerScriptService:WaitForChild("AdminFillEnergy", 60)
+	if event and event:IsA("BindableEvent") then
+		event.Event:Connect(function(player: Player)
+			if not isAwakened(player) then
+				local f = fighter(player)
+				f.energy = Awakening.MaxEnergy
+				player:SetAttribute("Energy", f.energy)
+			end
+		end)
+	end
+end)
+task.spawn(function()
 	local event = ServerScriptService:WaitForChild("AdminClearEnemies", 60)
 	if event and event:IsA("BindableEvent") then
 		event.Event:Connect(function()

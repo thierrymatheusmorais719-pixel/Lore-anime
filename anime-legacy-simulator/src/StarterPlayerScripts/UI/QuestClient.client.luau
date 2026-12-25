@@ -18,6 +18,7 @@ local player = Players.LocalPlayer
 local LEFT = Enum.TextXAlignment.Left
 
 local gui = Instance.new("ScreenGui")
+gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 gui.Name = "QuestHUD"
 gui.ResetOnSpawn = false
 gui.DisplayOrder = 6
