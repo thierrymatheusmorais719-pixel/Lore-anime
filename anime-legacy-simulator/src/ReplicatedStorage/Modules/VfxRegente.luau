@@ -10,6 +10,7 @@ local Graphics = require(script.Parent:WaitForChild("Graphics"))
 local LegiaoConfig = require(script.Parent:WaitForChild("LegiaoConfig"))
 local Vfx = require(script.Parent:WaitForChild("Vfx"))
 local Formas = require(script.Parent:WaitForChild("VfxFormas"))
+local VfxMalha = require(script.Parent:WaitForChild("VfxMalha"))
 local kit = Vfx.kit
 local TEX = kit.TEX
 local V, rad, sin, cos, rand = Vector3.new, math.rad, math.sin, math.cos, Formas.rand
@@ -51,11 +52,27 @@ end
 --------------------------------------------------------------------------------
 -- BLOCOS PRÓPRIOS
 --------------------------------------------------------------------------------
+-- forma de energia solta (VfxMalha) presa ao traje; devolve a peça e a distância do centro dela até a base
+local function piece2(name: string, parent: Instance, color: Color3, dark: boolean): (BasePart?, Vector3)
+	local shape = VfxMalha.new(name, CFrame.new(), Vector3.one, { Color = color, Life = 600, Matte = dark, Alpha = 1 })
+	if not shape then
+		return nil, Vector3.zero
+	end
+	shape.part.Parent = parent
+	return shape.part, shape.part.Position
+end
 -- sombra que sobe do chão: escura de verdade, com faíscas roxas dentro
 local function shade(ground: Vector3, radius: number, count: number, life: number)
 	local a = kit.at(kit.anchor(CFrame.new(ground + V(0, 0.4, 0)), life + 0.3))
 	kit.emitter(a, TEX.smoke, DUSK, { Color = ColorSequence.new(BLACK, DUSK), Lifetime = NumberRange.new(life * 0.5, life), Speed = NumberRange.new(radius * 0.6, radius * 1.9), Drag = 2.6, SpreadAngle = Vector2.new(70, 180), EmissionDirection = Enum.NormalId.Top,
 		Acceleration = V(0, 5, 0), Size = kit.seq(0, radius * 0.3, 0.3, radius * 0.75, 1, radius * 1.2), RotSpeed = NumberRange.new(-50, 50), Transparency = kit.seq(0, 0.2, 0.35, 0.45, 1, 1), LightEmission = 0, LightInfluence = 0.4 }):Emit(math.ceil(count * Graphics.Current.Effects))
+end
+
+-- fogo de sombra esculpido: línguas pretas com um segundo fogo roxo por dentro, que sobem do chão, afinam e somem
+local function flare(ground: Vector3, radius: number, height: number, life: number)
+	if VfxMalha.burst("Labareda", CFrame.new(ground), { Color = Color3.fromRGB(9, 5, 18), Life = life, From = V(radius * 0.6, height * 0.15, radius * 0.6), To = V(radius, height, radius), Turn = 0.5, Hold = 0.3, Matte = true }) then
+		VfxMalha.burst("Labareda", CFrame.new(ground), { Color = VIOLET, Life = life * 0.85, From = V(radius * 0.4, height * 0.1, radius * 0.4), To = V(radius * 0.82, height * 0.86, radius * 0.82), Turn = -0.6, Hold = 0.25 })
+	end
 end
 
 -- raio escuro: um rasgo preto e torto com a borda roxa. Corre de `from` até `to`
@@ -143,6 +160,7 @@ function VfxRegente.gate(pos: Vector3, radius: number, hold: number, rich: boole
 		end
 	end)
 	shade(ground, radius * 0.7, 9, 1.1)
+	flare(ground, radius, radius * (if rich then 2 else 1.3), 0.95)
 	kit.embers(ground + V(0, 0.4, 0), VIOLET, 12, radius * 1.6, 9)
 	if rich then
 		kit.light(kit.anchor(CFrame.new(ground + V(0, 2, 0)), life), VIOLET, radius * 3, life)
@@ -157,6 +175,7 @@ end
 function VfxRegente.dissolve(pos: Vector3, height: number)
 	if kit.visible(pos) then
 		shade(pos, height * 0.4, 8, 1.3)
+		flare(pos, height * 0.45, height * 1.1, 0.9)
 		kit.embers(pos + V(0, height * 0.5, 0), VIOLET, 22, height * 1.2, 8)
 		kit.embers(pos + V(0, height * 0.3, 0), ROYAL, 10, height * 0.8, 6)
 	end
@@ -665,7 +684,7 @@ end
 --------------------------------------------------------------------------------
 -- TRANSFORMAÇÃO: o traje da Soberania, preso no avatar
 --------------------------------------------------------------------------------
-type Dress = { model: Model, host: Model, born: number, finish: number, welds: { { weld: Weld, base: CFrame, kind: string, k: number } }, parts: { BasePart }, emitters: { ParticleEmitter }, extras: { Instance }, orbit: { BasePart }, root: BasePart, lamp: PointLight, leaving: number? }
+type Dress = { model: Model, host: Model, born: number, finish: number, welds: { { weld: Weld, base: CFrame, kind: string, k: number } }, parts: { BasePart }, emitters: { ParticleEmitter }, extras: { Instance }, orbit: { BasePart }, flames: { any }, root: BasePart, lamp: PointLight, leaving: number? }
 local dresses: { [Model]: Dress } = {}
 
 local function limb(model: Model, name: string): BasePart?
@@ -730,7 +749,7 @@ function VfxRegente.dress(model: Model?, time: number)
 	local scale = root.Size.Y / 2
 	local host = Instance.new("Model")
 	host.Name = "TrajeRegente"
-	local d: Dress = { model = model, host = host, born = os.clock(), finish = os.clock() + time, welds = {}, parts = {}, emitters = {}, extras = {}, orbit = {}, root = root, lamp = nil :: any, leaving = nil }
+	local d: Dress = { model = model, host = host, born = os.clock(), finish = os.clock() + time, welds = {}, parts = {}, emitters = {}, extras = {}, orbit = {}, flames = {}, root = root, lamp = nil :: any, leaving = nil }
 	local function wear(name: string, on: BasePart, base: CFrame, size: number, kind: string, k: number)
 		local part, offset = piece(name, size * scale, host)
 		if not part then
@@ -790,6 +809,14 @@ function VfxRegente.dress(model: Model?, time: number)
 		table.insert(d.extras, e)
 	end
 	VfxRegente.kindle(model)
+	-- fogo de sombra em volta do corpo: quatro labaredas que nascem no pé, sobem e recomeçam, cada uma na sua vez
+	for i = 1, 4 do
+		local lit = i % 2 == 0
+		local part, offset = piece2("Labareda", host, if i == 2 then VIOLET elseif lit then ROYAL else Color3.fromRGB(10, 6, 20), not lit)
+		if part then
+			table.insert(d.flames, { part = part, offset = offset, size = part.Size, phase = i / 4, width = (if lit then 2.7 else 3.1) * scale, tall = (if lit then 6.2 else 7.2) * scale, low = root.Size.Y * 0.5 + 2 * scale })
+		end
+	end
 	for _ = 1, 6 do -- ponteiros em órbita
 		local part = piece("Hand", 0.52 * scale, host)
 		if part then
@@ -850,6 +877,13 @@ RunService.RenderStepped:Connect(function()
 			for _, p in ipairs(d.orbit) do
 				p.Transparency = 1 - show
 			end
+		end
+		for i, f in ipairs(d.flames) do
+			local k = (t * 0.8 + f.phase) % 1
+			local s = V(f.width * (0.7 + 0.3 * k), f.tall * (0.25 + 0.75 * k), f.width * (0.7 + 0.3 * k))
+			f.part.Size = f.size * s
+			f.part.CFrame = CFrame.new(d.root.Position - V(0, f.low, 0)) * CFrame.Angles(0, t * (if i % 2 == 0 then -0.9 else 0.6) + i * 2, 0) * CFrame.new(f.offset * s)
+			f.part.Transparency = 1 - show * math.sin(k * math.pi) ^ 0.5 * 0.85
 		end
 		local move = d.root.AssemblyLinearVelocity
 		local back = d.root.CFrame:VectorToObjectSpace(move)

@@ -125,6 +125,7 @@ ReplicatedStorage
 │   ├── ArtesClient              (ModuleScript — câmera, som e tempo das artes da Madaro Utchira)
 │   ├── VfxArtes                 (ModuleScript — efeitos das artes e do arsenal do Colosso)
 │   ├── BarraDeArtes             (ModuleScript — ícones com tecla e recarga)
+│   ├── VfxMalha                 (ModuleScript — formas de energia esculpidas, usadas por todos os poderes)
 │   ├── VfxGuerra                (ModuleScript — fogo, meteoro, corte final e colosso da Madaro Utchira)
 │   ├── PousadaConfig            (ModuleScript — as 14 pousadas: lugar, dono, dica e quanto o descanso recupera)
 │   ├── Cratera                  (ModuleScript — tamanho e tempo do buraco do meteoro)
@@ -315,6 +316,7 @@ tiram vida** do jogador.
 
 - Bosses não são puxados nem empurrados, mas o Domínio prende.
 - Para testar no **Studio**, coloque `GameConfig.StudioTestPower = "InfinitoCeleste"`. No jogo publicado, só pela roleta.
+- **Formas esculpidas dos golpes** (nada de blocos): `VfxMalha` traz núcleo, redes, vórtice, onda partida, coroa de pontas, cauda, labareda, disco, céu e estrelas (malha `Energia`, `tools/fauna/energia.py`). As pedras, rachaduras, sulcos e fundos de cratera são a malha `Rochas` (`tools/fauna/rochas.py`), ligada em `Vfx` (`solid`, `cracks`, `gash`, `pit`): todo bloco de chão pedido por um golpe já sai como pedra lascada, com a cor do lugar. Se o Roblox não liberar a criação de malhas, cada golpe volta para a versão simples.
 - O visual do Vazio Roxo fica no módulo `VfxVazio`; tempo de carga e velocidade, em `GameConfig` (`Projectile`).
 
 | Véu | Azul | Vermelha | Roxa | Domínio |
@@ -348,7 +350,7 @@ Poder original do jogo, com o tema lua de sangue e colheita: fumaça, destroços
 
 ![Sussanô Perfeito](preview/gue_peito.png)
 
-Poder original do jogo: fogo, meteoro e um guerreiro gigante de energia. As artes do corpo e da asa foram geradas no ForgeGUI (`tools/fauna/arte`); o modelo 3D foi esculpido a partir delas em `tools/fauna/colosso.py`, e a espada foi desenhada direto ali. São cerca de 85 mil triângulos.
+Poder original do jogo: fogo, meteoro e um guerreiro gigante de energia. O modelo 3D é próprio e foi esculpido em `tools/fauna/colosso.py`: máscara fechada, chifres, couraça em volta do peito aberto, ombreiras de espinhos, manoplas, grevas e asas de lâminas, com ouro nas bordas das placas.
 
 | Tecla | Golpe | O que faz |
 |---|---|---|
@@ -1043,7 +1045,7 @@ Ferramentas em [`tools/`](tools):
 - `python3 tools/run_sim.py <luau> tools/sim_grama.luau`: a grama cobre a ilha inteira de uma vez (`GrassClient`, `Grama`) e nada nasce ao longe.
 - `python3 tools/run_sim.py <luau> tools/sim_pousadas.luau`: uma pousada livre em cada ilha, porta aberta, dono de pé e descanso conferido.
 - `python3 tools/run_sim.py <luau> tools/sim_missoes.luau`: NPCs em todas as ilhas, aceitar, contar, pagar, pedidos inválidos e a tela.
-- `tools/fauna/kraken.py`, `bichos.py`, `facetados.py`, `corais.py`, `dedos.py` e `colosso.py`: esculpem os animais, os corais, as mãos e o colosso no Blender e escrevem `Modules/SeaMeshes`.
+- `tools/fauna/kraken.py`, `bichos.py`, `facetados.py`, `corais.py`, `dedos.py`, `rochas.py`, `energia.py` e `colosso.py`: esculpem os animais, os corais, as mãos, as pedras, as formas de energia e o colosso no Blender e escrevem `Modules/SeaMeshes`.
 - `CENA=cidade`, `mar`, `ondas`, `tempestade`, `bandido` ou `fauna` antes do comando abaixo exporta só aquela cena.
 - `REUSAR=1` antes do comando abaixo tira fotos sem exportar as cenas de novo.
 - `python3 tools/preview/make_preview.py <luau> <node_modules>`: gera as imagens de `preview/`. Precisa de

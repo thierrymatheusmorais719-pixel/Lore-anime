@@ -10,9 +10,11 @@
 local Vfx = require(script.Parent:WaitForChild("Vfx"))
 local VfxOrbe = require(script.Parent:WaitForChild("VfxOrbe"))
 local VfxVazio = require(script.Parent:WaitForChild("VfxVazio"))
+local VfxMalha = require(script.Parent:WaitForChild("VfxMalha"))
 local kit = Vfx.kit
 local TEX = kit.TEX
 local halo = kit.halo
+local V = Vector3.new
 
 local VfxInfinito = {}
 
@@ -70,7 +72,9 @@ function VfxInfinito.barrier(center: Vector3, outward: Vector3, radius: number, 
 			kit.ring(face, i % 2 == 0 and ICE or BLUE, 0.2, (strong and 5 or 2) + i * 1.1, 0.6, strong and 0.22 or 0.1)
 		end)
 	end
+	VfxMalha.burst("Onda", face, { Color = ICE, Life = if strong then 0.7 else 0.45, From = V(0.4, 0.4, 0.4), To = V(1, 1.6, 1) * (if strong then 7 else 3), Turn = 1.4, Shade = strong })
 	if strong then
+		VfxMalha.burst("Vortice", face, { Color = BLUE, Life = 0.6, From = V(1, 1, 1), To = V(5, 7, 5), Turn = -2.5 })
 		kit.flash(spot, ICE, 4)
 		kit.streaks(spot, ICE, 26, 60, 0.7) -- o golpe se desfaz em riscos de luz antes de encostar
 		kit.ring(CFrame.new(center), ICE, radius * 0.6, radius * 1.2, 0.7, 0.3)
@@ -88,6 +92,22 @@ function VfxInfinito.pull(center: Vector3, radius: number, time: number)
 	local spot = center + Vector3.new(0, 3, 0)
 	local blue = orb(BLUE, ICE, 7, CFrame.new(spot), time + 0.3)
 	inflow(spot, radius, 60, time * 1.3, ICE)
+	if VfxMalha.ready() then -- redemoinho: braços rasgados que giram cada vez mais rápido e se fecham no centro
+		local arms = {}
+		for i, q in ipairs({ { "Vortice", 1, Color3.fromRGB(60, 150, 255), 0, false }, { "Vortice", 0.8, ICE, 0.45, false }, { "Vortice", 1.06, Color3.fromRGB(4, 14, 44), 0.12, true }, { "Redemoinho", 0.42, ICE, 0, false } }) do
+			local shape = VfxMalha.new(q[1] :: string, CFrame.new(spot), V(0.1, 0.1, 0.1), { Color = q[3] :: Color3, Life = time + 0.1, Matte = q[5] :: boolean, Alpha = if q[5] then 0.3 else 0 })
+			if shape then
+				table.insert(arms, { shape = shape, size = q[2] :: number, lag = q[4] :: number, i = i })
+			end
+		end
+		task.spawn(animate, time, function(t: number)
+			local open = math.min(1, t * 5) * (1 - math.max(0, (t - 0.45) / 0.55) ^ 2 * 0.93)
+			for _, q in ipairs(arms) do
+				local tilt = if q.i == 2 then CFrame.Angles(0.24, 0, 0.16) elseif q.i == 4 then CFrame.Angles(t * 4, 0, t * 3) else CFrame.Angles(0.1, 0, -0.06)
+				q.shape.move(CFrame.new(spot) * tilt * CFrame.Angles(0, (t * 3 + t * t * 7) + q.lag, 0), V(1, if q.i == 4 then 1 else 1.3, 1) * radius * 0.8 * q.size * open)
+			end
+		end)
+	end
 	for i = 0, 3 do -- anéis que fecham no chão e no ar
 		task.delay(i * time * 0.2, function()
 			kit.ring(CFrame.new(ground + Vector3.new(0, 0.4, 0)), i % 2 == 0 and BLUE or ICE, radius, 2, time * 0.7, 0.5)
@@ -106,7 +126,12 @@ function VfxInfinito.pull(center: Vector3, radius: number, time: number)
 			blue.move(CFrame.new(spot) * CFrame.Angles(t * 5, t * 9, 0), t < 0.85 and math.min(1, t * 2.2) or (1 - t) / 0.15)
 		end)
 		kit.flash(spot, BLUE, 7)
-		kit.dome(spot, BLUE, radius * 0.7, 0.55)
+		if VfxMalha.ready() then
+			VfxMalha.burst("Coroa", CFrame.new(spot), { Color = ICE, Life = 0.4, From = V(1, 1, 1) * radius * 0.7, To = V(1, 1, 1) * 0.5, Hold = 0.8, Shade = true }) -- implosão: as pontas voltam para o centro
+			task.delay(0.16, VfxMalha.burst, "Onda", CFrame.new(spot) * CFrame.Angles(0.25, 0, 0.15), { Color = BLUE, Life = 0.6, From = V(1, 1, 1), To = V(radius * 0.8, radius * 0.5, radius * 0.8), Turn = -1.8, Shade = true })
+		else
+			kit.dome(spot, BLUE, radius * 0.7, 0.55)
+		end
 		kit.burst(spot, BLUE, 18, radius * 0.75, 2, 0.6, -0.5)
 		kit.burst(spot, ICE, 10, radius * 0.5, 1.2, 0.5, -0.5)
 		kit.streaks(spot, ICE, 50, radius * 5, 0.8)
@@ -146,9 +171,16 @@ function VfxInfinito.repel(origin: Vector3, path: Vector3, radius: number, charg
 			local b = kit.beam(tail, tailAtt, headAtt, ColorSequence.new(layer[2] :: Color3), 0, layer[1] :: number, kit.seq(0, 1, 1, layer[3] :: number))
 			b.ZOffset = order * 0.1
 		end
+		local cone = VfxMalha.new("Cauda", face, V(1, 1, 1), { Color = ORANGE, Life = travel + 0.05 })
+		local cone2 = VfxMalha.new("Cauda", face, V(1, 1, 1), { Color = Color3.fromRGB(70, 0, 12), Life = travel + 0.05, Matte = true, Alpha = 0.2 })
 		local nextRing = 8
 		animate(travel, function(t)
 			red.move(face * CFrame.new(0, 0, -dist * t) * CFrame.Angles(0, 0, t * 20), 1)
+			local nose = face * CFrame.new(0, 0, -dist * t)
+			if cone and cone2 then
+				cone.move(nose * CFrame.Angles(0, 0, t * 24), V(2.5, 2.5, 3.4 + t * 2))
+				cone2.move(nose * CFrame.Angles(0, 0, -t * 17), V(2.8, 2.8, 4.6 + t * 2))
+			end
 			if dist * t >= nextRing then
 				kit.ring(face * CFrame.new(0, 0, -nextRing) * CFrame.Angles(math.rad(90), 0, 0), RED, 0.8, 4, 0.35, 0.2)
 				nextRing += 9
@@ -157,7 +189,14 @@ function VfxInfinito.repel(origin: Vector3, path: Vector3, radius: number, charg
 		local hit = start + dir * dist
 		local ground = origin + dir * dist + kit.GROUND
 		kit.flash(hit, RED, 8)
-		kit.dome(hit, RED, radius * 1.2, 0.6)
+		if VfxMalha.ready() then -- repulsão: coroa de pontas que rasga o ar e dois aros partidos cruzados
+			VfxMalha.burst("Coroa", CFrame.new(hit), { Color = RED, Life = 0.75, From = V(1, 1, 1) * 2, To = V(1, 1, 1) * radius * 1.45, Turn = 0.5, Shade = true })
+			VfxMalha.burst("Coroa", CFrame.new(hit) * CFrame.Angles(1, 0, 2), { Color = Color3.fromRGB(255, 190, 150), Life = 0.45, From = V(1, 1, 1), To = V(1, 1, 1) * radius * 0.85, Turn = -0.6 })
+			VfxMalha.burst("Onda", face * CFrame.new(0, 0, -dist) * CFrame.Angles(math.rad(90), 0, 0), { Color = ORANGE, Life = 0.7, From = V(1, 1, 1), To = V(radius * 1.25, radius, radius * 1.25), Turn = 1.5, Shade = true })
+			task.delay(0.07, VfxMalha.burst, "Onda", CFrame.new(ground + V(0, 1, 0)), { Color = RED, Life = 0.8, From = V(1, 1, 1), To = V(radius * 1.7, radius * 1.2, radius * 1.7), Turn = -1.2 })
+		else
+			kit.dome(hit, RED, radius * 1.2, 0.6)
+		end
 		kit.burst(hit, RED, 22, radius * 1.4, 2.8, 0.75, -0.35)
 		kit.burst(hit, ORANGE, 12, radius * 0.9, 1.8, 0.6, -0.35)
 		kit.scorch(ground, radius, 2.2)
@@ -262,7 +301,22 @@ function VfxInfinito.domain(key: any, center: Vector3, facing: Vector3, radius: 
 		floor.Reflectance = 0.25
 		table.insert(pieces, floor)
 		-- céu: painéis virados para dentro, do violeta no horizonte ao preto no alto
-		local BANDS, SIDES = 7, 20
+		local cosmos = VfxMalha.new("Cosmo", CFrame.new(ground), V(1, 1, 1) * radius, { Color = WHITE, Life = life }) -- céu esculpido: nebulosas pintadas numa peça só
+		local starry = VfxMalha.new("Estrelas", CFrame.new(ground), V(1, 1, 1) * radius, { Color = WHITE, Life = life })
+		if cosmos and starry then
+			table.insert(pieces, cosmos.part)
+			table.insert(pieces, starry.part)
+			task.spawn(function() -- o céu gira devagar
+				local t0 = os.clock()
+				while not ended and starry.part.Parent do
+					local turn = CFrame.new(ground) * CFrame.Angles(0, (os.clock() - t0) * 0.045, 0)
+					cosmos.move(turn, V(1, 1, 1) * radius)
+					starry.move(turn * CFrame.Angles(0, (os.clock() - t0) * 0.03, 0), V(1, 1, 1) * radius)
+					task.wait()
+				end
+			end)
+		end
+		local BANDS, SIDES = if cosmos then 0 else 7, 20
 		local step = math.rad(98) / BANDS
 		for band = 0, BANDS - 1 do
 			local e = math.rad(-6) + (band + 0.5) * step
@@ -276,7 +330,7 @@ function VfxInfinito.domain(key: any, center: Vector3, facing: Vector3, radius: 
 			end
 		end
 		-- estrelas
-		for i = 1, 130 do
+		for i = 1, if starry then 0 else 130 do
 			local a, e = math.random() * math.pi * 2, math.asin(math.random())
 			local p = ground + Vector3.new(math.cos(a) * math.cos(e), math.sin(e), math.sin(a) * math.cos(e)) * (radius - 3)
 			local s = 0.12 + math.random() ^ 3 * 0.5
@@ -286,7 +340,7 @@ function VfxInfinito.domain(key: any, center: Vector3, facing: Vector3, radius: 
 		local flat = Vector3.new(facing.X, 0, facing.Z)
 		local ahead = flat.Magnitude > 0.05 and flat.Unit or Vector3.new(0, 0, -1)
 		local base = math.atan2(ahead.Z, ahead.X)
-		for i = 1, 12 do
+		for i = 1, if cosmos then 4 else 12 do
 			local a, e = base + (i / 12) * math.pi * 2 + math.random() * 0.3, 0.2 + math.random() * 0.7
 			local p = ground + Vector3.new(math.cos(a) * math.cos(e), math.sin(e), math.sin(a) * math.cos(e)) * radius * 0.86
 			-- a peça é comprida e inclinada: as manchas se espalham nela e a nuvem fica irregular, não uma bola
@@ -315,6 +369,23 @@ function VfxInfinito.domain(key: any, center: Vector3, facing: Vector3, radius: 
 		for i = 0, 2 do -- disco de matéria inclinado
 			halo(disk, CFrame.Angles(0.28, 0, 0.18), if i == 0 then WHITE elseif i == 1 then GOLD else PINK, size * (0.66 + i * 0.2), size * (0.03 + i * 0.02))
 		end
+		local matter = {}
+		for i, tone in ipairs({ Color3.fromRGB(255, 214, 150), Color3.fromRGB(255, 130, 215) }) do
+			local shape = VfxMalha.new("Disco", hole, V(1, 1, 1), { Color = tone, Life = life })
+			if shape then
+				table.insert(pieces, shape.part)
+				table.insert(matter, { shape = shape, size = size * (0.9 + i * 0.32), speed = 1.5 - i * 0.45 })
+			end
+		end
+		task.spawn(function()
+			local t0 = os.clock()
+			while not ended and #matter > 0 and matter[1].shape.part.Parent do
+				for i, q in ipairs(matter) do
+					q.shape.move(hole * CFrame.Angles(0.28, 0, 0.18) * CFrame.Angles(0, (os.clock() - t0) * q.speed + i, 0), V(q.size, q.size * 0.4, q.size))
+				end
+				task.wait()
+			end
+		end)
 		-- plasma girando no disco: três camadas deitadas nele, cada uma numa velocidade
 		local plane = kit.at(disk)
 		plane.CFrame = CFrame.Angles(0.28, 0, 0.18)

@@ -1,0 +1,118 @@
+--!strict
+-- VfxMalha (ModuleScript) — ReplicatedStorage > Modules > VfxMalha
+-- Formas de energia esculpidas (malha "Energia") para qualquer poder. Roda só no CLIENTE. Raio 1 na origem:
+--   Nucleo massa fervendo · Rede / Redemoinho fitas soltas em volta de uma esfera · Vortice espiral deitada · Onda aro partido, deitado
+--   Labareda línguas de fogo em pé (altura 1, base na origem)
+--   Coroa explosão de pontas · Cauda casca que se abre em fitas para trás (a frente é o LookVector) · Disco matéria girando · Cosmo / Estrelas céu
+-- Enquanto a malha não chega (ou se o Roblox não liberar), ready() é false, new() devolve nil e o poder usa só as partículas e fitas dele.
+
+local Vfx = require(script.Parent:WaitForChild("Vfx"))
+local SeaMesh = require(script.Parent:WaitForChild("SeaMesh"))
+local Graphics = require(script.Parent:WaitForChild("Graphics"))
+local kit = Vfx.kit
+
+local VfxMalha = {}
+
+local BLACK = Color3.new(0, 0, 0)
+local NAMES = { "Nucleo", "Rede", "Redemoinho", "Vortice", "Onda", "Coroa", "Cauda", "Labareda", "Disco", "Cosmo", "Estrelas" }
+
+export type Look = {
+	Color: Color3,
+	Life: number,
+	Alpha: number?, -- transparência (padrão 0)
+	Matte: boolean?, -- sem brilho próprio: para as cópias escuras que fazem a luz destacar no céu claro
+}
+export type Shape = { move: (cf: CFrame, size: Vector3) -> (), part: BasePart }
+
+local pieces: { [string]: SeaMesh.Piece } = {}
+local whole = false
+task.spawn(function()
+	local found = SeaMesh.pieces("Energia")
+	for _, name in ipairs(NAMES) do
+		local piece = found[name]
+		if not piece or not piece.part:IsA("MeshPart") then
+			return
+		end
+		pieces[name] = piece
+	end
+	whole = true
+end)
+
+function VfxMalha.ready(): boolean
+	return whole
+end
+
+-- uma forma parada, que o poder move a cada quadro com move(lugar, raio em cada eixo)
+function VfxMalha.new(name: string, cf: CFrame, size: Vector3, look: Look): Shape?
+	local piece = pieces[name]
+	if not whole or not piece then
+		return nil
+	end
+	local p = piece.part:Clone()
+	p.Name = "Energia" .. name
+	p.Material = if look.Matte then Enum.Material.SmoothPlastic else Enum.Material.Neon
+	p.Color, p.Transparency = look.Color, look.Alpha or 0
+	p.CastShadow = false
+	local function move(to: CFrame, s: Vector3)
+		p.Size = piece.size * s
+		p.CFrame = to * CFrame.new(piece.center * s)
+	end
+	move(cf, size)
+	p.Parent = kit.folder()
+	game:GetService("Debris"):AddItem(p, look.Life)
+	return { move = move, part = p }
+end
+
+export type Burst = {
+	Color: Color3,
+	Life: number,
+	From: Vector3,
+	To: Vector3,
+	Turn: number?, -- quanto gira em torno do próprio eixo, em radianos
+	Hold: number?, -- fração da vida antes de começar a afinar (padrão 0,35)
+	Alpha: number?,
+	Matte: boolean?, -- sem brilho próprio (sombras)
+	Shade: boolean?, -- cópia escura por trás (some na qualidade baixa)
+	Ease: ((t: number) -> number)?,
+}
+local function outQuint(t: number): number
+	return 1 - (1 - t) ^ 5
+end
+-- a forma nasce, cresce e acaba AFINANDO e escurecendo (não fica só transparente). Não segura quem chama
+function VfxMalha.burst(name: string, cf: CFrame, b: Burst): boolean
+	if not whole then
+		return false
+	end
+	local start = cf * CFrame.Angles(0, math.random() * 6.28, 0)
+	local shape = VfxMalha.new(name, start, b.From, { Color = b.Color, Life = b.Life + 0.2, Alpha = b.Alpha, Matte = b.Matte }) :: Shape
+	local shade = if b.Shade and Graphics.Current.Effects >= 0.6 then VfxMalha.new(name, start, b.From, { Color = b.Color:Lerp(BLACK, 0.88), Life = b.Life + 0.2, Alpha = 0.25, Matte = true }) else nil
+	local hold, turn, ease = b.Hold or 0.35, b.Turn or 0, b.Ease or outQuint
+	local dim = b.Color:Lerp(BLACK, 0.55)
+	task.spawn(function()
+		local t0 = os.clock()
+		while true do
+			local t = math.min(1, (os.clock() - t0) / b.Life)
+			local fade = math.max(0, (t - hold) / (1 - hold))
+			local spot = start * CFrame.Angles(0, turn * t, 0)
+			local size = b.From:Lerp(b.To, ease(t))
+			shape.move(spot, size)
+			shape.part.Color = b.Color:Lerp(dim, fade)
+			shape.part.Transparency = (b.Alpha or 0) + (1 - (b.Alpha or 0)) * fade * fade
+			if shade then
+				shade.move(spot * CFrame.Angles(0, 0.09, 0), size * 1.05)
+				shade.part.Transparency = 0.25 + 0.75 * fade
+			end
+			if t >= 1 then
+				break
+			end
+			task.wait()
+		end
+		shape.part:Destroy()
+		if shade then
+			shade.part:Destroy()
+		end
+	end)
+	return true
+end
+
+return VfxMalha

@@ -14,6 +14,7 @@ local Formas = require(script.Parent:WaitForChild("VfxFormas"))
 local VfxOrbe = require(script.Parent:WaitForChild("VfxOrbe"))
 local CameraCine = require(script.Parent:WaitForChild("CameraCine"))
 local ImpactFrames = require(script.Parent:WaitForChild("ImpactFrames"))
+local VfxMalha = require(script.Parent:WaitForChild("VfxMalha"))
 local kit = Vfx.kit
 local TEX = kit.TEX
 local V, rand, animate = Vector3.new, Formas.rand, Formas.animate
@@ -111,8 +112,9 @@ end
 -- sulco: fenda escura com uma faixa de luz no fundo e pedras viradas dos dois lados
 local function groove(ground: Vector3, dir: Vector3, long: number, wide: number, life: number)
 	local cf = CFrame.lookAt(ground, ground + dir)
-	local bed = kit.solid(Enum.PartType.Block, Enum.Material.SmoothPlastic, Color3.fromRGB(16, 6, 26), V(wide * 0.3, 0.12, long), cf + V(0, 0.08, 0), life + 1)
-	local glow = kit.solid(Enum.PartType.Block, Enum.Material.Neon, PINK, V(wide * 0.13, 0.16, long), cf + V(0, 0.12, 0), life + 1)
+	local tearBed, tearGlow = kit.tear(cf + V(0, 0.03, 0), wide * 0.42, long * 1.25, Color3.fromRGB(20, 8, 30), PINK, life + 1)
+	local bed = tearBed or kit.solid(Enum.PartType.Block, Enum.Material.SmoothPlastic, Color3.fromRGB(16, 6, 26), V(wide * 0.3, 0.12, long), cf + V(0, 0.08, 0), life + 1)
+	local glow = tearGlow or kit.solid(Enum.PartType.Block, Enum.Material.Neon, PINK, V(wide * 0.13, 0.16, long), cf + V(0, 0.12, 0), life + 1)
 	kit.tween(glow, 0.7, { Color = PURPLE })
 	local soil = kit.soil(ground)
 	for side = -1, 1, 2 do
@@ -127,7 +129,7 @@ local function groove(ground: Vector3, dir: Vector3, long: number, wide: number,
 		end
 	end
 	task.delay(life * 0.5, function()
-		kit.tween(glow, life * 0.5, { Color = Color3.fromRGB(40, 10, 80), Size = V(0.05, 0.14, long) })
+		kit.tween(glow, life * 0.5, { Color = Color3.fromRGB(40, 10, 80), Size = V(glow.Size.X * 0.15, 0.08, glow.Size.Z) })
 		task.wait(life * 0.5)
 		kit.tween(bed, 0.8, { Transparency = 1 })
 	end)
@@ -152,6 +154,14 @@ local function blast(tip: Vector3, ground: Vector3, width: number)
 				hoop.fade(1 - t)
 			end)
 		end)
+	end
+	if VfxMalha.ready() then -- a massa roxa incha e se rasga em pontas; aros partidos correm no ar e no chão
+		VfxMalha.burst("Nucleo", CFrame.new(tip), { Color = PURPLE, Life = 0.7, From = V(1, 1, 1) * R * 0.2, To = V(1, 1, 1) * R * 0.95, Turn = 1.2, Hold = 0.3 })
+		VfxMalha.burst("Rede", CFrame.new(tip), { Color = PINK, Life = 0.95, From = V(1, 1, 1) * R * 0.3, To = V(1, 1, 1) * R * 1.35, Turn = 2, Shade = true })
+		VfxMalha.burst("Coroa", CFrame.new(tip), { Color = MAGENTA, Life = 1, From = V(1, 1, 1) * R * 0.3, To = V(1, 1, 1) * R * 2.1, Turn = 0.4, Shade = true })
+		VfxMalha.burst("Onda", CFrame.new(ground + V(0, 1.5, 0)), { Color = PINK, Life = 1.1, From = V(1, 1, 1) * R * 0.3, To = V(2.2, 1.6, 2.2) * R, Turn = 1.3, Shade = true })
+		VfxMalha.burst("Onda", CFrame.new(tip) * CFrame.Angles(1.2, 0.3, 0.4), { Color = ICE, Life = 0.8, From = V(1, 1, 1) * R * 0.3, To = V(1.7, 1.2, 1.7) * R, Turn = -1.6 })
+		task.delay(0.35, VfxMalha.burst, "Vortice", CFrame.new(ground + V(0, 0.6, 0)), { Color = PURPLE, Life = 1.7, From = V(1, 0.6, 1) * R * 1.8, To = V(1, 1.4, 1) * R * 0.5, Turn = 6, Hold = 0.5 }) -- o vazio que sobrou ainda puxa
 	end
 	-- miolo: três clarões, um dentro do outro, e pontas brancas e magentas
 	local a = kit.at(kit.anchor(CFrame.new(tip), 1.8))
@@ -230,7 +240,7 @@ function VfxVazio.play(origin: Vector3, dir: Vector3, length: number, width: num
 	end
 
 	gradeSerial += 1
-	mood(Color3.fromRGB(214, 206, 255), -0.1, 0.2, charge * 0.4)
+	mood(Color3.fromRGB(186, 174, 236), -0.06, 0.24, charge * 0.4)
 
 	-- 1 e 2: as duas esferas
 	local redAt, blueAt = face * CFrame.new(2.9, 1, -2.6), face * CFrame.new(-2.9, 1, -2.6)
@@ -279,12 +289,17 @@ function VfxVazio.play(origin: Vector3, dir: Vector3, length: number, width: num
 
 		-- a fusão
 		local seed = face * CFrame.new(0, 1.2, -3.4)
-		mood(Color3.fromRGB(210, 194, 255), -0.16, 0.32, 0.1)
+		VfxMalha.burst("Coroa", seed, { Color = PINK, Life = 0.45, From = V(1, 1, 1) * 0.6, To = V(1, 1, 1) * 7, Shade = true })
+		VfxMalha.burst("Vortice", seed * CFrame.Angles(math.rad(90), 0, 0), { Color = ICE, Life = 0.7, From = V(1, 1, 1) * 7, To = V(1, 1, 1) * 1.5, Turn = 5, Hold = 0.6 }) -- azul para dentro
+		VfxMalha.burst("Onda", seed * CFrame.Angles(math.rad(90), 0, 0), { Color = ROSE, Life = 0.6, From = V(1, 1, 1), To = V(1, 1, 1) * 8, Turn = -1.5 }) -- vermelho para fora
+		mood(Color3.fromRGB(176, 154, 236), -0.09, 0.36, 0.1)
 		kit.flash(seed.Position, PINK, 4.5)
 		Formas.spikes(seed.Position, WHITE, 16, 0.6, 8, 0.7, 0.3)
 		Formas.spikes(seed.Position, BLACK, 10, 1.2, 7, 0.35, 0.4)
-		kit.ring(seed * CFrame.Angles(math.rad(90), 0, 0), ICE, 0.6, 9, 0.45, 0.22)
-		kit.ring(seed * CFrame.Angles(math.rad(70), 0.4, 0), ROSE, 0.6, 7, 0.5, 0.18)
+		if not VfxMalha.ready() then
+			kit.ring(seed * CFrame.Angles(math.rad(90), 0, 0), ICE, 0.6, 9, 0.45, 0.22)
+			kit.ring(seed * CFrame.Angles(math.rad(70), 0.4, 0), ROSE, 0.6, 7, 0.5, 0.18)
+		end
 		if stage then
 			stage.sound("Crit", 0.7, 0.6)
 			stage.flash(PINK, 0.35)
@@ -307,9 +322,11 @@ function VfxVazio.play(origin: Vector3, dir: Vector3, length: number, width: num
 			CameraCine.shake(1.6, 0.7)
 			task.spawn(ImpactFrames.play, seed.Position, ImpactFrames.Light)
 		end
-		mood(Color3.fromRGB(218, 202, 255), -0.08, 0.24, 0.2)
+		mood(Color3.fromRGB(190, 170, 242), -0.05, 0.28, 0.2)
 		Formas.starburst(seed.Position, 4, PINK, 0.22)
-		kit.ring(path * CFrame.Angles(math.rad(90), 0, 0), PINK, 2, width * 2, 0.5, 0.8)
+		if not VfxMalha.burst("Onda", path * CFrame.Angles(math.rad(90), 0, 0), { Color = PINK, Life = 0.6, From = V(1, 1, 1) * 2, To = V(1, 2.4, 1) * width * 1.3, Turn = 1.4, Shade = true }) then
+			kit.ring(path * CFrame.Angles(math.rad(90), 0, 0), PINK, 2, width * 2, 0.5, 0.8)
+		end
 		kit.dust(V(origin.X, ground, origin.Z), width * 0.8, Color3.fromRGB(150, 120, 170))
 		kit.rocks(V(origin.X, ground, origin.Z), 5, 9, 1.8)
 		local violet = VfxOrbe.new(path, { Color = PURPLE, Hot = PINK, Second = ICE, Size = size, Life = travel + 0.3, Dark = true, Orbits = 3, Zigzags = 6, Splinters = 12 })
@@ -327,11 +344,18 @@ function VfxVazio.play(origin: Vector3, dir: Vector3, length: number, width: num
 			kit.emitter(violet.host, TEX.glow, tone, { Rate = 26, Lifetime = NumberRange.new(0.3, 0.6), Speed = NumberRange.new(size * 0.8, size * 3), Drag = 1.5, Size = kit.seq(0, size * 0.09, 1, 0), Squash = kit.seq(0, 3, 1, 3), Rotation = NumberRange.new(0),
 				Orientation = Enum.ParticleOrientation.VelocityParallel, LightEmission = 0.7, Brightness = 3, Transparency = kit.seq(0, 0, 0.7, 0.2, 1, 1) })
 		end
+		local shell = VfxMalha.new("Cauda", path, V(1, 1, 1), { Color = PINK, Life = travel + 0.05 })
+		local shadow = VfxMalha.new("Cauda", path, V(1, 1, 1), { Color = Color3.fromRGB(26, 4, 48), Life = travel + 0.05, Matte = true, Alpha = 0.15 })
 		local done, nextRing = 0, 12
 		animate(travel, function(t)
 			local along = length * t
 			local grow = 0.3 + 0.7 * math.min(1, t * 5) ^ 0.6
 			violet.move(path * CFrame.new(0, 0, -along) * CFrame.Angles(0, 0, t * 9), grow)
+			local nose, wide = path * CFrame.new(0, 0, -along), size * 0.62 * grow
+			if shell and shadow then -- o ar se abre em volta dela em fitas
+				shell.move(nose * CFrame.Angles(0, 0, t * 11), V(wide, wide, wide * (1 + t)))
+				shadow.move(nose * CFrame.Angles(0, 0, -t * 8), V(wide, wide, wide * (1.3 + t)) * 1.08)
+			end
 			tailAtt.Position = V(0, 0, -math.max(0, along - 46)) -- o rastro acompanha: não vira uma fita sem fim
 			while along >= done do
 				local mid = origin + dir * (done + 7)
@@ -344,7 +368,9 @@ function VfxVazio.play(origin: Vector3, dir: Vector3, length: number, width: num
 			if along >= nextRing then -- o ar se abre em anéis por onde ela passa
 				nextRing += 17
 				local gate = path * CFrame.new(0, 0, -along) * CFrame.Angles(math.rad(90), 0, 0)
-				kit.ring(gate, if nextRing % 2 == 0 then ICE else PINK, size * 0.55, size * 1.25, 0.5, 0.3)
+				if not VfxMalha.burst("Onda", gate, { Color = if nextRing % 2 == 0 then ICE else PINK, Life = 0.55, From = V(1, 1, 1) * size * 0.5, To = V(1, 1, 1) * size * 1.3, Turn = 1.2 }) then
+					kit.ring(gate, if nextRing % 2 == 0 then ICE else PINK, size * 0.55, size * 1.25, 0.5, 0.3)
+				end
 			end
 		end)
 
@@ -360,7 +386,7 @@ function VfxVazio.play(origin: Vector3, dir: Vector3, length: number, width: num
 				stage.flash(PINK, 0.55)
 			end)
 		end
-		mood(Color3.fromRGB(240, 220, 255), 0.02, 0.2, 0.08)
+		mood(Color3.fromRGB(214, 190, 252), 0, 0.26, 0.08)
 		violet.move(path * CFrame.new(0, 0, -length), 0.02)
 		blast(tip, land, width)
 

@@ -239,8 +239,11 @@ function VfxFormas.crater(ground: Vector3, radius: number, color: Color3, life: 
 	local soil = kit.soil(ground)
 	local up = ground + V(0, 0.1, 0)
 	local flat = CFrame.Angles(0, 0, math.rad(90)) -- cilindro deitado
-	local pit = kit.solid(Enum.PartType.Cylinder, Enum.Material.SmoothPlastic, color:Lerp(BLACK, 0.9), V(0.16, radius * 0.4, radius * 0.4), CFrame.new(up) * flat, life + 1)
-	kit.tween(pit, 0.25, { Size = V(0.16, radius * 1.7, radius * 1.7) }, Enum.EasingStyle.Quart)
+	local pit = (if kit.stony() then kit.pit(up, radius * 1.02, color:Lerp(BLACK, 0.86), life + 1) else nil) or kit.solid(Enum.PartType.Cylinder, Enum.Material.SmoothPlastic, color:Lerp(BLACK, 0.9), V(0.16, radius * 0.4, radius * 0.4), CFrame.new(up) * flat, life + 1)
+	local carved = pit.Name == "RochasCova"
+	if not carved then
+		kit.tween(pit, 0.25, { Size = V(0.16, radius * 1.7, radius * 1.7) }, Enum.EasingStyle.Quart)
+	end
 	local host = kit.anchor(CFrame.new(up + V(0, 0.14, 0)), life + 1)
 	local a = kit.at(host)
 	local whirl = kit.emitter(a, TEX.vortex, color, { Rate = 7, Lifetime = NumberRange.new(1.2), Speed = NumberRange.new(0.01), SpreadAngle = Vector2.zero, EmissionDirection = Enum.NormalId.Top, Orientation = Enum.ParticleOrientation.VelocityPerpendicular,
@@ -250,7 +253,7 @@ function VfxFormas.crater(ground: Vector3, radius: number, color: Color3, life: 
 	else
 		whirl:Emit(3)
 	end
-	local edge = VfxFormas.hoop(host, CFrame.new(0, 0.1, 0), radius * 0.86, 0.22, color, if open then 1 else 0.1)
+	local edge = VfxFormas.hoop(host, CFrame.new(0, 0.1, 0), radius * 0.86, 0.22, color, if open or carved then 1 else 0.1)
 	-- pedras: duas fileiras de lajes tombadas para fora
 	local slabs = {}
 	for row = 0, 1 do
@@ -267,7 +270,10 @@ function VfxFormas.crater(ground: Vector3, radius: number, color: Color3, life: 
 	end
 	-- rachaduras compridas e quase retas, com a luz no fundo
 	local cracks = {}
-	for i = 1, 13 do
+	if kit.stony() then
+		kit.cracks(ground, radius * 1.95, color, 13, life * 0.9, true)
+	end
+	for i = 1, if kit.stony() then 0 else 13 do
 		local t = (i + rand(0, 0.7)) / 13 * TAU
 		local from, reach = radius * 0.8, radius * rand(0.7, 1.5)
 		for step = 1, 2 do

@@ -311,8 +311,10 @@ function VfxArtes.wall(origin: Vector3, dir: Vector3, half: number, range: numbe
 				kit.dust(spot, half * 0.5, DUST)
 				local cf = CFrame.lookAt(spot, spot + dir)
 				for s = -1, 1 do
-					local crack = kit.solid(Enum.PartType.Block, Enum.Material.Neon, AMBER, V(0.5, 0.14, 9), cf * CFrame.new(s * half * 0.6 + rand(-3, 3), 0.12, 0) * CFrame.Angles(0, rand(-0.5, 0.5), 0), 2.8)
-					kit.tween(crack, 2.6, { Color = Color3.fromRGB(70, 16, 6), Size = V(0.05, 0.12, 9) }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+					if not kit.gash((cf * CFrame.new(s * half * 0.6 + rand(-3, 3), 0.12, 5)).Position, (dir + V(rand(-0.4, 0.4), 0, rand(-0.4, 0.4))).Unit, 10, 2.2, SOOT, AMBER, Color3.fromRGB(70, 16, 6), 2.8) then
+						local crack = kit.solid(Enum.PartType.Block, Enum.Material.Neon, AMBER, V(0.5, 0.14, 9), cf * CFrame.new(s * half * 0.6 + rand(-3, 3), 0.12, 0) * CFrame.Angles(0, rand(-0.5, 0.5), 0), 2.8)
+						kit.tween(crack, 2.6, { Color = Color3.fromRGB(70, 16, 6), Size = V(0.05, 0.12, 9) }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+					end
 				end
 				nextMark += 13
 			end
@@ -790,6 +792,9 @@ end
 
 local function gash(at: Vector3, dir: Vector3, length: number, width: number, life: number)
 	local cf = CFrame.lookAt(at + V(0, 0.1, 0), at + V(0, 0.1, 0) + dir)
+	if kit.gash(cf.Position - dir * length / 2, dir, length, width * 3, SOOT, GOLD, Color3.fromRGB(24, 22, 90), life) then
+		return
+	end
 	kit.solid(Enum.PartType.Block, Enum.Material.Slate, SOOT, V(width * 2.4, 0.14, length), cf, life)
 	local heat = kit.solid(Enum.PartType.Block, Enum.Material.Neon, GOLD, V(width, 0.2, length), cf, life)
 	kit.tween(heat, life * 0.95, { Color = Color3.fromRGB(24, 22, 90), Size = V(0.1, 0.2, length) }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)

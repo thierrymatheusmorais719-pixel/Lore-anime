@@ -89,9 +89,11 @@ local function rift(ground: Vector3, dir: Vector3, length: number, speed: number
 			while length * t >= nextStep do
 				local spot = ground + dir * nextStep
 				local cf = CFrame.lookAt(spot, spot + dir) * CFrame.Angles(0, rand(-0.1, 0.1), 0)
-				kit.solid(Enum.PartType.Block, Enum.Material.Slate, SOOT, V(width * 2.6, 0.14, STEP * 1.15), cf + V(0, 0.08, 0), 3.4)
-				local heat = kit.solid(Enum.PartType.Block, Enum.Material.Neon, SKY, V(width, 0.2, STEP * 1.1), cf + V(0, 0.12, 0), 3.4)
-				kit.tween(heat, 3.1, { Color = Color3.fromRGB(16, 22, 80), Size = V(width * 0.2, 0.2, STEP * 1.1) }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+				if not kit.gash(spot - dir * STEP * 0.5 + V(0, 0.08, 0), dir, STEP, width * 2.8, SOOT, SKY, Color3.fromRGB(16, 22, 80), 3.4) then
+					kit.solid(Enum.PartType.Block, Enum.Material.Slate, SOOT, V(width * 2.6, 0.14, STEP * 1.15), cf + V(0, 0.08, 0), 3.4)
+					local heat = kit.solid(Enum.PartType.Block, Enum.Material.Neon, SKY, V(width, 0.2, STEP * 1.1), cf + V(0, 0.12, 0), 3.4)
+					kit.tween(heat, 3.1, { Color = Color3.fromRGB(16, 22, 80), Size = V(width * 0.2, 0.2, STEP * 1.1) }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+				end
 				for s = -1, 1, 2 do -- lajes do chão levantam dos dois lados
 					local h = rand(2.4, 5.5)
 					local soil = kit.soil(spot)
@@ -209,9 +211,11 @@ function VfxGuerra.slash(who: any, pos: Vector3, dir: Vector3, step: number, rea
 		local across = V(-dir.Z, 0, dir.X)
 		local cut = (dir * (if kind == 2 then 0.15 else 1) + across * (if kind == 0 then 0.8 elseif kind == 1 then -0.8 else 1)).Unit
 		local mark = CFrame.lookAt(hit + V(0, 0.1, 0), hit + V(0, 0.1, 0) + cut)
-		kit.solid(Enum.PartType.Block, Enum.Material.Slate, SOOT, V(3, 0.14, 40), mark, 2.2)
-		local heat = kit.solid(Enum.PartType.Block, Enum.Material.Neon, SKY, V(1.1, 0.2, 40), mark, 2.2)
-		kit.tween(heat, 2, { Color = Color3.fromRGB(16, 22, 80), Size = V(0.1, 0.2, 40) }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+		if not kit.gash(mark.Position - cut * 21, cut, 42, 4.6, SOOT, SKY, Color3.fromRGB(16, 22, 80), 2.4) then
+			kit.solid(Enum.PartType.Block, Enum.Material.Slate, SOOT, V(3, 0.14, 40), mark, 2.2)
+			local heat = kit.solid(Enum.PartType.Block, Enum.Material.Neon, SKY, V(1.1, 0.2, 40), mark, 2.2)
+			kit.tween(heat, 2, { Color = Color3.fromRGB(16, 22, 80), Size = V(0.1, 0.2, 40) }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+		end
 	end)
 end
 

@@ -48,6 +48,9 @@ end
 
 -- corte aberto no chão: terra queimada nas bordas e brasa no fundo, que esfria aos poucos
 local function gash(center: Vector3, dir: Vector3, length: number, width: number, life: number)
+	if kit.gash(center - dir * length / 2 + Vector3.new(0, 0.08, 0), dir, length, width * 3, SOOT, ROSE, Color3.fromRGB(70, 4, 6), life) then
+		return
+	end
 	local PARTS = 5
 	local step = length / PARTS
 	for i = 1, PARTS do

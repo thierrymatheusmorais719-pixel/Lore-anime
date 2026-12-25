@@ -7,6 +7,7 @@
 local Debris = game:GetService("Debris")
 local TweenService = game:GetService("TweenService")
 local GameConfig = require(script.Parent:WaitForChild("GameConfig"))
+local SeaMesh = require(script.Parent:WaitForChild("SeaMesh"))
 
 local Vfx = {}
 
@@ -56,7 +57,106 @@ local function visible(pos: Vector3): boolean
 	return cam == nil or (cam.CFrame.Position - pos).Magnitude < far
 end
 
+-- PEDRAS E FENDAS ESCULPIDAS (malha "Rochas"). Todo bloco de chão pedido por um golpe vira uma pedra lascada, com o material e a cor do
+-- lugar. Enquanto a malha não chega (ou se o Roblox não liberar), continua o bloco simples.
+local stones: { SeaMesh.Piece } = {}
+local clefts: { { dark: SeaMesh.Piece, hot: SeaMesh.Piece } } = {}
+local tears: { { dark: SeaMesh.Piece, hot: SeaMesh.Piece } } = {}
+local hollow: SeaMesh.Piece?
+local EARTH: { [Enum.Material]: boolean } = {}
+for _, m in ipairs({ "Slate", "Ground", "Rock", "Grass", "LeafyGrass", "Sand", "Sandstone", "Mud", "Cobblestone", "Pebble", "Limestone", "Basalt", "Granite", "Concrete", "Asphalt", "Pavement", "Snow", "Marble", "Salt", "CrackedLava" }) do
+	EARTH[(Enum.Material :: any)[m]] = true
+end
+local function loadStones()
+	local found = SeaMesh.pieces("Rochas")
+	for i = 1, 6 do
+		local piece = found["Pedra" .. i]
+		if piece and piece.part:IsA("MeshPart") then
+			table.insert(stones, piece)
+		end
+	end
+	for i = 1, 2 do
+		local dark, hot = found["Rasgo" .. i], found["Veio" .. i]
+		if dark and hot and dark.part:IsA("MeshPart") and hot.part:IsA("MeshPart") then
+			table.insert(tears, { dark = dark, hot = hot })
+		end
+	end
+	hollow = if found.Cova and found.Cova.part:IsA("MeshPart") then found.Cova else nil
+	for i = 1, 3 do
+		local dark, hot = found["Fenda" .. i], found["Brasa" .. i]
+		if dark and hot and dark.part:IsA("MeshPart") and hot.part:IsA("MeshPart") then
+			table.insert(clefts, { dark = dark, hot = hot })
+		end
+	end
+end
+local function carved(piece: SeaMesh.Piece, material: Enum.Material, color: Color3, size: Vector3, cf: CFrame, life: number): BasePart
+	local p = piece.part:Clone()
+	p.Name = "Rochas" .. piece.part.Name
+	p.Anchored = true
+	p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow = false, false, false, false
+	p.Material, p.Color = material, color
+	p.Size, p.CFrame = size, cf
+	p.Parent = folder
+	Debris:AddItem(p, life)
+	return p
+end
+
+-- um pedaço de sulco torto, comprido em Z; devolve a parte escura e a luz do fundo (nil se a malha não chegou)
+local function tear(cf: CFrame, wide: number, long: number, color: Color3, glow: Color3, life: number): (BasePart?, BasePart?)
+	if #tears < 2 then
+		return nil, nil
+	end
+	local pair = tears[math.random(2)]
+	local flip = if math.random() < 0.5 then CFrame.Angles(0, math.pi, 0) else CFrame.identity
+	local out = {}
+	for i, piece in ipairs({ pair.dark, pair.hot }) do
+		local at = cf * flip * CFrame.new(piece.center.X * wide, i * 0.05, piece.center.Z * long)
+		out[i] = carved(piece, if i == 1 then Enum.Material.Slate else Enum.Material.Neon, if i == 1 then color else glow, Vector3.new(piece.size.X * wide, 0.08, piece.size.Z * long), at, life)
+	end
+	return out[1], out[2]
+end
+-- corte comprido no chão, de `from` para `dir`: pedaços de fenda emendados que abrem um depois do outro, com o calor esfriando no fundo.
+-- devolve false se a malha não chegou (quem chama desenha a versão simples)
+local function gash(from: Vector3, dir: Vector3, length: number, width: number, burnt: Color3, hot: Color3, cold: Color3, life: number, travel: number?): boolean
+	if #tears < 2 then
+		return false
+	end
+	local n = math.clamp(math.ceil(length / math.max(5, width * 3)), 1, 12)
+	local step = length / n
+	local line = CFrame.lookAt(from, from + dir)
+	for i = 1, n do
+		task.delay((travel or 0.1) * (i - 1) / n, function()
+			local t = if n == 1 then 0 else (i - 0.5) / n * 2 - 1
+			local w = width * (1 - t * t * 0.55) * (0.85 + math.random() * 0.3)
+			local cf = line * CFrame.new((math.random() - 0.5) * width * 0.25, 0.04, -(i - 0.5) * step) * CFrame.Angles(0, (math.random() - 0.5) * 0.16, 0)
+			local bed, heat = tear(cf, w, step * 1.12, burnt, hot, life + 0.2)
+			if bed and heat then
+				local full = heat.Size
+				heat.Size = full * Vector3.new(0.1, 1, 0.6)
+				tween(heat, 0.12, { Size = full }, Enum.EasingStyle.Quart)
+				task.delay(0.15, tween, heat, life * 0.8, { Color = cold, Size = full * Vector3.new(0.25, 1, 1) }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+				task.delay(life * 0.72, tween, bed, life * 0.26, { Transparency = 1 })
+				task.delay(life * 0.9, tween, heat, life * 0.1, { Transparency = 1 })
+			end
+		end)
+	end
+	return true
+end
+-- fundo quebrado de cratera, que abre até `radius`
+local function pit(ground: Vector3, radius: number, color: Color3, life: number): BasePart?
+	if not hollow then
+		return nil
+	end
+	local full = Vector3.new(hollow.size.X * radius, 0.1, hollow.size.Z * radius)
+	local p = carved(hollow, Enum.Material.Slate, color, full * 0.2, CFrame.new(ground) * CFrame.Angles(0, math.random() * 6.28, 0), life)
+	tween(p, 0.25, { Size = full }, Enum.EasingStyle.Quart)
+	return p
+end
+
 local function solid(shape: Enum.PartType, material: Enum.Material, color: Color3, size: Vector3, cf: CFrame, life: number): Part
+	if shape == Enum.PartType.Block and EARTH[material] and #stones > 0 and math.min(size.X, size.Y, size.Z) > math.max(size.X, size.Y, size.Z) * 0.2 then
+		return carved(stones[math.random(#stones)], material, color, size * 1.18, cf, life) :: any
+	end
 	local p = Instance.new("Part")
 	p.Anchored = true
 	p.CanCollide = false
@@ -484,9 +584,29 @@ local function rocks(ground: Vector3, radius: number, count: number, size: numbe
 	debris(ground, radius, math.ceil(count * 0.7), 14 + size * 9, size * 0.42)
 end
 
--- Rachaduras brilhantes no chão
-local function cracks(ground: Vector3, radius: number, color: Color3, count: number, life: number)
+-- Rachaduras brilhantes no chão. `rim` = só em volta (o meio é um buraco)
+local function cracks(ground: Vector3, radius: number, color: Color3, count: number, life: number, rim: boolean?)
 	local burnt = soil(ground).color:Lerp(BLACK, 0.72)
+	if #clefts == 3 then -- fenda esculpida: abre do centro para fora, com o calor no fundo que esfria e se apaga
+		local pair = clefts[if rim then 3 else math.random(2)]
+		local turn = CFrame.new(ground) * CFrame.Angles(0, math.random() * math.pi * 2, 0)
+		for order, piece in ipairs({ pair.dark, pair.hot }) do
+			local lift = 0.08 + order * 0.05
+			local flat = Vector3.new(piece.center.X, 0, piece.center.Z)
+			local full = Vector3.new(piece.size.X * radius, 0.08, piece.size.Z * radius)
+			local start = if rim then 0.75 else 0.08
+			local p = carved(piece, if order == 1 then Enum.Material.Slate else Enum.Material.Neon, if order == 1 then burnt else core(color), Vector3.new(full.X * start, 0.08, full.Z * start), turn * CFrame.new(flat * radius * start + Vector3.new(0, lift, 0)), life + 1.4)
+			tween(p, 0.16, { Size = full, CFrame = turn * CFrame.new(flat * radius + Vector3.new(0, lift, 0)) }, Enum.EasingStyle.Quart)
+			if order == 1 then
+				task.delay(life + 0.6, tween, p, 0.7, { Transparency = 1 })
+			else
+				tween(p, life * 0.35, { Color = color })
+				task.delay(life * 0.35, tween, p, life * 0.65, { Color = burnt, Transparency = 0.6 })
+				task.delay(life, tween, p, 0.2, { Transparency = 1 })
+			end
+		end
+		return
+	end
 	for i = 1, count do
 		local a = (i + math.random() * 0.7) / count * math.pi * 2
 		local p = ground + Vector3.new(0, 0.12, 0)
@@ -1313,7 +1433,9 @@ ULTIMATE.InstintoSuperior = function(s)
 	blade(from - s.dir * 3, s.dir, s.L, s.W * 1.1, 2, s.c, FLY, 0.5)
 	blade(from - s.dir * 3, s.dir, s.L, s.W * 1.1, 2, s.c, FLY, -0.5)
 	-- corte limpo no chão
+	local torn = gash(s.ground + Vector3.new(0, 0.1, 0), s.dir, s.L, 2.4, soil(s.ground).color:Lerp(BLACK, 0.75), core(s.second), s.second:Lerp(BLACK, 0.8), 1.9, FLY)
 	local line = solid(Enum.PartType.Block, Enum.Material.Neon, s.second, Vector3.new(0.9, 0.14, 1), CFrame.lookAt(s.ground, s.ground + s.dir) + Vector3.new(0, 0.2, 0), 1.7)
+	line.Transparency = if torn then 1 else 0
 	tween(line, FLY, { Size = Vector3.new(0.9, 0.14, s.L), CFrame = line.CFrame + s.dir * s.L / 2 }, Enum.EasingStyle.Linear)
 	task.delay(0.9, function()
 		tween(line, 0.7, { Size = Vector3.new(0, 0.14, s.L) })
@@ -1405,6 +1527,9 @@ end
 --------------------------------------------------------------------------------
 function Vfx.start(parent: Folder)
 	folder = parent
+	if #stones == 0 then
+		task.spawn(loadStones)
+	end
 end
 
 -- cópia do poder com as cores realçadas
@@ -1592,6 +1717,13 @@ Vfx.kit = {
 	beam = beam, flash = flash, streaks = streaks, embers = embers, energy = energy, dust = dust, ring = ring, groundRing = groundRing, bolt = bolt, rocks = rocks,
 	cracks = cracks, around = around, burst = burst, tongue = tongue, cutLine = cutLine, dome = dome, scorch = scorch, halo = halo, randomDir = randomDir, puffs = puffs, sigil = sigil, ink = ink, core = core,
 	slash = slash, blade = blade, cooling = cooling, soil = soil, smoke = smoke, sparks = sparks, debris = debris,
+	folder = function(): Instance
+		return folder
+	end,
+	tear = tear, gash = gash, pit = pit,
+	stony = function(): boolean
+		return #stones > 0
+	end,
 	fireRing = fireRing, pillar = pillar, serpent = serpent, meteor = meteor, claws = claws,
 }
 

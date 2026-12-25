@@ -43,7 +43,7 @@ end
 
 local IDLE = ColossoPoses.Idle
 -- corpo de baixo: quadril, joelho e tornozelo (escultura parada); as pernas são resolvidas a partir de onde o pé pisa
-local HIP, KNEE, ANKLE = V(0.55, 4.75, 0), V(0.74, 2.65, -0.1), V(0.8, 0.6, 0)
+local HIP, KNEE, ANKLE = V(0.62, 4.75, 0), V(0.92, 2.68, -0.14), V(1.02, 0.6, 0)
 local THIGH, SHIN = (KNEE - HIP).Magnitude, (ANKLE - KNEE).Magnitude
 local BACK = V(0, 0, 1)
 

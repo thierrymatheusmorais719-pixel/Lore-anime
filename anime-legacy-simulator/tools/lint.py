@@ -34,7 +34,7 @@ def main():
             print(line); shown += 1; continue
         if re.search(r"Generic supertype escaping|^could not be converted into$|UnknownType|Unknown type '|TypeError|not found|Cannot call|Unknown require|unknown require|could not be resolved|Type '|has no member|Key '|expects|is not|Argument count|cannot be|Unknown symbol|unknown member", line):
             continue  # ruído esperado sem as definições do Roblox
-        if line.strip() == "caused by:" or line.startswith("  "):
+        if line.strip() in ("caused by:", "Type") or line.startswith("  "):
             continue
         if line.strip():
             print(line); shown += 1

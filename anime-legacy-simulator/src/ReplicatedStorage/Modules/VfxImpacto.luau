@@ -36,7 +36,9 @@ local function pieces(ground: Vector3, radius: number, soil: Soil, low: boolean)
 		local part = kit.solid(Enum.PartType.Block, if kind == 3 then Enum.Material.Slate else Enum.Material.Ground, dirt:Lerp(BLACK, rand(0, 0.35)), size, CFrame.new(at), 5)
 		part.CastShadow = kind == 1
 		local skin: BasePart? = nil
-		if kind == 1 then
+		if kind == 1 and kit.stony() then -- pedra esculpida: leva a cor do chão, sem a tampa reta de grama
+			part.Material, part.Color = soil.material, soil.color:Lerp(BLACK, rand(0.05, 0.3))
+		elseif kind == 1 then
 			skin = kit.solid(Enum.PartType.Block, soil.material, soil.color, V(size.X * 1.02, size.Y * 0.28, size.Z * 1.02), part.CFrame, 5)
 		end
 		local dust: ParticleEmitter? = nil
