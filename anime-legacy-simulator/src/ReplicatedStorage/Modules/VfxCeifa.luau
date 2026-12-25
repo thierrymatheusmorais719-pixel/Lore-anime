@@ -202,6 +202,8 @@ function VfxCeifa.repel(origin: Vector3, path: Vector3, radius: number, charge: 
 		trail.Enabled = false
 		flames.Enabled = false
 		VfxExplosao.play(ground, radius, 0.85)
+		kit.pack("Explosao", hit, { Scale = radius / 11, Color = AMBER, Hot = HONEY })
+		kit.pack("Rachadura", ground + Vector3.new(0, 0.3, 0), { Scale = radius / 9, Color = AMBER, Hot = HONEY })
 		-- florada: pétalas de fogo que abrem em três voltas
 		for ringIndex = 1, 3 do
 			task.delay((ringIndex - 1) * 0.1, function()

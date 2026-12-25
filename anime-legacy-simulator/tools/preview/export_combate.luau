@@ -20,7 +20,7 @@ me.Parent = workspace
 me:PivotTo(CFrame.new(0, 3, 0))
 p.Character = me
 local fxFolder = Instance.new("Folder")
-local REAL = PART == "aura" or PART == "sinal" or PART == "onda" or PART == "guerra" or PART == "elem" or PART == "quadro" or PART == "regente" or PART == "luta" -- roda o ClientController de verdade
+local REAL = PART == "aura" or PART == "sinal" or PART == "onda" or PART == "guerra" or PART == "elem" or PART == "quadro" or PART == "regente" or PART == "luta" or PART == "pacote" -- roda o ClientController de verdade
 fxFolder.Name = if REAL then "Antiga" else "LocalFx" -- no sinal, quem cria a pasta é o ClientController
 fxFolder.Parent = workspace
 require(RS.Modules.Vfx).start(fxFolder)
@@ -311,17 +311,31 @@ if REAL then -- expansão de domínio com o ClientController real: sinal de mão
 			end
 		end
 	end
+	if PART == "pacote" then -- os cinco efeitos do VfxPacote sozinhos, e a versão com a cor de outro poder
+		local kit = require(RS.Modules.Vfx).kit
+		local BLUE, ICE = rgb(60, 130, 255), rgb(200, 230, 255)
+		for n, shot in ipairs({ { "Explosao", 3, 14 }, { "Tornado", 0.3, 40 }, { "Raio", 0.3, 9 }, { "Rachadura", 0.3, 16 }, { "Bola", 4, 40 }, { "Explosao", 3, 14, BLUE, ICE }, { "Tornado", 0.3, 40, rgb(255, 104, 28), rgb(255, 214, 90) }, { "Bola", 4, 40, BLUE, ICE } } :: { { any } }) do
+			if shot[1] == "Bola" then
+				require(RS.Modules.VfxPacote).trail(kit.anchor(CFrame.lookAt(V(0, shot[2], -10), V(-20, shot[2], -10)), 1.2), "Bola", { Scale = 1, Color = shot[4], Hot = shot[5] })
+			else
+				kit.pack(shot[1], V(0, shot[2], -10), { Scale = 1, Color = shot[4], Hot = shot[5] })
+			end
+			SIM.frames(shot[3])
+			export("pacote_" .. n, V(10, 9, 14), V(0, 5, -10), 60)
+			SIM.frames(400)
+		end
+	end
 	if PART == "elem" then -- habilidades por tecla: cada uma no seu melhor momento
 		local PowerConfig = require(RS.Modules.PowerConfig)
 		local fire = RS.Remotes.PowerEffect
 		local side, high, back = { V(-24, 12, 14), V(0, 5, -14), 64 }, { V(-52, 30, 34), V(0, 12, -14), 66 }, { V(9, 8, 17), V(-1, 4, -14), 66 }
 		local SHOTS: { [string]: { any } } = {
-			CoracaoSombrio = { { "CorteSombrio", 8, 0.16, 26, back }, { "ImpactoAmaldicoado", 9, 0.26, 22, side, 7 }, { "SequenciaDestrutiva", 13, 0.15, 40, back, 8 }, { "Ruptura", 34, 1.1, 74, high } },
-			LaminaVentania = { { "CorteVeloz", 28, 0.158, 12, side }, { "InvestidaVento", 50, 0.36, 21, side }, { "DancaLaminas", 14, 0.18, 34, back, 7 }, { "OndaLamina", 14, 0.75, 62, back } },
-			FogoNovo = { { "PunhoIncandescente", 9, 0.28, 23, side, 7, "ImperadorChamas" }, { "ChuteExplosivo", 13, 0.34, 27, side, 8, "ImperadorChamas" } },
+			CoracaoSombrio = { { "CorteSombrio", 8, 0.16, 26, back }, { "ImpactoAmaldicoado", 9, 0.26, 30, side, 7 }, { "SequenciaDestrutiva", 13, 0.15, 40, back, 8 }, { "Ruptura", 34, 1.1, 82, high } },
+			LaminaVentania = { { "CorteVeloz", 28, 0.158, 12, side }, { "InvestidaVento", 50, 0.36, 21, side }, { "DancaLaminas", 14, 0.18, 34, back, 7 }, { "OndaLamina", 14, 0.75, 72, back } },
+			FogoNovo = { { "PunhoIncandescente", 9, 0.28, 29, side, 7, "ImperadorChamas" }, { "ChuteExplosivo", 13, 0.34, 33, side, 8, "ImperadorChamas" } },
 			ImperadorChamas = { { "BalaFogo", 60, 3, 27, back }, { "ArranqueIgneo", 46, 0.354, 19, side }, { "PilarFogo", 14, 0.55, 60, high, 22 }, { "Supernova", 44, 1.3, 70, { V(-34, 12, 34), V(0, 10, 0), 62 } }, { "Supernova", 44, 1.3, 88, { V(-70, 40, 60), V(0, 8, 0), 66 } }, { "AsasBrasa", 7, nil, 60, { V(7, 6, 13), V(0, 4, 0), 58 } } },
 			ZeroAbsoluto = { { "LancasGelo", 60, 4, 24, back }, { "TrilhaGlacial", 50, 0.417, 25, side }, { "CampoCongelante", 27, 0.5, 58, high, 0 }, { "EraGlacial", 18, 1.1, 114, { V(-44, 34, 26), V(4, 6, -48), 68 } }, { "ArmaduraGelo", 5, nil, 60, { V(8, 6, 13), V(0, 3, 0), 58 } } },
-			SenhorTrovao = { { "FaiscaCadeia", "raio", nil, 20, back }, { "PassoRelampago", 48, nil, 6, side }, { "ChuvaRaios", 30, 0.45, 50, high, 18 }, { "JulgamentoCeu", 30, 1.2, 77, { V(-60, 26, 40), V(0, 26, -34), 70 }, 34 }, { "ContraChoque", 1.3, nil, 30, { V(8, 6, 13), V(0, 3, 0), 58 } } },
+			SenhorTrovao = { { "FaiscaCadeia", "raio", nil, 20, back }, { "PassoRelampago", 48, nil, 6, side }, { "ChuvaRaios", 30, 0.45, 50, high, 18 }, { "JulgamentoCeu", 30, 1.2, 90, { V(-60, 26, 40), V(0, 26, -34), 70 }, 34 }, { "ContraChoque", 1.3, nil, 30, { V(8, 6, 13), V(0, 3, 0), 58 } } },
 			BestaInterior = { { "CorteDistancia", 9, 0.12, 17, back }, { "InvestidaBesta", 55, 0.367, 22, side }, { "RugidoBesta", 44, 0.5, 46, high }, { "EsferaBesta", 38, 2, 112, { V(-20, 8, 24), V(0, 9, 0), 62 } }, { "EsferaBesta", "tiro", 90, 58, { V(-64, 34, 10), V(0, 10, -78), 70 } }, { "MantoBesta", 6, nil, 70, { V(9, 6, -14), V(0, 3, 0), 58 } } },
 		}
 		for id, shots in pairs(SHOTS) do

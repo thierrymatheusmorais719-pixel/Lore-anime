@@ -225,6 +225,50 @@ for id, kit in pairs(PowerConfig.Extra) do
 		check(most > 6 and left == 0, id .. "/" .. a.Id .. ": efeito aparece e some", most .. " / " .. left)
 	end
 end
+-- PACOTE DE EFEITOS (VfxPacote): os cinco efeitos do arquivo enviado pelo dono do jogo
+do
+	local Pacote = require(RS.Modules.VfxPacote)
+	local kit = require(RS.Modules.Vfx).kit
+	local WANT = { Explosao = 5, Tornado = 7, Bola = 4, Raio = 5, Rachadura = 4 }
+	for name, parts in pairs(WANT) do
+		local before = #folder:GetChildren()
+		local done = kit.pack(name, V(0, 3, 0), { Scale = 1, Color = Color3.fromRGB(60, 130, 255) })
+		local n = 0
+		for _, d in ipairs(folder:GetDescendants()) do
+			if d:IsA("ParticleEmitter") and string.match(d.Texture, "^rbxassetid://%d+$") then
+				n += 1
+			end
+		end
+		check(done and n == parts, "pacote " .. name .. ": todas as partículas do arquivo", n)
+		SIM.frames(260, 1 / 30)
+		check(#folder:GetChildren() == before and Pacote.active() == 0, "pacote " .. name .. ": some sozinho", #folder:GetChildren())
+	end
+	local made = 0
+	for _ = 1, 30 do
+		made += if kit.pack("Raio", V(0, 3, 0), { Scale = 1 }) then 1 else 0
+	end
+	check(made == Pacote.Max, "pacote: limite de efeitos ao mesmo tempo", made)
+	SIM.frames(260, 1 / 30)
+	check(#folder:GetChildren() == 0 and Pacote.active() == 0, "pacote: nada fica acumulado")
+	-- cada elemento usa o efeito certo
+	for id, need in pairs({ PunhoIncandescente = "Fire1", DancaLaminas = "Windspin1", ChuvaRaios = "Lightning", InvestidaBesta = "Impact1", ImpactoAmaldicoado = "Impact1" }) do
+		local owner = nil
+		for _, w in ipairs(PowerConfig.Powers) do
+			for _, a in ipairs(w.Abilities) do
+				owner = if a.Id == id then w else owner
+			end
+		end
+		workspace.CurrentCamera.CFrame = CFrame.lookAt(V(-20, 12, 0), V(0, 3, 0))
+		local seen = false
+		Remotes.PowerEffect:FireClient(p, p, owner.Id, id, V(0, 3, 0), V(1, 0, 0), if id == "ChuvaRaios" then "golpe" else nil)
+		for _ = 1, 30 do
+			SIM.frames(2, 1 / 30)
+			seen = seen or folder:FindFirstChild(need, true) ~= nil
+		end
+		check(seen, id .. ": usa o efeito do pacote")
+		SIM.frames(340, 1 / 30)
+	end
+end
 print("  pico de peças de um golpe: " .. peak)
 print(string.format("RESULTADO PODERES: %d OK, %d FALHAS, %d erros de script", ok, bad, #SIM.errors))
 for _, e in ipairs(SIM.errors) do

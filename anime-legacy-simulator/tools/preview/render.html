@@ -231,8 +231,10 @@ for (const e of list) {
   if (e.k === 'light' || e.k === 'flip') continue;
   if (e.k === 'p') {
     const [r, g, b, a] = e.c;
-    const mat = new THREE.MeshBasicMaterial({ map: T[e.tex] || tex, transparent: true, opacity: a, depthWrite: false, side: THREE.DoubleSide, fog: false,
-      color: lin(r, g, b, e.tex === "fire_main" ? e.br : Math.min(1.5, .7 + e.br * .3)) });
+    let map = T[e.tex] || tex; const own = e.tex.startsWith("id_"); // imagem do catálogo
+    if (e.fr >= 0) { map = map.clone(); map.needsUpdate = true; map.repeat.set(.25, .25); map.offset.set(e.fr % 4 * .25, .75 - Math.floor(e.fr / 4) * .25); }
+    const mat = new THREE.MeshBasicMaterial({ map, transparent: true, opacity: a, depthWrite: false, side: THREE.DoubleSide, fog: false,
+      color: lin(r, g, b, e.tex === "fire_main" || own ? e.br : Math.min(1.5, .7 + e.br * .3)) });
     const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), blend(mat, e.le));
     let w = e.s, h = e.s; if (e.sq > 0) { h *= 1 + e.sq; w /= 1 + e.sq; }
     m.scale.set(w * 1, h * 1, 1); m.position.set(...e.p);

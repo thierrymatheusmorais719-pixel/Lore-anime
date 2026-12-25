@@ -13,6 +13,7 @@ local VfxMalha = require(script.Parent:WaitForChild("VfxMalha"))
 local VfxFlip = require(script.Parent:WaitForChild("VfxFlip"))
 local ImpactoSolo = require(script.Parent:WaitForChild("ImpactoSolo"))
 local VfxResto = require(script.Parent:WaitForChild("VfxResto"))
+local VfxPacote = require(script.Parent:WaitForChild("VfxPacote"))
 local kit = Vfx.kit
 local TEX = kit.TEX
 local V, rand, animate = Vector3.new, Formas.rand, Formas.animate
@@ -122,6 +123,11 @@ end
 --------------------------------------------------------------------------------
 -- ELEMENTOS: rastro, carga e impacto de cada um
 --------------------------------------------------------------------------------
+-- marca do pacote no chão: rachadura com brasa na cor do golpe. `only` = só a rachadura, sem chamas saindo
+local CRACK = { Impact1 = true, Impact2 = true }
+local function crack(ground: Vector3, size: number, c: Color3, hot: Color3, only: boolean?)
+	kit.pack("Rachadura", ground + V(0, 0.3, 0), { Scale = math.min(size, 40) / 10, Color = c, Hot = hot, Only = if only then CRACK else nil })
+end
 type Element = {
 	trail: (host: BasePart, size: number, c: Color3, hot: Color3) -> { ParticleEmitter },
 	charge: (p: Vector3, size: number, time: number, c: Color3, hot: Color3) -> (),
@@ -131,14 +137,7 @@ type Element = {
 local ELEMENT: { [string]: Element } = {
 	Fogo = {
 		trail = function(host, size, c, hot)
-			local a = kit.at(host)
-			return {
-				kit.emitter(a, TEX.energy, c, { Rate = 90, Lifetime = NumberRange.new(0.25, 0.55), Speed = NumberRange.new(1, 4), SpreadAngle = Vector2.new(180, 180), RotSpeed = NumberRange.new(-200, 200),
-					Size = kit.seq(0, size * 1.3, 0.4, size, 1, 0.1), Transparency = kit.seq(0, 0.1, 0.5, 0.35, 1, 1), Acceleration = V(0, 8, 0), Brightness = 4 }),
-				kit.emitter(a, TEX.glow, hot, { Color = kit.cooling(hot, c), Rate = 45, Lifetime = NumberRange.new(0.4, 0.9), Speed = NumberRange.new(3, 9), SpreadAngle = Vector2.new(180, 180), Acceleration = V(0, 10, 0),
-					Size = kit.seq(0, size * 0.18, 1, 0), LightEmission = 1, Brightness = 5 }),
-				kit.emitter(a, TEX.smoke, c:Lerp(BLACK, 0.8), { Rate = 14, Lifetime = NumberRange.new(0.7, 1.2), Speed = NumberRange.new(1, 2), Size = kit.seq(0, size * 0.6, 1, size * 2), Transparency = kit.seq(0, 0.6, 1, 1), LightEmission = 0, LightInfluence = 1, Acceleration = V(0, 5, 0) }),
-			}
+			return VfxPacote.trail(host, "Bola", { Scale = size * 0.38, Color = c, Hot = hot }) -- bola de fogo do pacote
 		end,
 		charge = function(p, size, time, c, hot)
 			local host = kit.anchor(CFrame.new(p), time)
@@ -151,14 +150,12 @@ local ELEMENT: { [string]: Element } = {
 			Formas.starburst(p, size * 0.42, hot, 0.16)
 			local foot = if p.Y - ground.Y < size then ground else p - V(0, size * 0.3, 0)
 			VfxMalha.burst("Labareda", CFrame.new(foot), { Color = c, Life = 0.6, From = V(size * 0.2, size * 0.2, size * 0.2), To = V(size * 0.62, size * 0.95, size * 0.62), Turn = 0.8, Hold = 0.2, Shade = true })
-			VfxMalha.burst("Labareda", CFrame.new(foot), { Color = hot, Life = 0.45, From = V(size * 0.1, size * 0.2, size * 0.1), To = V(size * 0.34, size * 0.7, size * 0.34), Turn = -0.9, Hold = 0.15 })
-			kit.puffs(p, size * 0.6, size * 0.28, kit.core(hot), c, 7, 0.55)
+			kit.pack("Explosao", p, { Scale = math.min(size, 40) / 11, Color = c, Hot = hot })
 			kit.sparks(p, c, 22, size * 5)
-			kit.embers(p, hot, 18, size * 2.4, 9)
 			if p.Y - ground.Y < size then
 				kit.fireRing(ground, size * 0.55, 6, size * 0.75, c, hot, 0.6)
 				kit.scorch(ground, size * 0.6, 3)
-				kit.cracks(ground, size * 0.6, c, 5, 1.3)
+				crack(ground, size, c, hot)
 				kit.dust(ground, size * 0.8, kit.soil(ground).color)
 			end
 		end,
@@ -194,6 +191,7 @@ local ELEMENT: { [string]: Element } = {
 			end
 			if p.Y - ground.Y < size then
 				frost(ground, size * 0.75, 1.6)
+				crack(ground, size * 0.9, c, hot, true)
 				for i = 1, 5 do
 					local a = i / 5 * TAU + rand(-0.4, 0.4)
 					crystal(ground + polar(a, size * 0.35), size * rand(0.35, 0.65), polar(a, 0.55), hot:Lerp(c, 0.5), 1.4)
@@ -228,14 +226,14 @@ local ELEMENT: { [string]: Element } = {
 			kit.flash(p, c, size * 0.3)
 			Formas.starburst(p, size * 0.45, hot, 0.12)
 			kit.sparks(p, hot, 20, size * 6)
-			for i = 0, 1 do -- descarga desenhada, que troca de forma a cada quadro
-				VfxFlip.play("Faisca", p, { Size = math.min(40, size * (1.7 - i * 0.6)), Color = if i == 0 then c else hot, Hot = WHITE, Life = 0.34 + i * 0.14, From = 0.85, Front = 1 + i, Delay = i * 0.07 })
-			end
-			for i = 1, 5 do
-				local a = i / 5 * TAU + rand(-0.4, 0.4)
+			local low = p.Y - ground.Y < size
+			kit.pack("Raio", if low then ground + V(0, 0.3, 0) else p, { Scale = math.min(size, 40) / 9, Color = c, Hot = hot })
+			VfxFlip.play("Faisca", p, { Size = math.min(40, size * 1.5), Color = c, Hot = WHITE, Life = 0.34, From = 0.85, Front = 1 }) -- descarga desenhada
+			for i = 1, 3 do
+				local a = i / 3 * TAU + rand(-0.4, 0.4)
 				kit.bolt(p, ground + polar(a, size * rand(0.6, 1)), c, 0.4, 0.28, 1)
 			end
-			if p.Y - ground.Y < size then
+			if low then
 				kit.cracks(ground, size * 0.6, c, 5, 1.2)
 				kit.scorch(ground, size * 0.45, 2.6)
 				kit.groundRing(ground, hot, size, 0.3, 0.4)
@@ -272,6 +270,7 @@ local ELEMENT: { [string]: Element } = {
 			kit.sparks(p, c, 16, size * 5)
 			kit.light(kit.anchor(CFrame.new(p), 0.5), c, size * 2, 0.3)
 			if p.Y - ground.Y < size then
+				crack(ground, size * 1.1, c, c, true)
 				kit.groundRing(ground, c, size, 0.4, 0.6)
 				ImpactoSolo.play({ Position = ground, Radius = size * 0.5, Intensity = 0.8, Duration = 1.6, Glow = c })
 			end
@@ -306,7 +305,7 @@ local ELEMENT: { [string]: Element } = {
 				end)
 			end
 			Formas.starburst(p, size * 0.3, hot, 0.12)
-			Formas.windDome(p, size * 0.85, 7, 0.5, hot, 0.4)
+			kit.pack("Tornado", if p.Y - ground.Y < size then ground + V(0, 0.3, 0) else p, { Scale = math.min(size, 34) / 9, Color = c, Hot = hot, Life = math.clamp(size * 0.07, 0.5, 1.2) })
 			kit.sparks(p, hot, 14, size * 5)
 			if p.Y - ground.Y < size then
 				kit.dust(ground, size * 0.7, kit.soil(ground).color)
@@ -341,7 +340,7 @@ local ELEMENT: { [string]: Element } = {
 			kit.energy(p, c, 10, size * 2, size * 0.3, 4)
 			if p.Y - ground.Y < size then
 				kit.groundRing(ground, c, size, 0.4, 0.6)
-				kit.cracks(ground, size * 0.6, c, 6, 1.4)
+				crack(ground, size * 1.1, c, hot, true)
 				kit.rocks(ground, size * 0.45, 7, size * 0.09)
 				kit.dust(ground, size * 0.8, kit.soil(ground).color)
 			end
@@ -439,7 +438,7 @@ function FORM.Dash(s, el)
 	kit.flash(s.pos, s.c, 1.8)
 	Formas.thrust(s.pos, s.dir, dist, 2.4, s.c, 0.35)
 	Formas.swirl(CFrame.lookAt(s.pos, s.pos + s.dir) * CFrame.Angles(math.rad(-90), 0, 0), 4, 8, 0.3, s.hot, 0.45)
-	local host = kit.anchor(CFrame.new(s.pos), time + 1)
+	local host = kit.anchor(CFrame.lookAt(s.pos, s.pos + s.dir), time + 1)
 	local list = el.trail(host, 3, s.c, s.hot)
 	kit.light(host, s.c, 24, time, true)
 	local marks, stamps = math.ceil(dist / 5), 0
@@ -527,7 +526,9 @@ function BURST.Pilar(s, _el, ground, radius)
 	local a = s.ability
 	local time = (a.Hits - 1) * a.Interval + 0.4
 	kit.pillar(ground, s.c, s.c:Lerp(s.hot, 0.5), radius * (if VfxMalha.ready() then 0.16 else 0.42), 48)
-	kit.fireRing(ground, radius * 0.5, 10, 24, s.c, s.hot, 1.1)
+	kit.pack("Tornado", ground + V(0, 0.3, 0), { Scale = radius / 6, Color = s.c, Hot = s.hot, Life = time }) -- o pilar é um tornado de fogo
+	kit.pack("Explosao", ground + V(0, radius * 0.35, 0), { Scale = radius / 13, Color = s.c, Hot = s.hot })
+	crack(ground, radius * 1.1, s.c, s.hot)
 	kit.fireRing(ground, radius * 0.9, 14, 12, s.c, s.hot, 1.1)
 	kit.cracks(ground, radius, s.c, 9, time + 1)
 	kit.scorch(ground, radius, 5)
@@ -584,7 +585,9 @@ function BURST.Supernova(s, _el, ground, radius)
 			kit.groundRing(ground, if i == 2 then s.hot else s.c, radius * (0.8 + i * 0.15), 0.6, 1.6)
 		end)
 	end
-	kit.puffs(ground + V(0, 4, 0), radius * 0.7, radius * 0.2, s.hot, s.c, 16, 1)
+	kit.pack("Explosao", p + V(0, radius * 0.15, 0), { Scale = radius / 15, Color = s.c, Hot = s.hot })
+	crack(ground, radius, s.c, s.hot)
+	kit.puffs(ground + V(0, 4, 0), radius * 0.7, radius * 0.2, s.hot, s.c, 6, 1)
 	Formas.meteors(p + V(0, 8, 0), s.c, 12, 90, 1.6, ground.Y)
 	Formas.crater(ground, radius * 0.35, s.c, 5)
 	kit.scorch(ground, radius * 0.8, 6)
@@ -674,7 +677,6 @@ function BURST.Chute(s, el, ground, radius)
 	kit.slash(CFrame.lookAt(foot, foot + s.dir) * CFrame.Angles(0, math.rad(90), math.rad(24)), s.c, radius * 0.8, 1.6, 0.32)
 	kit.slash(CFrame.lookAt(foot, foot + s.dir) * CFrame.Angles(0, math.rad(90), math.rad(24)), s.hot, radius * 0.7, 0.7, 0.26)
 	el.impact(s.pos, ground, radius, s.c, s.hot)
-	kit.dome(s.pos, s.c, radius * 0.9, 0.35)
 	kit.groundRing(ground, s.hot, radius * 1.4, 0.4, 1)
 	kit.embers(s.pos, s.hot, 40, 46, 6)
 	ImpactoSolo.play({ Position = ground, Radius = radius * 0.7, Intensity = 1.1, Duration = 2, Glow = s.c })
@@ -683,6 +685,9 @@ end
 function BURST.Laminas(s, el, ground, radius)
 	local a = s.ability
 	local wide = a.Range == 0 -- em volta de quem usa
+	if s.element == "Vento" then -- os cortes giram dentro de um tornado
+		kit.pack("Tornado", ground + V(0, 0.3, 0), { Scale = radius / 12, Color = s.c, Hot = s.hot, Life = a.Hits * a.Interval })
+	end
 	for i = 1, a.Hits do
 		task.delay((i - 1) * a.Interval, function()
 			local center = if wide then s.pos + polar(i * 2.4, radius * rand(0.25, 0.7)) + V(0, rand(-0.5, 2), 0) else s.pos + V(0, rand(-0.5, 1.2), 0)
@@ -813,7 +818,11 @@ function FORM.Lane(s, el)
 	end
 	local steps = math.ceil(a.Range / 8)
 	for i = 1, steps do
-		el.path(floorOf(s.pos + s.dir * (i / steps * a.Range)), s.dir, width, 1, s.c, s.hot)
+		local spot = floorOf(s.pos + s.dir * (i / steps * a.Range))
+		el.path(spot, s.dir, width, 1, s.c, s.hot)
+		if big and s.element == "Vento" and i % 4 == 0 then -- a onda deixa redemoinhos no caminho
+			kit.pack("Tornado", spot + V(0, 0.3, 0), { Scale = width / 14, Color = s.c, Hot = s.hot, Life = 0.7 })
+		end
 		task.wait(time / steps)
 	end
 end

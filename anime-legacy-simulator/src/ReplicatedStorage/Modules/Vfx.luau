@@ -32,6 +32,7 @@ local TEX = {
 local folder: Folder
 local Graphics = require(script.Parent:WaitForChild("Graphics"))
 local VfxFlip = require(script.Parent:WaitForChild("VfxFlip"))
+local VfxPacote = require(script.Parent:WaitForChild("VfxPacote"))
 
 type Soil = { color: Color3, material: Enum.Material }
 local cooling: (hot: Color3, color: Color3) -> ColorSequence
@@ -182,6 +183,18 @@ local function anchor(cf: CFrame, life: number, size: Vector3?): Part
 	local p = solid(Enum.PartType.Block, Enum.Material.SmoothPlastic, WHITE, size or Vector3.new(0.2, 0.2, 0.2), cf, life)
 	p.Transparency = 1
 	return p
+end
+
+-- efeito do pacote (explosão, tornado, raio, chão rachado) solto num lugar; some sozinho
+local function pack(name: string, pos: Vector3, o: VfxPacote.Options): boolean
+	local host = anchor(CFrame.new(pos), 6)
+	local time = VfxPacote.fill(host, name, o)
+	if time <= 0 then
+		host:Destroy()
+		return false
+	end
+	task.delay(time + 0.2, host.Destroy, host)
+	return true
 end
 
 -- LightEmission 1 soma com o fundo (some no céu claro); perto de 0 a cor fica cheia. Cor = cheia, branco = luz.
@@ -1207,6 +1220,7 @@ SKILL.RelampagoRoxo = function(pos, ground, power)
 	skySigils(ground, c, gold, R * 0.8, 0.8)
 	bolt(ground + Vector3.new(4, 46, 3), ground, c, 1.3, 0.5, 4)
 	flash(ground + Vector3.new(0, 1.5, 0), c, 7)
+	pack("Raio", ground + Vector3.new(0, 0.3, 0), { Scale = R / 8.5, Color = c, Hot = gold })
 	burst(ground + Vector3.new(0, 0.6, 0), gold, 12, R * 0.8, 1.2, 0.45, 0.02)
 	for i = 1, 7 do
 		task.delay(0.05 + i * 0.045, function()
@@ -1430,6 +1444,8 @@ ULTIMATE.ChamaAzul = function(s)
 		up.c, up.second = s.second, s.c
 		up.face *= CFrame.Angles(0, 0, math.rad(90))
 		helix(up, s.W * 0.8, 1.6, 0.95)
+		pack("Tornado", base, { Scale = s.W / 5, Color = s.c, Hot = s.second, Life = 1.2 })
+		pack("Explosao", base + Vector3.new(0, s.W * 0.6, 0), { Scale = s.W / 8, Color = s.c, Hot = s.second })
 		fireRing(base, s.W * 0.45, 7, 24, s.c, s.second, 1.1)
 		fireRing(base, s.W * 1.15, 10, 11, s.c, s.second, 0.95)
 		for level = 1, 3 do
@@ -1591,6 +1607,7 @@ end
 function Vfx.start(parent: Folder)
 	folder = parent
 	VfxFlip.start(workspace)
+	VfxPacote.preload()
 	if #stones == 0 then
 		task.spawn(loadStones)
 	end
@@ -1780,7 +1797,7 @@ Vfx.kit = {
 	TEX = TEX, GROUND = GROUND, ARC = ARC, tween = tween, seq = seq, visible = visible, solid = solid, anchor = anchor, emitter = emitter, at = at, light = light,
 	beam = beam, flash = flash, streaks = streaks, embers = embers, energy = energy, dust = dust, ring = ring, groundRing = groundRing, bolt = bolt, rocks = rocks,
 	cracks = cracks, around = around, burst = burst, tongue = tongue, cutLine = cutLine, dome = dome, scorch = scorch, halo = halo, randomDir = randomDir, puffs = puffs, sigil = sigil, ink = ink, core = core,
-	slash = slash, blade = blade, cooling = cooling, soil = soil, smoke = smoke, sparks = sparks, debris = debris,
+	pack = pack, slash = slash, blade = blade, cooling = cooling, soil = soil, smoke = smoke, sparks = sparks, debris = debris,
 	folder = function(): Instance
 		return folder
 	end,

@@ -464,7 +464,8 @@ do
 		return table.concat(t, ",")
 	end
 	local function tex(s)
-		return s and string.match(s, "([%w_]+)%.%a+$") or ""
+		local id = s and string.match(s, "^rbxassetid://(%d+)$") -- imagem do catálogo: a prévia usa data/tex/id_<número>.png
+		return id and "id_" .. id or s and string.match(s, "([%w_]+)%.%a+$") or ""
 	end
 	local function world(att)
 		local host = att.Parent
@@ -548,10 +549,12 @@ do
 						local size = sample(keys(d.Size, 1), t)
 						local alpha = 1 - sample(keys(d.Transparency, 0), t)
 						local along = d.Orientation == Enum.ParticleOrientation.VelocityParallel
+						local grid = d.FlipbookLayout == Enum.ParticleFlipbookLayout.Grid4x4 -- quadro da vez (OneShot)
+						local frame = if grid then (math.floor(t * 16) + (if d.FlipbookStartRandom then math.floor(rnd() * 16) else 0)) % 16 else -1
 						if size > 0.03 and alpha > 0.01 then
-							table.insert(out, string.format('{"k":"p","p":[%s],"s":%s,"sq":%s,"r":%s,"c":[%s],"br":%s,"tex":"%s","le":%s,"z":%s,"v":[%s],"fl":%d}', f(p.X, p.Y, p.Z), f(size),
+							table.insert(out, string.format('{"k":"p","p":[%s],"s":%s,"sq":%s,"r":%s,"c":[%s],"br":%s,"tex":"%s","le":%s,"z":%s,"v":[%s],"fl":%d,"fr":%d}', f(p.X, p.Y, p.Z), f(size),
 								f(d.Squash and sample(keys(d.Squash, 0), t) or 0), f(range(d.Rotation, 0) + range(d.RotSpeed, 0) * age), f(c.R, c.G, c.B, alpha), f(d.Brightness or 1), tex(d.Texture),
-								f(d.LightEmission or 0), f(d.ZOffset or 0), along and f(v.X, v.Y, v.Z) or "0,0,0", if d.Orientation == Enum.ParticleOrientation.VelocityPerpendicular then 1 else 0))
+								f(d.LightEmission or 0), f(d.ZOffset or 0), along and f(v.X, v.Y, v.Z) or "0,0,0", if d.Orientation == Enum.ParticleOrientation.VelocityPerpendicular then 1 else 0, frame))
 						end
 					end
 				end

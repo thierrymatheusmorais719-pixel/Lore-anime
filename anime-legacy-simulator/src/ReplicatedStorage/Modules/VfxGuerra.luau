@@ -59,6 +59,8 @@ function VfxGuerra.skill(pos: Vector3, radius: number)
 			kit.groundRing(ground, FIRE, r + radius * 0.25, 0.4, 0.7)
 		end)
 	end
+	kit.pack("Explosao", pos + V(0, radius * 0.15, 0), { Scale = radius / 13, Color = FIRE, Hot = GOLD })
+	kit.pack("Rachadura", ground + V(0, 0.3, 0), { Scale = radius / 9, Color = FIRE, Hot = GOLD })
 	kit.scorch(ground, radius * 0.95, 3)
 	kit.cracks(ground, radius * 0.9, FIRE, 9, 2)
 	kit.embers(pos, GOLD, 110, radius * 2.6, 12)

@@ -980,6 +980,13 @@ Outras imagens, geradas pela prévia (as cinco primeiras ainda mostram a tela an
 - Quatro poderes novos completos: Imperador das Chamas (Épico 4%), Zero Absoluto (Épico 4%), Senhor do Trovão (Lendário 2%) e Besta Interior (Mítico 0,9%). Os antigos ganharam as teclas que faltavam.
 - Para criar um poder: copie um bloco de `PowerConfig.Powers`, troque os números e tire a chance dele de outro poder em `GameConfig.Powers` (a soma precisa dar 100).
 
+### 4.4b Pacote de efeitos (VfxPacote)
+
+`VfxPacote` traz os cinco efeitos do arquivo "5 vfxs" (explosão, tornado, bola de fogo, raio e chão rachado) com as 22 imagens originais do catálogo. Cada efeito aceita tamanho e cor do poder, some sozinho e tem limite de 14 ao mesmo tempo (5 no modo leve).
+
+- Fogo: bola de fogo no rastro, explosão e chão em brasa no impacto. Coluna de Fogo e Pilar Azul: tornado de fogo. Vento: tornado. Raio: raio desenhado e marca no chão. Gelo, Sombra e Energia: chão rachado na cor do poder.
+- Também em: Trovão Violeta, Inferno Cerúleo, Mar de Chamas e na flecha de fogo. Usar em outro golpe: `kit.pack("Tornado", lugar, { Scale = 1, Color = cor, Hot = corClara })`.
+
 ### 4.5 Nível, atributos e gráficos (LevelConfig, LevelService, LevelClient, Graphics)
 
 - Derrotar inimigos e completar missões dá XP. Cada nível: +1% de dano e 3 pontos para Força, Espírito, Vitalidade ou Fôlego (tecla **K** ou a plaquinha "Nv"). O Rebirth não zera o nível.
