@@ -20,7 +20,7 @@ me.Parent = workspace
 me:PivotTo(CFrame.new(0, 3, 0))
 p.Character = me
 local fxFolder = Instance.new("Folder")
-local REAL = PART == "aura" or PART == "sinal" or PART == "onda" or PART == "guerra" or PART == "elem" or PART == "quadro" or PART == "regente" or PART == "luta" or PART == "pacote" or PART == "golpes" -- roda o ClientController de verdade
+local REAL = PART == "aura" or PART == "sinal" or PART == "onda" or PART == "guerra" or PART == "elem" or PART == "quadro" or PART == "regente" or PART == "luta" or PART == "pacote" or PART == "golpes" or PART == "fogo" -- roda o ClientController de verdade
 fxFolder.Name = if REAL then "Antiga" else "LocalFx" -- no sinal, quem cria a pasta é o ClientController
 fxFolder.Parent = workspace
 require(RS.Modules.Vfx).start(fxFolder)
@@ -325,9 +325,9 @@ if REAL then -- expansão de domínio com o ClientController real: sinal de mão
 			SIM.frames(400)
 		end
 	end
-	if PART == "golpes" then -- os 14 efeitos do VfxCombate, cada um sozinho, em dois momentos e numa cor de poder
+	if PART == "golpes" then -- os 13 efeitos do VfxCombate, cada um sozinho, em dois momentos e numa cor de poder
 		local kit = require(RS.Modules.Vfx).kit
-		local TINT = { Golpe = rgb(120, 190, 255), Forte = rgb(255, 90, 50), Critico = rgb(255, 206, 80), Clarao = rgb(150, 110, 255), Corte = rgb(255, 50, 60), Giro = rgb(90, 220, 190), Fogo = rgb(255, 104, 28), Impacto = rgb(130, 150, 255), Cratera = rgb(255, 160, 60), Vento = rgb(170, 240, 220), Faisca = rgb(110, 130, 255), Sombra = rgb(220, 30, 50), Supremo = rgb(160, 80, 255), Energia = rgb(190, 90, 255) }
+		local TINT = { Golpe = rgb(120, 190, 255), Forte = rgb(255, 90, 50), Critico = rgb(255, 206, 80), Clarao = rgb(150, 110, 255), Corte = rgb(255, 50, 60), Giro = rgb(90, 220, 190), Impacto = rgb(130, 150, 255), Cratera = rgb(255, 160, 60), Vento = rgb(170, 240, 220), Faisca = rgb(110, 130, 255), Sombra = rgb(220, 30, 50), Supremo = rgb(160, 80, 255), Energia = rgb(190, 90, 255) }
 		for name, c in pairs(TINT) do
 			local flat = name == "Impacto" or name == "Cratera" or name == "Vento"
 			for n, when in ipairs({ 3, 12 }) do
@@ -358,6 +358,33 @@ if REAL then -- expansão de domínio com o ClientController real: sinal de mão
 			SIM.frames(shot[2])
 			export("pacote_z" .. name, shot[3] or V(9, 7, 9), V(0, 3, -6), 60)
 			SIM.frames(400)
+		end
+	end
+	if PART == "fogo" then -- o fogo do jogo (Fogo) em cada tipo de golpe, nas explosões e no cenário
+		local Artes, Ceifa, Guerra = require(RS.Modules.VfxArtes), require(RS.Modules.VfxCeifa), require(RS.Modules.VfxGuerra)
+		local kit = require(RS.Modules.Vfx).kit
+		local far, wide = V(-30, 16, 26), V(-52, 30, 40)
+		for name, shot in pairs({
+			chamas = { function() Guerra.skill(V(0, 3, -26), 18) end, 14, wide },
+			flecha = { function() Ceifa.repel(V(0, 3, 0), V(0, 0, -40), 22, 0.3, 80) end, 74, V(-70, 34, 40) },
+			cogumelo = { function() Ceifa.repel(V(0, 3, 0), V(0, 0, -40), 22, 0.3, 80) end, 135, V(-70, 34, 40) },
+			resto = { function() require(RS.Modules.VfxResto).play({ Position = V(0, 6, -30), Ground = V(0, 0, -30), Radius = 18, Color = rgb(255, 150, 50), Hot = rgb(255, 214, 120), Time = 11, Form = "Fogo" }) end, 90, V(-40, 22, 20) },
+			voo = { function() Ceifa.repel(V(0, 3, 0), V(0, 0, -40), 22, 0.3, 80) end, 32, V(-20, 9, 10) },
+			muralha = { function() Artes.wall(V(0, 3, 0), V(0, 0, -1), 26, 50, 40, 0.1) end, 40, V(-40, 26, 40) },
+			sopro = { function() Artes.breath(function() return CFrame.new(0, 4.5, -1) end, 34, 1) end, 44, V(-28, 9, 8) },
+			explosao = { function() kit.puffs(V(0, 5, -16), 8, 5, rgb(255, 214, 90), rgb(255, 104, 28), 12, 0.8) end, 9, far },
+			azul = { function() kit.puffs(V(0, 5, -16), 8, 5, rgb(170, 220, 255), rgb(50, 120, 255), 12, 0.8) kit.fireRing(V(0, 0.2, -16), 9, 9, 9, rgb(50, 120, 255), rgb(170, 220, 255), 0.8) end, 11, far },
+			fogueira = { function() local b = Instance.new("Part") b.Anchored = true b.Material = Enum.Material.Neon b.Color = rgb(255, 120, 40) b.Size = V(2.6, 0.4, 2.6) b.CFrame = CFrame.new(3, 0.4, -4) b.Parent = workspace.LocalFx require(RS.Modules.Fogo).burn(b, 5, rgb(255, 140, 50)) end, 40, V(9, 6, 9) },
+		} :: { [string]: { any } }) do
+			task.spawn(shot[1])
+			SIM.frames(shot[2])
+			export("pacote_f" .. name, shot[3], V(0, 5, if name == "fogueira" then -4 else -18), 62)
+			for _, d in ipairs(workspace.LocalFx:GetChildren()) do
+				if name == "fogueira" and d.Material == Enum.Material.Neon then
+					d:Destroy()
+				end
+			end
+			SIM.frames(600)
 		end
 	end
 	if PART == "elem" then -- habilidades por tecla: cada uma no seu melhor momento

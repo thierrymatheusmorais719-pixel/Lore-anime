@@ -74,11 +74,11 @@ local function panels(send, frames)
 end
 
 print("DESENHOS")
-check(Flip.ready(), "as quatro folhas viram imagem")
-for _, name in ipairs({ "Estouro", "Fumaca", "Fogo", "Faisca" }) do
+check(Flip.ready(), "as três folhas viram imagem")
+for _, name in ipairs({ "Estouro", "Fumaca", "Faisca" }) do
 	check(Flip.play(name, V(0, 3, -4), { Size = 4, Color = Color3.new(1, 0, 0), Life = 0.3 }), name .. " aparece")
 end
-check(Flip.active() == 4, "quatro desenhos ativos", Flip.active())
+check(Flip.active() == 3, "três desenhos ativos", Flip.active())
 clean()
 check(Flip.active() == 0, "todos somem", Flip.active())
 for _ = 1, 90 do

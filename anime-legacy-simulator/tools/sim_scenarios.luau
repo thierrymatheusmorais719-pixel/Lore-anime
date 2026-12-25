@@ -326,7 +326,7 @@ while not boss:GetAttribute("Enraged") and boss:GetAttribute("Alive") and guardB
 	guardB += 1
 end
 check(boss:GetAttribute("Enraged") == true and boss:GetAttribute("Alive") == true, "boss enfurece abaixo de 50% de vida", guardB)
-check(boss.HumanoidRootPart:FindFirstChildOfClass("Fire") ~= nil and #powerFx(p, "BossRage") == 1, "fogo no boss e efeito de fúria")
+check(boss.HumanoidRootPart:FindFirstChild("Chama") ~= nil and #powerFx(p, "BossRage") == 1, "fogo no boss e efeito de fúria")
 d.Ki = kiSaved
 DM.addKi(p, 0)
 SIM.teleport(p, Vector3.new(-80, 3, 40))

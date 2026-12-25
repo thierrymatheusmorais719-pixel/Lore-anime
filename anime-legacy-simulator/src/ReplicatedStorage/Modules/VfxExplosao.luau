@@ -1,7 +1,7 @@
 --!strict
 -- VfxExplosao (ModuleScript) — ReplicatedStorage > Modules > VfxExplosao
--- Explosão gigante com peças esculpidas e cheias (SeaMeshes.Explosao): bola de fogo que incha, parede de poeira que corre pelo
--- chão, haste e chapéu do cogumelo que sobem e esfriam. Nada de vidro nem de bolha transparente. Roda só no CLIENTE.
+-- Explosão gigante com o fogo do jogo: bola de chamas que incha, parede de poeira que corre pelo
+-- chão, e chamas (Fogo) que sobem em golfadas e viram fumaça. Nada de vidro nem de bolha transparente. Roda só no CLIENTE.
 
 local Vfx = require(script.Parent:WaitForChild("Vfx"))
 local Formas = require(script.Parent:WaitForChild("VfxFormas"))
@@ -13,7 +13,7 @@ local TAU = 2 * math.pi
 
 local VfxExplosao = {}
 local WHITE, GOLD, FIRE = Color3.new(1, 1, 1), Color3.fromRGB(255, 206, 110), Color3.fromRGB(255, 96, 24)
-local ASH, SOOT, DUST = Color3.fromRGB(112, 104, 108), Color3.fromRGB(40, 34, 40), Color3.fromRGB(196, 168, 136)
+local SOOT, DUST = Color3.fromRGB(40, 34, 40), Color3.fromRGB(196, 168, 136)
 
 local function out(t: number): number -- sai depressa e chega devagar
 	t = math.clamp(t, 0, 1)
@@ -53,10 +53,14 @@ function VfxExplosao.play(ground: Vector3, radius: number, power: number, low: b
 	local unit = radius / 10 * power -- as peças têm raio 10
 	local LIFE = 4.6
 	-- clarão branco e cheio, por dois ou três quadros
-	local core = kit.solid(Enum.PartType.Ball, Enum.Material.Neon, WHITE, Vector3.one * radius * 0.5, CFrame.new(ground + V(0, radius * 0.2, 0)), 0.2)
-	kit.tween(core, 0.13, { Size = Vector3.one * radius * 1.7 * power }, Enum.EasingStyle.Quart)
+	local core = kit.solid(Enum.PartType.Ball, Enum.Material.Neon, WHITE, Vector3.one * radius * 0.3, CFrame.new(ground + V(0, radius * 0.2, 0)), 0.1)
+	kit.tween(core, 0.09, { Size = Vector3.one * radius * 0.9 * power }, Enum.EasingStyle.Quart)
 	Formas.starburst(ground + V(0, radius * 0.3, 0), radius * 0.55 * power, GOLD, 0.2)
 	kit.light(kit.anchor(CFrame.new(ground + V(0, radius * 0.6, 0)), 2.4), FIRE, 60, 2.2, true)
+
+	-- a bola de fogo: rolos de chama que incham, sobem e viram coluna
+	kit.puffs(ground + V(0, radius * 0.45, 0), radius * power, radius * 0.6 * power, GOLD, FIRE, if low then 8 else 16, 1.1)
+	kit.blaze(ground, radius * 0.7, radius * 1.1 * power, FIRE, GOLD, 0.9)
 
 	-- poeira de verdade correndo com a parede e fumaça que sobe em volta do cogumelo
 	local host = kit.anchor(CFrame.new(ground + V(0, 1.5, 0)), LIFE + 3)
@@ -74,33 +78,20 @@ function VfxExplosao.play(ground: Vector3, radius: number, power: number, low: b
 
 	-- as peças vêm depois do clarão: se a malha ainda estiver sendo montada, a batida não atrasa
 	task.spawn(function()
-		local ball, stem, cap = shape("Fogo", LIFE + 0.2), shape("Haste", LIFE + 0.2), shape("Chapeu", LIFE + 0.2)
 		local waves = { shape("Onda", 1.7), if low then nil else shape("Onda", 1.7) }
 		local turn = rand(0, TAU)
-		local parts = { ball, stem, cap }
-		for _, s in ipairs(parts :: { any }) do
-			s.part.Material = Enum.Material.Neon -- nasce em brasa; vira fumaça quando esfria
+		-- o fogo sobe em golfadas, cada uma menor, e vira fumaça no alto
+		for i, step in ipairs({ { 0.16, 0.95, 0.5 }, { 0.36, 1.45, 0.42 }, { 0.6, 1.9, 0.36 } }) do
+			if not low or i == 1 then
+				task.delay(step[1], function()
+					kit.puffs(ground + V(rand(-0.15, 0.15) * radius, radius * power * step[2], rand(-0.15, 0.15) * radius), radius * 0.45 * power, radius * step[3] * power, GOLD, FIRE, if low then 5 else 9, 0.9)
+				end)
+			end
 		end
-		local cooled, covered = false, false
+		local covered = 0
 		Formas.animate(LIFE, function(k)
 			local t = k * LIFE
-			-- bola: incha de uma vez, sobe e é engolida pelo chapéu
-			if ball then
-				local grow = out(t / 0.42) * (1 + 0.12 * soft(t / 1.2)) * (1 - soft((t - 0.75) / 0.85))
-				ball.put(ground + V(0, radius * power * (0.32 + 0.75 * soft((t - 0.3) / 1.3)), 0), math.max(0.01, unit * 1.02 * grow), math.max(0.01, unit * 0.92 * grow), turn + t * 0.25)
-			end
-			local up = out((t - 0.2) / 2.1)
-			local tall = radius * power * 2.3 * up
-			local gone = soft((t - 3.5) / 1.05)
-			if stem then
-				local wide = unit * 0.72 * soft((t - 0.2) / 0.6) * (1 - 0.25 * soft((t - 1.5) / 2)) * (1 - gone)
-				stem.put(ground + V(0, tall * 0.46, 0), math.max(0.01, wide), math.max(0.01, tall / 24), turn - t * 0.35)
-			end
-			if cap then
-				local wide = unit * (0.55 + 1.05 * up) * soft((t - 0.25) / 0.5) * (1 - gone)
-				cap.put(ground + V(0, tall, 0), math.max(0.01, wide), math.max(0.01, wide * (0.95 - 0.12 * up)), turn + t * 0.3)
-			end
-			smoke.Position = V(0, tall, 0)
+			smoke.Position = V(0, radius * power * (0.6 + 1.6 * out((t - 0.2) / 2.1)), 0)
 			-- parede da onda de choque: corre pelo chão, cresce e se desfaz afundando
 			for i, w in waves do
 				local s = w :: Shape
@@ -113,20 +104,9 @@ function VfxExplosao.play(ground: Vector3, radius: number, power: number, low: b
 					s.part.CFrame = CFrame.new(0, -500, 0)
 				end
 			end
-			-- do branco ao fogo, do fogo à cinza
-			if t > 0.5 and not cooled then
-				cooled = true
-				for _, s in ipairs(parts :: { any }) do
-					s.part.Material = Enum.Material.SmoothPlastic
-				end
-			end
-			local tint = if t < 0.5 then WHITE:Lerp(GOLD, soft(t / 0.36)) else WHITE:Lerp(ASH, soft((t - 0.9) / 2.2))
-			for _, s in ipairs(parts :: { any }) do
-				s.part.Color = tint
-			end
-			if t > 2.9 and not covered then -- a fumaça toma o lugar das peças antes de elas encolherem
-				covered = true
-				plume:Emit(if low then 8 else 20)
+			if t > 0.45 + covered * 0.3 and covered < 5 then -- coluna de fumaça escura atrás das chamas
+				covered += 1
+				plume:Emit(if low then 2 else 5)
 			end
 		end)
 		plume.Enabled = false

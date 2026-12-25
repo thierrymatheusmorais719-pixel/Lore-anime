@@ -19,10 +19,11 @@ local MAX_DISTANCE = 350 -- efeitos mais longe que isso da câmera não são cri
 local WHITE = Color3.new(1, 1, 1)
 local BLACK = Color3.new(0, 0, 0)
 
+local Fogo = require(script.Parent:WaitForChild("Fogo"))
 local TEX = {
 	glow = "rbxasset://textures/particles/explosion01_implosion_main.dds",
 	ring = "rbxasset://textures/particles/explosion01_shockwave_main.dds",
-	fireball = "rbxasset://textures/particles/explosion01_core_main.dds",
+	fireball = Fogo.Big[1], flame = Fogo.Lick, -- o fogo do jogo (ver Fogo)
 	energy = "rbxasset://textures/particles/fire_main.dds",
 	smoke = "rbxasset://textures/particles/smoke_main.dds",
 	star = "rbxasset://textures/particles/sparkles_main.dds",
@@ -239,6 +240,11 @@ local function core(color: Color3): Color3
 end
 
 local function emitter(host: Instance, texture: string, color: Color3, props: { [string]: any }): ParticleEmitter
+	if texture == TEX.energy and Fogo.warm(color) then
+		texture = TEX.flame -- energia em cor de fogo é fogo
+	elseif texture == TEX.fireball then
+		texture = Fogo.Big[math.random(#Fogo.Big)]
+	end
 	local e = Instance.new("ParticleEmitter")
 	e.Texture = texture
 	e.Color = ColorSequence.new(color)
@@ -253,7 +259,11 @@ local function emitter(host: Instance, texture: string, color: Color3, props: { 
 	-- brilho com teto, para a tela não estourar; no modo leve, menos partículas
 	local me = game:GetService("Players").LocalPlayer
 	local light = me ~= nil and me:GetAttribute("FxLow") == true
-	e.Brightness = math.min(e.Brightness or 1, if light then 1.2 else 3.2)
+	if Fogo.is(texture) then
+		Fogo.dress(e, light)
+	else
+		e.Brightness = math.min(e.Brightness or 1, if light then 1.2 else 3.2)
+	end
 	if light then
 		e.Rate = (e.Rate or 0) * 0.4
 	end
@@ -765,11 +775,12 @@ local function tongue(base: Vector3, height: number, lean: Vector3, color: Color
 		end
 		return emitter(host, texture, color, props)
 	end
-	-- corpo do fogo: nasce branco e quente, ganha a cor do poder e escurece na ponta
-	local body = flame(TEX.smoke, { Color = cooling(hot, color), Rate = 34, Lifetime = NumberRange.new(0.25, 0.5), Speed = NumberRange.new(rise * 0.5, rise), RotSpeed = NumberRange.new(-120, 120),
-		Size = seq(0, width * 0.55, 0.25, width * 1.05, 0.7, width * 0.6, 1, width * 0.1), Transparency = seq(0, 0.35, 0.2, 0.15, 0.7, 0.5, 1, 1), LightEmission = 0.75, Brightness = 2.2 })
-	local licks = flame(TEX.energy, { Color = cooling(hot, color), Rate = 22, Lifetime = NumberRange.new(0.3, 0.6), Speed = NumberRange.new(rise * 0.6, rise * 1.1), RotSpeed = NumberRange.new(-60, 60),
-		Rotation = NumberRange.new(-25, 25), Size = seq(0, width * 0.8, 0.3, width * 1.6, 1, width * 0.3), Transparency = seq(0, 0.2, 0.6, 0.25, 1, 1), LightEmission = 1, Brightness = 5, ZOffset = 0.4 })
+	-- corpo: rolos de fogo que nascem na cor quente e esfriam; em volta, labaredas pequenas que se soltam
+	local heat = ColorSequence.new(hot:Lerp(color, 0.35), color)
+	local body = flame(TEX.fireball, { Color = heat, Rate = 20, Lifetime = NumberRange.new(0.32, 0.55), Speed = NumberRange.new(rise * 0.45, rise * 0.9), RotSpeed = NumberRange.new(-60, 60),
+		Size = seq(0, width * 0.8, 0.3, width * 1.7, 1, width * 0.8), Transparency = seq(0, 0.05, 0.6, 0.15, 1, 1) })
+	local licks = flame(TEX.flame, { Color = heat, Rate = 24, Lifetime = NumberRange.new(0.3, 0.6), Speed = NumberRange.new(rise * 0.6, rise * 1.1), RotSpeed = NumberRange.new(-60, 60),
+		Rotation = NumberRange.new(-25, 25), Size = seq(0, width * 0.5, 0.3, width * 0.9, 1, 0), Transparency = seq(0, 0.05, 0.7, 0.15, 1, 1), ZOffset = 0.4 })
 	local soot = flame(TEX.smoke, { Color = ColorSequence.new(Color3.fromRGB(58, 54, 56):Lerp(color, 0.1), Color3.fromRGB(120, 116, 118)), Rate = 5, Lifetime = NumberRange.new(1, 1.8), Speed = NumberRange.new(rise * 0.5, rise * 0.7),
 		RotSpeed = NumberRange.new(-30, 30), Size = seq(0, width * 0.4, 0.3, width * 1.2, 1, width * 2.6), Transparency = seq(0, 1, 0.25, 0.72, 1, 1), LightEmission = 0, LightInfluence = 1, ZOffset = -1, WindAffectsDrag = true })
 	body:Emit(3)
@@ -778,6 +789,26 @@ local function tongue(base: Vector3, height: number, lean: Vector3, color: Color
 		body.Enabled, licks.Enabled = false, false
 		task.wait(life * 0.2)
 		soot.Enabled = false
+	end)
+end
+
+-- Fogaréu: chamas que sobem de uma área redonda por `life` segundos (o corpo dos golpes de fogo)
+local function blaze(ground: Vector3, radius: number, height: number, color: Color3, hot: Color3, life: number)
+	local host = anchor(CFrame.new(ground + Vector3.new(0, height * 0.08, 0)), life + 1.2, Vector3.new(radius * 1.3, 0.3, radius * 1.3))
+	local heat = ColorSequence.new(hot:Lerp(color, 0.35), color)
+	local wide = math.clamp(math.max(radius * 0.8, height * 0.35), 2, 26)
+	local list = {
+		emitter(host, TEX.fireball, color, { Color = heat, Rate = 26, Lifetime = NumberRange.new(0.4, 0.65), Speed = NumberRange.new(height * 0.7, height * 1.5), SpreadAngle = Vector2.new(9, 9), EmissionDirection = Enum.NormalId.Top, Drag = 0.6,
+			Size = seq(0, wide * 0.6, 0.3, wide, 1, wide * 0.5), RotSpeed = NumberRange.new(-40, 40), Transparency = seq(0, 0.05, 0.65, 0.15, 1, 1) }),
+		emitter(host, TEX.flame, color, { Color = heat, Rate = 40, Lifetime = NumberRange.new(0.4, 0.8), Speed = NumberRange.new(height * 0.9, height * 1.8), SpreadAngle = Vector2.new(14, 14), EmissionDirection = Enum.NormalId.Top, Drag = 0.6,
+			Size = seq(0, wide * 0.3, 0.3, wide * 0.42, 1, 0), RotSpeed = NumberRange.new(-90, 90), Transparency = seq(0, 0, 0.7, 0.1, 1, 1), ZOffset = 0.5 }),
+	}
+	list[1]:Emit(5)
+	list[2]:Emit(8)
+	task.delay(life, function()
+		for _, e in ipairs(list) do
+			e.Enabled = false
+		end
 	end)
 end
 
@@ -889,31 +920,20 @@ end
 
 -- Nuvens de explosão: fumaça colorida em três camadas (contorno escuro, cor do poder e miolo quente)
 local function puffs(center: Vector3, spread: number, size: number, hot: Color3, color: Color3, count: number, life: number)
-	-- bolas de fogo desenhadas: uma grande no meio e outras em volta, um tiquinho depois
-	local balls = math.ceil(math.clamp(count * 0.4, 3, 6) * Graphics.Current.Effects)
-	local drawn = false
-	for i = 1, balls do
-		local angle = i * 2.399
-		local out = if i == 1 then Vector3.zero else Vector3.new(math.cos(angle), 0.25 + math.random() * 0.4, math.sin(angle)) * spread * 0.6
-		local wide = size * (if i == 1 then 3.6 else 2.1 + math.random() * 0.5)
-		if VfxFlip.play("Fogo", center + out * 0.5, { Size = math.min(wide, 44), Color = vivid(color), Hot = core(hot), Life = life * (0.8 + math.random() * 0.4), From = 0.5, Move = out * 0.7 + Vector3.new(0, size * 0.5, 0),
-			Turn = math.random(-20, 20), Front = 0.5 + i * 0.1, Delay = if i == 1 then 0 else 0.03 + i * 0.02 }) then
-			drawn = true
-		end
-	end
-	if drawn then
-		count = math.ceil(count * 0.5) -- os desenhos tomam o lugar de metade das partículas
-	end
 	local a = at(anchor(CFrame.new(center + Vector3.new(0, size * 0.35, 0)), life * 2.6 + 0.5))
 	-- fumaça: recebe a luz do cenário, sobe e se desfaz bem depois do clarão
 	smoke(a, spread, size, math.ceil(count * 1.2), life * 2.4, Color3.fromRGB(74, 70, 72):Lerp(color, 0.12))
-	-- bola de fogo: miolo branco, corpo na cor do poder, borda que esfria
-	for order, layer in ipairs({ { 1, 1, 0.25, 0.55 }, { 0.6, 0.7, 0.1, 1 } }) do
-		local s, reach = size * 1.6 * layer[1], spread * layer[2]
-		emitter(a, TEX.smoke, color, { Color = cooling(hot, color), Lifetime = NumberRange.new(life * 0.35, life * 0.8), Speed = NumberRange.new(reach * 1.2, reach * 5), Drag = 5.5, SpreadAngle = Vector2.new(80, 180),
-			EmissionDirection = Enum.NormalId.Top, Acceleration = Vector3.new(0, size * 2, 0), Size = seq(0, s * 0.3, 0.2, s * 0.9, 1, s * 1.15), RotSpeed = NumberRange.new(-90, 90),
-			Transparency = seq(0, layer[3], 0.45, layer[3] + 0.25, 1, 1), Brightness = 2.4, LightEmission = layer[4], ZOffset = order * 0.4 }):Emit(count)
+	-- bola de fogo: rolos de chama, um grande no meio e os outros se abrindo em volta
+	local heat = ColorSequence.new(hot:Lerp(color, 0.4), color)
+	local function roll(many: number, wide: number, reach: number, front: number)
+		emitter(a, TEX.fireball, color, { Color = heat, Lifetime = NumberRange.new(life * 0.7, life), Speed = NumberRange.new(reach, reach * 3.4), Drag = 5, SpreadAngle = Vector2.new(80, 180), EmissionDirection = Enum.NormalId.Top,
+			Acceleration = Vector3.new(0, size * 2, 0), Size = seq(0, wide * 0.55, 0.25, wide, 1, wide * 1.15), RotSpeed = NumberRange.new(-30, 30), Transparency = seq(0, 0, 0.7, 0.05, 1, 1), ZOffset = front }):Emit(many)
 	end
+	local rich = Graphics.Current.Effects
+	roll(2, math.min(size * 4.2, 46), spread * 0.1, 0.4)
+	roll(math.ceil(math.clamp(count * 0.5, 4, 8) * rich), math.min(size * 2.6, 34), spread * 1.3, 0.6)
+	emitter(a, TEX.flame, color, { Color = heat, Lifetime = NumberRange.new(life * 0.5, life * 1.1), Speed = NumberRange.new(spread * 1.6, spread * 5), Drag = 4, SpreadAngle = Vector2.new(80, 180), EmissionDirection = Enum.NormalId.Top,
+		Size = seq(0, size * 0.3, 0.3, size * 0.55, 1, 0), RotSpeed = NumberRange.new(-90, 90), Transparency = seq(0, 0, 0.7, 0.1, 1, 1), ZOffset = 0.8 }):Emit(math.ceil(count * rich))
 end
 
 -- Círculo mágico no chão: dois aros e uma estrela de seis pontas girando
@@ -1825,7 +1845,7 @@ Vfx.kit = {
 	stony = function(): boolean
 		return #stones > 0
 	end,
-	fireRing = fireRing, pillar = pillar, serpent = serpent, meteor = meteor, claws = claws,
+	fireRing = fireRing, blaze = blaze, pillar = pillar, serpent = serpent, meteor = meteor, claws = claws,
 }
 
 return Vfx

@@ -7,6 +7,7 @@
 
 local ContentProvider = game:GetService("ContentProvider")
 local Players = game:GetService("Players")
+local Fogo = require(script.Parent:WaitForChild("Fogo"))
 
 local VfxPacote = {}
 export type Options = {
@@ -28,7 +29,6 @@ type Spec = {
 local V = Vector3.new
 local WHITE = Color3.new(1, 1, 1)
 local FIRE, EMBER, SKY, GRAY = Color3.new(1, 0.49, 0.36), Color3.new(1, 0.2, 0.05), Color3.new(0.17, 0.53, 1), Color3.new(0.72, 0.76, 0.78)
-local ORANGE = Color3.new(1, 0.62, 0.16) -- cor média das imagens de fogo
 local FLAT = { Orientation = Enum.ParticleOrientation.VelocityPerpendicular, EmissionDirection = Enum.NormalId.Bottom, SpreadAngle = Vector2.new(1, 1), LockedToPart = true } -- deitado no chão
 local FLIP = { FlipbookLayout = Enum.ParticleFlipbookLayout.Grid4x4, FlipbookMode = Enum.ParticleFlipbookMode.OneShot }
 local BLINK = { 0, 1, 0.2, 0, 0.8, 0, 1, 1 } -- entra, fica e sai
@@ -109,13 +109,6 @@ local function sequence(list: { number }, k: number): NumberSequence
 	end
 	return NumberSequence.new(keys)
 end
--- a imagem de fogo já é laranja. Para sair na cor pedida, cada canal é dividido pelo da imagem e o brilho completa
-local function dye(want: Color3): (Color3, number)
-	local r, g, b = want.R / ORANGE.R, want.G / ORANGE.G, want.B / ORANGE.B
-	local top = math.max(r, g, b, 0.01)
-	return Color3.new(r / top, g / top, b / top), math.clamp(top * 3, 3, 14)
-end
-
 local function make(spec: Spec, host: BasePart, o: Options, low: boolean): ParticleEmitter
 	local k = o.Scale
 	local color = if spec.Tint == "fixo" then spec.Color elseif spec.Tint == "claro" then o.Hot or o.Color or spec.Color else o.Color or spec.Color
@@ -129,7 +122,9 @@ local function make(spec: Spec, host: BasePart, o: Options, low: boolean): Parti
 	e.Brightness = 1.6
 	if spec.Fire then
 		if o.Color then
-			color, e.Brightness = dye(o.Color:Lerp(o.Hot or WHITE, 0.22))
+			local dyed
+			dyed, e.Brightness = Fogo.dye(ColorSequence.new(o.Color:Lerp(o.Hot or WHITE, 0.22)))
+			color = dyed.Keypoints[1].Value
 		else -- a cor do arquivo já é uma multiplicação
 			e.Brightness = 3
 		end

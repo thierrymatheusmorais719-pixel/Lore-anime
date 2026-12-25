@@ -42,11 +42,7 @@ local FORMS: { [string]: { Layer } } = {
 		{ name = "Redemoinho", size = V(0.6, 0.6, 0.6), grow = 0.5, lift = 0.5, turn = 1.3, alpha = 0.1, last = 0.95, tone = 1 },
 		{ name = "Onda", size = V(1.1, 0.5, 1.1), grow = 0.3, lift = 0.05, turn = -0.2, alpha = 0.2, last = 0.85, tone = 1, low = true },
 	},
-	Fogo = {
-		{ name = "Labareda", size = V(0.72, 0.85, 0.72), grow = -0.2, lift = 0, turn = 0.25, alpha = 0.12, last = 0.9, tone = 0, low = true },
-		{ name = "Labareda", size = V(0.44, 0.6, 0.44), grow = -0.3, lift = 0, turn = -0.3, alpha = 0.1, last = 0.8, tone = 1, low = true },
-		{ name = "Rede", size = V(0.75, 0.75, 0.75), grow = 0.4, lift = 0.6, turn = 0.3, alpha = 0.5, last = 0.8, tone = 0 },
-	},
+	Fogo = {}, -- só chamas (ver play)
 	Rede = {
 		{ name = "Rede", size = V(0.9, 0.9, 0.9), grow = 0.2, lift = 0.3, turn = 0.5, alpha = 0.1, last = 1, tone = 1 },
 		{ name = "Redemoinho", size = V(0.7, 0.7, 0.7), grow = 0.3, lift = 0.35, turn = -0.7, alpha = 0.2, last = 0.85, tone = 0 },
@@ -63,7 +59,7 @@ local FORMS: { [string]: { Layer } } = {
 type Rest = { look: Look, start: number, time: number, bits: { { shape: VfxMalha.Shape, layer: Layer, spin: number } }, puffs: { Puff }, host: Part, fumes: { ParticleEmitter }, rates: { number }, light: PointLight, glare: number }
 -- as nuvens da explosão: cada uma encolhe, sobe e some na sua hora (de cima para baixo e de fora para dentro)
 type Puff = { body: VfxMalha.Shape, hot: VfxMalha.Shape, out: Vector3, size: number, wait: number, last: number, turn: number, spin: number }
-local CLOUDY: { [string]: number } = { Coroa = 9, Espiral = 7, Fogo = 7, Sombra = 7, Rede = 5, Bruma = 6 }
+local CLOUDY: { [string]: number } = { Coroa = 9, Espiral = 7, Fogo = 0, Sombra = 7, Rede = 5, Bruma = 6 }
 local alive: { Rest } = {}
 local running = false
 
@@ -210,6 +206,21 @@ function VfxResto.play(look: Look)
 		-- pontos de luz
 		fume(TEX.glow, look.Hot, { Rate = 16, Lifetime = NumberRange.new(1.4, 2.6), Speed = NumberRange.new(3, 9), Size = kit.seq(0, 0.12, 0.2, 0.45, 1, 0), LightEmission = 1, Brightness = 3, Transparency = kit.seq(0, 0, 0.7, 0.2, 1, 1) }),
 	}
+	if look.Form == "Fogo" then -- o que sobra de um golpe de fogo é fogo: o chão arde e as chamas vão morrendo
+		local heat = ColorSequence.new(look.Hot:Lerp(look.Color, 0.35), look.Color)
+		local floor = kit.anchor(CFrame.new(look.Ground + V(0, size * 0.08, 0)), time + 3, V(size * 1.3, 0.3, size * 1.3))
+		floor.Parent = host -- some junto com o resto
+		local up = { SpreadAngle = Vector2.new(8, 8), EmissionDirection = Enum.NormalId.Top }
+		local function burn(texture: string, props: { [string]: any })
+			for key, value in pairs(up) do
+				props[key] = value
+			end
+			props.Color = heat
+			table.insert(fumes, kit.emitter(floor, texture, look.Color, props))
+		end
+		burn(TEX.fireball, { Rate = 30, Lifetime = NumberRange.new(0.5, 0.8), Speed = NumberRange.new(size * 0.15, size * 0.6), RotSpeed = NumberRange.new(-30, 30), Size = kit.seq(0, size * 0.3, 0.3, size * 0.5, 1, size * 0.2), Transparency = kit.seq(0, 0.05, 0.65, 0.15, 1, 1) })
+		burn(TEX.flame, { Rate = 34, Lifetime = NumberRange.new(0.5, 0.9), Speed = NumberRange.new(size * 0.3, size * 0.9), RotSpeed = NumberRange.new(-60, 60), Size = kit.seq(0, size * 0.12, 0.3, size * 0.2, 1, 0), Transparency = kit.seq(0, 0, 0.7, 0.1, 1, 1), ZOffset = 0.4 })
+	end
 	local rates = {}
 	for i, e in ipairs(fumes) do
 		rates[i] = e.Rate

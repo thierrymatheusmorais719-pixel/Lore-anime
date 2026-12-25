@@ -269,7 +269,57 @@ do
 		SIM.frames(340, 1 / 30)
 	end
 end
--- SEGUNDO PACOTE (VfxCombate): 14 efeitos do "100+ Combat VFX Pack"
+-- O FOGO DO JOGO (Fogo): as chamas do arquivo do dono em todo golpe de fogo e em toda explosão
+do
+	local Fogo = require(RS.Modules.Fogo)
+	local kit = require(RS.Modules.Vfx).kit
+	local HOT, RED, BLUE = Color3.fromRGB(255, 214, 90), Color3.fromRGB(255, 104, 28), Color3.fromRGB(50, 120, 255)
+	local Artes, Ceifa, Guerra, Explosao = require(RS.Modules.VfxArtes), require(RS.Modules.VfxCeifa), require(RS.Modules.VfxGuerra), require(RS.Modules.VfxExplosao)
+	SIM.frames(400, 1 / 30)
+	for name, play in pairs({
+		["explosão"] = function() kit.puffs(V(0, 4, -8), 6, 4, HOT, RED, 12, 0.8) end,
+		["explosão azul"] = function() kit.puffs(V(0, 4, -8), 6, 4, Color3.new(0.7, 0.85, 1), BLUE, 12, 0.8) end,
+		["roda de chamas"] = function() kit.fireRing(V(0, 0, -8), 6, 6, 8, RED, HOT, 0.6) end,
+		["fogaréu"] = function() kit.blaze(V(0, 0, -8), 6, 10, RED, HOT, 0.6) end,
+		["mar de chamas"] = function() Guerra.skill(V(0, 3, -12), 16) end,
+		["flecha de fogo"] = function() Ceifa.repel(V(0, 3, 0), V(0, 0, -30), 18, 0.2, 90) end,
+		["muralha"] = function() Artes.wall(V(0, 3, 0), V(0, 0, -1), 20, 40, 40, 0.1) end,
+		["sopro"] = function() Artes.breath(function() return CFrame.new(0, 4, 0) end, 30, 0.8) end,
+		["explosão gigante"] = function() Explosao.play(V(0, 0, -20), 20, 1) end,
+	} :: { [string]: () -> () }) do
+		local flames, old, glare = {}, 0, 0
+		task.spawn(play)
+		for _ = 1, 45 do
+			SIM.frames(1, 1 / 30)
+			for _, d in ipairs(folder:GetDescendants()) do
+				if d:IsA("ParticleEmitter") then
+					if Fogo.is(d.Texture) then
+						flames[d] = true
+						glare = math.max(glare, d.LightEmission)
+						if d.FlipbookLayout ~= Enum.ParticleFlipbookLayout.Grid4x4 then
+							old += 1
+						end
+					elseif string.find(d.Texture, "explosion01_core") or (string.find(d.Texture, "fire_main") and Fogo.warm(d.Color.Keypoints[1].Value)) then
+						old += 1
+					end
+				end
+			end
+		end
+		local n = 0
+		for _ in pairs(flames) do
+			n += 1
+		end
+		check(n > 0, "fogo: " .. name .. " usa as chamas do arquivo", n)
+		check(old == 0, "fogo: " .. name .. " sem o fogo antigo", old)
+		check(glare <= Fogo.MaxGlow, "fogo: " .. name .. " sem virar clarão", glare)
+		SIM.frames(500, 1 / 30)
+	end
+	check(#folder:GetChildren() == 0, "fogo: nada acumulado", #folder:GetChildren())
+	local dyed, power = Fogo.dye(ColorSequence.new(BLUE))
+	local c = dyed.Keypoints[1].Value
+	check(c.B > c.R and c.B > c.G and power <= 11, "fogo: chama azul sai azul", power)
+end
+-- SEGUNDO PACOTE (VfxCombate): 13 efeitos do "100+ Combat VFX Pack"
 do
 	local Combate = require(RS.Modules.VfxCombate)
 	local kit = require(RS.Modules.Vfx).kit
@@ -294,7 +344,7 @@ do
 		SIM.frames(200, 1 / 30)
 		check(#folder:GetChildren() == before and Combate.active() == 0, "combate " .. name .. ": some sozinho", #folder:GetChildren())
 	end
-	check(kinds == 14, "combate: 14 efeitos", kinds)
+	check(kinds == 13, "combate: 13 efeitos", kinds)
 	local function flood(): number
 		local made = 0
 		for _ = 1, 60 do

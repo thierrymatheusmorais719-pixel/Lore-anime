@@ -132,7 +132,7 @@ function ImpactoSolo.play(hit: Hit): boolean
 		kit.debris(found.Position, radius * 0.5, math.ceil(5 + radius * 0.6), 20 + 14 * power, math.clamp(radius * 0.08, 0.5, 1.8))
 		kit.dust(found.Position, radius * 0.8, color)
 	else
-		kit.puffs(found.Position + normal * 1.5, radius * 0.5, radius * 0.3, color, color:Lerp(BLACK, 0.3), math.ceil(6 * quality), 0.9)
+		kit.smoke(kit.at(kit.anchor(CFrame.new(found.Position + normal * 1.5), 2.6)), radius * 0.5, radius * 0.3, math.ceil(6 * quality), 1.8, color) -- parede solta pó, não fogo
 	end
 	return true
 end

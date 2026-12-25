@@ -17,7 +17,7 @@ local VfxPacote = require(script.Parent:WaitForChild("VfxPacote"))
 local kit = Vfx.kit
 local TEX = kit.TEX
 local V, rand, animate = Vector3.new, Formas.rand, Formas.animate
-local WHITE, BLACK = Color3.new(1, 1, 1), Color3.new(0, 0, 0)
+local WHITE = Color3.new(1, 1, 1)
 local TAU = math.pi * 2
 local FLAT = V(1, 0, 1)
 
@@ -150,13 +150,12 @@ local ELEMENT: { [string]: Element } = {
 			kit.light(host, c, size * 4, time, true)
 		end,
 		impact = function(p, ground, size, c, hot)
-			if not blast("Fogo", p, size, c, hot) then
-				kit.flash(p, c, size * 0.3)
-				Formas.starburst(p, size * 0.42, hot, 0.16)
-			end
+			kit.flash(p, c, size * 0.22)
 			local foot = if p.Y - ground.Y < size then ground else p - V(0, size * 0.3, 0)
-			VfxMalha.burst("Labareda", CFrame.new(foot), { Color = c, Life = 0.6, From = V(size * 0.2, size * 0.2, size * 0.2), To = V(size * 0.62, size * 0.95, size * 0.62), Turn = 0.8, Hold = 0.2, Shade = true })
-			kit.pack("Explosao", p, { Scale = math.min(size, 40) / 11, Color = c, Hot = hot })
+			if not kit.pack("Explosao", p, { Scale = math.min(size, 40) / 10, Color = c, Hot = hot }) then
+				kit.puffs(p, size * 0.4, size * 0.4, hot, c, 8, 0.6)
+			end
+			kit.blaze(foot, size * 0.35, size * 0.8, c, hot, 0.35)
 			kit.sparks(p, c, 22, size * 5)
 			if p.Y - ground.Y < size then
 				kit.fireRing(ground, size * 0.55, 6, size * 0.75, c, hot, 0.6)
@@ -560,10 +559,8 @@ function BURST.Pilar(s, _el, ground, radius)
 	for i = 0, a.Hits - 1 do
 		task.delay(i * a.Interval, function()
 			local wide = radius * (0.75 + 0.12 * (i % 3))
-			-- língua escura por fora, clara e fina por dentro: o fogo ganha profundidade sem virar um clarão
-			VfxMalha.burst("Labareda", CFrame.new(ground), { Color = s.hot, Life = 0.6, From = V(wide * 0.4, 6, wide * 0.4), To = V(wide * 0.3, 26, wide * 0.3), Turn = -2, Hold = 0.25 })
+			kit.blaze(ground, wide * 0.55, 30 + 5 * (i % 3), s.c, s.hot, math.max(0.2, a.Interval)) -- a coluna de fogo
 			VfxMalha.burst("Vortice", CFrame.new(ground + V(0, 1, 0)), { Color = s.c, Life = 0.9, From = V(radius * 1.1, 4, radius * 1.1), To = V(radius * 0.4, 60, radius * 0.4), Turn = -5, Hold = 0.3 })
-			VfxMalha.burst("Labareda", CFrame.new(ground), { Color = if i % 2 == 0 then s.c:Lerp(BLACK, 0.12) else s.c, Life = 0.85, Alpha = 0, From = V(wide * 0.8, 5, wide * 0.8), To = V(wide * 0.8, 34 + 6 * (i % 3), wide * 0.8), Turn = if i % 2 == 0 then 2.4 else 1.7, Hold = 0.3, Shade = i % 2 == 0 })
 			if not sculpted then
 				kit.fireRing(ground, radius * (0.35 + 0.12 * (i % 5)), 9, 11 - i, s.c, s.hot, 0.6)
 			end
@@ -585,12 +582,9 @@ function BURST.Supernova(s, _el, ground, radius)
 	task.delay(0.1, function()
 		kit.dome(p, s.hot, radius * 0.75, 0.6)
 	end)
-	-- a bola de fogo: três coroas de chamas, uma dentro da outra, abrindo em tempos diferentes
-	for i, f in ipairs({ { s.c:Lerp(BLACK, 0.2), 0.8, 0.75, 1.3 }, { s.c, 0.62, 1, 1.1 }, { s.hot, 0.4, 0.85, 0.85 } } :: { { any } }) do
-		task.delay((i - 1) * 0.06, function()
-			VfxMalha.burst("Labareda", CFrame.new(ground), { Color = f[1], Life = f[4], From = V(radius * 0.2, radius * 0.15, radius * 0.2), To = V(f[2], f[3], f[2]) * radius, Turn = if i == 2 then -1.2 else 0.9, Hold = 0.25 })
-		end)
-	end
+	-- a bola de fogo: rolos de chama que enchem o raio, e o fogaréu que sobe do chão
+	kit.puffs(p + V(0, radius * 0.2, 0), radius * 0.8, radius * 0.45, s.hot, s.c, 16, 1)
+	kit.blaze(ground, radius * 0.7, radius * 0.8, s.c, s.hot, 0.7)
 	if not VfxMalha.ready() then
 		Formas.windDome(p, radius * 0.9, 9, 2, s.c, 0.7)
 	end

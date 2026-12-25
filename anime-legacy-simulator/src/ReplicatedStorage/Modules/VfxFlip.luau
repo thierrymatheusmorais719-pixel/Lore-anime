@@ -1,7 +1,7 @@
 --!strict
 --!native
 -- VfxFlip (ModuleScript) — ReplicatedStorage > Modules > VfxFlip
--- Efeitos desenhados quadro a quadro, como nos animes: fumaça, fogo, estouro e faísca elétrica, em tons chapados com borda de tinta.
+-- Efeitos desenhados quadro a quadro, como nos animes: fumaça, estouro e faísca elétrica, em tons chapados com borda de tinta.
 -- As folhas (VfxFolhas) são originais, feitas por tools/vfx/flipbook.py, e viram imagem na hora: não há nada para subir no Roblox.
 -- Cada desenho tem duas camadas, o corpo na cor do golpe e o miolo claro, então as mesmas folhas servem para qualquer poder.
 -- Se o Roblox não liberar a criação de imagens, `ready` fica falso e os efeitos antigos de partícula continuam valendo.
@@ -25,7 +25,7 @@ export type Options = {
 	Front: number?, -- quanto chega perto da câmera, para não afundar no chão
 	Delay: number?,
 }
-local NAMES = { "Estouro", "Fumaca", "Fogo", "Faisca" }
+local NAMES = { "Estouro", "Fumaca", "Faisca" }
 local FRAMES = 16
 VfxFlip.Max, VfxFlip.MaxLow = 44, 16
 

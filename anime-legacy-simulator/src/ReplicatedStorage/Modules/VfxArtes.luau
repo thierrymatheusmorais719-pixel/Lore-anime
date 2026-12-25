@@ -7,7 +7,6 @@ local Vfx = require(script.Parent:WaitForChild("Vfx"))
 local Formas = require(script.Parent:WaitForChild("VfxFormas"))
 local VfxImpacto = require(script.Parent:WaitForChild("VfxImpacto"))
 local SeaMesh = require(script.Parent:WaitForChild("SeaMesh"))
-local VfxMalha = require(script.Parent:WaitForChild("VfxMalha"))
 local kit = Vfx.kit
 local TEX = kit.TEX
 local V, rand = Vector3.new, Formas.rand
@@ -31,10 +30,8 @@ local function warp(pos: Vector3, radius: number, time: number)
 	Formas.swirl(CFrame.new(pos), radius * 0.7, 6, 0.5, Color3.fromRGB(255, 240, 222), time)
 end
 
--- FOGO VOLUMÉTRICO: três camadas no mesmo emissor de base larga (miolo dourado, corpo índigo, fuligem). `rate` por segundo
--- com a malha, o corpo são labaredas esculpidas (`tongues`) e as partículas viram só o calor em volta
-type Tongue = { shape: VfxMalha.Shape, wide: number, tall: number, phase: number, rate: number, color: Color3, x: number }
-type Flame = { tongues: { Tongue }, host: BasePart, list: { ParticleEmitter }, sheets: { { b: Beam, tip: Attachment, home: Vector3, seed: number, w: number } } }
+-- FOGO VOLUMÉTRICO: rolos de chama, labaredas pequenas e fuligem no mesmo emissor de base larga. `rate` por segundo
+type Flame = { host: BasePart, list: { ParticleEmitter } }
 local function flame(cf: CFrame, width: number, height: number, rate: number, life: number): Flame
 	local host = kit.anchor(cf, life + 2.4, V(width, 0.6, 3))
 	local up = { EmissionDirection = Enum.NormalId.Top, SpreadAngle = Vector2.new(12, 12) }
@@ -44,71 +41,17 @@ local function flame(cf: CFrame, width: number, height: number, rate: number, li
 		end
 		return kit.emitter(host, texture, FLAME, props)
 	end
-	local tongues: { Tongue } = {}
-	for i, t in ipairs({ { Color3.fromRGB(255, 190, 170), 1.05, 1.35, 1.3 }, { Color3.new(1, 1, 1), 0.95, 1.05, 1.7 }, { Color3.fromRGB(255, 250, 230), 0.85, 0.75, 2.2 } } :: { { any } }) do
-		local shape = VfxMalha.new("Chama", cf, V(0.1, 0.1, 0.1), { Color = t[1], Life = life + 0.8 })
-		if shape then
-			table.insert(tongues, { shape = shape, wide = width * t[2], tall = height * t[3], rate = t[4], phase = i / 3 + rand(0, 0.15), color = t[1], x = rand(-0.08, 0.08) * width })
-		end
-	end
-	local carved = #tongues > 0
-	if carved then
-		rate *= 0.4
-	end
-	-- corpo do fogo sem a malha: línguas largas de luz, do ouro na base ao vermelho na ponta, que dançam (ver lick)
-	local sheets = {}
-	for i = 1, if carved then 0 else 4 do
-		local x = (i - 2.5) / 4 * width + rand(-0.6, 0.6)
-		local tall = height * rand(0.95, 1.55)
-		local root, tip = kit.at(host, V(x, -0.4, rand(-1, 1))), kit.at(host, V(x, tall, rand(0, 3)))
-		root.CFrame = CFrame.new(root.Position) * CFrame.Angles(0, 0, math.rad(90))
-		tip.CFrame = CFrame.new(tip.Position) * CFrame.Angles(0, 0, math.rad(90))
-		local w = width / 4 * rand(1.7, 2.5)
-		local b = kit.beam(host, root, tip, ColorSequence.new({ ColorSequenceKeypoint.new(0, GOLD), ColorSequenceKeypoint.new(0.28, AMBER:Lerp(LAVA, 0.5)), ColorSequenceKeypoint.new(0.6, FLAME), ColorSequenceKeypoint.new(1, Color3.fromRGB(120, 14, 4)) }), w, w * 0.12, kit.seq(0, 0.12, 0.5, 0.3, 1, 1), TEX.glow)
-		b.CurveSize0, b.CurveSize1, b.Segments, b.LightEmission, b.Brightness = tall * 0.4, tall * 0.3, 8, 0.4, 1.1
-		table.insert(sheets, { b = b, tip = tip, home = tip.Position, seed = rand(0, 9), w = w })
-	end
-	return { host = host, tongues = tongues, sheets = sheets, list = {
-		layer(TEX.fireball, { Color = ColorSequence.new({ ColorSequenceKeypoint.new(0, GOLD), ColorSequenceKeypoint.new(0.22, LAVA), ColorSequenceKeypoint.new(1, FLAME) }), Rate = rate * 1.5, Lifetime = NumberRange.new(0.35, 0.75), Speed = NumberRange.new(height * 0.7, height * 1.7), RotSpeed = NumberRange.new(-90, 90),
-			Size = kit.seq(0, height * 0.45, 0.3, height * 0.85, 1, height * 0.2), Transparency = kit.seq(0, 0.1, 0.5, 0.35, 1, 1), LightEmission = 0.5, Brightness = 1.7 }),
-		layer(TEX.energy, { Color = ColorSequence.new(LAVA:Lerp(GOLD, 0.2), FLAME), Rate = rate * 1.1, Lifetime = NumberRange.new(0.4, 0.8), Speed = NumberRange.new(height * 0.9, height * 2), RotSpeed = NumberRange.new(-50, 50),
-			Size = kit.seq(0, height * 0.5, 0.3, height, 1, height * 0.15), Transparency = kit.seq(0, 0, 0.5, 0.2, 1, 1), LightEmission = 0.5, Brightness = 1.9, ZOffset = 0.5 }),
+	local heat = ColorSequence.new(AMBER, LAVA)
+	return { host = host, list = {
+		layer(TEX.fireball, { Color = heat, Rate = rate * 1.3, Lifetime = NumberRange.new(0.4, 0.7), Speed = NumberRange.new(height * 0.1, height * 1.2), RotSpeed = NumberRange.new(-40, 40),
+			Size = kit.seq(0, height * 0.6, 0.3, height * 0.8, 1, height * 0.35), Transparency = kit.seq(0, 0.05, 0.65, 0.15, 1, 1) }),
+		layer(TEX.flame, { Color = heat, Rate = rate * 1.1, Lifetime = NumberRange.new(0.4, 0.8), Speed = NumberRange.new(height * 0.9, height * 2), RotSpeed = NumberRange.new(-60, 60),
+			Size = kit.seq(0, height * 0.2, 0.3, height * 0.32, 1, 0), Transparency = kit.seq(0, 0, 0.7, 0.1, 1, 1), ZOffset = 0.5 }),
 		layer(TEX.smoke, { Color = ColorSequence.new(SOOT, SMOKE), Rate = rate * 0.22, Lifetime = NumberRange.new(0.9, 1.7), Speed = NumberRange.new(height * 0.8, height * 1.3),
 			Size = kit.seq(0, height * 0.4, 1, height * 1.4), Transparency = kit.seq(0, 1, 0.25, 0.6, 1, 1), LightEmission = 0, LightInfluence = 1, ZOffset = -1 }),
 	} }
 end
--- balança as línguas; chamar a cada quadro
-local function lick(f: Flame)
-	local now = os.clock()
-	for _, g in ipairs(f.tongues) do -- cada parede de chamas sobe, escurece e some; as três em tempos diferentes nunca deixam o fogo vazio
-		local beat = now * g.rate + g.phase
-		local k = beat % 1
-		local flip = if math.floor(beat) % 2 == 0 then 1 else -1 -- a cada volta a parede vira de lado: o desenho nunca repete igual
-		local lean = CFrame.Angles(0.12 * math.sin(now * 5 + g.phase * 9), if flip > 0 then 0 else math.pi, 0)
-		g.shape.move(f.host.CFrame * CFrame.new(g.x + math.sin(now * 3 + g.phase * 7) * 0.4, -0.8, (g.phase - 0.6) * 2.4) * lean, V(g.wide * 1.3, g.tall * (0.35 + 0.75 * k ^ 0.7), g.wide * 0.9))
-		g.shape.part.Color = g.color:Lerp(Color3.fromRGB(150, 60, 50), math.max(0, k - 0.5))
-		g.shape.part.Transparency = math.max(0, k - 0.6) / 0.4
-	end
-	for _, s in ipairs(f.sheets) do
-		local k = 0.82 + 0.18 * math.sin(now * 13 + s.seed) + 0.1 * math.sin(now * 23 + s.seed * 2)
-		s.tip.Position = V(s.home.X + math.sin(now * 7 + s.seed) * s.w * 0.4, s.home.Y * k, s.home.Z)
-		s.b.Width0 = s.w * (0.9 + 0.15 * math.sin(now * 17 + s.seed))
-	end
-end
 local function quench(f: Flame)
-	for _, g in ipairs(f.tongues) do
-		local from, cf, size = g.shape.part.Transparency, f.host.CFrame * CFrame.new(g.x, -0.6, 0), V(g.wide * 0.6, g.tall, g.wide * 0.6)
-		task.spawn(function()
-			Formas.animate(0.4, function(t)
-				g.shape.move(cf, V(size.X * (1 - 0.5 * t), size.Y * (1 - 0.8 * t * t), size.Z * (1 - 0.5 * t)))
-				g.shape.part.Transparency = from + (1 - from) * t
-			end)
-			g.shape.part:Destroy()
-		end)
-	end
-	for _, s in ipairs(f.sheets) do
-		kit.tween(s.b, 0.35, { Width0 = 0, Width1 = 0 })
-	end
 	for _, e in ipairs(f.list) do
 		e.Enabled = false
 	end
@@ -259,38 +202,20 @@ function VfxArtes.breath(mouth: () -> CFrame?, length: number, time: number)
 		return kit.emitter(host, texture, color, props)
 	end
 	local list = {
-		layer(TEX.fireball, FLAME, { Color = ColorSequence.new({ ColorSequenceKeypoint.new(0, GOLD), ColorSequenceKeypoint.new(0.22, LAVA), ColorSequenceKeypoint.new(1, FLAME) }), Rate = 80, Lifetime = NumberRange.new(reach * 0.8, reach * 1.25), Speed = NumberRange.new(length / reach * 0.8, length / reach),
-			SpreadAngle = Vector2.new(9, 7), Size = kit.seq(0, 0.7, 0.35, length * 0.13, 1, length * 0.34), RotSpeed = NumberRange.new(-160, 160), Transparency = kit.seq(0, 0, 0.6, 0.25, 1, 1), LightEmission = 0.45, Brightness = 1.7 }),
+		layer(TEX.fireball, FLAME, { Color = ColorSequence.new(AMBER, LAVA), Rate = 95, Lifetime = NumberRange.new(reach * 0.8, reach * 1.25), Speed = NumberRange.new(length / reach * 0.8, length / reach),
+			SpreadAngle = Vector2.new(9, 7), Size = kit.seq(0, 1.6, 0.35, length * 0.17, 1, length * 0.36), RotSpeed = NumberRange.new(-160, 160), Transparency = kit.seq(0, 0, 0.6, 0.25, 1, 1), LightEmission = 0.45, Brightness = 1.7 }),
 		layer(TEX.energy, GOLD, { Color = ColorSequence.new(Color3.fromRGB(255, 244, 206), AMBER), Rate = 60, Lifetime = NumberRange.new(reach * 0.5, reach * 0.8), Speed = NumberRange.new(length / reach * 0.8, length / reach),
-			SpreadAngle = Vector2.new(4, 4), Size = kit.seq(0, 0.6, 0.5, length * 0.08, 1, length * 0.05), Transparency = kit.seq(0, 0, 0.6, 0.2, 1, 1), LightEmission = 0.8, Brightness = 2, ZOffset = 0.6 }),
+			SpreadAngle = Vector2.new(4, 4), Size = kit.seq(0, 1.4, 0.5, length * 0.1, 1, length * 0.05), Transparency = kit.seq(0, 0, 0.6, 0.2, 1, 1), LightEmission = 0.8, Brightness = 2, ZOffset = 0.6 }),
 		layer(TEX.glow, AMBER, { Rate = 70, Lifetime = NumberRange.new(0.5, 1.1), Speed = NumberRange.new(length, length * 2), SpreadAngle = Vector2.new(16, 16), Acceleration = V(0, 14, 0), Size = kit.seq(0, 0.45, 1, 0), Transparency = kit.seq(0, 0, 1, 1), LightEmission = 1, Brightness = 4 }),
 		layer(TEX.smoke, SOOT, { Rate = 14, Lifetime = NumberRange.new(0.9, 1.5), Speed = NumberRange.new(length * 0.7, length * 1.1), SpreadAngle = Vector2.new(12, 12), Acceleration = V(0, 9, 0), Size = kit.seq(0, 1, 1, length * 0.34), Transparency = kit.seq(0, 1, 0.4, 0.62, 1, 1), LightEmission = 0, LightInfluence = 1, ZOffset = -1 }),
 	}
-	-- línguas de luz que nascem finas na boca e se abrem: dão corpo ao jato
-	local tongues = {}
-	for i = 1, 5 do
-		local root, tip = kit.at(host), kit.at(host, V(0, 0, -length))
-		local b = kit.beam(host, root, tip, ColorSequence.new({ ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 240, 196)), ColorSequenceKeypoint.new(0.3, AMBER), ColorSequenceKeypoint.new(1, FLAME) }), 0.5, length * 0.24, kit.seq(0, 0.1, 0.5, 0.5, 1, 1))
-		b.Segments, b.LightEmission, b.Brightness = 10, 0.45, 1.3
-		table.insert(tongues, { b = b, tip = tip, seed = i * 1.7 })
-	end
 	kit.light(host, LAVA, length * 1.1, time, true).Brightness = 2.5
-	Formas.animate(time, function(t)
+	Formas.animate(time, function()
 		local at = mouth()
 		if at then
 			host.CFrame = at
 		end
-		local now = os.clock()
-		local far = length * math.min(1, t * time / 0.2)
-		for _, l in ipairs(tongues) do
-			local w = far * 0.13
-			l.tip.Position = V(math.sin(now * 11 + l.seed) * w, math.cos(now * 9 + l.seed * 2) * w * 0.7, -far * (0.82 + 0.18 * math.sin(now * 17 + l.seed)))
-			l.b.CurveSize0, l.b.CurveSize1 = math.sin(now * 14 + l.seed) * w, math.cos(now * 12 + l.seed) * w
-		end
 	end)
-	for _, l in ipairs(tongues) do
-		kit.tween(l.b, 0.22, { Width0 = 0, Width1 = 0 })
-	end
 	for _, e in ipairs(list) do
 		e.Enabled = false
 	end
@@ -335,7 +260,6 @@ function VfxArtes.wall(origin: Vector3, dir: Vector3, half: number, range: numbe
 			for _, c in ipairs(list) do -- a frente ondula: cada labareda corre um pouco diferente
 				local wave = math.sin(t * 9 + c.seed) * 1.6 - math.abs(c.x) * 0.12
 				c.f.host.CFrame = face * CFrame.new(c.x, 0.4, -far - 3 - wave)
-				lick(c.f)
 			end
 			crest.CFrame = face * CFrame.new(0, 12, -far - 3)
 			while far >= nextMark do
@@ -398,10 +322,6 @@ function VfxArtes.tide(origin: Vector3, dir: Vector3, reach: number, degrees: nu
 			for _, c in ipairs(front) do
 				c.f.host.CFrame = CFrame.lookAt(ground + c.d * far + V(0, 0.4, 0), ground + c.d * (far + 1) + V(0, 0.4, 0))
 				c.f.host.Size = V(4 + far * 0.32, 0.6, 3)
-				for _, g in ipairs(c.f.tongues) do -- o leque abre e as chamas alargam junto, sem deixar buracos
-					g.wide = (4 + far * 0.32) * (0.5 + g.tall / 40)
-				end
-				lick(c.f)
 			end
 			if far >= row * 16 + 8 then -- deixa fileiras de labaredas para trás
 				row += 1

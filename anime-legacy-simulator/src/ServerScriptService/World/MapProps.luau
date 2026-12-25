@@ -4,6 +4,7 @@
 -- Usa as formas do MapKit. A FRENTE de cada objeto é o lado -Z do CFrame recebido.
 
 local Kit = require(script.Parent:WaitForChild("MapKit"))
+local Fogo = require(game:GetService("ReplicatedStorage"):WaitForChild("Modules"):WaitForChild("Fogo"))
 
 local Props = {}
 
@@ -375,12 +376,7 @@ function Props.camp(parent: Instance, cf: CFrame, cloth: Color3)
 		limb(m, "PotTripod", (cf * CF(math.cos(a + 1) * 2.8, 0, math.sin(a + 1) * 2.8)).Position, (cf * CF(0, 6.4, 0)).Position, 0.25, IRON, M.Metal)
 	end
 	local ember = disc(m, "Embers", 0.4, 2.6, cf, rgb(255, 120, 40), M.Neon)
-	local fire = Instance.new("Fire")
-	fire.Size = 4
-	fire.Heat = 8
-	fire.Color = rgb(255, 130, 40)
-	fire.SecondaryColor = rgb(255, 220, 90)
-	fire.Parent = ember
+	Fogo.burn(ember, 4, rgb(255, 140, 50))
 	Kit.pointLight(ember, rgb(255, 160, 80), 22, 2)
 	blob(m, "Cauldron", V(2, 1.5, 2), cf * CF(0, 3.6, 0), rgb(48, 48, 56), M.Metal)
 	for i = 0, 2 do

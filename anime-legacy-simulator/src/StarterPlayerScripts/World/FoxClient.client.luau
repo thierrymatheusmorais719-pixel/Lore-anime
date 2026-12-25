@@ -10,6 +10,7 @@ local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 local Modules = ReplicatedStorage:WaitForChild("Modules")
 local Audio = require(Modules:WaitForChild("Audio"))
+local Fogo = require(Modules:WaitForChild("Fogo"))
 local FoxConfig = require(Modules:WaitForChild("FoxConfig"))
 local FoxPose = require(Modules:WaitForChild("FoxPose"))
 local GroundWarn = require(Modules:WaitForChild("GroundWarn"))
@@ -78,6 +79,9 @@ local function burning(host: BasePart, texture: string, props: { [string]: any }
 	for key, value in pairs(props) do
 		(e :: any)[key] = value
 	end
+	if Fogo.is(texture) then
+		Fogo.dress(e)
+	end
 	e.Parent = host
 	return e
 end
@@ -90,14 +94,14 @@ local function open(model: Model, root: BasePart): View
 		table.insert(rates, e.Rate)
 	end
 	local body = rig.Parts[rig.Bones.Body.n]
-	add(burning(body, "rbxasset://textures/particles/fire_main.dds", { Color = ColorSequence.new(rgb(255, 170, 70), rgb(255, 50, 20)), Rate = 16, Lifetime = NumberRange.new(0.7, 1.3), Speed = NumberRange.new(4, 9), Size = NumberSequence.new(6, 1), LightEmission = 1, LightInfluence = 0,
+	add(burning(body, Fogo.Lick, { Color = ColorSequence.new(rgb(255, 170, 70), rgb(255, 50, 20)), Rate = 16, Lifetime = NumberRange.new(0.7, 1.3), Speed = NumberRange.new(4, 9), Size = NumberSequence.new(6, 1), LightEmission = 1, LightInfluence = 0,
 		Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.25, 0.72), NumberSequenceKeypoint.new(1, 1) }), Acceleration = V(0, 9, 0), SpreadAngle = Vector2.new(180, 180) }))
 	add(burning(body, "rbxasset://textures/particles/smoke_main.dds", { Color = ColorSequence.new(SMOKE), Rate = 8, Lifetime = NumberRange.new(1.6, 3), Speed = NumberRange.new(3, 7), Size = NumberSequence.new(5, 15), LightInfluence = 1,
 		Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.3, 0.72), NumberSequenceKeypoint.new(1, 1) }), Acceleration = V(0, 7, 0), SpreadAngle = Vector2.new(180, 180) }))
 	add(burning(body, "rbxasset://textures/particles/sparkles_main.dds", { Color = ColorSequence.new(rgb(255, 200, 90), rgb(255, 70, 20)), Rate = 22, Lifetime = NumberRange.new(1.2, 2.6), Speed = NumberRange.new(5, 14), Size = NumberSequence.new(0.7, 0), LightEmission = 1, LightInfluence = 0,
 		Acceleration = V(0, 6, 0), SpreadAngle = Vector2.new(180, 180), Drag = 1 }))
 	for _, tail in ipairs(rig.Tails) do -- uma chama na ponta de cada cauda
-		add(burning(rig.Parts[tail.first + FoxConfig.TailSegments - 1], "rbxasset://textures/particles/fire_main.dds", { Color = ColorSequence.new(rgb(255, 190, 90), rgb(255, 40, 20)), Rate = 9, Lifetime = NumberRange.new(0.5, 0.9), Speed = NumberRange.new(1, 4), Size = NumberSequence.new(4.4, 0.6),
+		add(burning(rig.Parts[tail.first + FoxConfig.TailSegments - 1], Fogo.Lick, { Color = ColorSequence.new(rgb(255, 190, 90), rgb(255, 40, 20)), Rate = 9, Lifetime = NumberRange.new(0.5, 0.9), Speed = NumberRange.new(1, 4), Size = NumberSequence.new(4.4, 0.6),
 			LightEmission = 1, LightInfluence = 0, Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.6), NumberSequenceKeypoint.new(1, 1) }), Acceleration = V(0, 8, 0) }))
 	end
 	local light = Instance.new("PointLight")

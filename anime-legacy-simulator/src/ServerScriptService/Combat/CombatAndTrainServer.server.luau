@@ -473,12 +473,8 @@ local function enrage(state: EnemyState)
 	glow.OutlineColor = Color3.fromRGB(255, 90, 40)
 	glow.DepthMode = Enum.HighlightDepthMode.Occluded
 	glow.Parent = state.model
-	local fire = Instance.new("Fire")
-	fire.Color = Color3.fromRGB(255, 60, 30)
-	fire.SecondaryColor = Color3.fromRGB(255, 200, 60)
-	fire.Size = 6 * state.config.Scale
-	fire.Heat = 12
-	fire.Parent = state.root
+	local Fogo = require(ReplicatedStorage:WaitForChild("Modules"):WaitForChild("Fogo"))
+	Fogo.burn(state.root, 6 * state.config.Scale, Color3.fromRGB(255, 84, 36))
 	PowerEffect:FireAllClients(nil, "", "BossRage", state.root.Position)
 	DataManager.notifyAll(state.config.Name .. " está ENFURECIDO!", Color3.fromRGB(255, 70, 50))
 end

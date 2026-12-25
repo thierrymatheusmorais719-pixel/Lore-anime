@@ -5,6 +5,7 @@
 -- Quem usa é o MapBuilder. Nas construções, a FRENTE é o lado -Z do CFrame recebido.
 
 local SeaConfig = require(game:GetService("ReplicatedStorage"):WaitForChild("Modules"):WaitForChild("SeaConfig"))
+local Fogo = require(game:GetService("ReplicatedStorage"):WaitForChild("Modules"):WaitForChild("Fogo"))
 local Kit = {}
 
 local rng = Random.new(2024)
@@ -1053,12 +1054,7 @@ function Kit.brazier(parent: Instance, pos: Vector3)
 	local bowl = disc(parent, "BrazierBowl", 1.3, 4.2, cf * CF(0, 4.8, 0), iron, M.Metal)
 	disc(parent, "BrazierRim", 0.4, 5, cf * CF(0, 6, 0), GOLD, M.Metal)
 	disc(parent, "BrazierCoal", 0.5, 4.2, cf * CF(0, 6, 0), rgb(255, 110, 30), M.Neon)
-	local fire = Instance.new("Fire")
-	fire.Size = 7
-	fire.Heat = 14
-	fire.Color = rgb(255, 110, 30)
-	fire.SecondaryColor = rgb(255, 220, 80)
-	fire.Parent = bowl
+	Fogo.burn(bowl, 6, rgb(255, 128, 44))
 	pointLight(bowl, rgb(255, 150, 60), 22, 2.5)
 end
 
