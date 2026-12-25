@@ -1231,7 +1231,7 @@ AwakenRequest.OnServerEvent:Connect(function(player: Player)
 	player:SetAttribute("Energy", 0)
 	player:SetAttribute("AwakenedUntil", workspace:GetServerTimeNow() + Awakening.Duration)
 	Guarda.evade(player, 1.2) -- a cena da câmera dura isto: ninguém apanha sem enxergar
-	player:SetAttribute("Awakened", true) -- o GachaAndRebirthServer deixa a aura mais forte
+	player:SetAttribute("Awakened", true) -- o AuraClient de cada jogador desenha a aura
 	PowerEffect:FireAllClients(player, data.EquippedPower, "Awaken", root.Position)
 end)
 

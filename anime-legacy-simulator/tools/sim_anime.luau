@@ -496,9 +496,11 @@ do
 						tex(d.Texture), f(d.LightEmission or 0), f(d.ZOffset or 0), f(d.TextureMode == Enum.TextureMode.Wrap and (a.Position - b.Position).Magnitude / (d.TextureLength or 1) or 0)))
 				elseif d.ClassName == "BillboardGui" and d.Name == "Quadro" and d.Enabled then -- efeito desenhado quadro a quadro
 					local p, b, c = world(d.Adornee).Position, d:GetChildren()[1], d:GetChildren()[2]
-					local cell = b.ImageRectSize.X
-					table.insert(out, string.format('{"k":"flip","tex":"%s","p":[%s],"s":%s,"q":[%s],"c":[%s],"hot":[%s],"a":%s,"r":%s,"z":%s,"lit":%s,"v":[0,0,0]}', d:GetAttribute("Folha"), f(p.X, p.Y, p.Z), f(d.Size.X.Scale),
-						f(b.ImageRectOffset.X / cell, b.ImageRectOffset.Y / cell), f(b.ImageColor3.R, b.ImageColor3.G, b.ImageColor3.B), f(c.ImageColor3.R, c.ImageColor3.G, c.ImageColor3.B), f(1 - b.ImageTransparency), f(b.Rotation), f(d.StudsOffset.Z), if d.LightInfluence > 0.5 then "true" else "false"))
+					local cell = b.ImageRectSize.Y -- X negativo = espelhado
+					local mirror = b.ImageRectSize.X < 0
+					local wide = d:GetAttribute("Folha") == "Aura"
+					table.insert(out, string.format('{"k":"flip","tex":"%s","p":[%s],"s":%s,"q":[%s],"c":[%s],"hot":[%s],"a":%s,"r":%s,"z":%s,"lit":%s,"h":%s,"off":[%s],"rows":%d,"mir":%s,"v":[0,0,0]}', d:GetAttribute("Folha"), f(p.X, p.Y, p.Z), f(d.Size.X.Scale),
+						f(b.ImageRectOffset.X / cell - (if mirror then 1 else 0), b.ImageRectOffset.Y / cell), f(b.ImageColor3.R, b.ImageColor3.G, b.ImageColor3.B), f(c.ImageColor3.R, c.ImageColor3.G, c.ImageColor3.B), f(1 - b.ImageTransparency), f(b.Rotation), f(d.StudsOffset.Z), if d.LightInfluence > 0.5 then "true" else "false", f(d.Size.Y.Scale), f(d.StudsOffset.X, d.StudsOffset.Y), if wide then 2 else 4, if mirror then "true" else "false"))
 				elseif d.ClassName == "PointLight" and (d.Brightness or 0) > 0.05 then
 					local p = world(d.Parent).Position
 					table.insert(out, string.format('{"k":"light","p":[%s],"c":[%s],"br":%s,"range":%s}', f(p.X, p.Y, p.Z), f(d.Color.R, d.Color.G, d.Color.B), f(d.Brightness), f(d.Range)))

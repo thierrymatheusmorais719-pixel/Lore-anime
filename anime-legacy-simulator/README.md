@@ -19,7 +19,7 @@ Sistemas de combate (tudo decidido no servidor):
 - **Combo:** golpes seguidos dentro de 1,6 s somam +3% de dano cada, até +75%.
 - **Crítico:** 12% de chance de dano x2,5, com o número vermelho "CRÍTICO".
 - **Despertar (Q):** cada acerto enche a energia. Com 100%, o jogador desperta por 15 s: dano x2, Ki x2, recarga do
-  Golpe Final pela metade, aura reforçada, tela tingida e cut-in de anime.
+  Golpe Final pela metade, aura 2.5D de anime, tela tingida e cut-in de anime.
 - **Golpe Final (R):** um raio em linha na direção da câmera, com nome e recarga próprios por poder. Por exemplo,
   "Lança do Trovão" tem 56 studs de alcance e dano x13.
 - **Boss:**
@@ -829,7 +829,7 @@ Copie cada arquivo para o objeto de mesmo nome. O tipo do objeto está no nome d
 
 **GachaAndRebirthServer** cuida do Gacha, do Rebirth e das ilhas:
 - Roleta com peso, sorteada no servidor.
-- Aura com ParticleEmitter, Highlight e PointLight.
+- Aura 2.5D desenhada quadro a quadro (`VfxAura` + `AuraClient`): só existe durante o Despertar, no jogo e em todos os jogadores. Fora dele não há fogo, luz nem contorno no personagem, e por isso também não aparece no menu.
 - Anúncio das raridades altas.
 - Rebirth com custo progressivo.
 - Compra de ilhas, viagem e Portais.
@@ -1053,6 +1053,7 @@ Ferramentas em [`tools/`](tools):
   mudar qualquer script.
 - `python3 tools/run_sim.py <luau> tools/sim_fauna.luau`: tubarões, Kraken (subir, os cinco golpes, desviar de cada um, dormir, morrer) e chamar barco, com pedidos inválidos.
 - `python3 tools/run_sim.py <luau> tools/sim_lobby.luau`: a tela inicial: todos os botões, câmera, animação, tamanhos de tela e a entrada pelo portal.
+- `python3 tools/run_sim.py <luau> tools/sim_aura.luau`: a aura só no Despertar, os oito desenhos, primeira pessoa e limpeza.
 - `python3 tools/run_sim.py <luau> tools/sim_fauna_tela.luau`: o que o cliente desenha: Kraken (boca, piscada, golpes, limpeza), animais e menu Barcos.
 - `python3 tools/run_sim.py <luau> tools/sim_vento.luau`: velas com física, nuvens de cada tempo e o tombo da baleia.
 - `python3 tools/run_sim.py <luau> tools/sim_montarias.luau`: comprar, salvar, montar, descer, combate, limites, voo do dragão e desenho das feras.

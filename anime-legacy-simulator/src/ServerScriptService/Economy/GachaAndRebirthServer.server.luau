@@ -2,7 +2,7 @@
 -- GachaAndRebirthServer (Script) — ServerScriptService > Economy > GachaAndRebirthServer
 -- * Roleta de poderes (SpinGacha): cobra os Ienes, sorteia por peso (chance %) com o Random do SERVIDOR, guarda o
 --   poder e equipa automaticamente se for mais forte que o atual.
--- * Aura no personagem: ParticleEmitter + Highlight + PointLight na cor do poder equipado (vista por todos).
+-- * Poder no corpo: o Véu Infinito. A aura só aparece no Despertar e é desenhada em cada jogador (AuraClient).
 -- * Rebirth (RequestRebirth): custo progressivo em Ki, zera Ki e Ienes, soma o multiplicador.
 -- * Ilhas: compra (UnlockIsland), viagem (TeleportRequest) e Portais (Part "Portal" com atributo IslandId).
 
@@ -45,106 +45,15 @@ local function rollPower(): GameConfig.Power
 end
 
 --------------------------------------------------------------------------------
--- AURA NO PERSONAGEM
+-- PODER NO CORPO: só o que muda o jogo. A aura é desenho e existe apenas no Despertar (AuraClient, em cada jogador)
 --------------------------------------------------------------------------------
-local AURA_NAME = "PowerAura"
-
-local function applyAura(player: Player)
+local function applyPower(player: Player)
 	local char = player.Character
-	local root = char and char:FindFirstChild("HumanoidRootPart")
 	local data = DataManager.get(player)
-	if not char or not root or not data then
+	local power = data and GameConfig.getPower(data.EquippedPower)
+	if not char or not power then
 		return
 	end
-	local power = GameConfig.getPower(data.EquippedPower)
-	if not power then
-		return
-	end
-	-- a aura fica no HumanoidRootPart: remove TODAS as anteriores (senão acumulam a cada troca)
-	for _, old in ipairs(root:GetChildren()) do
-		if old.Name == AURA_NAME then
-			old:Destroy()
-		end
-	end
-	local oldHighlight = char:FindFirstChild(AURA_NAME .. "Highlight")
-	if oldHighlight then
-		oldHighlight:Destroy()
-	end
-	local rarity = GameConfig.Rarities[power.Rarity]
-	local awakened = player:GetAttribute("Awakened") == true
-	-- raridades altas têm aura mais forte; o Despertar soma +3 níveis
-	local strength = (rarity and rarity.Order or 1) + (awakened and 3 or 0)
-
-	local attachment = Instance.new("Attachment")
-	attachment.Name = AURA_NAME
-	attachment.Position = Vector3.new(0, -1, 0)
-	local emitter = Instance.new("ParticleEmitter")
-	emitter.Name = "Aura"
-	emitter.Texture = "rbxasset://textures/particles/fire_main.dds" -- textura que já vem no Roblox
-	emitter.Rotation = NumberRange.new(0, 360)
-	emitter.RotSpeed = NumberRange.new(-120, 120)
-	emitter.Brightness = 5
-	emitter.LockedToPart = true
-	emitter.Color = ColorSequence.new(power.AuraColor, power.AuraColor:Lerp(Color3.new(1, 1, 1), 0.6))
-	emitter.LightEmission = 1 -- a textura de fogo é escura: precisa somar luz
-	emitter.LightInfluence = 0
-	emitter.Size = NumberSequence.new({
-		NumberSequenceKeypoint.new(0, 2.2 + strength * 0.25),
-		NumberSequenceKeypoint.new(0.4, 3 + strength * 0.35),
-		NumberSequenceKeypoint.new(1, 0.6),
-	})
-	emitter.Transparency = NumberSequence.new({
-		NumberSequenceKeypoint.new(0, 0.3),
-		NumberSequenceKeypoint.new(1, 1),
-	})
-	emitter.Lifetime = NumberRange.new(0.5, 0.9)
-	emitter.Rate = 10 + strength * 8
-	emitter.Speed = NumberRange.new(4, 6 + strength)
-	emitter.SpreadAngle = Vector2.new(25, 25)
-	emitter.EmissionDirection = Enum.NormalId.Top
-	emitter.Acceleration = Vector3.new(0, 4, 0)
-	emitter.Parent = attachment
-	local light = Instance.new("PointLight")
-	light.Color = power.AuraColor
-	light.Brightness = 0.5 + strength * 0.3
-	light.Range = 6 + strength * 2
-	light.Parent = attachment
-	-- faíscas na cor secundária (raridade Épico+ ou desperto)
-	if strength >= 3 then
-		local sparks = Instance.new("ParticleEmitter")
-		sparks.Name = "Sparks"
-		sparks.Color = ColorSequence.new(power.SecondaryColor)
-		sparks.LightEmission = 1
-		sparks.LightInfluence = 0
-		sparks.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.25), NumberSequenceKeypoint.new(1, 0) })
-		sparks.Lifetime = NumberRange.new(0.2, 0.45)
-		sparks.Rate = 6 * strength
-		sparks.Speed = NumberRange.new(8, 14)
-		sparks.SpreadAngle = Vector2.new(180, 180)
-		sparks.Drag = 4
-		sparks.Parent = attachment
-	end
-	-- desperto: anel de energia no chão e coluna de luz
-	if awakened then
-		local ring = Instance.new("ParticleEmitter")
-		ring.Name = "AwakenWave"
-		ring.Texture = "rbxasset://textures/particles/explosion01_implosion_main.dds"
-		ring.Color = ColorSequence.new(power.AuraColor, power.SecondaryColor)
-		ring.LightEmission = 1
-		ring.LightInfluence = 0
-		ring.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1.2), NumberSequenceKeypoint.new(1, 3.5) })
-		ring.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.2), NumberSequenceKeypoint.new(1, 1) })
-		ring.Lifetime = NumberRange.new(0.6)
-		ring.Rate = 25
-		ring.Speed = NumberRange.new(12)
-		ring.SpreadAngle = Vector2.new(0, 180)
-		ring.EmissionDirection = Enum.NormalId.Front
-		ring.Parent = attachment
-		light.Range = 24
-		light.Brightness = 4
-	end
-	attachment.Parent = root
-
 	-- Véu Infinito: ForceField invisível, que bloqueia todo Humanoid:TakeDamage
 	local oldVeil = char:FindFirstChild("InfinityVeil")
 	if power.InfinityRadius and not oldVeil then
@@ -155,18 +64,6 @@ local function applyAura(player: Player)
 	elseif oldVeil and not power.InfinityRadius then
 		oldVeil:Destroy()
 	end
-
-	local highlight = Instance.new("Highlight")
-	highlight.Name = AURA_NAME .. "Highlight"
-	highlight.FillTransparency = 1
-	highlight.OutlineColor = power.AuraColor
-	highlight.OutlineTransparency = strength >= 3 and 0 or 0.4
-	if awakened then
-		highlight.FillColor = power.AuraColor
-		highlight.FillTransparency = 0.7
-	end
-	highlight.DepthMode = Enum.HighlightDepthMode.Occluded
-	highlight.Parent = char
 end
 
 --------------------------------------------------------------------------------
@@ -199,7 +96,7 @@ SpinGacha.OnServerInvoke = function(player: Player)
 	if not current or power.KiMultiplier > current.KiMultiplier then
 		DataManager.equipPower(player, power.Id)
 		equipped = true
-		applyAura(player)
+		applyPower(player)
 	end
 	-- anúncio para o servidor inteiro nas raridades altas
 	local rarity = GameConfig.Rarities[power.Rarity]
@@ -240,7 +137,7 @@ EquipPower.OnServerEvent:Connect(function(player: Player, powerId: any)
 	end
 	equippedAt[player] = now
 	if DataManager.equipPower(player, powerId) then
-		applyAura(player)
+		applyPower(player)
 		local power = GameConfig.getPower(powerId)
 		DataManager.notify(player, "Equipado: " .. (if power then power.Name else powerId), if power then power.AuraColor else nil)
 	end
@@ -390,7 +287,7 @@ if islandsFolder then
 end
 
 --------------------------------------------------------------------------------
--- PERSONAGEM: aura e ilha atual ao nascer
+-- PERSONAGEM: poder e ilha atual ao nascer
 --------------------------------------------------------------------------------
 DataManager.onLoaded(function(player: Player)
 	if RunService:IsStudio() and DataManager.givePower(player, GameConfig.StudioTestPower) then
@@ -399,12 +296,9 @@ DataManager.onLoaded(function(player: Player)
 	local function onCharacter(char: Model)
 		char:WaitForChild("HumanoidRootPart", 10)
 		player:SetAttribute("CurrentIsland", GameConfig.Islands[1].Id)
-		applyAura(player)
+		applyPower(player)
 	end
 	player.CharacterAdded:Connect(onCharacter)
-	player:GetAttributeChangedSignal("Awakened"):Connect(function()
-		applyAura(player)
-	end)
 	if player.Character then
 		task.spawn(onCharacter, player.Character)
 	end

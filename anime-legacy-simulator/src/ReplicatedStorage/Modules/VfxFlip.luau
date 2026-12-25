@@ -29,7 +29,7 @@ local NAMES = { "Estouro", "Fumaca", "Fogo", "Faisca" }
 local FRAMES = 16
 VfxFlip.Max, VfxFlip.MaxLow = 44, 16
 
-type Sheet = { body: Content, core: Content, cell: number }
+export type Sheet = { body: Content, core: Content, cell: number }
 type Slot = { gui: BillboardGui, spot: Attachment, body: ImageLabel, core: ImageLabel, busy: boolean, name: string, from: Vector3, o: Options, age: number, frame: number }
 local sheets: { [string]: Sheet } = {}
 local slots: { Slot } = {}
@@ -37,8 +37,8 @@ local host: Part?
 local ready, started = false, false
 local paused = 0
 
-local function image(side: number, pixels: buffer): Content?
-	local size = Vector2.new(side, side)
+local function image(side: number, high: number, pixels: buffer): Content?
+	local size = Vector2.new(side, high)
 	local ok, made = pcall(function()
 		return AssetService:CreateEditableImage({ Size = size })
 	end)
@@ -53,7 +53,8 @@ local function load(name: string): boolean
 	local raw = (require :: any)(script.Parent:WaitForChild("VfxFolhas"):WaitForChild(name))
 	local data = CarMesh.decode(raw.Data)
 	local side: number = raw.Side
-	local body, core = buffer.create(side * side * 4), buffer.create(side * side * 4)
+	local high: number = raw.High or side
+	local body, core = buffer.create(side * high * 4), buffer.create(side * high * 4)
 	local at = 0
 	for i = 0, raw.Size - 2, 2 do
 		local v, count = buffer.readu8(data, i), buffer.readu8(data, i + 1) + 1
@@ -70,8 +71,8 @@ local function load(name: string): boolean
 		end
 		at += count
 	end
-	local one = image(side, body)
-	local two = one and image(side, core)
+	local one = image(side, high, body)
+	local two = one and image(side, high, core)
 	if not one or not two then
 		return false
 	end
@@ -162,6 +163,7 @@ function VfxFlip.start(parent: Instance)
 			task.wait()
 		end
 		ready = true
+		pcall(load, "Aura") -- a aura do Despertar (VfxAura) usa a própria folha
 	end)
 	RunService.RenderStepped:Connect(function(dt: number)
 		if os.clock() < paused then
@@ -174,6 +176,11 @@ function VfxFlip.start(parent: Instance)
 			end
 		end
 	end)
+end
+
+-- uma folha pronta, para quem anima por conta própria; nil enquanto não carregou
+function VfxFlip.sheet(name: string): Sheet?
+	return sheets[name]
 end
 
 function VfxFlip.ready(): boolean

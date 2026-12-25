@@ -89,6 +89,48 @@ def faisca(k):
     w = .062 * (1 - .7 * t) * (1. if k % 2 == 0 else .72)
     return np.select([d < w * .45, d < w * .78], [1., .62], .2), (d < w).astype(float)
 
+# ---- AURA DO DESPERTAR: 8 quadros de 256 pontos que se repetem sem emenda; oca no meio, para não tapar o personagem
+AC, AN = 256, 8
+def curve(a, c, b, m=9): # arco de a até b, puxado por c
+    t = np.linspace(0, 1, m)[:, None]; return (1 - t) ** 2 * a + 2 * t * (1 - t) * c + t * t * b
+
+def aura_shape(p, inset, reach): # contorno em labaredas: em cada lado elas sobem do pé ao alto, e três pontas maiores fecham em cima
+    P = lambda q, s: np.array([s * (np.interp(q, [0, .12, .4, .7, 1], [.2, .3, .37, .31, .13]) - inset), -.97 + inset * .3 + (1.27 - inset * .9) * q])
+    sides = []
+    for s in (-1, 1):
+        pts, n = [], 6; qs = sorted(((i + 2 * p + (.5 if s > 0 else 0)) / n % 1, i) for i in range(n)); half = .5 / n
+        for q, i in qs:
+            lo, hi = P(max(0, q - half), s), P(min(1, q + half), s); big = (1.25 if i % 2 else .72) * np.sin(np.pi * min(1, q * .8 + .14)) ** .7 * (1 - smooth(.8, 1, q) * .8)
+            out = np.array([s * (.13 - .12 * q), .30 + .2 * q]) * big * reach; tip = P(q, s) + out
+            pts += [*curve(lo, lo * .35 + tip * .65 + np.array([s * .055 * reach, -.07]), tip), *curve(tip, hi * .6 + tip * .4 + np.array([-s * .03, -.03]), hi)]
+        sides.append(pts)
+    L, Rr = sides; wob = 2 * np.pi * p; top = []; a, b = P(1, -1), P(1, 1)
+    tips = [(-.13, .44 + .07 * np.sin(wob + 1)), (.015 + .02 * np.sin(wob), .66 + .05 * np.cos(wob)), (.14, .38 + .08 * np.sin(wob + 3.6))]; knots = [a, a * .66 + b * .34 + [0, .05], a * .34 + b * .66 + [0, .05], b]
+    for (x, h), l, r in zip(tips, knots, knots[1:]):
+        tip = (l + r) / 2 + np.array([x * .55, h]) * reach; top += [*curve(l, l * .5 + tip * .5 + [-.035 * reach, 0], tip), *curve(tip, r * .5 + tip * .5 + [.035 * reach, 0], r)]
+    return np.array(L + top + Rr[::-1])
+
+def aura_f(k):
+    from PIL import ImageDraw
+    n = AC * K; v = 1 - (np.arange(n)[:, None] + .5) / n * 2; p = k / AN
+    def fill(pts):
+        im = Image.new("L", (n, n)); ImageDraw.Draw(im).polygon([((x / .78 + 1) * n / 2, (1 - y) * n / 2) for x, y in pts], fill=1); return np.asarray(im) > 0
+    A, M, B, H, I = (fill(aura_shape(p, i, r)) for i, r in ((0, 1.), (.014, .95), (.045, .74), (.088, .62), (.15, .5)))
+    tone = np.select([H, B, M], [.56, 1., .56], .2).astype(float); alpha = np.select([I, H, A], [.07, .4, 1.], 0.).astype(float)
+    rng = np.random.default_rng(5); u = ((np.arange(n)[None] + .5) / n * 2 - 1) * .78
+    for i in range(8): # fios de luz que sobem por dentro
+        q = (p + rng.random()) % 1; x = (rng.random() - .5) * .44; h = (v + .85 - q * 1.1) / (.14 + .16 * rng.random())
+        m = (h > 0) & (h < 1) & (np.abs(u - x) < .008 * np.sin(np.clip(h, 0, 1) * np.pi)) & I; tone[m] = 1.; alpha[m] = .85
+    return tone, alpha * smooth(-.97, -.72, v) # o pé se desfaz, sem linha reta no chão
+
+def aura_sheet():
+    out = np.zeros((AC * 2, AC * 4), np.uint8)
+    for k in range(AN):
+        t, a = aura_f(k); box = lambda m: m.reshape(AC, K, AC, K).mean((1, 3)); al = box(a); t = box(t * a) / np.maximum(al, 1e-3)
+        al[[0, -1]] = 0; al[:, [0, -1]] = 0; y, x = k // 4 * AC, k % 4 * AC
+        out[y:y + AC, x:x + AC] = ((t.clip(0, 1) * 15).round().astype(np.uint8) << 4) | (al * 15).round().astype(np.uint8)
+    return out
+
 SHEETS = {"Fumaca": fumaca, "Fogo": fogo, "Estouro": estouro, "Faisca": faisca}
 
 def cell(draw, k):
@@ -105,19 +147,19 @@ def sheet(draw):
     return out
 
 def layers(folder): # as duas camadas que o VfxFlip monta, em PNG, só para a prévia
-    for name, draw in SHEETS.items():
-        s = sheet(draw); t, a = (s >> 4) / 15., (s & 15) * 17.; gray = np.minimum(1, t / .62) * 255; white = np.full_like(a, 255)
+    for name, draw in [*SHEETS.items(), ("Aura", None)]:
+        s = sheet(draw) if draw else aura_sheet(); t, a = (s >> 4) / 15., (s & 15) * 17.; gray = np.minimum(1, t / .62) * 255; white = np.full_like(a, 255)
         for tag, tone, alpha in (("corpo", gray, a), ("miolo", white, np.clip((t - .66) / .28, 0, 1) * a)):
             Image.fromarray(np.dstack([tone, tone, tone, alpha]).astype(np.uint8), "RGBA").save(pathlib.Path(folder) / ("%s_%s.png" % (name, tag)))
 
 def main():
     out = ROOT / "src/ReplicatedStorage/Modules/VfxFolhas"; out.mkdir(exist_ok=True); shown = []
-    for name, draw in SHEETS.items():
-        page = sheet(draw); flat = page.ravel(); cut = np.flatnonzero(np.diff(flat)) + 1; runs = []
+    for name, draw in [*SHEETS.items(), ("Aura", None)]:
+        page = sheet(draw) if draw else aura_sheet(); flat = page.ravel(); cut = np.flatnonzero(np.diff(flat)) + 1; runs = []
         for a, b in zip(np.r_[0, cut], np.r_[cut, flat.size]):
             while a < b: n = min(256, b - a); runs += [flat[a], n - 1]; a += n
         raw = np.array(runs, np.uint8); data = base64.b64encode(raw.tobytes() + b"\0" * (-raw.size % 3)).decode()
-        (out / (name + ".luau")).write_text("--!strict\n-- %s (ModuleScript) — ReplicatedStorage > Modules > VfxFolhas\n-- 16 quadros de desenho animado, gerados por tools/vfx/flipbook.py. Não edite à mão: quem lê é o VfxFlip.\n\nreturn { Side = %d, Size = %d, Data = \"%s\" }\n" % (name, CELL * 4, raw.size, data), encoding="utf-8")
+        (out / (name + ".luau")).write_text("--!strict\n-- %s (ModuleScript) — ReplicatedStorage > Modules > VfxFolhas\n-- %d quadros de desenho animado, gerados por tools/vfx/flipbook.py. Não edite à mão: quem lê é o VfxFlip.\n\nreturn { Side = %d,%s Size = %d, Data = \"%s\" }\n" % (name, N if draw else AN, page.shape[1], "" if draw else " High = %d," % page.shape[0], raw.size, data), encoding="utf-8")
         shown.append(page)
     if len(sys.argv) > 1:
         ramps = {"Fumaca": ((60, 52, 60), (150, 140, 146), (236, 230, 226)), "Fogo": ((70, 10, 8), (255, 96, 20), (255, 244, 190)), "Estouro": ((30, 20, 90), (80, 150, 255), (255, 255, 255)), "Faisca": ((60, 40, 200), (120, 180, 255), (255, 255, 255))}

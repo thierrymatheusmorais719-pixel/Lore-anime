@@ -222,10 +222,10 @@ list.filter(e => e.k === 'light').sort((a, b) => b.br * b.range - a.br * a.range
 // quadros desenhados (VfxFlip): corpo na cor do golpe e miolo claro por cima
 const flipSheets = {}; for (const n of new Set(list.filter(e => e.k === 'flip').map(e => e.tex))) for (const l of ['corpo', 'miolo']) { const t = flipSheets[n + l] = await loader.loadAsync(`data/tex/${n}_${l}.png`); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; }
 for (const e of list.filter(e => e.k === 'flip')) for (const [i, l] of ['corpo', 'miolo'].entries()) {
-  const map = flipSheets[e.tex + l].clone(); map.needsUpdate = true; map.repeat.set(.25, .25); map.offset.set(e.q[0] * .25, .75 - e.q[1] * .25);
+  const map = flipSheets[e.tex + l].clone(); map.needsUpdate = true; const rv = 1 / e.rows; map.repeat.set(e.mir ? -.25 : .25, rv); map.wrapS = THREE.RepeatWrapping; map.offset.set((e.q[0] + (e.mir ? 1 : 0)) * .25, 1 - rv - e.q[1] * rv);
   const [r, g, b] = i ? e.hot : e.c, shade = e.lit ? .82 : 1;
-  const m = new THREE.Mesh(new THREE.PlaneGeometry(e.s, e.s), new THREE.MeshBasicMaterial({ map, transparent: true, opacity: e.a, depthWrite: false, fog: false, color: new THREE.Color().setRGB(r * shade, g * shade, b * shade, THREE.SRGBColorSpace) }));
-  m.position.set(...e.p).addScaledVector(cz, e.z); m.quaternion.copy(camera.quaternion).multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), -e.r * Math.PI / 180)); m.renderOrder = 4 + i * .1; sc.add(m);
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(e.s, e.h), new THREE.MeshBasicMaterial({ map, transparent: true, opacity: e.a, depthWrite: false, fog: false, color: new THREE.Color().setRGB(r * shade, g * shade, b * shade, THREE.SRGBColorSpace) }));
+  m.position.set(...e.p).addScaledVector(cz, e.z).addScaledVector(cx, e.off[0]).addScaledVector(cy, e.off[1]); m.quaternion.copy(camera.quaternion).multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), -e.r * Math.PI / 180)); m.renderOrder = 4 + i * .1 + (e.tex === "Aura" ? e.z * .01 - (e.z < 0 ? .5 : 0) : 0); sc.add(m);
 }
 for (const e of list) {
   if (e.k === 'light' || e.k === 'flip') continue;

@@ -299,8 +299,6 @@ fire("AwakenRequest", p)
 SIM.run(0.1)
 check(p:GetAttribute("Awakened") == true and p:GetAttribute("Energy") == 0, "Despertar com energia cheia: ativa e gasta a energia")
 check(#powerFx(p, "Awaken") == 1, "efeito do Despertar enviado a todos")
-local auraAtt = root(p):FindFirstChild("PowerAura")
-check(auraAtt and auraAtt:FindFirstChild("AwakenWave") ~= nil, "aura reforçada (onda de energia) no personagem")
 SIM.run(GameConfig.Combat.ComboWindow + 0.3)
 SIM.clearMessages(p)
 SIM.teleport(p, boss.HumanoidRootPart.Position + Vector3.new(6, 0, 0))
@@ -315,7 +313,7 @@ fire("TrainRequest", p)
 local pm2, rm2 = DM.multipliers(p)
 check(near(d.Ki - kiA, pm2 * rm2 * GameConfig.Awakening.KiMultiplier), "treino x2 desperto", d.Ki - kiA)
 SIM.run(GameConfig.Awakening.Duration)
-check(p:GetAttribute("Awakened") == false and not root(p).PowerAura:FindFirstChild("AwakenWave"), "Despertar acaba no tempo e a aura volta ao normal")
+check(p:GetAttribute("Awakened") == false, "Despertar acaba no tempo")
 
 section("Boss enfurecido abaixo de 50%")
 local kiSaved = d.Ki
@@ -370,8 +368,11 @@ local best = GameConfig.getPower(d.EquippedPower)
 for id in pairs(d.OwnedPowers) do
 	check(GameConfig.getPower(id).KiMultiplier <= best.KiMultiplier, "equipado é o mais forte que tem: " .. id)
 end
-local aura = p.Character.HumanoidRootPart:FindFirstChild("PowerAura")
-check(aura and aura:FindFirstChildOfClass("ParticleEmitter") and p.Character:FindFirstChild("PowerAuraHighlight"), "aura (ParticleEmitter + Highlight) no personagem")
+local glow = 0
+for _, x in ipairs(p.Character:GetDescendants()) do
+	glow += if x:IsA("ParticleEmitter") or x:IsA("Highlight") or x:IsA("PointLight") then 1 else 0
+end
+check(glow == 0, "poder equipado não põe aura, fogo nem luz no personagem", glow)
 
 section("Rebirth")
 d.Ki = 0

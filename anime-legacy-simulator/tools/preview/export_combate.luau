@@ -20,7 +20,7 @@ me.Parent = workspace
 me:PivotTo(CFrame.new(0, 3, 0))
 p.Character = me
 local fxFolder = Instance.new("Folder")
-local REAL = PART == "sinal" or PART == "onda" or PART == "guerra" or PART == "elem" or PART == "quadro" or PART == "regente" or PART == "luta" -- roda o ClientController de verdade
+local REAL = PART == "aura" or PART == "sinal" or PART == "onda" or PART == "guerra" or PART == "elem" or PART == "quadro" or PART == "regente" or PART == "luta" -- roda o ClientController de verdade
 fxFolder.Name = if REAL then "Antiga" else "LocalFx" -- no sinal, quem cria a pasta é o ClientController
 fxFolder.Parent = workspace
 require(RS.Modules.Vfx).start(fxFolder)
@@ -263,6 +263,43 @@ if REAL then -- expansão de domínio com o ClientController real: sinal de mão
 	end
 	SIM.frames(700)
 	fxFolder = workspace:FindFirstChild("LocalFx")
+	if PART == "aura" then -- antes e durante o Despertar, em três poderes, parado e correndo
+		for _, s in ipairs(GAME.client) do
+			if s.Name == "AuraClient" then
+				SIM.runScript(s)
+			end
+		end
+		fxFolder = workspace.Auras
+		for i, id in ipairs({ "InfinitoCeleste", "ImperadorChamas", "RegenteCrepusculo" }) do
+			local power = GameConfig.getPower(id) or GameConfig.Powers[i * 2]
+			p:SetAttribute("EquippedPower", power.Id)
+			local eye, look = V(4.5, 4.6, -13), V(0, 3.9, 0)
+			camera.CFrame = CFrame.lookAt(eye, look)
+			SIM.frames(40)
+			if i == 1 then
+				export("aura_0", eye, look, 50)
+			end
+			p:SetAttribute("Awakened", true)
+			SIM.frames(40)
+			camera.CFrame = CFrame.lookAt(eye, look)
+			SIM.frames(1)
+			export("aura_" .. i, eye, look, 50)
+			if i == 1 then
+				eye = V(-13, 5, 1)
+				camera.CFrame = CFrame.lookAt(eye, look)
+				me.HumanoidRootPart.AssemblyLinearVelocity = V(0, 0, -34)
+				for _ = 1, 40 do
+					me.HumanoidRootPart.AssemblyLinearVelocity = V(0, 0, -34)
+					camera.CFrame = CFrame.lookAt(eye, look)
+					SIM.frames(1)
+				end
+				export("aura_4", eye, look, 50)
+				me.HumanoidRootPart.AssemblyLinearVelocity = V(0, 0, 0)
+			end
+			p:SetAttribute("Awakened", false)
+			SIM.frames(60)
+		end
+	end
 	if PART == "onda" then -- a onda de choque de todos os golpes, em três tamanhos e dois momentos
 		local kit = require(RS.Modules.Vfx).kit
 		for i, wave in ipairs({ { 10, 0.8, 0.45 }, { 26, 1.2, 0.5 }, { 48, 2, 0.7 } }) do
