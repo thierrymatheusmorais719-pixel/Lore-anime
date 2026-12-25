@@ -124,7 +124,7 @@ local Vfx: { [string]: K.Draw } = {
 			local tall = radius * 0.62
 			K.swarm({ n = 1, mesh = "Lamina", size = V(1.5, 1.6, 1) * tall, color = PALE, life = 3, matte = true, fade = 0.86, scale = function() return 1 end, at = function(_, t) return CF(ground) * ANG(rad(5), 0.6, 0) * CF(0, tall * 0.62 - math.max(0, t - 0.88) * tall, 0) * DOWN end })
 			kit.flash(ground + V(0, 4, 0), s.hot, 5)
-			Formas.starburst(ground + V(0, 5, 0), radius * 0.8, PALE, 0.3)
+			Formas.starburst(ground + V(0, 5, 0), radius * 0.42, PALE, 0.22)
 			for i = 1, K.many(26) do -- campo de espadas, do centro para a borda
 				local r = radius * math.sqrt(i / 26)
 				task.delay(r / radius * 0.3, function()
@@ -204,7 +204,7 @@ local Vfx: { [string]: K.Draw } = {
 			kit.debris(ground, width * 0.3, 4, 32, 0.8)
 		end,
 		finish = function(s, goal, ground, width)
-			Formas.starburst(goal + V(0, 3, 0), width, PALE, 0.3)
+			Formas.starburst(goal + V(0, 3, 0), width * 0.5, PALE, 0.22)
 			scatter(goal + V(0, 3, 0), width * 1.4, 18)
 			for i = 1, 12 do planted(ground + K.polar(i / 12 * TAU, width * rand(0.5, 1.1)), rand(2.4, 4), 2.2, ANG(rand(-0.4, 0.4), i, rand(-0.4, 0.4)), metal(i), 18) end
 			kit.groundRing(ground, s.hot, width * 1.7, 0.5, 1.4)
@@ -259,7 +259,7 @@ local Luta: any = {
 		end,
 		final = function(center, ground, _dir, radius, color)
 			for i = 0, 6 do planted(ground + (if i == 0 then Vector3.zero else K.polar(i / 6 * TAU, radius * 0.5)), if i == 0 then 5 else 2.8, 1.4, if i == 0 then ANG(0, 0.5, 0) else ANG(0, -i / 6 * TAU, 0) * ANG(rad(16), 0, 0), if i == 0 then PALE else metal(i), 14) end
-			Formas.starburst(center, radius * 0.6, PALE, 0.22)
+			Formas.starburst(center, radius * 0.36, PALE, 0.18)
 			kit.cracks(ground, radius * 0.7, color, 7, 1.6)
 			kit.sparks(center, PALE, 18, 46)
 		end,

@@ -244,7 +244,7 @@ local FORMS: { [string]: string } = {
 function PowerConfig.describe(a: Ability): (string, string)
 	local facts = {}
 	if a.Damage > 0 then
-		table.insert(facts, if a.Hits > 1 and a.Shape ~= "Shield" then string.format("Dano %gx por acerto, %d acertos", a.Damage, a.Hits) else string.format("Dano %gx", a.Damage))
+		table.insert(facts, if a.Hits > 1 and a.Shape ~= "Shield" then string.format("%d x dano %g", a.Hits, a.Damage) else string.format("Dano %g", a.Damage))
 	end
 	table.insert(facts, string.format("Recarga %g s", a.Cooldown))
 	if a.Range > 0 or a.Shape == "Burst" then

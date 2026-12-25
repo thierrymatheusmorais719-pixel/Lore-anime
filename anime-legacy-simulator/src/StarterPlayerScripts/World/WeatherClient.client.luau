@@ -12,6 +12,8 @@ local SoundService = game:GetService("SoundService")
 local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
 local Modules = ReplicatedStorage:WaitForChild("Modules")
+local Ajustes = require(Modules:WaitForChild("Ajustes"))
+local Audio = require(Modules:WaitForChild("Audio"))
 local WeatherConfig = require(Modules:WaitForChild("WeatherConfig"))
 local SeaConfig = require(Modules:WaitForChild("SeaConfig"))
 local SeaWaves = require(Modules:WaitForChild("SeaWaves"))
@@ -142,6 +144,7 @@ local function sound(name: string, id: string, looped: boolean): Sound
 	s.SoundId = id
 	s.Looped = looped
 	s.Volume = 0
+	s.SoundGroup = Audio.Buses.Efeitos
 	s.Parent = SoundService
 	return s
 end
@@ -328,7 +331,7 @@ local function strike(slot: number, camera: Vector3)
 		end
 	end
 	local distance = (ground - camera).Magnitude
-	local glare = (if sheet then 0.07 else 0.2 * math.clamp(1.25 - distance / 1400, 0.4, 1)) * (if GuiService.ReducedMotionEnabled then 0.4 else 1)
+	local glare = (if sheet then 0.07 else 0.2 * math.clamp(1.25 - distance / 1400, 0.4, 1)) * math.min(Ajustes.flash(), if GuiService.ReducedMotionEnabled then 0.4 else 1)
 	-- o raio desce da nuvem, estoura no chão e repica no mesmo canal; os galhos só brilham na primeira descarga
 	local LEADER, PULSES = 0.09, { { 0, 1 }, { 0.13, 0.62 }, { 0.27, 0.8 } }
 	local started, struck, pulse = os.clock(), false, 0

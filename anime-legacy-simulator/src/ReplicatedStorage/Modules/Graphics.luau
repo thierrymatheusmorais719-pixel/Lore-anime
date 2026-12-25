@@ -30,6 +30,9 @@ local drops = 0
 
 local function apply(id: string)
 	local level = LEVELS[id]
+	local some = Players.LocalPlayer:GetAttribute("Particles") -- janela Ajustes > Partículas
+	level = table.clone(level)
+	level.Effects *= if some == "Poucas" then 0.35 elseif some == "Metade" then 0.65 else 1
 	Graphics.Current = level
 	Lighting.GlobalShadows = level.Shadows
 	for name, on in pairs({ AnimeBloom = level.Bloom, AnimeSunRays = level.Rays, AnimeDepth = level.Depth }) do
@@ -51,6 +54,7 @@ function Graphics.start()
 		apply(if want == "Auto" then LADDER[step] else want)
 	end
 	player:GetAttributeChangedSignal("Graphics"):Connect(refresh)
+	player:GetAttributeChangedSignal("Particles"):Connect(refresh)
 	refresh()
 	local frames, since, good = 0, os.clock(), 0
 	RunService.RenderStepped:Connect(function()

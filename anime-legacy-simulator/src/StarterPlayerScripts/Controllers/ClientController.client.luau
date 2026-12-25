@@ -35,7 +35,7 @@ local HeroMoves = require(Modules:WaitForChild("HeroMoves"))
 local PosePoderes = require(Modules:WaitForChild("PosePoderes"))
 local HeroPose = require(Modules:WaitForChild("HeroPose"))
 -- o que dá peso ao golpe (numa tabela só: um script do Roblox aceita no máximo 200 variáveis locais)
-local Peso = { Carga = require(Modules:WaitForChild("CargaClient")), Tamanho = require(Modules:WaitForChild("CargaConfig")), Quadros = require(Modules:WaitForChild("ImpactFrames")), Pausa = require(Modules:WaitForChild("HitStop")), Rastro = require(Modules:WaitForChild("RastroMaos")), Solo = require(Modules:WaitForChild("ImpactoSolo")), Espada = require(Modules:WaitForChild("Espada")), Cine = require(Modules:WaitForChild("CameraCine")), Lutas = require(Modules:WaitForChild("Lutas")) }
+local Peso = { Carga = require(Modules:WaitForChild("CargaClient")), Tamanho = require(Modules:WaitForChild("CargaConfig")), Quadros = require(Modules:WaitForChild("ImpactFrames")), Pausa = require(Modules:WaitForChild("HitStop")), Rastro = require(Modules:WaitForChild("RastroMaos")), Solo = require(Modules:WaitForChild("ImpactoSolo")), Espada = require(Modules:WaitForChild("Espada")), Cine = require(Modules:WaitForChild("CameraCine")), Lutas = require(Modules:WaitForChild("Lutas")), Ajustes = require(Modules:WaitForChild("Ajustes")) }
 local HandSign = require(Modules:WaitForChild("HandSign"))
 local VoidTravel = require(Modules:WaitForChild("VoidTravel"))
 local StatusBars = require(Modules:WaitForChild("StatusBars"))
@@ -266,7 +266,7 @@ local autoTrainButton = ensureButton("AutoTrainButton", "Auto-Treino", C.gray, 6
 local autoFarmButton = ensureButton("AutoFarmButton", "Auto-Farm", C.gray, 7, "autoFarm")
 local pvpButton = ensureButton("PvpButton", "PvP: Não", C.gray, 8, "pvp")
 local statsButton = ensureButton("StatsButton", "Atributos", C.card, 9, "treino")
-local graphicsButton = ensureButton("GraphicsButton", "Gráficos", C.card, 10, "graficos")
+local graphicsButton = ensureButton("GraphicsButton", "Ajustes", C.card, 10, "graficos")
 local adminButton = ensureButton("AdminButton", "ADM", C.red, 12, "adm") -- só aparece para administradores
 adminButton.Visible = false
 
@@ -550,7 +550,7 @@ end
 local impactBus: any = nil -- ImpactFx, criado mais abaixo
 local shakeUntil, shakePower = 0, 0
 local cameraLift, liftNow = 0, 0 -- a câmera sobe junto com quem está dentro do Colosso
-local function shakeScale(): number -- janela Gráficos > Tremor
+local function shakeScale(): number -- janela Ajustes > Tremor
 	local v = player:GetAttribute("Shake")
 	return if v == "Zero" then 0 elseif v == "Metade" then 0.5 else 1
 end
@@ -663,7 +663,7 @@ Peso.Lutas.start()
 
 local function screenFlash(color: Color3, strength: number)
 	flash.BackgroundColor3 = color
-	flash.BackgroundTransparency = 1 - strength
+	flash.BackgroundTransparency = 1 - strength * Peso.Ajustes.flash() -- janela Ajustes > Clarões
 	tween(flash, 0.45, { BackgroundTransparency = 1 })
 end
 
@@ -2000,7 +2000,7 @@ do
 		Habilidades = { side.buttons.ArvoreButton }, Personagem = { side.buttons.PersonagemButton }, Jornada = { side.buttons.JornadaButton },
 		Ilhas = { islandsButton, loja.links.Ilhas }, Mapa = { mapButton }, Barcos = { boatButton, loja.links.Barcos },
 		Montarias = { ensureButton("MountButton", "Montarias", C.card, 5, "montaria"), loja.links.Montarias },
-		["Início"] = { ensureButton("StartButton", "Início", C.card, 11, "inicio") }, Atributos = { statsButton }, ["Gráficos"] = { graphicsButton }, ADM = { adminButton },
+		["Início"] = { ensureButton("StartButton", "Início", C.card, 11, "inicio") }, Atributos = { statsButton }, Ajustes = { graphicsButton }, ADM = { adminButton },
 	}
 	for name, list in pairs(opens) do
 		for _, b in ipairs(list) do
@@ -2041,24 +2041,26 @@ local function fitScreen()
 		return -- ainda não abriu
 	end
 	local small = math.min(view.X, view.Y) <= 500
+	local want = Peso.Ajustes.hud() -- janela Ajustes > Tamanho da interface
 	if touch then
-		local k = math.clamp(math.min(view.Y / 900, view.X / 1450), 0.58, 1)
+		local k = math.clamp(math.min(view.Y / 900, view.X / 1450), 0.58, 1) * math.min(want, 1.08) -- no celular não cabe muito mais
 		cornersScale.Scale = k
 		corners.Position = UDim2.fromOffset(10, Ui.under())
-		combatScale.Scale = if small then 0.8 else 1
+		combatScale.Scale = (if small then 0.8 else 1) * math.min(want, 1)
 		combat.Position = UDim2.new(1, if small then -92 else -168, 1, 0)
-		hotbarScale.Scale = if small then 0.8 else 1
+		hotbarScale.Scale = (if small then 0.8 else 1) * math.min(want, 1)
 		if drawerButton then
 			drawerButton.Position = UDim2.fromOffset(10 + StatusBars.Width * k + 8, Ui.under() + 2)
 		end
 		bossBar.Size = UDim2.fromOffset(math.min(600, view.X * 0.42), 22)
 	else
-		local k = math.clamp(math.min(view.Y / 860, view.X / 1420), 0.55, 1.2)
+		local k = math.clamp(math.min(view.Y / 860, view.X / 1420), 0.55, 1.2) * want
 		cornersScale.Scale, hotbarScale.Scale = k, k
 		bossBar.Size = UDim2.fromOffset(math.min(600, view.X * 0.5), 22)
 	end
 end
 camera:GetPropertyChangedSignal("ViewportSize"):Connect(fitScreen)
+player:GetAttributeChangedSignal("HudSize"):Connect(fitScreen)
 fitScreen()
 
 -- Gacha: roleta passando pelos nomes e parando no resultado do servidor

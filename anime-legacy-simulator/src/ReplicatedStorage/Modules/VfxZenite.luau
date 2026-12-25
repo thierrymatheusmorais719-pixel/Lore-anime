@@ -17,7 +17,7 @@ local graphics = require(modules.Graphics)
 local me = game:GetService("Players").LocalPlayer
 local run = game:GetService("RunService")
 local debris = game:GetService("Debris")
-local gui = game:GetService("GuiService")
+local ajustes = require(modules.Ajustes)
 local V, C, A, R = Vector3.new, CFrame.new, CFrame.Angles, Color3.fromRGB
 local Y = Vector3.yAxis
 local gold, hot, fire, red, ash = R(255, 184, 56), R(255, 247, 209), R(255, 86, 13), R(179, 27, 12), R(44, 37, 44)
@@ -56,7 +56,7 @@ local VfxZenite = {}
 local FALL, FINISH = 4.6, 8 -- segundos: batida no chão (o servidor usa o mesmo número, GameConfig Fall) e fim da cena
 local function direct(user, origin, ground, dir, start, predict, chain)
 	local cam = workspace.CurrentCamera
-	if not cam or gui.ReducedMotionEnabled or me:GetAttribute("MenuLocal") or me:GetAttribute("Shake") == "Zero" or (cine.Active and not chain) then
+	if not cam or ajustes.calm() or me:GetAttribute("MenuLocal") or me:GetAttribute("Shake") == "Zero" or (cine.Active and not chain) then
 		return nil
 	end
 	local side = dir:Cross(Y)
@@ -418,7 +418,7 @@ function VfxZenite.play(who, origin, delta, start, chain, radius)
 	for _, v in { grade, bloom, blur } do
 		debris:AddItem(v, 8.25)
 	end
-	local reduced = gui.ReducedMotionEnabled or me:GetAttribute("Shake") == "Zero"
+	local reduced = ajustes.calm() or me:GetAttribute("Shake") == "Zero"
 	local strength = if mine then 1 else math.clamp(1 - distance / 165, 0, 0.45)
 	local shake = if reduced then 0 elseif me:GetAttribute("Shake") == "Metade" then 0.5 else 1
 	local wind, roar

@@ -3,13 +3,13 @@
 -- Um lugar só para o campo de visão: corrida, esquiva, carga e soco de câmera se somam, e no fim volta sempre ao valor original.
 -- Enquanto a câmera de cinema (CameraCine) ou a viagem do vazio (VoidTravel) manda, este módulo espera. Roda só no CLIENTE.
 
-local GuiService = game:GetService("GuiService")
 local RunService = game:GetService("RunService")
 local CameraCine = require(script.Parent:WaitForChild("CameraCine"))
 local VoidTravel = require(script.Parent:WaitForChild("VoidTravel"))
 
 local Olhar = require(script.Parent:WaitForChild("Olhar"))
 
+local Ajustes = require(script.Parent:WaitForChild("Ajustes"))
 local CameraFov = {}
 type Layer = { goal: number, now: number, speed: number }
 local layers: { [string]: Layer } = {}
@@ -24,7 +24,7 @@ end
 
 -- efeito que fica ligado (corrida, carga). offset = 0 desliga; speed = rapidez da transição
 function CameraFov.set(name: string, offset: number, speed: number?)
-	if GuiService.ReducedMotionEnabled then
+	if Ajustes.calm() then
 		offset = 0
 	end
 	local layer = layers[name]
@@ -42,7 +42,7 @@ end
 
 -- soco de câmera: abre de uma vez e volta em `time` segundos
 function CameraFov.punch(amount: number, time: number)
-	if GuiService.ReducedMotionEnabled then
+	if Ajustes.calm() then
 		return
 	end
 	base = CameraFov.rest()

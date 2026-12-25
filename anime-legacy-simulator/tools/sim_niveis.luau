@@ -77,6 +77,7 @@ check(q:GetAttribute("Level") == 4 and q:GetAttribute("StatForca") == 4 and q:Ge
 check(q.Character:FindFirstChildOfClass("Humanoid").MaxHealth == 115, "e nasce com a vida certa", q.Character:FindFirstChildOfClass("Humanoid").MaxHealth)
 
 local pg = SIM.setupClient(q)
+game:GetService("UserInputService").KeyboardEnabled = true
 for _, s in ipairs(GAME.client) do
 	if s.Name == "ClientController" or s.Name == "LevelClient" then
 		SIM.runScript(s)
@@ -94,11 +95,47 @@ hud.StatsWindow.Espirito.Plus10.Activated:Fire()
 SIM.frames(5)
 check(q:GetAttribute("StatEspirito") == 3 and hud.StatsWindow.Espirito.Value.Text == "3", "+10 usa os pontos que houver", q:GetAttribute("StatEspirito"))
 local Graphics = require(RS.Modules.Graphics)
+-- cada ajuste muda alguma coisa de verdade
+do
+	local Ajustes, Audio, Fov, Cine = require(RS.Modules.Ajustes), require(RS.Modules.Audio), require(RS.Modules.CameraFov), require(RS.Modules.CameraCine)
+	local win = hud.GraphicsWindow
+	local function pick(key, id)
+		win[key][id].Activated:Fire()
+		SIM.run(0.4)
+	end
+	local full = Graphics.Current.Effects
+	pick("Particles", "Poucas")
+	check(Graphics.Current.Effects < full * 0.5, "Partículas: Poucas diminui a quantidade", Graphics.Current.Effects)
+	pick("Particles", "Total")
+	pick("Effects", "Mudo")
+	check(Audio.Buses.Efeitos.Volume == 0 and Audio.Buses.Graves.Volume == 0, "Efeitos sonoros: Mudo cala os golpes")
+	pick("Effects", "Alto")
+	check(Audio.Buses.Efeitos.Volume == 1, "e Alto volta")
+	pick("Flash", "Zero")
+	check(Ajustes.flash() == 0 and not require(RS.Modules.ImpactFrames).allowed(), "Clarões: Zero tira os quadros de impacto")
+	pick("Flash", "Total")
+	pick("Scenes", "Simples")
+	Cine.play({ { At = 0, Eye = Vector3.new(0, 9, 9), Look = Vector3.zero, Cut = true } }, 1)
+	check(Ajustes.calm() and not Cine.Active, "Câmera dos golpes: Simples não toma a câmera")
+	pick("Scenes", "Completa")
+	pick("HudSize", "Grande")
+	check(Ajustes.hud() > 1, "Tamanho da interface: Grande aumenta")
+	pick("HudSize", "Normal")
+	pick("Mouse", "Alta")
+	check(game:GetService("UserInputService").MouseDeltaSensitivity > 1, "Sensibilidade do mouse: Alta")
+	pick("Mouse", "Normal")
+	local names = 0
+	for _, row in ipairs(Ajustes.Rows) do names += if win:FindFirstChild(row.Key) then 1 else 0 end
+	check(names == 9, "a janela tem as nove linhas", names)
+	local before = q:GetAttribute("Flash")
+	RS.Remotes.SetOption.OnServerEvent:Fire(q, "Flash", "Invento")
+	check(q:GetAttribute("Flash") == before, "o servidor recusa opção que não existe")
+end
 check(Graphics.Current.Lights == false and game:GetService("Lighting").GlobalShadows == false, "gráficos Baixo desligam as sombras")
-hud.GraphicsWindow.Alto.Activated:Fire()
+hud.GraphicsWindow.Graphics.Alto.Activated:Fire()
 SIM.frames(5)
 check(Graphics.Current.Range == 1 and game:GetService("Lighting").GlobalShadows == true, "gráficos Alto ligam tudo")
-hud.GraphicsWindow.Auto.Activated:Fire()
+hud.GraphicsWindow.Graphics.Auto.Activated:Fire()
 SIM.frames(400, 1 / 20)
 check(Graphics.Current.Range < 1, "no Automático, jogo lento desce a qualidade", Graphics.Current.Range)
 -- números reaproveitados

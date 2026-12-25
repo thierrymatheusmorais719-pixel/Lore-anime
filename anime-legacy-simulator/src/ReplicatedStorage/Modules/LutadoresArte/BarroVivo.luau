@@ -46,7 +46,7 @@ local function chunks(p: Vector3, size: number, n: number, up: number)
 end
 -- impacto: estrela de choque, anel e lascas
 local function smack(p: Vector3, ground: Vector3, size: number, c: Color3)
-	Formas.starburst(p, size * 0.7, CREAM, 0.2)
+	Formas.starburst(p, size * 0.34, CREAM, 0.16)
 	kit.ring(CF(p) * ANG(rad(90), 0, 0), c, size * 0.2, size * 0.8, 0.25, size * 0.12)
 	chunks(p, size * 0.8, 6, 3)
 	if p.Y - ground.Y < size then
@@ -255,7 +255,7 @@ local Luta: any = {
 				stretch(function() return home end, 0.3, if step >= 3 then 2 else 1.6, punchOut(0.3, if step >= 3 then 6 else 5), 0.1)
 			end
 			local goal = here + dir * 6 + V(0, if step == 5 then 6 elseif step == 3 then -1 else 0.8, 0)
-			Formas.starburst(goal, if step >= 3 then 4 else 3, CREAM, 0.18)
+			Formas.starburst(goal, if step >= 3 then 3 else 2.4, CREAM, 0.16)
 			kit.ring(K.aim(goal, dir) * ANG(rad(90), 0, 0), color, 0.6, 2.8, 0.22, 0.4)
 		end,
 		flurry = function(here, dir, n, _color)

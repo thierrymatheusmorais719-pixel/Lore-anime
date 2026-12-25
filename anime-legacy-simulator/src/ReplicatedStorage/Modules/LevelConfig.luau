@@ -69,11 +69,17 @@ function LevelConfig.nodeText(stat: Stat, node: Node): string
 	return words(stat, node.Bonus)
 end
 
--- escolhas da janela Gráficos, guardadas com os dados. A primeira de cada lista é o padrão
+-- escolhas da janela Ajustes, guardadas com os dados. A primeira de cada lista é o padrão
 LevelConfig.Options = {
 	Graphics = { "Auto", "Baixo", "Medio", "Alto", "Ultra" },
 	Music = { "Baixa", "Alta", "Muda" },
 	Shake = { "Total", "Metade", "Zero" }, -- tremor da câmera e clarão de impacto
+	Particles = { "Total", "Metade", "Poucas" }, -- quantidade de partículas, além da qualidade
+	Effects = { "Alto", "Medio", "Baixo", "Mudo" }, -- volume dos golpes, da chuva e do mar
+	Flash = { "Total", "Fracos", "Zero" }, -- clarões que cobrem a tela
+	Scenes = { "Completa", "Simples" }, -- Simples = sem cenas de câmera nem zoom nos golpes
+	HudSize = { "Normal", "Pequena", "Grande" },
+	Mouse = { "Normal", "Baixa", "Alta" },
 } :: { [string]: { string } }
 
 return LevelConfig

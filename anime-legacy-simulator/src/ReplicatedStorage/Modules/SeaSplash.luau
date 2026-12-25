@@ -3,6 +3,7 @@
 -- Água espirrada: quedas, saltos, golpes do Kraken e o sopro da baleia. Reaproveita sempre as mesmas peças (cliente).
 
 local TweenService = game:GetService("TweenService")
+local Audio = require(script.Parent:WaitForChild("Audio"))
 local WeatherConfig = require(script.Parent:WaitForChild("WeatherConfig"))
 
 local SeaSplash = {}
@@ -140,6 +141,7 @@ local function giant(): Giant
 		s.SoundId = id
 		s.PlaybackSpeed = if i == 1 then 0.8 else 0.55
 		s.RollOffMinDistance, s.RollOffMaxDistance = 70, 700
+		s.SoundGroup = Audio.Buses.Efeitos
 		s.Parent = g.base
 		table.insert(g.sounds, s)
 	end

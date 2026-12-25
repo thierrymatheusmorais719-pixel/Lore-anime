@@ -34,7 +34,7 @@ d.Rebirths = 2
 for _, id in ipairs({ "ChamaAzul", "RelampagoRoxo", "VazioCeleste" }) do
 	DM.givePower(lp, id)
 end
-DM.equipPower(lp, "VazioCeleste")
+DM.equipPower(lp, "LanternaFesta")
 DM.unlockIsland(lp, "Floresta")
 lp.CharacterAdded:Fire(lp.Character)
 SIM.run(0.5)
@@ -124,7 +124,7 @@ end
 lp.Character:FindFirstChildOfClass("Humanoid").Health *= 0.62
 frames(90)
 shot("04_luta")
-for _, w in ipairs({ { "Menu", "05_menu" }, { "Ilhas", "06_ilhas" }, { "Loja", "07_loja" }, { "Festa", "08_festa" }, { "Clã", "09_cla" }, { "Habilidades", "10_arvore" }, { "Personagem", "11_personagem" }, { "Poderes", "21_poderes" }, { "Jornada", "19_jornada" }, { "Atributos", "12_atributos" }, { "Gráficos", "13_graficos" }, { "Mapa", "14_mapa" }, { "Barcos", "15_barcos" }, { "Montarias", "16_montarias" }, { "ADM", "17_adm" } }) do
+for _, w in ipairs({ { "Menu", "05_menu" }, { "Ilhas", "06_ilhas" }, { "Loja", "07_loja" }, { "Festa", "08_festa" }, { "Clã", "09_cla" }, { "Habilidades", "10_arvore" }, { "Personagem", "11_personagem" }, { "Poderes", "21_poderes" }, { "Jornada", "19_jornada" }, { "Atributos", "12_atributos" }, { "Ajustes", "13_graficos" }, { "Mapa", "14_mapa" }, { "Barcos", "15_barcos" }, { "Montarias", "16_montarias" }, { "ADM", "17_adm" } }) do
 	if HudWindows.has(w[1]) then
 		window(w[1], w[2])
 	else

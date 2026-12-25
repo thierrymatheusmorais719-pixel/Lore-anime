@@ -5,10 +5,10 @@
 -- Roda só no CLIENTE. Cada sequência é uma única troca escuro > claro > escuro e há um descanso entre elas, por causa de quem é
 -- sensível a luz piscando. Quem desliga o tremor da tela (janela Gráficos) ou pede menos movimento no aparelho não vê nada disso.
 
-local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 
+local Ajustes = require(script.Parent:WaitForChild("Ajustes"))
 local ImpactFrames = {}
 export type Panel = { Back: Color3, Ink: Color3, Time: number }
 
@@ -116,7 +116,7 @@ end
 
 function ImpactFrames.allowed(): boolean
 	local me = Players.LocalPlayer
-	return not GuiService.ReducedMotionEnabled and me:GetAttribute("Shake") ~= "Zero" and os.clock() - last >= ImpactFrames.Rest
+	return not Ajustes.calm() and Ajustes.flash() >= 1 and me:GetAttribute("Shake") ~= "Zero" and os.clock() - last >= ImpactFrames.Rest
 end
 
 -- espera os quadros passarem; use task.spawn se não quiser esperar. Devolve falso se não mostrou

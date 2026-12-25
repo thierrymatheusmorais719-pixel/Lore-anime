@@ -4,10 +4,10 @@
 -- Ela escreve por cima da câmera normal a cada quadro (não muda o CameraType), então, se algo der errado, a câmera volta sozinha.
 -- Uso: CameraCine.play({ { At = 0, Eye = cf, Look = ponto, Fov = 60, Cut = true }, ... }, tempoTotal)
 
-local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 
+local Ajustes = require(script.Parent:WaitForChild("Ajustes"))
 local CameraCine = {}
 
 export type Shot = {
@@ -61,7 +61,7 @@ function CameraCine.play(shots: { Shot }, time: number)
 	local camera = workspace.CurrentCamera
 	local character = Players.LocalPlayer.Character
 	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
-	if not camera or not character or not humanoid or GuiService.ReducedMotionEnabled then
+	if not camera or not character or not humanoid or Ajustes.calm() then
 		return -- quem pediu menos movimento no Roblox fica com a câmera normal
 	end
 	local chained = CameraCine.Active -- uma cena emenda na outra: corte seco, sem passar pela câmera normal

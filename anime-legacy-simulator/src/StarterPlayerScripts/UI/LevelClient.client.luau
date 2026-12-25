@@ -1,13 +1,15 @@
 --!strict
 -- LevelClient (LocalScript) — StarterPlayer > StarterPlayerScripts > UI > LevelClient
--- Nível e barra de XP no canto do jogador, janela Atributos, janela Gráficos e o brilho de subir de nível.
+-- Nível e barra de XP no canto do jogador, janela Atributos, janela Ajustes e o brilho de subir de nível.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
+local UserInputService = game:GetService("UserInputService")
 local Modules = ReplicatedStorage:WaitForChild("Modules")
 local LevelConfig = require(Modules:WaitForChild("LevelConfig"))
 local Graphics = require(Modules:WaitForChild("Graphics"))
+local Ajustes = require(Modules:WaitForChild("Ajustes"))
 local Audio = require(Modules:WaitForChild("Audio"))
 local HudWindows = require(Modules:WaitForChild("HudWindows"))
 local StatusBars = require(Modules:WaitForChild("StatusBars"))
@@ -20,6 +22,7 @@ local PowerEffect = Remotes:WaitForChild("PowerEffect") :: RemoteEvent
 
 local player = Players.LocalPlayer
 Graphics.start()
+Ajustes.start()
 local gui = player:WaitForChild("PlayerGui"):WaitForChild("MainHUD") :: ScreenGui
 local corner = gui:WaitForChild("CantoDoJogador"):WaitForChild("StatusBars") :: Frame
 
@@ -122,35 +125,37 @@ for i, stat in ipairs(LevelConfig.Stats) do
 	rows[stat.Id] = { value = value, bonus = bonus, plus = plus }
 end
 
-local quality = window("GraphicsWindow", "Gráficos", 380, 464, Ui.C.blue)
-local choices: { [string]: TextButton } = {}
-local TIPS = { Auto = "ajusta sozinho pelo desempenho", Baixo = "mais leve, sem sombras", Medio = "equilibrado", Alto = "tudo ligado", Ultra = "mais longe e mais partículas; para PC forte" }
-for i, option in ipairs(Graphics.Options) do
-	local b = button(quality, option.Id, option.Name, Ui.C.gray, UDim2.fromOffset(24, 24 + (i - 1) * 60), UDim2.fromOffset(140, 46), 20)
-	text(quality, option.Id .. "Tip", TIPS[option.Id], UDim2.fromOffset(176, 24 + (i - 1) * 60), UDim2.fromOffset(186, 46), 14, Enum.TextXAlignment.Left)
-	b.Activated:Connect(function()
-		SetOption:FireServer("Graphics", option.Id)
-	end)
-	choices[option.Id] = b
+-- AJUSTES: uma linha por escolha, com as opções lado a lado
+local lines: { Ajustes.Row } = {}
+for _, row in ipairs(Ajustes.Rows) do
+	if not row.Mouse or UserInputService.KeyboardEnabled then -- sensibilidade do mouse só para quem tem mouse
+		table.insert(lines, row)
+	end
 end
-
--- música e tremor: cada toque passa para a próxima opção
-local cycles: { [string]: { button: TextButton, label: string } } = {}
-for i, item in ipairs({ { "Music", "Música" }, { "Shake", "Tremor" } }) do
-	local key, name = item[1], item[2]
-	local b = button(quality, key, name, Ui.C.orange, UDim2.fromOffset(24, 270 + (i - 1) * 60), UDim2.fromOffset(332, 46), 19)
-	b.Activated:Connect(function()
-		local list = LevelConfig.Options[key]
-		local at = table.find(list, (player:GetAttribute(key) or list[1]) :: string) or 1
-		SetOption:FireServer(key, list[at % #list + 1])
-	end)
-	cycles[key] = { button = b, label = name }
+local settings = window("GraphicsWindow", "Ajustes", 640, 28 + #lines * 46, Ui.C.blue)
+local choices: { [string]: { [string]: TextButton } } = {}
+for i, row in ipairs(lines) do
+	local line = Instance.new("Frame")
+	line.Name = row.Key
+	line.BackgroundColor3, line.BackgroundTransparency, line.BorderSizePixel = Ui.C.card, 0.35, 0
+	line.Position, line.Size = UDim2.fromOffset(16, 14 + (i - 1) * 46), UDim2.new(1, -32, 0, 41)
+	Ui.corner(line, 8)
+	line.Parent = settings
+	text(line, "Title", row.Name, UDim2.fromOffset(12, 0), UDim2.fromOffset(170, 41), 17, Enum.TextXAlignment.Left)
+	local list = LevelConfig.Options[row.Key]
+	local wide = (412 - (#list - 1) * 6) / #list
+	choices[row.Key] = {}
+	for k, id in ipairs(list) do
+		local label = (row.Labels and row.Labels[id]) or (if id == "Medio" then "Médio" else id)
+		local b = button(line, id, label, Ui.C.gray, UDim2.fromOffset(188 + (k - 1) * (wide + 6), 4), UDim2.fromOffset(wide, 33), 15)
+		b.Activated:Connect(function()
+			SetOption:FireServer(row.Key, id)
+		end)
+		choices[row.Key][id] = b
+	end
 end
 
 local function refresh()
-	for key, c in pairs(cycles) do
-		c.button.Text = c.label .. ":  " .. tostring(player:GetAttribute(key) or LevelConfig.Options[key][1])
-	end
 	local level, xp, points = number("Level", 1), number("XP", 0), number("StatPoints", 0)
 	chip.Text = "Nível " .. level
 	local need = LevelConfig.need(level)
@@ -166,12 +171,17 @@ local function refresh()
 			b.BackgroundColor3 = if points > 0 then Ui.C.green else Ui.C.gray
 		end
 	end
-	local chosen = player:GetAttribute("Graphics") or "Auto"
-	for id, b in pairs(choices) do
-		b.BackgroundColor3 = if id == chosen then Ui.C.green else Ui.C.gray
+	for key, list in pairs(choices) do
+		local chosen = Ajustes.get(key)
+		for id, b in pairs(list) do
+			b.BackgroundColor3 = if id == chosen then Ui.C.green else Ui.C.gray
+		end
 	end
 end
-for _, name in ipairs({ "Level", "XP", "StatPoints", "Graphics", "Music", "Shake", "StatForca", "StatEspirito", "StatVitalidade", "StatFolego" }) do
+for key in pairs(choices) do
+	player:GetAttributeChangedSignal(key):Connect(refresh)
+end
+for _, name in ipairs({ "Level", "XP", "StatPoints", "StatForca", "StatEspirito", "StatVitalidade", "StatFolego" }) do
 	player:GetAttributeChangedSignal(name):Connect(refresh)
 end
 refresh()
