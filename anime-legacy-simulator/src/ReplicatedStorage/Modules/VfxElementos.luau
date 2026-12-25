@@ -10,6 +10,7 @@ local VfxOrbe = require(script.Parent:WaitForChild("VfxOrbe"))
 local Movimento = require(script.Parent:WaitForChild("VfxMovimento"))
 local PowerConfig = require(script.Parent:WaitForChild("PowerConfig"))
 local VfxMalha = require(script.Parent:WaitForChild("VfxMalha"))
+local VfxFlip = require(script.Parent:WaitForChild("VfxFlip"))
 local kit = Vfx.kit
 local TEX = kit.TEX
 local V, rand, animate = Vector3.new, Formas.rand, Formas.animate
@@ -21,7 +22,7 @@ type Ability = PowerConfig.Ability
 export type Scene = {
 	element: string, ability: Ability, c: Color3, hot: Color3, model: Model?,
 	pos: Vector3, dir: Vector3, more: any, time: any,
-	mine: { shake: (number, number) -> (), punch: (number, number) -> (), impact: (number) -> (), flash: (Color3, number) -> () }?, -- câmera de quem usou
+	mine: { shake: (number, number) -> (), punch: (number, number) -> (), impact: (number, Vector3?, Color3?) -> (), flash: (Color3, number) -> () }?, -- câmera de quem usou
 }
 local VfxElementos = {}
 
@@ -155,6 +156,7 @@ local ELEMENT: { [string]: Element } = {
 			if p.Y - ground.Y < size then
 				kit.fireRing(ground, size * 0.55, 6, size * 0.75, c, hot, 0.6)
 				kit.scorch(ground, size * 0.6, 3)
+				kit.cracks(ground, size * 0.6, c, 5, 1.3)
 				kit.dust(ground, size * 0.8, kit.soil(ground).color)
 			end
 		end,
@@ -224,6 +226,9 @@ local ELEMENT: { [string]: Element } = {
 			kit.flash(p, c, size * 0.3)
 			Formas.starburst(p, size * 0.45, hot, 0.12)
 			kit.sparks(p, hot, 20, size * 6)
+			for i = 0, 1 do -- descarga desenhada, que troca de forma a cada quadro
+				VfxFlip.play("Faisca", p, { Size = math.min(40, size * (1.7 - i * 0.6)), Color = if i == 0 then c else hot, Hot = WHITE, Life = 0.34 + i * 0.14, From = 0.85, Front = 1 + i, Delay = i * 0.07 })
+			end
 			for i = 1, 5 do
 				local a = i / 5 * TAU + rand(-0.4, 0.4)
 				kit.bolt(p, ground + polar(a, size * rand(0.6, 1)), c, 0.4, 0.28, 1)
@@ -558,8 +563,8 @@ function FORM.Burst(s, el)
 		local big = a.Slot == "V"
 		s.mine.shake(if big then 2.2 else 1.1, if big then 0.8 else 0.35)
 		s.mine.punch(if big then 18 else 8, if big then 0.8 else 0.4)
+		s.mine.impact(if big then 1 else 0.45, s.pos, s.c)
 		if big then
-			s.mine.impact(1)
 			s.mine.flash(s.hot, 0.3)
 		end
 	end
@@ -585,6 +590,7 @@ function FORM.Lane(s, el)
 	if s.mine then
 		s.mine.shake(if big then 2 else 0.8, if big then 0.9 else 0.25)
 		s.mine.punch(if big then 16 else 7, 0.6)
+		s.mine.impact(if big then 1 else 0.45, s.pos + s.dir * 8, s.c)
 		if big then
 			s.mine.flash(s.hot, 0.35)
 		end
@@ -632,6 +638,7 @@ function FORM.Cone(s, el)
 	if s.mine then
 		s.mine.shake(2, 0.7)
 		s.mine.punch(14, 0.7)
+		s.mine.impact(0.7, mouth.Position + s.dir * 6, s.c)
 	end
 	local open = math.rad(a.Size / 2)
 	for i = 1, 6 do
@@ -750,8 +757,8 @@ function FORM.Orb(s, el)
 		kit.rocks(ground, radius * 0.45, if dark then 18 else 9, radius * 0.06)
 		if s.mine then
 			s.mine.shake(if dark then 2.8 else 1.2, if dark then 1 else 0.4)
+			s.mine.impact(if dark then 1 else 0.6, goal, s.c)
 			if dark then
-				s.mine.impact(1)
 				s.mine.flash(s.hot, 0.35)
 			end
 		end
@@ -849,6 +856,7 @@ local function finish(s: Scene, el: Element) -- fim do escudo ou contra-golpe
 		if s.mine then
 			s.mine.shake(1.6, 0.4)
 			s.mine.punch(10, 0.5)
+			s.mine.impact(0.6, s.pos, s.c)
 		end
 	else
 		kit.sparks(s.pos, s.c, 14, 20)

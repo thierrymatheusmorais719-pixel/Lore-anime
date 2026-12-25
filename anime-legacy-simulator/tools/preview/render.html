@@ -181,6 +181,7 @@ for (const list of groups.values()) {
     const r = p.r; const m4 = new THREE.Matrix4().set(r[0], r[1], r[2], p.p[0], r[3], r[4], r[5], p.p[1], r[6], r[7], r[8], p.p[2], 0, 0, 0, 1);
     mesh.setMatrixAt(i, m4.multiply(new THREE.Matrix4().makeScale(...s))); mesh.setColorAt(i, new THREE.Color(`rgb(${p.c[0]},${p.c[1]},${p.c[2]})`));
   });
+  mesh.userData.body = p0.m === 'Fabric' || p0.s === 'Head';
   mesh.frustumCulled = false; mesh.castShadow = !p0.s.startsWith('Sea:Colosso') && p0.t < .5 && p0.m !== 'ForceField' && p0.m !== "Neon" && !/^Sea:(Mata.Capim|Relva)/.test(p0.s); mesh.receiveShadow = true;
   (p0.b ? boatGroup : sc).add(mesh);
 }
@@ -207,7 +208,7 @@ const tex = (() => { const c = document.createElement('canvas'); c.width = c.hei
 // partículas e Beams reais do jogo, com as texturas que vêm no Roblox
 const list = data.vfx || [];
 const loader = new THREE.TextureLoader(); const T = {};
-await Promise.all([...new Set(list.map(e => e.tex).filter(Boolean))].map(async n => { T[n] = await loader.loadAsync(`data/tex/${n}.png`);
+await Promise.all([...new Set(list.filter(e => e.k !== 'flip').map(e => e.tex).filter(Boolean))].map(async n => { T[n] = await loader.loadAsync(`data/tex/${n}.png`);
   T[n].wrapS = T[n].wrapT = THREE.RepeatWrapping; T[n].colorSpace = THREE.SRGBColorSpace; }));
 // O Roblox mistura em sRGB e satura no branco; aqui a cor é limitada para o Bloom não estourar
 const lin = (r, g, b, k) => { const c = new THREE.Color().setRGB(Math.min(1, r), Math.min(1, g), Math.min(1, b), THREE.SRGBColorSpace); return c.multiplyScalar(k); };
@@ -218,8 +219,16 @@ const blend = (m, le) => { m.blending = THREE.CustomBlending; m.blendSrc = THREE
 const cx = new THREE.Vector3(), cy = new THREE.Vector3(), cz = new THREE.Vector3(); camera.updateMatrixWorld(); camera.matrixWorld.extractBasis(cx, cy, cz);
 list.filter(e => e.k === 'light').sort((a, b) => b.br * b.range - a.br * a.range).slice(0, 10).forEach(e => { // luzes reais dos golpes no cenário
   const l = new THREE.PointLight(new THREE.Color().setRGB(...e.c, THREE.SRGBColorSpace), e.br * e.range * .9, e.range * 1.15, 1.4); l.position.set(...e.p); sc.add(l); });
+// quadros desenhados (VfxFlip): corpo na cor do golpe e miolo claro por cima
+const flipSheets = {}; for (const n of new Set(list.filter(e => e.k === 'flip').map(e => e.tex))) for (const l of ['corpo', 'miolo']) { const t = flipSheets[n + l] = await loader.loadAsync(`data/tex/${n}_${l}.png`); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; }
+for (const e of list.filter(e => e.k === 'flip')) for (const [i, l] of ['corpo', 'miolo'].entries()) {
+  const map = flipSheets[e.tex + l].clone(); map.needsUpdate = true; map.repeat.set(.25, .25); map.offset.set(e.q[0] * .25, .75 - e.q[1] * .25);
+  const [r, g, b] = i ? e.hot : e.c, shade = e.lit ? .82 : 1;
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(e.s, e.s), new THREE.MeshBasicMaterial({ map, transparent: true, opacity: e.a, depthWrite: false, fog: false, color: new THREE.Color().setRGB(r * shade, g * shade, b * shade, THREE.SRGBColorSpace) }));
+  m.position.set(...e.p).addScaledVector(cz, e.z); m.quaternion.copy(camera.quaternion).multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), -e.r * Math.PI / 180)); m.renderOrder = 4 + i * .1; sc.add(m);
+}
 for (const e of list) {
-  if (e.k === 'light') continue;
+  if (e.k === 'light' || e.k === 'flip') continue;
   if (e.k === 'p') {
     const [r, g, b, a] = e.c;
     const mat = new THREE.MeshBasicMaterial({ map: T[e.tex] || tex, transparent: true, opacity: a, depthWrite: false, side: THREE.DoubleSide, fog: false,
@@ -273,9 +282,16 @@ for (const f of data.fx || []) {
     }
   }
 }
+if (data.ink) { // quadro de impacto: folha chapada com riscos e os corpos em silhueta
+  const k = data.ink, c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d'), s = W / k.size[0] * 1.12, css = a => `rgb(${a.join()})`;
+  g.fillStyle = css(k.back); g.fillRect(0, 0, W, H); g.translate(-W * .06, -H * .06);
+  for (const [x, y, w, h, r] of k.lines) { g.save(); g.translate(x * s, y * s); g.rotate(r * Math.PI / 180); const f = g.createLinearGradient(-w * s / 2, 0, w * s / 2, 0), t = a => `rgba(${k.ink.join()},${a})`;
+    f.addColorStop(0, t(0)); f.addColorStop(.3, t(.9)); f.addColorStop(1, t(1)); g.fillStyle = f; g.fillRect(-w * s / 2, -h * s / 2, w * s, h * s); g.restore(); }
+  const tx = new THREE.CanvasTexture(c); tx.colorSpace = THREE.SRGBColorSpace; const flat = new THREE.MeshBasicMaterial({ color: new THREE.Color().setRGB(...k.ink.map(v => v / 255), THREE.SRGBColorSpace), fog: false });
+  sc.traverse(o => { if (o.isMesh || o.isSprite || o.isPoints) { if (o.userData.body) { o.material = flat; o.instanceColor = null; } else o.visible = false; } }); sc.background = tx; sc.fog = null; }
 const composer = new EffectComposer(renderer);
 composer.addPass(new RenderPass(sc, camera));
-composer.addPass(new UnrealBloomPass(new THREE.Vector2(W, H), .45, .5, .85));
+if (!data.ink) composer.addPass(new UnrealBloomPass(new THREE.Vector2(W, H), .45, .5, .85));
 composer.addPass(new OutputPass());
 composer.render();
 

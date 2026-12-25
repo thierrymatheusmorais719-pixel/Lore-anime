@@ -10,6 +10,7 @@ local RunService = game:GetService("RunService")
 local Modules = ReplicatedStorage:WaitForChild("Modules")
 local GameConfig = require(Modules:WaitForChild("GameConfig"))
 local BanditPose = require(Modules:WaitForChild("BanditPose"))
+local HitStop = require(Modules:WaitForChild("HitStop"))
 
 local RANGE = 130
 local MAX_ACTIVE = 14 -- os mais perto
@@ -155,6 +156,15 @@ local function animate(f: Fighter, dt: number, now: number)
 	end
 end
 
+-- pausa de impacto: segura a pose em que o golpe pegou e vibra o corpo
+local function hold(f: Fighter)
+	local tremble = HitStop.tremble(f.model)
+	for joint, motor in pairs(f.joints) do
+		local at = BanditPose.cframe(joint, f.pose, f.scale)
+		motor.Transform = if joint == "Root" and tremble then tremble * at else at
+	end
+end
+
 -- Stepped roda depois que o Roblox aplica as animações e antes da física: a nossa pose fica por cima
 RunService.Stepped:Connect(function(_, dt: number)
 	local camera = workspace.CurrentCamera
@@ -169,7 +179,11 @@ RunService.Stepped:Connect(function(_, dt: number)
 	local now = os.clock()
 	for _, f in ipairs(near) do
 		if f.root.Parent and f.model:GetAttribute("Alive") ~= false then
-			animate(f, dt, now)
+			if HitStop.since(f.model) then
+				hold(f)
+			else
+				animate(f, dt, now)
+			end
 		end
 	end
 end)

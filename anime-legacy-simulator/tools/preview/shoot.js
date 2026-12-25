@@ -12,7 +12,7 @@ const shots = [
   ['01_luta', 'luta', 'pos=-17,9,13&look=10,1,-3&fov=62&shadow=70', 'hud'],
   ['hud_artes', 'gue_estrela', 'shadow=110&fogn=500&fogf=2200', 'hud_artes'],
   ...[['imperadorchamas', 6], ['zeroabsoluto', 5], ['senhortrovao', 5], ['bestainterior', 6]].flatMap(([k, n]) => [...Array(n)].map((_, i) => ['elem_' + k + (i + 1), 'elem_' + k + (i + 1), 'shadow=110&fogn=500&fogf=2200', null])),
-  ...require('fs').readdirSync(path.join(__dirname, 'data')).filter(f => f.startsWith('scene_reg_') || f.startsWith('scene_poses_') || f.startsWith('scene_morte_')).map(f => f.slice(6, -5)).map(n => [n, n, 'shadow=70&fogn=500&fogf=2200', null]), // Regente do Crepúsculo (PARTES=regente-...)
+  ...require('fs').readdirSync(path.join(__dirname, 'data')).filter(f => f.startsWith('scene_quadro_') || f.startsWith('scene_reg_') || f.startsWith('scene_poses_') || f.startsWith('scene_morte_')).map(f => f.slice(6, -5)).map(n => [n, n, 'shadow=70&fogn=500&fogf=2200', null]), // Regente do Crepúsculo (PARTES=regente-...)
   ['hud_colosso', 'gue_colosso', 'shadow=110&fogn=500&fogf=2200', 'hud_artes2'],
   ['hud_celular', 'gue_chamas', 'shadow=110&fogn=500&fogf=2200', 'hud_celular'],
   ['hud_celular_colosso', 'gue_colosso', 'shadow=110&fogn=500&fogf=2200', 'hud_celular2'],
@@ -167,7 +167,7 @@ for (const m of require('fs').readFileSync(path.join(__dirname, '../../src/Repli
   const quick = process.env.RAPIDO && { width: 800, height: 450 }; // RAPIDO=1: rascunho pequeno, para conferir depressa
   const page = await browser.newPage({ viewport: quick || { width: 1600, height: 900 } });
   page.on('console', m => { if (m.type() === 'error') console.log('console:', m.text()); });
-  page.on('pageerror', e => { console.log('pageerror:', e.message); if (/is not valid JSON/.test(e.message)) { console.log('cena não exportada'); process.exit(1); } });
+  page.on('pageerror', e => { console.log('pageerror:', e.message); if (/is not valid JSON/.test(e.message)) { console.log('cena não exportada'); process.exit(1); } if (e.message === 'Event') { console.log('faltou uma imagem'); process.exit(1); } });
   while (queue.length) {
     const [name, scene, cam, hud] = queue.shift();
     if (hud && hud.startsWith('VIDEO')) { // uma imagem por quadro em data/video; o ffmpeg junta depois

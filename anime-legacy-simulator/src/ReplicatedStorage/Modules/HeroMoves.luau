@@ -55,11 +55,12 @@ function HeroMoves.fall(model: Model, sample: Sampler): boolean
 end
 
 -- pausa de impacto: a pose para no ar por `time` segundos e continua de onde estava
-function HeroMoves.freeze(model: Model, time: number)
+-- `till` = até quando fica parado (padrão: `time` a partir de agora)
+function HeroMoves.freeze(model: Model, time: number, till: number?)
 	local act = acts[model]
 	if act then
 		act.start += time
-		act.frozen = os.clock() + time
+		act.frozen = till or os.clock() + time
 	end
 end
 

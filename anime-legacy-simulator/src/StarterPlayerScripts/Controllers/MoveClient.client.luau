@@ -18,6 +18,7 @@ local Colosso = require(Modules:WaitForChild("Colosso"))
 local HeroPose = require(Modules:WaitForChild("HeroPose"))
 local PowerConfig = require(Modules:WaitForChild("PowerConfig"))
 local HeroMoves = require(Modules:WaitForChild("HeroMoves"))
+local HitStop = require(Modules:WaitForChild("HitStop"))
 local MovePose = require(Modules:WaitForChild("MovePose"))
 local Fx = require(Modules:WaitForChild("VfxMovimento"))
 local Formas = require(Modules:WaitForChild("VfxFormas"))
@@ -288,31 +289,6 @@ end)
 --------------------------------------------------------------------------------
 -- PAUSA DE IMPACTO (hitstop): quem bate e quem apanha congelam por um instante
 --------------------------------------------------------------------------------
-local function freeze(model: Model?, time: number)
-	if not model then
-		return
-	end
-	HeroMoves.freeze(model, time)
-	local hum = model:FindFirstChildOfClass("Humanoid")
-	local animator = hum and hum:FindFirstChildOfClass("Animator")
-	if not animator then
-		return
-	end
-	local held: { [AnimationTrack]: number } = {}
-	for _, track in ipairs(animator:GetPlayingAnimationTracks()) do
-		if track.Speed > 0.01 then
-			held[track] = track.Speed
-			track:AdjustSpeed(0)
-		end
-	end
-	task.delay(time, function()
-		for track, speed in pairs(held) do
-			if track.Speed == 0 then
-				track:AdjustSpeed(speed)
-			end
-		end
-	end)
-end
 local function enemyAt(pos: Vector3): Model?
 	local folder = workspace:FindFirstChild("Enemies")
 	local best, gap = nil, 4
@@ -363,7 +339,7 @@ PowerEffect.OnClientEvent:Connect(function(who: any, _power: any, kind: any, pos
 			HeroMoves.play(model, function(t)
 				return MovePose.parry(t / 0.45)
 			end, 0.45, true)
-			freeze(model, 0.1)
+			HitStop.freeze(model, 0.1)
 		end
 		if mine then
 			CameraCine.shake(0.9, 0.2)
@@ -397,8 +373,7 @@ PowerEffect.OnClientEvent:Connect(function(who: any, _power: any, kind: any, pos
 		local move = GameConfig.Chain[step]
 		if move and move.Radius == 0 then
 			local hold = if step == 5 then 0.09 elseif move.Hits > 1 then 0.03 else 0.055
-			freeze(model, hold)
-			freeze(enemyAt(pos), hold)
+			HitStop.clash(model, enemyAt(pos), hold)
 		end
 	end
 end)

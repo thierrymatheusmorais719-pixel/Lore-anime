@@ -159,6 +159,7 @@ end
 
 -- ESTRELA DE IMPACTO: clarão branco com pontas grossas e irregulares, que dura só um instante
 function VfxFormas.starburst(pos: Vector3, size: number, color: Color3, life: number)
+	kit.pop(pos, color, math.min(size * 4, 42), math.max(0.22, life * 1.4))
 	local host = kit.anchor(CFrame.new(pos), life + 0.35)
 	local a = kit.at(host)
 	kit.emitter(a, TEX.glow, WHITE, { Lifetime = NumberRange.new(life), Speed = NumberRange.new(0), Size = kit.seq(0, size * 1.5, 0.3, size * 2.1, 1, size * 0.6), Transparency = kit.seq(0, 0, 0.5, 0.05, 1, 1), Brightness = 4,

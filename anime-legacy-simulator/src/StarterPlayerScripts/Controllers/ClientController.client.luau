@@ -34,7 +34,8 @@ local CameraCine = require(Modules:WaitForChild("CameraCine"))
 local HeroMoves = require(Modules:WaitForChild("HeroMoves"))
 local PosePoderes = require(Modules:WaitForChild("PosePoderes"))
 local HeroPose = require(Modules:WaitForChild("HeroPose"))
-local ImpactFrames = require(Modules:WaitForChild("ImpactFrames"))
+-- o que dá peso ao golpe (numa tabela só: um script do Roblox aceita no máximo 200 variáveis locais)
+local Peso = { Quadros = require(Modules:WaitForChild("ImpactFrames")), Pausa = require(Modules:WaitForChild("HitStop")), Rastro = require(Modules:WaitForChild("RastroMaos")) }
 local HandSign = require(Modules:WaitForChild("HandSign"))
 local VoidTravel = require(Modules:WaitForChild("VoidTravel"))
 local StatusBars = require(Modules:WaitForChild("StatusBars"))
@@ -601,10 +602,9 @@ impactBus = ImpactFx.new({
 	low = function(): boolean
 		return player:GetAttribute("FxLow") == true
 	end,
-	freeze = function(time: number)
-		if player.Character then
-			HeroMoves.freeze(player.Character, time)
-		end
+	pop = kit.pop,
+	freeze = function(time: number, target: any)
+		Peso.Pausa.clash(player.Character, if typeof(target) == "Instance" and target:IsA("Model") then target else nil, time)
 	end,
 	ground = function(pos: Vector3, color: Color3, size: number)
 		if os.clock() - lastDust < 0.18 then
@@ -673,9 +673,14 @@ local punchFov = CameraFov.punch
 local impactGrade = Instance.new("ColorCorrectionEffect")
 impactGrade.Name = "ImpactFrame"
 impactGrade.Parent = game:GetService("Lighting")
-local function impactFrame(power: number)
+-- com `point` e `color` a tela vira o desenho de impacto na cor do golpe, e o corpo de quem bateu segura a pose
+local function impactFrame(power: number, point: Vector3?, color: Color3?)
 	if shakeScale() == 0 then
 		return -- quem desligou o tremor também não vê o clarão
+	end
+	if point and color then
+		Peso.Quadros.strike(point, color, if power >= 1 then 3 elseif power >= 0.6 then 2 else 1)
+		Peso.Pausa.clash(player.Character, nil, 0.05 + 0.08 * power)
 	end
 	impactGrade.Brightness = -0.18 * power
 	impactGrade.Contrast = 0.45 * power
@@ -1075,6 +1080,7 @@ local function specialEffect(who: any, mine: boolean, power: GameConfig.Power, k
 			playSound("Skill", 0.7)
 			notify(power.SkillName .. "!", power.AuraColor)
 			task.delay(power.Pull.Time, function()
+				impactFrame(0.7, pos, power.AuraColor)
 				shake(1.1, 0.35)
 				punchFov(-6, 0.4)
 			end)
@@ -1102,7 +1108,7 @@ local function specialEffect(who: any, mine: boolean, power: GameConfig.Power, k
 				if not posed then
 					swing()
 				end
-				impactFrame(1)
+				impactFrame(1, pos + extra * 12, power.SecondaryColor)
 				screenFlash(power.SecondaryColor, 0.3)
 				punchFov(16, 0.9)
 				shake(1.8, 0.9)
@@ -1131,6 +1137,7 @@ local function specialEffect(who: any, mine: boolean, power: GameConfig.Power, k
 						playSound("Skill", 0.8)
 						notify(tech.Name .. "!", tech.Color)
 						task.delay(tech.Charge + extra.Magnitude / tech.Speed, function()
+							impactFrame(0.7, pos + extra, tech.Color) -- Vermelho e Fuga: a explosão no fim do caminho
 							shake(1.4, 0.4)
 							punchFov(8, 0.4)
 						end)
@@ -1164,9 +1171,12 @@ local function fight(who: any, mine: boolean, pos: Vector3, step: number, landed
 		end
 		return HeroPose.golpe(move, pose, t)
 	end, if seated and final then HeroPose.ComboTime else time, final)
+	if posed and model then -- a mão ou o pé deste golpe risca o ar
+		Peso.Rastro.play(model, color, math.min(time, 0.45), if step == 3 or final then nil else { if step % 2 == 0 then "LeftHand" else "RightHand" })
+	end
 	VfxSocos.golpe(where, pos, step, color, false, function(center)
 		if mine then
-			ImpactFrames.play(center, ImpactFrames.Light)
+			Peso.Quadros.strike(center, color, 2)
 			screenFlash(Color3.new(1, 1, 1), 0.45)
 			punchFov(5, 0.32)
 			playSound("Ultimate", 0.8, 0.7)
@@ -1202,6 +1212,7 @@ function closers.Aerial(who: any, mine: boolean, _pos: Vector3, color: Color3, s
 	end, time + 0.5, true)
 	VfxSocos.queda(follow(who), spot, time, color, function(center)
 		if mine then
+			impactFrame(0.5, center, color)
 			shake(1.1, 0.25)
 			punchFov(5, 0.28)
 			playSound("Slam", 0.75, 1.1)
@@ -1234,14 +1245,12 @@ function closers.Finish(who: any, mine: boolean, pos: Vector3, color: Color3, fo
 			task.delay(0.32, flash.Destroy, flash)
 		end
 		if mine then
-			ImpactFrames.play(center, ImpactFrames.Light)
+			Peso.Quadros.strike(center, color, 2)
+			Peso.Pausa.clash(model, if typeof(foe) == "Instance" and foe:IsA("Model") then foe else nil, 0.13)
 			shake(1.4, 0.3)
 			punchFov(9, 0.4)
 			playSound("Break", 0.6, 0.8)
 			playSound("Crit", 0.9, 0.7)
-			if model then
-				HeroMoves.freeze(model, 0.07)
-			end
 		end
 	end)
 	if mine then
@@ -1315,7 +1324,7 @@ Net.PowerEffect.OnClientEvent:Connect(function(who: any, powerId: any, kind: any
 			playSound("Skill", 0.7)
 			shake(0.9, 0.3)
 			punchFov(6, 0.35)
-			impactFrame(0.45)
+			impactFrame(0.45, pos, color)
 			notify(power.SkillName .. "!", color)
 		end
 	elseif kind == "EnemyDown" and typeof(pos) == "Vector3" then
@@ -1345,7 +1354,7 @@ Net.PowerEffect.OnClientEvent:Connect(function(who: any, powerId: any, kind: any
 			cutIn(power.UltimateName, power.Name, color)
 			playSound("Ultimate", 0.9)
 			task.delay(0.25, function()
-				impactFrame(1)
+				impactFrame(1, pos + extra * 14, color)
 				screenFlash(power.SecondaryColor, 0.25)
 				punchFov(14, 0.6)
 				shake(1.6, 0.55)

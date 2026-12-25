@@ -27,6 +27,7 @@ local TEX = {
 
 local folder: Folder
 local Graphics = require(script.Parent:WaitForChild("Graphics"))
+local VfxFlip = require(script.Parent:WaitForChild("VfxFlip"))
 
 type Soil = { color: Color3, material: Enum.Material }
 local cooling: (hot: Color3, color: Color3) -> ColorSequence
@@ -284,7 +285,23 @@ end
 -- BLOCOS DE EFEITO
 --------------------------------------------------------------------------------
 -- Clarão: miolo branco que ofusca, luz da cor do poder que vaza em volta (soma com o fundo), estrela e raios finos
+-- ESTOURO DESENHADO: a estrela de pontas do acerto. Dois pedidos quase no mesmo lugar e instante viram um só
+local popAt, popWhen = Vector3.zero, -9
+local function pop(pos: Vector3, color: Color3, size: number, life: number?): boolean
+	if os.clock() - popWhen < 0.05 and (pos - popAt).Magnitude < 4 then
+		return false
+	end
+	if not VfxFlip.play("Estouro", pos, { Size = size, Color = vivid(color), Hot = WHITE, Life = life or 0.3, From = 0.7, Front = math.min(3, size * 0.2) }) then
+		return false
+	end
+	popAt, popWhen = pos, os.clock()
+	return true
+end
+
 local function flash(pos: Vector3, color: Color3, size: number)
+	if size >= 2 then
+		pop(pos, color, math.min(size * 3.2, 42), 0.3)
+	end
 	local host = anchor(CFrame.new(pos), 0.9)
 	local a = at(host)
 	emitter(a, TEX.glow, vivid(color), { Lifetime = NumberRange.new(0.42), Speed = NumberRange.new(0), Size = seq(0, size * 3, 0.15, size * 5.4, 1, size * 6), Transparency = seq(0, 0.35, 0.2, 0.55, 1, 1),
@@ -428,6 +445,17 @@ end
 local function dust(ground: Vector3, radius: number, color: Color3)
 	local a = at(anchor(CFrame.new(ground + Vector3.new(0, 0.8, 0)), 3.1))
 	local tint = soil(ground).color:Lerp(color, 0.55)
+	if radius >= 3 then -- rolos de poeira desenhados, que correm para fora
+		local count = math.ceil(math.clamp(3 + radius * 0.22, 4, 8) * Graphics.Current.Effects)
+		local spin = math.random() * 6
+		for i = 1, count do
+			local angle = spin + i / count * math.pi * 2
+			local out = Vector3.new(math.cos(angle), 0, math.sin(angle))
+			local size = math.clamp(radius * (0.42 + math.random() * 0.2), 2.4, 15)
+			VfxFlip.play("Fumaca", ground + out * radius * 0.3 + Vector3.new(0, size * 0.3, 0), { Size = size, Color = tint:Lerp(WHITE, 0.12), Hot = tint:Lerp(WHITE, 0.5), Life = 0.75 + math.random() * 0.3,
+				From = 0.45, Move = out * radius * 0.75 + Vector3.new(0, size * 0.22, 0), Turn = math.random(-14, 14), Lit = true, Delay = math.random() * 0.05 })
+		end
+	end
 	-- duas camadas: a baixa corre rente ao chão, a alta fica flutuando e recebe a luz do cenário
 	for order, layer in ipairs({ { 1.1, 2.4, 0.5, 1.3, 2 }, { 0.5, 1.2, 0.85, 3, 5 } }) do
 		emitter(a, TEX.smoke, tint:Lerp(WHITE, 0.08 * order), { Lifetime = NumberRange.new(layer[4] * 0.6, layer[4]), Speed = NumberRange.new(radius * layer[1], radius * layer[2]), Drag = 3.4, SpreadAngle = Vector2.new(6 * order, 180),
@@ -831,6 +859,21 @@ end
 
 -- Nuvens de explosão: fumaça colorida em três camadas (contorno escuro, cor do poder e miolo quente)
 local function puffs(center: Vector3, spread: number, size: number, hot: Color3, color: Color3, count: number, life: number)
+	-- bolas de fogo desenhadas: uma grande no meio e outras em volta, um tiquinho depois
+	local balls = math.ceil(math.clamp(count * 0.4, 3, 6) * Graphics.Current.Effects)
+	local drawn = false
+	for i = 1, balls do
+		local angle = i * 2.399
+		local out = if i == 1 then Vector3.zero else Vector3.new(math.cos(angle), 0.25 + math.random() * 0.4, math.sin(angle)) * spread * 0.6
+		local wide = size * (if i == 1 then 3.6 else 2.1 + math.random() * 0.5)
+		if VfxFlip.play("Fogo", center + out * 0.5, { Size = math.min(wide, 44), Color = vivid(color), Hot = core(hot), Life = life * (0.8 + math.random() * 0.4), From = 0.5, Move = out * 0.7 + Vector3.new(0, size * 0.5, 0),
+			Turn = math.random(-20, 20), Front = 0.5 + i * 0.1, Delay = if i == 1 then 0 else 0.03 + i * 0.02 }) then
+			drawn = true
+		end
+	end
+	if drawn then
+		count = math.ceil(count * 0.5) -- os desenhos tomam o lugar de metade das partículas
+	end
 	local a = at(anchor(CFrame.new(center + Vector3.new(0, size * 0.35, 0)), life * 2.6 + 0.5))
 	-- fumaça: recebe a luz do cenário, sobe e se desfaz bem depois do clarão
 	smoke(a, spread, size, math.ceil(count * 1.2), life * 2.4, Color3.fromRGB(74, 70, 72):Lerp(color, 0.12))
@@ -1543,6 +1586,7 @@ end
 --------------------------------------------------------------------------------
 function Vfx.start(parent: Folder)
 	folder = parent
+	VfxFlip.start(workspace)
 	if #stones == 0 then
 		task.spawn(loadStones)
 	end
@@ -1736,7 +1780,7 @@ Vfx.kit = {
 	folder = function(): Instance
 		return folder
 	end,
-	tear = tear, gash = gash, pit = pit,
+	pop = pop, tear = tear, gash = gash, pit = pit,
 	stony = function(): boolean
 		return #stones > 0
 	end,

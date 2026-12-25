@@ -1,6 +1,6 @@
 --!nonstrict
 -- ImpactFx (ModuleScript) — ReplicatedStorage > Modules > ImpactFx
--- O acerto de cada golpe: brilho, faíscas da cor do elemento, cortes de luz, o inimigo piscando, uma pausa curtinha no golpe e um tranco
+-- O acerto de cada golpe: brilho, estouro desenhado e faíscas da cor do elemento, cortes de luz, o inimigo piscando, uma pausa curtinha no golpe e um tranco
 -- de câmera que perde força. No máximo 12 pontos de luz reaproveitados, então um grupo grande apanhando não derruba o FPS.
 -- `new` recebe o que o ClientController empresta: som, tween, corte, anel, pausa e chão.
 
@@ -11,8 +11,8 @@ local perfis = {
 	Light = { 0.033, 0.085, 29, 0.105, 9, 1.8 },
 	Rush = { 0.017, 0.05, 32, 0.075, 5, 1.2 },
 	Medium = { 0.05, 0.17, 23, 0.145, 14, 2.5 },
-	Heavy = { 0.083, 0.34, 17, 0.215, 21, 3.8 },
-	Area = { 0.067, 0.26, 13, 0.30, 24, 4.3 },
+	Heavy = { 0.095, 0.34, 17, 0.215, 21, 3.8 },
+	Area = { 0.085, 0.26, 13, 0.30, 24, 4.3 },
 	Block = { 0.017, 0.06, 34, 0.08, 6, 1.5 },
 }
 local tint = { Fire = R(255, 102, 44), Ice = R(90, 220, 255), Storm = R(183, 125, 255), Poison = R(150, 235, 68) }
@@ -98,7 +98,7 @@ function ImpactFx.new(api)
 				api.sound(if x.crit or q[1] >= 0.067 then "Peso" else "Toque", pos, 0.62, rng:NextNumber(0.97, 1.03))
 			end
 			if not x.received then
-				api.freeze(q[1])
+				api.freeze(if x.crit then q[1] * 1.3 else q[1], x.target)
 			end
 			if t - now >= duration or q[2] >= peak * 0.65 then
 				now, peak, rate, duration = t, q[2], q[3], q[4]
@@ -115,10 +115,11 @@ function ImpactFx.new(api)
 		end
 		n = n.Unit
 		local p, e, h, l = s.part, s.spark, s.mark, s.lamp
+		local drawn = api.pop and api.pop(pos + n * 0.8, tone, q[6] * (if x.crit then 3.4 else 2.5), if q[1] >= 0.067 then 0.32 else 0.22)
 		p.Size = V(0.12, 0.12, 0.12)
 		p.CFrame = CFrame.lookAt(pos, pos + n, if math.abs(n.Y) > 0.96 then Vector3.xAxis else Vector3.yAxis)
 		p.Color = tone:Lerp(Color3.new(1, 1, 1), 0.72)
-		p.Transparency = if low then 0.6 else 0.14
+		p.Transparency = if low or drawn then 0.6 else 0.14 -- com o estouro desenhado, a bola de luz fica fraca
 		local size = q[6] * (if x.crit then 1.25 else 1)
 		api.tween(p, if low then 0.033 else 0.05, { Size = V(size, size, size), Transparency = 1 })
 		if x.target and x.target.Parent then

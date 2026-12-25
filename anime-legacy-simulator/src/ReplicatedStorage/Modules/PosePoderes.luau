@@ -11,6 +11,8 @@
 local BanditPose = require(script.Parent:WaitForChild("BanditPose"))
 local HeroMoves = require(script.Parent:WaitForChild("HeroMoves"))
 local HeroPose = require(script.Parent:WaitForChild("HeroPose"))
+local GameConfig = require(script.Parent:WaitForChild("GameConfig"))
+local RastroMaos = require(script.Parent:WaitForChild("RastroMaos"))
 local LegiaoPoses = require(script.Parent:WaitForChild("LegiaoPoses"))
 local PoseChao = require(script.Parent:WaitForChild("PoseChao"))
 
@@ -415,7 +417,14 @@ end
 -- toca a animação do golpe. false = não há animação para ele ou o avatar é R6 (quem chama usa a antiga)
 function PosePoderes.play(model: Model?, powerId: string, id: string, cast: number, info: Info?): boolean
 	local sample, total, legs = PosePoderes.get(powerId, id, cast, info)
-	return sample ~= nil and HeroMoves.play(model, sample, total, legs)
+	if not sample or not HeroMoves.play(model, sample, total, legs) then
+		return false
+	end
+	local power = GameConfig.getPower(powerId)
+	if power and id ~= "Awaken" then
+		RastroMaos.play(model, power.AuraColor, math.min(total, cast + 0.6)) -- a mão risca o ar na cor do poder
+	end
+	return true
 end
 
 return PosePoderes

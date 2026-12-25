@@ -20,7 +20,7 @@ me.Parent = workspace
 me:PivotTo(CFrame.new(0, 3, 0))
 p.Character = me
 local fxFolder = Instance.new("Folder")
-local REAL = PART == "sinal" or PART == "onda" or PART == "guerra" or PART == "elem" or PART == "regente" -- roda o ClientController de verdade
+local REAL = PART == "sinal" or PART == "onda" or PART == "guerra" or PART == "elem" or PART == "quadro" or PART == "regente" -- roda o ClientController de verdade
 fxFolder.Name = if REAL then "Antiga" else "LocalFx" -- no sinal, quem cria a pasta é o ClientController
 fxFolder.Parent = workspace
 require(RS.Modules.Vfx).start(fxFolder)
@@ -39,7 +39,7 @@ end
 local function part(shape, size, cf, c, mat, t)
 	return string.format('{"s":"%s","z":%s,"p":%s,"r":%s,"c":[%d,%d,%d],"m":"%s","t":%.3f}', shape, j({ size.X, size.Y, size.Z }, "%.3f"), j({ cf.p.X, cf.p.Y, cf.p.Z }, "%.3f"), j({ table.unpack(cf.r) }, "%.4f"), c.R * 255, c.G * 255, c.B * 255, mat, t)
 end
-HOLE = nil
+HOLE, FOE = nil, nil
 local function export(name, eye, look, fov)
 	local list = if (ground.LocalTransparencyModifier or 0) >= 1 then {} else { part("Block", ground.Size, ground.CFrame, ground.Color, "Slate", 0) }
 	if HOLE and #list > 0 then -- o chão aberto: quatro placas em volta e uma grade com o fundo do buraco
@@ -75,6 +75,13 @@ local function export(name, eye, look, fov)
 		end
 	end
 	local all, cfs = __MOCK_SOLVE(me)
+	if FOE then -- o inimigo ao lado, para as fotos de golpe
+		local more, spots = __MOCK_SOLVE(FOE)
+		for _, d in ipairs(more) do
+			table.insert(all, d)
+			cfs[d] = spots[d]
+		end
+	end
 	local LOOK = { UpperTorso = rgb(38, 42, 58), LowerTorso = rgb(30, 32, 44), RightUpperArm = rgb(38, 42, 58), LeftUpperArm = rgb(38, 42, 58), RightUpperLeg = rgb(30, 32, 44), LeftUpperLeg = rgb(30, 32, 44), RightLowerLeg = rgb(30, 32, 44), LeftLowerLeg = rgb(30, 32, 44) }
 	for _, d in ipairs(all) do
 		if string.sub(d.Name, 1, 4) == "Sign" and cfs[d] then
@@ -89,8 +96,18 @@ local function export(name, eye, look, fov)
 	end
 	local g = game:GetService("Lighting"):FindFirstChild("VazioRoxoLuz") or camera:FindFirstChild("ZeniteTons") or camera:FindFirstChild("RegenteTons") or camera:FindFirstChild("LuaVermelhaTons")
 	local grade = if g and g.TintColor then string.format('"grade":[%d,%d,%d,%.3f,%.3f],', g.TintColor.R * 255, g.TintColor.G * 255, g.TintColor.B * 255, g.Brightness, g.Contrast) else ""
+	local gui = p.PlayerGui:FindFirstChild("ImpactFrames")
+	local panel = gui and gui.Enabled and gui:FindFirstChild("ImpactPanel")
+	if panel then -- quadro de impacto: só o fundo, os riscos e as silhuetas
+		local lines, tone, mark = {}, panel.BackgroundColor3, gui:FindFirstChild("Silhueta")
+		for _, l in ipairs(panel:GetChildren()) do
+			table.insert(lines, j({ l.Position.X.Offset, l.Position.Y.Offset, l.Size.X.Offset, l.Size.Y.Offset, l.Rotation }, "%.1f"))
+		end
+		local c = if mark then mark.FillColor else panel:GetChildren()[1].BackgroundColor3
+		grade ..= string.format('"ink":{"back":[%d,%d,%d],"ink":[%d,%d,%d],"size":[%.1f,%.1f],"lines":[%s]},', tone.R * 255, tone.G * 255, tone.B * 255, c.R * 255, c.G * 255, c.B * 255, gui.CanvasSize.X, gui.CanvasSize.Y, table.concat(lines, ","))
+	end
 	print(string.format('SCENE %s {%s"cam":{"p":%s,"l":%s,"f":%.1f},"player":{"p":[0,3,0],"aura":[255,255,255],"awake":false,"hide":true},"parts":[%s],"boards":[],"fx":[],"vfx":[%s],"moods":[{"haze":[196,206,236],"decay":[110,120,170],"shade":[120,126,160],"tint":[245,244,255],"clock":15.4,' .. SIM.cloudJson("Vila") .. '}]}',
-		name, grade, j({ eye.X, eye.Y, eye.Z }, "%.2f"), j({ look.X, look.Y, look.Z }, "%.2f"), fov, table.concat(list, ","), table.concat(SIM.exportFx({ fxFolder, me }), ",")))
+		name, grade, j({ eye.X, eye.Y, eye.Z }, "%.2f"), j({ look.X, look.Y, look.Z }, "%.2f"), fov, table.concat(list, ","), table.concat(SIM.exportFx({ fxFolder, me, workspace:FindFirstChild("Quadros") or fxFolder }), ",")))
 end
 
 -- FOLHA DE POSES (PART = "poses-<poder>" ou "poses-Queda"): um boneco por momento, lado a lado; cada linha é um golpe
@@ -242,6 +259,50 @@ if REAL then -- expansão de domínio com o ClientController real: sinal de mão
 				end
 			end
 		end
+	end
+	if PART == "quadro" then -- quadros de impacto: roda até a tela virar desenho e fotografa cada painel; depois o golpe já solto
+		local fire = RS.Remotes.PowerEffect
+		local folder = workspace:FindFirstChild("Enemies") or Instance.new("Folder")
+		folder.Name, folder.Parent = "Enemies", workspace
+		FOE = SIM.makeR15(1)
+		FOE.Name = "Bandido"
+		FOE.Parent = folder
+		FOE:PivotTo(CFrame.lookAt(V(0, 3, -5), V(0, 3, 0)))
+		SIM.frames(60)
+		local function run(name, eye, look, fov, after)
+			camera.CFrame, camera.FieldOfView = CFrame.lookAt(eye, look), fov
+			local gui, seen, last = p.PlayerGui, 0, nil
+			for i = 1, 260 do
+				SIM.frames(1)
+				local g = gui:FindFirstChild("ImpactFrames")
+				local panel = g and g.Enabled and g:FindFirstChild("ImpactPanel")
+				if panel and panel ~= last then
+					last = panel
+					seen += 1
+					export(name .. "_q" .. seen, eye, look, fov)
+				elseif seen > 0 and not (g and g.Enabled) then
+					break
+				end
+			end
+			SIM.frames(after)
+			export(name .. "_z", eye, look, fov)
+			SIM.frames(12)
+			export(name .. "_z2", eye, look, fov) -- o fogo e a poeira já abertos
+			SIM.frames(500)
+		end
+		local blow = V(9, 5, 5)
+		fire:FireClient(p, p, "ImperadorChamas", "Finish", V(0, 3, -5), FOE)
+		run("quadro_final", blow, V(0, 3, -3), 60, 1)
+		fire:FireClient(p, p, "SenhorTrovao", "Hit", V(0, 3, -5), 3, true)
+		SIM.frames(6)
+		RS.Remotes.DamageIndicator:FireClient(p, V(0, 5, -5), 120, "hit", true, FOE, V(0, 3.4, -4.4), "Heavy")
+		SIM.frames(5)
+		export("quadro_acerto", blow, V(0, 3, -3), 60)
+		SIM.frames(300)
+		fire:FireClient(p, p, "InfinitoCeleste", "Repulsao", V(0, 3, 0), V(0, 0, -30))
+		run("quadro_vermelho", V(14, 7, 13), V(0, 5, -16), 64, 2)
+		fire:FireClient(p, p, "ImperadorChamas", "Supernova", V(0, 3, 0), AHEAD, 44, 1.3)
+		run("quadro_supernova", V(-34, 12, 34), V(0, 10, 0), 62, 2)
 	end
 	if PART == "regente" then -- Regente do Crepúsculo: cada grupo é uma parte independente
 		local Config = require(RS.Modules.LegiaoConfig)

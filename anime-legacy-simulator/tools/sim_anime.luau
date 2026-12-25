@@ -320,8 +320,17 @@ do
 	end
 	SIM.tracks = {} -- toda animação carregada, para os testes
 	SIM.classMethods.Animator = {
+		GetPlayingAnimationTracks = function(self)
+			local list = {}
+			for _, t in ipairs(SIM.tracks) do
+				if t.IsPlaying and t.humanoid == self.Parent then
+					table.insert(list, t)
+				end
+			end
+			return list
+		end,
 		LoadAnimation = function(self, animation)
-			local t = { id = animation.AnimationId, humanoid = self.Parent, IsPlaying = false, plays = 0, speed = 1 }
+			local t = { id = animation.AnimationId, humanoid = self.Parent, IsPlaying = false, plays = 0, speed = 1, Speed = 1 }
 			function t.Play()
 				t.IsPlaying = true
 				t.plays += 1
@@ -330,7 +339,7 @@ do
 				t.IsPlaying = false
 			end
 			function t.AdjustSpeed(_, v)
-				t.speed = v
+				t.speed, t.Speed = v, v
 			end
 			table.insert(SIM.tracks, t)
 			return t
@@ -451,6 +460,11 @@ do
 					table.insert(out, string.format('{"k":"beam","b":[%s],"w":[%s],"c":[%s],"br":%s,"tex":"%s","le":%s,"z":%s,"rep":%s}',
 						f(a.X, a.Y, a.Z, p1.X, p1.Y, p1.Z, p2.X, p2.Y, p2.Z, b.X, b.Y, b.Z), f(d.Width0, d.Width1), table.concat(cols, ","), f(d.Brightness or 1),
 						tex(d.Texture), f(d.LightEmission or 0), f(d.ZOffset or 0), f(d.TextureMode == Enum.TextureMode.Wrap and (a.Position - b.Position).Magnitude / (d.TextureLength or 1) or 0)))
+				elseif d.ClassName == "BillboardGui" and d.Name == "Quadro" and d.Enabled then -- efeito desenhado quadro a quadro
+					local p, b, c = world(d.Adornee).Position, d:GetChildren()[1], d:GetChildren()[2]
+					local cell = b.ImageRectSize.X
+					table.insert(out, string.format('{"k":"flip","tex":"%s","p":[%s],"s":%s,"q":[%s],"c":[%s],"hot":[%s],"a":%s,"r":%s,"z":%s,"lit":%s,"v":[0,0,0]}', d:GetAttribute("Folha"), f(p.X, p.Y, p.Z), f(d.Size.X.Scale),
+						f(b.ImageRectOffset.X / cell, b.ImageRectOffset.Y / cell), f(b.ImageColor3.R, b.ImageColor3.G, b.ImageColor3.B), f(c.ImageColor3.R, c.ImageColor3.G, c.ImageColor3.B), f(1 - b.ImageTransparency), f(b.Rotation), f(d.StudsOffset.Z), if d.LightInfluence > 0.5 then "true" else "false"))
 				elseif d.ClassName == "PointLight" and (d.Brightness or 0) > 0.05 then
 					local p = world(d.Parent).Position
 					table.insert(out, string.format('{"k":"light","p":[%s],"c":[%s],"br":%s,"range":%s}', f(p.X, p.Y, p.Z), f(d.Color.R, d.Color.G, d.Color.B), f(d.Brightness), f(d.Range)))

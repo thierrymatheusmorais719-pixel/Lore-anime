@@ -29,6 +29,11 @@ def textures():
         if not os.path.exists(png):
             Image.open(io.BytesIO(urllib.request.urlopen(TRACKER + name + ".dds", timeout=30).read())).convert("RGBA").save(png)
 
+def flipbook():
+    sys.path.insert(0, os.path.join(GAME, "tools", "vfx"))
+    import flipbook as f
+    f.layers(os.path.join(DATA, "tex"))
+
 from concurrent.futures import ThreadPoolExecutor
 
 def export(luau, part=None):
@@ -112,6 +117,7 @@ def main():
     if os.environ.get("SO_EXPORTAR"): # várias cenas exportadas ao mesmo tempo; depois as fotos com REUSAR=1
         return
     textures()
+    flipbook()
     # malhas dos carros, para o three.js desenhar os mesmos dados que o jogo lê
     cars, folder = {}, os.path.join(GAME, "src", "ReplicatedStorage", "Modules", "CarMeshes")
     for f in sorted(os.listdir(folder)):

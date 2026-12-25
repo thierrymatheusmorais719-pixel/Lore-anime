@@ -1058,6 +1058,14 @@ Ferramentas em [`tools/`](tools):
 O simulador **não é o Roblox**: não tem renderização, colisão de verdade, rede, replicação nem o motor de física.
 Ainda é preciso testar no Studio, de preferência com **Test > Start** usando 2 jogadores.
 
+## Peso dos golpes
+
+- `ImpactFrames`: por até três quadros (cerca de 0,2 s) o cenário vira um desenho chapado com riscos, na cor do golpe, e os corpos viram silhueta. Só quem usou o golpe vê, com descanso de 0,9 s entre um e outro. Quem põe o tremor em Zero ou pede menos movimento no aparelho não vê.
+- `HitStop`: quem bate e quem apanha param por até 0,16 s e o corpo atingido vibra. É só visual; o dano continua no servidor.
+- `VfxFlip` + `VfxFolhas`: estouro, fumaça, fogo e faísca desenhados em 16 quadros (`tools/vfx/flipbook.py`), montados na hora com EditableImage. No máximo 44 na tela (16 em aparelho fraco). No jogo publicado, precisa de "Allow Mesh / Image APIs" ligado; sem isso, valem as partículas antigas.
+- `RastroMaos`: rastro de luz nas mãos, na cor do poder.
+- Teste: `tools/sim_impacto.luau`. Fotos: `CENA=combate PARTES=quadro`.
+
 ## Jornada, queda e finalização
 
 - **Jornada (tecla O)** — `JornadaConfig` (números e textos), `JornadaService` (servidor) e `Janelas > Jornada` (tela).
