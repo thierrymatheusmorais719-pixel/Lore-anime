@@ -658,8 +658,8 @@ end
 function BURST.Chute(s, el, ground, radius)
 	local a = s.ability
 	local foot = s.pos - s.dir * (a.Range * 0.6)
-	kit.slash(CFrame.lookAt(foot, foot + s.dir) * CFrame.Angles(0, math.rad(-90), math.rad(24)), s.c, radius * 0.8, 1.6, 0.32)
-	kit.slash(CFrame.lookAt(foot, foot + s.dir) * CFrame.Angles(0, math.rad(-90), math.rad(24)), s.hot, radius * 0.7, 0.7, 0.26)
+	kit.slash(CFrame.lookAt(foot, foot + s.dir) * CFrame.Angles(0, math.rad(90), math.rad(24)), s.c, radius * 0.8, 1.6, 0.32)
+	kit.slash(CFrame.lookAt(foot, foot + s.dir) * CFrame.Angles(0, math.rad(90), math.rad(24)), s.hot, radius * 0.7, 0.7, 0.26)
 	el.impact(s.pos, ground, radius, s.c, s.hot)
 	kit.dome(s.pos, s.c, radius * 0.9, 0.35)
 	kit.groundRing(ground, s.hot, radius * 1.4, 0.4, 1)
@@ -673,7 +673,7 @@ function BURST.Laminas(s, el, ground, radius)
 	for i = 1, a.Hits do
 		task.delay((i - 1) * a.Interval, function()
 			local center = if wide then s.pos + polar(i * 2.4, radius * rand(0.25, 0.7)) + V(0, rand(-0.5, 2), 0) else s.pos + V(0, rand(-0.5, 1.2), 0)
-			local face = CFrame.lookAt(center, center + s.dir) * CFrame.Angles(0, math.rad(-90), 0) * CFrame.Angles(math.rad((i * 67) % 180 - 90), 0, 0)
+			local face = CFrame.lookAt(center, center + s.dir) * CFrame.Angles(0, math.rad(90), 0) * CFrame.Angles(math.rad((i * 67) % 180 - 90), 0, 0)
 			local r = if wide then radius * 0.42 else radius * rand(0.62, 0.8)
 			kit.slash(face, if i % 3 == 0 then s.hot else s.c, r, 0.9, 0.24)
 			if i % 2 == 0 then
@@ -685,7 +685,7 @@ function BURST.Laminas(s, el, ground, radius)
 		end)
 	end
 	task.delay(a.Hits * a.Interval, function()
-		kit.slash(CFrame.lookAt(s.pos, s.pos + s.dir) * CFrame.Angles(0, math.rad(-90), 0), s.hot, radius * 0.95, 1.8, 0.36)
+		kit.slash(CFrame.lookAt(s.pos, s.pos + s.dir) * CFrame.Angles(0, math.rad(90), 0), s.hot, radius * 0.95, 1.8, 0.36)
 		el.impact(s.pos, ground, radius * 0.6, s.c, s.hot)
 	end)
 end
@@ -789,7 +789,7 @@ function FORM.Lane(s, el)
 	end
 	-- garras: três luas crescentes que cortam o chão
 	if s.element == "Sombra" or s.element == "Vento" then -- o arco sai da mão ou da espada, sem clarão em cima do corpo
-		local face = CFrame.lookAt(s.pos, s.pos + s.dir) * CFrame.new(0, 0.6, -2.5) * CFrame.Angles(0, math.rad(-90), 0) * CFrame.Angles(math.rad(if big then 86 else 34), 0, 0)
+		local face = CFrame.lookAt(s.pos, s.pos + s.dir) * CFrame.new(0, 0.6, -2.5) * CFrame.Angles(0, math.rad(90), 0) * CFrame.Angles(math.rad(if big then 86 else 34), 0, 0)
 		kit.slash(face, s.c, width * 0.75, if big then 2.2 else 1.3, 0.38)
 		kit.slash(face, if s.element == "Sombra" then Color3.fromRGB(24, 8, 24) else s.hot, width * 0.66, 0.8, 0.32)
 	else

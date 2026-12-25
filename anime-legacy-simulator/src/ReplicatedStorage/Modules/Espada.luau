@@ -246,7 +246,7 @@ function Espada.efeito(where: () -> Vector3?, target: Vector3, step: number, col
 	dir = if dir.Magnitude > 0.1 then dir.Unit else V(0, 0, -1)
 	local white = color:Lerp(Color3.new(1, 1, 1), 0.7)
 	local function cut(center: Vector3, tilt: number, radius: number, width: number, time: number)
-		local face = CFrame.lookAt(center, center + dir) * CFrame.Angles(0, math.rad(-90), 0) * CFrame.Angles(math.rad(tilt), 0, 0)
+		local face = CFrame.lookAt(center, center + dir) * CFrame.Angles(0, math.rad(90), 0) * CFrame.Angles(math.rad(tilt), 0, 0)
 		kit.slash(face, color, radius, width, time)
 		kit.slash(face, white, radius * 0.96, width * 0.35, time * 0.8)
 	end
