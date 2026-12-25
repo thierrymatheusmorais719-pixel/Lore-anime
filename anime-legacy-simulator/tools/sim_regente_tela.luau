@@ -158,7 +158,7 @@ for kind, u in pairs(all) do
 			jump = math.max(jump, (bodies[kind].Torso.Position - last).Magnitude)
 			last = bodies[kind].Torso.Position
 		end
-		check(far > 1.2 and jump < 2.5, kind .. " / " .. move.Name .. ": anima sem salto", string.format("braço %.1f, maior passo do tronco %.2f", far, jump))
+		check(far > 1.2 and jump < 2 * LegiaoConfig.Units[kind].Scale, kind .. " / " .. move.Name .. ": anima sem salto", string.format("braço %.1f, maior passo do tronco %.2f", far, jump))
 	end
 end
 print("  objetos com os cinco em campo: " .. #folder:GetDescendants())

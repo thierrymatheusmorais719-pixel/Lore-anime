@@ -28,8 +28,11 @@ local stage: Stage = { noise = function() end, rumble = function() end, impact =
 local bodies: { [Instance]: Body } = {}
 local cfs: { [string]: CFrame } = {}
 -- comprimento da arma a partir da mão: ponta e começo do fio, para o rastro
-local BLADE: { [string]: { number } } = { Sentinela = { 3.5, 0.6 }, Baluarte = { 4.6, 2.6 }, Augure = { 3.2, 1 }, Vesper = { 5.3, 1 } }
+local BLADE: { [string]: { number } } = { Sentinela = { 4.3, 0.6 }, Baluarte = { 5.4, 2.8 }, Augure = { 3.9, 1.2 }, Vesper = { 5.3, 1 } }
 local HAND = V(1.2, 2.72, -0.02)
+local LIMB_GLOW: { [string]: boolean } = { UpperGlow = true, ForeGlow = true, ShinGlow = true }
+local HALO_SPIN: { [string]: number } = { Vesper = 14, Augure = -38 } -- graus por segundo do anel das costas
+local LEGS = { "LThigh", "RThigh", "LShin", "RShin" }
 local DEEP = 8 -- quanto o corpo fica abaixo do chão antes de subir
 
 function LegiaoCorpo.preload()
@@ -65,6 +68,9 @@ local function build(b: Body)
 	end)
 	for _, o in ipairs(order) do
 		local name, piece = o.name, o.piece
+		if not Graphics.Current.Shadows and LIMB_GLOW[string.sub(name, 2)] then
+			continue -- gráfico baixo: só o peito, os olhos e a arma acendem
+		end
 		local part = SeaMesh.clone(piece, scale, model)
 		part.Name = name
 		local glow = string.find(name, "Glow") ~= nil
@@ -87,14 +93,27 @@ local function build(b: Body)
 			local trail = Instance.new("Trail")
 			trail.Attachment0, trail.Attachment1 = kit.at(part, (shift + V(0, 0, -reach[1])) * scale), kit.at(part, (shift + V(0, 0, -reach[2])) * scale)
 			trail.Color, trail.Transparency = ColorSequence.new(VfxRegente.Violet, VfxRegente.Dusk), kit.seq(0, 0.15, 0.5, 0.5, 1, 1)
-			trail.Lifetime, trail.LightEmission, trail.LightInfluence, trail.MinLength = 0.22, 0.35, 0, 0.05
+			trail.Lifetime, trail.LightEmission, trail.LightInfluence, trail.MinLength = 0.28, 0.6, 0, 0.05
 			trail.Enabled = false
 			trail.Parent = part
 			b.trail = trail
+			table.insert(b.emitters, kit.emitter(part, TEX.energy, VfxRegente.Violet, { Rate = 6, Lifetime = NumberRange.new(0.25, 0.5), Speed = NumberRange.new(0, 1), Acceleration = V(0, 7, 0), Size = kit.seq(0, 0.5 * scale, 1, 0), Transparency = kit.seq(0, 0.5, 1, 1), LightEmission = 1 }))
 		elseif name == "Torso" then
 			local rich = b.kind == "Vesper"
-			table.insert(b.emitters, kit.emitter(part, TEX.smoke, VfxRegente.Dusk, { Rate = if rich then 9 else 4, Lifetime = NumberRange.new(0.7, 1.2), Speed = NumberRange.new(0.5, 2), Acceleration = V(0, 4, 0), Size = kit.seq(0, 0.8, 1, 2.2), Transparency = kit.seq(0, 1, 0.3, 0.65, 1, 1), LightEmission = 0, LightInfluence = 0.5, ZOffset = -0.6 }))
-			table.insert(b.emitters, kit.emitter(part, TEX.glow, VfxRegente.Violet, { Rate = if rich then 7 else 3, Lifetime = NumberRange.new(0.6, 1.1), Speed = NumberRange.new(1, 3), Acceleration = V(0, 4, 0), Size = kit.seq(0, 0.17, 1, 0), LightEmission = 1, Brightness = 2 }))
+			-- fogo de sombra: fumaça preta por trás e línguas roxas que lambem a armadura
+			table.insert(b.emitters, kit.emitter(part, TEX.smoke, VfxRegente.Dusk, { Rate = if rich then 14 else 8, Lifetime = NumberRange.new(0.7, 1.3), Speed = NumberRange.new(0.5, 2), Acceleration = V(0, 5, 0), Size = kit.seq(0, 1.1 * scale, 1, 2.6 * scale), Transparency = kit.seq(0, 1, 0.3, 0.6, 1, 1), LightEmission = 0, LightInfluence = 0.5, ZOffset = -1.2 }))
+			table.insert(b.emitters, kit.emitter(part, TEX.energy, VfxRegente.Royal, { Rate = if rich then 12 else 7, Lifetime = NumberRange.new(0.35, 0.7), Speed = NumberRange.new(1, 3), Acceleration = V(0, 9, 0), Size = kit.seq(0, 0.9 * scale, 0.4, 1.2 * scale, 1, 0), Transparency = kit.seq(0, 1, 0.25, 0.45, 1, 1), LightEmission = 0.8, ZOffset = -0.9 }))
+			table.insert(b.emitters, kit.emitter(part, TEX.glow, VfxRegente.Violet, { Rate = if rich then 9 else 4, Lifetime = NumberRange.new(0.6, 1.2), Speed = NumberRange.new(1, 4), Acceleration = V(0, 5, 0), Size = kit.seq(0, 0.2, 1, 0), LightEmission = 1, Brightness = 2 }))
+		elseif name == "EyesGlow" then -- os olhos riscam o ar quando o guerreiro se mexe
+			for side = -1, 1, 2 do
+				local x = piece.size.X * 0.34 * side
+				local streak = Instance.new("Trail")
+				streak.Attachment0, streak.Attachment1 = kit.at(part, V(x, 0.06, 0) * scale), kit.at(part, V(x, -0.06, 0) * scale)
+				streak.Color, streak.Transparency = ColorSequence.new(VfxRegente.Pale, VfxRegente.Violet), kit.seq(0, 0.1, 0.4, 0.45, 1, 1)
+				streak.WidthScale = kit.seq(0, 1, 1, 0)
+				streak.Lifetime, streak.LightEmission, streak.LightInfluence, streak.MinLength, streak.FaceCamera = 0.38, 1, 0, 0.04, true
+				streak.Parent = part
+			end
 		end
 	end
 	b.frames = table.create(#b.parts)
@@ -260,6 +279,11 @@ local function solve(b: Body, now: number)
 		end
 	end
 	local ground = if now - b.diveAt < 0.12 then b.diveFrom else b.at
+	if b.kind == "Augure" then -- as pernas ficam dentro do manto
+		for _, name in ipairs(LEGS) do
+			p[name] = (p[name] or Vector3.zero) * 0.15
+		end
+	end
 	local lift = (p.Up or Vector3.zero) + (p.Move or Vector3.zero)
 	local base = CFrame.new(ground + V(0, up * scale, 0)) * CFrame.Angles(0, b.yaw + rad((p.Spin or Vector3.zero).Y), 0) * CFrame.new(lift * scale)
 	table.clear(cfs)
@@ -283,6 +307,9 @@ local function solve(b: Body, now: number)
 			if name == "Cape" then -- pano cai pelo peso: o tronco inclinado só leva um pouco dele junto
 				local lean = (p.Torso or Vector3.zero).X
 				angle = V(math.clamp(angle.X * 0.5 + lean * 0.3, -58, 4) - lean, 0, angle.Z)
+			end
+			if (name == "Halo" or name == "HaloGlow") and HALO_SPIN[b.kind] then
+				angle = V(0, 0, (now * HALO_SPIN[b.kind]) % 360)
 			end
 			cf = parent * CFrame.new(l.joint - (if origin then origin.Position else Vector3.zero)) * turn(angle)
 		end

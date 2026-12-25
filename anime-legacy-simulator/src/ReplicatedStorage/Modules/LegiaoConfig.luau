@@ -31,27 +31,27 @@ end
 
 -- Rest = descanso entre golpes; Rise = segundos da chegada (não luta nem anda antes disso)
 LegiaoConfig.Units = {
-	Sentinela = { Name = "Sentinela", Scale = 1, Speed = 27, Rest = 0.35, Rise = 1.1, Moves = {
+	Sentinela = { Name = "Sentinela", Scale = 1.1, Speed = 27, Rest = 0.35, Rise = 1.1, Moves = {
 		move("Corte da Tarde", { 0.36 }, 0.72, 2, "Arc", 8, 130),
 		move("Volta do Ponteiro", { 0.34, 0.58 }, 0.95, 1.3, "Round", 7, 8),
 		move("Estocada Longa", { 0.42 }, 0.9, 3.4, "Arc", 16, 60, { Dash = 12, Push = 6, Cooldown = 4 }),
 	} },
-	Punho = { Name = "Punho", Scale = 1.08, Speed = 23, Rest = 0.3, Rise = 1.1, Moves = {
+	Punho = { Name = "Punho", Scale = 1.3, Speed = 23, Rest = 0.3, Rise = 1.1, Moves = {
 		move("Gancho de Ferro", { 0.32 }, 0.68, 2.2, "Arc", 6.5, 120),
 		move("Sino de Baixo", { 0.34 }, 0.74, 2.6, "Arc", 6.5, 110, { Push = 7 }),
 		move("Badalada", { 0.6 }, 1.15, 4.2, "Round", 9, 13, { Push = 12, Cooldown = 6, Heavy = true }),
 	} },
-	Baluarte = { Name = "Baluarte", Scale = 1.14, Speed = 21, Rest = 0.45, Rise = 1.3, Moves = {
+	Baluarte = { Name = "Baluarte", Scale = 1.25, Speed = 21, Rest = 0.45, Rise = 1.3, Moves = {
 		move("Lança do Horizonte", { 0.42 }, 0.85, 2.8, "Arc", 11, 60),
 		move("Batida de Escudo", { 0.36 }, 0.8, 2, "Arc", 7, 140, { Push = 12 }),
 		move("Carga do Meio-Dia", { 0.5 }, 1.1, 4.4, "Arc", 22, 80, { Dash = 17, Push = 14, Cooldown = 6, Heavy = true }),
 	} },
-	Augure = { Name = "Áugure", Scale = 1.1, Speed = 22, Rest = 0.6, Rise = 1.3, Moves = {
+	Augure = { Name = "Áugure", Scale = 1.22, Speed = 22, Rest = 0.6, Rise = 1.3, Moves = {
 		move("Fagulha", { 0.5 }, 0.95, 2.6, "Far", 34, 5),
 		move("Haste em Giro", { 0.34, 0.6 }, 1, 1.5, "Round", 7, 9),
 		move("Coluna de Luz", { 0.8 }, 1.4, 5, "Far", 40, 9, { Push = 5, Cooldown = 7, Heavy = true }),
 	} },
-	Vesper = { Name = "Vésper", Scale = 1.24, Speed = 30, Rest = 0.22, Rise = 3.6, Moves = {
+	Vesper = { Name = "Vésper", Scale = 1.42, Speed = 30, Rest = 0.22, Rise = 3.6, Moves = {
 		move("Primeira Hora", { 0.4 }, 0.72, 4, "Arc", 11, 140, { Push = 4 }),
 		move("Segunda Hora", { 0.36 }, 0.7, 4, "Arc", 11, 140, { Push = 4 }),
 		move("Terceira Hora", { 0.52 }, 1.05, 6.5, "Arc", 12, 90, { Push = 9, Heavy = true }),

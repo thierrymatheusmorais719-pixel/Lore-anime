@@ -35,11 +35,23 @@ SH, EL, WR = V(.92, .02, 5.12), V(1.12, .06, 4.05), V(1.2, -.02, 3.05)
 HP, KN, AN = V(.4, 0, 3.12), V(.5, -.05, 1.72), V(.52, .04, .36)
 NK, WA = V(0, .02, 5.46), V(0, 0, 3.55)
 
+def spike(p, a, b, w, c=None): # chifre ou espinho: `c` é a curva do meio
+    a, b = np.array(a, float), np.array(b, float); m = (a + b) / 2 if c is None else np.array(c, float); return chain(p, [(tuple(a), w), (tuple(m), w * .68), (tuple(b), .008)], .04)
+def path(u, v, pts, w): # risco quebrado desenhado de frente
+    d = None
+    for a, b in zip(pts, pts[1:]):
+        a, b = np.array(a, float), np.array(b, float); e = b - a; k = np.clip(((u - a[0]) * e[0] + (v - a[1]) * e[1]) / (e @ e), 0, 1); x = np.hypot(u - a[0] - k * e[0], v - a[1] - k * e[1]) - w; d = x if d is None else np.minimum(d, x)
+    return d
+def tri(t): return np.abs((t % 1.) * 2 - 1) # zigue-zague de 0 a 1
+def coil(p, cx, cy, twist, w, z0, z1, n=2): # rachadura que dá a volta no braço ou na perna
+    x, y, z = p[:, 0] - cx, p[:, 1] - cy, p[:, 2]; a = np.arctan2(y, x) - z * twist - 1.1 * tri(z * 2.6); s = 2 * math.pi / n; a = np.mod(a + s / 2, s) - s / 2; return smax(np.abs(a) * np.hypot(x, y) * .6 - w * np.clip((z1 - z) * 4, 0, 1), np.maximum(z0 - z, z - z1), .01)
+def seam(f, line, t=.024): return lambda p: [(smax(np.abs(mn(*[d for d, _ in f(p)])) - t, line(p), .006), GLOW)] # luz colada na superfície da peça
+
 # cada peça devolve [(forma, tinta), ...]; a malha é a união e cada ponto recebe a tinta da forma mais próxima
 def torso(k):
     def f(p):
         q = side(p); z = p[:, 2]; w = {"Punho": 1.24, "Baluarte": 1.1, "Augure": .9}.get(k, 1.)
-        d = smin(box(p, (0, .02, 4.78), (.72 * w, .42 * w, .58), .34), cone(p, (0, 0, 3.6), (0, 0, 4.3), .42 * w, .46 * w), .25); d = smin(d, cone(q, (.12, .04, 5.36), (.84 * w, .04, 5.14), .2, .24), .14); d = smin(d, cone(p, (0, .03, 5.2), (0, .02, 5.6), .22, .19), .1)
+        d = smin(box(p, (0, .02, 4.86), (.78 * w, .43 * w, .52), .32), cone(p, (0, 0, 3.6), (0, 0, 4.3), .37 * w, .4 * w), .22); d = smin(d, ellipsoid(q, (.56 * w, .14, 4.78), (.28, .3, .5)), .1); d = smin(d, ellipsoid(q, (.32 * w, -.34 * w, 4.98), (.31, .17, .22)), .04); d = smin(d, cone(q, (.12, .04, 5.36), (.84 * w, .04, 5.14), .2, .24), .14); d = smin(d, cone(p, (0, .03, 5.2), (0, .02, 5.6), .22, .19), .1)
         for i in range(3): d = smin(d, ellipsoid(q, (.15, -.38 * w, 4.22 - i * .2), (.15, .1, .11)), .05)
         L = [(d, NIGHT)]
         if k == "Sentinela":
@@ -47,9 +59,11 @@ def torso(k):
             sash = smax(np.abs((p[:, 0] * .72 + (z - 4.55) * .7)) - .13, np.abs(box(p, (0, .02, 4.6), (.8, .52, 1.0), .36)) - .045, .03); L.append((sash, CLOTH))
             for i in range(3): L.append((cone(p, (.1 - i * .12, .3, 5.45 - i * .04), (.5 - i * .3, .95 + i * .06, 4.2 - i * .28), .17, .05), CLOTH)) # pontas do cachecol
             L.append((torus(p, (0, .02, 5.42), .33, .17, 2, .8), CLOTH))
+            for i in range(3): L.append((plate(q, (.2 + i * .1, -.44 + i * .03, 4.5 - i * .24), .2, .13, (-6, 0, 20 + i * 12), .5, .04, .1), IRON)) # costelas de ferro
         elif k == "Punho":
-            for i in range(4): L.append((smax(np.abs(box(p, (0, .02, 4.7), (.95, .62, .9), .4)) - .05, np.abs(z - 4.95 + i * .32) - .1, .03), IRON if i % 2 else TRIM)) # cintas de bronze
-            L.append((ellipsoid(q, (.62, .3, 5.25), (.55, .5, .5)), NIGHT)); L.append((torus(p, (0, -.62, 4.62), .27, .07), TRIM)); L.append((smax(np.abs(np.hypot(p[:, 0], p[:, 1]) - .62) - .06, np.abs(z - 5.52) - .16, .04), IRON))
+            for i in range(4): L.append((smax(np.abs(box(p, (0, .02, 4.7), (.95, .62, .9), .4)) - .05, np.abs(z - 4.95 + i * .32) - .1, .03), IRON if i % 2 else TRIM)) # cintas
+            L.append((ellipsoid(q, (.62, .3, 5.25), (.55, .5, .5)), NIGHT))
+            for x, z0, h in ((.0, 5.5, .95), (.34, 5.55, .75), (.66, 5.4, .55), (.2, 4.95, .7), (.52, 4.8, .5)): L.append((spike(q, (x, .5, z0), (x * 1.35, .72 + h, z0 + h * .62), .17), IRON)) # cristas nas costas; L.append((torus(p, (0, -.62, 4.62), .27, .07), TRIM)); L.append((smax(np.abs(np.hypot(p[:, 0], p[:, 1]) - .62) - .06, np.abs(z - 5.52) - .16, .04), IRON))
         elif k == "Baluarte":
             L += [(smax(np.abs(box(p, (0, 0, 4.72), (.9, .6, .82), .42)) - .055, 4.28 - z - .25 * np.abs(p[:, 0]), .03), STEEL), (smax(np.abs(np.hypot(p[:, 0], p[:, 1]) - .46) - .06, np.abs(z - 5.46) - .16, .04), TRIM)]
             for i in range(3): L.append((smax(np.hypot(p[:, 0], p[:, 1] * 1.05) - .58 + i * .02, np.abs(z - 4.1 + i * .19) - .075, .04), STEEL if i % 2 else TRIM))
@@ -68,14 +82,17 @@ def torso(k):
             L += [(torus(p, (0, .72, 5.35), .13, .06), TRIM), (cone(p, (0, .4, 5.0), (0, .72, 5.25), .09, .07), IRON)]
         return L
     return f
-def core(k): # luz do peito
-    def f(p):
-        if k == "Punho": return [(ellipsoid(p, (0, -.6, 4.62), (.21, .09, .21)), GLOW)]
-        if k == "Augure": return [(ellipsoid(p, (0, -.49, 4.85), (.12, .07, .12)), GLOW)]
-        if k == "Vesper": return [(smax(ellipsoid(p, (0, -.55, 4.72), (.2, .08, .2)), 4.72 - p[:, 2], .02), GLOW)]
-        if k == "Baluarte": return [(ellipsoid(p, (0, -.63, 4.9), (.1, .07, .1)), GLOW)]
-        return [(box(p, (0, -.47, 4.5), (.03, .05, .3), .025), GLOW)]
-    return f
+def core(k): # luz do peito e as rachaduras que saem dela
+    gem = {"Punho": ((0, -.6, 4.62), (.21, .1, .21)), "Augure": ((0, -.49, 4.85), (.13, .08, .15)), "Vesper": ((0, -.55, 4.72), (.2, .09, .2)), "Baluarte": ((0, -.63, 4.9), (.12, .08, .12)), "Sentinela": ((0, -.46, 4.72), (.05, .06, .2))}[k]
+    draw = { # cada um rachou de um jeito; (pontos, largura no começo)
+        "Sentinela": [[(.05, 4.9), (.2, 5.08), (.3, 4.96), (.5, 5.12)], [(.03, 4.5), (.14, 4.32), (.08, 4.16), (.2, 3.98), (.16, 3.86)]],
+        "Punho": [[(.2, 4.75), (.36, 4.98), (.46, 4.86), (.7, 5.1), (.8, 5.02)], [(.2, 4.5), (.38, 4.34), (.32, 4.16), (.5, 3.98)], [(.02, 4.34), (.08, 4.14), (.0, 3.96), (.06, 3.84)], [(.46, 4.86), (.62, 4.7), (.6, 4.5)]],
+        "Baluarte": [[(.04, 4.6), (.1, 4.42), (.02, 4.28), (.12, 4.1), (.06, 3.9)]],
+        "Augure": [[(.12, 4.7), (.16, 4.45), (.1, 4.25), (.18, 4.0), (.12, 3.86)], [(.14, 4.95), (.26, 5.08), (.4, 5.0)], [(.16, 4.45), (.32, 4.3), (.3, 4.1)]],
+        "Vesper": [[(.24, 4.62), (.34, 4.48), (.3, 4.3), (.42, 4.12), (.36, 3.92)], [(.06, 4.6), (.1, 4.4), (.03, 4.2), (.08, 3.95)], [(.56, 4.85), (.66, 5.02), (.6, 5.16)]]}[k]
+    lines = lambda p: mn(*[path(np.abs(p[:, 0]), p[:, 2], pts, .019) for pts in draw])
+    crack = seam(torso(k), lines)
+    return lambda p: [(mn(smax(ellipsoid(p, *gem), 4.72 - p[:, 2], .02) if k == "Vesper" else ellipsoid(p, *gem), crack(p)[0][0]), GLOW)]
 
 def hips(k):
     def f(p):
@@ -98,37 +115,40 @@ def head(k):
         q = side(p); z = p[:, 2]; r = np.hypot(p[:, 0], p[:, 1]); a = np.arctan2(p[:, 0], -p[:, 1])
         L = [(smin(ellipsoid(p, (0, 0, 6.02), (.33, .38, .42)), cone(p, (0, .03, 5.45), (0, .02, 5.7), .18, .18), .06), NIGHT)]
         if k == "Sentinela":
-            hood = smax(np.abs(smin(ellipsoid(p, (0, .06, 6.08), (.47, .54, .56)), cone(p, (0, .3, 6.4), (0, .72, 6.2), .3, .03), .15)) - .04, -ellipsoid(p, (0, -.5, 5.98), (.33, .45, .46)), .04); L.append((smax(hood, 5.5 - z, .05), CLOTH))
+            hood = smax(np.abs(smin(ellipsoid(p, (0, .06, 6.08), (.47, .54, .56)), chain(p, [((0, .3, 6.42), .3), ((0, .72, 6.5), .16), ((0, 1.12, 6.28), .02)], .05), .15)) - .04, -ellipsoid(p, (0, -.5, 5.98), (.33, .45, .46)), .04); L.append((smax(hood, 5.5 - z, .05), CLOTH))
             L.append((smax(np.abs(ellipsoid(p, (0, -.04, 5.98), (.33, .42, .45))) - .03, p[:, 1] + .12, .03), IRON)); L.append((torus(p, (0, -.46, 6.03), .2, .028), TRIM)); L.append((cone(p, (0, -.47, 6.03), (.0, -.47, 5.6), .03, .012), TRIM)) # mostrador com o ponteiro
         elif k == "Punho":
             helm = ellipsoid(p, (0, -.04, 5.86), (.43, .46, .4)); L = [(helm, IRON), (smax(torus(p, (0, -.04, 5.86), .44, .05, 0), 5.75 - z, .03), TRIM)]
             for s in range(4): L.append((cone(q, (.05 + s * .1, -.48 + s * .035, 5.98), (.05 + s * .1, -.46 + s * .035, 5.62), .028, .028), NIGHT))
-            L.append((cone(q, (.36, 0, 6.06), (.62, .02, 6.28), .12, .03), TRIM))
+            L.append((chain(q, [((.32, .02, 6.02), .15), ((.74, .04, 6.08), .135), ((1.04, -.12, 6.4), .09), ((1.0, -.42, 6.92), .008)], .05), PLATE))
+            for i in range(3): L.append((np.hypot(np.hypot(q[:, 1] - .03, q[:, 2] - 6.05) - .135, q[:, 0] - .48 - i * .12) - .028, TRIM)) # anéis do chifre
+            for x, h in ((.1, .2), (.24, .3)): L.append((spike(q, (x, -.42, 5.56), (x * 1.1, -.56, 5.56 + h), .045), TRIM)) # presas
         elif k == "Baluarte":
             wall = np.abs(r - .43 - .04 * (z - 6) - .03 * np.cos(a * 2)) - .05; tube = smax(wall, np.maximum(5.52 + .12 * np.cos(a) * 1. - z, z - 6.52), .03); L.append((tube, STEEL)); L.append((smax(r - .46, np.abs(z - 6.52) - .06, .04), STEEL))
             L += [(torus(p, (0, 0, 6.46), .48, .045, 2), TRIM), (plate(p, (0, -.49, 5.92), .055, .4, (0, 0, 0), 0, .045, 0, .02), TRIM), (smax(rays(p, (0, .0, 6.5), .1, .62, 10, .09, .05, 1), 6.5 - z, .02), TRIM)]
+            L.append((chain(q, [((.4, .04, 6.24), .12), ((.78, .16, 6.34), .1), ((1.04, .3, 6.72), .065), ((1.02, .42, 7.3), .008)], .05), PLATE)); L.append((np.hypot(np.hypot(q[:, 1] - .1, q[:, 2] - 6.29) - .11, q[:, 0] - .6) - .03, TRIM))
             for i in range(3): L.append((box(q, (.22, -.42, 5.74 - i * .1), (.07, .06, .018), .015, (0, 0, 28)), NIGHT))
         elif k == "Augure":
             mask = smax(np.abs(ellipsoid(p, (0, -.03, 5.95), (.3, .42, .56))) - .035, p[:, 1] + .02, .03); L.append((mask, PLATE)); L.append((cone(p, (0, -.36, 5.7), (0, -.42, 5.38), .09, .012), PLATE))
-            for i in range(5): t = (i - 2) * .42; L.append((chain(p, [((math.sin(t) * .22, .0, 6.35), .06), ((math.sin(t) * .45, .06, 6.5 + .28 * math.cos(t)), .045), ((math.sin(t) * .55, -.05, 6.6 + .62 * math.cos(t)), .008)], .02), TRIM)) # coroa de pontas
+            for i in range(5): t = (i - 2) * .42; L.append((chain(p, [((math.sin(t) * .22, .0, 6.35), .06), ((math.sin(t) * .45, .06, 6.55 + .4 * math.cos(t)), .055), ((math.sin(t) * .95, -.02, 6.5 + 1.35 * math.cos(t)), .008)], .02), TRIM)) # coroa de pontas
             L.append((smax(np.abs(ellipsoid(p, (0, .1, 6.0), (.42, .46, .5))) - .035, -p[:, 1] - .02, .03), CLOTH))
         else: # Vesper
             L.append((smax(np.abs(ellipsoid(p, (0, 0, 6.04), (.4, .46, .52))) - .045, 5.6 - z + .35 * np.clip(-p[:, 1], 0, 1), .03), PLATE))
             L.append((smax(ellipsoid(p, (0, -.05, 5.98), (.41, .52, .48)), np.maximum(p[:, 1] + .3, smax(np.abs(z - 5.72) - .2, np.abs(p[:, 0]) - .26, .04)), .03), PLATE)) # queixeira
             L.append((smax(np.abs(np.hypot(p[:, 0], z - 6.62) - .5) - .035 - .05 * np.clip(6.4 - z, 0, .3), np.maximum(np.abs(p[:, 1] + .36 - .12 * np.abs(p[:, 0])) - .04, z - 6.72), .02), TRIM)) # crescente deitado na testa
-            c = (0, .5, 6.12); L += [(torus(p, c, .74, .05), TRIM), (torus(p, c, .6, .025), TRIM), (rays(p, c, .78, 1.12, 8, .1, .05, 1, math.pi / 8), TRIM), (rays(p, c, .78, .95, 24, .035, .035), TRIM)] # disco solar
-            for i in range(4): t = math.radians(45 + i * 90); L.append((cone(p, (0, .4, 6.12), (math.cos(t) * .72, .5, 6.12 + math.sin(t) * .72), .035, .025), IRON))
+            L.append((chain(q, [((.34, .02, 6.3), .12), ((.66, .06, 6.5), .1), ((.82, .16, 6.92), .06), ((.7, .3, 7.5), .008)], .05), IRON)); L.append((chain(q, [((.36, .1, 6.14), .09), ((.7, .24, 6.2), .06), ((.98, .36, 6.5), .008)], .04), TRIM)) # galhada de quatro pontas
+            L.append((spike(p, (0, -.36, 6.44), (0, -.3, 7.1), .075, (0, -.46, 6.72)), TRIM))
             for i in range(3): L.append((smax(np.abs(r - .4 - i * .05) - .035, np.maximum(np.abs(z - 5.74 + i * .1) - .08, .1 - p[:, 1]), .02), PLATE if i % 2 == 0 else TRIM))
         return L
     return f
 def eyes(k):
     def f(p):
         q = side(p)
-        if k == "Sentinela": return [(box(q, (.14, -.43, 6.06), (.07, .05, .022), .02, (0, 14, 18)), GLOW)]
-        if k == "Punho": return [(box(p, (0, -.44, 5.86), (.27, .035, .045), .03), GLOW)]
-        if k == "Baluarte": return [(box(q, (.2, -.44, 6.08), (.13, .05, .03), .02, (0, 0, 26)), GLOW)]
-        if k == "Augure": return [(mn(ellipsoid(q, (.13, -.4, 6.02), (.055, .05, .03), (0, 24, 0)), ellipsoid(p, (0, -.42, 6.2), (.03, .05, .06))), GLOW)]
-        return [(box(q, (.17, -.42, 6.03), (.12, .06, .028), .02, (0, -10, 24)), GLOW)]
+        if k == "Sentinela": return [(box(q, (.15, -.43, 6.05), (.1, .06, .034), .03, (0, 18, 18)), GLOW)]
+        if k == "Punho": return [(box(p, (0, -.45, 5.86), (.3, .045, .06), .04), GLOW)]
+        if k == "Baluarte": return [(box(q, (.2, -.45, 6.08), (.15, .06, .042), .03, (0, 12, 26)), GLOW)]
+        if k == "Augure": return [(mn(ellipsoid(q, (.13, -.4, 6.0), (.085, .06, .042), (0, 26, 0)), ellipsoid(p, (0, -.42, 6.2), (.03, .05, .06))), GLOW)]
+        return [(box(q, (.17, -.43, 6.03), (.14, .07, .042), .03, (0, 14, 24)), GLOW)]
     return f
 
 def upper(k):
@@ -138,10 +158,13 @@ def upper(k):
             m = STEEL if k == "Baluarte" else PLATE; s = 1.15 if k == "Baluarte" else 1.
             for i in range(4): L.append((smax(np.abs(ellipsoid(p, (.96 + i * .035, .02, 5.1 - i * .16), ((.38 + i * .035) * s, (.38 + i * .03) * s, .36 * s))) - .045, np.maximum(5.02 - i * .2 - p[:, 2], p[:, 2] - 5.62 + i * .24), .03), m)) # quatro lâminas, cada uma por fora da de cima
             L.append((np.hypot(np.hypot((p[:, 0] - 1.065) / (.49 * s), (p[:, 1] - .02) / (.48 * s)) * .48 * s - .48 * s, p[:, 2] - 4.44) - .04, TRIM))
-            if k == "Vesper": L.append((chain(p, [((1.2, .0, 5.4), .1), ((1.5, .06, 5.68), .06), ((1.62, .06, 6.02), .01)], .03), TRIM))
+            for i in range(3): L.append((spike(p, (1.02 + i * .19, (i - 1) * .06, 5.5 - i * .14), (1.24 + i * .4, (i - 1) * .2 + .1, 6.34 - i * .3), .12, (1.2 + i * .27, (i - 1) * .1, 5.86 - i * .2)), TRIM if i == 1 else m)) # coroa de espinhos no ombro
         elif k == "Punho": L.append((smax(np.abs(ellipsoid(p, (1.08, .02, 5.12), (.5, .5, .5))) - .05, 5.0 - p[:, 2], .03), IRON)); L.append((torus(p, (1.08, .02, 5.02), .5, .055, 2), TRIM))
+        if k == "Punho":
+            for x, y, X, Y, Z in ((1.05, -.2, 1.15, -.45, 6.25), (1.3, .05, 1.85, .05, 6.1), (1.05, .3, 1.15, .62, 6.2), (1.45, -.1, 2.05, -.2, 5.45)): L.append((spike(p, (x, y, 5.42 if Z > 5.6 else 5.15), (X, Y, Z), .14), PLATE))
         elif k == "Sentinela":
             for i in range(2): L.append((plate(p, (1.24 + i * .04, .02, 5.14 - i * .24), .27, .17, (-22 + i * 8, 0, 90), .8, .04, .06), IRON if i else TRIM))
+            L.append((spike(p, (1.2, .04, 5.3), (1.78, .22, 5.98), .11, (1.46, .06, 5.44)), PLATE)); L.append((spike(p, (1.28, .06, 5.08), (1.8, .26, 5.4), .08), IRON))
         else: L.append((smax(np.abs(chain(p, [(tuple(SH), .32), ((1.06, .05, 4.3), .3), ((1.12, .06, 4.0), .34)], .1)) - .03, 3.95 - p[:, 2], .02), CLOTH))
         return L
     return f
@@ -155,11 +178,18 @@ def fore(k):
             L += [(smin(ellipsoid(p, (1.24, -.04, 2.9), (.52, .56, .56)), box(p, (1.24, -.1, 2.6), (.4, .44, .28), .18), .1), IRON), (torus(p, (1.2, 0, 3.32), .42, .08, 2), TRIM), (torus(p, (1.2, 0, 3.52), .33, .06, 2), TRIM)]
             for i in range(4): L.append((ellipsoid(p, (.92 + i * .21, -.4, 2.42), (.1, .13, .1)), TRIM))
             for i in range(3): L.append((cone(p, (1.02 + i * .21, -.62, 2.98), (1.02 + i * .21, -.52, 2.6), .045, .04), NIGHT))
+            for i in range(4): L.append((spike(p, (.92 + i * .21, -.46, 2.44), (.9 + i * .23, -.98, 2.06), .1, (.91 + i * .22, -.76, 2.32)), TRIM)) # garras
+            for i in range(3): L.append((spike(p, (1.3 + i * .05, .3, 3.0 + i * .22), (1.55 + i * .06, .95 - i * .1, 3.5 + i * .3), .12), PLATE)) # serra do cotovelo
         else:
             d = smin(d, hand, .05); m = {"Baluarte": STEEL, "Vesper": PLATE}.get(k, IRON); t = z - 3.3
-            if k == "Augure": L.append((smax(np.abs(np.hypot(p[:, 0] - 1.14, p[:, 1] - .12 * np.clip(3.7 - z, 0, 1)) - .24 - .32 * np.clip(3.9 - z, 0, 1)) - .03, np.maximum(z - 4.1, 3.0 - .3 * np.clip(p[:, 1], 0, 1) - z), .02), CLOTH))
+            if k == "Augure":
+                L.append((smax(np.abs(np.hypot(p[:, 0] - 1.14, p[:, 1] - .12 * np.clip(3.7 - z, 0, 1)) - .24 - .32 * np.clip(3.9 - z, 0, 1)) - .03, np.maximum(z - 4.1, 3.22 - .5 * np.clip(p[:, 1], 0, 1) + .1 * np.cos(np.arctan2(p[:, 1], p[:, 0] - 1.14) * 7) - z), .02), CLOTH))
+                for i in range(4): L.append((spike(p, (1.2, -.15 + i * .09, 2.68), (1.02, -.26 + i * .17, 2.16), .045, (1.2, -.2 + i * .13, 2.42)), PLATE)) # dedos compridos
+                L.append((smax(np.abs(r - .2) - .03, np.abs(z - 3.2) - .1, .02), TRIM))
             else: L += [(smax(np.abs(r - .2 - .1 * np.clip(t, 0, 1)) - .035, np.abs(z - 3.5) - .33, .02), m), (torus(p, (1.16, 0, 3.8), .27, .035, 2), TRIM), (torus(p, (1.16, 0, 3.2), .2, .03, 2), TRIM)]
             if k in ("Vesper", "Baluarte"): L.append((plate(p, (1.33, .04, 4.02), .15, .2, (-6, 0, 90), .6, .04, .1), m))
+            if k != "Augure":
+                for i in range(3): L.append((spike(p, (1.28, .1, 3.36 + i * .2), (1.52 + i * .05, .4 + i * .06, 3.62 + i * .3), .06), TRIM if i == 2 else m)) # lâminas do braço
         return [(d, NIGHT)] + L
     return f
 def thigh(k):
@@ -173,7 +203,7 @@ def shin(k):
         b = {"Punho": 1.25, "Baluarte": 1.12}.get(k, 1.); m = {"Baluarte": STEEL, "Vesper": PLATE}.get(k, IRON); r = np.hypot(p[:, 0] - .51, p[:, 1] - .02); z = p[:, 2]
         L = [(chain(p, [(tuple(KN), .19 * b), ((.51, .04, 1.25), .2 * b), (tuple(AN), .13 * b)], .06), NIGHT)]
         L += [(smax(np.abs(r - (.17 + .09 * np.clip(z - .5, 0, 1)) * b) - .035, np.abs(z - .95) - .5, .02), m), (plate(p, (.5, -.24 * b, 1.74), .17 * b, .22, (-4, 0, 0), .9, .045, .12), TRIM if k == "Vesper" else m), (torus(p, (.51, .02, 1.42), .26 * b, .03, 2), TRIM)]
-        return L
+        L.append((spike(p, (.5, -.3 * b, 1.78), (.5, -.62 * b, 2.12), .09 * b), TRIM)); return L
     return f
 def foot(k):
     def f(p):
@@ -184,52 +214,69 @@ def foot(k):
     return f
 
 # armas: cabo na origem, ponta para -Y (a mão segura no eixo Y)
+def blades(k, t): # meio da lâmina, meia largura, começo e fim, ao longo do cabo
+    if k == "Sentinela": return .052 * np.clip(t, 0, 9) ** 2, np.interp(t, [.3, 1.2, 2.6, 3.3, 4.3], [.16, .14, .31, .27, .002]) + .035 * tri(t * 2.2) * np.clip((3.3 - t) * 2, 0, 1), .28, 4.3
+    if k == "Baluarte": return 0 * t, np.interp(t, [3.0, 3.35, 3.9, 5.4], [.08, .34, .24, .002]), 3.0, 5.4
+    if k == "Augure": u = np.abs(t); return .2 * np.clip(u - 1.5, 0, 9) ** 2 * np.sign(t), np.interp(u, [1.45, 2.2, 3.9], [.1, .32, .002]), 1.4, 3.9
+    return 0 * t, np.interp(t, [.4, .8, 1.35, 1.95, 3.9, 4.35, 5.3], [.3, .28, .5, .33, .3, .4, .002]) + .05 * tri(t * 1.8) * np.clip((4.2 - t) * 2, 0, 1) * np.clip((t - 1.9) * 2, 0, 1), .38, 5.3
 def weapon(k):
     def f(p):
-        t = -p[:, 1]; x, z = p[:, 0], p[:, 2]; r = np.hypot(x, z)
-        def blade(t0, t1, up, low, thick): # gume embaixo e em cima; up/low são alturas ao longo da lâmina
-            mid = (up + low) / 2; half = np.maximum((up - low) / 2, .004); k2 = np.clip(1 - np.abs(z - mid) / half, 0, 1); return smax(smax(np.abs(x) - .01 - thick * k2, np.abs(z - mid) - half, .01), np.maximum(t0 - t, t - t1), .01)
-        grip = lambda a, b, w=.055: smax(r - w - .012 * np.sin(t * 40 + np.arctan2(z, x) * 2), np.maximum(a - t, t - b), .02)
-        if k == "Sentinela": # sabre que alarga antes da ponta
-            c = .055 * np.clip(t, 0, 9) ** 2; w = np.interp(t, [.3, 1.4, 2.5, 3.0, 3.55], [.13, .1, .2, .17, .002]); return [(blade(.28, 3.55, c + w, c - w * .8, .045), STEEL), (grip(-.42, .26), NIGHT), (torus(p, (0, -.28, 0), .15, .04), TRIM), (ellipsoid(p, (0, .46, 0), (.08, .08, .08)), TRIM)]
-        if k == "Baluarte": # lança com meio sol na base da ponta
-            w = np.interp(t, [3.0, 3.3, 4.6], [.06, .2, .002]); return [(smax(r - .055, np.maximum(-2.2 - t, t - 3.1), .02), NIGHT), (blade(3.0, 4.6, w, -w, .06), STEEL), (smax(rays(p[:, [0, 1, 2]] - V(0, -3.0, 0), (0, 0, 0), .05, .42, 10, .07, .05, 0), -(t - 2.95), .02), TRIM), (ellipsoid(p, (0, 2.25, 0), (.08, .2, .08)), TRIM), (torus(p, (0, -.5, 0), .06, .03), TRIM), (torus(p, (0, .5, 0), .06, .03), TRIM)]
-        if k == "Augure": # haste com uma lâmina curva em cada ponta, uma virada para cada lado
-            s = np.sign(t); u = np.abs(t); c = .16 * np.clip(u - 1.5, 0, 9) ** 2 * s; w = np.interp(u, [1.5, 2.1, 3.2], [.08, .19, .002]); z2 = z - c; k2 = np.clip(1 - np.abs(z2) / np.maximum(w, .004), 0, 1)
-            return [(smax(smax(np.abs(x) - .01 - .05 * k2, np.abs(z2) - w, .01), np.maximum(1.45 - u, u - 3.2), .01), STEEL), (smax(r - .05, u - 1.55, .02), NIGHT), (np.hypot(np.hypot(x, z) - .1, u - 1.45) - .04, TRIM), (np.hypot(np.hypot(x, z) - .07, u - .5) - .025, TRIM)]
-        # Vesper: montante com um anel aberto no meio da lâmina
-        w = np.interp(t, [.4, .9, 1.35, 1.9, 4.6, 5.3], [.17, .2, .34, .24, .2, .002]); hole = np.hypot(z, t - 1.35) - .17; b = smax(blade(.38, 5.3, w, -w, .06), -hole, .02)
-        guard = smax(np.abs(np.hypot(z, t - .02) - .52) - .05, np.maximum(np.abs(x) - .06, .3 - t), .02)
-        return [(b, PLATE), (np.hypot(np.hypot(z, t - 1.35) - .2, x) - .045, TRIM), (guard, TRIM), (box(p, (0, -.36, 0), (.09, .08, .42), .04), TRIM), (grip(-.95, .3, .06), NIGHT), (np.hypot(np.hypot(z, t + 1.1) - .13, x) - .045, TRIM)]
+        t = -p[:, 1]; x, z = p[:, 0], p[:, 2]; r = np.hypot(x, z); c, w, t0, t1 = blades(k, t); u = np.abs(t) if k == "Augure" else t
+        k2 = np.clip(1 - np.abs(z - c) / np.maximum(w, .004), 0, 1); steel = smax(smax(np.abs(x) - .012 - (.075 if k == "Vesper" else .055) * np.minimum(k2 * 1.7, 1), np.abs(z - c) - w, .01), np.maximum(t0 - u, u - t1), .01)
+        grip = lambda a, b, g=.055: smax(r - g - .012 * np.sin(t * 40 + np.arctan2(z, x) * 2), np.maximum(a - t, t - b), .02); q = p.copy(); q[:, 2] = np.abs(q[:, 2])
+        if k == "Sentinela": return [(steel, STEEL), (grip(-.5, .26), NIGHT), (torus(p, (0, -.28, 0), .16, .045), TRIM), (spike(p, (0, -.2, -.1), (0, -.75, -.52), .06), TRIM), (spike(p, (0, -.25, .12), (0, .1, .5), .06), TRIM), (spike(p, (0, .4, 0), (0, .85, -.12), .08), TRIM)]
+        if k == "Baluarte": return [(smax(r - .06, np.maximum(-2.2 - t, t - 3.1), .02), NIGHT), (steel, STEEL), (spike(q, (0, -2.95, .05), (0, -3.95, .62), .09, (0, -3.2, .52)), TRIM), (spike(q, (0, -2.9, .05), (0, -2.45, .5), .07), TRIM), (np.hypot(r - .09, t - 2.75) - .05, TRIM), (spike(p, (0, 2.1, 0), (0, 2.9, 0), .12), TRIM), (np.hypot(r - .06, t - .5) - .03, TRIM), (np.hypot(r - .06, t + .5) - .03, TRIM)]
+        if k == "Augure":
+            m = p.copy(); m[:, 2] = z * np.sign(t); m[:, 1] = -u
+            return [(steel, STEEL), (smax(r - .052, u - 1.55, .02), NIGHT), (np.hypot(r - .1, u - 1.4) - .045, TRIM), (spike(m, (0, -1.4, -.05), (0, -2.0, -.55), .07, (0, -1.55, -.45)), TRIM), (np.hypot(r - .07, u - .5) - .025, TRIM)]
+        # Vesper: montante quebrado e refeito, com um anel aberto no meio da lâmina
+        b = smax(steel, .2 - np.hypot(z, t - 1.35), .02)
+        return [(b, PLATE), (np.hypot(np.hypot(z, t - 1.35) - .24, x) - .05, TRIM), (chain(q, [((0, -.3, 0), .11), ((0, -.34, .5), .09), ((0, -.62, .92), .06), ((0, -1.2, 1.02), .008)], .04), TRIM), (chain(q, [((0, -.28, .2), .08), ((0, .02, .62), .06), ((0, .06, .95), .008)], .04), IRON), (grip(-.95, .3, .065), NIGHT), (np.hypot(np.hypot(z, t + 1.1) - .13, x) - .05, TRIM), (spike(p, (0, 1.2, 0), (0, 1.62, 0), .07), TRIM)]
     return f
-def edge(k): # luz que corre na arma
-    def f(p):
-        t = -p[:, 1]; x, z = p[:, 0], p[:, 2]
-        if k == "Vesper": return [(smax(np.hypot(x * .8, z) - .035, np.abs(t - 3.1) - 1.35, .02), GLOW), (ellipsoid(p, (0, -1.35, 0), (.05, .1, .1)), GLOW)]
-        if k == "Sentinela": return [(smax(np.hypot(x * .7, z - .055 * np.clip(t, 0, 9) ** 2 - .02) - .034, np.abs(t - 1.55) - 1.1, .02), GLOW)]
-        if k == "Augure": return [(ellipsoid(p, (0, 0, 0), (.09, .16, .09)), GLOW)]
-        return [(ellipsoid(p, (0, -3.0, 0), (.1, .1, .1)), GLOW)]
-    return f
+def edge(k): # fio aceso e a rachadura no meio da lâmina
+    def line(p):
+        t = -p[:, 1]; c, w, t0, t1 = blades(k, t); u = np.abs(t) if k == "Augure" else t; z = p[:, 2] - c; zig = np.abs(z - .16 * w * (tri(t * 1.7) * 2 - 1)) - .026 * np.clip((t1 - u) * 2, .3, 1)
+        rim = np.maximum(w * .84 - .012 - (z if k == "Sentinela" else np.abs(z)), np.maximum(t0 + .35 - u, u - t1 + .02)); start = {"Vesper": 1.75, "Baluarte": 3.2, "Augure": 1.7}.get(k, .7)
+        return np.minimum(np.maximum(zig, np.maximum(start - u, u - t1 + .5)), rim)
+    return seam(weapon(k), line, .018)
 def shield(p): # escudo do Baluarte, frente em -Y, centro na origem
     x, z = p[:, 0], p[:, 2]; y = p[:, 1] - .22 * x * x; low = -1.5 + .9 * (np.abs(x) / .95) ** 2; out = smax(np.abs(x) - .9 + .06 * np.clip(-z, 0, 2), np.maximum(z - 1.35 - .15 * np.cos(x * 2), low - z), .1)
     c = V(0, -.03, .15); q = p.copy(); q[:, 1] = y
-    return [(smax(out, np.abs(y) - .05, .03), IRON), (smax(np.abs(out + .05) - .06, np.abs(y) - .1, .03), TRIM), (rays(q, tuple(c), .36, .78, 12, .1, .1), TRIM), (torus(q, tuple(c), .33, .06), TRIM), (box(p, (0, .16, .1), (.05, .1, .3), .03), NIGHT)]
-def boss(p): return [(ellipsoid(p, (0, -.06, .15), (.25, .1, .25)), GLOW)]
-def cape(p): # capa de um lado só, do ombro esquerdo até a canela
-    z = p[:, 2]; t = np.clip((5.4 - z) / 4.4, 0, 1); x = p[:, 0] - .28 + .1 * t; y = p[:, 1] - .5 - .55 * t - (.03 + .1 * t) * np.sin(x * 9 + 1); half = .5 + .34 * t
-    d = smax(smax(np.abs(x) - half, np.maximum(z - 5.42, .85 + .22 * np.sin(x * 11) * t + .3 * x - z), .05), np.abs(y) - .035, .02); hem = smax(d - .02, z - 1.12 - .22 * np.sin(x * 11) * t - .3 * x, .02)
-    return [(d, CLOTH), (hem, TRIM), (cone(p, (-.2, .44, 5.4), (.82, .42, 5.38), .07, .09), TRIM)]
+    horn = mn(*[spike(side(q), a, b, .13) for a, b in (((.8, 0, 1.15), (1.18, -.08, 1.75)), ((.86, 0, .1), (1.3, -.12, .3)), ((.62, 0, -.85), (.98, -.1, -1.1)), ((0, 0, 1.3), (0, -.1, 1.98)), ((0, 0, -1.35), (0, -.06, -2.05)))])
+    return [(smax(out, np.abs(y) - .05, .03), IRON), (horn, PLATE), (smax(np.abs(out + .05) - .06, np.abs(y) - .1, .03), TRIM), (rays(q, tuple(c), .36, .78, 12, .1, .1), TRIM), (torus(q, tuple(c), .33, .06), TRIM), (box(p, (0, .16, .1), (.05, .1, .3), .03), NIGHT)]
+def boss(p):
+    crack = seam(shield, lambda p: mn(path(np.abs(p[:, 0]), p[:, 2], [(.24, .4), (.4, .72), (.34, .9), (.62, 1.2)], .026), path(np.abs(p[:, 0]), p[:, 2], [(.2, -.05), (.36, -.35), (.24, -.6), (.3, -.95)], .026), path(np.abs(p[:, 0]), p[:, 2], [(.3, .15), (.55, .02), (.62, .2), (.78, .1)], .024)))(p)[0][0]; return [(mn(ellipsoid(p, (0, -.06, .15), (.27, .12, .27)), smax(crack, p[:, 1] - .3 * p[:, 0] ** 2, .01)), GLOW)]
+def cape(k): # capa larga e rasgada; a da Sentinela é partida em duas pontas
+    top, wide, grow, back = {"Sentinela": (5.4, .42, .4, .44), "Baluarte": (5.4, .74, .42, .62), "Augure": (5.3, .5, .6, .5)}.get(k, (5.42, .72, .74, .56))
+    def f(p):
+        z = p[:, 2]; t = np.clip((top - z) / 4.8, 0, 1); x = p[:, 0]; y = p[:, 1] - back - .75 * t ** 1.3 - (.02 + .12 * t) * np.sin(x * 7 + 1); half = wide + grow * t
+        rip = .62 + .55 * tri(x * 1.35 + .2) + .4 * tri(x * 3.1) * t + (.7 * np.clip(1 - np.abs(x) * 3.2, 0, 1) if k == "Sentinela" else 0) # barra em farrapos
+        d = smax(np.maximum(np.abs(x) - half, np.maximum(z - top, rip - z)), np.abs(y) - .035, .02); hem = np.maximum(d - .016, z - rip - .16); return [(d, CLOTH), (hem, TRIM), (cone(side(p), (0, back, top - .02), (wide, back - .04, top - .04), .08, .1), TRIM)]
+    return f
+HALO = {"Augure": V(0, 1.0, 5.7), "Vesper": V(0, 1.02, 5.95)}
+def halo(k): # anel de lâminas que gira nas costas
+    def f(p):
+        q = p - HALO[k]; r = np.hypot(q[:, 0], q[:, 2]); n = 8 if k == "Augure" else 12; s = 2 * math.pi / n; b = np.arctan2(q[:, 2], q[:, 0]); i = np.floor((b + s / 2) / s); a = np.mod(b + s / 2, s) - s / 2; v = r * np.sin(a)
+        far = np.where(np.mod(i, 2) == 0, 2.05, 1.7); near = 1.0 if k == "Augure" else 1.2; u = (r - near) / (far - near); w = np.interp(u, [0, .28, 1], [.01, .15, .002]) if k == "Augure" else np.interp(u, [0, .2, 1], [.05, .12, .002])
+        L = [(smax(np.abs(v - .1 * np.clip(u, 0, 1) ** 2) - w, np.maximum(np.maximum(near - r, r - far), np.abs(q[:, 1]) - .05), .01), PLATE if k == "Augure" else TRIM)]
+        if k == "Vesper": L += [(np.hypot(r - 1.2, q[:, 1]) - .06, TRIM), (np.hypot(r - .98, q[:, 1]) - .035, IRON)]
+        return L
+    return f
+def haloglow(k): return lambda p: [(np.hypot(np.hypot(p[:, 0], p[:, 2] - HALO[k][2]) - (.82 if k == "Augure" else 1.09), p[:, 1] - HALO[k][1]) - .032, GLOW)]
 
 KINDS = ("Sentinela", "Punho", "Baluarte", "Augure", "Vesper"); LEFT = V(-1, 1, 1)
 def parts(k):
     big = 1.25 if k == "Vesper" else 1.; n = lambda t: int(t * big)
-    out = [("Hips", hips(k), (-1.4, -1.4, .1) if k == "Augure" else (-1.05, -1.05, 1.6), (1.4, 1.4, 3.9) if k == "Augure" else (1.05, 1.05, 3.9), .03, n(1700), V(0, 0, 3.4), None), ("Torso", torso(k), (-1.45, -1, 3.2), (1.45, 1.3, 6.45), .026, n(2600), WA, "Hips"),
-        ("Head", head(k), (-1.3, -.75, 5.2), (1.3, 1., 7.4), .022, n(2300), NK, "Torso"), ("Upper", upper(k), (.35, -.65, 3.75), (1.75, .7, 6.15), .024, n(1300), SH, "Torso"), ("Fore", fore(k), (.55, -.75, 2.1), (1.85, .85, 4.4), .022, n(1050), EL, "Upper"),
-        ("Thigh", thigh(k), (0, -.5, 1.45), (.95, .5, 3.5), .03, 420, HP, "Hips"), ("Shin", shin(k), (.1, -.5, .2), (.95, .45, 2.05), .024, 700, KN, "Thigh"), ("Foot", foot(k), (.2, -.75, -.05), (.9, .35, .65), .022, 700, AN, "Shin"),
-        ("CoreGlow", core(k), (-.35, -.75, 4.1), (.35, -.35, 5.1), .025, 120, WA, "Torso"), ("EyesGlow", eyes(k), (-.4, -.6, 5.6), (.4, -.3, 6.35), .014, 160, NK, "Head")]
-    if k != "Punho": out += [("Weapon", weapon(k), (-.65, -5.5, -1.9), (.65, 3.5, 1.9), .022, n(1300), V(0, 0, 0), None), ("WeaponGlow", edge(k), (-.2, -4.7, -.3), (.2, .3, .9), .02, 240, V(0, 0, 0), None)]
-    if k == "Baluarte": out += [("Shield", shield, (-1.1, -.3, -1.7), (1.1, .5, 1.7), .028, 1500, V(0, 0, 0), None), ("ShieldGlow", boss, (-.35, -.25, -.2), (.35, .15, .5), .025, 140, V(0, 0, 0), None)]
-    if k == "Vesper": out.append(("Cape", cape, (-1., .3, .4), (1.4, 1.5, 5.6), .03, 1500, V(.3, .44, 5.4), "Torso"))
+    out = [("Hips", hips(k), (-1.4, -1.4, .1) if k == "Augure" else (-1.05, -1.05, 1.6), (1.4, 1.4, 3.9) if k == "Augure" else (1.05, 1.05, 3.9), .03, n(1700), V(0, 0, 3.4), None), ("Torso", torso(k), (-1.45, -1, 3.2), (1.45, 1.9, 6.6), .026, n(2600), WA, "Hips"),
+        ("Head", head(k), (-1.3, -.85, 5.2), (1.3, 1.25, 8.), .022, n(2600), NK, "Torso"), ("Upper", upper(k), (.35, -.65, 3.75), (2.15, .8, 6.5), .026, n(1600), SH, "Torso"), ("Fore", fore(k), (.55, -1.1, 1.95), (1.85, 1.1, 4.4), .024, n(1300), EL, "Upper"),
+        ("Thigh", thigh(k), (0, -.5, 1.45), (.95, .5, 3.5), .03, 420, HP, "Hips"), ("Shin", shin(k), (.1, -.85, .2), (.95, .45, 2.25), .024, 760, KN, "Thigh"), ("Foot", foot(k), (.2, -.75, -.05), (.9, .35, .65), .022, 700, AN, "Shin"),
+        ("CoreGlow", core(k), (-.95, -.85, 3.75), (.95, .85, 5.15), .02, 1000, WA, "Torso"), ("EyesGlow", eyes(k), (-.4, -.6, 5.6), (.4, -.3, 6.35), .014, 200, NK, "Head"),
+        ("UpperGlow", seam(upper(k), lambda p: coil(p, 1.03, .02, {"Sentinela": 1.6, "Punho": -2.2, "Augure": 2.6}.get(k, -1.3), .022, 3.98, {"Vesper": 4.36, "Baluarte": 4.3}.get(k, 4.95), 1 if k == "Sentinela" else 2)), (.45, -.65, 3.9), (1.65, .7, 5.), .02, 460, SH, "Upper"), ("ForeGlow", seam(fore(k), lambda p: coil(p, 1.17, 0, -1.8 if k != "Augure" else 1.1, .022, 2.95 if k == "Punho" else 3.18, 3.95)), (.5, -.75, 2.85), (1.85, .75, 4.), .02, 460, EL, "Fore"),
+        ("ShinGlow", seam(shin(k), lambda p: coil(p, .51, .02, {"Sentinela": 1.7, "Vesper": -1.2}.get(k, 2.4), .02, .42, 1.5, 1 if k in ("Sentinela", "Baluarte") else 2)), (.05, -.5, .35), (1., .5, 1.55), .02, 380, KN, "Shin")]
+    if k != "Punho": out += [("Weapon", weapon(k), (-.3, -5.6, -1.6), (.3, 4.1, 1.75), .022, n(1500), V(0, 0, 0), None), ("WeaponGlow", edge(k), (-.2, -5.6, -1.45), (.2, 4.1, 1.45), .018, 1100, V(0, 0, 0), None)]
+    if k == "Baluarte": out += [("Shield", shield, (-1.4, -.35, -2.15), (1.4, .5, 2.1), .028, 1700, V(0, 0, 0), None), ("ShieldGlow", boss, (-.95, -.25, -1.2), (.95, .35, 1.35), .02, 600, V(0, 0, 0), None)]
+    if k != "Punho": out.append(("Cape", cape(k), (-1.7, .3, .45), (1.7, 1.7, 5.6), .03, 1700, V(0, .44, 5.4), "Torso"))
+    if k in HALO: out += [("Halo", halo(k), tuple(HALO[k] - V(2.15, .15, 2.15)), tuple(HALO[k] + V(2.15, .15, 2.15)), .024, 1100, HALO[k], "Torso"), ("HaloGlow", haloglow(k), tuple(HALO[k] - V(1.2, .1, 1.2)), tuple(HALO[k] + V(1.2, .1, 1.2)), .02, 420, HALO[k], "Torso")]
     return out
 
 def make(k, i):
@@ -242,7 +289,7 @@ def make(k, i):
     return m, {tuple(p): c for p, c in zip(m.P, np.clip(ink, 0, 255) / 255)}
 
 def mirror(m): o = Mesh(); o.P = [p * LEFT for p in m.P]; o.N = [n * LEFT for n in m.N]; o.T = [(a, c, b) for a, b, c in m.T]; o.G = list(m.G); return o
-PAIR = ("Upper", "Fore", "Thigh", "Shin", "Foot"); WHITE = {"base": (255, 255, 255)}
+PAIR = ("Upper", "Fore", "Thigh", "Shin", "Foot", "UpperGlow", "ForeGlow", "ShinGlow"); WHITE = {"base": (255, 255, 255)}
 def main():
     import pickle, subprocess, tempfile
     from concurrent.futures import ThreadPoolExecutor

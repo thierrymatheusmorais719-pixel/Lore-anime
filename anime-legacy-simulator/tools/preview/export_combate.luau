@@ -225,6 +225,17 @@ if REAL then -- expansão de domínio com o ClientController real: sinal de mão
 			export("reg_leg_3", V(9, 5, -28), V(0, 3, -6), 58)
 			SIM.frames(120)
 			export("reg_leg_4", V(4, 4.5, -27), V(0, 3.6, -6), 52)
+			for _, u in ipairs(legion:GetChildren()) do
+				u:Destroy()
+			end
+			SIM.frames(30)
+			for i, x in ipairs({ -10.5, -4.5, 0.5, 6, 11.5 }) do -- a tropa inteira de frente, com o comandante no meio
+				local kind = ({ "Augure", "Punho", "Vesper", "Baluarte", "Sentinela" })[i]
+				unit(kind, x, if kind == "Vesper" then -18 else -14.5 - math.abs(x) * 0.12, V(-x * 0.03, 0, 1).Unit, 9)
+			end
+			SIM.frames(60)
+			export("reg_leg_5", V(0.5, 1.9, -1.6), V(0.5, 5.6, -16), 84)
+			export("reg_leg_6", V(1.5, 4, -8), V(0.5, 6.4, -18), 62)
 		elseif GUERRA == "teclas" then
 			send("CortePoente")
 			SIM.frames(22)

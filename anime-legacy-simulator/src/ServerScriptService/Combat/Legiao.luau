@@ -223,6 +223,13 @@ local function begin(u: Unit, index: number, foe: Foe, now: number)
 	local act, bonus = u.act, u.bonus
 	for i, at in ipairs(move.Hits) do
 		task.delay(at, function()
+			if foe.alive and not u.gone and u.act == act then -- o alvo pode ter sido empurrado: vira até 60 graus atrás dele
+				local to = (foe.root.Position - u.pos) * FLAT
+				if to.Magnitude > 0.5 and to.Unit:Dot(u.look) > 0.5 then
+					u.look = to.Unit
+					put(u)
+				end
+			end
 			strike(u, move, if foe.alive then foe.root.Position else aim, act)
 			if i == #move.Hits and u.bonus == bonus then
 				u.bonus = 1 -- o reforço do Cerco vale um golpe só

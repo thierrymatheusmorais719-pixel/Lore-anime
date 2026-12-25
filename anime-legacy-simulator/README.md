@@ -414,6 +414,7 @@ Personagem, guerreiros, nomes e cenas originais. Quem usa comanda guardas de um 
 | 2 | Cerco das Horas | todos mergulham na sombra e atacam juntos quem está na mira | 40 / 10 s |
 
 - **Guerreiros** (`LegiaoConfig`): Sentinela (sabre), Punho (corpo a corpo), Baluarte (lança e escudo), Áugure (elite, ataca de longe) e Vésper (comandante, cinco golpes e uma finalização em inimigo quase caindo).
+- **Corpo dos guerreiros**: chifres, ombreiras de espinhos, garras, capas rasgadas, armas grandes de fio aceso e rachaduras de luz (`tools/fauna/legiao.py`). Áugure e Vésper têm um anel de lâminas que gira nas costas; os olhos deixam rastro. No gráfico baixo as rachaduras dos braços e das pernas não são criadas.
 - **Servidor** (`Combat/Legiao`): escolhe alvo, anda, bate e dá o dano. Cada guerreiro é uma peça invisível em `Workspace.Legiao`. No máximo 7 por pessoa e 42 no servidor. Somem se o dono morre, sai ou troca de poder.
 - **Cliente**: `LegiaoCorpo` (corpo e movimento), `LegiaoPoses` (animações, nos mesmos tempos do dano), `VfxRegente` (efeitos, domínio e traje) e `RegenteClient` (câmera, som e luz).
 - **Fim da Soberania**: `LegiaoConfig.AfterReign = "Partir"` faz todos irem embora; `"Ficar"` deixa mais 12 s em campo.

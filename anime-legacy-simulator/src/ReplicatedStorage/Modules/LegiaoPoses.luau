@@ -31,10 +31,10 @@ end
 
 -- GUARDA de cada um
 LegiaoPoses.Rest = {
-	Sentinela = S(16, 12, { Torso = V(-9, 18, 0), Head = V(6, -16, 0), RUpper = V(-8, 0, 24), RFore = V(48, 0, 0), Weapon = V(-46, 8, 0), LUpper = V(30, 0, -14), LFore = V(66, 0, 0) }),
-	Punho = S(22, 10, { Torso = V(-16, 12, 0), Head = V(12, -10, 0), RUpper = V(30, 0, 26), RFore = V(84, 0, 0), LUpper = V(44, 0, -22), LFore = V(76, 0, 0) }),
-	Baluarte = S(14, 14, { Torso = V(-6, 16, 0), Head = V(4, -14, 0), RUpper = V(12, 0, 18), RFore = V(76, 0, 0), Weapon = V(2, 0, 0), LUpper = V(40, 10, -8), LFore = V(56, 30, 0), Shield = V(-90, -8, 0) }),
-	Augure = S(4, 4, { Torso = V(-4, 0, 0), Head = V(2, 0, 0), RUpper = V(30, 0, 22), RFore = V(62, 0, 0), Weapon = V(4, 0, 0), LUpper = V(22, 0, -26), LFore = V(70, 0, 0) }),
+	Sentinela = S(26, 20, { Torso = V(-20, 26, 0), Head = V(14, -24, 0), RUpper = V(-26, 0, 40), RFore = V(30, 0, 0), Weapon = V(-20, 34, 0), LUpper = V(44, 0, -20), LFore = V(78, 0, 0) }),
+	Punho = S(30, 12, { Torso = V(-28, 10, 0), Head = V(24, -8, 0), RUpper = V(26, 0, 42), RFore = V(46, 0, 0), LUpper = V(36, 0, -42), LFore = V(46, 0, 0) }),
+	Baluarte = S(14, 14, { Torso = V(-6, 16, 0), Head = V(4, -14, 0), RUpper = V(12, 0, 18), RFore = V(76, 0, 0), Weapon = V(2, 0, 0), LUpper = V(34, 0, -34), LFore = V(50, 20, 0), Shield = V(-84, -14, 0) }),
+	Augure = S(4, 4, { Torso = V(-4, 0, 0), Head = V(2, 0, 0), RUpper = V(24, 0, 34), RFore = V(58, 0, 0), Weapon = V(8, 0, 14), LUpper = V(8, 0, -48), LFore = V(34, 0, -14) }),
 	Vesper = S(10, 10, { Torso = V(-3, 16, 0), Head = V(0, -14, 0), RUpper = V(40, 0, 20), RFore = V(100, 0, 0), Weapon = V(-6, 0, 0), LUpper = V(4, 0, -20), LFore = V(30, 0, 0), Cape = V(0, 0, 0) }),
 } :: { [string]: Pose }
 
@@ -181,11 +181,13 @@ function LegiaoPoses.motion(kind: string, t: number, stride: number, run: number
 	into.Head = rest.Head + V(-breath, sin(t * 0.6) * 9 * (1 - run), 0)
 	into.RUpper += V(breath * 2, 0, breath)
 	into.LUpper += V(breath * 2, 0, -breath)
+	into.Cape = V(-9 + sin(t * 1.3) * 5 + sin(t * 2.9) * 2, 0, sin(t * 0.9) * 3)
 	if kind == "Augure" then -- não pisa: flutua
 		into.Up = V(0, 0.45 + sin(t * 1.6) * 0.16, 0)
 		into.Torso = into.Torso:Lerp(V(-24, s * 4, 0), run)
 		into.Head = into.Head:Lerp(V(18, 0, 0), run)
 		into.Hips = V(-16 * run, 0, 0)
+		into.Cape = into.Cape:Lerp(V(-50 + sin(t * 8) * 5, 0, s * 4), run)
 		return
 	end
 	if run < 0.02 then
@@ -217,7 +219,7 @@ function LegiaoPoses.motion(kind: string, t: number, stride: number, run: number
 		into.RFore = into.RFore:Lerp(V(80, 0, 0), run)
 		into.Weapon = into.Weapon:Lerp(V(-50, 0, 0), run)
 	end
-	into.Cape = V(-52 * run + sin(t * 9) * 5 * run, 0, s * 4 * run)
+	into.Cape = into.Cape:Lerp(V(-60 + sin(t * 9) * 6, 0, s * 4), run)
 end
 
 --------------------------------------------------------------------------------
