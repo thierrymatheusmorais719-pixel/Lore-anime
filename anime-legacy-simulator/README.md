@@ -761,10 +761,8 @@ Ao entrar, o jogador vê o seu próprio avatar diante de um portal gigante. Volt
 
 Abra em **Menu > ADM** ou com a tecla **P**. Escolha o jogador com as setas do topo.
 
-- **Jogador:** dar Ki e Ienes (aceita `10k`, `2,5M`, `1B`), definir Rebirths, velocidade, pulo, curar, liberar ilhas, ir até, trazer e expulsar (pede dois toques).
-- **Poderes:** dar e equipar qualquer poder, ou todos.
-- **Viajar:** as 13 ilhas e mapas.
-- **Servidor:** aviso para todos (passa pelo filtro de texto do Roblox), derrotar todos os inimigos, chamar o Kraken, voar e trocar o clima.
+Sete abas: **Jogador** (Ki, Ienes, Rebirths, velocidade, pulo, curar, ilhas), **Poderes**, **Combate**, **Viajar**, **Mundo** (inimigos, Kraken, clima), **Moderação** e **Ajustes**.
+As ações que não têm volta pedem dois toques.
 
 **Quem é administrador:** o dono do jogo, sempre. Em jogo de grupo, quem tem cargo 254 ou 255. No teste do Studio, todos.
 Para dar o menu a um amigo, coloque o UserId dele em `ServerScriptService > Admin > AdminConfig` (o número do link do perfil).
@@ -981,14 +979,15 @@ Outras imagens, geradas pela prévia (as cinco primeiras ainda mostram a tela an
 ### 4.5 Nível, atributos e gráficos (LevelConfig, LevelService, LevelClient, Graphics)
 
 - Derrotar inimigos e completar missões dá XP. Cada nível: +1% de dano e 3 pontos para Força, Espírito, Vitalidade ou Fôlego (tecla **K** ou a plaquinha "Nv"). O Rebirth não zera o nível.
-- **Menu > Gráficos**: Automático (mede os quadros por segundo e ajusta), Baixo, Médio e Alto. A escolha fica salva.
+- **Menu > Ajustes** (`Ajustes`, `Graphics`): gráficos (o Automático mede os quadros por segundo e ajusta), partículas, música, efeitos sonoros, tremor, clarões, câmera dos golpes, tamanho da interface e sensibilidade do mouse. Tudo fica salvo.
+- "Câmera dos golpes: Simples" tira as cenas de câmera e os zooms; "Clarões: Zero" tira os clarões que cobrem a tela.
 - Os números de dano são reaproveitados (`DamageNumbers`, object pooling).
 
 ### 4.6 Som, música e câmera (AudioConfig, Audio, MusicClient)
 
 - Cada golpe toca em camadas: conjuração, impacto e um grave com eco. O som vem do lugar do golpe e some com a distância.
 - Uma música por ilha, uma no mar e duas de boss (troca com metade da vida). Todas são da APM Music ou da própria Roblox.
-- **Menu > Gráficos** também tem Música (Alta, Baixa, Muda) e Tremor da câmera (Total, Metade, Zero).
+- Volumes e tremor ficam em **Menu > Ajustes**.
 
 ### 4.7 Praia e mar (SandConfig, BeachClient, OceanClient, ReefClient)
 
@@ -1133,3 +1132,19 @@ Se o personagem aparecer em R15, no Studio: *Home > Game Settings > Avatar > R6*
   dona do jogo e receber IDs de verdade. Nenhum ID foi inventado e nada foi publicado.
 - **Fazer ou mudar animações**: skill `animacao-r6-blender` (`.claude/skills`), ou `tools/anim/AnimacoesR6.blend` para olhar no Blender.
 - Teste: `tools/sim_animacao.luau`. Fotos: `python tools/anim/r6.py foto saida.png Run` ou `CENA=combate PARTES=poses-Animacao`.
+
+## Lutadores
+
+Oito personagens originais, livres para todos (não saem no gacha e não mudam as chances): **Eco de Jade** (chutes e folhas), **Fio de Cobre** (raio em
+linha reta), **Pena de Prata** (espada leve), **Dança das Mil Lâminas** (espadas no ar), **Barro Vivo** (braços que esticam), **Mestre das Lanternas**
+(fogos de festa), **Punho Cometa** (boxe e estrelas) e **Pincel Vivo** (tinta e carpas). Nomes, roupas, cores e golpes são criações deste jogo.
+
+- **Escolher**: tecla **L > Ver golpes**, aba **Lutadores**. Um por vez; trocar tira a roupa e os golpes do anterior.
+- **Cada um tem**: cinco golpes (Z X C V F), quatro especiais no Despertar, seis golpes de clique próprios, roupa, poses R6, ícones e cor.
+- **Um arquivo por lutador**: a ficha (nomes, dano, recarga, alcance, textos) em `Modules/Lutadores/<Id>`, o desenho (efeitos, poses, luta e roupa) em
+  `Modules/LutadoresArte/<Id>`. Para criar outro, copie os dois e ponha o Id em `PowerConfig.Fighters`.
+- **O dano** é calculado no servidor (`Combat/Elementos`), igual ao dos outros poderes. A tela só desenha.
+- **Cena do golpe final**: `CameraCine.final`. Não prende quem joga; a câmera volta sozinha.
+- **Sons**: usam as camadas que já existiam no jogo (campo `Sound` da ficha). Nenhum Id foi inventado; para sons próprios, `AudioConfig.Proprios`.
+- **Placa** em cima dos golpes (`PlacaLutador`): nome do lutador e estado (Desperto, Na guarda, Guarda fraca, Protegido, Atordoado).
+- **Equilíbrio**: `python3 tools/run_sim.py <luau> tools/balanco.luau` imprime a tabela. Teste: `tools/sim_lutadores.luau`. Malhas: `tools/fauna/lutas.py`.

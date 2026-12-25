@@ -63,7 +63,7 @@ for _, id in ipairs(PowerConfig.Fighters) do
 			if ids[x.Id] then table.insert(twice, x.Id) end
 			ids[x.Id] = true
 			if type(art.Vfx[x.Id]) ~= "function" then table.insert(missing, x.Id .. " efeito") end
-			if not art.Poses[x.Id] and x.Shape ~= "Shield" and x.Shape ~= "Counter" then table.insert(missing, x.Id .. " pose") end
+			if not art.Poses[x.Id] then table.insert(missing, x.Id .. " pose") end
 			if not kit.Texts[x.Id] then table.insert(noText, x.Id) end
 		end
 	end

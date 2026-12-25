@@ -32,7 +32,7 @@ def main():
         found.setdefault(here, item)
         if item.get("class") in ("Script", "LocalScript", "ModuleScript"):
             source = next(p.text for p in item.find("Properties") if p.get("name") == "Source")
-            scripts[name] = (item.get("class"), source)
+            scripts[where.rsplit("/", 1)[-1] + "/" + name] = (item.get("class"), source) # a pasta entra na chave: há arquivos de mesmo nome em pastas diferentes
         return 1 + sum(walk(c, here) for c in item.findall("Item"))
     for item in root.findall("Item"):
         walk(item, "")
@@ -41,7 +41,7 @@ def main():
         for f in files:
             cls = "Script" if f.endswith(".server.luau") else "LocalScript" if f.endswith(".client.luau") else "ModuleScript"
             code = open(os.path.join(folder, f), encoding="utf-8").read()
-            got = scripts.get(f.split(".")[0])
+            got = scripts.get(os.path.basename(folder) + "/" + f.split(".")[0])
             assert got and got[0] == cls and got[1].strip() == code.strip(), "script diferente no arquivo: " + f
             total += 1
     assert total == len(scripts), "script a mais no arquivo"

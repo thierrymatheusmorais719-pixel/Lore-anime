@@ -13,6 +13,7 @@ local RS = game:GetService("ReplicatedStorage")
 local M = RS.Modules
 local GameConfig, PowerConfig = require(M.GameConfig), require(M.PowerConfig)
 local Poses, Queda, PoseChao, HeroMoves = require(M.PosePoderes), require(M.Queda), require(M.PoseChao), require(M.HeroMoves)
+require(M.Lutas) -- os lutadores registram as poses aqui
 local V = Vector3.new
 
 print("GOLPES")
