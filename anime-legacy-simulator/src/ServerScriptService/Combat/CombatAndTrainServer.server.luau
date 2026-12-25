@@ -98,6 +98,11 @@ local function registerHit(player: Player, energy: number)
 	f.combo += 1
 	f.lastHitAt = now
 	player:SetAttribute("Combo", f.combo)
+	DataManager.record(player, "Combo", f.combo)
+	local clock = workspace:GetServerTimeNow()
+	if clock - ((player:GetAttribute("FightAt") or 0) :: number) > 1 then
+		player:SetAttribute("FightAt", clock) -- a música de combate acompanha esta hora
+	end
 	if not isAwakened(player) and energy > 0 then
 		f.energy = math.min(Awakening.MaxEnergy, f.energy + energy)
 		player:SetAttribute("Energy", f.energy)
@@ -361,6 +366,9 @@ local function killEnemy(state: EnemyState)
 			DataManager.addYen(player, math.floor(state.config.YenReward * rebirthMult))
 			DataManager.addKi(player, state.config.KiReward * rebirthMult)
 			DataManager.addKill(player, state.config.Id)
+			if state.config.IsBoss then
+				PowerEffect:FireAllClients(player, "", "Victory", state.root.Position, { Name = state.config.Name, Yen = math.floor(state.config.YenReward * rebirthMult), Ki = state.config.KiReward * rebirthMult })
+			end
 			local part = if shares then string.format(" (%d%% do dano)", math.floor(share * 100 + 0.5)) else ""
 			DataManager.notify(player, string.format("+%s Ienes%s  ·  %s derrotado", DataManager.format(state.config.YenReward * rebirthMult), part, state.config.Name),
 				Color3.fromRGB(255, 215, 80))
@@ -482,6 +490,9 @@ local function damageEnemy(player: Player, state: EnemyState, amount: number, ki
 	updateHealthGui(state)
 	state.model:SetAttribute("Hits", ((state.model:GetAttribute("Hits") or 0) :: number) + 1) -- o BanditMoves mostra o tranco do golpe
 	DamageIndicator:FireClient(player, state.root.Position + Vector3.new(0, 2 * state.config.Scale, 0), dealt, kind, crit, state.model, state.root.Position, tag)
+	if kind ~= "hit" then
+		DataManager.record(player, "Skills", 1)
+	end
 	if state.health <= 0 then
 		killEnemy(state)
 	elseif state.config.IsBoss and not state.enraged and state.health < state.config.MaxHealth * 0.5 then
@@ -773,9 +784,87 @@ local function titanSlash(player: Player, titan: Titan, root: BasePart, target: 
 	return true
 end
 
+-- QUEDA: altura dos pés até o chão, medida aqui (o cliente não diz que está no ar)
+local groundParams = RaycastParams.new()
+groundParams.FilterType = Enum.RaycastFilterType.Exclude
+local function groundUnder(player: Player, at: Vector3): Vector3?
+	local skip: { Instance } = { enemiesFolder :: Instance }
+	for _, other in ipairs(Players:GetPlayers()) do
+		if other.Character then
+			table.insert(skip, other.Character)
+		end
+	end
+	groundParams.FilterDescendantsInstances = skip
+	local hit = workspace:Raycast(at, Vector3.new(0, -GameConfig.Aerial.MaxHeight - 3, 0), groundParams)
+	return if hit then hit.Position else nil
+end
+local aerialAt: { [Player]: number } = {}
+local finishAt: { [Player]: number } = {}
+local function tryAerial(player: Player, root: BasePart, now: number): boolean
+	local Aerial = GameConfig.Aerial
+	local hum = root.Parent and root.Parent:FindFirstChildOfClass("Humanoid")
+	if not hum or hum.SeatPart or root.Anchored or hum.FloorMaterial ~= Enum.Material.Air or now < (aerialAt[player] or 0) then
+		return false
+	end
+	local look = root.CFrame.LookVector * Vector3.new(1, 0, 1)
+	local direction = if look.Magnitude > 0.05 then look.Unit else Vector3.new(0, 0, -1)
+	local under = groundUnder(player, root.Position)
+	if not under or root.Position.Y - 3 - under.Y < Aerial.MinHeight then
+		return false
+	end
+	local spot = groundUnder(player, root.Position + direction * Aerial.Forward) or under
+	local time = math.clamp((root.Position.Y - 3 - spot.Y) / Aerial.Speed, 0.08, 0.65)
+	aerialAt[player], lastAttack[player], chainStep[player] = now + Aerial.Cooldown, now, #GameConfig.Chain
+	PowerEffect:FireAllClients(player, "", "Aerial", root.Position, spot, time)
+	task.delay(time, function()
+		local here = present(player) and rootOf(player)
+		if not here or ((here.Position - spot) * Vector3.new(1, 0, 1)).Magnitude > 24 then
+			return -- saiu dali no meio da queda
+		end
+		local dmg, hits = hitDamage(player, true) * momentMultiplier(player) * Aerial.Damage, 0
+		local center = spot + Vector3.new(0, 2, 0)
+		for _, state in pairs(enemies) do
+			if state.alive and (state.root.Position - center).Magnitude <= Aerial.Radius + GameConfig.reachOf(state.config) then
+				blow(player, state, dmg)
+				push(state, center, Aerial.Push)
+				hits += 1
+			end
+		end
+		hits += Duelo.strike(player, center, Aerial.Damage, Aerial.Push, "hit", function(rel, pad)
+			return rel.Magnitude <= Aerial.Radius + pad
+		end)
+		if hits > 0 then
+			registerHit(player, Awakening.EnergyPerHit * 2)
+			DataManager.record(player, "Aerials", 1)
+		end
+	end)
+	return true
+end
+
+-- FINALIZAÇÃO: só contra inimigo comum quase sem vida, no meio de uma sequência
+local function tryFinish(player: Player, root: BasePart, state: EnemyState, step: number, now: number): boolean
+	local Finisher = GameConfig.Finisher
+	if step < Finisher.FromStep or state.config.IsBoss or SeaCreatures.is(state.config) or state.health > state.config.MaxHealth * Finisher.Life or now < (finishAt[player] or 0) then
+		return false
+	elseif GameConfig.getIsland(state.config.IslandId) and not DataManager.hasIsland(player, state.config.IslandId) then
+		return false
+	end
+	finishAt[player], lastAttack[player], chainStep[player] = now + Finisher.Cooldown, now, #GameConfig.Chain
+	state.heldUntil = math.max(state.heldUntil, now + Finisher.Delay + 0.3)
+	PowerEffect:FireAllClients(player, "", "Finish", state.root.Position, state.model)
+	task.delay(Finisher.Delay, function()
+		if present(player) and rootOf(player) == root and state.alive and inRange(root, state, Combat.AttackRange + 4) then
+			registerHit(player, Awakening.EnergyPerHit * 2)
+			DataManager.record(player, "Finishers", 1)
+			damageEnemy(player, state, state.health, "hit", "Heavy")
+		end
+	end)
+	return true
+end
+
 -- golpe da sequência normal. Sem alvo no alcance o soco sai no ar: todos veem, ninguém leva dano
 local HIT_DELAY = { 0.09, 0.1, 0.133, 0.067, 0.15 } -- segundos do clique até o punho encostar, em cada golpe da sequência
-local function tryAttack(player: Player, target: EnemyState?): boolean
+local function tryAttack(player: Player, target: EnemyState?, byHand: boolean?): boolean -- byHand = foi um clique (não o Auto-Farm)
 	local root = rootOf(player)
 	local now = os.clock()
 	if not root or now < busyUntil(player) then
@@ -790,6 +879,8 @@ local function tryAttack(player: Player, target: EnemyState?): boolean
 	local since = now - (lastAttack[player] or -100)
 	if since < math.max(wait, Combat.AttackCooldown) then
 		return false
+	elseif byHand and tryAerial(player, root, now) then
+		return true
 	end
 	local state = if target and target.alive and inRange(root, target, Combat.AttackRange) then target else nil
 	if not state then -- sem alvo escolhido: quem estiver dentro da caixa na frente do punho apanha
@@ -815,6 +906,9 @@ local function tryAttack(player: Player, target: EnemyState?): boolean
 		end
 	end
 	local step = if since > wait + Combat.ChainReset then 1 else last % #GameConfig.Chain + 1
+	if byHand and state and tryFinish(player, root, state, step, now) then
+		return true
+	end
 	local move = GameConfig.Chain[step]
 	lastAttack[player], chainStep[player] = now, step
 	local look = root.CFrame.LookVector * Vector3.new(1, 0, 1)
@@ -890,9 +984,9 @@ AttackRequest.OnServerEvent:Connect(function(player: Player, target: any)
 		return
 	end
 	if target == nil then -- soco no ar
-		tryAttack(player, nil)
+		tryAttack(player, nil, true)
 	elseif typeof(target) == "Instance" and target:IsA("Model") and enemies[target :: Model] then
-		tryAttack(player, enemies[target :: Model])
+		tryAttack(player, enemies[target :: Model], true)
 	end
 end)
 
@@ -1595,7 +1689,7 @@ end)
 Players.PlayerRemoving:Connect(function(player)
 	lastTrain[player] = nil
 	lastAutoTrain[player] = nil
-	lastAttack[player] = nil
+	lastAttack[player], aerialAt[player], finishAt[player] = nil, nil, nil
 	lastAutoFarm[player] = nil
 	skillReadyAt[player] = nil
 	fighters[player] = nil

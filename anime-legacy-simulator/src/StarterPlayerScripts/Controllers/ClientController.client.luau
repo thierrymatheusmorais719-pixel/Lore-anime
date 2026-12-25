@@ -146,10 +146,11 @@ local SIDE: { MenuLateral.Entry } = {
 	{ Name = "ClaButton", Text = "Clã", Icon = "cla" },
 	{ Name = "ArvoreButton", Text = "Habilidades", Icon = "arvore", Key = "K" },
 	{ Name = "PersonagemButton", Text = "Personagem", Icon = "personagem", Key = "L" },
+	{ Name = "JornadaButton", Text = "Jornada", Icon = "missao", Key = "O" },
 	{ Name = "MenuButton", Text = "MENU", Icon = "menu", Color = Color3.fromRGB(196, 92, 34), Half = true },
 	{ Name = "LojaButton", Text = "LOJA", Icon = "loja", Color = Color3.fromRGB(30, 142, 104), Half = true },
 }
-local MENU_TALL = 5 * MenuLateral.Row
+local MENU_TALL = 6 * MenuLateral.Row
 local corners, cornersScale = box("CantoDoJogador", Vector2.new(0, if touch then 0 else 1), if touch then UDim2.fromOffset(10, 6) else UDim2.new(0, 22, 1, -20),
 	UDim2.fromOffset(StatusBars.Width, MENU_TALL + 8 + StatusBars.Height))
 local side = MenuLateral.create(corners, SIDE, touch)
@@ -1172,6 +1173,73 @@ local function fight(who: any, mine: boolean, pos: Vector3, step: number, landed
 	end
 end
 
+-- QUEDA e FINALIZAÇÃO: dano, alcance e recarga são do servidor; aqui ficam a pose, a descida do próprio corpo e os efeitos
+local closers = {}
+local function bodyOf(): BasePart?
+	local char = player.Character
+	return char and char:FindFirstChild("HumanoidRootPart") :: BasePart?
+end
+function closers.Aerial(who: any, mine: boolean, _pos: Vector3, color: Color3, spot: any, time: any)
+	if typeof(spot) ~= "Vector3" or type(time) ~= "number" then
+		return
+	end
+	HeroMoves.play(heroOf(who), function(t)
+		return HeroPose.dive(if t < time then t / time else 1 + (t - time) / 0.5)
+	end, time + 0.5, true)
+	VfxSocos.queda(follow(who), spot, time, color, function(center)
+		if mine then
+			shake(1.1, 0.25)
+			punchFov(5, 0.28)
+			playSound("Slam", 0.75, 1.1)
+		elseif Vfx.kit.visible(center) then
+			playSound("Slam", 0.25, 1.1)
+		end
+	end)
+	if mine then
+		nextSwing = lastSent + GameConfig.Chain[#GameConfig.Chain].Time + 0.02
+		playSound("Dash", 0.7, 0.8)
+		local root = bodyOf()
+		if root and not root.Anchored then
+			root.AssemblyLinearVelocity = (spot + Vector3.new(0, 3, 0) - root.Position) / math.max(time, 0.08)
+		end
+	end
+end
+function closers.Finish(who: any, mine: boolean, pos: Vector3, color: Color3, foe: any)
+	local delay = GameConfig.Finisher.Delay
+	local model = heroOf(who)
+	HeroMoves.play(model, function(t)
+		return HeroPose.finish(if t < delay then t / delay else 1 + (t - delay) / 0.45)
+	end, delay + 0.5, true)
+	VfxSocos.finalizar(follow(who), pos, color, function(center)
+		if typeof(foe) == "Instance" and foe:IsA("Model") and foe.Parent and Vfx.kit.visible(center) then -- a silhueta do alvo acende por um instante
+			local flash = Instance.new("Highlight")
+			flash.FillColor, flash.OutlineColor, flash.FillTransparency = Color3.new(1, 1, 1), color, 0.1
+			flash.Adornee = foe
+			flash.Parent = fxFolder
+			Vfx.kit.tween(flash, 0.3, { FillTransparency = 1, OutlineTransparency = 1 })
+			task.delay(0.32, flash.Destroy, flash)
+		end
+		if mine then
+			ImpactFrames.play(center, ImpactFrames.Light)
+			shake(1.4, 0.3)
+			punchFov(9, 0.4)
+			playSound("Break", 0.6, 0.8)
+			playSound("Crit", 0.9, 0.7)
+			if model then
+				HeroMoves.freeze(model, 0.07)
+			end
+		end
+	end)
+	if mine then
+		nextSwing = lastSent + GameConfig.Chain[#GameConfig.Chain].Time + 0.02
+		playSound("Skill", 0.4, 1.4)
+		local root = bodyOf()
+		if root then
+			faceTowards(pos - root.Position)
+		end
+	end
+end
+
 local stageTools: ArtesClient.Stage = {
 	notify = notify, cutIn = cutIn, sound = playSound, flash = screenFlash, shake = shake, punch = punchFov, face = faceTowards, hero = heroOf,
 	giant = function(who: any): boolean
@@ -1192,6 +1260,9 @@ Net.PowerEffect.OnClientEvent:Connect(function(who: any, powerId: any, kind: any
 		local attacker = typeof(who) == "Instance" and who:IsA("Player") and GameConfig.getPower(who:GetAttribute("EquippedPower")) or nil
 		local step = if type(extra) == "number" then math.clamp(math.floor(extra), 1, #GameConfig.Chain) else 1
 		fight(who, mine, pos, step, landed == true, attacker and attacker.AuraColor or Color3.fromRGB(255, 240, 200))
+	elseif type(kind) == "string" and closers[kind] and typeof(pos) == "Vector3" then
+		local attacker = typeof(who) == "Instance" and who:IsA("Player") and GameConfig.getPower(who:GetAttribute("EquippedPower")) or nil
+		closers[kind](who, mine, pos, attacker and attacker.AuraColor or Color3.fromRGB(255, 240, 200), extra, landed)
 	elseif kind == "TitanSlash" and typeof(pos) == "Vector3" and typeof(extra) == "Vector3" and power then
 		local tech: GameConfig.Technique? = nil
 		for _, t in ipairs(power.Techniques or {}) do
@@ -1448,6 +1519,8 @@ local function refresh()
 	side.badge("MenuButton", if frac >= 1 then "REBIRTH" else nil)
 	side.badge("LojaButton", if yen >= GameConfig.Gacha.SpinCost then "GIRAR" else nil)
 	local points = attr("StatPoints", 0) :: number
+	local prizes = attr("JourneyReady", 0) :: number
+	side.badge("JornadaButton", if prizes > 0 then tostring(prizes) else nil)
 	side.badge("ArvoreButton", if points > 0 then "+" .. points else nil)
 	loja.refresh(yen)
 	rebirthBarText.Text = string.format("Rebirth: %s / %s Ki", NumberFormat.short(ki), NumberFormat.short(cost))
@@ -1824,7 +1897,7 @@ end)
 do
 	local opens: { [string]: { TextButton } } = {
 		Menu = { side.buttons.MenuButton }, Loja = { side.buttons.LojaButton }, Festa = { side.buttons.FestaButton }, ["Clã"] = { side.buttons.ClaButton },
-		Habilidades = { side.buttons.ArvoreButton }, Personagem = { side.buttons.PersonagemButton },
+		Habilidades = { side.buttons.ArvoreButton }, Personagem = { side.buttons.PersonagemButton }, Jornada = { side.buttons.JornadaButton },
 		Ilhas = { islandsButton, loja.links.Ilhas }, Mapa = { mapButton }, Barcos = { boatButton, loja.links.Barcos },
 		Montarias = { ensureButton("MountButton", "Montarias", C.card, 5, "montaria"), loja.links.Montarias },
 		["Início"] = { ensureButton("StartButton", "Início", C.card, 11, "inicio") }, Atributos = { statsButton }, ["Gráficos"] = { graphicsButton }, ADM = { adminButton },

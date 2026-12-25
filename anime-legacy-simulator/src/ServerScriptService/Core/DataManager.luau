@@ -19,6 +19,10 @@ local NumberFormat = require(Modules:WaitForChild("NumberFormat"))
 local LevelConfig = require(Modules:WaitForChild("LevelConfig"))
 local QuestConfig = require(Modules:WaitForChild("QuestConfig"))
 local MountConfig = require(Modules:WaitForChild("MountConfig"))
+local JornadaConfig = require(Modules:WaitForChild("JornadaConfig"))
+
+-- Jornada: recordes da vida toda, contagem dos desafios de hoje, presente diário, conquistas recebidas e título em uso
+export type Journey = { Records: { [string]: number }, Day: number, Today: { [string]: number }, Done: { [string]: boolean }, GiftDay: number, Streak: number, Feats: { [string]: boolean }, Title: string }
 
 export type PlayerData = {
 	Version: number,
@@ -38,6 +42,7 @@ export type PlayerData = {
 	Mounts: { [string]: boolean }, -- montarias compradas (MountConfig)
 	Clan: string, -- Id do clã ("" = nenhum); quem confere se ainda é membro é o ClanService
 	Options: { [string]: string }, -- escolhas da janela Gráficos (LevelConfig.Options)
+	Journey: Journey,
 }
 
 type Profile = {
@@ -128,6 +133,7 @@ local function defaultData(): PlayerData
 		Mounts = {},
 		Clan = "",
 		Options = {},
+		Journey = { Records = {}, Day = 0, Today = {}, Done = {}, GiftDay = 0, Streak = 0, Feats = {}, Title = "" },
 	}
 end
 
@@ -194,6 +200,30 @@ local function reconcile(raw: any): PlayerData
 		local v = if type(raw.Options) == "table" then raw.Options[key] else nil
 		d.Options[key] = if table.find(list, v) then v else list[1]
 	end
+	local old, j = raw.Journey, d.Journey
+	if type(old) == "table" then
+		for _, item in ipairs(JornadaConfig.Records) do
+			for _, field in ipairs({ "Records", "Today" }) do
+				local from = if type(old[field]) == "table" then old[field][item.Key] else nil
+				if from ~= nil then
+					(j :: any)[field][item.Key] = math.floor(safeNumber(from, 0))
+				end
+			end
+		end
+		j.Day, j.GiftDay, j.Streak = math.floor(safeNumber(old.Day, 0)), math.floor(safeNumber(old.GiftDay, 0)), math.floor(safeNumber(old.Streak, 0))
+		for _, c in ipairs(JornadaConfig.Challenges) do
+			j.Done[c.Id] = if type(old.Done) == "table" and old.Done[c.Id] == true then true else nil :: any
+		end
+		for _, f in ipairs(JornadaConfig.Feats) do
+			if type(old.Feats) == "table" and old.Feats[f.Id] == true then
+				j.Feats[f.Id] = true
+				if f.Title and f.Title == old.Title then
+					j.Title = f.Title
+				end
+			end
+		end
+	end
+	j.Records.Kills = math.max(j.Records.Kills or 0, d.TotalKills) -- quem já jogava não perde o que derrotou
 	if type(raw.UnlockedIslands) == "table" then
 		for _, id in ipairs(raw.UnlockedIslands) do
 			if type(id) == "string" and GameConfig.getIsland(id) and not table.find(d.UnlockedIslands, id) then
@@ -339,6 +369,9 @@ function DataManager.save(player: Player): boolean
 	snapshot.UnlockedIslands = table.clone(profile.data.UnlockedIslands)
 	snapshot.QuestsDone = table.clone(profile.data.QuestsDone)
 	snapshot.Mounts = table.clone(profile.data.Mounts)
+	local j = table.clone(profile.data.Journey)
+	j.Records, j.Today, j.Done, j.Feats = table.clone(j.Records), table.clone(j.Today), table.clone(j.Done), table.clone(j.Feats)
+	snapshot.Journey = j
 	snapshot.Version = DATA_VERSION
 	local ok = withRetries("UpdateAsync " .. player.Name, function()
 		return ds:UpdateAsync(key(player), function(_old)
@@ -416,9 +449,46 @@ function DataManager.addKill(player: Player, enemyId: string)
 	if d then
 		d.TotalKills += 1
 		changed(player)
+		DataManager.record(player, "Kills", 1)
+		local foe = GameConfig.getEnemy(enemyId)
+		if foe and foe.IsBoss then
+			DataManager.record(player, "Bosses", 1)
+		end
 		for _, fn in ipairs(killCallbacks) do
 			task.spawn(fn, player, enemyId)
 		end
+	end
+end
+
+-- JORNADA: outros scripts só dizem o que aconteceu; o JornadaService escuta, confere e paga
+local recordCallbacks: { (Player, string) -> () } = {}
+function DataManager.onRecord(fn: (Player, string) -> ())
+	table.insert(recordCallbacks, fn)
+end
+function DataManager.record(player: Player, key: string, amount: number)
+	local p = profiles[player]
+	if not p then
+		return
+	end
+	local j, day = p.data.Journey, JornadaConfig.day(os.time())
+	if j.Day ~= day then -- virou o dia: os desafios recomeçam
+		j.Day, j.Today, j.Done = day, {}, {}
+	end
+	for _, list in ipairs({ j.Records, j.Today }) do
+		local now = list[key] or 0
+		list[key] = if JornadaConfig.Best[key] then math.max(now, amount) else now + amount
+	end
+	p.dirty = true
+	for _, fn in ipairs(recordCallbacks) do
+		fn(player, key)
+	end
+end
+-- muda a parte da Jornada e marca para salvar (só o JornadaService usa)
+function DataManager.editJourney(player: Player, fn: (Journey) -> ())
+	local p = profiles[player]
+	if p then
+		fn(p.data.Journey)
+		p.dirty = true
 	end
 end
 
@@ -501,6 +571,7 @@ function DataManager.finishQuest(player: Player, questId: string)
 		d.QuestId, d.QuestCount = "", 0
 		d.QuestsDone[questId] = true
 		changed(player)
+		DataManager.record(player, "Quests", 1)
 	end
 end
 

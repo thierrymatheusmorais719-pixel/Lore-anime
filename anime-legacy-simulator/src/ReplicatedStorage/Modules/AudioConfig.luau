@@ -116,6 +116,7 @@ AudioConfig.Music = {
 	Mar = "rbxassetid://1836393811", -- Shimmering Waters
 } :: { [string]: string }
 AudioConfig.Boss = { Calm = "rbxassetid://9046674561", Rage = "rbxassetid://9046414224", RageAt = 0.5 } -- Taiko Thunderstorm / Zengeance: troca com metade da vida
+AudioConfig.Fight = { Id = "rbxassetid://1839525927", After = 3, Hold = 7, Boost = 1.1 } -- Sword Fight: entra depois de 3 s de luta e sai 7 s depois do último golpe
 AudioConfig.MusicVolume = { Alta = 0.4, Baixa = 0.16, Muda = 0 }
 AudioConfig.BossBoost = 1.35
 AudioConfig.Fade = 2.5 -- segundos de uma música para a outra

@@ -126,6 +126,80 @@ function HeroPose.golpeTime(move: GameConfig.Blow): number
 	return if move.Radius > 0 then move.Delay + 0.5 elseif move.Hits > 1 then move.Hits * move.Interval + 0.06 else HeroPose.ComboTime
 end
 
+-- QUEDA. u: 0 a 1 caindo (joelho recolhido e a outra perna esticada para baixo); de 1 a 2, o pouso agachado com a mão no chão
+function HeroPose.dive(u: number): Pose
+	local p: Pose = {}
+	local fall, land = bump(u, -0.2, 0.25, 0.92, 1.02), bump(u, 0.96, 1.04, 1.45, 2)
+	stance(p, "Left", 14 + land * 44, 12 + land * 16)
+	p.RightHip = (p.RightHip :: Vector3):Lerp(V(34, 0, 4), fall)
+	p.RightKnee = (p.RightKnee :: Vector3):Lerp(V(-2, 0, 0), fall)
+	p.RightAnkle = (p.RightAnkle :: Vector3):Lerp(V(-34, 0, 0), fall)
+	p.LeftHip = (p.LeftHip :: Vector3):Lerp(V(96, 0, -8), fall)
+	p.LeftKnee = (p.LeftKnee :: Vector3):Lerp(V(-128, 0, 0), fall)
+	p.Root = V(14 * fall - 18 * land, 0, 0)
+	p.Waist = V(-16 * fall - 34 * land, 24 * fall - 18 * land, 0)
+	p.Neck = V(12 * fall + 34 * land, -18 * fall, 0)
+	p.RightShoulder = V(-58 * fall + 64 * land, 0, 34 * fall + 12 * land)
+	p.RightElbow = V(26 * fall + 8 * land, 0, 0)
+	p.RightWrist = V(0, 0, 0)
+	p.LeftShoulder = V(70 * fall - 60 * land, 0, -48 * fall - 40 * land)
+	p.LeftElbow = V(44 * fall + 18 * land, 0, 0)
+	p.LeftWrist = V(0, 0, 0)
+	return p
+end
+
+-- FINALIZAÇÃO. u: 0 a 1 recolhe o corpo inteiro e solta a palma; de 1 em diante segura a pose, de costas para o que caiu
+function HeroPose.finish(u: number): Pose
+	local p: Pose = {}
+	local wind, hit, turn = bump(u, 0, 0.55, 0.72, 0.98), bump(u, 0.78, 1, 1.5, 1.85), smooth((u - 1.35) / 0.4) * (1 - smooth((u - 2.1) / 0.25))
+	stance(p, "Right", 18 + wind * 26 + hit * 16, 14 + hit * 26 - wind * 6)
+	p.Root = V(0, wind * -28 + hit * 12, 0)
+	p.Waist = V(-10 - wind * 12 - hit * 8, -wind * 46 + hit * 30, 0)
+	p.Neck = V(8 - turn * 6, wind * 58 - hit * 36 + turn * 30, 0)
+	p.RightShoulder = V(-52 * wind + 108 * hit + 10 * turn, -40 * hit, 16 - 14 * hit) -- o tronco gira e o braço continua reto para o alvo
+	p.RightElbow = V(104 * wind + 3 * hit, 0, 0)
+	p.RightWrist = V(62 * hit, 0, 0) -- palma aberta
+	p.LeftShoulder = V(72 * wind - 36 * hit, 0, -10 - 34 * hit)
+	p.LeftElbow = V(30 * wind + 52 * hit, 0, 0)
+	p.LeftWrist = V(0, 0, 0)
+	return p
+end
+
+-- VITÓRIA (t em segundos): abaixa o corpo, ergue o punho e termina de pé, com o punho no peito
+HeroPose.VictoryTime = 2.6
+function HeroPose.victory(t: number): Pose
+	local p: Pose = {}
+	local dip, up, calm = bump(t, 0, 0.22, 0.26, 0.46), bump(t, 0.26, 0.5, 1.35, 1.75), smooth((t - 1.4) / 0.4)
+	local breath = sin(t * 170) * 1.6
+	stance(p, "Left", 10 + dip * 26 - calm * 4, 9 - calm * 3)
+	p.Root = V(0, 0, 0)
+	p.Waist = V(-22 * dip + 12 * up + 2 * calm + breath * 0.4, -14 * dip + 10 * up, 0)
+	p.Neck = V(-16 * dip + 20 * up - 2 * calm, 0, 0)
+	p.RightShoulder = V(20 * dip + 172 * up + 42 * calm, 0, 10 - 6 * up - 22 * calm)
+	p.RightElbow = V(96 * dip + 14 * up + 104 * calm, 0, 0)
+	p.RightWrist = V(0, 0, 0)
+	p.LeftShoulder = V(-18 * up + 4 * calm, 0, -12 - 12 * up + breath * 0.5)
+	p.LeftElbow = V(30 * dip + 46 * up + 10 * calm, 0, 0)
+	p.LeftWrist = V(0, 0, 0)
+	return p
+end
+
+-- DERROTA: o corpo inteiro amolece (quem derruba é a física)
+function HeroPose.defeat(t: number): Pose
+	local p: Pose = {}
+	local k = smooth(t / 0.45)
+	p.Root = V(0, 0, 0)
+	p.Waist = V(-26 * k, 10 * k, 6 * k)
+	p.Neck = V(-34 * k, 22 * k, 0)
+	p.RightShoulder, p.LeftShoulder = V(28 * k, 0, 34 * k), V(-22 * k, 0, -46 * k)
+	p.RightElbow, p.LeftElbow = V(38 * k, 0, 0), V(24 * k, 0, 0)
+	p.RightWrist, p.LeftWrist = V(-20 * k, 0, 0), V(-12 * k, 0, 0)
+	p.RightHip, p.LeftHip = V(38 * k, 0, 8 * k), V(12 * k, 0, -8 * k)
+	p.RightKnee, p.LeftKnee = V(-66 * k, 0, 0), V(-28 * k, 0, 0)
+	p.RightAnkle, p.LeftAnkle = V(-18 * k, 0, 0), V(-14 * k, 0, 0)
+	return p
+end
+
 -- Vazio Roxo. u: 0 a 1 é a carga (mão direita, mão esquerda, juntar); depois de 1, o disparo
 function HeroPose.void(u: number): Pose
 	local p: Pose = {}

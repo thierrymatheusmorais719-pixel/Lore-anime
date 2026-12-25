@@ -563,6 +563,38 @@ else
 		end
 		SIM.frames(200)
 	end
+	-- queda do alto: o corpo desce de verdade no jogo; aqui ele é levado quadro a quadro
+	local top, spot, time = V(0, 27, 5), V(0, 0, 0), 0.22
+	local wide = { V(-11, 7, 11), V(0, 6, 0), 66 }
+	me:PivotTo(CFrame.new(top))
+	HeroMoves.play(me, function(t)
+		return HeroPose.dive(if t < time then t / time else 1 + (t - time) / 0.5)
+	end, time + 0.5, true)
+	Socos.queda(function() return top end, spot, time, rgb(150, 200, 255), function() end)
+	for frame = 1, 34 do
+		me:PivotTo(CFrame.new(top:Lerp(spot + V(0, 3, 0), math.min(1, frame / 60 / time))))
+		SIM.frames(1)
+		if frame == 9 or frame == 17 or frame == 28 then
+			export("queda_" .. frame, wide[1], wide[2], wide[3])
+		end
+	end
+	SIM.frames(200)
+	-- finalização: os dois tempos, contra um boneco parado
+	me:PivotTo(CFrame.new(ORIGIN))
+	local foe = Instance.new("Part")
+	foe.Size, foe.CFrame, foe.Color, foe.Material = V(2, 5, 1), CFrame.new(0, 2.5, -6), rgb(150, 92, 74), Enum.Material.SmoothPlastic
+	foe.Parent = fxFolder
+	local delay = GameConfig.Finisher.Delay
+	HeroMoves.play(me, function(t)
+		return HeroPose.finish(if t < delay then t / delay else 1 + (t - delay) / 0.45)
+	end, delay + 0.5, true)
+	Socos.finalizar(where, V(0, 3, -6), rgb(150, 200, 255), function() end)
+	for frame = 1, 44 do
+		SIM.frames(1)
+		if frame == 13 or frame == 25 or frame == 36 then
+			export("final_" .. frame, if frame == 25 then V(-9, 5, 5) else V(-15, 6, 1), V(0, 3, -6), 58)
+		end
+	end
 end
 for _, e in ipairs(SIM.errors) do
 	print("ERRO: " .. e)

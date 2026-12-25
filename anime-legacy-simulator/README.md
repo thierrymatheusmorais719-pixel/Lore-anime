@@ -112,7 +112,7 @@ ReplicatedStorage
 │   ├── HeroMoves                (ModuleScript — aplica as poses no avatar)
 │   ├── StatusBars               (ModuleScript — barras de vida e fôlego)
 │   ├── FantasyUi, HudArte, HudArt, MenuLateral, BarraDeArtes, HudWindows, SocialConfig (a interface; ver 4.2)
-│   ├── Janelas                  (pasta — Loja, Festa, Cla, Arvore, Personagem)
+│   ├── Janelas                  (pasta — Loja, Festa, Cla, Arvore, Personagem, Jornada)
 │   ├── BarArt                   (pasta — o desenho das barras, gerado por tools/barras)
 │   ├── VfxInfinito              (ModuleScript — esferas, véu e domínio do Infinito Celeste)
 │   ├── HandSign                 (ModuleScript — as mãos com dedos quadrados e juntas que dobram: sinais dos domínios e do meteoro)
@@ -228,6 +228,7 @@ StarterGui
 | `UnlockIsland` | RemoteFunction | cliente → servidor | `islandId: string` | compra a ilha com Ienes; devolve `{ ok, message }` |
 | `BoatRequest` | RemoteEvent | cliente → servidor | `action: "Summon"/"Store", boatId: string, color: number` | chama ou guarda o barco; o servidor escolhe o lugar |
 | `MountRequest` | RemoteEvent | cliente → servidor | `action: "Buy"/"Ride"/"Leave", mountId: string` | compra, monta ou desce das montarias de terra e céu; o servidor confere preço, posse e recarga |
+| `JourneyRequest` | RemoteEvent | os dois lados | `action: "Open"/"Close"/"Gift"/"Challenge"/"Feat"/"Title"`, `id` | Jornada: presente diário, desafios, conquistas e títulos; o servidor confere o dia e a contagem e devolve a tabela da janela |
 | `QuestRequest` | RemoteEvent | cliente → servidor | `action: "Accept"/"Cancel", questId: string` | pega ou larga uma missão; o servidor confere a distância do NPC, a ilha e a contagem |
 | `AdminRequest` | RemoteFunction | cliente → servidor | `action: string, targetUserId: number, value: any` | pedido do menu ADM; devolve `{ ok, message }` |
 
@@ -901,10 +902,10 @@ desenhada por `tools/hud/desenhar.py` e `tools/barras/desenhar.py` e guardada em
 | Parte | Onde fica | Script |
 |---|---|---|
 | Vida, energia, nível, XP, Ki, Ienes, Rebirth e efeitos com tempo | canto inferior esquerdo | `StatusBars`, `LevelClient` |
-| Festa, Clã, Habilidades (K), Personagem (L), Menu, Loja (N) | menu lateral | `MenuLateral`, `JanelasClient` |
+| Festa, Clã, Habilidades (K), Personagem (L), Jornada (O), Menu, Loja (N) | menu lateral | `MenuLateral`, `JanelasClient` |
 | Golpes Z X C V F J U, com recarga e destaque | embaixo, no centro | `BarraDeArtes`, `ClientController` |
 | Atalhos, lugar, bússola, alvo da missão, jogadores online | faixa de cima | `TopoClient` |
-| Janelas | `Modules > Janelas` | `Loja`, `Festa`, `Cla`, `Arvore`, `Personagem` |
+| Janelas | `Modules > Janelas` | `Loja`, `Festa`, `Cla`, `Arvore`, `Personagem`, `Jornada` |
 
 - **Estilo:** cores, letras, botões, sombras e animações ficam em `FantasyUi`. Janela nova: `Ui.window` + `HudWindows.register`.
 - **Celular e tablet:** o menu lateral vira uma gaveta e os golpes vão para perto do polegar. A escala se ajusta à tela.
@@ -1050,3 +1051,16 @@ Ferramentas em [`tools/`](tools):
 
 O simulador **não é o Roblox**: não tem renderização, colisão de verdade, rede, replicação nem o motor de física.
 Ainda é preciso testar no Studio, de preferência com **Test > Start** usando 2 jogadores.
+
+## Jornada, queda e finalização
+
+- **Jornada (tecla O)** — `JornadaConfig` (números e textos), `JornadaService` (servidor) e `Janelas > Jornada` (tela).
+  - Presente diário: sete dias seguidos; o dia vira à meia-noite UTC pelo relógio do servidor. Faltar um dia recomeça do primeiro.
+  - Desafios: três por dia, iguais para todos. Conquistas: 17. Os prêmios em Ienes sobem 5% por nível.
+  - Títulos aparecem em cima da cabeça e são só enfeite: não mudam dano, vida nem ganho.
+  - Outros scripts contam acontecimentos com `DataManager.record(player, "Chave", quantidade)`. Tudo é salvo em `Journey`.
+- **Queda** (`GameConfig.Aerial`): clicar no ar, a partir de 4 studs de altura, mergulha até o chão. O servidor mede a altura, a área, o dano e a recarga.
+- **Finalização** (`GameConfig.Finisher`): do terceiro golpe em diante, inimigo comum com até 20% da vida cai num golpe só. Não vale para chefe nem jogador, nem no Auto-Farm.
+- **Música de combate** (`AudioConfig.Fight`): entra depois de 3 s de luta e sai 7 s depois do último golpe que acertou. A de chefe continua com prioridade.
+- Teste: `python3 tools/run_sim.py <luau> tools/sim_jornada.luau`.
+- **Vitória e derrota** (`DesfechoClient`): derrotar um chefe mostra os ganhos e a pose de vitória; perder faz o corpo cair inteiro (`BreakJointsOnDeath` desligado no `LevelService`) e conta o tempo para voltar.

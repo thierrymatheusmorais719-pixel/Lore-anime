@@ -35,7 +35,10 @@ end
 
 local function watch(player: Player)
 	player.CharacterAdded:Connect(function(char: Model)
-		char:WaitForChild("Humanoid", 10)
+		local hum = char:WaitForChild("Humanoid", 10)
+		if hum and hum:IsA("Humanoid") then
+			hum.BreakJointsOnDeath = false -- derrotado, o corpo cai inteiro em vez de se desmontar (ver DesfechoClient)
+		end
 		refreshHealth(player)
 	end)
 	refreshHealth(player)

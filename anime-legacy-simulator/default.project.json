@@ -24,6 +24,7 @@
         "MountRequest": { "$className": "RemoteEvent" },
         "CrewRequest": { "$className": "RemoteEvent" },
         "EquipPower": { "$className": "RemoteEvent" },
+        "JourneyRequest": { "$className": "RemoteEvent" },
         "PartyRequest": { "$className": "RemoteEvent" },
         "ClanRequest": { "$className": "RemoteEvent" },
         "CrewEffect": { "$className": "RemoteEvent" },

@@ -26,6 +26,7 @@ RemoteGuard.Limits = {
 	MountRequest = { Rate = 3, Burst = 6 },
 	CrewRequest = { Rate = 6, Burst = 12 },
 	EquipPower = { Rate = 2, Burst = 4 },
+	JourneyRequest = { Rate = 3, Burst = 8 },
 	PartyRequest = { Rate = 3, Burst = 8 },
 	ClanRequest = { Rate = 2, Burst = 6 },
 	DashRequest = { Rate = 4, Burst = 8 },

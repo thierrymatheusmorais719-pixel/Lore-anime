@@ -985,6 +985,20 @@ GameConfig.Chain = {
 	{ Name = "Punho Relâmpago", Time = 1.15, Damage = 3, Hits = 1, Interval = 0, Delay = 0.5, Push = 16, Radius = 14 },
 } :: { Blow }
 
+-- QUEDA (clicar no ar): mergulha até o chão e acerta quem estiver embaixo. Depois dela a sequência recomeça do primeiro golpe
+GameConfig.Aerial = {
+	MinHeight = 4, -- studs entre os pés e o chão
+	MaxHeight = 70,
+	Speed = 110, -- studs por segundo descendo
+	Damage = 2.6, -- dano do golpe x este valor
+	Radius = 10,
+	Push = 9,
+	Cooldown = 2.5,
+	Forward = 5, -- cai um pouco à frente
+}
+-- FINALIZAÇÃO: do terceiro golpe da sequência em diante, inimigo comum com pouca vida cai num golpe só (nunca chefe nem jogador)
+GameConfig.Finisher = { Life = 0.2, FromStep = 3, Delay = 0.34, Time = 0.8, Cooldown = 4 }
+
 -- FÔLEGO (barra verde)
 GameConfig.Stamina = {
 	Max = 300,

@@ -73,6 +73,7 @@ end
 workspace.FallenPartsDestroyHeight = -500
 local Players = game:GetService("Players")
 Players.Name = "Players"
+Players.RespawnTime = 5 -- padrão do Roblox
 
 -- Humanoid:LoadCharacter usa o personagem simples do simulador
 Players.CharacterAutoLoads = true

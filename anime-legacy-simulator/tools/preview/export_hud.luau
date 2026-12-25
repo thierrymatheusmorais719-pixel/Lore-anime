@@ -46,7 +46,7 @@ local Remotes = RS.Remotes
 for _, n in ipairs({ "MountRequest", "CrewRequest", "CrewEffect", "BoatRequest" }) do
 	DM.remote(n, "RemoteEvent")
 end
-local WANTED = { ClientController = true, LevelClient = true, JanelasClient = true, TopoClient = true, MoveClient = true, QuestClient = true, SeaClient = true, BoatMenu = true, MountMenu = true, AdminClient = true }
+local WANTED = { ClientController = true, LevelClient = true, JanelasClient = true, TopoClient = true, MoveClient = true, QuestClient = true, SeaClient = true, BoatMenu = true, MountMenu = true, AdminClient = true, DesfechoClient = true }
 lp:SetAttribute("IsAdmin", true)
 for _, s in ipairs(GAME.client) do
 	if WANTED[s.Name] then
@@ -124,7 +124,7 @@ end
 lp.Character:FindFirstChildOfClass("Humanoid").Health *= 0.62
 frames(90)
 shot("04_luta")
-for _, w in ipairs({ { "Menu", "05_menu" }, { "Ilhas", "06_ilhas" }, { "Loja", "07_loja" }, { "Festa", "08_festa" }, { "Clã", "09_cla" }, { "Habilidades", "10_arvore" }, { "Personagem", "11_personagem" }, { "Atributos", "12_atributos" }, { "Gráficos", "13_graficos" }, { "Mapa", "14_mapa" }, { "Barcos", "15_barcos" }, { "Montarias", "16_montarias" }, { "ADM", "17_adm" } }) do
+for _, w in ipairs({ { "Menu", "05_menu" }, { "Ilhas", "06_ilhas" }, { "Loja", "07_loja" }, { "Festa", "08_festa" }, { "Clã", "09_cla" }, { "Habilidades", "10_arvore" }, { "Personagem", "11_personagem" }, { "Jornada", "19_jornada" }, { "Atributos", "12_atributos" }, { "Gráficos", "13_graficos" }, { "Mapa", "14_mapa" }, { "Barcos", "15_barcos" }, { "Montarias", "16_montarias" }, { "ADM", "17_adm" } }) do
 	if HudWindows.has(w[1]) then
 		window(w[1], w[2])
 	else
@@ -140,6 +140,15 @@ for _, p in ipairs(workspace:FindFirstChild("QuestNpcs") and workspace.QuestNpcs
 		break
 	end
 end
+HudWindows.close()
+frames(20)
+Remotes.PowerEffect:FireClient(lp, lp, "", "Victory", Vector3.zero, { Name = "Boss Imperador", Yen = 48200, Ki = 125000 })
+frames(130)
+shot("20_vitoria")
+frames(260)
+lp.Character:FindFirstChildOfClass("Humanoid").Died:Fire()
+frames(80)
+shot("21_derrota")
 for _, e in ipairs(SIM.errors) do
 	print("ERRO " .. tostring(e))
 end

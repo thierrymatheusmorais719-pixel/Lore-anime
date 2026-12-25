@@ -1,12 +1,13 @@
 --!strict
 -- JanelasClient (LocalScript) — StarterPlayer > StarterPlayerScripts > UI > JanelasClient
--- Monta as janelas Festa, Clã, Habilidades (K) e Personagem (L) e registra cada uma no HudWindows, que deixa só uma aberta por vez.
+-- Monta as janelas Festa, Clã, Habilidades (K), Personagem (L) e Jornada (O) e registra cada uma no HudWindows, que deixa só uma aberta por vez.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
 local Modules = ReplicatedStorage:WaitForChild("Modules")
 local HudWindows = require(Modules:WaitForChild("HudWindows"))
+local JornadaConfig = require(Modules:WaitForChild("JornadaConfig"))
 local LevelConfig = require(Modules:WaitForChild("LevelConfig"))
 local Ui = require(Modules:WaitForChild("FantasyUi"))
 local Janelas = Modules:WaitForChild("Janelas")
@@ -19,7 +20,7 @@ gui.DisplayOrder = 6
 gui.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")
 
 type Module = { Name: string, Width: number, Height: number, create: (gui: Instance) -> (Frame, () -> ()) }
-for _, file in ipairs({ "Festa", "Cla", "Arvore", "Personagem" }) do
+for _, file in ipairs({ "Festa", "Cla", "Arvore", "Personagem", "Jornada" }) do
 	local module: Module = (require :: any)(Janelas:WaitForChild(file))
 	local frame, refresh = module.create(gui)
 	local close = frame:FindFirstChild("Close")
@@ -41,5 +42,7 @@ UserInputService.InputBegan:Connect(function(input: InputObject, processed: bool
 		HudWindows.toggle("Habilidades")
 	elseif input.KeyCode == Enum.KeyCode.L then
 		HudWindows.toggle("Personagem")
+	elseif input.KeyCode == JornadaConfig.Key then
+		HudWindows.toggle("Jornada")
 	end
 end)

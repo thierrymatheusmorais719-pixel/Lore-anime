@@ -1,6 +1,6 @@
 --!strict
 -- MusicClient (LocalScript) — StarterPlayer > StarterPlayerScripts > World > MusicClient
--- Uma música para cada ilha, uma para o mar e a música de boss, que muda quando ele perde metade da vida. Troca sempre com
+-- Uma música para cada ilha, uma para o mar, uma de combate e a música de boss, que muda quando ele perde metade da vida. Troca sempre com
 -- transição suave. O volume vem da janela Gráficos (Música: Alta, Baixa ou Muda).
 
 local ContentProvider = game:GetService("ContentProvider")
@@ -53,6 +53,19 @@ local function boss(eye: Vector3): number? -- vida (0 a 1) do boss vivo mais per
 	return best
 end
 
+-- luta contra inimigos comuns: o servidor marca a hora do último golpe que acertou (FightAt)
+local fightSince: number? = nil
+local function fighting(): boolean
+	local now, last = workspace:GetServerTimeNow(), player:GetAttribute("FightAt")
+	if type(last) ~= "number" or now - last > AudioConfig.Fight.Hold then
+		fightSince = nil
+		return false
+	end
+	local since = fightSince or last
+	fightSince = since
+	return now - since >= AudioConfig.Fight.After
+end
+
 local function wanted(): (string, number)
 	if player:GetAttribute("MenuLocal") then
 		return AudioConfig.Music.Menu, 1
@@ -62,6 +75,9 @@ local function wanted(): (string, number)
 	local life = boss(eye)
 	if life then
 		return if life <= AudioConfig.Boss.RageAt then AudioConfig.Boss.Rage else AudioConfig.Boss.Calm, AudioConfig.BossBoost
+	end
+	if fighting() then
+		return AudioConfig.Fight.Id, AudioConfig.Fight.Boost
 	end
 	local found, near = "Mar", math.huge
 	for _, place in ipairs(places) do

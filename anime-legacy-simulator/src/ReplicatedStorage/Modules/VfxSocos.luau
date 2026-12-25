@@ -133,4 +133,78 @@ function VfxSocos.golpe(where: Where, target: Vector3, step: number, color: Colo
 	end
 end
 
+-- QUEDA: rastro que afina atrás de quem desce, cone de vento e o chão que afunda. `ground` = onde pousa; `time` = até lá
+function VfxSocos.queda(where: Where, ground: Vector3, time: number, color: Color3, onLand: (center: Vector3) -> ())
+	local from = where()
+	if not from then
+		return
+	end
+	local show = kit.visible(from) or kit.visible(ground)
+	local path = ground + V(0, 3, 0) - from
+	local dir = if path.Magnitude > 0.1 then path.Unit else V(0, -1, 0)
+	if show then
+		Formas.swirl(facing(from, dir), 3, 5, 0.26, AIR, 0.3)
+		local host = kit.anchor(CFrame.new(from), time + 0.5)
+		local tail, head = kit.at(host), kit.at(host)
+		for order, layer in ipairs({ { 3.4, BLACK, 0.55 }, { 2.7, color, 0.25 }, { 0.9, WHITE, 0.05 } }) do -- borda escura, cor e miolo
+			local b = kit.beam(host, tail, head, ColorSequence.new(layer[2] :: Color3), 0, layer[1] :: number, NumberSequence.new(1, layer[3] :: number))
+			b.Segments, b.ZOffset = 1, order * 0.1
+			task.delay(time, kit.tween, b, 0.22, { Width1 = 0 })
+		end
+		kit.tween(head, time, { Position = path }, Enum.EasingStyle.Linear) -- junto com o corpo
+		task.delay(time * 0.5, kit.tween, tail, time * 0.5 + 0.2, { Position = path * 0.85 }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+	end
+	task.delay(time, function()
+		onLand(ground + V(0, 2, 0))
+		if not show then
+			return
+		end
+		local radius = GameConfig.Aerial.Radius
+		local deep = color:Lerp(BLACK, 0.3) -- luz mais funda: o corpo continua aparecendo no meio
+		Formas.starburst(ground + dir * V(3, 0, 3) + V(0, 0.8, 0), 1, deep, 0.12)
+		Formas.windDome(ground + V(0, 0.6, 0), radius * 0.9, 12, 0.9, AIR, 0.6)
+		kit.groundRing(ground, deep, radius, 0.4, 0.5)
+		kit.cracks(ground, radius * 0.7, deep, 7, 1.3)
+		kit.rocks(ground, radius * 0.4, 9, 1.7)
+		kit.debris(ground, 3, 14, 34, 0.9)
+		kit.dust(ground, radius * 0.7, kit.soil(ground).color)
+	end)
+end
+
+-- FINALIZAÇÃO: o ar é puxado para a mão, um instante de silêncio, e o golpe atravessa o alvo num leque comprido
+function VfxSocos.finalizar(where: Where, target: Vector3, color: Color3, onHit: (center: Vector3) -> ())
+	local from, delay = where(), GameConfig.Finisher.Delay
+	if not from then
+		return
+	end
+	local flat = (target - from) * V(1, 0, 1)
+	local dir = if flat.Magnitude > 0.1 then flat.Unit else V(0, 0, -1)
+	local show = kit.visible(target)
+	if show then -- riscos correndo para o punho
+		local palm = from + dir * -0.6 + V(-dir.Z, 0.4, dir.X)
+		for _ = 1, 10 do
+			local out = kit.randomDir() * rand(3, 6.5)
+			local line = kit.solid(Enum.PartType.Block, Enum.Material.Neon, color, V(0.12, 0.12, 1.4), CFrame.lookAt(palm + out, palm), delay)
+			kit.tween(line, delay * rand(0.6, 0.85), { CFrame = CFrame.lookAt(palm + out * 0.04, palm), Size = V(0.03, 0.03, 0.2) }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+		end
+	end
+	task.delay(delay, function()
+		onHit(target)
+		if not show then
+			return
+		end
+		Formas.spikes(target, BLACK, 12, 1, 11, 0.6, 0.4)
+		local deep = color:Lerp(BLACK, 0.3)
+		Formas.starburst(target, 1.3, deep, 0.12)
+		for i = -2, 2 do -- o leque: cinco lanças de vento de tamanhos diferentes saindo das costas do alvo
+			local ray = (CFrame.lookAt(target, target + dir) * CFrame.Angles(rand(-0.06, 0.14), i * 0.2, 0)).LookVector
+			task.delay(math.abs(i) * 0.025, Formas.thrust, target + ray, ray, 20 - math.abs(i) * 4 + rand(0, 3), if i == 0 then 2.2 else 1, if i % 2 == 0 then deep else AIR, 0.34)
+		end
+		Formas.swirl(facing(target + dir * 2, dir), 4.6, 7, 0.34, AIR, 0.45)
+		local floor = Formas.floor(target, target.Y + kit.GROUND.Y)
+		kit.dust(floor + dir * 6, 7, kit.soil(floor).color)
+		kit.debris(floor + dir * 3, 2.5, 12, 30, 0.8)
+	end)
+end
+
 return VfxSocos

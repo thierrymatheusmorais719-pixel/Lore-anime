@@ -160,7 +160,7 @@ local function find(name)
 	return nil
 end
 local HudWindows = require(RS.Modules.HudWindows)
-local WINDOWS = { FestaButton = "FestaFrame", ClaButton = "ClaFrame", ArvoreButton = "ArvoreFrame", PersonagemButton = "PersonagemFrame", MenuButton = "MenuFrame", LojaButton = "LojaFrame", LevelButton = "ArvoreFrame", AtalhoIlhas = "IslandsFrame", AtalhoMapa = "SeaMap", AtalhoBarcos = "BoatMenu", AtalhoMontarias = "MountMenu" }
+local WINDOWS = { FestaButton = "FestaFrame", ClaButton = "ClaFrame", ArvoreButton = "ArvoreFrame", PersonagemButton = "PersonagemFrame", JornadaButton = "JornadaFrame", MenuButton = "MenuFrame", LojaButton = "LojaFrame", LevelButton = "ArvoreFrame", AtalhoIlhas = "IslandsFrame", AtalhoMapa = "SeaMap", AtalhoBarcos = "BoatMenu", AtalhoMontarias = "MountMenu" }
 for button, frame in pairs(WINDOWS) do
 	local bt, fr = find(button), find(frame)
 	if check(bt ~= nil and fr ~= nil, button .. " e " .. frame .. " existem") or (bt and fr) then
