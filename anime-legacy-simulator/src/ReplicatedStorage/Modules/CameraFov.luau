@@ -19,7 +19,7 @@ local kick, kickFrom, kickAt, kickTime = 0, 0, 0, 1
 -- o campo de visão sem efeitos
 function CameraFov.rest(): number
 	local camera = workspace.CurrentCamera
-	return base or (if camera and not Olhar.At then camera.FieldOfView else 70)
+	return base or (if CameraCine.Active then CameraCine.RestFov elseif camera and not Olhar.At then camera.FieldOfView else 70)
 end
 
 -- efeito que fica ligado (corrida, carga). offset = 0 desliga; speed = rapidez da transição
@@ -38,6 +38,7 @@ function CameraFov.set(name: string, offset: number, speed: number?)
 	(layer :: Layer).goal = offset
 	;(layer :: Layer).speed = speed or 8
 	base = CameraFov.rest()
+	CameraCine.Base = base
 end
 
 -- soco de câmera: abre de uma vez e volta em `time` segundos
@@ -46,6 +47,7 @@ function CameraFov.punch(amount: number, time: number)
 		return
 	end
 	base = CameraFov.rest()
+	CameraCine.Base = base
 	kickFrom, kick, kickAt, kickTime = kick, amount, os.clock(), time
 end
 
@@ -84,6 +86,7 @@ RunService.RenderStepped:Connect(function(dt: number)
 	if not alive then
 		camera.FieldOfView = rest
 		base = nil
+		CameraCine.Base = nil
 	end
 end)
 

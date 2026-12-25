@@ -105,6 +105,7 @@ for _, id in ipairs(PowerConfig.Fighters) do
 	local kit = PowerConfig.kit(id)
 	for _, list in ipairs({ kit.Abilities, kit.Awake }) do
 		for _, x in ipairs(list) do
+			if x.Dominio then SIM.frames(1000) end -- o rastro do golpe anterior fica até 15 s: espera sumir para contar certo
 			local before = #fx:GetDescendants()
 			local more, time = x.Size, x.CastTime
 			if x.Shape == "Bolt" then more, time = 40, x.Hits
@@ -119,9 +120,17 @@ for _, id in ipairs(PowerConfig.Fighters) do
 				top = math.max(top, #fx:GetDescendants())
 			end
 			if x.Shape == "Strikes" then fire:FireClient(a, a, id, x.Id, ORIGIN, AHEAD, "golpe") end
+			if x.Fera then
+				SIM.frames(20)
+				fire:FireClient(a, a, id, x.Id, ORIGIN, AHEAD, "fera", x.Fera.Fall)
+				for _ = 1, 10 do
+					SIM.frames(8)
+					top = math.max(top, #fx:GetDescendants())
+				end
+			end
 			if x.Shape == "Orb" then fire:FireClient(a, a, id, x.Id, ORIGIN, AHEAD, "tiro", 60) end
 			if x.Shape == "Shield" or x.Shape == "Counter" then fire:FireClient(a, a, id, x.Id, ORIGIN, AHEAD, "quebra", x.Size) end
-			SIM.frames(20)
+			SIM.frames(if x.Dominio then 60 else 20) -- a cúpula só nasce depois do sinal de mão
 			top = math.max(top, #fx:GetDescendants())
 			if top - before > peak then
 				peak, heavy = top - before, x.Id

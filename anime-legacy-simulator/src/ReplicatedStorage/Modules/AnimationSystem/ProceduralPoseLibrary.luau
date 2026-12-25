@@ -36,7 +36,7 @@ if Config.Pacote then
 		Clips[state] = Definitions[name] or Clips[state]
 	end
 	for _, state in ipairs(Config.Espelha) do
-		if Config.Troca[state] and Clips[state] then
+		if Clips[state] then
 			Clips[state .. "B"] = mirror(Clips[state])
 		end
 	end

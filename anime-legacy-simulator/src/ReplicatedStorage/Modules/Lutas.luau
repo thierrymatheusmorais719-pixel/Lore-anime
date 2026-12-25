@@ -7,6 +7,7 @@ local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local GameConfig = require(script.Parent:WaitForChild("GameConfig"))
 local PowerConfig = require(script.Parent:WaitForChild("PowerConfig"))
+local Borracha = require(script.Parent:WaitForChild("Borracha"))
 local PosePoderes = require(script.Parent:WaitForChild("PosePoderes"))
 local VfxElementos = require(script.Parent:WaitForChild("VfxElementos"))
 local VfxMalha = require(script.Parent:WaitForChild("VfxMalha"))
@@ -80,7 +81,7 @@ for _, id in ipairs(PowerConfig.Fighters) do
 	local kit: any = PowerConfig.kit(id)
 	for _, list in ipairs({ kit.Abilities, kit.Awake }) do
 		for _, a in ipairs(list) do
-			VfxElementos.Arts[a.Id] = { draw = art.Vfx[a.Id], element = if spec then art.Elemento else art.Element, extra = Marcas.extra(a.Id) }
+			VfxElementos.Arts[a.Id] = { draw = art.Vfx[a.Id], element = if spec then art.Elemento else art.Element, extra = Marcas.extra(a.Id), hold = Marcas.hold(a.Id) }
 		end
 	end
 end
@@ -168,11 +169,13 @@ local function gearPiece(name:string):any
 			last=row
 		end
 	end
-	if name=="Head" then
+	local lock=tonumber(string.match(name,"^Mecha(%d+)$"))
+	if lock then -- uma mecha do cabelo: cada uma balança sozinha (Borracha.sway)
 		for tier=0,1 do
 			local count=if tier==0 then 12 else 8
 			for i=1,count do
 				local t=tau*i/count+tier*.34
+				if math.floor((t%tau)/tau*6)+1~=lock then continue end
 				local out=V(math.sin(t),0,-math.cos(t))
 				local side=V(math.cos(t),0,math.sin(t))
 				local h=.12*math.sin(i*7.8)+tier*.32
@@ -183,7 +186,8 @@ local function gearPiece(name:string):any
 				strand({at(.04,0,0),at(q*.66,.14,-.08),at(q,.26+h*.38-drape*.73,0),at(q+.11,.48+h-drape,.16),at(q+.05,.63+h-drape,.26),at(q+.14,.75+h-drape,.16)},{.18,.31,.26,.166,.092,.009},light,.88)
 			end
 		end
-		for _,s in ipairs({-1,1}) do
+		if lock>6 then
+			local s=if lock==7 then -1 else 1
 			strand({V(.37*s,.77,-.36),V(.58*s,.53,-.55),V(.62*s,.32,-.59),V(.51*s,.09,-.63),V(.58*s,-.14,-.55)},{.18,.19,.15,.072,.008},light,.65)
 			local curl:any={} local widths:any={}
 			for j=0,17 do
@@ -218,7 +222,7 @@ end
 local function makeGear()
 	if gearReady or gearBuilding then return end
 	gearBuilding=true
-	for _,name in ipairs({"Head","Torso","Sleeve","Shorts"}) do
+	for _,name in ipairs({"Mecha1","Mecha2","Mecha3","Mecha4","Mecha5","Mecha6","Mecha7","Mecha8","Torso","Sleeve","Shorts"}) do
 		local ok,res=pcall(gearPiece,name)
 		if ok then gearCache[name]=res else warn("Gear 5",name,res) end
 	end
@@ -234,14 +238,33 @@ local function dressGear(char:Model,who:Player)
 	local suit=Instance.new("Model") suit.Name="Traje" suit:SetAttribute("Forma","Gear 5")
 	local hidden:any={} gearHidden[char]=hidden
 	for _,item in ipairs(char:GetChildren()) do
-		if item:IsA("Accessory") and gearCache.Head then
+		if item:IsA("Accessory") and gearCache.Mecha1 then
 			local handle=item:FindFirstChild("Handle")
 			if handle and handle:IsA("BasePart") then hidden[handle]=handle.Transparency handle.Transparency=1 end
 		end
 	end
+	local hair:{Float}={}
+	-- mecha presa pela raiz: gira em volta de `root` com a mola dela
+	local function hang(head:BasePart,part:BasePart,n:number,root:Vector3,center:CFrame)
+		local out=center.Position*Vector3.new(1,0,1)
+		local side=if out.Magnitude>.05 then out.Unit else Vector3.zero
+		local rest=CFrame.new(-root)*center
+		part.CanCollide=false part.CanTouch=false part.CanQuery=false part.Massless=true
+		part.CFrame=head.CFrame*center
+		local weld=Instance.new("Weld") weld.Part0=head weld.Part1=part weld.C0=center weld.Parent=part
+		part.Parent=suit
+		table.insert(hair,{weld=weld,home=CFrame.new(root),move=function(clock) return Borracha.sway(head,n,side,clock)*rest end})
+	end
 	for limb,key in pairs({Head="Head",Torso="Torso",["Right Arm"]="Sleeve",["Left Arm"]="Sleeve",["Left Leg"]="Shorts",["Right Leg"]="Shorts"}) do
 		local host=char:FindFirstChild(limb)
 		if not host or not host:IsA("BasePart") then continue end
+		if key=="Head" and gearCache.Mecha1 then
+			for n=1,8 do
+				local lock=gearCache["Mecha"..n]
+				if lock then hang(host,lock.template:Clone(),n,Vector3.new(0,.34,if n>6 then -.2 else 0),lock.offset) end
+			end
+			continue
+		end
 		local info=gearCache[key]
 		local part:BasePart
 		if info then part=info.template:Clone() else
@@ -255,11 +278,8 @@ local function dressGear(char:Model,who:Player)
 				local tuft=Instance.new("Part")
 				tuft.Name="Tufo"..i tuft.Shape=Enum.PartType.Ball tuft.Material=Enum.Material.SmoothPlastic
 				tuft.Color=if i%3==0 then Color3.fromRGB(238,241,250) else Color3.new(1,1,1)
-				tuft.Size=Vector3.one*t[4] tuft.CanCollide=false tuft.CanTouch=false tuft.CanQuery=false tuft.Massless=true
-				local home=CFrame.new(t[1],t[2],t[3])
-				tuft.CFrame=host.CFrame*home
-				local hold=Instance.new("Weld") hold.Part0=host hold.Part1=tuft hold.C0=home hold.Parent=tuft
-				tuft.Parent=suit
+				tuft.Size=Vector3.one*t[4]
+				hang(host,tuft,i,Vector3.new(0,.1,0),CFrame.new(t[1],t[2],t[3]))
 			end
 			part:Destroy()
 			continue
@@ -271,6 +291,7 @@ local function dressGear(char:Model,who:Player)
 		part.Parent=suit
 	end
 	suit.Parent=char
+	floating[char]=hair
 end
 
 function Lutas.strip(char: Model)

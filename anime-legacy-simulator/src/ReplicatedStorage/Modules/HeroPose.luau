@@ -220,6 +220,25 @@ function HeroPose.void(u: number): Pose
 	return p
 end
 
+-- chama a tempestade: a mão direita sobe devagar e fica no alto, tremendo; na hora da batida o braço desce e o corpo vai junto
+function HeroPose.storm(t: number, charge: number, hit: number): Pose
+	local p: Pose = {}
+	local up = smooth(t / (charge * 0.7))
+	local pull = smooth((t - hit + 0.3) / 0.22) -- arma um pouco mais para trás antes de descer
+	local down = smooth((t - hit + 0.08) / 0.1)
+	local gone = smooth((t - hit - 0.3) / 0.4)
+	local shake = sin(t * 150) * (0.5 + 1.2 * smooth((t - charge) / (hit - charge))) * up * (1 - down)
+	stance(p, "Left", 12 + 6 * up + 22 * down, 12 + 10 * down)
+	p.Waist = V(8 * up + 8 * pull * (1 - down) - 44 * down * (1 - gone), -10 * up * (1 - down) + 24 * down * (1 - gone), 0)
+	p.Neck = V((24 * up) * (1 - down) + 12 * down, 6 * up * (1 - down), 0)
+	p.RightShoulder = V((172 * up + 14 * pull) * (1 - down) + 58 * down * (1 - gone) + shake, 0, 10 * up)
+	p.RightElbow = V(8 * up * (1 - down), 0, 0)
+	p.RightWrist = V(-28 * up * (1 - down), 0, 0)
+	p.LeftShoulder = V(-26 * up + 8 * down, 0, -30 * up * (1 - gone))
+	p.LeftElbow = V(44 * up, 0, 0)
+	return p
+end
+
 -- Sinal de mão da expansão de domínio (ver HandSign). t em segundos, `charge` = quando o domínio abre
 function HeroPose.sign(kind: string, t: number, charge: number): Pose
 	local p: Pose = {}
@@ -264,6 +283,21 @@ function HeroPose.seals(t: number, steps: { { any } }, total: number): Pose
 		p[s .. "Wrist"] += V(0, 0, 0)
 	end
 	return p
+end
+
+-- sinais da Bola de Fogo do Sasuke: quatro, seguidos do sopro. Devolve a lista e o segundo em que o último fecha
+local FOUR = { "Cobra", "Carneiro", "Cavalo", "Selo" }
+function HeroPose.fireSeals(charge: number): ({ { any } }, number)
+	local close = charge * 0.72
+	local steps = {}
+	for i, name in ipairs(FOUR) do
+		steps[i] = { close * (0.1 + (i - 1) * 0.24), name }
+	end
+	return steps, close
+end
+-- a fera da tempestade: segundos das nuvens fechando, dos raios e da descida (iguais aos do servidor, em Elementos)
+function HeroPose.stormTimes(a: any): (number, number, number)
+	return a.CastTime, (a.Hits + 2) * a.Interval, a.Fera.Fall -- + 2: os raios a mais do Despertar (PowerConfig.Awake.Bolts)
 end
 
 -- ARTES DA GUERRA ÍNDIGO (GameConfig.Techniques). `t` em segundos, `charge` = quando o golpe sai, `last` = quando a arte termina

@@ -130,7 +130,7 @@ check(line == "RunStop>Idle", "para: freada e volta ao parado", line)
 line = go(1, 0, 0, 16, true)
 check(line == "RunStart>Walk", "caminhada", line)
 line = go(1.2, 0, 0, 0, true)
-check(line == "WalkStop>Idle", "para de andar: a parada do pacote R6", line)
+check(line == "RunStop>Idle", "para de andar: freia e assenta na base", line)
 go(1, 0, 0, 16, true)
 line = go(0.5, 0, 0, -12, true)
 check(string.find(line, "Backpedal") ~= nil, "de costas", line)
@@ -144,7 +144,7 @@ go(0.6, 0, 0, 0, true)
 line = go(0.3, 0, 50, 0, false)
 check(string.sub(line, 1, 4) == "Jump", "pulo", line)
 line = go(0.2, 0, 20, 0, false) .. ">" .. go(0.2, 0, 0, 0, false) .. ">" .. go(0.3, 0, -40, 0, false)
-check(string.find(line, "Fall$") ~= nil and string.find(line, "FallFast") == nil, "o pulo do pacote emenda na queda", line)
+check(string.find(line, "Fall$") ~= nil and string.find(line, "FallFast") == nil, "o pulo emenda na queda", line)
 line = go(0.6, 0, 0, 0, true)
 check(line == "LandSoft>Idle", "pouso leve", line)
 go(0.2, 0, 50, 0, false)
@@ -190,7 +190,7 @@ check(an > 10 and a < 0.45, "correndo, o pé apoiado acompanha o chão", string.
 check(bn > 10 and b < 0.45, "andando, o pé apoiado acompanha o chão", string.format("%.2f (%d)", b, bn))
 go(1, 0, 0, 0, true)
 
--- CORRIDA DO PACOTE R6: tronco para a frente e braços alternados; os personagens rápidos levam os braços para trás; curva deita o corpo
+-- CORRIDA NINJA: corpo deitado para a frente e os dois braços soltos para trás; curva deita o corpo
 local function arms(power) -- média da posição das mãos numa volta (Z+ = atrás) e o quanto elas balançam
 	local old = p:GetAttribute("EquippedPower")
 	p:SetAttribute("EquippedPower", power)
@@ -199,7 +199,7 @@ local function arms(power) -- média da posição das mãos numa volta (Z+ = atr
 	for _ = 1, 60 do
 		go(1 / 60, 0, 0, 26, true)
 		local x = parts(me)
-		local z = (x["Right Arm"] * V(0, -1, 0)).Z
+		local z = (x["Right Arm"] * V(0, -1, 0)).Z - x.Torso.Position.Z -- em relação ao tronco, que vai deitado na frente
 		sum, lo, hi, tilt = sum + z / 60, math.min(lo, z), math.max(hi, z), tilt + x.Torso.UpVector.Z / 60
 	end
 	p:SetAttribute("EquippedPower", old)
@@ -207,9 +207,9 @@ local function arms(power) -- média da posição das mãos numa volta (Z+ = atr
 end
 local calm, swing, tilt = arms("Nenhum")
 local fast = arms("RastroSolar")
-check(tilt < -0.3, "corrida: tronco inclinado para a frente", tilt)
-check(swing > 1, "corrida: o braço vai e volta (studs)", swing)
-check(fast > calm + 0.4, "corrida: o personagem rápido leva os braços para trás", string.format("%.2f contra %.2f", fast, calm))
+check(tilt < -0.6, "corrida: corpo bem deitado para a frente", tilt)
+check(calm > 0.4 and swing > 0.15 and swing < 1.4, "corrida: a mão fica atrás do corpo, com um balanço pequeno (studs)", string.format("%.2f / %.2f", calm, swing))
+check(fast > calm, "corrida: o personagem rápido leva os braços ainda mais para trás", string.format("%.2f contra %.2f", fast, calm))
 for _ = 1, 40 do
 	root.CFrame *= CFrame.Angles(0, 0.05, 0)
 	go(1 / 60, 0, 0, 26, true)
@@ -241,10 +241,11 @@ check((far[1]["Left Arm"] * V(0, -1, 0)).Z < -1.6 and (far[2]["Right Arm"] * V(0
 check((far[3]["Left Leg"] * V(0, -1, 0)).Y > -2 and (far[4]["Right Arm"] * V(0, -1, 0)).Y > 1.3, "o chute sobe e o gancho vai para cima", (far[3]["Left Leg"] * V(0, -1, 0)).Y .. " " .. (far[4]["Right Arm"] * V(0, -1, 0)).Y)
 check(Controller.state(me) ~= "Punch4" and Controller.Actors[me].layer == nil, "depois do golpe volta ao estado certo")
 
--- PACOTE R6: os pulos alternam a perna, o espelho é exato e o gesto toca sem parar as pernas
+-- PULOS E GESTO: os pulos alternam a perna, o espelho é exato e o gesto toca sem parar as pernas
 do
 	local Clips = Library.Clips
-	check(Clips.Run == require(A.AnimationDefinitions).PackRun and Clips.SideR == require(A.AnimationDefinitions).SideR, "o pacote entra nos estados certos e o resto continua")
+	local D = require(A.AnimationDefinitions)
+	check(Clips.Run == D.Run and Clips.Idle == D.Idle and Clips.Point == D.PackPoint and D.PackRun ~= nil, "a corrida é a ninja, o gesto é do pacote e as animações dele continuam guardadas")
 	local u, v = Library.sample("Jump", 0.4, Library.new()), Library.sample("JumpB", 0.4, Library.new())
 	check(math.abs(u[10] - v[13]) < 1e-6 and math.abs(u[11] + v[14]) < 1e-6 and math.abs(u[16] - v[20]) < 1e-6 and math.abs(u[5] + v[5]) < 1e-6, "versão espelhada correta")
 	local feet = {}

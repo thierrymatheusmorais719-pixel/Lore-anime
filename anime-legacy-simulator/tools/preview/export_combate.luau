@@ -77,7 +77,7 @@ local function export(name, eye, look, fov)
 				local _, solved = __MOCK_SOLVE(me)
 				d.CFrame = (solved[weld.Part0] or weld.Part0.CFrame) * weld.C0 * weld.C1:Inverse()
 			end
-			table.insert(list, part(if own then own elseif string.sub(d.Name, 1, 7) == "Energia" then "Sea:Energia/" .. string.sub(d.Name, 8) elseif string.sub(d.Name, 1, 7) == "Glaciar" then "Sea:Glaciar/" .. string.sub(d.Name, 8) elseif string.sub(d.Name, 1, 5) == "Lutas" and not SOLID[string.sub(d.Name, 6)] then "Sea:Lutas/" .. string.sub(d.Name, 6) elseif string.sub(d.Name, 1, 5) == "Nuvem" then "Sea:Nuvem/" .. string.sub(d.Name, 6) elseif string.sub(d.Name, 1, 6) == "Cupula" then "Sea:Cupula/" .. string.sub(d.Name, 7) elseif string.sub(d.Name, 1, 9) == "Santuario" then "Sea:Santuario/" .. string.sub(d.Name, 10) elseif string.sub(d.Name, 1, 6) == "Rochas" then "Sea:Rochas/" .. string.sub(d.Name, 7) elseif string.sub(d.Name, 1, 3) == "Lua" then "Sea:Lua/" .. string.sub(d.Name, 4) elseif string.sub(d.Name, 1, 7) == "Meteoro" then "Sea:Meteoro/" .. string.sub(d.Name, 8) elseif string.sub(d.Name, 1, 6) == "Zenite" and (d.Name == "ZeniteRock" or d.Name == "ZeniteGlow") then "Sea:Meteoro/" .. string.sub(d.Name, 7) elseif string.sub(d.Name, 1, 8) == "Explosao" then "Sea:Explosao/" .. string.sub(d.Name, 9) elseif giant then "Sea:Colosso/" .. (if string.find(d.Name, "Sword") then "Sword" else d.Name) else d.Shape and d.Shape.Name or "Block", d.Size, d.CFrame, d.Color, d.Material.Name, d.Transparency or 0))
+			table.insert(list, part(if own then own elseif string.sub(d.Name, 1, 7) == "Energia" then "Sea:Energia/" .. string.sub(d.Name, 8) elseif string.sub(d.Name, 1, 7) == "Glaciar" then "Sea:Glaciar/" .. string.sub(d.Name, 8) elseif string.sub(d.Name, 1, 5) == "Lutas" and not SOLID[string.sub(d.Name, 6)] then "Sea:Lutas/" .. string.sub(d.Name, 6) elseif string.sub(d.Name, 1, 4) == "Fera" then "Sea:Fera/" .. string.sub(d.Name, 5) elseif string.sub(d.Name, 1, 5) == "Nuvem" then "Sea:Nuvem/" .. string.sub(d.Name, 6) elseif string.sub(d.Name, 1, 6) == "Cupula" then "Sea:Cupula/" .. string.sub(d.Name, 7) elseif string.sub(d.Name, 1, 9) == "Santuario" then "Sea:Santuario/" .. string.sub(d.Name, 10) elseif string.sub(d.Name, 1, 6) == "Rochas" then "Sea:Rochas/" .. string.sub(d.Name, 7) elseif string.sub(d.Name, 1, 3) == "Lua" then "Sea:Lua/" .. string.sub(d.Name, 4) elseif string.sub(d.Name, 1, 7) == "Meteoro" then "Sea:Meteoro/" .. string.sub(d.Name, 8) elseif string.sub(d.Name, 1, 6) == "Zenite" and (d.Name == "ZeniteRock" or d.Name == "ZeniteGlow") then "Sea:Meteoro/" .. string.sub(d.Name, 7) elseif string.sub(d.Name, 1, 8) == "Explosao" then "Sea:Explosao/" .. string.sub(d.Name, 9) elseif giant then "Sea:Colosso/" .. (if string.find(d.Name, "Sword") then "Sword" else d.Name) else d.Shape and d.Shape.Name or "Block", d.Size, d.CFrame, d.Color, d.Material.Name, d.Transparency or 0))
 		end
 	end
 	local waves = workspace:FindFirstChild("OndasGear5")
@@ -583,6 +583,7 @@ if REAL then -- expansão de domínio com o ClientController real: sinal de mão
 			elseif a.Shape == "Strikes" then at, cam = ORIGIN + AHEAD * a.Range, high t1, t2 = a.CastTime * 0.9, a.CastTime + a.Hits * 0.06 + 0.16
 			elseif a.Shape == "Chain" then more, time, t1, t2, cam = { V(-6, 3, -22), V(9, 3, -34), V(-10, 3, -46), V(6, 3, -58) }, nil, 0.16, 0.36, back
 			elseif a.Shape == "Shield" or a.Shape == "Counter" or a.Shape == "Fly" then more, time, t1, t2, cam = a.Duration, nil, 0.5, 0.2, near end
+			if a.Dominio then cam, t1, t2 = { V(3, 7, 21), V(0, 14, -24), 74 }, 0.8, a.CastTime + 4.2 end -- por dentro, depois da viagem
 			table.insert(shots, { a, at, more, time, t1, t2, cam, n })
 		end
 		for _, o in ipairs(shots) do
@@ -600,6 +601,16 @@ if REAL then -- expansão de domínio com o ClientController real: sinal de mão
 						SIM.frames(5)
 					end
 					SIM.frames(6)
+					if a.Fera then -- a fera: três momentos da descida e a batida
+						fire:FireClient(p, p, id, a.Id, at, AHEAD, "fera", a.Fera.Fall)
+						local gone = 0
+						for k, u in ipairs({ 0.62, 0.84, 0.97, 1.08 }) do
+							local f = math.round(a.Fera.Fall * u * 60)
+							SIM.frames(f - gone)
+							gone = f
+							export(name .. "f" .. k, V(30, 12, 42), if k < 3 then at + V(0, 30, 0) else at + V(0, 15, 0), 78)
+						end
+					end
 				elseif a.Shape == "Orb" then
 					SIM.frames(math.max(1, math.round(a.CastTime * 60) - first))
 					fire:FireClient(p, p, id, a.Id, ORIGIN, AHEAD, "tiro", 60)

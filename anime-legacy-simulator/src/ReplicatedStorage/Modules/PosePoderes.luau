@@ -12,6 +12,7 @@ local BanditPose = require(script.Parent:WaitForChild("BanditPose"))
 local HeroMoves = require(script.Parent:WaitForChild("HeroMoves"))
 local HeroPose = require(script.Parent:WaitForChild("HeroPose"))
 local GameConfig = require(script.Parent:WaitForChild("GameConfig"))
+local PowerConfig = require(script.Parent:WaitForChild("PowerConfig"))
 local RastroMaos = require(script.Parent:WaitForChild("RastroMaos"))
 local LegiaoPoses = require(script.Parent:WaitForChild("LegiaoPoses"))
 local PoseChao = require(script.Parent:WaitForChild("PoseChao"))
@@ -511,6 +512,25 @@ function PosePoderes.get(powerId: string, id: string, cast: number, info: Info?)
 		return function(t: number): Pose
 			return if t < cast then HeroPose.barrage(1, 0, 1.2) else HeroPose.barrage(math.floor((t - cast) / step) + 1, (t - cast) % step / step, 1.4)
 		end, total + 0.1, false
+	end
+	if id == "ArcoVoltaicoBaseX" then -- sinais de mão, ar para dentro e o sopro
+		local steps, close = HeroPose.fireSeals(cast)
+		return function(t: number): Pose
+			return HeroPose.katon(t, steps, close, cast, cast + 0.35)
+		end, cast + 0.7, true
+	elseif id == "ParalaxeAltaC" then
+		return function(t: number): Pose
+			return HeroPose.void(if t < cast then t / cast else 1 + (t - cast))
+		end, cast + 1, true
+	elseif id == "ArcoVoltaicoAltaV" then
+		local ability = PowerConfig.ability(powerId, id)
+		if ability then
+			local wait, rain, fall = HeroPose.stormTimes(ability)
+			local hit = wait + rain + fall
+			return function(t: number): Pose
+				return HeroPose.storm(t, wait, hit)
+			end, hit + 0.7, true
+		end
 	end
 	local move = if id=="Awaken" and powerId=="MolaRubra" then GEAR_RISE elseif id == "Awaken" then AWAKEN elseif BUILT[id] then BUILT[id](data) else MOVES[powerId] and MOVES[powerId][id]
 	if type(move) == "function" then -- golpes em sequência dos lutadores

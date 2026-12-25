@@ -1334,9 +1334,10 @@ function VfxElementos.play(s: Scene)
 	local art = VfxElementos.Arts[s.ability.Id]
 	if art then
 		form, el = art.draw or form, art.element or el
+		if art.hold and type(s.more)~="string" then form = art.hold end
 	end
 	if form and (s.mine or kit.visible(s.pos)) then
-		if art and art.draw then -- o personagem já tem desenho próprio (LutasMarcas)
+		if art and (art.draw or (art.hold and type(s.more)~="string")) then -- o personagem já tem desenho próprio (LutasMarcas)
 		elseif n and type(s.more)~="string" and (s.mine or (workspace.CurrentCamera and (workspace.CurrentCamera.CFrame.Position-s.pos).Magnitude<95)) then
 			task.spawn(assinatura,s,n)
 			if n~=3 and n~=4 and n~=9 and n~=11 and n~=12 then task.spawn(marca,s,n) end

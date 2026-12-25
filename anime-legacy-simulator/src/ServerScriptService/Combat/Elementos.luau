@@ -54,7 +54,7 @@ local function strike(c: Cast, foe: Foe, from: Vector3, share: number?): boolean
 	if (a :: any).Pull then
 		local delta=(foe.root.Position-from)*FLAT
 		if delta.Magnitude>1 then Targets.shove(foe,foe.root.Position+delta,math.min(18,delta.Magnitude)) end
-	elseif a.Push > 0 then
+	elseif a.Push > 0 and not (a.Fera and share == a.Fera.Small) then -- os raios menores não tiram ninguém de baixo da fera
 		Targets.shove(foe, from, a.Push)
 	end
 	if a.Status then
@@ -179,8 +179,54 @@ function shapes.Blink(c)
 	return true
 end
 
+-- EXPANSÃO DE DOMÍNIO: abre em volta de quem usa. Quem está dentro fica preso e leva um pulso a cada Interval. Cai antes da hora se o dono
+-- morrer, sair de dentro ou trocar de poder
+local WIDEST = 46 -- a cúpula não passa disto, nem carregada
+local function domain(c: Cast): boolean
+	local a = c.ability
+	local center, radius = c.root.Position, math.min(c.size, WIDEST)
+	combat.hold(c.player, c.root, c.dir, a.CastTime + 0.25)
+	show(c, center, radius, a.CastTime)
+	local function stands(): boolean
+		local here = combat.root(c.player)
+		if alive(c) and here and (here.Position - center).Magnitude <= radius + 4 then
+			return true
+		end
+		combat.effect:FireAllClients(c.player, c.power.Id, a.Id, center, c.dir, "fim")
+		return false
+	end
+	task.delay(a.CastTime, function()
+		if not stands() then
+			return
+		end
+		for _ = 1, a.Hits do
+			task.wait(a.Interval)
+			if not stands() then
+				return
+			end
+			local hits = 0
+			for _, foe in ipairs(Targets.around(c.player, center, radius)) do
+				if foe.rival then
+					StatusEffect.strike(c.player, foe.rival, "Atordoado")
+				else
+					foe.heldUntil = math.max(foe.heldUntil, os.clock() + a.Interval + 0.2)
+					foe.humanoid:MoveTo(foe.root.Position)
+				end
+				if strike(c, foe, foe.root.Position) then -- lá dentro não há parede que proteja
+					hits += 1
+				end
+			end
+			Targets.award(c.player, math.min(hits, 2))
+		end
+	end)
+	return true
+end
+
 function shapes.Burst(c)
 	local a = c.ability
+	if a.Dominio then
+		return domain(c)
+	end
 	combat.hold(c.player, c.root, c.dir, a.CastTime + 0.1)
 	local center = c.root.Position + c.dir * a.Range
 	show(c, center, c.size, a.CastTime)
@@ -208,12 +254,16 @@ function shapes.Lane(c)
 	show(c, origin, c.size, a.CastTime)
 	task.delay(a.CastTime, function()
 		local done: { [Model]: boolean } = {}
-		local started, hits = os.clock(), 0
+		local started, hits, swept = os.clock(), 0, 4
 		repeat
 			if not alive(c) then
 				break
 			end
 			local front = math.min(a.Range, (os.clock() - started) * a.Speed + 4)
+			if (a :: any).Arrasa and front >= swept then -- a esfera apaga o cenário por onde passa
+				swept = front + c.size * 0.8
+				smash(c, origin + c.dir * front)
+			end
 			for _, foe in ipairs(Targets.each(c.player, origin, Targets.lane(c.dir, front, c.size))) do
 				if not done[foe.model] then
 					done[foe.model] = true
@@ -287,11 +337,16 @@ end
 
 function shapes.Strikes(c)
 	local a = c.ability
-	combat.hold(c.player, c.root, c.dir, a.CastTime)
+	local beast, count = a.Fera, a.Hits + c.extra
+	local whole = a.CastTime + (if beast then count * a.Interval + beast.Fall else 0) -- com a fera, a mão fica erguida até ela cair
+	combat.hold(c.player, c.root, c.dir, whole)
+	if beast then
+		Guarda.armor(c.player, whole + 0.2)
+	end
 	local center = c.root.Position + c.dir * a.Range
 	show(c, center, c.size, a.CastTime)
 	task.delay(a.CastTime, function()
-		for i = 1, a.Hits + c.extra do
+		for i = 1, count do
 			if not alive(c) then
 				return
 			end
@@ -300,8 +355,16 @@ function shapes.Strikes(c)
 			local q, r = math.random() * math.pi * 2, c.size * math.sqrt(math.random())
 			local spot = if target then target.root.Position else center + Vector3.new(math.cos(q) * r, 0, math.sin(q) * r)
 			combat.effect:FireAllClients(c.player, c.power.Id, a.Id, spot, c.dir, "golpe", nil, c.grow)
-			strikeAll(c, Targets.around(c.player, spot, 7 * CargaConfig.size(c.grow)), spot)
+			strikeAll(c, Targets.around(c.player, spot, 7 * CargaConfig.size(c.grow)), spot, if beast then beast.Small else nil)
 			task.wait(a.Interval)
+		end
+		if beast then
+			combat.effect:FireAllClients(c.player, c.power.Id, a.Id, center, c.dir, "fera", beast.Fall, c.grow)
+			task.wait(beast.Fall)
+			if alive(c) then
+				smash(c, center)
+				strikeAll(c, Targets.around(c.player, center, c.size), center + Vector3.new(0, 6, 0), beast.Share)
+			end
 		end
 	end)
 	return true

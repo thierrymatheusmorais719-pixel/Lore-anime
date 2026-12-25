@@ -23,6 +23,7 @@ local NAME = "CameraCine"
 local BLEND = 0.45 -- volta suave para a câmera normal
 local serial = 0
 local quake, quakeUntil, quakeSpan = 0, 0, 1
+CameraCine.Base = nil :: number? -- escrito pelo CameraFov: o valor de descanso enquanto algum efeito dele está ligado
 CameraCine.RestFov = 70 -- abertura da câmera normal antes da primeira cena da fila
 CameraCine.Active = false
 CameraCine.Owner = 0 -- número da cena em curso: quem começou confere se ainda é a sua
@@ -68,7 +69,7 @@ function CameraCine.play(shots: { Shot }, time: number)
 	if chained then
 		CameraCine.stop()
 	else
-		CameraCine.RestFov = camera.FieldOfView
+		CameraCine.RestFov = CameraCine.Base or camera.FieldOfView -- com um soco de câmera ligado, o campo de visão deste instante não é o de descanso
 	end
 	serial += 1
 	local mine = serial

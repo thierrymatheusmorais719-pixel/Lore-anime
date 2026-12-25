@@ -1205,6 +1205,25 @@ Se o personagem aparecer em R15, no Studio: *Home > Game Settings > Avatar > R6*
 - Som `RaioPassaro`: canto agudo dos raios, feito com sons públicos do Roblox. Há uma versão própria em `sons/RaioPassaro.ogg`; para usá-la, envie o arquivo ao Roblox e ponha o id em `AudioConfig.Proprios.RaioPassaro`.
 - Teste: `tools/sim_segurar.luau`. Fotos: `CENA=combate PARTES=segurar-<Id>`.
 
+## Cenas grandes, corpo de borracha e postura ninja
+
+**Fera da tempestade** (`VfxFera`, tecla V do ArcoVoltaico no Despertar): nuvens fecham o céu, caem os raios (40% do dano de antes cada um) e uma fera de
+raio desce no centro com 8 vezes o dano de um raio. O tempo e o dano são do servidor (`Fera` na ficha, em `PowerConfig`; `Elementos.shapes.Strikes`).
+O modelo é original, um qilin, feito em `tools/fauna/fera.py`.
+
+**Bola de fogo** (tecla X do ArcoVoltaico): quatro sinais de mão com dedos (`HeroPose.fireSeals`), o ar entrando e o sopro. A preparação passou de 0,3 s para 0,85 s.
+
+**Vazio roxo e domínio** (teclas C e V do Paralaxe no Despertar): o C usa a cena de `VfxVazio` e apaga o cenário no caminho (preparação 2 s, recarga 16 s).
+O V abre uma cúpula de 5 s (`Dominio` na ficha): quem está dentro fica preso e leva um pulso a cada 0,6 s. Cai antes se o dono morrer ou sair.
+
+**Corpo de borracha** (`Borracha`, MolaRubra): braço, mão e pé esticam até onde o golpe acerta. O cabelo do Despertar foi separado em mechas, cada uma com
+uma mola (`Borracha.sway`). Só desenho: o alcance e o dano continuam os do servidor.
+
+**Postura ninja**: parado, guarda, andar, correr, arrancar e frear foram redesenhados em `tools/anim/clipes.py`. O pacote R6 continua guardado;
+`CorridaDoPacote = true` em `AnimationConfig` volta a usar as animações dele.
+
+Teste: `python3 tools/run_sim.py luau tools/sim_cenas.luau`.
+
 ## Lutadores
 
 Oito personagens originais, livres para todos (não saem no gacha e não mudam as chances): **Eco de Jade** (chutes e folhas), **Fio de Cobre** (raio em

@@ -1020,6 +1020,16 @@ do
 		end
 	end
 	function elementEffect(who, mine, power, ability, pos, dir, more, time)
+		if ability.Dominio then -- expansão de domínio: a mesma cena de sinal, câmera e cúpula do VfxInfinito
+			if more == "fim" then
+				opening[who] = nil
+				VfxInfinito.endDomain(who)
+			elseif type(more) ~= "string" then
+				expand(who, mine, power, { Name = ability.Name, Sign = "Cruzados", Color = Color3.fromRGB(110, 50, 200), Charge = if type(time) == "number" then time else ability.CastTime,
+					Radius = if type(more) == "number" then more else ability.Size, Duration = ability.Duration } :: any, VfxInfinito, pos, dir)
+			end
+			return
+		end
 		local model = heroOf(who)
 		local kit = PowerConfig.kit(power.Id)
 		VfxElementos.play({ element = if kit then kit.Element else "Energia", ability = ability, c = power.AuraColor, hot = power.SecondaryColor, model = model, pos = pos, dir = dir, more = more, time = time, mine = if mine then lens else nil })
@@ -1060,7 +1070,7 @@ do
 			if ability.Slot == "V" then
 				cutIn(ability.Name, power.Name, power.AuraColor)
 				playSound("Ultimate", 0.9)
-				if power.Free then
+				if power.Free and not ability.Fera then -- a fera da tempestade tem a câmera dela
 					Peso.Cine.final(pos, dir, cast)
 				end
 			else

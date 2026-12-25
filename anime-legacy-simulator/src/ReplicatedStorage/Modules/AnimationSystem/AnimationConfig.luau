@@ -7,15 +7,20 @@ local Config = {}
 
 Config.Ativo = true -- false = volta para a animação padrão do Roblox (o script Animate só é desligado, nunca apagado)
 
--- PACOTE R6 do dono do jogo: em cada estado, qual animação do pacote toca no lugar da nossa. Para voltar uma delas à antiga, apague a
--- linha; Pacote = false volta todas. As que não estão aqui (lado, arrancada, pouso, golpes, nado...) continuam as do jogo.
+-- PACOTE R6 do dono do jogo: em cada estado, qual animação do pacote toca no lugar da nossa.
+-- Parado, andar, correr e pular usam a postura ninja desenhada para este jogo (tools/anim/clipes.py), como o dono pediu; o gesto de apontar é do
+-- pacote. Para voltar a andar e correr com o pacote, mude CorridaDoPacote para true: as animações dele continuam guardadas
 Config.Pacote = true
-Config.Troca = {
-	Idle = "PackIdle", IdleAjusta = "PackIdle2", IdlePeso = "PackIdle2", Walk = "PackWalk", Run = "PackRun", Back = "PackBack",
-	WalkStop = "PackStop", Jump = "PackJump", Rise = "PackFall", Apex = "PackFall", Fall = "PackFall", Point = "PackPoint",
-} :: { [string]: string }
+Config.CorridaDoPacote = false
+Config.Troca = { Point = "PackPoint" } :: { [string]: string }
+if Config.CorridaDoPacote then
+	Config.Troca = {
+		Idle = "PackIdle", IdleAjusta = "PackIdle2", IdlePeso = "PackIdle2", Walk = "PackWalk", Run = "PackRun", Back = "PackBack",
+		WalkStop = "PackStop", Jump = "PackJump", Rise = "PackFall", Apex = "PackFall", Fall = "PackFall", Point = "PackPoint",
+	}
+end
 Config.Espelha = { "Jump", "Rise", "Apex", "Fall", "WalkStop" } -- estes também têm a versão espelhada, para o pulo não sair sempre com a mesma perna
-Config.EstiloBracos = 0.7 -- quanto os braços vão para trás na corrida dos personagens rápidos (0 = iguais ao pacote)
+Config.EstiloBracos = if Config.CorridaDoPacote then 0.7 else 0.3 -- quanto os braços vão mais para trás na corrida dos personagens rápidos
 
 -- velocidade (studs/s)
 Config.Parado = 1.2 -- abaixo disto está parado

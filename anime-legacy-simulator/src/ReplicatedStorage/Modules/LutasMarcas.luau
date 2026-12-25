@@ -1,7 +1,7 @@
 --!strict
 -- LutasMarcas (ModuleScript) — ReplicatedStorage > Modules > LutasMarcas
 -- O desenho próprio dos golpes de cada personagem novo (PowerConfig.Expansao). Cada um tem um TEMA com material, forma e movimento só dele:
---   1 cata-ventos e rajadas · 2 agulhas de tempestade e o guardião de ossos · 3 eclipse e penas · 4 leque de lâminas e chuva · 5 molas e bolhas
+--   1 cata-ventos e rajadas · 2 agulhas de tempestade e o guardião de ossos · 3 eclipse e penas · 4 leque de lâminas e chuva · 5 borracha: braços e pés que esticam
 --   6 rastro de sol · 7 forja e metal quente · 8 constelação · 9 rio e carpas · 10 lentes e molduras · 11 ar rachado · 12 poça de sombra
 -- Um tema diz como é a preparação (hold), a batida (burst), a onda (wave), a marca no chão (mark) e o que gira na defesa (ring).
 -- Os TEMPOS continuam no LutaKit, iguais aos do servidor. Só desenho: dano, alcance e nomes ficam na ficha. Roda só no CLIENTE.
@@ -12,6 +12,12 @@ local Infinito = require(script.Parent:WaitForChild("VfxInfinito"))
 local VfxOrbe = require(script.Parent:WaitForChild("VfxOrbe"))
 local VfxMalha = require(script.Parent:WaitForChild("VfxMalha"))
 local Audio = require(script.Parent:WaitForChild("Audio"))
+local VfxVazio = require(script.Parent:WaitForChild("VfxVazio"))
+local VfxFera = require(script.Parent:WaitForChild("VfxFera"))
+local VfxArtes = require(script.Parent:WaitForChild("VfxArtes"))
+local Borracha = require(script.Parent:WaitForChild("Borracha"))
+local HandSign = require(script.Parent:WaitForChild("HandSign"))
+local HeroPose = require(script.Parent:WaitForChild("HeroPose"))
 local kit, Formas, V, CF, ANG, rand, TAU = K.kit, K.Formas, K.V, K.CF, K.ANG, K.rand, K.TAU
 local rad, sin, cos = math.rad, math.sin, math.cos
 local WHITE = Color3.new(1, 1, 1)
@@ -190,15 +196,7 @@ THEMES[4] = {
 	ring = { mesh = "Lamina", n = 6, size = V(1.6, 1.4, 1.5), at = function(i, n, _t, clock) return ANG(0, i / n * TAU + clock * 1.6, 0) * CF(0, 0.4, -4) * ANG(rad(90), 0, 0) end },
 }
 
--- 5. MOLAS E BOLHAS: tudo redondo. A mola encolhe, solta, e o chão vira cama elástica (o afundamento é do AnimationSystem)
-local function spring(from: CFrame, long: number, r: number, life: number, c: Color3, hot: Color3, peak: number)
-	local n = 8
-	K.swarm({ n = n, mesh = "Bobina", size = V(r, r * 1.5, r), life = life, matte = true, color = function(i) return if i % 2 == 0 then hot else c end, scale = up, at = function(i, t)
-		local go = if t < peak then K.out(t / peak) else 1 - ((t - peak) / (1 - peak)) ^ 2
-		local wob = 1 + sin(t * 30) * 0.12 * (1 - t)
-		return from * CF(0, 0, -(i - 0.5) / n * long * math.max(0.08, go) * wob) * ANG(rad(90), 0, 0)
-	end })
-end
+-- 5. BORRACHA: bolhas, aros de ar e o corpo que estica (Borracha); o chão vira cama elástica (o afundamento é do AnimationSystem)
 local function bubble(p: Vector3, size: number, life: number, c: Color3)
 	local b = kit.solid(Enum.PartType.Ball, Enum.Material.SmoothPlastic, c, V(0.2, 0.2, 0.2), CF(p), life)
 	b.Transparency = 0.12
@@ -210,13 +208,13 @@ local function bubble(p: Vector3, size: number, life: number, c: Color3)
 	end)
 end
 THEMES[5] = {
-	hold = function(p, dir, size, time, c, hot)
-		spring(K.aim(p - dir * 1.5, dir), size * 0.8, size * 0.24, time + 0.1, c, hot, 0.9)
+	-- o braço, a mão ou o pé esticando é o desenho principal (ver MolaRubra em EXTRA); aqui ficam só o ar e o chão
+	hold = function(p, _dir, size, time, _c, hot)
+		kit.groundRing(K.floor(p) + V(0, 0.15, 0), hot, math.min(size * 0.35, 6), time + 0.1, 0.4)
 	end,
 	burst = function(p, ground, dir, r, i, big, c, hot)
 		local a = i * 2.2
-		spring(K.aim(p + K.polar(a, 1.2, 0.6), (dir + K.polar(a, 0.25, 0)).Unit), r * 0.9, r * 0.16, 0.34, c, hot, 0.35)
-		bubble(p + dir * r * 0.75 + K.polar(a, r * 0.18, 0.8), r * 0.34, 0.4, hot)
+		kit.flash(p + dir * r * 0.75 + K.polar(a, r * 0.18, 0.8), hot, math.min(r * 0.08, 1.2))
 		for k = 1, if big then 3 else 1 do
 			task.delay(k * 0.07, function()
 				kit.groundRing(ground + V(0, 0.15, 0), if k % 2 == 0 then hot else c, r * (0.6 + k * 0.3), 0.5, r * 0.05)
@@ -229,16 +227,13 @@ THEMES[5] = {
 		end
 	end,
 	wave = function(along, width, time, big, c, hot)
-		local origin = along(0)
-		local long = (along(1).Position - origin.Position).Magnitude
-		spring(origin, long, width * 0.2, time * 1.5, c, hot, 0.66)
-		local ball = kit.solid(Enum.PartType.Ball, Enum.Material.SmoothPlastic, hot, V(1, 1, 1) * width * (if big then 0.8 else 0.55), origin, time * 1.5)
-		kit.tween(ball, time, { CFrame = along(1) }, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
-		task.delay(time, function()
-			if ball.Parent then
-				kit.tween(ball, time * 0.45, { CFrame = origin, Size = V(0.3, 0.3, 0.3) }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
-			end
-		end)
+		for k = 1, if big then 5 else 3 do -- aros de ar que o punho fura no caminho
+			local at = k / (if big then 5 else 3)
+			task.delay(time * at, function()
+				local host = kit.anchor(along(at), 0.4)
+				Formas.hoop(host, ANG(rad(90), 0, 0), width * (if big then 0.75 else 0.5), 0.35, if k % 2 == 0 then hot else c, 0.35)
+			end)
+		end
 	end,
 	mark = function(ground, _dir, size, _k, _c, hot)
 		kit.groundRing(ground + V(0, 0.15, 0), hot, size * 0.4, 0.35, 0.3)
@@ -619,7 +614,7 @@ local function draws(theme: Theme): { [string]: K.Draw }
 end
 
 -- golpes com cena própria, por Id. `nil` nos personagens 2 e 10 = o desenho original deles (VfxElementos), que é como o dono quer
-local ICE, BLUE, RED, ROSE, PURPLE = rgb(176, 232, 255), rgb(24, 104, 255), rgb(255, 22, 34), rgb(255, 150, 140), rgb(150, 56, 255)
+local ICE, BLUE, RED = rgb(176, 232, 255), rgb(24, 104, 255), rgb(255, 22, 34)
 local function handOf(s: K.Scene): BasePart?
 	local arm = s.model and (s.model:FindFirstChild("Right Arm") or s.model:FindFirstChild("RightHand"))
 	return if arm and arm:IsA("BasePart") then arm else nil
@@ -665,55 +660,16 @@ local function vermelho(big: number): K.Draw
 		end,
 	})
 end
--- ROXO: azul e vermelho giram um em volta do outro na frente das mãos, viram um só e ele abre um caminho reto no chão
-local ROXO: K.Draw = K.orb({
-	hold = function(s, spot, time)
-		local mid = spot * CF(0, 0.8, -3.2)
-		local a = VfxOrbe.new(mid, { Color = BLUE, Hot = ICE, Size = 2.4, Life = time + 0.1 })
-		local b = VfxOrbe.new(mid, { Color = RED, Hot = ROSE, Size = 2.4, Life = time + 0.1 })
-		task.spawn(function()
-			Formas.animate(time, function(t)
-				local wide = 2.6 * (1 - t * t)
-				local turn = ANG(0, 0, t * t * 14)
-				a.move(mid * turn * CF(wide, 0, 0), 1 - 0.3 * t)
-				b.move(mid * turn * CF(-wide, 0, 0), 1 - 0.3 * t)
-			end)
-			a.stop()
-			b.stop()
-			kit.flash(mid.Position, PURPLE, 3)
-		end)
-	end,
-	fly = function(s, along, time)
-		local size = math.clamp(s.ability.Size * 0.42, 5, 13)
-		local ball = VfxOrbe.new(along(0), { Color = PURPLE, Hot = rgb(232, 196, 255), Size = size, Life = time + 0.2, Dark = true, Zigzags = 4 })
-		task.spawn(function()
-			local done, last = 0, K.floor(along(0).Position)
-			Formas.animate(time, function(t)
-				ball.move(along(t) * ANG(t * 6, t * 8, 0), math.min(1, 0.3 + t * 3))
-				if t * 9 >= done then
-					done += 1
-					local ground = K.floor(along(t).Position)
-					if (ground - last).Magnitude > 1 then
-						kit.gash(last + V(0, 0.1, 0), (ground - last).Unit, (ground - last).Magnitude + 2, size * 0.34, rgb(34, 16, 48), PURPLE, rgb(54, 20, 88), 3)
-					end
-					kit.debris(ground, size * 0.4, 3, 24, 0.8)
-					last = ground
-				end
-			end)
-			ball.stop()
-		end)
-	end,
-	boom = function(s, goal, ground, radius)
-		kit.flash(goal, PURPLE, 6)
-		VfxMalha.burst("Coroa", CF(goal), { Color = PURPLE, Life = 0.7, From = V(2, 2, 2), To = V(1, 1, 1) * radius * 1.1, Turn = 0.6, Shade = true })
-		VfxMalha.burst("Onda", CF(ground + V(0, 1, 0)), { Color = rgb(232, 196, 255), Life = 0.7, From = V(1, 1, 1), To = V(radius * 1.3, radius * 0.7, radius * 1.3), Turn = -1.2 })
-		kit.dome(goal, PURPLE, radius * 0.9, 0.55)
-		kit.cracks(ground, radius, PURPLE, 10, 1.8)
-		kit.rocks(ground, radius * 0.55, 10, 2)
-		kit.dust(ground, radius, kit.soil(ground).color)
-		kit.streaks(goal, s.hot, 40, radius * 7, 0.9)
-	end,
-})
+-- ROXO: a cena completa do Vazio Roxo (VfxVazio): a vermelha nasce numa mão, a azul na outra, as duas viram uma só e ela apaga o que houver no caminho
+local function ROXO(s: K.Scene)
+	local a = s.ability
+	local width = math.clamp(if type(s.more) == "number" then s.more * 0.8 else a.Size, 8, 20)
+	local cast = if type(s.time) == "number" then s.time else a.CastTime
+	local lens = s.mine
+	VfxVazio.play(s.pos, s.dir, a.Range, width, cast, a.Speed, if lens then { sound = function(name: string, volume: number, pitch: number)
+		Audio.play(name, volume, pitch)
+	end, flash = lens.flash } else nil)
+end
 
 -- o que se soma ao desenho original do golpe
 type Extra = (s: K.Scene) -> ()
@@ -793,23 +749,63 @@ local function lanca(s: K.Scene)
 		kit.bolt(goal, goal + (s.dir + kit.randomDir()) * rand(5, 9), s.c, 0.5, 0.3, 1)
 	end
 end
--- a última descarga: depois dos raios menores, um só, enorme, no centro
-local function ultimo(s: K.Scene)
-	if type(s.more) == "string" then
-		return
-	end
-	local a = s.ability
+-- A FERA DA TEMPESTADE: o céu fecha, caem os raios e a fera de raio desce no centro (VfxFera)
+local function tempestade(s: K.Scene)
+	local a: any = s.ability
 	local ground = K.floor(s.pos)
-	task.wait(a.CastTime + a.Hits * a.Interval)
-	for i = 1, 5 do
-		kit.bolt(ground + V(rand(-9, 9), 100, rand(-9, 9)), ground + K.polar(i / 5 * TAU, 1.4), if i % 2 == 0 then SKY else s.c, if i == 1 then 4 else 1.8, 0.5, 5)
+	local wide = math.min(a.Size, 44) -- carregado, a área cresce; a fera e as nuvens param de crescer antes
+	if s.more == "golpe" then
+		local sky = ground + V(rand(-9, 9), VfxFera.Sky, rand(-9, 9))
+		kit.bolt(sky, ground, s.c, 1.8, 0.4, 4)
+		kit.bolt(sky, ground, SKY, 0.8, 0.28, 1)
+		kit.flash(ground + V(0, 1, 0), SKY, 2.6)
+		kit.scorch(ground, 3, 3)
+		kit.debris(ground, 2.4, 4, 22, 0.7)
+		Audio.play("Raio", 0.5, rand(0.9, 1.15), if s.mine then nil else ground)
+		if s.mine then
+			s.mine.shake(0.6, 0.16)
+		end
+	elseif s.more == "fera" then
+		local fall = if type(s.time) == "number" then s.time else a.Fera.Fall
+		task.delay(fall, function()
+			VfxFera.land(ground, wide, s.mine ~= nil)
+			K.hit(s, 2, ground)
+		end)
+		VfxFera.dive(ground, wide, s.dir, fall, s.mine ~= nil)
+	elseif type(s.more) ~= "string" then
+		local cast, rain, fall = HeroPose.stormTimes(a)
+		VfxFera.storm(ground, wide, cast + rain + fall)
+		if s.mine then
+			VfxFera.camera(s.pos - s.dir * a.Range, s.dir, a.Range, cast, rain, fall)
+		end
 	end
-	kit.cracks(ground, a.Size * 0.6, s.c, 10, 2)
-	kit.rocks(ground, a.Size * 0.4, 9, 1.8)
-	kit.dust(ground, a.Size * 0.7, kit.soil(ground).color)
-	Audio.play("Blast", 0.6, 1.1, s.pos)
-	if s.mine then
-		s.mine.shake(2, 0.5)
+end
+-- BOLA DE FOGO: os sinais de mão, o ar entrando e o sopro pela boca; a esfera que voa é a de sempre
+local function mouth(s: K.Scene): CFrame?
+	local head = s.model and s.model:FindFirstChild("Head")
+	if not head or not head:IsA("BasePart") then
+		return nil
+	end
+	local at = K.limb(head) * V(0, -head.Size.Y * 0.2, -head.Size.Z * 0.56)
+	return CFrame.lookAt(at, at + s.dir)
+end
+local function sinais(s: K.Scene)
+	local cast = if type(s.time) == "number" then s.time else s.ability.CastTime
+	local steps, close = HeroPose.fireSeals(cast)
+	local where = if s.mine then nil else s.pos
+	HandSign.sequence(s.model, steps, close + 0.02, s.hot, function(n)
+		Audio.play(if n == #steps then "SinalFim" else "SinalMao", 0.8, 1 + (n * 5 % 4) * 0.04, where)
+	end)
+	task.wait(close)
+	Audio.play("Dash", 0.45, 0.55, where) -- o ar entrando
+	local at = mouth(s)
+	if at then
+		VfxArtes.breath(function() return mouth(s) end, 5, cast - close + 0.4)
+	end
+end
+local function sopro(s: K.Scene) -- a labareda que empurra a bola para fora da boca
+	if s.more == "tiro" then
+		VfxArtes.breath(function() return mouth(s) end, 13, 0.35)
 	end
 end
 -- CHAMAS NEGRAS: fogo preto de borda roxa que fica queimando no chão depois do golpe
@@ -859,6 +855,7 @@ local CHAMAS: K.Draw = K.orb({
 
 local SPECIAL: { [string]: K.Draw } = {
 	ParalaxeBaseZ = azul(1), ParalaxeAltaZ = azul(1.35), ParalaxeBaseX = vermelho(1), ParalaxeAltaX = vermelho(1.2), ParalaxeAltaC = ROXO, ArcoVoltaicoAltaX = CHAMAS,
+	ArcoVoltaicoAltaV = tempestade, ParalaxeAltaV = function() end, -- a expansão de domínio é uma cena do ClientController
 	-- o guardião de ossos levanta atrás de quem usa e bate as duas mãos no chão
 	ArcoVoltaicoAltaC = K.burst({
 		cast = function(s, ground, radius, time)
@@ -874,9 +871,73 @@ local SPECIAL: { [string]: K.Draw } = {
 	}),
 }
 
+-- CORPO DE BORRACHA (MolaRubra): em cada golpe um braço, uma mão ou um pé estica até onde o golpe acerta (Borracha)
+local function reach(s: K.Scene, o: Borracha.Stretch)
+	if type(s.more) ~= "string" then
+		task.spawn(Borracha.stretch, s.model, o)
+	end
+end
+local function long(s: K.Scene, far: number, x: number?, y: number?): (Vector3) -> Vector3
+	local goal = s.pos + s.dir * far + K.side(s.dir) * (x or 0) + V(0, y or 0.6, 0)
+	return function()
+		return goal
+	end
+end
+local function castOf(s: K.Scene): number
+	return if type(s.time) == "number" then s.time else s.ability.CastTime
+end
+local function soco(size: number, hold: number): Extra -- o braço estica para trás, pega embalo e vai num soco reto até o fim do alcance
+	return function(s)
+		local a = s.ability
+		local cast = castOf(s)
+		reach(s, { limb = "Right Arm", goal = long(s, -math.min(4 + cast * 9, 13), 1.6, 1.2), out = cast * 0.66, hold = cast * 0.24, back = cast * 0.1, size = 1 + (size - 1) * 0.35, bend = 0.4 })
+		reach(s, { limb = "Right Arm", goal = long(s, a.Range), wait = castOf(s), out = a.Range / a.Speed, hold = hold, back = 0.24, size = size, bend = 1.5 })
+	end
+end
+local function rajada(size: number, far: number): Extra -- os braços se revezam, cada um por um caminho
+	return function(s)
+		local a: any = s.ability
+		local cast = castOf(s)
+		for i = 1, a.Hits do
+			local x = if i % 2 == 0 then -1 else 1
+			reach(s, { limb = if x > 0 then "Right Arm" else "Left Arm", goal = long(s, far, x * rand(-0.5, 3.4), rand(-1.4, 3)), wait = math.max(0, cast + (i - 1) * a.Interval - 0.05), out = 0.07, hold = 0.04, back = 0.12, size = size, bend = rand(1, 3.4) })
+		end
+	end
+end
+local function agarra(size: number): Extra -- as duas mãos agarram lá na frente e puxam o corpo
+	return function(s)
+		local a = s.ability
+		local time = a.Range / a.Speed
+		for _, x in ipairs({ -1, 1 }) do
+			reach(s, { limb = if x > 0 then "Right Arm" else "Left Arm", goal = long(s, a.Range + 5, x * 1.3), out = 0.07, hold = math.max(0.05, time - 0.07), back = 0.14, size = size, bend = 0.4 })
+		end
+	end
+end
+local function pisao(s: K.Scene) -- a perna sobe até o alto e o pé desce esmagando
+	if type(s.more) == "string" then
+		return
+	end
+	local cast = castOf(s)
+	local t0 = os.clock()
+	local top = s.pos + V(0, 24, 0) + s.dir * 3
+	local ground = K.floor(s.pos + s.dir * 1.5)
+	local rise = cast * 0.62
+	reach(s, { limb = "Right Leg", goal = function()
+		local k = math.clamp((os.clock() - t0 - cast + 0.13) / 0.13, 0, 1)
+		return top:Lerp(ground, k * k)
+	end, out = rise, hold = cast - rise + 0.22, back = 0.16, size = 2.6, bend = 2 })
+end
+local function impacto(s: K.Scene) -- a mão incha no caminho
+	reach(s, { limb = "Right Arm", goal = long(s, s.ability.Range + 7), wait = math.max(0, castOf(s) - 0.08), out = 0.09, hold = 0.14, back = 0.24, size = 4.2, bend = 0.6 })
+end
+
 local EXTRA: { [string]: Extra } = {
-	ArcoVoltaicoBaseZ = raios, ArcoVoltaicoBaseC = correntes(9, 12), ArcoVoltaicoAltaZ = lanca, ArcoVoltaicoAltaV = ultimo,
+	MolaRubraBaseZ = soco(1.5, 0.1), MolaRubraBaseX = rajada(1.3, 12), MolaRubraBaseC = agarra(1.4), MolaRubraBaseV = pisao,
+	MolaRubraAltaZ = impacto, MolaRubraAltaX = rajada(1.9, 13), MolaRubraAltaC = agarra(1.9), MolaRubraAltaV = soco(7, 0.2),
+	ArcoVoltaicoBaseZ = raios, ArcoVoltaicoBaseC = correntes(9, 12), ArcoVoltaicoAltaZ = lanca, ArcoVoltaicoBaseX = sopro,
 }
+-- preparação própria de um golpe que, depois de sair, usa o desenho de sempre
+local HOLD: { [string]: Extra } = { ArcoVoltaicoBaseX = sinais }
 local ORIGINAL: { [number]: boolean } = { [2] = true, [10] = true } -- Sasuke e Gojo: os golpes sem cena própria usam o desenho de antes
 
 local LutasMarcas = {}
@@ -902,20 +963,29 @@ end
 function LutasMarcas.extra(id: string): Extra?
 	return EXTRA[id]
 end
+function LutasMarcas.hold(id: string): Extra?
+	return HOLD[id]
+end
 
--- socos de quem não tem roupa: molas e bolhas no lugar dos punhos de barro
+-- socos de quem não tem roupa: o braço e a perna esticam de verdade
 LutasMarcas.Punches = {
 	[5] = K.luta({
 		blow = function(here, dir, step, color)
 			local x = if step % 2 == 0 then -0.9 else 0.9
 			local home = K.aim(here + V(0, 0.8, 0), dir) * CF(x, 0, -0.6)
-			spring(home, 6, if step >= 3 then 0.8 else 0.6, 0.3, color, WHITE, 0.35)
-			bubble((home * CF(0, 0, -6)).Position, if step >= 3 then 2.6 else 1.8, 0.28, WHITE)
+			local far = home * CF(0, 0, -7)
+			task.spawn(Borracha.stretch, Borracha.at(here), { limb = if step == 5 then "Right Leg" elseif x > 0 then "Right Arm" else "Left Arm", goal = function() -- o quinto golpe é um chute
+				return far.Position + V(0, if step == 5 then 2 else 0, 0)
+			end, out = 0.07, hold = 0.06, back = 0.14, size = if step >= 3 then 1.6 else 1.25, bend = 0.8 })
+			kit.flash(far.Position, WHITE, if step >= 3 then 0.6 else 0.45)
 		end,
 		flurry = function(here, dir, n, color)
 			local home = K.aim(here + V(0, rand(0.2, 1.4), 0), dir) * CF(if n % 2 == 0 then 0.9 else -0.9, 0, -0.4)
-			spring(home, rand(5, 7), 0.5, 0.22, color, WHITE, 0.35)
-			bubble((home * CF(0, 0, -6)).Position, 1.6, 0.22, WHITE)
+			local far = home * CF(rand(-1.4, 1.4), rand(-0.6, 1.2), -rand(6, 8))
+			task.spawn(Borracha.stretch, Borracha.at(here), { limb = if n % 2 == 0 then "Right Arm" else "Left Arm", goal = function()
+				return far.Position
+			end, out = 0.05, hold = 0.02, back = 0.09, size = 1.25, bend = rand(0.5, 2) })
+			kit.flash(far.Position, WHITE, 0.35)
 		end,
 		final = function(center, ground, dir, radius, color)
 			THEMES[5].burst(center, ground, dir, radius, 1, true, color, WHITE)
