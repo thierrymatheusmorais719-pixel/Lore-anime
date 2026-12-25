@@ -788,7 +788,13 @@ function FORM.Lane(s, el)
 		return
 	end
 	-- garras: três luas crescentes que cortam o chão
-	Formas.starburst(s.pos + s.dir * 3, 2.6, s.hot, 0.14)
+	if s.element == "Sombra" or s.element == "Vento" then -- o arco sai da mão ou da espada, sem clarão em cima do corpo
+		local face = CFrame.lookAt(s.pos, s.pos + s.dir) * CFrame.new(0, 0.6, -2.5) * CFrame.Angles(0, math.rad(-90), 0) * CFrame.Angles(math.rad(if big then 86 else 34), 0, 0)
+		kit.slash(face, s.c, width * 0.75, if big then 2.2 else 1.3, 0.38)
+		kit.slash(face, if s.element == "Sombra" then Color3.fromRGB(24, 8, 24) else s.hot, width * 0.66, 0.8, 0.32)
+	else
+		Formas.starburst(s.pos + s.dir * 3, 2.6, s.hot, 0.14)
+	end
 	for i = -1, 1 do
 		kit.blade(s.pos + side(s.dir) * i * width * 0.4 + V(0, 0.5, 0), s.dir, a.Range, width * 0.62, 1.5, if i == 0 then s.hot else s.c, time + 0.12, math.rad(72 + i * 8))
 	end
