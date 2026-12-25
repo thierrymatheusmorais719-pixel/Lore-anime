@@ -27,6 +27,10 @@ local function spray(p: Vector3, size: number, n: number) -- estalo: fios retos 
 end
 -- bobina deitada (ou inclinada) que gira e se abre
 local function coil(cf: CFrame, r0: number, r1: number, life: number, spin: number, color: Color3?)
+	if r1 > 7 then -- aberta demais, a malha ficaria grossa: vira um anel de luz
+		kit.ring(cf, color or ORANGE, r0, r1, life, 1.4)
+		return
+	end
 	K.swarm({ n = 1, mesh = "Bobina", size = 1, color = color or COPPER, life = life, matte = true, at = function(_, t) return cf * ANG(0, t * spin, 0) end, scale = function(t)
 		return (r0 + (r1 - r0) * K.out(t)) * (if t > 0.85 then 1 - (t - 0.85) / 0.15 else 1)
 	end })

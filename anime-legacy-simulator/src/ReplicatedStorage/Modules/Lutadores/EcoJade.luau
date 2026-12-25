@@ -4,7 +4,7 @@
 
 return function(ability: any): any
 	return {
-		Id = "EcoJade", Name = "Eco de Jade", Rarity = "Raro", Element = "Vento", Sound = "Vento",
+		Id = "EcoJade", Name = "Eco de Jade", Rarity = "Raro", Element = "Vento", Symbol = "folha", Sound = "Vento",
 		AuraColor = Color3.fromRGB(46, 204, 138), SecondaryColor = Color3.fromRGB(222, 255, 190),
 		Style = { "Chutes e folhas  ·  velocidade", "Luta girando, com lâminas de folha e ecos de luz que confundem o inimigo." },
 		Abilities = {

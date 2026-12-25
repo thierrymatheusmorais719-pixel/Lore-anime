@@ -4,7 +4,7 @@
 
 return function(ability: any): any
 	return {
-		Id = "PenaPrata", Name = "Pena de Prata", Rarity = "Épico", Element = "Vento", Sound = "Lamina", Weapon = "Espada",
+		Id = "PenaPrata", Name = "Pena de Prata", Rarity = "Épico", Element = "Vento", Symbol = "pena", Sound = "Lamina", Weapon = "Espada",
 		AuraColor = Color3.fromRGB(176, 170, 255), SecondaryColor = Color3.fromRGB(246, 248, 255),
 		Style = { "Espada leve  ·  alcance", "Uma lâmina longa e asas de penas prateadas: cortes limpos, voo rasante e muito alcance." },
 		Abilities = {

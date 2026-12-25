@@ -8,6 +8,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Modules = script.Parent.Parent
 local CrewConfig = require(Modules:WaitForChild("CrewConfig"))
 local GameConfig = require(Modules:WaitForChild("GameConfig"))
+local PowerConfig = require(Modules:WaitForChild("PowerConfig"))
 local HudArte = require(Modules:WaitForChild("HudArte"))
 local HudWindows = require(Modules:WaitForChild("HudWindows"))
 local LevelConfig = require(Modules:WaitForChild("LevelConfig"))
@@ -110,12 +111,13 @@ function Personagem.create(gui: Instance): (Frame, () -> ())
 		local n = 0
 		for id, row in pairs(rows) do
 			local has = table.find(owned, id) ~= nil
-			n += if has then 1 else 0
+			local power = GameConfig.getPower(id)
+			n += if has and not (power and power.Free) then 1 else 0
 			row.frame.Visible = has
 			row.button.Text = if id == equipped then "Em uso" else "Equipar"
 			row.button.BackgroundColor3 = if id == equipped then C.green else C.gray
 		end
-		head.Text = string.format("Poderes  %d de %d", n, #GameConfig.Powers)
+		head.Text = string.format("Poderes  %d de %d", n, #GameConfig.Powers - #PowerConfig.Fighters)
 		local char = player.Character
 		local hum = char and char:FindFirstChildOfClass("Humanoid")
 		local rebirths = number("Rebirths", 0)

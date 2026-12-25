@@ -41,7 +41,7 @@ local function rollPower(): GameConfig.Power
 			return p
 		end
 	end
-	return GameConfig.Powers[#GameConfig.Powers] -- (só por arredondamento)
+	return GameConfig.Powers[1] -- (só por arredondamento)
 end
 
 --------------------------------------------------------------------------------

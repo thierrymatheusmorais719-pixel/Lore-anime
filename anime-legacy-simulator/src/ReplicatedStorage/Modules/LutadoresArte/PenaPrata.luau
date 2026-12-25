@@ -16,7 +16,7 @@ end
 local function wing(count: number, size: number, life: number, root: (t: number) -> CFrame, way: number, open: (t: number) -> number, fade: number?)
 	for row = 1, 2 do
 		local n = if row == 1 then count else math.ceil(count * 0.7)
-		K.swarm({ n = n, mesh = "Pena", size = function(i) return size * (if row == 1 then 0.5 else 0.3) * (1 - 0.45 * math.abs(i / n - 0.62)) end, color = if row == 1 then tone else function(_) return SNOW end, life = life, matte = true, fade = fade or 0.8, trail = if row == 1 then size * 0.05 else nil, glow = LILAC, at = function(i, t)
+		K.swarm({ n = n, mesh = "Pena", size = function(i) return size * (if row == 1 then 0.5 else 0.3) * (1 - 0.45 * math.abs(i / n - 0.62)) end, color = if row == 1 then tone else function(_) return SNOW end, life = life, matte = row == 1, fade = fade or 0.8, trail = if row == 1 then size * 0.05 else nil, glow = LILAC, at = function(i, t)
 			local u = (i - 1) / math.max(1, n - 1)
 			local k = open(t)
 			local q = rad(70) - (rad(20) + rad(105) * u) * k -- da pena mais alta à mais baixa

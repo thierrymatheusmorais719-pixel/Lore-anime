@@ -31,6 +31,9 @@ function Loja.create(gui: Instance): Tela
 	about.TextYAlignment = Enum.TextYAlignment.Top
 	local total, chances = 0, {} :: { [string]: number }
 	for _, power in ipairs(GameConfig.Powers) do
+		if power.Free then
+			continue -- os lutadores livres não saem no gacha
+		end
 		total += power.Chance
 		chances[power.Rarity] = (chances[power.Rarity] or 0) + power.Chance
 	end

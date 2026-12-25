@@ -1,12 +1,14 @@
 --!strict
 -- Poderes (ModuleScript) — ReplicatedStorage > Modules > Janelas > Poderes
--- Escolha do personagem de luta (janela Personagem, tecla L > Ver golpes): a lista de poderes, o boneco com a cor de cada um, o jeito de lutar, as habilidades explicadas e as
+-- Escolha do personagem de luta (janela Personagem, tecla L > Ver golpes): cartões dos lutadores e dos poderes, o boneco vestido como cada um, o jeito de lutar, as habilidades explicadas e as
 -- especiais do Despertar. Escolher pede a troca ao servidor (EquipPower), que recusa poder que o jogador não tem ou troca em hora errada.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local GuiService = game:GetService("GuiService")
+local TweenService = game:GetService("TweenService")
 local Modules = script.Parent.Parent
+local Lutas = require(Modules:WaitForChild("Lutas"))
 local Espada = require(Modules:WaitForChild("Espada"))
 local GameConfig = require(Modules:WaitForChild("GameConfig"))
 local HudArte = require(Modules:WaitForChild("HudArte"))
@@ -16,7 +18,7 @@ local Retrato = require(script.Parent:WaitForChild("Retrato"))
 local Ui = require(Modules:WaitForChild("FantasyUi"))
 
 local Poderes = {}
-Poderes.Name, Poderes.Width, Poderes.Height = "Poderes", 860, 470
+Poderes.Name, Poderes.Width, Poderes.Height = "Poderes", 980, 500
 
 -- jeito de lutar e uma frase sobre cada um
 local STYLE: { [string]: { string } } = {
@@ -103,50 +105,101 @@ function Poderes.create(gui: Instance): (Frame, () -> ())
 		return table.find(string.split(tostring(player:GetAttribute("OwnedPowers") or ""), ","), id) ~= nil
 	end
 
-	-- lista
-	local left = Ui.card(frame, "Lista", UDim2.fromOffset(20, 20), UDim2.fromOffset(222, tall))
-	local names = scroller(left, UDim2.fromOffset(8, 8), UDim2.new(1, -14, 1, -16))
-	local rows: { [string]: { button: TextButton, state: TextLabel, line: UIStroke } } = {}
+	-- cartões: os lutadores (livres) e os poderes do gacha, em duas abas
+	local left = Ui.card(frame, "Lista", UDim2.fromOffset(20, 20), UDim2.fromOffset(330, tall))
+	local tabs: { [string]: TextButton } = {
+		Lutadores = Ui.make(left, "TabLutadores", "Lutadores", C.orange, UDim2.fromOffset(10, 10), UDim2.fromOffset(150, 34), 16),
+		Poderes = Ui.make(left, "TabPoderes", "Poderes", C.gray, UDim2.fromOffset(170, 10), UDim2.fromOffset(150, 34), 16),
+	}
+	local names = scroller(left, UDim2.fromOffset(10, 52), UDim2.new(1, -14, 1, -60))
+	local column = names:FindFirstChildOfClass("UIListLayout")
+	if column then
+		column:Destroy()
+	end
+	local grid = Instance.new("UIGridLayout")
+	grid.CellSize, grid.CellPadding = UDim2.fromOffset(148, 126), UDim2.fromOffset(8, 8)
+	grid.SortOrder = Enum.SortOrder.LayoutOrder
+	grid.Parent = names
+	local pad = Instance.new("UIPadding") -- a borda do escolhido não é cortada
+	pad.PaddingTop, pad.PaddingLeft, pad.PaddingBottom = UDim.new(0, 3), UDim.new(0, 3), UDim.new(0, 3)
+	pad.Parent = names
+	local tab = "Lutadores"
+	local rows: { [string]: { button: TextButton, state: TextLabel, line: UIStroke, mark: TextLabel } } = {}
 	for i, power in ipairs(GameConfig.Powers) do
 		local b = Instance.new("TextButton")
 		b.Name, b.Text, b.AutoButtonColor = power.Id, "", false
-		b.Size = UDim2.new(1, -8, 0, 48)
-		b.BackgroundColor3, b.BackgroundTransparency, b.BorderSizePixel = C.deep, 0.35, 0
-		b.LayoutOrder = -i
-		Ui.corner(b, 8)
+		b.BackgroundColor3, b.BackgroundTransparency, b.BorderSizePixel = C.deep, 0.2, 0
+		b.LayoutOrder = if power.Free then i else -i
+		Ui.corner(b, 10)
 		local line = Instance.new("UIStroke")
 		line.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
-		line.Color, line.Thickness, line.Enabled = power.AuraColor, 2, false
+		line.Color, line.Thickness, line.Enabled = power.AuraColor:Lerp(Color3.new(1, 1, 1), 0.2), 3, false
 		line.Parent = b
-		Ui.medal(b, "Icon", HudArte.power(power.Id), 34, power.AuraColor).Position = UDim2.fromOffset(7, 7)
-		Ui.label(b, "PowerName", power.Name, UDim2.fromOffset(48, 5), UDim2.new(1, -52, 0, 20), 15).TextTruncate = Enum.TextTruncate.AtEnd
-		local state = Ui.label(b, "State", "", UDim2.fromOffset(48, 26), UDim2.new(1, -52, 0, 16), 12)
+		local glow = Instance.new("Frame") -- a cor do lutador sobe do chão do cartão
+		glow.Name, glow.BorderSizePixel, glow.BackgroundColor3 = "Glow", 0, power.AuraColor
+		glow.Size = UDim2.fromScale(1, 1)
+		local shade = Instance.new("UIGradient")
+		shade.Rotation, shade.Transparency = 90, NumberSequence.new(1, 0.45)
+		shade.Parent = glow
+		Ui.corner(glow, 10)
+		glow.Parent = b
+		Ui.medal(b, "Icon", HudArte.power(power.Id), 54, power.AuraColor).Position = UDim2.fromOffset(47, 7)
+		local label = Ui.label(b, "PowerName", power.Name, UDim2.fromOffset(6, 64), UDim2.new(1, -12, 0, 20), 15, Enum.TextXAlignment.Center)
+		label.TextTruncate = Enum.TextTruncate.AtEnd
+		local kind = Ui.label(b, "Style", (power.Style or STYLE[power.Id] or { "" })[1], UDim2.fromOffset(6, 84), UDim2.new(1, -12, 0, 16), 12, Enum.TextXAlignment.Center)
+		kind.TextTruncate = Enum.TextTruncate.AtEnd
+		local state = Ui.label(b, "State", "", UDim2.fromOffset(6, 102), UDim2.new(1, -12, 0, 16), 12, Enum.TextXAlignment.Center)
+		local mark = Ui.label(b, "Mark", "✓", UDim2.fromOffset(120, 4), UDim2.fromOffset(22, 22), 18, Enum.TextXAlignment.Center)
+		mark.TextColor3, mark.Visible = C.green, false
+		local grow = Instance.new("UIScale")
+		grow.Parent = b
+		local function hover(on: boolean)
+			if GuiService.ReducedMotionEnabled then
+				return
+			end
+			TweenService:Create(grow, TweenInfo.new(0.12, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Scale = if on then 1.035 else 1 }):Play()
+		end
+		b.MouseEnter:Connect(function()
+			hover(true)
+		end)
+		b.MouseLeave:Connect(function()
+			hover(false)
+		end)
 		b.Parent = names
 		b.Activated:Connect(function()
 			chosen, special = power, false
 			paint()
 		end)
-		rows[power.Id] = { button = b, state = state, line = line }
+		rows[power.Id] = { button = b, state = state, line = line, mark = mark }
+	end
+	for name, button in pairs(tabs) do
+		button.Activated:Connect(function()
+			if tab ~= name then
+				tab = name
+				names.CanvasPosition = Vector2.zero
+				paint()
+			end
+		end)
 	end
 
 	-- boneco
-	local stage = Ui.card(frame, "Stage", UDim2.fromOffset(252, 20), UDim2.fromOffset(220, tall))
-	local view = Retrato.view(stage, UDim2.fromOffset(6, 6), UDim2.new(1, -12, 0, 216), C.deep)
+	local stage = Ui.card(frame, "Stage", UDim2.fromOffset(360, 20), UDim2.fromOffset(232, tall))
+	local view = Retrato.view(stage, UDim2.fromOffset(6, 6), UDim2.new(1, -12, 0, 236), C.deep)
 	Ui.corner(view, 8)
 	local tint = Instance.new("UIGradient") -- a cor do poder sobe do chão
 	tint.Rotation = 90
 	tint.Parent = view
-	local title = Ui.label(stage, "Title", "", UDim2.fromOffset(10, 228), UDim2.new(1, -20, 0, 26), 21, Enum.TextXAlignment.Center)
+	local title = Ui.label(stage, "Title", "", UDim2.fromOffset(10, 246), UDim2.new(1, -20, 0, 26), 21, Enum.TextXAlignment.Center)
 	title.TextTruncate = Enum.TextTruncate.AtEnd
-	local style = Ui.label(stage, "Style", "", UDim2.fromOffset(10, 254), UDim2.new(1, -20, 0, 18), 14, Enum.TextXAlignment.Center)
-	local about = Ui.label(stage, "About", "", UDim2.fromOffset(12, 276), UDim2.new(1, -24, 0, 62), 14, Enum.TextXAlignment.Center)
+	local style = Ui.label(stage, "Style", "", UDim2.fromOffset(10, 272), UDim2.new(1, -20, 0, 18), 14, Enum.TextXAlignment.Center)
+	local about = Ui.label(stage, "About", "", UDim2.fromOffset(12, 294), UDim2.new(1, -24, 0, 62), 14, Enum.TextXAlignment.Center)
 	about.TextWrapped, about.TextColor3, about.TextYAlignment = true, C.muted, Enum.TextYAlignment.Top
 	local bonus = Ui.label(stage, "Bonus", "", UDim2.new(0, 10, 1, -86), UDim2.new(1, -20, 0, 18), 14, Enum.TextXAlignment.Center)
 	bonus.TextColor3 = C.gold
 	local choose = Ui.make(stage, "Choose", "Escolher", C.green, UDim2.new(0, 14, 1, -58), UDim2.new(1, -28, 0, 44), 20)
 
 	-- habilidades
-	local right = Ui.card(frame, "Skills", UDim2.fromOffset(482, 20), UDim2.fromOffset(358, tall))
+	local right = Ui.card(frame, "Skills", UDim2.fromOffset(602, 20), UDim2.fromOffset(358, tall))
 	local normal = Ui.make(right, "Normal", "Habilidades", C.accent, UDim2.fromOffset(12, 10), UDim2.fromOffset(162, 34), 16)
 	local awake = Ui.make(right, "Awake", "No Despertar", C.gray, UDim2.fromOffset(184, 10), UDim2.fromOffset(162, 34), 16)
 	local list = scroller(right, UDim2.fromOffset(10, 54), UDim2.new(1, -16, 1, -62))
@@ -202,6 +255,9 @@ function Poderes.create(gui: Instance): (Frame, () -> ())
 			if sword then
 				sword:Destroy() -- a do poder em uso; a prévia mostra a do poder escolhido
 			end
+			if copy then -- a roupa do lutador escolhido, ou nenhuma
+				Lutas.dress(copy, chosen.Id, true)
+			end
 			if copy and chosen.Weapon == "Espada" then
 				Espada.build(copy, chosen.AuraColor, chosen.SecondaryColor or chosen.AuraColor)
 			end
@@ -214,15 +270,19 @@ function Poderes.create(gui: Instance): (Frame, () -> ())
 		for id, row in pairs(rows) do
 			local power = GameConfig.getPower(id) :: GameConfig.Power
 			local has = owns(id)
-			row.line.Enabled = id == chosen.Id
+			row.line.Enabled, row.mark.Visible = id == chosen.Id, id == equipped
+			row.button.Visible = (power.Free == true) == (tab == "Lutadores")
 			row.button.BackgroundTransparency = if has then 0.15 else 0.55
-			row.state.Text = if id == equipped then "Em uso" elseif has then power.Rarity else string.format("Gacha  ·  %g%%", power.Chance)
+			row.state.Text = if id == equipped then "Em uso" elseif power.Free then "Livre" elseif has then power.Rarity else string.format("Gacha  ·  %g%%", power.Chance)
 			row.state.TextColor3 = if id == equipped then C.green elseif has then C.gold else C.muted
 		end
-		local words = STYLE[chosen.Id] or { "", "" }
+		for name, button in pairs(tabs) do
+			button.BackgroundColor3 = if name == tab then C.orange else C.gray
+		end
+		local words = chosen.Style or STYLE[chosen.Id] or { "", "" }
 		title.Text, title.TextColor3 = chosen.Name, chosen.AuraColor:Lerp(Color3.new(1, 1, 1), 0.35)
 		style.Text, about.Text = words[1], words[2]
-		bonus.Text = string.format("%s  ·  Ki x%g", chosen.Rarity, chosen.KiMultiplier)
+		bonus.Text = if chosen.Free then "Livre para todos" else string.format("%s  ·  Ki x%g", chosen.Rarity, chosen.KiMultiplier)
 		tint.Color = ColorSequence.new(Color3.new(1, 1, 1), chosen.AuraColor:Lerp(Color3.new(1, 1, 1), 0.25))
 		local has = owns(chosen.Id)
 		choose.Text = if chosen.Id == equipped then "Em uso" elseif has then "Escolher" else "Ainda não é seu"
@@ -282,7 +342,7 @@ function Poderes.create(gui: Instance): (Frame, () -> ())
 	end)
 	return frame, function()
 		chosen = GameConfig.getPower(player:GetAttribute("EquippedPower") :: any) or GameConfig.Powers[1]
-		special = false
+		special, tab = false, if chosen.Free or chosen.Id == GameConfig.DefaultPowerId then "Lutadores" else "Poderes"
 		paint()
 		task.defer(dress, true)
 	end

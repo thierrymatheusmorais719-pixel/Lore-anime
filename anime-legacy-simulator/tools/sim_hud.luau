@@ -294,7 +294,7 @@ for _, power in ipairs(GameConfig.Powers) do
 		local tech = power.Techniques and ((s == "X" and power.Techniques[1]) or (s == "C" and power.Techniques[2]))
 		local art = HudArte.skill(if item then item.Id elseif tech then tech.Id elseif s == "V" then "Ultimate" else "Skill", power.Id)
 		if names[art] then twice = art end
-		if not Art[art] then missing = art end
+		if not Art[string.split(art, "@")[1]] then missing = art end
 		names[art] = true
 	end
 	check(not twice and not missing, power.Name .. ": cinco desenhos próprios", twice or missing)

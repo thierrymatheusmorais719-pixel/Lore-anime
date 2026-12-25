@@ -6,6 +6,7 @@
 
 local AssetService = game:GetService("AssetService")
 local CarMesh = require(script.Parent:WaitForChild("CarMesh"))
+local PowerConfig = require(script.Parent:WaitForChild("PowerConfig"))
 
 local HudArte = {}
 local SHEETS = { "Sinais1", "Sinais2", "Sinais3", "Sinais4" }
@@ -63,6 +64,20 @@ local PLAIN: { [string]: string } = {
 	ki = "⚡", yen = "¥", despertar = "👁️", fechar = "X", vida = "❤️", missao = "📜", espirito = "🌀", seta = "›", certo = "✓",
 }
 
+-- lutadores: cada um tem um símbolo e os golpes são montados com ele (símbolo + forma do golpe + especial), sem guardar um desenho por golpe
+for _, id in ipairs(PowerConfig.Fighters) do
+	local kit: any = PowerConfig.kit(id)
+	HudArte.Emblem[id] = kit.Symbol
+	for _, list in ipairs({ kit.Abilities, kit.Awake }) do
+		local used: { [string]: boolean } = {}
+		for _, a in ipairs(list) do
+			-- o segundo golpe com a mesma forma usa a outra montagem
+			HudArte.Skills[a.Id] = kit.Symbol .. "@" .. a.Shape .. (if used[a.Shape] then "2" else "") .. (if list == kit.Awake then "+" else "")
+			used[a.Shape] = true
+		end
+	end
+end
+
 -- desenho que representa um poder nas listas: o do golpe supremo dele
 function HudArte.power(powerId: string): string
 	local mine = HudArte.ByPower[powerId]
@@ -101,6 +116,78 @@ local function build(side: number, pixels: buffer): Content?
 	return Content.fromObject(image)
 end
 
+-- montagem de cada forma: S = símbolos { x, y, tamanho, giro em graus, força }, L = riscos { x0, y0, x1, y1, grossura }, A = arcos { raio, de, até, grossura }
+type Plan = { S: { { number } }, L: { { number } }?, A: { { number } }? }
+local PLANS: { [string]: Plan } = {
+	Bolt = { S = { { -0.1, 0.44, 0.46, -80, 1 }, { 0.38, 0, 0.56, -90, 1 }, { -0.1, -0.44, 0.46, -100, 1 } }, L = { { -0.9, 0.44, -0.56, 0.44, 0.07 }, { -0.8, 0, -0.2, 0, 0.09 }, { -0.9, -0.44, -0.56, -0.44, 0.07 } } },
+	Dash = { S = { { 0.24, 0, 0.8, -90, 1 } }, L = { { -0.92, 0.42, -0.36, 0.42, 0.08 }, { -0.92, 0.14, -0.62, 0.14, 0.09 }, { -0.92, -0.14, -0.62, -0.14, 0.09 }, { -0.92, -0.42, -0.36, -0.42, 0.08 } } },
+	Blink = { S = { { -0.5, -0.3, 0.42, 0, 0.45 }, { 0.36, 0.14, 0.72, 0, 1 } }, L = { { -0.24, -0.62, 0.06, -0.62, 0.07 }, { 0.2, -0.62, 0.32, -0.62, 0.07 } }, A = { { 0.92, 200, 250, 0.07 }, { 0.92, 20, 70, 0.07 } } },
+	Burst = { S = { { 0, 0.52, 0.42, 0, 1 }, { 0.46, 0.26, 0.42, -60, 1 }, { 0.46, -0.26, 0.42, -120, 1 }, { 0, -0.52, 0.42, 180, 1 }, { -0.46, -0.26, 0.42, 120, 1 }, { -0.46, 0.26, 0.42, 60, 1 } }, A = { { 0.08, 0, 360, 0.16 } } },
+	Lane = { S = { { 0.12, 0.12, 0.92, -45, 1 } }, L = { { -0.86, -0.4, -0.46, 0, 0.08 }, { -0.4, -0.86, 0, -0.46, 0.08 }, { -0.84, -0.84, -0.56, -0.56, 0.1 } } },
+	Strikes = { S = { { -0.5, 0.22, 0.44, 180, 1 }, { 0, -0.06, 0.6, 180, 1 }, { 0.5, 0.3, 0.44, 180, 1 } }, L = { { -0.7, -0.82, 0.7, -0.82, 0.09 }, { 0, 0.62, 0, 0.92, 0.07 }, { -0.5, 0.74, -0.5, 0.94, 0.06 }, { 0.5, 0.82, 0.5, 0.96, 0.06 } } },
+	Shield = { S = { { 0, 0, 0.6, 0, 1 } }, A = { { 0.8, 0, 360, 0.12 }, { 0.64, 0, 360, 0.04 } } },
+	Counter = { S = { { 0, 0, 0.56, 0, 1 } }, A = { { 0.78, 20, 150, 0.16 }, { 0.78, 200, 330, 0.16 } } },
+	Chain = { S = { { -0.58, -0.44, 0.4, 0, 1 }, { 0, 0.4, 0.46, 0, 1 }, { 0.58, -0.36, 0.4, 0, 1 } }, L = { { -0.42, -0.2, -0.18, 0.14, 0.07 }, { 0.18, 0.12, 0.42, -0.14, 0.07 } } },
+	Orb = { S = { { 0, 0, 0.62, 0, 1 } }, A = { { 0.72, 0, 360, 0.05 }, { 0.9, 30, 110, 0.1 }, { 0.9, 150, 230, 0.1 }, { 0.9, 270, 350, 0.1 } } },
+	Cone = { S = { { 0.4, 0, 0.5, -90, 1 }, { 0.24, 0.52, 0.44, -55, 1 }, { 0.24, -0.52, 0.44, -125, 1 } }, A = { { 0.12, 0, 360, 0.24 } }, L = { { -0.9, 0, -0.3, 0, 0.12 } } },
+}
+PLANS.Burst2 = { S = { { 0, 0.1, 0.66, 0, 1 } }, L = { { -0.86, -0.7, 0.86, -0.7, 0.1 }, { -0.6, -0.88, 0.6, -0.88, 0.07 } }, A = { { 0.88, 15, 60, 0.09 }, { 0.88, 120, 165, 0.09 } } }
+PLANS.Lane2 = { S = { { -0.6, -0.36, 0.32, 0, 1 }, { -0.1, -0.16, 0.5, 0, 1 }, { 0.5, 0.12, 0.7, 0, 1 } }, L = { { -0.9, -0.84, 0.9, -0.84, 0.1 } } }
+PLANS.Fly = PLANS.Dash
+-- desenha a montagem num bloco igual aos das folhas (4 bits de traço e 4 de brilho)
+local function compose(name: string): Entry?
+	local symbol, shape, awake = string.match(name, "^(%w+)@(%a+%d?)(%+?)$")
+	local base, plan = if symbol then entries[symbol] else nil, if shape then PLANS[shape] else nil
+	if not base or not plan then
+		return nil
+	end
+	local n = base.size
+	local out = buffer.create(n * n)
+	local arcs = table.clone(plan.A or {})
+	if awake == "+" then -- as especiais do Despertar ganham quatro cantoneiras
+		for k = 0, 3 do
+			table.insert(arcs, { 0.95, 30 + k * 90, 60 + k * 90, 0.09 })
+		end
+	end
+	local pose = {}
+	for i, s in ipairs(plan.S) do
+		pose[i] = { s[1], s[2], math.cos(math.rad(s[4])) / s[3], math.sin(math.rad(s[4])) / s[3], s[5], s[3] * 1.05 }
+	end
+	for row = 0, n - 1 do
+		for col = 0, n - 1 do
+			local x, y = (col + 0.5) / n * 2 - 1, 1 - (row + 0.5) / n * 2
+			local ink, glow = 0, 0
+			for _, s in ipairs(pose) do
+				local dx, dy = x - s[1], y - s[2]
+				if math.abs(dx) < s[6] and math.abs(dy) < s[6] then
+					local u, v = dx * s[3] + dy * s[4], -dx * s[4] + dy * s[3]
+					local c, r = math.floor((u + 1) / 2 * n), math.floor((1 - v) / 2 * n)
+					if c >= 0 and c < n and r >= 0 and r < n then
+						local got = buffer.readu8(base.data, base.from + r * n + c)
+						ink, glow = math.max(ink, got // 16 * s[5]), math.max(glow, got % 16 * s[5])
+					end
+				end
+			end
+			local near = 9 -- distância até o risco ou arco mais próximo, já descontada a grossura
+			for _, l in ipairs(plan.L or {}) do
+				local ex, ey = l[3] - l[1], l[4] - l[2]
+				local k = math.clamp(((x - l[1]) * ex + (y - l[2]) * ey) / (ex * ex + ey * ey), 0, 1)
+				near = math.min(near, math.sqrt((x - l[1] - ex * k) ^ 2 + (y - l[2] - ey * k) ^ 2) - l[5] / 2)
+			end
+			for _, a in ipairs(arcs) do
+				local q = math.deg(math.atan2(y, x)) % 360
+				if q >= a[2] and q <= a[3] then
+					near = math.min(near, math.abs(math.sqrt(x * x + y * y) - a[1]) - a[4] / 2)
+				end
+			end
+			ink = math.max(ink, math.clamp(0.5 - near * n / 2, 0, 1) * 15)
+			glow = math.max(glow, math.clamp(1 - near / 0.16, 0, 1) * 9)
+			buffer.writeu8(out, row * n + col, math.round(ink) * 16 + math.round(glow))
+		end
+	end
+	return { data = out, from = 0, size = n }
+end
+
 local made: { [string]: Content | boolean } = {}
 -- `glow` = só o brilho em volta do traço
 local function picture(name: string, glow: boolean): Content?
@@ -114,7 +201,7 @@ local function picture(name: string, glow: boolean): Content?
 		if not ready then
 			index()
 		end
-		local e = entries[name]
+		local e = entries[name] or compose(name)
 		if e then
 			local pixels = buffer.create(e.size * e.size * 4)
 			for i = 0, e.size * e.size - 1 do

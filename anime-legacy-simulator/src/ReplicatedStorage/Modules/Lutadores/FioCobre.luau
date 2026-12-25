@@ -4,7 +4,7 @@
 
 return function(ability: any): any
 	return {
-		Id = "FioCobre", Name = "Fio de Cobre", Rarity = "Raro", Element = "Raio", Sound = "Raio",
+		Id = "FioCobre", Name = "Fio de Cobre", Rarity = "Raro", Element = "Raio", Symbol = "bobina", Sound = "Raio",
 		AuraColor = Color3.fromRGB(255, 126, 62), SecondaryColor = Color3.fromRGB(255, 120, 220),
 		Style = { "Raio em linha reta  ·  mobilidade", "Monta circuitos no ar: bobinas de cobre, viradas retas e choques em sequência." },
 		Abilities = {

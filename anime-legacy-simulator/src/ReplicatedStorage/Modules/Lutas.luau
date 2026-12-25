@@ -21,6 +21,7 @@ for _, id in ipairs(PowerConfig.Fighters) do
 	local art: Art = (require :: any)(script.Parent:WaitForChild("LutadoresArte"):WaitForChild(id))
 	arts[id] = art
 	PosePoderes.Moves[id] = art.Poses
+	art.Poses.Entrada = { Keys = { { 0.6, art.Luta.Cuts[3][1][2] }, { 1, art.Luta.Cuts[4][2][2], true }, { 1.5, art.Luta.Guard } } } -- quando o jogador escolhe este lutador
 	local kit: any = PowerConfig.kit(id)
 	for _, list in ipairs({ kit.Abilities, kit.Awake }) do
 		for _, a in ipairs(list) do
@@ -54,7 +55,8 @@ function Lutas.strip(char: Model)
 		old:Destroy()
 	end
 end
-function Lutas.dress(char: Model, id: string): Model?
+-- `still` = cópia parada de uma janela (sem peças balançando)
+function Lutas.dress(char: Model, id: string, still: boolean?): Model?
 	Lutas.strip(char)
 	local art = arts[id]
 	if not art then
@@ -98,7 +100,7 @@ function Lutas.dress(char: Model, id: string): Model?
 		weld.Part0, weld.Part1, weld.C0 = host, part, offset
 		weld.Parent = part
 		part.Parent = model
-		if move then
+		if move and not still then
 			table.insert(list, { weld = weld, home = offset, move = move })
 		end
 	end)
@@ -149,6 +151,13 @@ function Lutas.start()
 	end
 	local function watch(who: Player)
 		who:GetAttributeChangedSignal("EquippedPower"):Connect(function()
+			local char, id = who.Character, who:GetAttribute("EquippedPower")
+			local art, power = arts[id :: any], GameConfig.getPower(id :: any)
+			local root = char and char.PrimaryPart
+			if char and art and power and root then -- entrada: um golpe no ar e o material dele em volta
+				PosePoderes.play(char, power.Id, "Entrada", 0.45)
+				task.spawn(art.Element.charge, root.Position, 6, 0.45, power.AuraColor, power.SecondaryColor or power.AuraColor)
+			end
 			dress(who)
 		end)
 		who.CharacterAdded:Connect(function()
@@ -170,7 +179,9 @@ function Lutas.start()
 		local camera = workspace.CurrentCamera
 		for char, list in pairs(floating) do
 			local root = char.PrimaryPart
-			if char.Parent and root and camera and (camera.CFrame.Position - root.Position).Magnitude < 140 then
+			if not char.Parent then
+				floating[char] = nil
+			elseif root and camera and (camera.CFrame.Position - root.Position).Magnitude < 140 then
 				for _, f in ipairs(list) do
 					f.weld.C0 = f.home * f.move(clock)
 				end

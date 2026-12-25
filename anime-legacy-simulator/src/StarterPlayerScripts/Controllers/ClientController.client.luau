@@ -2085,7 +2085,7 @@ spinButton.Activated:Connect(function()
 	local i = 0
 	while os.clock() - start < 1.2 or (result == nil and os.clock() - start < 5) do
 		i += 1
-		local p = GameConfig.Powers[(i % #GameConfig.Powers) + 1]
+		local p = GameConfig.Powers[(i % (#GameConfig.Powers - #PowerConfig.Fighters)) + 1] -- os lutadores livres ficam no fim da lista
 		resultLabel.Text = p.Name
 		resultLabel.TextColor3 = p.AuraColor
 		task.wait(0.06 + (os.clock() - start) * 0.05)

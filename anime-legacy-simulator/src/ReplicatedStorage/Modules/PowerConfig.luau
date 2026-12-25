@@ -128,7 +128,7 @@ PowerConfig.Powers = {
 --------------------------------------------------------------------------------
 -- OS LUTADORES: um módulo por lutador em Modules.Lutadores. São livres (Free): todo jogador já tem, sem sorteio
 --------------------------------------------------------------------------------
-PowerConfig.Fighters = { "EcoJade", "FioCobre", "PenaPrata" }
+PowerConfig.Fighters = { "EcoJade", "FioCobre", "PenaPrata", "MilLaminas", "BarroVivo", "LanternaFesta", "PunhoCometa", "TintaViva" }
 local fighterAwake: { [string]: { Ability } } = {}
 local fighterTexts: { [string]: string } = {}
 for _, id in ipairs(PowerConfig.Fighters) do

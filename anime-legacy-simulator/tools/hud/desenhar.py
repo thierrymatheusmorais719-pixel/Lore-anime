@@ -160,6 +160,22 @@ def seta(p): p.poly((-.3, .6), (.4, 0), (-.3, -.6), (-.02, 0))
 def certo(p): p.stroke([(-.56, .02), (-.16, -.4), (.6, .46)], .2)
 def pontos(p): p.disc(-.5, 0, .14); p.disc(0, 0, .14); p.disc(.5, 0, .14)
 
+# ---------------------------------------------------------------- lutadores: um símbolo cada, com a ponta para cima (o HudArte monta os golpes com eles)
+def folha(p): p.poly(*[(math.sin(t * math.pi) * .44 * (1 - t * .35), -.62 + 1.5 * t) for t in np.linspace(0, 1, 24)], *[(-math.sin(t * math.pi) * .44 * (1 - t * .35), -.62 + 1.5 * t) for t in np.linspace(1, 0, 24)]); p.stroke([(0, -.9), (0, .6)], .07, .03); p.stroke([(0, -.5), (0, .62)], .05, .02); [p.poly((0, y), (s * .26, y + .2), (s * .24, y + .14), (0, y - .07), fill=0) for y in (-.3, 0, .3) for s in (-1, 1)]
+def bobina(p): [p.stroke([(-.5, y - .1), (.5, y + .1)], .19, .15) for y in (-.5, -.2, .1, .4)]; p.stroke([(0, -.92), (0, -.6)], .1); p.stroke([(0, .5), (0, .74)], .1); p.disc(0, .8, .15)
+def pena(p):
+    p.poly(*[(.36 * math.sin(t * math.pi) ** .6, -.5 + 1.42 * t) for t in np.linspace(0, 1, 20)], *[(-.3 * math.sin(t * math.pi) ** .6, -.5 + 1.42 * t) for t in np.linspace(1, 0, 20)]); p.stroke([(0, -.94), (0, .5)], .08, .02)
+    [p.poly((s * .02, y), (s * .5, y + .3), (s * .5, y + .22), (s * .02, y - .06), fill=0) for y, s in ((-.3, 1), (.1, 1), (-.1, -1), (.34, -1))]
+def espada(p): p.poly((0, .94), (.13, .7), (.11, -.34), (-.11, -.34), (-.13, .7)); p.poly((0, .94), (.13, .7), (.11, -.34), (0, -.34), fill=150); p.stroke([(-.34, -.38), (.34, -.38)], .13); p.stroke([(0, -.4), (0, -.82)], .13); p.disc(0, -.86, .1)
+def lanternaPapel(p):
+    p.disc(0, 0, .56); p.poly((-.3, .5), (.3, .5), (.3, .64), (-.3, .64)); p.poly((-.3, -.5), (.3, -.5), (.3, -.64), (-.3, -.64)); p.stroke([(0, .6), (0, .92)], .07); p.stroke([(0, -.6), (0, -.94)], .1, .04)
+    [p.poly((-.6, y - .025), (.6, y - .025), (.6, y + .025), (-.6, y + .025), fill=0) for y in (-.3, -.1, .1, .3)]; q = Pen(); q.flame(0, -.26, .56, .15); p.im.paste(0, mask=q.im.filter(ImageFilter.MaxFilter(9))); p.im.paste(255, mask=q.im)
+def estrela5(p): star(p, 0, -.04, 5, .92, .42); star(p, 0, -.04, 5, .5, .23, 90, 120); star(p, 0, -.04, 5, .3, .14)
+def carpa(p):
+    p.poly(*[(.34 * math.sin(t * math.pi) ** .8, .9 - 1.3 * t) for t in np.linspace(0, 1, 20)], *[(-.34 * math.sin(t * math.pi) ** .8, .9 - 1.3 * t) for t in np.linspace(1, 0, 20)]); p.poly((0, -.24), (.42, -.92), (.06, -.7), (-.06, -.7), (-.42, -.92))
+    [p.poly((s * .26, .4), (s * .66, .14), (s * .3, .14)) for s in (-1, 1)]; [p.disc(s * .13, .62, .055, 0) for s in (-1, 1)]; [p.poly((-.2, y), (0, y - .1), (.2, y), (.2, y + .05), (0, y - .05), (-.2, y + .05), fill=0) for y in (.3, .08, -.12)]
+LUTAS = "folha bobina pena espada lanternaPapel estrela5 carpa".split()
+
 NAMES = """bala cometa pilar sol asas lancas trilha floco picos escudo cadeia passo chuva tridente contra garra fera rugido esfera mascara choque punhos estrelas luaCorte orbita prisma dominio santuario
 flecha meteoro guerreiro raio feixe chama geada aura repulsao atracao vazio cortes""".split()
 ARTES = ["Muralha", "Mare", "Queda", "Espelho", "Sombras", "Olhar", "Dreno", "CorteColossal", "ImpactoTerrestre", "CorteHorizontal", "CorteVertical", "Investida", "GolpeSupremo"]
@@ -183,7 +199,7 @@ def aro(side=128, k=4):
 
 def small(im): return np.asarray(im.resize((N, N), Image.LANCZOS), float)
 def main():
-    old = {n: f for n, f, _ in I.ICONS}; todo = [(n, globals()[n]) for n in NAMES] + [(n, old[n]) for n in ARTES] + [(n, globals()[n]) for n in MENUS]; tiles = []
+    old = {n: f for n, f, _ in I.ICONS}; todo = [(n, globals()[n]) for n in NAMES] + [(n, old[n]) for n in ARTES] + [(n, globals()[n]) for n in MENUS + LUTAS]; tiles = []
     for n, f in todo:
         p = Pen(); f(p); a = small(p.im) / 255; g = small(p.im.filter(ImageFilter.GaussianBlur(4.5 * K))) / 255; tiles.append(((a.clip(0, 1) * 15).round().astype(np.uint8) << 4) | (np.clip(g * 1.35, 0, 1) * 15).round().astype(np.uint8))
     out = ROOT / "src/ReplicatedStorage/Modules/HudArt"; out.mkdir(exist_ok=True); per = 26
