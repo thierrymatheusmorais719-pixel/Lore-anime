@@ -119,7 +119,8 @@ RunService.Stepped:Connect(function(now: number, dt: number)
 		s.speed *= 0.3
 	end
 	push *= math.max(0, 1 - dt * 1.6)
-	local go = heading.LookVector * s.speed + push
+	local current = player:GetAttribute("Current") -- redemoinho do Kraken: puxa enquanto dura, sem tirar o leme
+	local go = heading.LookVector * s.speed + push + (if typeof(current) == "Vector3" then current else Vector3.zero)
 	local p = s.chassis.Position
 	local height, rise = wave * 0.35 * cfg.Rock, 0
 	if SeaWaves.On then -- acompanha a onda que está debaixo do casco

@@ -96,11 +96,21 @@ SeaLifeConfig.Kraken = {
 	RiseTime = 3.6, -- subindo ele não leva dano
 	Depth = 200, -- dorme enterrado abaixo da areia
 	Arms = 8, ArmStart = 24, ArmHeight = 3, Segments = 15, SegmentLength = 14.5, Shrink = 0.89,
-	Slam = { Interval = 5.5, Warning = 1.7, Radius = 24, MinReach = 48, MaxReach = 112, Damage = 30, Push = 85 },
-	Ink = { Interval = 9, Warning = 1.9, Radius = 17, Range = 330, Balls = 3, Damage = 18, Push = 45 },
-	Roar = { Interval = 15, Warning = 1.9, Trigger = 95, Radius = 135, Damage = 14, Push = 120 },
-	Rage = 0.6, -- com metade da vida os intervalos encurtam para esta fração
+	-- GOLPES. Um por vez, na ordem de Order; quem não alcança ninguém é pulado. Warning = tempo do aviso até o dano
+	Order = { "Slam", "Ink", "Sweep", "Slam", "Gulp", "Ink" },
+	Rest = 1.5, -- respiro entre um golpe e outro
+	Slam = { Warning = 1.7, Radius = 24, MinReach = 48, MaxReach = 112, Damage = 30, Push = 85 }, -- um tentáculo cai no círculo
+	Storm = { Every = 0.32, Near = 62, Far = 100 }, -- na fúria, um golpe sim e outro não: os oito tentáculos caem em sequência
+	Sweep = { Warning = 1.6, Time = 0.95, Half = math.rad(56), Thick = math.rad(9), Inner = 38, Outer = 122, Over = 34, Damage = 24, Push = 95 }, -- arrasta na água; dá para pular
+	Ink = { Every = 9, Warning = 1.9, Gap = 0.34, Flight = 1.25, Radius = 17, Range = 330, Balls = 3, Damage = 18, Push = 45, Stain = 5, Burn = 5, Tick = 0.8 }, -- cospe uma bola por vez; a mancha queima
+	Gulp = { Warning = 4, Start = 1.1, Reach = 165, Pull = 34, Swim = 12, Radius = 60, Damage = 40, Push = 110 }, -- redemoinho que puxa e, no fim, a mordida
+	Roar = { Every = 15, Warning = 1.9, Trigger = 95, Radius = 135, Damage = 14, Push = 120 },
+	Rage = 0.6, -- com metade da vida o respiro encurta para esta fração
 }
-export type Hit = { Warning: number, Radius: number, Damage: number, Push: number }
+-- varredura: onde o tentáculo está (-1 = começo do arco, 1 = fim) `t` segundos depois do aviso. Servidor e tela usam a mesma conta
+function SeaLifeConfig.sweep(t: number): number
+	local k = math.clamp(t / SeaLifeConfig.Kraken.Sweep.Time, 0, 1)
+	return k * k * (3 - 2 * k) * 2 - 1
+end
 
 return SeaLifeConfig

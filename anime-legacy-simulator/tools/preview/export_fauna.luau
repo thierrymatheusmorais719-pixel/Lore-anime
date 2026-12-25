@@ -47,6 +47,12 @@ local p = SIM.addPlayer("Jogador", 1)
 SIM.localPlayer = p
 p.Character = SIM.makeCharacter(p)
 SIM.setupClient(p, 1600, 900)
+do -- no jogo quem liga os efeitos é o ClientController
+	local fx = Instance.new("Folder")
+	fx.Name = "LocalFx"
+	fx.Parent = workspace
+	require(Modules.Vfx).start(fx)
+end
 local ship = require(game:GetService("ServerScriptService").World.Boats.BoatFactory).build(BoatConfig.get("Navio"),
 	CFrame.lookAt(K.Lair + V(92, 0, 62), K.Lair + V(140, 0, 190)), BoatConfig.Colors[1])
 ship.Parent = boats
@@ -129,11 +135,11 @@ local function film(name, count, options, each, real)
 			end
 		end
 		local moving = {}
-		for _, root in ipairs({ workspace.SeaLife, workspace.KrakenFx, workspace:FindFirstChild("Mounts") or Instance.new("Folder"), workspace:FindFirstChild("Reef") }) do
+		for _, root in ipairs({ workspace.SeaLife, workspace.KrakenFx, workspace:FindFirstChild("LocalFx") or Instance.new("Folder"), workspace:FindFirstChild("Mounts") or Instance.new("Folder"), workspace:FindFirstChild("Reef") }) do
 			for _, d in ipairs(root:GetDescendants()) do
 				if d:IsA("BasePart") and (d.Transparency or 0) < 1 and (d.LocalTransparencyModifier or 0) < 0.6 and (d.Position - target).Magnitude < 400 then
 					if not ids[d] then
-						local shape = if meshOf[d] then meshOf[d][2] else d.Shape and d.Shape.Name or "Block"
+						local shape = if meshOf[d] then meshOf[d][2] elseif string.match(d.Name, "^Energia%u") then "Sea:Energia/" .. string.sub(d.Name, 8) elseif string.match(d.Name, "^Lutas%u") then "Sea:Lutas/" .. string.sub(d.Name, 6) else d.Shape and d.Shape.Name or "Block"
 						table.insert(movers, string.format('{"s":"%s","c":%s,"m":"%s","t":%.2f}', shape, c3(d.Color), d.Material.Name, d.Transparency or 0))
 						ids[d] = #movers - 1
 					end
@@ -512,7 +518,53 @@ if PART ~= "bichos" then
 		local rel = eye0 - K.Lair
 		return K.Lair + V(rel.X * math.cos(a) - rel.Z * math.sin(a), rel.Y, rel.X * math.sin(a) + rel.Z * math.cos(a)), aim
 	end
-	if PART == "video" then
+	if PART == "kraken" then -- o rosto e um instante de cada golpe
+		local L = K.Lair
+		local function still(name, eye, target)
+			film(name, 1, "", function()
+				return eye, target
+			end, true)
+		end
+		ship:PivotTo(CFrame.lookAt(L + V(-74, 0, 104), L + V(-190, 0, 20)))
+		local spot = L + V(6, 0, 96)
+		look(L + V(6, 30, 120), L + V(0, 44, 0))
+		SIM.frames(620)
+		still("kr_pisca", L + V(4, 34, 104), L + V(0, 42, 0))
+		SIM.frames(45)
+		still("kr_rosto", L + V(4, 34, 104), L + V(0, 42, 0))
+		still("kr_longe", L + V(70, 34, 200), L + V(0, 42, 0))
+		fire("KrakenSlam", L + V(56, 0, 74), V(1, K.Slam.Radius, K.Slam.Warning))
+		SIM.frames(math.floor(K.Slam.Warning * 0.8 * 60))
+		print("LINHA malhas " .. tostring(require(Modules.VfxMalha).ready()))
+		still("kr_golpe1", L + V(10, 40, 190), L + V(20, 40, 0))
+		SIM.frames(math.floor(K.Slam.Warning * 0.2 * 60) + 16)
+		still("kr_golpe2", L + V(10, 40, 190), L + V(20, 34, 0))
+		SIM.frames(150)
+		fire("KrakenSweep", L, V(math.pi, 1, K.Sweep.Warning))
+		SIM.frames(math.floor(K.Sweep.Warning * 0.8 * 60))
+		still("kr_varre1", L + V(30, 70, 200), L + V(0, 26, 20))
+		SIM.frames(math.floor((K.Sweep.Warning * 0.2 + K.Sweep.Time * 0.5) * 60))
+		still("kr_varre2", L + V(30, 70, 200), L + V(0, 26, 20))
+		SIM.frames(170)
+		for i = 1, 3 do
+			fire("KrakenInk", L + V(-40 + i * 24, 0, 100 + i * 8), V(i, K.Ink.Radius, K.Ink.Warning + (i - 1) * K.Ink.Gap))
+		end
+		SIM.frames(math.floor((K.Ink.Warning - K.Ink.Flight + 0.16) * 60))
+		still("kr_tinta1", L + V(60, 34, 150), L + V(0, 36, 20))
+		SIM.frames(64)
+		still("kr_tinta2", L + V(60, 44, 190), L + V(0, 26, 40))
+		SIM.frames(400)
+		fire("KrakenGulp", L, V(K.Gulp.Reach, K.Gulp.Radius, K.Gulp.Warning))
+		SIM.frames(math.floor(K.Gulp.Warning * 0.7 * 60))
+		still("kr_puxa1", L + V(40, 66, 190), L + V(0, 26, 0))
+		still("kr_puxa2", L + V(20, 24, 100), L + V(0, 36, 0))
+		SIM.frames(math.floor(K.Gulp.Warning * 0.3 * 60) + 16)
+		still("kr_morde", L + V(40, 46, 190), L + V(0, 30, 0))
+		SIM.frames(200)
+		fire("KrakenRoar", L, V(K.Roar.Radius, K.Roar.Push, K.Roar.Warning))
+		SIM.frames(math.floor(K.Roar.Warning * 60) + 14)
+		still("kr_ruge", L + V(34, 30, 130), L + V(0, 40, 0))
+	elseif PART == "video" then
 		film("kraken", 270, "", shot)
 	else
 		SIM.frames(90, 0.05)

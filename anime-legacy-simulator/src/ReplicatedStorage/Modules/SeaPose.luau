@@ -35,6 +35,7 @@ export type Rig = {
 	Stream: number, -- 0 = andando, 1 = nadando a jato, com os braços para trás
 	Seed: number,
 	Arms: { { cf: CFrame, first: number } }?, -- primeira peça de cada braço
+	Beard: { { root: CFrame, first: number, steps: { CFrame } } }?, -- barba do Kraken, presa na mandíbula
 	Steps: { CFrame }?, -- distância até a próxima junta
 	Hold: number?, -- peça que fica firme (a da sela); o resto do corpo ondula em volta dela
 	HoldRest: CFrame?, -- onde ela fica com o bicho parado
@@ -88,6 +89,33 @@ local function chain(rig: Rig, pieces: SeaMesh.Pieces, arms: number, segments: n
 	end
 end
 
+-- barba: onde cada fio nasce (a mesma lista de tools/fauna/kraken.py), grossura e quantos gomos
+local BEARD = { { 3.6, 17.6, -22.4, 2.1, 8 }, { 9, 18.4, -19.4, 2.5, 9 }, { 14.4, 20.4, -13.4, 2.3, 8 }, { 17.8, 23, -5, 2, 7 } }
+local BEARD_SHRINK = 0.87
+local function beard(rig: Rig, pieces: SeaMesh.Pieces)
+	local piece, jaw = pieces.Barb, pieces.Jaw
+	if not piece or not jaw then
+		return
+	end
+	local list = {}
+	for _, b in ipairs(BEARD) do
+		for _, side in ipairs({ -1, 1 }) do
+			local at = Vector3.new(b[1] * side, b[2], b[3])
+			local one = { root = CFrame.new((at - jaw.joint) * rig.Size) * A(0, math.atan2(-at.X, -at.Z), 0) * A(rad(14), 0, 0), first = #rig.Parts + 1, steps = {} :: { CFrame } }
+			for i = 1, b[5] do
+				local thick = b[4] * BEARD_SHRINK ^ (i - 1) * rig.Size
+				local part, offset = SeaMesh.clone(piece, thick, rig.Folder)
+				table.insert(rig.Parts, part)
+				table.insert(rig.Offsets, offset)
+				table.insert(rig.Names, "Barb")
+				one.steps[i] = CFrame.new(0, 0, -2 * thick)
+			end
+			table.insert(list, one)
+		end
+	end
+	rig.Beard = list
+end
+
 -- "S7" = vértebra 7; "FinL2" = segundo gomo da nadadeira esquerda; o resto é uma peça só
 local function read(name: string): (string, number, number)
 	local spine = string.match(name, "^S(%d+)$")
@@ -110,17 +138,17 @@ local function read(name: string): (string, number, number)
 end
 
 -- quanto a piscada demora: bicho grande é mais lento
-local SLOW: { [string]: number } = { Baleia = 3, Orca = 1.7, Tubarao = 1.6, TubaraoBranco = 1.7, TubaraoMartelo = 1.5, ArraiaManta = 1.7, Polvo = 1.8, Tartaruga = 2, Dragao = 1.4, Urso = 1.3, Coruja = 1.2, Esquilo = 0.8 }
+local SLOW: { [string]: number } = { Kraken = 2.2, Baleia = 3, Orca = 1.7, Tubarao = 1.6, TubaraoBranco = 1.7, TubaraoMartelo = 1.5, ArraiaManta = 1.7, Polvo = 1.8, Tartaruga = 2, Dragao = 1.4, Urso = 1.3, Coruja = 1.2, Esquilo = 0.8 }
 
 function SeaPose.new(species: string, size: number, parent: Instance): Rig
 	local pieces = SeaMesh.pieces(species)
 	local folder = Instance.new("Folder")
 	folder.Name = species
 	local rig: Rig = { Species = species, Folder = folder, Size = size, Parts = {}, Offsets = {}, Names = {}, Links = {}, Frames = {}, Phase = math.random() * 6.28, Clock = 0, Last = nil,
-		Turn = 0, Lift = 0, Effort = 0.4, Floor = nil, Stream = 0, Seed = math.random() * 100, Arms = nil, Steps = nil, Eyes = nil, Bell = nil, Fear = 0, Bite = 0 }
+		Turn = 0, Lift = 0, Effort = 0.4, Floor = nil, Stream = 0, Seed = math.random() * 100, Arms = nil, Beard = nil, Steps = nil, Eyes = nil, Bell = nil, Fear = 0, Bite = 0 }
 	local names = {}
 	for name in pairs(pieces) do
-		if name ~= "Arm" and name ~= "Tip" then
+		if name ~= "Arm" and name ~= "Tip" and name ~= "Barb" then
 			table.insert(names, name)
 		end
 	end
@@ -152,6 +180,7 @@ function SeaPose.new(species: string, size: number, parent: Instance): Rig
 		chain(rig, pieces, OCTOPUS.Arms, OCTOPUS.Segments, OCTOPUS.Length, OCTOPUS.Shrink, OCTOPUS.Start, OCTOPUS.Height, OCTOPUS.Segments - 1)
 	elseif species == "Kraken" then
 		chain(rig, pieces, Kraken.Arms, Kraken.Segments, Kraken.SegmentLength, Kraken.Shrink, Kraken.ArmStart, Kraken.ArmHeight, 9)
+		beard(rig, pieces)
 	end
 	folder.Parent = parent
 	return rig
@@ -398,7 +427,8 @@ end
 --------------------------------------------------------------------------------
 -- KRAKEN: cada tentáculo mistura três posturas — solto, erguido e batendo na água
 --------------------------------------------------------------------------------
-export type ArmState = { raise: number, slam: number, yaw: number } -- 0 a 1, 0 a 1, radianos
+export type ArmState = { raise: number, slam: number, yaw: number, drag: number } -- 0 a 1, 0 a 1, radianos, -1 a 1 (ponta atrasada quando arrasta)
+export type Face = { open: number, pitch: number, anger: number, look: Vector3? } -- boca 0 a 1; cabeça para cima (+) ou para a frente (-); fúria 0 a 1
 local IDLE = {
 	{ -6, -2, 4, 11, 18, 20, 18, 14, 10, 6, 14, 24, 30, 32, 32 },
 	{ -4, 2, 9, 13, 15, 14, 10, 4, 0, -12, -26, -30, -32, -34, -34 },
@@ -406,44 +436,70 @@ local IDLE = {
 local RAISE = { 22, 22, 18, 13, 8, 4, 2, 0, -4, -8, -12, -14, -14, -12, -10 }
 local SLAM = { 14, 4, -6, -8, -5, -2, 0, 0, 0, 0, 1, 1, 2, 2, 2 }
 
--- base = centro na linha d'água, olhando para a frente; anger de 0 a 1; look = para onde os olhos miram
-function SeaPose.kraken(rig: Rig, base: CFrame, t: number, arms: { ArmState }, anger: number, look: Vector3?)
-	local size = rig.Size
+local JAW_REST, JAW_WIDE = rad(3), rad(33)
+local EYE_OUT = 0.369 -- os olhos nascem virados um pouco para os lados
+-- base = centro na linha d'água, olhando para a frente. Quem chama faz o olho piscar (Blink.step em rig.Eyes)
+function SeaPose.kraken(rig: Rig, base: CFrame, t: number, arms: { ArmState }, face: Face)
+	local anger = face.anger
 	local sway = base * CFrame.new(0, sin(t * 0.8) * 1.6, 0) * A(sin(t * 0.63) * 0.025 + anger * 0.03 * sin(t * 9), 0, sin(t * 0.5) * 0.03)
-	for i, part in ipairs(rig.Parts) do
-		local name = rig.Names[i]
-		if name == "Arm" then
-			break
-		elseif name == "EyeL" or name == "EyeR" then
-			local side = if name == "EyeL" then -1 else 1
-			local at = sway * CFrame.new(Vector3.new(side * 11.8, 48.8, -14.4) * size)
-			local yaw, pitch = -side * 0.24, 0
-			if look then
-				local rel = at:PointToObjectSpace(look)
-				yaw = math.clamp(math.atan2(-rel.X, -rel.Z), -0.42, 0.42)
-				pitch = math.clamp(math.atan2(rel.Y, math.sqrt(rel.X * rel.X + rel.Z * rel.Z)), -0.35, 0.25)
-			end
-			place(part, at * A(0, yaw, 0) * A(pitch, 0, 0) * rig.Offsets[i])
-		else
-			place(part, sway * rig.Offsets[i])
+	local head = sway * A(face.pitch, 0, 0)
+	for i, link in ipairs(rig.Links) do
+		local frame = (if link.parent > 0 then rig.Frames[link.parent] else head) * link.step
+		if link.turn and rig.Eyes then
+			frame *= Blink.lid(rig.Eyes, link.turn)
+		elseif link.kind == "Jaw" then
+			frame *= A(-(JAW_REST + (JAW_WIDE - JAW_REST) * face.open), 0, 0)
+		elseif face.look and (link.kind == "EyeL" or link.kind == "EyeR") then
+			local rel = frame:PointToObjectSpace(face.look)
+			local rest = if link.kind == "EyeL" then EYE_OUT else -EYE_OUT
+			local yaw = clamp(math.atan2(-rel.X, -rel.Z) - rest, -0.5, 0.5)
+			local pitch = clamp(math.atan2(rel.Y, math.sqrt(rel.X * rel.X + rel.Z * rel.Z)), -0.35, 0.25)
+			frame *= A(0, yaw, 0) * A(pitch, 0, 0)
 		end
+		rig.Frames[i] = frame
+		place(rig.Parts[i], frame * rig.Offsets[i])
 	end
 	for k, arm in ipairs(rig.Arms or {}) do
 		local state = arms[k]
 		local idle, slam, raise = IDLE[k % 2 + 1], state.slam, state.raise
-		local loose = 1 - math.max(slam, raise)
-		local at = sway * arm.cf * A(0, state.yaw * math.max(slam, raise), 0)
+		local held = math.max(slam, raise)
+		local low = if k == 1 or k == 8 then 0.5 else 1 -- os dois da frente ficam baixos: não tapam o rosto
+		local loose = 1 - held
+		local at = sway * arm.cf * A(0, state.yaw * held, 0)
 		local phase = t * (1 + anger * 0.8) + k * 1.7
 		for i = 1, #(rig.Steps :: { CFrame }) do
-			local free = idle[i] + sin(phase - i * 0.42) * (3 + i * 0.55)
+			local free = idle[i] * low + sin(phase - i * 0.42) * (3 + i * 0.55)
 			local pitch = free * loose + RAISE[i] * raise * (1 - slam) + SLAM[i] * slam
-			local yaw = sin(phase * 0.6 + i * 0.4) * 5 * (loose + 0.15)
+			local yaw = sin(phase * 0.6 + i * 0.4) * 5 * (loose + 0.15) - state.drag * (1 + i * 0.35)
 			at *= A(rad(pitch), rad(yaw), 0)
 			local n = arm.first + i - 1
 			place(rig.Parts[n], at * rig.Offsets[n])
 			at *= (rig.Steps :: { CFrame })[i]
 		end
 	end
+end
+
+-- fios da barba: caem para fora, balançam cada um no seu tempo e voam para a frente quando ele abre a boca com força
+function SeaPose.beard(rig: Rig, t: number, blow: number)
+	local jaw = table.find(rig.Names, "Jaw")
+	if not rig.Beard or not jaw then
+		return
+	end
+	for k, one in ipairs(rig.Beard) do
+		local at = rig.Frames[jaw] * one.root * A(rad(24) * blow, 0, 0)
+		for i, step in ipairs(one.steps) do
+			local fall = (if i <= 5 then -11 else 16) * (1 - blow * 0.8)
+			at *= A(rad(fall + sin(t * 1.5 + k * 1.3 - i * 0.6) * (4 + i * 0.6)), rad(sin(t * 1.1 + k * 2.1 - i * 0.5) * (5 + 9 * blow)), 0)
+			local n = one.first + i - 1
+			place(rig.Parts[n], at * rig.Offsets[n])
+			at *= step
+		end
+	end
+end
+
+-- a boca do Kraken agora: a posição entre os dentes e para onde ela aponta
+function SeaPose.mouth(rig: Rig): CFrame
+	return (rig.Frames[1] or CFrame.identity) * CFrame.new(Vector3.new(0, 21, -21) * rig.Size)
 end
 
 return SeaPose

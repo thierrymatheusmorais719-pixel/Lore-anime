@@ -36,6 +36,11 @@ end
 --------------------------------------------------------------------------------
 -- cada peixe decide sozinho: at/yaw/pitch/speed são dele; side é o lugar que ele prefere no cardume
 type Member = { rig: SeaPose.Rig, side: Vector3, phase: number, at: Vector3, yaw: number, pitch: number, speed: number, burst: number, rest: number, fear: number }
+-- distância até a costa; a toca do Kraken, com o anel de pedras, também conta: nenhum bicho nada por dentro dele
+local LAIR, LAIR_RADIUS = SeaLifeConfig.Kraken.Lair, 255
+local function coastOf(x: number, z: number, shores: { any }): number
+	return math.min(SeaTerrain.coastDistance(x, z, shores), math.sqrt((x - LAIR.X) ^ 2 + (z - LAIR.Z) ^ 2) - LAIR_RADIUS)
+end
 type Herd = { kind: string, animal: SeaLifeConfig.Animal, members: { Member }, at: Vector3, yaw: number, turn: number, lean: number, nextTurn: number, clock: number, level: number, shores: { any }, gone: boolean }
 local herds: { Herd } = {}
 local pending: { [string]: number } = {}
@@ -52,7 +57,7 @@ local function spawnHerd(kind: string, eye: Vector3)
 		local at = Vector3.new(eye.X + math.cos(a) * d, WATER, eye.Z + math.sin(a) * d)
 		local reach = animal.Coast + 260
 		local shores = SeaTerrain.shoresNear(at.X, at.Z, reach)
-		if SeaTerrain.coastDistance(at.X, at.Z, shores) > animal.Coast + 12 and math.abs(at.X) < SeaConfig.Half and math.abs(at.Z) < SeaConfig.Half then
+		if coastOf(at.X, at.Z, shores) > animal.Coast + 12 and math.abs(at.X) < SeaConfig.Half and math.abs(at.Z) < SeaConfig.Half then
 			local level = if rng:NextNumber() < 0.55 then 13 else rng:NextNumber(20, SeaConfig.Depth - 22) -- uns cardumes ficam nos corais, outros no meio da água
 			local members: { Member } = {}
 			for i = 1, animal.Group do -- a primeira vez espera a malha ficar pronta
@@ -106,7 +111,7 @@ local function steer(herd: Herd, dt: number, now: number, speed: number)
 	herd.yaw += herd.lean * dt
 	local look = CFrame.Angles(0, herd.yaw, 0).LookVector
 	local probe = herd.at + look * (18 + speed)
-	if SeaTerrain.coastDistance(probe.X, probe.Z, herd.shores) < herd.animal.Coast then
+	if coastOf(probe.X, probe.Z, herd.shores) < herd.animal.Coast then
 		herd.turn = if herd.turn < 0 then -0.9 else 0.9 -- costa à frente: vira para o lado que já ia
 		herd.nextTurn = now + 1
 	end

@@ -181,7 +181,7 @@ do
 	-- golpes: guarda cada aviso e confere quem apanhou
 	SIM.clearMessages(p)
 	hum.Health = 1e6
-	stay(p, K.Lair + V(0, 6, 100), 14)
+	stay(p, K.Lair + V(0, 6, 100), 24)
 	local kinds, near = {}, true
 	for _, m in ipairs(SIM.messages(p, "PowerEffect")) do
 		local kind, at = m[3], m[4]
@@ -193,8 +193,45 @@ do
 			end
 		end
 	end
-	check((kinds.KrakenSlam or 0) >= 2 and (kinds.KrakenInk or 0) >= 3 and near, "bate com o tentáculo e cospe tinta em quem está perto", string.format("%d tentáculos, %d tintas", kinds.KrakenSlam or 0, kinds.KrakenInk or 0))
+	check((kinds.KrakenSlam or 0) >= 1 and (kinds.KrakenInk or 0) >= 3 and near, "bate com o tentáculo e cospe tinta em quem está perto", string.format("%d tentáculos, %d tintas", kinds.KrakenSlam or 0, kinds.KrakenInk or 0))
 	check(hum.Health < 1e6, "quem fica parado no aviso apanha", 1e6 - hum.Health)
+	check((kinds.KrakenSweep or 0) >= 1 and (kinds.KrakenGulp or 0) >= 1, "varre a água com o braço e puxa com o redemoinho", string.format("%d varreduras, %d redemoinhos", kinds.KrakenSweep or 0, kinds.KrakenGulp or 0))
+	-- varredura: acerta quem está na água e passa por baixo de quem está no alto; atrás dele ninguém apanha
+	local function sweepAt(height, behind)
+		for _ = 1, 40 do
+			SIM.clearMessages(p)
+			hum.Health = 1e6
+			stay(p, K.Lair + V(0, 6, 100), 1)
+			for _, m in ipairs(SIM.messages(p, "PowerEffect")) do
+				if m[3] == "KrakenSweep" then
+					stay(p, K.Lair + V(0, height, if behind then -100 else 100), 0.7) -- o golpe só cai depois do aviso
+					hum.Health = 1e6
+					stay(p, K.Lair + V(0, height, if behind then -100 else 100), 1.2)
+					return 1e6 - hum.Health
+				end
+			end
+		end
+		return -1
+	end
+	local low, high, back = sweepAt(6), sweepAt(50), sweepAt(6, true)
+	check(low == K.Sweep.Damage and high == 0 and back == 0, "a varredura acerta uma vez, e dá para pular ou dar a volta", string.format("na água %d, no alto %d, atrás %d", low, high, back))
+	-- redemoinho: a mordida só pega quem ficou perto da boca
+	local function gulpAt(far)
+		for _ = 1, 60 do
+			SIM.clearMessages(p)
+			stay(p, K.Lair + V(0, 6, 100), 1)
+			for _, m in ipairs(SIM.messages(p, "PowerEffect")) do
+				if m[3] == "KrakenGulp" then
+					hum.Health = 1e6
+					stay(p, K.Lair + V(0, 6, far), K.Gulp.Warning + 0.2)
+					return 1e6 - hum.Health
+				end
+			end
+		end
+		return -1
+	end
+	local close, away = gulpAt(45), gulpAt(100)
+	check(close == K.Gulp.Damage and away == 0, "a mordida só pega quem foi puxado até a boca", string.format("perto %d, longe %d", close, away))
 	-- desviar: anda para fora do círculo assim que o aviso aparece
 	hum2.Health = 100
 	root(p).CFrame = CFrame.new(FAR)
@@ -212,7 +249,7 @@ do
 	end
 	check(dodged >= 3 and hum2.Health >= 70, "saindo do aviso dá para escapar", "vida " .. hum2.Health)
 	SIM.clearMessages(p)
-	stay(p, K.Lair + V(0, 6, 70), K.Roar.Interval + 4)
+	stay(p, K.Lair + V(0, 6, 70), K.Roar.Every + 4)
 	local roar = 0
 	for _, m in ipairs(SIM.messages(p, "PowerEffect")) do
 		roar += m[3] == "KrakenRoar" and 1 or 0

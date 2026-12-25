@@ -1452,7 +1452,7 @@ Net.PowerEffect.OnClientEvent:Connect(function(who: any, powerId: any, kind: any
 		Vfx.bossRage(pos)
 		soundAt("Roar", pos, 0.9)
 		shake(1, 0.5)
-	elseif kind == "KrakenSlam" or kind == "KrakenRoar" then -- o KrakenClient desenha; aqui só o tremor da tela
+	elseif kind == "KrakenSlam" or kind == "KrakenRoar" or kind == "KrakenSweep" or kind == "KrakenGulp" then -- o KrakenClient desenha; aqui só o tremor da tela
 		local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
 		if root and typeof(pos) == "Vector3" and typeof(extra) == "Vector3" and (root.Position - pos).Magnitude < 260 then
 			task.delay(extra.Z, shake, 1.6, 0.5)

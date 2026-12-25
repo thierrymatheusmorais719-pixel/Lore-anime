@@ -733,7 +733,7 @@ GameConfig.Enemies = {
 		WalkSpeed = 0,
 		Scale = 14,
 		Reach = 66,
-		BodyColor = Color3.fromRGB(46, 118, 120),
+		BodyColor = Color3.fromRGB(112, 24, 28),
 	},
 } :: { Enemy }
 

@@ -27,7 +27,7 @@ export type Creature = { model: Model, root: BasePart, config: GameConfig.Enemy,
 type Strike = { from: Vector3, goal: Vector3, at: number, hit: boolean, boat: boolean } -- bote em andamento
 type Brain = {
 	yaw: number, orbit: number, nextBite: number, last: number, shores: { any }, since: number, away: boolean, strike: Strike?, -- tubarão
-	awake: boolean, risen: number, lastSeen: number, nextSlam: number, nextInk: number, nextRoar: number, -- kraken
+	awake: boolean, risen: number, lastSeen: number, nextAct: number, step: number, slams: number, ready: { [string]: number }, -- kraken
 }
 local brains: { [Model]: Brain } = setmetatable({}, { __mode = "k" }) :: any -- o combate guarda o modelo; sumiu lá, some aqui
 
@@ -101,7 +101,7 @@ function SeaCreatures.create(config: GameConfig.Enemy, at: Vector3): Model
 	end
 	local now = os.clock()
 	brains[model] = { yaw = math.random() * 6.28, orbit = math.random() * 6.28, nextBite = 0, last = now, since = now, away = false, strike = nil, shores = SeaTerrain.shoresNear(at.X, at.Z, Shark.Leash + 100),
-		awake = false, risen = 0, lastSeen = now, nextSlam = 0, nextInk = 0, nextRoar = 0 }
+		awake = false, risen = 0, lastSeen = now, nextAct = 0, step = 0, slams = 0, ready = {} }
 	return model
 end
 
@@ -115,8 +115,8 @@ local function flatDistance(a: Vector3, b: Vector3): number
 	return ((a - b) * FLAT).Magnitude
 end
 
-local function hurt(root: BasePart, amount: number)
-	Guarda.hurt(root, amount, { heavy = true })
+local function hurt(root: BasePart, amount: number, light: boolean?)
+	Guarda.hurt(root, amount, { heavy = not light })
 end
 
 --------------------------------------------------------------------------------
@@ -251,17 +251,35 @@ end
 --------------------------------------------------------------------------------
 -- KRAKEN
 --------------------------------------------------------------------------------
+local TAU = 2 * math.pi
+-- um domínio segura o golpe; morto ou dormindo, ele não acontece
+local function fighting(state: Creature): boolean
+	local brain = brains[state.model]
+	return state.alive and os.clock() >= state.heldUntil and brain ~= nil and brain.awake
+end
+
+local function eachRoot(fn: (root: BasePart) -> ())
+	for _, player in ipairs(Players:GetPlayers()) do
+		local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+		if root and root:IsA("BasePart") then
+			fn(root)
+		end
+	end
+end
+
 -- acerta quem está no círculo quando o golpe chega; o empurrão (barco ou pessoa) é aplicado pelo cliente de cada um
-local function land(state: Creature, spot: Vector3, hit: SeaLifeConfig.Hit)
-	task.delay(hit.Warning, function()
-		if not state.alive or os.clock() < state.heldUntil then -- um domínio segura o golpe
+local function land(state: Creature, spot: Vector3, radius: number, damage: number, warning: number, after: (() -> ())?)
+	task.delay(warning, function()
+		if not fighting(state) then
 			return
 		end
-		for _, player in ipairs(Players:GetPlayers()) do
-			local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
-			if root and root:IsA("BasePart") and flatDistance(root.Position, spot) <= hit.Radius and math.abs(root.Position.Y - WATER) < 60 then
-				hurt(root, hit.Damage)
+		eachRoot(function(root)
+			if flatDistance(root.Position, spot) <= radius and math.abs(root.Position.Y - WATER) < 60 then
+				hurt(root, damage)
 			end
+		end)
+		if after then
+			after()
 		end
 	end)
 end
@@ -273,6 +291,149 @@ local function ahead(root: BasePart, time: number): Vector3
 		v = v.Unit * 200
 	end
 	return root.Position + v * time * 0.5
+end
+
+local function announce(kind: string, at: Vector3, extra: Vector3)
+	PowerEffect:FireAllClients(nil, "", "Kraken" .. kind, at, extra)
+end
+local function yawOf(rel: Vector3): number
+	return math.atan2(-rel.X, -rel.Z)
+end
+
+-- GOLPES: cada um devolve quantos segundos ocupa, ou nil quando não alcança ninguém
+type Fight = { state: Creature, brain: Brain, home: Vector3, close: { BasePart }, nearest: number, now: number }
+local Acts: { [string]: (f: Fight) -> number? } = {}
+
+local function slamAt(f: Fight, rel: Vector3, warning: number)
+	local c = Kraken.Slam
+	local spot = f.home + rel.Unit * math.clamp(rel.Magnitude, c.MinReach, c.MaxReach)
+	local arm = math.floor((math.deg(yawOf(rel)) % 360) / 45) + 1 -- o tentáculo daquele lado
+	announce("Slam", spot, Vector3.new(arm, c.Radius, warning))
+	land(f.state, spot, c.Radius, c.Damage, warning)
+	return arm
+end
+
+function Acts.Slam(f: Fight): number?
+	local c, brain = Kraken.Slam, f.brain
+	local reach: { Vector3 } = {}
+	for _, root in ipairs(f.close) do
+		local rel = (ahead(root, c.Warning) - f.home) * FLAT
+		if rel.Magnitude > 1 and rel.Magnitude < c.MaxReach + c.Radius then
+			table.insert(reach, rel)
+		end
+	end
+	if #reach == 0 then
+		return nil
+	end
+	brain.slams += 1
+	if f.state.enraged and brain.slams % 2 == 0 then -- os oito em sequência, começando por quem está mais perto do alvo
+		local storm = Kraken.Storm
+		local first = yawOf(reach[1])
+		for i = 0, 7 do
+			local yaw = first + i * TAU / 8
+			local far = if i % 2 == 0 then storm.Far else storm.Near
+			slamAt(f, Vector3.new(-math.sin(yaw), 0, -math.cos(yaw)) * far, c.Warning + i * storm.Every)
+		end
+		return c.Warning + 7 * storm.Every + 0.8
+	end
+	local left, used = if f.state.enraged then 2 else 1, {}
+	for _, rel in ipairs(reach) do
+		local arm = math.floor((math.deg(yawOf(rel)) % 360) / 45) + 1
+		if left > 0 and not used[arm] then
+			used[arm] = true
+			left -= 1
+			slamAt(f, rel, c.Warning)
+		end
+	end
+	return c.Warning + 0.7
+end
+
+function Acts.Sweep(f: Fight): number?
+	local c, state, home = Kraken.Sweep, f.state, f.home
+	local middle: number? = nil
+	for _, root in ipairs(f.close) do
+		local rel = (root.Position - home) * FLAT
+		if rel.Magnitude < c.Outer + 10 then
+			middle = yawOf(rel)
+			break
+		end
+	end
+	if not middle then
+		return nil
+	end
+	local way = if math.random() < 0.5 then -1 else 1
+	announce("Sweep", home, Vector3.new(middle, way, c.Warning))
+	task.delay(c.Warning, function()
+		local began, hit = os.clock(), {}
+		while true do
+			local t = os.clock() - began
+			if not fighting(state) then
+				return
+			end
+			local at = (middle :: number) + SeaLifeConfig.sweep(t) * c.Half * way
+			eachRoot(function(root)
+				local rel = (root.Position - home) * FLAT
+				local off = (yawOf(rel) - at + math.pi) % TAU - math.pi
+				local d = rel.Magnitude
+				if not hit[root] and d > c.Inner and d < c.Outer and math.abs(off) < c.Thick + 4 / d and root.Position.Y < WATER + c.Over then
+					hit[root] = true
+					hurt(root, c.Damage)
+				end
+			end)
+			if t >= c.Time then
+				return
+			end
+			task.wait()
+		end
+	end)
+	return c.Warning + c.Time + 0.5
+end
+
+function Acts.Ink(f: Fight): number?
+	local c, state = Kraken.Ink, f.state
+	local balls = c.Balls + (if state.enraged then 2 else 0)
+	for i = 1, balls do
+		local root = f.close[(i - 1) % #f.close + 1]
+		local spread = if i <= #f.close then Vector3.zero else Vector3.new(math.random(-40, 40), 0, math.random(-40, 40))
+		local warning = c.Warning + (i - 1) * c.Gap
+		local spot = (ahead(root, warning) + spread) * FLAT + Vector3.new(0, WATER, 0)
+		announce("Ink", spot, Vector3.new(i, c.Radius, warning))
+		land(state, spot, c.Radius, c.Damage, warning, function() -- a mancha continua queimando quem fica nela
+			for _ = 1, math.floor(c.Stain / c.Tick) do
+				task.wait(c.Tick)
+				if not fighting(state) then
+					return
+				end
+				eachRoot(function(near)
+					if flatDistance(near.Position, spot) <= c.Radius * 0.8 and near.Position.Y < WATER + 30 then
+						hurt(near, c.Burn, true)
+					end
+				end)
+			end
+		end)
+	end
+	return c.Warning + (balls - 1) * c.Gap + 0.4
+end
+
+function Acts.Gulp(f: Fight): number?
+	local c = Kraken.Gulp
+	if f.nearest > c.Reach then
+		return nil
+	end
+	announce("Gulp", f.home, Vector3.new(c.Reach, c.Radius, c.Warning))
+	land(f.state, f.home, c.Radius, c.Damage, c.Warning)
+	return c.Warning + 1.2
+end
+
+-- rugido: empurra quem chegou perto demais; não entra na fila
+function Acts.Roar(f: Fight): number?
+	local c = Kraken.Roar
+	if f.nearest > c.Trigger then
+		return nil
+	end
+	announce("Roar", f.home, Vector3.new(c.Radius, c.Push, c.Warning))
+	land(f.state, f.home, c.Radius, c.Damage, c.Warning)
+	return c.Warning + 1.2
 end
 
 local function thinkKraken(state: Creature, brain: Brain, home: Vector3, roots: { BasePart }, now: number): boolean
@@ -306,45 +467,36 @@ local function thinkKraken(state: Creature, brain: Brain, home: Vector3, roots: 
 		return false
 	end
 	local pace = if state.enraged then Kraken.Rage else 1
-	-- rugido: empurra quem chegou perto demais
-	if now >= brain.nextRoar and nearest < Kraken.Roar.Trigger then
-		brain.nextRoar = now + Kraken.Roar.Interval * pace
-		brain.nextSlam = math.max(brain.nextSlam, now + Kraken.Roar.Warning + 1)
-		PowerEffect:FireAllClients(nil, "", "KrakenRoar", home, Vector3.new(Kraken.Roar.Radius, Kraken.Roar.Push, Kraken.Roar.Warning))
-		land(state, home, Kraken.Roar)
+	if now < brain.nextAct then
 		return false
 	end
-	if now >= brain.nextSlam then
-		local count, used = if state.enraged then 2 else 1, {}
-		for i = #close, 2, -1 do -- embaralha, para não mirar sempre na mesma pessoa
-			local j = math.random(i)
-			close[i], close[j] = close[j], close[i]
-		end
-		for _, root in ipairs(close) do
-			local rel = (ahead(root, Kraken.Slam.Warning) - home) * FLAT
-			if count > 0 and rel.Magnitude > 1 and rel.Magnitude < Kraken.Slam.MaxReach + Kraken.Slam.Radius then
-				local arm = math.floor((math.deg(math.atan2(-rel.X, -rel.Z)) % 360) / 45) + 1 -- o tentáculo daquele lado
-				if not used[arm] then
-					used[arm] = true
-					count -= 1
-					local spot = home + rel.Unit * math.clamp(rel.Magnitude, Kraken.Slam.MinReach, Kraken.Slam.MaxReach)
-					PowerEffect:FireAllClients(nil, "", "KrakenSlam", spot, Vector3.new(arm, Kraken.Slam.Radius, Kraken.Slam.Warning))
-					land(state, spot, Kraken.Slam)
-				end
-			end
-		end
-		brain.nextSlam = now + (if next(used) then Kraken.Slam.Interval * pace else 0.5)
+	for i = #close, 2, -1 do -- embaralha, para não mirar sempre na mesma pessoa
+		local j = math.random(i)
+		close[i], close[j] = close[j], close[i]
 	end
-	if now >= brain.nextInk then
-		brain.nextInk = now + Kraken.Ink.Interval * pace
-		for i = 1, Kraken.Ink.Balls + (if state.enraged then 3 else 0) do
-			local root = close[(i - 1) % #close + 1]
-			local spread = if i <= #close then Vector3.zero else Vector3.new(math.random(-40, 40), 0, math.random(-40, 40))
-			local spot = (ahead(root, Kraken.Ink.Warning) + spread) * FLAT + Vector3.new(0, WATER, 0)
-			PowerEffect:FireAllClients(nil, "", "KrakenInk", spot, Vector3.new(i, Kraken.Ink.Radius, Kraken.Ink.Warning))
-			land(state, spot, Kraken.Ink)
+	local fight: Fight = { state = state, brain = brain, home = home, close = close, nearest = nearest, now = now }
+	local function try(name: string): boolean
+		if now < (brain.ready[name] or 0) then
+			return false
+		end
+		local busy = Acts[name](fight)
+		if not busy then
+			return false
+		end
+		brain.ready[name] = now + ((Kraken :: any)[name].Every or 0) * pace
+		brain.nextAct = now + busy + Kraken.Rest * pace
+		return true
+	end
+	if try("Roar") then
+		return false
+	end
+	for _ = 1, #Kraken.Order do
+		brain.step = brain.step % #Kraken.Order + 1
+		if try(Kraken.Order[brain.step]) then
+			return false
 		end
 	end
+	brain.nextAct = now + 0.5
 	return false
 end
 
@@ -358,7 +510,7 @@ function SeaCreatures.rise(model: Model): boolean
 	brain.awake = true
 	brain.risen = now + Kraken.RiseTime
 	brain.lastSeen = now + 20
-	brain.nextSlam, brain.nextInk, brain.nextRoar = brain.risen + 1.5, brain.risen + 4, brain.risen + 6
+	brain.nextAct, brain.step, brain.slams, brain.ready = brain.risen + 1.5, 0, 0, { Roar = brain.risen + 6 }
 	model:SetAttribute("Risen", workspace:GetServerTimeNow())
 	DataManager.notifyAll("O KRAKEN emergiu ao norte da vila!", Color3.fromRGB(255, 140, 60))
 	task.delay(Kraken.RiseTime * 0.6, function()

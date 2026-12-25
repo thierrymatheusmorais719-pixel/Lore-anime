@@ -29,6 +29,7 @@ make("RemoteEvent", "CrewEffect", remotes)
 local p = SIM.addPlayer("Capitao", 11)
 p.Character = SIM.makeCharacter(p)
 SIM.setupClient(p, 1600, 900)
+require(RS.Modules.Vfx).start(make("Folder", "LocalFx", workspace)) -- no jogo quem liga os efeitos é o ClientController
 local function root(who)
 	return who.Character.HumanoidRootPart
 end
@@ -52,29 +53,51 @@ do
 	camera.CFrame = CFrame.new(K.Lair + V(60, 30, 100))
 	root(p).CFrame = CFrame.new(K.Lair + V(60, 6, 60))
 	local top, hits = -999, 0
-	for i = 1, 260 do
+	local wheel = 0
+	local jawLow, jawHigh, lidLow, lidHigh = 9, -9, 9, -9
+	for i = 1, 430 do
 		if i == 90 then
 			fire("KrakenSlam", K.Lair + V(60, 0, 60), V(1, K.Slam.Radius, K.Slam.Warning))
 		elseif i == 130 then
 			fire("KrakenInk", K.Lair + V(60, 0, 60), V(1, K.Ink.Radius, K.Ink.Warning))
 		elseif i == 180 then
 			fire("KrakenRoar", K.Lair, V(K.Roar.Radius, K.Roar.Push, K.Roar.Warning))
+		elseif i == 230 then
+			fire("KrakenSweep", K.Lair, V(math.atan2(-60, -60), 1, K.Sweep.Warning))
+		elseif i == 300 then
+			fire("KrakenGulp", K.Lair, V(K.Gulp.Reach, K.Gulp.Radius, K.Gulp.Warning))
 		end
 		root(p).CFrame = CFrame.new(K.Lair + V(60, 6, 60))
 		p.Character.Humanoid.Health = 1e6
 		SIM.frames(1, 0.05)
+		local now = 0
 		for _, d in ipairs(workspace.KrakenFx:GetDescendants()) do
-			if d.Name == "Head" then
+			if d.Name == "Foam" then
+				now += 1
+			elseif d.Name == "Head" then
 				top = math.max(top, d.Position.Y)
 			elseif d.Name == "Warning" or d.Name == "InkBall" then
 				hits += 1
+			elseif d.Name == "Jaw" then -- quanto a boca e a pálpebra giraram em relação à cabeça
+				local tilt = math.asin(math.clamp(d.Parent.Head.CFrame:VectorToObjectSpace(d.CFrame.LookVector).Y, -1, 1))
+				jawLow, jawHigh = math.min(jawLow, tilt), math.max(jawHigh, tilt)
+			elseif d.Name == "LidL" then
+				local tilt = d.Parent.Head.CFrame:VectorToObjectSpace(d.CFrame.LookVector).Y
+				lidLow, lidHigh = math.min(lidLow, tilt), math.max(lidHigh, tilt)
 			end
 		end
+		wheel = math.max(wheel, now)
 	end
 	check(top > WATER + 8, "o Kraken sobe na tela", string.format("cabeça a %.0f studs da água", top - WATER))
+	check(jawHigh - jawLow > math.rad(24), "a boca abre e fecha", string.format("%.0f graus", math.deg(jawHigh - jawLow)))
+	check(lidHigh - lidLow > 0.15, "ele pisca", string.format("a pálpebra girou %.2f", lidHigh - lidLow))
+	check(wheel >= 24, "o redemoinho gira na água", wheel)
+	check(p:GetAttribute("Current") == nil, "depois do redemoinho nada mais puxa")
+	SIM.frames(140, 0.05)
+	check(#workspace.LocalFx:GetChildren() == 0, "as formas de água dos golpes somem", #workspace.LocalFx:GetChildren())
 	check(hits > 20, "avisos vermelhos e bolas de tinta aparecem")
 	check(p:GetAttribute("Shove") == nil and root(p).AssemblyLinearVelocity.Magnitude > 20, "o golpe empurra quem está perto")
-	check(#workspace.KrakenFx:GetDescendants() < 170, "as peças dos golpes são recolhidas", #workspace.KrakenFx:GetDescendants())
+	check(#workspace.KrakenFx:GetDescendants() < 250, "as peças dos golpes são recolhidas", #workspace.KrakenFx:GetDescendants())
 	local spot = V(1700, WATER + 20, 900)
 	camera.CFrame = CFrame.new(spot)
 	root(p).CFrame = CFrame.new(FAR)

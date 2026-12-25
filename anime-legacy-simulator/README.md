@@ -602,16 +602,20 @@ calma. Todos os jogadores veem a mesma onda no mesmo lugar, e o barco acompanha 
 
 ![](preview/81_kraken_golpe.png)
 
-[Vídeo do Kraken](preview/88_kraken.mp4)
+![](preview/82_kraken_rosto.png)
 
 Dorme no fundo, ao norte da Vila (procure o polvo no mapa). Sobe quando alguém chega a 430 studs e volta a dormir, com a
 vida cheia, quando todos vão embora. Tem 25 milhões de vida e dá 4 milhões de Ienes e 200 mil de Ki; o Ki recomendado é 6 milhões.
 
-- **Tentáculo:** o círculo vermelho avisa onde ele vai bater. Saia de dentro.
-- **Tinta:** três bolas em quem está por perto.
+- O rosto é vivo: ele pisca, segue você com os olhos, respira pela boca, rosna, grita, morde e fecha os olhos quando apanha.
+- Todo golpe mostra antes, em luz por cima da água, a área que vai acertar. A linha de dentro cresce; quando encosta na de fora, o golpe cai.
+- **Tentáculo:** ergue um braço e bate. Saia do círculo.
+- **Varredura:** arrasta um braço pela água num arco à frente dele. Pule alto na hora certa, voe ou dê a volta.
+- **Rajada de tinta:** cospe três bolas pela boca. A mancha que fica na água queima quem está dentro por 5 segundos.
+- **Redemoinho e mordida:** puxa barcos e nadadores para a boca e morde. Fuja para longe antes do fim do aviso.
 - **Rugido:** empurra quem está colado nele.
-- Com metade da vida ele se enfurece e ataca mais rápido. Os golpes também empurram o barco.
-- Há um rochedo em frente à toca para lutar a pé. O administrador chama o Kraken no menu ADM, aba **Servidor**.
+- Com metade da vida ele se enfurece: olhos acesos, golpes mais rápidos, cinco bolas de tinta e chuva de tentáculos.
+- Há um rochedo em frente à toca para lutar a pé. O administrador chama o Kraken no menu ADM, aba **Mundo**.
 - Vida e prêmios ficam em `GameConfig.Enemies`; golpes, lugar e distâncias, em `SeaLifeConfig`.
 
 ### 1.9.1 Missões
@@ -1047,9 +1051,9 @@ Ferramentas em [`tools/`](tools):
 - `python3 tools/place/build_place.py <luau> <rojo>`: refaz o `AnimeLegacySimulator.rbxl` com o
   [Rojo](https://rojo.space) e confere se os scripts e o mapa dentro dele são os mesmos de `src/`. Rode depois de
   mudar qualquer script.
-- `python3 tools/run_sim.py <luau> tools/sim_fauna.luau`: tubarões, Kraken (subir, golpes, desviar, dormir, morrer) e chamar barco, com pedidos inválidos.
+- `python3 tools/run_sim.py <luau> tools/sim_fauna.luau`: tubarões, Kraken (subir, os cinco golpes, desviar de cada um, dormir, morrer) e chamar barco, com pedidos inválidos.
 - `python3 tools/run_sim.py <luau> tools/sim_lobby.luau`: a tela inicial: todos os botões, câmera, animação, tamanhos de tela e a entrada pelo portal.
-- `python3 tools/run_sim.py <luau> tools/sim_fauna_tela.luau`: o que o cliente desenha: Kraken, animais e menu Barcos.
+- `python3 tools/run_sim.py <luau> tools/sim_fauna_tela.luau`: o que o cliente desenha: Kraken (boca, piscada, golpes, limpeza), animais e menu Barcos.
 - `python3 tools/run_sim.py <luau> tools/sim_vento.luau`: velas com física, nuvens de cada tempo e o tombo da baleia.
 - `python3 tools/run_sim.py <luau> tools/sim_montarias.luau`: comprar, salvar, montar, descer, combate, limites, voo do dragão e desenho das feras.
 - `python3 tools/run_sim.py <luau> tools/sim_cratera.luau`: buraco do meteoro só onde ele cai, o que fica protegido e a volta do chão.

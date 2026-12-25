@@ -108,6 +108,7 @@ const shots = [
   ...[1, 2, 3].map(i => ['65_ondas_video' + i, 'ondas', 'fov=62&shadow=70&fogn=500&fogf=2600', `VIDEO:${i}/3`]), // cada página filma um terço
   ['80_kraken', 'kraken_foto', 'fov=60&shadow=190&fogn=500&fogf=2600', null],
   ['81_kraken_golpe', 'kraken_golpe', 'fov=60&shadow=190&fogn=500&fogf=2600', null],
+  ...['rosto', 'pisca', 'longe', 'golpe1', 'golpe2', 'varre1', 'varre2', 'tinta1', 'tinta2', 'puxa1', 'puxa2', 'morde', 'ruge'].map(n => ['82_kraken_' + n, 'kr_' + n, 'fov=55&shadow=190&fogn=500&fogf=2600', null]),
   ['82_tubarao', 'tubarao', 'fov=50&shadow=60&fogn=500&fogf=2600', null],
   ['mt1_baleia', 'montaria_baleia', 'fov=55&shadow=70&fogn=500&fogf=2600', null],
   ['mt2_sela', 'montaria_sela', 'fov=50&shadow=50&fogn=500&fogf=2600', null],
