@@ -17,7 +17,7 @@ local Montaria = {}
 local RED, BLUE = Color3.fromRGB(255, 120, 120), Color3.fromRGB(140, 220, 255)
 local GROUND_GAP = 7 -- até esta altura das patas ao chão ainda conta como "no chão"
 
-type Ride = { mount: MountConfig.Mount, humanoid: Humanoid, root: BasePart, hip: number, noted: number, out: number }
+type Ride = { mount: MountConfig.Mount, humanoid: Humanoid, root: BasePart, hip: number, legs: number, noted: number, out: number }
 local rides: { [Player]: Ride } = {}
 
 local function bodyOf(player: Player): (Humanoid?, BasePart?)
@@ -59,8 +59,8 @@ function Montaria.ride(player: Player, mount: MountConfig.Mount): string?
 	end
 	Montaria.leave(player)
 	Guarda.lower(player)
-	rides[player] = { mount = mount, humanoid = humanoid, root = root, hip = humanoid.HipHeight, noted = 0, out = 0 }
-	humanoid.HipHeight = MountConfig.hip(mount)
+	rides[player] = { mount = mount, humanoid = humanoid, root = root, hip = humanoid.HipHeight, legs = if humanoid.RigType == Enum.HumanoidRigType.R6 then root.Size.Y else 0, noted = 0, out = 0 }
+	humanoid.HipHeight = math.max(0, MountConfig.hip(mount) - (rides[player] :: Ride).legs) -- no R6 as pernas já contam na altura
 	Speeds.set(humanoid, "Mount", mount.Speed or 1)
 	player:SetAttribute("Mount", mount.Id)
 	return nil
@@ -70,7 +70,7 @@ local params = RaycastParams.new()
 params.FilterType = Enum.RaycastFilterType.Exclude
 local function high(ride: Ride): boolean
 	params.FilterDescendantsInstances = { ride.root.Parent :: Instance }
-	return workspace:Raycast(ride.root.Position, Vector3.new(0, -(ride.humanoid.HipHeight + 1 + GROUND_GAP), 0), params) == nil
+	return workspace:Raycast(ride.root.Position, Vector3.new(0, -(ride.humanoid.HipHeight + ride.legs + 1 + GROUND_GAP), 0), params) == nil
 end
 
 -- pode lutar agora? No chão ele desce da montaria sozinho; voando, não luta

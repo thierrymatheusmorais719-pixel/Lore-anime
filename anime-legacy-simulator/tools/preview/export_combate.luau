@@ -14,7 +14,7 @@ land.Parent = workspace
 local ground = Instance.new("Part")
 ground.Size, ground.CFrame, ground.Color, ground.Material = V(1400, 2, 1400), CFrame.new(0, -1, 0), rgb(104, 112, 104), Enum.Material.Slate
 ground.Parent = land
-local me = SIM.makeR15(1)
+local me = SIM.makeR6(1) -- o jogador é R6; os inimigos (FOE) continuam R15
 me.Name = p.Name
 me.Parent = workspace
 me:PivotTo(CFrame.new(0, 3, 0))
@@ -82,12 +82,18 @@ local function export(name, eye, look, fov)
 			cfs[d] = spots[d]
 		end
 	end
-	local LOOK = { UpperTorso = rgb(38, 42, 58), LowerTorso = rgb(30, 32, 44), RightUpperArm = rgb(38, 42, 58), LeftUpperArm = rgb(38, 42, 58), RightUpperLeg = rgb(30, 32, 44), LeftUpperLeg = rgb(30, 32, 44), RightLowerLeg = rgb(30, 32, 44), LeftLowerLeg = rgb(30, 32, 44) }
+	local sleeve, skin, pants, boot = rgb(38, 42, 58), rgb(234, 188, 152), rgb(30, 32, 44), rgb(74, 80, 100)
+	local BICOLOR = { ["Right Arm"] = { sleeve, skin }, ["Left Arm"] = { sleeve, skin }, ["Right Leg"] = { pants, boot }, ["Left Leg"] = { pants, boot } }
+	local LOOK = { Torso = rgb(44, 49, 68), UpperTorso = rgb(38, 42, 58), LowerTorso = rgb(30, 32, 44), RightUpperArm = rgb(38, 42, 58), LeftUpperArm = rgb(38, 42, 58), RightUpperLeg = rgb(30, 32, 44), LeftUpperLeg = rgb(30, 32, 44), RightLowerLeg = rgb(30, 32, 44), LeftLowerLeg = rgb(30, 32, 44) }
 	for _, d in ipairs(all) do
 		if string.sub(d.Name, 1, 4) == "Sign" and cfs[d] then
 			table.insert(list, part("Sea:Dedos/" .. (if d.Name == "SignFinger" then "Falange" else "Palma"), d.Size, cfs[d], d.Color, "SmoothPlastic", 0))
-		elseif d.Name ~= "HumanoidRootPart" and cfs[d] and (d.LocalTransparencyModifier or 0) < 1 then
-			table.insert(list, part(if d.Name == "Head" then "Head" else "Rounded", d.Size, cfs[d], LOOK[d.Name] or (if REAL then rgb(234, 188, 152) else rgb(214, 208, 204)), "Fabric", 0))
+		elseif d.Parent == me and BICOLOR[d.Name] and (d.LocalTransparencyModifier or 0) < 1 then -- manga e mão, calça e bota
+			local tone, tip = BICOLOR[d.Name][1], BICOLOR[d.Name][2]
+			table.insert(list, part("Rounded", V(1, 1.42, 1), cfs[d] * CFrame.new(0, 0.29, 0), tone, "Fabric", 0))
+			table.insert(list, part("Rounded", V(0.96, 0.64, 0.96), cfs[d] * CFrame.new(0, -0.68, 0), tip, "Fabric", 0))
+		elseif d.Name ~= "HumanoidRootPart" and cfs[d] and (d.Transparency or 0) < 1 and (d.LocalTransparencyModifier or 0) < 1 then
+			table.insert(list, part(if d.Name == "Head" then "Head" else "Rounded", if d.Name == "Head" and d.Parent == me then V(1.2, 1.2, 1.2) else d.Size, cfs[d], LOOK[d.Name] or (if REAL then rgb(234, 188, 152) else rgb(214, 208, 204)), "Fabric", 0))
 		end
 	end
 	if not eye then
@@ -113,7 +119,16 @@ end
 -- FOLHA DE POSES (PART = "poses-<poder>" ou "poses-Queda"): um boneco por momento, lado a lado; cada linha é um golpe
 if PART == "poses" then
 	local rows = {}
-	if GUERRA == "Queda" then
+	local Adapter, Library = require(RS.Modules.AnimationSystem.R6RigAdapter), require(RS.Modules.AnimationSystem.ProceduralPoseLibrary)
+	local rig = Adapter.find(me)
+	if GUERRA == "Animacao" then -- os clipes do Blender, lidos pelos módulos do jogo
+		for _, name in ipairs({ "Idle", "CombatIdle", "Walk", "Run", "RunStart", "RunStop", "Jump", "LandHard", "DashF", "DashR", "DashB", "Punch1", "Punch2", "Punch3", "Punch4" }) do
+			table.insert(rows, { function(u)
+				return Library.sample(name, u, Library.new())
+			end, { 0, 0.16, 0.32, 0.5, 0.68, 0.84 }, true })
+			print("LINHA " .. name)
+		end
+	elseif GUERRA == "Queda" then
 		local Queda = require(RS.Modules.Queda)
 		for _, name in ipairs({ "Costas", "Giro", "Joelhos", "Arremesso", "Chefe" }) do
 			local keys = Queda.Falls[name].Keys
@@ -171,21 +186,18 @@ if PART == "poses" then
 			local x = (c - (#row[2] + 1) / 2) * 4.9
 			me:PivotTo(CFrame.new(x, 3, 0) * CFrame.Angles(0, math.rad(-55), 0))
 			local pose = row[1](t)
-			local Bandit = require(RS.Modules.BanditPose)
-			for joint, limb in pairs(Bandit.Joints) do
-				me[limb][joint].Transform = Bandit.cframe(joint, pose, 1)
-			end
+			Adapter.apply(rig, if row[3] then Adapter.solve(pose, Adapter.body()) else Adapter.fromR15(pose, Adapter.body()))
 			local all, cfs = __MOCK_SOLVE(me)
 			local low, who = 99, ""
 			for _, d in ipairs(all) do
-				if d.Name ~= "HumanoidRootPart" and cfs[d] then
+				if d.Name ~= "HumanoidRootPart" and cfs[d] and (d.Transparency or 0) < 1 then
 					local m, h = cfs[d].r, d.Size / 2
 					local y = cfs[d].p.Y - math.abs(m[4]) * h.X - math.abs(m[5]) * h.Y - math.abs(m[6]) * h.Z
 					if y < low then
 						low, who = y, d.Name
 					end
 					local tone = if d.Name == "Head" then rgb(234, 188, 152) elseif string.find(d.Name, "Right") then rgb(214, 96, 60) elseif string.find(d.Name, "Left") then rgb(60, 120, 214) else rgb(52, 58, 80)
-					table.insert(list, part(if d.Name == "Head" then "Head" else "Rounded", d.Size, cfs[d], tone, "Fabric", 0))
+					table.insert(list, part(if d.Name == "Head" then "Head" else "Rounded", if d.Name == "Head" and d.Parent == me then V(1.2, 1.2, 1.2) else d.Size, cfs[d], tone, "Fabric", 0))
 				end
 			end
 			if GUERRA == "LaminaVentania" then

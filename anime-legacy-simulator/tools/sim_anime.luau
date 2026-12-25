@@ -315,6 +315,40 @@ do
 		m.PrimaryPart = root
 		return m
 	end
+	-- Avatar R6 SIMULADO: seis peças e as juntas com os mesmos C0/C1 (girados) do R6 de verdade
+	function SIM.makeR6(scale)
+		scale = scale or 1
+		local m = Instance.new("Model")
+		local function part(name, sx, sy, sz, x, y)
+			local p = Instance.new("Part")
+			p.Name, p.Size, p.CFrame = name, Vector3.new(sx, sy, sz) * scale, CFrame.new(Vector3.new(x, y, 0) * scale)
+			p.Color, p.Material = Color3.fromRGB(205, 205, 200), Enum.Material.SmoothPlastic
+			p.Parent = m
+			return p
+		end
+		local root = part("HumanoidRootPart", 2, 2, 1, 0, 0)
+		root.Transparency, root.CanCollide = 1, false
+		local torso = part("Torso", 2, 2, 1, 0, 0)
+		local flip, right, left = CFrame.Angles(-math.pi / 2, 0, math.pi), CFrame.Angles(0, math.pi / 2, 0), CFrame.Angles(0, -math.pi / 2, 0)
+		local function join(name, a, b, c0, c1, turn)
+			local j = Instance.new("Motor6D")
+			j.Name, j.Part0, j.Part1 = name, a, b
+			j.C0, j.C1, j.Transform = CFrame.new(c0 * scale) * turn, CFrame.new(c1 * scale) * turn, CFrame.new()
+			j.Parent = a
+		end
+		join("RootJoint", root, torso, Vector3.new(0, 0, 0), Vector3.new(0, 0, 0), flip)
+		join("Neck", torso, part("Head", 2, 1, 1, 0, 1.5), Vector3.new(0, 1, 0), Vector3.new(0, -0.5, 0), flip)
+		join("Right Shoulder", torso, part("Right Arm", 1, 2, 1, 1.5, 0), Vector3.new(1, 0.5, 0), Vector3.new(-0.5, 0.5, 0), right)
+		join("Left Shoulder", torso, part("Left Arm", 1, 2, 1, -1.5, 0), Vector3.new(-1, 0.5, 0), Vector3.new(0.5, 0.5, 0), left)
+		join("Right Hip", torso, part("Right Leg", 1, 2, 1, 0.5, -2), Vector3.new(1, -1, 0), Vector3.new(0.5, 1, 0), right)
+		join("Left Hip", torso, part("Left Leg", 1, 2, 1, -0.5, -2), Vector3.new(-1, -1, 0), Vector3.new(-0.5, 1, 0), left)
+		local hum = Instance.new("Humanoid")
+		hum.RigType, hum.HipHeight = Enum.HumanoidRigType.R6, 0
+		hum.Parent = m
+		Instance.new("Animator").Parent = hum
+		m.PrimaryPart = root
+		return m
+	end
 	Players.CreateHumanoidModelFromDescriptionAsync = function(_, d)
 		return SIM.makeR15(d.HeightScale or 1)
 	end

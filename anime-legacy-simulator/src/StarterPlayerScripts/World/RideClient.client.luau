@@ -12,6 +12,7 @@ local Modules = ReplicatedStorage:WaitForChild("Modules")
 local CameraFov = require(Modules:WaitForChild("CameraFov"))
 local GroundFit = require(Modules:WaitForChild("GroundFit"))
 local LandPose = require(Modules:WaitForChild("LandPose"))
+local Animador = require(Modules:WaitForChild("AnimationSystem"):WaitForChild("R6AnimationController"))
 local MountConfig = require(Modules:WaitForChild("MountConfig"))
 local SeaConfig = require(Modules:WaitForChild("SeaConfig"))
 local SeaPose = require(Modules:WaitForChild("SeaPose"))
@@ -257,6 +258,11 @@ local POSE: { [string]: CFrame } = {
 RunService.Stepped:Connect(function()
 	for _, view in pairs(views) do
 		local lean = math.clamp(view.speed / 90, 0, 1) * 0.22
+		local actor = Animador.Actors[view.model]
+		if actor then -- R6: quem senta o corpo é o R6AnimationController; daqui vai só o balanço da montaria
+			actor.sway = CFrame.new(view.sway.Position) * view.sway.Rotation * A(-lean, 0, 0)
+			continue
+		end
 		for _, part in ipairs(view.model:GetChildren()) do
 			for _, motor in ipairs(if part:IsA("BasePart") then part:GetChildren() else {}) do
 				if motor:IsA("Motor6D") or motor:IsA("AnimationConstraint") then

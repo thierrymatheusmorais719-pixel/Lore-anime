@@ -108,7 +108,15 @@ ReplicatedStorage
 │   ├── VfxSocos                 (ModuleScript — efeitos da luta corpo a corpo)
 │   ├── CameraCine               (ModuleScript — câmera de cinema)
 │   ├── ImpactFrames             (ModuleScript — quadros de impacto de anime)
-│   ├── HeroPose                 (ModuleScript — poses de luta do jogador, R15)
+│   ├── AnimationSystem          (Folder — animações R6 do jogador, ver "Animações R6")
+│   │   ├── AnimationConfig          (ModuleScript — todos os ajustes: velocidades, inclinação, transições, prioridades)
+│   │   ├── AnimationDefinitions     (ModuleScript — os 40 clipes feitos no Blender; gerado por tools/anim/r6.py)
+│   │   ├── ProceduralPoseLibrary    (ModuleScript — lê e mistura os clipes; poses com nome)
+│   │   ├── R6RigAdapter             (ModuleScript — acha as seis juntas e converte as poses antigas para R6)
+│   │   ├── AnimationStateMachine    (ModuleScript — decide o estado: parado, correndo, caindo...)
+│   │   ├── TransitionController     (ModuleScript — troca de animação sem salto)
+│   │   └── R6AnimationController    (ModuleScript — o único que escreve nas juntas do R6)
+│   ├── HeroPose                 (ModuleScript — poses de luta do jogador; no R6 são convertidas)
 │   ├── PosePoderes              (ModuleScript — uma animação para cada golpe de cada poder)
 │   ├── PoseChao                 (ModuleScript — assenta cada pose no chão)
 │   ├── Queda                    (ModuleScript — cinco quedas de derrota; o `QuedaClient` mostra)
@@ -1083,7 +1091,7 @@ Ainda é preciso testar no Studio, de preferência com **Test > Start** usando 2
 
 - `PosePoderes`: cada golpe tem as suas chaves `{ quando, pose, corte }`. De 0 a 1 é a preparação (1 = o golpe sai, na hora do dano); acima de 1, segundos depois. Golpe novo sem animação usa a pose do formato (`MovePose`).
 - `Queda`: o servidor escolhe a queda dos inimigos pelo lado e pela força do último golpe (atributo `Fall`) e prende o corpo no chão; o `QuedaClient` anima, levanta poeira e desfaz o corpo em luz. O corpo do inimigo fica 2,7 s na tela e o do chefe 4,4 s. No ar, no mar ou no barco, quem cuida da queda é a física.
-- Só em avatar R15. Teste: `tools/sim_queda.luau`. Folha de poses: `CENA=combate PARTES=poses-<poder>` (ou `poses-Queda`).
+- Vale em R6 e em R15. Teste: `tools/sim_queda.luau`. Folha de poses: `CENA=combate PARTES=poses-<poder>` (ou `poses-Queda`).
 
 ## Battlegrounds: combate aéreo, espada, energia sombria e Despertar
 - **Combate aéreo** (`Combat/Aereo`, `Combat/Reacoes`, `Modules/Reacao`, `ReacaoClient`): o 5º golpe da sequência lança o inimigo; pule, acerte até 3 golpes no ar e o seguinte o crava no chão. Limites em `GameConfig.Aereo`. Bosses e bichos não são lançados.
@@ -1093,7 +1101,7 @@ Ainda é preciso testar no Studio, de preferência com **Test > Start** usando 2
 - **Quebra-guarda**: campo `Breaks` da habilidade; aparece um escudo vermelho partido em cima de quem usa. **Paredes**: `Combat/Linha` impede que golpes atravessem paredes. Golpe forte quebra as caixas do cenário, que voltam em 26 s.
 - **Janela Poderes** (L > Ver golpes): boneco, estilo, habilidades explicadas, especiais e o botão Escolher.
 - **Gráficos Ultra** e sons novos em `sons/` (Sombra, Vento, Lamina, Chute), que precisam ser enviados ao Roblox e colados em `AudioConfig.Proprios`; sem isso tocam camadas prontas do Roblox.
-- As animações são poses feitas em código (R15): nenhum AnimationId é necessário.
+- As animações são poses feitas em código: nenhum AnimationId é necessário.
 - Testes: `tools/sim_aereo.luau` e `tools/sim_despertar.luau`.
 
 ## Explosões que evaporam, domínios inteiros e ataque carregado
@@ -1104,3 +1112,24 @@ Ainda é preciso testar no Studio, de preferência com **Test > Start** usando 2
 - **Domínios**: 16 s (eram 8), com pulsos de 2,6x (eram 4x). O Santuário da Ceifa (`tools/fauna/santuario.py`) é um desenho original.
 - **Ataque carregado** (`CargaConfig`, `Combat/Carga`, `CargaClient`): segurar a tecla ou o botão por até 1,6 s aumenta o golpe até 2x no tamanho e 1,5x no dano. Toque rápido = golpe normal. O servidor mede o tempo. Quem carrega anda mais devagar e perde a carga se for atordoado. Avanço, teleporte, escudo, voo, raio em cadeia, domínios, gigante, meteoro e as artes do Regente não carregam.
 - Malhas novas: `tools/fauna/cupula.py`, `santuario.py` e `nuvem.py`. Teste: `tools/sim_carga.luau`.
+
+## Animações R6
+
+O **jogador** agora é R6 (o arquivo do jogo já vem com `StarterPlayer.GameSettingsAvatar = R6`). Inimigos e moradores continuam R15.
+Se o personagem aparecer em R15, no Studio: *Home > Game Settings > Avatar > R6*. O jogo avisa isso no Output.
+
+- **40 clipes originais**, desenhados no Blender (`tools/anim`): parado com dois gestos raros, guarda de luta, caminhada, corrida ninja,
+  arrancada, freada, laterais, de costas, pulo, subida, alto, queda, mergulho, pouso leve e forte, cambalhota, quatro esquivas, bloqueio
+  (entra, segura, treme, solta), defesa perfeita, três reações de dano, quatro golpes, nado, escada, sentado e montado.
+- **Estados** no `AnimationStateMachine`; camadas de golpe, esquiva e habilidade pelo `HeroMoves`; tudo escrito nas juntas uma vez por
+  quadro, em `Motor6D.Transform`, pelo `R6AnimationController`. C0 e C1 nunca mudam.
+- **O corpo responde**: deita na curva, pesa ao arrancar e frear, a cabeça olha para onde vira, respira. O pé apoiado acompanha o chão.
+- **Poses antigas valem no R6**: combos, sinais, habilidades, ultimates, espada e derrota são convertidos para as seis peças. Mãos e pés
+  invisíveis nas pontas seguram a espada, os rastros e os dedos dos sinais.
+- **Vários jogadores**: cada computador anima todos a partir do que o Roblox já replica. Nada vai pela rede a cada quadro.
+- **Animação padrão**: o script `Animate` é só desligado. `AnimationConfig.Ativo = false` volta para ela.
+- **Modo de combate**: `R6AnimationController.combat(modelo, segundos)` liga a guarda (0 desliga). Bater, apanhar e bloquear já ligam.
+- **Publicar**: `ServerStorage/AnimacoesR6` tem os clipes como `KeyframeSequence`. O jogo não usa; servem para salvar no Roblox com a conta
+  dona do jogo e receber IDs de verdade. Nenhum ID foi inventado e nada foi publicado.
+- **Fazer ou mudar animações**: skill `animacao-r6-blender` (`.claude/skills`), ou `tools/anim/AnimacoesR6.blend` para olhar no Blender.
+- Teste: `tools/sim_animacao.luau`. Fotos: `python tools/anim/r6.py foto saida.png Run` ou `CENA=combate PARTES=poses-Animacao`.

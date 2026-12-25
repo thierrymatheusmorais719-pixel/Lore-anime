@@ -89,7 +89,7 @@ local function copyOf(player: Player): Avatar?
 	model.Name = "Personagem"
 	local r15 = mind.RigType == Enum.HumanoidRigType.R15
 	local stand = root.Size.Y / 2 + (if r15 then mind.HipHeight else 2 * root.Size.Y / 2)
-	return { model = model, root = root, stand = stand, tails = tails, r15 = r15, sampleAt = os.clock() }
+	return { model = model, root = root, stand = stand, tails = tails, r15 = r15 or HeroMoves.r6(model), sampleAt = os.clock() }
 end
 
 --------------------------------------------------------------------------------
@@ -378,7 +378,7 @@ function LobbyCena.open(player: Player): Cena
 		new.root.CFrame = PLACE * ground * CF(0, new.stand, 0)
 		new.model.Parent = folder
 		if new.r15 then
-			HeroMoves.play(new.model, sample, math.huge, true)
+			new.r15 = HeroMoves.play(new.model, sample, math.huge, true)
 		end
 		local hero = heroNow()
 		tint.Color, wave.Color = ColorSequence.new(hero.Color, C.White), ColorSequence.new(hero.Color)
@@ -568,7 +568,7 @@ function LobbyCena.open(player: Player): Cena
 				local flow = sin(clock * 2.6 + tail.phase) * 0.12 + sin(clock * 1.1 + tail.phase) * 0.1
 				tail.weld.C0 = tail.base * ANG(-0.42 - rush * 0.05 + flow, 0, flow * 0.8)
 			end
-			if not avatar.r15 and not leaveAt then -- R6: sem poses de junta, o corpo inteiro respira de leve
+			if not avatar.r15 and not leaveAt then -- corpo diferente, sem poses de junta: ele inteiro respira de leve
 				avatar.root.CFrame = PLACE * ground * CF(0, avatar.stand + sin(clock * 1.7) * 0.03, 0) * ANG(0, sin(clock * 0.6) * 0.12, 0)
 			end
 		end

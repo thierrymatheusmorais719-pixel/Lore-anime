@@ -43,7 +43,7 @@ local function react(model: Model)
 	end
 	local till = model:GetAttribute("ReacaoAte")
 	local time = math.clamp((if type(till) == "number" then till else 0) - workspace:GetServerTimeNow(), 0.2, 3.5)
-	HeroMoves.play(model, Reacao.pose(kind, time), time, true)
+	HeroMoves.play(model, Reacao.pose(kind, time), time, true, "Stunned", 6)
 	local root = rootOf(model)
 	if not root or not kit.visible(root.Position) then
 		return
@@ -176,9 +176,11 @@ PowerEffect.OnClientEvent:Connect(function(who: any, _power: any, kind: any, pos
 		local color = if power then power.AuraColor else WIND
 		local blow = ({ 1, 2, 3 })[(count - 1) % 3 + 1]
 		local blade = if Espada.has(who.Character) then Espada.golpe(GameConfig.Chain[blow], blow) else nil
-		HeroMoves.play(who.Character, function(t)
-			return if blade then blade(t) else HeroPose.combo(blow, t / HeroPose.ComboTime)
-		end, HeroPose.ComboTime, true)
+		if blade or not HeroMoves.clip(who.Character, "Punch" .. blow, HeroPose.ComboTime, true) then
+			HeroMoves.play(who.Character, function(t)
+				return if blade then blade(t) else HeroPose.combo(blow, t / HeroPose.ComboTime)
+			end, HeroPose.ComboTime, true)
+		end
 		Espada.swing(who.Character, 0.25)
 		RastroMaos.play(who.Character :: Model, color, 0.3, nil)
 		if who == player then

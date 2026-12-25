@@ -770,9 +770,9 @@ function VfxRegente.dress(model: Model?, time: number)
 	wear("Dial", torso, CFrame.new(0, top * 0.55, 0.1 * scale), 0.8, "Dial", 0)
 	wear("GemGlow", torso, CFrame.new(0, -0.02, 0.06 * scale), 0.9, "Still", 0)
 	for _, s in ipairs({ { "LPad", "LeftUpperArm" }, { "RPad", "RightUpperArm" } }) do
-		local arm = limb(model, s[2])
+		local arm = limb(model, s[2]) or limb(model, if s[1] == "LPad" then "Left Arm" else "Right Arm")
 		if arm then
-			wear(s[1], arm, CFrame.new(0, arm.Size.Y * 0.28, 0), 0.72, "Still", 0)
+			wear(s[1], arm, CFrame.new(0, arm.Size.Y * (if arm.Name == s[2] then 0.28 else 0.36), 0), 0.72, "Still", 0)
 		end
 	end
 	for i = 1, 5 do -- manto em cinco tiras, cada uma balança no seu tempo
@@ -781,7 +781,7 @@ function VfxRegente.dress(model: Model?, time: number)
 	end
 	-- energia nos braços, nas mãos e nos ombros
 	for _, name in ipairs({ "LeftLowerArm", "RightLowerArm", "LeftHand", "RightHand" }) do
-		local p = limb(model, name)
+		local p = limb(model, name) or (if name == "LeftLowerArm" then limb(model, "Left Arm") elseif name == "RightLowerArm" then limb(model, "Right Arm") else nil)
 		if p then
 			local hand = string.find(name, "Hand") ~= nil
 			local e = kit.emitter(p, if hand then TEX.energy else TEX.smoke, if hand then VIOLET else DUSK, { Color = if hand then ColorSequence.new(PALE, ROYAL) else ColorSequence.new(BLACK, DUSK), Rate = if hand then 16 else 12, Lifetime = NumberRange.new(0.3, 0.6), Speed = NumberRange.new(0.5, 2.5),

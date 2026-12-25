@@ -46,8 +46,10 @@
         "UnlockIsland": { "$className": "RemoteFunction" }
       }
     },
+    "ServerStorage": { "AnimacoesR6": { "$path": "tools/anim/AnimacoesR6.rbxmx" } },
     "ServerScriptService": { "$path": "src/ServerScriptService" },
     "StarterPlayer": {
+      "$properties": { "GameSettingsAvatar": "R6" },
       "StarterPlayerScripts": { "$path": "src/StarterPlayerScripts" }
     }
   }

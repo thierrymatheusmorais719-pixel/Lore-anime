@@ -43,7 +43,7 @@ end
 
 local function dress(who: Player)
 	local char = who.Character
-	local torso = char and char:FindFirstChild("UpperTorso")
+	local torso = char and (char:FindFirstChild("UpperTorso") or char:FindFirstChild("Torso"))
 	scarves[who] = nil
 	if not char or not torso or not torso:IsA("BasePart") then
 		return
@@ -74,7 +74,7 @@ end
 local function hook(who: Player)
 	local function later()
 		local char = who.Character
-		if char and char:WaitForChild("UpperTorso", 8) then
+		if char and (char:FindFirstChild("Torso") or char:WaitForChild("UpperTorso", 8)) then
 			dress(who)
 		end
 	end

@@ -24,7 +24,7 @@ local function thuds(root: BasePart, name: string)
 			if not root.Parent or not kit.visible(root.Position) then
 				return
 			end
-			local body = (root.Parent :: Instance):FindFirstChild("UpperTorso")
+			local body = (root.Parent :: Instance):FindFirstChild("UpperTorso") or (root.Parent :: Instance):FindFirstChild("Torso")
 			local spot = if body and body:IsA("BasePart") then body.Position else root.Position
 			kit.dust(Vector3.new(spot.X, root.Position.Y - 3 * size + 0.1, spot.Z), 5 * size, DUST)
 			Audio.play("Slam", if i == #fall.Thuds then 0.35 else 0.22, 1.5 / size, spot)
@@ -44,7 +44,7 @@ local function dissolve(model: Model, root: BasePart, wait: number)
 			table.insert(parts, d)
 		end
 	end
-	local body = model:FindFirstChild("UpperTorso")
+	local body = (model:FindFirstChild("UpperTorso") or model:FindFirstChild("Torso"))
 	if body and body:IsA("BasePart") and kit.visible(body.Position) then
 		kit.energy(body.Position, Color3.fromRGB(255, 226, 160), 14, 5, 3, 7)
 	end

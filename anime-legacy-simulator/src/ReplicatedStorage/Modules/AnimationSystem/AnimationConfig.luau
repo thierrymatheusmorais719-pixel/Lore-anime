@@ -1,0 +1,51 @@
+--!strict
+-- AnimationConfig (ModuleScript) — ReplicatedStorage > Modules > AnimationSystem > AnimationConfig
+-- Todos os ajustes das animações R6 do jogador. Mude os números aqui; não precisa mexer nos outros módulos.
+-- As poses em si são feitas no Blender: tools/anim/clipes.py.
+
+local Config = {}
+
+Config.Ativo = true -- false = volta para a animação padrão do Roblox (o script Animate só é desligado, nunca apagado)
+
+-- velocidade (studs/s)
+Config.Parado = 1.2 -- abaixo disto está parado
+Config.CorridaComeca, Config.CorridaCheia = 10, 24 -- entre as duas, a caminhada vai virando corrida
+Config.EstadoCorrida = 20 -- a partir daqui o estado se chama "Run"
+Config.CicloMin, Config.CicloMax = 0.55, 2.7 -- voltas da passada por segundo (uma volta = dois passos)
+Config.CicloCaminhada, Config.CicloCorrida = 1, 1 -- multiplica a velocidade da passada (1 = o pé não escorrega)
+
+-- tamanho dos movimentos (1 = como foi desenhado)
+Config.Bracos, Config.Pernas, Config.Inclinacao, Config.Lateral = 1, 1, 1, 1
+
+-- corpo que responde
+Config.CurvaMax = 15 -- graus que o corpo deita na curva
+Config.Curva = 0.19 -- graus por (giro em rad/s x velocidade)
+Config.ArrancoMax, Config.Arranco = 9, 0.09 -- inclinação extra ao acelerar ou frear
+Config.CabecaNaCurva = 16 -- a cabeça olha para onde vai virar
+Config.Respiracao, Config.RespiracaoTempo = 1.1, 2.6 -- graus e segundos
+Config.SuaveDirecao = 11 -- quanto maior, mais rápido troca de direção
+Config.FolgaDirecao = 0.16 -- ignora desvios pequenos, para a diagonal não tremer
+
+-- ar e pouso (velocidade vertical, studs/s)
+Config.Subindo, Config.Caindo, Config.CaindoRapido = 16, -14, -72
+Config.PousoLeve, Config.PousoForte = 20, 78
+Config.PousoCancela, Config.PousoForteCancela = 0.07, 0.34 -- segundos até andar cortar a recuperação
+Config.FolgaChao = 0.1 -- degrau ou lombada: só vira "no ar" depois disto
+
+Config.Combate = 5 -- segundos em guarda depois do último golpe
+Config.Variacao = { 9, 17 } -- de quantos em quantos segundos o parado faz um gesto
+
+-- segundos para entrar em cada estado
+Config.Transicao = {
+	Idle = 0.22, CombatIdle = 0.18, IdleAjusta = 0.2, IdlePeso = 0.25, Move = 0.15, RunStart = 0.07, RunStop = 0.08,
+	Jump = 0.045, Rise = 0.12, Apex = 0.16, Fall = 0.18, FallFast = 0.2, LandSoft = 0.05, LandHard = 0.045,
+	Swim = 0.2, SwimIdle = 0.25, Climb = 0.14, Sit = 0.15, Ride = 0.18,
+} :: { [string]: number }
+
+-- quem manda quando duas animações pedem o corpo ao mesmo tempo (maior ganha; empate = a mais nova)
+Config.Prioridade = { Dano = 2, Bloqueio = 3, Ataque = 4, Esquiva = 5, Habilidade = 5, Atordoado = 6, Morte = 9 }
+
+Config.Efeitos = true -- poeira na curva fechada e no pouso forte dos outros jogadores
+Config.Longe, Config.MuitoLonge = 160, 420 -- studs: anima em um a cada três quadros; depois disto, não anima
+
+return Config

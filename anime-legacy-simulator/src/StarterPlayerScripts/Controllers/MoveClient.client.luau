@@ -18,6 +18,8 @@ local Colosso = require(Modules:WaitForChild("Colosso"))
 local HeroPose = require(Modules:WaitForChild("HeroPose"))
 local PowerConfig = require(Modules:WaitForChild("PowerConfig"))
 local HeroMoves = require(Modules:WaitForChild("HeroMoves"))
+local Animador = require(Modules:WaitForChild("AnimationSystem"):WaitForChild("R6AnimationController"))
+local Rank = Animador.Config.Prioridade
 local HitStop = require(Modules:WaitForChild("HitStop"))
 local MovePose = require(Modules:WaitForChild("MovePose"))
 local Fx = require(Modules:WaitForChild("VfxMovimento"))
@@ -175,11 +177,15 @@ local function watchGuard(who: Player)
 			return
 		end
 		if who:GetAttribute("Blocking") == true then
-			HeroMoves.play(model, function(t)
+			local _ = HeroMoves.clip(model, { "BlockIn", "Block" }, 600, false, Rank.Bloqueio) or HeroMoves.play(model, function(t)
 				return MovePose.block(t, math.clamp(1 - (os.clock() - (shaken[model] or -9)) / 0.25, 0, 1))
 			end, 600, false)
 		else
-			HeroMoves.stop(model)
+			if not HeroMoves.r6(model) then
+				HeroMoves.stop(model)
+			elseif Animador.state(model) == "Block" then
+				HeroMoves.clip(model, "BlockOut", nil, false, Rank.Bloqueio)
+			end
 			if who == player then
 				wantBlock = false
 			end
@@ -269,9 +275,11 @@ RunService.Heartbeat:Connect(function()
 			CameraCine.shake(0.6 + 1.6 * power, 0.25 + 0.25 * power)
 			CameraFov.punch(-5 * power, 0.35)
 			local model = root.Parent :: Model
-			HeroMoves.play(model, function(t)
-				return MovePose.land(t / 0.42, power)
-			end, 0.42, true)
+			if not HeroMoves.r6(model) then -- no R6 o pouso já faz parte do R6AnimationController
+				HeroMoves.play(model, function(t)
+					return MovePose.land(t / 0.42, power)
+				end, 0.42, true)
+			end
 		end
 	end
 	local value = number("Posture", Block.Posture)
@@ -322,13 +330,14 @@ PowerEffect.OnClientEvent:Connect(function(who: any, _power: any, kind: any, pos
 		if model and root and root:IsA("BasePart") then
 			local here = root.CFrame:VectorToObjectSpace(extra)
 			local side = if math.abs(here.X) > 0.7 then math.sign(here.X) else 0
-			HeroMoves.play(model, function(t)
+			local clip = if side > 0 then "DashR" elseif side < 0 then "DashL" elseif here.Z > 0.7 then "DashB" else "DashF"
+			local _ = HeroMoves.clip(model, clip, nil, true, Rank.Esquiva) or HeroMoves.play(model, function(t)
 				return MovePose.dash(t / 0.34, side, here.Z > 0.7)
 			end, 0.34, true)
 		end
 	elseif kind == "AirJump" then
 		Fx.airJump(pos, if type(landed) == "number" then landed else 1)
-		HeroMoves.play(model, function(t)
+		local _ = HeroMoves.clip(model, "AirJump", nil, true, Rank.Esquiva) or HeroMoves.play(model, function(t)
 			return MovePose.airJump(t / 0.5)
 		end, 0.5, true)
 	elseif kind == "Parry" then
@@ -336,7 +345,7 @@ PowerEffect.OnClientEvent:Connect(function(who: any, _power: any, kind: any, pos
 		if Colosso.active(who) then
 			Colosso.struck(who, 1.2) -- dentro do gigante, quem apara o golpe é ele
 		elseif model then
-			HeroMoves.play(model, function(t)
+			local _ = HeroMoves.clip(model, "Parry", 0.45, true, Rank.Esquiva) or HeroMoves.play(model, function(t)
 				return MovePose.parry(t / 0.45)
 			end, 0.45, true)
 			HitStop.freeze(model, 0.1)
@@ -351,6 +360,9 @@ PowerEffect.OnClientEvent:Connect(function(who: any, _power: any, kind: any, pos
 			Colosso.struck(who, 0.7)
 		elseif model then
 			shaken[model] = os.clock()
+			if Animador.state(model) == "Block" then
+				HeroMoves.clip(model, { "BlockHit", "Block" }, 600, false, Rank.Bloqueio)
+			end
 		end
 		if mine then
 			CameraCine.shake(0.4, 0.12)
@@ -362,7 +374,7 @@ PowerEffect.OnClientEvent:Connect(function(who: any, _power: any, kind: any, pos
 		elseif model then
 			HeroMoves.play(model, function(t)
 				return MovePose.broken(t, Block.BreakStun)
-			end, Block.BreakStun, true)
+			end, Block.BreakStun, true, "Stunned", Rank.Atordoado)
 		end
 		if mine then
 			CameraCine.shake(1.6, 0.4)

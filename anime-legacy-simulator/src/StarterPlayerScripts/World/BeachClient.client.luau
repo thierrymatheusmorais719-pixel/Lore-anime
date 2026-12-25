@@ -107,7 +107,7 @@ local function walk(p: Player, eye: Vector3)
 		return
 	end
 	local dir = move.Unit
-	local foot = root.Position - Vector3.new(0, root.Size.Y / 2 + hum.HipHeight, 0)
+	local foot = root.Position - Vector3.new(0, root.Size.Y / 2 * (if hum.RigType == Enum.HumanoidRigType.R6 then 3 else 1) + hum.HipHeight, 0)
 	local spot = foot + Vector3.new(-dir.Z, 0, dir.X) * mem.side * 0.55 * root.Size.X / 2
 	local fast = root.AssemblyLinearVelocity.Magnitude > 20
 	puffHost.CFrame = CFrame.new(foot + Vector3.new(0, 0.2, 0))

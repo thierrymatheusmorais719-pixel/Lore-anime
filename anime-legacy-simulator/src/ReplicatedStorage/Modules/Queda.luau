@@ -135,10 +135,10 @@ end
 function Queda.settle(char: Model): boolean
 	local root = char:FindFirstChild("HumanoidRootPart")
 	local hum = char:FindFirstChildOfClass("Humanoid")
-	if not root or not root:IsA("BasePart") or not hum or hum.RigType ~= Enum.HumanoidRigType.R15 or hum.SeatPart then
+	if not root or not root:IsA("BasePart") or not hum or hum.SeatPart then
 		return false
 	end
-	local height = hum.HipHeight + root.Size.Y / 2
+	local height = hum.HipHeight + root.Size.Y / 2 * (if hum.RigType == Enum.HumanoidRigType.R6 then 3 else 1) -- no R6 a altura das pernas não entra no HipHeight
 	for _ = 1, 12 do
 		if not root.Parent then
 			return false

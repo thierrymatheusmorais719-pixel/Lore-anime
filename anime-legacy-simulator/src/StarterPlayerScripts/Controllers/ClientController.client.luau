@@ -1160,6 +1160,7 @@ local function specialEffect(who: any, mine: boolean, power: GameConfig.Power, k
 	end
 end
 
+Peso.Socos = { [1] = "Punch1", [2] = "Punch2", [3] = "Punch3", [5] = "Punch4" } -- no R6, os golpes desenhados no Blender
 -- LUTA: pose, efeitos e som de um golpe da sequência, nos mesmos tempos do servidor
 local lastSent, nextSwing = 0, 0 -- ritmo dos seus golpes (ver "segurar o clique")
 local function fight(who: any, mine: boolean, pos: Vector3, step: number, landed: boolean, color: Color3)
@@ -1178,14 +1179,14 @@ local function fight(who: any, mine: boolean, pos: Vector3, step: number, landed
 	local seated = hum ~= nil and hum.SeatPart ~= nil
 	local pose, time = step, HeroPose.golpeTime(move)
 	local blade = if Peso.Espada.has(model) and not (seated and final) then Peso.Espada.golpe(move, step) else nil -- quem usa espada corta em vez de socar
-	local posed = HeroMoves.play(model, function(t)
+	local posed = not blade and not seated and Peso.Socos[step] ~= nil and HeroMoves.clip(model, Peso.Socos[step], time, final) or HeroMoves.play(model, function(t)
 		if seated and final then
 			return HeroPose.combo(4, t / HeroPose.ComboTime) -- no barco não dá para saltar
 		end
 		return if blade then blade(t) else HeroPose.golpe(move, pose, t)
 	end, if seated and final then HeroPose.ComboTime else time, final)
 	if posed and model then -- a mão ou o pé deste golpe risca o ar
-		Peso.Rastro.play(model, color, math.min(time, 0.45), if step == 3 or final then nil else { if step % 2 == 0 then "LeftHand" else "RightHand" })
+		Peso.Rastro.play(model, color, math.min(time, 0.45), if step == 3 and not blade and HeroMoves.r6(model) then { "LeftFoot" } elseif step == 3 or final then nil else { if step % 2 == 0 then "LeftHand" else "RightHand" })
 	end
 	if blade then
 		Peso.Espada.swing(model, if final then move.Delay + 0.12 elseif move.Hits > 1 then move.Hits * move.Interval else 0.24)
