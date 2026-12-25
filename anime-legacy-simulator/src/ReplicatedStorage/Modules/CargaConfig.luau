@@ -14,6 +14,17 @@ local CargaConfig = {
 	Size = 1, -- a carga cheia soma isto ao tamanho (1 = o dobro)
 	Damage = 0.5, -- e isto ao dano (0.5 = metade a mais)
 	Slow = 0.55, -- velocidade de quem está carregando
+	-- golpe que ARRASTA enquanto é segurado (PowerConfig: Arrasta): a esfera anda junto com a pessoa, puxa quem está perto e quebra o cenário
+	Drag = {
+		Slow = 0.9, -- com ele na mão quase não perde velocidade: dá para andar de um lado para o outro
+		Every = 0.4, -- segundos entre um puxão e outro
+		Ahead = 7, -- studs à frente do corpo
+		Radius = 11, -- alcance do puxão no começo
+		Grow = 9, -- e quanto ele aumenta até a carga cheia
+		Scenery = 0.62, -- parte do alcance em que árvores, pedras e enfeites são arrancados
+		Widest = 26, -- objeto mais largo que isto (casa, prédio) fica de pé
+		Damage = 0.07, -- parte do dano do golpe a cada puxão
+	},
 }
 
 local SHAPES: { [string]: boolean } = { Bolt = true, Burst = true, Lane = true, Cone = true, Orb = true, Strikes = true }
@@ -25,6 +36,12 @@ function CargaConfig.damage(k: number): number
 	return 1 + CargaConfig.Damage * k
 end
 
+-- velocidade de quem segura o golpe
+function CargaConfig.slow(powerId: any, id: any): number
+	local ability: any = PowerConfig.ability(powerId, id)
+	return if ability and ability.Arrasta then CargaConfig.Drag.Slow else CargaConfig.Slow
+end
+
 -- este golpe pode ser carregado? Avanço, teleporte, escudo, domínio, gigante e meteoro não
 function CargaConfig.allows(powerId: any, id: any, awake: boolean?): boolean
 	local power = if type(powerId) == "string" then GameConfig.getPower(powerId) else nil
@@ -33,7 +50,7 @@ function CargaConfig.allows(powerId: any, id: any, awake: boolean?): boolean
 	end
 	local ability = PowerConfig.ability(power.Id, id)
 	if ability then
-		return SHAPES[ability.Shape] == true and PowerConfig.allowed(power.Id, ability, awake == true)
+		return (SHAPES[ability.Shape] == true or (ability :: any).Segura == true) and PowerConfig.allowed(power.Id, ability, awake == true)
 	end
 	if power.Id == "RegenteCrepusculo" then
 		return false -- a legião tem o ritmo dela

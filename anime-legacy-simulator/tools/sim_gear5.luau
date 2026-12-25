@@ -43,7 +43,7 @@ local seen = {}
 for id in pairs(NAMES) do
 	local art = Lutas.Arts[id]
 	local k = PowerConfig.kit(id).Abilities[1]
-	check(art and type(art.Vfx[k.Id]) == "function", id .. ": tem desenho próprio")
+	check(art and (type(art.Vfx[k.Id]) == "function" or Marcas.extra(k.Id) ~= nil), id .. ": tem desenho próprio")
 	local mark = tostring(Marcas.of(PowerConfig.Expansao[id].Index))
 	check(not seen[mark], id .. ": desenho diferente dos outros onze")
 	seen[mark] = true

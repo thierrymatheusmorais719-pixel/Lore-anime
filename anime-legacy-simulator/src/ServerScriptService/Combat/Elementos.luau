@@ -21,6 +21,7 @@ type Ability = PowerConfig.Ability
 type Foe = ArtesGuerra.Foe
 local Linha = require(script.Parent:WaitForChild("Linha"))
 local Quebraveis = require(ServerScriptService:WaitForChild("World"):WaitForChild("Quebraveis"))
+local Crateras = require(ServerScriptService:WaitForChild("World"):WaitForChild("Crateras"))
 local FLAT = Vector3.new(1, 0, 1)
 local Targets = ArtesGuerra.Targets
 local combat: ArtesGuerra.Combat
@@ -80,6 +81,11 @@ end
 local function smash(c: Cast, at: Vector3)
 	if c.ability.Damage * c.ability.Hits >= 9 then
 		Quebraveis.shatter(at, math.min(c.size, 40))
+	end
+	local a: any = c.ability
+	if a.Arrasa then -- árvores, pedras e enfeites em volta também são arrancados (e voltam depois)
+		Quebraveis.shatter(at, math.min(c.size, 40))
+		Crateras.sweep(at, math.min(c.size * 0.7, 24) * a.Arrasa, CargaConfig.Drag.Widest, a.Pull == true)
 	end
 end
 
@@ -425,6 +431,58 @@ function Elementos.cast(player: Player, power: GameConfig.Power, ability: Abilit
 	list[ability.Id] = now + cooldown
 	local finish = workspace:GetServerTimeNow() + cooldown
 	player:SetAttribute(ability.Id .. "ReadyAt", finish)
+	return true
+end
+
+-- põe a habilidade em recarga sem usá-la; devolve a hora em que volta
+function Elementos.spend(player: Player, powerId: string, id: string): number?
+	local ability = PowerConfig.ability(powerId, id)
+	if not ability then
+		return nil
+	end
+	local list = readyAt[player] or {}
+	readyAt[player] = list
+	list[id] = os.clock() + ability.Cooldown
+	local finish = workspace:GetServerTimeNow() + ability.Cooldown
+	player:SetAttribute(id .. "ReadyAt", finish)
+	return finish
+end
+
+-- um puxão do golpe que ARRASTA enquanto é segurado: a esfera fica à frente do corpo e vai para onde a pessoa anda. Quem está perto é trazido
+-- para ela, leva um dano pequeno, e o que é solto no cenário é arrancado. `beat` = número do puxão. false = este golpe não arrasta
+function Elementos.drag(player: Player, powerId: string, id: string, k: number, beat: number): boolean
+	local ability: any = PowerConfig.ability(powerId, id)
+	local root = combat.root(player)
+	if not ability or not ability.Arrasta or not root or not Stamina.has(player, ability.Cost * PowerConfig.Awake.Cost) then
+		return false
+	end
+	local rule = CargaConfig.Drag
+	local look = root.CFrame.LookVector * FLAT
+	local center = root.Position + (if look.Magnitude > 0.05 then look.Unit else Vector3.new(0, 0, -1)) * rule.Ahead
+	if not Linha.clear(root.Position, center) then
+		center = root.Position -- parede na frente: a esfera não atravessa
+	end
+	local radius = rule.Radius + rule.Grow * k
+	local level = (player:GetAttribute("Level") or 1) :: number
+	local hits = 0
+	for _, foe in ipairs(Targets.around(player, center, radius)) do
+		if not Linha.clear(center, foe.root.Position) then
+			continue
+		end
+		if Targets.hurt(player, foe, ability.Damage * rule.Damage * (1 + ability.Scaling * (level - 1)), "skill", false) then
+			hits += 1
+		end
+		local delta = (foe.root.Position - center) * FLAT
+		if delta.Magnitude > 2.5 and (not foe.rival or beat % 2 == 0) then
+			Targets.shove(foe, foe.root.Position + delta, if foe.rival then 5 else math.min(9, delta.Magnitude - 1))
+		end
+		if not foe.rival and not foe.config.IsBoss then
+			foe.heldUntil = math.max(foe.heldUntil, os.clock() + rule.Every + 0.05) -- preso no puxão, não foge andando
+		end
+	end
+	Targets.award(player, math.min(hits, 1))
+	Quebraveis.shatter(center, radius * rule.Scenery)
+	Crateras.sweep(center, radius * rule.Scenery, rule.Widest, true)
 	return true
 end
 

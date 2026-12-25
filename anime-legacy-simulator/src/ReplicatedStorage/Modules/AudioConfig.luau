@@ -69,6 +69,8 @@ AudioConfig.Sounds = {
 	Fogo = { pack(JATO2, 0.75, 0.9, 0, nil, 1.6, 0.18, { JATO }), pack(SOPRO3, 0.6, 0.8, 0, nil, 0.9) },
 	Gelo = { pack(GELO, 1.2, 1.1, 0, nil, 1.4, 0.2), layer(GLASS, 0.35, 1.3), layer(SHIMMER, 0.25, 1.4, 0, nil, 1.4) },
 	Raio = { pack(FAISCA, 1, 1, 0, nil, 0.6), layer(ZAP, 0.55, 1.5, 0, nil, 1.2), pack(CARGA_RAIO, 0.7, 1.3, 0.03, nil, 0.8, 0.12) },
+	-- o canto agudo dos raios na mão: estalos elétricos e pios curtos, bem rápidos e agudos. Tocado muitas vezes por segundo, vira um bando de pássaros
+	RaioPassaro = { pack(FAISCA, 0.55, 2.3, 0, nil, 0.09), layer(PING, 0.32, 3.4, 0, nil, 0.05), layer(PING, 0.24, 4.6, 0.035, nil, 0.04) },
 	Besta = { layer(ROAR, 0.6, 1.25, 0, nil, 2.2), layer(HEAVY, 0.5, 1.1) },
 	Energia = { pack(FEIXE, 0.45, 1.1, 0, nil, 1.6), pack(SINTE, 0.4, 1.2, 0, nil, 1.2, 0.2) },
 	Sombra = { pack(SOPRO3, 1.1, 0.55, 0, nil, 1.6), pack(SINTE, 0.5, 0.5, 0, nil, 2, 0.2), layer(DEEP, 0.7, 0.75, 0.04, "Graves", 1.6) },
@@ -118,6 +120,7 @@ AudioConfig.Proprios = {
 	Fogo = "",
 	Gelo = "",
 	Raio = "",
+	RaioPassaro = "", -- sons/RaioPassaro.ogg: o canto de verdade, feito para este jogo
 	Energia = "",
 	Sombra = "",
 	Vento = "",

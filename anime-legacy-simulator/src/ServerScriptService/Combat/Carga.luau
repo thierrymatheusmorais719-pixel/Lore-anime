@@ -16,8 +16,11 @@ local Carga = {}
 export type Tools = {
 	root: (player: Player) -> BasePart?, -- nil = morto ou sem personagem
 	busy: (player: Player) -> boolean, -- atordoado, na guarda ou no meio de outro golpe
+	drag: (player: Player, powerId: string, id: string, k: number, beat: number) -> boolean, -- um puxão do golpe que arrasta; false = este não arrasta
+	spent: (player: Player, powerId: string, id: string) -> (), -- arrastou e desistiu: a recarga conta do mesmo jeito
 }
-type Charge = { id: string, power: string, at: number, humanoid: Humanoid? }
+type Charge = { id: string, power: string, at: number, humanoid: Humanoid?, beats: number, moves: boolean }
+local tools: Tools
 local charges: { [Player]: Charge } = {}
 
 local function clear(player: Player): Charge?
@@ -32,7 +35,14 @@ local function clear(player: Player): Charge?
 	player:SetAttribute("ChargeId", "")
 	return c
 end
-Carga.cancel = clear
+-- desistiu (ou perdeu) a carga: se o golpe já tinha arrastado alguém ou quebrado algo, ele entra em recarga
+local function drop(player: Player)
+	local c = clear(player)
+	if c and c.beats > 0 then
+		tools.spent(player, c.power, c.id)
+	end
+end
+Carga.cancel = drop
 
 function Carga.active(player: Player): boolean
 	return charges[player] ~= nil
@@ -42,18 +52,22 @@ end
 function Carga.take(player: Player, id: string, powerId: string): number
 	local c = clear(player)
 	if not c or c.id ~= id or c.power ~= powerId then
+		if c and c.beats > 0 then
+			tools.spent(player, c.power, c.id)
+		end
 		return 0
 	end
 	return math.clamp((os.clock() - c.at) / CargaConfig.Full, 0, 1)
 end
 
-function Carga.start(tools: Tools)
+function Carga.start(given: Tools)
+	tools = given
 	local ChargeRequest = DataManager.remote("ChargeRequest", "RemoteEvent") :: RemoteEvent
 	ChargeRequest.OnServerEvent:Connect(function(player: Player, id: any)
 		if not RemoteGuard.allow(player, "ChargeRequest", id) or type(id) ~= "string" then
 			return
 		end
-		clear(player)
+		drop(player)
 		local data = DataManager.get(player)
 		local root = tools.root(player)
 		if id == "" or not data or not root or tools.busy(player) then
@@ -67,10 +81,10 @@ function Carga.start(tools: Tools)
 			return -- ainda na recarga (quem escreve este atributo é o servidor)
 		end
 		local humanoid = root.Parent and root.Parent:FindFirstChildOfClass("Humanoid")
-		local mine: Charge = { id = id, power = data.EquippedPower, at = os.clock(), humanoid = humanoid }
+		local mine: Charge = { id = id, power = data.EquippedPower, at = os.clock(), humanoid = humanoid, beats = 0, moves = true }
 		charges[player] = mine
 		if humanoid then
-			Speeds.set(humanoid, "Carga", CargaConfig.Slow)
+			Speeds.set(humanoid, "Carga", CargaConfig.slow(data.EquippedPower, id))
 		end
 		player:SetAttribute("ChargeAt", clock)
 		player:SetAttribute("ChargeId", id)
@@ -82,7 +96,10 @@ function Carga.start(tools: Tools)
 				end
 				local now = DataManager.get(player)
 				if os.clock() - mine.at > CargaConfig.Limit or not now or now.EquippedPower ~= mine.power or not tools.root(player) or tools.busy(player) then
-					clear(player)
+					drop(player)
+				elseif mine.moves and os.clock() - mine.at >= (mine.beats + 1) * CargaConfig.Drag.Every and os.clock() - mine.at < CargaConfig.Full + CargaConfig.Rest + 0.4 then
+					mine.moves = tools.drag(player, mine.power, mine.id, math.clamp((os.clock() - mine.at) / CargaConfig.Full, 0, 1), mine.beats + 1)
+					mine.beats += if mine.moves then 1 else 0
 				end
 			end
 		end)

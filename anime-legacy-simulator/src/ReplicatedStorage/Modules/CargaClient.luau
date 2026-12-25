@@ -16,6 +16,7 @@ local Vfx = require(script.Parent:WaitForChild("Vfx"))
 local VfxFormas = require(script.Parent:WaitForChild("VfxFormas"))
 local VfxOrbe = require(script.Parent:WaitForChild("VfxOrbe"))
 local VfxMalha = require(script.Parent:WaitForChild("VfxMalha"))
+local SegurarPoder = require(script.Parent:WaitForChild("SegurarPoder"))
 local kit = Vfx.kit
 local TEX = kit.TEX
 local V = Vector3.new
@@ -62,6 +63,46 @@ local function reach(power: GameConfig.Power, id: string, k: number): number
 	return base * CargaConfig.size(k)
 end
 
+-- personagem com efeito de segurar próprio (SegurarPoder): a pose e o desenho são dele; aqui ficam o tempo, o aviso de cheio e o fim
+local function own(model: Model, root: BasePart, power: GameConfig.Power, id: string, mine: boolean): Aura?
+	local style = SegurarPoder.of(PowerConfig.ability(power.Id, id))
+	if not style then
+		return nil
+	end
+	local life, over = CargaConfig.Limit, false
+	local color = power.AuraColor
+	local hot = power.SecondaryColor or color
+	local who = Players:GetPlayerFromCharacter(model)
+	local tick, clean = SegurarPoder.start(style, model, root, life + 0.6, color, hot, who ~= nil and who:GetAttribute("Awakened") == true, mine)
+	local t0 = os.clock()
+	HeroMoves.play(model, function(t)
+		return style.pose(t, math.min(1, t / CargaConfig.Full))
+	end, life, false) -- as pernas ficam livres: dá para andar segurando
+	task.spawn(function()
+		local full = false
+		while not over and root.Parent and os.clock() - t0 < life do
+			local t = os.clock() - t0
+			local k = math.min(1, t / CargaConfig.Full)
+			tick(t, k)
+			if k >= 1 and not full then
+				full = true
+				kit.groundRing(root.Position + kit.GROUND, hot, 7, 0.35, 0.4)
+				if mine then
+					stage.sound("Crit", 0.35, 1.3)
+					stage.shake(0.5, 0.2)
+				end
+			end
+			task.wait()
+		end
+		clean()
+	end)
+	return { stop = function()
+		over = true
+		clean()
+		HeroMoves.stop(model)
+	end }
+end
+
 -- a energia juntando em alguém, até stop()
 local function gather(who: any, power: GameConfig.Power, id: string, mine: boolean): Aura?
 	local model = stage.hero(who)
@@ -69,10 +110,14 @@ local function gather(who: any, power: GameConfig.Power, id: string, mine: boole
 	if not model or not root or not root:IsA("BasePart") or not (mine or kit.visible(root.Position)) then
 		return nil
 	end
+	local special = own(model, root, power, id, mine)
+	if special then
+		return special
+	end
 	local life = CargaConfig.Limit
-	local own = TINT[power.Id] and TINT[power.Id][id]
-	local color = own or power.AuraColor
-	local hot = (own or power.SecondaryColor or power.AuraColor):Lerp(WHITE, 0.45)
+	local tint = TINT[power.Id] and TINT[power.Id][id]
+	local color = tint or power.AuraColor
+	local hot = (tint or power.SecondaryColor or power.AuraColor):Lerp(WHITE, 0.45)
 	local over, full = false, false
 	local host = kit.anchor(root.CFrame, life + 0.6)
 	local a = kit.at(host)
@@ -114,7 +159,7 @@ local function gather(who: any, power: GameConfig.Power, id: string, mine: boole
 			task.wait()
 		end
 		orb.move(host.CFrame, 0.02)
-		orb.host:Destroy()
+		orb.stop()
 		host:Destroy()
 		if ring then
 			ring.part:Destroy()

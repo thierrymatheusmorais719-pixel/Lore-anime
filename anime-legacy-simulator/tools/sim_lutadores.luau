@@ -62,7 +62,9 @@ for _, id in ipairs(PowerConfig.Fighters) do
 		for _, x in ipairs(list) do
 			if ids[x.Id] then table.insert(twice, x.Id) end
 			ids[x.Id] = true
-			if type(art.Vfx[x.Id]) ~= "function" then table.insert(missing, x.Id .. " efeito") end
+			-- Sasuke e Gojo usam o desenho original da ficha do dono (VfxElementos), sem cor de outro personagem
+			local original = (id == "ArcoVoltaico" or id == "Paralaxe") and art.Elemento == nil
+			if type(art.Vfx[x.Id]) ~= "function" and not original then table.insert(missing, x.Id .. " efeito") end
 			if not art.Poses[x.Id] then table.insert(missing, x.Id .. " pose") end
 			if not kit.Texts[x.Id] then table.insert(noText, x.Id) end
 		end
@@ -99,7 +101,7 @@ for _, id in ipairs(PowerConfig.Fighters) do
 		check(suits == 1 and #body.Traje:GetChildren() >= 12, id .. ": uma roupa só, completa", suits .. " / " .. (body:FindFirstChild("Traje") and #body.Traje:GetChildren() or 0))
 	end
 	local rest = #fx:GetDescendants()
-	local peak, silent = 0, {}
+	local peak, heavy, silent = 0, "", {}
 	local kit = PowerConfig.kit(id)
 	for _, list in ipairs({ kit.Abilities, kit.Awake }) do
 		for _, x in ipairs(list) do
@@ -121,7 +123,9 @@ for _, id in ipairs(PowerConfig.Fighters) do
 			if x.Shape == "Shield" or x.Shape == "Counter" then fire:FireClient(a, a, id, x.Id, ORIGIN, AHEAD, "quebra", x.Size) end
 			SIM.frames(20)
 			top = math.max(top, #fx:GetDescendants())
-			peak = math.max(peak, top - before)
+			if top - before > peak then
+				peak, heavy = top - before, x.Id
+			end
 			if top - before < 8 then table.insert(silent, x.Id) end
 			SIM.frames(300)
 		end
@@ -133,7 +137,7 @@ for _, id in ipairs(PowerConfig.Fighters) do
 	end
 	SIM.frames(420)
 	check(#fx:GetDescendants() <= rest + 4, id .. ": nada sobra depois dos golpes", (#fx:GetDescendants() - rest) .. " peças")
-	check(peak < 1500, id .. ": no máximo " .. peak .. " objetos por golpe")
+	check(peak < 1500, id .. ": no máximo " .. peak .. " objetos por golpe (" .. heavy .. ")")
 	check(#SIM.errors == errors, id .. ": nenhum erro de script", SIM.errors[#SIM.errors])
 	errors = #SIM.errors
 end

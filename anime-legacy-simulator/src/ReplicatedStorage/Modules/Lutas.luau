@@ -15,7 +15,7 @@ local Marcas = require(script.Parent:WaitForChild("LutasMarcas"))
 
 local Lutas = {}
 export type Style = Espada.Luta & { Sound: string, Limbs: { any }, Draw: (where: () -> Vector3?, target: Vector3, step: number, color: Color3, landed: boolean, onBoom: (center: Vector3) -> ()) -> () }
-type Art = { Element: any, Vfx: { [string]: any }, Poses: { [string]: any }, Luta: Style, Traje: (add: any) -> () }
+type Art = { Element: any, Elemento: any, Vfx: { [string]: any }, Poses: { [string]: any }, Luta: Style, Traje: (add: any) -> () }
 local arts: { [string]: Art } = {}
 Lutas.Arts = arts
 local function estiloNovo(spec: any, base: Art): Art
@@ -67,7 +67,7 @@ local function estiloNovo(spec: any, base: Art): Art
 			vfx[a.Id] = Marcas.draw(n, a)
 		end
 	end
-	return {Luta=luta,Traje=dress,Poses=moves,Vfx=vfx,Element=Marcas.of(n).element}
+	return {Luta=luta,Traje=dress,Poses=moves,Vfx=vfx,Element=Marcas.of(n).element,Elemento=Marcas.element(n)}
 end
 
 for _, id in ipairs(PowerConfig.Fighters) do
@@ -80,7 +80,7 @@ for _, id in ipairs(PowerConfig.Fighters) do
 	local kit: any = PowerConfig.kit(id)
 	for _, list in ipairs({ kit.Abilities, kit.Awake }) do
 		for _, a in ipairs(list) do
-			VfxElementos.Arts[a.Id] = { draw = art.Vfx[a.Id], element = art.Element }
+			VfxElementos.Arts[a.Id] = { draw = art.Vfx[a.Id], element = if spec then art.Elemento else art.Element, extra = Marcas.extra(a.Id) }
 		end
 	end
 end

@@ -66,7 +66,7 @@ for _, power in ipairs(PowerConfig.Powers) do
 	for _, a in ipairs(power.Abilities) do
 		local allowed = CargaConfig.allows(power.Id, a.Id, false)
 		if allowed then yes += 1 else no += 1 end
-		if (a.Shape == "Dash" or a.Shape == "Blink" or a.Shape == "Fly" or a.Shape == "Shield" or a.Shape == "Counter" or a.Shape == "Chain") and allowed then
+		if (a.Shape == "Dash" or a.Shape == "Blink" or a.Shape == "Fly" or a.Shape == "Shield" or a.Shape == "Counter" or a.Shape == "Chain") and allowed and not (a :: any).Segura then
 			check(false, a.Id .. " não devia carregar")
 		end
 	end

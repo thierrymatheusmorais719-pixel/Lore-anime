@@ -21,7 +21,7 @@ me.Parent = workspace
 me:PivotTo(CFrame.new(0, 3, 0))
 p.Character = me
 local fxFolder = Instance.new("Folder")
-local REAL = PART == "aura" or PART == "sinal" or PART == "onda" or PART == "guerra" or PART == "elem" or PART == "quadro" or PART == "regente" or PART == "luta" or PART == "pacote" or PART == "golpes" or PART == "gear5" or PART == "fogo" -- roda o ClientController de verdade
+local REAL = PART == "aura" or PART == "sinal" or PART == "onda" or PART == "guerra" or PART == "elem" or PART == "quadro" or PART == "regente" or PART == "luta" or PART == "segurar" or PART == "pacote" or PART == "golpes" or PART == "gear5" or PART == "fogo" -- roda o ClientController de verdade
 fxFolder.Name = if REAL then "Antiga" else "LocalFx" -- no sinal, quem cria a pasta é o ClientController
 fxFolder.Parent = workspace
 require(RS.Modules.Vfx).start(fxFolder)
@@ -532,6 +532,31 @@ if REAL then -- expansão de domínio com o ClientController real: sinal de mão
 		for i, t in ipairs({ 0.08, 0.2, 0.38, 0.55, 0.75, 1.0 }) do
 			fly(t - passed, 3, 0) passed = t
 			export(tag .. "3" .. i, far[1], far[2], far[3])
+		end
+	end
+	if PART == "segurar" then -- GUERRA = Id: cada golpe sendo segurado, no começo e com a carga cheia
+		local PowerConfig, Carga, Config = require(RS.Modules.PowerConfig), require(RS.Modules.CargaClient), require(RS.Modules.CargaConfig)
+		local id = GUERRA
+		p:SetAttribute("EquippedPower", id)
+		SIM.frames(240)
+		local n = 0
+		for _, awake in ipairs({ false, true }) do
+			p:SetAttribute("Awakened", awake)
+			for _, a in ipairs(if awake then PowerConfig.kit(id).Awake else PowerConfig.kit(id).Abilities) do
+				if Config.allows(id, a.Id, awake) and (FILTRO == nil or string.find(FILTRO, a.Id, 1, true)) then
+					n += 1
+					Carga.press(a.Id)
+					SIM.frames(16)
+					p:SetAttribute("ChargeId", a.Id)
+					SIM.frames(30)
+					local name = string.format("segurar_%s_%02d%s", string.lower(id), n, a.Slot)
+					export(name .. "a", V(-7, 5.4, -9), V(0, 3.4, -0.6), 50)
+					SIM.frames(78)
+					export(name .. "b", V(-7, 5.4, -9), V(0, 3.4, -0.6), 50)
+					p:SetAttribute("ChargeId", "")
+					SIM.frames(200)
+				end
+			end
 		end
 	end
 	if PART == "luta" then -- lutador (GUERRA = Id): cada golpe em dois momentos, a sequência de cliques e a roupa

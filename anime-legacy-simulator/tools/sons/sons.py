@@ -152,6 +152,15 @@ def raio(sec=1.5):
     buzz = np.sign(np.sin(2 * np.pi * np.cumsum(118 + 60 * level(band(noise(sec), 3, 40), 1)) / SR)); out = level(band(buzz + noise(sec) * .8, 900, 9500), 1) * gate * fade * 1.2
     add(out, level(band(noise(.1), 1200, 15000), 1) * np.exp(-T(.1) / .006), 0, 1.3); add(out, level(band(noise(sec), 60, 480), 1) * env(t, .02, .32), .02, .9)
     return level(sala(drive(out, 1.8), .9, .14, 80, 6000)[:len(t)] * np.interp(t, (0, sec - .4, sec), (1, 1, 0)), .92)
+def passaro(sec=1.2): # os raios na mão cantando: dezenas de pios curtos e agudos, que sobem e descem, por cima do chiado elétrico
+    t = T(sec); out = np.zeros(len(t)); at = 0.
+    while at < sec - .06:
+        n = rng.uniform(.018, .045); u = T(n); f0 = rng.uniform(2600, 4300); bend = rng.uniform(500, 1900) * rng.choice((-1, 1))
+        f = f0 + bend * np.sin(np.pi * u / n) + 220 * np.sin(2 * np.pi * 95 * u); wave = np.sin(2 * np.pi * np.cumsum(f) / SR)
+        add(out, (wave + .35 * np.sin(4 * np.pi * np.cumsum(f) / SR)) * np.sin(np.pi * u / n) ** .7, at, rng.uniform(.45, 1)); at += rng.uniform(.009, .026)
+    gate = (level(band(noise(sec), 30, 170), 1) > .05).astype(float); gate = np.convolve(gate, np.ones(40) / 40, "same")
+    out = level(out, 1) + level(band(noise(sec), 2200, 13000), 1) * gate * .5 + level(band(noise(sec), 90, 420), 1) * .16
+    return level(drive(out, 1.4) * np.interp(t, (0, .01, sec - .12, sec), (0, 1, 1, 0)), .85)
 def energia(sec=1.8):
     t = T(sec); up = 1 - np.exp(-t / .35); body = np.interp(t, (0, .12, .9, sec), (0, 1, .55, 0)); out = np.zeros(len(t))
     for m, g in ((1, .6), (1.5, .4), (2.01, .3), (3.02, .16), (4.03, .1)): out += np.sin(2 * np.pi * np.cumsum((95 + 75 * up) * m * (1 + .01 * np.sin(2 * np.pi * 7 * t))) / SR) * g
@@ -179,7 +188,7 @@ def nivel():
 
 SONS = {"SinalMao": lambda: tsu(), "SinalFim": tsu_fim, "OlhoAtiva": olhos, "MeteoroQueda": queda, "MeteoroExplosao": explosao,
     "CorteAr": corte_ar, "Toque": toque, "Peso": peso, "Hit": hit, "Crit": crit, "Dash": dash, "Block": bloqueio, "Parry": aparar, "Break": quebra,
-    "Impact": impacto, "Slam": pancada, "Blast": estouro, "Fogo": fogo, "Gelo": gelo, "Raio": raio, "Energia": energia, "Sombra": sombra, "Vento": vento, "Lamina": espada, "Chute": chute, "Awaken": despertar, "LevelUp": nivel}
+    "Impact": impacto, "Slam": pancada, "Blast": estouro, "Fogo": fogo, "Gelo": gelo, "Raio": raio, "RaioPassaro": passaro, "Energia": energia, "Sombra": sombra, "Vento": vento, "Lamina": espada, "Chute": chute, "Awaken": despertar, "LevelUp": nivel}
 def save(x, path):
     raw = (np.clip(x, -1, 1) * 32767).astype("<i2").tobytes()
     subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-f", "s16le", "-ar", str(SR), "-ac", "1", "-i", "-", "-c:a", "libvorbis", "-q:a", "6", "-map_metadata", "-1", "-fflags", "+bitexact", "-flags:a", "+bitexact", path], input=raw, check=True)

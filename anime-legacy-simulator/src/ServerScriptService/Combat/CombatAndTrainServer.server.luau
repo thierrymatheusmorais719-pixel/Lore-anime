@@ -1483,6 +1483,12 @@ ArtesGuerra.start(combatTools)
 Elementos.start(combatTools)
 Carga.start({ root = rootOf, busy = function(player: Player): boolean
 	return os.clock() < busyUntil(player) or titans[player] ~= nil
+end, drag = Elementos.drag, spent = function(player: Player, powerId: string, id: string)
+	local finish = Elementos.spend(player, powerId, id)
+	local ability = PowerConfig.ability(powerId, id)
+	if finish and ability and ability.Slot == "Z" then
+		player:SetAttribute("SkillReadyAt", finish)
+	end
 end })
 Legiao.start(combatTools)
 Tripulacao.start(combatTools, function(player: Player): boolean

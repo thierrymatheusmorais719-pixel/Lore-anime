@@ -1195,6 +1195,16 @@ Se o personagem aparecer em R15, no Studio: *Home > Game Settings > Avatar > R6*
   `From` pula o silêncio do começo.
 - **Teste**: `tools/sim_gear5.luau`.
 
+## Segurar o golpe: um efeito para cada personagem
+
+- `SegurarPoder` (cliente): pose e desenho de quem segura, presos na mão do corpo R6 (a posição vem das juntas, `LutaKit.limb`). `BY_MARK` diz o estilo de cada personagem e `BY_ID` os golpes com estilo só deles. Quem não tem estilo continua com a esfera antiga do `CargaClient`.
+- Azul do Gojo (`Arrasta` na ficha): enquanto é segurado, a esfera vai com a pessoa, puxa quem está perto, dá dano pequeno e arranca árvores, pedras e enfeites. Tudo é decidido no servidor (`Carga` -> `Elementos.drag` -> `Crateras.sweep`); as medidas estão em `CargaConfig.Drag`. Desistir depois de arrastar gasta a recarga. Casas, lojas e chão ficam de pé, e o cenário volta sozinho depois de `Cratera.Life` + `Cratera.Close`.
+- `Arrasa` na ficha: o golpe também arranca o cenário quando acerta (azul, vermelho e roxo do Gojo).
+- `Segura` na ficha: deixa um avanço ser segurado (a mão de raios do Sasuke).
+- Sasuke e Gojo (`Bare`) não vestem roupa e voltaram ao desenho original da ficha (`LutasMarcas.ORIGINAL`), com reforços em `EXTRA` e cenas próprias em `SPECIAL`.
+- Som `RaioPassaro`: canto agudo dos raios, feito com sons públicos do Roblox. Há uma versão própria em `sons/RaioPassaro.ogg`; para usá-la, envie o arquivo ao Roblox e ponha o id em `AudioConfig.Proprios.RaioPassaro`.
+- Teste: `tools/sim_segurar.luau`. Fotos: `CENA=combate PARTES=segurar-<Id>`.
+
 ## Lutadores
 
 Oito personagens originais, livres para todos (não saem no gacha e não mudam as chances): **Eco de Jade** (chutes e folhas), **Fio de Cobre** (raio em

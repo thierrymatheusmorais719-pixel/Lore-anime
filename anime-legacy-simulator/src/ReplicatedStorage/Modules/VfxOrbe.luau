@@ -27,7 +27,7 @@ export type Look = {
 	Splinters: number?, -- lascas pretas (padrão 6)
 	Second: Color3?, -- cor de alguns aros
 }
-export type Orb = { move: (cf: CFrame, scale: number) -> (), host: Part }
+export type Orb = { move: (cf: CFrame, scale: number) -> (), host: Part, stop: () -> () } -- stop = some antes da hora, com todas as peças
 
 local STEPS = 15 -- pedaços de cada raio
 
@@ -172,7 +172,21 @@ function VfxOrbe.new(cf: CFrame, look: Look): Orb
 		end
 	end
 	move(cf, 0.05)
-	return { move = move, host = host }
+	local function stop()
+		for _, p in ipairs({ host, core, front } :: { BasePart }) do
+			p:Destroy()
+		end
+		if mass then
+			mass.part:Destroy()
+		end
+		for _, q in ipairs(shells) do
+			q.shape.part:Destroy()
+		end
+		for _, o in ipairs(orbits) do
+			o.host:Destroy()
+		end
+	end
+	return { move = move, host = host, stop = stop }
 end
 
 return VfxOrbe

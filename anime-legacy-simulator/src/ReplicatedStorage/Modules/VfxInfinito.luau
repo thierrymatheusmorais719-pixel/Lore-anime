@@ -86,7 +86,8 @@ end
 --------------------------------------------------------------------------------
 -- ATRAÇÃO AZUL
 --------------------------------------------------------------------------------
-function VfxInfinito.pull(center: Vector3, radius: number, time: number)
+-- `rest` = segundos que a nuvem da explosão fica no ar (padrão 13)
+function VfxInfinito.pull(center: Vector3, radius: number, time: number, rest: number?)
 	if not kit.visible(center) then
 		return
 	end
@@ -143,7 +144,7 @@ function VfxInfinito.pull(center: Vector3, radius: number, time: number)
 		kit.scorch(ground, radius * 0.45, 2)
 		kit.puffs(spot, radius * 0.4, radius * 0.18, ICE, BLUE, 10, 0.6)
 		kit.dust(ground, radius * 0.6, DUST)
-		VfxResto.play({ Position = spot, Ground = ground, Radius = radius * 0.5, Color = BLUE, Hot = ICE, Time = 13, Form = "Espiral" }) -- fica no ar e evapora
+		VfxResto.play({ Position = spot, Ground = ground, Radius = radius * 0.5, Color = BLUE, Hot = ICE, Time = rest or 13, Form = "Espiral" }) -- fica no ar e evapora
 	end)
 end
 
@@ -151,7 +152,7 @@ end
 -- REPULSÃO VERMELHA
 --------------------------------------------------------------------------------
 -- `path` = direção x distância até a explosão
-function VfxInfinito.repel(origin: Vector3, path: Vector3, radius: number, charge: number, speed: number)
+function VfxInfinito.repel(origin: Vector3, path: Vector3, radius: number, charge: number, speed: number, rest: number?)
 	if not kit.visible(origin) or path.Magnitude < 0.1 then
 		return
 	end
@@ -217,7 +218,7 @@ function VfxInfinito.repel(origin: Vector3, path: Vector3, radius: number, charg
 		kit.dust(ground, radius, DUST)
 		kit.cracks(ground, radius, ORANGE, 10, 1.4)
 		kit.rocks(ground, radius * 0.6, 12, 2.2)
-		VfxResto.play({ Position = hit, Ground = ground, Radius = radius, Color = RED, Hot = ORANGE, Time = 13, Form = "Coroa" }) -- fica no ar e evapora
+		VfxResto.play({ Position = hit, Ground = ground, Radius = radius, Color = RED, Hot = ORANGE, Time = rest or 13, Form = "Coroa" }) -- fica no ar e evapora
 	end)
 end
 

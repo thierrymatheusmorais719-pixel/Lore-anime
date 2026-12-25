@@ -232,6 +232,36 @@ local function dig(pit: Pit): ((number) -> ())?
 	return write
 end
 
+Crateras.groundAt = groundAt
+
+-- VARREDURA: um golpe que puxa ou empurra arranca árvores, pedras e enfeites do lugar, sem abrir buraco. Voltam junto com o resto (Cratera.Life).
+-- `inward` = os pedaços vão para o centro (atração); senão, voam para fora. Devolve quantas peças caíram
+function Crateras.sweep(center: Vector3, radius: number, widest: number, inward: boolean): number
+	local ground = groundAt(center)
+	if not ground or math.abs(center.Y - ground.Y) > 16 then
+		return 0 -- no mar ou no alto
+	end
+	local fell: { { any } } = {}
+	for _, p in ipairs(Cratera.pick(ground, radius, false, widest)) do
+		if p.CanCollide or p.CanQuery then
+			table.insert(fell, { p, p.CanCollide, p.CanQuery, p.CanTouch })
+			p.CanCollide, p.CanTouch, p.CanQuery = false, false, false
+		end
+	end
+	if #fell > 0 then
+		CraterEffect:FireAllClients(ground, 0, 0, radius, widest, if inward then center else nil)
+		task.delay(Cratera.Life + Cratera.Close, function()
+			for _, item in ipairs(fell) do
+				local p = item[1]
+				if p.Parent then
+					p.CanCollide, p.CanQuery, p.CanTouch = item[2], item[3], item[4]
+				end
+			end
+		end)
+	end
+	return #fell
+end
+
 function Crateras.open(pit: Pit?)
 	if not pit or pit.opened then
 		return

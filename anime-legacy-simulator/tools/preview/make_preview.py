@@ -133,7 +133,8 @@ def main():
     # fontes locais (Fredoka One ~ FredokaOne do Roblox; Montserrat ~ Gotham)
     fonts(nm)
     # servidor HTTP: /vendor/three -> node_modules/three ; /preview -> esta pasta
-    root = os.path.join(DATA, "_www")
+    port = int(os.environ.get("PORTA", "8766")) # PORTA diferente = várias levas de fotos ao mesmo tempo
+    root = os.path.join(DATA, "_www%d" % port)
     shutil.rmtree(root, ignore_errors=True)
     os.makedirs(os.path.join(root, "vendor"))
     os.symlink(os.path.join(nm, "three"), os.path.join(root, "vendor", "three"))
@@ -142,10 +143,10 @@ def main():
         def log_message(self, *a):
             pass
     handler = functools.partial(Quiet, directory=root)
-    srv = http.server.ThreadingHTTPServer(("127.0.0.1", 8766), handler)
+    srv = http.server.ThreadingHTTPServer(("127.0.0.1", port), handler)
     threading.Thread(target=srv.serve_forever, daemon=True).start()
     try:
-        r = subprocess.run(["node", os.path.join(HERE, "shoot.js"), OUT, "http://127.0.0.1:8766/preview/"] + sys.argv[3:4], env=dict(os.environ, NODE_PATH=os.pathsep.join(p for p in [nm, os.environ.get("NODE_PATH", ""), subprocess.run(["npm", "root", "-g"], capture_output=True, text=True).stdout.strip()] if p)))
+        r = subprocess.run(["node", os.path.join(HERE, "shoot.js"), OUT, "http://127.0.0.1:%d/preview/" % port] + sys.argv[3:4], env=dict(os.environ, NODE_PATH=os.pathsep.join(p for p in [nm, os.environ.get("NODE_PATH", ""), subprocess.run(["npm", "root", "-g"], capture_output=True, text=True).stdout.strip()] if p)))
         if r.returncode != 0:
             sys.exit("falha ao renderizar")
     finally:

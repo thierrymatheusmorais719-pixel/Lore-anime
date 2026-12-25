@@ -51,7 +51,32 @@ local function embers(ground: Vector3, hole: number, depth: number, life: number
 	end)
 end
 
-local function crater(ground: Vector3, hole: number, depth: number, scenery: number)
+-- varredura: os pedaços do que foi arrancado giram e entram na esfera (atração)
+local function suck(list: { BasePart }, center: Vector3, count: number)
+	local bits: { any } = {}
+	for _ = 1, math.min(count, #list) do
+		local src = list[math.random(1, #list)]
+		if src.Transparency < 0.5 then
+			local s = math.clamp(src.Size.Magnitude * 0.16, 0.6, 2.4)
+			local p = kit.solid(Enum.PartType.Block, src.Material, src.Color, V(s, s * rand(0.5, 1.3), s * rand(0.6, 1)), src.CFrame, 1.1)
+			table.insert(bits, { p = p, from = V(src.Position.X, math.min(src.Position.Y, center.Y + 9), src.Position.Z), size = p.Size, late = rand(0, 0.3), spin = rand(3, 8) })
+		end
+	end
+	task.spawn(function()
+		Formas.animate(1, function(k)
+			for _, b in ipairs(bits) do
+				local t = math.clamp((k - b.late) / 0.7, 0, 1)
+				local pull = t * t * t
+				local turn = CFrame.Angles(0, pull * 4, 0) * ((b.from - center) * (1 - pull))
+				b.p.CFrame = CFrame.new(center + turn + V(0, math.sin(t * math.pi) * 2.5, 0)) * CFrame.Angles(b.spin * t, b.spin * t * 1.3, 0)
+				b.p.Size = b.size * math.max(0.05, 1 - pull)
+			end
+		end)
+	end)
+end
+
+-- `widest` = varredura leve, sem buraco; `center` = para onde os pedaços são puxados (nil = voam para fora)
+local function crater(ground: Vector3, hole: number, depth: number, scenery: number, widest: number?, center: Vector3?)
 	local eye = workspace.CurrentCamera
 	if not eye or (eye.CFrame.Position - ground).Magnitude > 900 then
 		return -- longe demais para ver
@@ -83,20 +108,37 @@ local function crater(ground: Vector3, hole: number, depth: number, scenery: num
 			end
 		end
 	end
-	local list = Cratera.pick(ground, scenery, true)
+	local list = Cratera.pick(ground, scenery, true, widest)
 	for _, p in ipairs(list) do
 		hide(p)
 	end
 	-- enfeite que só agora chegou à tela (estava longe) não pode aparecer boiando no meio do buraco
 	local links: { RBXScriptConnection } = {}
-	for _, root in ipairs(Cratera.roots()) do
+	for _, root in ipairs(if widest then {} else Cratera.roots()) do
 		table.insert(links, root.DescendantAdded:Connect(function(d)
 			if d:IsA("BasePart") and not d:IsA("UnionOperation") and math.max(d.Size.X, d.Size.Z) < 30 and ((d.Position - ground) * V(1, 0, 1)).Magnitude < scenery and math.abs(d.Position.Y - ground.Y) < 30 and not Cratera.keeps(d) then
 				hide(d)
 			end
 		end))
 	end
-	if near then
+	if widest then
+		if #hidden == 0 then
+			return
+		end
+		if near then
+			local fresh: { BasePart } = {} -- só o que caiu agora; o que um puxão de antes já levou não solta pedaço de novo
+			for _, item in ipairs(hidden) do
+				table.insert(fresh, item.part)
+			end
+			local few = if Graphics.Current.Effects <= 0.5 then 6 else 16
+			if center then
+				suck(fresh, center, few)
+			else
+				shatter(fresh, ground, scenery, few)
+			end
+			kit.dust(ground, scenery * 0.7, DUST)
+		end
+	elseif near then
 		shatter(list, ground, scenery, if Graphics.Current.Effects <= 0.5 then 14 else 44)
 		Formas.crater(ground, if hole > 0 then hole * 1.08 else scenery * 0.62, FIRE, Cratera.Life - 1, hole > 0)
 		if hole > 0 then
@@ -105,7 +147,7 @@ local function crater(ground: Vector3, hole: number, depth: number, scenery: num
 	end
 	task.wait(Cratera.Life)
 	local host = kit.anchor(CFrame.new(ground), Cratera.Close + 3)
-	if kit.visible(ground) then -- poeira baixa cobre a volta do chão
+	if not widest and kit.visible(ground) then -- poeira baixa cobre a volta do chão
 		for i = 1, 8 do
 			local a = i / 8 * 2 * math.pi
 			kit.smoke(kit.at(host, V(math.cos(a), 0.05, math.sin(a)) * math.max(hole, 10) * 0.7), 5, 9, 4, Cratera.Close + 0.6, DUST)

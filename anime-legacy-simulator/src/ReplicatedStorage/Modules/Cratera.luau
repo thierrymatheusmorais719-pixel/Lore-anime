@@ -73,7 +73,7 @@ local function owner(p: BasePart): Model?
 end
 
 type Unit = { parts: { BasePart }, big: boolean, kept: boolean }
-local function measure(m: Model): Unit
+local function measure(m: Model, widest: number?): Unit
 	local parts: { BasePart } = {}
 	local low, high, kept = Vector3.one * math.huge, Vector3.one * -math.huge, false
 	for _, d in ipairs(m:GetDescendants()) do
@@ -85,7 +85,7 @@ local function measure(m: Model): Unit
 		end
 	end
 	local size = high - low
-	return { parts = parts, big = math.max(size.X, size.Z) > WHOLE, kept = kept }
+	return { parts = parts, big = math.max(size.X, size.Z) > (widest or WHOLE), kept = kept }
 end
 
 local function around(ground: Vector3, wide: number, all: boolean): { BasePart }
@@ -116,7 +116,10 @@ end
 
 -- peças do cenário que caem com a batida. Cada objeto cai INTEIRO ou fica inteiro, e o que estava apoiado no que caiu cai junto:
 -- nada fica boiando. `all` = também as que não têm colisão nem raio (folhas, grama), usadas só na tela
-function Cratera.pick(ground: Vector3, radius: number, all: boolean): { BasePart }
+-- `widest` = varredura leve, sem buraco (golpe que arrasta): só o que é menor que isto e fica de pé acima do chão
+function Cratera.pick(ground: Vector3, radius: number, all: boolean, widest: number?): { BasePart }
+	local most = widest or BIG
+	local margin = if widest then 12 else 28
 	local list: { BasePart } = {}
 	local units: { [Model]: Unit } = {}
 	local fallen: { [Model]: boolean } = {}
@@ -135,7 +138,7 @@ function Cratera.pick(ground: Vector3, radius: number, all: boolean): { BasePart
 			end
 		end
 	end
-	for _, p in ipairs(around(ground, radius + 28, all)) do
+	for _, p in ipairs(around(ground, radius + margin, all)) do
 		local size = p.Size
 		if p.Name == "Grama" then
 			if gap(p, ground) < radius - 2 then
@@ -145,7 +148,7 @@ function Cratera.pick(ground: Vector3, radius: number, all: boolean): { BasePart
 		end
 		local m = owner(p)
 		if m then
-			local unit = units[m] or measure(m)
+			local unit = units[m] or measure(m, widest)
 			units[m] = unit
 			if not fallen[m] and not unit.big and not unit.kept and not LEAF[p.Name] and p.Position.Y < ground.Y + HIGH and gap(p, ground) <= radius then
 				fallen[m] = true
@@ -155,7 +158,7 @@ function Cratera.pick(ground: Vector3, radius: number, all: boolean): { BasePart
 					end
 				end
 			end
-		elseif math.max(size.X, size.Y, size.Z) <= BIG and not Cratera.keeps(p) then
+		elseif math.max(size.X, size.Y, size.Z) <= most and not Cratera.keeps(p) and (not widest or p.Position.Y + half(p).Y > ground.Y + 0.9) then
 			if p.Position.Y < ground.Y + HIGH and gap(p, ground) <= radius - 2 then
 				take(p)
 			else

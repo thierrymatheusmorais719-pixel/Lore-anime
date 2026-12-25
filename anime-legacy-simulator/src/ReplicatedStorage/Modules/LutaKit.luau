@@ -49,6 +49,27 @@ local floorOf = LutaKit.floor
 function LutaKit.aim(p: Vector3, dir: Vector3): CFrame
 	return if math.abs(dir.Unit.Y) > 0.995 then CF(p) * ANG(math.rad(if dir.Y > 0 then 90 else -90), 0, 0) else CFrame.lookAt(p, p + dir)
 end
+-- onde uma parte do corpo está de verdade, com a pose do golpe: segue as juntas (Motor6D) desde a raiz. Sem juntas, o lugar da própria peça
+local joint: { [BasePart]: Motor6D } = setmetatable({}, { __mode = "k" }) :: any
+function LutaKit.limb(part: BasePart, depth: number?): CFrame
+	local m = joint[part]
+	if not m or m.Part1 ~= part or not m.Parent then
+		m = nil :: any
+		local body = part.Parent
+		for _, d in ipairs(if body and part.Name ~= "HumanoidRootPart" then body:GetDescendants() else {}) do
+			if d:IsA("Motor6D") and d.Part1 == part and d.Part0 and d.Part0:IsDescendantOf(body :: Instance) then
+				m = d
+				joint[part] = d
+				break
+			end
+		end
+	end
+	local from = m and m.Part0
+	if not m or not from or (depth or 0) > 8 then
+		return part.CFrame
+	end
+	return LutaKit.limb(from, (depth or 0) + 1) * m.C0 * m.Transform * m.C1:Inverse()
+end
 function LutaKit.out(t: number): number -- sai rápido e assenta
 	return 1 - (1 - t) ^ 3
 end

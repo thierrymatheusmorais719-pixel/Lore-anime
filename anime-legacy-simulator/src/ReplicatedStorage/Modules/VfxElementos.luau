@@ -1184,7 +1184,7 @@ end
 -- ENTRADA
 --------------------------------------------------------------------------------
 -- desenho próprio de cada golpe dos lutadores, por Id da habilidade (registrado pelo módulo Lutas)
-VfxElementos.Arts = {} :: { [string]: { draw: ((s: any, el: any) -> ())?, element: any } }
+VfxElementos.Arts = {} :: { [string]: { draw: ((s: any, el: any) -> ())?, element: any, extra: ((s: any) -> ())? } }
 local function onda(s: Scene,cf: CFrame,r: number,tilt: number,life: number,dist: number)
 	local host=kit.anchor(cf,life+.1)
 	local turn=CFrame.Angles(0,0,tilt)
@@ -1341,6 +1341,9 @@ function VfxElementos.play(s: Scene)
 			task.spawn(assinatura,s,n)
 			if n~=3 and n~=4 and n~=9 and n~=11 and n~=12 then task.spawn(marca,s,n) end
 		elseif n and s.more=="tiro" then task.spawn(assinatura,s,n) end
+		if art and art.extra then
+			task.spawn(art.extra, s) -- soma ao desenho de sempre (ex.: a mão cheia de raios)
+		end
 		task.spawn(form, s, el)
 	end
 end
