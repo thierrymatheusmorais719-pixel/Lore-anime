@@ -20,7 +20,7 @@ export type Layer = { body: Adapter.Body, weight: number, legs: boolean, name: s
 export type Actor = {
 	rig: Adapter.Rig, player: Player?, moves: boolean, memory: Machine.Memory, mixer: Transition.Mixer, senses: Machine.Senses,
 	pose: { number }, body: Adapter.Body, phase: number, way: Vector3, yaw: number, spin: number, push: number, speed: number, run: number,
-	fight: number, clock: number, skip: number, layer: Layer?, sway: CFrame?, params: RaycastParams, turned: number, born: boolean,
+	fight: number, clock: number, skip: number, layer: Layer?, sway: CFrame?, params: RaycastParams, turned: number, born: boolean, flip: boolean,
 }
 local actors: { [Model]: Actor } = {}
 Controller.Actors = actors
@@ -54,7 +54,7 @@ function Controller.attach(model: Model, player: Player?, moves: boolean): Actor
 		rig = rig, player = player, moves = moves, memory = Machine.new(if player then player.UserId % 1009 else 7), mixer = Transition.new("Idle"),
 		senses = { speed = 0, forward = 1, side = 0, rise = 0, ground = true, combat = false, ride = false, sit = false, climb = false, swim = false, busy = false },
 		pose = Library.pose("Idle"), body = Adapter.body(), phase = 0, way = Vector3.new(0, 0, -1), yaw = 0, spin = 0, push = 0, speed = 0, run = 0,
-		fight = 0, clock = 0, skip = 0, layer = nil, sway = nil, params = params, turned = 0, born = true,
+		fight = 0, clock = 0, skip = 0, layer = nil, sway = nil, params = params, turned = 0, born = true, flip = false,
 	}
 	actors[model] = actor
 	return actor
@@ -488,11 +488,13 @@ local function passada(p: {number}, phase: number, forward: number, side: number
 	p[24]=0
 end
 
+local BACK = { -46, 8, 15, -46, -8, -15 } -- braços soltos para trás, de quem corre muito rápido
 local function moving(actor: Actor, k: number, dt: number)
 	local f, x, run = -actor.way.Z, actor.way.X, actor.run
 	local front, back, side = math.max(0, f) ^ 2, math.max(0, -f) ^ 2, x * x
 	local stride = (front * (Clips.Walk.Stride :: number * (1 - run) + Clips.Run.Stride :: number * run) + back * (Clips.Back.Stride :: number) + side * (Clips.SideR.Stride :: number)) * actor.rig.scale
-	if actor.player then
+	local pack = Config.Pacote
+	if actor.player and not pack then
 		stride=((5.6+5.2*run)*front+back*5.1+side*4.5)*actor.rig.scale
 	end
 	local pace = Config.CicloCaminhada * (1 - run) + Config.CicloCorrida * run
@@ -501,14 +503,24 @@ local function moving(actor: Actor, k: number, dt: number)
 		actor.phase = (actor.phase + rate * dt) % 1
 	end
 	local u = actor.phase
-	if actor.player then
+	if actor.player and not pack then
 		local profile=perfisCorrida[actor.player:GetAttribute("EquippedPower") :: any] or 12
 		passada(buffer,u,f,x,run,actor.speed,profile/55)
 		Library.add(sum,buffer,k)
 		return
 	end
 	put("Walk", u, k * front * (1 - run))
-	put("Run", u, k * front * run)
+	local w = k * front * run
+	if w > 0.001 then
+		Library.sample("Run", u, buffer)
+		if pack and actor.player then -- cada personagem corre do seu jeito: os mais rápidos levam os braços para trás
+			local style = (perfisCorrida[actor.player:GetAttribute("EquippedPower") :: any] or 0) / 55 * Config.EstiloBracos
+			for i = 1, 6 do
+				buffer[9 + i] += (BACK[i] - buffer[9 + i]) * style
+			end
+		end
+		Library.add(sum, buffer, w)
+	end
 	put("Back", u, k * back)
 	put(if x > 0 then "SideR" else "SideL", u, k * side)
 end
@@ -592,9 +604,16 @@ local function animate(actor: Actor, dt: number)
 		if changed and state == "LandHard" and Controller.Efeito and Config.Efeitos then
 			Controller.Efeito("Pouso", actor, math.clamp((fell - Config.PousoForte) / 50, 0.15, 1))
 		end
-		local node = Machine.node(state)
 		if changed and state == "RunStart" then
-			actor.phase = 0.5 -- sai da arrancada já no passo certo
+			actor.phase = if Config.Pacote then 0.95 else 0.5 -- sai da arrancada já no passo certo
+		elseif changed and state == "Jump" then
+			actor.flip = not actor.flip -- um pulo com cada perna
+		elseif changed and state == "WalkStop" then
+			actor.flip = math.cos(actor.phase * 2 * math.pi) > 0 -- para com o pé que já estava na frente
+		end
+		local node = Machine.node(state)
+		if actor.flip and Clips[node .. "B"] then
+			node ..= "B"
 		end
 		Transition.step(actor.mixer, node, dt)
 	else

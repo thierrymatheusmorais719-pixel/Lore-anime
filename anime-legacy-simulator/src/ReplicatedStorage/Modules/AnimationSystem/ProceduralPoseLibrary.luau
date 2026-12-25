@@ -3,11 +3,11 @@
 -- Lê os clipes feitos no Blender (AnimationDefinitions) e entrega a pose de qualquer instante, já interpolada. Também dá nome às
 -- poses principais e faz as misturas. Uma pose são 24 números (ver AnimationDefinitions), em graus e studs.
 
-local Clips = require(script.Parent:WaitForChild("AnimationDefinitions"))
+local Definitions = require(script.Parent:WaitForChild("AnimationDefinitions"))
+local Config = require(script.Parent:WaitForChild("AnimationConfig"))
 local Library = {}
 export type Pose = { number }
 local SIZE = 24
-Library.Clips = Clips
 Library.Size = SIZE
 
 local DIST = { [1] = true, [2] = true, [3] = true, [19] = true, [23] = true } -- estes são distância, o resto é ângulo
@@ -15,6 +15,33 @@ local UNIT = table.create(SIZE, 0.1)
 for i in pairs(DIST) do
 	UNIT[i] = 0.001
 end
+
+-- o mesmo clipe visto no espelho: direita vira esquerda
+local PAIR = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 3, 3, 3, -3, -3, -3, 4, 4, 4, 4, -4, -4, -4, -4, 0 }
+local FLIP = { -1, 1, 1, 1, -1, -1, 1, -1, -1, 1, -1, -1, 1, -1, -1, 1, -1, -1, 1, 1, -1, -1, 1, 1 }
+local function mirror(clip: Definitions.Clip): Definitions.Clip
+	local data = table.create(#clip.Data, 0)
+	for at = 0, #clip.Data - SIZE, SIZE do
+		for n = 1, SIZE do
+			data[at + n] = clip.Data[at + n + PAIR[n]] * FLIP[n]
+		end
+	end
+	return { Time = clip.Time, Loop = clip.Loop, Count = clip.Count, Stride = clip.Stride, Data = data }
+end
+
+-- o que toca em cada estado: as animações do jogo, com as do pacote por cima (AnimationConfig.Troca)
+local Clips: { [string]: Definitions.Clip } = table.clone(Definitions)
+if Config.Pacote then
+	for state, name in pairs(Config.Troca) do
+		Clips[state] = Definitions[name] or Clips[state]
+	end
+	for _, state in ipairs(Config.Espelha) do
+		if Config.Troca[state] and Clips[state] then
+			Clips[state .. "B"] = mirror(Clips[state])
+		end
+	end
+end
+Library.Clips = Clips
 
 function Library.new(): Pose
 	return table.create(SIZE, 0)

@@ -758,6 +758,7 @@ function services.UserInputService.IsKeyDown(_, key)
 end
 services.TextService = service("TextService")
 services.ProximityPromptService = service("ProximityPromptService")
+services.TextChatService = service("TextChatService")
 function services.TextService.FilterStringAsync(_, text, _userId)
 	return { GetNonChatStringForBroadcastAsync = function()
 		return (text:gsub("palavrao", "####"))

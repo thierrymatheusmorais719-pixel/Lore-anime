@@ -3,7 +3,7 @@
 -- Decide em que estado o corpo está (parado, correndo, caindo, pousando...). Só a decisão: não toca no personagem.
 
 local Config = require(script.Parent:WaitForChild("AnimationConfig"))
-local Clips = require(script.Parent:WaitForChild("AnimationDefinitions"))
+local Clips = require(script.Parent:WaitForChild("ProceduralPoseLibrary")).Clips
 local Machine = {}
 
 export type Senses = { speed: number, forward: number, side: number, rise: number, ground: boolean, combat: boolean, ride: boolean, sit: boolean, climb: boolean, swim: boolean, busy: boolean }
@@ -51,7 +51,7 @@ local function choose(m: Memory, s: Senses, dt: number): string
 			elseif m.air < Config.FolgaChao then
 				return now
 			end
-		elseif now == "Jump" and m.t < Clips.Jump.Time and s.rise > 0 then
+		elseif now == "Jump" and m.t < Clips.Jump.Time and s.rise > (if Clips.JumpB then Config.CaindoRapido else 0) then -- o pulo do pacote vai do impulso até a descida
 			return now
 		end
 		local ease = 3
@@ -90,7 +90,7 @@ local function choose(m: Memory, s: Senses, dt: number): string
 	if moving then
 		if now == "RunStart" and m.t < Clips.RunStart.Time and s.forward > 0.5 then
 			return now
-		elseif (IDLE[now] or now == "RunStop") and s.speed > 6 and s.forward > 0.7 then
+		elseif (IDLE[now] or now == "RunStop" or now == "WalkStop") and s.speed > 6 and s.forward > 0.7 then
 			return "RunStart"
 		end
 		return heading(m, s)
@@ -98,8 +98,8 @@ local function choose(m: Memory, s: Senses, dt: number): string
 	local ran = m.move > 0.3 and m.top > 12
 	if (MOVE[now] or now == "RunStart") and ran and now ~= "Backpedal" then
 		m.move = 0
-		return "RunStop"
-	elseif now == "RunStop" and m.t < Clips.RunStop.Time then
+		return if Clips.WalkStop and m.top < Config.EstadoCorrida then "WalkStop" else "RunStop"
+	elseif (now == "RunStop" or now == "WalkStop") and m.t < Clips[now].Time then
 		return now
 	end
 	m.move, m.top = 0, 0

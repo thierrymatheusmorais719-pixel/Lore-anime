@@ -129,6 +129,9 @@ line = go(0.8, 0, 0, 0, true)
 check(line == "RunStop>Idle", "para: freada e volta ao parado", line)
 line = go(1, 0, 0, 16, true)
 check(line == "RunStart>Walk", "caminhada", line)
+line = go(1.2, 0, 0, 0, true)
+check(line == "WalkStop>Idle", "para de andar: a parada do pacote R6", line)
+go(1, 0, 0, 16, true)
 line = go(0.5, 0, 0, -12, true)
 check(string.find(line, "Backpedal") ~= nil, "de costas", line)
 line = go(0.5, 14, 0, 0, true)
@@ -141,7 +144,7 @@ go(0.6, 0, 0, 0, true)
 line = go(0.3, 0, 50, 0, false)
 check(string.sub(line, 1, 4) == "Jump", "pulo", line)
 line = go(0.2, 0, 20, 0, false) .. ">" .. go(0.2, 0, 0, 0, false) .. ">" .. go(0.3, 0, -40, 0, false)
-check(string.find(line, "Apex") ~= nil and string.find(line, "Fall$") ~= nil, "alto do pulo e queda", line)
+check(string.find(line, "Fall$") ~= nil and string.find(line, "FallFast") == nil, "o pulo do pacote emenda na queda", line)
 line = go(0.6, 0, 0, 0, true)
 check(line == "LandSoft>Idle", "pouso leve", line)
 go(0.2, 0, 50, 0, false)
@@ -172,7 +175,7 @@ local function slide(speed)
 		local now = parts(me)
 		for _, leg in ipairs({ "Right Leg", "Left Leg" }) do
 			local a, b = last[leg] * V(0, -1, 0), now[leg] * V(0, -1, 0)
-			if sole(last[leg]) < -2.97 and sole(now[leg]) < -2.97 then
+			if a.Y < -2.86 and b.Y < -2.86 then -- apoiado = o meio da sola no chão (só a quina, no R6, encosta também com o pé no ar)
 				slip += math.abs((b.Z - a.Z) * 60 - speed)
 				n += 1
 			end
@@ -187,11 +190,26 @@ check(an > 10 and a < 0.45, "correndo, o pé apoiado acompanha o chão", string.
 check(bn > 10 and b < 0.45, "andando, o pé apoiado acompanha o chão", string.format("%.2f (%d)", b, bn))
 go(1, 0, 0, 0, true)
 
--- CORRIDA NINJA: tronco para a frente, braços para trás; curva deita o corpo
-go(1, 0, 0, 26, true)
-local run = parts(me)
-check(run.Torso.UpVector.Z < -0.45, "corrida: tronco bem inclinado", run.Torso.UpVector.Z)
-check(run["Right Arm"].UpVector.Z < -0.7 and run["Left Arm"].UpVector.Z < -0.7, "corrida: os dois braços para trás")
+-- CORRIDA DO PACOTE R6: tronco para a frente e braços alternados; os personagens rápidos levam os braços para trás; curva deita o corpo
+local function arms(power) -- média da posição das mãos numa volta (Z+ = atrás) e o quanto elas balançam
+	local old = p:GetAttribute("EquippedPower")
+	p:SetAttribute("EquippedPower", power)
+	go(1, 0, 0, 26, true)
+	local sum, lo, hi, tilt = 0, 9, -9, 0
+	for _ = 1, 60 do
+		go(1 / 60, 0, 0, 26, true)
+		local x = parts(me)
+		local z = (x["Right Arm"] * V(0, -1, 0)).Z
+		sum, lo, hi, tilt = sum + z / 60, math.min(lo, z), math.max(hi, z), tilt + x.Torso.UpVector.Z / 60
+	end
+	p:SetAttribute("EquippedPower", old)
+	return sum, hi - lo, tilt
+end
+local calm, swing, tilt = arms("Nenhum")
+local fast = arms("RastroSolar")
+check(tilt < -0.3, "corrida: tronco inclinado para a frente", tilt)
+check(swing > 1, "corrida: o braço vai e volta (studs)", swing)
+check(fast > calm + 0.4, "corrida: o personagem rápido leva os braços para trás", string.format("%.2f contra %.2f", fast, calm))
 for _ = 1, 40 do
 	root.CFrame *= CFrame.Angles(0, 0.05, 0)
 	go(1 / 60, 0, 0, 26, true)
@@ -222,6 +240,28 @@ end
 check((far[1]["Left Arm"] * V(0, -1, 0)).Z < -1.6 and (far[2]["Right Arm"] * V(0, -1, 0)).Z < -1.6, "os socos chegam à frente")
 check((far[3]["Left Leg"] * V(0, -1, 0)).Y > -2 and (far[4]["Right Arm"] * V(0, -1, 0)).Y > 1.3, "o chute sobe e o gancho vai para cima", (far[3]["Left Leg"] * V(0, -1, 0)).Y .. " " .. (far[4]["Right Arm"] * V(0, -1, 0)).Y)
 check(Controller.state(me) ~= "Punch4" and Controller.Actors[me].layer == nil, "depois do golpe volta ao estado certo")
+
+-- PACOTE R6: os pulos alternam a perna, o espelho é exato e o gesto toca sem parar as pernas
+do
+	local Clips = Library.Clips
+	check(Clips.Run == require(A.AnimationDefinitions).PackRun and Clips.SideR == require(A.AnimationDefinitions).SideR, "o pacote entra nos estados certos e o resto continua")
+	local u, v = Library.sample("Jump", 0.4, Library.new()), Library.sample("JumpB", 0.4, Library.new())
+	check(math.abs(u[10] - v[13]) < 1e-6 and math.abs(u[11] + v[14]) < 1e-6 and math.abs(u[16] - v[20]) < 1e-6 and math.abs(u[5] + v[5]) < 1e-6, "versão espelhada correta")
+	local feet = {}
+	for i = 1, 2 do
+		go(0.3, 0, 40, 0, false)
+		feet[i] = Controller.Actors[me].flip
+		go(0.2, 0, -30, 0, false)
+		go(0.8, 0, 0, 0, true)
+	end
+	check(feet[1] ~= feet[2], "um pulo com cada perna")
+	SIM.run(0.1)
+	Remotes.PowerEffect.OnClientEvent:Fire(p, "", "Gesto", root.Position)
+	SIM.frames(58)
+	check(Controller.state(me) == "Point" and (parts(me)["Right Arm"] * V(0, -1, 0)).Z < -1, "apontar: o braço direito vai para a frente", (parts(me)["Right Arm"] * V(0, -1, 0)).Z)
+	SIM.frames(80)
+	check(Controller.Actors[me].layer == nil, "e o gesto acaba sozinho")
+end
 
 -- ESQUIVAS e PULO NO AR pelo aviso do servidor
 for name, dir in pairs({ DashF = V(0, 0, -1), DashB = V(0, 0, 1), DashR = V(1, 0, 0), DashL = V(-1, 0, 0) }) do

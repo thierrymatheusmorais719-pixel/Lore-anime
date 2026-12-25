@@ -140,8 +140,12 @@ end
 --------------------------------------------------------------------------------
 -- COMBATE E POEIRA
 --------------------------------------------------------------------------------
-local CALM = { Dash = true, AirJump = true, Rebirth = true, Spin = true, EnemyDown = true }
+local CALM = { Gesto = true, Dash = true, AirJump = true, Rebirth = true, Spin = true, EnemyDown = true }
 PowerEffect.OnClientEvent:Connect(function(who: any, _power: any, kind: any)
+	if kind == "Gesto" and typeof(who) == "Instance" and who:IsA("Player") and Controller.Config.Pacote then -- /apontar no chat: as pernas continuam livres
+		HeroMoves.clip(who.Character, "Point", nil, false, Config.Prioridade.Dano)
+		return
+	end
 	if typeof(who) == "Instance" and who:IsA("Player") and type(kind) == "string" and not CALM[kind] then
 		Controller.combat(who.Character)
 	end

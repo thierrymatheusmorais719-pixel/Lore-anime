@@ -76,6 +76,20 @@ AirJumpRequest.OnServerEvent:Connect(function(player: Player)
 	PowerEffect:FireAllClients(player, "", "AirJump", root.Position, nil, j.count)
 end)
 
+-- GESTO: escreva /apontar no chat e o personagem aponta para a frente, na tela de todo mundo (animação do pacote R6)
+local pointAt: { [Player]: number } = {}
+local command = Instance.new("TextChatCommand")
+command.Name, command.PrimaryAlias, command.SecondaryAlias = "Apontar", "/apontar", "/point"
+command.Triggered:Connect(function(source: TextSource)
+	local player = Players:GetPlayerByUserId(source.UserId)
+	local root = player and body(player)
+	if player and root and not Guarda.stunned(player) and os.clock() - (pointAt[player] or -9) > 2 then
+		pointAt[player] = os.clock()
+		PowerEffect:FireAllClients(player, "", "Gesto", root.Position)
+	end
+end)
+command.Parent = game:GetService("TextChatService")
+
 BlockRequest.OnServerEvent:Connect(function(player: Player, on: any)
 	if not RemoteGuard.allow(player, "BlockRequest", on) or type(on) ~= "boolean" then
 		return
@@ -103,5 +117,5 @@ task.spawn(function()
 end)
 
 Players.PlayerRemoving:Connect(function(player: Player)
-	dashAt[player], jumps[player] = nil, nil
+	dashAt[player], jumps[player], pointAt[player] = nil, nil, nil
 end)

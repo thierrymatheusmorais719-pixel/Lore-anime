@@ -1169,6 +1169,16 @@ Se o personagem aparecer em R15, no Studio: *Home > Game Settings > Avatar > R6*
 - **Fazer ou mudar animações**: skill `animacao-r6-blender` (`.claude/skills`), ou `tools/anim/AnimacoesR6.blend` para olhar no Blender.
 - Teste: `tools/sim_animacao.luau`. Fotos: `python tools/anim/r6.py foto saida.png Run` ou `CENA=combate PARTES=poses-Animacao`.
 
+## Pacote de animações R6
+
+- As animações do pacote R6 do dono (`R6_PACK_v2.rbxm`) entram em parado, olhar em volta, andar, correr, andar de costas, parar, pular e cair. Não precisa publicar
+  nada nem de AnimationId: os quadros estão em `AnimationDefinitions` (nomes `Pack...`).
+- **Ligar e desligar**: `AnimationConfig.Pacote`. `AnimationConfig.Troca` diz qual animação toca em cada estado; apagar uma linha devolve a antiga, que continua no jogo.
+- **Ajustes feitos**: na passada, o pé fica preso ao chão no apoio, no passo da velocidade do jogo. `Config.EstiloBracos` leva os braços para trás nos personagens rápidos.
+  Os pulos alternam a perna (`Config.Espelha`).
+- **Gesto**: escreva `/apontar` (ou `/point`) no chat. O servidor confere e todos veem.
+- **Trocar o pacote**: `tools/anim/converter_pacote.py` e depois `tools/anim/r6.py exportar`.
+
 ## Personagens novos, Gear 5, guardião de ossos e pack de sons
 
 - **Nomes**: os 12 personagens e os 120 ataques têm exatamente os nomes do arquivo do dono (`PowerConfig.Expansao`).

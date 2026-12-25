@@ -14,6 +14,7 @@ import numpy as np
 from mathutils import Matrix, Vector, Euler
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 from clipes import CLIPS, STRIDE
+from pacote_r6 import PACOTE, STRIDE_PACOTE # animações prontas do pacote do dono, copiadas quadro a quadro
 SRC = os.path.join(HERE, "..", "..", "src", "ReplicatedStorage", "Modules", "AnimationSystem")
 RATE = 30
 CH = {"move": 3, "torso": 3, "head": 3, "ra": 3, "la": 3, "rf": 3, "lf": 3, "hips": 1, "spin": 1}
@@ -113,6 +114,9 @@ def export(acts):
             flat = [x for k, w in ORDER for x in (r[k] if w > 1 else (r[k],))]
             data += [round(x * (1000 if i in dist else 10)) for i, x in enumerate(flat)]
         o.append("Clips.%s = { Time = %g, Loop = %s, Count = %d, %sData = { %s } } -- %s" % (name, c["time"], str(c["loop"]).lower(), n, "Stride = %g, " % STRIDE[name] if name in STRIDE else "", ", ".join(map(str, data)), c["note"] or "espelho"))
+    o += ["", "-- pacote R6 do dono do jogo (tools/anim/pacote_r6.py): AnimationConfig.Troca diz onde cada uma entra"]
+    for name, (time, loop, n, note, rows) in PACOTE.items():
+        o.append("Clips.%s = { Time = %g, Loop = %s, Count = %d, %sData = { %s } } -- %s" % (name, time, str(loop).lower(), n, "Stride = %g, " % STRIDE_PACOTE[name] if name in STRIDE_PACOTE else "", ", ".join(str(x) for r in rows for x in r), note))
     o += ["", "return Clips", ""]
     open(os.path.join(SRC, "AnimationDefinitions.luau"), "w", encoding="utf-8").write("\n".join(o))
     rbxmx(acts); print("%d clipes, %d KB" % (len(CLIPS), sum(map(len, o)) // 1024))
@@ -192,7 +196,11 @@ def stage(cam, look, lens, size):
 def photo(acts, path, names, count=8):
     """uma linha por clipe, vista de lado e meio de frente"""
     gap, high = 5.2, 7.4
-    data = [(r, i, pose(solve(sample(acts, n, i / (count if CLIPS[n]["loop"] else count - 1))))) for r, n in enumerate(names) for i in range(count)]
+    def look(n, i):
+        if n not in PACOTE: return pose(solve(sample(acts, n, i / (count if CLIPS[n]["loop"] else count - 1))))
+        _, loop, k, _, rows = PACOTE[n]; v = [x * (.001 if j in (0, 1, 2, 18, 22) else .1) for j, x in enumerate(rows[round(i / (count if loop else count - 1) * k)])]
+        return pose(dict(move=v[:3], torso=v[3:6], head=v[6:9], ra=v[9:12], la=v[12:15], rl=v[15:19], ll=v[19:23], spin=v[23]))
+    data = [(r, i, look(n, i)) for r, n in enumerate(names) for i in range(count)]
     for r, i, P in data:
         turn = Matrix.Rotation(rad(-122), 4, "Z"); at = Vector((i * gap, 0, -r * high))
         for n in P: P[n] = RB.inverted() @ turn @ RB @ P[n]

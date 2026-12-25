@@ -7,9 +7,19 @@ local Config = {}
 
 Config.Ativo = true -- false = volta para a animação padrão do Roblox (o script Animate só é desligado, nunca apagado)
 
+-- PACOTE R6 do dono do jogo: em cada estado, qual animação do pacote toca no lugar da nossa. Para voltar uma delas à antiga, apague a
+-- linha; Pacote = false volta todas. As que não estão aqui (lado, arrancada, pouso, golpes, nado...) continuam as do jogo.
+Config.Pacote = true
+Config.Troca = {
+	Idle = "PackIdle", IdleAjusta = "PackIdle2", IdlePeso = "PackIdle2", Walk = "PackWalk", Run = "PackRun", Back = "PackBack",
+	WalkStop = "PackStop", Jump = "PackJump", Rise = "PackFall", Apex = "PackFall", Fall = "PackFall", Point = "PackPoint",
+} :: { [string]: string }
+Config.Espelha = { "Jump", "Rise", "Apex", "Fall", "WalkStop" } -- estes também têm a versão espelhada, para o pulo não sair sempre com a mesma perna
+Config.EstiloBracos = 0.7 -- quanto os braços vão para trás na corrida dos personagens rápidos (0 = iguais ao pacote)
+
 -- velocidade (studs/s)
 Config.Parado = 1.2 -- abaixo disto está parado
-Config.CorridaComeca, Config.CorridaCheia = 10, 24 -- entre as duas, a caminhada vai virando corrida
+Config.CorridaComeca, Config.CorridaCheia = 8, 22 -- entre as duas, a caminhada vai virando corrida
 Config.EstadoCorrida = 20 -- a partir daqui o estado se chama "Run"
 Config.CicloMin, Config.CicloMax = 0.55, 2.7 -- voltas da passada por segundo (uma volta = dois passos)
 Config.CicloCaminhada, Config.CicloCorrida = 1, 1 -- multiplica a velocidade da passada (1 = o pé não escorrega)
@@ -39,6 +49,7 @@ Config.Variacao = { 9, 17 } -- de quantos em quantos segundos o parado faz um ge
 -- segundos para entrar em cada estado
 Config.Transicao = {
 	Idle = 0.22, CombatIdle = 0.18, IdleAjusta = 0.2, IdlePeso = 0.25, Move = 0.15, RunStart = 0.07, RunStop = 0.08,
+	WalkStop = 0.1, WalkStopB = 0.1, JumpB = 0.045, RiseB = 0.12, ApexB = 0.16, FallB = 0.18,
 	Jump = 0.045, Rise = 0.12, Apex = 0.16, Fall = 0.18, FallFast = 0.2, LandSoft = 0.05, LandHard = 0.045,
 	Swim = 0.2, SwimIdle = 0.25, Dive = 0.1, Climb = 0.14, Sit = 0.15, Ride = 0.18,
 } :: { [string]: number }
