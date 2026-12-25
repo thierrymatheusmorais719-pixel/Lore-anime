@@ -82,9 +82,9 @@ local function lane(dir: Vector3, length: number, half: number): Test
 	end
 end
 -- dano: `multiplier` do GameConfig, igual para inimigos e adversários (cada um com a sua conta)
-local function hurt(player: Player, foe: Foe, multiplier: number, kind: string): boolean
+local function hurt(player: Player, foe: Foe, multiplier: number, kind: string, breaks: boolean?): boolean
 	if foe.rival then
-		return Duelo.hit(player, foe.rival, multiplier, kind)
+		return Duelo.hit(player, foe.rival, multiplier, kind, breaks)
 	end
 	return combat.damage(player, foe, combat.amount(player, multiplier), kind) > 0
 end

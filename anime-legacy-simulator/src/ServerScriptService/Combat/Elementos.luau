@@ -18,6 +18,8 @@ local StatusEffect = require(script.Parent:WaitForChild("StatusEffect"))
 local Elementos = {}
 type Ability = PowerConfig.Ability
 type Foe = ArtesGuerra.Foe
+local Linha = require(script.Parent:WaitForChild("Linha"))
+local Quebraveis = require(ServerScriptService:WaitForChild("World"):WaitForChild("Quebraveis"))
 local FLAT = Vector3.new(1, 0, 1)
 local Targets = ArtesGuerra.Targets
 local combat: ArtesGuerra.Combat
@@ -40,8 +42,11 @@ end
 -- dano, empurrão e efeito de estado em um alvo
 local function strike(c: Cast, foe: Foe, from: Vector3, share: number?): boolean
 	local a = c.ability
+	if not Linha.clear(from, foe.root.Position) then
+		return false -- há uma parede no meio
+	end
 	local multiplier = a.Damage * c.scale * (share or 1)
-	if multiplier <= 0 or not Targets.hurt(c.player, foe, multiplier, if a.Slot == "V" then "ult" else "skill") then
+	if multiplier <= 0 or not Targets.hurt(c.player, foe, multiplier, if a.Slot == "V" then "ult" else "skill", a.Breaks) then
 		return false
 	end
 	if a.Push > 0 then
@@ -67,21 +72,19 @@ local function strikeAll(c: Cast, foes: { Foe }, from: Vector3, share: number?):
 	return hits
 end
 
--- para onde dá para avançar: para antes de paredes
-local wallParams = RaycastParams.new()
-wallParams.FilterType = Enum.RaycastFilterType.Include
-local function reachOf(origin: Vector3, dir: Vector3, range: number): number
-	local solid: { Instance } = { workspace.Terrain }
-	for _, name in ipairs({ "Islands", "Sea", "Maps" }) do
-		local f = workspace:FindFirstChild(name)
-		if f then
-			table.insert(solid, f)
-		end
+-- golpe forte também quebra o que é quebrável no cenário (volta sozinho depois)
+local function smash(c: Cast, at: Vector3)
+	if c.ability.Damage * c.ability.Hits >= 9 then
+		Quebraveis.shatter(at, math.min(c.size, 40))
 	end
-	wallParams.FilterDescendantsInstances = solid
+end
+
+-- para onde dá para avançar: para antes de paredes
+local function reachOf(origin: Vector3, dir: Vector3, range: number): number
+	local walls = Linha.params()
 	local free = range
 	for _, up in ipairs({ -0.5, 1.6 }) do
-		local wall = workspace:Raycast(origin + Vector3.new(0, up, 0), dir * range, wallParams)
+		local wall = workspace:Raycast(origin + Vector3.new(0, up, 0), dir * range, walls)
 		if wall then
 			free = math.min(free, math.max(0, (wall.Position - origin).Magnitude - 2.5))
 		end
@@ -172,6 +175,9 @@ function shapes.Burst(c)
 	local center = c.root.Position + c.dir * a.Range
 	show(c, center, c.size, a.CastTime)
 	task.delay(a.CastTime, function()
+		if alive(c) then
+			smash(c, center)
+		end
 		for i = 1, a.Hits do
 			if not alive(c) then
 				return
@@ -303,6 +309,7 @@ function shapes.Orb(c)
 		combat.effect:FireAllClients(c.player, c.power.Id, a.Id, origin, c.dir, "tiro", dist)
 		task.wait(dist / a.Speed)
 		if alive(c) then
+			smash(c, origin + c.dir * dist)
 			strikeAll(c, Targets.around(c.player, origin + c.dir * dist, c.size), origin + c.dir * dist)
 		end
 	end)
@@ -374,6 +381,9 @@ end
 --------------------------------------------------------------------------------
 -- quem chama já conferiu poder equipado, atordoamento e direção. Devolve true se saiu
 function Elementos.cast(player: Player, power: GameConfig.Power, ability: Ability, root: BasePart, dir: Vector3): boolean
+	if not PowerConfig.allowed(power.Id, ability, player:GetAttribute("Awakened") == true) then
+		return false -- a normal não vale no Despertar, e a especial só vale nele
+	end
 	local shape = shapes[ability.Shape]
 	local list = readyAt[player] or {}
 	readyAt[player] = list

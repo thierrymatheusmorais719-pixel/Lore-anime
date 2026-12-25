@@ -20,7 +20,7 @@
 local PowerConfig = {}
 
 export type Slot = "Z" | "X" | "C" | "V" | "F"
-export type Element = "Fogo" | "Gelo" | "Raio" | "Energia"
+export type Element = "Fogo" | "Gelo" | "Raio" | "Energia" | "Sombra" | "Vento"
 export type Ability = {
 	Id: string, Slot: Slot, Name: string, Label: string, Icon: string, Shape: string,
 	Cost: number, -- fôlego
@@ -31,6 +31,8 @@ export type Ability = {
 	HyperArmor: boolean, -- enquanto conjura não é interrompido e leva metade
 	Range: number, Size: number, Speed: number,
 	Hits: number, Interval: number, Push: number, Duration: number,
+	Breaks: boolean?, -- quebra a guarda de quem bloqueia
+	Awake: boolean?, -- só existe com o poder desperto (Habilidades/Despertar)
 	Status: string?, -- efeito de MoveConfig.Status
 }
 export type Kit = { Element: Element, Abilities: { Ability } }
@@ -51,17 +53,17 @@ local function ability(slot: Slot, id: string, name: string, label: string, icon
 end
 
 --------------------------------------------------------------------------------
--- OS QUATRO PODERES ELEMENTAIS (completos)
+-- OS PODERES COMPLETOS (cada tecla com a sua habilidade)
 --------------------------------------------------------------------------------
 PowerConfig.Powers = {
 	{
 		Id = "ImperadorChamas", Name = "Imperador das Chamas", Rarity = "Épico", Chance = 4, KiMultiplier = 3,
 		AuraColor = Color3.fromRGB(255, 104, 28), SecondaryColor = Color3.fromRGB(255, 214, 90), Element = "Fogo",
 		Abilities = {
-			ability("Z", "BalaFogo", "Rajada Incandescente", "Rajada", "🔥", "Bolt", { Cost = 18, Cooldown = 4, Damage = 2.6, Range = 80, Size = 8, Speed = 120, Hits = 3, Interval = 0.14, Push = 5, Status = "Queimadura" }),
-			ability("X", "ArranqueIgneo", "Arranque Ígneo", "Arranque", "☄️", "Dash", { Cost = 28, Cooldown = 8, Damage = 5, Range = 46, Size = 7, Speed = 130, Push = 8, Status = "Queimadura" }),
-			ability("C", "PilarFogo", "Pilar do Inferno", "Pilar", "🌋", "Burst", { Cost = 45, Cooldown = 13, Damage = 2.6, CastTime = 0.55, HyperArmor = true, Range = 22, Size = 14, Hits = 6, Interval = 0.22, Status = "Queimadura" }),
-			ability("V", "Supernova", "Supernova Carmesim", "Supernova", "🌞", "Burst", { Cost = 90, Cooldown = 32, Damage = 21, CastTime = 1.3, HyperArmor = true, Size = 44, Push = 30, Status = "Queimadura" }),
+			ability("Z", "PunhoIncandescente", "Punho Incandescente", "Punho", "🔥", "Burst", { Cost = 18, Cooldown = 4, Damage = 7, CastTime = 0.28, HyperArmor = true, Range = 7, Size = 9, Push = 10, Status = "Queimadura" }),
+			ability("X", "ArranqueIgneo", "Propulsão Flamejante", "Propulsão", "☄️", "Dash", { Cost = 28, Cooldown = 8, Damage = 5, Range = 46, Size = 7, Speed = 130, Push = 8, Status = "Queimadura" }),
+			ability("C", "ChuteExplosivo", "Chute Explosivo", "Chute", "🦵", "Burst", { Cost = 40, Cooldown = 11, Damage = 11, CastTime = 0.34, HyperArmor = true, Range = 8, Size = 13, Push = 22, Status = "Queimadura", Breaks = true }),
+			ability("V", "PilarFogo", "Coluna de Fogo", "Coluna", "🌋", "Burst", { Cost = 70, Cooldown = 24, Damage = 3.4, CastTime = 0.55, HyperArmor = true, Range = 22, Size = 14, Hits = 6, Interval = 0.22, Status = "Queimadura" }),
 			ability("F", "AsasBrasa", "Asas de Brasa", "Voar", "🪽", "Fly", { Cost = 40, Cooldown = 18, Damage = 0, Speed = 74, Duration = 7 }),
 		},
 	},
@@ -98,6 +100,28 @@ PowerConfig.Powers = {
 			ability("F", "MantoBesta", "Manto da Besta", "Manto", "👹", "Shield", { Cost = 40, Cooldown = 20, Damage = 7, Size = 20, Hits = 8, Duration = 6, Push = 20, Status = "Repulsao" }),
 		},
 	},
+	{
+		Id = "LaminaVentania", Name = "Lâmina da Ventania", Rarity = "Lendário", Chance = 1.5, KiMultiplier = 4.5, Weapon = "Espada",
+		AuraColor = Color3.fromRGB(112, 226, 196), SecondaryColor = Color3.fromRGB(236, 255, 248), Element = "Vento",
+		Abilities = {
+			ability("Z", "CorteVeloz", "Corte Veloz", "Corte", "🗡️", "Dash", { Cost = 18, Cooldown = 4, Damage = 6.5, Range = 30, Size = 7, Speed = 190, Push = 4, Status = "Sangramento" }),
+			ability("X", "InvestidaVento", "Investida do Vento", "Investida", "💨", "Dash", { Cost = 28, Cooldown = 7, Damage = 7, Range = 54, Size = 7, Speed = 150, Push = 12, HyperArmor = true }),
+			ability("C", "DancaLaminas", "Sequência de Lâminas", "Lâminas", "⚔️", "Burst", { Cost = 42, Cooldown = 12, Damage = 1.7, CastTime = 0.18, HyperArmor = true, Range = 7, Size = 14, Hits = 8, Interval = 0.11, Push = 1, Status = "Sangramento" }),
+			ability("V", "OndaLamina", "Onda de Energia", "Onda", "🌊", "Lane", { Cost = 85, Cooldown = 26, Damage = 26, CastTime = 0.75, HyperArmor = true, Range = 100, Size = 14, Speed = 190, Push = 20, Breaks = true }),
+			ability("F", "ReflexoAco", "Reflexo de Aço", "Reflexo", "🌀", "Counter", { Cost = 38, Cooldown = 14, Damage = 9, Size = 18, Push = 14, Duration = 1.3, Status = "Atordoado" }),
+		},
+	},
+	{
+		Id = "CoracaoSombrio", Name = "Coração Sombrio", Rarity = "Mítico", Chance = 0.9, KiMultiplier = 7,
+		AuraColor = Color3.fromRGB(206, 26, 48), SecondaryColor = Color3.fromRGB(70, 18, 60), Element = "Sombra",
+		Abilities = {
+			ability("Z", "CorteSombrio", "Corte Sombrio", "Corte", "🌘", "Lane", { Cost = 18, Cooldown = 4, Damage = 9, CastTime = 0.16, Range = 60, Size = 8, Speed = 170, Push = 6, Status = "Sangramento" }),
+			ability("X", "ImpactoAmaldicoado", "Impacto Amaldiçoado", "Impacto", "👊", "Burst", { Cost = 28, Cooldown = 7, Damage = 12, CastTime = 0.26, HyperArmor = true, Range = 7, Size = 9, Push = 14, Status = "Atordoado" }),
+			ability("C", "SequenciaDestrutiva", "Sequência Destrutiva", "Sequência", "💢", "Burst", { Cost = 45, Cooldown = 12, Damage = 1.9, CastTime = 0.15, HyperArmor = true, Range = 8, Size = 13, Hits = 9, Interval = 0.1, Push = 1 }),
+			ability("V", "Ruptura", "Ruptura", "Ruptura", "🌑", "Burst", { Cost = 90, Cooldown = 28, Damage = 34, CastTime = 1.1, HyperArmor = true, Size = 34, Push = 32, Status = "Repulsao", Breaks = true }),
+			ability("F", "PeleSombria", "Pele Sombria", "Pele", "🛡️", "Shield", { Cost = 40, Cooldown = 20, Damage = 6, Size = 18, Hits = 6, Duration = 5, Push = 16 }),
+		},
+	},
 } :: { any }
 
 --------------------------------------------------------------------------------
@@ -128,7 +152,8 @@ PowerConfig.Extra = {
 	VazioCeleste = { Element = "Energia", Abilities = {
 		ability("X", "DobraEstelar", "Dobra Estelar", "Dobra", "🌠", "Blink", { Cost = 28, Cooldown = 6, Damage = 10, CastTime = 0, Range = 55, Size = 9 }),
 		ability("C", "ChuvaEstelar", "Chuva Estelar", "Estrelas", "✨", "Strikes", { Cost = 45, Cooldown = 12, Damage = 7, CastTime = 0.4, HyperArmor = true, Range = 20, Size = 32, Hits = 9, Interval = 0.12 }), shield("EscudoEstelar", "Escudo Estelar") } },
-	InfinitoCeleste = { Element = "Energia", Abilities = { shield("EscudoInfinito", "Barreira Celeste") } },
+	InfinitoCeleste = { Element = "Energia", Abilities = {
+		ability("C", "Deslocamento", "Deslocamento", "Deslocar", "💨", "Blink", { Cost = 26, Cooldown = 6, Damage = 8, CastTime = 0, Range = 60, Size = 8 }), shield("EscudoInfinito", "Barreira Celeste") } },
 	CeifaLunar = { Element = "Energia", Abilities = { shield("EscudoLunar", "Véu da Lua") } },
 	GuerraIndigo = { Element = "Fogo", Abilities = { ability("F", "VooIndigo", "Voo do Sussanô", "Voar", "🪽", "Fly", { Cost = 40, Cooldown = 20, Damage = 0, Speed = 74, Duration = 6 }) } },
 	RegenteCrepusculo = { Element = "Energia", Abilities = {
@@ -158,12 +183,56 @@ for _, power in ipairs(PowerConfig.Powers) do
 	index(power.Id, power)
 end
 
+-- as especiais do Despertar: mesma tecla, mas só valem com o poder desperto
+local awakeSlot: { [string]: { [string]: Ability } } = {}
+for id, list in pairs(require(script.Parent:WaitForChild("Habilidades"):WaitForChild("Despertar"))(ability)) do
+	awakeSlot[id] = {}
+	for _, a in ipairs(list) do
+		a.Awake = true
+		awakeSlot[id][a.Slot] = a
+		byId[id][a.Id] = a
+	end
+end
+PowerConfig.AwakeKits = awakeSlot
+
 function PowerConfig.kit(powerId: any): Kit?
 	return if type(powerId) == "string" then kits[powerId] else nil
 end
-function PowerConfig.slot(powerId: any, slot: string): Ability?
+-- `awake` = com o poder desperto, a especial entra no lugar da normal
+function PowerConfig.slot(powerId: any, slot: string, awake: boolean?): Ability?
+	local special = if awake and type(powerId) == "string" then awakeSlot[powerId] else nil
+	if special and special[slot] then
+		return special[slot]
+	end
 	local list = if type(powerId) == "string" then bySlot[powerId] else nil
 	return list and list[slot]
+end
+-- esta habilidade pode ser usada agora? A normal some no Despertar e a especial só existe nele
+function PowerConfig.allowed(powerId: string, a: Ability, awake: boolean): boolean
+	return PowerConfig.slot(powerId, a.Slot, awake) == a
+end
+
+-- frase da habilidade e os números dela, sempre tirados da própria configuração
+local Textos = require(script.Parent:WaitForChild("Habilidades"):WaitForChild("Textos"))
+local FORMS: { [string]: string } = {
+	Bolt = "Dispara projéteis que explodem ao acertar.", Dash = "Avança acertando quem estiver no caminho.", Blink = "Some e reaparece à frente, acertando o caminho.",
+	Burst = "Acerta todos dentro da área.", Lane = "Uma onda que corre reto pelo chão.", Cone = "Acerta em leque tudo o que está à frente.",
+	Chain = "Um raio que salta de inimigo em inimigo.", Strikes = "Golpes que caem do céu sobre os inimigos.", Orb = "Carrega uma esfera e a lança para explodir.",
+	Fly = "Voa por alguns segundos.", Shield = "Segura golpes; se quebrar, estoura em volta.", Counter = "O primeiro golpe recebido volta contra quem bateu.",
+}
+function PowerConfig.describe(a: Ability): (string, string)
+	local facts = {}
+	if a.Damage > 0 then
+		table.insert(facts, if a.Hits > 1 and a.Shape ~= "Shield" then string.format("Dano %gx por acerto, %d acertos", a.Damage, a.Hits) else string.format("Dano %gx", a.Damage))
+	end
+	table.insert(facts, string.format("Recarga %g s", a.Cooldown))
+	if a.Range > 0 or a.Shape == "Burst" then
+		table.insert(facts, string.format("Alcance %d", math.floor(math.max(a.Range + (if a.Shape == "Burst" then a.Size else 0), 1))))
+	end
+	if a.Breaks then
+		table.insert(facts, "Quebra a guarda")
+	end
+	return Textos[a.Id] or FORMS[a.Shape] or "", table.concat(facts, "  ·  ")
 end
 function PowerConfig.ability(powerId: any, id: any): Ability?
 	local list = if type(powerId) == "string" and type(id) == "string" then byId[powerId] else nil
@@ -176,7 +245,7 @@ function PowerConfig.asPowers(): { any }
 	for _, p in ipairs(PowerConfig.Powers) do
 		local z, v = bySlot[p.Id].Z, bySlot[p.Id].V
 		table.insert(list, {
-			Id = p.Id, Name = p.Name, Rarity = p.Rarity, Chance = p.Chance, KiMultiplier = p.KiMultiplier, AuraColor = p.AuraColor, SecondaryColor = p.SecondaryColor,
+			Id = p.Id, Name = p.Name, Rarity = p.Rarity, Chance = p.Chance, KiMultiplier = p.KiMultiplier, AuraColor = p.AuraColor, SecondaryColor = p.SecondaryColor, Weapon = p.Weapon,
 			SkillName = z.Name, SkillCooldown = z.Cooldown, SkillDamageMultiplier = z.Damage, SkillRadius = z.Size,
 			UltimateName = v.Name, UltimateCooldown = v.Cooldown, UltimateDamageMultiplier = v.Damage, UltimateLength = math.max(v.Range, v.Size), UltimateWidth = v.Size,
 		})

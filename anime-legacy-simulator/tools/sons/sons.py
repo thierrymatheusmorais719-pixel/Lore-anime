@@ -157,6 +157,17 @@ def energia(sec=1.8):
     for m, g in ((1, .6), (1.5, .4), (2.01, .3), (3.02, .16), (4.03, .1)): out += np.sin(2 * np.pi * np.cumsum((95 + 75 * up) * m * (1 + .01 * np.sin(2 * np.pi * 7 * t))) / SR) * g
     out = drive(out * (1 + .4 * np.sin(2 * np.pi * (13 + 9 * up) * t)), 1.4) * body + level(band(noise(sec), 600, 4200), 1) * body ** 2 * .4 + ar(sec, 260, 2400, .12, .7)
     return level(sala(out, .9, .18, 150, 6000)[:len(t)] * np.interp(t, (0, sec - .4, sec), (1, 1, 0)), .9)
+def sombra(sec=1.8): # sopro que anda para trás, um coro grave desafinado e o baque abafado
+    t = T(sec); out = level(band(noise(sec), 120, 900), 1) * np.interp(t, (0, .34, .4, 1.1, sec), (.05, 1, .35, .2, 0)) * .9
+    for f, g in ((61, .7), (64.7, .55), (92, .35), (97.5, .3), (137, .18)): out += np.sin(2 * np.pi * f * t + 2.2 * np.sin(2 * np.pi * f * .5 * t)) * g * np.interp(t, (0, .3, .5, 1.3, sec), (0, .6, 1, .45, 0))
+    add(out, soco(.9, 120, 34, .3, 1.2, .09), .36, 1.4); return level(sala(drive(out, 1.9), 1.1, .2, 50, 2400)[:len(t)] * np.interp(t, (0, sec - .4, sec), (1, 1, 0)), .92)
+def vento(sec=1.1):
+    t = T(sec); out = ar(sec, 260, 2600, .24, 1.) + ar(sec, 900, 6800, .36, .45); hum = np.sin(2 * np.pi * np.cumsum(620 + 260 * np.sin(np.pi * np.clip(t / .6, 0, 1))) / SR) * np.interp(t, (0, .2, .7, sec), (0, .16, .05, 0))
+    return level(sala(out + hum, .5, .12, 300, 6000)[:len(t)] * np.interp(t, (0, sec - .3, sec), (1, 1, 0)), .88)
+def espada(): # corte limpo: o ar fino primeiro e o fio cantando atrás
+    out = np.zeros(int(.7 * SR)); add(out, ar(.26, 1100, 8200, .42, 1.), 0); add(out, lamina(.5, 2900, .09, .15), .05, .4); return level(sala(out, .4, .12, 600, 9000), .88)
+def chute():
+    out = np.zeros(int(.9 * SR)); add(out, ar(.24, 200, 1900, .6, .8), 0); add(out, soco(.6, 190, 52, .9, 1.4, .05), .13, 1.3); return level(sala(drive(out, 1.8), .5, .13, 70, 3400), .94)
 def despertar():
     t = T(2.8); out = np.zeros(len(t)); add(out, ar(.6, 140, 2600, .85, .9), 0); add(out, energia(2.), .4, .8); add(out, drive(sweep(T(2.), 130, 38, .16) * env(T(2.), .002, .6), 3), .48, 1.1)
     add(out, level(band(noise(1.), 300, 8000), 1) * env(T(1.), .001, .09), .48, .8); return level(sala(out, 1.2, .16, 60, 5000)[:len(t)] * np.interp(t, (0, 2.2, 2.8), (1, 1, 0)), .95)
@@ -168,7 +179,7 @@ def nivel():
 
 SONS = {"SinalMao": lambda: tsu(), "SinalFim": tsu_fim, "OlhoAtiva": olhos, "MeteoroQueda": queda, "MeteoroExplosao": explosao,
     "CorteAr": corte_ar, "Toque": toque, "Peso": peso, "Hit": hit, "Crit": crit, "Dash": dash, "Block": bloqueio, "Parry": aparar, "Break": quebra,
-    "Impact": impacto, "Slam": pancada, "Blast": estouro, "Fogo": fogo, "Gelo": gelo, "Raio": raio, "Energia": energia, "Awaken": despertar, "LevelUp": nivel}
+    "Impact": impacto, "Slam": pancada, "Blast": estouro, "Fogo": fogo, "Gelo": gelo, "Raio": raio, "Energia": energia, "Sombra": sombra, "Vento": vento, "Lamina": espada, "Chute": chute, "Awaken": despertar, "LevelUp": nivel}
 def save(x, path):
     raw = (np.clip(x, -1, 1) * 32767).astype("<i2").tobytes()
     subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-f", "s16le", "-ar", str(SR), "-ac", "1", "-i", "-", "-c:a", "libvorbis", "-q:a", "6", "-map_metadata", "-1", "-fflags", "+bitexact", "-flags:a", "+bitexact", path], input=raw, check=True)

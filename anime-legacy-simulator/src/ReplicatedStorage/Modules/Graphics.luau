@@ -1,6 +1,6 @@
 --!strict
 -- Graphics (ModuleScript) — ReplicatedStorage > Modules > Graphics
--- Qualidade dos gráficos DESTE jogo na tela de cada um: Automático, Baixo, Médio ou Alto. Mexe na distância dos enfeites
+-- Qualidade dos gráficos DESTE jogo na tela de cada um: Automático, Baixo, Médio, Alto ou Ultra. Mexe na distância dos enfeites
 -- (SceneryLod), na quantidade de efeitos (Vfx), nas sombras e nos efeitos de luz. No Automático, mede os quadros por segundo e
 -- desce um degrau se o jogo pesar. Roda só no CLIENTE.
 
@@ -10,7 +10,7 @@ local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
 
 local Graphics = {}
-Graphics.Options = { { Id = "Auto", Name = "Automático" }, { Id = "Baixo", Name = "Baixo" }, { Id = "Medio", Name = "Médio" }, { Id = "Alto", Name = "Alto" } }
+Graphics.Options = { { Id = "Auto", Name = "Automático" }, { Id = "Baixo", Name = "Baixo" }, { Id = "Medio", Name = "Médio" }, { Id = "Alto", Name = "Alto" }, { Id = "Ultra", Name = "Ultra" } }
 
 export type Level = { Range: number, Effects: number, Far: number, Lights: boolean, Shadows: boolean, Bloom: boolean, Rays: boolean, Depth: boolean }
 local LEVELS: { [string]: Level } = {
@@ -18,11 +18,14 @@ local LEVELS: { [string]: Level } = {
 	Baixo = { Range = 0.55, Effects = 0.4, Far = 220, Lights = false, Shadows = false, Bloom = false, Rays = false, Depth = false },
 	Medio = { Range = 0.8, Effects = 0.7, Far = 320, Lights = true, Shadows = true, Bloom = true, Rays = true, Depth = false },
 	Alto = { Range = 1, Effects = 1, Far = 420, Lights = true, Shadows = true, Bloom = true, Rays = true, Depth = true },
+	Ultra = { Range = 1.3, Effects = 1.3, Far = 560, Lights = true, Shadows = true, Bloom = true, Rays = true, Depth = true }, -- só para computador forte
 }
 Graphics.Current = LEVELS.Alto
-local LADDER = { "Baixo", "Medio", "Alto" }
+local LADDER = { "Baixo", "Medio", "Alto", "Ultra" }
 local SLOW, FAST = 34, 56 -- quadros por segundo
 local step = if UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled then 2 else 3 -- celular começa no Médio
+local touch = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
+local top = if touch then 3 else 4 -- até onde o Automático sobe
 local drops = 0
 
 local function apply(id: string)
@@ -66,7 +69,7 @@ function Graphics.start()
 			drops += 1
 			good = 0
 			refresh()
-		elseif fps > FAST and step < 3 and drops < 2 then -- já caiu duas vezes: não fica subindo e descendo
+		elseif fps > FAST and step < top and drops < 2 then -- já caiu duas vezes: não fica subindo e descendo
 			good += 1
 			if good >= 6 then
 				step += 1

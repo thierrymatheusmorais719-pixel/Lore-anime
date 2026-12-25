@@ -11,6 +11,7 @@ local Movimento = require(script.Parent:WaitForChild("VfxMovimento"))
 local PowerConfig = require(script.Parent:WaitForChild("PowerConfig"))
 local VfxMalha = require(script.Parent:WaitForChild("VfxMalha"))
 local VfxFlip = require(script.Parent:WaitForChild("VfxFlip"))
+local ImpactoSolo = require(script.Parent:WaitForChild("ImpactoSolo"))
 local kit = Vfx.kit
 local TEX = kit.TEX
 local V, rand, animate = Vector3.new, Formas.rand, Formas.animate
@@ -244,6 +245,79 @@ local ELEMENT: { [string]: Element } = {
 			kit.scorch(ground, size * 0.25, 1.8)
 		end,
 	},
+	-- SOMBRA: brasas pretas com borda vermelha e fumaça que se abre; tudo translúcido, para ninguém sumir atrás
+	Sombra = {
+		trail = function(host, size, c, _hot)
+			local a = kit.at(host)
+			return {
+				kit.emitter(a, TEX.smoke, Color3.fromRGB(26, 12, 26), { Rate = 40, Lifetime = NumberRange.new(0.35, 0.7), Speed = NumberRange.new(0.5, 2), SpreadAngle = Vector2.new(180, 180), RotSpeed = NumberRange.new(-120, 120),
+					Size = kit.seq(0, size * 0.7, 1, size * 1.8), Transparency = kit.seq(0, 0.35, 0.5, 0.65, 1, 1), LightEmission = 0 }),
+				kit.emitter(a, TEX.energy, c, { Rate = 46, Lifetime = NumberRange.new(0.2, 0.45), Speed = NumberRange.new(1, 4), SpreadAngle = Vector2.new(180, 180), RotSpeed = NumberRange.new(-260, 260),
+					Size = kit.seq(0, size * 0.9, 1, 0.1), Transparency = kit.seq(0, 0.15, 0.6, 0.45, 1, 1), Brightness = 4 }),
+			}
+		end,
+		charge = function(p, size, time, c, _hot)
+			local host = kit.anchor(CFrame.new(p), time)
+			kit.emitter(kit.at(host), TEX.glow, c, { Rate = 70, Lifetime = NumberRange.new(0.3, 0.5), Speed = NumberRange.new(-size * 2.6, -size * 1.7), SpreadAngle = Vector2.new(180, 180), Size = kit.seq(0, 0, 0.5, 0.5, 1, 0.1),
+				Squash = kit.seq(0, 2.5, 1, 1), Rotation = NumberRange.new(0), Orientation = Enum.ParticleOrientation.VelocityParallel, Brightness = 4 })
+			kit.emitter(kit.at(host), TEX.smoke, Color3.fromRGB(20, 8, 20), { Rate = 26, Lifetime = NumberRange.new(0.4, 0.6), Speed = NumberRange.new(-size, -size * 0.6), SpreadAngle = Vector2.new(180, 180),
+				Size = kit.seq(0, size * 0.5, 1, 0.2), Transparency = kit.seq(0, 1, 0.4, 0.5, 1, 0.8), LightEmission = 0 })
+			kit.light(host, c, size * 3, time, true)
+		end,
+		impact = function(p, ground, size, c, _hot)
+			Formas.spikes(p, Color3.fromRGB(16, 6, 16), 13, size * 0.12, size * 1.05, size * 0.07, 0.34)
+			Formas.spikes(p, c, 7, size * 0.1, size * 0.8, size * 0.03, 0.26)
+			VfxFlip.play("Fumaca", p, { Size = math.min(34, size * 1.7), Color = Color3.fromRGB(34, 14, 34), Hot = c, Life = 0.7, From = 0.5, Alpha = 0.72 })
+			kit.sparks(p, c, 16, size * 5)
+			kit.light(kit.anchor(CFrame.new(p), 0.5), c, size * 2, 0.3)
+			if p.Y - ground.Y < size then
+				kit.groundRing(ground, c, size, 0.4, 0.6)
+				ImpactoSolo.play({ Position = ground, Radius = size * 0.5, Intensity = 0.8, Duration = 1.6, Glow = c })
+			end
+		end,
+		path = function(ground, dir, size, k, c, _hot)
+			kit.cutLine(ground + V(0, 0.2, 0), dir, size * 0.9 * k, 0.5, Color3.fromRGB(24, 8, 24), 0.7)
+			kit.cutLine(ground + V(0, 0.25, 0), dir, size * 0.8 * k, 0.16, c, 0.55)
+			if math.random() < 0.5 then
+				kit.energy(ground + V(0, 1, 0), c, 3, 6, 0.8, 6)
+			end
+		end,
+	},
+	-- VENTO: cortes finos, espirais e folhas de ar; quase sem clarão
+	Vento = {
+		trail = function(host, size, c, hot)
+			local a = kit.at(host)
+			return {
+				kit.emitter(a, TEX.glow, hot, { Rate = 60, Lifetime = NumberRange.new(0.15, 0.35), Speed = NumberRange.new(3, 9), SpreadAngle = Vector2.new(180, 180), Size = kit.seq(0, size * 0.22, 1, 0),
+					Squash = kit.seq(0, 3, 1, 3), Rotation = NumberRange.new(0), Orientation = Enum.ParticleOrientation.VelocityParallel, Transparency = kit.seq(0, 0.1, 1, 1), LightEmission = 0.8 }),
+				kit.emitter(a, TEX.smoke, c:Lerp(WHITE, 0.6), { Rate = 18, Lifetime = NumberRange.new(0.3, 0.6), Speed = NumberRange.new(1, 3), Size = kit.seq(0, size * 0.4, 1, size * 1.4), Transparency = kit.seq(0, 0.65, 1, 1) }),
+			}
+		end,
+		charge = function(p, size, time, c, hot)
+			for i = 0, 2 do
+				Formas.swirl(CFrame.new(p + V(0, i * size * 0.25 - size * 0.2, 0)), size * (0.9 - i * 0.16), 5, 0.14, if i == 1 then hot else c, time + 0.1)
+			end
+		end,
+		impact = function(p, ground, size, c, hot)
+			for i = 1, 3 do -- cortes cruzados
+				task.delay((i - 1) * 0.04, function()
+					kit.slash(CFrame.new(p) * CFrame.Angles(rand(-0.6, 0.6), rand(0, TAU), rand(-1.3, 1.3)), if i == 2 then hot else c, size * rand(0.7, 0.95), size * 0.09, 0.3)
+				end)
+			end
+			Formas.starburst(p, size * 0.3, hot, 0.12)
+			Formas.windDome(p, size * 0.85, 7, 0.5, hot, 0.4)
+			kit.sparks(p, hot, 14, size * 5)
+			if p.Y - ground.Y < size then
+				kit.dust(ground, size * 0.7, kit.soil(ground).color)
+				kit.groundRing(ground, hot, size, 0.32, 0.4)
+			end
+		end,
+		path = function(ground, dir, size, k, c, hot)
+			local lean = side(dir) * rand(-0.3, 0.3)
+			kit.cutLine(ground + V(0, 0.15, 0), (dir + lean).Unit, size * k, 0.22, c, 0.6)
+			Formas.thrust(ground + V(0, rand(0.6, 2.4), 0) + side(dir) * rand(-1, 1) * size * 0.35, dir, size, 0.25, hot, 0.2)
+		end,
+	},
 	Energia = {
 		trail = function(host, size, c, hot)
 			local a = kit.at(host)
@@ -400,6 +474,34 @@ function FORM.Blink(s, el)
 	end
 end
 
+-- QUEBRA-GUARDA: escudo partido em vermelho em cima de quem vai usar, para quem está bloqueando saber que não adianta
+function VfxElementos.warn(model: Model?, time: number)
+	local root = model and model:FindFirstChild("HumanoidRootPart")
+	if not root or not root:IsA("BasePart") or not kit.visible(root.Position) then
+		return
+	end
+	local sign = Instance.new("BillboardGui")
+	sign.Name = "QuebraGuarda"
+	sign.Size, sign.StudsOffsetWorldSpace = UDim2.fromScale(2.2, 2.2), V(0, 5.2, 0)
+	sign.AlwaysOnTop, sign.MaxDistance = true, 160
+	sign.Adornee = root
+	for _, half in ipairs({ -1, 1 }) do
+		local f = Instance.new("Frame")
+		f.AnchorPoint, f.Position, f.Size = Vector2.new(0.5, 0.5), UDim2.fromScale(0.5 + half * 0.17, 0.5), UDim2.fromScale(0.28, 0.72)
+		f.Rotation = half * 12
+		f.BackgroundColor3, f.BorderSizePixel = Color3.fromRGB(255, 66, 54), 0
+		local corner = Instance.new("UICorner")
+		corner.CornerRadius = UDim.new(0.35, 0)
+		corner.Parent = f
+		local line = Instance.new("UIStroke")
+		line.Color, line.Thickness = Color3.fromRGB(40, 6, 8), 2
+		line.Parent = f
+		f.Parent = sign
+	end
+	sign.Parent = workspace:FindFirstChild("LocalFx") or workspace
+	task.delay(math.max(time, 0.35) + 0.15, sign.Destroy, sign)
+end
+
 -- anel de aviso no chão enquanto carrega
 local function mark(ground: Vector3, radius: number, time: number, c: Color3, hot: Color3)
 	kit.sigil(ground, c, hot, radius, time + 0.3)
@@ -416,7 +518,7 @@ function BURST.Pilar(s, _el, ground, radius)
 	kit.fireRing(ground, radius * 0.9, 14, 12, s.c, s.hot, 1.1)
 	kit.cracks(ground, radius, s.c, 9, time + 1)
 	kit.scorch(ground, radius, 5)
-	kit.rocks(ground, radius * 0.7, 10, 1.4)
+	ImpactoSolo.play({ Position = ground, Radius = radius * 0.72, Intensity = 0.8, Duration = time + 0.6, Glow = s.c })
 	local sculpted = VfxMalha.ready()
 	for k = 0, if sculpted then -1 else 2 do -- sem a malha: três serpentes de fogo
 		local path = {}
@@ -473,7 +575,7 @@ function BURST.Supernova(s, _el, ground, radius)
 	Formas.meteors(p + V(0, 8, 0), s.c, 12, 90, 1.6, ground.Y)
 	Formas.crater(ground, radius * 0.35, s.c, 5)
 	kit.scorch(ground, radius * 0.8, 6)
-	kit.rocks(ground, radius * 0.4, 16, 2.4)
+	ImpactoSolo.play({ Position = ground, Radius = radius * 0.5, Intensity = 1.5, Duration = 3, Glow = s.hot })
 	kit.embers(p, s.hot, 70, 70, 14)
 	kit.smoke(kit.at(kit.anchor(CFrame.new(ground + V(0, 10, 0)), 4)), radius * 0.9, radius * 0.4, 16, 3, Color3.fromRGB(58, 46, 42))
 end
@@ -505,7 +607,7 @@ function BURST.Julgamento(s, el, ground, radius)
 	kit.dome(ground, s.c, radius, 0.55)
 	el.impact(ground + V(0, 2, 0), ground, radius * 0.8, s.c, s.hot)
 	Formas.crater(ground, radius * 0.4, s.c, 5)
-	kit.rocks(ground, radius * 0.5, 16, 2.2)
+	ImpactoSolo.play({ Position = ground, Radius = radius * 0.55, Intensity = 1.3, Duration = 2.6, Glow = s.c })
 	task.spawn(function()
 		for _ = 1, 8 do -- descargas que ficam andando pelo chão
 			local a, b = kit.around(ground, radius), kit.around(ground, radius)
@@ -534,14 +636,84 @@ function BURST.Golpes(s, _el, ground, radius)
 		kit.groundRing(ground, s.hot, radius * 1.3, 0.4, 1)
 	end)
 end
-local BURST_OF: { [string]: string } = { PilarFogo = "Pilar", PilarAzul = "Pilar", Supernova = "Supernova", CampoCongelante = "Campo", JulgamentoCeu = "Julgamento", CemGolpes = "Golpes" }
+-- Punho Incandescente e Impacto Amaldiçoado: o golpe entra e o elemento sai pelas costas do alvo
+function BURST.Punho(s, el, ground, radius)
+	local a = s.ability
+	local hand = s.pos - s.dir * (a.Range * 0.55)
+	el.impact(s.pos, ground, radius * 0.85, s.c, s.hot)
+	Formas.thrust(hand, s.dir, radius * 2.4, 2.2, s.c, 0.26)
+	Formas.thrust(hand, s.dir, radius * 2, 0.8, s.hot, 0.2)
+	for i = 1, 3 do -- anéis que o soco atravessa
+		kit.ring(CFrame.lookAt(s.pos, s.pos + s.dir) * CFrame.new(0, 0, -i * radius * 0.3) * CFrame.Angles(math.rad(90), 0, 0), if i == 2 then s.hot else s.c, 0.6, radius * (0.75 - i * 0.14), 0.28 + i * 0.05, 0.35)
+	end
+	if s.element == "Fogo" then
+		for i = -2, 2 do -- línguas de fogo em leque, para a frente
+			local out = CFrame.Angles(0, i * 0.26, 0) * s.dir
+			kit.tongue(floorOf(s.pos + out * radius * 0.4), radius * rand(0.6, 0.95), out * radius * 0.7, s.c, s.hot, radius * 0.24, rand(0.4, 0.6))
+		end
+		ImpactoSolo.play({ Position = ground, Radius = radius * 0.55, Intensity = 0.7, Duration = 1.4, Glow = s.c })
+	end
+end
+-- Chute Explosivo: meia-lua de fogo no ar e a explosão que arranca o chão
+function BURST.Chute(s, el, ground, radius)
+	local a = s.ability
+	local foot = s.pos - s.dir * (a.Range * 0.6)
+	kit.slash(CFrame.lookAt(foot, foot + s.dir) * CFrame.Angles(0, math.rad(-90), math.rad(24)), s.c, radius * 0.8, 1.6, 0.32)
+	kit.slash(CFrame.lookAt(foot, foot + s.dir) * CFrame.Angles(0, math.rad(-90), math.rad(24)), s.hot, radius * 0.7, 0.7, 0.26)
+	el.impact(s.pos, ground, radius, s.c, s.hot)
+	kit.dome(s.pos, s.c, radius * 0.9, 0.35)
+	kit.groundRing(ground, s.hot, radius * 1.4, 0.4, 1)
+	kit.embers(s.pos, s.hot, 40, 46, 6)
+	ImpactoSolo.play({ Position = ground, Radius = radius * 0.7, Intensity = 1.1, Duration = 2, Glow = s.c })
+end
+-- lâminas: um corte por acerto, cada um num ângulo, e o último abre tudo de lado a lado
+function BURST.Laminas(s, el, ground, radius)
+	local a = s.ability
+	local wide = a.Range == 0 -- em volta de quem usa
+	for i = 1, a.Hits do
+		task.delay((i - 1) * a.Interval, function()
+			local center = if wide then s.pos + polar(i * 2.4, radius * rand(0.25, 0.7)) + V(0, rand(-0.5, 2), 0) else s.pos + V(0, rand(-0.5, 1.2), 0)
+			local face = CFrame.lookAt(center, center + s.dir) * CFrame.Angles(0, math.rad(-90), 0) * CFrame.Angles(math.rad((i * 67) % 180 - 90), 0, 0)
+			local r = if wide then radius * 0.42 else radius * rand(0.62, 0.8)
+			kit.slash(face, if i % 3 == 0 then s.hot else s.c, r, 0.9, 0.24)
+			if i % 2 == 0 then
+				kit.sparks(center, s.hot, 5, 26)
+			end
+			if s.mine and i % 3 == 0 then
+				s.mine.shake(0.35, 0.1)
+			end
+		end)
+	end
+	task.delay(a.Hits * a.Interval, function()
+		kit.slash(CFrame.lookAt(s.pos, s.pos + s.dir) * CFrame.Angles(0, math.rad(-90), 0), s.hot, radius * 0.95, 1.8, 0.36)
+		el.impact(s.pos, ground, radius * 0.6, s.c, s.hot)
+	end)
+end
+-- Ruptura: tudo é puxado para dentro, um instante de silêncio, e abre em raios pretos e vermelhos
+function BURST.Ruptura(s, el, ground, radius)
+	el.impact(s.pos, ground, radius * 0.8, s.c, s.hot)
+	kit.dome(s.pos, s.c, radius, 0.55)
+	Formas.windDome(s.pos, radius * 0.95, 9, 1.4, s.c, 0.6)
+	for i = 1, 8 do
+		local q = i / 8 * TAU + rand(-0.2, 0.2)
+		local goal = ground + polar(q, radius * rand(0.8, 1.05))
+		kit.bolt(s.pos, goal + V(0, 0.5, 0), if i % 2 == 0 then s.c else Color3.fromRGB(40, 12, 34), 1, 0.45, 2)
+	end
+	kit.groundRing(ground, s.c, radius * 1.2, 0.55, 1.6)
+	ImpactoSolo.play({ Position = ground, Radius = radius * 0.6, Intensity = 1.6, Duration = 3, Glow = s.c })
+end
+local BURST_OF: { [string]: string } = { PunhoIncandescente = "Punho", ImpactoAmaldicoado = "Punho", ChuteExplosivo = "Chute", MarteloTrovao = "Julgamento", CeuRachado = "Julgamento",
+	SequenciaDestrutiva = "Golpes", FomeSombria = "Golpes", MilGolpes = "Golpes", DancaLaminas = "Laminas", JardimLaminas = "Laminas", GarrasLoucas = "Laminas", Ruptura = "Ruptura",
+	SolAzul = "Supernova", InvernoEterno = "Campo", ColunaKi = "Pilar",  PilarFogo = "Pilar", PilarAzul = "Pilar", Supernova = "Supernova", CampoCongelante = "Campo", JulgamentoCeu = "Julgamento", CemGolpes = "Golpes" }
 
 function FORM.Burst(s, el)
 	local a = s.ability
 	local radius = if type(s.more) == "number" then s.more else a.Size
 	local cast = if type(s.time) == "number" then s.time else a.CastTime
 	local ground = floorOf(s.pos)
-	mark(ground, radius, cast, s.c, s.hot)
+	if a.Range == 0 or a.Range > 10 then -- golpe colado no corpo não precisa de aviso no chão
+		mark(ground, radius, cast, s.c, s.hot)
+	end
 	local kind = BURST_OF[a.Id]
 	if kind == "Supernova" then -- um sol nasce acima da cabeça e puxa tudo para dentro
 		local spot = CFrame.new(s.pos + V(0, 13, 0))
@@ -754,7 +926,7 @@ function FORM.Orb(s, el)
 			kit.smoke(kit.at(kit.anchor(CFrame.new(ground + V(0, 8, 0)), 4)), radius * 0.8, radius * 0.4, 14, 3, Color3.fromRGB(60, 48, 52))
 		end
 		Formas.crater(ground, radius * 0.42, s.c, if dark then 7 else 3)
-		kit.rocks(ground, radius * 0.45, if dark then 18 else 9, radius * 0.06)
+		ImpactoSolo.play({ Position = ground, Radius = radius * 0.55, Intensity = if dark then 1.5 else 1, Duration = if dark then 3 else 2, Glow = s.c })
 		if s.mine then
 			s.mine.shake(if dark then 2.8 else 1.2, if dark then 1 else 0.4)
 			s.mine.impact(if dark then 1 else 0.6, goal, s.c)

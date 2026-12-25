@@ -554,6 +554,16 @@ function Inst.FindFirstAncestorWhichIsA(self, cls)
 	end
 	return nil
 end
+function Inst.FindFirstAncestorOfClass(self, cls)
+	local p = self.Parent
+	while p do
+		if p.ClassName == cls then
+			return p
+		end
+		p = p.Parent
+	end
+	return nil
+end
 function Inst.SetAttribute(self, k, v)
 	assert(type(k) == "string", "SetAttribute: nome inválido")
 	local tv = type(v)

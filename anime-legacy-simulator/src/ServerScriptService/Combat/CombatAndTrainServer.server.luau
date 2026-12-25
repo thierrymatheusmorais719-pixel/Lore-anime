@@ -25,6 +25,9 @@ local EnemySkin = require(script.Parent:WaitForChild("EnemySkin"))
 local ArtesGuerra = require(script.Parent:WaitForChild("ArtesGuerra"))
 local Tripulacao = require(script.Parent:WaitForChild("Tripulacao"))
 local Duelo = require(script.Parent:WaitForChild("Duelo"))
+local Linha = require(ServerScriptService:WaitForChild("Combat"):WaitForChild("Linha"))
+local Aereo = require(script.Parent:WaitForChild("Aereo"))
+local Reacoes = require(script.Parent:WaitForChild("Reacoes"))
 local Guarda = require(script.Parent:WaitForChild("Guarda"))
 local Elementos = require(script.Parent:WaitForChild("Elementos"))
 local Stamina = require(script.Parent:WaitForChild("Stamina"))
@@ -203,6 +206,7 @@ type EnemyState = {
 	healthText: TextLabel?,
 	nextSlam: number, -- (bosses) próxima pancada
 	enraged: boolean, -- (bosses) abaixo de 50% de vida
+	aloft: any?, -- voando depois de ser lançado (módulo Aereo)
 	heldUntil: number, -- preso (puxado, empurrado ou dentro de um domínio) até este instante
 	moveId: number, -- só o último empurrão/puxão vale
 	nextRipple: number, -- próxima onda do Véu Infinito
@@ -644,7 +648,7 @@ wallParams.FilterType = Enum.RaycastFilterType.Include
 -- Leva um inimigo até `target` em `time` segundos (bosses são pesados demais). Para antes de paredes e não
 -- passa de 45 studs do ponto de nascimento, para ninguém ser jogado para fora da ilha.
 function displace(state: EnemyState, target: Vector3, time: number)
-	if state.config.IsBoss or SeaCreatures.is(state.config) then
+	if state.config.IsBoss or SeaCreatures.is(state.config) or state.aloft then
 		return
 	end
 	local from = state.root.Position
@@ -726,6 +730,15 @@ local function push(state: EnemyState, from: Vector3, distance: number)
 end
 
 local STUN_REST = 1.32 -- segundos até o mesmo inimigo travar de novo: sem isso, clicar sem parar prendia ele para sempre
+-- golpe pesado: o inimigo comum vai ao chão e levanta (com descanso entre uma queda e outra)
+local function topple(state: EnemyState, now: number)
+	local down = GameConfig.Aereo.Down
+	if state.alive and not state.config.IsBoss and not state.aloft and not SeaCreatures.is(state.config) and not Feras.of(state.config) and Reacoes.ready(state.model) then
+		Reacoes.rest(state.model, GameConfig.Aereo.Rest)
+		Reacoes.set(state.model, "Caido", down)
+		state.heldUntil = math.max(state.heldUntil, now + down)
+	end
+end
 local lastStun: { [EnemyState]: number } = setmetatable({}, { __mode = "k" }) :: any
 local function blow(player: Player, state: EnemyState, amount: number)
 	local step = chainStep[player]
@@ -806,6 +819,7 @@ local function groundUnder(player: Player, at: Vector3): Vector3?
 	return if hit then hit.Position else nil
 end
 local aerialAt: { [Player]: number } = {}
+local dive: (player: Player, root: BasePart, spot: Vector3, now: number) -> number
 local finishAt: { [Player]: number } = {}
 local function tryAerial(player: Player, root: BasePart, now: number): boolean
 	local Aerial = GameConfig.Aerial
@@ -819,7 +833,12 @@ local function tryAerial(player: Player, root: BasePart, now: number): boolean
 	if not under or root.Position.Y - 3 - under.Y < Aerial.MinHeight then
 		return false
 	end
-	local spot = groundUnder(player, root.Position + direction * Aerial.Forward) or under
+	dive(player, root, groundUnder(player, root.Position + direction * Aerial.Forward) or under, now)
+	return true
+end
+-- desce até `spot` e bate em volta. Devolve em quantos segundos chega
+function dive(player: Player, root: BasePart, spot: Vector3, now: number): number
+	local Aerial = GameConfig.Aerial
 	local time = math.clamp((root.Position.Y - 3 - spot.Y) / Aerial.Speed, 0.08, 0.65)
 	aerialAt[player], lastAttack[player], chainStep[player] = now + Aerial.Cooldown, now, #GameConfig.Chain
 	PowerEffect:FireAllClients(player, "", "Aerial", root.Position, spot, time)
@@ -834,6 +853,7 @@ local function tryAerial(player: Player, root: BasePart, now: number): boolean
 			if state.alive and (state.root.Position - center).Magnitude <= Aerial.Radius + GameConfig.reachOf(state.config) then
 				blow(player, state, dmg)
 				push(state, center, Aerial.Push)
+				topple(state, os.clock())
 				hits += 1
 			end
 		end
@@ -845,6 +865,33 @@ local function tryAerial(player: Player, root: BasePart, now: number): boolean
 			DataManager.record(player, "Aerials", 1)
 		end
 	end)
+	return time
+end
+
+-- NO AR: bate em quem você lançou; depois do último golpe permitido, o clique crava o alvo no chão
+local function tryAirCombo(player: Player, root: BasePart, now: number): boolean
+	local target = Aereo.target(player, root) :: any
+	local hum = root.Parent and root.Parent:FindFirstChildOfClass("Humanoid")
+	if not target or not hum or hum.SeatPart or root.Anchored or hum.FloorMaterial ~= Enum.Material.Air then
+		return false
+	end
+	local answer = Aereo.strike(target)
+	if answer == "golpe" then
+		lastAttack[player], chainStep[player] = now, 1
+		PowerEffect:FireAllClients(player, "", "AirHit", target.root.Position, target.model, target.aloft.hits)
+		task.delay(0.09, function()
+			if present(player) and rootOf(player) == root and target.alive and (target.root.Position - root.Position).Magnitude <= GameConfig.Aereo.Reach + 3 then
+				blow(player, target, hitDamage(player, true) * momentMultiplier(player) * GameConfig.Aereo.HitDamage)
+				registerHit(player, Awakening.EnergyPerHit)
+			end
+		end)
+	elseif answer == "fim" then
+		local spot = groundUnder(player, target.root.Position)
+		if not spot then
+			return true
+		end
+		Aereo.slam(target, dive(player, root, spot, now))
+	end
 	return true
 end
 
@@ -870,6 +917,7 @@ local function tryFinish(player: Player, root: BasePart, state: EnemyState, step
 end
 
 -- golpe da sequência normal. Sem alvo no alcance o soco sai no ar: todos veem, ninguém leva dano
+local LAUNCH_STEP = 5 -- o Ascendente lança para cima
 local HIT_DELAY = { 0.09, 0.1, 0.133, 0.067, 0.15 } -- segundos do clique até o punho encostar, em cada golpe da sequência
 local function tryAttack(player: Player, target: EnemyState?, byHand: boolean?): boolean -- byHand = foi um clique (não o Auto-Farm)
 	local root = rootOf(player)
@@ -881,6 +929,9 @@ local function tryAttack(player: Player, target: EnemyState?, byHand: boolean?):
 	if titan then
 		return titanSlash(player, titan, root, target)
 	end
+	if byHand and tryAirCombo(player, root, now) then
+		return true
+	end
 	local last = chainStep[player] or 0
 	local wait = if last > 0 then GameConfig.Chain[last].Time else 0
 	local since = now - (lastAttack[player] or -100)
@@ -889,13 +940,13 @@ local function tryAttack(player: Player, target: EnemyState?, byHand: boolean?):
 	elseif byHand and tryAerial(player, root, now) then
 		return true
 	end
-	local state = if target and target.alive and inRange(root, target, Combat.AttackRange) then target else nil
+	local state = if target and target.alive and inRange(root, target, Combat.AttackRange) and Linha.clear(root.Position, target.root.Position) then target else nil
 	if not state then -- sem alvo escolhido: quem estiver dentro da caixa na frente do punho apanha
 		local best = math.huge
 		for _, model in ipairs(Hitbox.box(root.CFrame * CFrame.new(0, 0, -5), Vector3.new(8, 8, 10), enemiesFolder :: Instance)) do
 			local near = enemies[model]
 			local gap = near and (near.root.Position - root.Position).Magnitude or math.huge
-			if near and near.alive and gap < best then
+			if near and near.alive and gap < best and Linha.clear(root.Position, near.root.Position) then
 				state, best = near, gap
 			end
 		end
@@ -906,7 +957,7 @@ local function tryAttack(player: Player, target: EnemyState?, byHand: boolean?):
 			if near.alive and near.root.Parent and SeaCreatures.canHit(near.model) then
 				local delta = near.root.Position - root.Position
 				local gap = delta.Magnitude - GameConfig.reachOf(near.config)
-				if gap < best and (gap < 4 or delta:Dot(root.CFrame.LookVector) > 0) then
+				if gap < best and (gap < 4 or delta:Dot(root.CFrame.LookVector) > 0) and Linha.clear(root.Position, near.root.Position) then
 					best, state = gap, near
 				end
 			end
@@ -936,9 +987,14 @@ local function tryAttack(player: Player, target: EnemyState?, byHand: boolean?):
 			end
 			local center, dmg, hits = here.Position + direction * 5, amount(), 0
 			for _, other in pairs(enemies) do
-				if other.alive and (other.root.Position - center).Magnitude <= move.Radius + GameConfig.reachOf(other.config) then
+				if other.alive and (other.root.Position - center).Magnitude <= move.Radius + GameConfig.reachOf(other.config) and Linha.clear(here.Position, other.root.Position) then
 					blow(player, other, dmg)
+					local away = (other.root.Position - here.Position) * Vector3.new(1, 0, 1)
+					if other.aloft and away.Magnitude > 0.1 then -- estava no ar: a explosão joga ele longe, contra o chão
+						Aereo.slam(other :: any, 0.35, away.Unit * move.Push)
+					end
 					push(other, here.Position, move.Push)
+					topple(other, os.clock())
 					if not other.config.IsBoss then
 						StatusEffect.apply(player, other :: any, "Atordoado", dmg) -- caiu tonto
 					end
@@ -958,7 +1014,7 @@ local function tryAttack(player: Player, target: EnemyState?, byHand: boolean?):
 		local rivals = Duelo.strike(player, root.Position, move.Damage * move.Hits, move.Push, "hit", function(rel, pad)
 			local side = rel * Vector3.new(1, 0, 1)
 			return side.Magnitude <= Combat.AttackRange + pad and math.abs(rel.Y) < 8 and (side.Magnitude <= 3 or side.Unit:Dot(direction) > 0.4)
-		end)
+		end, step == LAUNCH_STEP)
 		if rivals > 0 then
 			registerHit(player, Awakening.EnergyPerHit)
 		end
@@ -970,7 +1026,16 @@ local function tryAttack(player: Player, target: EnemyState?, byHand: boolean?):
 		end
 		blow(player, state, amount())
 		registerHit(player, Awakening.EnergyPerHit)
-		push(state, root.Position, move.Push)
+		local lifted = false
+		if byHand and step == LAUNCH_STEP and not state.config.IsBoss and not SeaCreatures.is(state.config) and not Feras.of(state.config) then
+			lifted = Aereo.launch(state :: any, player)
+			if lifted then
+				PowerEffect:FireAllClients(player, "", "Launch", state.root.Position, state.model)
+			end
+		end
+		if not lifted then
+			push(state, root.Position, move.Push)
+		end
 		for _ = 2, move.Hits do
 			task.wait(move.Interval)
 			local here = present(player) and rootOf(player)
@@ -1053,7 +1118,7 @@ SkillRequest.OnServerEvent:Connect(function(player: Player)
 	if not power then
 		return
 	end
-	local quick = PowerConfig.slot(power.Id, "Z")
+	local quick = PowerConfig.slot(power.Id, "Z", isAwakened(player))
 	if quick then -- poder elemental: a Skill é a habilidade da tecla Z
 		useAbility(player, power, quick, root, nil)
 		return
@@ -1147,6 +1212,7 @@ AwakenRequest.OnServerEvent:Connect(function(player: Player)
 	f.awakenUntil = os.clock() + Awakening.Duration
 	player:SetAttribute("Energy", 0)
 	player:SetAttribute("AwakenedUntil", workspace:GetServerTimeNow() + Awakening.Duration)
+	Guarda.evade(player, 1.2) -- a cena da câmera dura isto: ninguém apanha sem enxergar
 	player:SetAttribute("Awakened", true) -- o GachaAndRebirthServer deixa a aura mais forte
 	PowerEffect:FireAllClients(player, data.EquippedPower, "Awaken", root.Position)
 end)
@@ -1166,7 +1232,7 @@ UltimateRequest.OnServerEvent:Connect(function(player: Player, dir: any)
 	if not power then
 		return
 	end
-	local supreme = PowerConfig.slot(power.Id, "V")
+	local supreme = PowerConfig.slot(power.Id, "V", isAwakened(player))
 	if supreme then
 		useAbility(player, power, supreme, root, dir)
 		return

@@ -19,6 +19,7 @@ export type Blow = {
 	from: Vector3?, -- de onde veio (sem isto, vale como golpe de frente)
 	heavy: boolean?, -- pancada de boss: gasta mais postura e passa mais dano
 	parried: (() -> ())?, -- o que fazer com quem bateu quando a defesa é perfeita
+	breaks: boolean?, -- acaba com a guarda de uma vez
 }
 type State = { up: boolean, raisedAt: number, loweredAt: number, posture: number, hitAt: number, safeUntil: number, stunUntil: number, armorUntil: number, perfect: boolean }
 local guards: { [Player]: Guard } = {}
@@ -191,7 +192,7 @@ function Guarda.resolve(player: Player, blow: Blow?): (number, string)
 		return 0, "perfeita"
 	end
 	local heavy = blow ~= nil and blow.heavy == true
-	s.posture -= if heavy then Block.Heavy else Block.Light
+	s.posture -= if blow and blow.breaks then Block.Posture elseif heavy then Block.Heavy else Block.Light -- golpe que quebra a guarda acaba com ela de uma vez
 	s.hitAt = now
 	if s.posture <= 0 then
 		s.posture = Block.Posture * 0.5

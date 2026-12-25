@@ -6,6 +6,7 @@
 local Vfx = require(script.Parent:WaitForChild("Vfx"))
 local Formas = require(script.Parent:WaitForChild("VfxFormas"))
 local GameConfig = require(script.Parent:WaitForChild("GameConfig"))
+local ImpactoSolo = require(script.Parent:WaitForChild("ImpactoSolo"))
 local kit = Vfx.kit
 local TEX = kit.TEX
 local V, rand = Vector3.new, Formas.rand
@@ -53,8 +54,7 @@ function VfxSocos.explosion(center: Vector3, ground: Vector3, radius: number)
 	Formas.spikes(center, BLACK, 14, radius * 0.2, radius * 1.2, radius * 0.05, 0.4)
 	kit.groundRing(ground, WHITE, radius * 1.4, 0.45, 0.6)
 	kit.groundRing(ground, VOLT, radius, 0.6, 0.9)
-	kit.cracks(ground, radius * 0.8, VOLT, 9, 1.6)
-	kit.rocks(ground, radius * 0.36, 14, 2.6)
+	ImpactoSolo.play({ Position = ground, Radius = radius * 0.72, Intensity = 1.25, Duration = 2.2, Glow = VOLT })
 	for _ = 1, 26 do -- cacos pretos, como tinta, soltos no ar
 		local s = rand(0.12, 0.5)
 		local out = V(rand(-1, 1), rand(0.1, 1), rand(-1, 1))
@@ -164,10 +164,7 @@ function VfxSocos.queda(where: Where, ground: Vector3, time: number, color: Colo
 		Formas.starburst(ground + dir * V(3, 0, 3) + V(0, 0.8, 0), 1, deep, 0.12)
 		Formas.windDome(ground + V(0, 0.6, 0), radius * 0.9, 12, 0.9, AIR, 0.6)
 		kit.groundRing(ground, deep, radius, 0.4, 0.5)
-		kit.cracks(ground, radius * 0.7, deep, 7, 1.3)
-		kit.rocks(ground, radius * 0.4, 9, 1.7)
-		kit.debris(ground, 3, 14, 34, 0.9)
-		kit.dust(ground, radius * 0.7, kit.soil(ground).color)
+		ImpactoSolo.play({ Position = ground, Radius = radius * 0.7, Intensity = 0.9, Duration = 1.6, Glow = deep })
 	end)
 end
 

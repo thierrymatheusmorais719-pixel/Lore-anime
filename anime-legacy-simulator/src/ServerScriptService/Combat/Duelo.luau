@@ -11,11 +11,13 @@ local DataManager = require(ServerScriptService:WaitForChild("Core"):WaitForChil
 local MoveConfig = require(ReplicatedStorage:WaitForChild("Modules"):WaitForChild("MoveConfig"))
 local RemoteGuard = require(ServerScriptService:WaitForChild("Core"):WaitForChild("RemoteGuard"))
 local Guarda = require(script.Parent:WaitForChild("Guarda"))
+local Reacoes = require(script.Parent:WaitForChild("Reacoes"))
 local Pvp = GameConfig.Pvp
 local PowerEffect = DataManager.remote("PowerEffect", "RemoteEvent") :: RemoteEvent
 local DamageIndicator = DataManager.remote("DamageIndicator", "RemoteEvent") :: RemoteEvent
 local SetPvP = DataManager.remote("SetPvP", "RemoteEvent") :: RemoteEvent
 
+local Linha = require(script.Parent:WaitForChild("Linha"))
 local Duelo = {}
 local foughtAt: { [Player]: number } = {}
 local askedAt: { [Player]: number } = {}
@@ -77,7 +79,7 @@ function Duelo.shove(victim: Player, from: Vector3, force: number)
 end
 
 -- `multiplier` é o mesmo do golpe no GameConfig. Devolve true se acertou
-function Duelo.hit(player: Player, victim: Player, multiplier: number, kind: string): boolean
+function Duelo.hit(player: Player, victim: Player, multiplier: number, kind: string, breaks: boolean?): boolean
 	local root, hum = body(victim)
 	if not root or not hum or player:GetAttribute("PvP") ~= true or victim:GetAttribute("PvP") ~= true or allies(player, victim) then
 		return false
@@ -85,7 +87,7 @@ function Duelo.hit(player: Player, victim: Player, multiplier: number, kind: str
 	local now = os.clock()
 	foughtAt[player], foughtAt[victim] = now, now
 	local mine = body(player)
-	local pass = Guarda.resolve(victim, { from = if mine then mine.Position else nil, heavy = multiplier >= 12, parried = function()
+	local pass = Guarda.resolve(victim, { from = if mine then mine.Position else nil, heavy = multiplier >= 12, breaks = breaks, parried = function()
 		Guarda.stun(player, MoveConfig.Block.ParryStun)
 	end })
 	if pass <= 0 then
@@ -124,12 +126,29 @@ function Duelo.hit(player: Player, victim: Player, multiplier: number, kind: str
 	return true
 end
 
+-- lança o adversário para cima (com descanso: ninguém fica preso no ar)
+function Duelo.launch(victim: Player): boolean
+	local root = body(victim)
+	local char = victim.Character
+	if not root or not char or not Reacoes.ready(char) then
+		return false
+	end
+	Reacoes.rest(char, GameConfig.Aereo.Rest)
+	Reacoes.set(char, "Lancado", 0.8)
+	Guarda.stun(victim, GameConfig.Aereo.RivalStun)
+	PowerEffect:FireClient(victim, nil, "", "Shove", root.Position, Vector3.new(0, GameConfig.Aereo.RivalLift, 0))
+	return true
+end
+
 -- atalho: acerta todos os adversários que passam no teste e devolve quantos
-function Duelo.strike(player: Player, from: Vector3, multiplier: number, force: number, kind: string, test: (rel: Vector3, pad: number) -> boolean): number
+function Duelo.strike(player: Player, from: Vector3, multiplier: number, force: number, kind: string, test: (rel: Vector3, pad: number) -> boolean, lift: boolean?): number
 	local hits = 0
 	for _, other in ipairs(Duelo.each(player, from, test)) do
-		if Duelo.hit(player, other, multiplier, kind) then
-			Duelo.shove(other, from, force)
+		local there = body(other)
+		if there and Linha.clear(from, there.Position) and Duelo.hit(player, other, multiplier, kind) then
+			if not (lift and Duelo.launch(other)) then
+				Duelo.shove(other, from, force)
+			end
 			hits += 1
 		end
 	end

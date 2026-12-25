@@ -66,7 +66,7 @@ end
 
 function HeroMoves.stop(model: Model)
 	local act = acts[model]
-	if act then
+	if act and not act.last then
 		act.time = 0
 	end
 end

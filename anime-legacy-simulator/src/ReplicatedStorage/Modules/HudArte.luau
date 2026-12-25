@@ -23,6 +23,17 @@ HudArte.Skills = {
 	EscudoInfinito = "escudo", EscudoLunar = "escudo", VooIndigo = "asas",
 	Repulsao = "repulsao", Dominio = "dominio", Lanterna = "flecha", Colheita = "santuario", Estrela = "meteoro", Colosso = "guerreiro", OlhoEterno = "despertar",
 	Legiao = "guerreiro", Soberania = "santuario", ChamarVesper = "luaCorte", Cerco = "contra", CortePoente = "garra", QuedaMeioDia = "sol", MantoPenumbra = "escudo",
+	PunhoIncandescente = "punhos", ChuteExplosivo = "choque", Deslocamento = "passo",
+	CorteSombrio = "luaCorte", ImpactoAmaldicoado = "punhos", SequenciaDestrutiva = "cortes", Ruptura = "choque", PeleSombria = "escudo",
+	CorteVeloz = "CorteHorizontal", InvestidaVento = "Investida", DancaLaminas = "cortes", OndaLamina = "CorteVertical", ReflexoAco = "contra",
+	-- especiais do Despertar
+	RajadaKi = "bala", PassoKi = "passo", ColunaKi = "pilar", EstrelaKi = "estrelas", FogosFatuos = "bala", VooCeruleo = "cometa", SoproAzul = "chama", SolAzul = "sol",
+	CadeiaVioleta = "cadeia", RelampagoVivo = "passo", LancaVioleta = "tridente", CeuRachado = "raio", PalmaVazia = "repulsao", SemRastro = "esquiva", MilGolpes = "punhos", SilencioPrata = "aura",
+	RajadaRuina = "bala", AriteCarmesim = "cometa", CampoRuina = "choque", FimCarmesim = "esfera", PoeiraEstelar = "estrelas", BuracoMinhoca = "orbita", ChuvaCometas = "meteoro", ColisaoGalaxias = "vazio",
+	CometaIgneo = "cometa", SoproInferno = "chama", ChuvaLancas = "lancas", Avalanche = "picos", SoproPolar = "geada", InvernoEterno = "floco",
+	TeiaTrovao = "cadeia", CorpoTrovao = "raio", MarteloTrovao = "tridente", TempestadeFinal = "chuva", GarrasLoucas = "garra", BoteFera = "fera", UivoRubro = "rugido", LuaDevorada = "esfera",
+	LuasNegras = "luaCorte", AbracoNoite = "esquiva", FomeSombria = "mascara", EclipseSombrio = "dominio",
+	TresVentos = "CorteHorizontal", PassoSemSom = "passo", JardimLaminas = "prisma", HorizontePartido = "CorteColossal",
 } :: { [string]: string }
 -- Z (Skill) e V (Golpe Final) dos poderes antigos usam sempre os mesmos Ids: aqui o desenho certo de cada poder
 HudArte.ByPower = {
@@ -37,6 +48,7 @@ HudArte.ByPower = {
 	RegenteCrepusculo = { Skill = "garra", Ultimate = "sol" },
 	GuerraIndigo = { Skill = "chama", Ultimate = "CorteColossal" },
 } :: { [string]: { [string]: string } }
+HudArte.Emblem = { ImperadorChamas = "chama", ZeroAbsoluto = "floco", SenhorTrovao = "tridente", BestaInterior = "fera", LaminaVentania = "CorteVertical", CoracaoSombrio = "mascara" } :: { [string]: string }
 -- as duas artes de cada personagem (J e U)
 HudArte.ByHero = { { Arte = "orbita", Final = "sol" }, { Arte = "prisma", Final = "geada" }, { Arte = "raio", Final = "chuva" } } :: { { [string]: string } }
 -- símbolos de texto usados pelos módulos de dados -> desenho
@@ -50,6 +62,12 @@ local PLAIN: { [string]: string } = {
 	autoTreino = "🔥", autoFarm = "🏹", pvp = "⚔️", graficos = "✨", adm = "🛡️", inicio = "🏠", girar = "🔮", rebirth = "👑", correr = "👟", esquiva = "💨", defesa = "🛡️",
 	ki = "⚡", yen = "¥", despertar = "👁️", fechar = "X", vida = "❤️", missao = "📜", espirito = "🌀", seta = "›", certo = "✓",
 }
+
+-- desenho que representa um poder nas listas: o do golpe supremo dele
+function HudArte.power(powerId: string): string
+	local mine = HudArte.ByPower[powerId]
+	return (mine and mine.Ultimate) or HudArte.Emblem[powerId] or HudArte.Skills.Ultimate
+end
 
 -- desenho de um golpe; `hero` = número do personagem quando o golpe é uma arte dele
 function HudArte.skill(id: string, powerId: string?, hero: number?): string

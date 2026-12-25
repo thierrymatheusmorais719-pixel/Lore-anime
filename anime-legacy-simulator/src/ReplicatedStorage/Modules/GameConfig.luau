@@ -33,6 +33,7 @@ export type Power = {
 	UltimateLength: number, -- alcance do raio (studs)
 	UltimateWidth: number, -- largura do raio (studs)
 	-- só para poderes especiais (opcionais)
+	Weapon: string?, -- arma na mão ("Espada"): muda a luta e os efeitos (módulo Espada)
 	InfinityRadius: number?, -- Véu Infinito: nada chega mais perto que isso (studs)
 	Pull: { Ahead: number, Time: number }?, -- a Skill puxa os inimigos para um ponto à frente
 	Projectile: { Charge: number, Speed: number, Hold: boolean? }?, -- o Golpe Final carrega e depois viaja; Hold = quem usa fica parado na carga
@@ -149,7 +150,7 @@ GameConfig.Powers = {
 		Id = "AuraIniciante",
 		Name = "Aura Iniciante",
 		Rarity = "Comum",
-		Chance = 47.8,
+		Chance = 45.4,
 		KiMultiplier = 1.0,
 		AuraColor = Color3.fromRGB(235, 235, 235),
 		SkillName = "Explosão de Ki",
@@ -997,6 +998,17 @@ GameConfig.Aerial = {
 	Forward = 5, -- cai um pouco à frente
 }
 -- FINALIZAÇÃO: do terceiro golpe da sequência em diante, inimigo comum com pouca vida cai num golpe só (nunca chefe nem jogador)
+-- COMBATE NO AR: o quinto golpe lança o inimigo; pule atrás e clique
+GameConfig.Aereo = {
+	Lift = 13, Rise = 0.4, -- altura (studs) e segundos subindo
+	Float = 0.75, HitFloat = 0.6, -- segundos parado no ar depois de subir e depois de cada golpe
+	MaxTime = 2.8, MaxHits = 3, HitEvery = 0.28, HitDamage = 0.9, -- limites da sequência no ar
+	SlamSpeed = 90, Gravity = 110,
+	Down = 0.95, -- segundos caído antes de levantar
+	Rest = 5, -- segundos até o mesmo inimigo poder ser lançado ou derrubado de novo
+	Reach = 13,
+	RivalLift = 62, RivalStun = 0.55, -- contra jogadores (PvP)
+}
 GameConfig.Finisher = { Life = 0.2, FromStep = 3, Delay = 0.34, Time = 0.8, Cooldown = 4 }
 
 -- FÔLEGO (barra verde)

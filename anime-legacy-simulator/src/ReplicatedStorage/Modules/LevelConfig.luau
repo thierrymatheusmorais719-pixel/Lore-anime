@@ -71,7 +71,7 @@ end
 
 -- escolhas da janela Gráficos, guardadas com os dados. A primeira de cada lista é o padrão
 LevelConfig.Options = {
-	Graphics = { "Auto", "Baixo", "Medio", "Alto" },
+	Graphics = { "Auto", "Baixo", "Medio", "Alto", "Ultra" },
 	Music = { "Baixa", "Alta", "Muda" },
 	Shake = { "Total", "Metade", "Zero" }, -- tremor da câmera e clarão de impacto
 } :: { [string]: { string } }

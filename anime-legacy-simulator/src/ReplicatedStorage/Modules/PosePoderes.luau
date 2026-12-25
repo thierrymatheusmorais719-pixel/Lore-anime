@@ -316,6 +316,85 @@ MOVES.VazioCeleste = {
 MOVES.GuerraIndigo = { VooIndigo = MOVES.ImperadorChamas.AsasBrasa }
 MOVES.RegenteCrepusculo = { MantoPenumbra = MOVES.CeifaLunar.EscudoLunar }
 
+-- PUNHO INCANDESCENTE: recua o ombro até o fogo juntar e atravessa com o quadril inteiro
+MOVES.ImperadorChamas.PunhoIncandescente = { Shake = 2, Legs = true, Keys = {
+	{ 0.35, P(30, -8, V(6, -54, 0), V(-2, 46, 0), V(-44, 0, 26), 118, V(70, 20, 0), 24) },
+	{ 0.86, P(36, -12, V(10, -62, 0), V(-4, 54, 0), V(-56, 0, 30), 124, V(78, 24, 0), 16) },
+	{ 1, P(34, -38, V(-26, 50, 0), V(18, -42, 0), V(94, 4, 0), 0, V(-46, 0, -30), 60, { ahead = 0.7 }), true },
+	{ 1.42, P(30, -34, V(-20, 44, 0), V(14, -36, 0), V(84, 4, 2), 12, V(-36, 0, -28), 60, { ahead = 0.6 }) } } }
+-- CHUTE EXPLOSIVO: gira nas costas e a perna direita varre no alto
+MOVES.ImperadorChamas.ChuteExplosivo = { Shake = 1.2, Legs = true, Keys = {
+	{ 0.45, P(34, 10, V(-14, 60, 0), V(6, -50, 0), V(60, 40, 0), 80, V(40, -20, -30), 60, { root = V(0, 40, 0) }) },
+	{ 0.75, P(18, 6, V(6, 40, 0), V(0, -30, 0), V(30, 0, 60), 40, V(20, 0, -70), 40, { root = V(0, 150, 0), rh = V(70, 0, 20), rk = 110, lh = V(6, 0, -4), lk = 14 }) },
+	{ 1, P(8, 0, V(26, -20, 0), V(-14, 20, 0), V(-30, 0, 54), 20, V(40, 0, -80), 30, { root = V(16, 330, 14), up = 0.35, rh = V(104, 0, 26), rk = 4, lh = V(-6, 0, -4), lk = 10 }), true },
+	{ 1.4, P(20, -14, V(4, -20, 0), V(0, 16, 0), V(10, 0, 40), 40, V(40, 0, -50), 50, { root = V(0, 350, 0) }) } } }
+MOVES.InfinitoCeleste.Deslocamento = MOVES.InstintoSuperior.PassoPrateado
+
+--------------------------------------------------------------------------------
+-- CORAÇÃO SOMBRIO: curvado, solto, golpes curtos que explodem no fim
+--------------------------------------------------------------------------------
+MOVES.CoracaoSombrio = {
+	CorteSombrio = { Legs = true, Keys = { -- a mão aberta rasga o ar de baixo para cima
+		{ 0.6, P(36, 12, V(-26, -48, 0), V(20, 40, 0), V(-10, 0, 40), 40, V(40, 20, 0), 60) }, { 1, P(22, 26, V(6, 40, 0), V(-4, -34, 0), V(132, 20, 0), 6, V(-40, 0, -40), 30, { rw = V(-30, 0, 0), ahead = 0.3 }), true },
+		{ 1.4, P(22, 24, V(4, 46, 0), V(-4, -38, 0), V(118, 30, 0), 20, V(-34, 0, -36), 36, { rw = V(-20, 0, 0) }) } } },
+	ImpactoAmaldicoado = { Shake = 2, Legs = true, Keys = { -- agacha torto e o soco sai do quadril, curto
+		{ 0.5, P(48, 16, V(-30, -56, 0), V(22, 48, 0), V(-34, 0, 18), 108, V(56, 34, 0), 60) },
+		{ 1, P(38, -34, V(-22, 46, 0), V(18, -40, 0), V(86, 8, 0), 18, V(-50, 0, -26), 80, { ahead = 0.7 }), true },
+		{ 1.12, P(40, -36, V(-28, 54, 0), V(22, -46, 0), V(92, 8, 0), 2, V(-54, 0, -26), 84, { ahead = 0.9 }), true },
+		{ 1.5, P(34, -30, V(-20, 44, 0), V(14, -36, 0), V(74, 8, 0), 26, V(-40, 0, -24), 70, { ahead = 0.8 }) } } },
+	Ruptura = { Shake = 3.4, Legs = true, Keys = { -- abraça a si mesmo, afunda, e abre tudo
+		{ 0.4, D(40, 6, V(-40, 0, 0), V(-20, 0, 0), V(70, 60, 0), 120) }, { 0.88, D(58, 8, V(-56, 0, 0), V(-26, 0, 0), V(74, 66, 0), 128) },
+		{ 1, D(18, 12, V(28, 0, 0), V(-34, 0, 0), V(20, 0, 96), 8, -50, { up = 0.4 }), true }, { 1.7, D(20, 12, V(22, 0, 0), V(-28, 0, 0), V(16, 0, 84), 18, -46) } } },
+	PeleSombria = MOVES.BestaInterior.MantoBesta,
+	AbracoNoite = MOVES.VazioCeleste.DobraEstelar,
+	EclipseSombrio = MOVES.BestaInterior.EsferaBesta,
+}
+
+--------------------------------------------------------------------------------
+-- LÂMINA DA VENTANIA: espadachim. A mão esquerda procura a bainha ou o cabo; o punho direito guia a lâmina
+--------------------------------------------------------------------------------
+MOVES.LaminaVentania = {
+	CorteVeloz = { Legs = true, Keys = { -- saque: corpo baixo, mão na cintura, e o corte já passou
+		{ 0.3, P(50, 20, V(-40, 50, 0), V(30, -40, 0), V(20, 66, 0), 70, V(-10, 20, -10), 60, { rw = V(0, -20, 0) }) },
+		{ 0.62, P(44, 34, V(-34, -40, 0), V(24, 34, 0), V(88, -50, 40), 2, V(-40, 0, -40), 30, { rw = V(-22, 0, 0), ahead = 0.6 }), true },
+		{ 1, P(46, 36, V(-36, -50, 0), V(26, 42, 0), V(76, -60, 52), 6, V(-44, 0, -40), 30, { rw = V(-22, 0, 0), ahead = 0.6 }) },
+		{ 1.45, P(20, 14, V(-4, -20, 0), V(2, 18, 0), V(20, -10, 30), 30, V(0, 0, -12), 24) } } },
+	InvestidaVento = { Legs = true, Keys = { -- estocada: a ponta na frente e o corpo atrás dela
+		{ 0.2, P(40, -14, V(-16, -56, 0), V(8, 50, 0), V(66, -40, 20), 110, V(84, 30, 0), 10, { rw = V(20, 0, 0) }) },
+		{ 0.4, P(16, 0, V(-22, 40, 0), V(24, -34, 0), V(94, 2, 0), 0, V(-60, 0, -30), 16, { root = V(-26, 0, 0), rw = V(-18, 0, 0), lh = V(50, 0, -4), lk = 60, rh = V(-34, 0, 4), rk = 16 }), true },
+		{ 0.92, P(16, 0, V(-24, 44, 0), V(26, -38, 0), V(96, 2, 0), 0, V(-64, 0, -30), 14, { rw = V(-18, 0, 0), root = V(-28, 0, 0), lh = V(40, 0, -4), lk = 50, rh = V(-40, 0, 4), rk = 12 }) },
+		{ 1.05, P(40, 34, V(-22, 40, 0), V(16, -34, 0), V(92, 4, 0), 4, V(-44, 0, -34), 30, { rw = V(-20, 0, 0), ahead = 0.4 }), true }, { 1.45, P(26, 20, V(-10, 20, 0), V(6, -16, 0), V(60, 10, 4), 40, V(-10, 0, -20), 40) } } },
+	OndaLamina = { Shake = 2, Legs = true, Keys = { -- as duas mãos no cabo, a espada atrás da cabeça, e desce
+		{ 0.4, P(26, 14, V(6, -30, 0), V(0, 24, 0), V(120, -10, 20), 100, V(96, 40, 0), 90, { rw = V(40, 0, 0) }) },
+		{ 0.86, P(12, 16, V(22, -10, 0), V(8, 8, 0), V(178, 6, 6), 80, V(172, -16, 0), 88, { rw = V(54, 0, 0), up = 0.3 }) },
+		{ 1, P(46, 34, V(-46, 6, 0), V(34, 0, 0), V(54, 10, 0), 2, V(52, 26, 0), 14, { rw = V(30, 0, 0), ahead = 0.7 }), true },
+		{ 1.7, P(42, 32, V(-40, 6, 0), V(30, 0, 0), V(46, 10, 0), 10, V(44, 26, 0), 22, { rw = V(32, 0, 0), ahead = 0.6 }) } } },
+	ReflexoAco = { Keys = { -- a lâmina deitada na frente dos olhos
+		{ 1, P(24, 22, V(-6, -26, 0), V(2, 24, 0), V(96, 30, 10), 76, V(84, 30, 0), 60, { rw = V(0, -60, 0) }), true },
+		{ 2, P(26, 22, V(-8, -30, 0), V(2, 28, 0), V(94, 32, 10), 80, V(82, 32, 0), 64, { rw = V(0, -60, 0) }) } } },
+}
+MOVES.LaminaVentania.TresVentos = MOVES.LaminaVentania.CorteVeloz
+MOVES.LaminaVentania.PassoSemSom = MOVES.InstintoSuperior.PassoPrateado
+MOVES.LaminaVentania.HorizontePartido = MOVES.LaminaVentania.OndaLamina
+
+-- especiais do Despertar: a animação do golpe mais parecido, no tempo da habilidade nova
+for power, list in pairs({
+	AuraIniciante = { PassoKi = MOVES.InstintoSuperior.PassoPrateado, ColunaKi = MOVES.ChamaAzul.PilarAzul, EstrelaKi = MOVES.EnergiaDestruidora.EsferaRuina },
+	ChamaAzul = { VooCeruleo = MOVES.ChamaAzul.SaltoCeruleo, SoproAzul = MOVES.ChamaAzul.Ultimate, SolAzul = MOVES.ImperadorChamas.Supernova },
+	RelampagoRoxo = { CadeiaVioleta = MOVES.SenhorTrovao.FaiscaCadeia, RelampagoVivo = MOVES.SenhorTrovao.PassoRelampago, LancaVioleta = MOVES.RelampagoRoxo.Ultimate, CeuRachado = MOVES.SenhorTrovao.JulgamentoCeu },
+	InstintoSuperior = { PalmaVazia = MOVES.InstintoSuperior.Skill, SemRastro = MOVES.InstintoSuperior.PassoPrateado, SilencioPrata = MOVES.InstintoSuperior.Ultimate },
+	EnergiaDestruidora = { AriteCarmesim = MOVES.EnergiaDestruidora.InvestidaCarmesim, CampoRuina = MOVES.EnergiaDestruidora.Skill, FimCarmesim = MOVES.EnergiaDestruidora.EsferaRuina },
+	VazioCeleste = { BuracoMinhoca = MOVES.VazioCeleste.DobraEstelar, ColisaoGalaxias = MOVES.VazioCeleste.Ultimate },
+	ImperadorChamas = { CometaIgneo = MOVES.ImperadorChamas.ArranqueIgneo, SoproInferno = MOVES.ChamaAzul.Ultimate },
+	ZeroAbsoluto = { Avalanche = MOVES.ZeroAbsoluto.TrilhaGlacial, SoproPolar = MOVES.ChamaAzul.Ultimate, InvernoEterno = MOVES.ZeroAbsoluto.CampoCongelante },
+	SenhorTrovao = { TeiaTrovao = MOVES.SenhorTrovao.FaiscaCadeia, CorpoTrovao = MOVES.SenhorTrovao.PassoRelampago, MarteloTrovao = MOVES.RelampagoRoxo.Skill },
+	BestaInterior = { BoteFera = MOVES.BestaInterior.InvestidaBesta, UivoRubro = MOVES.BestaInterior.RugidoBesta, LuaDevorada = MOVES.BestaInterior.EsferaBesta },
+}) do
+	for id, move in pairs(list) do
+		MOVES[power][id] = move
+	end
+end
+
 -- DESPERTAR (todos): encolhe segurando a energia e a solta com o corpo inteiro
 local AWAKEN: Move = { Shake = 2.6, Legs = true, Back = 0.5, Keys = {
 	{ 0.6, D(50, 6, V(-50, 0, 0), V(-14, 0, 0), V(46, 36, 0), 120) }, { 1, D(18, 10, V(26, 0, 0), V(-26, 0, 0), V(-30, 0, 62), 26, -20, { up = 0.6 }), true },
@@ -364,9 +443,35 @@ local function conduct(hits: number, interval: number): Move
 	return { Keys = keys, Shake = 1.2 }
 end
 
+-- espada: estocada, corte de volta e corte de cima, repetidos no ritmo da habilidade (a sequência de cliques usa as mesmas)
+PosePoderes.Flurry = {
+	P(28, 26, V(-16, 40, 0), V(8, -34, 0), V(92, 6, 0), 2, V(-30, 0, -30), 50, { rw = V(18, 0, 0), ahead = 0.5 }),
+	P(28, 20, V(-10, -30, 0), V(6, 26, 0), V(104, -40, 34), 16, V(-20, 0, -30), 50, { rw = V(20, 0, 0) }),
+	P(30, 24, V(-20, 46, 0), V(10, -40, 0), V(70, 50, 0), 10, V(-30, 0, -30), 46, { rw = V(-10, 0, 0), ahead = 0.4 }),
+}
+local function blades(hits: number, interval: number): Move
+	local keys: { Key } = { { 0.7, P(34, 16, V(-14, 50, 0), V(8, -42, 0), V(70, 66, 0), 60, V(-10, 0, -20), 50, { rw = V(20, 0, 0) }) } }
+	for i = 1, hits do
+		table.insert(keys, { 1 + (i - 1) * interval, PosePoderes.Flurry[(i - 1) % 3 + 1], true })
+	end
+	table.insert(keys, { 1 + hits * interval + 0.1, P(28, -26, V(-10, -44, 0), V(6, 38, 0), V(88, -54, 40), 4, V(-34, 0, -40), 30, { rw = V(-22, 0, 0), ahead = 0.4 }), true })
+	table.insert(keys, { 1 + hits * interval + 0.4, P(24, -22, V(-6, -52, 0), V(4, 44, 0), V(76, -60, 50), 20, V(-26, 0, -34), 40, { rw = V(-22, 0, 0), ahead = 0.4 }) })
+	return { Keys = keys, Legs = true }
+end
+
 local BUILT: { [string]: (Info) -> Move } = {
 	BalaFogo = function(i) return throws("BalaFogo", i.Hits or 3, i.Interval or 0.14) end,
+	DancaLaminas = function(i) return blades(i.Hits or 8, i.Interval or 0.11) end,
+	JardimLaminas = function(i) return blades(i.Hits or 14, i.Interval or 0.08) end,
 	LancasGelo = function(i) return throws("LancasGelo", i.Hits or 4, i.Interval or 0.11) end,
+	ChuvaLancas = function(i) return throws("LancasGelo", i.Hits or 6, i.Interval or 0.08) end,
+	RajadaKi = function(i) return throws("BalaFogo", i.Hits or 4, i.Interval or 0.11) end,
+	FogosFatuos = function(i) return throws("BalaFogo", i.Hits or 5, i.Interval or 0.1) end,
+	RajadaRuina = function(i) return throws("BalaFogo", i.Hits or 4, i.Interval or 0.12) end,
+	PoeiraEstelar = function(i) return throws("LancasGelo", i.Hits or 6, i.Interval or 0.08) end,
+	LuasNegras = function(i) return throws("BalaFogo", i.Hits or 4, i.Interval or 0.1) end,
+	ChuvaCometas = function(i) return conduct(i.Hits or 14, i.Interval or 0.1) end,
+	TempestadeFinal = function(i) return conduct(i.Hits or 18, i.Interval or 0.11) end,
 	ChuvaRaios = function(i) return conduct(i.Hits or 8, i.Interval or 0.13) end,
 	RaiosVioleta = function(i) return conduct(i.Hits or 6, i.Interval or 0.14) end,
 	ChuvaEstelar = function(i) return conduct(i.Hits or 9, i.Interval or 0.12) end,
@@ -380,7 +485,7 @@ local SHORT = 0.1 -- golpe sem preparação: tempo mínimo para o corpo chegar n
 -- devolve a pose de cada segundo e a duração; nil se este golpe não tem animação aqui
 function PosePoderes.get(powerId: string, id: string, cast: number, info: Info?): (((t: number) -> Pose)?, number, boolean)
 	local data: Info = info or {}
-	if id == "CemGolpes" then -- a rajada de socos do combate, no ritmo do golpe
+	if id == "CemGolpes" or id == "MilGolpes" or id == "SequenciaDestrutiva" or id == "FomeSombria" or id == "GarrasLoucas" then -- a rajada de socos do combate, no ritmo do golpe
 		local step = data.Interval or 0.09
 		local total = cast + (data.Hits or 10) * step
 		return function(t: number): Pose

@@ -52,6 +52,10 @@ AudioConfig.Sounds = {
 	Raio = { layer(ZAP, 0.8, 1.5, 0, nil, 1.4), layer(WHOOSH, 0.5, 1.3) },
 	Besta = { layer(ROAR, 0.6, 1.25, 0, nil, 2.2), layer(HEAVY, 0.5, 1.1) },
 	Energia = { layer(SPELL, 0.5, 1.2, 0, nil, 3) },
+	Sombra = { layer(SPELL, 0.55, 0.62, 0, nil, 2.4), layer(DEEP, 0.7, 0.75, 0.04, "Graves", 1.6), layer(WHOOSH, 0.5, 0.6, 0, nil, 0.5) },
+	Vento = { layer(WHOOSH, 0.8, 0.8, 0, nil, 0.6), layer(WHOOSH, 0.5, 1.5, 0.07, nil, 0.3) },
+	Lamina = { layer(SLASH, 0.75, 1.15), layer(METAL, 0.22, 1.9, 0.02, nil, 0.7) }, -- a espada cortando o ar
+	Chute = { layer(WHOOSH, 0.8, 0.85, 0, nil, 0.35), layer(HIT, 0.6, 0.85, 0.05, nil, 0.7), layer(DEEP, 0.5, 1, 0.06, "Graves", 1) },
 	-- Regente do Crepúsculo: metal grave, areia de ampulheta e o golpe de um relógio de torre
 	RegenteCarga = { layer(SPELL, 0.5, 0.6), layer(DEEP, 0.8, 0.6, 0.1, "Graves"), layer(SHIMMER, 0.25, 0.7, 0.3) },
 	RegenteOnda = { layer(BOOM, 1, 0.75, 0, "Graves"), layer(METAL, 0.5, 0.5, 0.02, nil, 2.6), layer(LUNGE, 0.6, 0.8) },
@@ -89,6 +93,10 @@ AudioConfig.Proprios = {
 	Gelo = "",
 	Raio = "",
 	Energia = "",
+	Sombra = "",
+	Vento = "",
+	Lamina = "",
+	Chute = "",
 	Awaken = "",
 	LevelUp = "",
 } :: { [string]: string }

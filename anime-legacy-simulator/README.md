@@ -1084,3 +1084,14 @@ Ainda é preciso testar no Studio, de preferência com **Test > Start** usando 2
 - `PosePoderes`: cada golpe tem as suas chaves `{ quando, pose, corte }`. De 0 a 1 é a preparação (1 = o golpe sai, na hora do dano); acima de 1, segundos depois. Golpe novo sem animação usa a pose do formato (`MovePose`).
 - `Queda`: o servidor escolhe a queda dos inimigos pelo lado e pela força do último golpe (atributo `Fall`) e prende o corpo no chão; o `QuedaClient` anima, levanta poeira e desfaz o corpo em luz. O corpo do inimigo fica 2,7 s na tela e o do chefe 4,4 s. No ar, no mar ou no barco, quem cuida da queda é a física.
 - Só em avatar R15. Teste: `tools/sim_queda.luau`. Folha de poses: `CENA=combate PARTES=poses-<poder>` (ou `poses-Queda`).
+
+## Battlegrounds: combate aéreo, espada, energia sombria e Despertar
+- **Combate aéreo** (`Combat/Aereo`, `Combat/Reacoes`, `Modules/Reacao`, `ReacaoClient`): o 5º golpe da sequência lança o inimigo; pule, acerte até 3 golpes no ar e o seguinte o crava no chão. Limites em `GameConfig.Aereo`. Bosses e bichos não são lançados.
+- **Impacto no chão** (`Modules/ImpactoSolo`): `play({ Position, Normal, Intensity, Radius, Material, Duration, Quality, Glow })` levanta placas do material do chão, com rachaduras e poeira. Some sozinho, sem colisão, no máximo 130 placas.
+- **Despertar (Q)**: Z, X, C e V viram quatro especiais (`Modules/Habilidades/Despertar`). O servidor recusa especial sem Despertar e normal durante ele. Infinito Celeste, Rei das Maldições, Madaro Utchira e Regente mantêm as próprias artes.
+- **Lâmina da Ventania** (Lendário, 1,5%): katana na mão, seis cortes próprios, rastro preso à lâmina e faíscas em parede (`Modules/Espada`). **Coração Sombrio** (Mítico, 0,9%): energia sombria. A Aura Iniciante passou de 47,8% para 45,4% para a soma continuar 100%.
+- **Quebra-guarda**: campo `Breaks` da habilidade; aparece um escudo vermelho partido em cima de quem usa. **Paredes**: `Combat/Linha` impede que golpes atravessem paredes. Golpe forte quebra as caixas do cenário, que voltam em 26 s.
+- **Janela Poderes** (L > Ver golpes): boneco, estilo, habilidades explicadas, especiais e o botão Escolher.
+- **Gráficos Ultra** e sons novos em `sons/` (Sombra, Vento, Lamina, Chute), que precisam ser enviados ao Roblox e colados em `AudioConfig.Proprios`; sem isso tocam camadas prontas do Roblox.
+- As animações são poses feitas em código (R15): nenhum AnimationId é necessário.
+- Testes: `tools/sim_aereo.luau` e `tools/sim_despertar.luau`.

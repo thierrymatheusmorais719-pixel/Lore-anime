@@ -156,6 +156,14 @@ if PART == "poses" then
 			print("LINHA " .. l[1])
 		end
 	end
+	if GUERRA == "LaminaVentania" then -- os seis golpes da sequência com a espada
+		local Espada = require(RS.Modules.Espada)
+		for step, move in ipairs(GameConfig.Chain) do
+			local span = if move.Radius > 0 then move.Delay else Espada.CutTime
+			table.insert(rows, { Espada.golpe(move, step), if move.Radius > 0 then { span * 0.3, span * 0.75, span * 0.93, span + 0.02, span + 0.4 } else { span * 0.17, span * 0.33, span * 0.45, span * 0.7, span } })
+			print("LINHA golpe" .. step)
+		end
+	end
 	for r, row in ipairs(rows) do
 		local low_text = "" -- ponto mais baixo do corpo em cada momento: perto de 0 = encostado no chão
 		local list = { part("Block", V(60, 2, 40), CFrame.new(0, -1, 0), rgb(120, 126, 122), "Slate", 0) }
@@ -179,6 +187,10 @@ if PART == "poses" then
 					local tone = if d.Name == "Head" then rgb(234, 188, 152) elseif string.find(d.Name, "Right") then rgb(214, 96, 60) elseif string.find(d.Name, "Left") then rgb(60, 120, 214) else rgb(52, 58, 80)
 					table.insert(list, part(if d.Name == "Head" then "Head" else "Rounded", d.Size, cfs[d], tone, "Fabric", 0))
 				end
+			end
+			if GUERRA == "LaminaVentania" then
+				table.insert(list, part("Block", V(0.1, 0.34, 4.4), cfs[me.RightHand] * require(RS.Modules.Espada).Grip * CFrame.new(0, 0, -2.8), rgb(210, 226, 240), "Metal", 0))
+				table.insert(list, part("Block", V(0.22, 0.3, 1.5), cfs[me.RightHand] * require(RS.Modules.Espada).Grip * CFrame.new(0, 0, 0.35), rgb(30, 32, 44), "Fabric", 0))
 			end
 			low_text ..= string.format("  %.2f %s", low, who)
 		end
@@ -233,6 +245,9 @@ if REAL then -- expansão de domínio com o ClientController real: sinal de mão
 		local fire = RS.Remotes.PowerEffect
 		local side, high, back = { V(-24, 12, 14), V(0, 5, -14), 64 }, { V(-52, 30, 34), V(0, 12, -14), 66 }, { V(9, 8, 17), V(-1, 4, -14), 66 }
 		local SHOTS: { [string]: { any } } = {
+			CoracaoSombrio = { { "CorteSombrio", 8, 0.16, 26, back }, { "ImpactoAmaldicoado", 9, 0.26, 22, side, 7 }, { "SequenciaDestrutiva", 13, 0.15, 40, back, 8 }, { "Ruptura", 34, 1.1, 74, high } },
+			LaminaVentania = { { "CorteVeloz", 28, 0.158, 12, side }, { "InvestidaVento", 50, 0.36, 21, side }, { "DancaLaminas", 14, 0.18, 34, back, 7 }, { "OndaLamina", 14, 0.75, 62, back } },
+			FogoNovo = { { "PunhoIncandescente", 9, 0.28, 23, side, 7, "ImperadorChamas" }, { "ChuteExplosivo", 13, 0.34, 27, side, 8, "ImperadorChamas" } },
 			ImperadorChamas = { { "BalaFogo", 60, 3, 27, back }, { "ArranqueIgneo", 46, 0.354, 19, side }, { "PilarFogo", 14, 0.55, 60, high, 22 }, { "Supernova", 44, 1.3, 70, { V(-34, 12, 34), V(0, 10, 0), 62 } }, { "Supernova", 44, 1.3, 88, { V(-70, 40, 60), V(0, 8, 0), 66 } }, { "AsasBrasa", 7, nil, 60, { V(7, 6, 13), V(0, 4, 0), 58 } } },
 			ZeroAbsoluto = { { "LancasGelo", 60, 4, 24, back }, { "TrilhaGlacial", 50, 0.417, 25, side }, { "CampoCongelante", 27, 0.5, 58, high, 0 }, { "EraGlacial", 18, 1.1, 114, { V(-44, 34, 26), V(4, 6, -48), 68 } }, { "ArmaduraGelo", 5, nil, 60, { V(8, 6, 13), V(0, 3, 0), 58 } } },
 			SenhorTrovao = { { "FaiscaCadeia", "raio", nil, 20, back }, { "PassoRelampago", 48, nil, 6, side }, { "ChuvaRaios", 30, 0.45, 50, high, 18 }, { "JulgamentoCeu", 30, 1.2, 77, { V(-60, 26, 40), V(0, 26, -34), 70 }, 34 }, { "ContraChoque", 1.3, nil, 30, { V(8, 6, 13), V(0, 3, 0), 58 } } },
@@ -242,7 +257,9 @@ if REAL then -- expansão de domínio com o ClientController real: sinal de mão
 			if not GUERRA or GUERRA == "" or GUERRA == id then
 				for n, shot in ipairs(shots) do
 					local more: any = if shot[2] == "raio" then { V(-6, 3, -22), V(9, 3, -34), V(-10, 3, -46), V(6, 3, -58) } else shot[2]
-					fire:FireClient(p, p, id, shot[1], ORIGIN + AHEAD * (shot[6] or 0), AHEAD, more, shot[3])
+					p:SetAttribute("EquippedPower", shot[7] or id)
+					SIM.frames(4)
+					fire:FireClient(p, p, shot[7] or id, shot[1], ORIGIN + AHEAD * (shot[6] or 0), AHEAD, more, shot[3])
 					if shot[1] == "ChuvaRaios" then
 						SIM.frames(30)
 						for k = 1, 5 do

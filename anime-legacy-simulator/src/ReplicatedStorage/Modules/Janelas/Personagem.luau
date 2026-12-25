@@ -12,6 +12,7 @@ local HudArte = require(Modules:WaitForChild("HudArte"))
 local HudWindows = require(Modules:WaitForChild("HudWindows"))
 local LevelConfig = require(Modules:WaitForChild("LevelConfig"))
 local NumberFormat = require(Modules:WaitForChild("NumberFormat"))
+local Retrato = require(script.Parent:WaitForChild("Retrato"))
 local Ui = require(Modules:WaitForChild("FantasyUi"))
 
 local Personagem = {}
@@ -25,19 +26,8 @@ function Personagem.create(gui: Instance): (Frame, () -> ())
 
 	-- o boneco
 	local stage = Ui.card(frame, "Stage", UDim2.fromOffset(20, 20), UDim2.fromOffset(212, Personagem.Height - 40))
-	local view = Instance.new("ViewportFrame")
-	view.Name = "View"
-	view.Position, view.Size = UDim2.fromOffset(6, 6), UDim2.new(1, -12, 1, -92)
-	view.BackgroundColor3, view.BackgroundTransparency = C.deep, 0.4
-	view.Ambient, view.LightColor = Color3.fromRGB(170, 176, 200), Color3.fromRGB(255, 246, 232)
-	view.LightDirection = Vector3.new(-0.5, -0.8, -1)
-	view:SetAttribute("Species", "jogador") -- só a prévia fora do Studio usa
+	local view = Retrato.view(stage, UDim2.fromOffset(6, 6), UDim2.new(1, -12, 1, -92), C.deep)
 	Ui.corner(view, 8)
-	view.Parent = stage
-	local eye = Instance.new("Camera")
-	eye.FieldOfView = 30
-	eye.Parent = view
-	view.CurrentCamera = eye
 	local name = Ui.label(stage, "PlayerName", player.DisplayName, UDim2.new(0, 10, 1, -82), UDim2.new(1, -20, 0, 28), 23, Enum.TextXAlignment.Center)
 	name.TextTruncate = Enum.TextTruncate.AtEnd
 	local clan = Ui.label(stage, "Clan", "", UDim2.new(0, 10, 1, -54), UDim2.new(1, -20, 0, 20), 15, Enum.TextXAlignment.Center)
@@ -71,6 +61,10 @@ function Personagem.create(gui: Instance): (Frame, () -> ())
 	-- poderes
 	local powers = Ui.card(frame, "Powers", UDim2.fromOffset(478, 20), UDim2.fromOffset(262, Personagem.Height - 40))
 	local head = Ui.label(powers, "Title", "Poderes", UDim2.fromOffset(12, 8), UDim2.new(1, -24, 0, 26), 20)
+	local all = Ui.make(powers, "OpenPowers", "Ver golpes", C.accent, UDim2.new(1, -106, 0, 7), UDim2.fromOffset(98, 27), 14)
+	all.Activated:Connect(function()
+		HudWindows.toggle("Poderes")
+	end)
 	local list = Instance.new("ScrollingFrame")
 	list.Name = "List"
 	list.Position, list.Size = UDim2.fromOffset(8, 40), UDim2.new(1, -14, 1, -48)
@@ -91,7 +85,7 @@ function Personagem.create(gui: Instance): (Frame, () -> ())
 		local row = Ui.card(list, power.Id, UDim2.new(), UDim2.new(1, -8, 0, 58))
 		row.LayoutOrder = -i -- os mais raros em cima
 		row.Visible = false
-		local medal = Ui.medal(row, "Icon", HudArte.skill("Ultimate", power.Id), 40, power.AuraColor)
+		local medal = Ui.medal(row, "Icon", HudArte.power(power.Id), 40, power.AuraColor)
 		medal.Position = UDim2.fromOffset(8, 9)
 		local label = Ui.label(row, "PowerName", power.Name, UDim2.fromOffset(56, 6), UDim2.new(1, -62, 0, 21), 16)
 		label.TextTruncate = Enum.TextTruncate.AtEnd
@@ -144,36 +138,9 @@ function Personagem.create(gui: Instance): (Frame, () -> ())
 			end
 		end)
 	end
-	-- cópia parada do boneco, refeita a cada vez que a janela abre
-	local function portrait()
-		local old = view:FindFirstChild("Copy")
-		if old then
-			old:Destroy()
-		end
-		local char = player.Character
-		if not char then
-			return
-		end
-		local was = char.Archivable
-		char.Archivable = true
-		local copy = char:Clone()
-		char.Archivable = was
-		if not copy then
-			return
-		end
-		copy.Name = "Copy"
-		for _, d in ipairs(copy:GetDescendants()) do
-			if d:IsA("BaseScript") or d:IsA("ParticleEmitter") or d:IsA("Highlight") or d:IsA("Sound") or d:IsA("BillboardGui") or d:IsA("PointLight") then
-				d:Destroy()
-			end
-		end
-		copy:PivotTo(CFrame.new())
-		copy.Parent = view
-		eye.CFrame = CFrame.lookAt(Vector3.new(2.6, 0.9, -11.6), Vector3.new(0, -0.1, 0))
-	end
 	return frame, function()
 		refresh()
-		pcall(portrait)
+		pcall(Retrato.fill, view)
 	end
 end
 

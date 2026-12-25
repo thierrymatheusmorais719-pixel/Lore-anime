@@ -122,9 +122,9 @@ for i, stat in ipairs(LevelConfig.Stats) do
 	rows[stat.Id] = { value = value, bonus = bonus, plus = plus }
 end
 
-local quality = window("GraphicsWindow", "Gráficos", 380, 404, Ui.C.blue)
+local quality = window("GraphicsWindow", "Gráficos", 380, 464, Ui.C.blue)
 local choices: { [string]: TextButton } = {}
-local TIPS = { Auto = "ajusta sozinho pelo desempenho", Baixo = "mais leve, sem sombras", Medio = "equilibrado", Alto = "tudo ligado" }
+local TIPS = { Auto = "ajusta sozinho pelo desempenho", Baixo = "mais leve, sem sombras", Medio = "equilibrado", Alto = "tudo ligado", Ultra = "mais longe e mais partículas; para PC forte" }
 for i, option in ipairs(Graphics.Options) do
 	local b = button(quality, option.Id, option.Name, Ui.C.gray, UDim2.fromOffset(24, 24 + (i - 1) * 60), UDim2.fromOffset(140, 46), 20)
 	text(quality, option.Id .. "Tip", TIPS[option.Id], UDim2.fromOffset(176, 24 + (i - 1) * 60), UDim2.fromOffset(186, 46), 14, Enum.TextXAlignment.Left)

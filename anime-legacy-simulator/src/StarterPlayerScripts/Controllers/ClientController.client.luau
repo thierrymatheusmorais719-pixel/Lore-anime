@@ -35,7 +35,7 @@ local HeroMoves = require(Modules:WaitForChild("HeroMoves"))
 local PosePoderes = require(Modules:WaitForChild("PosePoderes"))
 local HeroPose = require(Modules:WaitForChild("HeroPose"))
 -- o que dá peso ao golpe (numa tabela só: um script do Roblox aceita no máximo 200 variáveis locais)
-local Peso = { Quadros = require(Modules:WaitForChild("ImpactFrames")), Pausa = require(Modules:WaitForChild("HitStop")), Rastro = require(Modules:WaitForChild("RastroMaos")) }
+local Peso = { Quadros = require(Modules:WaitForChild("ImpactFrames")), Pausa = require(Modules:WaitForChild("HitStop")), Rastro = require(Modules:WaitForChild("RastroMaos")), Solo = require(Modules:WaitForChild("ImpactoSolo")), Espada = require(Modules:WaitForChild("Espada")), Cine = require(Modules:WaitForChild("CameraCine")) }
 local HandSign = require(Modules:WaitForChild("HandSign"))
 local VoidTravel = require(Modules:WaitForChild("VoidTravel"))
 local StatusBars = require(Modules:WaitForChild("StatusBars"))
@@ -658,6 +658,7 @@ end)
 -- EFEITOS (Net.PowerEffect: Hit, Skill, EnemyDown, Spin, Rebirth)
 --------------------------------------------------------------------------------
 Vfx.start(fxFolder)
+Peso.Espada.start()
 
 local function screenFlash(color: Color3, strength: number)
 	flash.BackgroundColor3 = color
@@ -1026,6 +1027,15 @@ do
 			return -- continuação de um golpe que já começou
 		end
 		soundAt(if power.Id == "BestaInterior" then "Besta" elseif kit then kit.Element else "Energia", pos, if mine then 0.7 else 0.5)
+		if ability.Id == "ChuteExplosivo" then
+			soundAt("Chute", pos, 0.7)
+		elseif power.Weapon then
+			soundAt("Lamina", pos, 0.6)
+			Peso.Espada.swing(model, ability.CastTime + ability.Hits * ability.Interval + 0.4)
+		end
+		if ability.Breaks then
+			VfxElementos.warn(model, if type(time) == "number" then time else ability.CastTime)
+		end
 		local cast = ability.CastTime
 		local pose = if ability.Slot == "V" and ability.Shape == "Lane" then MovePose.raise else POSE[ability.Shape]
 		-- cada golpe tem a sua animação; as poses por formato são só para um golpe novo que ainda não tenha
@@ -1165,16 +1175,21 @@ local function fight(who: any, mine: boolean, pos: Vector3, step: number, landed
 	local hum = model and model:FindFirstChildOfClass("Humanoid")
 	local seated = hum ~= nil and hum.SeatPart ~= nil
 	local pose, time = step, HeroPose.golpeTime(move)
+	local blade = if Peso.Espada.has(model) and not (seated and final) then Peso.Espada.golpe(move, step) else nil -- quem usa espada corta em vez de socar
 	local posed = HeroMoves.play(model, function(t)
 		if seated and final then
 			return HeroPose.combo(4, t / HeroPose.ComboTime) -- no barco não dá para saltar
 		end
-		return HeroPose.golpe(move, pose, t)
+		return if blade then blade(t) else HeroPose.golpe(move, pose, t)
 	end, if seated and final then HeroPose.ComboTime else time, final)
 	if posed and model then -- a mão ou o pé deste golpe risca o ar
 		Peso.Rastro.play(model, color, math.min(time, 0.45), if step == 3 or final then nil else { if step % 2 == 0 then "LeftHand" else "RightHand" })
 	end
-	VfxSocos.golpe(where, pos, step, color, false, function(center)
+	if blade then
+		Peso.Espada.swing(model, if final then move.Delay + 0.12 elseif move.Hits > 1 then move.Hits * move.Interval else 0.24)
+		soundAt("Lamina", from, if mine then 0.6 else 0.35, 1.12 - step * 0.04)
+	end
+	;(if blade then Peso.Espada.efeito else VfxSocos.golpe)(where, pos, step, color, false, function(center)
 		if mine then
 			Peso.Quadros.strike(center, color, 2)
 			screenFlash(Color3.new(1, 1, 1), 0.45)
@@ -1370,10 +1385,25 @@ Net.PowerEffect.OnClientEvent:Connect(function(who: any, powerId: any, kind: any
 			screenFlash(Color3.new(1, 1, 1), 0.8)
 			playSound("Awaken", 0.9)
 			shake(1.4, 0.6)
+			local char = player.Character
+			local root = char and char:FindFirstChild("HumanoidRootPart") :: BasePart?
+			local body = root and root.CFrame
+			if body and not titanOf[who] and player:GetAttribute("Shake") ~= "Zero" then -- câmera curta: o rosto de baixo e o recuo com a energia abrindo
+				local function at(x: number, y: number, z: number): Vector3
+					return body * Vector3.new(x, y, z)
+				end
+				Peso.Cine.play({
+					{ At = 0, Eye = at(-2.4, 0.2, -5), Look = at(0, 1.4, 0), Fov = 44, Roll = -5, Cut = true },
+					{ At = 0.42, Eye = at(-1.6, 0, -5.6), Look = at(0, 1.6, 0), Fov = 40, Roll = -3 },
+					{ At = 0.43, Eye = at(5, -1.4, -9), Look = at(0, 2, 0), Fov = 66, Roll = 4, Cut = true },
+					{ At = 1.1, Eye = at(7, 0.6, -13), Look = at(0, 2.6, 0), Fov = 72 },
+				}, 1.15)
+			end
 		end
 	elseif kind == "BossSlam" and typeof(pos) == "Vector3" and typeof(extra) == "Vector3" then
 		local radius, force = extra.X, extra.Y
 		Vfx.bossSlam(pos, radius)
+		Peso.Solo.play({ Position = pos, Radius = radius * 0.62, Intensity = 1.4, Duration = 2.4, Glow = Color3.fromRGB(255, 120, 50) })
 		soundAt("Slam", pos, 0.9)
 		local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
 		if root then
@@ -1614,12 +1644,13 @@ do
 	function moves.now(): { any }
 		local powerId = attr("EquippedPower", GameConfig.DefaultPowerId) :: string
 		local hero, heroIndex = CrewConfig.hero(attr("Hero", 1))
-		local id = powerId .. heroIndex
+		local awake = attr("Awakened", false) == true
+		local id = powerId .. heroIndex .. (if awake then "+" else "")
 		if not lists[id] then
 			local power = GameConfig.getPower(powerId) or GameConfig.getPower(GameConfig.DefaultPowerId) :: any
 			local list = {}
 			for i, slot in ipairs(PowerConfig.Order) do
-				local a = PowerConfig.slot(powerId, slot)
+				local a = PowerConfig.slot(powerId, slot, awake)
 				local tech = power.Techniques and ((slot == "X" and power.Techniques[1]) or (slot == "C" and power.Techniques[2]))
 				local item: any = { Slot = slot, Key = PowerConfig.Keys[slot], Color = power.AuraColor }
 				if a then

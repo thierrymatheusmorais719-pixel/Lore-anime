@@ -200,6 +200,29 @@ local rows = find("PersonagemFrame").Powers.List
 check(rows.ChamaAzul.Visible and not rows.VazioCeleste.Visible, "só mostra os poderes que você tem")
 rows.AuraIniciante.Equip.Activated:Fire() SIM.frames(10)
 check(DM.get(a).EquippedPower == "AuraIniciante" and rows.AuraIniciante.Equip.Text == "Em uso", "Equipar troca o poder")
+find("PersonagemFrame").Powers.OpenPowers.Activated:Fire() SIM.frames(12)
+local pf = find("PoderesFrame")
+check(pf.Visible and not find("PersonagemFrame").Visible, "Ver golpes abre a escolha de personagem")
+check(pf.Skills.List.Skill1.SkillName.Text ~= "" and pf.Skills.List.Skill1.Text.Text ~= "", "mostra nome e explicação das habilidades")
+local before = pf.Skills.List.Skill1.SkillName.Text
+pf.Skills.Awake.Activated:Fire() SIM.frames(4)
+check(pf.Skills.List.Skill1.SkillName.Text ~= before, "a aba do Despertar mostra as especiais", pf.Skills.List.Skill1.SkillName.Text)
+SIM.run(5)
+pf.Lista.List.VazioCeleste.Activated:Fire() SIM.frames(4)
+pf.Stage.Choose.Activated:Fire() SIM.frames(8)
+check(DM.get(a).EquippedPower == "AuraIniciante", "não dá para escolher um poder que não é seu")
+pf.Lista.List.ChamaAzul.Activated:Fire() SIM.frames(4)
+pf.Stage.Choose.Activated:Fire() SIM.frames(8)
+check(DM.get(a).EquippedPower == "ChamaAzul" and pf.Stage.Choose.Text == "Em uso", "Escolher troca o personagem de luta")
+local thin = {}
+for _, power in ipairs(GameConfig.Powers) do
+	pf.Lista.List[power.Id].Activated:Fire() SIM.frames(1)
+	local n = 0
+	for i = 1, 8 do n += if pf.Skills.List["Skill" .. i].Visible then 1 else 0 end
+	if n < 4 or pf.Stage.About.Text == "" then table.insert(thin, power.Id) end
+end
+check(#thin == 0, "todos os poderes têm quatro habilidades ou mais e descrição", table.concat(thin, " "))
+R.EquipPower.OnServerEvent:Fire(a, "AuraIniciante")
 HudWindows.close() SIM.frames(12)
 -- festa e clã pela tela
 local function rowsOf(list)

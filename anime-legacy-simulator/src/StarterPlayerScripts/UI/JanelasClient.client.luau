@@ -1,6 +1,6 @@
 --!strict
 -- JanelasClient (LocalScript) — StarterPlayer > StarterPlayerScripts > UI > JanelasClient
--- Monta as janelas Festa, Clã, Habilidades (K), Personagem (L) e Jornada (O) e registra cada uma no HudWindows, que deixa só uma aberta por vez.
+-- Monta as janelas Festa, Clã, Habilidades (K), Personagem (L), Poderes e Jornada (O) e registra cada uma no HudWindows, que deixa só uma aberta por vez.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -20,7 +20,7 @@ gui.DisplayOrder = 6
 gui.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")
 
 type Module = { Name: string, Width: number, Height: number, create: (gui: Instance) -> (Frame, () -> ()) }
-for _, file in ipairs({ "Festa", "Cla", "Arvore", "Personagem", "Jornada" }) do
+for _, file in ipairs({ "Festa", "Cla", "Arvore", "Personagem", "Poderes", "Jornada" }) do
 	local module: Module = (require :: any)(Janelas:WaitForChild(file))
 	local frame, refresh = module.create(gui)
 	local close = frame:FindFirstChild("Close")
