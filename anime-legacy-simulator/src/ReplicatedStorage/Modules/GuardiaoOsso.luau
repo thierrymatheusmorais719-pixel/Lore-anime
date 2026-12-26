@@ -151,13 +151,30 @@ function GuardiaoOsso.back(): number
 	return if ready then 0.3 else 3
 end
 
+export type Handle = { punch: (step: number) -> () } -- step 1 = o braço de carne, 2 = o de osso
 local function ease(x: number): number
 	x = math.clamp(x, 0, 1)
 	return x * x * (3 - 2 * x)
 end
 -- o giro de cada peça, em graus. A malha parada já é a pose de guarda; `open` = braços abertos antes de fechar, `roar` = o grito
-local function guard(name: string, open: number, roar: number, clock: number): CFrame
+-- `pull` e `throw` (0 a 1) = o soco: puxa e solta; `right` = qual braço
+local function guard(name: string, open: number, roar: number, clock: number, pull: number, throw: number, right: boolean): CFrame
 	local breath = sin(clock * 2.1)
+	if pull > 0 or throw > 0 then
+		local s = if right then 1 else -1
+		local mine = string.sub(name, -1) == (if right then "D" else "E")
+		if name == "Tronco" then
+			return ANG(rad(4 * pull - 14 * throw), rad(s * (-20 * pull + 26 * throw)), 0)
+		elseif name == "Cabeca" then
+			return ANG(rad(-6 * pull + 8 * throw), rad(s * (14 * pull - 18 * throw)), 0)
+		elseif name == "Queixo" then
+			return ANG(rad(-18 * throw - 2), 0, 0)
+		elseif mine and string.sub(name, 1, 5) == "Braco" then
+			return ANG(rad(-46 * pull + (if right then 58 else 34) * throw), rad(s * (-20 * pull + (if right then -26 else 8) * throw)), rad(s * 18 * pull))
+		elseif mine then
+			return ANG(rad(38 * pull - 10 * throw), rad(s * (-30 * pull + (if right then -48 else 4) * throw)), 0) -- o braço de carne descansa cruzado na frente: precisa abrir para esticar
+		end
+	end
 	if name == "Tronco" then
 		return ANG(rad(7 * open - 3 * roar + breath * 0.9), rad(sin(clock * 0.9) * 1.2), 0)
 	elseif name == "Cabeca" then
@@ -176,7 +193,8 @@ local function guard(name: string, open: number, roar: number, clock: number): C
 	return CFrame.identity
 end
 
-local function showMesh(place: CFrame | () -> CFrame?, scale: number, blow: number, life: number, onBlow: ((CFrame) -> ())?)
+local function showMesh(place: CFrame | () -> CFrame?, scale: number, blow: number, life: number, onBlow: ((CFrame) -> ())?): Handle
+	local punchAt, right = -9, true
 	local at: CFrame = if typeof(place) == "CFrame" then place else (place :: () -> CFrame?)() or CFrame.identity
 	local pieces, low = SeaMesh.pieces("Imperfeito"), Graphics.Current.Effects < 0.6
 	local model = Instance.new("Model")
@@ -233,17 +251,21 @@ local function showMesh(place: CFrame | () -> CFrame?, scale: number, blow: numb
 			local open = ease(t / (blow * 0.5)) * (1 - ease((t - blow * 0.62) / (blow * 0.38))) -- abre os braços e fecha a guarda na hora da batida
 			local roar = ease((t - blow * 0.7) / 0.2) * (1 - ease((t - blow - 0.7) / 0.5))
 			local k = scale * SIZE
+			local p = clock - punchAt -- o soco: 0,16 s puxando, 0,12 s soltando, 0,35 s voltando
+			local back = 1 - ease((p - 0.4) / 0.28)
+			local throw = ease((p - 0.18) / 0.12) * back
+			local pull = ease(p / 0.16) * (1 - ease((p - 0.18) / 0.12))
 			for i, name in ipairs(ORDER) do
 				local piece = pieces[name]
 				local up = piece.parent
 				local from = if up and pieces[up] then world[up] * CF((piece.joint - pieces[up].joint) * k) else at * CF(0, -5 * k * (1 - rise), 0) * CF(piece.joint * k)
-				world[name] = from * guard(name, open, roar, clock)
+				world[name] = from * guard(name, open, roar, clock, pull, throw, right)
 				frames[i] = world[name] * centers[i]
 			end
 			workspace:BulkMoveTo(parts, frames, Enum.BulkMoveMode.FireCFrameChanged)
 			local alpha = math.max(1 - t / (blow * 0.4), 1 - (stop - clock) / 0.35, 0)
-			for _, p in ipairs(parts) do
-				p.Transparency = math.min(alpha, 1)
+			for _, bit in ipairs(parts) do
+				bit.Transparency = math.min(alpha, 1)
 			end
 			if not struck and t >= blow then
 				struck = true
@@ -259,10 +281,13 @@ local function showMesh(place: CFrame | () -> CFrame?, scale: number, blow: numb
 		rim:Destroy()
 		model:Destroy()
 	end)
+	return { punch = function(step: number)
+		punchAt, right = os.clock(), step == 1
+	end }
 end
 
 -- desenha o guardião em `at` (CFrame no chão, olhando para o inimigo; ou uma função que devolve o lugar de agora, nil = pode sumir). `blow` = quando as mãos batem, em segundos.
-function GuardiaoOsso.show(place: CFrame | () -> CFrame?, scale: number, blow: number, life: number, onBlow: ((CFrame) -> ())?)
+function GuardiaoOsso.show(place: CFrame | () -> CFrame?, scale: number, blow: number, life: number, onBlow: ((CFrame) -> ())?): Handle?
 	if ready then
 		return showMesh(place, scale, blow, life, onBlow)
 	end
@@ -335,6 +360,7 @@ function GuardiaoOsso.show(place: CFrame | () -> CFrame?, scale: number, blow: n
 			p:Destroy()
 		end
 	end)
+	return nil -- a reserva de peças não soca
 end
 
 -- quantos ossos ele tem (o orçamento de peças)

@@ -1256,6 +1256,9 @@ inteiro é energia acesa (material Neon, os olhos são pretos com um ponto verme
   lados da tela, eles abrem de uma vez com a estrela de seis lâminas (desenho próprio), e a câmera corre para o rosto com os olhos acesos e o sangue descendo. O sangue pinga do queixo e
   mancha o chão (até 12 manchas; somem em 14 s). Os olhos ficam acesos no rosto para todos verem, dão 15% a mais de dano e apagam com a mesma tecla, ao cair ou ao trocar de poder. O
   servidor decide (atributo `Olho`) e protege quem usa durante a cena. O que é pintado na tela só quem usou vê; a opção de câmera calma pula essa parte.
+- **Guardião Imperfeito** (tecla G, `GameConfig.Imperfeito`, módulos `ImperfeitoCampo` no servidor e `ImperfeitoCliente` no desenho): a forma que vem **antes** da tecla C, separada dela.
+  Precisa só dos olhos acesos, não do Despertar. As costelas fecham em volta e os braços batem em quem está perto; ele acompanha o dono por 25 s, segura metade do dano recebido e o clique
+  vira o soco dele (um braço de cada vez, 30 studs). Some no tempo, ao apagar os olhos, ao cair ou quando o gigante inteiro chega. Recarga 34 s.
 - **Chegada** (`GameConfig.Vigia.Arrive`, 5,6 s, só na primeira vez de cada Despertar; módulo `VigiaChegada`): a energia sai do chão, costelas fecham em volta, o mundo fica escuro e
   violeta e o gigante se forma como um vulto de luz roxa (`Highlight`), o rosto aparece de perto, as asas abrem, as cores voltam e as espadas acendem para o primeiro corte. Quem chamou
   não leva dano durante a cena.

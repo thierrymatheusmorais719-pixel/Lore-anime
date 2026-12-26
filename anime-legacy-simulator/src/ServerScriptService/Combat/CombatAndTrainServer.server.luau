@@ -31,6 +31,7 @@ local Reacoes = require(script.Parent:WaitForChild("Reacoes"))
 local Guarda = require(script.Parent:WaitForChild("Guarda"))
 local Elementos = require(script.Parent:WaitForChild("Elementos"))
 local Vigia = require(script.Parent:WaitForChild("VigiaCampo"))
+local Imperfeito = require(script.Parent:WaitForChild("ImperfeitoCampo"))
 local Carga = require(script.Parent:WaitForChild("Carga"))
 local CargaConfig = require(ReplicatedStorage:WaitForChild("Modules"):WaitForChild("CargaConfig"))
 local Stamina = require(script.Parent:WaitForChild("Stamina"))
@@ -942,6 +943,8 @@ local function tryAttack(player: Player, target: EnemyState?, byHand: boolean?):
 	end
 	if Vigia.active(player) then
 		return Vigia.slash(player, root, target)
+	elseif Imperfeito.active(player) then
+		return Imperfeito.punch(player, root, target)
 	end
 	if byHand and tryAirCombo(player, root, now) then
 		return true
@@ -1100,6 +1103,7 @@ local function useAbility(player: Player, power: GameConfig.Power, ability: Powe
 	end
 	if Elementos.cast(player, power, ability, root, validDirection(dir, root), charge) then
 		if ability.Gigante then
+			Imperfeito.leave(player) -- os ossos dão lugar ao guardião inteiro
 			Vigia.call(player, power.Id, root)
 		end
 		local finish = player:GetAttribute(ability.Id .. "ReadyAt")
@@ -1514,6 +1518,11 @@ Vigia.start({
 		return f.awakenUntil
 	end,
 })
+Imperfeito.start({ effect = PowerEffect, hold = hold, armor = Guarda.armor, root = function(player: Player): BasePart?
+	return if present(player) then rootOf(player) else nil
+end, busy = function(player: Player): boolean
+	return os.clock() < busyUntil(player)
+end })
 Elementos.start(combatTools)
 Carga.start({ root = rootOf, busy = function(player: Player): boolean
 	return os.clock() < busyUntil(player) or titans[player] ~= nil
@@ -1583,6 +1592,16 @@ TechniqueRequest.OnServerEvent:Connect(function(player: Player, techId: any, dir
 			if now < (ready[techId] or 0) or ((art or tech.Kind == "Repel") and now < busyUntil(player)) or (art and titan) then
 				return
 			end
+			if tech.Kind == "Guardian" then
+				local missing = Imperfeito.missing(player)
+				if missing or now < busyUntil(player) or titan or root.Anchored then
+					ready[techId] = now + 0.6 -- não gasta a recarga
+					if missing then
+						DataManager.notify(player, missing, tech.Color)
+					end
+					return
+				end
+			end
 			if tech.Cost and not Stamina.has(player, tech.Cost) then
 				ready[techId] = now + 0.6
 				DataManager.notify(player, "Energia insuficiente", Color3.fromRGB(255, 150, 150))
@@ -1601,6 +1620,8 @@ TechniqueRequest.OnServerEvent:Connect(function(player: Player, techId: any, dir
 				end
 			elseif tech.Kind == "Domain" then
 				castDomain(player, power, tech, root, validDirection(dir, root))
+			elseif tech.Kind == "Guardian" then
+				Imperfeito.call(player, power, root, validDirection(dir, root))
 			elseif tech.Kind == "Titan" then
 				castTitan(player, power, tech, root, validDirection(dir, root))
 			else
@@ -1801,6 +1822,7 @@ task.spawn(function()
 		end
 		StatusEffect.step(now)
 		Vigia.step(now)
+		Imperfeito.step(now)
 		-- combo zera sem acertos; despertar acaba no tempo
 		for player, f in pairs(fighters) do
 			if f.combo > 0 and now - f.lastHitAt > Combat.ComboWindow then

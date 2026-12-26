@@ -763,6 +763,21 @@ if REAL then -- expansão de domínio com o ClientController real: sinal de mão
 		look("lado", -31, 9, -2)
 		look("costas", 5, 11, 31)
 		look("rosto", 3, 14, -13, 14.5)
+		SIM.frames(260)
+		-- a tecla G no jogo: ossos em volta do dono e os dois socos
+		p:SetAttribute("EquippedPower", "ArcoVoltaico")
+		p:SetAttribute("ImperfeitoUntil", workspace:GetServerTimeNow() + 25)
+		RS.Remotes.PowerEffect:FireClient(p, p, "ArcoVoltaico", "GuardiaoImperfeito", ORIGIN, AHEAD)
+		SIM.frames(130)
+		look("campo", -14, 9, -25)
+		for step = 1, 2 do
+			RS.Remotes.PowerEffect:FireClient(p, p, "ArcoVoltaico", "ImperfeitoSoco", ORIGIN, AHEAD, step)
+			SIM.frames(9)
+			look("puxa" .. step, -24, 10, -16)
+			SIM.frames(10)
+			look("soco" .. step, -24, 10, -16)
+			SIM.frames(60)
+		end
 		return
 	end
 	if PART == "vigia" then -- o guardião alado do Sasuke: o golpe quadro a quadro e o retrato

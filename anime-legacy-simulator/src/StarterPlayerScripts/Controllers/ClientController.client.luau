@@ -1315,6 +1315,7 @@ RegenteClient.start(stageTools)
 VigiaCliente.start({ lift = function(studs: number)
 	cameraLift = studs
 end, sound = playSound, rest = stageTools.rest, face = faceTowards, step = ArtesClient.step, notify = notify, cutIn = cutIn, flash = screenFlash })
+VigiaCliente.Imperfeito.start({ rest = stageTools.rest, face = faceTowards })
 
 Net.PowerEffect.OnClientEvent:Connect(function(who: any, powerId: any, kind: any, pos: any, extra: any, landed: any, time: any, charge: any)
 	local mine = who == player
@@ -1331,6 +1332,10 @@ Net.PowerEffect.OnClientEvent:Connect(function(who: any, powerId: any, kind: any
 	elseif kind == "VigiaArte" then
 		if typeof(pos) == "Vector3" and typeof(extra) == "Vector3" and typeof(who) == "Instance" and who:IsA("Player") then
 			VigiaCliente.art(who, pos, extra, landed)
+		end
+	elseif kind == "ImperfeitoSoco" then
+		if typeof(pos) == "Vector3" and typeof(extra) == "Vector3" and typeof(who) == "Instance" and who:IsA("Player") then
+			VigiaCliente.Imperfeito.punch(who, pos, extra, if landed == 2 then 2 else 1)
 		end
 	elseif kind == "VigiaSlash" then
 		if typeof(pos) == "Vector3" and typeof(extra) == "Vector3" and typeof(who) == "Instance" and who:IsA("Player") then
@@ -1879,7 +1884,7 @@ local function attackAt(screenPos: Vector2)
 	params.FilterDescendantsInstances = ignore
 	local giant = VigiaCliente.riding(player)
 	local hit = workspace:Raycast(ray.Origin, ray.Direction * (if giant then 1500 else 300), params)
-	local reach = if titanOf[player] then 48 elseif giant then GameConfig.Vigia.Reach else GameConfig.Combat.AttackRange -- dentro do Colosso o corte vai longe
+	local reach = if titanOf[player] then 48 elseif giant then GameConfig.Vigia.Reach elseif VigiaCliente.Imperfeito.riding(player) then GameConfig.ImperfeitoBraco.Reach else GameConfig.Combat.AttackRange -- dentro do Colosso o corte vai longe
 	local clicked = enemyFrom(hit and hit.Instance)
 	local root = myRoot()
 	if clicked and root and clicked.PrimaryPart then -- clicou num inimigo longe: bate em quem estiver perto, ou no ar

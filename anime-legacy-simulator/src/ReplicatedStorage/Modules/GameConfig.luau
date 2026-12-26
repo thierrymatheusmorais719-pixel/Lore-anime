@@ -52,7 +52,7 @@ export type Power = {
 --   Eye   olhos que ligam e desligam: DamageMultiplier = quanto o dano deste poder cresce
 --   Legion, Commander, Siege e Reign: o poder Regente do Crepúsculo; os guerreiros e os números deles ficam em LegiaoConfig
 --   Drain   Range = máximo de alvos, a cada TickInterval; tudo que bate em você também vira energia
-export type ArtKind = "Wall" | "Wave" | "Twin" | "Counter" | "Shades" | "Gaze" | "Drain" | "Eye" | "Legion" | "Commander" | "Siege" | "Reign"
+export type ArtKind = "Guardian" | "Wall" | "Wave" | "Twin" | "Counter" | "Shades" | "Gaze" | "Drain" | "Eye" | "Legion" | "Commander" | "Siege" | "Reign"
 -- Golpes do Colosso (só com ele em campo; o clique continua sendo a sequência de cortes). Charge = segundos até bater:
 --   Arc      leque: Range = alcance, Width = abertura em graus
 --   Round    círculo de raio Width, Range studs à frente
@@ -392,9 +392,14 @@ end
 -- DamageMultiplier vezes maior e a tecla C do Despertar pode chamar o Vigia. Apagam com a mesma tecla, ao cair ou ao trocar de poder
 GameConfig.OlharTempestade = { Id = "OlharTempestade", Name = "Olhar da Tempestade", Label = "Olhos", Key = Enum.KeyCode.Y, Kind = "Eye", Color = Color3.fromRGB(226, 26, 40), Cooldown = 12,
 	DamageMultiplier = 1.15, Radius = 0, Range = 0, Speed = 0, Charge = 8.4, Push = 0, Duration = 0, TickInterval = 0 } :: Technique
+-- GUARDIÃO IMPERFEITO (tecla G, com os olhos acesos): a forma que vem antes do Vigia da tecla C. Charge = segundos até os braços fecharem (a primeira batida, em círculo de
+-- raio Radius); Duration = segundos em campo. Com ele, o dano recebido é multiplicado por Guard e o clique vira o soco do braço (ImperfeitoBraco)
+GameConfig.Imperfeito = { Id = "GuardiaoImperfeito", Name = "Guardião Imperfeito", Label = "Imperfeito", Key = Enum.KeyCode.G, Kind = "Guardian", Color = Color3.fromRGB(170, 104, 255), Cooldown = 34,
+	DamageMultiplier = 7, Radius = 22, Range = 0, Speed = 0, Charge = 0.9, Push = 16, Duration = 25, TickInterval = 0 } :: Technique
+GameConfig.ImperfeitoBraco = { Reach = 30, Half = 8, Damage = 2.2, Push = 9, Every = 0.7, Hit = 0.3, Guard = 0.5 }
 for _, power in ipairs(GameConfig.Powers) do
 	if power.Id == "ArcoVoltaico" then
-		power.Techniques = { GameConfig.OlharTempestade }
+		power.Techniques = { GameConfig.OlharTempestade, GameConfig.Imperfeito }
 	end
 end
 

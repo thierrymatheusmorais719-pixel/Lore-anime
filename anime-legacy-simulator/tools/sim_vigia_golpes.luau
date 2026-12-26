@@ -85,7 +85,7 @@ end
 print("OLHOS (tecla Y)")
 local Olhar = require(M.OlharTempestade)
 do
-	check(bar() == 1 and drawings.OlharTempestade ~= nil, "os olhos têm botão próprio na barra (tecla Y)", bar())
+	check(bar() == 2 and drawings.OlharTempestade ~= nil and drawings.GuardiaoImperfeito ~= nil, "os olhos (tecla Y) e o guardião imperfeito (tecla G) têm botão próprio na barra", bar())
 	stand(60)
 	local here = p.Character.HumanoidRootPart.Position
 	table.insert(SIM.groundPlanes, { y = here.Y - 3, center = here, radius = 40 }) -- um chão para o sangue cair

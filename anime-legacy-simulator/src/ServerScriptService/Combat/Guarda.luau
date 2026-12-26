@@ -7,6 +7,7 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerScriptService = game:GetService("ServerScriptService")
+local GameConfig = require(ReplicatedStorage:WaitForChild("Modules"):WaitForChild("GameConfig"))
 local MoveConfig = require(ReplicatedStorage:WaitForChild("Modules"):WaitForChild("MoveConfig"))
 local DataManager = require(ServerScriptService:WaitForChild("Core"):WaitForChild("DataManager"))
 local Speeds = require(script.Parent:WaitForChild("Speeds"))
@@ -226,6 +227,8 @@ function Guarda.hurt(root: BasePart, amount: number, blow: Blow?): string
 		amount *= pass
 		if ((owner:GetAttribute("TitanUntil") or 0) :: number) > workspace:GetServerTimeNow() then
 			amount *= 0.4 -- a armadura do Colosso segura boa parte
+		elseif ((owner:GetAttribute("ImperfeitoUntil") or 0) :: number) > workspace:GetServerTimeNow() then
+			amount *= GameConfig.ImperfeitoBraco.Guard -- as costelas do Guardião Imperfeito
 		end
 	end
 	if amount > 0 then

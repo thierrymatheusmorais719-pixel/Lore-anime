@@ -10,6 +10,7 @@ local GameConfig = require(script.Parent:WaitForChild("GameConfig"))
 local VfxArtes = require(script.Parent:WaitForChild("VfxArtes"))
 local OlhoEterno = require(script.Parent:WaitForChild("OlhoEterno"))
 local OlharCena = require(script.Parent:WaitForChild("OlharCena"))
+local ImperfeitoCliente = require(script.Parent:WaitForChild("ImperfeitoCliente"))
 local VfxGuerra = require(script.Parent:WaitForChild("VfxGuerra"))
 local VfxExplosao = require(script.Parent:WaitForChild("VfxExplosao"))
 local VfxZenite = require(script.Parent:WaitForChild("VfxZenite"))
@@ -344,6 +345,11 @@ end
 
 function PLAY.OlharTempestade(who, mine, _tech, pos, extra)
 	OlharCena.play(stage.hero(who), mine, pos, flat(extra))
+end
+function PLAY.GuardiaoImperfeito(who, _mine, _tech, pos, extra)
+	if typeof(who) == "Instance" and who:IsA("Player") then
+		ImperfeitoCliente.call(who, pos, flat(extra))
+	end
 end
 function PLAY.OlhoEterno(_who, mine, tech, pos, _extra)
 	task.delay(OlhoEterno.Snap - 0.19, noise, pos, "OlhoAtiva", 0.95, 1) -- o corte do som cai no instante em que o desenho do olho se abre
