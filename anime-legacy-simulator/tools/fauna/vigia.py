@@ -253,24 +253,25 @@ def antebraco(E, W, fist):
         return smin(d, chain(p, [((W[0], W[1] - .2, W[2] - .14), .1), ((W[0] - .04, W[1] - .46, W[2] - .42), .085), ((W[0] - .1, W[1] - .5, W[2] - .7), .055)], .02), .04)
     lo, hi = np.minimum(E, W) - V(.6, .75, 1.35), np.maximum(E, W) + V(.6, .6, .45); return solid(f, tuple(lo), tuple(hi), .03, 2500)
 HP, KN, AN = V(.58, 0, 4.95), V(.86, -.1, 2.8), V(.95, .06, .62)
-def coxa():
-    f = lambda p: smin(cone(p, HP, KN, .68, .66), ellipsoid(p, KN + V(0, .02, .1), (.7, .68, .52)), .1) + folds(p, 3.4, -.035) # calça larga
-    return solid(f, (-.3, -1.0, 2.1), (1.8, 1.0, 5.8), .042, 1900)
+def coxa(): # calça fofa: estufa até o joelho, onde é presa
+    f = lambda p: smin(cone(p, HP, KN + V(0, 0, .15), .7, .74), ellipsoid(p, KN + V(0, .02, .15), (.8, .78, .6)), .12) + folds(p, 2.6, -.045) + folds(p, 4.8, -.02, -1.4)
+    return solid(f, (-.35, -1.1, 2.0), (1.95, 1.1, 5.8), .042, 1900)
 def canela():
+    X = .92
     def f(p):
-        a = np.arctan2(p[:, 1], p[:, 0] - .92); z = p[:, 2]; r = np.hypot(p[:, 0] - .92, p[:, 1] - .0); wave = .012 * np.sin(a * 5)
-        d = cone(p, KN + V(0, .02, 0), (.9, .02, 2.3), .62, .6) + folds(p, 4, -.025); d = np.minimum(d, cone(p, (.92, .02, 2.1), AN, .4, .32))
-        for hi, lo, w0, w1 in ((2.42, 1.62, .46, .68), (1.62, .84, .42, .6)): # duas barras de tecido, uma saindo de dentro da outra
-            k = np.clip((hi - z) / (hi - lo), 0, 1); d = np.minimum(d, np.maximum((r - (w0 + (w1 - w0) * k) - wave * k) * .9, np.maximum(z - hi, lo + .02 * np.sin(a * 4 + 1) - z)))
-        for h, w in ((2.4, .56), (1.62, .5)): d = np.minimum(d, np.maximum(np.abs(r - w) - .05, np.abs(z - h) - .055) - .02)
-        return d
-    return solid(f, (.1, -.95, .3), (1.75, .95, 3.5), .034, 3000)
+        x, y, z = p[:, 0] - X, p[:, 1] - .02, p[:, 2]; a = np.arctan2(y, x); r = np.hypot(x, y); d = smin(ellipsoid(p, KN + V(.01, .04, -.02), (.76, .75, .58)), cone(p, KN, (X, .02, 2.3), .56, .48), .12) + folds(p, 3.6, -.04)
+        d = np.minimum(d, np.maximum(np.abs(r - .48) - .07, np.abs(z - 2.28) - .1) - .03) # faixa embaixo do joelho
+        k = np.clip((2.22 - z) / 1.08, 0, 1); wall = r - (.46 + .26 * k ** .8) - (.03 * np.sin(a * 6 + 1) + .02 * np.sin(a * 3)) * k; pleat = .03 * k * np.clip(1 - np.abs(np.sin(a * 3.5 + .6)) / .16, 0, 1) # uma barra só, que abre em sino, com poucos vincos
+        d = np.minimum(d, np.maximum(np.maximum(wall + pleat, .46 - r - .5 * (1 - k)) * .85, np.maximum(z - 2.22, 1.14 + .03 * np.sin(a * 4) - z)))
+        return np.minimum(d, cone(p, (X, .02, 2.1), AN, .37, .27)) # perna fina e lisa
+    return solid(f, (.05, -.95, .3), (1.8, 1.0, 3.5), .034, 3000)
 def pe():
-    def f(p): # bota de ponta virada
-        d = smin(cone(p, AN + V(0, 0, .16), (.95, .02, .34), .34, .33), ellipsoid(p, (.96, -.42, .26), (.36, .62, .28)), .12); d = smin(d, chain(p, curve([((.96, -.7, .24), .28), ((.96, -1.2, .2), .2), ((.96, -1.56, .34), .12), ((.96, -1.62, .66), .06), ((.96, -1.46, .84), .015)], 11), .04), .08); d = smin(d, ellipsoid(p, (.95, .26, .28), (.3, .26, .26)), .06)
-        P = np.clip(p[:, 1], -.95, .22); sole = np.hypot(p[:, 0] - .96, p[:, 1] - P) - .34; d = np.minimum(d, np.maximum(sole, np.abs(p[:, 2] - .06) - .06) - .02)
-        return np.maximum(d, -p[:, 2])
-    return solid(f, (.4, -1.85, -.08), (1.5, .75, 1.1), .03, 1500)
+    toe = curve([((.95, -.62, .25), .27), ((.96, -1.08, .2), .19), ((.97, -1.4, .27), .12), ((.97, -1.62, .46), .055), ((.97, -1.7, .62), .012)], 11)
+    def f(p): # sapato de bico fino, um pouco virado para cima, com o cano em V
+        d = smin(cone(p, AN + V(0, 0, .16), (.95, .02, .34), .28, .3), ellipsoid(p, (.95, -.38, .26), (.34, .64, .27)), .12); d = smin(d, chain(p, toe, .05), .09); d = smin(d, ellipsoid(p, (.95, .26, .28), (.3, .28, .27)), .07)
+        top = .74 - .34 * np.clip((-p[:, 1] - .1) / .42, 0, 1); d = d - .035 * np.clip((top - p[:, 2]) / .03, 0, 1) * (p[:, 2] < 1)
+        P = np.clip(p[:, 1], -.98, .24); sole = np.hypot(p[:, 0] - .95, p[:, 1] - P) - .35 + .1 * np.clip((-p[:, 1] - .5) / .5, 0, 1); return np.maximum(np.minimum(d, np.maximum(sole, np.abs(p[:, 2] - .06) - .06) - .02), -p[:, 2])
+    return solid(f, (.4, -1.9, -.08), (1.5, .75, 1.1), .03, 1500)
 
 # ---------------------------------------------------------------- asas e lâmina
 def asa_alta():

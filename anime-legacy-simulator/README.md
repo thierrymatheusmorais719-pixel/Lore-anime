@@ -88,7 +88,7 @@ ReplicatedStorage
 │   ├── SeaWaves                 (ModuleScript — a conta das ondas: tamanho, direção e calmaria perto da costa)
 │   ├── SeaLifeConfig            (ModuleScript — animais, tubarões e Kraken: tamanho, quantidade, lugares e golpes)
 │   ├── SeaMesh                  (ModuleScript — lê as malhas pintadas dos animais)
-│   ├── SeaMeshes                (Folder — as malhas: Kraken1, Kraken2, Raposa1 a Raposa8, Guardioes1, Guardioes2, Folhagem1, Folhagem2, Tubarao1, Tubarao2, Polvo1, Polvo2, Baleia1, Baleia2, Tartaruga1 a Tartaruga4, Palhaco1, Cirurgiao1, Orca1, ArraiaManta1, TubaraoBranco1, TubaraoBranco2, Corais1, Corais2, Dedos1, Colosso1 a Colosso9)
+│   ├── SeaMeshes                (Folder — as malhas: Kraken1, Kraken2, Raposa1 a Raposa8, Guardioes1, Guardioes2, Folhagem1, Folhagem2, Tubarao1, Tubarao2, Polvo1, Polvo2, Baleia1, Baleia2, Tartaruga1 a Tartaruga4, Palhaco1, Cirurgiao1, Orca1, ArraiaManta1, TubaraoBranco1, TubaraoBranco2, Corais1, Corais2, Dedos1, Colosso1 a Colosso10)
 │   ├── SeaPose                  (ModuleScript — o nado de cada bicho e os tentáculos)
 │   ├── SeaSplash                (ModuleScript — água espirrada)
 │   ├── HudWindows               (ModuleScript — janelas da tela: só uma aberta por vez)
@@ -361,7 +361,7 @@ Poder original do jogo, com o tema lua de sangue e colheita: fumaça, destroços
 
 ![Sussanô Perfeito](preview/gue_colosso.png)
 
-Poder original do jogo: fogo, meteoro e um guerreiro gigante de energia. O corpo do gigante foi esculpido em `tools/fauna/samurai.py` pela folha azul do dono do jogo: quimono cruzado, corda na cintura, saia de pregas, ombreiras em lâminas, mãos de cinco dedos, sandálias, asas de penas e quatro katanas na cintura. Parado ele fica de mãos abertas; no golpe ou na defesa saca duas espadas, e guarda depois de 2,5 s sem lutar. O dono fica na testa. Tem **60 metros** (`Colosso.Meters`; os efeitos, a câmera e o andar crescem junto por `Colosso.Grow`), pernas compridas, olhos vermelhos, a cabeça da vista de corpo da folha e o corpo inteiro aceso (Neon), com a sombra pintada na malha. Anda sem balançar os braços e cada passo racha e queima o chão em azul. O alcance dos golpes fica em `GameConfig` (clique: 145 studs). O modelo anterior, com chifres e peito aberto, continua em `tools/fauna/colosso.py`.
+Poder original do jogo: fogo, meteoro e um guerreiro gigante de energia. O corpo do gigante foi esculpido em `tools/fauna/samurai.py` pela folha azul do dono do jogo: quimono cruzado, corda na cintura, saia de pregas, ombreiras em lâminas, mãos de cinco dedos, calça fofa presa no joelho com a barra em sino, sapatos de bico virado, asas de penas e quatro katanas na cintura. Parado ele fica de mãos abertas; no golpe ou na defesa saca duas espadas, e guarda depois de 2,5 s sem lutar. O dono fica na testa. Tem **60 metros** (`Colosso.Meters`; os efeitos, a câmera e o andar crescem junto por `Colosso.Grow`), pernas compridas, olhos vermelhos, o rosto do quadro de perto (queixo em V, pedra de cinco lados, pontas em pé na testa, dentes quadrados e linhas acesas feitas de fios, `fio` em `samurai.py`) e o corpo inteiro aceso (Neon), com a sombra pintada na malha. Anda sem balançar os braços e cada passo racha e queima o chão em azul. O alcance dos golpes fica em `GameConfig` (clique: 145 studs). O modelo anterior, com chifres e peito aberto, continua em `tools/fauna/colosso.py`.
 
 | Tecla | Golpe | O que faz |
 |---|---|---|
@@ -1316,7 +1316,7 @@ fim, o Traje volta. Sem malha editável, veste uma versão simples de peças.
 
 **Vigia da Tempestade** (`VigiaAlado`, malhas de `tools/fauna/vigia.py`; tecla C, Spectral Warrior, do ArcoVoltaico no Despertar): o guardião de corpo inteiro,
 esculpido pela folha de referência do dono do jogo: dois braços, rosto de nariz comprido com a boca fechada, três buracos ovais de fundo preto de cada lado da boca, sem dentes,
-e olhos pretos bravos, cabelo em labaredas, quimono com faixa e saia de pregas, ombreiras, duas asas de demônio, duas katanas de energia com guarda em estrela e botas de ponta virada. O corpo
+e olhos pretos bravos, cabelo em labaredas, quimono com faixa e saia de pregas, ombreiras, duas asas de demônio, duas katanas de energia com guarda em estrela calça fofa presa no joelho, barra em sino e sapatos de bico virado. O corpo
 inteiro é energia acesa (material Neon, os olhos são pretos com um ponto vermelho aceso no meio): roxo claro, dobras escuras e quinas claras e nuvens roxas pintadas na malha
 (`acesa` em `vigia.py`), pele lisa de energia, asas quase brancas com escamas de beira roxa (imagem `Escama` do `SkinTexture`) e um halo de luz em volta das asas e do corpo. Tem **45 metros**, pernas compridas (`PERNA` em `vigia.py`) e a cabeça em 86% da escultura (`HEAD` em `VigiaAlado`).
 
