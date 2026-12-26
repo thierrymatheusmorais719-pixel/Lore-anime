@@ -190,8 +190,9 @@ function ImperfeitoCliente.punch(who: Player, pos: Vector3, dir: Vector3, step: 
 	local mine = who == me
 	local armored = ImperfeitoCliente.dressed(who)
 	local arm = if armored then plate else arm
+	local kind = step
 	if s and s.handle then
-		s.handle.punch(step, arm.Hit)
+		kind = s.handle.punch(step, arm.Hit)
 	end
 	if mine and tools then
 		tools.face(dir)
@@ -219,13 +220,34 @@ function ImperfeitoCliente.punch(who: Player, pos: Vector3, dir: Vector3, step: 
 		Audio.play("Impact", 0.8, 0.7, where)
 		kit.flash(goal + UP * 3, PALE, 3)
 		kit.groundRing(goal + UP * 0.3, LILAC, 16, 0.45, 1.1)
-		if armored and step == 1 then -- a palma deixa o fogo negro queimando no chão por um instante
-			kit.blaze(goal, 8, 13, LILAC, PALE, 0.5)
-			kit.emitter(kit.at(kit.anchor(CF(goal + UP * 0.5), 2)), kit.TEX.energy, ABYSS, { Lifetime = NumberRange.new(0.6, 1.2), Speed = NumberRange.new(7, 17), SpreadAngle = Vector2.new(38, 38), LightEmission = 0, LightInfluence = 0,
-				Size = kit.seq(0, 3, 0.3, 6, 1, 0), Transparency = kit.seq(0, 0.1, 0.6, 0.3, 1, 1) }):Emit(26)
+		local function burn(at: Vector3, count: number) -- o fogo negro queima por um instante
+			kit.emitter(kit.at(kit.anchor(CF(at + UP * 0.5), 2)), kit.TEX.energy, ABYSS, { Lifetime = NumberRange.new(0.6, 1.2), Speed = NumberRange.new(7, 17), SpreadAngle = Vector2.new(38, 38), LightEmission = 0, LightInfluence = 0,
+				Size = kit.seq(0, 3, 0.3, 6, 1, 0), Transparency = kit.seq(0, 0.1, 0.6, 0.3, 1, 1) }):Emit(count)
+		end
+		if armored and kind == 1 then -- o fogo arremessado corre pelo chão até o alvo
+			for i = 1, 4 do
+				task.delay((i - 1) * 0.05, function()
+					local at = VfxFormas.land(pos + kit.GROUND + dir * (8 + (arm.Reach - 14) * i / 4), 14)
+					burn(at, 9)
+					kit.blaze(at, 3 + i, 6 + i * 2, LILAC, PALE, 0.4)
+				end)
+			end
+		elseif armored and kind == 3 then -- o gancho levanta uma coluna de fogo negro
+			burn(goal, 26)
+			kit.blaze(goal, 8, 26, LILAC, PALE, 0.6)
+		elseif armored and kind == 4 then -- a queda: o chão racha, sobe pedra e a onda abre
+			Audio.play("Slam", 0.9, 0.62, where)
+			kit.groundRing(goal + UP * 0.3, PALE, 40, 0.5, 2)
+			kit.cracks(goal, 26, LILAC, 9, 2.2)
+			kit.rocks(goal, 12, 8, 1.8)
+			burn(goal, 18)
+			if mine then
+				CameraCine.shake(1, 0.35)
+			end
 		elseif armored then -- o escudo empurra o ar para a frente
 			kit.groundRing(goal + UP * 0.3, PALE, 26, 0.4, 1.6)
 			kit.cracks(goal, 16, LILAC, 6, 1.8)
+			VfxFormas.windDome(goal + UP * 4, 14, 5, 2, PALE, 0.4)
 		end
 		kit.dust(goal, 12, kit.soil(goal).color)
 		kit.debris(goal, 6, 5, 34, 1.1)

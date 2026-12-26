@@ -220,5 +220,23 @@ do
 			check((s.base.Position - at.Position).Magnitude < 1, name .. " " .. fps .. " fps: teleporte não arrasta o corpo")
 		end
 	end
+	-- a armadura: um dos golpes dá a volta inteira e termina de frente; outro tira o corpo do chão
+	local at = CFrame.new(0, 0, 9.9)
+	local s, clock = Anima.new(Anima.Armadura, at, 9.9), 50
+	local high, behind, kinds, low, last = 0, 1, "", 99, 0
+	for blow = 1, 4 do
+		kinds ..= Anima.strike(s, (blow - 1) % 2 + 1, clock, 0.34)
+		for _ = 1, 48 do
+			clock += 1 / 60
+			Anima.step(s, 1 / 60, at, 9.9, clock, 0, 2.8)
+			local body = Anima.pose(s, "Corpo", 2.8)
+			high, low = math.max(high, body.Position.Y), math.min(low, body.Position.Y)
+			behind = math.min(behind, -body.LookVector.Z)
+			last = -body.LookVector.Z
+		end
+	end
+	check(kinds == "1234", "os quatro golpes saem em ordem", kinds)
+	check(high > 8 and low > -3, "o salto tira o corpo do chão e a queda não o enterra", string.format("%.1f / %.1f", high, low))
+	check(behind < -0.8 and last > 0.8, "a volta inteira passa pelas costas e termina de frente", string.format("%.2f / %.2f", behind, last))
 end
 print(string.format("RESULTADO IMPERFEITO: %d OK, %d FALHAS, %d erros de script", ok, bad, #SIM.errors))

@@ -168,7 +168,7 @@ function GuardiaoOsso.back(): number
 end
 
 local LEAVE = 0.5 -- segundos que ele leva para sair
-export type Handle = { punch: (step: number, hit: number?) -> (), jolt: (power: number) -> () } -- step 1 = o braço de carne, 2 = o de osso
+export type Handle = { punch: (step: number, hit: number?) -> number, jolt: (power: number) -> () } -- step 1 = o braço de carne, 2 = o de osso
 local function ease(x: number): number
 	x = math.clamp(x, 0, 1)
 	return x * x * (3 - 2 * x)
@@ -308,9 +308,9 @@ local function showMesh(place: CFrame | () -> CFrame?, scale: number, blow: numb
 		rim:Destroy()
 		model:Destroy()
 	end)
-	return { punch = function(step: number, hit: number?)
+	return { punch = function(step: number, hit: number?): number
 		blowAt, blowHit, blowArm = os.clock(), hit or 0.3, step
-		Anima.strike(anima, step, blowAt, blowHit)
+		return Anima.strike(anima, step, blowAt, blowHit)
 	end, jolt = function(power: number)
 		Anima.jolt(anima, power)
 	end }

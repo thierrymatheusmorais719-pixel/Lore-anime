@@ -13,12 +13,12 @@ local CHANNELS = 5 -- pitch, yaw, roll, push (Z), lift (Y)
 
 type Pose = { [string]: { number } }
 type Key = { at: number, pose: Pose, power: number } -- `at` em frações do tempo da batida (1 = o servidor acerta); power: < 1 chega freando, > 1 chega acelerando, 0 = sai e chega macio
-export type Clip = { keys: { Key }, length: number, snap: number } -- snap = quanto o golpe endurece as molas (0 a 1)
+export type Clip = { keys: { Key }, length: number, snap: number, spin: { number }?, quake: number? } -- snap = quanto o golpe endurece as molas (0 a 1); spin = { começo, fim } de uma volta inteira do corpo; quake = tremor na batida
 type Joint = { name: string, freq: number, damp: number, late: number, curl: Vector3? } -- freq em Hz; damp < 1 balança; late = atraso em segundos; curl = eixo em que os dedos fecham (o canal 1 gira nele)
 export type Rig = { joints: { Joint }, blows: { { Clip } }, enter: Clip, rest: (State, number, number, number) -> () } -- blows[passo][variação]
 export type State = {
 	rig: Rig, slot: { [string]: number }, x: { number }, v: { number }, goal: { number }, hold: { number }, over: { number }, count: { number }, clip: Clip?, clipAt: number, hit: number,
-	pivot: Vector3, drift: Vector3, yaw: number, spin: number, last: Vector3, lastYaw: number, speed: Vector3, turn: number, stride: number, leave: number, base: CFrame, started: boolean,
+	pivot: Vector3, drift: Vector3, yaw: number, spin: number, last: Vector3, lastYaw: number, speed: Vector3, turn: number, stride: number, leave: number, whirl: number, base: CFrame, started: boolean,
 }
 
 local function heading(at: CFrame): number
@@ -32,8 +32,8 @@ end
 local function key(at: number, power: number, pose: Pose): Key
 	return { at = at, power = power, pose = pose }
 end
-local function clip(snap: number, keys: { Key }): Clip
-	return { keys = keys, length = keys[#keys].at, snap = snap }
+local function clip(snap: number, keys: { Key }, spin: { number }?, quake: number?): Clip
+	return { keys = keys, length = keys[#keys].at, snap = snap, spin = spin, quake = quake }
 end
 -- soma no alvo da junta `name`
 local function put(s: State, name: string, pitch: number, yaw: number?, roll: number?, push: number?, lift: number?)
@@ -156,27 +156,39 @@ GuardiaoAnima.Ossos = {
 	},
 } :: Rig
 
------------------------------------------------------------------------ ARMADURA: um guerreiro. Peito erguido, respiração funda, marcha pesada atrás do escudo
+----------------------------------------------------------------------- ARMADURA: um campeão. Ginga atrás do escudo, provoca batendo o punho nele, corre em saltos e luta com o corpo todo
 local function proud(s: State, clock: number, walk: number, calm: number)
-	local breath, late, slow = sin(clock * 1.15), sin(clock * 1.15 - 0.9), sin(clock * 0.43)
+	local breath, late, slow = sin(clock * 1.9), sin(clock * 1.9 - 0.9), sin(clock * 0.7)
 	local ahead, aside, fall, turn = s.speed.Z, s.speed.X, s.speed.Y, s.turn
-	local tread = s.stride * 0.62 -- passada longa: cai pesado e sobe devagar
-	local step, thud = sin(tread), math.abs(cos(tread)) ^ 2.4
-	local gaze = clamp((sin(clock * 0.31) + 0.5 * sin(clock * 0.19 + 1.7)) * 1.6, -1, 1) -- olha para um lado, fica, olha para o outro
-	local feed = pulse(clock, 5.5, 2.2) * calm -- levanta a mão e atiça o fogo negro
-	local plant = pulse(clock + 3.2, 9, 1.1) * calm -- ergue o escudo e o assenta de novo
-	put(s, "Corpo", -4 * ahead, 0, -4 * aside + step * 3.5 * walk, 0, breath * 0.05 * calm + (0.16 - 0.3 * thud) * walk)
-	put(s, "Tronco", 3 + breath * 2.6 * calm - 6 * ahead - 3 * thud * walk, gaze * 4 * calm + 6 * walk - turn * 5, slow * 1.2 * calm - 4 * aside - step * 2.4 * walk + turn * 3)
-	put(s, "Cabeca", -2 - breath * 1.8 * calm + 5 * ahead + 3 * thud * walk, gaze * 13 * calm - 5 * walk + turn * 9, -slow * 1.6 * calm - step * 1.5 * walk)
-	put(s, "BracoD", late * 2.2 * calm + 15 * feed - step * 12 * walk - 8 * ahead + 7 * fall, 7 * feed - turn * 8, late * 1.6 * calm + 5 * feed + 8 * math.abs(fall) + 4 * walk)
-	put(s, "AnteD", late * 1.6 * calm + 11 * feed - step * 5 * walk, 6 * feed - turn * 7)
-	put(s, "Mao", sin(clock * 1.15 - 1.4) * 4 * calm + 8 * feed - 6 * ahead)
-	put(s, "Dedos", sin(clock * 0.8) * 7 * calm + 16 * feed * sin(clock * 5) - 8 * ahead)
-	put(s, "Pontas", sin(clock * 0.8 - 0.7) * 9 * calm + 20 * feed * sin(clock * 5 - 0.8) - 6 * ahead)
-	put(s, "Fogo", sin(clock * 6.1) * 4 - 14 * ahead, 0, cos(clock * 5.3) * 4 + 12 * aside + turn * 10, 0, 0.05 * sin(clock * 3.7) + 0.12 * feed)
-	-- andando, o escudo fecha a frente e quase não balança: quem balança é o corpo atrás dele
-	put(s, "BracoE", late * 1.8 * calm + 13 * plant + 5 * walk + 7 * fall, -7 * walk - turn * 6, -late * 1.3 * calm - 7 * math.abs(fall), -0.12 * walk, 0.16 * plant)
-	put(s, "Escudo", late * 1.4 * calm - 8 * plant - 2 * thud * walk, slow * 2.4 * calm - 8 * walk - turn * 8, -step * 2.5 * walk, -0.2 * walk, 0.14 * plant)
+	local tread = s.stride * 0.8
+	local step, hop = sin(tread), math.abs(sin(tread)) -- cada passada é um salto: sobe leve e cai pesado
+	local thud = (1 - hop) ^ 3
+	local gaze = clamp((sin(clock * 0.45) + 0.5 * sin(clock * 0.27 + 1.7)) * 1.6, -1, 1)
+	-- a cada 6 s provoca: puxa o punho e bate duas vezes no escudo; o escudo e o corpo sentem
+	local t = (clock + 2.5) % 6
+	local taunt = smooth(t / 0.35) * (1 - smooth((t - 1.7) / 0.5)) * calm
+	local knock, shock = 0, 0
+	for i = 0, 1 do
+		local u = t - 0.62 - i * 0.48
+		knock += smooth((u + 0.16) / 0.12) * (1 - smooth((u - 0.03) / 0.22))
+		shock += if u > 0 and u < 0.45 then exp(-u * 9) * cos(u * 34) else 0
+	end
+	knock *= taunt
+	shock *= taunt
+	local flare = pulse(clock, 6, 2) * calm -- ergue o fogo negro e o faz crescer
+	local guard = (1 - taunt) * calm
+	put(s, "Corpo", -11 * ahead - 5 * thud * walk, slow * 3 * guard, -6 * aside + step * 7 * walk, 0.12 * shock, (breath * 0.1 + slow * slow * 0.12) * calm + (0.75 * hop - 0.3 * thud) * walk)
+	put(s, "Tronco", breath * 3.4 * calm - 5 * ahead + 5 * shock - 5 * thud * walk, gaze * 6 * guard + slow * 5 * guard + 9 * walk + step * 9 * walk + 20 * taunt + 7 * knock - turn * 8, slow * 4 * guard - 5 * aside - step * 4 * walk + turn * 4)
+	put(s, "Cabeca", -3 - breath * 2.2 * calm + 12 * ahead - 9 * taunt + 7 * shock + 4 * thud * walk, gaze * 14 * guard - 9 * walk - step * 6 * walk - 14 * taunt + turn * 13, -slow * 4 * guard - 5 * taunt - step * 3 * walk)
+	put(s, "BracoD", late * 3 * calm + 24 * flare + 16 * taunt - 24 * walk - step * 12 * walk + 12 * fall, 5 * flare - 26 * taunt + 74 * knock - 14 * walk - turn * 10, late * 2.4 * calm + 14 * taunt - 12 * knock + 12 * math.abs(fall) + 14 * walk)
+	put(s, "AnteD", late * 2.4 * calm + 18 * flare + 12 * taunt - 8 * walk, 8 * flare - 12 * taunt + 44 * knock - turn * 8)
+	put(s, "Mao", late * 6 * calm + 10 * flare + 14 * taunt - 12 * walk)
+	put(s, "Dedos", sin(clock * 1.3) * 10 * guard - 22 * flare + 34 * taunt - 16 * walk)
+	put(s, "Pontas", sin(clock * 1.3 - 0.7) * 12 * guard - 18 * flare + 46 * taunt - 14 * walk)
+	put(s, "Fogo", sin(clock * 7.1) * 6 - 24 * ahead, 0, cos(clock * 6.3) * 6 + 14 * aside + turn * 14, 0.15 * walk, 0.07 * sin(clock * 4.7) + 0.25 * flare)
+	-- correndo, o escudo sobe na frente como aríete; parado, acompanha a ginga
+	put(s, "BracoE", late * 2.6 * calm + 10 * walk + 8 * taunt + 12 * fall + 6 * shock, -6 * walk - 12 * taunt - 5 * shock - turn * 9, -late * 2 * calm - 10 * math.abs(fall), -0.25 * walk, 0.12 * hop * walk)
+	put(s, "Escudo", late * 2.2 * calm + 9 * ahead - 9 * shock, slow * 5 * guard - 9 * walk - 12 * taunt - 8 * shock - turn * 10, slow * 2 * guard - step * 5 * walk, -0.4 * walk + 0.12 * shock)
 	if s.leave > 0 then -- baixa a cabeça e recolhe o escudo, em guarda, enquanto afunda
 		put(s, "Tronco", -12 * s.leave)
 		put(s, "Cabeca", 18 * s.leave)
@@ -191,47 +203,49 @@ local CRUSH: Pose = { Mao = { 16 }, Dedos = { 30 }, Pontas = { 46 }, Fogo = { 0,
 GuardiaoAnima.Armadura = {
 	rest = proud,
 	joints = {
-		{ name = "Corpo", freq = 1.7, damp = 0.95, late = 0 }, { name = "Tronco", freq = 1.8, damp = 0.92, late = 0 }, { name = "Cabeca", freq = 2, damp = 0.85, late = 0.02 }, { name = "Glow", freq = 4, damp = 1, late = 0 }, { name = "BracoD", freq = 1.8, damp = 0.78, late = 0.025 },
-		{ name = "AnteD", freq = 2, damp = 0.7, late = 0.05 }, { name = "Mao", freq = 2.4, damp = 0.6, late = 0.07 }, { name = "Dedos", freq = 3, damp = 0.6, late = 0.08 }, { name = "Pontas", freq = 3.2, damp = 0.55, late = 0.095 }, { name = "Fogo", freq = 3.2, damp = 0.4, late = 0.08 },
-		{ name = "BracoE", freq = 1.7, damp = 0.85, late = 0.02 }, { name = "Escudo", freq = 1.8, damp = 0.75, late = 0.04 },
+		{ name = "Corpo", freq = 2.2, damp = 0.72, late = 0 }, { name = "Tronco", freq = 2.4, damp = 0.68, late = 0 }, { name = "Cabeca", freq = 2.8, damp = 0.62, late = 0.02 }, { name = "Glow", freq = 4, damp = 1, late = 0 }, { name = "BracoD", freq = 2.6, damp = 0.62, late = 0.02 },
+		{ name = "AnteD", freq = 2.8, damp = 0.55, late = 0.04 }, { name = "Mao", freq = 3.2, damp = 0.5, late = 0.06 }, { name = "Dedos", freq = 4, damp = 0.5, late = 0.07 }, { name = "Pontas", freq = 4.2, damp = 0.5, late = 0.08 }, { name = "Fogo", freq = 3.2, damp = 0.32, late = 0.08 },
+		{ name = "BracoE", freq = 2.4, damp = 0.66, late = 0.015 }, { name = "Escudo", freq = 2.5, damp = 0.58, late = 0.035 },
 	},
-	-- nasce encolhido atrás do escudo, fecha o punho, estoura a pose e finca o escudo no chão
-	enter = clip(0.4, {
-		key(0, 1, with({ Corpo = { -4 }, Tronco = { -20, -8 }, Cabeca = { 28 }, BracoD = { 14, 40 }, AnteD = { 16, 24 }, BracoE = { 6, -26, 0, -0.2 }, Escudo = { 4, -18, 0, -0.4 } }, CRUSH)),
-		key(0.6, 0, with({ Corpo = { -5, 0, 0, 0, -0.1 }, Tronco = { -24, -10 }, Cabeca = { 30 }, BracoD = { 16, 44 }, AnteD = { 18, 26 }, BracoE = { 6, -28, 0, -0.2 }, Escudo = { 4, -20, 0, -0.4 } }, CRUSH)),
-		key(1, 2, with({ Corpo = { 5, 0, 0, 0, 0.25 }, Tronco = { 13, 4 }, Cabeca = { -16 }, BracoD = { 26, -44, 34 }, AnteD = { 14, -20 }, BracoE = { 34, 28, -16, 0, 0.2 }, Escudo = { 6, 14, 0, 0, 0.3 } }, SPREAD)),
-		key(1.55, 0.5, with({ Corpo = { 6, 0, 0, 0, 0.3 }, Tronco = { 16, 6 }, Cabeca = { -20 }, BracoD = { 30, -48, 38 }, AnteD = { 16, -22 }, BracoE = { 44, 22, -14, 0, 0.35 }, Escudo = { 0, 8, 0, 0, 0.5 } }, SPREAD)),
-		key(1.85, 2.2, { Corpo = { -5, 0, 0, -0.2, -0.3 }, Tronco = { -12, -4 }, Cabeca = { 8 }, BracoD = { 4, -10, 8 }, BracoE = { 4, 0, 0, -0.3, 0 }, Escudo = { 12, 0, 0, -0.5, 0 }, Dedos = { -10 } }),
-		key(2.15, 0.5, { Corpo = { -5, 0, 0, -0.2, -0.32 }, Tronco = { -12, -4 }, Cabeca = { 4 }, BracoD = { 2, -8, 6 }, BracoE = { 4, 0, 0, -0.3, 0 }, Escudo = { 12, 0, 0, -0.5, 0 } }), key(3, 0, {}),
-	}),
+	-- encolhe, salta do chão com o punho em chamas para o céu, desaba com o escudo e abre o peito num urro
+	enter = clip(0.6, {
+		key(0, 1, with({ Corpo = { -8, 0, 0, 0, -0.8 }, Tronco = { -24, -14 }, Cabeca = { 30 }, BracoD = { 10, 40 }, AnteD = { 16, 24 }, BracoE = { 6, -26, 0, -0.2 }, Escudo = { 4, -18, 0, -0.4 } }, CRUSH)),
+		key(0.3, 0, with({ Corpo = { -10, -14, 0, 0, -1 }, Tronco = { -28, -22 }, Cabeca = { 34, 10 }, BracoD = { -10, 30 }, AnteD = { 6, 24 }, BracoE = { 6, -30, 0, -0.2 }, Escudo = { 4, -20, 0, -0.4 } }, CRUSH)),
+		key(0.68, 0.5, with({ Corpo = { 9, 10, 5, 0.3, 3.4 }, Tronco = { 16, 22, 8 }, Cabeca = { -24, -12 }, BracoD = { 108, -6, 14, 0, 0.2 }, AnteD = { 26 }, BracoE = { -10, 24, -20 }, Escudo = { -10, 16 } }, CRUSH)),
+		key(0.98, 2.6, with({ Corpo = { -9, 0, 0, 0.5, -0.35 }, Tronco = { -20, -8 }, Cabeca = { 22 }, BracoD = { 8, 10, 0, -0.5 }, AnteD = { 4, 10 }, BracoE = { 10, 4, 0, -0.5 }, Escudo = { 26, 4, 0, -0.7, 0.3 } }, CRUSH)),
+		key(1.35, 0.5, with({ Corpo = { -10, 0, 0, 0.5, -0.4 }, Tronco = { -22, -8 }, Cabeca = { 14 }, BracoD = { 8, 10, 0, -0.5 }, AnteD = { 4, 10 }, BracoE = { 10, 4, 0, -0.5 }, Escudo = { 26, 4, 0, -0.7, 0.3 } }, CRUSH)),
+		key(1.75, 0, with({ Corpo = { 10, 0, 0, 0.3, 0.7 }, Tronco = { 20, 4 }, Cabeca = { -28, 8 }, BracoD = { 34, -56, 44 }, AnteD = { 22, -24 }, BracoE = { 26, 44, -26 }, Escudo = { 0, 24 } }, SPREAD)),
+		key(2.3, 0, with({ Corpo = { 11, 0, 0, 0.3, 0.75 }, Tronco = { 22, -4 }, Cabeca = { -30, -8 }, BracoD = { 38, -58, 46 }, AnteD = { 24, -26 }, BracoE = { 28, 46, -28 }, Escudo = { 0, 24 } }, SPREAD)),
+		key(3, 0, {}),
+	}, nil, 1.6),
 	blows = {
 		{
-			clip(1, { -- junta o fogo negro atrás do quadril e arremessa a palma
-				key(0.5, 0.6, with({ Corpo = { 3, 0, 0, 0.35, -0.12 }, Tronco = { 5, -32, -5 }, Cabeca = { -4, 26 }, BracoD = { -30, -30, 14, 0.45 }, AnteD = { -10 }, BracoE = { 10, 8 }, Escudo = { 4, 10 } }, CRUSH)),
-				key(0.95, 2.1, with({ Corpo = { -6, 0, 0, -0.9 }, Tronco = { -13, 33, 4 }, Cabeca = { 10, -26 }, BracoD = { 24, -8, 0, -1.1 }, AnteD = { 16, -6 }, BracoE = { -14, 18, -8 }, Escudo = { -4, 12 }, Fogo = { 10, 0, 0, -0.5, 0.2 } }, { Mao = { 16 }, Dedos = { -36 }, Pontas = { -30 } })),
-				key(1.5, 0.5, with({ Corpo = { -7, 0, 0, -1 }, Tronco = { -15, 36, 5 }, Cabeca = { 11, -28 }, BracoD = { 27, -8, 0, -1.2 }, AnteD = { 18, -6 }, BracoE = { -16, 20, -9 }, Escudo = { -4, 13 }, Fogo = { 4, 0, 0, -0.2, 0.1 } }, { Mao = { 20 }, Dedos = { -30 }, Pontas = { -26 } })),
-				key(2.4, 0, { Corpo = { -2, 0, 0, -0.25 }, Tronco = { -4, 10 }, Cabeca = { 2, -8 }, BracoD = { 8, 0, 0, -0.3 }, AnteD = { 4 } }), key(3.4, 0, {}),
-			}),
-			clip(1, { -- gancho aberto que fecha o punho e esmaga
-				key(0.5, 0.6, with({ Corpo = { 2, 0, -3, 0.3, 0.1 }, Tronco = { 9, -36, -9 }, Cabeca = { -6, 28 }, BracoD = { 42, -58, 34 }, AnteD = { 18, -18 }, BracoE = { 8, 10 }, Escudo = { 2, 8 } }, SPREAD)),
-				key(0.95, 1.9, with({ Corpo = { -6, 0, 3, -0.9 }, Tronco = { -13, 34, 8 }, Cabeca = { 9, -26 }, BracoD = { 32, 18, 6, -0.7 }, AnteD = { 12, 16 }, BracoE = { -16, 20, -10 }, Escudo = { -4, 14 } }, CRUSH)),
-				key(1.45, 0.5, with({ Corpo = { -6, 0, 4, -0.95 }, Tronco = { -16, 46, 11 }, Cabeca = { 11, -36 }, BracoD = { 26, 30, 2, -0.7 }, AnteD = { 12, 22 }, BracoE = { -18, 24, -11 }, Escudo = { -4, 16 } }, CRUSH)),
-				key(2.4, 0, { Corpo = { -2, 0, 0, -0.25 }, Tronco = { -4, 14, 3 }, Cabeca = { 2, -10 }, BracoD = { 8, 8 }, Dedos = { 16 }, Pontas = { 20 } }), key(3.4, 0, {}),
-			}),
+			clip(1, { -- avança e arremessa o fogo negro, por baixo, com o corpo inteiro
+				key(0.45, 0.6, with({ Corpo = { 6, -14, -6, 0.9, -0.2 }, Tronco = { 8, -40, -10 }, Cabeca = { -6, 40 }, BracoD = { -44, -34, 20, 0.45 }, AnteD = { -14 }, BracoE = { 16, 10 }, Escudo = { 4, 14 } }, CRUSH)),
+				key(0.94, 2.2, with({ Corpo = { -13, 10, 5, -2.3, 0.35 }, Tronco = { -16, 42, 9 }, Cabeca = { 14, -40 }, BracoD = { 36, -10, 0, -1 }, AnteD = { 20, -8 }, BracoE = { -30, 32, -18 }, Escudo = { -10, 18 }, Fogo = { 10, 0, 0, -1.2, 0.5 } }, { Mao = { 26 }, Dedos = { -38 }, Pontas = { -34 } })),
+				key(1.4, 0.5, with({ Corpo = { -10, 14, 7, -2.4, 0.5 }, Tronco = { -10, 50, 12 }, Cabeca = { 8, -46 }, BracoD = { 66, -14, 4, -0.8 }, AnteD = { 30, -8 }, BracoE = { -34, 36, -20 }, Escudo = { -12, 20 } }, { Mao = { 20 }, Dedos = { -34 }, Pontas = { -30 } })),
+				key(2.35, 0, { Corpo = { -2, 0, 0, -0.6 }, Tronco = { -2, 12 }, Cabeca = { 0, -10 }, BracoD = { 16 }, AnteD = { 6 } }), key(3.3, 0, {}),
+			}, nil, 0.8),
+			clip(1, { -- agacha e sobe num gancho que tira o corpo do chão
+				key(0.42, 0.6, with({ Corpo = { -8, -12, -6, 0.3, -0.75 }, Tronco = { -16, -34, -8 }, Cabeca = { 16, 32 }, BracoD = { -36, -30, 20, 0.2 }, AnteD = { -10, -10 }, BracoE = { 14, 12 }, Escudo = { 6, 12 } }, CRUSH)),
+				key(0.94, 1.9, with({ Corpo = { 7, 14, 8, -1.7, 1.7 }, Tronco = { 10, 40, 10 }, Cabeca = { -14, -34 }, BracoD = { 76, 6, 2, -0.4 }, AnteD = { 30, 10 }, BracoE = { -28, 34, -20 }, Escudo = { -8, 20 } }, CRUSH)),
+				key(1.5, 0.45, with({ Corpo = { 12, 24, 10, -1.3, 2.6 }, Tronco = { 18, 48, 14 }, Cabeca = { -24, -40 }, BracoD = { 118, 6, 6 }, AnteD = { 34, 6 }, BracoE = { -34, 38, -22 }, Escudo = { -10, 22 } }, CRUSH)),
+				key(2.35, 2, { Corpo = { -5, 0, 0, -0.3, -0.35 }, Tronco = { -8, 8 }, Cabeca = { 6 }, BracoD = { 10 }, Dedos = { 14 }, Pontas = { 20 } }), key(3.3, 0, {}),
+			}, nil, 0.7),
 		},
 		{
-			clip(1, { -- investida com o corpo todo atrás do escudo
-				key(0.5, 0.6, { Corpo = { 5, 0, 0, 0.5, -0.1 }, Tronco = { 9, 26, 5 }, Cabeca = { -8, -18 }, BracoE = { -22, 18, 0, 0.4 }, Escudo = { -8, 12, 0, 0.4 }, BracoD = { 12, -10, 8 }, AnteD = { 8 }, Dedos = { 24 }, Pontas = { 30 } }),
-				key(0.95, 2.1, { Corpo = { -10, 0, 0, -1.3, 0.05 }, Tronco = { -11, -26, -4 }, Cabeca = { 11, 22 }, BracoE = { 12, 4, 0, -0.6 }, Escudo = { 7, 21, 0, -1.1 }, BracoD = { -20, -14, 10 }, AnteD = { -8 }, Dedos = { 30 }, Pontas = { 36 } }),
-				key(1.5, 0.5, { Corpo = { -11, 0, 0, -1.4, 0.05 }, Tronco = { -12, -28, -4 }, Cabeca = { 11, 23 }, BracoE = { 14, 4, 0, -0.65 }, Escudo = { 9, 22, 0, -1.2 }, BracoD = { -22, -14, 11 }, AnteD = { -8 }, Dedos = { 26 }, Pontas = { 30 } }),
-				key(2.5, 0, { Corpo = { -2, 0, 0, -0.35 }, Tronco = { -3, -8 }, Cabeca = { 2, 6 }, BracoE = { 4, 2, 0, -0.15 }, Escudo = { 2, 6, 0, -0.3 } }), key(3.5, 0, {}),
-			}),
-			clip(1, { -- ergue o escudo sobre a cabeça e crava no chão
-				key(0.55, 0.6, { Corpo = { 8, 0, 0, 0.2, 0.4 }, Tronco = { 16, -8, -4 }, Cabeca = { -16, 6 }, BracoE = { 46, -4, -10, 0, 0.4 }, Escudo = { -44, 0, 0, 0, 1 }, BracoD = { -12, -24, 24 }, AnteD = { 8, -10 }, Dedos = { -28 }, Pontas = { -22 } }),
-				key(0.96, 2.6, { Corpo = { -10, 0, 0, -0.9, -0.4 }, Tronco = { -20, -5, 2 }, Cabeca = { 18, 2 }, BracoE = { 6, 4, 0, -0.55, 0.05 }, Escudo = { 24, 4, 0, -0.8, 0.3 }, BracoD = { -26, -20, 26 }, AnteD = { -6 }, Dedos = { 26 }, Pontas = { 34 } }),
-				key(1.65, 0.5, { Corpo = { -11, 0, 0, -0.95, -0.45 }, Tronco = { -22, -5, 2 }, Cabeca = { 12, 2 }, BracoE = { 7, 4, 0, -0.55, 0.05 }, Escudo = { 26, 4, 0, -0.8, 0.3 }, BracoD = { -28, -20, 28 }, AnteD = { -6 }, Dedos = { 28 }, Pontas = { 36 } }),
-				key(2.6, 0, { Corpo = { -2, 0, 0, -0.2, -0.05 }, Tronco = { -5 }, Cabeca = { 3 }, BracoE = { 6 }, BracoD = { -4, -6, 6 } }), key(3.6, 0, {}),
-			}),
+			clip(1, { -- volta inteira sobre si mesmo e a pancada do escudo na ponta do giro
+				key(0.35, 0.6, with({ Corpo = { 0, -26, 6, 0.4, -0.45 }, Tronco = { -8, -32, 6 }, Cabeca = { 4, 40 }, BracoE = { 6, -18, 6 }, Escudo = { 4, -12 }, BracoD = { 14, -30, 26 }, AnteD = { 10, -10 } }, SPREAD)),
+				key(0.96, 1.4, with({ Corpo = { -8, 0, -9, -2, 0.6 }, Tronco = { -10, 16, -7 }, Cabeca = { 9, -10 }, BracoE = { 26, 16, -14, -0.5 }, Escudo = { 8, 6, 0, -1 }, BracoD = { -18, -50, 40 }, AnteD = { -6, -20 } }, SPREAD)),
+				key(1.45, 0.5, with({ Corpo = { -9, 22, -11, -2.1, 0.2 }, Tronco = { -12, 34, -9 }, Cabeca = { 10, -34 }, BracoE = { 28, 26, -18, -0.5 }, Escudo = { 8, 4, 0, -1 }, BracoD = { -22, -40, 34 }, AnteD = { -6, -14 } }, SPREAD)),
+				key(2.4, 0, { Corpo = { -2, 4, 0, -0.5 }, Tronco = { -3, 8 }, Cabeca = { 2, -6 }, BracoE = { 6, 4 } }), key(3.4, 0, {}),
+			}, { 0.3, 1.05 }, 1),
+			clip(1, { -- salta por cima do alvo e desaba com o escudo e o punho juntos
+				key(0.56, 0.5, with({ Corpo = { 14, 0, 0, -0.4, 4.6 }, Tronco = { 20, 0, 0 }, Cabeca = { -26 }, BracoE = { 60, -4, -12, 0, 0.4 }, Escudo = { -50, 0, 0, 0, 1 }, BracoD = { 112, -6, 14, 0, 0.2 }, AnteD = { 30 } }, CRUSH)),
+				key(0.96, 2.6, with({ Corpo = { -18, 0, 0, -2.6, -0.45 }, Tronco = { -22 }, Cabeca = { 26 }, BracoE = { 10, 4, 0, -0.55, 0.1 }, Escudo = { 32, 4, 0, -0.8, 0.4 }, BracoD = { 18, 10, 0, -0.8 }, AnteD = { 6, 10 } }, CRUSH)),
+				key(1.75, 0.5, with({ Corpo = { -19, 0, 0, -2.6, -0.5 }, Tronco = { -24 }, Cabeca = { 14 }, BracoE = { 10, 4, 0, -0.55, 0.1 }, Escudo = { 34, 4, 0, -0.8, 0.4 }, BracoD = { 18, 10, 0, -0.8 }, AnteD = { 6, 10 } }, CRUSH)),
+				key(2.7, 0, { Corpo = { 3, 0, 0, -0.3, 0.3 }, Tronco = { 5 }, Cabeca = { -8 }, BracoE = { 8 }, BracoD = { 8, -10, 10 } }), key(3.6, 0, {}),
+			}, nil, 1.8),
 		},
 	},
 } :: Rig
@@ -245,7 +259,7 @@ function GuardiaoAnima.new(rig: Rig, at: CFrame, back: number): State
 		slot[joint.name] = (j - 1) * CHANNELS
 	end
 	return { rig = rig, slot = slot, x = table.create(n, 0), v = table.create(n, 0), goal = table.create(n, 0), hold = table.create(n, 0), over = table.create(n, 0), count = { 0, 0 }, clip = nil, clipAt = -9, hit = 0.3,
-		pivot = pivot, drift = Vector3.zero, yaw = yaw, spin = 0, last = pivot, lastYaw = yaw, speed = Vector3.zero, turn = 0, stride = 0, leave = 0, base = at, started = false }
+		pivot = pivot, drift = Vector3.zero, yaw = yaw, spin = 0, last = pivot, lastYaw = yaw, speed = Vector3.zero, turn = 0, stride = 0, leave = 0, whirl = 0, base = at, started = false }
 end
 
 local function begin(s: State, clip: Clip, clock: number, hit: number)
@@ -262,10 +276,13 @@ function GuardiaoAnima.enter(s: State, clock: number, blow: number)
 	end
 end
 -- um golpe; cada passo alterna entre os dois jeitos dele, então a sequência tem quatro
-function GuardiaoAnima.strike(s: State, step: number, clock: number, hit: number)
+-- devolve qual dos quatro saiu: 1 e 3 são do braço direito, 2 e 4 do esquerdo
+function GuardiaoAnima.strike(s: State, step: number, clock: number, hit: number): number
 	local kinds = s.rig.blows[step]
 	s.count[step] += 1
-	begin(s, kinds[(s.count[step] - 1) % #kinds + 1], clock, hit)
+	local kind = (s.count[step] - 1) % #kinds
+	begin(s, kinds[kind + 1], clock, hit)
+	return kind * 2 + step
 end
 
 -- um tranco: o corpo cede para trás e volta sozinho pela mola
@@ -343,6 +360,14 @@ function GuardiaoAnima.step(s: State, dt: number, at: CFrame, back: number, cloc
 			over[i] = 0
 		end
 	end
+	-- a volta inteira vai por fora das molas: começa e acaba no mesmo lugar
+	s.whirl = if move and move.spin then TAU * smooth((u - move.spin[1]) / (move.spin[2] - move.spin[1])) else 0
+	if move and move.quake and u > 1 and u < 2.2 then -- na batida o corpo todo treme um instante
+		local force = move.quake * exp(-(u - 1) * 5)
+		local o = s.slot.Corpo
+		goal[o + 3] += force * 3 * sin(clock * 95)
+		goal[o + 5] += force * 0.12 * cos(clock * 110)
+	end
 	-- o golpe endurece as molas para a mão chegar na hora; depois elas afrouxam e o corpo balança até parar
 	local snap = if move and u < 1.4 then move.snap else busy * 0.4
 	local n = math.ceil(dt * 100)
@@ -382,7 +407,8 @@ function GuardiaoAnima.pose(s: State, name: string, k: number): CFrame
 	if curl then
 		return CFrame.fromAxisAngle(curl, rad(x[o + 1]))
 	end
-	return CF(0, x[o + 5] * k, x[o + 4] * k) * ANG(rad(x[o + 1]), rad(x[o + 2]), rad(x[o + 3]))
+	local whirl = if name == "Corpo" then ANG(0, s.whirl, 0) else CFrame.identity
+	return CF(0, x[o + 5] * k, x[o + 4] * k) * whirl * ANG(rad(x[o + 1]), rad(x[o + 2]), rad(x[o + 3]))
 end
 
 return GuardiaoAnima
