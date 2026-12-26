@@ -65,7 +65,7 @@ do
 	SIM.frames(240)
 	local count = 0
 	for _ in pairs(pieces) do count += 1 end
-	check(count == 19 and pieces.Raio ~= nil and pieces.DAsaAlta ~= nil and pieces.EAsaBaixa ~= nil, "as 19 peças da malha existem", count)
+	check(count == 20 and pieces.Escudo ~= nil and pieces.Raio ~= nil and pieces.DAsaAlta ~= nil and pieces.EAsaBaixa ~= nil, "as 20 peças da malha existem", count)
 	local known = {}
 	for name in pairs(pieces) do known[name] = true end
 	known.DRaio, known.ERaio = true, true

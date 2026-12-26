@@ -1230,7 +1230,8 @@ roxa e bota lisa. O cabelo e o chapéu do avatar somem enquanto ela está no cor
 fim, o Traje volta. Sem malha editável, veste uma versão simples de peças.
 
 **Vigia da Tempestade** (`VigiaAlado`, malhas de `tools/fauna/vigia.py`; tecla C, Spectral Warrior, do ArcoVoltaico no Despertar): o guardião de ossos de armadura
-completa. Desenho original: máscara de garça, lua na cabeça, couraça de penas, lanterna no peito, quatro asas, pés de ave e duas lâminas em forma de raio. Tem 27
+completa. Desenho original: guerreiro de couraça de lâminas, elmo com chifres em forma de raio, máscara cerrada, juba de energia, uma figura acesa no vão do
+peito, quatro asas, duas espadas e escudo com o raio do jogo. Tem 27
 studs e se move por poses (`VigiaAlado.Poses`): nasce, corta, crava as duas lâminas e se desfaz em penas. O golpe passou de 1 acerto de 15 para 2 de 8, com
 preparação de 0,9 s (era 0,43) e recarga de 11 s (era 10). Nos gráficos baixos, ou sem a malha, aparece o guardião de ossos.
 

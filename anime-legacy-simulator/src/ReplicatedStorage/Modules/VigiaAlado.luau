@@ -1,6 +1,6 @@
 --!strict
 -- VigiaAlado (ModuleScript) — ReplicatedStorage > Modules > VigiaAlado
--- Vigia da Tempestade: o guardião do Sasuke de armadura completa, com quatro asas e duas lâminas em forma de raio (malhas de
+-- Vigia da Tempestade: o guardião do Sasuke de armadura completa, com quatro asas, duas espadas e escudo (malhas de
 -- tools/fauna/vigia.py). Sobe do chão atrás do dono, abre as asas, corta com uma lâmina, crava as duas e se desfaz em penas.
 -- Sem as malhas, ou nos gráficos baixos, quem aparece é o guardião de ossos (GuardiaoOsso). Só desenho, só no CLIENTE.
 
