@@ -21,16 +21,17 @@ export type Pieces = { [string]: Piece }
 
 -- imagem de superfície por cima da pintura: qual desenho e quanto do bicho (nas medidas da malha) cada repetição cobre. "" = as outras peças
 type Skin = { look: SkinTexture.Look, tile: number, up: boolean?, front: number?, top: number? } -- up: os fios correm de cima para baixo (pernas)
--- front e top: dali para a frente (Z menor) ou para cima (Y maior), em medidas da peça, a pele é lisa. No Pelo, o que é cinza (garra, beiço) também
+-- front e top: dali para a frente (Z menor) ou para cima (Y maior), em medidas da peça, a pele é lisa. No Pelo e na Pele, o que é claro e cinza (garra) também
 local ALL = 1e4
 local PELO: Skin = { look = "Pelo", tile = 6, up = true } -- nas patas o pelo desce
+local PELE: Skin = { look = "Pele", tile = 6 }
 local SKINS: { [string]: { [string]: Skin } } = {
 	Vigia = {
 		Cabeca = { look = "Couro", tile = 0.9 }, Cabelo = { look = "Cabelo", tile = 0.8 }, AsaAlta = { look = "Couro", tile = 1.7 }, Ombro = { look = "Couro", tile = 1 },
 		Mao = { look = "Couro", tile = 0.8 }, Garra = { look = "Couro", tile = 1 }, Cabo = { look = "Aco", tile = 1 }, [""] = { look = "Pano", tile = 0.9 },
 	},
-	Raposa = { [""] = { look = "Pelo", tile = 6 }, Head = { look = "Pelo", tile = 5.4, front = -1.5, top = 2.2 }, Jaw = { look = "Pelo", tile = 5.4, front = ALL }, FrontU = PELO, FrontD = PELO, FrontP = { look = "Pelo", tile = 6, front = ALL },
-		BackU = PELO, BackD = PELO, BackP = { look = "Pelo", tile = 6, front = ALL } },
+	Raposa = { [""] = { look = "Pelo", tile = 6 }, Head = PELE, Jaw = PELE, FrontU = PELO, FrontD = PELO, FrontP = PELE,
+		BackU = PELO, BackD = PELO, BackP = PELE },
 }
 local NEON: { [string]: boolean } = { Glow = true, Raio = true, Nucleo = true } -- olhos acesos e lâminas de energia: brilham sozinhos
 function SeaMesh.skinOf(species: string, piece: string): Skin?
@@ -48,11 +49,11 @@ end
 
 -- a pele deste triângulo é lisa?
 local function plain(skin: Skin, center: Vector3, color: Color3): boolean
-	if skin.look ~= "Pelo" then
+	if skin.look ~= "Pelo" and skin.look ~= "Pele" then
 		return false
 	end
 	local grey = math.max(color.R, color.G, color.B) - math.min(color.R, color.G, color.B) < 0.15
-	return grey or center.Z < (skin.front or -ALL) or center.Y > (skin.top or ALL)
+	return (grey and color.R > 0.4) or center.Z < (skin.front or -ALL) or center.Y > (skin.top or ALL)
 end
 
 local function build(entry: any, skin: Skin?): BasePart

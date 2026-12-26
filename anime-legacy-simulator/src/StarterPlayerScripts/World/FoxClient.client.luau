@@ -16,6 +16,7 @@ local GroundWarn = require(Modules:WaitForChild("GroundWarn"))
 local Graphics = require(Modules:WaitForChild("Graphics"))
 local Vfx = require(Modules:WaitForChild("Vfx"))
 local Formas = require(Modules:WaitForChild("VfxFormas"))
+local CameraCine = require(Modules:WaitForChild("CameraCine"))
 local OrbeRachada = require(Modules:WaitForChild("OrbeRachada"))
 local PowerEffect = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("PowerEffect") :: RemoteEvent
 local kit = Vfx.kit
@@ -68,7 +69,7 @@ end
 --------------------------------------------------------------------------------
 type View = {
 	model: Model, rig: FoxPose.Rig, state: FoxPose.State, goal: FoxPose.State, foot: CFrame, aura: { ParticleEmitter }, rates: { number }, light: PointLight, shadow: Part,
-	jump: { from: Vector3, to: Vector3, start: number, crouch: number, time: number }?, rush: { from: Vector3, to: Vector3, start: number }?, claw: number, roar: number, charge: number, died: number,
+	jump: { from: Vector3, to: Vector3, start: number, crouch: number, time: number }?, rush: { from: Vector3, to: Vector3, start: number }?, claw: number, pound: number, roar: number, charge: number, died: number, howled: number,
 }
 local view: View? = nil
 local building = false
@@ -114,10 +115,38 @@ local function open(model: Model, root: BasePart): View
 	shadow.Color, shadow.Material, shadow.Transparency = rgb(14, 10, 18), Enum.Material.SmoothPlastic, 0.6
 	shadow.Anchored, shadow.CanCollide, shadow.CanTouch, shadow.CanQuery, shadow.CastShadow = true, false, false, false, false
 	shadow.Parent = rig.Folder -- some junto com ela
-	return { shadow = shadow, model = model, rig = rig, state = FoxPose.blank(), goal = FoxPose.blank(), foot = root.CFrame * CF(0, -FoxConfig.BodyHeight, 0), aura = aura, rates = rates, light = light, jump = nil, rush = nil, claw = -9, roar = -9, charge = -9, died = 0 }
+	return { shadow = shadow, model = model, rig = rig, state = FoxPose.blank(), goal = FoxPose.blank(), foot = root.CFrame * CF(0, -FoxConfig.BodyHeight, 0), aura = aura, rates = rates, light = light, jump = nil, rush = nil, claw = -9, pound = 1, roar = -9, charge = -9, died = 0, howled = -9 }
 end
 
-local EASE: { [string]: number } = { walk = 6, jaw = 14, crouch = 9, air = 12, claw = 40, roar = 10, charge = 6, dash = 14, rage = 1.5, sleep = 2.5, fall = 3, look = 6, nod = 6 }
+-- O RUGIDO saindo da boca: anéis de som que abrem para a frente, saliva, brasas e a câmera tremendo para quem está perto
+local function bellow(seconds: number)
+	local start, n = os.clock(), 0
+	while os.clock() - start < seconds do
+		local v = view
+		local head = v and v.rig.Frames.Head
+		if not head then
+			return
+		end
+		n += 1
+		local size = FoxConfig.Size
+		local gape = head * CF(0, -3 * size, -12 * size) * CFrame.Angles(math.rad(-10), 0, 0)
+		local way = gape.LookVector
+		local ring = kit.anchor(gape * CFrame.Angles(math.rad(90), 0, 0), 0.5)
+		Formas.arc(ring, CFrame.identity, 9 * size, 0, math.pi * 1.96, 2.6, if n % 2 == 0 then rgb(255, 226, 190) else rgb(255, 160, 90), 0.35, 0.45)
+		tween(ring, 0.45, { CFrame = ring.CFrame + way * 62 }, Enum.EasingStyle.Quad)
+		if n % 2 == 1 then
+			Formas.windDome(gape.Position + way * 14, 16 * size, 5, 1.1, rgb(255, 224, 196), 0.4)
+			kit.embers(gape.Position, FIRE, 8, 46, -6)
+		end
+		local camera = workspace.CurrentCamera
+		local far = camera and (camera.CFrame.Position - gape.Position).Magnitude or 999
+		if far < 260 then
+			CameraCine.shake(1.5 * (1 - far / 260), 0.3)
+		end
+		task.wait(0.13)
+	end
+end
+local EASE: { [string]: number } = { walk = 6, jaw = 14, crouch = 9, air = 12, rear = 60, slam = 60, gulp = 7, roar = 16, charge = 3.4, spit = 15, dash = 14, rage = 1.5, sleep = 2.5, fall = 3, look = 6, nod = 6 }
 local function draw(v: View, root: BasePart, eye: Vector3, dt: number, now: number)
 	local mode = v.model:GetAttribute("Fox")
 	local alive = v.model:GetAttribute("Alive") ~= false
@@ -164,21 +193,34 @@ local function draw(v: View, root: BasePart, eye: Vector3, dt: number, now: numb
 		end
 	end
 	local since = now - v.claw
-	if since < 0.8 then -- ergue devagar (tempo negativo = antes do golpe) e desce de uma vez
-		g.claw = if since < -0.14 then 0.5 else 1
-		g.jaw = 0.6
+	if since < 0.95 then -- ergue as duas patas (tempo negativo = antes do golpe), segura um instante no alto e desce de uma vez
+		local rise = math.clamp((since + v.pound) / math.max(0.1, v.pound - 0.32), 0, 1)
+		local fall = math.clamp((since + 0.15) / 0.15, 0, 1)
+		g.rear = rise * rise * (3 - 2 * rise) * (1 - fall * fall)
+		local back = math.clamp((since - 0.4) / 0.55, 0, 1)
+		g.slam = fall * fall * (1 - back * back * (3 - 2 * back))
+		g.jaw = if since < -0.15 then 0.35 else 1
 	end
 	local howl = now - v.roar
-	if howl > -0.9 and howl < 1.1 then
-		g.roar = if howl < 0 then 0.25 else 1
-		g.jaw = if howl < 0 then 0.3 else 1
+	if howl > -1.1 and howl < 1.45 then -- encolhe puxando o ar e solta tudo com a cabeça para a frente
+		if howl < -0.1 then
+			g.gulp, g.jaw = 1, 0
+		else
+			g.roar, g.jaw = 1, 1
+		end
 	end
 	if mode == "Furia" then
+		if now - v.howled > 4 then
+			v.howled = now
+			task.spawn(bellow, FoxConfig.RageTime - 0.3)
+		end
 		g.roar, g.jaw = 1, 1
 	end
 	local load = now - v.charge
-	if load < FoxConfig.Sphere.Charge + 0.5 then
+	if load < FoxConfig.Sphere.Charge - 0.3 then -- boca para o céu, as nove caudas alimentando a esfera
 		g.charge, g.jaw = 1, 1
+	elseif load < FoxConfig.Sphere.Charge + 0.55 then -- desce a cabeça e cospe
+		g.spit, g.jaw = 1, 1
 	end
 	if not alive then
 		v.died += dt
@@ -190,7 +232,8 @@ local function draw(v: View, root: BasePart, eye: Vector3, dt: number, now: numb
 		g.look = math.clamp(math.atan2(-at.X, -at.Z), -0.6, 0.6) * (1 - g.roar)
 	end
 	for key, speed in pairs(EASE) do
-		(s :: any)[key] += ((g :: any)[key] - (s :: any)[key]) * math.min(1, dt * speed)
+		local pace = if key == "charge" and g.spit > 0 then 13 else speed -- a cabeça desce muito mais rápido do que subiu
+		;(s :: any)[key] += ((g :: any)[key] - (s :: any)[key]) * math.min(1, dt * pace)
 	end
 	v.foot = v.foot:Lerp(target, math.min(1, dt * 9))
 	s.phase += dt * (if rage then FoxConfig.Run else FoxConfig.Walk) * math.pi / (2 * FoxPose.Stride * FoxConfig.Size) * s.walk -- a mão no chão anda para trás na velocidade do corpo: não escorrega
@@ -264,11 +307,20 @@ local EFFECT: { [string]: (Vector3, Vector3) -> () } = {}
 function EFFECT.FoxClaw(spot, extra)
 	local yaw, radius, time = extra.X, extra.Y, extra.Z
 	if view then
-		view.claw = os.clock() + time
+		view.claw, view.pound = os.clock() + time, time
 	end
 	warnCircle(spot, radius, time)
 	task.wait(time)
 	local facing = CF(spot) * CFrame.Angles(0, yaw, 0)
+	Formas.starburst(spot + V(0, 3, 0), 7, FIRE, 0.22) -- as duas patas cravam: o chão racha e a onda corre
+	kit.groundRing(spot + V(0, 0.5, 0), rgb(255, 230, 190), radius * 1.25, 0.5, 1.8)
+	kit.cracks(spot, radius * 0.95, FIRE, 9, 1.8)
+	for side = -1, 1, 2 do
+		Formas.crater((facing * CF(side * 9, 0, 0)).Position, 8, FIRE, 2.4)
+	end
+	if (workspace.CurrentCamera.CFrame.Position - spot).Magnitude < 220 then
+		CameraCine.shake(1.4, 0.4)
+	end
 	for i = -1, 1 do -- três rasgos de fogo no ar e no chão
 		local cut = facing * CF(i * 7, 7 - math.abs(i) * 1.5, 0) * CFrame.Angles(math.rad(62), 0, math.rad(-22))
 		Formas.arc(kit.anchor(cut, 0.6), CFrame.Angles(0, 0, math.rad(90)), radius * 0.8, 0.3, 2.3, 3.4, FIRE, 0.05, 0.4)
@@ -279,7 +331,7 @@ function EFFECT.FoxClaw(spot, extra)
 	kit.embers(spot + V(0, 2, 0), FIRE, 34, 30, -8)
 	dustCloud(spot, 12, 14)
 	push(spot, radius, FoxConfig.Claw.Push, FoxConfig.Claw.Lift)
-	Audio.play("Slam", 0.7, 1.15, spot)
+	Audio.play("Slam", 1, 0.75, spot)
 end
 
 function EFFECT.FoxRoar(spot, extra)
@@ -290,6 +342,7 @@ function EFFECT.FoxRoar(spot, extra)
 	warnCircle(spot, radius, time)
 	task.wait(time)
 	local up = spot + V(0, 20, 0)
+	task.spawn(bellow, 1.2)
 	for i = 0, 2 do -- ondas de choque, uma atrás da outra
 		task.delay(i * 0.14, function()
 			kit.groundRing(spot + V(0, 0.5, 0), if i == 1 then RED else rgb(255, 220, 170), radius, 0.6, 1.4)
@@ -350,8 +403,8 @@ function EFFECT.FoxCharge(foot, extra)
 	local yaw = extra.X
 	local function mouth(): Vector3
 		local v = view
-		local head = if v then v.rig.Frames.Head else nil
-		return if head then (head * (V(0, -7.6, -19) * FoxConfig.Size)) :: Vector3 else (CF(foot) * CFrame.Angles(0, yaw, 0) * FoxConfig.Mouth) :: Vector3
+		local at = if v then FoxPose.mouth(v.rig) else nil
+		return if at then at else (CF(foot) * CFrame.Angles(0, yaw, 0) * FoxConfig.Mouth) :: Vector3
 	end
 	if held then
 		held.destroy()
@@ -362,6 +415,38 @@ function EFFECT.FoxCharge(foot, extra)
 	a.Parent = orb.Core
 	-- a energia é puxada para dentro: fagulhas e fiapos de fogo roxo
 	kit.emitter(a, TEX.glow, VIOLET, { Rate = 60, Lifetime = NumberRange.new(0.45, 0.7), Speed = NumberRange.new(-40, -26), SpreadAngle = Vector2.new(180, 180), Size = kit.seq(0, 0, 0.3, 1.5, 1, 0.2), Transparency = kit.seq(0, 1, 0.3, 0.1, 1, 0), LightEmission = 1 })
+	-- cada cauda manda energia pela ponta: um fio de luz e uma bolinha escura que corre até a esfera
+	local threads: { { from: Attachment, bead: Part, seed: number } } = {}
+	local rig = if view then view.rig else nil
+	if rig then
+		for i = 1, FoxConfig.Tails do
+			local from = Instance.new("Attachment")
+			from.Parent = orb.Core
+			local beam = kit.beam(orb.Core, from, a, ColorSequence.new(if i % 2 == 0 then rgb(255, 70, 60) else VIOLET, PALE), 1.1, 0.3, NumberSequence.new(1))
+			beam.LightEmission = 0.9
+			kit.tween(beam, 0.1, { Width0 = 1.6 })
+			table.insert(threads, { from = from, bead = shape("SphereBead", Enum.PartType.Ball, if i % 2 == 0 then rgb(190, 24, 40) else rgb(40, 10, 70), Enum.Material.Neon, 1, Vector3.one * 2, CF(foot), time + 0.7), seed = i * 0.37 })
+			task.delay(0.9 + i * 0.05, function()
+				if beam.Parent then
+					beam.Transparency = NumberSequence.new(0.35)
+				end
+			end)
+		end
+	end
+	local function feed(k: number, center: Vector3)
+		if not rig or not rig.Folder.Parent then
+			return
+		end
+		local on = k > 0.28 and k < 0.9
+		for i, one in ipairs(threads) do
+			local tip = FoxPose.tip(rig, i)
+			one.from.WorldPosition = if on then tip else center
+			local u = (os.clock() * 1.7 + one.seed) % 1
+			one.bead.Transparency = if on then 0.05 else 1
+			one.bead.Size = Vector3.one * (3 - 2 * u)
+			one.bead.CFrame = CF(tip:Lerp(center, u * u))
+		end
+	end
 	local flat = math.floor(time / 0.5)
 	for i = 1, flat do -- a cada meio segundo o chão embaixo sente
 		task.delay(i * 0.5, function()
@@ -372,8 +457,13 @@ function EFFECT.FoxCharge(foot, extra)
 	end
 	while held == orb and os.clock() - start < time + 0.5 do -- cresce aos poucos e treme cada vez mais
 		local k = math.clamp((os.clock() - start) / time, 0, 1)
-		orb.set(mouth(), size * (0.06 + 0.94 * k * k) * (1 + math.sin(os.clock() * 40) * 0.035 * k), Vector3.zero)
+		local center = mouth()
+		feed(k, center)
+		orb.set(center, size * (0.06 + 0.94 * k * k) * (1 + math.sin(os.clock() * 40) * 0.035 * k), Vector3.zero)
 		task.wait()
+	end
+	for _, one in ipairs(threads) do
+		one.bead:Destroy()
 	end
 	if held == orb then -- o tiro não veio (ela caiu ou ficou presa): a esfera se apaga
 		held = nil

@@ -173,7 +173,7 @@ const skinMap = {}; for (const [name, h] of Object.entries(data.skins || {})) { 
 for (const [key, [, tile, ...z]] of Object.entries(data.tiles || {})) { if (!GEO[key]) continue; const g = GEO[key].toNonIndexed(), P = g.attributes.position, N = g.attributes.normal, H = g.attributes.color, uv = new Float32Array(P.count * 2); g.painted = true;
   for (let i = 0; i < P.count; i += 3) { const w = [0, 1, 2].map(k => Math.abs(N.getComponent(i, k) + N.getComponent(i + 1, k) + N.getComponent(i + 2, k))), ax = w[0] > w[1] && w[0] > w[2] ? 0 : w[1] > w[2] ? 1 : 2;
     if (z[6]) { const m = [0, 1, 2].map(k => (P.getComponent(i, k) + P.getComponent(i + 1, k) + P.getComponent(i + 2, k)) / 3 * z[k]), c = H ? [0, 1, 2].map(k => H.getComponent(i, k) ** (1 / 2.2)) : [1, 0, 0]; // partes lisas, igual ao SeaMesh
-      if (Math.max(...c) - Math.min(...c) < .15 || m[2] < z[4] || m[1] > z[5]) { uv.fill(.004, i * 2, i * 2 + 6); continue; } }
+      if ((c[0] > .4 && Math.max(...c) - Math.min(...c) < .15) || m[2] < z[4] || m[1] > z[5]) { uv.fill(.004, i * 2, i * 2 + 6); continue; } }
     for (let j = i; j < i + 3; j++) { const p = [0, 1, 2].map(k => P.getComponent(j, k) * z[k] / tile), up = z[3] && !ax; uv[j * 2] = ax ? p[0] : up ? p[2] : p[1]; uv[j * 2 + 1] = ax === 2 || up ? p[1] : p[2]; } }
   g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); GEO[key] = g; }
 const groups = new Map(), boatGroup = new THREE.Group(); sc.add(boatGroup); // peças com b=1 seguem o barco (vídeo das ondas)

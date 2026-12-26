@@ -13,7 +13,7 @@ function skinMaps(species, wanted)
 	for name, piece in pairs(Sea.pieces(species)) do
 		local skin = Sea.skinOf(species, name)
 		if skin then
-			table.insert(tiles, string.format('"Sea:%s/%s":["%s",%.3f,%.4f,%.4f,%.4f,%d,%.3f,%.3f,%d]', species, name, skin.look, skin.tile, piece.size.X, piece.size.Y, piece.size.Z, if skin.up then 1 else 0, skin.front or -1e4, skin.top or 1e4, if skin.look == "Pelo" then 1 else 0))
+			table.insert(tiles, string.format('"Sea:%s/%s":["%s",%.3f,%.4f,%.4f,%.4f,%d,%.3f,%.3f,%d]', species, name, skin.look, skin.tile, piece.size.X, piece.size.Y, piece.size.Z, if skin.up then 1 else 0, skin.front or -1e4, skin.top or 1e4, if skin.look == "Pelo" or skin.look == "Pele" then 1 else 0))
 		end
 	end
 	SKIN_MAPS = string.format('"skins":{%s},"tiles":{%s},', table.concat(looks, ","), table.concat(tiles, ","))

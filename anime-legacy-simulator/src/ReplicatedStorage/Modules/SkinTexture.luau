@@ -10,9 +10,9 @@ local FoamTexture = require(script.Parent:WaitForChild("FoamTexture"))
 local SkinTexture = {}
 SkinTexture.Calm = Vector2.new(0.004, 0.004) -- cantinho liso da imagem Pelo: as partes sem pelo usam só ele
 local PIXELS = 256
-local FINE: { [string]: number } = { Pelo = 512 } -- pontos por lado das que precisam de traço fino
-local WARM: { [string]: boolean } = { Pelo = true } -- a sombra dos traços puxa para o marrom, em vez do cinza
-export type Look = "Couro" | "Pano" | "Cabelo" | "Aco" | "Pelo"
+local FINE: { [string]: number } = { Pelo = 512, Pele = 512 } -- pontos por lado das que precisam de traço fino
+local WARM: { [string]: boolean } = { Pelo = true, Pele = true } -- a sombra dos traços puxa para o marrom, em vez do cinza
+export type Look = "Couro" | "Pano" | "Cabelo" | "Aco" | "Pelo" | "Pele"
 type Field = (number, number) -> number
 
 local made: { [string]: Content } = {}
@@ -115,6 +115,21 @@ local FIELD: { [string]: () -> (Field, number, number) } = {
 			local cut = buffer.readf32(carved, (v * size // 1 % size * size + u * size // 1 % size) * 4)
 			return 0.6 + cut * 0.85 + (tone(u, v) - 0.5) * 0.2 + (wide(u, v) - 0.5) * 0.16
 		end, 0.9, 0.56
+	end,
+	Pele = function() -- rosto e mãos: poros, manchas suaves e uns poucos riscos de pelo
+		local size = FINE.Pele
+		local carved = buffer.create(size * size * 4)
+		strokes(49, 0.07, 0.004, 51, carved, size)
+		strokes(25, 0.12, 0.006, 52, carved, size)
+		task.wait()
+		local pore, wrinkle, tone, wide = FoamTexture.bubbles(34, 53), FoamTexture.bubbles(11, 54), FoamTexture.blotches(9, 55), FoamTexture.blotches(3, 56)
+		return function(u, v)
+			if u < 0.02 and v < 0.02 then
+				return 0.62
+			end
+			local cut = buffer.readf32(carved, (v * size // 1 % size * size + u * size // 1 % size) * 4)
+			return 0.6 + cut * 0.34 + (math.clamp(pore(u, v) / 0.3, 0, 1) - 0.8) * 0.12 + (math.clamp(wrinkle(u, v) / 0.12, 0, 1) - 0.9) * 0.14 + (tone(u, v) - 0.5) * 0.22 + (wide(u, v) - 0.5) * 0.2
+		end, 1.1, 0.56
 	end,
 	Aco = function()
 		local line, fine, stain, chip = strands(60, 31), strands(120, 32), FoamTexture.blotches(6, 33), FoamTexture.blotches(26, 34)
