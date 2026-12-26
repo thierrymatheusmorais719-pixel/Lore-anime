@@ -67,9 +67,9 @@ do
 	Guard.show(function() return place end, 1.35, 0.9, 3, function() blew += 1 end)
 	SIM.frames(75)
 	local m = find()
-	check(m and #m:GetChildren() == 8, "aparece com oito peças", m and #m:GetChildren())
+	check(m and #m:GetChildren() == 14, "aparece com as catorze peças (corpo, arco, flecha e espada)", m and #m:GetChildren())
 	local trunk, head, right, left = m.Tronco, m.Cabeca, m.AnteD, m.AnteE
-	check(trunk.Position.Z > 1, "as costelas ficam atrás de quem chama", trunk.Position.Z)
+	check(math.abs(trunk.Position.Z) < 3, "as costelas ficam em volta de quem chama", trunk.Position.Z)
 	check(right.Position.Z < -0.5 and left.Position.Z < 0, "os dois antebraços vêm para a frente", string.format("%.1f %.1f", right.Position.Z, left.Position.Z))
 	check(head.Position.Y > trunk.Position.Y + 5 and head.Position.Y < 24, "crânio acima do tronco", head.Position.Y)
 	check(trunk.Transparency < 0.01 and not trunk.CanCollide and not trunk.CanQuery, "visível e sem atrapalhar golpes")
@@ -117,7 +117,7 @@ do
 		end
 	end
 	check(giant ~= nil and #list == 2 and list[1][1] == 1 and list[2][1] == 2, "dois golpes, um por acerto do servidor", #list)
-	check(below > -0.6 * Vigia.Scale and tall * 0.28 > 80, "os pés não afundam e ele tem perto de 90 metros", below .. " / " .. tall * 0.28)
+	check(below > -0.6 * Vigia.Scale and math.abs(tall * 0.28 - 45) < 5, "os pés não afundam e ele tem perto de 45 metros", below .. " / " .. tall * 0.28)
 	check(list[2] ~= nil and list[2][2].Z < 500 and math.abs(list[2][2].Y) < 0.9 * Vigia.Scale and math.abs(500 - Vigia.Reach * Vigia.Scale - list[2][2].Z) < 1.2 * Vigia.Scale, "a segunda pancada crava a lâmina no chão, no lugar do alvo", list[2] and tostring(list[2][2]))
 	SIM.frames(240)
 	body:Destroy()

@@ -1296,7 +1296,7 @@ fim, o Traje volta. Sem malha editável, veste uma versão simples de peças.
 esculpido pela folha de referência do dono do jogo: dois braços, rosto de nariz comprido com a boca fechada, três buracos ovais de fundo preto de cada lado da boca, sem dentes,
 e olhos pretos bravos, cabelo em labaredas, quimono com faixa e saia de pregas, ombreiras, duas asas de demônio, duas katanas de energia com guarda em estrela e botas de ponta virada. O corpo
 inteiro é energia acesa (material Neon, os olhos são pretos com um ponto vermelho aceso no meio): roxo claro, dobras escuras e quinas claras e nuvens roxas pintadas na malha
-(`acesa` em `vigia.py`), pele lisa de energia, asas quase brancas com escamas de beira roxa (imagem `Escama` do `SkinTexture`) e um halo de luz em volta das asas e do corpo. Tem **90 metros**.
+(`acesa` em `vigia.py`), pele lisa de energia, asas quase brancas com escamas de beira roxa (imagem `Escama` do `SkinTexture`) e um halo de luz em volta das asas e do corpo. Tem **45 metros** e a cabeça em 86% da escultura (`HEAD` em `VigiaAlado`).
 
 - **Tempo**: fica em campo 2 min 30 (`GameConfig.Vigia.Time`). O Despertar deste poder também dura 2 min 30 (`Awakening.Long`). O primeiro C de cada Despertar chama o
   gigante e acerta o relógio do Despertar para os dois acabarem juntos. Quem cai e chama de novo fica só com o tempo que restava.
@@ -1338,7 +1338,7 @@ inteiro é energia acesa (material Neon, os olhos são pretos com um ponto verme
   pétalas de energia, tinta azul-escura e um núcleo escuro; no Juízo dois feixes descem cruzados do céu. Dano, área e recarga são conferidos no servidor; só um teto protege.
 - **Em campo**: ele segue o jogador, pisa no chão e vira junto. O avatar flutua diante do peito (só o desenho; no servidor o corpo continua no chão). Clique = corte de
   espada (três cortes em sequência, a cada 1,25 s); C de novo = golpe duplo; os outros golpes continuam. A roda do mouse aproxima e afasta a câmera.
-- **Área**: do corpo até a ponta das espadas, 213 studs à frente e 28 para cada lado, também contra jogadores (`Reach`, `Half`, `Damage` em `GameConfig.Vigia`). Não dá
+- **Área**: do corpo até a ponta das espadas, 110 studs à frente e 16 para cada lado, também contra jogadores (`Reach`, `Half`, `Damage` em `GameConfig.Vigia`). Não dá
   proteção extra contra dano.
 - **Servidor** (`Combat/VigiaCampo`): decide quando entra, quando sai (tempo, queda, fim do Despertar, troca de poder) e confere cada corte. O cliente (`VigiaCliente`)
   só desenha. Sem as malhas, o guardião de ossos aparece no lugar e também acompanha o jogador.

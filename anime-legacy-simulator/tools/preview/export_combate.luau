@@ -923,7 +923,7 @@ if REAL then -- expansão de domínio com o ClientController real: sinal de mão
 		p:SetAttribute("VigiaUntil", workspace:GetServerTimeNow() + 150)
 		RS.Remotes.PowerEffect:FireClient(p, p, "ArcoVoltaico", a.Id, ORIGIN + AHEAD * a.Range, AHEAD, a.Size, cast)
 		local gone = 0
-		local k = Vigia.Scale -- o gigante tem 90 metros: as fotos usam as medidas dele
+		local k = Vigia.Scale -- o gigante tem 45 metros: as fotos usam as medidas dele
 		local function at(x, y, z) return V(x * k, y * k, z * k) end
 		for i, t in ipairs({ 0.45, 1.1, 1.7, 2.3, 3.35, 3.85, 4.35, 4.95, 5.64, 6.24, 9 }) do -- 1 a 10: a chegada vista pela câmera do jogo
 			SIM.frames(math.round(t * 60) - gone)

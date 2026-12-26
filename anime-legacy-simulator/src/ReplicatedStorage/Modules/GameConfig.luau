@@ -1088,9 +1088,9 @@ end
 --------------------------------------------------------------------------------
 GameConfig.Vigia = {
 	Time = 150, -- segundos em campo: 2 minutos e meio, o mesmo tempo do Despertar
-	Fist = { Reach = 174, Half = 34, Damage = 3, Push = 18 }, -- sem as espadas o clique é soco: alcança menos, bate um pouco mais fraco e empurra mais
-	Reach = 213, -- studs dos pés até onde as lâminas batem (VigiaAlado.Reach x Scale)
-	Half = 28, -- studs para cada lado da linha das lâminas
+	Fist = { Reach = 90, Half = 20, Damage = 3, Push = 18 }, -- sem as espadas o clique é soco: alcança menos, bate um pouco mais fraco e empurra mais
+	Reach = 110, -- studs dos pés até onde as lâminas batem (VigiaAlado.Reach x Scale)
+	Half = 16, -- studs para cada lado da linha das lâminas
 	Damage = 4, -- cada corte = 4 socos
 	Push = 9,
 	Every = 1.25, -- segundos entre um corte e outro
@@ -1099,15 +1099,15 @@ GameConfig.Vigia = {
 	Arrive = 5.6, -- primeira vez em campo: segundos da chegada inteira (as costelas, ele crescendo, as asas) até a primeira batida
 	Birth = 1.4, -- e em que segundo dela o gigante nasce
 }
--- Golpes próprios dele, só com ele em campo (teclas 1 a 6). Mesmos campos do Arsenal, na medida de quem tem 90 metros:
+-- Golpes próprios dele, só com ele em campo (teclas 1 a 6). Mesmos campos do Arsenal, na medida de quem tem 45 metros:
 -- Arc = leque a partir dos pés · Round e Supreme = círculo de raio Width, Range studs à frente · Lane = reta que corre a Speed
 GameConfig.VigiaArsenal = {
-	{ Id = "CruzTormenta", Name = "Cruz da Tormenta", Label = "Cruz", Key = Enum.KeyCode.One, Shape = "Arc", Color = Color3.fromRGB(178, 128, 255), Cooldown = 9, DamageMultiplier = 14, Range = 218, Width = 110, Speed = 0, Charge = 1.35, Push = 16 },
-	{ Id = "PisadaTrovao", Name = "Pisada do Trovão", Label = "Pisada", Key = Enum.KeyCode.Two, Shape = "Round", Color = Color3.fromRGB(228, 206, 255), Cooldown = 12, DamageMultiplier = 14, Range = 15, Width = 98, Speed = 0, Charge = 1.05, Push = 26 },
-	{ Id = "VendavalAsas", Name = "Vendaval das Asas", Label = "Asas", Key = Enum.KeyCode.Three, Shape = "Arc", Color = Color3.fromRGB(196, 186, 255), Cooldown = 14, DamageMultiplier = 8, Range = 255, Width = 90, Speed = 0, Charge = 0.9, Push = 60 },
-	{ Id = "LancaRelampago", Name = "Lança Relâmpago", Label = "Lança", Key = Enum.KeyCode.Four, Shape = "Lane", Color = Color3.fromRGB(150, 110, 255), Cooldown = 13, DamageMultiplier = 20, Range = 450, Width = 18, Speed = 525, Charge = 1.5, Push = 14 },
-	{ Id = "MergulhoAlado", Name = "Mergulho Alado", Label = "Mergulho", Key = Enum.KeyCode.Five, Shape = "Round", Color = Color3.fromRGB(206, 120, 255), Cooldown = 18, DamageMultiplier = 22, Range = 281, Width = 72, Speed = 0, Charge = 2.2, Push = 28 },
-	{ Id = "JuizoTempestade", Name = "Juízo da Tempestade", Label = "Juízo", Key = Enum.KeyCode.Six, Shape = "Supreme", Color = Color3.fromRGB(240, 226, 255), Cooldown = 60, DamageMultiplier = 45, Range = 213, Width = 105, Speed = 0, Charge = 4, Push = 34 },
+	{ Id = "CruzTormenta", Name = "Cruz da Tormenta", Label = "Cruz", Key = Enum.KeyCode.One, Shape = "Arc", Color = Color3.fromRGB(178, 128, 255), Cooldown = 9, DamageMultiplier = 14, Range = 112, Width = 110, Speed = 0, Charge = 1.35, Push = 16 },
+	{ Id = "PisadaTrovao", Name = "Pisada do Trovão", Label = "Pisada", Key = Enum.KeyCode.Two, Shape = "Round", Color = Color3.fromRGB(228, 206, 255), Cooldown = 12, DamageMultiplier = 14, Range = 8, Width = 50, Speed = 0, Charge = 1.05, Push = 26 },
+	{ Id = "VendavalAsas", Name = "Vendaval das Asas", Label = "Asas", Key = Enum.KeyCode.Three, Shape = "Arc", Color = Color3.fromRGB(196, 186, 255), Cooldown = 14, DamageMultiplier = 8, Range = 132, Width = 90, Speed = 0, Charge = 0.9, Push = 60 },
+	{ Id = "LancaRelampago", Name = "Lança Relâmpago", Label = "Lança", Key = Enum.KeyCode.Four, Shape = "Lane", Color = Color3.fromRGB(150, 110, 255), Cooldown = 13, DamageMultiplier = 20, Range = 232, Width = 10, Speed = 271, Charge = 1.5, Push = 14 },
+	{ Id = "MergulhoAlado", Name = "Mergulho Alado", Label = "Mergulho", Key = Enum.KeyCode.Five, Shape = "Round", Color = Color3.fromRGB(206, 120, 255), Cooldown = 18, DamageMultiplier = 22, Range = 145, Width = 38, Speed = 0, Charge = 2.2, Push = 28 },
+	{ Id = "JuizoTempestade", Name = "Juízo da Tempestade", Label = "Juízo", Key = Enum.KeyCode.Six, Shape = "Supreme", Color = Color3.fromRGB(240, 226, 255), Cooldown = 60, DamageMultiplier = 45, Range = 110, Width = 55, Speed = 0, Charge = 4, Push = 34 },
 } :: { TitanArt }
 -- Tecla 7: pega e guarda as espadas. Não é golpe: não dá dano. Ele chega de mãos vazias
 GameConfig.VigiaLaminas = { Id = "LaminasTormenta", Name = "Espadas da Tormenta", Label = "Espadas", Key = Enum.KeyCode.Seven, Color = Color3.fromRGB(196, 140, 255), Cooldown = 1.2 }

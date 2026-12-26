@@ -39,7 +39,7 @@ export type Tools = {
 }
 local tools: Tools?
 local player = Players.LocalPlayer
-VigiaCliente.Zoom = { Near = 32, Start = 325, Far = 560 } -- a roda do mouse vai de perto do peito até o gigante inteiro
+VigiaCliente.Zoom = { Near = 20, Start = 168, Far = 400 } -- a roda do mouse vai de perto do peito até o gigante inteiro
 
 local bones: { [Model]: boolean } = {} -- quem está com o guardião de ossos (aparelho que não monta as malhas)
 
@@ -126,7 +126,7 @@ function VigiaCliente.slash(who: Player, pos: Vector3, dir: Vector3, step: numbe
 		if bare then
 			VigiaArtes.punch(tip, pos + kit.GROUND, dir, step, VigiaCliente.crash)
 		else
-			VigiaCliente.crash(tip, pos + kit.GROUND, 26, step == 3)
+			VigiaCliente.crash(tip, pos + kit.GROUND, 14, step == 3)
 			VigiaArtes.petals(tip, dir)
 		end
 		if mine and tools then

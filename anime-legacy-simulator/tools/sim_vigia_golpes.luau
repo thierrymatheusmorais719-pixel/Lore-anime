@@ -71,7 +71,7 @@ while (p:GetAttribute("Energy") or 0) < GameConfig.Awakening.MaxEnergy and f < 4
 end
 fire("AwakenRequest")
 SIM.frames(140)
-stand(200)
+stand(100)
 
 if not p.Character:FindFirstChild("Head") then
 	local head = Instance.new("Part")
@@ -201,7 +201,7 @@ do
 	table.clear(SIM.groundPlanes)
 end
 print("CHEGADA")
-stand(200)
+stand(100)
 local pieces0 = #workspace:GetDescendants()
 fire("TechniqueRequest", C, EAST)
 SIM.frames(2)
@@ -255,7 +255,7 @@ check(ghost and ghost >= rule.Birth - 0.05 and ghostGone and redAt and ghostGone
 check(dusk and duskGone and duskGone < rule.Arrive, "o mundo escurece em violeta e volta ao normal antes do golpe", tostring(duskGone))
 check(bare and lit, "nasce com as katanas nas asas e pega as duas para o primeiro corte")
 check(small < big * 0.25, "ele cresce: começa pequeno e chega ao tamanho inteiro", small .. " -> " .. big)
-check(math.abs(big - require(M.SeaMesh).pieces("Vigia").Cabeca.size.Y * Vigia.Scale) < 0.01, "termina no tamanho certo", big)
+check(math.abs(big - require(M.SeaMesh).pieces("Vigia").Cabeca.size.Y * 0.86 * Vigia.Scale) < 0.01, "termina no tamanho certo", big)
 check(cine and near < 4 and front > 0.98, "a câmera chega no rosto dele com os olhos acesos", near .. " / " .. front)
 check(redAt and blackAt and redAt < blackAt and blackAt < rule.Arrive, "os olhos acendem em vermelho e voltam a ser pretos antes do golpe", tostring(redAt) .. " / " .. tostring(blackAt))
 check(giant.Olhos.Transparency < 0.01 and giant.Glow.Transparency == 1, "depois disso só sobra o olho preto com o ponto vermelho")
@@ -303,7 +303,7 @@ local function click(d) -- um clique a `d` studs do chefe: devolve o que foi man
 	for i, x in ipairs(SIM.messages(p, "PowerEffect")) do if i > m and x[3] == "VigiaSlash" then step = x[6] end end
 	return step, hits(n)
 end
-local near7, far7 = 160, rule.Fist.Reach + 34 -- o segundo ponto só a espada alcança
+local near7, far7 = 82, rule.Fist.Reach + 16 -- o segundo ponto só a espada alcança
 local s1, h1 = click(near7)
 check(s1 and s1 < 0 and h1 == 1, "de mãos vazias o clique é soco e acerta", tostring(s1) .. " / " .. h1)
 local s2, h2 = click(far7)
@@ -323,8 +323,8 @@ check(p:GetAttribute("VigiaLaminas") == false and onWing(), "7 de novo: devolve 
 SIM.frames(60)
 
 print("GOLPES")
-local WHERE = { CruzTormenta = 150, PisadaTrovao = 75, VendavalAsas = 195, LancaRelampago = 360, MergulhoAlado = 281, JuizoTempestade = 213 }
-local AWAY = { CruzTormenta = 250, PisadaTrovao = 150, VendavalAsas = 295, LancaRelampago = 500, MergulhoAlado = 172, JuizoTempestade = 60 }
+local WHERE = { CruzTormenta = 78, PisadaTrovao = 38, VendavalAsas = 100, LancaRelampago = 186, MergulhoAlado = 145, JuizoTempestade = 110 }
+local AWAY = { CruzTormenta = 131, PisadaTrovao = 79, VendavalAsas = 154, LancaRelampago = 260, MergulhoAlado = 91, JuizoTempestade = 33 }
 for _, a in ipairs(GameConfig.VigiaArsenal) do
 	stand(WHERE[a.Id])
 	SIM.frames(50)
@@ -366,10 +366,10 @@ for _, a in ipairs(GameConfig.VigiaArsenal) do
 		check(sent(m, a.Id) == 1 and hits(n) == 0, a.Name .. ": fora da área não acerta", sent(m, a.Id) .. " / " .. hits(n))
 	end
 end
-stand(200)
+stand(100)
 SIM.frames(60)
 SIM.run(math.max(0, (p:GetAttribute("CruzTormentaReadyAt") or 0) - clock()) + 0.2)
-stand(200)
+stand(100)
 local n, m = #SIM.messages(p, "DamageIndicator"), #SIM.messages(p, "PowerEffect")
 fire("TechniqueRequest", "CruzTormenta", -EAST)
 SIM.frames(130)

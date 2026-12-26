@@ -499,7 +499,7 @@ local EMBER, SOOT = Color3.fromRGB(118, 44, 226), Color3.fromRGB(8, 3, 16)
 function VigiaArtes.tread(pos: Vector3, power: number, mine: boolean)
 	local cam = workspace.CurrentCamera
 	local far = if cam then (cam.CFrame.Position - pos).Magnitude else 0
-	-- o dono está na testa dele, a mais de 200 studs do pé: sente sempre; os outros, conforme a distância
+	-- o dono está na testa dele, longe do pé: sente sempre; os outros, conforme a distância
 	local feel = if mine then 1 else math.clamp(1 - far / 700, 0, 1)
 	if feel > 0.05 and not CameraCine.Active then
 		CameraCine.shake((0.6 + power * 0.9) * feel, 0.4)
@@ -535,8 +535,8 @@ function VigiaArtes.tread(pos: Vector3, power: number, mine: boolean)
 		end
 		local spot = kit.at(host, out)
 		for n, color in ipairs({ SOOT, EMBER }) do
-			table.insert(fires, kit.emitter(spot, kit.TEX.energy, color, { Lifetime = NumberRange.new(0.7, 1.3), Speed = NumberRange.new(14, 44), SpreadAngle = Vector2.new(14, 14), LightEmission = if n == 1 then 0 else 0.25, LightInfluence = 0, ZOffset = n - 1,
-				Size = kit.seq(0, 11, 0.3, 26 - n * 4, 1, 0), Transparency = kit.seq(0, 0.15, 0.6, 0.35, 1, 1) }))
+			table.insert(fires, kit.emitter(spot, kit.TEX.energy, color, { Lifetime = NumberRange.new(0.7, 1.3), Speed = NumberRange.new(18 * K, 58 * K), SpreadAngle = Vector2.new(14, 14), LightEmission = if n == 1 then 0 else 0.25, LightInfluence = 0, ZOffset = n - 1,
+				Size = kit.seq(0, 14 * K, 0.3, (34 - n * 5) * K, 1, 0), Transparency = kit.seq(0, 0.15, 0.6, 0.35, 1, 1) }))
 		end
 	end
 	for wave = 0, if low then 2 else 4 do
@@ -557,15 +557,15 @@ function VigiaArtes.punch(fist: Vector3, feet: Vector3, dir: Vector3, step: numb
 	if step == 3 then
 		local ground = floor(V(fist.X, feet.Y, fist.Z))
 		crash(ground, feet, 60 * K, true)
-		VfxMalha.burst("Onda", CF(ground + UP * 2), { Color = PALE, Life = 0.7, From = V(14, 18, 14), To = V(rule.Reach * 0.6, 36, rule.Reach * 0.6), Turn = 1.1, Hold = 0.3, Shade = true })
+		VfxMalha.burst("Onda", CF(ground + UP * 2), { Color = PALE, Life = 0.7, From = V(14, 18, 14), To = V(rule.Reach * 0.6, 48 * K, rule.Reach * 0.6), Turn = 1.1, Hold = 0.3, Shade = true })
 		crawl(ground, 90 * K, 6)
 		return
 	end
-	local goal = floor(feet + dir * (rule.Reach - 40))
+	local goal = floor(feet + dir * (rule.Reach - 53 * K))
 	local way = goal - fist
 	for i = 1, 3 do -- anéis de ar que descem com o soco
 		task.delay((i - 1) * 0.05, function()
-			VfxFormas.swirl(CFrame.lookAt(fist + way * i * 0.27, goal) * ANG(rad(90), 0, 0), 26 + i * 12, 6, 9, if i == 2 then LILAC else PALE, 0.4)
+			VfxFormas.swirl(CFrame.lookAt(fist + way * i * 0.27, goal) * ANG(rad(90), 0, 0), (35 + i * 16) * K, 6, 9, if i == 2 then LILAC else PALE, 0.4)
 		end)
 	end
 	task.delay(0.08, function()
@@ -576,10 +576,10 @@ end
 -- depois de cada corte: brasas roxas soltas e um risco de vento por onde a lâmina passou
 function VigiaArtes.petals(tip: Vector3, dir: Vector3)
 	if VigiaArtes.visible(tip) then
-		kit.embers(tip + UP * 14, LILAC, 26, 60, 14)
-		linger(tip + UP * 26, 70, LILAC, true)
-		rings(floor(tip), 74)
-		VfxFormas.swirl(CFrame.lookAt(tip + UP * 30, tip + UP * 30 + dir) * ANG(rad(70), 0, rad(rand(-20, 20))), 70, 5, 7, PALE, 0.4)
+		kit.embers(tip + UP * 18 * K, LILAC, 26, 60, 14)
+		linger(tip + UP * 34 * K, 93 * K, LILAC, true)
+		rings(floor(tip), 98 * K)
+		VfxFormas.swirl(CFrame.lookAt(tip + UP * 40 * K, tip + UP * 40 * K + dir) * ANG(rad(70), 0, rad(rand(-20, 20))), 93 * K, 5, 7, PALE, 0.4)
 	end
 end
 -- as espadas se acendem nas mãos: faíscas e um raio curto de cada lado

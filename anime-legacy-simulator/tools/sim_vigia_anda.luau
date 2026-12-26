@@ -28,7 +28,7 @@ Cliente.start({ lift = function(n) lift = n end, sound = function() end, rest = 
 p:SetAttribute("VigiaUntil", workspace:GetServerTimeNow() + 150) -- como se tivesse acabado de entrar no servidor: só o atributo, sem o golpe
 SIM.frames(150)
 check(Vigia.active(me), "quem só recebe o atributo também vê o gigante")
-check(lift > 200, "a câmera sobe para o alto do gigante", lift)
+check(lift > 100 and lift < 120, "a câmera sobe para o alto do gigante", lift)
 local function part(name) return workspace:FindFirstChild("Vigia", true):FindFirstChild(name) end
 local function sole(n) local f = part(n) return f.Position.Y - f.Size.Y / 2, f.Position.Z end
 -- quanto a coxa passa para fora do pano da saia (medidas da escultura; o pano fica a 0,66 do osso)
@@ -95,10 +95,10 @@ SIM.frames(240)
 check(part("Tronco").CFrame.LookVector.X > 0.9, "vira para onde o dono vira", part("Tronco").CFrame.LookVector.X)
 print("LADEIRA")
 local c = root.Position
-SIM.groundPlanes = { { y = 12, center = V(c.X, 0, c.Z + 60), radius = 45 }, { y = 0, center = V(0, 0, 0), radius = 9000 } } -- o pé direito (sul) em cima de um degrau de 12 studs
+SIM.groundPlanes = { { y = 6, center = V(c.X, 0, c.Z + 30), radius = 22 }, { y = 0, center = V(0, 0, 0), radius = 9000 } } -- o pé direito (sul) em cima de um degrau de 6 studs
 SIM.frames(120)
 local d, e = sole("DGarra"), sole("EGarra")
-check(math.abs(d - 12) < 2.5 and math.abs(e) < 2.5, "cada pé pisa na altura do seu chão", d .. " / " .. e)
+check(math.abs(d - 6) < 1.5 and math.abs(e) < 2.5, "cada pé pisa na altura do seu chão", d .. " / " .. e)
 print("CORTES")
 SIM.groundPlanes = { { y = 0, center = V(0, 0, 0), radius = 9000 } }
 SIM.frames(90)
@@ -107,7 +107,7 @@ for step = 1, 3 do
 	Vigia.slash(me, step, V(1, 0, 0), 0.62, function(_, tip) far[step], deep[step] = tip.X - root.Position.X, tip.Y end)
 	SIM.frames(75)
 	print(string.format("  corte %d: ponta a %.0f studs, altura %.0f", step, far[step] or -1, deep[step] or -1))
-	check(far[step] and far[step] > 170 and far[step] < 330 and math.abs(deep[step]) < 34, "corte " .. step .. ": a lâmina desce até o chão, na frente", (far[step] or 0) .. " / " .. (deep[step] or 0))
+	check(far[step] and far[step] > 88 and far[step] < 165 and math.abs(deep[step]) < 17, "corte " .. step .. ": a lâmina desce até o chão, na frente", (far[step] or 0) .. " / " .. (deep[step] or 0))
 end
 print("FIM")
 local rest = #workspace:GetDescendants()

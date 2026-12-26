@@ -21,7 +21,7 @@ local VfxFormas = require(script.Parent:WaitForChild("VfxFormas"))
 
 local VigiaAlado = {}
 VigiaAlado.step = nil :: ((pos: Vector3, power: number, rider: Model) -> ())? -- chamado a cada pisada
-VigiaAlado.Height = 9.9 -- até o alto do crânio, na medida da escultura
+VigiaAlado.Height = 9.74 -- até o alto do crânio, na medida da escultura
 VigiaAlado.Lilac, VigiaAlado.Pale, VigiaAlado.Deep = Color3.fromRGB(146, 88, 238), Color3.fromRGB(214, 180, 255), Color3.fromRGB(84, 36, 176)
 local BLADES = { -- uma espada em cada mão. Raio = a energia de fora, Nucleo = o miolo claro, Cabo = o punho
 	{ name = "ERaio", hand = "EMao", grip = V(-2.386, 4.53, -0.155) },
@@ -29,11 +29,14 @@ local BLADES = { -- uma espada em cada mão. Raio = a energia de fora, Nucleo = 
 }
 local VEIL: { [string]: number } = { ERaio = 0.25, DRaio = 0.25 } -- a energia de fora é meio transparente
 local ANKLE = 0.62
--- 90 metros até o alto do cabelo (1 stud = 0,28 m, medida do Roblox): de pé, a escultura tem 11,08 unidades
-VigiaAlado.Meters = 90
-VigiaAlado.Scale = VigiaAlado.Meters / 0.28 / 11.08
+-- a cabeça inteira (rosto, cabelo e olhos) tem 86% do tamanho da escultura, encolhida em volta do pescoço
+local HEAD, NECK = 0.86, V(0, 8.75, 0.08)
+local SMALL: { [string]: boolean } = { Cabeca = true, Cabelo = true, Olhos = true, Glow = true }
+-- 45 metros até o alto do cabelo (1 stud = 0,28 m, medida do Roblox): de pé, com essa cabeça, ele tem 10,73 unidades
+VigiaAlado.Meters = 45
+VigiaAlado.Scale = VigiaAlado.Meters / 0.28 / 10.73
 VigiaAlado.Reach = 7.35 -- distância, em unidades, do meio dos pés até onde as lâminas batem
-VigiaAlado.Core = V(0, 9.77, -0.96)
+VigiaAlado.Core = NECK + (V(0, 10.16, -0.9) - NECK) * HEAD
 local CORE = VigiaAlado.Core -- na testa: ali fica quem usou, e acompanha a cabeça
 VigiaAlado.Focus = 7.4 -- altura para onde a câmera de quem usou olha
 -- AS DUAS KATANAS moram dentro das asas: a ponta de cada asa É o cabo da espada, e a lâmina só aparece quando a mão puxa (lado direito; o esquerdo é espelho)
@@ -305,9 +308,10 @@ function VigiaAlado.summon(rider: Model, where: () -> CFrame?, life: number, siz
 	local host = kit.anchor(base * CF(0, 6 * scale, 0), life + 4)
 	local limbs: { Limb } = {}
 	local function add(piece: SeaMesh.Piece, name: string, parent: string?, joint: Vector3, center: Vector3)
-		local part = SeaMesh.clone(piece, scale, model)
+		local fit = if SMALL[name] then HEAD else 1
+		local part = SeaMesh.clone(piece, scale * fit, model)
 		part.Name, part.CastShadow, part.Transparency = name, not low, 1 -- a sombra no chão dá peso
-		table.insert(limbs, { part = part, name = name, parent = parent, joint = joint, center = center, size = piece.size })
+		table.insert(limbs, { part = part, name = name, parent = parent, joint = joint, center = joint + (center - joint) * fit, size = piece.size * fit })
 	end
 	local order: { { name: string, piece: SeaMesh.Piece } } = {}
 	for name, piece in pairs(pieces) do
