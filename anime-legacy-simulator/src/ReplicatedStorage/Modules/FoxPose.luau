@@ -49,7 +49,7 @@ function FoxPose.new(size: number, parent: Instance): Rig
 		local a = (k - 5) / 4 -- de -1 (um lado) a 1 (outro)
 		local wide = math.abs(a)
 		local open = FAN[math.abs(k - 5) + 1]
-		local base = CF(V(-a * 1.2, 5.6 - wide * 2.4, 16.6) * size) * A(0, rad(-math.sign(a) * open[1]), 0) * A(rad(-open[2]), 0, 0)
+		local base = CF(V(-a * 1.2, 5.6 - wide * 2.4, 19.2) * size) * A(0, rad(-math.sign(a) * open[1]), 0) * A(rad(-open[2]), 0, 0)
 		table.insert(rig.Tails, { base = base, first = #rig.Parts + 1, spread = a, seed = k * 0.62, rise = math.clamp((open[2] + 8) / 44, 0, 1) })
 		for i = 1, FoxConfig.TailSegments do -- cada gomo e, logo depois, o contorno dele
 			for _, name in ipairs({ "Tail", "LineTail" }) do
