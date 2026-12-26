@@ -10,7 +10,7 @@ from sculpt import *
 from bichos import move, mirror, cut, thin, grad
 
 W3 = (255, 255, 255)
-RAMP = {"base": ((190, 94, 38), (250, 150, 62), (255, 192, 108)), "mane": ((206, 164, 124), (250, 224, 188), (255, 246, 226)), "dark": ((14, 12, 16), (40, 36, 42), (84, 78, 88)), "inner": ((10, 8, 10), (40, 30, 34), (84, 66, 66)), "deep": ((120, 48, 22), (156, 68, 32), (186, 92, 48))} # fundo, meio e alto do pelo
+RAMP = {"base": ((204, 98, 36), (248, 146, 58), (255, 182, 96)), "mane": ((214, 116, 52), (255, 172, 92), (255, 208, 140)), "dark": ((14, 12, 16), (40, 36, 42), (84, 78, 88)), "inner": ((10, 8, 10), (40, 30, 34), (84, 66, 66)), "deep": ((120, 48, 22), (156, 68, 32), (186, 92, 48))} # fundo, meio e alto do pelo
 C = {"claw": (214, 206, 188), "root": (96, 72, 60), "tooth": (240, 230, 206), "gum": (112, 34, 40), "nose": (22, 18, 22), "mouth": (70, 18, 26), "tongue": (176, 62, 70), "white": (240, 234, 226), "iris": (206, 14, 30), "warm": (244, 58, 58), "rim": (92, 4, 16), "pupil": (24, 12, 20), "spark": (255, 250, 232)}
 unit = lambda v: np.array(v, float) / max(1e-9, np.linalg.norm(v))
 key = lambda p: tuple(np.round(p, 3))
@@ -32,8 +32,8 @@ def wool(p): # ruído suave de -1 a 1
     for c in np.ndindex(2, 2, 2): h = np.sin((i + c) @ V(127.1, 311.7, 74.7)) * 43758.5453; s = s + (h - np.floor(h)) * np.prod(np.where(c, f, 1 - f), axis=1)
     return s * 2 - 1
 def pelo3(q): # q = (ao longo do pelo, dois eixos de través): fileiras de tufos que nascem baixos e terminam altos, de ponta rasgada
-    a, b, c = q.T; big = wool(np.column_stack([b * .75, c * .75, a * .2])); lock = wool(np.column_stack([b * 1.7, c * 1.7, a * .42]) + 5); t = np.mod(a * .36 + .9 * lock + .7 * big, 1)
-    return .5 * np.where(t < .8, t / .8, (1 - t) / .2) + .3 * lock + .2 * big + .18 * wool(np.column_stack([b * 3.4, c * 3.4, a * .9]) + 11)
+    a, b, c = np.asarray(q, float).T * .62; big = wool(np.column_stack([b * .75, c * .75, a * .2])); lock = wool(np.column_stack([b * 1.7, c * 1.7, a * .42]) + 5); t = np.mod(a * .36 + .9 * lock + .7 * big, 1)
+    return .5 * np.where(t < .8, t / .8, (1 - t) / .2) + .3 * lock + .2 * big 
 def relief(Q, B, N, amp): # B = os três eixos de Q no espaço (n, 3, 3). Devolve a normal com o relevo e a altura do tufo
     e = .06; h = pelo3(Q); g = np.stack([(pelo3(Q + e * np.eye(3)[k]) - h) / e for k in range(3)], 1); G = np.einsum("nk,nkj->nj", g, B); G -= N * (G * N).sum(1)[:, None]; L = np.linalg.norm(G, axis=1, keepdims=True); G *= np.minimum(1, 1.6 / np.maximum(L, 1e-9))
     N = N - G * amp; return N / np.maximum(np.linalg.norm(N, axis=1, keepdims=True), 1e-9), h
@@ -46,7 +46,7 @@ def dress(m, f, flow, amp=.3, calm=None): # f = a forma (sombra das dobras), flo
     if calm is not None: k = k * calm(P)
     M, h = relief(P @ B.T, np.repeat(B[None], len(P), 0), N, k[:, None]); ao = 0; g0 = np.maximum(f(P + N * .1) / .1, .35)
     for d, w in ((.5, .35), (1.3, .35), (2.8, .3)): ao = ao + w * np.clip(f(P + N * d) / (d * np.minimum(g0, 1)), 0, 1)
-    m.K = np.clip(.5 + .2 * N[:, 2] + .26 * h * np.minimum(1, k / max(amp, 1e-9) + .25), 0, 1); m.A = np.clip(ao, 0, 1); M = M * .82 + V(0, -.05, .26); m.N = list(M / np.linalg.norm(M, axis=1, keepdims=True)); return m # um pouco de luz do céu até por baixo
+    m.K = np.clip(.5 + .2 * N[:, 2] + .08 * h * np.minimum(1, k / max(amp, 1e-9) + .25), 0, 1); m.A = np.clip(ao, 0, 1); M = M * .82 + V(0, -.05, .26); m.N = list(M / np.linalg.norm(M, axis=1, keepdims=True)); return m # um pouco de luz do céu até por baixo
 def tint(g, k, a): # cor do ponto: rampa do pelo, escurecida nas dobras
     r = RAMP.get(g); c = np.array(C[g], float) * (.72 + .5 * k) if r is None else lerp(r[0], r[1], min(1, k * 2)) if k < .5 else lerp(r[1], r[2], k * 2 - 1)
     return c * (.5 + .5 * a) * V(1, 1 - .1 * (1 - a), 1 - .14 * (1 - a))
@@ -92,8 +92,8 @@ CREST = [mop((x, -13.6 + i * 1.75, 19), (x * .5, 0, 1), (x * .1, 1, .1), 2.7 - .
 RUFF = []
 for r_, s in enumerate((.95, .6, .25, -.12, -.5)):
     for f_ in ((-100, -60, -20, 20, 60, 100) if r_ % 2 == 0 else (-120, -80, -40, 0, 40, 80, 120)):
-        n = NN * math.cos(math.radians(f_)) + V(1, 0, 0) * math.sin(math.radians(f_)); RUFF.append(mop(NO + (NECK - NO) * s, n, -NA + NN * .25 + V(rng.uniform(-.15, .15), 0, 0), 2.6 + rng.uniform(-.3, .5), 1.0, .95 + rng.uniform(-.2, .3)))
-SIDE = [mop((0, y, 17.4), (s, 0, z), (0, 1, -.35), 2.4, .8, .42) for s in (-1, 1) for y, z in ((1.5, -.75), (4.8, -.8), (8, -.75), (18.2, -.1), (17.6, -.7), (17.4, .5))]
+        n = NN * math.cos(math.radians(f_)) + V(1, 0, 0) * math.sin(math.radians(f_)); RUFF.append(mop(NO + (NECK - NO) * s, n, -NA + NN * .25 + V(rng.uniform(-.15, .15), 0, 0), 3.1 + rng.uniform(-.4, .6), .82, .7 + rng.uniform(-.2, .3)))
+SIDE = [mop((0, y, 17.4), (s, 0, z), (0, 1, -.35), 2.6, .62, .42) for s in (-1, 1) for y, z in ((1.5, -.75), (4.8, -.8), (8, -.75), (18.2, -.1), (17.6, -.7), (17.4, .5))]
 def body(p): return tufts(trunk(p), p, CREST + RUFF + SIDE, .3)
 
 # ---------------------------------------------------------------- cabeça (esculpida na escala dela; seat() leva para o lugar)
@@ -116,38 +116,42 @@ def head_form(p):
         brow = near([cone(p, V(s * a[0], *a[1:]), V(s * b[0], *b[1:]), ra, rb) for (a, ra), (b, rb) in zip(BROW, BROW[1:])]); d = smin(d, brow, .95) # sobrancelha pesada: nasce no focinho e corre até a orelha
         d = smin(d, ellipsoid(p, (s * 1.28, -22.8, 21.95), (1.05, 3.4, 1.05), (11, 0, 0)), .6); d = smin(d, ellipsoid(p, (s * 3.3, -17.6, 22.7), (1.5, 2.4, 1.6)), 1) # beiço de cima e músculo da bochecha
     return d
-BROW = [((.62, -22.3, 24.5), .5), ((1.15, -21.2, 25.55), .86), ((2.7, -19.6, 26.75), .92), ((3.7, -18, 27.6), .8), ((4.5, -15.6, 28.9), .6)]
+BROW = [((.62, -22.3, 24.5), .5), ((1.15, -21.3, 25.6), .92), ((2.65, -19.95, 26.72), 1.06), ((3.8, -18.1, 27.7), .92), ((4.5, -15.6, 28.9), .6)]
 GAP = lambda y: np.interp(y, [-26.4, -24], [.15, 1]) # quase fechada na frente
 def slot(p): # a fenda da boca, funda e aberta
     return np.maximum(p[:, 2] - LIP(p[:, 1]) - .34 * GAP(p[:, 1]), p[:, 1] + 16.9)
 EYE = V(2.45, -20.1, 25.05); ED = unit(V(.66, -.72, .12)) # para onde o olho olha
 EAX = V(.72, .42, .5); EAX = EAX - ED * (EAX @ ED); EAX /= np.linalg.norm(EAX); EUP = np.cross(EAX, ED); EUP = EUP if EUP[2] > 0 else -EUP # ao longo do olho (sobe para fora) e para cima
-EL_, EH = 1.5, .9; FR = V(0, -.8, .6)
+EL_, EH = 1.55, 1.0; FR = V(0, -.8, .6)
 def almond(P, k=1.): # amêndoa brava: reta em cima, cheia embaixo (< 0 = dentro)
     q = P * np.column_stack([np.where(P[:, 0] < 0, -1, 1), np.ones(len(P)), np.ones(len(P))]) - EYE; x, y = q @ EAX / k, q @ EUP / k; c = np.clip(1 - (x / EL_) ** 2, 0, 1) ** .8
     return np.where(np.abs(x) > EL_, np.hypot(np.abs(x) - EL_, y), np.where(y > 0, y - EH * .4 * c, -y - EH * c)) * k
-def eye(k=1., lift=.07, group="white", f=None): # placa que copia a curva do rosto
-    m = Mesh(); n, rows = 40, 9; P = [EYE]; f = f or skull
+def socket(p): # o buraco do olho: amêndoa funda
+    s = np.where(p[:, 0] < 0, -1, 1); q = p * np.column_stack([s, np.ones(len(p)), np.ones(len(p))]) - EYE; return np.maximum(almond(p), -1.5 - q @ ED)
+def eye(k=1., lift=-.3, group="white"): # fatia de globo que acompanha a curva do rosto
+    m = Mesh(); n, rows = 40, 9; P = [EYE]; f = head_form
     for i in range(1, rows + 1):
         for a in np.linspace(0, 2 * math.pi, n, endpoint=False):
             x = math.cos(a); c = max(0, 1 - x * x) ** .8 * math.copysign(1, math.sin(a)); P.append(EYE + (EAX * x * EL_ + EUP * c * EH * (.4 if c > 0 else 1)) * i / rows * k)
     P = np.array(P) + ED * 1.6
-    for _ in range(40): P = P - ED * np.maximum(f(P) - lift, 0)[:, None] * .8
+    for _ in range(60): P = P - ED * np.maximum(f(P), 0)[:, None] * .8
+    q = P - EYE; x, y, s = q @ EAX, q @ EUP, q @ ED; M = np.column_stack([np.ones(len(x)), x, y, x * x, y * y, x * y]); low = y < .25; s = M @ np.linalg.lstsq(M[low], s[low], rcond=None)[0]; P = P + ED * (s - q @ ED + lift)[:, None]
     N = np.repeat(ED[None], len(P), 0); T = [(0, 1 + i, 1 + (i + 1) % n) for i in range(n)]
     for i in range(rows - 1):
         for j in range(n): a, b, c, d = 1 + i * n + j, 1 + i * n + (j + 1) % n, 1 + (i + 1) * n + (j + 1) % n, 1 + (i + 1) * n + j; T += [(a, d, c), (a, c, b)]
     T = [q if np.cross(P[q[1]] - P[q[0]], P[q[2]] - P[q[0]]) @ ED > 0 else (q[0], q[2], q[1]) for q in T]; m.add(P, N, T, group); return m
 def pelo(P): # pontas de pelo em volta do olho, penteadas para trás
     q = P * np.column_stack([np.where(P[:, 0] < 0, -1, 1), np.ones(len(P)), np.ones(len(P))]) - EYE; a = np.arctan2(q @ EUP * 1.5, q @ EAX) / (2 * math.pi); u = np.mod(np.abs(a) * 26 + .3 * np.sin(a * 31), 1); return .5 * np.minimum(u, (1 - u) * 3) * (.7 + .3 * np.sin(a * 44))
-def mascara(P): # comprida e afinada nas pontas, com a beirada em pelo
-    q = P * np.column_stack([np.where(P[:, 0] < 0, -1, 1), np.ones(len(P)), np.ones(len(P))]) - EYE; x, y = q @ EAX, q @ EUP; t = np.where(x < 0, x / -3.5, x / 3.9); c = np.clip(1 - t ** 2, 0, 1) ** .8
-    mid = .1 * np.clip(x, 0, 9) ** 1.3 - .06 * np.clip(-x, 0, 9) ** 1.4; h = np.where(y > mid, 1.32, 1.72) * c; return np.maximum(np.maximum(np.abs(y - mid) - h - pelo(P) * .8 * c, (np.abs(t) - 1) * 3), -2.6 - q @ ED)
+MASK = [((1.15, -22.1, 24.3), .12), ((1.7, -21.2, 24.65), .95), (tuple(EYE), 1.5), ((3.7, -18.3, 25.9), 1.35), ((4.3, -16.3, 27.2), 1.45), ((5.3, -14, 29.6), 1.5)]
+def mascara(P): # nasce em ponta perto do focinho, abraça o olho e sobe por baixo da sobrancelha até dentro da orelha
+    q = P * np.column_stack([np.where(P[:, 0] < 0, -1, 1), np.ones(len(P)), np.ones(len(P))]); d = near([cone(q, V(*a), V(*b), ra, rb) for (a, ra), (b, rb) in zip(MASK, MASK[1:])]); back = np.clip((q[:, 1] + 20) / 3, 0, 1)
+    brow = near([cone(q, V(*a), V(*b), ra * .74, rb * .74) for (a, ra), (b, rb) in zip(BROW[1:], BROW[2:])]); return np.maximum(d - .45 * pelo(P) * back, np.where(almond(P) < .22, -9, -brow)) # a sobrancelha fica laranja
 def pair(m): q = mirror(m); m.merge(q); return m
 def skull(p):
     d = head_form(p)
     for s in (-1, 1): o, i, t, _, _ = ear(p * V(s, 1, 1)); d = smin(d, smax(o, -np.where((t > .1) & (t < 1.1), i, 9), .34), .7)
     d = tufts(d, p, CHEEK + CROWN, .4)
-    return smax(d, -slot(p), .18)
+    return smax(smax(d, -slot(p), .18), -socket(p), .1)
 def row(spots, seed): # dentes: (y, comprimento, largura, para baixo?), cada um torto do seu jeito
     r_ = np.random.RandomState(seed); L = []
     for y, long, w, down in spots:
@@ -164,19 +168,19 @@ def build_head():
     cut(m, mascara, "dark", ("base",)) # mancha preta grande em volta do olho, do focinho até perto da orelha
     cut(m, lambda P: np.maximum(np.abs(P[:, 2] - LIP(P[:, 1]) - .42) - .4 * np.clip((-16 - P[:, 1]) / 1.4, 0, 1), np.maximum(P[:, 1] + 16, -26 - P[:, 1])), "dark", ("base",)) # lábio preto e grosso
     for i in range(3): thin(m, lambda P, i=i: P[:, 2] - 24.1 + i * .85 - (P[:, 1] + 18) * .16 * (1 - i), .08, lambda P, i=i: np.maximum(np.maximum(-18.4 + i * .2 - P[:, 1], P[:, 1] + 14.6), 3 - np.abs(P[:, 0])), "deep", "base") # riscos da bochecha
-    dress(m, skull, (0, 1, .12), .2, lambda P: .25 + .75 * np.clip((P[:, 1] + 21.5) / 4.5, 0, 1)) # focinho de pelo curto
+    dress(m, skull, (0, 1, .12), .12, lambda P: .25 + .75 * np.clip((P[:, 1] + 21.5) / 4.5, 0, 1)) # focinho de pelo curto
     nose = only(sculpt(lambda p: smax(smin(ellipsoid(p, (0, -26.5, 22.85), (1.08, .78, .7)), ellipsoid(p, (0, -26.35, 22), (.4, .5, .55)), .3), -np.minimum(ellipsoid(p, (.5, -27.2, 22.85), (.2, .28, .13), (0, 24, 0)), ellipsoid(p, (-.5, -27.2, 22.85), (.2, .28, .13), (0, -24, 0))), .08), (-2, -28.4, 20.6), (2, -24.6, 24.2), .1, 620), "nose")
     roof = only(sculpt(lambda p: np.maximum(head_form(p) + .5, np.abs(p[:, 2] - LIP(p[:, 1]) - .6) - .35), (-4.5, -27.5, 19), (4.5, -14, 24.5), .22, 460), "mouth")
     for q in (nose, roof): q.K, q.A = np.clip(.4 + .4 * np.array(q.N)[:, 2], 0, 1), np.ones(len(q.P))
     teeth = merge_all(row([(-24.7, 1.75, .44, 1), (-25.7, .6, .24, 1), (-23.6, .75, .32, 1), (-22.7, 1.0, .38, 1), (-21.75, .7, .33, 1), (-20.8, .95, .38, 1), (-19.9, .66, .32, 1), (-19, .8, .34, 1), (-18.15, .55, .28, 1)], 1) + [nose, roof])
     e = eye(); e.fine = .11; loc = lambda P: ((P - EYE) @ EAX, (P - EYE) @ EUP)
-    VU = V(0, 0, 1) - ED * ED[2]; VU /= np.linalg.norm(VU); VA = np.cross(VU, ED); O = EYE - EUP * .06; far = lambda P: np.hypot((P - O) @ VA, (P - O) @ VU) # íris redonda, bem no meio do olho: não tem como ficar vesgo
-    cut(e, lambda P: far(P) - .66, "rim", ("white",)); cut(e, lambda P: far(P) - .57, "iris", ("rim",)); cut(e, lambda P: np.maximum(far(P) - .5, (P - O) @ VU + .1), "warm", ("iris",))
-    cut(e, lambda P: np.abs((P - O) @ VA) - .13 * np.clip(1 - ((P - O) @ VU / .46) ** 2, -1, 1), "pupil", ("iris", "warm")) # fenda em pé
+    VU = V(0, 0, 1) - ED * ED[2]; VU /= np.linalg.norm(VU); VA = np.cross(VU, ED); O = EYE - EUP * .22 - EAX * .22; far = lambda P: np.hypot((P - O) @ VA, (P - O) @ VU) # íris redonda, bem no meio do olho: não tem como ficar vesgo
+    cut(e, lambda P: far(P) - .6, "rim", ("white",)); cut(e, lambda P: far(P) - .5, "iris", ("rim",)); cut(e, lambda P: np.maximum(far(P) - .44, (P - O) @ VU + .08), "warm", ("iris",))
+    cut(e, lambda P: np.abs((P - O) @ VA) - .12 * np.clip(1 - ((P - O) @ VU / .4) ** 2, -1, 1), "pupil", ("iris", "warm")) # fenda em pé
     cut(e, lambda P: np.hypot((P - O) @ VA + .27, (P - O) @ VU - .24) - .11, "spark", ("iris", "warm")); glow = pair(e)
-    lid = eye(1.06, .12, "base"); lid.fine = .1; cut(lid, lambda P: np.abs(loc(P)[1] + .3 - .16 * loc(P)[0] ** 2) - .09, "dark", ("base",)) # olho fechado de desenho: a placa cobre o olho por um instante
+    lid = eye(1.14, .1, "base"); lid.fine = .1; cut(lid, lambda P: np.abs(loc(P)[1] + .3 - .16 * loc(P)[0] ** 2) - .09, "dark", ("base",)) # olho fechado de desenho: a placa cobre o olho por um instante
     for q in (glow, lid): q.K = np.full(len(q.P), .56)
-    lid = pair(lid); lid.K, lid.A, glow.A = np.full(len(lid.P), .5), np.ones(len(lid.P)), np.ones(len(glow.P)); glow.K = np.full(len(glow.P), .56)
+    lid = pair(lid); lid.K, lid.A, glow.A = np.full(len(lid.P), .5), np.ones(len(lid.P)), np.ones(len(glow.P)); GP = np.array(glow.P); GQ = np.column_stack([np.abs(GP[:, 0]), GP[:, 1], GP[:, 2]]) - EYE; glow.K = .62 - .5 * np.clip((GQ @ EUP + .12) / .5, 0, 1) - .16 * np.clip((np.abs(GQ @ EAX) - .9) / .6, 0, 1)
     return m, teeth, glow, lid
 JJ = V(0, -16.6, 21.5)
 def jaw(p):
@@ -188,7 +192,7 @@ def build_jaw():
     return m, merge_all(row([(-24.1, 1.45, .4, 0), (-25.1, .5, .22, 0), (-23, .7, .32, 0), (-22.1, .92, .36, 0), (-21.2, .64, .3, 0), (-20.3, .86, .34, 0), (-19.4, .6, .3, 0), (-18.5, .7, .3, 0)], 2) + [t])
 
 # ---------------------------------------------------------------- patas (lado direito; o esquerdo é espelhado)
-SF, EF, WF = V(7.6, -7, 18.8), V(14.4, -4.6, 15.8), V(14.8, -10.4, 3.1) # ombro, cotovelo, pulso: braço aberto, cotovelo alto
+SF, EF, WF = V(7.6, -7, 18.8), V(15.4, -4.2, 16.8), V(16.6, -11, 3.1) # ombro, cotovelo, pulso: braço aberto, cotovelo alto
 SB, EB, HB = V(5.2, 13.6, 16.4), V(9.8, 8.6, 11.4), V(9.6, 16.2, 3) # quadril, joelho, tornozelo
 def hand(p, w, k, fan, long): # palma, dedos em leque com o nó alto, e o polegar
     c = w + V(.2, -1.5, -1.3) * k; w = np.array(w); d = smin(ellipsoid(p, c, V(2.5, 2.7, 1.6) * k), cone(p, w + V(0, .05, -.1), c, 1.45 * k, 1.7 * k), .9)
@@ -204,7 +208,7 @@ def merge(p, c, r, limb, k): # o alto da perna repete a pele do corpo (um fio po
     return smin(smax(body(p) + .05, ellipsoid(p, c, r), 1.6), limb, k)
 def fu(p):
     d = smin(cone(p, SF, EF, 3.5, 2.3), ellipsoid(p, (10.6, -6.6, 18.6), (3.2, 2.9, 2.7), (0, 22, 0)), 1); d = smin(d, ellipsoid(p, (11.2, -4.6, 16), (3.2, 2, 2), (0, 22, 0)), 1) # deltoide e tríceps
-    d = merge(p, SF, (4.2, 5, 5.4), d, 2); return tufts(d, p, [((14.8, -3.4, 16.8 - i * .9), (16.4 - i * .2, -.9, 17.6 - i * 1.4), .72) for i in range(3)] + [((9.6 + i * 1.6, -3.4, 14.6), (10.4 + i * 1.7, -1.8, 12.9), .7) for i in range(3)], .35)
+    d = merge(p, SF, (4.2, 5, 5.4), d, 2); return tufts(d, p, [((15.8, -3, 17.8 - i * .9), (17.4 - i * .2, -.4, 18.6 - i * 1.4), .66) for i in range(3)] + [((9.6 + i * 1.6, -3.4, 14.6), (10.4 + i * 1.7, -1.8, 12.9), .7) for i in range(3)], .35)
 def fl(p):
     d = smin(near([cone(p, EF, EF * .22 + WF * .78, 2.35, 1.62), cone(p, EF * .22 + WF * .78, WF + V(0, -.3, -.5), 1.62, 1.95)]), ellipsoid(p, EF * .72 + WF * .28 + V(.35, -.5, 0), (2.5, 2.6, 3.8), (-24, 0, 0)), .9); ax = WF - EF
     return tufts(d, p, [(EF + ax * t + V(x, 1.7 - .5 * t, 0), EF + ax * (t + .17) + V(x * 1.5, 3.1 - .9 * t, .6), .62) for t in (.08, .24, .4, .56) for x in (-.6, .7)], .35)
@@ -215,12 +219,12 @@ def bl(p):
 fp = lambda p: hand(p, WF, 1.12, FA, LA); bp = lambda p: hand(p, HB, .92, FB_, LB)
 
 # ---------------------------------------------------------------- cauda: uma chama inteira ao longo de +Y, fatiada em nove gomos
-SEG, TAILS, LAP = 4.9, 9, .9
+SEG, TAILS, LAP = 6.2, 9, 1.0
 TL = SEG * TAILS
-def radius(u): return smooth(u, [0, .08, .2, .38, .55, .68, .84, .94, 1], [1, 1.1, 1.65, 2.95, 3.9, 4, 2.9, 1.3, .02])
+def radius(u): return smooth(u, [0, .08, .2, .38, .55, .68, .84, .94, 1], [.95, .92, 1.15, 2.05, 2.95, 3.2, 2.45, 1.15, .02])
 def around(u, a): # quase lisa, como na folha
     return 1 + (.012 * np.cos(3 * a + 3.2 * u + .6)) * np.sin(np.pi * np.clip(u * 1.06, 0, 1)) ** .6
-CURL = [0, 8, 11, 12, 10, 5, -4, -12, -14] # o mesmo S de FoxPose
+CURL = [0, 7, 11, 14, 13, 7, -5, -16, -20] # o mesmo S de FoxPose
 CUM = np.cumsum(CURL) # para onde cada gomo aponta, em graus
 O = np.vstack([[0, 0], np.cumsum(np.column_stack([np.cos(np.radians(CUM)), np.sin(np.radians(CUM))]) * SEG, 0)]) # onde fica cada junta (y, z)
 UU = np.linspace(0, 1, 901); AA = np.radians(smooth(UU, np.concatenate([[0], (np.arange(TAILS) + .5) / TAILS, [1]]), np.concatenate([[CUM[0]], CUM, [CUM[-1] - 4]])))
@@ -234,8 +238,8 @@ def segment(i, sides=30, rows=7):
     y = np.concatenate([[lo - LAP], np.linspace(lo, hi, rows + (6 if last else 0)), [] if last else [hi + LAP]]); m = Mesh(); P, N, K = [], [], []; t0 = math.radians(CUM[i]); R = np.array([[1, 0, 0], [0, math.cos(t0), math.sin(t0)], [0, -math.sin(t0), math.cos(t0)]])
     for q in y:
         u = np.clip(q / TL, 0, 1); G = skin(u, a); e = 2e-3; du = skin(np.clip(u + e, 0, 1), a) - skin(np.clip(u - e, 0, 1), a); da = skin(u, a + .01) - skin(u, a - .01); n = np.cross(du, da); c = V(0, np.interp(u, UU, LINE[:, 0]), np.interp(u, UU, LINE[:, 1])); n *= np.sign((n * (G - c)).sum(1, keepdims=True)); L = np.linalg.norm(n, axis=1, keepdims=True); n = np.where(L > 1e-9, n / np.maximum(L, 1e-9), V(0, 1, 0))
-        t = np.interp(u, UU, AA); r = radius(u); B = np.repeat(np.stack([V(0, math.cos(t), math.sin(t)), V(1, 0, 0), V(0, -math.sin(t), math.cos(t))])[None], sides, 0); w, h = relief(np.column_stack([np.full(sides, u * TL * .55), r * np.cos(a), r * np.sin(a)]), B, n, .13 * min(1, r))
-        side = n @ V(0, -math.sin(t), math.cos(t)); K.append(np.clip(.56 + .16 * side + .13 * h, 0, 1)); G = G + n * (.16 * h * min(1, r * .6) - max(0, lo - q, q - hi) * .45)[:, None]; P += list((G - V(0, *O[i])) @ R.T); w = w * .82 + V(0, -.05, .26); w /= np.linalg.norm(w, axis=1, keepdims=True); N += list(w @ R.T) # as sobras entram por baixo do gomo vizinho: dobrar não abre fresta
+        t = np.interp(u, UU, AA); r = radius(u); B = np.repeat(np.stack([V(0, math.cos(t), math.sin(t)), V(1, 0, 0), V(0, -math.sin(t), math.cos(t))])[None], sides, 0); w, h = relief(np.column_stack([np.full(sides, u * TL * .4), r * np.cos(a), r * np.sin(a)]), B, n, .1 * min(1, r))
+        side = n @ V(0, -math.sin(t), math.cos(t)); K.append(np.clip(.54 + .2 * side + .07 * h, 0, 1)); G = G + n * (.1 * h * min(1, r * .6) - max(0, lo - q, q - hi) * .45)[:, None]; P += list((G - V(0, *O[i])) @ R.T); w = w * .82 + V(0, -.05, .26); w /= np.linalg.norm(w, axis=1, keepdims=True); N += list(w @ R.T) # as sobras entram por baixo do gomo vizinho: dobrar não abre fresta
     T = []
     for r in range(len(y) - 1):
         for k in range(sides):
@@ -244,25 +248,25 @@ def segment(i, sides=30, rows=7):
                 n = np.cross(P[t[1]] - P[t[0]], P[t[2]] - P[t[0]])
                 if np.linalg.norm(n) > 1e-7: T.append(t if n @ (np.mean([P[q] for q in t], 0) - mid) > 0 else (t[0], t[2], t[1]))
     m.add(np.array(P), np.array(N), T, "base"); m.K = np.concatenate(K); m.A = np.repeat([.45 + .55 * step(q, 0, 9) for q in y], sides); return m
-FAN = [(0, 42), (24, 36), (31, 24), (43, 13), (54, 4)] # de dentro para fora: quanto abre para o lado e quanto sobe na raiz (graus); o mesmo de FoxPose
+FAN = [(0, 46), (20, 43), (40, 40), (60, 37), (79, 34)] # de dentro para fora: quanto tomba para o lado e quanto sobe na raiz (graus); o mesmo de FoxPose
 ROOT = V(0, 19.6, 21.2)
 HEAD, HJ2, TILT = 1.13, V(0, -16.4, 21.6), rot(12) # a cabeça: tamanho, lugar e o focinho apontado para baixo
 def seat(m): m.P = [HJ2 + TILT @ ((np.array(p) - HJ) * HEAD) for p in m.P]; m.N = [TILT @ np.array(n) for n in m.N]; return m
 def main():
     reset(); P = []
     m = sculpt(body, (-13, -22, 8), (13, 24, 31), .34, 15000); m.fine = .6; X = lambda P: np.abs(P[:, 0])
-    cut(m, lambda P: np.maximum(np.maximum(P[:, 2] - 19.6 + .62 * X(P) - .8 * wool(P * 1.1), P[:, 1] + 6.8 + 1.6 * wool(P * .9 + 4)), X(P) - 5.6 - .9 * wool(P * 1.3 + 9)), "mane", ("base",)); P.append(piece("Body", dress(m, body, (0, 1, -.28), .2), (0, 0, 19)))
+    cut(m, lambda P: np.maximum(np.maximum(P[:, 2] - 19.6 + .62 * X(P) - .8 * wool(P * 1.1), P[:, 1] + 6.8 + 1.6 * wool(P * .9 + 4)), X(P) - 5.6 - .9 * wool(P * 1.3 + 9)), "mane", ("base",)); P.append(piece("Body", dress(m, body, (0, 1, -.28), .09), (0, 0, 19)))
     h, teeth, glow, lid = build_head(); JJ2 = HJ2 + TILT @ ((JJ - HJ) * HEAD); j, low = build_jaw()
     P += [piece("Head", seat(h), HJ2, "Body"), piece("Dentes", seat(teeth), HJ2, "Head"), piece("Glow", seat(glow), HJ2, "Head"), piece("Fechado", seat(lid), HJ2, "Head"), piece("Jaw", seat(j), JJ2, "Head"), piece("Presas", seat(low), JJ2, "Jaw")]
     down = V(0, .25, -1)
-    for name, f, lo, hi, st, n, at, up, flow, nail in (("FrontU", fu, (1, -14, 10), (19, 1, 26), .3, 3000, SF, "Body", EF - SF, None), ("FrontD", fl, (10, -15, -.4), (19, 2, 20), .27, 2800, EF, "FrontU", WF - EF, None), ("FrontP", fp, (8, -21, -.2), (23, -6, 6), .2, 3600, WF, "FrontD", V(0, -1, -.4), claws(WF, 1.12, FA, LA)),
+    for name, f, lo, hi, st, n, at, up, flow, nail in (("FrontU", fu, (1, -14, 10), (20.5, 2, 26), .3, 3000, SF, "Body", EF - SF, None), ("FrontD", fl, (11, -16, -.4), (21, 2.5, 21.5), .27, 2800, EF, "FrontU", WF - EF, None), ("FrontP", fp, (9.5, -22, -.2), (25, -6, 6), .2, 3600, WF, "FrontD", V(0, -1, -.4), claws(WF, 1.12, FA, LA)),
             ("BackU", bu, (0, 4, 7), (15, 23, 24), .3, 2600, SB, "Body", EB - SB + V(0, 4, -2), None), ("BackD", bl, (5, 4, 0), (15, 22, 16), .27, 2000, EB, "BackU", HB - EB, None), ("BackP", bp, (4, 6, -.2), (17, 20, 6), .19, 2600, HB, "BackD", V(0, -1, -.4), claws(HB, .92, FB_, LB))):
-        g = dress(sculpt(f, lo, hi, st, n), (lambda p, f=f: np.minimum(f(p), body(p))) if name in ("FrontD", "BackD") else f, flow, .2 if nail is None else .12)
+        g = dress(sculpt(f, lo, hi, st, n), (lambda p, f=f: np.minimum(f(p), body(p))) if name in ("FrontD", "BackD") else f, flow, .07)
         if nail: g = merge_all([g] + nail)
         for side, q, s in (("L", g, 1), ("R", flip(g), -1)): P.append(piece(name + side, q, at * V(s, 1, 1), up + side if up != "Body" else up))
     def ember(i): # cor pela altura na cauda inteira: laranja, âmbar e a ponta creme
         def f(p, k, a):
-            u = float(np.clip((i * SEG + p[1]) / TL + .035 * math.sin(p[0] * 2.3 + i) + .05 * (k - .5), 0, 1)); hot, tip = step(u, .42, .76), step(u, .74, .95); c = tint("base", k, a); c = lerp(c, V(255, 184, 88) * (.62 + .62 * k) * (.5 + .5 * a), hot * .7); return lerp(c, V(255, 240, 206) * (.74 + .46 * k), tip)
+            u = float(np.clip((i * SEG + p[1]) / TL + .035 * math.sin(p[0] * 2.3 + i) + .05 * (k - .5), 0, 1)); hot, tip = step(u, .5, .9), step(u, .84, 1); c = tint("base", k, a); c = lerp(c, V(255, 184, 88) * (.62 + .62 * k) * (.5 + .5 * a), hot * .5); return lerp(c, V(255, 240, 206) * (.74 + .46 * k), tip)
         return f
     for i in range(TAILS): P.append(piece("Tail%d" % (i + 1), segment(i), color=ember(i)))
     export("Raposa", P, sys.argv[1], "Modelo original do jogo")
@@ -275,7 +279,7 @@ def main():
             if name[:4] != "Tail": items.append((mesh, c, sh, M)); at[name] = len(items) - 1
         T = {p[0]: p for p in P}
         for k in range(TAILS):
-            turn, rise = FAN[abs(k - 4)]; s = np.sign(k - 4); M = np.eye(4); M[:3, :3] = rot(0, 0, -s * turn) @ rot(rise, 0, 0); M[:3, 3] = ROOT + V(s * abs(k - 4) * .3, 0, -abs(k - 4) * .4)
+            turn, rise = FAN[abs(k - 4)]; s = np.sign(k - 4); M = np.eye(4); M[:3, :3] = rot(0, s * turn, 0) @ rot(rise, 0, 0); M[:3, 3] = ROOT + V(s * abs(k - 4) * .3, 0, -abs(k - 4) * .4)
             for i in range(TAILS):
                 J = np.eye(4); J[:3, :3] = rot(CURL[i], 0, 0); M = M @ J; _, mesh, c, sh, _, _ = T["Tail%d" % (i + 1)]; items.append((mesh, c, sh, M.copy())); D = np.eye(4); D[1, 3] = SEG; M = M @ D
         for n, (cam, look, lens) in enumerate((((44, -70, 26), (0, 0, 22), 45), ((-600, 6, 26), (0, 6, 26), 250), ((0, -90, 16), (0, 0, 20), 50), ((-20, -52, 24), (0, -20, 21), 60))):

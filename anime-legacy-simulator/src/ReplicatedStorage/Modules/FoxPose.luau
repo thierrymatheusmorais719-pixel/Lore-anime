@@ -20,9 +20,9 @@ export type State = {
 type Tail = { base: CFrame, first: number, spread: number, seed: number, rise: number }
 export type Rig = { Folder: Folder, Parts: { BasePart }, Offsets: { CFrame }, Bones: { [string]: { step: CFrame, n: number, turn: Vector3? } }, Eyes: Blink.Eyes, Time: number, Tails: { Tail }, Legs: { Leg }, Size: number, Frames: { [string]: CFrame } }
 
-local SEGMENT = 4.9 -- o mesmo SEG de tools/fauna/raposa.py: os gomos são fatias de uma cauda só
-local CURL = { 0, 8, 11, 12, 10, 5, -4, -12, -14 } -- curva de cada gomo parado, em graus: sobe e a ponta vira para trás
-local FAN = { { 0, 42 }, { 24, 36 }, { 31, 24 }, { 43, 13 }, { 54, 4 } } -- da cauda do meio para as de fora: quanto abre para o lado e quanto sobe na raiz (graus)
+local SEGMENT = 6.2 -- o mesmo SEG de tools/fauna/raposa.py: os gomos são fatias de uma cauda só
+local CURL = { 0, 7, 11, 14, 13, 7, -5, -16, -20 } -- curva de cada gomo parado, em graus: sobe e a ponta vira para trás
+local FAN = { { 0, 46 }, { 20, 43 }, { 40, 40 }, { 60, 37 }, { 79, 34 } } -- da cauda do meio para as de fora: quanto tomba para o lado e quanto sobe na raiz (graus)
 local STRIDE = 5 -- metade do passo, nas medidas da malha
 FoxPose.Stride = STRIDE
 type Leg = { name: string, front: boolean, side: number, beat: number, hip: Vector3, knee: Vector3, foot: Vector3, upper: number, lower: number, bend: Vector3 }
@@ -50,7 +50,7 @@ function FoxPose.new(size: number, parent: Instance): Rig
 		local a = (k - 5) / 4 -- de -1 (um lado) a 1 (outro)
 		local wide = math.abs(a)
 		local open = FAN[math.abs(k - 5) + 1]
-		local base = CF(V(-a * 1.2, 2.2 - wide * 1.6, 19.6) * size) * A(0, rad(-math.sign(a) * open[1]), 0) * A(rad(-open[2]), 0, 0)
+		local base = CF(V(-a * 1.2, 2.2 - wide * 1.6, 19.6) * size) * A(0, 0, rad(math.sign(a) * open[1])) * A(rad(-open[2]), 0, 0)
 		table.insert(rig.Tails, { base = base, first = #rig.Parts + 1, spread = a, seed = k * 0.62, rise = math.clamp((open[2] + 8) / 44, 0, 1) })
 		for i = 1, FoxConfig.TailSegments do
 			local piece = pieces["Tail" .. i]
@@ -95,7 +95,7 @@ function FoxPose.pose(rig: Rig, foot: CFrame, t: number, s: State): ({ BasePart 
 	end
 	local breath = sin(t * 1.6) * (1 - s.walk)
 	local idle = 1 - math.max(s.walk, s.crouch, s.air, s.dash, s.sleep, s.fall, s.charge)
-	local low = s.crouch * 4 + s.sleep * 9 + s.fall * 1.5 + s.charge * 2 + s.roar * 1.2
+	local low = idle * 3.4 + s.crouch * 4 + s.sleep * 9 + s.fall * 1.5 + s.charge * 2 + s.roar * 1.2
 	local bob = math.abs(sin(s.phase)) * 0.9 * s.walk
 	local shake = (s.roar + s.charge * 0.5) * sin(t * 46) * 0.25
 	local pitch = s.crouch * -3 + s.air * 14 + s.roar * 6 + s.dash * -4 + s.charge * 3 + sin(s.phase * 2) * 2 * s.walk
@@ -176,7 +176,8 @@ function FoxPose.pose(rig: Rig, foot: CFrame, t: number, s: State): ({ BasePart 
 		for i = 1, FoxConfig.TailSegments do
 			local wave = t * speed + tail.seed * 2.1 - i * 0.55
 			local curl = CURL[i] * (1 + anger * 0.25) + s.charge * i * 1.5 -- carregando, as pontas se curvam para a frente
-			at *= A(rad(-curl + sin(wave) * (0.9 + i * 0.62)), rad(sin(wave * 0.63 + tail.seed) * (0.7 + i * 0.5)), 0)
+			local own = sin(tail.seed * 4.3) * (if i < 6 then 1 else -5) -- nenhuma cauda é igual à outra: cada uma faz o seu S
+			at *= A(rad(-curl * (1 + 0.28 * sin(tail.seed * 6.1)) + sin(wave) * (0.9 + i * 0.62)), rad(own + sin(t * speed * 0.63 - i * 0.4 + tail.seed) * (0.4 + i * 0.36)), 0)
 			put(tail.first + i - 1, at)
 			at *= CF(0, 0, SEGMENT * k)
 		end
