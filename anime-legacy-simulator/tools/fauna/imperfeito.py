@@ -48,28 +48,36 @@ def tronco(p):
     return d
 # ---------------------------------------------------------------- crânio e queixo
 EYE, SOCK = V(.4, -.8, 8.44), (.33, .46, .27)
+def grin(q): return .24 * np.clip(q[:, 0] / .56, 0, 1.15) ** 2 # a boca sobe para os lados: sorriso de caveira
 def casca(q):
-    d = smin(ellipsoid(q, (0, .42, 9.05), (.98, 1.2, 1.08)), ellipsoid(q, (0, -.3, 8.35), (.8, .56, .66)), .4); d = smin(d, ellipsoid(q, (0, -.4, 7.84), (.5, .46, .42)), .25)
+    d = smin(ellipsoid(q, (0, .42, 9.05), (.98, 1.2, 1.08)), ellipsoid(q, (0, -.3, 8.35), (.8, .56, .66)), .4); d = smin(d, smax(ellipsoid(q, (0, -.26, 7.98), (.6, .62, .74)), 7.62 + grin(q) - q[:, 2], .03), .16) # o osso de cima desce inteiro até a raiz dos dentes
     d = smin(d, tube(q, [V(.4, -.7, 8.08), V(.72, -.42, 8.1), V(.86, .2, 8.4)], [.13, .16, .1]), .2) # maçã do rosto
     return smin(d, tube(q, [V(.1, -.86, 8.6), V(.42, -.8, 8.8), V(.78, -.45, 9.04)], [.15, .17, .1]), .16) # sobrancelha brava
 def sock(q): return smin(ellipsoid(q, EYE, SOCK, (0, -16, 0)), ellipsoid(q, (.8, .05, 8.02), (.2, .4, .2)), .02)
-def nariz(q): return ellipsoid(q, (.105, -1.02, 8.13), (.1, .34, .2), (0, 14, 0))
-def teeth(q, z, zz, r, y0, n=5, taper=1): # dentes retos e juntos, de caveira: cada um é uma placa de quina redonda, mais estreita na raiz
+def nariz(q): return np.maximum.reduce([q[:, 0] * .905 + (q[:, 2] - 8.33) * .425, 8.03 - q[:, 2], q[:, 1] + .5]) - .02 # um furo só, em triângulo
+def teeth(q, z, h): # dentes pequenos e ovais, encostados, que seguem a curva da boca e sobem com ela
     L = []
-    for i in range(n):
-        a = (i + .5) * .2 / r * .92; c = V(r * math.sin(a), y0 - r * 1.15 * math.cos(a), z); d = q - c; h = zz * (1.1 if i == 2 else 1 - .05 * max(0, i - 2)); w = .088 - .018 * np.clip(d[:, 2] * taper / h, -1, 1)
-        x, y, t = np.abs(d @ V(math.cos(a), math.sin(a), 0)) - w + .035, np.abs(d @ V(math.sin(a), -math.cos(a), 0)) - .035, np.abs(d[:, 2]) - h + .035
-        L.append(np.sqrt(np.maximum(x, 0) ** 2 + np.maximum(y, 0) ** 2 + np.maximum(t, 0) ** 2) + np.minimum(np.maximum(np.maximum(x, y), t), 0) - .035)
+    for i in range(7):
+        a = (i + .5) * .219; c = V(.565 * math.sin(a), -.29 - .59 * math.cos(a), 0); c[2] = z + .24 * (c[0] / .56) ** 2
+        u = V(0, 0, h * (1 - .04 * i) - .05); L.append(cone(q, c - u, c + u, .051, .051))
     return np.minimum.reduce(L)
+def cima(q): return teeth(q, 7.575, .185)
+def baixo(q): return teeth(q, 7.145, .175)
+def fundo(q): return ellipsoid(q, (0, -.2, 7.43), (.49, .54, .27)) # o escuro de dentro, atrás dos dentes
 def cranio(p):
-    q = fold(p); d = smax(smax(casca(q), -sock(q), .04), -nariz(q), .03); d = smin(d, teeth(q, 7.53, .19, .5, -.36), .02)
+    q = fold(p); d = smax(smax(casca(q), -sock(q), .04), -nariz(q), .02); d = np.minimum(smin(d, cima(q), .012), fundo(q))
     return smin(d, tube(q, spline([V(.66, .2, 9.6), V(1.05, .22, 9.8), V(1.4, .16, 10.12), V(1.64, .04, 10.55), V(1.72, -.06, 10.95)], 9), np.interp(np.linspace(0, 1, 9), (0, .3, .6, .85, 1), (.36, .28, .18, .08, .015)), .1), .14)
-def queixo(p): # mandíbula fina: sobe até a orelha, quebra no canto e desce em V até um queixo estreito e quadrado
-    q = fold(p); d = tube(q, [V(.7, .32, 8.1), V(.68, .2, 7.72), V(.61, .06, 7.38)], [.09, .12, .13], .06)
-    d = smin(d, tube(q, [V(.61, .06, 7.38), V(.42, -.45, 7.0), V(.2, -.84, 6.7)], [.13, .135, .13], .06), .06) # a linha que desce
-    d = smin(d, tube(q, [V(.45, -.4, 7.02), V(.27, -.74, 6.99), V(0, -.87, 6.98)], [.1, .1, .1], .06), .09) # onde nascem os dentes
-    d = smin(d, near([cone(q, (.13, -.92, 6.66), (.1, -.95, 6.45), .13, .1), cone(q, (0, -.9, 6.95), (0, -.95, 6.5), .1, .12)], .07), .09) # a ponta
-    return smin(d, teeth(q, 7.2, .17, .46, -.36, 5, -1), .02)
+def queixo(p): # mandíbula inteira: placa que sobe até a orelha, canto marcado, borda que desce até um queixo estreito com a ponta redonda
+    q = fold(p); d = smin(ellipsoid(q, (.72, .3, 7.72), (.085, .36, .52), (8, 0, 0)), cone(q, (.68, .26, 7.4), (.62, -.05, 7.22), .15, .14), .1)
+    d = smin(d, near([cone(q, (.66, .22, 7.36), (.42, -.42, 6.95), .15, .15), cone(q, (.42, -.42, 6.95), (.12, -.82, 6.6), .15, .15)], .06), .08) # a borda de baixo
+    d = smin(d, ellipsoid(q, (0, -.29, 7.1), (.6, .62, .4)), .1); d = smin(d, near([cone(q, (0, -.68, 6.98), (0, -.82, 6.56), .22, .17), ellipsoid(q, (0, -.88, 6.54), (.2, .16, .16))], .08), .12)
+    d = smax(d, -smax(ellipsoid(q, (0, .3, 6.9), (.42, .66, .3)), q[:, 2] - 7.0, .04), .05) # oca por baixo
+    d = smax(d, np.where(q[:, 1] < .12, q[:, 2] - 7.09 - grin(q), -9.), .02) # os dentes nascem daqui
+    return smin(d, baixo(q), .012)
+def boca(P, row, sign): # 1 = traço preto: por dentro da boca e na raiz entre os dentes
+    q = fold(P); t = row(q); g = grin(q); front = (q[:, 1] < .02) & (q[:, 0] < .6) & (np.hypot(q[:, 0] / .6, (q[:, 1] + .29) / .66) > .3); u = (q[:, 2] - g - 7.36) * sign
+    inside = np.sqrt((q[:, 0] / .53) ** 2 + ((q[:, 1] + .29) / .555) ** 2) < 1
+    return np.where((t > .008) & front & (u > -.4) & np.where(inside, u < .3, u < .235), 1., 0.)
 # ---------------------------------------------------------------- braços: o esquerdo (x > 0) de osso, o direito (x < 0) já com músculo
 SE, EE, WE = V(3.05, 1.55, 6.65), V(5.35, .9, 4.15), V(5.2, -2.5, 2.7)
 SD, ED, WD = V(-3.0, 1.55, 6.6), V(-5.75, .35, 3.55), V(-2.35, -3.0, 2.0)
@@ -106,21 +114,23 @@ def lowD(p):
 
 # ---------------------------------------------------------------- tinta: energia lilás com traço escuro nas dobras
 TINT = V(26, 6, 58), V(74, 26, 140), V(118, 54, 196), V(150, 84, 224), V(186, 126, 242) # no jogo ele é aceso: cor clara aqui viraria branco
-def paint(m, f, dark=None):
+def paint(m, f, dark=None, tooth=None):
     P, N = np.array(m.P), np.array(m.N); a = np.clip(f(P + N * .1) / .1, 0, 1); b = np.clip(f(P + N * .45) / .45, 0, 1); k = .26 + .2 * N[:, 2] - .09 * N[:, 1] + .16 * b + .22 * a; k = k - .55 * (1 - a) ** 1.4 - .12 * (1 - b)
     fog = np.array([noise(p, 2.1) for p in P]); k += .07 * fog; k = np.clip(k, 0, 1)
     if dark is not None: k = k * (1 - .97 * np.clip(dark(P), 0, 1))
-    return np.stack([np.interp(k, (0, .28, .5, .72, .92), [c[j] for c in TINT]) for j in range(3)], 1) * (np.clip(k / .08, .25, 1))[:, None]
+    C = np.stack([np.interp(k, (0, .28, .5, .72, .92), [c[j] for c in TINT]) for j in range(3)], 1) * (np.clip(k / .08, .25, 1))[:, None]
+    if tooth is not None: w = np.clip(1.5 - np.abs(tooth(fold(P))) / .009, 0, 1)[:, None]; C = C * (1 - w) + V(176, 158, 194) * (.45 + .55 * a)[:, None] * w # dente claro (a peça é acesa no jogo: mais que isto estoura)
+    return C
 def furo(P): # fundo das órbitas, do nariz e da boca
-    q = fold(P); return np.clip(-casca(q) / .05 - .3, 0, 1) * (np.minimum(sock(q), nariz(q) - .02) < .05)
-PARTS = [("Tronco", tronco, (-3.4, .1, .1), (3.4, 4.4, 8.2), .085, 17500, (0, 2.8, .7), None, None), ("Cabeca", cranio, (-2.1, -1.3, 7.2), (2.1, 1.9, 11.4), .055, 9500, (0, 1.2, 7.7), "Tronco", furo), ("Queixo", queixo, (-1.2, -1.3, 6.2), (1.2, .7, 8.4), .042, 5200, (0, .25, 8.1), "Cabeca", None),
+    q = fold(P); return np.maximum(np.clip(-casca(q) / .05 - .3, 0, 1) * (np.minimum(sock(q), nariz(q)) < .04), boca(P, cima, 1))
+PARTS = [("Tronco", tronco, (-3.4, .1, .1), (3.4, 4.4, 8.2), .085, 17500, (0, 2.8, .7), None, None), ("Cabeca", cranio, (-2.1, -1.3, 7.2), (2.1, 1.9, 11.4), .042, 13000, (0, 1.2, 7.7), "Tronco", furo), ("Queixo", queixo, (-1.2, -1.3, 6.2), (1.2, .7, 8.4), .036, 7500, (0, .25, 8.1), "Cabeca", lambda P: boca(P, baixo, -1)),
     ("BracoD", upD, (-7, -.8, 2.8), (-1.6, 3.6, 8.7), .1, 5000, SD, "Tronco", None), ("AnteD", lowD, (-7.4, -5, .6), (2.2, 2.2, 5.8), .09, 8000, ED, "BracoD", None), ("BracoE", upE, (2.3, 0, 3.4), (6.1, 2.3, 7.4), .07, 2200, SE, "Tronco", None), ("AnteE", lowE, (4, -5.6, .1), (6.8, 1.6, 5), .065, 7500, EE, "BracoE", None)]
 def olhos():
     m = Mesh()
     for s in (1, -1): e = pill((0, 0, 0), (.4, .3, .24), "base", 2, (16, 10)); R = rot(0, -20 * s, 0); e.P = [R @ q + V(EYE[0] * s, -.62, EYE[2]) for q in e.P]; e.N = [R @ q for q in e.N]; m.merge(e)
     return m
 def make(i):
-    name, f, lo, hi, st, n, joint, up, dark = PARTS[i]; reset(); m = sculpt(f, lo, hi, st, n); return m.P, m.N, m.T, m.G, paint(m, f, dark)
+    name, f, lo, hi, st, n, joint, up, dark = PARTS[i]; reset(); m = sculpt(f, lo, hi, st, n); return m.P, m.N, m.T, m.G, paint(m, f, dark, {"Cabeca": cima, "Queixo": baixo}.get(name))
 def main():
     order = [0, 1, 4, 6, 3, 2, 5]; got = Pool(4).map(make, order, 1); out, W = [], {"base": (255, 255, 255)}
     def piece(name, m, C, joint, up): m.P = [np.array(p) - V(*joint) for p in m.P]; T = {key(p): c / 255 for p, c in zip(m.P, C)}; out.append((name, m, W, lambda p, n, g: T[key(p)], V(*joint), up))
