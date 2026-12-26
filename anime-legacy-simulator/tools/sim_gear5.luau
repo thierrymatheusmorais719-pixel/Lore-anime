@@ -117,7 +117,7 @@ do
 		end
 	end
 	check(giant ~= nil and #list == 2 and list[1][1] == 1 and list[2][1] == 2, "dois golpes, um por acerto do servidor", #list)
-	check(below > -0.6 * Vigia.Scale and tall * 0.28 > 120, "os pés não afundam e ele passa de 120 metros", below .. " / " .. tall * 0.28)
+	check(below > -0.6 * Vigia.Scale and tall * 0.28 > 80, "os pés não afundam e ele tem perto de 90 metros", below .. " / " .. tall * 0.28)
 	check(list[2] ~= nil and list[2][2].Z < 500 and math.abs(list[2][2].Y) < 0.9 * Vigia.Scale and math.abs(500 - Vigia.Reach * Vigia.Scale - list[2][2].Z) < 1.2 * Vigia.Scale, "a segunda pancada crava a lâmina no chão, no lugar do alvo", list[2] and tostring(list[2][2]))
 	SIM.frames(240)
 	body:Destroy()

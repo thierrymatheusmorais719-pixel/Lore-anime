@@ -295,11 +295,6 @@ function HeroPose.fireSeals(charge: number): ({ { any } }, number)
 	end
 	return steps, close
 end
--- a fera da tempestade: segundos das nuvens fechando, dos raios e da descida (iguais aos do servidor, em Elementos)
-function HeroPose.stormTimes(a: any): (number, number, number)
-	return a.CastTime, (a.Hits + 2) * a.Interval, a.Fera.Fall -- + 2: os raios a mais do Despertar (PowerConfig.Awake.Bolts)
-end
-
 -- ARTES DA GUERRA ÍNDIGO (GameConfig.Techniques). `t` em segundos, `charge` = quando o golpe sai, `last` = quando a arte termina
 local function arms(p: Pose, shoulder: Vector3, elbow: number, wrist: Vector3?, left: Vector3?, leftElbow: number?)
 	p.RightShoulder, p.RightElbow, p.RightWrist = shoulder, V(elbow, 0, 0), wrist or V(0, 0, 0)

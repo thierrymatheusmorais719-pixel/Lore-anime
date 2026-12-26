@@ -68,6 +68,10 @@ local function use(a, awake)
 	p:SetAttribute("Awakened", awake)
 	p:SetAttribute("Olho", true) -- o gigante do ArcoVoltaico pede os olhos acesos
 	fire("TechniqueRequest", p, a.Id, EAST)
+	if a.Gigante then -- a chegada é comprida: o Despertar da prova é mantido e o chefe não sai andando dali
+		local spot = p.Character.HumanoidRootPart.CFrame + EAST * 14
+		for _ = 1, 12 do SIM.run(GameConfig.Vigia.Arrive / 13) p:SetAttribute("Awakened", awake) boss.HumanoidRootPart.CFrame = spot end
+	end
 	SIM.run((if a.Gigante then GameConfig.Vigia.Arrive else a.CastTime) + a.Hits * a.Interval + 1.3)
 	return count("PowerEffect", a.Id), count("DamageIndicator")
 end

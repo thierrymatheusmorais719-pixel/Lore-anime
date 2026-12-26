@@ -21,7 +21,7 @@ Espada.Length = 4.4 -- studs da guarda até a ponta
 --------------------------------------------------------------------------------
 -- A KATANA: cabo trançado, guarda redonda e lâmina curva com o fio aceso
 --------------------------------------------------------------------------------
-type Sword = { model: Model, tip: Attachment, base: Attachment, trails: { Trail }, till: number, sparkAt: number }
+type Sword = { model: Model, tip: Attachment, base: Attachment, trails: { Trail }, till: number, sparkAt: number, drawn: { BasePart }?, resting: { BasePart }? } -- drawn / resting: espada de saque, na mão ou na bainha
 local swords: { [Model]: Sword } = setmetatable({}, { __mode = "k" }) :: any
 
 local function piece(model: Model, hand: BasePart, name: string, shape: Enum.PartType, material: Enum.Material, color: Color3, size: Vector3, cf: CFrame, shine: number?): Part
@@ -39,27 +39,28 @@ local function piece(model: Model, hand: BasePart, name: string, shape: Enum.Par
 end
 
 -- a mão fecha em volta do cabo; a lâmina sai para a frente do punho (-Z da mão)
-function Espada.build(char: Model, color: Color3, glow: Color3): Sword?
-	local hand = char:FindFirstChild("RightHand")
+-- `sheath` = espada reta que mora numa bainha nas costas e só aparece na mão enquanto corta
+function Espada.build(char: Model, color: Color3, glow: Color3, sheath: boolean?): Sword?
+	local hand = char:FindFirstChild("RightHand") or char:FindFirstChild("Right Arm") -- no R6 a mão é a ponta do braço
 	if not hand or not hand:IsA("BasePart") then
 		return nil
 	end
 	local model = Instance.new("Model")
 	model.Name = "Katana"
-	local grip = Espada.Grip
+	local grip = if hand.Name == "Right Arm" then CFrame.new(0, 0.12 - hand.Size.Y / 2, 0) * Espada.Grip else Espada.Grip
 	local ink, wrap, gold = Color3.fromRGB(28, 30, 40), color:Lerp(Color3.new(0, 0, 0), 0.45), Color3.fromRGB(214, 172, 92)
 	piece(model, hand, "Cabo", Enum.PartType.Block, Enum.Material.Fabric, ink, V(0.2, 0.28, 1.5), grip * CFrame.new(0, 0, 0.35))
 	for i = 0, 4 do -- trança do cabo
 		piece(model, hand, "Tranca", Enum.PartType.Block, Enum.Material.Fabric, wrap, V(0.24, 0.32, 0.12), grip * CFrame.new(0, 0, -0.2 + i * 0.27) * CFrame.Angles(math.rad(if i % 2 == 0 then 24 else -24), 0, 0))
 	end
 	piece(model, hand, "Pomo", Enum.PartType.Block, Enum.Material.Metal, gold, V(0.26, 0.34, 0.12), grip * CFrame.new(0, 0, 1.12))
-	piece(model, hand, "Guarda", Enum.PartType.Cylinder, Enum.Material.Metal, gold, V(0.1, 0.82, 0.82), grip * CFrame.new(0, 0, -0.44) * CFrame.Angles(0, math.rad(90), 0))
+	piece(model, hand, "Guarda", Enum.PartType.Cylinder, Enum.Material.Metal, if sheath then ink else gold, if sheath then V(0.1, 0.4, 0.4) else V(0.1, 0.82, 0.82), grip * CFrame.new(0, 0, -0.44) * CFrame.Angles(0, math.rad(90), 0))
 	piece(model, hand, "Colar", Enum.PartType.Block, Enum.Material.Metal, gold, V(0.13, 0.34, 0.2), grip * CFrame.new(0, 0, -0.58))
 	local steps = 7
 	local cf = grip * CFrame.new(0, 0, -0.62)
 	local long = Espada.Length / steps
 	for i = 1, steps do -- a curva da lâmina: cada pedaço vira um pouco para cima
-		cf *= CFrame.Angles(math.rad(1.7), 0, 0)
+		cf *= CFrame.Angles(math.rad(if sheath then 0 else 1.7), 0, 0)
 		local last = i == steps
 		local tall = 0.34 - i * 0.012
 		local mid = cf * CFrame.new(0, 0, -long / 2)
@@ -92,9 +93,37 @@ function Espada.build(char: Model, color: Color3, glow: Color3): Sword?
 	end
 	model.Parent = char
 	local sword: Sword = { model = model, tip = tip, base = base, trails = trails, till = 0, sparkAt = 0 }
+	local back = char:FindFirstChild("Torso") or char:FindFirstChild("UpperTorso")
+	if sheath and back and back:IsA("BasePart") then
+		local drawn: { BasePart } = {}
+		for _, p in ipairs(model:GetChildren()) do
+			if p:IsA("BasePart") then
+				table.insert(drawn, p)
+			end
+		end
+		-- atravessada na cintura, por trás, com o cabo saindo do lado direito
+		local at = CFrame.new(0, -0.62, 0.72) * CFrame.Angles(0, 0, math.rad(-20)) * CFrame.Angles(0, math.rad(90), 0)
+		piece(model, back, "Bainha", Enum.PartType.Block, Enum.Material.SmoothPlastic, Color3.fromRGB(24, 26, 36), V(0.2, 0.38, 3.9), at * CFrame.new(0, 0, -0.5))
+		piece(model, back, "Ponteira", Enum.PartType.Block, Enum.Material.Metal, Color3.fromRGB(150, 158, 176), V(0.23, 0.42, 0.3), at * CFrame.new(0, 0, -2.4))
+		piece(model, back, "Cordao", Enum.PartType.Block, Enum.Material.Fabric, Color3.fromRGB(96, 66, 150), V(0.26, 0.46, 0.34), at * CFrame.new(0, 0, 0.9))
+		local hilt = piece(model, back, "CaboNaBainha", Enum.PartType.Block, Enum.Material.Fabric, ink, V(0.2, 0.28, 1.3), at * CFrame.new(0, 0, 2.2))
+		sword.drawn, sword.resting = drawn, { hilt }
+	end
 	swords[char] = sword
+	Espada.show(sword, false)
 	return sword
 end
+
+-- espada de saque: na mão (true) ou na bainha (false)
+function Espada.show(s: Sword, out: boolean)
+	for _, p in ipairs(s.drawn or {}) do
+		p.Transparency = if out then 0 else 1
+	end
+	for _, p in ipairs(s.resting or {}) do
+		p.Transparency = if out then 1 else 0
+	end
+end
+Espada.Rest = 2.4 -- segundos na mão depois do último corte
 
 function Espada.drop(char: Model)
 	local s = swords[char]
@@ -120,6 +149,7 @@ function Espada.swing(char: Model?, time: number)
 	for _, t in ipairs(s.trails) do
 		t.Enabled = true
 	end
+	Espada.show(s, true)
 	if not fresh then
 		return -- já há alguém cuidando deste rastro
 	end
@@ -153,6 +183,13 @@ function Espada.swing(char: Model?, time: number)
 		end
 		for _, t in ipairs(s.trails) do
 			t.Enabled = false
+		end
+		if s.drawn then -- volta para a bainha se ninguém cortar de novo
+			local last = s.till
+			task.wait(Espada.Rest)
+			if s.till == last and swords[char] == s then
+				Espada.show(s, false)
+			end
 		end
 	end)
 end
@@ -312,10 +349,11 @@ function Espada.start()
 			return
 		end
 		local power = GameConfig.getPower(who:GetAttribute("EquippedPower") :: any)
+		local human = char:WaitForChild("Humanoid", 8) :: Humanoid?
 		Espada.drop(char)
-		if power and power.Weapon == "Espada" and char:WaitForChild("RightHand", 8) and who.Character == char then
+		if power and (power.Weapon == "Espada" or power.Saque) and char:WaitForChild(if human and human.RigType == Enum.HumanoidRigType.R6 then "Right Arm" else "RightHand", 8) and who.Character == char then
 			Espada.drop(char)
-			Espada.build(char, power.AuraColor, power.SecondaryColor or power.AuraColor)
+			Espada.build(char, power.AuraColor, power.SecondaryColor or power.AuraColor, power.Saque)
 		end
 	end
 	local function watch(who: Player)

@@ -1221,9 +1221,17 @@ Se o personagem aparecer em R15, no Studio: *Home > Game Settings > Avatar > R6*
 
 ## Cenas grandes, corpo de borracha e postura ninja
 
-**Fera da tempestade** (`VfxFera`, tecla V do ArcoVoltaico no Despertar): nuvens fecham o céu, caem os raios (40% do dano de antes cada um) e uma fera de
-raio desce no centro com 8 vezes o dano de um raio. O tempo e o dano são do servidor (`Fera` na ficha, em `PowerConfig`; `Elementos.shapes.Strikes`).
-O modelo é original, um qilin, feito em `tools/fauna/fera.py`.
+**Kirin** (`VfxFera`, tecla V do ArcoVoltaico no Despertar): cena de 20 segundos. O céu do próprio jogo fecha (objeto `Clouds`, por `Scenery.hold`), os raios acendem
+por dentro das nuvens, elas se abrem em roda e por esse buraco desce o Kirin: dá a volta no céu, para no alto, mergulha e vira uma explosão de energia. Um golpe só, no
+fim (`Cena` na ficha: `After` = quanto a pessoa fica presa depois, `Evade` = não apanha durante a cena, `Rivals` = outro jogador só é preso nos últimos segundos). Os
+momentos da cena ficam em `VfxFera.Marks`. O modelo é original, um qilin, feito em `tools/fauna/fera.py`.
+
+**Sasuke novo** (`ArcoArtes`: desenho, poses e luta):
+- **Chidori (Z)**: junta os raios e corre com eles por até 4 s, para onde a pessoa guiar; o golpe estoura no primeiro alvo ou parede que tocar (`Corre` na ficha; quem
+  decide é o servidor, em `Elementos`). O som contínuo é `AudioConfig.Loops.Chidori` (id 4669616835, público na loja do Roblox); se não carregar, toca o som de raio do jogo.
+- **Clique**: espada reta de saque (`Saque = true`), com bainha nas costas; só vai para a mão enquanto corta e volta depois de 2,4 s.
+- **C** corrente pelo chão · **V** passo sombrio com cortes atrasados · **F** contra-golpe em roda · Despertar **Z** lança que sai da palma · **F** gaiola de raios.
+- `Espada.build` agora aceita o corpo R6 (a mão é a ponta do braço): antes a espada do clique não aparecia em jogadores R6.
 
 **Bola de fogo** (tecla X do ArcoVoltaico): quatro sinais de mão com dedos (`HeroPose.fireSeals`), o ar entrando e o sopro. A preparação passou de 0,3 s para 0,85 s.
 

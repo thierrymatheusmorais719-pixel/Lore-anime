@@ -34,6 +34,7 @@ export type Power = {
 	UltimateWidth: number, -- largura do raio (studs)
 	-- só para poderes especiais (opcionais)
 	Weapon: string?, -- arma na mão ("Espada"): muda a luta e os efeitos (módulo Espada)
+	Saque: boolean?, -- espada reta na bainha: só vai para a mão enquanto corta (módulo Espada)
 	Free: boolean?, -- lutador livre: todo jogador já tem (não entra no sorteio; Chance = 0)
 	Style: { string }?, -- jeito de lutar e uma frase, para a tela de escolha
 	InfinityRadius: number?, -- Véu Infinito: nada chega mais perto que isso (studs)

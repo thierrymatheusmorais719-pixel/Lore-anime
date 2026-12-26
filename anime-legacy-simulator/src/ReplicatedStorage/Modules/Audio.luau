@@ -141,6 +141,38 @@ function Audio.play(name: string, volume: number?, pitch: number?, pos: Vector3?
 	end
 end
 
+-- som contínuo preso em `part`. Devolve (parar, está tocando?): se o arquivo não carregar, quem chamou usa o som de reserva
+function Audio.loop(name: string, part: BasePart, volume: number, pitch: number?): (() -> (), () -> boolean)
+	local id = AudioConfig.Loops[name]
+	local me = game:GetService("Players").LocalPlayer
+	if not id or (me and me:GetAttribute("SomOff")) then
+		return function() end, function()
+			return id ~= nil
+		end
+	end
+	local s = Instance.new("Sound")
+	s.Name = "Loop" .. name
+	s.SoundId, s.Looped, s.Volume, s.PlaybackSpeed = id, true, volume, pitch or 1
+	s.RollOffMode = Enum.RollOffMode.InverseTapered
+	s.RollOffMinDistance, s.RollOffMaxDistance = FALL.Near, FALL.Far
+	s.SoundGroup = buses.Efeitos
+	s.Parent = part
+	s:Play()
+	local over = false
+	return function()
+		if over then
+			return
+		end
+		over = true
+		TweenService:Create(s, TweenInfo.new(0.15), { Volume = 0 }):Play()
+		task.delay(0.2, function()
+			s:Destroy()
+		end)
+	end, function()
+		return s.IsLoaded == true
+	end
+end
+
 -- abaixa a música por um instante para o golpe aparecer
 function Audio.duck()
 	buses.Musica.Volume = 0.45

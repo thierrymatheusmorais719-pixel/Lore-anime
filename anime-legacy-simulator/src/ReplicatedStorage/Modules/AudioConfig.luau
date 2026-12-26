@@ -94,6 +94,10 @@ AudioConfig.Sounds = {
 	RegenteHora = { layer(METAL, 0.6, 0.62, 0, nil, 1.8), layer(DEEP, 0.5, 0.9, 0.01, "Graves", 1) },
 } :: { [string]: { Layer } }
 
+-- SONS CONTÍNUOS (Audio.loop): tocam presos numa peça, em volta, até serem parados. Chidori = som público da loja do Roblox
+-- (enviado por outro usuário em 2020; o nome e o acesso público foram conferidos, o som em si precisa ser ouvido no Studio). Para trocar, mude o número aqui
+AudioConfig.Loops = { Chidori = "rbxassetid://4669616835" } :: { [string]: string }
+
 -- SONS FEITOS PARA ESTE JOGO (arquivos na pasta sons/, gerados por tools/sons/sons.py). O Roblox só toca áudio enviado à conta de quem
 -- publica o jogo: envie o arquivo (Criar > Áudio) e cole aqui o "rbxassetid://NUMERO". Vazio = usa as camadas de cima.
 AudioConfig.Proprios = {

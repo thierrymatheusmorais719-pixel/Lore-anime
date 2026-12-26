@@ -109,6 +109,7 @@ for _, id in ipairs(PowerConfig.Fighters) do
 			local before = #fx:GetDescendants()
 			local more, time = x.Size, x.CastTime
 			if x.Shape == "Bolt" then more, time = 40, x.Hits
+			elseif x.Corre then more = 1.5 -- a corrida, encurtada
 			elseif x.Shape == "Dash" then more, time = x.Range, x.Range / x.Speed
 			elseif x.Shape == "Blink" then more, time = x.Range, nil
 			elseif x.Shape == "Chain" then more, time = { V(-6, 3, -22), V(9, 3, -34) }, nil
@@ -120,11 +121,13 @@ for _, id in ipairs(PowerConfig.Fighters) do
 				top = math.max(top, #fx:GetDescendants())
 			end
 			if x.Shape == "Strikes" then fire:FireClient(a, a, id, x.Id, ORIGIN, AHEAD, "golpe") end
-			if x.Fera then
-				SIM.frames(20)
-				fire:FireClient(a, a, id, x.Id, ORIGIN, AHEAD, "fera", x.Fera.Fall)
-				for _ = 1, 10 do
-					SIM.frames(8)
+			if x.Corre then
+				SIM.frames(60)
+				fire:FireClient(a, a, id, x.Id, ORIGIN, AHEAD, "bate", x.Size)
+			end
+			if x.Cena then -- a cena inteira, até depois da batida
+				for _ = 1, math.ceil((x.CastTime + 0.6) * 60 / 12) do
+					SIM.frames(12)
 					top = math.max(top, #fx:GetDescendants())
 				end
 			end

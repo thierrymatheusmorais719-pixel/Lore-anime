@@ -14,6 +14,7 @@ local VfxMalha = require(script.Parent:WaitForChild("VfxMalha"))
 local RoupaVento = require(script.Parent:WaitForChild("RoupaVento"))
 local Espada = require(script.Parent:WaitForChild("Espada"))
 local Marcas = require(script.Parent:WaitForChild("LutasMarcas"))
+local ArcoArtes = require(script.Parent:WaitForChild("ArcoArtes"))
 
 local Lutas = {}
 export type Style = Espada.Luta & { Sound: string, Limbs: { any }, Draw: (where: () -> Vector3?, target: Vector3, step: number, color: Color3, landed: boolean, onBoom: (center: Vector3) -> ()) -> () }
@@ -64,6 +65,12 @@ local function estiloNovo(spec: any, base: Art): Art
 		end
 	end
 	local luta = base.Luta
+	if n == 2 then -- luta e poses próprias, com a espada de saque
+		luta = ArcoArtes.Luta
+		for id, move in pairs(ArcoArtes.Poses) do
+			moves[id] = move
+		end
+	end
 	if Marcas.Punches[n] then
 		luta = table.clone(base.Luta)
 		luta.Draw = Marcas.Punches[n]

@@ -16,7 +16,7 @@ local VfxOrbe = require(script.Parent:WaitForChild("VfxOrbe"))
 local VfxMalha = require(script.Parent:WaitForChild("VfxMalha"))
 local Audio = require(script.Parent:WaitForChild("Audio"))
 local VfxVazio = require(script.Parent:WaitForChild("VfxVazio"))
-local VfxFera = require(script.Parent:WaitForChild("VfxFera"))
+local ArcoArtes = require(script.Parent:WaitForChild("ArcoArtes"))
 local VfxArtes = require(script.Parent:WaitForChild("VfxArtes"))
 local Borracha = require(script.Parent:WaitForChild("Borracha"))
 local CenaPunho = require(script.Parent:WaitForChild("CenaPunho"))
@@ -668,113 +668,6 @@ end
 
 -- o que se soma ao desenho original do golpe
 type Extra = (s: K.Scene) -> ()
-local ELECTRIC, SKY = rgb(58, 160, 255), rgb(206, 246, 255)
--- a mão cheia de raios enquanto o corpo avança, e a descarga na chegada
-local function raios(s: K.Scene)
-	local dist = if type(s.more) == "number" then s.more else s.ability.Range
-	local time = if type(s.time) == "number" then s.time else dist / s.ability.Speed
-	local ball = kit.anchor(CF(palm(s)), time + 0.5)
-	kit.light(ball, ELECTRIC, 34, time + 0.2, true)
-	for i = 1, 5 do
-		Formas.arc(ball, ANG(i * 1.3, 0, i * 0.7), 1 + i * 0.16, 0, 5.4, 0.3, if i % 2 == 0 then SKY else ELECTRIC, 0.03, time + 0.3)
-	end
-	local due, last, lap = 0, palm(s), 0
-	Formas.animate(time + 0.12, function(t)
-		local now = t * (time + 0.12)
-		local p = palm(s)
-		ball.CFrame = CF(p) * ANG(now * 13, now * 19, now * 7)
-		if now >= due then
-			due, lap = now + 0.045, lap + 1
-			for i = 1, 3 do
-				kit.bolt(p, p + (kit.randomDir() - s.dir * 0.7) * rand(2.6, 5.4), if i == 1 then SKY else ELECTRIC, 0.2, 0.1, 0)
-			end
-			kit.bolt(last, p, SKY, 0.5, 0.24, 1) -- o caminho da mão fica aceso no ar
-			if lap % 2 == 0 then
-				kit.bolt(p, K.floor(p) + K.polar(rand(0, TAU), rand(1, 4), 0.1), ELECTRIC, 0.3, 0.2, 2)
-				Audio.play("RaioPassaro", if s.mine then 0.6 else 0.4, 1.12, if s.mine then nil else p)
-			end
-			last = p
-		end
-	end)
-	local goal = s.pos + s.dir * dist
-	for i = 1, 6 do -- estouro para a frente
-		kit.bolt(goal, goal + (s.dir * 1.6 + kit.randomDir()) * rand(4, 8), if i % 3 == 0 then SKY else ELECTRIC, 0.5, 0.26, 1)
-	end
-end
--- descargas que ficam andando pelo chão por um instante
-local function correntes(radius: number, n: number): Extra
-	return function(s)
-		task.wait(s.ability.CastTime)
-		for i = 1, n do
-			local ground = K.floor(s.pos)
-			local a = K.polar(rand(0, TAU), rand(1, radius), 0.5)
-			kit.bolt(ground + a, ground + K.polar(rand(0, TAU), rand(1, radius), 0.5), if i % 2 == 0 then SKY else s.c, 0.3, 0.2, 2)
-			if i % 2 == 0 then
-				Audio.play("RaioPassaro", 0.3, 1, if s.mine then nil else s.pos)
-			end
-			task.wait(0.05)
-		end
-	end
-end
--- a lança: uma haste de raio inteira que atravessa a faixa
-local function lanca(s: K.Scene)
-	local a = s.ability
-	task.wait(a.CastTime)
-	local time = a.Range / a.Speed
-	local rods = {}
-	for i = 1, 2 do
-		rods[i] = kit.solid(Enum.PartType.Cylinder, Enum.Material.Neon, if i == 1 then SKY else s.c, V(16, 0.4 * i, 0.4 * i), K.aim(s.pos, s.dir), time + 0.1)
-	end
-	rods[2].Transparency = 0.45
-	local due = 0
-	Formas.animate(time, function(t)
-		local at = K.aim(s.pos + s.dir * (8 + (a.Range - 8) * t) + V(0, 0.8, 0), s.dir)
-		for _, rod in ipairs(rods) do
-			rod.CFrame = at * ANG(0, rad(90), 0)
-		end
-		if t * time >= due then
-			due = t * time + 0.05
-			for i = -1, 1, 2 do
-				kit.bolt((at * CF(0, 0, 7)).Position, (at * CF(i * rand(1, 4), rand(-1, 3), -7)).Position, if i == 1 then SKY else s.c, 0.34, 0.2, 1)
-			end
-		end
-	end)
-	local goal = s.pos + s.dir * a.Range
-	for _ = 1, 6 do
-		kit.bolt(goal, goal + (s.dir + kit.randomDir()) * rand(5, 9), s.c, 0.5, 0.3, 1)
-	end
-end
--- A FERA DA TEMPESTADE: o céu fecha, caem os raios e a fera de raio desce no centro (VfxFera)
-local function tempestade(s: K.Scene)
-	local a: any = s.ability
-	local ground = K.floor(s.pos)
-	local wide = math.min(a.Size, 44) -- carregado, a área cresce; a fera e as nuvens param de crescer antes
-	if s.more == "golpe" then
-		local sky = ground + V(rand(-9, 9), VfxFera.Sky, rand(-9, 9))
-		kit.bolt(sky, ground, s.c, 1.8, 0.4, 4)
-		kit.bolt(sky, ground, SKY, 0.8, 0.28, 1)
-		kit.flash(ground + V(0, 1, 0), SKY, 2.6)
-		kit.scorch(ground, 3, 3)
-		kit.debris(ground, 2.4, 4, 22, 0.7)
-		Audio.play("Raio", 0.5, rand(0.9, 1.15), if s.mine then nil else ground)
-		if s.mine then
-			s.mine.shake(0.6, 0.16)
-		end
-	elseif s.more == "fera" then
-		local fall = if type(s.time) == "number" then s.time else a.Fera.Fall
-		task.delay(fall, function()
-			VfxFera.land(ground, wide, s.mine ~= nil)
-			K.hit(s, 2, ground)
-		end)
-		VfxFera.dive(ground, wide, s.dir, fall, s.mine ~= nil)
-	elseif type(s.more) ~= "string" then
-		local cast, rain, fall = HeroPose.stormTimes(a)
-		VfxFera.storm(ground, wide, cast + rain + fall)
-		if s.mine then
-			VfxFera.camera(s.pos - s.dir * a.Range, s.dir, a.Range, cast, rain, fall)
-		end
-	end
-end
 -- BOLA DE FOGO: os sinais de mão, o ar entrando e o sopro pela boca; a esfera que voa é a de sempre
 local function mouth(s: K.Scene): CFrame?
 	local head = s.model and s.model:FindFirstChild("Head")
@@ -851,7 +744,7 @@ local CHAMAS: K.Draw = K.orb({
 local SPECIAL: { [string]: K.Draw } = {
 	ParalaxeBaseZ = azul(1), ParalaxeAltaZ = azul(1.35), ParalaxeBaseX = vermelho(1), ParalaxeAltaX = vermelho(1.2), ParalaxeAltaC = ROXO, ArcoVoltaicoAltaX = CHAMAS,
 	MolaRubraAltaZ = CenaPunho.combo, MolaRubraAltaV = CenaPunho.final,
-	ArcoVoltaicoAltaV = tempestade, ParalaxeAltaV = function() end, -- a expansão de domínio é uma cena do ClientController
+	ParalaxeAltaV = function() end, -- a expansão de domínio é uma cena do ClientController
 	-- o Vigia da Tempestade levanta atrás de quem usa, corta com uma lâmina e crava as duas; sem a malha dele vem o guardião de ossos
 	ArcoVoltaicoAltaC = K.burst({ -- s.pos = onde as lâminas batem. Da primeira vez chama o gigante; com ele em campo, só repete o golpe
 		cast = function(s, ground, radius, time)
@@ -891,6 +784,10 @@ local SPECIAL: { [string]: K.Draw } = {
 		end,
 	}),
 }
+
+for id, draw in pairs(ArcoArtes.Draw) do -- os golpes do ArcoVoltaico com cena própria
+	SPECIAL[id] = draw
+end
 
 -- CORPO DE BORRACHA (MolaRubra): em cada golpe um braço, uma mão ou um pé estica até onde o golpe acerta (Borracha)
 local function reach(s: K.Scene, o: Borracha.Stretch)
@@ -952,7 +849,7 @@ end
 local EXTRA: { [string]: Extra } = {
 	MolaRubraBaseZ = soco(1.5, 0.1), MolaRubraBaseX = rajada(1.3, 12), MolaRubraBaseC = agarra(1.4), MolaRubraBaseV = pisao,
 	MolaRubraAltaX = rajada(1.9, 13), MolaRubraAltaC = agarra(1.9),
-	ArcoVoltaicoBaseZ = raios, ArcoVoltaicoBaseC = correntes(9, 12), ArcoVoltaicoAltaZ = lanca, ArcoVoltaicoBaseX = sopro,
+	ArcoVoltaicoBaseX = sopro,
 }
 -- preparação própria de um golpe que, depois de sair, usa o desenho de sempre
 local HOLD: { [string]: Extra } = { ArcoVoltaicoBaseX = sinais }

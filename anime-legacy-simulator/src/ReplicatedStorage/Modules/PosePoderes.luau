@@ -12,7 +12,6 @@ local BanditPose = require(script.Parent:WaitForChild("BanditPose"))
 local HeroMoves = require(script.Parent:WaitForChild("HeroMoves"))
 local HeroPose = require(script.Parent:WaitForChild("HeroPose"))
 local GameConfig = require(script.Parent:WaitForChild("GameConfig"))
-local PowerConfig = require(script.Parent:WaitForChild("PowerConfig"))
 local RastroMaos = require(script.Parent:WaitForChild("RastroMaos"))
 local LegiaoPoses = require(script.Parent:WaitForChild("LegiaoPoses"))
 local PoseChao = require(script.Parent:WaitForChild("PoseChao"))
@@ -545,14 +544,9 @@ function PosePoderes.get(powerId: string, id: string, cast: number, info: Info?)
 			return HeroPose.void(if t < cast then t / cast else 1 + (t - cast))
 		end, cast + 1, true
 	elseif id == "ArcoVoltaicoAltaV" then
-		local ability = PowerConfig.ability(powerId, id)
-		if ability then
-			local wait, rain, fall = HeroPose.stormTimes(ability)
-			local hit = wait + rain + fall
-			return function(t: number): Pose
-				return HeroPose.storm(t, wait, hit)
-			end, hit + 0.7, true
-		end
+		return function(t: number): Pose -- a mão sobe para o céu, fica lá a cena inteira e desce junto com o Kirin
+			return HeroPose.storm(t, 1.4, cast)
+		end, cast + 0.9, true
 	end
 	local move = if id=="Awaken" and powerId=="MolaRubra" then GEAR_RISE elseif id == "Awaken" then AWAKEN elseif PUNHO[id] then PUNHO[id] elseif BUILT[id] then BUILT[id](data) else MOVES[powerId] and MOVES[powerId][id]
 	if type(move) == "function" then -- golpes em sequência dos lutadores
@@ -592,7 +586,7 @@ function PosePoderes.play(model: Model?, powerId: string, id: string, cast: numb
 	end
 	local power = GameConfig.getPower(powerId)
 	if power and id ~= "Awaken" then
-		RastroMaos.play(model, power.AuraColor, math.min(total, cast + 0.6)) -- a mão risca o ar na cor do poder
+		RastroMaos.play(model, power.AuraColor, math.min(total, cast + 0.6, 6)) -- a mão risca o ar na cor do poder
 	end
 	return true
 end

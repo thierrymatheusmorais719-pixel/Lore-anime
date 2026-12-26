@@ -486,7 +486,7 @@ for name in pairs(Library.Poses) do
 	Library.pose(name)
 end
 check(#SIM.errors == 0, "nenhum erro", SIM.errors[1])
-do -- VIGIA DA TEMPESTADE: quem usa o golpe sobe até o peito do gigante com o próprio avatar
+do -- VIGIA DA TEMPESTADE: quem usa o golpe sobe até a testa do gigante com o próprio avatar
 	local Vigia = require(M.VigiaAlado)
 	task.spawn(Vigia.preload)
 	SIM.frames(300)
@@ -504,15 +504,15 @@ do -- VIGIA DA TEMPESTADE: quem usa o golpe sobe até o peito do gigante com o p
 		local _, cfs = __MOCK_SOLVE(me)
 		local lift = cfs[me.Torso].Position - floor
 		high = math.max(high, lift.Y)
-		if giant and f > 45 and f < 150 then -- o corpo acompanha o peito: o lugar dele em relação ao tronco não muda
-			local at = giant.Tronco.CFrame:PointToObjectSpace(cfs[me.Torso].Position)
+		if giant and f > 45 and f < 150 then -- o corpo acompanha a testa: o lugar dele em relação à cabeça não muda
+			local at = giant.Cabeca.CFrame:PointToObjectSpace(cfs[me.Torso].Position)
 			spot = spot or at
 			lost = math.max(lost, (at - spot).Magnitude, at.Z + 1) -- e fica na frente (Z negativo), nunca enterrado
 		end
 	end
 	local _, cfs = __MOCK_SOLVE(me)
-	check(high > 14 and high < 22, "gigante: o jogador sobe até o peito", high)
-	check(lost < 3, "gigante: o jogador fica diante do peito durante os dois golpes", lost)
+	check(high > 20 and high < 32, "gigante: o jogador sobe até a testa", high)
+	check(lost < 3, "gigante: o jogador fica colado na testa durante os dois golpes", lost)
 	check((cfs[me.Torso].Position - floor).Magnitude < 1.2 and (root.Position - floor).Magnitude < 0.5, "gigante: no fim ele volta para o chão e o servidor nunca o viu sair do lugar", string.format("corpo %.1f %.1f %.1f, raiz %.1f", (cfs[me.Torso].Position - floor).X, (cfs[me.Torso].Position - floor).Y, (cfs[me.Torso].Position - floor).Z, (root.Position - floor).Magnitude))
 end
 print(string.format("RESULTADO: %d OK, %d FALHAS", total - fails, fails))

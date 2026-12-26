@@ -37,7 +37,7 @@ end
 local function hurt()
 	local n, sum, big = 0, 0, 0
 	for _, m in ipairs(SIM.messages(p, "DamageIndicator")) do
-		if type(m[2]) == "number" and m[5] == boss then n += 1 sum += m[2] big = math.max(big, m[2]) end
+		if type(m[2]) == "number" and m[5] == boss and m[3] ~= "status" then n += 1 sum += m[2] big = math.max(big, m[2]) end
 	end
 	return n, sum, big
 end
@@ -59,33 +59,59 @@ local function press(id)
 	RS.Remotes.TechniqueRequest.OnServerEvent:Fire(p, id, EAST)
 end
 
-print("== FERA DA TEMPESTADE")
+print("== KIRIN: A CENA DE 20 SEGUNDOS")
 do
-	local a = use("ArcoVoltaico", "ArcoVoltaicoAltaV", 20)
+	local a = use("ArcoVoltaico", "ArcoVoltaicoAltaV", 34)
+	check(a.CastTime == 20 and a.Cena ~= nil, "a cena dura 20 segundos até a explosão", a.CastTime)
 	press(a.Id)
-	local rain = (a.Hits + PowerConfig.Awake.Bolts) * a.Interval
-	SIM.run(a.CastTime + rain + 0.3)
-	local bolts, beast = #heard(a.Id, "golpe"), #heard(a.Id, "fera")
-	check(bolts == a.Hits + PowerConfig.Awake.Bolts and beast == 1, "caem todos os raios e depois vem a fera", bolts .. " / " .. beast)
-	local _, before, small = hurt()
-	SIM.run(a.Fera.Fall + 0.4)
-	local _, after, big = hurt()
-	check(after > before and big > small * 3, "a batida da fera é o golpe forte", small .. " -> " .. big)
-	local _, _, fall = require(M.HeroPose).stormTimes(a)
-	local w, r = require(M.HeroPose).stormTimes(a)
-	check(math.abs(w + r + fall - (a.CastTime + rain + a.Fera.Fall)) < 0.01, "a pose e a câmera usam o mesmo tempo do servidor")
+	SIM.run(1)
+	local before = human.Health
+	local root = p.Character.HumanoidRootPart
+	local at = root.Position
+	SIM.run(18.4)
+	check(hurt() == 0, "enquanto ele desce ninguém leva dano", hurt())
+	check((root.Position - at).Magnitude < 3 and human.Health >= before, "quem usa fica no lugar, protegido", (root.Position - at).Magnitude)
+	SIM.run(1.2)
+	local n, _, big = hurt()
+	check(n == 1 and big > 0, "a explosão é um golpe só, no fim", n .. " / " .. big)
+	SIM.run(4)
+	check(hurt() == 1, "e acaba aí", hurt())
 end
 do
-	local a = use("ArcoVoltaico", "ArcoVoltaicoAltaV", 20)
+	local a = use("ArcoVoltaico", "ArcoVoltaicoAltaV", 34)
 	press(a.Id)
-	SIM.run(a.CastTime + 0.3)
+	SIM.run(6)
 	human.Health = 0
-	local _, _, top = hurt()
-	SIM.run(4)
-	local _, _, later = hurt()
-	check(#heard(a.Id, "fera") == 0 and later <= top, "quem morre no meio não solta a fera", #heard(a.Id, "fera") .. " / " .. top .. " -> " .. later)
-	SIM.run(8)
+	SIM.run(18)
+	check(hurt() == 0, "quem morre no meio não solta o Kirin", hurt())
 	human = p.Character:FindFirstChildOfClass("Humanoid")
+end
+
+print("== CHIDORI: CORRER COM ELE NA MÃO")
+do
+	local a = use("ArcoVoltaico", "ArcoVoltaicoBaseZ", 60)
+	p:SetAttribute("Awakened", false)
+	local walk = human.WalkSpeed
+	press(a.Id)
+	SIM.run(a.CastTime + 0.4)
+	check(human.WalkSpeed > walk * 1.4 and hurt() == 0, "correndo mais rápido, sem acertar ninguém ainda", walk .. " -> " .. human.WalkSpeed)
+	SIM.run(0.6)
+	check(#heard(a.Id, "bate") == 0, "o golpe espera o alvo")
+	near(5)
+	SIM.run(0.3)
+	check(#heard(a.Id, "bate") == 1 and hurt() == 1, "encostou no alvo: o golpe estoura uma vez", #heard(a.Id, "bate") .. " / " .. hurt())
+	check(math.abs(human.WalkSpeed - walk) < 0.5, "e a velocidade volta ao normal", human.WalkSpeed)
+	SIM.run(5)
+	check(hurt() == 1 and #heard(a.Id, "fim") == 0, "não bate de novo depois")
+end
+do
+	local a = use("ArcoVoltaico", "ArcoVoltaicoBaseZ", 90)
+	p:SetAttribute("Awakened", false)
+	SIM.teleport(p, boss.HumanoidRootPart.Position + V(-37, 0, 700)) -- longe de tudo
+	local walk = human.WalkSpeed
+	press(a.Id)
+	SIM.run(a.CastTime + a.Corre.Time + 0.5)
+	check(#heard(a.Id, "fim") == 1 and hurt() == 0 and math.abs(human.WalkSpeed - walk) < 0.5, "sem achar ninguém, os raios apagam no fim do tempo", #heard(a.Id, "fim") .. " / " .. human.WalkSpeed)
 end
 
 print("== BOLA DE FOGO COM SINAIS DE MÃO")

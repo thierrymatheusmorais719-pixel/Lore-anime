@@ -88,7 +88,7 @@ for _, power in ipairs(PowerConfig.Powers) do
 		SIM.run(4)
 		near(if a.Range > 0 and a.Shape == "Burst" or a.Shape == "Strikes" then a.Range else 14)
 		SIM.run(5)
-		near(if a.Range > 0 and a.Shape == "Burst" or a.Shape == "Strikes" then a.Range else 14)
+		near(if a.Corre then 5 elseif a.Range > 0 and a.Shape == "Burst" or a.Shape == "Strikes" then a.Range else 14)
 		SIM.clearMessages(p)
 		table.clear(got)
 		local breath = p:GetAttribute("Stamina")
@@ -193,6 +193,8 @@ for id, kit in pairs(PowerConfig.Extra) do
 		local more, time: any = a.Size, a.CastTime
 		if a.Shape == "Bolt" then
 			more, time = a.Range, a.Hits
+		elseif a.Corre then
+			more = 1.5 -- a corrida, encurtada
 		elseif a.Shape == "Dash" then
 			more, time = a.Range, a.Range / a.Speed
 		elseif a.Shape == "Blink" then

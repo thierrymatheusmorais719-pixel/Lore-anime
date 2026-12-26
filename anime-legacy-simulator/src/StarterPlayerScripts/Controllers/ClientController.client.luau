@@ -1050,13 +1050,15 @@ do
 			Peso.Espada.swing(model, ability.CastTime + ability.Hits * ability.Interval + 0.4)
 		end
 		if ability.Breaks then
-			VfxElementos.warn(model, if type(time) == "number" then time else ability.CastTime)
+			VfxElementos.warn(model, math.min(2, if type(time) == "number" then time else ability.CastTime))
 		end
 		local cast = ability.CastTime
 		local pose = if ability.Slot == "V" and ability.Shape == "Lane" then MovePose.raise else POSE[ability.Shape]
 		-- cada golpe tem a sua animação; as poses por formato são só para um golpe novo que ainda não tenha
 		local still = ability.Shape == "Dash" and type(time) == "number"
-		if PosePoderes.play(model, power.Id, ability.Id, if still then time elseif ability.Shape == "Blink" then 0.16 else cast, { Hits = ability.Hits, Interval = ability.Interval }) then
+		if ability.Corre then
+			-- a pose da corrida é do ArcoArtes: dura até o golpe tocar em alguém
+		elseif PosePoderes.play(model, power.Id, ability.Id, if still then time elseif ability.Shape == "Blink" then 0.16 else cast, { Hits = ability.Hits, Interval = ability.Interval }) then
 			-- pronto
 		elseif pose then
 			HeroMoves.play(model, function(t)
@@ -1073,7 +1075,7 @@ do
 			if ability.Slot == "V" then
 				cutIn(ability.Name, power.Name, power.AuraColor)
 				playSound("Ultimate", 0.9)
-				if power.Free and not ability.Fera and not ability.Cena then -- estes dois têm a própria câmera
+				if power.Free and not ability.Cena then -- a cena longa tem a própria câmera
 					Peso.Cine.final(pos, dir, cast)
 				end
 			else

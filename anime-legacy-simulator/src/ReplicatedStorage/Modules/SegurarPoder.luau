@@ -260,6 +260,13 @@ local function storm(h: Hold, hand: () -> CFrame, sound: boolean): Tick
 		Formas.arc(ball, ANG(i * 1.3, 0, i * 0.7), 0.85 + i * 0.12, 0, 5.2, 0.2, if i % 2 == 0 then hot else main, 0.05, h.life)
 	end
 	local tip = h.root.Position
+	local hush, sings = function() end, function(): boolean
+		return true
+	end
+	if sound then
+		hush, sings = Audio.loop("Chidori", ball, if h.mine then 0.7 else 0.5)
+		h.keep(hush)
+	end
 	return all(function(t, k)
 		tip = past(hand(), 0.35)
 		ball.CFrame = CF(tip) * ANG(t * 13, t * 19, t * 7)
@@ -273,7 +280,7 @@ local function storm(h: Hold, hand: () -> CFrame, sound: boolean): Tick
 		local foot = h.ground() + K.polar(rand(0, TAU), rand(1, 3 + 3 * k), 0.1)
 		kit.bolt(tip, foot, main, 0.18 + 0.1 * k, 0.12, 2)
 		kit.sparks(foot, hot, 3, 16)
-		if sound then
+		if sound and not sings() then -- reserva enquanto o som do Chidori não carrega
 			Audio.play("RaioPassaro", 0.32 + 0.2 * k, 0.94 + 0.16 * k, if h.mine then nil else tip)
 		end
 	end), every(0.5, function()

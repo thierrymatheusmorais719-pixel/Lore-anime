@@ -20,6 +20,7 @@ local Elementos = {}
 type Ability = PowerConfig.Ability
 type Foe = ArtesGuerra.Foe
 local Linha = require(script.Parent:WaitForChild("Linha"))
+local Speeds = require(script.Parent:WaitForChild("Speeds"))
 local VigiaCampo = require(script.Parent:WaitForChild("VigiaCampo"))
 local Quebraveis = require(ServerScriptService:WaitForChild("World"):WaitForChild("Quebraveis"))
 local Crateras = require(ServerScriptService:WaitForChild("World"):WaitForChild("Crateras"))
@@ -55,7 +56,7 @@ local function strike(c: Cast, foe: Foe, from: Vector3, share: number?): boolean
 	if (a :: any).Pull then
 		local delta=(foe.root.Position-from)*FLAT
 		if delta.Magnitude>1 then Targets.shove(foe,foe.root.Position+delta,math.min(18,delta.Magnitude)) end
-	elseif a.Push > 0 and not (a.Fera and share == a.Fera.Small) then -- os raios menores não tiram ninguém de baixo da fera
+	elseif a.Push > 0 then
 		Targets.shove(foe, from, a.Push)
 	end
 	if a.Status then
@@ -140,8 +141,67 @@ function shapes.Bolt(c)
 	return true
 end
 
+-- CORRIDA COM O GOLPE NA MÃO: quem usa anda para onde quiser, bem mais rápido, e o golpe estoura no primeiro alvo (ou parede) que tocar.
+-- Quem decide a velocidade, o toque e o fim é o servidor; o cliente só desenha
+local function run(c: Cast): boolean
+	local a = c.ability
+	local rule = a.Corre :: { Time: number, Touch: number }
+	local root = c.root
+	local body = root.Parent
+	local humanoid = body and body:FindFirstChildOfClass("Humanoid")
+	if not humanoid or humanoid.SeatPart then
+		return false
+	end
+	local function look(): Vector3
+		local flat = root.CFrame.LookVector * FLAT
+		return if flat.Magnitude > 0.05 then flat.Unit else c.dir
+	end
+	local function runs(): boolean
+		return alive(c) and root.Parent == body and humanoid.Health > 0
+	end
+	Guarda.armor(c.player, a.CastTime + rule.Time)
+	combat.busy(c.player, a.CastTime + 0.1)
+	show(c, root.Position, rule.Time, a.CastTime)
+	task.spawn(function()
+		task.wait(a.CastTime)
+		local walls = Linha.params()
+		Speeds.set(humanoid, "Corrida", math.clamp(a.Speed / math.max(humanoid.WalkSpeed, 1), 1, 4))
+		local finish = os.clock() + rule.Time
+		local met = false
+		while runs() and os.clock() < finish and not met do
+			combat.busy(c.player, 0.15) -- com a mão ocupada não soca nem usa outro golpe
+			local dir = look()
+			for _, foe in ipairs(Targets.around(c.player, root.Position + dir * 2.5, rule.Touch)) do
+				if Linha.clear(root.Position, foe.root.Position) then
+					met = true
+					break
+				end
+			end
+			met = met or workspace:Raycast(root.Position, dir * 4, walls) ~= nil
+			if not met then
+				task.wait(0.05)
+			end
+		end
+		Speeds.set(humanoid, "Corrida", 1)
+		if not met or not runs() then -- acabou o tempo, trocou de poder ou caiu: os raios só apagam
+			combat.effect:FireAllClients(c.player, c.power.Id, a.Id, root.Position, c.dir, "fim")
+			return
+		end
+		c.dir = look()
+		combat.hold(c.player, root, c.dir, 0.32)
+		local spot = root.Position + c.dir * 4
+		show(c, spot, "bate", c.size)
+		smash(c, spot)
+		strikeAll(c, Targets.around(c.player, spot, c.size), root.Position)
+	end)
+	return true
+end
+
 function shapes.Dash(c)
 	local a = c.ability
+	if a.Corre then
+		return run(c)
+	end
 	local origin = c.root.Position
 	local dist = reachOf(origin, c.dir, a.Range)
 	local time = math.max(0.12, dist / a.Speed)
@@ -234,10 +294,13 @@ end
 -- CENA LONGA: quem estava na área quando começou fica preso até a batida; quem chega depois só leva o dano. Morrer ou trocar de poder cancela
 local function scene(c: Cast): boolean
 	local a = c.ability
-	local cena = a.Cena :: { After: number }
+	local cena = a.Cena :: { After: number, Evade: boolean?, Rivals: number? }
 	local center = c.root.Position + c.dir * a.Range
 	combat.hold(c.player, c.root, c.dir, a.CastTime + cena.After)
 	Guarda.armor(c.player, a.CastTime + cena.After)
+	if cena.Evade then
+		Guarda.evade(c.player, a.CastTime + 0.5) -- a cena é longa: ninguém é derrotado no meio dela
+	end
 	show(c, center, c.size, a.CastTime)
 	local caught: { [Model]: boolean } = {}
 	for _, foe in ipairs(Targets.around(c.player, center, c.size)) do
@@ -252,7 +315,7 @@ local function scene(c: Cast): boolean
 			end
 			local held = {}
 			for _, foe in ipairs(Targets.around(c.player, center, c.size + 6)) do
-				if caught[foe.model] then
+				if caught[foe.model] and (not foe.rival or left <= (cena.Rivals or math.huge)) then
 					table.insert(held, foe)
 				end
 			end
@@ -430,12 +493,11 @@ end
 
 function shapes.Strikes(c)
 	local a = c.ability
-	local beast, count = a.Fera, a.Hits + c.extra
-	local whole = a.CastTime + (if beast then count * a.Interval + beast.Fall else 0) -- com a fera, a mão fica erguida até ela cair
-	combat.hold(c.player, c.root, c.dir, whole)
-	if beast then
-		Guarda.armor(c.player, whole + 0.2)
+	if a.Cena then
+		return scene(c)
 	end
+	local count = a.Hits + c.extra
+	combat.hold(c.player, c.root, c.dir, a.CastTime)
 	local center = c.root.Position + c.dir * a.Range
 	show(c, center, c.size, a.CastTime)
 	task.delay(a.CastTime, function()
@@ -448,16 +510,8 @@ function shapes.Strikes(c)
 			local q, r = math.random() * math.pi * 2, c.size * math.sqrt(math.random())
 			local spot = if target then target.root.Position else center + Vector3.new(math.cos(q) * r, 0, math.sin(q) * r)
 			combat.effect:FireAllClients(c.player, c.power.Id, a.Id, spot, c.dir, "golpe", nil, c.grow)
-			strikeAll(c, Targets.around(c.player, spot, 7 * CargaConfig.size(c.grow)), spot, if beast then beast.Small else nil)
+			strikeAll(c, Targets.around(c.player, spot, 7 * CargaConfig.size(c.grow)), spot)
 			task.wait(a.Interval)
-		end
-		if beast then
-			combat.effect:FireAllClients(c.player, c.power.Id, a.Id, center, c.dir, "fera", beast.Fall, c.grow)
-			task.wait(beast.Fall)
-			if alive(c) then
-				smash(c, center)
-				strikeAll(c, Targets.around(c.player, center, c.size), center + Vector3.new(0, 6, 0), beast.Share)
-			end
 		end
 	end)
 	return true

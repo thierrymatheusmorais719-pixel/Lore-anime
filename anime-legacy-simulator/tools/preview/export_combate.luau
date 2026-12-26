@@ -105,6 +105,10 @@ local function export(name, eye, look, fov)
 			table.insert(list, part("Rounded", V(1, 1.42, 1), cfs[d] * CFrame.new(0, 0.29, 0), tone, "Fabric", 0))
 			table.insert(list, part("Rounded", V(0.96, 0.64, 0.96), cfs[d] * CFrame.new(0, -0.68, 0), tip, "Fabric", 0))
 		elseif d.GetAttribute and d:GetAttribute("MalhaFoto") then -- desenhada como malha no fim
+		elseif d.Parent and d.Parent.Name == "Katana" then
+			if cfs[d] and (d.Transparency or 0) < 1 then
+				table.insert(list, part("Block", d.Size, cfs[d], d.Color, d.Material.Name, d.Transparency or 0))
+			end
 		elseif d.Parent and d.Parent.Name == "Traje" and d.Name == "Part" and cfs[d] then
 			table.insert(list, part("Rounded", d.Size, cfs[d], d.Color, "SmoothPlastic", 0))
 		elseif string.sub(d.Name, 1, 4) == "Tufo" and cfs[d] then
@@ -180,7 +184,7 @@ local function export(name, eye, look, fov)
 			table.insert(boards, string.format('{"k":"gibi","p":[%.2f,%.2f,%.2f],"w":%.2f,"r":%.1f,"tx":"%s"}', at.X, at.Y, at.Z, d.Size.X.Scale * all.Size.X.Scale, all.Rotation, all:FindFirstChildOfClass("TextLabel").Text))
 		end
 	end
-	print(string.format('SCENE %s {%s"cam":{"p":%s,"l":%s,"f":%.1f},"player":{"p":[0,3,0],"aura":[255,255,255],"awake":false,"hide":true},"parts":[%s],"boards":[%s],"fx":[],"vfx":[%s],"moods":[{"haze":[196,206,236],"decay":[110,120,170],"shade":[120,126,160],"tint":[245,244,255],"clock":15.4,' .. SIM.cloudJson("Vila") .. '}]}',
+	print(string.format('SCENE %s {%s"cam":{"p":%s,"l":%s,"f":%.1f},"player":{"p":[0,3,0],"aura":[255,255,255],"awake":false,"hide":true},"parts":[%s],"boards":[%s],"fx":[],"vfx":[%s],"moods":[{"haze":[196,206,236],"decay":[110,120,170],"shade":[120,126,160],"tint":[245,244,255],"clock":15.4,' .. (if require(RS.Modules.Scenery).held() then '"clouds":[58,64,88,0.94,0.9],"storm":{"sun":0.3,"gray":0.8}' else SIM.cloudJson("Vila")) .. '}]}',
 		name, grade, j({ eye.X, eye.Y, eye.Z }, "%.2f"), j({ look.X, look.Y, look.Z }, "%.2f"), fov, table.concat(list, ","), table.concat(boards, ","), table.concat(SIM.exportFx({ fxFolder, me, workspace:FindFirstChild("Quadros") or fxFolder }), ",")))
 end
 
@@ -883,6 +887,39 @@ if REAL then -- expansão de domínio com o ClientController real: sinal de mão
 			if FILTRO == nil or string.find(FILTRO, o[1].Id, 1, true) then
 				local a, at, cam = o[1], o[2], o[7]
 				local name = string.format("%s%02d%s", tag, o[8] + 1, a.Slot)
+				if a.Cena and a.Shape == "Strikes" then -- KIRIN: a cena pela câmera do jogo, nos momentos que importam
+					camera.CFrame = CFrame.lookAt(V(6, 8, 14), at)
+					fire:FireClient(p, p, id, a.Id, at, AHEAD, o[3], a.CastTime)
+					local gone = 0
+					for k, t in ipairs({ 1.6, 4.6, 7.4, 9.6, 11.4, 13.2, 14.6, 16.2, 17.9, 19, 19.6, 20.2, 20.6, 21.2 }) do
+						SIM.frames(math.round(t * 60) - gone)
+						gone = math.round(t * 60)
+						export(string.format("%sk%02d", tag, k))
+					end
+					SIM.frames(600)
+					continue
+				end
+				if a.Corre then -- CHIDORI: junta, corre e bate
+					fire:FireClient(p, p, id, a.Id, at, AHEAD, a.Corre.Time, a.CastTime)
+					SIM.frames(22)
+					export(name .. "a", V(-6, 4.6, -7), V(0, 2.6, 0), 52)
+					local root = p.Character.HumanoidRootPart
+					for f = 1, 60 do
+						root.CFrame = root.CFrame + V(0, 0, -a.Speed / 60)
+						SIM.frames(1)
+						if f == 30 or f == 52 then
+							local r = root.Position
+							export(name .. "r" .. f, r + (if f == 30 then V(-9, 1.4, -4) else V(6, 3, 10)), r + V(0, -0.6, if f == 30 then 3 else -4), 58)
+						end
+					end
+					local r = root.Position
+					fire:FireClient(p, p, id, a.Id, r + AHEAD * 4, AHEAD, "bate", a.Size)
+					SIM.frames(20)
+					export(name .. "b", r + V(-13, 4, 4), r + V(0, 0, -4), 60)
+					root.CFrame = CFrame.lookAt(ORIGIN, ORIGIN + AHEAD)
+					SIM.frames(420)
+					continue
+				end
 				fire:FireClient(p, p, id, a.Id, at, AHEAD, o[3], o[4])
 				local first = math.max(1, math.round(o[5] * 60))
 				SIM.frames(first)
@@ -894,16 +931,6 @@ if REAL then -- expansão de domínio com o ClientController real: sinal de mão
 						SIM.frames(5)
 					end
 					SIM.frames(6)
-					if a.Fera then -- a fera: três momentos da descida e a batida
-						fire:FireClient(p, p, id, a.Id, at, AHEAD, "fera", a.Fera.Fall)
-						local gone = 0
-						for k, u in ipairs({ 0.62, 0.84, 0.97, 1.08 }) do
-							local f = math.round(a.Fera.Fall * u * 60)
-							SIM.frames(f - gone)
-							gone = f
-							export(name .. "f" .. k, V(30, 12, 42), if k < 3 then at + V(0, 30, 0) else at + V(0, 15, 0), 78)
-						end
-					end
 				elseif a.Shape == "Orb" then
 					SIM.frames(math.max(1, math.round(a.CastTime * 60) - first))
 					fire:FireClient(p, p, id, a.Id, ORIGIN, AHEAD, "tiro", 60)
