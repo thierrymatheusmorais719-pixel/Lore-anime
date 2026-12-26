@@ -27,7 +27,7 @@ HudArte.Skills = {
 	PunhoIncandescente = "punhos", ChuteExplosivo = "choque", Deslocamento = "passo",
 	CorteSombrio = "luaCorte", ImpactoAmaldicoado = "punhos", SequenciaDestrutiva = "cortes", Ruptura = "choque", PeleSombria = "escudo",
 	CorteVeloz = "CorteHorizontal", InvestidaVento = "Investida", DancaLaminas = "cortes", OndaLamina = "CorteVertical", ReflexoAco = "contra",
-	CruzTormenta = "cortes", PisadaTrovao = "choque", VendavalAsas = "asas", LancaRelampago = "tridente", MergulhoAlado = "cometa", JuizoTempestade = "chuva", -- golpes do Vigia
+	CruzTormenta = "cortes", PisadaTrovao = "choque", VendavalAsas = "asas", LancaRelampago = "tridente", MergulhoAlado = "cometa", JuizoTempestade = "chuva", LaminasTormenta = "espada", -- golpes do Vigia
 	-- especiais do Despertar
 	RajadaKi = "bala", PassoKi = "passo", ColunaKi = "pilar", EstrelaKi = "estrelas", FogosFatuos = "bala", VooCeruleo = "cometa", SoproAzul = "chama", SolAzul = "sol",
 	CadeiaVioleta = "cadeia", RelampagoVivo = "passo", LancaVioleta = "tridente", CeuRachado = "raio", PalmaVazia = "repulsao", SemRastro = "esquiva", MilGolpes = "punhos", SilencioPrata = "aura",

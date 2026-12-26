@@ -82,10 +82,18 @@ local cam = workspace.CurrentCamera
 local small, big, redAt, blackAt, near, front, cine, sized = math.huge, 0, nil, nil, math.huge, -1, false, true
 local before = #SIM.messages(p, "DamageIndicator")
 local first
+local eyes, eyesGone, safe, bare, lit = nil, nil, true, true, false
+local life0 = p.Character.Humanoid.Health
 for i = 1, math.ceil((rule.Arrive + 0.2) * 60) do
 	SIM.frames(1)
 	local t = i / 60
 	local face, size = Vigia.face(p.Character)
+	local gui = p.PlayerGui:FindFirstChild("OlharTempestade")
+	if gui and not eyes then eyes = t end
+	if eyes and not gui and not eyesGone then eyesGone = t end
+	if t < rule.Birth and giant.Tronco.Transparency < 1 then safe = false end -- o gigante só aparece depois dos olhos
+	if t < rule.Birth + 2.5 and giant.ERaio.Transparency < 1 then bare = false end
+	if t > rule.Arrive - 0.4 and giant.ERaio.Transparency < 0.6 then lit = true end
 	small, big = math.min(small, giant.Cabeca.Size.Y), math.max(big, giant.Cabeca.Size.Y)
 	local red = 1 - giant.Glow.Transparency
 	if red > 0.98 and not redAt then redAt = t end
@@ -98,6 +106,9 @@ for i = 1, math.ceil((rule.Arrive + 0.2) * 60) do
 		front = math.max(front, cam.CFrame.LookVector:Dot((face.Position - cam.CFrame.Position).Unit))
 	end
 end
+check(eyes and eyes < 0.1 and eyesGone and eyesGone < rule.Birth, "primeiro os dois olhos tomam a tela, e somem antes de ele nascer", tostring(eyes) .. " / " .. tostring(eyesGone))
+check(safe, "o gigante só nasce depois dos olhos")
+check(bare and lit, "nasce de mãos vazias e acende as espadas para o primeiro corte")
 check(small < big * 0.25, "ele cresce: começa pequeno e chega ao tamanho inteiro", small .. " -> " .. big)
 check(math.abs(big - require(M.SeaMesh).pieces("Vigia").Cabeca.size.Y * Vigia.Scale) < 0.01, "termina no tamanho certo", big)
 check(cine and near < 4 and front > 0.98, "a câmera chega no rosto dele com os olhos acesos", near .. " / " .. front)
@@ -106,7 +117,41 @@ check(giant.Olhos.Transparency < 0.01 and giant.Glow.Transparency == 1, "depois 
 check(first ~= nil and math.abs(first - rule.Arrive) < 0.2, "o primeiro corte acerta no fim da chegada", first)
 SIM.frames(120)
 check(not Cine.Active and p.Character.HumanoidRootPart.Anchored == false, "a câmera e o jogador ficam livres de novo")
-check(bar() == 6, "a barra mostra os seis golpes do gigante", bar())
+check(bar() == 7, "a barra mostra os seis golpes do gigante e, na tecla 7, as espadas", bar())
+
+print("ESPADAS (tecla 7)")
+local S7 = GameConfig.VigiaLaminas
+check(S7.Key == Enum.KeyCode.Seven and drawings[S7.Id] ~= nil, "tecla 7, com desenho próprio na barra")
+check(p:GetAttribute("VigiaLaminas") == false and giant.ERaio.Transparency == 1 and giant.DNucleo.Transparency == 1 and giant.DCabo.Transparency == 1, "depois da chegada ele fica de mãos vazias")
+local function click(d) -- um clique a `d` studs do chefe: devolve o que foi mandado para a tela e quantos golpes acertaram
+	stand(d)
+	SIM.frames(90)
+	stand(d)
+	local n, m = #SIM.messages(p, "DamageIndicator"), #SIM.messages(p, "PowerEffect")
+	fire("AttackRequest", BOSS)
+	SIM.frames(70)
+	local step
+	for i, x in ipairs(SIM.messages(p, "PowerEffect")) do if i > m and x[3] == "VigiaSlash" then step = x[6] end end
+	return step, hits(n)
+end
+local near7, far7 = 215, rule.Fist.Reach + 34 -- o segundo ponto só a espada alcança
+local s1, h1 = click(near7)
+check(s1 and s1 < 0 and h1 == 1, "de mãos vazias o clique é soco e acerta", tostring(s1) .. " / " .. h1)
+local s2, h2 = click(far7)
+check(s2 and s2 < 0 and h2 == 0, "o soco não chega onde só a espada chega", tostring(s2) .. " / " .. h2)
+SIM.frames(60)
+fire("TechniqueRequest", S7.Id, EAST)
+fire("TechniqueRequest", S7.Id, EAST)
+SIM.frames(50)
+check(p:GetAttribute("VigiaLaminas") == true, "7: pega as espadas (o pedido repetido não guarda de novo)")
+check(giant.ERaio.Transparency < 0.6 and giant.DRaio.Transparency < 0.6 and giant.ERaio.Size.Z > 5 * Vigia.Scale, "as duas lâminas acendem inteiras", giant.ERaio.Size.Z / Vigia.Scale)
+local s3, h3 = click(far7)
+check(s3 and s3 > 0 and h3 == 1, "com as espadas o clique é corte e alcança mais longe", tostring(s3) .. " / " .. h3)
+SIM.frames(60)
+fire("TechniqueRequest", S7.Id, EAST)
+SIM.frames(70)
+check(p:GetAttribute("VigiaLaminas") == false and giant.ERaio.Transparency == 1 and giant.DRaio.Transparency == 1, "7 de novo: guarda as espadas")
+SIM.frames(60)
 
 print("GOLPES")
 local WHERE = { CruzTormenta = 200, PisadaTrovao = 100, VendavalAsas = 260, LancaRelampago = 480, MergulhoAlado = 375, JuizoTempestade = 284 }
@@ -118,15 +163,18 @@ for _, a in ipairs(GameConfig.VigiaArsenal) do
 	local n, m = #SIM.messages(p, "DamageIndicator"), #SIM.messages(p, "PowerEffect")
 	fire("TechniqueRequest", a.Id, EAST)
 	fire("TechniqueRequest", a.Id, EAST)
-	local early, lift, pose = 0, 0, false
+	local early, lift, pose, blades = 0, 0, false, false
 	local base = giant.Tronco.Position.Y
 	for i = 1, math.ceil((a.Charge + 1.2) * 60) do
 		SIM.frames(1)
 		if i < (a.Charge - 0.1) * 60 then early = hits(n) end
 		lift = math.max(lift, giant.Tronco.Position.Y - base)
+		blades = blades or giant.DRaio.Transparency < 0.6
 	end
 	check(sent(m, a.Id) == 1 and early == 0 and hits(n) == 1, a.Name .. ": carrega e acerta uma vez (o pedido repetido é recusado)", sent(m, a.Id) .. " / " .. early .. " / " .. hits(n))
 	check((p:GetAttribute(a.Id .. "ReadyAt") or 0) > clock(), a.Name .. ": recarga no servidor")
+	local steel = a.Id == "CruzTormenta" or a.Id == "MergulhoAlado" or a.Id == "JuizoTempestade"
+	check(blades == steel, a.Name .. (if steel then ": acende as espadas só para o golpe" else ": sai de mãos vazias"), blades)
 	if a.Id == "MergulhoAlado" then check(lift > 2.5 * Vigia.Scale, "no mergulho ele sai do chão", lift / Vigia.Scale) end
 	SIM.frames(30)
 	n, m = #SIM.messages(p, "DamageIndicator"), #SIM.messages(p, "PowerEffect")
@@ -164,9 +212,12 @@ for _, d in ipairs(workspace:GetDescendants()) do
 	if string.find(d.Name, "^Energia") or string.find(d.Name, "^Glaciar") then left += 1 end
 end
 check(left == 0, "os efeitos somem sozinhos", left)
+fire("TechniqueRequest", S7.Id, EAST)
+SIM.frames(30)
+check(p:GetAttribute("VigiaLaminas") == true, "espadas na mão antes de cair")
 p.Character.Humanoid.Health = 0
 SIM.run(1)
 SIM.frames(90)
-check(workspace:FindFirstChild("Vigia", true) == nil, "o dono cai: o gigante se desfaz")
+check(workspace:FindFirstChild("Vigia", true) == nil and p:GetAttribute("VigiaLaminas") == false, "o dono cai: o gigante se desfaz e as espadas também")
 print(string.format("RESULTADO VIGIA GOLPES: %d OK, %d FALHAS, %d erros de script", ok, bad, #SIM.errors))
 for _, e in ipairs(SIM.errors) do print("  ERRO " .. tostring(e)) end

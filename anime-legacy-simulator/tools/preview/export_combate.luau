@@ -687,10 +687,10 @@ if REAL then -- expansão de domínio com o ClientController real: sinal de mão
 		local gone = 0
 		local k = Vigia.Scale -- o gigante tem 120 metros: as fotos usam as medidas dele
 		local function at(x, y, z) return V(x * k, y * k, z * k) end
-		for i, t in ipairs({ 0.35, 0.72, 1.1, 1.6, 2.1, 2.75, 3.5, 3.86, 4.44, 7 }) do -- 1 a 9: a chegada vista pela câmera do jogo
+		for i, t in ipairs({ 2.62, 3.1, 3.62, 4.3, 5.35, 5.85, 6.32, 6.95, 7.64, 8.24, 11 }) do -- 1 a 10: a chegada vista pela câmera do jogo, depois dos dois olhos
 			SIM.frames(math.round(t * 60) - gone)
 			gone = math.round(t * 60)
-			if i < 10 then
+			if i < 11 then
 				export(string.format("luta_vigia_%02d", i))
 			else
 				export("luta_vigia_retrato", at(2.4, 2.6, -16), at(0, 5.6, 0), 56)
@@ -702,6 +702,21 @@ if REAL then -- expansão de domínio com o ClientController real: sinal de mão
 		-- EM CAMPO: parado, andando, os três cortes do clique e o que o jogador vê com a câmera normal
 		local root = me.HumanoidRootPart
 		local function at(x, y, z) return V(root.Position.X + x * k, y * k, root.Position.Z + z * k) end
+		SIM.frames(120)
+		export("luta_vigia_livre", at(-5, 4.2, -17), at(0, 5.2, 0), 54) -- de mãos vazias
+		for step = 1, 3 do
+			Vigia.slash(me, step, AHEAD, 0.62, function(_, tip) require(RS.Modules.VigiaArtes).punch(tip, root.Position + V(0, -2.9, 0), AHEAD, step, require(RS.Modules.VigiaCliente).crash) end, true)
+			SIM.frames(20)
+			export("luta_vigia_soco" .. step .. "a", at(-13, 4.4, -13), at(0, 4.6, -2.5), 58)
+			SIM.frames(21)
+			export("luta_vigia_soco" .. step .. "b", at(-13, 4.4, -13), at(0, 4.6, -2.5), 58)
+			SIM.frames(90)
+		end
+		p:SetAttribute("VigiaLaminas", true) -- tecla 7
+		SIM.frames(16)
+		export("luta_vigia_pega1", at(-5, 4.2, -17), at(0, 5.2, 0), 54)
+		SIM.frames(14)
+		export("luta_vigia_pega2", at(-5, 4.2, -17), at(0, 5.2, 0), 54)
 		SIM.frames(120)
 		export("luta_vigia_parado", at(-5, 4.2, -17), at(0, 5.2, 0), 54)
 		export("luta_vigia_jogador", at(0, Vigia.Core.Y + 3.4, 11), at(0, Vigia.Core.Y - 1.2, 0), 70)

@@ -993,7 +993,7 @@ local function warmTitan(who: Player)
 			task.delay(4, Colosso.preload)
 			task.delay(7, ArtesClient.preload)
 		elseif who:GetAttribute("EquippedPower") == "ArcoVoltaico" then
-			task.delay(3, VigiaCliente.preload)
+			task.delay(3, VigiaCliente.preload, who == player)
 		end
 	end
 	check()
@@ -1681,7 +1681,7 @@ do
 		if titanOf[player] and (attr("TitanUntil", 0) :: number) > workspace:GetServerTimeNow() then
 			return GameConfig.Arsenal
 		elseif VigiaCliente.riding(player) then
-			return GameConfig.VigiaArsenal
+			return VigiaCliente.bar()
 		end
 		local id = attr("EquippedPower", GameConfig.DefaultPowerId) :: string
 		if not lists[id] then

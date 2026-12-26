@@ -1,7 +1,7 @@
 --!strict
 -- VigiaCliente (ModuleScript) — ReplicatedStorage > Modules > VigiaCliente
 -- Liga o Vigia da Tempestade (VigiaAlado) a cada jogador. Quem decide se ele está em campo é o SERVIDOR, pelo atributo "VigiaUntil" (hora em que
--- acaba; 0 = não há gigante). Aqui ficam: chamar e desfazer o desenho, os cortes do clique e a câmera de longe de quem está no peito dele.
+-- acaba; 0 = não há gigante), e se ele está com as espadas, pelo "VigiaLaminas" (tecla 7). Aqui ficam: chamar e desfazer o desenho, os cortes do clique e a câmera de longe de quem está no peito dele.
 
 local Players = game:GetService("Players")
 local GameConfig = require(script.Parent:WaitForChild("GameConfig"))
@@ -10,12 +10,19 @@ local GuardiaoOsso = require(script.Parent:WaitForChild("GuardiaoOsso"))
 local Vfx = require(script.Parent:WaitForChild("Vfx"))
 local VfxFormas = require(script.Parent:WaitForChild("VfxFormas"))
 local CameraCine = require(script.Parent:WaitForChild("CameraCine"))
+local OlharTempestade = require(script.Parent:WaitForChild("OlharTempestade"))
+local Audio = require(script.Parent:WaitForChild("Audio"))
 local VigiaArtes = require(script.Parent:WaitForChild("VigiaArtes"))
 local kit = Vfx.kit
 local V = Vector3.new
 
 local VigiaCliente = {}
-VigiaCliente.preload = VigiaAlado.preload
+function VigiaCliente.preload(mine: boolean?)
+	VigiaAlado.preload()
+	if mine then
+		task.delay(2, OlharTempestade.preload) -- os dois olhos da chegada: só quem usa vê
+	end
+end
 export type Tools = {
 	lift: (studs: number) -> (), -- sobe a câmera normal
 	sound: (name: string, volume: number, speed: number?) -> (),
@@ -43,14 +50,14 @@ local function follow(model: Model): () -> CFrame?
 		return if root and root:IsA("BasePart") and root.Parent and model.Parent and (not hum or hum.Health > 0) then root.CFrame else nil
 	end
 end
--- põe o gigante em campo (se ainda não estiver). true = apareceu agora. `arrive` = segundos da chegada com cena
-function VigiaCliente.call(model: Model?, life: number, rise: number?, arrive: number?): boolean
+-- põe o gigante em campo (se ainda não estiver). true = apareceu agora. `arrive` = segundos da chegada com cena; `wait` = quando ele nasce
+function VigiaCliente.call(model: Model?, life: number, rise: number?, arrive: number?, wait: number?): boolean
 	if not model or VigiaAlado.active(model) or bones[model] then
 		return false
 	end
 	local where = follow(model)
 	if VigiaAlado.ready() then
-		VigiaAlado.summon(model, where, life, nil, rise, arrive)
+		VigiaAlado.summon(model, where, life, nil, rise, arrive, wait)
 	else
 		bones[model] = true
 		local stop = os.clock() + life
@@ -65,6 +72,9 @@ function VigiaCliente.call(model: Model?, life: number, rise: number?, arrive: n
 	end
 	local who = Players:GetPlayerFromCharacter(model)
 	if who then
+		if who:GetAttribute("VigiaLaminas") == true then
+			VigiaAlado.arm(model, true)
+		end
 		task.delay(3, function() -- o servidor não confirmou: não fica desenho sem gigante de verdade
 			if who.Character == model and VigiaCliente.left(who) <= 0 then
 				VigiaCliente.dismiss(model)
@@ -101,21 +111,27 @@ function VigiaCliente.crash(tip: Vector3, ground: Vector3, radius: number, heavy
 	end
 end
 
--- um clique com o gigante em campo (o servidor já aceitou): ele corta à frente
+-- um clique com o gigante em campo (o servidor já aceitou): ele corta à frente; `step` negativo = soca, porque está sem espadas
 function VigiaCliente.slash(who: Player, pos: Vector3, dir: Vector3, step: number)
 	local rule = GameConfig.Vigia
 	local mine = who == player
+	local bare = step < 0 -- sem espadas: soco
+	step = math.clamp(math.abs(step), 1, 3)
 	VigiaAlado.slash(who.Character, step, dir, rule.Hit, function(_, tip)
-		VigiaCliente.crash(tip, pos + kit.GROUND, 26, step == 3)
+		if bare then
+			VigiaArtes.punch(tip, pos + kit.GROUND, dir, step, VigiaCliente.crash)
+		else
+			VigiaCliente.crash(tip, pos + kit.GROUND, 26, step == 3)
+		end
 		if mine and tools then
 			tools.sound("Slam", 0.6, 0.75)
 			CameraCine.shake(if step == 3 then 1.1 else 0.7, 0.35)
 		end
-	end)
+	end, bare)
 	if mine and tools then
 		tools.rest(rule.Every + 0.02)
 		tools.face(dir)
-		tools.sound("Lamina", 0.6, 0.55)
+		tools.sound(if bare then "Vento" else "Lamina", 0.6, 0.55)
 	end
 end
 
@@ -135,6 +151,24 @@ function VigiaCliente.art(who: Player, pos: Vector3, dir: Vector3, id: any)
 			end
 			VigiaArtes.play(who.Character, mine, art, pos, dir, VigiaCliente.crash, if tools then tools.flash else nil)
 		end
+	end
+end
+
+-- a barra do gigante: os seis golpes e, na tecla 7, pegar ou guardar as espadas
+local bars: { [boolean]: { any } } = {}
+for _, on in ipairs({ true, false }) do
+	local list: { any } = table.clone(GameConfig.VigiaArsenal)
+	local item: any = table.clone(GameConfig.VigiaLaminas)
+	item.Label = if on then "Guardar" else "Espadas"
+	table.insert(list, item)
+	bars[on] = list
+end
+function VigiaCliente.bar(): { any }
+	return bars[player:GetAttribute("VigiaLaminas") == true]
+end
+function VigiaCliente.title(title: string, line: string, color: Color3)
+	if tools then
+		tools.cutIn(title, line, color)
 	end
 end
 
@@ -191,6 +225,29 @@ local function watch(who: Player)
 		end)
 	end
 	who:GetAttributeChangedSignal("VigiaUntil"):Connect(check)
+	who:GetAttributeChangedSignal("VigiaLaminas"):Connect(function()
+		local on = who:GetAttribute("VigiaLaminas") == true
+		local model = who.Character
+		if not model or not VigiaAlado.active(model) or on == VigiaAlado.armed(model) then
+			return
+		end
+		VigiaAlado.arm(model, on, true)
+		local mine = who == player
+		local root = model:FindFirstChild("HumanoidRootPart")
+		local where = if not mine and root and root:IsA("BasePart") then root.Position else nil
+		Audio.play("Energia", 0.7, if on then 1.1 else 0.7, where)
+		if on then
+			task.delay(0.46, function() -- as mãos já se abriram
+				if VigiaAlado.active(model) then
+					Audio.play("Lamina", 0.9, 0.6, where)
+					VigiaArtes.kindle(model)
+				end
+			end)
+		end
+		if mine and tools and VigiaCliente.left(who) > 0 then
+			tools.notify(if on then "Espadas nas mãos" else "Espadas guardadas", GameConfig.VigiaLaminas.Color)
+		end
+	end)
 	if VigiaCliente.left(who) > 0 then
 		task.spawn(function()
 			VigiaAlado.preload()

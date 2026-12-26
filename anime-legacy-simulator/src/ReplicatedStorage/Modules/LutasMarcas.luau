@@ -9,6 +9,7 @@
 local K = require(script.Parent:WaitForChild("LutaKit"))
 local Vigia = require(script.Parent:WaitForChild("VigiaAlado"))
 local VigiaCliente = require(script.Parent:WaitForChild("VigiaCliente"))
+local VigiaChegada = require(script.Parent:WaitForChild("VigiaChegada"))
 local GameConfig = require(script.Parent:WaitForChild("GameConfig"))
 local Infinito = require(script.Parent:WaitForChild("VfxInfinito"))
 local VfxOrbe = require(script.Parent:WaitForChild("VfxOrbe"))
@@ -19,7 +20,6 @@ local VfxFera = require(script.Parent:WaitForChild("VfxFera"))
 local VfxArtes = require(script.Parent:WaitForChild("VfxArtes"))
 local Borracha = require(script.Parent:WaitForChild("Borracha"))
 local CenaPunho = require(script.Parent:WaitForChild("CenaPunho"))
-local CameraCine = require(script.Parent:WaitForChild("CameraCine"))
 local HandSign = require(script.Parent:WaitForChild("HandSign"))
 local HeroPose = require(script.Parent:WaitForChild("HeroPose"))
 local kit, Formas, V, CF, ANG, rand, TAU = K.kit, K.Formas, K.V, K.CF, K.ANG, K.rand, K.TAU
@@ -859,8 +859,11 @@ local SPECIAL: { [string]: K.Draw } = {
 			local where = if s.mine then nil else s.pos
 			local feet = s.pos - s.dir * a.Range
 			local arrive = time > 2 -- o servidor manda um tempo maior na primeira vez: é a chegada
-			local fresh = VigiaCliente.call(s.model, GameConfig.Vigia.Time + 1, if arrive then time * 0.55 else time * 0.62, if arrive then time else nil)
-			Audio.play("Awaken", if fresh then 0.6 else 0.35, 0.7, where)
+			local birth = GameConfig.Vigia.Birth
+			local fresh = VigiaCliente.call(s.model, GameConfig.Vigia.Time + 1, if arrive then VigiaChegada.Rise else time * 0.62, if arrive then time - birth else nil, if arrive then birth else nil)
+			if not arrive then
+				Audio.play("Awaken", if fresh then 0.6 else 0.35, 0.7, where)
+			end
 			if not Vigia.active(s.model) then -- guardião de ossos: ele mesmo bate com as mãos na frente de quem chamou
 				task.delay(time, VigiaCliente.crash, feet + s.dir * 12, feet + kit.GROUND, 12, true)
 				return
@@ -869,39 +872,8 @@ local SPECIAL: { [string]: K.Draw } = {
 			for i = 2, a.Hits do
 				hits[i] = time + (i - 1) * a.Interval
 			end
-			if fresh then
-				kit.groundRing(feet + V(0, -2.8, 0), Vigia.Lilac, 60, time, 1.4)
-				for k = -1, 1, 2 do -- os pés pesam ao chegar
-					kit.dust(K.aim(feet + kit.GROUND, s.dir):PointToWorldSpace(V(k * 0.95, 0, -0.6) * Vigia.Scale), 34, kit.soil(feet + kit.GROUND).color)
-				end
-			end
-			if fresh and s.mine then -- a câmera sobe com o jogador até o peito e abre para o golpe; só na chegada
-				local start = K.aim(feet + kit.GROUND, s.dir)
-				local function eye(x: number, y: number, z: number): Vector3
-					return start:PointToWorldSpace(V(x, y, z) * Vigia.Scale)
-				end
-				local core = eye(Vigia.Core.X, Vigia.Core.Y, Vigia.Core.Z)
-				local function near(x: number, y: number, z: number): Vector3 -- perto do jogador, em studs
-					return core + start:VectorToWorldSpace(V(x, y, z))
-				end
-				-- o rosto dele, de frente, enquanto cresce: a câmera anda junto e vai chegando perto dos olhos
-				local function close(u: number): (Vector3, Vector3)
-					local face, size = Vigia.face(s.model)
-					if not face then
-						return near(-9, -5, -24), near(0, 9, 0)
-					end
-					local k = u * u * (3 - 2 * u)
-					local ahead = K.aim(face.Position, s.dir)
-					return ahead:PointToWorldSpace(V(-1.5 + 1.1 * k, -0.9 + 0.3 * k, -4.6 + 1.4 * k) * size), ahead:PointToWorldSpace(V(0, 0.1 - 0.2 * k, 0) * size)
-				end
-				CameraCine.play({ -- quem chamou, com ele nascendo atrás; o rosto, até os olhos acenderem e apagarem; e de longe, o gigante inteiro
-					{ At = 0, Eye = feet + s.dir * 62 + V(0, 1, 0) + K.side(s.dir) * 22, Look = feet + V(0, 24, 0), Fov = 66, Cut = true },
-					{ At = time * 0.2, Eye = feet + s.dir * 96 + V(0, 2, 0) + K.side(s.dir) * 34, Look = feet + V(0, 48, 0), Fov = 72 },
-					{ At = time * 0.21, Eye = feet, Look = feet, Fov = 52, Roll = 6, Cut = true, Move = close },
-					{ At = time * 0.75, Eye = feet, Look = feet, Fov = 40, Move = function() return close(1) end },
-					{ At = time * 0.76, Eye = eye(-7.5, 3.4, -15.5), Look = eye(0, 5.4, 0), Fov = 66, Cut = true },
-					{ At = hits[#hits] + 0.7, Eye = eye(-5.5, 4, -16.5), Look = eye(0, 5.2, 0), Fov = 64 },
-				}, hits[#hits] + 0.8)
+			if fresh and arrive then
+				VigiaChegada.play(s.model :: Model, s.mine, feet, s.dir, hits[#hits])
 			end
 			Vigia.strike(s.model, s.dir, hits, function(i, tip)
 				Audio.play(if i == 1 then "Lamina" else "Slam", 0.9, 0.7, where)

@@ -326,6 +326,42 @@ function PLAY.JuizoTempestade(s)
 	end)
 end
 
+-- SOCO (sem espadas): 1 e 2 empurram o ar até o chão lá na frente; no 3 as duas mãos batem no chão e a onda corre
+function VigiaArtes.punch(fist: Vector3, feet: Vector3, dir: Vector3, step: number, crash: Crash)
+	local rule = GameConfig.Vigia.Fist
+	if step == 3 then
+		local ground = floor(V(fist.X, feet.Y, fist.Z))
+		crash(ground, feet, 60, true)
+		VfxMalha.burst("Onda", CF(ground + UP * 2), { Color = PALE, Life = 0.7, From = V(14, 18, 14), To = V(rule.Reach * 0.6, 36, rule.Reach * 0.6), Turn = 1.1, Hold = 0.3, Shade = true })
+		crawl(ground, 90, 6)
+		return
+	end
+	local goal = floor(feet + dir * (rule.Reach - 40))
+	local way = goal - fist
+	for i = 1, 3 do -- anéis de ar que descem com o soco
+		task.delay((i - 1) * 0.05, function()
+			VfxFormas.swirl(CFrame.lookAt(fist + way * i * 0.27, goal) * ANG(rad(90), 0, 0), 26 + i * 12, 6, 9, if i == 2 then LILAC else PALE, 0.4)
+		end)
+	end
+	task.delay(0.08, function()
+		crash(goal, feet, 40, false)
+		clouds(goal, 60, 5)
+	end)
+end
+-- as espadas se acendem nas mãos: faíscas e um raio curto de cada lado
+function VigiaArtes.kindle(model: Model)
+	for _, name in ipairs({ "EMao", "DMao" }) do
+		local hand = VigiaAlado.spot(model, name)
+		if hand and VigiaArtes.visible(hand) then
+			kit.flash(hand, PALE, 14)
+			kit.embers(hand, LILAC, 26, 70, 20)
+			for _ = 1, 3 do
+				kit.bolt(hand + kit.randomDir() * rand(50, 80), hand, if math.random() < 0.5 then PALE else LILAC, 3, 0.26, 1)
+			end
+		end
+	end
+end
+
 function VigiaArtes.play(model: Model?, mine: boolean, art: GameConfig.TitanArt, pos: Vector3, dir: Vector3, crash: Crash, flash: ((color: Color3, power: number) -> ())?)
 	local draw = PLAY[art.Id]
 	if not model or not draw then

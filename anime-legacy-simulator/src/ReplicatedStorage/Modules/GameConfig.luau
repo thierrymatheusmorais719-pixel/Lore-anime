@@ -1063,6 +1063,7 @@ end
 --------------------------------------------------------------------------------
 GameConfig.Vigia = {
 	Time = 150, -- segundos em campo: 2 minutos e meio, o mesmo tempo do Despertar
+	Fist = { Reach = 232, Half = 44, Damage = 3, Push = 18 }, -- sem as espadas o clique é soco: alcança menos, bate um pouco mais fraco e empurra mais
 	Reach = 284, -- studs dos pés até onde as lâminas batem (VigiaAlado.Reach x Scale)
 	Half = 36, -- studs para cada lado da linha das lâminas
 	Damage = 4, -- cada corte = 4 socos
@@ -1070,7 +1071,8 @@ GameConfig.Vigia = {
 	Every = 1.25, -- segundos entre um corte e outro
 	Hit = 0.62, -- do clique até a lâmina bater
 	MaxHeight = 60,
-	Arrive = 3.8, -- primeira vez em campo: segundos da chegada (ele cresce, os olhos acendem) até a primeira batida
+	Arrive = 7.6, -- primeira vez em campo: segundos da chegada inteira (os dois olhos, as costelas, ele crescendo, as asas) até a primeira batida
+	Birth = 3.4, -- e em que segundo dela o gigante nasce
 }
 -- Golpes próprios dele, só com ele em campo (teclas 1 a 6). Mesmos campos do Arsenal, na medida de quem tem 120 metros:
 -- Arc = leque a partir dos pés · Round e Supreme = círculo de raio Width, Range studs à frente · Lane = reta que corre a Speed
@@ -1082,6 +1084,8 @@ GameConfig.VigiaArsenal = {
 	{ Id = "MergulhoAlado", Name = "Mergulho Alado", Label = "Mergulho", Key = Enum.KeyCode.Five, Shape = "Round", Color = Color3.fromRGB(206, 120, 255), Cooldown = 18, DamageMultiplier = 22, Range = 375, Width = 95, Speed = 0, Charge = 1.7, Push = 28 },
 	{ Id = "JuizoTempestade", Name = "Juízo da Tempestade", Label = "Juízo", Key = Enum.KeyCode.Six, Shape = "Supreme", Color = Color3.fromRGB(240, 226, 255), Cooldown = 60, DamageMultiplier = 45, Range = 284, Width = 140, Speed = 0, Charge = 4, Push = 34 },
 } :: { TitanArt }
+-- Tecla 7: pega e guarda as espadas. Não é golpe: não dá dano. Ele chega de mãos vazias
+GameConfig.VigiaLaminas = { Id = "LaminasTormenta", Name = "Espadas da Tormenta", Label = "Espadas", Key = Enum.KeyCode.Seven, Color = Color3.fromRGB(196, 140, 255), Cooldown = 1.2 }
 
 --------------------------------------------------------------------------------
 -- ATAQUE DO BOSS (pancada no chão com aviso: círculo vermelho e depois onda que empurra)

@@ -657,7 +657,7 @@ há três passagens: o portão, a clareira da raposa e a trilha do mirante. Altu
 ![](preview/enko_folha.png)
 
 Ela é laranja e fica agachada para o bote: braços abertos de cotovelo alto, mãos de garras claras, dentes à mostra, mancha preta do olho até a orelha,
-olho branco de íris vermelha no fundo da órbita e nove caudas separadas em leque, finas na raiz (perto de 110 studs de altura). O pelo é esculpido em mechas e tem textura
+olho branco de íris vermelha no fundo da órbita e nove caudas separadas em leque, finas na raiz (perto de 110 studs de altura). O pelo é entalhado na pele por uma textura
 própria ("Pelo", em `SkinTexture`). As mãos ficam presas no chão enquanto o corpo balança: o cotovelo se dobra sozinho (`FoxPose`). A malha sai de
 `tools/fauna/raposa.py`. A clareira tem 140 studs de raio de luta. Tamanho e alcance dos golpes ficam em `FoxConfig`.
 
@@ -1249,8 +1249,11 @@ roxo, com textura de couro, pano, cabelo e aço. Tem **120 metros**.
 
 - **Tempo**: fica em campo 2 min 30 (`GameConfig.Vigia.Time`). O Despertar deste poder também dura 2 min 30 (`Awakening.Long`). O primeiro C de cada Despertar chama o
   gigante e acerta o relógio do Despertar para os dois acabarem juntos. Quem cai e chama de novo fica só com o tempo que restava.
-- **Chegada** (`GameConfig.Vigia.Arrive`, 3,8 s, só na primeira vez de cada Despertar): ele nasce agachado e cresce até o tamanho inteiro. A câmera de quem chamou vai até
-  o rosto, os olhos acendem em vermelho, voltam a ser pretos e vem o primeiro golpe. Os outros jogadores veem o gigante crescer sem perder a câmera.
+- **Chegada** (`GameConfig.Vigia.Arrive`, 7,6 s, só na primeira vez de cada Despertar; módulo `VigiaChegada`): primeiro dois olhos vermelhos tomam a tela de quem chamou
+  (`OlharTempestade`, desenho próprio; só essa pessoa vê, e a opção de câmera calma pula essa parte). Depois a energia sai do chão, costelas de osso fecham em volta, raios caem e o
+  gigante nasce e cresce, o rosto dele aparece de perto com os olhos vermelhos, as asas abrem e as espadas acendem para o primeiro corte. Quem chamou não leva dano durante a cena.
+- **Espadas** (tecla 7, `GameConfig.VigiaLaminas`): ele fica de mãos vazias e o clique é soco (`Vigia.Fist`: alcança menos e empurra mais). O 7 pega ou guarda as espadas; com elas o clique é
+  corte. Os golpes que usam espada acendem as lâminas só naquele momento. O servidor guarda o estado (atributo `VigiaLaminas`).
 - **Golpes próprios** (`GameConfig.VigiaArsenal`, teclas 1 a 6 ou a barra, só com ele em campo; regras no `VigiaCampo.art`, desenho no `VigiaArtes`): Cruz da Tormenta
   (as duas espadas em cruz), Pisada do Trovão (onda em volta do pé), Vendaval das Asas (empurra longe), Lança Relâmpago (atravessa 600 studs), Mergulho Alado (sobe e
   cai com as espadas) e Juízo da Tempestade (chama os raios; recarga de 60 s). Dano, área e recarga são conferidos no servidor; só um teto protege.

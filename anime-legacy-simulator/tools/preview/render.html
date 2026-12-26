@@ -168,10 +168,12 @@ function spectral(p) { // corpo de energia com contorno (no Roblox: malha transp
   m.customProgramCacheKey = () => 'spectral'; return m; }
 const PATTERN = { Grass: 1, LeafyGrass: 6, ClayRoofTiles: 2, Rock: 3, Slate: 3, Basalt: 3, Wood: 4, WoodPlanks: 4, Cobblestone: 5, Pebble: 5, Limestone: 5, Ground: 1, Brick: 7, Asphalt: 6, Pavement: 6, Concrete: 6 };
 // imagem de superfície por cima da pintura (SkinTexture + a projeção do SeaMesh)
-const skinMap = {}; for (const [name, h] of Object.entries(data.skins || {})) { const s = Math.sqrt(h.length / 2), d = new Uint8Array(s * s * 4); for (let i = 0; i < s * s; i++) { const k = parseInt(h.substr(i * 2, 2), 16); d[i * 4] = d[i * 4 + 2] = k; d[i * 4 + 1] = k * .97; d[i * 4 + 3] = 255; }
+const skinMap = {}; for (const [name, h] of Object.entries(data.skins || {})) { const s = Math.sqrt(h.length / 6), d = new Uint8Array(s * s * 4); for (let i = 0; i < s * s; i++) { for (let c = 0; c < 3; c++) d[i * 4 + c] = parseInt(h.substr(i * 6 + c * 2, 2), 16); d[i * 4 + 3] = 255; }
   const t = new THREE.DataTexture(d, s, s); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 8; t.colorSpace = THREE.SRGBColorSpace; t.needsUpdate = true; skinMap[name] = t; }
-for (const [key, [, tile, ...z]] of Object.entries(data.tiles || {})) { if (!GEO[key]) continue; const g = GEO[key].toNonIndexed(), P = g.attributes.position, N = g.attributes.normal, uv = new Float32Array(P.count * 2); g.painted = true;
+for (const [key, [, tile, ...z]] of Object.entries(data.tiles || {})) { if (!GEO[key]) continue; const g = GEO[key].toNonIndexed(), P = g.attributes.position, N = g.attributes.normal, H = g.attributes.color, uv = new Float32Array(P.count * 2); g.painted = true;
   for (let i = 0; i < P.count; i += 3) { const w = [0, 1, 2].map(k => Math.abs(N.getComponent(i, k) + N.getComponent(i + 1, k) + N.getComponent(i + 2, k))), ax = w[0] > w[1] && w[0] > w[2] ? 0 : w[1] > w[2] ? 1 : 2;
+    if (z[6]) { const m = [0, 1, 2].map(k => (P.getComponent(i, k) + P.getComponent(i + 1, k) + P.getComponent(i + 2, k)) / 3 * z[k]), c = H ? [0, 1, 2].map(k => H.getComponent(i, k) ** (1 / 2.2)) : [1, 0, 0]; // partes lisas, igual ao SeaMesh
+      if (Math.max(...c) - Math.min(...c) < .15 || m[2] < z[4] || m[1] > z[5]) { uv.fill(.004, i * 2, i * 2 + 6); continue; } }
     for (let j = i; j < i + 3; j++) { const p = [0, 1, 2].map(k => P.getComponent(j, k) * z[k] / tile), up = z[3] && !ax; uv[j * 2] = ax ? p[0] : up ? p[2] : p[1]; uv[j * 2 + 1] = ax === 2 || up ? p[1] : p[2]; } }
   g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); GEO[key] = g; }
 const groups = new Map(), boatGroup = new THREE.Group(); sc.add(boatGroup); // peças com b=1 seguem o barco (vídeo das ondas)

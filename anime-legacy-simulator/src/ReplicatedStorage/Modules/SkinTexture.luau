@@ -1,14 +1,17 @@
 --!strict
 -- SkinTexture (ModuleScript) — ReplicatedStorage > Modules > SkinTexture
 -- Desenha, por conta, imagens de superfície que se repetem sem emenda: Couro (rugas e poros), Pano (trama de fios), Cabelo (fios compridos),
--- Pelo (mechas curtas) e Aco (riscos de lixa e gastos). São claras e quase sem cor: a cor vem da pintura da malha e a imagem só põe o relevo por cima.
+-- Pelo (tracinhos curvos entalhados) e Aco (riscos de lixa e gastos). São claras e quase sem cor: a cor vem da pintura da malha e a imagem só põe o relevo por cima.
 -- Roda no CLIENTE; cada imagem é feita uma vez. Se o Roblox não liberar a criação de imagens, devolve nil e a malha fica só com a pintura.
 
 local AssetService = game:GetService("AssetService")
 local FoamTexture = require(script.Parent:WaitForChild("FoamTexture"))
 
 local SkinTexture = {}
+SkinTexture.Calm = Vector2.new(0.004, 0.004) -- cantinho liso da imagem Pelo: as partes sem pelo usam só ele
 local PIXELS = 256
+local FINE: { [string]: number } = { Pelo = 512 } -- pontos por lado das que precisam de traço fino
+local WARM: { [string]: boolean } = { Pelo = true } -- a sombra dos traços puxa para o marrom, em vez do cinza
 export type Look = "Couro" | "Pano" | "Cabelo" | "Aco" | "Pelo"
 type Field = (number, number) -> number
 
@@ -30,31 +33,39 @@ local function strands(count: number, seed: number): Field
 	end
 end
 
--- pelo curto: cada fio nasce escuro na raiz, clareia até a ponta e recomeça mais adiante, desencontrado dos vizinhos
--- mechas: cada uma nasce rente à pele, faz uma curva leve e solta a ponta fina por cima da vizinha
-local function locks(across: number, along: number, seed: number): Field
+-- pelo entalhado: tracinhos curvos riscados na pele, cada um com um sulco fundo e uma beirada que acende, em grupos que correm juntos
+local function strokes(count: number, long: number, wide: number, seed: number, into: buffer, size: number)
 	local random = Random.new(seed)
-	local list = table.create(across * along)
-	for i = 1, across * along do
-		list[i] = { random:NextNumber(-0.35, 0.35), random:NextNumber(-0.35, 0.35), random:NextNumber(-0.5, 0.5), random:NextNumber(0.25, 1) } -- lugar, curva e altura
-	end
-	return function(u: number, v: number): number
-		local x, y = u * across, v * along
-		local cx, cy = x // 1, y // 1
-		local top = 0
-		for row = cy - 2, cy do
-			for column = cx - 1, cx + 1 do
-				local lock = list[row % along * across + column % across + 1]
-				local t = (y - row - lock[2]) / 2 -- 0 na raiz, 1 na ponta
-				if t > 0 and t < 1 then
-					local w = math.abs(x - column - 0.5 - lock[1] - lock[3] * t * t) / (0.62 * (1 - t) ^ 0.7 * math.min(1, t * 4) + 0.001)
-					if w < 1 then
-						top = math.max(top, lock[4] * (0.15 + 0.85 * t) * (1 - w * w))
+	local side = math.ceil(math.sqrt(count))
+	for i = 0, side * side - 1 do
+		local x, y = (i % side + random:NextNumber()) / side, (i // side + random:NextNumber()) / side
+		local flow = math.sin(x * 6.283 * 2 + math.sin(y * 6.283) * 1.4) * 0.55 + math.cos(y * 6.283 * 2) * 0.35 -- os vizinhos viram para o mesmo lado
+		local angle, bend = flow + random:NextNumber(-0.35, 0.35), random:NextNumber(0.5, 1.3) * (if random:NextNumber() < 0.7 then 1 else -1)
+		local reach, thick, deep = long * random:NextNumber(0.6, 1.35), wide * random:NextNumber(0.7, 1.3), random:NextNumber(0.35, 1)
+		local steps = math.ceil(reach * size * 1.4)
+		local px, py = x * size, y * size
+		for s = 0, steps do
+			local t = s / steps
+			local a = angle + bend * (t - 0.5) * 1.5
+			px += math.sin(a) * reach * size / steps
+			py += math.cos(a) * reach * size / steps
+			local body = math.sin(t * math.pi) ^ 0.6 * (1 - 0.35 * t)
+			local r = thick * size * body
+			if r > 0.3 then
+				for k = -math.ceil(r), math.ceil(r * 3) do -- atravessa o traço: de um lado o sulco, do outro a beirada
+					local d = k / r
+					local add = if d < 1 then -(1 - d * d) else math.sin((d - 1) / 2 * math.pi) * 0.42
+					local at = ((py - math.sin(a) * k) // 1 % size * size + (px + math.cos(a) * k) // 1 % size) * 4
+					local old = buffer.readf32(into, at)
+					local new = add * deep * body
+					if d < 1 then
+						buffer.writef32(into, at, math.min(old, new))
+					elseif d < 3 and old >= 0 then
+						buffer.writef32(into, at, math.max(old, new))
 					end
 				end
 			end
 		end
-		return top
 	end
 end
 
@@ -90,11 +101,20 @@ local FIELD: { [string]: () -> (Field, number, number) } = {
 		end, 2, 0.5
 	end,
 	Pelo = function()
-		local big, small, bend, tone = locks(7, 5, 41), locks(15, 10, 42), FoamTexture.blotches(4, 43), FoamTexture.blotches(6, 44)
+		local size = FINE.Pelo
+		local carved = buffer.create(size * size * 4)
+		strokes(196, 0.1, 0.0062, 42, carved, size) -- os miúdos primeiro, os grandes por cima
+		task.wait()
+		strokes(100, 0.19, 0.0115, 41, carved, size)
+		task.wait()
+		local tone, wide = FoamTexture.blotches(6, 44), FoamTexture.blotches(3, 43)
 		return function(u, v)
-			local x = (u + (bend(u, v) - 0.5) * 0.08) % 1 -- as mechas fazem uma curva leve
-			return big(x, v) * 0.5 + small(x, v) * 0.26 + tone(u, v) * 0.24
-		end, 1.9, 0.82
+			if u < 0.02 and v < 0.02 then
+				return 0.62
+			end
+			local cut = buffer.readf32(carved, (v * size // 1 % size * size + u * size // 1 % size) * 4)
+			return 0.6 + cut * 0.85 + (tone(u, v) - 0.5) * 0.2 + (wide(u, v) - 0.5) * 0.16
+		end, 0.9, 0.56
 	end,
 	Aco = function()
 		local line, fine, stain, chip = strands(60, 31), strands(120, 32), FoamTexture.blotches(6, 33), FoamTexture.blotches(26, 34)
@@ -106,13 +126,15 @@ local FIELD: { [string]: () -> (Field, number, number) } = {
 }
 
 local function draw(look: string): Content
+	local PIXELS = FINE[look] or PIXELS
+	local warm = WARM[look]
 	local field, relief, base = FIELD[look]()
 	local height = table.create(PIXELS * PIXELS, 0)
 	for y = 0, PIXELS - 1 do
 		for x = 0, PIXELS - 1 do
 			height[y * PIXELS + x + 1] = field(x / PIXELS, y / PIXELS)
 		end
-		if y % 6 == 0 then
+		if y % (1536 // PIXELS) == 0 then
 			task.wait() -- divide o trabalho em vários quadros
 		end
 	end
@@ -126,8 +148,9 @@ local function draw(look: string): Content
 			local k = math.clamp(base + h * 0.46 + slope * relief * 0.5, 0.1, 1) ^ 0.62 * 255 -- clara: a imagem multiplica a pintura
 			local at = (row + x) * 4
 			buffer.writeu8(pixels, at, k // 1)
-			buffer.writeu8(pixels, at + 1, k * 0.97 // 1)
-			buffer.writeu8(pixels, at + 2, k // 1)
+			local dark = if warm then 1 - k / 255 else 0
+			buffer.writeu8(pixels, at + 1, k * (0.97 - dark * 0.35) // 1)
+			buffer.writeu8(pixels, at + 2, k * (1 - dark * 0.7) // 1)
 			buffer.writeu8(pixels, at + 3, 255)
 		end
 	end

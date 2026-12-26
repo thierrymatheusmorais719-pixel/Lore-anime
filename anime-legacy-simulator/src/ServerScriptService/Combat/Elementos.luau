@@ -272,6 +272,9 @@ local function giant(c: Cast): boolean
 	local a, rule = c.ability, GameConfig.Vigia
 	local cast = if VigiaCampo.active(c.player) then a.CastTime else rule.Arrive -- a primeira vez tem a chegada dele
 	combat.hold(c.player, c.root, c.dir, cast + 0.1)
+	if cast == rule.Arrive then
+		Guarda.evade(c.player, cast + (a.Hits - 1) * a.Interval + 0.3) -- ninguém é derrotado no meio da própria cena
+	end
 	local origin = c.root.Position
 	show(c, origin + c.dir * rule.Reach, c.size, cast)
 	task.delay(cast, function()

@@ -20,14 +20,17 @@ export type Piece = { part: BasePart, center: Vector3, size: Vector3, joint: Vec
 export type Pieces = { [string]: Piece }
 
 -- imagem de superfície por cima da pintura: qual desenho e quanto do bicho (nas medidas da malha) cada repetição cobre. "" = as outras peças
-type Skin = { look: SkinTexture.Look, tile: number, up: boolean? } -- up: os fios correm de cima para baixo (pernas)
+type Skin = { look: SkinTexture.Look, tile: number, up: boolean?, front: number?, top: number? } -- up: os fios correm de cima para baixo (pernas)
+-- front e top: dali para a frente (Z menor) ou para cima (Y maior), em medidas da peça, a pele é lisa. No Pelo, o que é cinza (garra, beiço) também
+local ALL = 1e4
 local PELO: Skin = { look = "Pelo", tile = 6, up = true } -- nas patas o pelo desce
 local SKINS: { [string]: { [string]: Skin } } = {
 	Vigia = {
 		Cabeca = { look = "Couro", tile = 0.9 }, Cabelo = { look = "Cabelo", tile = 0.8 }, AsaAlta = { look = "Couro", tile = 1.7 }, Ombro = { look = "Couro", tile = 1 },
 		Mao = { look = "Couro", tile = 0.8 }, Garra = { look = "Couro", tile = 1 }, Cabo = { look = "Aco", tile = 1 }, [""] = { look = "Pano", tile = 0.9 },
 	},
-	Raposa = { [""] = { look = "Pelo", tile = 6 }, Head = { look = "Pelo", tile = 4.6 }, Jaw = { look = "Pelo", tile = 4.6 }, FrontU = PELO, FrontD = PELO, FrontP = PELO, BackU = PELO, BackD = PELO, BackP = PELO },
+	Raposa = { [""] = { look = "Pelo", tile = 6 }, Head = { look = "Pelo", tile = 5.4, front = -1.5, top = 2.2 }, Jaw = { look = "Pelo", tile = 5.4, front = ALL }, FrontU = PELO, FrontD = PELO, FrontP = { look = "Pelo", tile = 6, front = ALL },
+		BackU = PELO, BackD = PELO, BackP = { look = "Pelo", tile = 6, front = ALL } },
 }
 local NEON: { [string]: boolean } = { Glow = true, Raio = true, Nucleo = true } -- olhos acesos e lâminas de energia: brilham sozinhos
 function SeaMesh.skinOf(species: string, piece: string): Skin?
@@ -43,6 +46,15 @@ local function project(p: Vector3, axis: number, tile: number, up: boolean?): Ve
 	return if axis == 1 then (if up then Vector2.new(p.Z, p.Y) else Vector2.new(p.Y, p.Z)) / tile elseif axis == 2 then Vector2.new(p.X, p.Z) / tile else Vector2.new(p.X, p.Y) / tile
 end
 
+-- a pele deste triângulo é lisa?
+local function plain(skin: Skin, center: Vector3, color: Color3): boolean
+	if skin.look ~= "Pelo" then
+		return false
+	end
+	local grey = math.max(color.R, color.G, color.B) - math.min(color.R, color.G, color.B) < 0.15
+	return grey or center.Z < (skin.front or -ALL) or center.Y > (skin.top or ALL)
+end
+
 local function build(entry: any, skin: Skin?): BasePart
 	local data = CarMesh.decode(entry.Data)
 	local count, faces = buffer.readu16(data, 0), buffer.readu16(data, 2)
@@ -54,6 +66,8 @@ local function build(entry: any, skin: Skin?): BasePart
 	local points, normals, colors = table.create(count), table.create(count), table.create(count)
 	local places, ways: { Vector3 }, uvs: { [number]: number } = table.create(count), table.create(count), {}
 	local palette: { [number]: number } = {}
+	local paints: { Color3 } = table.create(count)
+	local calm: number? = nil
 	local at = 4
 	for i = 1, count do
 		places[i] = Vector3.new((buffer.readu16(data, at) / 65535 - 0.5) * size.X, (buffer.readu16(data, at + 2) / 65535 - 0.5) * size.Y, (buffer.readu16(data, at + 4) / 65535 - 0.5) * size.Z)
@@ -61,7 +75,8 @@ local function build(entry: any, skin: Skin?): BasePart
 		points[i], normals[i] = mesh:AddVertex(places[i]), mesh:AddNormal(ways[i])
 		local r, g, b = buffer.readu8(data, at + 9), buffer.readu8(data, at + 10), buffer.readu8(data, at + 11)
 		local key = r * 65536 + g * 256 + b
-		palette[key] = palette[key] or mesh:AddColor(Color3.fromRGB(r, g, b), 1)
+		paints[i] = Color3.fromRGB(r, g, b)
+		palette[key] = palette[key] or mesh:AddColor(paints[i], 1)
 		colors[i] = palette[key]
 		at += 12
 	end
@@ -70,7 +85,11 @@ local function build(entry: any, skin: Skin?): BasePart
 		local face = mesh:AddTriangle(points[a], points[b], points[c])
 		mesh:SetFaceNormals(face, { normals[a], normals[b], normals[c] })
 		mesh:SetFaceColors(face, { colors[a], colors[b], colors[c] })
-		if skin then
+		if skin and plain(skin, (places[a] + places[b] + places[c]) / 3, paints[a]) then
+			local id: number = calm or mesh:AddUV(SkinTexture.Calm)
+			calm = id
+			mesh:SetFaceUVs(face, { id, id, id })
+		elseif skin then
 			local way = ways[a] + ways[b] + ways[c]
 			local x, y, z = math.abs(way.X), math.abs(way.Y), math.abs(way.Z)
 			local axis = if x > y and x > z then 1 elseif y > z then 2 else 3
