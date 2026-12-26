@@ -1249,14 +1249,18 @@ roxo, com textura de couro, pano, cabelo e aço. Tem **120 metros**.
 
 - **Tempo**: fica em campo 2 min 30 (`GameConfig.Vigia.Time`). O Despertar deste poder também dura 2 min 30 (`Awakening.Long`). O primeiro C de cada Despertar chama o
   gigante e acerta o relógio do Despertar para os dois acabarem juntos. Quem cai e chama de novo fica só com o tempo que restava.
-- **Chegada** (`GameConfig.Vigia.Arrive`, 7,6 s, só na primeira vez de cada Despertar; módulo `VigiaChegada`): primeiro dois olhos vermelhos tomam a tela de quem chamou
-  (`OlharTempestade`, desenho próprio; só essa pessoa vê, e a opção de câmera calma pula essa parte). Depois a energia sai do chão, costelas de osso fecham em volta, raios caem e o
-  gigante nasce e cresce, o rosto dele aparece de perto com os olhos vermelhos, as asas abrem e as espadas acendem para o primeiro corte. Quem chamou não leva dano durante a cena.
+- **Chegada** (`GameConfig.Vigia.Arrive`, 11,1 s, só na primeira vez de cada Despertar; módulo `VigiaChegada`). Os primeiros 6 s são o despertar do olhar (`OlharTempestade`): o
+  rosto de olhos fechados, as mãos na cabeça com fumaça preta e vermelha, o corpo se encolhe, a fumaça estoura em duas asas, os traços de dois olhos se desenham dos lados da tela, eles
+  abrem de uma vez com a estrela (desenho próprio) girando, e a câmera corre para o rosto com os olhos acesos. O que é pintado na tela só quem chamou vê; a opção de câmera calma pula essa
+  parte. Depois a energia sai do chão, costelas fecham em volta, o mundo fica escuro e vermelho e o gigante se forma como um vulto (`Highlight`), o rosto aparece de perto, as asas abrem,
+  as cores voltam e as espadas acendem para o primeiro corte. Quem chamou não leva dano durante a cena.
+- **Postura** (`VigiaAlado`): com as espadas, peito aberto e lâminas para os lados; segurando a defesa, uma espada em pé e a outra atravessada (só desenho, a regra da defesa não muda). No
+  clique, dois cortes com o corpo torcendo e um giro completo com as lâminas abertas. "Giro" nas poses = graus que o corpo inteiro roda; "Voo" = quanto ele sai do chão.
 - **Espadas** (tecla 7, `GameConfig.VigiaLaminas`): ele fica de mãos vazias e o clique é soco (`Vigia.Fist`: alcança menos e empurra mais). O 7 pega ou guarda as espadas; com elas o clique é
   corte. Os golpes que usam espada acendem as lâminas só naquele momento. O servidor guarda o estado (atributo `VigiaLaminas`).
 - **Golpes próprios** (`GameConfig.VigiaArsenal`, teclas 1 a 6 ou a barra, só com ele em campo; regras no `VigiaCampo.art`, desenho no `VigiaArtes`): Cruz da Tormenta
-  (as duas espadas em cruz), Pisada do Trovão (onda em volta do pé), Vendaval das Asas (empurra longe), Lança Relâmpago (atravessa 600 studs), Mergulho Alado (sobe e
-  cai com as espadas) e Juízo da Tempestade (chama os raios; recarga de 60 s). Dano, área e recarga são conferidos no servidor; só um teto protege.
+  (junta raio nas lâminas e avança com as duas em cruz), Pisada do Trovão (onda em volta do pé), Vendaval das Asas (empurra longe), Lança Relâmpago (salta, para no ar e atira; atravessa 600 studs), Mergulho Alado (sobe girando,
+  junta energia escura e cai; duas explosões) e Juízo da Tempestade (no ar, uma espada para o céu chama os raios; recarga de 60 s). Dano, área e recarga são conferidos no servidor; só um teto protege.
 - **Em campo**: ele segue o jogador, pisa no chão e vira junto. O avatar flutua diante do peito (só o desenho; no servidor o corpo continua no chão). Clique = corte de
   espada (três cortes em sequência, a cada 1,25 s); C de novo = golpe duplo; os outros golpes continuam. A roda do mouse aproxima e afasta a câmera.
 - **Área**: do corpo até a ponta das espadas, 284 studs à frente e 36 para cada lado, também contra jogadores (`Reach`, `Half`, `Damage` em `GameConfig.Vigia`). Não dá

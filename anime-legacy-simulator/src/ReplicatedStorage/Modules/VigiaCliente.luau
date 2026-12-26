@@ -122,6 +122,7 @@ function VigiaCliente.slash(who: Player, pos: Vector3, dir: Vector3, step: numbe
 			VigiaArtes.punch(tip, pos + kit.GROUND, dir, step, VigiaCliente.crash)
 		else
 			VigiaCliente.crash(tip, pos + kit.GROUND, 26, step == 3)
+			VigiaArtes.petals(tip, dir)
 		end
 		if mine and tools then
 			tools.sound("Slam", 0.6, 0.75)

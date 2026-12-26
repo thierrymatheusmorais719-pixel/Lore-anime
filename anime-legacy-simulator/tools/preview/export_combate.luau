@@ -117,7 +117,7 @@ local function export(name, eye, look, fov)
 		local cf = camera.CFrame
 		eye, look, fov = cf.Position, cf.Position + cf.LookVector * 20, camera.FieldOfView
 	end
-	local g = game:GetService("Lighting"):FindFirstChild("VazioRoxoLuz") or game:GetService("Lighting"):FindFirstChild("PunhoLuz") or camera:FindFirstChild("ZeniteTons") or camera:FindFirstChild("RegenteTons") or camera:FindFirstChild("LuaVermelhaTons")
+	local g = game:GetService("Lighting"):FindFirstChild("VazioRoxoLuz") or game:GetService("Lighting"):FindFirstChild("PunhoLuz") or game:GetService("Lighting"):FindFirstChild("VigiaCrepusculo") or camera:FindFirstChild("ZeniteTons") or camera:FindFirstChild("RegenteTons") or camera:FindFirstChild("LuaVermelhaTons")
 	local grade = if g and g.TintColor then string.format('"grade":[%d,%d,%d,%.3f,%.3f],', g.TintColor.R * 255, g.TintColor.G * 255, g.TintColor.B * 255, g.Brightness or 0, g.Contrast or 0) else ""
 	local gui = p.PlayerGui:FindFirstChild("ImpactFrames")
 	local panel = gui and gui.Enabled and gui:FindFirstChild("ImpactPanel")
@@ -131,6 +131,14 @@ local function export(name, eye, look, fov)
 	end
 	grade ..= if RUBBER_MESH then RUBBER_MESH() else ""
 	grade ..= SKIN_MAPS or "" -- imagens de superfície do gigante (SkinTexture), as mesmas do jogo
+	local ghost = workspace:FindFirstChild("VigiaVulto", true)
+	if ghost and (ghost.FillTransparency or 0) < 0.5 then grade ..= '"vulto":true,' end
+	local plate = me:FindFirstChild("OlharRosto", true)
+	if plate then -- o rosto do despertar: a folha na frente da cabeça (imagens salvas por olhar.py)
+		local spot = cfs[me.Head] * CFrame.new(0, me.Head.Size.Y * 0.04, -0.63 * 1.24)
+		local c = { spot:GetComponents() }
+		grade ..= string.format('"rosto":{"src":"%s","w":%.3f,"h":%.3f,"cf":%s},', if plate:FindFirstChild("Acesos", true).Visible then "Acesos" else "Fechados", plate.Size.X, plate.Size.Y, j(c, "%.4f"))
+	end
 	local boards = {}
 	for _, d in ipairs(fxFolder:GetDescendants()) do -- a palavra de gibi do golpe final
 		if d:IsA("BillboardGui") and d.Name == "Onomatopeia" then
@@ -663,7 +671,7 @@ if REAL then -- expansão de domínio com o ClientController real: sinal de mão
 		for _, a in ipairs(list) do
 			RS.Remotes.PowerEffect:FireClient(p, p, "ArcoVoltaico", "VigiaArte", ORIGIN, AHEAD, a.Id)
 			local gone, tag = 0, "luta_vigolpe_" .. string.lower(a.Id) .. "_"
-			for i, t in ipairs(if a.Shape == "Supreme" then { 1.5, 2.6, 4.1, 4.5 } elseif a.Shape == "Lane" then { 0.85, 1.4, 1.9, 2.15 } else { a.Charge * 0.62, a.Charge + 0.02, a.Charge + 0.16, a.Charge + 0.4 }) do
+			for i, t in ipairs(if a.Shape == "Supreme" then { 1.5, 2.6, 4.1, 4.5 } elseif a.Shape == "Lane" then { 0.95, 1.6, 2.2, 2.6 } else { a.Charge * 0.6, a.Charge + 0.02, a.Charge + 0.16, a.Charge + 0.4 }) do
 				SIM.frames(math.round(t * 60) - gone)
 				gone = math.round(t * 60)
 				if a.Shape == "Supreme" and i < 4 then
@@ -693,10 +701,10 @@ if REAL then -- expansão de domínio com o ClientController real: sinal de mão
 		local gone = 0
 		local k = Vigia.Scale -- o gigante tem 120 metros: as fotos usam as medidas dele
 		local function at(x, y, z) return V(x * k, y * k, z * k) end
-		for i, t in ipairs({ 2.62, 3.1, 3.62, 4.3, 5.35, 5.85, 6.32, 6.95, 7.64, 8.24, 11 }) do -- 1 a 10: a chegada vista pela câmera do jogo, depois dos dois olhos
+		for i, t in ipairs({ 0.42, 1.5, 2.5, 2.84, 3.0, 3.9, 4.09, 4.7, 5.8, 6.6, 7.2, 7.8, 8.85, 9.35, 9.85, 10.45, 11.14, 11.74, 14.5 }) do -- 1 a 18: a chegada vista pela câmera do jogo
 			SIM.frames(math.round(t * 60) - gone)
 			gone = math.round(t * 60)
-			if i < 11 then
+			if i < 19 then
 				export(string.format("luta_vigia_%02d", i))
 			else
 				export("luta_vigia_retrato", at(2.4, 2.6, -16), at(0, 5.6, 0), 56)
@@ -725,6 +733,11 @@ if REAL then -- expansão de domínio com o ClientController real: sinal de mão
 		export("luta_vigia_pega2", at(-5, 4.2, -17), at(0, 5.2, 0), 54)
 		SIM.frames(120)
 		export("luta_vigia_parado", at(-5, 4.2, -17), at(0, 5.2, 0), 54)
+		p:SetAttribute("Blocking", true)
+		SIM.frames(40)
+		export("luta_vigia_guarda", at(-5, 4.2, -17), at(0, 5.2, 0), 54)
+		p:SetAttribute("Blocking", nil)
+		SIM.frames(60)
 		export("luta_vigia_jogador", at(0, Vigia.Core.Y + 3.4, 11), at(0, Vigia.Core.Y - 1.2, 0), 70)
 		for f = 1, 330 do
 			root.CFrame = root.CFrame + V(0, 0, -18 / 60)
@@ -734,7 +747,9 @@ if REAL then -- expansão de domínio com o ClientController real: sinal de mão
 		SIM.frames(60)
 		for step = 1, 3 do
 			Vigia.slash(me, step, AHEAD, 0.62, function(_, tip) require(RS.Modules.VigiaCliente).crash(tip, root.Position + V(0, -2.9, 0), 26, step == 3) end)
-			SIM.frames(21)
+			SIM.frames(if step == 3 then 18 else 13)
+			export("luta_vigia_corte" .. step .. "0", at(-13, 4.4, -13), at(0, 4.6, -2.5), 58)
+			SIM.frames(if step == 3 then 6 else 12)
 			export("luta_vigia_corte" .. step .. "a", at(-13, 4.4, -13), at(0, 4.6, -2.5), 58)
 			SIM.frames(19)
 			export("luta_vigia_corte" .. step .. "b", at(-13, 4.4, -13), at(0, 4.6, -2.5), 58)

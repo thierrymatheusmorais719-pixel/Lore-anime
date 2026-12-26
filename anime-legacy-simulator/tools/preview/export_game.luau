@@ -245,7 +245,7 @@ local function emit(obj, r)
 			end
 			print(string.format('UISCENE imagem%d {"w":%d,"h":%d,"px":"%s"}', pictureCount, image.Size.X, image.Size.Y, table.concat(hex)))
 		end
-		table.insert(parts, string.format('"im":%d,"ic":%s,"it":%s,"fit":true', pictures[image], col(obj.ImageColor3 or Color3.new(1, 1, 1)), num(obj.ImageTransparency or 0)))
+		table.insert(parts, string.format('"im":%d,"ic":%s,"it":%s,"fit":%s', pictures[image], col(obj.ImageColor3 or Color3.new(1, 1, 1)), num(obj.ImageTransparency or 0), if obj.ScaleType == Enum.ScaleType.Stretch then "false" else "true"))
 	end
 	if cls == "ViewportFrame" and obj:GetAttribute("Species") then
 		table.insert(parts, '"sp":' .. jstr(obj:GetAttribute("Species")))

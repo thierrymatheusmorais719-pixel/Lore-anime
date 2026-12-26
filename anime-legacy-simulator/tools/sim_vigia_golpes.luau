@@ -74,6 +74,15 @@ SIM.frames(140)
 stand(200)
 
 print("CHEGADA")
+if not p.Character:FindFirstChild("Head") then
+	local head = Instance.new("Part")
+	head.Name, head.Size = "Head", V(1.2, 1.2, 1.2)
+	head.Parent = p.Character
+	local drawn = Instance.new("Decal")
+	drawn.Name = "face"
+	drawn.Transparency = 0
+	drawn.Parent = head
+end
 local pieces0 = #workspace:GetDescendants()
 fire("TechniqueRequest", C, EAST)
 SIM.frames(2)
@@ -82,6 +91,7 @@ local cam = workspace.CurrentCamera
 local small, big, redAt, blackAt, near, front, cine, sized = math.huge, 0, nil, nil, math.huge, -1, false, true
 local before = #SIM.messages(p, "DamageIndicator")
 local first
+local Olhar, seen, plate, plateGone, ghost, ghostGone, dusk, duskGone = require(M.OlharTempestade), {}, false, nil, nil, nil, nil, nil
 local eyes, eyesGone, safe, bare, lit = nil, nil, true, true, false
 local life0 = p.Character.Humanoid.Health
 for i = 1, math.ceil((rule.Arrive + 0.2) * 60) do
@@ -90,6 +100,17 @@ for i = 1, math.ceil((rule.Arrive + 0.2) * 60) do
 	local face, size = Vigia.face(p.Character)
 	local gui = p.PlayerGui:FindFirstChild("OlharTempestade")
 	if gui and not eyes then eyes = t end
+	local mask = p.Character:FindFirstChild("OlharRosto", true)
+	if mask then
+		plate = plate or p.Character.Head.face.Transparency == 1
+		if mask:FindFirstChild("Acesos", true).Visible and not seen.lit then seen.lit = t end
+	elseif plate and not plateGone then plateGone = t end
+	local orb = gui and gui:FindFirstChild("OlhoD")
+	if orb and orb.Visible and not seen.lines then seen.lines = t end
+	if orb and orb.Visible and orb:FindFirstChild("Iris").Visible and not seen.open then seen.open = t end
+	local vulto, dim = giant:FindFirstChild("VigiaVulto"), game:GetService("Lighting"):FindFirstChild("VigiaCrepusculo")
+	if vulto and not ghost then ghost = t elseif ghost and not vulto and not ghostGone then ghostGone = t end
+	if dim and not dusk then dusk = t elseif dusk and not dim and not duskGone then duskGone = t end
 	if eyes and not gui and not eyesGone then eyesGone = t end
 	if t < rule.Birth and giant.Tronco.Transparency < 1 then safe = false end -- o gigante só aparece depois dos olhos
 	if t < rule.Birth + 2.5 and giant.ERaio.Transparency < 1 then bare = false end
@@ -108,6 +129,10 @@ for i = 1, math.ceil((rule.Arrive + 0.2) * 60) do
 end
 check(eyes and eyes < 0.1 and eyesGone and eyesGone < rule.Birth, "primeiro os dois olhos tomam a tela, e somem antes de ele nascer", tostring(eyes) .. " / " .. tostring(eyesGone))
 check(safe, "o gigante só nasce depois dos olhos")
+check(seen.lines and seen.open and math.abs(seen.lines - Olhar.Lines) < 0.05 and math.abs(seen.open - Olhar.Open) < 0.05, "os traços se desenham e depois os dois olhos abrem", tostring(seen.lines) .. " / " .. tostring(seen.open))
+check(plate and seen.lit and math.abs(seen.lit - Olhar.Open) < 0.05 and plateGone and plateGone < rule.Birth and p.Character.Head.face.Transparency == 0, "o rosto fica de olhos fechados, acende junto com os da tela e volta ao normal", tostring(seen.lit) .. " / " .. tostring(plateGone))
+check(ghost and ghost >= rule.Birth - 0.05 and ghostGone and redAt and ghostGone < rule.Arrive, "ele se forma como vulto vermelho e recupera as cores", tostring(ghost) .. " / " .. tostring(ghostGone))
+check(dusk and duskGone and duskGone < rule.Arrive, "o mundo escurece em vermelho e volta ao normal antes do golpe", tostring(duskGone))
 check(bare and lit, "nasce de mãos vazias e acende as espadas para o primeiro corte")
 check(small < big * 0.25, "ele cresce: começa pequeno e chega ao tamanho inteiro", small .. " -> " .. big)
 check(math.abs(big - require(M.SeaMesh).pieces("Vigia").Cabeca.size.Y * Vigia.Scale) < 0.01, "termina no tamanho certo", big)
@@ -123,6 +148,20 @@ print("ESPADAS (tecla 7)")
 local S7 = GameConfig.VigiaLaminas
 check(S7.Key == Enum.KeyCode.Seven and drawings[S7.Id] ~= nil, "tecla 7, com desenho próprio na barra")
 check(p:GetAttribute("VigiaLaminas") == false and giant.ERaio.Transparency == 1 and giant.DNucleo.Transparency == 1 and giant.DCabo.Transparency == 1, "depois da chegada ele fica de mãos vazias")
+do -- defesa: com as espadas na mão, segurar a guarda cruza as lâminas; soltar volta à postura
+	fire("TechniqueRequest", S7.Id, EAST)
+	SIM.frames(150)
+	local function up() return giant.DRaio.CFrame.LookVector.Y end
+	local rest = up()
+	p:SetAttribute("Blocking", true)
+	SIM.frames(45)
+	local held = up()
+	p:SetAttribute("Blocking", nil)
+	SIM.frames(60)
+	check(rest < 0.1 and held > 0.85 and math.abs(up() - rest) < 0.25, "na defesa uma espada fica em pé e, ao soltar, ele volta à postura", string.format("%.2f / %.2f / %.2f", rest, held, up()))
+	fire("TechniqueRequest", S7.Id, EAST)
+	SIM.frames(150)
+end
 local function click(d) -- um clique a `d` studs do chefe: devolve o que foi mandado para a tela e quantos golpes acertaram
 	stand(d)
 	SIM.frames(90)

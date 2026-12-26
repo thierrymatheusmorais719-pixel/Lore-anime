@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Fotos dos dois olhos da chegada do Vigia (OlharTempestade). Uso: python3 tools/preview/olhar.py <luau> <node_modules>"""
-import functools, http.server, json, os, subprocess, sys, threading
+import functools, http.server, json, os, shutil, subprocess, sys, threading
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import make_preview as mp
 from hud import JS
@@ -19,8 +19,11 @@ for line in r.stdout.splitlines():
     else: print(line[:300])
 if r.returncode: sys.exit(r.stderr[-1500:])
 mp.fonts(nm)
+for i in range(1, 10): # a cena 3D do mesmo instante por trás (viga.sh)
+    shot = os.path.join(mp.OUT, "luta_vigia_%02d.png" % i)
+    if os.path.exists(shot): shutil.copy(shot, os.path.join(mp.DATA, "bg_%d.png" % i))
 class Quiet(http.server.SimpleHTTPRequestHandler):
     def log_message(self, *a): pass
 srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), functools.partial(Quiet, directory=mp.HERE)); threading.Thread(target=srv.serve_forever, daemon=True).start()
-js = os.path.join(mp.DATA, "_hud.js"); open(js, "w").write(JS.replace("&bg=data/_fundo.png", ""))
+js = os.path.join(mp.DATA, "_hud.js"); open(js, "w").write(JS.replace("&bg=data/_fundo.png", "&bg=data/bg_${name.split('_')[1]}.png"))
 subprocess.run(["node", js, "http://127.0.0.1:%d/" % srv.server_port, mp.OUT] + names, check=True); srv.shutdown()

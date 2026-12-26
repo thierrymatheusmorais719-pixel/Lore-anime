@@ -11,6 +11,7 @@ local RunService = game:GetService("RunService")
 local SeaMesh = require(script.Parent:WaitForChild("SeaMesh"))
 local Vfx = require(script.Parent:WaitForChild("Vfx"))
 local Graphics = require(script.Parent:WaitForChild("Graphics"))
+local OlharTempestade = require(script.Parent:WaitForChild("OlharTempestade"))
 local HeroMoves = require(script.Parent:WaitForChild("HeroMoves"))
 local HeroPose = require(script.Parent:WaitForChild("HeroPose"))
 local kit = Vfx.kit
@@ -46,8 +47,8 @@ type Giant = {
 	model: Model, host: BasePart, limbs: { Limb }, parts: { BasePart }, frames: { CFrame }, trails: { Trail }, rim: Highlight, mist: ParticleEmitter, legs: { Leg },
 	where: () -> CFrame?, scale: number, born: number, rise: number, finish: number, leaveAt: number?, base: CFrame, yaw: number, speed: number, turning: number, stride: number, core: Vector3, shown: number,
 	arrive: number?, wait: number, grown: number, face: CFrame, glow: { BasePart }, red: number, ember: PointLight?, lend: { from: number, back: number }?, lent: number, flare: { Part },
-	armed: boolean, borrow: { from: number, till: number }, drawn: number, fists: { Trail }, shines: { PointLight }, bare: boolean, lamp: PointLight?,
-	pose: Pose, start: Pose, keys: { Key }?, moveAt: number, last: number, hits: { number }, blades: { number }, done: number, low: boolean, onHit: ((number, Vector3) -> ())?, rider: Model?,
+	armed: boolean, borrow: { from: number, till: number }, drawn: number, fists: { Trail }, shines: { PointLight }, bare: boolean, lamp: PointLight?, owner: Player?, block: number,
+	pose: Pose, start: Pose, keys: { Key }?, moveAt: number, last: number, hits: { number }, blades: { number }, done: number, low: boolean, sweep: boolean?, onHit: ((number, Vector3) -> ())?, rider: Model?,
 }
 local giants: { [Model]: Giant } = {}
 
@@ -72,6 +73,20 @@ local function swap(p: Pose): Pose
 	end
 	return out
 end
+-- aponta a lâmina de uma mão ("D" ou "E") para uma direção do corpo dele (X = direita, Y = cima, -Z = frente), seja qual for a dobra do braço
+local function aimed(p: Pose, hand: string, dir: Vector3): Pose
+	local turn = CFrame.identity
+	for _, name in ipairs({ "Tronco", hand .. "Braco", hand .. "Mao" }) do
+		local a = p[name] or Vector3.zero
+		turn *= ANG(0, rad(a.Y), 0) * ANG(rad(a.X), 0, 0) * ANG(0, 0, rad(a.Z))
+	end
+	local d = turn:VectorToObjectSpace(dir.Unit)
+	p[hand .. "Raio"] = V(math.deg(math.asin(math.clamp(d.Y, -1, 1))), math.deg(math.atan2(-d.X, -d.Z)), 0)
+	return p
+end
+local function blades(p: Pose, right: Vector3, left: Vector3): Pose
+	return aimed(aimed(p, "D", right), "E", left)
+end
 local BORN = both({ Tronco = V(-34, 0, 0), Cabeca = V(-24, 0, 0), DBraco = V(34, 24, 6), DMao = V(66, 0, 0), DRaio = V(-70, 0, 0), DCoxa = V(62, 0, 8), DCanela = V(-88, 0, 0), DAsaAlta = V(0, -72, -34) })
 local WIND = { Tronco = V(10, 36, 0), Cabeca = V(-4, -28, 0), EBraco = V(138, 0, -34), EMao = V(46, 0, 0), ERaio = V(-8, 0, 0), DBraco = V(24, 0, 40), DMao = V(40, 0, 0), DRaio = V(-95, 0, 0), ECoxa = V(-8, 0, -6), ECanela = V(-16, 0, 0), DCoxa = V(24, 0, 6), DCanela = V(-26, 0, 0), DAsaAlta = V(0, 10, 8), EAsaAlta = V(0, -10, -8) } :: Pose
 local SLASH = { Tronco = V(-6, -38, 0), Cabeca = V(10, 26, 0), EBraco = V(56, -24, -26), EMao = V(-1, 0, 0), ERaio = V(-131, -26, 0), DBraco = V(-20, 0, 58), DMao = V(24, 0, 0), DRaio = V(-45, 0, 0), ECoxa = V(34, 0, -6), ECanela = V(-40, 0, 0), DCoxa = V(-20, 0, 6), DCanela = V(-14, 0, 0), EAsaAlta = V(0, 34, 6), DAsaAlta = V(0, -18, 0) } :: Pose
@@ -80,6 +95,10 @@ local SLAM = both({ Tronco = V(-21, 0, 0), Cabeca = V(22, 0, 0), DBraco = V(56, 
 local STAND = both({ Tronco = V(0, 0, 0), Cabeca = V(-4, 0, 0), DBraco = V(8, 0, 28), DMao = V(30, 0, 0), DRaio = V(-66, 14, 0), DCoxa = V(4, 0, 5), DCanela = V(-6, 0, 0), ECoxa = V(-4, 0, -5), ECanela = V(-4, 0, 0), DAsaAlta = V(0, 4, 2), EBraco = V(0, 0, -70), EMao = V(0, 90, -4), ERaio = V(0, 0, 0) }) -- a pose da folha
 -- em campo, entre um golpe e outro: espadas baixas, asas meio fechadas
 local CALM = both({ Tronco = V(-2, 0, 0), Cabeca = V(-2, 0, 0), DBraco = V(12, 0, 24), DMao = V(24, 0, -4), DRaio = V(-62, 16, 0), DCoxa = V(5, 0, 5), DCanela = V(-8, 0, 0), ECoxa = V(-3, 0, -5), ECanela = V(-6, 0, 0), DAsaAlta = V(0, -14, -4), EBraco = V(8, 0, -20), EMao = V(20, 0, 4), ERaio = V(-56, -10, 0) })
+-- em campo com as espadas nas mãos: de pé, peito aberto, lâminas estendidas para os lados e asas altas com a pele caindo
+local ARMED = blades(both({ Tronco = V(2, 0, 0), Cabeca = V(-3, 0, 0), DBraco = V(4, 0, 34), DMao = V(16, 0, 0), DCoxa = V(4, 0, 7), DCanela = V(-7, 0, 0), ECoxa = V(-2, 0, -7), ECanela = V(-6, 0, 0), DAsaAlta = V(0, 8, 16) }), V(1, -0.2, -0.25), V(-1, -0.2, -0.25))
+-- defesa: a espada direita em pé na frente do rosto e a esquerda atravessada na altura do peito
+local GUARD = blades({ Tronco = V(-5, 12, 0), Cabeca = V(-2, -10, 0), DBraco = V(60, 34, 4), DMao = V(72, 0, 0), EBraco = V(52, -22, -30), EMao = V(48, 0, 0), DAsaAlta = V(0, 14, 16), EAsaAlta = V(0, -14, -16) }, V(0.04, 1, -0.12), V(-1, 0.05, -0.2))
 -- o corte da outra espada (cliques alternados)
 local WINDB = swap(WIND)
 local SLASHB = swap(SLASH)
@@ -93,6 +112,12 @@ local function with(p: Pose, more: Pose): Pose
 end
 local CUTA = with(SLASH, { Tronco = V(-15, -38, 0), EBraco = V(53, -24, -26), ERaio = V(-119, -28, 0) })
 local CUTB = swap(CUTA)
+-- preparando os cortes: o corpo inteiro torce e as duas lâminas ficam para trás, do mesmo lado
+local DRAWA = blades(with(WIND, { Tronco = V(6, 58, 0), Cabeca = V(-4, -46, 0), EBraco = V(104, 0, -62), EMao = V(40, 0, 0), DBraco = V(48, 34, 6), DMao = V(66, 0, 0), EAsaAlta = V(0, -26, -14), DAsaAlta = V(0, 30, 16) }), V(-0.75, 0.25, 0.6), V(-0.5, 0.45, 0.75))
+local DRAWB = swap(DRAWA)
+-- o terceiro corte: gira o corpo inteiro com as duas espadas abertas (o anel) e desce com elas. "Giro" = graus que o corpo todo roda
+local COIL = blades(both({ Tronco = V(-14, 0, 0), Cabeca = V(6, 0, 0), DBraco = V(30, 40, 6), DMao = V(60, 0, 0), DAsaAlta = V(0, -40, -10) }), V(-0.8, 0.1, 0.4), V(0.8, 0.1, 0.4))
+local RING = blades(both({ Tronco = V(-4, 0, 0), Cabeca = V(4, 0, 0), DBraco = V(18, 0, 78), DMao = V(8, 0, 0), DAsaAlta = V(0, 6, 4), Giro = V(0, 200, 0), Voo = V(0, 0.45, 0) }), V(1, -0.05, 0.12), V(-1, -0.05, 0.12))
 local CUTC = with(SLAM, both({ Tronco = V(-31, 0, 0), DRaio = V(-100, -8, 0), DBraco = V(59, 14, 4), DMao = V(19, 0, 0) }))
 -- SEM ESPADAS: dois socos que empurram o ar até o chão lá na frente e, no terceiro, as duas mãos descem juntas com um joelho no chão
 local COCK = { Tronco = V(8, 36, 0), Cabeca = V(-4, -30, 0), EBraco = V(-44, 0, -20), EMao = V(116, 0, 0), DBraco = V(58, -18, 14), DMao = V(62, 0, 0), ECoxa = V(-14, 0, -7), ECanela = V(-18, 0, 0), DCoxa = V(26, 0, 7), DCanela = V(-30, 0, 0), DAsaAlta = V(0, 14, 8), EAsaAlta = V(0, -14, -8) } :: Pose
@@ -107,30 +132,38 @@ local BOW = both({ Tronco = V(-14, 0, 0), Cabeca = V(-26, 0, 0), DBraco = V(16, 
 local OPENED = both({ Tronco = V(-26, 0, 0), Cabeca = V(-6, 0, 0), DBraco = V(38, 34, 0), DMao = V(72, 0, 0), DRaio = V(-50, 0, 0), DCoxa = V(20, 0, 8), DCanela = V(-34, 0, 0), DAsaAlta = V(0, -78, -26) })
 local WAKE = both({ Tronco = V(8, 0, 0), Cabeca = V(-10, 0, 0), DBraco = V(-14, 0, 58), DMao = V(40, 0, 0), DRaio = V(-50, 0, 0), DCoxa = V(4, 0, 7), DCanela = V(-10, 0, 0), DAsaAlta = V(0, 22, 14) })
 -- GOLPES PRÓPRIOS (GameConfig.VigiaArsenal). "Voo" não é osso: é quanto o corpo inteiro sai do lugar, nas medidas da escultura
-local WIDE = both({ Tronco = V(13, 0, 0), Cabeca = V(-8, 0, 0), DRaio = V(-8, 0, 0), DBraco = V(132, 0, 52), DMao = V(40, 0, 0), DCoxa = V(16, 0, 7), DCanela = V(-24, 0, 0), ECoxa = V(-8, 0, -7), ECanela = V(-14, 0, 0), DAsaAlta = V(0, 18, 12) })
 local CROSS = both({ Tronco = V(-20, 0, 0), Cabeca = V(16, 0, 0), DRaio = V(-116, 30, 0), DBraco = V(60, 44, 10), DMao = V(4, 0, 0), DCoxa = V(34, 0, 9), DCanela = V(-46, 0, 0), ECoxa = V(-16, 0, -9), ECanela = V(-24, 0, 0), DAsaAlta = V(0, -34, -4) })
 local LIFT = both({ Tronco = V(8, 0, 5), Cabeca = V(12, 0, 0), DBraco = V(10, 0, 84), DMao = V(30, 0, 0), DRaio = V(-40, 0, 0), DCoxa = V(86, 0, 10), DCanela = V(-78, 0, 0), ECoxa = V(-4, 0, -5), ECanela = V(-10, 0, 0), DAsaAlta = V(0, 20, 12) })
 local STOMP = both({ Tronco = V(-24, 0, 0), Cabeca = V(18, 0, 0), DBraco = V(-24, 0, 50), DMao = V(26, 0, 0), DRaio = V(-58, 0, 0), DCoxa = V(56, 0, 14), DCanela = V(-62, 0, 0), ECoxa = V(-10, 0, -12), ECanela = V(-46, 0, 0), DAsaAlta = V(0, -30, -10) })
 local OPEN = both({ Tronco = V(-10, 0, 0), Cabeca = V(8, 0, 0), DBraco = V(44, 34, 6), DMao = V(70, 0, 0), DRaio = V(-40, 0, 0), DAsaAlta = V(0, 46, 24) })
 local GUST = both({ Tronco = V(6, 0, 0), Cabeca = V(-6, 0, 0), DBraco = V(-20, 0, 66), DMao = V(20, 0, 0), DRaio = V(-60, 0, 0), DAsaAlta = V(0, -78, -12) })
-local AIM = with(WINDB, { Tronco = V(12, -40, 0), DBraco = V(112, 0, 74), DMao = V(58, 0, 0), DRaio = V(-60, 0, 0), EBraco = V(64, 0, -20), EMao = V(12, 0, 0), ERaio = V(-60, 0, 0) })
-local THROW = with(SLASHB, { Tronco = V(-18, 38, 0), DBraco = V(72, 18, 12), DMao = V(6, 0, 0), DRaio = V(-60, 0, 0) })
+-- CRUZ: agacha de lado com as lâminas para trás, juntando raio, e avança cortando com as duas
+local HOARD = blades(with(WIND, { Tronco = V(-16, 64, 0), Cabeca = V(4, -56, 0), EBraco = V(58, 20, -26), EMao = V(44, 0, 0), DBraco = V(30, 44, 10), DMao = V(58, 0, 0), DCoxa = V(44, 0, 12), DCanela = V(-62, 0, 0), ECoxa = V(-18, 0, -12), ECanela = V(-42, 0, 0), DAsaAlta = V(0, 18, 12), EAsaAlta = V(0, -34, -8), Voo = V(0, 0, 0.5) }), V(-0.95, 0.1, 0.35), V(-0.8, 0.3, 0.6))
+local LUNGE = with(CROSS, { DCoxa = V(58, 0, 10), DCanela = V(-58, 0, 0), ECoxa = V(-34, 0, -10), ECanela = V(-22, 0, 0), Voo = V(0, 0, -0.9) })
+local AIM = with(WINDB, { Tronco = V(12, -40, 0), DBraco = V(112, 0, 74), DMao = V(58, 0, 0), DRaio = V(-60, 0, 0), EBraco = V(64, 0, -20), EMao = V(12, 0, 0), ERaio = V(-60, 0, 0), DAsaAlta = V(0, 26, 20), EAsaAlta = V(0, -26, -20), DCoxa = V(26, 0, 9), DCanela = V(-64, 0, 0), ECoxa = V(-10, 0, -8), ECanela = V(-38, 0, 0), Voo = V(0, 2.2, 0.3) })
+local GATHER = with(AIM, { DAsaAlta = V(0, -46, -20), EAsaAlta = V(0, 46, 20), Voo = V(0, 0, 0), DCoxa = V(56, 0, 10), DCanela = V(-90, 0, 0), ECoxa = V(46, 0, -10), ECanela = V(-88, 0, 0) })
+local THROW = with(SLASHB, { DCoxa = V(-14, 0, 8), DCanela = V(-40, 0, 0), ECoxa = V(34, 0, -8), ECanela = V(-58, 0, 0), DAsaAlta = V(0, -20, 6), EAsaAlta = V(0, 20, -6), Voo = V(0, 2, -0.5), Tronco = V(-18, 38, 0), DBraco = V(72, 18, 12), DMao = V(6, 0, 0), DRaio = V(-60, 0, 0) })
 local CROUCH = with(STOMP, { Tronco = V(-30, 0, 0), DAsaAlta = V(0, 40, 26), EAsaAlta = V(0, -40, -26), DCoxa = V(50, 0, 10), DCanela = V(-84, 0, 0), ECoxa = V(44, 0, -10), ECanela = V(-84, 0, 0) })
 local SOAR = with(RAISE, { DAsaAlta = V(0, -40, -20), EAsaAlta = V(0, 40, 20), DCoxa = V(20, 0, 8), DCanela = V(-60, 0, 0), ECoxa = V(-6, 0, -8), ECanela = V(-40, 0, 0), Voo = V(0, 3.4, -1) })
 local HANG = with(SOAR, { DAsaAlta = V(0, 30, 22), EAsaAlta = V(0, -30, -22), Voo = V(0, 3.9, -1.5) })
 local FALL = with(SLAM, { Voo = V(0, 0, -2.35) })
-local CALLSKY = with(RAISE, both({ DBraco = V(166, 0, 16), DRaio = V(-14, 0, 0), DAsaAlta = V(0, 30, 20), EAsaAlta = V(0, -30, -20), Voo = V(0, 0.5, 0) }))
+-- MERGULHO: sobe rodando com as lâminas abertas, para no alto com as duas para cima e desce
+local WHIRL = with(RING, { DCoxa = V(20, 0, 8), DCanela = V(-60, 0, 0), ECoxa = V(-6, 0, -8), ECanela = V(-40, 0, 0), Giro = V(0, 250, 0), Voo = V(0, 2.6, -0.6) })
+local TOP = blades(with(HANG, { Giro = V(0, 360, 0), Tronco = V(16, 0, 0) }), V(0.08, 1, 0.25), V(-0.08, 1, 0.25))
+FALL = with(FALL, { Giro = V(0, 360, 0) })
+-- JUÍZO: no ar, uma espada só apontada para o céu e a outra baixa, aberta para o lado; os raios caem nela
+local CALLSKY = blades(with(SOAR, { Tronco = V(8, -22, 6), Cabeca = V(16, 14, 0), DBraco = V(172, 0, 10), DMao = V(6, 0, 0), EBraco = V(-6, 0, -42), EMao = V(12, 0, 0), DAsaAlta = V(0, 30, 22), EAsaAlta = V(0, -8, -4), Voo = V(0, 1.7, 0) }), V(0.06, 1, -0.05), V(-1, -0.35, 0))
 local ARTS: { [string]: (hit: number) -> { Key } } = {
-	CruzTormenta = function(h) return { { at = h * 0.62, pose = WIDE }, { at = h - 0.06, pose = CROSS, cut = true }, { at = h + 0.35, pose = CROSS } } end,
+	CruzTormenta = function(h) return { { at = h * 0.3, pose = HOARD }, { at = h - 0.26, pose = HOARD }, { at = h - 0.06, pose = LUNGE, cut = true }, { at = h + 0.4, pose = LUNGE } } end,
 	PisadaTrovao = function(h) return { { at = h * 0.66, pose = LIFT }, { at = h, pose = STOMP, cut = true }, { at = h + 0.4, pose = STOMP } } end,
 	VendavalAsas = function(h) return { { at = h * 0.7, pose = OPEN }, { at = h, pose = GUST, cut = true }, { at = h + 0.28, pose = OPEN }, { at = h + 0.5, pose = GUST, cut = true }, { at = h + 0.62, pose = GUST } } end,
-	LancaRelampago = function(h) return { { at = h * 0.5, pose = AIM }, { at = h - 0.14, pose = AIM }, { at = h, pose = THROW, cut = true }, { at = h + 0.35, pose = THROW } } end,
-	MergulhoAlado = function(h) return { { at = 0.34, pose = CROUCH }, { at = h * 0.56, pose = SOAR }, { at = h * 0.76, pose = HANG }, { at = h - 0.06, pose = FALL, cut = true }, { at = h + 0.45, pose = FALL } } end,
-	JuizoTempestade = function(h) return { { at = 1.1, pose = CALLSKY }, { at = h - 0.45, pose = CALLSKY }, { at = h - 0.07, pose = SLAM, cut = true }, { at = h + 0.8, pose = SLAM } } end,
+	LancaRelampago = function(h) return { { at = 0.26, pose = GATHER }, { at = h * 0.52, pose = AIM }, { at = h - 0.14, pose = AIM }, { at = h, pose = THROW, cut = true }, { at = h + 0.35, pose = THROW } } end,
+	MergulhoAlado = function(h) return { { at = 0.34, pose = CROUCH }, { at = h * 0.42, pose = WHIRL }, { at = h * 0.62, pose = TOP }, { at = h * 0.8, pose = TOP }, { at = h - 0.06, pose = FALL, cut = true }, { at = h + 0.45, pose = FALL } } end,
+	JuizoTempestade = function(h) return { { at = 0.35, pose = CROUCH }, { at = 0.85, pose = CALLSKY }, { at = h - 0.45, pose = CALLSKY }, { at = h - 0.07, pose = SLAM, cut = true }, { at = h + 0.8, pose = SLAM } } end,
 }
 local STEELY: { [string]: boolean } = { CruzTormenta = true, MergulhoAlado = true, JuizoTempestade = true } -- estes precisam das espadas
-local GROUNDED: { [string]: boolean } = { VendavalAsas = true, LancaRelampago = true } -- nestes as pernas ficam livres
-VigiaAlado.Poses = { CUTA = CUTA, CUTB = CUTB, CUTC = CUTC, BORN = BORN, WIND = WIND, SLASH = SLASH, RAISE = RAISE, SLAM = SLAM, STAND = STAND, CALM = CALM, PUNCH = PUNCH, HAMMER = HAMMER, WINDB = WINDB, SLASHB = SLASHB }
+local GROUNDED: { [string]: boolean } = { VendavalAsas = true } -- nestes as pernas ficam livres
+VigiaAlado.Poses = { ARMED = ARMED, GUARD = GUARD, HOARD = HOARD, CALLSKY = CALLSKY, TOP = TOP, CUTA = CUTA, CUTB = CUTB, CUTC = CUTC, BORN = BORN, WIND = WIND, SLASH = SLASH, RAISE = RAISE, SLAM = SLAM, STAND = STAND, CALM = CALM, PUNCH = PUNCH, HAMMER = HAMMER, WINDB = WINDB, SLASHB = SLASHB }
 -- a ponta chega depois do corpo: as asas e as lâminas seguem com atraso
 local LATE: { [string]: number } = { Cabeca = 0.02, Mao = 0.02, Raio = 0.035, AsaAlta = 0.09 }
 
@@ -191,6 +224,11 @@ function VigiaAlado.spot(rider: Model?, name: string): Vector3?
 	return nil
 end
 
+function VigiaAlado.body(rider: Model): Model?
+	local g = giants[rider]
+	return if g then g.model else nil
+end
+
 -- quem chamou flutua diante do peito do gigante, com o próprio avatar. Só o DESENHO sobe (HeroMoves, igual ao Colosso): para o servidor o
 -- corpo continua no chão, então distância, colisão e dano não mudam. O avatar repete com os braços o golpe do gigante
 local MIMIC = { Tronco = "Waist", Cabeca = "Neck", DBraco = "RightShoulder", DMao = "RightElbow", EBraco = "LeftShoulder", EMao = "LeftElbow" }
@@ -201,6 +239,9 @@ local function board(rider: Model, g: Giant)
 	end
 	HeroMoves.play(rider, function(t)
 		local now = os.clock()
+		if g.wait > OlharTempestade.Time and now < g.born - g.wait + OlharTempestade.Time and not g.leaveAt then -- o despertar do olhar, com os pés no chão
+			return OlharTempestade.pose(now - g.born + g.wait)
+		end
 		local down = if g.leaveAt then smooth((now - g.leaveAt) / 0.5) else 0
 		local lift = if now < g.born then 0 else smooth((now - g.born) / math.max(0.5, g.rise * 0.7)) -- antes de ele nascer, só flutua um pouco
 		local goal = root.CFrame:PointToObjectSpace(g.core) / (root.Size.Y / 2)
@@ -337,7 +378,7 @@ function VigiaAlado.summon(rider: Model, where: () -> CFrame?, life: number, siz
 	local g: Giant = {
 		model = model, host = host, limbs = limbs, parts = parts, frames = table.create(#limbs, CFrame.identity), trails = trails, rim = rim, mist = mist, legs = legs, where = where, scale = scale, born = now, rise = rise or 0.8, finish = os.clock() + life,
 		base = base, yaw = yaw, speed = 0, turning = 0, stride = 0, core = (base * CF(CORE * scale)).Position, shown = -1, arrive = arrive, wait = wait or 0, grown = 0.18,
-		armed = false, borrow = { from = 0, till = 0 }, drawn = 0, fists = fists, shines = shines, bare = true, lamp = lamp, face = base, glow = glow, red = 0, ember = ember, lend = nil, lent = 0, flare = {}, pose = table.clone(BORN), start = table.clone(BORN), keys = { { at = 0.9, pose = CALM } }, moveAt = now, last = 0.9, hits = {}, blades = {}, done = 0, low = false,
+		armed = false, borrow = { from = 0, till = 0 }, drawn = 0, fists = fists, shines = shines, bare = true, lamp = lamp, owner = game:GetService("Players"):GetPlayerFromCharacter(rider), block = 0, face = base, glow = glow, red = 0, ember = ember, lend = nil, lent = 0, flare = {}, pose = table.clone(BORN), start = table.clone(BORN), keys = { { at = 0.9, pose = CALM } }, moveAt = now, last = 0.9, hits = {}, blades = {}, done = 0, low = false,
 	}
 	giants[rider] = g
 	board(rider, g)
@@ -356,6 +397,10 @@ end
 
 local function begin(g: Giant, keys: { Key }, dir: Vector3, hits: { number }, blades: { number }, low: boolean, onHit: ((number, Vector3) -> ())?)
 	g.start = table.clone(g.pose) -- sai da pose em que estiver, mesmo no meio de outro golpe
+	g.sweep = false
+	for _, key in ipairs(keys) do -- nos giros o rastro das lâminas desenha o anel inteiro
+		g.sweep = g.sweep or key.pose.Giro ~= nil
+	end
 	g.keys, g.moveAt, g.last, g.hits, g.blades, g.done, g.low, g.onHit = keys, os.clock(), keys[#keys].at, hits, blades, 0, low, onHit
 	if (dir * FLAT).Magnitude > 0.05 then
 		g.yaw = math.atan2(-dir.X, -dir.Z)
@@ -434,7 +479,11 @@ function VigiaAlado.slash(rider: Model?, step: number, dir: Vector3, hit: number
 	if not g.armed then -- o aviso da espada ainda não chegou neste aparelho
 		borrow(g, 0, hit + 0.6)
 	end
-	local wind, cut = if step == 1 then WIND elseif step == 2 then WINDB else RAISE, if step == 1 then CUTA elseif step == 2 then CUTB else CUTC
+	if step == 3 then -- encolhe, roda com as lâminas abertas e crava as duas
+		begin(g, { { at = hit * 0.24, pose = COIL }, { at = hit * 0.62, pose = RING }, { at = hit - 0.05, pose = with(CUTC, { Giro = V(0, 360, 0) }), cut = true }, { at = hit + 0.26, pose = with(CUTC, { Giro = V(0, 360, 0) }) } }, dir, { hit }, { 1 }, false, onHit)
+		return
+	end
+	local wind, cut = if step == 1 then DRAWA else DRAWB, if step == 1 then CUTA else CUTB
 	begin(g, { { at = hit * 0.58, pose = wind }, { at = hit - 0.05, pose = cut, cut = true }, { at = hit + 0.22, pose = cut } }, dir, { hit }, { if step == 2 then 2 else 1 }, false, onHit)
 end
 
@@ -565,10 +614,20 @@ local function update(rider: Model, g: Giant, dt: number, now: number)
 	local s, c2 = sin(wave), math.cos(wave * 2)
 	local breath, slow = sin(now * 1.3), sin(now * 0.45)
 
+	-- com as espadas a postura é outra; na defesa (atributo "Blocking" de quem chamou), as lâminas se cruzam
+	local blocking = g.owner ~= nil and g.owner:GetAttribute("Blocking") == true
+	g.block += ((if blocking then 1 else 0) - g.block) * (1 - math.exp(-dt * 11))
+	local steel, block = smooth(drawn), g.block
 	local pose = g.pose
 	for _, l in ipairs(g.limbs) do
 		local name = l.name
 		local rest = CALM[name] or Vector3.zero
+		if steel > 0 and ARMED[name] then
+			rest = rest:Lerp(ARMED[name], steel)
+		end
+		if block > 0.01 and GUARD[name] then
+			rest = rest:Lerp(GUARD[name], block)
+		end
 		if name == "Tronco" then
 			rest += V(breath * 1.2 - 3 * walk + c2 * 1.4 * moving, s * 7 * walk + slow * 3 * (1 - walk), s * 2.5 * moving)
 		elseif name == "Cabeca" then
@@ -580,7 +639,7 @@ local function update(rider: Model, g: Giant, dt: number, now: number)
 		end
 		pose[name] = acting(g, name, rest, clock)
 	end
-	local flap = sin(now * 1.5) * 6 + c2 * 5 * walk
+	local flap = sin(now * 1.5) * (6 + 4 * steel) + c2 * 5 * walk
 	pose.DAsaAlta += V(0, flap, flap * 0.5)
 	pose.EAsaAlta -= V(0, flap, flap * 0.5)
 	for i, m in ipairs({ "D", "E" }) do -- a ombreira acompanha só uma parte do braço
@@ -651,7 +710,8 @@ local function update(rider: Model, g: Giant, dt: number, now: number)
 
 	-- encaixa peça por peça, da cintura para as pontas
 	local fly = acting(g, "Voo", Vector3.zero, clock)
-	local base = g.base * CF(fly.X * scale, (fly.Y - 4 * (1 - rise) + gone * gone * 0.6) * scale, fly.Z * scale)
+	local spin = if g.keys and clock < g.last then acting(g, "Giro", Vector3.zero, clock).Y else 0 -- termina sempre numa volta inteira
+	local base = g.base * CF(fly.X * scale, (fly.Y - 4 * (1 - rise) + gone * gone * 0.6) * scale, fly.Z * scale) * ANG(0, rad(spin), 0)
 	for i, l in ipairs(g.limbs) do
 		local rel = world[l.name]
 		if not rel then
@@ -726,7 +786,7 @@ local function update(rider: Model, g: Giant, dt: number, now: number)
 
 	local cutting = false
 	for i, hit in ipairs(g.hits) do
-		cutting = cutting or (clock > hit - 0.16 and clock < hit + 0.1)
+		cutting = cutting or (clock > hit - (if g.sweep then 0.42 else 0.2) and clock < hit + 0.1)
 		if clock >= hit and g.done < i and not g.leaveAt then
 			g.done = i
 			if g.onHit then

@@ -68,7 +68,7 @@ do
 	check(count == 22 and pieces.Olhos ~= nil and pieces.Glow ~= nil and pieces.DBracoB == nil and pieces.EMaoB == nil and pieces.Nucleo ~= nil and pieces.Cabo ~= nil and pieces.Raio ~= nil and pieces.DAsaAlta ~= nil and pieces.EAsaAlta ~= nil, "as 22 peças da malha existem, com dois braços", count)
 	local known = {}
 	for name in pairs(pieces) do known[name] = true end
-	known.DRaio, known.ERaio, known.Voo = true, true, true
+	known.DRaio, known.ERaio, known.Voo, known.Giro = true, true, true, true
 	local lost = ""
 	for id, pose in pairs(Vigia.Poses) do for name in pairs(pose) do if not known[name] then lost ..= id .. "." .. name .. " " end end end
 	check(lost == "", "toda pose mexe em peças que existem", lost)
