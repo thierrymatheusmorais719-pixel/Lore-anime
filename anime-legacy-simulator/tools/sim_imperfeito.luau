@@ -220,7 +220,7 @@ do
 			check((s.base.Position - at.Position).Magnitude < 1, name .. " " .. fps .. " fps: teleporte não arrasta o corpo")
 		end
 	end
-	-- a armadura: um dos golpes dá a volta inteira e termina de frente; outro tira o corpo do chão
+	-- a armadura: um dos golpes dá a volta inteira e termina de frente; ele nunca sai do chão
 	local at = CFrame.new(0, 0, 9.9)
 	local s, clock = Anima.new(Anima.Armadura, at, 9.9), 50
 	local high, behind, kinds, low, last = 0, 1, "", 99, 0
@@ -235,8 +235,22 @@ do
 			last = -body.LookVector.Z
 		end
 	end
+	-- andando em linha reta: os dois braços balançam bastante, e trocados
+	local walker, pos, span = Anima.new(Anima.Armadura, at, 9.9), 0, { 99, -99, 99, -99 }
+	local d, e, cross = walker.slot.BracoD + 1, walker.slot.BracoE + 1, 0
+	for i = 1, 240 do
+		clock += 1 / 60
+		pos -= 16 / 60
+		Anima.step(walker, 1 / 60, CFrame.new(0, 0, 9.9 + pos), 9.9, clock, 0, 2.8)
+		if i > 60 then
+			local a, b = walker.x[d], walker.x[e]
+			span = { math.min(span[1], a), math.max(span[2], a), math.min(span[3], b), math.max(span[4], b) }
+			cross += (a + 6) * (b - 6)
+		end
+	end
+	check(span[2] - span[1] > 40 and span[4] - span[3] > 30 and cross < 0, "andando, os dois braços balançam trocados", string.format("%.0f e %.0f graus", span[2] - span[1], span[4] - span[3]))
 	check(kinds == "1234", "os quatro golpes saem em ordem", kinds)
-	check(high > 8 and low > -3, "o salto tira o corpo do chão e a queda não o enterra", string.format("%.1f / %.1f", high, low))
+	check(high < 0.8 and low > -3, "a armadura nunca pula nem se enterra ao golpear", string.format("%.1f / %.1f", high, low))
 	check(behind < -0.8 and last > 0.8, "a volta inteira passa pelas costas e termina de frente", string.format("%.2f / %.2f", behind, last))
 end
 print(string.format("RESULTADO IMPERFEITO: %d OK, %d FALHAS, %d erros de script", ok, bad, #SIM.errors))
