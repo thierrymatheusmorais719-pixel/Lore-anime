@@ -15,8 +15,8 @@ FoxConfig.Mouth = Vector3.new(0, 25, -54) -- de onde sai a esfera (frente = -Z)
 FoxConfig.Tails = 9
 FoxConfig.TailSegments = 9
 
-FoxConfig.Arena = 100 -- raio em que ela luta
-FoxConfig.Wake = 92 -- acorda com alguém a esta distância do centro
+FoxConfig.Arena = 140 -- raio em que ela luta
+FoxConfig.Wake = 125 -- acorda com alguém a esta distância do centro
 FoxConfig.Forget = 10 -- segundos sem ninguém na arena até voltar para casa e se curar
 FoxConfig.Walk = 17
 FoxConfig.Run = 25 -- na fúria
@@ -29,7 +29,7 @@ export type Hit = { Warning: number, Rest: number, Radius: number, Damage: numbe
 FoxConfig.Claw = { Warning = 1.0, Rest = 1.1, Radius = 27, Reach = 42, Damage = 26, Push = 60, Lift = 30, Range = 69 }
 FoxConfig.Roar = { Warning = 1.35, Rest = 1.4, Radius = 72, Damage = 12, Push = 125, Lift = 55, Every = 14 }
 FoxConfig.Leap = { Warning = 1.7, Rest = 1.5, Radius = 32, Damage = 36, Push = 95, Lift = 70, Crouch = 0.7, Height = 62, Every = 9 }
-FoxConfig.Sphere = { Charge = 2.4, Lock = 1.8, Speed = 170, Range = 210, Core = 9, Rest = 1.6, Radius = 38, Damage = 48, Push = 130, Lift = 85, Every = 13, Crater = 14 } -- Lock = quando a mira trava; Crater = segundos
+FoxConfig.Sphere = { Charge = 2.9, Lock = 1.9, Speed = 170, Range = 290, Core = 13, Rest = 1.6, Radius = 56, Damage = 48, Push = 130, Lift = 85, Every = 13, Crater = 14 } -- Lock = quando a mira trava e o chão avisa; Core = tamanho da bola; Radius = alcance da explosão; Crater = segundos
 FoxConfig.Dash = { Count = 3, Warning = 0.75, Time = 0.34, Rest = 0.9, Length = 84, Width = 23, Damage = 24, Push = 80, Lift = 45, Every = 11 }
 FoxConfig.RagePace = 0.72 -- na fúria, avisos e descansos encurtam para esta fração
 FoxConfig.MinShare = 0.01 -- parte mínima do dano para entrar na divisão do prêmio

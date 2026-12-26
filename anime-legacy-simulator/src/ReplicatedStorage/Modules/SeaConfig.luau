@@ -69,8 +69,8 @@ SeaConfig.Isles = {
 		Pads = { { X = -190, Z = -120, R = 34, Y = 11 } }, Peak = { X = 80, Z = -20, R = 260, H = 190, Crater = 46 },
 		Camps = { { Enemy = "ForjadorMagma", X = -90, Z = 230, R = 38, Count = 6 }, { Enemy = "ForjadorMagma", X = -60, Z = -270, R = 38, Count = 6 } } },
 	{ Id = "Folhas", Name = "Aldeia das Mil Folhas", Center = Vector3.new(1500, 0, 3750), Radius = 430, Style = "Folhas", Seed = 67, Hill = 26, Dock = -90, KiMultiplier = 1.28,
-		Pads = { { X = 0, Z = -110, R = 215, Y = 12 }, { X = 235, Z = 30, R = 100, Y = 12 }, { X = -92, Z = 76, R = 32, Y = 12 }, { X = 92, Z = 76, R = 32, Y = 12 }, { X = 0, Z = -358, R = 42, Y = 11 } }, Cliff = { X = 0, Z = 95, W = 215, D = 62, H = 104 },
-		Camps = { { Enemy = "NinjaErrante", X = -235, Z = -30, R = 38, Count = 6 }, { Enemy = "NinjaErrante", X = 215, Z = -160, R = 38, Count = 6 }, { Enemy = "BossRaposa", X = 235, Z = 30, R = 0, Count = 1 } } },
+		Pads = { { X = 0, Z = -110, R = 215, Y = 12 }, { X = 268, Z = 30, R = 122, Y = 12 }, { X = -92, Z = 76, R = 32, Y = 12 }, { X = 92, Z = 76, R = 32, Y = 12 }, { X = 0, Z = -358, R = 42, Y = 11 } }, Cliff = { X = 0, Z = 95, W = 215, D = 62, H = 104 },
+		Camps = { { Enemy = "NinjaErrante", X = -235, Z = -30, R = 38, Count = 6 }, { Enemy = "NinjaErrante", X = 215, Z = -160, R = 38, Count = 6 }, { Enemy = "BossRaposa", X = 268, Z = 30, R = 0, Count = 1 } } },
 } :: { Isle }
 
 -- a muralha de pedra da Aldeia: sai das duas pontas do paredão dos rostos e fecha a volta inteira. Medidas finais, em studs a

@@ -656,16 +656,22 @@ há três passagens: o portão, a clareira da raposa e a trilha do mirante. Altu
 
 ![](preview/enko_folha.png)
 
-O corpo segue a folha de referência do dono: pelo vermelho-claro, corpo magro, focinho comprido com os dentes à mostra, orelhas longas
-escuras por dentro, dedos separados e nove caudas em forma de folha, com 95 studs de altura até a ponta das caudas. O olho é comum quando ela está calma e acende na fúria.
-O desenho é 2.5D: cor chapada em dois tons e contorno preto (peças `Line...`, uma casca um pouco maior virada do avesso). A malha sai de `tools/fauna/raposa.py`. Tamanho e alcance dos golpes ficam em `FoxConfig` (o dano é o mesmo de antes).
+Ela é laranja e fica agachada para o bote: braços abertos de cotovelo alto, mãos de garras claras, dentes à mostra, mancha preta grande em volta do
+olho branco de íris vermelha, juba creme no peito e nove caudas de ponta clara (perto de 90 studs de altura). O pelo é esculpido em mechas e tem textura
+própria ("Pelo", em `SkinTexture`). As mãos ficam presas no chão enquanto o corpo balança: o cotovelo se dobra sozinho (`FoxPose`). A malha sai de
+`tools/fauna/raposa.py`. A clareira tem 140 studs de raio de luta. Tamanho e alcance dos golpes ficam em `FoxConfig`.
+
+O sopro (`OrbeRachada`, malha de `tools/fauna/orbe.py`) é uma bola preta com rachaduras roxas e fogo roxo esculpido. No chão ela estoura com o fogo do
+arquivo "5 vfxs" tingido de roxo.
+
+![](preview/enko_orbe.png)
 
 | Fase | Golpe | O que faz | Como escapar |
 |---|---|---|---|
 | 1 e 2 | Garra | Rasga o chão na frente dela | Saia do círculo vermelho |
 | 1 e 2 | Rugido | Empurra quem está perto e treme a câmera | Afaste-se |
 | 1 e 2 | Salto | Cai em cima do lugar marcado | Saia do círculo |
-| 2 (abaixo de 50%) | Esfera | Cresce na boca por 2,4 s, voa reto e explode; a cratera some em 14 s | Mude de lado depois de 1,8 s, quando a mira trava |
+| 2 (abaixo de 50%) | Esfera | Cresce na boca por 2,9 s, voa reto e explode num raio de 56 studs; a cratera some em 14 s | Quando a mira trava (1,9 s), o chão mostra o círculo: saia dele |
 | 2 (abaixo de 50%) | Investidas | Três seguidas, cada uma com faixa no chão | Saia da faixa |
 
 O prêmio é dividido pela **porcentagem do dano**: quem deu 75% do dano leva 75% dele. Abaixo de 1% não ganha nada.
@@ -675,6 +681,7 @@ Sem ninguém na clareira por 10 segundos, ela volta a dormir e recupera a vida. 
 |---|---|---|
 | `FoxConfig` | ReplicatedStorage > Modules | Tamanho, arena e golpes |
 | `FoxPose` | ReplicatedStorage > Modules | Corpo, patas e nove caudas independentes de nove gomos |
+| `OrbeRachada` | ReplicatedStorage > Modules | A bola preta rachada do sopro |
 | `FoxBoss` | ServerScriptService > Combat | Cérebro e dano (tudo no servidor) |
 | `FoxClient` | StarterPlayerScripts > World | Desenho, aura, avisos e efeitos |
 | `GroundWarn` | ReplicatedStorage > Modules | Avisos vermelhos no chão e na água |
@@ -1236,8 +1243,8 @@ roxa e bota lisa. O cabelo e o chapéu do avatar somem enquanto ela está no cor
 fim, o Traje volta. Sem malha editável, veste uma versão simples de peças.
 
 **Vigia da Tempestade** (`VigiaAlado`, malhas de `tools/fauna/vigia.py`; tecla C, Spectral Warrior, do ArcoVoltaico no Despertar): o guardião de corpo inteiro,
-esculpido pela folha de referência do dono do jogo: quatro braços, rosto de nariz comprido com a boca fechada, rasgos escuros nas bochechas, sem dentes,
-e olhos pretos bravos, cabelo em labaredas, quimono com faixa e saia de pregas, ombreiras, duas asas de demônio, duas espadas farpadas e botas de ponta virada. Tudo
+esculpido pela folha de referência do dono do jogo: dois braços, rosto de nariz comprido com a boca fechada, rasgos escuros nas bochechas, sem dentes,
+e olhos pretos bravos, cabelo em labaredas, quimono com faixa e saia de pregas, ombreiras, duas asas de demônio, duas espadas de energia roxa e botas de ponta virada. Tudo
 roxo, com textura de couro, pano, cabelo e aço. Tem **120 metros**.
 
 - **Tempo**: fica em campo 2 min 30 (`GameConfig.Vigia.Time`). O Despertar deste poder também dura 2 min 30 (`Awakening.Long`). O primeiro C de cada Despertar chama o

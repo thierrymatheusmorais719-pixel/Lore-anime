@@ -3,7 +3,6 @@
 -- Desenha e anima a raposa Enko: corpo com nove caudas (FoxPose), aura de fogo e fumaça, avisos no chão e os efeitos de cada golpe.
 -- O dano é todo do servidor (FoxBoss); aqui só ficam o desenho e o empurrão no personagem desta tela.
 
-local Debris = game:GetService("Debris")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -17,6 +16,7 @@ local GroundWarn = require(Modules:WaitForChild("GroundWarn"))
 local Graphics = require(Modules:WaitForChild("Graphics"))
 local Vfx = require(Modules:WaitForChild("Vfx"))
 local Formas = require(Modules:WaitForChild("VfxFormas"))
+local OrbeRachada = require(Modules:WaitForChild("OrbeRachada"))
 local PowerEffect = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("PowerEffect") :: RemoteEvent
 local kit = Vfx.kit
 local TEX = kit.TEX
@@ -87,6 +87,7 @@ local function burning(host: BasePart, texture: string, props: { [string]: any }
 end
 
 local function open(model: Model, root: BasePart): View
+	task.spawn(OrbeRachada.preload)
 	local rig = FoxPose.new(FoxConfig.Size, folder)
 	local aura, rates = {}, {}
 	local function add(e: ParticleEmitter)
@@ -319,13 +320,25 @@ function EFFECT.FoxLeap(spot, extra)
 	Audio.play("Blast", 0.9, 0.8, spot)
 end
 
--- a esfera: núcleo escuro, casca de fogo e fagulhas que são sugadas para dentro
-local function sphere(at: Vector3, size: number): (Part, Part)
-	local core = shape("SphereCore", Enum.PartType.Ball, rgb(58, 8, 16), Enum.Material.SmoothPlastic, 0, Vector3.one * size * 0.8, CF(at), 8)
-	local shell = shape("SphereShell", Enum.PartType.Ball, RED, Enum.Material.Neon, 0.25, Vector3.one * size, CF(at), 8)
-	return core, shell
+-- O SOPRO: bola preta de rachaduras roxas (OrbeRachada). Cresce na boca dela, voa com o fogo deitado para trás e estoura no chão.
+local VIOLET, PALE, SOOT = rgb(168, 60, 255), rgb(232, 190, 255), rgb(26, 14, 38)
+local held: OrbeRachada.Orbe? = nil
+
+local function violetFire(host: Instance, size: number, rate: number, props: { [string]: any }): ParticleEmitter
+	local e = Instance.new("ParticleEmitter")
+	e.Texture = Fogo.Lick
+	e.Color = ColorSequence.new(rgb(206, 110, 255), rgb(96, 20, 210))
+	e.LightInfluence, e.LightEmission = 0, 0.2
+	e.Rate, e.Lifetime, e.Speed, e.SpreadAngle = rate, NumberRange.new(0.35, 0.65), NumberRange.new(2, 8), Vector2.new(180, 180)
+	e.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, size * 0.5), NumberSequenceKeypoint.new(0.3, size), NumberSequenceKeypoint.new(1, 0) })
+	e.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.2), NumberSequenceKeypoint.new(1, 1) })
+	for key, value in pairs(props) do
+		(e :: any)[key] = value
+	end
+	Fogo.dress(e)
+	e.Parent = host
+	return e
 end
-local held: { Part } = {}
 
 function EFFECT.FoxCharge(foot, extra)
 	local size, time = extra.Y, extra.Z
@@ -338,80 +351,107 @@ function EFFECT.FoxCharge(foot, extra)
 	local function mouth(): Vector3
 		local v = view
 		local head = if v then v.rig.Frames.Head else nil
-		return if head then (head * (V(0, -6.4, -17) * FoxConfig.Size)) :: Vector3 else (CF(foot) * CFrame.Angles(0, yaw, 0) * FoxConfig.Mouth) :: Vector3
+		return if head then (head * (V(0, -7.6, -19) * FoxConfig.Size)) :: Vector3 else (CF(foot) * CFrame.Angles(0, yaw, 0) * FoxConfig.Mouth) :: Vector3
 	end
-	local core, shell = sphere(mouth(), 0.5)
-	held = { core, shell }
+	if held then
+		held.destroy()
+	end
+	local orb = OrbeRachada.new(folder)
+	held = orb
 	local a = Instance.new("Attachment")
-	a.Parent = core
-	kit.emitter(a, TEX.glow, FIRE, { Rate = 60, Lifetime = NumberRange.new(0.45, 0.7), Speed = NumberRange.new(-34, -22), SpreadAngle = Vector2.new(180, 180), Size = kit.seq(0, 0, 0.3, 1.6, 1, 0.2), Transparency = kit.seq(0, 1, 0.3, 0.1, 1, 0), LightEmission = 1 })
-	kit.light(core, RED, 44, time)
-	while true do -- cresce aos poucos e treme cada vez mais
+	a.Parent = orb.Core
+	-- a energia é puxada para dentro: fagulhas e fiapos de fogo roxo
+	kit.emitter(a, TEX.glow, VIOLET, { Rate = 60, Lifetime = NumberRange.new(0.45, 0.7), Speed = NumberRange.new(-40, -26), SpreadAngle = Vector2.new(180, 180), Size = kit.seq(0, 0, 0.3, 1.5, 1, 0.2), Transparency = kit.seq(0, 1, 0.3, 0.1, 1, 0), LightEmission = 1 })
+	local flat = math.floor(time / 0.5)
+	for i = 1, flat do -- a cada meio segundo o chão embaixo sente
+		task.delay(i * 0.5, function()
+			if held == orb then
+				kit.groundRing(foot + V(0, 0.6, 0) + (CFrame.Angles(0, yaw, 0) * V(0, 0, -34)), VIOLET, 14 + i * 5, 0.4, 0.7)
+			end
+		end)
+	end
+	while held == orb and os.clock() - start < time + 0.5 do -- cresce aos poucos e treme cada vez mais
 		local k = math.clamp((os.clock() - start) / time, 0, 1)
-		if k >= 1 or held[1] ~= core then
-			break
-		end
-		local s = size * (0.08 + 0.92 * k * k) * (1 + math.sin(os.clock() * 40) * 0.04 * k)
-		local cf = CF(mouth()) * CFrame.Angles(os.clock() * 3, os.clock() * 4, 0)
-		core.Size, shell.Size = Vector3.one * s * 0.8, Vector3.one * s
-		core.CFrame, shell.CFrame = cf, cf
+		orb.set(mouth(), size * (0.06 + 0.94 * k * k) * (1 + math.sin(os.clock() * 40) * 0.035 * k), Vector3.zero)
 		task.wait()
 	end
-	task.wait(0.5)
-	if held[1] == core then -- o tiro não veio (ela caiu ou ficou presa): a esfera se apaga
-		held = {}
-		for _, p in ipairs({ core, shell }) do
-			tween(p, 0.3, { Size = Vector3.one * 0.5, Transparency = 1 })
-			Debris:AddItem(p, 0.35)
-		end
+	if held == orb then -- o tiro não veio (ela caiu ou ficou presa): a esfera se apaga
+		held = nil
+		local at = orb.Position
+		Formas.animate(0.3, function(k)
+			orb.set(at, size * (1 - k) + 0.05, Vector3.zero)
+		end)
+		orb.destroy()
 	end
 end
 
+-- a mira travou: o chão avisa até onde a explosão chega
+function EFFECT.FoxMark(ground, extra)
+	warnCircle(ground, extra.Y, extra.Z)
+end
+
 function EFFECT.FoxShot(goal, from)
-	local parts = held
-	held = {}
-	if #parts == 0 then
-		parts = { sphere(from, FoxConfig.Sphere.Core) }
-	end
-	local start = parts[1].Position
+	local orb = held or OrbeRachada.new(folder)
+	held = nil
+	local start = if orb.Position.Magnitude > 0 then orb.Position else from
 	local path = goal - start
 	local time = math.max(0.05, (goal - from).Magnitude / FoxConfig.Sphere.Speed)
-	if path.Magnitude > 1 then
-		Formas.thrust(start, path.Unit, 40, 8, FIRE, 0.35)
-	end
+	local dir = if path.Magnitude > 1 then path.Unit else V(0, 0, 1)
+	Formas.thrust(start, dir, 46, 9, VIOLET, 0.35)
+	Formas.windDome(start, 26, 12, 1.4, PALE, 0.5)
 	Audio.play("Blast", 0.7, 1.3, start)
-	for _, p in ipairs(parts) do
-		tween(p, time, { CFrame = CF(goal) })
-		Debris:AddItem(p, time + 0.05)
-	end
+	local tail = shape("SphereTrail", Enum.PartType.Ball, VIOLET, Enum.Material.Neon, 1, Vector3.one * FoxConfig.Sphere.Core * 0.7, CF(start), time + 1.4) -- invisível: solta o rastro de fogo
+	local fire = violetFire(tail, FoxConfig.Sphere.Core * 0.95, 90, {})
+	local soot = kit.emitter(tail, TEX.smoke, SOOT, { Rate = 26, Lifetime = NumberRange.new(0.6, 1.1), Speed = NumberRange.new(1, 5), SpreadAngle = Vector2.new(180, 180), Size = kit.seq(0, 3, 1, 9), Transparency = kit.seq(0, 0.45, 1, 1), LightEmission = 0, LightInfluence = 1 })
 	local began = os.clock()
-	while os.clock() - began < time do -- rastro de fogo
+	while os.clock() - began < time do
 		local at = start:Lerp(goal, math.min(1, (os.clock() - began) / time))
-		local puff = shape("SphereTrail", Enum.PartType.Ball, FIRE, Enum.Material.Neon, 0.4, Vector3.one * FoxConfig.Sphere.Core * 0.8, CF(at), 0.5)
-		tween(puff, 0.45, { Size = Vector3.one * 0.5, Transparency = 1, Color = RED })
-		task.wait(0.03)
+		orb.set(at, FoxConfig.Sphere.Core, -dir)
+		tail.CFrame = CF(at)
+		task.wait()
 	end
+	fire.Enabled, soot.Enabled = false, false
+	-- no chão ela incha, racha de vez e some no clarão (FoxBurst)
+	Formas.animate(0.16, function(k)
+		orb.set(goal, FoxConfig.Sphere.Core * (1 + k * 1.6), Vector3.zero)
+	end)
+	orb.destroy()
 end
 
 function EFFECT.FoxBurst(ground, extra)
 	local radius, life = extra.Y, extra.Z
-	Formas.starburst(ground + V(0, 8, 0), 15, FIRE, 0.35)
-	for i, look in ipairs({ { rgb(255, 244, 214), 0.5, 0.3 }, { FIRE, 0.86, 0.55 }, { RED, 1.12, 0.8 } }) do -- bolas de fogo uma dentro da outra
-		local ball = shape("Fireball", Enum.PartType.Ball, look[1] :: Color3, Enum.Material.Neon, 0.1 + i * 0.15, V(6, 6, 6), CF(ground + V(0, 4, 0)), look[3] :: number + 0.1)
-		tween(ball, look[3] :: number, { Size = Vector3.one * radius * 1.7 * (look[2] :: number), Transparency = 1 }, Enum.EasingStyle.Quart)
-	end
-	Formas.crater(ground, radius * 0.62, RED, life) -- fica um tempo no chão e some
-	Formas.windDome(ground + V(0, 2, 0), radius * 1.4, 22, 2, rgb(255, 210, 160), 1.1)
-	Formas.meteors(ground + V(0, 4, 0), FIRE, 14, 62, 1.6, ground.Y)
-	for i = 0, 2 do
-		task.delay(i * 0.1, kit.groundRing, ground + V(0, 0.6, 0), if i == 1 then RED else rgb(255, 226, 180), radius * (1 + i * 0.35), 0.7, 2.6)
-	end
-	kit.cracks(ground, radius, RED, 12, 3)
-	kit.rocks(ground, 16, 22, 3)
-	kit.embers(ground + V(0, 3, 0), FIRE, 90, 60, -10)
-	dustCloud(ground, 34, 40)
+	Audio.play("Blast", 1, 0.45, ground)
 	push(ground, radius, FoxConfig.Sphere.Push, FoxConfig.Sphere.Lift)
-	Audio.play("Blast", 1, 0.55, ground)
+	task.wait(0.12)
+	Formas.starburst(ground + V(0, 10, 0), radius * 0.42, VIOLET, 0.35)
+	Formas.crater(ground, radius * 0.55, VIOLET, life) -- fica um tempo no chão e some
+	kit.cracks(ground, radius * 0.95, VIOLET, 14, 6)
+	Formas.windDome(ground + V(0, 2, 0), radius * 1.5, 18, 1.1, PALE, 0.9)
+	for i = 0, 2 do
+		task.delay(i * 0.12, kit.groundRing, ground + V(0, 0.6, 0), if i == 1 then VIOLET else PALE, radius * (1 + i * 0.4), 0.8, 2.8)
+	end
+	kit.rocks(ground, radius * 0.45, 24, 3.6)
+	kit.debris(ground, radius * 0.4, 26, 80, 2.4)
+	kit.embers(ground + V(0, 6, 0), VIOLET, 90, 80, -8)
+	dustCloud(ground, radius * 0.75, 40)
+	-- o fogo do pacote do dono, tingido de roxo: miolo, coroa em volta e a coluna que sobe
+	local function boom(at: Vector3, size: number, color: Color3?)
+		kit.pack("Explosao", at, { Scale = size / 10, Color = color or VIOLET, Hot = PALE })
+	end
+	boom(ground + V(0, radius * 0.3, 0), radius * 0.95, rgb(226, 140, 255))
+	for i = 1, 5 do
+		local a = i / 5 * math.pi * 2
+		task.delay(0.07 + i * 0.015, boom, ground + V(math.cos(a) * radius * 0.62, radius * 0.16, math.sin(a) * radius * 0.62), radius * 0.52, if i % 2 == 0 then rgb(104, 26, 200) else nil)
+	end
+	for i = 1, 3 do
+		task.delay(0.1 + i * 0.09, boom, ground + V(0, radius * (0.3 + i * 0.42), 0), radius * (0.78 - i * 0.08), if i == 1 then rgb(206, 104, 255) else nil)
+	end
+	kit.light(kit.anchor(CF(ground + V(0, 14, 0)), 1.2), VIOLET, 60, 1)
+	-- sobra fogo roxo no chão por alguns segundos
+	local burn = shape("SphereFire", Enum.PartType.Block, VIOLET, Enum.Material.SmoothPlastic, 1, V(radius * 0.95, 1, radius * 0.95), CF(ground + V(0, 1.4, 0)), 6)
+	local fire = violetFire(burn, 6.5, 46, { SpreadAngle = Vector2.new(12, 12), EmissionDirection = Enum.NormalId.Top, Speed = NumberRange.new(5, 12), Lifetime = NumberRange.new(0.5, 0.95) })
+	task.wait(3.6)
+	fire.Enabled = false
 end
 
 function EFFECT.FoxDash(goal, extra)

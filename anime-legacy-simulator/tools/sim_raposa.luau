@@ -249,7 +249,7 @@ do
 	local effect, seen, most = RS.Remotes.PowerEffect, {}, 0
 	local bubble = false
 	local foot = home
-	local shots = { { "FoxClaw", foot, V(0, 25, 1) }, { "FoxRoar", foot, V(0, 72, 1.3) }, { "FoxLeap", foot + V(40, 0, 0), V(0.7, 32, 1.7) }, { "FoxCharge", foot, V(0, 9, 2.4) }, { "FoxShot", foot + V(90, 4, 0), foot + V(20, 28, 0) }, { "FoxBurst", foot + V(90, 0, 0), V(0, 38, 14) }, { "FoxDash", foot + V(60, 0, 0), V(foot.X, 19, foot.Z) } }
+	local shots = { { "FoxClaw", foot, V(0, 25, 1) }, { "FoxRoar", foot, V(0, 72, 1.3) }, { "FoxLeap", foot + V(40, 0, 0), V(0.7, 32, 1.7) }, { "FoxCharge", foot, V(0, 9, 2.4) }, { "FoxMark", foot + V(90, 0, 0), V(0, 56, 1) }, { "FoxShot", foot + V(90, 4, 0), foot + V(20, 28, 0) }, { "FoxBurst", foot + V(90, 0, 0), V(0, 38, 14) }, { "FoxDash", foot + V(60, 0, 0), V(foot.X, 19, foot.Z) } }
 	for _, shot in ipairs(shots) do
 		effect:FireAllClients(nil, "", shot[1], shot[2], shot[3])
 		for _ = 1, 60 do
@@ -261,7 +261,7 @@ do
 			most = math.max(most, #fx:GetDescendants())
 		end
 	end
-	for _, name in ipairs({ "Warning", "ClawScar", "SphereCore", "SphereTrail", "Fireball" }) do
+	for _, name in ipairs({ "Warning", "ClawScar", "SphereCore", "SphereHeart", "SphereTrail", "SphereFire" }) do
 		check(seen[name], "aparece: " .. name)
 	end
 	check(not bubble, "nenhuma bolha transparente nos golpes")

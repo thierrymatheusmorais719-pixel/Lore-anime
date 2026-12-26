@@ -2,7 +2,7 @@
 -- FoxBoss (ModuleScript) — ServerScriptService > Combat > FoxBoss
 -- Corpo e cérebro da raposa Enko. Mesmo formato do SeaCreatures: o CombatAndTrainServer cuida da vida e da recompensa; aqui ficam
 -- o movimento e os golpes. O servidor decide o acerto com a posição que ELE vê na hora do impacto; o cliente só desenha (FoxClient).
--- Avisos para o cliente (RemoteEvent PowerEffect): FoxClaw, FoxRoar, FoxLeap, FoxCharge, FoxShot, FoxBurst e FoxDash.
+-- Avisos para o cliente (RemoteEvent PowerEffect): FoxClaw, FoxRoar, FoxLeap, FoxCharge, FoxMark, FoxShot, FoxBurst e FoxDash.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -178,6 +178,7 @@ function ATTACKS.Sphere(state, brain, target, now, _)
 				place(state, brain, foot, 0)
 			end
 			model:SetAttribute("Aim", brain.yaw)
+			send("FoxMark", floorAt(aim), Vector3.new(0, c.Radius, c.Charge - c.Lock + (aim - mouth()).Magnitude / c.Speed))
 		end },
 		{ time = c.Charge, run = function()
 			local from = mouth()

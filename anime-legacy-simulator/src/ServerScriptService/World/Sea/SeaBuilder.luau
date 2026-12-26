@@ -686,30 +686,30 @@ STYLE.Folhas = function(s: Site)
 	s.reserve(0, topZ, 54)
 	path({ v2(-44, -90), v2(-150, -84), v2(-285, -74), v2(-290, 60), v2(-272, 190), v2(-196, 300), v2(-96, 356), v2(-20, 300), v2(0, topZ + 30) }, 7)
 	-- clareira sagrada da raposa: árvores gigantes em roda, pedras quebradas, torii e chão queimado
-	local bx, bz = 235 * K, 30 * K
-	path({ v2(44, -90), v2(150, -76), v2(bx - 88, bz - 34), v2(bx - 62, bz - 22) }, 8)
-	Kit.torii(d, s.face(bx - 92, bz - 34, bx, bz), rgb(150, 52, 44))
-	s.reserve(bx, bz, 78)
-	Kit.ghost(Kit.disc(d, "BurntGround", 0.24, 104, CF(s.at(bx, bz) - V(0, 0.05, 0)), Kit.shade(dirt, -0.3), M.Ground))
-	Kit.ghost(Kit.disc(d, "BurntGround", 0.3, 62, CF(s.at(bx, bz) - V(0, 0.05, 0)), Kit.shade(dirt, -0.5), M.Ground))
-	for i = 0, 17 do -- beirada da cratera
-		local a = i / 18 * math.pi * 2
-		Kit.ghost(Kit.blob(d, "CraterRim", V(15, 3 + i % 3, 8), s.face(bx + math.cos(a) * 55, bz + math.sin(a) * 55, bx, bz) * CF(0, -0.6, 0), Kit.shade(dirt, -0.2 + i % 3 * 0.06), M.Ground))
+	local bx, bz = 268 * K, 30 * K
+	path({ v2(44, -90), v2(150, -76), v2(bx - 138, bz - 53), v2(bx - 96, bz - 36) }, 8)
+	Kit.torii(d, s.face(bx - 140, bz - 54, bx, bz), rgb(150, 52, 44))
+	s.reserve(bx, bz, 128)
+	Kit.ghost(Kit.disc(d, "BurntGround", 0.24, 170, CF(s.at(bx, bz) - V(0, 0.05, 0)), Kit.shade(dirt, -0.3), M.Ground))
+	Kit.ghost(Kit.disc(d, "BurntGround", 0.3, 92, CF(s.at(bx, bz) - V(0, 0.05, 0)), Kit.shade(dirt, -0.5), M.Ground))
+	for i = 0, 27 do -- beirada da cratera
+		local a = i / 28 * math.pi * 2
+		Kit.ghost(Kit.blob(d, "CraterRim", V(15, 3 + i % 3, 8), s.face(bx + math.cos(a) * 88, bz + math.sin(a) * 88, bx, bz) * CF(0, -0.6, 0), Kit.shade(dirt, -0.2 + i % 3 * 0.06), M.Ground))
 	end
-	for i = 0, 8 do
-		local a = math.rad(196 + 24) + i / 9 * math.rad(312) -- abertura virada para a aldeia
-		Village.giantTree(d, s.at(bx + math.cos(a) * 94, bz + math.sin(a) * 94), 0.86 + i % 3 * 0.08, Kit.shade(rgb(84, 140, 66), i % 3 * 0.05 - 0.05))
-		s.reserve(bx + math.cos(a) * 94, bz + math.sin(a) * 94, 17)
+	for i = 0, 12 do
+		local a = math.rad(196 + 24) + i / 13 * math.rad(312) -- abertura virada para a aldeia
+		Village.giantTree(d, s.at(bx + math.cos(a) * 146, bz + math.sin(a) * 146), 0.86 + i % 3 * 0.08, Kit.shade(rgb(84, 140, 66), i % 3 * 0.05 - 0.05))
+		s.reserve(bx + math.cos(a) * 146, bz + math.sin(a) * 146, 17)
 		if i % 2 == 0 then
 			local b = a + 0.17
-			Village.brokenStone(d, s.face(bx + math.cos(b) * 72, bz + math.sin(b) * 72, bx, bz), 1.1 + i % 3 * 0.2)
+			Village.brokenStone(d, s.face(bx + math.cos(b) * 118, bz + math.sin(b) * 118, bx, bz), 1.1 + i % 3 * 0.2)
 		end
 	end
 	for side = -1, 1, 2 do
-		Wonders.foxGuardian(d, s.face(bx - 74, bz - 27 + side * 17, bx - 160, bz - 60 + side * 17), 1.5, rgb(255, 150, 70))
-		Kit.brazier(d, s.at(bx - 58, bz - 20 + side * 26))
+		Wonders.foxGuardian(d, s.face(bx - 116, bz - 44 + side * 19, bx - 200, bz - 77 + side * 19), 1.5, rgb(255, 150, 70))
+		Kit.brazier(d, s.at(bx - 98, bz - 36 + side * 30))
 	end
-	Kit.motes(d, s.at(bx, bz) + V(0, 14, 0), V(110, 20, 110), rgb(255, 160, 80), 14, 1.5)
+	Kit.motes(d, s.at(bx, bz) + V(0, 14, 0), V(180, 20, 180), rgb(255, 160, 80), 20, 1.5)
 	-- acampamentos dos ninjas errantes
 	for _, camp in ipairs(isle.Camps) do
 		if camp.Enemy == "NinjaErrante" then
@@ -719,7 +719,7 @@ STYLE.Folhas = function(s: Site)
 	-- folhas caindo na avenida, na praça e na clareira
 	Village.fallingLeaves(d, s.at(0, -103) + V(0, 44, 0), V(130, 2, 110), rgb(126, 176, 74), 9)
 	Village.fallingLeaves(d, s.at(0, -270) + V(0, 40, 0), V(110, 2, 170), rgb(150, 184, 82), 8)
-	Village.fallingLeaves(d, s.at(bx, bz) + V(0, 48, 0), V(150, 2, 150), rgb(214, 128, 58), 9)
+	Village.fallingLeaves(d, s.at(bx, bz) + V(0, 48, 0), V(230, 2, 230), rgb(214, 128, 58), 9)
 	-- mata fechada em volta
 	s.scatter(88, 8, 0.36, 0.93, function(p)
 		Village.leafTree(d, p, rng:NextNumber(1.05, 1.75), Kit.shade(leaf, rng:NextNumber(-0.16, 0.12)))
