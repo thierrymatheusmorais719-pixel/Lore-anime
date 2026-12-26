@@ -58,6 +58,8 @@ local function blotches(cells: number, seed: number): (number, number) -> number
 	end
 end
 
+FoamTexture.bubbles, FoamTexture.blotches = bubbles, blotches -- o SkinTexture desenha com os mesmos ruídos
+
 function FoamTexture.get(): Content
 	while busy do
 		task.wait()

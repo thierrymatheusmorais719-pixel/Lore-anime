@@ -91,10 +91,10 @@ for (const t of data.terrain || []) { // relevo das ilhas do mar (mesma conta do
   const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .95, side: THREE.DoubleSide })); m.castShadow = m.receiveShadow = true; sc.add(m); }
 sc.add(new THREE.HemisphereLight(mc(mood.shade).lerp(new THREE.Color(1, 1, 1), .55), new THREE.Color(0x7a5a48).lerp(new THREE.Color(0x1c2440), NIGHT), 1.1 * (1 - storm.gray * .35) * (1 - NIGHT * .35)));
 const sun = new THREE.DirectionalLight(new THREE.Color(0xffd9a8).multiply(mc(mood.tint)).lerp(new THREE.Color(0xff8a58), dusk * .55 * (NIGHT > .5 ? 0 : 1)).lerp(new THREE.Color(0x9db8ff), NIGHT), 2.9 * storm.sun * SUNK * (1 - NIGHT * .55));
-const sz = Number(q.get('shadow') || 90);
+const sz = data.tiles ? 560 : Number(q.get('shadow') || 90);
 sun.castShadow = true; sun.shadow.mapSize.setScalar(sz > 70 && !q.get('leve') ? 4096 : 2048); sun.shadow.bias = -0.0004;
 Object.assign(sun.shadow.camera, { left: -sz, right: sz, top: sz, bottom: -sz, near: 1, far: 1600 });
-sun.target.position.copy(look); sun.position.copy(look).add(new THREE.Vector3(240, 190, 120));
+sun.target.position.copy(look); sun.position.copy(look).add(new THREE.Vector3(240, 190, 120).multiplyScalar(data.tiles ? 3 : 1));
 sc.add(sun, sun.target);
 { const near = (data.fx || []).filter(f => f.k === 'lamp').map(f => [new THREE.Vector3(...f.p).distanceTo(look), f]).sort((a, b) => a[0] - b[0]).slice(0, 40); // luzes acesas mais perto do assunto
   for (const [, f] of near) { const l = new THREE.PointLight(mc(f.c), f.power * 130, f.range * 1.6, 1.7); l.position.set(...f.p); sc.add(l); } }
@@ -167,13 +167,20 @@ function spectral(p) { // corpo de energia com contorno (no Roblox: malha transp
     float rim = pow(1. - abs(dot(normalize(vViewPosition), normal)), 3.); totalEmissiveRadiance += vec3(.08,.08,.6) * .16 + diffuseColor.rgb * .1 + vec3(1.,.74,.36) * rim * .5;`); };
   m.customProgramCacheKey = () => 'spectral'; return m; }
 const PATTERN = { Grass: 1, LeafyGrass: 6, ClayRoofTiles: 2, Rock: 3, Slate: 3, Basalt: 3, Wood: 4, WoodPlanks: 4, Cobblestone: 5, Pebble: 5, Limestone: 5, Ground: 1, Brick: 7, Asphalt: 6, Pavement: 6, Concrete: 6 };
+// imagem de superfície por cima da pintura (SkinTexture + a projeção do SeaMesh)
+const skinMap = {}; for (const [name, h] of Object.entries(data.skins || {})) { const s = Math.sqrt(h.length / 2), d = new Uint8Array(s * s * 4); for (let i = 0; i < s * s; i++) { const k = parseInt(h.substr(i * 2, 2), 16); d[i * 4] = d[i * 4 + 2] = k; d[i * 4 + 1] = k * .97; d[i * 4 + 3] = 255; }
+  const t = new THREE.DataTexture(d, s, s); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 8; t.colorSpace = THREE.SRGBColorSpace; t.needsUpdate = true; skinMap[name] = t; }
+for (const [key, [, tile, ...z]] of Object.entries(data.tiles || {})) { if (!GEO[key]) continue; const g = GEO[key].toNonIndexed(), P = g.attributes.position, N = g.attributes.normal, uv = new Float32Array(P.count * 2); g.painted = true;
+  for (let i = 0; i < P.count; i += 3) { const w = [0, 1, 2].map(k => Math.abs(N.getComponent(i, k) + N.getComponent(i + 1, k) + N.getComponent(i + 2, k))), ax = w[0] > w[1] && w[0] > w[2] ? 0 : w[1] > w[2] ? 1 : 2;
+    for (let j = i; j < i + 3; j++) { const p = [0, 1, 2].map(k => P.getComponent(j, k) * z[k] / tile); uv[j * 2] = ax ? p[0] : p[1]; uv[j * 2 + 1] = ax === 2 ? p[1] : p[2]; } }
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); GEO[key] = g; }
 const groups = new Map(), boatGroup = new THREE.Group(); sc.add(boatGroup); // peças com b=1 seguem o barco (vídeo das ondas)
 for (const p of data.parts) { const neon = p.m === 'Neon' || p.m === 'ForceField'; const key = [p.s, p.m, p.t, neon ? p.c.join() : '', p.b || 0].join('|'); if (!groups.has(key)) groups.set(key, []); groups.get(key).push(p); }
 for (const list of groups.values()) {
   const p0 = list[0];
   if (/^(Mesh|Sea):/.test(p0.s) && !GEO[p0.s].sized) { const g = GEO[p0.s], a = g.attributes.normal; g.sized = true; // o three.js divide a normal pela escala; aqui ela já vem pronta
     for (let i = 0; i < a.count; i++) a.setXYZ(i, a.getX(i) * p0.z[0], a.getY(i) * p0.z[1], a.getZ(i) * p0.z[2]); }
-  const mesh = new THREE.InstancedMesh(p0.s === 'Head' ? headShape : GEO[p0.s] || GEO.Block, /^Sea:(Energia|Fera|Borracha|Cupula|Santuario|Nuvem|Lutas|Vento|Vigia)/.test(p0.s) ? new (p0.m === 'Neon' ? THREE.MeshBasicMaterial : THREE.MeshStandardMaterial)({ vertexColors: true, color: new THREE.Color().setScalar(p0.m !== 'Neon' || /Cosmo|Ceu|Fogo|Nuvem/.test(p0.s) ? 1 : 1.5), transparent: p0.t > .02, opacity: 1 - p0.t, depthWrite: p0.t < .5 }) : p0.s.startsWith('Sea:') && !p0.s.startsWith('Sea:Rochas') ? p0.t > 0 || p0.m === 'Neon' ? spectral(p0) : new THREE.MeshStandardMaterial({ vertexColors: true, roughness: /Sea:(Folhagem|Mata|Relva)/.test(p0.s) ? .95 : .62, side: /Sea:Folhagem/.test(p0.s) ? THREE.DoubleSide : THREE.FrontSide }) : material(p0), list.length);
+  const mesh = new THREE.InstancedMesh(p0.s === 'Head' ? headShape : GEO[p0.s] || GEO.Block, /^Sea:(Energia|Fera|Borracha|Cupula|Santuario|Nuvem|Lutas|Vento|Vigia)/.test(p0.s) ? new (p0.m === 'Neon' ? THREE.MeshBasicMaterial : THREE.MeshStandardMaterial)({ vertexColors: true, map: skinMap[((data.tiles || {})[p0.s] || [])[0]] || null, color: new THREE.Color().setScalar(p0.m !== 'Neon' || /Cosmo|Ceu|Fogo|Nuvem/.test(p0.s) ? 1 : 1.5), transparent: p0.t > .02, opacity: 1 - p0.t, depthWrite: p0.t < .5 }) : p0.s.startsWith('Sea:') && !p0.s.startsWith('Sea:Rochas') ? p0.t > 0 || p0.m === 'Neon' ? spectral(p0) : new THREE.MeshStandardMaterial({ vertexColors: true, roughness: /Sea:(Folhagem|Mata|Relva)/.test(p0.s) ? .95 : .62, side: /Sea:Folhagem/.test(p0.s) ? THREE.DoubleSide : THREE.FrontSide }) : material(p0), list.length);
   list.forEach((p, i) => {
     let s = p.z;
     if (p.s === 'Ball') { const m = Math.min(...s); s = [m, m, m]; }

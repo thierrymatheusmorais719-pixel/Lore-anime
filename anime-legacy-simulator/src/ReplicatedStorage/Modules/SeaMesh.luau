@@ -7,6 +7,7 @@
 
 local AssetService = game:GetService("AssetService")
 local CarMesh = require(script.Parent:WaitForChild("CarMesh"))
+local SkinTexture = require(script.Parent:WaitForChild("SkinTexture"))
 
 local SeaMesh = {}
 SeaMesh.Shelf = "MareModelos"
@@ -18,7 +19,25 @@ local PATIENCE = 14 -- segundos que o cliente espera a estante por espécie, no 
 export type Piece = { part: BasePart, center: Vector3, size: Vector3, joint: Vector3, parent: string?, order: number, turn: Vector3? }
 export type Pieces = { [string]: Piece }
 
-local function build(entry: any): BasePart
+-- imagem de superfície por cima da pintura: qual desenho e quanto do bicho (nas medidas da malha) cada repetição cobre. "" = as outras peças
+type Skin = { look: SkinTexture.Look, tile: number }
+local SKINS: { [string]: { [string]: Skin } } = {
+	Vigia = {
+		Cabeca = { look = "Couro", tile = 0.9 }, Cabelo = { look = "Cabelo", tile = 0.8 }, AsaAlta = { look = "Couro", tile = 1.7 }, Ombro = { look = "Couro", tile = 1 },
+		Mao = { look = "Couro", tile = 0.8 }, MaoB = { look = "Couro", tile = 0.8 }, Garra = { look = "Couro", tile = 1 }, Raio = { look = "Aco", tile = 1 }, [""] = { look = "Pano", tile = 0.9 },
+	},
+}
+function SeaMesh.skinOf(species: string, piece: string): Skin?
+	local set = SKINS[species]
+	return if set then set[piece] or set[string.sub(piece, 2)] or set[""] else nil -- EMao e DMao usam a mesma
+end
+
+-- lugar da imagem em cada ponto: projetada de lado, de cima ou de frente, conforme para onde a face olha. V corre ao longo dos fios
+local function project(p: Vector3, axis: number, tile: number): Vector2
+	return if axis == 1 then Vector2.new(p.Y, p.Z) / tile elseif axis == 2 then Vector2.new(p.X, p.Z) / tile else Vector2.new(p.X, p.Y) / tile
+end
+
+local function build(entry: any, skin: Skin?): BasePart
 	local data = CarMesh.decode(entry.Data)
 	local count, faces = buffer.readu16(data, 0), buffer.readu16(data, 2)
 	local size: Vector3 = entry.Max - entry.Min
@@ -27,11 +46,13 @@ local function build(entry: any): BasePart
 		error("o Roblox não liberou a criação de malhas")
 	end
 	local points, normals, colors = table.create(count), table.create(count), table.create(count)
+	local places, ways: { Vector3 }, uvs: { [number]: number } = table.create(count), table.create(count), {}
 	local palette: { [number]: number } = {}
 	local at = 4
 	for i = 1, count do
-		points[i] = mesh:AddVertex(Vector3.new((buffer.readu16(data, at) / 65535 - 0.5) * size.X, (buffer.readu16(data, at + 2) / 65535 - 0.5) * size.Y, (buffer.readu16(data, at + 4) / 65535 - 0.5) * size.Z))
-		normals[i] = mesh:AddNormal(Vector3.new(buffer.readi8(data, at + 6), buffer.readi8(data, at + 7), buffer.readi8(data, at + 8)).Unit)
+		places[i] = Vector3.new((buffer.readu16(data, at) / 65535 - 0.5) * size.X, (buffer.readu16(data, at + 2) / 65535 - 0.5) * size.Y, (buffer.readu16(data, at + 4) / 65535 - 0.5) * size.Z)
+		ways[i] = Vector3.new(buffer.readi8(data, at + 6), buffer.readi8(data, at + 7), buffer.readi8(data, at + 8)).Unit
+		points[i], normals[i] = mesh:AddVertex(places[i]), mesh:AddNormal(ways[i])
 		local r, g, b = buffer.readu8(data, at + 9), buffer.readu8(data, at + 10), buffer.readu8(data, at + 11)
 		local key = r * 65536 + g * 256 + b
 		palette[key] = palette[key] or mesh:AddColor(Color3.fromRGB(r, g, b), 1)
@@ -43,6 +64,18 @@ local function build(entry: any): BasePart
 		local face = mesh:AddTriangle(points[a], points[b], points[c])
 		mesh:SetFaceNormals(face, { normals[a], normals[b], normals[c] })
 		mesh:SetFaceColors(face, { colors[a], colors[b], colors[c] })
+		if skin then
+			local way = ways[a] + ways[b] + ways[c]
+			local x, y, z = math.abs(way.X), math.abs(way.Y), math.abs(way.Z)
+			local axis = if x > y and x > z then 1 elseif y > z then 2 else 3
+			local ids = {}
+			for k, v in ipairs({ a, b, c }) do
+				local key = v * 4 + axis
+				uvs[key] = uvs[key] or mesh:AddUV(project(places[v], axis, skin.tile))
+				ids[k] = uvs[key]
+			end
+			mesh:SetFaceUVs(face, ids)
+		end
 		at += 6
 		if i % 1000 == 0 then
 			task.wait() -- divide o trabalho em vários quadros
@@ -113,7 +146,7 @@ function SeaMesh.pieces(species: string): Pieces
 		for _, entry in ipairs((require :: any)(module)) do
 			local ok, part = true, fromShelf(shelf, entry.Name, limit) :: any
 			if not part then
-				ok, part = pcall(build, entry)
+				ok, part = pcall(build, entry, SeaMesh.skinOf(species, entry.Name))
 			end
 			if not ok then
 				if SERVER then
@@ -127,6 +160,13 @@ function SeaMesh.pieces(species: string): Pieces
 			p.Size = size
 			p.Material = if entry.Name == "Glow" then Enum.Material.Neon else Enum.Material.SmoothPlastic
 			p.Reflectance = if WET[species] and entry.Name ~= "Glow" then 0.07 else 0
+			local skin = if SERVER then nil else SeaMesh.skinOf(species, entry.Name)
+			if skin and p:IsA("MeshPart") then
+				local image = SkinTexture.get(skin.look)
+				if image then
+					p.TextureContent = image
+				end
+			end
 			p.Anchored = true
 			p.CanCollide, p.CanTouch, p.CanQuery = false, false, false
 			order += 1

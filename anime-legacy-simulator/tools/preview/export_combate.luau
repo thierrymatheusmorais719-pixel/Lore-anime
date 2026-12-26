@@ -130,6 +130,7 @@ local function export(name, eye, look, fov)
 		grade ..= string.format('"ink":{"back":[%d,%d,%d],"ink":[%d,%d,%d],"size":[%.1f,%.1f],"lines":[%s]},', tone.R * 255, tone.G * 255, tone.B * 255, c.R * 255, c.G * 255, c.B * 255, gui.CanvasSize.X, gui.CanvasSize.Y, table.concat(lines, ","))
 	end
 	grade ..= if RUBBER_MESH then RUBBER_MESH() else ""
+	grade ..= SKIN_MAPS or "" -- imagens de superfície do gigante (SkinTexture), as mesmas do jogo
 	local boards = {}
 	for _, d in ipairs(fxFolder:GetDescendants()) do -- a palavra de gibi do golpe final
 		if d:IsA("BillboardGui") and d.Name == "Onomatopeia" then
@@ -616,6 +617,21 @@ if REAL then -- expansão de domínio com o ClientController real: sinal de mão
 		p:SetAttribute("EquippedPower", "ArcoVoltaico")
 		task.spawn(Vigia.preload)
 		SIM.frames(240)
+		local looks, Skin = {}, require(RS.Modules.SkinTexture)
+		for _, look in ipairs({ "Couro", "Pano", "Cabelo", "Aco" }) do
+			local content
+			task.spawn(function() content = Skin.get(look) end)
+			while not content do SIM.frames(5) end
+			local img, out = content.Object, {}
+			for n = 0, buffer.len(img.pixels) - 1, 4 do table.insert(out, string.format("%02x", buffer.readu8(img.pixels, n))) end
+			table.insert(looks, string.format('"%s":"%s"', look, table.concat(out)))
+		end
+		local tiles = {}
+		for name, piece in pairs(require(RS.Modules.SeaMesh).pieces("Vigia")) do
+			local skin = require(RS.Modules.SeaMesh).skinOf("Vigia", name)
+			table.insert(tiles, string.format('"Sea:Vigia/%s":["%s",%.3f,%.4f,%.4f,%.4f]', name, skin.look, skin.tile, piece.size.X, piece.size.Y, piece.size.Z))
+		end
+		SKIN_MAPS = string.format('"skins":{%s},"tiles":{%s},', table.concat(looks, ","), table.concat(tiles, ","))
 		local a
 		for _, one in ipairs(PowerConfig.kit("ArcoVoltaico").Awake) do if one.Slot == "C" then a = one end end
 		RS.Remotes.PowerEffect:FireClient(p, p, "ArcoVoltaico", a.Id, ORIGIN + AHEAD * a.Range, AHEAD, a.Size, a.CastTime)
@@ -623,11 +639,15 @@ if REAL then -- expansão de domínio com o ClientController real: sinal de mão
 		for i, o in ipairs({ { 0.3 }, { 0.62 }, { 0.86 }, { 0.92 }, { 1.2 }, { 1.36 }, { 1.54 }, { 1.7 }, { 2.55, true }, { 3.05 } }) do
 			SIM.frames(math.round(o[1] * 60) - gone)
 			gone = math.round(o[1] * 60)
-			export(string.format("luta_vigia_%02d", i), V(-25, 13, -46), V(0, 15, -2), 58)
+			local k, back = Vigia.Scale, a.Range - Vigia.Reach * Vigia.Scale -- o gigante tem 120 metros: as fotos usam as medidas dele
+			local function at(x, y, z) return V(x * k, y * k, -(back - z * k)) end
+			export(string.format("luta_vigia_%02d", i), at(-9, 3.6, -17), at(0, 5.6, -1), 58)
 			if o[2] then
-				export("luta_vigia_retrato", V(7, 10, -50), V(0, 15, 6), 50)
-				export("luta_vigia_costas", V(-22, 18, 46), V(0, 14, 4), 54)
-				export("luta_vigia_perto", V(3, 21, -9), V(0, 22.5, 8), 56)
+				export("luta_vigia_retrato", at(2.4, 2.6, -16), at(0, 5.6, 0), 56)
+				export("luta_vigia_costas", at(-8, 6, 15), at(0, 5.6, 0), 56)
+				export("luta_vigia_peito", at(Vigia.Core.X, Vigia.Core.Y, Vigia.Core.Z) + V(9, -4, -26), at(0, Vigia.Core.Y, Vigia.Core.Z) + V(0, 9, 0), 66)
+				export("luta_vigia_rosto", at(1.3, 9.75, -4.6), at(0, 9.75, 0), 40)
+				export("luta_vigia_chao", V(4, 5, -46), at(0, 6.2, 0), 80)
 			end
 		end
 	end

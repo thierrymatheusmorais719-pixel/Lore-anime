@@ -65,7 +65,7 @@ do
 	SIM.frames(240)
 	local count = 0
 	for _ in pairs(pieces) do count += 1 end
-	check(count == 17 and pieces.Escudo == nil and pieces.Raio ~= nil and pieces.DAsaAlta ~= nil and pieces.EAsaAlta ~= nil, "as 17 peças da malha existem", count)
+	check(count == 22 and pieces.DBracoB ~= nil and pieces.EMaoB ~= nil and pieces.Raio ~= nil and pieces.DAsaAlta ~= nil and pieces.EAsaAlta ~= nil, "as 22 peças da malha existem", count)
 	local known = {}
 	for name in pairs(pieces) do known[name] = true end
 	known.DRaio, known.ERaio = true, true
@@ -73,21 +73,21 @@ do
 	for id, pose in pairs(Vigia.Poses) do for name in pairs(pose) do if not known[name] then lost ..= id .. "." .. name .. " " end end end
 	check(lost == "", "toda pose mexe em peças que existem", lost)
 	local before, list = #workspace:GetDescendants(), {}
-	task.spawn(Vigia.show, CFrame.new(500, 0, 500), 2.7, { 0.9, 1.52 }, 3.2, function(i, tip) table.insert(list, { i, tip }) end)
-	local giant, below, top = nil, 0, 0
+	task.spawn(Vigia.show, CFrame.new(500, 0, 500), Vigia.Scale, { 0.9, 1.52 }, 3.2, function(i, tip) table.insert(list, { i, tip }) end)
+	local giant, below, tall = nil, 0, 0
 	for f = 1, 150 do
 		SIM.frames(1)
 		giant = giant or workspace:FindFirstChild("Vigia", true)
 		if giant and f > 45 then
 			for _, d in ipairs(giant:GetChildren()) do
 				if d:IsA("BasePart") and string.find(d.Name, "Garra") then below = math.min(below, d.Position.Y - d.Size.Y / 2) end
-				if d.Name == "Cabeca" then top = math.max(top, d.Position.Y) end
+				if d.Name == "Cabelo" and f > 140 then tall = math.max(tall, d.Position.Y + d.Size.Y / 2) end -- de pé, no fim
 			end
 		end
 	end
 	check(giant ~= nil and #list == 2 and list[1][1] == 1 and list[2][1] == 2, "dois golpes, um por acerto do servidor", #list)
-	check(below > -1.6 and top > 22, "os pés não afundam e ele tem mais de 22 studs", below, top)
-	check(list[2] ~= nil and list[2][2].Z < 500 and list[2][2].Y < 9, "a segunda pancada chega perto do chão, na frente dele", list[2] and tostring(list[2][2]))
+	check(below > -0.6 * Vigia.Scale and tall * 0.28 > 120, "os pés não afundam e ele passa de 120 metros", below, tall * 0.28)
+	check(list[2] ~= nil and list[2][2].Z < 500 and math.abs(list[2][2].Y) < 0.9 * Vigia.Scale and math.abs(500 - Vigia.Reach * Vigia.Scale - list[2][2].Z) < 1.2 * Vigia.Scale, "a segunda pancada crava a lâmina no chão, no lugar do alvo", list[2] and tostring(list[2][2]))
 	SIM.frames(120)
 	check(#workspace:GetDescendants() <= before + 2, "some sem deixar peça", #workspace:GetDescendants() - before)
 	local a

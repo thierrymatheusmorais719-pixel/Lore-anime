@@ -856,11 +856,11 @@ local SPECIAL: { [string]: K.Draw } = {
 		cast = function(s, ground, radius, time)
 			if Vigia.ready() then
 				local a = s.ability
-				local size = 3.1 * math.clamp(radius / a.Size, 1, 1.5)
-				local start = K.aim(ground - s.dir * 12, s.dir)
+				local size = Vigia.Scale * math.clamp(radius / a.Size, 1, 1.25)
+				local start = K.aim(ground - s.dir * (Vigia.Reach * size), s.dir) -- os pés ficam bem atrás, para as lâminas baterem no alvo
 				local where = if s.mine then nil else s.pos
 				Audio.play("Awaken", 0.6, 0.7, where)
-				kit.groundRing(ground - s.dir * 12 + V(0, 0.2, 0), Vigia.Lilac, 9, time, 0.8)
+				kit.groundRing(s.pos + V(0, -2.8, 0), Vigia.Lilac, 9, time, 0.8)
 				local hits = { time }
 				for i = 2, a.Hits do
 					hits[i] = time + (i - 1) * a.Interval
@@ -870,11 +870,17 @@ local SPECIAL: { [string]: K.Draw } = {
 					local function eye(x: number, y: number, z: number): Vector3
 						return start:PointToWorldSpace(V(x, y, z) * size)
 					end
-					CameraCine.play({
-						{ At = 0, Eye = eye(-2.4, 1.4, -8.5), Look = eye(0, 1.6, -3), Fov = 56, Cut = true },
-						{ At = time * 0.6, Eye = eye(-1.5, 6.4, -6.2), Look = eye(0, 7, 0), Fov = 52 },
-						{ At = time * 0.82, Eye = eye(-7.5, 4.2, -15.5), Look = eye(0, 5.6, 0), Fov = 66 },
-						{ At = life - 1.1, Eye = eye(-5.5, 5, -16.5), Look = eye(0, 5.4, 0), Fov = 64 },
+					local core = eye(Vigia.Core.X, Vigia.Core.Y, Vigia.Core.Z)
+					local function near(x: number, y: number, z: number): Vector3 -- perto do jogador, em studs
+						return core + start:VectorToWorldSpace(V(x, y, z))
+					end
+					CameraCine.play({ -- do chão, olhando para cima; perto do jogador no peito; e de longe, o gigante inteiro
+						{ At = 0, Eye = eye(-1.7, 0.25, -7), Look = eye(0, 5.2, 0), Fov = 74, Cut = true },
+						{ At = time * 0.55, Eye = eye(-1.4, 0.4, -7.6), Look = eye(0, 6.4, 0), Fov = 74 },
+						{ At = time * 0.56, Eye = near(-9, -5, -24), Look = near(0, 9, 0), Fov = 70, Cut = true },
+						{ At = time * 0.9, Eye = near(-12, -4, -34), Look = near(0, 12, 0), Fov = 70 },
+						{ At = time * 0.91, Eye = eye(-7.5, 3.4, -15.5), Look = eye(0, 5.4, 0), Fov = 66, Cut = true },
+						{ At = life - 1.1, Eye = eye(-5.5, 4, -16.5), Look = eye(0, 5.2, 0), Fov = 64 },
 					}, life - 0.8)
 				end
 				Vigia.show(start, size, hits, life, function(i, tip)
@@ -890,8 +896,12 @@ local SPECIAL: { [string]: K.Draw } = {
 					kit.groundRing(p + V(0, 0.2, 0), Vigia.Pale, radius * 1.1, 0.6, 1.2)
 					kit.cracks(p, radius * 0.9, Vigia.Lilac, 10, 1.8)
 					kit.scorch(p, radius * 0.6, 3)
-					kit.dust(p, radius * 0.8, kit.soil(p).color)
-					kit.debris(p, radius * 0.4, 8, 28, 0.9)
+					kit.dust(p, radius * 1.4, kit.soil(p).color)
+					kit.debris(p, radius * 0.6, 12, 46, 1.6)
+					for k = -1, 1, 2 do -- poeira grossa nos pés e ao longo das lâminas: ele pesa
+						kit.dust(start:PointToWorldSpace(V(k * 0.95, 0, -0.6) * size), 34, kit.soil(p).color)
+						kit.dust(p + V(s.dir.Z, 0, -s.dir.X) * (k * radius * 1.6), radius, kit.soil(p).color)
+					end
 					for k = 1, 4 do -- raios sobem das lâminas cravadas
 						local q = p + K.polar(k * 1.6, radius * 0.45, 0)
 						kit.bolt(q, q + V(rand(-3, 3), rand(9, 15), rand(-3, 3)), if k % 2 == 0 then Vigia.Pale else Vigia.Lilac, 0.5, 0.2, 1)
