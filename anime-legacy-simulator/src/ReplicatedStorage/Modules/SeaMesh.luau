@@ -57,6 +57,7 @@ local function plain(skin: Skin, center: Vector3, color: Color3): boolean
 	return (grey and color.R > 0.4) or center.Z < (skin.front or -ALL) or center.Y > (skin.top or ALL)
 end
 
+local pace = 1000 -- triângulos montados por quadro em cada tarefa
 local function build(entry: any, skin: Skin?): BasePart
 	local data = CarMesh.decode(entry.Data)
 	local count, faces = buffer.readu16(data, 0), buffer.readu16(data, 2)
@@ -81,6 +82,9 @@ local function build(entry: any, skin: Skin?): BasePart
 		palette[key] = palette[key] or mesh:AddColor(paints[i], 1)
 		colors[i] = palette[key]
 		at += 12
+		if i % pace == 0 then
+			task.wait()
+		end
 	end
 	for i = 1, faces do
 		local a, b, c = buffer.readu16(data, at) + 1, buffer.readu16(data, at + 2) + 1, buffer.readu16(data, at + 4) + 1
@@ -104,7 +108,7 @@ local function build(entry: any, skin: Skin?): BasePart
 			mesh:SetFaceUVs(face, ids)
 		end
 		at += 6
-		if i % 1000 == 0 then
+		if i % pace == 0 then
 			task.wait() -- divide o trabalho em vários quadros
 		end
 	end
@@ -227,7 +231,11 @@ function SeaMesh.stock()
 			table.insert(names, species)
 		end
 	end
-	for _, species in ipairs({ "Lobby", "Corais", "Folhagem", "Mata", "Palhaco", "Cirurgiao", "Golfinho", "AguaViva", "PeixeEspada", "TubaraoBranco", "Baleia", "Raposa", "Guardioes" }) do
+	for _, species in ipairs({ "Lobby", "Corais", "Folhagem", "Mata", "Longe", "Palhaco", "Cirurgiao", "Golfinho", "AguaViva", "PeixeEspada", "TubaraoBranco", "Baleia", "Raposa", "Guardioes" }) do
+		add(species)
+	end
+	local first = #names -- até aqui é o que se vê ao entrar
+	for _, species in ipairs({ "Imperfeito", "Armadura", "Vigia" }) do
 		add(species)
 	end
 	local rest = {}
@@ -240,9 +248,15 @@ function SeaMesh.stock()
 	end
 	depot.Parent = game:GetService("ReplicatedStorage")
 	local at = 0
-	for _ = 1, 4 do
+	for worker = 1, 4 do
 		task.spawn(function()
 			while at < #names do
+				if at >= first then -- o resto é montado em pedaços pequenos: o começo da partida não trava
+					if worker > 3 then
+						return
+					end
+					pace = 400
+				end
 				at += 1
 				local species = names[at]
 				for _, piece in pairs(SeaMesh.pieces(species)) do

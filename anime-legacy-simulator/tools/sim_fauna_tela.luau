@@ -238,6 +238,19 @@ do
 	end
 	check(pod == 3 and high > 12 and blow > -20, "três orcas viajam juntas, saltam e não vão para o fundo", string.format("%d orcas, de %.0f a %.0f studs da superfície", pod, blow, high))
 	check(rays > 100 and shallow < -2 and deep > SeaConfig.Bed - WATER + 8, "as arraias-manta voam no meio da água", string.format("de %.0f a %.0f studs", deep, shallow))
+	local held = camera.CFrame
+	for _ = 1, 480 do -- agora a câmera segue a arraia: fora da tela o corpo dela não é refeito e a cambalhota passaria sem ser vista
+		if loop then break end
+		SIM.frames(1, 0.07)
+		for _, home in ipairs(workspace.SeaLife:GetChildren()) do
+			local body = home.Name == "ArraiaManta" and home:FindFirstChild("Body")
+			if body then
+				loop = loop or body.CFrame.UpVector.Y < -0.8
+				camera.CFrame = CFrame.lookAt(V(body.Position.X + 30, WATER + 20, body.Position.Z), body.Position)
+			end
+		end
+	end
+	camera.CFrame = held
 	check(flap[2] - flap[1] > 0.4 and loop, "as asas batem e a arraia dá a cambalhota", string.format("ponta da asa varia %.2f", flap[2] - flap[1]))
 	camera.CFrame = CFrame.new(spot)
 	-- recifes

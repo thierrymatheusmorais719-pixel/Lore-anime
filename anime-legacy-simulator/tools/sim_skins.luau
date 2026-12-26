@@ -123,6 +123,8 @@ local function track(model, id)
 end
 local skin = GameConfig.EnemySkins.Bandido
 local idle, walk = track(bandit, skin.IdleAnimation), track(bandit, skin.WalkAnimation)
+check(idle and not idle.IsPlaying and bandit.HumanoidRootPart.Anchored, "sem ninguém no servidor: dorme, sem tocar animação")
+require(game:GetService("ServerScriptService").Combat.EnemySkin).doze(bandit, false)
 check(idle and idle.IsPlaying and walk and not walk.IsPlaying, "parado: toca a animação oficial de parado")
 bandit.Humanoid.Running:Fire(10)
 check(walk.IsPlaying and math.abs(walk.speed - 10 / 12) < 0.01, "andando: toca a passada no ritmo da velocidade", walk.speed)

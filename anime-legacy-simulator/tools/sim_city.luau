@@ -361,6 +361,10 @@ for _, c in ipairs(cars) do
 	end
 end
 check(dressed >= #cars * 15 and basic == 0, "todos os carros recebem o modelo 3D e o de peças some", dressed .. " malhas")
+for _ = 1, 400 do -- o servidor monta o resto da estante aos poucos: espera a malha que está pela metade
+	if SIM.meshStats.frozen == SIM.meshStats.meshes then break end
+	SIM.frames(1)
+end
 check(SIM.meshStats.badFaces == 0 and SIM.meshStats.frozen == SIM.meshStats.meshes, "malhas lidas sem triângulo estragado e congeladas", SIM.meshStats.tris .. " triângulos em " .. SIM.meshStats.meshes .. " malhas")
 for _, cfg in ipairs(VehicleConfig.Vehicles) do
 	for _, c in ipairs(cars) do

@@ -647,6 +647,18 @@ function Inst.ClearAllChildren(self)
 	end
 end
 function Inst.Destroy(self)
+	local function leaving(inst) -- como no Roblox: Destroying avisa antes, na peça e em tudo que está dentro
+		local signal = rawget(inst._props, "Destroying")
+		if signal then
+			signal:Fire()
+		end
+		for _, c in ipairs(inst:GetChildren()) do
+			leaving(c)
+		end
+	end
+	if not rawget(self, "_destroyed") then
+		leaving(self)
+	end
 	self.Parent = nil
 	rawset(self, "_destroyed", true)
 end

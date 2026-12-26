@@ -9,6 +9,7 @@ local MapConfig = require(ReplicatedStorage:WaitForChild("Modules"):WaitForChild
 local CityBuilder = require(script.Parent:WaitForChild("CityBuilder"))
 local CityProps = require(script.Parent:WaitForChild("CityProps"))
 local ArvoresLoja = require(script.Parent.Parent:WaitForChild("ArvoresLoja"))
+local Sombra = require(script.Parent.Parent:WaitForChild("Sombra"))
 
 local islands = workspace:WaitForChild("Islands", 30)
 
@@ -28,6 +29,7 @@ if not maps then
 			CityProps.gate(root:FindFirstChild("Spawns") :: Instance, CFrame.lookAt(spot, Vector3.new(target.X, spot.Y, target.Z)), map.Id, map.Name)
 		end
 	end
+	Sombra.trim(f)
 	ArvoresLoja.vestir(f)
 	f.Parent = workspace
 	maps = f

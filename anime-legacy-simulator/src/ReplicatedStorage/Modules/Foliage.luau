@@ -44,6 +44,7 @@ local function put(name: string, cf: CFrame, size: Vector3, color: Color3, paren
 	p.Size = V(size.X, size.Y, size.Z)
 	p.CFrame = cf
 	p.Color = lit(color)
+	p:SetAttribute("Molde", name)
 	if p:IsA("MeshPart") then
 		p.DoubleSided = true -- folha aparece dos dois lados
 	end
@@ -86,6 +87,7 @@ function Foliage.dressTrunk(model: Instance)
 	local grow = V(girth.X, girth.Y, girth.X)
 	local p = SeaMesh.clone(piece, 1, model)
 	p.Name = "TrunkMesh"
+	p:SetAttribute("Molde", kind)
 	p.Size = piece.size * grow
 	p.CFrame = CF(foot) * CFrame.Angles(0, girth.Z, 0) * CF(piece.center * grow)
 	p.Color = lit(color)
@@ -164,6 +166,25 @@ function Foliage.dress(model: Instance): { BasePart }
 		end
 	end
 	return made
+end
+
+-- a mesma folha ou tronco para ver de longe, com um quinto dos triângulos, já no lugar e ainda sem pai (nil = não há versão de longe)
+function Foliage.distant(p: BasePart): BasePart?
+	local name = p:GetAttribute("Molde")
+	local far = if type(name) == "string" then SeaMesh.pieces("Longe")[name] else nil
+	if not far or not far.part:IsA("MeshPart") then
+		return nil
+	end
+	local close = SeaMesh.pieces(if p.Name == "TrunkMesh" then "Mata" else "Folhagem")[name :: string]
+	local grow = p.Size / close.size
+	local m = far.part:Clone()
+	m.Name = "LongeMesh"
+	m.Size = far.size * grow
+	m.CFrame = p.CFrame * CF((far.center - close.center) * grow)
+	m.Color, m.Material = p.Color, p.Material
+	m.CastShadow = false
+	;(m :: MeshPart).DoubleSided = true
+	return m
 end
 
 -- moita: cada bola vira um tufo de folhas, preso nela (some junto quando a moita é escondida)

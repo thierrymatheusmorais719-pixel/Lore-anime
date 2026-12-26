@@ -1795,6 +1795,11 @@ local function rest(state: EnemyState, now: number, roots: { BasePart }): boolea
 		state.asleep = alone
 		state.root.Anchored = alone
 		state.humanoid.EvaluateStateMachine = not alone
+		EnemySkin.doze(state.model, alone)
+		local gui = state.model:FindFirstChild("HealthGui")
+		if gui and gui:IsA("BillboardGui") then
+			gui.Enabled = not alone -- a placa de nome só aparece a menos de 250 studs
+		end
 	end
 	return state.asleep
 end

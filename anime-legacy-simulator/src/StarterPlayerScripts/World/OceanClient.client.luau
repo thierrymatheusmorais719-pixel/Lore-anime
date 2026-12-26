@@ -710,6 +710,10 @@ RunService.RenderStepped:Connect(function(dt: number)
 		if not seaAround then
 			slices = 6 -- longe do mar aberto a água quase não mexe: conta bem mais devagar
 		end
+		local inland = -coast[(COUNT + 1) / 2] -- studs terra adentro: do meio da ilha as ondas são só um fundo distante
+		if inland > 60 and inland < 1e3 then
+			slices = math.max(slices, if inland > 180 then 8 else 4)
+		end
 		local char = player.Character
 		local root = char and char:FindFirstChild("HumanoidRootPart")
 		local humanoid = char and char:FindFirstChildOfClass("Humanoid")

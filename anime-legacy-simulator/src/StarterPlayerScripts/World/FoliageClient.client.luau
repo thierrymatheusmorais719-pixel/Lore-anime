@@ -100,6 +100,68 @@ for _, name in ipairs({ "Islands", "Sea" }) do
 	end)
 end
 
+-- DE LONGE a copa, a moita e o tronco trocam para a versão leve (Foliage.distant): a forma é a mesma, com um quinto dos triângulos
+local FAR, SLACK = 210, 20
+type Pair = { near: BasePart, far: BasePart, at: Vector3, home: Instance, away: boolean }
+local pairsOf: { [Instance]: { Pair } } = {}
+local function swap(pair: Pair, away: boolean)
+	pair.away = away
+	pair.near.Parent = if away then nil else pair.home
+	pair.far.Parent = if away then pair.home else nil
+end
+local function thin(home: Instance)
+	local eye = if workspace.CurrentCamera then Olhar.of(workspace.CurrentCamera) else nil
+	local list: { Pair } = {}
+	for _, d in ipairs(home:GetChildren()) do
+		if d:IsA("BasePart") and d:GetAttribute("Molde") then
+			local far = Foliage.distant(d)
+			if far then
+				table.insert(list, { near = d, far = far, at = d.Position, home = home, away = false })
+			end
+		end
+	end
+	if #list == 0 then
+		return
+	end
+	pairsOf[home] = list
+	for _, pair in ipairs(list) do
+		if eye and (pair.at - eye).Magnitude > FAR * math.min(1, Graphics.Current.Range) then
+			swap(pair, true)
+		end
+	end
+	home.Destroying:Connect(function()
+		pairsOf[home] = nil
+		for _, pair in ipairs(list) do
+			pair.near:Destroy()
+			pair.far:Destroy()
+		end
+	end)
+end
+task.spawn(function()
+	while true do
+		local camera = workspace.CurrentCamera
+		if camera then
+			local eye, limit = Olhar.of(camera), FAR * math.min(1, Graphics.Current.Range)
+			local seen, changed = 0, 0
+			for home, list in pairs(table.clone(pairsOf)) do
+				for _, pair in ipairs(list) do
+					local d = (pair.at - eye).Magnitude
+					if pairsOf[home] and ((pair.away and d < limit) or (not pair.away and d > limit + SLACK)) then
+						swap(pair, not pair.away)
+						changed += 1
+					end
+				end
+				seen += #list
+				if seen > 400 or changed > 24 then -- poucas trocas por quadro
+					seen, changed = 0, 0
+					task.wait()
+				end
+			end
+		end
+		task.wait(0.3)
+	end
+end)
+
 -- vestir: poucas por quadro; árvore que chegou pela metade (streaming) espera o resto
 task.spawn(function()
 	if not Foliage.load() then
@@ -126,6 +188,7 @@ task.spawn(function()
 						local vine = inst.Name == "Vine"
 						mesh.Name = if vine then "Cortina" else "LeafMesh"
 						plant(mesh, if vine then SWAY.Cortina else SWAY.LeafMesh, false)
+						thin(inst)
 					end
 				elseif #inst:GetChildren() < (if inst.Name == "WildTree" then 2 else 4) then
 					task.delay(2, arrived, inst, false)
@@ -134,6 +197,7 @@ task.spawn(function()
 					for _, mesh in ipairs(Foliage.dress(inst)) do
 						plant(mesh, SWAY.LeafMesh, false)
 					end
+					thin(inst)
 				end
 			end
 		end
@@ -144,6 +208,11 @@ end)
 -- árvore trocada pela da loja (ArvoresLoja, no servidor): tira a folha e a casca que já tinham sido postas nela aqui
 local function undress(tree: Instance)
 	dressed[tree] = true
+	for _, pair in ipairs(pairsOf[tree] or {}) do
+		pair.near:Destroy()
+		pair.far:Destroy()
+	end
+	pairsOf[tree] = nil
 	for _, d in ipairs(tree:GetDescendants()) do
 		if d.Name == "TrunkMesh" or (d.Name == "LeafMesh" and not d:FindFirstAncestor("ArvoreAnime")) then
 			d:Destroy()

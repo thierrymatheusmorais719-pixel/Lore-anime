@@ -305,7 +305,7 @@ do
 	check(left == 0, "os efeitos somem sozinhos", left .. " sobrando (pico " .. most .. ")")
 	local dressed, faces = 0, workspace:FindFirstChild("StoneFaces")
 	for _, d in ipairs(workspace.Sea:GetDescendants()) do
-		dressed += d.Name == "LeafMesh" and 1 or 0
+		dressed += (d.Name == "LeafMesh" or d.Name == "LongeMesh") and 1 or 0 -- de perto ou a versão leve
 	end
 	check(dressed > 100, "árvores ganharam folhas", dressed)
 	check(faces and #faces:GetChildren() == 4, "quatro rostos no paredão")

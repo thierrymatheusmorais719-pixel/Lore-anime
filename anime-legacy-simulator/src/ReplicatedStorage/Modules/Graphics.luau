@@ -22,18 +22,21 @@ local LEVELS: { [string]: Level } = {
 }
 Graphics.Current = LEVELS.Alto
 local LADDER = { "Baixo", "Medio", "Alto", "Ultra" }
-local SLOW, FAST = 34, 56 -- quadros por segundo
+local SLOW, FAST = 45, 56 -- quadros por segundo
 local step = if UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled then 2 else 3 -- celular começa no Médio
 local touch = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
 local top = if touch then 3 else 4 -- até onde o Automático sobe
 local drops = 0
+local WINDOW, SETTLE = 3, 25 -- segundos de cada medida; no começo o mapa ainda está chegando e a medida não vale
 
+local shown = "Alto"
 local function apply(id: string)
 	local level = LEVELS[id]
 	local some = Players.LocalPlayer:GetAttribute("Particles") -- janela Ajustes > Partículas
 	level = table.clone(level)
 	level.Effects *= if some == "Poucas" then 0.35 elseif some == "Metade" then 0.65 else 1
 	Graphics.Current = level
+	shown = id
 	Lighting.GlobalShadows = level.Shadows
 	for name, on in pairs({ AnimeBloom = level.Bloom, AnimeSunRays = level.Rays, AnimeDepth = level.Depth }) do
 		local fx = Lighting:FindFirstChild(name)
@@ -41,6 +44,16 @@ local function apply(id: string)
 			fx.Enabled = on
 		end
 	end
+end
+
+-- nome do nível que está valendo agora (no Automático, o que ele escolheu)
+function Graphics.name(): string
+	for _, option in ipairs(Graphics.Options) do
+		if option.Id == shown then
+			return option.Name
+		end
+	end
+	return shown
 end
 
 function Graphics.start()
@@ -57,15 +70,16 @@ function Graphics.start()
 	player:GetAttributeChangedSignal("Particles"):Connect(refresh)
 	refresh()
 	local frames, since, good = 0, os.clock(), 0
+	local born = os.clock()
 	RunService.RenderStepped:Connect(function()
 		frames += 1
 		local passed = os.clock() - since
-		if passed < 5 then
+		if passed < WINDOW then
 			return
 		end
 		local fps = frames / passed
 		frames, since = 0, os.clock()
-		if read() ~= "Auto" then
+		if read() ~= "Auto" or os.clock() - born < SETTLE then
 			return
 		end
 		if fps < SLOW and step > 1 then
@@ -75,7 +89,7 @@ function Graphics.start()
 			refresh()
 		elseif fps > FAST and step < top and drops < 2 then -- já caiu duas vezes: não fica subindo e descendo
 			good += 1
-			if good >= 6 then
+			if good >= 10 then
 				step += 1
 				good = 0
 				refresh()

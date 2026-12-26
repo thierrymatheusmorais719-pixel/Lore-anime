@@ -1062,6 +1062,28 @@ Mecânica adaptada do pacote "FREE Swim System" (@skaterstudios / @momentumcash)
   O afogamento era decidido pelo jogador; agora é pelo servidor.
 - **Teste**: `python3 tools/run_sim.py luau tools/sim_nado.luau` (simulador, não é o Roblox Studio).
 
+## Desempenho na placa de vídeo: menos peças, sombras e triângulos
+
+O desenho pesava bem mais que os scripts. O que mudou:
+
+| O que o jogo mandava desenhar com você na Vila | Antes | Agora |
+|---|---|---|
+| Peças | 23 800 | 14 900 |
+| Peças com sombra | 14 200 | 6 700 |
+| Triângulos | 1 013 mil | 514 mil |
+| Placas de nome ligadas | 197 | 22 |
+
+Contado no simulador, sem descontar o que está atrás da câmera: não é FPS.
+
+- **Árvores e moitas** (`Foliage.distant`, malhas `Longe`, feitas por `tools/fauna/longe.py`): a mais de 210 studs trocam por outra do mesmo formato com um quinto dos triângulos.
+- **Horizonte** (`Horizonte`): cidade, cais e pousadas; a peça que ocuparia uns 3 pontinhos da tela não é desenhada. As paredes ficam.
+- **Inimigos** (`EnemyLod`, `EnemySkin.doze`): o comum a mais de 520 studs não é desenhado; sem ninguém por perto a animação de parado descansa.
+- **Sombras** (`World/Sombra`): janela, friso, fileira de telha, vareta fina e miudeza ficam sem.
+- **Mar** (`OceanClient`): no meio da ilha a malha é refeita 4 a 8 vezes mais devagar que o quadro, em vez de a cada 2.
+- **Travadinhas**: a troca de enfeites ao andar (`SceneryLod`) passou de 300 para 60 peças por quadro, e as malhas do começo são montadas em pedaços menores.
+- **Gráficos no Automático**: desce um nível quando o jogo fica abaixo de 45 quadros por segundo (era 34), medindo a cada 3 s depois dos primeiros 25 s.
+- **F8**: mostra quadros por segundo e o que está pesando (`Medidor`). Testes: `tools/sim_leve.luau`.
+
 ## Desempenho: só se conta o que aparece na tela
 
 `Visao` (ReplicatedStorage > Modules) responde se uma coisa pode aparecer na tela, com 15 a 35 graus de folga de cada lado. Quem anima o

@@ -13,7 +13,7 @@ local SLACK = 24 -- folga entre esconder e mostrar, para não piscar na divisa
 local GONE, BACK = 2000, 1800 -- a ilha some por inteiro / volta a aparecer
 local SMALL = 8 -- maior lado de uma peça solta "pequena"
 local SMALL_IN_MODEL = 5 -- o mesmo para peças dentro de casas, árvores, castelo...
-local PER_STEP = 300 -- peças movidas por quadro, para não travar
+local PER_STEP = 60 -- peças movidas por quadro, para não travar
 local RESCAN, QUIET = 5, 4 -- procura peças novas a cada 5 s, até 4 buscas seguidas sem novidade
 
 local PLANTS: { [string]: boolean } = { Tree = true, CherryTree = true, PineTree = true, Palm = true, SnowPine = true, WildTree = true, Cactus = true, Lantern = true }

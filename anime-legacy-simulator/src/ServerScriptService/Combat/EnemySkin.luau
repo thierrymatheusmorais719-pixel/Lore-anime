@@ -244,6 +244,7 @@ function EnemySkin.idle(model: Model, skin: GameConfig.EnemySkin): () -> ()
 	end
 end
 
+local idles: { [Model]: AnimationTrack } = setmetatable({}, { __mode = "k" }) :: any
 local attacks: { [Model]: AnimationTrack } = setmetatable({}, { __mode = "k" }) :: any
 
 -- Chame com o modelo já no Workspace. Parado: respira e se mexe. Andando: passada no ritmo da velocidade.
@@ -262,6 +263,7 @@ function EnemySkin.animate(model: Model, config: GameConfig.Enemy)
 		attacks[model] = attack
 	end
 	if idle then
+		idles[model] = idle
 		idle:Play()
 		idle.TimePosition = math.random() * 1.5 -- cada um num ponto diferente, para não se mexerem todos iguais
 	end
@@ -276,6 +278,19 @@ function EnemySkin.animate(model: Model, config: GameConfig.Enemy)
 				walk:Stop(0.25)
 			end
 		end)
+	end
+end
+
+-- ninguém por perto: a animação de parado também descansa (tocando, ela custa no servidor e na tela de todos)
+function EnemySkin.doze(model: Model, asleep: boolean)
+	local track = idles[model]
+	if not track then
+		return
+	elseif asleep then
+		track:Stop(0.3)
+	else
+		track:Play(0.3)
+		track.TimePosition = math.random() * 1.5
 	end
 end
 

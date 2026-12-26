@@ -15,6 +15,7 @@ local Travel = require(ServerScriptService:WaitForChild("Core"):WaitForChild("Tr
 local SeaBuilder = require(script.Parent:WaitForChild("SeaBuilder"))
 local SeaFloor = require(script.Parent:WaitForChild("SeaFloor"))
 local ArvoresLoja = require(script.Parent.Parent:WaitForChild("ArvoresLoja"))
+local Sombra = require(script.Parent.Parent:WaitForChild("Sombra"))
 local SeaMesh = require(Modules:WaitForChild("SeaMesh"))
 
 task.spawn(SeaMesh.stock) -- as malhas dos bichos, corais e folhas ficam prontas no servidor; os clientes só copiam
@@ -43,6 +44,7 @@ if not workspace:FindFirstChild("Sea") then
 	end
 	SeaBuilder.docks(sea)
 	SeaFloor.build(workspace)
+	Sombra.trim(sea)
 	ArvoresLoja.vestir(sea)
 	sea.Parent = workspace
 	print("[SeaService] " .. SeaConfig.Name .. " pronto: " .. #SeaConfig.Isles .. " ilhas novas")
