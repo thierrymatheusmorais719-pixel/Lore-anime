@@ -297,13 +297,13 @@ PARTS = [("Tronco", tronco, CHEST, None), ("Cabeca", cabeca, V(0, .08, 8.75), "T
 PAIRS = {"Ombro", "Braco", "Coxa", "Canela", "Garra", "AsaAlta"} # esculpidos de um lado e espelhados
 DIM = [1.] # a luz do Blender é mais forte que a do jogo: a foto usa a tinta mais escura
 SKIN = {"Tronco": (pano, .03, .14), "Cabeca": (pele, .012, .1), "Ombro": (couro, .03, .14), "Braco": (pano, .03, .14), "Coxa": (pano, .03, .14), "Canela": (pano, .03, .14), "Garra": (couro, .024, .14), "AsaAlta": (couro, .035, .16), "Cabo": (aco, .02, .14)} # as mãos usam a pele
-SLIM = V(.88, .925, 1) # mais magro, na mesma altura. A cabeça e as asas não mudam: só acompanham o corpo
+SLIM = V(.97, .97, 1) # largura do corpo, na mesma altura. A cabeça e as asas não mudam: só acompanham o corpo
 def magro(name, P, N, joint):
     P, N, J = np.array(P, float), np.array(N, float), np.array(joint, float)
     if name in ("Cabeca", "Raio", "Nucleo", "Cabo"): return P, N, J
     if name == "AsaAlta": d = J * SLIM - J; return P + d, N, J + d
     k = np.repeat(SLIM[None], len(P), 0)
-    if name == "Tronco": k = k * np.column_stack([1 - w * np.exp(-((P[:, 2] - 6.15) / .75) ** 2) for w in (.09, .055, 0)]) # cintura fina
+    if name == "Tronco": k = k * np.column_stack([1 - w * np.exp(-((P[:, 2] - 6.15) / .75) ** 2) + c * np.exp(-((P[:, 2] - 7.75) / .9) ** 2) for w, c in ((.03, .06), (.02, .03), (0, 0))]) # peito largo, cintura só um pouco mais fina
     N = N / k; return P * k, N / np.maximum(np.linalg.norm(N, axis=1, keepdims=True), 1e-9), J * SLIM
 def make(i): reset(); m, C = PARTS[i][1](); hair = C[:, 3] if C.shape[1] > 3 else None; raw = C[:, :3]; C = raw if PARTS[i][0] in ("Raio", "Nucleo") else surface_(m, raw, *SKIN.get(PARTS[i][0], (couro, .024, .14))); C = C if hair is None else np.where(hair[:, None] > 1, raw, C); P, N, J = magro(PARTS[i][0], m.P, m.N, PARTS[i][2]); return [tuple(v) for v in P], [tuple(v) for v in N], m.T, m.G, C, hair, J
 def main():

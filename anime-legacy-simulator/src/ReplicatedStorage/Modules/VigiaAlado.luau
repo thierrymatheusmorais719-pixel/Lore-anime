@@ -23,8 +23,8 @@ VigiaAlado.step = nil :: ((pos: Vector3, power: number) -> ())? -- chamado a cad
 VigiaAlado.Height = 9.9 -- até o alto do crânio, na medida da escultura
 VigiaAlado.Lilac, VigiaAlado.Pale, VigiaAlado.Deep = Color3.fromRGB(162, 108, 246), Color3.fromRGB(228, 206, 255), Color3.fromRGB(84, 36, 176)
 local BLADES = { -- uma espada em cada mão. Raio = a energia de fora, Nucleo = o miolo claro, Cabo = o punho
-	{ name = "ERaio", hand = "EMao", grip = V(-2.165, 4.53, -0.148) },
-	{ name = "DRaio", hand = "DMao", grip = V(2.165, 4.53, -0.148) },
+	{ name = "ERaio", hand = "EMao", grip = V(-2.386, 4.53, -0.155) },
+	{ name = "DRaio", hand = "DMao", grip = V(2.386, 4.53, -0.155) },
 }
 local VEIL: { [string]: number } = { ERaio = 0.42, DRaio = 0.42 } -- a energia de fora é meio transparente
 local ANKLE = 0.62
