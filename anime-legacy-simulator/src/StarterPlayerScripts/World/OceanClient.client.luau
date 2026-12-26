@@ -1,4 +1,5 @@
 --!strict
+--!optimize 2
 -- OceanClient (LocalScript) — StarterPlayer > StarterPlayerScripts > World > OceanClient
 -- Mar com ondas 3D em volta da câmera: uma malha que sobe e desce (conta do SeaWaves), espuma nas cristas e na
 -- arrebentação, borrifo e barcos parados balançando. Placas iguais continuam o mar até o horizonte: uma cor só. São duas camadas da mesma malha: água com relevo fino (imagem feita
@@ -16,6 +17,7 @@ local SeaWaves = require(Modules:WaitForChild("SeaWaves"))
 local SeaTerrain = require(Modules:WaitForChild("SeaTerrain"))
 local SandConfig = require(Modules:WaitForChild("SandConfig"))
 local FoamTexture = require(Modules:WaitForChild("FoamTexture"))
+local Visao = require(Modules:WaitForChild("Visao"))
 
 local player = Players.LocalPlayer
 local WATER = SeaConfig.Water
@@ -317,8 +319,10 @@ for w = 1, #WAVES do
 end
 local calm = SeaWaves.Calm -- nadando: a água acalma em volta do jogador, para não cobrir a tela
 
+local whole = 2 -- quantas voltas ainda contam todos os pontos
 local function moveTo(x: number, z: number)
 	knownX, knownZ = x, z
+	whole = math.max(whole, 1)
 	local near = SeaWaves.zonesNear(x, z, REACH)
 	local shores = SeaTerrain.shoresNear(x, z, REACH)
 	seaAround = false
@@ -344,9 +348,39 @@ local function moveTo(x: number, z: number)
 	end
 end
 
+-- O que está atrás da câmera não é contado: o ponto guarda a última altura e volta a andar bem antes de entrar na tela (35 graus de
+-- folga). O miolo da malha, em volta de quem joga, é sempre contado, e depois de um pulo da malha conta-se tudo.
+local CORE = NEAR_CELLS * CELL + CELL
+local BLIND = 0.6
+local sideA, sideB, slack = table.create(SIDE, 0), table.create(SIDE, 0), table.create(SIDE, 0)
+local rowA, rowB = table.create(SIDE, 0), table.create(SIDE, 0)
+local culling = false
+local function aim()
+	local camera = workspace.CurrentCamera
+	culling = false
+	if whole > 0 or not camera then
+		whole -= 1
+		return
+	end
+	Visao.look(camera, BLIND)
+	local a, b, eye = Visao.sides()
+	if not a or not b or not eye then
+		return
+	end
+	culling = true
+	local ha, hb = a.Y * (WATER - eye.Y), b.Y * (WATER - eye.Y)
+	for i = 1, SIDE do
+		local x, z = originX + axis[i] - eye.X, originZ + axis[i] - eye.Z
+		sideA[i], sideB[i] = a.X * x, b.X * x
+		rowA[i], rowB[i] = a.Z * z + ha, b.Z * z + hb
+		slack[i] = 30 + 2 * math.abs(axis[math.min(SIDE, i + 1)] - axis[math.max(1, i - 1)]) -- altura da onda e quadrados vizinhos
+	end
+end
+
 local frameTime = 0
 local function begin(now: number)
 	frameTime = now
+	aim()
 	for w, wave in ipairs(WAVES) do
 		local s, c = sinX[w], cosX[w]
 		for i = 1, SIDE do
@@ -365,11 +399,18 @@ local function compute(first: number, last: number)
 	for k = first, last do
 		local z = originZ + axis[k]
 		local edgeK = edge[k]
+		local far, ra, rb = culling and math.abs(axis[k]) > CORE, rowA[k], rowB[k]
 		for w, wave in ipairs(WAVES) do
 			local a = wave.Z * z - wave.Speed * frameTime
 			rowSin[w], rowCos[w], rowGain[w] = math.sin(a), math.cos(a), wave.Height * detail[w][k]
 		end
 		for i = 2, SIDE - 1 do
+			if culling and (far or math.abs(axis[i]) > CORE) then
+				local room = math.max(slack[i], slack[k])
+				if sideA[i] + ra > room or sideB[i] + rb > room then
+					continue
+				end
+			end
 			local n = (k - 1) * SIDE + i
 			local shore = coast[n]
 			if shore < -60 then -- debaixo da ilha: ninguém vê

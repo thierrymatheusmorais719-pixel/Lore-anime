@@ -1062,6 +1062,27 @@ Mecânica adaptada do pacote "FREE Swim System" (@skaterstudios / @momentumcash)
   O afogamento era decidido pelo jogador; agora é pelo servidor.
 - **Teste**: `python3 tools/run_sim.py luau tools/sim_nado.luau` (simulador, não é o Roblox Studio).
 
+## Desempenho: só se conta o que aparece na tela
+
+`Visao` (ReplicatedStorage > Modules) responde se uma coisa pode aparecer na tela, com 15 a 35 graus de folga de cada lado. Quem anima o
+mundo pergunta antes de mexer. O que está atrás da câmera espera parado e volta no lugar certo antes de entrar na tela. Nada foi
+tirado, nenhuma distância diminuiu e a qualidade gráfica é a mesma.
+
+| O que | Antes | Agora |
+| --- | --- | --- |
+| Bichos do mar: peças movidas por quadro, em mar aberto | 1132 | 160 |
+| Inimigos por perto: juntas movidas por quadro, na Vila | 114 | 54 |
+| Rostos: mudanças por quadro, na Vila | 64 | 1,4 |
+| Bandeiras, carpas, dragão e barcos: peças por quadro, na Vila | 93 | 37 |
+| Guardião de ossos: transparências reescritas por quadro | 226 | 0 |
+| Conta das ondas (OceanClient `compute`) | 1453 ms | 947 ms |
+| Ler as malhas ao entrar (`CarMesh.decode`) | 10,1 ms | 3,3 ms |
+
+- São medidas do simulador, com uma câmera parada olhando para o norte: servem para comparar antes e depois, **não são FPS**. O ganho muda
+  conforme para onde se olha.
+- Os 224 studs em volta da câmera têm a onda sempre contada. Quando a malha do mar pula de lugar, tudo é contado de novo.
+- Medir de novo: `python3 tools/medir_quadros.py <luau> ilha|mar|gigante` (com `perfil` no fim, mostra o tempo por função).
+
 ## Testes fora do Studio
 
 Ferramentas em [`tools/`](tools):

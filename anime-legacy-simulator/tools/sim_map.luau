@@ -169,7 +169,7 @@ for i = 0, 400 do
 	end
 end
 check(low > 33 and nearest > 40, "vida: o dragão passa acima da arena e fora do castelo", low .. " / " .. nearest)
-workspace.CurrentCamera.CFrame = CFrame.new(0, 20, 0)
+workspace.CurrentCamera.CFrame = CFrame.lookAt(Vector3.new(0, 20, 0), still) -- fora da tela o cenário espera parado
 SIM.frames(200)
 check((wheel.Position - still).Magnitude > 1, "vida: a roda d'água gira")
 check(math.abs(game:GetService("Lighting").ClockTime - 16.2) < 0.05, "clima: tarde dourada na Vila", game:GetService("Lighting").ClockTime)

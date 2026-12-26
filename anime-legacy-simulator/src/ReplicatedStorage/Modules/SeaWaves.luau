@@ -1,4 +1,5 @@
 --!strict
+--!optimize 2
 -- SeaWaves (ModuleScript) — ReplicatedStorage > Modules > SeaWaves
 -- A conta das ondas. Usa o relógio do servidor, então todos os jogadores veem a mesma onda no mesmo lugar.
 -- Cada onda é um seno ao quadrado: vale largo e crista fina, como no mar de verdade. O vale fica na linha d'água.

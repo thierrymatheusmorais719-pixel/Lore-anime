@@ -132,7 +132,22 @@ do
 	check(octopus and octopus < WATER - 8 and lowest > SeaConfig.Bed - 0.5, "o polvo anda na areia, sem afundar nela", octopus and string.format("topo %.0f studs abaixo da água, braço mais baixo a %.1f da areia", WATER - octopus, lowest - SeaConfig.Bed))
 	-- cada peixe nada por conta própria, e a onda corre do corpo até a cauda
 	local swim, tail = {}, {}
+	local function follow() -- a câmera olha para os peixes: fora da tela eles esperam parados
+		local sum, count = V(0, 0, 0), 0
+		for _, home in ipairs(workspace.SeaLife:GetChildren()) do
+			if home.Name == "Palhaco" and home:FindFirstChild("Body") then
+				sum += home.Body.Position
+				count += 1
+			end
+		end
+		if count > 0 then
+			camera.CFrame = CFrame.lookAt(spot, sum / count)
+		end
+	end
+	follow()
+	SIM.frames(2)
 	for _ = 1, 60 do
+		follow()
 		SIM.frames(1, 0.05)
 		for _, home in ipairs(workspace.SeaLife:GetChildren()) do
 			if home.Name == "Palhaco" then
@@ -158,6 +173,41 @@ do
 	table.sort(speeds)
 	check(n >= 8 and speeds[#speeds] - speeds[1] > 3, "cada peixe nada por conta própria", string.format("em 3 s um andou %.0f studs e outro %.0f", speeds[1] or 0, speeds[#speeds] or 0))
 	check(swings == n, "a cauda de cada peixe bate de um lado para o outro", swings .. " de " .. n)
+	-- atrás da câmera ninguém gasta conta, e ao virar cada bicho já está no lugar certo, sem fantasma no lugar antigo
+	local function places()
+		local at = {}
+		for _, home in ipairs(workspace.SeaLife:GetChildren()) do
+			local body = home:FindFirstChild("Body")
+			if body then
+				at[home] = body.Position
+			end
+		end
+		return at
+	end
+	local Visao = require(RS.Modules.Visao)
+	local toward = camera.CFrame
+	camera.CFrame = toward * CFrame.Angles(0, math.pi, 0)
+	SIM.frames(20)
+	local before = places()
+	SIM.frames(120)
+	local after, still, ghosts = places(), 0, 0
+	Visao.look(camera, 0)
+	for home, at in pairs(after) do
+		still += if before[home] and (at - before[home]).Magnitude < 1e-4 then 1 else 0
+	end
+	camera.CFrame = toward
+	SIM.frames(1)
+	Visao.look(camera, 0)
+	local back, moved = places(), 0
+	SIM.frames(1)
+	local next = places()
+	for home, at in pairs(back) do
+		if next[home] and Visao.sees(at, 0) then
+			moved += if after[home] and (at - after[home]).Magnitude > 0.5 then 1 else 0
+			ghosts += if (next[home] - at).Magnitude > 3 then 1 else 0 -- um quadro depois não pode dar pulo
+		end
+	end
+	check(still > 0 and moved > 0 and ghosts == 0, "bicho atrás da câmera espera e volta no lugar certo", string.format("%d esperando, %d de volta à tela no lugar novo, %d com pulo", still, moved, ghosts))
 	-- orcas e arraias-manta
 	camera.CFrame = CFrame.new(V(1700, WATER + 20, 900))
 	local high, blow, rays, deep, shallow, flap, loop = -99, 0, 0, 99, -99, { 9, -9 }, false

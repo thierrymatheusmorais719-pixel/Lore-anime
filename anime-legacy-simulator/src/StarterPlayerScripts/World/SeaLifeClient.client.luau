@@ -17,6 +17,7 @@ local SeaSplash = require(Modules:WaitForChild("SeaSplash"))
 local SeaTerrain = require(Modules:WaitForChild("SeaTerrain"))
 local SeaContact = require(Modules:WaitForChild("SeaContact"))
 local SeaWaves = require(Modules:WaitForChild("SeaWaves"))
+local Visao = require(Modules:WaitForChild("Visao"))
 
 local WATER = SeaConfig.Water
 local BED = SeaConfig.Bed -- chão de areia
@@ -62,6 +63,7 @@ local function spawnHerd(kind: string, eye: Vector3)
 			local members: { Member } = {}
 			for i = 1, animal.Group do -- a primeira vez espera a malha ficar pronta
 				local rig = SeaPose.new(kind, animal.Size * rng:NextNumber(0.85, 1.15), folder)
+				rig.Loose = true
 				local spread = if animal.Group > 1 then 4 + math.sqrt(i) * 3.4 else 0
 				local b = i * 2.4
 				local side = Vector3.new(math.cos(b) * spread, rng:NextNumber(-3.5, 3.5), math.sin(b) * spread)
@@ -522,6 +524,7 @@ local function moveShark(model: Model, root: BasePart, eye: Vector3, dt: number,
 			view.busy = true
 			task.spawn(function()
 				local rig = SeaPose.new((model:GetAttribute("Skin") or "Tubarao") :: string, SeaLifeConfig.Shark.Size, folder)
+				rig.Loose = true
 				if sharks[model] == view then
 					view.rig = rig
 				else
@@ -657,6 +660,7 @@ RunService.RenderStepped:Connect(function(dt: number)
 	for _, view in pairs(sharks) do
 		table.insert(scares, view.cf.Position)
 	end
+	Visao.look(camera)
 	for _, herd in ipairs(herds) do
 		MOVES[herd.kind](herd, dt, now)
 	end

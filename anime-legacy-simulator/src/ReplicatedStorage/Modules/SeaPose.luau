@@ -1,4 +1,5 @@
 --!strict
+--!optimize 2
 -- SeaPose (ModuleScript) — ReplicatedStorage > Modules > SeaPose
 -- Monta e anima os bichos do mar no CLIENTE. O corpo é uma fila de vértebras: uma onda corre da cabeça até a cauda, e nas
 -- curvas a cauda chega atrasada, como num bicho de verdade. Nadadeiras e braços também dobram em gomos.
@@ -10,6 +11,7 @@ local SeaLifeConfig = require(Modules:WaitForChild("SeaLifeConfig"))
 
 local Blink = require(Modules:WaitForChild("Blink"))
 local MountConfig = require(Modules:WaitForChild("MountConfig"))
+local Visao = require(Modules:WaitForChild("Visao"))
 
 local SeaPose = {}
 local Kraken = SeaLifeConfig.Kraken
@@ -42,6 +44,9 @@ export type Rig = {
 	Eyes: Blink.Eyes?, -- quem tem pálpebra pisca
 	Bell: Vector3?, -- tamanho do sino da água-viva em repouso
 	Fear: number, -- susto: arregala os olhos
+	Loose: boolean?, -- bicho solto no mar: fora da tela o corpo não é recalculado (quem chama usa Visao.look antes)
+	Reach: number?, -- raio que cobre o corpo inteiro
+	Shown: Vector3?, -- onde o corpo foi desenhado pela última vez
 	Bite: number, -- 0 = boca quase fechada, 1 = escancarada (tubarão)
 }
 
@@ -388,6 +393,12 @@ function SeaPose.swim(rig: Rig, cf: CFrame, dt: number, effort: number)
 		end
 		rig.Phase += dt * 2 * math.pi * (style.Beat.X + (style.Beat.Y - style.Beat.X) * rig.Effort)
 	end
+	if rig.Loose and rig.Reach then -- o relógio e a batida já andaram: quando volta para a tela está no ponto certo do nado
+		if not Visao.sees(cf.Position, rig.Reach) and not Visao.sees(rig.Shown :: Vector3, rig.Reach) then
+			return
+		end
+	end
+	rig.Shown = cf.Position
 	local head = style.Head * (0.5 + rig.Effort) -- a cabeça vai para o lado contrário da cauda
 	local body = cf
 	if style.Vertical then
@@ -422,6 +433,15 @@ function SeaPose.swim(rig: Rig, cf: CFrame, dt: number, effort: number)
 		end
 	end
 	octopusArms(rig, body)
+	if rig.Loose and not rig.Reach then
+		local far = 0
+		for i, part in ipairs(rig.Parts) do
+			local frame = rig.Frames[i]
+			local away = if frame then (frame.Position - cf.Position).Magnitude else 0
+			far = math.max(far, away + part.Size.Magnitude)
+		end
+		rig.Reach = far * 1.2 + 8 -- folga para as asas abertas, a cauda dobrada e a sombra
+	end
 end
 
 --------------------------------------------------------------------------------

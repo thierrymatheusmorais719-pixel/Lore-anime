@@ -1,4 +1,5 @@
 --!strict
+--!optimize 2
 -- SeaMesh (ModuleScript) — ReplicatedStorage > Modules > SeaMesh
 -- Lê as malhas pintadas de Modules.SeaMeshes e monta os bichos; cada espécie é montada uma vez e copiada.
 -- O SERVIDOR monta tudo ao abrir (SeaService) e guarda em ReplicatedStorage.MareModelos; o CLIENTE copia de lá, então o jogador não

@@ -1,5 +1,6 @@
 -- COM PODERES APOSENTADOS
 -- Testes das animações: todo golpe tem a sua, os pés não afundam no chão, e a derrota (inimigo, chefe e jogador) do servidor à tela.
+game:GetService("RunService").RenderStepped = SIM.Signal() -- há módulos do cliente que já ligam o laço ao serem lidos
 local ok, bad = 0, 0
 local function check(c, name, extra)
 	if c then

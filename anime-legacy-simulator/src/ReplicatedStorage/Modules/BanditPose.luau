@@ -1,4 +1,5 @@
 --!strict
+--!optimize 2
 -- BanditPose (ModuleScript) — ReplicatedStorage > Modules > BanditPose
 -- As poses do bandido, feitas à mão para este jogo (graus de cada junta do R15). Só a conta; quem aplica é o BanditMoves.
 -- Parado: gingado malandro, girando a faca e espiando os lados. Andando: de tocaia, agachado e na ponta dos pés.

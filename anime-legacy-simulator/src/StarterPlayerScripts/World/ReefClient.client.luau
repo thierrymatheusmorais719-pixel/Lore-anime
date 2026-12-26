@@ -13,6 +13,7 @@ local SeaLifeConfig = require(Modules:WaitForChild("SeaLifeConfig"))
 local SeaMesh = require(Modules:WaitForChild("SeaMesh"))
 local SeaTerrain = require(Modules:WaitForChild("SeaTerrain"))
 local SeaWaves = require(Modules:WaitForChild("SeaWaves"))
+local Visao = require(Modules:WaitForChild("Visao"))
 
 local Reef = SeaLifeConfig.Reef
 local WATER, BED = SeaConfig.Water, SeaConfig.Bed
@@ -416,9 +417,10 @@ RunService.RenderStepped:Connect(function()
 	reveal(eye)
 	specks.CFrame = CFrame.new(eye - Vector3.new(0, 6, 0))
 	sunRays(eye, below, now)
+	Visao.look(camera)
 	local parts: { BasePart }, frames: { CFrame } = {}, {}
 	for _, cell in pairs(cells) do
-		if ((cell.center - eye) * FLAT).Magnitude < 130 then
+		if ((cell.center - eye) * FLAT).Magnitude < 130 and Visao.sees(cell.center, Reef.Cell * 0.75 + 40) then
 			for _, group in ipairs(cell.groups) do
 				for _, s in ipairs(group.placed) do
 					local amount = s.amount

@@ -16,6 +16,7 @@ local FINE = 58 -- até aqui há lâminas finas; elas saem de dentro da relva no
 local FADE = 16
 local RUSH, CALM = 0.007, 0.0025 -- segundos por quadro gastos plantando: em volta de você / no resto da ilha
 local Olhar = require(game:GetService("ReplicatedStorage"):WaitForChild("Modules"):WaitForChild("Olhar"))
+local Visao = require(Modules:WaitForChild("Visao"))
 local STEP = 1 / 30
 local RETRY = 6 -- segundos até conferir de novo os pontos em que o chão ainda não tinha chegado
 
@@ -208,6 +209,7 @@ RunService.Heartbeat:Connect(function(dt: number)
 		end
 	end
 	local parts: { BasePart }, frames: { CFrame } = {}, {}
+	Visao.look(camera, Visao.Slow)
 	local reach = FINE * math.min(1, Graphics.Current.Range)
 	for field, lawn in pairs(lawns) do
 		if ((eye - field.center) * Vector3.new(1, 0, 1)).Magnitude > field.radius + reach + 20 or eye.Y < field.bottom - 40 then
@@ -232,6 +234,9 @@ RunService.Heartbeat:Connect(function(dt: number)
 				elseif not blade.fine then
 					local stock = spare[blade.tile.fine]
 					blade.fine, blade.fineOffset = Grama.fine(blade.tile, lawn.folder, stock and table.remove(stock))
+				end
+				if not Visao.sees(rest.Position, cell + 6) then
+					continue -- atrás da câmera o capim espera
 				end
 				local gust = math.sin(clock * 1.6 - blade.phase) * 0.7 + math.sin(clock * 3.7 + blade.phase * 1.9) * 0.3
 				gust *= math.clamp((reach + 6 - away) / 14, 0, 1) -- o vento vai parando na divisa, sem tranco

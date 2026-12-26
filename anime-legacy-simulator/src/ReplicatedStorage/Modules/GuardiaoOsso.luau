@@ -457,7 +457,7 @@ function GuardiaoOsso.show(place: CFrame | () -> CFrame?, scale: number, blow: n
 	local mist = kit.emitter(kit.at(host), kit.TEX.glow, GuardiaoOsso.Lilac, { Rate = if low then 8 else 20, Lifetime = NumberRange.new(0.6, 1.1), Speed = NumberRange.new(1, 4), SpreadAngle = Vector2.new(180, 180),
 		Size = kit.seq(0, 0.4 * scale, 0.4, 1.6 * scale, 1, 0), Transparency = kit.seq(0, 1, 0.3, 0.72, 1, 1) })
 	local frames = table.create(#parts, CFrame.identity)
-	local started, struck = os.clock(), false
+	local started, struck, faded = os.clock(), false, -1
 	local stop = started + life
 	task.spawn(function()
 		while true do
@@ -489,8 +489,11 @@ function GuardiaoOsso.show(place: CFrame | () -> CFrame?, scale: number, blow: n
 			end
 			workspace:BulkMoveTo(parts, frames, Enum.BulkMoveMode.FireCFrameChanged)
 			local alpha = if t < ratio * 0.4 then 1 - t / (ratio * 0.4) elseif t > 0.8 then (t - 0.8) / 0.2 else 0
-			for _, p in ipairs(parts) do
-				p.Transparency = alpha
+			if alpha ~= faded then
+				faded = alpha
+				for _, p in ipairs(parts) do
+					p.Transparency = alpha
+				end
 			end
 			if not struck and clock - started >= blow then
 				struck = true

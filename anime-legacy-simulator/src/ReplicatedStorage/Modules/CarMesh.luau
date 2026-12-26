@@ -1,4 +1,5 @@
 --!strict
+--!optimize 2
 -- CarMesh (ModuleScript) — ReplicatedStorage > Modules > CarMesh
 -- Lê as malhas de Modules.CarMeshes e veste os carros com elas. Roda no CLIENTE: cada modelo é montado uma vez e
 -- copiado para os outros carros iguais. Se o Roblox não liberar a criação de malhas, o carro simples de peças continua.
@@ -39,22 +40,31 @@ local ON_WHEEL = { Rim = true, Tire = true }
 --------------------------------------------------------------------------------
 -- LEITURA: base64 -> vértices (posição em 16 bits, normal em 8) e triângulos
 --------------------------------------------------------------------------------
-local VALUE: { [number]: number } = {}
-for i = 1, 64 do
-	VALUE[string.byte("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/", i)] = i - 1
+-- duas letras de cada vez: a tabela já guarda os bits no lugar em que ficam nos três bytes de saída
+local HIGH, LOW = buffer.create(65536 * 4), buffer.create(65536 * 4)
+do
+	local letters = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/="
+	for i = 1, #letters do
+		for k = 1, #letters do
+			local n = (if i > 64 then 0 else i - 1) * 64 + (if k > 64 then 0 else k - 1)
+			local at = (string.byte(letters, i) + string.byte(letters, k) * 256) * 4
+			buffer.writeu32(HIGH, at, n // 16 + n % 16 * 4096) -- byte 1 e metade de cima do byte 2
+			buffer.writeu32(LOW, at, n // 256 * 256 + n % 256 * 65536) -- metade de baixo do byte 2 e byte 3
+		end
+	end
 end
 
 function CarMesh.decode(text: string): buffer
-	local size = #text // 4 * 3
-	local out = buffer.create(size)
-	local at = 0
-	for i = 1, #text, 4 do
-		local a, b, c, d = string.byte(text, i, i + 3)
-		local n = VALUE[a] * 262144 + VALUE[b] * 4096 + (VALUE[c] or 0) * 64 + (VALUE[d] or 0)
-		buffer.writeu8(out, at, n // 65536)
-		buffer.writeu8(out, at + 1, n // 256 % 256)
-		buffer.writeu8(out, at + 2, n % 256)
-		at += 3
+	local source, groups = buffer.fromstring(text), #text // 4
+	local out = buffer.create(groups * 3)
+	for i = 0, groups - 1 do
+		local three = buffer.readu32(HIGH, buffer.readu16(source, i * 4) * 4) + buffer.readu32(LOW, buffer.readu16(source, i * 4 + 2) * 4)
+		if i < groups - 1 then
+			buffer.writeu32(out, i * 3, three)
+		else -- o último não pode passar do fim
+			buffer.writeu16(out, i * 3, three % 65536)
+			buffer.writeu8(out, i * 3 + 2, three // 65536)
+		end
 	end
 	return out
 end

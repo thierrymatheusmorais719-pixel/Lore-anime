@@ -10,6 +10,7 @@ local Scenery = require(ReplicatedStorage:WaitForChild("Modules"):WaitForChild("
 
 local NEAR = 380 -- igual ao SceneryLod: além disso nada se mexe
 local Olhar = require(game:GetService("ReplicatedStorage"):WaitForChild("Modules"):WaitForChild("Olhar"))
+local Visao = require(ReplicatedStorage:WaitForChild("Modules"):WaitForChild("Visao"))
 local STEP = 1 / 30 -- 30 atualizações por segundo bastam para o cenário
 
 local islands = workspace:WaitForChild("Islands", 60)
@@ -24,7 +25,7 @@ local rgb = Color3.fromRGB
 --------------------------------------------------------------------------------
 -- PEÇAS QUE SE MEXEM: cada uma vira { peça, função que dá o CFrame no tempo t }
 --------------------------------------------------------------------------------
-type Mover = { part: BasePart, at: (t: number) -> CFrame }
+type Mover = { part: BasePart, at: (t: number) -> CFrame, last: Vector3?, reach: number? } -- last: onde foi desenhada
 type Group = { center: Vector3, movers: { Mover }, id: string }
 
 -- pano pendurado num mastro (gira em volta do mastro, `arm` studs para o lado)
@@ -274,6 +275,7 @@ end
 -- LAÇO
 --------------------------------------------------------------------------------
 local clock, waited, current = 0, 0, ""
+local parts: { BasePart }, cframes: { CFrame } = {}, {}
 RunService.Heartbeat:Connect(function(dt: number)
 	clock += dt
 	waited += dt
@@ -286,16 +288,26 @@ RunService.Heartbeat:Connect(function(dt: number)
 		return
 	end
 	local eye = Olhar.of(camera)
-	local parts: { BasePart }, cframes: { CFrame } = {}, {}
+	table.clear(parts)
+	table.clear(cframes)
+	Visao.look(camera, Visao.Slow)
 	local best: Group? = nil
 	local bestDistance = NEAR
 	for _, g in ipairs(groups) do
 		local distance = (eye - g.center).Magnitude
 		if distance < NEAR then
 			for _, mover in ipairs(g.movers) do
-				if mover.part.Parent then
-					table.insert(parts, mover.part)
-					table.insert(cframes, mover.at(clock))
+				local part = mover.part
+				if part.Parent then
+					local cf = mover.at(clock)
+					local reach = mover.reach or part.Size.Magnitude / 2 + 6
+					mover.reach = reach
+					local last = mover.last
+					if not last or Visao.sees(cf.Position, reach) or Visao.sees(last, reach) then -- fora da tela não se mexe
+						mover.last = cf.Position
+						table.insert(parts, part)
+						table.insert(cframes, cf)
+					end
 				end
 			end
 			if distance < bestDistance then

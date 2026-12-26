@@ -15,6 +15,7 @@ local PER_FRAME = 6 -- árvores vestidas por quadro
 local CELL, REACH = 48, 120 -- vento: quadras em volta da câmera
 local MAX_MOVED = 420
 local Olhar = require(game:GetService("ReplicatedStorage"):WaitForChild("Modules"):WaitForChild("Olhar"))
+local Visao = require(Modules:WaitForChild("Visao"))
 local STEP = 1 / 30
 
 local TREES: { [string]: boolean } = { Tree = true, CherryTree = true, PineTree = true, AncientTree = true, GiantTree = true, GreatSakura = true, Treehouse = true, WildTree = true }
@@ -26,7 +27,7 @@ local SWAY: { [string]: { amount: number, root: number } } = {
 }
 local FLAGS: { [string]: boolean } = { Banner = true, BannerTrim = true, BannerCrest = true } -- nas ilhas antigas quem mexe é o SceneryLife
 
-type Blade = { part: BasePart, rest: CFrame, pivot: CFrame, amount: number, phase: number, flag: boolean }
+type Blade = { part: BasePart, rest: CFrame, pivot: CFrame, amount: number, phase: number, flag: boolean, reach: number }
 local cells: { [string]: { [BasePart]: Blade } } = {}
 local where: { [BasePart]: string } = {}
 local rests: { [BasePart]: CFrame } = setmetatable({}, { __mode = "k" }) :: any -- posição parada: quem sai e volta não fica torto
@@ -47,7 +48,7 @@ local function plant(p: BasePart, style: { amount: number, root: number }?, flag
 		cells[key] = cell
 	end
 	local pivot = if flag then CFrame.new(-2, 0, 0) else CFrame.new(0, -(style :: any).root * p.Size.Y / 2, 0)
-	cell[p] = { part = p, rest = rest, pivot = pivot, amount = if flag then 0.22 else (style :: any).amount, phase = p.Position.X * 0.21 + p.Position.Z * 0.17, flag = flag }
+	cell[p] = { part = p, rest = rest, pivot = pivot, amount = if flag then 0.22 else (style :: any).amount, phase = p.Position.X * 0.21 + p.Position.Z * 0.17, flag = flag, reach = p.Size.Magnitude / 2 + 6 }
 	where[p] = key
 end
 
@@ -179,6 +180,7 @@ end)
 
 -- vento
 local clock, waited = 0, 0
+local parts: { BasePart }, frames: { CFrame } = {}, {}
 RunService.Heartbeat:Connect(function(dt: number)
 	clock += dt
 	waited += dt
@@ -194,15 +196,22 @@ RunService.Heartbeat:Connect(function(dt: number)
 	local reach = REACH * math.min(1, Graphics.Current.Range)
 	local limit = MAX_MOVED * math.min(1, Graphics.Current.Range)
 	local gust = 0.75 + 0.45 * math.sin(clock * 0.37) * math.sin(clock * 0.19 + 1) -- rajadas
-	local parts: { BasePart }, frames: { CFrame } = {}, {}
+	table.clear(parts)
+	table.clear(frames)
+	Visao.look(camera, Visao.Slow)
+	local counted = 0 -- o limite conta também quem está fora da tela: assim são sempre as mesmas folhas que balançam
 	local x0, z0, n = math.floor(eye.X / CELL), math.floor(eye.Z / CELL), math.ceil(reach / CELL)
 	for ring = 0, n do -- de perto para longe: se passar do limite, quem fica parado é o de longe
 		for i = -ring, ring do
 			for k = -ring, ring do
-				if math.max(math.abs(i), math.abs(k)) == ring and #parts < limit then
+				if math.max(math.abs(i), math.abs(k)) == ring and counted < limit then
 					local cell = cells[(x0 + i) .. "," .. (z0 + k)]
 					if cell then
 						for p, blade in pairs(cell) do
+							counted += 1
+							if not Visao.sees(blade.rest.Position, blade.reach) then
+								continue
+							end
 							local s = math.sin(clock * 1.7 + blade.phase) * 0.7 + math.sin(clock * 4.1 + blade.phase * 1.7) * 0.3
 							local a = blade.amount * gust * (s + (if blade.flag then 0 else 0.4))
 							local turn = if blade.flag then CFrame.Angles(0, a, 0) else CFrame.Angles(a, 0, a * 0.6)

@@ -11,6 +11,7 @@ local Modules = ReplicatedStorage:WaitForChild("Modules")
 local GameConfig = require(Modules:WaitForChild("GameConfig"))
 local BanditPose = require(Modules:WaitForChild("BanditPose"))
 local HitStop = require(Modules:WaitForChild("HitStop"))
+local Visao = require(Modules:WaitForChild("Visao"))
 
 local RANGE = 130
 local MAX_ACTIVE = 14 -- os mais perto
@@ -19,7 +20,7 @@ local STRIDE = 5.4 -- studs por passada completa, no tamanho normal
 local enemies = workspace:WaitForChild("Enemies")
 
 type Fighter = { model: Model, root: BasePart, joints: { [string]: any }, scale: number, pose: BanditPose.Pose, stride: number, seed: number,
-	hits: any, windup: any, hurtAt: number, strikeAt: number, strikeKind: number, last: Vector3, speed: number, distance: number }
+	hits: any, windup: any, hurtAt: number, strikeAt: number, strikeKind: number, last: Vector3, speed: number, distance: number, hidden: boolean? }
 local fighters: { [Model]: Fighter } = {}
 
 local function piece(parent: Instance, hand: BasePart, name: string, size: Vector3, offset: CFrame, color: Color3, material: Enum.Material, wedge: boolean?)
@@ -150,7 +151,12 @@ local function animate(f: Fighter, dt: number, now: number)
 	if hits ~= f.hits then
 		f.hits, f.hurtAt = hits, now
 	end
-	BanditPose.blend(f.pose, goal, 1 - math.exp(-dt * quick))
+	if not Visao.sees(at, 14 * f.scale) then -- atrás da câmera: o golpe e o susto já foram anotados, só o corpo espera
+		f.hidden = true
+		return
+	end
+	BanditPose.blend(f.pose, goal, if f.hidden then 1 else 1 - math.exp(-dt * quick))
+	f.hidden = false
 	for joint, motor in pairs(f.joints) do
 		motor.Transform = BanditPose.cframe(joint, f.pose, f.scale)
 	end
@@ -171,6 +177,7 @@ RunService.Stepped:Connect(function(_, dt: number)
 	if not camera then
 		return
 	end
+	Visao.look(camera)
 	clock += dt
 	if clock > 0.35 then
 		clock = 0

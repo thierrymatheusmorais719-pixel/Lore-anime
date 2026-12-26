@@ -64,6 +64,11 @@ local function sail(frames)
 		boat:PivotTo(CFrame.new(chassis.Position + v / 60) * chassis.Steer.CFrame.Rotation)
 	end
 end
+local Visao = require(RS.Modules.Visao)
+local function onTouch(at) -- o ponto está na tela, sem folga nenhuma?
+	Visao.look(workspace.CurrentCamera, 0)
+	return Visao.sees(at, 0)
+end
 -- mar 3D: a malha acompanha a câmera e o convés fica seco, mesmo correndo
 do
 	check(Waves.On and SIM.lastMesh ~= nil and SIM.meshStats.badFaces == 0, "malha do mar montada", SIM.lastMesh.verts .. " pontos, " .. SIM.lastMesh.tris .. " triângulos")
@@ -134,8 +139,10 @@ do
 					local at = q + part.Position
 					local rel = (at - chassis.Position) * FLAT
 					wide = math.max(wide, (rel - back * rel:Dot(back)).Magnitude)
-					local above = at.Y - surfaceAt(at.X, at.Z)
-					low, high = math.min(low, above), math.max(high, above)
+					if onTouch(at) then -- atrás da câmera o mar não é contado
+						local above = at.Y - surfaceAt(at.X, at.Z)
+						low, high = math.min(low, above), math.max(high, above)
+					end
 				end
 			end
 			check(foam > 60 and wide > cfg.Width * 1.6 and low > -0.6, "rastro em V atrás do " .. cfg.Name, string.format("%d pontos com espuma, abre até %.0f studs de cada lado, de %.1f a %.1f acima da água", foam, wide, low, high))
@@ -182,7 +189,7 @@ do
 		local o = workspace.OceanSurface.Position
 		local now = workspace:GetServerTimeNow()
 		for i, q in ipairs(SIM.lastMesh.batch.points) do
-			if i % 7 == 0 and math.abs(q.X) < 420 and math.abs(q.Z) < 420 and q.Y > -2.5 then
+			if i % 7 == 0 and math.abs(q.X) < 420 and math.abs(q.Z) < 420 and q.Y > -2.5 and onTouch(q + o) then
 				worst = math.max(worst, math.abs(Waves.height(q.X + o.X, q.Z + o.Z, now) - q.Y))
 			end
 		end
@@ -195,13 +202,34 @@ do
 	check(worst < 1.8, "barcos e bichos usam a água que aparece na tela", string.format("diferença máxima %.2f studs (na água afastada pelo casco)", worst))
 	check(floating < 1.2, "quem pula na água não deixa o barco flutuando no ar", string.format("%.2f studs entre o casco e a água", floating))
 	check(top < 1.6, "nadando: a onda não cobre a tela", string.format("água até %.1f studs em volta do jogador", top))
+	-- giro rápido: a água que entra na tela já está certa quando a câmera termina de virar
+	local late, hidden, seen = 0, 0, 0
+	for turn = 0, 35 do
+		workspace.CurrentCamera.CFrame = CFrame.new(1700, WATER + 12, -1290) * CFrame.Angles(0, turn * math.rad(10), 0) -- 600 graus por segundo
+		SIM.frames(1)
+		if turn > 6 then
+			local o, now = workspace.OceanSurface.Position, workspace:GetServerTimeNow()
+			for i, q in ipairs(SIM.lastMesh.batch.points) do
+				if i % 5 == 0 and math.abs(q.X) < 420 and math.abs(q.Z) < 420 and q.Y > -2.5 then
+					local off = math.abs(Waves.height(q.X + o.X, q.Z + o.Z, now) - q.Y)
+					if onTouch(q + o) then
+						seen += 1
+						late = math.max(late, off)
+					elseif off > 2.5 then
+						hidden += 1
+					end
+				end
+			end
+		end
+	end
+	check(late < 2.5 and seen > 500, "câmera girando depressa: o mar da tela está sempre em dia", string.format("diferença máxima %.2f studs em %d pontos; %d pontos fora da tela esperando", late, seen, hidden))
 	-- dentro de uma ilha a malha é guardada
 	workspace.CurrentCamera.CFrame = CFrame.new(-3300, 10, 700)
-	SIM.frames(6)
+	SIM.frames(14) -- longe do mar aberto a conta se divide em seis quadros
 	local far = true
 	for _, q in ipairs(SIM.lastMesh.batch.points) do
 		local at = q + workspace.OceanSurface.Position
-		far = far and (SeaTerrain.coastDistance(at.X, at.Z, SeaTerrain.shoresNear(at.X, at.Z, 10)) > -60 or q.Y < 0)
+		far = far and (SeaTerrain.coastDistance(at.X, at.Z, SeaTerrain.shoresNear(at.X, at.Z, 10)) > -72 or q.Y < 0) -- a malha desliza até 8 studs com o vento entre uma conta e outra
 	end
 	check(far, "no meio da ilha não aparece mar por cima do chão")
 end
