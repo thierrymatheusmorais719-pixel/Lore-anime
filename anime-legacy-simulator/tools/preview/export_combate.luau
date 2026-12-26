@@ -650,6 +650,27 @@ if REAL then -- expansão de domínio com o ClientController real: sinal de mão
 				export("luta_vigia_chao", V(4, 5, -46), at(0, 6.2, 0), 80)
 			end
 		end
+		-- EM CAMPO: parado, andando, os três cortes do clique e o que o jogador vê com a câmera normal
+		local k = Vigia.Scale
+		local root = me.HumanoidRootPart
+		local function at(x, y, z) return V(root.Position.X + x * k, y * k, root.Position.Z + z * k) end
+		SIM.frames(120)
+		export("luta_vigia_parado", at(-5, 4.2, -17), at(0, 5.2, 0), 54)
+		export("luta_vigia_jogador", at(0, Vigia.Core.Y + 3.4, 11), at(0, Vigia.Core.Y - 1.2, 0), 70)
+		for f = 1, 330 do
+			root.CFrame = root.CFrame + V(0, 0, -18 / 60)
+			SIM.frames(1)
+			if f == 200 or f == 265 or f == 330 then export("luta_vigia_anda" .. f, at(-15, 3.6, -7), at(0, 5, -0.5), 54) end
+		end
+		SIM.frames(60)
+		for step = 1, 3 do
+			Vigia.slash(me, step, AHEAD, 0.62, function(_, tip) require(RS.Modules.VigiaCliente).crash(tip, root.Position + V(0, -2.9, 0), 26, step == 3) end)
+			SIM.frames(21)
+			export("luta_vigia_corte" .. step .. "a", at(-13, 4.4, -13), at(0, 4.6, -2.5), 58)
+			SIM.frames(19)
+			export("luta_vigia_corte" .. step .. "b", at(-13, 4.4, -13), at(0, 4.6, -2.5), 58)
+			SIM.frames(60)
+		end
 	end
 	if PART == "luta" then -- lutador (GUERRA = Id): cada golpe em dois momentos, a sequência de cliques e a roupa
 		local PowerConfig = require(RS.Modules.PowerConfig)

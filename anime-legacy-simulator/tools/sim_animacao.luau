@@ -494,10 +494,11 @@ do -- VIGIA DA TEMPESTADE: quem usa o golpe sobe até o peito do gigante com o p
 	local root = me.HumanoidRootPart
 	SIM.frames(30)
 	local floor = root.Position
-	task.spawn(Vigia.show, root.CFrame * CF(0, -3, 12), 3.1, { 0.9, 1.52 }, 3.2, nil, me)
+	Vigia.summon(me, function() return root.CFrame end, 3.2, 3.1)
+	Vigia.strike(me, root.CFrame.LookVector, { 0.9, 1.52 })
 	local lost, high = 0, 0
 	local spot: any
-	for f = 1, 215 do
+	for f = 1, 290 do
 		SIM.frames(1)
 		local giant = workspace:FindFirstChild("Vigia", true)
 		local _, cfs = __MOCK_SOLVE(me)

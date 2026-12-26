@@ -25,6 +25,9 @@ def main():
         files += [os.path.join(d, f) for f in fs if f.endswith(".luau")]
     proc = subprocess.run([exe, "--formatter=plain"] + files, capture_output=True, text=True)
     out = (proc.stdout + proc.stderr).splitlines()
+    if proc.returncode < 0 or not out:  # sem as definições do Roblox sempre sai alguma coisa: vazio = o analisador caiu no meio
+        print(f"lint: o analisador não terminou (código {proc.returncode}, {len(out)} linhas); rode de novo")
+        sys.exit(2)
     shown = 0
     for line in out:
         m = re.search(r"Unknown global '([^']+)'", line)

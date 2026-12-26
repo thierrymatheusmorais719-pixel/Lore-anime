@@ -127,8 +127,10 @@ local function pose(group: string, t: number, blow: number, clock: number): CFra
 	return ANG(rad(8 * lift - 24 * slam + 14 * rest), 0, 0)
 end
 
--- desenha o guardião atrás de `at` (CFrame no chão, olhando para o inimigo). `blow` = quando as mãos batem, em segundos.
-function GuardiaoOsso.show(at: CFrame, scale: number, blow: number, life: number, onBlow: ((CFrame) -> ())?)
+-- desenha o guardião atrás de `at` (CFrame no chão, olhando para o inimigo; ou uma função que devolve o lugar de agora, nil = pode sumir). `blow` = quando as mãos batem, em segundos.
+function GuardiaoOsso.show(place: CFrame | () -> CFrame?, scale: number, blow: number, life: number, onBlow: ((CFrame) -> ())?)
+	local at: CFrame = if typeof(place) == "CFrame" then place else (place :: () -> CFrame?)() or CFrame.identity
+	local span = math.min(life, 3) -- os gestos têm o mesmo ritmo mesmo quando ele fica muito tempo
 	local low = Graphics.Current.Effects < 0.6
 	local parts: { BasePart }, homes: { { cf: CFrame, group: string } } = {}, {}
 	for _, b in ipairs(bones()) do
@@ -149,14 +151,23 @@ function GuardiaoOsso.show(at: CFrame, scale: number, blow: number, life: number
 		Size = kit.seq(0, 0.4 * scale, 0.4, 1.6 * scale, 1, 0), Transparency = kit.seq(0, 1, 0.3, 0.72, 1, 1) })
 	local frames = table.create(#parts, CFrame.identity)
 	local started, struck = os.clock(), false
+	local stop = started + life
 	task.spawn(function()
 		while true do
 			local clock = os.clock()
-			local t = (clock - started) / life
-			if t >= 1 then
+			if typeof(place) ~= "CFrame" then
+				local now = (place :: () -> CFrame?)()
+				at = now or at
+				if not now then
+					stop = math.min(stop, clock + span * 0.2)
+				end
+				host.CFrame = at * CF(0, 9 * scale, 0)
+			end
+			if clock >= stop then
 				break
 			end
-			local ratio = blow / life
+			local t = math.min((clock - started) / span, math.max(0.8, 1 - (stop - clock) / span))
+			local ratio = blow / span
 			local rise = 1 - (1 - math.clamp(t / (ratio * 0.6), 0, 1)) ^ 3
 			local base = at * CF(0, -9 * scale * (1 - rise), 0)
 			local trunk = pose("Tronco", t, ratio, clock)

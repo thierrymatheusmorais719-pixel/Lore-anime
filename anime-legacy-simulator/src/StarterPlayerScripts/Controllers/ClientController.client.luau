@@ -24,7 +24,7 @@ local VfxInfinito = require(Modules:WaitForChild("VfxInfinito"))
 local VfxCeifa = require(Modules:WaitForChild("VfxCeifa"))
 local VfxGuerra = require(Modules:WaitForChild("VfxGuerra"))
 local Colosso = require(Modules:WaitForChild("Colosso"))
-local VigiaAlado = require(Modules:WaitForChild("VigiaAlado"))
+local VigiaCliente = require(Modules:WaitForChild("VigiaCliente"))
 local ArtesClient = require(Modules:WaitForChild("ArtesClient"))
 local RegenteClient = require(Modules:WaitForChild("RegenteClient"))
 local BarraDeArtes = require(Modules:WaitForChild("BarraDeArtes"))
@@ -993,7 +993,7 @@ local function warmTitan(who: Player)
 			task.delay(4, Colosso.preload)
 			task.delay(7, ArtesClient.preload)
 		elseif who:GetAttribute("EquippedPower") == "ArcoVoltaico" then
-			task.delay(3, VigiaAlado.preload)
+			task.delay(3, VigiaCliente.preload)
 		end
 	end
 	check()
@@ -1312,6 +1312,9 @@ local stageTools: ArtesClient.Stage = {
 }
 ArtesClient.start(stageTools)
 RegenteClient.start(stageTools)
+VigiaCliente.start({ lift = function(studs: number)
+	cameraLift = studs
+end, sound = playSound, rest = stageTools.rest, face = faceTowards, step = ArtesClient.step })
 
 Net.PowerEffect.OnClientEvent:Connect(function(who: any, powerId: any, kind: any, pos: any, extra: any, landed: any, time: any, charge: any)
 	local mine = who == player
@@ -1325,6 +1328,10 @@ Net.PowerEffect.OnClientEvent:Connect(function(who: any, powerId: any, kind: any
 	elseif type(kind) == "string" and closers[kind] and typeof(pos) == "Vector3" then
 		local attacker = typeof(who) == "Instance" and who:IsA("Player") and GameConfig.getPower(who:GetAttribute("EquippedPower")) or nil
 		closers[kind](who, mine, pos, attacker and attacker.AuraColor or Color3.fromRGB(255, 240, 200), extra, landed)
+	elseif kind == "VigiaSlash" then
+		if typeof(pos) == "Vector3" and typeof(extra) == "Vector3" and typeof(who) == "Instance" and who:IsA("Player") then
+			VigiaCliente.slash(who, pos, extra, if type(landed) == "number" then landed else 1)
+		end
 	elseif kind == "TitanSlash" and typeof(pos) == "Vector3" and typeof(extra) == "Vector3" and power then
 		local tech: GameConfig.Technique? = nil
 		for _, t in ipairs(power.Techniques or {}) do
@@ -1423,7 +1430,7 @@ Net.PowerEffect.OnClientEvent:Connect(function(who: any, powerId: any, kind: any
 				rim.OutlineColor=if ficha.Index==5 then Color3.fromRGB(255,236,177) else power.AuraColor
 				rim.OutlineTransparency=.23
 				rim.Parent=avatar
-				game:GetService("Debris"):AddItem(rim,if ficha.Index==5 then GameConfig.Awakening.Gear5Duration else GameConfig.Awakening.Duration)
+				game:GetService("Debris"):AddItem(rim, GameConfig.awakenTime(power.Id) * 2 + 5) -- quem apaga é o fim do Despertar, logo abaixo
 				task.spawn(function()
 					task.wait(.6)
 					while rim.Parent and who.Character==avatar and who:GetAttribute("Awakened") do task.wait(.25) end
@@ -1864,8 +1871,9 @@ local function attackAt(screenPos: Vector2)
 		table.insert(ignore, player.Character)
 	end
 	params.FilterDescendantsInstances = ignore
-	local hit = workspace:Raycast(ray.Origin, ray.Direction * 300, params)
-	local reach = if titanOf[player] then 48 else GameConfig.Combat.AttackRange -- dentro do Colosso o corte vai longe
+	local giant = VigiaCliente.riding(player)
+	local hit = workspace:Raycast(ray.Origin, ray.Direction * (if giant then 1500 else 300), params)
+	local reach = if titanOf[player] then 48 elseif giant then GameConfig.Vigia.Reach else GameConfig.Combat.AttackRange -- dentro do Colosso o corte vai longe
 	local clicked = enemyFrom(hit and hit.Instance)
 	local root = myRoot()
 	if clicked and root and clicked.PrimaryPart then -- clicou num inimigo longe: bate em quem estiver perto, ou no ar

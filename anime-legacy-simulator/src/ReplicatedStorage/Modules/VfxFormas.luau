@@ -33,7 +33,7 @@ function VfxFormas.animate(time: number, fn: (t: number, dt: number) -> ())
 end
 
 -- ponto do chão embaixo de `pos` (ou a altura de reserva, se não houver chão por perto)
-function VfxFormas.floor(pos: Vector3, fallback: number): Vector3
+local function scenery(): RaycastParams -- só o cenário: sem efeitos, inimigos nem jogadores
 	local params = RaycastParams.new()
 	params.FilterType = Enum.RaycastFilterType.Exclude
 	local skip: { Instance } = {}
@@ -49,8 +49,16 @@ function VfxFormas.floor(pos: Vector3, fallback: number): Vector3
 		end
 	end
 	params.FilterDescendantsInstances = skip
-	local hit = workspace:Raycast(V(pos.X, fallback + 7, pos.Z), V(0, -26, 0), params)
+	return params
+end
+function VfxFormas.floor(pos: Vector3, fallback: number): Vector3
+	local hit = workspace:Raycast(V(pos.X, fallback + 7, pos.Z), V(0, -26, 0), scenery())
 	return V(pos.X, if hit then hit.Position.Y else fallback, pos.Z)
+end
+-- o mesmo, para corpos gigantes: procura o chão até `reach` studs acima e abaixo de `pos`
+function VfxFormas.land(pos: Vector3, reach: number): Vector3
+	local hit = workspace:Raycast(pos + V(0, reach, 0), V(0, -2 * reach, 0), scenery())
+	return if hit then V(pos.X, hit.Position.Y, pos.Z) else pos
 end
 
 --------------------------------------------------------------------------------

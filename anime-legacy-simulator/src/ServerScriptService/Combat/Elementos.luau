@@ -266,8 +266,40 @@ local function scene(c: Cast): boolean
 	return true
 end
 
+-- as lâminas do gigante descem do alto: pegam tudo na frente dele, dos pés até a ponta, e só um teto protege
+local function giant(c: Cast): boolean
+	local a, rule = c.ability, GameConfig.Vigia
+	combat.hold(c.player, c.root, c.dir, a.CastTime + 0.1)
+	local origin = c.root.Position
+	show(c, origin + c.dir * rule.Reach, c.size, a.CastTime)
+	task.delay(a.CastTime, function()
+		for i = 1, a.Hits do
+			if not alive(c) then
+				return
+			end
+			if i == a.Hits then
+				smash(c, origin + c.dir * rule.Reach)
+			end
+			local hits = 0
+			for _, foe in ipairs(Targets.each(c.player, origin, Targets.lane(c.dir, rule.Reach + c.size, math.max(rule.Half, c.size), rule.MaxHeight))) do
+				if strike(c, foe, foe.root.Position - c.dir + Vector3.new(0, 40, 0)) then
+					hits += 1
+				end
+			end
+			Targets.award(c.player, math.min(hits, 4)) -- a área é enorme: não enche a energia de uma vez
+			if i < a.Hits then
+				task.wait(a.Interval)
+			end
+		end
+	end)
+	return true
+end
+
 function shapes.Burst(c)
 	local a = c.ability
+	if a.Gigante then
+		return giant(c)
+	end
 	if a.Dominio then
 		return domain(c)
 	elseif a.Cena then

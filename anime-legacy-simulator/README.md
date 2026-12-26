@@ -18,7 +18,7 @@ Sistemas de combate (tudo decidido no servidor):
 - **Fôlego (barra verde):** correr com **Shift** (no celular, toque no brasão da bota) gasta; volta sozinho.
 - **Combo:** golpes seguidos dentro de 1,6 s somam +3% de dano cada, até +75%.
 - **Crítico:** 12% de chance de dano x2,5, com o número vermelho "CRÍTICO".
-- **Despertar (Q):** cada acerto enche a energia. Com 100%, o jogador desperta por 15 s: dano x2, Ki x2, recarga do
+- **Despertar (Q):** cada acerto enche a energia. Com 100%, o jogador desperta por 15 s (MolaRubra e ArcoVoltaico: 2 min 30): dano x2, Ki x2, recarga do
   Golpe Final pela metade, aura 2.5D de anime, tela tingida e cut-in de anime.
 - **Golpe Final (R):** um raio em linha na direção da câmera, com nome e recarga próprios por poder. Por exemplo,
   "Lança do Trovão" tem 56 studs de alcance e dano x13.
@@ -1229,12 +1229,20 @@ cobre em 8 grupos de mechas que balançam, testeira, jaqueta verde-água com tr�
 roxa e bota lisa. O cabelo e o chapéu do avatar somem enquanto ela está no corpo e voltam depois. No Despertar entra a roupa branca do arquivo do dono; no
 fim, o Traje volta. Sem malha editável, veste uma versão simples de peças.
 
-**Vigia da Tempestade** (`VigiaAlado`, malhas de `tools/fauna/vigia.py`; tecla C, Spectral Warrior, do ArcoVoltaico no Despertar): o guardião de ossos de corpo
-inteiro, esculpido pela folha de referência do dono do jogo: quatro braços, rosto fino de nariz comprido e boca preta rasgada, cabelo em labaredas, quimono cruzado
-com faixa e saia de pregas, placas de escama nos lados, ombreiras quadriculadas, duas asas de demônio, duas espadas farpadas e botas de ponta virada. Quem usa o
-golpe flutua diante do peito com o próprio avatar; só o desenho sobe (`HeroMoves`, como no Colosso), então para o servidor o corpo continua no chão. Tem 31 studs e
-se move por poses (`VigiaAlado.Poses`): nasce, corta, crava as espadas, para na pose da folha e se desfaz. São 2 acertos de 8, com preparação de 0,9 s e recarga de
-11 s. Nos gráficos baixos, ou sem a malha, aparece o guardião de ossos.
+**Vigia da Tempestade** (`VigiaAlado`, malhas de `tools/fauna/vigia.py`; tecla C, Spectral Warrior, do ArcoVoltaico no Despertar): o guardião de corpo inteiro,
+esculpido pela folha de referência do dono do jogo: quatro braços, rosto de nariz comprido com a boca fechada, rasgos escuros nas bochechas, dentes pequenos e pretos
+e olhos pretos bravos, cabelo em labaredas, quimono com faixa e saia de pregas, ombreiras, duas asas de demônio, duas espadas farpadas e botas de ponta virada. Tudo
+roxo, com textura de couro, pano, cabelo e aço. Tem **120 metros**.
+
+- **Tempo**: fica em campo 2 min 30 (`GameConfig.Vigia.Time`). O Despertar deste poder também dura 2 min 30 (`Awakening.Long`). O primeiro C de cada Despertar chama o
+  gigante e acerta o relógio do Despertar para os dois acabarem juntos. Quem cai e chama de novo fica só com o tempo que restava.
+- **Em campo**: ele segue o jogador, pisa no chão e vira junto. O avatar flutua diante do peito (só o desenho; no servidor o corpo continua no chão). Clique = corte de
+  espada (três cortes em sequência, a cada 1,25 s); C de novo = golpe duplo; os outros golpes continuam. A roda do mouse aproxima e afasta a câmera.
+- **Área**: do corpo até a ponta das espadas, 276 studs à frente e 36 para cada lado, também contra jogadores (`Reach`, `Half`, `Damage` em `GameConfig.Vigia`). Não dá
+  proteção extra contra dano.
+- **Servidor** (`Combat/VigiaCampo`): decide quando entra, quando sai (tempo, queda, fim do Despertar, troca de poder) e confere cada corte. O cliente (`VigiaCliente`)
+  só desenha. Sem as malhas, o guardião de ossos aparece no lugar e também acompanha o jogador.
+- **Testes**: `tools/sim_vigia.luau` (regras e tempo) e `tools/sim_vigia_anda.luau` (passos, cortes e câmera).
 
 **Postura ninja**: parado, guarda, andar, correr, arrancar e frear foram redesenhados em `tools/anim/clipes.py`. O pacote R6 continua guardado;
 `CorridaDoPacote = true` em `AnimationConfig` volta a usar as animações dele.

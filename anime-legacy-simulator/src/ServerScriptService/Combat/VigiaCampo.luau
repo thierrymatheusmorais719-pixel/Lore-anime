@@ -1,0 +1,118 @@
+--!strict
+-- VigiaCampo (ModuleScript) — ServerScriptService > Combat > VigiaCampo
+-- Vigia da Tempestade em campo (tecla C do ArcoVoltaico no Despertar), regras do SERVIDOR: quando entra, quanto dura (GameConfig.Vigia), quando
+-- sai e os cortes de cada clique. O jogador continua no chão para o servidor; o gigante é só desenho (VigiaAlado e VigiaCliente).
+-- Publica no Player: VigiaUntil (hora do servidor em que ele sai; 0 = não está em campo).
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local GameConfig = require(ReplicatedStorage:WaitForChild("Modules"):WaitForChild("GameConfig"))
+local DataManager = require(game:GetService("ServerScriptService"):WaitForChild("Core"):WaitForChild("DataManager"))
+local Linha = require(script.Parent:WaitForChild("Linha"))
+local Duelo = require(script.Parent:WaitForChild("Duelo"))
+local rule = GameConfig.Vigia
+local FLAT, SKY = Vector3.new(1, 0, 1), Vector3.new(0, 40, 0)
+
+local VigiaCampo = {}
+type Foe = { alive: boolean, root: BasePart, config: any }
+export type Tools = {
+	enemies: { [any]: Foe },
+	effect: RemoteEvent,
+	root: (player: Player) -> BasePart?, -- nil = morto ou sem personagem
+	busy: (player: Player) -> boolean,
+	amount: (player: Player, multiplier: number) -> number, -- dano final contra um inimigo
+	damage: (player: Player, foe: any, amount: number, kind: string) -> number,
+	push: (foe: any, from: Vector3, distance: number) -> (),
+	landed: (player: Player) -> (), -- acertou alguém: energia e combo
+	extend: (player: Player, time: number) -> number, -- completa o Despertar (só uma vez em cada um) e devolve até quando ele vai (os.clock)
+}
+type Field = { power: string, finish: number, nextAt: number, step: number, root: BasePart }
+local tools: Tools
+local fields: { [Player]: Field } = {}
+
+function VigiaCampo.start(given: Tools)
+	tools = given
+end
+function VigiaCampo.active(player: Player): boolean
+	return fields[player] ~= nil
+end
+
+local function leave(player: Player)
+	fields[player] = nil
+	if player.Parent then
+		player:SetAttribute("VigiaUntil", 0)
+	end
+end
+
+-- o golpe da tecla C acabou de sair: se o gigante ainda não está em campo, entra agora e o Despertar passa a acabar junto com ele.
+-- Quem cai e chama de novo no mesmo Despertar fica só com o tempo que restava
+function VigiaCampo.call(player: Player, powerId: string, root: BasePart)
+	if fields[player] then
+		return
+	end
+	local now = os.clock()
+	local finish = tools.extend(player, rule.Time)
+	fields[player] = { power = powerId, finish = finish, nextAt = now + 1.9, step = 0, root = root }
+	player:SetAttribute("VigiaUntil", workspace:GetServerTimeNow() + finish - now)
+end
+
+-- UM CLIQUE com o gigante em campo: uma lâmina desce numa faixa que vai dos pés dele até a ponta das espadas
+function VigiaCampo.slash(player: Player, root: BasePart, target: Foe?): boolean
+	local field = fields[player]
+	local now = os.clock()
+	if not field or now < field.nextAt or tools.busy(player) then
+		return false
+	end
+	field.nextAt = now + rule.Every
+	field.step = field.step % 3 + 1
+	local look = root.CFrame.LookVector * FLAT
+	local direction = if look.Magnitude > 0.05 then look.Unit else Vector3.new(0, 0, -1)
+	if target and target.alive then
+		local gap = (target.root.Position - root.Position) * FLAT
+		if gap.Magnitude > 0.1 and gap.Magnitude <= rule.Reach + GameConfig.reachOf(target.config) then
+			direction = gap.Unit
+		end
+	end
+	tools.effect:FireAllClients(player, field.power, "VigiaSlash", root.Position, direction, field.step)
+	task.delay(rule.Hit, function()
+		local here = tools.root(player)
+		if not here or fields[player] ~= field then
+			return
+		end
+		local function under(rel: Vector3, pad: number): boolean
+			local side = rel * FLAT
+			local along = side:Dot(direction)
+			return along >= -pad and along <= rule.Reach + pad and (side - direction * along).Magnitude <= rule.Half + pad and math.abs(rel.Y) < rule.MaxHeight
+		end
+		local amount, hits = tools.amount(player, rule.Damage), 0
+		for _, foe in pairs(tools.enemies) do
+			local at = foe.root.Position
+			if foe.alive and under(at - here.Position, GameConfig.reachOf(foe.config)) and Linha.clear(at + SKY, at) then -- só um teto protege
+				tools.damage(player, foe, amount, "skill")
+				tools.push(foe, at - direction, rule.Push)
+				hits += 1
+			end
+		end
+		hits += Duelo.strike(player, here.Position, rule.Damage, rule.Push, "skill", under)
+		if hits > 0 then
+			tools.landed(player)
+		end
+	end)
+	return true
+end
+
+-- confere quem ainda pode ter o gigante: acabou o tempo, caiu, saiu ou trocou de poder = ele se desfaz
+function VigiaCampo.step(now: number)
+	for player, field in pairs(fields) do
+		local data = DataManager.get(player)
+		if now >= field.finish or player:GetAttribute("Awakened") ~= true or tools.root(player) ~= field.root or not data or data.EquippedPower ~= field.power then
+			leave(player)
+		end
+	end
+end
+
+Players.PlayerRemoving:Connect(function(player: Player)
+	fields[player] = nil
+end)
+
+return VigiaCampo

@@ -18,6 +18,7 @@ export type Sampler = (t: number) -> BanditPose.Pose
 
 type Act = { model: Model, joints: { [string]: any }, actor: Animador.Actor?, clips: { string }?, name: string, rank: number, scale: number, pose: BanditPose.Pose, sample: Sampler, start: number, time: number, weight: number, legs: boolean, root: BasePart, frozen: number?, last: boolean? }
 local acts: { [Model]: Act } = {}
+local RIDE = "Vigia" -- nome da pose de quem está dentro do Vigia da Tempestade
 local LEGS = { Root = true, RightHip = true, RightKnee = true, RightAnkle = true, LeftHip = true, LeftKnee = true, LeftAnkle = true }
 
 local buffer, target = Library.new(), Adapter.body()
@@ -48,6 +49,8 @@ local function begin(model: Model?, sample: Sampler, time: number, legs: boolean
 	local old = acts[model]
 	if old and old.last then
 		return true -- já caiu derrotado: nenhum golpe atrasado levanta o corpo
+	elseif old and old.name == RIDE and old.time > 0 and name ~= RIDE and rank < PRIORITY.Morte then
+		return true -- no peito do gigante o corpo flutua até ele sumir: soco, corrida e guarda não derrubam essa pose
 	end
 	local actor = if old then old.actor elseif Animador.isR6(model) then Animador.attach(model, nil, false) else nil
 	local joints = if old then old.joints elseif actor then {} else jointsOf(model)
@@ -97,7 +100,7 @@ end
 
 -- a queda de quem foi derrotado: depois dela, nada mais mexe neste corpo
 function HeroMoves.fall(model: Model, sample: Sampler): boolean
-	local done = HeroMoves.play(model, sample, math.huge, true)
+	local done = HeroMoves.play(model, sample, math.huge, true, "Morte", PRIORITY.Morte)
 	if done then
 		acts[model].last, acts[model].name, acts[model].rank = true, "Morte", PRIORITY.Morte
 	end
@@ -114,9 +117,10 @@ function HeroMoves.freeze(model: Model, time: number, till: number?)
 	end
 end
 
-function HeroMoves.stop(model: Model)
+-- `name` = encerra só se for esta pose. A de quem está no gigante só para quando é pedida pelo nome
+function HeroMoves.stop(model: Model, name: string?)
 	local act = acts[model]
-	if act and not act.last then
+	if act and not act.last and (act.name == name or (name == nil and act.name ~= RIDE)) then
 		act.time = 0
 	end
 end

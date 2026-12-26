@@ -1046,10 +1046,30 @@ GameConfig.Awakening = {
 	EnergyPerSkillHit = 3, -- por inimigo atingido pela Skill ou pelo golpe final
 	Duration = 15, -- segundos
 	Gear5Duration = 150,
+	Long = { MolaRubra = 150, ArcoVoltaico = 150 } :: { [string]: number }, -- quem fica desperto por mais tempo
 	Gear5Scene = 7, -- duração da cena (CenaGear5): o corpo fica parado e protegido durante ela
 	DamageMultiplier = 2, -- dano x2 enquanto desperto
 	KiMultiplier = 2, -- treino x2 enquanto desperto
 	UltimateCooldownMultiplier = 0.5, -- recarga do golpe final pela metade
+}
+
+-- segundos de Despertar de cada poder
+function GameConfig.awakenTime(powerId: string): number
+	return GameConfig.Awakening.Long[powerId] or GameConfig.Awakening.Duration
+end
+
+--------------------------------------------------------------------------------
+-- VIGIA DA TEMPESTADE (tecla C do ArcoVoltaico no Despertar): o gigante fica em campo e cada clique vira um corte de espada
+--------------------------------------------------------------------------------
+GameConfig.Vigia = {
+	Time = 150, -- segundos em campo: 2 minutos e meio, o mesmo tempo do Despertar
+	Reach = 276, -- studs dos pés até onde as lâminas batem (VigiaAlado.Reach x Scale)
+	Half = 36, -- studs para cada lado da linha das lâminas
+	Damage = 4, -- cada corte = 4 socos
+	Push = 9,
+	Every = 1.25, -- segundos entre um corte e outro
+	Hit = 0.62, -- do clique até a lâmina bater
+	MaxHeight = 60,
 }
 
 --------------------------------------------------------------------------------

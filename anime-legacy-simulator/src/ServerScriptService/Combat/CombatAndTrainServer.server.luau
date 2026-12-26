@@ -30,6 +30,7 @@ local Aereo = require(script.Parent:WaitForChild("Aereo"))
 local Reacoes = require(script.Parent:WaitForChild("Reacoes"))
 local Guarda = require(script.Parent:WaitForChild("Guarda"))
 local Elementos = require(script.Parent:WaitForChild("Elementos"))
+local Vigia = require(script.Parent:WaitForChild("VigiaCampo"))
 local Carga = require(script.Parent:WaitForChild("Carga"))
 local CargaConfig = require(ReplicatedStorage:WaitForChild("Modules"):WaitForChild("CargaConfig"))
 local Stamina = require(script.Parent:WaitForChild("Stamina"))
@@ -68,13 +69,13 @@ local BossSlam = GameConfig.BossSlam
 -- ESTADO DE COMBATE POR JOGADOR (combo, energia, despertar, golpe final)
 -- Publicado em Attributes do Player para a HUD: Combo, Energy, Awakened, AwakenedUntil, UltimateReadyAt
 --------------------------------------------------------------------------------
-type Fighter = { combo: number, lastHitAt: number, energy: number, awakenUntil: number, ultReadyAt: number }
+type Fighter = { combo: number, lastHitAt: number, energy: number, awakenUntil: number, ultReadyAt: number, vigia: boolean }
 local fighters: { [Player]: Fighter } = {}
 
 local function fighter(player: Player): Fighter
 	local f = fighters[player]
 	if not f then
-		f = { combo = 0, lastHitAt = 0, energy = 0, awakenUntil = 0, ultReadyAt = 0 }
+		f = { combo = 0, lastHitAt = 0, energy = 0, awakenUntil = 0, ultReadyAt = 0, vigia = false }
 		fighters[player] = f
 	end
 	return f
@@ -939,6 +940,9 @@ local function tryAttack(player: Player, target: EnemyState?, byHand: boolean?):
 	if titan then
 		return titanSlash(player, titan, root, target)
 	end
+	if Vigia.active(player) then
+		return Vigia.slash(player, root, target)
+	end
 	if byHand and tryAirCombo(player, root, now) then
 		return true
 	end
@@ -1091,6 +1095,9 @@ local function useAbility(player: Player, power: GameConfig.Power, ability: Powe
 		return
 	end
 	if Elementos.cast(player, power, ability, root, validDirection(dir, root), charge) then
+		if ability.Gigante then
+			Vigia.call(player, power.Id, root)
+		end
 		local finish = player:GetAttribute(ability.Id .. "ReadyAt")
 		if ability.Slot == "Z" then
 			player:SetAttribute("SkillReadyAt", finish)
@@ -1224,7 +1231,8 @@ AwakenRequest.OnServerEvent:Connect(function(player: Player)
 	end
 	f.energy = 0
 	local gear=data.EquippedPower=="MolaRubra"
-	local duration=if gear then Awakening.Gear5Duration else Awakening.Duration
+	local duration = GameConfig.awakenTime(data.EquippedPower)
+	f.vigia = false
 	f.awakenUntil = os.clock() + duration
 	player:SetAttribute("AwakenedDuration",duration)
 	if gear and not root.Anchored and not titans[player] then
@@ -1480,6 +1488,28 @@ local combatTools: ArtesGuerra.Combat = {
 	end,
 }
 ArtesGuerra.start(combatTools)
+Vigia.start({
+	enemies = enemies :: any, effect = PowerEffect, amount = combatTools.amount, damage = damageEnemy :: any, push = push :: any,
+	root = function(player: Player): BasePart?
+		return if present(player) then rootOf(player) else nil
+	end,
+	busy = function(player: Player): boolean
+		return os.clock() < busyUntil(player)
+	end,
+	landed = function(player: Player)
+		registerHit(player, Awakening.EnergyPerHit)
+	end,
+	extend = function(player: Player, time: number): number
+		local f = fighter(player)
+		if not f.vigia then
+			f.vigia = true
+			f.awakenUntil = os.clock() + time
+			player:SetAttribute("AwakenedDuration", time)
+			player:SetAttribute("AwakenedUntil", workspace:GetServerTimeNow() + time)
+		end
+		return f.awakenUntil
+	end,
+})
 Elementos.start(combatTools)
 Carga.start({ root = rootOf, busy = function(player: Player): boolean
 	return os.clock() < busyUntil(player) or titans[player] ~= nil
@@ -1763,6 +1793,7 @@ task.spawn(function()
 			end
 		end
 		StatusEffect.step(now)
+		Vigia.step(now)
 		-- combo zera sem acertos; despertar acaba no tempo
 		for player, f in pairs(fighters) do
 			if f.combo > 0 and now - f.lastHitAt > Combat.ComboWindow then

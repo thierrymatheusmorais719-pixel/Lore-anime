@@ -74,11 +74,11 @@ local function around(player: Player, center: Vector3, radius: number): { Foe }
 	end)
 end
 -- faixa reta de `origin` para `dir`: do pé de quem usou até `length`, com `half` de cada lado
-local function lane(dir: Vector3, length: number, half: number): Test
+local function lane(dir: Vector3, length: number, half: number, high: number?): Test
 	return function(rel, pad)
 		local flat = rel * FLAT
 		local along = flat:Dot(dir)
-		return along >= -pad and along <= length + pad and (flat - dir * along).Magnitude <= half + pad and math.abs(rel.Y) < 30
+		return along >= -pad and along <= length + pad and (flat - dir * along).Magnitude <= half + pad and math.abs(rel.Y) < (high or 30)
 	end
 end
 -- dano: `multiplier` do GameConfig, igual para inimigos e adversários (cada um com a sua conta)

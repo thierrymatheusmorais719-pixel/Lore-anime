@@ -73,7 +73,14 @@ do
 	for id, pose in pairs(Vigia.Poses) do for name in pairs(pose) do if not known[name] then lost ..= id .. "." .. name .. " " end end end
 	check(lost == "", "toda pose mexe em peças que existem", lost)
 	local before, list = #workspace:GetDescendants(), {}
-	task.spawn(Vigia.show, CFrame.new(500, 0, 500), Vigia.Scale, { 0.9, 1.52 }, 3.2, function(i, tip) table.insert(list, { i, tip }) end)
+	local body, here = Instance.new("Model"), CFrame.new(500, 3, 500)
+	body.Name = "Dono"
+	local hrp = Instance.new("Part")
+	hrp.Name, hrp.Anchored, hrp.Size, hrp.CFrame = "HumanoidRootPart", true, V(2, 2, 1), here
+	hrp.Parent = body
+	body.Parent = workspace
+	Vigia.summon(body, function() return here end, 3.2)
+	Vigia.strike(body, V(0, 0, -1), { 0.9, 1.52 }, function(i, tip) table.insert(list, { i, tip }) end)
 	local giant, below, tall = nil, 0, 0
 	for f = 1, 150 do
 		SIM.frames(1)
@@ -88,7 +95,8 @@ do
 	check(giant ~= nil and #list == 2 and list[1][1] == 1 and list[2][1] == 2, "dois golpes, um por acerto do servidor", #list)
 	check(below > -0.6 * Vigia.Scale and tall * 0.28 > 120, "os pés não afundam e ele passa de 120 metros", below, tall * 0.28)
 	check(list[2] ~= nil and list[2][2].Z < 500 and math.abs(list[2][2].Y) < 0.9 * Vigia.Scale and math.abs(500 - Vigia.Reach * Vigia.Scale - list[2][2].Z) < 1.2 * Vigia.Scale, "a segunda pancada crava a lâmina no chão, no lugar do alvo", list[2] and tostring(list[2][2]))
-	SIM.frames(120)
+	SIM.frames(240)
+	body:Destroy()
 	check(#workspace:GetDescendants() <= before + 2, "some sem deixar peça", #workspace:GetDescendants() - before)
 	local a
 	for _, one in ipairs(PowerConfig.kit("ArcoVoltaico").Awake) do if one.Id == "ArcoVoltaicoAltaC" then a = one end end

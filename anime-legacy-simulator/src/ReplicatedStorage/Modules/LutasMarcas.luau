@@ -7,8 +7,9 @@
 -- Os TEMPOS continuam no LutaKit, iguais aos do servidor. Só desenho: dano, alcance e nomes ficam na ficha. Roda só no CLIENTE.
 
 local K = require(script.Parent:WaitForChild("LutaKit"))
-local Guardiao = require(script.Parent:WaitForChild("GuardiaoOsso"))
 local Vigia = require(script.Parent:WaitForChild("VigiaAlado"))
+local VigiaCliente = require(script.Parent:WaitForChild("VigiaCliente"))
+local GameConfig = require(script.Parent:WaitForChild("GameConfig"))
 local Infinito = require(script.Parent:WaitForChild("VfxInfinito"))
 local VfxOrbe = require(script.Parent:WaitForChild("VfxOrbe"))
 local VfxMalha = require(script.Parent:WaitForChild("VfxMalha"))
@@ -852,73 +853,57 @@ local SPECIAL: { [string]: K.Draw } = {
 	MolaRubraAltaZ = CenaPunho.combo, MolaRubraAltaV = CenaPunho.final,
 	ArcoVoltaicoAltaV = tempestade, ParalaxeAltaV = function() end, -- a expansão de domínio é uma cena do ClientController
 	-- o Vigia da Tempestade levanta atrás de quem usa, corta com uma lâmina e crava as duas; sem a malha dele vem o guardião de ossos
-	ArcoVoltaicoAltaC = K.burst({
+	ArcoVoltaicoAltaC = K.burst({ -- s.pos = onde as lâminas batem. Da primeira vez chama o gigante; com ele em campo, só repete o golpe
 		cast = function(s, ground, radius, time)
-			if Vigia.ready() then
-				local a = s.ability
-				local size = Vigia.Scale * math.clamp(radius / a.Size, 1, 1.25)
-				local start = K.aim(ground - s.dir * (Vigia.Reach * size), s.dir) -- os pés ficam bem atrás, para as lâminas baterem no alvo
-				local where = if s.mine then nil else s.pos
-				Audio.play("Awaken", 0.6, 0.7, where)
-				kit.groundRing(s.pos + V(0, -2.8, 0), Vigia.Lilac, 9, time, 0.8)
-				local hits = { time }
-				for i = 2, a.Hits do
-					hits[i] = time + (i - 1) * a.Interval
-				end
-				local life = hits[#hits] + 1.7
-				if s.mine then -- a câmera sobe com o jogador até o peito e abre para o golpe
-					local function eye(x: number, y: number, z: number): Vector3
-						return start:PointToWorldSpace(V(x, y, z) * size)
-					end
-					local core = eye(Vigia.Core.X, Vigia.Core.Y, Vigia.Core.Z)
-					local function near(x: number, y: number, z: number): Vector3 -- perto do jogador, em studs
-						return core + start:VectorToWorldSpace(V(x, y, z))
-					end
-					CameraCine.play({ -- do chão, olhando para cima; perto do jogador no peito; e de longe, o gigante inteiro
-						{ At = 0, Eye = eye(-1.7, 0.25, -7), Look = eye(0, 5.2, 0), Fov = 74, Cut = true },
-						{ At = time * 0.55, Eye = eye(-1.4, 0.4, -7.6), Look = eye(0, 6.4, 0), Fov = 74 },
-						{ At = time * 0.56, Eye = near(-9, -5, -24), Look = near(0, 9, 0), Fov = 70, Cut = true },
-						{ At = time * 0.9, Eye = near(-12, -4, -34), Look = near(0, 12, 0), Fov = 70 },
-						{ At = time * 0.91, Eye = eye(-7.5, 3.4, -15.5), Look = eye(0, 5.4, 0), Fov = 66, Cut = true },
-						{ At = life - 1.1, Eye = eye(-5.5, 4, -16.5), Look = eye(0, 5.2, 0), Fov = 64 },
-					}, life - 0.8)
-				end
-				Vigia.show(start, size, hits, life, function(i, tip)
-					local p = V(ground.X, ground.Y, ground.Z) + s.dir * 3
-					Audio.play(if i == 1 then "Lamina" else "Slam", 0.9, 0.7, where)
-					if i == 1 then -- o corte: uma lua de luz varre a frente
-						kit.slash(K.aim(p + V(0, 5, 0), s.dir) * ANG(0, 0, rad(-24)), Vigia.Lilac, radius * 0.9, 1.2, 0.34)
-						kit.groundRing(p + V(0, 0.2, 0), Vigia.Lilac, radius * 0.8, 0.4, 0.8)
-						kit.dust(p, radius * 0.5, kit.soil(p).color)
-						return
-					end
-					kit.flash(V(tip.X, ground.Y + 1.5, tip.Z), Vigia.Pale, 2)
-					kit.groundRing(p + V(0, 0.2, 0), Vigia.Pale, radius * 1.1, 0.6, 1.2)
-					kit.cracks(p, radius * 0.9, Vigia.Lilac, 10, 1.8)
-					kit.scorch(p, radius * 0.6, 3)
-					kit.dust(p, radius * 1.4, kit.soil(p).color)
-					kit.debris(p, radius * 0.6, 12, 46, 1.6)
-					for k = -1, 1, 2 do -- poeira grossa nos pés e ao longo das lâminas: ele pesa
-						kit.dust(start:PointToWorldSpace(V(k * 0.95, 0, -0.6) * size), 34, kit.soil(p).color)
-						kit.dust(p + V(s.dir.Z, 0, -s.dir.X) * (k * radius * 1.6), radius, kit.soil(p).color)
-					end
-					for k = 1, 4 do -- raios sobem das lâminas cravadas
-						local q = p + K.polar(k * 1.6, radius * 0.45, 0)
-						kit.bolt(q, q + V(rand(-3, 3), rand(9, 15), rand(-3, 3)), if k % 2 == 0 then Vigia.Pale else Vigia.Lilac, 0.5, 0.2, 1)
-					end
-				end, s.model)
-				task.delay(life - 0.6, function() -- desfaz-se em estilhaços de energia
-					K.loose(start.Position + V(0, 6 * size, 0), { mesh = "Lamina", n = 20, size = 1.5, spread = 13, up = 5, life = 1.5, color = function(k) return if k % 2 == 0 then Vigia.Lilac else Vigia.Pale end, float = true, drop = 13, matte = false })
-				end)
+			local a = s.ability
+			local where = if s.mine then nil else s.pos
+			local feet = s.pos - s.dir * a.Range
+			local fresh = VigiaCliente.call(s.model, GameConfig.Vigia.Time + 1, time * 0.62)
+			Audio.play("Awaken", if fresh then 0.6 else 0.35, 0.7, where)
+			if not Vigia.active(s.model) then -- guardião de ossos: ele mesmo bate com as mãos na frente de quem chamou
+				task.delay(time, VigiaCliente.crash, feet + s.dir * 12, feet + kit.GROUND, 12, true)
 				return
 			end
-			local at = K.aim(ground - s.dir * 7, s.dir)
-			Guardiao.show(at, 1.15, time + 0.12, time + 1.9, function(blow)
-				local p = blow.Position
-				kit.groundRing(p + V(0, 0.2, 0), Guardiao.Lilac, radius * 1.1, 0.6, 1)
-				kit.cracks(p, radius * 0.8, Guardiao.Lilac, 8, 1.6)
-				kit.dust(p, radius * 0.7, kit.soil(p).color)
-				kit.debris(p, radius * 0.4, 7, 26, 0.9)
+			local hits = { time }
+			for i = 2, a.Hits do
+				hits[i] = time + (i - 1) * a.Interval
+			end
+			if fresh then
+				kit.groundRing(feet + V(0, -2.8, 0), Vigia.Lilac, 60, time, 1.4)
+				for k = -1, 1, 2 do -- os pés pesam ao chegar
+					kit.dust(K.aim(feet + kit.GROUND, s.dir):PointToWorldSpace(V(k * 0.95, 0, -0.6) * Vigia.Scale), 34, kit.soil(feet + kit.GROUND).color)
+				end
+			end
+			if fresh and s.mine then -- a câmera sobe com o jogador até o peito e abre para o golpe; só na chegada
+				local start = K.aim(feet + kit.GROUND, s.dir)
+				local function eye(x: number, y: number, z: number): Vector3
+					return start:PointToWorldSpace(V(x, y, z) * Vigia.Scale)
+				end
+				local core = eye(Vigia.Core.X, Vigia.Core.Y, Vigia.Core.Z)
+				local function near(x: number, y: number, z: number): Vector3 -- perto do jogador, em studs
+					return core + start:VectorToWorldSpace(V(x, y, z))
+				end
+				CameraCine.play({ -- do chão, olhando para cima; perto do jogador no peito; e de longe, o gigante inteiro
+					{ At = 0, Eye = eye(-1.7, 0.25, -7), Look = eye(0, 5.2, 0), Fov = 74, Cut = true },
+					{ At = time * 0.55, Eye = eye(-1.4, 0.4, -7.6), Look = eye(0, 6.4, 0), Fov = 74 },
+					{ At = time * 0.56, Eye = near(-9, -5, -24), Look = near(0, 9, 0), Fov = 70, Cut = true },
+					{ At = time * 0.9, Eye = near(-12, -4, -34), Look = near(0, 12, 0), Fov = 70 },
+					{ At = time * 0.91, Eye = eye(-7.5, 3.4, -15.5), Look = eye(0, 5.4, 0), Fov = 66, Cut = true },
+					{ At = hits[#hits] + 0.7, Eye = eye(-5.5, 4, -16.5), Look = eye(0, 5.2, 0), Fov = 64 },
+				}, hits[#hits] + 0.8)
+			end
+			Vigia.strike(s.model, s.dir, hits, function(i, tip)
+				Audio.play(if i == 1 then "Lamina" else "Slam", 0.9, 0.7, where)
+				if i < #hits then -- o corte: uma lua de luz varre a frente
+					kit.slash(K.aim(V(tip.X, ground.Y + 5, tip.Z), s.dir) * ANG(0, 0, rad(-24)), Vigia.Lilac, radius * 2.4, 2.4, 0.34)
+					VigiaCliente.crash(tip, ground, radius, false)
+					return
+				end
+				VigiaCliente.crash(tip, ground, radius * 1.6, true)
+				for k = 1, 4 do -- raios sobem das lâminas cravadas
+					local q = V(tip.X, ground.Y, tip.Z) + K.polar(k * 1.6, radius * 0.8, 0)
+					kit.bolt(q, q + V(rand(-6, 6), rand(20, 34), rand(-6, 6)), if k % 2 == 0 then Vigia.Pale else Vigia.Lilac, 0.9, 0.2, 1)
+				end
 			end)
 		end,
 	}),
