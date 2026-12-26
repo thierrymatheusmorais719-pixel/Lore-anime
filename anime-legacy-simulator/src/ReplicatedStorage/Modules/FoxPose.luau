@@ -108,11 +108,10 @@ function FoxPose.pose(rig: Rig, foot: CFrame, t: number, s: State): ({ BasePart 
 	-- pisca; aperta os olhos no rugido e na investida, e dorme ou cai de olho fechado
 	Blink.step(rig.Eyes, math.clamp(t - rig.Time, 0, 0.1), 0.3 * math.max(s.roar, s.charge, s.dash), math.clamp(math.max(s.sleep, s.fall) * 1.5, 0, 1))
 	rig.Time = t
-	for _, name in ipairs({ "LidL", "LidR", "LowL", "LowR" }) do
-		local lid = rig.Bones[name]
-		if lid and lid.turn then
-			bone(name, glow, Blink.lid(rig.Eyes, lid.turn))
-		end
+	bone("Fechado", glow, CFrame.identity) -- olho fechado de desenho: a placa cobre o olho por um instante
+	local shut = rig.Bones.Fechado
+	if shut then
+		rig.Parts[shut.n].Transparency = if rig.Eyes.Shut > 0.55 then 0 else 1
 	end
 	bone("Jaw", head, A(rad(-1 - 30 * math.clamp(s.jaw, 0, 1) - math.abs(breath)), 0, 0))
 	-- patas: a de cima gira no ombro, a de baixo dobra no joelho; parada, os pés ficam no chão
