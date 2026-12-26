@@ -388,6 +388,15 @@ GameConfig.Powers = {
 for _, power in ipairs(PowerConfig.asPowers()) do
 	table.insert(GameConfig.Powers, power)
 end
+-- OLHAR DA TEMPESTADE (tecla Y do ArcoVoltaico): acende os olhos, com a cena inteira (Charge = segundos parado e protegido). Com eles acesos o dano é
+-- DamageMultiplier vezes maior e a tecla C do Despertar pode chamar o Vigia. Apagam com a mesma tecla, ao cair ou ao trocar de poder
+GameConfig.OlharTempestade = { Id = "OlharTempestade", Name = "Olhar da Tempestade", Label = "Olhos", Key = Enum.KeyCode.Y, Kind = "Eye", Color = Color3.fromRGB(226, 26, 40), Cooldown = 12,
+	DamageMultiplier = 1.15, Radius = 0, Range = 0, Speed = 0, Charge = 8.4, Push = 0, Duration = 0, TickInterval = 0 } :: Technique
+for _, power in ipairs(GameConfig.Powers) do
+	if power.Id == "ArcoVoltaico" then
+		power.Techniques = { GameConfig.OlharTempestade }
+	end
+end
 
 -- PODERES APOSENTADOS: saíram do jogo porque já existe o personagem novo. Ninguém sorteia, escolhe ou recebe; quem tinha um deles
 -- equipado volta ao poder inicial. A ficha fica guardada aqui (as técnicas são usadas pelos testes); para voltar, apague o Id desta lista.
@@ -1071,8 +1080,8 @@ GameConfig.Vigia = {
 	Every = 1.25, -- segundos entre um corte e outro
 	Hit = 0.62, -- do clique até a lâmina bater
 	MaxHeight = 60,
-	Arrive = 11.1, -- primeira vez em campo: segundos da chegada inteira (o despertar dos olhos, as costelas, ele crescendo, as asas) até a primeira batida
-	Birth = 6.9, -- e em que segundo dela o gigante nasce
+	Arrive = 5.6, -- primeira vez em campo: segundos da chegada inteira (as costelas, ele crescendo, as asas) até a primeira batida
+	Birth = 1.4, -- e em que segundo dela o gigante nasce
 }
 -- Golpes próprios dele, só com ele em campo (teclas 1 a 6). Mesmos campos do Arsenal, na medida de quem tem 120 metros:
 -- Arc = leque a partir dos pés · Round e Supreme = círculo de raio Width, Range studs à frente · Lane = reta que corre a Speed

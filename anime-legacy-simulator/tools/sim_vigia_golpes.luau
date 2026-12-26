@@ -73,7 +73,6 @@ fire("AwakenRequest")
 SIM.frames(140)
 stand(200)
 
-print("CHEGADA")
 if not p.Character:FindFirstChild("Head") then
 	local head = Instance.new("Part")
 	head.Name, head.Size = "Head", V(1.2, 1.2, 1.2)
@@ -83,6 +82,56 @@ if not p.Character:FindFirstChild("Head") then
 	drawn.Transparency = 0
 	drawn.Parent = head
 end
+print("OLHOS (tecla Y)")
+local Olhar = require(M.OlharTempestade)
+do
+	check(bar() == 1 and drawings.OlharTempestade ~= nil, "os olhos têm botão próprio na barra (tecla Y)", bar())
+	stand(60)
+	local here = p.Character.HumanoidRootPart.Position
+	table.insert(SIM.groundPlanes, { y = here.Y - 3, center = here, radius = 40 }) -- um chão para o sangue cair
+	local before0, life = #SIM.messages(p, "PowerEffect"), p.Character.Humanoid.Health
+	fire("TechniqueRequest", C, EAST)
+	SIM.frames(4)
+	check((p:GetAttribute("VigiaUntil") or 0) == 0 and sent(before0, C) == 0, "sem os olhos o gigante não vem e nada é gasto")
+	p.Character.Head.CFrame = p.Character.HumanoidRootPart.CFrame * CFrame.new(0, 1.5, 0) -- o simulador não move a cabeça posta à mão
+	fire("TechniqueRequest", "OlharTempestade", EAST)
+	local seen, gone, plate, drops, stains, cine = {}, nil, false, 0, 0, false
+	for i = 1, 11 * 60 do
+		SIM.frames(1)
+		local t = i / 60
+		local gui = p.PlayerGui:FindFirstChild("OlharTempestade")
+		if gui and not seen.gui then seen.gui = t elseif seen.gui and not gui and not gone then gone = t end
+		local mask = p.Character:FindFirstChild("OlharRosto", true)
+		if mask then
+			plate = plate or p.Character.Head.face.Transparency == 1
+			if mask:FindFirstChild("Acesos", true).Visible and not seen.lit then seen.lit = t end
+			if mask:FindFirstChild("Fio", true).Size.Y.Scale > 0.9 and not seen.blood then seen.blood = t end
+		end
+		local orb = gui and gui:FindFirstChild("OlhoD")
+		if orb and orb.Visible and not seen.lines then seen.lines = t end
+		if orb and orb.Visible and orb:FindFirstChild("Iris").Visible and not seen.open then seen.open = t end
+		if t < Olhar.Time and Cine.Active then cine = true end
+		if workspace:FindFirstChild("OlharGota", true) then drops += 1 end
+	end
+	for _, d in ipairs(workspace:GetDescendants()) do if d.Name == "OlharMancha" then stains += 1 end end
+	check(p:GetAttribute("Olho") == true and cine and seen.gui and gone and gone < Olhar.Time + 0.3, "a cena toca na tela de quem usou e termina sozinha", tostring(seen.gui) .. " / " .. tostring(gone))
+	check(seen.lines and seen.open and math.abs(seen.lines - Olhar.Lines) < 0.06 and math.abs(seen.open - Olhar.Open) < 0.06, "os traços se desenham e depois os dois olhos abrem", tostring(seen.lines) .. " / " .. tostring(seen.open))
+	check(plate and seen.lit and math.abs(seen.lit - Olhar.Open) < 0.06 and seen.blood and seen.blood > seen.lit, "o rosto acende junto com os da tela e depois o sangue desce", tostring(seen.lit) .. " / " .. tostring(seen.blood))
+	check(drops > 0 and stains > 0 and stains <= 12, "o sangue pinga e mancha o chão, com limite", drops .. " / " .. stains)
+	check(Olhar.masked(p.Character) and not Cine.Active and p.Character.HumanoidRootPart.Anchored == false, "os olhos continuam acesos no rosto e o jogador fica livre")
+	check(p.Character.Humanoid.Health >= life, "ninguém o machuca durante a cena")
+	SIM.frames(180)
+	fire("TechniqueRequest", "OlharTempestade", EAST)
+	SIM.frames(60)
+	check(p:GetAttribute("Olho") == false and not Olhar.masked(p.Character) and p.Character.Head.face.Transparency == 0, "a mesma tecla apaga e o rosto volta ao normal")
+	SIM.frames(13 * 60)
+	fire("TechniqueRequest", "OlharTempestade", EAST)
+	SIM.frames(math.ceil((Olhar.Time + 0.6) * 60))
+	check(p:GetAttribute("Olho") == true, "e acende de novo")
+	table.clear(SIM.groundPlanes)
+end
+print("CHEGADA")
+stand(200)
 local pieces0 = #workspace:GetDescendants()
 fire("TechniqueRequest", C, EAST)
 SIM.frames(2)
@@ -91,28 +140,17 @@ local cam = workspace.CurrentCamera
 local small, big, redAt, blackAt, near, front, cine, sized = math.huge, 0, nil, nil, math.huge, -1, false, true
 local before = #SIM.messages(p, "DamageIndicator")
 local first
-local Olhar, seen, plate, plateGone, ghost, ghostGone, dusk, duskGone = require(M.OlharTempestade), {}, false, nil, nil, nil, nil, nil
-local eyes, eyesGone, safe, bare, lit = nil, nil, true, true, false
+local ghost, ghostGone, dusk, duskGone = nil, nil, nil, nil
+local safe, bare, lit = true, true, false
 local life0 = p.Character.Humanoid.Health
 for i = 1, math.ceil((rule.Arrive + 0.2) * 60) do
 	SIM.frames(1)
 	local t = i / 60
 	local face, size = Vigia.face(p.Character)
-	local gui = p.PlayerGui:FindFirstChild("OlharTempestade")
-	if gui and not eyes then eyes = t end
-	local mask = p.Character:FindFirstChild("OlharRosto", true)
-	if mask then
-		plate = plate or p.Character.Head.face.Transparency == 1
-		if mask:FindFirstChild("Acesos", true).Visible and not seen.lit then seen.lit = t end
-	elseif plate and not plateGone then plateGone = t end
-	local orb = gui and gui:FindFirstChild("OlhoD")
-	if orb and orb.Visible and not seen.lines then seen.lines = t end
-	if orb and orb.Visible and orb:FindFirstChild("Iris").Visible and not seen.open then seen.open = t end
 	local vulto, dim = giant:FindFirstChild("VigiaVulto"), game:GetService("Lighting"):FindFirstChild("VigiaCrepusculo")
 	if vulto and not ghost then ghost = t elseif ghost and not vulto and not ghostGone then ghostGone = t end
 	if dim and not dusk then dusk = t elseif dusk and not dim and not duskGone then duskGone = t end
-	if eyes and not gui and not eyesGone then eyesGone = t end
-	if t < rule.Birth and giant.Tronco.Transparency < 1 then safe = false end -- o gigante só aparece depois dos olhos
+	if t < rule.Birth and giant.Tronco.Transparency < 1 then safe = false end -- o gigante só aparece depois das costelas
 	if t < rule.Birth + 2.5 and giant.ERaio.Transparency < 1 then bare = false end
 	if t > rule.Arrive - 0.4 and giant.ERaio.Transparency < 0.6 then lit = true end
 	small, big = math.min(small, giant.Cabeca.Size.Y), math.max(big, giant.Cabeca.Size.Y)
@@ -127,12 +165,9 @@ for i = 1, math.ceil((rule.Arrive + 0.2) * 60) do
 		front = math.max(front, cam.CFrame.LookVector:Dot((face.Position - cam.CFrame.Position).Unit))
 	end
 end
-check(eyes and eyes < 0.1 and eyesGone and eyesGone < rule.Birth, "primeiro os dois olhos tomam a tela, e somem antes de ele nascer", tostring(eyes) .. " / " .. tostring(eyesGone))
-check(safe, "o gigante só nasce depois dos olhos")
-check(seen.lines and seen.open and math.abs(seen.lines - Olhar.Lines) < 0.05 and math.abs(seen.open - Olhar.Open) < 0.05, "os traços se desenham e depois os dois olhos abrem", tostring(seen.lines) .. " / " .. tostring(seen.open))
-check(plate and seen.lit and math.abs(seen.lit - Olhar.Open) < 0.05 and plateGone and plateGone < rule.Birth and p.Character.Head.face.Transparency == 0, "o rosto fica de olhos fechados, acende junto com os da tela e volta ao normal", tostring(seen.lit) .. " / " .. tostring(plateGone))
-check(ghost and ghost >= rule.Birth - 0.05 and ghostGone and redAt and ghostGone < rule.Arrive, "ele se forma como vulto vermelho e recupera as cores", tostring(ghost) .. " / " .. tostring(ghostGone))
-check(dusk and duskGone and duskGone < rule.Arrive, "o mundo escurece em vermelho e volta ao normal antes do golpe", tostring(duskGone))
+check(safe, "o gigante só nasce depois das costelas")
+check(ghost and ghost >= rule.Birth - 0.05 and ghostGone and redAt and ghostGone < rule.Arrive, "ele se forma como vulto de luz roxa e recupera as cores", tostring(ghost) .. " / " .. tostring(ghostGone))
+check(dusk and duskGone and duskGone < rule.Arrive, "o mundo escurece em violeta e volta ao normal antes do golpe", tostring(duskGone))
 check(bare and lit, "nasce de mãos vazias e acende as espadas para o primeiro corte")
 check(small < big * 0.25, "ele cresce: começa pequeno e chega ao tamanho inteiro", small .. " -> " .. big)
 check(math.abs(big - require(M.SeaMesh).pieces("Vigia").Cabeca.size.Y * Vigia.Scale) < 0.01, "termina no tamanho certo", big)

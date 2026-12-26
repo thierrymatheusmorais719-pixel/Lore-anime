@@ -1094,6 +1094,10 @@ local function useAbility(player: Player, power: GameConfig.Power, ability: Powe
 	if os.clock() < busyUntil(player) or titans[player] or root.Anchored then
 		return
 	end
+	if ability.Gigante and player:GetAttribute("Olho") ~= true then
+		DataManager.notify(player, "Ative primeiro os olhos (tecla " .. GameConfig.OlharTempestade.Key.Name .. ")", GameConfig.OlharTempestade.Color)
+		return
+	end
 	if Elementos.cast(player, power, ability, root, validDirection(dir, root), charge) then
 		if ability.Gigante then
 			Vigia.call(player, power.Id, root)

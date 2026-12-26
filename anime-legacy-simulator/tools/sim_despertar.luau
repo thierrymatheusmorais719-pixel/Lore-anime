@@ -66,6 +66,7 @@ local function use(a, awake)
 	near(d)
 	SIM.clearMessages(p)
 	p:SetAttribute("Awakened", awake)
+	p:SetAttribute("Olho", true) -- o gigante do ArcoVoltaico pede os olhos acesos
 	fire("TechniqueRequest", p, a.Id, EAST)
 	SIM.run((if a.Gigante then GameConfig.Vigia.Arrive else a.CastTime) + a.Hits * a.Interval + 1.3)
 	return count("PowerEffect", a.Id), count("DamageIndicator")

@@ -11,6 +11,7 @@ local Vfx = require(script.Parent:WaitForChild("Vfx"))
 local VfxFormas = require(script.Parent:WaitForChild("VfxFormas"))
 local CameraCine = require(script.Parent:WaitForChild("CameraCine"))
 local OlharTempestade = require(script.Parent:WaitForChild("OlharTempestade"))
+local OlharCena = require(script.Parent:WaitForChild("OlharCena"))
 local Audio = require(script.Parent:WaitForChild("Audio"))
 local VigiaArtes = require(script.Parent:WaitForChild("VigiaArtes"))
 local kit = Vfx.kit
@@ -19,9 +20,7 @@ local V = Vector3.new
 local VigiaCliente = {}
 function VigiaCliente.preload(mine: boolean?)
 	VigiaAlado.preload()
-	if mine then
-		task.delay(2, OlharTempestade.preload) -- os dois olhos da chegada: só quem usa vê
-	end
+	task.delay(2, OlharTempestade.preload, mine) -- os olhos da tecla Y: o rosto para todos, os da tela só para quem usa
 end
 export type Tools = {
 	lift: (studs: number) -> (), -- sobe a câmera normal
@@ -206,6 +205,7 @@ local function camera(on: boolean)
 end
 
 local function watch(who: Player)
+	OlharCena.watch(who)
 	local function check()
 		local left = VigiaCliente.left(who)
 		if left <= 0 then

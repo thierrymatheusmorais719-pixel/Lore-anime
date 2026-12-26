@@ -17,6 +17,7 @@ local kit = Vfx.kit
 local V, CF, ANG, rad = Vector3.new, CFrame.new, CFrame.Angles, math.rad
 local LILAC, PALE, DEEP = VigiaAlado.Lilac, VigiaAlado.Pale, VigiaAlado.Deep
 local UP = Vector3.yAxis
+local CYAN, INK = Color3.fromRGB(150, 226, 255), Color3.fromRGB(34, 26, 104) -- o raio dele é azul-claro; a tinta que gira em volta é azul-escura
 
 local VigiaArtes = {}
 type Crash = (tip: Vector3, ground: Vector3, radius: number, heavy: boolean) -> ()
@@ -64,6 +65,86 @@ end
 local function crescent(center: Vector3, dir: Vector3, roll: number, radius: number, width: number, time: number)
 	kit.slash(CFrame.lookAt(center, center + dir) * ANG(0, 0, roll) * ANG(0, rad(90), 0), LILAC, radius, width, time)
 end
+-- três aros brancos e finos que correm pelo chão, um atrás do outro
+local function rings(ground: Vector3, radius: number)
+	for i = 1, if Graphics.Current.Effects < 0.6 then 1 else 3 do
+		task.delay((i - 1) * 0.11, function()
+			local host = kit.anchor(CF(ground + UP * (3 + i * 2)), 1)
+			local hoop = VfxFormas.hoop(host, ANG(rad(rand(-5, 5)), 0, rad(rand(-5, 5))), 1, 1.6, if i == 2 then LILAC else PALE, 0.1)
+			VfxFormas.animate(0.75, function(t)
+				hoop.size(radius * (1.05 - 0.2 * i) * (1 - (1 - t) ^ 3))
+				hoop.fade(math.max(0, t - 0.35) / 0.65)
+			end)
+		end)
+	end
+end
+-- o que fica no ar depois do golpe: bolas de luz que flutuam devagar, pétalas de energia e névoa clara
+local function linger(center: Vector3, radius: number, color: Color3, petals: boolean?)
+	if not VigiaArtes.visible(center) then
+		return
+	end
+	local k = if Graphics.Current.Effects < 0.6 then 0.4 else 1
+	local host = kit.anchor(CF(center), 3.4, V(radius * 1.5, radius * 0.7, radius * 1.5))
+	local function orb(tint: Color3, size: number, count: number, alpha: number, bright: number)
+		kit.emitter(host, kit.TEX.glow, tint, { Lifetime = NumberRange.new(1.3, 2.8), Speed = NumberRange.new(2, 12), Drag = 1, Acceleration = V(0, 5, 0), LightEmission = 1, Brightness = bright,
+			Size = kit.seq(0, 0, 0.12, size, 0.7, size * 0.8, 1, 0), Transparency = kit.seq(0, alpha, 0.75, alpha, 1, 1) }):Emit(math.ceil(count * k))
+	end
+	orb(color, 24, 16, 0.3, 3)
+	orb(PALE, 9, 22, 0, 4)
+	kit.emitter(host, kit.TEX.star, color, { Lifetime = NumberRange.new(0.9, 2), Speed = NumberRange.new(4, 18), Drag = 1, Rotation = NumberRange.new(0), Brightness = 3, -- o brilho em cruz, como numa lente
+		Size = kit.seq(0, 0, 0.3, 28, 1, 0), Transparency = kit.seq(0, 0.2, 0.6, 0.35, 1, 1) }):Emit(math.ceil(7 * k))
+	kit.emitter(host, kit.TEX.smoke, PALE:Lerp(LILAC, 0.25), { Lifetime = NumberRange.new(1, 2.2), Speed = NumberRange.new(radius * 0.1, radius * 0.4), Drag = 2, Acceleration = V(0, 3, 0), LightEmission = 0.4,
+		Size = kit.seq(0, radius * 0.25, 0.4, radius * 0.6, 1, radius * 0.85), RotSpeed = NumberRange.new(-20, 20), Transparency = kit.seq(0, 0.7, 0.5, 0.82, 1, 1) }):Emit(math.ceil(12 * k))
+	if petals then
+		kit.emitter(host, kit.TEX.glow, Color3.fromRGB(186, 96, 255), { Lifetime = NumberRange.new(1, 2.4), Speed = NumberRange.new(radius * 0.2, radius * 0.7), Drag = 1.4, Acceleration = V(6, -9, 0), LightEmission = 0.7, Brightness = 3,
+			Size = kit.seq(0, 4.5, 0.6, 3.4, 1, 0), Squash = kit.seq(0, -0.75, 0.5, 0.6, 1, -0.75), RotSpeed = NumberRange.new(-260, 260), Transparency = kit.seq(0, 0, 0.7, 0.1, 1, 1) }):Emit(math.ceil(34 * k))
+	end
+end
+-- pinceladas de tinta azul-escura girando em volta do ponto
+local function ink(center: Vector3, radius: number)
+	for i = 1, 2 do
+		VfxFormas.swirl(CF(center) * ANG(rad(rand(-24, 24)), rand(0, 6), rad(rand(-24, 24))), radius * (0.7 + 0.3 * i), if Graphics.Current.Effects < 0.6 then 3 else 6, radius * 0.12, if i == 1 then INK else DEEP, 0.7)
+	end
+end
+-- o núcleo escuro: sombra roxa que ferve, com o miolo branco aceso, labaredas saindo e um aro em volta. Cresce até `size` e se desfaz
+local function orbDark(center: Vector3, size: number, time: number)
+	local low = Graphics.Current.Effects < 0.6
+	local host = kit.anchor(CF(center), time + 1.2)
+	local shell = kit.anchor(CF(center), time + 0.1)
+	shell.Shape, shell.Material, shell.Color, shell.Transparency = Enum.PartType.Ball, Enum.Material.ForceField, Color3.fromRGB(96, 34, 190), 0
+	kit.emitter(host, kit.TEX.smoke, Color3.fromRGB(46, 14, 92), { Lifetime = NumberRange.new(time * 0.6, time), Speed = NumberRange.new(0, size * 0.2), Drag = 2, LightEmission = 0, -- o corpo escuro
+		Size = kit.seq(0, size * 0.3, 0.25, size * 0.85, 0.75, size * 0.8, 1, size * 0.2), RotSpeed = NumberRange.new(-120, 120), Transparency = kit.seq(0, 0.5, 0.2, 0.15, 0.75, 0.3, 1, 1) }):Emit(if low then 6 else 14)
+	local glow = { { LILAC, 1.1, 0.35, 2 }, { PALE, 0.55, 0.05, 4 }, { Color3.new(1, 1, 1), 0.28, 0, 6 } }
+	for order, g in ipairs(glow) do -- o miolo aceso, por cima da sombra
+		kit.emitter(host, kit.TEX.glow, g[1] :: Color3, { Lifetime = NumberRange.new(time), Speed = NumberRange.new(0), LightEmission = 1, Brightness = g[4], ZOffset = size * 0.3 + order,
+			Size = kit.seq(0, 0, 0.2, size * (g[2] :: number), 0.75, size * (g[2] :: number) * 0.9, 1, 0), Transparency = kit.seq(0, g[3] :: number, 0.8, g[3] :: number, 1, 1) }):Emit(2)
+	end
+	kit.emitter(host, kit.TEX.energy, Color3.fromRGB(150, 60, 255), { Lifetime = NumberRange.new(time * 0.4, time * 0.8), Speed = NumberRange.new(size * 0.35, size * 0.8), Drag = 2, Acceleration = V(0, size * 0.3, 0),
+		Size = kit.seq(0, size * 0.2, 0.4, size * 0.34, 1, 0), RotSpeed = NumberRange.new(-160, 160), Transparency = kit.seq(0, 0.2, 0.6, 0.4, 1, 1), Brightness = 4 }):Emit(if low then 8 else 22)
+	local hoop = VfxFormas.hoop(kit.anchor(CF(center), time + 0.1), ANG(rad(18), 0, rad(-14)), 1, size * 0.05, PALE, 0.05)
+	VfxFormas.animate(time, function(t)
+		local k = math.min(1, t / 0.22) ^ 0.5 * (1 - math.max(0, t - 0.72) / 0.28 * 0.98)
+		shell.Size = V(1, 1, 1) * size * k
+		hoop.size(size * 0.82 * k)
+		hoop.fade(math.max(0, t - 0.6) / 0.4)
+	end)
+end
+-- dois feixes enormes de luz que descem cruzados do céu
+local function beams(center: Vector3, side: Vector3, height: number, wide: number)
+	for k = -1, 1, 2 do
+		local host = kit.anchor(CF(center), 1.5)
+		local a, b = kit.at(host), kit.at(host, side * k * height * 0.62 + UP * height)
+		for order, layer in ipairs({ { 2.6, LILAC, 0.45 }, { 1.2, PALE, 0.1 }, { 0.45, Color3.new(1, 1, 1), 0 } }) do
+			local w, alpha = wide * (layer[1] :: number), layer[3] :: number
+			local ray = kit.beam(host, a, b, ColorSequence.new(layer[2] :: Color3), 0, 0, kit.seq(0, alpha, 0.7, alpha, 1, 1), kit.TEX.glow)
+			ray.ZOffset = order * 0.2
+			kit.tween(ray, 0.12, { Width0 = w, Width1 = w * 1.5 })
+			task.delay(0.75, function()
+				kit.tween(ray, 0.5, { Width0 = 0, Width1 = 0 })
+			end)
+		end
+	end
+end
 -- raios baixos que correm pelo chão, do centro para fora
 local function crawl(center: Vector3, radius: number, count: number)
 	local spin = rand(0, 6)
@@ -79,7 +160,7 @@ local function charge(s: Scene, names: { string })
 	for i, name in ipairs(names) do
 		local blade = VigiaAlado.spot(s.model, name)
 		if blade then
-			kit.bolt(blade + kit.randomDir() * rand(40, 75), blade, if i % 2 == 0 then PALE else LILAC, 3, 0.18, 1)
+			kit.bolt(blade + kit.randomDir() * rand(40, 75), blade, if i % 2 == 0 then PALE else CYAN, 3, 0.18, 1)
 			kit.flash(blade, PALE, 6)
 		end
 	end
@@ -92,7 +173,9 @@ local function burst(s: Scene, center: Vector3, size: number)
 		local out = center + V(math.cos(a), 0, math.sin(a)) * size * rand(0.4, 0.7)
 		task.delay(0.08 + i * 0.05, kit.bolt, out + UP * rand(30, 70), floor(out + kit.randomDir() * 20), if i % 2 == 0 then PALE else LILAC, 3.4, 0.3, 2)
 	end
-	kit.embers(center + UP * 10, LILAC, 40, 90, 24)
+	kit.embers(center + UP * 10, CYAN, 40, 90, 24)
+	rings(center, size * 0.9)
+	linger(center + UP * size * 0.22, size * 0.6, if math.random() < 0.5 then CYAN else LILAC)
 	shake(s, 1, 0.3)
 end
 -- a saída do chão num salto: anel de vento e poeira
@@ -100,6 +183,7 @@ local function leap(s: Scene, time: number, radius: number)
 	task.delay(time, function()
 		if s.alive() then
 			kit.groundRing(s.feet, PALE, radius * 0.75, 0.6, 1.4)
+			rings(s.feet, radius * 1.5)
 			clouds(s.feet, radius * 0.8, 9)
 			VfxFormas.swirl(CF(s.feet + UP * radius * 0.5), radius, 9, 14, PALE, 0.8)
 			Audio.play("Impact", 0.8, 0.6, s.where)
@@ -137,6 +221,8 @@ function PLAY.CruzTormenta(s)
 		burst(s, heart, 150)
 		VfxMalha.burst("Coroa", CF(heart + UP * 14), { Color = PALE, Life = 0.45, From = V(1, 1, 1) * 16, To = V(1, 1, 1) * 74, Turn = 0.3, Hold = 0.1, Shade = true })
 		crawl(heart, 110, 7)
+		kit.flash(s.at(120, 0, 110), Color3.new(1, 1, 1), 34) -- o clarão branco dos dois cortes se encontrando
+		VfxFormas.swirl(CF(s.at(0, 0, 130)), 190, 7, 12, PALE, 0.5) -- o rastro do giro
 		Audio.play("Slam", 1, 0.7, s.where)
 		Audio.play("Raio", 0.7, 0.7, s.where)
 		shake(s, 1.5, 0.45)
@@ -156,6 +242,8 @@ function PLAY.PisadaTrovao(s)
 		kit.groundRing(foot, PALE, wide, 0.7, 1.8)
 		kit.dust(foot, 44, kit.soil(foot).color)
 		kit.debris(foot, 30, 14, 60, 2.4)
+		rings(foot, wide * 1.15)
+		linger(foot + UP * 30, wide * 0.6, CYAN)
 		VfxMalha.burst("Onda", CF(foot + UP * 2), { Color = LILAC, Life = 0.75, From = V(16, 20, 16), To = V(wide, 44, wide), Turn = 1.1, Hold = 0.3, Shade = true })
 		task.delay(0.16, function()
 			VfxMalha.burst("Onda", CF(foot + UP * 2), { Color = PALE, Life = 0.6, From = V(12, 14, 12), To = V(wide * 0.68, 26, wide * 0.68), Turn = -1, Hold = 0.25 })
@@ -191,6 +279,8 @@ function PLAY.VendavalAsas(s)
 			end)
 		end
 		crescent(s.at(20, 0, 90), dir, rand(-0.12, 0.12), 190, 24 * power, 0.55)
+		linger(s.at(s.art.Range * 0.45, 0, 50), 120, LILAC, true)
+		ink(s.at(s.art.Range * 0.4, 0, 60), 90)
 	end
 	VigiaAlado.perform(s.model, s.art.Id, dir, hit, function()
 		gust(1)
@@ -228,7 +318,7 @@ function PLAY.LancaRelampago(s)
 			end
 			if t > spark then
 				spark = t + 0.12
-				kit.bolt(from + kit.randomDir() * 60, from, if math.random() < 0.5 then PALE else LILAC, 3, 0.2, 1)
+				kit.bolt(from + kit.randomDir() * 60, from, if math.random() < 0.5 then PALE else CYAN, 3, 0.2, 1)
 			end
 			task.wait()
 		end
@@ -271,7 +361,8 @@ function PLAY.LancaRelampago(s)
 			crawl(goal, 110, 7)
 			burst(s, goal, 170)
 			task.delay(0.32, function() -- a segunda explosão, maior e mais escura
-				kit.dome(goal + UP * 14, DEEP, 120, 0.8)
+				orbDark(goal + UP * 36, 84, 0.8)
+				ink(goal + UP * 36, 84)
 				kit.energy(goal + UP * 20, LILAC, 24, 80, 16, 12)
 				Audio.play("Blast", 0.7, 0.7, if s.mine then nil else goal)
 			end)
@@ -291,6 +382,8 @@ function PLAY.MergulhoAlado(s)
 			return
 		end
 		Audio.play("Energia", 0.9, 0.6, s.where)
+		ink(VigiaAlado.spot(s.model, "Cabeca") or s.at(0, 0, 400), 120)
+		linger(VigiaAlado.spot(s.model, "Tronco") or s.at(0, 0, 330), 130, LILAC, true)
 		local core = VfxMalha.new("Coroa", CF(s.at(0, 0, 400)), V(1, 1, 1), { Color = DEEP, Life = hit * 0.38 + 0.15 })
 		VfxFormas.animate(hit * 0.38 + 0.04, function(u)
 			local a, b = VigiaAlado.spot(s.model, "ERaio"), VigiaAlado.spot(s.model, "DRaio")
@@ -305,7 +398,9 @@ function PLAY.MergulhoAlado(s)
 		s.crash(center, center, 85, true)
 		burst(s, center, 170)
 		task.delay(0.3, function() -- a energia escura estoura depois da batida
-			kit.dome(center + UP * 20, DEEP, 125, 0.8)
+			orbDark(center + UP * 46, 104, 0.95)
+			ink(center + UP * 46, 105)
+			linger(center + UP * 50, 130, LILAC, true)
 			kit.energy(center + UP * 20, LILAC, 26, 90, 16, 12)
 			Audio.play("Blast", 0.7, 0.6, s.where)
 		end)
@@ -351,9 +446,13 @@ function PLAY.JuizoTempestade(s)
 			for _ = 1, if n % 3 == 0 then 2 else 1 do
 				local blade = VigiaAlado.spot(s.model, "DRaio") -- a espada erguida
 				if blade then
-					kit.bolt(blade + V(rand(-50, 50), 190, rand(-50, 50)), blade, if n % 3 == 0 then PALE else LILAC, 5, 0.32, 3)
+					kit.bolt(blade + V(rand(-36, 36), 260, rand(-36, 36)), blade, if n % 3 == 0 then PALE else CYAN, 7, 0.34, 3)
 					kit.flash(blade, PALE, 9)
 				end
+			end
+			if n % 3 == 1 then -- a cada três raios, os aros no chão e as bolas de luz em volta dele
+				rings(s.feet, 150)
+				linger(s.at(0, 0, 210), 150, CYAN)
 			end
 			Audio.play("Raio", 0.45 + 0.04 * math.min(n, 8), 0.9, s.where)
 			task.wait(math.max(0.16, 0.42 - n * 0.03))
@@ -369,8 +468,11 @@ function PLAY.JuizoTempestade(s)
 			s.flash(PALE, 0.6)
 		end
 		s.crash(center, center, 110, true)
-		kit.pillar(center, LILAC, PALE, 90, 620)
-		kit.dome(center + UP * 12, LILAC, 124, 0.9)
+		beams(center, s.side, 640, 62)
+		orbDark(center + UP * 58, 128, 1.3)
+		ink(center + UP * 50, 130)
+		rings(center, art.Width * 1.3)
+		linger(center + UP * 70, art.Width * 0.9, CYAN, true)
 		kit.pit(center, 74, Color3.fromRGB(30, 22, 38), 8)
 		kit.cracks(center, art.Width, PALE, 14, 3)
 		VfxMalha.burst("Onda", CF(center + UP * 2), { Color = PALE, Life = 1, From = V(20, 30, 20), To = V(art.Width * 1.1, 70, art.Width * 1.1), Turn = 1.3, Hold = 0.3, Shade = true })
@@ -378,7 +480,7 @@ function PLAY.JuizoTempestade(s)
 			task.delay(rand(0, 0.55), function()
 				local a = i / 8 * math.pi * 2
 				local spot = floor(center + V(math.cos(a), 0, math.sin(a)) * art.Width * rand(0.45, 0.95))
-				kit.bolt(spot + V(rand(-40, 40), 260, rand(-40, 40)), spot, if i % 2 == 0 then PALE else LILAC, 6.5, 0.38, 3)
+				kit.bolt(spot + V(rand(-40, 40), 260, rand(-40, 40)), spot, if i % 2 == 0 then PALE else CYAN, 6.5, 0.38, 3)
 				clouds(spot, 40, 3)
 			end)
 		end
@@ -416,6 +518,8 @@ end
 function VigiaArtes.petals(tip: Vector3, dir: Vector3)
 	if VigiaArtes.visible(tip) then
 		kit.embers(tip + UP * 14, LILAC, 26, 60, 14)
+		linger(tip + UP * 26, 70, LILAC, true)
+		rings(floor(tip), 74)
 		VfxFormas.swirl(CFrame.lookAt(tip + UP * 30, tip + UP * 30 + dir) * ANG(rad(70), 0, rad(rand(-20, 20))), 70, 5, 7, PALE, 0.4)
 	end
 end

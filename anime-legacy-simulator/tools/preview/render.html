@@ -191,7 +191,7 @@ for (const list of groups.values()) {
     mesh.setMatrixAt(i, m4.multiply(new THREE.Matrix4().makeScale(...s))); mesh.setColorAt(i, new THREE.Color(`rgb(${p.c[0]},${p.c[1]},${p.c[2]})`));
   });
   mesh.userData.body = p0.m === 'Fabric' || p0.s === 'Head';
-  if (data.vulto && p0.s.startsWith('Sea:Vigia')) mesh.material = new THREE.MeshBasicMaterial({ color: 0xb00c1c }); // Highlight cheio: silhueta
+  if (data.vulto && p0.s.startsWith('Sea:Vigia')) mesh.material = new THREE.MeshBasicMaterial({ color: 0x9a4cf0 }); // Highlight cheio: silhueta
   mesh.frustumCulled = false; mesh.castShadow = !/^Sea:(Colosso|Raposa)/.test(p0.s) && p0.t < .5 && p0.m !== 'ForceField' && p0.m !== "Neon" && !/^Sea:(Mata.Capim|Relva)/.test(p0.s); mesh.receiveShadow = true;
   (p0.b ? boatGroup : sc).add(mesh);
 }
@@ -246,7 +246,10 @@ const blend = (m, le) => { m.blending = THREE.CustomBlending; m.blendSrc = THREE
 const cx = new THREE.Vector3(), cy = new THREE.Vector3(), cz = new THREE.Vector3(); camera.updateMatrixWorld(); camera.matrixWorld.extractBasis(cx, cy, cz);
 list.filter(e => e.k === 'light').sort((a, b) => b.br * b.range - a.br * a.range).slice(0, 10).forEach(e => { // luzes reais dos golpes no cenário
   const l = new THREE.PointLight(new THREE.Color().setRGB(...e.c, THREE.SRGBColorSpace), e.br * e.range * .9, e.range * 1.15, 1.4); l.position.set(...e.p); sc.add(l); });
-if (data.rosto) { const r = data.rosto, c = r.cf, tx = await loader.loadAsync(`data/rosto_${r.src}.png`); tx.colorSpace = THREE.SRGBColorSpace; // SurfaceGui na frente do rosto
+if (data.rosto) { const r = data.rosto, c = r.cf, pic = [], sheet = document.createElement('canvas'), pen = sheet.getContext('2d');
+  for (const n of ['Sangue', r.src]) pic.push((await loader.loadAsync(`data/rosto_${n}.png`)).image);
+  sheet.width = pic[0].width; sheet.height = pic[0].height; const cut = Math.round(sheet.height * r.fio);  if (cut) pen.drawImage(pic[0], 0, 0, sheet.width, cut, 0, 0, sheet.width, cut); pen.drawImage(pic[1], 0, 0);
+  const tx = new THREE.CanvasTexture(sheet); tx.colorSpace = THREE.SRGBColorSpace; // SurfaceGui na frente do rosto
   const m = new THREE.Mesh(new THREE.PlaneGeometry(r.w * 1.12, r.h * 1.12), new THREE.MeshBasicMaterial({ map: tx, transparent: true, alphaTest: .02 }));
   m.matrixAutoUpdate = false; m.matrix.set(c[3], c[4], c[5], c[0], c[6], c[7], c[8], c[1], c[9], c[10], c[11], c[2], 0, 0, 0, 1).multiply(new THREE.Matrix4().makeRotationY(Math.PI)); sc.add(m); }
 // quadros desenhados (VfxFlip): corpo na cor do golpe e miolo claro por cima

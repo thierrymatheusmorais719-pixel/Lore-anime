@@ -22,7 +22,7 @@ HudArte.Skills = {
 	PassoVioleta = "passo", RaiosVioleta = "chuva", ContraVioleta = "contra", PassoPrateado = "esquiva", CemGolpes = "punhos", ContraPrateado = "contra",
 	InvestidaCarmesim = "cometa", EsferaRuina = "esfera", EscudoCarmesim = "escudo", DobraEstelar = "orbita", ChuvaEstelar = "meteoro", EscudoEstelar = "escudo",
 	EscudoInfinito = "escudo", EscudoLunar = "escudo", VooIndigo = "asas",
-	Repulsao = "repulsao", Dominio = "dominio", Lanterna = "flecha", Colheita = "santuario", Estrela = "meteoro", Colosso = "guerreiro", OlhoEterno = "despertar",
+	Repulsao = "repulsao", Dominio = "dominio", Lanterna = "flecha", Colheita = "santuario", Estrela = "meteoro", Colosso = "guerreiro", OlhoEterno = "despertar", OlharTempestade = "despertar",
 	Legiao = "guerreiro", Soberania = "santuario", ChamarVesper = "luaCorte", Cerco = "contra", CortePoente = "garra", QuedaMeioDia = "sol", MantoPenumbra = "escudo",
 	PunhoIncandescente = "punhos", ChuteExplosivo = "choque", Deslocamento = "passo",
 	CorteSombrio = "luaCorte", ImpactoAmaldicoado = "punhos", SequenciaDestrutiva = "cortes", Ruptura = "choque", PeleSombria = "escudo",

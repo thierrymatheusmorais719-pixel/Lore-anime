@@ -1686,7 +1686,7 @@ do
 		local id = attr("EquippedPower", GameConfig.DefaultPowerId) :: string
 		if not lists[id] then
 			local power = GameConfig.getPower(id)
-			lists[id] = table.move(power and power.Techniques or {}, 3, 20, 1, {})
+			lists[id] = table.move(power and power.Techniques or {}, if PowerConfig.slot(id, "X", false) then 1 else 3, 20, 1, {}) -- com X e C próprios, todas ficam aqui
 		end
 		return lists[id]
 	end

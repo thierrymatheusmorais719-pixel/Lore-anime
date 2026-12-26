@@ -1,0 +1,274 @@
+--!strict
+-- OlharCena (ModuleScript) — ReplicatedStorage > Modules > OlharCena
+-- A habilidade OLHAR DA TEMPESTADE (tecla Y do ArcoVoltaico, GameConfig.OlharTempestade) vista no mundo: a fumaça da dor, o estouro, os sons, a
+-- câmera e o SANGUE que sai dos olhos, pinga do queixo e mancha o chão. O que aparece na tela, o rosto e a pose são do OlharTempestade.
+-- Quem liga e desliga os olhos é o SERVIDOR (atributo "Olho", ArtesGuerra). Só no CLIENTE; as manchas somem sozinhas.
+
+local Players = game:GetService("Players")
+local TweenService = game:GetService("TweenService")
+local Modules = script.Parent
+local Olhar = require(Modules:WaitForChild("OlharTempestade"))
+local HeroMoves = require(Modules:WaitForChild("HeroMoves"))
+local Ajustes = require(Modules:WaitForChild("Ajustes"))
+local Audio = require(Modules:WaitForChild("Audio"))
+local CameraCine = require(Modules:WaitForChild("CameraCine"))
+local Graphics = require(Modules:WaitForChild("Graphics"))
+local VfxFormas = require(Modules:WaitForChild("VfxFormas"))
+local kit = require(Modules:WaitForChild("Vfx")).kit
+local V, UP = Vector3.new, Vector3.yAxis
+local rand = VfxFormas.rand
+local SOOT, GORE, BLOOD = Color3.fromRGB(14, 7, 9), Color3.fromRGB(48, 6, 10), Color3.fromRGB(122, 10, 16) -- a fumaça
+local WET, DRY = Color3.fromRGB(116, 4, 12), Color3.fromRGB(58, 3, 8) -- o sangue caindo e já no chão
+
+local OlharCena = {}
+OlharCena.Power = "ArcoVoltaico" -- de quem são estes olhos
+OlharCena.Stains = 12 -- manchas no chão ao mesmo tempo (as mais velhas saem)
+OlharCena.Dry = 14 -- segundos até uma mancha sumir
+
+-- um fio de fumaça: sai de `from`, corre até `to` com a curva `bend`, afina e se desfaz subindo
+local function strand(from: Vector3, to: Vector3, bend: Vector3, width: number, color: Color3, life: number)
+	local host = kit.anchor(CFrame.new(from), life + 0.1)
+	local path = to - from
+	local far, knee = path.Magnitude, path * 0.5 + bend * 0.5
+	local a, m, b = kit.at(host), kit.at(host), kit.at(host)
+	local function face(spot: Vector3, way: Vector3): CFrame -- o X do Attachment aponta para onde o fio corre
+		return CFrame.lookAt(spot, spot + way) * CFrame.Angles(0, math.pi / 2, 0)
+	end
+	a.CFrame, m.CFrame, b.CFrame = face(Vector3.zero, path + bend * 1.5), face(path * 0.08, path), face(path * 0.16, path)
+	kit.tween(m, life * 0.6, { CFrame = face(knee, path) })
+	kit.tween(b, life, { CFrame = face(path + bend * -0.35 + UP * 0.5, path - bend * 1.8) })
+	local tone = ColorSequence.new(color)
+	for i, s in ipairs({ kit.beam(host, a, m, tone, width * 0.35, width, NumberSequence.new(0.25, 0.08)), kit.beam(host, m, b, tone, width, 0, NumberSequence.new(0.08, 0.75)) }) do
+		s.CurveSize0, s.CurveSize1, s.Segments, s.LightEmission = far * 0.2, far * 0.2, 8, 0
+		kit.tween(s, life, if i == 1 then { Width0 = 0, Width1 = 0 } else { Width0 = 0 }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+	end
+end
+
+--------------------------------------------------------------------------------
+-- O SANGUE
+--------------------------------------------------------------------------------
+local stains: { Model } = {}
+local function blob(parent: Instance, shape: Enum.PartType, size: Vector3, cf: CFrame, color: Color3): Part
+	local p = Instance.new("Part")
+	p.Shape, p.Size, p.CFrame, p.Color = shape, size, cf, color
+	p.Material, p.Reflectance = Enum.Material.SmoothPlastic, 0.12 -- molhado
+	p.Anchored, p.CanCollide, p.CanTouch, p.CanQuery, p.CastShadow = true, false, false, false, false
+	p.Parent = parent
+	return p
+end
+-- a mancha: discos chatos que se juntam numa poça torta, com respingos em volta
+local function stain(spot: Vector3, size: number)
+	local group = Instance.new("Model")
+	group.Name = "OlharMancha"
+	local function disc(at: Vector3, wide: number, order: number)
+		local flat = CFrame.new(at + UP * (0.03 + order * 0.004)) * CFrame.Angles(0, 0, math.pi / 2)
+		local p = blob(group, Enum.PartType.Cylinder, V(0.03, 0.05, 0.05), flat, DRY:Lerp(WET, rand(0, 0.7)))
+		TweenService:Create(p, TweenInfo.new(0.16, Enum.EasingStyle.Quad), { Size = V(0.03, wide, wide * rand(0.8, 1)) }):Play()
+	end
+	disc(spot, size, 0)
+	local low = Graphics.Current.Effects < 0.6
+	for i = 1, if low then 1 else 3 do
+		disc(spot + V(rand(-0.42, 0.42), 0, rand(-0.42, 0.42)) * size, size * rand(0.4, 0.7), i)
+	end
+	for i = 1, if low then 2 else 5 do
+		local a = rand(0, 6.28)
+		disc(spot + V(math.cos(a), 0, math.sin(a)) * size * rand(0.7, 1.5), size * rand(0.1, 0.26), 4 + i)
+	end
+	group.Parent = kit.folder()
+	table.insert(stains, group)
+	if #stains > OlharCena.Stains then
+		(table.remove(stains, 1) :: Model):Destroy()
+	end
+	task.delay(OlharCena.Dry - 2, function()
+		for _, p in ipairs(group:GetChildren()) do
+			TweenService:Create(p :: BasePart, TweenInfo.new(1.8), { Transparency = 1 }):Play()
+		end
+		task.wait(2)
+		local i = table.find(stains, group)
+		if i then
+			table.remove(stains, i)
+		end
+		group:Destroy()
+	end)
+end
+-- uma gota se solta do queixo, cai e mancha o chão
+local function drip(model: Model, side: number, size: number)
+	local from = Olhar.chin(model, side)
+	if not from or not kit.visible(from) then
+		return
+	end
+	from += V(rand(-0.05, 0.05), 0, rand(-0.05, 0.05))
+	local ground = VfxFormas.land(from - UP * 6, 6) -- procura só do queixo para baixo: um teto não conta
+	local fall = from.Y - ground.Y
+	if fall < 0.5 or math.abs(fall - 6) < 1e-3 then
+		return -- no ar: nada embaixo
+	end
+	local time = math.sqrt(2 * fall / 40)
+	local drop = blob(kit.folder(), Enum.PartType.Ball, V(1, 1, 1) * size * 0.17, CFrame.new(from), WET)
+	drop.Name = "OlharGota"
+	local mesh = Instance.new("SpecialMesh") -- a gota estica enquanto cai
+	mesh.MeshType, mesh.Scale = Enum.MeshType.Sphere, V(1, 1.7, 1)
+	mesh.Parent = drop
+	TweenService:Create(drop, TweenInfo.new(time, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { CFrame = CFrame.new(ground) }):Play()
+	task.delay(time, function()
+		drop:Destroy()
+		stain(ground, size * rand(0.9, 1.5))
+	end)
+end
+
+--------------------------------------------------------------------------------
+-- A CENA
+--------------------------------------------------------------------------------
+local since: { [Model]: number } = {} -- quem está no meio da cena
+local lasts: { [Model]: number } = {} -- quantas vezes já acendeu: uma cena nova cala o que sobrou da anterior
+local function on(model: Model): boolean
+	local who = Players:GetPlayerFromCharacter(model)
+	return who ~= nil and who:GetAttribute("Olho") == true and model.Parent ~= nil
+end
+function OlharCena.play(model: Model?, mine: boolean, pos: Vector3, dir: Vector3)
+	if not model then
+		return
+	end
+	local body = model :: Model
+	local O = Olhar
+	local started = os.clock()
+	since[body] = started
+	local feet = VfxFormas.land(pos + kit.GROUND, 40)
+	local side = V(-dir.Z, 0, dir.X)
+	local where = if mine then nil else pos
+	local low = Graphics.Current.Effects < 0.6
+	local turn = (lasts[body] or 0) + 1
+	lasts[body] = turn
+	local function at(time: number, fn: () -> ())
+		task.delay(time, function()
+			if lasts[body] == turn and on(body) then
+				fn()
+			end
+		end)
+	end
+	local function shake(power: number, time: number)
+		if mine then
+			CameraCine.shake(power, time)
+		end
+	end
+	local function head(): Vector3
+		local h = body:FindFirstChild("Head")
+		return if h and h:IsA("BasePart") then h.Position else feet + UP * 4.5
+	end
+	HeroMoves.play(body, O.pose, O.Time, true, "Olhar")
+	O.mask(body, true)
+	task.delay(O.Time + 0.2, function()
+		if since[body] == started then
+			since[body] = nil
+		end
+	end)
+	Audio.play("Sombra", 0.6, 0.8, where)
+	-- a dor: a fumaça preta e vermelha sobe em volta da cabeça e das costas e vai engrossando
+	at(O.Hands, function()
+		Audio.play("RegenteCarga", 0.6, 0.7, where)
+	end)
+	local count = if low then 16 else 46
+	for i = 0, count do
+		local u = i / count
+		at(O.Hands + 0.2 + u * (O.Burst - O.Hands - 0.5), function()
+			local a = rand(0, 6.28)
+			local root = head() - UP * rand(0.2, 1.6) - dir * rand(0.2, 0.9) + side * math.cos(a) * rand(0.3, 1.1)
+			local lean = side * math.cos(a) * rand(0.6, 2.4) - dir * rand(0, 0.8)
+			strand(root, root + UP * rand(1.6, 2.6 + 1.4 * u) + lean, lean * -1.7 + UP * rand(-0.4, 0.4), rand(0.3, 0.5) + 0.3 * u, if i % 3 == 0 then BLOOD elseif i % 3 == 1 then GORE else SOOT, rand(0.6, 0.95))
+		end)
+	end
+	for i = 0, 6 do -- cada batida do coração, cada vez mais forte
+		at(O.Hands + 0.25 + i * 0.55, function()
+			Audio.play("Impact", 0.26 + 0.05 * i, 0.5, where)
+			shake(0.1 + 0.04 * i, 0.2)
+		end)
+	end
+	at(O.Burst - 0.04, function() -- estoura em duas asas de fumaça e poeira no chão
+		Audio.play("Blast", 0.7, 1.15, where)
+		Audio.play("Vento", 0.8, 0.8, where)
+		local back = feet - dir * 0.8 + UP * 3.4
+		for k = -1, 1, 2 do
+			local fan = if low then 9 else 20
+			for f = 1, fan do -- cada asa é um leque de fios: os de cima compridos, os de baixo curtos
+				local u = f / fan
+				local angle = math.rad(58 - 88 * u + rand(-5, 5))
+				local way = side * k * math.cos(angle) + UP * math.sin(angle) - dir * rand(0, 0.3)
+				local bend = (UP * math.cos(angle) - side * k * math.sin(angle)) * rand(1, 2.4)
+				strand(back + way * 0.5, back + way * (11.5 - 6 * u + rand(-0.8, 0.8)), bend, rand(0.4, 0.7), if f % 6 == 0 then BLOOD elseif f % 3 == 1 then GORE else SOOT, rand(0.55, 0.8))
+			end
+		end
+		kit.groundRing(feet + UP * 0.2, Color3.fromRGB(255, 244, 240), 22, 0.45, 0.8)
+		kit.dust(feet, 9, Color3.fromRGB(206, 188, 160))
+		shake(1.2, 0.45)
+	end)
+	at(O.Lines, function()
+		Audio.play("Lamina", 0.35, 1.5, where)
+	end)
+	at(O.Open - 0.1, function() -- o corte do som cai no instante em que os olhos abrem
+		Audio.play("OlhoAtiva", 1, 0.9, where)
+		shake(0.35, 0.25)
+	end)
+	-- o sangue pinga: rápido enquanto a câmera olha, depois cada vez mais raro, deixando o rastro de quem anda
+	local wait, k = O.Bleed + 1.15, 0
+	while wait < 26 do
+		k += 1
+		local n = k
+		at(wait, function()
+			drip(body, if n % 2 == 0 then 1 else -1, if n % 5 == 0 then 0.95 else rand(0.5, 0.75))
+		end)
+		wait += 0.24 + 0.1 * k
+	end
+	if not mine or Ajustes.calm() then
+		return
+	end
+	task.spawn(O.scene)
+	local function near(f: number, s: number, y: number): Vector3
+		return feet + dir * f + side * s + UP * y
+	end
+	CameraCine.play({
+		{ At = 0, Eye = near(5, 0.4, 4.8), Look = near(0, 0, 4.4), Fov = 42, Cut = true }, -- o rosto, de olhos fechados
+		{ At = 0.6, Eye = near(5.4, 0.2, 4.8), Look = near(0, 0, 4.2), Fov = 42 },
+		{ At = O.Hands + 0.45, Eye = near(14, 1.2, 6.4), Look = near(0, 0, 3), Fov = 46 }, -- recua com a dor e fica olhando de longe
+		{ At = O.Burst - 0.05, Eye = near(12.4, -0.8, 6), Look = near(0, 0, 2.8), Fov = 46 },
+		{ At = O.Burst + 0.2, Eye = near(15.5, 0, 6.2), Look = near(0, 0, 3.4), Fov = 52 }, -- o estouro empurra a câmera
+		{ At = O.Lines, Eye = near(15, 0, 5.8), Look = near(0, 0, 3.9), Fov = 48 }, -- a pessoa no meio, os olhos dos lados
+		{ At = O.Fade, Eye = near(14.4, 0, 5.6), Look = near(0, 0, 3.9), Fov = 48 },
+		{ At = O.Fade + 0.5, Eye = near(5, 0.5, 4.9), Look = near(0, 0, 4.2), Fov = 42 }, -- corre para o rosto: olhos acesos e o sangue descendo
+		{ At = O.Time - 0.02, Eye = near(4.5, 0.1, 4.8), Look = near(0, 0, 4.2), Fov = 40 },
+	}, O.Time)
+end
+
+-- os olhos ficam acesos no rosto enquanto o servidor disser; vale também para quem chegou depois da cena
+local function check(who: Player)
+	local model = who.Character
+	if not model then
+		return
+	end
+	local lit = who:GetAttribute("Olho") == true and who:GetAttribute("EquippedPower") == OlharCena.Power
+	if not lit then
+		since[model] = nil
+		Olhar.unmask(model)
+	elseif not since[model] and not Olhar.masked(model) then
+		Olhar.preload()
+		if on(model) then
+			Olhar.mask(model, false)
+		end
+	end
+end
+function OlharCena.watch(who: Player)
+	local function later() -- a cena, quando existe, chega logo depois do atributo
+		if who:GetAttribute("Olho") == true then
+			task.wait(0.7)
+		end
+		check(who)
+	end
+	who:GetAttributeChangedSignal("Olho"):Connect(later)
+	who:GetAttributeChangedSignal("EquippedPower"):Connect(later)
+	who.CharacterRemoving:Connect(function(model: Model)
+		since[model], lasts[model] = nil, nil
+		Olhar.unmask(model)
+	end)
+	task.spawn(later)
+end
+
+return OlharCena

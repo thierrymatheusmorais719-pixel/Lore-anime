@@ -387,10 +387,23 @@ end
 -- OLHOS: liga e desliga. O atributo "Olho" é do servidor; o cliente só desenha
 --------------------------------------------------------------------------------
 local function eye(player: Player, power: Power, tech: Tech, root: BasePart, dir: Vector3): boolean
+	if ((player:GetAttribute("VigiaUntil") or 0) :: number) > workspace:GetServerTimeNow() then
+		return true -- com o gigante em campo os olhos não se apagam
+	end
 	local on = player:GetAttribute("Olho") ~= true
 	player:SetAttribute("Olho", on)
 	if on then
 		combat.effect:FireAllClients(player, power.Id, tech.Id, root.Position, dir)
+		if tech.Charge > 0 then -- olhos com cena: parado e protegido até ela acabar, e quem cai perde os olhos
+			combat.hold(player, root, dir, tech.Charge)
+			Guarda.evade(player, tech.Charge + 0.2)
+			local hum = root.Parent and root.Parent:FindFirstChildOfClass("Humanoid")
+			if hum then
+				hum.Died:Once(function()
+					player:SetAttribute("Olho", false)
+				end)
+			end
+		end
 	end
 	return true
 end

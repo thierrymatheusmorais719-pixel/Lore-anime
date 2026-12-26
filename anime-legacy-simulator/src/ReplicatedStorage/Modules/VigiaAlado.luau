@@ -11,7 +11,6 @@ local RunService = game:GetService("RunService")
 local SeaMesh = require(script.Parent:WaitForChild("SeaMesh"))
 local Vfx = require(script.Parent:WaitForChild("Vfx"))
 local Graphics = require(script.Parent:WaitForChild("Graphics"))
-local OlharTempestade = require(script.Parent:WaitForChild("OlharTempestade"))
 local HeroMoves = require(script.Parent:WaitForChild("HeroMoves"))
 local HeroPose = require(script.Parent:WaitForChild("HeroPose"))
 local kit = Vfx.kit
@@ -44,7 +43,7 @@ type Key = { at: number, pose: Pose, cut: boolean? }
 type Limb = { part: BasePart, name: string, parent: string?, joint: Vector3, center: Vector3, size: Vector3 }
 type Leg = { side: number, hip: Vector3, knee: Vector3, ankle: Vector3, thigh: number, shin: number, y: number, goal: number, seen: number, down: boolean }
 type Giant = {
-	model: Model, host: BasePart, limbs: { Limb }, parts: { BasePart }, frames: { CFrame }, trails: { Trail }, rim: Highlight, mist: ParticleEmitter, legs: { Leg },
+	model: Model, host: BasePart, limbs: { Limb }, parts: { BasePart }, frames: { CFrame }, trails: { Trail }, rim: Highlight, mist: ParticleEmitter, halos: { ParticleEmitter }, legs: { Leg },
 	where: () -> CFrame?, scale: number, born: number, rise: number, finish: number, leaveAt: number?, base: CFrame, yaw: number, speed: number, turning: number, stride: number, core: Vector3, shown: number,
 	arrive: number?, wait: number, grown: number, face: CFrame, glow: { BasePart }, red: number, ember: PointLight?, lend: { from: number, back: number }?, lent: number, flare: { Part },
 	armed: boolean, borrow: { from: number, till: number }, drawn: number, fists: { Trail }, shines: { PointLight }, bare: boolean, lamp: PointLight?, owner: Player?, block: number,
@@ -94,9 +93,9 @@ local RAISE = both({ Tronco = V(15, 0, 0), Cabeca = V(-6, 0, 0), DBraco = V(158,
 local SLAM = both({ Tronco = V(-21, 0, 0), Cabeca = V(22, 0, 0), DBraco = V(56, 14, 4), DMao = V(18, 0, 0), DRaio = V(-104, -11, 0), DCoxa = V(40, 0, 10), DCanela = V(-58, 0, 0), ECoxa = V(-14, 0, -10), ECanela = V(-34, 0, 0), DAsaAlta = V(0, -46, -10) })
 local STAND = both({ Tronco = V(0, 0, 0), Cabeca = V(-4, 0, 0), DBraco = V(8, 0, 28), DMao = V(30, 0, 0), DRaio = V(-66, 14, 0), DCoxa = V(4, 0, 5), DCanela = V(-6, 0, 0), ECoxa = V(-4, 0, -5), ECanela = V(-4, 0, 0), DAsaAlta = V(0, 4, 2), EBraco = V(0, 0, -70), EMao = V(0, 90, -4), ERaio = V(0, 0, 0) }) -- a pose da folha
 -- em campo, entre um golpe e outro: espadas baixas, asas meio fechadas
-local CALM = both({ Tronco = V(-2, 0, 0), Cabeca = V(-2, 0, 0), DBraco = V(12, 0, 24), DMao = V(24, 0, -4), DRaio = V(-62, 16, 0), DCoxa = V(5, 0, 5), DCanela = V(-8, 0, 0), ECoxa = V(-3, 0, -5), ECanela = V(-6, 0, 0), DAsaAlta = V(0, -14, -4), EBraco = V(8, 0, -20), EMao = V(20, 0, 4), ERaio = V(-56, -10, 0) })
+local CALM = both({ Tronco = V(-2, 0, 0), Cabeca = V(-2, 0, 0), DBraco = V(10, 0, 7), DMao = V(22, 0, -6), DRaio = V(-62, 16, 0), DCoxa = V(5, 0, 5), DCanela = V(-8, 0, 0), ECoxa = V(-3, 0, -5), ECanela = V(-6, 0, 0), DAsaAlta = V(0, -14, -4), EBraco = V(6, 0, -6), EMao = V(18, 0, 6), ERaio = V(-56, -10, 0) })
 -- em campo com as espadas nas mãos: de pé, peito aberto, lâminas estendidas para os lados e asas altas com a pele caindo
-local ARMED = blades(both({ Tronco = V(2, 0, 0), Cabeca = V(-3, 0, 0), DBraco = V(4, 0, 34), DMao = V(16, 0, 0), DCoxa = V(4, 0, 7), DCanela = V(-7, 0, 0), ECoxa = V(-2, 0, -7), ECanela = V(-6, 0, 0), DAsaAlta = V(0, 8, 16) }), V(1, -0.2, -0.25), V(-1, -0.2, -0.25))
+local ARMED = blades(both({ Tronco = V(2, 0, 0), Cabeca = V(-3, 0, 0), DBraco = V(4, 0, 14), DMao = V(20, 0, 0), DCoxa = V(4, 0, 7), DCanela = V(-7, 0, 0), ECoxa = V(-2, 0, -7), ECanela = V(-6, 0, 0), DAsaAlta = V(0, 8, 16) }), V(1, -0.2, -0.25), V(-1, -0.2, -0.25))
 -- defesa: a espada direita em pé na frente do rosto e a esquerda atravessada na altura do peito
 local GUARD = blades({ Tronco = V(-5, 12, 0), Cabeca = V(-2, -10, 0), DBraco = V(60, 34, 4), DMao = V(72, 0, 0), EBraco = V(52, -22, -30), EMao = V(48, 0, 0), DAsaAlta = V(0, 14, 16), EAsaAlta = V(0, -14, -16) }, V(0.04, 1, -0.12), V(-1, 0.05, -0.2))
 -- o corte da outra espada (cliques alternados)
@@ -154,7 +153,7 @@ FALL = with(FALL, { Giro = V(0, 360, 0) })
 -- JUÍZO: no ar, uma espada só apontada para o céu e a outra baixa, aberta para o lado; os raios caem nela
 local CALLSKY = blades(with(SOAR, { Tronco = V(8, -22, 6), Cabeca = V(16, 14, 0), DBraco = V(172, 0, 10), DMao = V(6, 0, 0), EBraco = V(-6, 0, -42), EMao = V(12, 0, 0), DAsaAlta = V(0, 30, 22), EAsaAlta = V(0, -8, -4), Voo = V(0, 1.7, 0) }), V(0.06, 1, -0.05), V(-1, -0.35, 0))
 local ARTS: { [string]: (hit: number) -> { Key } } = {
-	CruzTormenta = function(h) return { { at = h * 0.3, pose = HOARD }, { at = h - 0.26, pose = HOARD }, { at = h - 0.06, pose = LUNGE, cut = true }, { at = h + 0.4, pose = LUNGE } } end,
+	CruzTormenta = function(h) return { { at = h * 0.3, pose = HOARD }, { at = h - 0.5, pose = HOARD }, { at = h - 0.24, pose = RING, cut = true }, { at = h - 0.04, pose = with(LUNGE, { Giro = V(0, 360, 0) }), cut = true }, { at = h + 0.4, pose = with(LUNGE, { Giro = V(0, 360, 0) }) } } end, -- gira inteiro com as duas lâminas abertas e fecha a cruz
 	PisadaTrovao = function(h) return { { at = h * 0.66, pose = LIFT }, { at = h, pose = STOMP, cut = true }, { at = h + 0.4, pose = STOMP } } end,
 	VendavalAsas = function(h) return { { at = h * 0.7, pose = OPEN }, { at = h, pose = GUST, cut = true }, { at = h + 0.28, pose = OPEN }, { at = h + 0.5, pose = GUST, cut = true }, { at = h + 0.62, pose = GUST } } end,
 	LancaRelampago = function(h) return { { at = 0.26, pose = GATHER }, { at = h * 0.52, pose = AIM }, { at = h - 0.14, pose = AIM }, { at = h, pose = THROW, cut = true }, { at = h + 0.35, pose = THROW } } end,
@@ -239,9 +238,6 @@ local function board(rider: Model, g: Giant)
 	end
 	HeroMoves.play(rider, function(t)
 		local now = os.clock()
-		if g.wait > OlharTempestade.Time and now < g.born - g.wait + OlharTempestade.Time and not g.leaveAt then -- o despertar do olhar, com os pés no chão
-			return OlharTempestade.pose(now - g.born + g.wait)
-		end
 		local down = if g.leaveAt then smooth((now - g.leaveAt) / 0.5) else 0
 		local lift = if now < g.born then 0 else smooth((now - g.born) / math.max(0.5, g.rise * 0.7)) -- antes de ele nascer, só flutua um pouco
 		local goal = root.CFrame:PointToObjectSpace(g.core) / (root.Size.Y / 2)
@@ -352,6 +348,27 @@ function VigiaAlado.summon(rider: Model, where: () -> CFrame?, life: number, siz
 	lamp.Enabled = not wait
 	local mist = kit.emitter(host, kit.TEX.energy, VigiaAlado.Lilac, { Rate = if low then 5 else 14, Lifetime = NumberRange.new(0.5, 1), Speed = NumberRange.new(3, 9), Acceleration = V(0, 10, 0), SpreadAngle = Vector2.new(180, 180),
 		Size = kit.seq(0, math.min(scale, 6) * 0.6, 0.4, math.min(scale, 6) * 1.5, 1, 0), Transparency = kit.seq(0, 1, 0.25, 0.7, 1, 1) })
+	-- O BRILHO: um halo branco-violeta em volta de cada asa e do corpo, e pontos de luz que se soltam delas
+	local halos: { ParticleEmitter } = {}
+	for _, l in ipairs(limbs) do
+		local wing = l.name == "EAsaAlta" or l.name == "DAsaAlta"
+		if wing or l.name == "Tronco" then
+			local wide = scale * (if wing then 2.1 else 3.4)
+			local halo = kit.emitter(l.part, kit.TEX.glow, if wing then VigiaAlado.Pale else VigiaAlado.Lilac, { Rate = if low then 4 elseif wing then 12 else 6, Lifetime = NumberRange.new(0.9, 1.3), Speed = NumberRange.new(0), LockedToPart = true,
+				Size = kit.seq(0, wide * 0.8, 0.5, wide, 1, wide * 0.8), Transparency = kit.seq(0, 1, 0.3, if wing then 0.8 else 0.88, 0.7, if wing then 0.8 else 0.88, 1, 1), ZOffset = -0.5 * scale })
+			table.insert(halos, halo)
+			if wing and not low then
+				table.insert(halos, kit.emitter(l.part, kit.TEX.glow, VigiaAlado.Pale, { Rate = 9, Lifetime = NumberRange.new(0.8, 1.6), Speed = NumberRange.new(4, 14), SpreadAngle = Vector2.new(180, 180), Acceleration = V(0, 9, 0),
+					Size = kit.seq(0, scale * 0.09, 0.4, scale * 0.16, 1, 0), Transparency = kit.seq(0, 0.1, 0.7, 0.3, 1, 1) }))
+				local shine = Instance.new("PointLight")
+				shine.Color, shine.Range, shine.Brightness, shine.Shadows = VigiaAlado.Pale, 60, 2.4, false
+				shine.Parent = l.part
+			end
+		end
+	end
+	for _, halo in ipairs(halos) do
+		halo.Enabled = false
+	end
 	local glow: { BasePart } = {}
 	for _, l in ipairs(limbs) do
 		if l.name == "Glow" then
@@ -378,7 +395,7 @@ function VigiaAlado.summon(rider: Model, where: () -> CFrame?, life: number, siz
 	local g: Giant = {
 		model = model, host = host, limbs = limbs, parts = parts, frames = table.create(#limbs, CFrame.identity), trails = trails, rim = rim, mist = mist, legs = legs, where = where, scale = scale, born = now, rise = rise or 0.8, finish = os.clock() + life,
 		base = base, yaw = yaw, speed = 0, turning = 0, stride = 0, core = (base * CF(CORE * scale)).Position, shown = -1, arrive = arrive, wait = wait or 0, grown = 0.18,
-		armed = false, borrow = { from = 0, till = 0 }, drawn = 0, fists = fists, shines = shines, bare = true, lamp = lamp, owner = game:GetService("Players"):GetPlayerFromCharacter(rider), block = 0, face = base, glow = glow, red = 0, ember = ember, lend = nil, lent = 0, flare = {}, pose = table.clone(BORN), start = table.clone(BORN), keys = { { at = 0.9, pose = CALM } }, moveAt = now, last = 0.9, hits = {}, blades = {}, done = 0, low = false,
+		armed = false, borrow = { from = 0, till = 0 }, drawn = 0, fists = fists, shines = shines, bare = true, lamp = lamp, owner = game:GetService("Players"):GetPlayerFromCharacter(rider), block = 0, face = base, glow = glow, red = 0, ember = ember, lend = nil, lent = 0, halos = halos, flare = {}, pose = table.clone(BORN), start = table.clone(BORN), keys = { { at = 0.9, pose = CALM } }, moveAt = now, last = 0.9, hits = {}, blades = {}, done = 0, low = false,
 	}
 	giants[rider] = g
 	board(rider, g)
@@ -803,6 +820,12 @@ local function update(rider: Model, g: Giant, dt: number, now: number)
 		trail.Enabled = cutting and gone == 0 and drawn <= 0.5
 	end
 	g.mist.Enabled = gone == 0 and age >= 0
+	local bright = gone == 0 and shown > 0.6
+	if g.halos[1].Enabled ~= bright then
+		for _, halo in ipairs(g.halos) do
+			halo.Enabled = bright
+		end
+	end
 end
 
 -- a mesma peça serve para vários donos; sem ninguém em campo o laço não faz nada

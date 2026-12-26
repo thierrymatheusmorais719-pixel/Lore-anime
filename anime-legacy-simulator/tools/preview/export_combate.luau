@@ -21,7 +21,7 @@ me.Parent = workspace
 me:PivotTo(CFrame.new(0, 3, 0))
 p.Character = me
 local fxFolder = Instance.new("Folder")
-local REAL = PART == "aura" or PART == "sinal" or PART == "onda" or PART == "guerra" or PART == "elem" or PART == "quadro" or PART == "regente" or PART == "luta" or PART == "segurar" or PART == "pacote" or PART == "golpes" or PART == "gear5" or PART == "punho" or PART == "fogo" or PART == "roupa" or PART == "vigia" or PART == "vigiagolpes" or PART == "raposa" -- roda o ClientController de verdade
+local REAL = PART == "aura" or PART == "sinal" or PART == "onda" or PART == "guerra" or PART == "elem" or PART == "quadro" or PART == "regente" or PART == "luta" or PART == "segurar" or PART == "pacote" or PART == "golpes" or PART == "gear5" or PART == "punho" or PART == "fogo" or PART == "roupa" or PART == "vigia" or PART == "vigiagolpes" or PART == "olhar" or PART == "raposa" -- roda o ClientController de verdade
 fxFolder.Name = if REAL then "Antiga" else "LocalFx" -- no sinal, quem cria a pasta é o ClientController
 fxFolder.Parent = workspace
 require(RS.Modules.Vfx).start(fxFolder)
@@ -135,9 +135,9 @@ local function export(name, eye, look, fov)
 	if ghost and (ghost.FillTransparency or 0) < 0.5 then grade ..= '"vulto":true,' end
 	local plate = me:FindFirstChild("OlharRosto", true)
 	if plate then -- o rosto do despertar: a folha na frente da cabeça (imagens salvas por olhar.py)
-		local spot = cfs[me.Head] * CFrame.new(0, me.Head.Size.Y * 0.04, -0.63 * 1.24)
+		local spot = cfs[me.Head] * CFrame.new(0, me.Head.Size.Y * -0.067, -0.63 * 1.24)
 		local c = { spot:GetComponents() }
-		grade ..= string.format('"rosto":{"src":"%s","w":%.3f,"h":%.3f,"cf":%s},', if plate:FindFirstChild("Acesos", true).Visible then "Acesos" else "Fechados", plate.Size.X, plate.Size.Y, j(c, "%.4f"))
+		grade ..= string.format('"rosto":{"src":"%s","fio":%.3f,"w":%.3f,"h":%.3f,"cf":%s},', if plate:FindFirstChild("Acesos", true).Visible then "Acesos" else "Fechados", plate:FindFirstChild("Fio", true).Size.Y.Scale, plate.Size.X, plate.Size.Y, j(c, "%.4f"))
 	end
 	local boards = {}
 	for _, d in ipairs(fxFolder:GetDescendants()) do -- a palavra de gibi do golpe final
@@ -661,7 +661,7 @@ if REAL then -- expansão de domínio com o ClientController real: sinal de mão
 		p:SetAttribute("EquippedPower", "ArcoVoltaico")
 		task.spawn(Vigia.preload)
 		SIM.frames(240)
-		skinMaps("Vigia", { "Couro", "Pano", "Cabelo", "Aco", "Escama" })
+		skinMaps("Vigia", { "Aco", "Escama" })
 		p:SetAttribute("VigiaUntil", workspace:GetServerTimeNow() + 150)
 		SIM.frames(180)
 		local k = Vigia.Scale
@@ -686,13 +686,40 @@ if REAL then -- expansão de domínio com o ClientController real: sinal de mão
 		end
 		return
 	end
+	if PART == "olhar" then -- a habilidade dos olhos, vista pela câmera do jogo
+		p:SetAttribute("EquippedPower", "ArcoVoltaico")
+		workspace.Raycast = function(_, from, dir) -- a arena plana desta foto
+			if dir.Y > -1 or from.Y < -0.1 or from.Y + dir.Y > 0 or math.abs(dir.X) + math.abs(dir.Z) > 0.01 then
+				return nil
+			end
+			return { Distance = from.Y, Position = V(from.X, 0, from.Z), Normal = Vector3.yAxis, Material = Enum.Material.Grass, Instance = workspace }
+		end
+		task.spawn(require(RS.Modules.OlharTempestade).preload, true)
+		SIM.frames(400)
+		p:SetAttribute("Olho", true)
+		RS.Remotes.PowerEffect:FireClient(p, p, "ArcoVoltaico", "OlharTempestade", ORIGIN, AHEAD)
+		local gone = 0
+		for i, t in ipairs({ 0.42, 1.5, 2.2, 2.8, 3.4, 4.3, 4.72, 5.75, 6.0, 6.6, 7.7, 8.3, 11 }) do
+			SIM.frames(math.round(t * 60) - gone)
+			gone = math.round(t * 60)
+			if i < 13 then
+				export(string.format("luta_olhar_%02d", i))
+			else
+				export("luta_olhar_chao", V(3.4, 4.6, -8.4), V(0, 1.6, -0.6), 52)
+			end
+		end
+		for _, e in ipairs(SIM.errors) do
+			print("ERRO: " .. e)
+		end
+		return
+	end
 	if PART == "vigia" then -- o guardião alado do Sasuke: o golpe quadro a quadro e o retrato
 		local PowerConfig = require(RS.Modules.PowerConfig)
 		local Vigia = require(RS.Modules.VigiaAlado)
 		p:SetAttribute("EquippedPower", "ArcoVoltaico")
 		task.spawn(Vigia.preload)
 		SIM.frames(240)
-		skinMaps("Vigia", { "Couro", "Pano", "Cabelo", "Aco", "Escama" })
+		skinMaps("Vigia", { "Aco", "Escama" })
 		local a
 		for _, one in ipairs(PowerConfig.kit("ArcoVoltaico").Awake) do if one.Slot == "C" then a = one end end
 		local cast = require(RS.Modules.GameConfig).Vigia.Arrive
@@ -701,10 +728,10 @@ if REAL then -- expansão de domínio com o ClientController real: sinal de mão
 		local gone = 0
 		local k = Vigia.Scale -- o gigante tem 120 metros: as fotos usam as medidas dele
 		local function at(x, y, z) return V(x * k, y * k, z * k) end
-		for i, t in ipairs({ 0.42, 1.5, 2.5, 2.84, 3.0, 3.9, 4.09, 4.7, 5.8, 6.6, 7.2, 7.8, 8.85, 9.35, 9.85, 10.45, 11.14, 11.74, 14.5 }) do -- 1 a 18: a chegada vista pela câmera do jogo
+		for i, t in ipairs({ 0.45, 1.1, 1.7, 2.3, 3.35, 3.85, 4.35, 4.95, 5.64, 6.24, 9 }) do -- 1 a 10: a chegada vista pela câmera do jogo
 			SIM.frames(math.round(t * 60) - gone)
 			gone = math.round(t * 60)
-			if i < 19 then
+			if i < 11 then
 				export(string.format("luta_vigia_%02d", i))
 			else
 				export("luta_vigia_retrato", at(2.4, 2.6, -16), at(0, 5.6, 0), 56)

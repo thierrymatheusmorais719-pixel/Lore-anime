@@ -41,6 +41,7 @@ const [,, base, out, ...names] = process.argv;
       await page.setViewportSize({ width: +w, height: +h });
       await page.goto(`${base}ui.html?scene=${name}&bg=data/_fundo.png`);
       await page.waitForFunction(() => window.READY === true, null, { timeout: 60000 });
+      await page.evaluate(async () => { const m = new Image(); m.src = new URLSearchParams(location.search).get('bg'); await m.decode().catch(() => 0); await new Promise(f => requestAnimationFrame(() => requestAnimationFrame(f))); }); // o fundo já desenhado
       await page.screenshot({ path: `${out}/${name}.png` });
     }
   }));

@@ -63,6 +63,7 @@ def cells(p): # couro: 1 nas rugas entre as células, 0 no meio delas
 def pele(p): return .4 * noise(p * 9) + .25 * noise(p * V(26, 26, 9)) # rugas largas: as miúdas vêm da imagem do jogo (SkinTexture)
 def pano(p): return .5 * noise(p * V(15, 15, 3.2)) + .3 * noise(p * V(4, 4, 17)) + .35 * noise(p * 3.1) # trama grossa e amassado
 def couro(p): return -.6 * cells(p * 3.4) + .35 * noise(p * 8) # asas, ombreiras e botas
+def liso(p): return noise(p * 1.6) # ondas largas e macias
 def aco(p): return .6 * noise(p * V(9, 1.3, 22)) + .4 * noise(p * V(20, 3, 9)) # riscos ao longo do fio
 def surface_(m, C, f, cut, tint): # f = relevo: entorta a luz (normais) e suja a tinta; por cima, manchas grandes, desgaste e pó
     P, N = np.array(m.P, float), np.array(m.N, float); h = f(P); e = .03; G = np.stack([f(P + v) - h for v in np.eye(3) * e], 1) / e; G -= N * (G * N).sum(1)[:, None]
@@ -134,19 +135,22 @@ def tronco():
     for v in np.linspace(0, 1, 7): # saia de pregas fundas
         w = np.mod(us / TAU * 22, 1); fold = np.clip(np.abs(w * 2 - 1) * 3.2, 0, 1); rad = .93 + .52 * v ** .9 - (.02 + .09 * v) * (1 - fold); G.append([(math.sin(u) * k * 1.26, -math.cos(u) * k * (1 - .06 * v), 5.84 - 2.44 * v) for u, k in zip(us, rad)]); K.append(.02 + .46 * fold + .06 * v)
     parts.append(plate(G, K, (0, 0, 4.6), .06, closed=True)); return join(*parts)
-top_ = lambda x: 8.95 + .25 * np.clip((x - .12) / .3, 0, 1.15) ** .8 # beira de cima do rasgo da bochecha: larga perto da orelha
-low_ = lambda x: 8.93 - .055 * np.clip((x - .12) / .2, 0, 1) # a de baixo fica quase reta: nem sorriso, nem tristeza
-def rasgo(p): # a boca da folha: fechada no meio, com um rasgo fundo e escuro em cada bochecha, sem dentes
-    x, y, z = np.abs(p[:, 0]), p[:, 1], p[:, 2]
-    return np.maximum(np.maximum(z - top_(x) + .008 * np.cos(x * 70), low_(x) - z + .006 * np.cos(x * 60)), np.maximum(np.maximum(.125 - x, x - .5), y + .2 + .1 * np.clip(x / .4, 0, 1)))
+FUROS = [((.475, -.17, 9.1), 56, .088, .175), ((.345, -.31, 8.93), 38, .056, .115), ((.215, -.4, 8.83), 22, .038, .08)] # os três buracos ovais de cada lado da boca, do grande (perto da orelha) ao pequeno: centro, lado para onde olha, largura e altura
+def furos(q): # para cada ponto: quanto falta para a beira do oval mais próximo (negativo = dentro) e a que fundura ele está
+    edge, deep = np.full(len(q), 9.), np.full(len(q), 9.)
+    for c, turn, w, h in FUROS:
+        g = math.radians(turn); out, along = V(math.sin(g), -math.cos(g), 0), V(math.cos(g), math.sin(g), 0); r = q - V(*c); e = (np.hypot(r @ along / w, r[:, 2] / h) - 1) * w; o = r @ out
+        e = np.where(np.abs(o) < .2, e, 9.); near = e < edge; edge = np.where(near, e, edge); deep = np.where(near, o, deep)
+    return edge, deep
+def linha(x, z, pts): return np.min([np.hypot(x - (x0 + (x1 - x0) * t), z - (z0 + (z1 - z0) * t)) for (x0, z0), (x1, z1) in zip(pts, pts[1:]) for t in [np.clip(((x - x0) * (x1 - x0) + (z - z0) * (z1 - z0)) / ((x1 - x0) ** 2 + (z1 - z0) ** 2), 0, 1)]], 0)
 EYE = V(.245, -.56, 9.425) # olho em fenda, com a ponta de dentro mais baixa
 def fenda(q): return ellipsoid(q, EYE, (.2, .26, .056), (0, -24, 0))
 def brasa(P): # olho preto com um ponto vermelho aceso no meio, que se apaga para a beira
     d = np.hypot(np.abs(P[:, 0]) - EYE[0] + .012, (P[:, 2] - EYE[2]) * 1.1)
     return np.stack([np.interp(d, (.008, .024, .042, .07), c) for c in ((255, 255, 120, 8), (120, 22, 0, 2), (104, 30, 8, 10))], 1)
-def tracos(p): # os riscos de tinta da folha: dois descem ao lado do nariz, um corre embaixo de cada maçã do rosto, e um por cima da pálpebra
+def tracos(p): # os riscos de tinta da folha: a placa da boca, um corre embaixo de cada maçã do rosto, e um por cima da pálpebra
     q = side(p); x, z = q[:, 0], p[:, 2]; front = p[:, 1] + .3
-    a = np.maximum(np.abs(x - .115 - .05 * np.clip(9.3 - z, 0, 1)), np.abs(z - 9.17) - .15)
+    a = np.minimum(linha(x, z, [(.1, 9.34), (.135, 9.24), (.125, 9.16), (.235, 9.11), (.235, 9.02), (.15, 8.9), (.09, 8.74)]), np.maximum(x, np.abs(z - 8.86) - .2)) # a placa da boca em bico, com a linha no meio
     b = np.maximum(np.abs(z - 9.27 - .32 * np.clip(x - .16, 0, 1) ** 1.4), np.abs(x - .32) - .15)
     c = np.maximum(np.abs(z - 9.7 - .45 * np.clip(x - .1, 0, 1) ** 1.2), np.abs(x - .27) - .19)
     return np.maximum(np.min([a, b, c], 0), front)
@@ -172,22 +176,28 @@ def cabeca():
         for s_ in (-1, 1): d = smin(d, chain(p, [((s_ * .05, -.63, 9.52), .055), ((s_ * .24, -.6, 9.58), .065), ((s_ * .44, -.42, 9.72), .06)], .04), .1) # sobrancelha cerrada em V, sem virar rolo
         d = smax(d, -fenda(q), .012) # olho em fenda
         d = smin(d, chain(p, curve([((0, -.5, 9.5), .1), ((0, -.74, 9.38), .115), ((0, -1.06, 9.2), .085), ((0, -1.38, 9.02), .052)], 9), .03), .06) # nariz comprido
-        d = smin(d, ellipsoid(p, (0, -.45, 9.08), (.2, .19, .26)), .06); d = np.minimum(smax(d, -rasgo(p), .012), ellipsoid(p, (0, .0, 9.06), (.4, .27, .3))) # focinho entre os dois rasgos, com o fundo da boca atrás
-        d = d + .022 * np.clip(1 - np.abs(z - 8.93) / .02, 0, 1) * (x < .16) * (y < -.35) + .016 * np.clip(1 - tracos(p) / .014, 0, 1) # o risco da boca fechada e os da tinta
+        d = smin(d, ellipsoid(p, (0, -.45, 9.08), (.2, .19, .26)), .06); d = smin(d, chain(q, [((.42, -.08, 9.34), .1), ((.42, -.14, 9.08), .13), ((.32, -.25, 8.93), .12), ((.16, -.34, 8.82), .11)], .04), .06) # focinho e a bochecha cheia onde ficam os buracos
+        d = smin(d, ellipsoid(p, (0, -.5, 9.02), (.21, .16, .2)), .05)
+        d = d + .02 * np.clip(1 - tracos(p) / .014, 0, 1) # os riscos de tinta
         flat = q * V(1, 1.9, 1); ear = chain(flat, curve([((.42, .0, 9.08), .06), ((.62, .04, 9.36), .16), ((.86, .08, 9.74), .11), ((1.1, .12, 10.2), .006)], 9), .03) / 1.5; d = smin(d, np.maximum(ear, -ellipsoid(q, (.74, -.12, 9.56), (.07, .1, .28), (0, 32, 0))), .03) # orelha em lâmina
         d = smin(d, chain(q, curve([((.44, .04, 9.5), .1), ((.5, -.02, 9.1), .12), ((.5, .0, 8.76), .09), ((.6, .06, 8.42), .01)], 8), .03), .02) # mecha que desce na frente da orelha
         d = smin(d, chain(p, [((0, -.5, 9.78), .125), ((0, -.68, 9.86), .1), ((0, -.92, 9.98), .035)], .03), .015) # ponta no meio da testa
+        edge, deep = furos(q); d = smax(d - .022 * np.exp(-((edge - .012) / .014) ** 2), -np.maximum(edge, -.12 - deep), .012) # os buracos ovais, com a beira levantada
         for one in [horn, lock] + hair: d = smin(d, chain(p, one, .03), .022)
         return d
     m, C = solid(f, (-1.2, -1.55, 8.25), (1.2, 1.7, 11.05), .02, 24500); P = np.array(m.P); q = side(P); w = np.clip(q[:, 0] / .44, 0, 1.2)
-    deep = rasgo(P) < .008; jaw = np.clip((q[:, 0] - .1) / .16, 0, 1) * np.clip((9.0 - P[:, 2]) / .08, 0, 1) * (q[:, 0] < .46); C *= (1 - .62 * jaw)[:, None] # os lados do queixo somem na sombra
-    C[deep] = V(3, 0, 6); C *= (1 - .85 * np.clip(1.6 - tracos(P) / .016, 0, 1))[:, None] # fundo da boca e riscos de tinta
+    edge = furos(q)[0]; beira = np.clip(1 - np.abs(edge - .03) / .012, 0, 1); C *= (1 - .8 * beira)[:, None]; dentro = np.clip((.02 - edge) / .012, 0, 1)
+    C += (V(6, 0, 12) - C) * dentro[:, None]; C *= (1 - .85 * np.clip(1.6 - tracos(P) / .016, 0, 1))[:, None] # buracos pretos e riscos de tinta
     red = np.exp(-(((q - V(.27, -.58, 9.6)) / V(.15, .3, .075)) ** 2).sum(1)); C += (V(206, 56, 92) - C) * (.75 * red * (P[:, 1] < -.2))[:, None]; C[fenda(q) < .008] = V(4, 0, 8) # pálpebra vermelha, olho preto
     gem = np.exp(-(((P - V(0, -.78, 9.88)) / V(.12, .3, .15)) ** 2).sum(1)); C += (V(204, 130, 255) - C) * (.6 * gem)[:, None] # a ponta da testa é mais clara
     parts, kind = [(m, C)], []
     for k, tint, fat in ((2, V(16, 10, 22), 0), (3, V(255, 26, 40), .008)): # globo preto com a brasa no meio e, por cima dele, o vermelho que só acende na chegada
         for s in (-1, 1): e = sculpt(lambda p: ellipsoid(p * V(s, 1, 1), EYE + V(0, .1 - fat, 0), (.15 + fat, .075, .05 + fat), (0, -24, 0)), (-.5, -.7, 9.2), (.5, -.3, 9.7), .011, 900 if k == 2 else 160); parts.append((e, brasa(np.array(e.P)) if k == 2 else np.tile(tint, (len(e.P), 1)))); kind.append((k, len(e.P)))
     near = np.sort(np.stack([chain(P, one, .03) for one in [horn, lock] + hair]), 0); ink = np.clip(1.5 - (near[1] - near[0]) / .022, 0, 1) * (near[0] < .03); parts[0] = (m, C * (1 - .8 * ink)[:, None]) # risco escuro onde uma mecha encosta na outra
+    for s in (-1, 1): # o miolo preto de cada buraco
+        for c, turn, w, h in FUROS:
+            g = math.radians(turn); out, along = V(math.sin(g), -math.cos(g), 0), V(math.cos(g), math.sin(g), 0); at = V(*c) - out * .085
+            e = sculpt(lambda p: ellipsoid(np.stack([(p * V(s, 1, 1) - at) @ along, (p * V(s, 1, 1) - at) @ out, p[:, 2] - c[2]], 1), (0, 0, 0), (w, .045, h)), tuple(np.minimum(at * V(s, 1, 1), at * V(s, 1, 1)) - .22), tuple(at * V(s, 1, 1) + .22), .012, 180); parts.append((e, np.tile(V(6, 0, 12), (len(e.P), 1)))); kind.append((2, len(e.P)))
     m, C = join(*parts); P = np.array(m.P); fios = np.full(len(P), 9.); own = np.zeros(len(P)); at = len(parts[0][1])
     for one in [horn, lock] + hair: fios = np.minimum(fios, chain(P, one, .03))
     for k, n in kind: own[at:at + n] = k; at += n
@@ -299,7 +309,7 @@ PARTS = [("Tronco", tronco, CHEST, None), ("Cabeca", cabeca, V(0, .08, 8.75), "T
     ("Coxa", coxa, HP, "Tronco"), ("Canela", canela, KN, "Coxa"), ("Garra", pe, AN, "Canela"), ("AsaAlta", asa_alta, W1, "Tronco"), ("Raio", lamina, V(0, 0, 0), None), ("Nucleo", nucleo, V(0, 0, 0), None), ("Cabo", cabo, V(0, 0, 0), None)]
 PAIRS = {"Ombro", "Braco", "Coxa", "Canela", "Garra", "AsaAlta"} # esculpidos de um lado e espelhados
 DIM = [1.] # a luz do Blender é mais forte que a do jogo: a foto usa a tinta mais escura
-SKIN = {"Tronco": (pano, .03, .14), "Cabeca": (pele, .012, .1), "Ombro": (couro, .03, .14), "Braco": (pano, .03, .14), "Coxa": (pano, .03, .14), "Canela": (pano, .03, .14), "Garra": (couro, .024, .14), "AsaAlta": (couro, .035, .16), "Cabo": (aco, .02, .14)} # as mãos usam a pele
+SKIN = {n: (liso, .012, .05) for n in ("Tronco", "Cabeca", "Ombro", "Braco", "Coxa", "Canela", "Garra")} | {"AsaAlta": (couro, .02, .16), "Cabo": (aco, .02, .14)} # o corpo é de luz: liso, sem ruga nem trama
 SLIM = V(.97, .97, 1) # largura do corpo, na mesma altura. A cabeça e as asas não mudam: só acompanham o corpo
 def magro(name, P, N, joint):
     P, N, J = np.array(P, float), np.array(N, float), np.array(joint, float)
@@ -308,15 +318,19 @@ def magro(name, P, N, joint):
     k = np.repeat(SLIM[None], len(P), 0)
     if name == "Tronco": k = k * np.column_stack([1 - w * np.exp(-((P[:, 2] - 6.15) / .75) ** 2) + c * np.exp(-((P[:, 2] - 7.75) / .9) ** 2) for w, c in ((.03, .06), (.02, .03), (0, 0))]) # peito largo, cintura só um pouco mais fina
     N = N / k; return P * k, N / np.maximum(np.linalg.norm(N, axis=1, keepdims=True), 1e-9), J * SLIM
-GLOW = V(40, 6, 94), V(116, 36, 216), V(180, 78, 252), V(206, 118, 255), V(250, 224, 255) # corpo de energia: da dobra mais funda à quina acesa
+GLOW = V(40, 6, 94), V(122, 40, 218), V(194, 94, 250), V(224, 142, 255), V(252, 228, 255) # corpo de energia: da dobra mais funda à quina acesa
 def acesa(name, P, N, C): # no jogo o material é Neon, que não recebe luz: o volume fica pintado aqui
     N = np.array(N, float); k = C.max(1); lo, hi = np.percentile(k, (3, 97)); k = np.clip((k - lo) / max(1., hi - lo), 0, 1)
     k = .08 + .6 * k + .13 * k ** 5 + .06 * N[:, 2] - .04 * N[:, 1]
     if name == "AsaAlta": # a pele e as escamas são quase brancas; a borda e os ossos, roxos
         a, b = asa_alta.skin; at = np.arange(len(k)); bone = (at >= a) & (at < a + b); k = np.where(bone, .5 + .3 * k, np.where(at < a, .94 + .04 * N[:, 2], 1.12 - .5 * np.clip(C.max(1) / 255, 0, 1) ** 1.5))
     if name == "Tronco": k = np.where(np.array(P)[:, 2] > 8.8, 0, k) # o alto do pescoço fica dentro da cabeça e aparece no fundo do rasgo do rosto
-    k = np.clip(k, 0, 1); return np.stack([np.interp(k, (0, .28, .56, .8, 1), [c[j] for c in GLOW]) for j in range(3)], 1)
-def make(i): reset(); m, C = PARTS[i][1](); hair = C[:, 3] if C.shape[1] > 3 else None; raw = C[:, :3]; C = raw if PARTS[i][0] in ("Raio", "Nucleo") else surface_(m, raw, *SKIN.get(PARTS[i][0], (couro, .024, .14))); C = C if hair is None else np.where(hair[:, None] > 1, raw, C); C = C if PARTS[i][0] in ("Raio", "Nucleo") else np.where((np.zeros(len(C)) if hair is None else hair)[:, None] > 1, C, acesa(PARTS[i][0], m.P, m.N, C)); P, N, J = magro(PARTS[i][0], m.P, m.N, PARTS[i][2]); return [tuple(v) for v in P], [tuple(v) for v in N], m.T, m.G, C, hair, J
+    k = np.clip(k, 0, 1); tint = np.stack([np.interp(k, (0, .28, .56, .8, 1), [c[j] for c in GLOW]) for j in range(3)], 1)
+    if name == "AsaAlta": return tint
+    P = np.array(P, float); Q = P + .22 * np.stack([noise(P * 2.3 + a) for a in (3, 17, 41)], 1); size = 1.9 if name == "Cabeca" else 1.15 # nuvens roxas de beira macia sob a pele de luz, como no desenho
+    fog = .62 * noise(Q * size + 9) + .38 * noise(Q * size * 2.4 + 23); dark = np.clip((fog - .04) / .2, 0, 1); lit = np.clip((-fog - .12) / .25, 0, 1); tint = tint * (1 - dark[:, None] * V(.24, .42, .02))
+    return tint + (V(250, 206, 255) - tint) * (.45 * lit * np.clip((k - .4) / .3, 0, 1))[:, None]
+def make(i): reset(); m, C = PARTS[i][1](); hair = C[:, 3] if C.shape[1] > 3 else None; raw = C[:, :3]; C = raw if PARTS[i][0] in ("Raio", "Nucleo") else surface_(m, raw, *SKIN.get(PARTS[i][0], (liso, .012, .05))); C = C if hair is None else np.where(hair[:, None] > 1, raw, C); C = C if PARTS[i][0] in ("Raio", "Nucleo") else np.where((np.zeros(len(C)) if hair is None else hair)[:, None] > 1, C, acesa(PARTS[i][0], m.P, m.N, C)); C = C if PARTS[i][0] != "Cabeca" else C + (V(6, 0, 12) - C) * np.clip((20 - raw.max(1)) / 7, 0, 1)[:, None]; P, N, J = magro(PARTS[i][0], m.P, m.N, PARTS[i][2]); return [tuple(v) for v in P], [tuple(v) for v in N], m.T, m.G, C, hair, J
 def main():
     out = []; order = sorted(range(len(PARTS)), key=lambda i: -(PARTS[i][0] in ("Tronco", "Cabeca", "AsaAlta", "Raio"))); done = Pool(4).map(make, order, 1); done = [done[order.index(i)] for i in range(len(PARTS))]; paint = {"base": (255, 255, 255)}
     parts = []

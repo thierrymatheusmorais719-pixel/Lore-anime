@@ -334,7 +334,7 @@ function OlhoEterno.step(dt: number)
 		end
 	end
 	for _, player in ipairs(Players:GetPlayers()) do
-		if player:GetAttribute("Olho") == true then
+		if player:GetAttribute("Olho") == true and player:GetAttribute("EquippedPower") ~= "ArcoVoltaico" then -- o ArcoVoltaico tem os próprios olhos (OlharCena)
 			local head = player.Character and player.Character:FindFirstChild("Head")
 			local w = worn[player]
 			if w and w.head ~= head then
@@ -351,7 +351,7 @@ function OlhoEterno.step(dt: number)
 			l.Rotation = (l.Rotation + dt * (26 + 1100 * math.exp(-(os.clock() - w.since) * 1.6))) % 360 -- gira rápido ao acender e vai acalmando
 		end
 	end
-	vision(Players.LocalPlayer:GetAttribute("Olho") == true)
+	vision(Players.LocalPlayer:GetAttribute("Olho") == true and Players.LocalPlayer:GetAttribute("EquippedPower") ~= "ArcoVoltaico")
 end
 
 return OlhoEterno

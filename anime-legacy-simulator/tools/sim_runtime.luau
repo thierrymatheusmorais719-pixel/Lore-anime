@@ -90,7 +90,7 @@ SIM.Signal = Signal
 
 local SIGNALS = {
 	Event = true, Running = true, ChildAdded = true, ChildRemoved = true, DescendantAdded = true, DescendantRemoving = true, AncestryChanged = true, Triggered = true, PromptButtonHoldBegan = true, PromptButtonHoldEnded = true, OnServerEvent = true,
-	CharacterAdded = true, CharacterAppearanceLoaded = true, HealthChanged = true, Changed = true, Touched = true, Died = true,
+	CharacterAdded = true, CharacterRemoving = true, CharacterAppearanceLoaded = true, HealthChanged = true, Changed = true, Touched = true, Died = true,
 	OnClientEvent = true, TouchTapInWorld = true, Activated = true, MouseButton1Click = true, InputBegan = true, InputEnded = true, JumpRequest = true, PromptShown = true, PromptHidden = true, MouseEnter = true, SelectionGained = true, SelectionLost = true, MouseLeave = true, MouseButton1Down = true, MouseButton1Up = true,
 }
 local CLASS_METHODS = {}
