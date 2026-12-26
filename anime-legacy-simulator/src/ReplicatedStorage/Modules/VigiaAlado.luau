@@ -20,7 +20,7 @@ local rad, sin = math.rad, math.sin
 local VfxFormas = require(script.Parent:WaitForChild("VfxFormas"))
 
 local VigiaAlado = {}
-VigiaAlado.step = nil :: ((pos: Vector3, power: number) -> ())? -- chamado a cada pisada
+VigiaAlado.step = nil :: ((pos: Vector3, power: number, rider: Model) -> ())? -- chamado a cada pisada
 VigiaAlado.Height = 9.9 -- até o alto do crânio, na medida da escultura
 VigiaAlado.Lilac, VigiaAlado.Pale, VigiaAlado.Deep = Color3.fromRGB(146, 88, 238), Color3.fromRGB(214, 180, 255), Color3.fromRGB(84, 36, 176)
 local BLADES = { -- uma espada em cada mão. Raio = a energia de fora, Nucleo = o miolo claro, Cabo = o punho
@@ -737,7 +737,7 @@ local function update(rider: Model, g: Giant, dt: number, now: number)
 			if not leg.down then
 				leg.down = true
 				if VigiaAlado.step and age > 1.2 and not g.leaveAt and moving > 0.3 then
-					VigiaAlado.step((g.base * CF(V(leg.ankle.X, 0, z) * scale)).Position, 0.45 + 0.4 * walk)
+					VigiaAlado.step((g.base * CF(V(leg.ankle.X, 0, z) * scale)).Position, 0.45 + 0.4 * walk, rider)
 				end
 			end
 		end

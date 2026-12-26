@@ -20,6 +20,7 @@ GuardiaoOsso.Ivory = Color3.fromRGB(240, 232, 250) -- osso
 GuardiaoOsso.Lilac = Color3.fromRGB(196, 160, 255) -- roxo claro
 GuardiaoOsso.Deep = Color3.fromRGB(134, 92, 214) -- fundo dos olhos e das juntas
 GuardiaoOsso.Violet = Color3.fromRGB(150, 62, 240) -- a labareda em volta da forma imperfeita
+GuardiaoOsso.Royal, GuardiaoOsso.Shine = Color3.fromRGB(146, 88, 238), Color3.fromRGB(214, 180, 255) -- as cores do gigante perfeito (VigiaAlado.Lilac e Pale)
 
 type Bone = { name: string, group: string, shape: Enum.PartType, size: Vector3, cf: CFrame, color: Color3, glow: boolean }
 -- onde cada grupo gira
@@ -209,9 +210,10 @@ local function showMesh(place: CFrame | () -> CFrame?, scale: number, blow: numb
 	end
 	model.Parent = kit.folder()
 	local host = kit.anchor(at * CF(0, 6 * scale, 2 * scale), life + 1.4)
-	local lamp = kit.light(host, GuardiaoOsso.Violet, 20 * scale * tall, life, true)
+	local tone = if armored then GuardiaoOsso.Royal else GuardiaoOsso.Violet -- a armadura tem a cor e o brilho do gigante perfeito
+	local lamp = kit.light(host, tone, 20 * scale * tall, life, true)
 	if lamp then
-		lamp.Brightness = 1.8
+		lamp.Brightness = if armored then 2.3 else 1.8
 	end
 	-- a energia que sobe em labareda em volta dos ossos, por trás deles
 	local flames = {}
@@ -223,14 +225,18 @@ local function showMesh(place: CFrame | () -> CFrame?, scale: number, blow: numb
 	for i, part in ipairs(parts) do -- a aura roxa colada nos ossos
 		local big = part.Size.Magnitude
 		if AURA[ORDER[i]] and not (low and i > 2) then
-			table.insert(flames, kit.emitter(part, kit.TEX.glow, GuardiaoOsso.Violet, { Rate = if low then 3 else 7, Lifetime = NumberRange.new(0.7, 1.1), Speed = NumberRange.new(0), LockedToPart = true, ZOffset = -1.5 * scale, LightEmission = 0.35, LightInfluence = 0,
+			table.insert(flames, kit.emitter(part, kit.TEX.glow, tone, { Rate = if low then 3 else 7, Lifetime = NumberRange.new(0.7, 1.1), Speed = NumberRange.new(0), LockedToPart = true, ZOffset = -1.5 * scale, LightEmission = if armored then 0.42 else 0.35, LightInfluence = 0,
 				Size = kit.seq(0, big * 0.35, 0.5, big * 0.6, 1, big * 0.5), Transparency = kit.seq(0, 1, 0.4, 0.5, 1, 1) }))
+			if armored and not low then -- pontos de luz que se soltam dela
+				table.insert(flames, kit.emitter(part, kit.TEX.glow, GuardiaoOsso.Shine, { Rate = 5, Lifetime = NumberRange.new(0.8, 1.5), Speed = NumberRange.new(1 * scale, 3 * scale), SpreadAngle = Vector2.new(180, 180), Acceleration = V(0, 5, 0), LightEmission = 1, LightInfluence = 0,
+					Size = kit.seq(0, 0.12 * scale, 0.4, 0.26 * scale, 1, 0), Transparency = kit.seq(0, 0.2, 0.7, 0.4, 1, 1) }))
+			end
 		end
 	end
 	for i, part in ipairs(parts) do
 		if ORDER[i] == "Fogo" then -- o fogo negro na palma: línguas pretas com a borda roxa
 			local size = part.Size.Y
-			table.insert(flames, kit.emitter(part, kit.TEX.energy, GuardiaoOsso.Violet, { Rate = if low then 4 else 9, Lifetime = NumberRange.new(0.35, 0.6), Speed = NumberRange.new(size * 0.5, size), SpreadAngle = Vector2.new(20, 20), LightEmission = 0.6, LightInfluence = 0,
+			table.insert(flames, kit.emitter(part, kit.TEX.energy, tone, { Rate = if low then 4 else 9, Lifetime = NumberRange.new(0.35, 0.6), Speed = NumberRange.new(size * 0.5, size), SpreadAngle = Vector2.new(20, 20), LightEmission = 0.6, LightInfluence = 0,
 				ZOffset = -1, Size = kit.seq(0, size * 0.5, 0.4, size * 0.8, 1, 0), Transparency = kit.seq(0, 0.6, 0.6, 0.5, 1, 1) }))
 			table.insert(flames, kit.emitter(part, kit.TEX.energy, Color3.fromRGB(8, 3, 16), { Rate = if low then 5 else 11, Lifetime = NumberRange.new(0.35, 0.6), Speed = NumberRange.new(size * 0.5, size), SpreadAngle = Vector2.new(16, 16), LightEmission = 0, LightInfluence = 0,
 				Size = kit.seq(0, size * 0.35, 0.35, size * 0.45, 1, 0), Transparency = kit.seq(0, 0.2, 0.6, 0.35, 1, 1) }))
@@ -252,7 +258,7 @@ local function showMesh(place: CFrame | () -> CFrame?, scale: number, blow: numb
 			local t = Instance.new("Trail")
 			t.Attachment0, t.Attachment1, t.Enabled, t.FaceCamera = a, b, false, false
 			t.Lifetime, t.MinLength, t.LightEmission, t.LightInfluence = 0.16, 0.3, 0.6, 0
-			t.Color = ColorSequence.new(GuardiaoOsso.Lilac, GuardiaoOsso.Violet)
+			t.Color = ColorSequence.new(GuardiaoOsso.Lilac, tone)
 			t.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.45), NumberSequenceKeypoint.new(1, 1) })
 			t.WidthScale = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(1, 0.2) })
 			t.Parent = part
@@ -267,7 +273,7 @@ local function showMesh(place: CFrame | () -> CFrame?, scale: number, blow: numb
 		a.Parent, b.Parent = part, part
 		t.Attachment0, t.Attachment1, t.Enabled, t.FaceCamera = a, b, false, true
 		t.Lifetime, t.MinLength, t.LightEmission, t.LightInfluence = 0.22, 0.2, 0.8, 0
-		t.Color, t.Transparency = ColorSequence.new(GuardiaoOsso.Lilac, GuardiaoOsso.Violet), NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.15), NumberSequenceKeypoint.new(1, 1) })
+		t.Color, t.Transparency = ColorSequence.new(GuardiaoOsso.Lilac, tone), NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.15), NumberSequenceKeypoint.new(1, 1) })
 		t.WidthScale = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(1, 0.1) })
 		t.Parent = part
 		tails[i] = t
@@ -276,7 +282,7 @@ local function showMesh(place: CFrame | () -> CFrame?, scale: number, blow: numb
 		local name = ORDER[i]
 		if armored and (name == "Escudo" or name == "Arco" or name == "Espada") then
 			local size = 1.6 * scale * tall
-			for n, color in ipairs({ GuardiaoOsso.Violet, Color3.fromRGB(8, 3, 16) }) do
+			for n, color in ipairs({ tone, Color3.fromRGB(8, 3, 16) }) do
 				local f = kit.emitter(part, kit.TEX.energy, color, { Rate = if low then 14 else 34, Lifetime = NumberRange.new(0.25, 0.5), Speed = NumberRange.new(3, 9), SpreadAngle = Vector2.new(60, 60), LightEmission = if n == 1 then 0.7 else 0, LightInfluence = 0,
 					Size = kit.seq(0, size, 0.4, size * 1.5, 1, 0), Transparency = kit.seq(0, 0.3, 0.6, 0.5, 1, 1) })
 				f.Enabled = false
@@ -284,8 +290,8 @@ local function showMesh(place: CFrame | () -> CFrame?, scale: number, blow: numb
 			end
 		end
 	end
-	local rim = Instance.new("Highlight") -- traço escuro em volta, como no desenho
-	rim.FillTransparency, rim.OutlineTransparency, rim.OutlineColor = 1, 0.15, Color3.fromRGB(48, 14, 92)
+	local rim = Instance.new("Highlight") -- ossos: traço escuro em volta, como no desenho; armadura: contorno aceso
+	rim.FillTransparency, rim.OutlineTransparency, rim.OutlineColor = 1, if armored then 0.3 else 0.15, if armored then GuardiaoOsso.Shine else Color3.fromRGB(48, 14, 92)
 	rim.DepthMode, rim.Adornee = Enum.HighlightDepthMode.Occluded, model
 	rim.Parent = host
 	local k = scale * SIZE

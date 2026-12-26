@@ -31,9 +31,9 @@ PARTS = {"Tronco": ((0, .2, .4), None, 8500), "Cabeca": ((0, .1, 5.0), "Tronco",
 MADE = {"AnteE": ((3.2, -1.3, 3.5), "BracoE", 5200), "Arco": ((4.35, -3.15, 1.7), "AnteE", 0), "Espada": ((-4.35, -3.15, 1.7), "Mao", 0), "Flecha": ((0, 0, 0), None, 0)}
 ORDER = ["Tronco", "Cabeca", "Glow", "BracoD", "AnteD", "Mao", "Dedos", "Pontas", "Fogo", "BracoE", "Escudo", "AnteE", "Arco", "Espada", "Flecha"]
 AWAY = {k: V(60 * (i + 1), 0, 0) for i, k in enumerate(MADE)} # pintadas longe do corpo, para ele não fazer sombra nelas
-# cor por material: fundo, meio, claro e a borda acesa. No jogo a peça brilha sozinha: cor clara demais viraria branco
-TINT = {"Ametista": ((26, 7, 54), (72, 22, 124), (104, 42, 164), (156, 96, 214)), "Índigo": ((14, 5, 30), (34, 13, 66), (56, 24, 102), (104, 58, 168)),
-    "Abismo": ((3, 1, 8), (8, 4, 18), (16, 7, 32), (70, 30, 112)), "Aura": ((56, 20, 104), (98, 40, 164), (128, 66, 196), (164, 108, 224)),
+# cor por material: fundo, meio, claro e a borda acesa — a mesma tinta do gigante perfeito (GLOW, em vigia.py). No jogo a peça brilha sozinha: cor clara demais viraria branco
+TINT = {"Ametista": ((38, 11, 88), (108, 47, 194), (138, 74, 228), (174, 116, 252)), "Índigo": ((28, 7, 68), (90, 36, 170), (122, 58, 212), (156, 94, 242)),
+    "Abismo": ((3, 1, 8), (8, 4, 18), (16, 7, 32), (70, 30, 112)), "Aura": ((84, 36, 176), (112, 50, 200), (140, 76, 230), (174, 116, 252)),
     "Cristal": ((176, 120, 190), (206, 150, 214), (226, 176, 230), (238, 200, 240)), "Olhar": ((255, 226, 130),) * 4,
     "Brasa": ((120, 34, 196), (172, 62, 236), (208, 96, 250), (238, 160, 255)), "Lamina": ((4, 1, 10), (12, 5, 26), (30, 12, 58), (150, 62, 224))}
 

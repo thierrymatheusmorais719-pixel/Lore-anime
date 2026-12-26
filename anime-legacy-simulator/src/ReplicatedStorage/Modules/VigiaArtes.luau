@@ -494,6 +494,64 @@ function PLAY.JuizoTempestade(s)
 end
 
 -- SOCO (sem espadas): 1 e 2 empurram o ar até o chão lá na frente; no 3 as duas mãos batem no chão e a onda corre
+-- A PISADA dele andando: o pé afunda o chão, a terra racha em volta, fica queimada e o fogo roxo arde na pegada por uns segundos
+local EMBER, SOOT = Color3.fromRGB(118, 44, 226), Color3.fromRGB(8, 3, 16)
+function VigiaArtes.tread(pos: Vector3, power: number, mine: boolean)
+	local cam = workspace.CurrentCamera
+	local far = if cam then (cam.CFrame.Position - pos).Magnitude else 0
+	-- o dono está na testa dele, a mais de 200 studs do pé: sente sempre; os outros, conforme a distância
+	local feel = if mine then 1 else math.clamp(1 - far / 700, 0, 1)
+	if feel > 0.05 and not CameraCine.Active then
+		CameraCine.shake((0.6 + power * 0.9) * feel, 0.4)
+		if CameraCine.Tremble then
+			CameraCine.Tremble((0.6 + power * 0.9) * feel, 0.4)
+		end
+	end
+	if not VigiaArtes.visible(pos) then
+		return
+	end
+	local low = Graphics.Current.Effects < 0.6
+	local ground = floor(pos)
+	Audio.play("Slam", 0.35 + 0.5 * power, 0.5, if mine then nil else ground)
+	local size = 56 * K * (0.8 + power * 0.4) -- meia pegada, em studs
+	local soil = kit.soil(ground).color
+	kit.pit(ground + UP * 0.05, size, soil:Lerp(Color3.fromRGB(14, 8, 20), 0.75), 6)
+	kit.cracks(ground, size * 2.8, EMBER, 10, 4)
+	kit.scorch(ground, size, 6)
+	kit.groundRing(ground + UP * 0.4, LILAC, size * 2.8, 0.5, 1.3)
+	kit.dust(ground, size, soil)
+	kit.debris(ground, size * 0.8, if low then 4 else 9, 44, 1.8)
+	kit.rocks(ground, size * 1.15, if low then 4 else 8, 4.5)
+	-- o fogo: nasce forte em volta do pé e vai baixando em cinco levas
+	local spots = if low then 4 else 8
+	local host = kit.anchor(CF(ground + UP * 1.5), 4.5)
+	local turn = rand(0, 6)
+	local fires: { ParticleEmitter } = {}
+	for i = 1, spots do
+		local a = turn + i / spots * math.pi * 2
+		local out = V(math.cos(a), 0, math.sin(a)) * size * rand(0.85, 1.4)
+		if i % 2 == 0 then -- labaredas altas entre as chamas baixas
+			task.delay(i * 0.06, kit.blaze, ground + out, size * 0.22, size * 0.75, EMBER, LILAC, 1.6)
+		end
+		local spot = kit.at(host, out)
+		for n, color in ipairs({ SOOT, EMBER }) do
+			table.insert(fires, kit.emitter(spot, kit.TEX.energy, color, { Lifetime = NumberRange.new(0.7, 1.3), Speed = NumberRange.new(14, 44), SpreadAngle = Vector2.new(14, 14), LightEmission = if n == 1 then 0 else 0.25, LightInfluence = 0, ZOffset = n - 1,
+				Size = kit.seq(0, 11, 0.3, 26 - n * 4, 1, 0), Transparency = kit.seq(0, 0.15, 0.6, 0.35, 1, 1) }))
+		end
+	end
+	for wave = 0, if low then 2 else 4 do
+		task.delay(wave * 0.55, function()
+			if host.Parent then
+				for _, fire in ipairs(fires) do
+					fire:Emit(math.max(2, 6 - wave))
+				end
+			end
+		end)
+	end
+	if not low then
+		kit.embers(ground + UP * 4, LILAC, 18, 40, 16)
+	end
+end
 function VigiaArtes.punch(fist: Vector3, feet: Vector3, dir: Vector3, step: number, crash: Crash)
 	local rule = GameConfig.Vigia.Fist
 	if step == 3 then

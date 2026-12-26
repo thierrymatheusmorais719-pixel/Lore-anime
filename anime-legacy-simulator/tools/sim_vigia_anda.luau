@@ -54,6 +54,11 @@ local function skirt(when)
 end
 skirt("parado")
 print("ANDANDO")
+local Artes, Cine = require(M.VigiaArtes), require(M.CameraCine)
+local treads, shaken, tread, tremor = 0, 0, Artes.tread, Cine.shake
+Artes.tread = function(...) treads += 1 tread(...) end
+Cine.shake = function(power, time) shaken = math.max(shaken, power) tremor(power, time) end
+steps = 0
 root.CFrame = CF(0, 3, 0)
 SIM.frames(120)
 local slip, sunk, high, last, planted = 0, 0, 0, {}, 0
@@ -74,6 +79,7 @@ end
 print(string.format("  medidas: sola mais funda %.1f, mais alta %.1f, deslize %.1f studs/s (corpo a 20), %d passos, %d quadros de apoio", sunk, high, slip, steps, planted))
 check(crossed < 0.12, "a perna não atravessa a saia: a coxa fica sempre atrás do pano", crossed .. " " .. worst)
 check(steps >= 3 and steps <= 8, "dá passos de gigante", steps)
+check(treads == steps and shaken > 0.6, "cada passo racha e queima o chão, e quem está na testa dele sente", treads .. " / " .. shaken)
 check(sunk > -2 and high > 8, "levanta os pés e não afunda no chão", sunk .. " / " .. high)
 check(planted > 200 and slip < 3, "o pé que pisa não desliza", slip)
 check(((part("Tronco").Position - root.Position) * V(1, 0, 1)).Magnitude < 40, "o gigante acompanha o dono", ((part("Tronco").Position - root.Position) * V(1, 0, 1)).Magnitude)

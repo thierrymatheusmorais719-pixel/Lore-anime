@@ -21,7 +21,7 @@ me.Parent = workspace
 me:PivotTo(CFrame.new(0, 3, 0))
 p.Character = me
 local fxFolder = Instance.new("Folder")
-local REAL = PART == "aura" or PART == "sinal" or PART == "onda" or PART == "guerra" or PART == "elem" or PART == "quadro" or PART == "regente" or PART == "luta" or PART == "segurar" or PART == "pacote" or PART == "golpes" or PART == "gear5" or PART == "punho" or PART == "fogo" or PART == "roupa" or PART == "vigia" or PART == "imperfeito" or PART == "armadura" or PART == "animaossos" or PART == "animaarmadura" or PART == "vigiagolpes" or PART == "olhar" or PART == "raposa" -- roda o ClientController de verdade
+local REAL = PART == "aura" or PART == "sinal" or PART == "onda" or PART == "guerra" or PART == "elem" or PART == "quadro" or PART == "regente" or PART == "luta" or PART == "segurar" or PART == "pacote" or PART == "golpes" or PART == "gear5" or PART == "punho" or PART == "fogo" or PART == "roupa" or PART == "vigia" or PART == "imperfeito" or PART == "armadura" or PART == "animaossos" or PART == "animaarmadura" or PART == "vigiagolpes" or PART == "pisada" or PART == "olhar" or PART == "raposa" -- roda o ClientController de verdade
 fxFolder.Name = if REAL then "Antiga" else "LocalFx" -- no sinal, quem cria a pasta é o ClientController
 fxFolder.Parent = workspace
 require(RS.Modules.Vfx).start(fxFolder)
@@ -888,6 +888,26 @@ if REAL then -- expansão de domínio com o ClientController real: sinal de mão
 			look("solta" .. blow, 66, 17, -20, 10, -18)
 			SIM.frames(110)
 		end
+		return
+	end
+	if PART == "pisada" then -- o guardião alado andando: a pegada rachada e queimada, logo depois do passo e dois segundos mais tarde
+		local Vigia, Artes = require(RS.Modules.VigiaAlado), require(RS.Modules.VigiaArtes)
+		local root = p.Character.HumanoidRootPart
+		p:SetAttribute("EquippedPower", "ArcoVoltaico")
+		task.spawn(Vigia.preload)
+		SIM.frames(240)
+		p:SetAttribute("VigiaUntil", workspace:GetServerTimeNow() + 150)
+		SIM.frames(150)
+		local count, spot, tread = 0, ORIGIN, Artes.tread
+		Artes.tread = function(pos, ...) count += 1 spot = pos tread(pos, ...) end
+		local function walk(goal) for _ = 1, 400 do if count >= goal then return end root.CFrame = root.CFrame + V(0, 0, -18 / 60) SIM.frames(1) end end
+		walk(3)
+		for _ = 1, 20 do root.CFrame = root.CFrame + V(0, 0, -18 / 60) SIM.frames(1) end
+		export("luta_pisada_perto", spot + V(-130, 60, -120), spot + V(0, 10, 0), 50)
+		export("luta_pisada_longe", spot + V(-330, 90, -360), spot + V(0, 130, 0), 60)
+		walk(5)
+		for _ = 1, 45 do root.CFrame = root.CFrame + V(0, 0, -18 / 60) SIM.frames(1) end
+		export("luta_pisada_rastro", spot + V(-190, 130, -100), spot + V(20, 0, 40), 60)
 		return
 	end
 	if PART == "vigia" then -- o guardião alado do Sasuke: o golpe quadro a quadro e o retrato

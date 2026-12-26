@@ -265,7 +265,10 @@ end
 
 function VigiaCliente.start(given: Tools)
 	tools = given
-	VigiaAlado.step = given.step
+	VigiaAlado.step = function(pos, power, rider)
+		given.step(pos, power)
+		VigiaArtes.tread(pos, power, rider == player.Character)
+	end
 	for _, who in ipairs(Players:GetPlayers()) do
 		watch(who)
 	end

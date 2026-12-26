@@ -249,19 +249,25 @@ do
 		Anima.step(s, 1 / 60, at, 9.9, clock, 0, 2.8)
 	end
 	check(Anima.tool(s, clock) == nil and math.abs(s.x[s.slot.Tronco + 2] + 16) < 6, "no fim ele guarda a arma e volta para a guarda", s.x[s.slot.Tronco + 2])
-	-- andando em linha reta: os dois braços balançam bastante, e trocados
-	local walker, pos, span = Anima.new(Anima.Armadura, at, 9.9), 0, { 99, -99, 99, -99 }
-	local d, e, cross = walker.slot.BracoD + 1, walker.slot.BracoE + 1, 0
-	for i = 1, 240 do
-		clock += 1 / 60
-		pos -= 16 / 60
-		Anima.step(walker, 1 / 60, CFrame.new(0, 0, 9.9 + pos), 9.9, clock, 0, 2.8)
-		if i > 60 then
-			local a, b = walker.x[d], walker.x[e]
-			span = { math.min(span[1], a), math.max(span[2], a), math.min(span[3], b), math.max(span[4], b) }
-			cross += (a + 6) * (b - 6)
+	-- andando em linha reta: os braços ficam parados, no esqueleto e na armadura
+	for name, rig in pairs({ Ossos = Anima.Ossos, Armadura = Anima.Armadura }) do
+		local walker, pos, worst = Anima.new(rig, at, 9.9), 0, 0
+		local low, high = {}, {}
+		for i = 1, 300 do
+			clock += 1 / 60
+			pos -= 16 / 60
+			Anima.step(walker, 1 / 60, CFrame.new(0, 0, 9.9 + pos), 9.9, clock, 0, 2.8)
+			if i > 120 then
+				for _, joint in ipairs({ "Tronco", "BracoD", "AnteD", "BracoE", if rig == Anima.Armadura then "Escudo" else "AnteE" }) do
+					for c = 1, 3 do
+						local k = walker.slot[joint] + c
+						low[k], high[k] = math.min(low[k] or 999, walker.x[k]), math.max(high[k] or -999, walker.x[k])
+						worst = math.max(worst, high[k] - low[k])
+					end
+				end
+			end
 		end
+		check(worst < 8, name .. ": andando, os braços ficam parados", string.format("mexe %.1f graus", worst))
 	end
-	check(span[2] - span[1] > 40 and span[4] - span[3] > 30 and cross < 0, "andando, os dois braços balançam trocados", string.format("%.0f e %.0f graus", span[2] - span[1], span[4] - span[3]))
 end
 print(string.format("RESULTADO IMPERFEITO: %d OK, %d FALHAS, %d erros de script", ok, bad, #SIM.errors))

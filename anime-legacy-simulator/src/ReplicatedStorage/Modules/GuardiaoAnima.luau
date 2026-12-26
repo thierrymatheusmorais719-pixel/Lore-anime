@@ -65,23 +65,22 @@ local function wild(s: State, clock: number, walk: number, calm: number)
 	local rattle = pulse(clock + 2, 6.5, 0.7) * calm * sin(clock * 38) -- os ossos chacoalham
 	local cock = twitch(clock, 1.7, 3) * calm
 	local ahead, aside, fall, turn = s.speed.Z, s.speed.X, s.speed.Y, s.turn
-	local pull = s.stride -- cada braçada puxa o corpo: estica devagar, crava e puxa com força
-	local right, left = sin(pull + 0.45 * sin(pull)), -sin(pull + 0.45 * sin(pull))
+	local step = sin(s.stride) * walk
 	local rush = clamp(s.speed.Magnitude, 0, 1)
-	put(s, "Corpo", -3 - 9 * ahead, 0, -5 * aside, 0, -0.12 - (0.22 - 0.2 * math.abs(cos(pull))) * walk + 0.05 * pant * calm)
-	put(s, "Tronco", -9 + pant * 2.4 * calm - 8 * ahead + rattle * 0.9, sway * 6 * calm + left * 15 * walk - turn * 9, sway * -3 * calm + right * 7 * walk - 6 * aside)
-	put(s, "Cabeca", 11 - pant * 1.6 * calm + 14 * ahead - rattle * 1.2, twitch(clock + 0.4, 2.3, 9) * 24 * calm + right * 11 * walk + turn * 16, cock * 17 + rattle * 2 + left * 5 * walk)
-	put(s, "Queixo", -5 - 5 * math.max(0, pant) * calm - pulse(clock + 2, 6.5, 0.7) * calm * (9 + 9 * sin(clock * 30)) - 8 * walk * math.max(0, right))
-	-- braços soltos dos lados, abertos, prontos para dar o bote
-	put(s, "BracoD", 8 + late * 3 * calm + (12 + right * 26) * walk + 12 * fall, -20 + sway * 3 * calm - turn * 10 - right * 12 * walk, 10 + pant * 2.5 * calm + 14 * math.abs(fall) + 6 * walk)
-	put(s, "AnteD", 4 + late * 4 * calm + (6 + right * 14) * walk, -36 + sin(clock * 0.9) * 7 * calm + right * 16 * walk, 0)
-	put(s, "BracoE", 6 - late * 3 * calm + (20 + left * 27) * walk + 12 * fall, 14 + sway * 3 * calm - turn * 10 + left * 8 * walk, -10 - pant * 2.5 * calm - 14 * math.abs(fall) - 6 * walk)
-	put(s, "AnteE", 8 + sin(clock * 1.7 + 1) * 5 * calm + (14 + left * 15) * walk, sin(clock * 0.8 + 2) * 7 * calm, 0)
-	for i = 1, 2 do -- a mão abre para alcançar e crava os dedos na puxada; parada, tamborila
-		local side, reach, tap = if i == 1 then "D" else "E", if i == 1 then right else left, if i == 1 then 0 else 1.9
-		put(s, "Mao" .. side, sin(clock * 1.3 + tap) * 7 * calm - 14 * reach * walk)
-		put(s, "Dedos" .. side, 6 + sin(clock * 2.6 + tap) * 12 * calm - 26 * reach * walk - 14 * rush)
-		put(s, "Pontas" .. side, 10 + sin(clock * 2.6 + tap - 0.8) * 16 * calm - 30 * reach * walk)
+	put(s, "Corpo", -3 - 9 * ahead, 0, -5 * aside, 0, -0.12 - 0.05 * (1 - math.abs(step)) * walk + 0.05 * pant * calm)
+	put(s, "Tronco", -9 + pant * 2.4 * calm - 8 * ahead + rattle * 0.9, sway * 6 * calm - turn * 9, sway * -3 * calm + step * 1.5 - 6 * aside)
+	put(s, "Cabeca", 11 - pant * 1.6 * calm + 14 * ahead - rattle * 1.2, twitch(clock + 0.4, 2.3, 9) * 24 * calm + turn * 16, cock * 17 + rattle * 2 - step * 2)
+	put(s, "Queixo", -5 - 5 * math.max(0, pant) * calm - pulse(clock + 2, 6.5, 0.7) * calm * (9 + 9 * sin(clock * 30)))
+	-- braços soltos dos lados, abertos, prontos para dar o bote. ANDANDO ELES FICAM PARADOS (pedido do dono): só sobem um pouco para a mão não arrastar no chão
+	put(s, "BracoD", 8 + late * 3 * calm + 14 * walk + 12 * fall, -20 + sway * 3 * calm - turn * 10, 10 + pant * 2.5 * calm + 14 * math.abs(fall) + 6 * walk)
+	put(s, "AnteD", 4 + late * 4 * calm + 8 * walk, -36 + sin(clock * 0.9) * 7 * calm, 0)
+	put(s, "BracoE", 6 - late * 3 * calm + 18 * walk + 12 * fall, 14 + sway * 3 * calm - turn * 10, -10 - pant * 2.5 * calm - 14 * math.abs(fall) - 6 * walk)
+	put(s, "AnteE", 8 + sin(clock * 1.7 + 1) * 5 * calm + 10 * walk, sin(clock * 0.8 + 2) * 7 * calm, 0)
+	for i = 1, 2 do -- parada, a mão tamborila
+		local side, tap = if i == 1 then "D" else "E", if i == 1 then 0 else 1.9
+		put(s, "Mao" .. side, sin(clock * 1.3 + tap) * 7 * calm)
+		put(s, "Dedos" .. side, 6 + sin(clock * 2.6 + tap) * 12 * calm - 14 * rush)
+		put(s, "Pontas" .. side, 10 + sin(clock * 2.6 + tap - 0.8) * 16 * calm)
 	end
 	if s.leave > 0 then -- desmonta: a cabeça cai e os braços despencam
 		put(s, "Corpo", -8 * s.leave, 0, 6 * s.leave)
@@ -176,28 +175,24 @@ local function proud(s: State, clock: number, walk: number, calm: number)
 	local breath, late, slow = sin(clock * 2.3), sin(clock * 2.3 - 0.8), sin(clock * 0.8)
 	local ahead, aside, fall, turn = s.speed.Z, s.speed.X, s.speed.Y, s.turn
 	local tread = s.stride * 0.66
-	local step = sin(tread)
-	local thud = (1 - math.abs(step)) ^ 3 -- cada passada é um tranco pesado, sempre rente ao chão
-	-- andando, os braços balançam trocados: um vai à frente enquanto o outro volta, e a ponta chega um pouco depois
-	local swing, lag = step * walk, sin(tread - 0.6) * walk
-	local front, rear = math.max(lag, 0), math.max(-lag, 0)
+	local step = sin(tread) * walk
+	local thud = (1 - math.abs(sin(tread))) ^ 3 * walk -- cada passada é um tranco pesado, sempre rente ao chão. Os braços NÃO balançam (pedido do dono): fica em guarda
 	local flare = pulse(clock, 6, 2) * calm -- o fogo negro cresce na mão
 	for name, p in pairs(AIM.guarda) do -- andando ele fica mais de frente
 		local face = if name == "Tronco" or name == "Corpo" then 1 - 0.5 * walk else 1
 		put(s, name, p[1], (p[2] or 0) * face, p[3], p[4], p[5])
 	end
-	put(s, "Corpo", -11 * ahead - 5 * thud * walk, slow * 1.5 * calm, -6 * aside + step * 7 * walk, 0, (breath * 0.05 - 0.05) * calm - 0.35 * thud * walk)
-	put(s, "Tronco", breath * 2 * calm - 5 * ahead - 5 * thud * walk, slow * 2 * calm + 14 * swing - turn * 8, slow * 1.5 * calm - 5 * aside - step * 4 * walk + turn * 4)
-	put(s, "Cabeca", -breath * 1.4 * calm + 12 * ahead + 4 * thud * walk, 20 - 10 * walk - 12 * swing + slow * 3 * calm + turn * 13, -slow * 1.5 * calm - step * 3 * walk) -- o rosto sempre no alvo
-	put(s, "BracoD", late * 2.5 * calm + 14 * walk + 40 * swing + 12 * fall, 10 * front - turn * 10, late * 2 * calm + 12 * math.abs(fall) + 5 * walk)
-	put(s, "AnteD", late * 2.4 * calm + 8 * flare + 34 * front - 6 * rear, -turn * 8)
-	put(s, "Mao", late * 5 * calm + 14 * lag)
-	put(s, "Dedos", 12 + sin(clock * 1.3) * 7 * calm - 16 * flare + 22 * front - 10 * rear)
-	put(s, "Pontas", 18 + sin(clock * 1.3 - 0.7) * 9 * calm - 14 * flare + 26 * front - 8 * rear)
+	put(s, "Corpo", -9 * ahead - 1.5 * thud, slow * 1.5 * calm, -6 * aside + step * 2, 0, (breath * 0.05 - 0.05) * calm - 0.25 * thud)
+	put(s, "Tronco", breath * 2 * calm - 9 * ahead, slow * 2 * calm - turn * 8, slow * 1.5 * calm - 5 * aside - step + turn * 4)
+	put(s, "Cabeca", -breath * 1.4 * calm + 12 * ahead + thud, 20 - 10 * walk + slow * 3 * calm + turn * 13, -slow * 1.5 * calm - step) -- o rosto sempre no alvo
+	put(s, "BracoD", late * 2.5 * calm + 14 * walk + 12 * fall, -turn * 10, late * 2 * calm + 12 * math.abs(fall) + 5 * walk)
+	put(s, "AnteD", late * 2.4 * calm + 8 * flare + 8 * walk, -turn * 8)
+	put(s, "Mao", late * 5 * calm)
+	put(s, "Dedos", 12 + sin(clock * 1.3) * 7 * calm - 16 * flare)
+	put(s, "Pontas", 18 + sin(clock * 1.3 - 0.7) * 9 * calm - 14 * flare)
 	put(s, "Fogo", sin(clock * 7.1) * 6 - 24 * ahead, 0, cos(clock * 6.3) * 6 + 14 * aside + turn * 14, 0.15 * walk, 0.07 * sin(clock * 4.7) + 0.2 * flare)
-	-- o braço do escudo balança do outro lado; o punho compensa para a placa ficar em pé
-	put(s, "BracoE", late * 2 * calm - 32 * swing + 12 * fall, 8 * swing - turn * 9, -late * 1.5 * calm - 10 * math.abs(fall), 0, 0.06 * late * calm)
-	put(s, "Escudo", -late * 1.5 * calm + 5 * ahead + 20 * lag, slow * 2 * calm + 8 * lag - turn * 10, -4 * swing)
+	put(s, "BracoE", late * 2 * calm + 12 * fall, -turn * 9, -late * 1.5 * calm - 10 * math.abs(fall), 0, 0.06 * late * calm)
+	put(s, "Escudo", -late * 1.5 * calm + 5 * ahead, slow * 2 * calm - turn * 10)
 	if s.leave > 0 then -- baixa a cabeça enquanto afunda
 		put(s, "Tronco", -12 * s.leave)
 		put(s, "Cabeca", 18 * s.leave)
