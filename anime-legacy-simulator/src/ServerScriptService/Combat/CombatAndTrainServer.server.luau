@@ -1518,7 +1518,12 @@ Vigia.start({
 		return f.awakenUntil
 	end,
 })
-Imperfeito.start({ effect = PowerEffect, hold = hold, armor = Guarda.armor, root = function(player: Player): BasePart?
+Imperfeito.start({ effect = PowerEffect, hold = hold, armor = Guarda.armor, cool = function(player: Player, time: number)
+	local ready = techniqueReadyAt[player] or {}
+	techniqueReadyAt[player] = ready
+	ready[GameConfig.Imperfeito.Id] = os.clock() + time
+	player:SetAttribute(GameConfig.Imperfeito.Id .. "ReadyAt", workspace:GetServerTimeNow() + time)
+end, root = function(player: Player): BasePart?
 	return if present(player) then rootOf(player) else nil
 end, busy = function(player: Player): boolean
 	return os.clock() < busyUntil(player)

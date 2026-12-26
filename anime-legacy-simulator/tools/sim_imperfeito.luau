@@ -113,4 +113,59 @@ check(left() > 0, "volta depois da recarga")
 eyes(false)
 SIM.frames(20)
 check(left() <= 0 and bones() == nil, "apagar os olhos desfaz o guardião")
+
+print("ARMADURA")
+local plate = GameConfig.ImperfeitoArmadura
+local function armor() return workspace:FindFirstChild("Armadura", true) end
+local function key() return (p:GetAttribute(tech.Id .. "ReadyAt") or 0) - workspace:GetServerTimeNow() end
+eyes(true)
+SIM.run(math.max(0, key()) + 0.2)
+stand(24)
+fire("TechniqueRequest", tech.Id, EAST)
+SIM.frames(10)
+fire("TechniqueRequest", tech.Id, EAST)
+SIM.frames(20)
+check(p:GetAttribute("ImperfeitoFase") == 1, "G duas vezes seguidas não pula os ossos", p:GetAttribute("ImperfeitoFase"))
+SIM.run(plate.After)
+check(key() <= 0, "com os ossos em campo a tecla volta logo", key())
+local zoom = { p.CameraMinZoomDistance, p.CameraMaxZoomDistance }
+n = hits()
+fire("TechniqueRequest", tech.Id, EAST)
+SIM.frames(6)
+check(p:GetAttribute("ImperfeitoFase") == 2 and math.abs(left() + 0.1 - plate.Duration) < 0.2, "G de novo veste a armadura, com o tempo dela", left())
+SIM.frames(60)
+check(armor() ~= nil and armor():FindFirstChild("Escudo") ~= nil and bones() == nil, "a armadura aparece no lugar dos ossos")
+check(p.CameraMaxZoomDistance >= 60, "a câmera do dono pode abrir", p.CameraMaxZoomDistance)
+check(p.Character.Humanoid.CameraOffset.Y > 15, "a câmera sobe para olhar por cima dos ombros", p.Character.Humanoid.CameraOffset.Y)
+SIM.frames(20)
+check(hits() - n == 1, "a chegada dela atinge quem está perto", hits() - n)
+local peito, dono = armor().Tronco, p.Character.HumanoidRootPart
+local ahead = (dono.Position - peito.Position):Dot(dono.CFrame.LookVector) - peito.Size.Z / 2
+check(ahead > -1 and ahead < 9, "o dono fica na frente do peito, fora do corpo", ahead)
+stand(34)
+SIM.frames(30)
+m, n, punches = #SIM.messages(p, "PowerEffect"), hits(), {}
+for _ = 1, 2 do
+	stand(34) -- o golpe empurra o alvo
+	fire("AttackRequest", BOSS)
+	SIM.frames(62)
+end
+for i, x in ipairs(SIM.messages(p, "PowerEffect")) do if i > m and x[3] == "ImperfeitoSoco" then table.insert(punches, x[6]) end end
+check(#punches == 2 and punches[1] == 1 and punches[2] == 2 and hits() - n == 2, "os cliques alternam a palma do fogo negro e o escudo, e acertam a 34 studs", #punches .. " / " .. hits() - n)
+stand(200)
+SIM.run(1)
+local plated = hurt()
+check(math.abs(plated - without * plate.Guard) < 0.01, "com a armadura entra 35% do dano", plated .. " / " .. without)
+check(key() > 10, "vestir a armadura gasta a recarga inteira", key())
+SIM.run(left() + 0.5)
+SIM.frames(60)
+check(left() <= 0 and armor() == nil and p:GetAttribute("ImperfeitoFase") == 0, "acaba no tempo e some")
+check(p.Character.Humanoid.CameraOffset.Y < 1 and p.CameraMinZoomDistance == zoom[1] and p.CameraMaxZoomDistance == zoom[2], "a câmera volta ao que era")
+SIM.run(math.max(0, key()) + 0.2)
+fire("TechniqueRequest", tech.Id, EAST)
+local called = os.clock()
+SIM.run(6)
+eyes(false)
+SIM.frames(5)
+check(math.abs(key() - (tech.Cooldown - (os.clock() - called))) < 0.5, "sair só com os ossos: falta o resto da recarga deles", key())
 print(string.format("RESULTADO IMPERFEITO: %d OK, %d FALHAS, %d erros de script", ok, bad, #SIM.errors))

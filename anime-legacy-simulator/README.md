@@ -1290,6 +1290,10 @@ inteiro é energia acesa (material Neon, os olhos são pretos com um ponto verme
 - **Guardião Imperfeito** (tecla G, `GameConfig.Imperfeito`, módulos `ImperfeitoCampo` no servidor e `ImperfeitoCliente` no desenho): a forma que vem **antes** da tecla C, separada dela.
   Precisa só dos olhos acesos, não do Despertar. As costelas fecham em volta e os braços batem em quem está perto; ele acompanha o dono por 25 s, segura metade do dano recebido e o clique
   vira o soco dele (um braço de cada vez, 30 studs). Some no tempo, ao apagar os olhos, ao cair ou quando o gigante inteiro chega. Recarga 34 s.
+- **Guardião de Armadura** (segundo toque da tecla G, `GameConfig.ImperfeitoArmadura`): a forma **do meio**, entre os ossos e o Vigia inteiro. Com os ossos em campo há 2,5 s, a tecla volta a valer e veste a armadura: 30 s, 35% do dano
+  recebido, chegada em círculo de 30 studs, clique alternando a palma do fogo negro e a batida do escudo (alcance 38). A recarga inteira começa aí; sair só com os ossos cobra o que falta da recarga deles. Atributo `ImperfeitoFase` (1 = ossos, 2 = armadura).
+  O modelo é do dono do jogo (`tools/fauna/fontes/SuzanoArmadura.blend`); `tools/fauna/armadura.py` reduz para 73 966 triângulos, pinta e separa em nove peças. A câmera de quem usa abre e sobe para ver por cima dos ombros. Sem a malha (Mesh API desligada), aparecem os ossos no lugar.
+  Teste: `tools/sim_imperfeito.luau`.
 - **Chegada** (`GameConfig.Vigia.Arrive`, 5,6 s, só na primeira vez de cada Despertar; módulo `VigiaChegada`): a energia sai do chão, costelas fecham em volta, o mundo fica escuro e
   violeta e o gigante se forma como um vulto de luz roxa (`Highlight`), o rosto aparece de perto, as asas abrem, as cores voltam e as espadas acendem para o primeiro corte. Quem chamou
   não leva dano durante a cena.

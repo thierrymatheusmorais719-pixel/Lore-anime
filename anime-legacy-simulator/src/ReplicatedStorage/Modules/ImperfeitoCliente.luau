@@ -1,6 +1,6 @@
 --!strict
 -- ImperfeitoCliente (ModuleScript) — ReplicatedStorage > Modules > ImperfeitoCliente
--- O desenho do Guardião Imperfeito (tecla G do ArcoVoltaico): os ossos fecham em volta de quem chamou, acompanham os passos dele e socam a cada clique.
+-- O desenho do Guardião Imperfeito e da Armadura que ele veste no segundo toque (tecla G do ArcoVoltaico): os ossos fecham em volta de quem chamou, acompanham os passos dele e socam a cada clique.
 -- Roda no CLIENTE, para todos que estão vendo. Tempo, dano e defesa são do servidor (ImperfeitoCampo); aqui só se lê o atributo "ImperfeitoUntil".
 
 local Players = game:GetService("Players")
@@ -14,14 +14,16 @@ local Audio = require(script.Parent:WaitForChild("Audio"))
 local kit = Vfx.kit
 local V, CF = Vector3.new, CFrame.new
 local UP = Vector3.yAxis
-local tech, arm = GameConfig.Imperfeito, GameConfig.ImperfeitoBraco
+local tech, arm, plate = GameConfig.Imperfeito, GameConfig.ImperfeitoBraco, GameConfig.ImperfeitoArmadura
+local ABYSS = Color3.fromRGB(10, 4, 20) -- o fogo negro
 local LILAC, PALE = Color3.fromRGB(170, 104, 255), Color3.fromRGB(230, 210, 255)
 
 local ImperfeitoCliente = {}
 ImperfeitoCliente.Scale = 1.35
+ImperfeitoCliente.Lift = 0 -- quanto a câmera do dono sobe agora (o ClientController aplica)
 export type Tools = { rest: (time: number) -> (), face: (dir: Vector3) -> () }
 local tools: Tools? = nil
-type Shown = { handle: GuardiaoOsso.Handle?, model: Model, on: boolean }
+type Shown = { handle: GuardiaoOsso.Handle?, model: Model, on: boolean, plate: boolean }
 local shown: { [Player]: Shown } = {}
 local me = Players.LocalPlayer
 
@@ -32,11 +34,40 @@ function ImperfeitoCliente.riding(who: Player): boolean
 	return shown[who] ~= nil and ImperfeitoCliente.left(who) > 0
 end
 
+function ImperfeitoCliente.dressed(who: Player): boolean
+	return who:GetAttribute("ImperfeitoFase") == 2
+end
+function ImperfeitoCliente.reach(who: Player): number
+	return if ImperfeitoCliente.dressed(who) then plate.Reach else arm.Reach
+end
+-- a câmera do dono: com a armadura ela abre e sobe, e volta ao que era quando acaba
+local zoomBefore: { number }? = nil
+local function widen(on: boolean)
+	ImperfeitoCliente.Lift = if on then 22 else 0
+	if on and not zoomBefore then
+		zoomBefore = { me.CameraMinZoomDistance, me.CameraMaxZoomDistance }
+		me.CameraMaxZoomDistance = math.max(me.CameraMaxZoomDistance, 80)
+		me.CameraMinZoomDistance = 48
+		task.delay(0.4, function()
+			if zoomBefore then
+				me.CameraMinZoomDistance = 6 -- abriu uma vez; dali em diante a roda do mouse é do jogador
+			end
+		end)
+	elseif not on and zoomBefore then
+		local old = zoomBefore :: { number }
+		zoomBefore = nil
+		me.CameraMinZoomDistance, me.CameraMaxZoomDistance = old[1], old[2] -- de uma vez: o Vigia inteiro pode estar chegando e guarda estes valores
+	end
+end
+
 local function dismiss(who: Player)
 	local s = shown[who]
 	if s then
 		s.on = false -- o lugar vira nil e os ossos se desfazem sozinhos
 		shown[who] = nil
+	end
+	if who == me then
+		widen(false)
 	end
 end
 
@@ -47,22 +78,77 @@ local function raise(who: Player, blow: number)
 	if shown[who] or not model or not root or not root:IsA("BasePart") then
 		return
 	end
-	local s: Shown = { model = model, on = true }
+	local armored = ImperfeitoCliente.dressed(who) and GuardiaoOsso.plateReady()
+	local s: Shown = { model = model, on = true, plate = armored }
 	shown[who] = s
 	local born = os.clock()
-	s.handle = GuardiaoOsso.show(function()
+	local back = if armored then GuardiaoOsso.plateBack(ImperfeitoCliente.Scale) else GuardiaoOsso.back()
+	local function place(): CFrame?
 		if not s.on or who.Character ~= model or not root.Parent or (os.clock() - born > 1 and ImperfeitoCliente.left(who) <= 0) then
 			return nil
 		end
 		local look = root.CFrame.LookVector * V(1, 0, 1)
 		local dir = if look.Magnitude > 0.05 then look.Unit else V(0, 0, -1)
 		local feet = root.Position + kit.GROUND
-		return CFrame.lookAt(feet, feet + dir) * CF(0, 0, GuardiaoOsso.back())
-	end, ImperfeitoCliente.Scale, blow, tech.Duration + 0.5)
+		return CFrame.lookAt(feet, feet + dir) * CF(0, 0, back)
+	end
+	if not armored then
+		s.handle = GuardiaoOsso.show(place, ImperfeitoCliente.Scale, blow, (if ImperfeitoCliente.dressed(who) then plate.Duration else tech.Duration) + 0.5)
+		return
+	end
+	local mine = who == me
+	s.handle = GuardiaoOsso.showPlate(place, ImperfeitoCliente.Scale, blow, plate.Duration + 0.5, if mine then function(): number
+		local eye = workspace.CurrentCamera
+		if not eye then
+			return 0
+		end
+		local gap = eye.CFrame.Position - (root.Position + UP * 12) -- só quando a câmera chega dentro ou colada no corpo; de longe ele é sólido
+		return if gap.Magnitude < 27 then 0.7 else 0
+	end else nil)
+	if mine then
+		widen(true)
+	end
+end
+
+-- o segundo toque: os ossos somem numa labareda e a armadura se fecha no lugar deles, com o fogo negro na mão
+local function dress(who: Player, pos: Vector3, dir: Vector3)
+	local mine = who == me
+	local where = if mine then nil else pos
+	local feet = pos + kit.GROUND
+	dismiss(who)
+	Audio.play("SusanooImperfeito", 1, 0.86, where)
+	Audio.play("RegenteCarga", 0.6, 0.8, where)
+	kit.flash(feet + UP * 9, PALE, 11)
+	kit.blaze(feet, 14, 28, LILAC, PALE, 1.1)
+	kit.groundRing(feet + UP * 0.3, LILAC, 44, 0.7, 1.8)
+	kit.cracks(feet, 30, LILAC, 9, 2.6)
+	kit.rocks(feet, 16, 10, 2.6)
+	raise(who, plate.Charge)
+	if mine and tools then
+		tools.face(dir)
+		tools.rest(plate.Charge + 0.3)
+	end
+	task.delay(plate.Charge, function()
+		if not shown[who] then
+			return
+		end
+		Audio.play("Slam", 1, 0.58, where)
+		kit.groundRing(feet + UP * 0.3, PALE, plate.Radius * 1.3, 0.55, 2)
+		kit.dust(feet, plate.Radius, kit.soil(feet).color)
+		kit.debris(feet, 16, 10, 46, 1.8)
+		VfxFormas.windDome(feet + UP * 9, plate.Radius, 6, 3, PALE, 0.7)
+		if mine then
+			CameraCine.shake(1.3, 0.45)
+		end
+	end)
 end
 
 -- a tecla G, já aceita pelo servidor
 function ImperfeitoCliente.call(who: Player, pos: Vector3, dir: Vector3)
+	if ImperfeitoCliente.dressed(who) then
+		dress(who, pos, dir)
+		return
+	end
 	local mine = who == me
 	local where = if mine then nil else pos
 	local feet = pos + kit.GROUND
@@ -96,6 +182,8 @@ end
 function ImperfeitoCliente.punch(who: Player, pos: Vector3, dir: Vector3, step: number)
 	local s = shown[who]
 	local mine = who == me
+	local armored = ImperfeitoCliente.dressed(who)
+	local arm = if armored then plate else arm
 	if s and s.handle then
 		s.handle.punch(step)
 	end
@@ -125,6 +213,14 @@ function ImperfeitoCliente.punch(who: Player, pos: Vector3, dir: Vector3, step: 
 		Audio.play("Impact", 0.8, 0.7, where)
 		kit.flash(goal + UP * 3, PALE, 3)
 		kit.groundRing(goal + UP * 0.3, LILAC, 16, 0.45, 1.1)
+		if armored and step == 1 then -- a palma deixa o fogo negro queimando no chão por um instante
+			kit.blaze(goal, 8, 13, LILAC, PALE, 0.5)
+			kit.emitter(kit.at(kit.anchor(CF(goal + UP * 0.5), 2)), kit.TEX.energy, ABYSS, { Lifetime = NumberRange.new(0.6, 1.2), Speed = NumberRange.new(7, 17), SpreadAngle = Vector2.new(38, 38), LightEmission = 0, LightInfluence = 0,
+				Size = kit.seq(0, 3, 0.3, 6, 1, 0), Transparency = kit.seq(0, 0.1, 0.6, 0.3, 1, 1) }):Emit(26)
+		elseif armored then -- o escudo empurra o ar para a frente
+			kit.groundRing(goal + UP * 0.3, PALE, 26, 0.4, 1.6)
+			kit.cracks(goal, 16, LILAC, 6, 1.8)
+		end
 		kit.dust(goal, 12, kit.soil(goal).color)
 		kit.debris(goal, 6, 5, 34, 1.1)
 		if mine then
@@ -152,6 +248,7 @@ local function watch(who: Player)
 	if ImperfeitoCliente.left(who) > 0 then
 		task.spawn(function()
 			GuardiaoOsso.preload()
+			GuardiaoOsso.preloadPlate()
 			check()
 		end)
 	end

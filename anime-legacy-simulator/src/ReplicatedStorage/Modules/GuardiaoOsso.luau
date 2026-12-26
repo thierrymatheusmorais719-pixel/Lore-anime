@@ -133,15 +133,30 @@ end
 -- A FORMA IMPERFEITA (malha) ---------------------------------------------------------------------------------------------------------------
 local SIZE = 1.25 -- a malha foi feita na medida do jogador; aqui ela cresce um pouco
 local ORDER = { "Tronco", "Cabeca", "Queixo", "Glow", "BracoD", "AnteD", "BracoE", "AnteE" } -- quem segura vem antes
-local ready = false
-function GuardiaoOsso.preload()
-	local pieces = SeaMesh.pieces("Imperfeito")
-	for _, name in ipairs(ORDER) do
+local ready, dressed = false, false
+local PLATE = { "Tronco", "Cabeca", "Glow", "BracoD", "AnteD", "Dedos", "Fogo", "BracoE", "Escudo" } -- as peças da armadura
+local PLATE_SIZE = 2.1 -- a armadura é maior que os ossos
+local function whole(species: string, order: { string }): boolean
+	local pieces = SeaMesh.pieces(species)
+	for _, name in ipairs(order) do
 		if not pieces[name] or not pieces[name].part:IsA("MeshPart") then
-			return
+			return false
 		end
 	end
-	ready = true
+	return true
+end
+function GuardiaoOsso.preload()
+	ready = whole("Imperfeito", ORDER)
+end
+function GuardiaoOsso.preloadPlate()
+	dressed = whole("Armadura", PLATE)
+end
+function GuardiaoOsso.plateReady(): boolean
+	return dressed
+end
+-- na armadura quem chama fica de pé na frente do peito, entre o escudo e a mão do fogo
+function GuardiaoOsso.plateBack(scale: number): number
+	return 3.5 * scale * PLATE_SIZE
 end
 function GuardiaoOsso.ready(): boolean
 	return ready
@@ -193,12 +208,60 @@ local function guard(name: string, open: number, roar: number, clock: number, pu
 	return CFrame.identity
 end
 
-local function showMesh(place: CFrame | () -> CFrame?, scale: number, blow: number, life: number, onBlow: ((CFrame) -> ())?): Handle
+-- a armadura parada já é a pose de guarda, com o escudo na frente. Golpe da direita = a palma do fogo negro; da esquerda = a batida do escudo
+local function plate(name: string, open: number, roar: number, clock: number, pull: number, throw: number, right: boolean): CFrame
+	local breath, sway = sin(clock * 1.7), sin(clock * 0.8)
+	local fire = if name == "Fogo" then ANG(rad(sin(clock * 9) * 4), rad(clock * 70 % 360), rad(cos(clock * 7.3) * 4)) else CFrame.identity
+	if pull > 0 or throw > 0 then
+		local s = if right then 1 else -1
+		if name == "Tronco" then
+			return ANG(rad(5 * pull - 13 * throw), rad(s * (-22 * pull + 26 * throw)), 0)
+		elseif name == "Cabeca" then
+			return ANG(rad(-6 * pull + 9 * throw), rad(s * (16 * pull - 20 * throw)), 0)
+		elseif name == "BracoD" and right then
+			return CF(0, 0, 1.6 * pull - 3.4 * throw) * ANG(rad(-26 * pull + 16 * throw), rad(-26 * pull - 8 * throw), rad(14 * pull))
+		elseif name == "AnteD" and right then
+			return ANG(rad(-14 * pull + 14 * throw), rad(-6 * throw), 0)
+		elseif name == "Dedos" and right then
+			return ANG(rad(-26 * pull + 38 * throw), 0, 0)
+		elseif name == "BracoE" and not right then
+			return CF(0, 0, 1.2 * pull - 2.4 * throw) * ANG(rad(-22 * pull + 10 * throw), rad(20 * pull + 4 * throw), 0)
+		elseif name == "Escudo" and not right then
+			return CF(0, 0, 1.4 * pull - 4.5 * throw) * ANG(rad(-8 * pull + 6 * throw), rad(14 * pull + 20 * throw), 0)
+		end
+		return fire
+	end
+	if name == "Tronco" then
+		return ANG(rad(8 * open - 4 * roar + breath * 1.1), rad(sway * 1.6), 0)
+	elseif name == "Cabeca" then
+		return ANG(rad(-16 * open + 12 * roar - breath * 1.3), rad(sin(clock * 0.6) * 5), rad(sway * 1.4))
+	elseif name == "BracoD" then
+		return ANG(rad(26 * open - 6 * roar + breath * 1.5), rad(-30 * open), rad(20 * open + breath))
+	elseif name == "AnteD" then
+		return ANG(rad(18 * open + breath * 2), rad(-20 * open), 0)
+	elseif name == "Dedos" then
+		return ANG(rad(16 * open + sin(clock * 1.7 + 0.8) * 4), 0, 0)
+	elseif name == "BracoE" then
+		return ANG(rad(20 * open - breath * 1.2), rad(34 * open), rad(-16 * open - breath * 0.8))
+	elseif name == "Escudo" then
+		return ANG(rad(10 * open + breath * 1.4), rad(26 * open + sway * 1.5), 0)
+	end
+	return fire
+end
+
+local function showMesh(place: CFrame | () -> CFrame?, scale: number, blow: number, life: number, onBlow: ((CFrame) -> ())?, armored: boolean?, veil: (() -> number)?): Handle
+	local ORDER = if armored then PLATE else ORDER
+	local SIZE = if armored then PLATE_SIZE else SIZE
+	local move: (string, number, number, number, number, number, boolean) -> CFrame = guard
+	if armored then
+		move = plate
+	end
+	local tall = SIZE / 1.25
 	local punchAt, right = -9, true
 	local at: CFrame = if typeof(place) == "CFrame" then place else (place :: () -> CFrame?)() or CFrame.identity
-	local pieces, low = SeaMesh.pieces("Imperfeito"), Graphics.Current.Effects < 0.6
+	local pieces, low = SeaMesh.pieces(if armored then "Armadura" else "Imperfeito"), Graphics.Current.Effects < 0.6
 	local model = Instance.new("Model")
-	model.Name = "Imperfeito"
+	model.Name = if armored then "Armadura" else "Imperfeito"
 	local parts: { BasePart }, centers: { CFrame } = {}, {}
 	for i, name in ipairs(ORDER) do
 		local part, center = SeaMesh.clone(pieces[name], scale * SIZE, model)
@@ -207,22 +270,31 @@ local function showMesh(place: CFrame | () -> CFrame?, scale: number, blow: numb
 	end
 	model.Parent = kit.folder()
 	local host = kit.anchor(at * CF(0, 6 * scale, 2 * scale), life + 1.4)
-	local lamp = kit.light(host, GuardiaoOsso.Violet, 20 * scale, life, true)
+	local lamp = kit.light(host, GuardiaoOsso.Violet, 20 * scale * tall, life, true)
 	if lamp then
 		lamp.Brightness = 1.8
 	end
 	-- a energia que sobe em labareda em volta dos ossos, por trás deles
 	local flames = {}
 	for _, spot in ipairs({ { V(0, 6.5, 2.6), 3 }, { V(3, 7.6, 2), 2 }, { V(-3, 7.6, 2), 2 }, { V(0, 10.5, 1.2), 2 } }) do
-		local wide = (spot[2] :: number) * scale
+		local wide = (spot[2] :: number) * scale * tall
 		table.insert(flames, kit.emitter(kit.at(host, ((spot[1] :: Vector3) - V(0, 6, 2)) * scale * SIZE), kit.TEX.energy, GuardiaoOsso.Lilac, { Rate = if low then 7 else 20, Lifetime = NumberRange.new(0.5, 0.9), Speed = NumberRange.new(3 * scale, 6 * scale),
 			SpreadAngle = Vector2.new(28, 28), Rotation = NumberRange.new(-25, 25), ZOffset = -2 * scale, LightEmission = 0.9, LightInfluence = 0, Size = kit.seq(0, wide * 0.7, 0.35, wide * 1.25, 1, wide * 0.4), Transparency = kit.seq(0, 1, 0.25, 0.3, 0.7, 0.6, 1, 1) }))
 	end
 	for i, part in ipairs(parts) do -- a aura roxa colada nos ossos
 		local big = part.Size.Magnitude
-		if ORDER[i] ~= "Glow" and ORDER[i] ~= "Queixo" and not (low and i > 2) then
+		if not ({ Glow = 1, Queixo = 1, Fogo = 1, Dedos = 1 })[ORDER[i]] and not (low and i > 2) then
 			table.insert(flames, kit.emitter(part, kit.TEX.glow, GuardiaoOsso.Violet, { Rate = if low then 3 else 7, Lifetime = NumberRange.new(0.7, 1.1), Speed = NumberRange.new(0), LockedToPart = true, ZOffset = -1.5 * scale, LightEmission = 0.35, LightInfluence = 0,
 				Size = kit.seq(0, big * 0.35, 0.5, big * 0.6, 1, big * 0.5), Transparency = kit.seq(0, 1, 0.4, 0.5, 1, 1) }))
+		end
+	end
+	for i, part in ipairs(parts) do
+		if ORDER[i] == "Fogo" then -- o fogo negro na palma: línguas pretas com a borda roxa
+			local size = part.Size.Y
+			table.insert(flames, kit.emitter(part, kit.TEX.energy, GuardiaoOsso.Violet, { Rate = if low then 4 else 9, Lifetime = NumberRange.new(0.35, 0.6), Speed = NumberRange.new(size * 0.5, size), SpreadAngle = Vector2.new(20, 20), LightEmission = 0.6, LightInfluence = 0,
+				ZOffset = -1, Size = kit.seq(0, size * 0.5, 0.4, size * 0.8, 1, 0), Transparency = kit.seq(0, 0.6, 0.6, 0.5, 1, 1) }))
+			table.insert(flames, kit.emitter(part, kit.TEX.energy, Color3.fromRGB(8, 3, 16), { Rate = if low then 5 else 11, Lifetime = NumberRange.new(0.35, 0.6), Speed = NumberRange.new(size * 0.5, size), SpreadAngle = Vector2.new(16, 16), LightEmission = 0, LightInfluence = 0,
+				Size = kit.seq(0, size * 0.35, 0.35, size * 0.45, 1, 0), Transparency = kit.seq(0, 0.2, 0.6, 0.35, 1, 1) }))
 		end
 	end
 	local rim = Instance.new("Highlight") -- traço escuro em volta, como no desenho
@@ -231,7 +303,7 @@ local function showMesh(place: CFrame | () -> CFrame?, scale: number, blow: numb
 	rim.Parent = host
 	local frames = table.create(#ORDER, CFrame.identity)
 	local world: { [string]: CFrame } = {}
-	local started, struck, stop = os.clock(), false, os.clock() + life
+	local started, struck, stop, seen = os.clock(), false, os.clock() + life, 0
 	task.spawn(function()
 		while true do
 			local clock = os.clock()
@@ -259,13 +331,16 @@ local function showMesh(place: CFrame | () -> CFrame?, scale: number, blow: numb
 				local piece = pieces[name]
 				local up = piece.parent
 				local from = if up and pieces[up] then world[up] * CF((piece.joint - pieces[up].joint) * k) else at * CF(0, -5 * k * (1 - rise), 0) * CF(piece.joint * k)
-				world[name] = from * guard(name, open, roar, clock, pull, throw, right)
+				world[name] = from * move(name, open, roar, clock, pull, throw, right)
 				frames[i] = world[name] * centers[i]
 			end
 			workspace:BulkMoveTo(parts, frames, Enum.BulkMoveMode.FireCFrameChanged)
 			local alpha = math.max(1 - t / (blow * 0.4), 1 - (stop - clock) / 0.35, 0)
+			if veil then -- a câmera do dono passa por dentro do corpo: ele fica translúcido para não tapar a luta
+				seen += (veil() - seen) * 0.15
+			end
 			for _, bit in ipairs(parts) do
-				bit.Transparency = math.min(alpha, 1)
+				bit.Transparency = math.clamp(math.max(alpha, seen), 0, 1)
 			end
 			if not struck and t >= blow then
 				struck = true
@@ -284,6 +359,11 @@ local function showMesh(place: CFrame | () -> CFrame?, scale: number, blow: numb
 	return { punch = function(step: number)
 		punchAt, right = os.clock(), step == 1
 	end }
+end
+
+-- a forma de armadura, no mesmo jeito da de ossos. `veil` = quanto ela fica translúcida agora (0 a 1), só na tela do dono. nil = o aparelho não montou o modelo
+function GuardiaoOsso.showPlate(place: () -> CFrame?, scale: number, blow: number, life: number, veil: (() -> number)?): Handle?
+	return if dressed then showMesh(place, scale, blow, life, nil, true, veil) else nil
 end
 
 -- desenha o guardião em `at` (CFrame no chão, olhando para o inimigo; ou uma função que devolve o lugar de agora, nil = pode sumir). `blow` = quando as mãos batem, em segundos.

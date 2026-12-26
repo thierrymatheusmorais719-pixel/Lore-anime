@@ -21,7 +21,7 @@ me.Parent = workspace
 me:PivotTo(CFrame.new(0, 3, 0))
 p.Character = me
 local fxFolder = Instance.new("Folder")
-local REAL = PART == "aura" or PART == "sinal" or PART == "onda" or PART == "guerra" or PART == "elem" or PART == "quadro" or PART == "regente" or PART == "luta" or PART == "segurar" or PART == "pacote" or PART == "golpes" or PART == "gear5" or PART == "punho" or PART == "fogo" or PART == "roupa" or PART == "vigia" or PART == "imperfeito" or PART == "vigiagolpes" or PART == "olhar" or PART == "raposa" -- roda o ClientController de verdade
+local REAL = PART == "aura" or PART == "sinal" or PART == "onda" or PART == "guerra" or PART == "elem" or PART == "quadro" or PART == "regente" or PART == "luta" or PART == "segurar" or PART == "pacote" or PART == "golpes" or PART == "gear5" or PART == "punho" or PART == "fogo" or PART == "roupa" or PART == "vigia" or PART == "imperfeito" or PART == "armadura" or PART == "vigiagolpes" or PART == "olhar" or PART == "raposa" -- roda o ClientController de verdade
 fxFolder.Name = if REAL then "Antiga" else "LocalFx" -- no sinal, quem cria a pasta é o ClientController
 fxFolder.Parent = workspace
 require(RS.Modules.Vfx).start(fxFolder)
@@ -71,7 +71,7 @@ local function export(name, eye, look, fov)
 	for _, d in ipairs(fxFolder:GetDescendants()) do
 		if d:IsA("BasePart") and (d.Transparency or 0) < 1 then
 			local giant = d.Parent and d.Parent.Name == "Colosso"
-			local own = if d.Parent and d.Parent.Name == "Enko" then "Sea:Raposa/" .. d.Name elseif d.Parent and d.Parent.Name == "Vigia" and d.Name ~= "Brilho" then "Sea:Vigia/" .. (if ({ Raio = 1, Nucleo = 1, Cabo = 1 })[string.sub(d.Name, 2)] then string.sub(d.Name, 2) else d.Name) elseif d.Parent and d.Parent.Name == "Imperfeito" then "Sea:Imperfeito/" .. d.Name elseif string.sub(d.Name, 1, 7) == "Regente" then "Sea:Regente/" .. string.sub(d.Name, 8) elseif d.Parent and string.sub(d.Parent.Name, 1, 6) == "Legiao" then "Sea:" .. d.Parent.Name .. "/" .. d.Name else nil
+			local own = if d.Parent and d.Parent.Name == "Enko" then "Sea:Raposa/" .. d.Name elseif d.Parent and d.Parent.Name == "Vigia" and d.Name ~= "Brilho" then "Sea:Vigia/" .. (if ({ Raio = 1, Nucleo = 1, Cabo = 1 })[string.sub(d.Name, 2)] then string.sub(d.Name, 2) else d.Name) elseif d.Parent and d.Parent.Name == "Imperfeito" then "Sea:Imperfeito/" .. d.Name elseif d.Parent and d.Parent.Name == "Armadura" then "Sea:Armadura/" .. d.Name elseif string.sub(d.Name, 1, 7) == "Regente" then "Sea:Regente/" .. string.sub(d.Name, 8) elseif d.Parent and string.sub(d.Parent.Name, 1, 6) == "Legiao" then "Sea:" .. d.Parent.Name .. "/" .. d.Name else nil
 			local weld = d:FindFirstChildOfClass("Weld")
 			if own and weld and weld.Part0 and d.Parent.Name == "TrajeRegente" then -- preso no avatar: a pose do corpo decide o lugar
 				local _, solved = __MOCK_SOLVE(me)
@@ -800,6 +800,36 @@ if REAL then -- expansão de domínio com o ClientController real: sinal de mão
 			SIM.frames(10)
 			look("soco" .. step, -24, 10, -16)
 			SIM.frames(60)
+		end
+		return
+	end
+	if PART == "armadura" then -- o segundo toque da tecla G: a armadura em volta do dono, os golpes e a câmera dele
+		local Osso = require(RS.Modules.GuardiaoOsso)
+		task.spawn(Osso.preloadPlate)
+		SIM.frames(420)
+		assert(Osso.plateReady(), "a armadura não montou")
+		local base = CFrame.lookAt(ORIGIN, ORIGIN + AHEAD) + V(0, -2.9, 0)
+		local function look(name, x, y, z, ty, tz) export("luta_armadura_" .. name, (base * CFrame.new(x, y, z)).Position, (base * CFrame.new(0, ty or 11, tz or 5)).Position, 50) end
+		p:SetAttribute("EquippedPower", "ArcoVoltaico")
+		p:SetAttribute("ImperfeitoFase", 2)
+		p:SetAttribute("ImperfeitoUntil", workspace:GetServerTimeNow() + 30)
+		workspace.CurrentCamera.CFrame = CFrame.lookAt((base * CFrame.new(0, 41, 45)).Position, ORIGIN)
+		RS.Remotes.PowerEffect:FireClient(p, p, "ArcoVoltaico", "GuardiaoImperfeito", ORIGIN, AHEAD)
+		SIM.frames(32)
+		look("chega", -9, 9, -44)
+		SIM.frames(150)
+		look("frente", -3, 11, -42)
+		look("lado", -44, 14, -8)
+		look("costas", 9, 18, 48)
+		look("rosto", -8, 17, -20, 17)
+		look("camera", 0, 41, 45, 24, 0)
+		for step = 1, 2 do
+			RS.Remotes.PowerEffect:FireClient(p, p, "ArcoVoltaico", "ImperfeitoSoco", ORIGIN, AHEAD, step)
+			SIM.frames(9)
+			look("puxa" .. step, if step == 1 then 30 else -34, 14, -34)
+			SIM.frames(11)
+			look("solta" .. step, if step == 1 then 30 else -34, 14, -34)
+			SIM.frames(70)
 		end
 		return
 	end

@@ -228,7 +228,7 @@ function Guarda.hurt(root: BasePart, amount: number, blow: Blow?): string
 		if ((owner:GetAttribute("TitanUntil") or 0) :: number) > workspace:GetServerTimeNow() then
 			amount *= 0.4 -- a armadura do Colosso segura boa parte
 		elseif ((owner:GetAttribute("ImperfeitoUntil") or 0) :: number) > workspace:GetServerTimeNow() then
-			amount *= GameConfig.ImperfeitoBraco.Guard -- as costelas do Guardião Imperfeito
+			amount *= GameConfig.imperfeitoGuard(owner) -- as costelas ou a armadura do guardião
 		end
 	end
 	if amount > 0 then

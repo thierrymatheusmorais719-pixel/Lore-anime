@@ -546,9 +546,10 @@ RunService.RenderStepped:Connect(function()
 	if not hum then
 		return
 	end
-	liftNow += (cameraLift - liftNow) * 0.12
-	if math.abs(cameraLift - liftNow) < 0.02 then
-		liftNow = cameraLift
+	local lift = cameraLift + VigiaCliente.Imperfeito.Lift -- com a armadura, a câmera olha por cima dos ombros dela
+	liftNow += (lift - liftNow) * 0.12
+	if math.abs(lift - liftNow) < 0.02 then
+		liftNow = lift
 	end
 	local knock = if impactBus then impactBus:offset() * shakeScale() else Vector3.zero
 	local high = Vector3.new(0, liftNow, 0) + knock
@@ -1857,7 +1858,7 @@ local function attackAt(screenPos: Vector2)
 	params.FilterDescendantsInstances = ignore
 	local giant = VigiaCliente.riding(player)
 	local hit = workspace:Raycast(ray.Origin, ray.Direction * (if giant then 1500 else 300), params)
-	local reach = if titanOf[player] then 48 elseif giant then GameConfig.Vigia.Reach elseif VigiaCliente.Imperfeito.riding(player) then GameConfig.ImperfeitoBraco.Reach else GameConfig.Combat.AttackRange -- dentro do Colosso o corte vai longe
+	local reach = if titanOf[player] then 48 elseif giant then GameConfig.Vigia.Reach elseif VigiaCliente.Imperfeito.riding(player) then VigiaCliente.Imperfeito.reach(player) else GameConfig.Combat.AttackRange -- dentro do Colosso o corte vai longe
 	local clicked = enemyFrom(hit and hit.Instance)
 	local root = myRoot()
 	if clicked and root and clicked.PrimaryPart then -- clicou num inimigo longe: bate em quem estiver perto, ou no ar

@@ -401,6 +401,13 @@ GameConfig.OlharFases = { Bonus = { 1.04, 1.08, 1.11 }, Every = 1.5, Missing = "
 GameConfig.Imperfeito = { Id = "GuardiaoImperfeito", Name = "Guardião Imperfeito", Label = "Imperfeito", Key = Enum.KeyCode.G, Kind = "Guardian", Color = Color3.fromRGB(170, 104, 255), Cooldown = 34,
 	DamageMultiplier = 7, Radius = 22, Range = 0, Speed = 0, Charge = 0.9, Push = 16, Duration = 25, TickInterval = 0 } :: Technique
 GameConfig.ImperfeitoBraco = { Reach = 30, Half = 8, Damage = 2.2, Push = 9, Every = 0.7, Hit = 0.3, Guard = 0.5 }
+-- GUARDIÃO DE ARMADURA: a segunda fase da tecla G, entre os ossos e o Vigia inteiro. After = segundos com os ossos em campo até poder vestir. Charge, Radius, Blast
+-- e Shock = a chegada (segundos, raio, dano e empurrão). O clique alterna a palma do fogo negro e a batida do escudo
+GameConfig.ImperfeitoArmadura = { Name = "Guardião de Armadura", After = 2.5, Charge = 1.1, Duration = 30, Radius = 30, Blast = 9, Shock = 22, Reach = 38, Half = 12, Damage = 3, Push = 14, Every = 0.8, Hit = 0.34, Guard = 0.35 }
+-- quanto do dano passa para quem está dentro do guardião, conforme o atributo ImperfeitoFase (1 = ossos, 2 = armadura)
+function GameConfig.imperfeitoGuard(owner: Instance): number
+	return if owner:GetAttribute("ImperfeitoFase") == 2 then GameConfig.ImperfeitoArmadura.Guard else GameConfig.ImperfeitoBraco.Guard
+end
 for _, power in ipairs(GameConfig.Powers) do
 	if power.Id == "ArcoVoltaico" then
 		power.Techniques = { GameConfig.OlharTempestade, GameConfig.Imperfeito }

@@ -3,7 +3,8 @@
 -- Guardião Imperfeito (tecla G do ArcoVoltaico, com os olhos da tecla Y acesos; não precisa do Despertar), regras do SERVIDOR. É a forma que vem ANTES do Vigia:
 -- o meio corpo de ossos fica em volta de quem chamou por GameConfig.Imperfeito.Duration segundos. Enquanto ele está ali o dano recebido cai (Guarda e Duelo leem o
 -- atributo) e cada clique vira um golpe do braço dele. Some quando acaba o tempo, quando os olhos apagam, quando o dono cai ou quando o Vigia inteiro chega.
--- Publica no Player: ImperfeitoUntil (hora do servidor em que ele sai; 0 = não está). O desenho é do ImperfeitoCliente.
+-- A mesma tecla, com os ossos já em campo, veste a ARMADURA (GameConfig.ImperfeitoArmadura): mais tempo, mais defesa e golpes mais fortes.
+-- Publica no Player: ImperfeitoUntil (hora do servidor em que ele sai; 0 = não está) e ImperfeitoFase (1 = ossos, 2 = armadura). O desenho é do ImperfeitoCliente.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -11,7 +12,7 @@ local GameConfig = require(ReplicatedStorage:WaitForChild("Modules"):WaitForChil
 local DataManager = require(game:GetService("ServerScriptService"):WaitForChild("Core"):WaitForChild("DataManager"))
 local Linha = require(script.Parent:WaitForChild("Linha"))
 local Targets = require(script.Parent:WaitForChild("ArtesGuerra")).Targets
-local tech, arm = GameConfig.Imperfeito, GameConfig.ImperfeitoBraco
+local tech, arm, plate = GameConfig.Imperfeito, GameConfig.ImperfeitoBraco, GameConfig.ImperfeitoArmadura
 local FLAT, UP = Vector3.new(1, 0, 1), Vector3.new(0, 4, 0)
 
 local ImperfeitoCampo = {}
@@ -21,8 +22,9 @@ export type Tools = {
 	busy: (player: Player) -> boolean,
 	hold: (player: Player, root: BasePart, dir: Vector3, time: number) -> (),
 	armor: (player: Player, time: number) -> (),
+	cool: (player: Player, time: number) -> (), -- segundos até a tecla valer de novo
 }
-type Field = { power: string, finish: number, nextAt: number, step: number, root: BasePart }
+type Field = { power: string, finish: number, nextAt: number, step: number, root: BasePart, stage: number, bornAt: number }
 local tools: Tools
 local fields: { [Player]: Field } = {}
 
@@ -33,10 +35,15 @@ function ImperfeitoCampo.active(player: Player): boolean
 	return fields[player] ~= nil
 end
 function ImperfeitoCampo.leave(player: Player)
-	if fields[player] then
+	local field = fields[player]
+	if field then
 		fields[player] = nil
 		if player.Parent then
 			player:SetAttribute("ImperfeitoUntil", 0)
+			player:SetAttribute("ImperfeitoFase", 0)
+			if field.stage == 1 then -- saiu sem vestir a armadura: falta o resto da recarga dos ossos
+				tools.cool(player, math.max(0.5, field.bornAt + tech.Cooldown - os.clock()))
+			end
 		end
 	end
 end
@@ -62,12 +69,40 @@ local function strike(player: Player, from: Vector3, dir: Vector3, damage: numbe
 	return hits
 end
 
+-- VESTIR A ARMADURA: só com os ossos em campo. Começa a recarga inteira da tecla
+local function dress(player: Player, field: Field, root: BasePart, dir: Vector3)
+	local now = os.clock()
+	field.stage, field.finish, field.nextAt, field.step = 2, now + plate.Duration, now + plate.Charge + 0.3, 0
+	player:SetAttribute("ImperfeitoFase", 2)
+	player:SetAttribute("ImperfeitoUntil", workspace:GetServerTimeNow() + plate.Duration)
+	tools.cool(player, tech.Cooldown + plate.Duration * 0.5)
+	tools.hold(player, root, dir, plate.Charge)
+	tools.armor(player, plate.Charge)
+	tools.effect:FireAllClients(player, field.power, tech.Id, root.Position, dir)
+	task.delay(plate.Charge, function()
+		local here = tools.root(player)
+		if fields[player] == field and here then
+			Targets.award(player, strike(player, here.Position, Vector3.zero, plate.Blast, plate.Shock, "skill", function(rel, pad)
+				return (rel * FLAT).Magnitude <= plate.Radius + pad and math.abs(rel.Y) < 30
+			end))
+		end
+	end)
+end
 -- CHAMAR: as costelas fecham em volta e, na batida (Charge), os dois braços atingem quem está perto
 function ImperfeitoCampo.call(player: Player, power: GameConfig.Power, root: BasePart, dir: Vector3)
 	local now = os.clock()
-	local field: Field = { power = power.Id, finish = now + tech.Duration, nextAt = now + tech.Charge + 0.3, step = 0, root = root }
+	local old = fields[player]
+	if old then
+		if old.stage == 1 and now - old.bornAt >= plate.After and old.power == power.Id then
+			dress(player, old, root, dir)
+		end
+		return
+	end
+	local field: Field = { power = power.Id, finish = now + tech.Duration, nextAt = now + tech.Charge + 0.3, step = 0, root = root, stage = 1, bornAt = now }
 	fields[player] = field
+	player:SetAttribute("ImperfeitoFase", 1)
 	player:SetAttribute("ImperfeitoUntil", workspace:GetServerTimeNow() + tech.Duration)
+	tools.cool(player, plate.After) -- a tecla volta logo, para vestir a armadura
 	tools.hold(player, root, dir, tech.Charge)
 	tools.armor(player, tech.Charge)
 	tools.effect:FireAllClients(player, power.Id, tech.Id, root.Position, dir)
@@ -89,24 +124,25 @@ function ImperfeitoCampo.punch(player: Player, root: BasePart, target: { alive: 
 	if not field or now < field.nextAt or tools.busy(player) then
 		return false
 	end
-	field.nextAt = now + arm.Every
+	local blow = if field.stage == 2 then plate else arm
+	field.nextAt = now + blow.Every
 	field.step = field.step % 2 + 1
 	local look = root.CFrame.LookVector * FLAT
 	local dir = if look.Magnitude > 0.05 then look.Unit else Vector3.new(0, 0, -1)
 	if target and target.alive then
 		local gap = (target.root.Position - root.Position) * FLAT
-		if gap.Magnitude > 0.1 and gap.Magnitude <= arm.Reach + 8 then
+		if gap.Magnitude > 0.1 and gap.Magnitude <= blow.Reach + 8 then
 			dir = gap.Unit
 		end
 	end
 	tools.effect:FireAllClients(player, field.power, "ImperfeitoSoco", root.Position, dir, field.step)
-	task.delay(arm.Hit, function()
+	task.delay(blow.Hit, function()
 		local here = tools.root(player)
 		if here and fields[player] == field then
-			Targets.award(player, math.min(1, strike(player, here.Position, dir, arm.Damage, arm.Push, "skill", function(rel, pad)
+			Targets.award(player, math.min(1, strike(player, here.Position, dir, blow.Damage, blow.Push, "skill", function(rel, pad)
 				local side = rel * FLAT
 				local along = side:Dot(dir)
-				return along >= -pad and along <= arm.Reach + pad and (side - dir * along).Magnitude <= arm.Half + pad and math.abs(rel.Y) < 18
+				return along >= -pad and along <= blow.Reach + pad and (side - dir * along).Magnitude <= blow.Half + pad and math.abs(rel.Y) < 22
 			end)))
 		end
 	end)
