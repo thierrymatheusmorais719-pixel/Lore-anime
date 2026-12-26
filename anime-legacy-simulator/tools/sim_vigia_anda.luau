@@ -31,6 +31,28 @@ check(Vigia.active(me), "quem só recebe o atributo também vê o gigante")
 check(lift > 200, "a câmera sobe para o alto do gigante", lift)
 local function part(name) return workspace:FindFirstChild("Vigia", true):FindFirstChild(name) end
 local function sole(n) local f = part(n) return f.Position.Y - f.Size.Y / 2, f.Position.Z end
+-- quanto a coxa passa para fora do pano da saia (medidas da escultura; o pano fica a 0,66 do osso)
+local crossed, worst = 0, ""
+local made = require(RS.Modules.SeaMesh).pieces("Vigia")
+local function skirt(when)
+	for _, flap in ipairs({ "DAba", "EAba", "DLado", "ELado", "DRabo", "ERabo" }) do
+		local piece = made[flap]
+		local out = V(piece.joint.X, 0, piece.joint.Z).Unit
+		for _, m in ipairs({ "D", "E" }) do
+			local thigh, leg, knee = part(m .. "Coxa"), made[m .. "Coxa"], made[m .. "Canela"].joint
+			for k = 3, 10 do
+				local spot = thigh.CFrame * ((leg.joint:Lerp(knee, k / 10) - leg.center) * Vigia.Scale)
+				local r = part(flap).CFrame:PointToObjectSpace(spot) / Vigia.Scale + piece.center - piece.joint
+				local side = math.abs(r:Dot(V(-out.Z, 0, out.X)))
+				if side < 0.45 and r.Y < -0.4 and r.Y > -2.2 then
+					local over = r:Dot(out) * math.cos(math.rad(11)) + r.Y * math.sin(math.rad(11)) + 0.6
+					if over > crossed then crossed, worst = over, when .. " " .. flap .. " " .. m .. " " .. k end
+				end
+			end
+		end
+	end
+end
+skirt("parado")
 print("ANDANDO")
 root.CFrame = CF(0, 3, 0)
 SIM.frames(120)
@@ -38,6 +60,7 @@ local slip, sunk, high, last, planted = 0, 0, 0, {}, 0
 for f = 1, 480 do -- 8 s a 20 studs/s
 	root.CFrame = root.CFrame + V(0, 0, -20 / 60)
 	SIM.frames(1)
+	if f % 4 == 0 then skirt("andando") end
 	for _, n in ipairs({ "DGarra", "EGarra" }) do
 		local y, z = sole(n)
 		sunk, high = math.min(sunk, y), math.max(high, y)
@@ -49,6 +72,7 @@ for f = 1, 480 do -- 8 s a 20 studs/s
 	end
 end
 print(string.format("  medidas: sola mais funda %.1f, mais alta %.1f, deslize %.1f studs/s (corpo a 20), %d passos, %d quadros de apoio", sunk, high, slip, steps, planted))
+check(crossed < 0.12, "a perna não atravessa a saia: a coxa fica sempre atrás do pano", crossed .. " " .. worst)
 check(steps >= 3 and steps <= 8, "dá passos de gigante", steps)
 check(sunk > -2 and high > 8, "levanta os pés e não afunda no chão", sunk .. " / " .. high)
 check(planted > 200 and slip < 3, "o pé que pisa não desliza", slip)

@@ -807,7 +807,8 @@ if REAL then -- expansão de domínio com o ClientController real: sinal de mão
 			else
 				export("luta_vigia_retrato", at(2.4, 2.6, -16), at(0, 5.6, 0), 56)
 				export("luta_vigia_costas", at(-8, 6, 15), at(0, 5.6, 0), 56)
-				export("luta_vigia_rosto", at(1.3, 9.75, -4.6), at(0, 9.75, 0), 40)
+				local head = Vigia.face(me)
+				export("luta_vigia_rosto", (head * CFrame.new(0.9 * k, 0, -5.4 * k)).Position, head.Position, 40)
 				export("luta_vigia_chao", V(4, 5, -46), at(0, 6.2, 0), 80)
 			end
 		end
@@ -816,6 +817,7 @@ if REAL then -- expansão de domínio com o ClientController real: sinal de mão
 		local function at(x, y, z) return V(root.Position.X + x * k, y * k, root.Position.Z + z * k) end
 		SIM.frames(120)
 		export("luta_vigia_livre", at(-5, 4.2, -17), at(0, 5.2, 0), 54) -- de mãos vazias
+		export("luta_vigia_frente", at(1, 1.6, -15), at(0, 5, 0), 56)
 		for step = 1, 3 do
 			Vigia.slash(me, step, AHEAD, 0.62, function(_, tip) require(RS.Modules.VigiaArtes).punch(tip, root.Position + V(0, -2.9, 0), AHEAD, step, require(RS.Modules.VigiaCliente).crash) end, true)
 			SIM.frames(20)
@@ -832,7 +834,9 @@ if REAL then -- expansão de domínio com o ClientController real: sinal de mão
 		SIM.frames(13)
 		export("luta_vigia_pega3", at(-5, 4.2, -17), at(0, 6, 0), 54)
 		SIM.frames(120)
-		export("luta_vigia_parado", at(-5, 4.2, -17), at(0, 5.2, 0), 54)
+		export("luta_vigia_parado", at(1, 1.6, -15), at(0, 5.6, 0), 60)
+		SIM.frames(82)
+		export("luta_vigia_parado2", at(1, 1.6, -15), at(0, 5.6, 0), 60)
 		p:SetAttribute("Blocking", true)
 		SIM.frames(40)
 		export("luta_vigia_guarda", at(-5, 4.2, -17), at(0, 5.2, 0), 54)
@@ -842,7 +846,7 @@ if REAL then -- expansão de domínio com o ClientController real: sinal de mão
 		for f = 1, 330 do
 			root.CFrame = root.CFrame + V(0, 0, -18 / 60)
 			SIM.frames(1)
-			if f == 200 or f == 265 or f == 330 then export("luta_vigia_anda" .. f, at(-15, 3.6, -7), at(0, 5, -0.5), 54) end
+			if f == 200 or f == 240 or f == 290 then export("luta_vigia_anda" .. f, at(-15, 3.6, -7), at(0, 5, -0.5), 54) end
 		end
 		SIM.frames(60)
 		for step = 1, 3 do

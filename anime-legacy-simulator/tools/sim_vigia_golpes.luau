@@ -145,11 +145,11 @@ local function inHand() -- as duas katanas nas mãos: o punho encosta na mão
 	end
 	return true
 end
-local function onWing() -- guardadas: o punho perto da ponta da asa, longe da mão, e a espada continua à vista
+local function onWing() -- guardadas: a ponta de cada asa é o cabo, sem lâmina à mostra
 	for _, m in ipairs({ "D", "E" }) do
 		local hilt, wing = giant[m .. "Cabo"].Position, giant[m .. "AsaAlta"]
 		local at = wing.CFrame:PointToObjectSpace(hilt) / Vigia.Scale
-		if giant[m .. "Raio"].Transparency > 0.6 or at.Y < 2.2 or math.abs(at.X) > 2.6 or (hilt - giant[m .. "Mao"].Position).Magnitude < 3 * Vigia.Scale then return false end
+		if giant[m .. "Raio"].Transparency < 0.99 or giant[m .. "Nucleo"].Transparency < 0.99 or giant[m .. "Cabo"].Transparency > 0.1 or at.Y < 3.6 or at.Y > 5.2 or math.abs(at.X) > 2.6 or (hilt - giant[m .. "Mao"].Position).Magnitude < 3 * Vigia.Scale then return false end
 	end
 	return true
 end
@@ -204,13 +204,23 @@ do -- defesa: com as espadas na mão, segurar a guarda cruza as lâminas; soltar
 	fire("TechniqueRequest", S7.Id, EAST)
 	SIM.frames(150)
 	local function up() return giant.DRaio.CFrame.LookVector.Y end
-	local rest = up()
+	local function flat() return giant.ERaio.CFrame.LookVector.Y end
+	local rest = flat()
 	p:SetAttribute("Blocking", true)
 	SIM.frames(45)
-	local held = up()
+	local held, across = up(), flat()
 	p:SetAttribute("Blocking", nil)
 	SIM.frames(60)
-	check(rest < 0.1 and held > 0.85 and math.abs(up() - rest) < 0.25, "na defesa uma espada fica em pé e, ao soltar, ele volta à postura", string.format("%.2f / %.2f / %.2f", rest, held, up()))
+	check(rest > 0.5 and held > 0.85 and math.abs(across) < 0.3 and flat() > 0.5, "na defesa uma espada fica em pé e a outra atravessada; ao soltar, ele volta à postura", string.format("%.2f / %.2f / %.2f / %.2f", rest, held, across, flat()))
+	local low, high = 1, -1 -- esperando, as lâminas balançam
+	for _ = 1, 170 do SIM.frames(1) low, high = math.min(low, up()), math.max(high, up()) end
+	check(high - low > 0.4, "parado, as lâminas balançam devagar como no vídeo", string.format("%.2f a %.2f", low, high))
+	-- a base de lado: um pé bem à frente do outro, quadril girado
+	local rot = giant.Tronco.CFrame:PointToObjectSpace(giant.EGarra.Position) - giant.Tronco.CFrame:PointToObjectSpace(giant.DGarra.Position)
+	local face = CFrame.lookAt(Vector3.zero, EAST)
+	local apart = face:VectorToObjectSpace(giant.EGarra.Position - giant.DGarra.Position) / Vigia.Scale
+	check(apart.Z < -1.8 and apart.X < -2.8, "parado, fica de lado: a perna esquerda à frente e a direita atrás", tostring(apart))
+	check(rot.Magnitude > 3 * Vigia.Scale, "os pés ficam longe um do outro")
 	fire("TechniqueRequest", S7.Id, EAST)
 	SIM.frames(150)
 end

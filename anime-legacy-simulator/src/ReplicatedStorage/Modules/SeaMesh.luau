@@ -27,7 +27,7 @@ local PELO: Skin = { look = "Pelo", tile = 6, up = true } -- nas patas o pelo de
 local PELE: Skin = { look = "Pele", tile = 6 }
 local SKINS: { [string]: { [string]: Skin } } = {
 	Vigia = {
-		AsaAlta = { look = "Escama", tile = 2.2 }, Cabo = { look = "Aco", tile = 1 }, -- o corpo é liso: as nuvens de cor dele já vêm pintadas na malha
+		Cabo = { look = "Aco", tile = 1 }, -- o corpo e as asas são lisos: as nuvens de cor dele já vêm pintadas na malha
 	},
 	Raposa = { [""] = { look = "Pelo", tile = 6 }, Head = PELE, Jaw = PELE, FrontU = PELO, FrontD = PELO, FrontP = PELE,
 		BackU = PELO, BackD = PELO, BackP = PELE },
