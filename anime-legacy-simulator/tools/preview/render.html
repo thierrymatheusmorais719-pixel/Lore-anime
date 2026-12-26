@@ -246,12 +246,16 @@ const blend = (m, le) => { m.blending = THREE.CustomBlending; m.blendSrc = THREE
 const cx = new THREE.Vector3(), cy = new THREE.Vector3(), cz = new THREE.Vector3(); camera.updateMatrixWorld(); camera.matrixWorld.extractBasis(cx, cy, cz);
 list.filter(e => e.k === 'light').sort((a, b) => b.br * b.range - a.br * a.range).slice(0, 10).forEach(e => { // luzes reais dos golpes no cenário
   const l = new THREE.PointLight(new THREE.Color().setRGB(...e.c, THREE.SRGBColorSpace), e.br * e.range * .9, e.range * 1.15, 1.4); l.position.set(...e.p); sc.add(l); });
-if (data.rosto) { const r = data.rosto, c = r.cf, pic = [], sheet = document.createElement('canvas'), pen = sheet.getContext('2d');
-  for (const n of ['Sangue', r.src]) pic.push((await loader.loadAsync(`data/rosto_${n}.png`)).image);
-  sheet.width = pic[0].width; sheet.height = pic[0].height; const cut = Math.round(sheet.height * r.fio);  if (cut) pen.drawImage(pic[0], 0, 0, sheet.width, cut, 0, 0, sheet.width, cut); pen.drawImage(pic[1], 0, 0);
-  const tx = new THREE.CanvasTexture(sheet); tx.colorSpace = THREE.SRGBColorSpace; // SurfaceGui na frente do rosto
-  const m = new THREE.Mesh(new THREE.PlaneGeometry(r.w * 1.12, r.h * 1.12), new THREE.MeshBasicMaterial({ map: tx, transparent: true, alphaTest: .02 }));
-  m.matrixAutoUpdate = false; m.matrix.set(c[3], c[4], c[5], c[0], c[6], c[7], c[8], c[1], c[9], c[10], c[11], c[2], 0, 0, 0, 1).multiply(new THREE.Matrix4().makeRotationY(Math.PI)); sc.add(m); }
+const hexTex = h => { const n = Math.sqrt(h.length / 8), d = new Uint8Array(n * n * 4); for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) for (let c = 0; c < 4; c++) d[((n - 1 - j) * n + i) * 4 + c] = parseInt(h.substr((j * n + i) * 8 + c * 2, 2), 16);
+  const t = new THREE.DataTexture(d, n, n); t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 8; t.colorSpace = THREE.SRGBColorSpace; t.needsUpdate = true; return t; };
+const cfMat = c => new THREE.Matrix4().set(c[3], c[4], c[5], c[0], c[6], c[7], c[8], c[1], c[9], c[10], c[11], c[2], 0, 0, 0, 1);
+if (data.rosto) { // desenho na cabeca: a grade encosta na superficie dela, como o rosto padrao do Roblox
+  const g = new THREE.PlaneGeometry(1.2, 1.2, 40, 40), pos = g.attributes.position, probe = new THREE.Mesh(headShape, new THREE.MeshBasicMaterial({ side: THREE.DoubleSide })); probe.scale.setScalar(1.24); probe.updateMatrixWorld();
+  const ray = new THREE.Raycaster(); for (let i = 0; i < pos.count; i++) { ray.set(new THREE.Vector3(pos.getX(i), pos.getY(i), 3), new THREE.Vector3(0, 0, -1)); const h = ray.intersectObject(probe)[0]; pos.setZ(i, h ? h.point.z + .006 : .1); } g.computeVertexNormals();
+  const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ map: hexTex(data.rosto.px), transparent: true, roughness: .75, polygonOffset: true, polygonOffsetFactor: -2 }));
+  m.matrixAutoUpdate = false; m.matrix.copy(cfMat(data.rosto.cf)).multiply(new THREE.Matrix4().makeRotationY(Math.PI)); sc.add(m); }
+if (data.manchas) { const t = data.manchas.im.map(hexTex); for (const e of data.manchas.at) { const m = new THREE.Mesh(new THREE.PlaneGeometry(e.w, e.w), new THREE.MeshStandardMaterial({ map: t[e.i], transparent: true, roughness: .3, polygonOffset: true, polygonOffsetFactor: -3 }));
+  m.matrixAutoUpdate = false; m.matrix.copy(cfMat(e.cf)).multiply(new THREE.Matrix4().makeRotationX(-Math.PI / 2)); sc.add(m); } }
 // quadros desenhados (VfxFlip): corpo na cor do golpe e miolo claro por cima
 const flipSheets = {}; for (const n of new Set(list.filter(e => e.k === 'flip').map(e => e.tex))) for (const l of ['corpo', 'miolo']) { const t = flipSheets[n + l] = await loader.loadAsync(`data/tex/${n}_${l}.png`); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; }
 for (const e of list.filter(e => e.k === 'flip')) for (const [i, l] of ['corpo', 'miolo'].entries()) {

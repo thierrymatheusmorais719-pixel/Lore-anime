@@ -133,11 +133,45 @@ local function export(name, eye, look, fov)
 	grade ..= SKIN_MAPS or "" -- imagens de superfície do gigante (SkinTexture), as mesmas do jogo
 	local ghost = workspace:FindFirstChild("VigiaVulto", true)
 	if ghost and (ghost.FillTransparency or 0) < 0.5 then grade ..= '"vulto":true,' end
-	local plate = me:FindFirstChild("OlharRosto", true)
-	if plate then -- o rosto do despertar: a folha na frente da cabeça (imagens salvas por olhar.py)
-		local spot = cfs[me.Head] * CFrame.new(0, me.Head.Size.Y * -0.067, -0.63 * 1.24)
-		local c = { spot:GetComponents() }
-		grade ..= string.format('"rosto":{"src":"%s","fio":%.3f,"w":%.3f,"h":%.3f,"cf":%s},', if plate:FindFirstChild("Acesos", true).Visible then "Acesos" else "Fechados", plate:FindFirstChild("Fio", true).Size.Y.Scale, plate.Size.X, plate.Size.Y, j(c, "%.4f"))
+	local eyes = me:FindFirstChild("Head") and me.Head:FindFirstChild("OlharAcesos")
+	if eyes then -- o rosto pintado na cabeca: os desenhos que estao nela neste instante, somados
+		local layers = {}
+		for _, n in ipairs({ "Fechados", "Sangue", "Acesos" }) do
+			local d = me.Head:FindFirstChild("Olhar" .. n)
+			if d and (d.Transparency or 0) < 0.5 and d.ColorMapContent and d.ColorMapContent.Object.pixels then table.insert(layers, d.ColorMapContent.Object.pixels) end
+		end
+		local out = table.create(512 * 512)
+		for i = 0, 512 * 512 - 1 do
+			local r, g, b, a = 0, 0, 0, 0
+			for _, px in ipairs(layers) do
+				local w = buffer.readu32(px, i * 4)
+				local k = bit32.rshift(w, 24) / 255
+				if k > 0 then
+					local rest = a * (1 - k)
+					local sum = k + rest
+					r, g, b = (bit32.band(w, 255) * k + r * rest) / sum, (bit32.band(bit32.rshift(w, 8), 255) * k + g * rest) / sum, (bit32.band(bit32.rshift(w, 16), 255) * k + b * rest) / sum
+					a = sum
+				end
+			end
+			out[i + 1] = string.format("%02x%02x%02x%02x", r, g, b, a * 255)
+		end
+		grade ..= string.format('"rosto":{"px":"%s","cf":%s},', table.concat(out), j({ cfs[me.Head]:GetComponents() }, "%.4f"))
+	end
+	local marks, pics = {}, {}
+	for _, d in ipairs(fxFolder:GetDescendants()) do -- as manchas no chao
+		if d:IsA("Decal") and d.Parent.Parent.Name == "OlharMancha" and d.ColorMapContent then
+			local o, at = d.ColorMapContent.Object, table.find(pics, d.ColorMapContent.Object)
+			if not at then table.insert(pics, o); at = #pics end
+			table.insert(marks, string.format('{"i":%d,"w":%.2f,"cf":%s}', at - 1, d.Parent.Size.X, j({ (cfs[d.Parent] or d.Parent.CFrame):GetComponents() }, "%.3f")))
+		end
+	end
+	if marks[1] then
+		for i, o in ipairs(pics) do
+			local hex = {}
+			for k = 0, buffer.len(o.pixels) - 1 do hex[k + 1] = string.format("%02x", buffer.readu8(o.pixels, k)) end
+			pics[i] = '"' .. table.concat(hex) .. '"'
+		end
+		grade ..= '"manchas":{"im":[' .. table.concat(pics, ",") .. '],"at":[' .. table.concat(marks, ",") .. ']},'
 	end
 	local boards = {}
 	for _, d in ipairs(fxFolder:GetDescendants()) do -- a palavra de gibi do golpe final

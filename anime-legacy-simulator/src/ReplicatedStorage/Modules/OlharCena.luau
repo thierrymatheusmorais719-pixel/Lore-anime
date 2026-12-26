@@ -56,23 +56,26 @@ local function blob(parent: Instance, shape: Enum.PartType, size: Vector3, cf: C
 	p.Parent = parent
 	return p
 end
--- a mancha: discos chatos que se juntam numa poça torta, com respingos em volta
+-- a mancha: o respingo pintado no OlharTempestade, deitado no chão. Sem imagens, discos chatos que se juntam
 local function stain(spot: Vector3, size: number)
 	local group = Instance.new("Model")
 	group.Name = "OlharMancha"
-	local function disc(at: Vector3, wide: number, order: number)
-		local flat = CFrame.new(at + UP * (0.03 + order * 0.004)) * CFrame.Angles(0, 0, math.pi / 2)
-		local p = blob(group, Enum.PartType.Cylinder, V(0.03, 0.05, 0.05), flat, DRY:Lerp(WET, rand(0, 0.7)))
-		TweenService:Create(p, TweenInfo.new(0.16, Enum.EasingStyle.Quad), { Size = V(0.03, wide, wide * rand(0.8, 1)) }):Play()
-	end
-	disc(spot, size, 0)
-	local low = Graphics.Current.Effects < 0.6
-	for i = 1, if low then 1 else 3 do
-		disc(spot + V(rand(-0.42, 0.42), 0, rand(-0.42, 0.42)) * size, size * rand(0.4, 0.7), i)
-	end
-	for i = 1, if low then 2 else 5 do
-		local a = rand(0, 6.28)
-		disc(spot + V(math.cos(a), 0, math.sin(a)) * size * rand(0.7, 1.5), size * rand(0.1, 0.26), 4 + i)
+	local picture = Olhar.image("Respingo" .. math.random(1, 3))
+	if picture then
+		local wide = size * 2.1
+		local p = blob(group, Enum.PartType.Block, V(wide * 0.3, 0.02, wide * 0.3), CFrame.new(spot + UP * rand(0.015, 0.035)) * CFrame.Angles(0, rand(0, 6.28), 0), WET)
+		p.Transparency = 1
+		local drawn = Instance.new("Decal")
+		drawn.Face, drawn.ColorMapContent = Enum.NormalId.Top, picture
+		drawn.Parent = p
+		TweenService:Create(p, TweenInfo.new(0.12, Enum.EasingStyle.Quad), { Size = V(wide, 0.02, wide) }):Play()
+	else
+		for i = 0, 3 do
+			local at = if i == 0 then spot else spot + V(rand(-0.42, 0.42), 0, rand(-0.42, 0.42)) * size
+			local wide = if i == 0 then size else size * rand(0.4, 0.7)
+			local p = blob(group, Enum.PartType.Cylinder, V(0.03, 0.05, 0.05), CFrame.new(at + UP * (0.03 + i * 0.004)) * CFrame.Angles(0, 0, math.pi / 2), DRY:Lerp(WET, rand(0, 0.7)))
+			TweenService:Create(p, TweenInfo.new(0.16, Enum.EasingStyle.Quad), { Size = V(0.03, wide, wide * rand(0.8, 1)) }):Play()
+		end
 	end
 	group.Parent = kit.folder()
 	table.insert(stains, group)
@@ -80,8 +83,8 @@ local function stain(spot: Vector3, size: number)
 		(table.remove(stains, 1) :: Model):Destroy()
 	end
 	task.delay(OlharCena.Dry - 2, function()
-		for _, p in ipairs(group:GetChildren()) do
-			TweenService:Create(p :: BasePart, TweenInfo.new(1.8), { Transparency = 1 }):Play()
+		for _, p in ipairs(group:GetDescendants()) do
+			TweenService:Create(p, TweenInfo.new(1.8), { Transparency = 1 }):Play()
 		end
 		task.wait(2)
 		local i = table.find(stains, group)
@@ -157,6 +160,15 @@ function OlharCena.play(model: Model?, mine: boolean, pos: Vector3, dir: Vector3
 	end
 	HeroMoves.play(body, O.pose, O.Time, true, "Olhar")
 	O.mask(body, true)
+	if not O.masked(body) then -- usou assim que entrou no jogo e as imagens ainda estão sendo pintadas: o rosto entra assim que der
+		task.spawn(function()
+			O.preload()
+			while lasts[body] == turn and on(body) and not O.masked(body) and os.clock() - started < 40 do
+				task.wait(0.25)
+				O.mask(body, false)
+			end
+		end)
+	end
 	task.delay(O.Time + 0.2, function()
 		if since[body] == started then
 			since[body] = nil

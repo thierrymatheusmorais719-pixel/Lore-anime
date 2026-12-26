@@ -162,8 +162,8 @@ end
 local function edge(x: number, y: number): (number, number, number, number)
 	return 255, 255, 255, smooth((sqrt((x * 0.8) ^ 2 + y ^ 2) - 0.62) / 0.55)
 end
--- o ROSTO de quem chamou (x de -1 a 1, y de FACE[3] a FACE[4]; y = 0 fica no meio dos olhos): pele por cima dos olhos do avatar, na cor da cabeça
-local FACE = { -1, 1, -0.92, 0.5 }
+-- o ROSTO de quem chamou (x de -1 a 1, y de FACE[3] a FACE[4]; y = 0 fica no meio dos olhos). `patch` = pele por cima dos olhos de uma cabeça sem rosto separado
+local FACE = { -1, 1, -1.08, 0.92 } -- quadrado, como o desenho de rosto do Roblox: vai colado na própria cabeça
 local function patch(x: number, y: number): (number, number, number, number)
 	return 255, 255, 255, max(smooth((1 - sqrt(((abs(x) - 0.4) / 0.46) ^ 2 + ((y - 0.1) / 0.42) ^ 2)) / 0.3), smooth((1 - sqrt((x / 0.4) ^ 2 + ((y + 0.6) / 0.34) ^ 2)) / 0.3))
 end
@@ -184,86 +184,120 @@ local function shut(x: number, y: number, px: number): (number, number, number, 
 	local lid = stroke(y + 0.09 - 0.12 * t + 0.09 * sin(clamp(t, 0, 1) * math.pi), 0.02 * smooth(t / 0.3) * smooth((1.06 - t) / 0.2), px)
 	return 14, 9, 14, max(lid, bar(side, y, 0.07, px), plain(x, y, px))
 end
--- olhos acesos: canto de dentro baixo e pontudo, pálpebra de cima grossa, e o vermelho brilhando com o desenho da íris quase apagado
+-- olhos acesos: grandes e zangados, com o BRANCO do olho aparecendo e a íris da estrela inteira no meio, que gira
+local IRIS = { x = 0.405, y = 0.04, r = 0.178 }
 local function lids(side: number): (number, number)
-	local t = clamp((side - 0.09) / 0.62, 0, 1)
-	local up = if t < 0.66 then -0.14 + 0.35 * (1 - (1 - t / 0.66) ^ 2) else 0.21 - 0.04 * (t - 0.66) / 0.34
-	local low = if t < 0.8 then -0.14 + 0.045 * t / 0.8 - 0.02 * sin(t / 0.8 * math.pi) else -0.095 + 0.265 * (t - 0.8) / 0.2
+	local t = clamp((side - 0.09) / 0.64, 0, 1)
+	local up = if t < 0.62 then -0.13 + 0.355 * (1 - (1 - t / 0.62) ^ 2.1) else 0.225 - 0.05 * ((t - 0.62) / 0.38) ^ 1.6
+	local low = if t < 0.78 then -0.13 - 0.045 * sin(t / 0.78 * math.pi) + 0.02 * t else -0.114 + 0.289 * ((t - 0.78) / 0.22) ^ 1.2
 	return up, low
 end
-local function lit(x: number, y: number, px: number): (number, number, number, number)
+-- devolve a cor e, por último, quanto da íris aparece ali (o resto é pálpebra)
+local function lit(x: number, y: number, px: number): (number, number, number, number, number)
 	local side = abs(x)
-	local t = (side - 0.09) / 0.62
+	local t = (side - 0.09) / 0.64
 	local up, low = lids(side)
-	local inside = if t > 0 and t < 1 then clamp((up - y) / px, 0, 1) * clamp((y - low) / px, 0, 1) else 0
+	local inside = if t > 0 and t < 1 then clamp((up - y) / px + 0.5, 0, 1) * clamp((y - low) / px + 0.5, 0, 1) else 0
 	local line = max(
-		if t > -0.04 and t < 1.03 then stroke(y - up, 0.02 + 0.016 * clamp(t, 0, 1), px) else 0,
-		if t > 0 and t < 0.8 then stroke(y - low, 0.01, px) else 0,
-		if t >= 0.78 and t < 1.02 then stroke((y - low) * 0.42, 0.013, px) else 0,
-		bar(side, y, 0, px),
-		stroke(y + 0.225 - 0.05 * (side - 0.36), 0.008 * smooth((0.15 - abs(side - 0.37)) / 0.12), px) * 0.85, -- o risco embaixo do olho
+		if t > -0.05 and t < 1.04 then stroke(y - up, 0.024 + 0.022 * clamp(t, 0, 1), px) else 0,
+		if t > 0 and t < 0.8 then stroke(y - low, 0.011, px) else 0,
+		if t >= 0.77 and t < 1.02 then stroke((y - low) * 0.42, 0.014, px) else 0,
+		bar(side, y, -0.035, px),
+		stroke(y + 0.245 - 0.05 * (side - 0.36), 0.008 * smooth((0.15 - abs(side - 0.37)) / 0.12), px) * 0.7, -- o risco embaixo do olho
 		plain(x, y, px)
 	)
 	local alpha = max(inside, line)
 	if alpha == 0 then
-		return 0, 0, 0, 0
+		return 0, 0, 0, 0, 0
 	end
 	local k = line / alpha
-	local cx, cy = side - 0.42, y - 0.045
-	local r = sqrt(cx * cx + cy * cy) / 0.15
-	local a = math.atan2(cy, cx) * 6 + r * 3
-	local mark = clamp(1 - abs(r - 1) / 0.09, 0, 1) * 0.5 + (if r < 0.9 and r > 0.3 then 0.32 * clamp(sin(a) * 2, 0, 1) else 0) + clamp((0.22 - r) / 0.06, 0, 1) * 0.6 -- a íris, só insinuada
-	local glowing = exp(-r * r * 0.32) -- o meio puxa para o rosa claro
-	local shade = clamp((up - y) / 0.1, 0, 1)
-	local red, green, blue = 214 + 41 * shade, 10 + (74 * glowing + 14) * shade, 34 + (84 * glowing + 20) * shade
-	return (red - 70 * mark) * (1 - k) + 14 * k, (green * (1 - mark * 0.7)) * (1 - k) + 6 * k, (blue * (1 - mark * 0.5)) * (1 - k) + 10 * k, alpha
+	local r = sqrt((side - IRIS.x) ^ 2 + (y - IRIS.y) ^ 2) / IRIS.r
+	local shade = 0.72 + 0.28 * clamp((up - y) / 0.09, 0, 1) -- a sombra da pálpebra
+	local flush = 0.32 * exp(-max(0, r - 1) * 5) + 0.22 * smooth((0.16 - t) / 0.16) -- avermelhado em volta da íris e no canto de dentro
+	local red, green, blue = 255 * shade, 250 * shade * (1 - flush), 248 * shade * (1 - flush)
+	return red * (1 - k) + 14 * k, green * (1 - k) + 8 * k, blue * (1 - k) + 12 * k, alpha, inside * (1 - k)
 end
--- SANGUE: a poça borrada na pálpebra de baixo e os fios que escorrem até o queixo. Fio grosso e fino, escuro nas beiras, com um reflexo molhado
-local function trail(d: number, y: number, top: number, stop: number, wide: number, seed: number): (number, number) -- quanto cobre e onde está no fio (-1 a 1)
-	if y > top or y < stop - 0.03 then
-		return 0, 0
-	end
-	local down = clamp((top - y) / (top - stop), 0, 1)
-	local bead = 0.5 + 0.5 * sin(y * 46 + seed) * sin(y * 19 + seed * 2.3)
-	local w = wide * (0.62 + 0.5 * bead + 0.75 * smooth((down - 0.9) / 0.08)) -- a gota cheia na ponta
-	if y < stop + 0.01 then
-		w *= sqrt(max(0, 1 - ((stop + 0.01 - y) / 0.04) ^ 2))
-	end
-	return w, if w > 0 then d / w else 2
+-- SANGUE. Cada fio nasce na pálpebra, serpenteia pela bochecha e engrossa na gota da ponta. `w` = meia grossura do fio naquela altura
+type Run = { x: number, lean: number, top: number, stop: number, wide: number, seed: number, from: number, till: number } -- from/till = quando corre (0 a 1)
+local RUNS: { Run } = {
+	{ x = 0.355, lean = 0.05, top = -0.12, stop = -0.99, wide = 0.034, seed = 1.7, from = 0.1, till = 0.8 }, -- os principais, um de cada lado
+	{ x = -0.375, lean = 0.02, top = -0.12, stop = -1.01, wide = 0.031, seed = 4.4, from = 0.16, till = 0.92 },
+	{ x = 0.5, lean = -0.02, top = -0.1, stop = -0.5, wide = 0.018, seed = 8.1, from = 0.3, till = 0.75 }, -- mais curtos, do lado de fora
+	{ x = -0.505, lean = -0.03, top = -0.1, stop = -0.66, wide = 0.02, seed = 2.9, from = 0.42, till = 1 },
+	{ x = -0.215, lean = -0.05, top = -0.14, stop = -0.4, wide = 0.013, seed = 6.3, from = 0.5, till = 0.85 }, -- rente ao nariz
+	{ x = 0.235, lean = -0.045, top = -0.14, stop = -0.62, wide = 0.015, seed = 9.6, from = 0.36, till = 0.95 },
+}
+local function meander(run: Run, y: number): number
+	local d, s = run.top - y, run.seed
+	return run.x + (if run.x > 0 then 1 else -1) * run.lean * d + (0.014 * sin(d * 9 + s) + 0.007 * sin(d * 23 + s * 2)) * smooth(d / 0.15)
 end
-local function blood(x: number, y: number, px: number): (number, number, number, number)
-	local side, s = abs(x), if x > 0 then 1 else -1
-	local best, where, thick = 0, 0, 0
-	local function add(d: number, top: number, stop: number, wide: number, seed: number)
-		local w, u = trail(d, y, top, stop, wide, seed)
-		local cover = if w > 0 then clamp((w - abs(d)) / px + 0.5, 0, 1) else 0
-		if cover > best then
-			best, where, thick = cover, u, 1
+-- cor, força e o momento (0 a 1) em que o sangue chega a esse ponto
+local function blood(x: number, y: number, px: number): (number, number, number, number, number)
+	local best, where, body, when = 0, 0, 0, 1
+	for _, run in ipairs(RUNS) do
+		if y < run.top and y > run.stop - 0.05 and abs(x - run.x) < 0.16 then
+			local down = (run.top - y) / (run.top - run.stop)
+			local s = run.seed
+			local swell = 0.5 + 0.5 * sin(y * 17 + s) * sin(y * 41 + s * 2.3)
+			local w = run.wide * (0.5 + 0.5 * swell + 0.35 * smooth((0.12 - down) / 0.12) + 0.75 * smooth((down - 0.86) / 0.1)) -- largo onde nasce e na gota
+			if down > 0.97 then
+				w *= sqrt(max(0, 1 - ((down - 0.97) / 0.075) ^ 2))
+			end
+			local d = x - meander(run, y)
+			local cover = if w > 0 then clamp((w - abs(d)) / px + 0.5, 0, 1) else 0
+			if cover > best then
+				best, where, body, when = cover, d / w, 0.62 + 0.38 * max(swell, smooth((down - 0.86) / 0.1)), run.from + (run.till - run.from) * clamp(down, 0, 1) ^ 1.15
+			end
 		end
 	end
-	add(side - 0.35 - 0.07 * (y + 0.1) - 0.006 * sin(y * 21 + s), -0.1, if s > 0 then -0.84 else -0.88, 0.026, s) -- o fio principal
-	add(side - 0.47 - 0.03 * (y + 0.1) - 0.005 * sin(y * 26 + s), -0.08, if s > 0 then -0.44 else -0.34, 0.016, s + 3) -- um mais curto do lado de fora
-	-- a poça: rente à pálpebra, com a beira de baixo rasgada
-	local t = (side - 0.17) / 0.4
+	-- a poça: enche a pálpebra de baixo e transborda com a beira rasgada; em volta, a pele fica manchada
+	local side, s = abs(x), if x > 0 then 1 else -1
+	local t = (side - 0.13) / 0.5
+	local stain = 0
 	if t > 0 and t < 1 then
 		local _, low = lids(side)
-		local depth = 0.095 * sin(t * math.pi) ^ 0.7 * (0.7 + 0.3 * sin(side * 61 + s * 2) * sin(side * 23))
-		local cover = clamp((low + 0.012 - y) / px + 0.5, 0, 1) * clamp((y - low + depth) / px + 0.5, 0, 1)
+		local deep = 0.075 * sin(t * math.pi) ^ 0.6 * (0.62 + 0.38 * sin(side * 47 + s * 2) * sin(side * 21 + s))
+		local cover = clamp((low + 0.02 - y) / px + 0.5, 0, 1) * clamp((y - low + deep) / px + 0.5, 0, 1)
 		if cover > best then
-			best, where, thick = cover, (low - depth * 0.5 - y) / max(depth, 0.01) * 1.3, 0.7
+			best, where, body, when = cover, clamp((low - deep * 0.45 - y) / max(deep, 0.01) * 1.5, -1, 1), 0.8, 0.12 * abs(t - 0.5) * 2
 		end
+		stain = 0.34 * smooth((y - low + deep + 0.1) / 0.1) * (if y < low + 0.02 then 1 else 0) * (0.6 + 0.4 * sin(x * 60) * sin(y * 52)) * sin(t * math.pi)
 	end
 	if best <= 0 then
-		return 0, 0, 0, 0
+		return 150, 14, 18, stain, 0.2
 	end
-	local round = sqrt(max(0, 1 - clamp(where, -1, 1) ^ 2))
-	local wet = clamp(1 - abs(where + 0.35) / 0.22, 0, 1) * thick * (0.4 + 0.6 * clamp(sin(y * 33 + s), 0, 1)) -- o brilho molhado aparece em alguns trechos
-	return 48 + 92 * round + 80 * wet, 1 + 5 * round + 74 * wet, 5 + 11 * round + 74 * wet, best * 0.97
+	-- grosso = quase preto; fino = vermelho vivo que deixa ver a pele. A beira seca é mais escura e um filete de luz corre de um lado
+	local dome = sqrt(max(0, 1 - clamp(where, -1, 1) ^ 2))
+	local thick = dome * body
+	local rim = smooth((abs(where) - 0.72) / 0.28) * 0.35
+	local shine = clamp(1 - abs(where + 0.42) / 0.17, 0, 1) * body * smooth(0.25 + 0.9 * sin(y * 27 + s * 2))
+	local red, green, blue = 206 - 78 * thick, 16 - 11 * thick, 20 - 10 * thick
+	red, green, blue = red * (1 - rim), green * (1 - rim), blue * (1 - rim)
+	return red + 150 * shine, green + 128 * shine, blue + 128 * shine, best * (0.84 + 0.15 * thick), when
+end
+-- respingo no chão: poça redonda e irregular, com dedos e pingos em volta (x e y de -1 a 1)
+local function splat(seed: number): Paint
+	return function(x: number, y: number, px: number)
+		local r, a = sqrt(x * x + y * y), math.atan2(y, x)
+		local edge2 = 0.5 + 0.055 * sin(a * 3 + seed) + 0.04 * sin(a * 7 + seed * 3) + 0.17 * max(0, sin(a * 5 + seed * 2)) ^ 9 + 0.12 * max(0, sin(a * 8 + seed * 5)) ^ 14
+		local inner = edge2 - r
+		for i = 1, 11 do -- pingos soltos
+			local b = i * 2.4 + seed * i
+			local far, wide = 0.66 + 0.26 * abs(sin(i * 7.7 + seed)), 0.018 + 0.05 * abs(sin(i * 3.1 + seed * 2)) ^ 2
+			inner = max(inner, wide - sqrt((x - cos(b) * far) ^ 2 + (y - sin(b) * far) ^ 2))
+		end
+		if inner <= -px then
+			return 0, 0, 0, 0
+		end
+		local deep = smooth(inner / 0.2)
+		local shine = clamp(1 - abs(inner - 0.09) / 0.03, 0, 1) * smooth((cos(a - 2.2) - 0.55) / 0.3)
+		return 118 - 62 * deep + 110 * shine, 7 - 4 * deep + 92 * shine, 11 - 6 * deep + 92 * shine, clamp(inner / px, 0, 1) * (0.86 + 0.12 * deep)
+	end
 end
 
 local images: { [string]: Content } = {}
 local state: { [string]: string } = {} -- "Rosto" e "Tela": pintando, pronto, falhou
-local function paint(name: string, wide: number, high: number, box: { number }, how: Paint, twin: string?)
+local function paint(name: string, wide: number, high: number, box: { number }, how: Paint, twin: string?): (buffer, EditableImage)
 	local pixels = buffer.create(wide * high * 4)
 	local other = if twin then buffer.create(wide * high * 4) else nil
 	local px = (box[2] - box[1]) / wide
@@ -286,7 +320,7 @@ local function paint(name: string, wide: number, high: number, box: { number }, 
 			since = os.clock()
 		end
 	end
-	local size = Vector2.new(wide, high)
+	local size, made: EditableImage? = Vector2.new(wide, high), nil
 	for id, data in pairs({ [name] = pixels, [twin or name] = other or pixels }) do
 		local img = AssetService:CreateEditableImage({ Size = size })
 		if not img then
@@ -294,7 +328,9 @@ local function paint(name: string, wide: number, high: number, box: { number }, 
 		end
 		img:WritePixelsBuffer(Vector2.zero, size, data)
 		images[id] = Content.fromObject(img)
+		made = if id == name then img else made
 	end
+	return pixels, made :: EditableImage
 end
 local EYE = { -1.25, 1.35, -0.72, 1.12 } -- o quadro de um olho, nas medidas dele
 local function make(group: string, how: () -> ())
@@ -303,13 +339,118 @@ local function make(group: string, how: () -> ())
 		state[group] = if pcall(how) then "pronto" else "falhou"
 	end
 end
+local FACE_SIZE = 512
+local function pause(since: number): number -- divide o trabalho em pedaços de 4 ms
+	if os.clock() - since > 0.004 then
+		task.wait()
+		return os.clock()
+	end
+	return since
+end
+-- A ESTRELA QUE GIRA NO ROSTO: uma volta de 60 graus (o desenho tem seis lâminas, então ela se repete) já pronta em quadros; `spinFace` só troca o quadro
+local TURNS = 15
+local band = { at = Vector2.zero, size = Vector2.zero }
+local turns: { buffer } = {}
+local litImage: EditableImage? = nil
+local function paintTurns(pixels: buffer)
+	local unit = FACE_SIZE / 2 -- pontos por medida do rosto
+	local reach = IRIS.r + 0.012
+	local left, right = math.floor((1 - IRIS.x - reach) * unit), math.ceil((1 + IRIS.x + reach) * unit)
+	local top, bottom = math.floor((FACE[4] - IRIS.y - reach) * unit), math.ceil((FACE[4] - IRIS.y + reach) * unit)
+	local wide, high = right - left, bottom - top
+	band.at, band.size = Vector2.new(left, top), Vector2.new(wide, high)
+	local base = buffer.create(wide * high * 4)
+	for j = 0, high - 1 do
+		buffer.copy(base, j * wide * 4, pixels, ((top + j) * FACE_SIZE + left) * 4, wide * 4)
+	end
+	local spots: { { number } } = {} -- lugar no olho direito e no espelho, posição na íris e quanto aparece
+	local px = 1 / unit
+	for j = 0, high - 1 do
+		local y = FACE[4] - (top + j + 0.5) * px
+		for i = wide // 2, wide - 1 do
+			local x = (left + i + 0.5) * px - 1
+			local dx, dy = (x - IRIS.x) / IRIS.r, (y - IRIS.y) / IRIS.r
+			if dx * dx + dy * dy < 1.02 then
+				local _, _, _, _, seen = lit(x, y, px)
+				if seen > 0 then
+					table.insert(spots, { (j * wide + i) * 4, (j * wide + wide - 1 - i) * 4, dx, dy, seen, 1 - 0.38 * smooth((dy - 0.35) / 0.6) })
+				end
+			end
+		end
+	end
+	local since = os.clock()
+	for n = 1, TURNS do
+		local a = (n - 1) / TURNS * math.pi / 3
+		local c, s = cos(a), sin(a)
+		local frame = buffer.create(wide * high * 4)
+		buffer.copy(frame, 0, base)
+		for i, p in ipairs(spots) do
+			local r, g, b, over = iris(p[3] * c + p[4] * s, p[4] * c - p[3] * s, px / IRIS.r)
+			over *= p[5]
+			if over > 0 then
+				local shade = p[6]
+				local function mix(at: number, to: number): number
+					local old = buffer.readu8(base, at)
+					return clamp(old + (to * shade - old) * over, 0, 255) // 1
+				end
+				local red, green, blue = mix(p[1], math.min(255, r * 1.2)), mix(p[1] + 1, g), mix(p[1] + 2, b)
+				for k = 1, 2 do
+					buffer.writeu8(frame, p[k], red)
+					buffer.writeu8(frame, p[k] + 1, green)
+					buffer.writeu8(frame, p[k] + 2, blue)
+				end
+			end
+			if i % 64 == 0 then
+				since = pause(since)
+			end
+		end
+		turns[n] = frame
+	end
+end
+local shownTurn = 0
+local function turnFace(angle: number) -- graus
+	local n = math.floor(angle / 60 * TURNS) % TURNS + 1
+	if litImage and turns[n] and n ~= shownTurn then
+		shownTurn = n;
+		(litImage :: EditableImage):WritePixelsBuffer(band.at, band.size, turns[n])
+	end
+end
+-- o sangue é pintado uma vez e separado por momentos: cada olhar que sangra vai recebendo os pedaços, e os fios correm de verdade
+local FLOW = 60
+local flow: { { number } } = {} -- por momento: lugar, cor, lugar, cor...
+local function paintBlood()
+	local px, since = 2 / FACE_SIZE, os.clock()
+	for n = 1, FLOW do
+		flow[n] = {}
+	end
+	for j = 0, FACE_SIZE - 1 do
+		local y = FACE[4] - (j + 0.5) * px
+		if y < 0.06 then
+			for i = 0, FACE_SIZE - 1 do
+				local r, g, b, a, when = blood((i + 0.5) * px - 1, y, px)
+				if a > 0.004 then
+					local list = flow[clamp(math.ceil(when * FLOW), 1, FLOW)]
+					table.insert(list, (j * FACE_SIZE + i) * 4)
+					table.insert(list, clamp(r, 0, 255) // 1 + clamp(g, 0, 255) // 1 * 256 + clamp(b, 0, 255) // 1 * 65536 + clamp(a, 0, 1) * 255 // 1 * 16777216)
+				end
+			end
+			since = pause(since)
+		end
+	end
+end
 -- o rosto serve para qualquer jogador; os dois olhos grandes, só para quem tem o poder
 function OlharTempestade.preload(mine: boolean?)
 	make("Rosto", function()
-		paint("Pele", 128, 91, FACE, patch)
-		paint("Fechados", 512, 364, FACE, shut)
-		paint("Acesos", 512, 364, FACE, lit)
-		paint("Sangue", 512, 364, FACE, blood)
+		paint("Pele", 128, 128, FACE, patch)
+		paint("Fechados", FACE_SIZE, FACE_SIZE, FACE, shut)
+		local pixels, img = paint("Acesos", FACE_SIZE, FACE_SIZE, FACE, lit)
+		litImage = img
+		paintTurns(pixels)
+		turnFace(0)
+		paintBlood()
+		for i = 1, 3 do
+			paint("Respingo" .. i, 96, 96, { -1, 1, -1, 1 }, splat(i * 1.9))
+		end
 	end)
 	if mine then
 		make("Tela", function()
@@ -328,7 +469,7 @@ function OlharTempestade.ready(): boolean
 end
 
 --------------------------------------------------------------------------------
--- O ROSTO: uma folha transparente na frente da cabeça. Primeiro olhos fechados, depois acesos, com o sangue descendo
+-- O ROSTO: desenhado na cabeça. Primeiro olhos fechados, depois acesos, com o sangue descendo
 --------------------------------------------------------------------------------
 local function picture(parent: Instance, name: string, order: number): ImageLabel
 	local l = Instance.new("ImageLabel")
@@ -341,14 +482,32 @@ local function picture(parent: Instance, name: string, order: number): ImageLabe
 	l.Parent = parent
 	return l
 end
-type Mask = { sheet: Part, face: Decal?, clear: number, shut: ImageLabel, lit: ImageLabel, blood: Frame, red: ImageLabel, gui: SurfaceGui, lamp: PointLight }
+-- O ROSTO é desenho (Decal) na própria cabeça, como o rosto padrão do Roblox: acompanha a curva dela e não fica nada solto na frente.
+-- Só uma cabeça de malha própria (MeshPart), que não tem lugar para esse desenho, recebe uma folha rente à pele
+type Mask = { head: BasePart, sheet: Part?, face: Decal?, clear: number, shut: Decal, lit: Decal, blood: Decal, skin: Decal?, lamp: PointLight, red: EditableImage?, wet: number, bornAt: number, openAt: number }
 local masks: { [Model]: Mask } = {}
-local WIDTH, HEIGHT = 512, 364
+local function sticker(parent: Instance, name: string, order: number): Decal
+	local d = Instance.new("Decal")
+	d.Name, d.Face, d.ZIndex = "Olhar" .. name, Enum.NormalId.Front, order
+	if images[name] then
+		d.ColorMapContent = images[name]
+	end
+	d.Parent = parent
+	return d
+end
 function OlharTempestade.unmask(model: Model)
 	local m = masks[model]
 	if m then
 		masks[model] = nil
-		m.sheet:Destroy()
+		for _, d in ipairs({ m.shut, m.lit, m.blood, m.skin or m.shut, m.lamp } :: { Instance }) do
+			d:Destroy()
+		end
+		if m.sheet then
+			m.sheet:Destroy()
+		end
+		if m.red then
+			(m.red :: EditableImage):Destroy()
+		end
 		if m.face then
 			m.face.Transparency = m.clear
 		end
@@ -356,10 +515,51 @@ function OlharTempestade.unmask(model: Model)
 end
 function OlharTempestade.masked(model: Model): boolean
 	local m = masks[model]
-	return m ~= nil and m.sheet.Parent ~= nil
+	return m ~= nil and m.lit.Parent ~= nil and m.head.Parent == model
+end
+-- o que está no rosto agora: olhos acesos?, e quanto do sangue já desceu (0 a 1)
+function OlharTempestade.look(model: Model): (boolean, number)
+	local m = masks[model]
+	if not m then
+		return false, 0
+	end
+	return m.lit.Transparency < 0.5, m.wet
+end
+-- a imagem pintada com esse nome (manchas do chão, fotos e testes)
+function OlharTempestade.image(name: string): Content?
+	return images[name]
 end
 local function light(m: Mask)
-	m.shut.Visible, m.lit.Visible, m.gui.LightInfluence, m.lamp.Brightness = false, true, 0, 1.2
+	m.shut.Transparency, m.lit.Transparency, m.lamp.Brightness, m.openAt = 1, 0, 0.7, os.clock()
+end
+-- um laço só para todos os rostos acesos: gira a estrela e para sozinho quando ninguém está com os olhos abertos
+local spinning = false
+local function spinFaces()
+	if spinning then
+		return
+	end
+	spinning = true
+	task.spawn(function()
+		local angle, before = 0, os.clock()
+		while next(masks) do
+			task.wait(1 / 30)
+			local now, near, fresh = os.clock(), false, 99
+			local eye = workspace.CurrentCamera
+			for _, m in pairs(masks) do
+				if m.lit.Transparency < 0.5 then
+					fresh = math.min(fresh, now - m.openAt)
+					near = near or (eye ~= nil and (eye.CFrame.Position - m.head.Position).Magnitude < 90)
+				end
+			end
+			-- dá um tranco ao abrir e depois gira devagar; quem pediu menos movimento no aparelho vê parada
+			angle += (110 + 900 * exp(-fresh * 3)) * (now - before)
+			before = now
+			if near and not GuiService.ReducedMotionEnabled then
+				turnFace(angle)
+			end
+		end
+		spinning = false
+	end)
 end
 -- `scene` = true: começa de olhos fechados e segue os tempos da cena. Sem ela: já acesos. Fica no rosto até `unmask`
 function OlharTempestade.mask(model: Model, scene: boolean)
@@ -368,49 +568,42 @@ function OlharTempestade.mask(model: Model, scene: boolean)
 		return
 	end
 	OlharTempestade.unmask(model)
-	local tall = head.Size.Y
-	local front = head:FindFirstChild("FaceFrontAttachment")
-	local z = if front and front:IsA("Attachment") then front.Position.Z - 0.04 elseif head:FindFirstChildOfClass("SpecialMesh") then -tall * 0.625 - 0.02 else -head.Size.Z * 0.5 - 0.04
-	local at = CFrame.new(0, tall * (0.04 + 0.51 * (FACE[3] + FACE[4]) / 2), z)
-	local sheet = Instance.new("Part")
-	sheet.Name = "OlharRosto"
-	sheet.Size, sheet.Transparency = V(tall * 1.02, tall * 0.51 * (FACE[4] - FACE[3]), 0.02), 1
-	sheet.CanCollide, sheet.CanTouch, sheet.CanQuery, sheet.CastShadow, sheet.Massless = false, false, false, false, true
-	sheet.CFrame = head.CFrame * at
-	local weld = Instance.new("Weld")
-	weld.Part0, weld.Part1, weld.C0 = head, sheet, at
-	weld.Parent = sheet
-	local gui = Instance.new("SurfaceGui")
-	gui.Face, gui.CanvasSize, gui.LightInfluence = Enum.NormalId.Front, Vector2.new(WIDTH, HEIGHT), 0.6
-	gui.Parent = sheet
-	-- o rosto do avatar sai de cena enquanto a folha está na frente; cabeça sem desenho separado recebe pele por cima dos olhos
+	local carrier: BasePart, sheet: Part? = head, nil
+	if head:IsA("MeshPart") then
+		local tall = head.Size.Y
+		local front = head:FindFirstChild("FaceFrontAttachment")
+		local at = CFrame.new(0, 0, if front and front:IsA("Attachment") then front.Position.Z - 0.01 else -head.Size.Z * 0.5 - 0.01)
+		local p = Instance.new("Part")
+		p.Name = "OlharRosto"
+		p.Size, p.Transparency = V(tall, tall, 0.02), 1
+		p.CanCollide, p.CanTouch, p.CanQuery, p.CastShadow, p.Massless = false, false, false, false, true
+		p.CFrame = head.CFrame * at
+		local weld = Instance.new("Weld")
+		weld.Part0, weld.Part1, weld.C0 = head, p, at
+		weld.Parent = p
+		p.Parent = head
+		carrier, sheet = p, p
+	end
+	-- o rosto do avatar sai de cena; cabeça sem desenho separado recebe pele por cima dos olhos
 	local own = head:FindFirstChild("face") or head:FindFirstChildOfClass("Decal")
 	local face: Decal? = if own and own:IsA("Decal") then own else nil
 	local clear = if face then face.Transparency else 0
+	local skin: Decal? = nil
 	if face then
 		face.Transparency = 1
 	else
-		local under = gui:Clone() -- a pele recebe a luz do lugar, como a cabeça; só os olhos brilham
-		under.LightInfluence, under.ZOffset = 1, -1
-		under.Parent = sheet
-		picture(under, "Pele", 1).ImageColor3 = head.Color
+		local s = sticker(carrier, "Pele", 2)
+		s.Color3 = head.Color
+		skin = s
 	end
-	local shutEyes = picture(gui, "Fechados", 2)
-	local hold = Instance.new("Frame") -- a janela que desce mostrando o sangue
-	hold.Name = "Fio"
-	hold.BackgroundTransparency, hold.BorderSizePixel, hold.ClipsDescendants, hold.ZIndex = 1, 0, true, 3
-	hold.Size = UDim2.fromScale(1, 0)
-	hold.Parent = gui
-	local red = picture(hold, "Sangue", 3)
-	red.AnchorPoint, red.Position, red.Size = Vector2.zero, UDim2.fromScale(0, 0), UDim2.fromOffset(WIDTH, HEIGHT)
-	local litEyes = picture(gui, "Acesos", 4)
-	litEyes.Visible = false
+	local shutEyes, red, litEyes = sticker(carrier, "Fechados", 3), sticker(carrier, "Sangue", 4), sticker(carrier, "Acesos", 5)
+	litEyes.Transparency = 1
 	local lamp = Instance.new("PointLight")
-	lamp.Color, lamp.Range, lamp.Brightness, lamp.Shadows = rgb(255, 40, 40), 5, 0, false
-	lamp.Parent = sheet
-	sheet.Parent = head
-	local m: Mask = { sheet = sheet, face = face, clear = clear, shut = shutEyes, lit = litEyes, blood = hold, red = red, gui = gui, lamp = lamp }
+	lamp.Color, lamp.Range, lamp.Brightness, lamp.Shadows = rgb(255, 120, 110), 4, 0, false
+	lamp.Parent = carrier
+	local m: Mask = { head = head, sheet = sheet, face = face, clear = clear, shut = shutEyes, lit = litEyes, blood = red, skin = skin, lamp = lamp, red = nil, wet = 0, bornAt = os.clock(), openAt = 0 }
 	masks[model] = m
+	spinFaces()
 	if not scene then
 		light(m)
 		return
@@ -423,22 +616,48 @@ function OlharTempestade.mask(model: Model, scene: boolean)
 			light(m)
 		end
 	end)
-	task.delay(OlharTempestade.Bleed, function() -- primeiro a poça, depois os fios descem devagar até o queixo; bem mais tarde, seca e some
-		if still() then
-			TweenService:Create(hold, TweenInfo.new(0.35, Enum.EasingStyle.Quad), { Size = UDim2.fromScale(1, 0.46) }):Play()
-			task.wait(0.35)
-			TweenService:Create(hold, TweenInfo.new(1.5, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut), { Size = UDim2.fromScale(1, 1) }):Play()
-			task.wait(22)
-			if still() then
-				TweenService:Create(red, TweenInfo.new(4), { ImageTransparency = 1 }):Play()
+	task.delay(OlharTempestade.Bleed, function() -- enche a pálpebra, transborda e desce devagar até o queixo; bem mais tarde, seca e some
+		if not still() then
+			return
+		end
+		local ok, img = pcall(function()
+			return AssetService:CreateEditableImage({ Size = Vector2.new(FACE_SIZE, FACE_SIZE) })
+		end)
+		if not ok or not img then
+			return -- sem memória: os olhos ficam, só não escorre
+		end
+		m.red = img
+		red.ColorMapContent = Content.fromObject(img)
+		local from = math.floor((FACE[4] - 0.06) * FACE_SIZE / 2) -- só da pálpebra para baixo
+		local size = Vector2.new(FACE_SIZE, FACE_SIZE - from)
+		local pixels = buffer.create(FACE_SIZE * (FACE_SIZE - from) * 4)
+		local skip = from * FACE_SIZE * 4
+		for n = 1, FLOW do
+			local list = flow[n]
+			for i = 1, #list, 2 do
+				buffer.writeu32(pixels, list[i] - skip, list[i + 1])
 			end
+			img:WritePixelsBuffer(Vector2.new(0, from), size, pixels)
+			m.wet = n / FLOW
+			task.wait(1.9 / FLOW)
+			if not still() then
+				return
+			end
+		end
+		task.wait(22)
+		if still() then
+			TweenService:Create(red, TweenInfo.new(4), { Transparency = 1 }):Play()
 		end
 	end)
 end
 -- por onde o sangue pinga: a ponta dos dois fios, no queixo
 function OlharTempestade.chin(model: Model, side: number): Vector3?
 	local m = masks[model]
-	return if m then m.sheet.CFrame * V(side * m.sheet.Size.X * 0.15, -m.sheet.Size.Y * 0.47, 0) else nil
+	if not m then
+		return nil
+	end
+	local tall = if m.head:IsA("MeshPart") then m.head.Size.Y else m.head.Size.Y * 1.2
+	return m.head.CFrame * V(side * tall * 0.19, -tall * 0.5, -tall * 0.42)
 end
 
 --------------------------------------------------------------------------------

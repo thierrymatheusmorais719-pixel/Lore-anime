@@ -101,11 +101,12 @@ do
 		local t = i / 60
 		local gui = p.PlayerGui:FindFirstChild("OlharTempestade")
 		if gui and not seen.gui then seen.gui = t elseif seen.gui and not gui and not gone then gone = t end
-		local mask = p.Character:FindFirstChild("OlharRosto", true)
-		if mask then
-			plate = plate or p.Character.Head.face.Transparency == 1
-			if mask:FindFirstChild("Acesos", true).Visible and not seen.lit then seen.lit = t end
-			if mask:FindFirstChild("Fio", true).Size.Y.Scale > 0.9 and not seen.blood then seen.blood = t end
+		if Olhar.masked(p.Character) then
+			local head = p.Character.Head
+			plate = plate or (head.face.Transparency == 1 and head:FindFirstChild("OlharAcesos") ~= nil and not p.Character:FindFirstChild("OlharRosto", true))
+			local awake, wet = Olhar.look(p.Character)
+			if awake and not seen.lit then seen.lit, seen.star = t, head.OlharAcesos.ColorMapContent.Object.writes end
+			if wet > 0.95 and not seen.blood then seen.blood = t end
 		end
 		local orb = gui and gui:FindFirstChild("OlhoD")
 		if orb and orb.Visible and not seen.lines then seen.lines = t end
@@ -117,13 +118,14 @@ do
 	check(p:GetAttribute("Olho") == true and cine and seen.gui and gone and gone < Olhar.Time + 0.3, "a cena toca na tela de quem usou e termina sozinha", tostring(seen.gui) .. " / " .. tostring(gone))
 	check(seen.lines and seen.open and math.abs(seen.lines - Olhar.Lines) < 0.06 and math.abs(seen.open - Olhar.Open) < 0.06, "os traços se desenham e depois os dois olhos abrem", tostring(seen.lines) .. " / " .. tostring(seen.open))
 	check(plate and seen.lit and math.abs(seen.lit - Olhar.Open) < 0.06 and seen.blood and seen.blood > seen.lit, "o rosto acende junto com os da tela e depois o sangue desce", tostring(seen.lit) .. " / " .. tostring(seen.blood))
+	check(p.Character.Head.OlharAcesos.ColorMapContent.Object.writes > (seen.star or 1e9) + 60, "o desenho fica colado na cabeca e a estrela gira sem parar")
 	check(drops > 0 and stains > 0 and stains <= 12, "o sangue pinga e mancha o chão, com limite", drops .. " / " .. stains)
 	check(Olhar.masked(p.Character) and not Cine.Active and p.Character.HumanoidRootPart.Anchored == false, "os olhos continuam acesos no rosto e o jogador fica livre")
 	check(p.Character.Humanoid.Health >= life, "ninguém o machuca durante a cena")
 	SIM.frames(180)
 	fire("TechniqueRequest", "OlharTempestade", EAST)
 	SIM.frames(60)
-	check(p:GetAttribute("Olho") == false and not Olhar.masked(p.Character) and p.Character.Head.face.Transparency == 0, "a mesma tecla apaga e o rosto volta ao normal")
+	check(p:GetAttribute("Olho") == false and not Olhar.masked(p.Character) and p.Character.Head.face.Transparency == 0 and not p.Character.Head:FindFirstChild("OlharSangue"), "a mesma tecla apaga e o rosto volta ao normal")
 	SIM.frames(13 * 60)
 	fire("TechniqueRequest", "OlharTempestade", EAST)
 	SIM.frames(math.ceil((Olhar.Time + 0.6) * 60))

@@ -643,9 +643,25 @@ do
 		return mp
 	end
 	asset.CreateEditableImage = function(_, options)
-		return { Size = options.Size, WritePixelsBuffer = function(self, _, size, pixels)
+		return { Size = options.Size, Destroy = function(self)
+			self.gone = true
+		end, WritePixelsBuffer = function(self, at, size, pixels)
+			assert(not self.gone, "WritePixelsBuffer: imagem destruida")
 			assert(buffer.len(pixels) == size.X * size.Y * 4, "WritePixelsBuffer: tamanho errado")
-			self.pixels = pixels
+			assert(at.X >= 0 and at.Y >= 0 and at.X + size.X <= self.Size.X and at.Y + size.Y <= self.Size.Y, "WritePixelsBuffer: fora da imagem")
+			self.writes = (self.writes or 0) + 1
+			if size.X == self.Size.X and size.Y == self.Size.Y then
+				self.pixels = pixels
+				return
+			end
+			local whole = buffer.create(self.Size.X * self.Size.Y * 4)
+			if self.pixels then
+				buffer.copy(whole, 0, self.pixels)
+			end
+			for j = 0, size.Y - 1 do
+				buffer.copy(whole, ((at.Y + j) * self.Size.X + at.X) * 4, pixels, j * size.X * 4, size.X * 4)
+			end
+			self.pixels = whole
 		end }
 	end
 	asset.CreateSurfaceAppearanceAsync = function(_, maps)
