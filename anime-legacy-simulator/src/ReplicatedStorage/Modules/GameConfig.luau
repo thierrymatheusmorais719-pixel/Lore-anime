@@ -392,7 +392,10 @@ end
 -- OLHAR DA TEMPESTADE (tecla Y do ArcoVoltaico): acende os olhos, com a cena inteira (Charge = segundos parado e protegido). Com eles acesos o dano é
 -- DamageMultiplier vezes maior e a tecla C do Despertar pode chamar o Vigia. Apagam com a mesma tecla, ao cair ou ao trocar de poder
 GameConfig.OlharTempestade = { Id = "OlharTempestade", Name = "Olhar da Tempestade", Label = "Olhos", Key = Enum.KeyCode.Y, Kind = "Eye", Color = Color3.fromRGB(226, 26, 40), Cooldown = 12,
-	DamageMultiplier = 1.15, Radius = 0, Range = 0, Speed = 0, Charge = 8.4, Push = 0, Duration = 0, TickInterval = 0 } :: Technique
+	DamageMultiplier = 1.15, Radius = 0, Range = 0, Speed = 0, Charge = 8.8, Push = 0, Duration = 0, TickInterval = 0 } :: Technique
+-- As fases antes da estrela: cada toque na tecla Y acende mais uma gota. Bonus = dano com 1, 2 e 3 gotas; Every = segundos entre um toque e o outro.
+-- O toque depois da terceira desperta a estrela (DamageMultiplier acima) e libera os guardiões das teclas G e C
+GameConfig.OlharFases = { Bonus = { 1.04, 1.08, 1.11 }, Every = 1.5, Missing = "Desperte os olhos até o fim: aperte Y mais vezes" }
 -- GUARDIÃO IMPERFEITO (tecla G, com os olhos acesos): a forma que vem antes do Vigia da tecla C. Charge = segundos até os braços fecharem (a primeira batida, em círculo de
 -- raio Radius); Duration = segundos em campo. Com ele, o dano recebido é multiplicado por Guard e o clique vira o soco do braço (ImperfeitoBraco)
 GameConfig.Imperfeito = { Id = "GuardiaoImperfeito", Name = "Guardião Imperfeito", Label = "Imperfeito", Key = Enum.KeyCode.G, Kind = "Guardian", Color = Color3.fromRGB(170, 104, 255), Cooldown = 34,

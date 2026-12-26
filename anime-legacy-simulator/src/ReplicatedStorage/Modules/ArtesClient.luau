@@ -344,6 +344,11 @@ function PLAY.Dreno(who, _mine, tech, pos, _extra)
 end
 
 function PLAY.OlharTempestade(who, mine, _tech, pos, extra)
+	local fase = if typeof(who) == "Instance" and who:IsA("Player") then who:GetAttribute("Gotas") else nil
+	if typeof(fase) == "number" and fase > 0 then
+		OlharCena.awaken(stage.hero(who), mine, pos, fase) -- ainda juntando as gotas
+		return
+	end
 	OlharCena.play(stage.hero(who), mine, pos, flat(extra))
 end
 function PLAY.GuardiaoImperfeito(who, _mine, _tech, pos, extra)

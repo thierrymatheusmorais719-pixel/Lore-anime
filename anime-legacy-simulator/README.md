@@ -1276,10 +1276,13 @@ inteiro é energia acesa (material Neon, os olhos são pretos com um ponto verme
 - **Tempo**: fica em campo 2 min 30 (`GameConfig.Vigia.Time`). O Despertar deste poder também dura 2 min 30 (`Awakening.Long`). O primeiro C de cada Despertar chama o
   gigante e acerta o relógio do Despertar para os dois acabarem juntos. Quem cai e chama de novo fica só com o tempo que restava.
 - **Olhar da Tempestade** (tecla Y, `GameConfig.OlharTempestade`, módulos `OlharCena` e `OlharTempestade`): habilidade separada, usada **antes** do gigante. Sem ela a tecla C avisa e não
-  gasta nada. A cena dura 8,4 s: olhos fechados, as mãos no rosto com fumaça preta e vermelha, o corpo se torce, a fumaça estoura em duas asas, os traços de dois olhos se desenham dos
-  lados da tela, eles abrem de uma vez com a estrela de seis lâminas (desenho próprio), e a câmera corre para o rosto com os olhos acesos e o sangue descendo. O sangue pinga do queixo e
-  mancha o chão (até 12 manchas; somem em 14 s). Os olhos ficam acesos no rosto para todos verem, dão 15% a mais de dano e apagam com a mesma tecla, ao cair ou ao trocar de poder. O
-  servidor decide (atributo `Olho`) e protege quem usa durante a cena. O que é pintado na tela só quem usou vê; a opção de câmera calma pula essa parte.
+  gasta nada. Funciona por **fases** (`GameConfig.OlharFases`): cada toque no Y acende mais uma gota em volta da pupila (1, 2 e 3, com 4%, 8% e 11% a mais de dano; 1,5 s entre um toque
+  e outro, sem prender o jogador). O **quarto toque** desperta a estrela (15% a mais) e é ela que libera o guardião imperfeito (G) e o gigante (C). O quinto apaga tudo.
+  A cena da estrela dura 8,8 s: olhos fechados, as mãos no rosto com fumaça preta e vermelha, o corpo se torce, a fumaça estoura em duas asas, os traços de dois olhos se desenham dos
+  lados da tela, eles abrem com três gotas que disparam e se fundem na estrela (três elipses cruzadas, vermelhas no fundo preto, com anel e pupila), e a câmera corre para o rosto com o
+  sangue descendo. O sangue pinga do queixo e mancha o chão (até 12 manchas; somem em 14 s). Os olhos ficam acesos no rosto para todos verem, girando em arrancos que vão freando, e apagam
+  ao cair ou ao trocar de poder. O servidor decide (atributos `Gotas` e `Olho`) e protege quem usa durante a cena. O que é pintado na tela só quem usou vê; a opção de câmera calma pula essa parte.
+- O Despertar não pinta mais uma moldura colorida (azul, no ArcoVoltaico) em volta da tela.
 - **Guardião Imperfeito** (tecla G, `GameConfig.Imperfeito`, módulos `ImperfeitoCampo` no servidor e `ImperfeitoCliente` no desenho): a forma que vem **antes** da tecla C, separada dela.
   Precisa só dos olhos acesos, não do Despertar. As costelas fecham em volta e os braços batem em quem está perto; ele acompanha o dono por 25 s, segura metade do dano recebido e o clique
   vira o soco dele (um braço de cada vez, 30 studs). Some no tempo, ao apagar os olhos, ao cair ou quando o gigante inteiro chega. Recarga 34 s.

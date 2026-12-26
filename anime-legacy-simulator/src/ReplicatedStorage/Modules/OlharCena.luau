@@ -128,6 +128,44 @@ local function on(model: Model): boolean
 	local who = Players:GetPlayerFromCharacter(model)
 	return who ~= nil and who:GetAttribute("Olho") == true and model.Parent ~= nil
 end
+-- a fase que o SERVIDOR diz: 0 = apagados, 1 a 3 = gotas (atributo "Gotas"), 4 = a estrela (atributo "Olho")
+local function stageOf(who: Player): number
+	if who:GetAttribute("EquippedPower") ~= OlharCena.Power then
+		return 0
+	end
+	return if who:GetAttribute("Olho") == true then Olhar.Star else (who:GetAttribute("Gotas") or 0) :: number
+end
+-- mais uma gota: os olhos acendem no rosto, um sopro de fumaça sobe e, para quem usou, os dois olhos aparecem na tela
+function OlharCena.awaken(model: Model?, mine: boolean, pos: Vector3, stage: number)
+	if not model then
+		return
+	end
+	local where = if mine then nil else pos
+	Olhar.mask(model, false, math.max(1, stage - 1))
+	Audio.play("Lamina", 0.3, 1.2 + 0.1 * stage, where)
+	task.delay(Olhar.Step.New - 0.1, Audio.play, "OlhoAtiva", 0.55 + 0.1 * stage, 1.2 - 0.08 * stage, where)
+	task.delay(Olhar.Step.New, function()
+		local who = Players:GetPlayerFromCharacter(model)
+		if who and stageOf(who) == stage then
+			Olhar.mask(model, false, stage)
+		end
+		if mine then
+			CameraCine.shake(0.12 + 0.06 * stage, 0.2)
+		end
+	end)
+	local head = model:FindFirstChild("Head")
+	if head and head:IsA("BasePart") then
+		for i = 1, 4 + 2 * stage do
+			local a = i * 2.4
+			local out = V(math.cos(a), 0, math.sin(a))
+			local from = head.Position + out * 0.7 - UP * rand(0, 1)
+			strand(from, from + UP * rand(1.2, 2.2) + out * rand(0.3, 1), out * -1, rand(0.18, 0.3), if i % 2 == 0 then BLOOD else SOOT, rand(0.5, 0.8))
+		end
+	end
+	if mine and not Ajustes.calm() then
+		task.spawn(Olhar.awaken, stage)
+	end
+end
 function OlharCena.play(model: Model?, mine: boolean, pos: Vector3, dir: Vector3)
 	if not model then
 		return
@@ -217,8 +255,12 @@ function OlharCena.play(model: Model?, mine: boolean, pos: Vector3, dir: Vector3
 		Audio.play("Lamina", 0.35, 1.5, where)
 	end)
 	at(O.Open - 0.1, function() -- o corte do som cai no instante em que os olhos abrem
-		Audio.play("OlhoAtiva", 1, 0.9, where)
+		Audio.play("OlhoAtiva", 0.7, 1.15, where)
 		shake(0.35, 0.25)
+	end)
+	at(O.Evolve - 0.1, function() -- e, mais grave, quando as gotas viram a estrela
+		Audio.play("OlhoAtiva", 1, 0.85, where)
+		shake(0.5, 0.3)
 	end)
 	-- o sangue pinga: rápido enquanto a câmera olha, depois cada vez mais raro, deixando o rastro de quem anda
 	local wait, k = O.Bleed + 1.15, 0
@@ -256,25 +298,26 @@ local function check(who: Player)
 	if not model then
 		return
 	end
-	local lit = who:GetAttribute("Olho") == true and who:GetAttribute("EquippedPower") == OlharCena.Power
-	if not lit then
+	local stage = stageOf(who)
+	if stage == 0 then
 		since[model] = nil
 		Olhar.unmask(model)
-	elseif not since[model] and not Olhar.masked(model) then
+	elseif not since[model] and (not Olhar.masked(model) or Olhar.stage(model) ~= stage) then
 		Olhar.preload()
-		if on(model) then
-			Olhar.mask(model, false)
+		if stageOf(who) == stage and model.Parent then
+			Olhar.mask(model, false, stage)
 		end
 	end
 end
 function OlharCena.watch(who: Player)
 	local function later() -- a cena, quando existe, chega logo depois do atributo
-		if who:GetAttribute("Olho") == true then
+		if stageOf(who) > 0 then
 			task.wait(0.7)
 		end
 		check(who)
 	end
 	who:GetAttributeChangedSignal("Olho"):Connect(later)
+	who:GetAttributeChangedSignal("Gotas"):Connect(later)
 	who:GetAttributeChangedSignal("EquippedPower"):Connect(later)
 	who.CharacterRemoving:Connect(function(model: Model)
 		since[model], lasts[model] = nil, nil

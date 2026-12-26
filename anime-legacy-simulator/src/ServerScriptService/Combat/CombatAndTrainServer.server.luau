@@ -1098,7 +1098,7 @@ local function useAbility(player: Player, power: GameConfig.Power, ability: Powe
 		return
 	end
 	if ability.Gigante and player:GetAttribute("Olho") ~= true then
-		DataManager.notify(player, "Ative primeiro os olhos (tecla " .. GameConfig.OlharTempestade.Key.Name .. ")", GameConfig.OlharTempestade.Color)
+		DataManager.notify(player, GameConfig.OlharFases.Missing, GameConfig.OlharTempestade.Color)
 		return
 	end
 	if Elementos.cast(player, power, ability, root, validDirection(dir, root), charge) then
@@ -1611,7 +1611,12 @@ TechniqueRequest.OnServerEvent:Connect(function(player: Player, techId: any, dir
 			ready[techId] = now + tech.Cooldown
 			player:SetAttribute(techId .. "ReadyAt", workspace:GetServerTimeNow() + tech.Cooldown)
 			if art then
-				if not art(player, power, tech, root, validDirection(dir, root)) then -- sem alvo: não gasta a recarga
+				local done, wait = art(player, power, tech, root, validDirection(dir, root))
+				if done and wait then -- passo curto (as fases dos olhos): recarga própria
+					ready[techId] = now + wait
+					player:SetAttribute(techId .. "ReadyAt", workspace:GetServerTimeNow() + wait)
+				end
+				if not done then -- sem alvo: não gasta a recarga
 					ready[techId] = now + 0.6
 					player:SetAttribute(techId .. "ReadyAt", workspace:GetServerTimeNow() + 0.6)
 					DataManager.notify(player, if tech.Kind == "Siege" then "Precisa da legião em campo e de um alvo na mira" else "Nenhum alvo na mira", Color3.fromRGB(255, 150, 150))

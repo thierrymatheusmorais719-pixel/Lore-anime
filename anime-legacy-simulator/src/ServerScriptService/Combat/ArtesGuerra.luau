@@ -39,7 +39,7 @@ export type Combat = {
 }
 type Power = GameConfig.Power
 type Tech = GameConfig.Technique
-type Cast = (player: Player, power: Power, tech: Tech, root: BasePart, direction: Vector3) -> boolean
+type Cast = (player: Player, power: Power, tech: Tech, root: BasePart, direction: Vector3) -> (boolean, number?)
 
 local combat: Combat
 function ArtesGuerra.start(tools: Combat)
@@ -385,24 +385,39 @@ end
 
 --------------------------------------------------------------------------------
 -- OLHOS: liga e desliga. O atributo "Olho" é do servidor; o cliente só desenha
+-- O Olhar da Tempestade tem FASES (GameConfig.OlharFases): cada toque acende mais uma gota (atributo "Gotas", 1 a 3) e só o toque depois da terceira
+-- desperta a estrela (atributo "Olho"), que é o que o guardião pede. O toque seguinte apaga tudo
 --------------------------------------------------------------------------------
-local function eye(player: Player, power: Power, tech: Tech, root: BasePart, dir: Vector3): boolean
+local fading: { [Humanoid]: boolean } = setmetatable({}, { __mode = "k" }) :: any
+local function eye(player: Player, power: Power, tech: Tech, root: BasePart, dir: Vector3): (boolean, number?)
 	if ((player:GetAttribute("VigiaUntil") or 0) :: number) > workspace:GetServerTimeNow() then
 		return true -- com o gigante em campo os olhos não se apagam
 	end
 	local on = player:GetAttribute("Olho") ~= true
+	local hum = root.Parent and root.Parent:FindFirstChildOfClass("Humanoid")
+	if hum and tech == GameConfig.OlharTempestade and not fading[hum] then
+		fading[hum] = true
+		hum.Died:Once(function() -- quem cai perde os olhos
+			player:SetAttribute("Gotas", 0)
+			player:SetAttribute("Olho", false)
+		end)
+	end
+	if on and tech == GameConfig.OlharTempestade then
+		local phases = GameConfig.OlharFases
+		local stage = ((player:GetAttribute("Gotas") or 0) :: number) + 1
+		if stage <= #phases.Bonus then
+			player:SetAttribute("Gotas", stage)
+			combat.effect:FireAllClients(player, power.Id, tech.Id, root.Position, dir)
+			return true, phases.Every
+		end
+	end
+	player:SetAttribute("Gotas", 0)
 	player:SetAttribute("Olho", on)
 	if on then
 		combat.effect:FireAllClients(player, power.Id, tech.Id, root.Position, dir)
-		if tech.Charge > 0 then -- olhos com cena: parado e protegido até ela acabar, e quem cai perde os olhos
+		if tech.Charge > 0 then -- olhos com cena: parado e protegido até ela acabar
 			combat.hold(player, root, dir, tech.Charge)
 			Guarda.evade(player, tech.Charge + 0.2)
-			local hum = root.Parent and root.Parent:FindFirstChildOfClass("Humanoid")
-			if hum then
-				hum.Died:Once(function()
-					player:SetAttribute("Olho", false)
-				end)
-			end
 		end
 	end
 	return true
@@ -410,13 +425,15 @@ end
 
 -- quanto o dano cresce com os olhos acesos (1 = nada). Só vale para o poder que tem os olhos
 function ArtesGuerra.eyeBonus(player: Player, powerId: string?): number
-	if player:GetAttribute("Olho") == true then
+	local stage = (player:GetAttribute("Gotas") or 0) :: number
+	if player:GetAttribute("Olho") == true or stage > 0 then
 		local power = GameConfig.getPower(powerId or "")
 		for _, tech in ipairs(power and power.Techniques or {}) do
-			if tech.Kind == "Eye" then
-				return tech.DamageMultiplier
+			if tech.Kind == "Eye" and (stage == 0 or tech == GameConfig.OlharTempestade) then
+				return if stage > 0 then GameConfig.OlharFases.Bonus[stage] else tech.DamageMultiplier
 			end
 		end
+		player:SetAttribute("Gotas", 0)
 		player:SetAttribute("Olho", false) -- trocou de poder: os olhos se apagam
 	end
 	return 1

@@ -734,10 +734,16 @@ if REAL then -- expansão de domínio com o ClientController real: sinal de mão
 		end
 		task.spawn(require(RS.Modules.OlharTempestade).preload, true)
 		SIM.frames(400)
+		for n = 1, 3 do -- as fases, de perto
+			require(RS.Modules.OlharTempestade).mask(p.Character, false, n)
+			SIM.frames(20)
+			export("luta_olhar_2" .. n, V(1.1, 5.2, -5.6), V(0, 4.55, 0), 46)
+		end
+		require(RS.Modules.OlharTempestade).unmask(p.Character)
 		p:SetAttribute("Olho", true)
 		RS.Remotes.PowerEffect:FireClient(p, p, "ArcoVoltaico", "OlharTempestade", ORIGIN, AHEAD)
 		local gone = 0
-		for i, t in ipairs({ 0.42, 1.5, 2.2, 2.8, 3.4, 4.3, 4.72, 5.75, 6.0, 6.6, 7.7, 8.3, 11 }) do
+		for i, t in ipairs({ 0.42, 1.5, 2.2, 2.8, 3.4, 4.3, 4.72, 5.75, 6.12, 7.05, 8.15, 8.7, 11 }) do
 			SIM.frames(math.round(t * 60) - gone)
 			gone = math.round(t * 60)
 			if i < 13 then

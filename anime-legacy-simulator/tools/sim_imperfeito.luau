@@ -39,6 +39,7 @@ local function bones() return workspace:FindFirstChild("Imperfeito", true) end
 local function eyes(on)
 	if (p:GetAttribute("Olho") == true) ~= on then
 		SIM.run(GameConfig.OlharTempestade.Cooldown)
+		if on then for _ = 1, 3 do fire("TechniqueRequest", "OlharTempestade", EAST) SIM.frames(math.ceil(GameConfig.OlharFases.Every * 60) + 6) end end -- as três gotas
 		fire("TechniqueRequest", "OlharTempestade", EAST)
 		SIM.frames(math.ceil((GameConfig.OlharTempestade.Charge + 0.6) * 60))
 	end

@@ -45,7 +45,7 @@ function ImperfeitoCampo.missing(player: Player): string?
 	if ((player:GetAttribute("VigiaUntil") or 0) :: number) > workspace:GetServerTimeNow() then
 		return "O guardião inteiro já está em campo"
 	elseif player:GetAttribute("Olho") ~= true then
-		return "Ative primeiro os olhos (tecla " .. GameConfig.OlharTempestade.Key.Name .. ")"
+		return GameConfig.OlharFases.Missing
 	end
 	return nil
 end

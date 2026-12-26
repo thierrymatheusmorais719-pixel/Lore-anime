@@ -13,10 +13,17 @@ for _ = 1, 4000 do
 	if Olhar.ready() or SIM.errors[1] then break end
 	SIM.frames(1)
 end
+for n = 1, 3 do -- as fases: a gota acabou de nascer
+	task.spawn(Olhar.awaken, n)
+	SIM.frames(48)
+	flat(pg.OlharTempestade)
+	snapshot("fase_" .. 20 + n)
+	SIM.frames(80)
+end
 print("PRONTO " .. tostring(Olhar.ready()) .. " " .. tostring(SIM.errors[1]))
 task.spawn(Olhar.scene)
 local gone = 0
-for i, t in ipairs({ 0.42, 1.5, 2.2, 2.8, 3.4, 4.3, 4.72, 5.75, 6.0, 6.6, 7.7, 8.3 }) do
+for i, t in ipairs({ 0.42, 1.5, 2.2, 2.8, 3.4, 4.3, 4.72, 5.75, 6.12, 7.05, 8.15, 8.7 }) do
 	SIM.frames(math.round(t * 60) - gone)
 	gone = math.round(t * 60)
 	flat(pg.OlharTempestade)

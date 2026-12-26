@@ -19,7 +19,7 @@ for line in r.stdout.splitlines():
     else: print(line[:300])
 if r.returncode: sys.exit(r.stderr[-1500:])
 mp.fonts(nm)
-for i in range(1, 13): # a cena 3D do mesmo instante por trás (make_preview.py, parte "olhar")
+for i in [*range(1, 13), 21, 22, 23]: # a cena 3D do mesmo instante por trás (make_preview.py, parte "olhar")
     shot = os.path.join(mp.OUT, "luta_olhar_%02d.png" % i)
     if os.path.exists(shot): shutil.copy(shot, os.path.join(mp.DATA, "bg_%d.png" % i))
 class Quiet(http.server.SimpleHTTPRequestHandler):

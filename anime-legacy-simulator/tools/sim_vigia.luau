@@ -58,6 +58,17 @@ check(p:GetAttribute("Awakened") == true and math.abs(p:GetAttribute("AwakenedUn
 fire("TechniqueRequest", C, EAST)
 SIM.run(0.2)
 check((p:GetAttribute("VigiaUntil") or 0) == 0, "sem os olhos acesos (tecla Y) o gigante não vem")
+local Fases = GameConfig.OlharFases
+local Artes = require(game:GetService("ServerScriptService").Combat.ArtesGuerra)
+for n = 1, 3 do
+	fire("TechniqueRequest", "OlharTempestade", EAST)
+	fire("TechniqueRequest", "OlharTempestade", EAST) -- dois toques colados contam um só
+	SIM.frames(4)
+	check(p:GetAttribute("Gotas") == n and p:GetAttribute("Olho") ~= true and Artes.eyeBonus(p, "ArcoVoltaico") == Fases.Bonus[n], "Y: " .. n .. " gota(s), com o dano dessa fase", p:GetAttribute("Gotas"))
+	fire("TechniqueRequest", C, EAST)
+	SIM.frames(math.ceil(Fases.Every * 60) + 6)
+	check((p:GetAttribute("VigiaUntil") or 0) == 0, "só com as gotas o gigante ainda não vem")
+end
 fire("TechniqueRequest", "OlharTempestade", EAST)
 SIM.frames(math.ceil((GameConfig.OlharTempestade.Charge + 0.5) * 60))
 check(p:GetAttribute("Olho") == true, "Y: os olhos acendem e ficam acesos")

@@ -2,7 +2,8 @@
 -- OlharTempestade (ModuleScript) — ReplicatedStorage > Modules > OlharTempestade
 -- O OLHAR DA TEMPESTADE (GameConfig.OlharTempestade), a habilidade que acende os olhos. Em ordem: olhos fechados, de perto; as mãos vão ao rosto e
 -- uma fumaça preta e vermelha sobe; o corpo se torce de dor e a fumaça estoura em duas asas; de pé, os traços de dois olhos se desenham dos lados
--- da tela; eles abrem de uma vez, com a estrela de seis lâminas (desenho original deste jogo); por fim o rosto, com os olhos acesos e o sangue descendo.
+-- da tela; eles abrem de uma vez, com três gotas girando, que se fundem na ESTRELA (três elipses cruzadas); por fim o rosto, com o sangue descendo.
+-- Antes da cena vêm as FASES: cada toque na tecla acende mais uma gota (1, 2, 3) e só depois da terceira a estrela desperta (`awaken`).
 -- Aqui ficam o que é pintado na tela (`scene`), o rosto (`mask`) e a pose do corpo (`pose`). Fumaça, sangue que pinga, som e câmera: OlharCena.
 -- Tudo é pintado com EditableImage: nada para subir no Roblox. Sem imagens liberadas ficam só as cores na tela. Só no CLIENTE.
 
@@ -16,9 +17,12 @@ OlharTempestade.Hands = 0.8 -- segundo em que as mãos chegam ao rosto
 OlharTempestade.Burst = 4.6 -- a fumaça estoura
 OlharTempestade.Lines = 5.35 -- os traços aparecem
 OlharTempestade.Open = 5.95 -- os olhos abrem
-OlharTempestade.Fade = 6.95 -- somem, e a câmera vai para o rosto
-OlharTempestade.Bleed = 6.5 -- o sangue começa a descer
-OlharTempestade.Time = 8.4 -- a cena inteira
+OlharTempestade.Evolve = 6.5 -- as três gotas viram a estrela
+OlharTempestade.Fade = 7.4 -- somem, e a câmera vai para o rosto
+OlharTempestade.Bleed = 6.95 -- o sangue começa a descer
+OlharTempestade.Time = 8.8 -- a cena inteira
+OlharTempestade.Star = 4 -- a última fase; de 1 a 3 são as gotas em volta da pupila
+OlharTempestade.Step = { New = 0.5, Fade = 1.15, Time = 1.4 } -- ganhar uma gota: quando ela nasce, quando os olhos somem da tela e o fim
 
 type Pose = { [string]: Vector3 }
 local rgb, V = Color3.fromRGB, Vector3.new
@@ -116,39 +120,64 @@ local function brow(u: number, v: number, px: number): (number, number, number, 
 	return INK[1], INK[2], INK[3], stroke(v - (0.3 + 0.66 * t ^ 0.86), 0.034 * smooth(t / 0.3) * (1 - t) ^ 0.75, px)
 end
 
--- vermelho no ponto da íris (-1 a 1)? O resto do disco é preto
-local function petal(x: number, y: number): boolean
-	local r, a = sqrt(x * x + y * y), math.atan2(y, x)
-	if r > 0.88 or r < 0.12 then
+-- quanto de tinta preta há no ponto da íris (-1 a 1) em cada fase. 0: olho comum; 1 a 3: gotas em volta da pupila; 4: a estrela
+local function ink(x: number, y: number, kind: number): boolean
+	local r = sqrt(x * x + y * y)
+	if kind == 4 then
+		-- ESTRELA: três elipses de pontas finas, cruzadas a 60 graus. As pontas são vermelhas, o fundo é preto e o contorno de cada elipse cruza por cima das outras
+		if r < 0.31 then
+			return r < 0.135 or r > 0.285 -- a pupila e o anel em volta dela
+		end
+		local inside, edge = 0, false
+		for i = 0, 2 do
+			local a = i * math.pi / 3
+			local along, across = abs(x * sin(a) + y * cos(a)), abs(x * cos(a) - y * sin(a))
+			local wide = if along < 0.92 then 0.345 * (1 - (along / 0.92) ^ 1.65) else -1
+			if abs(across - wide) < 0.017 then
+				edge = true
+			elseif across < wide then
+				inside += 1
+			end
+		end
+		return inside == 0 or edge -- o contorno só aparece por cima de outra elipse; na beira de fora ele se mistura ao fundo
+	elseif r > 0.93 or r < (if kind == 0 then 0.4 else 0.2) then
+		return true
+	elseif kind == 0 then
 		return false
 	end
-	if r < 0.4 then -- o miolo vermelho, com um anel fino e a pupila de seis pontas
-		local slice = math.pi / 3
-		local turn = abs((a + r * 0.9) % slice - slice / 2)
-		return abs(r - 0.33) > 0.022 and r > 0.17 + 0.07 * max(0, 1 - turn / 0.3)
+	if abs(r - 0.56) < 0.013 then
+		return true -- o anel fino por onde as gotas correm
 	end
-	-- ESTRELA: seis lâminas tortas saem do miolo e afinam até a borda, cada uma com um risco preto no meio
-	local slice = math.pi / 3
-	local turn = (a + r * 0.95) % slice - slice / 2
-	local side = abs(turn) * r
-	local tip = clamp((0.88 - r) / 0.48, 0, 1)
-	return side < 0.24 * tip ^ 0.8 and not (side < 0.016 and r > 0.46 and r < 0.74)
+	for i = 0, kind - 1 do
+		local a = math.pi / 2 + i * 2 * math.pi / kind
+		if (x - cos(a) * 0.56) ^ 2 + (y - sin(a) * 0.56) ^ 2 < 0.155 * 0.155 then
+			return true
+		end
+		local turn = (math.atan2(y, x) - a) % (2 * math.pi) / 0.85 -- a cauda: sai da gota, abre para fora e afina
+		if turn < 1 and abs(r - 0.6 - 0.2 * turn ^ 1.5) < 0.115 * (1 - turn) ^ 0.8 then
+			return true
+		end
+	end
+	return false
 end
--- desenho chapado e limpo: preto e vermelho, só um pouco mais aceso no meio
-local function iris(x: number, y: number, px: number): (number, number, number, number)
+-- desenho chapado e limpo, só um pouco mais aceso no meio. O olho comum é cinza-escuro, sem vermelho
+local function iris(x: number, y: number, px: number, kind: number): (number, number, number, number)
 	local red, alpha = 0, 0
 	for s = 0, 8 do -- nove amostras por ponto: borda lisa
 		local sx, sy = (x + ((s % 3) - 1) / 3 * px) * 1.02, (y + ((s // 3) - 1) / 3 * px) * 1.02
 		if sx * sx + sy * sy < 1 then
 			alpha += 1 / 9
-			red += if petal(sx, sy) then 1 / 9 else 0
+			red += if ink(sx, sy, kind) then 0 else 1 / 9
 		end
 	end
 	if alpha == 0 then
 		return 0, 0, 0, 0
 	end
 	local r, k = sqrt(x * x + y * y), red / alpha
-	return (226 - 34 * r) * k + 8 * (1 - k), (24 - 12 * r) * k + 4 * (1 - k), (36 - 12 * r) * k + 8 * (1 - k), alpha
+	if kind == 0 then
+		return 66 * k + 8 * (1 - k), 62 * k + 6 * (1 - k), 72 * k + 10 * (1 - k), alpha
+	end
+	return (228 - 34 * r) * k + 8 * (1 - k), (22 - 10 * r) * k + 4 * (1 - k), (36 - 12 * r) * k + 8 * (1 - k), alpha
 end
 -- parado por cima da íris: só a sombra da pálpebra. O desenho gira por baixo dela
 local function gloss(x: number, y: number): (number, number, number, number)
@@ -347,11 +376,14 @@ local function pause(since: number): number -- divide o trabalho em pedaços de 
 	end
 	return since
 end
--- A ESTRELA QUE GIRA NO ROSTO: uma volta de 60 graus (o desenho tem seis lâminas, então ela se repete) já pronta em quadros; `spinFace` só troca o quadro
-local TURNS = 15
+-- O DESENHO QUE GIRA NO ROSTO. Cada fase tem a sua imagem e uma volta já pronta em quadros; `turnFace` só troca o quadro. O desenho se repete a cada
+-- `Sweep` graus (três gotas: 120; a estrela: 60), então basta pintar esse pedaço da volta
+local LOOPS = { { Sweep = 360, Count = 24 }, { Sweep = 180, Count = 18 }, { Sweep = 120, Count = 15 }, { Sweep = 60, Count = 12 } }
 local band = { at = Vector2.zero, size = Vector2.zero }
-local turns: { buffer } = {}
-local litImage: EditableImage? = nil
+local turns: { { buffer } } = { {}, {}, {}, {} }
+local shownTurn = { 0, 0, 0, 0 }
+local faces: { EditableImage } = {}
+local TILE = 192 -- a íris de cada fase pintada parada; os quadros da volta são lidos dela
 local function paintTurns(pixels: buffer)
 	local unit = FACE_SIZE / 2 -- pontos por medida do rosto
 	local reach = IRIS.r + 0.012
@@ -379,41 +411,51 @@ local function paintTurns(pixels: buffer)
 		end
 	end
 	local since = os.clock()
-	for n = 1, TURNS do
-		local a = (n - 1) / TURNS * math.pi / 3
-		local c, s = cos(a), sin(a)
-		local frame = buffer.create(wide * high * 4)
-		buffer.copy(frame, 0, base)
-		for i, p in ipairs(spots) do
-			local r, g, b, over = iris(p[3] * c + p[4] * s, p[4] * c - p[3] * s, px / IRIS.r)
-			over *= p[5]
-			if over > 0 then
-				local shade = p[6]
-				local function mix(at: number, to: number): number
-					local old = buffer.readu8(base, at)
-					return clamp(old + (to * shade - old) * over, 0, 255) // 1
-				end
-				local red, green, blue = mix(p[1], math.min(255, r * 1.2)), mix(p[1] + 1, g), mix(p[1] + 2, b)
-				for k = 1, 2 do
-					buffer.writeu8(frame, p[k], red)
-					buffer.writeu8(frame, p[k] + 1, green)
-					buffer.writeu8(frame, p[k] + 2, blue)
-				end
-			end
+	for kind, loop in ipairs(LOOPS) do
+		local tile = buffer.create(TILE * TILE * 4)
+		for i = 0, TILE * TILE - 1 do
+			local r, g, b, a = iris((i % TILE + 0.5) / TILE * 2.04 - 1.02, (i // TILE + 0.5) / TILE * 2.04 - 1.02, px / IRIS.r, kind)
+			buffer.writeu32(tile, i * 4, math.min(255, r * 1.2) // 1 + g // 1 * 256 + b // 1 * 65536 + a * 255 // 1 * 16777216)
 			if i % 64 == 0 then
 				since = pause(since)
 			end
 		end
-		turns[n] = frame
+		for n = 1, loop.Count do
+			local a = math.rad((n - 1) / loop.Count * loop.Sweep)
+			local c, s = cos(a), sin(a)
+			local frame = buffer.create(wide * high * 4)
+			buffer.copy(frame, 0, base)
+			for i, p in ipairs(spots) do
+				local tx, ty = clamp((p[3] * c + p[4] * s + 1.02) / 2.04 * TILE, 0, TILE - 1) // 1, clamp((p[4] * c - p[3] * s + 1.02) / 2.04 * TILE, 0, TILE - 1) // 1
+				local from = (ty * TILE + tx) * 4
+				local over = buffer.readu8(tile, from + 3) / 255 * p[5]
+				if over > 0 then
+					for channel = 0, 2 do
+						local old = buffer.readu8(base, p[1] + channel)
+						local new = clamp(old + (buffer.readu8(tile, from + channel) * p[6] - old) * over, 0, 255) // 1
+						buffer.writeu8(frame, p[1] + channel, new)
+						buffer.writeu8(frame, p[2] + channel, new)
+					end
+				end
+				if i % 256 == 0 then
+					since = pause(since)
+				end
+			end
+			turns[kind][n] = frame
+		end
 	end
 end
-local shownTurn = 0
-local function turnFace(angle: number) -- graus
-	local n = math.floor(angle / 60 * TURNS) % TURNS + 1
-	if litImage and turns[n] and n ~= shownTurn then
-		shownTurn = n;
-		(litImage :: EditableImage):WritePixelsBuffer(band.at, band.size, turns[n])
+local function turnFace(kind: number, angle: number) -- graus
+	local loop, img = LOOPS[kind], faces[kind]
+	local n = math.floor(angle / loop.Sweep * loop.Count) % loop.Count + 1
+	if img and turns[kind][n] and n ~= shownTurn[kind] then
+		shownTurn[kind] = n
+		img:WritePixelsBuffer(band.at, band.size, turns[kind][n])
 	end
+end
+-- o giro de anime: um arranco rápido que vai freando, um respiro, e de novo. `fresh` = segundos desde que os olhos abriram ou mudaram de fase
+local function whirl(clock: number, fresh: number): number -- graus por segundo
+	return 30 + 620 * exp(-(clock % 2.4) * 2.8) + 1100 * exp(-fresh * 3)
 end
 -- o sangue é pintado uma vez e separado por momentos: cada olhar que sangra vai recebendo os pedaços, e os fios correm de verdade
 local FLOW = 60
@@ -443,10 +485,21 @@ function OlharTempestade.preload(mine: boolean?)
 	make("Rosto", function()
 		paint("Pele", 128, 128, FACE, patch)
 		paint("Fechados", FACE_SIZE, FACE_SIZE, FACE, shut)
-		local pixels, img = paint("Acesos", FACE_SIZE, FACE_SIZE, FACE, lit)
-		litImage = img
+		local pixels, img = paint("Acesos1", FACE_SIZE, FACE_SIZE, FACE, lit)
+		faces[1] = img
+		for kind = 2, 4 do
+			local size = Vector2.new(FACE_SIZE, FACE_SIZE)
+			local copy = AssetService:CreateEditableImage({ Size = size })
+			if not copy then
+				error("sem memória para a imagem")
+			end
+			copy:WritePixelsBuffer(Vector2.zero, size, pixels)
+			faces[kind], images["Acesos" .. kind] = copy, Content.fromObject(copy)
+		end
 		paintTurns(pixels)
-		turnFace(0)
+		for kind = 1, 4 do
+			turnFace(kind, 0)
+		end
 		paintBlood()
 		for i = 1, 3 do
 			paint("Respingo" .. i, 96, 96, { -1, 1, -1, 1 }, splat(i * 1.9))
@@ -457,7 +510,11 @@ function OlharTempestade.preload(mine: boolean?)
 			paint("AbertoD", 640, 453, EYE, open, "AbertoE")
 			paint("FechadoD", 640, 453, EYE, closed, "FechadoE")
 			paint("TracoD", 640, 453, EYE, brow, "TracoE")
-			paint("Estrela", 320, 320, { -1, 1, -1, 1 }, iris)
+			for kind = 0, 4 do
+				paint("Iris" .. kind, 320, 320, { -1, 1, -1, 1 }, function(x: number, y: number, px: number)
+					return iris(x, y, px, kind)
+				end)
+			end
 			paint("Reflexo", 96, 96, { -1, 1, -1, 1 }, gloss)
 			paint("Brilho", 96, 96, { -1, 1, -1, 1 }, glow)
 			paint("Borda", 160, 160, { -1, 1, -1, 1 }, edge)
@@ -484,7 +541,7 @@ local function picture(parent: Instance, name: string, order: number): ImageLabe
 end
 -- O ROSTO é desenho (Decal) na própria cabeça, como o rosto padrão do Roblox: acompanha a curva dela e não fica nada solto na frente.
 -- Só uma cabeça de malha própria (MeshPart), que não tem lugar para esse desenho, recebe uma folha rente à pele
-type Mask = { head: BasePart, sheet: Part?, face: Decal?, clear: number, shut: Decal, lit: Decal, blood: Decal, skin: Decal?, lamp: PointLight, red: EditableImage?, wet: number, bornAt: number, openAt: number }
+type Mask = { head: BasePart, sheet: Part?, face: Decal?, clear: number, shut: Decal, lit: Decal, blood: Decal, skin: Decal?, lamp: PointLight, red: EditableImage?, wet: number, stage: number, bornAt: number, openAt: number }
 local masks: { [Model]: Mask } = {}
 local function sticker(parent: Instance, name: string, order: number): Decal
 	local d = Instance.new("Decal")
@@ -529,10 +586,16 @@ end
 function OlharTempestade.image(name: string): Content?
 	return images[name]
 end
-local function light(m: Mask)
+-- em que fase estão os olhos deste rosto: 0 = fechados ou sem nada, 1 a 3 = gotas, 4 = a estrela
+function OlharTempestade.stage(model: Model): number
+	local m = masks[model]
+	return if m then m.stage else 0
+end
+local function light(m: Mask, stage: number)
+	m.stage, m.lit.ColorMapContent = stage, images["Acesos" .. stage]
 	m.shut.Transparency, m.lit.Transparency, m.lamp.Brightness, m.openAt = 1, 0, 0.7, os.clock()
 end
--- um laço só para todos os rostos acesos: gira a estrela e para sozinho quando ninguém está com os olhos abertos
+-- um laço só para todos os rostos acesos: gira o desenho e para sozinho quando ninguém está com os olhos abertos
 local spinning = false
 local function spinFaces()
 	if spinning then
@@ -543,26 +606,33 @@ local function spinFaces()
 		local angle, before = 0, os.clock()
 		while next(masks) do
 			task.wait(1 / 30)
-			local now, near, fresh = os.clock(), false, 99
+			local now, fresh = os.clock(), 99
+			local near = { false, false, false, false } -- só gira a fase que alguém perto está usando
 			local eye = workspace.CurrentCamera
 			for _, m in pairs(masks) do
 				if m.lit.Transparency < 0.5 then
 					fresh = math.min(fresh, now - m.openAt)
-					near = near or (eye ~= nil and (eye.CFrame.Position - m.head.Position).Magnitude < 90)
+					near[m.stage] = near[m.stage] or (eye ~= nil and (eye.CFrame.Position - m.head.Position).Magnitude < 90)
 				end
 			end
-			-- dá um tranco ao abrir e depois gira devagar; quem pediu menos movimento no aparelho vê parada
-			angle += (110 + 900 * exp(-fresh * 3)) * (now - before)
+			angle += whirl(now, fresh) * (now - before)
 			before = now
-			if near and not GuiService.ReducedMotionEnabled then
-				turnFace(angle)
+			for kind = 1, 4 do
+				if near[kind] and not GuiService.ReducedMotionEnabled then -- quem pediu menos movimento no aparelho vê parado
+					turnFace(kind, angle)
+				end
 			end
 		end
 		spinning = false
 	end)
 end
--- `scene` = true: começa de olhos fechados e segue os tempos da cena. Sem ela: já acesos. Fica no rosto até `unmask`
-function OlharTempestade.mask(model: Model, scene: boolean)
+-- `scene` = true: começa de olhos fechados e segue os tempos da cena. Sem ela: já acesos, na fase `stage` (sem dizer = a estrela). Fica no rosto até `unmask`
+function OlharTempestade.mask(model: Model, scene: boolean, stage: number?)
+	local worn = masks[model]
+	if not scene and worn and worn.stage > 0 and OlharTempestade.masked(model) then
+		light(worn, stage or OlharTempestade.Star) -- só muda de fase, sem piscar o rosto
+		return
+	end
 	local head = model:FindFirstChild("Head")
 	if state.Rosto ~= "pronto" or not head or not head:IsA("BasePart") then
 		return
@@ -601,21 +671,23 @@ function OlharTempestade.mask(model: Model, scene: boolean)
 	local lamp = Instance.new("PointLight")
 	lamp.Color, lamp.Range, lamp.Brightness, lamp.Shadows = rgb(255, 120, 110), 4, 0, false
 	lamp.Parent = carrier
-	local m: Mask = { head = head, sheet = sheet, face = face, clear = clear, shut = shutEyes, lit = litEyes, blood = red, skin = skin, lamp = lamp, red = nil, wet = 0, bornAt = os.clock(), openAt = 0 }
+	local m: Mask = { head = head, sheet = sheet, face = face, clear = clear, shut = shutEyes, lit = litEyes, blood = red, skin = skin, lamp = lamp, red = nil, wet = 0, stage = 0, bornAt = os.clock(), openAt = 0 }
 	masks[model] = m
 	spinFaces()
 	if not scene then
-		light(m)
+		light(m, stage or OlharTempestade.Star)
 		return
 	end
 	local function still(): boolean
 		return masks[model] == m
 	end
-	task.delay(OlharTempestade.Open, function()
-		if still() then
-			light(m)
-		end
-	end)
+	for kind, at in pairs({ [3] = OlharTempestade.Open, [4] = OlharTempestade.Evolve }) do
+		task.delay(at, function()
+			if still() then
+				light(m, kind)
+			end
+		end)
+	end
 	task.delay(OlharTempestade.Bleed, function() -- enche a pálpebra, transborda e desce devagar até o queixo; bem mais tarde, seca e some
 		if not still() then
 			return
@@ -684,7 +756,7 @@ local function eye(gui: Instance, side: number): Eye
 	local middle = (0 - EYE[1]) / (EYE[2] - EYE[1])
 	hold.Position = UDim2.fromScale(if side > 0 then middle else 1 - middle, (EYE[4] + 0.05) / (EYE[4] - EYE[3]))
 	hold.Size = UDim2.fromScale(RING / (EYE[2] - EYE[1]), RING / (EYE[4] - EYE[3]))
-	local star, shine = picture(hold, "Estrela", 7), picture(hold, "Reflexo", 8)
+	local star, shine = picture(hold, "Iris3", 7), picture(hold, "Reflexo", 8)
 	local halo, glint = picture(hold, "Brilho", 10), picture(hold, "Brilho", 11)
 	halo.ImageColor3, halo.Size = rgb(255, 36, 46), UDim2.fromScale(2.9, 2.9)
 	glint.ImageColor3, glint.Size = rgb(255, 70, 74), UDim2.fromScale(5, 0.12)
@@ -699,7 +771,84 @@ local function eye(gui: Instance, side: number): Eye
 	return { box = box, open = white, shut = line, brow = above, iris = hold, star = star, shine = shine, halo = halo, glint = glint, sweep = sweeps[1], sweep2 = sweeps[2] }
 end
 
+-- põe no olho da tela o desenho de uma fase
+local function draw(e: Eye, kind: number)
+	local content = images["Iris" .. kind]
+	if content and e.star:GetAttribute("Fase") ~= kind then
+		e.star:SetAttribute("Fase", kind)
+		e.star.ImageContent = content
+	end
+end
+-- lugar e tamanho dos dois olhos na tela, conforme o formato dela
+local function measure(): (number, number)
+	local camera = workspace.CurrentCamera
+	local screen = if camera then camera.ViewportSize else Vector2.zero
+	local ratio = if screen.X > 0 and screen.Y > 0 then screen.X / screen.Y else 16 / 9
+	local wide = if ratio < 1 then 0.5 else WIDE
+	return wide, wide * ratio * (EYE[4] - EYE[3]) / (EYE[2] - EYE[1])
+end
+local function canvas(home: Instance): ScreenGui
+	local old = home:FindFirstChild("OlharTempestade")
+	if old then
+		old:Destroy()
+	end
+	local gui = Instance.new("ScreenGui")
+	gui.Name = "OlharTempestade"
+	gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+	gui.IgnoreGuiInset, gui.ResetOnSpawn, gui.DisplayOrder = true, false, 72
+	return gui
+end
+
 local playing = 0
+-- GANHAR UMA GOTA (fase 1, 2 ou 3): os dois olhos se abrem um instante nos lados da tela, as gotas disparam e, no estalo, nasce mais uma. Não prende
+-- o jogador nem escurece o jogo. Quem pediu menos movimento vê só o desenho trocar
+function OlharTempestade.awaken(stage: number)
+	local me = Players.LocalPlayer
+	local home = me and me:FindFirstChild("PlayerGui")
+	if not home or not OlharTempestade.ready() then
+		return
+	end
+	playing += 1
+	local mine = playing
+	local gui = canvas(home)
+	local eyes = { eye(gui, -1), eye(gui, 1) }
+	gui.Parent = home
+	local calm, S = GuiService.ReducedMotionEnabled, OlharTempestade.Step
+	local started = os.clock()
+	local spin, before = 0, started
+	while gui.Parent and mine == playing do
+		local now = os.clock()
+		local t, dt = now - started, now - before
+		before = now
+		if t >= S.Time then
+			break
+		end
+		local new = t - S.New
+		local lift = smooth(t / 0.14) * (1 - smooth((t - S.Fade) / (S.Time - S.Fade)))
+		local pop = if new > 0 and not calm then 0.16 * exp(-new * 9) else 0
+		local spark = if new > 0 then exp(-new * 4) else 0
+		local wide, high = measure()
+		wide, high = wide * 0.74, high * 0.74
+		spin += (if new < 0 then 1500 * (t / S.New) ^ 2 else 40 + 1300 * exp(-new * 4.5)) * (if calm then 0 else 1) * dt
+		for i, e in ipairs(eyes) do
+			local side = i * 2 - 3
+			e.box.Position, e.box.Size = UDim2.fromScale(0.5 + side * (0.5 - wide * 0.46), 0.36), UDim2.fromScale(wide, high)
+			e.sweep.Offset, e.sweep2.Offset = Vector2.new(0.55, 0), Vector2.new(0.55, 0)
+			e.shut.ImageTransparency = 1 - (1 - smooth(lift * 2)) * (if t < S.Fade then 1 else 1 - (t - S.Fade) / (S.Time - S.Fade))
+			e.brow.ImageTransparency = 1 - smooth(lift * 2)
+			e.open.Size = UDim2.fromScale(1, max(0.05, lift))
+			e.open.ImageTransparency = 1 - smooth(lift * 3)
+			draw(e, if new < 0 then stage - 1 else stage)
+			e.star.Rotation = side * spin
+			e.star.ImageTransparency, e.shine.ImageTransparency = 1 - smooth(lift * 3), 1 - smooth(lift * 3)
+			e.iris.Size = UDim2.fromScale(RING / (EYE[2] - EYE[1]) * (1 + pop), RING / (EYE[4] - EYE[3]) * (1 + pop) * max(0.05, lift))
+			e.halo.ImageTransparency, e.glint.ImageTransparency = 1 - 0.7 * spark * lift, 1 - spark * lift
+		end
+		task.wait()
+	end
+	gui:Destroy()
+end
+
 -- toca a cena e espera ela acabar. Uma nova cena substitui a anterior
 function OlharTempestade.scene()
 	local me = Players.LocalPlayer
@@ -709,15 +858,8 @@ function OlharTempestade.scene()
 	end
 	playing += 1
 	local mine = playing
-	local old = home:FindFirstChild("OlharTempestade")
-	if old then
-		old:Destroy()
-	end
 	local started = os.clock()
-	local gui = Instance.new("ScreenGui")
-	gui.Name = "OlharTempestade"
-	gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
-	gui.IgnoreGuiInset, gui.ResetOnSpawn, gui.DisplayOrder = true, false, 72
+	local gui = canvas(home)
 	local dark, red = frame(gui, rgb(8, 4, 8), 1, 1), frame(gui, rgb(190, 26, 30), 1, 2)
 	local border = picture(gui, "Borda", 3)
 	border.ImageTransparency = 1
@@ -745,36 +887,36 @@ function OlharTempestade.scene()
 		dark.BackgroundTransparency = 1 - max(curl * 0.5, stare * 0.36)
 		border.ImageColor3 = rgb(150, 14, 22)
 		border.ImageTransparency = 1 - max(pain * (0.35 + 0.3 * beat), stare * 0.7)
-		flash.BackgroundTransparency = 1 - (if t > O.Burst then 0.55 * exp(-(t - O.Burst) * 12) else 0) - (if after > 0 then 0.4 * exp(-after * 16) else 0)
+		flash.BackgroundTransparency = 1 - (if t > O.Burst then 0.55 * exp(-(t - O.Burst) * 12) else 0) - (if after > 0 then 0.4 * exp(-after * 16) else 0) - (if t > O.Evolve then 0.3 * exp(-(t - O.Evolve) * 14) else 0)
 		flash.BackgroundColor3 = if after > 0 then rgb(255, 170, 170) else rgb(255, 236, 232)
 
-		local camera = workspace.CurrentCamera
-		local screen = if camera then camera.ViewportSize else Vector2.zero
-		local ratio = if screen.X > 0 and screen.Y > 0 then screen.X / screen.Y else 16 / 9
-		local wide = if ratio < 1 then 0.5 else WIDE
-		local high = wide * ratio * (EYE[4] - EYE[3]) / (EYE[2] - EYE[1])
-		local draw = smooth((t - O.Lines) / 0.3)
+		local wide, high = measure()
+		local drawn = smooth((t - O.Lines) / 0.3)
 		-- fecha um pouco mais antes de abrir de uma vez, passa do ponto e assenta
 		local squeeze = smooth((t - O.Open + 0.16) / 0.14)
 		local lift = if after > 0 then 1 + (if calm then 0 else 0.22 * exp(-after * 11) * cos(after * 30)) - exp(-after * 40) else 0
-		spin += (if after > 0 then 6 + 900 * exp(-after * 5) else 0) * (if calm then 0.2 else 1) * dt
+		-- as três gotas disparam até se fundirem na estrela, que gira freando
+		local star = t - O.Evolve
+		local rush = clamp(after / (O.Evolve - O.Open), 0, 1)
+		spin += (if star > 0 then 24 + 1500 * exp(-star * 4) elseif after > 0 then 260 + 2100 * rush * rush else 0) * (if calm then 0.15 else 1) * dt
 		for i, e in ipairs(eyes) do
 			local side = i * 2 - 3
 			local drift = if after > 0 and not calm then 0.006 * after else 0
 			e.box.Visible = t >= O.Lines and seen > 0
 			e.box.Position = UDim2.fromScale(0.5 + side * (0.5 - wide * 0.42 + drift), 0.42)
 			e.box.Size = UDim2.fromScale(wide * (1 + drift * 2), high * (1 + drift * 2))
-			e.sweep.Offset, e.sweep2.Offset = Vector2.new(draw * 1.15 - 0.6, 0), Vector2.new(draw * 1.15 - 0.6, 0)
+			e.sweep.Offset, e.sweep2.Offset = Vector2.new(drawn * 1.15 - 0.6, 0), Vector2.new(drawn * 1.15 - 0.6, 0)
 			e.shut.ImageTransparency = if after > 0 then 1 else 0
 			e.brow.ImageTransparency = 1 - seen
 			e.brow.Position = UDim2.fromScale(0.5, 0.5 + 0.1 * (1 - max(0, lift)) + 0.06 * squeeze * (if after > 0 then 0 else 1))
 			e.open.Visible, e.iris.Visible = after > 0, after > 0
 			e.open.Size, e.open.ImageTransparency = UDim2.fromScale(1, max(0.05, lift)), 1 - seen
 			e.star.ImageTransparency, e.shine.ImageTransparency = 1 - seen, 1 - seen
+			draw(e, if star > 0 then 4 else 3)
 			e.star.Rotation = side * spin
-			local pop = max(0.05, math.min(lift, 1.08))
+			local pop = max(0.05, math.min(lift, 1.08)) * (if star > 0 and not calm then 1 + 0.14 * exp(-star * 8) else 1)
 			e.iris.Size = UDim2.fromScale(RING / (EYE[2] - EYE[1]) * pop, RING / (EYE[4] - EYE[3]) * pop)
-			local spark = if after > 0 then exp(-after * 2.6) else 0
+			local spark = if star > 0 then exp(-star * 2.6) elseif after > 0 then 0.6 * exp(-after * 6) else 0
 			e.halo.ImageTransparency, e.glint.ImageTransparency = 1 - 0.7 * spark * seen, 1 - spark * seen
 			e.glint.Size = UDim2.fromScale(2.6 + 1.2 * spark, 0.05 + 0.07 * spark)
 		end

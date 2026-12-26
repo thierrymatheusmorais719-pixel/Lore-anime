@@ -392,29 +392,6 @@ flash.BackgroundTransparency = 1
 flash.BorderSizePixel = 0
 flash.ZIndex = 50
 flash.Parent = gui
-local vignette = Instance.new("Frame")
-vignette.Name = "AwakenVignette"
-vignette.Size = UDim2.fromScale(1, 1)
-vignette.BackgroundTransparency = 1
-vignette.Visible = false
-vignette.ZIndex = 0
-vignette.Parent = gui
-for i, spec in ipairs({ { UDim2.new(1, 0, 0.16, 0), UDim2.fromScale(0, 0), 90 }, { UDim2.new(1, 0, 0.16, 0), UDim2.fromScale(0, 0.84), -90 },
-	{ UDim2.new(0.1, 0, 1, 0), UDim2.fromScale(0, 0), 0 }, { UDim2.new(0.1, 0, 1, 0), UDim2.fromScale(0.9, 0), 180 } }) do
-	local edge = Instance.new("Frame")
-	edge.Name = "Edge" .. i
-	edge.Size = spec[1]
-	edge.Position = spec[2]
-	edge.BorderSizePixel = 0
-	edge.BackgroundColor3 = Color3.new(1, 1, 1)
-	edge.ZIndex = 0
-	local g = Instance.new("UIGradient")
-	g.Rotation = spec[3]
-	g.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.55), NumberSequenceKeypoint.new(1, 1) })
-	g.Parent = edge
-	edge.Parent = vignette
-end
-
 -- aviso no topo
 local notifyLabel = find("NotifyLabel") :: TextLabel?
 if not notifyLabel then
@@ -1620,14 +1597,8 @@ local function refreshAwaken()
 	local awakened = attr("Awakened", false) == true
 	local power = GameConfig.getPower(attr("EquippedPower", GameConfig.DefaultPowerId) :: string)
 	local color = power and power.AuraColor or C.orange
-	vignette.Visible = awakened
-	for _, edgeFrame in ipairs(vignette:GetChildren()) do
-		if edgeFrame:IsA("Frame") then
-			edgeFrame.BackgroundColor3 = color
-		end
-	end
 	awakenGrade.Enabled = awakened
-	awakenGrade.TintColor = Color3.new(1, 1, 1):Lerp(color, 0.25)
+	awakenGrade.TintColor = Color3.new(1, 1, 1):Lerp(color, 0.05) -- quase neutro: a cor do poder não toma a tela
 	awakenGrade.Saturation = 0.35
 	awakenGrade.Contrast = 0.15
 end

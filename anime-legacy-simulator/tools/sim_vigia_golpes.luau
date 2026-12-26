@@ -94,6 +94,18 @@ do
 	SIM.frames(4)
 	check((p:GetAttribute("VigiaUntil") or 0) == 0 and sent(before0, C) == 0, "sem os olhos o gigante não vem e nada é gasto")
 	p.Character.Head.CFrame = p.Character.HumanoidRootPart.CFrame * CFrame.new(0, 1.5, 0) -- o simulador não move a cabeça posta à mão
+	for n = 1, 3 do
+		fire("TechniqueRequest", "OlharTempestade", EAST)
+		SIM.frames(12)
+		local gui = p.PlayerGui:FindFirstChild("OlharTempestade")
+		local star = gui and gui.OlhoD.Iris:FindFirstChild("Iris3")
+		local was, turned = star and star:GetAttribute("Fase"), star and star.Rotation
+		SIM.frames(30)
+		check(star ~= nil and was == n - 1 and star:GetAttribute("Fase") == n and star.Rotation ~= turned and Olhar.stage(p.Character) == n, "gota " .. n .. ": nasce na tela girando e fica no rosto", tostring(was) .. " / " .. Olhar.stage(p.Character))
+		check(not p.Character.HumanoidRootPart.Anchored and not Cine.Active, "ganhar a gota não prende o jogador")
+		SIM.frames(60)
+		check(p.PlayerGui:FindFirstChild("OlharTempestade") == nil, "os olhos saem da tela")
+	end
 	fire("TechniqueRequest", "OlharTempestade", EAST)
 	local seen, gone, plate, drops, stains, cine = {}, nil, false, 0, 0, false
 	for i = 1, 11 * 60 do
@@ -105,7 +117,8 @@ do
 			local head = p.Character.Head
 			plate = plate or (head.face.Transparency == 1 and head:FindFirstChild("OlharAcesos") ~= nil and not p.Character:FindFirstChild("OlharRosto", true))
 			local awake, wet = Olhar.look(p.Character)
-			if awake and not seen.lit then seen.lit, seen.star = t, head.OlharAcesos.ColorMapContent.Object.writes end
+			if awake and not seen.lit and t > 1 then seen.lit, seen.phase = t, Olhar.stage(p.Character) end
+			if seen.lit and not seen.evolve and Olhar.stage(p.Character) == 4 then seen.evolve, seen.star = t, head.OlharAcesos.ColorMapContent.Object.writes end
 			if wet > 0.95 and not seen.blood then seen.blood = t end
 		end
 		local orb = gui and gui:FindFirstChild("OlhoD")
@@ -118,6 +131,7 @@ do
 	check(p:GetAttribute("Olho") == true and cine and seen.gui and gone and gone < Olhar.Time + 0.3, "a cena toca na tela de quem usou e termina sozinha", tostring(seen.gui) .. " / " .. tostring(gone))
 	check(seen.lines and seen.open and math.abs(seen.lines - Olhar.Lines) < 0.06 and math.abs(seen.open - Olhar.Open) < 0.06, "os traços se desenham e depois os dois olhos abrem", tostring(seen.lines) .. " / " .. tostring(seen.open))
 	check(plate and seen.lit and math.abs(seen.lit - Olhar.Open) < 0.06 and seen.blood and seen.blood > seen.lit, "o rosto acende junto com os da tela e depois o sangue desce", tostring(seen.lit) .. " / " .. tostring(seen.blood))
+	check(seen.phase == 3 and seen.evolve and math.abs(seen.evolve - Olhar.Evolve) < 0.06, "abre com três gotas, que viram a estrela", tostring(seen.phase) .. " / " .. tostring(seen.evolve))
 	check(p.Character.Head.OlharAcesos.ColorMapContent.Object.writes > (seen.star or 1e9) + 60, "o desenho fica colado na cabeca e a estrela gira sem parar")
 	check(drops > 0 and stains > 0 and stains <= 12, "o sangue pinga e mancha o chão, com limite", drops .. " / " .. stains)
 	check(Olhar.masked(p.Character) and not Cine.Active and p.Character.HumanoidRootPart.Anchored == false, "os olhos continuam acesos no rosto e o jogador fica livre")
@@ -125,8 +139,9 @@ do
 	SIM.frames(180)
 	fire("TechniqueRequest", "OlharTempestade", EAST)
 	SIM.frames(60)
-	check(p:GetAttribute("Olho") == false and not Olhar.masked(p.Character) and p.Character.Head.face.Transparency == 0 and not p.Character.Head:FindFirstChild("OlharSangue"), "a mesma tecla apaga e o rosto volta ao normal")
+	check(p:GetAttribute("Olho") == false and not Olhar.masked(p.Character) and p.Character.Head.face.Transparency == 0 and not p.Character.Head:FindFirstChild("OlharSangue") and p:GetAttribute("Gotas") == 0, "a mesma tecla apaga e o rosto volta ao normal")
 	SIM.frames(13 * 60)
+	for _ = 1, 3 do fire("TechniqueRequest", "OlharTempestade", EAST) SIM.frames(math.ceil(GameConfig.OlharFases.Every * 60) + 6) end
 	fire("TechniqueRequest", "OlharTempestade", EAST)
 	SIM.frames(math.ceil((Olhar.Time + 0.6) * 60))
 	check(p:GetAttribute("Olho") == true, "e acende de novo")
