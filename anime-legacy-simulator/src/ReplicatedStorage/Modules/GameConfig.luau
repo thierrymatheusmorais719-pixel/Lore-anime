@@ -403,7 +403,7 @@ GameConfig.Imperfeito = { Id = "GuardiaoImperfeito", Name = "Guardião Imperfeit
 GameConfig.ImperfeitoBraco = { Reach = 30, Half = 8, Damage = 2.2, Push = 9, Every = 0.7, Hit = 0.3, Guard = 0.5 }
 -- GUARDIÃO DE ARMADURA: a segunda fase da tecla G, entre os ossos e o Vigia inteiro. After = segundos com os ossos em campo até poder vestir. Charge, Radius, Blast
 -- e Shock = a chegada (segundos, raio, dano e empurrão). O clique alterna a palma do fogo negro e a batida do escudo
-GameConfig.ImperfeitoArmadura = { Name = "Guardião de Armadura", After = 2.5, Charge = 1.1, Duration = 30, Radius = 30, Blast = 9, Shock = 22, Reach = 38, Half = 12, Damage = 3, Push = 14, Every = 0.8, Hit = 0.34, Guard = 0.35 }
+GameConfig.ImperfeitoArmadura = { Name = "Guardião de Armadura", After = 2.5, Charge = 1.1, Duration = 30, Radius = 30, Blast = 9, Shock = 22, Reach = 50, Half = 12, Damage = 3.75, Push = 14, Every = 1, Hit = 0.5, Guard = 0.35 } -- golpes mais lentos e mais fortes: o dano por segundo é o mesmo
 -- quanto do dano passa para quem está dentro do guardião, conforme o atributo ImperfeitoFase (1 = ossos, 2 = armadura)
 function GameConfig.imperfeitoGuard(owner: Instance): number
 	return if owner:GetAttribute("ImperfeitoFase") == 2 then GameConfig.ImperfeitoArmadura.Guard else GameConfig.ImperfeitoBraco.Guard

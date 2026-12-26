@@ -171,7 +171,7 @@ check(math.abs(key() - (tech.Cooldown - (os.clock() - called))) < 0.5, "sair só
 print("MOVIMENTO")
 do
 	local Anima = require(RS.Modules.GuardiaoAnima)
-	for name, case in pairs({ Ossos = { Anima.Ossos, 0.3, 1.7, 0.3 }, Armadura = { Anima.Armadura, 0.34, 2.8, 9.9 } }) do
+	for name, case in pairs({ Ossos = { Anima.Ossos, 0.3, 1.7, 0.3 }, Armadura = { Anima.Armadura, plate.Hit, 2.8, 9.9 } }) do
 		local rig, hit, k, back = table.unpack(case)
 		for _, fps in ipairs({ 60, 30 }) do
 			local clock, at = 100, CFrame.new(0, 0, back)
@@ -190,8 +190,8 @@ do
 			for blow = 1, 4 do
 				Anima.strike(s, (blow - 1) % 2 + 1, clock, hit)
 				local peak, best, start, wild = 0, 0, clock, 0
-				local goal
-				for _, key in ipairs((s.clip :: any).keys) do if key.at > 0.9 and key.at < 1 then goal = key.pose.Tronco end end -- a pose do tronco na batida: mede quando ele chega nela
+				local goal, tool = nil, (s.clip :: any).tool
+				for _, key in ipairs((s.clip :: any).keys) do if key.at > (if tool and tool.loose then 0.75 else 0.9) and key.at < 1 then goal = key.pose.Tronco end end -- a pose do tronco na batida: mede quando ele chega nela
 				local o, size = s.slot.Tronco, math.sqrt(goal[1] ^ 2 + (goal[2] or 0) ^ 2)
 				for _ = 1, math.floor(fps * 0.72) do
 					step()
@@ -200,10 +200,12 @@ do
 					best = math.max(best, reach)
 					for _, v in ipairs(s.x) do wild = math.max(wild, math.abs(v)) end
 				end
-				check(best > 10 and peak > hit * 0.8 and peak < hit + 0.17 and wild < 150, name .. " " .. fps .. " fps: golpe " .. blow .. " bate na hora", string.format("%.2f s, %.0f graus, maior %.0f", peak, best, wild))
+				local early, late = hit * 0.8, hit + 0.17
+				if tool and tool.loose then early, late = hit * 0.3, hit * tool.loose + 0.03 end -- no arco, o corpo tem de estar armado antes de a flecha sair
+				check(best > 10 and peak > early and peak < late and wild < 150, name .. " " .. fps .. " fps: golpe " .. blow .. " bate na hora", string.format("%.2f s, %.0f graus, maior %.0f", peak, best, wild))
 			end
 			for _ = 1, fps * 2 do step() end
-			check(math.abs(s.x[s.slot.Tronco + 2]) < 9 and s.x[1] == s.x[1], name .. " " .. fps .. " fps: depois do golpe volta ao repouso", s.x[s.slot.Tronco + 2])
+			check(math.abs(s.x[s.slot.Tronco + 2] - (if rig == Anima.Armadura then -16 else 0)) < 9 and s.x[1] == s.x[1], name .. " " .. fps .. " fps: depois do golpe volta ao repouso", s.x[s.slot.Tronco + 2])
 			-- andando e virando o corpo segue o dono sem largar; teleporte não arrasta
 			local far, yaw, pos = 0, 0, Vector3.zero
 			for i = 1, fps * 3 do
@@ -220,21 +222,33 @@ do
 			check((s.base.Position - at.Position).Magnitude < 1, name .. " " .. fps .. " fps: teleporte não arrasta o corpo")
 		end
 	end
-	-- a armadura: um dos golpes dá a volta inteira e termina de frente; ele nunca sai do chão
+	-- a armadura: arco, giro com a espada, três flechas e o corte de cima; ela nunca sai do chão
 	local at = CFrame.new(0, 0, 9.9)
 	local s, clock = Anima.new(Anima.Armadura, at, 9.9), 50
-	local high, behind, kinds, low, last = 0, 1, "", 99, 0
+	local high, behind, kinds, low, last, tools = 0, 1, "", 99, 0, ""
 	for blow = 1, 4 do
-		kinds ..= Anima.strike(s, (blow - 1) % 2 + 1, clock, 0.34)
-		for _ = 1, 48 do
+		kinds ..= Anima.strike(s, (blow - 1) % 2 + 1, clock, plate.Hit)
+		local seen
+		for _ = 1, math.floor(plate.Every * 60) do
 			clock += 1 / 60
 			Anima.step(s, 1 / 60, at, 9.9, clock, 0, 2.8)
+			local tool, u = Anima.tool(s, clock)
+			seen = if tool and u >= tool.from then tool.name .. (tool.arrows or "") else seen
 			local body = Anima.pose(s, "Corpo", 2.8)
 			high, low = math.max(high, body.Position.Y), math.min(low, body.Position.Y)
 			behind = math.min(behind, -body.LookVector.Z)
 			last = -body.LookVector.Z
 		end
+		tools ..= seen .. " "
 	end
+	check(kinds == "1234" and tools == "Arco1 Espada Arco3 Espada ", "os quatro golpes saem em ordem, cada um com a sua arma", tools)
+	check(high < 0.8 and low > -3, "a armadura nunca pula nem se enterra ao golpear", string.format("%.1f / %.1f", high, low))
+	check(behind < -0.8 and last > 0.8, "a volta inteira passa pelas costas e termina de frente", string.format("%.2f / %.2f", behind, last))
+	for _ = 1, 180 do
+		clock += 1 / 60
+		Anima.step(s, 1 / 60, at, 9.9, clock, 0, 2.8)
+	end
+	check(Anima.tool(s, clock) == nil and math.abs(s.x[s.slot.Tronco + 2] + 16) < 6, "no fim ele guarda a arma e volta para a guarda", s.x[s.slot.Tronco + 2])
 	-- andando em linha reta: os dois braços balançam bastante, e trocados
 	local walker, pos, span = Anima.new(Anima.Armadura, at, 9.9), 0, { 99, -99, 99, -99 }
 	local d, e, cross = walker.slot.BracoD + 1, walker.slot.BracoE + 1, 0
@@ -249,8 +263,5 @@ do
 		end
 	end
 	check(span[2] - span[1] > 40 and span[4] - span[3] > 30 and cross < 0, "andando, os dois braços balançam trocados", string.format("%.0f e %.0f graus", span[2] - span[1], span[4] - span[3]))
-	check(kinds == "1234", "os quatro golpes saem em ordem", kinds)
-	check(high < 0.8 and low > -3, "a armadura nunca pula nem se enterra ao golpear", string.format("%.1f / %.1f", high, low))
-	check(behind < -0.8 and last > 0.8, "a volta inteira passa pelas costas e termina de frente", string.format("%.2f / %.2f", behind, last))
 end
 print(string.format("RESULTADO IMPERFEITO: %d OK, %d FALHAS, %d erros de script", ok, bad, #SIM.errors))

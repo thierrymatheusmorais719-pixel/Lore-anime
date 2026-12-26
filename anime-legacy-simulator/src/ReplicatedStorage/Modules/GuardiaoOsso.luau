@@ -135,7 +135,7 @@ end
 local SIZE = 1.25 -- a malha foi feita na medida do jogador; aqui ela cresce um pouco
 local ORDER = { "Tronco", "Cabeca", "Queixo", "Glow", "BracoD", "AnteD", "MaoD", "DedosD", "PontasD", "BracoE", "AnteE", "MaoE", "DedosE", "PontasE" } -- quem segura vem antes
 local ready, dressed = false, false
-local PLATE = { "Tronco", "Cabeca", "Glow", "BracoD", "AnteD", "Mao", "Dedos", "Pontas", "Fogo", "BracoE", "Escudo" } -- as peças da armadura
+local PLATE = { "Tronco", "Cabeca", "Glow", "BracoD", "AnteD", "Mao", "Dedos", "Pontas", "Fogo", "BracoE", "Escudo", "AnteE", "Arco", "Espada" } -- as peças da armadura; as três últimas só aparecem nos golpes
 local PLATE_SIZE = 2.1 -- a armadura é maior que os ossos
 local function whole(species: string, order: { string }): boolean
 	local pieces = SeaMesh.pieces(species)
@@ -150,7 +150,7 @@ function GuardiaoOsso.preload()
 	ready = whole("Imperfeito", ORDER)
 end
 function GuardiaoOsso.preloadPlate()
-	dressed = whole("Armadura", PLATE)
+	dressed = whole("Armadura", PLATE) and whole("Armadura", { "Flecha" })
 end
 function GuardiaoOsso.plateReady(): boolean
 	return dressed
@@ -168,13 +168,14 @@ function GuardiaoOsso.back(): number
 end
 
 local LEAVE = 0.5 -- segundos que ele leva para sair
-export type Handle = { punch: (step: number, hit: number?) -> number, jolt: (power: number) -> () } -- step 1 = o braço de carne, 2 = o de osso
+export type Handle = { punch: (step: number, hit: number?, range: number?) -> number, jolt: (power: number) -> () } -- step 1 = o braço de carne, 2 = o de osso
 local function ease(x: number): number
 	x = math.clamp(x, 0, 1)
 	return x * x * (3 - 2 * x)
 end
+local SWAP = { "Arco", "Espada" } -- as armas que nascem no golpe
 local AURA = { Tronco = true, Cabeca = true, BracoD = true, AnteD = true, BracoE = true, AnteE = true, Escudo = true } -- peças grandes, com a aura colada
-local CUT = { PontasD = 1, PontasE = 2, Pontas = 1, Escudo = 2 } -- quem deixa rastro, e em qual braço
+local CUT = { PontasD = 1, PontasE = 2, Espada = 2 } -- quem deixa rastro, e em qual passo do golpe
 local function showMesh(place: CFrame | () -> CFrame?, scale: number, blow: number, life: number, onBlow: ((CFrame) -> ())?, armored: boolean?, veil: (() -> number)?): Handle
 	local ORDER = if armored then PLATE else ORDER
 	local SIZE = if armored then PLATE_SIZE else SIZE
@@ -188,6 +189,23 @@ local function showMesh(place: CFrame | () -> CFrame?, scale: number, blow: numb
 		local part, center = SeaMesh.clone(pieces[name], scale * SIZE, model)
 		part.Name, part.CastShadow, part.Transparency = name, false, 1
 		parts[i], centers[i] = part, center
+	end
+	-- as flechas e a corda do arco
+	local arrows: { BasePart }, cords: { BasePart }, nock = {}, {}, CFrame.identity
+	if armored then
+		for i = 1, 3 do
+			local part, center = SeaMesh.clone(pieces.Flecha, scale * SIZE, model)
+			part.Name, part.CastShadow, part.Transparency = "Flecha" .. i, false, 1
+			part.Size *= V(1.25, 1.25, 1.5) -- comprida: a ponta passa do arco
+			arrows[i], nock = part, CF(center.Position * V(1.25, 1.25, 1.5)) * center.Rotation
+		end
+		for i = 1, 2 do
+			local cord = Instance.new("Part")
+			cord.Name, cord.Material, cord.Color, cord.Transparency = "Corda" .. i, Enum.Material.Neon, GuardiaoOsso.Lilac, 1
+			cord.Anchored, cord.CanCollide, cord.CanTouch, cord.CanQuery, cord.CastShadow = true, false, false, false, false
+			cord.Parent = model
+			cords[i] = cord
+		end
 	end
 	model.Parent = kit.folder()
 	local host = kit.anchor(at * CF(0, 6 * scale, 2 * scale), life + 1.4)
@@ -225,7 +243,11 @@ local function showMesh(place: CFrame | () -> CFrame?, scale: number, blow: numb
 		if arm and not low then
 			local half = part.Size * 0.42
 			local a, b = Instance.new("Attachment"), Instance.new("Attachment")
-			a.Position, b.Position = V(-half.X, half.Y * 0.3, -half.Z), V(half.X, -half.Y * 0.3, -half.Z)
+			if ORDER[i] == "Espada" then -- o fio inteiro da lâmina
+				a.Position, b.Position = V(0, 0, -part.Size.Z * 0.48), V(0, 0, part.Size.Z * 0.1)
+			else
+				a.Position, b.Position = V(-half.X, half.Y * 0.3, -half.Z), V(half.X, -half.Y * 0.3, -half.Z)
+			end
 			a.Parent, b.Parent = part, part
 			local t = Instance.new("Trail")
 			t.Attachment0, t.Attachment1, t.Enabled, t.FaceCamera = a, b, false, false
@@ -235,6 +257,31 @@ local function showMesh(place: CFrame | () -> CFrame?, scale: number, blow: numb
 			t.WidthScale = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(1, 0.2) })
 			t.Parent = part
 			table.insert(trails, { trail = t, arm = arm })
+		end
+	end
+	-- o rastro de cada flecha e a labareda em que o escudo se desfaz e as armas nascem
+	local tails: { Trail }, swaps: { { [string]: any } } = {}, {}
+	for i, part in ipairs(arrows) do
+		local a, b, t = Instance.new("Attachment"), Instance.new("Attachment"), Instance.new("Trail")
+		a.Position, b.Position = V(0, 0.32 * scale * SIZE, 0), V(0, -0.32 * scale * SIZE, 0)
+		a.Parent, b.Parent = part, part
+		t.Attachment0, t.Attachment1, t.Enabled, t.FaceCamera = a, b, false, true
+		t.Lifetime, t.MinLength, t.LightEmission, t.LightInfluence = 0.22, 0.2, 0.8, 0
+		t.Color, t.Transparency = ColorSequence.new(GuardiaoOsso.Lilac, GuardiaoOsso.Violet), NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.15), NumberSequenceKeypoint.new(1, 1) })
+		t.WidthScale = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(1, 0.1) })
+		t.Parent = part
+		tails[i] = t
+	end
+	for i, part in ipairs(parts) do
+		local name = ORDER[i]
+		if armored and (name == "Escudo" or name == "Arco" or name == "Espada") then
+			local size = 1.6 * scale * tall
+			for n, color in ipairs({ GuardiaoOsso.Violet, Color3.fromRGB(8, 3, 16) }) do
+				local f = kit.emitter(part, kit.TEX.energy, color, { Rate = if low then 14 else 34, Lifetime = NumberRange.new(0.25, 0.5), Speed = NumberRange.new(3, 9), SpreadAngle = Vector2.new(60, 60), LightEmission = if n == 1 then 0.7 else 0, LightInfluence = 0,
+					Size = kit.seq(0, size, 0.4, size * 1.5, 1, 0), Transparency = kit.seq(0, 0.3, 0.6, 0.5, 1, 1) })
+				f.Enabled = false
+				table.insert(swaps, { flame = f, name = name })
+			end
 		end
 	end
 	local rim = Instance.new("Highlight") -- traço escuro em volta, como no desenho
@@ -247,7 +294,10 @@ local function showMesh(place: CFrame | () -> CFrame?, scale: number, blow: numb
 	local anima = Anima.new(rig, at, back)
 	local lastClock = os.clock()
 	Anima.enter(anima, lastClock, blow)
-	local blowAt, blowHit, blowArm = -9, 0.3, 1
+	local blowAt, blowHit, blowArm, blowRange = -9, 0.3, 1, 30
+	local shown: { [string]: number } = {} -- quanto cada arma já apareceu (0 a 1)
+	local loosed: { CFrame } = {}
+	local bend = 0
 	local frames = table.create(#ORDER, CFrame.identity)
 	local world: { [string]: CFrame } = {}
 	local started, struck, stop, seen = os.clock(), false, os.clock() + life, 0
@@ -268,6 +318,13 @@ local function showMesh(place: CFrame | () -> CFrame?, scale: number, blow: numb
 			local r = math.clamp(t / (blow * 0.62), 0, 1) - 1
 			local rise = 1 + 2.4 * r ^ 3 + 1.4 * r ^ 2 -- sobe, passa um pouco do ponto e assenta
 			local leave = ease(1 - (stop - clock) / LEAVE) -- na saída ele baixa a guarda e afunda
+			local tool, u = Anima.tool(anima, clock)
+			local arm = if tool and u >= tool.from then tool.name else ""
+			bend = if tool and tool.tilt then tool.tilt else bend
+			for _, name in ipairs(SWAP) do
+				local want = if arm == name then 1 else 0
+				shown[name] = (shown[name] or 0) + math.clamp(want - (shown[name] or 0), -1, 1) * (1 - math.exp(-(clock - lastClock) * 26))
+			end
 			Anima.step(anima, clock - lastClock, at, back, clock, leave, k)
 			lastClock = clock
 			local base = anima.base * CF(0, -5 * k * (1 - rise) - 1.6 * k * leave, 0) * Anima.pose(anima, "Corpo", k)
@@ -280,19 +337,66 @@ local function showMesh(place: CFrame | () -> CFrame?, scale: number, blow: numb
 				if name == "Fogo" then -- o fogo negro gira sozinho na palma
 					world[name] *= ANG(0, clock * 1.2 % (math.pi * 2), 0)
 				end
+				if name == "Arco" then -- o arco olha sempre para o alvo, não para onde a mão gira
+					world[name] = CF(world[name].Position) * anima.base.Rotation * ANG(0, 0, rad(bend))
+				end
 				frames[i] = world[name] * centers[i]
 			end
 			local cut = (clock - blowAt) / blowHit
 			for _, item in ipairs(trails) do
-				item.trail.Enabled = item.arm == blowArm and cut > 0.55 and cut < 1.35
+				item.trail.Enabled = item.arm == blowArm and cut > (if armored then 0.2 else 0.55) and cut < 1.35
 			end
 			workspace:BulkMoveTo(parts, frames, Enum.BulkMoveMode.FireCFrameChanged)
 			local alpha = math.max(1 - t / (blow * 0.4), 1 - (stop - clock) / LEAVE, 0)
 			if veil then -- a câmera do dono passa por dentro do corpo: ele fica translúcido para não tapar a luta
 				seen += (veil() - seen) * 0.15
 			end
-			for _, bit in ipairs(parts) do
-				bit.Transparency = math.clamp(math.max(alpha, seen), 0, 1)
+			local bow, blade = shown.Arco or 0, shown.Espada or 0
+			for i, bit in ipairs(parts) do
+				local name = ORDER[i]
+				local gone = if not armored then 0 elseif name == "Escudo" then bow elseif name == "AnteE" or name == "Arco" then 1 - bow elseif name == "Espada" then 1 - blade elseif name == "Fogo" then math.max(bow, blade) else 0
+				gone = if gone < 0.03 then 0 elseif gone > 0.97 then 1 else gone
+				bit.Transparency = math.clamp(1 - (1 - math.max(alpha, seen)) * (1 - gone), 0, 1)
+			end
+			for _, item in ipairs(swaps) do
+				local v = if item.name == "Espada" then blade else bow
+				item.flame.Enabled = v > 0.05 and v < 0.95 and alpha < 0.5
+			end
+			if armored then
+				-- a corda vai das pontas do arco até a mão enquanto ele puxa; a flecha descansa entre as duas
+				local loose = if tool and tool.loose then tool.loose else 0
+				local count = if tool and tool.arrows then tool.arrows else 0
+				local hand = (world.Mao * CF((pieces.Espada.joint - pieces.Mao.joint) * k)).Position
+				local grip = world.Arco
+				local held = count > 0 and u > 0.16 and u < loose
+				for i, cord in ipairs(cords) do
+					local tip = (grip * CF(0, (if i == 1 then 4.7 else -4.7) * k, 0.38 * k)).Position
+					local to = if held then hand else (grip * CF(0, 0, 0.38 * k)).Position
+					local gap = (to - tip).Magnitude
+					cord.Size = V(0.09 * k, 0.09 * k, gap)
+					cord.CFrame = CFrame.lookAt((tip + to) / 2, to)
+					cord.Transparency = if bow > 0.6 then math.max(alpha, seen, 0.1) else 1
+				end
+				for i, part in ipairs(arrows) do
+					local fan = if count > 1 then i - 2 else 0
+					local fly = (u - loose - (i - 1) * 0.06) / math.max(0.05, 1 - loose) -- cada uma sai um pouco depois da outra
+					if i <= count and fly < 0 and u > 0.16 then
+						loosed[i] = CFrame.lookAt(hand, grip.Position + V(0, 0.25 * k, 0)) * CF(fan * 0.35 * k, 0, 0) * ANG(0, rad(-fan * 7), 0)
+						part.CFrame = loosed[i] * nock
+						part.Transparency = math.max(alpha, seen, 1 - bow)
+						tails[i].Enabled = false
+					elseif i <= count and loosed[i] and fly >= 0 and fly < 1 then
+						local from = loosed[i].Position
+						local goal = (at * CF(0, 0, -back) * ANG(0, rad(-fan * 13), 0) * CF(0, 1.5, -blowRange)).Position
+						local look = CFrame.lookAt(from, goal)
+						part.CFrame = CF(from:Lerp(goal, fly)) * look.Rotation * CF(0, 0, 8 * k * fly) * nock -- a ponta, e não a pena, é que chega no alvo
+						part.Transparency = 0
+						tails[i].Enabled = true
+					else
+						part.Transparency = 1
+						tails[i].Enabled = false
+					end
+				end
 			end
 			if not struck and t >= blow then
 				struck = true
@@ -308,8 +412,8 @@ local function showMesh(place: CFrame | () -> CFrame?, scale: number, blow: numb
 		rim:Destroy()
 		model:Destroy()
 	end)
-	return { punch = function(step: number, hit: number?): number
-		blowAt, blowHit, blowArm = os.clock(), hit or 0.3, step
+	return { punch = function(step: number, hit: number?, range: number?): number
+		blowAt, blowHit, blowArm, blowRange = os.clock(), hit or 0.3, step, range or 30
 		return Anima.strike(anima, step, blowAt, blowHit)
 	end, jolt = function(power: number)
 		Anima.jolt(anima, power)

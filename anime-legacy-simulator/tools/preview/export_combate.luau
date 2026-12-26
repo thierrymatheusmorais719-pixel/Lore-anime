@@ -71,7 +71,7 @@ local function export(name, eye, look, fov)
 	for _, d in ipairs(fxFolder:GetDescendants()) do
 		if d:IsA("BasePart") and (d.Transparency or 0) < 1 then
 			local giant = d.Parent and d.Parent.Name == "Colosso"
-			local own = if d.Parent and d.Parent.Name == "Enko" then "Sea:Raposa/" .. d.Name elseif d.Parent and d.Parent.Name == "Vigia" and d.Name ~= "Brilho" then "Sea:Vigia/" .. (if ({ Raio = 1, Nucleo = 1, Cabo = 1 })[string.sub(d.Name, 2)] then string.sub(d.Name, 2) else d.Name) elseif d.Parent and d.Parent.Name == "Imperfeito" then "Sea:Imperfeito/" .. d.Name elseif d.Parent and d.Parent.Name == "Armadura" then "Sea:Armadura/" .. d.Name elseif string.sub(d.Name, 1, 7) == "Regente" then "Sea:Regente/" .. string.sub(d.Name, 8) elseif d.Parent and string.sub(d.Parent.Name, 1, 6) == "Legiao" then "Sea:" .. d.Parent.Name .. "/" .. d.Name else nil
+			local own = if d.Parent and d.Parent.Name == "Enko" then "Sea:Raposa/" .. d.Name elseif d.Parent and d.Parent.Name == "Vigia" and d.Name ~= "Brilho" then "Sea:Vigia/" .. (if ({ Raio = 1, Nucleo = 1, Cabo = 1 })[string.sub(d.Name, 2)] then string.sub(d.Name, 2) else d.Name) elseif d.Parent and d.Parent.Name == "Imperfeito" then "Sea:Imperfeito/" .. d.Name elseif d.Parent and d.Parent.Name == "Armadura" then (if string.sub(d.Name, 1, 5) == "Corda" then "Block" else "Sea:Armadura/" .. (if string.sub(d.Name, 1, 6) == "Flecha" then "Flecha" else d.Name)) elseif string.sub(d.Name, 1, 7) == "Regente" then "Sea:Regente/" .. string.sub(d.Name, 8) elseif d.Parent and string.sub(d.Parent.Name, 1, 6) == "Legiao" then "Sea:" .. d.Parent.Name .. "/" .. d.Name else nil
 			local weld = d:FindFirstChildOfClass("Weld")
 			if own and weld and weld.Part0 and d.Parent.Name == "TrajeRegente" then -- preso no avatar: a pose do corpo decide o lugar
 				local _, solved = __MOCK_SOLVE(me)
@@ -829,7 +829,9 @@ if REAL then -- expansão de domínio com o ClientController real: sinal de mão
 					local model, out = workspace:FindFirstChild(name, true), {}
 					if model then
 						for _, d in ipairs(model:GetChildren()) do
-							if d:IsA("BasePart") then table.insert(out, d.Name .. ":" .. numbers(d.CFrame) .. "," .. string.format("%.2f", d.Transparency)) end
+							if d:IsA("BasePart") and string.sub(d.Name, 1, 5) == "Corda" then
+								if d.Transparency < 0.9 then table.insert(out, "@" .. d.Name .. ":" .. numbers(d.CFrame) .. "," .. string.format("%.2f,%.2f,%.2f", d.Size.X, d.Size.Y, d.Size.Z)) end
+							elseif d:IsA("BasePart") then table.insert(out, d.Name .. ":" .. numbers(d.CFrame) .. "," .. string.format("%.2f", d.Transparency)) end
 							if d:IsA("BasePart") and first then print("TAMANHO " .. d.Name .. " " .. string.format("%.3f,%.3f,%.3f", d.Size.X, d.Size.Y, d.Size.Z)) end
 						end
 						first = false
@@ -850,7 +852,7 @@ if REAL then -- expansão de domínio com o ClientController real: sinal de mão
 		for i = 1, 8 do
 			local dir = (CFrame.Angles(0, yaw, 0)).LookVector
 			RS.Remotes.PowerEffect:FireClient(p, p, "ArcoVoltaico", "ImperfeitoSoco", pos, dir, (i - 1) % 2 + 1)
-			go(if i == 4 or i == 8 then 95 else 48, 0, 0, 0)
+			go(if i == 4 or i == 8 then 105 elseif armored then 60 else 48, 0, 0, 0)
 		end
 		char.Humanoid.Health -= char.Humanoid.MaxHealth * 0.1
 		go(75, 0, 0, 0)
@@ -878,13 +880,13 @@ if REAL then -- expansão de domínio com o ClientController real: sinal de mão
 		look("costas", 9, 18, 48)
 		look("rosto", -8, 17, -20, 17)
 		look("camera", 0, 41, 45, 24, 0)
-		for step = 1, 2 do
-			RS.Remotes.PowerEffect:FireClient(p, p, "ArcoVoltaico", "ImperfeitoSoco", ORIGIN, AHEAD, step)
-			SIM.frames(9)
-			look("puxa" .. step, if step == 1 then 30 else -34, 14, -34)
-			SIM.frames(11)
-			look("solta" .. step, if step == 1 then 30 else -34, 14, -34)
-			SIM.frames(70)
+		for blow = 1, 4 do -- os quatro golpes, de lado: armando e logo depois da batida
+			RS.Remotes.PowerEffect:FireClient(p, p, "ArcoVoltaico", "ImperfeitoSoco", ORIGIN, AHEAD, (blow - 1) % 2 + 1)
+			SIM.frames(20)
+			look("puxa" .. blow, 66, 17, -20, 10, -18)
+			SIM.frames(if blow == 2 then 11 else 21)
+			look("solta" .. blow, 66, 17, -20, 10, -18)
+			SIM.frames(110)
 		end
 		return
 	end

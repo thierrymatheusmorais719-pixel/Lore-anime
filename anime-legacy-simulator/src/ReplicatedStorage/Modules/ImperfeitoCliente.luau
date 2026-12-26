@@ -16,7 +16,7 @@ local V, CF = Vector3.new, CFrame.new
 local UP = Vector3.yAxis
 local tech, arm, plate = GameConfig.Imperfeito, GameConfig.ImperfeitoBraco, GameConfig.ImperfeitoArmadura
 local ABYSS = Color3.fromRGB(10, 4, 20) -- o fogo negro
-local LILAC, PALE = Color3.fromRGB(170, 104, 255), Color3.fromRGB(230, 210, 255)
+local LILAC, PALE, VIOLET = Color3.fromRGB(170, 104, 255), Color3.fromRGB(230, 210, 255), Color3.fromRGB(118, 44, 226)
 
 local ImperfeitoCliente = {}
 ImperfeitoCliente.Scale = 1.35
@@ -192,7 +192,7 @@ function ImperfeitoCliente.punch(who: Player, pos: Vector3, dir: Vector3, step: 
 	local arm = if armored then plate else arm
 	local kind = step
 	if s and s.handle then
-		kind = s.handle.punch(step, arm.Hit)
+		kind = s.handle.punch(step, arm.Hit, arm.Reach - 8)
 	end
 	if mine and tools then
 		tools.face(dir)
@@ -212,42 +212,64 @@ function ImperfeitoCliente.punch(who: Player, pos: Vector3, dir: Vector3, step: 
 	end
 	local where = if mine then nil else pos
 	Audio.play("Vento", 0.5, 0.9, where)
+	if armored and kind % 2 == 1 then -- a corda solta a flecha
+		task.delay(arm.Hit * 0.7, Audio.play, "Vento", 0.7, 1.5, where)
+	end
 	task.delay(arm.Hit, function()
 		if shown[who] ~= s or not s then
 			return
 		end
 		local goal = VfxFormas.land(pos + kit.GROUND + dir * (arm.Reach - 8), 14)
 		Audio.play("Impact", 0.8, 0.7, where)
-		kit.flash(goal + UP * 3, PALE, 3)
-		kit.groundRing(goal + UP * 0.3, LILAC, 16, 0.45, 1.1)
-		local function burn(at: Vector3, count: number) -- o fogo negro queima por um instante
-			kit.emitter(kit.at(kit.anchor(CF(at + UP * 0.5), 2)), kit.TEX.energy, ABYSS, { Lifetime = NumberRange.new(0.6, 1.2), Speed = NumberRange.new(7, 17), SpreadAngle = Vector2.new(38, 38), LightEmission = 0, LightInfluence = 0,
-				Size = kit.seq(0, 3, 0.3, 6, 1, 0), Transparency = kit.seq(0, 0.1, 0.6, 0.3, 1, 1) }):Emit(count)
+		if not armored then
+			kit.flash(goal + UP * 3, PALE, 3)
 		end
-		if armored and kind == 1 then -- o fogo arremessado corre pelo chão até o alvo
-			for i = 1, 4 do
-				task.delay((i - 1) * 0.05, function()
-					local at = VfxFormas.land(pos + kit.GROUND + dir * (8 + (arm.Reach - 14) * i / 4), 14)
-					burn(at, 9)
-					kit.blaze(at, 3 + i, 6 + i * 2, LILAC, PALE, 0.4)
+		kit.groundRing(goal + UP * 0.3, LILAC, 16, 0.45, 1.1)
+		local function burn(at: Vector3, count: number, size: number?) -- fogo negro por fora e roxo por dentro, sem clarão branco
+			local spot, k = kit.at(kit.anchor(CF(at + UP * 0.5), 2)), size or 1
+			for n, color in ipairs({ ABYSS, VIOLET }) do
+				kit.emitter(spot, kit.TEX.energy, color, { Lifetime = NumberRange.new(0.5, 1.1), Speed = NumberRange.new(9 * k, 26 * k), SpreadAngle = Vector2.new(38, 38), LightEmission = if n == 1 then 0 else 0.35, LightInfluence = 0, ZOffset = 1 - n,
+					Size = kit.seq(0, 3 * k, 0.3, 6 * k, 1, 0), Transparency = kit.seq(0, 0.1, 0.6, 0.3, 1, 1) }):Emit(if n == 1 then count else math.ceil(count * 0.6))
+			end
+		end
+		if armored and kind % 2 == 1 then -- as flechas: cada uma estoura em fogo negro onde cai
+			local count = if kind == 3 then 3 else 1
+			for i = 1, count do
+				task.delay((i - 1) * 0.06 * arm.Hit, function()
+					local way = CFrame.Angles(0, math.rad(if count > 1 then (2 - i) * 13 else 0), 0) * dir
+					local at = VfxFormas.land(pos + kit.GROUND + way * (arm.Reach - 8), 14)
+					local size = if count > 1 then 0.75 else 1
+					kit.flash(at + UP * 3, VIOLET, 2.5 * size)
+					kit.cracks(at, 17 * size, VIOLET, 6, 2)
+					kit.rocks(at, 7 * size, 5, 1.5)
+					burn(at, math.floor(24 * size), 1.7 * size)
 				end)
 			end
-		elseif armored and kind == 3 then -- o gancho levanta uma coluna de fogo negro
-			burn(goal, 26)
-			kit.blaze(goal, 8, 26, LILAC, PALE, 0.6)
-		elseif armored and kind == 4 then -- a queda: o chão racha, sobe pedra e a onda abre
+		elseif armored and kind == 2 then -- o giro: um anel de fogo em volta dele e a onda que a lâmina solta para a frente
+			local feet = pos + kit.GROUND
+			for i = 1, 8 do
+				local a = i / 8 * math.pi * 2
+				local at = VfxFormas.land(feet - dir * 8 + V(math.cos(a), 0, math.sin(a)) * 19, 14)
+				task.delay(i * 0.025, burn, at, 5)
+				task.delay(i * 0.025, kit.blaze, at, 3, 8, VIOLET, LILAC, 0.45)
+			end
+			kit.groundRing(feet - dir * 8 + UP * 0.3, PALE, 44, 0.45, 2)
+			VfxFormas.windDome(goal + UP * 4, 14, 5, 2, LILAC, 0.4)
+		elseif armored and kind == 4 then -- o corte de cima: o chão abre numa linha e o fogo corre por ela
 			Audio.play("Slam", 0.9, 0.62, where)
-			kit.groundRing(goal + UP * 0.3, PALE, 40, 0.5, 2)
-			kit.cracks(goal, 26, LILAC, 9, 2.2)
-			kit.rocks(goal, 12, 8, 1.8)
-			burn(goal, 18)
+			for i = 1, 6 do
+				task.delay((i - 1) * 0.045, function()
+					local at = VfxFormas.land(pos + kit.GROUND + dir * (6 + (arm.Reach - 8) * i / 6), 14)
+					burn(at, 9, 0.8 + i * 0.12)
+					if i % 2 == 0 then
+						kit.cracks(at, 13, VIOLET, 5, 2.2)
+						kit.rocks(at, 6, 4, 1.8)
+					end
+				end)
+			end
 			if mine then
 				CameraCine.shake(1, 0.35)
 			end
-		elseif armored then -- o escudo empurra o ar para a frente
-			kit.groundRing(goal + UP * 0.3, PALE, 26, 0.4, 1.6)
-			kit.cracks(goal, 16, LILAC, 6, 1.8)
-			VfxFormas.windDome(goal + UP * 4, 14, 5, 2, PALE, 0.4)
 		end
 		kit.dust(goal, 12, kit.soil(goal).color)
 		kit.debris(goal, 6, 5, 34, 1.1)

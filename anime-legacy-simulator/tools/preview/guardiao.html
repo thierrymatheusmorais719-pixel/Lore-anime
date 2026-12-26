@@ -24,8 +24,8 @@ const at = frames.map(f => f.pos), focus = i => { let x = 0, z = 0, w = 0; for (
 window.draw = i => {
   const f = frames[i]; for (const m of Object.values(parts)) m.visible = false;
   for (const [name, a] of f.parts) {
-    if (name[0] === '@') { parts[name] ??= S.add(new THREE.Mesh(box, new THREE.MeshStandardMaterial({ color: /Head|Arm/.test(name) ? 0xd9b48c : 0x23242c }))).children.at(-1); parts[name].matrixAutoUpdate = false; put(parts[name], a, a.slice(12)); }
-    else { const m = parts[name]; put(m, a, size[name]); m.material.transparent = a[12] > .02; m.material.opacity = 1 - a[12]; m.visible = a[12] < .98; }
+    if (name[0] === '@') { parts[name] ??= S.add(new THREE.Mesh(box, /Corda/.test(name) ? new THREE.MeshBasicMaterial({ color: 0xd9a8ff }) : new THREE.MeshStandardMaterial({ color: /Head|Arm/.test(name) ? 0xd9b48c : 0x23242c }))).children.at(-1); parts[name].matrixAutoUpdate = false; put(parts[name], a, a.slice(12)); }
+    else { if (!parts[name]) { const o = parts[name.replace(/\d$/, '')]; parts[name] = new THREE.Mesh(o.geometry, o.material.clone()); parts[name].matrixAutoUpdate = parts[name].frustumCulled = false; S.add(parts[name]); } const m = parts[name]; put(m, a, size[name]); m.material.transparent = a[12] > .02; m.material.opacity = 1 - a[12]; m.visible = a[12] < .98; }
   }
   const [x, z] = focus(i), y = at[0][1] - 3; ground.position.y = y - .02; grid.position.y = y;
   cam.position.set(x + view[0], y + view[1], z + view[2]); cam.lookAt(x + view[3], y + view[4], z + view[5]); r.render(S, cam);
