@@ -10,6 +10,7 @@
 local Vfx = require(script.Parent:WaitForChild("Vfx"))
 local Graphics = require(script.Parent:WaitForChild("Graphics"))
 local SeaMesh = require(script.Parent:WaitForChild("SeaMesh"))
+local Anima = require(script.Parent:WaitForChild("GuardiaoAnima"))
 local kit = Vfx.kit
 local V, CF, ANG = Vector3.new, CFrame.new, CFrame.Angles
 local rad, sin, cos = math.rad, math.sin, math.cos
@@ -166,98 +167,16 @@ function GuardiaoOsso.back(): number
 	return if ready then 0.3 else 3
 end
 
-export type Handle = { punch: (step: number) -> () } -- step 1 = o braço de carne, 2 = o de osso
+local LEAVE = 0.5 -- segundos que ele leva para sair
+export type Handle = { punch: (step: number, hit: number?) -> (), jolt: (power: number) -> () } -- step 1 = o braço de carne, 2 = o de osso
 local function ease(x: number): number
 	x = math.clamp(x, 0, 1)
 	return x * x * (3 - 2 * x)
 end
--- o giro de cada peça, em graus. A malha parada já é a pose de guarda; `open` = braços abertos antes de fechar, `roar` = o grito
--- `pull` e `throw` (0 a 1) = o soco: puxa e solta; `right` = qual braço
-local function guard(name: string, open: number, roar: number, clock: number, pull: number, throw: number, right: boolean): CFrame
-	local breath = sin(clock * 2.1)
-	if pull > 0 or throw > 0 then
-		local s = if right then 1 else -1
-		local mine = string.sub(name, -1) == (if right then "D" else "E")
-		if name == "Tronco" then
-			return ANG(rad(4 * pull - 14 * throw), rad(s * (-20 * pull + 26 * throw)), 0)
-		elseif name == "Cabeca" then
-			return ANG(rad(-6 * pull + 8 * throw), rad(s * (14 * pull - 18 * throw)), 0)
-		elseif name == "Queixo" then
-			return ANG(rad(-18 * throw - 2), 0, 0)
-		elseif mine and string.sub(name, 1, 5) == "Braco" then
-			return ANG(rad(-46 * pull + (if right then 58 else 34) * throw), rad(s * (-20 * pull + (if right then -26 else 8) * throw)), rad(s * 18 * pull))
-		elseif mine then
-			return ANG(rad(38 * pull - 10 * throw), rad(s * (-30 * pull + (if right then -48 else 4) * throw)), 0) -- o braço de carne descansa cruzado na frente: precisa abrir para esticar
-		end
-	end
-	if name == "Tronco" then
-		return ANG(rad(7 * open - 3 * roar + breath * 0.9), rad(sin(clock * 0.9) * 1.2), 0)
-	elseif name == "Cabeca" then
-		return ANG(rad(-14 * open + 13 * roar - breath * 1.4), rad(sin(clock * 1.3) * 3), rad(sin(clock * 1.1) * 1.5))
-	elseif name == "Queixo" then
-		return ANG(rad(-25 * roar - 2 - breath * 1.5), 0, 0)
-	elseif name == "BracoD" then
-		return ANG(rad(24 * open + breath * 1.4), rad(-34 * open), rad(26 * open + breath))
-	elseif name == "AnteD" then
-		return ANG(rad(22 * open), rad(-62 * open + breath * 1.6), 0)
-	elseif name == "BracoE" then
-		return ANG(rad(30 * open - breath * 1.6), rad(22 * open), rad(-24 * open - breath))
-	elseif name == "AnteE" then
-		return ANG(rad(34 * open + breath * 2.4), rad(10 * open), 0)
-	end
-	return CFrame.identity
-end
-
--- a armadura parada já é a pose de guarda, com o escudo na frente. Golpe da direita = a palma do fogo negro; da esquerda = a batida do escudo
-local function plate(name: string, open: number, roar: number, clock: number, pull: number, throw: number, right: boolean): CFrame
-	local breath, sway = sin(clock * 1.7), sin(clock * 0.8)
-	local fire = if name == "Fogo" then ANG(rad(sin(clock * 9) * 4), rad(clock * 70 % 360), rad(cos(clock * 7.3) * 4)) else CFrame.identity
-	if pull > 0 or throw > 0 then
-		local s = if right then 1 else -1
-		if name == "Tronco" then
-			return ANG(rad(5 * pull - 13 * throw), rad(s * (-22 * pull + 26 * throw)), 0)
-		elseif name == "Cabeca" then
-			return ANG(rad(-6 * pull + 9 * throw), rad(s * (16 * pull - 20 * throw)), 0)
-		elseif name == "BracoD" and right then
-			return CF(0, 0, 1.6 * pull - 3.4 * throw) * ANG(rad(-26 * pull + 16 * throw), rad(-26 * pull - 8 * throw), rad(14 * pull))
-		elseif name == "AnteD" and right then
-			return ANG(rad(-14 * pull + 14 * throw), rad(-6 * throw), 0)
-		elseif name == "Dedos" and right then
-			return ANG(rad(-26 * pull + 38 * throw), 0, 0)
-		elseif name == "BracoE" and not right then
-			return CF(0, 0, 1.2 * pull - 2.4 * throw) * ANG(rad(-22 * pull + 10 * throw), rad(20 * pull + 4 * throw), 0)
-		elseif name == "Escudo" and not right then
-			return CF(0, 0, 1.4 * pull - 4.5 * throw) * ANG(rad(-8 * pull + 6 * throw), rad(14 * pull + 20 * throw), 0)
-		end
-		return fire
-	end
-	if name == "Tronco" then
-		return ANG(rad(8 * open - 4 * roar + breath * 1.1), rad(sway * 1.6), 0)
-	elseif name == "Cabeca" then
-		return ANG(rad(-16 * open + 12 * roar - breath * 1.3), rad(sin(clock * 0.6) * 5), rad(sway * 1.4))
-	elseif name == "BracoD" then
-		return ANG(rad(26 * open - 6 * roar + breath * 1.5), rad(-30 * open), rad(20 * open + breath))
-	elseif name == "AnteD" then
-		return ANG(rad(18 * open + breath * 2), rad(-20 * open), 0)
-	elseif name == "Dedos" then
-		return ANG(rad(16 * open + sin(clock * 1.7 + 0.8) * 4), 0, 0)
-	elseif name == "BracoE" then
-		return ANG(rad(20 * open - breath * 1.2), rad(34 * open), rad(-16 * open - breath * 0.8))
-	elseif name == "Escudo" then
-		return ANG(rad(10 * open + breath * 1.4), rad(26 * open + sway * 1.5), 0)
-	end
-	return fire
-end
-
 local function showMesh(place: CFrame | () -> CFrame?, scale: number, blow: number, life: number, onBlow: ((CFrame) -> ())?, armored: boolean?, veil: (() -> number)?): Handle
 	local ORDER = if armored then PLATE else ORDER
 	local SIZE = if armored then PLATE_SIZE else SIZE
-	local move: (string, number, number, number, number, number, boolean) -> CFrame = guard
-	if armored then
-		move = plate
-	end
 	local tall = SIZE / 1.25
-	local punchAt, right = -9, true
 	local at: CFrame = if typeof(place) == "CFrame" then place else (place :: () -> CFrame?)() or CFrame.identity
 	local pieces, low = SeaMesh.pieces(if armored then "Armadura" else "Imperfeito"), Graphics.Current.Effects < 0.6
 	local model = Instance.new("Model")
@@ -301,6 +220,11 @@ local function showMesh(place: CFrame | () -> CFrame?, scale: number, blow: numb
 	rim.FillTransparency, rim.OutlineTransparency, rim.OutlineColor = 1, 0.15, Color3.fromRGB(48, 14, 92)
 	rim.DepthMode, rim.Adornee = Enum.HighlightDepthMode.Occluded, model
 	rim.Parent = host
+	local k = scale * SIZE
+	local back = if armored then GuardiaoOsso.plateBack(scale) else GuardiaoOsso.back()
+	local rig = if armored then Anima.Armadura else Anima.Ossos
+	local anima = Anima.new(rig, at, back)
+	local lastClock = os.clock()
 	local frames = table.create(#ORDER, CFrame.identity)
 	local world: { [string]: CFrame } = {}
 	local started, struck, stop, seen = os.clock(), false, os.clock() + life, 0
@@ -311,31 +235,34 @@ local function showMesh(place: CFrame | () -> CFrame?, scale: number, blow: numb
 				local now = (place :: () -> CFrame?)()
 				at = now or at
 				if not now then
-					stop = math.min(stop, clock + 0.35)
+					stop = math.min(stop, clock + LEAVE)
 				end
-				host.CFrame = at * CF(0, 6 * scale, 2 * scale)
 			end
 			if clock >= stop or not model.Parent then
 				break
 			end
 			local t = clock - started
-			local rise = 1 - (1 - math.clamp(t / (blow * 0.6), 0, 1)) ^ 3
+			local r = math.clamp(t / (blow * 0.62), 0, 1) - 1
+			local rise = 1 + 2.4 * r ^ 3 + 1.4 * r ^ 2 -- sobe, passa um pouco do ponto e assenta
+			local leave = ease(1 - (stop - clock) / LEAVE) -- na saída ele baixa a guarda e afunda
 			local open = ease(t / (blow * 0.5)) * (1 - ease((t - blow * 0.62) / (blow * 0.38))) -- abre os braços e fecha a guarda na hora da batida
 			local roar = ease((t - blow * 0.7) / 0.2) * (1 - ease((t - blow - 0.7) / 0.5))
-			local k = scale * SIZE
-			local p = clock - punchAt -- o soco: 0,16 s puxando, 0,12 s soltando, 0,35 s voltando
-			local back = 1 - ease((p - 0.4) / 0.28)
-			local throw = ease((p - 0.18) / 0.12) * back
-			local pull = ease(p / 0.16) * (1 - ease((p - 0.18) / 0.12))
+			Anima.step(anima, clock - lastClock, at, back, clock, open, math.max(roar, leave * 0.5), k)
+			lastClock = clock
+			local base = anima.base * CF(0, -5 * k * (1 - rise) - 1.6 * k * leave, 0)
+			host.CFrame = base * CF(0, 6 * scale, 2 * scale)
 			for i, name in ipairs(ORDER) do
 				local piece = pieces[name]
 				local up = piece.parent
-				local from = if up and pieces[up] then world[up] * CF((piece.joint - pieces[up].joint) * k) else at * CF(0, -5 * k * (1 - rise), 0) * CF(piece.joint * k)
-				world[name] = from * move(name, open, roar, clock, pull, throw, right)
+				local from = if up and pieces[up] then world[up] * CF((piece.joint - pieces[up].joint) * k) else base * CF(piece.joint * k)
+				world[name] = from * Anima.pose(anima, i, k)
+				if name == "Fogo" then -- o fogo negro gira sozinho na palma
+					world[name] *= ANG(0, clock * 1.2 % (math.pi * 2), 0)
+				end
 				frames[i] = world[name] * centers[i]
 			end
 			workspace:BulkMoveTo(parts, frames, Enum.BulkMoveMode.FireCFrameChanged)
-			local alpha = math.max(1 - t / (blow * 0.4), 1 - (stop - clock) / 0.35, 0)
+			local alpha = math.max(1 - t / (blow * 0.4), 1 - (stop - clock) / LEAVE, 0)
 			if veil then -- a câmera do dono passa por dentro do corpo: ele fica translúcido para não tapar a luta
 				seen += (veil() - seen) * 0.15
 			end
@@ -356,8 +283,10 @@ local function showMesh(place: CFrame | () -> CFrame?, scale: number, blow: numb
 		rim:Destroy()
 		model:Destroy()
 	end)
-	return { punch = function(step: number)
-		punchAt, right = os.clock(), step == 1
+	return { punch = function(step: number, hit: number?)
+		Anima.strike(anima, step, os.clock(), hit or 0.3)
+	end, jolt = function(power: number)
+		Anima.jolt(anima, power)
 	end }
 end
 

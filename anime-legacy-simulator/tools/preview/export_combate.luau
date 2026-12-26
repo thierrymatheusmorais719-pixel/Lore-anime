@@ -21,7 +21,7 @@ me.Parent = workspace
 me:PivotTo(CFrame.new(0, 3, 0))
 p.Character = me
 local fxFolder = Instance.new("Folder")
-local REAL = PART == "aura" or PART == "sinal" or PART == "onda" or PART == "guerra" or PART == "elem" or PART == "quadro" or PART == "regente" or PART == "luta" or PART == "segurar" or PART == "pacote" or PART == "golpes" or PART == "gear5" or PART == "punho" or PART == "fogo" or PART == "roupa" or PART == "vigia" or PART == "imperfeito" or PART == "armadura" or PART == "vigiagolpes" or PART == "olhar" or PART == "raposa" -- roda o ClientController de verdade
+local REAL = PART == "aura" or PART == "sinal" or PART == "onda" or PART == "guerra" or PART == "elem" or PART == "quadro" or PART == "regente" or PART == "luta" or PART == "segurar" or PART == "pacote" or PART == "golpes" or PART == "gear5" or PART == "punho" or PART == "fogo" or PART == "roupa" or PART == "vigia" or PART == "imperfeito" or PART == "armadura" or PART == "animaossos" or PART == "animaarmadura" or PART == "vigiagolpes" or PART == "olhar" or PART == "raposa" -- roda o ClientController de verdade
 fxFolder.Name = if REAL then "Antiga" else "LocalFx" -- no sinal, quem cria a pasta é o ClientController
 fxFolder.Parent = workspace
 require(RS.Modules.Vfx).start(fxFolder)
@@ -801,6 +801,61 @@ if REAL then -- expansão de domínio com o ClientController real: sinal de mão
 			look("soco" .. step, -24, 10, -16)
 			SIM.frames(60)
 		end
+		return
+	end
+	if PART == "animaossos" or PART == "animaarmadura" then -- o movimento dos guardiões, quadro a quadro, para o guardiao_video.py
+		local Osso, armored = require(RS.Modules.GuardiaoOsso), PART == "animaarmadura"
+		task.spawn(if armored then Osso.preloadPlate else Osso.preload)
+		SIM.frames(420)
+		local char, name = p.Character, if armored then "Armadura" else "Imperfeito"
+		local hrp, floor = char.HumanoidRootPart, ORIGIN
+		p:SetAttribute("EquippedPower", "ArcoVoltaico")
+		p:SetAttribute("ImperfeitoFase", if armored then 2 else 1)
+		p:SetAttribute("ImperfeitoUntil", workspace:GetServerTimeNow() + 60)
+		workspace.CurrentCamera.CFrame = CFrame.lookAt(ORIGIN + V(0, 41, 60), ORIGIN)
+		RS.Remotes.PowerEffect:FireClient(p, p, "ArcoVoltaico", "GuardiaoImperfeito", ORIGIN, AHEAD)
+		local pos, yaw, f = ORIGIN, math.atan2(-AHEAD.X, -AHEAD.Z), 0
+		local function numbers(cf) local r = {} for _, v in ipairs({ cf:GetComponents() }) do table.insert(r, string.format("%.3f", v)) end return table.concat(r, ",") end
+		local first = true
+		local function go(count, speed, side, turn) -- anda `count` quadros nesta velocidade (studs/s), virando `turn` graus por segundo
+			for _ = 1, count do
+				yaw += math.rad(turn) / 60
+				local cf = CFrame.Angles(0, yaw, 0)
+				pos += (cf.LookVector * speed + cf.RightVector * side) / 60
+				char:PivotTo(CFrame.new(pos) * cf)
+				SIM.frames(1)
+				f += 1
+				if f % 2 == 0 then
+					local model, out = workspace:FindFirstChild(name, true), {}
+					if model then
+						for _, d in ipairs(model:GetChildren()) do
+							if d:IsA("BasePart") then table.insert(out, d.Name .. ":" .. numbers(d.CFrame) .. "," .. string.format("%.2f", d.Transparency)) end
+							if d:IsA("BasePart") and first then print("TAMANHO " .. d.Name .. " " .. string.format("%.3f,%.3f,%.3f", d.Size.X, d.Size.Y, d.Size.Z)) end
+						end
+						first = false
+					end
+					for _, d in ipairs(char:GetChildren()) do
+						if d:IsA("BasePart") and d.Name ~= "HumanoidRootPart" then table.insert(out, "@" .. d.Name .. ":" .. numbers(d.CFrame) .. "," .. string.format("%.2f,%.2f,%.2f", d.Size.X, d.Size.Y, d.Size.Z)) end
+					end
+					print("QUADRO " .. string.format("%.2f,%.2f,%.2f", pos.X, pos.Y, pos.Z) .. " " .. table.concat(out, ";"))
+				end
+			end
+		end
+		go(270, 0, 0, 0)
+		go(80, 16, 0, 0)
+		go(50, 16, 0, 95)
+		go(40, 0, 16, 0)
+		go(50, 16, 0, -70)
+		go(50, 0, 0, 0)
+		for i = 1, 8 do
+			local dir = (CFrame.Angles(0, yaw, 0)).LookVector
+			RS.Remotes.PowerEffect:FireClient(p, p, "ArcoVoltaico", "ImperfeitoSoco", pos, dir, (i - 1) % 2 + 1)
+			go(if i == 4 or i == 8 then 95 else 48, 0, 0, 0)
+		end
+		char.Humanoid.Health -= char.Humanoid.MaxHealth * 0.1
+		go(75, 0, 0, 0)
+		p:SetAttribute("ImperfeitoUntil", 0)
+		go(50, 0, 0, 0)
 		return
 	end
 	if PART == "armadura" then -- o segundo toque da tecla G: a armadura em volta do dono, os golpes e a câmera dele

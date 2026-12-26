@@ -83,7 +83,13 @@ local function raise(who: Player, blow: number)
 	shown[who] = s
 	local born = os.clock()
 	local back = if armored then GuardiaoOsso.plateBack(ImperfeitoCliente.Scale) else GuardiaoOsso.back()
+	local hum = model:FindFirstChildOfClass("Humanoid")
+	local health = if hum then hum.Health else 0
 	local function place(): CFrame?
+		if hum and hum.Health < health - 0.5 and s.handle then -- o dono apanhou: o guardião sente o tranco
+			s.handle.jolt(math.clamp(0.5 + (health - hum.Health) / math.max(1, hum.MaxHealth) * 4, 0.5, 1.4))
+		end
+		health = if hum then hum.Health else 0
 		if not s.on or who.Character ~= model or not root.Parent or (os.clock() - born > 1 and ImperfeitoCliente.left(who) <= 0) then
 			return nil
 		end
@@ -185,7 +191,7 @@ function ImperfeitoCliente.punch(who: Player, pos: Vector3, dir: Vector3, step: 
 	local armored = ImperfeitoCliente.dressed(who)
 	local arm = if armored then plate else arm
 	if s and s.handle then
-		s.handle.punch(step)
+		s.handle.punch(step, arm.Hit)
 	end
 	if mine and tools then
 		tools.face(dir)
