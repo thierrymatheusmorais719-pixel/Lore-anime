@@ -1489,7 +1489,7 @@ local combatTools: ArtesGuerra.Combat = {
 }
 ArtesGuerra.start(combatTools)
 Vigia.start({
-	enemies = enemies :: any, effect = PowerEffect, amount = combatTools.amount, damage = damageEnemy :: any, push = push :: any,
+	enemies = enemies :: any, effect = PowerEffect, hold = hold, amount = combatTools.amount, damage = damageEnemy :: any, push = push :: any,
 	root = function(player: Player): BasePart?
 		return if present(player) then rootOf(player) else nil
 	end,
@@ -1561,6 +1561,9 @@ TechniqueRequest.OnServerEvent:Connect(function(player: Player, techId: any, dir
 				return
 			end
 		end
+	end
+	if Vigia.art(player, power.Id, techId, root, validDirection(dir, root)) then
+		return -- com o Vigia da Tempestade em campo valem também os golpes dele
 	end
 	local ability = PowerConfig.ability(power.Id, techId)
 	if ability then -- habilidades por tecla (PowerConfig)

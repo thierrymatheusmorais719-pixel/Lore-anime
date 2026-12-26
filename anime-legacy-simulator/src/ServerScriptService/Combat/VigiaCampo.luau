@@ -1,7 +1,7 @@
 --!strict
 -- VigiaCampo (ModuleScript) — ServerScriptService > Combat > VigiaCampo
 -- Vigia da Tempestade em campo (tecla C do ArcoVoltaico no Despertar), regras do SERVIDOR: quando entra, quanto dura (GameConfig.Vigia), quando
--- sai e os cortes de cada clique. O jogador continua no chão para o servidor; o gigante é só desenho (VigiaAlado e VigiaCliente).
+-- sai, os cortes de cada clique e os golpes próprios (GameConfig.VigiaArsenal, teclas 1 a 6). O jogador continua no chão para o servidor; o gigante é só desenho (VigiaAlado e VigiaCliente).
 -- Publica no Player: VigiaUntil (hora do servidor em que ele sai; 0 = não está em campo).
 
 local Players = game:GetService("Players")
@@ -10,6 +10,8 @@ local GameConfig = require(ReplicatedStorage:WaitForChild("Modules"):WaitForChil
 local DataManager = require(game:GetService("ServerScriptService"):WaitForChild("Core"):WaitForChild("DataManager"))
 local Linha = require(script.Parent:WaitForChild("Linha"))
 local Duelo = require(script.Parent:WaitForChild("Duelo"))
+local Targets = require(script.Parent:WaitForChild("ArtesGuerra")).Targets
+local Quebraveis = require(game:GetService("ServerScriptService"):WaitForChild("World"):WaitForChild("Quebraveis"))
 local rule = GameConfig.Vigia
 local FLAT, SKY = Vector3.new(1, 0, 1), Vector3.new(0, 40, 0)
 
@@ -23,12 +25,14 @@ export type Tools = {
 	amount: (player: Player, multiplier: number) -> number, -- dano final contra um inimigo
 	damage: (player: Player, foe: any, amount: number, kind: string) -> number,
 	push: (foe: any, from: Vector3, distance: number) -> (),
+	hold: (player: Player, root: BasePart, dir: Vector3, time: number) -> (), -- prende no lugar enquanto o golpe sai
 	landed: (player: Player) -> (), -- acertou alguém: energia e combo
 	extend: (player: Player, time: number) -> number, -- completa o Despertar (só uma vez em cada um) e devolve até quando ele vai (os.clock)
 }
 type Field = { power: string, finish: number, nextAt: number, step: number, root: BasePart }
 local tools: Tools
 local fields: { [Player]: Field } = {}
+local ready: { [Player]: { [string]: number } } = {} -- recarga dos golpes: continua contando mesmo se o gigante sair e voltar
 
 function VigiaCampo.start(given: Tools)
 	tools = given
@@ -52,7 +56,7 @@ function VigiaCampo.call(player: Player, powerId: string, root: BasePart)
 	end
 	local now = os.clock()
 	local finish = tools.extend(player, rule.Time)
-	fields[player] = { power = powerId, finish = finish, nextAt = now + 1.9, step = 0, root = root }
+	fields[player] = { power = powerId, finish = finish, nextAt = now + rule.Arrive + 1, step = 0, root = root }
 	player:SetAttribute("VigiaUntil", workspace:GetServerTimeNow() + finish - now)
 end
 
@@ -101,6 +105,88 @@ function VigiaCampo.slash(player: Player, root: BasePart, target: Foe?): boolean
 	return true
 end
 
+-- UM GOLPE PRÓPRIO. Devolve true se `id` é um golpe do gigante (aceito ou não): o pedido termina aqui
+function VigiaCampo.art(player: Player, powerId: string, id: string, root: BasePart, dir: Vector3): boolean
+	local field = fields[player]
+	if not field or field.power ~= powerId then
+		return false
+	end
+	local art: GameConfig.TitanArt? = nil
+	for _, a in ipairs(GameConfig.VigiaArsenal) do
+		if a.Id == id then
+			art = a
+		end
+	end
+	if not art then
+		return false
+	end
+	local now = os.clock()
+	local clocks = ready[player] or {}
+	ready[player] = clocks
+	if now < (clocks[id] or 0) or now < field.nextAt or tools.busy(player) or root.Anchored then
+		return true
+	end
+	if field.finish - now < art.Charge + 0.3 then -- não daria tempo de acertar: não gasta a recarga
+		clocks[id] = now + 0.6
+		DataManager.notify(player, "O gigante já está partindo", Color3.fromRGB(214, 190, 255))
+		return true
+	end
+	clocks[id] = now + art.Cooldown
+	player:SetAttribute(id .. "ReadyAt", workspace:GetServerTimeNow() + art.Cooldown)
+	field.nextAt = now + art.Charge + 0.7
+	local origin = root.Position
+	tools.hold(player, root, dir, art.Charge + 0.35)
+	tools.effect:FireAllClients(player, field.power, "VigiaArte", origin, dir, id)
+
+	local struck: { [Model]: boolean } = {} -- cada alvo leva o golpe uma vez
+	local function strike(from: Vector3, test: (Vector3, number) -> boolean): number
+		local hits = 0
+		for _, foe in ipairs(Targets.each(player, from, test)) do
+			local at = foe.root.Position
+			if not struck[foe.model] and Linha.clear(at + SKY, at) then -- só um teto protege
+				struck[foe.model] = true
+				Targets.hurt(player, foe, art.DamageMultiplier, "ult")
+				Targets.shove(foe, if art.Shape == "Lane" then at - dir else from, art.Push)
+				hits += 1
+			end
+		end
+		return hits
+	end
+	local function inField(): boolean
+		return fields[player] == field and tools.root(player) == field.root
+	end
+	task.delay(art.Charge, function()
+		if not inField() then
+			return
+		end
+		local hits = 0
+		if art.Shape == "Arc" then
+			local edge = math.cos(math.rad(art.Width / 2))
+			hits = strike(origin, function(rel, pad)
+				local flat = rel * FLAT
+				return flat.Magnitude <= art.Range + pad and math.abs(rel.Y) < rule.MaxHeight and (flat.Magnitude <= 30 + pad or flat.Unit:Dot(dir) >= edge)
+			end)
+			Quebraveis.shatter(origin + dir * art.Range * 0.6, 40)
+		elseif art.Shape == "Lane" then
+			local started, front = os.clock(), 0
+			repeat
+				front = math.min((os.clock() - started) * art.Speed + 20, art.Range)
+				hits += strike(origin, Targets.lane(dir, front, art.Width, rule.MaxHeight))
+				task.wait(0.05)
+			until front >= art.Range or not inField()
+			Quebraveis.shatter(origin + dir * art.Range, 40)
+		else
+			local center = origin + dir * art.Range
+			hits = strike(center, function(rel, pad)
+				return (rel * FLAT).Magnitude <= art.Width + pad and math.abs(rel.Y) < rule.MaxHeight
+			end)
+			Quebraveis.shatter(center, 40)
+		end
+		Targets.award(player, math.min(hits, 4)) -- a área é enorme: não enche a energia de uma vez
+	end)
+	return true
+end
+
 -- confere quem ainda pode ter o gigante: acabou o tempo, caiu, saiu ou trocou de poder = ele se desfaz
 function VigiaCampo.step(now: number)
 	for player, field in pairs(fields) do
@@ -112,7 +198,7 @@ function VigiaCampo.step(now: number)
 end
 
 Players.PlayerRemoving:Connect(function(player: Player)
-	fields[player] = nil
+	fields[player], ready[player] = nil, nil
 end)
 
 return VigiaCampo

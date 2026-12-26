@@ -28,6 +28,9 @@ local SKINS: { [string]: { [string]: Skin } } = {
 	},
 }
 function SeaMesh.skinOf(species: string, piece: string): Skin?
+	if piece == "Glow" or piece == "Olhos" then
+		return nil -- olhos são lisos
+	end
 	local set = SKINS[species]
 	return if set then set[piece] or set[string.sub(piece, 2)] or set[""] else nil -- EMao e DMao usam a mesma
 end

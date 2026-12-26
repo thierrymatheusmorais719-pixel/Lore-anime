@@ -1314,7 +1314,7 @@ ArtesClient.start(stageTools)
 RegenteClient.start(stageTools)
 VigiaCliente.start({ lift = function(studs: number)
 	cameraLift = studs
-end, sound = playSound, rest = stageTools.rest, face = faceTowards, step = ArtesClient.step })
+end, sound = playSound, rest = stageTools.rest, face = faceTowards, step = ArtesClient.step, notify = notify, cutIn = cutIn, flash = screenFlash })
 
 Net.PowerEffect.OnClientEvent:Connect(function(who: any, powerId: any, kind: any, pos: any, extra: any, landed: any, time: any, charge: any)
 	local mine = who == player
@@ -1328,6 +1328,10 @@ Net.PowerEffect.OnClientEvent:Connect(function(who: any, powerId: any, kind: any
 	elseif type(kind) == "string" and closers[kind] and typeof(pos) == "Vector3" then
 		local attacker = typeof(who) == "Instance" and who:IsA("Player") and GameConfig.getPower(who:GetAttribute("EquippedPower")) or nil
 		closers[kind](who, mine, pos, attacker and attacker.AuraColor or Color3.fromRGB(255, 240, 200), extra, landed)
+	elseif kind == "VigiaArte" then
+		if typeof(pos) == "Vector3" and typeof(extra) == "Vector3" and typeof(who) == "Instance" and who:IsA("Player") then
+			VigiaCliente.art(who, pos, extra, landed)
+		end
 	elseif kind == "VigiaSlash" then
 		if typeof(pos) == "Vector3" and typeof(extra) == "Vector3" and typeof(who) == "Instance" and who:IsA("Player") then
 			VigiaCliente.slash(who, pos, extra, if type(landed) == "number" then landed else 1)
@@ -1668,7 +1672,7 @@ lastKi = attr("Ki", 0)
 refresh()
 
 --------------------------------------------------------------------------------
--- ARTES: barra de ícones no pé da tela. Com o Colosso em campo ela mostra o arsenal dele
+-- ARTES: barra de ícones no pé da tela. Com um gigante em campo ela mostra os golpes dele
 --------------------------------------------------------------------------------
 local arts = {} :: { bar: BarraDeArtes.Bar, now: () -> { any }, use: (id: string) -> () }
 do
@@ -1676,6 +1680,8 @@ do
 	function arts.now(): { any }
 		if titanOf[player] and (attr("TitanUntil", 0) :: number) > workspace:GetServerTimeNow() then
 			return GameConfig.Arsenal
+		elseif VigiaCliente.riding(player) then
+			return GameConfig.VigiaArsenal
 		end
 		local id = attr("EquippedPower", GameConfig.DefaultPowerId) :: string
 		if not lists[id] then

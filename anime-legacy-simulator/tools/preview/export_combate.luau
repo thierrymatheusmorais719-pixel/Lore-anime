@@ -21,7 +21,7 @@ me.Parent = workspace
 me:PivotTo(CFrame.new(0, 3, 0))
 p.Character = me
 local fxFolder = Instance.new("Folder")
-local REAL = PART == "aura" or PART == "sinal" or PART == "onda" or PART == "guerra" or PART == "elem" or PART == "quadro" or PART == "regente" or PART == "luta" or PART == "segurar" or PART == "pacote" or PART == "golpes" or PART == "gear5" or PART == "punho" or PART == "fogo" or PART == "roupa" or PART == "vigia" or PART == "raposa" -- roda o ClientController de verdade
+local REAL = PART == "aura" or PART == "sinal" or PART == "onda" or PART == "guerra" or PART == "elem" or PART == "quadro" or PART == "regente" or PART == "luta" or PART == "segurar" or PART == "pacote" or PART == "golpes" or PART == "gear5" or PART == "punho" or PART == "fogo" or PART == "roupa" or PART == "vigia" or PART == "vigiagolpes" or PART == "raposa" -- roda o ClientController de verdade
 fxFolder.Name = if REAL then "Antiga" else "LocalFx" -- no sinal, quem cria a pasta é o ClientController
 fxFolder.Parent = workspace
 require(RS.Modules.Vfx).start(fxFolder)
@@ -641,6 +641,36 @@ if REAL then -- expansão de domínio com o ClientController real: sinal de mão
 		shot("investe", { dash = 1, jaw = 1 }, V(100, 16, -40), V(0, 20, 4), 50)
 		return
 	end
+	if PART == "vigiagolpes" then -- os golpes próprios dele: preparo, batida e logo depois
+		local Vigia, GameConfig = require(RS.Modules.VigiaAlado), require(RS.Modules.GameConfig)
+		p:SetAttribute("EquippedPower", "ArcoVoltaico")
+		task.spawn(Vigia.preload)
+		SIM.frames(240)
+		skinMaps("Vigia", { "Couro", "Pano", "Cabelo", "Aco" })
+		p:SetAttribute("VigiaUntil", workspace:GetServerTimeNow() + 150)
+		SIM.frames(180)
+		local k = Vigia.Scale
+		local function at(x, y, z) return V(x * k, y * k, z * k) end
+		local list = {}
+		for _, a in ipairs(GameConfig.VigiaArsenal) do if not GUERRA or GUERRA == "" or a.Id == GUERRA then table.insert(list, a) end end
+		for _, a in ipairs(list) do
+			RS.Remotes.PowerEffect:FireClient(p, p, "ArcoVoltaico", "VigiaArte", ORIGIN, AHEAD, a.Id)
+			local gone, tag = 0, "luta_vigolpe_" .. string.lower(a.Id) .. "_"
+			for i, t in ipairs(if a.Shape == "Supreme" then { 1.5, 2.6, 4.1, 4.5 } elseif a.Shape == "Lane" then { 0.85, 1.4, 1.9, 2.15 } else { a.Charge * 0.62, a.Charge + 0.02, a.Charge + 0.16, a.Charge + 0.4 }) do
+				SIM.frames(math.round(t * 60) - gone)
+				gone = math.round(t * 60)
+				if a.Shape == "Supreme" and i < 4 then
+					export(tag .. i)
+				elseif a.Shape == "Lane" and i > 2 then
+					export(tag .. i, V(-150, 90, -330), V(0, 20, -520), 66)
+				else
+					export(tag .. i, at(if a.Shape == "Lane" then 12 else -11, 4.6, -15), at(0, 4.8, -4), 58)
+				end
+			end
+			SIM.frames(300)
+		end
+		return
+	end
 	if PART == "vigia" then -- o guardião alado do Sasuke: o golpe quadro a quadro e o retrato
 		local PowerConfig = require(RS.Modules.PowerConfig)
 		local Vigia = require(RS.Modules.VigiaAlado)
@@ -650,24 +680,25 @@ if REAL then -- expansão de domínio com o ClientController real: sinal de mão
 		skinMaps("Vigia", { "Couro", "Pano", "Cabelo", "Aco" })
 		local a
 		for _, one in ipairs(PowerConfig.kit("ArcoVoltaico").Awake) do if one.Slot == "C" then a = one end end
-		RS.Remotes.PowerEffect:FireClient(p, p, "ArcoVoltaico", a.Id, ORIGIN + AHEAD * a.Range, AHEAD, a.Size, a.CastTime)
+		local cast = require(RS.Modules.GameConfig).Vigia.Arrive
+		p:SetAttribute("VigiaUntil", workspace:GetServerTimeNow() + 150)
+		RS.Remotes.PowerEffect:FireClient(p, p, "ArcoVoltaico", a.Id, ORIGIN + AHEAD * a.Range, AHEAD, a.Size, cast)
 		local gone = 0
-		for i, o in ipairs({ { 0.3 }, { 0.62 }, { 0.86 }, { 0.92 }, { 1.2 }, { 1.36 }, { 1.54 }, { 1.7 }, { 2.55, true }, { 3.05 } }) do
-			SIM.frames(math.round(o[1] * 60) - gone)
-			gone = math.round(o[1] * 60)
-			local k, back = Vigia.Scale, a.Range - Vigia.Reach * Vigia.Scale -- o gigante tem 120 metros: as fotos usam as medidas dele
-			local function at(x, y, z) return V(x * k, y * k, -(back - z * k)) end
-			export(string.format("luta_vigia_%02d", i), at(-9, 3.6, -17), at(0, 5.6, -1), 58)
-			if o[2] then
+		local k = Vigia.Scale -- o gigante tem 120 metros: as fotos usam as medidas dele
+		local function at(x, y, z) return V(x * k, y * k, z * k) end
+		for i, t in ipairs({ 0.35, 0.72, 1.1, 1.6, 2.1, 2.75, 3.5, 3.86, 4.44, 7 }) do -- 1 a 9: a chegada vista pela câmera do jogo
+			SIM.frames(math.round(t * 60) - gone)
+			gone = math.round(t * 60)
+			if i < 10 then
+				export(string.format("luta_vigia_%02d", i))
+			else
 				export("luta_vigia_retrato", at(2.4, 2.6, -16), at(0, 5.6, 0), 56)
 				export("luta_vigia_costas", at(-8, 6, 15), at(0, 5.6, 0), 56)
-				export("luta_vigia_peito", at(Vigia.Core.X, Vigia.Core.Y, Vigia.Core.Z) + V(9, -4, -26), at(0, Vigia.Core.Y, Vigia.Core.Z) + V(0, 9, 0), 66)
 				export("luta_vigia_rosto", at(1.3, 9.75, -4.6), at(0, 9.75, 0), 40)
 				export("luta_vigia_chao", V(4, 5, -46), at(0, 6.2, 0), 80)
 			end
 		end
 		-- EM CAMPO: parado, andando, os três cortes do clique e o que o jogador vê com a câmera normal
-		local k = Vigia.Scale
 		local root = me.HumanoidRootPart
 		local function at(x, y, z) return V(root.Position.X + x * k, y * k, root.Position.Z + z * k) end
 		SIM.frames(120)

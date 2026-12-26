@@ -65,10 +65,10 @@ do
 	SIM.frames(240)
 	local count = 0
 	for _ in pairs(pieces) do count += 1 end
-	check(count == 22 and pieces.DBracoB ~= nil and pieces.EMaoB ~= nil and pieces.Raio ~= nil and pieces.DAsaAlta ~= nil and pieces.EAsaAlta ~= nil, "as 22 peças da malha existem", count)
+	check(count == 24 and pieces.Olhos ~= nil and pieces.Glow ~= nil and pieces.DBracoB ~= nil and pieces.EMaoB ~= nil and pieces.Raio ~= nil and pieces.DAsaAlta ~= nil and pieces.EAsaAlta ~= nil, "as 24 peças da malha existem", count)
 	local known = {}
 	for name in pairs(pieces) do known[name] = true end
-	known.DRaio, known.ERaio = true, true
+	known.DRaio, known.ERaio, known.Voo = true, true, true
 	local lost = ""
 	for id, pose in pairs(Vigia.Poses) do for name in pairs(pose) do if not known[name] then lost ..= id .. "." .. name .. " " end end end
 	check(lost == "", "toda pose mexe em peças que existem", lost)
@@ -93,7 +93,7 @@ do
 		end
 	end
 	check(giant ~= nil and #list == 2 and list[1][1] == 1 and list[2][1] == 2, "dois golpes, um por acerto do servidor", #list)
-	check(below > -0.6 * Vigia.Scale and tall * 0.28 > 120, "os pés não afundam e ele passa de 120 metros", below, tall * 0.28)
+	check(below > -0.6 * Vigia.Scale and tall * 0.28 > 120, "os pés não afundam e ele passa de 120 metros", below .. " / " .. tall * 0.28)
 	check(list[2] ~= nil and list[2][2].Z < 500 and math.abs(list[2][2].Y) < 0.9 * Vigia.Scale and math.abs(500 - Vigia.Reach * Vigia.Scale - list[2][2].Z) < 1.2 * Vigia.Scale, "a segunda pancada crava a lâmina no chão, no lugar do alvo", list[2] and tostring(list[2][2]))
 	SIM.frames(240)
 	body:Destroy()

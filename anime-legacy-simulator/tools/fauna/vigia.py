@@ -60,7 +60,7 @@ def cells(p): # couro: 1 nas rugas entre as células, 0 no meio delas
     for c in np.ndindex(3, 3, 3):
         j = i + np.array(c) - 1; h = np.sin(np.stack([j @ V(127.1, 311.7, 74.7), j @ V(269.5, 183.3, 246.1), j @ V(113.5, 271.9, 124.6)], 1)) * 43758.5453; d = np.linalg.norm(j + h - np.floor(h) - p, axis=1); a, b = np.minimum(a, d), np.where(d < a, a, np.minimum(b, d))
     return np.clip(1 - (b - a) / .3, 0, 1)
-def pele(p): return -.35 * cells(p * 3.6) + .3 * noise(p * 6) # rugas largas: as miúdas vêm da imagem do jogo (SkinTexture)
+def pele(p): return .4 * noise(p * 9) + .25 * noise(p * V(26, 26, 9)) # rugas largas: as miúdas vêm da imagem do jogo (SkinTexture)
 def pano(p): return .5 * noise(p * V(15, 15, 3.2)) + .3 * noise(p * V(4, 4, 17)) + .35 * noise(p * 3.1) # trama grossa e amassado
 def couro(p): return -.6 * cells(p * 3.4) + .35 * noise(p * 8) # asas, ombreiras e botas
 def aco(p): return .6 * noise(p * V(9, 1.3, 22)) + .4 * noise(p * V(20, 3, 9)) # riscos ao longo do fio
@@ -134,54 +134,61 @@ def tronco():
     for v in np.linspace(0, 1, 7): # saia de pregas fundas
         w = np.mod(us / TAU * 22, 1); fold = np.clip(np.abs(w * 2 - 1) * 3.2, 0, 1); rad = .93 + .52 * v ** .9 - (.02 + .09 * v) * (1 - fold); G.append([(math.sin(u) * k * 1.26, -math.cos(u) * k * (1 - .06 * v), 5.84 - 2.44 * v) for u, k in zip(us, rad)]); K.append(.02 + .46 * fold + .06 * v)
     parts.append(plate(G, K, (0, 0, 4.6), .06, closed=True)); return join(*parts)
-top_ = lambda x: 8.99 + .29 * np.clip((x - .15) / .27, 0, 1.15) ** .9 # beira de cima do rasgo da bochecha, que sobe para a orelha
-low_ = lambda x: 8.92 - .05 * np.clip((x - .15) / .25, 0, 1.2) # a de baixo cai um pouco: não vira sorriso
-def rasgo(p): # a boca da folha: fechada no meio, com um rasgo fundo em cada bochecha
-    x, y, z = np.abs(p[:, 0]), p[:, 1], p[:, 2]; saw = .035 * np.abs(np.mod(x / .075, 1) * 2 - 1) * (x < .4)
-    return np.maximum(np.maximum(z - top_(x) + saw, low_(x) - z + .012 * np.cos(x * 60)), np.maximum(np.maximum(.155 - x, x - .5), y + .17 + .1 * np.clip(x / .4, 0, 1)))
-NECK, BIG = V(0, .06, 8.8), 1.22 # a cabeça é esculpida menor e cresce a partir do pescoço
+top_ = lambda x: 8.95 + .25 * np.clip((x - .12) / .3, 0, 1.15) ** .8 # beira de cima do rasgo da bochecha: larga perto da orelha
+low_ = lambda x: 8.93 - .055 * np.clip((x - .12) / .2, 0, 1) # a de baixo fica quase reta: nem sorriso, nem tristeza
+def rasgo(p): # a boca da folha: fechada no meio, com um rasgo fundo e escuro em cada bochecha, sem dentes
+    x, y, z = np.abs(p[:, 0]), p[:, 1], p[:, 2]
+    return np.maximum(np.maximum(z - top_(x) + .008 * np.cos(x * 70), low_(x) - z + .006 * np.cos(x * 60)), np.maximum(np.maximum(.125 - x, x - .5), y + .2 + .1 * np.clip(x / .4, 0, 1)))
+EYE = V(.245, -.56, 9.425) # olho em fenda, com a ponta de dentro mais baixa
+def fenda(q): return ellipsoid(q, EYE, (.19, .26, .04), (0, -24, 0))
+def tracos(p): # os riscos de tinta da folha: dois descem ao lado do nariz, um corre embaixo de cada maçã do rosto, e um por cima da pálpebra
+    q = side(p); x, z = q[:, 0], p[:, 2]; front = p[:, 1] + .3
+    a = np.maximum(np.abs(x - .115 - .05 * np.clip(9.3 - z, 0, 1)), np.abs(z - 9.17) - .15)
+    b = np.maximum(np.abs(z - 9.27 - .32 * np.clip(x - .16, 0, 1) ** 1.4), np.abs(x - .32) - .15)
+    c = np.maximum(np.abs(z - 9.7 - .45 * np.clip(x - .1, 0, 1) ** 1.2), np.abs(x - .27) - .19)
+    return np.maximum(np.min([a, b, c], 0), front)
+NECK, BIG = V(0, .06, 8.72), 1.08 # a cabeça é esculpida menor e cresce a partir do pescoço
 SKULL = V(0, .08, 9.62)
 def mecha(a, start, stop, reach, lean=0., fat=.17): # labareda de cabelo: gruda no crânio e se solta na ponta. a = lado, start/stop = da testa (0) à nuca (180)
     up = V(math.sin(math.radians(a)), 0, math.cos(math.radians(a))); pts = []
-    for t, r in ((0, .08), (.26, fat), (.5, fat * .86), (.76, fat * .46), (1, .006)):
+    for t, r in ((0, .08), (.26, fat), (.5, fat * .98), (.76, fat * .6), (1, .006)):
         g = math.radians(start + (stop - start) * t); R = .57 + (reach - .57) * max(0, (t - .3) / .7) ** 1.6; pts.append((SKULL + (V(0, -1, 0) * math.cos(g) + up * math.sin(g)) * R + V(0, 0, lean * max(0, t - .4) ** 1.5), r))
     return curve(pts, 9)
 def cabeca():
-    horn = [((-.1, -.66, 9.62), .075), ((-.34, -.56, 9.8), .11), ((-.52, -.36, 10.06), .125), ((-.6, -.24, 10.34), .1), ((-.76, -.2, 10.48), .07), ((-.88, -.2, 10.62), .04), ((-.92, -.2, 10.86), .006)] # o chifre torto, de um lado
-    lock = [((.1, -.66, 9.62), .075), ((.34, -.56, 9.8), .11), ((.52, -.36, 10.04), .125), ((.64, -.22, 10.32), .1), ((.7, -.16, 10.54), .06), ((.82, -.12, 10.78), .006)] # e a labareda reta do outro
-    hair = [mecha(a, 22, 98 - abs(a) * .2, 1.42 - abs(a) * .003, .1, .185) for a in (-32, -1, 30)] + [mecha(a, 44, 122, 1.5, .16, .22) for a in (-50, -17, 15, 48)]
+    horn = [((-.13, -.62, 9.74), .05), ((-.35, -.54, 9.88), .095), ((-.52, -.36, 10.06), .125), ((-.6, -.24, 10.34), .1), ((-.76, -.2, 10.48), .07), ((-.88, -.2, 10.62), .04), ((-.92, -.2, 10.86), .006)] # o chifre torto, de um lado
+    lock = [((.13, -.62, 9.74), .05), ((.35, -.54, 9.88), .095), ((.52, -.36, 10.04), .125), ((.64, -.22, 10.32), .1), ((.7, -.16, 10.54), .06), ((.82, -.12, 10.78), .006)] # e a labareda reta do outro
+    hair = [mecha(a, 22, 98 - abs(a) * .2, 1.42 - abs(a) * .003, .1, .2) for a in (-32, -1, 30)] + [mecha(a, 44, 122, 1.5, .16, .22) for a in (-50, -17, 15, 48)]
     hair += [mecha(a, 78, 128, 1.56, .16, .22) for a in (-66, -33, 0, 33, 66)]
     def nuca(x, z, long): y = .1 + .54 * math.sqrt(max(.05, 1 - (x / .62) ** 2)); return curve([((x * .9, y - .1, z), .1), ((x * 1.05, y + .05, z + .3), .2), ((x * 1.25, y + .22 * long, z + .3 + .32 * long), .15), ((x * 1.5, y + .55 * long, z + .34 + .56 * long), .006)], 9) # labareda que sobe da nuca
     hair += [nuca(x, z, l) for z, l, xs in ((9.55, 1.15, (-.42, -.14, .14, .42)), (9.2, 1.1, (-.54, -.28, 0, .28, .54)), (8.85, 1.0, (-.46, -.16, .16, .46)), (8.5, .8, (-.3, 0, .3))) for x in xs]
     def f(p):
         q = side(p); x, y, z = q[:, 0], p[:, 1], p[:, 2]; d = ellipsoid(p, SKULL, (.49, .6, .58)); d = smin(d, cone(p, (0, .06, 8.6), (0, .06, 9.3), .31, .34) + .012 * np.cos(np.arctan2(p[:, 0], -y) * 14), .08)
-        d = smin(d, cone(p, (0, -.16, 9.3), (0, -.36, 8.68), .41, .13), .12); d = smin(d, chain(q, [((.38, -.02, 9.24), .11), ((.29, -.16, 8.86), .06), ((.14, -.37, 8.68), .07), ((0, -.46, 8.61), .1)], .03), .05) # queixo pequeno e redondo
-        d = smin(d, chain(q, [((.1, -.62, 9.24), .075), ((.29, -.52, 9.32), .085), ((.46, -.22, 9.45), .08)], .03), .04) # maçã do rosto, alta e cortante
-        slit = ellipsoid(q, (.25, -.62, 9.44), (.23, .24, .066), (0, -26, 0)); d = smax(d, -slit, .012) # olho em fenda
-        d = smin(d, chain(p, curve([((0, -.5, 9.5), .1), ((0, -.74, 9.38), .105), ((0, -1.08, 9.2), .08), ((0, -1.42, 9.0), .052)], 9), .03), .045) # nariz comprido
-        for side_ in (-1, 1): d = smin(d, chain(p, [((side_ * .03, -.7, 9.42), .065), ((side_ * .2, -.72, 9.525), .08), ((side_ * .42, -.53, 9.72), .075)], .02), .02) # sobrancelha cerrada em V
-        d = smin(d, ellipsoid(p, (0, -.47, 9.06), (.2, .19, .26)), .05); d = smax(d, -rasgo(p), .012) # focinho entre os dois rasgos
-        d = d + .022 * np.clip(1 - np.abs(z - 8.925 + .1 * x) / .02, 0, 1) * (x < .19) * (y < -.35) # o risco da boca fechada
+        d = smin(d, cone(p, (0, -.16, 9.3), (0, -.36, 8.76), .44, .2), .12); d = smin(d, chain(q, [((.4, -.02, 9.22), .11), ((.36, -.16, 8.9), .08), ((.19, -.37, 8.7), .085), ((0, -.46, 8.64), .11)], .03), .07) # queixada larga que fecha num queixo curto
+        d = smin(d, chain(q, [((.12, -.6, 9.3), .05), ((.28, -.55, 9.31), .065), ((.45, -.24, 9.4), .07)], .05), .1) # maçã do rosto
+        d = smin(d, ellipsoid(p, (0, -.36, 9.68), (.45, .27, .2)), .06) # testa por baixo do cabelo: é onde fica a pálpebra vermelha
+        for s_ in (-1, 1): d = smin(d, chain(p, [((s_ * .05, -.63, 9.52), .055), ((s_ * .24, -.6, 9.58), .065), ((s_ * .44, -.42, 9.72), .06)], .04), .1) # sobrancelha cerrada em V, sem virar rolo
+        d = smax(d, -fenda(q), .012) # olho em fenda
+        d = smin(d, chain(p, curve([((0, -.5, 9.5), .1), ((0, -.74, 9.38), .115), ((0, -1.06, 9.2), .085), ((0, -1.38, 9.02), .052)], 9), .03), .06) # nariz comprido
+        d = smin(d, ellipsoid(p, (0, -.45, 9.08), (.2, .19, .26)), .06); d = np.minimum(smax(d, -rasgo(p), .012), ellipsoid(p, (0, .0, 9.06), (.4, .27, .3))) # focinho entre os dois rasgos, com o fundo da boca atrás
+        d = d + .022 * np.clip(1 - np.abs(z - 8.93) / .02, 0, 1) * (x < .16) * (y < -.35) + .016 * np.clip(1 - tracos(p) / .014, 0, 1) # o risco da boca fechada e os da tinta
         flat = q * V(1, 1.9, 1); ear = chain(flat, curve([((.42, .0, 9.08), .06), ((.62, .04, 9.36), .16), ((.86, .08, 9.74), .11), ((1.1, .12, 10.2), .006)], 9), .03) / 1.5; d = smin(d, np.maximum(ear, -ellipsoid(q, (.74, -.12, 9.56), (.07, .1, .28), (0, 32, 0))), .03) # orelha em lâmina
         d = smin(d, chain(q, curve([((.44, .04, 9.5), .1), ((.5, -.02, 9.1), .12), ((.5, .0, 8.76), .09), ((.6, .06, 8.42), .01)], 8), .03), .02) # mecha que desce na frente da orelha
-        d = smin(d, chain(p, [((0, -.52, 9.76), .13), ((0, -.7, 9.86), .1), ((0, -.94, 9.98), .035)], .03), .015) # ponta no meio da testa
+        d = smin(d, chain(p, [((0, -.5, 9.78), .125), ((0, -.68, 9.86), .1), ((0, -.92, 9.98), .035)], .03), .015) # ponta no meio da testa
         for one in [horn, lock] + hair: d = smin(d, chain(p, one, .03), .022)
         return d
-    m, C = solid(f, (-1.2, -1.55, 8.25), (1.2, 1.7, 11.05), .024, 19000); P = np.array(m.P); q = side(P); w = np.clip(q[:, 0] / .44, 0, 1.2)
+    m, C = solid(f, (-1.2, -1.55, 8.25), (1.2, 1.7, 11.05), .02, 24500); P = np.array(m.P); q = side(P); w = np.clip(q[:, 0] / .44, 0, 1.2)
     deep = rasgo(P) < .008; jaw = np.clip((q[:, 0] - .1) / .16, 0, 1) * np.clip((9.0 - P[:, 2]) / .08, 0, 1) * (q[:, 0] < .46); C *= (1 - .62 * jaw)[:, None] # os lados do queixo somem na sombra
-    C[deep] = V(5, 0, 9) # fundo da boca
-    red = np.exp(-(((q - V(.3, -.58, 9.6)) / V(.17, .3, .07)) ** 2).sum(1)); C += (V(206, 56, 92) - C) * (.55 * red * (P[:, 1] < -.2))[:, None]; C[ellipsoid(q, (.25, -.62, 9.44), (.225, .3, .064), (0, -26, 0)) < .008] = V(4, 0, 8) # pálpebra vermelha, olho preto
+    C[deep] = V(3, 0, 6); C *= (1 - .85 * np.clip(1.6 - tracos(P) / .016, 0, 1))[:, None] # fundo da boca e riscos de tinta
+    red = np.exp(-(((q - V(.27, -.58, 9.6)) / V(.15, .3, .075)) ** 2).sum(1)); C += (V(206, 56, 92) - C) * (.75 * red * (P[:, 1] < -.2))[:, None]; C[fenda(q) < .008] = V(4, 0, 8) # pálpebra vermelha, olho preto
     gem = np.exp(-(((P - V(0, -.78, 9.88)) / V(.12, .3, .15)) ** 2).sum(1)); C += (V(204, 130, 255) - C) * (.6 * gem)[:, None] # a ponta da testa é mais clara
-    parts = [(m, C)]
-    for s in (-1, 1): e = sculpt(lambda p: ellipsoid(p * V(s, 1, 1), (.24, -.49, 9.435), (.13, .075, .042), (0, -26, 0)), (-.5, -.7, 9.2), (.5, -.3, 9.7), .02, 160); parts.append((e, np.tile(V(26, 18, 34), (len(e.P), 1)))) # globo preto
-    for t in (-1, 1):
-        for k in range(5): # dentes pequenos e pretos: uma fileira curta em cima e outra embaixo, com o fundo escuro no meio
-            x = .19 + k * .038; y = -.35 + .35 * x
-            for z, way in ((float(top_(x)) - .012, -1), (float(low_(x)) - .012, 1)):
-                one, c = plume(V(t * (x + .02 * (way > 0)), y, z), V(0, -.05, way), V(t * x, -1, 0), .085 if way < 0 else .06, .042, .0, .02, (1, .85, .6, .25), rows=3, barbs=False); parts.append((one, np.tile(V(40, 28, 48), (len(c), 1))))
-    m, C = join(*parts); P = np.array(m.P); fios = np.full(len(P), 9.)
+    parts, kind = [(m, C)], []
+    for k, tint, fat in ((2, V(16, 10, 22), 0), (3, V(255, 26, 40), .008)): # globo preto e, por cima dele, o vermelho que só acende na chegada
+        for s in (-1, 1): e = sculpt(lambda p: ellipsoid(p * V(s, 1, 1), EYE + V(0, .1 - fat, 0), (.14 + fat, .075, .034 + fat), (0, -24, 0)), (-.5, -.7, 9.2), (.5, -.3, 9.7), .016, 160); parts.append((e, np.tile(tint, (len(e.P), 1)))); kind.append((k, len(e.P)))
+    near = np.sort(np.stack([chain(P, one, .03) for one in [horn, lock] + hair]), 0); ink = np.clip(1.5 - (near[1] - near[0]) / .022, 0, 1) * (near[0] < .03); parts[0] = (m, C * (1 - .8 * ink)[:, None]) # risco escuro onde uma mecha encosta na outra
+    m, C = join(*parts); P = np.array(m.P); fios = np.full(len(P), 9.); own = np.zeros(len(P)); at = len(parts[0][1])
     for one in [horn, lock] + hair: fios = np.minimum(fios, chain(P, one, .03))
-    face = (P[:, 1] < -.2) & (P[:, 2] < 9.72); m.P = [tuple(v) for v in NECK + (P - NECK) * BIG]; return m, np.c_[C, (fios < .02) & ~face] # quarta coluna: é cabelo?
+    for k, n in kind: own[at:at + n] = k; at += n
+    face = (P[:, 1] < -.2) & (P[:, 2] < 9.72); m.P = [tuple(v) for v in NECK + (P - NECK) * BIG]; return m, np.c_[C, np.where(own > 0, own, (fios < .02) & ~face)] # quarta coluna: 0 rosto, 1 cabelo, 2 olho preto, 3 olho aceso
 SH, EL, WR = V(1.62, .02, 8.02), V(2.18, .08, 6.3), V(2.44, -.1, 4.95) # braço de cima
 SB, EB, WB = V(1.16, .0, 7.3), V(1.84, .06, 5.8), V(2.3, -.12, 4.62) # braço de baixo
 HOLD = V(.02, -.06, -.42) # do pulso até o meio do punho
@@ -284,15 +291,15 @@ PARTS = [("Tronco", tronco, CHEST, None), ("Cabeca", cabeca, V(0, .08, 8.75), "T
     ("Coxa", coxa, HP, "Tronco"), ("Canela", canela, KN, "Coxa"), ("Garra", pe, AN, "Canela"), ("AsaAlta", asa_alta, W1, "Tronco"), ("Raio", lamina, V(0, 0, 0), None)]
 PAIRS = {"Ombro", "Braco", "BracoB", "Coxa", "Canela", "Garra", "AsaAlta"} # esculpidos de um lado e espelhados
 DIM = [1.] # a luz do Blender é mais forte que a do jogo: a foto usa a tinta mais escura
-SKIN = {"Tronco": (pano, .03, .14), "Cabeca": (pele, .022, .14), "Ombro": (couro, .03, .14), "Braco": (pano, .03, .14), "BracoB": (pano, .03, .14), "Coxa": (pano, .03, .14), "Canela": (pano, .03, .14), "Garra": (couro, .024, .14), "AsaAlta": (couro, .035, .16), "Raio": (aco, .02, .14)} # as mãos usam a pele
-def make(i): reset(); m, C = PARTS[i][1](); hair = C[:, 3] > .5 if C.shape[1] > 3 else None; C = surface_(m, C[:, :3], *SKIN.get(PARTS[i][0], (couro, .024, .14))); return m.P, m.N, m.T, m.G, C, hair
+SKIN = {"Tronco": (pano, .03, .14), "Cabeca": (pele, .012, .1), "Ombro": (couro, .03, .14), "Braco": (pano, .03, .14), "BracoB": (pano, .03, .14), "Coxa": (pano, .03, .14), "Canela": (pano, .03, .14), "Garra": (couro, .024, .14), "AsaAlta": (couro, .035, .16), "Raio": (aco, .02, .14)} # as mãos usam a pele
+def make(i): reset(); m, C = PARTS[i][1](); hair = C[:, 3] if C.shape[1] > 3 else None; raw = C[:, :3]; C = surface_(m, raw, *SKIN.get(PARTS[i][0], (couro, .024, .14))); C = C if hair is None else np.where(hair[:, None] > 1, raw, C); return m.P, m.N, m.T, m.G, C, hair
 def main():
     out = []; order = sorted(range(len(PARTS)), key=lambda i: -(PARTS[i][0] in ("Tronco", "Cabeca", "AsaAlta", "Raio"))); done = Pool(4).map(make, order, 1); done = [done[order.index(i)] for i in range(len(PARTS))]; paint = {"base": (255, 255, 255)}
     parts = []
     for (name, _, joint, parent), (P, N, T, G, C, hair) in zip(PARTS, done): # o cabelo vira peça própria: no jogo, a imagem dele é de fios
         if hair is None: parts.append((name, joint, parent, P, N, T, G, C)); continue
-        own = np.array([hair[list(t)].sum() > 1 for t in T])
-        for piece, up_, keep in ((name, parent, ~own), ("Cabelo", name, own)):
+        own = np.array([np.median(hair[list(t)]) for t in T])
+        for piece, up_, keep in ((name, parent, own == 0), ("Cabelo", name, own == 1), ("Olhos", name, own == 2), ("Glow", name, own == 3)):
             F = np.array(T)[keep]; used, inv = np.unique(F, return_inverse=True); parts.append((piece, joint, up_, [P[i] for i in used], [N[i] for i in used], [tuple(t) for t in inv.reshape(-1, 3)], [G[i] for i in np.where(keep)[0]], C[used]))
     for name, joint, parent, P, N, T, G, C in parts:
         m = Mesh(); m.P, m.N, m.T, m.G = P, N, T, G; table = {key(p): c / 255 for p, c in zip(P, C)}; white = lambda p, n, g, t=table: t[key(p)] * DIM[0]

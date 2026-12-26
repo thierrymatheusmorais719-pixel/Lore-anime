@@ -10,6 +10,7 @@ local GuardiaoOsso = require(script.Parent:WaitForChild("GuardiaoOsso"))
 local Vfx = require(script.Parent:WaitForChild("Vfx"))
 local VfxFormas = require(script.Parent:WaitForChild("VfxFormas"))
 local CameraCine = require(script.Parent:WaitForChild("CameraCine"))
+local VigiaArtes = require(script.Parent:WaitForChild("VigiaArtes"))
 local kit = Vfx.kit
 local V = Vector3.new
 
@@ -20,6 +21,9 @@ export type Tools = {
 	sound: (name: string, volume: number, speed: number?) -> (),
 	rest: (time: number) -> (), -- quanto falta para o próximo clique valer
 	face: (dir: Vector3) -> (),
+	notify: (text: string, color: Color3) -> (),
+	cutIn: (title: string, line: string, color: Color3) -> (),
+	flash: (color: Color3, power: number) -> (),
 	step: (pos: Vector3, power: number) -> (), -- poeira, som e tremor de uma pisada
 }
 local tools: Tools?
@@ -39,14 +43,14 @@ local function follow(model: Model): () -> CFrame?
 		return if root and root:IsA("BasePart") and root.Parent and model.Parent and (not hum or hum.Health > 0) then root.CFrame else nil
 	end
 end
--- põe o gigante em campo (se ainda não estiver). true = apareceu agora
-function VigiaCliente.call(model: Model?, life: number, rise: number?): boolean
+-- põe o gigante em campo (se ainda não estiver). true = apareceu agora. `arrive` = segundos da chegada com cena
+function VigiaCliente.call(model: Model?, life: number, rise: number?, arrive: number?): boolean
 	if not model or VigiaAlado.active(model) or bones[model] then
 		return false
 	end
 	local where = follow(model)
 	if VigiaAlado.ready() then
-		VigiaAlado.summon(model, where, life, nil, rise)
+		VigiaAlado.summon(model, where, life, nil, rise, arrive)
 	else
 		bones[model] = true
 		local stop = os.clock() + life
@@ -82,13 +86,14 @@ end
 -- o que a batida das lâminas faz no chão
 function VigiaCliente.crash(tip: Vector3, ground: Vector3, radius: number, heavy: boolean)
 	local floor = VfxFormas.land(V(tip.X, ground.Y, tip.Z), 40)
-	if not kit.visible(floor) then
+	if not VigiaArtes.visible(floor) then
 		return
 	end
 	local soil = kit.soil(floor).color
 	kit.flash(floor + V(0, 1.5, 0), VigiaAlado.Pale, 2)
 	kit.groundRing(floor + V(0, 0.3, 0), VigiaAlado.Pale, radius * 1.3, 0.6, 1.4)
 	kit.dust(floor, radius * (if heavy then 1.4 else 0.9), soil)
+	VigiaArtes.clouds(floor, radius * (if heavy then 1.1 else 0.7), if heavy then 7 else 4)
 	kit.debris(floor, radius * 0.5, if heavy then 12 else 6, 46, 1.6)
 	if heavy then
 		kit.cracks(floor, radius, VigiaAlado.Lilac, 10, 1.8)
@@ -111,6 +116,25 @@ function VigiaCliente.slash(who: Player, pos: Vector3, dir: Vector3, step: numbe
 		tools.rest(rule.Every + 0.02)
 		tools.face(dir)
 		tools.sound("Lamina", 0.6, 0.55)
+	end
+end
+
+-- um golpe próprio dele (GameConfig.VigiaArsenal), já aceito pelo servidor
+function VigiaCliente.art(who: Player, pos: Vector3, dir: Vector3, id: any)
+	for _, art in ipairs(GameConfig.VigiaArsenal) do
+		if art.Id == id then
+			local mine = who == player
+			if mine and tools then
+				tools.rest(art.Charge + 0.7)
+				tools.face(dir)
+				if art.Shape == "Supreme" then
+					tools.cutIn(art.Name, "Vigia da Tempestade", art.Color)
+				else
+					tools.notify(art.Name .. "!", art.Color)
+				end
+			end
+			VigiaArtes.play(who.Character, mine, art, pos, dir, VigiaCliente.crash, if tools then tools.flash else nil)
+		end
 	end
 end
 

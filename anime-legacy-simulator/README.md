@@ -1236,19 +1236,24 @@ roxa e bota lisa. O cabelo e o chapéu do avatar somem enquanto ela está no cor
 fim, o Traje volta. Sem malha editável, veste uma versão simples de peças.
 
 **Vigia da Tempestade** (`VigiaAlado`, malhas de `tools/fauna/vigia.py`; tecla C, Spectral Warrior, do ArcoVoltaico no Despertar): o guardião de corpo inteiro,
-esculpido pela folha de referência do dono do jogo: quatro braços, rosto de nariz comprido com a boca fechada, rasgos escuros nas bochechas, dentes pequenos e pretos
+esculpido pela folha de referência do dono do jogo: quatro braços, rosto de nariz comprido com a boca fechada, rasgos escuros nas bochechas, sem dentes,
 e olhos pretos bravos, cabelo em labaredas, quimono com faixa e saia de pregas, ombreiras, duas asas de demônio, duas espadas farpadas e botas de ponta virada. Tudo
 roxo, com textura de couro, pano, cabelo e aço. Tem **120 metros**.
 
 - **Tempo**: fica em campo 2 min 30 (`GameConfig.Vigia.Time`). O Despertar deste poder também dura 2 min 30 (`Awakening.Long`). O primeiro C de cada Despertar chama o
   gigante e acerta o relógio do Despertar para os dois acabarem juntos. Quem cai e chama de novo fica só com o tempo que restava.
+- **Chegada** (`GameConfig.Vigia.Arrive`, 3,8 s, só na primeira vez de cada Despertar): ele nasce agachado e cresce até o tamanho inteiro. A câmera de quem chamou vai até
+  o rosto, os olhos acendem em vermelho, voltam a ser pretos e vem o primeiro golpe. Os outros jogadores veem o gigante crescer sem perder a câmera.
+- **Golpes próprios** (`GameConfig.VigiaArsenal`, teclas 1 a 6 ou a barra, só com ele em campo; regras no `VigiaCampo.art`, desenho no `VigiaArtes`): Cruz da Tormenta
+  (as duas espadas em cruz), Pisada do Trovão (onda em volta do pé), Vendaval das Asas (empurra longe), Lança Relâmpago (atravessa 600 studs), Mergulho Alado (sobe e
+  cai com as espadas) e Juízo da Tempestade (chama os raios; recarga de 60 s). Dano, área e recarga são conferidos no servidor; só um teto protege.
 - **Em campo**: ele segue o jogador, pisa no chão e vira junto. O avatar flutua diante do peito (só o desenho; no servidor o corpo continua no chão). Clique = corte de
   espada (três cortes em sequência, a cada 1,25 s); C de novo = golpe duplo; os outros golpes continuam. A roda do mouse aproxima e afasta a câmera.
-- **Área**: do corpo até a ponta das espadas, 276 studs à frente e 36 para cada lado, também contra jogadores (`Reach`, `Half`, `Damage` em `GameConfig.Vigia`). Não dá
+- **Área**: do corpo até a ponta das espadas, 284 studs à frente e 36 para cada lado, também contra jogadores (`Reach`, `Half`, `Damage` em `GameConfig.Vigia`). Não dá
   proteção extra contra dano.
 - **Servidor** (`Combat/VigiaCampo`): decide quando entra, quando sai (tempo, queda, fim do Despertar, troca de poder) e confere cada corte. O cliente (`VigiaCliente`)
   só desenha. Sem as malhas, o guardião de ossos aparece no lugar e também acompanha o jogador.
-- **Testes**: `tools/sim_vigia.luau` (regras e tempo) e `tools/sim_vigia_anda.luau` (passos, cortes e câmera).
+- **Testes**: `tools/sim_vigia.luau` (regras e tempo), `tools/sim_vigia_golpes.luau` (chegada e golpes próprios) e `tools/sim_vigia_anda.luau` (passos, cortes e câmera).
 
 **Postura ninja**: parado, guarda, andar, correr, arrancar e frear foram redesenhados em `tools/anim/clipes.py`. O pacote R6 continua guardado;
 `CorridaDoPacote = true` em `AnimationConfig` volta a usar as animações dele.

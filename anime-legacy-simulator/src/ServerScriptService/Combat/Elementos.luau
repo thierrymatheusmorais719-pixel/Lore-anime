@@ -20,6 +20,7 @@ local Elementos = {}
 type Ability = PowerConfig.Ability
 type Foe = ArtesGuerra.Foe
 local Linha = require(script.Parent:WaitForChild("Linha"))
+local VigiaCampo = require(script.Parent:WaitForChild("VigiaCampo"))
 local Quebraveis = require(ServerScriptService:WaitForChild("World"):WaitForChild("Quebraveis"))
 local Crateras = require(ServerScriptService:WaitForChild("World"):WaitForChild("Crateras"))
 local FLAT = Vector3.new(1, 0, 1)
@@ -269,10 +270,11 @@ end
 -- as lâminas do gigante descem do alto: pegam tudo na frente dele, dos pés até a ponta, e só um teto protege
 local function giant(c: Cast): boolean
 	local a, rule = c.ability, GameConfig.Vigia
-	combat.hold(c.player, c.root, c.dir, a.CastTime + 0.1)
+	local cast = if VigiaCampo.active(c.player) then a.CastTime else rule.Arrive -- a primeira vez tem a chegada dele
+	combat.hold(c.player, c.root, c.dir, cast + 0.1)
 	local origin = c.root.Position
-	show(c, origin + c.dir * rule.Reach, c.size, a.CastTime)
-	task.delay(a.CastTime, function()
+	show(c, origin + c.dir * rule.Reach, c.size, cast)
+	task.delay(cast, function()
 		for i = 1, a.Hits do
 			if not alive(c) then
 				return

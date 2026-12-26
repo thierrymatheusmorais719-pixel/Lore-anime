@@ -858,7 +858,8 @@ local SPECIAL: { [string]: K.Draw } = {
 			local a = s.ability
 			local where = if s.mine then nil else s.pos
 			local feet = s.pos - s.dir * a.Range
-			local fresh = VigiaCliente.call(s.model, GameConfig.Vigia.Time + 1, time * 0.62)
+			local arrive = time > 2 -- o servidor manda um tempo maior na primeira vez: é a chegada
+			local fresh = VigiaCliente.call(s.model, GameConfig.Vigia.Time + 1, if arrive then time * 0.55 else time * 0.62, if arrive then time else nil)
 			Audio.play("Awaken", if fresh then 0.6 else 0.35, 0.7, where)
 			if not Vigia.active(s.model) then -- guardião de ossos: ele mesmo bate com as mãos na frente de quem chamou
 				task.delay(time, VigiaCliente.crash, feet + s.dir * 12, feet + kit.GROUND, 12, true)
@@ -883,12 +884,22 @@ local SPECIAL: { [string]: K.Draw } = {
 				local function near(x: number, y: number, z: number): Vector3 -- perto do jogador, em studs
 					return core + start:VectorToWorldSpace(V(x, y, z))
 				end
-				CameraCine.play({ -- do chão, olhando para cima; perto do jogador no peito; e de longe, o gigante inteiro
-					{ At = 0, Eye = eye(-1.7, 0.25, -7), Look = eye(0, 5.2, 0), Fov = 74, Cut = true },
-					{ At = time * 0.55, Eye = eye(-1.4, 0.4, -7.6), Look = eye(0, 6.4, 0), Fov = 74 },
-					{ At = time * 0.56, Eye = near(-9, -5, -24), Look = near(0, 9, 0), Fov = 70, Cut = true },
-					{ At = time * 0.9, Eye = near(-12, -4, -34), Look = near(0, 12, 0), Fov = 70 },
-					{ At = time * 0.91, Eye = eye(-7.5, 3.4, -15.5), Look = eye(0, 5.4, 0), Fov = 66, Cut = true },
+				-- o rosto dele, de frente, enquanto cresce: a câmera anda junto e vai chegando perto dos olhos
+				local function close(u: number): (Vector3, Vector3)
+					local face, size = Vigia.face(s.model)
+					if not face then
+						return near(-9, -5, -24), near(0, 9, 0)
+					end
+					local k = u * u * (3 - 2 * u)
+					local ahead = K.aim(face.Position, s.dir)
+					return ahead:PointToWorldSpace(V(-1.5 + 1.1 * k, -0.9 + 0.3 * k, -4.6 + 1.4 * k) * size), ahead:PointToWorldSpace(V(0, 0.1 - 0.2 * k, 0) * size)
+				end
+				CameraCine.play({ -- quem chamou, com ele nascendo atrás; o rosto, até os olhos acenderem e apagarem; e de longe, o gigante inteiro
+					{ At = 0, Eye = feet + s.dir * 62 + V(0, 1, 0) + K.side(s.dir) * 22, Look = feet + V(0, 24, 0), Fov = 66, Cut = true },
+					{ At = time * 0.2, Eye = feet + s.dir * 96 + V(0, 2, 0) + K.side(s.dir) * 34, Look = feet + V(0, 48, 0), Fov = 72 },
+					{ At = time * 0.21, Eye = feet, Look = feet, Fov = 52, Roll = 6, Cut = true, Move = close },
+					{ At = time * 0.75, Eye = feet, Look = feet, Fov = 40, Move = function() return close(1) end },
+					{ At = time * 0.76, Eye = eye(-7.5, 3.4, -15.5), Look = eye(0, 5.4, 0), Fov = 66, Cut = true },
 					{ At = hits[#hits] + 0.7, Eye = eye(-5.5, 4, -16.5), Look = eye(0, 5.2, 0), Fov = 64 },
 				}, hits[#hits] + 0.8)
 			end

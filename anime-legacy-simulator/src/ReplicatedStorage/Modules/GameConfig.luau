@@ -1063,14 +1063,25 @@ end
 --------------------------------------------------------------------------------
 GameConfig.Vigia = {
 	Time = 150, -- segundos em campo: 2 minutos e meio, o mesmo tempo do Despertar
-	Reach = 276, -- studs dos pés até onde as lâminas batem (VigiaAlado.Reach x Scale)
+	Reach = 284, -- studs dos pés até onde as lâminas batem (VigiaAlado.Reach x Scale)
 	Half = 36, -- studs para cada lado da linha das lâminas
 	Damage = 4, -- cada corte = 4 socos
 	Push = 9,
 	Every = 1.25, -- segundos entre um corte e outro
 	Hit = 0.62, -- do clique até a lâmina bater
 	MaxHeight = 60,
+	Arrive = 3.8, -- primeira vez em campo: segundos da chegada (ele cresce, os olhos acendem) até a primeira batida
 }
+-- Golpes próprios dele, só com ele em campo (teclas 1 a 6). Mesmos campos do Arsenal, na medida de quem tem 120 metros:
+-- Arc = leque a partir dos pés · Round e Supreme = círculo de raio Width, Range studs à frente · Lane = reta que corre a Speed
+GameConfig.VigiaArsenal = {
+	{ Id = "CruzTormenta", Name = "Cruz da Tormenta", Label = "Cruz", Key = Enum.KeyCode.One, Shape = "Arc", Color = Color3.fromRGB(178, 128, 255), Cooldown = 9, DamageMultiplier = 14, Range = 290, Width = 110, Speed = 0, Charge = 0.95, Push = 16 },
+	{ Id = "PisadaTrovao", Name = "Pisada do Trovão", Label = "Pisada", Key = Enum.KeyCode.Two, Shape = "Round", Color = Color3.fromRGB(228, 206, 255), Cooldown = 12, DamageMultiplier = 14, Range = 20, Width = 130, Speed = 0, Charge = 1.05, Push = 26 },
+	{ Id = "VendavalAsas", Name = "Vendaval das Asas", Label = "Asas", Key = Enum.KeyCode.Three, Shape = "Arc", Color = Color3.fromRGB(196, 186, 255), Cooldown = 14, DamageMultiplier = 8, Range = 340, Width = 90, Speed = 0, Charge = 0.9, Push = 60 },
+	{ Id = "LancaRelampago", Name = "Lança Relâmpago", Label = "Lança", Key = Enum.KeyCode.Four, Shape = "Lane", Color = Color3.fromRGB(150, 110, 255), Cooldown = 13, DamageMultiplier = 20, Range = 600, Width = 24, Speed = 700, Charge = 1.1, Push = 14 },
+	{ Id = "MergulhoAlado", Name = "Mergulho Alado", Label = "Mergulho", Key = Enum.KeyCode.Five, Shape = "Round", Color = Color3.fromRGB(206, 120, 255), Cooldown = 18, DamageMultiplier = 22, Range = 375, Width = 95, Speed = 0, Charge = 1.7, Push = 28 },
+	{ Id = "JuizoTempestade", Name = "Juízo da Tempestade", Label = "Juízo", Key = Enum.KeyCode.Six, Shape = "Supreme", Color = Color3.fromRGB(240, 226, 255), Cooldown = 60, DamageMultiplier = 45, Range = 284, Width = 140, Speed = 0, Charge = 4, Push = 34 },
+} :: { TitanArt }
 
 --------------------------------------------------------------------------------
 -- ATAQUE DO BOSS (pancada no chão com aviso: círculo vermelho e depois onda que empurra)
@@ -1192,9 +1203,9 @@ end
 function GameConfig.validate(): { string }
 	local problems = {}
 	local total = 0
-	for _, a in ipairs(GameConfig.Arsenal) do
+	for _, a in ipairs(table.move(GameConfig.VigiaArsenal, 1, #GameConfig.VigiaArsenal, #GameConfig.Arsenal + 1, table.clone(GameConfig.Arsenal))) do
 		if a.Cooldown <= 0 or a.Range <= 0 or a.Width <= 0 or a.Charge <= 0 or ((a.Shape == "Lane" or a.Shape == "Dash") and a.Speed <= 0) then
-			table.insert(problems, "Golpe do Colosso inválido: " .. a.Id)
+			table.insert(problems, "Golpe de gigante inválido: " .. a.Id)
 		end
 	end
 	for _, p in ipairs(GameConfig.Powers) do
