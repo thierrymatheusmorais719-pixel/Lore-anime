@@ -10,7 +10,7 @@ from sculpt import *
 from bichos import move, mirror, cut, thin, grad
 
 W3 = (255, 255, 255)
-RAMP = {"base": ((194, 90, 34), (252, 146, 56), (255, 194, 112)), "mane": ((202, 102, 42), (255, 162, 76), (255, 208, 134)), "dark": ((14, 12, 16), (40, 36, 42), (84, 78, 88)), "inner": ((14, 12, 16), (40, 36, 42), (84, 78, 88)), "deep": ((120, 48, 22), (156, 68, 32), (186, 92, 48))} # fundo, meio e alto do pelo
+RAMP = {"base": ((186, 84, 28), (254, 150, 62), (255, 206, 130)), "mane": ((188, 98, 34), (252, 170, 80), (255, 216, 142)), "dark": ((14, 12, 16), (40, 36, 42), (84, 78, 88)), "inner": ((14, 12, 16), (40, 36, 42), (84, 78, 88)), "deep": ((120, 48, 22), (156, 68, 32), (186, 92, 48))} # fundo, meio e alto do pelo
 C = {"claw": (226, 222, 212), "root": (96, 72, 60), "tooth": (240, 230, 206), "gum": (112, 34, 40), "nose": (22, 18, 22), "mouth": (70, 18, 26), "tongue": (176, 62, 70), "haze": (84, 90, 98), "white": (222, 226, 226), "iris": (204, 18, 26), "warm": (232, 52, 42), "rim": (92, 4, 16), "pupil": (24, 12, 20), "spark": (255, 250, 232)}
 unit = lambda v: np.array(v, float) / max(1e-9, np.linalg.norm(v))
 key = lambda p: tuple(np.round(p, 3))
@@ -39,7 +39,7 @@ def dress(m, f, flow, amp=.3, calm=None): # f = a forma (sombra das dobras), flo
     if calm is not None: k = k * calm(P)
     M, h = relief(P @ B.T, np.repeat(B[None], len(P), 0), N, k[:, None]); ao = 0; g0 = np.maximum(f(P + N * .1) / .1, .35)
     for d, w in ((.5, .35), (1.3, .35), (2.8, .3)): ao = ao + w * np.clip(f(P + N * d) / (d * np.minimum(g0, 1)), 0, 1)
-    m.K = np.clip(.5 + .27 * N[:, 2] + .08 * h * np.minimum(1, k / max(amp, 1e-9) + .25), 0, 1); m.A = np.clip(ao, 0, 1); M = M * .82 + V(0, -.05, .26); m.N = list(M / np.linalg.norm(M, axis=1, keepdims=True)); return m # um pouco de luz do céu até por baixo
+    m.K = np.clip(.5 + .25 * N[:, 2] + .17 * h * np.minimum(1, k / max(amp, 1e-9) + .25), 0, 1); m.A = np.clip(ao, 0, 1); M = M * .82 + V(0, -.05, .26); m.N = list(M / np.linalg.norm(M, axis=1, keepdims=True)); return m # um pouco de luz do céu até por baixo
 def tint(g, k, a): # cor do ponto: rampa do pelo, escurecida nas dobras
     r = RAMP.get(g); c = np.array(C[g], float) * (.72 + .5 * k) if r is None else lerp(r[0], r[1], min(1, k * 2)) if k < .5 else lerp(r[1], r[2], k * 2 - 1)
     return c * (.4 + .6 * a) * V(1, 1 - .1 * (1 - a), 1 + .1 * (1 - a)) # dobras fundas e meio arroxeadas
@@ -281,8 +281,8 @@ def segment(i, sides=30, rows=7):
     y = np.concatenate([[lo - LAP], np.linspace(lo, hi, rows + (6 if last else 0)), [] if last else [hi + LAP]]); m = Mesh(); P, N, K = [], [], []; t0 = math.radians(CUM[i]); R = np.array([[1, 0, 0], [0, math.cos(t0), math.sin(t0)], [0, -math.sin(t0), math.cos(t0)]])
     for q in y:
         u = np.clip(q / TL, 0, 1); G = skin(u, a); e = 2e-3; du = skin(np.clip(u + e, 0, 1), a) - skin(np.clip(u - e, 0, 1), a); da = skin(u, a + .01) - skin(u, a - .01); n = np.cross(du, da); c = V(0, np.interp(u, UU, LINE[:, 0]), np.interp(u, UU, LINE[:, 1])); n *= np.sign((n * (G - c)).sum(1, keepdims=True)); L = np.linalg.norm(n, axis=1, keepdims=True); n = np.where(L > 1e-9, n / np.maximum(L, 1e-9), V(0, 1, 0))
-        t = np.interp(u, UU, AA); r = radius(u); B = np.repeat(np.stack([V(0, math.cos(t), math.sin(t)), V(1, 0, 0), V(0, -math.sin(t), math.cos(t))])[None], sides, 0); w, h = relief(np.column_stack([np.full(sides, u * TL * .4), r * np.cos(a), r * np.sin(a)]), B, n, .1 * min(1, r))
-        side = n @ V(0, -math.sin(t), math.cos(t)); K.append(np.clip(.54 + .2 * side + .07 * h, 0, 1)); G = G + n * (.1 * h * min(1, r * .6) - max(0, lo - q, q - hi) * .45)[:, None]; P += list((G - V(0, *O[i])) @ R.T); w = w * .82 + V(0, -.05, .26); w /= np.linalg.norm(w, axis=1, keepdims=True); N += list(w @ R.T) # as sobras entram por baixo do gomo vizinho: dobrar não abre fresta
+        t = np.interp(u, UU, AA); r = radius(u); B = np.repeat(np.stack([V(0, math.cos(t), math.sin(t)), V(1, 0, 0), V(0, -math.sin(t), math.cos(t))])[None], sides, 0); w, h = relief(np.column_stack([np.full(sides, u * TL * .4), r * np.cos(a), r * np.sin(a)]), B, n, .24 * min(1, r))
+        side = n @ V(0, -math.sin(t), math.cos(t)); K.append(np.clip(.56 + .2 * side + .13 * h, 0, 1)); G = G + n * (.2 * h * min(1, r * .6) - max(0, lo - q, q - hi) * .45)[:, None]; P += list((G - V(0, *O[i])) @ R.T); w = w * .82 + V(0, -.05, .26); w /= np.linalg.norm(w, axis=1, keepdims=True); N += list(w @ R.T) # as sobras entram por baixo do gomo vizinho: dobrar não abre fresta
     T = []
     for r in range(len(y) - 1):
         for k in range(sides):
@@ -298,7 +298,7 @@ def seat(m): m.P = [HJ2 + TILT @ ((np.array(p) - HJ) * HEAD) for p in m.P]; m.N 
 def main():
     reset(); P = []
     m = sculpt(body, (-13, -22, 8), (13, 24, 31), .32, 12500); m.fine = .6; X = lambda P: np.abs(P[:, 0])
-    cut(m, lambda P: np.maximum(np.maximum(P[:, 2] - 19.6 + .62 * X(P) - .8 * wool(P * 1.1), P[:, 1] + 6.8 + 1.6 * wool(P * .9 + 4)), X(P) - 5.6 - .9 * wool(P * 1.3 + 9)), "mane", ("base",)); P.append(piece("Body", furry(dress(m, body, (0, 1, -.28), .09), body_fur()), (0, 0, 19)))
+    cut(m, lambda P: np.maximum(np.maximum(P[:, 2] - 19.6 + .62 * X(P) - .8 * wool(P * 1.1), P[:, 1] + 6.8 + 1.6 * wool(P * .9 + 4)), X(P) - 5.6 - .9 * wool(P * 1.3 + 9)), "mane", ("base",)); P.append(piece("Body", furry(dress(m, body, (0, 1, -.28), .22), body_fur()), (0, 0, 19)))
     h, teeth, glow, lid = build_head(); JJ2 = HJ2 + TILT @ ((JJ - HJ) * HEAD); j, low = build_jaw()
     P += [piece("Head", seat(h), HJ2, "Body"), piece("Dentes", seat(teeth), HJ2, "Head"), piece("Glow", seat(glow), HJ2, "Head"), piece("Fechado", seat(lid), HJ2, "Head"), piece("Jaw", seat(j), JJ2, "Head"), piece("Presas", seat(low), JJ2, "Jaw")]
     down = V(0, .25, -1); clear = lambda P: trunk(P) > .5
@@ -308,12 +308,12 @@ def main():
         "BackD": lambda: [locks(bl, [lerp(EB, HB, t) + V(x, 3, 1) for t in (.45, .6, .75, .9) for x in (-.6, .5)], (0, .8, -.5), 1.6, .36, .6, 48)]}
     for name, f, lo, hi, st, n, at, up, flow, nail in (("FrontU", fu, (1, -14, 10), (20.5, 2, 26), .3, 3000, SF, "Body", EF - SF, None), ("FrontD", fl, (11, -16, -.4), (21, 2.5, 21.5), .27, 2800, EF, "FrontU", WF - EF, None), ("FrontP", fp, (8, -24, -.2), (27, -5.5, 6.6), .2, 3600, WF, "FrontD", V(0, -1, -.4), claws(WF, 1.24, FA, LA)),
             ("BackU", bu, (0, 4, 7), (15, 23, 24), .3, 2600, SB, "Body", EB - SB + V(0, 4, -2), None), ("BackD", bl, (5, 4, 0), (15, 22, 16), .27, 2000, EB, "BackU", HB - EB, None), ("BackP", bp, (4, 6, -.2), (17, 20, 6), .19, 2600, HB, "BackD", V(0, -1, -.4), claws(HB, .92, FB_, LB))):
-        g = dress(sculpt(f, lo, hi, st, n), (lambda p, f=f: np.minimum(f(p), body(p))) if name in ("FrontD", "BackD") else f, flow, .07)
+        g = dress(sculpt(f, lo, hi, st, n), (lambda p, f=f: np.minimum(f(p), body(p))) if name in ("FrontD", "BackD") else f, flow, .03 if name[-1] == "P" else .2)
         g = merge_all([g] + (nail or FUR[name]()))
         for side, q, s in (("L", g, 1), ("R", flip(g), -1)): P.append(piece(name + side, q, at * V(s, 1, 1), up + side if up != "Body" else up))
     def ember(i): # cor pela altura na cauda inteira: laranja, âmbar e a ponta creme
         def f(p, k, a):
-            u = float(np.clip((i * SEG + p[1]) / TL + .035 * math.sin(p[0] * 2.3 + i) + .05 * (k - .5), 0, 1)); hot, tip = step(u, .5, .9), step(u, .84, 1); c = tint("base", k, a); c = lerp(c, V(255, 184, 88) * (.62 + .62 * k) * (.5 + .5 * a), hot * .5); return lerp(c, V(255, 240, 206) * (.74 + .46 * k), tip)
+            u = float(np.clip((i * SEG + p[1]) / TL + .035 * math.sin(p[0] * 2.3 + i) + .05 * (k - .5), 0, 1)); hot, tip = step(u, .5, .9), step(u, .84, 1); c = tint("base", k, a); c = lerp(c, V(255, 176, 92) * (.62 + .62 * k) * (.5 + .5 * a), hot * .5); return lerp(c, V(255, 206, 128) * (.7 + .46 * k), tip * .7)
         return f
     for i in range(TAILS): P.append(piece("Tail%d" % (i + 1), segment(i), color=ember(i)))
     export("Raposa", P, sys.argv[1], "Modelo original do jogo")

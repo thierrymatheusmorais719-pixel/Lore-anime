@@ -247,6 +247,38 @@ do
 	end
 	check(finite, "nenhuma peça foge do corpo")
 	local effect, seen, most = RS.Remotes.PowerEffect, {}, 0
+	do -- os movimentos, medidos nas peças desenhadas
+		local function part(name) for _, d in ipairs(body:GetChildren()) do if d.Name == name then return d end end return nil end
+		local function low() return math.min(part("FrontPL").Position.Y, part("FrontPR").Position.Y) end
+		local function pitch() return part("Head").CFrame.LookVector.Y end
+		local rest, floor0 = pitch(), low()
+		effect:FireAllClients(nil, "", "FoxCharge", home, V(0, 9, 2.4))
+		local up, near = -1, math.huge
+		for _ = 1, 160 do
+			SIM.frames(1)
+			up = math.max(up, pitch())
+			local core = fx:FindFirstChild("SphereCore", true)
+			if core then
+				local sum, n9 = 0, 0
+				for _, d in ipairs(body:GetChildren()) do if d.Name == "Tail9" then sum, n9 = sum + (d.Position - core.Position).Magnitude, n9 + 1 end end
+				near = math.min(near, sum / n9)
+			end
+		end
+		check(up > rest + 0.5, "carregando a esfera, a boca aponta para o céu", string.format("%.2f -> %.2f", rest, up))
+		check(near < 30, "as nove caudas se juntam na esfera", string.format("%.1f", near))
+		SIM.frames(400)
+		effect:FireAllClients(nil, "", "FoxClaw", home, V(0, 25, 1))
+		local high, down = -1e9, 1e9
+		for _ = 1, 110 do SIM.frames(1) high, down = math.max(high, part("FrontPL").Position.Y, part("FrontPR").Position.Y), math.min(down, low()) end
+		check(high > floor0 + 20 and down > floor0 - 3, "as patas sobem alto e batem sem atravessar o chão", string.format("%.1f a %.1f (parada %.1f)", down, high, floor0))
+		SIM.frames(300)
+		local open0 = (part("Head").CFrame:ToObjectSpace(part("Jaw").CFrame)).LookVector.Y
+		effect:FireAllClients(nil, "", "FoxRoar", home, V(0, 72, 1.3))
+		local open = 0
+		for _ = 1, 130 do SIM.frames(1) open = math.max(open, math.abs((part("Head").CFrame:ToObjectSpace(part("Jaw").CFrame)).LookVector.Y - open0)) end
+		check(open > 0.2, "rugindo, a boca escancara", string.format("%.2f", open))
+		SIM.frames(300)
+	end
 	local bubble = false
 	local foot = home
 	local shots = { { "FoxClaw", foot, V(0, 25, 1) }, { "FoxRoar", foot, V(0, 72, 1.3) }, { "FoxLeap", foot + V(40, 0, 0), V(0.7, 32, 1.7) }, { "FoxCharge", foot, V(0, 9, 2.4) }, { "FoxMark", foot + V(90, 0, 0), V(0, 56, 1) }, { "FoxShot", foot + V(90, 4, 0), foot + V(20, 28, 0) }, { "FoxBurst", foot + V(90, 0, 0), V(0, 38, 14) }, { "FoxDash", foot + V(60, 0, 0), V(foot.X, 19, foot.Z) } }
