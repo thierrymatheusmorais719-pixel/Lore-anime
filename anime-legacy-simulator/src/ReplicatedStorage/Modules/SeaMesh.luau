@@ -20,21 +20,32 @@ export type Piece = { part: BasePart, center: Vector3, size: Vector3, joint: Vec
 export type Pieces = { [string]: Piece }
 
 -- imagem de superfície por cima da pintura: qual desenho e quanto do bicho (nas medidas da malha) cada repetição cobre. "" = as outras peças
-type Skin = { look: SkinTexture.Look, tile: number }
+type Skin = { look: SkinTexture.Look, tile: number, up: boolean? } -- up: os fios correm de cima para baixo (pernas)
 local SKINS: { [string]: { [string]: Skin } } = {
 	Vigia = {
 		Cabeca = { look = "Couro", tile = 0.9 }, Cabelo = { look = "Cabelo", tile = 0.8 }, AsaAlta = { look = "Couro", tile = 1.7 }, Ombro = { look = "Couro", tile = 1 },
 		Mao = { look = "Couro", tile = 0.8 }, MaoB = { look = "Couro", tile = 0.8 }, Garra = { look = "Couro", tile = 1 }, Raio = { look = "Aco", tile = 1 }, [""] = { look = "Pano", tile = 0.9 },
 	},
 }
+do -- pelo da Enko; os olhos e as pálpebras ficam lisos
+	local fox: { [string]: Skin } = { Body = { look = "Pelo", tile = 7 }, Head = { look = "Pelo", tile = 5 }, Jaw = { look = "Pelo", tile = 5 } }
+	for _, leg in ipairs({ "FrontU", "FrontD", "BackU", "BackD" }) do
+		fox[leg .. "L"] = { look = "Pelo", tile = 6, up = true }
+		fox[leg .. "R"] = fox[leg .. "L"]
+	end
+	for i = 1, 9 do
+		fox["Tail" .. i] = { look = "Pelo", tile = 4.9 } -- o comprimento de um gomo: o desenho continua de um para o outro
+	end
+	SKINS.Raposa = fox
+end
 function SeaMesh.skinOf(species: string, piece: string): Skin?
 	local set = SKINS[species]
 	return if set then set[piece] or set[string.sub(piece, 2)] or set[""] else nil -- EMao e DMao usam a mesma
 end
 
 -- lugar da imagem em cada ponto: projetada de lado, de cima ou de frente, conforme para onde a face olha. V corre ao longo dos fios
-local function project(p: Vector3, axis: number, tile: number): Vector2
-	return if axis == 1 then Vector2.new(p.Y, p.Z) / tile elseif axis == 2 then Vector2.new(p.X, p.Z) / tile else Vector2.new(p.X, p.Y) / tile
+local function project(p: Vector3, axis: number, tile: number, up: boolean?): Vector2
+	return if axis == 1 then (if up then Vector2.new(p.Z, p.Y) else Vector2.new(p.Y, p.Z)) / tile elseif axis == 2 then Vector2.new(p.X, p.Z) / tile else Vector2.new(p.X, p.Y) / tile
 end
 
 local function build(entry: any, skin: Skin?): BasePart
@@ -71,7 +82,7 @@ local function build(entry: any, skin: Skin?): BasePart
 			local ids = {}
 			for k, v in ipairs({ a, b, c }) do
 				local key = v * 4 + axis
-				uvs[key] = uvs[key] or mesh:AddUV(project(places[v], axis, skin.tile))
+				uvs[key] = uvs[key] or mesh:AddUV(project(places[v], axis, skin.tile, skin.up))
 				ids[k] = uvs[key]
 			end
 			mesh:SetFaceUVs(face, ids)

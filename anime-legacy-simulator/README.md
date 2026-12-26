@@ -88,7 +88,7 @@ ReplicatedStorage
 │   ├── SeaWaves                 (ModuleScript — a conta das ondas: tamanho, direção e calmaria perto da costa)
 │   ├── SeaLifeConfig            (ModuleScript — animais, tubarões e Kraken: tamanho, quantidade, lugares e golpes)
 │   ├── SeaMesh                  (ModuleScript — lê as malhas pintadas dos animais)
-│   ├── SeaMeshes                (Folder — as malhas: Kraken1, Kraken2, Raposa1 a Raposa5, Guardioes1, Guardioes2, Folhagem1, Folhagem2, Tubarao1, Tubarao2, Polvo1, Polvo2, Baleia1, Baleia2, Tartaruga1 a Tartaruga4, Palhaco1, Cirurgiao1, Orca1, ArraiaManta1, TubaraoBranco1, TubaraoBranco2, Corais1, Corais2, Dedos1, Colosso1 a Colosso9)
+│   ├── SeaMeshes                (Folder — as malhas: Kraken1, Kraken2, Raposa1 a Raposa6, Guardioes1, Guardioes2, Folhagem1, Folhagem2, Tubarao1, Tubarao2, Polvo1, Polvo2, Baleia1, Baleia2, Tartaruga1 a Tartaruga4, Palhaco1, Cirurgiao1, Orca1, ArraiaManta1, TubaraoBranco1, TubaraoBranco2, Corais1, Corais2, Dedos1, Colosso1 a Colosso9)
 │   ├── SeaPose                  (ModuleScript — o nado de cada bicho e os tentáculos)
 │   ├── SeaSplash                (ModuleScript — água espirrada)
 │   ├── HudWindows               (ModuleScript — janelas da tela: só uma aberta por vez)
@@ -653,6 +653,12 @@ e um mirante no alto (a trilha sobe por trás). Uma **muralha de pedra** sai do 
 há três passagens: o portão, a clareira da raposa e a trilha do mirante. Altura, formato e passagens ficam em `SeaConfig.Wall`. Todos os rostos e nomes são **originais** do jogo.
 
 **Enko, a raposa das nove chamas** (9 milhões de vida) dorme numa clareira cercada de árvores gigantes, a leste da aldeia.
+
+![](preview/enko_folha.png)
+
+O corpo segue a folha de referência do dono: pelo vermelho-claro, corpo magro, focinho comprido com os dentes à mostra, orelhas longas
+escuras por dentro, dedos separados e nove caudas em forma de folha, com 95 studs de altura até a ponta das caudas. O olho é comum quando ela está calma e acende na fúria.
+A malha sai de `tools/fauna/raposa.py`; o pelo é o desenho `Pelo` de `SkinTexture`. Tamanho e alcance dos golpes ficam em `FoxConfig` (o dano é o mesmo de antes).
 
 | Fase | Golpe | O que faz | Como escapar |
 |---|---|---|---|

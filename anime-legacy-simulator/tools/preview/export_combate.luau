@@ -21,7 +21,7 @@ me.Parent = workspace
 me:PivotTo(CFrame.new(0, 3, 0))
 p.Character = me
 local fxFolder = Instance.new("Folder")
-local REAL = PART == "aura" or PART == "sinal" or PART == "onda" or PART == "guerra" or PART == "elem" or PART == "quadro" or PART == "regente" or PART == "luta" or PART == "segurar" or PART == "pacote" or PART == "golpes" or PART == "gear5" or PART == "punho" or PART == "fogo" or PART == "roupa" or PART == "vigia" -- roda o ClientController de verdade
+local REAL = PART == "aura" or PART == "sinal" or PART == "onda" or PART == "guerra" or PART == "elem" or PART == "quadro" or PART == "regente" or PART == "luta" or PART == "segurar" or PART == "pacote" or PART == "golpes" or PART == "gear5" or PART == "punho" or PART == "fogo" or PART == "roupa" or PART == "vigia" or PART == "raposa" -- roda o ClientController de verdade
 fxFolder.Name = if REAL then "Antiga" else "LocalFx" -- no sinal, quem cria a pasta é o ClientController
 fxFolder.Parent = workspace
 require(RS.Modules.Vfx).start(fxFolder)
@@ -71,7 +71,7 @@ local function export(name, eye, look, fov)
 	for _, d in ipairs(fxFolder:GetDescendants()) do
 		if d:IsA("BasePart") and (d.Transparency or 0) < 1 then
 			local giant = d.Parent and d.Parent.Name == "Colosso"
-			local own = if d.Parent and d.Parent.Name == "Vigia" then "Sea:Vigia/" .. (if string.sub(d.Name, 2) == "Raio" then "Raio" else d.Name) elseif string.sub(d.Name, 1, 7) == "Regente" then "Sea:Regente/" .. string.sub(d.Name, 8) elseif d.Parent and string.sub(d.Parent.Name, 1, 6) == "Legiao" then "Sea:" .. d.Parent.Name .. "/" .. d.Name else nil
+			local own = if d.Parent and d.Parent.Name == "Enko" then "Sea:Raposa/" .. d.Name elseif d.Parent and d.Parent.Name == "Vigia" then "Sea:Vigia/" .. (if string.sub(d.Name, 2) == "Raio" then "Raio" else d.Name) elseif string.sub(d.Name, 1, 7) == "Regente" then "Sea:Regente/" .. string.sub(d.Name, 8) elseif d.Parent and string.sub(d.Parent.Name, 1, 6) == "Legiao" then "Sea:" .. d.Parent.Name .. "/" .. d.Name else nil
 			local weld = d:FindFirstChildOfClass("Weld")
 			if own and weld and weld.Part0 and d.Parent.Name == "TrajeRegente" then -- preso no avatar: a pose do corpo decide o lugar
 				local _, solved = __MOCK_SOLVE(me)
@@ -611,27 +611,43 @@ if REAL then -- expansão de domínio com o ClientController real: sinal de mão
 			end
 		end
 	end
+	if PART == "raposa" then -- a Enko sozinha: de todos os lados e em cada movimento (FoxPose)
+		local C, FoxPose = require(RS.Modules.FoxConfig), require(RS.Modules.FoxPose)
+		task.spawn(require(RS.Modules.SeaMesh).pieces, "Raposa")
+		SIM.frames(300)
+		skinMaps("Raposa", { "Pelo" })
+		local rig = FoxPose.new(C.Size, fxFolder)
+		local k = C.Size
+		local function shot(name, set, eye, look, fov, t)
+			local s = FoxPose.blank()
+			for key, v in pairs(set) do s[key] = v end
+			for i = 0, 40 do
+				local parts, frames = FoxPose.pose(rig, CFrame.new(0, 0, 0), (t or 3) + i / 60, s)
+				for n, part in ipairs(parts) do part.CFrame = frames[n] end
+			end
+			export("enko_" .. name, eye * k, look * k, fov)
+		end
+		shot("folha", {}, V(58, 26, -78), V(0, 26, 4), 50)
+		shot("frente", {}, V(0, 24, -98), V(0, 27, 0), 46)
+		shot("lado", {}, V(120, 24, 8), V(0, 26, 8), 44)
+		shot("costas", {}, V(-46, 40, 92), V(0, 26, 6), 46)
+		shot("rosto", {}, V(17, 25, -47), V(0, 24.5, -17), 40)
+		shot("anda", { walk = 1, phase = 1 }, V(110, 18, -30), V(0, 24, 4), 46)
+		shot("rugido", { roar = 1, jaw = 1, rage = 1 }, V(48, 22, -78), V(0, 28, 0), 54)
+		shot("garra", { claw = 0.5, jaw = 0.6 }, V(62, 20, -70), V(0, 24, 0), 52)
+		shot("salto", { air = 1, jaw = 0.8 }, V(90, 10, -50), V(0, 24, 4), 52)
+		shot("dorme", { sleep = 1 }, V(70, 40, -66), V(0, 14, 4), 50)
+		shot("agacha", { crouch = 1 }, V(90, 18, -60), V(0, 18, 4), 50)
+		shot("investe", { dash = 1, jaw = 1 }, V(100, 16, -40), V(0, 20, 4), 50)
+		return
+	end
 	if PART == "vigia" then -- o guardião alado do Sasuke: o golpe quadro a quadro e o retrato
 		local PowerConfig = require(RS.Modules.PowerConfig)
 		local Vigia = require(RS.Modules.VigiaAlado)
 		p:SetAttribute("EquippedPower", "ArcoVoltaico")
 		task.spawn(Vigia.preload)
 		SIM.frames(240)
-		local looks, Skin = {}, require(RS.Modules.SkinTexture)
-		for _, look in ipairs({ "Couro", "Pano", "Cabelo", "Aco" }) do
-			local content
-			task.spawn(function() content = Skin.get(look) end)
-			while not content do SIM.frames(5) end
-			local img, out = content.Object, {}
-			for n = 0, buffer.len(img.pixels) - 1, 4 do table.insert(out, string.format("%02x", buffer.readu8(img.pixels, n))) end
-			table.insert(looks, string.format('"%s":"%s"', look, table.concat(out)))
-		end
-		local tiles = {}
-		for name, piece in pairs(require(RS.Modules.SeaMesh).pieces("Vigia")) do
-			local skin = require(RS.Modules.SeaMesh).skinOf("Vigia", name)
-			table.insert(tiles, string.format('"Sea:Vigia/%s":["%s",%.3f,%.4f,%.4f,%.4f]', name, skin.look, skin.tile, piece.size.X, piece.size.Y, piece.size.Z))
-		end
-		SKIN_MAPS = string.format('"skins":{%s},"tiles":{%s},', table.concat(looks, ","), table.concat(tiles, ","))
+		skinMaps("Vigia", { "Couro", "Pano", "Cabelo", "Aco" })
 		local a
 		for _, one in ipairs(PowerConfig.kit("ArcoVoltaico").Awake) do if one.Slot == "C" then a = one end end
 		RS.Remotes.PowerEffect:FireClient(p, p, "ArcoVoltaico", a.Id, ORIGIN + AHEAD * a.Range, AHEAD, a.Size, a.CastTime)

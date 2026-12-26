@@ -328,7 +328,7 @@ function EFFECT.FoxCharge(foot, extra)
 	local function mouth(): Vector3
 		local v = view
 		local head = if v then v.rig.Frames.Head else nil
-		return if head then (head * V(0, -3, -20 * FoxConfig.Size)) :: Vector3 else (CF(foot) * CFrame.Angles(0, yaw, 0) * FoxConfig.Mouth) :: Vector3
+		return if head then (head * (V(0, -6.4, -17) * FoxConfig.Size)) :: Vector3 else (CF(foot) * CFrame.Angles(0, yaw, 0) * FoxConfig.Mouth) :: Vector3
 	end
 	local core, shell = sphere(mouth(), 0.5)
 	held = { core, shell }

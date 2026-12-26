@@ -107,7 +107,7 @@ LOOK = { # o jeito de olhar de cada um
     "Palhaco": dict(skin="base", iris=((255, 186, 84), (170, 62, 16)), white=(255, 246, 232), size=1.1, up=42, low=48, wide=54, seg=16, pupil=(.62, .68)),
     "Cirurgiao": dict(skin="base", iris=((120, 196, 255), (28, 58, 150)), white=(236, 244, 255), size=1.12, up=40, low=48, wide=54, seg=16, pupil=(.6, .66)),
     # bichos de terra
-    "Raposa": dict(iris=((255, 214, 90), (232, 40, 24)), white=(96, 10, 12), size=1.4, push=-.12, up=20, low=34, tilt=26, wide=56, seg=26, pupil=(.17, .86), tint=(84, 44, 42)),
+    "Raposa": dict(iris=((255, 236, 196), (226, 120, 60)), white=(246, 236, 226), size=1.35, push=-.12, up=16, low=26, tilt=30, wide=54, seg=26, pupil=(.2, .8), tint=(60, 36, 44)),
     "Urso": dict(iris=((190, 120, 54), (74, 38, 18)), white=(60, 44, 38), size=1.12, up=32, low=42, wide=58, seg=18, pupil=(.56, .6)),
     "Lobo": dict(iris=((255, 224, 120), (200, 130, 36)), white=(240, 236, 226), size=1.1, up=22, low=36, tilt=16, wide=54, seg=18, pupil=(.42, .46)),
     "Tigre": dict(iris=((246, 236, 130), (150, 150, 40)), white=(244, 240, 226), size=1.1, up=17, low=34, tilt=18, wide=56, seg=18, pupil=(.42, .46)),

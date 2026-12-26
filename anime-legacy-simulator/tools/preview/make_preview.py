@@ -70,11 +70,11 @@ def export(luau, part=None):
         return
     if not part and os.environ.get("CENA") in (None, "", "jogo", "mar", "raposa", "bosque"): # folhas e rostos: os mesmos módulos do jogo
         base = os.path.join(HERE, "export_sea.luau") if os.environ.get("CENA") in ("raposa", "bosque") else scene
-        code = open(os.path.join(HERE, "folhas.luau"), encoding="utf-8").read() + open(base, encoding="utf-8").read()
+        code = open(os.path.join(HERE, "peles.luau"), encoding="utf-8").read() + open(os.path.join(HERE, "folhas.luau"), encoding="utf-8").read() + open(base, encoding="utf-8").read()
         scene = os.path.join(DATA, "_folhas_%s%s.luau" % (os.environ.get("CENA") or "jogo", os.environ.get("ILHA", "")))
         open(scene, "w", encoding="utf-8").write("ILHA, RAPOSA, BOSQUE = '%s', %s, %s\n" % (os.environ.get("ILHA", ""), str(os.environ.get("CENA") == "raposa").lower(), str(os.environ.get("CENA") == "bosque").lower()) + code)
     if part:
-        code = open(scene, encoding="utf-8").read()
+        code = open(os.path.join(HERE, "peles.luau"), encoding="utf-8").read() + open(scene, encoding="utf-8").read()
         scene = os.path.join(DATA, "_parte_%s.luau" % part)
         open(scene, "w", encoding="utf-8").write("PART, GUERRA, FILTRO = '%s', '%s', '%s'\nFILTRO = if FILTRO == '' then nil else FILTRO\n" % tuple((part + "--").split("-")[:3]) + code)
     proc = subprocess.run([sys.executable, os.path.join(HERE, "..", "run_sim.py"), luau, scene],

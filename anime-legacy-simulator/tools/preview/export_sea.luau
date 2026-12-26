@@ -72,12 +72,20 @@ local function terrain(isle, step)
 	end
 	return table.concat(out, ",")
 end
+local function effectShape(name) -- malha de efeito (EnergiaCorte, RochasLasca...): "Sea:<família>/<peça>"
+	for _, family in ipairs({ "Energia", "Glaciar", "Lutas", "Fera", "Borracha", "Nuvem", "Cupula", "Santuario", "Rochas", "Lua", "Meteoro", "Explosao" }) do
+		if string.sub(name, 1, #family) == family then
+			return "Sea:" .. family .. "/" .. string.sub(name, #family + 1)
+		end
+	end
+	return "Block"
+end
 local function collect(roots, small)
 	local parts, fx = {}, {}
 	for _, root in ipairs(roots) do
 		for _, d in ipairs(root:GetDescendants()) do
 			if d:IsA("BasePart") and (d.Transparency or 0) < 1 and d.Size.Magnitude > small then
-				local shape = SHAPE(d) or if d.ClassName == "MeshPart" then "Mesh:" .. d.Parent.Parent:GetAttribute("VehicleId") .. "/" .. d.Name elseif d.ClassName == "WedgePart" then "Wedge" elseif d.ClassName == "CornerWedgePart" then "CornerWedge" elseif d:FindFirstChildOfClass("SpecialMesh") then "Ellipsoid" elseif d.Shape then d.Shape.Name else "Block"
+				local shape = SHAPE(d) or if d.ClassName == "MeshPart" and not d.Parent.Parent:GetAttribute("VehicleId") then effectShape(d.Name) elseif d.ClassName == "MeshPart" then "Mesh:" .. d.Parent.Parent:GetAttribute("VehicleId") .. "/" .. d.Name elseif d.ClassName == "WedgePart" then "Wedge" elseif d.ClassName == "CornerWedgePart" then "CornerWedge" elseif d:FindFirstChildOfClass("SpecialMesh") then "Ellipsoid" elseif d.Shape then d.Shape.Name else "Block"
 				local cf = d.CFrame
 				table.insert(parts, string.format('{"s":"%s","z":%s,"p":%s,"r":%s,"c":%s,"m":"%s","t":%s}', shape, list(d.Size.X, d.Size.Y, d.Size.Z),
 					list(cf.p.X, cf.p.Y, cf.p.Z), list(table.unpack(cf.r)), c3(d.Color), d.Material and d.Material.Name or "Plastic", num(d.Transparency or 0)))

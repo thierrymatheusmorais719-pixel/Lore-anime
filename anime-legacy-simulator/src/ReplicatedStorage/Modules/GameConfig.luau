@@ -643,9 +643,9 @@ GameConfig.Enemies = {
 		IsBoss = true,
 		WalkSpeed = 0,
 		Scale = 9,
-		Reach = 22,
+		Reach = 30,
 		ShareByDamage = true,
-		BodyColor = Color3.fromRGB(232, 104, 26),
+		BodyColor = Color3.fromRGB(224, 104, 96),
 	},
 	{
 		Id = "GuerreiroGlacial",
