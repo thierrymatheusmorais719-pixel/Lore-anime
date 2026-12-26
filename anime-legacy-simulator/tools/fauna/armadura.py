@@ -14,8 +14,10 @@ def n(*names): return re.compile("^(%s)$" % "|".join(names))
 RULES = [
     ("Glow", n(r"Olho.*", r"Luz interior.*", "Selo")),
     ("Fogo", n(r"Fogo negro.*", "Selo da chama")),
-    ("Dedos", n(r"Garra.*", r"Articulação.*")),
-    ("AnteD", n(r"Escama.*", "Pulso", "Palma", "Polegar", r"Centelha\.006")),
+    ("Dedos", n("Garra", r"Garra\.0(04|08|12)", r"Articulação.*")),
+    ("Pontas", n(r"Garra.*")),
+    ("Mao", n("Palma", "Polegar")),
+    ("AnteD", n(r"Escama.*", "Pulso", r"Centelha\.006")),
     ("Escudo", n("Égide", r"Espiral.*", r"Borda viva.*", r"Brasão.*", r"Labareda\.00[678]", r"Fagulha\.00[678]", r"Língua\.00[678]", r"Ponta de fogo.*", r"Centelha\.00[45]")),
     ("BracoD", n("Ombreira", "Braçal", r"Braçal\.00[12]", "Labareda", "Fagulha", "Língua", "Rastro", r"Rastro\.00[12]", "Centelha", r"Centelha\.008")),
     ("BracoE", n(r"Ombreira\.001", r"Braçal\.00[345]", r"Labareda\.001", r"Fagulha\.001", r"Língua\.001", r"Rastro\.00[345]")),
@@ -23,9 +25,9 @@ RULES = [
     ("Cabeca", n(r".*")),
 ]
 PARTS = {"Tronco": ((0, .2, .4), None, 8500), "Cabeca": ((0, .1, 5.0), "Tronco", 19000), "Glow": ((0, .1, 5.0), "Cabeca", 1100),
-    "BracoD": ((-2.4, 0, 4.6), "Tronco", 6500), "AnteD": ((-3.2, -1.3, 3.5), "BracoD", 7000), "Dedos": ((-4.4, -3.0, 1.4), "AnteD", 6000), "Fogo": ((-4.4, -3.6, 1.5), "AnteD", 3000),
+    "BracoD": ((-2.4, 0, 4.6), "Tronco", 6500), "AnteD": ((-3.2, -1.3, 3.5), "BracoD", 5000), "Mao": ((-3.0, -1.9, 2.4), "AnteD", 2400), "Dedos": ((-4.3, -2.7, 1.5), "Mao", 3600), "Pontas": ((-4.45, -3.3, .95), "Dedos", 3400), "Fogo": ((-4.4, -3.6, 1.5), "Mao", 3000),
     "BracoE": ((2.4, 0, 4.6), "Tronco", 5500), "Escudo": ((3.0, -1.3, 3.6), "BracoE", 18000)}
-ORDER = ["Tronco", "Cabeca", "Glow", "BracoD", "AnteD", "Dedos", "Fogo", "BracoE", "Escudo"]
+ORDER = ["Tronco", "Cabeca", "Glow", "BracoD", "AnteD", "Mao", "Dedos", "Pontas", "Fogo", "BracoE", "Escudo"]
 # cor por material: fundo, meio, claro e a borda acesa. No jogo a peça brilha sozinha: cor clara demais viraria branco
 TINT = {"Ametista": ((26, 7, 54), (72, 22, 124), (104, 42, 164), (156, 96, 214)), "Índigo": ((14, 5, 30), (34, 13, 66), (56, 24, 102), (104, 58, 168)),
     "Abismo": ((3, 1, 8), (8, 4, 18), (16, 7, 32), (70, 30, 112)), "Aura": ((56, 20, 104), (98, 40, 164), (128, 66, 196), (164, 108, 224)),
@@ -60,6 +62,19 @@ def load():
             P = np.array([M @ v.co for v in me.vertices]); N = np.array([(R @ v.normal).normalized() for v in me.vertices]); T = [tuple(t.vertices) for t in me.loop_triangles]
             if M.to_3x3().determinant() < 0: T = [t[::-1] for t in T]
             out[g].append((o.name, o.data.materials[0].name, P, N, T))
+    keep = [] # os nós dos dedos vêm num objeto só por dedo: os da frente vão com as pontas
+    for name, mat, P, N, T in out["Dedos"]:
+        if not name.startswith("Articulação"): keep.append((name, mat, P, N, T)); continue
+        top = list(range(len(P)))
+        def root(i):
+            while top[i] != i: top[i] = top[top[i]]; i = top[i]
+            return i
+        for a, b, c in T: top[root(a)] = root(b); top[root(b)] = root(c)
+        isle = np.array([root(i) for i in range(len(P))]); front = np.array([P[isle == k][:, 1].mean() < -3.15 for k in isle])
+        for flag, bag in ((False, keep), (True, out["Pontas"])):
+            at = np.flatnonzero(front == flag); to = {int(i): j for j, i in enumerate(at)}
+            if len(at): bag.append((name, mat, P[at], N[at], [tuple(to[i] for i in t) for t in T if t[0] in to]))
+    out["Dedos"] = keep
     return out
 
 def rays(count=26):

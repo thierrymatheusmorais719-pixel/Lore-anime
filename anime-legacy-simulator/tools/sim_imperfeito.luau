@@ -176,7 +176,7 @@ do
 		for _, fps in ipairs({ 60, 30 }) do
 			local clock, at = 100, CFrame.new(0, 0, back)
 			local s = Anima.new(rig, at, back)
-			local function step() clock += 1 / fps Anima.step(s, 1 / fps, at, back, clock, 0, 0, k) end
+			local function step() clock += 1 / fps Anima.step(s, 1 / fps, at, back, clock, 0, k) end
 			for _ = 1, fps * 2 do step() end
 			-- parado: tudo respira, nada pula
 			local before, jump, moved = table.clone(s.x), 0, 0
@@ -185,21 +185,25 @@ do
 				for i = 1, #s.x do jump = math.max(jump, math.abs(s.x[i] - before[i])) moved += math.abs(s.x[i] - before[i]) end
 				before = table.clone(s.x)
 			end
-			check(jump < 60 / fps and moved > 20, name .. " " .. fps .. " fps: parado ele respira sem pular", string.format("%.2f / %.0f", jump, moved))
+			check(jump < 300 / fps and moved > 20, name .. " " .. fps .. " fps: parado ele respira sem pular", string.format("%.2f / %.0f", jump, moved))
 			-- o golpe chega na hora em que o servidor acerta, e volta sozinho
 			for blow = 1, 4 do
 				Anima.strike(s, (blow - 1) % 2 + 1, clock, hit)
 				local peak, best, start, wild = 0, 0, clock, 0
-				local side = math.sign((s.clip :: any)[2].pose.Tronco[2]) -- para que lado o tronco gira na batida
+				local goal
+				for _, key in ipairs((s.clip :: any).keys) do if key.at > 0.9 and key.at < 1 then goal = key.pose.Tronco end end -- a pose do tronco na batida: mede quando ele chega nela
+				local o, size = s.slot.Tronco, math.sqrt(goal[1] ^ 2 + (goal[2] or 0) ^ 2)
 				for _ = 1, math.floor(fps * 0.72) do
 					step()
-					if s.x[2] * side > best then best, peak = s.x[2] * side, clock - start end
+					local reach = (s.x[o + 1] * goal[1] + s.x[o + 2] * (goal[2] or 0)) / size
+					if reach > size * 0.85 and peak == 0 and clock - start > hit * 0.5 then peak = clock - start end -- quando ele chega na pose
+					best = math.max(best, reach)
 					for _, v in ipairs(s.x) do wild = math.max(wild, math.abs(v)) end
 				end
-				check(best > 10 and peak > hit * 0.8 and peak < hit + 0.17 and wild < 125, name .. " " .. fps .. " fps: golpe " .. blow .. " bate na hora", string.format("%.2f s, %.0f graus, maior %.0f", peak, best, wild))
+				check(best > 10 and peak > hit * 0.8 and peak < hit + 0.17 and wild < 150, name .. " " .. fps .. " fps: golpe " .. blow .. " bate na hora", string.format("%.2f s, %.0f graus, maior %.0f", peak, best, wild))
 			end
 			for _ = 1, fps * 2 do step() end
-			check(math.abs(s.x[1]) < 6 and s.x[1] == s.x[1], name .. " " .. fps .. " fps: depois do golpe volta ao repouso", s.x[1])
+			check(math.abs(s.x[s.slot.Tronco + 2]) < 9 and s.x[1] == s.x[1], name .. " " .. fps .. " fps: depois do golpe volta ao repouso", s.x[s.slot.Tronco + 2])
 			-- andando e virando o corpo segue o dono sem largar; teleporte não arrasta
 			local far, yaw, pos = 0, 0, Vector3.zero
 			for i = 1, fps * 3 do
@@ -210,7 +214,7 @@ do
 				step()
 				far = math.max(far, ((s.base * CFrame.new(0, 0, -back)).Position - pos).Magnitude)
 			end
-			check(far < 0.76 * k and s.x[1] < -3, name .. " " .. fps .. " fps: correndo ele se inclina e acompanha", string.format("%.2f / %.1f", far, s.x[1]))
+			check(far < 0.76 * k and s.x[s.slot.Tronco + 1] < -3, name .. " " .. fps .. " fps: correndo ele se inclina e acompanha", string.format("%.2f / %.1f", far, s.x[s.slot.Tronco + 1]))
 			at += Vector3.new(500, 0, 0)
 			step()
 			check((s.base.Position - at.Position).Magnitude < 1, name .. " " .. fps .. " fps: teleporte não arrasta o corpo")

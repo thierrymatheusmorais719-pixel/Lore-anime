@@ -93,11 +93,22 @@ def fingers(w, way, out, k, spread, bend, long=1.):
 FE = fingers(WE + V(0, -.15, -.05), (-.12, -.85, -.42), (.25, -.3, .9), 1.05, .2, .42)
 FD = fingers(WD + V(.1, -.05, 0), (.93, -.3, -.12), (-.25, -.95, .1), 1.15, .15, .17)
 def upE(p): return bone(p, SE, EE, .3)
-def lowE(p):
-    s = V(.02, .1, .2); d = smin(bone(p, EE + s, WE + s * 1.1, .19), bone(p, EE - s, WE - s, .16), .04); d = smin(d, ellipsoid(p, WE + V(0, -.2, -.08), (.34, .34, .27)), .1)
-    for P in FE:
-        for a, b in zip(P, P[1:]): last = b is P[-1]; d = smin(d, cone(p, a, b, .125, .035 if last else .1), .03); d = smin(d, ellipsoid(p, a, (.15,) * 3), .03)
+def digits(p, F, lo, hi, r, tip, k, knob=0): # um trecho dos quatro dedos, do nó `lo` ao `hi`; o polegar fica na palma
+    d = np.full(len(p), 9.)
+    for P in F[:4]:
+        for j in range(lo, hi): d = smin(d, cone(p, P[j], P[j + 1], r, tip if j == 3 else r * .85), k)
+        if knob:
+            for j in range(lo, hi): d = smin(d, ellipsoid(p, P[j], (knob,) * 3), .03)
     return d
+def thumb(p, F, r, tip, k):
+    P = F[4]; return near([cone(p, a, b, r, tip if i == len(P) - 2 else r * .85) for i, (a, b) in enumerate(zip(P, P[1:]))], k)
+def curl(F): # onde os dedos dobram (dois lugares) e em volta de que eixo eles fecham
+    a, b = np.mean([P[1] for P in F[:4]], 0), np.mean([P[2] for P in F[:4]], 0); way, bend = unit(np.mean([P[2] - P[1] for P in F[:4]], 0)), np.mean([P[4] - P[2] for P in F[:4]], 0); return a, b, unit(np.cross(way, bend))
+def handE(p): return smin(smin(ellipsoid(p, WE + V(0, -.2, -.08), (.34, .34, .27)), digits(p, FE, 0, 1, .12, .1, .03), .06), thumb(p, FE, .12, .035, .03), .04)
+def fingE(p): return digits(p, FE, 1, 2, .12, .1, .03, .15)
+def tipE(p): return digits(p, FE, 2, 4, .11, .035, .03, .14)
+def lowE(p):
+    s = V(.02, .1, .2); d = smin(bone(p, EE + s, WE + s * 1.1, .19), bone(p, EE - s, WE - s, .16), .04); return smin(d, ellipsoid(p, WE, (.27,) * 3), .1)
 def fibra(p, a, b, n, deep): # feixes de músculo ao longo do braço
     u = unit(b - a); x = unit(np.cross(u, V(.2, 1, .1))); y = np.cross(u, x); q = p - a; an = np.arctan2(q @ y, q @ x); t = q @ u; return deep * np.sin(an * n + 1.1 * np.sin(t * 1.3) + .5 * t)
 def chama(p, roots, k=.07): return near([tube(p, [V(*a), V(*a) + V(*w) * .5 + V(*b), V(*a) + V(*w)], [r, r * .62, .012]) for a, w, b, r in roots], k) # farrapos de carne em labareda
@@ -107,10 +118,10 @@ def upD(p):
     m = lambda t: SD + (ED - SD) * t; d = near([cone(p, SD, ED, .78, .56), ellipsoid(p, m(.12) + V(-.15, 0, .15), (.98, .95, .98)), ellipsoid(p, m(.5) + V(.1, -.25, -.05), (.7, .7, .9), (0, 45, 0)), ellipsoid(p, m(.5) + V(-.1, .3, .05), (.62, .62, .95), (0, 45, 0))], .3)
     return smin(d + fibra(p, SD, ED, 7, .035), chama(p, FO), .16)
 def lowD(p):
-    m = lambda t: ED + (WD - ED) * t; d = near([cone(p, ED, m(.35), .6, .78), cone(p, m(.35), WD, .74, .4), ellipsoid(p, WD + V(.5, -.2, -.05), (.72, .3, .52), (0, 8, -18))], .22) + fibra(p, ED, WD, 7, .04); d = smin(d, chama(p, FC), .16)
-    for P in FD:
-        for a, b in zip(P, P[1:]): last = b is P[-1]; d = smin(d, cone(p, a, b, .2, .07 if last else .165), .07)
-    return d
+    m = lambda t: ED + (WD - ED) * t; d = near([cone(p, ED, m(.35), .6, .78), cone(p, m(.35), WD, .74, .4)], .22) + fibra(p, ED, WD, 7, .04); d = smin(d, chama(p, FC), .16); return smin(d, ellipsoid(p, WD, (.42,) * 3), .1)
+def handD(p): return smin(smin(ellipsoid(p, WD + V(.5, -.2, -.05), (.72, .3, .52), (0, 8, -18)), ellipsoid(p, WD, (.4,) * 3), .2), smin(digits(p, FD, 0, 1, .2, .18, .07), thumb(p, FD, .2, .07, .07), .1), .12)
+def fingD(p): return digits(p, FD, 1, 2, .195, .17, .07, .2)
+def tipD(p): return digits(p, FD, 2, 4, .17, .06, .07, .18)
 
 # ---------------------------------------------------------------- tinta: energia lilás com traço escuro nas dobras
 TINT = V(26, 6, 58), V(74, 26, 140), V(118, 54, 196), V(150, 84, 224), V(186, 126, 242) # no jogo ele é aceso: cor clara aqui viraria branco
@@ -124,7 +135,9 @@ def paint(m, f, dark=None, tooth=None):
 def furo(P): # fundo das órbitas, do nariz e da boca
     q = fold(P); return np.maximum(np.clip(-casca(q) / .05 - .3, 0, 1) * (np.minimum(sock(q), nariz(q)) < .04), boca(P, cima, 1))
 PARTS = [("Tronco", tronco, (-3.4, .1, .1), (3.4, 4.4, 8.2), .085, 17500, (0, 2.8, .7), None, None), ("Cabeca", cranio, (-2.1, -1.3, 7.2), (2.1, 1.9, 11.4), .042, 13000, (0, 1.2, 7.7), "Tronco", furo), ("Queixo", queixo, (-1.2, -1.3, 6.2), (1.2, .7, 8.4), .036, 7500, (0, .25, 8.1), "Cabeca", lambda P: boca(P, baixo, -1)),
-    ("BracoD", upD, (-7, -.8, 2.8), (-1.6, 3.6, 8.7), .1, 5000, SD, "Tronco", None), ("AnteD", lowD, (-7.4, -5, .6), (2.2, 2.2, 5.8), .09, 8000, ED, "BracoD", None), ("BracoE", upE, (2.3, 0, 3.4), (6.1, 2.3, 7.4), .07, 2200, SE, "Tronco", None), ("AnteE", lowE, (4, -5.6, .1), (6.8, 1.6, 5), .065, 7500, EE, "BracoE", None)]
+    ("BracoD", upD, (-7, -.8, 2.8), (-1.6, 3.6, 8.7), .1, 5000, SD, "Tronco", None), ("AnteD", lowD, (-7.4, -5, .6), (2.2, 2.2, 5.8), .09, 5200, ED, "BracoD", None), ("BracoE", upE, (2.3, 0, 3.4), (6.1, 2.3, 7.4), .07, 2200, SE, "Tronco", None), ("AnteE", lowE, (4, -5.6, .1), (6.8, 1.6, 5), .065, 3600, EE, "BracoE", None),
+    ("MaoD", handD, (-3.4, -5, .6), (2.2, -1.4, 3.8), .062, 2600, WD, "AnteD", None), ("DedosD", fingD, (-3.4, -5, .6), (2.2, -1.4, 3.8), .055, 1500, curl(FD)[0], "MaoD", None), ("PontasD", tipD, (-3.4, -5, .6), (2.4, -1.4, 3.8), .055, 2200, curl(FD)[1], "DedosD", None),
+    ("MaoE", handE, (4, -5.8, .1), (7, -1.6, 3.6), .045, 2200, WE, "AnteE", None), ("DedosE", fingE, (4, -5.8, 0), (7, -1.6, 3.6), .045, 1500, curl(FE)[0], "MaoE", None), ("PontasE", tipE, (4, -5.8, 0), (7, -1.6, 3.6), .045, 2200, curl(FE)[1], "DedosE", None)]
 def olhos():
     m = Mesh()
     for s in (1, -1): e = pill((0, 0, 0), (.4, .3, .24), "base", 2, (16, 10)); R = rot(0, -20 * s, 0); e.P = [R @ q + V(EYE[0] * s, -.62, EYE[2]) for q in e.P]; e.N = [R @ q for q in e.N]; m.merge(e)
@@ -132,10 +145,11 @@ def olhos():
 def make(i):
     name, f, lo, hi, st, n, joint, up, dark = PARTS[i]; reset(); m = sculpt(f, lo, hi, st, n); return m.P, m.N, m.T, m.G, paint(m, f, dark, {"Cabeca": cima, "Queixo": baixo}.get(name))
 def main():
-    order = [0, 1, 4, 6, 3, 2, 5]; got = Pool(4).map(make, order, 1); out, W = [], {"base": (255, 255, 255)}
+    order = [0, 1, 4, 6, 3, 2, 5, 7, 8, 9, 10, 11, 12]; got = Pool(4).map(make, order, 1); out, W = [], {"base": (255, 255, 255)}
     def piece(name, m, C, joint, up): m.P = [np.array(p) - V(*joint) for p in m.P]; T = {key(p): c / 255 for p, c in zip(m.P, C)}; out.append((name, m, W, lambda p, n, g: T[key(p)], V(*joint), up))
     for i, (P, N, T, G, C) in zip(order, got): m = Mesh(); m.P, m.N, m.T, m.G = P, N, T, G; piece(PARTS[i][0], m, C, PARTS[i][6], PARTS[i][7])
     e = olhos(); piece("Glow", e, np.repeat(V(255, 206, 22)[None], len(e.P), 0), PARTS[1][6], "Cabeca"); export("Imperfeito", out, sys.argv[1], "Modelo original do jogo")
+    for s, F in (("D", FD), ("E", FE)): x = curl(F)[2]; print("eixo dos dedos (Roblox)", s, "V(%.3f, %.3f, %.3f)" % (-x[0], x[2], x[1]))
     if len(sys.argv) > 2:
         reset(); man = Mesh()
         for a, b in (((-1, -.5, 2), (1, .5, 4)), ((-2, -.5, 2), (-1, .5, 4)), ((1, -.5, 2), (2, .5, 4)), ((-1, -.5, 0), (0, .5, 2)), ((0, -.5, 0), (1, .5, 2)), ((-.6, -.6, 4), (.6, .6, 5.1))): man.merge(pill((V(*a) + V(*b)) / 2, V(*b) - V(*a), "base", 5, (12, 8)))
