@@ -21,7 +21,7 @@ me.Parent = workspace
 me:PivotTo(CFrame.new(0, 3, 0))
 p.Character = me
 local fxFolder = Instance.new("Folder")
-local REAL = PART == "aura" or PART == "sinal" or PART == "onda" or PART == "guerra" or PART == "elem" or PART == "quadro" or PART == "regente" or PART == "luta" or PART == "segurar" or PART == "pacote" or PART == "golpes" or PART == "gear5" or PART == "punho" or PART == "fogo" or PART == "roupa" or PART == "vigia" or PART == "vigiagolpes" or PART == "olhar" or PART == "raposa" -- roda o ClientController de verdade
+local REAL = PART == "aura" or PART == "sinal" or PART == "onda" or PART == "guerra" or PART == "elem" or PART == "quadro" or PART == "regente" or PART == "luta" or PART == "segurar" or PART == "pacote" or PART == "golpes" or PART == "gear5" or PART == "punho" or PART == "fogo" or PART == "roupa" or PART == "vigia" or PART == "imperfeito" or PART == "vigiagolpes" or PART == "olhar" or PART == "raposa" -- roda o ClientController de verdade
 fxFolder.Name = if REAL then "Antiga" else "LocalFx" -- no sinal, quem cria a pasta é o ClientController
 fxFolder.Parent = workspace
 require(RS.Modules.Vfx).start(fxFolder)
@@ -71,7 +71,7 @@ local function export(name, eye, look, fov)
 	for _, d in ipairs(fxFolder:GetDescendants()) do
 		if d:IsA("BasePart") and (d.Transparency or 0) < 1 then
 			local giant = d.Parent and d.Parent.Name == "Colosso"
-			local own = if d.Parent and d.Parent.Name == "Enko" then "Sea:Raposa/" .. d.Name elseif d.Parent and d.Parent.Name == "Vigia" and d.Name ~= "Brilho" then "Sea:Vigia/" .. (if ({ Raio = 1, Nucleo = 1, Cabo = 1 })[string.sub(d.Name, 2)] then string.sub(d.Name, 2) else d.Name) elseif string.sub(d.Name, 1, 7) == "Regente" then "Sea:Regente/" .. string.sub(d.Name, 8) elseif d.Parent and string.sub(d.Parent.Name, 1, 6) == "Legiao" then "Sea:" .. d.Parent.Name .. "/" .. d.Name else nil
+			local own = if d.Parent and d.Parent.Name == "Enko" then "Sea:Raposa/" .. d.Name elseif d.Parent and d.Parent.Name == "Vigia" and d.Name ~= "Brilho" then "Sea:Vigia/" .. (if ({ Raio = 1, Nucleo = 1, Cabo = 1 })[string.sub(d.Name, 2)] then string.sub(d.Name, 2) else d.Name) elseif d.Parent and d.Parent.Name == "Imperfeito" then "Sea:Imperfeito/" .. d.Name elseif string.sub(d.Name, 1, 7) == "Regente" then "Sea:Regente/" .. string.sub(d.Name, 8) elseif d.Parent and string.sub(d.Parent.Name, 1, 6) == "Legiao" then "Sea:" .. d.Parent.Name .. "/" .. d.Name else nil
 			local weld = d:FindFirstChildOfClass("Weld")
 			if own and weld and weld.Part0 and d.Parent.Name == "TrajeRegente" then -- preso no avatar: a pose do corpo decide o lugar
 				local _, solved = __MOCK_SOLVE(me)
@@ -711,6 +711,24 @@ if REAL then -- expansão de domínio com o ClientController real: sinal de mão
 		for _, e in ipairs(SIM.errors) do
 			print("ERRO: " .. e)
 		end
+		return
+	end
+	if PART == "imperfeito" then -- a forma imperfeita, na medida da chegada
+		local Osso = require(RS.Modules.GuardiaoOsso)
+		task.spawn(Osso.preload)
+		SIM.frames(240)
+		local base = CFrame.lookAt(ORIGIN, ORIGIN + AHEAD) + V(0, -2.9, 0)
+		Osso.show(base * CFrame.new(0, 0, Osso.back()), 1.35, 0.9, 6)
+		local function look(name, x, y, z, ty) export("luta_imperfeito_" .. name, (base * CFrame.new(x, y, z)).Position, (base * CFrame.new(0, ty or 9, 0)).Position, 50) end
+		SIM.frames(34)
+		look("abre", -5, 8, -31)
+		SIM.frames(30)
+		look("grito", 5, 8, -28)
+		SIM.frames(110)
+		look("frente", 0, 8, -31)
+		look("lado", -31, 9, -2)
+		look("costas", 5, 11, 31)
+		look("rosto", 3, 14, -13, 14.5)
 		return
 	end
 	if PART == "vigia" then -- o guardião alado do Sasuke: o golpe quadro a quadro e o retrato

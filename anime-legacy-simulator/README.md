@@ -1200,6 +1200,7 @@ Se o personagem aparecer em R15, no Studio: *Home > Game Settings > Avatar > R6*
 - **Chão de borracha** (`R6AnimationController`): no Gear 5 o piso afunda numa cova redonda de 30 studs, sobe e se acalma; o pulo sai mais alto. Só o desenho mexe, a
   colisão fica no lugar. Usa malha editável; onde ela não é permitida, monta a mesma cova com peças. Ajustes: `RUBBER` (raio), `DEEP` (força) e `WAVE` (duração).
 - **Cena do Gear 5** (`CenaGear5`, 7 s): afunda, é lançado, a roupa branca aparece, mergulha, o chão ondula e ele quica. Cena original deste jogo.
+- **Forma imperfeita do Vigia** (`GuardiaoOsso`, malha `SeaMeshes/Imperfeito`, feita por `tools/fauna/imperfeito.py`): meio corpo de ossos roxos acesos, crânio de chifres com olhos amarelos, costelas atrás de quem chama, braço direito já com carne protegendo a frente e esquerdo só de osso. Oito peças, 54 539 triângulos. Aparece na chegada do Vigia da Tempestade, antes do gigante: sobe do chão, abre os braços, fecha a guarda e grita. Só desenho, sem dano nem colisão. O Vigia de Marfim, abaixo, virou a reserva de aparelhos que não montam malhas.
 - **Vigia de Marfim** (`GuardiaoOsso`): guardião original feito só de ossos, marfim com luz lilás, na especial C do Despertar de `ArcoVoltaico`. Cada osso é uma peça com
   nome e grupo: para continuar o modelo, acrescente linhas `rod(...)` ou `knob(...)` em `bones()`.
 - **Poderes fora do jogo**: `InfinitoCeleste`, `CeifaLunar` e `RegenteCrepusculo` ficam em `GameConfig.Retired`. Quem os tinha salvo continua com o resto. O código não foi

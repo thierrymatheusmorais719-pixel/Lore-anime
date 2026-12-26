@@ -33,7 +33,7 @@ local SKINS: { [string]: { [string]: Skin } } = {
 		BackU = PELO, BackD = PELO, BackP = PELE },
 }
 local NEON: { [string]: boolean } = { Glow = true, Raio = true, Nucleo = true } -- olhos acesos e lâminas de energia: brilham sozinhos
-local ENERGY: { [string]: boolean } = { Vigia = true } -- corpo inteiro de energia: tudo aceso; nos olhos, o preto não emite luz e só o ponto vermelho brilha
+local ENERGY: { [string]: boolean } = { Vigia = true, Imperfeito = true } -- corpo inteiro de energia: tudo aceso; nos olhos, o preto não emite luz e só o ponto vermelho brilha
 function SeaMesh.skinOf(species: string, piece: string): Skin?
 	if NEON[piece] or piece == "Olhos" or piece == "Dentes" or piece == "Presas" then
 		return nil -- lisos

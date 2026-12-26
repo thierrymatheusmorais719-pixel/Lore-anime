@@ -84,7 +84,7 @@ function VigiaChegada.play(model: Model, mine: boolean, pos: Vector3, dir: Vecto
 		VfxMalha.burst("Onda", CF(feet + UP), { Color = LILAC, Life = 0.7, From = V(4, 6, 4), To = V(42, 14, 42), Turn = 1.4, Hold = 0.2, Shade = true })
 		shake(1, 0.5)
 		GuardiaoOsso.show(function()
-			return if Vigia.active(model) then CFrame.lookAt(feet, feet + dir) * CF(0, 0, 3) else nil
+			return if Vigia.active(model) then CFrame.lookAt(feet, feet + dir) * CF(0, 0, GuardiaoOsso.back()) else nil
 		end, 1.35, 0.9, B - gather + 0.35)
 	end)
 	for i = 1, 4 do -- a energia que ele puxa do chão, em raios, cada vez mais perto

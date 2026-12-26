@@ -56,6 +56,30 @@ SIM.frames(40)
 check(Guard.count() < 260 and #workspace:GetDescendants() > rest + 30, "aparece inteiro", #workspace:GetDescendants() - rest)
 SIM.frames(260)
 check(#workspace:GetDescendants() <= rest + 2 and blew == 1, "bate uma vez e some sem deixar peça", #workspace:GetDescendants() - rest)
+print("FORMA IMPERFEITA (malha)")
+do
+	local function find() return workspace:FindFirstChild("Imperfeito", true) end
+	task.spawn(Guard.preload)
+	SIM.frames(200)
+	check(Guard.ready(), "as oito peças da malha carregam")
+	local place: any = CFrame.new(40, 0, 0)
+	blew = 0
+	Guard.show(function() return place end, 1.35, 0.9, 3, function() blew += 1 end)
+	SIM.frames(75)
+	local m = find()
+	check(m and #m:GetChildren() == 8, "aparece com oito peças", m and #m:GetChildren())
+	local trunk, head, right, left = m.Tronco, m.Cabeca, m.AnteD, m.AnteE
+	check(trunk.Position.Z > 1, "as costelas ficam atrás de quem chama", trunk.Position.Z)
+	check(right.Position.Z < -0.5 and left.Position.Z < 0, "os dois antebraços vêm para a frente", string.format("%.1f %.1f", right.Position.Z, left.Position.Z))
+	check(head.Position.Y > trunk.Position.Y + 5 and head.Position.Y < 24, "crânio acima do tronco", head.Position.Y)
+	check(trunk.Transparency < 0.01 and not trunk.CanCollide and not trunk.CanQuery, "visível e sem atrapalhar golpes")
+	place = CFrame.new(60, 0, 0)
+	SIM.frames(4)
+	check(math.abs(trunk.Position.X - 60) < 3, "acompanha quem chama", trunk.Position.X)
+	place = nil
+	SIM.frames(200)
+	check(not find() and blew == 1 and #workspace:GetDescendants() <= rest + 2, "sai junto com quem chama, sem deixar peça", #workspace:GetDescendants() - rest)
+end
 
 print("VIGIA DA TEMPESTADE (guardião alado do Sasuke)")
 do

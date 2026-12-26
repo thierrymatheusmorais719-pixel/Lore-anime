@@ -20,6 +20,7 @@ local V = Vector3.new
 local VigiaCliente = {}
 function VigiaCliente.preload(mine: boolean?)
 	VigiaAlado.preload()
+	task.spawn(GuardiaoOsso.preload) -- a forma imperfeita, que aparece na chegada
 	task.delay(2, OlharTempestade.preload, mine) -- os olhos da tecla Y: o rosto para todos, os da tela só para quem usa
 end
 export type Tools = {
