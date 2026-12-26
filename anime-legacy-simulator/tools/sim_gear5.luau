@@ -57,6 +57,44 @@ check(Guard.count() < 260 and #workspace:GetDescendants() > rest + 30, "aparece 
 SIM.frames(260)
 check(#workspace:GetDescendants() <= rest + 2 and blew == 1, "bate uma vez e some sem deixar peça", #workspace:GetDescendants() - rest)
 
+print("VIGIA DA TEMPESTADE (guardião alado do Sasuke)")
+do
+	local Vigia, Mesh = require(M.VigiaAlado), require(M.SeaMesh)
+	local pieces: any = {}
+	task.spawn(function() Vigia.preload() pieces = Mesh.pieces("Vigia") end)
+	SIM.frames(240)
+	local count = 0
+	for _ in pairs(pieces) do count += 1 end
+	check(count == 19 and pieces.Raio ~= nil and pieces.DAsaAlta ~= nil and pieces.EAsaBaixa ~= nil, "as 19 peças da malha existem", count)
+	local known = {}
+	for name in pairs(pieces) do known[name] = true end
+	known.DRaio, known.ERaio = true, true
+	local lost = ""
+	for id, pose in pairs(Vigia.Poses) do for name in pairs(pose) do if not known[name] then lost ..= id .. "." .. name .. " " end end end
+	check(lost == "", "toda pose mexe em peças que existem", lost)
+	local before, list = #workspace:GetDescendants(), {}
+	task.spawn(Vigia.show, CFrame.new(500, 0, 500), 2.7, { 0.9, 1.52 }, 3.2, function(i, tip) table.insert(list, { i, tip }) end)
+	local giant, below, top = nil, 0, 0
+	for f = 1, 150 do
+		SIM.frames(1)
+		giant = giant or workspace:FindFirstChild("Vigia", true)
+		if giant and f > 45 then
+			for _, d in ipairs(giant:GetChildren()) do
+				if d:IsA("BasePart") and string.find(d.Name, "Garra") then below = math.min(below, d.Position.Y - d.Size.Y / 2) end
+				if d.Name == "Cabeca" then top = math.max(top, d.Position.Y) end
+			end
+		end
+	end
+	check(giant ~= nil and #list == 2 and list[1][1] == 1 and list[2][1] == 2, "dois golpes, um por acerto do servidor", #list)
+	check(below > -1.6 and top > 22, "os pés não afundam e ele tem mais de 22 studs", below, top)
+	check(list[2] ~= nil and list[2][2].Z < 500 and list[2][2].Y < 9, "a segunda pancada chega perto do chão, na frente dele", list[2] and tostring(list[2][2]))
+	SIM.frames(120)
+	check(#workspace:GetDescendants() <= before + 2, "some sem deixar peça", #workspace:GetDescendants() - before)
+	local a
+	for _, one in ipairs(PowerConfig.kit("ArcoVoltaico").Awake) do if one.Id == "ArcoVoltaicoAltaC" then a = one end end
+	check(a.Name == "Spectral Warrior" and a.Hits == 2 and a.CastTime == 0.9, "o golpe continua com o mesmo nome")
+end
+
 print("CENA E CHÃO DE BORRACHA")
 local tile = Instance.new("Part")
 tile.Name, tile.Anchored, tile.Size, tile.Position, tile.Material = "PisoDeTeste", true, V(160, 2, 160), V(3000, 199, 3000), Enum.Material.Slate

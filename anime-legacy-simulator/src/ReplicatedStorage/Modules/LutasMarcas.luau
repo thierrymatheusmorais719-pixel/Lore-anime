@@ -1,13 +1,14 @@
 --!strict
 -- LutasMarcas (ModuleScript) — ReplicatedStorage > Modules > LutasMarcas
 -- O desenho próprio dos golpes de cada personagem novo (PowerConfig.Expansao). Cada um tem um TEMA com material, forma e movimento só dele:
---   1 cata-ventos e rajadas · 2 agulhas de tempestade e o guardião de ossos · 3 eclipse e penas · 4 leque de lâminas e chuva · 5 borracha: braços e pés que esticam
+--   1 cata-ventos e rajadas · 2 agulhas de tempestade e o guardião alado · 3 eclipse e penas · 4 leque de lâminas e chuva · 5 borracha: braços e pés que esticam
 --   6 rastro de sol · 7 forja e metal quente · 8 constelação · 9 rio e carpas · 10 lentes e molduras · 11 ar rachado · 12 poça de sombra
 -- Um tema diz como é a preparação (hold), a batida (burst), a onda (wave), a marca no chão (mark) e o que gira na defesa (ring).
 -- Os TEMPOS continuam no LutaKit, iguais aos do servidor. Só desenho: dano, alcance e nomes ficam na ficha. Roda só no CLIENTE.
 
 local K = require(script.Parent:WaitForChild("LutaKit"))
 local Guardiao = require(script.Parent:WaitForChild("GuardiaoOsso"))
+local Vigia = require(script.Parent:WaitForChild("VigiaAlado"))
 local Infinito = require(script.Parent:WaitForChild("VfxInfinito"))
 local VfxOrbe = require(script.Parent:WaitForChild("VfxOrbe"))
 local VfxMalha = require(script.Parent:WaitForChild("VfxMalha"))
@@ -849,9 +850,46 @@ local SPECIAL: { [string]: K.Draw } = {
 	ParalaxeBaseZ = azul(1), ParalaxeAltaZ = azul(1.35), ParalaxeBaseX = vermelho(1), ParalaxeAltaX = vermelho(1.2), ParalaxeAltaC = ROXO, ArcoVoltaicoAltaX = CHAMAS,
 	MolaRubraAltaZ = CenaPunho.combo, MolaRubraAltaV = CenaPunho.final,
 	ArcoVoltaicoAltaV = tempestade, ParalaxeAltaV = function() end, -- a expansão de domínio é uma cena do ClientController
-	-- o guardião de ossos levanta atrás de quem usa e bate as duas mãos no chão
+	-- o Vigia da Tempestade levanta atrás de quem usa, corta com uma lâmina e crava as duas; sem a malha dele vem o guardião de ossos
 	ArcoVoltaicoAltaC = K.burst({
 		cast = function(s, ground, radius, time)
+			if Vigia.ready() then
+				local a = s.ability
+				local size = 2.7 * math.clamp(radius / a.Size, 1, 1.5)
+				local start = K.aim(ground - s.dir * 11, s.dir)
+				local where = if s.mine then nil else s.pos
+				Audio.play("Awaken", 0.6, 0.7, where)
+				kit.groundRing(ground - s.dir * 11 + V(0, 0.2, 0), Vigia.Lilac, 9, time, 0.8)
+				local hits = { time }
+				for i = 2, a.Hits do
+					hits[i] = time + (i - 1) * a.Interval
+				end
+				local life = hits[#hits] + 1.7
+				Vigia.show(start, size, hits, life, function(i, tip)
+					local p = V(ground.X, ground.Y, ground.Z) + s.dir * 3
+					Audio.play(if i == 1 then "Lamina" else "Slam", 0.9, 0.7, where)
+					if i == 1 then -- o corte: uma lua de luz varre a frente
+						kit.slash(K.aim(p + V(0, 5, 0), s.dir) * ANG(0, 0, rad(-24)), Vigia.Lilac, radius * 0.9, 1.2, 0.34)
+						kit.groundRing(p + V(0, 0.2, 0), Vigia.Lilac, radius * 0.8, 0.4, 0.8)
+						kit.dust(p, radius * 0.5, kit.soil(p).color)
+						return
+					end
+					kit.flash(V(tip.X, ground.Y + 1.5, tip.Z), Vigia.Pale, 2)
+					kit.groundRing(p + V(0, 0.2, 0), Vigia.Pale, radius * 1.1, 0.6, 1.2)
+					kit.cracks(p, radius * 0.9, Vigia.Lilac, 10, 1.8)
+					kit.scorch(p, radius * 0.6, 3)
+					kit.dust(p, radius * 0.8, kit.soil(p).color)
+					kit.debris(p, radius * 0.4, 8, 28, 0.9)
+					for k = 1, 4 do -- raios sobem das lâminas cravadas
+						local q = p + K.polar(k * 1.6, radius * 0.45, 0)
+						kit.bolt(q, q + V(rand(-3, 3), rand(9, 15), rand(-3, 3)), if k % 2 == 0 then Vigia.Pale else Vigia.Lilac, 0.5, 0.2, 1)
+					end
+				end)
+				task.delay(life - 0.6, function() -- desfaz-se em penas
+					K.loose(start.Position + V(0, 6 * size, 0), { mesh = "Pena", n = 20, size = 1.5, spread = 13, up = 5, life = 1.5, color = function(k) return if k % 2 == 0 then Vigia.Lilac else Vigia.Pale end, float = true, drop = 13, matte = false })
+				end)
+				return
+			end
 			local at = K.aim(ground - s.dir * 7, s.dir)
 			Guardiao.show(at, 1.15, time + 0.12, time + 1.9, function(blow)
 				local p = blow.Position

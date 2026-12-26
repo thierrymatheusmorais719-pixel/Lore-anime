@@ -24,6 +24,7 @@ local VfxInfinito = require(Modules:WaitForChild("VfxInfinito"))
 local VfxCeifa = require(Modules:WaitForChild("VfxCeifa"))
 local VfxGuerra = require(Modules:WaitForChild("VfxGuerra"))
 local Colosso = require(Modules:WaitForChild("Colosso"))
+local VigiaAlado = require(Modules:WaitForChild("VigiaAlado"))
 local ArtesClient = require(Modules:WaitForChild("ArtesClient"))
 local RegenteClient = require(Modules:WaitForChild("RegenteClient"))
 local BarraDeArtes = require(Modules:WaitForChild("BarraDeArtes"))
@@ -991,6 +992,8 @@ local function warmTitan(who: Player)
 		if who:GetAttribute("EquippedPower") == "GuerraIndigo" then
 			task.delay(4, Colosso.preload)
 			task.delay(7, ArtesClient.preload)
+		elseif who:GetAttribute("EquippedPower") == "ArcoVoltaico" then
+			task.delay(3, VigiaAlado.preload)
 		end
 	end
 	check()

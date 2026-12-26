@@ -21,7 +21,7 @@ me.Parent = workspace
 me:PivotTo(CFrame.new(0, 3, 0))
 p.Character = me
 local fxFolder = Instance.new("Folder")
-local REAL = PART == "aura" or PART == "sinal" or PART == "onda" or PART == "guerra" or PART == "elem" or PART == "quadro" or PART == "regente" or PART == "luta" or PART == "segurar" or PART == "pacote" or PART == "golpes" or PART == "gear5" or PART == "punho" or PART == "fogo" or PART == "roupa" -- roda o ClientController de verdade
+local REAL = PART == "aura" or PART == "sinal" or PART == "onda" or PART == "guerra" or PART == "elem" or PART == "quadro" or PART == "regente" or PART == "luta" or PART == "segurar" or PART == "pacote" or PART == "golpes" or PART == "gear5" or PART == "punho" or PART == "fogo" or PART == "roupa" or PART == "vigia" -- roda o ClientController de verdade
 fxFolder.Name = if REAL then "Antiga" else "LocalFx" -- no sinal, quem cria a pasta é o ClientController
 fxFolder.Parent = workspace
 require(RS.Modules.Vfx).start(fxFolder)
@@ -71,7 +71,7 @@ local function export(name, eye, look, fov)
 	for _, d in ipairs(fxFolder:GetDescendants()) do
 		if d:IsA("BasePart") and (d.Transparency or 0) < 1 then
 			local giant = d.Parent and d.Parent.Name == "Colosso"
-			local own = if string.sub(d.Name, 1, 7) == "Regente" then "Sea:Regente/" .. string.sub(d.Name, 8) elseif d.Parent and string.sub(d.Parent.Name, 1, 6) == "Legiao" then "Sea:" .. d.Parent.Name .. "/" .. d.Name else nil
+			local own = if d.Parent and d.Parent.Name == "Vigia" then "Sea:Vigia/" .. (if string.sub(d.Name, 2) == "Raio" then "Raio" else d.Name) elseif string.sub(d.Name, 1, 7) == "Regente" then "Sea:Regente/" .. string.sub(d.Name, 8) elseif d.Parent and string.sub(d.Parent.Name, 1, 6) == "Legiao" then "Sea:" .. d.Parent.Name .. "/" .. d.Name else nil
 			local weld = d:FindFirstChildOfClass("Weld")
 			if own and weld and weld.Part0 and d.Parent.Name == "TrajeRegente" then -- preso no avatar: a pose do corpo decide o lugar
 				local _, solved = __MOCK_SOLVE(me)
@@ -607,6 +607,27 @@ if REAL then -- expansão de domínio com o ClientController real: sinal de mão
 					p:SetAttribute("ChargeId", "")
 					SIM.frames(200)
 				end
+			end
+		end
+	end
+	if PART == "vigia" then -- o guardião alado do Sasuke: o golpe quadro a quadro e o retrato
+		local PowerConfig = require(RS.Modules.PowerConfig)
+		local Vigia = require(RS.Modules.VigiaAlado)
+		p:SetAttribute("EquippedPower", "ArcoVoltaico")
+		task.spawn(Vigia.preload)
+		SIM.frames(240)
+		local a
+		for _, one in ipairs(PowerConfig.kit("ArcoVoltaico").Awake) do if one.Slot == "C" then a = one end end
+		RS.Remotes.PowerEffect:FireClient(p, p, "ArcoVoltaico", a.Id, ORIGIN + AHEAD * a.Range, AHEAD, a.Size, a.CastTime)
+		local gone = 0
+		for i, o in ipairs({ { 0.3 }, { 0.62 }, { 0.86 }, { 0.92 }, { 1.2 }, { 1.36 }, { 1.54 }, { 1.7 }, { 2.75, true }, { 3.05 } }) do
+			SIM.frames(math.round(o[1] * 60) - gone)
+			gone = math.round(o[1] * 60)
+			export(string.format("luta_vigia_%02d", i), V(-23, 12, -42), V(0, 13, -2), 58)
+			if o[2] then
+				export("luta_vigia_retrato", V(7, 10, -50), V(0, 15, 6), 50)
+				export("luta_vigia_costas", V(-22, 18, 46), V(0, 14, 4), 54)
+				export("luta_vigia_perto", V(5, 21, -15), V(0, 22.5, 6), 52)
 			end
 		end
 	end
