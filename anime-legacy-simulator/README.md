@@ -656,8 +656,8 @@ há três passagens: o portão, a clareira da raposa e a trilha do mirante. Altu
 
 ![](preview/enko_folha.png)
 
-Ela é laranja e fica agachada para o bote: braços abertos de cotovelo alto, mãos de garras claras, dentes à mostra, mancha preta grande em volta do
-olho branco de íris vermelha, juba creme no peito e nove caudas de ponta clara (perto de 90 studs de altura). O pelo é esculpido em mechas e tem textura
+Ela é laranja e fica agachada para o bote: braços abertos de cotovelo alto, mãos de garras claras, dentes à mostra, mancha preta do olho até a orelha,
+olho branco de íris vermelha no fundo da órbita e nove caudas separadas em leque, finas na raiz (perto de 110 studs de altura). O pelo é esculpido em mechas e tem textura
 própria ("Pelo", em `SkinTexture`). As mãos ficam presas no chão enquanto o corpo balança: o cotovelo se dobra sozinho (`FoxPose`). A malha sai de
 `tools/fauna/raposa.py`. A clareira tem 140 studs de raio de luta. Tamanho e alcance dos golpes ficam em `FoxConfig`.
 
