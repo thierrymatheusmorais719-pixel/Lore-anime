@@ -897,8 +897,8 @@ local SPECIAL: { [string]: K.Draw } = {
 						kit.bolt(q, q + V(rand(-3, 3), rand(9, 15), rand(-3, 3)), if k % 2 == 0 then Vigia.Pale else Vigia.Lilac, 0.5, 0.2, 1)
 					end
 				end, s.model)
-				task.delay(life - 0.6, function() -- desfaz-se em penas
-					K.loose(start.Position + V(0, 6 * size, 0), { mesh = "Pena", n = 20, size = 1.5, spread = 13, up = 5, life = 1.5, color = function(k) return if k % 2 == 0 then Vigia.Lilac else Vigia.Pale end, float = true, drop = 13, matte = false })
+				task.delay(life - 0.6, function() -- desfaz-se em estilhaços de energia
+					K.loose(start.Position + V(0, 6 * size, 0), { mesh = "Lamina", n = 20, size = 1.5, spread = 13, up = 5, life = 1.5, color = function(k) return if k % 2 == 0 then Vigia.Lilac else Vigia.Pale end, float = true, drop = 13, matte = false })
 				end)
 				return
 			end

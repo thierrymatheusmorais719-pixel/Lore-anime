@@ -1,7 +1,7 @@
 --!strict
 -- VigiaAlado (ModuleScript) — ReplicatedStorage > Modules > VigiaAlado
--- Vigia da Tempestade: o guardião do Sasuke de armadura completa, com quatro asas, duas espadas e escudo (malhas de
--- tools/fauna/vigia.py). Sobe do chão atrás do dono, abre as asas, corta com uma lâmina, crava as duas e se desfaz em penas.
+-- Vigia da Tempestade: o guardião do Sasuke de corpo inteiro: quimono, ombreiras, duas asas de demônio e duas espadas em chama (malhas de
+-- tools/fauna/vigia.py). Sobe do chão atrás do dono, abre as asas, corta com uma lâmina, crava as duas e se desfaz em estilhaços.
 -- Sem as malhas, ou nos gráficos baixos, quem aparece é o guardião de ossos (GuardiaoOsso). Só desenho, só no CLIENTE.
 
 local SeaMesh = require(script.Parent:WaitForChild("SeaMesh"))
@@ -15,12 +15,12 @@ local rad, sin = math.rad, math.sin
 
 local VigiaAlado = {}
 VigiaAlado.Height = 9.9 -- até o alto do crânio, na medida da escultura
-VigiaAlado.Lilac, VigiaAlado.Pale, VigiaAlado.Deep = Color3.fromRGB(176, 142, 255), Color3.fromRGB(236, 224, 255), Color3.fromRGB(104, 72, 206)
+VigiaAlado.Lilac, VigiaAlado.Pale, VigiaAlado.Deep = Color3.fromRGB(162, 108, 246), Color3.fromRGB(228, 206, 255), Color3.fromRGB(84, 36, 176)
 local GRIP = V(2.52, 4.24, -0.18) -- mão direita (a esquerda é o espelho)
 local ANKLE = 0.62
 local CORE = V(0, 6.82, -0.62) -- meio do vão do peito: ali fica o corpo de quem usou
 local ENTER = 0.14 -- o jogador faz o gesto do golpe antes de subir
-local CLEAR = 0.06 -- transparência do corpo de energia
+local CLEAR = 0 -- corpo sólido, como na folha: meio transparente, o peito e a saia sumiam contra o céu
 
 type Pose = { [string]: Vector3 }
 type Key = { at: number, pose: Pose, cut: boolean? }
@@ -38,17 +38,17 @@ local function both(p: Pose): Pose
 	end
 	return out
 end
-local BORN = both({ Tronco = V(-34, 0, 0), Cabeca = V(-24, 0, 0), DBraco = V(34, 24, 6), DMao = V(66, 0, 0), DRaio = V(-70, 0, 0), DCoxa = V(62, 0, 8), DCanela = V(-88, 0, 0), DAsaAlta = V(0, -72, -34), DAsaBaixa = V(0, -66, -10) })
+local BORN = both({ Tronco = V(-34, 0, 0), Cabeca = V(-24, 0, 0), DBraco = V(34, 24, 6), DMao = V(66, 0, 0), DRaio = V(-70, 0, 0), DCoxa = V(62, 0, 8), DCanela = V(-88, 0, 0), DAsaAlta = V(0, -72, -34) })
 local WIND = { Tronco = V(10, -36, 0), Cabeca = V(-4, 28, 0), DBraco = V(138, 0, 34), DMao = V(46, 0, 0), DRaio = V(-8, 0, 0), EBraco = V(18, 0, -26), EMao = V(40, 0, 0), ERaio = V(-70, 0, 0), DCoxa = V(-8, 0, 6), DCanela = V(-16, 0, 0), ECoxa = V(24, 0, -6), ECanela = V(-26, 0, 0),
-	DAsaAlta = V(0, 10, 8), EAsaAlta = V(0, -10, -8), DAsaBaixa = V(0, 8, 0), EAsaBaixa = V(0, -8, 0) } :: Pose
+	DAsaAlta = V(0, 10, 8), EAsaAlta = V(0, -10, -8) } :: Pose
 local SLASH = { Tronco = V(-20, 38, 0), Cabeca = V(10, -26, 0), DBraco = V(58, 34, 8), DMao = V(12, 0, 0), DRaio = V(-70, 26, 0), EBraco = V(-16, 0, -30), EMao = V(34, 0, 0), ERaio = V(-58, 0, 0), DCoxa = V(34, 0, 6), DCanela = V(-40, 0, 0), ECoxa = V(-20, 0, -6), ECanela = V(-14, 0, 0),
-	DAsaAlta = V(0, -34, -6), EAsaAlta = V(0, 18, 0), DAsaBaixa = V(0, -24, 0), EAsaBaixa = V(0, 14, 0) } :: Pose
-local RAISE = both({ Tronco = V(15, 0, 0), Cabeca = V(-6, 0, 0), DBraco = V(158, 0, 16), DMao = V(34, 0, 0), DRaio = V(-14, 0, 0), DCoxa = V(-6, 0, 7), DCanela = V(-14, 0, 0), DAsaAlta = V(0, 16, 12), DAsaBaixa = V(0, 12, 6) })
-local SLAM = both({ Tronco = V(-34, 0, 0), Cabeca = V(22, 0, 0), DBraco = V(66, 14, 4), DMao = V(10, 0, 0), DRaio = V(-72, 6, 0), DCoxa = V(40, 0, 10), DCanela = V(-58, 0, 0), ECoxa = V(-14, 0, -10), ECanela = V(-34, 0, 0), DAsaAlta = V(0, -46, -10), DAsaBaixa = V(0, -34, -6) })
-local STAND = both({ Tronco = V(2, 0, 0), Cabeca = V(-6, 0, 0), DBraco = V(12, 0, 26), DMao = V(30, 0, 0), DRaio = V(-92, -14, 0), DCoxa = V(8, 0, 6), DCanela = V(-10, 0, 0), ECoxa = V(-8, 0, -6), ECanela = V(-6, 0, 0), DAsaAlta = V(0, 6, 4), DAsaBaixa = V(0, 4, 0) })
+	DAsaAlta = V(0, -34, -6), EAsaAlta = V(0, 18, 0) } :: Pose
+local RAISE = both({ Tronco = V(15, 0, 0), Cabeca = V(-6, 0, 0), DBraco = V(158, 0, 16), DMao = V(34, 0, 0), DRaio = V(-14, 0, 0), DCoxa = V(-6, 0, 7), DCanela = V(-14, 0, 0), DAsaAlta = V(0, 16, 12) })
+local SLAM = both({ Tronco = V(-34, 0, 0), Cabeca = V(22, 0, 0), DBraco = V(66, 14, 4), DMao = V(10, 0, 0), DRaio = V(-72, 6, 0), DCoxa = V(40, 0, 10), DCanela = V(-58, 0, 0), ECoxa = V(-14, 0, -10), ECanela = V(-34, 0, 0), DAsaAlta = V(0, -46, -10) })
+local STAND = both({ Tronco = V(2, 0, 0), Cabeca = V(-6, 0, 0), DBraco = V(12, 0, 26), DMao = V(30, 0, 0), DRaio = V(-92, -14, 0), DCoxa = V(8, 0, 6), DCanela = V(-10, 0, 0), ECoxa = V(-8, 0, -6), ECanela = V(-6, 0, 0), DAsaAlta = V(0, 6, 4) })
 VigiaAlado.Poses = { BORN = BORN, WIND = WIND, SLASH = SLASH, RAISE = RAISE, SLAM = SLAM, STAND = STAND }
 -- a ponta chega depois do corpo: as asas e as lâminas seguem com atraso
-local LATE: { [string]: number } = { Cabeca = 0.02, Mao = 0.02, Raio = 0.035, AsaAlta = 0.09, AsaBaixa = 0.12 }
+local LATE: { [string]: number } = { Cabeca = 0.02, Mao = 0.02, Raio = 0.035, AsaAlta = 0.09 }
 
 local function smooth(t: number): number
 	t = math.clamp(t, 0, 1)

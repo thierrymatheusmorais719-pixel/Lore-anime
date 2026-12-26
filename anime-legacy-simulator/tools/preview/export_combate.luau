@@ -620,7 +620,7 @@ if REAL then -- expansão de domínio com o ClientController real: sinal de mão
 		for _, one in ipairs(PowerConfig.kit("ArcoVoltaico").Awake) do if one.Slot == "C" then a = one end end
 		RS.Remotes.PowerEffect:FireClient(p, p, "ArcoVoltaico", a.Id, ORIGIN + AHEAD * a.Range, AHEAD, a.Size, a.CastTime)
 		local gone = 0
-		for i, o in ipairs({ { 0.3 }, { 0.62 }, { 0.86 }, { 0.92 }, { 1.2 }, { 1.36 }, { 1.54 }, { 1.7 }, { 2.75, true }, { 3.05 } }) do
+		for i, o in ipairs({ { 0.3 }, { 0.62 }, { 0.86 }, { 0.92 }, { 1.2 }, { 1.36 }, { 1.54 }, { 1.7 }, { 2.55, true }, { 3.05 } }) do
 			SIM.frames(math.round(o[1] * 60) - gone)
 			gone = math.round(o[1] * 60)
 			export(string.format("luta_vigia_%02d", i), V(-25, 13, -46), V(0, 15, -2), 58)
