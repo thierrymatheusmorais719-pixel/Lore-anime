@@ -67,7 +67,7 @@ end
 -- A RAPOSA
 --------------------------------------------------------------------------------
 type View = {
-	model: Model, rig: FoxPose.Rig, state: FoxPose.State, goal: FoxPose.State, foot: CFrame, aura: { ParticleEmitter }, rates: { number }, light: PointLight,
+	model: Model, rig: FoxPose.Rig, state: FoxPose.State, goal: FoxPose.State, foot: CFrame, aura: { ParticleEmitter }, rates: { number }, light: PointLight, shadow: Part,
 	jump: { from: Vector3, to: Vector3, start: number, crouch: number, time: number }?, rush: { from: Vector3, to: Vector3, start: number }?, claw: number, roar: number, charge: number, died: number,
 }
 local view: View? = nil
@@ -101,13 +101,19 @@ local function open(model: Model, root: BasePart): View
 	add(burning(body, "rbxasset://textures/particles/sparkles_main.dds", { Color = ColorSequence.new(rgb(255, 200, 90), rgb(255, 70, 20)), Rate = 22, Lifetime = NumberRange.new(1.2, 2.6), Speed = NumberRange.new(5, 14), Size = NumberSequence.new(0.7, 0), LightEmission = 1, LightInfluence = 0,
 		Acceleration = V(0, 6, 0), SpreadAngle = Vector2.new(180, 180), Drag = 1 }))
 	for _, tail in ipairs(rig.Tails) do -- uma chama na ponta de cada cauda
-		add(burning(rig.Parts[tail.first + FoxConfig.TailSegments - 1], Fogo.Lick, { Color = ColorSequence.new(rgb(255, 190, 90), rgb(255, 40, 20)), Rate = 9, Lifetime = NumberRange.new(0.5, 0.9), Speed = NumberRange.new(1, 4), Size = NumberSequence.new(4.4, 0.6),
+		add(burning(rig.Parts[tail.first + FoxConfig.TailSegments * 2 - 2], Fogo.Lick, { Color = ColorSequence.new(rgb(255, 190, 90), rgb(255, 40, 20)), Rate = 9, Lifetime = NumberRange.new(0.5, 0.9), Speed = NumberRange.new(1, 4), Size = NumberSequence.new(4.4, 0.6),
 			LightEmission = 1, LightInfluence = 0, Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.6), NumberSequenceKeypoint.new(1, 1) }), Acceleration = V(0, 8, 0) }))
 	end
 	local light = Instance.new("PointLight")
 	light.Color, light.Range, light.Brightness, light.Shadows = FIRE, 46, 1.2, false
 	light.Parent = body
-	return { model = model, rig = rig, state = FoxPose.blank(), goal = FoxPose.blank(), foot = root.CFrame * CF(0, -FoxConfig.BodyHeight, 0), aura = aura, rates = rates, light = light, jump = nil, rush = nil, claw = -9, roar = -9, charge = -9, died = 0 }
+	local shadow = Instance.new("Part") -- a sombra dela no chão: um disco escuro que encolhe quando ela pula
+	shadow.Name = "FoxShadow"
+	shadow.Shape = Enum.PartType.Cylinder
+	shadow.Color, shadow.Material, shadow.Transparency = rgb(14, 10, 18), Enum.Material.SmoothPlastic, 0.6
+	shadow.Anchored, shadow.CanCollide, shadow.CanTouch, shadow.CanQuery, shadow.CastShadow = true, false, false, false, false
+	shadow.Parent = rig.Folder -- some junto com ela
+	return { shadow = shadow, model = model, rig = rig, state = FoxPose.blank(), goal = FoxPose.blank(), foot = root.CFrame * CF(0, -FoxConfig.BodyHeight, 0), aura = aura, rates = rates, light = light, jump = nil, rush = nil, claw = -9, roar = -9, charge = -9, died = 0 }
 end
 
 local EASE: { [string]: number } = { walk = 6, jaw = 14, crouch = 9, air = 12, claw = 40, roar = 10, charge = 6, dash = 14, rage = 1.5, sleep = 2.5, fall = 3, look = 6, nod = 6 }
@@ -125,14 +131,15 @@ local function draw(v: View, root: BasePart, eye: Vector3, dt: number, now: numb
 	g.sleep = if mode == "Dorme" then 1 else 0
 	g.walk = if mode == "Anda" then math.clamp(moved * 0.5, 0, 1) else 0
 	-- salto e investida: o caminho é o mesmo do servidor, mas desenhado a cada quadro
-	local jump, rush = v.jump, v.rush
+	local jump, rush, lift = v.jump, v.rush, 0
 	if jump then
 		local t = now - jump.start
 		if t < jump.crouch then
 			g.crouch = 1
 		elseif t < jump.time then
 			local k = (t - jump.crouch) / (jump.time - jump.crouch)
-			target = target.Rotation + jump.from:Lerp(jump.to, k) + V(0, 4 * k * (1 - k) * FoxConfig.Leap.Height, 0)
+			lift = 4 * k * (1 - k) * FoxConfig.Leap.Height
+			target = target.Rotation + jump.from:Lerp(jump.to, k) + V(0, lift, 0)
 			v.foot = target
 			g.air = 1 - k * 0.7
 			g.jaw = 0.8
@@ -188,6 +195,9 @@ local function draw(v: View, root: BasePart, eye: Vector3, dt: number, now: numb
 	s.phase += dt * (5 + moved * 0.6) * s.walk
 	local parts, frames = FoxPose.pose(v.rig, v.foot, now, s)
 	workspace:BulkMoveTo(parts, frames, Enum.BulkMoveMode.FireCFrameChanged)
+	local wide = 36 * FoxConfig.Size * (1 - 0.35 * lift / FoxConfig.Leap.Height)
+	v.shadow.Size = V(0.12, wide, wide)
+	v.shadow.CFrame = CF(v.foot.Position + V(0, 0.4 - lift, 0)) * CFrame.Angles(0, 0, math.rad(90))
 	-- aura: mais fogo na fúria; some quando ela dorme ou cai
 	local power = (if rage then 2.4 else 1) * (1 - s.sleep * 0.8) * (if alive then 1 else math.max(0, 1 - v.died)) * Graphics.Current.Effects
 	for i, e in ipairs(v.aura) do
@@ -238,7 +248,7 @@ RunService.RenderStepped:Connect(function(dt: number)
 					view = made
 				else
 					FoxPose.destroy(made.rig)
-				end
+									end
 				building = false
 			end)
 		end

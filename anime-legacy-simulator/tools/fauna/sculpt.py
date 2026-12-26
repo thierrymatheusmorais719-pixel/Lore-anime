@@ -224,7 +224,9 @@ def export(species, pieces, folder, note):
     for name, m, paint, shade, *link in pieces:
         verts, idx = pack(m, paint, shade); assert len(verts) < 60000 and len(idx) < 20000, (name, len(verts), len(idx)) # limite do EditableMesh
         P = np.array([v[0] for v in verts]); lo, hi = P.min(0), P.max(0); raw = bytearray(struct.pack("<HH", len(verts), len(idx)))
+        flat = getattr(m, "flat", None) # troca a normal gravada (luz de desenho) sem mexer na pintura
         for p, n, c in verts:
+            if flat: n = flat(n)
             raw += struct.pack("<HHHbbbBBB", *[int(round((p[i] - lo[i]) / max(1e-6, hi[i] - lo[i]) * 65535)) for i in range(3)], *[int(max(-127, min(127, round(x * 127)))) for x in n], *[int(round(x)) for x in c])
         for t in idx: raw += struct.pack("<HHH", *t)
         total += len(idx); vec = lambda v: "Vector3.new(%.3f, %.3f, %.3f)" % tuple(v)

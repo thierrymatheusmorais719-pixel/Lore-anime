@@ -17,8 +17,8 @@ def comps(m):
     for i, t in enumerate(m.T): out.setdefault(top(t[0]), []).append(i)
     return list(out.values())
 
-def olhos(pieces, iris, size=1., push=0., pupil=(.52, .62), wide=46, white=(236, 242, 250), up=34, low=42, tilt=0, seg=26, skin=None, ring=None, lids=True, tint=None):
-    """iris = (cor de dentro, cor de fora). up/low = até onde a pálpebra aberta desce/sobe, em graus. tilt = inclinação para o focinho (olhar bravo)."""
+def olhos(pieces, iris, size=1., push=0., pupil=(.52, .62), wide=46, white=(236, 242, 250), up=34, low=42, tilt=0, seg=26, skin=None, ring=None, lids=True, tint=None, gaze=0):
+    """iris = (cor de dentro, cor de fora). up/low = até onde a pálpebra aberta desce/sobe, em graus. tilt = inclinação para o focinho (olhar bravo). gaze = quantos graus a pupila vira para a frente (olho de lado sem isso fica vesgo)."""
     out, extra = [], []; iris = [np.array(c, float) for c in iris]; white = np.array(white, float); ring = np.array(ring if ring is not None else iris[1] * .28, float); W = math.radians(wide)
     for name, m, c, sh, j, parent in pieces:
         if "iris" not in m.G: out.append((name, m, c, sh, j, parent)); continue
@@ -38,6 +38,7 @@ def olhos(pieces, iris, size=1., push=0., pupil=(.52, .62), wide=46, white=(236,
         frames = []
         for mid, r0, o in eyes:
             r = r0 * size; center = mid + o * (r0 - r + push * r); s = 1 if mid[0] > 0 else -1; u = V(0, 0, 1) - o * o[2]; u /= np.linalg.norm(u); a = np.cross(o, u); k = math.radians(tilt); ta = a * math.cos(k) - s * u * math.sin(k); tu = u * math.cos(k) + s * a * math.sin(k); frames.append((center, r, o, u, a))
+            hole = o; g = -s * math.radians(gaze); o = V(o[0] * math.cos(g) - o[1] * math.sin(g), o[0] * math.sin(g) + o[1] * math.cos(g), o[2]); u = V(0, 0, 1) - o * o[2]; u /= np.linalg.norm(u); a = np.cross(o, u); frames[-1] = (center, r, o, u, a)
             at = len(m.P); rows = [("oPupila", lambda q: 0.), ("oPupila", None), ("oIris", None)] # pupila oval: a borda segue a elipse
             edge = lambda q: W / math.hypot(math.cos(q) / pupil[0], math.sin(q) / pupil[1])
             spec = [("oPupila", lambda q: edge(q) * .02), ("oPupila", edge)], [("oIris", edge)] + [("oIris", lambda q, t=t: edge(q) + (W - edge(q)) * t) for t in (.35, .7, 1.)], [("oLimbo", lambda q: W), ("oLimbo", lambda q: W * 1.13)], [("oBranco", lambda q: W * 1.13), ("oBranco", lambda q: max(W * 1.4, 1.05)), ("oBranco", lambda q: 1.5), ("oBranco", lambda q: 2.0)]
@@ -55,6 +56,7 @@ def olhos(pieces, iris, size=1., push=0., pupil=(.52, .62), wide=46, white=(236,
                             if np.linalg.norm(n) > 1e-12: m.T.append(t if n @ m.N[t[0]] > 0 else (t[0], t[2], t[1])); m.G.append(rows[i][0])
             for part in spec: net(part)
             net([("oBrilho", lambda q: 1e-3), ("oBrilho", lambda q: W * .27)], 1.012, (W * .36 * s, W * .44)); net([("oBrilho", lambda q: 1e-3), ("oBrilho", lambda q: W * .12)], 1.012, (-W * .4 * s, -W * .42))
+            o = hole
             if not lids: continue
             side = "L" if s > 0 else "R"; far = np.linalg.norm(np.array(m.P)[:len(used)] - center, axis=1); skins = []
             for w in (1, -1): # cor da pele logo acima e logo abaixo do olho
@@ -107,7 +109,7 @@ LOOK = { # o jeito de olhar de cada um
     "Palhaco": dict(skin="base", iris=((255, 186, 84), (170, 62, 16)), white=(255, 246, 232), size=1.1, up=42, low=48, wide=54, seg=16, pupil=(.62, .68)),
     "Cirurgiao": dict(skin="base", iris=((120, 196, 255), (28, 58, 150)), white=(236, 244, 255), size=1.12, up=40, low=48, wide=54, seg=16, pupil=(.6, .66)),
     # bichos de terra
-    "Raposa": dict(iris=((255, 236, 196), (226, 120, 60)), white=(246, 236, 226), size=1.35, push=-.12, up=16, low=26, tilt=30, wide=54, seg=26, pupil=(.2, .8), tint=(60, 36, 44)),
+    "Raposa": dict(iris=((255, 250, 244), (240, 228, 220)), white=(255, 250, 244), size=1.35, push=-.12, up=18, low=26, tilt=38, gaze=24, wide=34, seg=26, pupil=(.42, .62), tint=(58, 36, 44), ring=(226, 210, 204)),
     "Urso": dict(iris=((190, 120, 54), (74, 38, 18)), white=(60, 44, 38), size=1.12, up=32, low=42, wide=58, seg=18, pupil=(.56, .6)),
     "Lobo": dict(iris=((255, 224, 120), (200, 130, 36)), white=(240, 236, 226), size=1.1, up=22, low=36, tilt=16, wide=54, seg=18, pupil=(.42, .46)),
     "Tigre": dict(iris=((246, 236, 130), (150, 150, 40)), white=(244, 240, 226), size=1.1, up=17, low=34, tilt=18, wide=56, seg=18, pupil=(.42, .46)),

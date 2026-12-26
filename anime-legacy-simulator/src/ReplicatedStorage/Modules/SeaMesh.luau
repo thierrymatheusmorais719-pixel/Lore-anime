@@ -27,17 +27,6 @@ local SKINS: { [string]: { [string]: Skin } } = {
 		Mao = { look = "Couro", tile = 0.8 }, MaoB = { look = "Couro", tile = 0.8 }, Garra = { look = "Couro", tile = 1 }, Raio = { look = "Aco", tile = 1 }, [""] = { look = "Pano", tile = 0.9 },
 	},
 }
-do -- pelo da Enko; os olhos e as pálpebras ficam lisos
-	local fox: { [string]: Skin } = { Body = { look = "Pelo", tile = 7 }, Head = { look = "Pelo", tile = 5 }, Jaw = { look = "Pelo", tile = 5 } }
-	for _, leg in ipairs({ "FrontU", "FrontD", "BackU", "BackD" }) do
-		fox[leg .. "L"] = { look = "Pelo", tile = 6, up = true }
-		fox[leg .. "R"] = fox[leg .. "L"]
-	end
-	for i = 1, 9 do
-		fox["Tail" .. i] = { look = "Pelo", tile = 4.9 } -- o comprimento de um gomo: o desenho continua de um para o outro
-	end
-	SKINS.Raposa = fox
-end
 function SeaMesh.skinOf(species: string, piece: string): Skin?
 	local set = SKINS[species]
 	return if set then set[piece] or set[string.sub(piece, 2)] or set[""] else nil -- EMao e DMao usam a mesma

@@ -189,7 +189,7 @@ for (const list of groups.values()) {
     mesh.setMatrixAt(i, m4.multiply(new THREE.Matrix4().makeScale(...s))); mesh.setColorAt(i, new THREE.Color(`rgb(${p.c[0]},${p.c[1]},${p.c[2]})`));
   });
   mesh.userData.body = p0.m === 'Fabric' || p0.s === 'Head';
-  mesh.frustumCulled = false; mesh.castShadow = !p0.s.startsWith('Sea:Colosso') && p0.t < .5 && p0.m !== 'ForceField' && p0.m !== "Neon" && !/^Sea:(Mata.Capim|Relva)/.test(p0.s); mesh.receiveShadow = true;
+  mesh.frustumCulled = false; mesh.castShadow = !/^Sea:(Colosso|Raposa)/.test(p0.s) && p0.t < .5 && p0.m !== 'ForceField' && p0.m !== "Neon" && !/^Sea:(Mata.Capim|Relva)/.test(p0.s); mesh.receiveShadow = true;
   (p0.b ? boatGroup : sc).add(mesh);
 }
 
