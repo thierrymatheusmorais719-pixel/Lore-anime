@@ -661,7 +661,7 @@ if REAL then -- expansão de domínio com o ClientController real: sinal de mão
 		p:SetAttribute("EquippedPower", "ArcoVoltaico")
 		task.spawn(Vigia.preload)
 		SIM.frames(240)
-		skinMaps("Vigia", { "Couro", "Pano", "Cabelo", "Aco" })
+		skinMaps("Vigia", { "Couro", "Pano", "Cabelo", "Aco", "Escama" })
 		p:SetAttribute("VigiaUntil", workspace:GetServerTimeNow() + 150)
 		SIM.frames(180)
 		local k = Vigia.Scale
@@ -692,7 +692,7 @@ if REAL then -- expansão de domínio com o ClientController real: sinal de mão
 		p:SetAttribute("EquippedPower", "ArcoVoltaico")
 		task.spawn(Vigia.preload)
 		SIM.frames(240)
-		skinMaps("Vigia", { "Couro", "Pano", "Cabelo", "Aco" })
+		skinMaps("Vigia", { "Couro", "Pano", "Cabelo", "Aco", "Escama" })
 		local a
 		for _, one in ipairs(PowerConfig.kit("ArcoVoltaico").Awake) do if one.Slot == "C" then a = one end end
 		local cast = require(RS.Modules.GameConfig).Vigia.Arrive

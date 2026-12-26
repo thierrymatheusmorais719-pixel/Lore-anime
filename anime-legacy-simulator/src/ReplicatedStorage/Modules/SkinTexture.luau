@@ -1,7 +1,7 @@
 --!strict
 -- SkinTexture (ModuleScript) — ReplicatedStorage > Modules > SkinTexture
 -- Desenha, por conta, imagens de superfície que se repetem sem emenda: Couro (rugas e poros), Pano (trama de fios), Cabelo (fios compridos),
--- Pelo (tracinhos curvos entalhados) e Aco (riscos de lixa e gastos). São claras e quase sem cor: a cor vem da pintura da malha e a imagem só põe o relevo por cima.
+-- Escama (células claras com a beira roxa, das asas de energia), Pelo (tracinhos curvos entalhados) e Aco (riscos de lixa e gastos). São claras e quase sem cor: a cor vem da pintura da malha e a imagem só põe o relevo por cima.
 -- Roda no CLIENTE; cada imagem é feita uma vez. Se o Roblox não liberar a criação de imagens, devolve nil e a malha fica só com a pintura.
 
 local AssetService = game:GetService("AssetService")
@@ -11,8 +11,9 @@ local SkinTexture = {}
 SkinTexture.Calm = Vector2.new(0.004, 0.004) -- cantinho liso da imagem Pelo: as partes sem pelo usam só ele
 local PIXELS = 256
 local FINE: { [string]: number } = { Pelo = 512, Pele = 512 } -- pontos por lado das que precisam de traço fino
+local EDGE: { [string]: Color3 } = { Escama = Color3.fromRGB(156, 70, 244) } -- imagem de duas cores: branca no meio e esta na beira
 local WARM: { [string]: boolean } = { Pelo = true, Pele = true } -- a sombra dos traços puxa para o marrom, em vez do cinza
-export type Look = "Couro" | "Pano" | "Cabelo" | "Aco" | "Pelo" | "Pele"
+export type Look = "Couro" | "Pano" | "Cabelo" | "Aco" | "Pelo" | "Pele" | "Escama"
 type Field = (number, number) -> number
 
 local made: { [string]: Content } = {}
@@ -131,6 +132,13 @@ local FIELD: { [string]: () -> (Field, number, number) } = {
 			return 0.6 + cut * 0.34 + (math.clamp(pore(u, v) / 0.3, 0, 1) - 0.8) * 0.12 + (math.clamp(wrinkle(u, v) / 0.12, 0, 1) - 0.9) * 0.14 + (tone(u, v) - 0.5) * 0.22 + (wide(u, v) - 0.5) * 0.2
 		end, 1.1, 0.56
 	end,
+	Escama = function()
+		local cell, bend, tone = FoamTexture.bubbles(9, 61), FoamTexture.blotches(8, 62), FoamTexture.blotches(5, 63)
+		return function(u, v)
+			local x, y = (u + (bend(u, v) - 0.5) * 0.03) % 1, (v + (bend(v, u) - 0.5) * 0.03) % 1
+			return math.clamp((cell(x, y) - 0.05) / (0.12 + 0.12 * tone(u, v)), 0, 1)
+		end, 0, 0
+	end,
 	Aco = function()
 		local line, fine, stain, chip = strands(60, 31), strands(120, 32), FoamTexture.blotches(6, 33), FoamTexture.blotches(26, 34)
 		return function(u, v)
@@ -142,7 +150,7 @@ local FIELD: { [string]: () -> (Field, number, number) } = {
 
 local function draw(look: string): Content
 	local PIXELS = FINE[look] or PIXELS
-	local warm = WARM[look]
+	local warm, edge = WARM[look], EDGE[look]
 	local field, relief, base = FIELD[look]()
 	local height = table.create(PIXELS * PIXELS, 0)
 	for y = 0, PIXELS - 1 do
@@ -162,6 +170,11 @@ local function draw(look: string): Content
 			local slope = (h - height[row + (x + 1) % PIXELS + 1]) + (h - height[below + x + 1]) -- luz de lado: um lado da ruga acende, o outro apaga
 			local k = math.clamp(base + h * 0.46 + slope * relief * 0.5, 0.1, 1) ^ 0.62 * 255 -- clara: a imagem multiplica a pintura
 			local at = (row + x) * 4
+			if edge then
+				local c = edge:Lerp(Color3.new(1, 1, 1), h)
+				buffer.writeu32(pixels, at, c.R * 255 // 1 + c.G * 255 // 1 * 256 + c.B * 255 // 1 * 65536 + 0xFF000000)
+				continue
+			end
 			buffer.writeu8(pixels, at, k // 1)
 			local dark = if warm then 1 - k / 255 else 0
 			buffer.writeu8(pixels, at + 1, k * (0.97 - dark * 0.35) // 1)

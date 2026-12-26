@@ -263,7 +263,7 @@ def asa_alta():
         for i in range(6):
             if rng.rand() < .22: continue
             u = min(.88, (i + .6 + .5 * (j % 2) + rng.uniform(-.15, .15)) / 6.8); o = at(u, v + rng.uniform(-.012, .012)); d = at(min(1, u + .02), v) - o; e = at(u, v + .02) - o; n = np.cross(d, e); n = unit(n if n[1] < 0 else -n); one, _ = plume(o + n * .02, unit(at(u, min(1, v + .05)) - o) * .5 + V(rng.uniform(-.1, .1), 0, -.8) + n * .16, n, rng.uniform(.34, .46), rng.uniform(.3, .4), .0, .035, (.7, 1, .95, .6), tone=-.3, rows=4, barbs=False); k = np.tile([.1, .5, .62, .5, .1], (4, 1)); k[-1] = .06; k[2, [1, 3]] = .3; parts.append((one, ramp(np.concatenate([k.ravel(), k.ravel()])))) # traço escuro em volta
-    return join(*parts)
+    asa_alta.skin = (len(parts[0][0].P), len(parts[1][0].P)); return join(*parts)
 def reduce_min(ds):
     d = ds[0]
     for e in ds[1:]: d = np.minimum(d, e)
@@ -305,7 +305,15 @@ def magro(name, P, N, joint):
     k = np.repeat(SLIM[None], len(P), 0)
     if name == "Tronco": k = k * np.column_stack([1 - w * np.exp(-((P[:, 2] - 6.15) / .75) ** 2) + c * np.exp(-((P[:, 2] - 7.75) / .9) ** 2) for w, c in ((.03, .06), (.02, .03), (0, 0))]) # peito largo, cintura só um pouco mais fina
     N = N / k; return P * k, N / np.maximum(np.linalg.norm(N, axis=1, keepdims=True), 1e-9), J * SLIM
-def make(i): reset(); m, C = PARTS[i][1](); hair = C[:, 3] if C.shape[1] > 3 else None; raw = C[:, :3]; C = raw if PARTS[i][0] in ("Raio", "Nucleo") else surface_(m, raw, *SKIN.get(PARTS[i][0], (couro, .024, .14))); C = C if hair is None else np.where(hair[:, None] > 1, raw, C); P, N, J = magro(PARTS[i][0], m.P, m.N, PARTS[i][2]); return [tuple(v) for v in P], [tuple(v) for v in N], m.T, m.G, C, hair, J
+GLOW = V(34, 4, 84), V(98, 22, 206), V(158, 48, 250), V(188, 84, 255), V(246, 214, 255) # corpo de energia: da dobra mais funda à quina acesa
+def acesa(name, P, N, C): # no jogo o material é Neon, que não recebe luz: o volume fica pintado aqui
+    N = np.array(N, float); k = C.max(1); lo, hi = np.percentile(k, (3, 97)); k = np.clip((k - lo) / max(1., hi - lo), 0, 1)
+    k = .08 + .6 * k + .13 * k ** 5 + .06 * N[:, 2] - .04 * N[:, 1]
+    if name == "AsaAlta": # a pele e as escamas são quase brancas; a borda e os ossos, roxos
+        a, b = asa_alta.skin; at = np.arange(len(k)); bone = (at >= a) & (at < a + b); k = np.where(bone, .5 + .3 * k, np.where(at < a, .94 + .04 * N[:, 2], 1.12 - .5 * np.clip(C.max(1) / 255, 0, 1) ** 1.5))
+    if name == "Tronco": k = np.where(np.array(P)[:, 2] > 8.8, 0, k) # o alto do pescoço fica dentro da cabeça e aparece no fundo do rasgo do rosto
+    k = np.clip(k, 0, 1); return np.stack([np.interp(k, (0, .28, .56, .8, 1), [c[j] for c in GLOW]) for j in range(3)], 1)
+def make(i): reset(); m, C = PARTS[i][1](); hair = C[:, 3] if C.shape[1] > 3 else None; raw = C[:, :3]; C = raw if PARTS[i][0] in ("Raio", "Nucleo") else surface_(m, raw, *SKIN.get(PARTS[i][0], (couro, .024, .14))); C = C if hair is None else np.where(hair[:, None] > 1, raw, C); C = C if PARTS[i][0] in ("Raio", "Nucleo") else np.where((np.zeros(len(C)) if hair is None else hair)[:, None] > 1, C, acesa(PARTS[i][0], m.P, m.N, C)); P, N, J = magro(PARTS[i][0], m.P, m.N, PARTS[i][2]); return [tuple(v) for v in P], [tuple(v) for v in N], m.T, m.G, C, hair, J
 def main():
     out = []; order = sorted(range(len(PARTS)), key=lambda i: -(PARTS[i][0] in ("Tronco", "Cabeca", "AsaAlta", "Raio"))); done = Pool(4).map(make, order, 1); done = [done[order.index(i)] for i in range(len(PARTS))]; paint = {"base": (255, 255, 255)}
     parts = []

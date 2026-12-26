@@ -27,13 +27,14 @@ local PELO: Skin = { look = "Pelo", tile = 6, up = true } -- nas patas o pelo de
 local PELE: Skin = { look = "Pele", tile = 6 }
 local SKINS: { [string]: { [string]: Skin } } = {
 	Vigia = {
-		Cabeca = { look = "Couro", tile = 0.9 }, Cabelo = { look = "Cabelo", tile = 0.8 }, AsaAlta = { look = "Couro", tile = 1.7 }, Ombro = { look = "Couro", tile = 1 },
+		Cabeca = { look = "Couro", tile = 0.9 }, Cabelo = { look = "Cabelo", tile = 0.8 }, AsaAlta = { look = "Escama", tile = 2.2 }, Ombro = { look = "Couro", tile = 1 },
 		Mao = { look = "Couro", tile = 0.8 }, Garra = { look = "Couro", tile = 1 }, Cabo = { look = "Aco", tile = 1 }, [""] = { look = "Pano", tile = 0.9 },
 	},
 	Raposa = { [""] = { look = "Pelo", tile = 6 }, Head = PELE, Jaw = PELE, FrontU = PELO, FrontD = PELO, FrontP = PELE,
 		BackU = PELO, BackD = PELO, BackP = PELE },
 }
 local NEON: { [string]: boolean } = { Glow = true, Raio = true, Nucleo = true } -- olhos acesos e lâminas de energia: brilham sozinhos
+local ENERGY: { [string]: boolean } = { Vigia = true } -- corpo inteiro de energia: tudo aceso, menos os olhos pretos
 function SeaMesh.skinOf(species: string, piece: string): Skin?
 	if NEON[piece] or piece == "Olhos" or piece == "Dentes" or piece == "Presas" then
 		return nil -- lisos
@@ -184,7 +185,7 @@ function SeaMesh.pieces(species: string): Pieces
 			local size = entry.Max - entry.Min
 			p.Name = entry.Name
 			p.Size = size
-			p.Material = if NEON[entry.Name] then Enum.Material.Neon else Enum.Material.SmoothPlastic
+			p.Material = if NEON[entry.Name] or (ENERGY[species] and entry.Name ~= "Olhos") then Enum.Material.Neon else Enum.Material.SmoothPlastic
 			p.Reflectance = if WET[species] and entry.Name ~= "Glow" then 0.07 else 0
 			local skin = if SERVER then nil else SeaMesh.skinOf(species, entry.Name)
 			if skin and p:IsA("MeshPart") then
