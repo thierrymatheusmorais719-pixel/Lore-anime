@@ -67,18 +67,18 @@ def cycle(body, foot, extra=None):
 STRIDE = {}
 def walk(name, stride, duty, reach, body, foot, note):
     STRIDE[name] = stride; clip(name, 1, True, cycle(body, foot), note)
-w = 7.0; d = .29; z = w * d / 2
+w = 6.4; d = .27; z = w * d / 2
 walk("Walk", w, d, z, [
-    (0, dict(move=(.06, -.4, .02), torso=(-18, 12, 2), head=(14, -11, -1.4), ra=(-34, 0, 13), la=(26, 6, -9), hips=-9, spin=0)),
-    (.145, dict(move=(.11, -.46, .02), torso=(-20, 4, 3.4), head=(16, -4, -2.6), ra=(-19, 0, 15), la=(9, 2, -11), hips=-3)),
-    (.36, dict(move=(.02, -.28, .02), torso=(-15.5, -8, .6), head=(11.5, 7, 0), ra=(12, -2, 11), la=(-24, 0, -13), hips=7))],
-    gait(z, -z, (.5, -1.5), (.24, .05), (.4, 1.32), d), "passo de caçador: joelhos dobrados, ombros girando contra o quadril")
-w = 14.2; d = .155; z = w * d / 2
+    (0, dict(move=(.05, -.56, .1), torso=(-35, 9, 2.4), head=(31, -8, -1.6), ra=(-43, 8, 27), la=(-30, -8, -29), hips=-9, spin=0)),
+    (.135, dict(move=(.1, -.66, .1), torso=(-38, 3, 4), head=(34, -3, -3), ra=(-38, 8, 31), la=(-35, -8, -26), hips=-3)),
+    (.35, dict(move=(.02, -.42, .1), torso=(-32.5, -7, .8), head=(28, 6, 0), ra=(-31, 8, 29), la=(-42, -8, -27), hips=8))],
+    gait(z, -z, (.62, -1.5), (.3, .05), (.46, 1.24), d), "andar ninja: agachado, tronco para a frente e os dois braços jogados para trás, abertos")
+w = 12.6; d = .15; z = w * d / 2
 walk("Run", w, d, z, [
-    (0, dict(move=(.04, -.56, .12), torso=(-49, 9, 2.4), head=(43, -7, -1.4), ra=(-34, 10, 9), la=(-20, -10, -11), hips=-12, spin=0)),
-    (.08, dict(move=(.08, -.66, .12), torso=(-52, 4, 3.6), head=(46, -3, -2.4), ra=(-29, 10, 12), la=(-25, -10, -9), hips=-4)),
-    (.31, dict(move=(.01, -.3, .12), torso=(-46, -8, 0), head=(40, 6, 0), ra=(-21, 10, 11), la=(-33, -10, -8), hips=11))],
-    gait(z, -z, (1.12, -1.7), (.5, .1), (.78, 1.78), d), "corrida ninja: corpo bem deitado, os dois braços soltos para trás, passada longa")
+    (0, dict(move=(.04, -.7, .2), torso=(-60, 8, 2.8), head=(54, -7, -1.6), ra=(-47, 12, 23), la=(-36, -12, -26), hips=-12, spin=0)),
+    (.075, dict(move=(.08, -.82, .2), torso=(-63, 4, 4.4), head=(57, -3, -3), ra=(-43, 12, 27), la=(-40, -12, -23), hips=-4)),
+    (.3, dict(move=(.01, -.46, .22), torso=(-56, -7, 0), head=(50, 6, 0), ra=(-36, 12, 25), la=(-47, -12, -22), hips=11))],
+    gait(z, -z, (1.05, -1.62), (.5, .1), (.72, 1.7), d), "corrida ninja: corpo quase deitado e baixo, braços esticados para trás e abertos, passada rápida")
 w = 5.2; d = .36; z = w * d / 2
 walk("Back", w, d, z, [
     (0, dict(move=(.05, -.34, -.04), torso=(-5, 7, 1), head=(4, -7, 0), ra=(20, 0, 14), la=(-8, 0, -14), hips=6, spin=0)),
@@ -101,11 +101,11 @@ STRIDE["SideR"] = w; clip("SideR", 1, True, side_keys(), "passo lateral curto");
 
 clip("RunStart", .3, False, [
     (0, dict(move=(0, -.44, -.08), torso=(-20, 18, 0), head=(17, -16, 0), ra=(8, 0, 16), la=(14, 0, -13), rf=(.66, 0, -.8), lf=(-.62, 0, .56), hips=16, spin=0)),
-    (.32, dict(move=(0, -.84, .12), torso=(-50, 28, -3), head=(45, -24, 2), ra=(38, 0, 12), la=(-34, 0, -26), rf=(.6, 0, -1.25), lf=(-.55, .1, .95), hips=18)),
-    (1, dict(move=(0, -.5, .3), torso=(-56, -6, 2), head=(49, 6, 0), ra=(-26, 10, 13), la=(-26, -10, -13), rf=(.5, .7, 1.45), lf=(-.5, .06, -1.5), hips=-11))], "agacha, empurra o chão e deita o corpo na corrida")
+    (.32, dict(move=(0, -.78, .1), torso=(-50, 24, -3), head=(48, -21, 2), ra=(30, 0, 16), la=(-38, 0, -30), rf=(.6, 0, -1.25), lf=(-.55, .1, .95), hips=18)),
+    (1, dict(move=(0, -.62, .3), torso=(-61, -6, 2), head=(54, 6, 0), ra=(-42, 12, 25), la=(-42, -12, -25), rf=(.5, .6, 1.4), lf=(-.5, .06, -1.42), hips=-11))], "agacha, empurra o chão e joga os braços para trás")
 clip("RunStop", .5, False, [
-    (0, dict(move=(0, -.5, 0), torso=(-32, 4, 0), head=(28, -4, 0), ra=(-30, 0, 16), la=(-30, 0, -16), rf=(.55, 0, -.4), lf=(-.6, .1, .95), hips=0, spin=0)),
-    (.24, dict(move=(0, -.84, -.26), torso=(15, 28, -5), head=(-10, -26, 3), ra=(30, 0, 48), la=(18, 0, -60), rf=(.95, 0, -.8), lf=(-.66, 0, 1.28), hips=28)),
+    (0, dict(move=(0, -.6, 0), torso=(-40, 4, 0), head=(35, -4, 0), ra=(-40, 0, 26), la=(-40, 0, -26), rf=(.55, 0, -.4), lf=(-.6, .1, .95), hips=0, spin=0)),
+    (.24, dict(move=(0, -.9, -.26), torso=(13, 28, -5), head=(-8, -26, 3), ra=(30, 0, 48), la=(18, 0, -60), rf=(.95, 0, -.8), lf=(-.66, 0, 1.28), hips=28)),
     (.55, dict(move=(0, -.62, .05), torso=(-25, 26, 0), head=(21, -24, 0), ra=(-30, 0, 28), la=(22, -6, -24), rf=(.9, 0, -.74), lf=(-.68, 0, .78), hips=24)),
     (1, A)], "derrapa na perna da frente, o braço abre e o corpo assenta na base")
 
@@ -173,26 +173,27 @@ clip("HurtBack", .4, False, [
     (0, H), (.18, K(H, move=(0, -.48, .28), torso=(-40, 8, -5), head=(30, -6, 8), ra=(-38, 0, 48), la=(-30, 0, -50), rf=(.8, 0, -.7), lf=(-.62, 0, 1.0))), (1, H)], "pelas costas: dobra para a frente")
 
 # ---------------------------------------------------------------- SEQUÊNCIA DE GOLPES (acerto em ~32% do tempo, como no servidor)
+# estilo ninja: entra baixo, com o corpo todo atrás do golpe, e a mão que não bate voa para trás
 clip("Punch1", .42, False, [
-    (0, K(G, torso=(-14, -14, 0), head=(12, 12, 0), la=(-20, 0, -14), ra=(82, 6, 6))),
-    (.12, K(G, move=(0, -.4, -.06), torso=(-12, 38, 0), head=(12, -36, 0), la=(-34, 0, -16), ra=(84, 8, 6))),
-    (.3, K(G, move=(0, -.46, .34), torso=(-24, -40, 0), head=(20, 36, 0), la=(112, 34, -2), ra=(48, 10, 10), rf=(.9, 0, -.95), lf=(-.62, 0, 1.12), hips=-10)),
-    (.5, K(G, move=(0, -.45, .32), torso=(-23, -37, 0), head=(19, 34, 0), la=(110, 31, -2), ra=(50, 10, 10), rf=(.9, 0, -.95), lf=(-.62, 0, 1.12), hips=-9)), (1, G)], "direto de esquerda")
+    (0, K(G, torso=(-18, -14, 0), head=(16, 12, 0), la=(-20, 0, -14), ra=(82, 6, 6))),
+    (.12, K(G, move=(0, -.72, -.08), torso=(-26, 46, 0), head=(24, -43, 0), la=(-52, 0, -24), ra=(70, 10, 10), hips=34)),
+    (.3, K(G, move=(0, -.82, .72), torso=(-40, -46, 0), head=(35, 42, 0), la=(128, 40, -2), ra=(-48, 0, 30), rf=(.85, .06, -1.3), lf=(-.62, 0, 1.62), hips=-14)),
+    (.5, K(G, move=(0, -.8, .68), torso=(-39, -42, 0), head=(34, 38, 0), la=(126, 37, -2), ra=(-46, 0, 30), rf=(.85, .04, -1.3), lf=(-.62, 0, 1.62), hips=-12)), (1, G)], "avança rente ao chão e fura com a esquerda")
 clip("Punch2", .42, False, [
-    (0, K(G, torso=(-20, -30, 0), head=(17, 27, 0), la=(92, 20, -2))),
-    (.12, K(G, move=(.06, -.46, -.05), torso=(-16, -46, 0), head=(14, 42, 0), ra=(-46, 0, 20), la=(86, 14, -4), hips=-14)),
-    (.31, K(G, move=(-.04, -.52, .42), torso=(-28, 56, 2), head=(24, -50, 0), ra=(118, -48, 2), la=(-28, 0, -18), rf=(.6, .08, -.7), lf=(-.6, 0, 1.0), hips=34)),
-    (.5, K(G, move=(-.04, -.5, .4), torso=(-27, 52, 2), head=(23, -46, 0), ra=(115, -44, 2), la=(-24, 0, -20), rf=(.6, .05, -.7), lf=(-.6, 0, 1.0), hips=32)), (1, G)], "cruzado de direita com o quadril")
+    (0, K(G, torso=(-32, -36, 0), head=(28, 32, 0), la=(100, 24, -2), ra=(-40, 0, 26))),
+    (.12, K(G, move=(.06, -.62, .1), torso=(-24, -54, 4), head=(21, 49, 0), ra=(-64, 0, 38), la=(84, 14, -4), hips=-18)),
+    (.31, K(G, move=(-.04, -.78, .8), torso=(-42, 62, 4), head=(37, -56, 0), ra=(132, -52, 2), la=(-54, 0, -32), rf=(.6, .1, -1.15), lf=(-.6, 0, 1.6), hips=38)),
+    (.5, K(G, move=(-.04, -.76, .76), torso=(-41, 58, 4), head=(36, -52, 0), ra=(129, -48, 2), la=(-50, 0, -32), rf=(.6, .06, -1.15), lf=(-.6, 0, 1.6), hips=36)), (1, G)], "gancho girado de direita, com o quadril inteiro")
 clip("Punch3", .42, False, [
-    (0, K(G, torso=(-20, 40, 0), ra=(40, 0, 20), hips=30)),
-    (.13, K(G, move=(-.05, -.6, -.05), torso=(-30, 66, -6), head=(24, -56, 0), ra=(60, 0, 8), la=(-20, 0, -58), hips=36)),
-    (.31, K(G, move=(.05, -.3, .15), torso=(20, -62, -14), head=(-2, 54, 6), ra=(-34, 0, 46), la=(94, 30, -56), rf=(.8, 0, -.7), lf=(.05, 1.75, 1.8), hips=-52)),
-    (.5, K(G, move=(.05, -.32, .15), torso=(17, -66, -14), head=(0, 58, 6), ra=(-38, 0, 42), la=(90, 34, -50), rf=(.8, 0, -.7), lf=(.3, 1.6, 1.72), hips=-56)), (1, G)], "gira o corpo inteiro e chuta alto")
+    (0, K(G, torso=(-28, 40, 0), ra=(20, 0, 26), hips=30)),
+    (.11, K(G, move=(-.05, -.86, -.05), torso=(-46, 72, -8), head=(38, -60, 0), ra=(40, 0, 12), la=(-40, 0, -62), hips=40)),
+    (.27, K(G, move=(.05, -.22, .3), torso=(32, -68, -18), head=(-10, 58, 8), ra=(-50, 0, 58), la=(70, 30, -76), rf=(.8, 0, -.6), lf=(.05, 2.15, 2.0), hips=-58)),
+    (.5, K(G, move=(.05, -.25, .28), torso=(28, -74, -18), head=(-7, 62, 8), ra=(-54, 0, 54), la=(66, 34, -70), rf=(.8, 0, -.6), lf=(.42, 1.95, 1.86), hips=-64)), (1, G)], "agacha, gira e chuta na altura do rosto")
 clip("Punch4", .46, False, [
-    (0, K(G, torso=(-24, 10, 0), head=(20, -9, 0))),
-    (.15, K(G, move=(0, -.95, -.02), torso=(-46, -34, 0), head=(40, 28, 0), ra=(-62, 0, 22), la=(60, 0, -10), rf=(.95, 0, -.95), lf=(-.75, 0, .75), hips=-10)),
-    (.32, K(G, move=(0, .34, .22), torso=(18, 34, 4), head=(8, -28, 0), ra=(172, 0, 4), la=(-40, 0, -40), rf=(.5, .28, -.9), lf=(-.5, 1.2, .95), hips=22)),
-    (.55, K(G, move=(0, .28, .22), torso=(15, 40, 4), head=(10, -34, 0), ra=(176, 0, 6), la=(-46, 0, -44), rf=(.5, .3, -1.0), lf=(-.5, 1.05, .8), hips=24)), (1, G)], "gancho que tira os pés do chão")
+    (0, K(G, torso=(-32, 10, 0), head=(27, -9, 0))),
+    (.11, K(G, move=(0, -.95, .05), torso=(-54, -38, 0), head=(52, 30, 0), ra=(-72, 0, 30), la=(-50, 0, -30), rf=(.95, 0, -1.05), lf=(-.75, 0, .85), hips=-12)),
+    (.26, K(G, move=(0, .5, .34), torso=(24, 40, 5), head=(6, -32, 0), ra=(180, 0, 2), la=(-56, 0, -44), rf=(.5, .3, -1.05), lf=(-.5, 1.5, 1.1), hips=26)),
+    (.52, K(G, move=(0, .44, .34), torso=(20, 48, 5), head=(9, -40, 0), ra=(184, 0, 4), la=(-60, 0, -48), rf=(.5, .34, -1.15), lf=(-.5, 1.3, .9), hips=28)), (1, G)], "mola o corpo e sobe com o punho, tirando os pés do chão")
 
 # ---------------------------------------------------------------- ÁGUA, ESCADA E ASSENTO
 from nado import NADO # Swim, SwimIdle e Dive
