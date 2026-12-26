@@ -138,6 +138,21 @@ local pieces0 = #workspace:GetDescendants()
 fire("TechniqueRequest", C, EAST)
 SIM.frames(2)
 local giant = workspace:FindFirstChild("Vigia", true)
+local function inHand() -- as duas katanas nas mãos: o punho encosta na mão
+	for _, m in ipairs({ "D", "E" }) do
+		local hand = giant[m .. "Mao"]
+		if giant[m .. "Raio"].Transparency > 0.6 or (giant[m .. "Cabo"].Position - hand.Position).Magnitude > 1.9 * Vigia.Scale then return false end
+	end
+	return true
+end
+local function onWing() -- guardadas: o punho perto da ponta da asa, longe da mão, e a espada continua à vista
+	for _, m in ipairs({ "D", "E" }) do
+		local hilt, wing = giant[m .. "Cabo"].Position, giant[m .. "AsaAlta"]
+		local at = wing.CFrame:PointToObjectSpace(hilt) / Vigia.Scale
+		if giant[m .. "Raio"].Transparency > 0.6 or at.Y < 2.2 or math.abs(at.X) > 2.6 or (hilt - giant[m .. "Mao"].Position).Magnitude < 3 * Vigia.Scale then return false end
+	end
+	return true
+end
 local cam = workspace.CurrentCamera
 local small, big, redAt, blackAt, near, front, cine, sized = math.huge, 0, nil, nil, math.huge, -1, false, true
 local before = #SIM.messages(p, "DamageIndicator")
@@ -153,8 +168,8 @@ for i = 1, math.ceil((rule.Arrive + 0.2) * 60) do
 	if vulto and not ghost then ghost = t elseif ghost and not vulto and not ghostGone then ghostGone = t end
 	if dim and not dusk then dusk = t elseif dusk and not dim and not duskGone then duskGone = t end
 	if t < rule.Birth and giant.Tronco.Transparency < 1 then safe = false end -- o gigante só aparece depois das costelas
-	if t < rule.Birth + 2.5 and giant.ERaio.Transparency < 1 then bare = false end
-	if t > rule.Arrive - 0.4 and giant.ERaio.Transparency < 0.6 then lit = true end
+	if t > rule.Birth + 1.6 and t < rule.Birth + 2.5 and not onWing() then bare = false end
+	if t > rule.Arrive - 0.4 and inHand() then lit = true end
 	small, big = math.min(small, giant.Cabeca.Size.Y), math.max(big, giant.Cabeca.Size.Y)
 	local red = 1 - giant.Glow.Transparency
 	if red > 0.98 and not redAt then redAt = t end
@@ -170,7 +185,7 @@ end
 check(safe, "o gigante só nasce depois das costelas")
 check(ghost and ghost >= rule.Birth - 0.05 and ghostGone and redAt and ghostGone < rule.Arrive, "ele se forma como vulto de luz roxa e recupera as cores", tostring(ghost) .. " / " .. tostring(ghostGone))
 check(dusk and duskGone and duskGone < rule.Arrive, "o mundo escurece em violeta e volta ao normal antes do golpe", tostring(duskGone))
-check(bare and lit, "nasce de mãos vazias e acende as espadas para o primeiro corte")
+check(bare and lit, "nasce com as katanas nas asas e pega as duas para o primeiro corte")
 check(small < big * 0.25, "ele cresce: começa pequeno e chega ao tamanho inteiro", small .. " -> " .. big)
 check(math.abs(big - require(M.SeaMesh).pieces("Vigia").Cabeca.size.Y * Vigia.Scale) < 0.01, "termina no tamanho certo", big)
 check(cine and near < 4 and front > 0.98, "a câmera chega no rosto dele com os olhos acesos", near .. " / " .. front)
@@ -184,7 +199,7 @@ check(bar() == 7, "a barra mostra os seis golpes do gigante e, na tecla 7, as es
 print("ESPADAS (tecla 7)")
 local S7 = GameConfig.VigiaLaminas
 check(S7.Key == Enum.KeyCode.Seven and drawings[S7.Id] ~= nil, "tecla 7, com desenho próprio na barra")
-check(p:GetAttribute("VigiaLaminas") == false and giant.ERaio.Transparency == 1 and giant.DNucleo.Transparency == 1 and giant.DCabo.Transparency == 1, "depois da chegada ele fica de mãos vazias")
+check(p:GetAttribute("VigiaLaminas") == false and onWing(), "depois da chegada as katanas voltam para as pontas das asas")
 do -- defesa: com as espadas na mão, segurar a guarda cruza as lâminas; soltar volta à postura
 	fire("TechniqueRequest", S7.Id, EAST)
 	SIM.frames(150)
@@ -210,7 +225,7 @@ local function click(d) -- um clique a `d` studs do chefe: devolve o que foi man
 	for i, x in ipairs(SIM.messages(p, "PowerEffect")) do if i > m and x[3] == "VigiaSlash" then step = x[6] end end
 	return step, hits(n)
 end
-local near7, far7 = 215, rule.Fist.Reach + 34 -- o segundo ponto só a espada alcança
+local near7, far7 = 160, rule.Fist.Reach + 34 -- o segundo ponto só a espada alcança
 local s1, h1 = click(near7)
 check(s1 and s1 < 0 and h1 == 1, "de mãos vazias o clique é soco e acerta", tostring(s1) .. " / " .. h1)
 local s2, h2 = click(far7)
@@ -220,18 +235,18 @@ fire("TechniqueRequest", S7.Id, EAST)
 fire("TechniqueRequest", S7.Id, EAST)
 SIM.frames(50)
 check(p:GetAttribute("VigiaLaminas") == true, "7: pega as espadas (o pedido repetido não guarda de novo)")
-check(giant.ERaio.Transparency < 0.6 and giant.DRaio.Transparency < 0.6 and giant.ERaio.Size.Z > 5 * Vigia.Scale, "as duas lâminas acendem inteiras", giant.ERaio.Size.Z / Vigia.Scale)
+check(inHand() and giant.ERaio.Size.Z > 5 * Vigia.Scale, "as duas katanas saem inteiras das asas para as mãos", giant.ERaio.Size.Z / Vigia.Scale)
 local s3, h3 = click(far7)
 check(s3 and s3 > 0 and h3 == 1, "com as espadas o clique é corte e alcança mais longe", tostring(s3) .. " / " .. h3)
 SIM.frames(60)
 fire("TechniqueRequest", S7.Id, EAST)
 SIM.frames(70)
-check(p:GetAttribute("VigiaLaminas") == false and giant.ERaio.Transparency == 1 and giant.DRaio.Transparency == 1, "7 de novo: guarda as espadas")
+check(p:GetAttribute("VigiaLaminas") == false and onWing(), "7 de novo: devolve as katanas às asas")
 SIM.frames(60)
 
 print("GOLPES")
-local WHERE = { CruzTormenta = 200, PisadaTrovao = 100, VendavalAsas = 260, LancaRelampago = 480, MergulhoAlado = 375, JuizoTempestade = 284 }
-local AWAY = { CruzTormenta = 330, PisadaTrovao = 200, VendavalAsas = 390, LancaRelampago = 660, MergulhoAlado = 230, JuizoTempestade = 90 }
+local WHERE = { CruzTormenta = 150, PisadaTrovao = 75, VendavalAsas = 195, LancaRelampago = 360, MergulhoAlado = 281, JuizoTempestade = 213 }
+local AWAY = { CruzTormenta = 250, PisadaTrovao = 150, VendavalAsas = 295, LancaRelampago = 500, MergulhoAlado = 172, JuizoTempestade = 60 }
 for _, a in ipairs(GameConfig.VigiaArsenal) do
 	stand(WHERE[a.Id])
 	SIM.frames(50)
@@ -245,7 +260,7 @@ for _, a in ipairs(GameConfig.VigiaArsenal) do
 		SIM.frames(1)
 		if i < (a.Charge - 0.1) * 60 then early = hits(n) end
 		lift = math.max(lift, giant.Tronco.Position.Y - base)
-		blades = blades or giant.DRaio.Transparency < 0.6
+		blades = blades or inHand()
 	end
 	check(sent(m, a.Id) == 1 and early == 0 and hits(n) == 1, a.Name .. ": carrega e acerta uma vez (o pedido repetido é recusado)", sent(m, a.Id) .. " / " .. early .. " / " .. hits(n))
 	check((p:GetAttribute(a.Id .. "ReadyAt") or 0) > clock(), a.Name .. ": recarga no servidor")

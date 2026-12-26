@@ -1,6 +1,6 @@
 """Vigia da Tempestade: o guardião do ArcoVoltaico, esculpido pela folha de referência do dono do jogo ("Modelo de avatar roxo"): corpo magro, dois
 braços, rosto fino de nariz comprido e boca rasgada, cabelo em labaredas, quimono cruzado com faixa e saia de pregas, placas de escama nos
-lados, ombreiras quadriculadas, duas asas de demônio, duas espadas de energia em forma de raio e botas de ponta virada. Quem usa o golpe flutua diante do peito.
+lados, ombreiras quadriculadas, duas asas de demônio, duas katanas de energia (com guarda em estrela) e botas de ponta virada. Quem usa o golpe fica na testa.
 
 Uso: python vigia.py pasta_saida [foto.png] [frente|costas|lado|tres|rosto|perfil]
 Em pé, frente = -Y, pés no chão, 9,9 unidades até o alto do crânio (o jogo aumenta). Esculpe só o lado esquerdo (x > 0); o direito é espelho.
@@ -281,27 +281,29 @@ def reduce_min(ds):
     d = ds[0]
     for e in ds[1:]: d = np.minimum(d, e)
     return d
-def energia(fat, thick, tint, shift): # lâmina de energia em forma de raio: degraus tortos que afinam até a ponta. O cabo passa pela origem e a ponta corre para -Y
-    ts = np.linspace(0, 1, 57); saw = lambda k, o: np.mod(ts * k + o, 1); body = np.clip(ts / .05, 0, 1) ** .6 * np.clip((1 - ts) / .3, 0, 1) ** .75
-    up = (.2 + .24 * saw(4.2, .1) ** 1.6 + .03 * np.sin(ts * 40)) * body * fat; dn = (.18 + .2 * saw(3.4, .55) ** 1.6 + .03 * np.sin(ts * 47 + 2)) * body * fat; mid = .24 * ts ** 2 + .1 * np.sin(ts * 9) * (1 - ts); y = -.6 - (5.72 + shift) * ts; m = Mesh(); C = []
-    rim = [(0, 1.), (.55, .72), (1, .25), (1, -.25), (.55, -.72), (0, -1.)]
+def katana(fat, thick, tint, short): # lâmina de katana feita de energia: comprida, fina, um fio só e a curva leve para cima. O cabo passa pela origem e a ponta corre para -Y
+    ts = np.linspace(0, 1, 49); body = np.clip(ts / .03, 0, 1) ** .5; tip = np.clip((1 - ts) / .11, 0, 1); mid = .62 * ts ** 2; y = -.58 - (5.78 - short) * ts; m = Mesh(); C = []
+    up = .115 * fat * body * tip ** .35; dn = (.2 + .012 * np.sin(ts * 60)) * fat * body * tip ** .9 # costas retas, fio que sobe até a ponta
+    rim = [(.35, 1.), (1, .55), (.8, 0), (.45, -.6), (0, -1.)]
     for s in (1, -1):
-        G = np.array([[(s * thick * w * b_, y[i], mid[i] + (up[i] if u > 0 else dn[i]) * u) for w, u in rim] for i, b_ in enumerate(body)]); N = np.cross(np.gradient(G, axis=0), np.gradient(G, axis=1)); L = np.linalg.norm(N, axis=2, keepdims=True); N = np.where(L > 1e-9, N / np.maximum(L, 1e-9), V(s, 0, 0)); N *= np.where(N[..., :1] * s < 0, -1, 1); q, n, T = G.reshape(-1, 3), N.reshape(-1, 3), []
+        G = np.array([[(s * thick * w * min(b_, .15 + e_), y[i], mid[i] + (up[i] if u > 0 else dn[i]) * u) for w, u in rim] for i, (b_, e_) in enumerate(zip(body, tip))]); N = np.cross(np.gradient(G, axis=0), np.gradient(G, axis=1)); L = np.linalg.norm(N, axis=2, keepdims=True); N = np.where(L > 1e-9, N / np.maximum(L, 1e-9), V(s, 0, 0)); N *= np.where(N[..., :1] * s < 0, -1, 1); q, n, T = G.reshape(-1, 3), N.reshape(-1, 3), []
         for i in range(len(ts) - 1):
-            for j in range(5):
-                p = i * 6 + j
-                for t in ((p, p + 1, p + 7), (p, p + 7, p + 6)):
+            for j in range(4):
+                p = i * 5 + j
+                for t in ((p, p + 1, p + 6), (p, p + 6, p + 5)):
                     o = np.cross(q[t[1]] - q[t[0]], q[t[2]] - q[t[0]])
                     if np.linalg.norm(o) > 1e-9: T.append(t if o[0] * s > 0 else (t[0], t[2], t[1]))
-        m.add(q, n, T, "base"); k = np.repeat(ts, 6)[:, None]; C.append(np.array(tint[0], float) * (1 - k) + np.array(tint[1], float) * k)
+        m.add(q, n, T, "base"); k = np.repeat(ts, 5)[:, None]; C.append(np.array(tint[0], float) * (1 - k) + np.array(tint[1], float) * k)
     return m, np.concatenate(C)
-def lamina(): return energia(1., .1, ((116, 40, 236), (176, 92, 255)), .1) # a chama roxa de fora
-def nucleo(): return energia(.46, .13, ((224, 190, 255), (250, 240, 255)), -.35) # o miolo claro
+def lamina(): return katana(1.5, .1, ((168, 20, 236), (214, 60, 255)), -.06) # o brilho de fora
+def nucleo(): return katana(.86, .115, ((255, 214, 255), (255, 244, 255)), .1) # o aço de luz, quase branco
 def cabo():
+    rays = [(math.tau * i / 10 + .1, (.62, .4)[i % 2]) for i in range(10)] # guarda em estrela: dez pontas de luz, longas e curtas
     def f(p):
-        r = np.hypot(p[:, 0], p[:, 2]); a = np.arctan2(p[:, 0], p[:, 2]); d = np.maximum(r - .105 - .016 * np.sin(p[:, 1] * 30 + a * 2) * np.sin(p[:, 1] * 30 - a * 2), np.maximum(-.5 - p[:, 1], p[:, 1] - 1.1)); d = np.minimum(d, np.maximum(r - .13, np.abs(p[:, 1] - 1.12) - .08))
-        guard = chain(p, curve([((0, -.95, -.95), .02), ((0, -.66, -.62), .1), ((0, -.5, 0), .15), ((0, -.66, .62), .1), ((0, -.95, .95), .02)], 13), .03); return np.minimum(d, np.minimum(guard, ellipsoid(p, (0, 1.32, 0), (.15, .16, .15)))) # guarda em arco e pomo
-    return solid(f, (-.3, -1.1, -1.1), (.3, 1.5, 1.1), .024, 1300) # punho trançado, guarda em arco e pomo
+        r = np.hypot(p[:, 0], p[:, 2]); a = np.arctan2(p[:, 0], p[:, 2]); d = np.maximum(r - .1 - .014 * np.sin(p[:, 1] * 30 + a * 2) * np.sin(p[:, 1] * 30 - a * 2), np.maximum(-.5 - p[:, 1], p[:, 1] - 1.25)); d = np.minimum(d, np.maximum(r - .125, np.abs(p[:, 1] - 1.27) - .07))
+        for w, long in rays: d = smin(d, cone(p, (0, -.52, 0), (math.sin(w) * long, -.52 - .16 * long, math.cos(w) * long), .12, .008), .03)
+        return np.minimum(d, ellipsoid(p, (0, -.54, 0), (.2, .1, .2)))
+    return solid(f, (-.8, -.9, -.8), (.8, 1.5, .8), .024, 1700)
 
 CHEST = V(0, 0, 5.6)
 PARTS = [("Tronco", tronco, CHEST, None), ("Cabeca", cabeca, V(0, .08, 8.75), "Tronco"), ("Ombro", ombreira, V(1.0, .02, 8.75), "Tronco"), ("Braco", lambda: manga(SH, EL, .56), SH, "Tronco"),

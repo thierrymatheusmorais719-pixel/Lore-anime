@@ -168,7 +168,28 @@ function CFm.ToObjectSpace(a, b)
 end
 function CFm.Lerp(a, b, t)
 	local p = a.p:Lerp(b.p, t)
-	return cf(p.X, p.Y, p.Z, b.r)
+	-- giro pelo caminho mais curto (eixo e ângulo), como no Roblox
+	local d = mulR(transpose(a.r), b.r)
+	local angle = math.acos(math.clamp((d[1] + d[5] + d[9] - 1) / 2, -1, 1))
+	if angle < 1e-6 or t >= 1 then
+		return cf(p.X, p.Y, p.Z, if t <= 0 then a.r else b.r)
+	end
+	local axis = v3(d[8] - d[6], d[3] - d[7], d[4] - d[2])
+	if angle > math.pi - 1e-3 then -- meia volta: o eixo sai da diagonal
+		local x, y, z = math.sqrt(math.max(0, (d[1] + 1) / 2)), math.sqrt(math.max(0, (d[5] + 1) / 2)), math.sqrt(math.max(0, (d[9] + 1) / 2))
+		if x >= y and x >= z then
+			y, z = d[2] / (2 * x), d[3] / (2 * x)
+		elseif y >= z then
+			x, z = d[2] / (2 * y), d[6] / (2 * y)
+		else
+			x, y = d[3] / (2 * z), d[6] / (2 * z)
+		end
+		axis = v3(x, y, z)
+	end
+	axis = axis.Unit
+	local c, s = math.cos(angle * t), math.sin(angle * t)
+	local k, x, y, z = 1 - c, axis.X, axis.Y, axis.Z
+	return cf(p.X, p.Y, p.Z, mulR(a.r, { c + x * x * k, x * y * k - z * s, x * z * k + y * s, y * x * k + z * s, c + y * y * k, y * z * k - x * s, z * x * k - y * s, z * y * k + x * s, c + z * z * k }))
 end
 local function angles(x, y, z)
 	local cx, sx, cy, sy, cz, sz = math.cos(x), math.sin(x), math.cos(y), math.sin(y), math.cos(z), math.sin(z)

@@ -17,6 +17,7 @@ local kit = Vfx.kit
 local V, CF, ANG, rad = Vector3.new, CFrame.new, CFrame.Angles, math.rad
 local LILAC, PALE, DEEP = VigiaAlado.Lilac, VigiaAlado.Pale, VigiaAlado.Deep
 local UP = Vector3.yAxis
+local K = VigiaAlado.Meters / 120 -- as medidas abaixo foram desenhadas com ele em 120 metros
 local CYAN, INK = Color3.fromRGB(150, 226, 255), Color3.fromRGB(34, 26, 104) -- o raio dele é azul-claro; a tinta que gira em volta é azul-escura
 
 local VigiaArtes = {}
@@ -30,7 +31,7 @@ type Scene = {
 }
 local rand = VfxFormas.rand
 
--- quem está no peito dele vê tudo de 430 studs ou mais: o limite normal dos efeitos (350) apagaria os golpes dele
+-- quem está no peito dele vê tudo de 300 studs ou mais: o limite normal dos efeitos (350) apagaria os golpes dele
 function VigiaArtes.visible(pos: Vector3): boolean
 	local cam = workspace.CurrentCamera
 	return cam == nil or (cam.CFrame.Position - pos).Magnitude < (if Graphics.Current.Effects < 0.6 then 900 else 1500)
@@ -209,20 +210,20 @@ function PLAY.CruzTormenta(s)
 	end)
 	VigiaAlado.perform(s.model, s.art.Id, dir, hit, function(_, tip)
 		for k = -1, 1, 2 do
-			crescent(s.at(10, 0, 120), dir, rad(32 * k), 250, 34, 0.6)
+			crescent(s.at(10, 0, 120 * K), dir, rad(32 * k), 250 * K, 34 * K, 0.6)
 			local cross = (dir + s.side * 0.75 * k).Unit
-			local start = s.at(190, 0, 0) - cross * 85
-			kit.gash(floor(start), cross, 170, 18, Color3.fromRGB(28, 14, 44), PALE, LILAC, 3)
-			s.crash(start + cross * 150, s.feet, 56, false)
+			local start = s.at(190 * K, 0, 0) - cross * 85 * K
+			kit.gash(floor(start), cross, 170 * K, 18 * K, Color3.fromRGB(28, 14, 44), PALE, LILAC, 3)
+			s.crash(start + cross * 150 * K, s.feet, 56 * K, false)
 		end
-		s.crash(tip, s.feet, 70, true)
-		local heart = floor(s.at(190, 0, 0))
+		s.crash(tip, s.feet, 70 * K, true)
+		local heart = floor(s.at(190 * K, 0, 0))
 		kit.flash(heart + UP * 8, PALE, 14)
-		burst(s, heart, 150)
-		VfxMalha.burst("Coroa", CF(heart + UP * 14), { Color = PALE, Life = 0.45, From = V(1, 1, 1) * 16, To = V(1, 1, 1) * 74, Turn = 0.3, Hold = 0.1, Shade = true })
-		crawl(heart, 110, 7)
-		kit.flash(s.at(120, 0, 110), Color3.new(1, 1, 1), 34) -- o clarão branco dos dois cortes se encontrando
-		VfxFormas.swirl(CF(s.at(0, 0, 130)), 190, 7, 12, PALE, 0.5) -- o rastro do giro
+		burst(s, heart, 150 * K)
+		VfxMalha.burst("Coroa", CF(heart + UP * 14), { Color = PALE, Life = 0.45, From = V(1, 1, 1) * 16, To = V(1, 1, 1) * 74 * K, Turn = 0.3, Hold = 0.1, Shade = true })
+		crawl(heart, 110 * K, 7)
+		kit.flash(s.at(120 * K, 0, 110 * K), Color3.new(1, 1, 1), 34) -- o clarão branco dos dois cortes se encontrando
+		VfxFormas.swirl(CF(s.at(0, 0, 130 * K)), 190 * K, 7, 12, PALE, 0.5) -- o rastro do giro
 		Audio.play("Slam", 1, 0.7, s.where)
 		Audio.play("Raio", 0.7, 0.7, s.where)
 		shake(s, 1.5, 0.45)
@@ -233,12 +234,12 @@ end
 function PLAY.PisadaTrovao(s)
 	local hit = s.art.Charge
 	VigiaAlado.perform(s.model, s.art.Id, s.dir, hit, function()
-		local foot = floor(s.at(30, 24, 0))
+		local foot = floor(s.at(30 * K, 24 * K, 0))
 		local wide = s.art.Width
 		kit.flash(foot + UP * 4, PALE, 14)
-		clouds(foot, 90, 9)
-		kit.pit(foot, 44, Color3.fromRGB(34, 26, 40), 6)
-		kit.cracks(foot, 110, LILAC, 12, 2.4)
+		clouds(foot, 90 * K, 9)
+		kit.pit(foot, 44 * K, Color3.fromRGB(34, 26, 40), 6)
+		kit.cracks(foot, 110 * K, LILAC, 12, 2.4)
 		kit.groundRing(foot, PALE, wide, 0.7, 1.8)
 		kit.dust(foot, 44, kit.soil(foot).color)
 		kit.debris(foot, 30, 14, 60, 2.4)
@@ -269,7 +270,7 @@ function PLAY.VendavalAsas(s)
 		for i = 1, steps do
 			task.delay((i - 1) * 0.07, function()
 				local far = s.art.Range * i / (steps + 0.4)
-				local wide = 56 + far * 0.36
+				local wide = 56 * K + far * 0.36
 				local mid = floor(s.at(far, 0, 0))
 				VfxFormas.swirl(CFrame.lookAt(mid + UP * wide * 0.45, mid + UP * wide * 0.45 + dir) * ANG(rad(90), 0, 0), wide, 8, 15 * power, if i % 2 == 0 then PALE else Color3.new(1, 1, 1), 0.6)
 				for k = -1, 1, 2 do
@@ -278,9 +279,9 @@ function PLAY.VendavalAsas(s)
 				end
 			end)
 		end
-		crescent(s.at(20, 0, 90), dir, rand(-0.12, 0.12), 190, 24 * power, 0.55)
-		linger(s.at(s.art.Range * 0.45, 0, 50), 120, LILAC, true)
-		ink(s.at(s.art.Range * 0.4, 0, 60), 90)
+		crescent(s.at(20 * K, 0, 90 * K), dir, rand(-0.12, 0.12), 190 * K, 24 * power, 0.55)
+		linger(s.at(s.art.Range * 0.45, 0, 50 * K), 120 * K, LILAC, true)
+		ink(s.at(s.art.Range * 0.4, 0, 60 * K), 90 * K)
 	end
 	VigiaAlado.perform(s.model, s.art.Id, dir, hit, function()
 		gust(1)
@@ -292,11 +293,11 @@ end
 function PLAY.LancaRelampago(s)
 	local art, dir, hit = s.art, s.dir, s.art.Charge
 	Audio.play("Raio", 0.9, 0.6, s.where)
-	leap(s, 0.26, 70)
+	leap(s, 0.26, 70 * K)
 	VigiaAlado.perform(s.model, art.Id, dir, hit)
 	local flight = art.Range / art.Speed
 	local function hand(): Vector3
-		return VigiaAlado.spot(s.model, "DMao") or s.at(0, 40, 200)
+		return VigiaAlado.spot(s.model, "DMao") or s.at(0, 40 * K, 200 * K)
 	end
 	task.spawn(function()
 		local goal = floor(s.at(art.Range, 0, 0))
@@ -313,8 +314,8 @@ function PLAY.LancaRelampago(s)
 			local k = math.clamp((t - 0.15) / (hit * 0.6), 0.02, 1)
 			local cf = CFrame.lookAt(from, from + dir * 5 - UP * 0.9)
 			if glow and core then
-				glow.move(cf, V(80, 80, 190) * k)
-				core.move(cf, V(42, 42, 204) * k)
+				glow.move(cf, V(80, 80, 190) * k * K)
+				core.move(cf, V(42, 42, 204) * k * K)
 			end
 			if t > spark then
 				spark = t + 0.12
@@ -339,8 +340,8 @@ function PLAY.LancaRelampago(s)
 		VfxFormas.animate(flight, function(t)
 			local at = from:Lerp(goal, t)
 			if glow and core then
-				glow.move(aim - aim.Position + at, V(80, 80, 200))
-				core.move(aim - aim.Position + at, V(42, 42, 215))
+				glow.move(aim - aim.Position + at, V(80, 80, 200) * K)
+				core.move(aim - aim.Position + at, V(42, 42, 215) * K)
 			end
 			while wake < art.Range * t do -- por onde ela passa o chão levanta poeira e leva raio
 				local spot = floor(s.at(wake, 0, 0))
@@ -356,13 +357,13 @@ function PLAY.LancaRelampago(s)
 			core.part:Destroy()
 		end
 		if VigiaArtes.visible(goal) then
-			s.crash(goal, goal, 70, true)
-			kit.dome(goal + UP * 10, LILAC, 80, 0.7)
-			crawl(goal, 110, 7)
-			burst(s, goal, 170)
+			s.crash(goal, goal, 70 * K, true)
+			kit.dome(goal + UP * 10, LILAC, 80 * K, 0.7)
+			crawl(goal, 110 * K, 7)
+			burst(s, goal, 170 * K)
 			task.delay(0.32, function() -- a segunda explosão, maior e mais escura
-				orbDark(goal + UP * 36, 84, 0.8)
-				ink(goal + UP * 36, 84)
+				orbDark(goal + UP * 36 * K, 84 * K, 0.8)
+				ink(goal + UP * 36 * K, 84 * K)
 				kit.energy(goal + UP * 20, LILAC, 24, 80, 16, 12)
 				Audio.play("Blast", 0.7, 0.7, if s.mine then nil else goal)
 			end)
@@ -376,40 +377,40 @@ end
 function PLAY.MergulhoAlado(s)
 	local art, hit = s.art, s.art.Charge
 	Audio.play("Vento", 0.9, 0.6, s.where)
-	leap(s, 0.36, 110)
+	leap(s, 0.36, 110 * K)
 	task.delay(hit * 0.62, function() -- no alto, a energia escura cresce entre as pontas das duas espadas
 		if not s.alive() then
 			return
 		end
 		Audio.play("Energia", 0.9, 0.6, s.where)
-		ink(VigiaAlado.spot(s.model, "Cabeca") or s.at(0, 0, 400), 120)
-		linger(VigiaAlado.spot(s.model, "Tronco") or s.at(0, 0, 330), 130, LILAC, true)
-		local core = VfxMalha.new("Coroa", CF(s.at(0, 0, 400)), V(1, 1, 1), { Color = DEEP, Life = hit * 0.38 + 0.15 })
+		ink(VigiaAlado.spot(s.model, "Cabeca") or s.at(0, 0, 400 * K), 120 * K)
+		linger(VigiaAlado.spot(s.model, "Tronco") or s.at(0, 0, 330 * K), 130 * K, LILAC, true)
+		local core = VfxMalha.new("Coroa", CF(s.at(0, 0, 400 * K)), V(1, 1, 1), { Color = DEEP, Life = hit * 0.38 + 0.15 })
 		VfxFormas.animate(hit * 0.38 + 0.04, function(u)
 			local a, b = VigiaAlado.spot(s.model, "ERaio"), VigiaAlado.spot(s.model, "DRaio")
 			if core and a and b then
-				core.move(CF((a + b) / 2 + UP * 60 * (1 - math.max(0, u - 0.6) / 0.4)) * ANG(0, u * 9, u * 4), V(1, 1, 1) * (12 + 60 * u)) -- cresce no alto e desce com as lâminas
+				core.move(CF((a + b) / 2 + UP * 60 * (1 - math.max(0, u - 0.6) / 0.4)) * ANG(0, u * 9, u * 4), V(1, 1, 1) * (12 + 60 * u) * K) -- cresce no alto e desce com as lâminas
 			end
 		end)
 		charge(s, { "ERaio", "DRaio" })
 	end)
 	VigiaAlado.perform(s.model, art.Id, s.dir, hit, function()
 		local center = floor(s.at(art.Range, 0, 0))
-		s.crash(center, center, 85, true)
-		burst(s, center, 170)
+		s.crash(center, center, 85 * K, true)
+		burst(s, center, 170 * K)
 		task.delay(0.3, function() -- a energia escura estoura depois da batida
-			orbDark(center + UP * 46, 104, 0.95)
-			ink(center + UP * 46, 105)
-			linger(center + UP * 50, 130, LILAC, true)
+			orbDark(center + UP * 46 * K, 104 * K, 0.95)
+			ink(center + UP * 46 * K, 105 * K)
+			linger(center + UP * 50 * K, 130 * K, LILAC, true)
 			kit.energy(center + UP * 20, LILAC, 26, 90, 16, 12)
 			Audio.play("Blast", 0.7, 0.6, s.where)
 		end)
-		kit.pit(center, 52, Color3.fromRGB(34, 26, 40), 7)
+		kit.pit(center, 52 * K, Color3.fromRGB(34, 26, 40), 7)
 		kit.cracks(center, art.Width, LILAC, 12, 2.6)
-		kit.dome(center + UP * 8, LILAC, 88, 0.75)
+		kit.dome(center + UP * 8, LILAC, 88 * K, 0.75)
 		VfxMalha.burst("Onda", CF(center + UP * 2), { Color = PALE, Life = 0.8, From = V(16, 20, 16), To = V(art.Width * 1.1, 46, art.Width * 1.1), Turn = 1.2, Hold = 0.3, Shade = true })
 		for k = -1, 1, 2 do
-			crescent(center + UP * 60 - s.dir * 110, s.dir, rad(66 * k), 150, 26, 0.55)
+			crescent(center + UP * 60 * K - s.dir * 110 * K, s.dir, rad(66 * k), 150 * K, 26, 0.55)
 		end
 		crawl(center, art.Width, 9)
 		Audio.play("Slam", 1, 0.55, s.where)
@@ -424,7 +425,7 @@ function PLAY.JuizoTempestade(s)
 	local unit = VigiaAlado.Scale
 	local center = floor(s.at(art.Range, 0, 0))
 	Audio.play("Awaken", 0.8, 0.6, s.where)
-	leap(s, 0.36, 90)
+	leap(s, 0.36, 90 * K)
 	if s.mine then
 		local function eye(f: number, side: number, up: number): Vector3
 			return s.at(f * unit, side * unit, up * unit)
@@ -451,8 +452,8 @@ function PLAY.JuizoTempestade(s)
 				end
 			end
 			if n % 3 == 1 then -- a cada três raios, os aros no chão e as bolas de luz em volta dele
-				rings(s.feet, 150)
-				linger(s.at(0, 0, 210), 150, CYAN)
+				rings(s.feet, 150 * K)
+				linger(s.at(0, 0, 210 * K), 150 * K, CYAN)
 			end
 			Audio.play("Raio", 0.45 + 0.04 * math.min(n, 8), 0.9, s.where)
 			task.wait(math.max(0.16, 0.42 - n * 0.03))
@@ -467,13 +468,13 @@ function PLAY.JuizoTempestade(s)
 		if s.flash then
 			s.flash(PALE, 0.6)
 		end
-		s.crash(center, center, 110, true)
-		beams(center, s.side, 640, 62)
-		orbDark(center + UP * 58, 128, 1.3)
-		ink(center + UP * 50, 130)
+		s.crash(center, center, 110 * K, true)
+		beams(center, s.side, 640 * K, 62 * K)
+		orbDark(center + UP * 58 * K, 128 * K, 1.3)
+		ink(center + UP * 50 * K, 130 * K)
 		rings(center, art.Width * 1.3)
 		linger(center + UP * 70, art.Width * 0.9, CYAN, true)
-		kit.pit(center, 74, Color3.fromRGB(30, 22, 38), 8)
+		kit.pit(center, 74 * K, Color3.fromRGB(30, 22, 38), 8)
 		kit.cracks(center, art.Width, PALE, 14, 3)
 		VfxMalha.burst("Onda", CF(center + UP * 2), { Color = PALE, Life = 1, From = V(20, 30, 20), To = V(art.Width * 1.1, 70, art.Width * 1.1), Turn = 1.3, Hold = 0.3, Shade = true })
 		for i = 1, 8 do
@@ -497,9 +498,9 @@ function VigiaArtes.punch(fist: Vector3, feet: Vector3, dir: Vector3, step: numb
 	local rule = GameConfig.Vigia.Fist
 	if step == 3 then
 		local ground = floor(V(fist.X, feet.Y, fist.Z))
-		crash(ground, feet, 60, true)
+		crash(ground, feet, 60 * K, true)
 		VfxMalha.burst("Onda", CF(ground + UP * 2), { Color = PALE, Life = 0.7, From = V(14, 18, 14), To = V(rule.Reach * 0.6, 36, rule.Reach * 0.6), Turn = 1.1, Hold = 0.3, Shade = true })
-		crawl(ground, 90, 6)
+		crawl(ground, 90 * K, 6)
 		return
 	end
 	local goal = floor(feet + dir * (rule.Reach - 40))
@@ -510,8 +511,8 @@ function VigiaArtes.punch(fist: Vector3, feet: Vector3, dir: Vector3, step: numb
 		end)
 	end
 	task.delay(0.08, function()
-		crash(goal, feet, 40, false)
-		clouds(goal, 60, 5)
+		crash(goal, feet, 40 * K, false)
+		clouds(goal, 60 * K, 5)
 	end)
 end
 -- depois de cada corte: brasas roxas soltas e um risco de vento por onde a lâmina passou

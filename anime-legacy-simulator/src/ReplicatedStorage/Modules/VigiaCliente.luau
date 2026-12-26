@@ -35,7 +35,7 @@ export type Tools = {
 }
 local tools: Tools?
 local player = Players.LocalPlayer
-VigiaCliente.Zoom = { Near = 40, Start = 430, Far = 700 } -- a roda do mouse vai de perto do peito até o gigante inteiro
+VigiaCliente.Zoom = { Near = 32, Start = 325, Far = 560 } -- a roda do mouse vai de perto do peito até o gigante inteiro
 
 local bones: { [Model]: boolean } = {} -- quem está com o guardião de ossos (aparelho que não monta as malhas)
 
@@ -182,7 +182,7 @@ local function camera(on: boolean)
 	turn += 1
 	local mine = turn
 	local Zoom = VigiaCliente.Zoom
-	tools.lift(if on then VigiaAlado.Core.Y * VigiaAlado.Scale - 3 else 0)
+	tools.lift(if on then VigiaAlado.Focus * VigiaAlado.Scale - 3 else 0)
 	if on then
 		zoomBefore = { player.CameraMinZoomDistance, player.CameraMaxZoomDistance }
 		player.CameraMaxZoomDistance = Zoom.Far
@@ -239,7 +239,7 @@ local function watch(who: Player)
 		local where = if not mine and root and root:IsA("BasePart") then root.Position else nil
 		Audio.play("Energia", 0.7, if on then 1.1 else 0.7, where)
 		if on then
-			task.delay(0.46, function() -- as mãos já se abriram
+			task.delay(0.72, function() -- as mãos fecharam nos punhos e arrancam
 				if VigiaAlado.active(model) then
 					Audio.play("Lamina", 0.9, 0.6, where)
 					VigiaArtes.kindle(model)

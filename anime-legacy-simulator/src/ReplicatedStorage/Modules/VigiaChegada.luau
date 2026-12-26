@@ -1,7 +1,7 @@
 --!strict
 -- VigiaChegada (ModuleScript) — ReplicatedStorage > Modules > VigiaChegada
 -- A CHEGADA do Vigia da Tempestade, só na primeira vez de cada Despertar. A ordem:
---   1. a energia roxa explode do chão e as costelas de osso fecham em volta de quem chamou   2. raios caem e o gigante nasce encolhido e cresce até 120 metros, com o mundo
+--   1. a energia roxa explode do chão e as costelas de osso fecham em volta de quem chamou   2. raios caem e o gigante nasce encolhido e cresce até 90 metros, com o mundo
 --   escuro e violeta   3. o rosto dele, de perto: os olhos acendem   4. as asas abrem de uma vez, a luz volta e o vento varre a ilha   5. as espadas acendem nas mãos e vem o
 --   primeiro corte (LutasMarcas). Os olhos de quem chama são outra habilidade, usada antes (OlharCena).
 -- Todos os tempos saem de GameConfig.Vigia (Arrive e Birth), iguais aos do servidor. Só desenho, no CLIENTE; tudo some sozinho.
@@ -107,24 +107,24 @@ function VigiaChegada.play(model: Model, mine: boolean, pos: Vector3, dir: Vecto
 		Audio.play("Blast", 1, 0.6, where)
 		Audio.play("Ultimate", 0.8, 0.7, where)
 		kit.flash(feet + UP * 14, PALE, 24)
-		kit.dome(feet + UP * 6, LILAC, 96, 0.8)
-		kit.pillar(feet, LILAC, PALE, 60, 420)
-		kit.pit(feet, 46, Color3.fromRGB(34, 26, 40), 6)
-		kit.cracks(feet, 120, LILAC, 14, 4)
+		kit.dome(feet + UP * 6, LILAC, 72, 0.8)
+		kit.pillar(feet, LILAC, PALE, 45, 315)
+		kit.pit(feet, 35, Color3.fromRGB(34, 26, 40), 6)
+		kit.cracks(feet, 90, LILAC, 14, 4)
 		kit.debris(feet, 34, if low then 8 else 18, 74, 3)
-		clouds(feet, 110, 10)
-		VfxMalha.burst("Onda", CF(feet + UP * 2), { Color = PALE, Life = 0.9, From = V(16, 24, 16), To = V(170, 60, 170), Turn = 1.3, Hold = 0.3, Shade = true })
-		kit.sigil(feet, DEEP, PALE, 118, 3.2)
+		clouds(feet, 84, 10)
+		VfxMalha.burst("Onda", CF(feet + UP * 2), { Color = PALE, Life = 0.9, From = V(16, 24, 16), To = V(128, 45, 128), Turn = 1.3, Hold = 0.3, Shade = true })
+		kit.sigil(feet, DEEP, PALE, 89, 3.2)
 		shake(2.6, 0.9)
 	end)
 	for i = 1, 5 do -- enquanto cresce, o chão treme e a energia sobe pelo corpo
 		at(B + 0.25 * i, function()
 			local tall = unit * 2.1 * i
-			VfxFormas.swirl(CF(feet + UP * tall * 0.8), 70 + 14 * i, if low then 4 else 7, 9, if i % 2 == 0 then PALE else LILAC, 0.55)
-			local a, b = around(feet, i * 3, 8, 90), feet + UP * tall
+			VfxFormas.swirl(CF(feet + UP * tall * 0.8), 52 + 10 * i, if low then 4 else 7, 9, if i % 2 == 0 then PALE else LILAC, 0.55)
+			local a, b = around(feet, i * 3, 8, 68), feet + UP * tall
 			kit.bolt(a, b + side * rand(-40, 40), if i % 2 == 0 then LILAC else PALE, 3.4, 0.28, 2)
 			if i % 2 == 1 then
-				clouds(feet, 90 + i * 14, 5)
+				clouds(feet, 68 + i * 11, 5)
 				Audio.play("Slam", 0.5, 0.5 + 0.05 * i, where)
 			end
 			shake(1.1, 0.35)
@@ -141,11 +141,11 @@ function VigiaChegada.play(model: Model, mine: boolean, pos: Vector3, dir: Vecto
 		Audio.play("Vento", 1, 0.5, where)
 		Audio.play("Roar", 0.75, 0.6, where)
 		for i = 1, if low then 1 else 3 do -- o vento roda em volta das pernas e do peito, sem tapar o rosto
-			VfxFormas.swirl(CF(feet + UP * unit * (0.6 + 1.7 * i)), 250 - 30 * i, 6, 12, if i == 2 then LILAC else PALE, 0.85)
+			VfxFormas.swirl(CF(feet + UP * unit * (0.6 + 1.7 * i)), 188 - 22 * i, 6, 12, if i == 2 then LILAC else PALE, 0.85)
 		end
-		kit.groundRing(feet + UP * 0.4, PALE, 210, 0.9, 2.4)
+		kit.groundRing(feet + UP * 0.4, PALE, 158, 0.9, 2.4)
 		for i = 1, if low then 4 else 8 do
-			clouds(VfxFormas.land(around(feet, i, if low then 4 else 8, 120), 40), 56, 2)
+			clouds(VfxFormas.land(around(feet, i, if low then 4 else 8, 90), 40), 44, 2)
 		end
 		shake(2.4, 0.8)
 		if mine then
@@ -201,8 +201,8 @@ function VigiaChegada.play(model: Model, mine: boolean, pos: Vector3, dir: Vecto
 		{ At = 0, Eye = near(9, 3, 4), Look = near(0, 0, 4.6), Fov = 50, Cut = true }, -- a energia explode e as costelas sobem
 		{ At = 0.3, Eye = near(17, 6, 3), Look = near(0, 0, 6), Fov = 60, Roll = -4 },
 		{ At = B - 0.15, Eye = near(46, 16, 3), Look = near(0, 0, 14), Fov = 66, Roll = -2 },
-		{ At = B - 0.12, Eye = near(150, 62, 7), Look = near(0, 0, 46), Fov = 62, Cut = true }, -- do chão, de longe: ele nasce e toma o céu
-		{ At = B + VigiaChegada.Rise * 0.9, Eye = near(268, 118, 10), Look = near(0, 0, 226), Fov = 74 },
+		{ At = B - 0.12, Eye = near(113, 47, 7), Look = near(0, 0, 35), Fov = 62, Cut = true }, -- do chão, de longe: ele nasce e toma o céu
+		{ At = B + VigiaChegada.Rise * 0.9, Eye = near(201, 89, 8), Look = near(0, 0, 170), Fov = 74 },
 		{ At = B + span * 0.375, Eye = feet, Look = feet, Fov = 50, Roll = 6, Cut = true, Move = close }, -- o rosto
 		{ At = B + span * 0.635, Eye = feet, Look = feet, Fov = 38, Move = function()
 			return close(1)

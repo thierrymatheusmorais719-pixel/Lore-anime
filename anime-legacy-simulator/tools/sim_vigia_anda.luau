@@ -28,7 +28,7 @@ Cliente.start({ lift = function(n) lift = n end, sound = function() end, rest = 
 p:SetAttribute("VigiaUntil", workspace:GetServerTimeNow() + 150) -- como se tivesse acabado de entrar no servidor: só o atributo, sem o golpe
 SIM.frames(150)
 check(Vigia.active(me), "quem só recebe o atributo também vê o gigante")
-check(lift > 200, "a câmera sobe para o peito", lift)
+check(lift > 200, "a câmera sobe para o alto do gigante", lift)
 local function part(name) return workspace:FindFirstChild("Vigia", true):FindFirstChild(name) end
 local function sole(n) local f = part(n) return f.Position.Y - f.Size.Y / 2, f.Position.Z end
 print("ANDANDO")
@@ -54,12 +54,12 @@ check(sunk > -2 and high > 8, "levanta os pés e não afunda no chão", sunk .. 
 check(planted > 200 and slip < 3, "o pé que pisa não desliza", slip)
 check(((part("Tronco").Position - root.Position) * V(1, 0, 1)).Magnitude < 40, "o gigante acompanha o dono", ((part("Tronco").Position - root.Position) * V(1, 0, 1)).Magnitude)
 local _, cfs = __MOCK_SOLVE(me)
-check((cfs[me.Torso].Position - Vigia.core(me)).Magnitude < 12, "o jogador continua no peito", (cfs[me.Torso].Position - Vigia.core(me)).Magnitude)
+check((cfs[me.Torso].Position - Vigia.core(me)).Magnitude < 12, "o jogador continua na testa", (cfs[me.Torso].Position - Vigia.core(me)).Magnitude)
 HeroMoves.play(me, function() return {} end, 0.4, true)
 HeroMoves.stop(me)
 SIM.frames(40)
 _, cfs = __MOCK_SOLVE(me)
-check((cfs[me.Torso].Position - Vigia.core(me)).Magnitude < 12, "outro golpe não derruba o jogador do peito")
+check((cfs[me.Torso].Position - Vigia.core(me)).Magnitude < 12, "outro golpe não derruba o jogador da testa")
 root.CFrame = CFrame.lookAt(root.Position, root.Position + V(10, 0, 0))
 SIM.frames(240)
 check(part("Tronco").CFrame.LookVector.X > 0.9, "vira para onde o dono vira", part("Tronco").CFrame.LookVector.X)
