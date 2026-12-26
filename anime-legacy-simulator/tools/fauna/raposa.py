@@ -99,6 +99,9 @@ def eye(k=1., lift=.07, group="white", f=None): # placa que copia a curva do ros
     T = [q if np.cross(P[q[1]] - P[q[0]], P[q[2]] - P[q[0]]) @ ED > 0 else (q[0], q[2], q[1]) for q in T]; m.add(P, N, T, group); return m
 def pelo(P): # pontas de pelo em volta do olho, penteadas para trás
     q = P * np.column_stack([np.where(P[:, 0] < 0, -1, 1), np.ones(len(P)), np.ones(len(P))]) - EYE; a = np.arctan2(q @ EUP * 1.5, q @ EAX) / (2 * math.pi); u = np.mod(np.abs(a) * 26 + .3 * np.sin(a * 31), 1); return .5 * np.minimum(u, (1 - u) * 3) * (.7 + .3 * np.sin(a * 44))
+def mascara(P): # comprida e afinada nas pontas, com a beirada em pelo
+    q = P * np.column_stack([np.where(P[:, 0] < 0, -1, 1), np.ones(len(P)), np.ones(len(P))]) - EYE; x, y = q @ EAX, q @ EUP; t = np.where(x < 0, x / -3.5, x / 3.9); c = np.clip(1 - t ** 2, 0, 1) ** .8
+    mid = .1 * np.clip(x, 0, 9) ** 1.3 - .06 * np.clip(-x, 0, 9) ** 1.4; h = np.where(y > mid, 1.32, 1.72) * c; return np.maximum(np.maximum(np.abs(y - mid) - h - pelo(P) * .8 * c, (np.abs(t) - 1) * 3), -2.6 - q @ ED)
 def pair(m): q = mirror(m); m.merge(q); return m
 def flame(P, at, along, size, turn=0., face=(1, 0, 0)): # marca de chama: gota com a ponta virada (< 0 = dentro)
     q = P - np.array(at, float); u = np.array(along, float); u /= np.linalg.norm(u); w = np.cross(u, np.array(face, float)); w /= np.linalg.norm(w); t = q @ u / size; s = q @ w / size - turn * np.clip(t, 0, 2) ** 2
@@ -119,7 +122,7 @@ def build_head():
         s = np.where(P[:, 0] > 0, 1, -1); o, i, t, b, n = ear(P * np.column_stack([s, np.ones(len(P)), np.ones(len(P))])); return np.maximum(np.maximum(np.abs(b) - .76 * np.sqrt(np.clip((t - .1) / .22, 1e-4, 1)), -.2 - n), np.maximum(o - .5, np.abs(t - .53) - .43))
     cut(m, inside, "inner", ("base",))
     A = lambda P: np.column_stack([np.abs(P[:, 0]), P[:, 1], P[:, 2]])
-    cut(m, lambda P: np.minimum(np.minimum(almond(P, 1.3) - .16 - pelo(P), flame(A(P), EYE - EUP * .75 - EAX * .1, (.5, .3, -1), 2.7, .12, ED)), flame(A(P), EYE + EAX * 1.35 + EUP * .05, EAX + EUP * .15, 1.7, 0, ED)), "dark", ("base",)) # pelo preto em pontas em volta do olho e uma lágrima que desce para a bochecha
+    cut(m, mascara, "dark", ("base",)) # mancha preta grande em volta do olho, do focinho até perto da orelha
     cut(m, lambda P: np.minimum(flame(P, (0, -18.6, 26.7), (0, .6, 1), 2.9, 0, FR), np.minimum(flame(A(P), (1.15, -18, 27.2), (.3, .6, 1), 2.1, -.12, FR), flame(A(P), (2.1, -17.6, 27.5), (.6, .5, 1), 1.5, -.16, FR))), "gold", ("base",)) # coroa de chama na testa
     cut(m, lambda P: np.maximum(np.abs(P[:, 2] - LIP(P[:, 1]) - .34) - .32 * np.clip((-16.9 - P[:, 1]) / 1.4, 0, 1), np.maximum(P[:, 1] + 16.9, -25.6 - P[:, 1])), "dark", ("base",)) # lábio
     for i in range(3): thin(m, lambda P, i=i: P[:, 2] - 24.4 + i * .85 - (P[:, 1] + 18) * .16 * (1 - i), .07, lambda P, i=i: np.maximum(np.maximum(-18.6 + i * .2 - P[:, 1], P[:, 1] + 15.4), 3 - np.abs(P[:, 0])), "deep", "base") # riscos da bochecha
