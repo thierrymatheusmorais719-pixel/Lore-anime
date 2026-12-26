@@ -1,6 +1,6 @@
 """Colosso samurai: o corpo do gigante azul da Madaro Utchira, esculpido pela folha azul do dono do jogo: quimono cruzado, corda trançada na
-cintura, saia de pregas com placas dos lados, ombreiras em lâminas, braços enfaixados com pulseira de corda, mãos abertas de cinco dedos, calça
-larga, sandálias de palha, asas de penas compridas e quatro katanas na cintura. A cabeça é a do corpo inteiro da folha (cabelo em pontas, nariz
+cintura, saia de pregas com placas dos lados, ombreiras em lâminas, braços enfaixados com pulseira de corda, mãos abertas de cinco dedos, calça fofa,
+asas em manto de penas retangulares com uma mão que segura a bainha, e quatro katanas na cintura. A cabeça é a do corpo inteiro da folha (cabelo em pontas, nariz
 comprido, sem chifre): as duas cabeças do quadro de detalhe ficaram de fora, como ele pediu.
 
 Uso: python samurai.py pasta_saida [foto.png] [frente|costas|lado|tres|rosto|perfil|mao]      SAMURAI_CACHE=pasta guarda as peças prontas
@@ -112,58 +112,35 @@ def punho():
     return solid(f, (1.5, -.75, 3.85), (2.45, .55, 5.1), .024, 1200)
 
 FIXA = 400. # cor marcada (soma 400): vai para o jogo do jeito que está, sem a sombra pintada
-TRACO, ESCURO = V(112, 188, 236), V(5, 16, 92) # as duas tintas do desenho: a linha acesa e a mancha funda
+ESCURO = V(5, 16, 92) # a mancha funda
 def malha(G, out, cor): # grade de pontos -> malha virada para fora
     G = np.array(G, float); n, k = G.shape[:2]; q = G.reshape(-1, 3); N = np.array(out, float).reshape(-1, 3); T = []; m = Mesh()
     for i in range(n - 1):
         for j in range(k - 1): p = i * k + j; T += [t if np.cross(q[t[1]] - q[t[0]], q[t[2]] - q[t[0]]) @ N[p] > 0 else (t[0], t[2], t[1]) for t in ((p, p + 1, p + k + 1), (p, p + k + 1, p + k))]
     m.add(q, N, T, "base"); return m, np.broadcast_to(np.asarray(cor, float) + FIXA, q.shape).copy()
-def fio(Q, r=.014, cor=TRACO, n=0, ponta=.35): # linha acesa: um tubinho fino ao longo dos pontos, afinando nas pontas
+def fio(Q, r=.014, cor=ESCURO, n=0, ponta=.35): # vinco: um tubinho fino ao longo dos pontos, afinando nas pontas
     Q = np.array(Q, float); Q = spline([V(*q) for q in Q], n) if n else Q; W = np.gradient(Q, axis=0); W /= np.maximum(np.linalg.norm(W, axis=1, keepdims=True), 1e-9); c = Q.mean(0) + V(0, 40, 0)
     O = Q - c; O -= W * (O * W).sum(1, keepdims=True); O /= np.maximum(np.linalg.norm(O, axis=1, keepdims=True), 1e-9); A = np.cross(W, O); t = np.linspace(0, 1, len(Q)); w = r * (ponta + (1 - ponta) * np.minimum(1, np.minimum(t, 1 - t) * 6))
     g = np.linspace(0, TAU, 6); D = O[:, None] * np.cos(g)[None, :, None] + A[:, None] * np.sin(g)[None, :, None]; return malha(Q[:, None] + D * w[:, None, None], D, cor)
-def volta(c, r, z, wave=0., sq=1., k=4, n=33): return [(c[0] + math.sin(u) * r, c[1] - math.cos(u) * r * sq, z + wave * math.sin(u * k)) for u in np.linspace(0, TAU, n)] # beira de pano em volta da perna
 
 def coxa(): # calça fofa: estufa até o joelho e é presa embaixo dele
-    return solid(lambda p: smin(cone(p, HP, KN + V(0, .02, .25), .72, .8), ellipsoid(p, KN + V(0, .03, .22), (.88, .86, .66)), .14) + folds(p, 2.6, -.045) + folds(p, 4.6, -.02, -1.4), (-.35, -1.15, 1.8), (2.05, 1.15, 5.6), .042, 1500)
+    return solid(lambda p: smin(cone(p, HP, KN + V(0, .02, .25), .72, .8), ellipsoid(p, KN + V(0, .03, .08), (.88, .86, .72)), .14) + folds(p, 2.6, -.045) + folds(p, 4.6, -.02, -1.4), (-.35, -1.15, 1.8), (2.05, 1.15, 5.6), .042, 1500)
 def canela():
     X, Y0 = .98, .02
     def f(p):
-        x, y, z = p[:, 0] - X, p[:, 1] - Y0, p[:, 2]; a = np.arctan2(x, -y); r = np.hypot(x, y); d = smin(ellipsoid(p, KN + V(.03, .05, .0), (.84, .83, .62)), cone(p, KN, (X, Y0, 2.24), .6, .5), .12) + folds(p, 3.6, -.045)
+        x, y, z = p[:, 0] - X, p[:, 1] - Y0, p[:, 2]; a = np.arctan2(x, -y); r = np.hypot(x, y); d = smin(ellipsoid(p, KN + V(0, .03, 0), (.68, .66, .4)), cone(p, KN - V(0, 0, .2), (X, Y0, 2.24), .5, .5), .1)
         d = np.minimum(d, np.maximum(np.abs(r - .52) - .07, np.abs(z - 2.2) - .1) - .03) # faixa que prende a calça embaixo do joelho
         k = np.clip((2.14 - z) / 1.02, 0, 1); wall = r - (.5 + .27 * k ** .8) - (.03 * np.sin(a * 6 + 1) + .02 * np.sin(a * 3)) * k # daqui para baixo o pano abre em sino
         d = np.minimum(d, np.maximum(np.maximum(wall, .5 - r + .0 - .5 * (1 - k)) * .85, np.maximum(z - 2.14, 1.12 + .03 * np.sin(a * 4) - z)))
         return np.minimum(d, cone(p, (X, .04, 2.1), tuple(AN), .4, .27)) # perna fina, lisa
-    parts = [solid(f, (.05, -1.0, .25), (1.95, 1.05, 3.5), .034, 2300)]
-    parts += [fio(volta((X, Y0), .785, 1.13, .03), .022, ponta=1.), fio(volta((X, Y0), .625, 2.3), .017, ponta=1.), fio(volta((X, Y0), .625, 2.1), .017, ponta=1.)]
-    for u, bend in ((-.9, .1), (.15, -.08), (1.1, .1), (2.5, .1), (3.9, -.1)): parts.append(fio([(X + math.sin(u + bend * h) * (.53 + .29 * h ** .8), Y0 - math.cos(u + bend * h) * (.53 + .29 * h ** .8), 2.04 - .5 * h) for h in np.linspace(.05, 1, 6)], .011, ponta=.1)) # vincos curtos
-    return join(*parts)
+    return solid(f, (.05, -1.0, .25), (1.95, 1.05, 3.5), .034, 2300)
 def pe(): # sapato de bico fino e virado para cima, com a beira do cano em V
     toe = curve([((1.02, -.62, .25), .27), ((1.03, -1.08, .2), .2), ((1.04, -1.4, .27), .125), ((1.04, -1.62, .46), .06), ((1.04, -1.7, .62), .012)], 11)
     def f(p):
         d = smin(cone(p, AN + V(0, .02, .12), (1.02, .06, .36), .29, .31), ellipsoid(p, (1.02, -.36, .27), (.35, .66, .27)), .12); d = smin(d, chain(p, toe, .05), .09); d = smin(d, ellipsoid(p, (1.02, .26, .28), (.31, .3, .28)), .08)
         top = .74 - .34 * np.clip((-p[:, 1] - .1) / .42, 0, 1); d = d - .035 * np.clip((top - p[:, 2]) / .03, 0, 1) * (p[:, 2] < 1) # o cano é mais grosso que a perna
         yy = np.clip(p[:, 1], -1.0, .28); sole = np.hypot(p[:, 0] - 1.02, p[:, 1] - yy) - .37 + .1 * np.clip((-p[:, 1] - .5) / .5, 0, 1); return np.maximum(np.minimum(d, np.maximum(sole, np.abs(p[:, 2] - .06) - .06) - .02), -p[:, 2])
-    ys = np.linspace(-1.25, .5, 14); parts = [solid(f, (.45, -1.9, -.05), (1.6, .85, 1.0), .026, 1700)]
-    for sg in (-1, 1): parts.append(fio([(1.02 + sg * (.385 * math.sqrt(max(.02, 1 - ((y + .3) / 1.12) ** 2)) + .012), y, .17 + .1 * max(0, -y - .8)) for y in ys], .014)) # linha da sola
-    parts.append(fio([(1.02 + math.sin(u) * .36, .05 - math.cos(u) * .36 - .12 * max(0, math.cos(u)) ** 2, .73 - .3 * max(0, math.cos(u)) ** 1.5) for u in np.linspace(0, TAU, 25)], .015, ponta=1.)); return join(*parts)
-
-BONE = [V(.5, .85, 7.5), V(1.05, 1.1, 8.4), V(1.75, 1.32, 9.7), V(2.55, 1.45, 11.0), V(3.9, 1.6, 10.25), V(4.95, 1.75, 8.75), V(5.9, 1.85, 7.0), V(6.55, 1.9, 5.0), V(6.8, 1.9, 3.2)]
-def asa():
-    """Asa de pássaro fechada em arco: osso com garra no alto e três fileiras de penas que caem quase retas, as de fora mais compridas."""
-    B = spline(BONE, 121); wide = np.interp(np.linspace(0, 1, 121), [0, .2, .42, .7, 1], [.34, .24, .27, .19, .06]); parts = []
-    def f(p):
-        d = chain(p, [(tuple(B[i]), wide[i]) for i in range(0, 121, 6)], .04); k = V(2.55, 1.42, 11.05); return smin(d, chain(p, curve([(tuple(k + V(.1, 0, -.1)), .27), (tuple(k + V(-.08, -.03, .22)), .2), (tuple(k + V(-.36, -.07, .34)), .12), (tuple(k + V(-.62, -.1, .22)), .01)], 9), .04), .05) # garra
-    parts.append(solid(f, (.05, .35, 2.9), (7.2, 2.35, 11.8), .055, 1500)); rng = np.random.RandomState(4); face = V(0, -1, 0)
-    def row(count, a, b, tips, w, depth, tone, shrink=1., tris=9):
-        T = spline([V(*t) for t in tips], 101)
-        for i in range(count):
-            u = i / (count - 1); r = B[int((a + (b - a) * u) * 120)] + V(0, depth + .03 * (i % 2), 0); tip = T[int(u * 100)] + V(rng.uniform(-.05, .05), depth + .1, rng.uniform(-.08, .08)); way = tip - r
-            parts.append(plume(r, way, face, np.linalg.norm(way), w * (.85 + .3 * u), -.05, .055, (.55, .86, 1, 1, .84), ridge=.9, tone=tone - .22 + rng.uniform(-.05, .05), rows=tris, barbs=False))
-    row(13, .3, .985, [(1.35, 1.2, 6.9), (2.1, 1.4, 6.1), (3.1, 1.6, 5.2), (4.0, 1.7, 4.4), (4.9, 1.8, 3.2), (5.8, 1.9, 1.9), (6.5, 1.9, .7)], .82, .1, -.1)
-    row(13, .26, .93, [(1.35, 1.2, 7.7), (2.2, 1.35, 7.5), (3.2, 1.5, 7.2), (4.2, 1.6, 6.6), (5.1, 1.75, 5.8), (5.9, 1.85, 4.9), (6.45, 1.9, 3.9)], .74, -.02, .02, tris=8)
-    row(12, .24, .86, [(1.5, 1.2, 8.5), (2.2, 1.35, 8.9), (3.0, 1.45, 9.0), (3.9, 1.55, 8.6), (4.7, 1.7, 7.7), (5.5, 1.8, 6.7), (6.1, 1.85, 5.6)], .62, -.13, .12, tris=7)
-    return join(*parts)
+    return solid(f, (.45, -1.9, -.05), (1.6, .85, 1.0), .026, 1700)
 
 def espada(p, blade=True, handle=True, long=6.35): # cabo na origem, ponta para -Y, curva leve para cima; a mesma medida na mão e na bainha
     t = -p[:, 1]; mid = .02 * np.maximum(t - .5, 0) ** 2; z = p[:, 2] - mid; x = np.abs(p[:, 0]); a = np.arctan2(p[:, 2], p[:, 0]); r = np.hypot(p[:, 0], p[:, 2]); d = np.full(len(p), 9.)
@@ -189,6 +166,37 @@ def presa(kind):
             if (kind == "bainha") == (i == 0): d = np.minimum(d, espada(q, blade=False)) # a espada de dentro fica sempre na bainha; o cabo da outra some quando ela vai para a mão
         return d
     return (lambda: solid(f, (.3, -2.6, 1.5), (4.4, 5.4, 7.6), .034, 2300)) if kind == "bainha" else (lambda: solid(f, (.6, -2.7, 5.2), (2.6, .4, 7.6), .026, 750))
+
+def pena(o, e, d, q, long, wide, tom): # pena retangular: presa na raiz (o), solta e levantada na ponta reta; e = para onde aponta, d = para o lado, q = para fora
+    G, N, K = [], [], []; cs = (-1, -.86, 0, .86, 1)
+    for t, lift, k in ((0, .02, .04), (.45, .1, .26), (.93, .19, .52), (1., .2, .7), (1.02, .02, .1)):
+        G.append([o + e * long * (t - .04 * abs(c) ** 3) + d * c * wide / 2 + q * (lift if abs(c) < 1 else min(lift, .02)) for c in cs]); N.append([unit(q + d * c * .9 * (abs(c) == 1) + e * (.9 if t > 1 else 0)) for c in cs]); K.append([k * .25, k + .06, k, k + .06, k * .25])
+    m, _ = malha(G, N, (0, 0, 0)); return m, vigia.ramp(np.clip(np.array(K).ravel() + tom, 0, 1))
+def asa():
+    """Asa da foto de corpo inteiro: um manto que sobe numa ponta alta de chama, penas retangulares em fileiras com a ponta solta para cima, beira em
+    labaredas, e que afina até um pulso com uma mão fechada na bainha da espada de baixo."""
+    at0, turn = SHEATH[0]; R = rot(*turn); H = at0 + R @ V(0, -4.7, .02 * 4.2 ** 2); axis = unit(R @ V(0, -1, .04 * 4.2)); up = V(-.12, 0, 1); up = unit(up - axis * (up @ axis)); W = H + up * .95
+    outer = spline([V(1.55, 1.25, 11.7), V(2.3, 1.45, 10.7), V(3.1, 1.6, 9.7), V(3.75, 1.7, 8.8), V(4.05, 1.85, 7.9), V(4.05, 2.0, 7.1) * .6 + (W + V(.6, 0, 1.5)) * .4, W + V(.42, 0, .55), W + V(.3, 0, -.1)], 61)
+    inner = spline([V(1.5, 1.22, 11.65), V(.95, 1.1, 10.5), V(.7, .98, 9.3), V(.95, .98, 8.3), V(1.5, 1.15, 7.6), V(2.0, 1.5, 7.0) * .6 + (W + V(-.7, 0, 1.3)) * .4, W + V(-.42, 0, .5), W - V(.3, 0, .1)], 61)
+    def at(u, v): i = min(max(v, 0), 1) * 60; k = min(int(i), 59); w = i - k; a, b = inner[k] * (1 - w) + inner[k + 1] * w, outer[k] * (1 - w) + outer[k + 1] * w; return a + (b - a) * u + V(0, -.3 * math.sin(math.pi * u) * max(0., math.sin(math.pi * min(1, max(0, v)))) ** .6, 0)
+    us, vs = np.linspace(0, 1, 9), np.linspace(0, 1, 30); parts = [plate([[at(u, v) for u in us] for v in vs], [[.34 + .1 * v + .05 * math.sin(v * 25 + u * 7) for u in us] for v in vs], (2.4, 8, 8), .1, shade=.04)]
+    rng = np.random.RandomState(5); rows = 12
+    for face in (-1, 1): # as duas faces têm penas: o jogador vê mais as costas
+        for j in range(rows):
+            v = 1.0 - .75 * j / (rows - 1); wide = np.linalg.norm(at(1, v) - at(0, v)); n = max(2, round(wide / .56)) # do pulso para cima, cada fileira por cima da raiz da de cima
+            for i in range(n):
+                u = (i + .5 + .22 * (j % 2 - .5)) / n + rng.uniform(-.02, .02); o = at(u, v); d, e = at(min(1, u + .03), v) - at(max(0, u - .03), v), at(u, v - .03) - at(u, v + .03); q = np.cross(d, e); q = unit(q if q[1] * face > 0 else -q)
+                long = rng.uniform(.95, 1.3) * (.72 + .4 * math.sin(math.pi * min(1, v))); w = wide / n * rng.uniform(.98, 1.1); parts.append(pena(o + q * (.15 if face > 0 else .03), unit(unit(e) + unit(d) * rng.uniform(-.07, .07)), unit(d), q, long, w, .02 + .14 * v + rng.uniform(-.05, .05)))
+    flame = lambda root, way, wide, bow, tone=-.25: parts.append(plume(V(*root), V(*way), V(0, -1, 0), np.linalg.norm(way), wide, bow, .1, (.95, .8, .5, .24, .1), ridge=.6, tone=tone, rows=8, barbs=False))
+    flame((1.5, 1.2, 10.1), (.05, .05, 3.0), 1.75, .22, -.2); flame((1.5, 1.34, 10.1), (.05, .05, 2.9), 1.7, .22, -.2); flame((1.0, 1.1, 10.0), (-.16, 0, 1.7), .7, -.14, -.22); flame((2.0, 1.36, 10.4), (.4, .03, 1.5), .75, .16, -.2) # a ponta alta e as duas menores
+    for v, long, wide in ((.28, .85, .5), (.36, .7, .42), (.45, .95, .5), (.55, .7, .42), (.62, 1.0, .5), (.72, .75, .4), (.8, .95, .42), (.89, 1.05, .36)): o = at(.93, v); flame(o, unit(at(1, v - .06) - at(1, v + .02)) * long * 1.45 + V(.4, 0, .15) * long, wide * 1.35, .18, -.2)
+    for v, long, wide in ((.7, .6, .34), (.78, .75, .36), (.86, .6, .3)): o = at(.08, v); flame(o, unit(at(0, v - .06) - at(0, v + .02)) * long * .7 + V(-.3, .1, -.6) * long, wide * 1.2, -.14, -.2)
+    side_ = unit(np.cross(axis, up)); spin = lambda g, r, t: H + axis * t + (up * math.cos(math.radians(g)) + side_ * math.sin(math.radians(g))) * r
+    def f(p): # raiz nas costas, antebraço e a mão fechada em volta da bainha
+        d = chain(p, [(tuple(at(.5, .84)), .06), (tuple(at(.5, .93)), .16), (tuple(W), .27), (tuple(H + up * .55), .3)], .06); d = smin(d, chain(p, [(tuple(spin(0, .42, t)), .19) for t in (-.3, 0, .3)], .02), .1)
+        for k in range(4): d = smin(d, chain(p, [(tuple(spin(g, .36, -.36 + .24 * k)), r) for g, r in ((15, .13), (62, .15), (115, .135), (165, .125), (205, .1))], .02), .03)
+        d = smin(d, chain(p, [(tuple(spin(g, .37, t)), r) for g, r, t in ((-10, .16, -.36), (-60, .15, -.4), (-115, .13, -.32), (-155, .1, -.22))], .02), .05); return np.minimum(d, cone(p, W1, (1.7, 1.18, 8.6), .44, .2))
+    lo, hi = np.minimum(W1, H) - .95, np.maximum(V(1.9, 1.3, 9.0), np.maximum(H, at(.5, .7))) + .95; parts.append(solid(f, tuple(lo), tuple(hi), .036, 2100)); return join(*parts)
 
 NECK = V(0, .05, 8.45)
 EYE = V(.225, -.5, 9.5)
@@ -219,7 +227,7 @@ def cabelo(): # as pontas foram medidas na folha, de frente e de lado
     return L
 def cabeca():
     """Rosto de máscara, pelo quadro de perto: queixo em V, pedra de cinco lados, duas lombadas bravas em cima dos olhos, dois pares de pontas em pé na testa,
-    ponte do nariz e olheiras escuras, triângulo fundo em cada bochecha, boca larga em V com o focinho quadrado e os dois dentes. As linhas são fios acesos."""
+    ponte do nariz e olheiras escuras, triângulo fundo em cada bochecha, boca larga em V com o focinho quadrado e os dois dentes. Tudo em relevo: o contorno claro da foto é só do desenho, o dono não quer."""
     def f(p):
         q = side(p); d = ellipsoid(p, (0, .08, 9.66), (.52, .6, .56)); d = smin(d, ellipsoid(p, (0, -.3, 9.72), (.46, .27, .24)), .06); d = smin(d, cone(p, (0, .1, 8.35), (0, .08, 9.2), .33, .33), .06)
         d = smin(d, chain(q, [((.42, -.1, 9.45), .09), ((.34, -.28, 9.12), .08), ((.21, -.44, 8.83), .075), ((.09, -.53, 8.67), .075), ((0, -.54, 8.65), .075)], .02), .06); d = smin(d, cone(p, (0, -.16, 9.36), (0, -.38, 8.78), .36, .13), .08) # maxilar em V
@@ -233,29 +241,22 @@ def cabeca():
     ys = np.linspace(-1.15, .2, 271)
     def skin(x, z, lift): # a pele do rosto vista de frente
         d = f(np.stack([np.full(271, x), ys, np.full(271, z)], 1)); hit = np.argmax(d < 0) if (d < 0).any() else 270; return V(x, ys[hit] - lift, z)
-    def line(pts, r=.012, n=14, both=True): Q = spline([V(x, 0, z) for x, z in pts], n) if len(pts) > 2 else np.linspace(V(pts[0][0], 0, pts[0][1]), V(pts[1][0], 0, pts[1][1]), n); [parts.append(fio([skin(s * q[0], q[2], .004) for q in Q], r)) for s in ((1, -1) if both else (1,))]
+    def line(pts, r=.012, n=14, both=True): Q = spline([V(x, 0, z) for x, z in pts], n) if len(pts) > 2 else np.linspace(V(pts[0][0], 0, pts[0][1]), V(pts[1][0], 0, pts[1][1]), n); [parts.append(fio([skin(s * q[0], q[2], .004) for q in Q], r, ESCURO)) for s in ((1, -1) if both else (1,))]
     def stain(A, B, n=9, k=5, both=True): # mancha escura entre duas curvas
         A, B = [spline([V(x, 0, z) for x, z in c], n) if len(c) > 2 else np.linspace(V(c[0][0], 0, c[0][1]), V(c[1][0], 0, c[1][1]), n) for c in (A, B)]
         for s in ((1, -1) if both else (1,)): G = [[skin(s * q[0], q[2], .007) for q in np.linspace(a, b, k)] for a, b in zip(A, B)]; parts.append(malha(G, [[(0, -1, 0)] * k] * n, ESCURO))
     stain([(-.045, 9.56), (-.05, 9.42), (-.028, 9.3)], [(.045, 9.56), (.05, 9.42), (.028, 9.3)], both=False) # ponte do nariz
     stain([(.12, 9.385), (.24, 9.41), (.36, 9.44)], [(.12, 9.38), (.25, 9.335), (.36, 9.435)]) # olheira
     stain([(.105, 9.13), (.22, 9.25), (.36, 9.38)], [(.105, 9.125), (.2, 8.98), (.36, 9.37)]) # bochecha funda
-    line([(.105, 9.13), (.22, 9.255), (.36, 9.385)]); line([(.365, 9.38), (.31, 9.16), (.195, 8.965)]); line([(.105, 9.125), (.16, 9.05), (.195, 8.965)]) # o triângulo da bochecha
-    line([(.415, 9.46), (.355, 9.18), (.24, 8.9), (.14, 8.735)]) # canto da boca, que sobe até a orelha
-    line([(-.17, 8.97), (-.12, 9.05), (0, 9.075), (.12, 9.05), (.17, 8.97)], both=False); line([(.17, 8.97), (.175, 8.85), (.13, 8.74)]); line([(-.13, 8.74), (0, 8.725), (.13, 8.74)], both=False) # focinho
-    for a, b in (((.03, 8.965), (.115, 8.965)), ((.115, 8.965), (.105, 8.835)), ((.105, 8.835), (.03, 8.835)), ((.03, 8.835), (.03, 8.965))): line([a, b], .011, 5) # dentes quadrados
-    line([(.065, 9.6), (.1, 9.6), (.2, 9.67), (.33, 9.71), (.46, 9.7)], .011); line([(.055, 9.62), (.065, 9.77), (.15, 9.87)], .011) # contorno da lombada
-    line([(.075, 9.4), (.05, 9.27), (.0, 9.2)], .01) # lados do nariz
-    for s in (1, -1): # contorno das pontas da testa
-        for pts in ([(.175, -.67, 9.88), (.22, -.7, 10.06), (.285, -.69, 10.3), (.37, -.59, 10.56), (.435, -.67, 10.28), (.42, -.7, 10.04), (.36, -.66, 9.88)], [(.45, -.46, 9.86), (.475, -.49, 10.02), (.565, -.47, 10.26), (.715, -.35, 10.49), (.72, -.44, 10.2), (.67, -.47, 9.96), (.59, -.43, 9.8)]): parts.append(fio([(s * x, y, z) for x, y, z in pts], .012, n=19))
+    line([(.415, 9.44), (.35, 9.17), (.235, 8.9), (.14, 8.745)], .011) # o vinco da boca, que sobe até a orelha
+    line([(-.17, 8.95), (-.12, 9.045), (0, 9.07), (.12, 9.045), (.17, 8.95)], .009, both=False) # dobra de cima do focinho
+    for s in (1, -1): parts.append(solid(lambda p: box(p, (s * .07, skin(s * .07, 8.9, 0)[1] - .012, 8.9), (.036, .035, .062), .012), (s * .07 - .08, -.85, 8.78), (s * .07 + .08, -.5, 9.02), .012, 120)); mm, cc = parts[-1]; cc[:] = V(70, 142, 226) + FIXA # os dois dentes quadrados, em relevo
     gem = [(-.115, 9.76), (.115, 9.76), (.185, 9.97), (0, 10.13), (-.185, 9.97)]; core = [V(x * .55, -.8, 9.935 + (z - 9.935) * .55) for x, z in gem]; edge = [V(x, -.68, z) for x, z in gem]; back = [V(x * 1.02, -.42, z) for x, z in gem]
     for i in range(5): # pedra de cinco lados, lapidada
         j = (i + 1) % 5; a = unit(np.cross(edge[j] - edge[i], core[i] - edge[i])); a = a if a[1] < 0 else -a; parts.append(malha([[edge[i], edge[j]], [core[i], core[j]]], [[a, a]] * 2, V(40, 104, 200) + V(26, 26, 10) * (i % 3))); b = unit(edge[i] + edge[j] - 2 * V(0, -.68, 9.935)); parts.append(malha([[back[i], back[j]], [edge[i], edge[j]]], [[b, b]] * 2, V(18, 58, 160)))
-        parts += [fio(np.linspace(edge[i], edge[j], 4), .012, ponta=1.), fio(np.linspace(core[i], core[j], 4), .008, ponta=1.), fio(np.linspace(core[i], edge[i], 4), .008, ponta=1.)]
     front = V(0, -1, 0); parts.append(malha([[core[0], core[1]], [core[4], core[2]], [core[3], core[3]]], [[front, front]] * 3, V(98, 172, 226)))
     for s in (1, -1): # placas ao lado do rosto, com a tira no meio, e a peça redonda escura embaixo
         G = [[(s * math.sin(a) * (r + .02), -math.cos(a) * (r + .02) + .1, z) for a in np.linspace(.85, 1.75, 6)] for z, r in ((9.74, .55), (9.72, .59), (9.42, .61), (9.38, .57))]; parts.append(plate(G, [[.3] * 6, [.62] * 6, [.62] * 6, [.3] * 6], (0, .1, 9.5), .06))
-        ringpts = lambda z, r: [(s * math.sin(a) * r, -math.cos(a) * r + .1, z) for a in np.linspace(.85, 1.75, 7)]; parts += [fio(ringpts(z, r), .012) for z, r in ((9.73, .615), (9.6, .63), (9.57, .63), (9.4, .635))]
         parts.append(solid(lambda p: ellipsoid(p, (s * .54, -.12, 9.2), (.1, .16, .25), (0, -10 * s, 0)), tuple(np.sort([s * .38, s * .74])[[0]]) + (-.35, 8.9), tuple(np.sort([s * .38, s * .74])[[1]]) + (.1, 9.5), .03, 160)); mm, cc = parts[-1]; cc[:] = ESCURO + FIXA
     return join(*parts, *cabelo())
 def olhos(): # vermelhos e acesos, no fundo preto, com o aro da íris
@@ -274,6 +275,8 @@ def make(i):
     if name != "Glow":
         P, N = np.array(m.P, float), np.array(m.N, float); luz = N[:, 0] * .21 + np.where(N[:, 1] < 0, .585, .5) * np.abs(N[:, 1]) + N[:, 2] * .78 # as costas são o que o jogador mais vê: claras como a frente; no jogo ele é aceso (Neon), que não recebe luz: o volume fica pintado aqui
         eye, sure = C.max(1) < 12, C.max(1) >= FIXA; raw = C - FIXA; C = C * (.74 + .42 * luz + .13 * noise(P * 1.2 + 5) + .05 * noise(P * 3.1 + 19))[:, None] + V(26, 40, 34) * np.clip(luz - .72, 0, 1)[:, None] * 2; C = 255 * (np.clip(C, 0, 255) / 255) ** V(1.4, 1.5, 1.95); C[eye] = V(2, 3, 9); C[sure] = raw[sure] # aceso clareia muito: a tinta vai mais funda para sobrar o azul da folha
+        if name in ("Thigh", "Shin"): # em volta do joelho as duas peças têm a mesma tinta: a emenda não aparece
+            w = (np.clip((P[:, 2] - 2.34) / .1, 0, 1) if name == "Shin" else np.clip((KN[2] + 1.5 - P[:, 2]) / 1.1, 0, 1))[:, None] * .85 * ~sure[:, None]; C = C + ((V(34, 96, 200) + V(30, 50, 46) * (luz[:, None] - .5)) - C) * w
         if name == "Sword": k = np.clip((-P[:, 1] - 1.5) / 3, 0, 1)[:, None] * (P[:, 1] < -.8)[:, None]; C = C * (1 - .45 * k) + V(150, 214, 255) * .45 * k # a lâmina clareia até a ponta
     return [tuple(v) for v in m.P], [tuple(v) for v in m.N], m.T, m.G, np.clip(C, 0, 255)
 def cached(i):

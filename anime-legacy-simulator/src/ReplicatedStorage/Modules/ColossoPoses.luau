@@ -27,7 +27,7 @@ end
 ColossoPoses.Idle = both({ Torso = V(-3, 0, 0), Head = V(2, 0, 0), RUpper = V(14, 0, 16), RFore = V(34, 0, 0), RSword = V(-62, -14, 0), RWing = Vector3.zero, RFoot = Vector3.zero, Hips = Vector3.zero })
 
 -- PARADO: em pé como na folha, mãos abertas ao lado do corpo e as espadas na cintura
-ColossoPoses.Calm = both({ Torso = V(1, 0, 0), Head = V(-1, 0, 0), Hips = V(0, -0.06, 0), RUpper = V(3, 0, 13), RFore = V(9, 0, -3), RSword = V(-60, 0, 0), RWing = V(0, 4, 2), RFoot = V(0.04, 0, 0) })
+ColossoPoses.Calm = both({ Torso = V(1, 0, 0), Head = V(-1, 0, 0), Hips = V(0, -0.06, 0), RUpper = V(3, 0, 13), RFore = V(9, 0, -3), RSword = V(-60, 0, 0), RWing = Vector3.zero, RFoot = V(0.04, 0, 0) })
 -- PRONTO (espadas na mão, entre um golpe e outro): um pé à frente, a espada direita apoiada no ombro e a esquerda com a ponta para o chão
 ColossoPoses.Ready = { Torso = V(2, 14, 0), Head = V(-2, -12, 0), Hips = V(0.06, -0.3, 0.05), RUpper = V(44, -6, 20), RFore = V(108, 0, 0), RSword = V(-16, 6, 0), LUpper = V(6, 0, -24), LFore = V(26, 0, 0), LSword = V(-102, 0, 0),
 	RWing = V(0, 6, 4), LWing = V(0, -6, -4), RFoot = V(0.24, 0, 0.5), LFoot = V(-0.16, 0, -0.4) } :: Pose

@@ -478,7 +478,7 @@ local function update(key: any, g: Giant, dt: number, now: number)
 	rest.RSword += V(breathLate * 2 * still + shrug * 20 - thud * 7 - later * 8 * walk, 0, 0)
 	rest.LSword += V(breathLate * 5 * still + later * 8 * walk, slow * 8 * still, slow * 3 * still)
 	local open = smooth((age - 0.5) / 0.6) -- as asas nascem fechadas e se abrem; batem uma vez a cada passo, com atraso
-	local flap = sin(now * 1.3 - 1) * 7 * still + math.cos(cyc * 2 - 2.1) * (8 - 4 * run) * walk + shrug * -16 + thud * 10
+	local flap = sin(now * 1.3 - 1) * 1.2 * still + math.cos(cyc * 2 - 2.1) * 2.5 * walk -- quase firmes: a mão de cada asa segura a bainha
 	rest.RWing += V(0, -(1 - open) * 62 + flap, (1 - open) * -30 + flap * 0.5)
 	rest.LWing += V(0, (1 - open) * 62 - flap, (1 - open) * 30 - flap * 0.5)
 	-- defesa: "Blocking" é o servidor quem liga, enquanto o dono segura o bloqueio

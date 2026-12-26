@@ -254,12 +254,12 @@ def antebraco(E, W, fist):
     lo, hi = np.minimum(E, W) - V(.6, .75, 1.35), np.maximum(E, W) + V(.6, .6, .45); return solid(f, tuple(lo), tuple(hi), .03, 2500)
 HP, KN, AN = V(.58, 0, 4.95), V(.86, -.1, 2.8), V(.95, .06, .62)
 def coxa(): # calça fofa: estufa até o joelho, onde é presa
-    f = lambda p: smin(cone(p, HP, KN + V(0, 0, .15), .7, .74), ellipsoid(p, KN + V(0, .02, .15), (.8, .78, .6)), .12) + folds(p, 2.6, -.045) + folds(p, 4.8, -.02, -1.4)
+    f = lambda p: smin(cone(p, HP, KN + V(0, 0, .15), .7, .74), ellipsoid(p, KN + V(0, .02, .06), (.8, .78, .66)), .12) + folds(p, 2.6, -.045) + folds(p, 4.8, -.02, -1.4)
     return solid(f, (-.35, -1.1, 2.0), (1.95, 1.1, 5.8), .042, 1900)
 def canela():
     X = .92
     def f(p):
-        x, y, z = p[:, 0] - X, p[:, 1] - .02, p[:, 2]; a = np.arctan2(y, x); r = np.hypot(x, y); d = smin(ellipsoid(p, KN + V(.01, .04, -.02), (.76, .75, .58)), cone(p, KN, (X, .02, 2.3), .56, .48), .12) + folds(p, 3.6, -.04)
+        x, y, z = p[:, 0] - X, p[:, 1] - .02, p[:, 2]; a = np.arctan2(y, x); r = np.hypot(x, y); d = smin(ellipsoid(p, KN + V(0, .02, 0), (.6, .58, .4)), cone(p, KN - V(0, 0, .2), (X, .02, 2.3), .47, .47), .1)
         d = np.minimum(d, np.maximum(np.abs(r - .48) - .07, np.abs(z - 2.28) - .1) - .03) # faixa embaixo do joelho
         k = np.clip((2.22 - z) / 1.08, 0, 1); wall = r - (.46 + .26 * k ** .8) - (.03 * np.sin(a * 6 + 1) + .02 * np.sin(a * 3)) * k; pleat = .03 * k * np.clip(1 - np.abs(np.sin(a * 3.5 + .6)) / .16, 0, 1) # uma barra só, que abre em sino, com poucos vincos
         d = np.minimum(d, np.maximum(np.maximum(wall + pleat, .46 - r - .5 * (1 - k)) * .85, np.maximum(z - 2.22, 1.14 + .03 * np.sin(a * 4) - z)))
@@ -358,6 +358,8 @@ def acesa(name, P, N, C): # no jogo o material é Neon, que não recebe luz: o v
     if name == "AsaAlta": # mesma tinta do corpo; as escamas com o traço escuro em volta, a borda e os ossos mais acesos
         a, b = asa_alta.skin; at = np.arange(len(k)); bone = (at >= a) & (at < a + b); k = np.where(bone, .3 + .45 * k, np.where(at < a, .34 + .3 * k, .02 + .62 * np.clip(C.max(1) / 200, 0, 1)))
     if name == "Tronco": k = np.where(np.array(P)[:, 2] > 8.8, 0, k) # o alto do pescoço fica dentro da cabeça e aparece no fundo do rasgo do rosto
+    if name in ("Coxa", "Canela"): # em volta do joelho as duas peças têm a mesma tinta: a emenda não aparece
+        P = np.array(P); w = np.clip((P[:, 2] - 2.4) / .12, 0, 1) if name == "Canela" else np.clip((KN[2] + 1.5 - P[:, 2]) / 1.1, 0, 1); k = k + (.56 + .16 * N[:, 2] - .05 * N[:, 1] - k) * w * .85
     k = np.clip(k, 0, 1); tint = np.stack([np.interp(k, (0, .28, .56, .8, 1), [c[j] for c in GLOW]) for j in range(3)], 1)
     P = np.array(P, float); Q = P + .22 * np.stack([noise(P * 2.3 + a) for a in (3, 17, 41)], 1); size = 1.9 if name == "Cabeca" else 1.15 # nuvens roxas de beira macia sob a pele de luz, como no desenho
     fog = .62 * noise(Q * size + 9) + .38 * noise(Q * size * 2.4 + 23); dark = np.clip((fog - .04) / .2, 0, 1); lit = np.clip((-fog - .12) / .25, 0, 1); tint = tint * (1 - dark[:, None] * V(.14, .22, .02))
