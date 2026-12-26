@@ -197,17 +197,7 @@ THEMES[4] = {
 	ring = { mesh = "Lamina", n = 6, size = V(1.6, 1.4, 1.5), at = function(i, n, _t, clock) return ANG(0, i / n * TAU + clock * 1.6, 0) * CF(0, 0.4, -4) * ANG(rad(90), 0, 0) end },
 }
 
--- 5. BORRACHA: bolhas, aros de ar e o corpo que estica (Borracha); o chão vira cama elástica (o afundamento é do AnimationSystem)
-local function bubble(p: Vector3, size: number, life: number, c: Color3)
-	local b = kit.solid(Enum.PartType.Ball, Enum.Material.SmoothPlastic, c, V(0.2, 0.2, 0.2), CF(p), life)
-	b.Transparency = 0.12
-	kit.tween(b, life * 0.35, { Size = V(1, 1, 1) * size }, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
-	task.delay(life * 0.6, function()
-		if b.Parent then
-			kit.tween(b, life * 0.4, { Size = V(1, 1, 1) * size * 1.25, Transparency = 1 })
-		end
-	end)
-end
+-- 5. BORRACHA: o corpo que estica (Borracha) e o ar que ele empurra; o chão vira cama elástica (o afundamento é do AnimationSystem)
 THEMES[5] = {
 	-- o braço, a mão ou o pé esticando é o desenho principal (ver MolaRubra em EXTRA); aqui ficam só o ar e o chão
 	hold = function(p, _dir, size, time, _c, hot)
@@ -222,24 +212,25 @@ THEMES[5] = {
 			end)
 		end
 		if big then
-			for k = 1, K.many(9) do
-				bubble(ground + K.polar(k / 9 * TAU, r * 0.7, 1.4), rand(1.6, 3.4), rand(0.5, 0.8), if k % 2 == 0 then hot else WHITE)
+			for k = 1, K.many(9) do -- o ar sai rente ao chão, em leque
+				local way = K.polar(k / 9 * TAU, 1)
+				Formas.thrust(ground + way * r * 0.3 + V(0, 0.8, 0), way, r * rand(0.5, 0.8), 0.8, if k % 2 == 0 then hot else WHITE, rand(0.2, 0.34))
 			end
 		end
 	end,
 	wave = function(along, width, time, big, c, hot)
-		for k = 1, if big then 5 else 3 do -- aros de ar que o punho fura no caminho
-			local at = k / (if big then 5 else 3)
-			task.delay(time * at, function()
-				local host = kit.anchor(along(at), 0.4)
-				Formas.hoop(host, ANG(rad(90), 0, 0), width * (if big then 0.75 else 0.5), 0.35, if k % 2 == 0 then hot else c, 0.35)
+		for k = 1, if big then 6 else 4 do -- riscos de ar que correm junto com o punho
+			task.delay(time * k * 0.12, function()
+				local cf = along(0.1 + k * 0.1)
+				local far = (along(1).Position - cf.Position).Magnitude
+				Formas.thrust((cf * CF(cos(k * 2.2) * width * 0.42, sin(k * 2.2) * width * 0.34, 0)).Position, cf.LookVector, math.max(4, far * 0.45), 0.5, if k % 2 == 0 then hot else c, 0.22)
 			end)
 		end
 	end,
 	mark = function(ground, _dir, size, _k, _c, hot)
 		kit.groundRing(ground + V(0, 0.15, 0), hot, size * 0.4, 0.35, 0.3)
 	end,
-	ring = { mesh = "Bobina", n = 5, size = V(1.9, 2.2, 1.9), matte = true, at = function(i, n, _t, clock) return CF(0, -2.2 + (i - 1) / n * 5.4 * (1 + 0.16 * sin(clock * 7)), 0) * ANG(0, clock * 3, 0) end },
+	ring = { mesh = "Lamina", n = 5, size = V(0.5, 0.4, 1.3), at = function(i, n, _t, clock) return ANG(0, i / n * TAU + clock * 3.4, 0) * CF(0, -1.6 + i * 0.7, -3) * ANG(0, rad(90), 0) end },
 }
 
 -- 6. RASTRO DE SOL: discos de brasa que rolam pelo chão como rodas, sempre em arco

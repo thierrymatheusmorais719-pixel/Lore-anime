@@ -19,16 +19,6 @@ CenaGear5.Sky = 11 -- altura do salto, a mesma da pose
 
 type Lens = { shake: (number, number) -> (), flash: (Color3, number) -> () }
 
-local function bubble(p: Vector3, size: number, life: number)
-	local b = kit.solid(Enum.PartType.Ball, Enum.Material.SmoothPlastic, PEARL, V(0.2, 0.2, 0.2), CF(p), life)
-	b.Transparency = 0.15
-	kit.tween(b, life * 0.4, { Size = V(1, 1, 1) * size }, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
-	task.delay(life * 0.6, function()
-		if b.Parent then
-			kit.tween(b, life * 0.4, { Size = V(1, 1, 1) * size * 1.3, Transparency = 1 })
-		end
-	end)
-end
 local function rings(ground: Vector3, size: number, count: number)
 	for k = 1, count do
 		task.delay((k - 1) * 0.09, function()
@@ -49,48 +39,42 @@ function CenaGear5.play(who: Player, char: Model, lens: Lens?)
 			end
 		end)
 	end
-	-- afunda: poeira e bolhas saem da beirada da cova
+	-- afunda: poeira sai da beirada da cova
 	for k = 0, 2 do
 		at(0.15 + k * 0.34, function()
 			kit.groundRing(ground + V(0, 0.2, 0), PEARL, 7 + k * 2, 0.5, 0.4)
-			bubble(ground + K.polar(k * 2.1, 9, 0.8), 0.9 + k * 0.2, 0.6)
+			kit.dust(ground + K.polar(k * 2.1, 9, 0.4), 2, kit.soil(ground).color)
 		end)
 	end
-	for time, name in pairs({ [0.1] = "Borracha", [1.2] = "Mola", [CenaGear5.Suit] = "Impact", [CenaGear5.Land] = "Slam", [4.55] = "Borracha", [5.2] = "Mola", [5.7] = "Mola" }) do
+	for time, name in pairs({ [0.1] = "Borracha", [1.2] = "Dash", [CenaGear5.Suit] = "Impact", [CenaGear5.Land] = "Slam", [4.55] = "Borracha", [5.2] = "Borracha", [5.7] = "Borracha" }) do
 		at(time, function()
 			Audio.play(name, 0.7, 1, start)
 		end)
 	end
-	-- lançamento: a mola estica do chão até o alto
+	-- lançamento: dispara do chão até o alto
 	at(1.2, function()
 		rings(ground, 13, 2)
 		kit.dust(ground, 4, kit.soil(ground).color)
 		Formas.thrust(ground, V(0, 1, 0), CenaGear5.Sky + 3, 2.6, WHITE, 0.5)
-		for k = 0, 4 do -- argolas que sobem com ele, cada vez menores
-			task.delay(k * 0.07, function()
-				kit.groundRing(ground + V(0, 1 + k * 2.4, 0), if k % 2 == 0 then WHITE else GOLD, 5.5 - k * 0.7, 0.5, 0.45)
-			end)
+		for k = 1, 5 do -- riscos de ar que sobem com ele
+			Formas.thrust(ground + K.polar(k / 5 * TAU, rand(1.6, 3), 0), V(0, 1, 0), CenaGear5.Sky * rand(0.5, 0.9), 0.7, if k % 2 == 0 then WHITE else GOLD, rand(0.3, 0.45))
 		end
 		if lens then
 			lens.shake(0.9, 0.35)
 		end
 	end)
-	-- no alto: fitas de luz fecham em volta dele, com bolhas em órbita
+	-- no alto: fitas de luz fecham em volta dele
 	at(2, function()
 		K.swarm({ n = 10, mesh = "Petala", size = V(0.9, 1.6, 0.9), life = 1.3, color = function(i) return if i % 3 == 0 then GOLD else WHITE end, trail = 0.9, glow = WHITE, at = function(i, t)
 			local a = i / 10 * TAU + t * 13
 			return CF(top) * ANG(i * 0.7, a, 0) * CF(0, 0, -(6.5 - 4.3 * t)) * ANG(0, math.rad(90), 0)
 		end })
-		for k = 1, K.many(8) do
-			task.delay(k * 0.1, function()
-				bubble(top + K.polar(k * 2.4, rand(4, 6), rand(-3, 3)), rand(0.5, 1.1), rand(0.6, 1))
-			end)
-		end
 	end)
 	-- a roupa aparece: estouro branco e redondo
 	at(CenaGear5.Suit, function()
-		for k = 1, K.many(9) do -- um anel de bolinhas se abre em volta dele
-			bubble(top + K.polar(k / 9 * TAU, 4.5, 0), 0.9, 0.5)
+		for k = 1, K.many(9) do -- riscos brancos se abrem em volta dele
+			local way = K.polar(k / 9 * TAU, 1)
+			Formas.thrust(top + way * 3, way, rand(5, 8), 0.8, if k % 3 == 0 then GOLD else WHITE, 0.3)
 		end
 		K.loose(top, { mesh = "Estrela", n = 12, size = 0.6, spread = 9, up = 5, life = 1.4, color = function(i) return if i % 2 == 0 then GOLD else WHITE end, float = true, drop = 7, matte = false })
 		if lens then
@@ -106,7 +90,8 @@ function CenaGear5.play(who: Player, char: Model, lens: Lens?)
 		rings(ground, 24, 4)
 		kit.dust(ground, 7, kit.soil(ground).color)
 		for k = 1, K.many(12) do
-			bubble(ground + K.polar(k / 12 * TAU, 9, rand(0.8, 2)), rand(1.4, 3.2), rand(0.6, 1))
+			local way = K.polar(k / 12 * TAU, 1)
+			Formas.thrust(ground + way * 6 + V(0, 1, 0), way, rand(8, 13), 1, if k % 3 == 0 then GOLD else WHITE, rand(0.3, 0.45))
 		end
 		if lens then
 			lens.shake(1.6, 0.5)

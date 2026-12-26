@@ -1,7 +1,7 @@
 --!strict
 -- CenaPunho (ModuleScript) — ReplicatedStorage > Modules > CenaPunho
 -- As duas cenas do braço de borracha no Despertar do Luffy (MolaRubra):
---   combo()  Z: o braço incha para trás, soca reto, volta por cima da cabeça e a mão desce abrindo uma cratera
+--   combo()  Z: o braço estica para trás, soca reto, volta por cima da cabeça e a mão desce abrindo uma cratera
 --   final()  V: salta, junta a energia no peito, sobe entre riscos de luz, o céu fica vermelho, o punho cresce acima das nuvens, esquenta até
 --            ficar em brasa e desce. O golpe bate em CastTime segundos (o servidor dá o dano nesse instante)
 -- Só desenho e câmera: dano, tempo e alcance são do servidor (Elementos). Roda só no CLIENTE.
@@ -20,7 +20,7 @@ local rgb = Color3.fromRGB
 
 local CenaPunho = {}
 CenaPunho.Jump = 26 -- altura do salto do golpe final, a mesma da pose (PosePoderes)
-local WHITE, CREAM, RED, EMBER, GOLD, IRON = Color3.new(1, 1, 1), rgb(255, 240, 214), rgb(255, 52, 44), rgb(255, 112, 36), rgb(255, 206, 84), rgb(104, 48, 54)
+local WHITE, CREAM, RED, EMBER, GOLD, IRON = Color3.new(1, 1, 1), rgb(255, 240, 214), rgb(255, 52, 44), rgb(255, 112, 36), rgb(255, 206, 84), rgb(150, 60, 52)
 local DUSK = { rgb(160, 36, 40), rgb(206, 62, 44), rgb(112, 24, 40) }
 
 local function smooth(t: number): number
@@ -84,7 +84,7 @@ function CenaPunho.combo(s: K.Scene)
 	end
 	local low = ground + V(0, size * 0.55, 0)
 	local where = if s.mine then nil else s.pos
-	task.spawn(Borracha.arm, model, { limb = "Right Arm", life = slam + 0.62, alive = living, lag = 13,
+	task.spawn(Borracha.arm, model, { limb = "Right Arm", life = slam + 0.62, alive = living, lag = 13, slim = 0.58,
 		at = function(now, from)
 			return track({ { 0, from }, { cast * 0.55, at(3.4, -0.4, 11), "out" }, { cast * 0.86, at(2, 1.6, 17) }, { cast, at(1.6, 1.4, 15) }, { cast + fly, at(0.4, 0.8, -a.Range), "out" },
 				{ cast + fly + 0.3, at(0.4, 1, -a.Range - 1) }, { slam - 0.44, at(1, 3.6, -9) }, { slam - 0.28, at(3, 13, 12) }, { slam - 0.14, at(1, 32, 3), "out" }, { slam, low, "in" },
@@ -94,22 +94,15 @@ function CenaPunho.combo(s: K.Scene)
 			return grow({ { 0, 1 }, { cast * 0.7, size * 0.8 }, { cast + fly, size }, { slam - 0.4, size * 0.62 }, { slam - 0.1, size * 1.25 }, { slam + 0.4, size * 1.1 }, { slam + 0.62, 1 } }, now)
 		end })
 	Audio.play("Borracha", 0.7, 0.8, where)
-	-- o soco: riscos de ar rentes ao braço e argolas que ele fura
+	-- o soco: riscos de ar rentes ao braço
 	task.delay(cast, function()
 		if not living() then
 			return
 		end
-		Audio.play("Mola", 0.7, 0.8, where)
+		Audio.play("Borracha", 0.7, 0.8, where)
 		kit.dust(K.floor(s.pos), 3, kit.soil(s.pos).color)
 		for i = 1, K.many(7) do
 			Formas.thrust(at(cos(i * 2.2) * 2.6, 0.8 + sin(i * 2.2) * 1.9, -rand(6, a.Range * 0.5)), s.dir, a.Range * rand(0.35, 0.55), 0.8, WHITE, rand(0.2, 0.34))
-		end
-		for i = 1, 3 do
-			task.delay(fly * i / 3, function()
-				local host = kit.anchor(face * CF(0.4, 0.9, -a.Range * i / 3.2), 0.5)
-				Formas.hoop(host, ANG(rad(90), 0, 0), 3 + i * 1.7, 0.45, if i == 2 then s.hot else WHITE, 0.2)
-				kit.tween(host, 0.4, { CFrame = host.CFrame * CF(0, 0, -5) })
-			end)
 		end
 		task.wait(fly)
 		local tip = at(0.4, 0.9, -a.Range - size * 0.7)
@@ -271,7 +264,7 @@ function CenaPunho.final(s: K.Scene)
 	end
 	local cinema = s.mine ~= nil and CameraCine.Active
 	-- o braço: some atrás dele, cresce acima das nuvens, esquenta e desce
-	local size = 11
+	local size = 14
 	local low = ground + V(0, size * 0.55, 0)
 	local fist = at(0, up, 0)
 	local glow = kit.anchor(CF(fist), hit + after * 0.8)
@@ -286,7 +279,7 @@ function CenaPunho.final(s: K.Scene)
 			return
 		end
 		local d = climb
-		Borracha.arm(model, { limb = "Right Arm", life = hit + after * 0.78 - d, alive = living, lag = 9, hot = IRON, veins = EMBER, fist = 2,
+		Borracha.arm(model, { limb = "Right Arm", life = hit + after * 0.78 - d, alive = living, lag = 9, hot = IRON, glow = EMBER, slim = 0.5,
 			at = function(now, from)
 				fist = track({ { 0, from }, { open - d, at(4, up + 1, 7), "out" }, { wide - d, at(13, up + 10, 10) }, { drop - d - 0.18, at(23, up + 19, 6) }, { drop - d, at(24, up + 24, 13) }, { hit - d, low, "in" },
 					{ hit + after * 0.55 - d, low }, { hit + after * 0.78 - d, from, "in" } }, now)
@@ -302,14 +295,11 @@ function CenaPunho.final(s: K.Scene)
 	end)
 	Audio.play("Borracha", 0.8, 0.8, where)
 	on(leap, function() -- o salto
-		Audio.play("Mola", 0.8, 0.7, where)
+		Audio.play("Borracha", 0.8, 0.7, where)
 		kit.dust(feet, 7, kit.soil(feet).color)
 		ImpactoSolo.play({ Position = feet, Radius = 5, Intensity = 0.7, Duration = 1.4 })
-		for k = 0, 3 do
-			task.delay(k * 0.06, function()
-				kit.groundRing(feet + V(0, 1 + k * 5, 0), if k % 2 == 0 then WHITE else s.hot, 6 - k, 0.4, 0.5)
-			end)
-		end
+		kit.groundRing(feet + V(0, 0.2, 0), WHITE, 7, 0.4, 0.5)
+		Formas.thrust(feet, V(0, 1, 0), up * 0.7, 1.6, WHITE, 0.35)
 		if s.mine then
 			s.mine.shake(0.9, 0.3)
 		end
@@ -412,7 +402,7 @@ function CenaPunho.final(s: K.Scene)
 		sparks(function() return ground + V(0, 5, 0) end, 15, after * 0.55, 0.07, living)
 	end)
 	on(hit + after * 0.8, function() -- o braço volta e ele cai de pé
-		Audio.play("Mola", 0.6, 1.1, where)
+		Audio.play("Borracha", 0.6, 1.1, where)
 		kit.dust(feet, 4, kit.soil(feet).color)
 	end)
 end

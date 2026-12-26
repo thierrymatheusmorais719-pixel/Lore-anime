@@ -1216,18 +1216,18 @@ O modelo é original, um qilin, feito em `tools/fauna/fera.py`.
 **Vazio roxo e domínio** (teclas C e V do Paralaxe no Despertar): o C usa a cena de `VfxVazio` e apaga o cenário no caminho (preparação 2 s, recarga 16 s).
 O V abre uma cúpula de 5 s (`Dominio` na ficha): quem está dentro fica preso e leva um pulso a cada 0,6 s. Cai antes se o dono morrer ou sair.
 
-**Corpo de borracha** (`Borracha`, MolaRubra): braço, mão e pé esticam até onde o golpe acerta. O cabelo do Despertar foi separado em mechas, cada uma com
-uma mola (`Borracha.sway`). Só desenho: o alcance e o dano continuam os do servidor.
+**Corpo de borracha** (`Borracha`, MolaRubra): braço, mão e pé esticam até onde o golpe acerta. O braço é um tubo liso, de uma cor só, com o punho fechado na
+ponta; quando a mão cresce ele engrossa aos poucos (peça `Funil`). O cabelo do Despertar foi separado em mechas que balançam (`Borracha.sway`). Só desenho: o alcance e o dano continuam os do servidor.
 
 **Punho em dois tempos e cena do golpe final** (`CenaPunho`, teclas Z e V do MolaRubra no Despertar). Z: soco reto de longe e, 1 s depois, a mão desce de
 cima e abre uma cratera (`Queda` na ficha; recarga 3 → 5 s, dano 7 → 5 no soco e 8 na descida). V: cena de 4,3 s (salto, energia no peito, céu vermelho,
 punho que cresce entre as nuvens, queda e "BOOM!") e 1,5 s de saída (`Cena` na ficha; recarga 25 → 28 s, dano 32 → 34). O servidor prende quem estava na área
 até a batida e cancela tudo se o dono morrer ou trocar de poder. O céu e as nuvens só existem na tela de quem usa. As malhas saem de `tools/fauna/borracha.py`.
 
-**Traje Mola Viva** (`RoupaMola`, malhas de `tools/fauna/mola.py`): a roupa do MolaRubra fora do Despertar. Desenho original deste jogo: cabelo cor de cobre
-em 8 grupos de mechas com mola própria, testeira com espiral, jaqueta verde-água, cinto de corda, munhequeiras, calça roxa e bota com sola de mola. O cabelo e o chapéu
-do avatar somem enquanto ela está no corpo e voltam depois. No Despertar entra a roupa branca do arquivo do dono; no fim, o Traje volta. Sem malha
-editável, veste uma versão simples de peças.
+**Traje Vento Livre** (`RoupaVento`, malhas de `tools/fauna/vento.py`): a roupa do MolaRubra fora do Despertar. Desenho original deste jogo: cabelo cor de
+cobre em 8 grupos de mechas que balançam, testeira, jaqueta verde-água com três rajadas de vento nas costas, faixa coral na cintura, faixas nos punhos, calça
+roxa e bota lisa. O cabelo e o chapéu do avatar somem enquanto ela está no corpo e voltam depois. No Despertar entra a roupa branca do arquivo do dono; no
+fim, o Traje volta. Sem malha editável, veste uma versão simples de peças.
 
 **Postura ninja**: parado, guarda, andar, correr, arrancar e frear foram redesenhados em `tools/anim/clipes.py`. O pacote R6 continua guardado;
 `CorridaDoPacote = true` em `AnimationConfig` volta a usar as animações dele.

@@ -11,7 +11,7 @@ local Borracha = require(script.Parent:WaitForChild("Borracha"))
 local PosePoderes = require(script.Parent:WaitForChild("PosePoderes"))
 local VfxElementos = require(script.Parent:WaitForChild("VfxElementos"))
 local VfxMalha = require(script.Parent:WaitForChild("VfxMalha"))
-local RoupaMola = require(script.Parent:WaitForChild("RoupaMola"))
+local RoupaVento = require(script.Parent:WaitForChild("RoupaVento"))
 local Espada = require(script.Parent:WaitForChild("Espada"))
 local Marcas = require(script.Parent:WaitForChild("LutasMarcas"))
 
@@ -46,10 +46,10 @@ local function estiloNovo(spec: any, base: Art): Art
 	end
 	for _,a in ipairs(spec.Abilities) do montar(a,false) end
 	for _,a in ipairs(spec.Awake) do montar(a,true) end
-	local mola = spec.Id=="MolaRubra"
+	local vento = spec.Id=="MolaRubra"
 	local function dress(add: any)
-		if mola then
-			RoupaMola.wear(add)
+		if vento then
+			RoupaVento.wear(add)
 			return
 		end
 		if spec.Bare then
@@ -74,7 +74,7 @@ local function estiloNovo(spec: any, base: Art): Art
 			vfx[a.Id] = Marcas.draw(n, a)
 		end
 	end
-	return {Cabelo=mola,Luta=luta,Traje=dress,Poses=moves,Vfx=vfx,Element=Marcas.of(n).element,Elemento=Marcas.element(n)}
+	return {Cabelo=vento,Luta=luta,Traje=dress,Poses=moves,Vfx=vfx,Element=Marcas.of(n).element,Elemento=Marcas.element(n)}
 end
 
 for _, id in ipairs(PowerConfig.Fighters) do

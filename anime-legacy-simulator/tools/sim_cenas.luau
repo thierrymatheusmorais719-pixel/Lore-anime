@@ -210,6 +210,22 @@ do
 		SIM.frames(60)
 	end
 	check(#fx:GetDescendants() <= rest, "volta e não deixa peça", #fx:GetDescendants() - rest)
+	-- braço liso: nenhuma parte incha mais que a mão e cada trecho tem quase a grossura do vizinho
+	for _, size in ipairs({ 1, 4.6, 14 }) do
+		task.spawn(Borracha.arm, body, { limb = "Right Arm", life = 1, slim = 0.5, size = function() return size end, at = function(_, from) return from + V(0, 0, -40) end })
+		SIM.frames(20)
+		local wides, mesh = {}, 0
+		for _, d in ipairs(fx:GetDescendants()) do
+			if d.Name == "Junta" then table.insert(wides, d.Size.X) end
+			if d:IsA("BasePart") and string.find(d.Name, "Bulbo") then mesh += 1 end
+		end
+		table.sort(wides)
+		local jump = 1
+		for i = 2, #wides do jump = math.max(jump, wides[i] / wides[i - 1]) end
+		check(#wides == 14 and jump < 1.35 and wides[#wides] <= math.max(1.1, size * 1.12) and mesh == 0, "braço liso, sem bola, com a mão tamanho " .. size, #wides, jump, wides[#wides])
+		SIM.frames(80)
+	end
+	check(#fx:GetDescendants() <= rest, "o braço grande volta e não deixa peça", #fx:GetDescendants() - rest)
 	DM.equipPower(p, "MolaRubra")
 	for _ = 1, 60 do -- o servidor desliga o Despertar de quem não encheu a energia: aqui ele é mantido ligado à força
 		p:SetAttribute("Awakened", true)
@@ -268,7 +284,7 @@ do
 	p:SetAttribute("Awakened", false)
 	SIM.frames(60)
 	local Lutas, back = require(M.Lutas), body:FindFirstChild("Traje")
-	check(back ~= nil and back:GetAttribute("Forma") == nil and #back:GetChildren() >= 12, "no fim do Despertar volta o Traje Mola Viva", back and #back:GetChildren())
+	check(back ~= nil and back:GetAttribute("Forma") == nil and #back:GetChildren() >= 12, "no fim do Despertar volta o Traje Vento Livre", back and #back:GetChildren())
 	-- cabelo do avatar: some com a roupa e volta quando ela sai
 	local cap = Instance.new("Accessory")
 	cap.AccessoryType = Enum.AccessoryType.Hair

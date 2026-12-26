@@ -22,16 +22,17 @@ export type Stretch = {
 export type Arm = {
 	limb: string, life: number,
 	at: (now: number, from: Vector3) -> Vector3, -- onde a mão está; `from` = ponta do braço do boneco
-	size: (now: number) -> number, -- tamanho da mão e do inchaço (1 = mão normal)
-	fist: number?, -- mão maior e inchaço menor (1 = os tamanhos de sempre)
+	size: (now: number) -> number, -- tamanho da mão (1 = mão normal)
 	lag: number?, -- quanto o meio acompanha a mão (padrão 15; menor = mais mole)
 	tint: ((now: number) -> number)?, -- 0 = pele, 1 = cor `hot`
-	hot: Color3?, veins: Color3?, -- cor da ponta quente e das veias de brasa que acendem nela
+	slim: number?, -- grossura do pulso perto da mão (padrão 0,7; menor = mão maior que o braço)
+	hot: Color3?, glow: Color3?, -- cor do braço quente e da brasa na mão
 	alive: (() -> boolean)?, -- falso = recolhe na hora
 }
 type Rig = { draw: (points: { Vector3 }, thin: number, size: number, dir: Vector3, heat: number) -> (), clear: () -> () }
 
-local LINKS = 13
+local LINKS = 14
+local FINE = 0.84 -- quanto cada Funil afina (o mesmo número de tools/fauna/borracha.py)
 local R15: { [string]: string } = { ["Right Arm"] = "RightHand", ["Left Arm"] = "LeftHand", ["Right Leg"] = "RightFoot", ["Left Leg"] = "LeftFoot" }
 
 -- a ponta de um braço ou perna, já com a pose do golpe
@@ -60,78 +61,81 @@ local function smooth(t: number): number
 	return t * t * (3 - 2 * t)
 end
 
--- as peças de um braço esticado: gomos finos no ombro que engrossam, o inchaço antes da mão e o punho (na perna, um pé e sem inchaço)
-local function rig(host: BasePart, leg: boolean, life: number, hot: Color3?, veins: Color3?, hand: number?): Rig
+-- as peças de um braço esticado: um tubo liso do ombro até o pulso e o punho fechado (na perna, um pé). As juntas tapam as frestas nas curvas
+local function rig(host: BasePart, leg: boolean, life: number, hot: Color3?, glow: Color3?, slim: number?): Rig
 	local skin = host.Color
-	local links: { BasePart } = {}
+	local links: { BasePart }, joints: { BasePart } = {}, {}
+	local small = V(0.1, 0.1, 0.1)
+	local cones: { [number]: any } = {} -- trechos que engrossam, criados só quando o braço cresce
+	local clean = VfxMalha.has("Funil")
+	local born = os.clock()
 	for i = 1, LINKS do
-		links[i] = kit.solid(Enum.PartType.Cylinder, Enum.Material.SmoothPlastic, skin, V(0.1, 0.1, 0.1), host.CFrame, life + 0.3)
+		links[i] = kit.solid(Enum.PartType.Cylinder, Enum.Material.SmoothPlastic, skin, small, host.CFrame, life + 0.3)
+		joints[i] = kit.solid(Enum.PartType.Ball, Enum.Material.SmoothPlastic, skin, small, host.CFrame, life + 0.3)
+		joints[i].Name = "Junta"
 	end
-	local grip = hand or 1
-	local tiny = V(0.05, 0.05, 0.05)
-	local fist = if leg then nil else K.piece("Punho", host.CFrame, tiny, skin, life + 0.3, true)
-	local bulb = if leg or not VfxMalha.has("Bulbo") then nil else K.piece("Bulbo", host.CFrame, tiny, skin, life + 0.3, true)
-	local vein = if veins and bulb and VfxMalha.has("Veias") then K.piece("Veias", host.CFrame, tiny, veins, life + 0.3, false, 1) else nil
-	local foot = if leg then kit.solid(Enum.PartType.Block, Enum.Material.SmoothPlastic, skin, V(0.1, 0.1, 0.1), host.CFrame, life + 0.3) else nil
+	local fist = if leg then nil else K.piece("Punho", host.CFrame, V(0.05, 0.05, 0.05), skin, life + 0.3, true)
+	local foot = if leg then kit.solid(Enum.PartType.Block, Enum.Material.SmoothPlastic, skin, small, host.CFrame, life + 0.3) else nil
 	if fist then
 		fist.part.CastShadow = true
 	end
-	if bulb then
-		bulb.part.CastShadow = true
-	end
 	local function draw(points: { Vector3 }, thin: number, size: number, dir: Vector3, heat: number)
-		local tip, total = points[LINKS + 1], 0
-		for i = 1, LINKS do
-			total += (points[i + 1] - points[i]).Magnitude
-		end
-		local round = if leg then thin * 0.6 else size * 0.74 / grip ^ 0.6 -- raio do inchaço
-		local color = if hot then skin:Lerp(hot, heat) else skin
-		local gone, back = 0, tip -- `back` = onde o inchaço começa
-		local room = math.min(total * 0.7, round * 3.3)
+		local tip = points[LINKS + 1]
+		local wrist = if leg then thin else math.max(thin, 1.12 * size * (slim or 0.7)) -- o pulso acompanha a mão; daí até o ombro o tubo afina por igual
+		local steps = if clean then math.clamp(math.round(math.log(wrist / thin) / -math.log(FINE)), 0, LINKS) else 0
+		local color = if hot then skin:Lerp(hot, heat) else skin -- uma cor só: em faixas, o braço parecia feito de anéis
+		local done = 0
 		for i, link in ipairs(links) do
 			local a, b = points[i], points[i + 1]
 			local step = b - a
 			local gap = math.max(step.Magnitude, 0.02)
-			local k = (gone + gap / 2) / math.max(total, 0.05)
-			local wide = thin * (0.86 + 0.14 * k) + math.max(0, round * 0.9 - thin) * smooth((k - 0.3) / 0.7) * 0.8
-			link.Size = V(gap + wide * 0.3, wide, wide)
+			local k = i / LINKS
+			local cone = math.floor(i * steps / LINKS) > done -- este trecho engrossa; os outros são retos
+			if cone then
+				done += 1
+			end
+			local wide = if clean then wrist * FINE ^ (steps - done) else thin + (wrist - thin) * smooth(k)
+			link.Size, link.Color = V(gap, wide, wide), color
 			link.CFrame = CFrame.lookAt((a + b) / 2, (a + b) / 2 + (if step.Magnitude > 0.02 then step else dir)) * ANG(0, rad(90), 0)
-			if hot then
-				link.Color = skin:Lerp(hot, heat * smooth((k - 0.15) / 0.6))
+			link.Transparency = if cone then 1 else 0
+			local shape = cones[i]
+			if cone and not shape then
+				shape = K.piece("Funil", link.CFrame, small, color, math.max(0.1, life + 0.3 - (os.clock() - born)), true)
+				if shape then
+					shape.part.CastShadow = true
+				end
+				cones[i] = shape
 			end
-			if gone < total - room then
-				back = a:Lerp(b, math.clamp((total - room - gone) / gap, 0, 1))
+			if shape then
+				shape.part.Transparency = if cone then 0 else 1
+				if cone then
+					shape.part.Color = color
+					shape.move(K.aim((a + b) / 2, if step.Magnitude > 0.02 then step else dir), V(wide / 2, wide / 2, gap / 2))
+				end
 			end
-			gone += gap
+			local ball = if cone then wide * math.cos(math.atan(wide * (1 - FINE) / 2 / gap)) else wide -- rente ao trecho que afina
+			joints[i].Size, joints[i].Color, joints[i].CFrame = V(ball, ball, ball), color, CF(b)
 		end
-		local axis = tip - back
-		local way = if axis.Magnitude > 0.3 then axis.Unit else dir
-		if bulb then
-			local long = math.max(axis.Magnitude, 0.1)
-			local cf, wide = K.aim((tip + back) / 2, way), round / 0.6
-			bulb.move(cf, V(wide, wide, long / 2))
-			bulb.part.Color = color
-			if vein then
-				vein.move(cf, V(wide, wide, long / 2))
-				vein.part.Transparency = 1 - heat
-			end
-		end
+		local last = tip - points[LINKS]
+		local way = if last.Magnitude > 0.05 then last.Unit else dir
 		if fist then
-			fist.move(K.aim(tip, way) * CF(0, 0, -0.3 * size), V(1, 1, 1) * 0.56 * size * grip)
-			fist.part.Color = if hot and veins then skin:Lerp(hot:Lerp(veins, 0.72), heat) else color -- a mão é a parte mais quente
+			fist.move(K.aim(tip, way) * CF(0, 0, -0.42 * size), V(1, 1, 1) * 0.56 * size)
+			fist.part.Color = if hot then skin:Lerp(if glow then hot:Lerp(glow, 0.72) else hot, heat) else skin -- a mão é a parte mais quente
 		elseif foot then
 			foot.Size = V(1.08, 0.62, 1.7) * size
 			foot.CFrame = K.aim(tip, dir) * ANG(rad(90), 0, 0) * CF(0, 0, -0.3 * size) -- a sola bate de frente
 		end
 	end
 	return { draw = draw, clear = function()
-		for _, link in ipairs(links) do
+		for i, link in ipairs(links) do
 			link:Destroy()
-		end
-		for _, piece in ipairs({ fist or false, bulb or false, vein or false } :: { any }) do
-			if piece then
-				piece.part:Destroy()
+			joints[i]:Destroy()
+			if cones[i] then
+				cones[i].part:Destroy()
 			end
+		end
+		if fist then
+			fist.part:Destroy()
 		end
 		if foot then
 			foot:Destroy()
@@ -161,9 +165,9 @@ function Borracha.stretch(model: Model?, o: Stretch)
 		local go: number
 		if now < o.out then
 			go = 1 - (1 - now / o.out) ^ 2.4
-		elseif now < o.out + o.hold then -- chega passando um pouco do ponto e treme
+		elseif now < o.out + o.hold then -- chega passando um pouco do ponto
 			local h = (now - o.out) / o.hold
-			go = 1 + 0.05 * sin(h * pi * 3) * (1 - h)
+			go = 1 + 0.03 * sin(h * pi) * (1 - h)
 		else
 			go = 1 - ((now - o.out - o.hold) / o.back) ^ 2 -- volta devagar no começo e rápido no fim
 		end
@@ -174,11 +178,11 @@ function Borracha.stretch(model: Model?, o: Stretch)
 		local dir = if whole.Magnitude > 0.05 then whole.Unit else V(0, 0, -1)
 		local across = K.aim(V(), dir).RightVector
 		local thin = math.max(0.5, 0.96 - reach.Magnitude * 0.007) * (if leg then 1.02 * (0.6 + 0.4 * math.min(big, 5)) else 0.8 + 0.2 * math.min(big, 5)) -- borracha esticada afina
-		local loose = if now > o.out + o.hold then 1 - go else 0 -- na volta o braço fica frouxo e ondula
+		local loose = if now > o.out + o.hold then 1 - go else 0 -- na volta o braço fica frouxo e cede um pouco no meio
 		for i = 0, LINKS do
 			local k = i / LINKS
 			local arch = sin(k * pi)
-			points[i + 1] = from + reach * k + across * side * bend * arch * go + V(0, 1, 0) * sin(k * 9 + now * 34) * arch * (0.12 + loose * 1.4) * math.min(1, reach.Magnitude / 12)
+			points[i + 1] = from + reach * k + across * side * bend * arch * go + V(0, -1, 0) * arch * loose * 1.6 * math.min(1, reach.Magnitude / 12)
 		end
 		arm.draw(points, thin, big * (0.55 + 0.45 * math.min(1, go * 1.6)), dir, 0)
 	end)
@@ -191,7 +195,7 @@ function Borracha.arm(model: Model?, o: Arm)
 		return
 	end
 	local body: Model = model
-	local arm = rig(host, false, o.life, o.hot, o.veins, o.fist)
+	local arm = rig(host, false, o.life, o.hot, o.glow, o.slim)
 	local points: { Vector3 } = {}
 	local last, lag = 0, o.lag or 15
 	K.Formas.animate(o.life, function(t: number)
@@ -224,7 +228,7 @@ function Borracha.arm(model: Model?, o: Arm)
 end
 
 --------------------------------------------------------------------------------
--- CABELO COM MOLA
+-- BALANÇO DO CABELO
 --------------------------------------------------------------------------------
 type Springs = { spin: Vector3, speed: Vector3, last: Vector3?, clock: number }
 local springs: { [BasePart]: { [number]: Springs } } = setmetatable({}, { __mode = "k" }) :: any

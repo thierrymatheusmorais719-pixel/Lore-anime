@@ -44,7 +44,7 @@ HOLE, FOE = nil, nil
 SOLID = { Block = "Block", Ball = "Ball", Cylinder = "Cylinder", Wedge = "Wedge" } -- peças simples da roupa dos lutadores
 local function cloth(d, cf) -- peça da roupa
 	local name = string.sub(d.Name, 6)
-	return part(if SOLID[name] then name else (if string.sub(name, 1, 4) == "Mola" then "Sea:Mola/" else "Sea:Lutas/") .. name, d.Size, cf, d.Color, d.Material.Name, d.Transparency or 0)
+	return part(if SOLID[name] then name else (if string.sub(name, 1, 5) == "Vento" then "Sea:Vento/" else "Sea:Lutas/") .. name, d.Size, cf, d.Color, d.Material.Name, d.Transparency or 0)
 end
 local function export(name, eye, look, fov)
 	local list = if (ground.LocalTransparencyModifier or 0) >= 1 then {} else { part("Block", ground.Size, ground.CFrame, ground.Color, "Slate", 0) }
@@ -147,7 +147,7 @@ if PART == "roupa" then
 	local rig = Adapter.find(me)
 	for _ = 1, 60 do -- as malhas chegam aos poucos
 		SIM.frames(20)
-		if require(RS.Modules.VfxMalha).has("MolaJaqueta") then
+		if require(RS.Modules.VfxMalha).has("VentoJaqueta") then
 			break
 		end
 	end
