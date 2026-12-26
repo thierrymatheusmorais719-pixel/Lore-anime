@@ -137,13 +137,13 @@ local function export(name, eye, look, fov)
 	grade ..= SKIN_MAPS or "" -- imagens de superfície do gigante (SkinTexture), as mesmas do jogo
 	local ghost = workspace:FindFirstChild("VigiaVulto", true)
 	if ghost and (ghost.FillTransparency or 0) < 0.5 then grade ..= '"vulto":true,' end
-	local faceHost = me:FindFirstChild("Head") and (me.Head:FindFirstChild("OlharRosto") or me.Head) -- skins com rosto na textura ganham outra cabeça
-	local eyes = faceHost and faceHost:FindFirstChild("OlharAcesos")
+	local faceHost = me:FindFirstChild("Head") and me.Head:FindFirstChild("OlharFolha", true) -- a casca de tiras; todas mostram pedaços da mesma imagem
+	local eyes = faceHost and faceHost:FindFirstChild("OlharAcesos", true)
 	if eyes then -- o rosto pintado na cabeca: os desenhos que estao nela neste instante, somados
 		local layers = {}
 		for _, n in ipairs({ "Fechados", "Sangue", "Acesos" }) do
-			local d = faceHost:FindFirstChild("Olhar" .. n)
-			if d and (d.Transparency or 0) < 0.5 and d.ColorMapContent and d.ColorMapContent.Object.pixels then table.insert(layers, d.ColorMapContent.Object.pixels) end
+			local d = faceHost:FindFirstChild("Olhar" .. n, true)
+			if d and d.Visible and (d.ImageTransparency or 0) < 0.5 and d.ImageContent and d.ImageContent.Object.pixels then table.insert(layers, d.ImageContent.Object.pixels) end
 		end
 		local out = table.create(512 * 512)
 		for i = 0, 512 * 512 - 1 do
@@ -160,12 +160,20 @@ local function export(name, eye, look, fov)
 			end
 			out[i + 1] = string.format("%02x%02x%02x%02x", r, g, b, a * 255)
 		end
-		grade ..= string.format('"rosto":{"px":"%s","cf":%s},', table.concat(out), j({ cfs[me.Head]:GetComponents() }, "%.4f"))
+		local strips = {} -- cada tira: lugar, tamanho e o pedaço do desenho que ela mostra
+		for _, s in ipairs(faceHost:GetChildren()) do
+			local gu, at = s:FindFirstChildOfClass("SurfaceGui"), s:FindFirstChildOfClass("Weld").C0
+			local l = gu.OlharAcesos
+			local W, H = l.Size.X.Offset, l.Size.Y.Offset
+			local x, y = -l.Position.X.Offset, -l.Position.Y.Offset
+			table.insert(strips, string.format('{"cf":%s,"s":%s,"uv":%s}', j({ (cfs[me.Head] * at):GetComponents() }, "%.5f"), j({ s.Size.X, s.Size.Y, s.Size.Z }, "%.5f"), j({ x / W, y / H, (x + gu.CanvasSize.X) / W, (y + gu.CanvasSize.Y) / H }, "%.5f")))
+		end
+		grade ..= string.format('"rosto":{"px":"%s","tiras":[%s]},', table.concat(out), table.concat(strips, ","))
 	end
 	local marks, pics = {}, {}
 	for _, d in ipairs(fxFolder:GetDescendants()) do -- as manchas no chao
-		if d:IsA("Decal") and d.Parent.Parent.Name == "OlharMancha" and d.ColorMapContent then
-			local o, at = d.ColorMapContent.Object, table.find(pics, d.ColorMapContent.Object)
+		if d:IsA("Decal") and d.Parent.Parent.Name == "OlharMancha" and d.TextureContent then
+			local o, at = d.TextureContent.Object, table.find(pics, d.TextureContent.Object)
 			if not at then table.insert(pics, o); at = #pics end
 			table.insert(marks, string.format('{"i":%d,"w":%.2f,"cf":%s}', at - 1, d.Parent.Size.X, j({ (cfs[d.Parent] or d.Parent.CFrame):GetComponents() }, "%.3f")))
 		end

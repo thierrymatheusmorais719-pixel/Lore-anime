@@ -539,19 +539,64 @@ local function picture(parent: Instance, name: string, order: number): ImageLabe
 	l.Parent = parent
 	return l
 end
--- O ROSTO é desenho (Decal) na própria cabeça, como o rosto padrão do Roblox: acompanha a curva dela e não fica nada solto na frente.
--- As cabeças novas do Roblox (com o rosto dentro da textura) e as de malha própria não mostram esse desenho. Nelas, enquanto os olhos estão acesos, a cabeça
--- da skin fica escondida e no lugar entra uma cabeça padrão, na mesma cor de pele, com o rosto dos olhos. Máscaras e óculos também saem da frente
-type Mask = { head: BasePart, sheet: Part?, hidden: { { any } }, shut: Decal, lit: Decal, blood: Decal, skin: Decal?, lamp: PointLight, red: EditableImage?, wet: number, stage: number, bornAt: number, openAt: number }
+-- O ROSTO é uma casca de tiras finas dobrada em volta da cabeça, rente a ela: cada tira mostra o seu pedaço do desenho por um SurfaceGui, o mesmo
+-- caminho dos olhos grandes da tela (ImageLabel + EditableImage). O Decal com EditableImage não aparecia no jogo: não voltar para ele.
+-- Cabeça que não é a clássica (rosto dentro da textura, malha própria): enquanto os olhos estão acesos ela fica escondida e no lugar entra uma cabeça
+-- padrão, na mesma cor de pele. Máscaras e óculos também saem da frente
+type Layer = { ImageLabel }
+type Mask = { head: BasePart, sheet: Part?, shell: Model, guis: { SurfaceGui }, tall: number, hidden: { { any } }, shut: Layer, lit: Layer, blood: Layer, lamp: PointLight, red: EditableImage?, wet: number, stage: number, bornAt: number, openAt: number }
 local masks: { [Model]: Mask } = {}
-local function sticker(parent: Instance, name: string, order: number): Decal
-	local d = Instance.new("Decal")
-	d.Name, d.Face, d.ZIndex = "Olhar" .. name, Enum.NormalId.Front, order
-	if images[name] then
-		d.ColorMapContent = images[name]
+local RADIUS, OVER = 0.6, 0.012 -- a cabeça clássica é um cilindro de 1,2 de lado a lado; a casca fica um fio acima dela
+-- as duas voltas da casca: altura e raio em cima e embaixo (a de baixo entra com a curva do queixo), quantas tiras e até que lado vai (seno)
+local ROWS = { { 0.42, RADIUS, -0.4, RADIUS, 10, 0.9 }, { -0.4, RADIUS, -0.57, 0.53, 6, 0.62 } }
+local SHARP = 2 -- pontos da tela de cada tira por ponto do desenho
+local function shellOf(carrier: BasePart, tall: number): (Model, { SurfaceGui }, { [string]: Layer })
+	local shell, guis, layers = Instance.new("Model"), {}, { Fechados = {}, Sangue = {}, Acesos = {} } :: { [string]: Layer }
+	shell.Name = "OlharFolha"
+	local full = FACE_SIZE * SHARP
+	for _, row in ipairs(ROWS) do
+		local y0, r0, y1, r1, count, reach = row[1], row[2], row[3], row[4], row[5], row[6]
+		local tilt, high = math.atan2(r0 - r1, y0 - y1), sqrt((y0 - y1) ^ 2 + (r0 - r1) ^ 2)
+		local middle = (r0 + r1) / 2 + OVER
+		local edge = math.asin(reach)
+		local top, bottom = math.round((0.5 - y0 / (2 * RADIUS)) * full), math.round((0.5 - y1 / (2 * RADIUS)) * full)
+		for i = 1, count do
+			local a0, a1 = edge * (2 * (i - 1) / count - 1), edge * (2 * i / count - 1) -- da esquerda para a direita de quem olha
+			local left, right = math.round((0.5 + sin(a0) / 2) * full), math.round((0.5 + sin(a1) / 2) * full)
+			local at = CFrame.new(0, (y0 + y1) / 2 * tall, 0) * CFrame.Angles(0, (a0 + a1) / 2, 0) * CFrame.new(0, 0, -(middle * cos((a1 - a0) / 2) + 0.004) * tall) * CFrame.Angles(-tilt, 0, 0)
+			local strip = Instance.new("Part")
+			strip.Name, strip.Transparency = "Tira", 1
+			strip.Size = V((2 * middle * sin((a1 - a0) / 2) + 0.001) * tall, high * tall, 0.05)
+			strip.CanCollide, strip.CanTouch, strip.CanQuery, strip.CastShadow, strip.Massless = false, false, false, false, true
+			at *= CFrame.new(0, 0, 0.025) -- a face da frente é que fica rente
+			strip.CFrame = carrier.CFrame * at
+			local weld = Instance.new("Weld")
+			weld.Part0, weld.Part1, weld.C0 = carrier, strip, at
+			weld.Parent = strip
+			local gui = Instance.new("SurfaceGui")
+			gui.Face, gui.CanvasSize, gui.ClipsDescendants, gui.LightInfluence = Enum.NormalId.Front, Vector2.new(right - left, bottom - top), true, 1
+			gui.Parent = strip
+			table.insert(guis, gui)
+			for order, name in ipairs({ "Fechados", "Sangue", "Acesos" }) do
+				local l = picture(gui, name, order + 1)
+				l.Name = "Olhar" .. name
+				l.AnchorPoint, l.Position, l.Size = Vector2.zero, UDim2.fromOffset(-left, -top), UDim2.fromOffset(full, full)
+				l.Visible = name == "Fechados"
+				table.insert(layers[name], l)
+			end
+			strip.Parent = shell
+		end
 	end
-	d.Parent = parent
-	return d
+	shell.Parent = carrier
+	return shell, guis, layers
+end
+local function put(layer: Layer, content: Content?, seen: boolean)
+	for _, l in ipairs(layer) do
+		if content then
+			l.ImageContent = content
+		end
+		l.Visible = seen
+	end
 end
 -- a cabeça padrão que entra no lugar da cabeça da skin
 local function newHead(model: Model, head: BasePart): Part
@@ -573,13 +618,10 @@ local function newHead(model: Model, head: BasePart): Part
 	p.Parent = head
 	return p
 end
--- é a cabeça clássica, que aceita o desenho do rosto?
+-- a cabeça clássica do Roblox (malha "Head"); qualquer outra tem formato ou rosto próprio
 local function classic(head: BasePart): boolean
-	if head:IsA("MeshPart") then
-		return false
-	end
 	local shape = head:FindFirstChildOfClass("SpecialMesh")
-	return shape == nil or shape.MeshType == Enum.MeshType.Head
+	return not head:IsA("MeshPart") and shape ~= nil and shape.MeshType == Enum.MeshType.Head
 end
 local COVERS = { [Enum.AccessoryType.Face] = true, [Enum.AccessoryType.Eyebrow] = true, [Enum.AccessoryType.Eyelash] = true }
 -- tudo o que ficaria por cima dos olhos: o rosto da skin, máscaras, óculos, sobrancelhas
@@ -607,9 +649,8 @@ function OlharTempestade.unmask(model: Model)
 	local m = masks[model]
 	if m then
 		masks[model] = nil
-		for _, d in ipairs({ m.shut, m.lit, m.blood, m.skin or m.shut, m.lamp } :: { Instance }) do
-			d:Destroy()
-		end
+		m.shell:Destroy()
+		m.lamp:Destroy()
 		if m.sheet then
 			m.sheet:Destroy()
 		end
@@ -623,7 +664,7 @@ function OlharTempestade.unmask(model: Model)
 end
 function OlharTempestade.masked(model: Model): boolean
 	local m = masks[model]
-	return m ~= nil and m.lit.Parent ~= nil and m.head.Parent == model
+	return m ~= nil and m.shell.Parent ~= nil and m.head.Parent == model
 end
 -- o que está no rosto agora: olhos acesos?, e quanto do sangue já desceu (0 a 1)
 function OlharTempestade.look(model: Model): (boolean, number)
@@ -631,7 +672,7 @@ function OlharTempestade.look(model: Model): (boolean, number)
 	if not m then
 		return false, 0
 	end
-	return m.lit.Transparency < 0.5, m.wet
+	return m.stage > 0, m.wet
 end
 -- a imagem pintada com esse nome (manchas do chão, fotos e testes)
 function OlharTempestade.image(name: string): Content?
@@ -643,8 +684,12 @@ function OlharTempestade.stage(model: Model): number
 	return if m then m.stage else 0
 end
 local function light(m: Mask, stage: number)
-	m.stage, m.lit.ColorMapContent = stage, images["Acesos" .. stage]
-	m.shut.Transparency, m.lit.Transparency, m.lamp.Brightness, m.openAt = 1, 0, 0.7, os.clock()
+	put(m.lit, images["Acesos" .. stage], true)
+	put(m.shut, nil, false)
+	for _, g in ipairs(m.guis) do
+		g.LightInfluence = 0.35 -- acesos: no escuro continuam à vista
+	end
+	m.stage, m.lamp.Brightness, m.openAt = stage, 0.7, os.clock()
 end
 -- um laço só para todos os rostos acesos: gira o desenho e para sozinho quando ninguém está com os olhos abertos
 local spinning = false
@@ -664,7 +709,7 @@ local function spinFaces()
 				if m.sheet and m.head.Transparency < 1 then
 					m.head.Transparency = 1 -- outro efeito devolveu a cabeça da skin: os olhos continuam no lugar dela
 				end
-				if m.lit.Transparency < 0.5 then
+				if m.stage > 0 then
 					fresh = math.min(fresh, now - m.openAt)
 					near[m.stage] = near[m.stage] or (eye ~= nil and (eye.CFrame.Position - m.head.Position).Magnitude < 90)
 				end
@@ -693,28 +738,24 @@ function OlharTempestade.mask(model: Model, scene: boolean, stage: number?)
 	end
 	OlharTempestade.unmask(model)
 	local hidden: { { any } } = {}
-	local bare = head:FindFirstChildOfClass("Decal") == nil
 	for _, thing in ipairs(covering(model, head)) do
 		table.insert(hidden, { thing, thing.Transparency })
 		thing.Transparency = 1
 	end
-	local carrier: BasePart, sheet: Part?, skin: Decal? = head, nil, nil
+	local carrier: BasePart, sheet: Part? = head, nil
 	if not classic(head) then
 		table.insert(hidden, { head, head.Transparency })
 		head.Transparency = 1
 		sheet = newHead(model, head)
 		carrier = sheet :: Part
-	elseif bare then -- cabeça clássica sem rosto separado: pele por cima dos olhos
-		local s = sticker(carrier, "Pele", 2)
-		s.Color3 = head.Color
-		skin = s
 	end
-	local shutEyes, red, litEyes = sticker(carrier, "Fechados", 3), sticker(carrier, "Sangue", 4), sticker(carrier, "Acesos", 5)
-	litEyes.Transparency = 1
+	local shape = carrier:FindFirstChildOfClass("SpecialMesh")
+	local tall = carrier.Size.Y * (if shape then shape.Scale.Y / 1.25 else 1)
+	local shell, guis, layers = shellOf(carrier, tall)
 	local lamp = Instance.new("PointLight")
 	lamp.Color, lamp.Range, lamp.Brightness, lamp.Shadows = rgb(255, 120, 110), 4, 0, false
 	lamp.Parent = carrier
-	local m: Mask = { head = head, sheet = sheet, hidden = hidden, shut = shutEyes, lit = litEyes, blood = red, skin = skin, lamp = lamp, red = nil, wet = 0, stage = 0, bornAt = os.clock(), openAt = 0 }
+	local m: Mask = { head = head, sheet = sheet, shell = shell, guis = guis, tall = tall, hidden = hidden, shut = layers.Fechados, lit = layers.Acesos, blood = layers.Sangue, lamp = lamp, red = nil, wet = 0, stage = 0, bornAt = os.clock(), openAt = 0 }
 	masks[model] = m
 	spinFaces()
 	if not scene then
@@ -742,7 +783,7 @@ function OlharTempestade.mask(model: Model, scene: boolean, stage: number?)
 			return -- sem memória: os olhos ficam, só não escorre
 		end
 		m.red = img
-		red.ColorMapContent = Content.fromObject(img)
+		put(m.blood, Content.fromObject(img), true)
 		local from = math.floor((FACE[4] - 0.06) * FACE_SIZE / 2) -- só da pálpebra para baixo
 		local size = Vector2.new(FACE_SIZE, FACE_SIZE - from)
 		local pixels = buffer.create(FACE_SIZE * (FACE_SIZE - from) * 4)
@@ -761,7 +802,9 @@ function OlharTempestade.mask(model: Model, scene: boolean, stage: number?)
 		end
 		task.wait(22)
 		if still() then
-			TweenService:Create(red, TweenInfo.new(4), { Transparency = 1 }):Play()
+			for _, l in ipairs(m.blood) do
+				TweenService:Create(l, TweenInfo.new(4), { ImageTransparency = 1 }):Play()
+			end
 		end
 	end)
 end
@@ -771,7 +814,7 @@ function OlharTempestade.chin(model: Model, side: number): Vector3?
 	if not m then
 		return nil
 	end
-	local tall = if m.sheet then m.sheet.Size.Y * 1.2 elseif m.head:IsA("MeshPart") then m.head.Size.Y else m.head.Size.Y * 1.2
+	local tall = m.tall * 1.2
 	return m.head.CFrame * V(side * tall * 0.19, -tall * 0.5, -tall * 0.42)
 end
 

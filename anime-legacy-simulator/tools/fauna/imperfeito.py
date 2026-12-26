@@ -55,14 +55,14 @@ def casca(q):
     return smin(d, tube(q, [V(.1, -.86, 8.6), V(.42, -.8, 8.8), V(.78, -.45, 9.04)], [.15, .17, .1]), .16) # sobrancelha brava
 def sock(q): return smin(ellipsoid(q, EYE, SOCK, (0, -16, 0)), ellipsoid(q, (.8, .05, 8.02), (.2, .4, .2)), .02)
 def nariz(q): return np.maximum.reduce([q[:, 0] * .905 + (q[:, 2] - 8.33) * .425, 8.03 - q[:, 2], q[:, 1] + .5]) - .02 # um furo só, em triângulo
-def teeth(q, z, h): # dentes pequenos e ovais, encostados, que seguem a curva da boca e sobem com ela
+def teeth(q, z, h): # 8 de cada lado da frente, no tamanho da folha: baixos, com vão preto entre um e outro, que seguem a curva da boca e sobem com ela
     L = []
-    for i in range(7):
-        a = (i + .5) * .219; c = V(.565 * math.sin(a), -.29 - .59 * math.cos(a), 0); c[2] = z + .24 * (c[0] / .56) ** 2
-        u = V(0, 0, h * (1 - .04 * i) - .05); L.append(cone(q, c - u, c + u, .051, .051))
+    for i in range(6):
+        a = (i + .5) * .25; c = V(.565 * math.sin(a), -.29 - .59 * math.cos(a), 0); c[2] = z + .24 * (c[0] / .56) ** 2
+        u = V(0, 0, h * (1 - .03 * i) - .05); L.append(cone(q, c - u, c + u, .053, .053))
     return np.minimum.reduce(L)
-def cima(q): return teeth(q, 7.575, .185)
-def baixo(q): return teeth(q, 7.145, .175)
+def cima(q): return teeth(q, 7.54, .118)
+def baixo(q): return teeth(q, 7.2, .108)
 def fundo(q): return ellipsoid(q, (0, -.2, 7.43), (.49, .54, .27)) # o escuro de dentro, atrás dos dentes
 def cranio(p):
     q = fold(p); d = smax(smax(casca(q), -sock(q), .04), -nariz(q), .02); d = np.minimum(smin(d, cima(q), .012), fundo(q))

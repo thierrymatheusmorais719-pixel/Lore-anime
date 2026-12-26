@@ -106,6 +106,12 @@ do
 		SIM.frames(60)
 		check(p.PlayerGui:FindFirstChild("OlharTempestade") == nil, "os olhos saem da tela")
 	end
+	if not p.Character.Head:FindFirstChildOfClass("SpecialMesh") then -- a cabeça R6 de verdade tem esta malha
+		local m = Instance.new("SpecialMesh")
+		m.MeshType, m.Scale, m.Parent = Enum.MeshType.Head, Vector3.new(1.25, 1.25, 1.25), p.Character.Head
+		Olhar.unmask(p.Character)
+		Olhar.mask(p.Character, false, 3)
+	end
 	fire("TechniqueRequest", "OlharTempestade", EAST)
 	local seen, gone, plate, drops, stains, cine = {}, nil, false, 0, 0, false
 	for i = 1, 11 * 60 do
@@ -115,10 +121,10 @@ do
 		if gui and not seen.gui then seen.gui = t elseif seen.gui and not gui and not gone then gone = t end
 		if Olhar.masked(p.Character) then
 			local head = p.Character.Head
-			plate = plate or (head.face.Transparency == 1 and head:FindFirstChild("OlharAcesos") ~= nil and not p.Character:FindFirstChild("OlharRosto", true))
+			plate = plate or (head.face.Transparency == 1 and head:FindFirstChild("OlharFolha") ~= nil and not p.Character:FindFirstChild("OlharRosto", true))
 			local awake, wet = Olhar.look(p.Character)
 			if awake and not seen.lit and t > 1 then seen.lit, seen.phase = t, Olhar.stage(p.Character) end
-			if seen.lit and not seen.evolve and Olhar.stage(p.Character) == 4 then seen.evolve, seen.star = t, head.OlharAcesos.ColorMapContent.Object.writes end
+			if seen.lit and not seen.evolve and Olhar.stage(p.Character) == 4 then seen.evolve, seen.star = t, head:FindFirstChild("OlharAcesos", true).ImageContent.Object.writes end
 			if wet > 0.95 and not seen.blood then seen.blood = t end
 		end
 		local orb = gui and gui:FindFirstChild("OlhoD")
@@ -132,19 +138,38 @@ do
 	check(seen.lines and seen.open and math.abs(seen.lines - Olhar.Lines) < 0.06 and math.abs(seen.open - Olhar.Open) < 0.06, "os traços se desenham e depois os dois olhos abrem", tostring(seen.lines) .. " / " .. tostring(seen.open))
 	check(plate and seen.lit and math.abs(seen.lit - Olhar.Open) < 0.06 and seen.blood and seen.blood > seen.lit, "o rosto acende junto com os da tela e depois o sangue desce", tostring(seen.lit) .. " / " .. tostring(seen.blood))
 	check(seen.phase == 3 and seen.evolve and math.abs(seen.evolve - Olhar.Evolve) < 0.06, "abre com três gotas, que viram a estrela", tostring(seen.phase) .. " / " .. tostring(seen.evolve))
-	check(p.Character.Head.OlharAcesos.ColorMapContent.Object.writes > (seen.star or 1e9) + 60, "o desenho fica colado na cabeca e a estrela gira sem parar")
+	check(p.Character.Head:FindFirstChild("OlharAcesos", true).ImageContent.Object.writes > (seen.star or 1e9) + 60, "o desenho fica colado na cabeca e a estrela gira sem parar")
 	check(drops > 0 and stains > 0 and stains <= 12, "o sangue pinga e mancha o chão, com limite", drops .. " / " .. stains)
 	check(Olhar.masked(p.Character) and not Cine.Active and p.Character.HumanoidRootPart.Anchored == false, "os olhos continuam acesos no rosto e o jogador fica livre")
 	check(p.Character.Humanoid.Health >= life, "ninguém o machuca durante a cena")
 	SIM.frames(180)
 	fire("TechniqueRequest", "OlharTempestade", EAST)
 	SIM.frames(60)
-	check(p:GetAttribute("Olho") == false and not Olhar.masked(p.Character) and p.Character.Head.face.Transparency == 0 and not p.Character.Head:FindFirstChild("OlharSangue") and p:GetAttribute("Gotas") == 0, "a mesma tecla apaga e o rosto volta ao normal")
+	check(p:GetAttribute("Olho") == false and not Olhar.masked(p.Character) and p.Character.Head.face.Transparency == 0 and not p.Character.Head:FindFirstChild("OlharFolha") and p:GetAttribute("Gotas") == 0, "a mesma tecla apaga e o rosto volta ao normal")
 	SIM.frames(13 * 60)
 	for _ = 1, 3 do fire("TechniqueRequest", "OlharTempestade", EAST) SIM.frames(math.ceil(GameConfig.OlharFases.Every * 60) + 6) end
 	fire("TechniqueRequest", "OlharTempestade", EAST)
 	SIM.frames(math.ceil((Olhar.Time + 0.6) * 60))
 	check(p:GetAttribute("Olho") == true, "e acende de novo")
+	do -- a casca: cada canto de cada tira está rente à cabeça e mostra o pedaço certo do desenho, sem buraco entre as vizinhas
+		local head = p.Character.Head
+		local far, off, turned, last, gap, n = 0, 0, true, nil, 0, 0
+		for _, s in ipairs(head.OlharFolha:GetChildren()) do
+			local g, at = s:FindFirstChildOfClass("SurfaceGui"), s:FindFirstChildOfClass("Weld").C0
+			local l = g.OlharAcesos
+			turned = turned and at.LookVector.Z < 0 and l.Visible and l.ImageContent ~= nil and not g.OlharFechados.Visible
+			n += 1
+			for _, c in ipairs({ { 0, 0 }, { 1, 0 }, { 0, 1 }, { 1, 1 } }) do
+				local w = at * Vector3.new((0.5 - c[1]) * s.Size.X, (0.5 - c[2]) * s.Size.Y, -s.Size.Z / 2) / head.Size.Y -- o lado esquerdo de quem olha é o +X da cabeça
+				local u, v = (c[1] * g.CanvasSize.X - l.Position.X.Offset) / l.Size.X.Offset, (c[2] * g.CanvasSize.Y - l.Position.Y.Offset) / l.Size.Y.Offset
+				off = math.max(off, math.abs(-w.X / 1.2 + 0.5 - u), math.abs(0.5 - w.Y / 1.2 - v))
+				if w.Y > -0.41 then far = math.max(far, math.abs(math.sqrt(w.X ^ 2 + w.Z ^ 2) - 0.6)) end
+				if c[1] == 0 and c[2] == 0 and last and math.abs(last.Y - w.Y) < 0.01 then gap = math.max(gap, (last - w).Magnitude) end
+				if c[1] == 1 and c[2] == 0 then last = w end
+			end
+		end
+		check(n == 16 and turned and far < 0.03 and off < 0.04 and gap < 0.01, "o rosto é uma casca rente à cabeça, com cada pedaço do desenho no lugar", string.format("%d tiras, rente %.3f, desenho %.3f, vão %.3f", n, far, off, gap))
+	end
 	do -- skins: cabeça nova do Roblox (rosto na textura) com máscara e cabelo
 		local model, head = p.Character, p.Character.Head
 		local old = head:FindFirstChildOfClass("SpecialMesh")
@@ -161,7 +186,7 @@ do
 		local cover, hair = wear("Mascara", Enum.AccessoryType.Face, "FaceFrontAttachment"), wear("Cabelo", Enum.AccessoryType.Hair, "HairAttachment")
 		Olhar.mask(model, false)
 		local new = head:FindFirstChild("OlharRosto")
-		check(new ~= nil and new:FindFirstChild("OlharAcesos") ~= nil and new.OlharAcesos.Transparency == 0 and new.Transparency == 0 and head.Transparency == 1, "cabeça da skin com rosto na textura: entra a cabeça com os olhos no lugar")
+		check(new ~= nil and new:FindFirstChild("OlharAcesos", true) ~= nil and new:FindFirstChild("OlharAcesos", true).Visible and new.Transparency == 0 and head.Transparency == 1, "cabeça da skin com rosto na textura: entra a cabeça com os olhos no lugar")
 		check(cover.Transparency == 1 and hair.Transparency == 0, "a máscara sai da frente dos olhos e o cabelo fica")
 		head.Transparency = 0
 		SIM.frames(6)

@@ -1312,7 +1312,8 @@ inteiro é energia acesa (material Neon, os olhos são pretos com um ponto verme
 - **Servidor** (`Combat/VigiaCampo`): decide quando entra, quando sai (tempo, queda, fim do Despertar, troca de poder) e confere cada corte. O cliente (`VigiaCliente`)
   só desenha. Sem as malhas, o guardião de ossos aparece no lugar e também acompanha o jogador.
 - **Olhos em qualquer skin**: os olhos entram no lugar do rosto do Roblox. Se a cabeça da skin tem o rosto dentro da textura, ela é escondida enquanto os olhos estão
-  acesos e entra uma cabeça padrão na mesma cor de pele; máscaras, óculos e sobrancelhas saem da frente. Ao apagar, a skin volta inteira. Cabelo e chapéu ficam.
+  acesos e entra uma cabeça padrão na mesma cor de pele; máscaras, óculos e sobrancelhas saem da frente. Ao apagar, a skin volta inteira. Cabelo e chapéu ficam. O rosto é uma casca de 16 tiras
+  finas (SurfaceGui) rente à cabeça, e não mais um Decal, que não aparecia no jogo.
 - **Testes**: `tools/sim_vigia.luau` (regras e tempo), `tools/sim_vigia_golpes.luau` (olhos, chegada e golpes próprios) e `tools/sim_vigia_anda.luau` (passos, cortes e câmera).
 
 **Postura ninja**: parado, guarda, andar, correr, arrancar e frear foram redesenhados em `tools/anim/clipes.py`. Andar (velocidade normal, 16) é de corpo reto, com o braço balançando ao contrário

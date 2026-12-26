@@ -66,7 +66,7 @@ local function stain(spot: Vector3, size: number)
 		local p = blob(group, Enum.PartType.Block, V(wide * 0.3, 0.02, wide * 0.3), CFrame.new(spot + UP * rand(0.015, 0.035)) * CFrame.Angles(0, rand(0, 6.28), 0), WET)
 		p.Transparency = 1
 		local drawn = Instance.new("Decal")
-		drawn.Face, drawn.ColorMapContent = Enum.NormalId.Top, picture
+		drawn.Face, drawn.TextureContent = Enum.NormalId.Top, picture
 		drawn.Parent = p
 		TweenService:Create(p, TweenInfo.new(0.12, Enum.EasingStyle.Quad), { Size = V(wide, 0.02, wide) }):Play()
 	else
