@@ -361,7 +361,7 @@ Poder original do jogo, com o tema lua de sangue e colheita: fumaça, destroços
 
 ![Sussanô Perfeito](preview/gue_peito.png)
 
-Poder original do jogo: fogo, meteoro e um guerreiro gigante de energia. O modelo 3D é próprio e foi esculpido em `tools/fauna/colosso.py`: máscara fechada, chifres, couraça em volta do peito aberto, ombreiras de espinhos, manoplas, grevas e asas de lâminas, com ouro nas bordas das placas.
+Poder original do jogo: fogo, meteoro e um guerreiro gigante de energia. O corpo do gigante foi esculpido em `tools/fauna/samurai.py` pela folha azul do dono do jogo: quimono cruzado, corda na cintura, saia de pregas, ombreiras em lâminas, mãos de cinco dedos, sandálias, asas de penas e quatro katanas na cintura. Parado ele fica de mãos abertas; no golpe ou na defesa saca duas espadas, e guarda depois de 2,5 s sem lutar. O dono fica na testa. O modelo anterior, com chifres e peito aberto, continua em `tools/fauna/colosso.py`.
 
 | Tecla | Golpe | O que faz |
 |---|---|---|
@@ -1164,7 +1164,7 @@ Ferramentas em [`tools/`](tools):
 - `python3 tools/run_sim.py <luau> tools/sim_grama.luau`: a grama cobre a ilha inteira de uma vez (`GrassClient`, `Grama`) e nada nasce ao longe.
 - `python3 tools/run_sim.py <luau> tools/sim_pousadas.luau`: uma pousada livre em cada ilha, porta aberta, dono de pé e descanso conferido.
 - `python3 tools/run_sim.py <luau> tools/sim_missoes.luau`: NPCs em todas as ilhas, aceitar, contar, pagar, pedidos inválidos e a tela.
-- `tools/fauna/kraken.py`, `bichos.py`, `facetados.py`, `corais.py`, `dedos.py`, `rochas.py`, `energia.py`, `glaciar.py` e `colosso.py`: esculpem os animais, os corais, as mãos, as pedras, as formas de energia, o gelo e o colosso no Blender e escrevem `Modules/SeaMeshes`.
+- `tools/fauna/kraken.py`, `bichos.py`, `facetados.py`, `corais.py`, `dedos.py`, `rochas.py`, `energia.py`, `glaciar.py`, `colosso.py` e `samurai.py`: esculpem os animais, os corais, as mãos, as pedras, as formas de energia, o gelo e o colosso no Blender e escrevem `Modules/SeaMeshes`.
 - `CENA=cidade`, `mar`, `ondas`, `tempestade`, `bandido` ou `fauna` antes do comando abaixo exporta só aquela cena.
 - `REUSAR=1` antes do comando abaixo tira fotos sem exportar as cenas de novo.
 - `python3 tools/preview/make_preview.py <luau> <node_modules>`: gera as imagens de `preview/`. Precisa de

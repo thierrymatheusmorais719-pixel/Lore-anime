@@ -97,11 +97,31 @@ for _, x in ipairs(body and body:GetChildren() or {}) do
 		meshes += 1
 	end
 end
-check(meshes == 17, "Colosso: corpo inteiro na tela", meshes)
+check(meshes == 31, "Colosso: corpo inteiro na tela", meshes)
+local function seen(name)
+	local x = body:FindFirstChild(name)
+	return x ~= nil and x.Transparency < 0.5
+end
+local function hands(armed)
+	for _, s in ipairs({ "R", "L" }) do
+		if seen(s .. "Sword") ~= armed or seen(s .. "Punho") ~= armed or seen(s .. "Mao") == armed or seen(s .. "Cabo") == armed or not seen(s .. "Bainha") then return false end
+	end
+	return true
+end
+check(hands(false), "parado: mãos abertas e as quatro espadas na cintura")
+do -- na hora do golpe ele saca as duas; sem brigar, guarda de novo
+	local Colosso = require(game:GetService("ReplicatedStorage").Modules.Colosso)
+	local who = p
+	Colosso.strike(who, 1, root.CFrame.LookVector, nil, 0.55)
+	SIM.frames(12)
+	check(hands(true), "no golpe: as duas espadas já estão na mão antes de bater")
+	SIM.frames(60 * 5)
+	check(hands(false), "sem brigar por uns segundos: guarda as espadas")
+end
 local core = require(RS.Modules.Colosso).core(p)
-check(core and core.Y - root.Position.Y > 25, "Colosso: o peito fica lá no alto", core and core.Y - root.Position.Y)
+check(core and core.Y - root.Position.Y > 25, "Colosso: a testa fica lá no alto", core and core.Y - root.Position.Y)
 local lift = p.Character.LowerTorso.Root.Transform.Position.Y
-check(lift > 25, "o avatar flutua no peito, sem sair do chão para o servidor", lift)
+check(lift > 25, "o avatar fica na testa, sem sair do chão para o servidor", lift)
 local blade = body.RSword.Position
 Remotes.PowerEffect:FireClient(p, p, "GuerraIndigo", "TitanSlash", root.Position, Vector3.new(1, 0, 0), 1)
 SIM.frames(21)
