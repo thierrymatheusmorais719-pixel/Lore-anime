@@ -113,15 +113,8 @@ def punho():
 
 FIXA = 400. # cor marcada (soma 400): vai para o jogo do jeito que está, sem a sombra pintada
 ESCURO = V(5, 16, 92) # a mancha funda
-def malha(G, out, cor): # grade de pontos -> malha virada para fora
-    G = np.array(G, float); n, k = G.shape[:2]; q = G.reshape(-1, 3); N = np.array(out, float).reshape(-1, 3); T = []; m = Mesh()
-    for i in range(n - 1):
-        for j in range(k - 1): p = i * k + j; T += [t if np.cross(q[t[1]] - q[t[0]], q[t[2]] - q[t[0]]) @ N[p] > 0 else (t[0], t[2], t[1]) for t in ((p, p + 1, p + k + 1), (p, p + k + 1, p + k))]
-    m.add(q, N, T, "base"); return m, np.broadcast_to(np.asarray(cor, float) + FIXA, q.shape).copy()
-def fio(Q, r=.014, cor=ESCURO, n=0, ponta=.35): # vinco: um tubinho fino ao longo dos pontos, afinando nas pontas
-    Q = np.array(Q, float); Q = spline([V(*q) for q in Q], n) if n else Q; W = np.gradient(Q, axis=0); W /= np.maximum(np.linalg.norm(W, axis=1, keepdims=True), 1e-9); c = Q.mean(0) + V(0, 40, 0)
-    O = Q - c; O -= W * (O * W).sum(1, keepdims=True); O /= np.maximum(np.linalg.norm(O, axis=1, keepdims=True), 1e-9); A = np.cross(W, O); t = np.linspace(0, 1, len(Q)); w = r * (ponta + (1 - ponta) * np.minimum(1, np.minimum(t, 1 - t) * 6))
-    g = np.linspace(0, TAU, 6); D = O[:, None] * np.cos(g)[None, :, None] + A[:, None] * np.sin(g)[None, :, None]; return malha(Q[:, None] + D * w[:, None, None], D, cor)
+def malha(G, out, cor): m = vigia.tela(G, out); return m, np.broadcast_to(np.asarray(cor, float) + FIXA, (len(m.P), 3)).copy()
+def fio(Q, r=.014, cor=ESCURO, n=0): m = vigia.vinco(spline([V(*q) for q in Q], n) if n else Q, r); return m, np.tile(np.asarray(cor, float) + FIXA, (len(m.P), 1))
 
 def coxa(): # calça fofa: estufa até o joelho e é presa embaixo dele
     return solid(lambda p: smin(cone(p, HP, KN + V(0, .02, .25), .72, .8), ellipsoid(p, KN + V(0, .03, .08), (.88, .86, .72)), .14) + folds(p, 2.6, -.045) + folds(p, 4.6, -.02, -1.4), (-.35, -1.15, 1.8), (2.05, 1.15, 5.6), .042, 1500)

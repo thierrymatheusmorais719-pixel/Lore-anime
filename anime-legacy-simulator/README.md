@@ -1315,9 +1315,9 @@ roxa e bota lisa. O cabelo e o chapéu do avatar somem enquanto ela está no cor
 fim, o Traje volta. Sem malha editável, veste uma versão simples de peças.
 
 **Vigia da Tempestade** (`VigiaAlado`, malhas de `tools/fauna/vigia.py`; tecla C, Spectral Warrior, do ArcoVoltaico no Despertar): o guardião de corpo inteiro,
-esculpido pela folha de referência do dono do jogo: dois braços, rosto de nariz comprido com a boca fechada, três buracos ovais de fundo preto de cada lado da boca, sem dentes,
+esculpido pela folha de referência do dono do jogo: dois braços, rosto pela imagem do dono (testa lisa com a pedra de cinco lados, sobrancelha pesada em V, chaminhas na testa, focinho em quina, três furos em pé de cada lado e um no queixo, `rosto` em `vigia.py`), sem dentes,
 e olhos pretos bravos, cabelo em labaredas, quimono com faixa e saia de pregas, ombreiras, duas asas de demônio, duas katanas de energia com guarda em estrela calça fofa presa no joelho, barra em sino e sapatos de bico virado. O corpo
-inteiro é energia acesa (material Neon, os olhos são pretos com um ponto vermelho aceso no meio): roxo claro, dobras escuras e quinas claras e nuvens roxas pintadas na malha
+inteiro é energia acesa (material Neon, os olhos são pretos com uma brasa alaranjada no meio): roxo claro, dobras escuras e quinas claras e nuvens roxas pintadas na malha
 (`acesa` em `vigia.py`), pele lisa de energia, asas quase brancas com escamas de beira roxa (imagem `Escama` do `SkinTexture`) e um halo de luz em volta das asas e do corpo. Tem **45 metros**, pernas compridas (`PERNA` em `vigia.py`) e a cabeça em 86% da escultura (`HEAD` em `VigiaAlado`).
 
 - **Tempo**: fica em campo 2 min 30 (`GameConfig.Vigia.Time`). O Despertar deste poder também dura 2 min 30 (`Awakening.Long`). O primeiro C de cada Despertar chama o
