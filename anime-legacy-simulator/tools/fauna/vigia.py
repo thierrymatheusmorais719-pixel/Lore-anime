@@ -1,6 +1,6 @@
-"""Vigia da Tempestade: o guardião do ArcoVoltaico, esculpido pela folha de referência do dono do jogo ("Modelo de avatar roxo"): quatro
+"""Vigia da Tempestade: o guardião do ArcoVoltaico, esculpido pela folha de referência do dono do jogo ("Modelo de avatar roxo"): corpo magro, dois
 braços, rosto fino de nariz comprido e boca rasgada, cabelo em labaredas, quimono cruzado com faixa e saia de pregas, placas de escama nos
-lados, ombreiras quadriculadas, duas asas de demônio, espadas de fio farpado e botas de ponta virada. Quem usa o golpe flutua diante do peito.
+lados, ombreiras quadriculadas, duas asas de demônio, duas espadas de energia em forma de raio e botas de ponta virada. Quem usa o golpe flutua diante do peito.
 
 Uso: python vigia.py pasta_saida [foto.png] [frente|costas|lado|tres|rosto|perfil]
 Em pé, frente = -Y, pés no chão, 9,9 unidades até o alto do crânio (o jogo aumenta). Esculpe só o lado esquerdo (x > 0); o direito é espelho.
@@ -190,7 +190,6 @@ def cabeca():
     for k, n in kind: own[at:at + n] = k; at += n
     face = (P[:, 1] < -.2) & (P[:, 2] < 9.72); m.P = [tuple(v) for v in NECK + (P - NECK) * BIG]; return m, np.c_[C, np.where(own > 0, own, (fios < .02) & ~face)] # quarta coluna: 0 rosto, 1 cabelo, 2 olho preto, 3 olho aceso
 SH, EL, WR = V(1.62, .02, 8.02), V(2.18, .08, 6.3), V(2.44, -.1, 4.95) # braço de cima
-SB, EB, WB = V(1.16, .0, 7.3), V(1.84, .06, 5.8), V(2.3, -.12, 4.62) # braço de baixo
 HOLD = V(.02, -.06, -.42) # do pulso até o meio do punho
 def manga(S, E, top):
     axis = unit(E - S); L = np.linalg.norm(E - S)
@@ -269,34 +268,48 @@ def reduce_min(ds):
     d = ds[0]
     for e in ds[1:]: d = np.minimum(d, e)
     return d
-def lamina():
-    """Espada em forma de chama, de dorso farpado: o cabo passa pela origem e a ponta corre para -Y."""
-    back = [(0, .3), (.1, .27), (.2, .31), (.235, .5), (.245, .33), (.36, .3), (.45, .33), (.485, .5), (.495, .31), (.6, .3), (.69, .33), (.725, .47), (.735, .28), (.84, .24), (.93, .13), (1, 0)] # dorso com farpas
-    ts = np.array(sorted({t for t, _ in back} | set(np.linspace(0, 1, 15).round(3)))); B = np.interp(ts, *zip(*back)); F = (.33 + .07 * np.sin(ts * 13 + .4)) * np.clip((1 - ts) / .3, 0, 1) ** .7; y = -.56 - 5.7 * ts; rise = .22 * ts ** 2 + .06 * np.sin(ts * 9); m = Mesh(); C = []; LIGHT = V(192, 122, 255)
-    rows = [(0, B), (.07, B * .55), (.1, F * -.1), (.06, F * -.6), (0, -F)]; glow = (.42, .84, 1, 1.08, .5)
+def energia(fat, thick, tint, shift): # lâmina de energia em forma de raio: degraus tortos que afinam até a ponta. O cabo passa pela origem e a ponta corre para -Y
+    ts = np.linspace(0, 1, 57); saw = lambda k, o: np.mod(ts * k + o, 1); body = np.clip(ts / .05, 0, 1) ** .6 * np.clip((1 - ts) / .3, 0, 1) ** .75
+    up = (.2 + .24 * saw(4.2, .1) ** 1.6 + .03 * np.sin(ts * 40)) * body * fat; dn = (.18 + .2 * saw(3.4, .55) ** 1.6 + .03 * np.sin(ts * 47 + 2)) * body * fat; mid = .24 * ts ** 2 + .1 * np.sin(ts * 9) * (1 - ts); y = -.6 - (5.72 + shift) * ts; m = Mesh(); C = []
+    rim = [(0, 1.), (.55, .72), (1, .25), (1, -.25), (.55, -.72), (0, -1.)]
     for s in (1, -1):
+        G = np.array([[(s * thick * w * b_, y[i], mid[i] + (up[i] if u > 0 else dn[i]) * u) for w, u in rim] for i, b_ in enumerate(body)]); N = np.cross(np.gradient(G, axis=0), np.gradient(G, axis=1)); L = np.linalg.norm(N, axis=2, keepdims=True); N = np.where(L > 1e-9, N / np.maximum(L, 1e-9), V(s, 0, 0)); N *= np.where(N[..., :1] * s < 0, -1, 1); q, n, T = G.reshape(-1, 3), N.reshape(-1, 3), []
         for i in range(len(ts) - 1):
-            for j in range(4):
-                q = [V(s * rows[j + v][0] * min(1, (1 - ts[i + u]) * 9), y[i + u], rise[i + u] + rows[j + v][1][i + u]) for u, v in ((0, 0), (0, 1), (1, 1), (1, 0))]; o = np.cross(q[2] - q[0], q[3] - q[1])
-                if np.linalg.norm(o) < 1e-9: continue
-                o = unit(o); o = o if o[0] * s > 0 else -o; m.add(q, [o] * 4, [t if np.cross(q[t[1]] - q[0], q[t[2]] - q[0]) @ o > 0 else (t[0], t[2], t[1]) for t in ((0, 1, 2), (0, 2, 3))], "base"); C.append(np.clip(np.outer([glow[j], glow[j + 1], glow[j + 1], glow[j]], LIGHT), 0, 255))
+            for j in range(5):
+                p = i * 6 + j
+                for t in ((p, p + 1, p + 7), (p, p + 7, p + 6)):
+                    o = np.cross(q[t[1]] - q[t[0]], q[t[2]] - q[t[0]])
+                    if np.linalg.norm(o) > 1e-9: T.append(t if o[0] * s > 0 else (t[0], t[2], t[1]))
+        m.add(q, n, T, "base"); k = np.repeat(ts, 6)[:, None]; C.append(np.array(tint[0], float) * (1 - k) + np.array(tint[1], float) * k)
+    return m, np.concatenate(C)
+def lamina(): return energia(1., .1, ((116, 40, 236), (176, 92, 255)), .1) # a chama roxa de fora
+def nucleo(): return energia(.46, .13, ((224, 190, 255), (250, 240, 255)), -.35) # o miolo claro
+def cabo():
     def f(p):
         r = np.hypot(p[:, 0], p[:, 2]); a = np.arctan2(p[:, 0], p[:, 2]); d = np.maximum(r - .105 - .016 * np.sin(p[:, 1] * 30 + a * 2) * np.sin(p[:, 1] * 30 - a * 2), np.maximum(-.5 - p[:, 1], p[:, 1] - 1.1)); d = np.minimum(d, np.maximum(r - .13, np.abs(p[:, 1] - 1.12) - .08))
         guard = chain(p, curve([((0, -.95, -.95), .02), ((0, -.66, -.62), .1), ((0, -.5, 0), .15), ((0, -.66, .62), .1), ((0, -.95, .95), .02)], 13), .03); return np.minimum(d, np.minimum(guard, ellipsoid(p, (0, 1.32, 0), (.15, .16, .15)))) # guarda em arco e pomo
-    return join((m, np.concatenate(C)), solid(f, (-.3, -1.1, -1.1), (.3, 1.5, 1.1), .024, 1300))
+    return solid(f, (-.3, -1.1, -1.1), (.3, 1.5, 1.1), .024, 1300) # punho trançado, guarda em arco e pomo
 
 CHEST = V(0, 0, 5.6)
-PARTS = [("Tronco", tronco, CHEST, None), ("Cabeca", cabeca, V(0, .08, 8.75), "Tronco"), ("Ombro", ombreira, V(1.0, .02, 8.75), "Tronco"), ("Braco", lambda: manga(SH, EL, .56), SH, "Tronco"), ("BracoB", lambda: manga(SB, EB, .5), SB, "Tronco"),
-    ("EMao", lambda: antebraco(EL, WR, True), EL, "Braco"), ("DMao", lambda: antebraco(EL, WR, False), EL, "Braco"), ("EMaoB", lambda: antebraco(EB, WB, False), EB, "BracoB"), ("DMaoB", lambda: antebraco(EB, WB, True), EB, "BracoB"),
-    ("Coxa", coxa, HP, "Tronco"), ("Canela", canela, KN, "Coxa"), ("Garra", pe, AN, "Canela"), ("AsaAlta", asa_alta, W1, "Tronco"), ("Raio", lamina, V(0, 0, 0), None)]
-PAIRS = {"Ombro", "Braco", "BracoB", "Coxa", "Canela", "Garra", "AsaAlta"} # esculpidos de um lado e espelhados
+PARTS = [("Tronco", tronco, CHEST, None), ("Cabeca", cabeca, V(0, .08, 8.75), "Tronco"), ("Ombro", ombreira, V(1.0, .02, 8.75), "Tronco"), ("Braco", lambda: manga(SH, EL, .56), SH, "Tronco"),
+    ("EMao", lambda: antebraco(EL, WR, True), EL, "Braco"), ("DMao", lambda: antebraco(EL, WR, True), EL, "Braco"),
+    ("Coxa", coxa, HP, "Tronco"), ("Canela", canela, KN, "Coxa"), ("Garra", pe, AN, "Canela"), ("AsaAlta", asa_alta, W1, "Tronco"), ("Raio", lamina, V(0, 0, 0), None), ("Nucleo", nucleo, V(0, 0, 0), None), ("Cabo", cabo, V(0, 0, 0), None)]
+PAIRS = {"Ombro", "Braco", "Coxa", "Canela", "Garra", "AsaAlta"} # esculpidos de um lado e espelhados
 DIM = [1.] # a luz do Blender é mais forte que a do jogo: a foto usa a tinta mais escura
-SKIN = {"Tronco": (pano, .03, .14), "Cabeca": (pele, .012, .1), "Ombro": (couro, .03, .14), "Braco": (pano, .03, .14), "BracoB": (pano, .03, .14), "Coxa": (pano, .03, .14), "Canela": (pano, .03, .14), "Garra": (couro, .024, .14), "AsaAlta": (couro, .035, .16), "Raio": (aco, .02, .14)} # as mãos usam a pele
-def make(i): reset(); m, C = PARTS[i][1](); hair = C[:, 3] if C.shape[1] > 3 else None; raw = C[:, :3]; C = surface_(m, raw, *SKIN.get(PARTS[i][0], (couro, .024, .14))); C = C if hair is None else np.where(hair[:, None] > 1, raw, C); return m.P, m.N, m.T, m.G, C, hair
+SKIN = {"Tronco": (pano, .03, .14), "Cabeca": (pele, .012, .1), "Ombro": (couro, .03, .14), "Braco": (pano, .03, .14), "Coxa": (pano, .03, .14), "Canela": (pano, .03, .14), "Garra": (couro, .024, .14), "AsaAlta": (couro, .035, .16), "Cabo": (aco, .02, .14)} # as mãos usam a pele
+SLIM = V(.8, .87, 1) # mais magro, na mesma altura. A cabeça e as asas não mudam: só acompanham o corpo
+def magro(name, P, N, joint):
+    P, N, J = np.array(P, float), np.array(N, float), np.array(joint, float)
+    if name in ("Cabeca", "Raio", "Nucleo", "Cabo"): return P, N, J
+    if name == "AsaAlta": d = J * SLIM - J; return P + d, N, J + d
+    k = np.repeat(SLIM[None], len(P), 0)
+    if name == "Tronco": k = k * np.column_stack([1 - w * np.exp(-((P[:, 2] - 6.15) / .75) ** 2) for w in (.13, .08, 0)]) # cintura fina
+    N = N / k; return P * k, N / np.maximum(np.linalg.norm(N, axis=1, keepdims=True), 1e-9), J * SLIM
+def make(i): reset(); m, C = PARTS[i][1](); hair = C[:, 3] if C.shape[1] > 3 else None; raw = C[:, :3]; C = raw if PARTS[i][0] in ("Raio", "Nucleo") else surface_(m, raw, *SKIN.get(PARTS[i][0], (couro, .024, .14))); C = C if hair is None else np.where(hair[:, None] > 1, raw, C); P, N, J = magro(PARTS[i][0], m.P, m.N, PARTS[i][2]); return [tuple(v) for v in P], [tuple(v) for v in N], m.T, m.G, C, hair, J
 def main():
     out = []; order = sorted(range(len(PARTS)), key=lambda i: -(PARTS[i][0] in ("Tronco", "Cabeca", "AsaAlta", "Raio"))); done = Pool(4).map(make, order, 1); done = [done[order.index(i)] for i in range(len(PARTS))]; paint = {"base": (255, 255, 255)}
     parts = []
-    for (name, _, joint, parent), (P, N, T, G, C, hair) in zip(PARTS, done): # o cabelo vira peça própria: no jogo, a imagem dele é de fios
+    for (name, _, _, parent), (P, N, T, G, C, hair, joint) in zip(PARTS, done): # o cabelo vira peça própria: no jogo, a imagem dele é de fios
         if hair is None: parts.append((name, joint, parent, P, N, T, G, C)); continue
         own = np.array([np.median(hair[list(t)]) for t in T])
         for piece, up_, keep in ((name, parent, own == 0), ("Cabelo", name, own == 1), ("Olhos", name, own == 2), ("Glow", name, own == 3)):
@@ -312,13 +325,13 @@ def main():
     export("Vigia", out, sys.argv[1], "Modelo original do jogo")
     if len(sys.argv) > 2:
         DIM[0] = .55; reset(); byname = {o[0]: o for o in out}; world = {}
-        turn = {"EBraco": (0, -72, 0), "EMao": (0, -4, 90), "DBraco": (0, 72, 0), "DMao": (0, 6, -70), "EBracoB": (0, 2, 0), "DBracoB": (0, -2, 0), "DMaoB": (0, 6, 0), "EMaoB": (0, -6, 0)} # a pose da folha
+        turn = {"EBraco": (0, -72, 0), "EMao": (0, -4, 90), "DBraco": (0, 24, 0), "DMao": (0, 6, 0)} # a pose da folha
         def place(n):
             if n not in world:
                 o = byname[n]; M = np.eye(4); M[:3, :3] = rot(*turn.get(n, (0, 0, 0))); M[:3, 3] = o[4] - M[:3, :3] @ o[4]; world[n] = (place(o[5]) if o[5] else np.eye(4)) @ M
             return world[n]
-        put = [(o[1], o[2], o[3], place(o[0])) for o in out if o[0] != "Raio"]; b = byname["Raio"]
-        for hand, at, aim in (("EMao", WR + HOLD, (0, 0, 0)), ("DMaoB", (WB + HOLD) * V(-1, 1, 1), (42, 0, -62))): M = np.eye(4); M[:3, :3] = rot(*aim); M[:3, 3] = at; put.append((b[1], b[2], b[3], place(hand) @ M))
+        put = [(o[1], o[2], o[3], place(o[0])) for o in out if o[0] not in ("Raio", "Nucleo", "Cabo")]
+        for hand, at, aim, b in [(h, (WR + HOLD) * SLIM * V(s, 1, 1), t, byname[n]) for h, s, t in (("EMao", 1, (0, 0, 0)), ("DMao", -1, (42, 0, -30))) for n in ("Raio", "Nucleo", "Cabo")]: M = np.eye(4); M[:3, :3] = rot(*aim); M[:3, 3] = at; put.append((b[1], b[2], b[3], place(hand) @ M))
         view = sys.argv[3] if len(sys.argv) > 3 else "frente"; cam = {"frente": ((0, -31, 7.0), (0, 0, 6.3), 58), "costas": ((-5, 31, 8), (0, 0, 6.3), 58), "lado": ((-31, -3, 7), (0, 0, 6.2), 62), "tres": ((13, -24, 11.5), (0, 0, 6.0), 58), "rosto": ((0, -7, 9.7), (0, 0, 9.75), 58), "perfil": ((-5.4, -4.6, 10.2), (0, -.3, 9.75), 58)}[view]
         photo(put, sys.argv[2], *cam, (1300, 1000))
 if __name__ == "__main__": main()

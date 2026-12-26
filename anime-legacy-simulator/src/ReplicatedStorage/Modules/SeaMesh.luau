@@ -24,12 +24,13 @@ type Skin = { look: SkinTexture.Look, tile: number, up: boolean? } -- up: os fio
 local SKINS: { [string]: { [string]: Skin } } = {
 	Vigia = {
 		Cabeca = { look = "Couro", tile = 0.9 }, Cabelo = { look = "Cabelo", tile = 0.8 }, AsaAlta = { look = "Couro", tile = 1.7 }, Ombro = { look = "Couro", tile = 1 },
-		Mao = { look = "Couro", tile = 0.8 }, MaoB = { look = "Couro", tile = 0.8 }, Garra = { look = "Couro", tile = 1 }, Raio = { look = "Aco", tile = 1 }, [""] = { look = "Pano", tile = 0.9 },
+		Mao = { look = "Couro", tile = 0.8 }, Garra = { look = "Couro", tile = 1 }, Cabo = { look = "Aco", tile = 1 }, [""] = { look = "Pano", tile = 0.9 },
 	},
 }
+local NEON: { [string]: boolean } = { Glow = true, Raio = true, Nucleo = true } -- olhos acesos e lâminas de energia: brilham sozinhos
 function SeaMesh.skinOf(species: string, piece: string): Skin?
-	if piece == "Glow" or piece == "Olhos" then
-		return nil -- olhos são lisos
+	if NEON[piece] or piece == "Olhos" then
+		return nil -- lisos
 	end
 	local set = SKINS[species]
 	return if set then set[piece] or set[string.sub(piece, 2)] or set[""] else nil -- EMao e DMao usam a mesma
@@ -161,7 +162,7 @@ function SeaMesh.pieces(species: string): Pieces
 			local size = entry.Max - entry.Min
 			p.Name = entry.Name
 			p.Size = size
-			p.Material = if entry.Name == "Glow" then Enum.Material.Neon else Enum.Material.SmoothPlastic
+			p.Material = if NEON[entry.Name] then Enum.Material.Neon else Enum.Material.SmoothPlastic
 			p.Reflectance = if WET[species] and entry.Name ~= "Glow" then 0.07 else 0
 			local skin = if SERVER then nil else SeaMesh.skinOf(species, entry.Name)
 			if skin and p:IsA("MeshPart") then

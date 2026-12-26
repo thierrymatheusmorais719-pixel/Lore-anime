@@ -71,7 +71,7 @@ local function export(name, eye, look, fov)
 	for _, d in ipairs(fxFolder:GetDescendants()) do
 		if d:IsA("BasePart") and (d.Transparency or 0) < 1 then
 			local giant = d.Parent and d.Parent.Name == "Colosso"
-			local own = if d.Parent and d.Parent.Name == "Enko" then "Sea:Raposa/" .. d.Name elseif d.Parent and d.Parent.Name == "Vigia" then "Sea:Vigia/" .. (if string.sub(d.Name, 2) == "Raio" then "Raio" else d.Name) elseif string.sub(d.Name, 1, 7) == "Regente" then "Sea:Regente/" .. string.sub(d.Name, 8) elseif d.Parent and string.sub(d.Parent.Name, 1, 6) == "Legiao" then "Sea:" .. d.Parent.Name .. "/" .. d.Name else nil
+			local own = if d.Parent and d.Parent.Name == "Enko" then "Sea:Raposa/" .. d.Name elseif d.Parent and d.Parent.Name == "Vigia" and d.Name ~= "Brilho" then "Sea:Vigia/" .. (if ({ Raio = 1, Nucleo = 1, Cabo = 1 })[string.sub(d.Name, 2)] then string.sub(d.Name, 2) else d.Name) elseif string.sub(d.Name, 1, 7) == "Regente" then "Sea:Regente/" .. string.sub(d.Name, 8) elseif d.Parent and string.sub(d.Parent.Name, 1, 6) == "Legiao" then "Sea:" .. d.Parent.Name .. "/" .. d.Name else nil
 			local weld = d:FindFirstChildOfClass("Weld")
 			if own and weld and weld.Part0 and d.Parent.Name == "TrajeRegente" then -- preso no avatar: a pose do corpo decide o lugar
 				local _, solved = __MOCK_SOLVE(me)

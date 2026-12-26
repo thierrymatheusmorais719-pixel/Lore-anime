@@ -1,6 +1,6 @@
 --!strict
 -- VigiaAlado (ModuleScript) — ReplicatedStorage > Modules > VigiaAlado
--- Vigia da Tempestade: o guardião do Sasuke de corpo inteiro: quimono, quatro braços, duas asas de demônio e duas espadas (malhas de
+-- Vigia da Tempestade: o guardião do Sasuke de corpo inteiro: magro, de quimono, dois braços, duas asas de demônio e duas espadas de energia (malhas de
 -- tools/fauna/vigia.py). Sobe do chão em volta do dono e FICA em campo até o Despertar acabar: acompanha, anda pisando no chão, corta e crava as
 -- duas lâminas. Sem as malhas, quem aparece é o guardião de ossos (GuardiaoOsso). Só desenho, só no CLIENTE: tempo e dano são do servidor
 -- (GameConfig.Vigia); quem liga isto ao jogador é o VigiaCliente.
@@ -22,10 +22,11 @@ local VigiaAlado = {}
 VigiaAlado.step = nil :: ((pos: Vector3, power: number) -> ())? -- chamado a cada pisada
 VigiaAlado.Height = 9.9 -- até o alto do crânio, na medida da escultura
 VigiaAlado.Lilac, VigiaAlado.Pale, VigiaAlado.Deep = Color3.fromRGB(162, 108, 246), Color3.fromRGB(228, 206, 255), Color3.fromRGB(84, 36, 176)
-local BLADES = { -- a espada de cima fica na mão esquerda e a de baixo na direita, como na folha
-	{ name = "ERaio", hand = "EMao", grip = V(-2.46, 4.53, -0.16) },
-	{ name = "DRaio", hand = "DMaoB", grip = V(2.32, 4.2, -0.18) },
+local BLADES = { -- uma espada em cada mão. Raio = a energia de fora, Nucleo = o miolo claro, Cabo = o punho
+	{ name = "ERaio", hand = "EMao", grip = V(-1.97, 4.53, -0.14) },
+	{ name = "DRaio", hand = "DMao", grip = V(1.97, 4.53, -0.14) },
 }
+local VEIL: { [string]: number } = { ERaio = 0.42, DRaio = 0.42 } -- a energia de fora é meio transparente
 local ANKLE = 0.62
 -- 120 metros até o alto do cabelo (1 stud = 0,28 m, medida do Roblox): de pé, a escultura tem 11,08 unidades
 VigiaAlado.Meters = 120
@@ -42,7 +43,7 @@ type Leg = { side: number, hip: Vector3, knee: Vector3, ankle: Vector3, thigh: n
 type Giant = {
 	model: Model, host: BasePart, limbs: { Limb }, parts: { BasePart }, frames: { CFrame }, trails: { Trail }, rim: Highlight, mist: ParticleEmitter, legs: { Leg },
 	where: () -> CFrame?, scale: number, born: number, rise: number, finish: number, leaveAt: number?, base: CFrame, yaw: number, speed: number, turning: number, stride: number, core: Vector3, shown: number,
-	arrive: number?, grown: number, face: CFrame, glow: { BasePart }, red: number, ember: PointLight?,
+	arrive: number?, grown: number, face: CFrame, glow: { BasePart }, red: number, ember: PointLight?, lend: { from: number, back: number }?, lent: number, flare: { Part },
 	pose: Pose, start: Pose, keys: { Key }?, moveAt: number, last: number, hits: { number }, blades: { number }, done: number, low: boolean, onHit: ((number, Vector3) -> ())?, rider: Model?,
 }
 local giants: { [Model]: Giant } = {}
@@ -59,22 +60,26 @@ local function both(p: Pose): Pose
 	end
 	return out
 end
-local BORN = both({ Tronco = V(-34, 0, 0), Cabeca = V(-24, 0, 0), DBraco = V(34, 24, 6), DMao = V(66, 0, 0), DBracoB = V(48, 20, 0), DMaoB = V(70, 0, 0), DRaio = V(-70, 0, 0), DCoxa = V(62, 0, 8), DCanela = V(-88, 0, 0), DAsaAlta = V(0, -72, -34) })
-local WIND = { Tronco = V(10, 36, 0), Cabeca = V(-4, -28, 0), EBraco = V(138, 0, -34), EMao = V(46, 0, 0), ERaio = V(-8, 0, 0), DBraco = V(24, 0, 40), DMao = V(40, 0, 0), DBracoB = V(-24, 0, 24), DMaoB = V(36, 0, 0), DRaio = V(-46, 0, 0), EBracoB = V(26, 0, -22), EMaoB = V(48, 0, 0),
-	ECoxa = V(-8, 0, -6), ECanela = V(-16, 0, 0), DCoxa = V(24, 0, 6), DCanela = V(-26, 0, 0), DAsaAlta = V(0, 10, 8), EAsaAlta = V(0, -10, -8) } :: Pose
-local SLASH = { Tronco = V(-6, -38, 0), Cabeca = V(10, 26, 0), EBraco = V(56, -24, -26), EMao = V(-1, 0, 0), ERaio = V(-131, -26, 0), DBraco = V(-20, 0, 58), DMao = V(24, 0, 0), DBracoB = V(56, 26, 20), DMaoB = V(22, 0, 0), DRaio = V(-58, 20, 0), EBracoB = V(-14, 0, -26), EMaoB = V(30, 0, 0),
-	ECoxa = V(34, 0, -6), ECanela = V(-40, 0, 0), DCoxa = V(-20, 0, 6), DCanela = V(-14, 0, 0), EAsaAlta = V(0, 34, 6), DAsaAlta = V(0, -18, 0) } :: Pose
-local RAISE = both({ Tronco = V(15, 0, 0), Cabeca = V(-6, 0, 0), DBraco = V(158, 0, 22), DMao = V(34, 0, 0), ERaio = V(-14, 0, 0), DBracoB = V(30, 0, 52), DMaoB = V(66, 0, 0), DRaio = V(-24, 0, 0), DCoxa = V(-6, 0, 7), DCanela = V(-14, 0, 0), DAsaAlta = V(0, 16, 12) })
-local SLAM = both({ Tronco = V(-21, 0, 0), Cabeca = V(22, 0, 0), DBraco = V(74, 10, 14), DMao = V(16, 0, 0), EBraco = V(56, -14, -4), EMao = V(18, 0, 0), ERaio = V(-104, 11, 0), DBracoB = V(56, 16, 6), DMaoB = V(20, 0, 0), DRaio = V(-100, -7, 0), EBracoB = V(30, 0, -34), EMaoB = V(44, 0, 0),
-	DCoxa = V(40, 0, 10), DCanela = V(-58, 0, 0), ECoxa = V(-14, 0, -10), ECanela = V(-34, 0, 0), DAsaAlta = V(0, -46, -10) })
-local STAND = both({ Tronco = V(0, 0, 0), Cabeca = V(-4, 0, 0), DBraco = V(0, 0, 70), DMao = V(0, -70, 6), EBraco = V(0, 0, -70), EMao = V(0, 90, -4), ERaio = V(0, 0, 0), DBracoB = V(4, 0, 6), DMaoB = V(0, 0, 6), DRaio = V(-42, -62, 0), EBracoB = V(4, 0, -6), EMaoB = V(10, 0, -4),
-	DCoxa = V(4, 0, 5), DCanela = V(-6, 0, 0), ECoxa = V(-4, 0, -5), ECanela = V(-4, 0, 0), DAsaAlta = V(0, 4, 2) }) -- a pose da folha
--- em campo, entre um golpe e outro: espadas baixas, mãos de baixo soltas, asas meio fechadas
-local CALM = both({ Tronco = V(-2, 0, 0), Cabeca = V(-2, 0, 0), DBraco = V(4, 0, 22), DMao = V(26, 0, -8), EBraco = V(12, 0, -24), EMao = V(24, 0, 4), ERaio = V(-62, -16, 0), DBracoB = V(16, 0, 16), DMaoB = V(22, 0, 0), DRaio = V(-64, 16, 0), EBracoB = V(6, 0, -14), EMaoB = V(30, 0, 0),
-	DCoxa = V(5, 0, 5), DCanela = V(-8, 0, 0), ECoxa = V(-3, 0, -5), ECanela = V(-6, 0, 0), DAsaAlta = V(0, -14, -4) })
--- o corte da outra espada, a de baixo (cliques alternados)
-local WINDB = { Tronco = V(8, -34, 0), Cabeca = V(-4, 28, 0), DBracoB = V(120, 0, 38), DMaoB = V(44, 0, 0), DRaio = V(-10, 0, 0), DBraco = V(26, 0, 40), DMao = V(40, 0, 0), EBraco = V(-16, 0, -30), EMao = V(34, 0, 0), ERaio = V(-46, 0, 0), EBracoB = V(20, 0, -24), EMaoB = V(44, 0, 0), DAsaAlta = V(0, 10, 8) } :: Pose
-local SLASHB = { Tronco = V(-6, 38, 0), Cabeca = V(10, -26, 0), DBracoB = V(56, 24, 26), DMaoB = V(-1, 0, 0), DRaio = V(-131, 26, 0), DBraco = V(-14, 0, 50), DMao = V(24, 0, 0), EBraco = V(-24, 0, -44), EMao = V(28, 0, 0), ERaio = V(-52, 0, 0), EBracoB = V(-14, 0, -26), EMaoB = V(30, 0, 0), DAsaAlta = V(0, -28, 0) } :: Pose
+-- o mesmo golpe com o outro lado do corpo
+local function swap(p: Pose): Pose
+	local out: Pose = {}
+	for name, a in pairs(p) do
+		local side = string.sub(name, 1, 1)
+		out[if side == "D" then "E" .. string.sub(name, 2) elseif side == "E" then "D" .. string.sub(name, 2) else name] = V(a.X, -a.Y, -a.Z)
+	end
+	return out
+end
+local BORN = both({ Tronco = V(-34, 0, 0), Cabeca = V(-24, 0, 0), DBraco = V(34, 24, 6), DMao = V(66, 0, 0), DRaio = V(-70, 0, 0), DCoxa = V(62, 0, 8), DCanela = V(-88, 0, 0), DAsaAlta = V(0, -72, -34) })
+local WIND = { Tronco = V(10, 36, 0), Cabeca = V(-4, -28, 0), EBraco = V(138, 0, -34), EMao = V(46, 0, 0), ERaio = V(-8, 0, 0), DBraco = V(24, 0, 40), DMao = V(40, 0, 0), DRaio = V(-95, 0, 0), ECoxa = V(-8, 0, -6), ECanela = V(-16, 0, 0), DCoxa = V(24, 0, 6), DCanela = V(-26, 0, 0), DAsaAlta = V(0, 10, 8), EAsaAlta = V(0, -10, -8) } :: Pose
+local SLASH = { Tronco = V(-6, -38, 0), Cabeca = V(10, 26, 0), EBraco = V(56, -24, -26), EMao = V(-1, 0, 0), ERaio = V(-131, -26, 0), DBraco = V(-20, 0, 58), DMao = V(24, 0, 0), DRaio = V(-45, 0, 0), ECoxa = V(34, 0, -6), ECanela = V(-40, 0, 0), DCoxa = V(-20, 0, 6), DCanela = V(-14, 0, 0), EAsaAlta = V(0, 34, 6), DAsaAlta = V(0, -18, 0) } :: Pose
+local RAISE = both({ Tronco = V(15, 0, 0), Cabeca = V(-6, 0, 0), DBraco = V(158, 0, 22), DMao = V(34, 0, 0), DRaio = V(-14, 0, 0), DCoxa = V(-6, 0, 7), DCanela = V(-14, 0, 0), DAsaAlta = V(0, 16, 12) })
+local SLAM = both({ Tronco = V(-21, 0, 0), Cabeca = V(22, 0, 0), DBraco = V(56, 14, 4), DMao = V(18, 0, 0), DRaio = V(-104, -11, 0), DCoxa = V(40, 0, 10), DCanela = V(-58, 0, 0), ECoxa = V(-14, 0, -10), ECanela = V(-34, 0, 0), DAsaAlta = V(0, -46, -10) })
+local STAND = both({ Tronco = V(0, 0, 0), Cabeca = V(-4, 0, 0), DBraco = V(8, 0, 28), DMao = V(30, 0, 0), DRaio = V(-66, 14, 0), DCoxa = V(4, 0, 5), DCanela = V(-6, 0, 0), ECoxa = V(-4, 0, -5), ECanela = V(-4, 0, 0), DAsaAlta = V(0, 4, 2), EBraco = V(0, 0, -70), EMao = V(0, 90, -4), ERaio = V(0, 0, 0) }) -- a pose da folha
+-- em campo, entre um golpe e outro: espadas baixas, asas meio fechadas
+local CALM = both({ Tronco = V(-2, 0, 0), Cabeca = V(-2, 0, 0), DBraco = V(12, 0, 24), DMao = V(24, 0, -4), DRaio = V(-62, 16, 0), DCoxa = V(5, 0, 5), DCanela = V(-8, 0, 0), ECoxa = V(-3, 0, -5), ECanela = V(-6, 0, 0), DAsaAlta = V(0, -14, -4), EBraco = V(8, 0, -20), EMao = V(20, 0, 4), ERaio = V(-56, -10, 0) })
+-- o corte da outra espada (cliques alternados)
+local WINDB = swap(WIND)
+local SLASHB = swap(SLASH)
 -- os mesmos cortes para o clique: com as pernas em pé, é o tronco que se dobra até a ponta tocar o chão
 local function with(p: Pose, more: Pose): Pose
 	local out = table.clone(p)
@@ -84,29 +89,24 @@ local function with(p: Pose, more: Pose): Pose
 	return out
 end
 local CUTA = with(SLASH, { Tronco = V(-15, -38, 0), EBraco = V(53, -24, -26), ERaio = V(-119, -28, 0) })
-local CUTB = with(SLASHB, { Tronco = V(-14, 38, 0), DBracoB = V(54, 23, 26), DMaoB = V(2, 0, 0), DRaio = V(-120, 31, 0) })
-local CUTC = with(SLAM, { Tronco = V(-31, 0, 0), EBraco = V(59, -14, -4), EMao = V(19, 0, 0), ERaio = V(-100, 8, 0), DBracoB = V(62, 16, 6), DMaoB = V(16, 0, 0), DRaio = V(-95, -4, 0) })
+local CUTB = swap(CUTA)
+local CUTC = with(SLAM, both({ Tronco = V(-31, 0, 0), DRaio = V(-100, -8, 0), DBraco = V(59, 14, 4), DMao = V(19, 0, 0) }))
 -- acordando: cabeça erguida, peito aberto e asas abertas (chegada em campo)
-local WAKE = both({ Tronco = V(8, 0, 0), Cabeca = V(-10, 0, 0), DBraco = V(-14, 0, 58), DMao = V(34, 0, 0), EBraco = V(-14, 0, -58), EMao = V(40, 0, 0), ERaio = V(-50, 0, 0), DBracoB = V(-10, 0, 40), DMaoB = V(30, 0, 0), DRaio = V(-56, 0, 0), EBracoB = V(-10, 0, -40), EMaoB = V(44, 0, 0),
-	DCoxa = V(4, 0, 7), DCanela = V(-10, 0, 0), DAsaAlta = V(0, 22, 14) })
+local WAKE = both({ Tronco = V(8, 0, 0), Cabeca = V(-10, 0, 0), DBraco = V(-14, 0, 58), DMao = V(40, 0, 0), DRaio = V(-50, 0, 0), DCoxa = V(4, 0, 7), DCanela = V(-10, 0, 0), DAsaAlta = V(0, 22, 14) })
 -- GOLPES PRÓPRIOS (GameConfig.VigiaArsenal). "Voo" não é osso: é quanto o corpo inteiro sai do lugar, nas medidas da escultura
-local WIDE = both({ Tronco = V(13, 0, 0), Cabeca = V(-8, 0, 0), EBraco = V(132, 0, -52), EMao = V(40, 0, 0), ERaio = V(-8, 0, 0), DBracoB = V(118, 0, 52), DMaoB = V(40, 0, 0), DRaio = V(-10, 0, 0), DBraco = V(20, 0, 66), DMao = V(40, 0, 0), EBracoB = V(10, 0, -46), EMaoB = V(48, 0, 0),
-	DCoxa = V(16, 0, 7), DCanela = V(-24, 0, 0), ECoxa = V(-8, 0, -7), ECanela = V(-14, 0, 0), DAsaAlta = V(0, 18, 12) })
-local CROSS = both({ Tronco = V(-20, 0, 0), Cabeca = V(16, 0, 0), EBraco = V(60, -44, -10), EMao = V(4, 0, 0), ERaio = V(-116, -30, 0), DBracoB = V(60, 40, 8), DMaoB = V(4, 0, 0), DRaio = V(-116, 30, 0), DBraco = V(-24, 0, 62), DMao = V(26, 0, 0), EBracoB = V(-20, 0, -44), EMaoB = V(34, 0, 0),
-	DCoxa = V(34, 0, 9), DCanela = V(-46, 0, 0), ECoxa = V(-16, 0, -9), ECanela = V(-24, 0, 0), DAsaAlta = V(0, -34, -4) })
-local LIFT = both({ Tronco = V(8, 0, 5), Cabeca = V(12, 0, 0), DBraco = V(20, 0, 84), DMao = V(40, 0, 0), EBraco = V(10, 0, -84), EMao = V(30, 0, 0), ERaio = V(-40, 0, 0), DBracoB = V(0, 0, 54), DMaoB = V(50, 0, 0), DRaio = V(-40, 0, 0), EBracoB = V(0, 0, -54), EMaoB = V(50, 0, 0),
-	DCoxa = V(86, 0, 10), DCanela = V(-78, 0, 0), ECoxa = V(-4, 0, -5), ECanela = V(-10, 0, 0), DAsaAlta = V(0, 20, 12) })
-local STOMP = both({ Tronco = V(-24, 0, 0), Cabeca = V(18, 0, 0), DBraco = V(-30, 0, 50), DMao = V(26, 0, 0), EBraco = V(-24, 0, -50), EMao = V(26, 0, 0), ERaio = V(-58, 0, 0), DBracoB = V(-26, 0, 34), DMaoB = V(30, 0, 0), DRaio = V(-62, 0, 0), EBracoB = V(-26, 0, -34), EMaoB = V(30, 0, 0),
-	DCoxa = V(56, 0, 14), DCanela = V(-62, 0, 0), ECoxa = V(-10, 0, -12), ECanela = V(-46, 0, 0), DAsaAlta = V(0, -30, -10) })
-local OPEN = both({ Tronco = V(-10, 0, 0), Cabeca = V(8, 0, 0), DBraco = V(44, 34, 6), DMao = V(84, 0, 0), EBraco = V(44, -34, -6), EMao = V(70, 0, 0), ERaio = V(-40, 0, 0), DBracoB = V(34, 20, 6), DMaoB = V(70, 0, 0), DRaio = V(-50, 0, 0), EBracoB = V(34, -20, -6), EMaoB = V(76, 0, 0), DAsaAlta = V(0, 46, 24) })
-local GUST = both({ Tronco = V(6, 0, 0), Cabeca = V(-6, 0, 0), DBraco = V(-20, 0, 66), DMao = V(20, 0, 0), EBraco = V(-20, 0, -66), EMao = V(20, 0, 0), ERaio = V(-60, 0, 0), DBracoB = V(-16, 0, 44), DMaoB = V(24, 0, 0), DRaio = V(-60, 0, 0), EBracoB = V(-16, 0, -44), EMaoB = V(24, 0, 0), DAsaAlta = V(0, -78, -12) })
-local AIM = with(WINDB, { Tronco = V(12, -40, 0), DBraco = V(112, 0, 74), DMao = V(58, 0, 0), DBracoB = V(6, 0, 34), DMaoB = V(30, 0, 0), DRaio = V(-60, 0, 0), EBraco = V(64, 0, -20), EMao = V(12, 0, 0), ERaio = V(-60, 0, 0) })
-local THROW = with(SLASHB, { Tronco = V(-18, 38, 0), DBraco = V(72, 18, 12), DMao = V(6, 0, 0), DBracoB = V(-20, 0, 40), DMaoB = V(30, 0, 0), DRaio = V(-60, 0, 0) })
+local WIDE = both({ Tronco = V(13, 0, 0), Cabeca = V(-8, 0, 0), DRaio = V(-8, 0, 0), DBraco = V(132, 0, 52), DMao = V(40, 0, 0), DCoxa = V(16, 0, 7), DCanela = V(-24, 0, 0), ECoxa = V(-8, 0, -7), ECanela = V(-14, 0, 0), DAsaAlta = V(0, 18, 12) })
+local CROSS = both({ Tronco = V(-20, 0, 0), Cabeca = V(16, 0, 0), DRaio = V(-116, 30, 0), DBraco = V(60, 44, 10), DMao = V(4, 0, 0), DCoxa = V(34, 0, 9), DCanela = V(-46, 0, 0), ECoxa = V(-16, 0, -9), ECanela = V(-24, 0, 0), DAsaAlta = V(0, -34, -4) })
+local LIFT = both({ Tronco = V(8, 0, 5), Cabeca = V(12, 0, 0), DBraco = V(10, 0, 84), DMao = V(30, 0, 0), DRaio = V(-40, 0, 0), DCoxa = V(86, 0, 10), DCanela = V(-78, 0, 0), ECoxa = V(-4, 0, -5), ECanela = V(-10, 0, 0), DAsaAlta = V(0, 20, 12) })
+local STOMP = both({ Tronco = V(-24, 0, 0), Cabeca = V(18, 0, 0), DBraco = V(-24, 0, 50), DMao = V(26, 0, 0), DRaio = V(-58, 0, 0), DCoxa = V(56, 0, 14), DCanela = V(-62, 0, 0), ECoxa = V(-10, 0, -12), ECanela = V(-46, 0, 0), DAsaAlta = V(0, -30, -10) })
+local OPEN = both({ Tronco = V(-10, 0, 0), Cabeca = V(8, 0, 0), DBraco = V(44, 34, 6), DMao = V(70, 0, 0), DRaio = V(-40, 0, 0), DAsaAlta = V(0, 46, 24) })
+local GUST = both({ Tronco = V(6, 0, 0), Cabeca = V(-6, 0, 0), DBraco = V(-20, 0, 66), DMao = V(20, 0, 0), DRaio = V(-60, 0, 0), DAsaAlta = V(0, -78, -12) })
+local AIM = with(WINDB, { Tronco = V(12, -40, 0), DBraco = V(112, 0, 74), DMao = V(58, 0, 0), DRaio = V(-60, 0, 0), EBraco = V(64, 0, -20), EMao = V(12, 0, 0), ERaio = V(-60, 0, 0) })
+local THROW = with(SLASHB, { Tronco = V(-18, 38, 0), DBraco = V(72, 18, 12), DMao = V(6, 0, 0), DRaio = V(-60, 0, 0) })
 local CROUCH = with(STOMP, { Tronco = V(-30, 0, 0), DAsaAlta = V(0, 40, 26), EAsaAlta = V(0, -40, -26), DCoxa = V(50, 0, 10), DCanela = V(-84, 0, 0), ECoxa = V(44, 0, -10), ECanela = V(-84, 0, 0) })
 local SOAR = with(RAISE, { DAsaAlta = V(0, -40, -20), EAsaAlta = V(0, 40, 20), DCoxa = V(20, 0, 8), DCanela = V(-60, 0, 0), ECoxa = V(-6, 0, -8), ECanela = V(-40, 0, 0), Voo = V(0, 3.4, -1) })
 local HANG = with(SOAR, { DAsaAlta = V(0, 30, 22), EAsaAlta = V(0, -30, -22), Voo = V(0, 3.9, -1.5) })
 local FALL = with(SLAM, { Voo = V(0, 0, -2.35) })
-local CALLSKY = with(RAISE, { DBraco = V(166, 0, 34), EBraco = V(166, 0, -16), DBracoB = V(150, 0, 30), DMaoB = V(20, 0, 0), DRaio = V(-14, 0, 0), EBracoB = V(140, 0, -52), EMaoB = V(30, 0, 0), DAsaAlta = V(0, 30, 20), EAsaAlta = V(0, -30, -20), Voo = V(0, 0.5, 0) })
+local CALLSKY = with(RAISE, both({ DBraco = V(166, 0, 16), DRaio = V(-14, 0, 0), DAsaAlta = V(0, 30, 20), EAsaAlta = V(0, -30, -20), Voo = V(0, 0.5, 0) }))
 local ARTS: { [string]: (hit: number) -> { Key } } = {
 	CruzTormenta = function(h) return { { at = h * 0.62, pose = WIDE }, { at = h - 0.06, pose = CROSS, cut = true }, { at = h + 0.35, pose = CROSS } } end,
 	PisadaTrovao = function(h) return { { at = h * 0.66, pose = LIFT }, { at = h, pose = STOMP, cut = true }, { at = h + 0.4, pose = STOMP } } end,
@@ -118,7 +118,7 @@ local ARTS: { [string]: (hit: number) -> { Key } } = {
 local GROUNDED: { [string]: boolean } = { VendavalAsas = true, LancaRelampago = true } -- nestes as pernas ficam livres
 VigiaAlado.Poses = { CUTA = CUTA, CUTB = CUTB, CUTC = CUTC, BORN = BORN, WIND = WIND, SLASH = SLASH, RAISE = RAISE, SLAM = SLAM, STAND = STAND, CALM = CALM, WINDB = WINDB, SLASHB = SLASHB }
 -- a ponta chega depois do corpo: as asas e as lâminas seguem com atraso
-local LATE: { [string]: number } = { Cabeca = 0.02, BracoB = 0.03, Mao = 0.02, MaoB = 0.05, Raio = 0.035, AsaAlta = 0.09 }
+local LATE: { [string]: number } = { Cabeca = 0.02, Mao = 0.02, Raio = 0.035, AsaAlta = 0.09 }
 
 local function smooth(t: number): number
 	t = math.clamp(t, 0, 1)
@@ -241,7 +241,7 @@ function VigiaAlado.summon(rider: Model, where: () -> CFrame?, life: number, siz
 	end
 	local order: { { name: string, piece: SeaMesh.Piece } } = {}
 	for name, piece in pairs(pieces) do
-		if name ~= "Raio" then
+		if name ~= "Raio" and name ~= "Nucleo" and name ~= "Cabo" then
 			table.insert(order, { name = name, piece = piece })
 		end
 	end
@@ -256,6 +256,15 @@ function VigiaAlado.summon(rider: Model, where: () -> CFrame?, life: number, siz
 		local blade = pieces.Raio
 		add(blade, b.name, b.hand, b.grip, b.grip + blade.center)
 		local part = limbs[#limbs].part
+		part.CastShadow = false
+		for _, extra in ipairs({ "Nucleo", "Cabo" }) do
+			add(pieces[extra], string.sub(b.name, 1, 1) .. extra, b.name, b.grip, b.grip + pieces[extra].center)
+		end
+		if not low then
+			local shine = Instance.new("PointLight")
+			shine.Color, shine.Range, shine.Brightness, shine.Shadows = VigiaAlado.Lilac, 60, 1.6, false
+			shine.Parent = part
+		end
 		local trail = Instance.new("Trail")
 		trail.Attachment0, trail.Attachment1 = kit.at(part, V(0, 0, -blade.size.Z * 0.47) * scale), kit.at(part, V(0, 0, -blade.size.Z * 0.04) * scale)
 		trail.Color = ColorSequence.new(VigiaAlado.Pale, VigiaAlado.Deep)
@@ -298,7 +307,7 @@ function VigiaAlado.summon(rider: Model, where: () -> CFrame?, life: number, siz
 	local now = os.clock()
 	local g: Giant = {
 		model = model, host = host, limbs = limbs, parts = parts, frames = table.create(#limbs, CFrame.identity), trails = trails, rim = rim, mist = mist, legs = legs, where = where, scale = scale, born = now, rise = rise or 0.8, finish = now + life,
-		base = base, yaw = yaw, speed = 0, turning = 0, stride = 0, core = (base * CF(CORE * scale)).Position, shown = -1, arrive = arrive, grown = 0.18, face = base, glow = glow, red = 0, ember = ember, pose = table.clone(BORN), start = table.clone(BORN), keys = { { at = 0.9, pose = CALM } }, moveAt = now, last = 0.9, hits = {}, blades = {}, done = 0, low = false,
+		base = base, yaw = yaw, speed = 0, turning = 0, stride = 0, core = (base * CF(CORE * scale)).Position, shown = -1, arrive = arrive, grown = 0.18, face = base, glow = glow, red = 0, ember = ember, lend = nil, lent = 0, flare = {}, pose = table.clone(BORN), start = table.clone(BORN), keys = { { at = 0.9, pose = CALM } }, moveAt = now, last = 0.9, hits = {}, blades = {}, done = 0, low = false,
 	}
 	giants[rider] = g
 	board(rider, g)
@@ -328,6 +337,9 @@ function VigiaAlado.perform(rider: Model?, id: string, dir: Vector3, hit: number
 	local make = ARTS[id]
 	if g and make and not g.leaveAt then
 		begin(g, make(hit), dir, { hit }, { 1 }, not GROUNDED[id], onHit)
+		if id == "LancaRelampago" then
+			g.lend = { from = os.clock(), back = os.clock() + hit + 0.5 }
+		end
 	end
 end
 -- O GOLPE DA TECLA C: corte e depois as duas lâminas cravadas. `hits` = segundos de cada um; `onHit(i, ponta da lâmina)`
@@ -379,6 +391,48 @@ local function acting(g: Giant, name: string, base: Vector3, clock: number): Vec
 		from, before, cut = to, key.at, key.cut == true
 	end
 	return from
+end
+
+-- cada olho: um raio comprido deitado, um em pé e dois curtos cruzados, vermelhos, com o miolo quase branco
+local RAYS = { { 1.5, 0 }, { 0.8, 90 }, { 0.42, 45 }, { 0.42, -45 } } -- comprimento e giro
+local function flares(model: Model): { Part }
+	local list = {}
+	for _ = 1, 2 do
+		for k = 1, #RAYS * 2 do
+			local p = Instance.new("Part")
+			p.Name, p.Shape, p.Material = "Brilho", Enum.PartType.Ball, Enum.Material.Neon
+			p.Color = if k > #RAYS then Color3.fromRGB(255, 226, 220) else Color3.fromRGB(255, 24, 36)
+			p.Anchored, p.CanCollide, p.CanTouch, p.CanQuery, p.CastShadow = true, false, false, false, false
+			local round = Instance.new("SpecialMesh") -- bola esticada: vira uma agulha de luz
+			round.MeshType = Enum.MeshType.Sphere
+			round.Parent = p
+			p.Parent = model
+			table.insert(list, p)
+		end
+	end
+	return list
+end
+local function twinkle(g: Giant, t: number, now: number)
+	local camera = workspace.CurrentCamera
+	local glow = g.glow[1]
+	if not camera or not glow then
+		return
+	end
+	local unit = g.scale * g.grown
+	local open = if t < 0.18 then 1 - (1 - t / 0.18) ^ 3 else (1 - (t - 0.18) / 0.82) ^ 1.4
+	open *= 1 + 0.12 * sin(now * 38)
+	for eye = 0, 1 do
+		local at = glow.CFrame * V((eye * 2 - 1) * glow.Size.X * 0.3, 0, 0)
+		at += (camera.CFrame.Position - at).Unit * 0.24 * unit -- um pouco à frente do rosto
+		local facing = CFrame.lookAt(at, camera.CFrame.Position, camera.CFrame.UpVector)
+		for k = 1, #RAYS * 2 do
+			local p = g.flare[eye * #RAYS * 2 + k]
+			local ray, inner = RAYS[(k - 1) % #RAYS + 1], k > #RAYS
+			local long, thick = ray[1] * unit * open * (if inner then 0.62 else 1), 0.05 * unit * open * (if inner then 0.6 else 1)
+			p.Size = V(math.max(long, 0.05), math.max(thick, 0.05), math.max(thick, 0.05))
+			p.CFrame = facing * ANG(0, 0, rad(ray[2] + t * 24)) * CF(0, 0, if inner then -thick else 0)
+		end
+	end
 end
 
 local DUTY = 0.62 -- parte da passada em que o pé fica no chão
@@ -440,9 +494,9 @@ local function update(rider: Model, g: Giant, dt: number, now: number)
 			rest += V(breath * 1.2 - 3 * walk + c2 * 1.4 * moving, s * 7 * walk + slow * 3 * (1 - walk), s * 2.5 * moving)
 		elseif name == "Cabeca" then
 			rest += V(-breath - c2 * 1.2 * moving + 2 * walk, slow * 16 * (1 - walk) - s * 6 * walk, -s * 1.8 * moving)
-		elseif name == "DBraco" or name == "DBracoB" then
+		elseif name == "DBraco" then
 			rest += V(-s * 12 * walk + breath * 1.4, 0, breath)
-		elseif name == "EBraco" or name == "EBracoB" then
+		elseif name == "EBraco" then
 			rest += V(s * 12 * walk + breath * 1.4, 0, -breath)
 		end
 		pose[name] = acting(g, name, rest, clock)
@@ -526,6 +580,10 @@ local function update(rider: Model, g: Giant, dt: number, now: number)
 			rel = (if l.parent then world[l.parent] or body else body) * CF(l.joint) * ANG(0, rad(a.Y), 0) * ANG(rad(a.X), 0, 0) * ANG(0, 0, rad(a.Z)) * CF(-l.joint)
 			world[l.name] = rel
 		end
+		if VEIL[l.name] and grown == 1 then -- a energia treme: a lâmina engrossa e afina sem parar
+			local beat = 1 + 0.1 * sin(now * 23 + i) + 0.06 * sin(now * 41 + i * 2)
+			l.part.Size = V(l.size.X * beat, l.size.Y * (0.5 + 0.5 * beat), l.size.Z) * scale
+		end
 		local mid = rel * CF(l.center)
 		g.frames[i] = base * (CF(mid.Position * scale) * mid.Rotation)
 		if l.name == "Cabeca" then
@@ -536,11 +594,14 @@ local function update(rider: Model, g: Giant, dt: number, now: number)
 	g.host.CFrame = base * CF(0, 6 * scale, 0)
 	workspace:BulkMoveTo(g.parts, g.frames, Enum.BulkMoveMode.FireCFrameChanged)
 	local shown = smooth(age / (if g.arrive then 0.3 else g.rise * 0.7)) * (1 - smooth(gone))
-	if shown ~= g.shown then
-		g.shown = shown
+	-- na Lança Relâmpago a espada da direita se desfaz e a energia dela vira a lança; depois acende de novo
+	local lent = if g.lend then smooth((now - g.lend.from) / 0.2) * (1 - smooth((now - g.lend.back) / 0.4)) else 0
+	if shown ~= g.shown or lent ~= g.lent then
+		g.shown, g.lent = shown, lent
 		for _, p in ipairs(g.parts) do
 			if p.Name ~= "Glow" then
-				p.Transparency = 1 - (1 - CLEAR) * shown
+				local here = if p.Name == "DRaio" or p.Name == "DNucleo" then 1 - lent else 1
+				p.Transparency = 1 - (1 - (VEIL[p.Name] or CLEAR)) * shown * here
 			end
 		end
 		g.rim.FillTransparency, g.rim.OutlineTransparency = 1 - 0.14 * shown, 1 - 0.7 * shown
@@ -555,6 +616,22 @@ local function update(rider: Model, g: Giant, dt: number, now: number)
 		end
 		if g.ember then
 			g.ember.Brightness = red * 3
+		end
+	end
+
+	-- o BRILHO: uma estrela vermelha em cada olho, que abre de uma vez, cintila girando e some
+	if g.arrive and g.glow[1] then
+		local t = (age - g.arrive * 0.42) / (g.arrive * 0.24)
+		if t > 0 and t < 1 then
+			if #g.flare == 0 then
+				g.flare = flares(g.model)
+			end
+			twinkle(g, t, now)
+		elseif t >= 1 and #g.flare > 0 then
+			for _, p in ipairs(g.flare) do
+				p:Destroy()
+			end
+			g.flare = {}
 		end
 	end
 
