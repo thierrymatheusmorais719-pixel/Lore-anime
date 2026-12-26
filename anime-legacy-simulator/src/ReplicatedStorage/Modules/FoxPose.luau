@@ -21,7 +21,7 @@ type Tail = { base: CFrame, first: number, spread: number, seed: number, rise: n
 export type Rig = { Folder: Folder, Parts: { BasePart }, Offsets: { CFrame }, Bones: { [string]: { step: CFrame, n: number, turn: Vector3? } }, Eyes: Blink.Eyes, Time: number, Tails: { Tail }, Legs: { Leg }, Size: number, Frames: { [string]: CFrame } }
 
 local SEGMENT = 6.2 -- o mesmo SEG de tools/fauna/raposa.py: os gomos são fatias de uma cauda só
-local CURL = { 0, 7, 11, 14, 13, 7, -5, -16, -20 } -- curva de cada gomo parado, em graus: sobe e a ponta vira para trás
+local CURL = { 0, 8, 13, 16, 13, 5, -7, -15, -18 } -- curva de cada gomo parado, em graus: sobe e a ponta vira para trás
 local FAN = { { 0, 46 }, { 20, 43 }, { 40, 40 }, { 60, 37 }, { 79, 34 } } -- da cauda do meio para as de fora: quanto tomba para o lado e quanto sobe na raiz (graus)
 local STRIDE = 5 -- metade do passo, nas medidas da malha
 FoxPose.Stride = STRIDE
@@ -95,16 +95,16 @@ function FoxPose.pose(rig: Rig, foot: CFrame, t: number, s: State): ({ BasePart 
 	end
 	local breath = sin(t * 1.6) * (1 - s.walk)
 	local idle = 1 - math.max(s.walk, s.crouch, s.air, s.dash, s.sleep, s.fall, s.charge)
-	local low = idle * 3.4 + s.crouch * 4 + s.sleep * 9 + s.fall * 1.5 + s.charge * 2 + s.roar * 1.2
+	local low = idle * 4.2 + s.walk * 2.4 + s.crouch * 4 + s.sleep * 9 + s.fall * 1.5 + s.charge * 2 + s.roar * 1.2
 	local bob = math.abs(sin(s.phase)) * 0.9 * s.walk
 	local shake = (s.roar + s.charge * 0.5) * sin(t * 46) * 0.25
-	local pitch = s.crouch * -3 + s.air * 14 + s.roar * 6 + s.dash * -4 + s.charge * 3 + sin(s.phase * 2) * 2 * s.walk
+	local pitch = idle * -2.5 + s.crouch * -3 + s.air * 14 + s.roar * 6 + s.dash * -4 + s.charge * 3 + sin(s.phase * 2) * 2 * s.walk
 	-- o corpo gira em volta do peito; parada, ela balança devagar de um lado para o outro, como quem escolhe a hora do bote
 	local sway = sin(t * 0.55) * idle
 	local PIVOT = V(0, 15, 0) * k
 	local body = foot * CF(shake * k + sway * 1.3 * k, (bob - low + breath * 0.35) * k, sin(t * 0.8) * 0.7 * idle * k) * CF(PIVOT) * A(rad(pitch), rad(sway * -3), rad(sin(s.phase) * 3 * s.walk + s.fall * 62)) * CF(-PIVOT)
 	local trunk = bone("Body", body, CFrame.identity)
-	local headUp = s.roar * 24 + s.charge * 14 + s.crouch * 3 - s.sleep * 12 + s.dash * 6 + s.air * -10 + breath * 1.6 + sin(t * 0.8 + 1) * 3 * idle
+	local headUp = s.roar * 24 + s.charge * 14 + s.crouch * 3 - s.sleep * 12 + s.dash * 6 + s.air * -10 + breath * 1.6 + idle * 5 + sin(t * 0.8 + 1) * 3 * idle
 	local head = bone("Head", trunk, A(rad(headUp + s.nod), s.look, rad(sin(t * 0.55 + 0.8) * 5 * idle)))
 	bone("Dentes", head, CFrame.identity)
 	local glow = bone("Glow", head, CFrame.identity)
@@ -176,7 +176,7 @@ function FoxPose.pose(rig: Rig, foot: CFrame, t: number, s: State): ({ BasePart 
 		for i = 1, FoxConfig.TailSegments do
 			local wave = t * speed + tail.seed * 2.1 - i * 0.55
 			local curl = CURL[i] * (1 + anger * 0.25) + s.charge * i * 1.5 -- carregando, as pontas se curvam para a frente
-			local own = sin(tail.seed * 4.3) * (if i < 6 then 1 else -5) -- nenhuma cauda é igual à outra: cada uma faz o seu S
+			local own = (math.clamp(tail.spread * 3, -1, 1) + 0.5 * sin(tail.seed * 4.3)) * (if i < 6 then -2 else 8) -- nenhuma cauda é igual à outra: cada uma faz o seu S
 			at *= A(rad(-curl * (1 + 0.28 * sin(tail.seed * 6.1)) + sin(wave) * (0.9 + i * 0.62)), rad(own + sin(t * speed * 0.63 - i * 0.4 + tail.seed) * (0.4 + i * 0.36)), 0)
 			put(tail.first + i - 1, at)
 			at *= CF(0, 0, SEGMENT * k)

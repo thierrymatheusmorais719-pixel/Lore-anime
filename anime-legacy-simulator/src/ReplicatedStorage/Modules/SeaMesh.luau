@@ -21,13 +21,13 @@ export type Pieces = { [string]: Piece }
 
 -- imagem de superfície por cima da pintura: qual desenho e quanto do bicho (nas medidas da malha) cada repetição cobre. "" = as outras peças
 type Skin = { look: SkinTexture.Look, tile: number, up: boolean? } -- up: os fios correm de cima para baixo (pernas)
-local PELO: Skin = { look = "Pelo", tile = 4.6, up = true } -- nas patas o pelo desce
+local PELO: Skin = { look = "Pelo", tile = 6, up = true } -- nas patas o pelo desce
 local SKINS: { [string]: { [string]: Skin } } = {
 	Vigia = {
 		Cabeca = { look = "Couro", tile = 0.9 }, Cabelo = { look = "Cabelo", tile = 0.8 }, AsaAlta = { look = "Couro", tile = 1.7 }, Ombro = { look = "Couro", tile = 1 },
 		Mao = { look = "Couro", tile = 0.8 }, Garra = { look = "Couro", tile = 1 }, Cabo = { look = "Aco", tile = 1 }, [""] = { look = "Pano", tile = 0.9 },
 	},
-	Raposa = { [""] = { look = "Pelo", tile = 4.6 }, Head = { look = "Pelo", tile = 3.4 }, Jaw = { look = "Pelo", tile = 3.4 }, FrontU = PELO, FrontD = PELO, FrontP = PELO, BackU = PELO, BackD = PELO, BackP = PELO },
+	Raposa = { [""] = { look = "Pelo", tile = 6 }, Head = { look = "Pelo", tile = 4.6 }, Jaw = { look = "Pelo", tile = 4.6 }, FrontU = PELO, FrontD = PELO, FrontP = PELO, BackU = PELO, BackD = PELO, BackP = PELO },
 }
 local NEON: { [string]: boolean } = { Glow = true, Raio = true, Nucleo = true } -- olhos acesos e lâminas de energia: brilham sozinhos
 function SeaMesh.skinOf(species: string, piece: string): Skin?

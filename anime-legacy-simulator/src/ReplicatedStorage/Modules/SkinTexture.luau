@@ -94,7 +94,7 @@ local FIELD: { [string]: () -> (Field, number, number) } = {
 		return function(u, v)
 			local x = (u + (bend(u, v) - 0.5) * 0.08) % 1 -- as mechas fazem uma curva leve
 			return big(x, v) * 0.5 + small(x, v) * 0.26 + tone(u, v) * 0.24
-		end, 1.5, 0.74
+		end, 1.9, 0.82
 	end,
 	Aco = function()
 		local line, fine, stain, chip = strands(60, 31), strands(120, 32), FoamTexture.blotches(6, 33), FoamTexture.blotches(26, 34)
