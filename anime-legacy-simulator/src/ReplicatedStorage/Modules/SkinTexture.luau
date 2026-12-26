@@ -1,7 +1,7 @@
 --!strict
 -- SkinTexture (ModuleScript) — ReplicatedStorage > Modules > SkinTexture
 -- Desenha, por conta, imagens de superfície que se repetem sem emenda: Couro (rugas e poros), Pano (trama de fios), Cabelo (fios compridos),
--- e Aco (riscos de lixa e gastos). São claras e quase sem cor: a cor vem da pintura da malha e a imagem só põe o relevo por cima.
+-- Pelo (fios curtos) e Aco (riscos de lixa e gastos). São claras e quase sem cor: a cor vem da pintura da malha e a imagem só põe o relevo por cima.
 -- Roda no CLIENTE; cada imagem é feita uma vez. Se o Roblox não liberar a criação de imagens, devolve nil e a malha fica só com a pintura.
 
 local AssetService = game:GetService("AssetService")
@@ -9,7 +9,7 @@ local FoamTexture = require(script.Parent:WaitForChild("FoamTexture"))
 
 local SkinTexture = {}
 local PIXELS = 256
-export type Look = "Couro" | "Pano" | "Cabelo" | "Aco"
+export type Look = "Couro" | "Pano" | "Cabelo" | "Aco" | "Pelo"
 type Field = (number, number) -> number
 
 local made: { [string]: Content } = {}
@@ -27,6 +27,21 @@ local function strands(count: number, seed: number): Field
 		local i = x // 1
 		local f = x - i
 		return list[i % count + 1] * (0.35 + 0.65 * math.sin(f * math.pi)) -- cada fio é redondo
+	end
+end
+
+-- pelo curto: cada fio nasce escuro na raiz, clareia até a ponta e recomeça mais adiante, desencontrado dos vizinhos
+local function hairs(count: number, length: number, seed: number): Field
+	local random = Random.new(seed)
+	local shift = table.create(count, 0)
+	for i = 1, count do
+		shift[i] = random:NextNumber()
+	end
+	return function(u: number, v: number): number
+		local x = u * count
+		local i = x // 1
+		local t = (v * length + shift[i % count + 1]) % 1
+		return math.sin((x - i) * math.pi) * (0.2 + 0.8 * t) * math.min(1, (1 - t) / 0.12)
 	end
 end
 
@@ -60,6 +75,13 @@ local FIELD: { [string]: () -> (Field, number, number) } = {
 			local x = (u + (bend(u, v) - 0.5) * 0.09) % 1 -- os fios ondulam
 			return thick(x, v) * 0.42 + thin(x, v) * 0.3 + hair(x, v) * 0.16 + tone(u, v) * 0.12
 		end, 2, 0.5
+	end,
+	Pelo = function()
+		local long, short, bend, tone = hairs(30, 6, 41), hairs(58, 11, 42), FoamTexture.blotches(4, 43), FoamTexture.blotches(7, 44)
+		return function(u, v)
+			local x = (u + (bend(u, v) - 0.5) * 0.045) % 1 -- os fios fazem uma curva leve
+			return long(x, v) * 0.44 + short(x, v) * 0.32 + tone(u, v) * 0.24
+		end, 1.3, 0.74
 	end,
 	Aco = function()
 		local line, fine, stain, chip = strands(60, 31), strands(120, 32), FoamTexture.blotches(6, 33), FoamTexture.blotches(26, 34)

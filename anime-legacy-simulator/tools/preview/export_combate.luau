@@ -615,6 +615,7 @@ if REAL then -- expansão de domínio com o ClientController real: sinal de mão
 		local C, FoxPose = require(RS.Modules.FoxConfig), require(RS.Modules.FoxPose)
 		task.spawn(require(RS.Modules.SeaMesh).pieces, "Raposa")
 		SIM.frames(300)
+		skinMaps("Raposa", { "Pelo" })
 		local rig = FoxPose.new(C.Size, fxFolder)
 		local k = C.Size
 		local function shot(name, set, eye, look, fov, t)
@@ -626,12 +627,12 @@ if REAL then -- expansão de domínio com o ClientController real: sinal de mão
 			end
 			export("enko_" .. name, eye * k, look * k, fov)
 		end
-		shot("folha", {}, V(-74, 50, -86), V(0, 27, 6), 42)
+		shot("folha", {}, V(-62, 26, -80), V(0, 24, 4), 46)
 		shot("frente", {}, V(0, 31, -330), V(0, 31, 0), 12)
 		shot("lado", {}, V(-330, 31, 9), V(0, 31, 9), 13)
 		shot("costas", {}, V(-46, 40, 92), V(0, 26, 6), 46)
-		shot("rosto", {}, V(17, 25, -47), V(0, 24.5, -17), 40)
-		shot("cara", {}, V(0, 25, -90), V(0, 25, -20), 18)
+		shot("rosto", {}, V(20, 21, -52), V(0, 21, -20), 40)
+		shot("cara", {}, V(0, 15, -92), V(0, 19, -10), 26)
 		shot("anda", { walk = 1, phase = 1 }, V(110, 18, -30), V(0, 24, 4), 46)
 		shot("rugido", { roar = 1, jaw = 1, rage = 1 }, V(48, 22, -78), V(0, 28, 0), 54)
 		shot("garra", { claw = 0.5, jaw = 0.6 }, V(62, 20, -70), V(0, 24, 0), 52)

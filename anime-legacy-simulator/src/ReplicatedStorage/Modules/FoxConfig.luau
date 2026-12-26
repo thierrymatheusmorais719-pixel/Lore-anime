@@ -8,10 +8,10 @@
 local FoxConfig = {}
 
 FoxConfig.Id = "BossRaposa"
-FoxConfig.Size = 1.56 -- multiplica a malha: 95 studs de altura até a ponta das caudas, como na folha de referência
-FoxConfig.Body = Vector3.new(13, 26, 43) -- corpo que recebe os golpes dos jogadores (vezes Size)
+FoxConfig.Size = 1.56 -- multiplica a malha: perto de 90 studs de altura até a ponta das caudas
+FoxConfig.Body = Vector3.new(17, 26, 44) -- corpo que recebe os golpes dos jogadores (vezes Size)
 FoxConfig.BodyHeight = 25 -- altura do meio do corpo
-FoxConfig.Mouth = Vector3.new(0, 33, -45) -- de onde sai a esfera (frente = -Z)
+FoxConfig.Mouth = Vector3.new(0, 25, -54) -- de onde sai a esfera (frente = -Z)
 FoxConfig.Tails = 9
 FoxConfig.TailSegments = 9
 

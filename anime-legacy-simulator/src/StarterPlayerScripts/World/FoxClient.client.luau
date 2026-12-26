@@ -101,7 +101,7 @@ local function open(model: Model, root: BasePart): View
 	add(burning(body, "rbxasset://textures/particles/sparkles_main.dds", { Color = ColorSequence.new(rgb(255, 200, 90), rgb(255, 70, 20)), Rate = 22, Lifetime = NumberRange.new(1.2, 2.6), Speed = NumberRange.new(5, 14), Size = NumberSequence.new(0.7, 0), LightEmission = 1, LightInfluence = 0,
 		Acceleration = V(0, 6, 0), SpreadAngle = Vector2.new(180, 180), Drag = 1 }))
 	for _, tail in ipairs(rig.Tails) do -- uma chama na ponta de cada cauda
-		add(burning(rig.Parts[tail.first + FoxConfig.TailSegments * 2 - 2], Fogo.Lick, { Color = ColorSequence.new(rgb(255, 190, 90), rgb(255, 40, 20)), Rate = 9, Lifetime = NumberRange.new(0.5, 0.9), Speed = NumberRange.new(1, 4), Size = NumberSequence.new(4.4, 0.6),
+		add(burning(rig.Parts[tail.first + FoxConfig.TailSegments - 1], Fogo.Lick, { Color = ColorSequence.new(rgb(255, 190, 90), rgb(255, 40, 20)), Rate = 9, Lifetime = NumberRange.new(0.5, 0.9), Speed = NumberRange.new(1, 4), Size = NumberSequence.new(4.4, 0.6),
 			LightEmission = 1, LightInfluence = 0, Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.6), NumberSequenceKeypoint.new(1, 1) }), Acceleration = V(0, 8, 0) }))
 	end
 	local light = Instance.new("PointLight")
@@ -192,7 +192,7 @@ local function draw(v: View, root: BasePart, eye: Vector3, dt: number, now: numb
 		(s :: any)[key] += ((g :: any)[key] - (s :: any)[key]) * math.min(1, dt * speed)
 	end
 	v.foot = v.foot:Lerp(target, math.min(1, dt * 9))
-	s.phase += dt * (5 + moved * 0.6) * s.walk
+	s.phase += dt * (if rage then FoxConfig.Run else FoxConfig.Walk) * math.pi / (2 * FoxPose.Stride * FoxConfig.Size) * s.walk -- a mão no chão anda para trás na velocidade do corpo: não escorrega
 	local parts, frames = FoxPose.pose(v.rig, v.foot, now, s)
 	workspace:BulkMoveTo(parts, frames, Enum.BulkMoveMode.FireCFrameChanged)
 	local wide = 36 * FoxConfig.Size * (1 - 0.35 * lift / FoxConfig.Leap.Height)
