@@ -15,6 +15,7 @@ local VfxGuerra = require(script.Parent:WaitForChild("VfxGuerra"))
 local VfxExplosao = require(script.Parent:WaitForChild("VfxExplosao"))
 local VfxZenite = require(script.Parent:WaitForChild("VfxZenite"))
 local Colosso = require(script.Parent:WaitForChild("Colosso"))
+local VigiaArtes = require(script.Parent:WaitForChild("VigiaArtes"))
 local HeroMoves = require(script.Parent:WaitForChild("HeroMoves"))
 local HeroPose = require(script.Parent:WaitForChild("HeroPose"))
 local HandSign = require(script.Parent:WaitForChild("HandSign"))
@@ -22,6 +23,7 @@ local CameraCine = require(script.Parent:WaitForChild("CameraCine"))
 local ImpactFrames = require(script.Parent:WaitForChild("ImpactFrames"))
 
 local ArtesClient = {}
+local U = Colosso.Grow
 local V = Vector3.new
 local GOLD = Color3.fromRGB(255, 220, 150)
 
@@ -447,8 +449,14 @@ end
 --------------------------------------------------------------------------------
 -- COLOSSO: passos e arsenal
 --------------------------------------------------------------------------------
-function ArtesClient.step(pos: Vector3, power: number)
-	VfxArtes.step(pos, power)
+local BLUE: VigiaArtes.Tint = { fire = Color3.fromRGB(40, 120, 255), pale = Color3.fromRGB(150, 205, 255), soot = Color3.fromRGB(14, 40, 120), k = Colosso.Meters / 120 }
+-- a pisada dele racha e queima o chão, como a do Vigia, só que em azul. `mine` = quem está na testa dele sente sempre
+function ArtesClient.tread(mine: boolean): (pos: Vector3, power: number) -> ()
+	return function(pos, power)
+		VigiaArtes.tread(pos, power, mine, BLUE)
+	end
+end
+function ArtesClient.step(pos: Vector3, power: number) -- poeira e tremor da pisada do Vigia
 	noise(pos, "Ultimate", 0.12 + power * 0.3, 0.32 + math.random() * 0.05)
 	rumble(pos, 0.25 + power * 0.7, 0.16, 110)
 end
@@ -511,7 +519,7 @@ function ArtesClient.arsenal(who: any, mine: boolean, power: GameConfig.Power, a
 	end
 	local function impact(at: Vector3, force: number)
 		thud(at, 1, 0.42)
-		rumble(at, 1.4 + force * 1.6, 0.4 + force * 0.5, 260)
+		rumble(at, 1.4 + force * 1.6, 0.4 + force * 0.5, 480)
 		if mine then
 			ImpactFrames.play(at, if force > 0.9 then ImpactFrames.Strong else ImpactFrames.Light)
 			stage.punch(8 + force * 10, 0.5 + force * 0.4)
@@ -529,7 +537,7 @@ function ArtesClient.arsenal(who: any, mine: boolean, power: GameConfig.Power, a
 				task.spawn(dash, dir, art.Range, art.Speed)
 				stage.punch(18, 0.6)
 			end
-			local steps = math.floor(art.Range / 13)
+			local steps = math.floor(art.Range / 20)
 			for i = 1, steps do
 				task.delay(travel * i / steps, function()
 					VfxArtes.dashTrail(where() or pos, dir)
@@ -540,7 +548,7 @@ function ArtesClient.arsenal(who: any, mine: boolean, power: GameConfig.Power, a
 			if here and stage.giant(who) then
 				VfxArtes.cut(here, dir, art.Width * 2, 0.25)
 				VfxArtes.cut(here, dir, art.Width * 1.8, -0.25)
-				impact(here + dir * 24, 0.5)
+				impact(here + dir * 24 * U, 0.5)
 			end
 		end)
 		return
@@ -549,7 +557,7 @@ function ArtesClient.arsenal(who: any, mine: boolean, power: GameConfig.Power, a
 		for i, at in ipairs(GameConfig.SupremeCuts) do
 			task.delay(at, function()
 				if stage.giant(who) then
-					VfxArtes.cut(pos, dir, 44, if i == 1 then -0.5 else 0.5)
+					VfxArtes.cut(pos, dir, 34 * U, if i == 1 then -0.5 else 0.5)
 					thud(pos, 0.8, 0.55)
 					rumble(pos, 1.6, 0.35, 220)
 					if mine then
@@ -563,16 +571,16 @@ function ArtesClient.arsenal(who: any, mine: boolean, power: GameConfig.Power, a
 			local at = eyes(pos, dir)
 			local a, b = GameConfig.SupremeCuts[1], GameConfig.SupremeCuts[2]
 			CameraCine.play({
-				{ At = 0, Eye = at(-14, 4, -40), Look = at(0, 26, 0), Fov = 62, Cut = true }, -- rente ao chão, subindo
-				{ At = a - 0.45, Eye = at(-10, 30, -30), Look = at(0, 41, 0), Fov = 48 }, -- o rosto e os olhos acendendo
-				{ At = a - 0.4, Eye = at(46, 20, -52), Look = at(0, 22, -8), Fov = 70, Cut = true },
-				{ At = b - 0.3, Eye = at(34, 14, -66), Look = at(0, 24, -10), Fov = 68, Roll = 5 },
-				{ At = b - 0.25, Eye = at(-48, 12, -60), Look = at(0, 24, -10), Fov = 68, Cut = true },
-				{ At = b + 0.45, Eye = at(-42, 6, -66), Look = at(0, 30, -6), Fov = 72, Roll = -5 },
-				{ At = b + 0.5, Eye = at(0, 78, 46), Look = at(0, 40, -20), Fov = 60, Cut = true }, -- por cima do ombro, espadas no alto
-				{ At = art.Charge - 0.12, Eye = at(0, 70, 34), Look = at(0, 34, -24), Fov = 50 },
-				{ At = art.Charge - 0.06, Eye = at(96, 24, -54), Look = at(0, 24, -22), Fov = 74, Cut = true }, -- de lado, o impacto inteiro
-				{ At = art.Charge + 1.1, Eye = at(112, 36, -66), Look = at(0, 18, -22), Fov = 80 },
+				{ At = 0, Eye = at(-14 * U, 4 * U, -40 * U), Look = at(0, 26 * U, 0), Fov = 62, Cut = true }, -- rente ao chão, subindo
+				{ At = a - 0.45, Eye = at(-7 * U, 45 * U, -22 * U), Look = at(0, 49 * U, 0), Fov = 48 }, -- o rosto e os olhos acendendo
+				{ At = a - 0.4, Eye = at(46 * U, 20 * U, -52 * U), Look = at(0, 22 * U, -8 * U), Fov = 70, Cut = true },
+				{ At = b - 0.3, Eye = at(34 * U, 14 * U, -66 * U), Look = at(0, 24 * U, -10 * U), Fov = 68, Roll = 5 },
+				{ At = b - 0.25, Eye = at(-48 * U, 12 * U, -60 * U), Look = at(0, 24 * U, -10 * U), Fov = 68, Cut = true },
+				{ At = b + 0.45, Eye = at(-42 * U, 6 * U, -66 * U), Look = at(0, 30 * U, -6 * U), Fov = 72, Roll = -5 },
+				{ At = b + 0.5, Eye = at(0, 78 * U, 46 * U), Look = at(0, 40 * U, -20 * U), Fov = 60, Cut = true }, -- por cima do ombro, espadas no alto
+				{ At = art.Charge - 0.12, Eye = at(0, 70 * U, 34 * U), Look = at(0, 34 * U, -24 * U), Fov = 50 },
+				{ At = art.Charge - 0.06, Eye = at(96 * U, 24 * U, -54 * U), Look = at(0, 24 * U, -22 * U), Fov = 74, Cut = true }, -- de lado, o impacto inteiro
+				{ At = art.Charge + 1.1, Eye = at(112 * U, 36 * U, -66 * U), Look = at(0, 18 * U, -22 * U), Fov = 80 },
 			}, art.Charge + 1.1)
 		end
 	end
@@ -581,7 +589,7 @@ function ArtesClient.arsenal(who: any, mine: boolean, power: GameConfig.Power, a
 			return
 		end
 		VfxArtes.arsenal(art.Id, pos, dir, art)
-		impact(pos + dir * 24, if supreme then 1 else 0.55)
+		impact(pos + dir * (if supreme then art.Range else 24 * U), if supreme then 1 else 0.55)
 		if mine and supreme then
 			CameraCine.shake(3, 1)
 			stage.flash(GOLD, 0.7)

@@ -21,26 +21,26 @@ local VfxFormas = require(script.Parent:WaitForChild("VfxFormas"))
 
 local VigiaAlado = {}
 VigiaAlado.step = nil :: ((pos: Vector3, power: number, rider: Model) -> ())? -- chamado a cada pisada
-VigiaAlado.Height = 9.74 -- até o alto do crânio, na medida da escultura
+VigiaAlado.Height = 10.94 -- até o alto do crânio, na medida da escultura
 VigiaAlado.Lilac, VigiaAlado.Pale, VigiaAlado.Deep = Color3.fromRGB(146, 88, 238), Color3.fromRGB(214, 180, 255), Color3.fromRGB(84, 36, 176)
 local BLADES = { -- uma espada em cada mão. Raio = a energia de fora, Nucleo = o miolo claro, Cabo = o punho
-	{ name = "ERaio", hand = "EMao", grip = V(-2.386, 4.53, -0.155) },
-	{ name = "DRaio", hand = "DMao", grip = V(2.386, 4.53, -0.155) },
+	{ name = "ERaio", hand = "EMao", grip = V(-2.386, 5.73, -0.155) },
+	{ name = "DRaio", hand = "DMao", grip = V(2.386, 5.73, -0.155) },
 }
 local VEIL: { [string]: number } = { ERaio = 0.25, DRaio = 0.25 } -- a energia de fora é meio transparente
 local ANKLE = 0.62
 -- a cabeça inteira (rosto, cabelo e olhos) tem 86% do tamanho da escultura, encolhida em volta do pescoço
-local HEAD, NECK = 0.86, V(0, 8.75, 0.08)
+local HEAD, NECK = 0.86, V(0, 9.95, 0.08)
 local SMALL: { [string]: boolean } = { Cabeca = true, Cabelo = true, Olhos = true, Glow = true }
--- 45 metros até o alto do cabelo (1 stud = 0,28 m, medida do Roblox): de pé, com essa cabeça, ele tem 10,73 unidades
+-- 45 metros até o alto do cabelo (1 stud = 0,28 m, medida do Roblox): de pé, com essa cabeça, ele tem 11,93 unidades
 VigiaAlado.Meters = 45
-VigiaAlado.Scale = VigiaAlado.Meters / 0.28 / 10.73
-VigiaAlado.Reach = 7.35 -- distância, em unidades, do meio dos pés até onde as lâminas batem
-VigiaAlado.Core = NECK + (V(0, 10.16, -0.9) - NECK) * HEAD
+VigiaAlado.Scale = VigiaAlado.Meters / 0.28 / 11.93
+VigiaAlado.Reach = 7.6 -- distância, em unidades, do meio dos pés até onde as lâminas batem
+VigiaAlado.Core = NECK + (V(0, 11.36, -0.9) - NECK) * HEAD
 local CORE = VigiaAlado.Core -- na testa: ali fica quem usou, e acompanha a cabeça
-VigiaAlado.Focus = 7.4 -- altura para onde a câmera de quem usou olha
+VigiaAlado.Focus = 8.6 -- altura para onde a câmera de quem usou olha
 -- AS DUAS KATANAS moram dentro das asas: a ponta de cada asa É o cabo da espada, e a lâmina só aparece quando a mão puxa (lado direito; o esquerdo é espelho)
-local SHEATH, SHEATH_WAY = V(2.012, 11.656, 1.237), V(0.214, -0.974, 0.078)
+local SHEATH, SHEATH_WAY = V(2.012, 12.856, 1.237), V(0.214, -0.974, 0.078)
 local BLADE: { [string]: boolean } = { ERaio = true, DRaio = true, ENucleo = true, DNucleo = true }
 -- A SAIA são seis abas presas na cintura: cada uma abre só o quanto a perna precisa, então a perna nunca atravessa o pano
 local FLAPS: { [string]: boolean } = { Aba = true, Lado = true, Rabo = true }
@@ -100,7 +100,7 @@ local BORN = both({ Tronco = V(-34, 0, 0), Cabeca = V(-24, 0, 0), DBraco = V(34,
 local WIND = { Tronco = V(10, 36, 0), Cabeca = V(-4, -28, 0), EBraco = V(138, 0, -34), EMao = V(46, 0, 0), ERaio = V(-8, 0, 0), DBraco = V(24, 0, 40), DMao = V(40, 0, 0), DRaio = V(-95, 0, 0), ECoxa = V(-8, 0, -6), ECanela = V(-16, 0, 0), DCoxa = V(24, 0, 6), DCanela = V(-26, 0, 0), DAsaAlta = V(0, 10, 8), EAsaAlta = V(0, -10, -8) } :: Pose
 local SLASH = { Tronco = V(-6, -38, 0), Cabeca = V(10, 26, 0), EBraco = V(56, -24, -26), EMao = V(-1, 0, 0), ERaio = V(-131, -26, 0), DBraco = V(-20, 0, 58), DMao = V(24, 0, 0), DRaio = V(-45, 0, 0), ECoxa = V(34, 0, -6), ECanela = V(-40, 0, 0), DCoxa = V(-20, 0, 6), DCanela = V(-14, 0, 0), EAsaAlta = V(0, 34, 6), DAsaAlta = V(0, -18, 0) } :: Pose
 local RAISE = both({ Tronco = V(15, 0, 0), Cabeca = V(-6, 0, 0), DBraco = V(158, 0, 22), DMao = V(34, 0, 0), DRaio = V(-14, 0, 0), DCoxa = V(-6, 0, 7), DCanela = V(-14, 0, 0), DAsaAlta = V(0, 16, 12) })
-local SLAM = both({ Tronco = V(-21, 0, 0), Cabeca = V(22, 0, 0), DBraco = V(56, 14, 4), DMao = V(18, 0, 0), DRaio = V(-104, -11, 0), DCoxa = V(40, 0, 10), DCanela = V(-58, 0, 0), ECoxa = V(-14, 0, -10), ECanela = V(-34, 0, 0), DAsaAlta = V(0, -46, -10) })
+local SLAM = both({ Tronco = V(-21, 0, 0), Cabeca = V(22, 0, 0), DBraco = V(56, 14, 4), DMao = V(18, 0, 0), DRaio = V(-104, -11, 0), DCoxa = V(54, 0, 10), DCanela = V(-76, 0, 0), ECoxa = V(-16, 0, -10), ECanela = V(-41, 0, 0), DAsaAlta = V(0, -46, -10) })
 local STAND = both({ Tronco = V(0, 0, 0), Cabeca = V(-4, 0, 0), DBraco = V(8, 0, 28), DMao = V(30, 0, 0), DRaio = V(-66, 14, 0), DCoxa = V(4, 0, 5), DCanela = V(-6, 0, 0), ECoxa = V(-4, 0, -5), ECanela = V(-4, 0, 0), DAsaAlta = V(0, 4, 2), EBraco = V(0, 0, -70), EMao = V(0, 90, -4), ERaio = V(0, 0, 0) }) -- a pose da folha
 -- PARADO, em guarda: o corpo fica de lado, com a perna esquerda lançada à frente e o peso na direita, dobrada (quem põe os pés no lugar é o `stance`, em
 -- update). O rosto continua para a frente e os braços caem abertos ao lado, de punho fechado
@@ -667,13 +667,13 @@ local function update(rider: Model, g: Giant, dt: number, now: number)
 		local turn = wrap(g.yaw - facing) * (1 - math.exp(-dt * (if g.keys and clock < g.last then 9 else 2.4)))
 		g.turning += (math.clamp(math.abs(turn) / math.max(dt, 1e-3) / 0.8, 0, 1) - g.turning) * (1 - math.exp(-dt * 6))
 		g.base = CF(at) * ANG(0, facing + turn, 0)
-		local reach = 0.72 + 0.35 * math.clamp((g.speed - 16) / 12, 0, 1)
+		local reach = 0.86 + 0.42 * math.clamp((g.speed - 16) / 12, 0, 1)
 		local cycle = 2 * reach / DUTY * scale -- em contato, o pé anda para trás na mesma medida em que o corpo vai para a frente: não desliza
 		local busy = math.max(math.clamp(g.speed / 6, 0, 1), g.turning)
 		g.stride = if busy > 0.04 then (g.stride + (travelled + g.turning * dt * 14) / cycle) % 1 else g.stride
 	end
 	local walk, moving = math.clamp(g.speed / 6, 0, 1), math.max(math.clamp(g.speed / 6, 0, 1), g.turning)
-	local half = (0.72 + 0.35 * math.clamp((g.speed - 16) / 12, 0, 1)) * walk
+	local half = (0.86 + 0.42 * math.clamp((g.speed - 16) / 12, 0, 1)) * walk
 	local wave = g.stride * 2 * math.pi
 	local s, c2 = sin(wave), math.cos(wave * 2)
 	local breath, slow = sin(now * 1.3), sin(now * 0.45)

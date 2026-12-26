@@ -332,7 +332,7 @@ GameConfig.Powers = {
 			{ Id = "Estrela", Name = "Tengai Shinsen", Label = "Meteoro", Key = Enum.KeyCode.X, Kind = "Repel", Color = Color3.fromRGB(235, 90, 30), Cooldown = 16,
 				DamageMultiplier = 30, Radius = 60, Range = 90, Speed = 90, Charge = 1.5, Signs = 1.9, Fall = 6.5, Push = 26, Duration = 0, TickInterval = 0 },
 			{ Id = "Colosso", Name = "Sussanô Perfeito", Label = "Sussanô", Key = Enum.KeyCode.G, Kind = "Titan", Color = Color3.fromRGB(62, 104, 246), Cooldown = 90, -- clique = corte de espada
-				DamageMultiplier = 13, Radius = 48, Range = 0, Speed = 1.05, Charge = 1.25, Sign = "Selo", Push = 9, Duration = 40, TickInterval = 0.55 },
+				DamageMultiplier = 13, Radius = 145, Range = 0, Speed = 1.05, Charge = 1.25, Sign = "Selo", Push = 9, Duration = 40, TickInterval = 0.55 },
 			-- artes: teclas 1 a 7 (barra pequena no pé da tela)
 			{ Id = "Muralha", Name = "Katon: Gouka Mekyaku", Label = "Mekyaku", Key = Enum.KeyCode.One, Kind = "Wall", Color = Color3.fromRGB(240, 92, 24), Cooldown = 12,
 				DamageMultiplier = 18, Radius = 26, Range = 95, Speed = 42, Charge = 1.05, Push = 14, Duration = 0, TickInterval = 0 },
@@ -1089,7 +1089,7 @@ end
 GameConfig.Vigia = {
 	Time = 150, -- segundos em campo: 2 minutos e meio, o mesmo tempo do Despertar
 	Fist = { Reach = 90, Half = 20, Damage = 3, Push = 18 }, -- sem as espadas o clique é soco: alcança menos, bate um pouco mais fraco e empurra mais
-	Reach = 110, -- studs dos pés até onde as lâminas batem (VigiaAlado.Reach x Scale)
+	Reach = 102, -- studs dos pés até onde as lâminas batem (VigiaAlado.Reach x Scale)
 	Half = 16, -- studs para cada lado da linha das lâminas
 	Damage = 4, -- cada corte = 4 socos
 	Push = 9,
@@ -1153,12 +1153,12 @@ function GameConfig.getRebirthMultiplier(rebirths: number): number
 end
 
 GameConfig.Arsenal = {
-	{ Id = "CorteColossal", Name = "Corte Colossal", Label = "Colossal", Key = Enum.KeyCode.One, Shape = "Arc", Color = Color3.fromRGB(96, 140, 255), Cooldown = 9, DamageMultiplier = 26, Range = 66, Width = 150, Speed = 0, Charge = 0.95, Push = 16 },
-	{ Id = "ImpactoTerrestre", Name = "Impacto Terrestre", Label = "Terra", Key = Enum.KeyCode.Two, Shape = "Round", Color = Color3.fromRGB(214, 160, 90), Cooldown = 14, DamageMultiplier = 30, Range = 16, Width = 52, Speed = 0, Charge = 1.15, Push = 24 },
-	{ Id = "CorteHorizontal", Name = "Corte Horizontal", Label = "Horizontal", Key = Enum.KeyCode.Three, Shape = "Lane", Color = Color3.fromRGB(110, 200, 255), Cooldown = 11, DamageMultiplier = 22, Range = 140, Width = 27, Speed = 95, Charge = 0.9, Push = 14 },
-	{ Id = "CorteVertical", Name = "Corte Vertical", Label = "Vertical", Key = Enum.KeyCode.Four, Shape = "Lane", Color = Color3.fromRGB(150, 130, 255), Cooldown = 11, DamageMultiplier = 34, Range = 120, Width = 10, Speed = 190, Charge = 1.05, Push = 10 },
-	{ Id = "Investida", Name = "Investida do Sussanô", Label = "Investida", Key = Enum.KeyCode.Five, Shape = "Dash", Color = Color3.fromRGB(255, 190, 90), Cooldown = 13, DamageMultiplier = 26, Range = 60, Width = 17, Speed = 100, Charge = 0.65, Push = 20 },
-	{ Id = "GolpeSupremo", Name = "Golpe Supremo", Label = "Supremo", Key = Enum.KeyCode.Six, Shape = "Supreme", Color = Color3.fromRGB(255, 214, 120), Cooldown = 60, DamageMultiplier = 70, Range = 26, Width = 80, Speed = 0, Charge = 4, Push = 34 },
+	{ Id = "CorteColossal", Name = "Corte Colossal", Label = "Colossal", Key = Enum.KeyCode.One, Shape = "Arc", Color = Color3.fromRGB(96, 140, 255), Cooldown = 9, DamageMultiplier = 26, Range = 150, Width = 150, Speed = 0, Charge = 0.95, Push = 16 },
+	{ Id = "ImpactoTerrestre", Name = "Impacto Terrestre", Label = "Terra", Key = Enum.KeyCode.Two, Shape = "Round", Color = Color3.fromRGB(214, 160, 90), Cooldown = 14, DamageMultiplier = 30, Range = 20, Width = 68, Speed = 0, Charge = 1.15, Push = 24 },
+	{ Id = "CorteHorizontal", Name = "Corte Horizontal", Label = "Horizontal", Key = Enum.KeyCode.Three, Shape = "Lane", Color = Color3.fromRGB(110, 200, 255), Cooldown = 11, DamageMultiplier = 22, Range = 260, Width = 46, Speed = 190, Charge = 0.9, Push = 14 },
+	{ Id = "CorteVertical", Name = "Corte Vertical", Label = "Vertical", Key = Enum.KeyCode.Four, Shape = "Lane", Color = Color3.fromRGB(150, 130, 255), Cooldown = 11, DamageMultiplier = 34, Range = 290, Width = 14, Speed = 320, Charge = 1.05, Push = 10 },
+	{ Id = "Investida", Name = "Investida do Sussanô", Label = "Investida", Key = Enum.KeyCode.Five, Shape = "Dash", Color = Color3.fromRGB(255, 190, 90), Cooldown = 13, DamageMultiplier = 26, Range = 80, Width = 34, Speed = 100, Charge = 0.65, Push = 20 },
+	{ Id = "GolpeSupremo", Name = "Golpe Supremo", Label = "Supremo", Key = Enum.KeyCode.Six, Shape = "Supreme", Color = Color3.fromRGB(255, 214, 120), Cooldown = 60, DamageMultiplier = 70, Range = 80, Width = 100, Speed = 0, Charge = 4, Push = 34 },
 } :: { TitanArt }
 
 -- PvP opcional (regras em ServerScriptService.Duelo): só entre quem ligou no Menu

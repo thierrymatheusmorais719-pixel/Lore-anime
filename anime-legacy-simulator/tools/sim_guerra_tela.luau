@@ -119,9 +119,9 @@ do -- na hora do golpe ele saca as duas; sem brigar, guarda de novo
 	check(hands(false), "sem brigar por uns segundos: guarda as espadas")
 end
 local core = require(RS.Modules.Colosso).core(p)
-check(core and core.Y - root.Position.Y > 25, "Colosso: a testa fica lá no alto", core and core.Y - root.Position.Y)
+check(core and math.abs((core.Y - root.Position.Y) * 0.28 - 56) < 4, "Colosso: a testa fica lá no alto", core and core.Y - root.Position.Y)
 local lift = p.Character.LowerTorso.Root.Transform.Position.Y
-check(lift > 25, "o avatar fica na testa, sem sair do chão para o servidor", lift)
+check(lift > 150, "o avatar fica na testa, sem sair do chão para o servidor", lift)
 local blade = body.RSword.Position
 Remotes.PowerEffect:FireClient(p, p, "GuerraIndigo", "TitanSlash", root.Position, Vector3.new(1, 0, 0), 1)
 SIM.frames(21)
@@ -131,7 +131,7 @@ SIM.frames(300)
 Remotes.PowerEffect:FireClient(p, p, "GuerraIndigo", "TitanEnd", root.Position)
 SIM.frames(600)
 check(#folder:GetChildren() == 0, "Colosso: tudo some no fim", #folder:GetChildren())
-check(p.CameraMaxZoomDistance == zoom and p.Character.LowerTorso.Root.Transform.Position.Y < 1, "a câmera e o avatar voltam ao normal")
+check(p.CameraMaxZoomDistance == zoom and p.Character.LowerTorso.Root.Transform.Position.Y < 1, "a câmera e o avatar voltam ao normal", p.CameraMaxZoomDistance .. " / " .. zoom .. " / " .. p.Character.LowerTorso.Root.Transform.Position.Y)
 -- só a peça de sobra dos efeitos é apagada: outro colosso pode ser chamado em seguida
 Remotes.PowerEffect:FireClient(p, p, "GuerraIndigo", "Colosso", root.Position, Vector3.new(1, 0, 0))
 SIM.frames(30)
@@ -198,9 +198,17 @@ local function sole(name)
 	local f = body[name]
 	return f.Position
 end
+do -- 60 metros, e as pernas são metade do corpo
+	local low, high = math.huge, -math.huge
+	for _, name in ipairs({ "RFoot", "LFoot", "Head" }) do
+		local x = body[name]
+		low, high = math.min(low, x.Position.Y - x.Size.Y / 2), math.max(high, x.Position.Y + x.Size.Y / 2)
+	end
+	check(math.abs((high - low) * 0.28 - 60) < 3, "Colosso: 60 metros de altura", (high - low) * 0.28)
+end
 for _, pace in ipairs({ { "andando", 16 }, { "correndo", 27 } }) do
 	local slip, steps, lift2, down, floorY = 0, 0, 0, {}, math.huge
-	for i = 1, 300 do
+	for i = 1, 560 do
 		avatar:PivotTo(avatar:GetPivot() + Vector3.new(pace[2] / 60, 0, 0))
 		local a = { RFoot = sole("RFoot"), LFoot = sole("LFoot") }
 		SIM.frames(1)
@@ -250,7 +258,7 @@ for i = 1, 700 do
 		last[name] = at
 	end
 end
-check(worst < 4.5, "Colosso: golpes emendados sem salto no corpo", string.format("%s %.2f studs num quadro", where, worst))
+check(worst < 4.5 * require(RS.Modules.Colosso).Grow, "Colosso: golpes emendados sem salto no corpo", string.format("%s %.2f studs num quadro", where, worst))
 print("  objetos com o Colosso e golpes em campo: " .. #folder:GetDescendants())
 Remotes.PowerEffect:FireClient(p, p, "GuerraIndigo", "TitanEnd", root.Position)
 SIM.frames(900)

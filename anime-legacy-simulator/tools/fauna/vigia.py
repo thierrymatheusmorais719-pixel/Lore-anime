@@ -3,7 +3,7 @@ braços, rosto fino de nariz comprido e boca rasgada, cabelo em labaredas, quimo
 lados, ombreiras quadriculadas, duas asas de demônio, duas katanas de energia (com guarda em estrela) e botas de ponta virada. Quem usa o golpe fica na testa.
 
 Uso: python vigia.py pasta_saida [foto.png] [frente|costas|lado|tres|rosto|perfil]
-Em pé, frente = -Y, pés no chão, 9,9 unidades até o alto do crânio (o jogo aumenta). Esculpe só o lado esquerdo (x > 0); o direito é espelho.
+Em pé, frente = -Y, pés no chão, 9,9 unidades até o alto do crânio, mais 1,2 das pernas alongadas no fim (o jogo aumenta). Esculpe só o lado esquerdo (x > 0); o direito é espelho.
 """
 import os, sys, pickle
 from multiprocessing import Pool
@@ -334,6 +334,22 @@ def magro(name, P, N, joint):
     k = np.repeat(SLIM[None], len(P), 0)
     if name == "Tronco": k = k * np.column_stack([1 - w * np.exp(-((P[:, 2] - 6.15) / .75) ** 2) + c * np.exp(-((P[:, 2] - 7.75) / .9) ** 2) for w, c in ((.03, .06), (.02, .03), (0, 0))]) # peito largo, cintura só um pouco mais fina
     N = N / k; return P * k, N / np.maximum(np.linalg.norm(N, axis=1, keepdims=True), 1e-9), J * SLIM
+class Perna:
+    """Alonga as pernas de uma escultura pronta: estica do tornozelo ao quadril, afina em volta do osso e sobe o resto do corpo. O pé não muda."""
+    def __init__(self, hip, knee, ankle, longa, magra, cima): self.h, self.k, self.a, self.longa, self.magra, self.cima = hip, knee, ankle, longa, magra, cima; self.fator = 1 + longa / (hip[2] - ankle[2])
+    def junta(self, J, tipo=None): return J if tipo == "pe" else V(J[0], J[1], self.a[2] + (J[2] - self.a[2]) * self.fator) if tipo == "canela" else J + V(0, 0, self.longa)
+    def estica(self, P, N, canela):
+        z, zs = P[:, 2], [self.a[2], self.k[2], self.h[2]]; cx, cy = [np.interp(z, zs, [self.a[i], self.k[i], self.h[i]]) for i in (0, 1)]
+        if canela: u = np.clip((z - self.a[2] - .15) / .5, 0, 1); fat = 1 - (1 - self.magra) * u * u * (3 - 2 * u)
+        else: fat = self.magra + (self.cima - self.magra) * np.clip((z - self.h[2] + .65) / .9, 0, 1) # no quadril continua largo, por dentro da saia
+        Q = np.stack([cx + (P[:, 0] - cx) * fat, cy + (P[:, 1] - cy) * fat, self.a[2] + (z - self.a[2]) * np.where(z > self.a[2], self.fator, 1)], 1); M = N / np.stack([fat, fat, np.full(len(z), self.fator)], 1)
+        return Q, M / np.maximum(np.linalg.norm(M, axis=1, keepdims=True), 1e-9)
+PERNA = Perna(HP * SLIM, KN * SLIM, AN * SLIM, 1.2, .9, 1.) # pernas mais compridas, a pedido do dono
+def alta(name, got): # peça pronta -> peça no corpo de pernas compridas
+    P, N, T, G, C, hair, J = got
+    if name in ("Raio", "Nucleo", "Cabo", "Garra"): return got
+    P, N = np.array(P, float), np.array(N, float); P, N = PERNA.estica(P, N, name == "Canela") if name in ("Coxa", "Canela") else (P + V(0, 0, PERNA.longa), N)
+    return [tuple(v) for v in P], [tuple(v) for v in N], T, G, C, hair, PERNA.junta(np.array(J, float), "canela" if name == "Canela" else None)
 GLOW = V(22, 4, 56), V(72, 26, 146), V(112, 50, 200), V(140, 76, 230), V(174, 116, 252) # corpo de energia: da dobra mais funda à quina acesa
 def acesa(name, P, N, C): # no jogo o material é Neon, que não recebe luz: o volume fica pintado aqui
     N = np.array(N, float); k = C.max(1); lo, hi = np.percentile(k, (3, 97)); k = np.clip((k - lo) / max(1., hi - lo), 0, 1)
@@ -350,6 +366,7 @@ def main():
     out = []; order = sorted(range(len(PARTS)), key=lambda i: -(PARTS[i][0] in ("Tronco", "Cabeca", "AsaAlta", "Raio"))); cache = os.environ.get("VIGIA_CACHE") # pasta com peças prontas (parte.pk): refaz só o que não estiver lá
     if cache: done = [pickle.load(open(os.path.join(cache, p[0] + ".pk"), "rb")) if os.path.exists(os.path.join(cache, p[0] + ".pk")) else make(i) for i, p in enumerate(PARTS)]
     else: done = Pool(4).map(make, order, 1); done = [done[order.index(i)] for i in range(len(PARTS))]
+    done = [alta(p[0], d) for p, d in zip(PARTS, done)]
     paint = {"base": (255, 255, 255)}
     parts = []
     for (name, _, _, parent), (P, N, T, G, C, hair, joint) in zip(PARTS, done): # o cabelo vira peça própria: no jogo, a imagem dele é de fios
@@ -374,7 +391,7 @@ def main():
                 o = byname[n]; M = np.eye(4); M[:3, :3] = rot(*turn.get(n, (0, 0, 0))); M[:3, 3] = o[4] - M[:3, :3] @ o[4]; world[n] = (place(o[5]) if o[5] else np.eye(4)) @ M
             return world[n]
         put = [(o[1], o[2], o[3], place(o[0])) for o in out if o[0] not in ("Raio", "Nucleo", "Cabo")]
-        for hand, at, aim, b in [(h, (WR + HOLD) * SLIM * V(s, 1, 1), t, byname[n]) for h, s, t in (("EMao", 1, (0, 0, 0)), ("DMao", -1, (42, 0, -30))) for n in ("Raio", "Nucleo", "Cabo")]: M = np.eye(4); M[:3, :3] = rot(*aim); M[:3, 3] = at; put.append((b[1], b[2], b[3], place(hand) @ M))
-        view = sys.argv[3] if len(sys.argv) > 3 else "frente"; cam = {"frente": ((0, -31, 7.0), (0, 0, 6.3), 58), "costas": ((-5, 31, 8), (0, 0, 6.3), 58), "lado": ((-31, -3, 7), (0, 0, 6.2), 62), "tres": ((13, -24, 11.5), (0, 0, 6.0), 58), "rosto": ((0, -7, 9.7), (0, 0, 9.75), 58), "perfil": ((-5.4, -4.6, 10.2), (0, -.3, 9.75), 58)}[view]
+        for hand, at, aim, b in [(h, ((WR + HOLD) * SLIM + V(0, 0, PERNA.longa)) * V(s, 1, 1), t, byname[n]) for h, s, t in (("EMao", 1, (0, 0, 0)), ("DMao", -1, (42, 0, -30))) for n in ("Raio", "Nucleo", "Cabo")]: M = np.eye(4); M[:3, :3] = rot(*aim); M[:3, 3] = at; put.append((b[1], b[2], b[3], place(hand) @ M))
+        view = sys.argv[3] if len(sys.argv) > 3 else "frente"; cam = {"frente": ((0, -34, 8), (0, 0, 7), 58), "costas": ((-5, 34, 9), (0, 0, 7), 58), "lado": ((-34, -3, 8), (0, 0, 6.8), 62), "tres": ((13, -26, 12.7), (0, 0, 6.6), 58), "rosto": ((0, -7, 10.9), (0, 0, 10.95), 58), "perfil": ((-5.4, -4.6, 11.4), (0, -.3, 10.95), 58)}[view]
         photo(put, sys.argv[2], *cam, (1300, 1000))
 if __name__ == "__main__": main()

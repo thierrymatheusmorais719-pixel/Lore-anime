@@ -861,16 +861,21 @@ local function expand(who: any, mine: boolean, power: GameConfig.Power, tech: Ga
 	end)
 end
 
--- COLOSSO: sinal de mão, o guerreiro cresce em volta e quem usou flutua no peito dele. No chão nada muda para o servidor:
+-- COLOSSO: sinal de mão, o guerreiro cresce em volta e quem usou fica na testa dele. No chão nada muda para o servidor:
 -- só o desenho do avatar sobe (HeroMoves), então colisão, distância e golpes continuam certos.
 local titanOf: { [any]: number } = {}
 local zoomBefore: { number }? = nil
 local function titanCamera(on: boolean)
-	cameraLift = if on then 20 else 0
+	cameraLift = if on then Colosso.Height * 0.68 else 0
 	if on and not zoomBefore then
 		zoomBefore = { player.CameraMinZoomDistance, player.CameraMaxZoomDistance }
-		player.CameraMaxZoomDistance = math.max(player.CameraMaxZoomDistance, 110)
-		player.CameraMinZoomDistance = 66
+		player.CameraMaxZoomDistance = 540
+		player.CameraMinZoomDistance = 225 -- leva a câmera para longe e depois solta a roda do mouse
+		task.delay(0.3, function()
+			if zoomBefore then
+				player.CameraMinZoomDistance = 26
+			end
+		end)
 	elseif not on and zoomBefore then
 		local old = zoomBefore
 		zoomBefore = nil
@@ -892,10 +897,10 @@ local function endTitan(who: any)
 	local model = heroOf(who)
 	local root = model and model:FindFirstChild("HumanoidRootPart")
 	local core = Colosso.core(who)
-	if core and root and root:IsA("BasePart") then -- desce do peito até o chão
+	if core and root and root:IsA("BasePart") then -- desce da testa até o chão
 		local from = root.CFrame:PointToObjectSpace(core)
 		HeroMoves.play(model, function(t)
-			return HeroPose.hover(t, from * (1 - math.clamp(t / 0.45, 0, 1) ^ 2) / (root.Size.Y / 2))
+			return HeroPose.hover(t, from * (1 - math.clamp(t / 0.4, 0, 1) ^ 2) / (root.Size.Y / 2))
 		end, 0.45, true)
 	elseif model then
 		HeroMoves.stop(model)
@@ -930,9 +935,9 @@ local function titan(who: any, mine: boolean, power: GameConfig.Power, tech: Gam
 			{ At = charge * 0.35, Eye = at(-1.4, 2.1, -6.4), Look = at(0, 1.45, -1.1), Fov = 44 },
 			{ At = charge - 0.05, Eye = at(-0.7, 1.7, -5.4), Look = at(0, 1.5, -1), Fov = 36, Roll = 4 },
 			-- de baixo para cima, para ver o tamanho dele
-			{ At = charge, Eye = at(-22, 2, -46), Look = at(0, 14, 0), Fov = 66, Cut = true },
-			{ At = charge + 1.1, Eye = at(-15, 1, -58), Look = at(0, 31, 0), Fov = 72 },
-			{ At = charge + 1.75, Eye = at(-9, 34, -34), Look = at(0, 36, 0), Fov = 60 },
+			{ At = charge, Eye = at(-22 * Colosso.Grow, 2 * Colosso.Grow, -46 * Colosso.Grow), Look = at(0, 14 * Colosso.Grow, 0), Fov = 66, Cut = true },
+			{ At = charge + 1.1, Eye = at(-15 * Colosso.Grow, 1 * Colosso.Grow, -58 * Colosso.Grow), Look = at(0, 31 * Colosso.Grow, 0), Fov = 72 },
+			{ At = charge + 1.75, Eye = at(-9 * Colosso.Grow, 34 * Colosso.Grow, -34 * Colosso.Grow), Look = at(0, 36 * Colosso.Grow, 0), Fov = 60 },
 		}, charge + 1.75)
 		playSound("Train", 0.6, 0.6)
 	end
@@ -944,7 +949,7 @@ local function titan(who: any, mine: boolean, power: GameConfig.Power, tech: Gam
 			local body = heroOf(who)
 			local root = body and body:FindFirstChild("HumanoidRootPart")
 			return if titanOf[who] == serial and root and root:IsA("BasePart") then root.CFrame else nil
-		end, pos, tech.Duration + 0.5, ArtesClient.step)
+		end, pos, tech.Duration + 0.5, ArtesClient.tread(mine))
 		HeroMoves.play(model, function(t)
 			local body = heroOf(who)
 			local root = body and body:FindFirstChild("HumanoidRootPart")
@@ -1857,8 +1862,8 @@ local function attackAt(screenPos: Vector2)
 	end
 	params.FilterDescendantsInstances = ignore
 	local giant = VigiaCliente.riding(player)
-	local hit = workspace:Raycast(ray.Origin, ray.Direction * (if giant then 1500 else 300), params)
-	local reach = if titanOf[player] then 48 elseif giant then GameConfig.Vigia.Reach elseif VigiaCliente.Imperfeito.riding(player) then VigiaCliente.Imperfeito.reach(player) else GameConfig.Combat.AttackRange -- dentro do Colosso o corte vai longe
+	local hit = workspace:Raycast(ray.Origin, ray.Direction * (if giant or titanOf[player] then 1500 else 300), params)
+	local reach = if titanOf[player] then 145 elseif giant then GameConfig.Vigia.Reach elseif VigiaCliente.Imperfeito.riding(player) then VigiaCliente.Imperfeito.reach(player) else GameConfig.Combat.AttackRange -- dentro do Colosso o corte vai longe
 	local clicked = enemyFrom(hit and hit.Instance)
 	local root = myRoot()
 	if clicked and root and clicked.PrimaryPart then -- clicou num inimigo longe: bate em quem estiver perto, ou no ar

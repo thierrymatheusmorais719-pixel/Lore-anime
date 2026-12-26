@@ -359,9 +359,9 @@ Poder original do jogo, com o tema lua de sangue e colheita: fumaça, destroços
 
 ### 1.7.1 Poder Madaro Utchira (Secreto, 0,2%)
 
-![Sussanô Perfeito](preview/gue_peito.png)
+![Sussanô Perfeito](preview/gue_colosso.png)
 
-Poder original do jogo: fogo, meteoro e um guerreiro gigante de energia. O corpo do gigante foi esculpido em `tools/fauna/samurai.py` pela folha azul do dono do jogo: quimono cruzado, corda na cintura, saia de pregas, ombreiras em lâminas, mãos de cinco dedos, sandálias, asas de penas e quatro katanas na cintura. Parado ele fica de mãos abertas; no golpe ou na defesa saca duas espadas, e guarda depois de 2,5 s sem lutar. O dono fica na testa. O modelo anterior, com chifres e peito aberto, continua em `tools/fauna/colosso.py`.
+Poder original do jogo: fogo, meteoro e um guerreiro gigante de energia. O corpo do gigante foi esculpido em `tools/fauna/samurai.py` pela folha azul do dono do jogo: quimono cruzado, corda na cintura, saia de pregas, ombreiras em lâminas, mãos de cinco dedos, sandálias, asas de penas e quatro katanas na cintura. Parado ele fica de mãos abertas; no golpe ou na defesa saca duas espadas, e guarda depois de 2,5 s sem lutar. O dono fica na testa. Tem **60 metros** (`Colosso.Meters`; os efeitos, a câmera e o andar crescem junto por `Colosso.Grow`), pernas compridas, olhos vermelhos, a cabeça da vista de corpo da folha e o corpo inteiro aceso (Neon), com a sombra pintada na malha. Anda sem balançar os braços e cada passo racha e queima o chão em azul. O alcance dos golpes fica em `GameConfig` (clique: 145 studs). O modelo anterior, com chifres e peito aberto, continua em `tools/fauna/colosso.py`.
 
 | Tecla | Golpe | O que faz |
 |---|---|---|
@@ -1318,7 +1318,7 @@ fim, o Traje volta. Sem malha editável, veste uma versão simples de peças.
 esculpido pela folha de referência do dono do jogo: dois braços, rosto de nariz comprido com a boca fechada, três buracos ovais de fundo preto de cada lado da boca, sem dentes,
 e olhos pretos bravos, cabelo em labaredas, quimono com faixa e saia de pregas, ombreiras, duas asas de demônio, duas katanas de energia com guarda em estrela e botas de ponta virada. O corpo
 inteiro é energia acesa (material Neon, os olhos são pretos com um ponto vermelho aceso no meio): roxo claro, dobras escuras e quinas claras e nuvens roxas pintadas na malha
-(`acesa` em `vigia.py`), pele lisa de energia, asas quase brancas com escamas de beira roxa (imagem `Escama` do `SkinTexture`) e um halo de luz em volta das asas e do corpo. Tem **45 metros** e a cabeça em 86% da escultura (`HEAD` em `VigiaAlado`).
+(`acesa` em `vigia.py`), pele lisa de energia, asas quase brancas com escamas de beira roxa (imagem `Escama` do `SkinTexture`) e um halo de luz em volta das asas e do corpo. Tem **45 metros**, pernas compridas (`PERNA` em `vigia.py`) e a cabeça em 86% da escultura (`HEAD` em `VigiaAlado`).
 
 - **Tempo**: fica em campo 2 min 30 (`GameConfig.Vigia.Time`). O Despertar deste poder também dura 2 min 30 (`Awakening.Long`). O primeiro C de cada Despertar chama o
   gigante e acerta o relógio do Despertar para os dois acabarem juntos. Quem cai e chama de novo fica só com o tempo que restava.

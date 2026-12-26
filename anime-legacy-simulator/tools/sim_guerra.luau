@@ -138,7 +138,7 @@ check(fx(p, "TitanSlash") == 1, "Colosso: autoclicker não acelera os cortes", f
 SIM.run(0.7)
 check(hits() == 1, "Colosso: o corte acerta a 30 studs", hits())
 SIM.clearMessages(p)
-SIM.teleport(p, pos(boss) + Vector3.new(90, 0, 0))
+SIM.teleport(p, pos(boss) + Vector3.new(tech.Radius + 40, 0, 0))
 SIM.run(0.5)
 fire("AttackRequest", p, boss)
 SIM.run(0.6)

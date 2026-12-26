@@ -797,8 +797,8 @@ local function titanSlash(player: Player, titan: Titan, root: BasePart, target: 
 				local side = rel * Vector3.new(1, 0, 1)
 				local pad = GameConfig.reachOf(state.config)
 				-- leque de 140 graus na frente, ou colado nos pés do colosso
-				local ahead = side.Magnitude <= 8 + pad or side.Unit:Dot(direction) > 0.34
-				if ahead and side.Magnitude <= tech.Radius + pad and math.abs(rel.Y) < 45 then
+				local ahead = side.Magnitude <= 24 + pad or side.Unit:Dot(direction) > 0.34
+				if ahead and side.Magnitude <= tech.Radius + pad and math.abs(rel.Y) < 60 then
 					damageEnemy(player, state, dmg, "skill")
 					push(state, here.Position, tech.Push)
 					hits += 1
@@ -807,7 +807,7 @@ local function titanSlash(player: Player, titan: Titan, root: BasePart, target: 
 		end
 		hits += Duelo.strike(player, here.Position, tech.DamageMultiplier, tech.Push, "skill", function(rel, pad)
 			local side = rel * Vector3.new(1, 0, 1)
-			return side.Magnitude <= tech.Radius + pad and (side.Magnitude <= 8 or side.Unit:Dot(direction) > 0.34)
+			return side.Magnitude <= tech.Radius + pad and (side.Magnitude <= 24 or side.Unit:Dot(direction) > 0.34)
 		end)
 		if hits > 0 then
 			registerHit(player, Awakening.EnergyPerHit)

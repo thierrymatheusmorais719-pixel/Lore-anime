@@ -69,7 +69,7 @@ for f = 1, 480 do -- 8 s a 20 studs/s
 	for _, n in ipairs({ "DGarra", "EGarra" }) do
 		local y, z = sole(n)
 		sunk, high = math.min(sunk, y), math.max(high, y)
-		if f > 90 and last[n] and y < 0.3 and last[n].y < 0.3 then
+		if f > 90 and last[n] and y < 0.02 and last[n].y < 0.02 then -- só com a sola encostada: subindo ou pousando ela já anda com a perna
 			slip = math.max(slip, math.abs(z - last[n].z) * 60)
 			planted += 1
 		end

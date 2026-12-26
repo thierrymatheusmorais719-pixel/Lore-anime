@@ -11,6 +11,7 @@ local Colosso = require(script.Parent:WaitForChild("Colosso"))
 local kit = Vfx.kit
 local TEX = kit.TEX
 local V, rand = Vector3.new, Formas.rand
+local U, M = Colosso.Grow, math.sqrt(Colosso.Grow) -- U = altura do corpo; M = o que acontece no chão, que não precisa crescer tanto
 
 local VfxGuerra = {}
 
@@ -120,7 +121,7 @@ end
 -- CORTE DO HORIZONTE (R). Sem o colosso em campo, ele aparece só para este golpe
 --------------------------------------------------------------------------------
 function VfxGuerra.merge(origin: Vector3, dir: Vector3, length: number, width: number, charge: number, speed: number, who: any)
-	if not kit.visible(origin) then
+	if not Colosso.visible(origin) then
 		return
 	end
 	local ground = origin + kit.GROUND
@@ -138,8 +139,8 @@ function VfxGuerra.merge(origin: Vector3, dir: Vector3, length: number, width: n
 	task.delay(charge * 0.45, function() -- a energia corre pelas espadas erguidas
 		local tip = Colosso.core(who)
 		if tip then
-			kit.flash(tip + V(0, 34, 0), SKY, 9)
-			kit.ring(CFrame.new(tip + V(0, 30, 0)), ICE, 26, 3, charge * 0.5, 0.8)
+			kit.flash(tip + V(0, 34 * M, 0), SKY, 9 * M)
+			kit.ring(CFrame.new(tip + V(0, 30 * M, 0)), ICE, 26 * M, 3, charge * 0.5, 0.8)
 		end
 	end)
 	task.delay(charge, function()
@@ -168,19 +169,19 @@ end
 -- chegada: coluna de fogo azul, chão rachado e o guerreiro crescendo dela
 function VfxGuerra.titan(who: any, where: () -> CFrame?, pos: Vector3, time: number, step: ((pos: Vector3, power: number) -> ())?)
 	local ground = pos + kit.GROUND
-	if kit.visible(pos) then
+	if Colosso.visible(pos) then
 		kit.flash(pos, SKY, 14)
-		kit.dome(pos, INDIGO, 26, 0.9)
-		kit.groundRing(ground, SKY, 46, 0.8, 2)
-		kit.cracks(ground, 30, SKY, 13, 3)
-		kit.dust(ground, 34, DUST)
+		kit.dome(pos, INDIGO, 26 * M, 0.9)
+		kit.groundRing(ground, SKY, 46 * M, 0.8, 2)
+		kit.cracks(ground, 30 * M, SKY, 13, 3)
+		kit.dust(ground, 34 * M, DUST)
 		kit.debris(ground, 16, 40, 58, 1.8)
-		Formas.swirl(CFrame.new(pos + V(0, 16, 0)), 20, 10, 1.4, ICE, 1.1)
+		Formas.swirl(CFrame.new(pos + V(0, 16 * U, 0)), 20 * U, 10 * M, 1.4, ICE, 1.1)
 		for i = 1, 10 do
 			local a = i / 10 * math.pi * 2
 			local out = V(math.cos(a), 0, math.sin(a))
-			local h = rand(24, 40)
-			kit.tongue(ground + out * 11, h, out * -h * 0.12, INDIGO, ICE, h * 0.2, rand(0.8, 1.3))
+			local h = rand(24, 40) * U * 0.8
+			kit.tongue(ground + out * 11 * U, h, out * -h * 0.12, INDIGO, ICE, h * 0.2, rand(0.8, 1.3))
 		end
 		kit.embers(pos, SKY, 120, 70, 24)
 	end
@@ -190,7 +191,7 @@ end
 -- corte do colosso: arco enorme de luz e a marca no chão, `delay` segundos depois de começar
 function VfxGuerra.slash(who: any, pos: Vector3, dir: Vector3, step: number, reach: number, delay: number)
 	Colosso.strike(who, step, dir, nil, delay)
-	if not kit.visible(pos) then
+	if not Colosso.visible(pos) then
 		return
 	end
 	task.delay(delay - 0.05, function()
@@ -199,21 +200,21 @@ function VfxGuerra.slash(who: any, pos: Vector3, dir: Vector3, step: number, rea
 		local kind = (step - 1) % 3
 		local roll = if kind == 0 then -0.85 elseif kind == 1 then 0.85 else 0.05
 		-- a meia-lua fica virada para a frente, na altura do corte
-		local arc = face * CFrame.new(0, 14, -6) * CFrame.Angles(0, math.rad(90), 0) * CFrame.Angles(roll, 0, 0)
-		kit.slash(arc, INDIGO, reach * 0.62, 6, 0.4)
-		kit.slash(arc, ICE, reach * 0.58, 2, 0.32)
-		kit.blade(pos + V(0, 5, 0) + dir * 8, dir, reach * 0.6, 17, 4, INDIGO, 0.34, if kind == 2 then math.rad(90) else roll * 0.7)
+		local arc = face * CFrame.new(0, 14 * U, -6 * U) * CFrame.Angles(0, math.rad(90), 0) * CFrame.Angles(roll, 0, 0)
+		kit.slash(arc, INDIGO, reach * 0.62, 6 * M, 0.4)
+		kit.slash(arc, ICE, reach * 0.58, 2 * M, 0.32)
+		kit.blade(pos + V(0, 5 * M, 0) + dir * 8, dir, reach * 0.6, 17 * M, 4 * M, INDIGO, 0.34, if kind == 2 then math.rad(90) else roll * 0.7)
 		local hit = ground + dir * reach * 0.5
-		kit.flash(hit + V(0, 5, 0), SKY, 7)
-		kit.groundRing(hit, SKY, 26, 0.45, 1)
-		kit.dust(hit, 22, DUST)
-		kit.debris(hit, 12, 20, 46, 1.7)
+		kit.flash(hit + V(0, 5, 0), SKY, 7 * M)
+		kit.groundRing(hit, SKY, 26 * M, 0.45, 1)
+		kit.dust(hit, 22 * M, DUST)
+		kit.debris(hit, 12 * M, 20, 46, 1.7)
 		kit.sparks(hit + V(0, 3, 0), SKY, 60, 110)
 		kit.embers(hit + V(0, 4, 0), SKY, 30, 40, 6)
 		local across = V(-dir.Z, 0, dir.X)
 		local cut = (dir * (if kind == 2 then 0.15 else 1) + across * (if kind == 0 then 0.8 elseif kind == 1 then -0.8 else 1)).Unit
 		local mark = CFrame.lookAt(hit + V(0, 0.1, 0), hit + V(0, 0.1, 0) + cut)
-		if not kit.gash(mark.Position - cut * 21, cut, 42, 4.6, SOOT, SKY, Color3.fromRGB(16, 22, 80), 2.4) then
+		if not kit.gash(mark.Position - cut * 21 * M, cut, 42 * M, 4.6 * M, SOOT, SKY, Color3.fromRGB(16, 22, 80), 2.4) then
 			kit.solid(Enum.PartType.Block, Enum.Material.Slate, SOOT, V(3, 0.14, 40), mark, 2.2)
 			local heat = kit.solid(Enum.PartType.Block, Enum.Material.Neon, SKY, V(1.1, 0.2, 40), mark, 2.2)
 			kit.tween(heat, 2, { Color = Color3.fromRGB(16, 22, 80), Size = V(0.1, 0.2, 40) }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)

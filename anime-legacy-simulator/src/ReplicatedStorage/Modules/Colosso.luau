@@ -8,20 +8,32 @@ local SeaMesh = require(script.Parent:WaitForChild("SeaMesh"))
 local ColossoPoses = require(script.Parent:WaitForChild("ColossoPoses"))
 local Vfx = require(script.Parent:WaitForChild("Vfx"))
 local VfxMalha = require(script.Parent:WaitForChild("VfxMalha"))
+local Graphics = require(script.Parent:WaitForChild("Graphics"))
+local VfxFormas = require(script.Parent:WaitForChild("VfxFormas"))
 local kit = Vfx.kit
 local TEX = kit.TEX
 
 local Colosso = {}
 local V, rad, sin = Vector3.new, math.rad, math.sin
-local SCALE = 5 -- a escultura tem 11 unidades: 55 studs de altura
+local TALL = 12.45 -- altura da escultura, dos pés à ponta do cabelo
+Colosso.Meters = 60
+local SCALE = Colosso.Meters / 0.28 / TALL -- 1 stud = 0,28 m: 214 studs de altura
 local CLEAR = 0 -- corpo sólido, como na folha (e mais leve de desenhar que o meio transparente)
 local INDIGO, SKY, ICE = Color3.fromRGB(40, 112, 226), Color3.fromRGB(120, 190, 255), Color3.fromRGB(214, 240, 255)
-local CORE = V(0, 10.35, -0.78) -- alto da testa, onde fica o dono
-local GRIP = V(1.97, 4.36, -0.02) -- mão direita (a esquerda é o espelho)
-Colosso.Height = 11 * SCALE
+local EMBER = Color3.fromRGB(205, 205, 205)
+local CORE = V(0, 11.6, -0.8) -- alto da testa, onde fica o dono
+local GRIP = V(1.97, 5.71, -0.02) -- mão direita (a esquerda é o espelho)
+Colosso.Height = TALL * SCALE
+Colosso.Grow = Colosso.Height / 55 -- quantas vezes maior que na época em que os efeitos foram desenhados
+
+-- quem está na testa dele vê tudo de 200 studs ou mais: o limite normal dos efeitos (350) apagaria os golpes dele
+function Colosso.visible(pos: Vector3): boolean
+	local cam = workspace.CurrentCamera
+	return cam == nil or (cam.CFrame.Position - pos).Magnitude < (if Graphics.Current.Effects < 0.6 then 900 else 1500)
+end
 
 type Pose = ColossoPoses.Pose
-type Foot = { name: string, side: number, at: Vector3, from: Vector3, u: number?, yaw: number, turn: number, tilt: number } -- `at` = onde pisa no mundo; `u` = progresso do passo no ar
+type Foot = { name: string, side: number, at: Vector3, from: Vector3, u: number?, yaw: number, turn: number, tilt: number, low: number, goal: number } -- `at` = onde pisa no mundo; `u` = progresso do passo no ar
 export type Limb = { part: BasePart, name: string, parent: string?, joint: Vector3, center: Vector3, size: Vector3, late: number }
 export type Giant = {
 	limbs: { Limb }, host: BasePart, model: Model, where: () -> CFrame?, born: number, leaveAt: number?, finish: number, base: CFrame, yaw: number, speed: number, stride: number,
@@ -44,7 +56,7 @@ end
 local IDLE = ColossoPoses.Idle
 local SHEATHE = 2.5 -- segundos sem golpe até guardar as espadas
 -- corpo de baixo: quadril, joelho e tornozelo (escultura parada); as pernas são resolvidas a partir de onde o pé pisa
-local HIP, KNEE, ANKLE = V(0.62, 4.75, 0), V(0.92, 2.68, -0.14), V(1.02, 0.6, 0)
+local HIP, KNEE, ANKLE = V(0.62, 6.1, 0), V(0.92, 3.357, -0.14), V(1.02, 0.6, 0)
 local THIGH, SHIN = (KNEE - HIP).Magnitude, (ANKLE - KNEE).Magnitude
 local BACK = V(0, 0, 1)
 
@@ -143,7 +155,7 @@ function Colosso.summon(key: any, where: () -> CFrame?, time: number, step: ((po
 	end
 	-- contorno de energia: deixa a silhueta acesa mesmo de noite
 	local rim = Instance.new("Highlight")
-	rim.FillColor, rim.FillTransparency = SKY, 0.78
+	rim.FillColor, rim.FillTransparency = SKY, 0.93
 	rim.OutlineColor, rim.OutlineTransparency = SKY, 0.15
 	rim.DepthMode = Enum.HighlightDepthMode.Occluded
 	rim.Adornee = model
@@ -151,7 +163,7 @@ function Colosso.summon(key: any, where: () -> CFrame?, time: number, step: ((po
 	model.Parent = host.Parent
 	-- labaredas azuis subindo dos ombros, das costas e dos pés
 	local flames: { ParticleEmitter } = {}
-	for _, f in ipairs({ { V(1.7, 8.2, 0.2), 9, 16 }, { V(-1.7, 8.2, 0.2), 9, 16 }, { V(0, 8.6, 1), 12, 14 }, { V(0, 4.6, 0.6), 12, 12 }, { V(0, 0.6, 0), 13, 16 } }) do
+	for _, f in ipairs({ { V(1.7, 9.5, 0.2), 9, 16 }, { V(-1.7, 9.5, 0.2), 9, 16 }, { V(0, 9.9, 1), 12, 14 }, { V(0, 6, 0.6), 12, 12 }, { V(0, 0.6, 0), 13, 16 } }) do
 		local e = kit.emitter(kit.at(host, (f[1] :: Vector3) * SCALE), TEX.energy, INDIGO, { Color = ColorSequence.new(SKY, INDIGO), Rate = f[3], LockedToPart = false, Lifetime = NumberRange.new(0.6, 1.3), Speed = NumberRange.new(6, 20), SpreadAngle = Vector2.new(48, 48), EmissionDirection = Enum.NormalId.Top,
 			Acceleration = V(0, 14, 0), Size = kit.seq(0, (f[2] :: number) * 0.5, 0.35, f[2], 1, 0.4), RotSpeed = NumberRange.new(-90, 90), Transparency = kit.seq(0, 1, 0.15, 0.35, 0.6, 0.6, 1, 1), Brightness = 3 })
 		table.insert(flames, e)
@@ -161,7 +173,7 @@ function Colosso.summon(key: any, where: () -> CFrame?, time: number, step: ((po
 	local feet: { Foot } = {}
 	for i, name in ipairs({ "RFoot", "LFoot" }) do
 		local at = (base * CFrame.new(ANKLE.X * SCALE * (3 - 2 * i), 0, 0)).Position
-		feet[i] = { name = name, side = 3 - 2 * i, at = at, from = at, yaw = yaw, turn = yaw, tilt = 0 }
+		feet[i] = { name = name, side = 3 - 2 * i, at = at, from = at, yaw = yaw, turn = yaw, tilt = 0, low = 0, goal = 0 }
 	end
 	giants[key] = {
 		limbs = limbs, host = host, model = model, where = where, born = os.clock(), finish = os.clock() + time, base = base, yaw = yaw, speed = 0, stride = 0, pose = table.clone(IDLE), start = table.clone(IDLE), move = nil, moveAt = 0, pace = 1,
@@ -214,10 +226,10 @@ function Colosso.struck(key: any, power: number)
 		return
 	end
 	g.jolt = math.max(g.jolt, power)
-	local face = g.base * CFrame.new(V(0, 6.6, -2.6) * g.size) * CFrame.Angles(rad(90), 0, 0)
+	local face = g.base * CFrame.new(V(0, 7.9, -2.6) * g.size) * CFrame.Angles(rad(90), 0, 0)
 	kit.sparks(face.Position, SKY, math.floor(18 + power * 30), 60 + power * 50)
 	kit.flash(face.Position, SKY, 2 + power * 3)
-	VfxMalha.burst("Onda", face, { Color = if power > 0.8 then SKY else SKY, Life = 0.45, From = V(3, 3, 3), To = V(1, 1.5, 1) * (14 + power * 12), Turn = 1.3, Shade = true })
+	VfxMalha.burst("Onda", face, { Color = if power > 0.8 then SKY else SKY, Life = 0.45, From = V(3, 3, 3), To = V(1, 1.5, 1) * (14 + power * 12) * Colosso.Grow, Turn = 1.3, Shade = true })
 end
 -- ponta de uma espada no mundo (side "R" ou "L")
 function Colosso.tip(key: any, side: string): Vector3?
@@ -225,7 +237,7 @@ function Colosso.tip(key: any, side: string): Vector3?
 	local sword = g and g.model:FindFirstChild(side .. "Sword")
 	return if sword and sword:IsA("BasePart") then sword.CFrame * V(0, 0, -sword.Size.Z * 0.46) else nil
 end
--- quem está no peito faz os mesmos gestos do gigante: soma tronco, cabeça e braços dele na pose do avatar
+-- quem está na testa faz os mesmos gestos do gigante: soma tronco, cabeça e braços dele na pose do avatar
 local MIMIC = { Torso = "Waist", Head = "Neck", RUpper = "RightShoulder", RFore = "RightElbow", LUpper = "LeftShoulder", LFore = "LeftElbow" }
 function Colosso.mimic(key: any, pose: { [string]: any })
 	local g = giants[key]
@@ -297,7 +309,7 @@ local function walkFeet(g: Giant, dt: number, travelled: number, now: number)
 	local moving = g.speed > 2.5
 	local run = math.clamp((g.speed - 19) / 7, 0, 1)
 	local duty = 0.62 - 0.2 * run -- parte da passada em que o pé fica no chão
-	local cycle = (4.3 + 2.9 * run) * size
+	local cycle = (2.7 + 1.5 * run) * size -- gigante deste tamanho dá passos pesados: uma passada inteira a cada três segundos
 	if moving then
 		g.stride = (g.stride + travelled / cycle) % 1
 	else
@@ -319,7 +331,7 @@ local function walkFeet(g: Giant, dt: number, travelled: number, now: number)
 			f.u = math.max(f.u :: number, u)
 			target = home + g.way * ((1 - u) * swing * cycle + duty * cycle * 0.5) -- onde o quadril vai estar na hora de pisar, mais meia passada
 		elseif f.u then
-			f.u = (f.u :: number) + dt / (if g.move then 0.2 else 0.42)
+			f.u = (f.u :: number) + dt / (if g.move then 0.24 else 0.6)
 		else
 			local far = ((f.at - home) * FLAT).Magnitude / size
 			local twist = math.abs(wrap(facing - f.yaw))
@@ -328,6 +340,7 @@ local function walkFeet(g: Giant, dt: number, travelled: number, now: number)
 				f.u, f.from, f.turn = 0, f.at, f.yaw
 			end
 		end
+		f.low += (f.goal - f.low) * (1 - math.exp(-dt * 8))
 		if f.u then
 			local u = math.min(f.u :: number, 1)
 			f.at = f.from:Lerp(target, smooth(u)) * FLAT + V(0, 1, 0) * (0.62 + 0.4 * run) * size * sin(u * math.pi) ^ 0.8
@@ -335,9 +348,11 @@ local function walkFeet(g: Giant, dt: number, travelled: number, now: number)
 			f.tilt = -(24 + 16 * run) * sin(math.min(1, u * 1.6) * math.pi) + 14 * smooth((u - 0.6) / 0.25) * (1 - smooth((u - 0.88) / 0.12)) -- sai pela ponta e chega de calcanhar
 			if u >= 1 then
 				f.u, f.tilt = nil, 0
+				local floor = VfxFormas.land(V(f.at.X, g.base.Position.Y, f.at.Z), 1.2 * size) -- a altura do chão embaixo deste pé (ladeira, calçada, beira do cais)
+				f.goal = math.clamp((floor.Y - g.base.Position.Y) / size, -0.7, 0.7)
 				local power = math.clamp(0.25 + g.speed / 40 + (if g.move then 0.3 else 0), 0, 1)
 				if g.step and now - g.born > 1 then
-					g.step(V(f.at.X, g.base.Position.Y, f.at.Z), power)
+					g.step(V(f.at.X, floor.Y, f.at.Z), power)
 				end
 			end
 		end
@@ -346,7 +361,7 @@ end
 
 -- a saia: cada aba gira na cintura e se apoia na perna que estiver embaixo dela, então a perna nunca atravessa o pano
 local FLAPS: { [string]: boolean } = { Aba = true, Lado = true, Rabo = true }
-local FLAP_REST, LEG_FAT = rad(11), 0.72
+local FLAP_REST, LEG_FAT = rad(11), 0.62
 local function skirt(g: Giant, l: Limb, world: { [string]: CFrame }, dt: number): CFrame
 	local trunk = world.Torso
 	local out = V(l.joint.X, 0, l.joint.Z).Unit
@@ -432,7 +447,7 @@ local function update(key: any, g: Giant, dt: number, now: number)
 	end
 	local was = g.drawn
 	g.drawn = math.clamp(was + dt / (if now < g.armedTill then 0.09 else -0.3), 0, 1)
-	if (was > 0.5) ~= (g.drawn > 0.5) and kit.visible(g.core) then -- um clarão em cada punho quando a espada aparece ou some
+	if (was > 0.5) ~= (g.drawn > 0.5) and Colosso.visible(g.core) then -- um clarão em cada punho quando a espada aparece ou some
 		for _, side in ipairs({ "R", "L" }) do
 			local hand = g.model:FindFirstChild(side .. "Mao")
 			if hand and hand:IsA("BasePart") then
@@ -482,13 +497,14 @@ local function update(key: any, g: Giant, dt: number, now: number)
 
 	-- PERNAS: o quadril desce o que for preciso para os dois pés alcançarem o chão, e o joelho dobra sozinho
 	local hips = g.pose.Hips or Vector3.zero
+	hips = V(hips.X, hips.Y * (if hips.Y < 0 then 1.5 else 1), hips.Z) -- as poses foram feitas com a perna curta: com a comprida ele agacha mais, e a lâmina continua chegando ao chão
 	local reach = THIGH + SHIN - 0.02
 	local ankles: { Vector3 } = {}
 	local drop = 0
 	for i, f in ipairs(g.feet) do
 		local flat = V(f.at.X, g.base.Position.Y, f.at.Z)
 		local at = g.base:PointToObjectSpace(flat) / size
-		ankles[i] = V(at.X, ANKLE.Y + f.at.Y / size, at.Z)
+		ankles[i] = V(at.X, ANKLE.Y + f.at.Y / size + f.low, at.Z)
 		if not f.u then
 			local rel = (ankles[i] - (V(HIP.X * f.side, HIP.Y, 0) + hips))
 			local side = math.min((rel * FLAT).Magnitude, reach * 0.82)
@@ -559,9 +575,9 @@ local function update(key: any, g: Giant, dt: number, now: number)
 		b.fire.Rate = if gone > 0 or g.drawn < 0.5 then 0 else 14 + 60 * power
 	end
 	for _, p in ipairs(g.glow) do
-		p.Color = SKY:Lerp(ICE, heat)
+		p.Color = EMBER:Lerp(Color3.new(1, 1, 1), heat) -- olhos vermelhos: a cor vem da malha, aqui só pulsa
 	end
-	if gone == 0 and age > GROW and now > g.nextPulse and kit.visible(g.core) then
+	if gone == 0 and age > GROW and now > g.nextPulse and Colosso.visible(g.core) then
 		g.nextPulse = now + 0.16
 		local list = g.limbs
 		local limb = list[math.random(1, #list)]
@@ -571,7 +587,7 @@ local function update(key: any, g: Giant, dt: number, now: number)
 	local rim = g.model:FindFirstChildOfClass("Highlight")
 	if rim then
 		rim.OutlineColor = SKY:Lerp(ICE, power * 0.8)
-		rim.FillTransparency = 1 - (0.2 + 0.05 * breath + 0.12 * power) * smooth(age / 0.8) * (1 - gone)
+		rim.FillTransparency = 1 - (0.05 + 0.02 * breath + 0.12 * power) * smooth(age / 0.8) * (1 - gone)
 		rim.OutlineTransparency = 1 - 0.85 * smooth(age / 0.5) * (1 - gone)
 	end
 	g.host.CFrame = g.base

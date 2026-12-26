@@ -1449,14 +1449,17 @@ if REAL then -- expansão de domínio com o ClientController real: sinal de mão
 			SIM.frames(42)
 			export("gue_peito")
 			SIM.frames(120)
-			export("gue_colosso", V(-34, 16, -78), V(0, 30, 0), 56)
-			export("gue_costas", V(30, 40, 84), V(0, 30, 0), 60)
+			local BIG = require(RS.Modules.Colosso).Grow
+			export("gue_rosto", V(-6, 48, -24) * BIG, V(0, 50.6, 0) * BIG, 40)
+			export("gue_perto", V(-13, 40, -36) * BIG, V(0, 42, 0) * BIG, 46)
+			export("gue_colosso", V(-34, 16, -78) * BIG, V(0, 30, 0) * BIG, 56)
+			export("gue_costas", V(30, 40, 84) * BIG, V(0, 30, 0) * BIG, 60)
 			if GROUP ~= "passos" then
 				p:SetAttribute("Blocking", true)
 				SIM.frames(50)
 				require(RS.Modules.Colosso).struck(p, 1)
 				SIM.frames(6)
-				export("gue_defesa", V(-34, 20, -78), V(0, 30, 0), 56)
+				export("gue_defesa", V(-34, 20, -78) * BIG, V(0, 30, 0) * BIG, 56)
 				p:SetAttribute("Blocking", false)
 				SIM.frames(60)
 			end
@@ -1475,22 +1478,22 @@ if REAL then -- expansão de domínio com o ClientController real: sinal de mão
 					for i = 1, 6 do
 						go(pace[3])
 						local at = me.HumanoidRootPart.Position
-						export("gue_" .. pace[1] .. i, at + V(-76, 24, -10), at + V(0, 27, 0), 50)
+						export("gue_" .. pace[1] .. i, at + V(-76, 24, -10) * BIG, at + V(0, 27, 0) * BIG, 50)
 					end
 				end
 			else
 				for step = 1, 3 do
 					send("TitanSlash", AHEAD, step)
 					SIM.frames(36)
-					export("gue_golpe" .. step, V(-62, 30, -50), V(0, 22, -14), 64)
+					export("gue_golpe" .. step, V(-62, 30, -50) * BIG, V(0, 22, -14) * BIG, 64)
 					SIM.frames(110)
 				end
 				for _, a in ipairs({ { "CorteColossal", 46, 14, V(-70, 40, -64) }, { "ImpactoTerrestre", 57, 16, V(-66, 34, -72) }, { "CorteHorizontal", 43, 36, V(-60, 40, 36) }, { "CorteVertical", 51, 16, V(-74, 30, -50) } }) do
 					away("Arsenal", AHEAD, a[1])
 					SIM.frames(a[2])
-					export("gue_" .. a[1] .. "1", a[4], V(0, 24, -10), 64)
+					export("gue_" .. a[1] .. "1", a[4] * BIG, V(0, 24, -10) * BIG, 64)
 					SIM.frames(a[3])
-					export("gue_" .. a[1] .. "2", a[4], V(0, 18, -20), 70)
+					export("gue_" .. a[1] .. "2", a[4] * BIG, V(0, 18, -20) * BIG, 70)
 					SIM.frames(230)
 				end
 				away("Arsenal", AHEAD, "Investida")
@@ -1499,13 +1502,13 @@ if REAL then -- expansão de domínio com o ClientController real: sinal de mão
 					me:PivotTo(me:GetPivot() + V(0, 0, -100 / 60))
 					SIM.frames(1)
 				end
-				export("gue_Investida1", V(-70, 24, -70), V(0, 24, -36), 64)
+				export("gue_Investida1", V(-70, 24, -70) * BIG, V(0, 24, -36) * BIG, 64)
 				for _ = 1, 6 do
 					me:PivotTo(me:GetPivot() + V(0, 0, -100 / 60))
 					SIM.frames(1)
 				end
 				SIM.frames(10)
-				export("gue_Investida2", V(-70, 30, -124), V(0, 22, -70), 66)
+				export("gue_Investida2", V(-70, 30, -124) * BIG, V(0, 22, -70) * BIG, 66)
 				me:PivotTo(CFrame.new(0, 3, 0))
 				SIM.frames(260)
 				send("TitanEnd")

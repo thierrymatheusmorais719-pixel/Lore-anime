@@ -496,7 +496,10 @@ end
 -- SOCO (sem espadas): 1 e 2 empurram o ar até o chão lá na frente; no 3 as duas mãos batem no chão e a onda corre
 -- A PISADA dele andando: o pé afunda o chão, a terra racha em volta, fica queimada e o fogo roxo arde na pegada por uns segundos
 local EMBER, SOOT = Color3.fromRGB(118, 44, 226), Color3.fromRGB(8, 3, 16)
-function VigiaArtes.tread(pos: Vector3, power: number, mine: boolean)
+-- as cores e o tamanho de outro gigante que use a mesma pisada (k = metros dele / 120)
+export type Tint = { fire: Color3, pale: Color3, soot: Color3, k: number }
+function VigiaArtes.tread(pos: Vector3, power: number, mine: boolean, tint: Tint?)
+	local EMBER, LILAC, SOOT, K = if tint then tint.fire else EMBER, if tint then tint.pale else LILAC, if tint then tint.soot else SOOT, if tint then tint.k else K
 	local cam = workspace.CurrentCamera
 	local far = if cam then (cam.CFrame.Position - pos).Magnitude else 0
 	-- o dono está na testa dele, longe do pé: sente sempre; os outros, conforme a distância

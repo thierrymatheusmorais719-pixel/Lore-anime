@@ -7,7 +7,9 @@ local Vfx = require(script.Parent:WaitForChild("Vfx"))
 local Formas = require(script.Parent:WaitForChild("VfxFormas"))
 local VfxImpacto = require(script.Parent:WaitForChild("VfxImpacto"))
 local SeaMesh = require(script.Parent:WaitForChild("SeaMesh"))
+local Colosso = require(script.Parent:WaitForChild("Colosso"))
 local kit = Vfx.kit
+local U, M = Colosso.Grow, math.sqrt(Colosso.Grow) -- U = altura do corpo dele; M = o que acontece no chão, que não precisa crescer tanto
 local TEX = kit.TEX
 local V, rand = Vector3.new, Formas.rand
 local TAU = math.pi * 2
@@ -732,20 +734,6 @@ end
 --------------------------------------------------------------------------------
 -- COLOSSO
 --------------------------------------------------------------------------------
--- pisada: tremor, poeira e pequenas rachaduras. power 0 a 1 (correndo é mais forte)
-function VfxArtes.step(pos: Vector3, power: number)
-	if not kit.visible(pos) then
-		return
-	end
-	local ground = Formas.floor(pos, pos.Y)
-	kit.dust(ground, 5 + power * 7, DUST)
-	if power > 0.45 then
-		kit.cracks(ground, 5 + power * 5, SKY, 5, 1.1)
-		kit.debris(ground, 4, math.floor(4 + power * 9), 18 + power * 20, 0.8)
-		kit.groundRing(ground, DUST, 9 + power * 8, 0.4, 0.5)
-	end
-end
-
 local function gash(at: Vector3, dir: Vector3, length: number, width: number, life: number)
 	local cf = CFrame.lookAt(at + V(0, 0.1, 0), at + V(0, 0.1, 0) + dir)
 	if kit.gash(cf.Position - dir * length / 2, dir, length, width * 3, SOOT, GOLD, Color3.fromRGB(24, 22, 90), life) then
@@ -771,7 +759,7 @@ local function slabs(at: Vector3, dir: Vector3, gap: number, size: number)
 	end
 end
 local function arc(pos: Vector3, dir: Vector3, height: number, radius: number, width: number, roll: number, life: number)
-	local cf = CFrame.lookAt(pos, pos + dir) * CFrame.new(0, height, -4) * CFrame.Angles(0, math.rad(90), 0) * CFrame.Angles(roll, 0, 0)
+	local cf = CFrame.lookAt(pos, pos + dir) * CFrame.new(0, height * U, -4 * U) * CFrame.Angles(0, math.rad(90), 0) * CFrame.Angles(roll, 0, 0)
 	kit.slash(cf, INDIGO, radius, width, life)
 	kit.slash(cf, GOLD, radius * 0.95, width * 0.36, life * 0.8)
 	kit.slash(cf, ICE, radius * 0.92, width * 0.14, life * 0.7)
@@ -780,9 +768,9 @@ end
 local ARSENAL: { [string]: (pos: Vector3, dir: Vector3, art: any) -> () } = {}
 function ARSENAL.CorteColossal(pos, dir, art)
 	local ground = pos + kit.GROUND
-	arc(pos, dir, 13, art.Range * 0.78, 9, 0.12, 0.5)
-	kit.blade(pos + V(0, 6, 0) + dir * 12, dir, art.Range * 0.6, 24, 5, INDIGO, 0.4, math.rad(90))
-	warp(pos + V(0, 10, 0) + dir * 22, 34, 0.5)
+	arc(pos, dir, 13, art.Range * 0.78, 9 * M, 0.12, 0.5)
+	kit.blade(pos + V(0, 6 * U, 0) + dir * 12, dir, art.Range * 0.6, 24 * M, 5 * M, INDIGO, 0.4, math.rad(90))
+	warp(pos + V(0, 10 * U, 0) + dir * 22 * M, 34 * M, 0.5)
 	kit.groundRing(ground, SKY, art.Range, 0.55, 2)
 	local yaw = math.atan2(-dir.X, -dir.Z)
 	for i = -4, 4 do -- a lâmina rasga o chão em leque
@@ -790,12 +778,12 @@ function ARSENAL.CorteColossal(pos, dir, art)
 		local d = V(-math.sin(a), 0, -math.cos(a))
 		task.delay((4 - i) * 0.018, function() -- segue a espada, da direita para a esquerda
 			local at = ground + d * art.Range * 0.62
-			gash(at, V(-d.Z, 0, d.X), 20, 0.9, 2.6)
+			gash(at, V(-d.Z, 0, d.X), 20 * M, 0.9 * M, 2.6)
 			kit.sparks(at + V(0, 2, 0), GOLD, 16, 90)
 			kit.debris(at, 5, 6, 44, 1.5)
 			if i % 2 == 0 then
 				kit.dust(at, 15, DUST)
-				slabs(at, V(-d.Z, 0, d.X), 3, 5)
+				slabs(at, V(-d.Z, 0, d.X), 3 * M, 5 * M)
 			end
 		end)
 	end
@@ -803,11 +791,11 @@ function ARSENAL.CorteColossal(pos, dir, art)
 end
 function ARSENAL.ImpactoTerrestre(pos, dir, art)
 	local ground = pos + kit.GROUND + dir * art.Range
-	kit.dome(ground + V(0, 3, 0), INDIGO, 30, 0.7)
-	Formas.starburst(ground + V(0, 5, 0), 14, GOLD, 0.2)
-	Formas.crater(ground, 21, SKY, 4.6)
+	kit.dome(ground + V(0, 3, 0), INDIGO, 48, 0.7)
+	Formas.starburst(ground + V(0, 8, 0), 26, GOLD, 0.2)
+	Formas.crater(ground, 30, SKY, 4.6)
 	warp(ground + V(0, 4, 0), art.Width * 1.1, 0.7)
-	chunks(ground, 20, 26, 64, 3.4)
+	chunks(ground, 28, 26, 76, 3.4)
 	for wave = 0, 2 do -- o chão sobe em anéis que correm para fora
 		task.delay(wave * 0.13, function()
 			local r = art.Width * (0.45 + wave * 0.26)
@@ -816,7 +804,7 @@ function ARSENAL.ImpactoTerrestre(pos, dir, art)
 			for i = 1, n do
 				local a = (i + wave * 0.5) / n * TAU
 				local d = V(math.cos(a), 0, math.sin(a))
-				slabs(ground + d * r, V(-d.Z, 0, d.X), 1.4, 4.5 - wave)
+				slabs(ground + d * r, V(-d.Z, 0, d.X), 1.4 * M, (4.5 - wave) * M)
 			end
 			kit.dust(ground, r, DUST)
 		end)
@@ -837,7 +825,7 @@ local function runner(pos: Vector3, dir: Vector3, art: any, radius: number, widt
 	local front = kit.anchor(CFrame.new(ground + V(0, 5, 0)), travel + 1.2, V(if flatCut then art.Width * 1.6 else 3, 2, 2))
 	kit.light(front, SKY, 56, travel, true)
 	local mist = kit.emitter(front, TEX.energy, INDIGO, { Color = ColorSequence.new(GOLD, INDIGO), Rate = 80, Lifetime = NumberRange.new(0.35, 0.8), Speed = NumberRange.new(5, 22), Size = kit.seq(0, 5, 0.4, 7, 1, 0.5), RotSpeed = NumberRange.new(-120, 120), Transparency = kit.seq(0, 0.1, 0.5, 0.4, 1, 1), Brightness = 4 })
-	local mark = 8
+	local mark = 8 * M
 	task.spawn(function()
 		Formas.animate(travel, function(t)
 			local far = art.Range * t
@@ -847,17 +835,17 @@ local function runner(pos: Vector3, dir: Vector3, art: any, radius: number, widt
 				if flatCut then
 					local side = V(-dir.Z, 0, dir.X)
 					for s = -1, 1 do
-						gash(spot + side * s * art.Width * 0.6 + dir * rand(-3, 3), dir, 13, 0.4, 2)
+						gash(spot + side * s * art.Width * 0.6 + dir * rand(-3, 3), dir, 13 * M, 0.4 * M, 2)
 					end
 					kit.dust(spot, art.Width * 0.8, DUST)
 					kit.debris(spot, art.Width * 0.7, 8, 36, 1.2)
 				else
-					gash(spot, dir, 11, 2, 3.2)
-					slabs(spot, dir, 5, 5)
+					gash(spot, dir, 11 * M, 2 * M, 3.2)
+					slabs(spot, dir, 5 * M, 5 * M)
 					kit.debris(spot, 4, 8, 50, 1.7)
 				end
 				kit.sparks(spot + V(0, 2, 0), GOLD, 12, 70)
-				mark += if flatCut then 14 else 10
+				mark += (if flatCut then 14 else 10) * M
 			end
 		end)
 		mist.Enabled = false
@@ -867,28 +855,28 @@ local function runner(pos: Vector3, dir: Vector3, art: any, radius: number, widt
 	end)
 end
 function ARSENAL.CorteHorizontal(pos, dir, art)
-	arc(pos, dir, 9, 40, 6, 0.02, 0.4)
-	warp(pos + V(0, 8, 0) + dir * 16, 24, 0.4)
-	kit.groundRing(pos + kit.GROUND, SKY, 34, 0.4, 1.2)
-	runner(pos, dir, art, art.Width, 6, 5, math.rad(90), true)
+	arc(pos, dir, 7, 40 * U, 6 * M, 0.02, 0.4)
+	warp(pos + V(0, 8 * U, 0) + dir * 16 * M, 24 * M, 0.4)
+	kit.groundRing(pos + kit.GROUND, SKY, 34 * M, 0.4, 1.2)
+	runner(pos, dir, art, art.Width, 6 * M, 9, math.rad(90), true)
 end
 function ARSENAL.CorteVertical(pos, dir, art)
-	local hit = pos + kit.GROUND + dir * 26
-	arc(pos, dir, 20, 38, 8, math.rad(88), 0.45)
-	kit.dome(hit + V(0, 3, 0), INDIGO, 20, 0.6)
-	Formas.starburst(hit + V(0, 4, 0), 12, GOLD, 0.18)
-	kit.groundRing(hit, GOLD, 36, 0.5, 1.6)
-	warp(hit + V(0, 6, 0), 30, 0.5)
-	chunks(hit, 8, 16, 56, 2.6)
-	kit.dust(hit, 26, DUST)
-	runner(pos, dir, art, 27, 3.4, 18, 0, false)
+	local hit = pos + kit.GROUND + dir * 26 * U
+	arc(pos, dir, 17, 38 * U, 8 * M, math.rad(88), 0.45)
+	kit.dome(hit + V(0, 3, 0), INDIGO, 20 * M, 0.6)
+	Formas.starburst(hit + V(0, 4 * M, 0), 12 * M, GOLD, 0.18)
+	kit.groundRing(hit, GOLD, 36 * M, 0.5, 1.6)
+	warp(hit + V(0, 6 * M, 0), 30 * M, 0.5)
+	chunks(hit, 8 * M, 16, 66, 2.6)
+	kit.dust(hit, 26 * M, DUST)
+	runner(pos, dir, art, 27 * M, 3.4 * M, 18 * M, 0, false)
 end
 function ARSENAL.GolpeSupremo(pos, dir, art)
 	local ground = pos + kit.GROUND + dir * art.Range
 	kit.dome(ground + V(0, 6, 0), GOLD, art.Width * 0.62, 1)
 	kit.dome(ground + V(0, 6, 0), INDIGO, art.Width * 0.9, 1.2)
-	Formas.starburst(ground + V(0, 10, 0), 26, GOLD, 0.26)
-	Formas.crater(ground, 32, GOLD, 6.5)
+	Formas.starburst(ground + V(0, 14, 0), 44, GOLD, 0.26)
+	Formas.crater(ground, 40, GOLD, 6.5)
 	Formas.windDome(ground + V(0, 6, 0), art.Width, 14, 2.4, ICE, 0.9)
 	warp(ground + V(0, 8, 0), art.Width * 1.3, 0.9)
 	chunks(ground, 30, 36, 82, 4.4)
@@ -902,7 +890,7 @@ function ARSENAL.GolpeSupremo(pos, dir, art)
 		local a = i / 10 * TAU
 		local d = V(math.cos(a), 0, math.sin(a))
 		task.delay(0.1 + i % 3 * 0.09, function()
-			local h = rand(30, 52)
+			local h = rand(56, 100)
 			kit.tongue(ground + d * art.Width * 0.5, h, d * h * 0.12, if i % 2 == 0 then INDIGO else VIOLET, GOLD, h * 0.24, 1.5)
 			slabs(ground + d * art.Width * 0.62, V(-d.Z, 0, d.X), 2, 8)
 		end)
@@ -916,41 +904,41 @@ function ARSENAL.GolpeSupremo(pos, dir, art)
 end
 function VfxArtes.arsenal(id: string, pos: Vector3, dir: Vector3, art: any)
 	local draw = ARSENAL[id]
-	if draw and kit.visible(pos) then
+	if draw and Colosso.visible(pos) then
 		draw(pos, dir, art)
 	end
 end
 -- cortes menores: os dois primeiros do Golpe Supremo e o fim da Investida
 function VfxArtes.cut(pos: Vector3, dir: Vector3, radius: number, roll: number)
-	if not kit.visible(pos) then
+	if not Colosso.visible(pos) then
 		return
 	end
 	local ground = pos + kit.GROUND
-	arc(pos, dir, 13, radius, 6, roll, 0.4)
+	arc(pos, dir, 13, radius, 6 * M, roll, 0.4)
 	local hit = ground + dir * radius * 0.7
 	kit.flash(hit + V(0, 5, 0), GOLD, 8)
 	kit.groundRing(hit, SKY, radius * 0.7, 0.45, 1.2)
-	gash(hit, (dir + V(-dir.Z, 0, dir.X) * (if roll > 0 then 1 else -1)).Unit, 44, 1.2, 2.4)
-	kit.dust(hit, 24, DUST)
+	gash(hit, (dir + V(-dir.Z, 0, dir.X) * (if roll > 0 then 1 else -1)).Unit, 44 * M, 1.2 * M, 2.4)
+	kit.dust(hit, 24 * M, DUST)
 	kit.debris(hit, 12, 18, 48, 1.8)
 	kit.sparks(hit + V(0, 3, 0), GOLD, 50, 110)
 end
 -- carga: energia correndo para as espadas. `tips` devolve as pontas
 function VfxArtes.gather(center: Vector3, tips: () -> { Vector3 }, time: number, big: boolean)
-	if not kit.visible(center) then
+	if not Colosso.visible(center) then
 		return
 	end
 	local ground = center + kit.GROUND
 	if big then
-		kit.sigil(ground, INDIGO, GOLD, 40, time)
-		Formas.swirl(CFrame.new(center + V(0, 20, 0)), 34, 12, 1.8, GOLD, time * 0.6)
+		kit.sigil(ground, INDIGO, GOLD, 40 * M, time)
+		Formas.swirl(CFrame.new(center + V(0, 20 * U, 0)), 34 * M, 12 * M, 1.8, GOLD, time * 0.6)
 	end
 	kit.dust(ground, if big then 34 else 18, DUST)
 	task.spawn(function()
 		local finish = os.clock() + time * 0.9
 		while os.clock() < finish do
 			for _, tip in ipairs(tips()) do
-				kit.ring(CFrame.lookAt(tip, tip + kit.randomDir()), GOLD, if big then 13 else 7, 1, 0.3, 0.4)
+				kit.ring(CFrame.lookAt(tip, tip + kit.randomDir()), GOLD, (if big then 13 else 7) * M, 1, 0.3, 0.4)
 				kit.embers(tip, GOLD, if big then 10 else 5, 10, 4)
 			end
 			task.wait(if big then 0.24 else 0.3)
@@ -959,24 +947,24 @@ function VfxArtes.gather(center: Vector3, tips: () -> { Vector3 }, time: number,
 end
 -- rastro da investida: chamado a cada quadro pequeno do trajeto
 function VfxArtes.dashTrail(pos: Vector3, dir: Vector3)
-	if not kit.visible(pos) then
+	if not Colosso.visible(pos) then
 		return
 	end
 	local ground = pos + kit.GROUND
 	kit.dust(ground, 14, DUST)
-	gash(ground, dir, 12, 0.7, 2)
+	gash(ground, dir, 12 * M, 0.7 * M, 2)
 	kit.debris(ground, 8, 7, 34, 1.3)
-	kit.ring(CFrame.lookAt(pos + V(0, 24, 0), pos + V(0, 24, 0) + dir) * CFrame.Angles(math.rad(90), 0, 0), SKY, 12, 28, 0.4, 0.8)
-	kit.streaks(pos + V(0, 22, 0), ICE, 14, 40, 1)
+	kit.ring(CFrame.lookAt(pos + V(0, 24 * U, 0), pos + V(0, 24 * U, 0) + dir) * CFrame.Angles(math.rad(90), 0, 0), SKY, 12 * M, 28 * M, 0.4, 0.8)
+	kit.streaks(pos + V(0, 22 * U, 0), ICE, 14, 40 * M, 1)
 end
 function VfxArtes.dashStart(pos: Vector3)
-	if kit.visible(pos) then
+	if Colosso.visible(pos) then
 		local ground = pos + kit.GROUND
-		kit.dome(pos + V(0, 3, 0), INDIGO, 18, 0.5)
-		kit.cracks(ground, 22, GOLD, 10, 2.4)
-		kit.groundRing(ground, GOLD, 34, 0.45, 1.6)
-		warp(pos + V(0, 12, 0), 30, 0.45)
-		chunks(ground, 9, 12, 46, 2.4)
+		kit.dome(pos + V(0, 3, 0), INDIGO, 18 * M, 0.5)
+		kit.cracks(ground, 22 * M, GOLD, 10, 2.4)
+		kit.groundRing(ground, GOLD, 34 * M, 0.45, 1.6)
+		warp(pos + V(0, 12 * U, 0), 30 * M, 0.45)
+		chunks(ground, 9 * M, 12, 46, 2.4)
 	end
 end
 
