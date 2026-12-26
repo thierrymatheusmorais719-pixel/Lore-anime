@@ -130,7 +130,7 @@ check(line == "RunStop>Idle", "para: freada e volta ao parado", line)
 line = go(1, 0, 0, 16, true)
 check(line == "RunStart>Walk", "caminhada", line)
 line = go(1.2, 0, 0, 0, true)
-check(line == "RunStop>Idle", "para de andar: freia e assenta na base", line)
+check(line == "WalkStop>Idle", "para de andar: dois passinhos e assenta, sem derrapar", line)
 go(1, 0, 0, 16, true)
 line = go(0.5, 0, 0, -12, true)
 check(string.find(line, "Backpedal") ~= nil, "de costas", line)
@@ -207,7 +207,20 @@ local function arms(power) -- média da posição das mãos numa volta (Z+ = atr
 end
 local calm, swing, tilt = arms("Nenhum")
 local fast = arms("RastroSolar")
-check(tilt < -0.6, "corrida: corpo bem deitado para a frente", tilt)
+check(tilt < -0.45 and tilt > -0.7, "corrida: tronco inclinado, sem deitar no chão", tilt)
+do -- ANDAR na velocidade normal (16): ereto, e cada braço balança ao contrário da perna do mesmo lado
+	go(1, 0, 0, 16, true)
+	local up, lo, hi, against, n = 0, 9, -9, 0, 60
+	for _ = 1, n do
+		go(1 / 60, 0, 0, 16, true)
+		local x = parts(me)
+		local arm, leg = (x["Right Arm"] * V(0, -1, 0)).Z - x.Torso.Position.Z, (x["Right Leg"] * V(0, -1, 0)).Z
+		up, lo, hi = up + x.Torso.UpVector.Y / n, math.min(lo, arm), math.max(hi, arm)
+		against += (if arm * leg < 0 then 1 else 0) / n
+	end
+	check(Controller.state(me) == "Walk" and up > 0.97, "andando: corpo ereto", up)
+	check(lo < -0.5 and hi > 0.6 and against > 0.6, "andando: os braços balançam para a frente e para trás, ao contrário das pernas", string.format("%.2f a %.2f, %.2f", lo, hi, against))
+end
 check(calm > 0.4 and swing > 0.15 and swing < 1.4, "corrida: a mão fica atrás do corpo, com um balanço pequeno (studs)", string.format("%.2f / %.2f", calm, swing))
 check(fast > calm, "corrida: o personagem rápido leva os braços ainda mais para trás", string.format("%.2f contra %.2f", fast, calm))
 for _ = 1, 40 do

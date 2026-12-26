@@ -89,8 +89,8 @@ local function stab(s: Scene) -- a mão entra no alvo e a energia sai do outro l
 	kit.debris(ground, r * 0.4, 7, 30, 0.8)
 	kit.dust(ground, r * 0.7, kit.soil(ground).color)
 	linger(ground, r, 12)
-	Audio.play("Raio", 1, 1, from(s))
-	Audio.play("Impact", 0.9, 0.9, from(s))
+	Audio.play("ChidoriGolpe", 1, 1, from(s))
+	Audio.play("Impact", 0.7, 0.9, from(s))
 	K.hit(s, 1.5, pos)
 end
 local function chidori(s: Scene, _el: any)
@@ -291,7 +291,7 @@ local function retorno(s: Scene, _el: any)
 			kit.groundRing(ground, SKY, r, 0.4, 0.9)
 			kit.dust(ground, r * 0.5, kit.soil(ground).color)
 			Audio.play("Lamina", 0.9, 0.9, from(s))
-			Audio.play("Raio", 0.9, 1.05, from(s))
+			Audio.play("RetornoCorte", 1, 1, from(s))
 			K.hit(s, 1.3)
 		end
 		return

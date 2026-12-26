@@ -243,7 +243,7 @@ local function watch(who: Player)
 		if on then
 			task.delay(0.72, function() -- as mãos fecharam nos punhos e arrancam
 				if VigiaAlado.active(model) then
-					Audio.play("Lamina", 0.9, 0.6, where)
+					Audio.play("SusanooEspadas", 1, 1, where)
 					VigiaArtes.kindle(model)
 				end
 			end)

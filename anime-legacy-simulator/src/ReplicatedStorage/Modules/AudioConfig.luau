@@ -98,6 +98,29 @@ AudioConfig.Sounds = {
 -- (enviado por outro usuário em 2020; o nome e o acesso público foram conferidos, o som em si precisa ser ouvido no Studio). Para trocar, mude o número aqui
 AudioConfig.Loops = { Chidori = "rbxassetid://4669616835" } :: { [string]: string }
 
+-- UM SOM PARA CADA JUTSU DO SASUKE: sons públicos da loja do Roblox, enviados por outros usuários (o nome de cada um está ao lado). O número, o
+-- nome e o acesso público foram conferidos; o som em si precisa ser ouvido no Studio. Para trocar um, mude só o Id.
+-- Reserva = o som de AudioConfig.Sounds que toca se o arquivo não carregar. Chave = o Id do golpe, ou o nome do momento
+export type Jutsu = { Id: string, Volume: number, Reserva: string, Pitch: number? }
+AudioConfig.Jutsus = {
+	ChidoriGolpe = { Id = id("138216093081324"), Volume = 0.9, Reserva = "Raio" }, -- sasuke_chidori (correndo, toca Loops.Chidori)
+	ArcoVoltaicoBaseX = { Id = id("111332839433993"), Volume = 0.9, Reserva = "Fogo" }, -- Sasuke fire style fireball jutsu
+	ArcoVoltaicoBaseC = { Id = id("94259165893602"), Volume = 0.9, Reserva = "Raio" }, -- Sasuke chidori stream
+	ArcoVoltaicoBaseV = { Id = id("113517313195760"), Volume = 0.9, Reserva = "Dash" }, -- Body flicker
+	RetornoCorte = { Id = id("96489352506304"), Volume = 0.9, Reserva = "Raio" }, -- electric_sword_cross
+	ArcoVoltaicoAltaZ = { Id = id("122951307323043"), Volume = 0.9, Reserva = "Raio" }, -- Chidori Katana
+	ArcoVoltaicoAltaX = { Id = id("1031156241"), Volume = 0.9, Reserva = "Sombra" }, -- Sasuke Uchiha Amaterasu Sound Effect
+	SusanooCorte = { Id = id("116399458944102"), Volume = 0.9, Reserva = "Lamina" }, -- SusanooSword1
+	ArcoVoltaicoAltaF = { Id = id("78769257422007"), Volume = 0.8, Reserva = "Raio" }, -- SFX_Energy_Blade_Lightning_AirStrike
+	KirinDesce = { Id = id("97198084769958"), Volume = 1, Reserva = "Roar" }, -- sasuke kirin
+	KirinQueda = { Id = id("118195482769396"), Volume = 1, Reserva = "Raio" }, -- Thunder Strike sound effect
+	Sharingan = { Id = id("96944413352190"), Volume = 1, Reserva = "OlhoAtiva" }, -- sharingan_sound_only
+	Mangekyou = { Id = id("107532106537669"), Volume = 1, Reserva = "OlhoAtiva" }, -- Sasuke Mangekyou Sharingan Sound Effect
+	SusanooImperfeito = { Id = id("136471288492524"), Volume = 1, Reserva = "Awaken" }, -- Naruto - Susanoo 1
+	SusanooPerfeito = { Id = id("106566975780710"), Volume = 1, Reserva = "Ultimate" }, -- Uchiha Sasuke Susanoo
+	SusanooEspadas = { Id = id("139184198755432"), Volume = 1, Reserva = "Lamina" }, -- Susanoo9
+} :: { [string]: Jutsu }
+
 -- SONS FEITOS PARA ESTE JOGO (arquivos na pasta sons/, gerados por tools/sons/sons.py). O Roblox só toca áudio enviado à conta de quem
 -- publica o jogo: envie o arquivo (Criar > Áudio) e cole aqui o "rbxassetid://NUMERO". Vazio = usa as camadas de cima.
 AudioConfig.Proprios = {

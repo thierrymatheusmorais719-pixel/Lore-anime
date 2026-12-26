@@ -20,11 +20,11 @@ if Config.CorridaDoPacote then
 	}
 end
 Config.Espelha = { "Jump", "Rise", "Apex", "Fall", "WalkStop" } -- estes também têm a versão espelhada, para o pulo não sair sempre com a mesma perna
-Config.EstiloBracos = if Config.CorridaDoPacote then 0.7 else 0.3 -- quanto os braços vão mais para trás na corrida dos personagens rápidos
+Config.EstiloBracos = if Config.CorridaDoPacote then 0.7 else 0.6 -- quanto os braços vão mais para trás na corrida dos personagens rápidos
 
 -- velocidade (studs/s)
 Config.Parado = 1.2 -- abaixo disto está parado
-Config.CorridaComeca, Config.CorridaCheia = 8, 22 -- entre as duas, a caminhada vai virando corrida
+Config.CorridaComeca, Config.CorridaCheia = 17.5, 24 -- entre as duas, a caminhada vai virando corrida. A velocidade normal (16) é andar puro
 Config.EstadoCorrida = 20 -- a partir daqui o estado se chama "Run"
 Config.CicloMin, Config.CicloMax = 0.55, 2.7 -- voltas da passada por segundo (uma volta = dois passos)
 Config.CicloCaminhada, Config.CicloCorrida = 1, 1 -- multiplica a velocidade da passada (1 = o pé não escorrega)

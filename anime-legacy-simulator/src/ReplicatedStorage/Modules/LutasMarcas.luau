@@ -769,7 +769,7 @@ local SPECIAL: { [string]: K.Draw } = {
 				VigiaChegada.play(s.model :: Model, s.mine, feet, s.dir, hits[#hits])
 			end
 			Vigia.strike(s.model, s.dir, hits, function(i, tip)
-				Audio.play(if i == 1 then "Lamina" else "Slam", 0.9, 0.7, where)
+				Audio.play(if i == 1 then "SusanooCorte" else "Slam", 0.9, 0.7, where)
 				if i < #hits then -- o corte: uma lua de luz varre a frente
 					kit.slash(K.aim(V(tip.X, ground.Y + 5, tip.Z), s.dir) * ANG(0, 0, rad(-24)), Vigia.Lilac, radius * 2.4, 2.4, 0.34)
 					VigiaCliente.crash(tip, ground, radius, false)

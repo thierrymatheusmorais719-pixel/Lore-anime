@@ -114,7 +114,7 @@ local function export(name, eye, look, fov)
 		elseif string.sub(d.Name, 1, 4) == "Tufo" and cfs[d] then
 			table.insert(list, part("Ball", d.Size, cfs[d], d.Color, "SmoothPlastic", 0))
 		elseif d.Name ~= "HumanoidRootPart" and cfs[d] and (d.Transparency or 0) < 1 and (d.LocalTransparencyModifier or 0) < 1 then
-			table.insert(list, part(if d.Name == "Head" then "Head" else "Rounded", if d.Name == "Head" and d.Parent == me then V(1.2, 1.2, 1.2) else d.Size, cfs[d], LOOK[d.Name] or (if REAL then rgb(234, 188, 152) else rgb(214, 208, 204)), "Fabric", 0))
+			table.insert(list, part(if d.Name == "Head" or d.Name == "OlharRosto" then "Head" else "Rounded", if d.Name == "OlharRosto" or d.Name == "Head" and d.Parent == me then V(1.2, 1.2, 1.2) else d.Size, cfs[d], LOOK[if d.Name == "OlharRosto" then "Head" else d.Name] or (if REAL then rgb(234, 188, 152) else rgb(214, 208, 204)), "Fabric", 0))
 		end
 	end
 	if not eye then
@@ -137,11 +137,12 @@ local function export(name, eye, look, fov)
 	grade ..= SKIN_MAPS or "" -- imagens de superfície do gigante (SkinTexture), as mesmas do jogo
 	local ghost = workspace:FindFirstChild("VigiaVulto", true)
 	if ghost and (ghost.FillTransparency or 0) < 0.5 then grade ..= '"vulto":true,' end
-	local eyes = me:FindFirstChild("Head") and me.Head:FindFirstChild("OlharAcesos")
+	local faceHost = me:FindFirstChild("Head") and (me.Head:FindFirstChild("OlharRosto") or me.Head) -- skins com rosto na textura ganham outra cabeça
+	local eyes = faceHost and faceHost:FindFirstChild("OlharAcesos")
 	if eyes then -- o rosto pintado na cabeca: os desenhos que estao nela neste instante, somados
 		local layers = {}
 		for _, n in ipairs({ "Fechados", "Sangue", "Acesos" }) do
-			local d = me.Head:FindFirstChild("Olhar" .. n)
+			local d = faceHost:FindFirstChild("Olhar" .. n)
 			if d and (d.Transparency or 0) < 0.5 and d.ColorMapContent and d.ColorMapContent.Object.pixels then table.insert(layers, d.ColorMapContent.Object.pixels) end
 		end
 		local out = table.create(512 * 512)
@@ -734,12 +735,16 @@ if REAL then -- expansão de domínio com o ClientController real: sinal de mão
 		end
 		task.spawn(require(RS.Modules.OlharTempestade).preload, true)
 		SIM.frames(400)
-		for n = 1, 3 do -- as fases, de perto
+		local textured = Instance.new("SpecialMesh") -- as fases, de perto, numa skin de rosto na textura
+		textured.MeshType, textured.Parent = Enum.MeshType.FileMesh, p.Character.Head
+		for n = 1, 3 do
 			require(RS.Modules.OlharTempestade).mask(p.Character, false, n)
 			SIM.frames(20)
+			assert(p.Character.Head:FindFirstChild("OlharRosto"), "a cabeça nova não entrou")
 			export("luta_olhar_2" .. n, V(1.1, 5.2, -5.6), V(0, 4.55, 0), 46)
 		end
 		require(RS.Modules.OlharTempestade).unmask(p.Character)
+		textured:Destroy()
 		p:SetAttribute("Olho", true)
 		RS.Remotes.PowerEffect:FireClient(p, p, "ArcoVoltaico", "OlharTempestade", ORIGIN, AHEAD)
 		local gone = 0

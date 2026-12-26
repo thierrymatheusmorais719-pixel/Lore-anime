@@ -145,6 +145,34 @@ do
 	fire("TechniqueRequest", "OlharTempestade", EAST)
 	SIM.frames(math.ceil((Olhar.Time + 0.6) * 60))
 	check(p:GetAttribute("Olho") == true, "e acende de novo")
+	do -- skins: cabeça nova do Roblox (rosto na textura) com máscara e cabelo
+		local model, head = p.Character, p.Character.Head
+		local old = head:FindFirstChildOfClass("SpecialMesh")
+		Olhar.unmask(model)
+		local shape = old or Instance.new("SpecialMesh")
+		local kind = shape.MeshType
+		shape.MeshType, shape.Parent = Enum.MeshType.FileMesh, head
+		local function wear(name, type, hook)
+			local a, h, at = Instance.new("Accessory"), Instance.new("Part"), Instance.new("Attachment")
+			a.Name, a.AccessoryType, h.Name, at.Name = name, type, "Handle", hook
+			at.Parent, h.Parent, a.Parent = h, a, model
+			return h
+		end
+		local cover, hair = wear("Mascara", Enum.AccessoryType.Face, "FaceFrontAttachment"), wear("Cabelo", Enum.AccessoryType.Hair, "HairAttachment")
+		Olhar.mask(model, false)
+		local new = head:FindFirstChild("OlharRosto")
+		check(new ~= nil and new:FindFirstChild("OlharAcesos") ~= nil and new.OlharAcesos.Transparency == 0 and new.Transparency == 0 and head.Transparency == 1, "cabeça da skin com rosto na textura: entra a cabeça com os olhos no lugar")
+		check(cover.Transparency == 1 and hair.Transparency == 0, "a máscara sai da frente dos olhos e o cabelo fica")
+		head.Transparency = 0
+		SIM.frames(6)
+		check(head.Transparency == 1, "a cabeça da skin não volta por cima")
+		Olhar.unmask(model)
+		check(head.Transparency == 0 and cover.Transparency == 0 and head:FindFirstChild("OlharRosto") == nil, "apagou: a skin volta inteira")
+		cover.Parent:Destroy()
+		hair.Parent:Destroy()
+		if old then shape.MeshType = kind else shape:Destroy() end
+		Olhar.mask(model, false)
+	end
 	table.clear(SIM.groundPlanes)
 end
 print("CHEGADA")

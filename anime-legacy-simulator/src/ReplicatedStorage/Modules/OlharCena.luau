@@ -143,7 +143,7 @@ function OlharCena.awaken(model: Model?, mine: boolean, pos: Vector3, stage: num
 	local where = if mine then nil else pos
 	Olhar.mask(model, false, math.max(1, stage - 1))
 	Audio.play("Lamina", 0.3, 1.2 + 0.1 * stage, where)
-	task.delay(Olhar.Step.New - 0.1, Audio.play, "OlhoAtiva", 0.55 + 0.1 * stage, 1.2 - 0.08 * stage, where)
+	task.delay(Olhar.Step.New - 0.1, Audio.play, "Sharingan", 0.6 + 0.1 * stage, 1.08 - 0.04 * stage, where)
 	task.delay(Olhar.Step.New, function()
 		local who = Players:GetPlayerFromCharacter(model)
 		if who and stageOf(who) == stage then
@@ -255,11 +255,11 @@ function OlharCena.play(model: Model?, mine: boolean, pos: Vector3, dir: Vector3
 		Audio.play("Lamina", 0.35, 1.5, where)
 	end)
 	at(O.Open - 0.1, function() -- o corte do som cai no instante em que os olhos abrem
-		Audio.play("OlhoAtiva", 0.7, 1.15, where)
+		Audio.play("Sharingan", 0.9, 1, where)
 		shake(0.35, 0.25)
 	end)
 	at(O.Evolve - 0.1, function() -- e, mais grave, quando as gotas viram a estrela
-		Audio.play("OlhoAtiva", 1, 0.85, where)
+		Audio.play("Mangekyou", 1, 1, where)
 		shake(0.5, 0.3)
 	end)
 	-- o sangue pinga: rápido enquanto a câmera olha, depois cada vez mais raro, deixando o rastro de quem anda

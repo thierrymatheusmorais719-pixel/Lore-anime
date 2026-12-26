@@ -66,7 +66,7 @@ function ImperfeitoCliente.call(who: Player, pos: Vector3, dir: Vector3)
 	local mine = who == me
 	local where = if mine then nil else pos
 	local feet = pos + kit.GROUND
-	Audio.play("Awaken", 0.8, 0.8, where)
+	Audio.play("SusanooImperfeito", 1, 1, where)
 	kit.flash(feet + UP * 4, PALE, 6)
 	kit.groundRing(feet + UP * 0.3, LILAC, 30, 0.6, 1.4)
 	kit.cracks(feet, 20, LILAC, 7, 2.2)

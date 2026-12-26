@@ -488,7 +488,7 @@ local function passada(p: {number}, phase: number, forward: number, side: number
 	p[24]=0
 end
 
-local BACK = { -46, 8, 15, -46, -8, -15 } -- braços soltos para trás, de quem corre muito rápido
+local BACK = { -58, 8, 15, -58, -8, -15 } -- braços soltos para trás, de quem corre muito rápido
 local function moving(actor: Actor, k: number, dt: number)
 	local f, x, run = -actor.way.Z, actor.way.X, actor.run
 	local front, back, side = math.max(0, f) ^ 2, math.max(0, -f) ^ 2, x * x
@@ -534,7 +534,7 @@ local function gather(actor: Actor, dt: number)
 			moving(actor, track.weight, dt)
 		else
 			local clip = Clips[name]
-			local start = if name == "RunStart" then 0.6 + 0.4 * actor.run else 1
+			local start = if name == "RunStart" then 0.4 + 0.6 * actor.run else 1
 			put(name, track.t / clip.Time, track.weight * start)
 			if start < 1 then
 				moving(actor, track.weight * (1 - start), dt)

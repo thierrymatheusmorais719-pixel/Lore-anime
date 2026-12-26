@@ -54,16 +54,22 @@ def casca(q):
     return smin(d, tube(q, [V(.1, -.86, 8.6), V(.42, -.8, 8.8), V(.78, -.45, 9.04)], [.15, .17, .1]), .16) # sobrancelha brava
 def sock(q): return smin(ellipsoid(q, EYE, SOCK, (0, -16, 0)), ellipsoid(q, (.8, .05, 8.02), (.2, .4, .2)), .02)
 def nariz(q): return ellipsoid(q, (.105, -1.02, 8.13), (.1, .34, .2), (0, 14, 0))
-def teeth(q, z, zz, r, y0, n=5):
+def teeth(q, z, zz, r, y0, n=5, taper=1): # dentes retos e juntos, de caveira: cada um é uma placa de quina redonda, mais estreita na raiz
     L = []
-    for i in range(n): a = (i + .5) * .235 / r * .9; c = V(r * math.sin(a), y0 - r * 1.15 * math.cos(a), z); L.append(ellipsoid(q, c, (.108, .1, zz * (1.12 if i == 2 else 1)), (0, 0, math.degrees(a))))
+    for i in range(n):
+        a = (i + .5) * .2 / r * .92; c = V(r * math.sin(a), y0 - r * 1.15 * math.cos(a), z); d = q - c; h = zz * (1.1 if i == 2 else 1 - .05 * max(0, i - 2)); w = .088 - .018 * np.clip(d[:, 2] * taper / h, -1, 1)
+        x, y, t = np.abs(d @ V(math.cos(a), math.sin(a), 0)) - w + .035, np.abs(d @ V(math.sin(a), -math.cos(a), 0)) - .035, np.abs(d[:, 2]) - h + .035
+        L.append(np.sqrt(np.maximum(x, 0) ** 2 + np.maximum(y, 0) ** 2 + np.maximum(t, 0) ** 2) + np.minimum(np.maximum(np.maximum(x, y), t), 0) - .035)
     return np.minimum.reduce(L)
 def cranio(p):
     q = fold(p); d = smax(smax(casca(q), -sock(q), .04), -nariz(q), .03); d = smin(d, teeth(q, 7.53, .19, .5, -.36), .02)
     return smin(d, tube(q, spline([V(.66, .2, 9.6), V(1.05, .22, 9.8), V(1.4, .16, 10.12), V(1.64, .04, 10.55), V(1.72, -.06, 10.95)], 9), np.interp(np.linspace(0, 1, 9), (0, .3, .6, .85, 1), (.36, .28, .18, .08, .015)), .1), .14)
-def queixo(p):
-    q = fold(p); d = tube(q, [V(.74, .3, 8.1), V(.72, .12, 7.45), V(.5, -.5, 6.98), V(0, -.8, 6.9)], [.13, .2, .22, .24], .14); d = smin(d, ellipsoid(q, (0, -.8, 6.86), (.32, .2, .2)), .1)
-    return smin(d, teeth(q, 7.2, .17, .46, -.36), .02)
+def queixo(p): # mandíbula fina: sobe até a orelha, quebra no canto e desce em V até um queixo estreito e quadrado
+    q = fold(p); d = tube(q, [V(.7, .32, 8.1), V(.68, .2, 7.72), V(.61, .06, 7.38)], [.09, .12, .13], .06)
+    d = smin(d, tube(q, [V(.61, .06, 7.38), V(.42, -.45, 7.0), V(.2, -.84, 6.7)], [.13, .135, .13], .06), .06) # a linha que desce
+    d = smin(d, tube(q, [V(.45, -.4, 7.02), V(.27, -.74, 6.99), V(0, -.87, 6.98)], [.1, .1, .1], .06), .09) # onde nascem os dentes
+    d = smin(d, near([cone(q, (.13, -.92, 6.66), (.1, -.95, 6.45), .13, .1), cone(q, (0, -.9, 6.95), (0, -.95, 6.5), .1, .12)], .07), .09) # a ponta
+    return smin(d, teeth(q, 7.2, .17, .46, -.36, 5, -1), .02)
 # ---------------------------------------------------------------- braços: o esquerdo (x > 0) de osso, o direito (x < 0) já com músculo
 SE, EE, WE = V(3.05, 1.55, 6.65), V(5.35, .9, 4.15), V(5.2, -2.5, 2.7)
 SD, ED, WD = V(-3.0, 1.55, 6.6), V(-5.75, .35, 3.55), V(-2.35, -3.0, 2.0)
@@ -107,7 +113,7 @@ def paint(m, f, dark=None):
     return np.stack([np.interp(k, (0, .28, .5, .72, .92), [c[j] for c in TINT]) for j in range(3)], 1) * (np.clip(k / .08, .25, 1))[:, None]
 def furo(P): # fundo das órbitas, do nariz e da boca
     q = fold(P); return np.clip(-casca(q) / .05 - .3, 0, 1) * (np.minimum(sock(q), nariz(q) - .02) < .05)
-PARTS = [("Tronco", tronco, (-3.4, .1, .1), (3.4, 4.4, 8.2), .085, 17500, (0, 2.8, .7), None, None), ("Cabeca", cranio, (-2.1, -1.3, 7.2), (2.1, 1.9, 11.4), .055, 9500, (0, 1.2, 7.7), "Tronco", furo), ("Queixo", queixo, (-1.2, -1.3, 6.5), (1.2, .7, 8.4), .05, 4200, (0, .25, 8.1), "Cabeca", None),
+PARTS = [("Tronco", tronco, (-3.4, .1, .1), (3.4, 4.4, 8.2), .085, 17500, (0, 2.8, .7), None, None), ("Cabeca", cranio, (-2.1, -1.3, 7.2), (2.1, 1.9, 11.4), .055, 9500, (0, 1.2, 7.7), "Tronco", furo), ("Queixo", queixo, (-1.2, -1.3, 6.2), (1.2, .7, 8.4), .042, 5200, (0, .25, 8.1), "Cabeca", None),
     ("BracoD", upD, (-7, -.8, 2.8), (-1.6, 3.6, 8.7), .1, 5000, SD, "Tronco", None), ("AnteD", lowD, (-7.4, -5, .6), (2.2, 2.2, 5.8), .09, 8000, ED, "BracoD", None), ("BracoE", upE, (2.3, 0, 3.4), (6.1, 2.3, 7.4), .07, 2200, SE, "Tronco", None), ("AnteE", lowE, (4, -5.6, .1), (6.8, 1.6, 5), .065, 7500, EE, "BracoE", None)]
 def olhos():
     m = Mesh()

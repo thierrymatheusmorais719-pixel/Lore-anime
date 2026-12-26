@@ -6,6 +6,7 @@
 
 local SoundService = game:GetService("SoundService")
 local TweenService = game:GetService("TweenService")
+local ContentProvider = game:GetService("ContentProvider")
 local Modules = script.Parent
 local AudioConfig = require(Modules:WaitForChild("AudioConfig"))
 
@@ -108,6 +109,26 @@ local function start(layer: AudioConfig.Layer, volume: number, pitch: number, po
 end
 
 local last: { [string]: number } = {}
+-- os sons dos jutsus são de outros usuários: baixa antes da luta e anota os que não vieram, para tocar a reserva no lugar
+local broken: { [string]: boolean } = {}
+function Audio.missing(file: string, status: Enum.AssetFetchStatus)
+	if status == Enum.AssetFetchStatus.Failure or status == Enum.AssetFetchStatus.TimedOut then
+		broken[file] = true
+	end
+end
+task.spawn(function()
+	local files = {}
+	for _, j in pairs(AudioConfig.Jutsus) do
+		table.insert(files, j.Id)
+	end
+	pcall(function()
+		ContentProvider:PreloadAsync(files :: any, Audio.missing)
+	end)
+end)
+-- o som deste golpe: o dele, se tiver; senão, o do elemento
+function Audio.of(ability: string, element: string): string
+	return if AudioConfig.Jutsus[ability] then ability else element
+end
 -- pos = nil toca "na tela" (golpes do próprio jogador); com pos, vem daquele ponto e não toca de longe
 function Audio.play(name: string, volume: number?, pitch: number?, pos: Vector3?)
 	local me = game:GetService("Players").LocalPlayer
@@ -115,7 +136,10 @@ function Audio.play(name: string, volume: number?, pitch: number?, pos: Vector3?
 		return -- tela inicial > Configurações > Som de combate
 	end
 	local own = AudioConfig.Proprios[name]
-	local layers = if own and own ~= "" then { { Id = own, Volume = 1, Pitch = 1 } } else AudioConfig.Sounds[name]
+	local jutsu = AudioConfig.Jutsus[name]
+	local layers: { AudioConfig.Layer }? = if own and own ~= "" then { { Id = own, Volume = 1, Pitch = 1 } }
+		elseif jutsu and not broken[jutsu.Id] then { { Id = jutsu.Id, Volume = jutsu.Volume, Pitch = jutsu.Pitch or 1 } }
+		else AudioConfig.Sounds[if jutsu then jutsu.Reserva else name]
 	if not layers then
 		return
 	end

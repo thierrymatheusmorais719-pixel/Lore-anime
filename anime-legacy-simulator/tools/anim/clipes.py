@@ -67,42 +67,49 @@ def cycle(body, foot, extra=None):
 STRIDE = {}
 def walk(name, stride, duty, reach, body, foot, note):
     STRIDE[name] = stride; clip(name, 1, True, cycle(body, foot), note)
-w = 6.4; d = .27; z = w * d / 2
+# ANDAR: ereto e firme. O corpo desce no contato e sobe na passagem; o ombro e o braço acompanham a perna do outro lado, com um pequeno atraso
+w = 8.4; d = .3; z = w * d / 2
 walk("Walk", w, d, z, [
-    (0, dict(move=(.05, -.56, .1), torso=(-35, 9, 2.4), head=(31, -8, -1.6), ra=(-43, 8, 27), la=(-30, -8, -29), hips=-9, spin=0)),
-    (.135, dict(move=(.1, -.66, .1), torso=(-38, 3, 4), head=(34, -3, -3), ra=(-38, 8, 31), la=(-35, -8, -26), hips=-3)),
-    (.35, dict(move=(.02, -.42, .1), torso=(-32.5, -7, .8), head=(28, 6, 0), ra=(-31, 8, 29), la=(-42, -8, -27), hips=8))],
-    gait(z, -z, (.62, -1.5), (.3, .05), (.46, 1.24), d), "andar ninja: agachado, tronco para a frente e os dois braços jogados para trás, abertos")
-w = 12.6; d = .15; z = w * d / 2
+    (0, dict(move=(.0, -.3, .02), torso=(-8, -10, .5), head=(6, 9, -.5), ra=(-31, 0, 9), la=(29, 0, -11), hips=8, spin=0)),
+    (.09, dict(move=(.07, -.35, .02), torso=(-10, -8, 1.8), head=(8.5, 7, -1.4), ra=(-34, 0, 10), la=(33, 0, -12), hips=6)),
+    (.25, dict(move=(.08, -.12, .03), torso=(-7.5, 0, 1.6), head=(5.5, 0, -1.2), ra=(-6, 0, 11), la=(4, 0, -10), hips=0)),
+    (.37, dict(move=(.04, -.04, .03), torso=(-6.5, 6, .4), head=(4.5, -5.5, -.3), ra=(17, 0, 11), la=(-17, 0, -9), hips=-5))],
+    gait(z, -z, (.55, -1.62), (.42, .0), (.34, 1.36), d), "andar firme: corpo ereto, passada longa, braços soltos balançando ao contrário das pernas")
+w = 12.6; d = .2; z = w * d / 2
 walk("Run", w, d, z, [
-    (0, dict(move=(.04, -.7, .2), torso=(-60, 8, 2.8), head=(54, -7, -1.6), ra=(-47, 12, 23), la=(-36, -12, -26), hips=-12, spin=0)),
-    (.075, dict(move=(.08, -.82, .2), torso=(-63, 4, 4.4), head=(57, -3, -3), ra=(-43, 12, 27), la=(-40, -12, -23), hips=-4)),
-    (.3, dict(move=(.01, -.46, .22), torso=(-56, -7, 0), head=(50, 6, 0), ra=(-36, 12, 25), la=(-47, -12, -22), hips=11))],
-    gait(z, -z, (1.05, -1.62), (.5, .1), (.72, 1.7), d), "corrida ninja: corpo quase deitado e baixo, braços esticados para trás e abertos, passada rápida")
-w = 5.2; d = .36; z = w * d / 2
+    (0, dict(move=(.02, -.42, .12), torso=(-34, -7, 1.4), head=(29, 6, -1), ra=(-46, 6, 15), la=(-34, -6, -17), hips=10, spin=0)),
+    (.09, dict(move=(.06, -.5, .12), torso=(-37, -5, 2.4), head=(32, 4, -1.8), ra=(-48, 6, 17), la=(-31, -6, -15), hips=7)),
+    (.25, dict(move=(.05, -.2, .14), torso=(-33, 0, 1.4), head=(28, 0, -1), ra=(-41, 6, 16), la=(-38, -6, -16), hips=0)),
+    (.37, dict(move=(.02, -.1, .14), torso=(-31, 5, .2), head=(26.5, -4, 0), ra=(-36, 6, 15), la=(-44, -6, -15), hips=-6))],
+    gait(z, -z, (.95, -1.7), (.55, .1), (.5, 1.6), d), "corrida ninja: tronco inclinado, braços soltos para trás, joelho alto e passada longa")
+w = 7.4; d = .32; z = w * d / 2
 walk("Back", w, d, z, [
-    (0, dict(move=(.05, -.34, -.04), torso=(-5, 7, 1), head=(4, -7, 0), ra=(20, 0, 14), la=(-8, 0, -14), hips=6, spin=0)),
-    (.18, dict(move=(.09, -.38, -.04), torso=(-3, 2, 2), head=(2, -2, -1), ra=(12, 0, 16), la=(2, 0, -16), hips=2)),
-    (.4, dict(move=(.01, -.28, -.04), torso=(-6, -6, 0), head=(5, 6, 0), ra=(-6, 0, 14), la=(18, 0, -14), hips=-5))],
-    [(0, (.55, 0, -z), "LINEAR"), (d, (.55, 0, z), None), (d + .2, (.5, .3, .72), None), (d + .42, (.55, .3, -.8), None)], "recuo na ponta dos pés")
+    (0, dict(move=(.0, -.28, -.04), torso=(-3, 7, .6), head=(2, -7, 0), ra=(22, 0, 10), la=(-18, 0, -10), hips=6, spin=0)),
+    (.1, dict(move=(.06, -.32, -.04), torso=(-2, 5, 1.6), head=(1, -5, -1), ra=(23, 0, 11), la=(-20, 0, -11), hips=4)),
+    (.3, dict(move=(.06, -.12, -.04), torso=(-4, -2, 1), head=(3, 2, -.6), ra=(2, 0, 11), la=(3, 0, -11), hips=-2))],
+    [(0, (.52, 0, -z), "LINEAR"), (d, (.52, 0, z), None), (d + .2, (.48, .34, .6), None), (d + .44, (.52, .32, -1.0), None)], "recuo na ponta dos pés")
 # lateral: um pé abre, o outro alcança
-w = 5.0; d = .36; z = w * d / 2
+w = 6.6; d = .28; z = w * d / 2
 def side_keys():
-    body = dict(move=(.05, -.4, 0), torso=(-13, 0, 6), head=(9, 0, -5), ra=(14, 0, 24), la=(20, 0, -20), hips=0, spin=0)
+    body = dict(move=(.05, -.3, 0), torso=(-7, 0, 5), head=(5, 0, -4), ra=(8, 0, 20), la=(12, 0, -16), hips=0, spin=0)
     k = {0: dict(body, rf=(.75 + z, 0, -.1), lf=(-.35, .22, .12), ease={"rf": "LINEAR"}),
-         .18: dict(move=(.02, -.46, 0), torso=(-15, 0, 8), ra=(8, 0, 30), la=(26, 0, -14), lf=(-.05, .3, .14)),
-         d: dict(rf=(.75 - z, 0, -.1), move=(.0, -.4, 0), torso=(-13, 0, 6)),
-         .5: dict(move=(-.02, -.3, 0), torso=(-11, 0, 3), head=(8, 0, -3), ra=(18, 0, 18), la=(14, 0, -26), lf=(-.72 + z, 0, .12), rf=(.15, .28, -.1), ease={"lf": "LINEAR"}),
-         .7: dict(rf=(1.0, .36, -.1), move=(.0, -.36, 0)),
-         .5 + d: dict(lf=(-.72 - z, 0, .12), move=(.03, -.36, 0), torso=(-12, 0, 5))}
+         .14: dict(move=(.02, -.35, 0), torso=(-9, 0, 6.5), ra=(2, 0, 25), la=(17, 0, -11), lf=(-.05, .3, .14)),
+         d: dict(rf=(.75 - z, 0, -.1), move=(.0, -.28, 0), torso=(-7, 0, 5)),
+         .5: dict(move=(-.02, -.18, 0), torso=(-5, 0, 2.5), head=(4, 0, -2), ra=(12, 0, 14), la=(6, 0, -21), lf=(-.72 + z, 0, .12), rf=(.15, .28, -.1), ease={"lf": "LINEAR"}),
+         .7: dict(rf=(1.0, .36, -.1), move=(.0, -.24, 0)),
+         .5 + d: dict(lf=(-.72 - z, 0, .12), move=(.03, -.26, 0), torso=(-6, 0, 4))}
     k[1.0] = {a: b for a, b in k[0].items() if a != "ease"}
     return sorted(k.items())
 STRIDE["SideR"] = w; clip("SideR", 1, True, side_keys(), "passo lateral curto"); mirror("SideL", "SideR"); STRIDE["SideL"] = w
 
 clip("RunStart", .3, False, [
-    (0, dict(move=(0, -.44, -.08), torso=(-20, 18, 0), head=(17, -16, 0), ra=(8, 0, 16), la=(14, 0, -13), rf=(.66, 0, -.8), lf=(-.62, 0, .56), hips=16, spin=0)),
-    (.32, dict(move=(0, -.78, .1), torso=(-50, 24, -3), head=(48, -21, 2), ra=(30, 0, 16), la=(-38, 0, -30), rf=(.6, 0, -1.25), lf=(-.55, .1, .95), hips=18)),
-    (1, dict(move=(0, -.62, .3), torso=(-61, -6, 2), head=(54, 6, 0), ra=(-42, 12, 25), la=(-42, -12, -25), rf=(.5, .6, 1.4), lf=(-.5, .06, -1.42), hips=-11))], "agacha, empurra o chão e joga os braços para trás")
+    (0, dict(move=(0, -.36, 0), torso=(-15, 14, 0), head=(13, -13, 0), ra=(-14, 0, 14), la=(14, 0, -12), rf=(.66, 0, -.7), lf=(-.6, 0, .56), hips=14, spin=0)),
+    (.35, dict(move=(0, -.46, .1), torso=(-27, 10, -1), head=(24, -9, 1), ra=(12, 0, 13), la=(-18, 0, -14), rf=(.58, 0, -1.15), lf=(-.52, .3, .9), hips=8)),
+    (1, dict(move=(0, -.26, .12), torso=(-22, -6, .5), head=(18, 5, 0), ra=(-32, 0, 11), la=(18, 0, -12), rf=(.5, .34, 1.36), lf=(-.5, .02, -1.3), hips=-4))], "inclina, empurra o chão e já sai no passo")
+clip("WalkStop", .36, False, [
+    (0, dict(move=(0, -.3, 0), torso=(-7, -8, 0), head=(5, 7, 0), ra=(-26, 0, 11), la=(24, 0, -12), rf=(.55, 0, .7), lf=(-.55, .12, -.8), hips=0, spin=0)),
+    (.4, dict(move=(0, -.4, -.04), torso=(-3, 6, 0), head=(3, -6, 0), ra=(6, 0, 15), la=(6, 0, -15), rf=(.72, 0, .2), lf=(-.62, .16, .1), hips=8)),
+    (1, A)], "dois passinhos curtos e o corpo assenta")
 clip("RunStop", .5, False, [
     (0, dict(move=(0, -.6, 0), torso=(-40, 4, 0), head=(35, -4, 0), ra=(-40, 0, 26), la=(-40, 0, -26), rf=(.55, 0, -.4), lf=(-.6, .1, .95), hips=0, spin=0)),
     (.24, dict(move=(0, -.9, -.26), torso=(13, 28, -5), head=(-8, -26, 3), ra=(30, 0, 48), la=(18, 0, -60), rf=(.95, 0, -.8), lf=(-.66, 0, 1.28), hips=28)),

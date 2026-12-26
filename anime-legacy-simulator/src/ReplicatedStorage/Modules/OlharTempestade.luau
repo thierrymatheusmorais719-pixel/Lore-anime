@@ -540,8 +540,9 @@ local function picture(parent: Instance, name: string, order: number): ImageLabe
 	return l
 end
 -- O ROSTO é desenho (Decal) na própria cabeça, como o rosto padrão do Roblox: acompanha a curva dela e não fica nada solto na frente.
--- Só uma cabeça de malha própria (MeshPart), que não tem lugar para esse desenho, recebe uma folha rente à pele
-type Mask = { head: BasePart, sheet: Part?, face: Decal?, clear: number, shut: Decal, lit: Decal, blood: Decal, skin: Decal?, lamp: PointLight, red: EditableImage?, wet: number, stage: number, bornAt: number, openAt: number }
+-- As cabeças novas do Roblox (com o rosto dentro da textura) e as de malha própria não mostram esse desenho. Nelas, enquanto os olhos estão acesos, a cabeça
+-- da skin fica escondida e no lugar entra uma cabeça padrão, na mesma cor de pele, com o rosto dos olhos. Máscaras e óculos também saem da frente
+type Mask = { head: BasePart, sheet: Part?, hidden: { { any } }, shut: Decal, lit: Decal, blood: Decal, skin: Decal?, lamp: PointLight, red: EditableImage?, wet: number, stage: number, bornAt: number, openAt: number }
 local masks: { [Model]: Mask } = {}
 local function sticker(parent: Instance, name: string, order: number): Decal
 	local d = Instance.new("Decal")
@@ -551,6 +552,56 @@ local function sticker(parent: Instance, name: string, order: number): Decal
 	end
 	d.Parent = parent
 	return d
+end
+-- a cabeça padrão que entra no lugar da cabeça da skin
+local function newHead(model: Model, head: BasePart): Part
+	local tall = if head:IsA("MeshPart") then math.clamp(head.Size.Y / 1.2, 0.5, 3) else 1 -- a cabeça do R6 tem sempre a mesma altura
+	local colors = model:FindFirstChildOfClass("BodyColors")
+	local p = Instance.new("Part")
+	p.Name = "OlharRosto"
+	p.Size = V(2, 1, 1) * tall
+	p.Color, p.Material = if colors then colors.HeadColor3 else head.Color, Enum.Material.SmoothPlastic
+	p.TopSurface, p.BottomSurface = Enum.SurfaceType.Smooth, Enum.SurfaceType.Smooth
+	p.CanCollide, p.CanTouch, p.CanQuery, p.Massless = false, false, false, true
+	p.CFrame = head.CFrame
+	local shape = Instance.new("SpecialMesh")
+	shape.MeshType, shape.Scale = Enum.MeshType.Head, V(1.25, 1.25, 1.25)
+	shape.Parent = p
+	local weld = Instance.new("Weld")
+	weld.Part0, weld.Part1 = head, p
+	weld.Parent = p
+	p.Parent = head
+	return p
+end
+-- é a cabeça clássica, que aceita o desenho do rosto?
+local function classic(head: BasePart): boolean
+	if head:IsA("MeshPart") then
+		return false
+	end
+	local shape = head:FindFirstChildOfClass("SpecialMesh")
+	return shape == nil or shape.MeshType == Enum.MeshType.Head
+end
+local COVERS = { [Enum.AccessoryType.Face] = true, [Enum.AccessoryType.Eyebrow] = true, [Enum.AccessoryType.Eyelash] = true }
+-- tudo o que ficaria por cima dos olhos: o rosto da skin, máscaras, óculos, sobrancelhas
+local function covering(model: Model, head: BasePart): { any }
+	local list: { any } = {}
+	for _, d in ipairs(head:GetChildren()) do
+		if d:IsA("Decal") then
+			table.insert(list, d)
+		end
+	end
+	for _, item in ipairs(model:GetChildren()) do
+		local handle = item:IsA("Accessory") and item:FindFirstChild("Handle")
+		if handle and handle:IsA("BasePart") and (COVERS[(item :: Accessory).AccessoryType] or handle:FindFirstChild("FaceFrontAttachment") or handle:FindFirstChild("FaceCenterAttachment")) then
+			table.insert(list, handle)
+			for _, d in ipairs(handle:GetDescendants()) do
+				if d:IsA("Decal") or d:IsA("BasePart") then
+					table.insert(list, d)
+				end
+			end
+		end
+	end
+	return list
 end
 function OlharTempestade.unmask(model: Model)
 	local m = masks[model]
@@ -565,8 +616,8 @@ function OlharTempestade.unmask(model: Model)
 		if m.red then
 			(m.red :: EditableImage):Destroy()
 		end
-		if m.face then
-			m.face.Transparency = m.clear
+		for _, h in ipairs(m.hidden) do
+			h[1].Transparency = h[2]
 		end
 	end
 end
@@ -610,6 +661,9 @@ local function spinFaces()
 			local near = { false, false, false, false } -- só gira a fase que alguém perto está usando
 			local eye = workspace.CurrentCamera
 			for _, m in pairs(masks) do
+				if m.sheet and m.head.Transparency < 1 then
+					m.head.Transparency = 1 -- outro efeito devolveu a cabeça da skin: os olhos continuam no lugar dela
+				end
 				if m.lit.Transparency < 0.5 then
 					fresh = math.min(fresh, now - m.openAt)
 					near[m.stage] = near[m.stage] or (eye ~= nil and (eye.CFrame.Position - m.head.Position).Magnitude < 90)
@@ -638,30 +692,19 @@ function OlharTempestade.mask(model: Model, scene: boolean, stage: number?)
 		return
 	end
 	OlharTempestade.unmask(model)
-	local carrier: BasePart, sheet: Part? = head, nil
-	if head:IsA("MeshPart") then
-		local tall = head.Size.Y
-		local front = head:FindFirstChild("FaceFrontAttachment")
-		local at = CFrame.new(0, 0, if front and front:IsA("Attachment") then front.Position.Z - 0.01 else -head.Size.Z * 0.5 - 0.01)
-		local p = Instance.new("Part")
-		p.Name = "OlharRosto"
-		p.Size, p.Transparency = V(tall, tall, 0.02), 1
-		p.CanCollide, p.CanTouch, p.CanQuery, p.CastShadow, p.Massless = false, false, false, false, true
-		p.CFrame = head.CFrame * at
-		local weld = Instance.new("Weld")
-		weld.Part0, weld.Part1, weld.C0 = head, p, at
-		weld.Parent = p
-		p.Parent = head
-		carrier, sheet = p, p
+	local hidden: { { any } } = {}
+	local bare = head:FindFirstChildOfClass("Decal") == nil
+	for _, thing in ipairs(covering(model, head)) do
+		table.insert(hidden, { thing, thing.Transparency })
+		thing.Transparency = 1
 	end
-	-- o rosto do avatar sai de cena; cabeça sem desenho separado recebe pele por cima dos olhos
-	local own = head:FindFirstChild("face") or head:FindFirstChildOfClass("Decal")
-	local face: Decal? = if own and own:IsA("Decal") then own else nil
-	local clear = if face then face.Transparency else 0
-	local skin: Decal? = nil
-	if face then
-		face.Transparency = 1
-	else
+	local carrier: BasePart, sheet: Part?, skin: Decal? = head, nil, nil
+	if not classic(head) then
+		table.insert(hidden, { head, head.Transparency })
+		head.Transparency = 1
+		sheet = newHead(model, head)
+		carrier = sheet :: Part
+	elseif bare then -- cabeça clássica sem rosto separado: pele por cima dos olhos
 		local s = sticker(carrier, "Pele", 2)
 		s.Color3 = head.Color
 		skin = s
@@ -671,7 +714,7 @@ function OlharTempestade.mask(model: Model, scene: boolean, stage: number?)
 	local lamp = Instance.new("PointLight")
 	lamp.Color, lamp.Range, lamp.Brightness, lamp.Shadows = rgb(255, 120, 110), 4, 0, false
 	lamp.Parent = carrier
-	local m: Mask = { head = head, sheet = sheet, face = face, clear = clear, shut = shutEyes, lit = litEyes, blood = red, skin = skin, lamp = lamp, red = nil, wet = 0, stage = 0, bornAt = os.clock(), openAt = 0 }
+	local m: Mask = { head = head, sheet = sheet, hidden = hidden, shut = shutEyes, lit = litEyes, blood = red, skin = skin, lamp = lamp, red = nil, wet = 0, stage = 0, bornAt = os.clock(), openAt = 0 }
 	masks[model] = m
 	spinFaces()
 	if not scene then
@@ -728,7 +771,7 @@ function OlharTempestade.chin(model: Model, side: number): Vector3?
 	if not m then
 		return nil
 	end
-	local tall = if m.head:IsA("MeshPart") then m.head.Size.Y else m.head.Size.Y * 1.2
+	local tall = if m.sheet then m.sheet.Size.Y * 1.2 elseif m.head:IsA("MeshPart") then m.head.Size.Y else m.head.Size.Y * 1.2
 	return m.head.CFrame * V(side * tall * 0.19, -tall * 0.5, -tall * 0.42)
 end
 

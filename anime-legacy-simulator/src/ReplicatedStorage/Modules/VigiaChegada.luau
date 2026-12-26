@@ -105,7 +105,7 @@ function VigiaChegada.play(model: Model, mine: boolean, pos: Vector3, dir: Vecto
 	end)
 	at(B, function()
 		Audio.play("Blast", 1, 0.6, where)
-		Audio.play("Ultimate", 0.8, 0.7, where)
+		Audio.play("SusanooPerfeito", 1, 1, where)
 		kit.flash(feet + UP * 14, PALE, 24)
 		kit.dome(feet + UP * 6, LILAC, 72, 0.8)
 		kit.pillar(feet, LILAC, PALE, 45, 315)

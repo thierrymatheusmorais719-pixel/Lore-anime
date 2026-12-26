@@ -76,6 +76,47 @@ check(count() == 3, "golpe final: conjuração, impacto e grave = 3 camadas", co
 local before = count()
 Audio.play("Blast", 1, 1, far + Vector3.new(0, 0, 900))
 check(count() == before, "explosão longe demais não toca")
+do -- um som para cada jutsu do Sasuke, com reserva se o arquivo não vier
+	local PowerConfig = require(RS.Modules.PowerConfig)
+	local seen, twice, orphan = {}, 0, 0
+	for _, j in pairs(AudioConfig.Jutsus) do
+		twice += if seen[j.Id] then 1 else 0
+		orphan += if AudioConfig.Sounds[j.Reserva] then 0 else 1
+		seen[j.Id] = true
+	end
+	check(twice == 0 and orphan == 0, "jutsus do Sasuke: nenhum som repetido e todos com reserva", twice .. " / " .. orphan)
+	local at = { ArcoVoltaicoBaseZ = "ChidoriGolpe", ArcoVoltaicoBaseF = "RetornoCorte", ArcoVoltaicoAltaC = "SusanooCorte", ArcoVoltaicoAltaV = "KirinDesce" }
+	local lost = {}
+	for _, list in ipairs({ PowerConfig.kit("ArcoVoltaico").Abilities, PowerConfig.kit("ArcoVoltaico").Awake }) do
+		for _, a in ipairs(list) do
+			if not AudioConfig.Jutsus[at[a.Id] or a.Id] then
+				table.insert(lost, a.Id)
+			end
+		end
+	end
+	check(#lost == 0, "todo golpe do Sasuke tem o som dele", table.concat(lost, ","))
+	local function heard(id)
+		for _, a in ipairs(workspace.AudioHost:GetChildren()) do
+			local s = a:FindFirstChildOfClass("Sound")
+			if s.SoundId == id and s.IsPlaying then
+				return true
+			end
+		end
+		return false
+	end
+	local j = AudioConfig.Jutsus.KirinDesce
+	Audio.play("KirinDesce", 1)
+	SIM.run(0.1)
+	check(heard(j.Id), "o Kirin toca o som dele")
+	SIM.run(8)
+	Audio.missing(j.Id, Enum.AssetFetchStatus.Failure)
+	for _, a in ipairs(workspace.AudioHost:GetChildren()) do
+		a:FindFirstChildOfClass("Sound"):Stop()
+	end
+	Audio.play("KirinDesce", 1)
+	SIM.run(0.1)
+	check(not heard(j.Id) and heard(AudioConfig.Sounds.Roar[1].Id), "se o arquivo não carregar, toca a reserva")
+end
 for _ = 1, 200 do
 	Audio.play("Impact", 1, 1, far + Vector3.new(0, 0, 40))
 	Audio.play("Slam", 1, 1, far + Vector3.new(0, 0, 40))

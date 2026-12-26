@@ -1240,7 +1240,11 @@ Se o personagem aparecer em R15, no Studio: *Home > Game Settings > Avatar > R6*
 **Kirin** (`VfxFera`, tecla V do ArcoVoltaico no Despertar): cena de 20 segundos. O céu do próprio jogo fecha (objeto `Clouds`, por `Scenery.hold`), os raios acendem
 por dentro das nuvens, elas se abrem em roda e por esse buraco desce o Kirin: dá a volta no céu, para no alto, mergulha e vira uma explosão de energia. Um golpe só, no
 fim (`Cena` na ficha: `After` = quanto a pessoa fica presa depois, `Evade` = não apanha durante a cena, `Rivals` = outro jogador só é preso nos últimos segundos). Os
-momentos da cena ficam em `VfxFera.Marks`. O modelo é original, um qilin, feito em `tools/fauna/fera.py`.
+momentos da cena ficam em `VfxFera.Marks`. O modelo é original, um qilin, feito em `tools/fauna/fera.py`:
+o corpo são fios de raio trançados em volta de um miolo azul-escuro, e 13 vezes por segundo cada gomo troca de desenho (gira de 60 em 60 graus), para estalar como raio.
+
+**Sons do Sasuke** (`AudioConfig.Jutsus`): um som diferente para cada jutsu, todos públicos na loja do Roblox e com um som de reserva se o arquivo não carregar.
+Para trocar um, mude só o número. Foram conferidos o número, o nome e o acesso; ouvir e acertar volume é no Studio.
 
 **Sasuke novo** (`ArcoArtes`: desenho, poses e luta):
 - **Chidori (Z)**: junta os raios e corre com eles por até 4 s, para onde a pessoa guiar; o golpe estoura no primeiro alvo ou parede que tocar (`Corre` na ficha; quem
@@ -1307,9 +1311,12 @@ inteiro é energia acesa (material Neon, os olhos são pretos com um ponto verme
   proteção extra contra dano.
 - **Servidor** (`Combat/VigiaCampo`): decide quando entra, quando sai (tempo, queda, fim do Despertar, troca de poder) e confere cada corte. O cliente (`VigiaCliente`)
   só desenha. Sem as malhas, o guardião de ossos aparece no lugar e também acompanha o jogador.
+- **Olhos em qualquer skin**: os olhos entram no lugar do rosto do Roblox. Se a cabeça da skin tem o rosto dentro da textura, ela é escondida enquanto os olhos estão
+  acesos e entra uma cabeça padrão na mesma cor de pele; máscaras, óculos e sobrancelhas saem da frente. Ao apagar, a skin volta inteira. Cabelo e chapéu ficam.
 - **Testes**: `tools/sim_vigia.luau` (regras e tempo), `tools/sim_vigia_golpes.luau` (olhos, chegada e golpes próprios) e `tools/sim_vigia_anda.luau` (passos, cortes e câmera).
 
-**Postura ninja**: parado, guarda, andar, correr, arrancar e frear foram redesenhados em `tools/anim/clipes.py`. O pacote R6 continua guardado;
+**Postura ninja**: parado, guarda, andar, correr, arrancar e frear foram redesenhados em `tools/anim/clipes.py`. Andar (velocidade normal, 16) é de corpo reto, com o braço balançando ao contrário
+da perna, e parar é só assentar os pés; o tronco inclinado com os braços para trás aparece só na corrida (de 17,5 a 24 studs/s). O pacote R6 continua guardado;
 `CorridaDoPacote = true` em `AnimationConfig` volta a usar as animações dele.
 
 Teste: `python3 tools/run_sim.py luau tools/sim_cenas.luau`.

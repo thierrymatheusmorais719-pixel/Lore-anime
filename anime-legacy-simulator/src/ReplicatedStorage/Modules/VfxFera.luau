@@ -175,39 +175,64 @@ end
 --------------------------------------------------------------------------------
 -- O CORPO
 --------------------------------------------------------------------------------
-local BODY = 24 -- gomos
+-- Fios de raio trançados em volta de um miolo escuro (a cor já vem pintada na malha). Várias vezes por segundo cada gomo troca de desenho girando
+-- de 60 em 60 graus: a trança continua inteira e o corpo todo estala, como raio, em vez de parecer um boneco
+local BODY = 22 -- gomos
 local BIG = 13 -- tamanho da cabeça, em studs
-type Part = { shape: K.Piece, back: number, size: number, turn: CFrame, side: number, jaw: boolean }
+type Part = { shape: K.Piece, back: number, size: number, turn: CFrame, side: number, jaw: boolean, braid: boolean, wild: number, roll: CFrame, swell: number }
 local JAW = CF(0, -0.3, 0.1)
 
 local function build(hidden: CFrame, life: number): { Part }
 	local parts: { Part } = {}
-	local function add(name: string, back: number, size: number, color: Color3, turn: CFrame?, side: number?)
-		table.insert(parts, { shape = K.piece(name, hidden, V(0.05, 0.05, 0.05), color, life), back = back, size = size, turn = turn or CFrame.identity, side = side or 0, jaw = name == "Mandibula" })
+	local function add(name: string, back: number, size: number, turn: CFrame?, side: number?, wild: number?)
+		local braid = string.sub(name, 1, 4) == "Gomo"
+		local one: Part = { shape = K.piece(name, hidden, V(0.05, 0.05, 0.05), WHITE, life), back = back, size = size, turn = turn or CFrame.identity, side = side or 0, jaw = name == "Mandibula",
+			braid = braid, wild = wild or 0, roll = CFrame.identity, swell = 1 }
+		table.insert(parts, one)
 	end
-	add("Cabeca", 0, BIG, SKY)
-	add("Mandibula", 0, BIG, SKY, JAW)
-	add("Galhada", 0, BIG * 1.1, WHITE)
-	add("Crina", 0, BIG * 1.15, BLUE, CF(0, 0, 0.45))
+	add("Cabeca", 0, BIG)
+	add("Mandibula", 0, BIG, JAW)
+	add("Galhada", 0, BIG * 1.05, nil, nil, 1.6)
+	add("Crina", 0, BIG * 1.1, CF(0, 0, 0.4), nil, 5)
 	for _, s in ipairs({ -1, 1 }) do
 		local eye = kit.solid(Enum.PartType.Ball, Enum.Material.Neon, WHITE, V(0.1, 0.1, 0.1), hidden, life)
 		table.insert(parts, { shape = { part = eye, move = function(cf: CFrame, size: Vector3)
-			eye.CFrame, eye.Size = cf, size * 0.2
-		end }, back = 0, size = BIG, turn = CF(0.33 * s, 0.13, -0.3), side = 0, jaw = false })
+			eye.CFrame, eye.Size = cf, size * 0.13
+		end }, back = 0, size = BIG, turn = CF(0.3 * s, 0.2, -0.36), side = 0, jaw = false, braid = false, wild = 0, roll = CFrame.identity, swell = 1 })
 	end
-	local gap = BIG * 0.62
+	local back = BIG * 0.62
+	local spine: { Attachment } = {}
 	for i = 1, BODY do
 		local k = i / BODY
-		local thick = BIG * (0.96 - 0.66 * k ^ 1.5)
-		add("Gomo", BIG * 0.5 + (i - 1) * gap * (1 - 0.18 * k), thick, if i % 2 == 0 then BLUE else rgb(118, 196, 255))
-		if i == 4 or i == 13 then
+		local thick = BIG * (1.06 - 0.72 * k ^ 1.4)
+		add(if i % 2 == 0 then "Gomo" else "GomoB", back, thick)
+		table.insert(spine, kit.at(parts[#parts].shape.part))
+		if i == 3 or i == 11 then
 			for _, s in ipairs({ -1, 1 }) do
-				add("Pata", BIG * 0.5 + (i - 1) * gap * (1 - 0.18 * k), BIG * (if i == 4 then 1.2 else 1), SKY, CF(0.34 * s, -0.2, 0), s)
+				add("Pata", back, BIG * (if i == 3 then 1.25 else 1.05), CF(0.3 * s, -0.16, 0), s)
 			end
 		end
+		back += thick * 0.4 + BIG * (1.06 - 0.72 * math.min(1, (i + 1) / BODY) ^ 1.4) * 0.4 -- um gomo encosta no outro: o fio continua
 	end
-	add("Rabo", BIG * 0.5 + BODY * gap * 0.84, BIG * 0.66, SKY)
+	add("Rabo", back, BIG * 0.52, nil, nil, 6)
+	if Graphics.Current.Effects >= 0.6 then -- a luz macia em volta do corpo
+		for i = 1, BODY - 1 do
+			local w = BIG * 1.9 * (1 - 0.6 * i / BODY)
+			local b = kit.beam(parts[1].shape.part, spine[i], spine[i + 1], ColorSequence.new(BLUE), w, w, NumberSequence.new(0.93))
+			b.Segments, b.ZOffset = 1, -2
+		end
+	end
 	return parts
+end
+-- o estalo: cada peça sorteia outro jeito de estar
+local function crackle(parts: { Part })
+	for _, one in ipairs(parts) do
+		if one.braid then
+			one.roll, one.swell = ANG(0, 0, math.random(0, 5) * TAU / 6), rand(0.95, 1.07)
+		elseif one.wild > 0 then
+			one.roll, one.swell = ANG(rad(rand(-one.wild, one.wild)), rad(rand(-one.wild, one.wild)), rad(rand(-one.wild, one.wild))), rand(0.96, 1.05)
+		end
+	end
 end
 
 -- põe cada peça no lugar com a cabeça em `head` studs do caminho. Devolve os pontos do corpo que estão à vista
@@ -230,7 +255,8 @@ local function pose(parts: { Part }, c: Course, head: number, now: number, open:
 		elseif one.side ~= 0 then -- as pernas remam
 			turn = one.turn * ANG(rad(22) * sin(now * 5 + one.side + one.back * 0.1), 0, 0)
 		end
-		one.shape.move(CFrame.lookAt(p, p + way, up) * CF(turn.Position * size) * turn.Rotation, V(if one.side < 0 then size * 0.98 else size, size, size))
+		local girth = size * one.swell
+		one.shape.move(CFrame.lookAt(p, p + way, up) * CF(turn.Position * size) * turn.Rotation * one.roll, V(girth, girth, if one.braid then size else girth)) -- o comprimento do gomo não muda: a trança não abre
 		if seen > 0.6 and one.back > 0 then
 			table.insert(spots, p)
 		end
@@ -300,7 +326,7 @@ function VfxFera.land(ground: Vector3, radius: number, mine: boolean)
 	kit.debris(ground, radius * 0.5, 9, 52, 1.3)
 	task.delay(0.9, kit.dust, ground, radius * 0.5, kit.soil(ground).color) -- a poeira só depois, para não tapar a energia
 	Audio.play("Blast", 1, 0.7, where)
-	Audio.play("Raio", 1, 0.7, where)
+	Audio.play("KirinQueda", 1, 1, where)
 	task.delay(0.2, Audio.play, "Slam", 1, 0.6, where)
 	for i = 1, 8 do -- a descarga corre pelo chão em todas as direções
 		task.spawn(VfxFera.creep, ground, i / 8 * TAU, radius * 1.35, 2.2, 3, 0.08)
@@ -388,7 +414,7 @@ function VfxFera.scene(o: Scene)
 	local lamp = kit.light(glow, BLUE, 60, o.hit + 1, true)
 	lamp.Brightness = 0
 	local spots: { Vector3 } = table.create(BODY)
-	local flashAt, boltAt, growl, opened, whole = 1.2, 0, 0, false, true
+	local flashAt, boltAt, growl, opened, whole, snapAt = 1.2, 0, 0, false, true, 0
 	Audio.play("Raio", 0.5, 0.5, where)
 	Formas.animate(o.hit, function(k: number)
 		local real = k * o.hit
@@ -416,10 +442,8 @@ function VfxFera.scene(o: Scene)
 		if t >= MARKS.Open and not opened then
 			opened = true
 			kit.flash(top - V(0, 8, 0), WHITE, 13)
-			kit.emitter(kit.anchor(CF(top + V(0, 26, 0)), o.hit), kit.TEX.glow, BLUE, { Lifetime = NumberRange.new((o.hit - real)), Speed = NumberRange.new(0), Size = kit.seq(0, 60, 0.15, 190, 1, 150), -- o clarão por trás do buraco
-				Transparency = kit.seq(0, 1, 0.12, 0.62, 0.8, 0.7, 1, 1), LightEmission = 1, LightInfluence = 0 }):Emit(1)
 			kit.pillar(ground, DEEP, BLUE, 16, VfxFera.Sky) -- a luz que desce pelo buraco
-			Audio.play("Roar", 0.9, 0.5, where)
+			Audio.play("KirinDesce", 1, 1, where)
 			Audio.play("Blast", 0.5, 0.6, where)
 			if o.mine then
 				CameraCine.shake(0.6, 1.2)
@@ -430,6 +454,10 @@ function VfxFera.scene(o: Scene)
 		end
 		local body = parts or build(CF(ground - V(0, 60, 0)), (MARKS.Hit - MARKS.Emerge + 1.6) * slow)
 		parts = body
+		if real >= snapAt then
+			snapAt = real + 0.075
+			crackle(body)
+		end
 		local head = travelled(path, t)
 		local angry = math.max(smooth((t - MARKS.Stop) / 0.5), 1 - smooth((t - MARKS.Emerge - 1.6) / 0.8)) -- ruge ao aparecer e antes de descer
 		pose(body, path, head, real, rad(8 + 30 * angry + 4 * sin(real * 26)), top.Y, ground.Y, spots)
@@ -454,7 +482,7 @@ function VfxFera.scene(o: Scene)
 		end
 		if t > MARKS.Stop and growl < 90 then
 			growl = 99
-			Audio.play("Roar", 1, 0.62, where)
+			Audio.play("Roar", 0.6, 0.62, where)
 		end
 	end)
 	for _, one in ipairs(parts or {}) do
