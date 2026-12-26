@@ -1230,9 +1230,9 @@ roxa e bota lisa. O cabelo e o chapéu do avatar somem enquanto ela está no cor
 fim, o Traje volta. Sem malha editável, veste uma versão simples de peças.
 
 **Vigia da Tempestade** (`VigiaAlado`, malhas de `tools/fauna/vigia.py`; tecla C, Spectral Warrior, do ArcoVoltaico no Despertar): o guardião de ossos de armadura
-completa. Desenho original: guerreiro de couraça de lâminas, elmo com chifres em forma de raio, máscara cerrada, juba de energia, uma figura acesa no vão do
-peito, quatro asas, duas espadas e escudo com o raio do jogo. Tem 27
-studs e se move por poses (`VigiaAlado.Poses`): nasce, corta, crava as duas lâminas e se desfaz em penas. O golpe passou de 1 acerto de 15 para 2 de 8, com
+completa. Desenho original: guerreiro de couraça de lâminas, elmo de gomos, máscara cerrada, juba de energia, quatro asas, duas espadas e escudo com o raio do
+jogo. Quem usa o golpe flutua no vão do peito com o próprio avatar; só o desenho sobe (`HeroMoves`, como no Colosso), então para o servidor o corpo continua no
+chão. Tem 31 studs e se move por poses (`VigiaAlado.Poses`): nasce, corta, crava as duas lâminas e se desfaz. O golpe tem 2 acertos de 8 (era 1 de 15), com
 preparação de 0,9 s (era 0,43) e recarga de 11 s (era 10). Nos gráficos baixos, ou sem a malha, aparece o guardião de ossos.
 
 **Postura ninja**: parado, guarda, andar, correr, arrancar e frear foram redesenhados em `tools/anim/clipes.py`. O pacote R6 continua guardado;

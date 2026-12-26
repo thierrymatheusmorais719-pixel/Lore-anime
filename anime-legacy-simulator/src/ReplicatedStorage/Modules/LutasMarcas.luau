@@ -18,6 +18,7 @@ local VfxFera = require(script.Parent:WaitForChild("VfxFera"))
 local VfxArtes = require(script.Parent:WaitForChild("VfxArtes"))
 local Borracha = require(script.Parent:WaitForChild("Borracha"))
 local CenaPunho = require(script.Parent:WaitForChild("CenaPunho"))
+local CameraCine = require(script.Parent:WaitForChild("CameraCine"))
 local HandSign = require(script.Parent:WaitForChild("HandSign"))
 local HeroPose = require(script.Parent:WaitForChild("HeroPose"))
 local kit, Formas, V, CF, ANG, rand, TAU = K.kit, K.Formas, K.V, K.CF, K.ANG, K.rand, K.TAU
@@ -855,16 +856,27 @@ local SPECIAL: { [string]: K.Draw } = {
 		cast = function(s, ground, radius, time)
 			if Vigia.ready() then
 				local a = s.ability
-				local size = 2.7 * math.clamp(radius / a.Size, 1, 1.5)
-				local start = K.aim(ground - s.dir * 11, s.dir)
+				local size = 3.1 * math.clamp(radius / a.Size, 1, 1.5)
+				local start = K.aim(ground - s.dir * 12, s.dir)
 				local where = if s.mine then nil else s.pos
 				Audio.play("Awaken", 0.6, 0.7, where)
-				kit.groundRing(ground - s.dir * 11 + V(0, 0.2, 0), Vigia.Lilac, 9, time, 0.8)
+				kit.groundRing(ground - s.dir * 12 + V(0, 0.2, 0), Vigia.Lilac, 9, time, 0.8)
 				local hits = { time }
 				for i = 2, a.Hits do
 					hits[i] = time + (i - 1) * a.Interval
 				end
 				local life = hits[#hits] + 1.7
+				if s.mine then -- a câmera sobe com o jogador até o peito e abre para o golpe
+					local function eye(x: number, y: number, z: number): Vector3
+						return start:PointToWorldSpace(V(x, y, z) * size)
+					end
+					CameraCine.play({
+						{ At = 0, Eye = eye(-2.4, 1.4, -8.5), Look = eye(0, 1.6, -3), Fov = 56, Cut = true },
+						{ At = time * 0.6, Eye = eye(-1.5, 6.4, -6.2), Look = eye(0, 7, 0), Fov = 52 },
+						{ At = time * 0.82, Eye = eye(-7.5, 4.2, -15.5), Look = eye(0, 5.6, 0), Fov = 66 },
+						{ At = life - 1.1, Eye = eye(-5.5, 5, -16.5), Look = eye(0, 5.4, 0), Fov = 64 },
+					}, life - 0.8)
+				end
 				Vigia.show(start, size, hits, life, function(i, tip)
 					local p = V(ground.X, ground.Y, ground.Z) + s.dir * 3
 					Audio.play(if i == 1 then "Lamina" else "Slam", 0.9, 0.7, where)
@@ -884,7 +896,7 @@ local SPECIAL: { [string]: K.Draw } = {
 						local q = p + K.polar(k * 1.6, radius * 0.45, 0)
 						kit.bolt(q, q + V(rand(-3, 3), rand(9, 15), rand(-3, 3)), if k % 2 == 0 then Vigia.Pale else Vigia.Lilac, 0.5, 0.2, 1)
 					end
-				end)
+				end, s.model)
 				task.delay(life - 0.6, function() -- desfaz-se em penas
 					K.loose(start.Position + V(0, 6 * size, 0), { mesh = "Pena", n = 20, size = 1.5, spread = 13, up = 5, life = 1.5, color = function(k) return if k % 2 == 0 then Vigia.Lilac else Vigia.Pale end, float = true, drop = 13, matte = false })
 				end)

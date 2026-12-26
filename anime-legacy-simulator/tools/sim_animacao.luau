@@ -486,4 +486,29 @@ for name in pairs(Library.Poses) do
 	Library.pose(name)
 end
 check(#SIM.errors == 0, "nenhum erro", SIM.errors[1])
+do -- VIGIA DA TEMPESTADE: quem usa o golpe sobe para dentro do peito do gigante com o próprio avatar
+	local Vigia = require(M.VigiaAlado)
+	task.spawn(Vigia.preload)
+	SIM.frames(300)
+	local me = put(p, 0)
+	local root = me.HumanoidRootPart
+	SIM.frames(30)
+	local floor = root.Position
+	task.spawn(Vigia.show, root.CFrame * CF(0, -3, 12), 3.1, { 0.9, 1.52 }, 3.2, nil, me)
+	local lost, high = 0, 0
+	for f = 1, 215 do
+		SIM.frames(1)
+		local giant = workspace:FindFirstChild("Vigia", true)
+		local _, cfs = __MOCK_SOLVE(me)
+		local lift = cfs[me.Torso].Position - floor
+		high = math.max(high, lift.Y)
+		if giant and f > 45 and f < 150 then -- o corpo acompanha o vão: mede contra o aro aceso do peito
+			lost = math.max(lost, (cfs[me.Torso].Position - giant.LuzPeito.Position).Magnitude)
+		end
+	end
+	local _, cfs = __MOCK_SOLVE(me)
+	check(high > 14 and high < 22, "gigante: o jogador sobe até o peito", high)
+	check(lost < 3, "gigante: o jogador fica dentro do vão durante os dois golpes", lost)
+	check((cfs[me.Torso].Position - floor).Magnitude < 1.2 and (root.Position - floor).Magnitude < 0.5, "gigante: no fim ele volta para o chão e o servidor nunca o viu sair do lugar", string.format("corpo %.1f %.1f %.1f, raiz %.1f", (cfs[me.Torso].Position - floor).X, (cfs[me.Torso].Position - floor).Y, (cfs[me.Torso].Position - floor).Z, (root.Position - floor).Magnitude))
+end
 print(string.format("RESULTADO: %d OK, %d FALHAS", total - fails, fails))

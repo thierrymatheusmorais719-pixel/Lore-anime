@@ -1,5 +1,5 @@
 """Vigia da Tempestade: o guardião de ossos do ArcoVoltaico de armadura completa. Desenho original deste jogo: guerreiro de couraça de
-lâminas, elmo de gomos com chifres em forma de raio, máscara cerrada, juba de energia, piloto aceso no vão do peito, quatro asas, duas espadas e escudo.
+lâminas, elmo de gomos, máscara cerrada, juba de energia, vão no peito para quem usou o golpe, quatro asas, duas espadas e escudo.
 
 Uso: python vigia.py pasta_saida [foto.png]
 Em pé, frente = -Y, pés no chão, 9,9 unidades até o alto do crânio (o jogo aumenta). Esculpe só o lado esquerdo (x > 0); o direito é espelho.
@@ -71,25 +71,25 @@ def lame(at, us, core, tone=0., lift=.09, lace=.1, **kw): # uma lâmina da armad
     us = np.array(us); vs = (0, .3, .8, 1); G = [[at(u, v) for u in us] for v in vs]; core = np.array(core, float)
     G = [[p + unit((p - core) * V(1, 1, 0)) * lift * (.25 + .75 * v) for p in row] for v, row in zip(vs, G)]
     K = [[k + tone + lace * (j % 2 - .5) for j in range(len(us))] for k in (.2, .42, .56, .86)]; return plate(G, K, core, **kw)
-def spike(root, way, face, long, wide, bow=-.1, tone=.04): return plume(root, way, face, long, wide, bow, .09, (.75, 1, .86, .56, .24), ridge=.5, tone=tone, rows=8, barbs=False) # mecha ou chifre em lâmina
+def spike(root, way, face, long, wide, bow=-.1, tone=.04): return plume(root, way, face, long, wide, bow, .09, (.75, 1, .86, .56, .24), ridge=.5, tone=tone, rows=8, barbs=False) # mecha em lâmina
 def folds(p, n, deep, turn=1.): a = np.arctan2(p[:, 1], p[:, 0] - .8); w = np.sin(p[:, 2] * n + turn * 2.6 * np.sin(a + p[:, 2] * .7)); return deep * (1 - np.abs(w)) ** 2 * (.6 + .4 * np.sin(a * 3 + 1)) # dobras de tecido
 
-NICHE = lambda p: np.hypot(p[:, 0], p[:, 2] - np.clip(p[:, 2], 6.3, 7.76)) # vão do peito, alto e de pontas redondas
+NICHE = lambda p: np.hypot(p[:, 0], p[:, 2] - np.clip(p[:, 2], 6.44, 7.28)) # vão do peito, onde flutua quem usou o golpe
 def tronco():
     def body(p):
         q = side(p); d = smin(ellipsoid(q, (.46, -.02, 7.45), (1.2, .86, 1.0)), ellipsoid(p, (0, 0, 6.1), (.9, .66, .95)), .4); d = smin(d, ellipsoid(p, (0, .02, 5.05), (.98, .74, .6)), .25)
         d = smin(d, cone(q, (.3, .12, 8.35), (1.5, .08, 8.05), .4, .42), .25); return smin(d, cone(p, (0, .06, 8.2), (0, .0, 9.1), .38, .33), .12)
     def f(p):
-        y = p[:, 1]; q = side(p); d = body(p); n = NICHE(p); d = smax(d, -np.maximum(n - .4, y + .22), .04) # vão onde fica o piloto
+        y = p[:, 1]; q = side(p); d = body(p); n = NICHE(p); d = smax(d, -np.maximum(n - .68, y + .2), .04)
         for z, r in ((5.56, .1), (5.34, .11)): d = np.minimum(d, np.maximum(np.abs(np.hypot(p[:, 0] / 1.3, y) - .8) - .08, np.abs(p[:, 2] - z) - r * .8) - .03) # faixa da cintura em duas voltas
         d = np.minimum(d, box(p, (0, -.92, 5.45), (.24, .12, .2), .06)); d = smin(d, chain(q, [((.1, -.95, 5.4), .1), ((.34, -1.0, 5.05), .1), ((.42, -1.02, 4.6), .06)], .04), .04) # nó da faixa
         d = smin(d, cone(p, (0, .72, 8.3), (0, .66, 5.9), .16, .12), .08) # espinha de placas nas costas
         for w, r in ((W1, .4), (W2, .33)): d = smin(d, cone(q, w - V(.2, .32, 0), w + V(.02, .06, .04), r + .06, r), .06); d = np.minimum(d, np.maximum(np.abs(np.linalg.norm((q - w) * V(1, .0, 1), axis=1) - r) - .07, np.abs(q[:, 1] - w[1]) - .08) - .02) # encaixe das asas
         return d
     parts = [solid(f, (-2.1, -1.25, 4.3), (2.1, 1.25, 9.35), .042, 5400)]
-    parts.append(solid(lambda p: np.maximum(np.abs(NICHE(p) - .46) - .05, np.abs(p[:, 1] + .7 + .1 * np.clip(p[:, 2] - 6.9, -.6, 1)) - .24) - .03, (-.62, -1.15, 5.7), (.62, -.3, 8.36), .024, 1500)) # moldura do vão
+    parts.append(solid(lambda p: np.maximum(np.abs(NICHE(p) - .75) - .05, np.abs(p[:, 1] + .7 + .1 * np.clip(p[:, 2] - 6.9, -.6, 1)) - .24) - .03, (-.95, -1.2, 5.55), (.95, -.3, 8.2), .028, 1700)) # moldura do vão
     for i, (z, h, tone) in enumerate(((8.2, .6, .12), (7.72, .6, .06), (7.24, .58, .02), (6.78, .54, -.03), (6.34, .5, -.06), (5.98, .42, -.09))): # couraça: lâminas que se cobrem
-        r = next(u for u in np.linspace(.1, 1.4, 60) if skin(body, u, z - h / 2)[0] > .5)
+        r = next(u for u in np.linspace(.1, 1.4, 60) if skin(body, u, z - h / 2)[0] > .78 or u > 1.35)
         for s in (1, -1): # meia volta de cada lado, do vão do peito até a espinha
             us = np.linspace(r, math.pi - .16, 15); one = lame(lambda u, v: skin(body, u, z - h * v), us, (0, 0, z - h / 2), tone, .1 + .015 * i, back=False); parts.append(one if s > 0 else flip(one))
     for i in range(3): # gola alta
@@ -112,13 +112,12 @@ def cabeca():
         for a, b in (((.4, -.5, 9.28), (.16, -.62, 8.98)), ((.44, -.36, 9.14), (.2, -.56, 8.82))): d = smin(d, cone(q, a, b, .03, .02), .03) # vincos da máscara
         ang = np.arctan2(p[:, 0], y - .08); cap = np.maximum(ellipsoid(p, (0, .08, 9.72), (.68, .76, .68)) - .018 * np.cos(ang * 14), 9.78 - z - .16 * np.clip(y, -1, .5)); d = np.minimum(d, cap) # elmo com gomos
         d = np.minimum(d, np.maximum(np.abs(np.hypot(p[:, 0] / .98, (y - .06) / 1.12) - .67) - .06, np.abs(z - 9.84 + .1 * np.clip(y, -1, .5)) - .06) - .02) # aro do elmo
-        d = np.minimum(d, box(p, (0, -.82, 9.86), (.4, .16, .03), .04, (-18, 0, 0))); return np.minimum(d, ellipsoid(p, (0, -.8, 10.08), (.15, .1, .2))) # aba e joia
+        d = np.minimum(d, box(p, (0, -.82, 9.86), (.4, .16, .03), .04, (-18, 0, 0))); return d # aba
     parts = [solid(f, (-1.0, -1.15, 8.35), (1.0, .95, 10.6), .026, 6400)]
     for i in range(4): # guarda da nuca, que abre como um sino
         parts.append(lame(lambda u, v: V(math.sin(u) * (.7 + .13 * (i + v)), -math.cos(u) * (.76 + .12 * (i + v)) + .06, 9.8 - .24 * i - .32 * v), np.linspace(1.12, TAU - 1.12, 17), (0, .06, 9.6 - .24 * i), .1 - i * .05, .02))
     for x in (1,): # abas dobradas ao lado do rosto
         one = plate([[(.66 + .02 * j, -.36 - .02 * i, 9.84 - .2 * i), (.86 + .02 * i, -.5 + .02 * i, 9.9 - .2 * i), (1.0 + .04 * i, -.34 + .03 * i, 9.94 - .2 * i)] for i in range(3) for j in (0,)], [[.3, .55, .9], [.3, .5, .9], [.6, .8, 1]], (.7, .4, 9.6)); parts += [one, flip(one)]
-    parts.append(solid(lambda p: np.maximum(chain(side(p) * V(1, 0, 1), [((.06, 0, 10.02), .12), ((.7, 0, 10.42), .17), ((.6, 0, 10.62), .16), ((1.04, 0, 11.5), .012)], .01), np.abs(p[:, 1] + .88 - .1 * (p[:, 2] - 10)) - .05), (-1.3, -1.05, 9.8), (1.3, -.55, 11.6), .024, 900)) # chifres dobrados como um raio
     for x, y, z, w, l, k in ((0, .1, 10.32, (0, .55, 1), 1.35, .5), (.2, .2, 10.28, (.4, .6, 1), 1.2, .46), (0, .42, 10.22, (0, 1, .8), 1.5, .5), (.4, .3, 10.12, (.8, .7, .75), 1.05, .42), (.28, .56, 10.02, (.4, 1, .45), 1.35, .46), (.5, .56, 9.86, (.8, 1, .25), 1.05, .4), (0, .74, 9.95, (0, 1, .2), 1.4, .46), (.3, .72, 9.72, (.35, 1, -.15), 1.1, .4)): # juba de energia que sobe do elmo
         one = spike((x, y, z), V(*w), V(x * 1.5, -.7, 1), l, k); parts += [one] if x == 0 else [one, flip(one)]
     m, C = join(*parts); m.P = [tuple(q) for q in NECK + (np.array(m.P) - NECK) * BIG]; return m, C
@@ -208,16 +207,11 @@ def lamina():
         guard = np.maximum(r - .42 - .04 * np.cos(a * 6), np.abs(p[:, 1] + .5) - .05) - .015; return np.minimum(d, np.minimum(guard, np.maximum(np.maximum(np.abs(p[:, 0]) - .11, np.abs(p[:, 2] - .0) - .32), np.abs(p[:, 1] + .64) - .12))) # guarda redonda e colar
     return join((m, np.concatenate(C)), solid(f, (-.6, -.95, -.6), (.6, 1.35, .6), .024, 1300))
 
-def piloto(p): # a figura acesa que comanda o gigante, de pé no vão do peito
-    o = V(0, -.5, 6.02); q = side((p - o) / 1.02); d = ellipsoid(q, (0, -.02, 1.72), (.135, .15, .17)); d = smin(d, cone(q, (0, 0, 1.4), (0, 0, 1.6), .065, .06), .04)
-    d = smin(d, smin(ellipsoid(q, (.07, 0, 1.24), (.2, .125, .2)), ellipsoid(q, (.04, 0, .95), (.155, .11, .2)), .1), .05); d = smin(d, cone(q, (.1, 0, .86), (.13, -.01, .44), .115, .105), .04); d = smin(d, cone(q, (.12, -.01, .44), (.14, .01, .06), .105, .09), .02); d = smin(d, cone(q, (.13, .0, .04), (.14, -.12, .02), .045, .035), .02)
-    d = smin(d, cone(q, (.25, 0, 1.33), (.33, 0, 1.02), .068, .054), .04); d = smin(d, cone(q, (.33, 0, 1.02), (.36, -.05, .72), .052, .045), .02)
-    for x, y, z in ((0, .0, 2.0), (.12, .04, 1.96), (.22, .06, 1.8), (.17, .14, 1.68), (0, .2, 1.88), (.1, -.12, 1.94)): d = smin(d, cone(q, (x * .5, .0, 1.76), (x, y, z), .125, .012), .02) # cabelo
-    return d * 1.02
+def aro(p): return np.hypot(NICHE(p) - .665, p[:, 1] + .36) - .035 # fio de luz em volta do vão
 def luz(f, lo, hi, n): m = sculpt(f, lo, hi, .025, n); return m, np.tile(V(232, 216, 255), (len(m.P), 1))
 PARTS = [("Tronco", tronco, V(0, 0, 5.4), None), ("Cabeca", cabeca, V(0, .08, 8.75), "Tronco"), ("Braco", braco, SH, "Tronco"), ("Mao", antebraco, EL, "Braco"), ("Coxa", coxa, HP, "Tronco"), ("Canela", canela, KN, "Coxa"), ("Garra", pe, AN, "Canela"),
     ("AsaAlta", asa_alta, W1, "Tronco"), ("AsaBaixa", asa_baixa, W2, "Tronco"), ("Raio", lamina, V(0, 0, 0), None), ("Escudo", escudo, EL, "EMao"),
-    ("LuzOlhos", lambda: luz(olhos, (-.6, -.95, 9.4), (.6, -.4, 10.0), 220), V(0, .08, 8.75), "Cabeca"), ("LuzPeito", lambda: luz(piloto, (-.5, -.8, 5.95), (.5, -.15, 8.15), 1500), V(0, 0, 5.4), "Tronco")]
+    ("LuzOlhos", lambda: luz(olhos, (-.6, -.95, 9.4), (.6, -.4, 10.0), 220), V(0, .08, 8.75), "Cabeca"), ("LuzPeito", lambda: luz(aro, (-.8, -.5, 5.6), (.8, -.2, 8.1), 900), V(0, 0, 5.4), "Tronco")]
 PAIRS = {"Braco", "Mao", "Coxa", "Canela", "Garra", "AsaAlta", "AsaBaixa"}
 GRIP = WR + V(.02, -.06, -.42)
 def make(i): reset(); m, C = PARTS[i][1](); return m.P, m.N, m.T, m.G, C

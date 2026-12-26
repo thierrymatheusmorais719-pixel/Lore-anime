@@ -623,11 +623,11 @@ if REAL then -- expansão de domínio com o ClientController real: sinal de mão
 		for i, o in ipairs({ { 0.3 }, { 0.62 }, { 0.86 }, { 0.92 }, { 1.2 }, { 1.36 }, { 1.54 }, { 1.7 }, { 2.75, true }, { 3.05 } }) do
 			SIM.frames(math.round(o[1] * 60) - gone)
 			gone = math.round(o[1] * 60)
-			export(string.format("luta_vigia_%02d", i), V(-23, 12, -42), V(0, 13, -2), 58)
+			export(string.format("luta_vigia_%02d", i), V(-25, 13, -46), V(0, 15, -2), 58)
 			if o[2] then
 				export("luta_vigia_retrato", V(7, 10, -50), V(0, 15, 6), 50)
 				export("luta_vigia_costas", V(-22, 18, 46), V(0, 14, 4), 54)
-				export("luta_vigia_perto", V(5, 21, -15), V(0, 22.5, 6), 52)
+				export("luta_vigia_perto", V(3, 21, -9), V(0, 22.5, 8), 56)
 			end
 		end
 	end

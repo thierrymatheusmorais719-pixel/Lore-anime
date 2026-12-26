@@ -7,6 +7,8 @@
 local SeaMesh = require(script.Parent:WaitForChild("SeaMesh"))
 local Vfx = require(script.Parent:WaitForChild("Vfx"))
 local Graphics = require(script.Parent:WaitForChild("Graphics"))
+local HeroMoves = require(script.Parent:WaitForChild("HeroMoves"))
+local HeroPose = require(script.Parent:WaitForChild("HeroPose"))
 local kit = Vfx.kit
 local V, CF, ANG = Vector3.new, CFrame.new, CFrame.Angles
 local rad, sin = math.rad, math.sin
@@ -16,6 +18,8 @@ VigiaAlado.Height = 9.9 -- até o alto do crânio, na medida da escultura
 VigiaAlado.Lilac, VigiaAlado.Pale, VigiaAlado.Deep = Color3.fromRGB(176, 142, 255), Color3.fromRGB(236, 224, 255), Color3.fromRGB(104, 72, 206)
 local GRIP = V(2.52, 4.24, -0.18) -- mão direita (a esquerda é o espelho)
 local ANKLE = 0.62
+local CORE = V(0, 6.82, -0.62) -- meio do vão do peito: ali fica o corpo de quem usou
+local ENTER = 0.14 -- o jogador faz o gesto do golpe antes de subir
 local CLEAR = 0.06 -- transparência do corpo de energia
 
 type Pose = { [string]: Vector3 }
@@ -76,8 +80,30 @@ function VigiaAlado.ready(): boolean
 	return ready and Graphics.Current.Effects >= 0.6
 end
 
+-- quem usou o golpe flutua no peito do gigante, com o próprio avatar. Só o DESENHO sobe (HeroMoves, igual ao Colosso): para o servidor o
+-- corpo continua no chão, então distância, colisão e dano não mudam. Desce sozinho quando o gigante se desfaz.
+local function board(rider: Model, model: Model, life: number, core: () -> Vector3)
+	local root = rider:FindFirstChild("HumanoidRootPart")
+	if not root or not root:IsA("BasePart") then
+		return
+	end
+	local span = life - ENTER
+	HeroMoves.play(rider, function(t)
+		local down = smooth((t - (span - 0.5)) / 0.42)
+		local up = root.CFrame:PointToObjectSpace(core()) / (root.Size.Y / 2)
+		local pose = HeroPose.hover(t * 1.6, up * (1 - down))
+		if model.Parent == nil then
+			pose.Move = Vector3.zero
+		end
+		for side, s in pairs({ Right = 1, Left = -1 }) do -- braços junto do corpo para caber no vão
+			pose[side .. "Shoulder"] = V(-10, 0, s * 9)
+		end
+		return pose
+	end, span, true, "Vigia")
+end
+
 -- `at` = lugar no chão, olhando para o inimigo. `hits` = segundos do corte e da pancada. `onHit(i, ponta da lâmina)` em cada um
-function VigiaAlado.show(at: CFrame, scale: number, hits: { number }, life: number, onHit: ((number, Vector3) -> ())?)
+function VigiaAlado.show(at: CFrame, scale: number, hits: { number }, life: number, onHit: ((number, Vector3) -> ())?, rider: Model?)
 	local pieces = SeaMesh.pieces("Vigia")
 	local model = Instance.new("Model")
 	model.Name = "Vigia"
@@ -141,6 +167,16 @@ function VigiaAlado.show(at: CFrame, scale: number, hits: { number }, life: numb
 		parts[i] = l.part
 	end
 	local born, done = os.clock(), 0
+	local core = (at * CF(CORE * scale)).Position
+	if rider then
+		task.delay(ENTER, function()
+			if model.Parent and rider.Parent then
+				board(rider, model, life, function()
+					return core
+				end)
+			end
+		end)
+	end
 	task.spawn(function()
 		while model.Parent do
 			local now = os.clock() - born
@@ -177,6 +213,8 @@ function VigiaAlado.show(at: CFrame, scale: number, hits: { number }, life: numb
 				local mid = world[l.name] * CF(l.center)
 				frames[i] = base * (CF(mid.Position * scale) * mid.Rotation)
 			end
+			local heart = world.Tronco * CORE
+			core = (base * CF(heart * scale)).Position
 			workspace:BulkMoveTo(parts, frames, Enum.BulkMoveMode.FireCFrameChanged)
 			local shown = smooth(now / (first * 0.4)) * (1 - gone)
 			for _, l in ipairs(limbs) do
