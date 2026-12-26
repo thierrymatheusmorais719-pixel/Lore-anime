@@ -140,7 +140,10 @@ def rasgo(p): # a boca da folha: fechada no meio, com um rasgo fundo e escuro em
     x, y, z = np.abs(p[:, 0]), p[:, 1], p[:, 2]
     return np.maximum(np.maximum(z - top_(x) + .008 * np.cos(x * 70), low_(x) - z + .006 * np.cos(x * 60)), np.maximum(np.maximum(.125 - x, x - .5), y + .2 + .1 * np.clip(x / .4, 0, 1)))
 EYE = V(.245, -.56, 9.425) # olho em fenda, com a ponta de dentro mais baixa
-def fenda(q): return ellipsoid(q, EYE, (.19, .26, .04), (0, -24, 0))
+def fenda(q): return ellipsoid(q, EYE, (.2, .26, .056), (0, -24, 0))
+def brasa(P): # olho preto com um ponto vermelho aceso no meio, que se apaga para a beira
+    d = np.hypot(np.abs(P[:, 0]) - EYE[0] + .012, (P[:, 2] - EYE[2]) * 1.1)
+    return np.stack([np.interp(d, (.008, .024, .042, .07), c) for c in ((255, 255, 120, 8), (120, 22, 0, 2), (104, 30, 8, 10))], 1)
 def tracos(p): # os riscos de tinta da folha: dois descem ao lado do nariz, um corre embaixo de cada maçã do rosto, e um por cima da pálpebra
     q = side(p); x, z = q[:, 0], p[:, 2]; front = p[:, 1] + .3
     a = np.maximum(np.abs(x - .115 - .05 * np.clip(9.3 - z, 0, 1)), np.abs(z - 9.17) - .15)
@@ -182,8 +185,8 @@ def cabeca():
     red = np.exp(-(((q - V(.27, -.58, 9.6)) / V(.15, .3, .075)) ** 2).sum(1)); C += (V(206, 56, 92) - C) * (.75 * red * (P[:, 1] < -.2))[:, None]; C[fenda(q) < .008] = V(4, 0, 8) # pálpebra vermelha, olho preto
     gem = np.exp(-(((P - V(0, -.78, 9.88)) / V(.12, .3, .15)) ** 2).sum(1)); C += (V(204, 130, 255) - C) * (.6 * gem)[:, None] # a ponta da testa é mais clara
     parts, kind = [(m, C)], []
-    for k, tint, fat in ((2, V(16, 10, 22), 0), (3, V(255, 26, 40), .008)): # globo preto e, por cima dele, o vermelho que só acende na chegada
-        for s in (-1, 1): e = sculpt(lambda p: ellipsoid(p * V(s, 1, 1), EYE + V(0, .1 - fat, 0), (.14 + fat, .075, .034 + fat), (0, -24, 0)), (-.5, -.7, 9.2), (.5, -.3, 9.7), .016, 160); parts.append((e, np.tile(tint, (len(e.P), 1)))); kind.append((k, len(e.P)))
+    for k, tint, fat in ((2, V(16, 10, 22), 0), (3, V(255, 26, 40), .008)): # globo preto com a brasa no meio e, por cima dele, o vermelho que só acende na chegada
+        for s in (-1, 1): e = sculpt(lambda p: ellipsoid(p * V(s, 1, 1), EYE + V(0, .1 - fat, 0), (.15 + fat, .075, .05 + fat), (0, -24, 0)), (-.5, -.7, 9.2), (.5, -.3, 9.7), .011, 900 if k == 2 else 160); parts.append((e, brasa(np.array(e.P)) if k == 2 else np.tile(tint, (len(e.P), 1)))); kind.append((k, len(e.P)))
     near = np.sort(np.stack([chain(P, one, .03) for one in [horn, lock] + hair]), 0); ink = np.clip(1.5 - (near[1] - near[0]) / .022, 0, 1) * (near[0] < .03); parts[0] = (m, C * (1 - .8 * ink)[:, None]) # risco escuro onde uma mecha encosta na outra
     m, C = join(*parts); P = np.array(m.P); fios = np.full(len(P), 9.); own = np.zeros(len(P)); at = len(parts[0][1])
     for one in [horn, lock] + hair: fios = np.minimum(fios, chain(P, one, .03))
@@ -305,7 +308,7 @@ def magro(name, P, N, joint):
     k = np.repeat(SLIM[None], len(P), 0)
     if name == "Tronco": k = k * np.column_stack([1 - w * np.exp(-((P[:, 2] - 6.15) / .75) ** 2) + c * np.exp(-((P[:, 2] - 7.75) / .9) ** 2) for w, c in ((.03, .06), (.02, .03), (0, 0))]) # peito largo, cintura só um pouco mais fina
     N = N / k; return P * k, N / np.maximum(np.linalg.norm(N, axis=1, keepdims=True), 1e-9), J * SLIM
-GLOW = V(34, 4, 84), V(98, 22, 206), V(158, 48, 250), V(188, 84, 255), V(246, 214, 255) # corpo de energia: da dobra mais funda à quina acesa
+GLOW = V(40, 6, 94), V(116, 36, 216), V(180, 78, 252), V(206, 118, 255), V(250, 224, 255) # corpo de energia: da dobra mais funda à quina acesa
 def acesa(name, P, N, C): # no jogo o material é Neon, que não recebe luz: o volume fica pintado aqui
     N = np.array(N, float); k = C.max(1); lo, hi = np.percentile(k, (3, 97)); k = np.clip((k - lo) / max(1., hi - lo), 0, 1)
     k = .08 + .6 * k + .13 * k ** 5 + .06 * N[:, 2] - .04 * N[:, 1]

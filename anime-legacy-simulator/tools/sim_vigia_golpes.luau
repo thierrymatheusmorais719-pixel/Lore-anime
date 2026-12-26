@@ -138,7 +138,7 @@ check(small < big * 0.25, "ele cresce: começa pequeno e chega ao tamanho inteir
 check(math.abs(big - require(M.SeaMesh).pieces("Vigia").Cabeca.size.Y * Vigia.Scale) < 0.01, "termina no tamanho certo", big)
 check(cine and near < 4 and front > 0.98, "a câmera chega no rosto dele com os olhos acesos", near .. " / " .. front)
 check(redAt and blackAt and redAt < blackAt and blackAt < rule.Arrive, "os olhos acendem em vermelho e voltam a ser pretos antes do golpe", tostring(redAt) .. " / " .. tostring(blackAt))
-check(giant.Olhos.Transparency < 0.01 and giant.Glow.Transparency == 1, "depois disso só sobra o olho preto")
+check(giant.Olhos.Transparency < 0.01 and giant.Glow.Transparency == 1, "depois disso só sobra o olho preto com o ponto vermelho")
 check(first ~= nil and math.abs(first - rule.Arrive) < 0.2, "o primeiro corte acerta no fim da chegada", first)
 SIM.frames(120)
 check(not Cine.Active and p.Character.HumanoidRootPart.Anchored == false, "a câmera e o jogador ficam livres de novo")

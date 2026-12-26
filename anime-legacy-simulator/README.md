@@ -1245,7 +1245,7 @@ fim, o Traje volta. Sem malha editável, veste uma versão simples de peças.
 **Vigia da Tempestade** (`VigiaAlado`, malhas de `tools/fauna/vigia.py`; tecla C, Spectral Warrior, do ArcoVoltaico no Despertar): o guardião de corpo inteiro,
 esculpido pela folha de referência do dono do jogo: dois braços, rosto de nariz comprido com a boca fechada, rasgos escuros nas bochechas, sem dentes,
 e olhos pretos bravos, cabelo em labaredas, quimono com faixa e saia de pregas, ombreiras, duas asas de demônio, duas espadas de energia roxa e botas de ponta virada. O corpo
-inteiro é energia acesa (material Neon, só os olhos ficam pretos): roxo forte, dobras escuras e quinas claras pintadas na malha (`acesa` em `vigia.py`), textura de couro, pano, cabelo e
+inteiro é energia acesa (material Neon, os olhos são pretos com um ponto vermelho aceso no meio): roxo claro, dobras escuras e quinas claras pintadas na malha (`acesa` em `vigia.py`), textura de couro, pano, cabelo e
 aço, e asas quase brancas com escamas de beira roxa (imagem `Escama` do `SkinTexture`). Tem **120 metros**.
 
 - **Tempo**: fica em campo 2 min 30 (`GameConfig.Vigia.Time`). O Despertar deste poder também dura 2 min 30 (`Awakening.Long`). O primeiro C de cada Despertar chama o
