@@ -702,6 +702,22 @@ sobrepostas e ver a planta com os nomes: `python tools/preview/planta.py <luau> 
 A vila inicial ganhou uma praça com fonte no centro, caminho de pedras com musgo, barris, caixotes, lanternas quentes, pétalas
 no vento e cores mais naturais.
 
+### 1.9.3b Árvores de anime
+
+`World/ArvoresLoja` troca as árvores do mapa por modelos gratuitos da loja do Roblox (folhas lisas e detalhadas, nenhuma quadrada), na mesma posição e altura. Existem dois jeitos de elas chegarem ao jogo; basta um:
+
+1. **Pasta (recomendado).** No Studio, abra **View > Command Bar**, cole a linha abaixo, aperte Enter e salve o jogo. Ela cria a pasta `ServerStorage > ArvoresAnime`.
+
+```lua
+local F=Instance.new("Folder") F.Name="ArvoresAnime" for n,id in {Verde1=9813558016,Verde2=9203561683,Rosa1=97580195845587,Rosa2=80974560057890,Outono1=96627043728902,Pinheiro1=17118898603,Pinheiro2=12850055543} do local ok,o=pcall(function() return game:GetObjects("rbxassetid://"..id) end) if ok and o[1] then o[1].Name=n o[1].Parent=F else warn(n,o) end end F.Parent=game.ServerStorage
+```
+
+2. **Direto da loja.** Ligue **Allow Loading Third Party Assets** em **Experience Settings > Security**. O jogo baixa os modelos ao começar.
+
+Sem nenhum dos dois, as árvores do próprio jogo continuam no lugar e o Output avisa. Para usar outra árvore, ponha o modelo na mesma pasta com o nome começando por `Verde`, `Rosa`, `Outono` ou `Pinheiro`. Scripts que venham dentro de um modelo são descartados. As árvores da ilha inicial usam `MapVila.Arvores` como tamanho (2,2 vezes o antigo).
+
+Os modelos foram conferidos só pela página e pela foto da loja; dentro do Studio isso ainda não foi testado.
+
 ### 1.9.4 Bosque Selvagem e as feras
 
 | Lobos | Tigres | Boss Urso Ancião |

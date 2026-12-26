@@ -794,6 +794,42 @@ CLASS_METHODS.BindableEvent = { Fire = function(self, ...)
 	self.Event:Fire(...)
 end }
 game.JobId = "sim-job-1"
+-- etiquetas (CollectionService)
+do
+	local tags, signals = {}, {}
+	services.CollectionService = {
+		AddTag = function(_, inst, tag)
+			tags[tag] = tags[tag] or {}
+			if not tags[tag][inst] then
+				tags[tag][inst] = true
+				if signals[tag] then
+					signals[tag]:Fire(inst)
+				end
+			end
+		end,
+		HasTag = function(_, inst, tag)
+			return tags[tag] ~= nil and tags[tag][inst] == true
+		end,
+		GetTagged = function(_, tag)
+			local list = {}
+			for inst in pairs(tags[tag] or {}) do
+				table.insert(list, inst)
+			end
+			return list
+		end,
+		GetInstanceAddedSignal = function(_, tag)
+			signals[tag] = signals[tag] or Signal()
+			return signals[tag]
+		end,
+	}
+end
+-- a loja: SIM.loja[id] = função que devolve o modelo; sem isso a compra falha, como no Roblox sem permissão
+services.AssetService = services.AssetService or service("AssetService")
+function services.AssetService.LoadAssetAsync(_, id)
+	local make = SIM.loja and SIM.loja[id]
+	assert(make, "sem permissão para carregar o modelo " .. id)
+	return make()
+end
 function game.GetService(_, name)
 	local s = services[name]
 	assert(s, "serviço não simulado: " .. name)

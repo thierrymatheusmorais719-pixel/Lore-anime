@@ -5,6 +5,7 @@
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
+local CollectionService = game:GetService("CollectionService")
 local Modules = ReplicatedStorage:WaitForChild("Modules")
 local Foliage = require(Modules:WaitForChild("Foliage"))
 local Graphics = require(Modules:WaitForChild("Graphics"))
@@ -60,7 +61,7 @@ end
 
 local function arrived(inst: Instance, sea: boolean)
 	if inst:IsA("Model") then
-		if TREES[inst.Name] and not dressed[inst] and not waiting[inst] then
+		if TREES[inst.Name] and not CollectionService:HasTag(inst, "ArvoreLoja") and not dressed[inst] and not waiting[inst] then
 			waiting[inst] = true
 			table.insert(queue, inst)
 		end
@@ -110,7 +111,7 @@ task.spawn(function()
 				break
 			end
 			waiting[inst] = nil
-			if inst.Parent and not dressed[inst] then
+			if inst.Parent and not dressed[inst] and not CollectionService:HasTag(inst, "ArvoreLoja") then
 				if inst:IsA("BasePart") and (inst.Name == "TallGrass" or inst.Name == "GrassBlade") then
 					dressed[inst] = true
 					local mesh = Foliage.dressGrass(inst)
@@ -138,6 +139,22 @@ task.spawn(function()
 		task.wait()
 	end
 end)
+
+-- árvore trocada pela da loja (ArvoresLoja, no servidor): tira a folha e a casca que já tinham sido postas nela aqui
+local function undress(tree: Instance)
+	dressed[tree] = true
+	for _, d in ipairs(tree:GetDescendants()) do
+		if d.Name == "TrunkMesh" or (d.Name == "LeafMesh" and not d:FindFirstAncestor("ArvoreAnime")) then
+			d:Destroy()
+		elseif d.Name == "Trunk" or d.Name == "AncientTrunk" or d.Name == "GiantTrunk" then
+			(d :: BasePart).Transparency = 1
+		end
+	end
+end
+CollectionService:GetInstanceAddedSignal("ArvoreLoja"):Connect(undress)
+for _, tree in ipairs(CollectionService:GetTagged("ArvoreLoja")) do
+	undress(tree)
+end
 
 -- rostos do paredão: só para quem está perto o bastante para ver
 task.spawn(function()

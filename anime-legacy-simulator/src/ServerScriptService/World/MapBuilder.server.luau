@@ -13,6 +13,7 @@ local Kit = require(ServerScriptService:WaitForChild("World"):WaitForChild("MapK
 local Props = require(ServerScriptService:WaitForChild("World"):WaitForChild("MapProps"))
 local Wonders = require(ServerScriptService:WaitForChild("World"):WaitForChild("MapWonders"))
 local Village = require(ServerScriptService:WaitForChild("World"):WaitForChild("MapVillage"))
+local ArvoresLoja = require(ServerScriptService:WaitForChild("World"):WaitForChild("ArvoresLoja"))
 local Districts = require(ServerScriptService:WaitForChild("World"):WaitForChild("MapDistricts"))
 local MapVila = require(ServerScriptService:WaitForChild("World"):WaitForChild("MapVila"))
 local SeaConfig = require(ReplicatedStorage:WaitForChild("Modules"):WaitForChild("SeaConfig"))
@@ -604,5 +605,6 @@ for _, model in ipairs(islandsFolder:GetChildren()) do
 	local deco = model:FindFirstChild("Decoration")
 	model:SetAttribute("Pieces", if deco then #deco:GetDescendants() else 0)
 end
+ArvoresLoja.vestir(islandsFolder) -- árvores de anime da loja, se houver
 islandsFolder.Parent = workspace
 print("[MapBuilder] Mapa inicial criado (" .. #GameConfig.Islands .. " ilhas)")

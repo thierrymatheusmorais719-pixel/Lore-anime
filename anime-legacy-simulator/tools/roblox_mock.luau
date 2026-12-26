@@ -132,8 +132,12 @@ CFm.__index = function(t, k)
 		return v3(-t.r[3], -t.r[6], -t.r[9])
 	elseif k == "UpVector" then
 		return v3(t.r[2], t.r[5], t.r[8])
-	elseif k == "RightVector" then
+	elseif k == "RightVector" or k == "XVector" then
 		return v3(t.r[1], t.r[4], t.r[7])
+	elseif k == "YVector" then
+		return v3(t.r[2], t.r[5], t.r[8])
+	elseif k == "ZVector" then
+		return v3(t.r[3], t.r[6], t.r[9])
 	elseif k == "X" then
 		return t.p.X
 	elseif k == "Y" then
@@ -384,6 +388,8 @@ local IS = {
 	GuiButton = { TextButton = true, ImageButton = true },
 	LuaSourceContainer = { Script = true, LocalScript = true, ModuleScript = true },
 	BasePart = PART_CLASSES,
+	DataModelMesh = { SpecialMesh = true, BlockMesh = true, CylinderMesh = true, FileMesh = true },
+	Decal = { Decal = true, Texture = true },
 	Model = { Model = true },
 	Motor6D = { Motor6D = true },
 	JointInstance = { Motor6D = true, Weld = true },
@@ -575,6 +581,16 @@ function Inst.FindFirstAncestorWhichIsA(self, cls)
 	end
 	return nil
 end
+function Inst.FindFirstAncestor(self, name)
+	local p = self.Parent
+	while p do
+		if p.Name == name then
+			return p
+		end
+		p = p.Parent
+	end
+	return nil
+end
 function Inst.FindFirstAncestorOfClass(self, cls)
 	local p = self.Parent
 	while p do
@@ -673,7 +689,7 @@ function Inst.GetPivot(self)
 		if pp then
 			return pp.CFrame
 		end
-		return self._pivot or cf(0, 0, 0)
+		return self._pivot or self._props.WorldPivot or cf(0, 0, 0)
 	end
 	return self._props.CFrame
 end

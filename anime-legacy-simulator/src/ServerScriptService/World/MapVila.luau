@@ -26,6 +26,8 @@ local MapVila = {}
 MapVila.Plaza = 28 -- raio da praça
 MapVila.Village = 122 -- até aqui é vila: nenhuma árvore sorteada
 
+MapVila.Arvores = 2.2 -- as árvores da ilha inicial são este tanto maiores que o desenho original
+
 local LEAF, FOREST, BARK = rgb(94, 146, 70), rgb(98, 176, 78), rgb(98, 66, 58)
 local PINKS = { rgb(244, 164, 190), rgb(248, 188, 208), rgb(232, 142, 174) }
 local PETAL = rgb(255, 190, 215)
@@ -40,8 +42,9 @@ type Spots = { { x: number, z: number, r: number } }
 function MapVila.build(land: Districts.Land, taken: Spots, label: (BasePart, string, Color3, number) -> ())
 	local d, center, big = land.deco, land.center, land.big
 	local function sakura(x: number, z: number, scale: number, tone: number)
+		scale *= MapVila.Arvores
 		Kit.tree(d, at(land, x, z) - V(0, 0.3, 0), scale, PINKS[tone % 3 + 1], BARK, PETAL)
-		Props.litter(d, at(land, x, z), PINKS[tone % 3 + 1], 8)
+		Props.litter(d, at(land, x, z), PINKS[tone % 3 + 1], 14)
 		land.reserve(x, z, 8)
 	end
 	local function ground(x: number, z: number): Vector3
@@ -335,10 +338,10 @@ function MapVila.build(land: Districts.Land, taken: Spots, label: (BasePart, str
 	scatter(96, 7.5, MapVila.Village, edge, function(p, x, z)
 		local pink = math.sin(x * 0.019 + 1) + math.cos(z * 0.021) + rng:NextNumber(-0.25, 0.25) > 0.2
 		if pink then
-			Kit.tree(d, p, rng:NextNumber(1, 1.5), PINKS[rng:NextInteger(1, 3)], BARK, PETAL)
-			Props.litter(d, p, PINKS[1], 8)
+			Kit.tree(d, p, rng:NextNumber(1, 1.5) * MapVila.Arvores, PINKS[rng:NextInteger(1, 3)], BARK, PETAL)
+			Props.litter(d, p, PINKS[1], 14)
 		else
-			Kit.tree(d, p, rng:NextNumber(1, 1.6), Kit.shade(FOREST, rng:NextNumber(-0.1, 0.1)), rgb(112, 78, 50))
+			Kit.tree(d, p, rng:NextNumber(1, 1.6) * MapVila.Arvores, Kit.shade(FOREST, rng:NextNumber(-0.1, 0.1)), rgb(112, 78, 50))
 		end
 	end)
 	scatter(52, 3, MapVila.Village - 20, edge, function(p)
