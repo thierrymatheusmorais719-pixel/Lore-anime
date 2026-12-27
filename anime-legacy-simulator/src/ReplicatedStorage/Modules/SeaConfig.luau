@@ -42,18 +42,18 @@ SeaConfig.Half = 5200 -- o mar vai de -Half a +Half em X e em Z
 SeaConfig.Grow = 1.5 -- 1 = tamanho antigo; 1.5 = ilhas com mais que o dobro da área
 
 SeaConfig.Isles = {
-	{ Id = "Naufragio", Name = "Enseada do Naufrágio", Center = Vector3.new(-1250, 0, 900), Radius = 270, Style = "Praia", Seed = 3, Hill = 16, Dock = -36, KiMultiplier = 1.1,
+	{ Id = "Naufragio", Name = "Enseada do Naufrágio", Center = Vector3.new(-3500, 0, -700), Radius = 270, Style = "Praia", Seed = 3, Hill = 16, Dock = -36, KiMultiplier = 1.1,
 		Pads = {}, Camps = { { Enemy = "Pirata", X = -70, Z = -80, R = 34, Count = 6 }, { Enemy = "Pirata", X = 10, Z = 110, R = 34, Count = 6 } } },
-	{ Id = "Bosque", Name = "Bosque Selvagem", Center = Vector3.new(-1900, 0, -650), Radius = 290, Style = "Bosque", Seed = 73, Hill = 24, Dock = 19, KiMultiplier = 1.12,
+	{ Id = "Bosque", Name = "Bosque Selvagem", Center = Vector3.new(-3500, 0, -2050), Radius = 290, Style = "Bosque", Seed = 73, Hill = 24, Dock = 19, KiMultiplier = 1.12,
 		Pads = { { X = 0, Z = 10, R = 40, Y = 15 }, { X = -222, Z = 10, R = 38, Y = 13 }, { X = 96, Z = 146, R = 30, Y = 9 } },
 		Camps = { { Enemy = "LoboSelvagem", X = 70, Z = -130, R = 36, Count = 5 }, { Enemy = "Cacador", X = -34, Z = 172, R = 34, Count = 6 }, { Enemy = "TigreListrado", X = -118, Z = -118, R = 36, Count = 4 },
 			{ Enemy = "UrsoPardo", X = -146, Z = 104, R = 38, Count = 4 }, { Enemy = "BossUrso", X = -210, Z = 10, R = 0, Count = 1 } } },
-	{ Id = "Selva", Name = "Selva dos Ancestrais", Center = Vector3.new(-900, 0, 2700), Radius = 370, Style = "Selva", Seed = 11, Hill = 44, Dock = -72, KiMultiplier = 1.15,
+	{ Id = "Selva", Name = "Selva dos Ancestrais", Center = Vector3.new(-1400, 0, 3720), Radius = 370, Style = "Selva", Seed = 11, Hill = 44, Dock = -72, KiMultiplier = 1.15,
 		Pads = { { X = 0, Z = 40, R = 66, Y = 18 }, { X = -80, Z = 200, R = 34, Y = 12 } },
 		Camps = { { Enemy = "GuardiaoSelva", X = -170, Z = -20, R = 36, Count = 6 }, { Enemy = "GuardiaoSelva", X = 170, Z = 30, R = 36, Count = 6 } } },
-	{ Id = "Arena", Name = "Arena dos Campeões", Center = Vector3.new(-600, 0, -1700), Radius = 260, Style = "Arena", Seed = 19, Hill = 14, Dock = 70, KiMultiplier = 1.2,
+	{ Id = "Arena", Name = "Arena dos Campeões", Center = Vector3.new(-900, 0, -3500), Radius = 260, Style = "Arena", Seed = 19, Hill = 14, Dock = 70, KiMultiplier = 1.2,
 		Pads = { { X = -40, Z = -60, R = 88, Y = 10 } }, Camps = { { Enemy = "Gladiador", X = -40, Z = -60, R = 30, Count = 9 } } },
-	{ Id = "Dunas", Name = "Dunas de Âmbar", Center = Vector3.new(-3300, 0, 700), Radius = 430, Style = "Dunas", Seed = 27, Hill = 30, Dock = -12, KiMultiplier = 1.25,
+	{ Id = "Dunas", Name = "Dunas de Âmbar", Center = Vector3.new(-3820, 0, 900), Radius = 430, Style = "Dunas", Seed = 27, Hill = 30, Dock = -12, KiMultiplier = 1.25,
 		Pads = { { X = -130, Z = 40, R = 100, Y = 14 }, { X = 100, Z = 170, R = 46, Y = 7 } },
 		Camps = { { Enemy = "Saqueador", X = 90, Z = -190, R = 38, Count = 6 }, { Enemy = "Saqueador", X = -90, Z = -210, R = 38, Count = 6 } } },
 	{ Id = "Pico", Name = "Pico Branco", Center = Vector3.new(600, 0, -3900), Radius = 410, Style = "Neve", Seed = 35, Hill = 26, Dock = 98, KiMultiplier = 1.3,

@@ -8,6 +8,7 @@ local GameConfig = require(Modules:WaitForChild("GameConfig"))
 local MapConfig = require(Modules:WaitForChild("MapConfig"))
 local SeaConfig = require(Modules:WaitForChild("SeaConfig"))
 local SandConfig = require(Modules:WaitForChild("SandConfig"))
+local Terras = require(Modules:WaitForChild("Terras"))
 
 local SeaTerrain = {}
 local WATER = SeaConfig.Water
@@ -209,6 +210,8 @@ SeaTerrain.Colors = {
 	[M.Slate] = Color3.fromRGB(96, 98, 112),
 	[M.Basalt] = Color3.fromRGB(70, 58, 64),
 	[M.CrackedLava] = Color3.fromRGB(240, 96, 40),
+	[M.Cobblestone] = Color3.fromRGB(196, 176, 142), -- estradas da ilha inicial
+	[M.Ground] = Color3.fromRGB(142, 112, 80),
 } :: { [Enum.Material]: Color3 }
 
 -- slope: quanto o chão sobe por stud andado
@@ -332,23 +335,41 @@ end
 --------------------------------------------------------------------------------
 -- EM QUE ILHA ESTÁ ESTE PONTO? (nil = mar aberto)
 --------------------------------------------------------------------------------
-export type Zone = { Id: string, Name: string, Center: Vector3, Radius: number, Kind: string } -- Kind: Main, Isle ou City
+-- Kind: Main, Isle ou City. Half = a zona é um quadrado com esta metade de lado (a ilha inicial), e não um círculo
+export type Zone = { Id: string, Name: string, Center: Vector3, Radius: number, Kind: string, Half: number? }
 SeaTerrain.Zones = {} :: { Zone }
+for _, map in ipairs(MapConfig.Maps) do -- a cidade fica em cima da ilha inicial: por isso vem antes dela
+	table.insert(SeaTerrain.Zones, { Id = map.Id, Name = map.Name, Center = map.Center, Radius = MapConfig.half(map) * 1.42, Kind = "City" })
+end
 for _, island in ipairs(GameConfig.Islands) do
-	table.insert(SeaTerrain.Zones, { Id = island.Id, Name = island.Name, Center = island.Center, Radius = island.Radius + 50, Kind = "Main" })
+	local big = island.Id == Terras.Home
+	table.insert(SeaTerrain.Zones, { Id = island.Id, Name = island.Name, Center = island.Center, Radius = if big then Terras.Half else island.Radius + 50, Kind = "Main", Half = if big then Terras.Half else nil })
 end
 for _, isle in ipairs(SeaConfig.Isles) do
 	table.insert(SeaTerrain.Zones, { Id = isle.Id, Name = isle.Name, Center = isle.Center, Radius = math.max(isle.Radius, if isle.Float then isle.Float.R else 0) * 1.12, Kind = "Isle" })
 end
-for _, map in ipairs(MapConfig.Maps) do
-	table.insert(SeaTerrain.Zones, { Id = map.Id, Name = map.Name, Center = map.Center, Radius = MapConfig.half(map) * 1.42, Kind = "City" })
+
+-- quanto falta para chegar na zona (negativo = dentro dela)
+function SeaTerrain.beyond(zone: Zone, x: number, z: number): number
+	local dx, dz = x - zone.Center.X, z - zone.Center.Z
+	local half = zone.Half
+	if half then
+		local qx, qz = math.abs(dx) - half, math.abs(dz) - half
+		local mx, mz = math.max(qx, 0), math.max(qz, 0)
+		return math.sqrt(mx * mx + mz * mz) + math.min(math.max(qx, qz), 0)
+	end
+	return math.sqrt(dx * dx + dz * dz) - zone.Radius
 end
 
 -- BEIRA DA ÁGUA: distância até a costa mais próxima (negativa = dentro da ilha). Conta leve, para a espuma da praia
-export type Shore = { Center: Vector3, Reach: number, Isle: Isle?, Round: number?, Half: number? }
+export type Shore = { Center: Vector3, Reach: number, Isle: Isle?, Round: number?, Half: number?, Land: boolean? }
 local shores: { Shore } = {}
 for _, island in ipairs(GameConfig.Islands) do
-	table.insert(shores, { Center = island.Center, Reach = island.Radius, Round = island.Radius + 9 })
+	if island.Id == Terras.Home then
+		table.insert(shores, { Center = island.Center, Reach = Terras.Half, Land = true })
+	else
+		table.insert(shores, { Center = island.Center, Reach = island.Radius, Round = island.Radius + 9 })
+	end
 end
 for _, isle in ipairs(SeaConfig.Isles) do
 	table.insert(shores, { Center = isle.Center, Reach = isle.Radius * 1.2, Isle = isle })
@@ -371,7 +392,9 @@ function SeaTerrain.coastDistance(x: number, z: number, near: { Shore }): number
 	local best = 1e3
 	for _, s in ipairs(near) do
 		local dx, dz = x - s.Center.X, z - s.Center.Z
-		if s.Half then
+		if s.Land then
+			best = math.min(best, -Terras.coast(x, z))
+		elseif s.Half then
 			best = math.min(best, math.max(math.abs(dx), math.abs(dz)) - s.Half)
 		else
 			local d = math.sqrt(dx * dx + dz * dz)
@@ -385,7 +408,7 @@ end
 
 function SeaTerrain.zoneAt(pos: Vector3): Zone?
 	for _, zone in ipairs(SeaTerrain.Zones) do
-		if ((pos - zone.Center) * Vector3.new(1, 0, 1)).Magnitude < zone.Radius then
+		if SeaTerrain.beyond(zone, pos.X, pos.Z) < 0 then
 			return zone
 		end
 	end
