@@ -62,10 +62,7 @@ function CityBuilder.build(map: MapConfig.Map, parent: Instance): Folder
 	local edge = half + 5
 	for side = 0, 3 do
 		local turn = CF(center) * CFrame.Angles(0, side * math.pi / 2, 0)
-		-- cada lado tem uma saída no meio, onde a avenida encontra a estrada da ilha
-		local gap = road / 2
-		CityKit.barrier(terrain, (turn * CF(-edge, 0, -edge)).Position, (turn * CF(-gap, 0, -edge)).Position)
-		CityKit.barrier(terrain, (turn * CF(gap, 0, -edge)).Position, (turn * CF(edge, 0, -edge)).Position)
+		CityKit.barrier(terrain, (turn * CF(-edge, 0, -edge)).Position, (turn * CF(edge, 0, -edge)).Position)
 	end
 
 	----------------------------------------------------------------------------

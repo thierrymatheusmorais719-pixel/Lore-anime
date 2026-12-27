@@ -78,15 +78,15 @@ SeaLifeConfig.Shark = {
 	Heal = 25, -- de volta ao território, chegando a esta distância da ronda, recupera a vida
 	Coast = 60,
 	Homes = {
-		V(2900, 0, -650), V(-2950, 0, 250), V(-2850, 0, -1450), V(350, 0, 2950), V(2900, 0, 1250), V(2950, 0, -2300), V(-2400, 0, -2850), V(-450, 0, 3000),
-		V(-2900, 0, 2300), V(4400, 0, 1500), V(4300, 0, -2400), V(1000, 0, -2900), V(-4500, 0, -1300), V(2700, 0, 3600),
+		V(620, 0, -420), V(-560, 0, 620), V(-640, 0, -560), V(150, 0, 900), V(1250, 0, -250), V(1500, 0, -900), V(-1500, 0, -1400), V(-300, 0, 1700),
+		V(-2100, 0, 1500), V(2300, 0, 900), V(2900, 0, -1500), V(1300, 0, -2900), V(-2900, 0, -1300), V(2400, 0, 2500),
 	},
 }
 
 -- BOSS KRAKEN
 SeaLifeConfig.Kraken = {
-	Lair = V(1850, SeaConfig.Water, -3520), -- mar aberto, ao norte da ilha inicial
-	Rock = V(1850, SeaConfig.Water, -3338), -- rochedo onde dá para ficar em pé
+	Lair = V(700, SeaConfig.Water, -1250), -- mar aberto, ao norte da vila
+	Rock = V(700, SeaConfig.Water, -1068), -- rochedo onde dá para ficar em pé
 	Size = 1,
 	Body = 25, -- raio do corpo que segura os barcos
 	Lift = 4, -- altura da base acima da linha d'água
