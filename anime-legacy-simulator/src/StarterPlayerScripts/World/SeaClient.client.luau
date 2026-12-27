@@ -12,6 +12,7 @@ local NumberFormat = require(Modules:WaitForChild("NumberFormat"))
 local Scenery = require(Modules:WaitForChild("Scenery"))
 local SeaConfig = require(Modules:WaitForChild("SeaConfig"))
 local SeaLifeConfig = require(Modules:WaitForChild("SeaLifeConfig"))
+local Terras = require(Modules:WaitForChild("Terras"))
 local SeaTerrain = require(Modules:WaitForChild("SeaTerrain"))
 local Ui = require(Modules:WaitForChild("FantasyUi"))
 local HudWindows = require(Modules:WaitForChild("HudWindows"))
@@ -86,7 +87,7 @@ north.ZIndex = 4
 local function onMap(pos: Vector3): UDim2
 	return UDim2.fromScale(0.5 + pos.X / SeaConfig.Half * 0.47, 0.5 + pos.Z / SeaConfig.Half * 0.47)
 end
-local ASIDE = { Bosque = -1, Naufragio = 1, Vila = 1 } -- ilhas com outra logo embaixo: o nome vai para o lado
+local ASIDE = { Bosque = -1, Naufragio = -1 } -- ilhas com outra logo embaixo: o nome vai para o lado
 for _, zone in ipairs(SeaTerrain.Zones) do
 	local isle = SeaConfig.get(zone.Id)
 	local dot = Instance.new("Frame")
@@ -96,7 +97,8 @@ for _, zone in ipairs(SeaTerrain.Zones) do
 	local size = math.max(zone.Radius / SeaConfig.Half * 0.94, 0.045)
 	dot.Size = UDim2.fromScale(size, size)
 	dot.BackgroundColor3 = if isle then TONE[isle.Style] elseif zone.Kind == "City" then rgb(150, 150, 170) else rgb(116, 200, 96)
-	corner(dot, UDim.new(0.5, 0))
+	corner(dot, UDim.new(if zone.Half then 0.17 else 0.5, 0)) -- a ilha inicial é quase quadrada
+	dot.ZIndex = if zone.Half then 1 else 2
 	outline(dot, 2)
 	dot.Parent = map
 	local ki = advice[zone.Id]
@@ -115,6 +117,37 @@ for _, zone in ipairs(SeaTerrain.Zones) do
 	tip.TextWrapped = true -- nome comprido quebra em duas linhas e não encosta no vizinho
 	tip.TextYAlignment = Enum.TextYAlignment.Top
 	tip.ZIndex = 3
+end
+do -- dentro da ilha inicial: o canal dos barcos, as estradas e o nome das regiões
+	local dot = map:FindFirstChild(Terras.Home) :: Frame
+	local name = map:FindFirstChild(Terras.Home .. "Name") :: TextLabel
+	name.Position, name.AnchorPoint, name.TextXAlignment = onMap(Vector3.new(0, 0, -170)), Vector2.new(0.5, 1), Enum.TextXAlignment.Center
+	name.ZIndex = 4
+	local w = Terras.Half * 2
+	local function line(x1: number, z1: number, x2: number, z2: number, wide: number, color: Color3)
+		local f = Instance.new("Frame")
+		f.Name, f.BorderSizePixel, f.BackgroundColor3, f.AnchorPoint = "Traco", 0, color, Vector2.new(0.5, 0.5)
+		f.Position = UDim2.fromScale(0.5 + (x1 + x2) / 2 / w, 0.5 + (z1 + z2) / 2 / w)
+		f.Size = UDim2.new(math.sqrt((x2 - x1) ^ 2 + (z2 - z1) ^ 2) / w, 1, 0, wide)
+		f.Rotation = math.deg(math.atan2(z2 - z1, x2 - x1))
+		f.Parent = dot
+	end
+	line(-10, 420, -10, Terras.Half, 16, map.BackgroundColor3)
+	for _, road in ipairs(Terras.Roads) do
+		for i = 2, #road.Points do
+			local a, b = road.Points[i - 1], road.Points[i]
+			line(a[1], a[2], b[1], b[2], 2, rgb(214, 194, 150))
+		end
+	end
+	for _, place in ipairs(Terras.Places) do
+		if place.Id == "Colinas" then
+			continue -- fica em cima do nome do Porto Aurora
+		end
+		local at = onMap(Vector3.new(place.X, 0, place.Z))
+		local tip = label(map, "Regiao" .. place.Id, place.Name, at, UDim2.fromScale(0.105, 0.045), rgb(255, 246, 214))
+		tip.AnchorPoint, tip.TextScaled, tip.TextSize, tip.TextWrapped = Vector2.new(0.5, 0.5), false, 9, true
+		tip.TextStrokeTransparency, tip.ZIndex = 0.35, 4
+	end
 end
 do -- toca do Kraken
 	local lair = SeaLifeConfig.Kraken.Lair
@@ -152,7 +185,7 @@ local subtitle = label(gui, "IsleSubtitle", "", UDim2.new(0.5, -300, 0, 194), UD
 title.TextTransparency, subtitle.TextTransparency = 1, 1
 title.TextStrokeTransparency, subtitle.TextStrokeTransparency = 1, 1
 local serial = 0
-local function announce(zone: SeaTerrain.Zone)
+local function announce(zone: any) -- uma ilha ou uma região da ilha inicial
 	serial += 1
 	local mine = serial
 	title.Text = zone.Name
@@ -182,6 +215,7 @@ end
 --------------------------------------------------------------------------------
 -- LAÇO: seta do mapa, nome da ilha e clima
 --------------------------------------------------------------------------------
+local lastPlace: Terras.Place? = nil
 local lastZone, mood = "Vila", ""
 while true do
 	task.wait(0.2)
@@ -197,6 +231,11 @@ while true do
 			announce(zone)
 		end
 		lastZone = if zone then zone.Id else ""
+		local place = if zone and zone.Id == Terras.Home then Terras.placeAt(root.Position.X, root.Position.Z) else nil
+		if place and place ~= lastPlace then
+			announce(place)
+		end
+		lastPlace = place or lastPlace
 		local isle = if zone then SeaConfig.get(zone.Id) else nil
 		local wanted = if isle then isle.Style elseif zone then zone.Id else "Mar"
 		if wanted ~= mood then

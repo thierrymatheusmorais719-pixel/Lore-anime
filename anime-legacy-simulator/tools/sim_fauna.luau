@@ -68,11 +68,11 @@ root(p).CFrame, root(q).CFrame = CFrame.new(FAR), CFrame.new(FAR)
 do
 	local shark
 	for _, m in ipairs(workspace.Enemies:GetChildren()) do
-		if m:GetAttribute("EnemyId") == "Tubarao" and (m.PrimaryPart.Position - V(620, WATER, -420)).Magnitude < 100 then
+		if m:GetAttribute("EnemyId") == "Tubarao" and (m.PrimaryPart.Position - V(2900, WATER, -650)).Magnitude < 100 then
 			shark = m
 		end
 	end
-	local home, reach, moved, last = V(620, WATER - 2, -420), 0, 0, shark.PrimaryPart.Position
+	local home, reach, moved, last = V(2900, WATER - 2, -650), 0, 0, shark.PrimaryPart.Position
 	for _ = 1, 200 do
 		SIM.run(0.1)
 		local at = shark.PrimaryPart.Position
@@ -83,15 +83,15 @@ do
 	check(moved > 200 and reach < Life.Shark.Patrol + 40, "ronda em volta de casa", string.format("nadou %.0f, até %.0f de casa", moved, reach))
 	local humanoid = p.Character.Humanoid
 	humanoid.Health = 100
-	stay(p, V(620, WATER + 1, -420), 14)
+	stay(p, V(2900, WATER + 1, -650), 14)
 	check(shark:GetAttribute("Chase") and (shark:GetAttribute("Bites") or 0) >= 1 and humanoid.Health < 100 and humanoid.Health >= 100 - 16 * 4, "persegue e dá o bote em quem nada", "vida " .. humanoid.Health)
 	local seat = Instance.new("Seat")
 	humanoid.SeatPart = seat
-	stay(p, V(620, WATER + 4, -420), 1) -- um bote que já tinha começado termina
+	stay(p, V(2900, WATER + 4, -650), 1) -- um bote que já tinha começado termina
 	humanoid.Health = 100
 	local bites = shark:GetAttribute("Bites")
 	SIM.clearMessages(p)
-	stay(p, V(620, WATER + 4, -420), 16)
+	stay(p, V(2900, WATER + 4, -650), 16)
 	local rams, warned = shark:GetAttribute("Bites") - bites, 0
 	for _, m in ipairs(SIM.messages(p, "PowerEffect")) do
 		warned += m[3] == "SharkCharge" and 1 or 0
@@ -102,7 +102,7 @@ do
 	do -- quem sai da faixa vermelha escapa
 		stay(p, FAR, 8)
 		humanoid.Health = 100
-		local spot, seen = V(620, WATER + 1, -420), 0
+		local spot, seen = V(2900, WATER + 1, -650), 0
 		SIM.clearMessages(p)
 		for _ = 1, 160 do
 			root(p).CFrame = CFrame.new(spot)

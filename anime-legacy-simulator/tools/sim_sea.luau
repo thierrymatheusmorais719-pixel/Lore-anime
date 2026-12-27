@@ -30,7 +30,7 @@ for _ = 1, 60 do
 end
 local sea = workspace:FindFirstChild("Sea")
 check(sea ~= nil and #SIM.errors == 0, "o mar sobe sem erros", SIM.errors[1])
-check(#workspace.Enemies:GetChildren() == 184 + #require(game:GetService("ReplicatedStorage").Modules.SeaLifeConfig).Shark.Homes + 1, "inimigos das ilhas antigas e novas", #workspace.Enemies:GetChildren())
+check(#workspace.Enemies:GetChildren() == 184 + 8 + #require(game:GetService("ReplicatedStorage").Modules.SeaLifeConfig).Shark.Homes + 1, "inimigos das ilhas antigas e novas (8 bandidos na terra grande)", #workspace.Enemies:GetChildren())
 
 --------------------------------------------------------------------------------
 print("TERRENO")

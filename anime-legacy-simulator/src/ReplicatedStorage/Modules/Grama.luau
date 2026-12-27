@@ -15,6 +15,7 @@ Grama.Cell = 8.5 -- studs entre uma moita e outra (cada uma cobre uns 10)
 export type Tile = { frame: CFrame, name: string, fine: string, size: number, color: Color3 }
 -- um gramado: círculo no mapa e a faixa de altura em que o chão dele é procurado
 export type Field = { id: string, center: Vector3, radius: number, top: number, bottom: number }
+Grama.Village = 346 -- na ilha inicial as moitas ficam só dentro da vila; no resto dela a grama é a do próprio terreno, que é leve
 Grama.Fields = {} :: { Field }
 for _, zone in ipairs(SeaTerrain.Zones) do
 	local flat = Vector3.new(zone.Center.X, 0, zone.Center.Z)
@@ -24,7 +25,7 @@ for _, zone in ipairs(SeaTerrain.Zones) do
 		table.insert(Grama.Fields, { id = zone.Id .. "Ceu", center = flat, radius = zone.Radius, top = float.Y + 170, bottom = float.Y - 40 })
 		table.insert(Grama.Fields, { id = zone.Id, center = flat, radius = (isle :: any).Radius * 1.2, top = float.Y * 0.45, bottom = SeaConfig.Water })
 	else
-		table.insert(Grama.Fields, { id = zone.Id, center = flat, radius = zone.Radius, top = if isle then 420 else zone.Center.Y + 75, bottom = math.min(zone.Center.Y, SeaConfig.Water) - 12 })
+		table.insert(Grama.Fields, { id = zone.Id, center = flat, radius = if zone.Half then Grama.Village else zone.Radius, top = if isle then 420 else zone.Center.Y + 75, bottom = math.min(zone.Center.Y, SeaConfig.Water) - 12 })
 	end
 end
 

@@ -1382,6 +1382,16 @@ da perna, e parar é só assentar os pés; o tronco inclinado com os braços par
 
 Teste: `python3 tools/run_sim.py luau tools/sim_cenas.luau`.
 
+## A ilha inicial de 5000 x 5000
+
+A Vila continua inteira, no meio de uma terra de 5000 x 5000 studs (`Modules/Terras`: planta, estradas, lagos, montanhas e relevo; `World/Sea/TerraBuilder` e `TerraPecas`: construções).
+São 21 lugares com nome (castelo no lago, santuário, mercado, termas, arrozais, academia, bambuzal, portos, forte e outros), ligados por estradas, com mata própria em cada canto. Porto Aurora fica dentro da ilha
+e dá para ir de carro. Um canal leva os barcos até o porto da Vila. Floresta, Templo, Naufrágio, Bosque, Selva, Arena, Dunas e a toca do Kraken foram afastados para caber.
+
+- O mapa (tecla M) mostra estradas e regiões; o nome da região aparece ao entrar nela. Para mudar uma região de lugar, mexa em `Terras.Places` e `Terras.Roads`.
+- São cerca de 60 mil peças no servidor; cada tela recebe só o que está perto (StreamingEnabled). `STEP`, em `TerraBuilder`, deixa a mata mais aberta ou mais fechada.
+- As moitas 3D (`Grama.Village`) ficam só na vila, para não pesar.
+
 ## Lutadores
 
 Oito personagens originais, livres para todos (não saem no gacha e não mudam as chances): **Eco de Jade** (chutes e folhas), **Fio de Cobre** (raio em
