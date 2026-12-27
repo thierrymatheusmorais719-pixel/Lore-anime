@@ -15,6 +15,8 @@ local Props = require(ServerScriptService:WaitForChild("World"):WaitForChild("Ma
 local Wonders = require(ServerScriptService:WaitForChild("World"):WaitForChild("MapWonders"))
 local Village = require(ServerScriptService:WaitForChild("World"):WaitForChild("MapVillage"))
 local SeaProps = require(script.Parent:WaitForChild("SeaProps"))
+local TerraBuilder = require(script.Parent:WaitForChild("TerraBuilder"))
+local Terras = require(Modules:WaitForChild("Terras"))
 
 local SeaBuilder = {}
 local V, CF, M, rgb = Vector3.new, CFrame.new, Enum.Material, Color3.fromRGB
@@ -842,6 +844,16 @@ function SeaBuilder.docks(parent: Instance)
 			SeaProps.ramp(folder, edge, foot)
 			dock(folder, spot.Id, info.Name, foot - out, out)
 		end
+	end
+	for _, spot in ipairs(TerraBuilder.Docks) do -- cais da terra grande: desce do alto da costa por uma rampa
+		local out = V(spot.OutX, 0, spot.OutZ)
+		local p = V(spot.X, 0, spot.Z)
+		while Terras.inland(p.X, p.Z) > 36 do
+			p += out * 2
+		end
+		local foot = p + out * 56 + V(0, WATER + 3.4, 0)
+		SeaProps.ramp(folder, p - out * 6 + V(0, 0.2, 0), foot)
+		dock(folder, spot.Id, Terras.place(spot.Id).Name, foot - out, out)
 	end
 	folder.Parent = parent
 end

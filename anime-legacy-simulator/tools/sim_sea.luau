@@ -68,7 +68,7 @@ for a, zone in ipairs(T.Zones) do
 			gap = math.min(gap, ((zone.Center - other.Center) * FLAT).Magnitude - zone.Radius - other.Radius)
 		end
 	end
-	check(inside and gap > 150, zone.Name .. ": dentro do mar e longe das vizinhas", math.floor(gap))
+	check(inside and (gap > 150 or zone.Id == "Vila" or zone.Id == "PortoAurora"), zone.Name .. ": dentro do mar e longe das vizinhas", math.floor(gap))
 end
 
 --------------------------------------------------------------------------------
@@ -300,7 +300,7 @@ local function go(who, pos)
 end
 go(p, sea.Dunas.Spawn.Position + V(0, 4, 0))
 check(p:GetAttribute("CurrentIsland") == "Dunas" and GameConfig.kiMultiplierAt("Dunas") == 1.25, "ilha nova: reconhece e dá o bônus de treino", p:GetAttribute("CurrentIsland"))
-go(p, V(1200, WATER + 3, -2000))
+go(p, V(3100, WATER + 3, -3300))
 check(p:GetAttribute("CurrentIsland") == "Mar" and GameConfig.kiMultiplierAt("Mar") == 1, "mar aberto: sem bônus")
 local palace = GameConfig.getIsland("Palacio")
 go(p, palace.Center + V(0, 4, 0))

@@ -13,6 +13,8 @@ local SeaTerrain = require(Modules:WaitForChild("SeaTerrain"))
 local DataManager = require(ServerScriptService:WaitForChild("Core"):WaitForChild("DataManager"))
 local Travel = require(ServerScriptService:WaitForChild("Core"):WaitForChild("Travel"))
 local SeaBuilder = require(script.Parent:WaitForChild("SeaBuilder"))
+local TerraBuilder = require(script.Parent:WaitForChild("TerraBuilder"))
+local Terras = require(Modules:WaitForChild("Terras"))
 local SeaFloor = require(script.Parent:WaitForChild("SeaFloor"))
 local ArvoresLoja = require(script.Parent.Parent:WaitForChild("ArvoresLoja"))
 local Sombra = require(script.Parent.Parent:WaitForChild("Sombra"))
@@ -30,6 +32,7 @@ if not workspace:FindFirstChild("Sea") then
 		for material, color in pairs(SeaTerrain.Colors) do
 			workspace.Terrain:SetMaterialColor(material, color)
 		end
+		Terras.write() -- a ilha inicial vem primeiro: é onde todo mundo nasce
 		for _, isle in ipairs(SeaConfig.Isles) do
 			SeaTerrain.write(isle)
 		end
@@ -43,6 +46,7 @@ if not workspace:FindFirstChild("Sea") then
 		task.wait()
 	end
 	SeaBuilder.docks(sea)
+	TerraBuilder.build(sea)
 	SeaFloor.build(workspace)
 	Sombra.trim(sea)
 	ArvoresLoja.vestir(sea)

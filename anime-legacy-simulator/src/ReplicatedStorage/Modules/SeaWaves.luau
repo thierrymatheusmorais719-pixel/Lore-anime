@@ -40,11 +40,9 @@ local zones = SeaTerrain.Zones
 function SeaWaves.strength(x: number, z: number, near: { SeaTerrain.Zone }?): number
 	local result = 1
 	for _, zone in ipairs(near or zones) do
-		local dx, dz = x - zone.Center.X, z - zone.Center.Z
-		local reach = zone.Radius + SeaWaves.CalmFar
-		local d2 = dx * dx + dz * dz
-		if d2 < reach * reach then
-			local t = math.clamp((math.sqrt(d2) - zone.Radius - SeaWaves.CalmNear) / (SeaWaves.CalmFar - SeaWaves.CalmNear), 0, 1)
+		local away = SeaTerrain.beyond(zone, x, z)
+		if away < SeaWaves.CalmFar then
+			local t = math.clamp((away - SeaWaves.CalmNear) / (SeaWaves.CalmFar - SeaWaves.CalmNear), 0, 1)
 			result *= t * t * (3 - 2 * t)
 		end
 	end

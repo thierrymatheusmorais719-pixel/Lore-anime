@@ -9,6 +9,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local Modules = ReplicatedStorage:WaitForChild("Modules")
 local MapConfig = require(Modules:WaitForChild("MapConfig"))
+local Terras = require(Modules:WaitForChild("Terras"))
 local VehicleConfig = require(Modules:WaitForChild("VehicleConfig"))
 local VehiclePhysics = require(Modules:WaitForChild("VehiclePhysics"))
 local VehicleFactory = require(script.Parent:WaitForChild("VehicleFactory"))
@@ -186,7 +187,9 @@ local function check(car: Car, now: number)
 	local cf = car.chassis.CFrame
 	local rel = cf.Position - car.map.Center
 	local limit = MapConfig.half(car.map) + 12
-	if math.abs(rel.X) > limit or math.abs(rel.Z) > limit or rel.Y < -8 or rel.Y > 120 then
+	-- os carros também andam pela terra grande da ilha inicial
+	local outside = (math.abs(rel.X) > limit or math.abs(rel.Z) > limit) and not Terras.contains(cf.Position.X, cf.Position.Z)
+	if outside or rel.Y < -12 or rel.Y > 160 then
 		sendHome(car) -- caiu no mar ou saiu do mapa
 		return
 	end
