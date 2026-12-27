@@ -113,8 +113,9 @@ def punho():
 
 FIXA = 400. # cor marcada (soma 400): vai para o jogo do jeito que está, sem a sombra pintada
 ESCURO = V(5, 16, 92) # a mancha funda
-def malha(G, out, cor): m = vigia.tela(G, out); return m, np.broadcast_to(np.asarray(cor, float) + FIXA, (len(m.P), 3)).copy()
-def fio(Q, r=.014, cor=ESCURO, n=0): m = vigia.vinco(spline([V(*q) for q in Q], n) if n else Q, r); return m, np.tile(np.asarray(cor, float) + FIXA, (len(m.P), 1))
+def malha(G, out, cor): m = vigia.tela(G, out); m.G = ["risco"] * len(m.T); return m, np.broadcast_to(np.asarray(cor, float) + FIXA, (len(m.P), 3)).copy()
+CLARO = V(196, 240, 255) # o contorno do desenho
+def fio(Q, r=.014, cor=ESCURO, n=0): m = vigia.vinco(spline([V(*q) for q in Q], n) if n else Q, r); m.G = ["risco"] * len(m.T); return m, np.tile(np.asarray(cor, float) + FIXA, (len(m.P), 1))
 
 def coxa(): # calça fofa: estufa até o joelho e é presa embaixo dele
     return solid(lambda p: smin(cone(p, HP, KN + V(0, .02, .25), .72, .8), ellipsoid(p, KN + V(0, .03, .08), (.88, .86, .72)), .14) + folds(p, 2.6, -.045) + folds(p, 4.6, -.02, -1.4), (-.35, -1.15, 1.8), (2.05, 1.15, 5.6), .042, 1500)
@@ -164,7 +165,9 @@ def pena(o, e, d, q, long, wide, tom): # pena retangular: presa na raiz (o), sol
     G, N, K = [], [], []; cs = (-1, -.86, 0, .86, 1)
     for t, lift, k in ((0, .02, .04), (.45, .1, .26), (.93, .19, .52), (1., .2, .7), (1.02, .02, .1)):
         G.append([o + e * long * (t - .04 * abs(c) ** 3) + d * c * wide / 2 + q * (lift if abs(c) < 1 else min(lift, .02)) for c in cs]); N.append([unit(q + d * c * .9 * (abs(c) == 1) + e * (.9 if t > 1 else 0)) for c in cs]); K.append([k * .25, k + .06, k, k + .06, k * .25])
-    m, _ = malha(G, N, (0, 0, 0)); return m, vigia.ramp(np.clip(np.array(K).ravel() + tom, 0, 1))
+    m, _ = malha(G, N, (0, 0, 0)); L = lambda t, c: o + e * long * (t - .04 * abs(c) ** 3) + d * c * wide / 2 + q * (float(np.interp(t, (0, .45, .93, 1), (.02, .1, .19, .2))) + .014); w, h = .07 / wide, .034 / long # o risco claro em volta: dois lados e a ponta
+    fita = [[L(t, s * c), L(t - g, s * (c - w))] for s, t, c, g in ((-1, .12, .87, 0), (-1, .45, .87, 0), (-1, 1, .87, h), (1, 1, .87, h), (1, .45, .87, 0), (1, .12, .87, 0))]
+    return join((m, vigia.ramp(np.clip(np.array(K).ravel() + tom, 0, 1))), malha(fita, [[q, q]] * 6, CLARO))
 def asa():
     """Asa da foto de corpo inteiro: um manto que sobe numa ponta alta de chama, penas retangulares em fileiras com a ponta solta para cima, beira em
     labaredas, e que afina até um pulso com uma mão fechada na bainha da espada de baixo."""
@@ -205,7 +208,7 @@ def cabelo(): # juba de fogo azul-marinho: uma massa só, com as pontas acesas v
     return [(m, vigia.pinta(P, L, cor, np.tile(V(4, 12, 74), (len(P), 1))) + FIXA)]
 def cabeca():
     """Rosto de máscara, medido no quadro de perto: rosto largo com maxilar em V e queixo reto, sobrancelha pesada que tampa o alto dos olhos, nariz curto, olheiras e bochechas
-    fundas, boca larga em V com o focinho baixo e os dois dentes só marcados, dois pares de chamas em pé na testa e a pedra de cinco lados. Tudo em relevo, sem contorno claro (o dono não quer)."""
+    fundas, boca larga em V com o focinho baixo e os dois dentes só marcados, dois pares de chamas em pé na testa e a pedra de cinco lados. Tudo em relevo, com o risco claro e fino do desenho em volta de cada parte."""
     flat_ = V(1, 1.7, 1) # chama achatada, em lâmina
     def chama(q, pts): c = np.array([p for p, _ in pts], float); return chain(q * flat_, curve([(tuple(np.array(p) * flat_), r) for p, r in pts], 13), .015) / 1.25
     def f(p):
@@ -229,14 +232,18 @@ def cabeca():
     stain([(-.04, 9.5), (-.055, 9.4), (-.03, 9.27)], [(.04, 9.5), (.055, 9.4), (.03, 9.27)], both=False) # ponte do nariz
     stain([(.13, 9.375), (.26, 9.4), (.4, 9.47)], [(.13, 9.365), (.27, 9.325), (.4, 9.46)]) # olheira
     stain([(.15, 9.09), (.27, 9.22), (.42, 9.36)], [(.15, 9.08), (.29, 9.02), (.42, 9.345)]) # bochecha funda
-    line([(.475, 9.46), (.425, 9.2), (.325, 8.97), (.2, 8.83)], .012); line([(-.2, 8.83), (-.1, 8.805), (.1, 8.805), (.2, 8.83)], .009, both=False) # a boca larga em V, que sobe até a orelha
-    line([(.3, 8.99), (.2, 9.065), (.09, 9.095), (0, 9.1)], .008) # dobra de cima do focinho
+    line([(.475, 9.46), (.425, 9.2), (.325, 8.97), (.2, 8.83)], .009, cor=CLARO); line([(-.2, 8.83), (-.1, 8.805), (.1, 8.805), (.2, 8.83)], .009, both=False, cor=CLARO) # a boca larga em V, que sobe até a orelha
+    line([(.3, 8.99), (.2, 9.065), (.09, 9.095), (0, 9.1)], .008, cor=CLARO) # dobra de cima do focinho
+    line([(.15, 9.09), (.27, 9.22), (.42, 9.36)], .008, cor=CLARO); line([(.15, 9.08), (.29, 9.02), (.42, 9.345)], .008, cor=CLARO); line([(.07, 9.17), (.1, 9.24), (.16, 9.31)], .007, cor=CLARO) # bochecha e asa do nariz
+    line([(.24 + a * math.cos(t) * .89 - b * math.sin(t) * .45, 9.485 + a * math.cos(t) * .45 + b * math.sin(t) * .89) for a, b in ((.185, .07),) for t in np.linspace(math.pi, TAU, 9)], .008, n=20, cor=CLARO) # beira de baixo do olho
+    line([(.02, 9.62), (.045, 9.5), (.12, 9.47), (.28, 9.56), (.44, 9.68), (.5, 9.76)], .009, n=20, cor=CLARO) # beira de baixo da sobrancelha
     for s in (1, -1): # os dois dentes: quadradinhos na cor da pele, só com o risco em volta
         x0, x1, z0, z1 = .05, .135, 8.885, 8.975; Q = [skin(s * x, z, .006) for x, z in [(x0, z1), (x0, z0), (x1, z0), (x1, z1), (x0, z1)]]
-        for a, b in zip(Q, Q[1:]): parts.append(fio(np.linspace(a, b, 3), .007, V(8, 30, 118)))
+        for a, b in zip(Q, Q[1:]): parts.append(fio(np.linspace(a, b, 3), .007, CLARO))
     gem = [(-.115, 9.74), (.115, 9.74), (.19, 9.95), (0, 10.12), (-.19, 9.95)]; mid = 9.915; core = [V(x * .6, -.77, mid + (z - mid) * .6) for x, z in gem]; edge = [V(x, -.68, z) for x, z in gem]; back = [V(x * 1.02, -.42, z) for x, z in gem]
     for i in range(5): # pedra de cinco lados, lapidada
         j = (i + 1) % 5; a = unit(np.cross(edge[j] - edge[i], core[i] - edge[i])); a = a if a[1] < 0 else -a; parts.append(malha([[edge[i], edge[j]], [core[i], core[j]]], [[a, a]] * 2, (V(28, 84, 190), V(44, 112, 212), V(84, 160, 236), V(96, 172, 240), V(40, 104, 206))[i])); b = unit(edge[i] + edge[j] - 2 * V(0, -.68, mid)); parts.append(malha([[back[i], back[j]], [edge[i], edge[j]]], [[b, b]] * 2, V(12, 40, 130)))
+    for i in range(5): parts += [fio(np.linspace(a, b, 3), .01, CLARO) for a, b in ((edge[i], edge[(i + 1) % 5]), (core[i], core[(i + 1) % 5]), (edge[i], core[i]))] # arestas da pedra
     front = V(0, -1, 0); parts.append(malha([[core[0], core[1]], [core[4], core[2]], [core[3], core[3]]], [[front, front]] * 3, V(72, 150, 226)))
     for s in (1, -1): # placas ao lado do rosto, com a tira no meio, e a peça redonda escura embaixo
         G = [[(s * math.sin(a) * (r + .06), -math.cos(a) * (r + .06) + .1, z) for a in np.linspace(.95, 1.75, 6)] for z, r in ((9.74, .55), (9.72, .59), (9.42, .61), (9.38, .57))]; parts.append(plate(G, [[.3] * 6, [.62] * 6, [.62] * 6, [.3] * 6], (0, .1, 9.5), .06))
@@ -268,16 +275,27 @@ def cached(i):
     got = make(i)
     if path: pickle.dump(got, open(path, "wb"))
     return got
+LINHA = {"Head": .017, "Mao": .02, "Punho": .02, "Sword": .03, "Cabo": .022, "Bainha": .022} # grossura do contorno
+def casca(job): # contorno do desenho: a mesma forma, um tico maior e virada do avesso; só aparece como um risco claro em volta de cada placa, pena, dobra e mecha
+    name, P, N, T, G = job; P, N = np.array(P, float), np.array(N, float); T = np.array([t for t, g in zip(T, G) if g != "risco"]); _, first, own = np.unique(np.round(P, 4), axis=0, return_index=True, return_inverse=True); own = own.reshape(-1)
+    M = np.zeros((len(first), 3)); np.add.at(M, own, N); M /= np.maximum(np.linalg.norm(M, axis=1, keepdims=True), 1e-9); T = own[T]; T = T[(T[:, 0] != T[:, 1]) & (T[:, 1] != T[:, 2]) & (T[:, 0] != T[:, 2])]; Q = P[first] + M * LINHA.get(name, .028)
+    used = np.unique(T); to = np.zeros(len(Q), int); to[used] = np.arange(len(used)); Q, T = Q[used], to[T]; reset(); me = bpy.data.meshes.new("casca"); me.from_pydata(Q.tolist(), [], T.tolist()); me.update(); o = bpy.data.objects.new("casca", me); bpy.context.collection.objects.link(o)
+    apply(o, "DECIMATE", ratio=.4 if len(T) > 1200 else .8, use_collapse_triangulate=True); me = o.data; me.calc_loop_triangles(); m = Mesh(); m.add(np.array([v.co[:] for v in me.vertices]), -np.array([v.normal[:] for v in me.vertices]), [tuple(t.vertices)[::-1] for t in me.loop_triangles], "linha"); return m
 def main():
     order = sorted(range(len(PARTS)), key=lambda i: -(PARTS[i][0] in ("Torso", "Head", "Wing", "Bainha", "Upper")))
     with Pool(4) as pool: got = pool.map(cached, order, 1)
-    out, paint = [], {"base": (255, 255, 255)}; dim = [1.]
+    with Pool(4) as pool: linhas = dict(zip([PARTS[i][0] for i in order], pool.map(casca, [(PARTS[i][0],) + got[k][:4] for k, i in enumerate(order)], 1)))
+    out, paint = [], {"base": (255, 255, 255), "risco": (255, 255, 255), "linha": tuple(CLARO)}; dim = [1.]
     for i in range(len(PARTS)):
-        name, _, joint, parent = PARTS[i]; P, N, T, G, C = got[order.index(i)]; m = Mesh(); P, N, joint = np.array(P, float), np.array(N, float), PERNA.junta(joint, {'Shin': 'canela', 'Foot': 'pe', 'Sword': 'pe'}.get(name))
+        name, _, joint, parent = PARTS[i]; P, N, T, G, C = got[order.index(i)]; L = linhas[name] if name != "Glow" else Mesh(); n = len(P); P, N = list(P) + [tuple(v) for v in L.P], list(N) + [tuple(v) for v in L.N]; extra = [tuple(i + n for i in t) for t in L.T]; m = Mesh(); P, N, joint = np.array(P, float), np.array(N, float), PERNA.junta(joint, {'Shin': 'canela', 'Foot': 'pe', 'Sword': 'pe'}.get(name))
         if name in ("Thigh", "Shin"): P, N = PERNA.estica(P, N, name == "Shin")
         elif name not in ("Foot", "Sword"): P = P + V(0, 0, LONGA)
-        m.P, m.N, m.T, m.G = [np.array(v) for v in P], [np.array(v) for v in N], T, G; table = {key(p): c / 255 for p, c in zip(P, C)}
-        look = lambda s, t=table: lambda p, n, g: t[key(V(p[0] * s, p[1], p[2]))] * dim[0]
+        m.P, m.N, m.T, m.G = [np.array(v) for v in P], [np.array(v) for v in N], list(T) + extra, list(G) + ["linha"] * len(extra); table = {key(p): c / 255 for p, c in zip(P, C)}
+        look = lambda s, t=table: lambda p, n, g: (1. if g == "linha" else t[key(V(p[0] * s, p[1], p[2]))]) * dim[0]
+        if name == "Head": # malha grande demais para uma peça só: o contorno da cabeça vai numa peça própria
+            a, b = Mesh(), Mesh()
+            for q, take in ((a, lambda g: g == "base"), (b, lambda g: g != "base")): q.P, q.N, q.T, q.G = m.P, m.N, [t for t, g in zip(m.T, m.G) if take(g)], [g for g in m.G if take(g)]
+            out += [(name, a, paint, look(1), joint, parent), ("Linha", b, paint, look(1), joint, "Head")]; continue
         if name in SINGLE: out.append((name, m, paint, look(1), joint, parent)); continue
         for mark, mesh, s in (("L", m, 1), ("R", mirror(m), -1)): out.append((mark + name, mesh, paint, look(s), joint * V(s, 1, 1), parent if parent in SINGLE else mark + parent))
     export("Colosso", out, sys.argv[1], "Modelo original do jogo")

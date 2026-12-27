@@ -169,7 +169,7 @@ function SeaMesh.pieces(species: string): Pieces
 	local depot = if SERVER then nil else game:GetService("ReplicatedStorage"):WaitForChild(SeaMesh.Shelf, 6)
 	local shelf = depot and depot:FindFirstChild(species)
 	local order = 0
-	for page = 1, 12 do
+	for page = 1, 20 do
 		local module = script.Parent:WaitForChild("SeaMeshes"):FindFirstChild(species .. page)
 		if not module then
 			break

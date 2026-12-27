@@ -97,7 +97,7 @@ for _, x in ipairs(body and body:GetChildren() or {}) do
 		meshes += 1
 	end
 end
-check(meshes == 31, "Colosso: corpo inteiro na tela", meshes)
+check(meshes == 32, "Colosso: corpo inteiro na tela", meshes)
 local function seen(name)
 	local x = body:FindFirstChild(name)
 	return x ~= nil and x.Transparency < 0.5

@@ -18,6 +18,7 @@ local V, rad, sin = Vector3.new, math.rad, math.sin
 local TALL = 12.45 -- altura da escultura, dos pés à ponta do cabelo
 Colosso.Meters = 60
 local SCALE = Colosso.Meters / 0.28 / TALL -- 1 stud = 0,28 m: 214 studs de altura
+local LINE = Color3.fromRGB(196, 240, 255) -- contorno claro do desenho
 local CLEAR = 0 -- corpo sólido, como na folha (e mais leve de desenhar que o meio transparente)
 local INDIGO, SKY, ICE = Color3.fromRGB(40, 112, 226), Color3.fromRGB(120, 190, 255), Color3.fromRGB(214, 240, 255)
 local EMBER = Color3.fromRGB(205, 205, 205)
@@ -76,7 +77,7 @@ function Colosso.core(key: any): Vector3?
 	return if g then g.core else nil
 end
 
-local LATE: { [string]: number } = { Torso = 0, Head = 0.3, Glow = 0.75, Upper = 0.18, Fore = 0.32, Mao = 0.36, Punho = 0.36, Aba = 0.1, Lado = 0.1, Rabo = 0.1, Bainha = 0.55, Cabo = 0.55, Thigh = 0.12, Shin = 0.22, Foot = 0.26, Wing = 0.5, Sword = 0.6 }
+local LATE: { [string]: number } = { Torso = 0, Head = 0.3, Glow = 0.75, Linha = 0.3, Upper = 0.18, Fore = 0.32, Mao = 0.36, Punho = 0.36, Aba = 0.1, Lado = 0.1, Rabo = 0.1, Bainha = 0.55, Cabo = 0.55, Thigh = 0.12, Shin = 0.22, Foot = 0.26, Wing = 0.5, Sword = 0.6 }
 local GROW = 1.15
 
 local function remove(key: any, g: Giant)
@@ -157,7 +158,7 @@ function Colosso.summon(key: any, where: () -> CFrame?, time: number, step: ((po
 	-- contorno de energia: deixa a silhueta acesa mesmo de noite
 	local rim = Instance.new("Highlight")
 	rim.FillColor, rim.FillTransparency = SKY, 0.93
-	rim.OutlineColor, rim.OutlineTransparency = SKY, 0.15
+	rim.OutlineColor, rim.OutlineTransparency = LINE, 0
 	rim.DepthMode = Enum.HighlightDepthMode.Occluded
 	rim.Adornee = model
 	rim.Parent = model
@@ -611,9 +612,9 @@ local function update(key: any, g: Giant, dt: number, now: number)
 	end
 	local rim = g.model:FindFirstChildOfClass("Highlight")
 	if rim then
-		rim.OutlineColor = SKY:Lerp(ICE, power * 0.8)
+		rim.OutlineColor = LINE:Lerp(Color3.new(1, 1, 1), power * 0.8)
 		rim.FillTransparency = 1 - (0.05 + 0.02 * breath + 0.12 * power) * smooth(age / 0.8) * (1 - gone)
-		rim.OutlineTransparency = 1 - 0.85 * smooth(age / 0.5) * (1 - gone)
+		rim.OutlineTransparency = 1 - smooth(age / 0.5) * (1 - gone)
 	end
 	g.host.CFrame = g.base
 	g.core = g.base * ((world.Head * CORE) * size)
