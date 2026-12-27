@@ -29,4 +29,13 @@ for i, t in ipairs({ 0.42, 1.5, 2.2, 2.8, 3.4, 4.3, 4.72, 5.75, 6.12, 7.05, 8.15
 	flat(pg.OlharTempestade)
 	snapshot("olhar_" .. i)
 end
+SIM.frames(200)
+task.spawn(Olhar.scene, Olhar.War) -- o outro final: a roda de um lado, os anéis do outro
+gone = 0
+for i, t in ipairs({ 4.3, 6.12, 7.05 }) do
+	SIM.frames(math.round(t * 60) - gone)
+	gone = math.round(t * 60)
+	flat(pg.OlharTempestade)
+	snapshot("guerra_" .. ({ 6, 9, 10 })[i])
+end
 for _, e in ipairs(SIM.errors) do print("ERRO " .. tostring(e)) end

@@ -78,6 +78,14 @@ end
 SIM.run(1)
 window("Festa", "02_festa_vazia")
 window("Clã", "03_cla_fundar")
+for i, id in ipairs({ "ArcoVoltaico", "GuerraIndigo", "MolaRubra" }) do -- os desenhos coloridos dos golpes de cada lutador
+	lp:SetAttribute("EquippedPower", id)
+	frames(90)
+	shot("0" .. i .. "b_golpes_" .. id)
+end
+if HUD_SO_GOLPES then
+	return
+end
 -- festa de três e missão ativa
 Remotes.PartyRequest.OnServerEvent:Fire(lp, "Invite", 2)
 Remotes.PartyRequest.OnServerEvent:Fire(mates[1], "Accept", 1)

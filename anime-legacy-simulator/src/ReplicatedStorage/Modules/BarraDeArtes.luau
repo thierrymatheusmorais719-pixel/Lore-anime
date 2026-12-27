@@ -10,7 +10,7 @@ local HudArte = require(script.Parent:WaitForChild("HudArte"))
 local Ui = require(script.Parent:WaitForChild("FantasyUi"))
 
 local BarraDeArtes = {}
-export type Item = { Id: string, Label: string, Key: Enum.KeyCode, Color: Color3, Cooldown: number, Art: string?, Locked: boolean? } -- Locked = ainda não pode ser usado: desenho apagado
+export type Item = { Id: string, Label: string, Key: Enum.KeyCode, Color: Color3, Cooldown: number, Art: string?, Cor: string?, Locked: boolean? } -- Art/Cor = sinal branco / desenho colorido (HudArte). Locked = ainda não pode ser usado: desenho apagado
 -- a mesma fileira serve às artes (sem estilo) e aos golpes do poder
 export type Style = { Name: string, Size: number, Gap: number, Position: UDim2, Anchor: Vector2, Align: Enum.HorizontalAlignment, Slots: { string } }
 type Slot = {
@@ -233,9 +233,15 @@ function BarraDeArtes.create(parent: GuiObject | ScreenGui, touch: boolean, use:
 				s.button.Visible = item ~= nil
 				if item then
 					local art = item.Art or HudArte.skill(item.Id)
-					HudArte.set(s.icon, art)
-					HudArte.set(s.glow, art, true)
-					s.icon.ImageColor3 = WHITE:Lerp(item.Color, 0.14)
+					local color = item.Cor or HudArte.color(item.Id)
+					local full = color ~= nil and HudArte.paint(s.icon, color) -- desenho colorido, ocupando o círculo todo
+					s.icon.Size = if full then UDim2.fromScale(0.86, 0.86) else UDim2.fromScale(0.66, 0.66)
+					s.icon.ImageColor3 = if full then WHITE else WHITE:Lerp(item.Color, 0.14)
+					s.glow.Visible = not full
+					if not full then
+						HudArte.set(s.icon, art)
+						HudArte.set(s.glow, art, true)
+					end
 					s.glow.ImageColor3 = item.Color
 					if s.ring:IsA("ImageLabel") then
 						(s.ring :: ImageLabel).ImageColor3 = Color3.fromRGB(226, 230, 244):Lerp(item.Color, 0.3)

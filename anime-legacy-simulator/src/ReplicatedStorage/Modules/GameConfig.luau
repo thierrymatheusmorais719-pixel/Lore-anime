@@ -350,8 +350,8 @@ GameConfig.Powers = {
 			{ Id = "Dreno", Name = "Caminho Pretta", Label = "Pretta", Key = Enum.KeyCode.Seven, Kind = "Drain", Color = Color3.fromRGB(96, 120, 250), Cooldown = 24,
 				DamageMultiplier = 2.5, Radius = 28, Range = 6, Speed = 0, Charge = 0.4, Push = 0, Duration = 3, TickInterval = 0.3 },
 			-- liga e desliga os olhos: enquanto acesos, todo dano deste poder é DamageMultiplier vezes maior
-			{ Id = "OlhoEterno", Name = "Olho do Eclipse", Label = "Olhos", Key = Enum.KeyCode.Y, Kind = "Eye", Color = Color3.fromRGB(214, 20, 30), Cooldown = 2,
-				DamageMultiplier = 1.15, Radius = 0, Range = 0, Speed = 0, Charge = 0, Push = 0, Duration = 0, TickInterval = 0 },
+			{ Id = "OlhoEterno", Name = "Olho do Eclipse", Label = "Olhos", Key = Enum.KeyCode.Y, Kind = "Eye", Color = Color3.fromRGB(214, 20, 30), Cooldown = 12, -- a mesma cena do Olhar da Tempestade
+				DamageMultiplier = 1.15, Radius = 0, Range = 0, Speed = 0, Charge = 8.8, Push = 0, Duration = 0, TickInterval = 0 },
 		} :: { Technique },
 	},
 	{

@@ -73,7 +73,7 @@ local function terrain(isle, step)
 	return table.concat(out, ",")
 end
 local function effectShape(name) -- malha de efeito (EnergiaCorte, RochasLasca...): "Sea:<família>/<peça>"
-	for _, family in ipairs({ "Energia", "Glaciar", "Lutas", "Fera", "Borracha", "Nuvem", "Cupula", "Santuario", "Rochas", "Lua", "Meteoro", "Explosao" }) do
+	for _, family in ipairs({ "Energia", "Glaciar", "Lutas", "Fera", "Borracha", "Sabre", "Nuvem", "Cupula", "Santuario", "Rochas", "Lua", "Meteoro", "Explosao" }) do
 		if string.sub(name, 1, #family) == family then
 			return "Sea:" .. family .. "/" .. string.sub(name, #family + 1)
 		end

@@ -194,6 +194,67 @@ local function compose(name: string): Entry?
 end
 
 local made: { [string]: Content | boolean } = {}
+
+-- desenhos COLORIDOS dos golpes (HudArt/Cores1..N, feitos por tools/hud/icones_cor.py). Cada folha só é aberta quando um desenho dela aparece
+type Painted = { sheet: any, at: number }
+local painted: { [string]: Painted }? = nil
+local opened: { [any]: buffer } = {}
+local function catalog(): { [string]: Painted }
+	local list = painted
+	if not list then
+		list = {}
+		painted = list
+		pcall(function()
+			for _, module in ipairs(script.Parent:WaitForChild("HudArt"):GetChildren()) do
+				if string.sub(module.Name, 1, 5) == "Cores" then
+					local sheet = (require :: any)(module)
+					for i, id in ipairs(sheet.Names) do
+						(list :: any)[id] = { sheet = sheet, at = i - 1 }
+					end
+				end
+			end
+		end)
+	end
+	return list :: any
+end
+-- nome do desenho colorido de um golpe, ou nil (os poderes antigos continuam com o sinal branco)
+function HudArte.color(id: string, powerId: string?, hero: number?): string?
+	local list = catalog()
+	local mine = if hero then "Tripulacao" .. hero .. "." .. id else (powerId or "") .. "." .. id
+	return if list[mine] then mine elseif not hero and list[id] then id else nil
+end
+-- põe o desenho colorido na peça; false = não deu, e quem chama usa o sinal branco
+function HudArte.paint(icon: GuiObject, name: string): boolean
+	local key = "cor:" .. name
+	if made[key] == nil then
+		made[key] = false
+		local e = catalog()[name]
+		pcall(function()
+			local sheet = e.sheet
+			local data = opened[sheet] or CarMesh.decode(sheet.Data)
+			opened[sheet] = data
+			local n, colors = sheet.Size * sheet.Size, sheet.Colors
+			local from = e.at * (n + colors * 3)
+			local pixels = buffer.create(n * 4)
+			for i = 0, n - 1 do -- 2 bits de borda e 6 da cor na paleta
+				local v = buffer.readu8(data, from + colors * 3 + i)
+				local c = from + (v % 64) * 3
+				buffer.writeu32(pixels, i * 4, buffer.readu8(data, c) + buffer.readu8(data, c + 1) * 0x100 + buffer.readu8(data, c + 2) * 0x10000 + (v // 64) * 85 * 0x1000000)
+			end
+			made[key] = build(sheet.Size, pixels) or false
+		end)
+	end
+	local image = made[key]
+	if not image or not icon:IsA("ImageLabel") then
+		return false
+	end
+	(icon :: any).ImageContent = image
+	local plain = icon:FindFirstChild("Plain") :: TextLabel?
+	if plain then
+		plain.Text = ""
+	end
+	return true
+end
 -- `glow` = só o brilho em volta do traço
 local function picture(name: string, glow: boolean): Content?
 	local key = if glow then name .. "+" else name

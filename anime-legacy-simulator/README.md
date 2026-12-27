@@ -1367,6 +1367,13 @@ inteiro é energia acesa (material Neon, os olhos são pretos com uma brasa alar
 - **Olhos em qualquer skin**: os olhos entram no lugar do rosto do Roblox. Se a cabeça da skin tem o rosto dentro da textura, ela é escondida enquanto os olhos estão
   acesos e entra uma cabeça padrão na mesma cor de pele; máscaras, óculos e sobrancelhas saem da frente. Ao apagar, a skin volta inteira. Cabelo e chapéu ficam. O rosto é uma casca de 16 tiras
   finas (SurfaceGui) rente à cabeça, e não mais um Decal, que não aparecia no jogo.
+- **Os olhos do GuerraIndigo** (tecla Y, `OlhoEterno`) usam a mesma cena, com outro final (`OlharTempestade.War`): a roda de três furos num olho e os anéis lilases no outro, na tela e no
+  rosto. Um clique leva 8,8 s de cena e a recarga é de 12 s. O módulo antigo `OlhoEterno` saiu. Sons: `AudioConfig.Jutsus.MangekyouMadara` e `Rinnegan`.
+- **Desenho do rosto**: `Acesos` é o olho sem íris; a íris de cada lado é uma imagem própria, mais fina, que gira por cima. O nariz e os riscos da pele saíram. O sangue tem oito fios, gotas que
+  escorrem, um jato quando os olhos rompem, respingos e uma poça que cresce se o dono ficar parado (até `OlharCena.Pool` studs, no máximo `Stains` manchas, some em `Dry` s).
+- **A espada de saque** (`Espada`, `Saque = true`): malhas `Sabre` (lâmina, cabo e bainha) feitas por `tools/fauna/sabre.py`. Se a malha não chegar, fica a versão de peças.
+- **Ícones coloridos dos golpes**: 155 desenhos em `HudArt/Cores1` a `Cores8`, feitos por `tools/hud/icones_cor.py`; os dos gigantes saem de fotos dos modelos do próprio jogo
+  (`tools/hud/retratos`). `HudArte.color` acha o desenho de um golpe; os poderes sem desenho continuam com o sinal branco.
 - **Testes**: `tools/sim_vigia.luau` (regras e tempo), `tools/sim_vigia_golpes.luau` (olhos, chegada e golpes próprios) e `tools/sim_vigia_anda.luau` (passos, cortes e câmera).
 
 **Postura ninja**: parado, guarda, andar, correr, arrancar e frear foram redesenhados em `tools/anim/clipes.py`. Andar (velocidade normal, 16) é de corpo reto, com o braço balançando ao contrário

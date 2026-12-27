@@ -98,7 +98,7 @@ AudioConfig.Sounds = {
 -- (enviado por outro usuário em 2020; o nome e o acesso público foram conferidos, o som em si precisa ser ouvido no Studio). Para trocar, mude o número aqui
 AudioConfig.Loops = { Chidori = "rbxassetid://4669616835" } :: { [string]: string }
 
--- UM SOM PARA CADA JUTSU DO SASUKE: sons públicos da loja do Roblox, enviados por outros usuários (o nome de cada um está ao lado). O número, o
+-- UM SOM PARA CADA JUTSU DO SASUKE (e os dos olhos do Madara): sons públicos da loja do Roblox, enviados por outros usuários (o nome de cada um está ao lado). O número, o
 -- nome e o acesso público foram conferidos; o som em si precisa ser ouvido no Studio. Para trocar um, mude só o Id.
 -- Reserva = o som de AudioConfig.Sounds que toca se o arquivo não carregar. Chave = o Id do golpe, ou o nome do momento
 export type Jutsu = { Id: string, Volume: number, Reserva: string, Pitch: number? }
@@ -116,6 +116,8 @@ AudioConfig.Jutsus = {
 	KirinQueda = { Id = id("118195482769396"), Volume = 1, Reserva = "Raio" }, -- Thunder Strike sound effect
 	Sharingan = { Id = id("96944413352190"), Volume = 1, Reserva = "OlhoAtiva" }, -- sharingan_sound_only
 	Mangekyou = { Id = id("107532106537669"), Volume = 1, Reserva = "OlhoAtiva" }, -- Sasuke Mangekyou Sharingan Sound Effect
+	MangekyouMadara = { Id = id("117219286832043"), Volume = 1, Reserva = "OlhoAtiva" }, -- Mangekyou Sharingan Activation - (Sound Effect)
+	Rinnegan = { Id = id("88063845700041"), Volume = 0.8, Reserva = "OlhoAtiva" }, -- Rinnegan Activation
 	SusanooImperfeito = { Id = id("136471288492524"), Volume = 1, Reserva = "Awaken" }, -- Naruto - Susanoo 1
 	SusanooPerfeito = { Id = id("106566975780710"), Volume = 1, Reserva = "Ultimate" }, -- Uchiha Sasuke Susanoo
 	SusanooEspadas = { Id = id("139184198755432"), Volume = 1, Reserva = "Lamina" }, -- Susanoo9

@@ -124,7 +124,7 @@ do
 			plate = plate or (head.face.Transparency == 1 and head:FindFirstChild("OlharFolha") ~= nil and not p.Character:FindFirstChild("OlharRosto", true))
 			local awake, wet = Olhar.look(p.Character)
 			if awake and not seen.lit and t > 1 then seen.lit, seen.phase = t, Olhar.stage(p.Character) end
-			if seen.lit and not seen.evolve and Olhar.stage(p.Character) == 4 then seen.evolve, seen.star = t, head:FindFirstChild("OlharAcesos", true).ImageContent.Object.writes end
+			if seen.lit and not seen.evolve and Olhar.stage(p.Character) == 4 then seen.evolve, seen.star = t, head:FindFirstChild("OlharIrisD", true).ImageContent.Object.writes end
 			if wet > 0.95 and not seen.blood then seen.blood = t end
 		end
 		local orb = gui and gui:FindFirstChild("OlhoD")
@@ -138,7 +138,7 @@ do
 	check(seen.lines and seen.open and math.abs(seen.lines - Olhar.Lines) < 0.06 and math.abs(seen.open - Olhar.Open) < 0.06, "os traços se desenham e depois os dois olhos abrem", tostring(seen.lines) .. " / " .. tostring(seen.open))
 	check(plate and seen.lit and math.abs(seen.lit - Olhar.Open) < 0.06 and seen.blood and seen.blood > seen.lit, "o rosto acende junto com os da tela e depois o sangue desce", tostring(seen.lit) .. " / " .. tostring(seen.blood))
 	check(seen.phase == 3 and seen.evolve and math.abs(seen.evolve - Olhar.Evolve) < 0.06, "abre com três gotas, que viram a estrela", tostring(seen.phase) .. " / " .. tostring(seen.evolve))
-	check(p.Character.Head:FindFirstChild("OlharAcesos", true).ImageContent.Object.writes > (seen.star or 1e9) + 60, "o desenho fica colado na cabeca e a estrela gira sem parar")
+	check(p.Character.Head:FindFirstChild("OlharIrisD", true).ImageContent.Object.writes > (seen.star or 1e9) + 60, "o desenho fica colado na cabeca e a estrela gira sem parar")
 	check(drops > 0 and stains > 0 and stains <= 12, "o sangue pinga e mancha o chão, com limite", drops .. " / " .. stains)
 	check(Olhar.masked(p.Character) and not Cine.Active and p.Character.HumanoidRootPart.Anchored == false, "os olhos continuam acesos no rosto e o jogador fica livre")
 	check(p.Character.Humanoid.Health >= life, "ninguém o machuca durante a cena")
@@ -265,6 +265,26 @@ check(not Cine.Active and p.Character.HumanoidRootPart.Anchored == false, "a câ
 check(bar() == 7, "a barra mostra os seis golpes do gigante e, na tecla 7, as espadas", bar())
 
 print("ESPADAS (tecla 7)")
+do -- a espada dele: malha na mão e na bainha, e volta sozinha
+	local Espada = require(RS.Modules.Espada)
+	local doll = SIM.makeR15(1)
+	doll.Parent = workspace
+	Espada.build(doll, Color3.new(1, 1, 1), Color3.new(1, 1, 1), true)
+	local blade = doll:FindFirstChild("Katana")
+	local names = {}
+	for _, d in ipairs(blade and blade:GetChildren() or {}) do names[d.Name] = d end
+	check(names.SabreLamina and names.SabreCabo and names.SabreBainha and not names.Lamina, "espada: a malha entra no lugar das peças")
+	if names.SabreLamina then
+		check(names.SabreLamina.Transparency == 1, "espada: guardada, a lâmina não aparece")
+		Espada.swing(doll, 0.3)
+		SIM.frames(3)
+		check(names.SabreLamina.Transparency == 0, "espada: no corte a lâmina vai para a mão")
+		SIM.frames(240)
+		check(names.SabreLamina.Transparency == 1, "espada: depois volta para a bainha")
+	end
+	Espada.drop(doll)
+	doll:Destroy()
+end
 local S7 = GameConfig.VigiaLaminas
 check(S7.Key == Enum.KeyCode.Seven and drawings[S7.Id] ~= nil, "tecla 7, com desenho próprio na barra")
 check(p:GetAttribute("VigiaLaminas") == false and onWing(), "depois da chegada as katanas voltam para as pontas das asas")

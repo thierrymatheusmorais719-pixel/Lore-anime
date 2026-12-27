@@ -140,23 +140,6 @@ local function rock(from: Vector3, ground: Vector3, size: number, time: number)
 	end)
 end
 
--- olhos se abrindo: um sopro vermelho sai do corpo
-function VfxArtes.eyeOpen(pos: Vector3)
-	if not kit.visible(pos) then
-		return
-	end
-	local red, wine = Color3.fromRGB(255, 44, 40), Color3.fromRGB(120, 0, 16)
-	task.delay(0.95, function()
-		kit.streaks(pos + V(0, 1.6, 0), red, 18, 14, 0.35)
-		kit.groundRing(pos + kit.GROUND, red, 15, 0.5, 1.2)
-		kit.embers(pos, red, 36, 22, 9)
-		for i = 1, 8 do
-			local a = i / 8 * TAU
-			kit.tongue(pos + kit.GROUND + V(math.cos(a), 0, math.sin(a)) * 3.4, rand(6, 10), V(math.cos(a), 0, math.sin(a)) * 2, wine, red, 2.4, 0.7)
-		end
-	end)
-end
-
 -- monta a malha do meteoro antes do primeiro uso
 function VfxArtes.preload()
 	SeaMesh.pieces("Meteoro")

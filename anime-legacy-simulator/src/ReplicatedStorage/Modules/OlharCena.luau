@@ -1,6 +1,6 @@
 --!strict
 -- OlharCena (ModuleScript) — ReplicatedStorage > Modules > OlharCena
--- A habilidade OLHAR DA TEMPESTADE (tecla Y do ArcoVoltaico, GameConfig.OlharTempestade) vista no mundo: a fumaça da dor, o estouro, os sons, a
+-- A habilidade OLHAR DA TEMPESTADE (tecla Y do ArcoVoltaico, GameConfig.OlharTempestade; e a tecla Y do GuerraIndigo) vista no mundo: a fumaça da dor, o estouro, os sons, a
 -- câmera e o SANGUE que sai dos olhos, pinga do queixo e mancha o chão. O que aparece na tela, o rosto e a pose são do OlharTempestade.
 -- Quem liga e desliga os olhos é o SERVIDOR (atributo "Olho", ArtesGuerra). Só no CLIENTE; as manchas somem sozinhas.
 
@@ -21,9 +21,11 @@ local SOOT, GORE, BLOOD = Color3.fromRGB(14, 7, 9), Color3.fromRGB(48, 6, 10), C
 local WET, DRY = Color3.fromRGB(116, 4, 12), Color3.fromRGB(58, 3, 8) -- o sangue caindo e já no chão
 
 local OlharCena = {}
-OlharCena.Power = "ArcoVoltaico" -- de quem são estes olhos
+OlharCena.Finals = { ArcoVoltaico = Olhar.Star, GuerraIndigo = Olhar.War } :: { [string]: number } -- de quem são estes olhos e como eles terminam
+OlharCena.War = Olhar.War
 OlharCena.Stains = 12 -- manchas no chão ao mesmo tempo (as mais velhas saem)
 OlharCena.Dry = 14 -- segundos até uma mancha sumir
+OlharCena.Pool = 3.4 -- até que tamanho uma poça cresce, em studs
 
 -- um fio de fumaça: sai de `from`, corre até `to` com a curva `bend`, afina e se desfaz subindo
 local function strand(from: Vector3, to: Vector3, bend: Vector3, width: number, color: Color3, life: number)
@@ -58,6 +60,14 @@ local function blob(parent: Instance, shape: Enum.PartType, size: Vector3, cf: C
 end
 -- a mancha: o respingo pintado no OlharTempestade, deitado no chão. Sem imagens, discos chatos que se juntam
 local function stain(spot: Vector3, size: number)
+	for _, old in ipairs(stains) do -- caiu em cima de outra ainda fresca: a poça cresce em vez de empilhar manchas
+		local p = old:FindFirstChildWhichIsA("BasePart")
+		if p and p.Transparency == 1 and (p.Position - spot).Magnitude < p.Size.X * 0.3 and p.Size.X < OlharCena.Pool and os.clock() - ((old:GetAttribute("Nasceu") :: number?) or 0) < OlharCena.Dry - 3 then
+			local wide = math.min(OlharCena.Pool, p.Size.X + size * 0.35)
+			TweenService:Create(p, TweenInfo.new(0.35, Enum.EasingStyle.Quad), { Size = V(wide, 0.02, wide) }):Play()
+			return
+		end
+	end
 	local group = Instance.new("Model")
 	group.Name = "OlharMancha"
 	local picture = Olhar.image("Respingo" .. math.random(1, 3))
@@ -77,6 +87,7 @@ local function stain(spot: Vector3, size: number)
 			TweenService:Create(p, TweenInfo.new(0.16, Enum.EasingStyle.Quad), { Size = V(0.03, wide, wide * rand(0.8, 1)) }):Play()
 		end
 	end
+	group:SetAttribute("Nasceu", os.clock())
 	group.Parent = kit.folder()
 	table.insert(stains, group)
 	if #stains > OlharCena.Stains then
@@ -94,6 +105,51 @@ local function stain(spot: Vector3, size: number)
 		group:Destroy()
 	end)
 end
+-- uma gota no ar: nasce em `from`, segue `push` e cai em arco, esticada na direção em que voa. `done` recebe onde ela bateu
+local function drop(from: Vector3, push: Vector3, wide: number, done: ((spot: Vector3) -> ())?)
+	local ground = VfxFormas.land(from - UP * 6, 6) -- procura só daqui para baixo: um teto não conta
+	local fall = from.Y - ground.Y
+	if fall < 0.05 or math.abs(fall - 6) < 1e-3 then
+		return -- no ar: nada embaixo
+	end
+	local G = 44
+	local time = (push.Y + math.sqrt(push.Y * push.Y + 2 * G * fall)) / G
+	local bead = blob(kit.folder(), Enum.PartType.Ball, V(1, 1, 1) * wide, CFrame.new(from), WET)
+	bead.Name, bead.Reflectance = "OlharGota", 0.2
+	local mesh = Instance.new("SpecialMesh")
+	mesh.MeshType, mesh.Parent = Enum.MeshType.Sphere, bead
+	task.spawn(function()
+		local began = os.clock()
+		while bead.Parent do
+			local t = os.clock() - began
+			if t >= time then
+				break
+			end
+			local speed = push - UP * G * t
+			local at = from + push * t - UP * (G * t * t / 2)
+			local long = 1 + math.min(speed.Magnitude / 14, 1.6) -- quanto mais rápida, mais fina e comprida
+			mesh.Scale = V(1 / math.sqrt(long), long, 1 / math.sqrt(long))
+			bead.CFrame = CFrame.lookAt(at, at + speed + V(0.001, 0, 0)) * CFrame.Angles(math.pi / 2, 0, 0)
+			task.wait()
+		end
+		bead:Destroy()
+		if done then
+			done(V(from.X + push.X * time, ground.Y, from.Z + push.Z * time))
+		end
+	end)
+end
+-- bateu no chão: a coroa de pingos que salta em volta
+local function crown(spot: Vector3, size: number)
+	if Graphics.Current.Effects < 0.6 then
+		return
+	end
+	for i = 1, 5 do
+		local a = i * 1.26 + rand(-0.4, 0.4)
+		drop(spot + UP * 0.12, V(math.cos(a) * rand(1.6, 3), rand(4, 6.5), math.sin(a) * rand(1.6, 3)), size * rand(0.05, 0.09), if i == 1 then function(at)
+			stain(at, size * 0.35)
+		end else nil)
+	end
+end
 -- uma gota se solta do queixo, cai e mancha o chão
 local function drip(model: Model, side: number, size: number)
 	local from = Olhar.chin(model, side)
@@ -101,22 +157,26 @@ local function drip(model: Model, side: number, size: number)
 		return
 	end
 	from += V(rand(-0.05, 0.05), 0, rand(-0.05, 0.05))
-	local ground = VfxFormas.land(from - UP * 6, 6) -- procura só do queixo para baixo: um teto não conta
-	local fall = from.Y - ground.Y
-	if fall < 0.5 or math.abs(fall - 6) < 1e-3 then
-		return -- no ar: nada embaixo
-	end
-	local time = math.sqrt(2 * fall / 40)
-	local drop = blob(kit.folder(), Enum.PartType.Ball, V(1, 1, 1) * size * 0.17, CFrame.new(from), WET)
-	drop.Name = "OlharGota"
-	local mesh = Instance.new("SpecialMesh") -- a gota estica enquanto cai
-	mesh.MeshType, mesh.Scale = Enum.MeshType.Sphere, V(1, 1.7, 1)
-	mesh.Parent = drop
-	TweenService:Create(drop, TweenInfo.new(time, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { CFrame = CFrame.new(ground) }):Play()
-	task.delay(time, function()
-		drop:Destroy()
-		stain(ground, size * rand(0.9, 1.5))
+	drop(from, Vector3.zero, size * 0.19, function(spot)
+		stain(spot, size * rand(0.9, 1.5))
+		if size > 0.7 then
+			crown(spot, size)
+		end
 	end)
+end
+-- os olhos rompem: um jato curto e fino para a frente, dos dois lados
+local function gush(model: Model, dir: Vector3, count: number)
+	for side = -1, 1, 2 do
+		local from = Olhar.chin(model, side)
+		if from and kit.visible(from) then
+			from += UP * 0.62
+			for i = 1, count do
+				task.delay(i * 0.035, drop, from, dir * rand(2, 6) + V(rand(-1.4, 1.4), rand(1, 4.5), rand(-1.4, 1.4)), rand(0.06, 0.15), if i % 2 == 0 then function(spot: Vector3)
+					stain(spot, rand(0.35, 0.6))
+				end else nil)
+			end
+		end
+	end
 end
 
 --------------------------------------------------------------------------------
@@ -130,10 +190,12 @@ local function on(model: Model): boolean
 end
 -- a fase que o SERVIDOR diz: 0 = apagados, 1 a 3 = gotas (atributo "Gotas"), 4 = a estrela (atributo "Olho")
 local function stageOf(who: Player): number
-	if who:GetAttribute("EquippedPower") ~= OlharCena.Power then
+	local power = who:GetAttribute("EquippedPower")
+	local final = if typeof(power) == "string" then OlharCena.Finals[power] else nil
+	if not final then
 		return 0
 	end
-	return if who:GetAttribute("Olho") == true then Olhar.Star else (who:GetAttribute("Gotas") or 0) :: number
+	return if who:GetAttribute("Olho") == true then final elseif final ~= Olhar.Star then 0 else (who:GetAttribute("Gotas") or 0) :: number
 end
 -- mais uma gota: os olhos acendem no rosto, um sopro de fumaça sobe e, para quem usou, os dois olhos aparecem na tela
 function OlharCena.awaken(model: Model?, mine: boolean, pos: Vector3, stage: number)
@@ -166,12 +228,13 @@ function OlharCena.awaken(model: Model?, mine: boolean, pos: Vector3, stage: num
 		task.spawn(Olhar.awaken, stage)
 	end
 end
-function OlharCena.play(model: Model?, mine: boolean, pos: Vector3, dir: Vector3)
+function OlharCena.play(model: Model?, mine: boolean, pos: Vector3, dir: Vector3, last: number?)
 	if not model then
 		return
 	end
 	local body = model :: Model
 	local O = Olhar
+	local final = last or O.Star
 	local started = os.clock()
 	since[body] = started
 	local feet = VfxFormas.land(pos + kit.GROUND, 40)
@@ -197,13 +260,13 @@ function OlharCena.play(model: Model?, mine: boolean, pos: Vector3, dir: Vector3
 		return if h and h:IsA("BasePart") then h.Position else feet + UP * 4.5
 	end
 	HeroMoves.play(body, O.pose, O.Time, true, "Olhar")
-	O.mask(body, true)
+	O.mask(body, true, final)
 	if not O.masked(body) then -- usou assim que entrou no jogo e as imagens ainda estão sendo pintadas: o rosto entra assim que der
 		task.spawn(function()
 			O.preload()
 			while lasts[body] == turn and on(body) and not O.masked(body) and os.clock() - started < 40 do
 				task.wait(0.25)
-				O.mask(body, false)
+				O.mask(body, false, final)
 			end
 		end)
 	end
@@ -259,8 +322,17 @@ function OlharCena.play(model: Model?, mine: boolean, pos: Vector3, dir: Vector3
 		shake(0.35, 0.25)
 	end)
 	at(O.Evolve - 0.1, function() -- e, mais grave, quando as gotas viram a estrela
-		Audio.play("Mangekyou", 1, 1, where)
+		if final == O.War then
+			Audio.play("MangekyouMadara", 1, 1, where)
+			task.delay(0.35, Audio.play, "Rinnegan", 0.8, 1, where)
+		else
+			Audio.play("Mangekyou", 1, 1, where)
+		end
 		shake(0.5, 0.3)
+	end)
+	at(O.Bleed, function() -- o sangue rompe: um jato curto de cada olho antes de escorrer
+		gush(body, dir, if low then 3 else 7)
+		Audio.play("Lamina", 0.25, 0.6, where)
 	end)
 	-- o sangue pinga: rápido enquanto a câmera olha, depois cada vez mais raro, deixando o rastro de quem anda
 	local wait, k = O.Bleed + 1.15, 0
@@ -268,14 +340,14 @@ function OlharCena.play(model: Model?, mine: boolean, pos: Vector3, dir: Vector3
 		k += 1
 		local n = k
 		at(wait, function()
-			drip(body, if n % 2 == 0 then 1 else -1, if n % 5 == 0 then 0.95 else rand(0.5, 0.75))
+			drip(body, if n % 2 == 0 then 1 else -1, if n % 5 == 0 then 1.1 else rand(0.6, 0.85))
 		end)
 		wait += 0.24 + 0.1 * k
 	end
 	if not mine or Ajustes.calm() then
 		return
 	end
-	task.spawn(O.scene)
+	task.spawn(O.scene, final)
 	local function near(f: number, s: number, y: number): Vector3
 		return feet + dir * f + side * s + UP * y
 	end

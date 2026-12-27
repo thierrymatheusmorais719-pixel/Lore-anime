@@ -35,6 +35,7 @@ local EXTRA: { [string]: { string } } = { Santuario = { "Altar", "Fogo", "Pano",
 	Lutas = { "Folha", "Petala", "Pena", "Lamina", "Punho", "Braco", "Lanterna", "Estrela", "Respingo1", "Respingo2", "Gota", "Carpa", "Bobina" },
 	Fera = { "Cabeca", "Mandibula", "Galhada", "Crina", "Gomo", "GomoB", "Rabo", "Pata" },
 	Borracha = { "Poente", "Funil" },
+	Sabre = { "SabreLamina", "SabreCabo", "SabreBainha" },
 	Vento = { "VentoJaqueta", "VentoManga", "VentoPerna", "VentoTouca", "VentoCacho1", "VentoCacho2", "VentoCacho3", "VentoCacho4", "VentoCacho5", "VentoCacho6", "VentoCacho7", "VentoCacho8", "VentoFita" } }
 for i = 1, 32 do
 	table.insert(EXTRA.Cupula, "Caco" .. i)

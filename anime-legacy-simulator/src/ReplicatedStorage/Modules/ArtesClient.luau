@@ -5,10 +5,9 @@
 -- Nada aqui dá dano: quem decide é o ServerScriptService.ArtesGuerra.
 
 local Players = game:GetService("Players")
-local RunService = game:GetService("RunService")
 local GameConfig = require(script.Parent:WaitForChild("GameConfig"))
 local VfxArtes = require(script.Parent:WaitForChild("VfxArtes"))
-local OlhoEterno = require(script.Parent:WaitForChild("OlhoEterno"))
+local OlharTempestade = require(script.Parent:WaitForChild("OlharTempestade"))
 local OlharCena = require(script.Parent:WaitForChild("OlharCena"))
 local ImperfeitoCliente = require(script.Parent:WaitForChild("ImperfeitoCliente"))
 local VfxGuerra = require(script.Parent:WaitForChild("VfxGuerra"))
@@ -358,19 +357,9 @@ function PLAY.GuardiaoImperfeito(who, _mine, _tech, pos, extra)
 		ImperfeitoCliente.call(who, pos, flat(extra))
 	end
 end
-function PLAY.OlhoEterno(_who, mine, tech, pos, _extra)
-	task.delay(OlhoEterno.Snap - 0.19, noise, pos, "OlhoAtiva", 0.95, 1) -- o corte do som cai no instante em que o desenho do olho se abre
-	VfxArtes.eyeOpen(pos)
-	if mine then
-		task.spawn(OlhoEterno.scene, tech.Name)
-		task.delay(OlhoEterno.Snap, function()
-			stage.flash(tech.Color, 0.35)
-			stage.punch(-8, 0.5)
-			stage.shake(0.8, 0.25)
-		end)
-	end
+function PLAY.OlhoEterno(who, mine, _tech, pos, extra) -- os mesmos olhos e a mesma cena, com o par do GuerraIndigo no fim
+	OlharCena.play(stage.hero(who), mine, pos, flat(extra), OlharCena.War)
 end
-RunService.RenderStepped:Connect(OlhoEterno.step)
 
 -- avisos que vêm no meio de uma arte
 local function follow(who: any, mine: boolean, power: GameConfig.Power, kind: string, pos: Vector3, extra: any, more: any): boolean
@@ -441,7 +430,8 @@ function ArtesClient.play(who: any, mine: boolean, power: GameConfig.Power, kind
 	return false
 end
 
-function ArtesClient.preload()
+function ArtesClient.preload(mine: boolean?)
+	task.delay(1, OlharTempestade.preload, mine) -- os olhos da tecla Y: o rosto para todos, os da tela só para quem usa
 	VfxArtes.preload()
 	VfxExplosao.preload()
 end

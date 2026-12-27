@@ -793,7 +793,6 @@ local SPECIAL: { [string]: any } = { InfinitoCeleste = VfxInfinito, CeifaLunar =
 -- até o vazio com o campo de visão esticando. Todos veem o sinal; a câmera de perto é só de quem usou.
 local opening: { [any]: number } = {}
 local openings = 0
-task.delay(8, require(Modules:WaitForChild("OlhoEterno")).preload)
 task.delay(6, HandSign.preload) -- deixa as mãos prontas antes do primeiro domínio
 local function expand(who: any, mine: boolean, power: GameConfig.Power, tech: GameConfig.Technique, fx: any, pos: Vector3, dir: Vector3)
 	openings += 1
@@ -974,7 +973,7 @@ local function warmTitan(who: Player)
 	local function check()
 		if who:GetAttribute("EquippedPower") == "GuerraIndigo" then
 			task.delay(4, Colosso.preload)
-			task.delay(7, ArtesClient.preload)
+			task.delay(4, ArtesClient.preload, who == player)
 		elseif who:GetAttribute("EquippedPower") == "ArcoVoltaico" then
 			task.delay(3, VigiaCliente.preload, who == player)
 		end
@@ -1671,6 +1670,24 @@ do
 		if not lists[id] then
 			local power = GameConfig.getPower(id)
 			lists[id] = table.move(power and power.Techniques or {}, if PowerConfig.slot(id, "X", false) then 1 else 3, 20, 1, {}) -- com X e C próprios, todas ficam aqui
+			for i, item in ipairs(lists[id]) do -- o desenho colorido de cada arte deste poder
+				lists[id][i] = table.clone(item)
+				lists[id][i].Cor = HudArte.color(item.Id, id)
+			end
+		end
+		if attr("ImperfeitoFase", 0) == 2 then -- o guardião de ossos já virou armadura: o botão mostra a armadura
+			local other = lists[id .. "+"]
+			if not other then
+				other = table.clone(lists[id])
+				for i, item in ipairs(other) do
+					if item.Id == "GuardiaoImperfeito" then
+						other[i] = table.clone(item)
+						other[i].Cor = "ArmaduraDesperta"
+					end
+				end
+				lists[id .. "+"] = other
+			end
+			return other
 		end
 		return lists[id]
 	end
@@ -1718,12 +1735,12 @@ do
 				else
 					item.Id, item.Label, item.Cooldown = "Skill", string.split(power.SkillName, " ")[1], power.SkillCooldown
 				end
-				item.Art = HudArte.skill(item.Id, powerId)
+				item.Art, item.Cor = HudArte.skill(item.Id, powerId), HudArte.color(item.Id, powerId)
 				list[i] = item
 			end
 			for _, art in ipairs(CrewConfig.Arts) do
 				local move = hero.Moves[art.Id]
-				table.insert(list, { Slot = art.Slot, Key = art.Key, Id = art.Id, Label = move.Label, Art = HudArte.skill(art.Id, nil, heroIndex), Cooldown = art.Cooldown, Color = hero.Color })
+				table.insert(list, { Slot = art.Slot, Key = art.Key, Id = art.Id, Label = move.Label, Art = HudArte.skill(art.Id, nil, heroIndex), Cor = HudArte.color(art.Id, nil, heroIndex), Cooldown = art.Cooldown, Color = hero.Color })
 			end
 			lists[id] = list
 		end

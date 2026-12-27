@@ -157,22 +157,39 @@ for _, k in ipairs({ { "Muralha", 60, 700 }, { "Mare", 80, 800 }, { "Queda", 200
 	check(#folder:GetChildren() == 0, k[1] .. ": efeitos somem", (function() local o = {} for _, c in ipairs(folder:GetChildren()) do local k = c:GetChildren()[1] table.insert(o, c.Name .. ":" .. (k and k.ClassName .. "/" .. #c:GetDescendants() or "") .. tostring(c.Position)) end return table.concat(o, " ") end)())
 end
 
--- OLHOS: o atributo do servidor põe as íris no rosto; a cena passa e some
+-- OLHOS: a mesma cena do Olhar da Tempestade, terminando com um desenho em cada olho
 do
-	show("OlhoEterno", Vector3.new(1, 0, 0))
-	p:SetAttribute("Olho", true)
-	SIM.frames(20)
-	local scene = pg:FindFirstChild("OlhoEternoCena")
-	local plates = 0
-	for _, d in ipairs(p.Character.Head:GetChildren()) do
-		plates += if d.Name == "OlhoEterno" then 1 else 0
+	local Olhar = require(game:GetService("ReplicatedStorage").Modules.OlharTempestade)
+	task.spawn(Olhar.preload, true)
+	for _ = 1, 6000 do
+		if Olhar.ready() then break end
+		SIM.frames(1)
 	end
-	check(scene ~= nil and plates == 2, "olhos: cena de ativação e as duas íris no rosto", plates)
-	SIM.frames(200)
-	check(pg:FindFirstChild("OlhoEternoCena") == nil, "olhos: a cena some sozinha")
+	check(Olhar.ready(), "olhos: os desenhos ficam prontos")
+	p:SetAttribute("EquippedPower", "GuerraIndigo")
+	p:SetAttribute("Olho", true)
+	show("OlhoEterno", Vector3.new(1, 0, 0))
+	SIM.frames(math.round((Olhar.Evolve + 0.4) * 60))
+	local scene = pg:FindFirstChild("OlharTempestade")
+	local kinds = scene and { scene.OlhoE.Iris.Iris3:GetAttribute("Fase"), scene.OlhoD.Iris.Iris3:GetAttribute("Fase") } or {}
+	check(kinds[1] == 5 and kinds[2] == 6, "olhos: na tela, a roda de um lado e os anéis do outro", tostring(kinds[1]) .. "/" .. tostring(kinds[2]))
+	local head = p.Character.Head
+	local left, right = head:FindFirstChild("OlharIrisE", true), head:FindFirstChild("OlharIrisD", true)
+	check(Olhar.stage(p.Character) == Olhar.War and left and right and left.Visible and right.Visible and left.ImageContent == Olhar.image("Olho5E") and right.ImageContent == Olhar.image("Olho6D"), "olhos: no rosto, um desenho em cada olho", Olhar.stage(p.Character))
+	SIM.frames(240)
+	local _, wet = Olhar.look(p.Character)
+	check(pg:FindFirstChild("OlharTempestade") == nil and wet > 0.95, "olhos: a cena some sozinha e o sangue desce", wet)
+	local bead = false
+	for _ = 1, 150 do
+		SIM.frames(1)
+		local l = head:FindFirstChild("OlharConta1", true)
+		bead = bead or (l ~= nil and l.Visible)
+	end
+	check(bead, "olhos: gotas escorrem pelo rosto")
 	p:SetAttribute("Olho", false)
-	SIM.frames(3)
-	check(p.Character.Head:FindFirstChild("OlhoEterno") == nil, "olhos: desligou, somem do rosto")
+	SIM.frames(60)
+	check(not Olhar.masked(p.Character) and head:FindFirstChild("OlharFolha") == nil, "olhos: desligou, somem do rosto")
+	SIM.frames(20 * 60)
 end
 -- barra de ícones: 7 artes no chão, 6 golpes com o Colosso
 local bar = pg.MainHUD:FindFirstChild("BarraDeArtes", true)

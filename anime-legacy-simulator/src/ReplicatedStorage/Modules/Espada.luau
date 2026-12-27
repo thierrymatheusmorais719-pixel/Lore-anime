@@ -11,6 +11,7 @@ local PoseChao = require(script.Parent:WaitForChild("PoseChao"))
 local PosePoderes = require(script.Parent:WaitForChild("PosePoderes"))
 local kit = require(script.Parent:WaitForChild("Vfx")).kit
 local Formas = require(script.Parent:WaitForChild("VfxFormas"))
+local VfxMalha = require(script.Parent:WaitForChild("VfxMalha"))
 local ImpactoSolo = require(script.Parent:WaitForChild("ImpactoSolo"))
 
 local Espada = {}
@@ -38,6 +39,22 @@ local function piece(model: Model, hand: BasePart, name: string, shape: Enum.Par
 	return p
 end
 
+-- peça da espada reta: malha pintada (tools/fauna/sabre.py), presa em `host` com a guarda ou a boca da bainha em `cf`
+local function mesh(model: Model, host: BasePart, name: string, cf: CFrame, shine: number): BasePart
+	local p, size, center = VfxMalha.copy(name)
+	local part = p :: BasePart
+	part.Name, part.Material, part.Reflectance = name, Enum.Material.SmoothPlastic, shine
+	part.CanCollide, part.CanQuery, part.CanTouch, part.Massless, part.Anchored = false, false, false, true, false
+	part.Size = size
+	local c0 = cf * CFrame.new(center)
+	part.CFrame = host.CFrame * c0
+	local w = Instance.new("Weld")
+	w.Part0, w.Part1, w.C0 = host, part, c0
+	w.Parent = part
+	part.Parent = model
+	return part
+end
+
 -- a mão fecha em volta do cabo; a lâmina sai para a frente do punho (-Z da mão)
 -- `sheath` = espada reta que mora numa bainha nas costas e só aparece na mão enquanto corta
 function Espada.build(char: Model, color: Color3, glow: Color3, sheath: boolean?): Sword?
@@ -49,29 +66,37 @@ function Espada.build(char: Model, color: Color3, glow: Color3, sheath: boolean?
 	model.Name = "Katana"
 	local grip = if hand.Name == "Right Arm" then CFrame.new(0, 0.12 - hand.Size.Y / 2, 0) * Espada.Grip else Espada.Grip
 	local ink, wrap, gold = Color3.fromRGB(28, 30, 40), color:Lerp(Color3.new(0, 0, 0), 0.45), Color3.fromRGB(214, 172, 92)
-	piece(model, hand, "Cabo", Enum.PartType.Block, Enum.Material.Fabric, ink, V(0.2, 0.28, 1.5), grip * CFrame.new(0, 0, 0.35))
-	for i = 0, 4 do -- trança do cabo
-		piece(model, hand, "Tranca", Enum.PartType.Block, Enum.Material.Fabric, wrap, V(0.24, 0.32, 0.12), grip * CFrame.new(0, 0, -0.2 + i * 0.27) * CFrame.Angles(math.rad(if i % 2 == 0 then 24 else -24), 0, 0))
-	end
-	piece(model, hand, "Pomo", Enum.PartType.Block, Enum.Material.Metal, gold, V(0.26, 0.34, 0.12), grip * CFrame.new(0, 0, 1.12))
-	piece(model, hand, "Guarda", Enum.PartType.Cylinder, Enum.Material.Metal, if sheath then ink else gold, if sheath then V(0.1, 0.4, 0.4) else V(0.1, 0.82, 0.82), grip * CFrame.new(0, 0, -0.44) * CFrame.Angles(0, math.rad(90), 0))
-	piece(model, hand, "Colar", Enum.PartType.Block, Enum.Material.Metal, gold, V(0.13, 0.34, 0.2), grip * CFrame.new(0, 0, -0.58))
-	local steps = 7
-	local cf = grip * CFrame.new(0, 0, -0.62)
-	local long = Espada.Length / steps
-	for i = 1, steps do -- a curva da lâmina: cada pedaço vira um pouco para cima
-		cf *= CFrame.Angles(math.rad(if sheath then 0 else 1.7), 0, 0)
-		local last = i == steps
-		local tall = 0.34 - i * 0.012
-		local mid = cf * CFrame.new(0, 0, -long / 2)
-		if last then -- ponta em bisel
-			local tip = piece(model, hand, "Ponta", Enum.PartType.Block, Enum.Material.Metal, Color3.fromRGB(222, 230, 240), V(0.07, tall * 0.72, long * 0.9), mid * CFrame.new(0, tall * 0.1, 0) * CFrame.Angles(math.rad(9), 0, 0), 0.25)
-			tip.Name = "Ponta"
-		else
-			piece(model, hand, "Lamina", Enum.PartType.Block, Enum.Material.Metal, Color3.fromRGB(206, 216, 230), V(0.09, tall, long * 1.04), mid, 0.25)
+	local fine = sheath and VfxMalha.has("SabreBainha") and VfxMalha.has("SabreCabo") and VfxMalha.has("SabreLamina")
+	local cf = grip * CFrame.new(0, 0, -0.44)
+	if fine then
+		mesh(model, hand, "SabreLamina", cf, 0.14)
+		mesh(model, hand, "SabreCabo", cf, 0)
+		cf *= CFrame.new(0, 0, -Espada.Length)
+	else
+		piece(model, hand, "Cabo", Enum.PartType.Block, Enum.Material.Fabric, ink, V(0.2, 0.28, 1.5), grip * CFrame.new(0, 0, 0.35))
+		for i = 0, 4 do -- trança do cabo
+			piece(model, hand, "Tranca", Enum.PartType.Block, Enum.Material.Fabric, wrap, V(0.24, 0.32, 0.12), grip * CFrame.new(0, 0, -0.2 + i * 0.27) * CFrame.Angles(math.rad(if i % 2 == 0 then 24 else -24), 0, 0))
 		end
-		piece(model, hand, "Fio", Enum.PartType.Block, Enum.Material.Neon, glow, V(0.035, 0.05, long * (if last then 0.8 else 1.04)), mid * CFrame.new(0, -tall / 2, 0)) -- o fio fica embaixo: é o lado que corta
-		cf *= CFrame.new(0, 0, -long)
+		piece(model, hand, "Pomo", Enum.PartType.Block, Enum.Material.Metal, gold, V(0.26, 0.34, 0.12), grip * CFrame.new(0, 0, 1.12))
+		piece(model, hand, "Guarda", Enum.PartType.Cylinder, Enum.Material.Metal, if sheath then ink else gold, if sheath then V(0.1, 0.4, 0.4) else V(0.1, 0.82, 0.82), grip * CFrame.new(0, 0, -0.44) * CFrame.Angles(0, math.rad(90), 0))
+		piece(model, hand, "Colar", Enum.PartType.Block, Enum.Material.Metal, gold, V(0.13, 0.34, 0.2), grip * CFrame.new(0, 0, -0.58))
+		local steps = 7
+		cf = grip * CFrame.new(0, 0, -0.62)
+		local long = Espada.Length / steps
+		for i = 1, steps do -- a curva da lâmina: cada pedaço vira um pouco para cima
+			cf *= CFrame.Angles(math.rad(if sheath then 0 else 1.7), 0, 0)
+			local last = i == steps
+			local tall = 0.34 - i * 0.012
+			local mid = cf * CFrame.new(0, 0, -long / 2)
+			if last then -- ponta em bisel
+				local tip = piece(model, hand, "Ponta", Enum.PartType.Block, Enum.Material.Metal, Color3.fromRGB(222, 230, 240), V(0.07, tall * 0.72, long * 0.9), mid * CFrame.new(0, tall * 0.1, 0) * CFrame.Angles(math.rad(9), 0, 0), 0.25)
+				tip.Name = "Ponta"
+			else
+				piece(model, hand, "Lamina", Enum.PartType.Block, Enum.Material.Metal, Color3.fromRGB(206, 216, 230), V(0.09, tall, long * 1.04), mid, 0.25)
+			end
+			piece(model, hand, "Fio", Enum.PartType.Block, Enum.Material.Neon, glow, V(0.035, 0.05, long * (if last then 0.8 else 1.04)), mid * CFrame.new(0, -tall / 2, 0)) -- o fio fica embaixo: é o lado que corta
+			cf *= CFrame.new(0, 0, -long)
+		end
 	end
 	local base, tip = Instance.new("Attachment"), Instance.new("Attachment")
 	base.Name, tip.Name = "LaminaBase", "LaminaPonta"
@@ -103,11 +128,18 @@ function Espada.build(char: Model, color: Color3, glow: Color3, sheath: boolean?
 		end
 		-- atravessada na cintura, por trás, com o cabo saindo do lado direito
 		local at = CFrame.new(0, -0.62, 0.72) * CFrame.Angles(0, 0, math.rad(-20)) * CFrame.Angles(0, math.rad(90), 0)
-		piece(model, back, "Bainha", Enum.PartType.Block, Enum.Material.SmoothPlastic, Color3.fromRGB(24, 26, 36), V(0.2, 0.38, 3.9), at * CFrame.new(0, 0, -0.5))
-		piece(model, back, "Ponteira", Enum.PartType.Block, Enum.Material.Metal, Color3.fromRGB(150, 158, 176), V(0.23, 0.42, 0.3), at * CFrame.new(0, 0, -2.4))
-		piece(model, back, "Cordao", Enum.PartType.Block, Enum.Material.Fabric, Color3.fromRGB(96, 66, 150), V(0.26, 0.46, 0.34), at * CFrame.new(0, 0, 0.9))
-		local hilt = piece(model, back, "CaboNaBainha", Enum.PartType.Block, Enum.Material.Fabric, ink, V(0.2, 0.28, 1.3), at * CFrame.new(0, 0, 2.2))
-		sword.drawn, sword.resting = drawn, { hilt }
+		if fine then
+			at *= CFrame.new(0, 0, 1.75)
+			mesh(model, back, "SabreBainha", at, 0.06)
+			sword.resting = { mesh(model, back, "SabreCabo", at * CFrame.new(0, 0, 0.03), 0) }
+		else
+			piece(model, back, "Bainha", Enum.PartType.Block, Enum.Material.SmoothPlastic, Color3.fromRGB(24, 26, 36), V(0.2, 0.38, 3.9), at * CFrame.new(0, 0, -0.5))
+			piece(model, back, "Ponteira", Enum.PartType.Block, Enum.Material.Metal, Color3.fromRGB(150, 158, 176), V(0.23, 0.42, 0.3), at * CFrame.new(0, 0, -2.4))
+			piece(model, back, "Cordao", Enum.PartType.Block, Enum.Material.Fabric, Color3.fromRGB(96, 66, 150), V(0.26, 0.46, 0.34), at * CFrame.new(0, 0, 0.9))
+			local hilt = piece(model, back, "CaboNaBainha", Enum.PartType.Block, Enum.Material.Fabric, ink, V(0.2, 0.28, 1.3), at * CFrame.new(0, 0, 2.2))
+			sword.resting = { hilt }
+		end
+		sword.drawn = drawn
 	end
 	swords[char] = sword
 	Espada.show(sword, false)
@@ -170,7 +202,7 @@ function Espada.swing(char: Model?, time: number)
 	params.FilterDescendantsInstances = skip
 	task.spawn(function()
 		while os.clock() < s.till and s.model.Parent do
-			local hand = char:FindFirstChild("RightHand") :: BasePart?
+			local hand = s.tip.Parent :: BasePart? -- no R6 é o braço
 			if hand and os.clock() > s.sparkAt and kit.visible(hand.Position) then
 				local from, to = (hand.CFrame * s.base.CFrame).Position, (hand.CFrame * s.tip.CFrame).Position
 				local hit = workspace:Raycast(from, to - from, params)
@@ -353,7 +385,19 @@ function Espada.start()
 		Espada.drop(char)
 		if power and (power.Weapon == "Espada" or power.Saque) and char:WaitForChild(if human and human.RigType == Enum.HumanoidRigType.R6 then "Right Arm" else "RightHand", 8) and who.Character == char then
 			Espada.drop(char)
-			Espada.build(char, power.AuraColor, power.SecondaryColor or power.AuraColor, power.Saque)
+			local first = Espada.build(char, power.AuraColor, power.SecondaryColor or power.AuraColor, power.Saque)
+			if power.Saque and first and not VfxMalha.has("SabreBainha") then -- a malha ainda está chegando: troca quando chegar
+				for _ = 1, 60 do
+					task.wait(1)
+					if swords[char] ~= first then
+						return
+					elseif VfxMalha.has("SabreBainha") and os.clock() > first.till + Espada.Rest then
+						Espada.drop(char)
+						Espada.build(char, power.AuraColor, power.SecondaryColor or power.AuraColor, true)
+						return
+					end
+				end
+			end
 		end
 	end
 	local function watch(who: Player)

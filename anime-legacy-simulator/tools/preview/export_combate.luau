@@ -21,7 +21,7 @@ me.Parent = workspace
 me:PivotTo(CFrame.new(0, 3, 0))
 p.Character = me
 local fxFolder = Instance.new("Folder")
-local REAL = PART == "aura" or PART == "sinal" or PART == "onda" or PART == "guerra" or PART == "elem" or PART == "quadro" or PART == "regente" or PART == "luta" or PART == "segurar" or PART == "pacote" or PART == "golpes" or PART == "gear5" or PART == "punho" or PART == "fogo" or PART == "roupa" or PART == "vigia" or PART == "imperfeito" or PART == "armadura" or PART == "animaossos" or PART == "animaarmadura" or PART == "animamadara" or PART == "vigiagolpes" or PART == "pisada" or PART == "olhar" or PART == "raposa" -- roda o ClientController de verdade
+local REAL = PART == "aura" or PART == "sinal" or PART == "onda" or PART == "guerra" or PART == "elem" or PART == "quadro" or PART == "regente" or PART == "luta" or PART == "segurar" or PART == "pacote" or PART == "golpes" or PART == "gear5" or PART == "punho" or PART == "fogo" or PART == "roupa" or PART == "vigia" or PART == "imperfeito" or PART == "armadura" or PART == "animaossos" or PART == "animaarmadura" or PART == "animamadara" or PART == "vigiagolpes" or PART == "pisada" or PART == "olhar" or PART == "olharmadara" or PART == "raposa" -- roda o ClientController de verdade
 fxFolder.Name = if REAL then "Antiga" else "LocalFx" -- no sinal, quem cria a pasta é o ClientController
 fxFolder.Parent = workspace
 require(RS.Modules.Vfx).start(fxFolder)
@@ -107,7 +107,7 @@ local function export(name, eye, look, fov)
 		elseif d.GetAttribute and d:GetAttribute("MalhaFoto") then -- desenhada como malha no fim
 		elseif d.Parent and d.Parent.Name == "Katana" then
 			if cfs[d] and (d.Transparency or 0) < 1 then
-				table.insert(list, part("Block", d.Size, cfs[d], d.Color, d.Material.Name, d.Transparency or 0))
+				table.insert(list, part(if string.sub(d.Name, 1, 5) == "Sabre" then "Sea:Sabre/" .. d.Name else "Block", d.Size, cfs[d], d.Color, d.Material.Name, d.Transparency or 0))
 			end
 		elseif d.Parent and d.Parent.Name == "Traje" and d.Name == "Part" and cfs[d] then
 			table.insert(list, part("Rounded", d.Size, cfs[d], d.Color, "SmoothPlastic", 0))
@@ -140,25 +140,39 @@ local function export(name, eye, look, fov)
 	local faceHost = me:FindFirstChild("Head") and me.Head:FindFirstChild("OlharFolha", true) -- a casca de tiras; todas mostram pedaços da mesma imagem
 	local eyes = faceHost and faceHost:FindFirstChild("OlharAcesos", true)
 	if eyes then -- o rosto pintado na cabeca: os desenhos que estao nela neste instante, somados
-		local layers = {}
-		for _, n in ipairs({ "Fechados", "Sangue", "Acesos" }) do
+		local N = eyes.ImageContent and eyes.ImageContent.Object.Size.X or 768
+		local FULL = eyes.Size.X.Offset
+		local R, G, B, A = table.create(N * N, 0), table.create(N * N, 0), table.create(N * N, 0), table.create(N * N, 0)
+		for _, n in ipairs({ "Fechados", "Sangue", "Acesos", "IrisE", "IrisD", "Conta1", "Conta2" }) do -- na ordem em que o jogo empilha
 			local d = faceHost:FindFirstChild("Olhar" .. n, true)
-			if d and d.Visible and (d.ImageTransparency or 0) < 0.5 and d.ImageContent and d.ImageContent.Object.pixels then table.insert(layers, d.ImageContent.Object.pixels) end
-		end
-		local out = table.create(512 * 512)
-		for i = 0, 512 * 512 - 1 do
-			local r, g, b, a = 0, 0, 0, 0
-			for _, px in ipairs(layers) do
-				local w = buffer.readu32(px, i * 4)
-				local k = bit32.rshift(w, 24) / 255
-				if k > 0 then
-					local rest = a * (1 - k)
-					local sum = k + rest
-					r, g, b = (bit32.band(w, 255) * k + r * rest) / sum, (bit32.band(bit32.rshift(w, 8), 255) * k + g * rest) / sum, (bit32.band(bit32.rshift(w, 16), 255) * k + b * rest) / sum
-					a = sum
+			local o = d and d.Visible and (d.ImageTransparency or 0) < 0.5 and d.ImageContent and d.ImageContent.Object
+			if o and o.pixels then
+				local ox, oy, w, h = 0, 0, N, N
+				if d:GetAttribute("X") then -- os desenhos pequenos: o lugar deles no rosto
+					ox, oy = (d.Position.X.Offset + d:GetAttribute("X")) / FULL * N, (d.Position.Y.Offset + d:GetAttribute("Y")) / FULL * N
+					w, h = d.Size.X.Offset / FULL * N, d.Size.Y.Offset / FULL * N
+				end
+				for y = math.max(0, math.floor(oy)), math.min(N - 1, math.ceil(oy + h)) do
+					for x = math.max(0, math.floor(ox)), math.min(N - 1, math.ceil(ox + w)) do
+						local u, v = (x + 0.5 - ox) / w * o.Size.X - 0.5, (y + 0.5 - oy) / h * o.Size.Y - 0.5
+						u, v = math.floor(u + 0.5), math.floor(v + 0.5)
+						if u >= 0 and v >= 0 and u < o.Size.X and v < o.Size.Y then
+							local c = buffer.readu32(o.pixels, (v * o.Size.X + u) * 4)
+							local k, i = bit32.rshift(c, 24) / 255, y * N + x + 1
+							if k > 0 then
+								local rest = A[i] * (1 - k)
+								local sum = k + rest
+								R[i], G[i], B[i] = (bit32.band(c, 255) * k + R[i] * rest) / sum, (bit32.band(bit32.rshift(c, 8), 255) * k + G[i] * rest) / sum, (bit32.band(bit32.rshift(c, 16), 255) * k + B[i] * rest) / sum
+								A[i] = sum
+							end
+						end
+					end
 				end
 			end
-			out[i + 1] = string.format("%02x%02x%02x%02x", r, g, b, a * 255)
+		end
+		local out = table.create(N * N)
+		for i = 1, N * N do
+			out[i] = if A[i] == 0 then "00000000" else string.format("%02x%02x%02x%02x", R[i], G[i], B[i], A[i] * 255)
 		end
 		local strips = {} -- cada tira: lugar, tamanho e o pedaço do desenho que ela mostra
 		for _, s in ipairs(faceHost:GetChildren()) do
@@ -733,8 +747,10 @@ if REAL then -- expansão de domínio com o ClientController real: sinal de mão
 		end
 		return
 	end
-	if PART == "olhar" then -- a habilidade dos olhos, vista pela câmera do jogo
-		p:SetAttribute("EquippedPower", "ArcoVoltaico")
+	if PART == "olhar" or PART == "olharmadara" then -- a habilidade dos olhos, vista pela câmera do jogo
+		local war = PART == "olharmadara"
+		local tag = if war then "luta_olharm_" else "luta_olhar_"
+		p:SetAttribute("EquippedPower", if war then "GuerraIndigo" else "ArcoVoltaico")
 		workspace.Raycast = function(_, from, dir) -- a arena plana desta foto
 			if dir.Y > -1 or from.Y < -0.1 or from.Y + dir.Y > 0 or math.abs(dir.X) + math.abs(dir.Z) > 0.01 then
 				return nil
@@ -743,26 +759,36 @@ if REAL then -- expansão de domínio com o ClientController real: sinal de mão
 		end
 		task.spawn(require(RS.Modules.OlharTempestade).preload, true)
 		SIM.frames(400)
+		if not war then -- a espada: na bainha e na mão
+			local Espada = require(RS.Modules.Espada)
+			SIM.frames(200)
+			export(tag .. "espada1", V(-3.2, 4.4, 6.2), V(0.2, 2.6, 0.4), 44)
+			Espada.swing(p.Character, 2)
+			SIM.frames(6)
+			export(tag .. "espada2", V(7.6, 3.6, -3.4), V(1.2, 2.2, -2), 44)
+			SIM.frames(400)
+		end
 		local textured = Instance.new("SpecialMesh") -- as fases, de perto, numa skin de rosto na textura
 		textured.MeshType, textured.Parent = Enum.MeshType.FileMesh, p.Character.Head
 		for n = 1, 3 do
 			require(RS.Modules.OlharTempestade).mask(p.Character, false, n)
 			SIM.frames(20)
 			assert(p.Character.Head:FindFirstChild("OlharRosto"), "a cabeça nova não entrou")
-			export("luta_olhar_2" .. n, V(1.1, 5.2, -5.6), V(0, 4.55, 0), 46)
+			export(tag .. "2" .. n, V(1.1, 5.2, -5.6), V(0, 4.55, 0), 46)
 		end
 		require(RS.Modules.OlharTempestade).unmask(p.Character)
 		textured:Destroy()
 		p:SetAttribute("Olho", true)
-		RS.Remotes.PowerEffect:FireClient(p, p, "ArcoVoltaico", "OlharTempestade", ORIGIN, AHEAD)
+		RS.Remotes.PowerEffect:FireClient(p, p, if war then "GuerraIndigo" else "ArcoVoltaico", if war then "OlhoEterno" else "OlharTempestade", ORIGIN, AHEAD)
 		local gone = 0
 		for i, t in ipairs({ 0.42, 1.5, 2.2, 2.8, 3.4, 4.3, 4.72, 5.75, 6.12, 7.05, 8.15, 8.7, 11 }) do
 			SIM.frames(math.round(t * 60) - gone)
 			gone = math.round(t * 60)
 			if i < 13 then
-				export(string.format("luta_olhar_%02d", i))
+				export(string.format(tag .. "%02d", i))
 			else
-				export("luta_olhar_chao", V(3.4, 4.6, -8.4), V(0, 1.6, -0.6), 52)
+				export(tag .. "perto", V(0.5, 4.9, -3.6), V(0, 4.5, 0), 40)
+				export(tag .. "chao", V(3.4, 4.6, -8.4), V(0, 1.6, -0.6), 52)
 			end
 		end
 		for _, e in ipairs(SIM.errors) do

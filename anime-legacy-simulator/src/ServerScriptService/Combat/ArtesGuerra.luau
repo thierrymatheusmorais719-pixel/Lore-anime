@@ -390,12 +390,13 @@ end
 --------------------------------------------------------------------------------
 local fading: { [Humanoid]: boolean } = setmetatable({}, { __mode = "k" }) :: any
 local function eye(player: Player, power: Power, tech: Tech, root: BasePart, dir: Vector3): (boolean, number?)
-	if ((player:GetAttribute("VigiaUntil") or 0) :: number) > workspace:GetServerTimeNow() then
+	local now = workspace:GetServerTimeNow()
+	if ((player:GetAttribute("VigiaUntil") or 0) :: number) > now or ((player:GetAttribute("TitanUntil") or 0) :: number) > now then
 		return true -- com o gigante em campo os olhos não se apagam
 	end
 	local on = player:GetAttribute("Olho") ~= true
 	local hum = root.Parent and root.Parent:FindFirstChildOfClass("Humanoid")
-	if hum and tech == GameConfig.OlharTempestade and not fading[hum] then
+	if hum and tech.Charge > 0 and not fading[hum] then
 		fading[hum] = true
 		hum.Died:Once(function() -- quem cai perde os olhos
 			player:SetAttribute("Gotas", 0)
