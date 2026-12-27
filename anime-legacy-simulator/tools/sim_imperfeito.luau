@@ -129,12 +129,39 @@ check(p:GetAttribute("ImperfeitoFase") == 1, "G duas vezes seguidas não pula os
 SIM.run(plate.After)
 check(key() <= 0, "com os ossos em campo a tecla volta logo", key())
 local zoom = { p.CameraMinZoomDistance, p.CameraMaxZoomDistance }
+do -- a forma do meio: o Desperto
+	local awake = GameConfig.ImperfeitoDesperto
+	n = hits()
+	fire("TechniqueRequest", tech.Id, EAST)
+	SIM.frames(6)
+	check(p:GetAttribute("ImperfeitoFase") == 3 and math.abs(left() + 0.1 - awake.Duration) < 0.2, "G de novo traz o Desperto, com o tempo dele", left())
+	SIM.frames(70)
+	local d = workspace:FindFirstChild("Desperto", true)
+	check(d ~= nil and d:FindFirstChild("Corpo") ~= nil and bones() == nil and armor() == nil, "o Desperto aparece no lugar dos ossos")
+	check(hits() - n == 1, "a chegada dele atinge quem está perto", hits() - n)
+	local feet = p.Character.HumanoidRootPart.Position.Y - 3
+	local low = math.huge
+	for _, x in ipairs(d and d:GetChildren() or {}) do if x.Name == "Corpo" then low = x.Position.Y - x.Size.Y / 2 end end
+	check(math.abs(low - feet) < 1.5, "ele fica no chão", low - feet)
+	stand(200)
+	SIM.run(0.8)
+	local soft = hurt()
+	check(math.abs(soft - without * awake.Guard) < 0.01, "com o Desperto entra 42% do dano", soft .. " / " .. without)
+	stand(34)
+	SIM.run(0.5)
+	n = hits()
+	fire("AttackRequest", BOSS)
+	SIM.frames(40)
+	check(hits() - n == 1, "o clique dele acerta a 34 studs", hits() - n)
+	stand(24)
+	SIM.run(math.max(0, key()) + 0.2)
+end
 n = hits()
 fire("TechniqueRequest", tech.Id, EAST)
 SIM.frames(6)
-check(p:GetAttribute("ImperfeitoFase") == 2 and math.abs(left() + 0.1 - plate.Duration) < 0.2, "G de novo veste a armadura, com o tempo dela", left())
+check(p:GetAttribute("ImperfeitoFase") == 2 and math.abs(left() + 0.1 - plate.Duration) < 0.2, "G mais uma vez veste a armadura, com o tempo dela", left())
 SIM.frames(60)
-check(armor() ~= nil and armor():FindFirstChild("Escudo") ~= nil and bones() == nil, "a armadura aparece no lugar dos ossos")
+check(armor() ~= nil and armor():FindFirstChild("Escudo") ~= nil and workspace:FindFirstChild("Desperto", true) == nil, "a armadura aparece no lugar do Desperto")
 check(p.CameraMaxZoomDistance >= 60, "a câmera do dono pode abrir", p.CameraMaxZoomDistance)
 check(p.Character.Humanoid.CameraOffset.Y > 15, "a câmera sobe para olhar por cima dos ombros", p.Character.Humanoid.CameraOffset.Y)
 SIM.frames(20)

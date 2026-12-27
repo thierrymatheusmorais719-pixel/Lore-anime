@@ -71,7 +71,7 @@ local function export(name, eye, look, fov)
 	for _, d in ipairs(fxFolder:GetDescendants()) do
 		if d:IsA("BasePart") and (d.Transparency or 0) < 1 then
 			local giant = d.Parent and d.Parent.Name == "Colosso"
-			local own = if d.Parent and d.Parent.Name == "Enko" then "Sea:Raposa/" .. d.Name elseif d.Parent and d.Parent.Name == "Vigia" and d.Name ~= "Brilho" then "Sea:Vigia/" .. (if ({ Raio = 1, Nucleo = 1, Cabo = 1 })[string.sub(d.Name, 2)] then string.sub(d.Name, 2) else d.Name) elseif d.Parent and d.Parent.Name == "Imperfeito" then "Sea:Imperfeito/" .. d.Name elseif d.Parent and d.Parent.Name == "Armadura" then (if string.sub(d.Name, 1, 5) == "Corda" then "Block" else "Sea:Armadura/" .. (if string.sub(d.Name, 1, 6) == "Flecha" then "Flecha" else d.Name)) elseif string.sub(d.Name, 1, 7) == "Regente" then "Sea:Regente/" .. string.sub(d.Name, 8) elseif d.Parent and string.sub(d.Parent.Name, 1, 6) == "Legiao" then "Sea:" .. d.Parent.Name .. "/" .. d.Name else nil
+			local own = if d.Parent and d.Parent.Name == "Desperto" then "Sea:Desperto/" .. d.Name elseif d.Parent and d.Parent.Name == "Enko" then "Sea:Raposa/" .. d.Name elseif d.Parent and d.Parent.Name == "Vigia" and d.Name ~= "Brilho" then "Sea:Vigia/" .. (if ({ Raio = 1, Nucleo = 1, Cabo = 1 })[string.sub(d.Name, 2)] then string.sub(d.Name, 2) else d.Name) elseif d.Parent and d.Parent.Name == "Imperfeito" then "Sea:Imperfeito/" .. d.Name elseif d.Parent and d.Parent.Name == "Armadura" then (if string.sub(d.Name, 1, 5) == "Corda" then "Block" else "Sea:Armadura/" .. (if string.sub(d.Name, 1, 6) == "Flecha" then "Flecha" else d.Name)) elseif string.sub(d.Name, 1, 7) == "Regente" then "Sea:Regente/" .. string.sub(d.Name, 8) elseif d.Parent and string.sub(d.Parent.Name, 1, 6) == "Legiao" then "Sea:" .. d.Parent.Name .. "/" .. d.Name else nil
 			local weld = d:FindFirstChildOfClass("Weld")
 			if own and weld and weld.Part0 and d.Parent.Name == "TrajeRegente" then -- preso no avatar: a pose do corpo decide o lugar
 				local _, solved = __MOCK_SOLVE(me)
@@ -827,6 +827,18 @@ if REAL then -- expansão de domínio com o ClientController real: sinal de mão
 			look("soco" .. step, -24, 10, -16)
 			SIM.frames(60)
 		end
+		task.spawn(require(RS.Modules.GuardiaoDesperto).preload)
+		SIM.frames(200)
+		p:SetAttribute("ImperfeitoFase", 3) -- o Desperto, no segundo toque
+		p:SetAttribute("ImperfeitoUntil", workspace:GetServerTimeNow() + 28)
+		RS.Remotes.PowerEffect:FireClient(p, p, "ArcoVoltaico", "GuardiaoImperfeito", ORIGIN, AHEAD)
+		for _ = 1, 200 do -- a câmera do dono fica de fora: de dentro do corpo ele fica translúcido
+			workspace.CurrentCamera.CFrame = CFrame.lookAt((base * CFrame.new(0, 25, 80)).Position, base.Position)
+			SIM.frames(1)
+			workspace.CurrentCamera.CFrame = CFrame.lookAt((base * CFrame.new(0, 25, 80)).Position, base.Position)
+		end
+		look("desperto_frente", -8, 13, -46, 11)
+		look("desperto_lado", -44, 14, -16, 11)
 		return
 	end
 	if PART == "animaossos" or PART == "animaarmadura" or PART == "animamadara" then -- o movimento dos guardiões, quadro a quadro, para o guardiao_video.py

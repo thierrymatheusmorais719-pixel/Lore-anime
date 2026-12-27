@@ -1392,6 +1392,12 @@ e dá para ir de carro. Um canal leva os barcos até o porto da Vila. Floresta, 
 - São cerca de 60 mil peças no servidor; cada tela recebe só o que está perto (StreamingEnabled). `STEP`, em `TerraBuilder`, deixa a mata mais aberta ou mais fechada.
 - As moitas 3D (`Grama.Village`) ficam só na vila, para não pesar.
 
+## Guardião do Arco Voltaico: quatro formas
+
+Com os olhos acesos (tecla Y até o fim): **G** traz os ossos, **G** de novo traz o **Desperto** (o modelo do arquivo .blend do dono do jogo), **G** mais uma vez veste a armadura e **C** chama o guardião inteiro.
+Tempo, defesa e dano do Desperto ficam em `GameConfig.ImperfeitoDesperto`; o desenho, em `Modules/GuardiaoDesperto`. Para trocar o modelo:
+`python -I tools/fauna/guardiao_dono.py arquivo.blend src/ReplicatedStorage/Modules/SeaMeshes`.
+
 ## Lutadores
 
 Oito personagens originais, livres para todos (não saem no gacha e não mudam as chances): **Eco de Jade** (chutes e folhas), **Fio de Cobre** (raio em

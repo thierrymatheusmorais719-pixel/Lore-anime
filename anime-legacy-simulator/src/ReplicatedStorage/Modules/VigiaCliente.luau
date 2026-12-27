@@ -7,6 +7,7 @@ local Players = game:GetService("Players")
 local GameConfig = require(script.Parent:WaitForChild("GameConfig"))
 local VigiaAlado = require(script.Parent:WaitForChild("VigiaAlado"))
 local GuardiaoOsso = require(script.Parent:WaitForChild("GuardiaoOsso"))
+local GuardiaoDesperto = require(script.Parent:WaitForChild("GuardiaoDesperto"))
 local ImperfeitoCliente = require(script.Parent:WaitForChild("ImperfeitoCliente"))
 local Vfx = require(script.Parent:WaitForChild("Vfx"))
 local VfxFormas = require(script.Parent:WaitForChild("VfxFormas"))
@@ -23,7 +24,8 @@ function VigiaCliente.preload(mine: boolean?)
 	VigiaAlado.preload()
 	task.spawn(function()
 		GuardiaoOsso.preload()
-		GuardiaoOsso.preloadPlate() -- a armadura, do segundo toque da tecla G
+		GuardiaoDesperto.preload() -- o segundo toque da tecla G
+		GuardiaoOsso.preloadPlate() -- a armadura, do terceiro toque
 	end) -- a forma imperfeita, que aparece na chegada
 	task.delay(2, OlharTempestade.preload, mine) -- os olhos da tecla Y: o rosto para todos, os da tela só para quem usa
 end
