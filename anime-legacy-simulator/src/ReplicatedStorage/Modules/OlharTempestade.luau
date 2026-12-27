@@ -358,16 +358,17 @@ local function blood(x: number, y: number, px: number): (number, number, number,
 		stain = 0.52 * smooth((y - low + deep + 0.15) / 0.15) * (if y < low + 0.02 then 1 else 0) * (0.6 + 0.4 * sin(x * 60) * sin(y * 52)) * sin(t * math.pi)
 	end
 	if best <= 0 then
-		return 150, 14, 18, stain, 0.2
+		return 112, 12, 14, stain, 0.2
 	end
 	-- grosso = quase preto; fino = vermelho vivo que deixa ver a pele. A beira seca é mais escura e um filete de luz corre de um lado
 	local dome = sqrt(max(0, 1 - clamp(where, -1, 1) ^ 2))
 	local thick = dome * body
-	local rim = smooth((abs(where) - 0.72) / 0.28) * 0.35
-	local shine = clamp(1 - abs(where + 0.42) / 0.17, 0, 1) * body * smooth(0.25 + 0.9 * sin(y * 27 + s * 2))
-	local red, green, blue = 206 - 78 * thick, 16 - 11 * thick, 20 - 10 * thick
+	local rim = smooth((abs(where) - 0.6) / 0.4) * 0.5 -- a beira seca primeiro e escurece
+	local clot = smooth((sin(x * 71 + y * 13) * sin(y * 37 - x * 29) - 0.35) / 0.4) * body -- partes grossas, coaguladas
+	local shine = 0.42 * clamp(1 - abs(where + 0.4) / 0.13, 0, 1) * body * smooth(0.9 * sin(y * 27 + s * 2) - 0.1) * (1 - clot) -- só reflexos curtos, de coisa molhada
+	local red, green, blue = (158 - 82 * thick) * (1 - 0.4 * clot), 9 - 6 * thick, 11 - 6 * thick
 	red, green, blue = red * (1 - rim), green * (1 - rim), blue * (1 - rim)
-	return red + 150 * shine, green + 128 * shine, blue + 128 * shine, best * (0.84 + 0.15 * thick), when
+	return red + 150 * shine, green + 128 * shine, blue + 128 * shine, best * (0.8 + 0.19 * thick), when
 end
 -- respingo no chão: bolhas redondas que se fundem numa poça lisa, com braços curtos e pingos em volta (x e y de -1 a 1)
 local function splat(seed: number): Paint
@@ -406,7 +407,7 @@ local function splat(seed: number): Paint
 		local deep = smooth(inner / 0.26)
 		local a = math.atan2(y, x)
 		local shine = 0.75 * clamp(1 - abs(inner - 0.07) / 0.028, 0, 1) * smooth((cos(a - 2.2) - 0.35) / 0.4) + 0.3 * smooth(1 - sqrt((x + 0.1) ^ 2 + (y - 0.13) ^ 2 * 5) / 0.2)
-		return 124 - 70 * deep + 120 * shine, 5 - 3 * deep + 92 * shine, 9 - 5 * deep + 92 * shine, clamp(inner / px + 0.5, 0, 1) * (0.88 + 0.1 * deep)
+		return 96 - 58 * deep + 62 * shine, 4 - 2 * deep + 46 * shine, 6 - 3 * deep + 46 * shine, clamp(inner / px + 0.5, 0, 1) * (0.88 + 0.1 * deep)
 	end
 end
 
