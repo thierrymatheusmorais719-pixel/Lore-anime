@@ -317,7 +317,7 @@ do
 		berth = berth or (boat and spot and ((boat.Chassis.Position - spot) * FLAT).Magnitude < 1)
 	end
 	check(boat and boat:GetAttribute("VehicleId") == "Navio" and berth and boat:GetAttribute("Paint") == BoatConfig.Colors[3], "perto do cais: encosta na vaga, com a cor escolhida")
-	local open = V(300, WATER + 1, 1000)
+	local open = V(3000, WATER + 1, 3100)
 	local second = ask(open, "Summon", "Veleiro", 1)
 	check(second and second ~= boat and boat.Parent == nil and ((second.Chassis.Position - open) * FLAT).Magnitude < 60, "nadando: o novo aparece ao lado e o antigo é guardado")
 	check(second and second.DriverSeat.Occupant == p.Character.Humanoid, "nadando: já sobe no leme")
