@@ -56,6 +56,21 @@ for _, island in ipairs(require(game:GetService("ReplicatedStorage").Modules.Gam
 	require(game:GetService("ServerScriptService").Core.DataManager).unlockIsland(p, island.Id)
 end
 local d = DM.get(p)
+local function wake() -- enche a energia batendo no chefe e desperta, como o jogador faz
+	local n = 0
+	while (p:GetAttribute("Energy") or 0) < GameConfig.Awakening.MaxEnergy and n < 400 do
+		local foe = enemies("BossImperador")[1] or enemies("CapitaoEspiritual")[1]
+		if foe then
+			SIM.teleport(p, pos(foe) + Vector3.new(6, 0, 0))
+			fire("AttackRequest", p, foe)
+		end
+		SIM.run(0.5)
+		n += 1
+	end
+	fire("AwakenRequest", p)
+	SIM.run(0.2)
+	return p:GetAttribute("Awakened") == true
+end
 fire("TechniqueRequest", p, "Colosso", Vector3.new(1, 0, 0))
 SIM.run(1)
 check(fx(p, "Colosso") == 0, "sem o poder equipado, o servidor recusa o Colosso")
@@ -123,11 +138,20 @@ fire("AttackRequest", p, boss)
 SIM.run(0.8)
 check(fx(p, "TitanSlash") == 0 and hits() == 0, "sem o Colosso, o clique não alcança 30 studs")
 fire("TechniqueRequest", p, "Colosso", Vector3.new(-1, 0, 0))
+SIM.run(tech.Charge + 1)
+check(fx(p, "Colosso") == 0 and (p:GetAttribute("TitanUntil") or 0) == 0 and (p:GetAttribute("ColossoReadyAt") or 0) <= workspace:GetServerTimeNow(), "Colosso: recusado fora do Despertar, sem gastar a recarga")
+check(wake(), "Madara desperta")
+boss = enemies("BossImperador")[1] or boss
+SIM.teleport(p, pos(boss) + Vector3.new(30, 0, 0))
+SIM.run(1)
+SIM.clearMessages(p)
+fire("TechniqueRequest", p, "Colosso", Vector3.new(-1, 0, 0))
 fire("AttackRequest", p, boss)
 SIM.run(0.5)
 check(fx(p, "Colosso") == 1 and fx(p, "TitanSlash") == 0, "Colosso: não corta enquanto faz o sinal")
 SIM.run(tech.Charge + 1)
 check((p:GetAttribute("TitanUntil") or 0) > workspace:GetServerTimeNow(), "Colosso: em campo")
+check(math.abs(p:GetAttribute("TitanUntil") - workspace:GetServerTimeNow() - 150) < 2 and math.abs(p:GetAttribute("AwakenedUntil") - p:GetAttribute("TitanUntil")) < 0.5, "Colosso: 2 minutos e meio, e o Despertar acaba junto", p:GetAttribute("TitanUntil") - workspace:GetServerTimeNow())
 SIM.clearMessages(p)
 fire("AttackRequest", p, boss)
 check(fx(p, "TitanSlash") == 1 and hits() == 0, "Colosso: o corte começa antes do dano")
@@ -154,17 +178,17 @@ end
 swings = fx(p, "TitanSlash")
 check(swings >= 3 and swings <= 4, "Colosso: 4 segundos clicando sem parar", swings .. " cortes")
 SIM.run(tech.Duration)
-check(fx(p, "TitanEnd") == 1 and p:GetAttribute("TitanUntil") == 0, "Colosso: acaba no tempo")
+check(fx(p, "TitanEnd") == 1 and p:GetAttribute("TitanUntil") == 0 and p:GetAttribute("Awakened") == false, "Colosso: acaba no tempo, junto com o Despertar")
 SIM.clearMessages(p)
 fire("AttackRequest", p, boss)
 SIM.run(0.6)
 check(fx(p, "TitanSlash") == 0, "depois dele o clique volta a ser soco")
-fire("TechniqueRequest", p, "Colosso", Vector3.new(-1, 0, 0))
-check(fx(p, "Colosso") == 0, "Colosso: recarga no servidor")
-SIM.run(tech.Cooldown)
+check(wake(), "Madara desperta de novo")
 SIM.clearMessages(p)
 fire("TechniqueRequest", p, "Colosso", Vector3.new(-1, 0, 0))
 SIM.run(tech.Charge + 1)
+fire("TechniqueRequest", p, "Colosso", Vector3.new(-1, 0, 0))
+check(fx(p, "Colosso") == 1, "Colosso: recarga no servidor")
 DM.equipPower(p, "AuraIniciante")
 SIM.run(0.5)
 check(fx(p, "TitanEnd") == 1, "Colosso: trocar de poder encerra")
@@ -274,7 +298,8 @@ check(not Guarda.block(p), "Dreno: a guarda acaba")
 fire("TechniqueRequest", p, "CorteColossal", EAST)
 SIM.run(0.2)
 check(fx(p, "Arsenal") == 0, "arsenal recusado sem o Colosso")
-SIM.run(tech.Cooldown)
+SIM.run(tech.Duration) -- acaba o Despertar da vez passada
+wake()
 SIM.teleport(p, pos(boss) + Vector3.new(30, 0, 0))
 fire("TechniqueRequest", p, "Colosso", Vector3.new(-1, 0, 0))
 SIM.run(tech.Charge + 1.2)

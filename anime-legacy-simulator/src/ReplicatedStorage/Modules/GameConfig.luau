@@ -83,6 +83,7 @@ export type Technique = {
 	Sign: string?, -- Domain: sinal de mão, "Cruzados" ou "Selo" (ver HandSign)
 	Push: number, -- Repel e Titan: studs que os inimigos são jogados
 	Duration: number, -- Domain e Titan
+	Awake: boolean?, -- só pode ser usada no Despertar
 	TickInterval: number, -- Domain: segundos entre pulsos de dano; Titan: do começo do corte até ele bater
 }
 
@@ -331,8 +332,8 @@ GameConfig.Powers = {
 		Techniques = {
 			{ Id = "Estrela", Name = "Tengai Shinsen", Label = "Meteoro", Key = Enum.KeyCode.X, Kind = "Repel", Color = Color3.fromRGB(235, 90, 30), Cooldown = 16,
 				DamageMultiplier = 30, Radius = 60, Range = 90, Speed = 90, Charge = 1.5, Signs = 1.9, Fall = 6.5, Push = 26, Duration = 0, TickInterval = 0 },
-			{ Id = "Colosso", Name = "Sussanô Perfeito", Label = "Sussanô", Key = Enum.KeyCode.G, Kind = "Titan", Color = Color3.fromRGB(62, 104, 246), Cooldown = 90, -- clique = corte de espada
-				DamageMultiplier = 13, Radius = 145, Range = 0, Speed = 1.05, Charge = 1.25, Sign = "Selo", Push = 9, Duration = 40, TickInterval = 0.55 },
+			{ Id = "Colosso", Name = "Sussanô Perfeito", Label = "Sussanô", Key = Enum.KeyCode.G, Kind = "Titan", Color = Color3.fromRGB(62, 104, 246), Cooldown = 90, -- só no Despertar, por 2 minutos e meio; clique = corte de espada
+				DamageMultiplier = 13, Radius = 145, Range = 0, Speed = 1.05, Charge = 1.25, Sign = "Selo", Push = 9, Duration = 150, TickInterval = 0.55, Awake = true },
 			-- artes: teclas 1 a 7 (barra pequena no pé da tela)
 			{ Id = "Muralha", Name = "Katon: Gouka Mekyaku", Label = "Mekyaku", Key = Enum.KeyCode.One, Kind = "Wall", Color = Color3.fromRGB(240, 92, 24), Cooldown = 12,
 				DamageMultiplier = 18, Radius = 26, Range = 95, Speed = 42, Charge = 1.05, Push = 14, Duration = 0, TickInterval = 0 },

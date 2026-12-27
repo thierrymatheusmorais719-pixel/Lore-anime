@@ -369,7 +369,7 @@ Poder original do jogo: fogo, meteoro e um guerreiro gigante de energia. O corpo
 | X | Tengai Shinsen | oito sinais de mão, cada um com o seu som, e um meteoro gigante cai onde você mira, parte o chão e abre um buraco |
 | Bloqueio | Guarda do gigante | cruza as espadas e fecha as asas; ao defender, recua com o tranco e solta faíscas (quem decide a defesa é o servidor, `Guarda`) |
 | R | Lâmina do Sussanô | o colosso desce as duas espadas e parte o chão |
-| G | Sussanô Perfeito | 40 s com o gigante em campo: cada clique é um corte do combo de três |
+| G | Sussanô Perfeito | Só no Despertar (tecla Q). 2 minutos e meio com o gigante em campo: cada clique é um corte do combo de três |
 | 1 | Katon: Gouka Mekyaku | parede de fogo que avança e queima cada um uma vez |
 | 2 | Katon: Gouka Meshitsu | onda larga que cobre a área e deixa todos queimando |
 | 3 | Tengai Shinsen: Gêmeos | dois meteoros seguidos, com cinemática |

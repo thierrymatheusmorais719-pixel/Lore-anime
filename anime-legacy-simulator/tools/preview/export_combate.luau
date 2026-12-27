@@ -21,7 +21,7 @@ me.Parent = workspace
 me:PivotTo(CFrame.new(0, 3, 0))
 p.Character = me
 local fxFolder = Instance.new("Folder")
-local REAL = PART == "aura" or PART == "sinal" or PART == "onda" or PART == "guerra" or PART == "elem" or PART == "quadro" or PART == "regente" or PART == "luta" or PART == "segurar" or PART == "pacote" or PART == "golpes" or PART == "gear5" or PART == "punho" or PART == "fogo" or PART == "roupa" or PART == "vigia" or PART == "imperfeito" or PART == "armadura" or PART == "animaossos" or PART == "animaarmadura" or PART == "vigiagolpes" or PART == "pisada" or PART == "olhar" or PART == "raposa" -- roda o ClientController de verdade
+local REAL = PART == "aura" or PART == "sinal" or PART == "onda" or PART == "guerra" or PART == "elem" or PART == "quadro" or PART == "regente" or PART == "luta" or PART == "segurar" or PART == "pacote" or PART == "golpes" or PART == "gear5" or PART == "punho" or PART == "fogo" or PART == "roupa" or PART == "vigia" or PART == "imperfeito" or PART == "armadura" or PART == "animaossos" or PART == "animaarmadura" or PART == "animamadara" or PART == "vigiagolpes" or PART == "pisada" or PART == "olhar" or PART == "raposa" -- roda o ClientController de verdade
 fxFolder.Name = if REAL then "Antiga" else "LocalFx" -- no sinal, quem cria a pasta é o ClientController
 fxFolder.Parent = workspace
 require(RS.Modules.Vfx).start(fxFolder)
@@ -803,17 +803,23 @@ if REAL then -- expansão de domínio com o ClientController real: sinal de mão
 		end
 		return
 	end
-	if PART == "animaossos" or PART == "animaarmadura" then -- o movimento dos guardiões, quadro a quadro, para o guardiao_video.py
-		local Osso, armored = require(RS.Modules.GuardiaoOsso), PART == "animaarmadura"
+	if PART == "animaossos" or PART == "animaarmadura" or PART == "animamadara" then -- o movimento dos guardiões, quadro a quadro, para o guardiao_video.py
+		local Osso, armored, giant = require(RS.Modules.GuardiaoOsso), PART == "animaarmadura", PART == "animamadara"
 		task.spawn(if armored then Osso.preloadPlate else Osso.preload)
 		SIM.frames(420)
-		local char, name = p.Character, if armored then "Armadura" else "Imperfeito"
+		local char, name = p.Character, if giant then "Colosso" elseif armored then "Armadura" else "Imperfeito"
 		local hrp, floor = char.HumanoidRootPart, ORIGIN
-		p:SetAttribute("EquippedPower", "ArcoVoltaico")
-		p:SetAttribute("ImperfeitoFase", if armored then 2 else 1)
-		p:SetAttribute("ImperfeitoUntil", workspace:GetServerTimeNow() + 60)
+		p:SetAttribute("EquippedPower", if giant then "GuerraIndigo" else "ArcoVoltaico")
 		workspace.CurrentCamera.CFrame = CFrame.lookAt(ORIGIN + V(0, 41, 60), ORIGIN)
-		RS.Remotes.PowerEffect:FireClient(p, p, "ArcoVoltaico", "GuardiaoImperfeito", ORIGIN, AHEAD)
+		if giant then
+			p:SetAttribute("TitanUntil", workspace:GetServerTimeNow() + 60)
+			RS.Remotes.PowerEffect:FireClient(p, p, "GuerraIndigo", "Colosso", ORIGIN, AHEAD)
+			SIM.frames(300)
+		else
+			p:SetAttribute("ImperfeitoFase", if armored then 2 else 1)
+			p:SetAttribute("ImperfeitoUntil", workspace:GetServerTimeNow() + 60)
+			RS.Remotes.PowerEffect:FireClient(p, p, "ArcoVoltaico", "GuardiaoImperfeito", ORIGIN, AHEAD)
+		end
 		local pos, yaw, f = ORIGIN, math.atan2(-AHEAD.X, -AHEAD.Z), 0
 		local function numbers(cf) local r = {} for _, v in ipairs({ cf:GetComponents() }) do table.insert(r, string.format("%.3f", v)) end return table.concat(r, ",") end
 		local first = true
@@ -842,6 +848,14 @@ if REAL then -- expansão de domínio com o ClientController real: sinal de mão
 					print("QUADRO " .. string.format("%.2f,%.2f,%.2f", pos.X, pos.Y, pos.Z) .. " " .. table.concat(out, ";"))
 				end
 			end
+		end
+		if giant then -- parado, andando, virando, correndo e freando
+			go(60, 0, 0, 0)
+			go(420, 16, 0, 0)
+			go(120, 16, 0, 40)
+			go(200, 27, 0, 0)
+			go(100, 0, 0, 0)
+			return
 		end
 		go(270, 0, 0, 0)
 		go(80, 16, 0, 0)
@@ -1465,7 +1479,7 @@ if REAL then -- expansão de domínio com o ClientController real: sinal de mão
 			end
 			if GROUP == "passos" then -- seis momentos de uma passada, andando e correndo
 				local home = me:GetPivot()
-				for _, pace in ipairs({ { "andar", 16, 13 }, { "correr", 27, 13 } }) do
+				for _, pace in ipairs({ { "andar", 16, 43 }, { "correr", 27, 36 } }) do
 					me:PivotTo(home)
 					SIM.frames(60)
 					local function go(n)

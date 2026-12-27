@@ -764,6 +764,18 @@ local function blow(player: Player, state: EnemyState, amount: number)
 	end
 end
 
+-- completa o Despertar até `time` segundos (uma vez em cada um) e devolve a hora em que ele acaba: Vigia da Tempestade e Sussanô Perfeito
+local function extendAwake(player: Player, time: number): number
+	local f = fighter(player)
+	if not f.vigia then
+		f.vigia = true
+		f.awakenUntil = os.clock() + time
+		player:SetAttribute("AwakenedDuration", time)
+		player:SetAttribute("AwakenedUntil", workspace:GetServerTimeNow() + time)
+	end
+	return f.awakenUntil
+end
+
 -- COLOSSO (técnica Kind = "Titan"): enquanto ele está em campo, cada clique vira um corte de espada em leque
 type Titan = { power: GameConfig.Power, tech: GameConfig.Technique, finish: number, nextAt: number, step: number }
 local titans: { [Player]: Titan } = {}
@@ -1444,6 +1456,8 @@ end
 -- Colosso: faz o sinal de mão, invoca e dura até o tempo acabar, o dono morrer, sair ou trocar de poder
 local function castTitan(player: Player, power: GameConfig.Power, tech: GameConfig.Technique, root: BasePart, direction: Vector3)
 	hold(player, root, direction, tech.Charge + 0.25)
+	-- o Despertar passa a acabar junto com o gigante; quem cai e chama de novo no mesmo Despertar fica só com o tempo que restava
+	local finish = extendAwake(player, tech.Charge + tech.Duration)
 	PowerEffect:FireAllClients(player, power.Id, tech.Id, root.Position, direction)
 	task.spawn(function()
 		local function fits(): boolean
@@ -1452,9 +1466,9 @@ local function castTitan(player: Player, power: GameConfig.Power, tech: GameConf
 		end
 		task.wait(tech.Charge)
 		if fits() then
-			local titan: Titan = { power = power, tech = tech, finish = os.clock() + tech.Duration, nextAt = os.clock() + 1, step = 0 }
+			local titan: Titan = { power = power, tech = tech, finish = finish, nextAt = os.clock() + 1, step = 0 }
 			titans[player] = titan
-			player:SetAttribute("TitanUntil", workspace:GetServerTimeNow() + tech.Duration) -- também corta o dano recebido no mar (SeaCreatures)
+			player:SetAttribute("TitanUntil", workspace:GetServerTimeNow() + finish - os.clock()) -- também corta o dano recebido no mar (SeaCreatures)
 			while os.clock() < titan.finish and fits() do
 				task.wait(0.2)
 			end
@@ -1507,16 +1521,7 @@ Vigia.start({
 	landed = function(player: Player)
 		registerHit(player, Awakening.EnergyPerHit)
 	end,
-	extend = function(player: Player, time: number): number
-		local f = fighter(player)
-		if not f.vigia then
-			f.vigia = true
-			f.awakenUntil = os.clock() + time
-			player:SetAttribute("AwakenedDuration", time)
-			player:SetAttribute("AwakenedUntil", workspace:GetServerTimeNow() + time)
-		end
-		return f.awakenUntil
-	end,
+	extend = extendAwake,
 })
 Imperfeito.start({ effect = PowerEffect, hold = hold, armor = Guarda.armor, cool = function(player: Player, time: number)
 	local ready = techniqueReadyAt[player] or {}
@@ -1606,6 +1611,11 @@ TechniqueRequest.OnServerEvent:Connect(function(player: Player, techId: any, dir
 					end
 					return
 				end
+			end
+			if tech.Awake and not isAwakened(player) then -- sem gastar a recarga
+				ready[techId] = now + 0.6
+				DataManager.notify(player, tech.Name .. " só no Despertar (tecla Q)", tech.Color)
+				return
 			end
 			if tech.Cost and not Stamina.has(player, tech.Cost) then
 				ready[techId] = now + 0.6

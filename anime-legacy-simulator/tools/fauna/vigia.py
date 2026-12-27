@@ -166,6 +166,39 @@ def perto(p, one): # chain, mas só faz a conta exata de quem está perto da mec
     Q = np.array([c for c, _ in one], float); R = max(r for _, r in one); out = np.linalg.norm(np.maximum(np.maximum(Q.min(0) - R - p, p - Q.max(0) - R), 0), axis=1) + .02; near = out < .16
     if near.any(): out[near] = chain(p[near], one, .03)
     return out
+class Lingua:
+    """Labareda de cabelo: fita larga e achatada que sai do crânio, faz uma barriga para um lado e vira a ponta para o outro, como fogo. root = raiz, flow = para onde corre, out = lado de fora."""
+    def __init__(self, root, flow, out, long, wide, curl, up=0., thick=.46):
+        T = unit(flow); O = np.array(out, float); O = unit(O - T * (O @ T)); A = np.cross(T, O); t = np.linspace(0, 1, 15)[:, None]
+        self.c = V(*root) + T * long * t + A * long * curl * (1.25 * t ** 3 - .62 * np.sin(math.pi * t)) + V(0, 0, 1) * long * up * t ** 2; self.t = t[:, 0]
+        self.w = wide * np.interp(self.t, [0, .22, .5, .78, .93, 1], [.85, 1, .84, .48, .2, .05]); W = np.gradient(self.c, axis=0); W /= np.linalg.norm(W, axis=1, keepdims=True); self.O = O - W * (W @ O)[:, None]; self.O /= np.linalg.norm(self.O, axis=1, keepdims=True); self.A = np.cross(W, self.O); self.thick = thick
+        self.lo, self.hi = (self.c - self.w[:, None]).min(0), (self.c + self.w[:, None]).max(0)
+    def olha(self, p): # distância até a fita, a altura nela (0 raiz, 1 ponta) e o quanto está perto da beira
+        best, T, E = np.full(len(p), 9.), np.zeros(len(p)), np.zeros(len(p))
+        for i in range(len(self.c) - 1):
+            a, ab = self.c[i], self.c[i + 1] - self.c[i]; u = np.clip((p - a) @ ab / (ab @ ab), 0, 1); q = p - a - u[:, None] * ab; mix = lambda x: x[i] + (x[i + 1] - x[i]) * u; w = mix(self.w); h = w * self.thick
+            O, A = self.O[i] + (self.O[i + 1] - self.O[i]) * u[:, None], self.A[i] + (self.A[i + 1] - self.A[i]) * u[:, None]; along = (q * np.cross(A, O)).sum(1); x, y = (q * A).sum(1), (q * O).sum(1); k = np.sqrt((x / w) ** 2 + (y / h) ** 2 + (along / w) ** 2)
+            d = np.where(k > 1e-6, (k - 1) * np.sqrt(x * x + y * y + along * along) / np.maximum(k, 1e-6), -h); d = np.maximum(d, -h); on = d < best; best = np.where(on, d, best); T = np.where(on, mix(self.t), T); E = np.where(on, np.abs(x) / w, E)
+        return best, T, E
+    def __call__(self, p, far=.16):
+        d = np.linalg.norm(np.maximum(np.maximum(self.lo - p, p - self.hi), 0), axis=1) + .02; near = d < far
+        if near.any(): d[near] = self.olha(p[near])[0]
+        return d
+def juba(tall=1., low=8.5, fall=1.): # cabelo de fogo: uma massa só, com as labaredas nascendo juntas em camadas, da testa à nuca
+    L = []; at = V(0, .08, 9.66); lado = lambda a: V(math.sin(math.radians(a)), 0, math.cos(math.radians(a)))
+    for y, r, back, long, wide, angles in ((-.36, .42, .02, 1.02, .19, (-98, -78, -59, -42, -26, -9, 8, 25, 43, 60, 79, 98)), (-.14, .4, .14, 1.2, .21, (-104, -84, -66, -49, -33, -17, 0, 18, 34, 50, 67, 85, 104)), (.12, .38, .42, 1.3, .24, (-100, -76, -54, -33, -11, 10, 32, 55, 77, 100)), (.38, .32, .85, 1.3, .26, (-84, -56, -28, 0, 27, 57, 84))):
+        for i, a in enumerate(angles):
+            d = lado(a); high = max(0, math.cos(math.radians(a))); size = (.8 + .34 * ((i * 7 + int(y * 50)) % 5) / 4) * (1 + (tall - 1) * (.6 + .4 * high)); turn = (1 if a > 0 else -1) * (1 if i % 3 else -1) # umas viram para fora, outras para dentro: fogo não é simétrico
+            L.append(Lingua(at + d * r + V(0, y, 0), d * (1 - .25 * high) + V(0, back, .3 + .5 * high), d * .3 + V(0, -.95, .1), long * size, wide, (.17 + .07 * (i % 3)) * turn * (1 - .4 * high), .1 + .42 * (1 - high)))
+    z, row = 10.0, 0
+    while z > low: # a nuca: fileiras que caem para trás e levantam a ponta
+        k = (z - low) / (10.0 - low)
+        for i, x in enumerate(np.linspace(-.44, .44, 4 + row % 2)): L.append(Lingua((x * (.7 + .3 * k), .34 + .3 * k, z), (x * 1.1, 1, -.35 - .3 * (1 - k)), (x * .6, .5, 1), (1.05 + .3 * k) * fall * (.88 + .24 * ((i * 3 + row) % 4) / 3), .27, .3 * (1 if (i + row) % 2 else -1), .5))
+        z -= .36; row += 1
+    for s in (1, -1): # as mechas compridas dos dois lados do rosto, que descem até o ombro e viram para fora
+        L += [Lingua((s * .5, .02, 9.4), (s * .5, .1, -1), (s, -.5, 0), 1.0 * fall, .2, -.24 * s, .12), Lingua((s * .5, .16, 9.7), (s * .85, .25, -.75), (s * .6, -.6, .3), 1.02 * fall, .23, -.28 * s, .3), Lingua((s * .46, .22, 9.1), (s * .6, .4, -.9), (s, -.3, .2), .86 * fall, .22, -.3 * s, .22)]
+    return L
+def massa(p): return smin(ellipsoid(p, (0, .3, 9.74), (.54, .52, .46)), ellipsoid(p, (0, .36, 9.1), (.44, .4, .62)), .12) # o volume por baixo das labaredas: não sobra buraco entre elas
 def rosto(p):
     """O rosto pela imagem do dono: testa lisa, sobrancelha pesada em V, chaminhas na testa, focinho em quina e queixo comprido em V."""
     q = side(p); y = p[:, 1]; d = ellipsoid(p, SKULL, (.49, .6, .58)); d = smin(d, cone(p, (0, .06, 8.6), (0, .06, 9.3), .31, .34) + .012 * np.cos(np.arctan2(p[:, 0], -y) * 14), .08)
@@ -175,26 +208,29 @@ def rosto(p):
     d = smax(d, -fenda(q), .01); d = smin(d, chain(p, [((0, -.64, 9.5), .035), ((0, -.72, 9.34), .035), ((0, -.75, 9.14), .03), ((0, -.7, 8.94), .02)], .03), .09) # a quina no meio, no lugar do nariz comprido
     d = smin(d, chain(q, curve([((.02, -.69, 9.475), .045), ((.14, -.69, 9.54), .07), ((.31, -.59, 9.635), .085), ((.46, -.38, 9.71), .05), ((.55, -.24, 9.78), .01)], 11), .015), .02) # sobrancelha pesada, que tampa o alto do olho
     d = smin(d, chain(q, curve([((.1, -.69, 9.58), .035), ((.2, -.69, 9.64), .062), ((.275, -.66, 9.73), .045), ((.275, -.64, 9.85), .005)], 9), .012), .015); return smin(d, chain(q, curve([((.27, -.56, 9.85), .04), ((.37, -.51, 9.89), .075), ((.45, -.45, 10.0), .055), ((.44, -.44, 10.16), .005)], 9), .012), .015) # as chaminhas da testa
+def pinta(P, hair, cor, C, skin=None): # cor de cada labareda: funda na raiz e na fresta, acesa na ponta e na beira
+    D = np.stack([one(P) for one in hair]); o = np.argsort(D, 0)[:2]; near = np.take_along_axis(D, o, 0); t, e = np.zeros(len(P)), np.zeros(len(P))
+    for i, one in enumerate(hair):
+        on = o[0] == i
+        if on.any(): _, t[on], e[on] = one.olha(P[on])
+    gap = np.clip(1 - (near[1] - near[0]) / .05, 0, 1) * (t < .75); return np.where((near[0] < .035)[:, None], cor(t, np.clip(e, 0, 1), gap), C)
 def cabeca():
-    hair = [mecha(a, 54, 104 - abs(a) * .2, 1.42 - abs(a) * .003, .1, .2) for a in (-32, -1, 30)] + [mecha(a, 60, 124, 1.5, .16, .22) for a in (-50, -17, 15, 48)]
-    hair += [mecha(a, 78, 128, 1.56, .16, .22) for a in (-66, -33, 0, 33, 66)]
-    def nuca(x, z, long): y = .1 + .54 * math.sqrt(max(.05, 1 - (x / .62) ** 2)); return curve([((x * .9, y - .1, z), .1), ((x * 1.05, y + .05, z + .3), .2), ((x * 1.25, y + .22 * long, z + .3 + .32 * long), .15), ((x * 1.5, y + .55 * long, z + .34 + .56 * long), .006)], 9) # labareda que sobe da nuca
-    hair += [nuca(x, z, l) for z, l, xs in ((9.55, 1.15, (-.42, -.14, .14, .42)), (9.2, 1.1, (-.54, -.28, 0, .28, .54)), (8.85, 1.0, (-.46, -.16, .16, .46)), (8.5, .8, (-.3, 0, .3))) for x in xs]
-    hair += [curve([((s * .46, -.2, 9.78), .08), ((s * .62, -.14, 9.98), .15), ((s * .78, -.08, 10.24), .1), ((s * .86, -.06, 10.6), .006)], 9) for s in (-1, 1)] # labareda de cada têmpora
+    hair = juba(.76, 8.6, .8)
     ys = np.linspace(-1.2, .3, 301)
     def pele_(x, z, lift=0.): d = rosto(np.stack([np.full(301, x), ys, np.full(301, z)], 1)); return V(x, ys[np.argmax(d < 0)] - lift, z) # a pele vista de frente
     def f(p):
         q = side(p); d = rosto(p)
         flat = q * V(1, 1.9, 1); ear = chain(flat, curve([((.42, .0, 9.08), .06), ((.62, .04, 9.36), .16), ((.86, .08, 9.74), .11), ((1.1, .12, 10.2), .006)], 9), .03) / 1.5; d = smin(d, np.maximum(ear, -ellipsoid(q, (.74, -.12, 9.56), (.07, .1, .28), (0, 32, 0))), .03) # orelha em lâmina
         d = smin(d, chain(q, curve([((.46, .06, 9.5), .1), ((.53, .02, 9.1), .12), ((.55, .04, 8.76), .09), ((.66, .08, 8.38), .01)], 8), .03), .02) # mecha que desce na frente da orelha
-        for one in hair: d = smin(d, perto(p, one), .022)
+        d = smin(d, np.maximum(massa(p), -.34 - p[:, 1] - .9 * np.maximum(0, 9.95 - p[:, 2])), .03)
+        for one in hair: d = smin(d, one(p), .035)
         return d
-    m, C = solid(f, (-1.2, -1.0, 8.25), (1.2, 1.7, 11.05), .02, 24500); P = np.array(m.P); q = side(P)
+    m, C = solid(f, (-1.62, -1.0, 7.95), (1.62, 2.2, 11.4), .024, 22500); P = np.array(m.P); q = side(P)
     C[fenda(q) < .008] = V(4, 0, 8) # olhos pretos
     parts, kind = [(m, C)], []; solto = lambda e, cor: (parts.append((e, np.tile(np.asarray(cor, float), (len(e.P), 1)))), kind.append((2, len(e.P))))
     for k, tint, fat in ((2, V(16, 10, 22), 0), (3, V(255, 26, 40), .008)): # globo preto com a brasa no meio e, por cima dele, o vermelho que só acende na chegada
         for s in (-1, 1): e = sculpt(lambda p: ellipsoid(p * V(s, 1, 1), EYE + V(0, .1 - fat, 0), (.15 + fat, .075, .05 + fat), (0, -24, 0)), (-.5, -.75, 9.2), (.5, -.3, 9.7), .011, 900 if k == 2 else 160); parts.append((e, brasa(np.array(e.P)) if k == 2 else np.tile(tint, (len(e.P), 1)))); kind.append((k, len(e.P)))
-    near = np.sort(np.stack([perto(P, one) for one in hair]), 0); ink = np.clip(1.5 - (near[1] - near[0]) / .022, 0, 1) * (near[0] < .03); parts[0] = (m, C * (1 - .8 * ink)[:, None]) # risco escuro onde uma mecha encosta na outra
+    C = pinta(P, hair, lambda t, e, gap: C * (.5 + .55 * t + .3 * e ** 4 * t)[:, None] * (1 - .5 * gap)[:, None], C); parts[0] = (m, C) # risco escuro onde uma mecha encosta na outra
     for x, z, w, h in FRENTE: # os furos: miolo preto deitado na pele e a beira roxa escura
         for s in ((-1, 1) if x else (1,)):
             us = np.linspace(0, TAU, 21); oval = lambda k, lift: [pele_(s * x + math.sin(u) * w * k, z + math.cos(u) * h * k, lift) for u in us]
@@ -209,7 +245,7 @@ def cabeca():
         for G, n, cor in (([[A[i], A[j]], [B[i], B[j]]], out, V(40, 10, 96)), ([[B[i], B[j]], [D[i], D[j]]], V(0, -1, 0), V(40, 10, 96)), ([[D[i], D[j]], [F[i], F[j]]], unit(out + V(0, -.8, 0)), (V(116, 66, 196), V(150, 96, 226), V(196, 150, 250), V(214, 172, 255), V(136, 82, 214))[i])): solto(tela(G, [[n, n]] * 2), cor)
     solto(tela([[F[0], F[1]], [F[4], F[2]], [F[3], F[3]]], [[V(0, -1, 0)] * 2] * 3), V(172, 118, 240))
     m, C = join(*parts); P = np.array(m.P); fios = np.full(len(P), 9.); own = np.zeros(len(P)); at = len(parts[0][1])
-    for one in hair: fios = np.minimum(fios, perto(P, one))
+    for one in hair: fios = np.minimum(fios, one(P))
     for k, n in kind: own[at:at + n] = k; at += n
     face = (P[:, 1] < -.2) & (P[:, 2] < 9.72); m.P = [tuple(v) for v in NECK + (P - NECK) * BIG]; return m, np.c_[C, np.where(own > 0, own, (fios < .02) & ~face)] # quarta coluna: 0 rosto, 1 cabelo, 2 olho preto, 3 olho aceso
 SH, EL, WR = V(1.62, .02, 8.02), V(2.18, .08, 6.3), V(2.44, -.1, 4.95) # braço de cima

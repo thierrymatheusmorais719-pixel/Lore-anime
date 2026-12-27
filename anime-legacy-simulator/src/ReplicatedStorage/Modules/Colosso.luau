@@ -33,12 +33,12 @@ function Colosso.visible(pos: Vector3): boolean
 end
 
 type Pose = ColossoPoses.Pose
-type Foot = { name: string, side: number, at: Vector3, from: Vector3, u: number?, yaw: number, turn: number, tilt: number, low: number, goal: number } -- `at` = onde pisa no mundo; `u` = progresso do passo no ar
+type Foot = { name: string, side: number, at: Vector3, from: Vector3, u: number?, yaw: number, turn: number, tilt: number, heel: number, low: number, goal: number } -- `heel` = graus que o calcanhar levantou; `at` = onde pisa no mundo; `u` = progresso do passo no ar
 export type Limb = { part: BasePart, name: string, parent: string?, joint: Vector3, center: Vector3, size: Vector3, late: number }
 export type Giant = {
 	limbs: { Limb }, host: BasePart, model: Model, where: () -> CFrame?, born: number, leaveAt: number?, finish: number, base: CFrame, yaw: number, speed: number, stride: number,
 	pose: Pose, start: Pose, move: ColossoPoses.Move?, moveAt: number, pace: number, core: Vector3, flames: { ParticleEmitter }, grown: boolean, size: number,
-	feet: { Foot }, way: Vector3, lean: Vector3, calm: number, sink: number, blades: { any }, glow: { BasePart }, guard: number, jolt: number, drawn: number, armedTill: number, flaps: { [string]: number }, step: ((pos: Vector3, power: number) -> ())?, nextPulse: number,
+	feet: { Foot }, way: Vector3, lean: Vector3, hipTurn: Vector3, hipNow: Vector3, calm: number, sink: number, blades: { any }, glow: { BasePart }, guard: number, jolt: number, drawn: number, armedTill: number, flaps: { [string]: number }, step: ((pos: Vector3, power: number) -> ())?, nextPulse: number,
 }
 local giants: { [any]: Giant } = {}
 
@@ -57,6 +57,7 @@ local IDLE = ColossoPoses.Idle
 local SHEATHE = 2.5 -- segundos sem golpe até guardar as espadas
 -- corpo de baixo: quadril, joelho e tornozelo (escultura parada); as pernas são resolvidas a partir de onde o pé pisa
 local HIP, KNEE, ANKLE = V(0.62, 6.1, 0), V(0.92, 3.357, -0.14), V(1.02, 0.6, 0)
+local TOE = 0.75 -- do tornozelo até a ponta em que o pé dobra
 local THIGH, SHIN = (KNEE - HIP).Magnitude, (ANKLE - KNEE).Magnitude
 local BACK = V(0, 0, 1)
 
@@ -173,11 +174,11 @@ function Colosso.summon(key: any, where: () -> CFrame?, time: number, step: ((po
 	local feet: { Foot } = {}
 	for i, name in ipairs({ "RFoot", "LFoot" }) do
 		local at = (base * CFrame.new(ANKLE.X * SCALE * (3 - 2 * i), 0, 0)).Position
-		feet[i] = { name = name, side = 3 - 2 * i, at = at, from = at, yaw = yaw, turn = yaw, tilt = 0, low = 0, goal = 0 }
+		feet[i] = { name = name, side = 3 - 2 * i, at = at, from = at, yaw = yaw, turn = yaw, tilt = 0, heel = 0, low = 0, goal = 0 }
 	end
 	giants[key] = {
 		limbs = limbs, host = host, model = model, where = where, born = os.clock(), finish = os.clock() + time, base = base, yaw = yaw, speed = 0, stride = 0, pose = table.clone(IDLE), start = table.clone(IDLE), move = nil, moveAt = 0, pace = 1,
-		core = base * (CORE * SCALE), flames = flames, grown = false, size = SCALE, feet = feet, way = base.LookVector, lean = Vector3.zero, sink = 0, calm = 0, blades = blades, glow = glow, guard = 0, jolt = 0, drawn = 0, armedTill = 0, flaps = {}, step = step, nextPulse = 0,
+		core = base * (CORE * SCALE), flames = flames, grown = false, size = SCALE, feet = feet, way = base.LookVector, lean = Vector3.zero, hipTurn = Vector3.zero, hipNow = Vector3.zero, sink = 0, calm = 0, blades = blades, glow = glow, guard = 0, jolt = 0, drawn = 0, armedTill = 0, flaps = {}, step = step, nextPulse = 0,
 	}
 end
 
@@ -309,7 +310,7 @@ local function walkFeet(g: Giant, dt: number, travelled: number, now: number)
 	local moving = g.speed > 2.5
 	local run = math.clamp((g.speed - 19) / 7, 0, 1)
 	local duty = 0.62 - 0.2 * run -- parte da passada em que o pé fica no chão
-	local cycle = (2.7 + 1.5 * run) * size -- gigante deste tamanho dá passos pesados: uma passada inteira a cada três segundos
+	local cycle = (4.9 + 1.9 * run) * size -- passada comprida, do tamanho da perna: um passo pesado a cada dois segundos
 	if moving then
 		g.stride = (g.stride + travelled / cycle) % 1
 	else
@@ -329,10 +330,18 @@ local function walkFeet(g: Giant, dt: number, travelled: number, now: number)
 				f.u, f.from, f.turn = 0, f.at, f.yaw
 			end
 			f.u = math.max(f.u :: number, u)
+			f.heel = math.min(f.heel, (20 + 10 * run) * (1 - smooth(u / 0.3)))
 			target = home + g.way * ((1 - u) * swing * cycle + duty * cycle * 0.5) -- onde o quadril vai estar na hora de pisar, mais meia passada
 		elseif f.u then
+			if moving and phase < swing + 0.2 then -- a pisada termina onde foi mirada, não debaixo do corpo
+				target = home + g.way * (duty * 0.5 - (phase - swing)) * cycle
+			end
 			f.u = (f.u :: number) + dt / (if g.move then 0.24 else 0.6)
+			f.heel *= math.exp(-dt * 12)
 		else
+			-- fim do apoio: o calcanhar levanta e o pé empurra o chão com a ponta
+			local push = if moving then smooth((phase - 0.8) / 0.2) else 0
+			f.heel += (push * (20 + 10 * run) - f.heel) * (1 - math.exp(-dt * 14))
 			local far = ((f.at - home) * FLAT).Magnitude / size
 			local twist = math.abs(wrap(facing - f.yaw))
 			-- parado: ajeita um pé de cada vez; longe demais (virada brusca, viagem): dá um passo já
@@ -343,9 +352,11 @@ local function walkFeet(g: Giant, dt: number, travelled: number, now: number)
 		f.low += (f.goal - f.low) * (1 - math.exp(-dt * 8))
 		if f.u then
 			local u = math.min(f.u :: number, 1)
-			f.at = f.from:Lerp(target, smooth(u)) * FLAT + V(0, 1, 0) * (0.62 + 0.4 * run) * size * sin(u * math.pi) ^ 0.8
+			-- sobe devagar, passa por cima e DESPENCA: chega ao chão com velocidade, é isso que dá o peso
+			local high = if u < 0.52 then smooth(u / 0.52) else 1 - ((u - 0.52) / 0.48) ^ 2.4
+			f.at = f.from:Lerp(target, smooth(u / 0.93)) * FLAT + V(0, 1, 0) * (0.78 + 0.35 * run) * size * high
 			f.yaw = f.turn + wrap(facing - f.turn) * smooth(u)
-			f.tilt = -(24 + 16 * run) * sin(math.min(1, u * 1.6) * math.pi) + 14 * smooth((u - 0.6) / 0.25) * (1 - smooth((u - 0.88) / 0.12)) -- sai pela ponta e chega de calcanhar
+			f.tilt = -(26 + 16 * run) * sin(math.min(1, u * 1.6) * math.pi) + 17 * smooth((u - 0.6) / 0.25) * (1 - smooth((u - 0.88) / 0.12)) -- sai pela ponta e chega de calcanhar
 			if u >= 1 then
 				f.u, f.tilt = nil, 0
 				local floor = VfxFormas.land(V(f.at.X, g.base.Position.Y, f.at.Z), 1.2 * size) -- a altura do chão embaixo deste pé (ladeira, calçada, beira do cais)
@@ -435,7 +446,6 @@ local function update(key: any, g: Giant, dt: number, now: number)
 	local run = math.clamp((g.speed - 19) / 7, 0, 1)
 	local still = 1 - walk
 	local cyc = g.stride * 2 * math.pi
-	local s, c2 = sin(cyc - 0.5), math.cos(cyc * 2 - 0.9)
 	local later = sin(cyc - 1.9) -- a espada chega atrasada: é a ponta
 	local breath, breathLate, slow = sin(now * 1.3), sin(now * 1.3 - 0.7), sin(now * 0.45)
 	-- a guarda de luta entra na hora do golpe; fora dele o gigante relaxa na pose de descanso
@@ -466,19 +476,27 @@ local function update(key: any, g: Giant, dt: number, now: number)
 	local shrug = smooth((turn - 5.4) / 0.7) * (1 - smooth((turn - 6.7) / 0.35)) * still * g.calm * g.drawn
 	local thud = math.exp(-math.max(0, turn - 7) * 5) * (if turn > 7 then 1 else 0) * still * g.calm * g.drawn
 	local gaze = (smooth((turn - 1) / 0.9) * (1 - smooth((turn - 3.4) / 1.1)) - shrug * 0.7) * still
-	-- cada passo: o quadril cai sobre o pé que pisou, o tronco torce contra ele e a cabeça fica firme no horizonte
-	local heavy = walk * (1 - run * 0.35)
-	rest.Hips += V(-s * 0.2 * heavy + slow * 0.1 * still, (breath * 0.05 - thud * 0.1) * still + (-0.4 + c2 * (0.17 - 0.2 * run) - run * 0.14) * walk, 0)
-	rest.Torso += V(breath * 2.4 * still + shrug * 5 - thud * 4 + c2 * 3 * walk, s * (11 + 4 * run) * walk + slow * 4 * still - shrug * 8, s * 4.5 * heavy - slow * 2 * still) + g.lean
-	rest.Head += V(-breath * 1.6 * still - c2 * 2.4 * walk + shrug * 6, gaze * 30 - s * (10 + 4 * run) * walk, -s * 3 * heavy + gaze * 4)
-	rest.RUpper += V(breath * 2 * still + shrug * 26 - thud * 5 , 0, breath * 2 * still + shrug * 6 - s * 3 * walk)
-	rest.LUpper += V(breathLate * 2.6 * still, 0, -breath * 2.4 * still - s * 3 * walk)
+	-- ANDAR: o pé direito pisa em 0,38 da passada e o esquerdo em 0,88. O peso vai para a perna de apoio, o quadril gira com a perna que
+	-- avança, os ombros giram ao contrário e o corpo afunda na pisada e sobe de novo por cima da perna esticada
+	local beat = ((g.stride - 0.38) % 0.5) * 2 -- 0 = acabou de pisar, 1 = o próximo pé vai bater
+	local hit = smooth(beat / 0.16) * (1 - smooth((beat - 0.16) / 0.5)) * walk
+	local over = math.cos(cyc - 1.2) * walk -- +1 no meio do passo do pé direito (apoiado no esquerdo), -1 no do esquerdo
+	local lead = math.cos(cyc - 2.5) * walk -- +1 com a perna direita lá na frente
+	local late = math.cos(cyc - 2.85) * walk -- os ombros chegam um pouco depois do quadril
+	local rise = math.cos(cyc * 2 - 2.6) * walk
+	local heavy = 1 - run * 0.4
+	g.hipTurn = V(0, lead * (8 + 3 * run), -over * 3.6 * heavy + slow * 1.6 * still)
+	rest.Hips += V(-over * 0.3 * heavy - slow * 0.16 * still, (breath * 0.05 - thud * 0.1) * still - (0.24 + run * 0.3) * walk + rise * (0.13 + 0.05 * run) - hit * 0.2, -hit * 0.1)
+	rest.Torso += V(breath * 2.4 * still + shrug * 5 - thud * 4 - hit * 5.5 + rise * 1.6, -late * (15 + 5 * run) + slow * 4 * still - shrug * 8, over * 6 * heavy - slow * 3.4 * still) + g.lean
+	rest.Head += V(-breath * 1.6 * still + hit * 3.6 - rise * 1.2 + shrug * 6, gaze * 30 + late * 15 - lead * (8 + 3 * run), -over * 2 * heavy + gaze * 4 + slow * 1.6 * still)
+	rest.RUpper += V(breath * 2 * still + shrug * 26 - thud * 5 + hit * 2, 0, breath * 2 * still + shrug * 6 + hit * 2)
+	rest.LUpper += V(breathLate * 2.6 * still + hit * 2, 0, -breath * 2.4 * still - hit * 2)
 	rest.RFore += V(breathLate * 2 * still - shrug * 22, 0, 0) -- andando, os braços não balançam
 	rest.LFore += V(breathLate * 4 * still, 0, 0)
 	rest.RSword += V(breathLate * 2 * still + shrug * 20 - thud * 7 - later * 8 * walk, 0, 0)
 	rest.LSword += V(breathLate * 5 * still + later * 8 * walk, slow * 8 * still, slow * 3 * still)
 	local open = smooth((age - 0.5) / 0.6) -- as asas nascem fechadas e se abrem; batem uma vez a cada passo, com atraso
-	local flap = sin(now * 1.3 - 1) * 1.2 * still + math.cos(cyc * 2 - 2.1) * 2.5 * walk -- quase firmes: a mão de cada asa segura a bainha
+	local flap = sin(now * 1.3 - 1) * 1.2 * still + math.cos(cyc * 2 - 3.3) * 2.5 * walk -- quase firmes: a mão de cada asa segura a bainha
 	rest.RWing += V(0, -(1 - open) * 62 + flap, (1 - open) * -30 + flap * 0.5)
 	rest.LWing += V(0, (1 - open) * 62 - flap, (1 - open) * 30 - flap * 0.5)
 	-- defesa: "Blocking" é o servidor quem liga, enquanto o dono segura o bloqueio
@@ -498,6 +516,9 @@ local function update(key: any, g: Giant, dt: number, now: number)
 	-- PERNAS: o quadril desce o que for preciso para os dois pés alcançarem o chão, e o joelho dobra sozinho
 	local hips = g.pose.Hips or Vector3.zero
 	hips = V(hips.X, hips.Y * (if hips.Y < 0 then 1.5 else 1), hips.Z) -- as poses foram feitas com a perna curta: com a comprida ele agacha mais, e a lâmina continua chegando ao chão
+	local spin = g.hipTurn * (1 - math.clamp(g.guard, 0, 1)) * (if g.move then 0 else 1)
+	g.hipNow = g.hipNow:Lerp(spin, 1 - math.exp(-dt * 16))
+	local pelvis = CFrame.new(hips) * CFrame.new(0, HIP.Y, 0) * CFrame.Angles(0, rad(g.hipNow.Y), 0) * CFrame.Angles(0, 0, rad(g.hipNow.Z)) * CFrame.new(0, -HIP.Y, 0)
 	local reach = THIGH + SHIN - 0.02
 	local ankles: { Vector3 } = {}
 	local drop = 0
@@ -505,14 +526,18 @@ local function update(key: any, g: Giant, dt: number, now: number)
 		local flat = V(f.at.X, g.base.Position.Y, f.at.Z)
 		local at = g.base:PointToObjectSpace(flat) / size
 		ankles[i] = V(at.X, ANKLE.Y + f.at.Y / size + f.low, at.Z)
+		if f.heel > 0.05 then -- gira em volta da ponta do pé, que continua no lugar
+			local toe = V(0, -ANKLE.Y, -TOE)
+			ankles[i] += CFrame.Angles(0, wrap(f.yaw - heading(g.base)), 0) * (toe - CFrame.Angles(rad(-f.heel), 0, 0) * toe)
+		end
 		if not f.u then
-			local rel = (ankles[i] - (V(HIP.X * f.side, HIP.Y, 0) + hips))
+			local rel = (ankles[i] - pelvis * V(HIP.X * f.side, HIP.Y, 0))
 			local side = math.min((rel * FLAT).Magnitude, reach * 0.82)
 			drop = math.max(drop, -rel.Y - math.sqrt(reach * reach - side * side))
 		end
 	end
-	g.sink += (drop - g.sink) * (1 - math.exp(-dt * 26))
-	local body = CFrame.new(hips - V(0, g.sink, 0))
+	g.sink += (drop - g.sink) * (1 - math.exp(-dt * (if drop > g.sink then 60 else 14))) -- desce já (senão a perna não alcança e o pé escorrega) e sobe macio
+	local body = CFrame.new(0, -g.sink, 0) * pelvis
 	local world: { [string]: CFrame } = {}
 	for i, f in ipairs(g.feet) do
 		local hip = body * V(HIP.X * f.side, HIP.Y, 0)
@@ -528,7 +553,7 @@ local function update(key: any, g: Giant, dt: number, now: number)
 		local hip0, knee0, ankle0 = V(HIP.X * f.side, HIP.Y, HIP.Z), V(KNEE.X * f.side, KNEE.Y, KNEE.Z), V(ANKLE.X * f.side, ANKLE.Y, ANKLE.Z)
 		world[mark .. "Thigh"] = CFrame.new(hip) * bone(knee - hip) * bone(knee0 - hip0):Inverse() * CFrame.new(-hip0)
 		world[mark .. "Shin"] = CFrame.new(knee) * bone(ankle - knee) * bone(ankle0 - knee0):Inverse() * CFrame.new(-knee0)
-		world[mark .. "Foot"] = CFrame.new(ankle) * CFrame.Angles(0, wrap(f.yaw - heading(g.base)), 0) * CFrame.Angles(rad(f.tilt), 0, 0) * CFrame.new(-ankle0)
+		world[mark .. "Foot"] = CFrame.new(ankle) * CFrame.Angles(0, wrap(f.yaw - heading(g.base)), 0) * CFrame.Angles(rad(f.tilt - f.heel), 0, 0) * CFrame.new(-ankle0)
 	end
 	-- encaixa peça por peça, da cintura para as pontas
 	for _, l in ipairs(g.limbs) do

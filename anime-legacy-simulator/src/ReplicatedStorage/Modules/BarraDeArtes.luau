@@ -10,7 +10,7 @@ local HudArte = require(script.Parent:WaitForChild("HudArte"))
 local Ui = require(script.Parent:WaitForChild("FantasyUi"))
 
 local BarraDeArtes = {}
-export type Item = { Id: string, Label: string, Key: Enum.KeyCode, Color: Color3, Cooldown: number, Art: string? }
+export type Item = { Id: string, Label: string, Key: Enum.KeyCode, Color: Color3, Cooldown: number, Art: string?, Locked: boolean? } -- Locked = ainda não pode ser usado: desenho apagado
 -- a mesma fileira serve às artes (sem estilo) e aos golpes do poder
 export type Style = { Name: string, Size: number, Gap: number, Position: UDim2, Anchor: Vector2, Align: Enum.HorizontalAlignment, Slots: { string } }
 type Slot = {
@@ -240,6 +240,7 @@ function BarraDeArtes.create(parent: GuiObject | ScreenGui, touch: boolean, use:
 					if s.ring:IsA("ImageLabel") then
 						(s.ring :: ImageLabel).ImageColor3 = Color3.fromRGB(226, 230, 244):Lerp(item.Color, 0.3)
 					end
+					s.icon.ImageTransparency = if item.Locked then 0.62 else 0
 					s.key.Text = KEYS[item.Key] or item.Key.Name
 					s.name.Text = item.Label
 					s.ready = true
@@ -253,7 +254,9 @@ function BarraDeArtes.create(parent: GuiObject | ScreenGui, touch: boolean, use:
 				if item then
 					local wait = left(item)
 					local cooling = wait > 0
-					if cooling then
+					if item.Locked and not cooling then
+						s.glow.ImageTransparency = 0.94
+					elseif cooling then
 						local gone = (1 - math.clamp(wait / item.Cooldown, 0, 1)) * 360
 						s.right.Rotation = 180 + math.min(gone, 180)
 						s.left.Rotation = math.max(gone, 180) - 180
@@ -265,7 +268,7 @@ function BarraDeArtes.create(parent: GuiObject | ScreenGui, touch: boolean, use:
 					if cooling == s.ready then
 						s.ready = not cooling
 						s.dial.Visible = cooling
-						s.icon.ImageTransparency = if cooling then 0.35 else 0
+						s.icon.ImageTransparency = if item.Locked then 0.62 elseif cooling then 0.35 else 0
 						if not cooling then
 							s.clock.Text = ""
 							wave(s, item.Color:Lerp(WHITE, 0.35), 1.75)

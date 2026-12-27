@@ -192,69 +192,59 @@ def asa():
     lo, hi = np.minimum(W1, H) - .95, np.maximum(V(1.9, 1.3, 9.0), np.maximum(H, at(.5, .7))) + .95; parts.append(solid(f, tuple(lo), tuple(hi), .036, 2100)); return join(*parts)
 
 NECK = V(0, .05, 8.45)
-EYE = V(.225, -.5, 9.5)
-def fenda(q): return ellipsoid(q, EYE, (.195, .22, .068), (0, -27, 0))
-def mecha(root, mid, tip, wide, thick=.11, tone=0., rows=8):
-    """Mecha de cabelo em lâmina larga: nasce em root, passa por mid e afina até a ponta em tip; a quina do meio fica para fora da cabeça."""
-    G = spline([V(*root), V(*mid), V(*tip)], rows); t = np.linspace(0, 1, rows); w = np.interp(t, [0, .3, .62, .86, 1], [.62, 1, .84, .42, .01]) * wide / 2; W = np.gradient(G, axis=0); m = Mesh(); C = []; U = np.array([-1, -.5, 0, .5, 1.])
-    W /= np.linalg.norm(W, axis=1, keepdims=True); O = G - V(0, .15, 9.6); O[:, 1] *= .6; O -= W * (O * W).sum(1, keepdims=True); O /= np.maximum(np.linalg.norm(O, axis=1, keepdims=True), 1e-6); A = np.cross(W, O)
-    for s in (1, -1):
-        h = np.array([0, .5, 1, .5, 0]) * thick * s * (1 if s > 0 else .5); Q = G[:, None] + A[:, None] * (U[None] * w[:, None])[..., None] + O[:, None] * (h[None] * np.minimum(1, w / wide * 2.4)[:, None])[..., None]
-        N = O[:, None] * s * .8 + A[:, None] * U[None, :, None] * .75; N /= np.linalg.norm(N, axis=2, keepdims=True); q, n, T = Q.reshape(-1, 3), N.reshape(-1, 3), []
-        for i in range(rows - 1):
-            for j in range(4): p = i * 5 + j; T += [k if np.cross(q[k[1]] - q[k[0]], q[k[2]] - q[k[0]]) @ n[p] > 0 else (k[0], k[2], k[1]) for k in ((p, p + 1, p + 6), (p, p + 6, p + 5))]
-        m.add(q, n, T, "base"); k = np.clip(np.array([1, .04, .16, .04, 1.])[None] * (.55 if s < 0 else 1) + np.clip(t[:, None] - .8, 0, 1) * 2 + tone * .8, 0, 1)[..., None]; C.append((V(5, 16, 84) + (V(62, 142, 226) - V(5, 16, 84)) * k).reshape(-1, 3) + FIXA) # como no desenho: miolo azul-marinho, beira acesa
-    return m, np.concatenate(C)
-def cabelo(): # as pontas foram medidas na folha, de frente e de lado
-    L = []; both_ = lambda r, m, t, w, **k: [L.append(mecha(V(*r) * V(s, 1, 1), V(*m) * V(s, 1, 1), V(*t) * V(s, 1, 1), w, **k)) for s in (1, -1)]
-    for x0, xm, xt, zt, w in ((-.3, -.4, -.5, 10.86, .36), (-.14, -.24, -.24, 10.98, .4), (.02, .06, .12, 11.1, .44), (.17, .27, .36, 10.92, .38), (.32, .46, .58, 10.98, .36)): L.append(mecha((x0, -.46, 9.9), (xm, -.36, 10.46), (xt * 1.12, 0, zt + .14), w * 1.05, tone=.08))
-    for x, y, z in ((-.42, .8, 10.96), (-.14, 1.0, 11.08), (.18, .96, 11.02), (.46, .84, 10.94)): L.append(mecha((x * .7, -.3, 10.2), (x * 1.05, .1, 10.72), (x * 1.3, y, z), .46))
-    both_((.42, -.2, 9.95), (.62, -.12, 10.28), (.76, -.06, 10.8), .3); both_((.5, -.2, 9.85), (.74, -.08, 10.14), (.96, .1, 10.62), .3); both_((.5, -.05, 9.8), (.8, .3, 10.2), (.96, .95, 10.62), .36, tone=-.06)
-    for x, y, z in ((-.62, 1.3, 10.72), (-.2, 1.56, 10.72), (.24, 1.6, 10.66), (.64, 1.36, 10.74)): L.append(mecha((x * .7, .1, 10.25), (x * 1.1, .7, 10.55), (x * 1.3, y, z), .5, tone=-.04))
-    for x, y, z in ((-.84, 1.6, 10.2), (-.42, 1.88, 10.36), (0, 1.98, 10.3), (.42, 1.9, 10.34), (.84, 1.62, 10.22)): L.append(mecha((x * .6, .35, 10.05), (x, 1.05, 10.3), (x * 1.15, y, z), .52, tone=-.02))
-    for x, y, z in ((-.7, 1.82, 9.5), (-.24, 2.06, 9.56), (.24, 2.08, 9.48), (.7, 1.8, 9.52)): L.append(mecha((x * .7, .45, 9.85), (x * 1.1, 1.25, 9.98), (x * 1.3, y, z), .52))
-    for x, y, z in ((-.8, 1.7, 8.86), (-.4, 1.98, 8.98), (.02, 2.06, 8.92), (.42, 1.96, 9.0), (.8, 1.72, 8.84)): L.append(mecha((x * .65, .5, 9.55), (x * 1.05, 1.25, 9.5), (x * 1.2, y, z), .5, tone=-.05))
-    for x, y, z in ((-.62, 1.5, 8.3), (-.22, 1.76, 8.42), (.2, 1.8, 8.36), (.6, 1.52, 8.32)): L.append(mecha((x * .7, .45, 9.25), (x * 1.1, 1.05, 9.05), (x * 1.2, y, z), .48, tone=-.1))
-    for x, y, z in ((-.4, 1.2, 7.9), (0, 1.4, 7.95), (.4, 1.22, 7.88)): L.append(mecha((x * .8, .4, 8.95), (x * 1.1, .85, 8.6), (x * 1.2, y, z), .42, tone=-.14))
-    both_((.54, .1, 9.65), (.78, .3, 9.5), (1.02, .5, 9.12), .34, tone=-.1); both_((.56, -.02, 9.2), (.86, .02, 8.95), (1.12, .1, 8.42), .4); both_((.5, -.08, 8.95), (.7, -.14, 8.6), (.98, -.1, 8.12), .36); both_((.52, .2, 9.4), (.76, .5, 9.15), (.94, .85, 8.72), .36, tone=-.14)
-    return L
-def cabeca():
-    """Rosto de máscara, pelo quadro de perto: queixo em V, pedra de cinco lados, duas lombadas bravas em cima dos olhos, dois pares de pontas em pé na testa,
-    ponte do nariz e olheiras escuras, triângulo fundo em cada bochecha, boca larga em V com o focinho quadrado e os dois dentes. Tudo em relevo: o contorno claro da foto é só do desenho, o dono não quer."""
+EYE = V(.24, -.53, 9.49)
+def fenda(q): return ellipsoid(q, EYE, (.185, .22, .058), (0, -27, 0))
+def cabelo(): # juba de fogo azul-marinho: uma massa só, com as pontas acesas virando para os lados
+    L = vigia.juba(1., 8.0, 1.15)
     def f(p):
-        q = side(p); d = ellipsoid(p, (0, .08, 9.66), (.52, .6, .56)); d = smin(d, ellipsoid(p, (0, -.3, 9.72), (.46, .27, .24)), .06); d = smin(d, cone(p, (0, .1, 8.35), (0, .08, 9.2), .33, .33), .06)
-        d = smin(d, chain(q, [((.42, -.1, 9.45), .09), ((.34, -.28, 9.12), .08), ((.21, -.44, 8.83), .075), ((.09, -.53, 8.67), .075), ((0, -.54, 8.65), .075)], .02), .06); d = smin(d, cone(p, (0, -.16, 9.36), (0, -.38, 8.78), .36, .13), .08) # maxilar em V
-        d = smin(d, box(p, (0, -.54, 8.9), (.13, .1, .15), .06), .04) # focinho quadrado
-        d = smin(d, chain(q, [((.13, -.52, 9.3), .05), ((.3, -.45, 9.34), .075), ((.43, -.22, 9.42), .07)], .05), .06); d = smax(d, -ellipsoid(q, (.215, -.6, 9.12), (.07, .1, .15), (0, 28, 0)), .03) # maçã do rosto e a bochecha funda
-        d = smax(d, -fenda(q), .012); d = smin(d, chain(p, curve([((0, -.52, 9.62), .075), ((0, -.66, 9.44), .085), ((0, -.8, 9.31), .08), ((0, -.9, 9.25), .035)], 9), .03), .05) # nariz reto e pontudo
-        d = np.minimum(d, chain(q, curve([((.07, -.64, 9.575), .055), ((.12, -.66, 9.71), .085), ((.25, -.6, 9.79), .1), ((.39, -.48, 9.79), .08), ((.48, -.34, 9.72), .03)], 11), .02)) # lombada em cima do olho
-        d = np.minimum(d, chain(q, curve([((.27, -.6, 9.84), .1), ((.32, -.64, 10.04), .1), ((.36, -.64, 10.28), .075), ((.37, -.58, 10.54), .012)], 9), .02)); d = np.minimum(d, chain(q, curve([((.5, -.36, 9.78), .09), ((.57, -.42, 9.98), .1), ((.64, -.42, 10.22), .075), ((.71, -.34, 10.46), .012)], 9), .02)) # as pontas em pé
+        d = np.maximum(vigia.massa(p), -.3 - p[:, 1] - .9 * np.maximum(0, 9.95 - p[:, 2]))
+        for one in L: d = smin(d, one(p), .04)
         return d
-    m, C = solid(f, (-1.0, -1.5, 7.6), (1.0, 1.0, 10.8), .023, 5600); P = np.array(m.P); C = np.minimum(C * 1.06, 255) * (1 - .55 * np.clip((8.6 - P[:, 2]) / .12, 0, 1))[:, None]; C[fenda(side(P)) < .014] = V(2, 3, 9); parts = [(m, C)]
-    ys = np.linspace(-1.15, .2, 271)
+    m = sculpt(f, (-1.8, -1.0, 6.9), (1.8, 2.6, 11.6), .03, 9800); P, N = np.array(m.P), np.array(m.N); luz = .5 + .5 * N[:, 2] * .7 + .12 * np.abs(N[:, 0])
+    def cor(t, e, gap): k = np.clip(.1 + .5 * t ** 1.4 + .3 * e ** 3 * (.3 + t) + .3 * (luz - .5) - .22 * gap, 0, 1); return np.stack([np.interp(k, (0, .3, .62, 1), c) for c in ((3, 8, 34, 116), (8, 34, 92, 186), (58, 134, 214, 246))], 1)
+    return [(m, vigia.pinta(P, L, cor, np.tile(V(4, 12, 74), (len(P), 1))) + FIXA)]
+def cabeca():
+    """Rosto de máscara, medido no quadro de perto: rosto largo com maxilar em V e queixo reto, sobrancelha pesada que tampa o alto dos olhos, nariz curto, olheiras e bochechas
+    fundas, boca larga em V com o focinho baixo e os dois dentes só marcados, dois pares de chamas em pé na testa e a pedra de cinco lados. Tudo em relevo, sem contorno claro (o dono não quer)."""
+    flat_ = V(1, 1.7, 1) # chama achatada, em lâmina
+    def chama(q, pts): c = np.array([p for p, _ in pts], float); return chain(q * flat_, curve([(tuple(np.array(p) * flat_), r) for p, r in pts], 13), .015) / 1.25
+    def f(p):
+        q = side(p); d = ellipsoid(p, (0, .1, 9.7), (.56, .62, .56)); d = smin(d, ellipsoid(p, (0, -.26, 9.76), (.5, .29, .27)), .06); d = smin(d, cone(p, (0, .12, 8.35), (0, .1, 9.2), .34, .36), .06)
+        d = smin(d, chain(q, [((.47, -.1, 9.5), .085), ((.44, -.22, 9.2), .085), ((.33, -.38, 8.93), .085), ((.17, -.5, 8.76), .08), ((0, -.52, 8.75), .08)], .02), .05); d = smin(d, cone(p, (0, -.16, 9.4), (0, -.36, 8.84), .42, .2), .1) # maxilar em V, com o queixo reto
+        d = smin(d, chain(p, [((-.16, -.5, 8.94), .12), ((.16, -.5, 8.94), .12)], .03), .06); d = smin(d, ellipsoid(p, (0, -.5, 9.0), (.24, .17, .13)), .05) # focinho largo e baixo
+        d = smin(d, chain(q, curve([((.1, -.55, 9.3), .04), ((.28, -.5, 9.33), .06), ((.42, -.32, 9.42), .06), ((.5, -.12, 9.52), .05)], 9), .03), .05) # maçã do rosto
+        d = smax(d, -ellipsoid(q, (.27, -.56, 9.15), (.085, .1, .16), (0, 38, 0)), .04) # bochecha funda
+        d = smax(d, -fenda(q), .01); d = smin(d, chain(p, curve([((0, -.52, 9.6), .05), ((0, -.61, 9.42), .055), ((0, -.68, 9.24), .062), ((0, -.65, 9.15), .05)], 9), .02), .05); d = smin(d, ellipsoid(q, (.055, -.6, 9.18), (.05, .06, .035)), .03) # nariz curto e reto
+        d = smin(d, chain(q, curve([((.035, -.62, 9.515), .045), ((.13, -.66, 9.6), .075), ((.29, -.58, 9.7), .085), ((.44, -.4, 9.76), .06), ((.53, -.24, 9.8), .02)], 13), .015), .02) # sobrancelha pesada em V
+        d = smin(d, chama(q, [((.2, -.56, 9.72), .1), ((.29, -.6, 9.9), .115), ((.36, -.6, 10.14), .085), ((.45, -.54, 10.42), .045), ((.53, -.46, 10.66), .004)]), .03) # as chamas em pé
+        return smin(d, chama(q, [((.47, -.34, 9.74), .09), ((.56, -.38, 9.92), .105), ((.65, -.38, 10.14), .075), ((.75, -.32, 10.36), .038), ((.84, -.24, 10.56), .004)]), .03)
+    m, C = solid(f, (-1.0, -1.1, 7.6), (1.0, 1.0, 10.8), .02, 6600); P = np.array(m.P); C = np.minimum(C * 1.06, 255) * (1 - .55 * np.clip((8.66 - P[:, 2]) / .12, 0, 1))[:, None]; C[fenda(side(P)) < .012] = V(2, 3, 9); parts = [(m, C)]
+    ys = np.linspace(-1.05, .2, 301)
     def skin(x, z, lift): # a pele do rosto vista de frente
-        d = f(np.stack([np.full(271, x), ys, np.full(271, z)], 1)); hit = np.argmax(d < 0) if (d < 0).any() else 270; return V(x, ys[hit] - lift, z)
-    def line(pts, r=.012, n=14, both=True): Q = spline([V(x, 0, z) for x, z in pts], n) if len(pts) > 2 else np.linspace(V(pts[0][0], 0, pts[0][1]), V(pts[1][0], 0, pts[1][1]), n); [parts.append(fio([skin(s * q[0], q[2], .004) for q in Q], r, ESCURO)) for s in ((1, -1) if both else (1,))]
-    def stain(A, B, n=9, k=5, both=True): # mancha escura entre duas curvas
-        A, B = [spline([V(x, 0, z) for x, z in c], n) if len(c) > 2 else np.linspace(V(c[0][0], 0, c[0][1]), V(c[1][0], 0, c[1][1]), n) for c in (A, B)]
-        for s in ((1, -1) if both else (1,)): G = [[skin(s * q[0], q[2], .007) for q in np.linspace(a, b, k)] for a, b in zip(A, B)]; parts.append(malha(G, [[(0, -1, 0)] * k] * n, ESCURO))
-    stain([(-.045, 9.56), (-.05, 9.42), (-.028, 9.3)], [(.045, 9.56), (.05, 9.42), (.028, 9.3)], both=False) # ponte do nariz
-    stain([(.12, 9.385), (.24, 9.41), (.36, 9.44)], [(.12, 9.38), (.25, 9.335), (.36, 9.435)]) # olheira
-    stain([(.105, 9.13), (.22, 9.25), (.36, 9.38)], [(.105, 9.125), (.2, 8.98), (.36, 9.37)]) # bochecha funda
-    line([(.415, 9.44), (.35, 9.17), (.235, 8.9), (.14, 8.745)], .011) # o vinco da boca, que sobe até a orelha
-    line([(-.17, 8.95), (-.12, 9.045), (0, 9.07), (.12, 9.045), (.17, 8.95)], .009, both=False) # dobra de cima do focinho
-    for s in (1, -1): parts.append(solid(lambda p: box(p, (s * .07, skin(s * .07, 8.9, 0)[1] - .012, 8.9), (.036, .035, .062), .012), (s * .07 - .08, -.85, 8.78), (s * .07 + .08, -.5, 9.02), .012, 120)); mm, cc = parts[-1]; cc[:] = V(70, 142, 226) + FIXA # os dois dentes quadrados, em relevo
-    gem = [(-.115, 9.76), (.115, 9.76), (.185, 9.97), (0, 10.13), (-.185, 9.97)]; core = [V(x * .55, -.8, 9.935 + (z - 9.935) * .55) for x, z in gem]; edge = [V(x, -.68, z) for x, z in gem]; back = [V(x * 1.02, -.42, z) for x, z in gem]
+        d = f(np.stack([np.full(301, x), ys, np.full(301, z)], 1)); hit = np.argmax(d < 0) if (d < 0).any() else 300; return V(x, ys[hit] - lift, z)
+    def line(pts, r=.012, n=14, both=True, cor=ESCURO): Q = spline([V(x, 0, z) for x, z in pts], n) if len(pts) > 2 else np.linspace(V(pts[0][0], 0, pts[0][1]), V(pts[1][0], 0, pts[1][1]), n); [parts.append(fio([skin(s * q[0], q[2], .002) for q in Q], r, cor)) for s in ((1, -1) if both else (1,))]
+    def stain(A, B, n=17, k=7, both=True): # mancha escura de beira macia: o miolo é azul-marinho e a beira se mistura com a pele
+        A, B = [spline([V(x, 0, z) for x, z in c], n) for c in (A, B)]; w = np.minimum(1, 2.6 * np.minimum(np.linspace(0, 1, k), np.linspace(1, 0, k)))[None] * np.minimum(1, 5 * np.minimum(np.linspace(0, 1, n), np.linspace(1, 0, n)) + .25)[:, None]
+        for s in ((1, -1) if both else (1,)): G = [[skin(s * q[0], q[2], .006) for q in np.linspace(a, b, k)] for a, b in zip(A, B)]; mm, _ = malha(G, [[(0, -1, 0)] * k] * n, ESCURO); parts.append((mm, V(14, 52, 156) + (ESCURO - V(14, 52, 156)) * w.reshape(-1, 1) + FIXA))
+    stain([(-.04, 9.5), (-.055, 9.4), (-.03, 9.27)], [(.04, 9.5), (.055, 9.4), (.03, 9.27)], both=False) # ponte do nariz
+    stain([(.13, 9.375), (.26, 9.4), (.4, 9.47)], [(.13, 9.365), (.27, 9.325), (.4, 9.46)]) # olheira
+    stain([(.15, 9.09), (.27, 9.22), (.42, 9.36)], [(.15, 9.08), (.29, 9.02), (.42, 9.345)]) # bochecha funda
+    line([(.475, 9.46), (.425, 9.2), (.325, 8.97), (.2, 8.83)], .012); line([(-.2, 8.83), (-.1, 8.805), (.1, 8.805), (.2, 8.83)], .009, both=False) # a boca larga em V, que sobe até a orelha
+    line([(.3, 8.99), (.2, 9.065), (.09, 9.095), (0, 9.1)], .008) # dobra de cima do focinho
+    for s in (1, -1): # os dois dentes: quadradinhos na cor da pele, só com o risco em volta
+        x0, x1, z0, z1 = .05, .135, 8.885, 8.975; Q = [skin(s * x, z, .006) for x, z in [(x0, z1), (x0, z0), (x1, z0), (x1, z1), (x0, z1)]]
+        for a, b in zip(Q, Q[1:]): parts.append(fio(np.linspace(a, b, 3), .007, V(8, 30, 118)))
+    gem = [(-.115, 9.74), (.115, 9.74), (.19, 9.95), (0, 10.12), (-.19, 9.95)]; mid = 9.915; core = [V(x * .6, -.77, mid + (z - mid) * .6) for x, z in gem]; edge = [V(x, -.68, z) for x, z in gem]; back = [V(x * 1.02, -.42, z) for x, z in gem]
     for i in range(5): # pedra de cinco lados, lapidada
-        j = (i + 1) % 5; a = unit(np.cross(edge[j] - edge[i], core[i] - edge[i])); a = a if a[1] < 0 else -a; parts.append(malha([[edge[i], edge[j]], [core[i], core[j]]], [[a, a]] * 2, V(40, 104, 200) + V(26, 26, 10) * (i % 3))); b = unit(edge[i] + edge[j] - 2 * V(0, -.68, 9.935)); parts.append(malha([[back[i], back[j]], [edge[i], edge[j]]], [[b, b]] * 2, V(18, 58, 160)))
-    front = V(0, -1, 0); parts.append(malha([[core[0], core[1]], [core[4], core[2]], [core[3], core[3]]], [[front, front]] * 3, V(98, 172, 226)))
+        j = (i + 1) % 5; a = unit(np.cross(edge[j] - edge[i], core[i] - edge[i])); a = a if a[1] < 0 else -a; parts.append(malha([[edge[i], edge[j]], [core[i], core[j]]], [[a, a]] * 2, (V(28, 84, 190), V(44, 112, 212), V(84, 160, 236), V(96, 172, 240), V(40, 104, 206))[i])); b = unit(edge[i] + edge[j] - 2 * V(0, -.68, mid)); parts.append(malha([[back[i], back[j]], [edge[i], edge[j]]], [[b, b]] * 2, V(12, 40, 130)))
+    front = V(0, -1, 0); parts.append(malha([[core[0], core[1]], [core[4], core[2]], [core[3], core[3]]], [[front, front]] * 3, V(72, 150, 226)))
     for s in (1, -1): # placas ao lado do rosto, com a tira no meio, e a peça redonda escura embaixo
-        G = [[(s * math.sin(a) * (r + .02), -math.cos(a) * (r + .02) + .1, z) for a in np.linspace(.85, 1.75, 6)] for z, r in ((9.74, .55), (9.72, .59), (9.42, .61), (9.38, .57))]; parts.append(plate(G, [[.3] * 6, [.62] * 6, [.62] * 6, [.3] * 6], (0, .1, 9.5), .06))
-        parts.append(solid(lambda p: ellipsoid(p, (s * .54, -.12, 9.2), (.1, .16, .25), (0, -10 * s, 0)), tuple(np.sort([s * .38, s * .74])[[0]]) + (-.35, 8.9), tuple(np.sort([s * .38, s * .74])[[1]]) + (.1, 9.5), .03, 160)); mm, cc = parts[-1]; cc[:] = ESCURO + FIXA
+        G = [[(s * math.sin(a) * (r + .06), -math.cos(a) * (r + .06) + .1, z) for a in np.linspace(.95, 1.75, 6)] for z, r in ((9.74, .55), (9.72, .59), (9.42, .61), (9.38, .57))]; parts.append(plate(G, [[.3] * 6, [.62] * 6, [.62] * 6, [.3] * 6], (0, .1, 9.5), .06))
+        parts.append(solid(lambda p: ellipsoid(p, (s * .6, -.08, 9.2), (.09, .15, .24), (0, -10 * s, 0)), tuple(np.sort([s * .44, s * .8])[[0]]) + (-.35, 8.9), tuple(np.sort([s * .44, s * .8])[[1]]) + (.1, 9.5), .03, 160)); mm, cc = parts[-1]; cc[:] = ESCURO + FIXA
     return join(*parts, *cabelo())
-def olhos(): # vermelhos e acesos, no fundo preto, com o aro da íris
-    m = sculpt(lambda p: ellipsoid(side(p), EYE + V(0, .03, 0), (.15, .1, .05), (0, -27, 0)), (-.5, -.75, 9.3), (.5, -.25, 9.75), .011, 700); P = np.array(m.P); r = np.hypot(np.abs(P[:, 0]) - EYE[0] + .01, P[:, 2] - EYE[2])[:, None]
-    return m, np.where(r < .03, V(255, 150, 130), np.where(r < .052, V(176, 0, 10), V(255, 44, 56)))
+def olhos(): # em fenda, vermelhos e acesos, com a íris clara e o aro escuro
+    m = sculpt(lambda p: ellipsoid(side(p), EYE + V(0, .035, 0), (.145, .1, .042), (0, -27, 0)), (-.5, -.75, 9.3), (.5, -.25, 9.75), .009, 1500); P = np.array(m.P); r = np.hypot(np.abs(P[:, 0]) - EYE[0] + .012, P[:, 2] - EYE[2])[:, None]
+    return m, np.where(r < .022, V(255, 170, 150), np.where(r < .04, V(150, 0, 10), V(255, 40, 56)))
 
 LONGA = 1.35 # quanto a perna cresce; o corpo inteiro sobe junto
 PERNA = vigia.Perna(HP, KN, AN, LONGA, .86, .94)

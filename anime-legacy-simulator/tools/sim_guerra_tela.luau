@@ -208,7 +208,7 @@ do -- 60 metros, e as pernas são metade do corpo
 end
 for _, pace in ipairs({ { "andando", 16 }, { "correndo", 27 } }) do
 	local slip, steps, lift2, down, floorY = 0, 0, 0, {}, math.huge
-	for i = 1, 560 do
+	for i = 1, 800 do
 		avatar:PivotTo(avatar:GetPivot() + Vector3.new(pace[2] / 60, 0, 0))
 		local a = { RFoot = sole("RFoot"), LFoot = sole("LFoot") }
 		SIM.frames(1)
@@ -217,7 +217,7 @@ for _, pace in ipairs({ { "andando", 16 }, { "correndo", 27 } }) do
 				local now = sole(name)
 				local low = now.Y - was.Y
 				floorY = math.min(floorY, now.Y)
-				if math.abs(low) < 0.001 and now.Y < floorY + 0.3 then -- apoiado (no alto da passada a altura também para por um instante)
+				if math.abs(low) < 0.001 and now.Y < floorY + 0.1 then -- encostado no chão (no ar, a altura também para por um instante)
 					slip = math.max(slip, flat(now, was))
 					if not down[name] then
 						steps += 1

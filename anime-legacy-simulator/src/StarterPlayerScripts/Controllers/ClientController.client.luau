@@ -1712,6 +1712,7 @@ do
 					item.Id, item.Label, item.Cooldown = a.Id, a.Label, a.Cooldown
 				elseif tech then
 					item.Id, item.Label, item.Cooldown, item.Color, item.Alt = tech.Id, tech.Label, tech.Cooldown, tech.Color, tech.Key
+					item.Locked = tech.Awake and not awake -- só no Despertar: fica apagado na barra
 				elseif slot == "V" then
 					item.Id, item.Label, item.Cooldown, item.Color = "Ultimate", string.split(power.UltimateName, " ")[1], power.UltimateCooldown, power.SecondaryColor
 				else
