@@ -111,7 +111,7 @@ end
 -- `till` = até quando fica parado (padrão: `time` a partir de agora)
 function HeroMoves.freeze(model: Model, time: number, till: number?)
 	local act = acts[model]
-	if act then
+	if act and act.name ~= RIDE then -- quem está no gigante vai junto com ele: parar no ar o deixaria flutuando
 		act.start += time
 		act.frozen = till or os.clock() + time
 	end

@@ -146,7 +146,7 @@ local function bellow(seconds: number)
 		task.wait(0.13)
 	end
 end
-local EASE: { [string]: number } = { walk = 6, jaw = 14, crouch = 9, air = 12, rear = 60, slam = 60, gulp = 7, roar = 16, charge = 3.4, spit = 15, dash = 14, rage = 1.5, sleep = 2.5, fall = 3, look = 6, nod = 6 }
+local EASE: { [string]: number } = { walk = 6, jaw = 14, crouch = 9, air = 12, rear = 60, slam = 60, gulp = 7, roar = 16, charge = 3.4, spit = 15, dash = 14, rage = 1.5, sleep = 2.5, fall = 3, look = 6, nod = 6, aim = 5, kick = 40 }
 local function draw(v: View, root: BasePart, eye: Vector3, dt: number, now: number)
 	local mode = v.model:GetAttribute("Fox")
 	local alive = v.model:GetAttribute("Alive") ~= false
@@ -217,10 +217,14 @@ local function draw(v: View, root: BasePart, eye: Vector3, dt: number, now: numb
 		g.roar, g.jaw = 1, 1
 	end
 	local load = now - v.charge
-	if load < FoxConfig.Sphere.Charge - 0.3 then -- boca para o céu, as nove caudas alimentando a esfera
+	if load < FoxConfig.Sphere.Lock then -- boca para o céu, as nove caudas alimentando a esfera
 		g.charge, g.jaw = 1, 1
-	elseif load < FoxConfig.Sphere.Charge + 0.55 then -- desce a cabeça e cospe
-		g.spit, g.jaw = 1, 1
+	elseif load < FoxConfig.Sphere.Charge - 0.12 then -- a mira travou: baixa a cabeça, recolhe o pescoço e segura a esfera
+		g.aim, g.jaw = 1, 1.1
+	elseif load < FoxConfig.Sphere.Charge + 0.7 then -- joga o corpo para a frente e cospe; o tranco empurra ela para trás
+		g.spit, g.jaw = 1, 1.25
+		local after = load - FoxConfig.Sphere.Charge - 0.05
+		g.kick = if after > 0 then math.exp(-after * 5) * 1.2 else 0
 	end
 	if not alive then
 		v.died += dt
@@ -232,13 +236,20 @@ local function draw(v: View, root: BasePart, eye: Vector3, dt: number, now: numb
 		g.look = math.clamp(math.atan2(-at.X, -at.Z), -0.6, 0.6) * (1 - g.roar)
 	end
 	for key, speed in pairs(EASE) do
-		local pace = if key == "charge" and g.spit > 0 then 13 else speed -- a cabeça desce muito mais rápido do que subiu
+		local pace = if (key == "charge" or key == "aim") and g.spit > 0 then 15 else speed -- a cabeça desce muito mais rápido do que subiu
 		;(s :: any)[key] += ((g :: any)[key] - (s :: any)[key]) * math.min(1, dt * pace)
 	end
 	v.foot = v.foot:Lerp(target, math.min(1, dt * 9))
-	s.phase += dt * (if rage then FoxConfig.Run else FoxConfig.Walk) * math.pi / (2 * FoxPose.Stride * FoxConfig.Size) * s.walk -- a mão no chão anda para trás na velocidade do corpo: não escorrega
 	local parts, frames = FoxPose.pose(v.rig, v.foot, now, s)
 	workspace:BulkMoveTo(parts, frames, Enum.BulkMoveMode.FireCFrameChanged)
+	for _, trod in ipairs(v.rig.Landed) do -- cada pata que pisa levanta poeira e o chão sente
+		dustCloud(trod, 15, 5)
+		Audio.play("Slam", 0.4, 0.55, trod)
+		local far = (eye - trod).Magnitude
+		if far < 460 then
+			CameraCine.shake(0.45 * (1 - far / 460), 0.22)
+		end
+	end
 	local wide = 50 * FoxConfig.Size * (1 - 0.35 * lift / FoxConfig.Leap.Height)
 	v.shadow.Size = V(0.12, wide, wide)
 	v.shadow.CFrame = CF(v.foot.Position + V(0, 0.4 - lift, 0)) * CFrame.Angles(0, 0, math.rad(90))
@@ -448,6 +459,35 @@ function EFFECT.FoxCharge(foot, extra)
 			one.bead.CFrame = CF(tip:Lerp(center, u * u))
 		end
 	end
+	-- a energia preta e a branca (oito para duas) saem do corpo e do chão em volta e sobem em espiral até a boca
+	local motes: { { part: Part, seed: number, turn: number, wide: number } } = {}
+	for i = 1, math.max(8, math.floor(30 * Graphics.Current.Effects)) do
+		local white = i % 5 == 0
+		table.insert(motes, { part = shape("SphereMote", Enum.PartType.Ball, if white then rgb(240, 244, 255) else rgb(16, 8, 26), if white then Enum.Material.Neon else Enum.Material.SmoothPlastic, 1, Vector3.one, CF(foot), time + 0.7),
+			seed = i * 0.618 % 1, turn = i * i * 1.13, wide = 60 + i * 37 % 90 })
+	end
+	local function gather(k: number, center: Vector3)
+		local on = k < 0.9
+		for _, m in ipairs(motes) do
+			local u = ((os.clock() - start) * (0.55 + 0.7 * k) + m.seed) % 1
+			local far, a = m.wide * (1 - u) ^ 1.3, m.turn + u * 5
+			local low = foot.Y + 6 + (center.Y - foot.Y - 6) * u ^ 0.7
+			m.part.Transparency = if on and u > 0.04 then 0 else 1
+			m.part.Size = Vector3.one * (2 + 7 * math.sin(math.pi * u ^ 0.7))
+			m.part.CFrame = CF(center.X + math.cos(a) * far, low + math.sin(a * 2) * 5 * (1 - u), center.Z + math.sin(a) * far)
+		end
+	end
+	task.delay(FoxConfig.Sphere.Lock, function() -- comprime: anéis fecham em volta dela
+		for i = 0, 2 do
+			if held ~= orb then
+				return
+			end
+			local ring = kit.anchor(CF(orb.Position) * CFrame.Angles(i * 1.1, i * 2, 0), 0.5)
+			Formas.arc(ring, CFrame.identity, size * (2.3 - i * 0.3), 0, math.pi * 1.96, 2.2, if i == 1 then PALE else VIOLET, 0.2, 0.34)
+			CameraCine.shake(0.4, 0.2)
+			task.wait(0.24)
+		end
+	end)
 	local flat = math.floor(time / 0.5)
 	for i = 1, flat do -- a cada meio segundo o chão embaixo sente
 		task.delay(i * 0.5, function()
@@ -460,11 +500,18 @@ function EFFECT.FoxCharge(foot, extra)
 		local k = math.clamp((os.clock() - start) / time, 0, 1)
 		local center = mouth()
 		feed(k, center)
-		orb.set(center, size * (0.06 + 0.94 * k * k) * (1 + math.sin(os.clock() * 40) * 0.035 * k), Vector3.zero)
+		gather(k, center)
+		local lock = FoxConfig.Sphere.Lock / time
+		local squeeze = math.clamp((k - lock) / math.max(0.05, 0.9 - lock), 0, 1) -- cresce além da conta e depois é espremida até ficar densa
+		local grown = 0.06 + 1.24 * math.min(1, k / lock) ^ 1.6
+		orb.set(center, size * (grown + (0.72 - grown) * squeeze * squeeze * (3 - 2 * squeeze)) * (1 + math.sin(os.clock() * 40) * 0.035 * k), Vector3.zero)
 		task.wait()
 	end
 	for _, one in ipairs(threads) do
 		one.bead:Destroy()
+	end
+	for _, m in ipairs(motes) do
+		m.part:Destroy()
 	end
 	if held == orb then -- o tiro não veio (ela caiu ou ficou presa): a esfera se apaga
 		held = nil
@@ -490,6 +537,16 @@ function EFFECT.FoxShot(goal, from)
 	local dir = if path.Magnitude > 1 then path.Unit else V(0, 0, 1)
 	Formas.thrust(start, dir, 130, 26, VIOLET, 0.35)
 	Formas.windDome(start, 70, 16, 1.4, PALE, 0.5)
+	local paws = view
+	if paws then -- o tranco: as patas da frente rasgam o chão
+		local ground = (paws.foot * CF(0, 0, -20 * FoxConfig.Size)).Position
+		kit.groundRing(ground + V(0, 0.6, 0), PALE, 120, 0.5, 2)
+		kit.cracks(ground, 60, VIOLET, 9, 2.4)
+		dustCloud(ground, 60, 26)
+		if (workspace.CurrentCamera.CFrame.Position - ground).Magnitude < 620 then
+			CameraCine.shake(1.6, 0.5)
+		end
+	end
 	Audio.play("Blast", 0.7, 1.3, start)
 	local tail = shape("SphereTrail", Enum.PartType.Ball, VIOLET, Enum.Material.Neon, 1, Vector3.one * FoxConfig.Sphere.Core * 0.7, CF(start), time + 1.4) -- invisível: solta o rastro de fogo
 	local fire = violetFire(tail, FoxConfig.Sphere.Core * 0.95, 90, {})

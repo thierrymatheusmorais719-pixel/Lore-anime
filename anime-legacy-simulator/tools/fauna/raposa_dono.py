@@ -39,6 +39,12 @@ def bones_of(o): # o osso que mais puxa cada ponto
         if len(v.groups): g = max(v.groups, key=lambda g: g.weight); res[v.index] = groups[g.group]
     return res
 
+LEG = re.compile(r"(Braco|Antebraco|Mao|Coxa|Perna|Tarso|Pe)[DE]$")
+def shared(o): # quanto cada osso das patas puxa cada ponto
+    groups = [slot.get(g.name, 0) for g in o.vertex_groups]; S = np.zeros((len(o.data.vertices), len(names)), np.float32)
+    for v in o.data.vertices:
+        for g in v.groups: S[v.index, groups[g.group]] = g.weight
+    return S
 KEEP = { # os dentes (Presas) vão inteiros, como no arquivo: pedido do dono do jogo
         "Rosto": 0.75, "Mandibula": 0.6, "Presas": 1.0, "Olhos": 0.45}
 FUR = 0.36 # parte dos fios que fica
@@ -70,9 +76,20 @@ for o in meshes:
     from mathutils.kdtree import KDTree
     tree = KDTree(len(P0)); [tree.insert(p, i) for i, p in enumerate(P0)]; tree.balance()
     P = np.array([v.co[:] for v in low.vertices]); N = np.array([v.normal[:] for v in low.vertices]); near = np.array([tree.find(p)[1] for p in P])
-    K, W = K[near], W[near]; T = np.array([t.vertices[:] for t in low.loop_triangles])
+    pull = shared(o)[near]; K, W = K[near], W[near]; T = np.array([t.vertices[:] for t in low.loop_triangles])
+    if o.name not in ("Olhos", "Presas"): # por dentro de cada junta das patas, uma bola de pelo: dobrando muito, aparece corpo e não um buraco
+        import bmesh
+        ball = bpy.data.meshes.new("Bola"); bm = bmesh.new(); bmesh.ops.create_uvsphere(bm, u_segments=16, v_segments=9, radius=1); bm.to_mesh(ball); bm.free(); ball.calc_loop_triangles()
+        B = np.array([v.co[:] for v in ball.vertices]); BT = np.array([t.vertices[:] for t in ball.loop_triangles])
+        for n in names:
+            b = rig.data.bones[n]
+            if not LEG.match(clean(n)) or not b.parent: continue
+            at = np.array(b.head_local); far = np.linalg.norm(P - at, axis=1); ring = np.argsort(far)[:60]; size = far[ring].mean()
+            if size > 9: continue
+            cor = np.array([np.sort(K[np.argsort(np.linalg.norm(P - (at + q * size * 1.35), axis=1))[:40]], 0)[24:36].mean(0) for q in B]) # a cor do pelo que está ao lado
+            add(clean(b.parent.name), B * size * .97 + at, B, cor, BT); print("junta", n, round(float(size), 2))
     for k in np.unique(W): # a face da emenda fica nos dois lados: a junta dobra sem abrir buraco
-        add("Olhos" if o.name == "Olhos" else ("Dente-" if o.name == "Presas" else "") + clean(names[k]), P, N, K, T[(W[T] == k).any(1)] if o.name != "Olhos" else (T if k == np.unique(W)[0] else T[:0]))
+        add("Olhos" if o.name == "Olhos" else ("Dente-" if o.name == "Presas" else "") + clean(names[k]), P, N, K, T[((W[T] == k) | ((pull[T, k] > .1) if LEG.match(clean(names[k])) else False)).any(1)] if o.name != "Olhos" else (T if k == np.unique(W)[0] else T[:0]))
     print(o.name, len(me.polygons), "->", len(T), "%.0fs" % (time.time() - t0), flush=True)
 
 vec = lambda v: "Vector3.new(%.3f, %.3f, %.3f)" % tuple(v)

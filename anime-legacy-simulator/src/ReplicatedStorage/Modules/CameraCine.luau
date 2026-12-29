@@ -125,13 +125,25 @@ end
 
 -- cena curta do golpe final de qualquer lutador: o rosto de baixo enquanto prepara, e um recuo pelas costas quando o golpe sai.
 -- Não prende quem joga nem dá invencibilidade; com "Câmera dos golpes: Simples" a câmera fica normal
-function CameraCine.final(pos: Vector3, dir: Vector3, cast: number)
+-- `giant` = altura do guardião em campo e quanto ele fica atrás do dono: aí a cena filma o gigante, e não o rosto de quem está embaixo dele
+function CameraCine.final(pos: Vector3, dir: Vector3, cast: number, giant: { number }?)
 	local flat = Vector3.new(dir.X, 0, dir.Z)
 	if CameraCine.Active or cast < 0.6 or flat.Magnitude < 0.05 then
 		return
 	end
 	flat = flat.Unit
 	local side = Vector3.new(-flat.Z, 0, flat.X)
+	if giant then
+		local h, up = giant[1], Vector3.yAxis
+		local center = pos - flat * giant[2] - up * 3
+		CameraCine.play({
+			{ At = 0, Eye = center + flat * h * 1.15 + side * h * 0.5 + up * h * 0.16, Look = center + up * h * 0.6, Fov = 56, Roll = 4, Cut = true },
+			{ At = cast * 0.62, Eye = center + flat * h * 0.98 + side * h * 0.34 + up * h * 0.12, Look = center + up * h * 0.66, Fov = 50, Roll = 2 },
+			{ At = cast * 0.66, Eye = center - flat * h * 1.15 + side * h * 0.55 + up * h * 0.95, Look = pos + flat * h * 0.3 + up * h * 0.25, Fov = 66, Cut = true },
+			{ At = cast + 0.75, Eye = center - flat * h * 1.3 + side * h * 0.45 + up * h * 1.05, Look = pos + flat * h * 0.35 + up * h * 0.2, Fov = 70 },
+		}, cast + 0.8)
+		return
+	end
 	CameraCine.play({
 		{ At = 0, Eye = pos + flat * 6 + side * 2.2 - Vector3.yAxis * 1.1, Look = pos + Vector3.yAxis * 1.1, Fov = 46, Roll = 5, Cut = true },
 		{ At = cast * 0.62, Eye = pos + flat * 5 + side * 1.4 - Vector3.yAxis * 0.7, Look = pos + Vector3.yAxis * 1.3, Fov = 40, Roll = 3 },

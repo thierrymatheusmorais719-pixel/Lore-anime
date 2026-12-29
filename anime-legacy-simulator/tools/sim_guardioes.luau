@@ -54,6 +54,45 @@ local function hurt()
 	return hum.MaxHealth - hum.Health
 end
 
+do -- o corpo do Kakashi: 45 metros, e cada junta com o seu movimento
+	print("CORPO DO KAKASHI")
+	local rule = GameConfig.Guardioes.Trovoada
+	check(math.abs(rule.Height * 0.28 - 45) < 0.1, "45 metros de altura", rule.Height * 0.28)
+	local Body = require(game:GetService("ReplicatedStorage").Modules.GuardiaoCorpo)
+	local at = CFrame.new(0, 0, 0)
+	local b = Body.new(at, rule.Scale, rule.Charge)
+	local names = { "Tronco", "Cabeca", "BracoD", "AntebracoD", "CoxaD", "PernaD", "PeD", "CoxaE", "PernaE", "AsaD", "AsaPontaE" }
+	local clock = 0
+	local function watch(seconds, speed) -- quanto cada osso gira em relação ao corpo, em graus
+		local first, most, steps = {}, {}, 0
+		for _ = 1, seconds * 60 do
+			at += at.LookVector * speed / 60
+			clock += 1 / 60
+			b.step(at, 1 / 60, clock)
+			steps += #b.landed
+			for _, name in ipairs(names) do
+				local r = at.Rotation:Inverse() * b.bones[name].Rotation
+				first[name] = first[name] or r
+				local dot = math.clamp((r.LookVector:Dot(first[name].LookVector) + r.UpVector:Dot(first[name].UpVector)) / 2, -1, 1)
+				most[name] = math.max(most[name] or 0, math.deg(math.acos(dot)))
+			end
+		end
+		return most, steps
+	end
+	watch(6, 0)
+	local still = watch(4, 0)
+	check(still.Tronco > 0.4 and still.AsaPontaE > 1, "parado ele respira e as asas mexem", string.format("tronco %.1f, asa %.1f graus", still.Tronco, still.AsaPontaE))
+	watch(2, 24)
+	local walk, steps = watch(5, 24)
+	check(steps >= 5 and walk.CoxaD > 12 and walk.PernaD > 12 and walk.CoxaE > 12, "andando ele dá passos e dobra o joelho", string.format("%d passos, coxa %.0f, perna %.0f graus", steps, walk.CoxaD, walk.PernaD))
+	check(walk.BracoD > 5 and walk.Tronco > 2, "andando, braço e tronco acompanham", string.format("braço %.0f, tronco %.1f graus", walk.BracoD, walk.Tronco))
+	watch(4, 0)
+	clock = os.clock()
+	b.gesture("D", 0.6)
+	local blow = watch(1, 0)
+	check(blow.BracoD > 50 and blow.AntebracoD > 30 and blow.Tronco > 12, "no soco o corpo inteiro gira", string.format("braço %.0f, antebraço %.0f, tronco %.0f graus", blow.BracoD, blow.AntebracoD, blow.Tronco))
+end
+
 local ORDER = { "Trovoada", "Miragem", "Corvos" }
 for i, id in ipairs(ORDER) do
 	local rule = GameConfig.Guardioes[id]
@@ -121,7 +160,19 @@ for i, id in ipairs(ORDER) do
 		stand(20)
 		m, n = #SIM.messages(p, "PowerEffect"), hits()
 		fire("TechniqueRequest", a.Id, EAST)
-		SIM.run(a.CastTime + 1.6)
+		local ghost -- a cena do golpe final não pode entrar no corpo dele
+		local spot = p.Character.HumanoidRootPart.CFrame -- a câmera do dono, onde o zoom do guardião a põe
+		local behind = CFrame.lookAt(spot.Position + V(0, rule.Lift, 0) - EAST * rule.Zoom[2], spot.Position + V(0, rule.Height * 0.5, 0))
+		workspace.CurrentCamera.CFrame = behind
+		SIM.frames(20)
+		ghost = 0
+		for _ = 1, math.ceil((a.CastTime + 1.6) * 60) do
+			workspace.CurrentCamera.CFrame = behind
+			SIM.frames(1)
+			local whole = giant()
+			for _, part in ipairs(whole and whole:GetChildren() or {}) do if string.match(part.Name, "^Corpo") then ghost = math.max(ghost, part.Transparency) end end
+		end
+		if a.Slot == "V" then check(ghost < 0.6, "na cena do V ele aparece inteiro", string.format("%.2f", ghost)) end
 		local seen = false
 		for k, x in ipairs(SIM.messages(p, "PowerEffect")) do if k > m and x[3] == a.Id then seen = true end end
 		check(seen and (a.Shape == "Counter" or a.Shape == "Shield" or hits() > n), a.Slot .. " " .. a.Name .. ": sai" .. (if a.Shape == "Counter" or a.Shape == "Shield" then "" else " e acerta"), hits() - n)

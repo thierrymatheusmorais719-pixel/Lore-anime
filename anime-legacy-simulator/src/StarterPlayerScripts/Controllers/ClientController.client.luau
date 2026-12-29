@@ -1058,7 +1058,7 @@ do
 				cutIn(ability.Name, power.Name, power.AuraColor)
 				playSound("Ultimate", 0.9)
 				if power.Free and not ability.Cena then -- a cena longa tem a própria câmera
-					Peso.Cine.final(pos, dir, cast)
+					Peso.Cine.final(pos, dir, cast, VigiaCliente.Guardiao.giant(player))
 				end
 			else
 				playSound("Skill", 0.7)

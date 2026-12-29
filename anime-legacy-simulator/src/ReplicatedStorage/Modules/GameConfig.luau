@@ -1131,8 +1131,8 @@ export type Guardian = { Species: string, Name: string, Index: number, Scale: nu
 	Charge: number, Radius: number, Blast: number, Shock: number, Reach: number, Half: number, Damage: number, Push: number, Every: number, Hit: number, Guard: number,
 	Power: string?, Needs: string?, Time: number?, Toad: boolean? } -- Power = de quem ele é (sem dizer, o Id da lista); Needs = o atributo que o mantém em campo (sem dizer, "Awakened"); Time = quanto fica; Toad = é de carne e osso: cai do céu e anda aos pulos
 GameConfig.Guardioes = {
-	Trovoada = { Species = "GuardiaoKakashi", Name = "Guardião Celeste", Index = 13, Scale = 5.4, Height = 65, Hover = 5, Back = 12, Ride = Vector3.new(0, 11.45, -1.2), Lift = 46, Zoom = { 40, 92, 220 }, Color = Color3.fromRGB(60, 170, 235), Pale = Color3.fromRGB(196, 244, 255),
-		Charge = 1.2, Radius = 38, Blast = 10, Shock = 24, Reach = 66, Half = 17, Damage = 3.7, Push = 15, Every = 1, Hit = 0.48, Guard = 0.36 },
+	Trovoada = { Species = "GuardiaoKakashi", Name = "Guardião Celeste", Index = 13, Scale = 13.54, Height = 160.7, Hover = 0, Back = 16, Ride = Vector3.new(0, 11.45, -1.2), Lift = 108, Zoom = { 70, 205, 420 }, Color = Color3.fromRGB(60, 170, 235), Pale = Color3.fromRGB(196, 244, 255),
+		Charge = 1.5, Radius = 60, Blast = 10, Shock = 28, Reach = 100, Half = 22, Damage = 4.6, Push = 18, Every = 1.25, Hit = 0.6, Guard = 0.36 }, -- 45 metros (1 stud = 0,28 m), como o guardião alado do Sasuke
 	Miragem = { Species = "GuardiaoShisui", Name = "Guardião Esmeralda", Index = 14, Scale = 3.3, Height = 30, Hover = 0, Back = 15, Lift = 20, Zoom = { 34, 62, 150 }, Color = Color3.fromRGB(24, 190, 104), Pale = Color3.fromRGB(176, 255, 214),
 		Charge = 1, Radius = 32, Blast = 9, Shock = 20, Reach = 54, Half = 14, Damage = 3.1, Push = 11, Every = 0.82, Hit = 0.38, Guard = 0.42 },
 	Corvos = { Species = "GuardiaoItuchi", Name = "Guardião Rubro", Index = 15, Scale = 2.8, Height = 42, Hover = 0, Back = 17, Lift = 24, Zoom = { 38, 70, 170 }, Color = Color3.fromRGB(240, 84, 24), Pale = Color3.fromRGB(255, 206, 130),

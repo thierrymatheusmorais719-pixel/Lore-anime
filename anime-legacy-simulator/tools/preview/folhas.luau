@@ -136,11 +136,13 @@ RAPOSA_CENA = function(collect, terrain, list, mats, mood)
 	model:SetAttribute("Enraged", true)
 	SIM.frames(120)
 	fire("FoxCharge", foot, V(0, C.Sphere.Core, C.Sphere.Charge))
-	SIM.frames(145) -- boca para o céu, caudas apontadas
+	SIM.frames(96) -- boca para o céu, a energia preta e a branca subindo
 	shot("raposa_carga", foot + face * 252 + side * 313 + V(0, 54, 0), foot + face * 61 + V(0, 125, 0))
 	SIM.frames(6)
 	shot("raposa_carga2", foot + face * 401 + side * 48 + V(0, 38, 0), foot + face * 68 + V(0, 131, 0))
-	SIM.frames(17)
+	SIM.frames(50) -- a mira travou: esfera espremida, cabeça baixa
+	shot("raposa_mira", foot + face * 286 + side * 230 + V(0, 44, 0), foot + face * 88 + V(0, 80, 0))
+	SIM.frames(32)
 	shot("raposa_esfera", foot + face * 286 + side * 156 + V(0, 44, 0), foot + face * 88 + V(0, 92, 0))
 	fire("FoxShot", foot + face * 211 - side * 150, foot + face * -C.Mouth.Z + V(0, C.Mouth.Y, 0))
 	SIM.frames(10)

@@ -21,7 +21,7 @@ me.Parent = workspace
 me:PivotTo(CFrame.new(0, 3, 0))
 p.Character = me
 local fxFolder = Instance.new("Folder")
-local REAL = PART == "aura" or PART == "sinal" or PART == "onda" or PART == "guerra" or PART == "elem" or PART == "quadro" or PART == "regente" or PART == "luta" or PART == "segurar" or PART == "pacote" or PART == "golpes" or PART == "gear5" or PART == "punho" or PART == "fogo" or PART == "roupa" or PART == "vigia" or PART == "imperfeito" or PART == "armadura" or PART == "animaossos" or PART == "animaarmadura" or PART == "animamadara" or PART == "vigiagolpes" or PART == "pisada" or PART == "olhar" or PART == "olharmadara" or PART == "raposa" or PART == "guardioes" or PART == "sabio" -- roda o ClientController de verdade
+local REAL = PART == "aura" or PART == "sinal" or PART == "onda" or PART == "guerra" or PART == "elem" or PART == "quadro" or PART == "regente" or PART == "luta" or PART == "segurar" or PART == "pacote" or PART == "golpes" or PART == "gear5" or PART == "punho" or PART == "fogo" or PART == "roupa" or PART == "vigia" or PART == "imperfeito" or PART == "armadura" or PART == "animaossos" or PART == "animaarmadura" or PART == "animamadara" or PART == "vigiagolpes" or PART == "pisada" or PART == "olhar" or PART == "olharmadara" or PART == "raposa" or PART == "guardioes" or PART == "sabio" or PART == "animakakashi" or PART == "animakurama" -- roda o ClientController de verdade
 fxFolder.Name = if REAL then "Antiga" else "LocalFx" -- no sinal, quem cria a pasta é o ClientController
 fxFolder.Parent = workspace
 require(RS.Modules.Vfx).start(fxFolder)
@@ -864,6 +864,7 @@ if REAL then -- expansão de domínio com o ClientController real: sinal de mão
 		workspace.CurrentCamera.CFrame = eye
 		p:SetAttribute("Awakened", true)
 		p:SetAttribute("AwakenedUntil", workspace:GetServerTimeNow() + 100)
+		p:SetAttribute("Guardiao", GUERRA)
 		p:SetAttribute("GuardiaoUntil", workspace:GetServerTimeNow() + 100)
 		RS.Remotes.PowerEffect:FireClient(p, p, GUERRA, "Awaken", ORIGIN)
 		local function run(n) for _ = 1, n do workspace.CurrentCamera.CFrame = eye SIM.frames(1) workspace.CurrentCamera.CFrame = eye end end
@@ -892,8 +893,15 @@ if REAL then -- expansão de domínio com o ClientController real: sinal de mão
 				RS.Remotes.PowerEffect:FireClient(p, p, GUERRA, a.Id, at, AHEAD, more, time)
 				run(math.round(a.CastTime * 60 * 0.6))
 				look("h_" .. a.Slot .. "1", -1.3, 0.55, -1.1, 0.42, -0.3)
+				local function scene(n) -- a câmera de cinema do jogo
+					SIM.frames(1)
+					local c = workspace.CurrentCamera
+					if a.Slot == "V" then export(tag .. "h_cena" .. n, c.CFrame.Position, c.CFrame.Position + c.CFrame.LookVector * 50, c.FieldOfView) end
+				end
+				scene(1)
 				run(math.round(a.CastTime * 60 * 0.4) + 9)
 				look("h_" .. a.Slot .. "2", -1.3, 0.55, -1.1, 0.42, -0.3)
+				scene(2)
 				run(200)
 			end
 		end
@@ -944,15 +952,82 @@ if REAL then -- expansão de domínio com o ClientController real: sinal de mão
 		look("desperto_lado", -44, 14, -16, 11)
 		return
 	end
-	if PART == "animaossos" or PART == "animaarmadura" or PART == "animamadara" then -- o movimento dos guardiões, quadro a quadro, para o guardiao_video.py
+	if PART == "animakurama" then -- a Enko quadro a quadro: parada, andando, correndo, rugido, garra e a esfera
+		local C, FoxPose = require(RS.Modules.FoxConfig), require(RS.Modules.FoxPose)
+		task.spawn(require(RS.Modules.SeaMesh).pieces, "Raposa")
+		SIM.frames(300)
+		local rig, k = FoxPose.new(C.Size, fxFolder), C.Size
+		local function numbers(cf) local r = {} for _, v in ipairs({ cf:GetComponents() }) do table.insert(r, string.format("%.3f", v)) end return table.concat(r, ",") end
+		for _, d in ipairs(rig.Parts) do print("TAMANHO " .. d.Name .. " " .. string.format("%.3f,%.3f,%.3f", d.Size.X, d.Size.Y, d.Size.Z)) end
+		local EASE = { walk = 6, jaw = 14, crouch = 9, air = 12, rear = 60, slam = 60, gulp = 7, roar = 16, charge = 3.4, spit = 15, dash = 14, rage = 1.5, sleep = 2.5, fall = 3, look = 6, nod = 6, aim = 5, kick = 40 }
+		local s, foot, yaw, f = FoxPose.blank(), CFrame.new(0, 0, 0), 0, 0
+		local orb = 0
+		local function go(count, speed, turn, set)
+			for q = 1, count do
+				local g = if type(set) == "function" then set(q / 60) else set
+				yaw += math.rad(turn) / 60
+				foot = CFrame.new(foot.Position) * CFrame.Angles(0, yaw, 0)
+				foot += foot.LookVector * speed / 60
+				if g.speed then foot += foot.LookVector * g.speed / 60 end
+				for key, pace in pairs(EASE) do
+					if (key == "charge" or key == "aim") and (g.spit or 0) > 0 then pace = 15 end
+					s[key] += ((g[key] or 0) - s[key]) * math.min(1, pace / 60)
+				end
+				local parts, frames = FoxPose.pose(rig, foot * CFrame.new(0, g.lift or 0, 0), 3 + f / 60, s)
+				f += 1
+				if f % 2 == 0 then
+					local out = {}
+					for n, part in ipairs(parts) do table.insert(out, part.Name .. ":" .. numbers(frames[n]) .. ",0") end
+					if (g.orb or 0) > 0.05 then table.insert(out, "@Orbe:" .. numbers(CFrame.new(FoxPose.mouth(rig))) .. string.format(",%.2f,%.2f,%.2f", g.orb, g.orb, g.orb)) end
+					local c = foot.Position
+					print("QUADRO " .. string.format("%.2f,%.2f,%.2f", c.X, 3, c.Z) .. " " .. table.concat(out, ";"))
+				end
+			end
+		end
+		go(150, 0, 0, {})
+		go(420, C.Walk, 0, {})
+		go(180, C.Walk, 28, {})
+		go(100, 0, 0, {})
+		go(200, 0, 0, function(t) -- a esfera
+			local c, load = C.Sphere, t
+			local lock = c.Lock / c.Charge
+			local n = math.min(1, t / c.Charge)
+			local size = c.Core * (0.06 + 1.24 * math.min(1, n / lock) ^ 1.6)
+			if n > lock then size += (c.Core * 0.72 - size) * math.min(1, (n - lock) / (0.9 - lock)) end
+			return if load < c.Lock then { charge = 1, jaw = 1, orb = size } elseif load < c.Charge - 0.12 then { aim = 1, jaw = 1.1, orb = size } else { spit = 1, jaw = 1.25, orb = if t < c.Charge then size else 0, kick = if t > c.Charge + 0.05 then math.exp(-(t - c.Charge - 0.05) * 5) * 1.2 else 0 }
+		end)
+		go(30, 0, 0, function(t) return { spit = 1, jaw = 1.25, kick = math.exp(-(t + 0.09) * 5) * 1.2 } end)
+		go(110, 0, 0, {})
+		go(66, 0, 0, { gulp = 1 })
+		go(84, 0, 0, { roar = 1, jaw = 1 })
+		go(60, 0, 0, {})
+		go(300, C.Run, 0, { rage = 1 })
+		go(54, 0, 0, { rage = 1, crouch = 0.8, jaw = 0.5 })
+		go(34, 470, 0, { rage = 1, dash = 1, jaw = 1 })
+		go(70, 0, 0, { rage = 1 })
+		go(170, 0, 0, function(t) -- a garra
+			local since = t - 1.5
+			local rise = math.clamp((since + 1.5) / 1.18, 0, 1)
+			local fall = math.clamp((since + 0.15) / 0.15, 0, 1)
+			local back = math.clamp((since - 0.4) / 0.55, 0, 1)
+			return { rage = 1, rear = rise * rise * (3 - 2 * rise) * (1 - fall * fall), slam = fall * fall * (1 - back * back * (3 - 2 * back)), jaw = if since < 0.9 then 1 else 0 }
+		end)
+		return
+	end
+	if PART == "animaossos" or PART == "animaarmadura" or PART == "animamadara" or PART == "animakakashi" then -- o movimento dos guardiões, quadro a quadro, para o guardiao_video.py
 		local Osso, armored, giant = require(RS.Modules.GuardiaoOsso), PART == "animaarmadura", PART == "animamadara"
-		task.spawn(if armored then Osso.preloadPlate else Osso.preload)
+		local tall = PART == "animakakashi"
+		task.spawn(if tall then function() require(RS.Modules.GuardiaoDono).preload("GuardiaoKakashi") end elseif armored then Osso.preloadPlate else Osso.preload)
 		SIM.frames(420)
-		local char, name = p.Character, if giant then "Colosso" elseif armored then "Armadura" else "Imperfeito"
+		local char, name = p.Character, if tall then "GuardiaoKakashi" elseif giant then "Colosso" elseif armored then "Armadura" else "Imperfeito"
 		local hrp, floor = char.HumanoidRootPart, ORIGIN
-		p:SetAttribute("EquippedPower", if giant then "GuerraIndigo" else "ArcoVoltaico")
-		workspace.CurrentCamera.CFrame = CFrame.lookAt(ORIGIN + V(0, 41, 60), ORIGIN)
-		if giant then
+		p:SetAttribute("EquippedPower", if tall then "Trovoada" elseif giant then "GuerraIndigo" else "ArcoVoltaico")
+		workspace.CurrentCamera.CFrame = CFrame.lookAt(ORIGIN + (if tall then V(0, 300, 1500) else V(0, 41, 60)), ORIGIN)
+		if tall then
+			p:SetAttribute("Awakened", true)
+			p:SetAttribute("Guardiao", "Trovoada")
+			p:SetAttribute("GuardiaoUntil", workspace:GetServerTimeNow() + 100)
+		elseif giant then
 			p:SetAttribute("TitanUntil", workspace:GetServerTimeNow() + 60)
 			RS.Remotes.PowerEffect:FireClient(p, p, "GuerraIndigo", "Colosso", ORIGIN, AHEAD)
 			SIM.frames(300)
@@ -978,7 +1053,7 @@ if REAL then -- expansão de domínio com o ClientController real: sinal de mão
 						for _, d in ipairs(model:GetChildren()) do
 							if d:IsA("BasePart") and string.sub(d.Name, 1, 5) == "Corda" then
 								if d.Transparency < 0.9 then table.insert(out, "@" .. d.Name .. ":" .. numbers(d.CFrame) .. "," .. string.format("%.2f,%.2f,%.2f", d.Size.X, d.Size.Y, d.Size.Z)) end
-							elseif d:IsA("BasePart") then table.insert(out, d.Name .. ":" .. numbers(d.CFrame) .. "," .. string.format("%.2f", d.Transparency)) end
+							elseif d:IsA("BasePart") then table.insert(out, d.Name .. ":" .. numbers(d.CFrame) .. "," .. string.format("%.2f", d.Transparency) .. (if tall then string.format(",%.3f,%.3f,%.3f", d.Size.X, d.Size.Y, d.Size.Z) else "")) end
 							if d:IsA("BasePart") and first then print("TAMANHO " .. d.Name .. " " .. string.format("%.3f,%.3f,%.3f", d.Size.X, d.Size.Y, d.Size.Z)) end
 						end
 						first = false
@@ -989,6 +1064,25 @@ if REAL then -- expansão de domínio com o ClientController real: sinal de mão
 					print("QUADRO " .. string.format("%.2f,%.2f,%.2f", pos.X, pos.Y, pos.Z) .. " " .. table.concat(out, ";"))
 				end
 			end
+		end
+		if tall then -- chega, respira, anda, vira, corre voando, para e luta
+			go(330, 0, 0, 0)
+			go(330, 24, 0, 0)
+			go(150, 24, 0, 45)
+			go(100, 0, 0, 0)
+			go(130, 85, 0, -20)
+			go(130, 0, 0, 0)
+			for i = 1, 4 do
+				local dir = (CFrame.Angles(0, yaw, 0)).LookVector
+				RS.Remotes.PowerEffect:FireClient(p, p, "Trovoada", "DonoSoco", pos, dir, (i - 1) % 2 + 1)
+				go(if i == 4 then 110 else 76, 0, 0, 0)
+			end
+			for _, id in ipairs({ "TrovoadaAltaC", "TrovoadaAltaV" }) do
+				local a = require(RS.Modules.PowerConfig).ability("Trovoada", id)
+				RS.Remotes.PowerEffect:FireClient(p, p, "Trovoada", id, pos, (CFrame.Angles(0, yaw, 0)).LookVector, a.Size, a.CastTime)
+				go(150, 0, 0, 0)
+			end
+			return
 		end
 		if giant then -- parado, andando, virando, correndo e freando
 			go(60, 0, 0, 0)

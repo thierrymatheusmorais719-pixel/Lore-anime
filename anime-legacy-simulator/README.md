@@ -442,6 +442,12 @@ do arquivo `.blend` enviado pelo dono do jogo aparece em volta deles por 100 seg
 
 ![Guardiões novos](preview/guardioes_novos.png)
 
+O Susanoo do **Kakashi tem 45 metros** (160,7 studs) e o corpo todo articulado (`GuardiaoCorpo`): 30 partes, com joelho, cotovelo, pulso, dedos e asas de três
+seções. Ele nasce encolhido dentro das asas e as abre, respira parado, anda pisando de verdade (o pé fica preso no chão enquanto o corpo passa por cima, `Passadas`), levanta
+voo quando corre e volta a pousar. O clique alterna dois socos e dois golpes de martelo; C e V têm movimento próprio. Cada pisada levanta poeira e treme a câmera de quem está perto.
+
+![Kakashi em movimento](preview/kakashi_movimento.png)
+
 **Modo Sábio** (lutador `Vendaval`, tecla **Y**, `GameConfig.ModoSabio`): 3 segundos parado juntando a energia da natureza e o modo dura 80 segundos, com 20% a mais de
 dano. Os olhos ficam verdes e piscam, e folhas aparecem pintadas no rosto (desenho original do jogo). Cair no meio cancela.
 
@@ -695,13 +701,22 @@ um campo aberto com 440 studs de raio de luta, torii e braseiros na chegada e á
 
 O modelo é o do arquivo `Kurama_85m_V7.blend`, enviado pelo dono do jogo: 85 m do focinho à garupa (304 studs), nove caudas, pelo e a animação `Kurama_Alerta`
 que veio nele. `tools/fauna/raposa_dono.py` passa o arquivo para o jogo: grava as cores como aparecem no Blender, separa uma peça por osso e deixa cerca de um terço
-dos fios de pelo, um pouco mais largos, para caber no Roblox (141 mil triângulos). Os dentes vão inteiros. `FoxPose` toca a animação e, nos golpes, inclina o corpo todo;
+dos fios de pelo, um pouco mais largos, para caber no Roblox (148 mil triângulos). Os dentes vão inteiros. `FoxPose` toca a animação e soma o movimento do jogo por cima:
+as quatro patas pisam uma de cada vez e não escorregam (`Passadas`; na fúria, viram trote em diagonal), a coluna e a cabeça acompanham, as caudas ondulam da raiz
+para a ponta e cada golpe é uma pose do corpo inteiro. Por dentro das juntas das patas há uma bola de pelo, para nada abrir quando dobra;
 `RaposaMovimento` guarda os quadros. Tamanho e alcance dos golpes ficam em `FoxConfig`. A raposa anterior está em `guardado/raposa_antiga`.
 
 O sopro (`OrbeRachada`, malha de `tools/fauna/orbe.py`) é uma bola preta com rachaduras roxas e fogo roxo esculpido. No chão ela estoura com o fogo do
 arquivo "5 vfxs" tingido de roxo.
 
 ![](preview/enko_orbe.png)
+
+A esfera em etapas: ela firma as patas e ergue a boca; bolas de energia preta e branca (8 para 2) sobem em espiral; a esfera cresce além da conta; a mira trava, ela baixa a cabeça
+e a esfera é espremida até ficar densa; o corpo joga para a frente, atira e o tranco a empurra para trás.
+
+![A esfera em etapas](preview/enko_esfera_etapas.png)
+
+![A andada](preview/enko_andada.png)
 
 | Fase | Golpe | O que faz | Como escapar |
 |---|---|---|---|

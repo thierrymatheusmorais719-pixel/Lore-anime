@@ -17,10 +17,20 @@ def middle(o): b = np.array([list(o.matrix_world @ __import__("mathutils").Vecto
 
 WING = ("Pena longa", "Filete", "Filete posterior", "Membrana", "Arco", "Crista da asa", "Base da asa", "Ligamento")
 FACE = ("Máscara contínua", "Arco de fogo", "Arco inferior", "Cavidade orbital", "Dente", "Espiral da coroa", "Mandíbula", "Narina", "Nasal", "Olho de chakra", "Osso nasal", "Relevo da coroa", "Veio de chakra", "Vinco da testa", "Zigomático")
-def kakashi(o, n, up, c):
-    if n in WING: return "AsaD" if c[0] < 0 else "AsaE"
-    if up: return "BracoD" if up[0] == "Braço • D" else "BracoE" if up[0] == "Braço • E" else "Corpo"
-    return "Cabeca" if c[2] > 9.25 and not n.startswith("Manto") and n not in ("Armadura",) else "Corpo"
+HAND, THIGH = ("Palma", "Polegar"), ("Calça • tecido",)
+def kakashi(o, n, up, c): # todas as juntas do corpo; as asas são cortadas em três depois (WINGCUT)
+    side = "D" if c[0] < 0 else "E"
+    if n in WING: return "Asa" + side
+    if up:
+        side = up[0][-1]
+        if up[0].startswith("Ombreira") or n in ("Manga", "Punho"): return "Braco" + side
+        return "Dedos" + side if n == "Dedo" else "Mao" + side if n in HAND else "Antebraco" + side
+    if n in THIGH: return "Coxa" + side
+    if n == "Greva" or n == "Friso" and .62 < c[2] < 2.36: return "Perna" + side
+    if n == "Bota" or n == "Friso" and c[2] <= .62: return "Pe" + side
+    if n == "Friso" and c[2] < 4.3 and abs(c[0]) > .25 and o.name and c[2] < 3.8: return "Coxa" + side
+    if c[2] > 9.25 and not n.startswith("Manto") and n != "Armadura": return "Cabeca"
+    return "Tronco" if c[2] > 6.35 or n == "Quimono" else "Corpo"
 def shisui(o, n, up, c):
     if n == "Agulha de chakra": return "Agulhas"
     if up: return "PortaD" if up[0] == "Dobradiça" else "PortaE"
@@ -37,7 +47,7 @@ def ituchi(o, n, up, c):
     if "Ombros" in up: return "BracoD" if c[0] < -3.4 else "BracoE" if c[0] > 3.4 else "Corpo"
     return "Corpo"
 RULE = { # partes, eixo de cada junta (medidas do arquivo) e quanto de cada peça fica
-    "Kakashi": (kakashi, {"Cabeca": (0, -.1, 9.3), "BracoD": (-1.6, -.3, 8.6), "BracoE": (1.6, -.3, 8.6), "AsaD": (-.9, 1, 9), "AsaE": (.9, 1, 9)},
+    "Kakashi": (kakashi, {"Cabeca": (0, -.1, 9.3), "Corpo": (0, 0, 4.9), "Tronco": (0, .1, 6.1), "BracoD": (-1.35, 0, 8.7), "AntebracoD": (-1.7, -.35, 7.35), "MaoD": (-1.95, -.95, 6), "DedosD": (-1.95, -1.05, 5.62), "AsaD": (-.9, 1, 9), "AsaMeioD": (-4.3, 1.5, 9), "AsaPontaD": (-7.3, 1.9, 9), "CoxaD": (-.75, 0, 4.5), "PernaD": (-.85, 0, 2.36), "PeD": (-.9, .05, .5)},
         {"Pena longa": .3, "Filete": .1, "Filete posterior": .1, "Hakama plissado": .2, "Calça • tecido": .16, "Membrana": .3, "Quimono": .3, "Manto posterior": .5, "Corda": .25, "Rebite": .08, "Friso": .22, "Núcleo": .12, "": .4}),
     "Shisui": (shisui, {"Cabeca": (-1, -.6, 5.9), "BracoD": (-3.4, -.2, 6.2), "BracoE": (3.3, -.2, 7), "PortaD": (-2.6, -1.2, 3.5), "PortaE": (2.6, -1.2, 3.5)},
         {"Máscara contínua": .27, "Labareda": .3, "Núcleo": .3, "": .6}),
@@ -45,6 +55,8 @@ RULE = { # partes, eixo de cada junta (medidas do arquivo) e quanto de cada peç
         {"Brasa no solo": .06, "Chama solta": .25, "Brasa": .15, "Faísca": .3, "": .42}),
 }
 rule, joints, keep = RULE[who]
+if who == "Kakashi": joints.update({k[:-1] + "E": (-v[0], v[1], v[2]) for k, v in list(joints.items()) if k[-1] == "D"})
+WINGCUT = (4.3, 7.3) # onde a asa dobra (distância do meio do corpo)
 
 chosen = []
 if who == "Shisui": # as agulhas só têm tamanho com o peito aberto: guarda a forma delas nessa pose e fecha de novo
@@ -124,7 +136,21 @@ for (part, name, me, w), o in zip(chosen, objs):
     if lit.get(mat, 9) < 1: K = K / max(lit[mat], .1) * (lit[mat] + .55 * np.maximum(0, N @ SUN) + .25 * np.maximum(0, N @ SIDE) + .1 * np.maximum(0, N[:, 2]))[:, None]
     T = T.reshape(-1, 3)
     if np.linalg.det(m[:3, :3]) < 0: T = T[:, ::-1]
+    if who == "Kakashi" and part[:3] == "Asa": # a asa em três: a dobra fica na linha da junta, então não abre buraco
+        far = np.abs(P[T, 0].mean(1)) if len(me.polygons) > 400 or np.ptp(P[:, 0]) > 2.5 else np.full(len(T), abs(P[:, 0].mean()))
+        for bit, a, b in (("Asa", -1, WINGCUT[0] + .2), ("AsaMeio", WINGCUT[0] - .2, WINGCUT[1] + .2), ("AsaPonta", WINGCUT[1] - .2, 99)):
+            f = T[(far >= a) & (far < b)]
+            if len(f): used, inv = np.unique(f, return_inverse=True); pieces.setdefault(bit + part[-1], []).append((P[used], N[used], K[used], inv.reshape(f.shape)))
+        continue
     pieces.setdefault("Glow" if name.startswith("Olho") and part == "Cabeca" else part, []).append((P, N, K, T))
+
+if who == "Kakashi": # bolas por dentro das juntas: dobrando muito, aparece o corpo e não um buraco
+    bpy.ops.mesh.primitive_uv_sphere_add(segments=18, ring_count=10, radius=1); ball = bpy.context.object.data; ball.calc_loop_triangles()
+    B = np.array([v.co[:] for v in ball.vertices]); BT = np.array([t.vertices[:] for t in ball.loop_triangles])
+    spots = [("Corpo", "Tronco", joints["Tronco"], (.98, .76, .78))]
+    for q in "DE": spots += [("Braco" + q, "Braco" + q, joints["Antebraco" + q], (.36, .38, .4)), ("Coxa" + q, "Perna" + q, joints["Perna" + q], (.4, .4, .44)), ("Perna" + q, "Perna" + q, joints["Pe" + q], (.27, .27, .3)), ("Antebraco" + q, "Mao" + q, joints["Mao" + q], (.2, .17, .24))]
+    for part, like, at, r in spots:
+        tone = np.median(np.vstack([k for _, _, k, _ in pieces[like]]), 0); pieces[part].append((B * r + at, B, np.repeat((tone * (.55 + .3 * (B @ SUN)[:, None] + .3)), 1, 0), BT))
 
 vec = lambda v: "Vector3.new(%.3f, %.3f, %.3f)" % tuple(v)
 def cut(V, F): # um módulo do Roblox guarda até 200 mil letras: peça maior vira pedaços

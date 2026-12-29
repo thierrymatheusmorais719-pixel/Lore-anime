@@ -4,7 +4,7 @@ Com quadros soltos sai uma folha de fotos (<saída>.png) no lugar do vídeo. REU
 import http.server, json, os, re, subprocess, sys, threading, shutil
 import make_preview as mp
 luau, nm, out, kind = os.path.abspath(sys.argv[1]), os.path.abspath(sys.argv[2]), os.path.abspath(sys.argv[3]), sys.argv[4]; pick = [int(x) for x in sys.argv[5].split(",")] if len(sys.argv) > 5 else None
-species = {"ossos": "Imperfeito", "armadura": "Armadura", "madara": "Colosso"}[kind]; tmp = out + "_quadros"; os.makedirs(tmp, exist_ok=True); log = os.path.join(tmp, "sim.txt")
+species = {"ossos": "Imperfeito", "armadura": "Armadura", "madara": "Colosso", "kakashi": "GuardiaoKakashi", "kurama": "Raposa"}[kind]; tmp = out + "_quadros"; os.makedirs(tmp, exist_ok=True); log = os.path.join(tmp, "sim.txt")
 if not os.environ.get("REUSAR"):
     src = open(os.path.join(mp.HERE, "export_combate.luau"), encoding="utf-8").read(); f = os.path.join(mp.DATA, "_anima_%s.luau" % kind); os.makedirs(mp.DATA, exist_ok=True)
     open(f, "w", encoding="utf-8").write("PART, GUERRA, FILTRO = 'anima%s', '', nil\n" % kind + src)
@@ -18,8 +18,8 @@ if not frames: sys.exit("nenhum quadro; veja " + log)
 sea, folder = {}, os.path.join(mp.GAME, "src", "ReplicatedStorage", "Modules", "SeaMeshes")
 for f in os.listdir(folder):
     if re.sub(r"\d+\.luau$", "", f) == species:
-        for m in re.finditer(r'Name = "(\w+)".*?Data = "(.*?)"', open(os.path.join(folder, f), encoding="utf-8").read(), re.S): sea[m[1]] = m[2]
-view = json.loads(os.environ.get("VISTA", "[-16,13,-36,0,7.5,1]" if kind == "ossos" else "[-24,19,-50,0,11,4]" if kind == "armadura" else "[-210,110,-250,0,104,0,6]"))
+        for m in re.finditer(r'Name = "([\w-]+)".*?Data = "(.*?)"', open(os.path.join(folder, f), encoding="utf-8").read(), re.S): sea[m[1]] = m[2]
+view = json.loads(os.environ.get("VISTA", "[-16,13,-36,0,7.5,1]" if kind == "ossos" else "[-24,19,-50,0,11,4]" if kind == "armadura" else "[-190,120,-260,0,82,0,6]" if kind == "kakashi" else "[-330,110,-330,0,70,0,8]" if kind == "kurama" else "[-210,110,-250,0,104,0,6]"))
 scene = json.dumps({"sea": sea, "size": size, "frames": frames, "view": view}).encode()
 class Site(http.server.SimpleHTTPRequestHandler):
     def log_message(self, *a): pass

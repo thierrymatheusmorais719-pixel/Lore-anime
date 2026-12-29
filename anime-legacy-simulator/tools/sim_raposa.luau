@@ -253,15 +253,19 @@ do
 		local function pitch() return part("Cabeca").CFrame.LookVector.Y end
 		local rest, floor0 = pitch(), low()
 		effect:FireAllClients(nil, "", "FoxCharge", home, V(0, 9, 2.4))
-		local up, near = -1, math.huge
+		local up, near, motes = -1, math.huge, 0
 		for _ = 1, 160 do
 			SIM.frames(1)
 			up = math.max(up, pitch())
 			local core = fx:FindFirstChild("SphereCore", true)
+			local now = 0
+			for _, d in ipairs(fx:GetChildren()) do if d.Name == "SphereMote" then now += 1 end end
+			motes = math.max(motes, now)
 			if core then
 				near = math.min(near, (part("Dente-Mandibula").Position - core.Position).Magnitude)
 			end
 		end
+		check(motes >= 8, "a energia preta e a branca sobem até a boca", motes .. " esferas")
 		check(up > rest + 0.08, "carregando a esfera, ela ergue a cabeça", string.format("%.2f -> %.2f", rest, up))
 		check(near < 70, "a esfera cresce na frente da boca", string.format("%.1f", near))
 		SIM.frames(400)
@@ -276,6 +280,33 @@ do
 		for _ = 1, 130 do SIM.frames(1) open = math.max(open, math.abs((part("Cabeca").CFrame:ToObjectSpace(part("Mandibula").CFrame)).LookVector.Y - open0)) end
 		check(open > 0.1, "rugindo, a boca escancara", string.format("%.2f", open))
 		SIM.frames(300)
+	end
+	do -- a andada: cada pata pisa e fica parada no chão enquanto o corpo passa por cima
+		local Rigs = require(RS.Modules.FoxPose)
+		local rig = Rigs.new(C.Size, workspace)
+		local state = Rigs.blank()
+		local from = CFrame.new(home)
+		local steps, slide, lift, down = 0, 0, 0, 1e9
+		local before = {}
+		for i = 0, 420 do
+			from += from.LookVector * C.Walk / 60
+			Rigs.pose(rig, from, 10 + i / 60, state)
+			steps += #rig.Landed
+			local planted = 0
+			for n, f in ipairs(rig.Walk.feet) do
+				lift = math.max(lift, f.lift)
+				if f.down then
+					planted += 1
+					if before[n] then slide = math.max(slide, ((f.at - before[n]) * V(1, 0, 1)).Magnitude) end
+				end
+				before[n] = if f.down then f.at else nil
+			end
+			if i > 60 then down = math.min(down, planted) end
+		end
+		check(steps >= 12, "andando, as quatro patas dão passos", steps .. " pisadas em 7 s")
+		check(slide < 0.05, "pata no chão não escorrega", string.format("%.3f", slide))
+		check(lift > 8 and down >= 2, "a pata sobe para dar o passo e nunca faltam apoios", string.format("sobe %.1f, no mínimo %d no chão", lift, down))
+		Rigs.destroy(rig)
 	end
 	local bubble = false
 	local foot = home

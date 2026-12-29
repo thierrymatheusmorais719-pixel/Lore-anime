@@ -9,6 +9,9 @@ local Vfx = require(script.Parent:WaitForChild("Vfx"))
 local SeaMesh = require(script.Parent:WaitForChild("SeaMesh"))
 local Graphics = require(script.Parent:WaitForChild("Graphics"))
 local GameConfig = require(script.Parent:WaitForChild("GameConfig"))
+local CameraCine = require(script.Parent:WaitForChild("CameraCine"))
+local GuardiaoCorpo = require(script.Parent:WaitForChild("GuardiaoCorpo"))
+local Audio = require(script.Parent:WaitForChild("Audio"))
 local kit = Vfx.kit
 local V, CF = Vector3.new, CFrame.new
 local ZERO = Vector3.zero
@@ -16,16 +19,13 @@ local LEAVE = 0.6 -- segundos que ele leva para sair
 
 local GuardiaoDono = {}
 export type Handle = { gesture: (name: string, hit: number) -> (), jolt: (power: number) -> (), core: () -> Vector3 }
+local GIANT = "GuardiaoKakashi" -- o que anda com pernas de verdade
 type Pose = { [string]: Vector3 } -- giro de cada parte em graus; Corpo = o corpo inteiro, com a base no chão
 type Move = { wind: Pose, hit: Pose, back: number }
 
 -- os gestos: preparar, bater e voltar. D = braço direito, E = esquerdo, Dois = os dois juntos, Portas = o peito abre (só o Esmeralda)
 local MOVES: { [string]: { [string]: Move } } = {
-	GuardiaoKakashi = {
-		D = { wind = { BracoD = V(-46, 0, 14), Corpo = V(4, -14, 0), AsaD = V(0, 0, 18), AsaE = V(0, 0, -18) }, hit = { BracoD = V(104, 18, 0), Corpo = V(-16, 20, 0), AsaD = V(0, 14, -14), AsaE = V(0, -14, 14) }, back = 0.45 },
-		E = { wind = { BracoE = V(-46, 0, -14), Corpo = V(4, 14, 0), AsaD = V(0, 0, 18), AsaE = V(0, 0, -18) }, hit = { BracoE = V(104, -18, 0), Corpo = V(-16, -20, 0), AsaD = V(0, 14, -14), AsaE = V(0, -14, 14) }, back = 0.45 },
-		Dois = { wind = { BracoD = V(150, 0, 16), BracoE = V(150, 0, -16), Corpo = V(9, 0, 0), AsaD = V(0, 0, 26), AsaE = V(0, 0, -26) }, hit = { BracoD = V(62, 0, 0), BracoE = V(62, 0, 0), Corpo = V(-24, 0, 0), AsaD = V(0, 22, -20), AsaE = V(0, -22, 20) }, back = 0.7 },
-	},
+	GuardiaoKakashi = {}, -- os gestos dele estão no GuardiaoCorpo, que tem todas as juntas
 	GuardiaoShisui = {
 		D = { wind = { BracoD = V(34, 8, 0), Corpo = V(5, -12, 0) }, hit = { BracoD = V(-62, 22, 0), Corpo = V(-15, 16, 0) }, back = 0.42 },
 		E = { wind = { BracoE = V(52, 0, -10), Corpo = V(5, 12, 0) }, hit = { BracoE = V(-24, -34, 0), Corpo = V(-15, -18, 0) }, back = 0.42 },
@@ -81,6 +81,8 @@ function GuardiaoDono.show(rule: GameConfig.Guardian, place: () -> CFrame?, blow
 	local at = place() or CFrame.identity
 	local model = Instance.new("Model")
 	model.Name = species
+	local body = if species == GIANT then GuardiaoCorpo.new(at, scale, blow) else nil
+	local side = 0
 	type Limb = { part: BasePart, joint: Vector3, off: Vector3, size: Vector3, name: string, solid: number }
 	local limbs: { Limb } = {}
 	for key, piece in pairs(SeaMesh.pieces(species)) do
@@ -88,7 +90,7 @@ function GuardiaoDono.show(rule: GameConfig.Guardian, place: () -> CFrame?, blow
 		if not (low and name == "Faisca") then
 			local part = SeaMesh.clone(piece, scale, model)
 			part.Name, part.CastShadow, part.Transparency = key, toad, 1
-			table.insert(limbs, { part = part, joint = piece.joint * scale, off = (piece.center - piece.joint) * scale, size = piece.size * scale, name = if name == "Glow" then "Cabeca" else name, solid = if name == "Glow" or toad then 0 else 0.05 })
+			table.insert(limbs, { part = part, joint = piece.joint * scale, off = (piece.center - (if body then Vector3.zero else piece.joint)) * scale, size = piece.size * scale, name = if name == "Glow" then "Cabeca" else name, solid = if name == "Glow" or toad then 0 else 0.05 })
 		end
 	end
 	model.Parent = kit.folder()
@@ -183,6 +185,21 @@ function GuardiaoDono.show(rule: GameConfig.Guardian, place: () -> CFrame?, blow
 		local float = if rule.Hover > 0 then rule.Hover + math.sin(now * 1.3) * 1.2 else 0
 		local base = at * CF(math.sin(now * 46) * 0.4 * shaken, float * rise + fall, -tall * 0.14 * push) * turn(pose.Corpo)
 		local grow = size ~= grown
+		if body then -- cresce sem mudar a pose; cada parte vai com o osso dela
+			base = body.step(at, dt, now) * CF(math.sin(now * 46) * 0.8 * shaken, 0, 0)
+			for _, trod in ipairs(body.landed) do
+				if not gone and kit.visible(trod) then
+					local eye = workspace.CurrentCamera
+					kit.dust(trod, tall * 0.13, kit.soil(trod).color)
+					kit.groundRing(trod + V(0, 0.4, 0), rule.Pale, tall * 0.16, 0.4, 0.7)
+					Audio.play("Slam", 0.35, 0.5, trod)
+					local far = if eye then (eye.CFrame.Position - trod).Magnitude else 999
+					if far < tall * 2.4 then
+						CameraCine.shake(0.35 * (1 - far / (tall * 2.4)), 0.2)
+					end
+				end
+			end
+		end
 		grown = size
 		for _, l in ipairs(limbs) do
 			if grow then
@@ -192,15 +209,23 @@ function GuardiaoDono.show(rule: GameConfig.Guardian, place: () -> CFrame?, blow
 			if l.name == "Faisca" then
 				off += V(0, math.sin(now * 1.6) * 0.6, 0)
 			end
-			l.part.CFrame = if spin then base * CF(l.joint * size) * turn(spin) * CF(off * size) else base * CF((l.joint + off) * size)
+			local bone = if body then body.bones[l.name] else nil
+			l.part.CFrame = if bone then base * (CF(bone.Position * scale * size) * bone.Rotation) * CF(off * size) elseif spin then base * CF(l.joint * size) * turn(spin) * CF(off * size) else base * CF((l.joint + off) * size)
 			local shown = if l.name == "Agulhas" then ease((open - 0.25) / 0.75) else 1 -- as agulhas só existem com o peito aberto, como no arquivo
 			l.part.Transparency = 1 - (1 - math.max(l.solid, veiled)) * (if toad then math.min(1, rise * 4) else rise) * (1 - out) * shown
 		end
 		rim.OutlineTransparency = 1 - 0.55 * rise * (1 - out) * (1 - veiled)
 		host.CFrame = base * CF(0, tall * 0.45, 0)
-		core = if rule.Ride then base * (rule.Ride * scale * size) else (base * CF(0, tall * 0.7, 0)).Position
+		core = if rule.Ride then base * ((if body then body.bones.Cabeca * rule.Ride else rule.Ride) * scale * size) else (base * CF(0, tall * 0.7, 0)).Position
 	end)
 	return { gesture = function(name: string, hit: number)
+		if body then -- os cliques se revezam entre soco e martelo
+			if name == "D" then
+				side += 1
+			end
+			body.gesture(if side % 2 == 0 and (name == "D" or name == "E") then name .. "2" else name, hit)
+			return
+		end
 		local found = moves[name] or moves.Dois
 		move, struck, hitAt = found, os.clock(), math.max(0.12, hit)
 	end, jolt = function(power: number)

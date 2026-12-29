@@ -47,6 +47,10 @@ end
 function GuardiaoCliente.riding(who: Player): boolean
 	return shown[who] ~= nil and GuardiaoCliente.left(who) > 0
 end
+function GuardiaoCliente.giant(who: Player): { number }? -- altura do que está em campo e quanto ele fica atrás do dono
+	local s = shown[who]
+	return if s and GuardiaoCliente.left(who) > 0 then { s.rule.Height, s.rule.Back } else nil
+end
 function GuardiaoCliente.reach(who: Player): number
 	local s = shown[who]
 	return if s then s.rule.Reach else GameConfig.Combat.AttackRange
@@ -212,7 +216,7 @@ function GuardiaoCliente.punch(who: Player, pos: Vector3, dir: Vector3, step: nu
 end
 
 -- o gesto que acompanha cada golpe do Despertar
-local GESTURE: { [string]: string } = { Z = "D", X = "E", C = "D", V = "Dois", MiragemAltaC = "Portas", CorvosAltaF = "E" }
+local GESTURE: { [string]: string } = { Z = "D", X = "E", C = "D", V = "Dois", TrovoadaAltaC = "Corte", MiragemAltaC = "Portas", CorvosAltaF = "E" }
 
 local function watch(who: Player)
 	local old = 0
