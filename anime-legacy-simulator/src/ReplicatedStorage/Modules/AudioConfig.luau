@@ -180,6 +180,7 @@ AudioConfig.Music = {
 	Caldeira = "rbxassetid://1843728105", -- Heavy Drone 13
 	Folhas = "rbxassetid://119934484562593", -- Koto Chill A
 	Toca = "rbxassetid://119934484562593", -- Koto Chill A
+	Wano = "rbxassetid://1846310773", -- Minimal Koto
 	Mar = "rbxassetid://1836393811", -- Shimmering Waters
 } :: { [string]: string }
 AudioConfig.Boss = { Calm = "rbxassetid://9046674561", Rage = "rbxassetid://9046414224", RageAt = 0.5 } -- Taiko Thunderstorm / Zengeance: troca com metade da vida

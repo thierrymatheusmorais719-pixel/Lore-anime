@@ -652,6 +652,13 @@ vermelho e verde, praça com fonte, torre do conselho, mata em volta e um pared�
 e um mirante no alto (a trilha sobe por trás). Uma **muralha de pedra** sai do paredão e cerca a aldeia toda, com cipós e estandartes;
 há três passagens: o portão, a clareira da raposa e a trilha do mirante. Altura, formato e passagens ficam em `SeaConfig.Wall`. Todos os rostos e nomes são **originais** do jogo.
 
+**Wano** (Id `Wano` em `SeaConfig`) é o mapa do arquivo `Wano_V5.glb` enviado pelo dono do jogo, no canto oposto do mar, longe da ilha inicial.
+
+- Forma, cores e pintura são as do arquivo. `tools/fauna/wano_dono.py` passa o `.glb` para `SeaMeshes/Wano*`, `WanoPintura` e `WanoPlanta` (as colisões).
+- `WanoClient` desenha só o que está perto; o servidor cria apenas os blocos invisíveis onde se pisa.
+- Fora do arquivo entraram: cais, escadas de mão nos canais, 4 acampamentos de samurais errantes, a pousada Cerejeira e as missões da Sayo.
+- As casas são sólidas (não dá para entrar) e a câmera pode atravessar as paredes. Teste: `tools/sim_wano.luau`.
+
 **Enko, a raposa das nove chamas** (9 milhões de vida) mora na **Toca da Raposa** (Id `Toca` em `SeaConfig`), uma ilha só dela no canto sudeste do mar:
 um campo aberto com 440 studs de raio de luta, torii e braseiros na chegada e árvores gigantes só na beirada.
 

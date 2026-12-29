@@ -9,6 +9,7 @@ local MapConfig = require(Modules:WaitForChild("MapConfig"))
 local SeaConfig = require(Modules:WaitForChild("SeaConfig"))
 local SandConfig = require(Modules:WaitForChild("SandConfig"))
 local Terras = require(Modules:WaitForChild("Terras"))
+local Wano = require(Modules:WaitForChild("Wano"))
 
 local SeaTerrain = {}
 local WATER = SeaConfig.Water
@@ -29,6 +30,9 @@ end
 
 -- distância do centro até a beira da água naquela direção (ângulo em radianos)
 function SeaTerrain.shore(isle: Isle, angle: number): number
+	if isle.Style == "Wano" then
+		return Wano.shore(angle)
+	end
 	return outline(isle.Radius, isle.Seed, angle)
 end
 
@@ -124,6 +128,14 @@ end
 -- altura do chão (no mundo) da ilha apoiada no mar
 function SeaTerrain.height(isle: Isle, x: number, z: number): number
 	local d = math.sqrt(x * x + z * z)
+	if isle.Style == "Wano" then
+		local rise = Wano.rise(x, z)
+		if rise then
+			return WATER + rise
+		end
+		local out = math.min(0, math.max(Wano.ring(x, z), Wano.shore(math.atan2(z, x)) - 34 - d))
+		return WATER - 12 + out * 0.3 - out * out * 0.0072
+	end
 	local inland = SeaTerrain.shore(isle, math.atan2(z, x)) - d
 	if inland <= 0 then
 		-- fundo do mar: raso perto da praia e cada vez mais íngreme até o mar aberto
@@ -196,6 +208,7 @@ local LOOKS: { [string]: Look } = {
 	Ceu = { beach = M.Sand, ground = M.Grass, rock = M.Rock },
 	Folhas = { beach = M.Sand, ground = M.Grass, rock = M.Rock },
 	Toca = { beach = M.Sand, ground = M.Grass, rock = M.Rock },
+	Wano = { beach = M.Sand, ground = M.Slate, rock = M.Slate },
 	Magma = { beach = M.Basalt, ground = M.Basalt, rock = M.Slate },
 }
 SeaTerrain.Colors = {
@@ -256,6 +269,9 @@ local function writeChunk(isle: Isle, x0: number, z0: number): boolean
 		local row = table.create(SIDE + 2, 0)
 		for k = 0, SIDE + 1 do
 			local h = SeaTerrain.height(isle, x0 + (i - 0.5) * CELL - c.X, z0 + (k - 0.5) * CELL - c.Z)
+			if isle.Style == "Wano" and h > WATER then
+				h = WATER + 8 -- só o recheio: o chão de verdade são os blocos do SeaBuilder
+			end
 			row[k + 1] = h
 			top = math.max(top, h)
 			land = land or h > FLOOR

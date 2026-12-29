@@ -78,6 +78,9 @@ PousadaConfig.Inns = {
 	{ Place = "Toca", Name = "Brasa Mansa", Host = "Yori", Roof = rgb(150, 62, 40), At = V(-90, 0, -640), Turn = 0,
 		Tip = "Ela é grande demais para enfrentar parado. Saia do círculo vermelho e volte.",
 		Skin = look(rgb(224, 184, 150), 1014390418, 1014398616, WAVE, 1.02, 0.98, { Head = 15170581959, Hair = 16070013526, Shirt = 101613121151124, Pants = 97080270281766 }) },
+	{ Place = "Wano", Name = "Cerejeira", Host = "Emi", Roof = rgb(40, 84, 104), At = V(-132, 0, -4), Turn = 0,
+		Tip = "Caiu no canal? Procure a escada de mão encostada na beirada.",
+		Skin = look(rgb(244, 208, 178), 10921301576, 10921302207, WAVE, 0.94, 0.9, { Head = 14557487475, Hair = 878922157, Shirt = 6279861907, Pants = 6279912649 }) },
 } :: { Inn }
 
 return PousadaConfig

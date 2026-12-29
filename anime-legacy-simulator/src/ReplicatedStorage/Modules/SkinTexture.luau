@@ -13,7 +13,7 @@ local PIXELS = 256
 local FINE: { [string]: number } = { Pelo = 512, Pele = 512 } -- pontos por lado das que precisam de traço fino
 local EDGE: { [string]: Color3 } = { Escama = Color3.fromRGB(156, 70, 244) } -- imagem de duas cores: branca no meio e esta na beira
 local WARM: { [string]: boolean } = { Pelo = true, Pele = true } -- a sombra dos traços puxa para o marrom, em vez do cinza
-export type Look = "Couro" | "Pano" | "Cabelo" | "Aco" | "Pelo" | "Pele" | "Escama"
+export type Look = "Wano" | "Couro" | "Pano" | "Cabelo" | "Aco" | "Pelo" | "Pele" | "Escama"
 type Field = (number, number) -> number
 
 local made: { [string]: Content } = {}
@@ -148,7 +148,30 @@ local FIELD: { [string]: () -> (Field, number, number) } = {
 	end,
 }
 
+-- o desenho do mapa de Wano já vem pronto (WanoPintura), em cinza
+local function ready(): Content
+	local art = require(script.Parent:WaitForChild("WanoPintura"))
+	local raw = require(script.Parent:WaitForChild("CarMesh")).decode(art.Data)
+	local pixels = buffer.create(art.Side * art.Side * 4)
+	for i = 0, art.Side * art.Side - 1 do
+		buffer.writeu32(pixels, i * 4, buffer.readu8(raw, i) * 0x010101 + 0xFF000000)
+		if i % 20000 == 19999 then
+			task.wait()
+		end
+	end
+	local size = Vector2.new(art.Side, art.Side)
+	local image = AssetService:CreateEditableImage({ Size = size })
+	if not image then
+		error("sem memória para a imagem")
+	end
+	image:WritePixelsBuffer(Vector2.zero, size, pixels)
+	return Content.fromObject(image)
+end
+
 local function draw(look: string): Content
+	if look == "Wano" then
+		return ready()
+	end
 	local PIXELS = FINE[look] or PIXELS
 	local warm, edge = WARM[look], EDGE[look]
 	local field, relief, base = FIELD[look]()

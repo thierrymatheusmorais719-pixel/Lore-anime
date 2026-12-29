@@ -103,6 +103,15 @@ local function build(entry: any, skin: Skin?): BasePart
 			end
 			mesh:SetFaceUVs(face, ids)
 		end
+		if entry.Image then -- lugar de cada vértice na imagem: vem depois das faces
+			local ids = {}
+			for k, v in ipairs({ a, b, c }) do
+				local spot = 4 + count * 12 + faces * 6 + (v - 1) * 4
+				uvs[v] = uvs[v] or mesh:AddUV(Vector2.new(buffer.readu16(data, spot) / 65535, buffer.readu16(data, spot + 2) / 65535))
+				ids[k] = uvs[v]
+			end
+			mesh:SetFaceUVs(face, ids)
+		end
 		at += 6
 		if i % pace == 0 then
 			task.wait() -- divide o trabalho em vários quadros
@@ -165,7 +174,7 @@ function SeaMesh.pieces(species: string): Pieces
 	local depot = if SERVER then nil else game:GetService("ReplicatedStorage"):WaitForChild(SeaMesh.Shelf, 6)
 	local shelf = depot and depot:FindFirstChild(species)
 	local order = 0
-	for page = 1, 26 do
+	for page = 1, 80 do
 		local module = script.Parent:WaitForChild("SeaMeshes"):FindFirstChild(species .. page)
 		if not module then
 			break
@@ -190,6 +199,12 @@ function SeaMesh.pieces(species: string): Pieces
 			local skin = if SERVER then nil else SeaMesh.skinOf(species, entry.Name)
 			if skin and p:IsA("MeshPart") then
 				local image = SkinTexture.get(skin.look)
+				if image then
+					p.TextureContent = image
+				end
+			end
+			if entry.Image and not SERVER and p:IsA("MeshPart") then
+				local image = SkinTexture.get("Wano")
 				if image then
 					p.TextureContent = image
 				end
@@ -231,7 +246,7 @@ function SeaMesh.stock()
 		add(species)
 	end
 	local first = #names -- até aqui é o que se vê ao entrar
-	for _, species in ipairs({ "Imperfeito", "Desperto", "Armadura", "Vigia", "Raposa" }) do
+	for _, species in ipairs({ "Imperfeito", "Desperto", "Armadura", "Vigia", "Raposa", "Wano" }) do
 		add(species)
 	end
 	local rest = {}

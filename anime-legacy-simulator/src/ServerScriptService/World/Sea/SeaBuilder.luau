@@ -17,6 +17,7 @@ local Village = require(ServerScriptService:WaitForChild("World"):WaitForChild("
 local SeaProps = require(script.Parent:WaitForChild("SeaProps"))
 local TerraBuilder = require(script.Parent:WaitForChild("TerraBuilder"))
 local Terras = require(Modules:WaitForChild("Terras"))
+local Wano = require(Modules:WaitForChild("Wano"))
 
 local SeaBuilder = {}
 local V, CF, M, rgb = Vector3.new, CFrame.new, Enum.Material, Color3.fromRGB
@@ -80,6 +81,33 @@ end
 -- O QUE CADA ILHA TEM
 --------------------------------------------------------------------------------
 local STYLE: { [string]: (Site) -> () } = {}
+
+-- Wano: as construções são as malhas do arquivo do dono (WanoClient); aqui entram só os blocos invisíveis em que se pisa e as escadas de mão dos canais
+STYLE.Wano = function(s: Site)
+	local base = V(s.isle.Center.X, WATER, s.isle.Center.Z)
+	local solid = Instance.new("Folder")
+	solid.Name = "Colisao" -- fora da Decoration: o SceneryLod não esconde
+	local function block(size: Vector3, cf: CFrame)
+		local p = Kit.block(solid, "Chao", size, cf, rgb(255, 255, 255), M.SmoothPlastic)
+		p.Transparency, p.CastShadow = 1, false
+	end
+	for _, b in ipairs(Wano.blocks()) do
+		block(b.Size, CF(base + b.Center))
+	end
+	local stair, k, sea = Wano.Stair, 1 / 0.28, Wano.Sea -- a escadaria do cais: uma rampa por cima dos degraus
+	local foot, top = V(stair.x, stair.low - sea, stair.foot) * k, V(stair.x, stair.high - sea, stair.top) * k
+	block(V(stair.half * 2 * k, 2, (top - foot).Magnitude + 1), CFrame.lookAt(base + (foot + top) / 2, base + top) * CF(0, -1, 0))
+	solid.Parent = s.deco.Parent
+	for _, l in ipairs(Wano.ladders()) do
+		local truss = Instance.new("TrussPart")
+		truss.Name = "EscadaDeMao"
+		truss.Anchored = true
+		truss.Size = V(2, l.Height, 2)
+		truss.Color, truss.Material = rgb(112, 62, 40), M.Wood
+		truss.CFrame = CFrame.lookAt(base + l.Foot + V(0, l.Height / 2, 0), base + l.Foot + l.Out + V(0, l.Height / 2, 0))
+		truss.Parent = solid
+	end
+end
 
 -- a toca da raposa: campo aberto e queimado no meio (é onde ela luta), torii e braseiros na chegada, pedras quebradas e mata só na beirada
 STYLE.Toca = function(s: Site)
@@ -944,7 +972,7 @@ function SeaBuilder.build(isle: Isle, parent: Instance)
 	local spawnPart = Kit.ghost(Kit.block(model, "Spawn", V(8, 1, 8), CF(site.at(land.X, land.Z) + V(0, 0.5, 0)), rgb(255, 255, 255), M.SmoothPlastic))
 	spawnPart.Transparency = 1
 	site.reserve(land.X, land.Z, 40)
-	if not isle.Float then
+	if not isle.Float and isle.Style ~= "Wano" then
 		Props.signpost(deco, site.face(land.X + 8, land.Z + 14, 0, 0))
 		for i = 1, 5 do -- tochas do cais até a praça
 			local a, d = math.rad(isle.Dock), SeaTerrain.shore(isle, math.rad(isle.Dock)) - 30 - i * 17
@@ -974,7 +1002,7 @@ function SeaBuilder.build(isle: Isle, parent: Instance)
 		site.reserve(pad.X, pad.Z, pad.R)
 	end
 	STYLE[isle.Style](site)
-	if isle.Style ~= "Neve" and isle.Style ~= "Magma" and not isle.Float then
+	if isle.Style ~= "Neve" and isle.Style ~= "Magma" and isle.Style ~= "Wano" and not isle.Float then
 		beach(site)
 	end
 	model.Parent = parent

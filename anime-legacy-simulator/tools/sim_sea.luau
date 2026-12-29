@@ -23,14 +23,14 @@ for _, s in ipairs(GAME.server) do
 	SIM.runScript(s)
 end
 for _ = 1, 60 do
-	if workspace:FindFirstChild("Boats") and #workspace.Enemies:GetChildren() >= 184 then
+	if workspace:FindFirstChild("Boats") and #workspace.Enemies:GetChildren() >= 208 then
 		break
 	end
 	SIM.run(1)
 end
 local sea = workspace:FindFirstChild("Sea")
 check(sea ~= nil and #SIM.errors == 0, "o mar sobe sem erros", SIM.errors[1])
-check(#workspace.Enemies:GetChildren() == 184 + 8 + #require(game:GetService("ReplicatedStorage").Modules.SeaLifeConfig).Shark.Homes + 1, "inimigos das ilhas antigas e novas (8 bandidos na terra grande)", #workspace.Enemies:GetChildren())
+check(#workspace.Enemies:GetChildren() == 208 + 8 + #require(game:GetService("ReplicatedStorage").Modules.SeaLifeConfig).Shark.Homes + 1, "inimigos das ilhas antigas e novas (8 bandidos na terra grande)", #workspace.Enemies:GetChildren())
 
 --------------------------------------------------------------------------------
 print("TERRENO")

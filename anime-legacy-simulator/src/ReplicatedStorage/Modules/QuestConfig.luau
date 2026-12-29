@@ -47,6 +47,7 @@ local STYLES = {
 	Astronaut = { 891621366, 891633237 },
 	Vampire = { 1083445855, 1083450166 },
 	Cowboy = { 1014390418, 1014398616 },
+	Oldschool = { 10921230744, 10921232093 },
 }
 local WAVE, POINT, CHEER, LAUGH = 507770239, 507770453, 507770677, 507770818 -- gestos oficiais do R15
 
@@ -89,6 +90,9 @@ QuestConfig.Npcs = {
 	{ Id = "Tomoji", Name = "Tomoji", Role = "Vigia da Toca", Place = "Toca", Talk = "Sente o chão tremer? São os passos dela. Se for entrar, fique longe das patas.",
 		Quests = { { Id = "Toca1", Name = "Domar as nove chamas", Enemy = "BossRaposa", Count = 3 } },
 		Skin = look(rgb(224, 172, 136), "Cowboy", POINT, 1.05, 1, { Head = 14884459025, Shirt = 5158277521, Pants = 5158280158, Hair = 11203098913 }) },
+	{ Id = "Sayo", Name = "Sayo", Role = "Guia de Wano", Place = "Wano", Talk = "Bem-vindo a Wano! Os samurais errantes tomaram as pontes. Atravesse a caveira e siga até o castelo.",
+		Quests = { { Id = "Wano1", Name = "Pontes livres", Enemy = "SamuraiErrante", Count = 8 }, { Id = "Wano2", Name = "Paz em Wano", Enemy = "SamuraiErrante", Count = 20 } },
+		Skin = look(rgb(244, 208, 178), "Oldschool", WAVE, 0.95, 0.88, { Head = 123650325173624, Shirt = 6221301633, Pants = 6221302570, Hair = 16070013526 }) },
 	{ Id = "Freya", Name = "Freya", Role = "Caçadora do Pico", Place = "Pico", Talk = "O frio não me assusta. Já os guerreiros glaciais... esses eu quero longe.",
 		Quests = { { Id = "Pico1", Name = "Gelo quebrado", Enemy = "GuerreiroGlacial", Count = 6 }, { Id = "Pico2", Name = "Avalanche", Enemy = "GuerreiroGlacial", Count = 15 } },
 		Skin = look(rgb(236, 206, 190), "Werewolf", CHEER, 1.08, 1, { Head = 15090607958, Shirt = 17606802466, Pants = 11839450508, Hair = 2222561889, Neck = 562257932 }) },

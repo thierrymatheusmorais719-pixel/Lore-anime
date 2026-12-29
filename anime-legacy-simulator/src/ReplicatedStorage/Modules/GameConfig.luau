@@ -677,6 +677,20 @@ GameConfig.Enemies = {
 		BodyColor = Color3.fromRGB(224, 104, 96),
 	},
 	{
+		Id = "SamuraiErrante",
+		Name = "Samurai Errante",
+		IslandId = "Wano",
+		MaxHealth = 900_000,
+		YenReward = 95_000,
+		KiReward = 7_500,
+		RecommendedKi = 620_000,
+		RespawnTime = 12,
+		IsBoss = false,
+		WalkSpeed = 15,
+		Scale = 1.15,
+		BodyColor = Color3.fromRGB(150, 52, 60),
+	},
+	{
 		Id = "GuerreiroGlacial",
 		Name = "Guerreiro Glacial",
 		IslandId = "Pico",
@@ -939,6 +953,18 @@ GameConfig.EnemySkins = {
 			Pants = 5839114155,
 			Hair = 14282300628, -- Super Spikey Anime Hair (black)
 			Back = 10076288934,
+		},
+	},
+	SamuraiErrante = {
+		SkinColor = Color3.fromRGB(224, 172, 136),
+		IdleAnimation = 656117400,
+		WalkAnimation = 656118852, -- Ninja_Run
+		Items = {
+			Head = 96378158776724, -- Serious Anime Face Glowing Orange Eye
+			Shirt = 6238966041, -- White Samurai Robe
+			Pants = 3905873202, -- Samurai Hakama with Haori
+			Hair = 343584973,
+			Hat = 6869986319, -- Devil Straw Samurai Hat
 		},
 	},
 	SentinelaCeleste = {

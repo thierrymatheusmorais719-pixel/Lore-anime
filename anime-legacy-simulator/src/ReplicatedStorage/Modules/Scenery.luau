@@ -75,6 +75,7 @@ Scenery.Moods = {
 	Ceu = { Clock = 16, Haze = rgb(255, 224, 236), Decay = rgb(150, 140, 220), Density = 0.26, Tint = rgb(255, 248, 252), Shade = rgb(166, 156, 200), Cloud = rgb(255, 246, 250) },
 	Folhas = { Clock = 15.6, Haze = rgb(212, 230, 206), Decay = rgb(108, 128, 96), Density = 0.26, Tint = rgb(255, 250, 238), Shade = rgb(134, 146, 132), Cloud = rgb(255, 250, 240) },
 	Toca = { Clock = 17.2, Haze = rgb(212, 230, 206), Decay = rgb(108, 128, 96), Density = 0.26, Tint = rgb(255, 250, 238), Shade = rgb(134, 146, 132), Cloud = rgb(255, 250, 240) },
+	Wano = { Clock = 15.2, Haze = rgb(255, 226, 232), Decay = rgb(140, 130, 190), Density = 0.2, Tint = rgb(255, 250, 250), Shade = rgb(146, 148, 176), Cloud = rgb(255, 248, 250) },
 	Magma = { Clock = 17.6, Haze = rgb(255, 140, 96), Decay = rgb(96, 44, 70), Density = 0.4, Tint = rgb(255, 232, 220), Shade = rgb(140, 96, 110), Cloud = rgb(196, 132, 128) },
 } :: { [string]: Mood }
 

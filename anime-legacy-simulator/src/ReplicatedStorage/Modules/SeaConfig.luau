@@ -15,7 +15,7 @@ export type Isle = {
 	Name: string,
 	Center: Vector3,
 	Radius: number,
-	Style: string, -- Praia, Bosque, Selva, Arena, Dunas, Neve, Forte, Ceu, Magma ou Folhas
+	Style: string, -- Praia, Bosque, Selva, Arena, Dunas, Neve, Forte, Ceu, Magma, Folhas, Toca ou Wano
 	Seed: number,
 	Hill: number, -- altura dos morros
 	Dock: number, -- lado do cais, em graus (0 = +X, 90 = +Z)
@@ -74,6 +74,9 @@ SeaConfig.Isles = {
 	-- a ilha da raposa: um campo aberto do tamanho dela
 	{ Id = "Toca", Name = "Toca da Raposa", Center = Vector3.new(4300, 0, 4350), Radius = 470, Style = "Toca", Seed = 81, Hill = 14, Dock = -90, KiMultiplier = 1.45,
 		Pads = { { X = 0, Z = 0, R = 350, Y = 9 } }, Camps = { { Enemy = "BossRaposa", X = 0, Z = 40, R = 0, Count = 1 } } },
+	-- o mapa enviado pelo dono do jogo (módulo Wano): o relevo e as construções vêm do arquivo, no canto mais longe da ilha inicial
+	{ Id = "Wano", Name = "Wano", Center = Vector3.new(-4500, 0, 4500), Radius = 334, Style = "Wano", Seed = 91, Hill = 0, Dock = -91.15, KiMultiplier = 1.6,
+		Pads = {}, Camps = { { Enemy = "SamuraiErrante", X = -74, Z = -117, R = 24, Count = 6 }, { Enemy = "SamuraiErrante", X = 112, Z = -31, R = 24, Count = 6 }, { Enemy = "SamuraiErrante", X = -202, Z = 62, R = 24, Count = 6 }, { Enemy = "SamuraiErrante", X = 40, Z = 169, R = 24, Count = 6 } } },
 } :: { Isle }
 
 -- a muralha de pedra da Aldeia: sai das duas pontas do paredão dos rostos e fecha a volta inteira. Medidas finais, em studs a
