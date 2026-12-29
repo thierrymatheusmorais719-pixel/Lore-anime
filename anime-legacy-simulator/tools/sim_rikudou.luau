@@ -192,7 +192,31 @@ do -- juntas ligadas, pé firme, boca, caudas acima do chão e movimento macio
 	check(move > 0.3, "parada, as caudas ondulam", move)
 	lands = 0
 	for _ = 1, 360 do step(5) end
-	check(lands >= 4, "andando, ela pisa de verdade", lands .. " passos em 6 s")
+	check(lands >= 8, "andando, ela pisa de verdade com as quatro patas", lands .. " passos em 6 s")
+	local function wrist(root, n) return (root * f.bones["Mao" .. n] * J["Mao" .. n]) end
+	local slide, high, still, near, spine, lo, hi = 0, 0, {}, 0, 0, 99, -99
+	for _ = 1, 360 do
+		local root = step(2.4)
+		spine = math.max(spine, (root * f.bones.Tronco).UpVector.Y)
+		for _, n in ipairs({ "D", "E" }) do
+			local w = wrist(root, n)
+			if w.Y < 1.5 then
+				near += 1
+				if still[n] then slide = math.max(slide, math.abs(w.Z - still[n].Z)) end
+				still[n] = w
+			else still[n] = nil end
+			high = math.max(high, w.Y)
+		end
+		local y = (root * f.bones.Quadril).LookVector.X
+		lo, hi = math.min(lo, y), math.max(hi, y)
+	end
+	check(spine < 0.55, "andando, o corpo dela fica deitado, nas quatro patas", spine)
+	check(near > 360 and high > 2, "as mãos pisam no chão e se levantam a cada passo", near .. " / " .. high)
+	check(slide < 0.06, "e a mão no chão não escorrega", slide)
+	check(hi - lo > 0.15, "o quadril balança a cada passo", hi - lo)
+	for _ = 1, 240 do step(0) end
+	local root = step(0)
+	check((root * f.bones.Tronco).UpVector.Y > 0.9 and wrist(root, "D").Y > 4, "parada, ela se levanta de novo", (root * f.bones.Tronco).UpVector.Y)
 	SIM.run(15)
 	live = true
 	for _, name in ipairs({ "D", "E", "D2", "E2", "Dois", "Caudas", "Bijudama" }) do

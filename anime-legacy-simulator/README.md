@@ -498,10 +498,13 @@ uma luz dourada, nove caudas de luz saem das costas e os olhos (o mesmo desenho 
 ![Modo Rikudou](preview/modo_rikudou.png)
 
 **Kurama** é o modelo do arquivo `Kurama_V9` do dono do jogo (`tools/fauna/kurama_dono.py`), com 45 metros até as orelhas e até 75 segundos em campo. O arquivo é uma peça só; aqui
-ele foi separado em cabeça, mandíbula, braços, mãos, garras, pernas e nove caudas de seis gomos (`GuardiaoRaposa`). Ela anda com o pé preso no chão, as caudas ondulam da base para a
+ele foi separado em cabeça, mandíbula, braços, mãos, garras, pernas e nove caudas de seis gomos (`GuardiaoRaposa`). Para andar ela desce e vai nas **quatro patas** (uma de cada vez; correndo, em diagonal),
+com cada pata presa no chão, e se levanta quando para ou vai golpear. As caudas ondulam da base para a
 ponta e se erguem perto do chão, e os cliques alternam quatro golpes de garra. Não é a Enko, a raposa chefe do mapa.
 
 ![Kurama dourada](preview/kurama_dourada.png)
+
+![Kurama nas quatro patas](preview/kurama_quatro_patas.png)
 
 - Regras no servidor: `Combat/GuardiaoCampo` (guardiões, sapo e Kurama) e `Combat/SabioCampo` (os dois modos). Desenho: `GuardiaoCliente`, `GuardiaoDono`, `SabioCliente`, `OlharTempestade` (rosto), `LutasTemas` (golpes).
 - Testes: `tools/sim_guardioes.luau`, `tools/sim_sabio.luau` e `tools/sim_rikudou.luau`.

@@ -76,12 +76,16 @@ def split(P, N, K, T): # a face da emenda fica nos dois lados, com a beira enfia
     W = label(P); tuck = P.copy()
     for n, (at, way) in planes.items():
         near = (np.abs((P - at) @ way) < .45) & (np.linalg.norm(P - at, axis=1) < 1.8); axis = at + np.outer((P[near] - at) @ way, way); tuck[near] = axis + (P[near] - axis) * .86
+    P = P.copy()
+    for n, (at, way) in planes.items(): # a beira do corte também afunda um pouco, aos poucos: o serrilhado fica por baixo da bola da junta
+        d = np.abs((P - at) @ way); near = (d < .34) & (np.linalg.norm(P - at, axis=1) < 1.8); axis = at + np.outer((P[near] - at) @ way, way); P[near] = axis + (P[near] - axis) * (.9 + .1 * d[near, None] / .34)
     near = np.abs(P[:, 2] - joints["Tronco"][2]) < .3; axis = joints["Tronco"] * [1, 1, 0] + P[near] * [0, 0, 1]; tuck[near & (np.abs(P[:, 0]) < 2)] = (axis + (P[near] - axis) * .9)[np.abs(P[near][:, 0]) < 2]
     for n in np.unique(W): f = T[(W[T] == n).any(1)]; give(n, np.where((W == n)[:, None], P, tuck), N, K, f)
 split(P, N, K, T); W = label(P)
 for n, (at, way) in planes.items(): # a bola de cada junta tem a grossura do corpo ali
     far = np.abs((P - at) @ way); ring = P[(far < .12) & (np.linalg.norm(P - at, axis=1) < 1.7)] - at; ring -= np.outer(ring @ way, way); size = np.percentile(np.linalg.norm(ring, axis=1), 25) * .93
     parent = {"Braco": "Tronco", "Ante": "Braco", "Mao": "Ante", "Coxa": "Quadril", "Canela": "Coxa", "Pe": "Canela"}[n[:-1]]; lump(parent + (n[-1] if parent not in ("Tronco", "Quadril") else ""), at, size); print("junta", n, at.round(2), round(float(size), 2))
+    if parent == "Tronco": lump(n, at + way * .12, size * 1.1) # o ombro gira muito (nas quatro patas o braço desce): uma bola presa no braço cobre a beira do corte
 lump("Quadril", joints["Tronco"], np.array([1.27, .78, .8]))
 print("corpo", len(T), "%.0fs" % (time.time() - t0), flush=True)
 

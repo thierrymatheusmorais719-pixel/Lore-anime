@@ -1143,10 +1143,10 @@ if REAL then -- expansão de domínio com o ClientController real: sinal de mão
 		end
 		if PART == "animadourada" then -- nasce, respira, anda reto e virando, corre, para, quatro garras, as nove caudas e a Bijudama
 			go(300, 0, 0, 0)
-			go(240, 20, 0, 0)
-			go(120, 20, 0, 40)
-			go(120, 44, 0, 0)
-			go(150, 0, 0, 0)
+			go(330, 24, 0, 0)
+			go(180, 24, 0, 40)
+			go(210, 60, 0, 0)
+			go(240, 0, 0, 0)
 			local dir = (CFrame.Angles(0, yaw, 0)).LookVector
 			for i = 1, 4 do
 				RS.Remotes.PowerEffect:FireClient(p, p, who[2], "DonoSoco", pos, dir, (i - 1) % 2 + 1)
