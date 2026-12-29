@@ -54,7 +54,7 @@ local function turn(d: Vector3): CFrame
 	return CFrame.fromOrientation(math.rad(d.X), math.rad(d.Y), math.rad(d.Z))
 end
 
--- `place` devolve o chão embaixo dele, virado para a frente (nil = pode sumir); `blow` = segundos até ele estar inteiro; `veil` = quanto ele fica translúcido (0 a 1)
+-- `place` devolve o chão embaixo dele, virado para a frente (nil = pode sumir); `blow` = segundos até ele estar inteiro; `veil` = quanto ele some (0 a 1)
 function GuardiaoDono.show(rule: GameConfig.Guardian, place: () -> CFrame?, blow: number, life: number, veil: (() -> number)?): Handle
 	local species, scale, low = rule.Species, rule.Scale, Graphics.Current.Effects < 0.6
 	local toad = rule.Toad == true
@@ -70,14 +70,14 @@ function GuardiaoDono.show(rule: GameConfig.Guardian, place: () -> CFrame?, blow
 	end
 	local links, world, joints = Gestos.Parent[species], {} :: { [string]: CFrame }, { Corpo = Vector3.zero } :: { [string]: Vector3 }
 	local side = 0
-	type Limb = { part: BasePart, joint: Vector3, off: Vector3, size: Vector3, name: string, solid: number }
+	type Limb = { part: BasePart, joint: Vector3, off: Vector3, size: Vector3, name: string }
 	local limbs: { Limb } = {}
 	for key, piece in pairs(SeaMesh.pieces(species)) do
 		local name = string.match(key, "^(%a+)") :: string
 		if not (low and name == "Faisca") then
 			local part = SeaMesh.clone(piece, scale, model)
 			part.Name, part.CastShadow, part.Transparency = key, toad, 1
-			table.insert(limbs, { part = part, joint = piece.joint * scale, off = (piece.center - (if body then Vector3.zero else piece.joint)) * scale, size = piece.size * scale, name = if name == "Glow" then "Cabeca" else name, solid = if name == "Glow" or toad then 0 else 0.05 })
+			table.insert(limbs, { part = part, joint = piece.joint * scale, off = (piece.center - (if body then Vector3.zero else piece.joint)) * scale, size = piece.size * scale, name = if name == "Glow" then "Cabeca" else name })
 		end
 	end
 	for _, l in ipairs(limbs) do
@@ -128,7 +128,8 @@ function GuardiaoDono.show(rule: GameConfig.Guardian, place: () -> CFrame?, blow
 		last = at.Position
 		lean += (math.clamp(speed / 60, 0, 1) - lean) * math.min(1, dt * 5) -- ao andar ele só se inclina: os braços não balançam
 		shaken = math.max(0, shaken - dt * 3)
-		veiled += ((if veil then veil() else 0) - veiled) * math.min(1, dt * 8)
+		veiled += ((if veil then veil() else 0) - veiled) * math.min(1, dt * 16)
+		veiled = if veiled < 0.02 then 0 elseif veiled > 0.98 then 1 else veiled
 
 		-- o descanso: respira, olha em volta devagar e bate as asas
 		local breath, beat = math.sin(now * 1.5), math.sin(now * (2.2 + lean * 1.6))
@@ -181,8 +182,9 @@ function GuardiaoDono.show(rule: GameConfig.Guardian, place: () -> CFrame?, blow
 			end
 			local bone = if body then body.bones[l.name] else nil
 			l.part.CFrame = if anima then (world[l.name] or base) * CF(off * size) elseif bone then base * (CF(bone.Position * scale * size) * bone.Rotation) * CF(off * size) elseif spin then base * CF(l.joint * size) * turn(spin) * CF(off * size) else base * CF((l.joint + off) * size)
-			local shown = if hop and (l.name == "Espada" or l.name == "Cabo") then (if hop.armed == (l.name == "Espada") then 1 else 0) elseif l.name == "Agulhas" then ease((open - 0.25) / 0.75) else 1 -- as agulhas só existem com o peito aberto, como no arquivo
-			l.part.Transparency = 1 - (1 - math.max(l.solid, veiled)) * (if toad then math.min(1, rise * 4) else rise) * (1 - out) * shown
+			local shown = if hop and (l.name == "Espada" or l.name == "Cabo") then (if hop.armed == (l.name == "Espada") then 1 else 0) elseif l.name == "Agulhas" then (if open > 0.3 then 1 else 0) else 1 -- as agulhas só existem com o peito aberto, como no arquivo
+			-- inteiro ou nada: meio transparente, o Roblox mistura as camadas da armadura e a pintura parece quebrada
+			l.part.Transparency = 1 - (1 - veiled) * math.min(1, rise * 4) * (1 - out) * shown
 		end
 		rim.OutlineTransparency = 1 - 0.35 * rise * (1 - out) * (1 - veiled)
 		host.CFrame = base * CF(0, tall * 0.45, 0)

@@ -108,7 +108,7 @@ local function raise(who: Player, blow: number)
 		s.handle = GuardiaoDesperto.show(place, blow, awake.Duration + 0.5, if mine then function(): number
 			local eye = workspace.CurrentCamera
 			local middle = root.Position - root.CFrame.LookVector * GuardiaoDesperto.Back + UP * 11
-			return if eye and (eye.CFrame.Position - middle).Magnitude < 24 then 0.75 else 0 -- a câmera entrou no corpo: ele deixa ver através
+			return if eye and (eye.CFrame.Position - middle).Magnitude < 24 then 1 else 0 -- a câmera entrou no corpo: ele some da tela do dono
 		end else nil)
 		if mine then
 			widen(true, 15)
@@ -126,7 +126,7 @@ local function raise(who: Player, blow: number)
 			return 0
 		end
 		local gap = eye.CFrame.Position - (root.Position + UP * 12) -- só quando a câmera chega dentro ou colada no corpo; de longe ele é sólido
-		return if gap.Magnitude < 27 then 0.7 else 0
+		return if gap.Magnitude < 27 then 1 else 0
 	end else nil)
 	if mine then
 		widen(true)

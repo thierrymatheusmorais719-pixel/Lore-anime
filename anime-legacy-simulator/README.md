@@ -450,6 +450,15 @@ voo quando corre e volta a pousar. O clique alterna dois socos e dois golpes de 
 
 O corpo, as asas e a juba do Kakashi são desenho original do jogo (`tools/fauna/kakashi_armadura.py`); a cabeça é a do arquivo. O dono vai mandar um modelo novo para entrar no lugar.
 
+Todos os guardiões são **sólidos**: meio transparente, o Roblox não ordena as camadas da armadura e a pintura parece quebrada (em cima, como era; embaixo, como ficou). Quando a
+câmera do dono entra no corpo, ele some por inteiro da tela dele em vez de ficar translúcido.
+
+![Antes e depois](preview/guardioes_solidos.png)
+
+Na última fase, os olhos do Sasuke e do Madara **brilham** (`OlharTempestade`: `shine`, o desenho `Halo` e a luz em cada olho), e todo rosto com os olhos acesos tem a boca fechada.
+
+![Olhos brilhando](preview/olhos_brilho.png)
+
 **Shisui e Ituchi** também são articulados (`GuardiaoGestos` + `GuardiaoAnima`): cada parte é uma mola que segue a de cima, então braço, arma e cabeça chegam atrasados e
 passam um pouco do ponto. O brilho de todos os guardiões é controlado em um lugar só: `CALM` e `SPARK`, no `SeaMesh` (cinza mais escuro = menos brilho).
 
@@ -465,11 +474,11 @@ dano. Os olhos são o desenho `Olhos_Sabio.svg` do dono do jogo: `OlhosSabio` pi
 
 ![Olhos do Modo Sábio, abertos e piscando](preview/modo_sabio_olhos.png)
 
-**Gamabunta** (tecla **G**, só com o Modo Sábio ligado) é o modelo do arquivo `Gamabunta_V6` do dono do jogo, sem mudar forma nem cores (`tools/fauna/gama_dono.py`). A lâmina da espada, as pálpebras e o papo foram acrescentados.
+**Gamabunta** (tecla **G**, só com o Modo Sábio ligado) é o modelo do arquivo `Gamabunta_V6` do dono do jogo, sem mudar forma nem cores (`tools/fauna/gama_dono.py`). A lâmina da espada e as pálpebras foram acrescentados.
 Tem 38 studs, cai do céu acertando quem está embaixo e fica até 45 segundos: você luta em cima da cabeça dele, o clique vira patada, ele anda aos pulos e você
 recebe menos dano.
 
-Ele se mexe como sapo (`GuardiaoSapo`): descansa com as mãos no chão, respira, enche o papo e pisca; anda aos saltos (encolhe, empurra com as pernas, recolhe no ar e cai com as
+Ele se mexe como sapo (`GuardiaoSapo`): descansa com as mãos no chão, respira e pisca; anda aos saltos (encolhe, empurra com as pernas, recolhe no ar e cai com as
 mãos primeiro). Os cliques alternam dois cortes de espada, a palma e a cabeçada; a Queda da Montanha (C) vira um salto enorme.
 
 ![Gamabunta](preview/gamabunta.png)

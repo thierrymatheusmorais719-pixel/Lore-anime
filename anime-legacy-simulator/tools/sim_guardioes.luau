@@ -174,6 +174,11 @@ for i, id in ipairs(ORDER) do
 		local behind = CFrame.lookAt(spot.Position + V(0, rule.Lift, 0) - EAST * rule.Zoom[2], spot.Position + V(0, rule.Height * 0.5, 0))
 		workspace.CurrentCamera.CFrame = behind
 		SIM.frames(20)
+		if a.Slot == "C" then -- meio transparente, o Roblox mistura as camadas da armadura: ele tem de ser inteiro
+			local thin = 0
+			for _, part in ipairs(giant() and giant():GetChildren() or {}) do if part:IsA("BasePart") and part.Transparency > 0.001 and part.Transparency < 0.999 then thin += 1 end end
+			check(thin == 0, "o corpo é sólido: nenhuma parte meio transparente", thin)
+		end
 		ghost = 0
 		for _ = 1, math.ceil((a.CastTime + 1.6) * 60) do
 			workspace.CurrentCamera.CFrame = behind

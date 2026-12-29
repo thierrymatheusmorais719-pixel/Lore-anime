@@ -85,6 +85,8 @@ local function export(name, eye, look, fov)
 		table.insert(list, part("Block", d.Size, d.CFrame, if i % 2 == 0 then rgb(98, 100, 108) else rgb(116, 119, 127), "Slate", 0))
 	end
 	local all, cfs = __MOCK_SOLVE(me)
+	local mask = me:FindFirstChild("Head") and me.Head:FindFirstChild("OlharRosto") -- a luz dos olhos sai de onde a cabeça está na pose, não de onde estava antes dela
+	if mask and cfs[mask] then mask.CFrame = CFrame.new(cfs[mask].p.X, cfs[mask].p.Y, cfs[mask].p.Z, table.unpack(cfs[mask].r)) end
 	if FOE then -- o inimigo ao lado, para as fotos de golpe
 		local more, spots = __MOCK_SOLVE(FOE)
 		for _, d in ipairs(more) do
@@ -143,11 +145,12 @@ local function export(name, eye, look, fov)
 		local N = eyes.ImageContent and eyes.ImageContent.Object.Size.X or 768
 		local FULL = eyes.Size.X.Offset
 		local R, G, B, A = table.create(N * N, 0), table.create(N * N, 0), table.create(N * N, 0), table.create(N * N, 0)
-		for _, n in ipairs({ "Folhas", "Fechados", "Sangue", "Acesos", "IrisE", "IrisD", "Conta1", "Conta2" }) do -- na ordem em que o jogo empilha
+		for _, n in ipairs({ "Folhas", "Fechados", "Sangue", "Acesos", "IrisE", "IrisD", "Conta1", "Conta2", "HaloE", "HaloD" }) do -- na ordem em que o jogo empilha
 			local d = faceHost:FindFirstChild("Olhar" .. n, true)
-			local o = d and d.Visible and (d.ImageTransparency or 0) < 0.5 and d.ImageContent and d.ImageContent.Object
+			local o = d and d.Visible and (d.ImageTransparency or 0) < 0.95 and d.ImageContent and d.ImageContent.Object
 			if o and o.pixels then
 				local ox, oy, w, h = 0, 0, N, N
+				local seen, tint = 1 - (d.ImageTransparency or 0), d.ImageColor3 or Color3.new(1, 1, 1)
 				if d:GetAttribute("X") then -- os desenhos pequenos: o lugar deles no rosto
 					ox, oy = (d.Position.X.Offset + d:GetAttribute("X")) / FULL * N, (d.Position.Y.Offset + d:GetAttribute("Y")) / FULL * N
 					w, h = d.Size.X.Offset / FULL * N, d.Size.Y.Offset / FULL * N
@@ -158,11 +161,11 @@ local function export(name, eye, look, fov)
 						u, v = math.floor(u + 0.5), math.floor(v + 0.5)
 						if u >= 0 and v >= 0 and u < o.Size.X and v < o.Size.Y then
 							local c = buffer.readu32(o.pixels, (v * o.Size.X + u) * 4)
-							local k, i = bit32.rshift(c, 24) / 255, y * N + x + 1
+							local k, i = bit32.rshift(c, 24) / 255 * seen, y * N + x + 1
 							if k > 0 then
 								local rest = A[i] * (1 - k)
 								local sum = k + rest
-								R[i], G[i], B[i] = (bit32.band(c, 255) * k + R[i] * rest) / sum, (bit32.band(bit32.rshift(c, 8), 255) * k + G[i] * rest) / sum, (bit32.band(bit32.rshift(c, 16), 255) * k + B[i] * rest) / sum
+								R[i], G[i], B[i] = (bit32.band(c, 255) * tint.R * k + R[i] * rest) / sum, (bit32.band(bit32.rshift(c, 8), 255) * tint.G * k + G[i] * rest) / sum, (bit32.band(bit32.rshift(c, 16), 255) * tint.B * k + B[i] * rest) / sum
 								A[i] = sum
 							end
 						end

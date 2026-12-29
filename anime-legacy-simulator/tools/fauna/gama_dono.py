@@ -1,6 +1,6 @@
 # Passa o Gamabunta do dono do jogo (Gamabunta_V6.glb) para as malhas do jogo (SeaMeshes/Gamabunta*). Forma, pose e cores são as do arquivo;
 # aqui só se tira peso e se separa o que mexe: cabeça (com o cachimbo), braço, antebraço, mão, coxa, canela, pé e o cabo da espada.
-# Peças a mais, desenhadas aqui: a lâmina (o arquivo só tem a bainha), as pálpebras e o papo, que ficam escondidos até ele usar.
+# Peças a mais, desenhadas aqui: a lâmina (o arquivo só tem a bainha) e as pálpebras, que ficam escondidas até ele usar.
 # uso: python -I tools/fauna/gama_dono.py Gamabunta_V6.glb src/ReplicatedStorage/Modules/SeaMeshes
 import base64, os, re, struct, sys, time
 import bpy
@@ -12,7 +12,7 @@ C = np.array([[-1, 0, 0], [0, 0, 1], [0, 1, 0]], float) # Blender -> Roblox (fre
 # número do objeto no arquivo -> parte do jogo e triângulos que ficam
 PARTS = {"01": ("Cabeca", 36000), "02": ("Cabeca", 15000), "03": ("Corpo", 7000), "04": ("Corpo", 3600), "05": ("Corpo", 20000), "06": ("Perna", 9500), "07": ("Braco", 6000), "08": ("Braco", 11500), "09": ("Cabeca", 5400), "10": ("Corpo", 8000)}
 joints = {"Cabeca": (0, .4, 5.6), "BracoD": (-3.8, -1.1, 6.1), "AnteD": (-5.7, -2.9, 4.1), "MaoD": (-6.45, -3.6, 2.6), "CoxaD": (-2.2, 1.9, 1.5), "CanelaD": (-6.1, -1.2, 1.9), "PeD": (-3.3, 1.9, .5),
-    "Papo": (0, -3.6, 4.5), "PalpebraD": (-1.54, -4.52, 7.33), "Cabo": (-5.6, .65, 4.7), "Espada": (-6.45, -3.6, 2.6)} # as mesmas do GuardiaoSapo
+    "PalpebraD": (-1.54, -4.52, 7.33), "Cabo": (-5.6, .65, 4.7), "Espada": (-6.45, -3.6, 2.6)} # as mesmas do GuardiaoSapo
 joints.update({k[:-1] + "E": (-v[0], v[1], v[2]) for k, v in list(joints.items()) if k[-1] == "D"})
 srgb = lambda c: np.where(c <= .0031308, c * 12.92, 1.055 * np.maximum(c, 1e-6) ** (1 / 2.4) - .055)
 pieces = {}
@@ -55,11 +55,9 @@ B = np.array([v.co[:] for v in ball.vertices]); BT = np.array([t.vertices[:] for
 def near(part, at, size): # a cor da pele do lugar, com o papel do arquivo
     P, K = np.vstack([p[0] for p in pieces[part]]), np.vstack([p[2] for p in pieces[part]]); d = np.linalg.norm(P - np.array(at), axis=1); return np.median(K[np.argsort(d)[:size]], 0)
 def lump(part, at, size, tone, T=BT): give(part, B * size + np.array(at), B / np.array(size) / np.linalg.norm(B / np.array(size), axis=1)[:, None], np.clip(np.repeat(tone[None], len(B), 0) * (.86 + .14 * B[:, 2:]), 0, 255), T)
-skin = near("Cabeca", (0, -3.9, 4.2), 300)
-lump("Papo", (0, -3.35, 4.75), (1.75, 1.15, .95), np.clip(skin * 1.12, 0, 255))
 for q, x in (("D", -1), ("E", 1)):
     j = lambda n: joints[n + q]
-    lump("Braco" + q, j("Ante"), (1.02, 1, .95), near("Ante" + q, j("Ante"), 200)); lump("Ante" + q, j("Mao"), (.8, .72, .7), near("Mao" + q, j("Mao"), 200)); lump("Coxa" + q, j("Canela"), (.95, .95, .85), near("Coxa" + q, j("Canela"), 200)); lump("Canela" + q, j("Pe"), (.8, .75, .5), near("Pe" + q, j("Pe"), 200))
+    lump("Braco" + q, j("Ante"), (.9, .88, .84), near("Ante" + q, j("Ante"), 200)); lump("Ante" + q, j("Mao"), (.8, .72, .7), near("Mao" + q, j("Mao"), 200)); lump("Coxa" + q, j("Canela"), (.8, .8, .72), near("Coxa" + q, j("Canela"), 200)); lump("Canela" + q, j("Pe"), (.8, .75, .5), near("Pe" + q, j("Pe"), 200))
     lump("Palpebra" + q, j("Palpebra"), (.55, .42, .42), near("Cabeca", (x * 1.5, -4.2, 7.8), 60), BT[B[BT][:, :, 2].min(1) > -.05]) # meia casca virada para cima; fecha girando para a frente
 grip = pieces["Cabo"]; axis = np.array([-6.8, -.5, 6.0]) - np.array([-5.6, .65, 4.7]); axis /= np.linalg.norm(axis); hand = np.array([-6.7, -3.95, 1.95])
 v = np.cross(axis, [0, 1, 0]); c = axis @ np.array([0, 1, 0]); X = np.array([[0, -v[2], v[1]], [v[2], 0, -v[0]], [-v[1], v[0], 0]]); R = np.eye(3) + X + X @ X / (1 + c); heart = np.vstack([p[0] for p in grip]); heart = (heart.min(0) + heart.max(0)) / 2

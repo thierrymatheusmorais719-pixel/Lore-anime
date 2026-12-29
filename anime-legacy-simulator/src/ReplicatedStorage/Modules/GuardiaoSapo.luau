@@ -1,6 +1,6 @@
 --!strict
 -- GuardiaoSapo (ModuleScript) — ReplicatedStorage > Modules > GuardiaoSapo
--- O corpo do Gamabunta, que se mexe como um sapo: descansa agachado com as mãos no chão, respira, coaxa enchendo o papo e pisca; anda aos saltos (encolhe, empurra o chão com as
+-- O corpo do Gamabunta, que se mexe como um sapo: descansa agachado com as mãos no chão, respira, coaxa balançando a cabeça e pisca; anda aos saltos (encolhe, empurra o chão com as
 -- pernas, estica no ar, recolhe e cai com as mãos primeiro) e luta sacando a espada das costas, com a palma, com o corpo e num salto enorme.
 -- Só conta, no CLIENTE; quem desenha é o GuardiaoDono. Pés e mãos têm um lugar marcado, e o joelho e o cotovelo saem da conta (dois ossos).
 -- Medidas do modelo (tools/fauna/gama_dono.py): frente = -Z, D = lado direito dele = +X.
@@ -14,13 +14,14 @@ local TAU = math.pi * 2
 local NECK = V(0, 5.6, 0.4)
 local SHOULDER, ELBOW, WRIST = V(3.8, 6.1, -1.1), V(5.7, 4.1, -2.9), V(6.45, 2.6, -3.6)
 local HIP, KNEE, ANKLE = V(2.2, 1.5, 1.9), V(6.1, 1.9, -1.2), V(3.3, 0.5, 1.9)
-local THROAT, EYE = V(0, 4.5, -3.6), V(1.54, 7.33, -4.52)
+local EYE = V(1.54, 7.33, -4.52)
 local HAND = V(5.9, 1.5, -4.3) -- o pulso com a mão apoiada no chão
+local FOOT = 6.1 -- do tornozelo à ponta dos dedos: com o calcanhar no alto, é a ponta que encosta no chão
 local WAIST = V(0, 1.6, 1.4) -- em volta de onde o corpo gira
-local PERIOD, STANCE = 0.98, 0.36 -- um salto inteiro, em segundos, e a parte dele com os pés no chão
+local PERIOD, STANCE = 1.16, 0.4 -- um salto inteiro, em segundos, e a parte dele com os pés no chão
 
 -- um momento de um golpe. D e E = onde fica cada pulso (E já do lado esquerdo); RD e RE = para onde a mão aponta, em graus; jump = altura do salto
-type Pose = { hip: Vector3?, body: Vector3?, head: Vector3?, D: Vector3?, E: Vector3?, RD: Vector3?, RE: Vector3?, papo: number?, jump: number? }
+type Pose = { hip: Vector3?, body: Vector3?, head: Vector3?, D: Vector3?, E: Vector3?, RD: Vector3?, RE: Vector3?, jump: number? }
 type Key = { t: number, pose: Pose, power: number? } -- t em frações do tempo da batida; power > 1 = chega acelerando
 type Move = { keys: { Key }, sword: { number }? } -- sword = de quando a quando a espada está na mão
 export type Body = { bones: { [string]: CFrame }, landed: { Vector3 }, gesture: (name: string, hit: number) -> (), step: (at: CFrame, dt: number, now: number) -> CFrame, jolt: (power: number) -> (), armed: boolean, height: number }
@@ -38,17 +39,17 @@ local MOVES: { [string]: Move } = {
 		{ t = 1.4, pose = { hip = V(-0.4, -0.4, -1.4), body = V(-9, 40, -4), head = V(6, -34, 0), D = V(2.4, 4.4, -5.6), RD = V(-2, 62, 0), E = V(-6.8, 3, -1.4) } },
 		{ t = 2.3, pose = SHEATH }, { t = 3, pose = {} } } },
 	E = { keys = { -- ergue a mão e esmaga
-		{ t = 0.55, pose = { hip = V(0, 0.9, 0.5), body = V(15, 16, 0), head = V(-6, -14, 0), E = V(-5, 10.2, -2.6), RE = V(70, 0, 0), papo = 0.5 } },
+		{ t = 0.55, pose = { hip = V(0, 0.9, 0.5), body = V(15, 16, 0), head = V(-6, -14, 0), E = V(-5, 10.2, -2.6), RE = V(70, 0, 0) } },
 		{ t = 1, power = 2.4, pose = { hip = V(0, -0.8, -1.7), body = V(-17, -14, 0), head = V(12, 12, 0), E = V(-4, 1.7, -5.6), RE = V(20, 0, 0) } },
 		{ t = 1.5, pose = { hip = V(0, -0.9, -1.7), body = V(-18, -15, 0), head = V(14, 12, 0), E = V(-4, 1.6, -5.6), RE = V(20, 0, 0) } }, { t = 2.5, pose = {} } } },
-	E2 = { keys = { -- encolhe, enche o papo e salta de cabeça
-		{ t = 0.5, pose = { hip = V(0, -1, 1), body = V(5, 0, 0), head = V(8, 0, 0), papo = 1 } }, { t = 0.75, pose = { hip = V(0, 0.8, -0.6), body = V(12, 0, 0), head = V(-4, 0, 0), D = V(6.6, 4, -1.2), E = V(-6.6, 4, -1.2), jump = 2.6 } },
+	E2 = { keys = { -- encolhe e salta de cabeça
+		{ t = 0.5, pose = { hip = V(0, -1, 1), body = V(5, 0, 0), head = V(8, 0, 0) } }, { t = 0.75, pose = { hip = V(0, 0.8, -0.6), body = V(12, 0, 0), head = V(-4, 0, 0), D = V(6.6, 4, -1.2), E = V(-6.6, 4, -1.2), jump = 2.6 } },
 		{ t = 1, power = 1.6, pose = { hip = V(0, -0.7, -2.4), body = V(-16, 0, 0), head = V(-10, 0, 0), D = V(6.8, 2.2, -2.2), E = V(-6.8, 2.2, -2.2) } },
 		{ t = 1.4, pose = { hip = V(0, -1, -2.2), body = V(-15, 0, 0), head = V(2, 0, 0) } }, { t = 2.4, pose = {} } } },
 	Dois = { keys = { -- o salto enorme: some para cima de braços abertos e cai com o corpo inteiro
-		{ t = 0.28, pose = { hip = V(0, -1.2, 0.5), body = V(-8, 0, 0), head = V(16, 0, 0), papo = 1 } }, { t = 0.64, pose = { hip = V(0, 0.8, 0), body = V(20, 0, 0), head = V(-4, 0, 0), D = V(8, 7.6, -2.6), E = V(-8, 7.6, -2.6), jump = 7.5 } },
+		{ t = 0.28, pose = { hip = V(0, -1.2, 0.5), body = V(-8, 0, 0), head = V(16, 0, 0) } }, { t = 0.64, pose = { hip = V(0, 0.8, 0), body = V(20, 0, 0), head = V(-4, 0, 0), D = V(8, 7.6, -2.6), E = V(-8, 7.6, -2.6), jump = 7.5 } },
 		{ t = 1, power = 2, pose = { hip = V(0, -1.3, -1.2), body = V(-12, 0, 0), head = V(10, 0, 0), D = V(6.6, 1.5, -4.6), E = V(-6.6, 1.5, -4.6) } },
-		{ t = 1.6, pose = { hip = V(0, -1.4, -1.2), body = V(-13, 0, 0), head = V(14, 0, 0), D = V(6.6, 1.5, -4.6), E = V(-6.6, 1.5, -4.6), papo = 0.6 } }, { t = 2.8, pose = {} } } },
+		{ t = 1.6, pose = { hip = V(0, -1.4, -1.2), body = V(-13, 0, 0), head = V(14, 0, 0), D = V(6.6, 1.5, -4.6), E = V(-6.6, 1.5, -4.6) } }, { t = 2.8, pose = {} } } },
 }
 GuardiaoSapo.Moves = MOVES
 
@@ -114,7 +115,6 @@ function GuardiaoSapo.new(at: CFrame, scale: number, blow: number): Body
 	spring("hip", ZERO, 3.4, 0.5) -- o corpo é pesado e gelatinoso: passa do ponto e volta
 	spring("body", ZERO, 3, 0.55)
 	spring("head", ZERO, 2.6, 0.45)
-	spring("papo", ZERO, 3.2, 0.4)
 	spring("D", V(7.6, 6.6, -2.4), 4.6, 0.7)
 	spring("E", V(-7.6, 6.6, -2.4), 4.6, 0.7)
 	spring("RD", ZERO, 4, 0.6)
@@ -126,6 +126,7 @@ function GuardiaoSapo.new(at: CFrame, scale: number, blow: number): Body
 	local struck, hitTime, turnSide = -10, 0.4, { D = 0, E = 0 }
 	local airborne, first = true, true
 	local feet: { [string]: Vector3 } = {} -- onde cada pé está plantado, no mundo
+	local kept: { [string]: Vector3 } = {} -- o tornozelo no quadro anterior: do chão para o ar ele não dá salto
 	local heading: number? = nil
 
 	self.gesture = function(name: string, hit: number)
@@ -138,7 +139,6 @@ function GuardiaoSapo.new(at: CFrame, scale: number, blow: number): Body
 	self.jolt = function(power: number)
 		springs.body.v += V(70 * power, 0, 40 * power * (if cycle % 2 < 1 then 1 else -1))
 		springs.hip.v += V(0, -7 * power, 4 * power)
-		springs.papo.v += V(3 * power, 0, 0)
 	end
 	self.step = function(goal: CFrame, dt: number, now: number): CFrame
 		table.clear(self.landed)
@@ -181,16 +181,20 @@ function GuardiaoSapo.new(at: CFrame, scale: number, blow: number): Body
 			end
 			if c < STANCE then
 				local k = c / STANCE
-				squash = -1.15 * sin(clamp(k / 0.7, 0, 1) * math.pi) + 2.1 * smooth((k - 0.66) / 0.34) -- cede na queda, encolhe e empurra
-				pitch = -9 * (1 - smooth(k / 0.5)) + 15 * smooth((k - 0.5) / 0.5)
+				squash = -1.2 * sin(clamp(k / 0.75, 0, 1) * math.pi) + 1.5 * smooth((k - 0.7) / 0.3) -- cede na queda, encolhe e empurra
+				pitch = -9 * (1 - smooth(k / 0.6)) - 15 * smooth((k - 0.6) / 0.4) -- quem pula para a frente se joga para a frente
 			else
 				local k = (c - STANCE) / (1 - STANCE)
-				height = 4 * k * (1 - k) * (1.7 + 1.9 * clamp(speed / 26, 0, 1))
-				squash = 2.1 * (1 - smooth(k / 0.5))
-				pitch = 15 - 28 * smooth(k)
-				stretch = 1 - smooth(k / 0.45)
+				height = 4 * k * (1 - k) * (1.8 + 2 * clamp(speed / 26, 0, 1))
+				squash = 1.5 * (1 - smooth(k / 0.6))
+				pitch = -15 - 9 * sin(k * math.pi) + 6 * smooth((k - 0.6) / 0.4)
+				stretch = 1 - smooth((k - 0.12) / 0.6)
 				tuck = sin(k * math.pi)
 			end
+		end
+		if not keys and fall <= 0 then -- o corpo fica no lugar enquanto encolhe e avança no ar, em vez de deslizar sempre igual
+			local c, mid = cycle % 1, STANCE / 2
+			root = CF(root.LookVector * (-0.85 * speed * PERIOD * (sin(TAU * (c - mid)) + sin(TAU * mid)) / TAU)) * root
 		end
 		local jump = if keys then sample(keys, "jump", u, 0) else 0
 		if jump > 0.05 then
@@ -204,7 +208,6 @@ function GuardiaoSapo.new(at: CFrame, scale: number, blow: number): Body
 			table.insert(self.landed, (root * CF(0, 0, -1 * scale)).Position)
 			springs.hip.v += V(0, if first then -16 else -9, 0)
 			springs.head.v += V(-70, 0, 0)
-			springs.papo.v += V(4, 0, 0)
 			first = false
 		end
 		airborne = air
@@ -217,14 +220,13 @@ function GuardiaoSapo.new(at: CFrame, scale: number, blow: number): Body
 			hip = V(slow * 0.18 * calm, breath * 0.13 * calm - 0.1 + squash, 0),
 			body = V(-4 + breath * 1.3 * calm + pitch, slow * 2.5 * calm + swirl * 8, -slow * 1.6 * calm - swirl * 5),
 			head = V(2 - breath * 1.6 * calm + 5 * croak - pitch * 0.55, sin(now * 0.43) * 12 * calm + swirl * 14, sin(now * 0.31) * 3 * calm),
-			papo = V(0.1 * (breath + 1) * calm + croak, 0, 0),
 			D = HAND, E = side(HAND, -1), RD = ZERO, RE = ZERO,
 		}
 		if air and not keys then -- no ar as mãos recolhem e depois vão buscar o chão
 			local down = if fall > 0 then smooth((since - 0.55) / 0.45) else smooth((cycle % 1 - 0.62) / 0.3)
 			for name, s in pairs({ D = 1, E = -1 }) do
-				aim[name] = side(V(6.4, 3.6, -2.6):Lerp(V(5.8, 1.9, -5.4), down), s)
-				aim["R" .. name] = V(-24 + 60 * down, 0, 0)
+				aim[name] = side(V(5.9, 2.7, -1.6):Lerp(V(5, 2.7, -6), down), s)
+				aim["R" .. name] = V(-30 + 62 * down, 0, 0)
 			end
 			if fall > 0 then
 				aim.D, aim.E = V(8, 7.4, -2.4):Lerp(aim.D, down), V(-8, 7.4, -2.4):Lerp(aim.E, down)
@@ -234,7 +236,6 @@ function GuardiaoSapo.new(at: CFrame, scale: number, blow: number): Body
 			for _, field in ipairs({ "hip", "body", "head", "D", "E", "RD", "RE" }) do
 				aim[field] = sample(keys, field, u, aim[field])
 			end
-			aim.papo = V(sample(keys, "papo", u, aim.papo.X), 0, 0)
 		end
 		local sword = move and move.sword
 		self.armed = sword ~= nil and u > sword[1] and u < sword[2]
@@ -256,8 +257,6 @@ function GuardiaoSapo.new(at: CFrame, scale: number, blow: number): Body
 		bones.Corpo, bones.Cabo = torso, torso
 		local head = torso * about(NECK, turn(springs.head.x))
 		bones.Cabeca = head
-		local puff = clamp(springs.papo.x.X, 0, 1.25)
-		bones.Papo = head * CF(0, -0.95 * puff, -0.95 * puff) * about(THROAT, turn(V(-10 * puff, 0, 0)))
 		local shut = math.max(pulse(now, 3.7, 0.24), pulse(now - 0.3, 11.1, 0.24), if height > 0.5 and fall <= 0 then 0.25 else 0)
 		for name, s in pairs({ D = 1, E = -1 }) do
 			bones["Palpebra" .. name] = head * about(side(EYE, s), turn(V(38 - 142 * shut, 0, 0)))
@@ -281,9 +280,12 @@ function GuardiaoSapo.new(at: CFrame, scale: number, blow: number): Body
 			local toes = 0
 			if air then
 				feet[name] = nil
-				ankle = home + lift * 1 + (if fall > 0 then V(s * 0.3, -2.4 * (1 - smooth((since - 0.6) / 0.4)), 0.8) else V(0, -2.6 * stretch + 0.2 * tuck, 4.6 * stretch - 0.5 * (1 - stretch) * tuck))
-				ankle = V(ankle.X, math.max(ankle.Y, home.Y), ankle.Z)
-				toes = -62 * stretch - 14 * tuck
+				ankle = home + lift * 1 + (if fall > 0 then V(s * 0.3, -2.4 * (1 - smooth((since - 0.6) / 0.4)), 0.8) else V(0, -2.4 * stretch - 1.3 * (1 - stretch) * tuck, 6 * stretch + 1.4 * (1 - stretch) * tuck))
+				toes = -34 * stretch - 8 * tuck
+				local was = kept[name] or ankle
+				ankle = was + (ankle - was) * (1 - exp(-dt * 15))
+				kept[name] = ankle
+				ankle = V(ankle.X, math.max(ankle.Y, home.Y + FOOT * sin(rad(-toes))), ankle.Z)
 			else
 				local spot = feet[name] or root * (home * scale)
 				local rel = root:PointToObjectSpace(spot) / scale - home
@@ -293,11 +295,12 @@ function GuardiaoSapo.new(at: CFrame, scale: number, blow: number): Body
 				end
 				feet[name] = root * ((home + rel) * scale)
 				ankle = home + rel
-				toes = -40 * smooth((cycle % 1 / STANCE - 0.7) / 0.3) * (if keys or cycle % 1 <= 0.02 then 0 else 1)
-				ankle += V(0, -toes / 40 * 1.1, 0)
+				toes = -34 * smooth((cycle % 1 / STANCE - 0.66) / 0.34) * (if keys or cycle % 1 <= 0.02 then 0 else 1)
+				ankle += V(0, FOOT * sin(rad(-toes)), -FOOT * (1 - math.cos(rad(toes))))
+				kept[name] = ankle
 			end
 			local hip = torso * side(HIP, s)
-			local knee, heel = reach(hip, ankle, LEG1, LEG2, V(s * 0.8, 0.35, -0.75))
+			local knee, heel = reach(hip, ankle, LEG1, LEG2, V(s, 0.35 - 0.3 * tuck, -0.75 + 0.35 * tuck))
 			bones["Coxa" .. name] = frame(hip, knee, UP) * frame(side(HIP, s), side(KNEE, s), UP):Inverse()
 			bones["Canela" .. name] = frame(knee, heel, UP) * frame(side(KNEE, s), home, UP):Inverse()
 			bones["Pe" .. name] = CF(heel) * turn(V(toes, 0, 0)) * CF(-home)

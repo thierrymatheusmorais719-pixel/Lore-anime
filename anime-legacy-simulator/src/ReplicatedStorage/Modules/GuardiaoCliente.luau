@@ -173,7 +173,7 @@ local function raise(who: Player, blow: number, fresh: boolean)
 		if not eye or not here then
 			return 0
 		end
-		return if (eye.CFrame.Position - here.Position - UP * rule.Height * 0.5).Magnitude < rule.Height * 0.55 then 0.75 else 0 -- a câmera entrou no corpo: ele deixa ver através
+		return if (eye.CFrame.Position - here.Position - UP * rule.Height * 0.5).Magnitude < rule.Height * 0.55 then 1 else 0 -- a câmera entrou no corpo: ele some da tela do dono
 	end else nil)
 	if rule.Ride then
 		board(s, body, blow)

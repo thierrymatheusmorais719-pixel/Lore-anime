@@ -99,8 +99,7 @@ function GuardiaoDesperto.show(place: () -> CFrame?, blow: number, life: number,
 				center += V(0, math.sin(now * 1.6) * 0.5, 0)
 			end
 			part.CFrame = base * CF(center)
-			local solid = if ORDER[i] == "Glow" then 0 else 0.06
-			part.Transparency = 1 - (1 - math.max(solid, veiled)) * rise * (1 - out)
+			part.Transparency = 1 - (1 - veiled) * math.min(1, rise * 4) * (1 - out)
 		end
 		rim.OutlineTransparency = 1 - 0.4 * rise * (1 - out) * (1 - veiled)
 		host.CFrame = base * CF(0, 11, 0)

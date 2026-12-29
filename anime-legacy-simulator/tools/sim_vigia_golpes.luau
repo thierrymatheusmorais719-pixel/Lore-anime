@@ -140,12 +140,21 @@ do
 	check(seen.phase == 3 and seen.evolve and math.abs(seen.evolve - Olhar.Evolve) < 0.06, "abre com três gotas, que viram a estrela", tostring(seen.phase) .. " / " .. tostring(seen.evolve))
 	check(p.Character.Head:FindFirstChild("OlharIrisD", true).ImageContent.Object.writes > (seen.star or 1e9) + 60, "o desenho fica colado na cabeca e a estrela gira sem parar")
 	check(drops > 0 and stains > 0 and stains <= 12, "o sangue pinga e mancha o chão, com limite", drops .. " / " .. stains)
+	do -- na última fase os olhos brilham; a luz sai do lugar dos olhos, e a boca fechada está no rosto
+		local head = p.Character.Head
+		local halo, sun = head.OlharFolha:FindFirstChild("OlharHaloD", true), head:FindFirstChild("OlharLuzE")
+		check(halo and halo.Visible and halo.ImageTransparency < 0.45 and sun and sun.Luz.Enabled and sun.Position.X > 0 and sun.Position.Z < -0.4 and #head:GetChildren() < 20, "os olhos brilham no rosto")
+		local px = Olhar.image("Acesos").Object
+		local function alpha(x, y) return bit32.rshift(buffer.readu32(px.pixels, (math.floor((0.92 - y) / 2 * px.Size.Y) * px.Size.X + math.floor((x + 1) / 2 * px.Size.X)) * 4), 24) end
+		check(alpha(0, -0.54) > 200 and alpha(0.12, -0.547) > 120 and alpha(0.3, -0.54) == 0, "e a boca fechada aparece", alpha(0, -0.54))
+	end
 	check(Olhar.masked(p.Character) and not Cine.Active and p.Character.HumanoidRootPart.Anchored == false, "os olhos continuam acesos no rosto e o jogador fica livre")
 	check(p.Character.Humanoid.Health >= life, "ninguém o machuca durante a cena")
 	SIM.frames(180)
 	fire("TechniqueRequest", "OlharTempestade", EAST)
 	SIM.frames(60)
 	check(p:GetAttribute("Olho") == false and not Olhar.masked(p.Character) and p.Character.Head.face.Transparency == 0 and not p.Character.Head:FindFirstChild("OlharFolha") and p:GetAttribute("Gotas") == 0, "a mesma tecla apaga e o rosto volta ao normal")
+	check(p.Character.Head:FindFirstChild("OlharLuzE") == nil and p.Character.Head:FindFirstChild("OlharLuzD") == nil, "e a luz dos olhos some junto")
 	SIM.frames(13 * 60)
 	for _ = 1, 3 do fire("TechniqueRequest", "OlharTempestade", EAST) SIM.frames(math.ceil(GameConfig.OlharFases.Every * 60) + 6) end
 	fire("TechniqueRequest", "OlharTempestade", EAST)

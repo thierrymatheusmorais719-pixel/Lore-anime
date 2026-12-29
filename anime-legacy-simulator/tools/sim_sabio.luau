@@ -122,7 +122,7 @@ local g = giant()
 check(g ~= nil and #g:GetChildren() >= 15, "G: o modelo do arquivo aparece", g and #g:GetChildren())
 local function low()
 	local y = 1e9
-	for _, part in ipairs(g and g:GetChildren() or {}) do y = math.min(y, part.Position.Y - part.Size.Y / 2) end
+	for _, part in ipairs(g and g:GetChildren() or {}) do if part.Transparency < 0.9 then y = math.min(y, part.Position.Y - part.Size.Y / 2) end end -- a espada guardada não conta
 	return y - (p.Character.HumanoidRootPart.Position.Y - 3)
 end
 check(low() > 25, "ele vem caindo do céu", low())
@@ -139,16 +139,17 @@ SIM.frames(math.ceil(rule.Hit * 60) + 6)
 local steps = {}
 for k, x in ipairs(SIM.messages(p, "PowerEffect")) do if k > m and x[3] == "DonoSoco" then table.insert(steps, x[6]) end end
 check(#steps == 1 and hits() - n == 1, "o clique vira uma patada dele, uma de cada vez", #steps .. " / " .. hits() - n)
-local high = 0
+local high, deep, foot = -1e9, 1e9, -1e9
 for _ = 1, 90 do
 	p.Character.HumanoidRootPart.CFrame += V(0, 0, 0.5)
 	SIM.frames(1)
-	high = math.max(high, low())
+	local floor = p.Character.HumanoidRootPart.Position.Y - 3
+	high, deep, foot = math.max(high, g.Corpo.Position.Y - floor), math.min(deep, g.Corpo.Position.Y - floor), math.max(foot, math.min(g.PeD.Position.Y, g.PeE.Position.Y) - floor)
 end
-check(high > 3 and high < 16, "andando, ele vai aos pulos", high)
+check(high - deep > 8 and high - deep < 26 and foot > 3, "andando, ele vai aos pulos, com os dois pés fora do chão", string.format("corpo sobe %.1f, pés %.1f", high - deep, foot))
 SIM.frames(60)
 check(math.abs(low()) < 4, "e para no chão")
-do -- o corpo de sapo: juntas ligadas, perna que estica, pé que não escorrega, papo, pálpebra e a espada
+do -- o corpo de sapo: juntas ligadas, perna que estica, pé que não escorrega, pálpebra e a espada
 	local Sapo = require(RS.Modules.GuardiaoSapo)
 	local frog = Sapo.new(CFrame.new(0, 0, 0), 1, 0.5)
 	local dt, clock = 1 / 60, os.clock()
@@ -170,15 +171,15 @@ do -- o corpo de sapo: juntas ligadas, perna que estica, pé que não escorrega,
 	end
 	for _ = 1, 120 do step(0) end -- a queda do céu fica fora da medida
 	jerk, finite = 0, true
-	local puff, blink, base = 0, 0, frog.bones.PalpebraD.LookVector.Y
-	for _ = 1, 400 do step(0) puff = math.max(puff, (frog.bones.Cabeca * V(0, 4.5, -3.6) - frog.bones.Papo * V(0, 4.5, -3.6)).Magnitude) blink = math.max(blink, math.abs(frog.bones.PalpebraD.LookVector.Y - base)) end
-	check(puff > 0.8 and blink > 0.4, "parado, ele coaxa enchendo o papo e pisca", string.format("%.1f / %.1f", puff, blink))
+	local blink, base = 0, frog.bones.PalpebraD.LookVector.Y
+	for _ = 1, 400 do step(0) blink = math.max(blink, math.abs(frog.bones.PalpebraD.LookVector.Y - base)) end
+	check(blink > 0.4 and frog.bones.Papo == nil, "parado, ele pisca, e não há bola no pescoço", blink)
 	local slide, foot, lands, up, short, long = 0, nil, 0, 0, 99, 0
 	for _ = 1, 360 do
 		local root = step(6)
 		lands += #frog.landed
 		up = math.max(up, frog.height)
-		local heel = (root * frog.bones.PeE * V(-3.3, 0.5, 1.9))
+		local heel = (root * frog.bones.PeE * V(-3.3, 0.5, -4.2)) -- a ponta dos dedos, que é o que segura no chão
 		local leg = (frog.bones.Corpo * V(-2.2, 1.5, 1.9) - frog.bones.PeE * V(-3.3, 0.5, 1.9)).Magnitude
 		short, long = math.min(short, leg), math.max(long, leg)
 		if frog.height <= 0.12 and foot then slide = math.max(slide, math.abs(heel.Z - foot.Z)) end

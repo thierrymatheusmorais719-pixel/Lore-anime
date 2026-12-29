@@ -355,7 +355,8 @@ local function showMesh(place: CFrame | () -> CFrame?, scale: number, blow: numb
 			workspace:BulkMoveTo(parts, frames, Enum.BulkMoveMode.FireCFrameChanged)
 			local alpha = math.max(1 - t / (blow * 0.4), 1 - (stop - clock) / LEAVE, 0)
 			if veil then -- a câmera do dono passa por dentro do corpo: ele fica translúcido para não tapar a luta
-				seen += (veil() - seen) * 0.15
+				seen += (veil() - seen) * 0.25
+				seen = if seen < 0.02 then 0 elseif seen > 0.98 then 1 else seen
 			end
 			local bow, blade = shown.Arco or 0, shown.Espada or 0
 			for i, bit in ipairs(parts) do

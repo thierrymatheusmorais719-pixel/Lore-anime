@@ -247,10 +247,11 @@ local FACE = { -1, 1, -1.08, 0.92 } -- quadrado, como o desenho de rosto do Robl
 local function patch(x: number, y: number): (number, number, number, number)
 	return 255, 255, 255, max(smooth((1 - sqrt(((abs(x) - 0.4) / 0.46) ^ 2 + ((y - 0.1) / 0.42) ^ 2)) / 0.3), smooth((1 - sqrt((x / 0.4) ^ 2 + ((y + 0.6) / 0.34) ^ 2)) / 0.3))
 end
--- só a boca, pequena e macia. Sem nariz nem riscos na pele: na cabeça lisa do Roblox eles pareciam sujeira
+-- só a boca, fechada: o risco entre os lábios, mais grosso no meio, e a sombra do lábio de baixo. Sem nariz nem riscos na pele: na cabeça lisa do Roblox eles pareciam sujeira
 local MOUTH = { 92, 44, 40 }
 local function mouth(x: number, y: number, px: number): number
-	return 0.75 * stroke(y + 0.735 + 0.35 * x * x, 0.012 * sqrt(max(0, 1 - (x / 0.13) ^ 2)), px * 1.6)
+	local line = 0.95 * stroke(y + 0.54 + 0.5 * x * x, 0.017 * sqrt(max(0, 1 - (x / 0.21) ^ 2)), px * 1.4)
+	return max(line, 0.42 * stroke(y + 0.625 + 0.3 * x * x, 0.012 * sqrt(max(0, 1 - (x / 0.1) ^ 2)), px * 3))
 end
 -- sobrancelha: um traço só, que nasce fino, engorda e termina em ponta; `drop` = quanto ela desce
 local function bar(side: number, y: number, drop: number, px: number): number
@@ -669,8 +670,8 @@ end
 function OlharTempestade.preload(mine: boolean?)
 	make("Rosto", function()
 		paint("Pele", 128, 128, FACE, patch)
-		paint("Fechados", FACE_SIZE, FACE_SIZE, FACE, shut, nil, { { -0.3, 0.5 }, { -0.8, -0.68 } })
-		paint("Acesos", FACE_SIZE, FACE_SIZE, FACE, lit, nil, { { -0.3, 0.55 }, { -0.8, -0.68 } })
+		paint("Fechados", FACE_SIZE, FACE_SIZE, FACE, shut, nil, { { -0.3, 0.5 }, { -0.7, -0.5 } })
+		paint("Acesos", FACE_SIZE, FACE_SIZE, FACE, lit, nil, { { -0.3, 0.55 }, { -0.7, -0.5 } })
 		for kind = 1, #LOOPS - 1 do
 			paintSpin(kind)
 		end
@@ -681,7 +682,11 @@ function OlharTempestade.preload(mine: boolean?)
 				return MOUTH[1], MOUTH[2], MOUTH[3], lip
 			end
 			return 14, 9, 14, brow
-		end, nil, { { 0.2, 0.75 }, { -0.8, -0.68 } })
+		end, nil, { { 0.2, 0.75 }, { -0.7, -0.5 } })
+		paint("Halo", 160, 160, { -1, 1, -1, 1 }, function(x: number, y: number) -- a luz em volta da íris: fraca no meio, para o desenho continuar à vista
+			local r = sqrt(x * x + y * y)
+			return 255, 255, 255, if r < 0.41 then 0.3 + 0.7 * (r / 0.41) ^ 3 else max(0, 1 - (r - 0.41) / 0.59) ^ 1.7
+		end)
 		paintBlood()
 		paint("Conta", 40, 64, { -1, 1, -1.6, 1.6 }, function(x: number, y: number, px: number) -- a gota que escorre pelo fio: ponta fina em cima, barriga embaixo
 			local w = if y > -0.7 then 0.8 * smooth((1.5 - y) / 2.2) ^ 0.8 else 0.8 * sqrt(max(0, 1 - ((y + 0.7) / 0.85) ^ 2))
@@ -733,13 +738,14 @@ end
 -- Cabeça que não é a clássica (rosto dentro da textura, malha própria): enquanto os olhos estão acesos ela fica escondida e no lugar entra uma cabeça
 -- padrão, na mesma cor de pele. Máscaras e óculos também saem da frente
 type Layer = { ImageLabel }
-type Mask = { head: BasePart, sheet: Part?, shell: Model, guis: { SurfaceGui }, tall: number, hidden: { { any } }, lid: number?, shut: Layer, lit: Layer, blood: Layer, iris: { [string]: Layer }, beads: { Layer }, bled: number, lamp: PointLight, red: EditableImage?, wet: number, stage: number, bornAt: number, openAt: number }
+type Mask = { head: BasePart, sheet: Part?, shell: Model, guis: { SurfaceGui }, tall: number, hidden: { { any } }, lid: number?, shut: Layer, lit: Layer, blood: Layer, iris: { [string]: Layer }, beads: { Layer }, bled: number, lamp: PointLight, halo: { [string]: Layer }, sparks: { [string]: ParticleEmitter }, red: EditableImage?, wet: number, stage: number, bornAt: number, openAt: number }
 local masks: { [Model]: Mask } = {}
 local RADIUS, OVER = 0.6, 0.012 -- a cabeça clássica é um cilindro de 1,2 de lado a lado; a casca fica um fio acima dela
 -- as duas voltas da casca: altura e raio em cima e embaixo (a de baixo entra com a curva do queixo), quantas tiras e até que lado vai (seno)
 local ROWS = { { 0.42, RADIUS, -0.4, RADIUS, 10, 0.9 }, { -0.4, RADIUS, -0.57, 0.53, 6, 0.62 } }
 local SHARP = 2 -- pontos da tela de cada tira por ponto do desenho
 local FULL = FACE_SIZE * SHARP
+local HALO = 0.44 -- até onde vai a luz em volta da íris
 local LAP = 2 -- cada tira passa este tanto por cima das vizinhas: sem fresta entre elas
 -- põe um desenho pequeno no lugar certo do rosto, na tira em que ele está
 local function spot(l: ImageLabel, x: number, y: number, wide: number, high: number)
@@ -747,7 +753,7 @@ local function spot(l: ImageLabel, x: number, y: number, wide: number, high: num
 	l.Size = UDim2.fromOffset(wide / 2 * FULL, high / 2 * FULL)
 end
 local function shellOf(carrier: BasePart, tall: number): (Model, { SurfaceGui }, { [string]: Layer })
-	local shell, guis, layers = Instance.new("Model"), {}, { Fechados = {}, Sangue = {}, Acesos = {}, IrisE = {}, IrisD = {}, Conta1 = {}, Conta2 = {} } :: { [string]: Layer }
+	local shell, guis, layers = Instance.new("Model"), {}, { Fechados = {}, Sangue = {}, Acesos = {}, IrisE = {}, IrisD = {}, Conta1 = {}, Conta2 = {}, HaloE = {}, HaloD = {} } :: { [string]: Layer }
 	shell.Name = "OlharFolha"
 	local full = FULL
 	for _, row in ipairs(ROWS) do
@@ -781,9 +787,10 @@ local function shellOf(carrier: BasePart, tall: number): (Model, { SurfaceGui },
 				table.insert(layers[name], l)
 			end
 			local from, to = left / full * 2 - 1, right / full * 2 - 1 -- que pedaço do rosto esta tira mostra
-			for name, near in pairs({ IrisE = { -0.78, -0.04 }, IrisD = { 0.04, 0.78 }, Conta1 = { RUNS[1].x - 0.15, RUNS[1].x + 0.18 }, Conta2 = { RUNS[2].x - 0.18, RUNS[2].x + 0.15 } }) do
+			for name, near in pairs({ IrisE = { -0.78, -0.04 }, IrisD = { 0.04, 0.78 }, HaloE = { -IRIS.x - HALO, -IRIS.x + HALO }, HaloD = { IRIS.x - HALO, IRIS.x + HALO }, Conta1 = { RUNS[1].x - 0.15, RUNS[1].x + 0.18 }, Conta2 = { RUNS[2].x - 0.18, RUNS[2].x + 0.15 } }) do
 				if to > near[1] and from < near[2] and (y0 > 0 or string.sub(name, 1, 4) ~= "Iris") then
-					local l = picture(gui, if string.sub(name, 1, 5) == "Conta" then "Conta" else name, if string.sub(name, 1, 4) == "Iris" then 5 else 3)
+					local halo = string.sub(name, 1, 4) == "Halo"
+					local l = picture(gui, if string.sub(name, 1, 5) == "Conta" then "Conta" elseif halo then "Halo" else name, if halo then 6 elseif string.sub(name, 1, 4) == "Iris" then 5 else 3)
 					l.Name, l.AnchorPoint, l.Visible = "Olhar" .. name, Vector2.zero, false
 					l:SetAttribute("X", left)
 					l:SetAttribute("Y", top)
@@ -857,6 +864,9 @@ function OlharTempestade.unmask(model: Model)
 		masks[model] = nil
 		m.shell:Destroy()
 		m.lamp:Destroy()
+		for _, e in pairs(m.sparks) do
+			(e.Parent :: Attachment):Destroy()
+		end
 		if m.sheet then
 			m.sheet:Destroy()
 		end
@@ -889,6 +899,19 @@ function OlharTempestade.stage(model: Model): number
 	local m = masks[model]
 	return if m then m.stage else 0
 end
+local SHINE: { [number]: Color3 } = { [4] = rgb(255, 34, 44), [5] = rgb(255, 34, 44), [6] = rgb(190, 130, 255) } -- a cor do brilho de cada desenho (o último, dos anéis lilases)
+-- os olhos da última fase brilham: um clarão quando acendem, depois uma luz que respira devagar
+local function shine(m: Mask, now: number)
+	local age = now - m.openAt
+	local flash = exp(-age * 2.2)
+	local power = 0.72 + 0.1 * sin(now * 2.6) + 0.18 * flash
+	for _, layer in pairs(m.halo) do
+		for _, l in ipairs(layer) do
+			l.ImageTransparency = 1 - power
+		end
+	end
+	m.lamp.Brightness = 1.3 + 0.25 * sin(now * 2.6) + 2.4 * flash
+end
 local function light(m: Mask, stage: number)
 	put(m.lit, if stage == OlharTempestade.Sage then images.SabioBoca else images.Acesos, true) -- os olhos do Sábio vêm inteiros no desenho: embaixo fica só a boca
 	m.lamp.Color = if stage == OlharTempestade.Sage then rgb(255, 184, 92) else rgb(255, 120, 110)
@@ -905,7 +928,25 @@ local function light(m: Mask, stage: number)
 	for _, g in ipairs(m.guis) do
 		g.LightInfluence = 0.35 -- acesos: no escuro continuam à vista
 	end
+	local last = stage == OlharTempestade.Star or stage == OlharTempestade.War
+	m.lamp.Range = if last then 6 else 4
 	m.stage, m.lamp.Brightness, m.openAt = stage, 0.7, os.clock()
+	for i, side in ipairs(BOTH) do
+		put(m.halo[side], nil, last)
+		local tone = SHINE[PAIRS[stage][i]]
+		m.sparks[side].Enabled = last
+		if last and tone then
+			m.sparks[side].Color = ColorSequence.new(tone)
+			m.sparks[side]:Emit(4)
+		end
+		for _, l in ipairs(m.halo[side]) do
+			l.ImageColor3 = SHINE[PAIRS[stage][i]] or rgb(255, 34, 44)
+			spot(l, (if side == "D" then IRIS.x else -IRIS.x) - HALO, IRIS.y + HALO, 2 * HALO, 2 * HALO)
+		end
+	end
+	if last then
+		shine(m, m.openAt)
+	end
 end
 -- enquanto o sangue está fresco, uma gota grossa escorre de tempos em tempos por cada fio principal
 local BLEED = 24 -- segundos sangrando
@@ -970,6 +1011,9 @@ local function spinFaces()
 						if m.stage == OlharTempestade.Sage then
 							blink(m, now)
 						end
+						if m.stage == OlharTempestade.Star or m.stage == OlharTempestade.War then
+							shine(m, now)
+						end
 						if m.bled > 0 then
 							runBeads(m, now)
 						end
@@ -1017,7 +1061,22 @@ function OlharTempestade.mask(model: Model, scene: boolean, stage: number?)
 	local lamp = Instance.new("PointLight")
 	lamp.Color, lamp.Range, lamp.Brightness, lamp.Shadows = rgb(255, 120, 110), 4, 0, false
 	lamp.Parent = carrier
-	local m: Mask = { head = head, sheet = sheet, shell = shell, guis = guis, tall = tall, hidden = hidden, shut = layers.Fechados, lit = layers.Acesos, blood = layers.Sangue, iris = { E = layers.IrisE, D = layers.IrisD }, beads = { layers.Conta1, layers.Conta2 }, bled = 0, lamp = lamp, red = nil, wet = 0, stage = 0, bornAt = os.clock(), openAt = 0 }
+	local sparks: { [string]: ParticleEmitter } = {} -- a luz que sai de cada olho na última fase: um clarão macio preso ao rosto, que se vê de longe
+	for side, s in pairs({ E = 1, D = -1 }) do -- a frente da cabeça é -Z: o lado esquerdo de quem olha é o +X dela
+		local spot = Instance.new("Attachment")
+		spot.Name = "OlharLuz" .. side
+		spot.Position = V(s * IRIS.x * RADIUS, (IRIS.y + 0.08) * RADIUS, -sqrt(1 - IRIS.x ^ 2) * RADIUS - 0.06) * tall
+		local e = Instance.new("ParticleEmitter")
+		e.Name, e.Texture, e.Enabled, e.LockedToPart = "Luz", "rbxasset://textures/particles/explosion01_implosion_main.dds", false, true
+		e.Rate, e.Lifetime, e.Speed = 6, NumberRange.new(0.5, 0.7), NumberRange.new(0)
+		e.LightEmission, e.LightInfluence, e.ZOffset, e.Rotation = 1, 0, 0.05, NumberRange.new(0, 360)
+		e.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.55 * tall), NumberSequenceKeypoint.new(0.5, 0.8 * tall), NumberSequenceKeypoint.new(1, 0.55 * tall) })
+		e.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.5, 0.72), NumberSequenceKeypoint.new(1, 1) })
+		e.Parent = spot
+		spot.Parent = carrier
+		sparks[side] = e
+	end
+	local m: Mask = { head = head, sheet = sheet, shell = shell, guis = guis, tall = tall, hidden = hidden, shut = layers.Fechados, lit = layers.Acesos, blood = layers.Sangue, iris = { E = layers.IrisE, D = layers.IrisD }, beads = { layers.Conta1, layers.Conta2 }, bled = 0, lamp = lamp, halo = { E = layers.HaloE, D = layers.HaloD }, sparks = sparks, red = nil, wet = 0, stage = 0, bornAt = os.clock(), openAt = 0 }
 	masks[model] = m
 	spinFaces()
 	if not scene then
