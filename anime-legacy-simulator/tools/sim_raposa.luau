@@ -109,27 +109,56 @@ k = play(24, function(who)
 	return who == p and home + dir * 260 + V(0, 4, 0) or FAR
 end)
 check((k.FoxLeap or 0) >= 1, "de longe salta em cima", k.FoxLeap)
-check((k.FoxCharge or 0) == 0 and (k.FoxDash or 0) == 0, "esfera e investida só na fase 2")
+do
+	k, h, list = play(60, function(who)
+		away += 0.01
+		return who == p and home + CFrame.Angles(0, away, 0).LookVector * 260 + V(0, 4, 0) or FAR
+	end)
+	local START = { FoxCharge = "esfera", FoxGather = "rajada", FoxSky = "chuva", FoxSweep = "raio", FoxClaw = "garra", FoxRoar = "rugido", FoxLeap = "salto" }
+	local order, twice, blasts, others = {}, false, 0, 0
+	for _, m in ipairs(list) do
+		local name = START[m[3]]
+		if name then
+			twice = twice or order[#order] == name and name ~= "garra"
+			table.insert(order, name)
+			if ({ FoxCharge = 1, FoxGather = 1, FoxSky = 1 })[m[3]] then blasts += 1 else others += 1 end
+		end
+	end
+	check((k.FoxCharge or 0) >= 1 and (k.FoxGather or 0) >= 1 and (k.FoxSky or 0) >= 1, "a Bijudama sai desde a fase 1, de três jeitos", table.concat(order, ", "))
+	check(blasts >= others * 0.8, "Bijudama tanto quanto os golpes de corpo", blasts .. " de " .. #order .. " golpes em 60 s")
+	check(not twice, "nunca repete o mesmo golpe em seguida")
+	check((k.FoxPop or 0) >= C.Volley.Count + C.Rain.Count and k.FoxSpit == k.FoxGather * C.Volley.Count, "cada bolinha estoura", string.format("%d tiros da rajada, %d explosões pequenas", k.FoxSpit or 0, k.FoxPop or 0))
+	check((k.FoxSweep or 0) == 0 and (k.FoxDash or 0) == 0, "raio e investida só na fase 2")
+end
 do -- sair do círculo antes do golpe evita o dano
-	local safe, last = home + V(0, 4, 0), 0
-	local _, dodged = play(16, function(who)
+	local safe, last, clock = home + V(0, 4, 0), 0, 0
+	local rings = {}
+	local function free(at)
+		for _, one in ipairs(rings) do
+			if one.till > clock and ((at - one.at) * FLAT).Magnitude < one.r + 6 then return false end
+		end
+		return true
+	end
+	local _, dodged, marks = play(40, function(who)
 		if who ~= p then
 			return FAR
 		end
-		for i = last + 1, #SIM.messages(p, "PowerEffect") do
-			local m = SIM.messages(p, "PowerEffect")[i]
+		clock += 0.1
+		local list = SIM.messages(p, "PowerEffect")
+		for i = last + 1, #list do
+			local m = list[i]
 			last = i
-			if m[3] == "FoxLeap" or m[3] == "FoxClaw" or m[3] == "FoxRoar" then
-				local out = (safe - m[4]) * FLAT
-				out = out.Magnitude > 1 and out.Unit or V(1, 0, 0)
-				safe = m[4] + out * (m[5].Y + 6) + V(0, 4, 0)
-				if ((safe - home) * FLAT).Magnitude > C.Arena + 20 then
-					safe = m[4] - out * (m[5].Y + 6) + V(0, 4, 0)
-				end
+			if m[3] == "FoxLeap" or m[3] == "FoxClaw" or m[3] == "FoxRoar" or m[3] == "FoxMark" then
+				table.insert(rings, { at = m[4], r = m[5].Y, till = clock + m[5].Z + 0.35 })
 			end
+		end
+		for try = 0, 400 do -- o lugar livre mais perto
+			if free(safe) then break end
+			safe = home + CFrame.Angles(0, try * 2.4, 0).LookVector * math.sqrt(try / 400) * 400 + V(0, 4, 0)
 		end
 		return safe
 	end)
+	check((marks and #marks or 0) > 20, "a conta do desvio viu avisos de verdade", #marks)
 	check(dodged[p] == 0, "quem sai do aviso vermelho não leva nada", dodged[p])
 end
 
@@ -163,6 +192,7 @@ end, function()
 	rage = rage or fox:GetAttribute("Fox") == "Furia"
 end)
 check((k.FoxCharge or 0) >= 1 and k.FoxShot == k.FoxCharge and (k.FoxBurst or 0) >= 1, "carrega, atira e explode a esfera", string.format("%d cargas, %d tiros, %d explosões", k.FoxCharge or 0, k.FoxShot or 0, k.FoxBurst or 0))
+check((k.FoxSweep or 0) >= 1, "na fúria entra o raio que varre o chão", k.FoxSweep)
 check((k.FoxDash or 0) >= C.Dash.Count, "investidas em cadeia", k.FoxDash)
 do
 	local inside = true
@@ -310,7 +340,7 @@ do
 	end
 	local bubble = false
 	local foot = home
-	local shots = { { "FoxClaw", foot, V(0, 25, 1) }, { "FoxRoar", foot, V(0, 72, 1.3) }, { "FoxLeap", foot + V(40, 0, 0), V(0.7, 32, 1.7) }, { "FoxCharge", foot, V(0, 9, 2.4) }, { "FoxMark", foot + V(90, 0, 0), V(0, 56, 1) }, { "FoxShot", foot + V(90, 4, 0), foot + V(20, 28, 0) }, { "FoxBurst", foot + V(90, 0, 0), V(0, 38, 14) }, { "FoxDash", foot + V(60, 0, 0), V(foot.X, 19, foot.Z) } }
+	local shots = { { "FoxClaw", foot, V(0, 25, 1) }, { "FoxRoar", foot, V(0, 72, 1.3) }, { "FoxLeap", foot + V(40, 0, 0), V(0.7, 32, 1.7) }, { "FoxCharge", foot, V(0, 9, 2.4) }, { "FoxMark", foot + V(90, 0, 0), V(0, 56, 1) }, { "FoxShot", foot + V(90, 4, 0), foot + V(20, 28, 0) }, { "FoxBurst", foot + V(90, 0, 0), V(0, 38, 14) }, { "FoxDash", foot + V(60, 0, 0), V(foot.X, 19, foot.Z) }, { "FoxGather", foot, V(1.3, 0.5, 5) }, { "FoxSpit", foot + V(90, 0, 0), foot + V(20, 28, 0) }, { "FoxPop", foot + V(90, 0, 0), V(14, 44, 5) }, { "FoxSky", foot, V(0, 24, 2.2) }, { "FoxDrop", foot + V(80, 0, 0), V(0, 16, 1.6) }, { "FoxSweep", foot, V(-0.8, 0.8, 260) } }
 	for _, shot in ipairs(shots) do
 		effect:FireAllClients(nil, "", shot[1], shot[2], shot[3])
 		for _ = 1, 60 do
@@ -322,7 +352,7 @@ do
 			most = math.max(most, #fx:GetDescendants())
 		end
 	end
-	for _, name in ipairs({ "Warning", "ClawScar", "SphereCore", "SphereHeart", "SphereTrail", "SphereFire" }) do
+	for _, name in ipairs({ "Warning", "ClawScar", "SphereCore", "SphereHeart", "SphereTrail", "SphereFire", "SmallSphere", "SweepBeam" }) do
 		check(seen[name], "aparece: " .. name)
 	end
 	check(not bubble, "nenhuma bolha transparente nos golpes")

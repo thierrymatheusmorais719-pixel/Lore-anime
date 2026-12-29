@@ -156,6 +156,54 @@ RAPOSA_CENA = function(collect, terrain, list, mats, mood)
 	fire("FoxLeap", goal, V(0.7, C.Leap.Radius, 1.7))
 	SIM.frames(76)
 	shot("raposa_salto", foot + face * 252 + side * 150 + V(0, 22, 0), foot + face * 88 - side * 61 + V(0, 190, 0))
+	SIM.frames(300)
+	-- a rajada, a chuva e o raio
+	local wide, mid = foot + face * 520 + side * 330 + V(0, 90, 0), foot + face * 190 + V(0, 70, 0)
+	local mouth = foot + face * -C.Mouth.Z + V(0, C.Mouth.Y, 0)
+	local spots = {}
+	for i = 1, C.Volley.Count do spots[i] = ground(foot + face * (330 + i % 2 * 40) + side * (-150 + i * 50)) end
+	fire("FoxGather", foot, V(C.Volley.Charge, C.Volley.Gap, C.Volley.Count))
+	for i = 1, C.Volley.Count do
+		task.delay(C.Volley.Charge + (i - 1) * C.Volley.Gap - C.Volley.Lock, fire, "FoxMark", spots[i], V(0, C.Volley.Radius, 1.4))
+		task.delay(C.Volley.Charge + (i - 1) * C.Volley.Gap, function()
+			fire("FoxSpit", spots[i], mouth)
+			task.delay((spots[i] - mouth).Magnitude / C.Volley.Speed, fire, "FoxPop", spots[i], V(C.Volley.Core, C.Volley.Radius, C.Volley.Crater))
+		end)
+	end
+	SIM.frames(120)
+	shot("raposa_rajada1", wide, mid)
+	SIM.frames(48)
+	shot("raposa_rajada2", wide, mid)
+	SIM.frames(420)
+	fire("FoxSky", foot, V(0, C.Sphere.Core * 0.8, C.Rain.Charge))
+	for i = 1, C.Rain.Rage do
+		task.delay(C.Rain.Charge + C.Rain.Up + i * C.Rain.Gap, function()
+			local g = ground(foot + face * (290 + math.cos(i * 2.4) * 30 * math.sqrt(i)) + side * math.sin(i * 2.4) * 38 * math.sqrt(i))
+			fire("FoxMark", g, V(0, C.Rain.Radius, C.Rain.Fall))
+			fire("FoxDrop", g, V(0, C.Rain.Core, C.Rain.Fall))
+			task.delay(C.Rain.Fall, fire, "FoxPop", g, V(C.Rain.Core, C.Rain.Radius, C.Rain.Crater))
+		end)
+	end
+	SIM.frames(120)
+	shot("raposa_chuva1", foot + face * 430 + side * 260 + V(0, 40, 0), foot + face * 90 + V(0, 150, 0))
+	SIM.frames(28)
+	shot("raposa_chuva2", foot + face * 560 + side * 330 + V(0, 40, 0), foot + face * 120 + V(0, 190, 0))
+	SIM.frames(168)
+	shot("raposa_chuva3", foot + face * 640 + side * 300 + V(0, 110, 0), foot + face * 200 + V(0, 100, 0))
+	SIM.frames(420)
+	fire("FoxSweep", foot, V(-0.87, 0.87, 300))
+	for i = 1, C.Beam.Points do
+		local k = (i - 1) / (C.Beam.Points - 1)
+		local g = ground(foot + CFrame.Angles(0, -0.87 + 1.74 * k, 0).LookVector * 300)
+		fire("FoxMark", g, V(0, C.Beam.Radius, C.Beam.Charge + C.Beam.Sweep * k))
+		task.delay(C.Beam.Charge + C.Beam.Sweep * k, fire, "FoxPop", g, V(C.Beam.Width, C.Beam.Radius, C.Beam.Crater))
+	end
+	SIM.frames(102)
+	shot("raposa_raio1", wide, mid)
+	SIM.frames(42)
+	shot("raposa_raio2", wide, mid)
+	SIM.frames(36)
+	shot("raposa_raio3", wide, mid)
 end
 
 -- CENA=bosque: a ilha Bosque Selvagem com as feras, os mansos e as montarias desenhados pelos scripts do jogo

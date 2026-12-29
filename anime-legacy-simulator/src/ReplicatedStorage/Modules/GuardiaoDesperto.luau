@@ -53,12 +53,12 @@ function GuardiaoDesperto.show(place: () -> CFrame?, blow: number, life: number,
 	local host = kit.anchor(at * CF(0, 11, 0), life + 1.4)
 	local lamp = kit.light(host, GuardiaoOsso.Violet, 40, life, true)
 	if lamp then
-		lamp.Brightness = 1.8
+		lamp.Brightness = 0.8
 	end
 	local flames = {}
 	for _, spot in ipairs({ V(0, -4, 6), V(12, 4, 5), V(-12, 4, 5) }) do -- a energia sobe por trás dele
 		table.insert(flames, kit.emitter(kit.at(host, spot), kit.TEX.energy, GuardiaoOsso.Lilac, { Rate = if low then 5 else 14, Lifetime = NumberRange.new(0.6, 1.1), Speed = NumberRange.new(5, 12),
-			SpreadAngle = Vector2.new(24, 24), ZOffset = -4, LightEmission = 0.8, LightInfluence = 0, Size = kit.seq(0, 3, 0.4, 5, 1, 0), Transparency = kit.seq(0, 0.7, 0.4, 0.6, 1, 1) }))
+			SpreadAngle = Vector2.new(24, 24), ZOffset = -4, LightEmission = 0.35, LightInfluence = 0, Size = kit.seq(0, 3, 0.4, 5, 1, 0), Transparency = kit.seq(0, 0.7, 0.4, 0.6, 1, 1) }))
 	end
 	local rim = Instance.new("Highlight")
 	rim.FillTransparency, rim.OutlineTransparency, rim.OutlineColor = 1, 1, GuardiaoOsso.Pale
@@ -102,7 +102,7 @@ function GuardiaoDesperto.show(place: () -> CFrame?, blow: number, life: number,
 			local solid = if ORDER[i] == "Glow" then 0 else 0.06
 			part.Transparency = 1 - (1 - math.max(solid, veiled)) * rise * (1 - out)
 		end
-		rim.OutlineTransparency = 1 - 0.65 * rise * (1 - out) * (1 - veiled)
+		rim.OutlineTransparency = 1 - 0.4 * rise * (1 - out) * (1 - veiled)
 		host.CFrame = base * CF(0, 11, 0)
 	end)
 	return { punch = function(step: number, hit: number?, _range: number?): number

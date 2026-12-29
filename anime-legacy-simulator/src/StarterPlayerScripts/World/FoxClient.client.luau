@@ -70,6 +70,7 @@ end
 type View = {
 	model: Model, rig: FoxPose.Rig, state: FoxPose.State, goal: FoxPose.State, foot: CFrame, aura: { ParticleEmitter }, rates: { number }, light: PointLight, shadow: Part,
 	jump: { from: Vector3, to: Vector3, start: number, crouch: number, time: number }?, rush: { from: Vector3, to: Vector3, start: number }?, claw: number, pound: number, roar: number, charge: number, died: number, howled: number,
+	volley: { start: number, charge: number, gap: number, count: number }?, sky: number, sweep: { start: number, from: number, to: number }?, -- a rajada, a chuva e o raio
 }
 local view: View? = nil
 local building = false
@@ -115,7 +116,7 @@ local function open(model: Model, root: BasePart): View
 	shadow.Color, shadow.Material, shadow.Transparency = rgb(14, 10, 18), Enum.Material.SmoothPlastic, 0.6
 	shadow.Anchored, shadow.CanCollide, shadow.CanTouch, shadow.CanQuery, shadow.CastShadow = true, false, false, false, false
 	shadow.Parent = rig.Folder -- some junto com ela
-	return { shadow = shadow, model = model, rig = rig, state = FoxPose.blank(), goal = FoxPose.blank(), foot = root.CFrame * CF(0, -FoxConfig.BodyHeight, 0), aura = aura, rates = rates, light = light, jump = nil, rush = nil, claw = -9, pound = 1, roar = -9, charge = -9, died = 0, howled = -9 }
+	return { shadow = shadow, model = model, rig = rig, state = FoxPose.blank(), goal = FoxPose.blank(), foot = root.CFrame * CF(0, -FoxConfig.BodyHeight, 0), aura = aura, rates = rates, light = light, jump = nil, rush = nil, claw = -9, pound = 1, roar = -9, charge = -9, died = 0, howled = -9, volley = nil, sky = -9, sweep = nil }
 end
 
 -- O RUGIDO saindo da boca: anéis de som que abrem para a frente, saliva, brasas e a câmera tremendo para quem está perto
@@ -226,6 +227,43 @@ local function draw(v: View, root: BasePart, eye: Vector3, dt: number, now: numb
 		local after = load - FoxConfig.Sphere.Charge - 0.05
 		g.kick = if after > 0 then math.exp(-after * 5) * 1.2 else 0
 	end
+	local volley = v.volley
+	if volley then -- a rajada: junta depressa e cospe uma atrás da outra; cada tiro dá um tranco
+		local t = now - volley.start
+		if t < volley.charge - 0.3 then
+			g.charge, g.jaw = 0.6, 0.9
+		elseif t < volley.charge + (volley.count - 1) * volley.gap + 0.45 then
+			local after = (t - volley.charge) % volley.gap
+			g.aim, g.jaw = 0.55, 1.1
+			if t > volley.charge - 0.05 then
+				g.spit, g.kick = 0.75 * math.exp(-after * 5), 0.5 * math.exp(-after * 9)
+			end
+		else
+			v.volley = nil
+		end
+	end
+	local up = now - v.sky
+	if up < FoxConfig.Rain.Charge then -- a chuva: a boca aponta para o céu e fica lá
+		g.charge, g.jaw = 1.15, 1
+	elseif up < FoxConfig.Rain.Charge + 0.9 then
+		g.charge, g.jaw = 1.35, 1.25
+		g.kick = 0.8 * math.exp(-(up - FoxConfig.Rain.Charge) * 5)
+	end
+	local sweep = v.sweep
+	local turned: number? = nil
+	if sweep then -- o raio: segura a boca aberta e varre com o pescoço
+		local c = FoxConfig.Beam
+		local t = now - sweep.start
+		if t < c.Charge then
+			g.aim, g.jaw = 1, 0.9
+		elseif t < c.Charge + c.Sweep + 0.15 then
+			g.spit, g.jaw = 0.8, 1.25
+		else
+			v.sweep = nil
+		end
+		local k = math.clamp((t - c.Charge) / c.Sweep, 0, 1)
+		turned = (sweep.to - sweep.from) * (k - 0.5) * 0.5 * math.clamp(t / 0.8, 0, 1)
+	end
 	if not alive then
 		v.died += dt
 		g.fall, g.jaw = 1, 0.4
@@ -235,6 +273,7 @@ local function draw(v: View, root: BasePart, eye: Vector3, dt: number, now: numb
 	if alive and mode ~= "Dorme" and at.Z < 0 then
 		g.look = math.clamp(math.atan2(-at.X, -at.Z), -0.6, 0.6) * (1 - g.roar)
 	end
+	g.look = turned or g.look
 	for key, speed in pairs(EASE) do
 		local pace = if (key == "charge" or key == "aim") and g.spit > 0 then 15 else speed -- a cabeça desce muito mais rápido do que subiu
 		;(s :: any)[key] += ((g :: any)[key] - (s :: any)[key]) * math.min(1, dt * pace)
@@ -637,6 +676,171 @@ function EFFECT.FoxDash(goal, extra)
 			push(from + dir * along - dir * 3, width, c.Push, c.Lift)
 		end
 	end
+end
+
+-- AS BIJUDAMAS MENORES: a mesma esfera rachada em tamanho pequeno; no gráfico baixo, só a bola preta com a chama roxa, porque caem várias juntas
+local function small(): OrbeRachada.Orbe?
+	return if Graphics.Current.Effects >= 0.6 then OrbeRachada.new(folder) else nil
+end
+local function bolt(from: Vector3, goal: Vector3, time: number, core: number)
+	local ball = shape("SmallSphere", Enum.PartType.Ball, SOOT, Enum.Material.SmoothPlastic, 0, Vector3.one * core, CF(from), time + 1)
+	local fire = violetFire(ball, core * 0.95, 46, { ZOffset = -1 })
+	local began, orb, way = os.clock(), small(), (goal - from).Unit
+	ball.Transparency = if orb then 1 else 0
+	while os.clock() - began < time and ball.Parent do
+		ball.CFrame = CF(from:Lerp(goal, (os.clock() - began) / time))
+		if orb then
+			orb.set(ball.Position, core * 1.15, -way)
+		end
+		task.wait()
+	end
+	if orb then
+		orb.destroy()
+	end
+	fire.Enabled = false
+	ball.Transparency = 1
+end
+
+function EFFECT.FoxGather(foot, extra)
+	local v = view
+	if not v then
+		return
+	end
+	local start = os.clock()
+	v.volley = { start = start, charge = extra.X, gap = extra.Y, count = extra.Z }
+	Audio.play("Ultimate", 0.6, 0.95, foot)
+	local ball = shape("SmallSphere", Enum.PartType.Ball, SOOT, Enum.Material.SmoothPlastic, 0, Vector3.one, CF(FoxPose.mouth(v.rig) or foot), extra.X + extra.Y * extra.Z + 1)
+	local fire = violetFire(ball, 9, 40, { ZOffset = -1 })
+	local length = extra.X + extra.Y * (extra.Z - 1)
+	local orb = small()
+	ball.Transparency = if orb then 1 else 0
+	while os.clock() - start < length and ball.Parent and view == v do -- enche, sai, enche de novo
+		local t = os.clock() - start
+		local k = if t < extra.X then t / extra.X else ((t - extra.X) % extra.Y) / extra.Y
+		ball.Size = Vector3.one * (1 + FoxConfig.Volley.Core * k)
+		ball.CFrame = CF(FoxPose.mouth(v.rig) or foot)
+		if orb then
+			orb.set(ball.Position, ball.Size.X, Vector3.zero)
+		end
+		task.wait()
+	end
+	if orb then
+		orb.destroy()
+	end
+	fire.Enabled = false
+	ball.Transparency = 1
+end
+
+function EFFECT.FoxSpit(goal, from)
+	local c = FoxConfig.Volley
+	local start = if view then FoxPose.mouth(view.rig) or from else from
+	local way = goal - start
+	Audio.play("Blast", 0.45, 1.7, start)
+	Formas.thrust(start, way.Unit, 60, 12, VIOLET, 0.22)
+	kit.groundRing(V(start.X, goal.Y + 0.6, start.Z), VIOLET, 46, 0.35, 1.2)
+	bolt(start, goal, math.max(0.05, (goal - from).Magnitude / c.Speed), c.Core)
+end
+
+function EFFECT.FoxPop(ground, extra)
+	local radius = extra.Y
+	Audio.play("Blast", 0.6, 0.8, ground)
+	push(ground, radius, FoxConfig.Volley.Push, FoxConfig.Volley.Lift)
+	Formas.starburst(ground + V(0, 6, 0), radius * 0.4, VIOLET, 0.25)
+	kit.pack("Explosao", ground + V(0, radius * 0.3, 0), { Scale = radius / 11, Color = VIOLET, Hot = PALE })
+	kit.groundRing(ground + V(0, 0.6, 0), PALE, radius * 1.2, 0.5, 1.8)
+	kit.cracks(ground, radius * 0.85, VIOLET, 7, 3)
+	Formas.crater(ground, radius * 0.4, VIOLET, extra.Z)
+	kit.debris(ground, radius * 0.35, 8, 60, 1.6)
+	dustCloud(ground, radius * 0.6, 10)
+	local far = (workspace.CurrentCamera.CFrame.Position - ground).Magnitude
+	if far < 320 then
+		CameraCine.shake(0.7 * (1 - far / 320), 0.25)
+	end
+end
+
+-- a chuva: a esfera cresce com a boca para o céu, sobe e estoura lá em cima
+function EFFECT.FoxSky(foot, extra)
+	local size, time = extra.Y, extra.Z
+	local start = os.clock()
+	local v = view
+	if v then
+		v.sky = start
+	end
+	Audio.play("Ultimate", 0.7, 0.75, foot)
+	local function mouth(): Vector3
+		return (if v then FoxPose.mouth(v.rig) else nil) or (CF(foot) * CFrame.Angles(0, extra.X, 0) * FoxConfig.Mouth) :: Vector3
+	end
+	local orb = OrbeRachada.new(folder)
+	while os.clock() - start < time do
+		local k = (os.clock() - start) / time
+		orb.set(mouth(), size * (0.05 + 0.95 * k ^ 1.4) * (1 + math.sin(os.clock() * 40) * 0.03 * k), Vector3.zero)
+		task.wait()
+	end
+	local from = orb.Position
+	local top = from + V(0, 360, 0)
+	Audio.play("Blast", 0.7, 1.2, from)
+	Formas.thrust(from, V(0, 1, 0), 160, 26, VIOLET, 0.35)
+	Formas.windDome(from, 60, 14, 1.4, PALE, 0.45)
+	kit.groundRing(foot + V(0, 0.6, 0), PALE, 130, 0.5, 2)
+	Formas.animate(FoxConfig.Rain.Up, function(k)
+		orb.set(from:Lerp(top, 1 - (1 - k) ^ 2), size, V(0, -1, 0))
+	end)
+	orb.destroy()
+	Audio.play("Blast", 0.8, 0.7, top)
+	Formas.starburst(top, 60, VIOLET, 0.4)
+	kit.pack("Explosao", top, { Scale = 7, Color = VIOLET, Hot = PALE })
+end
+
+function EFFECT.FoxDrop(spot, extra)
+	local fall = math.min(0.8, extra.Z)
+	task.wait(extra.Z - fall)
+	local tilt = (spot.X * 0.37 + spot.Z * 0.21) % (math.pi * 2)
+	bolt(spot + V(math.cos(tilt) * 70, 330, math.sin(tilt) * 70), spot, fall, extra.Y)
+end
+
+-- o raio: um jato grosso da boca até o chão, correndo pelo arco avisado
+function EFFECT.FoxSweep(foot, extra)
+	local c = FoxConfig.Beam
+	local start = os.clock()
+	local v = view
+	if v then
+		v.sweep = { start = start, from = extra.X, to = extra.Y }
+	end
+	local function mouth(): Vector3
+		return (if v then FoxPose.mouth(v.rig) else nil) or (CF(foot) * CFrame.Angles(0, (extra.X + extra.Y) / 2, 0) * FoxConfig.Mouth) :: Vector3
+	end
+	Audio.play("Ultimate", 0.7, 1.1, foot)
+	local orb = OrbeRachada.new(folder)
+	while os.clock() - start < c.Charge do
+		local k = (os.clock() - start) / c.Charge
+		orb.set(mouth(), c.Width * 1.5 * (0.05 + 0.95 * k), Vector3.zero)
+		task.wait()
+	end
+	Audio.play("Blast", 0.8, 1.05, foot)
+	local outer = shape("SweepBeam", Enum.PartType.Cylinder, rgb(120, 30, 214), Enum.Material.Neon, 0.35, Vector3.one, CF(foot), c.Sweep + 1)
+	local inner = shape("SweepBeam", Enum.PartType.Cylinder, PALE, Enum.Material.Neon, 0, Vector3.one, CF(foot), c.Sweep + 1)
+	local tip = shape("SweepTip", Enum.PartType.Ball, VIOLET, Enum.Material.Neon, 1, Vector3.one * 8, CF(foot), c.Sweep + 1.6) -- invisível: solta o fogo onde o raio toca
+	local fire = violetFire(tip, 22, 80, { Speed = NumberRange.new(20, 50), Acceleration = V(0, 30, 0) })
+	local fade = 0.18
+	while outer.Parent and os.clock() - start < c.Charge + c.Sweep + fade do
+		local t = os.clock() - start - c.Charge
+		local a = extra.X + (extra.Y - extra.X) * math.clamp(t / c.Sweep, 0, 1)
+		local from = mouth()
+		local goal = foot + CFrame.Angles(0, a, 0).LookVector * extra.Z
+		local reach = math.min(1, t / 0.1) -- o jato sai da boca e só então encosta no chão
+		local long = (goal - from).Magnitude * reach
+		local wide = c.Width * (1 + 0.12 * math.sin(t * 60)) * math.clamp((c.Sweep + fade - t) / fade, 0, 1)
+		local at = CFrame.lookAt(from, goal) * CF(0, 0, -long / 2) * CFrame.Angles(0, math.rad(90), 0)
+		outer.Size, inner.Size = V(long, wide, wide), V(long, wide * 0.5, wide * 0.5)
+		outer.CFrame, inner.CFrame = at, at
+		tip.CFrame = CF(goal)
+		orb.set(from, c.Width * 1.5 * math.clamp((c.Sweep + fade - t) / fade, 0.05, 1), Vector3.zero)
+		task.wait()
+	end
+	fire.Enabled = false
+	outer:Destroy()
+	inner:Destroy()
+	orb.destroy()
 end
 
 PowerEffect.OnClientEvent:Connect(function(_: any, _: any, kind: any, pos: any, extra: any)

@@ -115,10 +115,19 @@ for i, id in ipairs(ORDER) do
 	SIM.frames(60)
 	local low, high = 1e9, -1e9
 	for _, part in ipairs(g and g:GetChildren() or {}) do
-		if string.match(part.Name, "^%a+") ~= "Faisca" then low, high = math.min(low, part.Position.Y - part.Size.Y / 2), math.max(high, part.Position.Y + part.Size.Y / 2) end
+		if not ({ Faisca = 1, MaoD = 1 })[string.match(part.Name, "^%a+")] then low, high = math.min(low, part.Position.Y - part.Size.Y / 2), math.max(high, part.Position.Y + part.Size.Y / 2) end
 	end
 	local floor = p.Character.HumanoidRootPart.Position.Y - 3
 	check(high - low > rule.Height * 0.8 and high - low < rule.Height * 1.3, "tem a altura combinada", high - low)
+	do -- brilho baixo: tom por cima do Neon, luz fraca e chama pouco acesa
+		local bright, lamp, hot = 0, 0, 0
+		for _, d in ipairs(g:GetDescendants()) do
+			if d:IsA("BasePart") and d.Material == Enum.Material.Neon then bright = math.max(bright, d.Color.R, d.Color.G, d.Color.B)
+			elseif d:IsA("PointLight") then lamp = math.max(lamp, d.Brightness)
+			elseif d:IsA("ParticleEmitter") then hot = math.max(hot, d.LightEmission) end
+		end
+		check(bright > 0.5 and bright < 0.85 and lamp <= 0.8 and hot <= 0.5, "o brilho dele é baixo", string.format("cor %.2f, luz %.1f, chama %.2f", bright, lamp, hot))
+	end
 	check(low < floor + rule.Hover + 3 and low > floor - 6, "a base fica no lugar certo do chão", low - floor)
 
 	-- cliques

@@ -216,7 +216,7 @@ function GuardiaoCliente.punch(who: Player, pos: Vector3, dir: Vector3, step: nu
 end
 
 -- o gesto que acompanha cada golpe do Despertar
-local GESTURE: { [string]: string } = { Z = "D", X = "E", C = "D", V = "Dois", TrovoadaAltaC = "Corte", MiragemAltaC = "Portas", CorvosAltaF = "E" }
+local GESTURE: { [string]: string } = { Z = "D", X = "E", C = "D", V = "Dois", TrovoadaAltaC = "Corte", MiragemAltaC = "Portas", CorvosAltaF = "E", VendavalSabioC = "Dois" }
 
 local function watch(who: Player)
 	local old = 0

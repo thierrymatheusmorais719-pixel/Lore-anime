@@ -365,7 +365,7 @@ function VigiaAlado.summon(rider: Model, where: () -> CFrame?, life: number, siz
 	rim.Parent = model
 	model.Parent = host.Parent
 	local lamp = kit.light(host, VigiaAlado.Lilac, math.min(14 * scale, 60), life + 3, true)
-	lamp.Brightness = 1.8
+	lamp.Brightness = 0.8
 	lamp.Enabled = not wait
 	local mist = kit.emitter(host, kit.TEX.energy, VigiaAlado.Lilac, { Rate = if low then 5 else 14, Lifetime = NumberRange.new(0.5, 1), Speed = NumberRange.new(3, 9), Acceleration = V(0, 10, 0), SpreadAngle = Vector2.new(180, 180),
 		Size = kit.seq(0, math.min(scale, 6) * 0.6, 0.4, math.min(scale, 6) * 1.5, 1, 0), Transparency = kit.seq(0, 1, 0.25, 0.7, 1, 1) })
@@ -822,7 +822,7 @@ local function update(rider: Model, g: Giant, dt: number, now: number)
 				p.Transparency = 1 - (1 - (VEIL[p.Name] or CLEAR)) * shown * here * (if BLADE[p.Name] then steel else 1) -- guardada na asa, a lâmina não aparece
 			end
 		end
-		g.rim.FillTransparency, g.rim.OutlineTransparency = 1, 1 - 0.6 * shown
+		g.rim.FillTransparency, g.rim.OutlineTransparency = 1, 1 - 0.4 * shown
 	end
 
 	-- OLHOS: pretos. Só na chegada acendem em vermelho, e apagam antes do primeiro golpe

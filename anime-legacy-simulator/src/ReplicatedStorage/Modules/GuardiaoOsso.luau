@@ -213,14 +213,14 @@ local function showMesh(place: CFrame | () -> CFrame?, scale: number, blow: numb
 	local tone = if armored then GuardiaoOsso.Royal else GuardiaoOsso.Violet -- a armadura tem a cor e o brilho do gigante perfeito
 	local lamp = kit.light(host, tone, 20 * scale * tall, life, true)
 	if lamp then
-		lamp.Brightness = if armored then 2.3 else 1.8
+		lamp.Brightness = if armored then 1 else 0.8
 	end
 	-- a energia que sobe em labareda em volta dos ossos, por trás deles
 	local flames = {}
 	for _, spot in ipairs({ { V(0, 6.5, 2.6), 3 }, { V(3, 7.6, 2), 2 }, { V(-3, 7.6, 2), 2 }, { V(0, 10.5, 1.2), 2 } }) do
 		local wide = (spot[2] :: number) * scale * tall
 		table.insert(flames, kit.emitter(kit.at(host, ((spot[1] :: Vector3) - V(0, 6, 2)) * scale * SIZE), kit.TEX.energy, GuardiaoOsso.Lilac, { Rate = if low then 7 else 20, Lifetime = NumberRange.new(0.5, 0.9), Speed = NumberRange.new(3 * scale, 6 * scale),
-			SpreadAngle = Vector2.new(28, 28), Rotation = NumberRange.new(-25, 25), ZOffset = -2 * scale, LightEmission = 0.9, LightInfluence = 0, Size = kit.seq(0, wide * 0.7, 0.35, wide * 1.25, 1, wide * 0.4), Transparency = kit.seq(0, 1, 0.25, 0.3, 0.7, 0.6, 1, 1) }))
+			SpreadAngle = Vector2.new(28, 28), Rotation = NumberRange.new(-25, 25), ZOffset = -2 * scale, LightEmission = 0.45, LightInfluence = 0, Size = kit.seq(0, wide * 0.7, 0.35, wide * 1.25, 1, wide * 0.4), Transparency = kit.seq(0, 1, 0.25, 0.3, 0.7, 0.6, 1, 1) }))
 	end
 	for i, part in ipairs(parts) do -- a aura roxa colada nos ossos
 		local big = part.Size.Magnitude
@@ -228,7 +228,7 @@ local function showMesh(place: CFrame | () -> CFrame?, scale: number, blow: numb
 			table.insert(flames, kit.emitter(part, kit.TEX.glow, tone, { Rate = if low then 3 else 7, Lifetime = NumberRange.new(0.7, 1.1), Speed = NumberRange.new(0), LockedToPart = true, ZOffset = -1.5 * scale, LightEmission = if armored then 0.42 else 0.35, LightInfluence = 0,
 				Size = kit.seq(0, big * 0.35, 0.5, big * 0.6, 1, big * 0.5), Transparency = kit.seq(0, 1, 0.4, 0.5, 1, 1) }))
 			if armored and not low then -- pontos de luz que se soltam dela
-				table.insert(flames, kit.emitter(part, kit.TEX.glow, GuardiaoOsso.Shine, { Rate = 5, Lifetime = NumberRange.new(0.8, 1.5), Speed = NumberRange.new(1 * scale, 3 * scale), SpreadAngle = Vector2.new(180, 180), Acceleration = V(0, 5, 0), LightEmission = 1, LightInfluence = 0,
+				table.insert(flames, kit.emitter(part, kit.TEX.glow, GuardiaoOsso.Shine, { Rate = 5, Lifetime = NumberRange.new(0.8, 1.5), Speed = NumberRange.new(1 * scale, 3 * scale), SpreadAngle = Vector2.new(180, 180), Acceleration = V(0, 5, 0), LightEmission = 0.5, LightInfluence = 0,
 					Size = kit.seq(0, 0.12 * scale, 0.4, 0.26 * scale, 1, 0), Transparency = kit.seq(0, 0.2, 0.7, 0.4, 1, 1) }))
 			end
 		end
@@ -291,7 +291,7 @@ local function showMesh(place: CFrame | () -> CFrame?, scale: number, blow: numb
 		end
 	end
 	local rim = Instance.new("Highlight") -- ossos: traço escuro em volta, como no desenho; armadura: contorno aceso
-	rim.FillTransparency, rim.OutlineTransparency, rim.OutlineColor = 1, if armored then 0.3 else 0.15, if armored then GuardiaoOsso.Shine else Color3.fromRGB(48, 14, 92)
+	rim.FillTransparency, rim.OutlineTransparency, rim.OutlineColor = 1, if armored then 0.55 else 0.15, if armored then GuardiaoOsso.Shine else Color3.fromRGB(48, 14, 92)
 	rim.DepthMode, rim.Adornee = Enum.HighlightDepthMode.Occluded, model
 	rim.Parent = host
 	local k = scale * SIZE
@@ -452,7 +452,7 @@ function GuardiaoOsso.show(place: CFrame | () -> CFrame?, scale: number, blow: n
 	local host = kit.anchor(at * CF(0, 9 * scale, 0), life + 0.6)
 	local lamp = kit.light(host, GuardiaoOsso.Lilac, 18 * scale, life, true)
 	if lamp then
-		lamp.Brightness = 1.6 -- só um tom lilás: forte, apagava o desenho dos ossos
+		lamp.Brightness = 0.8 -- só um tom lilás: forte, apagava o desenho dos ossos
 	end
 	local mist = kit.emitter(kit.at(host), kit.TEX.glow, GuardiaoOsso.Lilac, { Rate = if low then 8 else 20, Lifetime = NumberRange.new(0.6, 1.1), Speed = NumberRange.new(1, 4), SpreadAngle = Vector2.new(180, 180),
 		Size = kit.seq(0, 0.4 * scale, 0.4, 1.6 * scale, 1, 0), Transparency = kit.seq(0, 1, 0.3, 0.72, 1, 1) })

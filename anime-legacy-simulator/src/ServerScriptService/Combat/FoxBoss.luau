@@ -2,7 +2,7 @@
 -- FoxBoss (ModuleScript) — ServerScriptService > Combat > FoxBoss
 -- Corpo e cérebro da raposa Enko. Mesmo formato do SeaCreatures: o CombatAndTrainServer cuida da vida e da recompensa; aqui ficam
 -- o movimento e os golpes. O servidor decide o acerto com a posição que ELE vê na hora do impacto; o cliente só desenha (FoxClient).
--- Avisos para o cliente (RemoteEvent PowerEffect): FoxClaw, FoxRoar, FoxLeap, FoxCharge, FoxMark, FoxShot, FoxBurst e FoxDash.
+-- Avisos para o cliente (RemoteEvent PowerEffect): FoxClaw, FoxRoar, FoxLeap, FoxCharge, FoxMark, FoxShot, FoxBurst, FoxGather, FoxSpit, FoxPop, FoxSky, FoxDrop, FoxSweep e FoxDash.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -18,12 +18,13 @@ local PowerEffect = DataManager.remote("PowerEffect", "RemoteEvent") :: RemoteEv
 
 local FoxBoss = {}
 local FLAT = Vector3.new(1, 0, 1)
+local random = Random.new()
 local isle = SeaConfig.get(FoxConfig.Isle) :: SeaConfig.Isle
 
 type State = { model: Model, root: BasePart, config: GameConfig.Enemy, alive: boolean, enraged: boolean, heldUntil: number }
 -- um golpe em andamento: `steps` roda cada parte na hora marcada
 type Action = { name: string, finish: number, at: number, steps: { { time: number, run: () -> () } }, move: ((number) -> ())? }
-type Brain = { yaw: number, last: number, awake: boolean, lastSeen: number, action: Action?, nextRoar: number, nextLeap: number, nextSphere: number, nextDash: number, raging: boolean }
+type Brain = { yaw: number, last: number, awake: boolean, lastSeen: number, action: Action?, next: { [string]: number }, prior: string, blast: string, breath: number, raging: boolean } -- next = quando cada golpe volta; prior e blast = o último golpe e a última Bijudama
 local brains: { [Model]: Brain } = setmetatable({}, { __mode = "k" }) :: any
 
 function FoxBoss.is(config: GameConfig.Enemy): boolean
@@ -61,7 +62,7 @@ function FoxBoss.create(_: GameConfig.Enemy, at: Vector3): Model
 	humanoid.Parent = model
 	model:SetAttribute("Fox", "Dorme") -- Dorme, Anda ou o nome do golpe
 	local now = os.clock()
-	brains[model] = { yaw = yaw, last = now, awake = false, lastSeen = now, action = nil, nextRoar = 0, nextLeap = 0, nextSphere = 0, nextDash = 0, raging = false }
+	brains[model] = { yaw = yaw, last = now, awake = false, lastSeen = now, action = nil, next = {}, prior = "", blast = "", breath = 0, raging = false }
 	return model
 end
 
@@ -224,6 +225,116 @@ function ATTACKS.Sphere(state, brain, target, now, _)
 	end)
 end
 
+-- uma explosão pequena das Bijudamas menores: o servidor acerta quem ainda está no círculo
+local function pop(state: State, ground: Vector3, c: any, core: number)
+	send("FoxPop", ground, Vector3.new(core, c.Radius, c.Crater))
+	if state.alive then
+		strike(ground, c, 30)
+	end
+end
+-- um lugar dentro da clareira
+local function inside(state: State, spot: Vector3): Vector3
+	local home = state.model:GetAttribute("Home") :: Vector3
+	local rel = (spot - home) * FLAT
+	return floorAt(home + (if rel.Magnitude > FoxConfig.Arena then rel.Unit * FoxConfig.Arena else rel))
+end
+local function lead(target: BasePart, time: number): Vector3
+	return target.Position + target.AssemblyLinearVelocity * FLAT * time
+end
+
+-- rajada: várias Bijudamas pequenas em fila, cada uma no lugar onde o alvo está
+function ATTACKS.Volley(state, brain, target, now, pace)
+	local c = FoxConfig.Volley
+	local foot = footOf(state)
+	local gap = c.Gap * pace
+	send("FoxGather", foot, Vector3.new(c.Charge, gap, c.Count))
+	local steps = {}
+	local spots: { Vector3 } = {}
+	local function mouth(): Vector3
+		return (CFrame.new(foot) * CFrame.Angles(0, brain.yaw, 0) * FoxConfig.Mouth) :: Vector3
+	end
+	for i = 1, c.Count do
+		local fire = c.Charge + (i - 1) * gap
+		table.insert(steps, { time = fire - c.Lock, run = function()
+			local spot = inside(state, if target.Parent then lead(target, 0.35) else spots[i - 1] or foot)
+			spots[i] = spot
+			send("FoxMark", spot, Vector3.new(0, c.Radius, c.Lock + (spot - mouth()).Magnitude / c.Speed))
+		end })
+		table.insert(steps, { time = fire, run = function()
+			local from, spot = mouth(), spots[i]
+			send("FoxSpit", spot, from)
+			task.delay((spot - from).Magnitude / c.Speed, pop, state, spot, c, c.Core)
+		end })
+	end
+	table.sort(steps, function(a, b)
+		return a.time < b.time
+	end)
+	begin(state, brain, "Rajada", now, c.Charge + (c.Count - 1) * gap + c.Rest, steps, function()
+		if target.Parent then -- acompanha o alvo com o corpo
+			local rel = (target.Position - foot) * FLAT
+			if rel.Magnitude > 1 then
+				local turn = (math.atan2(-rel.X, -rel.Z) - brain.yaw + math.pi) % (2 * math.pi) - math.pi
+				brain.yaw += math.clamp(turn, -0.12, 0.12)
+				place(state, brain, foot, 0)
+			end
+		end
+	end)
+end
+
+-- chuva: a esfera sobe, estoura lá em cima e cai em pedaços em volta de quem está lutando
+function ATTACKS.Rain(state, brain, target, now, pace)
+	local c = FoxConfig.Rain
+	local foot = footOf(state)
+	local gap = c.Gap * pace
+	local count = if state.enraged then c.Rage else c.Count
+	send("FoxSky", foot, Vector3.new(brain.yaw, FoxConfig.Sphere.Core * 0.8, c.Charge))
+	local steps = {}
+	for i = 1, count do
+		table.insert(steps, { time = c.Charge + c.Up + (i - 1) * gap, run = function()
+			local around = if target.Parent then target.Position else foot
+			local spot
+			if i % 3 == 1 and target.Parent then -- uma em cada três vai em cima de alguém
+				spot = lead(target, 0.5)
+			else
+				local a, far = random:NextNumber(0, 2 * math.pi), c.Spread * math.sqrt(random:NextNumber(0.08, 1))
+				spot = around + Vector3.new(math.cos(a) * far, 0, math.sin(a) * far)
+			end
+			spot = inside(state, spot)
+			send("FoxMark", spot, Vector3.new(0, c.Radius, c.Fall))
+			send("FoxDrop", spot, Vector3.new(0, c.Core, c.Fall))
+			task.delay(c.Fall, pop, state, spot, c, c.Core)
+		end })
+	end
+	begin(state, brain, "Chuva", now, c.Charge + c.Up + count * gap + c.Rest, steps)
+end
+
+-- raio: a Bijudama sai como um jato contínuo que varre o chão num arco; o arco inteiro é avisado antes
+function ATTACKS.Beam(state, brain, target, now, _)
+	local c = FoxConfig.Beam
+	local foot = footOf(state)
+	local rel = (target.Position - foot) * FLAT
+	local center = if rel.Magnitude > 1 then math.atan2(-rel.X, -rel.Z) else brain.yaw
+	local far = math.clamp(rel.Magnitude, c.Min, c.Far)
+	local half = math.rad(c.Arc / 2) * (if random:NextNumber() < 0.5 then -1 else 1) -- começa de um lado ou do outro
+	brain.yaw = center
+	place(state, brain, foot, 0)
+	send("FoxSweep", foot, Vector3.new(center - half, center + half, far))
+	local steps = {}
+	for i = 1, c.Points do
+		local k = (i - 1) / (c.Points - 1)
+		local spot = floorAt(foot + CFrame.Angles(0, center - half + 2 * half * k, 0).LookVector * far)
+		send("FoxMark", spot, Vector3.new(0, c.Radius, c.Charge + c.Sweep * k))
+		table.insert(steps, { time = c.Charge + c.Sweep * k, run = function()
+			pop(state, spot, c, c.Width)
+		end })
+	end
+	begin(state, brain, "Feixe", now, c.Charge + c.Sweep + c.Rest, steps, function(t: number)
+		local k = math.clamp((t - c.Charge) / c.Sweep, 0, 1)
+		brain.yaw = center + half * (2 * k - 1) * 0.5 * math.clamp(t / 0.8, 0, 1) -- metade da virada é do corpo, metade da cabeça
+		place(state, brain, foot, 0)
+	end)
+end
+
 -- três investidas seguidas; cada uma mira de novo e mostra a faixa no chão
 function ATTACKS.Dash(state, brain, target, now, _)
 	local c = FoxConfig.Dash
@@ -269,6 +380,36 @@ function ATTACKS.Dash(state, brain, target, now, _)
 	end)
 end
 
+-- reveza corpo e Bijudama. Bijudama: qualquer uma pronta e no alcance, menos a última que saiu; corpo: investida, rugido, salto ou garra
+local BLASTS: { [string]: boolean } = { Sphere = true, Volley = true, Rain = true, Beam = true }
+local function choose(state: State, brain: Brain, far: number, now: number): string?
+	local function ready(name: string): boolean
+		return now >= (brain.next[name] or 0)
+	end
+	local blasts = {}
+	if now >= brain.breath then
+		for _, name in ipairs({ "Sphere", "Volley", "Rain", "Beam" }) do
+			if ready(name) and far >= (FoxConfig :: any)[name].Min and name ~= brain.blast and (name ~= "Beam" or state.enraged) then
+				table.insert(blasts, name)
+			end
+		end
+	end
+	local blast = if #blasts > 0 then blasts[random:NextInteger(1, #blasts)] else nil
+	if blast and not BLASTS[brain.prior] then
+		return blast
+	end
+	if state.enraged and ready("Dash") then
+		return "Dash"
+	elseif ready("Roar") and far < FoxConfig.Roar.Radius * 0.7 then
+		return "Roar"
+	elseif ready("Leap") and far > 120 then
+		return "Leap"
+	elseif far < FoxConfig.Claw.Range and (brain.prior ~= "Claw" or not blast) then
+		return "Claw"
+	end
+	return blast
+end
+
 --------------------------------------------------------------------------------
 -- CÉREBRO: um passo a cada 0,1 s. Devolve true quando desiste da luta (o combate enche a vida dela)
 --------------------------------------------------------------------------------
@@ -295,8 +436,8 @@ function FoxBoss.think(state: State, home: Vector3, roots: { BasePart }, now: nu
 		brain.lastSeen = now
 		if not brain.awake then
 			brain.awake = true
-			brain.nextRoar, brain.nextLeap = now, now + 5
-			brain.nextSphere, brain.nextDash = now + 6, now + 3
+			brain.next = { Roar = now, Leap = now + 5 }
+			brain.prior, brain.blast, brain.breath = "", "", now + 4
 			state.model:SetAttribute("Fox", "Anda")
 			DataManager.notifyAll("ENKO acordou na Toca da Raposa!", Color3.fromRGB(255, 140, 60))
 		end
@@ -330,7 +471,8 @@ function FoxBoss.think(state: State, home: Vector3, roots: { BasePart }, now: nu
 	if state.enraged and not brain.raging then -- começo da fase 2
 		brain.raging = true
 		begin(state, brain, "Furia", now, FoxConfig.RageTime, {})
-		brain.nextSphere, brain.nextDash = now + FoxConfig.RageTime + 0.5, now + FoxConfig.RageTime + 6
+		brain.next.Beam, brain.next.Dash, brain.breath = 0, now + FoxConfig.RageTime + 6, 0
+		brain.prior, brain.blast = "", "" -- a fúria já começa com uma Bijudama
 		return false
 	end
 	local pace = if state.enraged then FoxConfig.RagePace else 1
@@ -349,24 +491,16 @@ function FoxBoss.think(state: State, home: Vector3, roots: { BasePart }, now: nu
 		return false
 	end
 	-- escolhe o golpe
-	if state.enraged and now >= brain.nextSphere and best > 150 then
-		brain.nextSphere = now + FoxConfig.Sphere.Every
-		ATTACKS.Sphere(state, brain, target, now, pace)
-		return false
-	elseif state.enraged and now >= brain.nextDash then
-		brain.nextDash = now + FoxConfig.Dash.Every
-		ATTACKS.Dash(state, brain, target, now, pace)
-		return false
-	elseif now >= brain.nextRoar and best < FoxConfig.Roar.Radius * 0.7 then
-		brain.nextRoar = now + FoxConfig.Roar.Every * pace
-		ATTACKS.Roar(state, brain, target, now, pace)
-		return false
-	elseif now >= brain.nextLeap and best > 120 then
-		brain.nextLeap = now + FoxConfig.Leap.Every * pace
-		ATTACKS.Leap(state, brain, target, now, pace)
-		return false
-	elseif best < FoxConfig.Claw.Range then
-		ATTACKS.Claw(state, brain, target, now, pace)
+	local pick = choose(state, brain, best, now)
+	if pick then
+		brain.next[pick] = now + ((FoxConfig :: any)[pick].Every or 0) * pace
+		ATTACKS[pick](state, brain, target, now, pace)
+		brain.prior = pick
+		if BLASTS[pick] then
+			brain.blast = pick
+			local started = brain.action
+			brain.breath = (if started then started.finish else now) + FoxConfig.Breath * pace
+		end
 		return false
 	end
 	-- anda até o alvo, virando aos poucos

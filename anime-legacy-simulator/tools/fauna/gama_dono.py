@@ -1,5 +1,6 @@
 # Passa o Gamabunta do dono do jogo (Gamabunta_V6.glb) para as malhas do jogo (SeaMeshes/Gamabunta*). Forma, pose e cores são as do arquivo;
-# aqui só se tira peso e se separa o que mexe: cabeça (com o cachimbo), braços com as mangas e pernas.
+# aqui só se tira peso e se separa o que mexe: cabeça (com o cachimbo), braço, antebraço, mão, coxa, canela, pé e o cabo da espada.
+# Peças a mais, desenhadas aqui: a lâmina (o arquivo só tem a bainha), as pálpebras e o papo, que ficam escondidos até ele usar.
 # uso: python -I tools/fauna/gama_dono.py Gamabunta_V6.glb src/ReplicatedStorage/Modules/SeaMeshes
 import base64, os, re, struct, sys, time
 import bpy
@@ -10,9 +11,18 @@ bpy.ops.wm.read_factory_settings(use_empty=True); bpy.ops.import_scene.gltf(file
 C = np.array([[-1, 0, 0], [0, 0, 1], [0, 1, 0]], float) # Blender -> Roblox (frente = -Z)
 # número do objeto no arquivo -> parte do jogo e triângulos que ficam
 PARTS = {"01": ("Cabeca", 36000), "02": ("Cabeca", 15000), "03": ("Corpo", 7000), "04": ("Corpo", 3600), "05": ("Corpo", 20000), "06": ("Perna", 9500), "07": ("Braco", 6000), "08": ("Braco", 11500), "09": ("Cabeca", 5400), "10": ("Corpo", 8000)}
-joints = {"Cabeca": (0, .4, 5.6), "BracoD": (-3.6, -.6, 6.0), "BracoE": (3.6, -.6, 6.0), "PernaD": (-2.6, 1.8, 1.8), "PernaE": (2.6, 1.8, 1.8)}
+joints = {"Cabeca": (0, .4, 5.6), "BracoD": (-3.8, -1.1, 6.1), "AnteD": (-5.7, -2.9, 4.1), "MaoD": (-6.45, -3.6, 2.6), "CoxaD": (-2.2, 1.9, 1.5), "CanelaD": (-6.1, -1.2, 1.9), "PeD": (-3.3, 1.9, .5),
+    "Papo": (0, -3.6, 4.5), "PalpebraD": (-1.54, -4.52, 7.33), "Cabo": (-5.6, .65, 4.7), "Espada": (-6.45, -3.6, 2.6)} # as mesmas do GuardiaoSapo
+joints.update({k[:-1] + "E": (-v[0], v[1], v[2]) for k, v in list(joints.items()) if k[-1] == "D"})
 srgb = lambda c: np.where(c <= .0031308, c * 12.92, 1.055 * np.maximum(c, 1e-6) ** (1 / 2.4) - .055)
 pieces = {}
+def give(part, P, N, K, T): used, inv = np.unique(T, return_inverse=True); pieces.setdefault(part, []).append((P[used], N[used], K[used], inv.reshape(T.shape)))
+def islands(P, T): # número do pedaço solto de cada ponto
+    key = np.unique(P.round(4), axis=0, return_inverse=True)[1].reshape(-1); lab = np.arange(key.max() + 1); E = np.vstack([key[T[:, :2]], key[T[:, 1:]]])
+    while True:
+        new = lab.copy(); low = np.minimum(new[E[:, 0]], new[E[:, 1]]); np.minimum.at(new, E[:, 0], low); np.minimum.at(new, E[:, 1], low); new = new[new]
+        if (new == lab).all(): return lab[key]
+        lab = new
 work = [o for o in bpy.data.objects if o.type == "MESH"]
 for o in work:
     part, keep = PARTS[o.name[:2]]; count = sum(len(p.vertices) - 2 for p in o.data.polygons)
@@ -28,7 +38,39 @@ for o in work:
     _, first, inv = np.unique(np.column_stack([L, K]), axis=0, return_index=True, return_inverse=True); inv = inv.reshape(-1)
     T = inv[T].reshape(-1, 3)
     if np.linalg.det(m[:3, :3]) < 0: T = T[:, ::-1]
-    pieces.setdefault(part, []).append((P[L[first]], N[L[first]], K[first] * 3., T))
+    P, N, K = P[L[first]], N[L[first]], K[first] * 3.; side = part[-1]
+    if part[:5] == "Perna" or o.name[:2] == "10": # cada pedaço solto do arquivo vira a parte dele
+        tag = islands(P, T)
+        for q in np.unique(tag):
+            f = T[tag[T[:, 0]] == q]; lo, hi = P[f].min((0, 1)), P[f].max((0, 1))
+            if not len(f): continue
+            give(("Pe" if hi[2] < 1 else "Coxa" if hi[2] > 2.7 else "Canela") + side if part[:5] == "Perna" else "Cabo" if hi[0] < -5 else part, P, N, K, f)
+    elif o.name[:2] == "08": # o braço é uma peça só: cortado no cotovelo e no pulso, com sobra
+        tall = P[T, 2].mean(1)
+        for bit, a, b in (("Braco", 3.7, 99), ("Ante", 2.35, 4.5), ("Mao", -9, 2.9)): give(bit + side, P, N, K, T[(tall > a) & (tall < b)])
+    else: give(part, P, N, K, T)
+
+bpy.ops.mesh.primitive_uv_sphere_add(segments=20, ring_count=12, radius=1); ball = bpy.context.object.data; ball.calc_loop_triangles()
+B = np.array([v.co[:] for v in ball.vertices]); BT = np.array([t.vertices[:] for t in ball.loop_triangles])
+def near(part, at, size): # a cor da pele do lugar, com o papel do arquivo
+    P, K = np.vstack([p[0] for p in pieces[part]]), np.vstack([p[2] for p in pieces[part]]); d = np.linalg.norm(P - np.array(at), axis=1); return np.median(K[np.argsort(d)[:size]], 0)
+def lump(part, at, size, tone, T=BT): give(part, B * size + np.array(at), B / np.array(size) / np.linalg.norm(B / np.array(size), axis=1)[:, None], np.clip(np.repeat(tone[None], len(B), 0) * (.86 + .14 * B[:, 2:]), 0, 255), T)
+skin = near("Cabeca", (0, -3.9, 4.2), 300)
+lump("Papo", (0, -3.35, 4.75), (1.75, 1.15, .95), np.clip(skin * 1.12, 0, 255))
+for q, x in (("D", -1), ("E", 1)):
+    j = lambda n: joints[n + q]
+    lump("Braco" + q, j("Ante"), (1.02, 1, .95), near("Ante" + q, j("Ante"), 200)); lump("Ante" + q, j("Mao"), (.8, .72, .7), near("Mao" + q, j("Mao"), 200)); lump("Coxa" + q, j("Canela"), (.95, .95, .85), near("Coxa" + q, j("Canela"), 200)); lump("Canela" + q, j("Pe"), (.8, .75, .5), near("Pe" + q, j("Pe"), 200))
+    lump("Palpebra" + q, j("Palpebra"), (.55, .42, .42), near("Cabeca", (x * 1.5, -4.2, 7.8), 60), BT[B[BT][:, :, 2].min(1) > -.05]) # meia casca virada para cima; fecha girando para a frente
+grip = pieces["Cabo"]; axis = np.array([-6.8, -.5, 6.0]) - np.array([-5.6, .65, 4.7]); axis /= np.linalg.norm(axis); hand = np.array([-6.7, -3.95, 1.95])
+v = np.cross(axis, [0, 1, 0]); c = axis @ np.array([0, 1, 0]); X = np.array([[0, -v[2], v[1]], [v[2], 0, -v[0]], [-v[1], v[0], 0]]); R = np.eye(3) + X + X @ X / (1 + c); heart = np.vstack([p[0] for p in grip]); heart = (heart.min(0) + heart.max(0)) / 2
+for P, N, K, T in list(grip): give("Espada", (P - heart) @ R.T + hand, N @ R.T, K, T)
+P, K, n = [], [], 26
+for i in range(n): # a lâmina: fio embaixo, dorso em cima, curva de leve e ponta
+    t = i / (n - 1); y = -.7 - 9.2 * t; lift = .9 * t ** 2; w = .52 * (1 - max(0, (t - .86) / .14) ** 1.6) + .01; e = hand + np.array([0, y, lift]); P += [e + [0, 0, w], e + [-.13 * (1 - t * .5), 0, w * .55], e + [-.09, 0, -w * .25], e + [0, 0, -w], e + [.09, 0, -w * .25], e + [.13 * (1 - t * .5), 0, w * .55]]; K += [(96, 104, 120), (150, 158, 172), (196, 204, 216), (246, 250, 255), (196, 204, 216), (150, 158, 172)]
+T = np.array([t for i in range(n - 1) for j in range(6) for t in ((i * 6 + j, i * 6 + (j + 1) % 6, i * 6 + 6 + (j + 1) % 6), (i * 6 + j, i * 6 + 6 + (j + 1) % 6, i * 6 + 6 + j))]); P = np.array(P); N = np.zeros_like(P); m = np.cross(P[T[:, 1]] - P[T[:, 0]], P[T[:, 2]] - P[T[:, 0]]); mid = np.repeat(P.reshape(n, 6, 3).mean(1), 6, 0)
+if ((m * (P[T].mean(1) - mid[T[:, 0]])).sum(1)).sum() < 0: T, m = T[:, ::-1], -m
+for k in range(3): np.add.at(N, T[:, k], m)
+give("Espada", P, N / np.maximum(np.linalg.norm(N, axis=1), 1e-9)[:, None], np.array(K, float), T)
 
 vec = lambda v: "Vector3.new(%.3f, %.3f, %.3f)" % tuple(v)
 def cut(V, F): # um módulo do Roblox guarda até 200 mil letras: peça maior vira pedaços

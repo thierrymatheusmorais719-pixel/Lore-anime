@@ -21,7 +21,7 @@ me.Parent = workspace
 me:PivotTo(CFrame.new(0, 3, 0))
 p.Character = me
 local fxFolder = Instance.new("Folder")
-local REAL = PART == "aura" or PART == "sinal" or PART == "onda" or PART == "guerra" or PART == "elem" or PART == "quadro" or PART == "regente" or PART == "luta" or PART == "segurar" or PART == "pacote" or PART == "golpes" or PART == "gear5" or PART == "punho" or PART == "fogo" or PART == "roupa" or PART == "vigia" or PART == "imperfeito" or PART == "armadura" or PART == "animaossos" or PART == "animaarmadura" or PART == "animamadara" or PART == "vigiagolpes" or PART == "pisada" or PART == "olhar" or PART == "olharmadara" or PART == "raposa" or PART == "guardioes" or PART == "sabio" or PART == "animakakashi" or PART == "animakurama" -- roda o ClientController de verdade
+local REAL = PART == "aura" or PART == "sinal" or PART == "onda" or PART == "guerra" or PART == "elem" or PART == "quadro" or PART == "regente" or PART == "luta" or PART == "segurar" or PART == "pacote" or PART == "golpes" or PART == "gear5" or PART == "punho" or PART == "fogo" or PART == "roupa" or PART == "vigia" or PART == "imperfeito" or PART == "armadura" or PART == "animaossos" or PART == "animaarmadura" or PART == "animamadara" or PART == "vigiagolpes" or PART == "pisada" or PART == "olhar" or PART == "olharmadara" or PART == "raposa" or PART == "guardioes" or PART == "sabio" or PART == "animakakashi" or PART == "animashisui" or PART == "animaituchi" or PART == "animagamabunta" or PART == "animakurama" -- roda o ClientController de verdade
 fxFolder.Name = if REAL then "Antiga" else "LocalFx" -- no sinal, quem cria a pasta é o ClientController
 fxFolder.Parent = workspace
 require(RS.Modules.Vfx).start(fxFolder)
@@ -801,8 +801,11 @@ if REAL then -- expansão de domínio com o ClientController real: sinal de mão
 			export("luta_sabio_d_frente", V(-3, 4.6, -7.4), V(0, 3.2, 0), 46)
 			for _ = 1, 600 do
 				SIM.frames(1)
-				local d = p.Character.Head:FindFirstChild("OlharFechados", true)
-				if d and d.Visible then break end
+				local done = false
+				for _, d in ipairs(p.Character.Head:GetDescendants()) do
+					if d.Name == "OlharIrisD" and d.Visible and d.ImageContent == Olhar.image("Sabio3D") then done = true end
+				end
+				if done then break end
 			end
 			export("luta_sabio_e_pisca", V(1.2, 4.8, -4.6), V(0, 4.55, 0), 40)
 			assert(Olhar.stage(p.Character) == Olhar.Sage, "sem os olhos")
@@ -1014,18 +1017,20 @@ if REAL then -- expansão de domínio com o ClientController real: sinal de mão
 		end)
 		return
 	end
-	if PART == "animaossos" or PART == "animaarmadura" or PART == "animamadara" or PART == "animakakashi" then -- o movimento dos guardiões, quadro a quadro, para o guardiao_video.py
+	if PART == "animaossos" or PART == "animaarmadura" or PART == "animamadara" or PART == "animakakashi" or PART == "animashisui" or PART == "animaituchi" or PART == "animagamabunta" then -- o movimento dos guardiões, quadro a quadro, para o guardiao_video.py
 		local Osso, armored, giant = require(RS.Modules.GuardiaoOsso), PART == "animaarmadura", PART == "animamadara"
-		local tall = PART == "animakakashi"
-		task.spawn(if tall then function() require(RS.Modules.GuardiaoDono).preload("GuardiaoKakashi") end elseif armored then Osso.preloadPlate else Osso.preload)
+		local who = ({ animakakashi = { "GuardiaoKakashi", "Trovoada" }, animashisui = { "GuardiaoShisui", "Miragem" }, animaituchi = { "GuardiaoItuchi", "Corvos" }, animagamabunta = { "Gamabunta", "Vendaval" } })[PART]
+		local tall = who ~= nil
+		task.spawn(if tall then function() require(RS.Modules.GuardiaoDono).preload(who[1]) end elseif armored then Osso.preloadPlate else Osso.preload)
 		SIM.frames(420)
-		local char, name = p.Character, if tall then "GuardiaoKakashi" elseif giant then "Colosso" elseif armored then "Armadura" else "Imperfeito"
+		local char, name = p.Character, if who then who[1] elseif giant then "Colosso" elseif armored then "Armadura" else "Imperfeito"
 		local hrp, floor = char.HumanoidRootPart, ORIGIN
-		p:SetAttribute("EquippedPower", if tall then "Trovoada" elseif giant then "GuerraIndigo" else "ArcoVoltaico")
+		p:SetAttribute("EquippedPower", if who then who[2] elseif giant then "GuerraIndigo" else "ArcoVoltaico")
 		workspace.CurrentCamera.CFrame = CFrame.lookAt(ORIGIN + (if tall then V(0, 300, 1500) else V(0, 41, 60)), ORIGIN)
 		if tall then
 			p:SetAttribute("Awakened", true)
-			p:SetAttribute("Guardiao", "Trovoada")
+			if who[1] == "Gamabunta" then p:SetAttribute("Sabio", true) end
+			p:SetAttribute("Guardiao", if who[1] == "Gamabunta" then who[1] else who[2])
 			p:SetAttribute("GuardiaoUntil", workspace:GetServerTimeNow() + 100)
 		elseif giant then
 			p:SetAttribute("TitanUntil", workspace:GetServerTimeNow() + 60)
@@ -1064,6 +1069,37 @@ if REAL then -- expansão de domínio com o ClientController real: sinal de mão
 					print("QUADRO " .. string.format("%.2f,%.2f,%.2f", pos.X, pos.Y, pos.Z) .. " " .. table.concat(out, ";"))
 				end
 			end
+		end
+		if PART == "animagamabunta" then -- cai do céu, respira, salta reto e virando, para, quatro golpes e o salto enorme
+			go(330, 0, 0, 0)
+			go(240, 22, 0, 0)
+			go(120, 22, 0, 45)
+			go(120, 0, 0, 0)
+			for i = 1, 4 do
+				RS.Remotes.PowerEffect:FireClient(p, p, who[2], "DonoSoco", pos, (CFrame.Angles(0, yaw, 0)).LookVector, (i - 1) % 2 + 1)
+				go(100, 0, 0, 0)
+			end
+			local a = require(RS.Modules.PowerConfig).SageKits.Vendaval[3]
+			RS.Remotes.PowerEffect:FireClient(p, p, who[2], a.Id, pos, (CFrame.Angles(0, yaw, 0)).LookVector, a.Size, a.CastTime)
+			go(170, 0, 0, 0)
+			return
+		end
+		if who and who[2] ~= "Trovoada" then -- chega, respira, anda, vira, para, seis golpes e as duas habilidades
+			go(270, 0, 0, 0)
+			go(90, 18, 0, 0)
+			go(60, 18, 0, 80)
+			go(60, 0, 0, -80)
+			go(60, 0, 0, 0)
+			for i = 1, 6 do
+				RS.Remotes.PowerEffect:FireClient(p, p, who[2], "DonoSoco", pos, (CFrame.Angles(0, yaw, 0)).LookVector, (i - 1) % 2 + 1)
+				go(if i >= 4 then 100 else 56, 0, 0, 0)
+			end
+			for _, id in ipairs({ who[2] .. "AltaC", who[2] .. "AltaV" }) do
+				local a = require(RS.Modules.PowerConfig).ability(who[2], id)
+				RS.Remotes.PowerEffect:FireClient(p, p, who[2], id, pos, (CFrame.Angles(0, yaw, 0)).LookVector, a.Size, a.CastTime)
+				go(150, 0, 0, 0)
+			end
+			return
 		end
 		if tall then -- chega, respira, anda, vira, corre voando, para e luta
 			go(330, 0, 0, 0)

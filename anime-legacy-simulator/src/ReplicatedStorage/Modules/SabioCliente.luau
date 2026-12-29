@@ -1,7 +1,7 @@
 --!strict
 -- SabioCliente (ModuleScript) — ReplicatedStorage > Modules > SabioCliente
--- O MODO SÁBIO na tela, para todos que estão vendo: sentado juntando a energia da natureza, folhas girando em volta; quando o modo começa, os olhos verdes que piscam e as folhas
--- pintadas no rosto (OlharTempestade, fase Sage). Desenho original do jogo. Só lê os atributos do servidor (SabioCampo): SabioCarga, Sabio e SabioUntil.
+-- O MODO SÁBIO na tela, para todos que estão vendo: sentado juntando a energia da natureza, folhas girando em volta; quando o modo começa, os olhos dourados do desenho do dono (OlhosSabio), que piscam,
+-- com a pintura laranja em volta (OlharTempestade, fase Sage). Só lê os atributos do servidor (SabioCampo): SabioCarga, Sabio e SabioUntil.
 
 local Players = game:GetService("Players")
 local GameConfig = require(script.Parent:WaitForChild("GameConfig"))

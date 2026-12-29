@@ -11,12 +11,12 @@ local rad, sin, cos, clamp, exp = math.rad, math.sin, math.cos, math.clamp, math
 local TAU = math.pi * 2
 local CHANNELS = 5 -- pitch, yaw, roll, push (Z), lift (Y)
 
-type Pose = { [string]: { number } }
+export type Pose = { [string]: { number } }
 type Key = { at: number, pose: Pose, power: number } -- `at` em frações do tempo da batida (1 = o servidor acerta); power: < 1 chega freando, > 1 chega acelerando, 0 = sai e chega macio
 export type Clip = { keys: { Key }, length: number, snap: number, spin: { number }?, quake: number?, tool: Tool? } -- snap = quanto o golpe endurece as molas (0 a 1); spin = { começo, fim } de uma volta inteira do corpo; quake = tremor na batida
 export type Tool = { name: string, from: number, to: number, loose: number?, tilt: number?, arrows: number? } -- a arma que aparece durante o golpe, em frações da batida; loose = quando a flecha sai; tilt = o arco deitado, em graus
 type Joint = { name: string, freq: number, damp: number, late: number, curl: Vector3? } -- freq em Hz; damp < 1 balança; late = atraso em segundos; curl = eixo em que os dedos fecham (o canal 1 gira nele)
-export type Rig = { joints: { Joint }, blows: { { Clip } }, enter: Clip, rest: (State, number, number, number) -> (), solid: boolean? } -- blows[passo][variação]
+export type Rig = { joints: { Joint }, blows: { { Clip } }, enter: Clip, rest: (State, number, number, number) -> (), solid: boolean?, extra: { [string]: Clip }?, soft: number? } -- blows[passo][variação]; extra = golpes com nome; soft = quanto ele cede num tranco
 export type State = {
 	rig: Rig, slot: { [string]: number }, x: { number }, v: { number }, goal: { number }, hold: { number }, over: { number }, count: { number }, clip: Clip?, clipAt: number, hit: number,
 	pivot: Vector3, drift: Vector3, yaw: number, spin: number, last: Vector3, lastYaw: number, speed: Vector3, turn: number, stride: number, leave: number, whirl: number, base: CFrame, started: boolean,
@@ -301,10 +301,20 @@ function GuardiaoAnima.strike(s: State, step: number, clock: number, hit: number
 	return kind * 2 + step
 end
 
+-- um golpe com nome (rig.extra), como os dois braços juntos; sem ele, devolve false
+function GuardiaoAnima.play(s: State, name: string, clock: number, hit: number): boolean
+	local found = s.rig.extra and s.rig.extra[name]
+	if not found then
+		return false
+	end
+	begin(s, found, clock, hit)
+	return true
+end
+
 -- um tranco: o corpo cede para trás e volta sozinho pela mola
 function GuardiaoAnima.jolt(s: State, power: number)
 	local side = if s.stride % 2 < 1 then 1 else -1
-	local soft = if s.rig == GuardiaoAnima.Ossos then 1.5 else 0.7 -- os ossos voam para trás; a armadura mal se mexe
+	local soft = s.rig.soft or if s.rig == GuardiaoAnima.Ossos then 1.5 else 0.7 -- os ossos voam para trás; a armadura mal se mexe
 	local v, slot = s.v, s.slot
 	v[slot.Corpo + 1] += 60 * power * soft
 	v[slot.Corpo + 4] += 5 * power * soft
@@ -433,5 +443,8 @@ function GuardiaoAnima.pose(s: State, name: string, k: number): CFrame
 	local whirl = if name == "Corpo" then ANG(0, s.whirl, 0) else CFrame.identity
 	return CF(0, x[o + 5] * k, x[o + 4] * k) * whirl * ANG(rad(x[o + 1]), rad(x[o + 2]), rad(x[o + 3]))
 end
+
+-- para os outros módulos que descrevem um guardião (GuardiaoGestos)
+GuardiaoAnima.key, GuardiaoAnima.clip, GuardiaoAnima.put, GuardiaoAnima.pulse = key, clip, put, pulse
 
 return GuardiaoAnima

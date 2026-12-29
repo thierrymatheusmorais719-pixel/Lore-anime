@@ -448,8 +448,13 @@ voo quando corre e volta a pousar. O clique alterna dois socos e dois golpes de 
 
 ![Kakashi em movimento](preview/kakashi_movimento.png)
 
+O corpo, as asas e a juba do Kakashi são desenho original do jogo (`tools/fauna/kakashi_armadura.py`); a cabeça é a do arquivo. O dono vai mandar um modelo novo para entrar no lugar.
+
+**Shisui e Ituchi** também são articulados (`GuardiaoGestos` + `GuardiaoAnima`): cada parte é uma mola que segue a de cima, então braço, arma e cabeça chegam atrasados e
+passam um pouco do ponto. O brilho de todos os guardiões é controlado em um lugar só: `CALM` e `SPARK`, no `SeaMesh` (cinza mais escuro = menos brilho).
+
 **Modo Sábio** (lutador `Vendaval`, tecla **Y**, `GameConfig.ModoSabio`): 3 segundos parado juntando a energia da natureza e o modo dura 80 segundos, com 20% a mais de
-dano. Os olhos ficam verdes e piscam, e folhas aparecem pintadas no rosto (desenho original do jogo). Cair no meio cancela.
+dano. Os olhos são o desenho `Olhos_Sabio.svg` do dono do jogo: `OlhosSabio` pinta as mesmas curvas e cores no rosto e desce a pálpebra para piscar. Cair no meio cancela.
 
 | Tecla | Golpe | O que faz |
 |---|---|---|
@@ -458,13 +463,18 @@ dano. Os olhos ficam verdes e piscam, e folhas aparecem pintadas no rosto (desen
 | C | Queda da Montanha | uma rocha cai do céu, racha o chão, atordoa e quebra defesa |
 | G | Gamabunta | chama o sapo |
 
-![Modo Sábio](preview/modo_sabio.png)
+![Olhos do Modo Sábio, abertos e piscando](preview/modo_sabio_olhos.png)
 
-**Gamabunta** (tecla **G**, só com o Modo Sábio ligado) é o modelo do arquivo `Gamabunta_V6` do dono do jogo, sem mudar forma nem cores (`tools/fauna/gama_dono.py`).
+**Gamabunta** (tecla **G**, só com o Modo Sábio ligado) é o modelo do arquivo `Gamabunta_V6` do dono do jogo, sem mudar forma nem cores (`tools/fauna/gama_dono.py`). A lâmina da espada, as pálpebras e o papo foram acrescentados.
 Tem 38 studs, cai do céu acertando quem está embaixo e fica até 45 segundos: você luta em cima da cabeça dele, o clique vira patada, ele anda aos pulos e você
 recebe menos dano.
 
+Ele se mexe como sapo (`GuardiaoSapo`): descansa com as mãos no chão, respira, enche o papo e pisca; anda aos saltos (encolhe, empurra com as pernas, recolhe no ar e cai com as
+mãos primeiro). Os cliques alternam dois cortes de espada, a palma e a cabeçada; a Queda da Montanha (C) vira um salto enorme.
+
 ![Gamabunta](preview/gamabunta.png)
+
+![O salto do Gamabunta](preview/gamabunta_salto.png)
 
 - Regras no servidor: `Combat/GuardiaoCampo` (guardiões e sapo) e `Combat/SabioCampo` (modo). Desenho: `GuardiaoCliente`, `GuardiaoDono`, `SabioCliente`, `OlharTempestade` (rosto), `LutasTemas` (golpes).
 - Testes: `tools/sim_guardioes.luau` e `tools/sim_sabio.luau`.
@@ -715,6 +725,12 @@ A esfera em etapas: ela firma as patas e ergue a boca; bolas de energia preta e 
 e a esfera é espremida até ficar densa; o corpo joga para a frente, atira e o tranco a empurra para trás.
 
 ![A esfera em etapas](preview/enko_esfera_etapas.png)
+
+**Quatro jeitos de soltar a Bijudama** (`FoxConfig`): a esfera carregada, a **rajada** (5 pequenas em fila), a **chuva** (a esfera estoura no céu e cai em pedaços) e, só na
+fúria, o **raio** que varre o chão. Os três primeiros saem desde o começo da luta. O `FoxBoss` reveza um golpe de corpo com uma Bijudama e evita repetir; toda explosão é avisada no
+chão antes, e quem acerta é o servidor.
+
+![Rajada, chuva e raio](preview/enko_bijudamas.png)
 
 ![A andada](preview/enko_andada.png)
 

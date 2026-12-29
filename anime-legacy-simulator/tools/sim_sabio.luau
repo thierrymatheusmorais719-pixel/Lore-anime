@@ -82,16 +82,29 @@ SIM.frames(150)
 check(attr("Sabio") == true and not p.Character.HumanoidRootPart.Anchored, "em 3 segundos o modo começa e solta o corpo")
 check(math.abs(left("SabioUntil") - sage.Duration) < 1.5, "dura 80 segundos", left("SabioUntil"))
 check(Olhar.masked(p.Character), "o rosto está pintado")
-check(Olhar.stage(p.Character) == Olhar.Sage, "os olhos verdes aparecem no rosto", Olhar.stage(p.Character))
-local shutSeen, openSeen = false, false
+check(Olhar.stage(p.Character) == Olhar.Sage, "os olhos do desenho aparecem no rosto", Olhar.stage(p.Character))
+local seenLids = {}
+local names = {}
+for n = 1, 3 do names[Olhar.image("Sabio" .. n .. "D")] = n end
 for _ = 1, 480 do
 	SIM.frames(1)
 	workspace.CurrentCamera.CFrame = CFrame.lookAt(p.Character.HumanoidRootPart.Position + V(0, 4, -12), p.Character.HumanoidRootPart.Position)
 	for _, d in ipairs(p.Character.Head:GetDescendants()) do
-		if d.Name == "OlharFechados" then if d.Visible then shutSeen = true else openSeen = true end break end
+		if d.Name == "OlharIrisD" and d.Visible then seenLids[names[d.ImageContent] or 0] = true break end
 	end
 end
-check(shutSeen and openSeen, "e piscam")
+check(seenLids[1] and seenLids[2] and seenLids[3] and not seenLids[0], "e piscam: abertos, na metade e fechados")
+do -- a pintura é a do arquivo do dono: cores nos mesmos lugares do SVG
+	local Olhos = require(RS.Modules.OlhosSabio)
+	local data = Olhos.paint(435, 189, 0)
+	local function at(x, y)
+		local w = buffer.readu32(data, (math.floor((y - Olhos.Box[2]) / 2) * 435 + math.floor((x - Olhos.Box[1]) / 2)) * 4)
+		return w % 256, w // 256 % 256, w // 65536 % 256, w // 16777216
+	end
+	local function near(x, y, r, g, b) local a1, a2, a3, a4 = at(x, y) return a4 == 255 and math.abs(a1 - r) + math.abs(a2 - g) + math.abs(a3 - b) < 24 end
+	check(near(528, 250, 22, 17, 15) and near(260, 280, 255, 250, 243) and near(528, 350, 255, 215, 76) and near(120, 100, 237, 92, 33) and select(4, at(880, 100)) == 0, "o olho é o do desenho: pupila deitada, branco, dourado, laranja e o fundo vazio")
+end
+
 
 print("GOLPES")
 for _, a in ipairs(list) do
@@ -135,6 +148,59 @@ end
 check(high > 3 and high < 16, "andando, ele vai aos pulos", high)
 SIM.frames(60)
 check(math.abs(low()) < 4, "e para no chão")
+do -- o corpo de sapo: juntas ligadas, perna que estica, pé que não escorrega, papo, pálpebra e a espada
+	local Sapo = require(RS.Modules.GuardiaoSapo)
+	local frog = Sapo.new(CFrame.new(0, 0, 0), 1, 0.5)
+	local dt, clock = 1 / 60, os.clock()
+	local JOINTS = { { "Corpo", "BracoD", V(3.8, 6.1, -1.1) }, { "BracoD", "AnteD", V(5.7, 4.1, -2.9) }, { "AnteD", "MaoD", V(6.45, 2.6, -3.6) }, { "Corpo", "CoxaE", V(-2.2, 1.5, 1.9) }, { "CoxaE", "CanelaE", V(-6.1, 1.9, -1.2) }, { "CanelaE", "PeE", V(-3.3, 0.5, 1.9) } }
+	local gap, jerk, finite, last, live = 0, 0, true, nil, false
+	local at = CFrame.new(0, 0, 0)
+	local function step(speed)
+		if live then SIM.frames(1) clock = os.clock() else clock += dt end -- o golpe conta pelo relógio do jogo
+		at += V(0, 0, -speed * dt)
+		local root = frog.step(at, dt, clock)
+		for _, j in ipairs(JOINTS) do
+			gap = math.max(gap, (frog.bones[j[1]] * j[3] - frog.bones[j[2]] * j[3]).Magnitude)
+		end
+		local body = (root * frog.bones.Corpo).Position
+		if last then jerk = math.max(jerk, (body - last).Magnitude) end
+		last = body
+		for _, cf in pairs(frog.bones) do finite = finite and cf.X == cf.X and math.abs(cf.X) + math.abs(cf.Y) + math.abs(cf.Z) < 60 end
+		return root
+	end
+	for _ = 1, 120 do step(0) end -- a queda do céu fica fora da medida
+	jerk, finite = 0, true
+	local puff, blink, base = 0, 0, frog.bones.PalpebraD.LookVector.Y
+	for _ = 1, 400 do step(0) puff = math.max(puff, (frog.bones.Cabeca * V(0, 4.5, -3.6) - frog.bones.Papo * V(0, 4.5, -3.6)).Magnitude) blink = math.max(blink, math.abs(frog.bones.PalpebraD.LookVector.Y - base)) end
+	check(puff > 0.8 and blink > 0.4, "parado, ele coaxa enchendo o papo e pisca", string.format("%.1f / %.1f", puff, blink))
+	local slide, foot, lands, up, short, long = 0, nil, 0, 0, 99, 0
+	for _ = 1, 360 do
+		local root = step(6)
+		lands += #frog.landed
+		up = math.max(up, frog.height)
+		local heel = (root * frog.bones.PeE * V(-3.3, 0.5, 1.9))
+		local leg = (frog.bones.Corpo * V(-2.2, 1.5, 1.9) - frog.bones.PeE * V(-3.3, 0.5, 1.9)).Magnitude
+		short, long = math.min(short, leg), math.max(long, leg)
+		if frog.height <= 0.12 and foot then slide = math.max(slide, math.abs(heel.Z - foot.Z)) end
+		foot = if frog.height <= 0.12 then heel else nil
+	end
+	check(lands >= 5 and up > 1.5, "andando ele salta e pousa de novo e de novo", lands .. " pousos em 6 s")
+	check(long > short + 2, "a perna encolhe e estica no empurrão", string.format("%.1f a %.1f", short, long))
+	check(slide < 0.12, "com o pé no chão, ele não patina", string.format("%.3f", slide))
+	local drawn, height = 0, 0
+	SIM.run(15)
+	live = true
+	local calm = 0
+	for i, name in ipairs({ "D", "D", "E", "E", "Dois" }) do
+		calm = if i == 5 then jerk else calm -- o salto enorme é rápido de propósito
+		frog.gesture(name, 0.46)
+		for _ = 1, 100 do step(0) if frog.armed then drawn += 1 end if i == 5 then height = math.max(height, frog.height) end end
+	end
+	check(drawn > 60 and not frog.armed, "ele saca a espada, corta e guarda", drawn .. " quadros com ela na mão")
+	check(height > 5, "e tem o salto enorme", height)
+	check(gap < 0.01 and finite, "nenhuma junta se solta", gap)
+	check(calm < 1.2, "nada de pulo seco: o corpo se move macio", calm)
+end
 local time = left("GuardiaoUntil")
 SIM.run(math.max(0, time) + 1)
 SIM.frames(60)
