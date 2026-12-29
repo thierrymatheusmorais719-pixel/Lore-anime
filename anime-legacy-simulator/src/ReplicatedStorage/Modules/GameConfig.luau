@@ -663,7 +663,7 @@ GameConfig.Enemies = {
 	{
 		Id = "BossRaposa",
 		Name = "ENKO, A RAPOSA DAS NOVE CHAMAS",
-		IslandId = "Folhas",
+		IslandId = "Toca",
 		MaxHealth = 9_000_000,
 		YenReward = 2_400_000,
 		KiReward = 130_000,
@@ -672,7 +672,7 @@ GameConfig.Enemies = {
 		IsBoss = true,
 		WalkSpeed = 0,
 		Scale = 9,
-		Reach = 30,
+		Reach = 95,
 		ShareByDamage = true,
 		BodyColor = Color3.fromRGB(224, 104, 96),
 	},

@@ -24,14 +24,10 @@ export type Pieces = { [string]: Piece }
 type Skin = { look: SkinTexture.Look, tile: number, up: boolean?, front: number?, top: number? } -- up: os fios correm de cima para baixo (pernas)
 -- front e top: dali para a frente (Z menor) ou para cima (Y maior), em medidas da peça, a pele é lisa. No Pelo e na Pele, o que é claro e cinza (garra) também
 local ALL = 1e4
-local PELO: Skin = { look = "Pelo", tile = 6, up = true } -- nas patas o pelo desce
-local PELE: Skin = { look = "Pele", tile = 6 }
 local SKINS: { [string]: { [string]: Skin } } = {
 	Vigia = {
 		Cabo = { look = "Aco", tile = 1 }, -- o corpo e as asas são lisos: as nuvens de cor dele já vêm pintadas na malha
 	},
-	Raposa = { [""] = { look = "Pelo", tile = 6 }, Head = PELE, Jaw = PELE, FrontU = PELO, FrontD = PELO, FrontP = PELE,
-		BackU = PELO, BackD = PELO, BackP = PELE },
 }
 local NEON: { [string]: boolean } = { Glow = true, Raio = true, Nucleo = true } -- olhos acesos e lâminas de energia: brilham sozinhos
 local ENERGY: { [string]: boolean } = { Vigia = true, Imperfeito = true, Desperto = true, Armadura = true, Colosso = true } -- corpo inteiro de energia: tudo aceso; nos olhos, o preto não emite luz e só o ponto vermelho brilha
@@ -169,7 +165,7 @@ function SeaMesh.pieces(species: string): Pieces
 	local depot = if SERVER then nil else game:GetService("ReplicatedStorage"):WaitForChild(SeaMesh.Shelf, 6)
 	local shelf = depot and depot:FindFirstChild(species)
 	local order = 0
-	for page = 1, 20 do
+	for page = 1, 26 do
 		local module = script.Parent:WaitForChild("SeaMeshes"):FindFirstChild(species .. page)
 		if not module then
 			break
@@ -231,11 +227,11 @@ function SeaMesh.stock()
 			table.insert(names, species)
 		end
 	end
-	for _, species in ipairs({ "Lobby", "Corais", "Folhagem", "Mata", "Longe", "Palhaco", "Cirurgiao", "Golfinho", "AguaViva", "PeixeEspada", "TubaraoBranco", "Baleia", "Raposa", "Guardioes" }) do
+	for _, species in ipairs({ "Lobby", "Corais", "Folhagem", "Mata", "Longe", "Palhaco", "Cirurgiao", "Golfinho", "AguaViva", "PeixeEspada", "TubaraoBranco", "Baleia", "Guardioes" }) do
 		add(species)
 	end
 	local first = #names -- até aqui é o que se vê ao entrar
-	for _, species in ipairs({ "Imperfeito", "Desperto", "Armadura", "Vigia" }) do
+	for _, species in ipairs({ "Imperfeito", "Desperto", "Armadura", "Vigia", "Raposa" }) do
 		add(species)
 	end
 	local rest = {}

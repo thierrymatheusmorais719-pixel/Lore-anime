@@ -645,21 +645,23 @@ Nomes, donos, dicas, lugar e valores ficam em `PousadaConfig`; `Pousadas` (servi
 
 | Aldeia vista do mar | Praça e paredão | Enko |
 |---|---|---|
-| ![](preview/5x_folhas.png) | ![](preview/5y_folhas_praca.png) | ![](preview/rap_parada.png) |
+| ![](preview/5x_folhas.png) | ![](preview/5y_folhas_praca.png) | ![](preview/enko_toca.png) |
 
 A nona ilha do mar fica em `SeaConfig` com o Id `Folhas`. Tem portão de entrada, avenida com barracas de lámen, casas de telhado
 vermelho e verde, praça com fonte, torre do conselho, mata em volta e um paredão com quatro rostos de pedra, duas cachoeiras
 e um mirante no alto (a trilha sobe por trás). Uma **muralha de pedra** sai do paredão e cerca a aldeia toda, com cipós e estandartes;
 há três passagens: o portão, a clareira da raposa e a trilha do mirante. Altura, formato e passagens ficam em `SeaConfig.Wall`. Todos os rostos e nomes são **originais** do jogo.
 
-**Enko, a raposa das nove chamas** (9 milhões de vida) dorme numa clareira cercada de árvores gigantes, a leste da aldeia.
+**Enko, a raposa das nove chamas** (9 milhões de vida) mora na **Toca da Raposa** (Id `Toca` em `SeaConfig`), uma ilha só dela no canto sudeste do mar:
+um campo aberto com 440 studs de raio de luta, torii e braseiros na chegada e árvores gigantes só na beirada.
 
-![](preview/enko_folha.png)
+| ![](preview/enko_toca.png) | ![](preview/enko_cara_v7.png) |
+|---|---|
 
-Ela é laranja e fica agachada para o bote: braços abertos de cotovelo alto, mãos de garras claras, dentes à mostra, mancha preta do olho até a orelha,
-olho branco de íris vermelha no fundo da órbita e nove caudas separadas em leque, finas na raiz (perto de 110 studs de altura). O pelo é entalhado na pele por uma textura
-própria ("Pelo", em `SkinTexture`). As mãos ficam presas no chão enquanto o corpo balança: o cotovelo se dobra sozinho (`FoxPose`). A malha sai de
-`tools/fauna/raposa.py`. A clareira tem 140 studs de raio de luta. Tamanho e alcance dos golpes ficam em `FoxConfig`.
+O modelo é o do arquivo `Kurama_85m_V7.blend`, enviado pelo dono do jogo: 85 m do focinho à garupa (304 studs), nove caudas, pelo e a animação `Kurama_Alerta`
+que veio nele. `tools/fauna/raposa_dono.py` passa o arquivo para o jogo: grava as cores como aparecem no Blender, separa uma peça por osso e deixa cerca de um terço
+dos fios de pelo, um pouco mais largos, para caber no Roblox (141 mil triângulos). Os dentes vão inteiros. `FoxPose` toca a animação e, nos golpes, inclina o corpo todo;
+`RaposaMovimento` guarda os quadros. Tamanho e alcance dos golpes ficam em `FoxConfig`. A raposa anterior está em `guardado/raposa_antiga`.
 
 O sopro (`OrbeRachada`, malha de `tools/fauna/orbe.py`) é uma bola preta com rachaduras roxas e fogo roxo esculpido. No chão ela estoura com o fogo do
 arquivo "5 vfxs" tingido de roxo.

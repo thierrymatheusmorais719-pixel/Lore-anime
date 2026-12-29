@@ -26,7 +26,7 @@ local player = Players.LocalPlayer
 local V, CF, rgb = Vector3.new, CFrame.new, Color3.fromRGB
 local FLAT = V(1, 0, 1)
 local FIRE, RED, SMOKE, DUST = rgb(255, 128, 40), rgb(255, 50, 30), rgb(46, 30, 34), rgb(150, 116, 88)
-local SHOW, HIDE = 620, 700
+local SHOW, HIDE = 1500, 1650
 
 local folder = Instance.new("Folder")
 folder.Name = "FoxFx"
@@ -51,7 +51,7 @@ local function push(from: Vector3, radius: number, force: number, lift: number)
 		return
 	end
 	local away = root.Position - from
-	if (away * FLAT).Magnitude > radius or math.abs(away.Y) > 45 or ((player:GetAttribute("ShieldUntil") or 0) :: number) > workspace:GetServerTimeNow() then
+	if (away * FLAT).Magnitude > radius or math.abs(away.Y) > 60 or ((player:GetAttribute("ShieldUntil") or 0) :: number) > workspace:GetServerTimeNow() then
 		return
 	end
 	local dir = if (away * FLAT).Magnitude > 0.5 then (away * FLAT).Unit else V(1, 0, 0)
@@ -96,18 +96,18 @@ local function open(model: Model, root: BasePart): View
 		table.insert(rates, e.Rate)
 	end
 	local body = rig.Parts[rig.Bones.Body.n]
-	add(burning(body, Fogo.Lick, { Color = ColorSequence.new(rgb(255, 170, 70), rgb(255, 50, 20)), Rate = 16, Lifetime = NumberRange.new(0.7, 1.3), Speed = NumberRange.new(4, 9), Size = NumberSequence.new(6, 1), LightEmission = 1, LightInfluence = 0,
+	add(burning(body, Fogo.Lick, { Color = ColorSequence.new(rgb(255, 170, 70), rgb(255, 50, 20)), Rate = 16, Lifetime = NumberRange.new(0.7, 1.3), Speed = NumberRange.new(4, 9), Size = NumberSequence.new(16, 3), LightEmission = 1, LightInfluence = 0,
 		Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.25, 0.72), NumberSequenceKeypoint.new(1, 1) }), Acceleration = V(0, 9, 0), SpreadAngle = Vector2.new(180, 180) }))
-	add(burning(body, "rbxasset://textures/particles/smoke_main.dds", { Color = ColorSequence.new(SMOKE), Rate = 8, Lifetime = NumberRange.new(1.6, 3), Speed = NumberRange.new(3, 7), Size = NumberSequence.new(5, 15), LightInfluence = 1,
+	add(burning(body, "rbxasset://textures/particles/smoke_main.dds", { Color = ColorSequence.new(SMOKE), Rate = 8, Lifetime = NumberRange.new(1.6, 3), Speed = NumberRange.new(3, 7), Size = NumberSequence.new(12, 34), LightInfluence = 1,
 		Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.3, 0.72), NumberSequenceKeypoint.new(1, 1) }), Acceleration = V(0, 7, 0), SpreadAngle = Vector2.new(180, 180) }))
-	add(burning(body, "rbxasset://textures/particles/sparkles_main.dds", { Color = ColorSequence.new(rgb(255, 200, 90), rgb(255, 70, 20)), Rate = 22, Lifetime = NumberRange.new(1.2, 2.6), Speed = NumberRange.new(5, 14), Size = NumberSequence.new(0.7, 0), LightEmission = 1, LightInfluence = 0,
+	add(burning(body, "rbxasset://textures/particles/sparkles_main.dds", { Color = ColorSequence.new(rgb(255, 200, 90), rgb(255, 70, 20)), Rate = 22, Lifetime = NumberRange.new(1.2, 2.6), Speed = NumberRange.new(5, 14), Size = NumberSequence.new(1.6, 0), LightEmission = 1, LightInfluence = 0,
 		Acceleration = V(0, 6, 0), SpreadAngle = Vector2.new(180, 180), Drag = 1 }))
 	for _, tail in ipairs(rig.Tails) do -- uma chama na ponta de cada cauda
-		add(burning(rig.Parts[tail.first + FoxConfig.TailSegments - 1], Fogo.Lick, { Color = ColorSequence.new(rgb(255, 190, 90), rgb(255, 40, 20)), Rate = 9, Lifetime = NumberRange.new(0.5, 0.9), Speed = NumberRange.new(1, 4), Size = NumberSequence.new(4.4, 0.6),
+		add(burning(rig.Parts[tail.first + FoxConfig.TailSegments - 1], Fogo.Lick, { Color = ColorSequence.new(rgb(255, 190, 90), rgb(255, 40, 20)), Rate = 9, Lifetime = NumberRange.new(0.5, 0.9), Speed = NumberRange.new(1, 4), Size = NumberSequence.new(12, 2),
 			LightEmission = 1, LightInfluence = 0, Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.6), NumberSequenceKeypoint.new(1, 1) }), Acceleration = V(0, 8, 0) }))
 	end
 	local light = Instance.new("PointLight")
-	light.Color, light.Range, light.Brightness, light.Shadows = FIRE, 46, 1.2, false
+	light.Color, light.Range, light.Brightness, light.Shadows = FIRE, 60, 1.2, false
 	light.Parent = body
 	local shadow = Instance.new("Part") -- a sombra dela no chão: um disco escuro que encolhe quando ela pula
 	shadow.Name = "FoxShadow"
@@ -129,19 +129,19 @@ local function bellow(seconds: number)
 		end
 		n += 1
 		local size = FoxConfig.Size
-		local gape = head * CF(0, -3 * size, -12 * size) * CFrame.Angles(math.rad(-10), 0, 0)
+		local gape = CF(FoxPose.mouth(v.rig) or head.Position) * head.Rotation * CFrame.Angles(math.rad(-10), 0, 0)
 		local way = gape.LookVector
 		local ring = kit.anchor(gape * CFrame.Angles(math.rad(90), 0, 0), 0.5)
 		Formas.arc(ring, CFrame.identity, 9 * size, 0, math.pi * 1.96, 2.6, if n % 2 == 0 then rgb(255, 226, 190) else rgb(255, 160, 90), 0.35, 0.45)
-		tween(ring, 0.45, { CFrame = ring.CFrame + way * 62 }, Enum.EasingStyle.Quad)
+		tween(ring, 0.45, { CFrame = ring.CFrame + way * 150 }, Enum.EasingStyle.Quad)
 		if n % 2 == 1 then
-			Formas.windDome(gape.Position + way * 14, 16 * size, 5, 1.1, rgb(255, 224, 196), 0.4)
+			Formas.windDome(gape.Position + way * 30, 14 * size, 9, 2, rgb(255, 224, 196), 0.4)
 			kit.embers(gape.Position, FIRE, 8, 46, -6)
 		end
 		local camera = workspace.CurrentCamera
 		local far = camera and (camera.CFrame.Position - gape.Position).Magnitude or 999
-		if far < 260 then
-			CameraCine.shake(1.5 * (1 - far / 260), 0.3)
+		if far < 620 then
+			CameraCine.shake(1.5 * (1 - far / 620), 0.3)
 		end
 		task.wait(0.13)
 	end
@@ -239,13 +239,13 @@ local function draw(v: View, root: BasePart, eye: Vector3, dt: number, now: numb
 	s.phase += dt * (if rage then FoxConfig.Run else FoxConfig.Walk) * math.pi / (2 * FoxPose.Stride * FoxConfig.Size) * s.walk -- a mão no chão anda para trás na velocidade do corpo: não escorrega
 	local parts, frames = FoxPose.pose(v.rig, v.foot, now, s)
 	workspace:BulkMoveTo(parts, frames, Enum.BulkMoveMode.FireCFrameChanged)
-	local wide = 36 * FoxConfig.Size * (1 - 0.35 * lift / FoxConfig.Leap.Height)
+	local wide = 50 * FoxConfig.Size * (1 - 0.35 * lift / FoxConfig.Leap.Height)
 	v.shadow.Size = V(0.12, wide, wide)
 	v.shadow.CFrame = CF(v.foot.Position + V(0, 0.4 - lift, 0)) * CFrame.Angles(0, 0, math.rad(90))
 	-- aura: mais fogo na fúria; some quando ela dorme ou cai
 	local power = (if rage then 2.4 else 1) * (1 - s.sleep * 0.8) * (if alive then 1 else math.max(0, 1 - v.died)) * Graphics.Current.Effects
-	for i, e in ipairs(v.aura) do
-		e.Rate = v.rates[i] * power
+	for i, e in ipairs(v.aura) do -- calma, só as fagulhas do arquivo (a terceira); o fogo é da fúria
+		e.Rate = v.rates[i] * power * (if i == 3 then 1 else s.rage)
 	end
 	v.light.Brightness = 1.2 * power + s.charge * 2
 	v.light.Color = FIRE:Lerp(RED, s.rage)
@@ -311,25 +311,26 @@ function EFFECT.FoxClaw(spot, extra)
 	end
 	warnCircle(spot, radius, time)
 	task.wait(time)
+	local m = radius / 25 -- as medidas abaixo foram feitas para um golpe de 25 studs
 	local facing = CF(spot) * CFrame.Angles(0, yaw, 0)
-	Formas.starburst(spot + V(0, 3, 0), 7, FIRE, 0.22) -- as duas patas cravam: o chão racha e a onda corre
+	Formas.starburst(spot + V(0, 3 * m, 0), 7 * m, FIRE, 0.22) -- as duas patas cravam: o chão racha e a onda corre
 	kit.groundRing(spot + V(0, 0.5, 0), rgb(255, 230, 190), radius * 1.25, 0.5, 1.8)
 	kit.cracks(spot, radius * 0.95, FIRE, 9, 1.8)
 	for side = -1, 1, 2 do
-		Formas.crater((facing * CF(side * 9, 0, 0)).Position, 8, FIRE, 2.4)
+		Formas.crater((facing * CF(side * 9 * m, 0, 0)).Position, 8 * m, FIRE, 2.4)
 	end
-	if (workspace.CurrentCamera.CFrame.Position - spot).Magnitude < 220 then
+	if (workspace.CurrentCamera.CFrame.Position - spot).Magnitude < 420 then
 		CameraCine.shake(1.4, 0.4)
 	end
 	for i = -1, 1 do -- três rasgos de fogo no ar e no chão
-		local cut = facing * CF(i * 7, 7 - math.abs(i) * 1.5, 0) * CFrame.Angles(math.rad(62), 0, math.rad(-22))
+		local cut = facing * CF(i * 7 * m, (7 - math.abs(i) * 1.5) * m, 0) * CFrame.Angles(math.rad(62), 0, math.rad(-22))
 		Formas.arc(kit.anchor(cut, 0.6), CFrame.Angles(0, 0, math.rad(90)), radius * 0.8, 0.3, 2.3, 3.4, FIRE, 0.05, 0.4)
-		local scar = shape("ClawScar", Enum.PartType.Block, FIRE, Enum.Material.Neon, 0.1, V(1.5, 0.3, radius * 1.5), facing * CF(i * 6.5, 0.4, 0) * CFrame.Angles(0, math.rad(12), 0), 1.6)
+		local scar = shape("ClawScar", Enum.PartType.Block, FIRE, Enum.Material.Neon, 0.1, V(1.5 * m, 0.3, radius * 1.5), facing * CF(i * 6.5 * m, 0.4, 0) * CFrame.Angles(0, math.rad(12), 0), 1.6)
 		tween(scar, 1.5, { Color = SMOKE, Transparency = 1, Size = V(0.2, 0.3, radius * 1.5) })
 	end
 	kit.rocks(spot, 8, 9, 1.8)
 	kit.embers(spot + V(0, 2, 0), FIRE, 34, 30, -8)
-	dustCloud(spot, 12, 14)
+	dustCloud(spot, 12 * m, 16)
 	push(spot, radius, FoxConfig.Claw.Push, FoxConfig.Claw.Lift)
 	Audio.play("Slam", 1, 0.75, spot)
 end
@@ -341,7 +342,7 @@ function EFFECT.FoxRoar(spot, extra)
 	end
 	warnCircle(spot, radius, time)
 	task.wait(time)
-	local up = spot + V(0, 20, 0)
+	local up = spot + V(0, 60, 0)
 	task.spawn(bellow, 1.2)
 	for i = 0, 2 do -- ondas de choque, uma atrás da outra
 		task.delay(i * 0.14, function()
@@ -350,7 +351,7 @@ function EFFECT.FoxRoar(spot, extra)
 	end
 	Formas.windDome(spot + V(0, 2, 0), radius * 0.9, 18, 1.6, rgb(255, 214, 170), 0.9)
 	kit.cracks(spot, radius * 0.6, FIRE, 9, 2)
-	dustCloud(spot, 22, 24)
+	dustCloud(spot, 60, 30)
 	push(spot, radius, FoxConfig.Roar.Push, FoxConfig.Roar.Lift)
 	Audio.play("Roar", 1, 0.62, up)
 end
@@ -359,16 +360,16 @@ function EFFECT.FoxLeap(spot, extra)
 	local crouch, radius, time = extra.X, extra.Y, extra.Z
 	if view then
 		view.jump = { from = view.foot.Position, to = spot, start = os.clock(), crouch = crouch, time = time }
-		task.delay(crouch, dustCloud, view.foot.Position, 14, 14)
+		task.delay(crouch, dustCloud, view.foot.Position, 40, 18)
 	end
 	warnCircle(spot, radius, time)
 	task.wait(time)
-	Formas.starburst(spot + V(0, 4, 0), 9, FIRE, 0.25)
+	Formas.starburst(spot + V(0, 10, 0), 26, FIRE, 0.25)
 	Formas.crater(spot, radius * 0.7, FIRE, 4)
 	Formas.windDome(spot + V(0, 1, 0), radius * 1.1, 16, 1.4, rgb(255, 224, 190), 0.8)
 	kit.groundRing(spot + V(0, 0.5, 0), rgb(255, 230, 190), radius * 1.3, 0.5, 2)
 	kit.rocks(spot, 13, 16, 2.6)
-	dustCloud(spot, 24, 30)
+	dustCloud(spot, 60, 34)
 	push(spot, radius, FoxConfig.Leap.Push, FoxConfig.Leap.Lift)
 	Audio.play("Blast", 0.9, 0.8, spot)
 end
@@ -424,7 +425,7 @@ function EFFECT.FoxCharge(foot, extra)
 			from.Parent = orb.Core
 			local beam = kit.beam(orb.Core, from, a, ColorSequence.new(if i % 2 == 0 then rgb(255, 70, 60) else VIOLET, PALE), 1.1, 0.3, NumberSequence.new(1))
 			beam.LightEmission = 0.9
-			kit.tween(beam, 0.1, { Width0 = 1.6 })
+			kit.tween(beam, 0.1, { Width0 = 4 })
 			table.insert(threads, { from = from, bead = shape("SphereBead", Enum.PartType.Ball, if i % 2 == 0 then rgb(190, 24, 40) else rgb(40, 10, 70), Enum.Material.Neon, 1, Vector3.one * 2, CF(foot), time + 0.7), seed = i * 0.37 })
 			task.delay(0.9 + i * 0.05, function()
 				if beam.Parent then
@@ -443,7 +444,7 @@ function EFFECT.FoxCharge(foot, extra)
 			one.from.WorldPosition = if on then tip else center
 			local u = (os.clock() * 1.7 + one.seed) % 1
 			one.bead.Transparency = if on then 0.05 else 1
-			one.bead.Size = Vector3.one * (3 - 2 * u)
+			one.bead.Size = Vector3.one * (8 - 5 * u)
 			one.bead.CFrame = CF(tip:Lerp(center, u * u))
 		end
 	end
@@ -451,7 +452,7 @@ function EFFECT.FoxCharge(foot, extra)
 	for i = 1, flat do -- a cada meio segundo o chão embaixo sente
 		task.delay(i * 0.5, function()
 			if held == orb then
-				kit.groundRing(foot + V(0, 0.6, 0) + (CFrame.Angles(0, yaw, 0) * V(0, 0, -34)), VIOLET, 14 + i * 5, 0.4, 0.7)
+				kit.groundRing(foot + V(0, 0.6, 0) + (CFrame.Angles(0, yaw, 0) * V(0, 0, -150)), VIOLET, 34 + i * 14, 0.4, 0.7)
 			end
 		end)
 	end
@@ -487,8 +488,8 @@ function EFFECT.FoxShot(goal, from)
 	local path = goal - start
 	local time = math.max(0.05, (goal - from).Magnitude / FoxConfig.Sphere.Speed)
 	local dir = if path.Magnitude > 1 then path.Unit else V(0, 0, 1)
-	Formas.thrust(start, dir, 46, 9, VIOLET, 0.35)
-	Formas.windDome(start, 26, 12, 1.4, PALE, 0.5)
+	Formas.thrust(start, dir, 130, 26, VIOLET, 0.35)
+	Formas.windDome(start, 70, 16, 1.4, PALE, 0.5)
 	Audio.play("Blast", 0.7, 1.3, start)
 	local tail = shape("SphereTrail", Enum.PartType.Ball, VIOLET, Enum.Material.Neon, 1, Vector3.one * FoxConfig.Sphere.Core * 0.7, CF(start), time + 1.4) -- invisível: solta o rastro de fogo
 	local fire = violetFire(tail, FoxConfig.Sphere.Core * 0.95, 90, {})
@@ -559,12 +560,12 @@ function EFFECT.FoxDash(goal, extra)
 		return
 	end
 	local dir = rel.Unit
-	Formas.thrust(from + V(0, 14, 0), dir, rel.Magnitude, 14, FIRE, 0.4)
+	Formas.thrust(from + V(0, 45, 0), dir, rel.Magnitude, 40, FIRE, 0.4)
 	Audio.play("Dash", 1, 0.6, from)
 	for i = 0, 5 do
 		local p = from + rel * i / 5
 		task.delay(c.Time * i / 5, function()
-			dustCloud(p, 11, 7)
+			dustCloud(p, 34, 8)
 			kit.embers(p + V(0, 5, 0), FIRE, 12, 24, -6)
 		end)
 	end
@@ -575,7 +576,7 @@ function EFFECT.FoxDash(goal, extra)
 	if root and root:IsA("BasePart") then
 		local flat = (root.Position - from) * FLAT
 		local along = flat:Dot(dir)
-		if along > -8 and along < rel.Magnitude + 10 and (flat - dir * along).Magnitude < width / 2 then
+		if along > -20 and along < rel.Magnitude + 150 and (flat - dir * along).Magnitude < width / 2 then
 			push(from + dir * along - dir * 3, width, c.Push, c.Lift)
 		end
 	end

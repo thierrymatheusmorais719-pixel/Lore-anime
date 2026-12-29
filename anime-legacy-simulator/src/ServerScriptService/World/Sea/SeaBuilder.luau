@@ -81,6 +81,43 @@ end
 --------------------------------------------------------------------------------
 local STYLE: { [string]: (Site) -> () } = {}
 
+-- a toca da raposa: campo aberto e queimado no meio (é onde ela luta), torii e braseiros na chegada, pedras quebradas e mata só na beirada
+STYLE.Toca = function(s: Site)
+	local d, land = s.deco, s.land
+	local dirt, stone = rgb(146, 116, 84), rgb(158, 150, 138)
+	local open = 470 -- raio sem nada no caminho
+	s.reserve(0, 0, open)
+	for i, r in ipairs({ 330, 190 }) do
+		Kit.ghost(Kit.disc(d, "BurntGround", 0.2 + i * 0.06, r * 2, CF(s.at(0, 0) - V(0, 0.05, 0)), Kit.shade(dirt, -0.12 - i * 0.14), M.Ground))
+	end
+	Village.path(d, { Vector2.new(land.X, land.Z + 14), Vector2.new(0, -open + 20) }, 12, stone, s.at)
+	Kit.torii(d, s.face(0, -open - 24, 0, 0), rgb(150, 52, 44))
+	s.reserve(0, -open - 24, 40)
+	for side = -1, 1, 2 do
+		Wonders.foxGuardian(d, s.face(side * 34, -open - 10, side * 34, -open - 100), 1.7, rgb(255, 150, 70))
+		Kit.brazier(d, s.at(side * 54, -open + 4))
+		s.reserve(side * 44, -open - 4, 26)
+	end
+	for i = 0, 25 do -- a roda de árvores gigantes e pedras, com a abertura virada para o cais
+		local a = math.rad(-90 + 22) + i / 25 * math.rad(316)
+		local x, z = math.cos(a) * (open + 42), math.sin(a) * (open + 42)
+		if i % 3 == 1 then
+			Village.brokenStone(d, s.face(x, z, 0, 0), 2.6 + i % 4 * 0.4)
+		else
+			Village.giantTree(d, s.at(x, z), 1.25 + i % 3 * 0.16, Kit.shade(rgb(178, 104, 44), i % 3 * 0.06 - 0.06))
+		end
+		s.reserve(x, z, 24)
+	end
+	Kit.motes(d, s.at(0, 0) + V(0, 20, 0), V(420, 30, 420), rgb(255, 160, 80), 24, 1.6)
+	Village.fallingLeaves(d, s.at(0, -open) + V(0, 48, 0), V(260, 2, 140), rgb(214, 128, 58), 8)
+	s.scatter(60, 8, 0.7, 0.93, function(p)
+		Village.leafTree(d, p, rng:NextNumber(1.1, 1.8), Kit.shade(rgb(190, 112, 46), rng:NextNumber(-0.14, 0.12)))
+	end)
+	s.scatter(26, 5, 0.7, 0.92, function(p)
+		Kit.boulder(d, p, rng:NextNumber(1, 2.4), stone, rgb(150, 120, 70))
+	end)
+end
+
 STYLE.Praia = function(s: Site)
 	local isle, d = s.isle, s.deco
 	-- naufrágio encalhado do lado oposto ao cais

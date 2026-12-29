@@ -684,7 +684,6 @@ if REAL then -- expansão de domínio com o ClientController real: sinal de mão
 		local C, FoxPose = require(RS.Modules.FoxConfig), require(RS.Modules.FoxPose)
 		task.spawn(require(RS.Modules.SeaMesh).pieces, "Raposa")
 		SIM.frames(300)
-		skinMaps("Raposa", { "Pelo", "Pele" })
 		local rig = FoxPose.new(C.Size, fxFolder)
 		local k = C.Size
 		local function shot(name, set, eye, look, fov, t)
@@ -694,27 +693,13 @@ if REAL then -- expansão de domínio com o ClientController real: sinal de mão
 				local parts, frames = FoxPose.pose(rig, CFrame.new(0, 0, 0), (t or 3) + i / 60, s)
 				for n, part in ipairs(parts) do part.CFrame = frames[n] end
 			end
-			export("enko_" .. name, eye * k, look * k, fov)
+			export("luta_enko_" .. name, eye * k, look * k, fov)
 		end
-		shot("folha", {}, V(-62, 26, -80), V(0, 24, 4), 46)
-		shot("frente", {}, V(0, 31, -330), V(0, 31, 0), 12)
-		shot("lado", {}, V(-330, 31, 9), V(0, 31, 9), 13)
-		shot("costas", {}, V(-46, 40, 92), V(0, 26, 6), 46)
-		shot("rosto", {}, V(20, 21, -52), V(0, 21, -20), 40)
-		shot("cara", {}, V(0, 15, -92), V(0, 19, -10), 26)
-		shot("anda", { walk = 1, phase = 1 }, V(110, 18, -30), V(0, 24, 4), 46)
-		shot("rugido", { roar = 1, jaw = 1, rage = 1 }, V(62, 18, -80), V(0, 26, -4), 50)
-		shot("folego", { gulp = 1 }, V(62, 18, -80), V(0, 26, -4), 50)
-		shot("carrega", { charge = 1, jaw = 1 }, V(112, 26, -52), V(0, 32, -4), 52)
-		shot("carrega2", { charge = 1, jaw = 1 }, V(40, 16, -120), V(0, 34, -4), 48)
-		shot("cospe", { spit = 1, jaw = 1 }, V(112, 26, -52), V(0, 30, -4), 52)
-		shot("meia", { charge = 0.5, jaw = 1 }, V(112, 26, -52), V(0, 32, -4), 52)
-		shot("garra", { rear = 1, jaw = 0.4 }, V(84, 16, -76), V(0, 26, -4), 52)
-		shot("bate", { slam = 1, jaw = 1 }, V(84, 16, -76), V(0, 22, -4), 52)
-		shot("salto", { air = 1, jaw = 0.8 }, V(90, 10, -50), V(0, 24, 4), 52)
-		shot("dorme", { sleep = 1 }, V(70, 40, -66), V(0, 14, 4), 50)
-		shot("agacha", { crouch = 1 }, V(90, 18, -60), V(0, 18, 4), 50)
-		shot("investe", { dash = 1, jaw = 1 }, V(100, 16, -40), V(0, 20, 4), 50)
+		shot("folha", {}, V(-62, 20, -112), V(0, 26, 0), 52, 1)
+		shot("lado", {}, V(-190, 34, 6), V(0, 34, 6), 42)
+		shot("cara", { jaw = 1 }, V(-16, 16, -92), V(0, 15, -36), 30)
+		shot("costas", {}, V(-90, 60, 150), V(0, 36, 20), 52)
+		shot("garra", { rear = 1, jaw = 1 }, V(120, 20, -96), V(0, 26, -4), 52)
 		return
 	end
 	if PART == "vigiagolpes" then -- os golpes próprios dele: preparo, batida e logo depois

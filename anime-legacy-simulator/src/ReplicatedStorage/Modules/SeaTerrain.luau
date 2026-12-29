@@ -195,6 +195,7 @@ local LOOKS: { [string]: Look } = {
 	Forte = { beach = M.Sand, ground = M.Grass, rock = M.Rock },
 	Ceu = { beach = M.Sand, ground = M.Grass, rock = M.Rock },
 	Folhas = { beach = M.Sand, ground = M.Grass, rock = M.Rock },
+	Toca = { beach = M.Sand, ground = M.Grass, rock = M.Rock },
 	Magma = { beach = M.Basalt, ground = M.Basalt, rock = M.Slate },
 }
 SeaTerrain.Colors = {

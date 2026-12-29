@@ -98,7 +98,7 @@ do
 	check(hits > 20, "avisos vermelhos e bolas de tinta aparecem")
 	check(p:GetAttribute("Shove") == nil and root(p).AssemblyLinearVelocity.Magnitude > 20, "o golpe empurra quem está perto")
 	check(#workspace.KrakenFx:GetDescendants() < 250, "as peças dos golpes são recolhidas", #workspace.KrakenFx:GetDescendants())
-	local spot = V(3900, WATER + 20, 4200)
+	local spot = V(2900, WATER + 20, 3900)
 	camera.CFrame = CFrame.new(spot)
 	root(p).CFrame = CFrame.new(FAR)
 	SIM.frames(260, 0.1)
@@ -209,7 +209,7 @@ do
 	end
 	check(still > 0 and moved > 0 and ghosts == 0, "bicho atrás da câmera espera e volta no lugar certo", string.format("%d esperando, %d de volta à tela no lugar novo, %d com pulo", still, moved, ghosts))
 	-- orcas e arraias-manta
-	camera.CFrame = CFrame.new(V(3900, WATER + 20, 4200))
+	camera.CFrame = CFrame.new(V(2900, WATER + 20, 3900))
 	local high, blow, rays, deep, shallow, flap, loop = -99, 0, 0, 99, -99, { 9, -9 }, false
 	local pod = 0
 	for _ = 1, 900 do
@@ -256,7 +256,7 @@ do
 	-- recifes
 	local clear = workspace.Terrain.WaterTransparency
 	check(workspace:FindFirstChild("Reef") == nil, "de cima os corais não são desenhados")
-	camera.CFrame = CFrame.new(V(3900, WATER - 14, 4200))
+	camera.CFrame = CFrame.new(V(2700, WATER - 14, 3900))
 	SIM.frames(60, 0.1)
 	local kinds, corals, low = {}, 0, true
 	for _, d in ipairs(workspace.Reef:GetDescendants()) do
@@ -283,7 +283,7 @@ do
 		end
 		local worst, holes, before = 0, 0, modifiers()
 		for i = 1, 150 do -- 60 studs por segundo, por 10 segundos
-			local eye = V(3900 + i * 4, WATER - 14, 4200)
+			local eye = V(2700 + i * 4, WATER - 14, 3900)
 			camera.CFrame = CFrame.new(eye)
 			SIM.frames(4)
 			local now, near = modifiers(), 0
@@ -315,7 +315,7 @@ do
 		check(count > 5 and off < 4, "na encosta das ilhas os corais ficam presos no chão", string.format("%d corais, no máximo %.1f studs entre o centro e o chão", count, off))
 		check(holes == 0, "sempre há corais inteiros em volta de quem nada", holes .. " momentos vazios")
 	end
-	camera.CFrame = CFrame.new(V(3900, WATER - 14, 4200))
+	camera.CFrame = CFrame.new(V(2700, WATER - 14, 3900))
 	SIM.frames(20, 0.1)
 	check(workspace.Terrain.WaterTransparency > 0.9, "perto da superfície dá para enxergar embaixo")
 	local up = workspace.Terrain.WaterColor

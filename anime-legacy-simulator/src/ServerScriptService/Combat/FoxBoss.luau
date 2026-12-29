@@ -18,7 +18,7 @@ local PowerEffect = DataManager.remote("PowerEffect", "RemoteEvent") :: RemoteEv
 
 local FoxBoss = {}
 local FLAT = Vector3.new(1, 0, 1)
-local isle = SeaConfig.get("Folhas") :: SeaConfig.Isle
+local isle = SeaConfig.get(FoxConfig.Isle) :: SeaConfig.Isle
 
 type State = { model: Model, root: BasePart, config: GameConfig.Enemy, alive: boolean, enraged: boolean, heldUntil: number }
 -- um golpe em andamento: `steps` roda cada parte na hora marcada
@@ -48,7 +48,7 @@ function FoxBoss.create(_: GameConfig.Enemy, at: Vector3): Model
 		return p
 	end
 	local foot = floorAt(at)
-	local yaw = math.rad(68) -- olha para a entrada da clareira
+	local yaw = 0 -- olha para o cais
 	local root = part("HumanoidRootPart", Vector3.new(4, 4, 4), false, false)
 	root.CFrame = CFrame.new(foot + Vector3.new(0, FoxConfig.BodyHeight, 0)) * CFrame.Angles(0, yaw, 0)
 	local body = part("Body", FoxConfig.Body * FoxConfig.Size, false, true)
@@ -256,7 +256,7 @@ function ATTACKS.Dash(state, brain, target, now, _)
 				if root and root:IsA("BasePart") then
 					local rel = (root.Position - from) * FLAT
 					local along = rel:Dot(dir)
-					if along > -8 and along < line.Magnitude + 10 and (rel - dir * along).Magnitude < c.Width / 2 and math.abs(root.Position.Y - from.Y) < 26 then
+					if along > -20 and along < line.Magnitude + 150 and (rel - dir * along).Magnitude < c.Width / 2 and math.abs(root.Position.Y - from.Y) < 26 then
 						Guarda.hurt(root, c.Damage, { heavy = true, from = from })
 					end
 				end
@@ -284,7 +284,7 @@ function FoxBoss.think(state: State, home: Vector3, roots: { BasePart }, now: nu
 	local target, best = nil, math.huge
 	for _, root in ipairs(roots) do
 		local inArena = flatDistance(root.Position, home)
-		if inArena < (if brain.awake then FoxConfig.Arena + 25 else FoxConfig.Wake) and math.abs(root.Position.Y - home.Y) < 90 then
+		if inArena < (if brain.awake then FoxConfig.Arena + 25 else FoxConfig.Wake) and math.abs(root.Position.Y - home.Y) < 220 then
 			local d = flatDistance(root.Position, state.root.Position)
 			if d < best then
 				target, best = root, d
@@ -298,7 +298,7 @@ function FoxBoss.think(state: State, home: Vector3, roots: { BasePart }, now: nu
 			brain.nextRoar, brain.nextLeap = now, now + 5
 			brain.nextSphere, brain.nextDash = now + 6, now + 3
 			state.model:SetAttribute("Fox", "Anda")
-			DataManager.notifyAll("ENKO acordou na clareira das Mil Folhas!", Color3.fromRGB(255, 140, 60))
+			DataManager.notifyAll("ENKO acordou na Toca da Raposa!", Color3.fromRGB(255, 140, 60))
 		end
 	end
 	if now < state.heldUntil then -- presa por um domínio: perde o golpe
@@ -349,7 +349,7 @@ function FoxBoss.think(state: State, home: Vector3, roots: { BasePart }, now: nu
 		return false
 	end
 	-- escolhe o golpe
-	if state.enraged and now >= brain.nextSphere and best > 24 then
+	if state.enraged and now >= brain.nextSphere and best > 150 then
 		brain.nextSphere = now + FoxConfig.Sphere.Every
 		ATTACKS.Sphere(state, brain, target, now, pace)
 		return false
@@ -361,7 +361,7 @@ function FoxBoss.think(state: State, home: Vector3, roots: { BasePart }, now: nu
 		brain.nextRoar = now + FoxConfig.Roar.Every * pace
 		ATTACKS.Roar(state, brain, target, now, pace)
 		return false
-	elseif now >= brain.nextLeap and best > 30 then
+	elseif now >= brain.nextLeap and best > 120 then
 		brain.nextLeap = now + FoxConfig.Leap.Every * pace
 		ATTACKS.Leap(state, brain, target, now, pace)
 		return false

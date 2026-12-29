@@ -46,6 +46,7 @@ local STYLES = {
 	Stylish = { 616136790, 616138447 },
 	Astronaut = { 891621366, 891633237 },
 	Vampire = { 1083445855, 1083450166 },
+	Cowboy = { 1014390418, 1014398616 },
 }
 local WAVE, POINT, CHEER, LAUGH = 507770239, 507770453, 507770677, 507770818 -- gestos oficiais do R15
 
@@ -82,9 +83,12 @@ QuestConfig.Npcs = {
 	{ Id = "Zafir", Name = "Zafir", Role = "Guia das Dunas", Place = "Dunas", Talk = "As caravanas não passam mais. Os saqueadores tomaram a rota.",
 		Quests = { { Id = "Dunas1", Name = "Rota segura", Enemy = "Saqueador", Count = 6 }, { Id = "Dunas2", Name = "Tempestade de areia", Enemy = "Saqueador", Count = 15 } },
 		Skin = look(rgb(190, 130, 105), "Vampire", WAVE, 1.06, 0.94, { Head = 94883722045785, Shirt = 1993190167, Pants = 99385804690073, Hat = 177433015 }) },
-	{ Id = "Hanae", Name = "Hanae", Role = "Guardiã das Mil Folhas", Place = "Folhas", Talk = "Os rostos do paredão protegem a aldeia. Mas a raposa acordou na clareira sagrada...",
+	{ Id = "Hanae", Name = "Hanae", Role = "Guardiã das Mil Folhas", Place = "Folhas", Talk = "Os rostos do paredão protegem a aldeia. Mas a raposa cresceu demais, deixou a clareira e fez uma toca no mar do leste...",
 		Quests = { { Id = "Folhas1", Name = "Ninjas sem aldeia", Enemy = "NinjaErrante", Count = 8 }, { Id = "Folhas2", Name = "As nove chamas", Enemy = "BossRaposa", Count = 1 } },
 		Skin = look(rgb(244, 208, 178), "Bubbly", WAVE, 0.92, 0.88, { Head = 14557487475, Shirt = 5185456787, Pants = 18234652534, Hair = 12314127 }) },
+	{ Id = "Tomoji", Name = "Tomoji", Role = "Vigia da Toca", Place = "Toca", Talk = "Sente o chão tremer? São os passos dela. Se for entrar, fique longe das patas.",
+		Quests = { { Id = "Toca1", Name = "Domar as nove chamas", Enemy = "BossRaposa", Count = 3 } },
+		Skin = look(rgb(224, 172, 136), "Cowboy", POINT, 1.05, 1, { Head = 14884459025, Shirt = 5158277521, Pants = 5158280158, Hair = 11203098913 }) },
 	{ Id = "Freya", Name = "Freya", Role = "Caçadora do Pico", Place = "Pico", Talk = "O frio não me assusta. Já os guerreiros glaciais... esses eu quero longe.",
 		Quests = { { Id = "Pico1", Name = "Gelo quebrado", Enemy = "GuerreiroGlacial", Count = 6 }, { Id = "Pico2", Name = "Avalanche", Enemy = "GuerreiroGlacial", Count = 15 } },
 		Skin = look(rgb(236, 206, 190), "Werewolf", CHEER, 1.08, 1, { Head = 15090607958, Shirt = 17606802466, Pants = 11839450508, Hair = 2222561889, Neck = 562257932 }) },

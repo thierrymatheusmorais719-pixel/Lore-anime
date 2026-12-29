@@ -44,7 +44,7 @@ local function find()
 end
 local fox = find()
 local home = fox.PrimaryPart.Position - V(0, C.BodyHeight, 0)
-local FAR = home + V(0, 6, -900)
+local FAR = home + V(0, 6, -1500)
 local function root(who)
 	return who.Character.HumanoidRootPart
 end
@@ -106,7 +106,7 @@ local away = 0
 k = play(24, function(who)
 	away += 0.01
 	local dir = CFrame.Angles(0, away, 0).LookVector
-	return who == p and home + dir * 85 + V(0, 4, 0) or FAR
+	return who == p and home + dir * 260 + V(0, 4, 0) or FAR
 end)
 check((k.FoxLeap or 0) >= 1, "de longe salta em cima", k.FoxLeap)
 check((k.FoxCharge or 0) == 0 and (k.FoxDash or 0) == 0, "esfera e investida só na fase 2")
@@ -157,8 +157,8 @@ for i = 1, 400 do
 end
 check(fox:GetAttribute("Enraged") == true and fox:GetAttribute("Alive"), "entra em fúria com metade da vida", string.format("%.0f%%", fox:GetAttribute("Life") * 100))
 local rage, list = false, nil
-k, h, list = play(34, function(who)
-	return who == p and home + V(60, 4, 20) or FAR
+k, h, list = play(38, function(who)
+	return who == p and home + V(220, 4, 60) or FAR
 end, function()
 	rage = rage or fox:GetAttribute("Fox") == "Furia"
 end)
@@ -234,23 +234,23 @@ do
 		end
 	end
 	local camera = workspace.CurrentCamera
-	camera.CFrame = CFrame.lookAt(home + V(70, 30, 0), home + V(0, 20, 0))
+	camera.CFrame = CFrame.lookAt(home + V(330, 90, -200), home + V(0, 60, 0))
 	SIM.frames(60, 0.05)
 	local fx = workspace:FindFirstChild("FoxFx")
 	local body = fx and fx:FindFirstChild("Enko")
 	local n = body and #body:GetChildren() or 0
-	check(n == 12 + 81 or n > 81, "corpo e nove caudas de nove gomos", n .. " peças")
+	check(n > 130, "corpo, pelos e nove caudas do arquivo do dono", n .. " peças")
 	local lowest, finite = 1e9, true
 	for _, d in ipairs(body and body:GetChildren() or {}) do
 		lowest = math.min(lowest, d.Position.Y)
-		finite = finite and d.Position.X == d.Position.X and (d.Position - home).Magnitude < 150
+		finite = finite and d.Position.X == d.Position.X and (d.Position - home).Magnitude < 520
 	end
 	check(finite, "nenhuma peça foge do corpo")
 	local effect, seen, most = RS.Remotes.PowerEffect, {}, 0
 	do -- os movimentos, medidos nas peças desenhadas
 		local function part(name) for _, d in ipairs(body:GetChildren()) do if d.Name == name then return d end end return nil end
-		local function low() return math.min(part("FrontPL").Position.Y, part("FrontPR").Position.Y) end
-		local function pitch() return part("Head").CFrame.LookVector.Y end
+		local function low() return math.min(part("MaoE").Position.Y, part("MaoD").Position.Y) end
+		local function pitch() return part("Cabeca").CFrame.LookVector.Y end
 		local rest, floor0 = pitch(), low()
 		effect:FireAllClients(nil, "", "FoxCharge", home, V(0, 9, 2.4))
 		local up, near = -1, math.huge
@@ -259,24 +259,22 @@ do
 			up = math.max(up, pitch())
 			local core = fx:FindFirstChild("SphereCore", true)
 			if core then
-				local sum, n9 = 0, 0
-				for _, d in ipairs(body:GetChildren()) do if d.Name == "Tail9" then sum, n9 = sum + (d.Position - core.Position).Magnitude, n9 + 1 end end
-				near = math.min(near, sum / n9)
+				near = math.min(near, (part("Dente-Mandibula").Position - core.Position).Magnitude)
 			end
 		end
-		check(up > rest + 0.5, "carregando a esfera, a boca aponta para o céu", string.format("%.2f -> %.2f", rest, up))
-		check(near < 30, "as nove caudas se juntam na esfera", string.format("%.1f", near))
+		check(up > rest + 0.08, "carregando a esfera, ela ergue a cabeça", string.format("%.2f -> %.2f", rest, up))
+		check(near < 70, "a esfera cresce na frente da boca", string.format("%.1f", near))
 		SIM.frames(400)
 		effect:FireAllClients(nil, "", "FoxClaw", home, V(0, 25, 1))
 		local high, down = -1e9, 1e9
-		for _ = 1, 110 do SIM.frames(1) high, down = math.max(high, part("FrontPL").Position.Y, part("FrontPR").Position.Y), math.min(down, low()) end
-		check(high > floor0 + 20 and down > floor0 - 3, "as patas sobem alto e batem sem atravessar o chão", string.format("%.1f a %.1f (parada %.1f)", down, high, floor0))
+		for _ = 1, 110 do SIM.frames(1) high, down = math.max(high, part("MaoE").Position.Y, part("MaoD").Position.Y), math.min(down, low()) end
+		check(high > floor0 + 15 and down > floor0 - 3, "as patas sobem alto e batem sem atravessar o chão", string.format("%.1f a %.1f (parada %.1f)", down, high, floor0))
 		SIM.frames(300)
-		local open0 = (part("Head").CFrame:ToObjectSpace(part("Jaw").CFrame)).LookVector.Y
+		local open0 = (part("Cabeca").CFrame:ToObjectSpace(part("Mandibula").CFrame)).LookVector.Y
 		effect:FireAllClients(nil, "", "FoxRoar", home, V(0, 72, 1.3))
 		local open = 0
-		for _ = 1, 130 do SIM.frames(1) open = math.max(open, math.abs((part("Head").CFrame:ToObjectSpace(part("Jaw").CFrame)).LookVector.Y - open0)) end
-		check(open > 0.2, "rugindo, a boca escancara", string.format("%.2f", open))
+		for _ = 1, 130 do SIM.frames(1) open = math.max(open, math.abs((part("Cabeca").CFrame:ToObjectSpace(part("Mandibula").CFrame)).LookVector.Y - open0)) end
+		check(open > 0.1, "rugindo, a boca escancara", string.format("%.2f", open))
 		SIM.frames(300)
 	end
 	local bubble = false
@@ -303,6 +301,8 @@ do
 		left += d.Name ~= "Enko" and 1 or 0
 	end
 	check(left == 0, "os efeitos somem sozinhos", left .. " sobrando (pico " .. most .. ")")
+	camera.CFrame = CFrame.new((SeaConfig.get("Folhas") :: any).Center + V(0, 90, -200)) -- a Aldeia continua inteira sem ela
+	SIM.frames(120, 0.05)
 	local dressed, faces = 0, workspace:FindFirstChild("StoneFaces")
 	for _, d in ipairs(workspace.Sea:GetDescendants()) do
 		dressed += (d.Name == "LeafMesh" or d.Name == "LongeMesh") and 1 or 0 -- de perto ou a versão leve

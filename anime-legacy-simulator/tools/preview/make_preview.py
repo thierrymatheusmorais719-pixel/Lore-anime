@@ -131,7 +131,7 @@ def main():
     # malhas pintadas dos bichos do mar
     beasts, folder = {}, os.path.join(GAME, "src", "ReplicatedStorage", "Modules", "SeaMeshes")
     for f in sorted(os.listdir(folder)):
-        for m in re.finditer(r'Name = "(\w+)".*?Data = "(.*?)"', open(os.path.join(folder, f), encoding="utf-8").read(), re.S):
+        for m in re.finditer(r'Name = "([\w-]+)".*?Data = "(.*?)"', open(os.path.join(folder, f), encoding="utf-8").read(), re.S):
             beasts["Sea:%s/%s" % (re.sub(r"\d+\.luau$", "", f), m[1])] = m[2]
     json.dump(beasts, open(os.path.join(DATA, "sea.json"), "w"))
     # fontes locais (Fredoka One ~ FredokaOne do Roblox; Montserrat ~ Gotham)

@@ -1,14 +1,16 @@
 -- Prévia do Mar 1 SEM o Roblox Studio: sobe as ilhas com os scripts REAIS e exporta uma cena por ilha, a vista aérea e o barco.
 -- O relevo é a mesma conta do SeaTerrain, desenhada como malha. Uso: CENA=mar python3 tools/preview/make_preview.py ...
 local RS = game:GetService("ReplicatedStorage")
+workspace:SetAttribute("SeaTerrainBuilt", true) -- a foto desenha o relevo pela conta do SeaTerrain: não precisa esperar a água nem escrever o terreno
 for _, s in ipairs(GAME.server) do
 	if s.Name == "MapBuilder" or s.Name == "MapService" or s.Name == "LightingSetup" or s.Name == "SeaService" or s.Name == "BoatService" then
 		SIM.runScript(s)
 	end
 end
-for _ = 1, 40 do
+for _ = 1, 60 do
 	SIM.run(1)
-	if workspace:FindFirstChild("Boats") then
+	if #SIM.errors > 0 then print("ERRO DO MAR: " .. tostring(SIM.errors[1])) break end
+	if workspace:FindFirstChild("Boats") and workspace:FindFirstChild("Sea") then
 		break
 	end
 end
@@ -104,6 +106,9 @@ local function scene(name, at, style, roots, ground, small)
 end
 
 local sea = workspace.Sea
+if not sea then
+	print("ERRO: o mar não subiu", #SIM.errors, SIM.errors[1], workspace:FindFirstChild("Islands"), workspace:FindFirstChild("Boats"))
+end
 if ILHA == "Principais" then -- só as 4 ilhas de terra, com as fotos da cena "mapa"
 	DRESS(workspace.Islands)
 	for _, x in ipairs(GAME.server) do
