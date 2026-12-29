@@ -311,6 +311,22 @@ hero("Miragem",
     lambda: man_jade(man_jade(speed(A("vento", 0), WHITE), -.34, .1, .7), .22, -.02, 1.), lambda: slash(A("verde", 26, 3), MINT, (.86, 200, 330, .24, 0, .1), (.8, 20, 150, .24, 0, -.1), (.62, 100, 230, .2, .05, 0), (.44, 280, 420, .16, 0, 0)),
     lambda: A("verde", 0).fire(lambda p: [p.stroke([(.1 * math.cos(a), .1 * math.sin(a)), (.9 * math.cos(a), .9 * math.sin(a))], .16, .01) for a in np.arange(8) / 8 * 2 * math.pi + .2], JADE, WHITE, .1),
     lambda: broca(speed(A("noite", 0), JADE), -.02, 0, 1.06, 0), lambda: leaves(A("verde", 0).fire(ball(.3), JADE, WHITE, .2), *[(.58 * math.cos(a), .58 * math.sin(a), .42, math.degrees(a) + 80) for a in np.arange(6) / 6 * 2 * math.pi]))
+# Modo Sábio do Naruto e o Gamabunta (desenhos originais)
+def oval(p, x, y, a, b): p.poly(*[(x + a * math.cos(t), y + b * math.sin(t)) for t in np.linspace(0, 2 * math.pi, 28, endpoint=False)])
+WOOD, WOOD2, ROCK, ROCK2 = C(176, 116, 66), C(84, 48, 26), C(176, 168, 152), C(84, 78, 74)
+def sage_eye(art):
+    art.cel(lambda p: p.poly(*[(t, .5 * (1 - t * t)) for t in np.linspace(-.92, .92, 20)], *[(t, -.4 * (1 - t * t)) for t in np.linspace(.92, -.92, 20)]), WHITE, C(180, 220, 180))
+    art.cel(ball(.42, 0, .04), C(150, 240, 110), C(30, 130, 60)).cel(lambda p: p.poly(*[(.13 * (1 - (t / .3) ** 2), t + .04) for t in np.linspace(-.3, .3, 12)], *[(-.13 * (1 - (t / .3) ** 2), t + .04) for t in np.linspace(.3, -.3, 12)]), C(14, 50, 26), C(6, 26, 12), .01)
+    return leaves(art, (.6, -.56, .34, -40), (-.6, -.56, .34, 220))
+def toad(art):
+    art.cel(lambda p: (oval(p, 0, -.16, .82, .56), oval(p, -.44, .4, .26, .26), oval(p, .44, .4, .26, .26)), C(226, 120, 92), C(140, 48, 44))
+    art.cel(lambda p: (oval(p, -.44, .4, .15, .13), oval(p, .44, .4, .15, .13)), C(255, 214, 80), C(220, 150, 30), .03).cel(lambda p: (oval(p, -.44, .4, .09, .04), oval(p, .44, .4, .09, .04)), C(30, 16, 16), C(20, 10, 10), .005)
+    return art.cel(lambda p: p.poly((-.66, -.14), (0, -.02), (.66, -.14), (.6, -.27), (0, -.16), (-.6, -.27)), C(206, 44, 74), C(130, 20, 44), .03)
+simple("ModoSabio", lambda: sage_eye(A("verde", 24)))
+simple("Gamabunta", lambda: toad(A("agua", 24, 5)))
+simple("VendavalSabioZ", lambda: speed(A("terra", 0), MINT).cel(lambda p: p.poly((-1, .24), (-.1, .3), (-.1, -.3), (-1, -.24)), WOOD, WOOD2).cel(lambda p: p.poly((-.14, .42), (.5, .46), (.72, .3), (.72, -.32), (.5, -.46), (-.14, -.42)), WOOD, WOOD2).cel(lambda p: [p.stroke([(.3, y), (.7, y)], .03, .03) for y in (.2, 0, -.2)], WOOD2, C(50, 28, 14), .005))
+simple("VendavalSabioX", lambda: A("verde", 22, 2).cel(lambda p: [p.poly((x - w, -.86), (x + t, h), (x + w, -.86)) for x, t, h, w in ((-.62, -.12, .1, .16), (.62, .14, .16, .16), (-.3, .04, .5, .17), (.32, -.06, .44, .17), (0, .05, .84, .2))], WOOD, WOOD2))
+simple("VendavalSabioC", lambda: A("terra", 24, 6).cel(lambda p: p.poly((-.5, -.36), (-.72, .1), (-.42, .62), (.12, .76), (.6, .44), (.68, -.08), (.3, -.48)), ROCK, ROCK2).cel(lambda p: (p.stroke([(-.4, .3), (-.06, .16), (.1, -.2)], .03, .01), p.stroke([(-.06, .16), (.3, .4)], .03, .01)), ROCK2, C(40, 36, 34), .005).cel(lambda p: [p.poly((x, -.6), (x + .12, -.5), (x + .2, -.66), (x + .08, -.78)) for x in (-.7, -.24, .3, .62)], ROCK, ROCK2, .03))
 hero("Corvos",
     lambda: corvos(A("sangue", 0), (-.44, .42, .42, 20), (-.4, -.46, .42, -14), (.2, 0, .78, 4)), lambda: corvos(A("noite", 0).fire(crescent(.8, 200, 330, .2, 0, .08), RUBRO, YEL), (0, -.02, .86, 60)), lambda: corvos(A("sangue", 0).fire(flames((0, -.8, 1.6, .42), (-.5, -.8, 1.1, .26, -.1), (.5, -.8, 1.1, .26, .1)), RUBRO, YEL), (0, .24, .5, 90)),
     lambda: corvos(A("sangue", 0).fire(swirl(3, .95, .16, 260, 0, 0, .2), RUBRO, YEL, .08), (-.4, .44, .36, 40), (.46, .34, .36, -60), (.36, -.46, .36, -150), (-.46, -.36, .36, 130)), lambda: corvos(dome(A("sangue", 0), RUBRO, False), (0, 0, .7, 90)),

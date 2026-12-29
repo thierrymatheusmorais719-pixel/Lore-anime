@@ -89,7 +89,7 @@ end
 -- PEÇAS
 --------------------------------------------------------------------------------
 local PLAIN: { [string]: Vector3 } = { Folha = V(0.6, 0.12, 2), Petala = V(0.6, 1, 0.12), Pena = V(0.5, 0.08, 2), Lamina = V(0.3, 0.08, 2), Punho = V(1.5, 1.4, 1.6), Braco = V(0.9, 0.9, 1), Lanterna = V(1.4, 1.8, 1.4), Estrela = V(1.6, 1.6, 0.4),
-	Respingo1 = V(1.6, 0.1, 1.6), Respingo2 = V(1.6, 0.1, 1.6), Gota = V(0.7, 0.7, 1.6), Carpa = V(0.7, 0.8, 2.4), Bobina = V(2.2, 0.3, 2.2), Corvo = V(2.6, 0.2, 2), Lobo = V(1, 1.2, 2) }
+	Respingo1 = V(1.6, 0.1, 1.6), Respingo2 = V(1.6, 0.1, 1.6), Gota = V(0.7, 0.7, 1.6), Carpa = V(0.7, 0.8, 2.4), Bobina = V(2.2, 0.3, 2.2), Corvo = V(2.6, 0.2, 2), Lobo = V(1, 1.2, 2), PunhoTronco = V(1, 1, 2), Espinho = V(0.8, 2, 0.8), Rocha = V(2, 2, 2) }
 export type Piece = { move: (cf: CFrame, size: Vector3) -> (), part: BasePart }
 -- uma malha; sem ela (ou antes de chegar), um bloco simples do mesmo tamanho
 function LutaKit.piece(name: string, cf: CFrame, size: Vector3, color: Color3, life: number, matte: boolean?, alpha: number?): Piece

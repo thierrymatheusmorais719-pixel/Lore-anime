@@ -23,9 +23,10 @@ OlharTempestade.Fade = 7.4 -- somem, e a câmera vai para o rosto
 OlharTempestade.Bleed = 6.95 -- o sangue começa a descer
 OlharTempestade.Time = 8.8 -- a cena inteira
 OlharTempestade.Star = 4 -- a última fase; de 1 a 3 são as gotas em volta da pupila
+OlharTempestade.Sage = 6 -- os olhos do Modo Sábio (SabioCliente): verdes, com anéis de tronco e a pupila em forma de folha; estes piscam
 OlharTempestade.War = 5 -- os olhos do poder GuerraIndigo: de um lado a roda de três furos, do outro os anéis lilases
 -- o desenho de cada olho em cada fase: { lado esquerdo de quem olha, lado direito }
-local PAIRS = { { 1, 1 }, { 2, 2 }, { 3, 3 }, { 4, 4 }, { 5, 6 } }
+local PAIRS = { { 1, 1 }, { 2, 2 }, { 3, 3 }, { 4, 4 }, { 5, 6 }, { 7, 7 } }
 OlharTempestade.Step = { New = 0.5, Fade = 1.15, Time = 1.4 } -- ganhar uma gota: quando ela nasce, quando os olhos somem da tela e o fim
 
 type Pose = { [string]: Vector3 }
@@ -478,6 +479,7 @@ local LOOPS: { Loop } = {
 	{ Sweep = 360, Count = 24, Sides = BOTH, Box = AROUND }, { Sweep = 180, Count = 18, Sides = BOTH, Box = AROUND },
 	{ Sweep = 120, Count = 15, Sides = BOTH, Box = AROUND }, { Sweep = 60, Count = 12, Sides = BOTH, Box = AROUND },
 	{ Sweep = 120, Count = 15, Sides = { "E" }, Box = AROUND }, { Sweep = 360, Count = 1, Sides = { "D" }, Box = { 0.06, 0.76, -0.2, 0.3 } }, -- os anéis tomam o olho todo
+	{ Sweep = 360, Count = 1, Sides = BOTH, Box = AROUND }, -- Modo Sábio: parados
 }
 type Spin = { map: buffer?, spots: { { number } }, frames: { [string]: { buffer } }, images: { [string]: EditableImage }, size: Vector2, shown: number, baking: boolean }
 local spins: { Spin } = {}
@@ -545,7 +547,16 @@ local function paintSpin(kind: number)
 			local cover = if kind == 6 then 1 else clamp((1 - r) * IRIS.r / px + 0.5, 0, 1)
 			if cover > 0 then
 				local _, _, _, _, seen = lit(x, y, px)
-				if seen > 0 then
+				if seen > 0 and kind == 7 then -- anéis de tronco verdes e a pupila em folha
+					local grain = stroke((r * (1 + 0.05 * sin(math.atan2(dy, dx) * 3))) % 0.2 - 0.1, 0.03, px / IRIS.r) * (if r > 0.34 then 0.75 else 0)
+					local slit = 0.2 * max(0, 1 - (dy / 0.66) ^ 2)
+					local dark = max(grain, clamp((slit - abs(dx)) / (px / IRIS.r) + 0.5, 0, 1) * (if slit > 0 then 1 else 0), smooth((r - 0.84) / 0.14))
+					local shine = 0.75 * smooth((0.2 - sqrt((dx + 0.34) ^ 2 + (dy - 0.38) ^ 2)) / 0.08)
+					local shade = 0.72 + 0.28 * clamp((lids(x) - y) / 0.1, 0, 1)
+					local function mix(a: number, b: number): number return (a * (1 - dark) + b * dark) * shade * (1 - shine) + 255 * shine end
+					local red, green, blue = mix(176 - 104 * r, 14), mix(240 - 62 * r, 52), mix(116 - 40 * r, 26)
+					table.insert(spin.spots, { (j * wide + i) * 4, (j * wide + wide - 1 - i) * 4, dx, dy, 0, (seen * cover * 255) // 1 * 16777216, red, green, blue, red, green, blue })
+				elseif seen > 0 then
 					local up = lids(x)
 					local alpha = (seen * cover * 255) // 1 * 16777216
 					if kind == 6 then
@@ -561,7 +572,7 @@ local function paintSpin(kind: number)
 		end
 		since = pause(since)
 	end
-	if kind ~= 6 then
+	if kind < 6 then
 		spin.map = inkMap(kind)
 	end
 	for _, side in ipairs(loop.Sides) do
@@ -626,6 +637,28 @@ local function paintBlood()
 		end
 	end
 end
+-- AS FOLHAS do Modo Sábio, pintadas na pele: uma grande saindo do canto de cada olho, duas nas bochechas e um broto na testa. Desenho original
+local LEAVES = { { 0.56, -0.08, 0.4, 0.085, -58 }, { 0.37, -0.2, 0.36, 0.06, -92 }, { 0.6, 0.2, 0.3, 0.06, 38 }, { 0, 0.44, 0.24, 0.06, 90 } } -- x, y do cabinho, comprimento, meia largura, giro em graus
+local function leafy(x: number, y: number, px: number): (number, number, number, number)
+	local side, best, vein, edge = abs(x), 0, 0, 0
+	for _, l in ipairs(LEAVES) do
+		local a = rad(l[5])
+		local dx, dy = side - l[1], y - l[2]
+		local u, w = (dx * cos(a) + dy * sin(a)) / l[3], dy * cos(a) - dx * sin(a)
+		if u > 0 and u < 1 then
+			local half = l[4] * sin(math.pi * u ^ 0.75) ^ 0.9
+			local cover = clamp((half - abs(w)) / px + 0.5, 0, 1)
+			if cover > best then
+				best = cover
+				edge = clamp((abs(w) - half + 0.014) / px + 0.5, 0, 1)
+				local rib = stroke((u * l[3] - abs(w) * 1.3) % 0.075 - 0.0375, 0.0035, px) * smooth((half - abs(w)) / 0.01)
+				vein = max(stroke(w, 0.006 * (1 - 0.6 * u), px), rib * 0.8)
+			end
+		end
+	end
+	local k = max(vein * 0.7, edge)
+	return 62 * (1 - k) + 14 * k, 158 * (1 - k) + 66 * k, 70 * (1 - k) + 34 * k, best * 0.96
+end
 -- o rosto serve para qualquer jogador; os dois olhos grandes, só para quem tem o poder
 function OlharTempestade.preload(mine: boolean?)
 	make("Rosto", function()
@@ -635,6 +668,7 @@ function OlharTempestade.preload(mine: boolean?)
 		for kind = 1, #LOOPS do
 			paintSpin(kind)
 		end
+		paint("Folhas", FACE_SIZE, FACE_SIZE, FACE, leafy)
 		paintBlood()
 		paint("Conta", 40, 64, { -1, 1, -1.6, 1.6 }, function(x: number, y: number, px: number) -- a gota que escorre pelo fio: ponta fina em cima, barriga embaixo
 			local w = if y > -0.7 then 0.8 * smooth((1.5 - y) / 2.2) ^ 0.8 else 0.8 * sqrt(max(0, 1 - ((y + 0.7) / 0.85) ^ 2))
@@ -686,7 +720,7 @@ end
 -- Cabeça que não é a clássica (rosto dentro da textura, malha própria): enquanto os olhos estão acesos ela fica escondida e no lugar entra uma cabeça
 -- padrão, na mesma cor de pele. Máscaras e óculos também saem da frente
 type Layer = { ImageLabel }
-type Mask = { head: BasePart, sheet: Part?, shell: Model, guis: { SurfaceGui }, tall: number, hidden: { { any } }, shut: Layer, lit: Layer, blood: Layer, iris: { [string]: Layer }, beads: { Layer }, bled: number, lamp: PointLight, red: EditableImage?, wet: number, stage: number, bornAt: number, openAt: number }
+type Mask = { head: BasePart, sheet: Part?, shell: Model, guis: { SurfaceGui }, tall: number, hidden: { { any } }, leaves: Layer?, closed: boolean?, shut: Layer, lit: Layer, blood: Layer, iris: { [string]: Layer }, beads: { Layer }, bled: number, lamp: PointLight, red: EditableImage?, wet: number, stage: number, bornAt: number, openAt: number }
 local masks: { [Model]: Mask } = {}
 local RADIUS, OVER = 0.6, 0.012 -- a cabeça clássica é um cilindro de 1,2 de lado a lado; a casca fica um fio acima dela
 -- as duas voltas da casca: altura e raio em cima e embaixo (a de baixo entra com a curva do queixo), quantas tiras e até que lado vai (seno)
@@ -853,6 +887,20 @@ local function light(m: Mask, stage: number)
 		end
 	end
 	put(m.shut, nil, false)
+	if stage == OlharTempestade.Sage and not m.leaves then -- as folhas entram por baixo dos olhos, nas mesmas tiras
+		local leaves: Layer = {}
+		for _, l in ipairs(m.lit) do
+			local copy = l:Clone()
+			copy.Name, copy.ZIndex = "OlharFolhas", 1
+			copy.Parent = l.Parent
+			table.insert(leaves, copy)
+		end
+		m.leaves = leaves
+	end
+	if m.leaves then
+		put(m.leaves, images.Folhas, stage == OlharTempestade.Sage)
+	end
+	m.closed = false
 	for _, g in ipairs(m.guis) do
 		g.LightInfluence = 0.35 -- acesos: no escuro continuam à vista
 	end
@@ -874,6 +922,19 @@ local function runBeads(m: Mask, now: number)
 				local wide = run.wide * (1.9 + 0.5 * t)
 				spot(l, meander(run, y) - wide / 2, y + wide * 1.2, wide, wide * 1.6)
 			end
+		end
+	end
+end
+-- PISCAR (Modo Sábio): de tempos em tempos as pálpebras fecham por um instante; às vezes, duas vezes seguidas
+local function blink(m: Mask, now: number)
+	local beat = (now - m.openAt) % 7.4
+	local closed = (beat > 2.6 and beat < 2.74) or (beat > 5.9 and beat < 6.02) or (beat > 6.2 and beat < 6.32)
+	if closed ~= (m.closed == true) then
+		m.closed = closed
+		put(m.lit, nil, not closed)
+		put(m.shut, nil, closed)
+		for _, layer in pairs(m.iris) do
+			put(layer, nil, not closed)
 		end
 	end
 end
@@ -900,6 +961,9 @@ local function spinFaces()
 					if eye ~= nil and (eye.CFrame.Position - m.head.Position).Magnitude < 90 then
 						for _, kind in ipairs(PAIRS[m.stage]) do
 							near[kind] = true
+						end
+						if m.stage == OlharTempestade.Sage then
+							blink(m, now)
 						end
 						if m.bled > 0 then
 							runBeads(m, now)

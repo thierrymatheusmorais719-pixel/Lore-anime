@@ -53,7 +53,7 @@ export type Power = {
 --   Eye   olhos que ligam e desligam: DamageMultiplier = quanto o dano deste poder cresce
 --   Legion, Commander, Siege e Reign: o poder Regente do Crepúsculo; os guerreiros e os números deles ficam em LegiaoConfig
 --   Drain   Range = máximo de alvos, a cada TickInterval; tudo que bate em você também vira energia
-export type ArtKind = "Guardian" | "Wall" | "Wave" | "Twin" | "Counter" | "Shades" | "Gaze" | "Drain" | "Eye" | "Legion" | "Commander" | "Siege" | "Reign"
+export type ArtKind = "Guardian" | "Wall" | "Wave" | "Twin" | "Counter" | "Shades" | "Gaze" | "Drain" | "Eye" | "Legion" | "Commander" | "Siege" | "Reign" | "Sage" | "Toad"
 -- Golpes do Colosso (só com ele em campo; o clique continua sendo a sequência de cortes). Charge = segundos até bater:
 --   Arc      leque: Range = alcance, Width = abertura em graus
 --   Round    círculo de raio Width, Range studs à frente
@@ -412,9 +412,18 @@ function GameConfig.imperfeitoGuard(owner: Instance): number
 	local stage = owner:GetAttribute("ImperfeitoFase")
 	return if stage == 2 then GameConfig.ImperfeitoArmadura.Guard elseif stage == 3 then GameConfig.ImperfeitoDesperto.Guard else GameConfig.ImperfeitoBraco.Guard
 end
+-- MODO SÁBIO (tecla Y do Vendaval): Charge = segundos parado juntando a energia da natureza; Duration = quanto dura. Com ele o dano deste poder é DamageMultiplier vezes maior,
+-- as teclas Z, X e C viram os golpes da natureza (PowerConfig.SageKits) e a tecla G pode chamar o Gamabunta
+GameConfig.ModoSabio = { Id = "ModoSabio", Name = "Modo Sábio", Label = "Sábio", Key = Enum.KeyCode.Y, Kind = "Sage", Color = Color3.fromRGB(96, 206, 104), Cooldown = 100,
+	DamageMultiplier = 1.2, Radius = 14, Range = 0, Speed = 0, Charge = 3, Push = 0, Duration = 80, TickInterval = 0 } :: Technique
+-- GAMABUNTA (tecla G, só com o Modo Sábio): o sapo do arquivo do dono do jogo cai do céu e leva você na cabeça. Os números dele estão em GameConfig.Guardioes.Gamabunta
+GameConfig.Gamabunta = { Id = "Gamabunta", Name = "Gamabunta", Label = "Gamabunta", Key = Enum.KeyCode.G, Kind = "Toad", Color = Color3.fromRGB(226, 96, 78), Cooldown = 70,
+	DamageMultiplier = 1, Radius = 42, Range = 0, Speed = 0, Charge = 1.1, Push = 26, Duration = 45, TickInterval = 0 } :: Technique
 for _, power in ipairs(GameConfig.Powers) do
 	if power.Id == "ArcoVoltaico" then
 		power.Techniques = { GameConfig.OlharTempestade, GameConfig.Imperfeito }
+	elseif power.Id == "Vendaval" then
+		power.Techniques = { GameConfig.ModoSabio, GameConfig.Gamabunta }
 	end
 end
 
@@ -1119,7 +1128,8 @@ end
 -- Charge, Radius, Blast e Shock = a chegada (segundos, raio, dano e empurrão). Guard = quanto do dano passa
 --------------------------------------------------------------------------------
 export type Guardian = { Species: string, Name: string, Index: number, Scale: number, Height: number, Hover: number, Back: number, Ride: Vector3?, Lift: number, Zoom: { number }, Color: Color3, Pale: Color3,
-	Charge: number, Radius: number, Blast: number, Shock: number, Reach: number, Half: number, Damage: number, Push: number, Every: number, Hit: number, Guard: number }
+	Charge: number, Radius: number, Blast: number, Shock: number, Reach: number, Half: number, Damage: number, Push: number, Every: number, Hit: number, Guard: number,
+	Power: string?, Needs: string?, Time: number?, Toad: boolean? } -- Power = de quem ele é (sem dizer, o Id da lista); Needs = o atributo que o mantém em campo (sem dizer, "Awakened"); Time = quanto fica; Toad = é de carne e osso: cai do céu e anda aos pulos
 GameConfig.Guardioes = {
 	Trovoada = { Species = "GuardiaoKakashi", Name = "Guardião Celeste", Index = 13, Scale = 5.4, Height = 65, Hover = 5, Back = 12, Ride = Vector3.new(0, 11.45, -1.2), Lift = 46, Zoom = { 40, 92, 220 }, Color = Color3.fromRGB(60, 170, 235), Pale = Color3.fromRGB(196, 244, 255),
 		Charge = 1.2, Radius = 38, Blast = 10, Shock = 24, Reach = 66, Half = 17, Damage = 3.7, Push = 15, Every = 1, Hit = 0.48, Guard = 0.36 },
@@ -1127,9 +1137,11 @@ GameConfig.Guardioes = {
 		Charge = 1, Radius = 32, Blast = 9, Shock = 20, Reach = 54, Half = 14, Damage = 3.1, Push = 11, Every = 0.82, Hit = 0.38, Guard = 0.42 },
 	Corvos = { Species = "GuardiaoItuchi", Name = "Guardião Rubro", Index = 15, Scale = 2.8, Height = 42, Hover = 0, Back = 17, Lift = 24, Zoom = { 38, 70, 170 }, Color = Color3.fromRGB(240, 84, 24), Pale = Color3.fromRGB(255, 206, 130),
 		Charge = 1.1, Radius = 34, Blast = 10, Shock = 22, Reach = 58, Half = 15, Damage = 3.5, Push = 13, Every = 0.95, Hit = 0.45, Guard = 0.32 },
+	Gamabunta = { Species = "Gamabunta", Name = "Gamabunta", Index = 0, Scale = 4.2, Height = 38, Hover = 0, Back = 4, Ride = Vector3.new(0, 9.7, -2.6), Lift = 30, Zoom = { 40, 74, 180 }, Color = Color3.fromRGB(226, 96, 78), Pale = Color3.fromRGB(236, 224, 200),
+		Charge = 1.1, Radius = 42, Blast = 12, Shock = 26, Reach = 58, Half = 17, Damage = 3.8, Push = 18, Every = 1, Hit = 0.46, Guard = 0.36, Power = "Vendaval", Needs = "Sabio", Time = 45, Toad = true },
 } :: { [string]: Guardian }
 function GameConfig.guardianGuard(owner: Instance): number
-	local id = owner:GetAttribute("EquippedPower")
+	local id = owner:GetAttribute("Guardiao")
 	local g = if type(id) == "string" then GameConfig.Guardioes[id] else nil
 	return if g then g.Guard else 1
 end

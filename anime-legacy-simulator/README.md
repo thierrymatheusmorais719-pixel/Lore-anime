@@ -435,6 +435,34 @@ Personagem, guerreiros, nomes e cenas originais. Quem usa comanda guardas de um 
 - **Fim da Soberania**: `LegiaoConfig.AfterReign = "Partir"` faz todos irem embora; `"Ficar"` deixa mais 12 s em campo.
 - No **Studio** este poder já vem equipado (`GameConfig.StudioTestPower = "RegenteCrepusculo"`).
 
+### 1.7.5 Kakashi, Shisui, Ituchi, Modo Sábio e Gamabunta
+
+**Kakashi, Shisui e Ituchi** são lutadores grátis (lista *Fighters* do `PowerConfig`, Ids `Trovoada`, `Miragem` e `Corvos`). No Despertar (Q) o guardião
+do arquivo `.blend` enviado pelo dono do jogo aparece em volta deles por 100 segundos. Tamanho, alcance e dano de cada um: `GameConfig.Guardioes`.
+
+![Guardiões novos](preview/guardioes_novos.png)
+
+**Modo Sábio** (lutador `Vendaval`, tecla **Y**, `GameConfig.ModoSabio`): 3 segundos parado juntando a energia da natureza e o modo dura 80 segundos, com 20% a mais de
+dano. Os olhos ficam verdes e piscam, e folhas aparecem pintadas no rosto (desenho original do jogo). Cair no meio cancela.
+
+| Tecla | Golpe | O que faz |
+|---|---|---|
+| Z | Punho de Tronco | um punho de madeira cresce em linha reta |
+| X | Jardim de Espinhos | raízes com espinhos brotam embaixo dos inimigos, 7 acertos e sangramento |
+| C | Queda da Montanha | uma rocha cai do céu, racha o chão, atordoa e quebra defesa |
+| G | Gamabunta | chama o sapo |
+
+![Modo Sábio](preview/modo_sabio.png)
+
+**Gamabunta** (tecla **G**, só com o Modo Sábio ligado) é o modelo do arquivo `Gamabunta_V6` do dono do jogo, sem mudar forma nem cores (`tools/fauna/gama_dono.py`).
+Tem 38 studs, cai do céu acertando quem está embaixo e fica até 45 segundos: você luta em cima da cabeça dele, o clique vira patada, ele anda aos pulos e você
+recebe menos dano.
+
+![Gamabunta](preview/gamabunta.png)
+
+- Regras no servidor: `Combat/GuardiaoCampo` (guardiões e sapo) e `Combat/SabioCampo` (modo). Desenho: `GuardiaoCliente`, `GuardiaoDono`, `SabioCliente`, `OlharTempestade` (rosto), `LutasTemas` (golpes).
+- Testes: `tools/sim_guardioes.luau` e `tools/sim_sabio.luau`.
+
 ### 1.8 Porto Aurora: a cidade com carros
 
 ![](preview/40_cidade.png)

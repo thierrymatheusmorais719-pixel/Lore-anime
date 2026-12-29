@@ -778,7 +778,7 @@ STYLE.Sombra = {
 --------------------------------------------------------------------------------
 -- QUEM USA O QUÊ (o número é o Marca da ficha; por Id = golpe com efeito só dele)
 --------------------------------------------------------------------------------
-local BY_MARK: { [number]: string } = { "Vento", "Raios", "Lua", "TresLaminas", "Punho", "Pes", "Brasa", "Constelacao", "Agua", "Azul", "Cortes", "Sombra", "Raios", "Vento", "Brasa" }
+local BY_MARK: { [number]: string } = { "Vento", "Raios", "Lua", "TresLaminas", "Punho", "Pes", "Brasa", "Constelacao", "Agua", "Azul", "Cortes", "Sombra", "Raios", "Vento", "Brasa", "Vento" }
 local BY_ID: { [string]: string } = {
 	ParalaxeBaseX = "Vermelho", ParalaxeAltaX = "Vermelho", ParalaxeAltaC = "Roxo", ParalaxeAltaV = "Dominio",
 	ArcoVoltaicoBaseX = "Fogo", ArcoVoltaicoBaseC = "RaiosDuplos", ArcoVoltaicoAltaZ = "LancaRaio", ArcoVoltaicoAltaX = "ChamaNegra", ArcoVoltaicoAltaC = "Costelas", ArcoVoltaicoAltaV = "Tempestade",

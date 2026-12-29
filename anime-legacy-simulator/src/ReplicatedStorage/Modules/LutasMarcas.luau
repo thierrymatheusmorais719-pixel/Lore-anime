@@ -537,7 +537,7 @@ THEMES[12] = {
 	ring = { mesh = "Cristal1", n = 7, size = V(0.8, 2.4, 0.8), matte = true, color = function(i) return if i % 3 == 0 then rgb(130, 80, 220) else rgb(24, 14, 40) end, at = function(i, n, _t, clock) return ANG(0, i / n * TAU - clock * 1.5, 0) * CF(0, -2.6, -3.8) * ANG(rad(14), 0, 0) end },
 }
 
-for index, theme in pairs(Temas.List) do -- 13 matilha de raio · 14 jade · 15 corvos
+for index, theme in pairs(Temas.List) do -- 13 matilha de raio · 14 jade · 15 corvos · 16 raiz (Modo Sábio)
 	THEMES[index] = theme
 end
 

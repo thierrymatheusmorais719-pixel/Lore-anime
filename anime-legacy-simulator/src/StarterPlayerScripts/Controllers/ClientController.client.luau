@@ -1722,12 +1722,13 @@ do
 		local powerId = attr("EquippedPower", GameConfig.DefaultPowerId) :: string
 		local hero, heroIndex = CrewConfig.hero(attr("Hero", 1))
 		local awake = attr("Awakened", false) == true
-		local id = powerId .. heroIndex .. (if awake then "+" else "")
+		local id, sage = powerId .. heroIndex .. (if awake then "+" else ""), attr("Sabio", false) == true and PowerConfig.SageKits[powerId] ~= nil
+		id ..= if sage then "*" else ""
 		if not lists[id] then
 			local power = GameConfig.getPower(powerId) or GameConfig.getPower(GameConfig.DefaultPowerId) :: any
 			local list = {}
 			for i, slot in ipairs(PowerConfig.Order) do
-				local a = PowerConfig.slot(powerId, slot, awake)
+				local a = PowerConfig.slot(powerId, slot, awake, sage)
 				local tech = power.Techniques and ((slot == "X" and power.Techniques[1]) or (slot == "C" and power.Techniques[2]))
 				local item: any = { Slot = slot, Key = PowerConfig.Keys[slot], Color = power.AuraColor }
 				if a then

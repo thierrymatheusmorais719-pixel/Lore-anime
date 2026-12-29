@@ -2,7 +2,8 @@
 -- GuardiaoCampo (ModuleScript) — ServerScriptService > Combat > GuardiaoCampo
 -- Os guardiões do Despertar (GameConfig.Guardioes: Kakashi, Shisui e Ituchi), regras do SERVIDOR. O guardião vem com a tecla Q e fica enquanto o Despertar durar: o dano
 -- recebido cai (Guarda e Duelo leem o atributo), a chegada empurra quem está perto e cada clique vira um golpe dele, com recarga contada aqui.
--- Publica no Player: GuardiaoUntil (hora do servidor em que ele sai; 0 = não está). O desenho é do GuardiaoCliente.
+-- O Gamabunta (Modo Sábio, SabioCampo) usa as mesmas regras.
+-- Publica no Player: Guardiao (qual é) e GuardiaoUntil (hora do servidor em que ele sai; 0 = não está). O desenho é do GuardiaoCliente.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -18,7 +19,7 @@ export type Tools = {
 	root: (player: Player) -> BasePart?, -- nil = morto ou sem personagem
 	busy: (player: Player) -> boolean,
 }
-type Field = { power: string, rule: GameConfig.Guardian, finish: number, nextAt: number, step: number, root: BasePart }
+type Field = { power: string, needs: string, rule: GameConfig.Guardian, finish: number, nextAt: number, step: number, root: BasePart }
 local tools: Tools
 local fields: { [Player]: Field } = {}
 
@@ -50,14 +51,15 @@ local function strike(player: Player, from: Vector3, dir: Vector3, damage: numbe
 end
 
 -- vem junto com o Despertar; poder sem guardião não faz nada
-function GuardiaoCampo.call(player: Player, powerId: string, root: BasePart, time: number)
-	local rule = GameConfig.Guardioes[powerId]
+function GuardiaoCampo.call(player: Player, id: string, root: BasePart, time: number)
+	local rule = GameConfig.Guardioes[id]
 	if not rule then
 		return
 	end
 	local now = os.clock()
-	local field: Field = { power = powerId, rule = rule, finish = now + time, nextAt = now + rule.Charge + 0.3, step = 0, root = root }
+	local field: Field = { power = rule.Power or id, needs = rule.Needs or "Awakened", rule = rule, finish = now + time, nextAt = now + rule.Charge + 0.3, step = 0, root = root }
 	fields[player] = field
+	player:SetAttribute("Guardiao", id)
 	player:SetAttribute("GuardiaoUntil", workspace:GetServerTimeNow() + time)
 	task.delay(rule.Charge, function()
 		local here = tools.root(player)
@@ -105,7 +107,7 @@ end
 function GuardiaoCampo.step(now: number)
 	for player, field in pairs(fields) do
 		local data = DataManager.get(player)
-		if now >= field.finish or player:GetAttribute("Awakened") ~= true or tools.root(player) ~= field.root or not data or data.EquippedPower ~= field.power then
+		if now >= field.finish or player:GetAttribute(field.needs) ~= true or tools.root(player) ~= field.root or not data or data.EquippedPower ~= field.power then
 			GuardiaoCampo.leave(player)
 		end
 	end

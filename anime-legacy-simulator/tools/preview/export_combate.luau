@@ -21,7 +21,7 @@ me.Parent = workspace
 me:PivotTo(CFrame.new(0, 3, 0))
 p.Character = me
 local fxFolder = Instance.new("Folder")
-local REAL = PART == "aura" or PART == "sinal" or PART == "onda" or PART == "guerra" or PART == "elem" or PART == "quadro" or PART == "regente" or PART == "luta" or PART == "segurar" or PART == "pacote" or PART == "golpes" or PART == "gear5" or PART == "punho" or PART == "fogo" or PART == "roupa" or PART == "vigia" or PART == "imperfeito" or PART == "armadura" or PART == "animaossos" or PART == "animaarmadura" or PART == "animamadara" or PART == "vigiagolpes" or PART == "pisada" or PART == "olhar" or PART == "olharmadara" or PART == "raposa" or PART == "guardioes" -- roda o ClientController de verdade
+local REAL = PART == "aura" or PART == "sinal" or PART == "onda" or PART == "guerra" or PART == "elem" or PART == "quadro" or PART == "regente" or PART == "luta" or PART == "segurar" or PART == "pacote" or PART == "golpes" or PART == "gear5" or PART == "punho" or PART == "fogo" or PART == "roupa" or PART == "vigia" or PART == "imperfeito" or PART == "armadura" or PART == "animaossos" or PART == "animaarmadura" or PART == "animamadara" or PART == "vigiagolpes" or PART == "pisada" or PART == "olhar" or PART == "olharmadara" or PART == "raposa" or PART == "guardioes" or PART == "sabio" -- roda o ClientController de verdade
 fxFolder.Name = if REAL then "Antiga" else "LocalFx" -- no sinal, quem cria a pasta é o ClientController
 fxFolder.Parent = workspace
 require(RS.Modules.Vfx).start(fxFolder)
@@ -71,7 +71,7 @@ local function export(name, eye, look, fov)
 	for _, d in ipairs(fxFolder:GetDescendants()) do
 		if d:IsA("BasePart") and (d.Transparency or 0) < 1 then
 			local giant = d.Parent and d.Parent.Name == "Colosso"
-			local own = if d.Parent and ({ GuardiaoKakashi = 1, GuardiaoShisui = 1, GuardiaoItuchi = 1 })[d.Parent.Name] then "Sea:" .. d.Parent.Name .. "/" .. d.Name elseif d.Parent and d.Parent.Name == "Desperto" then "Sea:Desperto/" .. d.Name elseif d.Parent and d.Parent.Name == "Enko" then "Sea:Raposa/" .. d.Name elseif d.Parent and d.Parent.Name == "Vigia" and d.Name ~= "Brilho" then "Sea:Vigia/" .. (if ({ Raio = 1, Nucleo = 1, Cabo = 1 })[string.sub(d.Name, 2)] then string.sub(d.Name, 2) else d.Name) elseif d.Parent and d.Parent.Name == "Imperfeito" then "Sea:Imperfeito/" .. d.Name elseif d.Parent and d.Parent.Name == "Armadura" then (if string.sub(d.Name, 1, 5) == "Corda" then "Block" else "Sea:Armadura/" .. (if string.sub(d.Name, 1, 6) == "Flecha" then "Flecha" else d.Name)) elseif string.sub(d.Name, 1, 7) == "Regente" then "Sea:Regente/" .. string.sub(d.Name, 8) elseif d.Parent and string.sub(d.Parent.Name, 1, 6) == "Legiao" then "Sea:" .. d.Parent.Name .. "/" .. d.Name else nil
+			local own = if d.Parent and ({ GuardiaoKakashi = 1, GuardiaoShisui = 1, GuardiaoItuchi = 1, Gamabunta = 1 })[d.Parent.Name] then "Sea:" .. d.Parent.Name .. "/" .. d.Name elseif d.Parent and d.Parent.Name == "Desperto" then "Sea:Desperto/" .. d.Name elseif d.Parent and d.Parent.Name == "Enko" then "Sea:Raposa/" .. d.Name elseif d.Parent and d.Parent.Name == "Vigia" and d.Name ~= "Brilho" then "Sea:Vigia/" .. (if ({ Raio = 1, Nucleo = 1, Cabo = 1 })[string.sub(d.Name, 2)] then string.sub(d.Name, 2) else d.Name) elseif d.Parent and d.Parent.Name == "Imperfeito" then "Sea:Imperfeito/" .. d.Name elseif d.Parent and d.Parent.Name == "Armadura" then (if string.sub(d.Name, 1, 5) == "Corda" then "Block" else "Sea:Armadura/" .. (if string.sub(d.Name, 1, 6) == "Flecha" then "Flecha" else d.Name)) elseif string.sub(d.Name, 1, 7) == "Regente" then "Sea:Regente/" .. string.sub(d.Name, 8) elseif d.Parent and string.sub(d.Parent.Name, 1, 6) == "Legiao" then "Sea:" .. d.Parent.Name .. "/" .. d.Name else nil
 			local weld = d:FindFirstChildOfClass("Weld")
 			if own and weld and weld.Part0 and d.Parent.Name == "TrajeRegente" then -- preso no avatar: a pose do corpo decide o lugar
 				local _, solved = __MOCK_SOLVE(me)
@@ -143,7 +143,7 @@ local function export(name, eye, look, fov)
 		local N = eyes.ImageContent and eyes.ImageContent.Object.Size.X or 768
 		local FULL = eyes.Size.X.Offset
 		local R, G, B, A = table.create(N * N, 0), table.create(N * N, 0), table.create(N * N, 0), table.create(N * N, 0)
-		for _, n in ipairs({ "Fechados", "Sangue", "Acesos", "IrisE", "IrisD", "Conta1", "Conta2" }) do -- na ordem em que o jogo empilha
+		for _, n in ipairs({ "Folhas", "Fechados", "Sangue", "Acesos", "IrisE", "IrisD", "Conta1", "Conta2" }) do -- na ordem em que o jogo empilha
 			local d = faceHost:FindFirstChild("Olhar" .. n, true)
 			local o = d and d.Visible and (d.ImageTransparency or 0) < 0.5 and d.ImageContent and d.ImageContent.Object
 			if o and o.pixels then
@@ -778,6 +778,79 @@ if REAL then -- expansão de domínio com o ClientController real: sinal de mão
 		end
 		for _, e in ipairs(SIM.errors) do
 			print("ERRO: " .. e)
+		end
+		return
+	end
+	if PART == "sabio" then -- o Modo Sábio do Vendaval e o Gamabunta. GUERRA = "rosto", "golpes" ou "sapo"
+		local rule, Olhar = GameConfig.Guardioes.Gamabunta, require(RS.Modules.OlharTempestade)
+		local fire, now = RS.Remotes.PowerEffect, function() return workspace:GetServerTimeNow() end
+		p:SetAttribute("EquippedPower", "Vendaval")
+		SIM.frames(700)
+		if GUERRA == "rosto" then
+			p:SetAttribute("SabioCarga", now() + 3)
+			SIM.frames(100)
+			export("luta_sabio_a_junta", V(-6, 5, -11), V(0, 2.6, 0), 52)
+			SIM.frames(80)
+			p:SetAttribute("SabioCarga", 0)
+			p:SetAttribute("SabioUntil", now() + 80)
+			p:SetAttribute("Sabio", true)
+			SIM.frames(8)
+			export("luta_sabio_b_liga", V(-8, 6, -14), V(0, 3, 0), 56)
+			SIM.frames(90)
+			export("luta_sabio_c_rosto", V(1.2, 4.8, -4.6), V(0, 4.55, 0), 40)
+			export("luta_sabio_d_frente", V(-3, 4.6, -7.4), V(0, 3.2, 0), 46)
+			for _ = 1, 600 do
+				SIM.frames(1)
+				local d = p.Character.Head:FindFirstChild("OlharFechados", true)
+				if d and d.Visible then break end
+			end
+			export("luta_sabio_e_pisca", V(1.2, 4.8, -4.6), V(0, 4.55, 0), 40)
+			assert(Olhar.stage(p.Character) == Olhar.Sage, "sem os olhos")
+		elseif GUERRA == "golpes" then
+			p:SetAttribute("Sabio", true)
+			SIM.frames(60)
+			for _, a in ipairs(require(RS.Modules.PowerConfig).SageKits.Vendaval) do
+				local far = a.Shape ~= "Lane"
+				local at = if far then ORIGIN + AHEAD * a.Range else ORIGIN
+				fire:FireClient(p, p, "Vendaval", a.Id, at, AHEAD, a.Size, a.CastTime)
+				local gone = 0
+				for k, t in ipairs(if a.Slot == "Z" then { a.CastTime + 0.22, a.CastTime + 0.52 } elseif a.Slot == "X" then { 0.35, 0.9 } else { 0.8, 1.05, 1.5 }) do
+					SIM.frames(math.round(t * 60) - gone)
+					gone = math.round(t * 60)
+					if a.Slot == "X" and k == 2 then
+						for n = 1, 4 do fire:FireClient(p, p, "Vendaval", a.Id, at + V(n * 6 - 15, 0, (n % 2) * 9 - 4), AHEAD, "golpe") end
+						SIM.frames(12)
+						gone += 12
+					end
+					export("luta_sabio_g_" .. a.Slot .. k, if far then V(-34, 20, 12) else V(-30, 12, 14), V(0, 5, -22), 62)
+				end
+				SIM.frames(400)
+			end
+		else
+			local base = CFrame.lookAt(ORIGIN, ORIGIN + AHEAD) + V(0, -3, 0)
+			local eye = CFrame.lookAt(V(0, 50, 70), V(0, 20, 0))
+			local function run(n) for _ = 1, n do workspace.CurrentCamera.CFrame = eye SIM.frames(1) workspace.CurrentCamera.CFrame = eye end end
+			local function look(name, x, y, z, ty) export("luta_sabio_s_" .. name, V(x, y, z), V(0, ty or 17, 2), 56) end
+			p:SetAttribute("Sabio", true)
+			p:SetAttribute("Guardiao", "Gamabunta")
+			p:SetAttribute("GuardiaoUntil", now() + 45)
+			run(46)
+			look("1cai", -40, 14, -62, 26)
+			run(24)
+			look("2pousa", -40, 14, -62)
+			run(200)
+			look("3frente", -14, 20, -66)
+			look("4lado", -66, 20, 0)
+			look("5dono", -9, 48, -24, 36)
+			look("6costas", 22, 34, 66)
+			for step = 1, 2 do
+				fire:FireClient(p, p, "Vendaval", "DonoSoco", ORIGIN, AHEAD, step)
+				run(15)
+				look("7arma" .. step, -52, 22, -50)
+				run(19)
+				look("8bate" .. step, -52, 22, -50)
+				run(120)
+			end
 		end
 		return
 	end

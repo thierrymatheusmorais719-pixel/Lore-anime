@@ -33,6 +33,7 @@ local Elementos = require(script.Parent:WaitForChild("Elementos"))
 local Vigia = require(script.Parent:WaitForChild("VigiaCampo"))
 local Imperfeito = require(script.Parent:WaitForChild("ImperfeitoCampo"))
 local Guardiao = require(script.Parent:WaitForChild("GuardiaoCampo"))
+local Sabio = require(script.Parent:WaitForChild("SabioCampo"))
 local Carga = require(script.Parent:WaitForChild("Carga"))
 local CargaConfig = require(ReplicatedStorage:WaitForChild("Modules"):WaitForChild("CargaConfig"))
 local Stamina = require(script.Parent:WaitForChild("Stamina"))
@@ -94,7 +95,7 @@ local function momentMultiplier(player: Player): number
 	local combo = (os.clock() - f.lastHitAt <= Combat.ComboWindow) and f.combo or 0
 	local bonus = math.min(combo * Combat.ComboBonusPerHit, Combat.ComboMaxBonus)
 	local data = DataManager.get(player)
-	return (1 + bonus) * (isAwakened(player) and Awakening.DamageMultiplier or 1) * ArtesGuerra.eyeBonus(player, data and data.EquippedPower)
+	return (1 + bonus) * (isAwakened(player) and Awakening.DamageMultiplier or 1) * ArtesGuerra.eyeBonus(player, data and data.EquippedPower) * Sabio.bonus(player)
 end
 
 -- Registra uma ação que acertou: soma o combo e a energia (a energia não enche durante o despertar)
@@ -1159,7 +1160,7 @@ SkillRequest.OnServerEvent:Connect(function(player: Player)
 	if not power then
 		return
 	end
-	local quick = PowerConfig.slot(power.Id, "Z", isAwakened(player))
+	local quick = PowerConfig.slot(power.Id, "Z", isAwakened(player), Sabio.active(player))
 	if quick then -- poder elemental: a Skill é a habilidade da tecla Z
 		useAbility(player, power, quick, root, nil)
 		return
@@ -1532,6 +1533,10 @@ Guardiao.start({ effect = PowerEffect, root = function(player: Player): BasePart
 end, busy = function(player: Player): boolean
 	return os.clock() < busyUntil(player)
 end })
+Sabio.start({ hold = hold, root = function(player: Player): BasePart?
+	return if present(player) then rootOf(player) else nil
+end })
+ArtesGuerra.casts.Sage, ArtesGuerra.casts.Toad = Sabio.sage :: any, Sabio.toad :: any
 Imperfeito.start({ effect = PowerEffect, hold = hold, armor = Guarda.armor, cool = function(player: Player, time: number)
 	local ready = techniqueReadyAt[player] or {}
 	techniqueReadyAt[player] = ready
@@ -1857,6 +1862,7 @@ task.spawn(function()
 		StatusEffect.step(now)
 		Vigia.step(now)
 		Imperfeito.step(now)
+		Sabio.step(now)
 		Guardiao.step(now)
 		-- combo zera sem acertos; despertar acaba no tempo
 		for player, f in pairs(fighters) do

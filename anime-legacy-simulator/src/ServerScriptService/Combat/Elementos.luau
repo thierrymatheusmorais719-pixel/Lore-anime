@@ -602,8 +602,8 @@ end
 --------------------------------------------------------------------------------
 -- quem chama já conferiu poder equipado, atordoamento e direção. `charge` = carga de 0 a 1, medida no servidor. Devolve true se saiu
 function Elementos.cast(player: Player, power: GameConfig.Power, ability: Ability, root: BasePart, dir: Vector3, charge: number?): boolean
-	if not PowerConfig.allowed(power.Id, ability, player:GetAttribute("Awakened") == true) then
-		return false -- a normal não vale no Despertar, e a especial só vale nele
+	if not PowerConfig.allowed(power.Id, ability, player:GetAttribute("Awakened") == true, player:GetAttribute("Sabio") == true) then
+		return false -- a normal não vale no Despertar, e a especial só vale nele; o mesmo com o Modo Sábio
 	end
 	local shape = shapes[ability.Shape]
 	local list = readyAt[player] or {}

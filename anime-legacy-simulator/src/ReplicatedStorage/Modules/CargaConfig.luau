@@ -50,6 +50,9 @@ function CargaConfig.allows(powerId: any, id: any, awake: boolean?): boolean
 	end
 	local ability = PowerConfig.ability(power.Id, id)
 	if ability then
+		if (ability :: any).Sage then
+			return false -- os golpes do Modo Sábio saem na hora
+		end
 		return (SHAPES[ability.Shape] == true or (ability :: any).Segura == true) and PowerConfig.allowed(power.Id, ability, awake == true)
 	end
 	if power.Id == "RegenteCrepusculo" then

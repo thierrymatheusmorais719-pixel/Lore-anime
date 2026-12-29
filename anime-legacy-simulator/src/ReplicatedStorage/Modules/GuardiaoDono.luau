@@ -37,6 +37,11 @@ local MOVES: { [string]: { [string]: Move } } = {
 		E = { wind = { BracoE = V(10, 26, 0), Corpo = V(3, 14, 0) }, hit = { BracoE = V(6, -34, 0), Corpo = V(-11, -22, 0) }, back = 0.42 },
 		Dois = { wind = { BracoD = V(46, 0, 0), BracoE = V(24, 14, 0), Corpo = V(8, 0, 0) }, hit = { BracoD = V(-60, 12, 0), BracoE = V(-10, -26, 0), Corpo = V(-18, 0, 0) }, back = 0.65 },
 	},
+	Gamabunta = {
+		D = { wind = { BracoD = V(66, 0, 8), Corpo = V(7, -9, 0), Cabeca = V(4, 0, 0) }, hit = { BracoD = V(-10, 16, 0), Corpo = V(-9, 12, 0), Cabeca = V(-4, 0, 0) }, back = 0.45 },
+		E = { wind = { BracoE = V(66, 0, -8), Corpo = V(7, 9, 0), Cabeca = V(4, 0, 0) }, hit = { BracoE = V(-10, -16, 0), Corpo = V(-9, -12, 0), Cabeca = V(-4, 0, 0) }, back = 0.45 },
+		Dois = { wind = { BracoD = V(74, 0, 10), BracoE = V(74, 0, -10), Corpo = V(13, 0, 0) }, hit = { BracoD = V(-8, 8, 0), BracoE = V(-8, -8, 0), Corpo = V(-12, 0, 0) }, back = 0.65 },
+	},
 }
 GuardiaoDono.Moves = MOVES
 
@@ -72,7 +77,7 @@ end
 -- `place` devolve o chão embaixo dele, virado para a frente (nil = pode sumir); `blow` = segundos até ele estar inteiro; `veil` = quanto ele fica translúcido (0 a 1)
 function GuardiaoDono.show(rule: GameConfig.Guardian, place: () -> CFrame?, blow: number, life: number, veil: (() -> number)?): Handle
 	local species, scale, low = rule.Species, rule.Scale, Graphics.Current.Effects < 0.6
-	local moves = MOVES[species]
+	local moves, toad = MOVES[species], rule.Toad == true
 	local at = place() or CFrame.identity
 	local model = Instance.new("Model")
 	model.Name = species
@@ -82,23 +87,24 @@ function GuardiaoDono.show(rule: GameConfig.Guardian, place: () -> CFrame?, blow
 		local name = string.match(key, "^(%a+)") :: string
 		if not (low and name == "Faisca") then
 			local part = SeaMesh.clone(piece, scale, model)
-			part.Name, part.CastShadow, part.Transparency = key, false, 1
-			table.insert(limbs, { part = part, joint = piece.joint * scale, off = (piece.center - piece.joint) * scale, size = piece.size * scale, name = if name == "Glow" then "Cabeca" else name, solid = if name == "Glow" then 0 else 0.05 })
+			part.Name, part.CastShadow, part.Transparency = key, toad, 1
+			table.insert(limbs, { part = part, joint = piece.joint * scale, off = (piece.center - piece.joint) * scale, size = piece.size * scale, name = if name == "Glow" then "Cabeca" else name, solid = if name == "Glow" or toad then 0 else 0.05 })
 		end
 	end
 	model.Parent = kit.folder()
 	local tall = rule.Height
 	local host = kit.anchor(at * CF(0, tall * 0.45, 0), life + 1.6)
-	local lamp = kit.light(host, rule.Color, 60, life, true)
+	local lamp = if toad then nil else kit.light(host, rule.Color, 60, life, true)
 	if lamp then
 		lamp.Brightness = 1.6
 	end
 	local flames = {}
-	for _, x in ipairs({ -0.28, 0, 0.28 }) do -- a energia sobe por trás dele
+	for _, x in ipairs(if toad then {} else { -0.28, 0, 0.28 }) do -- a energia sobe por trás dele
 		table.insert(flames, kit.emitter(kit.at(host, V(x * tall, -tall * 0.2, tall * 0.12)), kit.TEX.energy, rule.Color, { Rate = if low then 4 else 11, Lifetime = NumberRange.new(0.6, 1.1), Speed = NumberRange.new(6, 15),
 			SpreadAngle = Vector2.new(24, 24), ZOffset = -5, LightEmission = 0.8, LightInfluence = 0, Size = kit.seq(0, tall * 0.07, 0.4, tall * 0.13, 1, 0), Transparency = kit.seq(0, 0.75, 0.4, 0.66, 1, 1) }))
 	end
 	local rim = Instance.new("Highlight")
+	rim.Enabled = not toad
 	rim.FillTransparency, rim.OutlineTransparency, rim.OutlineColor = 1, 1, rule.Pale
 	rim.DepthMode, rim.Adornee, rim.Parent = Enum.HighlightDepthMode.Occluded, model, host
 
@@ -108,6 +114,7 @@ function GuardiaoDono.show(rule: GameConfig.Guardian, place: () -> CFrame?, blow
 	local struck, hitAt, shaken, veiled, lean, grown = -10, 0.4, 0, 0, 0, -1
 	local last, core = at.Position, at.Position + V(0, tall * 0.8, 0)
 	local pose: Pose = {}
+	local stride, airborne = 0, false
 	local link: RBXScriptConnection
 	link = RunService.Heartbeat:Connect(function(dt: number)
 		local now = os.clock()
@@ -140,6 +147,20 @@ function GuardiaoDono.show(rule: GameConfig.Guardian, place: () -> CFrame?, blow
 		pose.BracoD, pose.BracoE = V(breath * 1.6, 0, 0), V(-breath * 1.6, 0, 0)
 		pose.AsaD, pose.AsaE = V(0, beat * 4, beat * 9), V(0, -beat * 4, -beat * 9)
 		pose.PortaD, pose.PortaE = ZERO, ZERO
+		local leap = 0
+		if toad then -- o sapo anda aos pulos: as pernas esticam no ar e dobram na queda
+			stride = if lean > 0.06 or leap > 0 then stride + dt * 1.9 else math.min(stride + dt * 1.9, math.ceil(stride))
+			leap = math.sin(stride % 1 * math.pi)
+			pose.PernaD, pose.PernaE = V(-34 * leap, 0, 0), V(-34 * leap, 0, 0)
+			pose.BracoD, pose.BracoE = pose.BracoD + V(26 * leap, 0, 0), pose.BracoE + V(26 * leap, 0, 0)
+			pose.Corpo = V(breath * 0.8 + 9 * math.cos(stride % 1 * math.pi) * math.min(1, leap * 3), 0, 0)
+			if airborne and leap < 0.12 and not gone then
+				local ground = at.Position
+				kit.dust(ground, tall * 0.4, kit.soil(ground).color)
+				shaken = math.max(shaken, 0.2)
+			end
+			airborne = leap >= 0.12
+		end
 		local push = 0
 		if move then
 			local t = now - struck
@@ -157,9 +178,10 @@ function GuardiaoDono.show(rule: GameConfig.Guardian, place: () -> CFrame?, blow
 			end
 		end
 		local open = math.clamp(math.abs(pose.PortaD.Y) / 57, 0, 1)
-		local size = 0.2 + 0.8 * rise
+		local size = if toad then 1 else 0.2 + 0.8 * rise
+		local fall = if toad then math.max(0, 1 - ((now - born) / blow) ^ 2) * 130 + leap * tall * 0.3 else 0 -- ele chega caindo do céu
 		local float = if rule.Hover > 0 then rule.Hover + math.sin(now * 1.3) * 1.2 else 0
-		local base = at * CF(math.sin(now * 46) * 0.4 * shaken, float * rise, -tall * 0.14 * push) * turn(pose.Corpo)
+		local base = at * CF(math.sin(now * 46) * 0.4 * shaken, float * rise + fall, -tall * 0.14 * push) * turn(pose.Corpo)
 		local grow = size ~= grown
 		grown = size
 		for _, l in ipairs(limbs) do
@@ -172,7 +194,7 @@ function GuardiaoDono.show(rule: GameConfig.Guardian, place: () -> CFrame?, blow
 			end
 			l.part.CFrame = if spin then base * CF(l.joint * size) * turn(spin) * CF(off * size) else base * CF((l.joint + off) * size)
 			local shown = if l.name == "Agulhas" then ease((open - 0.25) / 0.75) else 1 -- as agulhas só existem com o peito aberto, como no arquivo
-			l.part.Transparency = 1 - (1 - math.max(l.solid, veiled)) * rise * (1 - out) * shown
+			l.part.Transparency = 1 - (1 - math.max(l.solid, veiled)) * (if toad then math.min(1, rise * 4) else rise) * (1 - out) * shown
 		end
 		rim.OutlineTransparency = 1 - 0.55 * rise * (1 - out) * (1 - veiled)
 		host.CFrame = base * CF(0, tall * 0.45, 0)

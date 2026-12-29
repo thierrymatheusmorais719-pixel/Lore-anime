@@ -73,7 +73,7 @@ local pack = {
 		kit.bolt(ground - side + V(0, 0.4, 0), ground + side + V(0, 0.4, 0), hot, 0.14, 0.24, 1)
 		kit.scorch(ground, size * 0.2, 0.7)
 	end,
-	ring = { mesh = "Lobo", n = 3, size = 1.3, at = function(i: number, n: number, _t: number, clock: number)
+	ring = { mesh = "Lobo", n = 5, size = 1.2, at = function(i: number, n: number, _t: number, clock: number)
 		return ANG(0, clock * 3.4 + i / n * TAU, 0) * CF(4.2, 0.3 + sin(clock * 5 + i * 2) * 0.5, 0)
 	end },
 }
@@ -206,7 +206,45 @@ local crows = {
 	end },
 }
 
-LutasTemas.List = { [13] = pack, [14] = jade, [15] = crows } :: { [number]: any }
+--------------------------------------------------------------------------------
+-- 16. RAIZ (Modo Sábio do Vendaval): madeira, espinhos e pedra, com folhas soltas. Tudo fosco: é a natureza, não energia
+--------------------------------------------------------------------------------
+local BARK, MOSS, STONE, LEAF = Color3.fromRGB(176, 124, 78), Color3.fromRGB(134, 146, 74), Color3.fromRGB(188, 180, 166), Color3.fromRGB(88, 176, 78)
+local function leaves(p: Vector3, n: number, spread: number)
+	K.loose(p, { mesh = "Folha", n = n, size = 0.5, spread = spread, up = 5, life = 1.3, color = function(i) return if i % 3 == 0 then LEAF:Lerp(Color3.new(1, 1, 0.6), 0.35) else LEAF end, float = true, drop = 5, matte = true })
+end
+local function thorns(ground: Vector3, r: number, n: number, size: number, life: number) -- brotam inclinados para fora e voltam para a terra
+	K.swarm({ n = K.many(n), mesh = "Espinho", size = size, life = life, matte = true, color = function(i) return if i % 3 == 0 then BARK else MOSS end, at = function(i, t)
+		local a, far = i * 2.399, r * math.sqrt((i % n + 0.5) / n)
+		local grow = math.min(1, t * 6) * (if t > 0.75 then 1 - (t - 0.75) / 0.25 else 1)
+		return CF(ground + K.polar(a, far, size * (1.5 * grow - 1.35))) * ANG(0, -a, 0) * ANG(0, 0, rad(-26 * far / r)) * ANG(0, i * 1.3, 0)
+	end })
+end
+local root = {
+	hold = function(p: Vector3, dir: Vector3, size: number, time: number, c: Color3, hot: Color3)
+		leaves(K.floor(p) + V(0, 1, 0), 5, size * 0.4)
+		thorns(K.floor(p), size * 0.5, 5, 1.2, time + 0.3)
+		kit.dust(K.floor(p), size * 0.4, kit.soil(p).color)
+	end,
+	burst = function(p: Vector3, ground: Vector3, _dir: Vector3, r: number, _i: number, big: boolean, c: Color3, _hot: Color3)
+		thorns(ground, r * 0.7, if big then 16 else 6, math.clamp(r * 0.22, 1.6, 5), if big then 1.1 else 0.8)
+		kit.debris(ground, r * 0.3, 5, 26, 0.9)
+		kit.dust(ground, r * 0.7, kit.soil(ground).color)
+		leaves(p, if big then 10 else 4, r * 0.7)
+	end,
+	wave = function(along: Along, width: number, time: number, _big: boolean, _c: Color3, _hot: Color3)
+		K.swarm({ n = 1, mesh = "PunhoTronco", size = width * 0.5, life = time + 0.12, matte = true, color = BARK, scale = up, at = function(_i, t) return along(t) * ANG(0, 0, t * 2) end })
+	end,
+	mark = function(ground: Vector3, _dir: Vector3, size: number, _k: number, _c: Color3, _hot: Color3)
+		thorns(ground, size * 0.3, 2, 1.2, 0.7)
+		kit.dust(ground, size * 0.3, kit.soil(ground).color)
+	end,
+	ring = { mesh = "Folha", n = 10, size = 0.7, matte = true, color = function(): Color3 return LEAF end, at = function(i: number, n: number, _t: number, clock: number)
+		return ANG(0, clock * 2.4 + i / n * TAU, 0) * CF(3.6, sin(clock * 3 + i) * 0.9, 0) * ANG(rad(20), clock, 0)
+	end },
+}
+
+LutasTemas.List = { [13] = pack, [14] = jade, [15] = crows, [16] = root } :: { [number]: any }
 
 -- golpes que pedem um desenho próprio, por Id
 local function shots(mesh: string, size: number | Vector3, theme: any, matte: boolean?): K.Draw
@@ -220,6 +258,67 @@ LutasTemas.Special = {
 	TrovoadaBaseX = shots("Lobo", 2.6, pack), TrovoadaAltaX = shots("Lobo", 3.6, pack),
 	MiragemBaseC = shots("Folha", V(1, 1, 1.5), jade), MiragemAltaC = shots("Lanca", V(0.5, 0.5, 2.6), jade),
 	CorvosBaseZ = shots("Corvo", 1.5, crows, true),
+	-- PUNHO DE TRONCO: o braço de madeira cresce sem parar de quem bate até o fim do caminho
+	VendavalSabioZ = K.lane({
+		cast = function(s, _ground, width, time) root.hold(s.pos + V(0, 1, 0), s.dir, width * 0.6, time, s.c, s.hot) end,
+		launch = function(s, along, width, time)
+			local reach, size = s.ability.Range, width * 0.62
+			local n = math.ceil(reach / (size * 1.5))
+			K.swarm({ n = n, mesh = "PunhoTronco", size = size, life = time + 0.75, matte = true, color = function(i) return if i == 1 then BARK:Lerp(Color3.new(1, 0.9, 0.7), 0.12) else BARK end, at = function(i, t)
+				local head = math.min(1, t * (time + 0.75) / time)
+				local back = math.max(0, (t - 0.8) / 0.2) -- no fim o tronco volta para a terra
+				local far = head * reach - (i - 1) * size * 1.5
+				return along(math.max(0, far) / reach) * CF(0, size * 0.1 - back * size * 2.2 - (if far < size * 1.3 then 60 else 0), 0) * ANG(0, 0, if i == 1 then 0 else i * 1.9)
+			end })
+		end,
+		step = function(s, ground, _k, width)
+			kit.dust(ground, width * 0.35, kit.soil(ground).color)
+			kit.debris(ground, 2, 2, 18, 0.7)
+		end,
+		finish = function(s, goal, ground, width)
+			kit.groundRing(ground + V(0, 0.3, 0), s.hot, width * 1.4, 0.4, 1)
+			kit.cracks(ground, width, BARK, 7, 1.6)
+			kit.debris(ground, width * 0.4, 8, 36, 1.1)
+			leaves(goal, 9, width)
+		end,
+	}),
+	-- JARDIM DE ESPINHOS: um golpe por vez, cada um com o seu canteiro
+	VendavalSabioX = K.strikes({
+		cast = function(_s, ground, radius, total)
+			thorns(ground, radius * 0.9, 22, 3.2, total + 0.5)
+			leaves(ground + V(0, 1, 0), 10, radius * 0.7)
+		end,
+		fall = function(_s, ground)
+			thorns(ground, 5, 6, 4.6, 0.9)
+			kit.dust(ground, 5, kit.soil(ground).color)
+			kit.debris(ground, 2, 3, 24, 0.8)
+		end,
+	}),
+	-- QUEDA DA MONTANHA: a rocha desce do céu, racha o chão e se parte
+	VendavalSabioC = K.burst({
+		cast = function(s, ground, radius, time)
+			local size = radius * 0.55
+			kit.dust(ground, radius * 0.6, kit.soil(ground).color)
+			K.swarm({ n = 1, mesh = "Rocha", size = size, life = time + 0.05, matte = true, color = STONE, at = function(_i, t)
+				return CF(ground + V(0, size * 0.55 + 95 * (1 - t ^ 2.4), 0) - s.dir * 30 * (1 - t)) * ANG(t * 2.2, 0.6, t * 1.3)
+			end })
+		end,
+		hit = function(s, ground, radius)
+			local size = radius * 0.55
+			K.swarm({ n = 1, mesh = "Rocha", size = size, life = 1.5, matte = true, color = STONE, at = function(_i, t)
+				return CF(ground + V(0, size * (0.5 - 1.9 * math.max(0, t - 0.6) / 0.4), 0)) * ANG(2.2, 0.6, 1.3)
+			end })
+			K.loose(ground + V(0, 2, 0), { mesh = "Rocha", n = 9, size = radius * 0.09, spread = radius * 0.5, up = 26, life = 1.4, color = STONE, matte = true })
+			kit.groundRing(ground + V(0, 0.3, 0), Color3.fromRGB(226, 214, 190), radius * 1.4, 0.55, 2)
+			kit.cracks(ground, radius, STONE, 11, 2.4)
+			kit.debris(ground, radius * 0.6, 14, 54, 1.6)
+			kit.dust(ground, radius * 1.1, kit.soil(ground).color)
+			leaves(ground + V(0, 3, 0), 8, radius * 0.7)
+			if s.mine then
+				s.mine.shake(1.5, 0.45)
+			end
+		end,
+	}),
 } :: { [string]: K.Draw }
 
 -- onde a pancada do guardião cai (GuardiaoCliente)

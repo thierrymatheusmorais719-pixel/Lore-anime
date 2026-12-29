@@ -1323,6 +1323,8 @@ function VfxElementos.play(s: Scene)
 		s.c=Color3.fromRGB(36,155,64) s.hot=Color3.fromRGB(161,255,81)
 	elseif n==5 and s.ability.Awake then
 		s.c=Color3.fromRGB(230,243,255) s.hot=Color3.fromRGB(255,255,255)
+	elseif n==16 then
+		s.c=Color3.fromRGB(112,170,84); s.hot=Color3.fromRGB(226,240,190)
 	elseif n==9 then s.element="Vento"
 	elseif n==10 then
 		s.c=if title:find("Blue") then Color3.fromRGB(25,107,255) elseif title:find("Red") then Color3.fromRGB(255,28,53) else Color3.fromRGB(146,61,255)

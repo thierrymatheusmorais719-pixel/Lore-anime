@@ -404,12 +404,36 @@ for id, list in pairs(awakeLists) do
 	end
 end
 PowerConfig.AwakeKits = awakeSlot
+-- as especiais do Modo Sábio (GameConfig.ModoSabio, tecla Y do Vendaval): entram no lugar das teclas Z, X e C enquanto ele durar
+local sageSlot: { [string]: { [string]: Ability } } = {}
+PowerConfig.SageKits = {
+	Vendaval = {
+		ability("Z", "VendavalSabioZ", "Punho de Tronco", "Tronco", "👊", "Lane", { Cost = 18, Cooldown = 3.5, Damage = 8, CastTime = 0.24, Range = 64, Size = 11, Speed = 130, Push = 14, HyperArmor = true, Marca = 16 }),
+		ability("X", "VendavalSabioX", "Jardim de Espinhos", "Espinhos", "🌿", "Strikes", { Cost = 28, Cooldown = 8, Damage = 2.6, CastTime = 0.4, Range = 26, Size = 24, Hits = 7, Interval = 0.1, Push = 4, HyperArmor = true, Status = "Sangramento", Marca = 16 }),
+		ability("C", "VendavalSabioC", "Queda da Montanha", "Montanha", "⛰", "Burst", { Cost = 44, Cooldown = 14, Damage = 22, CastTime = 0.95, Range = 28, Size = 24, Push = 24, HyperArmor = true, Breaks = true, Status = "Atordoado", Marca = 16 }),
+	},
+}
+for id, list in pairs(PowerConfig.SageKits) do
+	sageSlot[id] = {}
+	for _, a in ipairs(list) do
+		(a :: any).Sage = true
+		sageSlot[id][a.Slot] = a
+		byId[id][a.Id] = a
+	end
+end
+fighterTexts.VendavalSabioZ = "Um punho de tronco cresce do braço e corre em linha reta."
+fighterTexts.VendavalSabioX = "Raízes com espinhos brotam do chão embaixo dos inimigos."
+fighterTexts.VendavalSabioC = "Uma rocha enorme cai do céu e racha o chão."
 
 function PowerConfig.kit(powerId: any): Kit?
 	return if type(powerId) == "string" then kits[powerId] else nil
 end
--- `awake` = com o poder desperto, a especial entra no lugar da normal
-function PowerConfig.slot(powerId: any, slot: string, awake: boolean?): Ability?
+-- `awake` = com o poder desperto, a especial entra no lugar da normal; `sage` = com o Modo Sábio, as dele vêm antes de todas
+function PowerConfig.slot(powerId: any, slot: string, awake: boolean?, sage: boolean?): Ability?
+	local wise = if sage and type(powerId) == "string" then sageSlot[powerId] else nil
+	if wise and wise[slot] then
+		return wise[slot]
+	end
 	local special = if awake and type(powerId) == "string" then awakeSlot[powerId] else nil
 	if special and special[slot] then
 		return special[slot]
@@ -418,8 +442,8 @@ function PowerConfig.slot(powerId: any, slot: string, awake: boolean?): Ability?
 	return list and list[slot]
 end
 -- esta habilidade pode ser usada agora? A normal some no Despertar e a especial só existe nele
-function PowerConfig.allowed(powerId: string, a: Ability, awake: boolean): boolean
-	return PowerConfig.slot(powerId, a.Slot, awake) == a
+function PowerConfig.allowed(powerId: string, a: Ability, awake: boolean, sage: boolean?): boolean
+	return PowerConfig.slot(powerId, a.Slot, awake, sage) == a
 end
 
 -- frase da habilidade e os números dela, sempre tirados da própria configuração

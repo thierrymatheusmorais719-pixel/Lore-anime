@@ -14,6 +14,7 @@ local VfxFormas = require(script.Parent:WaitForChild("VfxFormas"))
 local HeroMoves = require(script.Parent:WaitForChild("HeroMoves"))
 local HeroPose = require(script.Parent:WaitForChild("HeroPose"))
 local CameraCine = require(script.Parent:WaitForChild("CameraCine"))
+local SabioCliente = require(script.Parent:WaitForChild("SabioCliente"))
 local Audio = require(script.Parent:WaitForChild("Audio"))
 local kit = Vfx.kit
 local V, CF = Vector3.new, CFrame.new
@@ -27,9 +28,18 @@ type Shown = { handle: GuardiaoDono.Handle?, model: Model, on: boolean, rule: Ga
 local shown: { [Player]: Shown } = {}
 local me = Players.LocalPlayer
 
-local function ruleOf(who: Player): GameConfig.Guardian?
-	local id = who:GetAttribute("EquippedPower")
+local function ruleOf(who: Player): GameConfig.Guardian? -- o que está em campo
+	local id = who:GetAttribute("Guardiao")
 	return if type(id) == "string" then GameConfig.Guardioes[id] else nil
+end
+local function ownOf(who: Player): GameConfig.Guardian? -- o que o poder escolhido pode chamar
+	local id = who:GetAttribute("EquippedPower")
+	for key, rule in pairs(GameConfig.Guardioes) do
+		if (rule.Power or key) == id then
+			return rule
+		end
+	end
+	return nil
 end
 function GuardiaoCliente.left(who: Player): number
 	return ((who:GetAttribute("GuardiaoUntil") or 0) :: number) - workspace:GetServerTimeNow()
@@ -66,6 +76,11 @@ local function dismiss(who: Player)
 	local s = shown[who]
 	if s then
 		s.on = false -- o lugar vira nil e ele se desfaz sozinho
+		local root = s.model:FindFirstChild("HumanoidRootPart")
+		if s.rule.Toad and root and root:IsA("BasePart") then -- some numa nuvem de fumaça
+			kit.dust(root.Position + kit.GROUND, s.rule.Height * 0.9, Color3.fromRGB(232, 230, 224))
+			kit.dust(root.Position + UP * 12, s.rule.Height * 0.7, Color3.fromRGB(232, 230, 224))
+		end
 		shown[who] = nil
 		if s.rule.Ride then
 			HeroMoves.stop(s.model, "Vigia")
@@ -103,7 +118,9 @@ local function raise(who: Player, blow: number, fresh: boolean)
 	if fresh then -- a chegada
 		local where = if mine then nil else body.Position
 		Audio.play("RegenteCarga", 0.7, 0.8, where)
-		kit.flash(feet + UP * 9, rule.Pale, 7)
+		if not rule.Toad then
+			kit.flash(feet + UP * 9, rule.Pale, 7)
+		end
 		kit.groundRing(feet + UP * 0.3, rule.Color, rule.Radius * 1.2, 0.7, 1.8)
 		kit.cracks(feet, rule.Radius * 0.8, rule.Color, 9, 2.6)
 		kit.rocks(feet, 16, 10, 2.6)
@@ -119,7 +136,9 @@ local function raise(who: Player, blow: number, fresh: boolean)
 			kit.groundRing(ground + UP * 0.3, rule.Pale, rule.Radius * 1.3, 0.55, 2)
 			kit.dust(ground, rule.Radius, kit.soil(ground).color)
 			kit.debris(ground, 16, 10, 46, 1.8)
-			VfxFormas.windDome(ground + UP * 9, rule.Radius, 6, 3, rule.Pale, 0.7)
+			if not rule.Toad then
+				VfxFormas.windDome(ground + UP * 9, rule.Radius, 6, 3, rule.Pale, 0.7)
+			end
 			if mine then
 				CameraCine.shake(1.3, 0.45)
 			end
@@ -207,7 +226,7 @@ local function watch(who: Player)
 		end
 		local rule = ruleOf(who)
 		if rule then
-			local new = fresh and left > GameConfig.awakenTime(who:GetAttribute("EquippedPower") :: string) - 2 -- acabou de chamar; senão, é quem entrou agora no servidor
+			local new = fresh and left > (rule.Time or GameConfig.awakenTime(who:GetAttribute("EquippedPower") :: string)) - 2 -- acabou de chamar; senão, é quem entrou agora no servidor
 			raise(who, if new then rule.Charge else 0.5, new)
 		end
 	end
@@ -215,7 +234,7 @@ local function watch(who: Player)
 		task.spawn(check)
 	end)
 	who:GetAttributeChangedSignal("EquippedPower"):Connect(function() -- quem escolheu um deles já deixa o modelo pronto
-		local rule = ruleOf(who)
+		local rule = ownOf(who)
 		if rule then
 			task.spawn(GuardiaoDono.preload, rule.Species)
 		end
@@ -224,7 +243,7 @@ local function watch(who: Player)
 		dismiss(who)
 	end)
 	task.spawn(function()
-		local rule = ruleOf(who)
+		local rule = ownOf(who)
 		if rule then
 			GuardiaoDono.preload(rule.Species)
 		end
@@ -235,6 +254,7 @@ local function watch(who: Player)
 end
 function GuardiaoCliente.start(given: Tools)
 	tools = given
+	SabioCliente.start(given)
 	for _, who in ipairs(Players:GetPlayers()) do
 		watch(who)
 	end
@@ -244,7 +264,7 @@ function GuardiaoCliente.start(given: Tools)
 	effect.OnClientEvent:Connect(function(who: any, powerId: any, kind: any)
 		local s = shown[who]
 		local a = s and PowerConfig.ability(powerId, kind)
-		if s and s.handle and a and a.Awake then
+		if s and s.handle and a and (a.Awake or a.Sage) then
 			local name = GESTURE[a.Id] or GESTURE[a.Slot]
 			if name then
 				s.handle.gesture(name, a.CastTime)
