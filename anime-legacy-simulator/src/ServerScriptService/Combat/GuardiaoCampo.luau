@@ -2,7 +2,7 @@
 -- GuardiaoCampo (ModuleScript) — ServerScriptService > Combat > GuardiaoCampo
 -- Os guardiões do Despertar (GameConfig.Guardioes: Kakashi, Shisui e Ituchi), regras do SERVIDOR. O guardião vem com a tecla Q e fica enquanto o Despertar durar: o dano
 -- recebido cai (Guarda e Duelo leem o atributo), a chegada empurra quem está perto e cada clique vira um golpe dele, com recarga contada aqui.
--- O Gamabunta (Modo Sábio, SabioCampo) usa as mesmas regras.
+-- O Gamabunta (Modo Sábio) e a Kurama (Modo Rikudou), do SabioCampo, usam as mesmas regras.
 -- Publica no Player: Guardiao (qual é) e GuardiaoUntil (hora do servidor em que ele sai; 0 = não está). O desenho é do GuardiaoCliente.
 
 local Players = game:GetService("Players")
@@ -60,6 +60,7 @@ function GuardiaoCampo.call(player: Player, id: string, root: BasePart, time: nu
 	local field: Field = { power = rule.Power or id, needs = rule.Needs or "Awakened", rule = rule, finish = now + time, nextAt = now + rule.Charge + 0.3, step = 0, root = root }
 	fields[player] = field
 	player:SetAttribute("Guardiao", id)
+	player:SetAttribute("GuardiaoTempo", time) -- quanto ele vai ficar: por aqui a tela sabe se ele acabou de chegar
 	player:SetAttribute("GuardiaoUntil", workspace:GetServerTimeNow() + time)
 	task.delay(rule.Charge, function()
 		local here = tools.root(player)

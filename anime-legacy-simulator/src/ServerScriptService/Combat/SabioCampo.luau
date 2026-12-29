@@ -1,8 +1,9 @@
 --!strict
 -- SabioCampo (ModuleScript) — ServerScriptService > Combat > SabioCampo
--- O MODO SÁBIO do Vendaval, regras do SERVIDOR (números em GameConfig.ModoSabio e GameConfig.Gamabunta). Tecla Y: fica parado juntando a energia da natureza e o modo começa;
--- cair no meio cancela. Com ele em campo a tecla G chama o Gamabunta, que usa as regras do GuardiaoCampo.
--- Publica no Player: SabioCarga (hora do servidor em que a energia fica pronta; 0 = não está juntando), Sabio (ligado?) e SabioUntil (quando acaba). O desenho é do SabioCliente.
+-- OS DOIS MODOS do Vendaval, regras do SERVIDOR: o Modo Sábio (tecla Y, GameConfig.ModoSabio) e o Modo Rikudou (tecla P, GameConfig.ModoRikudou). Nos dois ele fica parado juntando
+-- energia e o modo começa; cair no meio cancela. Só um fica ligado: começar o outro troca. A tecla G chama o gigante do modo (Gamabunta ou Kurama), com as regras do GuardiaoCampo.
+-- Publica no Player, com o nome do modo na frente (Sabio ou Rikudou): <modo>Carga (hora do servidor em que a energia fica pronta; 0 = não está juntando), <modo> (ligado?) e
+-- <modo>Until (quando acaba). O desenho é do SabioCliente.
 
 local Players = game:GetService("Players")
 local GameConfig = require(game:GetService("ReplicatedStorage"):WaitForChild("Modules"):WaitForChild("GameConfig"))
@@ -12,58 +13,64 @@ local OWNER = "Vendaval"
 
 local SabioCampo = {}
 export type Tools = { root: (player: Player) -> BasePart?, hold: (player: Player, root: BasePart, dir: Vector3, time: number) -> () }
-type Field = { ready: number, finish: number, root: BasePart, on: boolean }
+type Field = { mode: string, tech: GameConfig.Technique, ready: number, finish: number, root: BasePart, on: boolean }
 local tools: Tools
 local fields: { [Player]: Field } = {}
 
 function SabioCampo.start(given: Tools)
 	tools = given
 end
-function SabioCampo.active(player: Player): boolean
-	local f = fields[player]
-	return f ~= nil and f.on
-end
 -- quanto o dano cresce (1 = nada)
 function SabioCampo.bonus(player: Player): number
-	return if SabioCampo.active(player) then GameConfig.ModoSabio.DamageMultiplier else 1
+	local f = fields[player]
+	return if f and f.on then f.tech.DamageMultiplier else 1
 end
 function SabioCampo.leave(player: Player)
-	if fields[player] then
+	local f = fields[player]
+	if f then
 		fields[player] = nil
 		if player.Parent then
-			player:SetAttribute("SabioCarga", 0)
-			player:SetAttribute("SabioUntil", 0)
-			player:SetAttribute("Sabio", false)
+			player:SetAttribute(f.mode .. "Carga", 0)
+			player:SetAttribute(f.mode .. "Until", 0)
+			player:SetAttribute(f.mode, false)
 		end
 	end
 end
 
 -- as duas devolvem (saiu?, espera): com `espera` a recarga é só essa, e não a da ficha
 function SabioCampo.sage(player: Player, _power: any, tech: GameConfig.Technique, root: BasePart, dir: Vector3): (boolean, number?)
-	if fields[player] then
-		DataManager.notify(player, "O Modo Sábio já está ligado", tech.Color)
+	local f, mode = fields[player], GameConfig.Modos[tech.Id]
+	if f and (f.mode == mode or not f.on) then
+		DataManager.notify(player, f.tech.Name .. (if f.on then " já está ligado" else " está começando"), f.tech.Color)
 		return true, 1
 	end
 	if root.Anchored then
 		return true, 0.6
 	end
+	SabioCampo.leave(player) -- o outro modo dá lugar a este
 	local now = os.clock()
-	fields[player] = { ready = now + tech.Charge, finish = now + tech.Charge + tech.Duration, root = root, on = false }
-	player:SetAttribute("SabioCarga", workspace:GetServerTimeNow() + tech.Charge)
+	fields[player] = { mode = mode, tech = tech, ready = now + tech.Charge, finish = now + tech.Charge + tech.Duration, root = root, on = false }
+	player:SetAttribute(mode .. "Carga", workspace:GetServerTimeNow() + tech.Charge)
 	tools.hold(player, root, dir, tech.Charge)
 	return true, nil
 end
 function SabioCampo.toad(player: Player, _power: any, tech: GameConfig.Technique, root: BasePart, _dir: Vector3): (boolean, number?)
 	local f = fields[player]
-	if not f or not f.on then
-		DataManager.notify(player, "Ligue o Modo Sábio primeiro (tecla Y)", tech.Color)
+	local rule = GameConfig.Guardioes[tech.Id]
+	if not f or not f.on or f.mode ~= rule.Needs then
+		for id, mode in pairs(GameConfig.Modos) do
+			if mode == rule.Needs then
+				local wanted = (GameConfig :: any)[id] :: GameConfig.Technique
+				DataManager.notify(player, "Ligue o " .. wanted.Name .. " primeiro (tecla " .. wanted.Key.Name .. ")", tech.Color)
+			end
+		end
 		return true, 0.6
 	elseif GuardiaoCampo.active(player) then
 		return true, 0.6
 	end
 	local time = math.min(tech.Duration, f.finish - os.clock())
 	if time < tech.Charge + 3 then -- não daria tempo de lutar com ele: não gasta a recarga
-		DataManager.notify(player, "O Modo Sábio já está acabando", tech.Color)
+		DataManager.notify(player, f.tech.Name .. " já está acabando", tech.Color)
 		return true, 0.6
 	end
 	GuardiaoCampo.call(player, tech.Id, root, time)
@@ -77,9 +84,9 @@ function SabioCampo.step(now: number)
 			SabioCampo.leave(player)
 		elseif not f.on and now >= f.ready then
 			f.on = true
-			player:SetAttribute("SabioCarga", 0)
-			player:SetAttribute("SabioUntil", workspace:GetServerTimeNow() + f.finish - now)
-			player:SetAttribute("Sabio", true)
+			player:SetAttribute(f.mode .. "Carga", 0)
+			player:SetAttribute(f.mode .. "Until", workspace:GetServerTimeNow() + f.finish - now)
+			player:SetAttribute(f.mode, true)
 		end
 	end
 end

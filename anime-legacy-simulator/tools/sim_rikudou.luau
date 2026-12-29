@@ -1,0 +1,227 @@
+-- Testes do Modo Rikudou (tecla P do Vendaval) e da Kurama dourada (tecla G): servidor REAL e cliente REAL no simulador.
+local ok, bad = 0, 0
+local function check(c, name, extra)
+	if c then ok += 1 print("  OK    " .. name) else bad += 1 print("  FALHA " .. name .. (extra ~= nil and ("  (" .. tostring(extra) .. ")") or "")) end
+end
+local V = Vector3.new
+local RS, SSS = game:GetService("ReplicatedStorage"), game:GetService("ServerScriptService")
+local GameConfig, PowerConfig = require(RS.Modules.GameConfig), require(RS.Modules.PowerConfig)
+for _, s in ipairs(GAME.server) do
+	if s.Name ~= "SeaService" and s.Name ~= "BoatService" then SIM.runScript(s) end
+end
+SIM.run(2)
+local DM, Guarda = require(SSS.Core.DataManager), require(SSS.Combat.Guarda)
+local p = SIM.addPlayer("Dono", 974)
+SIM.run(2)
+for _, island in ipairs(GameConfig.Islands) do DM.unlockIsland(p, island.Id) end
+SIM.setupClient(p, 1600, 900)
+for _, s in ipairs(GAME.client) do
+	if s.Name == "ClientController" then SIM.runScript(s) end
+end
+if not p.Character:FindFirstChild("Head") then
+	local head = Instance.new("Part")
+	head.Name, head.Size = "Head", V(1.2, 1.2, 1.2)
+	head.CFrame = p.Character.HumanoidRootPart.CFrame * CFrame.new(0, 1.5, 0)
+	local mesh = Instance.new("SpecialMesh")
+	mesh.MeshType, mesh.Scale, mesh.Parent = Enum.MeshType.Head, V(1.25, 1.25, 1.25), head
+	head.Parent = p.Character
+end
+DM.givePower(p, "Vendaval") DM.equipPower(p, "Vendaval")
+SIM.frames(1500)
+local Olhar, Temas = require(RS.Modules.OlharTempestade), require(RS.Modules.LutasTemas)
+local BOSS
+for _, m in ipairs(workspace.Enemies:GetChildren()) do
+	if m:GetAttribute("EnemyId") == "BossImperador" then BOSS = m end
+end
+local EAST = V(1, 0, 0)
+local sun, fox, rule = GameConfig.ModoRikudou, GameConfig.Kurama, GameConfig.Guardioes.Kurama
+local sage, toad = GameConfig.ModoSabio, GameConfig.Gamabunta
+local function fire(name, ...) RS.Remotes[name].OnServerEvent:Fire(p, ...) end
+local function stand(d)
+	SIM.teleport(p, BOSS.HumanoidRootPart.Position - EAST * d)
+	p.Character.HumanoidRootPart.CFrame = CFrame.lookAt(p.Character.HumanoidRootPart.Position, BOSS.HumanoidRootPart.Position)
+	SIM.frames(2)
+end
+local function care() BOSS.Humanoid.Health = BOSS.Humanoid.MaxHealth p.Character.Humanoid.Health = p.Character.Humanoid.MaxHealth end
+local function hits() return #SIM.messages(p, "DamageIndicator") end
+local function attr(name) return p:GetAttribute(name) end
+local function left(name) return (attr(name) or 0) - workspace:GetServerTimeNow() end
+local function cast(a, d)
+	stand(d) care() SIM.run(6) stand(d) care()
+	local m, n = #SIM.messages(p, "PowerEffect"), hits()
+	fire("TechniqueRequest", a.Id, EAST)
+	SIM.run(a.CastTime + 1.8)
+	local seen = false
+	for k, x in ipairs(SIM.messages(p, "PowerEffect")) do if k > m and x[3] == a.Id then seen = true end end
+	return seen, hits() - n
+end
+local function hurt()
+	local hum = p.Character.Humanoid
+	hum.Health = hum.MaxHealth
+	Guarda.hurt(p.Character.HumanoidRootPart, 10)
+	return hum.MaxHealth - hum.Health
+end
+local function giant(name) return workspace:FindFirstChild(name or "Kurama", true) end
+local function shows(text) -- um botão com esse nome aparece na tela?
+	for _, d in ipairs(p.PlayerGui:GetDescendants()) do
+		if d:IsA("TextLabel") and d.Text == text then -- o nome só aparece com o mouse em cima; conta se o botão dele está à vista
+			local up, on = d.Parent, true
+			while up and up ~= p.PlayerGui do
+				if up:IsA("GuiObject") and not up.Visible then on = false end
+				up = up.Parent
+			end
+			if on then return true end
+		end
+	end
+	return false
+end
+
+print("ANTES")
+stand(300)
+SIM.frames(30)
+check(shows(toad.Label) and not shows(fox.Label), "na barra, a tecla G mostra o Gamabunta")
+fire("TechniqueRequest", fox.Id, EAST)
+SIM.frames(20)
+check(left("GuardiaoUntil") <= 0 and left(fox.Id .. "ReadyAt") < 2, "sem o modo a Kurama não vem, e a recarga não é gasta")
+local list = PowerConfig.SunKits.Vendaval
+check((cast(list[1], 20)) == false, "sem o modo, os golpes dele não saem")
+
+print("LIGAR")
+stand(300)
+local before = hurt()
+fire("TechniqueRequest", sun.Id, EAST)
+SIM.frames(60)
+check(attr("Rikudou") ~= true and left("RikudouCarga") > 1 and p.Character.HumanoidRootPart.Anchored, "P: fica parado juntando a luz", left("RikudouCarga"))
+SIM.frames(130)
+check(attr("Rikudou") == true and not p.Character.HumanoidRootPart.Anchored, "o modo começa e solta o corpo")
+check(math.abs(left("RikudouUntil") - sun.Duration) < 1.5, "dura 100 segundos", left("RikudouUntil"))
+SIM.frames(30)
+check(Olhar.stage(p.Character) == Olhar.Sun, "os olhos do desenho aparecem no rosto", Olhar.stage(p.Character))
+check(workspace:FindFirstChild("PlumasRikudou", true) ~= nil and workspace:FindFirstChild("LuzRikudou", true) ~= nil, "a luz do corpo e as plumas aparecem")
+check(shows(fox.Label) and not shows(toad.Label), "a tecla G agora mostra a Kurama, sem botão repetido")
+
+print("GOLPES")
+for _, a in ipairs(list) do
+	local seen, n = cast(a, if a.Slot == "Z" then 30 else 27)
+	check(seen and n > 0, a.Slot .. " " .. a.Name .. ": sai e acerta", n)
+end
+check((cast(PowerConfig.slot("Vendaval", "Z", false), 6)) == false and (cast(PowerConfig.SageKits.Vendaval[1], 20)) == false, "os Z normal e do Modo Sábio dão lugar ao dele")
+fire("TechniqueRequest", toad.Id, EAST)
+SIM.frames(20)
+check(giant("Gamabunta") == nil, "o Gamabunta não vem neste modo")
+
+print("KURAMA")
+stand(40) care()
+local n = hits()
+fire("TechniqueRequest", fox.Id, EAST)
+SIM.frames(150)
+local g = giant()
+check(g ~= nil and #g:GetChildren() >= 70, "G: o modelo do arquivo aparece", g and #g:GetChildren())
+check(hits() > n, "a chegada acerta quem está perto", hits() - n)
+SIM.frames(150)
+local function span()
+	local lo, hi = 1e9, -1e9
+	for _, part in ipairs(g:GetChildren()) do
+		if part:IsA("BasePart") and part.Transparency < 0.9 then
+			local c, z = part.CFrame, part.Size / 2
+			local h = math.abs(c.RightVector.Y) * z.X + math.abs(c.UpVector.Y) * z.Y + math.abs(c.LookVector.Y) * z.Z
+			lo, hi = math.min(lo, part.Position.Y - h), math.max(hi, part.Position.Y + h)
+		end
+	end
+	return lo - (p.Character.HumanoidRootPart.Position.Y - 3), hi - lo
+end
+local low, tall = span()
+check(tall > 140 and tall < 200, "tem cerca de 45 metros", tall)
+local clear = 0
+for _, part in ipairs(g:GetChildren()) do if part:IsA("BasePart") and part.Transparency > 0.02 and part.Transparency < 0.98 then clear += 1 end end
+check(clear == 0, "ela é sólida, sem parte meio transparente", clear)
+check(math.abs(hurt() - before * rule.Guard) < 0.05, "com ela entra menos dano")
+stand(40) care()
+local m = #SIM.messages(p, "PowerEffect")
+n = hits()
+for _ = 1, 5 do fire("AttackRequest", BOSS) end
+SIM.frames(math.ceil(rule.Hit * 60) + 6)
+local steps = {}
+for k, x in ipairs(SIM.messages(p, "PowerEffect")) do if k > m and x[3] == "DonoSoco" then table.insert(steps, x[6]) end end
+check(#steps == 1 and hits() - n == 1, "o clique vira uma garra dela, uma de cada vez", #steps .. " / " .. hits() - n)
+local mouth = Temas.Mouths[p.Character]
+check(mouth ~= nil and mouth().Y - p.Character.HumanoidRootPart.Position.Y > 60, "a Bijudama tem de onde sair: a boca dela", mouth and tostring(mouth()))
+do
+	stand(60) care() SIM.run(8) stand(60) care()
+	fire("TechniqueRequest", list[3].Id, EAST)
+	local near = 1e9
+	for _ = 1, 80 do
+		SIM.frames(1)
+		local at = mouth()
+		for _, d in ipairs(workspace:GetDescendants()) do
+			if d:IsA("BasePart") and d.Size.X > 4 and d.Size.X < 24 and not d:IsDescendantOf(g) then near = math.min(near, (d.Position - at).Magnitude) end
+		end
+	end
+	check(near < 3, "a esfera se junta na boca dela", near)
+	n = hits()
+	SIM.run(2.5)
+	check(hits() > n, "e acerta o alvo", hits() - n)
+end
+
+print("CORPO")
+do -- juntas ligadas, pé firme, boca, caudas acima do chão e movimento macio
+	local Raposa, J = require(RS.Modules.GuardiaoRaposa), require(RS.Modules.KuramaJuntas)
+	local f = Raposa.new(CFrame.new(), 1, 0.5)
+	local dt, at, clock = 1 / 60, CFrame.new(), os.clock()
+	local jerk, last, finite, live, sink, slide, lands, foot = 0, nil, true, false, 1e9, 0, 0, nil
+	local function step(speed)
+		if live then SIM.frames(1) clock = os.clock() else clock += dt end
+		at += V(0, 0, -speed * dt)
+		local root = f.step(at, dt, clock)
+		lands += #f.landed
+		local head = (root * f.bones.Cabeca).Position
+		if last then jerk = math.max(jerk, (head - last).Magnitude) end
+		last = head
+		for name, cf in pairs(f.bones) do
+			finite = finite and cf.X == cf.X and cf.Position.Magnitude < 60
+			local tip = J[string.sub(name, 1, 6) .. "z"]
+			if string.sub(name, 1, 5) == "Cauda" and string.sub(name, 7, 7) == "f" and tip then sink = math.min(sink, (root * cf * tip).Y) end
+		end
+		return root
+	end
+	for _ = 1, 200 do step(0) end
+	jerk, finite, sink = 0, true, 1e9
+	for _ = 1, 300 do step(0) end
+	local tail0, move = f.bones.CaudaAf.Position, 0
+	for _ = 1, 120 do step(0) move = math.max(move, (f.bones.CaudaAf.Position - tail0).Magnitude) end
+	check(move > 0.3, "parada, as caudas ondulam", move)
+	lands = 0
+	for _ = 1, 360 do step(5) end
+	check(lands >= 4, "andando, ela pisa de verdade", lands .. " passos em 6 s")
+	SIM.run(15)
+	live = true
+	for _, name in ipairs({ "D", "E", "D2", "E2", "Dois", "Caudas", "Bijudama" }) do
+		f.gesture(name, 0.5)
+		for _ = 1, 110 do step(0) end
+	end
+	check(finite, "nenhuma peça escapa do lugar")
+	check(jerk < 1.2, "nada de pulo seco: a cabeça se move macia", jerk)
+	check(sink > -0.6, "as caudas não entram no chão", sink)
+end
+
+print("TROCA E FIM")
+SIM.run(math.max(0, left(sage.Id .. "ReadyAt")) + 0.5)
+stand(300)
+check(attr("Rikudou") == true, "o modo ainda está ligado", left("RikudouUntil"))
+fire("TechniqueRequest", sage.Id, EAST)
+SIM.frames(230)
+check(attr("Sabio") == true and attr("Rikudou") ~= true and left("RikudouUntil") <= 0, "ligar o Modo Sábio desliga este")
+SIM.frames(60)
+check(giant() == nil and Temas.Mouths[p.Character] == nil, "e a Kurama vai embora com ele")
+check(workspace:FindFirstChild("PlumasRikudou", true) == nil and workspace:FindFirstChild("LuzRikudou", true) == nil, "a luz e as plumas somem, sem sobra")
+check(Olhar.stage(p.Character) == Olhar.Sage, "o rosto passa para o do Modo Sábio", Olhar.stage(p.Character))
+check(shows(toad.Label) and not shows(fox.Label), "a tecla G volta a mostrar o Gamabunta")
+SIM.run(math.max(0, left(sun.Id .. "ReadyAt")) + 0.5)
+stand(300)
+fire("TechniqueRequest", sun.Id, EAST)
+SIM.frames(40)
+p.Character.Humanoid.Health = 0
+SIM.run(6)
+check(attr("Rikudou") ~= true and left("RikudouCarga") <= 0, "cair no meio cancela")
+print(string.format("RESULTADO RIKUDOU: %d OK, %d FALHAS, %d erros de script", ok, bad, #SIM.errors))
+for i = 1, math.min(5, #SIM.errors) do print(SIM.errors[i]) end

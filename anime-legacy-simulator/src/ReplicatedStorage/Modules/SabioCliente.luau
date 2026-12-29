@@ -1,9 +1,11 @@
 --!strict
 -- SabioCliente (ModuleScript) — ReplicatedStorage > Modules > SabioCliente
--- O MODO SÁBIO na tela, para todos que estão vendo: sentado juntando a energia da natureza, folhas girando em volta; quando o modo começa, os olhos dourados do desenho do dono (OlhosSabio), que piscam,
--- com a pintura laranja em volta (OlharTempestade, fase Sage). Só lê os atributos do servidor (SabioCampo): SabioCarga, Sabio e SabioUntil.
+-- OS DOIS MODOS do Vendaval na tela, para todos que estão vendo. Modo Sábio: sentado juntando a energia da natureza, folhas girando em volta; quando começa, os olhos dourados do
+-- desenho do dono (OlhosSabio), que piscam, com a pintura laranja em volta. Modo Rikudou: ele sobe do chão de braços abertos enquanto a luz se junta; quando começa, o corpo fica com
+-- uma luz dourada, os olhos brilham (OlharTempestade, fase Sun) e nove caudas de luz ondulam atrás das costas. Só lê os atributos do servidor (SabioCampo).
 
 local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
 local GameConfig = require(script.Parent:WaitForChild("GameConfig"))
 local K = require(script.Parent:WaitForChild("LutaKit"))
 local Olhar = require(script.Parent:WaitForChild("OlharTempestade"))
@@ -12,12 +14,13 @@ local CameraCine = require(script.Parent:WaitForChild("CameraCine"))
 local Audio = require(script.Parent:WaitForChild("Audio"))
 local kit, V, CF, ANG, TAU = K.kit, K.V, K.CF, K.ANG, K.TAU
 local LEAF, PALE = GameConfig.ModoSabio.Color, Color3.fromRGB(214, 255, 190)
+local GOLD, LIGHT, EMBER = GameConfig.ModoRikudou.Color, Color3.fromRGB(255, 236, 160), Color3.fromRGB(255, 122, 20)
 
 local SabioCliente = {}
 export type Tools = { rest: (time: number) -> (), face: (dir: Vector3) -> () }
 local tools: Tools? = nil
 local me = Players.LocalPlayer
-local glow: { [Player]: Instance } = {}
+local glow: { [Player]: { Instance } } = {} -- o que está preso no corpo de quem está num dos modos
 
 local function rootOf(who: Player): BasePart?
 	local root = who.Character and who.Character:FindFirstChild("HumanoidRootPart")
@@ -35,6 +38,36 @@ local function sitting(t: number, time: number): { [string]: Vector3 }
 	end
 	return p
 end
+-- MODO RIKUDOU: sobe devagar, abre os braços e joga a cabeça para trás; no fim fecha os punhos e desce
+local function rising(t: number, time: number): { [string]: Vector3 }
+	local k = math.clamp(math.min(t / 0.7, (time - t) / 0.25), 0, 1)
+	k = k * k * (3 - 2 * k)
+	local breath = math.sin(t * 2.6)
+	local p: { [string]: Vector3 } = { Move = V(0, (1.5 + 0.12 * breath) * k, 0), Root = V(6 * k, 0, 0), Waist = V(8 * k + breath, 0, 0), Neck = V(20 * k, 0, 0) }
+	for side, s in pairs({ Right = 1, Left = -1 }) do
+		p[side .. "Shoulder"], p[side .. "Elbow"], p[side .. "Wrist"] = V(-14 * k, 0, s * (52 + 4 * breath) * k), V(18 * k, 0, 0), V(-12 * k, 0, 0)
+		p[side .. "Hip"], p[side .. "Knee"] = V((if s > 0 then 16 else -4) * k, 0, s * 5 * k), V((if s > 0 then -34 else -10) * k, 0, 0)
+	end
+	return p
+end
+local function rise(who: Player, time: number)
+	local root = rootOf(who)
+	if not root or time <= 0.1 then
+		return
+	end
+	local ground = root.Position + kit.GROUND
+	HeroMoves.play(who.Character, function(t) return rising(t, time) end, time, true, "ModoSabio")
+	Audio.play("RegenteCarga", 0.6, 0.95, if who == me then nil else ground)
+	if who == me and tools then
+		tools.rest(time)
+	end
+	kit.ring(CF(ground + V(0, 0.3, 0)), GOLD, 7, 6.6, time, 0.35)
+	K.swarm({ n = K.many(18), mesh = "Gota", size = 0.42, life = time, color = function(i) return if i % 3 == 0 then EMBER else GOLD end, scale = function(t) return math.min(1, t * 8) * math.min(1, (1 - t) * 8) end, at = function(i, t)
+		local near = (i / 18 + t * 1.8) % 1 -- vêm de longe e se juntam no peito dele
+		return CF(ground) * ANG(0, i * 2.4 + near * 2.2 + t * 3, 0) * CF(0.9 + 8 * (1 - near) ^ 1.6, 0.6 + near * 3.6 + math.sin(i) * 0.6, 0)
+	end })
+end
+
 local function gather(who: Player, time: number)
 	local root = rootOf(who)
 	if not root or time <= 0.1 then
@@ -53,13 +86,13 @@ local function gather(who: Player, time: number)
 	end })
 end
 
-local function wear(who: Player)
+local function wear(who: Player, mode: string, stage: number)
 	local model = who.Character
 	for _ = 1, 40 do -- se o rosto ainda está sendo pintado, espera ficar pronto
-		if not model or who.Character ~= model or who:GetAttribute("Sabio") ~= true then
+		if not model or who.Character ~= model or who:GetAttribute(mode) ~= true then
 			return
 		end
-		Olhar.mask(model, false, Olhar.Sage)
+		Olhar.mask(model, false, stage)
 		if Olhar.masked(model) then
 			return
 		end
@@ -67,12 +100,13 @@ local function wear(who: Player)
 	end
 end
 local function clear(who: Player)
-	if glow[who] then
-		glow[who]:Destroy()
-		glow[who] = nil
+	for _, thing in ipairs(glow[who] or {}) do
+		thing:Destroy()
 	end
+	glow[who] = nil
 	local model = who.Character
-	if model and Olhar.stage(model) == Olhar.Sage then
+	local stage = if model then Olhar.stage(model) else 0
+	if model and (stage == Olhar.Sage or stage == Olhar.Sun) then
 		Olhar.unmask(model)
 	end
 end
@@ -82,12 +116,12 @@ local function open(who: Player, fresh: boolean)
 	if not root then
 		return
 	end
-	task.spawn(wear, who)
+	task.spawn(wear, who, "Sabio", Olhar.Sage)
 	local host = Instance.new("Attachment") -- umas poucas folhas soltas, para saber de longe quem está no modo
 	host.Name, host.Position = "FolhasSabio", V(0, -1, 0)
 	host.Parent = root
 	kit.emitter(host, kit.TEX.star, LEAF, { Rate = 5, Lifetime = NumberRange.new(0.9, 1.5), Speed = NumberRange.new(1, 3), SpreadAngle = Vector2.new(180, 180), Size = kit.seq(0, 0, 0.3, 0.28, 1, 0), LightEmission = 0.4 })
-	glow[who] = host
+	glow[who] = { host }
 	if fresh then
 		local ground = root.Position + kit.GROUND
 		Audio.play("Impact", 0.7, 0.75, if who == me then nil else ground)
@@ -102,6 +136,97 @@ local function open(who: Player, fresh: boolean)
 	end
 end
 
+-- nove caudas de luz saindo da base das costas: fitas curvas que afinam até a ponta e ondulam uma depois da outra. Somem com a pasta delas
+local RIBBON = ColorSequence.new({ ColorSequenceKeypoint.new(0, GOLD), ColorSequenceKeypoint.new(0.7, Color3.fromRGB(255, 150, 24)), ColorSequenceKeypoint.new(1, EMBER) })
+local VEIL = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.55), NumberSequenceKeypoint.new(0.25, 0.12), NumberSequenceKeypoint.new(1, 0.3) })
+local function plumes(root: BasePart): Instance
+	local home = Instance.new("Folder")
+	home.Name = "PlumasRikudou"
+	local list = {}
+	for i = 1, 9 do
+		local a, b = Instance.new("Attachment"), Instance.new("Attachment")
+		a.Name, b.Name = "PlumaBase", "PlumaPonta"
+		a.Parent, b.Parent = root, root
+		local e = kit.beam(home, a, b, RIBBON, 0.62, 0.02, VEIL)
+		e.LightEmission = 0.35
+		list[i] = { a, b, e }
+	end
+	home.Parent = kit.folder()
+	local born = os.clock()
+	local link: RBXScriptConnection
+	link = RunService.Heartbeat:Connect(function()
+		if not home.Parent or not root.Parent then
+			link:Disconnect()
+			home:Destroy()
+			for _, p in ipairs(list) do
+				p[1]:Destroy()
+				p[2]:Destroy()
+			end
+			return
+		end
+		local eye = workspace.CurrentCamera
+		if eye and (eye.CFrame.Position - root.Position).Magnitude > 260 then
+			return -- longe demais para ver: não gasta conta
+		end
+		local now = os.clock()
+		local k = math.min(1, (now - born) / 0.5)
+		k = k * (2 - k)
+		for i, p in ipairs(list) do
+			local t = (i - 5) / 4 -- -1 a 1, da esquerda para a direita
+			local sway, lag = math.sin(now * 1.9 + i * 0.8), math.sin(now * 1.9 + i * 0.8 - 1.1) -- a ponta chega depois
+			local way = t * 1.7 + 0.1 * sway
+			local out = V(math.sin(way), math.cos(way), 0)
+			local long = 3.9 - 0.5 * math.abs(t) + 0.2 * sway
+			local base = V(t * 0.3, -0.75, 0.55)
+			local tip = base + (out * long + V(0, 0.7, 1.7 + 0.3 * lag)) * k
+			-- o eixo X de cada ponta diz para onde a fita sai e para onde ela chega: sai para trás e termina virada para cima
+			p[1].CFrame = CFrame.fromMatrix(base, (V(0, -0.15, 1) + out * 0.45).Unit, V(0, 1, 0))
+			p[2].CFrame = CFrame.fromMatrix(tip, (V(0.35 * lag - 0.5 * t, 1, -0.25) + out * 0.2).Unit, V(0, 0, 1))
+			p[3].CurveSize0, p[3].CurveSize1 = 2 * k, 1.5 * k
+		end
+	end)
+	return home
+end
+local function shineOn(who: Player, fresh: boolean)
+	clear(who)
+	local root = rootOf(who)
+	local model = who.Character
+	if not root or not model then
+		return
+	end
+	task.spawn(wear, who, "Rikudou", Olhar.Sun)
+	local coat = Instance.new("Highlight") -- a luz do corpo: fraca, para a roupa continuar à vista
+	coat.Name = "LuzRikudou"
+	coat.FillColor, coat.FillTransparency, coat.OutlineColor, coat.OutlineTransparency = GOLD, 0.74, LIGHT, 0.25
+	coat.DepthMode, coat.Adornee = Enum.HighlightDepthMode.Occluded, model
+	coat.Parent = kit.folder()
+	local lamp = Instance.new("PointLight")
+	lamp.Name, lamp.Color, lamp.Range, lamp.Brightness, lamp.Shadows = "LuzRikudou", GOLD, 14, 0.9, false
+	lamp.Parent = root
+	local host = Instance.new("Attachment")
+	host.Name, host.Position = "FaiscasRikudou", V(0, -1, 0)
+	host.Parent = root
+	kit.emitter(host, kit.TEX.star, GOLD, { Rate = 7, Lifetime = NumberRange.new(0.8, 1.4), Speed = NumberRange.new(1, 3), SpreadAngle = Vector2.new(180, 180), Size = kit.seq(0, 0, 0.3, 0.26, 1, 0), LightEmission = 0.6 })
+	glow[who] = { coat, lamp, host, plumes(root) }
+	if fresh then
+		local ground = root.Position + kit.GROUND
+		Audio.play("Slam", 0.7, 1.15, if who == me then nil else ground)
+		kit.groundRing(ground + V(0, 0.3, 0), LIGHT, 22, 0.5, 1.6)
+		kit.groundRing(ground + V(0, 0.3, 0), EMBER, 13, 0.7, 1.1)
+		kit.cracks(ground, 9, GOLD, 8, 1.4)
+		kit.dust(ground, 11, kit.soil(ground).color)
+		K.swarm({ n = 9, mesh = "Gota", size = V(0.3, 0.3, 1.5), life = 0.6, color = function(i) return if i % 2 == 0 then EMBER else GOLD end, at = function(i, t)
+			return CF(ground + K.polar(i / 9 * TAU, 2 + 15 * K.out(t), 1.5 + 5 * t)) * ANG(0, -i / 9 * TAU - math.pi / 2, 0)
+		end })
+		if who == me then
+			CameraCine.shake(0.9, 0.35)
+		end
+	end
+end
+
+type Look = { gather: (who: Player, time: number) -> (), open: (who: Player, fresh: boolean) -> () }
+local MODES: { [string]: Look } = { Sabio = { gather = gather, open = open }, Rikudou = { gather = rise, open = shineOn } }
+
 local function watch(who: Player)
 	local function ready() -- quem escolheu este poder já deixa os rostos pintados (a pintura é dividida em pedacinhos e feita uma vez só)
 		if who:GetAttribute("EquippedPower") == "Vendaval" then
@@ -110,28 +235,31 @@ local function watch(who: Player)
 	end
 	who:GetAttributeChangedSignal("EquippedPower"):Connect(ready)
 	ready()
-	who:GetAttributeChangedSignal("SabioCarga"):Connect(function()
-		local left = ((who:GetAttribute("SabioCarga") or 0) :: number) - workspace:GetServerTimeNow()
-		if left > 0 then
-			task.spawn(gather, who, left)
-		elseif who:GetAttribute("Sabio") ~= true and who.Character then
-			HeroMoves.stop(who.Character, "ModoSabio")
-		end
-	end)
-	who:GetAttributeChangedSignal("Sabio"):Connect(function()
-		if who:GetAttribute("Sabio") == true then
-			task.spawn(open, who, true)
-		else
-			clear(who)
-		end
-	end)
+	for mode, look in pairs(MODES) do
+		who:GetAttributeChangedSignal(mode .. "Carga"):Connect(function()
+			local left = ((who:GetAttribute(mode .. "Carga") or 0) :: number) - workspace:GetServerTimeNow()
+			if left > 0 then
+				task.spawn(look.gather, who, left)
+			elseif who:GetAttribute(mode) ~= true and who.Character then
+				HeroMoves.stop(who.Character, "ModoSabio")
+			end
+		end)
+		who:GetAttributeChangedSignal(mode):Connect(function()
+			if who:GetAttribute(mode) == true then
+				task.spawn(look.open, who, true)
+			elseif not GameConfig.modeOf(who) then -- trocou de modo: o outro já cuida do corpo
+				clear(who)
+			end
+		end)
+	end
 	who.CharacterRemoving:Connect(function()
 		clear(who)
 	end)
-	if who:GetAttribute("Sabio") == true then
+	if GameConfig.modeOf(who) then
 		task.delay(3, function() -- entrou agora no servidor: espera o rosto ficar pintado
-			if who:GetAttribute("Sabio") == true then
-				open(who, false)
+			local now = GameConfig.modeOf(who)
+			if now then
+				MODES[now].open(who, false)
 			end
 		end)
 	end

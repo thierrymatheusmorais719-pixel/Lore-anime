@@ -1694,6 +1694,20 @@ do
 			end
 			return other
 		end
+		if id == "Vendaval" then -- a tecla G é uma só: no Modo Rikudou ela mostra a Kurama; fora dele, o Gamabunta
+			local hidden = if attr("Rikudou", false) == true then "Gamabunta" else "Kurama"
+			local other = lists[id .. hidden]
+			if not other then
+				other = {}
+				for _, item in ipairs(lists[id]) do
+					if item.Id ~= hidden then
+						table.insert(other, item)
+					end
+				end
+				lists[id .. hidden] = other
+			end
+			return other
+		end
 		return lists[id]
 	end
 	function arts.use(id: string)
@@ -1722,13 +1736,13 @@ do
 		local powerId = attr("EquippedPower", GameConfig.DefaultPowerId) :: string
 		local hero, heroIndex = CrewConfig.hero(attr("Hero", 1))
 		local awake = attr("Awakened", false) == true
-		local id, sage = powerId .. heroIndex .. (if awake then "+" else ""), attr("Sabio", false) == true and PowerConfig.SageKits[powerId] ~= nil
-		id ..= if sage then "*" else ""
+		local id, mode = powerId .. heroIndex .. (if awake then "+" else ""), GameConfig.modeOf(player)
+		id ..= mode or ""
 		if not lists[id] then
 			local power = GameConfig.getPower(powerId) or GameConfig.getPower(GameConfig.DefaultPowerId) :: any
 			local list = {}
 			for i, slot in ipairs(PowerConfig.Order) do
-				local a = PowerConfig.slot(powerId, slot, awake, sage)
+				local a = PowerConfig.slot(powerId, slot, awake, mode)
 				local tech = power.Techniques and ((slot == "X" and power.Techniques[1]) or (slot == "C" and power.Techniques[2]))
 				local item: any = { Slot = slot, Key = PowerConfig.Keys[slot], Color = power.AuraColor }
 				if a then

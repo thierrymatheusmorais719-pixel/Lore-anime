@@ -435,7 +435,7 @@ Personagem, guerreiros, nomes e cenas originais. Quem usa comanda guardas de um 
 - **Fim da Soberania**: `LegiaoConfig.AfterReign = "Partir"` faz todos irem embora; `"Ficar"` deixa mais 12 s em campo.
 - No **Studio** este poder já vem equipado (`GameConfig.StudioTestPower = "RegenteCrepusculo"`).
 
-### 1.7.5 Kakashi, Shisui, Ituchi, Modo Sábio e Gamabunta
+### 1.7.5 Kakashi, Shisui, Ituchi, Modo Sábio, Gamabunta, Modo Rikudou e Kurama
 
 **Kakashi, Shisui e Ituchi** são lutadores grátis (lista *Fighters* do `PowerConfig`, Ids `Trovoada`, `Miragem` e `Corvos`). No Despertar (Q) o guardião
 do arquivo `.blend` enviado pelo dono do jogo aparece em volta deles por 100 segundos. Tamanho, alcance e dano de cada um: `GameConfig.Guardioes`.
@@ -485,8 +485,26 @@ mãos primeiro). Os cliques alternam dois cortes de espada, a palma e a cabeçad
 
 ![O salto do Gamabunta](preview/gamabunta_salto.png)
 
-- Regras no servidor: `Combat/GuardiaoCampo` (guardiões e sapo) e `Combat/SabioCampo` (modo). Desenho: `GuardiaoCliente`, `GuardiaoDono`, `SabioCliente`, `OlharTempestade` (rosto), `LutasTemas` (golpes).
-- Testes: `tools/sim_guardioes.luau` e `tools/sim_sabio.luau`.
+**Modo Rikudou** (lutador `Vendaval`, tecla **P**, `GameConfig.ModoRikudou`): 2,6 segundos juntando luz e o modo dura 100 segundos, com 35% a mais de dano. O corpo ganha
+uma luz dourada, nove caudas de luz saem das costas e os olhos (o mesmo desenho do Modo Sábio) brilham. Só um modo fica ligado: começar o outro troca, e o gigante do primeiro vai embora.
+
+| Tecla | Golpe | O que faz |
+|---|---|---|
+| Z | Garras do Sol | três garras de luz rasgam o chão em linha reta |
+| X | Nove Caudas | nove caudas descem do alto, uma atrás da outra, e queimam |
+| C | Bijudama | junta a esfera e dispara; com a Kurama em campo, ela sai da boca dela e quebra defesa |
+| G | Kurama | chama a raposa dourada (neste modo ela fica no lugar do Gamabunta na barra) |
+
+![Modo Rikudou](preview/modo_rikudou.png)
+
+**Kurama** é o modelo do arquivo `Kurama_V9` do dono do jogo (`tools/fauna/kurama_dono.py`), com 45 metros até as orelhas e até 75 segundos em campo. O arquivo é uma peça só; aqui
+ele foi separado em cabeça, mandíbula, braços, mãos, garras, pernas e nove caudas de seis gomos (`GuardiaoRaposa`). Ela anda com o pé preso no chão, as caudas ondulam da base para a
+ponta e se erguem perto do chão, e os cliques alternam quatro golpes de garra. Não é a Enko, a raposa chefe do mapa.
+
+![Kurama dourada](preview/kurama_dourada.png)
+
+- Regras no servidor: `Combat/GuardiaoCampo` (guardiões, sapo e Kurama) e `Combat/SabioCampo` (os dois modos). Desenho: `GuardiaoCliente`, `GuardiaoDono`, `SabioCliente`, `OlharTempestade` (rosto), `LutasTemas` (golpes).
+- Testes: `tools/sim_guardioes.luau`, `tools/sim_sabio.luau` e `tools/sim_rikudou.luau`.
 
 ### 1.8 Porto Aurora: a cidade com carros
 

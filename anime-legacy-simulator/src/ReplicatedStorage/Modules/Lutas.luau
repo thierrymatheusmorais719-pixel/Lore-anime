@@ -97,8 +97,10 @@ for _, id in ipairs(PowerConfig.Fighters) do
 			VfxElementos.Arts[a.Id] = { draw = art.Vfx[a.Id], element = if spec then art.Elemento else art.Element, extra = Marcas.extra(a.Id), hold = Marcas.hold(a.Id) }
 		end
 	end
-	for _, a: any in ipairs(PowerConfig.SageKits[id] or {}) do -- os golpes do Modo Sábio: desenho e material próprios, para qualquer lutador
-		VfxElementos.Arts[a.Id] = { draw = Marcas.draw(a.Marca, a), element = Marcas.element(a.Marca), extra = Marcas.extra(a.Id), hold = Marcas.hold(a.Id) }
+	for _, kits: any in ipairs({ PowerConfig.SageKits, PowerConfig.SunKits }) do -- os golpes dos modos Sábio e Rikudou: desenho e material próprios, para qualquer lutador
+		for _, a in ipairs(kits[id] or {}) do
+			VfxElementos.Arts[a.Id] = { draw = Marcas.draw(a.Marca, a), element = Marcas.element(a.Marca), extra = Marcas.extra(a.Id), hold = Marcas.hold(a.Id) }
+		end
 	end
 end
 

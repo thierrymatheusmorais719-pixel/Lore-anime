@@ -26,9 +26,10 @@ OlharTempestade.Bleed = 6.95 -- o sangue começa a descer
 OlharTempestade.Time = 8.8 -- a cena inteira
 OlharTempestade.Star = 4 -- a última fase; de 1 a 3 são as gotas em volta da pupila
 OlharTempestade.Sage = 6 -- os olhos do Modo Sábio (SabioCliente), no desenho do dono do jogo (OlhosSabio): dourados, pupila deitada e pintura laranja; estes piscam
+OlharTempestade.Sun = 7 -- o mesmo desenho no Modo Rikudou: acesos, com a luz dourada em volta
 OlharTempestade.War = 5 -- os olhos do poder GuerraIndigo: de um lado a roda de três furos, do outro os anéis lilases
 -- o desenho de cada olho em cada fase: { lado esquerdo de quem olha, lado direito }
-local PAIRS = { { 1, 1 }, { 2, 2 }, { 3, 3 }, { 4, 4 }, { 5, 6 }, { 7, 7 } }
+local PAIRS = { { 1, 1 }, { 2, 2 }, { 3, 3 }, { 4, 4 }, { 5, 6 }, { 7, 7 }, { 7, 7 } }
 OlharTempestade.Step = { New = 0.5, Fade = 1.15, Time = 1.4 } -- ganhar uma gota: quando ela nasce, quando os olhos somem da tela e o fim
 
 type Pose = { [string]: Vector3 }
@@ -899,7 +900,7 @@ function OlharTempestade.stage(model: Model): number
 	local m = masks[model]
 	return if m then m.stage else 0
 end
-local SHINE: { [number]: Color3 } = { [4] = rgb(255, 34, 44), [5] = rgb(255, 34, 44), [6] = rgb(190, 130, 255) } -- a cor do brilho de cada desenho (o último, dos anéis lilases)
+local SHINE: { [number]: Color3 } = { [4] = rgb(255, 34, 44), [5] = rgb(255, 34, 44), [6] = rgb(190, 130, 255), [7] = rgb(255, 190, 60) } -- a cor do brilho de cada desenho (o último, dos anéis lilases)
 -- os olhos da última fase brilham: um clarão quando acendem, depois uma luz que respira devagar
 local function shine(m: Mask, now: number)
 	local age = now - m.openAt
@@ -912,9 +913,15 @@ local function shine(m: Mask, now: number)
 	end
 	m.lamp.Brightness = 1.3 + 0.25 * sin(now * 2.6) + 2.4 * flash
 end
+local function drawn(stage: number): boolean -- os olhos do desenho do dono: vêm inteiros e piscam
+	return stage == OlharTempestade.Sage or stage == OlharTempestade.Sun
+end
+local function shines(stage: number): boolean
+	return stage == OlharTempestade.Star or stage == OlharTempestade.War or stage == OlharTempestade.Sun
+end
 local function light(m: Mask, stage: number)
-	put(m.lit, if stage == OlharTempestade.Sage then images.SabioBoca else images.Acesos, true) -- os olhos do Sábio vêm inteiros no desenho: embaixo fica só a boca
-	m.lamp.Color = if stage == OlharTempestade.Sage then rgb(255, 184, 92) else rgb(255, 120, 110)
+	put(m.lit, if drawn(stage) then images.SabioBoca else images.Acesos, true) -- os olhos do Sábio vêm inteiros no desenho: embaixo fica só a boca
+	m.lamp.Color = if drawn(stage) then rgb(255, 184, 92) else rgb(255, 120, 110)
 	for i, side in ipairs(BOTH) do
 		local kind = PAIRS[stage][i]
 		local box = LOOPS[kind].Box
@@ -928,7 +935,7 @@ local function light(m: Mask, stage: number)
 	for _, g in ipairs(m.guis) do
 		g.LightInfluence = 0.35 -- acesos: no escuro continuam à vista
 	end
-	local last = stage == OlharTempestade.Star or stage == OlharTempestade.War
+	local last = shines(stage)
 	m.lamp.Range = if last then 6 else 4
 	m.stage, m.lamp.Brightness, m.openAt = stage, 0.7, os.clock()
 	for i, side in ipairs(BOTH) do
@@ -1008,10 +1015,10 @@ local function spinFaces()
 						for _, kind in ipairs(PAIRS[m.stage]) do
 							near[kind] = true
 						end
-						if m.stage == OlharTempestade.Sage then
+						if drawn(m.stage) then
 							blink(m, now)
 						end
-						if m.stage == OlharTempestade.Star or m.stage == OlharTempestade.War then
+						if shines(m.stage) then
 							shine(m, now)
 						end
 						if m.bled > 0 then

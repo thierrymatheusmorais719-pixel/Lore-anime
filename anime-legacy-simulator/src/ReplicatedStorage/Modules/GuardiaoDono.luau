@@ -1,7 +1,7 @@
 --!strict
 -- GuardiaoDono (ModuleScript) — ReplicatedStorage > Modules > GuardiaoDono
 -- Mostra os guardiões do Despertar (SeaMeshes/GuardiaoKakashi, GuardiaoShisui e GuardiaoItuchi), feitos a partir dos arquivos .blend do dono do jogo. A forma, a cor e a pose de
--- descanso são as do arquivo; aqui as partes giram nas juntas. Kakashi: GuardiaoCorpo. Shisui e Ituchi: GuardiaoGestos + GuardiaoAnima (molas). O sapo: GuardiaoSapo.
+-- descanso são as do arquivo; aqui as partes giram nas juntas. Kakashi: GuardiaoCorpo. Shisui e Ituchi: GuardiaoGestos + GuardiaoAnima (molas). O sapo: GuardiaoSapo. A Kurama: GuardiaoRaposa.
 -- Só desenho, no CLIENTE. Quem decide quando e onde é o GuardiaoCliente.
 
 local RunService = game:GetService("RunService")
@@ -14,6 +14,7 @@ local GuardiaoCorpo = require(script.Parent:WaitForChild("GuardiaoCorpo"))
 local Anima = require(script.Parent:WaitForChild("GuardiaoAnima"))
 local Gestos = require(script.Parent:WaitForChild("GuardiaoGestos"))
 local GuardiaoSapo = require(script.Parent:WaitForChild("GuardiaoSapo"))
+local GuardiaoRaposa = require(script.Parent:WaitForChild("GuardiaoRaposa"))
 local Audio = require(script.Parent:WaitForChild("Audio"))
 local kit = Vfx.kit
 local V, CF = Vector3.new, CFrame.new
@@ -21,7 +22,7 @@ local ZERO = Vector3.zero
 local LEAVE = 0.6 -- segundos que ele leva para sair
 
 local GuardiaoDono = {}
-export type Handle = { gesture: (name: string, hit: number) -> (), jolt: (power: number) -> (), core: () -> Vector3 }
+export type Handle = { gesture: (name: string, hit: number) -> (), jolt: (power: number) -> (), core: () -> Vector3, mouth: (() -> Vector3)? } -- mouth = de onde sai a Bijudama
 local GIANT = "GuardiaoKakashi" -- o que anda com pernas de verdade
 type Pose = { [string]: Vector3 } -- giro de cada parte em graus
 
@@ -62,7 +63,9 @@ function GuardiaoDono.show(rule: GameConfig.Guardian, place: () -> CFrame?, blow
 	local model = Instance.new("Model")
 	model.Name = species
 	local hop = if toad then GuardiaoSapo.new(at, scale, blow) else nil
-	local body: any = if species == GIANT then GuardiaoCorpo.new(at, scale, blow) else hop
+	local fox = if species == "Kurama" then GuardiaoRaposa.new(at, scale, blow) else nil
+	local own = hop or fox -- estes já revezam os golpes sozinhos
+	local body: any = if species == GIANT then GuardiaoCorpo.new(at, scale, blow) else own
 	local rig: Anima.Rig? = (Gestos :: any)[species]
 	local anima = if rig then Anima.new(rig, at, rule.Back) else nil
 	if anima then
@@ -104,6 +107,7 @@ function GuardiaoDono.show(rule: GameConfig.Guardian, place: () -> CFrame?, blow
 	local gone: number? = nil
 	local shaken, veiled, lean, grown = 0, 0, 0, -1
 	local last, core = at.Position, at.Position + V(0, tall * 0.8, 0)
+	local muzzle = core
 	local pose: Pose = {}
 	local link: RBXScriptConnection
 	link = RunService.Heartbeat:Connect(function(dt: number)
@@ -189,13 +193,16 @@ function GuardiaoDono.show(rule: GameConfig.Guardian, place: () -> CFrame?, blow
 		rim.OutlineTransparency = 1 - 0.35 * rise * (1 - out) * (1 - veiled)
 		host.CFrame = base * CF(0, tall * 0.45, 0)
 		core = if rule.Ride then base * ((if body then body.bones.Cabeca * rule.Ride else rule.Ride) * scale * size) else (base * CF(0, tall * 0.7, 0)).Position
+		if fox then
+			muzzle = base * (fox.bones.Cabeca * GuardiaoRaposa.Mouth * scale * size)
+		end
 	end)
 	return { gesture = function(name: string, hit: number)
 		if body then -- os cliques se revezam entre soco e martelo
-			if name == "D" and not hop then
+			if name == "D" and not own then
 				side += 1
 			end
-			body.gesture(if not hop and side % 2 == 0 and (name == "D" or name == "E") then name .. "2" else name, hit)
+			body.gesture(if not own and side % 2 == 0 and (name == "D" or name == "E") then name .. "2" else name, hit)
 			return
 		end
 		if anima then
@@ -211,12 +218,14 @@ function GuardiaoDono.show(rule: GameConfig.Guardian, place: () -> CFrame?, blow
 		shaken = math.min(1.4, shaken + power)
 		if anima then
 			Anima.jolt(anima, power)
-		elseif hop then
-			hop.jolt(power)
+		elseif own then
+			own.jolt(power)
 		end
 	end, core = function(): Vector3
 		return core
-	end }
+	end, mouth = if fox then function(): Vector3
+		return muzzle
+	end else nil }
 end
 
 return GuardiaoDono

@@ -1,13 +1,16 @@
 --!strict
 -- LutasTemas (ModuleScript) — ReplicatedStorage > Modules > LutasTemas
 -- O desenho dos golpes de Kakashi (13), Shisui (14) e Ituchi (15), no mesmo formato dos temas do LutasMarcas:
+--   17 sol: garras de luz dourada, caudas que descem do alto e a Bijudama · 16 raízes do Modo Sábio
 --   13 matilha: lobos de raio que mordem · 14 jade: agulhas, cortes cruzados e a broca que gira · 15 corvos: bandos de asas negras e fogo rubro
 -- Tudo desenho original do jogo. Só no CLIENTE: dano, alcance e tempos ficam na ficha (PowerConfig) e no servidor.
 
 local K = require(script.Parent:WaitForChild("LutaKit"))
+local OrbeRachada = require(script.Parent:WaitForChild("OrbeRachada"))
 local kit, Formas, V, CF, ANG, rand, TAU = K.kit, K.Formas, K.V, K.CF, K.ANG, K.rand, K.TAU
 local rad, sin, cos = math.rad, math.sin, math.cos
 local UP = Vector3.yAxis
+local VIOLET, BLOOD = Color3.fromRGB(150, 70, 255), Color3.fromRGB(255, 40, 70)
 local INKY, WINE = Color3.fromRGB(24, 14, 22), Color3.fromRGB(96, 10, 18)
 type Along = (t: number) -> CFrame
 
@@ -244,7 +247,71 @@ local root = {
 	end },
 }
 
-LutasTemas.List = { [13] = pack, [14] = jade, [15] = crows, [16] = root } :: { [number]: any }
+--------------------------------------------------------------------------------
+-- 17. SOL (Modo Rikudou e a Kurama): garras de luz dourada, caudas que descem do alto e a Bijudama
+--------------------------------------------------------------------------------
+local AMBER, SEAL = Color3.fromRGB(255, 112, 14), Color3.fromRGB(64, 22, 14)
+LutasTemas.Mouths = {} :: { [Model]: () -> Vector3 } -- quem está com a Kurama em campo: a frente da boca dela (GuardiaoCliente)
+-- três riscos de garra lado a lado; `at` = o meio deles
+local function claws(at: Along, size: number, life: number, c: Color3, hot: Color3)
+	K.swarm({ n = 6, mesh = "Lamina", size = function(i) return V(size * 0.3, size * 0.5, size * (if i > 3 then 0.36 else 0.5)) end, life = life, trail = size * 0.24, glow = c, scale = up,
+		color = function(i) return if i > 3 then hot elseif i == 2 then c else c:Lerp(AMBER, 0.6) end, at = function(i, t)
+			local k = (i - 1) % 3 - 1
+			return at(t) * CF(k * size * 0.42, size * (0.34 - 0.1 * math.abs(k)), math.abs(k) * size * 0.24) * ANG(rad(-14), k * 0.12, rad(90 + k * 8))
+		end })
+end
+-- uma cauda de luz que desce do alto fazendo um arco, bate em `goal` e volta. Gomos emendados, mais finos na ponta
+local function lash(goal: Vector3, from: Vector3, thick: number, life: number, c: Color3)
+	local n = 13
+	local top = from:Lerp(goal, 0.35) + V(0, (goal - from).Magnitude * 0.55 + 10, 0)
+	local function curve(k: number, tip: Vector3): Vector3
+		return from:Lerp(top, k):Lerp(top:Lerp(tip, k), k)
+	end
+	K.swarm({ n = n, mesh = "Gota", life = life, size = 1, color = function(i) return if i > n - 2 then SEAL:Lerp(AMBER, 0.35) else c:Lerp(AMBER, i / n * 0.8) end, scale = function() return 1 end, at = function(i, t)
+		return CF(from:Lerp(goal, i / n))
+	end, frame = function(i, t)
+		local down = math.min(1, t / 0.38)
+		local back = math.clamp((t - 0.62) / 0.38, 0, 1)
+		local tip = (from + V(0, 34, 0)):Lerp(goal, down * down)
+		local reach = math.min(1, 0.25 + down) * (1 - back * back)
+		local a, b = curve((i - 1) / n * reach, tip), curve(i / n * reach, tip)
+		local long = math.max(0.05, (b - a).Magnitude)
+		local wide = thick * (1.2 - 0.95 * (i / n) ^ 1.6) * (1 - 0.6 * back)
+		return CFrame.lookAt((a + b) / 2, b + V(0, 0.01, 0)), V(wide / 0.7, wide / 0.7, long * 3 / 1.6) -- cada gomo entra bem no vizinho: por fora fica uma cauda lisa
+	end })
+end
+local solar = {
+	hold = function(p: Vector3, dir: Vector3, size: number, time: number, c: Color3, hot: Color3)
+		local front = K.aim(p + dir * 1.8 + V(0, 0.4, 0), dir)
+		K.swarm({ n = K.many(8), mesh = "Gota", size = size * 0.09, life = time + 0.1, color = function(i) return if i % 2 == 0 then hot else c end, at = function(i, t)
+			return front * ANG(0, 0, i * 0.8 + t * 5) * CF(size * 0.5 * (1 - t) + 0.5, 0, 0) * ANG(0, rad(90), 0)
+		end })
+	end,
+	burst = function(p: Vector3, ground: Vector3, dir: Vector3, r: number, i: number, big: boolean, c: Color3, hot: Color3)
+		local way = K.aim(p, dir) * ANG(0, 0, if i % 2 == 0 then rad(32) else rad(-32)) -- a garra passa na diagonal
+		claws(function(t) return way * CF(0, r * (0.42 - 0.9 * K.out(t)), -r * 0.12) end, math.clamp(r * (if big then 0.7 else 0.6), 3, 18), 0.32, c, hot)
+		K.loose(ground + V(0, 1, 0), { mesh = "Gota", n = if big then 9 else 5, size = math.clamp(r * 0.035, 0.25, 0.8), spread = r * 0.5, up = 20, life = 0.8, color = function(k) return if k % 2 == 0 then hot else c end })
+		kit.cracks(ground, r * 0.7, c, if big then 9 else 5, 1.4)
+		kit.debris(ground, r * 0.35, if big then 9 else 4, 34, 1)
+		kit.dust(ground, r * 0.7, kit.soil(ground).color)
+	end,
+	wave = function(along: Along, width: number, time: number, _big: boolean, c: Color3, hot: Color3)
+		claws(function(t) return along(t) * CF(0, width * 0.1, 0) end, width * 0.7, time + 0.12, c, hot)
+	end,
+	mark = function(ground: Vector3, dir: Vector3, size: number, _k: number, c: Color3, _hot: Color3)
+		local side = K.side(dir)
+		for k = -1, 1 do -- três sulcos acesos no chão
+			local at = ground + side * k * size * 0.28 + V(0, 0.15, 0)
+			K.wire({ at - dir * 3.6, at + dir * 3.6 }, c:Lerp(AMBER, 0.5), 0.5, 0.7)
+		end
+		kit.dust(ground, size * 0.3, kit.soil(ground).color)
+	end,
+	ring = { mesh = "Gota", n = 9, size = 0.8, matte = false, color = function(): Color3 return AMBER end, at = function(i: number, n: number, _t: number, clock: number)
+		return ANG(0, clock * 2 + i / n * TAU, 0) * CF(3.6, sin(clock * 2.4 + i) * 0.7, 0)
+	end },
+}
+
+LutasTemas.List = { [13] = pack, [14] = jade, [15] = crows, [16] = root, [17] = solar } :: { [number]: any }
 
 -- golpes que pedem um desenho próprio, por Id
 local function shots(mesh: string, size: number | Vector3, theme: any, matte: boolean?): K.Draw
@@ -292,6 +359,78 @@ LutasTemas.Special = {
 			thorns(ground, 5, 6, 4.6, 0.9)
 			kit.dust(ground, 5, kit.soil(ground).color)
 			kit.debris(ground, 2, 3, 24, 0.8)
+		end,
+	}),
+	-- NOVE CAUDAS: uma cauda de luz por golpe, cada uma de um lado, na ordem
+	VendavalRikudouX = K.strikes({
+		cast = function(s, ground, radius, total)
+			solar.hold(s.pos, s.dir, 8, 0.4, s.c, s.hot)
+			kit.groundRing(ground + V(0, 0.3, 0), s.c, radius, total * 0.8, 1)
+		end,
+		fall = function(s, ground)
+			local behind = ground - s.dir * rand(26, 34) + K.side(s.dir) * rand(-20, 20)
+			lash(ground, behind + V(0, 3, 0), 3, 0.62, s.c)
+			task.wait(0.2)
+			kit.groundRing(ground + V(0, 0.3, 0), s.hot, 10, 0.3, 0.9)
+			kit.cracks(ground, 6, s.c, 5, 1.3)
+			kit.debris(ground, 2, 4, 28, 0.9)
+			kit.dust(ground, 6, kit.soil(ground).color)
+		end,
+	}),
+	-- BIJUDAMA: a mesma esfera rachada da Enko. Com a Kurama em campo ela se junta na boca dela e desce de lá até o alvo
+	VendavalRikudouC = K.orb({
+		hold = function(s, spot, time)
+			local mouth = s.model and LutasTemas.Mouths[s.model]
+			local size = if mouth then 15 else 5
+			local orb = OrbeRachada.new(kit.folder())
+			local born = os.clock()
+			local function here(): Vector3
+				return if mouth then mouth() else spot.Position + V(0, 5.5, 0) + s.dir * 2
+			end
+			K.swarm({ n = K.many(16), mesh = "Gota", size = size * 0.09, life = time, color = function(i) return if i % 2 == 0 then VIOLET else BLOOD end, at = function(i, t)
+				local near = (i / 16 + t * 2.6) % 1 -- a energia vem de todos os lados e some dentro dela
+				return CF(here()) * ANG(i * 1.9, i * 2.4 + t * 4, 0) * CF(0, 0, size * (0.5 + 2 * (1 - near)))
+			end })
+			task.spawn(function()
+				while os.clock() - born < time do
+					local k = (os.clock() - born) / time
+					orb.set(here(), size * (0.15 + 0.85 * k ^ 0.7), Vector3.zero)
+					task.wait()
+				end
+				orb.destroy()
+			end)
+		end,
+		fly = function(s, along, time)
+			local mouth = s.model and LutasTemas.Mouths[s.model]
+			local from = if mouth then mouth() else nil
+			local size = if from then 15 else 7
+			local orb = OrbeRachada.new(kit.folder())
+			local born, last = os.clock(), from or along(0).Position
+			kit.flash(last, VIOLET, if from then 7 else 3)
+			task.spawn(function()
+				while os.clock() - born < time do
+					local k = (os.clock() - born) / time
+					local p = along(k).Position + V(0, size * 0.25, 0)
+					p = if from then from:Lerp(p, k) else p
+					orb.set(p, size, if (p - last).Magnitude > 0.01 then (last - p).Unit else Vector3.zero)
+					last = p
+					task.wait()
+				end
+				orb.destroy()
+			end)
+		end,
+		boom = function(s, goal, ground, radius)
+			kit.flash(goal, VIOLET, radius * 0.3)
+			Formas.windDome(ground + UP * 6, radius * 0.8, 6, 3, VIOLET, 0.6)
+			kit.groundRing(ground + V(0, 0.4, 0), BLOOD, radius * 1.5, 0.6, 2.6)
+			kit.groundRing(ground + V(0, 0.4, 0), VIOLET, radius * 1.1, 0.45, 1.8)
+			kit.cracks(ground, radius * 0.95, VIOLET, 13, 3)
+			kit.debris(ground, radius * 0.5, 16, 60, 1.8)
+			kit.rocks(ground, radius * 0.7, 9, 3)
+			kit.dust(ground, radius * 1.2, kit.soil(ground).color)
+			if s.mine then
+				s.mine.shake(2.2, 0.6)
+			end
 		end,
 	}),
 	-- QUEDA DA MONTANHA: a rocha desce do céu, racha o chão e se parte

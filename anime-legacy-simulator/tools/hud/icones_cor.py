@@ -327,6 +327,25 @@ simple("Gamabunta", lambda: toad(A("agua", 24, 5)))
 simple("VendavalSabioZ", lambda: speed(A("terra", 0), MINT).cel(lambda p: p.poly((-1, .24), (-.1, .3), (-.1, -.3), (-1, -.24)), WOOD, WOOD2).cel(lambda p: p.poly((-.14, .42), (.5, .46), (.72, .3), (.72, -.32), (.5, -.46), (-.14, -.42)), WOOD, WOOD2).cel(lambda p: [p.stroke([(.3, y), (.7, y)], .03, .03) for y in (.2, 0, -.2)], WOOD2, C(50, 28, 14), .005))
 simple("VendavalSabioX", lambda: A("verde", 22, 2).cel(lambda p: [p.poly((x - w, -.86), (x + t, h), (x + w, -.86)) for x, t, h, w in ((-.62, -.12, .1, .16), (.62, .14, .16, .16), (-.3, .04, .5, .17), (.32, -.06, .44, .17), (0, .05, .84, .2))], WOOD, WOOD2))
 simple("VendavalSabioC", lambda: A("terra", 24, 6).cel(lambda p: p.poly((-.5, -.36), (-.72, .1), (-.42, .62), (.12, .76), (.6, .44), (.68, -.08), (.3, -.48)), ROCK, ROCK2).cel(lambda p: (p.stroke([(-.4, .3), (-.06, .16), (.1, -.2)], .03, .01), p.stroke([(-.06, .16), (.3, .4)], .03, .01)), ROCK2, C(40, 36, 34), .005).cel(lambda p: [p.poly((x, -.6), (x + .12, -.5), (x + .2, -.66), (x + .08, -.78)) for x in (-.7, -.24, .3, .62)], ROCK, ROCK2, .03))
+# Modo Rikudou e a Kurama dourada (desenhos originais)
+SUN, SUN2, INKY = C(255, 214, 70), C(236, 128, 20), C(70, 30, 20)
+def caudas(art, n, w, r0=.1, r1=.92, y=-.3): # caudas em leque, com a faixa escura no meio de cada uma
+    T = np.linspace(.12, .88, n) * math.pi
+    def tail(p, a, wide):
+        c, s = math.cos(a), math.sin(a); p.poly((r0 * c, y + r0 * s), ((r1 * .55) * c - wide * s, y + (r1 * .55) * 1.3 * s + wide * c), (r1 * c, y + r1 * 1.3 * s), ((r1 * .55) * c + wide * s, y + (r1 * .55) * 1.3 * s - wide * c))
+    art.cel(lambda p: [tail(p, a, w) for a in T], SUN, SUN2)
+    return art.cel(lambda p: [p.stroke([((r1 * .3) * math.cos(a), y + r1 * .39 * math.sin(a)), ((r1 * .8) * math.cos(a), y + r1 * 1.04 * math.sin(a))], .035, .01) for a in T], INKY, INKY, .004)
+def raposa(art, s=1., y=0.):
+    P = lambda *q: [(a * s, b * s + y) for a, b in q]
+    art.cel(lambda p: (p.poly(*P((-.78, .9), (-.2, .4), (-.56, .06))), p.poly(*P((.78, .9), (.2, .4), (.56, .06))), p.poly(*P((-.56, .3), (-.2, .46), (.2, .46), (.56, .3), (.62, -.12), (.3, -.36), (.16, -.72), (-.16, -.72), (-.3, -.36), (-.62, -.12)))), SUN, SUN2)
+    art.cel(lambda p: [p.poly(*P((k * .56, .3), (k * .1, -.08), (k * .34, -.14), (k * .54, .02))) for k in (-1, 1)], INKY, INKY, .01)
+    art.cel(lambda p: [p.poly(*P((k * .46, .12), (k * .18, -.05), (k * .36, -.07))) for k in (-1, 1)], C(255, 50, 30), C(220, 10, 10), .004)
+    return art.cel(lambda p: (p.poly(*P((-.1, -.34), (.1, -.34), (0, -.46))), p.poly(*P((-.16, -.54), (.16, -.54), (.1, -.64), (-.1, -.64)))), INKY, C(90, 10, 10), .006)
+simple("ModoRikudou", lambda: caudas(A("fogo", 26, 3), 9, .1).cel(ball(.3, 0, -.34), SUN, SUN2).cel(ball(.17, 0, -.34), INKY, INKY, .01))
+simple("Kurama", lambda: raposa(A("ouro", 24, 5)))
+simple("VendavalRikudouZ", lambda: A("fogo", 24, 2).cel(lambda p: [p.poly((x - .1, .8 - d), (x + .3, .1), (x - .06, -.84 + d), (x + .06, .1)) for x, d in ((-.62, .16), (-.12, 0), (.38, .16))], C(255, 240, 150), SUN2))
+simple("VendavalRikudouX", lambda: caudas(A("noite", 22, 2), 9, .12, .1, 1., -.62))
+simple("VendavalRikudouC", lambda: A("noite", 24, 4).glow(ball(.56), C(170, 90, 255), .3).cel(ball(.56), C(60, 24, 90), C(10, 4, 18)).fire(lambda p: (D.bolt(p, -.16, .0, .8), D.bolt(p, .2, .1, .6)), RUBRO, WHITE, .06))
 hero("Corvos",
     lambda: corvos(A("sangue", 0), (-.44, .42, .42, 20), (-.4, -.46, .42, -14), (.2, 0, .78, 4)), lambda: corvos(A("noite", 0).fire(crescent(.8, 200, 330, .2, 0, .08), RUBRO, YEL), (0, -.02, .86, 60)), lambda: corvos(A("sangue", 0).fire(flames((0, -.8, 1.6, .42), (-.5, -.8, 1.1, .26, -.1), (.5, -.8, 1.1, .26, .1)), RUBRO, YEL), (0, .24, .5, 90)),
     lambda: corvos(A("sangue", 0).fire(swirl(3, .95, .16, 260, 0, 0, .2), RUBRO, YEL, .08), (-.4, .44, .36, 40), (.46, .34, .36, -60), (.36, -.46, .36, -150), (-.46, -.36, .36, 130)), lambda: corvos(dome(A("sangue", 0), RUBRO, False), (0, 0, .7, 90)),

@@ -21,7 +21,7 @@ me.Parent = workspace
 me:PivotTo(CFrame.new(0, 3, 0))
 p.Character = me
 local fxFolder = Instance.new("Folder")
-local REAL = PART == "aura" or PART == "sinal" or PART == "onda" or PART == "guerra" or PART == "elem" or PART == "quadro" or PART == "regente" or PART == "luta" or PART == "segurar" or PART == "pacote" or PART == "golpes" or PART == "gear5" or PART == "punho" or PART == "fogo" or PART == "roupa" or PART == "vigia" or PART == "imperfeito" or PART == "armadura" or PART == "animaossos" or PART == "animaarmadura" or PART == "animamadara" or PART == "vigiagolpes" or PART == "pisada" or PART == "olhar" or PART == "olharmadara" or PART == "raposa" or PART == "guardioes" or PART == "sabio" or PART == "animakakashi" or PART == "animashisui" or PART == "animaituchi" or PART == "animagamabunta" or PART == "animakurama" -- roda o ClientController de verdade
+local REAL = PART == "aura" or PART == "sinal" or PART == "onda" or PART == "guerra" or PART == "elem" or PART == "quadro" or PART == "regente" or PART == "luta" or PART == "segurar" or PART == "pacote" or PART == "golpes" or PART == "gear5" or PART == "punho" or PART == "fogo" or PART == "roupa" or PART == "vigia" or PART == "imperfeito" or PART == "armadura" or PART == "animaossos" or PART == "animaarmadura" or PART == "animamadara" or PART == "vigiagolpes" or PART == "pisada" or PART == "olhar" or PART == "olharmadara" or PART == "raposa" or PART == "guardioes" or PART == "sabio" or PART == "rikudou" or PART == "animakakashi" or PART == "animashisui" or PART == "animaituchi" or PART == "animagamabunta" or PART == "animadourada" or PART == "animakurama" -- roda o ClientController de verdade
 fxFolder.Name = if REAL then "Antiga" else "LocalFx" -- no sinal, quem cria a pasta é o ClientController
 fxFolder.Parent = workspace
 require(RS.Modules.Vfx).start(fxFolder)
@@ -71,13 +71,13 @@ local function export(name, eye, look, fov)
 	for _, d in ipairs(fxFolder:GetDescendants()) do
 		if d:IsA("BasePart") and (d.Transparency or 0) < 1 then
 			local giant = d.Parent and d.Parent.Name == "Colosso"
-			local own = if d.Parent and ({ GuardiaoKakashi = 1, GuardiaoShisui = 1, GuardiaoItuchi = 1, Gamabunta = 1 })[d.Parent.Name] then "Sea:" .. d.Parent.Name .. "/" .. d.Name elseif d.Parent and d.Parent.Name == "Desperto" then "Sea:Desperto/" .. d.Name elseif d.Parent and d.Parent.Name == "Enko" then "Sea:Raposa/" .. d.Name elseif d.Parent and d.Parent.Name == "Vigia" and d.Name ~= "Brilho" then "Sea:Vigia/" .. (if ({ Raio = 1, Nucleo = 1, Cabo = 1 })[string.sub(d.Name, 2)] then string.sub(d.Name, 2) else d.Name) elseif d.Parent and d.Parent.Name == "Imperfeito" then "Sea:Imperfeito/" .. d.Name elseif d.Parent and d.Parent.Name == "Armadura" then (if string.sub(d.Name, 1, 5) == "Corda" then "Block" else "Sea:Armadura/" .. (if string.sub(d.Name, 1, 6) == "Flecha" then "Flecha" else d.Name)) elseif string.sub(d.Name, 1, 7) == "Regente" then "Sea:Regente/" .. string.sub(d.Name, 8) elseif d.Parent and string.sub(d.Parent.Name, 1, 6) == "Legiao" then "Sea:" .. d.Parent.Name .. "/" .. d.Name else nil
+			local own = if d.Parent and ({ GuardiaoKakashi = 1, GuardiaoShisui = 1, GuardiaoItuchi = 1, Gamabunta = 1, Kurama = 1 })[d.Parent.Name] then "Sea:" .. d.Parent.Name .. "/" .. d.Name elseif d.Parent and d.Parent.Name == "Desperto" then "Sea:Desperto/" .. d.Name elseif d.Parent and d.Parent.Name == "Enko" then "Sea:Raposa/" .. d.Name elseif d.Parent and d.Parent.Name == "Vigia" and d.Name ~= "Brilho" then "Sea:Vigia/" .. (if ({ Raio = 1, Nucleo = 1, Cabo = 1 })[string.sub(d.Name, 2)] then string.sub(d.Name, 2) else d.Name) elseif d.Parent and d.Parent.Name == "Imperfeito" then "Sea:Imperfeito/" .. d.Name elseif d.Parent and d.Parent.Name == "Armadura" then (if string.sub(d.Name, 1, 5) == "Corda" then "Block" else "Sea:Armadura/" .. (if string.sub(d.Name, 1, 6) == "Flecha" then "Flecha" else d.Name)) elseif string.sub(d.Name, 1, 7) == "Regente" then "Sea:Regente/" .. string.sub(d.Name, 8) elseif d.Parent and string.sub(d.Parent.Name, 1, 6) == "Legiao" then "Sea:" .. d.Parent.Name .. "/" .. d.Name else nil
 			local weld = d:FindFirstChildOfClass("Weld")
 			if own and weld and weld.Part0 and d.Parent.Name == "TrajeRegente" then -- preso no avatar: a pose do corpo decide o lugar
 				local _, solved = __MOCK_SOLVE(me)
 				d.CFrame = (solved[weld.Part0] or weld.Part0.CFrame) * weld.C0 * weld.C1:Inverse()
 			end
-			table.insert(list, part(if own then own elseif string.sub(d.Name, 1, 7) == "Energia" then "Sea:Energia/" .. string.sub(d.Name, 8) elseif string.sub(d.Name, 1, 7) == "Glaciar" then "Sea:Glaciar/" .. string.sub(d.Name, 8) elseif string.sub(d.Name, 1, 6) == "Duelos" then "Sea:Duelos/" .. string.sub(d.Name, 7) elseif string.sub(d.Name, 1, 5) == "Lutas" and not SOLID[string.sub(d.Name, 6)] then "Sea:Lutas/" .. string.sub(d.Name, 6) elseif string.sub(d.Name, 1, 4) == "Fera" then "Sea:Fera/" .. string.sub(d.Name, 5) elseif string.sub(d.Name, 1, 8) == "Borracha" then "Sea:Borracha/" .. string.sub(d.Name, 9) elseif string.sub(d.Name, 1, 5) == "Nuvem" then "Sea:Nuvem/" .. string.sub(d.Name, 6) elseif string.sub(d.Name, 1, 6) == "Cupula" then "Sea:Cupula/" .. string.sub(d.Name, 7) elseif string.sub(d.Name, 1, 9) == "Santuario" then "Sea:Santuario/" .. string.sub(d.Name, 10) elseif string.sub(d.Name, 1, 6) == "Rochas" then "Sea:Rochas/" .. string.sub(d.Name, 7) elseif string.sub(d.Name, 1, 3) == "Lua" then "Sea:Lua/" .. string.sub(d.Name, 4) elseif string.sub(d.Name, 1, 7) == "Meteoro" then "Sea:Meteoro/" .. string.sub(d.Name, 8) elseif string.sub(d.Name, 1, 6) == "Zenite" and (d.Name == "ZeniteRock" or d.Name == "ZeniteGlow") then "Sea:Meteoro/" .. string.sub(d.Name, 7) elseif string.sub(d.Name, 1, 8) == "Explosao" then "Sea:Explosao/" .. string.sub(d.Name, 9) elseif giant then "Sea:Colosso/" .. (if string.find(d.Name, "Sword") then "Sword" else d.Name) else d.Shape and d.Shape.Name or "Block", d.Size, d.CFrame, d.Color, d.Material.Name, d.Transparency or 0))
+			table.insert(list, part(if own then own elseif d.Name == "SphereCore" then "Sea:Orbe/Casca" elseif d.Name == "SphereFlame" then "Sea:Orbe/Chama1" elseif string.sub(d.Name, 1, 7) == "Energia" then "Sea:Energia/" .. string.sub(d.Name, 8) elseif string.sub(d.Name, 1, 7) == "Glaciar" then "Sea:Glaciar/" .. string.sub(d.Name, 8) elseif string.sub(d.Name, 1, 6) == "Duelos" then "Sea:Duelos/" .. string.sub(d.Name, 7) elseif string.sub(d.Name, 1, 5) == "Lutas" and not SOLID[string.sub(d.Name, 6)] then "Sea:Lutas/" .. string.sub(d.Name, 6) elseif string.sub(d.Name, 1, 4) == "Fera" then "Sea:Fera/" .. string.sub(d.Name, 5) elseif string.sub(d.Name, 1, 8) == "Borracha" then "Sea:Borracha/" .. string.sub(d.Name, 9) elseif string.sub(d.Name, 1, 5) == "Nuvem" then "Sea:Nuvem/" .. string.sub(d.Name, 6) elseif string.sub(d.Name, 1, 6) == "Cupula" then "Sea:Cupula/" .. string.sub(d.Name, 7) elseif string.sub(d.Name, 1, 9) == "Santuario" then "Sea:Santuario/" .. string.sub(d.Name, 10) elseif string.sub(d.Name, 1, 6) == "Rochas" then "Sea:Rochas/" .. string.sub(d.Name, 7) elseif string.sub(d.Name, 1, 3) == "Lua" then "Sea:Lua/" .. string.sub(d.Name, 4) elseif string.sub(d.Name, 1, 7) == "Meteoro" then "Sea:Meteoro/" .. string.sub(d.Name, 8) elseif string.sub(d.Name, 1, 6) == "Zenite" and (d.Name == "ZeniteRock" or d.Name == "ZeniteGlow") then "Sea:Meteoro/" .. string.sub(d.Name, 7) elseif string.sub(d.Name, 1, 8) == "Explosao" then "Sea:Explosao/" .. string.sub(d.Name, 9) elseif giant then "Sea:Colosso/" .. (if string.find(d.Name, "Sword") then "Sword" else d.Name) else d.Shape and d.Shape.Name or "Block", d.Size, d.CFrame, d.Color, d.Material.Name, d.Transparency or 0))
 		end
 	end
 	local waves = workspace:FindFirstChild("OndasGear5")
@@ -784,6 +784,74 @@ if REAL then -- expansão de domínio com o ClientController real: sinal de mão
 		end
 		return
 	end
+	if PART == "rikudou" then -- o Modo Rikudou do Vendaval e a Kurama. GUERRA = "rosto", "golpes" ou "kurama"
+		local fire, now = RS.Remotes.PowerEffect, function() return workspace:GetServerTimeNow() end
+		local kit = require(RS.Modules.PowerConfig).SunKits.Vendaval
+		p:SetAttribute("EquippedPower", "Vendaval")
+		SIM.frames(700)
+		if GUERRA == "rosto" then
+			p:SetAttribute("RikudouCarga", now() + 2.6)
+			SIM.frames(95)
+			export("luta_rikudou_a_junta", V(-7, 5, -13), V(0, 3, 0), 52)
+			SIM.frames(60)
+			p:SetAttribute("RikudouCarga", 0)
+			p:SetAttribute("RikudouUntil", now() + 100)
+			p:SetAttribute("Rikudou", true)
+			SIM.frames(12)
+			export("luta_rikudou_b_liga", V(-10, 7, -17), V(0, 3, 0), 56)
+			SIM.frames(120)
+			export("luta_rikudou_c_rosto", V(1.6, 4.9, -5.4), V(0, 4.4, 0), 42)
+			export("luta_rikudou_d_frente", V(-4, 4.4, -10), V(0, 3.4, 0), 50)
+			export("luta_rikudou_e_costas", V(5, 6, 11), V(0, 3.4, 0), 50)
+		elseif GUERRA == "golpes" then
+			p:SetAttribute("Rikudou", true)
+			SIM.frames(60)
+			for _, a in ipairs(kit) do
+				local far = a.Shape == "Strikes"
+				local at = if far then ORIGIN + AHEAD * a.Range else ORIGIN
+				fire:FireClient(p, p, "Vendaval", a.Id, at, AHEAD, a.Size, a.CastTime)
+				local gone = 0
+				for k, t in ipairs(if a.Slot == "Z" then { a.CastTime + 0.12, a.CastTime + 0.35 } elseif far then { 0.35, 0.9 } else { 1.2, 1.52, 2.1 }) do
+					SIM.frames(math.round(t * 60) - gone)
+					gone = math.round(t * 60)
+					if far and k == 2 then
+						for n = 1, 4 do
+							fire:FireClient(p, p, "Vendaval", a.Id, at + V(n * 9 - 22, 0, (n % 2) * 12 - 6), AHEAD, "golpe")
+							SIM.frames(5)
+							gone += 5
+						end
+						SIM.frames(7)
+						gone += 7
+					end
+					if a.Slot == "C" and k == 2 then
+						fire:FireClient(p, p, "Vendaval", a.Id, ORIGIN, AHEAD, "tiro", 60)
+						SIM.frames(15)
+						gone += 15
+					end
+					export("luta_rikudou_g_" .. a.Slot .. k, if far then V(-46, 26, 6) else V(-34, 14, 16), V(0, 7, if far then -30 else -26), 62)
+				end
+				SIM.frames(300)
+			end
+		else
+			local eye = CFrame.lookAt(V(0, 90, 260), V(0, 80, 0))
+			local function run(n) for _ = 1, n do workspace.CurrentCamera.CFrame = eye SIM.frames(1) workspace.CurrentCamera.CFrame = eye end end
+			local function look(name, x, y, z, ty) export("luta_rikudou_k_" .. name, V(x, y, z), V(0, ty or 78, 0), 56) end
+			p:SetAttribute("Rikudou", true)
+			p:SetAttribute("Guardiao", "Kurama")
+			p:SetAttribute("GuardiaoTempo", 75)
+			p:SetAttribute("GuardiaoUntil", now() + 75)
+			run(260)
+			look("1frente", -60, 60, -230)
+			export("luta_rikudou_k_2dono", V(-34, 160, -66), V(0, 138, -20), 50)
+			local a = kit[3]
+			fire:FireClient(p, p, "Vendaval", a.Id, ORIGIN, AHEAD, a.Size, a.CastTime)
+			run(76)
+			look("3bijudama", -150, 90, -190)
+			run(34)
+			look("4dispara", -190, 90, -110)
+		end
+		return
+	end
 	if PART == "sabio" then -- o Modo Sábio do Vendaval e o Gamabunta. GUERRA = "rosto", "golpes" ou "sapo"
 		local rule, Olhar = GameConfig.Guardioes.Gamabunta, require(RS.Modules.OlharTempestade)
 		local fire, now = RS.Remotes.PowerEffect, function() return workspace:GetServerTimeNow() end
@@ -1020,9 +1088,9 @@ if REAL then -- expansão de domínio com o ClientController real: sinal de mão
 		end)
 		return
 	end
-	if PART == "animaossos" or PART == "animaarmadura" or PART == "animamadara" or PART == "animakakashi" or PART == "animashisui" or PART == "animaituchi" or PART == "animagamabunta" then -- o movimento dos guardiões, quadro a quadro, para o guardiao_video.py
+	if PART == "animaossos" or PART == "animaarmadura" or PART == "animamadara" or PART == "animakakashi" or PART == "animashisui" or PART == "animaituchi" or PART == "animagamabunta" or PART == "animadourada" then -- o movimento dos guardiões, quadro a quadro, para o guardiao_video.py
 		local Osso, armored, giant = require(RS.Modules.GuardiaoOsso), PART == "animaarmadura", PART == "animamadara"
-		local who = ({ animakakashi = { "GuardiaoKakashi", "Trovoada" }, animashisui = { "GuardiaoShisui", "Miragem" }, animaituchi = { "GuardiaoItuchi", "Corvos" }, animagamabunta = { "Gamabunta", "Vendaval" } })[PART]
+		local who = ({ animakakashi = { "GuardiaoKakashi", "Trovoada" }, animashisui = { "GuardiaoShisui", "Miragem" }, animaituchi = { "GuardiaoItuchi", "Corvos" }, animagamabunta = { "Gamabunta", "Vendaval" }, animadourada = { "Kurama", "Vendaval" } })[PART]
 		local tall = who ~= nil
 		task.spawn(if tall then function() require(RS.Modules.GuardiaoDono).preload(who[1]) end elseif armored then Osso.preloadPlate else Osso.preload)
 		SIM.frames(420)
@@ -1032,8 +1100,8 @@ if REAL then -- expansão de domínio com o ClientController real: sinal de mão
 		workspace.CurrentCamera.CFrame = CFrame.lookAt(ORIGIN + (if tall then V(0, 300, 1500) else V(0, 41, 60)), ORIGIN)
 		if tall then
 			p:SetAttribute("Awakened", true)
-			if who[1] == "Gamabunta" then p:SetAttribute("Sabio", true) end
-			p:SetAttribute("Guardiao", if who[1] == "Gamabunta" then who[1] else who[2])
+			if who[2] == "Vendaval" then p:SetAttribute(if who[1] == "Kurama" then "Rikudou" else "Sabio", true) end
+			p:SetAttribute("Guardiao", if who[2] == "Vendaval" then who[1] else who[2])
 			p:SetAttribute("GuardiaoUntil", workspace:GetServerTimeNow() + 100)
 		elseif giant then
 			p:SetAttribute("TitanUntil", workspace:GetServerTimeNow() + 60)
@@ -1072,6 +1140,24 @@ if REAL then -- expansão de domínio com o ClientController real: sinal de mão
 					print("QUADRO " .. string.format("%.2f,%.2f,%.2f", pos.X, pos.Y, pos.Z) .. " " .. table.concat(out, ";"))
 				end
 			end
+		end
+		if PART == "animadourada" then -- nasce, respira, anda reto e virando, corre, para, quatro garras, as nove caudas e a Bijudama
+			go(300, 0, 0, 0)
+			go(240, 20, 0, 0)
+			go(120, 20, 0, 40)
+			go(120, 44, 0, 0)
+			go(150, 0, 0, 0)
+			local dir = (CFrame.Angles(0, yaw, 0)).LookVector
+			for i = 1, 4 do
+				RS.Remotes.PowerEffect:FireClient(p, p, who[2], "DonoSoco", pos, dir, (i - 1) % 2 + 1)
+				go(84, 0, 0, 0)
+			end
+			for k = 2, 3 do
+				local a = require(RS.Modules.PowerConfig).SunKits.Vendaval[k]
+				RS.Remotes.PowerEffect:FireClient(p, p, who[2], a.Id, pos, dir, a.Size, a.CastTime)
+				go(if k == 2 then 170 else 210, 0, 0, 0)
+			end
+			return
 		end
 		if PART == "animagamabunta" then -- cai do céu, respira, salta reto e virando, para, quatro golpes e o salto enorme
 			go(330, 0, 0, 0)

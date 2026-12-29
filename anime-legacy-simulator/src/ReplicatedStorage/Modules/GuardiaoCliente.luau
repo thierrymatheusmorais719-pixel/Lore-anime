@@ -32,14 +32,13 @@ local function ruleOf(who: Player): GameConfig.Guardian? -- o que está em campo
 	local id = who:GetAttribute("Guardiao")
 	return if type(id) == "string" then GameConfig.Guardioes[id] else nil
 end
-local function ownOf(who: Player): GameConfig.Guardian? -- o que o poder escolhido pode chamar
+local function preload(who: Player) -- deixa prontos os modelos que o poder escolhido pode chamar
 	local id = who:GetAttribute("EquippedPower")
 	for key, rule in pairs(GameConfig.Guardioes) do
 		if (rule.Power or key) == id then
-			return rule
+			GuardiaoDono.preload(rule.Species)
 		end
 	end
-	return nil
 end
 function GuardiaoCliente.left(who: Player): number
 	return ((who:GetAttribute("GuardiaoUntil") or 0) :: number) - workspace:GetServerTimeNow()
@@ -86,6 +85,7 @@ local function dismiss(who: Player)
 			kit.dust(root.Position + UP * 12, s.rule.Height * 0.7, Color3.fromRGB(232, 230, 224))
 		end
 		shown[who] = nil
+		LutasTemas.Mouths[s.model] = nil
 		if s.rule.Ride then
 			HeroMoves.stop(s.model, "Vigia")
 		end
@@ -175,6 +175,9 @@ local function raise(who: Player, blow: number, fresh: boolean)
 		end
 		return if (eye.CFrame.Position - here.Position - UP * rule.Height * 0.5).Magnitude < rule.Height * 0.55 then 1 else 0 -- a câmera entrou no corpo: ele some da tela do dono
 	end else nil)
+	if s.handle.mouth then
+		LutasTemas.Mouths[model] = s.handle.mouth
+	end
 	if rule.Ride then
 		board(s, body, blow)
 	end
@@ -216,7 +219,7 @@ function GuardiaoCliente.punch(who: Player, pos: Vector3, dir: Vector3, step: nu
 end
 
 -- o gesto que acompanha cada golpe do Despertar
-local GESTURE: { [string]: string } = { Z = "D", X = "E", C = "D", V = "Dois", TrovoadaAltaC = "Corte", MiragemAltaC = "Portas", CorvosAltaF = "E", VendavalSabioC = "Dois" }
+local GESTURE: { [string]: string } = { Z = "D", X = "E", C = "D", V = "Dois", TrovoadaAltaC = "Corte", MiragemAltaC = "Portas", CorvosAltaF = "E", VendavalSabioC = "Dois", VendavalRikudouX = "Caudas", VendavalRikudouC = "Bijudama" }
 
 local function watch(who: Player)
 	local old = 0
@@ -230,7 +233,7 @@ local function watch(who: Player)
 		end
 		local rule = ruleOf(who)
 		if rule then
-			local new = fresh and left > (rule.Time or GameConfig.awakenTime(who:GetAttribute("EquippedPower") :: string)) - 2 -- acabou de chamar; senão, é quem entrou agora no servidor
+			local new = fresh and left > ((who:GetAttribute("GuardiaoTempo") :: number?) or rule.Time or GameConfig.awakenTime(who:GetAttribute("EquippedPower") :: string)) - 2 -- acabou de chamar; senão, é quem entrou agora no servidor
 			raise(who, if new then rule.Charge else 0.5, new)
 		end
 	end
@@ -238,19 +241,13 @@ local function watch(who: Player)
 		task.spawn(check)
 	end)
 	who:GetAttributeChangedSignal("EquippedPower"):Connect(function() -- quem escolheu um deles já deixa o modelo pronto
-		local rule = ownOf(who)
-		if rule then
-			task.spawn(GuardiaoDono.preload, rule.Species)
-		end
+		task.spawn(preload, who)
 	end)
 	who.CharacterRemoving:Connect(function()
 		dismiss(who)
 	end)
 	task.spawn(function()
-		local rule = ownOf(who)
-		if rule then
-			GuardiaoDono.preload(rule.Species)
-		end
+		preload(who)
 		if GuardiaoCliente.left(who) > 0 then
 			check()
 		end

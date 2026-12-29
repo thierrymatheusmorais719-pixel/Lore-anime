@@ -405,7 +405,7 @@ for id, list in pairs(awakeLists) do
 end
 PowerConfig.AwakeKits = awakeSlot
 -- as especiais do Modo Sábio (GameConfig.ModoSabio, tecla Y do Vendaval): entram no lugar das teclas Z, X e C enquanto ele durar
-local sageSlot: { [string]: { [string]: Ability } } = {}
+local sageSlot: { [string]: { [string]: { [string]: Ability } } } = { Sabio = {}, Rikudou = {} } -- modo -> poder -> tecla
 PowerConfig.SageKits = {
 	Vendaval = {
 		ability("Z", "VendavalSabioZ", "Punho de Tronco", "Tronco", "👊", "Lane", { Cost = 18, Cooldown = 3.5, Damage = 8, CastTime = 0.24, Range = 64, Size = 11, Speed = 130, Push = 14, HyperArmor = true, Marca = 16 }),
@@ -413,14 +413,27 @@ PowerConfig.SageKits = {
 		ability("C", "VendavalSabioC", "Queda da Montanha", "Montanha", "⛰", "Burst", { Cost = 44, Cooldown = 14, Damage = 22, CastTime = 0.95, Range = 28, Size = 24, Push = 24, HyperArmor = true, Breaks = true, Status = "Atordoado", Marca = 16 }),
 	},
 }
-for id, list in pairs(PowerConfig.SageKits) do
-	sageSlot[id] = {}
-	for _, a in ipairs(list) do
-		(a :: any).Sage = true
-		sageSlot[id][a.Slot] = a
-		byId[id][a.Id] = a
+-- e as do Modo Rikudou (GameConfig.ModoRikudou, tecla P)
+PowerConfig.SunKits = {
+	Vendaval = {
+		ability("Z", "VendavalRikudouZ", "Garras do Sol", "Garras", "🦊", "Lane", { Cost = 18, Cooldown = 3.2, Damage = 10, CastTime = 0.26, Range = 84, Size = 15, Speed = 165, Push = 16, HyperArmor = true, Marca = 17 }),
+		ability("X", "VendavalRikudouX", "Nove Caudas", "Caudas", "🔥", "Strikes", { Cost = 30, Cooldown = 9, Damage = 3.1, CastTime = 0.45, Range = 34, Size = 30, Hits = 9, Interval = 0.11, Push = 6, HyperArmor = true, Status = "Queimadura", Marca = 17 }),
+		ability("C", "VendavalRikudouC", "Bijudama", "Bijudama", "🌑", "Orb", { Cost = 50, Cooldown = 15, Damage = 32, CastTime = 1.5, Range = 140, Size = 36, Speed = 130, Push = 34, HyperArmor = true, Breaks = true, Status = "Repulsao", Marca = 17 }),
+	},
+}
+for mode, kitsOf in pairs({ Sabio = PowerConfig.SageKits, Rikudou = PowerConfig.SunKits } :: { [string]: { [string]: { Ability } } }) do
+	for id, list in pairs(kitsOf) do
+		sageSlot[mode][id] = {}
+		for _, a in ipairs(list) do
+			(a :: any).Sage = true
+			sageSlot[mode][id][a.Slot] = a
+			byId[id][a.Id] = a
+		end
 	end
 end
+fighterTexts.VendavalRikudouZ = "Três garras de luz dourada rasgam o chão em linha reta."
+fighterTexts.VendavalRikudouX = "Nove caudas douradas descem do alto, uma atrás da outra."
+fighterTexts.VendavalRikudouC = "Junta uma esfera negra e dispara; com a Kurama em campo, sai da boca dela."
 fighterTexts.VendavalSabioZ = "Um punho de tronco cresce do braço e corre em linha reta."
 fighterTexts.VendavalSabioX = "Raízes com espinhos brotam do chão embaixo dos inimigos."
 fighterTexts.VendavalSabioC = "Uma rocha enorme cai do céu e racha o chão."
@@ -428,9 +441,9 @@ fighterTexts.VendavalSabioC = "Uma rocha enorme cai do céu e racha o chão."
 function PowerConfig.kit(powerId: any): Kit?
 	return if type(powerId) == "string" then kits[powerId] else nil
 end
--- `awake` = com o poder desperto, a especial entra no lugar da normal; `sage` = com o Modo Sábio, as dele vêm antes de todas
-function PowerConfig.slot(powerId: any, slot: string, awake: boolean?, sage: boolean?): Ability?
-	local wise = if sage and type(powerId) == "string" then sageSlot[powerId] else nil
+-- `awake` = com o poder desperto, a especial entra no lugar da normal; `mode` = o modo ligado (GameConfig.modeOf: "Sabio" ou "Rikudou"); as dele vêm antes de todas
+function PowerConfig.slot(powerId: any, slot: string, awake: boolean?, mode: string?): Ability?
+	local wise = if mode and type(powerId) == "string" then sageSlot[mode][powerId] else nil
 	if wise and wise[slot] then
 		return wise[slot]
 	end
@@ -442,8 +455,8 @@ function PowerConfig.slot(powerId: any, slot: string, awake: boolean?, sage: boo
 	return list and list[slot]
 end
 -- esta habilidade pode ser usada agora? A normal some no Despertar e a especial só existe nele
-function PowerConfig.allowed(powerId: string, a: Ability, awake: boolean, sage: boolean?): boolean
-	return PowerConfig.slot(powerId, a.Slot, awake, sage) == a
+function PowerConfig.allowed(powerId: string, a: Ability, awake: boolean, mode: string?): boolean
+	return PowerConfig.slot(powerId, a.Slot, awake, mode) == a
 end
 
 -- frase da habilidade e os números dela, sempre tirados da própria configuração

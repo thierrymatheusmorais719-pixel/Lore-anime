@@ -110,6 +110,7 @@ export type Swarm = {
 	size: number | Vector3 | (number) -> number | Vector3,
 	color: Color3 | (number) -> Color3,
 	at: (i: number, t: number) -> CFrame, -- t de 0 a 1
+	frame: ((i: number, t: number) -> (CFrame, Vector3))?, -- no lugar de `at` e `scale`: a peça que também muda de tamanho a cada quadro
 	scale: ((t: number, i: number) -> number)?, -- tamanho durante a vida (padrão: nasce rápido e afina no fim)
 	matte: boolean?, alpha: number?,
 	fade: number?, -- a partir de que parte da vida fica transparente (padrão: não fica)
@@ -145,7 +146,11 @@ function LutaKit.swarm(o: Swarm)
 		local base = o.alpha or 0
 		animate(o.life, function(t: number)
 			for i, one in ipairs(list) do
-				one.piece.move(o.at(i, t), one.size * math.max(0.01, scale(t, i)))
+				if o.frame then
+					one.piece.move(o.frame(i, t))
+				else
+					one.piece.move(o.at(i, t), one.size * math.max(0.01, scale(t, i)))
+				end
 				if o.fade and t > o.fade then
 					one.piece.part.Transparency = base + (1 - base) * (t - o.fade) / (1 - o.fade)
 				end

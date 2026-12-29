@@ -419,11 +419,28 @@ GameConfig.ModoSabio = { Id = "ModoSabio", Name = "Modo Sábio", Label = "Sábio
 -- GAMABUNTA (tecla G, só com o Modo Sábio): o sapo do arquivo do dono do jogo cai do céu e leva você na cabeça. Os números dele estão em GameConfig.Guardioes.Gamabunta
 GameConfig.Gamabunta = { Id = "Gamabunta", Name = "Gamabunta", Label = "Gamabunta", Key = Enum.KeyCode.G, Kind = "Toad", Color = Color3.fromRGB(226, 96, 78), Cooldown = 70,
 	DamageMultiplier = 1, Radius = 42, Range = 0, Speed = 0, Charge = 1.1, Push = 26, Duration = 45, TickInterval = 0 } :: Technique
+-- MODO RIKUDOU (tecla P do Vendaval): o segundo modo, mais forte e mais demorado de voltar. Os dois modos não ficam ligados juntos: ligar um desliga o outro.
+-- As teclas Z, X e C viram os golpes dourados (PowerConfig.SunKits) e a tecla G passa a chamar a Kurama
+GameConfig.ModoRikudou = { Id = "ModoRikudou", Name = "Modo Rikudou", Label = "Rikudou", Key = Enum.KeyCode.P, Kind = "Sage", Color = Color3.fromRGB(255, 186, 46), Cooldown = 140,
+	DamageMultiplier = 1.35, Radius = 18, Range = 0, Speed = 0, Charge = 2.6, Push = 0, Duration = 100, TickInterval = 0 } :: Technique
+-- KURAMA (tecla G, só com o Modo Rikudou): a raposa dourada do arquivo do dono do jogo. Os números dela estão em GameConfig.Guardioes.Kurama
+GameConfig.Kurama = { Id = "Kurama", Name = "Kurama", Label = "Kurama", Key = Enum.KeyCode.G, Kind = "Toad", Color = Color3.fromRGB(255, 168, 30), Cooldown = 100,
+	DamageMultiplier = 1, Radius = 60, Range = 0, Speed = 0, Charge = 1.6, Push = 28, Duration = 75, TickInterval = 0 } :: Technique
+-- os modos do Vendaval: o Id da técnica -> o atributo do Player que diz que ele está ligado (com "Carga" e "Until" no fim, a preparação e a hora de acabar)
+GameConfig.Modos = { ModoSabio = "Sabio", ModoRikudou = "Rikudou" } :: { [string]: string }
+function GameConfig.modeOf(player: Instance): string? -- "Sabio", "Rikudou" ou nil
+	for _, name in pairs(GameConfig.Modos) do
+		if player:GetAttribute(name) == true then
+			return name
+		end
+	end
+	return nil
+end
 for _, power in ipairs(GameConfig.Powers) do
 	if power.Id == "ArcoVoltaico" then
 		power.Techniques = { GameConfig.OlharTempestade, GameConfig.Imperfeito }
 	elseif power.Id == "Vendaval" then
-		power.Techniques = { GameConfig.ModoSabio, GameConfig.Gamabunta }
+		power.Techniques = { GameConfig.ModoSabio, GameConfig.ModoRikudou, GameConfig.Gamabunta, GameConfig.Kurama }
 	end
 end
 
@@ -1139,6 +1156,8 @@ GameConfig.Guardioes = {
 		Charge = 1.1, Radius = 34, Blast = 10, Shock = 22, Reach = 58, Half = 15, Damage = 3.5, Push = 13, Every = 0.95, Hit = 0.45, Guard = 0.32 },
 	Gamabunta = { Species = "Gamabunta", Name = "Gamabunta", Index = 0, Scale = 4.2, Height = 38, Hover = 0, Back = 4, Ride = Vector3.new(0, 9.7, -2.6), Lift = 30, Zoom = { 40, 74, 180 }, Color = Color3.fromRGB(226, 96, 78), Pale = Color3.fromRGB(236, 224, 200),
 		Charge = 1.1, Radius = 42, Blast = 12, Shock = 26, Reach = 58, Half = 17, Damage = 3.8, Push = 18, Every = 1, Hit = 0.46, Guard = 0.36, Power = "Vendaval", Needs = "Sabio", Time = 45, Toad = true },
+	Kurama = { Species = "Kurama", Name = "Kurama", Index = 17, Scale = 12.92, Height = 160.7, Hover = 0, Back = 12, Ride = Vector3.new(-0.1, 10.45, -2.1), Lift = 112, Zoom = { 74, 215, 430 }, Color = Color3.fromRGB(255, 170, 30), Pale = Color3.fromRGB(255, 232, 150),
+		Charge = 1.6, Radius = 60, Blast = 13, Shock = 28, Reach = 104, Half = 24, Damage = 5, Push = 20, Every = 1.15, Hit = 0.55, Guard = 0.32, Power = "Vendaval", Needs = "Rikudou", Time = 75 }, -- 45 metros até a ponta das orelhas
 } :: { [string]: Guardian }
 function GameConfig.guardianGuard(owner: Instance): number
 	local id = owner:GetAttribute("Guardiao")

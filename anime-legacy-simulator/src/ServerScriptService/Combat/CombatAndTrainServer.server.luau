@@ -1160,7 +1160,7 @@ SkillRequest.OnServerEvent:Connect(function(player: Player)
 	if not power then
 		return
 	end
-	local quick = PowerConfig.slot(power.Id, "Z", isAwakened(player), Sabio.active(player))
+	local quick = PowerConfig.slot(power.Id, "Z", isAwakened(player), GameConfig.modeOf(player))
 	if quick then -- poder elemental: a Skill é a habilidade da tecla Z
 		useAbility(player, power, quick, root, nil)
 		return
