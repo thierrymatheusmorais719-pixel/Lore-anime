@@ -21,7 +21,7 @@ me.Parent = workspace
 me:PivotTo(CFrame.new(0, 3, 0))
 p.Character = me
 local fxFolder = Instance.new("Folder")
-local REAL = PART == "aura" or PART == "sinal" or PART == "onda" or PART == "guerra" or PART == "elem" or PART == "quadro" or PART == "regente" or PART == "luta" or PART == "segurar" or PART == "pacote" or PART == "golpes" or PART == "gear5" or PART == "punho" or PART == "fogo" or PART == "roupa" or PART == "vigia" or PART == "imperfeito" or PART == "armadura" or PART == "animaossos" or PART == "animaarmadura" or PART == "animamadara" or PART == "vigiagolpes" or PART == "pisada" or PART == "olhar" or PART == "olharmadara" or PART == "raposa" -- roda o ClientController de verdade
+local REAL = PART == "aura" or PART == "sinal" or PART == "onda" or PART == "guerra" or PART == "elem" or PART == "quadro" or PART == "regente" or PART == "luta" or PART == "segurar" or PART == "pacote" or PART == "golpes" or PART == "gear5" or PART == "punho" or PART == "fogo" or PART == "roupa" or PART == "vigia" or PART == "imperfeito" or PART == "armadura" or PART == "animaossos" or PART == "animaarmadura" or PART == "animamadara" or PART == "vigiagolpes" or PART == "pisada" or PART == "olhar" or PART == "olharmadara" or PART == "raposa" or PART == "guardioes" -- roda o ClientController de verdade
 fxFolder.Name = if REAL then "Antiga" else "LocalFx" -- no sinal, quem cria a pasta é o ClientController
 fxFolder.Parent = workspace
 require(RS.Modules.Vfx).start(fxFolder)
@@ -71,13 +71,13 @@ local function export(name, eye, look, fov)
 	for _, d in ipairs(fxFolder:GetDescendants()) do
 		if d:IsA("BasePart") and (d.Transparency or 0) < 1 then
 			local giant = d.Parent and d.Parent.Name == "Colosso"
-			local own = if d.Parent and d.Parent.Name == "Desperto" then "Sea:Desperto/" .. d.Name elseif d.Parent and d.Parent.Name == "Enko" then "Sea:Raposa/" .. d.Name elseif d.Parent and d.Parent.Name == "Vigia" and d.Name ~= "Brilho" then "Sea:Vigia/" .. (if ({ Raio = 1, Nucleo = 1, Cabo = 1 })[string.sub(d.Name, 2)] then string.sub(d.Name, 2) else d.Name) elseif d.Parent and d.Parent.Name == "Imperfeito" then "Sea:Imperfeito/" .. d.Name elseif d.Parent and d.Parent.Name == "Armadura" then (if string.sub(d.Name, 1, 5) == "Corda" then "Block" else "Sea:Armadura/" .. (if string.sub(d.Name, 1, 6) == "Flecha" then "Flecha" else d.Name)) elseif string.sub(d.Name, 1, 7) == "Regente" then "Sea:Regente/" .. string.sub(d.Name, 8) elseif d.Parent and string.sub(d.Parent.Name, 1, 6) == "Legiao" then "Sea:" .. d.Parent.Name .. "/" .. d.Name else nil
+			local own = if d.Parent and ({ GuardiaoKakashi = 1, GuardiaoShisui = 1, GuardiaoItuchi = 1 })[d.Parent.Name] then "Sea:" .. d.Parent.Name .. "/" .. d.Name elseif d.Parent and d.Parent.Name == "Desperto" then "Sea:Desperto/" .. d.Name elseif d.Parent and d.Parent.Name == "Enko" then "Sea:Raposa/" .. d.Name elseif d.Parent and d.Parent.Name == "Vigia" and d.Name ~= "Brilho" then "Sea:Vigia/" .. (if ({ Raio = 1, Nucleo = 1, Cabo = 1 })[string.sub(d.Name, 2)] then string.sub(d.Name, 2) else d.Name) elseif d.Parent and d.Parent.Name == "Imperfeito" then "Sea:Imperfeito/" .. d.Name elseif d.Parent and d.Parent.Name == "Armadura" then (if string.sub(d.Name, 1, 5) == "Corda" then "Block" else "Sea:Armadura/" .. (if string.sub(d.Name, 1, 6) == "Flecha" then "Flecha" else d.Name)) elseif string.sub(d.Name, 1, 7) == "Regente" then "Sea:Regente/" .. string.sub(d.Name, 8) elseif d.Parent and string.sub(d.Parent.Name, 1, 6) == "Legiao" then "Sea:" .. d.Parent.Name .. "/" .. d.Name else nil
 			local weld = d:FindFirstChildOfClass("Weld")
 			if own and weld and weld.Part0 and d.Parent.Name == "TrajeRegente" then -- preso no avatar: a pose do corpo decide o lugar
 				local _, solved = __MOCK_SOLVE(me)
 				d.CFrame = (solved[weld.Part0] or weld.Part0.CFrame) * weld.C0 * weld.C1:Inverse()
 			end
-			table.insert(list, part(if own then own elseif string.sub(d.Name, 1, 7) == "Energia" then "Sea:Energia/" .. string.sub(d.Name, 8) elseif string.sub(d.Name, 1, 7) == "Glaciar" then "Sea:Glaciar/" .. string.sub(d.Name, 8) elseif string.sub(d.Name, 1, 5) == "Lutas" and not SOLID[string.sub(d.Name, 6)] then "Sea:Lutas/" .. string.sub(d.Name, 6) elseif string.sub(d.Name, 1, 4) == "Fera" then "Sea:Fera/" .. string.sub(d.Name, 5) elseif string.sub(d.Name, 1, 8) == "Borracha" then "Sea:Borracha/" .. string.sub(d.Name, 9) elseif string.sub(d.Name, 1, 5) == "Nuvem" then "Sea:Nuvem/" .. string.sub(d.Name, 6) elseif string.sub(d.Name, 1, 6) == "Cupula" then "Sea:Cupula/" .. string.sub(d.Name, 7) elseif string.sub(d.Name, 1, 9) == "Santuario" then "Sea:Santuario/" .. string.sub(d.Name, 10) elseif string.sub(d.Name, 1, 6) == "Rochas" then "Sea:Rochas/" .. string.sub(d.Name, 7) elseif string.sub(d.Name, 1, 3) == "Lua" then "Sea:Lua/" .. string.sub(d.Name, 4) elseif string.sub(d.Name, 1, 7) == "Meteoro" then "Sea:Meteoro/" .. string.sub(d.Name, 8) elseif string.sub(d.Name, 1, 6) == "Zenite" and (d.Name == "ZeniteRock" or d.Name == "ZeniteGlow") then "Sea:Meteoro/" .. string.sub(d.Name, 7) elseif string.sub(d.Name, 1, 8) == "Explosao" then "Sea:Explosao/" .. string.sub(d.Name, 9) elseif giant then "Sea:Colosso/" .. (if string.find(d.Name, "Sword") then "Sword" else d.Name) else d.Shape and d.Shape.Name or "Block", d.Size, d.CFrame, d.Color, d.Material.Name, d.Transparency or 0))
+			table.insert(list, part(if own then own elseif string.sub(d.Name, 1, 7) == "Energia" then "Sea:Energia/" .. string.sub(d.Name, 8) elseif string.sub(d.Name, 1, 7) == "Glaciar" then "Sea:Glaciar/" .. string.sub(d.Name, 8) elseif string.sub(d.Name, 1, 6) == "Duelos" then "Sea:Duelos/" .. string.sub(d.Name, 7) elseif string.sub(d.Name, 1, 5) == "Lutas" and not SOLID[string.sub(d.Name, 6)] then "Sea:Lutas/" .. string.sub(d.Name, 6) elseif string.sub(d.Name, 1, 4) == "Fera" then "Sea:Fera/" .. string.sub(d.Name, 5) elseif string.sub(d.Name, 1, 8) == "Borracha" then "Sea:Borracha/" .. string.sub(d.Name, 9) elseif string.sub(d.Name, 1, 5) == "Nuvem" then "Sea:Nuvem/" .. string.sub(d.Name, 6) elseif string.sub(d.Name, 1, 6) == "Cupula" then "Sea:Cupula/" .. string.sub(d.Name, 7) elseif string.sub(d.Name, 1, 9) == "Santuario" then "Sea:Santuario/" .. string.sub(d.Name, 10) elseif string.sub(d.Name, 1, 6) == "Rochas" then "Sea:Rochas/" .. string.sub(d.Name, 7) elseif string.sub(d.Name, 1, 3) == "Lua" then "Sea:Lua/" .. string.sub(d.Name, 4) elseif string.sub(d.Name, 1, 7) == "Meteoro" then "Sea:Meteoro/" .. string.sub(d.Name, 8) elseif string.sub(d.Name, 1, 6) == "Zenite" and (d.Name == "ZeniteRock" or d.Name == "ZeniteGlow") then "Sea:Meteoro/" .. string.sub(d.Name, 7) elseif string.sub(d.Name, 1, 8) == "Explosao" then "Sea:Explosao/" .. string.sub(d.Name, 9) elseif giant then "Sea:Colosso/" .. (if string.find(d.Name, "Sword") then "Sword" else d.Name) else d.Shape and d.Shape.Name or "Block", d.Size, d.CFrame, d.Color, d.Material.Name, d.Transparency or 0))
 		end
 	end
 	local waves = workspace:FindFirstChild("OndasGear5")
@@ -778,6 +778,51 @@ if REAL then -- expansão de domínio com o ClientController real: sinal de mão
 		end
 		for _, e in ipairs(SIM.errors) do
 			print("ERRO: " .. e)
+		end
+		return
+	end
+	if PART == "guardioes" then -- os guardiões do Despertar (GUERRA = Id): parado, golpes e a câmera do dono
+		local rule = GameConfig.Guardioes[GUERRA]
+		local base = CFrame.lookAt(ORIGIN, ORIGIN + AHEAD) + V(0, -3, 0)
+		p:SetAttribute("EquippedPower", GUERRA)
+		SIM.frames(400)
+		local H, B = rule.Height, rule.Back
+		local eye = CFrame.lookAt((base * CFrame.new(0, H * 0.9, B + H * 1.5)).Position, (base * CFrame.new(0, H * 0.5, 0)).Position)
+		workspace.CurrentCamera.CFrame = eye
+		p:SetAttribute("Awakened", true)
+		p:SetAttribute("AwakenedUntil", workspace:GetServerTimeNow() + 100)
+		p:SetAttribute("GuardiaoUntil", workspace:GetServerTimeNow() + 100)
+		RS.Remotes.PowerEffect:FireClient(p, p, GUERRA, "Awaken", ORIGIN)
+		local function run(n) for _ = 1, n do workspace.CurrentCamera.CFrame = eye SIM.frames(1) workspace.CurrentCamera.CFrame = eye end end
+		local tag = "luta_guardiao_" .. string.lower(GUERRA) .. "_"
+		local function look(name, x, y, z, ty, tz) export(tag .. name, (base * CFrame.new(x * H, y * H, z * H + B)).Position, (base * CFrame.new(0, (ty or 0.48) * H, (tz or 0) * H)).Position, 56) end
+		run(50)
+		look("a_chega", -0.7, 0.35, -1.35)
+		run(260)
+		look("b_frente", -0.25, 0.42, -1.55)
+		look("c_lado", -1.5, 0.5, -0.1)
+		look("d_costas", 0.5, 0.7, 1.5)
+		look("e_dono", -0.12, 0.92, -0.62, 0.86)
+		for step = 1, 2 do
+			RS.Remotes.PowerEffect:FireClient(p, p, GUERRA, "DonoSoco", ORIGIN, AHEAD, step)
+			run(math.round(rule.Hit * 60 * 0.5))
+			look("f_arma" .. step, -1.3, 0.55, -1.0, 0.42, -0.2)
+			run(math.round(rule.Hit * 60 * 0.5) + 5)
+			look("g_bate" .. step, -1.3, 0.55, -1.0, 0.42, -0.2)
+			run(100)
+		end
+		for _, a in ipairs(require(RS.Modules.PowerConfig).kit(GUERRA).Awake) do
+			if a.Slot == "C" or a.Slot == "V" then
+				local at = if a.Shape == "Burst" or a.Shape == "Strikes" then ORIGIN + AHEAD * a.Range else ORIGIN
+				local more: any, time: any = a.Size, a.CastTime
+				if a.Shape == "Bolt" then more, time = 60, a.Hits elseif a.Shape == "Dash" then more, time = a.Range, a.Range / a.Speed end
+				RS.Remotes.PowerEffect:FireClient(p, p, GUERRA, a.Id, at, AHEAD, more, time)
+				run(math.round(a.CastTime * 60 * 0.6))
+				look("h_" .. a.Slot .. "1", -1.3, 0.55, -1.1, 0.42, -0.3)
+				run(math.round(a.CastTime * 60 * 0.4) + 9)
+				look("h_" .. a.Slot .. "2", -1.3, 0.55, -1.1, 0.42, -0.3)
+				run(200)
+			end
 		end
 		return
 	end

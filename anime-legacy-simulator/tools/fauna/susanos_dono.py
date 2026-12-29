@@ -107,7 +107,7 @@ def seen(c): # a cor final da imagem no arquivo (mesma exposição e mesmo filtr
     im = bpy.data.images.new("cor", w, h, float_buffer=True); im.colorspace_settings.name = "Linear Rec.709"; im.pixels.foreach_set(px.ravel())
     f = os.path.join(tempfile.gettempdir(), "guardiao_%s.png" % who); st = sc.render.image_settings; st.file_format, st.color_mode, st.color_depth = "PNG", "RGB", "8"
     im.save_render(f, scene=sc); back = bpy.data.images.load(f); back.colorspace_settings.name = "Non-Color"; q = np.empty(w * h * 4, np.float32); back.pixels.foreach_get(q); os.remove(f)
-    return q.reshape(-1, 4)[: len(c), :3] * 255
+    return np.clip(q.reshape(-1, 4)[: len(c), :3], 0, 1) ** (1.7 if who == "Kakashi" else 1) * 255 # o Neon do jogo soma brilho: o azul claro dele sairia branco
 
 pieces, before = {}, 0
 for (part, name, me, w), o in zip(chosen, objs):

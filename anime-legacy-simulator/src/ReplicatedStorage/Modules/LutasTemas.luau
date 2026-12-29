@@ -43,7 +43,7 @@ end
 local pack = {
 	hold = function(p: Vector3, dir: Vector3, size: number, time: number, c: Color3, hot: Color3)
 		local front = K.aim(p + dir * 2.6 + V(0, 0.4, 0), dir)
-		K.swarm({ n = 1, mesh = "Lobo", size = size * 0.34, color = c, life = time + 0.12, scale = function(t) return math.min(1, 0.15 + t) end, at = function(_i, t)
+		K.swarm({ n = 1, mesh = "Lobo", size = size * 0.42, color = c, life = time + 0.12, scale = function(t) return math.min(1, 0.15 + t) end, at = function(_i, t)
 			return front * CF(rand(-0.05, 0.05), rand(-0.05, 0.05), 1.4 * (1 - t))
 		end })
 		jolt(K.floor(p), size * 0.6, 4, c, hot)
@@ -53,7 +53,7 @@ local pack = {
 		for k = 1, n do
 			local turn = if big then (k - 2) * 0.8 else (if i % 2 == 0 then 0.55 else -0.55)
 			local way = K.aim(p + V(0, r * 0.08, 0), dir) * ANG(0, turn, 0)
-			wolf(function(t) return way * CF(0, sin(t * math.pi) * r * 0.16, r * 0.5 - K.out(t) * r * 1.05) end, math.clamp(r * (if big then 0.3 else 0.26), 1.4, 7), 0.42, c, hot)
+			wolf(function(t) return way * CF(0, sin(t * math.pi) * r * 0.16, r * 0.5 - K.out(t) * r * 1.05) end, math.clamp(r * (if big then 0.36 else 0.34), 2, 9), 0.42, c, hot)
 		end
 		jolt(ground, r * 0.7, if big then 8 else 4, c, hot)
 		if big then
@@ -63,7 +63,7 @@ local pack = {
 		end
 	end,
 	wave = function(along: Along, width: number, time: number, big: boolean, c: Color3, hot: Color3)
-		wolf(along, width * 0.42, time + 0.1, hot, c)
+		wolf(along, width * 0.55, time + 0.1, hot, c)
 		for _, s in ipairs({ -1, 1 }) do -- dois companheiros correm ao lado, um pouco atrás
 			wolf(function(t) return along(math.max(0, t - 0.08)) * CF(s * width * (0.55 + 0.1 * sin(t * 9)), -width * 0.08, width * 0.35) end, width * (if big then 0.3 else 0.22), time + 0.1, c, hot)
 		end
@@ -217,7 +217,7 @@ local function shots(mesh: string, size: number | Vector3, theme: any, matte: bo
 	end
 end
 LutasTemas.Special = {
-	TrovoadaBaseX = shots("Lobo", 1.7, pack), TrovoadaAltaX = shots("Lobo", 2.6, pack),
+	TrovoadaBaseX = shots("Lobo", 2.6, pack), TrovoadaAltaX = shots("Lobo", 3.6, pack),
 	MiragemBaseC = shots("Folha", V(1, 1, 1.5), jade), MiragemAltaC = shots("Lanca", V(0.5, 0.5, 2.6), jade),
 	CorvosBaseZ = shots("Corvo", 1.5, crows, true),
 } :: { [string]: K.Draw }

@@ -66,7 +66,7 @@ local function ease(x: number): number
 	return x * x * (3 - 2 * x)
 end
 local function turn(d: Vector3): CFrame
-	return CFrame.fromEulerAnglesYXZ(math.rad(d.X), math.rad(d.Y), math.rad(d.Z))
+	return CFrame.fromOrientation(math.rad(d.X), math.rad(d.Y), math.rad(d.Z))
 end
 
 -- `place` devolve o chão embaixo dele, virado para a frente (nil = pode sumir); `blow` = segundos até ele estar inteiro; `veil` = quanto ele fica translúcido (0 a 1)
