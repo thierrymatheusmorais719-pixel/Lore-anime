@@ -75,6 +75,9 @@ PousadaConfig.Inns = {
 	{ Place = "Folhas", Name = "Mil Folhas", Host = "Noa", Roof = rgb(196, 92, 44), At = V(3, 0, -513), Turn = 0,
 		Tip = "Fale com a Hanae. Dizem que a raposa de nove chamas acordou.",
 		Skin = look(rgb(236, 196, 164), 742637544, 742638445, CHEER, 0.96, 0.92, { Head = 14527403119, Hair = 9244148336, Shirt = 8292171266, Pants = 5326312860 }) },
+	{ Place = "Toca", Name = "Brasa Mansa", Host = "Yori", Roof = rgb(150, 62, 40), At = V(-90, 0, -640), Turn = 0,
+		Tip = "Ela é grande demais para enfrentar parado. Saia do círculo vermelho e volte.",
+		Skin = look(rgb(224, 184, 150), 1014390418, 1014398616, WAVE, 1.02, 0.98, { Head = 15170581959, Hair = 16070013526, Shirt = 101613121151124, Pants = 97080270281766 }) },
 } :: { Inn }
 
 return PousadaConfig

@@ -122,7 +122,7 @@ for i = 1, 5 do
 	tops[i] = tops[i][1] .. "=" .. tops[i][2]
 end
 print("  mais comuns: " .. table.concat(tops, " ", 1, 5))
-check(parts < 2400, "peças das pousadas dentro do limite", parts)
+check(parts < 175 * #Config.Inns, "peças das pousadas dentro do limite", parts) -- até 175 por pousada
 
 print("DESCANSO")
 local texts = {}
