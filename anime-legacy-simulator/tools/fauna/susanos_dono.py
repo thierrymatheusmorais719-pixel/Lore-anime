@@ -1,0 +1,157 @@
+# Passa os três guardiões dos arquivos .blend do dono do jogo (Kakashi, Shisui e Ituchi) para as malhas do jogo (SeaMeshes/Guardiao<Nome>*).
+# A forma, a pose e as cores são as do arquivo; aqui só se tira peso e se separa cada parte que mexe (cabeça, braços, asas, portas do peito).
+# uso: python -I tools/fauna/susanos_dono.py Kakashi|Shisui|Ituchi arquivo.blend src/ReplicatedStorage/Modules/SeaMeshes
+import base64, os, re, struct, sys, tempfile, time
+import bpy
+import numpy as np
+
+who, path, folder = sys.argv[1:4]; t0 = time.time()
+bpy.ops.wm.open_mainfile(filepath=path, use_scripts=False); sc = bpy.context.scene
+C = np.array([[-1, 0, 0], [0, 0, 1], [0, 1, 0]], float) # Blender -> Roblox (frente = -Z)
+plain = lambda o: re.sub(r"[ .\d]+$", "", o.name)
+def above(o): # nomes de todos os pais
+    r = []
+    while o.parent: o = o.parent; r.append(o.name)
+    return r
+def middle(o): b = np.array([list(o.matrix_world @ __import__("mathutils").Vector(p)) for p in o.bound_box]); return (b.min(0) + b.max(0)) / 2
+
+WING = ("Pena longa", "Filete", "Filete posterior", "Membrana", "Arco", "Crista da asa", "Base da asa", "Ligamento")
+FACE = ("Máscara contínua", "Arco de fogo", "Arco inferior", "Cavidade orbital", "Dente", "Espiral da coroa", "Mandíbula", "Narina", "Nasal", "Olho de chakra", "Osso nasal", "Relevo da coroa", "Veio de chakra", "Vinco da testa", "Zigomático")
+def kakashi(o, n, up, c):
+    if n in WING: return "AsaD" if c[0] < 0 else "AsaE"
+    if up: return "BracoD" if up[0] == "Braço • D" else "BracoE" if up[0] == "Braço • E" else "Corpo"
+    return "Cabeca" if c[2] > 9.25 and not n.startswith("Manto") and n not in ("Armadura",) else "Corpo"
+def shisui(o, n, up, c):
+    if n == "Agulha de chakra": return "Agulhas"
+    if up: return "PortaD" if up[0] == "Dobradiça" else "PortaE"
+    if n == "Faísca": return "Faisca"
+    if n in FACE: return "Cabeca"
+    if n == "Labareda" and c[2] < 1: return "Corpo"
+    return "BracoD" if c[0] < -3.2 else "BracoE" if c[0] > 3.1 else "Corpo"
+def ituchi(o, n, up, c):
+    if "Susanoo de Itachi" not in up: return None
+    if n in ("Faísca", "Brasa", "Brasa no solo", "Chama solta"): return "Faisca"
+    if "Elmo" in up: return "Cabeca"
+    if any(u.startswith("Antebraços") for u in up): return "BracoD"
+    if "Antebraço • escudo" in up: return "BracoE"
+    if "Ombros" in up: return "BracoD" if c[0] < -3.4 else "BracoE" if c[0] > 3.4 else "Corpo"
+    return "Corpo"
+RULE = { # partes, eixo de cada junta (medidas do arquivo) e quanto de cada peça fica
+    "Kakashi": (kakashi, {"Cabeca": (0, -.1, 9.3), "BracoD": (-1.6, -.3, 8.6), "BracoE": (1.6, -.3, 8.6), "AsaD": (-.9, 1, 9), "AsaE": (.9, 1, 9)},
+        {"Pena longa": .3, "Filete": .1, "Filete posterior": .1, "Hakama plissado": .2, "Calça • tecido": .16, "Membrana": .3, "Quimono": .3, "Manto posterior": .5, "Corda": .25, "Rebite": .08, "Friso": .22, "Núcleo": .12, "": .4}),
+    "Shisui": (shisui, {"Cabeca": (-1, -.6, 5.9), "BracoD": (-3.4, -.2, 6.2), "BracoE": (3.3, -.2, 7), "PortaD": (-2.6, -1.2, 3.5), "PortaE": (2.6, -1.2, 3.5)},
+        {"Máscara contínua": .27, "Labareda": .3, "Núcleo": .3, "": .6}),
+    "Ituchi": (ituchi, {"Cabeca": (0, -.4, 6.3), "BracoD": (-3.9, 0, 5.6), "BracoE": (3.9, 0, 5.6)},
+        {"Brasa no solo": .06, "Chama solta": .25, "Brasa": .15, "Faísca": .3, "": .42}),
+}
+rule, joints, keep = RULE[who]
+
+chosen = []
+if who == "Shisui": # as agulhas só têm tamanho com o peito aberto: guarda a forma delas nessa pose e fecha de novo
+    knob = bpy.data.objects["Tsukumo"]; knob["Abertura"] = 1.0; knob.update_tag(); sc.frame_set(sc.frame_current); deps = bpy.context.evaluated_depsgraph_get()
+    needles = [(o, bpy.data.meshes.new_from_object(o.evaluated_get(deps), depsgraph=deps), o.evaluated_get(deps).matrix_world.copy()) for o in bpy.data.objects if plain(o) == "Agulha de chakra"]
+    for o, me, w in needles: chosen.append(("Agulhas", "Agulha", me, w)); print("agulha", [round(x, 2) for x in w.to_scale()])
+    for o, _, _ in needles: bpy.data.objects.remove(o)
+    knob["Abertura"] = 0.0; knob.update_tag(); sc.frame_set(sc.frame_current)
+bpy.context.view_layer.update(); deps = bpy.context.evaluated_depsgraph_get()
+for o in list(bpy.data.objects):
+    if o.type not in ("MESH", "CURVE") or o.hide_render: continue
+    part = rule(o, plain(o), above(o), middle(o))
+    if part is None: continue
+    me = bpy.data.meshes.new_from_object(o.evaluated_get(deps), preserve_all_data_layers=True, depsgraph=deps)
+    if not len(me.polygons): continue
+    chosen.append((part, plain(o), me, o.matrix_world.copy()))
+for o in list(bpy.data.objects): bpy.data.objects.remove(o)
+objs = []
+for i, (part, name, me, w) in enumerate(chosen):
+    if me.users: me = me.copy(); chosen[i] = (part, name, me, w)
+    n = len(me.vertices); co = np.empty(n * 3); me.vertices.foreach_get("co", co); co = co.reshape(-1, 3); lo = co.min(0)
+    while me.color_attributes: me.color_attributes.remove(me.color_attributes[0])
+    for key, val in (("coObject", co), ("coGenerated", (co - lo) / np.maximum(np.ptp(co, 0), 1e-6))): me.attributes.new(key, "FLOAT_VECTOR", "POINT").data.foreach_set("vector", val.ravel()) # o desenho do material segue a peça mesmo depois de juntar tudo
+    me.attributes.new("dono", "INT", "POINT").data.foreach_set("value", np.full(n, i))
+    o = bpy.data.objects.new(name, me); o.matrix_world = w; sc.collection.objects.link(o); objs.append(o)
+bpy.context.view_layer.update()
+twins = [o.copy() for o in objs]
+for t in twins: t.data = t.data.copy(); sc.collection.objects.link(t); t.select_set(True)
+for o in objs: o.hide_render = True
+bpy.context.view_layer.objects.active = twins[0]; bpy.ops.object.join(); whole = bpy.context.view_layer.objects.active
+whole.data.color_attributes.active_color = whole.data.color_attributes.new("Gravada", "FLOAT_COLOR", "POINT")
+print("peças juntas", len(objs), len(whole.data.vertices), "%.0fs" % (time.time() - t0), flush=True)
+
+# as cores como aparecem no arquivo: o próprio material é gravado em cada ponto, visto de frente (a borda clara vem do ângulo da vista)
+lit = {}
+for m in bpy.data.materials:
+    if not m.node_tree: continue
+    out = next((n for n in m.node_tree.nodes if n.type == "OUTPUT_MATERIAL"), None); src = out and out.inputs[0].links and out.inputs[0].links[0].from_node
+    if src and src.type == "MIX_SHADER": # um pouco transparente no arquivo: guarda só a cor
+        glow = next((n for n in m.node_tree.nodes if n.type == "EMISSION"), None)
+        if glow: m.node_tree.links.new(glow.outputs[0], out.inputs[0])
+    for n in [n for n in m.node_tree.nodes if n.type == "TEX_COORD"]:
+        for sock in n.outputs:
+            for link in list(sock.links):
+                assert sock.name in ("Object", "Generated"), sock.name
+                at = m.node_tree.nodes.new("ShaderNodeAttribute"); at.attribute_name = "co" + sock.name; m.node_tree.links.new(at.outputs["Vector"], link.to_socket)
+    if src and src.type == "BSDF_PRINCIPLED": lit[m.name] = src.inputs["Emission Strength"].default_value
+cam = bpy.data.objects.new("frente", bpy.data.cameras.new("frente")); cam.location = (0, -400, 6); cam.rotation_euler = (np.pi / 2, 0, 0); cam.data.clip_end = 900; sc.collection.objects.link(cam); sc.camera = cam
+sc.render.engine = "CYCLES"; sc.cycles.device = "CPU"; sc.cycles.samples = 2; sc.render.bake.view_from = "ACTIVE_CAMERA"; sc.render.bake.margin = 0
+bpy.ops.object.bake(type="EMIT", target="VERTEX_COLORS"); print("cores gravadas %.0fs" % (time.time() - t0), flush=True)
+ink = np.empty(len(whole.data.vertices) * 4); whole.data.color_attributes["Gravada"].data.foreach_get("color", ink); ink = ink.reshape(-1, 4)
+mine = np.empty(len(ink), int); whole.data.attributes["dono"].data.foreach_get("value", mine)
+for i, (part, name, me, w) in enumerate(chosen):
+    c = ink[mine == i]; assert len(c) == len(me.vertices); me.color_attributes.new("Gravada", "FLOAT_COLOR", "POINT").data.foreach_set("color", c.ravel())
+bpy.data.objects.remove(whole)
+
+SUN, SIDE = np.array([-.45, -.75, .62]), np.array([.8, .4, .35]); SUN, SIDE = SUN / np.linalg.norm(SUN), SIDE / np.linalg.norm(SIDE)
+def seen(c): # a cor final da imagem no arquivo (mesma exposição e mesmo filtro de cor da cena)
+    w = 1024; h = -(-len(c) // w); px = np.ones((w * h, 4), np.float32); px[: len(c), :3] = c
+    im = bpy.data.images.new("cor", w, h, float_buffer=True); im.colorspace_settings.name = "Linear Rec.709"; im.pixels.foreach_set(px.ravel())
+    f = os.path.join(tempfile.gettempdir(), "guardiao_%s.png" % who); st = sc.render.image_settings; st.file_format, st.color_mode, st.color_depth = "PNG", "RGB", "8"
+    im.save_render(f, scene=sc); back = bpy.data.images.load(f); back.colorspace_settings.name = "Non-Color"; q = np.empty(w * h * 4, np.float32); back.pixels.foreach_get(q); os.remove(f)
+    return q.reshape(-1, 4)[: len(c), :3] * 255
+
+pieces, before = {}, 0
+for (part, name, me, w), o in zip(chosen, objs):
+    before += len(me.polygons); me.calc_loop_triangles(); count = len(me.loop_triangles); ratio = keep.get(name, keep[""])
+    if count * ratio < 24: ratio = min(1, 24 / count)
+    if ratio < 1: mod = o.modifiers.new("Leve", "DECIMATE"); mod.ratio = ratio
+deps = bpy.context.evaluated_depsgraph_get()
+for (part, name, me, w), o in zip(chosen, objs):
+    low = o.evaluated_get(deps).to_mesh(); low.calc_loop_triangles(); n = len(low.vertices)
+    P, N, K, T = np.empty(n * 3), np.empty(n * 3), np.empty(n * 4), np.empty(len(low.loop_triangles) * 3, int)
+    low.vertices.foreach_get("co", P); low.vertices.foreach_get("normal", N); low.color_attributes["Gravada"].data.foreach_get("color", K); low.loop_triangles.foreach_get("vertices", T)
+    m = np.array(w); P = P.reshape(-1, 3) @ m[:3, :3].T + m[:3, 3]; N = N.reshape(-1, 3) @ np.linalg.inv(m[:3, :3]); N /= np.maximum(np.linalg.norm(N, axis=1), 1e-9)[:, None]
+    K = np.maximum(K.reshape(-1, 4)[:, :3], 0); mat = me.materials[0].name if len(me.materials) and me.materials[0] else ""
+    if lit.get(mat, 9) < 1: K = K / max(lit[mat], .1) * (lit[mat] + .55 * np.maximum(0, N @ SUN) + .25 * np.maximum(0, N @ SIDE) + .1 * np.maximum(0, N[:, 2]))[:, None]
+    T = T.reshape(-1, 3)
+    if np.linalg.det(m[:3, :3]) < 0: T = T[:, ::-1]
+    pieces.setdefault("Glow" if name.startswith("Olho") and part == "Cabeca" else part, []).append((P, N, K, T))
+
+vec = lambda v: "Vector3.new(%.3f, %.3f, %.3f)" % tuple(v)
+def cut(V, F): # um módulo do Roblox guarda até 200 mil letras: peça maior vira pedaços
+    if len(V) * 12 + len(F) * 6 < 142000: return [(V, F)]
+    mid = V[F, :3].mean(1); order = np.argsort(mid[:, np.argmax(np.ptp(mid, 0))]); half = len(F) // 2; res = []
+    for f in (F[order[:half]], F[order[half:]]): used, inv = np.unique(f, return_inverse=True); res += cut(V[used], inv.reshape(f.shape))
+    return res
+lines, total = [], 0
+for name, parts in sorted(pieces.items()):
+    V, F, base = [], [], 0
+    for P, N, K, T in parts: V.append(np.hstack([P @ C.T, N @ C.T, K])); F.append(T + base); base += len(P)
+    V, F = np.vstack(V), np.vstack(F); V[:, 6:] = seen(V[:, 6:])
+    joint = joints.get("Cabeca" if name == "Glow" else name, (0, 0, 0))
+    for bit, (v, f) in enumerate(cut(V, F), 1):
+        lo, hi = v[:, :3].min(0), v[:, :3].max(0); hi = np.maximum(hi, lo + .05); raw = np.zeros(len(v), dtype=[("p", "<u2", 3), ("n", "i1", 3), ("c", "u1", 3)])
+        raw["p"] = np.round((v[:, :3] - lo) / (hi - lo) * 65535); raw["n"] = np.round(np.clip(v[:, 3:6], -1, 1) * 127); raw["c"] = np.clip(v[:, 6:], 0, 255)
+        data = struct.pack("<HH", len(v), len(f)) + raw.tobytes() + f.astype("<u2").tobytes(); total += len(f)
+        lines.append('\t{ Name = "%s", Joint = %s, Min = %s, Max = %s, Color = Color3.fromRGB(%d, %d, %d), Data = "%s" },' % (name + ("_p%d" % bit if bit > 1 else ""), vec(C @ np.array(joint, float)), vec(lo), vec(hi), *v[:, 6:].mean(0), base64.b64encode(data).decode()))
+        print(name, bit, len(f), lo.round(1), hi.round(1))
+for old in os.listdir(folder):
+    if re.fullmatch(r"Guardiao%s\d+\.luau" % who, old): os.remove(os.path.join(folder, old))
+pages = [[]]
+for line in sorted(lines, key=len, reverse=True):
+    assert len(line) < 199000, len(line)
+    page = next((p for p in pages if sum(map(len, p)) + len(line) < 190000), None)
+    if page is None: page = []; pages.append(page)
+    page.append(line)
+for i, page in enumerate(pages, 1):
+    open(os.path.join(folder, "Guardiao%s%d.luau" % (who, i)), "w", encoding="utf-8").write("--!strict\n-- Guardiao%s%d (ModuleScript) — ReplicatedStorage > Modules > SeaMeshes\n-- Malha 3D pintada, feita por tools/fauna/susanos_dono.py a partir do arquivo .blend enviado pelo dono do jogo. Não edite à mão: quem lê é o módulo SeaMesh.\nreturn {\n%s\n}\n" % (who, i, "\n".join(page)))
+print(who, len(lines), "peças,", total, "triângulos,", len(pages), "módulos,", sum(map(len, lines)) // 1024, "KB, %.0fs" % (time.time() - t0))

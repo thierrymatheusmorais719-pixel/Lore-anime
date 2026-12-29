@@ -275,6 +275,48 @@ hero("Penumbra",
     lambda: dagger(slash(A("noite", 20), PUR, (.76, 196, 336, .34, .04, .14)), -.34, -.36, 50, 1.0), lambda: flying(A("roxo", 0), PUR, NIGHT), lambda: dagger(dagger(A("roxo", 20), -.4, -.44, 48, .94), .4, -.44, 132, .94), lambda: A("noite", 0).fire(burst(11, .9, .4, 0, -.1), PUR, INK), lambda: dagger(dome(A("noite", 0), PUR, False), 0, -.6, 90, .96),
     lambda: shade(shade(shade(A("roxo", 0), -.5, .1, .76, C(60, 44, 110), CYAN), .5, .1, .76, C(60, 44, 110), CYAN), 0, -.16, 1.0, C(40, 30, 80), CYAN), lambda: shade(speed(A("noite", 0), PUR), .2, -.16, 1.0, C(50, 36, 96), LILAC), lambda: A("noite", 0).fire(swirl(4, .95, .3, 200, 0, 0, .1), PUR, INK).fire(ball(.16), LILAC, WHITE), lambda: dagger(dagger(slashes(A("roxo", 26, 3), LILAC, 2), -.44, -.5, 48, 1.02), .44, -.5, 132, 1.02), lambda: shade(A("noite", 0).fire(lambda p: (p.arc(0, 0, .8, 30, 330, .2), p.poly((.42, .8), (.94, .5), (.46, .2))), PUR, LILAC), 0, -.14, .8, C(50, 36, 96), LILAC))
 
+# Kakashi: lobos de raio · Shisui: jade, folhas e broca · Ituchi: corvos e fogo rubro (desenhos originais)
+JADE, MINT, RUBRO = C(24, 196, 110), C(190, 255, 220), C(232, 50, 28)
+def wolf(x=0, y=0, s=1., f=1): # cabeça de lobo de lado, boca aberta; f = -1 vira para o outro lado
+    t = lambda *q: [(x + f * a * s, y + b * s) for a, b in q]
+    return lambda p: (p.poly(*t((-.74, .3), (-.5, .34), (-.62, .62), (-.24, .46), (-.16, .84), (.08, .48), (.34, .34), (.86, .16), (.9, .02), (.3, -.02), (.12, -.1), (.06, -.2), (.56, -.42), (.5, -.52), (.02, -.44), (-.24, -.62), (-.3, -.4), (-.66, -.52), (-.54, -.22), (-.9, -.16), (-.6, .06), (-.96, .16))),)
+def fangs(x=0, y=0, s=1., f=1): return lambda p: [p.poly((x + f * a * s, y + b * s), (x + f * (a + .09) * s, y + b * s), (x + f * (a + .05) * s, y + (b - h) * s)) for a, b, h in ((.7, .02, .17), (.52, .0, .12), (.36, -.01, .11), (.4, -.34, -.12))]
+def lobo(art, x=0, y=0, s=1., f=1, c=C(96, 176, 255), dark=C(24, 60, 170)):
+    art.glow(wolf(x, y, s, f), SKY, .14).cel(wolf(x, y, s, f), c, dark).cel(fangs(x, y, s, f), WHITE, C(180, 210, 255), .02)
+    return art.fire(lambda p: p.poly((x + f * .1 * s, y + .2 * s), (x + f * .3 * s, y + .14 * s), (x + f * .12 * s, y + .1 * s)), CYAN, WHITE, .05)
+def crow(x=0, y=0, s=1., a=0): # corvo de asas abertas, visto de cima, virado para `a`
+    c, z = math.cos(rad(a)), math.sin(rad(a)); half = ((.62, .0), (.5, .07), (.34, .1), (.3, .34), (.42, .64), (.3, .98), (.18, .8), (.1, .92), (.04, .7), (-.06, .78), (-.08, .54), (-.2, .58), (-.16, .3), (-.3, .1), (-.62, .2), (-.56, .0))
+    q = list(half) + [(u, -v) for u, v in reversed(half)]
+    return lambda p: p.poly(*[(x + (u * c - v * z) * s, y + (u * z + v * c) * s) for u, v in q])
+def corvos(art, *at, c=C(70, 40, 58), dark=C(14, 6, 14)):
+    for q in at: art.glow(crow(*q), RUBRO, .07, .8).cel(crow(*q), c, dark, .045)
+    return art
+def leaf(x, y, s, a): c, z = math.cos(rad(a)), math.sin(rad(a)); return lambda p: p.poly(*[(x + (u * c - v * z) * s, y + (u * z + v * c) * s) for u, v in [(t, .2 * math.sin(math.pi * (t + 1) / 2) ** .8) for t in np.linspace(-1, 1, 12)] + [(t, -.2 * math.sin(math.pi * (t + 1) / 2) ** .8) for t in np.linspace(1, -1, 12)]])
+def leaves(art, *at): 
+    for q in at: art.glow(leaf(*q), JADE, .06, .7).cel(leaf(*q), MINT, JADE, .035)
+    return art
+def broca(art, x, y, s, a): # broca: cone com a espiral de luz
+    c, z = math.cos(rad(a)), math.sin(rad(a)); t = lambda u, v: (x + (u * c - v * z) * s, y + (u * z + v * c) * s)
+    art.glow(lambda p: p.poly(t(-.7, .4), t(1, 0), t(-.7, -.4)), JADE, .16).cel(lambda p: p.poly(t(-.7, .4), t(1, 0), t(-.7, -.4)), C(60, 220, 140), C(6, 80, 50))
+    return art.fire(lambda p: [p.stroke([t(u, .4 * (1 - u) / 1.7), t(u + .2, -.4 * (.8 - u) / 1.7)], .06, .06) for u in (-.62, -.32, -.02, .28)], MINT, WHITE, .04)
+def man_jade(art, x=.12, y=-.02, s=1.): return art.glow(man(x, y, s), JADE, .12).cel(man(x, y, s), C(90, 235, 160), C(8, 90, 56))
+hero("Trovoada",
+    lambda: lobo(speed(A("raio", 0), CYAN), .06, -.02, .92), lambda: lobo(lobo(lobo(A("azul", 22), -.36, .4, .5), -.36, -.42, .5), .22, 0, .72), lambda: lobo(A("raio", 0).fire(lambda p: D.bolt(p, -.46, .1, .9), SKY, WHITE), .2, -.06, .78),
+    lambda: lobo(A("noite", 0).fire(lambda p: [D.bolt(p, x, .34, .62) for x in (-.6, .02, .62)], SKY, WHITE, .12), 0, -.36, .66), lambda: lobo(dome(A("raio", 0), SKY, False), 0, -.02, .62, -1),
+    lambda: lobo(slash(A("azul", 0), CYAN, (.84, 190, 330, .3, 0, .1)), .02, 0, .8), lambda: lobo(lobo(lobo(lobo(A("raio", 26, 3), -.5, .5, .4), .42, .52, .4, -1), -.46, -.5, .42), .16, -.04, .74), lambda: speed(A("ceu", 0), WHITE).cel(lambda p: wings(p, 1.), C(150, 226, 255), C(30, 110, 200)),
+    lambda: A("noite", 24, 4).cel(lambda p: wings(p, .86), C(110, 200, 255), C(20, 60, 160)).fire(lambda p: D.bolt(p, 0, -.06, 1.0), SKY, WHITE, .2), lambda: lobo(dome(A("azul", 24), CYAN, False).fire(sparks(9, .5, .95, 4, .06), CYAN, WHITE), 0, -.02, .66, -1))
+hero("Miragem",
+    lambda: man_jade(speed(A("verde", 0), MINT)), lambda: slash(A("verde", 0), JADE, (.8, 200, 330, .26, 0, .1), (.72, 20, 150, .24, 0, -.1), (.5, 110, 230, .18, .05, 0)), lambda: leaves(A("verde", 20), (-.4, .42, .46, 20), (.36, .46, .42, -10), (0, 0, .62, 12), (-.36, -.46, .42, 0), (.44, -.4, .42, 26)),
+    lambda: broca(A("verde", 24), -.04, -.02, .92, 28), lambda: leaves(dome(A("verde", 0), JADE, False), (0, 0, .6, 60), (0, 0, .6, -60)),
+    lambda: man_jade(man_jade(speed(A("vento", 0), WHITE), -.34, .1, .7), .22, -.02, 1.), lambda: slash(A("verde", 26, 3), MINT, (.86, 200, 330, .24, 0, .1), (.8, 20, 150, .24, 0, -.1), (.62, 100, 230, .2, .05, 0), (.44, 280, 420, .16, 0, 0)),
+    lambda: A("verde", 0).fire(lambda p: [p.stroke([(.1 * math.cos(a), .1 * math.sin(a)), (.9 * math.cos(a), .9 * math.sin(a))], .16, .01) for a in np.arange(8) / 8 * 2 * math.pi + .2], JADE, WHITE, .1),
+    lambda: broca(speed(A("noite", 0), JADE), -.02, 0, 1.06, 0), lambda: leaves(A("verde", 0).fire(ball(.3), JADE, WHITE, .2), *[(.58 * math.cos(a), .58 * math.sin(a), .42, math.degrees(a) + 80) for a in np.arange(6) / 6 * 2 * math.pi]))
+hero("Corvos",
+    lambda: corvos(A("sangue", 0), (-.44, .42, .42, 20), (-.4, -.46, .42, -14), (.2, 0, .78, 4)), lambda: corvos(A("noite", 0).fire(crescent(.8, 200, 330, .2, 0, .08), RUBRO, YEL), (0, -.02, .86, 60)), lambda: corvos(A("sangue", 0).fire(flames((0, -.8, 1.6, .42), (-.5, -.8, 1.1, .26, -.1), (.5, -.8, 1.1, .26, .1)), RUBRO, YEL), (0, .24, .5, 90)),
+    lambda: corvos(A("sangue", 0).fire(swirl(3, .95, .16, 260, 0, 0, .2), RUBRO, YEL, .08), (-.4, .44, .36, 40), (.46, .34, .36, -60), (.36, -.46, .36, -150), (-.46, -.36, .36, 130)), lambda: corvos(dome(A("sangue", 0), RUBRO, False), (0, 0, .7, 90)),
+    lambda: sword(slash(A("fogo", 0), RUBRO, (.78, 196, 336, .36, .04, .14), core=YEL), -.34, -.36, 50, 1.0, YEL, ORANGE), lambda: corvos(speed(A("sangue", 0), ORANGE), (.24, 0, .7, 0), (-.4, .46, .36, 8), (-.44, -.42, .36, -8)), lambda: A("noite", 0).fire(swirl(4, .95, .2, 220, 0, 0, .1), RUBRO, YEL, .1),
+    lambda: corvos(moon(A("sangue", 0), 0, .1, .6, C(236, 60, 40)), (-.5, .4, .4, -40), (.5, .42, .4, 220), (0, -.34, .74, 90)), lambda: dome(A("fogo", 0), RUBRO, False).fire(swirl(2, .56, .12, 420, 0, 0, .06), ORANGE, YEL, .06))
+
 # as duas artes de cada personagem da tripulação (J e U)
 simple("Tripulacao1.Arte", lambda: orb(A("ouro", 0).fire(lambda p: (p.arc(0, 0, .8, 20, 200, .14), p.arc(0, 0, .8, 200, 380, .14)), YEL, WHITE), ORANGE, .36))
 simple("Tripulacao1.Final", lambda: sun(A("ouro", 26, 3), 0, 0, .46))

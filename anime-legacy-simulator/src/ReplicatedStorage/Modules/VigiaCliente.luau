@@ -9,6 +9,7 @@ local VigiaAlado = require(script.Parent:WaitForChild("VigiaAlado"))
 local GuardiaoOsso = require(script.Parent:WaitForChild("GuardiaoOsso"))
 local GuardiaoDesperto = require(script.Parent:WaitForChild("GuardiaoDesperto"))
 local ImperfeitoCliente = require(script.Parent:WaitForChild("ImperfeitoCliente"))
+local GuardiaoCliente = require(script.Parent:WaitForChild("GuardiaoCliente"))
 local Vfx = require(script.Parent:WaitForChild("Vfx"))
 local VfxFormas = require(script.Parent:WaitForChild("VfxFormas"))
 local CameraCine = require(script.Parent:WaitForChild("CameraCine"))
@@ -45,6 +46,7 @@ VigiaCliente.Zoom = { Near = 20, Start = 168, Far = 400 } -- a roda do mouse vai
 
 local bones: { [Model]: boolean } = {} -- quem está com o guardião de ossos (aparelho que não monta as malhas)
 
+VigiaCliente.Guardiao = GuardiaoCliente -- os guardiões do Despertar de Kakashi, Shisui e Ituchi
 VigiaCliente.Imperfeito = ImperfeitoCliente -- a forma da tecla G; o ClientController chega nela por aqui (ele já está no limite de variáveis)
 function VigiaCliente.left(who: Player): number
 	return ((who:GetAttribute("VigiaUntil") or 0) :: number) - workspace:GetServerTimeNow()

@@ -1,0 +1,237 @@
+--!strict
+-- LutasTemas (ModuleScript) — ReplicatedStorage > Modules > LutasTemas
+-- O desenho dos golpes de Kakashi (13), Shisui (14) e Ituchi (15), no mesmo formato dos temas do LutasMarcas:
+--   13 matilha: lobos de raio que mordem · 14 jade: agulhas, cortes cruzados e a broca que gira · 15 corvos: bandos de asas negras e fogo rubro
+-- Tudo desenho original do jogo. Só no CLIENTE: dano, alcance e tempos ficam na ficha (PowerConfig) e no servidor.
+
+local K = require(script.Parent:WaitForChild("LutaKit"))
+local kit, Formas, V, CF, ANG, rand, TAU = K.kit, K.Formas, K.V, K.CF, K.ANG, K.rand, K.TAU
+local rad, sin, cos = math.rad, math.sin, math.cos
+local UP = Vector3.yAxis
+local INKY, WINE = Color3.fromRGB(24, 14, 22), Color3.fromRGB(96, 10, 18)
+type Along = (t: number) -> CFrame
+
+local LutasTemas = {}
+
+local function up(t: number): number -- nasce com um tranco e some no fim
+	return math.min(1, t * 7) * (if t > 0.7 then math.max(0.02, 1 - (t - 0.7) / 0.3) else 1)
+end
+
+--------------------------------------------------------------------------------
+-- 13. MATILHA: a cabeça de um lobo de raio que avança e morde, com faíscas soltas da juba
+--------------------------------------------------------------------------------
+-- `at` = o caminho da cabeça; a mordida é um tranco para a frente perto do fim
+local function wolf(at: Along, size: number, life: number, c: Color3, hot: Color3)
+	K.swarm({ n = 1, mesh = "Lobo", size = size, color = c, life = life, trail = size * 0.5, glow = hot, scale = up, at = function(_i, t)
+		return at(t) * CF(0, sin(t * 26) * size * 0.05, 0)
+	end })
+	task.spawn(function()
+		for k = 1, 3 do -- a juba solta raios
+			task.wait(life / 4)
+			local here = at(k / 4)
+			local tail = here * CF(rand(-0.6, 0.6) * size, rand(0, 0.8) * size, size * 1.5)
+			kit.bolt(here.Position, tail.Position, hot, size * 0.05, 0.2, 1)
+		end
+	end)
+end
+local function jolt(ground: Vector3, r: number, n: number, c: Color3, hot: Color3)
+	for i = 1, n do
+		local out = K.polar(i / n * TAU + rand(-0.3, 0.3), r, 0.3)
+		kit.bolt(ground + V(0, 0.4, 0), ground + out, if i % 2 == 0 then hot else c, 0.18, 0.3, 1)
+	end
+end
+local pack = {
+	hold = function(p: Vector3, dir: Vector3, size: number, time: number, c: Color3, hot: Color3)
+		local front = K.aim(p + dir * 2.6 + V(0, 0.4, 0), dir)
+		K.swarm({ n = 1, mesh = "Lobo", size = size * 0.34, color = c, life = time + 0.12, scale = function(t) return math.min(1, 0.15 + t) end, at = function(_i, t)
+			return front * CF(rand(-0.05, 0.05), rand(-0.05, 0.05), 1.4 * (1 - t))
+		end })
+		jolt(K.floor(p), size * 0.6, 4, c, hot)
+	end,
+	burst = function(p: Vector3, ground: Vector3, dir: Vector3, r: number, i: number, big: boolean, c: Color3, hot: Color3)
+		local n = if big then 3 else 1
+		for k = 1, n do
+			local turn = if big then (k - 2) * 0.8 else (if i % 2 == 0 then 0.55 else -0.55)
+			local way = K.aim(p + V(0, r * 0.08, 0), dir) * ANG(0, turn, 0)
+			wolf(function(t) return way * CF(0, sin(t * math.pi) * r * 0.16, r * 0.5 - K.out(t) * r * 1.05) end, math.clamp(r * (if big then 0.3 else 0.26), 1.4, 7), 0.42, c, hot)
+		end
+		jolt(ground, r * 0.7, if big then 8 else 4, c, hot)
+		if big then
+			kit.bolt(p + V(rand(-4, 4), 38, rand(-4, 4)), ground, hot, 1, 0.35, 3)
+			kit.cracks(ground, r * 0.7, c, 8, 1.5)
+			kit.flash(p, c, 1.1)
+		end
+	end,
+	wave = function(along: Along, width: number, time: number, big: boolean, c: Color3, hot: Color3)
+		wolf(along, width * 0.42, time + 0.1, hot, c)
+		for _, s in ipairs({ -1, 1 }) do -- dois companheiros correm ao lado, um pouco atrás
+			wolf(function(t) return along(math.max(0, t - 0.08)) * CF(s * width * (0.55 + 0.1 * sin(t * 9)), -width * 0.08, width * 0.35) end, width * (if big then 0.3 else 0.22), time + 0.1, c, hot)
+		end
+	end,
+	mark = function(ground: Vector3, dir: Vector3, size: number, _k: number, c: Color3, hot: Color3)
+		local side = K.side(dir) * size * 0.3
+		kit.bolt(ground - side + V(0, 0.4, 0), ground + side + V(0, 0.4, 0), hot, 0.14, 0.24, 1)
+		kit.scorch(ground, size * 0.2, 0.7)
+	end,
+	ring = { mesh = "Lobo", n = 3, size = 1.3, at = function(i: number, n: number, _t: number, clock: number)
+		return ANG(0, clock * 3.4 + i / n * TAU, 0) * CF(4.2, 0.3 + sin(clock * 5 + i * 2) * 0.5, 0)
+	end },
+}
+
+--------------------------------------------------------------------------------
+-- 14. JADE: cortes que se cruzam, agulhas que furam e uma broca que gira
+--------------------------------------------------------------------------------
+local function needles(p: Vector3, dir: Vector3, r: number, n: number, life: number, hot: Color3)
+	K.swarm({ n = K.many(n), mesh = "Lanca", size = V(r * 0.05, r * 0.05, r * 0.24), life = life, color = hot, trail = r * 0.04, scale = up, at = function(i, t)
+		local open = K.aim(p, dir) * ANG(sin(i * 2.4) * 0.5, cos(i * 2.4) * 0.7, 0)
+		return open * CF(0, 0, -K.out(t) * r)
+	end })
+end
+local function drill(at: Along, size: number, life: number, c: Color3, hot: Color3) -- lâminas em espiral, finas na ponta
+	K.swarm({ n = K.many(15), mesh = "Folha", size = V(size * 0.34, size * 0.3, size * 0.36), life = life, color = function(i) return if i % 3 == 0 then hot else c end, trail = size * 0.12, glow = hot, scale = up,
+		at = function(i, t)
+			local u = (i % 15) / 14
+			return at(t) * CF(0, 0, -size * (1 - 1.9 * u)) * ANG(0, 0, u * 9 - t * 30) * CF(0, size * (0.08 + 0.46 * u), 0) * ANG(rad(16), rad(66), 0)
+		end })
+end
+local jade = {
+	hold = function(p: Vector3, dir: Vector3, size: number, time: number, c: Color3, hot: Color3)
+		K.swarm({ n = 8, mesh = "Folha", size = size * 0.12, life = time + 0.1, color = function(i) return if i % 2 == 0 then hot else c end, at = function(i, t)
+			return K.aim(p + dir * 1.6, dir) * ANG(0, 0, i / 8 * TAU + t * 7) * CF(0, size * 0.55 * (1 - t * 0.75), 0) * ANG(0, 0, rad(60))
+		end })
+	end,
+	burst = function(p: Vector3, ground: Vector3, dir: Vector3, r: number, i: number, big: boolean, c: Color3, hot: Color3)
+		local cf = K.aim(p + V(0, 0.8, 0), dir)
+		for k = 1, if big then 4 else 2 do -- cortes cruzados, cada um num ângulo
+			local host = kit.anchor(cf * CF(rand(-0.1, 0.1) * r, rand(-0.05, 0.15) * r, 0), 0.4)
+			Formas.arc(host, ANG(0, 0, rad(38 + k * 74 + i * 31)), r * 0.8, -2.5, 1.9, r * 0.16, c, 0.12, 0.34)
+			Formas.arc(host, ANG(0, 0, rad(38 + k * 74 + i * 31)), r * 0.84, -2.4, 1.7, r * 0.04, hot, 0, 0.3)
+		end
+		needles(p, dir, r, if big then 12 else 4, 0.32, hot)
+		if big then
+			drill(function(t) return CF(p + V(0, r * (0.9 - t), 0)) * ANG(rad(-90), 0, 0) end, r * 0.62, 0.55, c, hot)
+			Formas.swirl(CF(ground + V(0, 0.6, 0)), r * 0.8, 5, 0.5, hot, 0.5)
+			kit.cracks(ground, r * 0.7, c, 8, 1.5)
+		end
+		K.loose(p, { mesh = "Folha", n = 5, size = 0.45, spread = r * 0.8, up = 4, life = 0.9, color = c, float = true, drop = 5, matte = false })
+	end,
+	wave = function(along: Along, width: number, time: number, big: boolean, c: Color3, hot: Color3)
+		drill(along, width * (if big then 1 else 0.7), time + 0.08, c, hot)
+		if big then
+			Formas.windDome(along(0).Position, width * 0.7, 4, 1.4, hot, 0.35)
+		end
+	end,
+	mark = function(ground: Vector3, _dir: Vector3, size: number, _k: number, _c: Color3, hot: Color3)
+		Formas.swirl(CF(ground + V(0, 0.4, 0)), size * 0.3, 2, 0.2, hot, 0.35)
+		kit.dust(ground, size * 0.25, kit.soil(ground).color)
+	end,
+	ring = { mesh = "Folha", n = 12, size = 0.8, at = function(i: number, n: number, _t: number, clock: number)
+		local layer = i % 2
+		return ANG(0, (if layer == 0 then 1 else -1) * clock * 4 + i / n * TAU, 0) * CF(0, layer * 2 - 0.6, -3.8) * ANG(0, rad(90), rad(20))
+	end },
+}
+
+--------------------------------------------------------------------------------
+-- 15. CORVOS: um bando de asas negras com olhos e bordas de fogo rubro
+--------------------------------------------------------------------------------
+-- as asas batem mudando a altura da peça
+local function flock(o: { n: number, size: number, life: number, at: (i: number, t: number) -> CFrame, glow: Color3? })
+	local n = K.many(o.n)
+	local birds = table.create(n)
+	for i = 1, n do
+		birds[i] = K.piece("Corvo", o.at(i, 0), V(0.05, 0.05, 0.05), if i % 4 == 0 then WINE else INKY, o.life + 0.3, true)
+		if o.glow and i % 2 == 1 then
+			local a, b = kit.at(birds[i].part, V(-o.size * 0.25, 0, 0)), kit.at(birds[i].part, V(o.size * 0.25, 0, 0))
+			local line = Instance.new("Trail")
+			line.Attachment0, line.Attachment1, line.Color, line.Lifetime = a, b, ColorSequence.new(o.glow), 0.2
+			line.FaceCamera, line.LightEmission, line.LightInfluence, line.MinLength = true, 0.7, 0, 0.1
+			line.Transparency, line.WidthScale = NumberSequence.new(0.35, 1), NumberSequence.new(1, 0)
+			line.Parent = birds[i].part
+		end
+	end
+	task.spawn(function()
+		local clock = 0
+		Formas.animate(o.life, function(t: number, dt: number)
+			clock += dt
+			local s = o.size * up(t)
+			for i, bird in ipairs(birds) do
+				bird.move(o.at(i, t), V(s, s * (0.55 + 0.75 * sin(clock * 24 + i * 1.7)), s))
+			end
+		end)
+		for _, bird in ipairs(birds) do
+			bird.part:Destroy()
+		end
+	end)
+end
+local crows = {
+	hold = function(p: Vector3, _dir: Vector3, size: number, time: number, c: Color3, _hot: Color3)
+		flock({ n = 6, size = 0.9, life = time + 0.12, glow = c, at = function(i, t)
+			local a = i / 6 * TAU + t * 5
+			return CF(p) * ANG(0, -a, 0) * CF(size * 0.45 * (1.25 - t * 0.5), -1 + i * 0.5 + t, 0)
+		end })
+	end,
+	burst = function(p: Vector3, ground: Vector3, dir: Vector3, r: number, i: number, big: boolean, c: Color3, hot: Color3)
+		flock({ n = if big then 18 else 7, size = math.clamp(r * 0.12, 1, 2.6), life = if big then 1 else 0.6, glow = c, at = function(k, t)
+			local a = k * 2.399 + i
+			if big then -- o redemoinho: sobe girando e abre
+				return CF(ground) * ANG(0, -(a + t * 6), 0) * CF(r * (0.25 + 0.55 * t) * (0.6 + 0.4 * sin(k)), 1 + (k % 6) * r * 0.12 + t * r * 0.35, 0) * ANG(rad(12), 0, rad(-18))
+			end
+			local way = K.aim(p, (dir + K.polar(a, 0.9, 0.35 + 0.3 * sin(k))).Unit)
+			return way * CF(0, t * r * 0.2, r * 0.3 - K.out(t) * r)
+		end })
+		kit.blaze(ground, r * (if big then 0.55 else 0.3), r * (if big then 0.7 else 0.4), c, hot, if big then 0.9 else 0.45)
+		if big then
+			Formas.swirl(CF(ground + V(0, 1, 0)), r * 0.8, 5, 0.7, c, 0.6)
+			kit.scorch(ground, r * 0.5, 3)
+			kit.flash(p, c, 1)
+		end
+	end,
+	wave = function(along: Along, width: number, time: number, big: boolean, c: Color3, hot: Color3)
+		flock({ n = if big then 14 else 8, size = math.clamp(width * 0.18, 1, 2.4), life = time + 0.12, glow = hot, at = function(i, t)
+			local a = i * 2.399 + t * 8
+			return along(math.max(0, t - (i % 4) * 0.03)) * CF(cos(a) * width * 0.42, sin(a) * width * 0.3 + 0.5, (i % 5) * 0.7) * ANG(0, 0, cos(a) * 0.5)
+		end })
+		if big then -- o fogo no meio do bando
+			K.swarm({ n = 3, mesh = "Labareda", size = width * 0.28, life = time, color = function(i) return if i == 1 then hot else c end, alpha = 0.25, scale = up, at = function(i, t)
+				return along(t) * ANG(0, 0, i * 2 + t * 12)
+			end })
+		end
+	end,
+	mark = function(ground: Vector3, _dir: Vector3, size: number, _k: number, c: Color3, hot: Color3)
+		kit.blaze(ground, size * 0.16, size * 0.3, c, hot, 0.4)
+		K.loose(ground + V(0, 1, 0), { mesh = "Pena", n = 2, size = 0.4, spread = size * 0.3, up = 2, life = 0.8, color = INKY, float = true, drop = 3 })
+	end,
+	ring = { mesh = "Corvo", n = 8, size = 1, matte = true, color = function(i: number): Color3 return if i % 4 == 0 then WINE else INKY end, at = function(i: number, n: number, _t: number, clock: number)
+		return ANG(0, -(clock * 3 + i / n * TAU), 0) * CF(4, (i % 3) * 1.4 - 1 + sin(clock * 4 + i) * 0.3, 0) * ANG(0, 0, rad(-14))
+	end },
+}
+
+LutasTemas.List = { [13] = pack, [14] = jade, [15] = crows } :: { [number]: any }
+
+-- golpes que pedem um desenho próprio, por Id
+local function shots(mesh: string, size: number | Vector3, theme: any, matte: boolean?): K.Draw
+	return function(s, el)
+		K.bolts({ mesh = mesh, size = size, matte = matte, color = function(i) return if mesh == "Corvo" then (if i % 3 == 0 then WINE else INKY) elseif i % 2 == 0 then s.hot else s.c end,
+			curve = function(i) return V((if i % 2 == 0 then 1 else -1) * (2 + i * 0.9), 1 + (i % 3) * 1.1, 0) end,
+			hit = function(goal, ground, i) theme.burst(goal, ground, s.dir, s.ability.Size, i, false, s.c, s.hot) end })(s, el)
+	end
+end
+LutasTemas.Special = {
+	TrovoadaBaseX = shots("Lobo", 1.7, pack), TrovoadaAltaX = shots("Lobo", 2.6, pack),
+	MiragemBaseC = shots("Folha", V(1, 1, 1.5), jade), MiragemAltaC = shots("Lanca", V(0.5, 0.5, 2.6), jade),
+	CorvosBaseZ = shots("Corvo", 1.5, crows, true),
+} :: { [string]: K.Draw }
+
+-- onde a pancada do guardião cai (GuardiaoCliente)
+function LutasTemas.smash(index: number, goal: Vector3, dir: Vector3, r: number, step: number, c: Color3, hot: Color3)
+	local theme = LutasTemas.List[index]
+	if theme then
+		theme.burst(goal + UP * 3, goal, dir, r, step, false, c, hot)
+	end
+	kit.groundRing(goal + UP * 0.3, hot, r * 1.3, 0.5, 1.3)
+	kit.dust(goal, r, kit.soil(goal).color)
+	kit.cracks(goal, r, c, 7, 1.8)
+	kit.debris(goal, r * 0.4, 7, 40, 1.2)
+end
+
+return LutasTemas

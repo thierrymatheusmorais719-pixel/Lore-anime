@@ -32,6 +32,7 @@ local Guarda = require(script.Parent:WaitForChild("Guarda"))
 local Elementos = require(script.Parent:WaitForChild("Elementos"))
 local Vigia = require(script.Parent:WaitForChild("VigiaCampo"))
 local Imperfeito = require(script.Parent:WaitForChild("ImperfeitoCampo"))
+local Guardiao = require(script.Parent:WaitForChild("GuardiaoCampo"))
 local Carga = require(script.Parent:WaitForChild("Carga"))
 local CargaConfig = require(ReplicatedStorage:WaitForChild("Modules"):WaitForChild("CargaConfig"))
 local Stamina = require(script.Parent:WaitForChild("Stamina"))
@@ -957,6 +958,8 @@ local function tryAttack(player: Player, target: EnemyState?, byHand: boolean?):
 		return Vigia.slash(player, root, target)
 	elseif Imperfeito.active(player) then
 		return Imperfeito.punch(player, root, target)
+	elseif Guardiao.active(player) then
+		return Guardiao.punch(player, root, target)
 	end
 	if byHand and tryAirCombo(player, root, now) then
 		return true
@@ -1264,6 +1267,7 @@ AwakenRequest.OnServerEvent:Connect(function(player: Player)
 	Guarda.evade(player, if gear then Awakening.Gear5Scene else 1.2) -- a cena da câmera dura isto: ninguém apanha sem enxergar
 	player:SetAttribute("Awakened", true) -- o AuraClient de cada jogador desenha a aura
 	PowerEffect:FireAllClients(player, data.EquippedPower, "Awaken", root.Position)
+	Guardiao.call(player, data.EquippedPower, root, duration) -- Kakashi, Shisui e Ituchi: o guardião vem junto
 end)
 
 -- quem está no meio de um golpe comprido não começa outro
@@ -1523,6 +1527,11 @@ Vigia.start({
 	end,
 	extend = extendAwake,
 })
+Guardiao.start({ effect = PowerEffect, root = function(player: Player): BasePart?
+	return if present(player) then rootOf(player) else nil
+end, busy = function(player: Player): boolean
+	return os.clock() < busyUntil(player)
+end })
 Imperfeito.start({ effect = PowerEffect, hold = hold, armor = Guarda.armor, cool = function(player: Player, time: number)
 	local ready = techniqueReadyAt[player] or {}
 	techniqueReadyAt[player] = ready
@@ -1848,6 +1857,7 @@ task.spawn(function()
 		StatusEffect.step(now)
 		Vigia.step(now)
 		Imperfeito.step(now)
+		Guardiao.step(now)
 		-- combo zera sem acertos; despertar acaba no tempo
 		for player, f in pairs(fighters) do
 			if f.combo > 0 and now - f.lastHitAt > Combat.ComboWindow then

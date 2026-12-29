@@ -15,6 +15,7 @@ local Infinito = require(script.Parent:WaitForChild("VfxInfinito"))
 local VfxOrbe = require(script.Parent:WaitForChild("VfxOrbe"))
 local VfxMalha = require(script.Parent:WaitForChild("VfxMalha"))
 local Audio = require(script.Parent:WaitForChild("Audio"))
+local Temas = require(script.Parent:WaitForChild("LutasTemas"))
 local VfxVazio = require(script.Parent:WaitForChild("VfxVazio"))
 local ArcoArtes = require(script.Parent:WaitForChild("ArcoArtes"))
 local VfxArtes = require(script.Parent:WaitForChild("VfxArtes"))
@@ -536,6 +537,10 @@ THEMES[12] = {
 	ring = { mesh = "Cristal1", n = 7, size = V(0.8, 2.4, 0.8), matte = true, color = function(i) return if i % 3 == 0 then rgb(130, 80, 220) else rgb(24, 14, 40) end, at = function(i, n, _t, clock) return ANG(0, i / n * TAU - clock * 1.5, 0) * CF(0, -2.6, -3.8) * ANG(rad(14), 0, 0) end },
 }
 
+for index, theme in pairs(Temas.List) do -- 13 matilha de raio · 14 jade · 15 corvos
+	THEMES[index] = theme
+end
+
 --------------------------------------------------------------------------------
 -- MONTAGEM: um desenho para cada formato de golpe, com o tema do personagem
 --------------------------------------------------------------------------------
@@ -869,7 +874,7 @@ function LutasMarcas.of(index: number): { element: K.Element, draw: { [string]: 
 end
 -- desenho de uma habilidade: a cena própria dela ou o formato no tema do personagem
 function LutasMarcas.draw(index: number, a: any): K.Draw?
-	return SPECIAL[a.Id] or (if ORIGINAL[index] then nil else LutasMarcas.of(index).draw[a.Shape])
+	return SPECIAL[a.Id] or Temas.Special[a.Id] or (if ORIGINAL[index] then nil else LutasMarcas.of(index).draw[a.Shape])
 end
 -- material do personagem (rastro, preparação, impacto); nil = o do elemento, como era antes
 function LutasMarcas.element(index: number): K.Element?

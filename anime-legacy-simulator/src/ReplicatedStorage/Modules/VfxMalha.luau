@@ -32,6 +32,7 @@ export type Shape = { move: (cf: CFrame, size: Vector3) -> (), part: BasePart }
 local ICE = { "Cristal1", "Cristal2", "Cristal3", "Lanca", "Placa" }
 
 local EXTRA: { [string]: { string } } = { Santuario = { "Altar", "Fogo", "Pano", "Ceu", "Crescente", "Fio", "Tufo", "Espiga" }, Cupula = { "Trinca" }, Nuvem = { "Nuvem1", "Nuvem2", "Nuvem3", "Miolo1", "Miolo2", "Miolo3" },
+	Duelos = { "Corvo", "Lobo" },
 	Lutas = { "Folha", "Petala", "Pena", "Lamina", "Punho", "Braco", "Lanterna", "Estrela", "Respingo1", "Respingo2", "Gota", "Carpa", "Bobina" },
 	Fera = { "Cabeca", "Mandibula", "Galhada", "Crina", "Gomo", "GomoB", "Rabo", "Pata" },
 	Borracha = { "Poente", "Funil" },

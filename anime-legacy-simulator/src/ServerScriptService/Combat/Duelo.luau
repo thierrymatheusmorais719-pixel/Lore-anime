@@ -104,6 +104,8 @@ function Duelo.hit(player: Player, victim: Player, multiplier: number, kind: str
 		share *= 0.4 -- a armadura do Colosso
 	elseif ((victim:GetAttribute("ImperfeitoUntil") or 0) :: number) > workspace:GetServerTimeNow() then
 		share *= GameConfig.imperfeitoGuard(victim) -- as costelas ou a armadura do guardião
+	elseif ((victim:GetAttribute("GuardiaoUntil") or 0) :: number) > workspace:GetServerTimeNow() then
+		share *= GameConfig.guardianGuard(victim) -- o guardião do Despertar
 	end
 	if veil then
 		share *= 0.5 -- o Véu Infinito segura metade (contra inimigos comuns ele segura tudo)

@@ -30,7 +30,7 @@ local SKINS: { [string]: { [string]: Skin } } = {
 	},
 }
 local NEON: { [string]: boolean } = { Glow = true, Raio = true, Nucleo = true } -- olhos acesos e lâminas de energia: brilham sozinhos
-local ENERGY: { [string]: boolean } = { Vigia = true, Imperfeito = true, Desperto = true, Armadura = true, Colosso = true } -- corpo inteiro de energia: tudo aceso; nos olhos, o preto não emite luz e só o ponto vermelho brilha
+local ENERGY: { [string]: boolean } = { Vigia = true, Imperfeito = true, Desperto = true, Armadura = true, Colosso = true, GuardiaoKakashi = true, GuardiaoShisui = true, GuardiaoItuchi = true } -- corpo inteiro de energia: tudo aceso; nos olhos, o preto não emite luz e só o ponto vermelho brilha
 function SeaMesh.skinOf(species: string, piece: string): Skin?
 	if NEON[piece] or piece == "Olhos" or piece == "Dentes" or piece == "Presas" then
 		return nil -- lisos
@@ -246,7 +246,7 @@ function SeaMesh.stock()
 		add(species)
 	end
 	local first = #names -- até aqui é o que se vê ao entrar
-	for _, species in ipairs({ "Imperfeito", "Desperto", "Armadura", "Vigia", "Raposa", "Wano" }) do
+	for _, species in ipairs({ "Imperfeito", "Desperto", "Armadura", "Vigia", "GuardiaoKakashi", "GuardiaoShisui", "GuardiaoItuchi", "Raposa", "Wano" }) do
 		add(species)
 	end
 	local rest = {}
