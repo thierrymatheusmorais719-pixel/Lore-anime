@@ -111,6 +111,7 @@ ReplicatedStorage
 │   ├── AnimationSystem          (Folder — animações R6 do jogador, ver "Animações R6")
 │   │   ├── AnimationConfig          (ModuleScript — todos os ajustes: velocidades, inclinação, transições, prioridades)
 │   │   ├── AnimationDefinitions     (ModuleScript — os 41 clipes feitos no Blender; gerado por tools/anim/r6.py)
+│   │   ├── MovimentoPack            (ModuleScript — pacote de movimento do dono: a animação atual do jogador; gerado por tools/anim/converter_movimento.py)
 │   │   ├── ProceduralPoseLibrary    (ModuleScript — lê e mistura os clipes; poses com nome)
 │   │   ├── R6RigAdapter             (ModuleScript — acha as seis juntas e converte as poses antigas para R6)
 │   │   ├── AnimationStateMachine    (ModuleScript — decide o estado: parado, correndo, caindo...)
@@ -1386,9 +1387,35 @@ Se o personagem aparecer em R15, no Studio: *Home > Game Settings > Avatar > R6*
 - **Fazer ou mudar animações**: skill `animacao-r6-blender` (`.claude/skills`), ou `tools/anim/AnimacoesR6.blend` para olhar no Blender.
 - Teste: `tools/sim_animacao.luau`. Fotos: `python tools/anim/r6.py foto saida.png Run` ou `CENA=combate PARTES=poses-Animacao`.
 
-## Pacote de animações R6
+## Pacote de movimento (a animação atual do jogador)
 
-- As animações do pacote R6 do dono (`R6_PACK_v2.rbxm`) entram em parado, olhar em volta, andar, correr, andar de costas, parar, pular e cair. Não precisa publicar
+O pacote "35+ General Movement Animations" enviado pelo dono (33 animações R6, sem scripts dentro) é a animação do jogador. Não precisa publicar nada nem de
+AnimationId: os quadros estão em `MovimentoPack`. Neste pacote braços e pernas saem do lugar da junta, então cada quadro guarda a posição e o giro das seis
+peças; a pose montada no jogo difere menos de 0,01 stud da do arquivo.
+
+| No jogo | No pacote |
+| --- | --- |
+| Andar devagar (até 8 studs/s) | Walk2 |
+| Velocidade normal (16) | Run4 |
+| Corrida (Shift) | Run3 |
+| De lado | Walk Left, Walk Right |
+| Parar | Walk Stop |
+| Pulo, escalar | Jump, Climb |
+| Pouso leve | Land1 e Land3, alternados |
+| Pouso forte | Land2 parado; Land Roll Left/Right, alternados, em movimento |
+| Esquiva para os lados | RightDash1, RightDash2, DashRight3 e as três da esquerda, em rodízio |
+| Esquiva para trás | DashBack |
+
+- **O pacote não tem**: parado, guarda de luta, andar de costas, arrancada, freada da corrida, queda, pulo no ar, esquiva para a frente, bloqueio, dano, golpes, nado e sentar.
+  Nesses o jogo usa as poses anteriores.
+- **Guardadas no `MovimentoPack` para trocar em `AnimationConfig.Troca`**: Walk1, Run1 e Run2.
+- **Fora do jogo, porque não existe o movimento**: agachar (2), saltar obstáculo (2), mergulho no chão (3) e DashSwing. RightDash3 é igual a RightDash1.
+- **Voltar como era**: `AnimationConfig.MovimentoPack = false`.
+- **Gerar de novo**: `python -I tools/anim/converter_movimento.py pacote.rbxm src/ReplicatedStorage/Modules/AnimationSystem/MovimentoPack.luau`.
+
+## Pacote de animações R6 (anterior)
+
+- Continua guardado; hoje só o gesto de apontar é dele. As animações do pacote R6 do dono (`R6_PACK_v2.rbxm`) entravam em parado, olhar em volta, andar, correr, andar de costas, parar, pular e cair. Não precisa publicar
   nada nem de AnimationId: os quadros estão em `AnimationDefinitions` (nomes `Pack...`).
 - **Ligar e desligar**: `AnimationConfig.Pacote`. `AnimationConfig.Troca` diz qual animação toca em cada estado; apagar uma linha devolve a antiga, que continua no jogo.
 - **Ajustes feitos**: na passada, o pé fica preso ao chão no apoio, no passo da velocidade do jogo. `Config.EstiloBracos` leva os braços para trás nos personagens rápidos.

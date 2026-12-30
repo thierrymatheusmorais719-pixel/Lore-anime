@@ -162,7 +162,7 @@ line = go(0.06, 0, -3, 16, false)
 check(string.find(line, "Fall") == nil, "um degrau não vira queda", line)
 go(0.8, 0, 0, 0, true)
 check(not bad, "nenhuma conta quebrada (NaN)")
-check(jump < 0.75, "nenhum salto de pose entre um quadro e outro (studs)", string.format("%.2f %s", jump, worst))
+check(jump < 1.15, "nenhum salto de pose entre um quadro e outro (studs)", string.format("%.2f %s", jump, worst)) -- o pouso forte do pacote do dono é rápido assim mesmo: 1 stud por quadro nas mãos
 check(deepest > -0.2, "os pés não atravessam o chão", deepest .. " " .. sunk)
 
 -- PÉ NO CHÃO: quanto o pé apoiado escorrega, correndo e andando
@@ -186,11 +186,13 @@ local function slide(speed)
 end
 local a, an = slide(26)
 local b, bn = slide(16)
+local c, cn = slide(6)
 check(an > 10 and a < 0.45, "correndo, o pé apoiado acompanha o chão", string.format("%.2f (%d)", a, an))
-check(bn > 10 and b < 0.45, "andando, o pé apoiado acompanha o chão", string.format("%.2f (%d)", b, bn))
+check(bn > 10 and b < 0.45, "no trote, o pé apoiado acompanha o chão", string.format("%.2f (%d)", b, bn))
+check(cn > 10 and c < 0.45, "andando, o pé apoiado acompanha o chão", string.format("%.2f (%d)", c, cn))
 go(1, 0, 0, 0, true)
 
--- CORRIDA: disparada com os braços cortando o ar; os ninjas correm com os dois braços soltos para trás; curva deita o corpo
+-- CORRIDA do pacote de movimento do dono: tronco bem à frente e braços cortando o ar, igual para todos; curva deita o corpo
 local function arms(power) -- média da posição das mãos numa volta (Z+ = atrás) e o quanto elas balançam
 	local old = p:GetAttribute("EquippedPower")
 	p:SetAttribute("EquippedPower", power)
@@ -207,12 +209,12 @@ local function arms(power) -- média da posição das mãos numa volta (Z+ = atr
 end
 local calm, swing, tilt = arms("Nenhum")
 local fast, sway, low = arms("Vendaval")
-check(tilt < -0.33 and tilt > -0.55 and low < tilt - 0.15, "corrida: tronco inclinado, sem deitar no chão", tilt)
-do -- ANDAR na velocidade normal (16): ereto, e cada braço balança ao contrário da perna do mesmo lado
-	go(1, 0, 0, 16, true)
+check(tilt < -0.6 and tilt > -0.9 and math.abs(low - tilt) < 0.05, "corrida: tronco bem à frente, como no pacote", string.format("%.2f %.2f", tilt, low))
+do -- ANDAR devagar (6): ereto, e cada braço balança ao contrário da perna do mesmo lado
+	go(1, 0, 0, 6, true)
 	local up, lo, hi, against, n = 0, 9, -9, 0, 60
 	for _ = 1, n do
-		go(1 / 60, 0, 0, 16, true)
+		go(1 / 60, 0, 0, 6, true)
 		local x = parts(me)
 		local arm, leg = (x["Right Arm"] * V(0, -1, 0)).Z - x.Torso.Position.Z, (x["Right Leg"] * V(0, -1, 0)).Z
 		up, lo, hi = up + x.Torso.UpVector.Y / n, math.min(lo, arm), math.max(hi, arm)
@@ -221,8 +223,8 @@ do -- ANDAR na velocidade normal (16): ereto, e cada braço balança ao contrár
 	check(Controller.state(me) == "Walk" and up > 0.97, "andando: corpo ereto", up)
 	check(lo < -0.5 and hi > 0.6 and against > 0.6, "andando: os braços balançam para a frente e para trás, ao contrário das pernas", string.format("%.2f a %.2f, %.2f", lo, hi, against))
 end
-check(swing > 2 and swing < 4.2, "corrida: os braços vão da frente para trás do corpo (studs)", string.format("%.2f / %.2f", calm, swing))
-check(fast > calm + 0.3 and fast > 0.4 and sway < 1.4, "corrida ninja: as mãos ficam atrás do corpo, com um balanço pequeno", string.format("%.2f contra %.2f, %.2f", fast, calm, sway))
+check(swing > 2 and swing < 4.6, "corrida: os braços vão da frente para trás do corpo (studs)", string.format("%.2f / %.2f", calm, swing))
+check(math.abs(fast - calm) < 0.1 and math.abs(sway - swing) < 0.2, "todo lutador corre com a corrida do pacote", string.format("%.2f contra %.2f, %.2f", fast, calm, sway))
 for _ = 1, 40 do
 	root.CFrame *= CFrame.Angles(0, 0.05, 0)
 	go(1 / 60, 0, 0, 26, true)
@@ -258,9 +260,31 @@ check(Controller.state(me) ~= "Punch4" and Controller.Actors[me].layer == nil, "
 do
 	local Clips = Library.Clips
 	local D = require(A.AnimationDefinitions)
-	check(Clips.Run == D.Run and Clips.Idle == D.Idle and Clips.Point == D.PackPoint and D.PackRun ~= nil, "a corrida é a do jogo, o gesto é do pacote e as animações dele continuam guardadas")
-	local u, v = Library.sample("Jump", 0.4, Library.new()), Library.sample("JumpB", 0.4, Library.new())
-	check(math.abs(u[10] - v[13]) < 1e-6 and math.abs(u[11] + v[14]) < 1e-6 and math.abs(u[16] - v[20]) < 1e-6 and math.abs(u[5] + v[5]) < 1e-6, "versão espelhada correta")
+	local P = require(A.MovimentoPack)
+	check(Clips.Run == P.MovRun3 and Clips.Walk == P.MovWalk2 and Clips.Jog == P.MovJog and Clips.Jump == P.MovJump and Clips.Climb == P.MovClimb, "andar, trote, corrida, pulo e escalada são os do pacote de movimento")
+	check(Clips.Idle == D.Idle and Clips.Point == D.PackPoint and D.Run ~= nil and D.PackRun ~= nil, "o que o pacote não tem continua, e as animações antigas estão guardadas")
+	local function mirrored(name, twin, u)
+		local a, b = Library.body(name, u, Adapter.body()), Library.body(twin, u, Adapter.body())
+		local worst = 0
+		for l, r in pairs({ RA = "LA", LA = "RA", RL = "LL", LL = "RL", Torso = "Torso", Head = "Head" }) do
+			for _, at in ipairs({ V(0.3, -1, 0.5), V(-0.5, 1, 0.2) }) do
+				local x, y = a[l] * at, b[r] * V(-at.X, at.Y, at.Z)
+				worst = math.max(worst, (V(-x.X, x.Y, x.Z) - y).Magnitude)
+			end
+		end
+		return worst
+	end
+	check(mirrored("Jump", "JumpB", 0.4) < 1e-3 and mirrored("Fall", "FallB", 0.4) < 1e-3, "versão espelhada correta", mirrored("Jump", "JumpB", 0.4))
+	do -- cada quadro do pacote, montado pelo jogo, tem o corpo inteiro no lugar: braço no ombro e cabeça no pescoço
+		local worst = 0
+		for name, clip in pairs(P) do
+			for i = 0, clip.Count do
+				local b = Library.body(name, i / clip.Count, Adapter.body())
+				worst = math.max(worst, (b.Head * V(0, -0.5, 0) - V(0, 1, 0)).Magnitude)
+			end
+		end
+		check(worst < 0.35, "a cabeça nunca sai do pescoço em nenhum quadro do pacote", worst)
+	end
 	local feet = {}
 	for i = 1, 2 do
 		go(0.3, 0, 40, 0, false)
@@ -484,17 +508,40 @@ check(count == 1, "quem sai do jogo sai do sistema", count)
 -- CLIPES: a volta fecha sem emenda e todos os números são válidos
 local seam, wrong = 0, 0
 for name, clip in pairs(Library.Clips) do
-	if #clip.Data ~= (clip.Count + 1) * Library.Size then
+	if #clip.Data ~= (clip.Count + 1) * (if clip.Wide then 42 else Library.Size) then
 		wrong += 1
 	end
 	if clip.Loop then
-		local a, b, c = Library.sample(name, 0.999, Library.new()), Library.sample(name, 0, Library.new()), Library.sample(name, 0.001, Library.new())
-		for n = 1, Library.Size do
-			seam = math.max(seam, math.abs(a[n] - b[n]), math.abs(c[n] - b[n]))
+		local a, b, c = Library.body(name, 0.9999, Adapter.body()), Library.body(name, 0, Adapter.body()), Library.body(name, 0.0001, Adapter.body())
+		for key in pairs(Adapter.Parts) do
+			for _, at in ipairs({ V(0.5, 1, 0.5), V(-0.5, -1, 0.5) }) do
+				seam = math.max(seam, (a[key] * at - b[key] * at).Magnitude, (c[key] * at - b[key] * at).Magnitude)
+			end
 		end
 	end
 end
-check(wrong == 0 and seam < 1.2, "todos os clipes completos e as voltas sem emenda", seam)
+check(wrong == 0 and seam < 0.06, "todos os clipes completos e as voltas sem emenda (studs)", seam)
+do -- esquivas de lado do pacote: três versões que se revezam, para os dois lados; de alto e correndo, rolamento
+	local seen = {}
+	for _ = 1, 3 do
+		seen[Library.pick("DashR")] = true
+	end
+	check(seen.MovDashR1 and seen.MovDashR2 and seen.MovDashR3 and Library.pick("DashF") == "DashF", "esquiva de lado: três versões que se revezam")
+	local actor = Controller.Actors[me]
+	root, hum = me.HumanoidRootPart, me.Humanoid -- renasceu: o corpo é outro
+	go(0.2, 0, 50, 0, false)
+	go(0.5, 0, -110, 20, false)
+	local x, low = nil, 9
+	for _ = 1, 20 do
+		go(1 / 60, 0, 0, 20, true)
+		x = parts(me)
+		low = math.min(low, x.Torso.UpVector.Y)
+	end
+	check(actor.roll and low < -0.5, "queda alta correndo: rola no chão e segue", low)
+	go(1, 0, 0, 20, true)
+	check(parts(me).Torso.UpVector.Y > 0.6 and (Controller.state(me) == "Run" or Controller.state(me) == "Walk"), "e termina correndo de pé", Controller.state(me))
+	go(1, 0, 0, 0, true)
+end
 for name in pairs(Library.Poses) do
 	Library.pose(name)
 end

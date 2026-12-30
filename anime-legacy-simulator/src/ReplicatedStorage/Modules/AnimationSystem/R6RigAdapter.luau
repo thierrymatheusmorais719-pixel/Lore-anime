@@ -124,19 +124,30 @@ local function align(ref: CFrame, dir: Vector3): CFrame
 end
 
 -- liga o quadril (que mudou de lugar) ao pé, que fica onde estava
-local function reach(torso: CFrame, side: number, ref: CFrame, foot: Vector3): CFrame
-	local hip = torso * V(0.5 * side, -1, 0)
+-- `gap` = quanto a perna já estava fora do encaixe (as poses do pacote do dono usam isso); `short` = o quanto ela já estava esticada
+local function reach(torso: CFrame, side: number, ref: CFrame, foot: Vector3, gap: Vector3?, short: number?): CFrame
+	local hip = torso * V(0.5 * side, -1, 0) + (gap or Vector3.zero)
 	local way = foot - hip
 	local long = way.Magnitude
 	if long < 0.05 then
 		return CF(hip) * ref.Rotation * CF(0, 0, 0)
 	end
-	return CF(hip) * align(ref, way) * CF(0, math.clamp(2 - long, -0.12, 1) - 1, 0)
+	return CF(hip) * align(ref, way) * CF(0, math.clamp(2 - long, math.min(-0.12, short or 0), 1) - 1, 0)
 end
 local SOLE = V(0, -1, 0)
 function Adapter.replant(body: Body, torso: CFrame)
-	body.RL = reach(torso, 1, body.RL, body.RL * SOLE)
-	body.LL = reach(torso, -1, body.LL, body.LL * SOLE)
+	for side = 1, -1, -2 do
+		local leg = if side == 1 then body.RL else body.LL
+		local out = leg * UNHIP.Position - body.Torso * V(0.5 * side, -1, 0) -- do quadril até o topo da perna
+		local along = out:Dot(leg.UpVector)
+		local gap = out - leg.UpVector * along
+		local new = reach(torso, side, leg, leg * SOLE, if gap.Magnitude > 0.02 then gap else nil, along - 0.02)
+		if side == 1 then
+			body.RL = new
+		else
+			body.LL = new
+		end
+	end
 	body.Torso = torso
 end
 

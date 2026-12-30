@@ -19,8 +19,8 @@ local Controller = {}
 export type Layer = { body: Adapter.Body, weight: number, legs: boolean, name: string }
 export type Actor = {
 	rig: Adapter.Rig, player: Player?, moves: boolean, memory: Machine.Memory, mixer: Transition.Mixer, senses: Machine.Senses,
-	pose: { number }, body: Adapter.Body, phase: number, way: Vector3, yaw: number, spin: number, push: number, speed: number, run: number,
-	fight: number, clock: number, skip: number, layer: Layer?, sway: CFrame?, params: RaycastParams, turned: number, born: boolean, flip: boolean,
+	pose: Adapter.Body, body: Adapter.Body, phase: number, way: Vector3, yaw: number, spin: number, push: number, speed: number, run: number,
+	fight: number, clock: number, skip: number, layer: Layer?, sway: CFrame?, params: RaycastParams, turned: number, born: boolean, flip: boolean, roll: boolean,
 }
 local actors: { [Model]: Actor } = {}
 Controller.Actors = actors
@@ -28,7 +28,8 @@ Controller.Config = Config
 Controller.Efeito = nil :: ((kind: string, actor: Actor, power: number) -> ())? -- poeira: quem desenha é o AnimacaoR6
 
 local FLAT = Vector3.new(1, 0, 1)
-local buffer, sum = Library.new(), Library.new()
+local buffer = Library.new()
+local piece, sum, total = Adapter.body(), Adapter.body(), 0 -- a pose do quadro vai sendo misturada em `sum`; `total` = peso já misturado
 
 function Controller.isR6(model: Instance?): boolean
 	return Adapter.isR6(model)
@@ -54,7 +55,7 @@ function Controller.attach(model: Model, player: Player?, moves: boolean): Actor
 		rig = rig, player = player, moves = moves, memory = Machine.new(if player then player.UserId % 1009 else 7), mixer = Transition.new("Idle"),
 		senses = { speed = 0, forward = 1, side = 0, rise = 0, ground = true, combat = false, ride = false, sit = false, climb = false, swim = false, busy = false },
 		pose = Library.pose("Idle"), body = Adapter.body(), phase = 0, way = Vector3.new(0, 0, -1), yaw = 0, spin = 0, push = 0, speed = 0, run = 0,
-		fight = 0, clock = 0, skip = 0, layer = nil, sway = nil, params = params, turned = 0, born = true, flip = false,
+		fight = 0, clock = 0, skip = 0, layer = nil, sway = nil, params = params, turned = 0, born = true, flip = false, roll = false,
 	}
 	actors[model] = actor
 	return actor
@@ -437,9 +438,13 @@ end
 --------------------------------------------------------------------------------
 -- MISTURAR
 --------------------------------------------------------------------------------
+local function blend(body: Adapter.Body, k: number)
+	total += k
+	Adapter.mix(sum, body, k / total, true)
+end
 local function put(name: string, u: number, k: number)
 	if k > 0.001 then
-		Library.add(sum, Library.sample(name, u, buffer), k)
+		blend(Library.body(name, u, piece), k)
 	end
 end
 
@@ -492,7 +497,15 @@ local BACK = { -58, 8, 15, -58, -8, -15 } -- braços soltos para trás, de quem 
 local function moving(actor: Actor, k: number, dt: number)
 	local f, x, run = -actor.way.Z, actor.way.X, actor.run
 	local front, back, side = math.max(0, f) ^ 2, math.max(0, -f) ^ 2, x * x
-	local stride = (front * (Clips.Walk.Stride :: number * (1 - run) + Clips.Run.Stride :: number * run) + back * (Clips.Back.Stride :: number) + side * (Clips.SideR.Stride :: number)) * actor.rig.scale
+	local power = if actor.player then actor.player:GetAttribute("EquippedPower") :: any else nil
+	local ninja = power ~= nil and Config.CorridaNinja[power] == true and not Config.CorridaDoPacote
+	local sprint = if ninja then "RunNinja" else "Run"
+	local jog = if Clips.Jog then math.clamp((actor.speed - Config.TroteComeca) / (Config.TroteCheio - Config.TroteComeca), 0, 1) else 0
+	local slow = Clips.Walk.Stride :: number
+	if jog > 0 then
+		slow += (Clips.Jog.Stride :: number * Config.PassoTrote - slow) * jog
+	end
+	local stride = (front * (slow * (1 - run) + Clips[sprint].Stride :: number * run) + back * (Clips.Back.Stride :: number) + side * (Clips.SideR.Stride :: number)) * actor.rig.scale
 	local pack = Config.Pacote
 	if actor.player and not pack then
 		stride=((5.6+5.2*run)*front+back*5.1+side*4.5)*actor.rig.scale
@@ -506,30 +519,35 @@ local function moving(actor: Actor, k: number, dt: number)
 	if actor.player and not pack then
 		local profile=perfisCorrida[actor.player:GetAttribute("EquippedPower") :: any] or 12
 		passada(buffer,u,f,x,run,actor.speed,profile/55)
-		Library.add(sum,buffer,k)
+		blend(Adapter.solve(buffer,piece),k)
 		return
 	end
-	put("Walk", u, k * front * (1 - run))
+	put("Walk", u, k * front * (1 - run) * (1 - jog))
+	put("Jog", u, k * front * (1 - run) * jog)
 	local w = k * front * run
 	if w > 0.001 then
-		local power = if actor.player then actor.player:GetAttribute("EquippedPower") :: any else nil
-		Library.sample(if power and Config.CorridaNinja[power] and not Config.CorridaDoPacote then "RunNinja" else "Run", u, buffer)
-		if pack and power and Config.CorridaDoPacote then -- cada personagem corre do seu jeito: os mais rápidos levam os braços para trás
+		if pack and power and Config.CorridaDoPacote and not Clips[sprint].Wide then -- cada personagem corre do seu jeito: os mais rápidos levam os braços para trás
+			Library.sample(sprint, u, buffer)
 			local style = (perfisCorrida[power] or 0) / 55 * Config.EstiloBracos
 			for i = 1, 6 do
 				buffer[9 + i] += (BACK[i] - buffer[9 + i]) * style
 			end
+			blend(Adapter.solve(buffer, piece), w)
+		else
+			put(sprint, u, w)
 		end
-		Library.add(sum, buffer, w)
 	end
 	put("Back", u, k * back)
 	put(if x > 0 then "SideR" else "SideL", u, k * side)
 end
 
-local ARMS = { 10, 11, 12, 13, 14, 15 }
-local LEGS = { 16, 18, 20, 22 }
+local function grow(key: string, k: number) -- movimento maior ou menor que o desenhado
+	if k ~= 1 then
+		(sum :: any)[key] = CFrame.new(Adapter.Rest[key]):Lerp((sum :: any)[key], k)
+	end
+end
 local function gather(actor: Actor, dt: number)
-	Library.clear(sum)
+	total = 0
 	for name, track in pairs(actor.mixer.tracks) do
 		if name == "Move" then
 			moving(actor, track.weight, dt)
@@ -547,24 +565,19 @@ local function gather(actor: Actor, dt: number)
 		-- em combate e sem correr, os braços ficam meio em guarda
 		local guard = if actor.senses.combat then 0.5 * (1 - actor.run) * move.weight else 0
 		if guard > 0.01 then
-			Library.sample("CombatIdle", actor.clock / Clips.CombatIdle.Time, buffer)
-			for _, n in ipairs(ARMS) do
-				sum[n] += (buffer[n] - sum[n]) * guard
-			end
+			Library.body("CombatIdle", actor.clock / Clips.CombatIdle.Time, piece)
+			sum.RA, sum.LA = sum.RA:Lerp(piece.RA, guard), sum.LA:Lerp(piece.LA, guard)
 		end
-		if Config.Bracos ~= 1 or Config.Pernas ~= 1 or Config.Inclinacao ~= 1 or Config.Lateral ~= 1 then
+		if Config.Bracos ~= 1 or Config.Pernas ~= 1 or Config.Inclinacao ~= 1 then
 			local m = move.weight
-			for _, n in ipairs(ARMS) do
-				sum[n] *= 1 + (Config.Bracos - 1) * m
-			end
-			for _, n in ipairs(LEGS) do
-				sum[n] *= 1 + (Config.Pernas - 1) * m
-			end
-			sum[4] *= 1 + (Config.Inclinacao - 1) * m
-			sum[6] *= 1 + (Config.Lateral - 1) * m
+			grow("RA", 1 + (Config.Bracos - 1) * m)
+			grow("LA", 1 + (Config.Bracos - 1) * m)
+			grow("RL", 1 + (Config.Pernas - 1) * m)
+			grow("LL", 1 + (Config.Pernas - 1) * m)
+			grow("Torso", 1 + (Config.Inclinacao - 1) * m)
 		end
 	end
-	Library.lerp(actor.pose, sum, 1 - math.exp(-dt * 42)) -- tira qualquer resto de salto
+	Adapter.mix(actor.pose, sum, 1 - math.exp(-dt * 42), true) -- tira qualquer resto de salto
 end
 
 local HIP, UNHIP = CFrame.new(0, -1, 0), CFrame.new(0, 1, 0)
@@ -610,9 +623,13 @@ local function animate(actor: Actor, dt: number)
 		elseif changed and state == "Jump" then
 			actor.flip = not actor.flip -- um pulo com cada perna
 		elseif changed and state == "WalkStop" then
-			actor.flip = math.cos(actor.phase * 2 * math.pi) > 0 -- para com o pé que já estava na frente
+			actor.flip = (math.cos(actor.phase * 2 * math.pi) > 0) ~= Config.MovimentoPack -- para com o pé que já estava na frente
 		end
-		local node = Machine.node(state)
+		if changed and state == "LandHard" then
+			actor.roll = Clips.LandRoll ~= nil and actor.speed > Config.RolaCorrendo -- caiu de alto andando: rola e segue
+			actor.flip = not actor.flip
+		end
+		local node = if state == "LandHard" and actor.roll then "LandRoll" else Machine.node(state)
 		if actor.flip and Clips[node .. "B"] then
 			node ..= "B"
 		end
@@ -621,7 +638,7 @@ local function animate(actor: Actor, dt: number)
 		Transition.step(actor.mixer, "Idle", dt)
 	end
 	gather(actor, dt)
-	Adapter.solve(actor.pose, actor.body)
+	Adapter.mix(actor.body, actor.pose, 1, true)
 	if actor.moves then
 		lean(actor)
 	end
@@ -638,7 +655,7 @@ local function animate(actor: Actor, dt: number)
 			Adapter.replant(actor.body, torso)
 		end
 	end
-	if actor.senses.ground then
+	if actor.senses.ground and not (actor.roll and actor.memory.state == "LandHard") then
 		Adapter.floor(actor.body)
 	end
 	local contact=lastGround[actor]

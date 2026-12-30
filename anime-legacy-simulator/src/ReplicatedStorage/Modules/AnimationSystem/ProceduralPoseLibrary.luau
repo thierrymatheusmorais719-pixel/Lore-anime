@@ -1,9 +1,12 @@
 --!strict
 -- ProceduralPoseLibrary (ModuleScript) — ReplicatedStorage > Modules > AnimationSystem > ProceduralPoseLibrary
 -- Lê os clipes feitos no Blender (AnimationDefinitions) e entrega a pose de qualquer instante, já interpolada. Também dá nome às
--- poses principais e faz as misturas. Uma pose são 24 números (ver AnimationDefinitions), em graus e studs.
+-- poses principais e faz as misturas. Uma pose são 24 números (ver AnimationDefinitions), em graus e studs. Os clipes largos ("Wide", do
+-- MovimentoPack) guardam a posição e o giro de cada peça; `Library.body` entrega qualquer um dos dois já como posição das peças.
 
 local Definitions = require(script.Parent:WaitForChild("AnimationDefinitions"))
+local Movimento = require(script.Parent:WaitForChild("MovimentoPack"))
+local Adapter = require(script.Parent:WaitForChild("R6RigAdapter"))
 local Config = require(script.Parent:WaitForChild("AnimationConfig"))
 local Library = {}
 export type Pose = { number }
@@ -19,8 +22,19 @@ end
 -- o mesmo clipe visto no espelho: direita vira esquerda
 local PAIR = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 3, 3, 3, -3, -3, -3, 4, 4, 4, 4, -4, -4, -4, -4, 0 }
 local FLIP = { -1, 1, 1, 1, -1, -1, 1, -1, -1, 1, -1, -1, 1, -1, -1, 1, -1, -1, 1, 1, -1, -1, 1, 1 }
-local function mirror(clip: Definitions.Clip): Definitions.Clip
+local WIDE = 42 -- 6 peças x (posição + quatérnio): tronco, cabeça, braço direito, braço esquerdo, perna direita, perna esquerda
+local SWAP = { 0, 0, 1, -1, 1, -1 }
+local SIDE = { -1, 1, 1, 1, -1, -1, 1 }
+type Clip = Movimento.Clip
+local function mirror(clip: Clip): Clip
 	local data = table.create(#clip.Data, 0)
+	if clip.Wide then
+		for at = 0, #clip.Data - 1 do
+			local part, n = math.floor(at % WIDE / 7), at % 7
+			data[at + 1] = clip.Data[at + 1 + SWAP[part + 1] * 7] * SIDE[n + 1]
+		end
+		return { Time = clip.Time, Loop = clip.Loop, Count = clip.Count, Stride = clip.Stride, Wide = true, Data = data }
+	end
 	for at = 0, #clip.Data - SIZE, SIZE do
 		for n = 1, SIZE do
 			data[at + n] = clip.Data[at + n + PAIR[n]] * FLIP[n]
@@ -30,13 +44,16 @@ local function mirror(clip: Definitions.Clip): Definitions.Clip
 end
 
 -- o que toca em cada estado: as animações do jogo, com as do pacote por cima (AnimationConfig.Troca)
-local Clips: { [string]: Definitions.Clip } = table.clone(Definitions)
+local Clips: { [string]: Clip } = table.clone(Definitions) :: any
+for name, clip in pairs(Movimento) do
+	Clips[name] = clip
+end
 if Config.Pacote then
 	for state, name in pairs(Config.Troca) do
-		Clips[state] = Definitions[name] or Clips[state]
+		Clips[state] = Movimento[name] or Definitions[name] or Clips[state]
 	end
 	for _, state in ipairs(Config.Espelha) do
-		if Clips[state] then
+		if Clips[state] and not Config.Troca[state .. "B"] then
 			Clips[state .. "B"] = mirror(Clips[state])
 		end
 	end
@@ -47,7 +64,7 @@ function Library.new(): Pose
 	return table.create(SIZE, 0)
 end
 
--- pose do clipe na fração `u` (0 a 1) escrita em `out`, sem criar tabela nova
+-- pose do clipe de 24 números na fração `u` (0 a 1) escrita em `out`, sem criar tabela nova
 function Library.sample(name: string, u: number, out: Pose): Pose
 	local clip = Clips[name]
 	u = if clip.Loop then u % 1 else math.clamp(u, 0, 1)
@@ -62,21 +79,42 @@ function Library.sample(name: string, u: number, out: Pose): Pose
 	return out
 end
 
--- soma `from` x `k` em `into`
-function Library.add(into: Pose, from: Pose, k: number)
-	for n = 1, SIZE do
-		into[n] += from[n] * k
+-- posição das peças de qualquer clipe na fração `u`
+local PIECES = { "Torso", "Head", "RA", "LA", "RL", "LL" }
+local thin = Library.new()
+function Library.body(name: string, u: number, out: Adapter.Body): Adapter.Body
+	local clip = Clips[name]
+	if not clip.Wide then
+		return Adapter.solve(Library.sample(name, u, thin), out)
 	end
+	u = if clip.Loop then u % 1 else math.clamp(u, 0, 1)
+	local at = u * clip.Count
+	local i = math.min(math.floor(at), clip.Count - 1)
+	local k, d = at - i, clip.Data
+	local a = i * WIDE
+	local j = (1 - k) * 0.001
+	k *= 0.001
+	for _, key in ipairs(PIECES) do
+		local b = a + WIDE
+		local spot = CFrame.new(d[a + 1] * j + d[b + 1] * k, d[a + 2] * j + d[b + 2] * k, d[a + 3] * j + d[b + 3] * k,
+			d[a + 4] * j + d[b + 4] * k, d[a + 5] * j + d[b + 5] * k, d[a + 6] * j + d[b + 6] * k, d[a + 7] * j + d[b + 7] * k)
+		local to: any = out
+		to[key] = spot
+		a += 7
+	end
+	out.RH, out.LH = CFrame.identity, CFrame.identity
+	return out
 end
-function Library.clear(into: Pose)
-	for n = 1, SIZE do
-		into[n] = 0
+
+-- quando um movimento tem várias versões (AnimationConfig.Varia), devolve uma de cada vez
+local turnOf: { [string]: number } = {}
+function Library.pick(name: string): string
+	local list = Config.Varia[name]
+	if not list then
+		return name
 	end
-end
-function Library.lerp(into: Pose, goal: Pose, k: number)
-	for n = 1, SIZE do
-		into[n] += (goal[n] - into[n]) * k
-	end
+	turnOf[name] = (turnOf[name] or 0) % #list + 1
+	return list[turnOf[name]]
 end
 
 -- as poses principais: { clipe, fração }
@@ -87,9 +125,9 @@ Library.Poses = {
 	DashForward = { "DashF", 0.4 }, DashSide = { "DashR", 0.4 }, DashBackward = { "DashB", 0.22 }, Block = { "Block", 0 },
 	AttackPreparation = { "Punch2", 0.12 }, AttackRecovery = { "Punch2", 0.7 },
 } :: { [string]: { any } }
-function Library.pose(name: string, out: Pose?): Pose
+function Library.pose(name: string, out: Adapter.Body?): Adapter.Body
 	local at = Library.Poses[name]
-	return Library.sample(at[1], at[2], out or Library.new())
+	return Library.body(at[1], at[2], out or Adapter.body())
 end
 
 return Library

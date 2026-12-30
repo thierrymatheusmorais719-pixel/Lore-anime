@@ -21,7 +21,7 @@ local acts: { [Model]: Act } = {}
 local RIDE = "Vigia" -- nome da pose de quem está dentro do Vigia da Tempestade
 local LEGS = { Root = true, RightHip = true, RightKnee = true, RightAnkle = true, LeftHip = true, LeftKnee = true, LeftAnkle = true }
 
-local buffer, target = Library.new(), Adapter.body()
+local target = Adapter.body()
 
 local function jointsOf(model: Model): { [string]: any }?
 	local joints = {}
@@ -64,7 +64,7 @@ local function begin(model: Model?, sample: Sampler, time: number, legs: boolean
 		if layer then
 			layer.legs, layer.name = legs, name
 		else
-			actor.layer = { body = if clips then Adapter.solve(Library.sample(clips[1], 0, buffer), Adapter.body()) else Adapter.fromR15(act.pose, Adapter.body()), weight = 0, legs = legs, name = name }
+			actor.layer = { body = if clips then Library.body(clips[1], 0, Adapter.body()) else Adapter.fromR15(act.pose, Adapter.body()), weight = 0, legs = legs, name = name }
 		end
 	end
 	return true
@@ -89,7 +89,9 @@ function HeroMoves.clip(model: Model?, names: string | { string }, time: number?
 	if busy(model, level) then
 		return true -- algo mais importante está acontecendo: este gesto fica de fora
 	end
-	return begin(model, nothing, time or Library.Clips[list[1]].Time, legs, list[#list], level, list)
+	local last = list[#list]
+	list = if #list == 1 then { Library.pick(last) } else list
+	return begin(model, nothing, time or Library.Clips[list[1]].Time, legs, last, level, list)
 end
 function HeroMoves.r6(model: Model?): boolean
 	return model ~= nil and Animador.isR6(model)
@@ -141,7 +143,7 @@ local function sampleClips(act: Act, t: number)
 			t -= long
 		end
 	end
-	Adapter.solve(Library.sample(name, u, buffer), target)
+	Library.body(name, u, target)
 end
 
 -- Stepped roda depois das animações do Roblox e antes da física: a nossa pose fica por cima

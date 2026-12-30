@@ -19,6 +19,23 @@ if Config.CorridaDoPacote then
 		WalkStop = "PackStop", Jump = "PackJump", Rise = "PackFall", Apex = "PackFall", Fall = "PackFall", Point = "PackPoint",
 	}
 end
+-- PACOTE DE MOVIMENTO do dono do jogo ("35+ General Movement"): é a animação atual do jogador. O que o pacote não tem (parado, guarda, queda,
+-- andar de costas, arrancada, freada, esquiva para a frente, golpes, nado, sentar) continua com as poses do jogo. false = volta tudo ao que era antes
+Config.MovimentoPack = true
+if Config.MovimentoPack then
+	for state, name in pairs({
+		Walk = "MovWalk2", Jog = "MovJog", Run = "MovRun3", RunNinja = "MovRun3", -- também há MovWalk, MovRun1 e MovRun2: basta trocar o nome (o pé escorrega mais nelas)
+		 SideR = "MovSideR", SideL = "MovSideL", WalkStop = "MovStop",
+		Jump = "MovJump", Climb = "MovClimb", LandSoft = "MovLand1", LandSoftB = "MovLand3", LandHard = "MovLand2", LandRoll = "MovRollR", LandRollB = "MovRollL",
+		DashB = "MovDashB", DashR = "MovDashR1", DashL = "MovDashL1",
+	}) do
+		Config.Troca[state] = name
+	end
+end
+Config.Varia = (if Config.MovimentoPack then { DashR = { "MovDashR1", "MovDashR2", "MovDashR3" }, DashL = { "MovDashL1", "MovDashL2", "MovDashL3" } } else {}) :: { [string]: { string } } -- a cada vez, uma
+Config.PassoTrote = 0.84 -- na velocidade normal o trote dá passos um pouco mais rápidos que o exato, para não parecer câmera lenta
+Config.TroteComeca, Config.TroteCheio = 8, 13 -- studs/s: devagar é o andar do pacote; na velocidade normal (16), o trote dele
+
 Config.Espelha = { "Jump", "Rise", "Apex", "Fall", "WalkStop", "Punch1", "Punch2", "Punch3", "Punch4" } -- estes também têm a versão espelhada: o pulo não sai
 -- sempre com a mesma perna, e uma sequência de socos começa pela esquerda e a outra pela direita
 Config.EstiloBracos = 0.7 -- só na corrida do pacote: quanto os braços vão mais para trás nos personagens rápidos
@@ -26,7 +43,7 @@ Config.CorridaNinja = { Vendaval = true, ArcoVoltaico = true, Trovoada = true, M
 
 -- velocidade (studs/s)
 Config.Parado = 1.2 -- abaixo disto está parado
-Config.CorridaComeca, Config.CorridaCheia = 17.5, 24 -- entre as duas, a caminhada vai virando corrida. A velocidade normal (16) é andar puro
+Config.CorridaComeca, Config.CorridaCheia = 17.5, 24 -- entre as duas, a caminhada vai virando corrida. Até lá é o andar (ou o trote)
 Config.EstadoCorrida = 20 -- a partir daqui o estado se chama "Run"
 Config.CicloMin, Config.CicloMax = 0.55, 2.7 -- voltas da passada por segundo (uma volta = dois passos)
 Config.CicloCaminhada, Config.CicloCorrida = 1, 1 -- multiplica a velocidade da passada (1 = o pé não escorrega)
@@ -47,6 +64,7 @@ Config.FolgaDirecao = 0.16 -- ignora desvios pequenos, para a diagonal não trem
 Config.Subindo, Config.Caindo, Config.CaindoRapido = 16, -14, -72
 Config.PousoLeve, Config.PousoForte = 20, 78
 Config.PousoCancela, Config.PousoForteCancela = 0.07, 0.34 -- segundos até andar cortar a recuperação
+Config.RolaCorrendo = 5 -- caiu de alto a mais que isto (studs/s): rola em vez de apoiar as mãos
 Config.Mergulho = -18 -- caindo na água mais rápido que isto, entra de mergulho
 Config.FolgaChao = 0.1 -- degrau ou lombada: só vira "no ar" depois disto
 
@@ -58,6 +76,7 @@ Config.Transicao = {
 	Idle = 0.22, CombatIdle = 0.18, IdleAjusta = 0.2, IdlePeso = 0.25, Move = 0.15, RunStart = 0.07, RunStop = 0.08,
 	WalkStop = 0.1, WalkStopB = 0.1, JumpB = 0.045, RiseB = 0.12, ApexB = 0.16, FallB = 0.18,
 	Jump = 0.045, Rise = 0.12, Apex = 0.16, Fall = 0.18, FallFast = 0.2, LandSoft = 0.05, LandHard = 0.045,
+	LandSoftB = 0.05, LandRoll = 0.05, LandRollB = 0.05,
 	Swim = 0.2, SwimIdle = 0.25, Dive = 0.1, Climb = 0.14, Sit = 0.15, Ride = 0.18,
 } :: { [string]: number }
 
