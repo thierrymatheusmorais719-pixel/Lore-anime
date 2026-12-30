@@ -1,6 +1,6 @@
 --!strict
 -- Despertar (ModuleScript) — ReplicatedStorage > Modules > Habilidades > Despertar
--- As quatro habilidades especiais (Z X C V) que entram no lugar das normais enquanto o poder está desperto (tecla Q). Quem lê é o
+-- As quatro habilidades especiais (Z X C V) que entram no lugar das normais enquanto o poder está desperto (tecla Ctrl). Quem lê é o
 -- PowerConfig; as formas e os números são os mesmos das normais. Poder que não está aqui continua com as próprias artes.
 -- Breaks = quebra a guarda de quem está bloqueando (a tela avisa quem usa e quem está perto).
 

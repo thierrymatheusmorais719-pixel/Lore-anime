@@ -20,7 +20,7 @@ if Config.CorridaDoPacote then
 	}
 end
 -- PACOTE DE MOVIMENTO do dono do jogo ("35+ General Movement"): é a animação atual do jogador. O que o pacote não tem (queda,
--- andar de costas, arrancada, freada, esquiva para a frente, golpes, nado, sentar) continua com as poses do jogo. false = volta tudo ao que era antes
+-- andar de costas, arrancada, freada, golpes, nado, sentar) continua com as poses do jogo. false = volta tudo ao que era antes
 Config.MovimentoPack = true
 if Config.MovimentoPack then
 	for state, name in pairs({
@@ -34,6 +34,12 @@ if Config.MovimentoPack then
 	end
 end
 Config.Varia = (if Config.MovimentoPack then { DashR = { "MovDashR1", "MovDashR2", "MovDashR3" }, DashL = { "MovDashL1", "MovDashL2", "MovDashL3" } } else {}) :: { [string]: { string } } -- a cada vez, uma
+-- DASH do dono do jogo ("dash system"): as cinco animações dele. false = volta às esquivas do pacote de movimento
+Config.DashPack = true
+if Config.DashPack then
+	Config.Troca.DashF, Config.Troca.DashR, Config.Troca.DashL, Config.Troca.DashB = "DashFrente1", "DashDireita", "DashEsquerda", "DashTras"
+	Config.Varia = { DashF = { "DashFrente1", "DashFrente2" } } -- para a frente são duas, que se revezam
+end
 Config.PassoTrote = 0.84 -- na velocidade normal o trote dá passos um pouco mais rápidos que o exato, para não parecer câmera lenta
 Config.TroteComeca, Config.TroteCheio = 8, 13 -- studs/s: devagar é o andar do pacote; na velocidade normal (16), o trote dele
 

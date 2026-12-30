@@ -1,6 +1,7 @@
 """Lê o pacote de movimento do dono do jogo ("35+ General Movement Animations Pack", .rbxm com KeyframeSequence) e gera
 src/ReplicatedStorage/Modules/AnimationSystem/MovimentoPack.luau.
-Uso (Python com numpy):  python -I converter_movimento.py pacote.rbxm saida.luau
+Uso (Python com numpy):  python -I converter_movimento.py pacote.rbxm saida.luau [dash]
+Com "dash" no fim, lê o sistema de dash do dono e gera o DashPack.luau.
 Cada quadro guarda posição e giro das seis peças (42 números), porque neste pacote braços e pernas também saem do lugar da junta. Assim a pose
 no jogo é a do arquivo; o erro medido sai no fim.
 PLAN: nome no jogo -> (nome no arquivo, repete?, tipo de passada, "pose" (uma pose só; a respiração é do jogo) ou None, descrição).
@@ -146,6 +147,10 @@ PLAN={
  "MovDashR1":("RightDash1",False,None,"esquiva para a direita 1"), "MovDashR2":("RightDash2",False,None,"esquiva para a direita 2"), "MovDashR3":("DashRight3",False,None,"esquiva para a direita 3"),
  "MovDashL1":("LeftDash1",False,None,"esquiva para a esquerda 1"), "MovDashL2":("LeftDash2",False,None,"esquiva para a esquerda 2"), "MovDashL3":("LeftDash3",False,None,"esquiva para a esquerda 3"),
 }
+NOME="MovimentoPack"
+if sys.argv[3:]==["dash"]:
+    NOME="DashPack"; PLAN={"DashFrente1":("Dash1",False,None,"dash para a frente 1"),"DashFrente2":("Dash2",False,None,"dash para a frente 2"),"DashDireita":("DashRight",False,None,"dash para a direita"),
+     "DashEsquerda":("DashLeft",False,None,"dash para a esquerda"),"DashTras":("BackDash",False,None,"dash para trás")}
 ORDER=["Torso","Head","Right Arm","Left Arm","Right Leg","Left Leg"]
 def quat(R): # a conta estável: parte do maior dos quatro
     t=np.array([R[0,0]-R[1,1]-R[2,2],R[1,1]-R[0,0]-R[2,2],R[2,2]-R[0,0]-R[1,1],np.trace(R)]); k=int(np.argmax(t)); a=math.sqrt(1+t[k])/2; b=.25/a
@@ -178,13 +183,13 @@ def cycle(src,kind): # começo da volta (pé direito à frente) e quanto o chão
         v+=[d for i,d in enumerate(step) if low[i] and low[(i+1)%N] and d>1]
     R,L=[np.array([sole(x,n) for x in X]) for n in("Right Leg","Left Leg")]
     return wave(L[:,2]-R[:,2]),wave(R[:,1]-L[:,1]),float(np.mean(v))
-o=["--!strict","-- MovimentoPack (ModuleScript) — ReplicatedStorage > Modules > AnimationSystem > MovimentoPack",
+o=["--!strict","-- %s (ModuleScript) — ReplicatedStorage > Modules > AnimationSystem > %s"%(NOME,NOME),
 "-- GERADO por tools/anim/converter_movimento.py a partir do pacote de animações enviado pelo dono do jogo. Não editar à mão.",
 "-- Cada quadro tem 42 números, em milésimos: para tronco, cabeça, braço direito, braço esquerdo, perna direita e perna esquerda, a posição",
 "-- (x, y, z) e o giro (quatérnio). Tronco e pernas em volta do personagem; cabeça e braços em volta do tronco.",
 "-- AnimationConfig.Troca diz onde cada animação entra.","",
 "export type Clip = { Time: number, Loop: boolean, Count: number, Stride: number?, Wide: boolean?, Data: { number } }","local Clips: { [string]: Clip } = {}"]
-first,up,_=cycle("Walk1","frente"); lead=(up-first)%1
+first,up,_=cycle("Walk1" if "Walk1" in SEQ else "Walk","frente"); lead=(up-first)%1
 for name,(src,loop,kind,note) in PLAN.items():
     T,tr=SEQ[src][1:]; ph,stride=0,None
     pose=kind=="pose"; kind=None if pose else kind

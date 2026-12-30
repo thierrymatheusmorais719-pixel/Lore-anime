@@ -522,12 +522,15 @@ for name, clip in pairs(Library.Clips) do
 	end
 end
 check(wrong == 0 and seam < 0.06, "todos os clipes completos e as voltas sem emenda (studs)", seam)
-do -- esquivas de lado do pacote: três versões que se revezam, para os dois lados; de alto e correndo, rolamento
+do -- dash do arquivo do dono: para a frente são duas animações que se revezam; de alto e correndo, rolamento
 	local seen = {}
-	for _ = 1, 3 do
-		seen[Library.pick("DashR")] = true
+	for _ = 1, 2 do
+		seen[Library.pick("DashF")] = true
 	end
-	check(seen.MovDashR1 and seen.MovDashR2 and seen.MovDashR3 and Library.pick("DashF") == "DashF", "esquiva de lado: três versões que se revezam")
+	check(seen.DashFrente1 and seen.DashFrente2 and Library.pick("DashR") == "DashR", "dash para a frente: duas animações que se revezam")
+	for state, name in pairs({ DashF = "DashFrente1", DashR = "DashDireita", DashL = "DashEsquerda", DashB = "DashTras" }) do
+		check(Library.Clips[state] == Library.Clips[name] and Library.Clips[name].Wide, "o estado " .. state .. " toca a animação do arquivo")
+	end
 	local actor = Controller.Actors[me]
 	root, hum = me.HumanoidRootPart, me.Humanoid -- renasceu: o corpo é outro
 	go(0.2, 0, 50, 0, false)

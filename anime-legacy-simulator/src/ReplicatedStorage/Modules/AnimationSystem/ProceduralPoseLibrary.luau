@@ -2,10 +2,11 @@
 -- ProceduralPoseLibrary (ModuleScript) — ReplicatedStorage > Modules > AnimationSystem > ProceduralPoseLibrary
 -- Lê os clipes feitos no Blender (AnimationDefinitions) e entrega a pose de qualquer instante, já interpolada. Também dá nome às
 -- poses principais e faz as misturas. Uma pose são 24 números (ver AnimationDefinitions), em graus e studs. Os clipes largos ("Wide", do
--- MovimentoPack) guardam a posição e o giro de cada peça; `Library.body` entrega qualquer um dos dois já como posição das peças.
+-- MovimentoPack e do DashPack) guardam a posição e o giro de cada peça; `Library.body` entrega qualquer um dos dois já como posição das peças.
 
 local Definitions = require(script.Parent:WaitForChild("AnimationDefinitions"))
 local Movimento = require(script.Parent:WaitForChild("MovimentoPack"))
+local Dash = require(script.Parent:WaitForChild("DashPack"))
 local Adapter = require(script.Parent:WaitForChild("R6RigAdapter"))
 local Config = require(script.Parent:WaitForChild("AnimationConfig"))
 local Library = {}
@@ -45,12 +46,15 @@ end
 
 -- o que toca em cada estado: as animações do jogo, com as do pacote por cima (AnimationConfig.Troca)
 local Clips: { [string]: Clip } = table.clone(Definitions) :: any
-for name, clip in pairs(Movimento) do
-	Clips[name] = clip
+for _, pack in ipairs({ Movimento, Dash } :: { { [string]: Clip } }) do
+	for name, clip in pairs(pack) do
+		Clips[name] = clip
+	end
 end
+local stored = table.clone(Clips)
 if Config.Pacote then
 	for state, name in pairs(Config.Troca) do
-		Clips[state] = Movimento[name] or Definitions[name] or Clips[state]
+		Clips[state] = stored[name] or Clips[state]
 	end
 	for _, state in ipairs(Config.Espelha) do
 		if Clips[state] and not Config.Troca[state .. "B"] then

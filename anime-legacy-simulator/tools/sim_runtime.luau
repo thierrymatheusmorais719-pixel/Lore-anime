@@ -437,6 +437,9 @@ function workspace.Raycast(_, origin, dir, _params)
 	end
 	return nil
 end
+function workspace.Blockcast() -- o simulador não tem paredes; o teste que precisa de uma põe a dele
+	return nil
+end
 
 local Players = service("Players")
 Players.PlayerAdded = Signal()

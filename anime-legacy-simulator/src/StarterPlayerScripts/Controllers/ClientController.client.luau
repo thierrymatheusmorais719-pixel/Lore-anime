@@ -323,7 +323,7 @@ if touch then -- a bota da corrida desce para perto do soco
 	bars.sprint.Parent = combat
 end
 
--- medidor do Despertar (Q): em pé ao lado das barras; no toque, deitado em cima dos golpes
+-- medidor do Despertar (Ctrl): em pé ao lado das barras; no toque, deitado em cima dos golpes
 local awakenButton = find("AwakenButton") :: TextButton?
 if not awakenButton then
 	local b = Instance.new("TextButton")
@@ -1853,7 +1853,7 @@ RunService.RenderStepped:Connect(function()
 		local pulse = full and (0.5 + 0.5 * math.sin(os.clock() * 8)) or 0
 		local percent = math.floor(e / GameConfig.Awakening.MaxEnergy * 100)
 		setEnergy(e / GameConfig.Awakening.MaxEnergy, Color3.fromRGB(255, 170, 60):Lerp(Color3.new(1, 1, 1), pulse * 0.6),
-			if touch then (if full then "DESPERTAR!" else "DESPERTAR  " .. percent .. "%") else (if full then "Q" else percent .. "%"))
+			if touch then (if full then "DESPERTAR!" else "DESPERTAR  " .. percent .. "%") else (if full then "Ctrl" else percent .. "%"))
 	end
 end)
 
@@ -2015,7 +2015,11 @@ UserInputService.InputBegan:Connect(function(input, processed)
 		holding = true
 		attackNow(Vector2.new(input.Position.X, input.Position.Y))
 	elseif input.KeyCode == GameConfig.Combat.AwakenKey then
-		useAwaken()
+		local char = player.Character
+		local flying = char and char:FindFirstChild("AdminFly", true)
+		if not player:GetAttribute("Mount") and not flying then -- na montaria e no voo do administrador, Ctrl é descer
+			useAwaken()
+		end
 	elseif input.KeyCode == GameConfig.Stamina.SprintKey then
 		sprint(true)
 	else

@@ -5,7 +5,7 @@
 --   nascimento, perseguem jogadores próximos, morrem e renascem depois de RespawnTime.
 -- * Luta (AttackRequest): sequência de golpes do GameConfig.Chain, com ou sem alvo e Skill em área (SkillRequest): distância, cooldown e dano calculados AQUI.
 -- * Auto-Farm: o servidor ataca o inimigo mais perto dentro do alcance; o cliente só anda até ele.
--- * Combo (bônus de dano por acertos seguidos), Crítico (sorteado aqui), Energia + Despertar (tecla Q),
+-- * Combo (bônus de dano por acertos seguidos), Crítico (sorteado aqui), Energia + Despertar (tecla Ctrl),
 --   Golpe Final (tecla R: raio em linha) e a pancada do boss com aviso. Tudo calculado no servidor.
 -- * Poder Infinito Celeste: Véu Infinito (inimigos param antes de encostar), atração, repulsão e domínio.
 -- O cliente nunca diz quanto dano deu nem quanto Ki ganhou: ele só pede a ação.
@@ -1239,7 +1239,7 @@ SkillRequest.OnServerEvent:Connect(function(player: Player)
 end)
 
 --------------------------------------------------------------------------------
--- DESPERTAR (Q) e GOLPE FINAL (R)
+-- DESPERTAR (Ctrl) e GOLPE FINAL (R)
 --------------------------------------------------------------------------------
 AwakenRequest.OnServerEvent:Connect(function(player: Player)
 	if not RemoteGuard.allow(player, "AwakenRequest") then
@@ -1630,7 +1630,7 @@ TechniqueRequest.OnServerEvent:Connect(function(player: Player, techId: any, dir
 			end
 			if tech.Awake and not isAwakened(player) then -- sem gastar a recarga
 				ready[techId] = now + 0.6
-				DataManager.notify(player, tech.Name .. " só no Despertar (tecla Q)", tech.Color)
+				DataManager.notify(player, tech.Name .. " só no Despertar (tecla Ctrl)", tech.Color)
 				return
 			end
 			if tech.Cost and not Stamina.has(player, tech.Cost) then

@@ -1,11 +1,13 @@
 --!strict
 -- VfxMovimento (ModuleScript) — ReplicatedStorage > Modules > VfxMovimento
--- Efeitos de movimento e defesa: imagens da esquiva, anel de ar do pulo, poeira do pouso, faísca dourada da defesa perfeita,
+-- Efeitos de movimento e defesa: dash, anel de ar do pulo, poeira do pouso, faísca dourada da defesa perfeita,
 -- choque no bloqueio e estilhaços da guarda quebrada. Só desenho, no CLIENTE.
 
 local TweenService = game:GetService("TweenService")
 local Audio = require(script.Parent:WaitForChild("Audio"))
 local Vfx = require(script.Parent:WaitForChild("Vfx"))
+local DashVento = require(script.Parent:WaitForChild("DashVento"))
+local Graphics = require(script.Parent:WaitForChild("Graphics"))
 local Formas = require(script.Parent:WaitForChild("VfxFormas"))
 local kit = Vfx.kit
 local TEX = kit.TEX
@@ -43,29 +45,96 @@ function VfxMovimento.afterimage(model: Model, color: Color3, life: number)
 	task.delay(life + 0.05, ghost.Destroy, ghost)
 end
 
-function VfxMovimento.dash(model: Model?, pos: Vector3, dir: Vector3, color: Color3, images: number, time: number)
-	Audio.play("Dash", 0.6, 1, pos)
-	if not kit.visible(pos) then
-		return
-	end
-	local ground = Formas.floor(pos, pos.Y + kit.GROUND.Y)
-	if pos.Y - ground.Y < 6 then
-		kit.dust(ground, 3.5, kit.soil(ground).color)
-	end
-	Formas.thrust(pos - dir * 1.5, dir, 13, 1.6, AIR, 0.26)
-	Formas.swirl(CFrame.lookAt(pos, pos + dir) * CFrame.Angles(math.rad(-90), 0, 0), 3, 6, 0.22, AIR, 0.35)
-	if model then
-		task.spawn(function()
-			for _ = 1, images do
-				if not model.Parent then
-					return
+-- DASH (do sistema enviado pelo dono do jogo): vento preso no corpo, sombras brancas do corpo inteiro e um rastro fino em cada braço e perna
+local MOST = 40 -- peças por sombra
+local function ghost(model: Model, life: number)
+	local group = Instance.new("Folder")
+	group.Name = "Afterimage"
+	local count = 0
+	for _, part in ipairs(model:GetDescendants()) do
+		if part:IsA("BasePart") and part.Transparency < 1 and part.Size.Magnitude < 14 and count < MOST then
+			count += 1
+			local copy = part:Clone()
+			for _, child in ipairs(copy:GetChildren()) do
+				if not child:IsA("DataModelMesh") then
+					child:Destroy()
 				end
-				VfxMovimento.afterimage(model, color, 0.38)
-				task.wait(time / images)
 			end
-		end)
+			copy.Anchored = true
+			copy.CanCollide, copy.CanTouch, copy.CanQuery, copy.CastShadow = false, false, false, false
+			copy.Color = WHITE
+			copy.Transparency = 1 - (1 - part.Transparency) * 0.55
+			copy.Parent = group
+			TweenService:Create(copy, TweenInfo.new(life, Enum.EasingStyle.Quad), { Transparency = 1 }):Play()
+		end
+	end
+	group.Parent = fxFolder()
+	task.delay(life + 0.05, group.Destroy, group)
+end
+
+type Trails = { list: { Trail }, turn: number }
+local trailsOf: { [Model]: Trails } = setmetatable({}, { __mode = "k" }) :: any
+local function trails(model: Model): Trails
+	local old = trailsOf[model]
+	if old then
+		return old
+	end
+	local new: Trails = { list = {}, turn = 0 }
+	for _, name in ipairs({ "Left Arm", "Right Arm", "Left Leg", "Right Leg" }) do
+		local limb = model:FindFirstChild(name)
+		if limb and limb:IsA("BasePart") then
+			local ends = {}
+			for i = 1, 2 do
+				local a = Instance.new("Attachment")
+				a.Name = "DashPonta"
+				a.Position = V(0, limb.Size.Y * (if i == 1 then 0.4 else -0.4), 0)
+				a.Parent = limb
+				ends[i] = a
+			end
+			local t = Instance.new("Trail")
+			t.Name = "DashRastro"
+			t.Attachment0, t.Attachment1 = ends[1], ends[2]
+			t.Lifetime, t.FaceCamera, t.Enabled = 0.16, true, false
+			t.Color = ColorSequence.new(WHITE)
+			t.WidthScale = kit.seq(0, 0.12, 1, 0.02)
+			t.Transparency = kit.seq(0, 0.55, 0.5, 0.75, 1, 1)
+			t.Parent = limb
+			table.insert(new.list, t)
+		end
+	end
+	trailsOf[model] = new
+	return new
+end
+local function enable(set: Trails, on: boolean)
+	for _, t in ipairs(set.list) do
+		t.Enabled = on
 	end
 end
+
+-- `yaw` = para onde vai, em graus a partir da frente do corpo
+function VfxMovimento.dash(model: Model?, pos: Vector3, yaw: number, time: number, every: number)
+	Audio.play("Esquiva", 1, 1, pos)
+	local root = model and model:FindFirstChild("HumanoidRootPart")
+	if not model or not root or not root:IsA("BasePart") or not kit.visible(pos) then
+		return
+	end
+	DashVento.play(root, yaw, fxFolder())
+	local set = trails(model)
+	set.turn += 1
+	local mine = set.turn
+	enable(set, true)
+	task.spawn(function()
+		local till = os.clock() + time
+		while model.Parent and set.turn == mine and os.clock() < till do
+			ghost(model, 0.25)
+			task.wait(every * (1 + 2 * Graphics.Busy)) -- tela lotada: sombras mais espaçadas
+		end
+		if set.turn == mine then
+			enable(set, false)
+		end
+	end)
+end
+task.spawn(DashVento.preload)
 
 -- pulo no ar: anel de ar embaixo dos pés, maior a cada pulo
 function VfxMovimento.airJump(pos: Vector3, count: number)

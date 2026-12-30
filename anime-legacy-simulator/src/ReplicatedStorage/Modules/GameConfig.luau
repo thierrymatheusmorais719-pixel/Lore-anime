@@ -1072,7 +1072,7 @@ GameConfig.Combat = {
 	SkillKey = Enum.KeyCode.E,
 	SkillAltKey = Enum.KeyCode.Z,
 	UltimateKey = Enum.KeyCode.R,
-	AwakenKey = Enum.KeyCode.Q,
+	AwakenKey = Enum.KeyCode.LeftControl, -- o Q é do dash (MoveConfig.Dash)
 	CritChance = 0.12, -- 12% dos golpes e Skills são críticos (sorteio no servidor)
 	CritMultiplier = 2.5,
 	ChainReset = 1.2, -- segundos sem bater até a sequência voltar ao primeiro golpe
@@ -1145,7 +1145,7 @@ GameConfig.Stamina = {
 }
 
 --------------------------------------------------------------------------------
--- DESPERTAR (tecla Q): a energia enche ao acertar inimigos; cheia, libera 15 s de poder total
+-- DESPERTAR (tecla Ctrl): a energia enche ao acertar inimigos; cheia, libera 15 s de poder total
 --------------------------------------------------------------------------------
 GameConfig.Awakening = {
 	MaxEnergy = 100,
@@ -1166,7 +1166,7 @@ function GameConfig.awakenTime(powerId: string): number
 end
 
 --------------------------------------------------------------------------------
--- GUARDIÕES DO DESPERTAR (Kakashi, Shisui e Ituchi): os modelos dos arquivos do dono do jogo. Vêm com a tecla Q e ficam até o Despertar acabar; cada clique vira um
+-- GUARDIÕES DO DESPERTAR (Kakashi, Shisui e Ituchi): os modelos dos arquivos do dono do jogo. Vêm com a tecla Ctrl e ficam até o Despertar acabar; cada clique vira um
 -- golpe deles. Scale = studs por medida do arquivo. Back = quanto o meio do corpo fica atrás do dono. Ride = o dono aparece na testa (só o desenho sobe).
 -- Charge, Radius, Blast e Shock = a chegada (segundos, raio, dano e empurrão). Guard = quanto do dano passa
 --------------------------------------------------------------------------------

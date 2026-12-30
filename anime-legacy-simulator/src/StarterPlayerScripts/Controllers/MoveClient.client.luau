@@ -1,6 +1,6 @@
 --!strict
 -- MoveClient (LocalScript) — StarterPlayer > StarterPlayerScripts > Controllers > MoveClient
--- Esquiva (Ctrl, ou dois toques na direção), pulo no ar (espaço de novo), pouso pesado, bloqueio (segurar T), campo de visão da corrida
+-- Dash (Q, ou dois toques na direção), pulo no ar (espaço de novo), pouso pesado, bloqueio (segurar T), campo de visão da corrida
 -- e a pausa de impacto dos golpes. Move só o próprio personagem; se a esquiva protege ou a guarda segura, quem decide é o servidor.
 
 local Players = game:GetService("Players")
@@ -53,33 +53,48 @@ end
 local function stunned(): boolean
 	return number("StunUntil", 0) > workspace:GetServerTimeNow()
 end
-local function auraOf(who: any): Color3
-	local power = typeof(who) == "Instance" and GameConfig.getPower(who:GetAttribute("EquippedPower") :: any)
-	return if power then power.AuraColor else Color3.new(1, 1, 1)
-end
 
 --------------------------------------------------------------------------------
--- ESQUIVA
+-- DASH (o sistema enviado pelo dono do jogo): sai para a frente, para trás ou para os lados do corpo, a câmera curva o caminho, no ar não
+-- cai, e para ao encostar numa parede
 --------------------------------------------------------------------------------
 local dashUntil, dashDir, dashAt = 0, Vector3.zero, -9
-local dashSpeed, dashTime, dashEven = Dash.Speed, Dash.Time, false -- a esquiva perde força; o avanço de um poder mantém
+local dashSpeed = Dash.Speed
+local steer: { from: Vector3, view: Vector3, air: boolean, checked: number }? = nil -- só no dash; o avanço de um poder vai reto
+local FLAT = Vector3.new(1, 0, 1)
+local function view(): Vector3?
+	local camera = workspace.CurrentCamera
+	local look = if camera then camera.CFrame.LookVector * FLAT else Vector3.zero
+	return if look.Magnitude > 0.1 then look.Unit else nil
+end
+local wall = RaycastParams.new()
+wall.FilterType = Enum.RaycastFilterType.Exclude
+wall.RespectCanCollide = true
 local function dash(direction: Vector3?)
 	local root, hum = body()
 	local now = os.clock()
 	if not root or not hum or hum.SeatPart or player:GetAttribute("Mount") or root.Anchored or stunned() or now - dashAt < Dash.Cooldown or number("Stamina", 0) < Dash.Cost then
 		return
 	end
-	local flat = (direction or hum.MoveDirection) * Vector3.new(1, 0, 1)
-	if flat.Magnitude < 0.1 then
-		flat = root.CFrame.LookVector * Vector3.new(1, 0, 1) -- parado: para a frente
+	local ahead = root.CFrame.LookVector * FLAT
+	local flat = (direction or hum.MoveDirection) * FLAT
+	local here = root.CFrame:VectorToObjectSpace(flat)
+	local back = false
+	if flat.Magnitude < 0.1 or math.abs(here.Z) >= math.abs(here.X) then
+		back = here.Z > 0.1
+		flat = if direction then flat elseif back then -ahead else ahead -- parado: para a frente
+	elseif not direction then
+		flat = root.CFrame.RightVector * FLAT * math.sign(here.X)
 	end
 	if flat.Magnitude < 0.1 then
 		return
 	end
-	dashAt, dashDir, dashUntil = now, flat.Unit, now + Dash.Time
-	dashSpeed, dashTime, dashEven = Dash.Speed, Dash.Time, false
+	dashAt, dashDir, dashUntil = now, flat.Unit, now + (if back then Dash.BackTime else Dash.Time)
+	dashSpeed = Dash.Speed
+	steer = { from = dashDir, view = view() or dashDir, air = hum.FloorMaterial == Enum.Material.Air, checked = now }
+	wall.FilterDescendantsInstances = { root.Parent :: Instance }
 	DashRequest:FireServer(dashDir)
-	CameraFov.punch(9, 0.4)
+	CameraFov.punch(Dash.Fov, 0.5)
 end
 
 local TAP: { [Enum.KeyCode]: Vector3 } = { [Enum.KeyCode.W] = Vector3.new(0, 0, -1), [Enum.KeyCode.S] = Vector3.new(0, 0, 1), [Enum.KeyCode.A] = Vector3.new(-1, 0, 0), [Enum.KeyCode.D] = Vector3.new(1, 0, 0) }
@@ -234,8 +249,30 @@ RunService.Heartbeat:Connect(function()
 		if hum.SeatPart then
 			dashUntil = 0
 		else
-			local left = (dashUntil - now) / dashTime
-			root.AssemblyLinearVelocity = dashDir * dashSpeed * (if dashEven then 1 else 0.55 + 0.45 * left) + Vector3.new(0, if Nado.Active then Nado.Look.Y * dashSpeed * 0.7 else math.max(-6, root.AssemblyLinearVelocity.Y), 0)
+			local rise = if Nado.Active then Nado.Look.Y * dashSpeed * 0.7 else math.max(-6, root.AssemblyLinearVelocity.Y)
+			local hit = false
+			if steer then
+				local look = view()
+				if look then -- gira o caminho o mesmo tanto que a câmera girou desde o começo
+					local turned = math.atan2(steer.view:Cross(look).Y, steer.view:Dot(look))
+					dashDir = CFrame.Angles(0, turned, 0):VectorToWorldSpace(steer.from)
+				end
+				if steer.air and not Nado.Active then
+					rise = 0
+				end
+				if now - steer.checked >= 1 / 30 then
+					local reach = math.min(dashSpeed * (now - steer.checked) + 0.4, 6)
+					steer.checked = now
+					local touch = workspace:Blockcast(root.CFrame, root.Size + Vector3.new(0.35, 0.1, 0.35), dashDir * reach, wall)
+					hit = touch ~= nil and touch.Normal.Y < 0.6 and touch.Normal:Dot(dashDir) < -0.15
+				end
+			end
+			if hit then
+				dashUntil = 0
+				root.AssemblyLinearVelocity = Vector3.new(0, root.AssemblyLinearVelocity.Y, 0)
+			else
+				root.AssemblyLinearVelocity = dashDir * dashSpeed + Vector3.new(0, rise, 0)
+			end
 		end
 	end
 	-- voo de um poder: o servidor diz até quando (FlyUntil); para onde, é a câmera e o direcional
@@ -321,7 +358,7 @@ PowerEffect.OnClientEvent:Connect(function(who: any, _power: any, kind: any, pos
 	local ability = PowerConfig.ability(_power, kind)
 	if ability then
 		if mine and ability.Shape == "Dash" and typeof(extra) == "Vector3" and type(landed) == "number" and type(time) == "number" then
-			dashDir, dashUntil, dashTime, dashEven = extra, os.clock() + time, time, true
+			dashDir, dashUntil, steer = extra, os.clock() + time, nil
 			dashSpeed = landed / time
 			CameraFov.punch(14, time + 0.3)
 		end
@@ -329,14 +366,14 @@ PowerEffect.OnClientEvent:Connect(function(who: any, _power: any, kind: any, pos
 	end
 	local model: Model? = if typeof(who) == "Instance" and who:IsA("Player") then who.Character else nil
 	if kind == "Dash" and typeof(extra) == "Vector3" then
-		Fx.dash(model, pos, extra, auraOf(who), Dash.Images, Dash.Time)
 		local root = model and model:FindFirstChild("HumanoidRootPart")
 		if model and root and root:IsA("BasePart") then
 			local here = root.CFrame:VectorToObjectSpace(extra)
-			local side = if math.abs(here.X) > 0.7 then math.sign(here.X) else 0
-			local clip = if side > 0 then "DashR" elseif side < 0 then "DashL" elseif here.Z > 0.7 then "DashB" else "DashF"
+			local side = if math.abs(here.X) > math.abs(here.Z) then math.sign(here.X) else 0
+			Fx.dash(model, pos, if side > 0 then -90 elseif side < 0 then 90 elseif here.Z > 0 then 180 else 0, if side == 0 and here.Z > 0 then Dash.BackTime else Dash.Time, Dash.Ghost)
+			local clip = if side > 0 then "DashR" elseif side < 0 then "DashL" elseif here.Z > 0 then "DashB" else "DashF"
 			local _ = HeroMoves.clip(model, clip, nil, true, Rank.Esquiva) or HeroMoves.play(model, function(t)
-				return MovePose.dash(t / 0.34, side, here.Z > 0.7)
+				return MovePose.dash(t / 0.34, side, here.Z > 0)
 			end, 0.34, true)
 		end
 	elseif kind == "AirJump" then

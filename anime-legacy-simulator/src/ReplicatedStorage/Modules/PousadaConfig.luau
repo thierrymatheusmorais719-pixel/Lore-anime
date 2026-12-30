@@ -37,7 +37,7 @@ PousadaConfig.Inns = {
 		Tip = "Aperte H para ver as montarias. A baleia é de graça!",
 		Skin = look(rgb(248, 214, 188), 910004836, 910009958, WAVE, 0.93, 0.88, { Head = 123650325173624, Hair = 81688919, Shirt = 6279861907, Pants = 6279912649 }) },
 	{ Place = "Floresta", Name = "Cedro", Host = "Jun", Roof = rgb(24, 106, 82), At = V(-178, 0, -42), Turn = 0,
-		Tip = "Ctrl esquerdo avança num piscar de olhos. Use na hora em que o golpe vem.",
+		Tip = "A tecla Q avança num piscar de olhos. Use na hora em que o golpe vem.",
 		Skin = look(rgb(224, 176, 140), 656117400, 656118341, POINT, 1, 0.94, { Head = 14548294031, Hair = 21635620, Shirt = 182766522, Pants = 182766810 }) },
 	{ Place = "Templo", Name = "Nimbo", Host = "Lian", Roof = rgb(82, 99, 171), At = V(-154, 0, -34), Turn = -45,
 		Tip = "Segure T para defender. Um golpe defendido dói bem menos.",

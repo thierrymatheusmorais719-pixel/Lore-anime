@@ -1,6 +1,6 @@
 --!strict
 -- GuardiaoCampo (ModuleScript) — ServerScriptService > Combat > GuardiaoCampo
--- Os guardiões do Despertar (GameConfig.Guardioes: Kakashi, Shisui e Ituchi), regras do SERVIDOR. O guardião vem com a tecla Q e fica enquanto o Despertar durar: o dano
+-- Os guardiões do Despertar (GameConfig.Guardioes: Kakashi, Shisui e Ituchi), regras do SERVIDOR. O guardião vem com a tecla Ctrl e fica enquanto o Despertar durar: o dano
 -- recebido cai (Guarda e Duelo leem o atributo), a chegada empurra quem está perto e cada clique vira um golpe dele, com recarga contada aqui.
 -- O Gamabunta (Modo Sábio) e a Kurama (Modo Rikudou), do SabioCampo, usam as mesmas regras.
 -- Publica no Player: Guardiao (qual é) e GuardiaoUntil (hora do servidor em que ele sai; 0 = não está). O desenho é do GuardiaoCliente.

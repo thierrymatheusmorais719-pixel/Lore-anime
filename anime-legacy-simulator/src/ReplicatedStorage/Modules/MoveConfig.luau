@@ -5,8 +5,9 @@
 
 local MoveConfig = {}
 
--- ESQUIVA: Ctrl esquerdo (ou dois toques em W, A, S ou D). Durante Safe segundos nenhum golpe acerta
-MoveConfig.Dash = { Key = Enum.KeyCode.LeftControl, Cooldown = 1.1, Cost = 30, Speed = 92, Time = 0.24, Safe = 0.32, DoubleTap = 0.24, Images = 5 }
+-- DASH: Q (ou dois toques em W, A, S ou D). É o sistema enviado pelo dono do jogo: Speed, Time, BackTime, Cooldown e Ghost são os do arquivo.
+-- Do jogo: Cost = fôlego que gasta, Safe = segundos em que nenhum golpe acerta, no máximo uma vez a cada SafeEvery (quem confere é o servidor)
+MoveConfig.Dash = { Key = Enum.KeyCode.Q, Cooldown = 0.2, Cost = 30, Speed = 92, Time = 0.5, BackTime = 0.52, Safe = 0.32, SafeEvery = 1.1, DoubleTap = 0.24, Ghost = 0.045, Fov = 18 }
 
 -- PULO NO AR: espaço de novo, sem estar no chão
 MoveConfig.AirJump = { Max = 3, Cost = 22, Gap = 0.2, Lift = 58 }

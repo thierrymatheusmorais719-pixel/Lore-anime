@@ -18,7 +18,7 @@ Sistemas de combate (tudo decidido no servidor):
 - **Fôlego (barra verde):** correr com **Shift** (no celular, toque no brasão da bota) gasta; volta sozinho.
 - **Combo:** golpes seguidos dentro de 1,6 s somam +3% de dano cada, até +75%.
 - **Crítico:** 12% de chance de dano x2,5, com o número vermelho "CRÍTICO".
-- **Despertar (Q):** cada acerto enche a energia. Com 100%, o jogador desperta por 15 s (MolaRubra e ArcoVoltaico: 2 min 30): dano x2, Ki x2, recarga do
+- **Despertar (Ctrl):** cada acerto enche a energia. Com 100%, o jogador desperta por 15 s (MolaRubra e ArcoVoltaico: 2 min 30): dano x2, Ki x2, recarga do
   Golpe Final pela metade, aura 2.5D de anime, tela tingida e cut-in de anime.
 - **Golpe Final (R):** um raio em linha na direção da câmera, com nome e recarga próprios por poder. Por exemplo,
   "Lança do Trovão" tem 56 studs de alcance e dano x13.
@@ -370,7 +370,7 @@ Poder original do jogo: fogo, meteoro e um guerreiro gigante de energia. O corpo
 | X | Tengai Shinsen | oito sinais de mão, cada um com o seu som, e um meteoro gigante cai onde você mira, parte o chão e abre um buraco |
 | Bloqueio | Guarda do gigante | cruza as espadas e fecha as asas; ao defender, recua com o tranco e solta faíscas (quem decide a defesa é o servidor, `Guarda`) |
 | R | Lâmina do Sussanô | o colosso desce as duas espadas e parte o chão |
-| G | Sussanô Perfeito | Só no Despertar (tecla Q). O corpo tem o contorno claro do desenho (`casca` em `samurai.py`: a mesma forma um pouco maior, virada do avesso; a da cabeça é a peça `Linha`). 2 minutos e meio com o gigante em campo: cada clique é um corte do combo de três |
+| G | Sussanô Perfeito | Só no Despertar (tecla Ctrl). O corpo tem o contorno claro do desenho (`casca` em `samurai.py`: a mesma forma um pouco maior, virada do avesso; a da cabeça é a peça `Linha`). 2 minutos e meio com o gigante em campo: cada clique é um corte do combo de três |
 | 1 | Katon: Gouka Mekyaku | parede de fogo que avança e queima cada um uma vez |
 | 2 | Katon: Gouka Meshitsu | onda larga que cobre a área e deixa todos queimando |
 | 3 | Tengai Shinsen: Gêmeos | dois meteoros seguidos, com cinemática |
@@ -441,7 +441,7 @@ Personagem, guerreiros, nomes e cenas originais. Quem usa comanda guardas de um 
 
 **Golpes do Naruto (Vendaval)** — números em `PowerConfig`, dano no servidor (`Combat/Elementos`), desenho em `LutasVento` e `Clones`:
 
-| Tecla | Normal | Chakra Desperto (Q) | Modo Sábio (Y) | Modo Rikudou (P) |
+| Tecla | Normal | Chakra Desperto (Ctrl) | Modo Sábio (Y) | Modo Rikudou (P) |
 |---|---|---|---|---|
 | Z | Rasengan (anda e corre com ele) | Rasengan Gigante | Grande Rasengan Sábio (também correndo) | Garras do Sol |
 | X | Jutsu Clones das Sombras | Barragem de Clones | Punho do Sapo | Nove Caudas |
@@ -454,7 +454,7 @@ O Rasengan usa `Corre` no `PowerConfig`: a esfera fica na mão por até 5 segund
 Os clones são cópias do corpo do jogador, com a roupa dele, só na tela: sem colisão e no máximo 18 ao mesmo tempo (`Clones.Most`). A Bijudama solta um clarão ao tocar o chão (`VfxBijudama.glare`), mais fraco com "Reduzir movimento" ou efeitos no mínimo. Teste: `tools/sim_naruto.luau`.
 
 
-**Kakashi, Shisui e Ituchi** são lutadores grátis (lista *Fighters* do `PowerConfig`, Ids `Trovoada`, `Miragem` e `Corvos`). No Despertar (Q) o guardião
+**Kakashi, Shisui e Ituchi** são lutadores grátis (lista *Fighters* do `PowerConfig`, Ids `Trovoada`, `Miragem` e `Corvos`). No Despertar (Ctrl) o guardião
 do arquivo `.blend` enviado pelo dono do jogo aparece em volta deles por 100 segundos. Tamanho, alcance e dano de cada um: `GameConfig.Guardioes`.
 
 ![Guardiões novos](preview/guardioes_novos.png)
@@ -1043,7 +1043,8 @@ chamado `ClientController` em `StarterPlayer > StarterPlayerScripts`. Ele cuida 
   - clique ou toque golpeia o inimigo sob o cursor (ou o mais perto no alcance);
   - **E** ou **F** usam a Skill;
   - **R** solta o Golpe Final na direção da câmera;
-  - **Q** desperta;
+  - **Ctrl** desperta (montado, Ctrl desce);
+  - **Q** dá o dash;
   - os botões da HUD chamam os Remotes.
 - **Juice:**
   - números de dano flutuantes: os da Skill são dourados, os do Golpe Final azuis e os críticos vermelhos, com
@@ -1054,7 +1055,7 @@ chamado `ClientController` em `StarterPlayer > StarterPlayerScripts`. Ele cuida 
     - flash de tela e **cut-in de anime**: faixa inclinada com linhas de velocidade e o nome do golpe;
   - **Despertar:** coluna de luz, cut-in, `ColorCorrectionEffect` local na câmera e borda colorida na tela;
   - contador de combo ("12 HITS · +36% dano");
-  - barra de energia (vira o botão "DESPERTAR! [Q]" quando enche) e botão do Golpe Final com recarga;
+  - barra de energia (vira o botão "DESPERTAR! [Ctrl]" quando enche) e botão do Golpe Final com recarga;
   - pancada do boss: onda vermelha. Quem estiver dentro é empurrado pelo próprio cliente, que é dono da física do
     personagem.
   - tremor de câmera leve via `Humanoid.CameraOffset`;
@@ -1124,7 +1125,12 @@ Outras imagens, geradas pela prévia (as cinco primeiras ainda mostram a tela an
 
 ### 4.3 Movimento e defesa (MoveConfig, MoveService, MoveClient)
 
-- **Ctrl** (ou dois toques em W/A/S/D): esquiva com imagens do corpo; por 0,32 s nenhum golpe entra.
+- **Q** (ou dois toques em W/A/S/D): dash, do sistema enviado pelo dono do jogo ("Dash System :)"). Do arquivo: as cinco animações, 92 studs/s por 0,5 s
+  (para trás, 0,52 s), a câmera curva o caminho, no ar a altura fica presa, para ao encostar na parede, vento com 28 partículas, rastros nos braços e
+  pernas, sombras brancas, som e a abertura da câmera. Do jogo: custa 30 de fôlego e por 0,32 s nenhum golpe entra (a proteção vale no máximo uma vez a cada 1,1 s).
+  Não foram instalados do arquivo: caminhada, corrida, balanço de câmera e trava de câmera, que brigariam com os do jogo.
+  Gerar de novo: `python -I tools/anim/converter_movimento.py sistema.rbxm src/ReplicatedStorage/Modules/AnimationSystem/DashPack.luau dash` e
+  `python -I tools/vfx/converter_dash.py sistema.rbxm src/ReplicatedStorage/Modules/DashVento.luau`. Ajustes em `MoveConfig.Dash`.
 - **Espaço no ar**: até três pulos extras, com anel de ar. Queda alta termina em pouso pesado.
 - **Segurar T**: guarda. Erguida na hora certa vira defesa perfeita (faísca dourada, atordoa quem bateu). A postura acaba, a guarda quebra.
 - Efeitos de estado: queimadura, congelamento, sangramento, atordoado, eletrificado, veneno e repulsão (`MoveConfig.Status`).
@@ -1345,7 +1351,7 @@ Ainda é preciso testar no Studio, de preferência com **Test > Start** usando 2
 ## Battlegrounds: combate aéreo, espada, energia sombria e Despertar
 - **Combate aéreo** (`Combat/Aereo`, `Combat/Reacoes`, `Modules/Reacao`, `ReacaoClient`): o 5º golpe da sequência lança o inimigo; pule, acerte até 3 golpes no ar e o seguinte o crava no chão. Limites em `GameConfig.Aereo`. Bosses e bichos não são lançados.
 - **Impacto no chão** (`Modules/ImpactoSolo`): `play({ Position, Normal, Intensity, Radius, Material, Duration, Quality, Glow })` levanta placas do material do chão, com rachaduras e poeira. Some sozinho, sem colisão, no máximo 130 placas.
-- **Despertar (Q)**: Z, X, C e V viram quatro especiais (`Modules/Habilidades/Despertar`). O servidor recusa especial sem Despertar e normal durante ele. Infinito Celeste, Rei das Maldições, Madaro Utchira e Regente mantêm as próprias artes.
+- **Despertar (Ctrl)**: Z, X, C e V viram quatro especiais (`Modules/Habilidades/Despertar`). O servidor recusa especial sem Despertar e normal durante ele. Infinito Celeste, Rei das Maldições, Madaro Utchira e Regente mantêm as próprias artes.
 - **Lâmina da Ventania** (Lendário, 1,5%): katana na mão, seis cortes próprios, rastro preso à lâmina e faíscas em parede (`Modules/Espada`). **Coração Sombrio** (Mítico, 0,9%): energia sombria. A Aura Iniciante passou de 47,8% para 45,4% para a soma continuar 100%.
 - **Quebra-guarda**: campo `Breaks` da habilidade; aparece um escudo vermelho partido em cima de quem usa. **Paredes**: `Combat/Linha` impede que golpes atravessem paredes. Golpe forte quebra as caixas do cenário, que voltam em 26 s.
 - **Janela Poderes** (L > Ver golpes): boneco, estilo, habilidades explicadas, especiais e o botão Escolher.
@@ -1405,10 +1411,9 @@ peças; a pose montada no jogo difere menos de 0,01 stud da do arquivo.
 | Pulo, escalar | Jump, Climb |
 | Pouso leve | Land1 e Land3, alternados |
 | Pouso forte | Land2 parado; Land Roll Left/Right, alternados, em movimento |
-| Esquiva para os lados | RightDash1, RightDash2, DashRight3 e as três da esquerda, em rodízio |
-| Esquiva para trás | DashBack |
+| Esquivas | agora são as do sistema de dash (`DashPack`); as deste pacote voltam com `AnimationConfig.DashPack = false` |
 
-- **O pacote não tem**: andar de costas, arrancada, freada da corrida, queda, pulo no ar, esquiva para a frente, bloqueio, dano, golpes, nado e sentar.
+- **O pacote não tem**: andar de costas, arrancada, freada da corrida, queda, pulo no ar, bloqueio, dano, golpes, nado e sentar.
   Nesses o jogo usa as poses anteriores.
 - **Guardadas no `MovimentoPack` para trocar em `AnimationConfig.Troca`**: Walk1, Run1 e Run2.
 - **Fora do jogo, porque não existe o movimento**: Crouch Walk, saltar obstáculo (2), mergulho no chão (3) e DashSwing. RightDash3 é igual a RightDash1.

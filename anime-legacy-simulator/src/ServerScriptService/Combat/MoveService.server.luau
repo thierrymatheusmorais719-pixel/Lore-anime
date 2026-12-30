@@ -19,6 +19,7 @@ local PowerEffect = DataManager.remote("PowerEffect", "RemoteEvent") :: RemoteEv
 local Dash, AirJump = MoveConfig.Dash, MoveConfig.AirJump
 
 local dashAt: { [Player]: number } = {}
+local safeAt: { [Player]: number } = {} -- dá para emendar um dash no outro, mas a proteção não emenda
 local jumps: { [Player]: { count: number, at: number } } = {}
 
 local function body(player: Player): (BasePart?, Humanoid?)
@@ -38,7 +39,7 @@ DashRequest.OnServerEvent:Connect(function(player: Player, direction: any)
 	local root = body(player)
 	local flat = direction * Vector3.new(1, 0, 1)
 	local now = os.clock()
-	if not root or flat.Magnitude < 0.1 or Guarda.stunned(player) or now - (dashAt[player] or -9) < Dash.Cooldown then
+	if not root or flat.Magnitude < 0.1 or Guarda.stunned(player) or now - (dashAt[player] or -9) < Dash.Cooldown * 0.8 then -- folga para a oscilação da internet
 		return
 	end
 	if not Stamina.spend(player, Dash.Cost) then
@@ -46,7 +47,10 @@ DashRequest.OnServerEvent:Connect(function(player: Player, direction: any)
 	end
 	dashAt[player] = now
 	Guarda.lower(player)
-	Guarda.evade(player, Dash.Safe)
+	if now - (safeAt[player] or -9) >= Dash.SafeEvery then
+		safeAt[player] = now
+		Guarda.evade(player, Dash.Safe)
+	end
 	player:SetAttribute("DashReadyAt", workspace:GetServerTimeNow() + Dash.Cooldown)
 	PowerEffect:FireAllClients(player, "", "Dash", root.Position, flat.Unit)
 end)
@@ -117,5 +121,5 @@ task.spawn(function()
 end)
 
 Players.PlayerRemoving:Connect(function(player: Player)
-	dashAt[player], jumps[player], pointAt[player] = nil, nil, nil
+	dashAt[player], safeAt[player], jumps[player], pointAt[player] = nil, nil, nil, nil
 end)

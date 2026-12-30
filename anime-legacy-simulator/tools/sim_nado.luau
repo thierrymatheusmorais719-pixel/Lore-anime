@@ -286,7 +286,7 @@ go(V(0, 0, -1))
 frames(90)
 y0 = root.Position.Y
 local UIS = game:GetService("UserInputService")
-UIS.InputBegan:Fire({ KeyCode = Enum.KeyCode.LeftControl, UserInputType = Enum.UserInputType.Keyboard, UserInputState = Enum.UserInputState.Begin }, false)
+UIS.InputBegan:Fire({ KeyCode = require(RS.Modules.MoveConfig).Dash.Key, UserInputType = Enum.UserInputType.Keyboard, UserInputState = Enum.UserInputState.Begin }, false)
 local fast = 0
 frames(14, function() fast = math.max(fast, root.AssemblyLinearVelocity.Magnitude) end)
 check(fast > 50 and root.Position.Y < y0 - 4, "a esquiva funciona na água e segue a direção do nado", fast)

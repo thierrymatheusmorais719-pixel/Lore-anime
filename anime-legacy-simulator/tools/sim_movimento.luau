@@ -58,7 +58,9 @@ check(Guarda.hurt(root, 30, { from = root.Position + V(5, 0, 0) }) == "esquiva" 
 fire("DashRequest", p, V(1, 0, 0))
 check(count("Dash") == 1, "esquiva seguida é recusada (recarga)")
 SIM.run(MoveConfig.Dash.Safe + 0.1)
-check(Guarda.hurt(root, 30) == "acerto" and hum.Health == 70, "passou o tempo, volta a apanhar", hum.Health)
+fire("DashRequest", p, V(1, 0, 0))
+check(count("Dash") == 2, "acabou a recarga: dá para emendar outro")
+check(Guarda.hurt(root, 30) == "acerto" and hum.Health == 70, "mas a proteção não emenda: esse golpe entra", hum.Health)
 SIM.run(1.2)
 local before = count("Dash")
 for _, junk in ipairs({ "x", 5, V(0, 1, 0), V(0 / 0, 0, 0) }) do
@@ -71,7 +73,7 @@ for _ = 1, 40 do
 	SIM.run(0.3)
 	n += 1
 end
-check(count("Dash") - before <= math.ceil(12 / MoveConfig.Dash.Cooldown) + 1, "autoclicker de esquiva respeita recarga e fôlego", count("Dash") - before)
+check(count("Dash") - before <= math.ceil((GameConfig.Stamina.Max + GameConfig.Stamina.Regen * 12) / MoveConfig.Dash.Cost), "autoclicker de esquiva respeita recarga e fôlego", count("Dash") - before)
 SIM.run(12)
 
 print("== Pulo no ar")
@@ -220,16 +222,101 @@ local function press(key, up)
 		UIS.InputBegan:Fire(input, false)
 	end
 end
+for _, name in ipairs({ "Left Arm", "Right Arm", "Left Leg", "Right Leg" }) do -- o boneco deste teste vem só com o tronco
+	local limb = Instance.new("Part")
+	limb.Name, limb.Size, limb.CFrame = name, V(1, 2, 1), root.CFrame
+	limb.Parent = p.Character
+end
+workspace.CurrentCamera.CFrame = CFrame.lookAt(root.Position + V(0, 4, 14), root.Position)
 press(MoveConfig.Dash.Key)
 SIM.frames(6)
-check(count("Dash") == 1 and root.AssemblyLinearVelocity.Magnitude > 40, "Ctrl: o personagem dispara", root.AssemblyLinearVelocity.Magnitude)
-SIM.frames(90)
+check(count("Dash") == 1 and root.AssemblyLinearVelocity.Magnitude > 40, "Q: o personagem dispara", root.AssemblyLinearVelocity.Magnitude)
+do -- o que o dash do arquivo faz: vento, rastros, sombras, curva pela câmera, altura mantida no ar, parada na parede; e nada sobra
+	local camera = workspace.CurrentCamera
+	local fx = workspace:FindFirstChild("LocalFx") or workspace
+	local char = p.Character
+	local function lit()
+		local n = 0
+		for _, t in ipairs(char:GetDescendants()) do
+			if t.Name == "DashRastro" and t.Enabled then
+				n += 1
+			end
+		end
+		return n
+	end
+	local function flat()
+		local v = root.AssemblyLinearVelocity
+		return V(v.X, 0, v.Z)
+	end
+	local wind = fx:FindFirstChild("DashVento", true)
+	check(wind ~= nil and #wind:GetDescendants() >= 28 and lit() == 4 and fx:FindFirstChild("Afterimage", true) ~= nil, "vento, rastro nos quatro membros e sombras aparecem", lit())
+	local from = flat().Unit
+	camera.CFrame = CFrame.Angles(0, math.rad(60), 0) * camera.CFrame.Rotation + camera.CFrame.Position
+	SIM.frames(3)
+	local turned = math.deg(math.acos(math.clamp(from:Dot(flat().Unit), -1, 1)))
+	check(math.abs(turned - 60) < 2 and math.abs(flat().Magnitude - MoveConfig.Dash.Speed) < 1, "virar a câmera curva o caminho sem perder velocidade", turned)
+	SIM.frames(150)
+	check(lit() == 0 and not fx:FindFirstChild("DashVento", true) and not fx:FindFirstChild("Afterimage", true), "acabou: rastros desligados, vento e sombras removidos")
+	-- no ar
+	local floor = hum.FloorMaterial
+	hum.FloorMaterial = Enum.Material.Air
+	root.AssemblyLinearVelocity = V(0, -40, 0)
+	press(MoveConfig.Dash.Key)
+	SIM.frames(6)
+	check(math.abs(root.AssemblyLinearVelocity.Y) < 0.5 and flat().Magnitude > 80, "no ar o dash segura a altura", root.AssemblyLinearVelocity.Y)
+	hum.FloorMaterial = floor
+	SIM.frames(120)
+	-- parede
+	local cast, asked = workspace.Blockcast, 0
+	workspace.Blockcast = function(_, _, _, dir)
+		asked += 1
+		return if asked >= 4 then { Normal = -dir.Unit, Position = root.Position, Instance = root } else nil
+	end
+	press(MoveConfig.Dash.Key)
+	SIM.frames(18)
+	check(asked >= 4 and flat().Magnitude < 1, "encostou na parede: para", flat().Magnitude)
+	workspace.Blockcast = cast
+	SIM.frames(120)
+	-- para trás e para os lados: o caminho é o do corpo
+	for name, side in pairs({ tras = V(0, 0, 1), direita = V(1, 0, 0), esquerda = V(-1, 0, 0) }) do
+		hum.MoveDirection = root.CFrame:VectorToWorldSpace((side + V(0.2, 0, 0.1)).Unit)
+		press(MoveConfig.Dash.Key)
+		SIM.frames(4)
+		local here = root.CFrame:VectorToObjectSpace(flat().Unit)
+		check(here:Dot(side) > 0.99, "dash para " .. name, here)
+		hum.MoveDirection = V(0, 0, 0)
+		SIM.frames(110)
+	end
+	SIM.clearMessages(p)
+	-- Despertar foi para o Ctrl; na montaria o Ctrl é descer
+	local asks = 0
+	local link = Remotes.AwakenRequest.OnServerEvent:Connect(function()
+		asks += 1
+	end)
+	p:SetAttribute("Energy", GameConfig.Awakening.MaxEnergy)
+	p:SetAttribute("Mount", "teste")
+	press(GameConfig.Combat.AwakenKey)
+	SIM.frames(4)
+	p:SetAttribute("Mount", nil)
+	local before = asks
+	press(MoveConfig.Dash.Key)
+	SIM.frames(4)
+	local byQ = asks
+	SIM.frames(110)
+	press(GameConfig.Combat.AwakenKey)
+	SIM.frames(4)
+	check(GameConfig.Combat.AwakenKey == Enum.KeyCode.LeftControl and before == 0 and byQ == 0 and asks == 1, "Ctrl ativa o Despertar; na montaria não; e o Q não ativa mais", asks)
+	link:Disconnect()
+	SIM.frames(120)
+	SIM.clearMessages(p)
+	SIM.frames(60)
+end
 press(Enum.KeyCode.W)
 press(Enum.KeyCode.W, true)
 SIM.frames(6)
 press(Enum.KeyCode.W)
 SIM.frames(6)
-check(count("Dash") == 2, "dois toques em W: esquiva para a frente", count("Dash"))
+check(count("Dash") == 1, "dois toques em W: esquiva para a frente", count("Dash"))
 SIM.frames(120)
 press(MoveConfig.Block.Key)
 SIM.frames(12)

@@ -21,7 +21,7 @@ me.Parent = workspace
 me:PivotTo(CFrame.new(0, 3, 0))
 p.Character = me
 local fxFolder = Instance.new("Folder")
-local REAL = PART == "aura" or PART == "sinal" or PART == "onda" or PART == "guerra" or PART == "elem" or PART == "quadro" or PART == "regente" or PART == "luta" or PART == "segurar" or PART == "pacote" or PART == "golpes" or PART == "gear5" or PART == "punho" or PART == "fogo" or PART == "roupa" or PART == "vigia" or PART == "imperfeito" or PART == "armadura" or PART == "animaossos" or PART == "animaarmadura" or PART == "animamadara" or PART == "vigiagolpes" or PART == "pisada" or PART == "olhar" or PART == "olharmadara" or PART == "raposa" or PART == "guardioes" or PART == "sabio" or PART == "rikudou" or PART == "vento" or PART == "animakakashi" or PART == "animashisui" or PART == "animaituchi" or PART == "animagamabunta" or PART == "animadourada" or PART == "animakurama" -- roda o ClientController de verdade
+local REAL = PART == "aura" or PART == "sinal" or PART == "onda" or PART == "guerra" or PART == "elem" or PART == "quadro" or PART == "regente" or PART == "luta" or PART == "segurar" or PART == "pacote" or PART == "dash" or PART == "golpes" or PART == "gear5" or PART == "punho" or PART == "fogo" or PART == "roupa" or PART == "vigia" or PART == "imperfeito" or PART == "armadura" or PART == "animaossos" or PART == "animaarmadura" or PART == "animamadara" or PART == "vigiagolpes" or PART == "pisada" or PART == "olhar" or PART == "olharmadara" or PART == "raposa" or PART == "guardioes" or PART == "sabio" or PART == "rikudou" or PART == "vento" or PART == "animakakashi" or PART == "animashisui" or PART == "animaituchi" or PART == "animagamabunta" or PART == "animadourada" or PART == "animakurama" -- roda o ClientController de verdade
 fxFolder.Name = if REAL then "Antiga" else "LocalFx" -- no sinal, quem cria a pasta é o ClientController
 fxFolder.Parent = workspace
 require(RS.Modules.Vfx).start(fxFolder)
@@ -435,6 +435,22 @@ if REAL then -- expansão de domínio com o ClientController real: sinal de mão
 			SIM.frames(shot[3])
 			export("pacote_" .. n, V(10, 9, 14), V(0, 5, -10), 60)
 			SIM.frames(400)
+		end
+	end
+	if PART == "dash" then -- o vento do dash (DashVento + VfxMovimento.dash), de lado e de trás, no começo e no meio
+		local root = me.HumanoidRootPart
+		local rest = root.CFrame
+		for n, shot in ipairs({ { 0, V(17, 5, 4), 5 }, { 0, V(17, 5, 4), 14 }, { 0, V(5, 6, 20), 9 }, { -90, V(6, 6, 18), 9 } }) do
+			require(RS.Modules.VfxMovimento).dash(me, root.Position, shot[1], 0.5, 0.045)
+			local way = CFrame.Angles(0, math.rad(shot[1]), 0) * V(0, 0, -92 / 60)
+			for _ = 1, shot[3] do
+				me:PivotTo(me:GetPivot() + way)
+				SIM.frames(1)
+			end
+			local at = root.Position
+			export("dash_" .. n, at + shot[2], at, 55)
+			me:PivotTo(rest)
+			SIM.frames(300)
 		end
 	end
 	if PART == "golpes" then -- os 13 efeitos do VfxCombate, cada um sozinho, em dois momentos e numa cor de poder
