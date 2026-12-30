@@ -1346,6 +1346,10 @@ Ainda é preciso testar no Studio, de preferência com **Test > Start** usando 2
 - **Ataque carregado** (`CargaConfig`, `Combat/Carga`, `CargaClient`): segurar a tecla ou o botão por até 1,6 s aumenta o golpe até 2x no tamanho e 1,5x no dano. Toque rápido = golpe normal. O servidor mede o tempo. Quem carrega anda mais devagar e perde a carga se for atordoado. Avanço, teleporte, escudo, voo, raio em cadeia, domínios, gigante, meteoro e as artes do Regente não carregam.
 - Malhas novas: `tools/fauna/cupula.py`, `santuario.py` e `nuvem.py`. Teste: `tools/sim_carga.luau`.
 
+## Laboratório de VFX
+
+Em `vfx-lab/` há um lugar separado do jogo para criar e testar efeitos: seis efeitos prontos, painel, guia do zero ao mestre e o método para fazer um novo a partir de uma frase. Comece por [vfx-lab/README.md](vfx-lab/README.md).
+
 ## Animações R6
 
 O **jogador** agora é R6 (o arquivo do jogo já vem com `StarterPlayer.GameSettingsAvatar = R6`). Inimigos e moradores continuam R15.

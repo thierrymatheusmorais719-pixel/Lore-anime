@@ -1,0 +1,14 @@
+{
+  "name": "VfxLab",
+  "tree": {
+    "$className": "DataModel",
+    "Workspace": {
+      "Chao": { "$className": "Part", "$properties": { "Anchored": true, "Size": [400, 4, 400], "Position": [0, -2, 0], "Color": [0.27, 0.29, 0.34], "Material": "Concrete", "TopSurface": "Smooth" } },
+      "Nascer": { "$className": "SpawnLocation", "$properties": { "Anchored": true, "Size": [8, 0.2, 8], "Position": [0, 0.1, 0], "Color": [0.36, 0.39, 0.46], "Material": "SmoothPlastic", "TopSurface": "Smooth", "Neutral": true } }
+    },
+    "Lighting": { "$properties": { "ClockTime": 18.6, "Brightness": 2, "Ambient": [0.33, 0.35, 0.42], "OutdoorAmbient": [0.4, 0.43, 0.5], "GlobalShadows": true, "Technology": "Future" } },
+    "ReplicatedStorage": { "Vfx": { "$path": "src/ReplicatedStorage/Vfx" } },
+    "ServerScriptService": { "$path": "src/ServerScriptService" },
+    "StarterPlayer": { "StarterPlayerScripts": { "$path": "src/StarterPlayerScripts" } }
+  }
+}
