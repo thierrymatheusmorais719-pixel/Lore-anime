@@ -102,6 +102,10 @@ local function export(name, eye, look, fov)
 			table.insert(list, part("Sea:Dedos/" .. (if d.Name == "SignFinger" then "Falange" else "Palma"), d.Size, cfs[d], d.Color, "SmoothPlastic", 0))
 		elseif string.sub(d.Name, 1, 5) == "Lutas" and cfs[d] then
 			table.insert(list, cloth(d, cfs[d]))
+		elseif d.Parent and d.Parent.Name == "CorpoRikudou" and cfs[d] then -- calça 3D e pele acesa do Modo Rikudou
+			table.insert(list, part("Sea:Rikudou/" .. d.Name, d.Size, cfs[d], d.Color, "Neon", 0))
+		elseif d.Parent == me and me:FindFirstChild("CorpoRikudou") and (d.Name == "Left Arm" or d.Name == "Right Arm") then -- no jogo a manga é o acessório 3D da loja; na foto, só a cor dela
+			table.insert(list, part("Rounded", d.Size * V(1.02, 1, 1.02), cfs[d], rgb(255, 248, 178), "Fabric", 0))
 		elseif (d.Parent == me or d.Parent and d.Parent.Name == "Clone") and BICOLOR[d.Name] and (d.Transparency or 0) < 1 and (d.LocalTransparencyModifier or 0) < 1 then -- manga e mão, calça e bota
 			local tone, tip = BICOLOR[d.Name][1], BICOLOR[d.Name][2]
 			table.insert(list, part("Rounded", V(1, 1.42, 1), cfs[d] * CFrame.new(0, 0.29, 0), tone, "Fabric", 0))

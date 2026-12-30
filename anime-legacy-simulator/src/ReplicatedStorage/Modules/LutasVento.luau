@@ -740,16 +740,13 @@ Draw.VendavalSenninF = K.burst({
 -- RASEN SHURIKEN BIJUDAMA: a esfera negra rachada no meio do disco, com foices de luz roxa e dourada
 Draw.VendavalRikudouV = shuriken({ c = VIOLET, hot = rgb(255, 214, 110), line = rgb(255, 60, 90) }, 16, true)
 
--- MURALHA DAS ORBES: nove esferas negras de anel dourado correm em volta do corpo; ao quebrar, saem todas para fora
+-- MURALHA DAS ORBES: nove esferas negras lisas correm em volta do corpo; ao quebrar, saem todas para fora
 local function orbs(size: number): { K.Ring }
 	local function place(i: number, n: number, _t: number, clock: number): CFrame
 		return ANG(0, clock * 2.6 + i / n * TAU, 0) * CF(5.4, sin(clock * 2.2 + i * TAU / 3) * 2.2, 0)
 	end
 	return {
 		{ mesh = "Esfera", n = 9, size = size, matte = true, color = function(): Color3 return INK end, at = place },
-		{ mesh = "Anel", n = 9, size = V(0.09, size * 1.6, size * 1.6), color = function(): Color3 return GOLD end, at = function(i: number, n: number, t: number, clock: number)
-			return place(i, n, t, clock) * ANG(sin(clock * 1.7 + i) * 0.5, 0, rad(66))
-		end },
 	}
 end
 Draw.VendavalRikudouF = K.guard({

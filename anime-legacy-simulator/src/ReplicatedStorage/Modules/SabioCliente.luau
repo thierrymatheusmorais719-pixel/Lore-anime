@@ -2,7 +2,7 @@
 -- SabioCliente (ModuleScript) — ReplicatedStorage > Modules > SabioCliente
 -- OS DOIS MODOS do Vendaval na tela, para todos que estão vendo. Modo Sábio: sentado juntando a energia da natureza, folhas girando em volta; quando começa, os olhos dourados do
 -- desenho do dono (OlhosSabio), que piscam, com a pintura laranja em volta. Modo Rikudou: ele sobe do chão de braços abertos enquanto a luz se junta; quando começa, o corpo fica com
--- uma luz dourada, os olhos brilham (OlharTempestade, fase Sun) e nove caudas de luz ondulam atrás das costas. Só lê os atributos do servidor (SabioCampo).
+-- a pele acesa e a calça 3D, os olhos brilham (OlharTempestade, fase Sun) e nove esferas negras lisas flutuam atrás dos ombros. Só lê os atributos do servidor (SabioCampo).
 
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
@@ -12,6 +12,7 @@ local Olhar = require(script.Parent:WaitForChild("OlharTempestade"))
 local HeroMoves = require(script.Parent:WaitForChild("HeroMoves"))
 local CameraCine = require(script.Parent:WaitForChild("CameraCine"))
 local Audio = require(script.Parent:WaitForChild("Audio"))
+local SeaMesh = require(script.Parent:WaitForChild("SeaMesh"))
 local kit, V, CF, ANG, TAU = K.kit, K.V, K.CF, K.ANG, K.TAU
 local LEAF, PALE = GameConfig.ModoSabio.Color, Color3.fromRGB(214, 255, 190)
 local GOLD, LIGHT, EMBER = GameConfig.ModoRikudou.Color, Color3.fromRGB(255, 236, 160), Color3.fromRGB(255, 122, 20)
@@ -136,75 +137,71 @@ local function open(who: Player, fresh: boolean)
 	end
 end
 
--- nove caudas de luz saindo da base das costas: fitas curvas que afinam até a ponta e ondulam uma depois da outra. Somem com a pasta delas
-local RIBBON = ColorSequence.new({ ColorSequenceKeypoint.new(0, GOLD), ColorSequenceKeypoint.new(0.7, Color3.fromRGB(255, 150, 24)), ColorSequenceKeypoint.new(1, EMBER) })
-local VEIL = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.55), NumberSequenceKeypoint.new(0.25, 0.12), NumberSequenceKeypoint.new(1, 0.3) })
-local function plumes(root: BasePart): Instance
-	local home = Instance.new("Folder")
-	home.Name = "PlumasRikudou"
-	local list = {}
-	for i = 1, 9 do
-		local a, b = Instance.new("Attachment"), Instance.new("Attachment")
-		a.Name, b.Name = "PlumaBase", "PlumaPonta"
-		a.Parent, b.Parent = root, root
-		local e = kit.beam(home, a, b, RIBBON, 0.62, 0.02, VEIL)
-		e.LightEmission = 0.35
-		list[i] = { a, b, e }
+-- O CORPO DO MODO RIKUDOU: a calça 3D folgada com a sandália, e a pele acesa no rosto, nas mãos e nos pés (malhas de tools/fauna/rikudou.py). As peças são de Neon porque o
+-- Neon da própria perna ou do próprio braço some debaixo da camisa e da calça, e a cabeça clássica não o mostra. Ficam na pasta "CorpoRikudou" do personagem e somem com ela.
+-- Sem malha (o Roblox não liberou), a calça da loja que já está no corpo continua valendo.
+local BODY: { [string]: { string } } = { ["Left Leg"] = { "CalcaE", "PeE" }, ["Right Leg"] = { "CalcaD", "PeD" }, Torso = { "Cintura" }, ["Left Arm"] = { "Mao" }, ["Right Arm"] = { "Mao" } }
+local BRIGHT = Color3.fromRGB(168, 168, 168) -- a pele brilha mais que o pano, sem estourar até ficar branca
+local function attach(name: string, host: BasePart, scale: number, home: Instance)
+	local piece = SeaMesh.pieces("Rikudou")[name]
+	if not piece or not piece.part:IsA("MeshPart") then
+		return
 	end
-	home.Parent = kit.folder()
-	local born = os.clock()
-	local link: RBXScriptConnection
-	link = RunService.Heartbeat:Connect(function()
-		if not home.Parent or not root.Parent then
-			link:Disconnect()
-			home:Destroy()
-			for _, p in ipairs(list) do
-				p[1]:Destroy()
-				p[2]:Destroy()
+	local part, at = SeaMesh.clone(piece, scale, home)
+	part.Name = name
+	part.Anchored, part.CanCollide, part.CanTouch, part.CanQuery, part.Massless, part.CastShadow = false, false, false, false, true, false
+	if name == "Mao" or name == "Cabeca" or string.sub(name, 1, 2) == "Pe" then
+		part.Color = BRIGHT
+	end
+	part.CFrame = host.CFrame * at
+	local weld = Instance.new("Weld")
+	weld.Part0, weld.Part1, weld.C0 = host, part, at
+	weld.Parent = part
+end
+local function body(model: Model): Instance
+	local home = Instance.new("Folder")
+	home.Name = "CorpoRikudou"
+	home.Parent = model
+	task.spawn(function()
+		SeaMesh.pieces("Rikudou") -- na primeira vez pode esperar a estante do servidor
+		for limb, names in pairs(BODY) do
+			local host = model:FindFirstChild(limb)
+			if home.Parent and host and host:IsA("BasePart") then
+				for _, name in ipairs(names) do
+					attach(name, host, 1, home)
+				end
 			end
-			return
 		end
-		local eye = workspace.CurrentCamera
-		if eye and (eye.CFrame.Position - root.Position).Magnitude > 260 then
-			return -- longe demais para ver: não gasta conta
-		end
-		local now = os.clock()
-		local k = math.min(1, (now - born) / 0.5)
-		k = k * (2 - k)
-		for i, p in ipairs(list) do
-			local t = (i - 5) / 4 -- -1 a 1, da esquerda para a direita
-			local sway, lag = math.sin(now * 1.9 + i * 0.8), math.sin(now * 1.9 + i * 0.8 - 1.1) -- a ponta chega depois
-			local way = t * 1.7 + 0.1 * sway
-			local out = V(math.sin(way), math.cos(way), 0)
-			local long = 3.9 - 0.5 * math.abs(t) + 0.2 * sway
-			local base = V(t * 0.3, -0.75, 0.55)
-			local tip = base + (out * long + V(0, 0.7, 1.7 + 0.3 * lag)) * k
-			-- o eixo X de cada ponta diz para onde a fita sai e para onde ela chega: sai para trás e termina virada para cima
-			p[1].CFrame = CFrame.fromMatrix(base, (V(0, -0.15, 1) + out * 0.45).Unit, V(0, 1, 0))
-			p[2].CFrame = CFrame.fromMatrix(tip, (V(0.35 * lag - 0.5 * t, 1, -0.25) + out * 0.2).Unit, V(0, 0, 1))
-			p[3].CurveSize0, p[3].CurveSize1 = 2 * k, 1.5 * k
+		for _ = 1, 80 do -- o rosto só acende quando os olhos do desenho já estão por cima
+			if not home.Parent then
+				return
+			end
+			local sheet = Olhar.masked(model) and model:FindFirstChild("OlharFolha", true)
+			local head = sheet and sheet.Parent
+			if head and head:IsA("BasePart") then
+				local shape = head:FindFirstChildOfClass("SpecialMesh")
+				attach("Cabeca", head, head.Size.Y * (if shape then shape.Scale.Y / 1.25 else 1), home)
+				return
+			end
+			task.wait(0.25)
 		end
 	end)
 	return home
 end
--- COROA DE ECLIPSES: nove esferas negras em leque atrás dos ombros, cada uma com um anel dourado inclinado que gira. A do meio é a maior; respiram uma depois da outra
-local INK, SEAM = Color3.fromRGB(5, 4, 8), Color3.fromRGB(255, 196, 64)
-local function eclipses(root: BasePart): Instance
+-- AS NOVE ESFERAS: bolas negras lisas, em leque atrás dos ombros. A do meio é a maior; respiram uma depois da outra
+local INK = Color3.fromRGB(12, 12, 15)
+local RAYS, WHIRL = "rbxassetid://1085001473", "rbxassetid://6805553497"
+local function spheres(root: BasePart): Instance
 	local home = Instance.new("Folder")
 	home.Name = "OrbesRikudou"
-	local list: { { BasePart } } = {}
-	local function make(shape: Enum.PartType, material: Enum.Material, color: Color3, name: string): BasePart
+	local list: { BasePart } = {}
+	for i = 1, 9 do
 		local p = Instance.new("Part")
-		p.Name, p.Shape, p.Material, p.Color = name, shape, material, color
+		p.Name, p.Shape, p.Material, p.Color = "Orbe", Enum.PartType.Ball, Enum.Material.SmoothPlastic, INK
 		p.Anchored, p.CanCollide, p.CanTouch, p.CanQuery, p.CastShadow = true, false, false, false, false
 		p.Size, p.CFrame = V(0.05, 0.05, 0.05), root.CFrame
 		p.Parent = home
-		return p
-	end
-	for i = 1, 9 do
-		local orb = make(Enum.PartType.Ball, Enum.Material.SmoothPlastic, INK, "Eclipse")
-		orb.Reflectance = 0.02
-		list[i] = { orb, make(Enum.PartType.Cylinder, Enum.Material.Neon, SEAM, "Anel") }
+		list[i] = p
 	end
 	home.Parent = kit.folder()
 	local born = os.clock()
@@ -222,7 +219,7 @@ local function eclipses(root: BasePart): Instance
 		local speed = root.CFrame:VectorToObjectSpace(root.AssemblyLinearVelocity)
 		local want = V(math.clamp(-speed.X, -30, 30), math.clamp(-speed.Y, -30, 30), math.clamp(-speed.Z, -30, 30)) * 0.02
 		lean = lean:Lerp(want, math.min(1, (dt or 1 / 60) * 6)) -- correndo, o leque fica um pouco para trás
-		for i, pair in ipairs(list) do
+		for i, orb in ipairs(list) do
 			local t = (i - 5) / 4 -- -1 a 1, da esquerda para a direita
 			local k = math.clamp((now - born - math.abs(t) * 0.35) / 0.4, 0, 1) -- abre do meio para as pontas
 			k = k * (2 - k)
@@ -233,10 +230,8 @@ local function eclipses(root: BasePart): Instance
 			if far then
 				at = root.CFrame * CF(0, 0, 1.5)
 			end
-			pair[1].Size = V(size, size, size)
-			pair[1].CFrame = at
-			pair[2].Size = V(size * 0.05, size * 1.55, size * 1.55)
-			pair[2].CFrame = at * ANG(0, 0, -way) * ANG(0.35 * math.sin(now * 1.3 + i), 0, math.rad(68)) -- o eixo do cilindro é o X
+			orb.Size = V(size, size, size)
+			orb.CFrame = at
 		end
 	end)
 	return home
@@ -249,9 +244,9 @@ local function shineOn(who: Player, fresh: boolean)
 		return
 	end
 	task.spawn(wear, who, "Rikudou", Olhar.Sun)
-	local coat = Instance.new("Highlight") -- a luz do corpo: amarela e forte, mas a roupa e o rosto continuam à vista
+	local coat = Instance.new("Highlight") -- um véu fino de luz e o contorno claro: quem brilha de verdade é a pele (body), e o desenho da roupa continua à vista
 	coat.Name = "LuzRikudou"
-	coat.FillColor, coat.FillTransparency, coat.OutlineColor, coat.OutlineTransparency = Color3.fromRGB(255, 218, 60), 0.6, LIGHT, 0.1
+	coat.FillColor, coat.FillTransparency, coat.OutlineColor, coat.OutlineTransparency = Color3.fromRGB(255, 218, 60), 0.86, LIGHT, 0.3
 	coat.DepthMode, coat.Adornee = Enum.HighlightDepthMode.Occluded, model
 	coat.Parent = kit.folder()
 	local lamp = Instance.new("PointLight")
@@ -261,11 +256,18 @@ local function shineOn(who: Player, fresh: boolean)
 	host.Name, host.Position = "FaiscasRikudou", V(0, -1, 0)
 	host.Parent = root
 	kit.emitter(host, kit.TEX.star, GOLD, { Rate = 7, Lifetime = NumberRange.new(0.8, 1.4), Speed = NumberRange.new(1, 3), SpreadAngle = Vector2.new(180, 180), Size = kit.seq(0, 0, 0.3, 0.26, 1, 0), LightEmission = 0.6 })
-	glow[who] = { coat, lamp, host, plumes(root), eclipses(root) }
+	local halo = Instance.new("Attachment") -- o clarão macio em volta do corpo, sempre por trás dele
+	halo.Name = "HaloRikudou"
+	halo.Parent = root
+	kit.emitter(halo, kit.TEX.glow, GOLD, { Rate = 2, Lifetime = NumberRange.new(1.4), Speed = NumberRange.new(0), Size = kit.seq(0, 7, 0.5, 8.4, 1, 7), Transparency = kit.seq(0, 1, 0.5, 0.8, 1, 1), LightEmission = 1, LockedToPart = true, ZOffset = -3 })
+	glow[who] = { coat, lamp, host, halo, body(model), spheres(root) }
 	if fresh then
 		local ground = root.Position + kit.GROUND
 		Audio.play("Slam", 0.7, 1.15, if who == me then nil else ground)
 		kit.groundRing(ground + V(0, 0.3, 0), LIGHT, 22, 0.5, 1.6)
+		-- os raios de luz e o giro de vento da transformação, das imagens do pacote de efeitos do dono (SSJCharge)
+		kit.emitter(halo, RAYS, GOLD, { Lifetime = NumberRange.new(0.45, 0.6), Speed = NumberRange.new(0), Size = kit.seq(0, 8, 1, 24), Transparency = kit.seq(0, 1, 0.3, 0.35, 1, 1), LightEmission = 1, LockedToPart = true, ZOffset = -2 }):Emit(4)
+		kit.emitter(halo, WHIRL, LIGHT, { Lifetime = NumberRange.new(0.4, 0.55), Speed = NumberRange.new(0), RotSpeed = NumberRange.new(500, 700), Size = kit.seq(0, 1, 1, 12), Transparency = kit.seq(0, 0.6, 0.6, 0.4, 1, 1), LightEmission = 1, LockedToPart = true, ZOffset = -1 }):Emit(3)
 		kit.groundRing(ground + V(0, 0.3, 0), EMBER, 13, 0.7, 1.1)
 		kit.cracks(ground, 9, GOLD, 8, 1.4)
 		kit.dust(ground, 11, kit.soil(ground).color)
@@ -285,6 +287,7 @@ local function watch(who: Player)
 	local function ready() -- quem escolheu este poder já deixa os rostos pintados (a pintura é dividida em pedacinhos e feita uma vez só)
 		if who:GetAttribute("EquippedPower") == "Vendaval" then
 			task.delay(2, Olhar.preload, false)
+			task.delay(3, SeaMesh.pieces, "Rikudou")
 		end
 	end
 	who:GetAttributeChangedSignal("EquippedPower"):Connect(ready)

@@ -507,8 +507,10 @@ mãos primeiro). Os cliques alternam dois cortes de espada, a palma e a cabeçad
 ![O salto do Gamabunta](preview/gamabunta_salto.png)
 
 **Modo Rikudou** (lutador `Vendaval`, tecla **P**, `GameConfig.ModoRikudou`): 2,6 segundos juntando luz e o modo dura 100 segundos, com 35% a mais de dano. O corpo ganha
-uma luz dourada, nove caudas de luz saem das costas e os olhos (o mesmo desenho do Modo Sábio) brilham. Só um modo fica ligado: começar o outro troca, e o gigante do primeiro vai embora.
-A pele fica amarela e ele veste camisa, calça, manto 3D, duas mangas 3D e as listras do rosto da loja do Roblox (`Combat/RoupaSabio`). Atrás dos ombros abre a **Coroa de Eclipses**, desenho deste jogo: nove esferas negras em leque, cada uma com um anel dourado que gira (`SabioCliente`).
+a pele acesa e os olhos (o mesmo desenho do Modo Sábio) brilham. Só um modo fica ligado: começar o outro troca, e o gigante do primeiro vai embora.
+Ele veste camisa, calça, manto 3D, duas mangas 3D, as listras do rosto e o **cabelo** 3D de pontas laranja com a faixa na testa (121633646464953), tudo da loja do Roblox (`Combat/RoupaSabio`, números em `GameConfig.RoupaModos.Rikudou`). O cabelo e o chapéu do jogador somem durante o modo e voltam depois.
+Por cima entram peças 3D deste projeto (`tools/fauna/rikudou.py` → `SeaMeshes/Rikudou1` a `Rikudou3`): a **calça folgada** com dobras, faixa preta com anel e sandália, e a **pele acesa** no rosto, nas mãos e nos pés. São peças próprias porque o Neon da perna e do braço some debaixo da roupa clássica do Roblox. O brilho da pele se ajusta em `BRIGHT` (`SabioCliente`) e o da calça em `CALMER` (`SeaMesh`, o mesmo da Kurama).
+Atrás dos ombros flutuam nove esferas negras lisas, sem anel. Os raios de luz e o giro de vento da transformação usam duas imagens do pacote de efeitos do dono (1085001473 e 6805553497).
 
 | Tecla | Golpe | O que faz |
 |---|---|---|

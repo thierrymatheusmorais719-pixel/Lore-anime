@@ -1,7 +1,7 @@
 --!strict
 -- RoupaSabio (ModuleScript) — ServerScriptService > Combat > RoupaSabio
 -- A ROUPA DOS MODOS SÁBIO E RIKUDOU: itens da loja do Roblox (GameConfig.RoupaModos) que entram no corpo quando o modo liga e saem quando ele acaba.
--- No Modo Rikudou a pele também fica amarela (GameConfig.PeleModos).
+-- No Modo Rikudou a pele também fica amarela (GameConfig.PeleModos) e o cabelo do jogador dá lugar ao do modo.
 -- O personagem é R6: nele o Roblox não veste camisa 3D "por cima" (layered clothing), então o volume vem de acessórios 3D rígidos (manto e mangas) sobre camisa e calça.
 -- O próprio Roblox monta os itens num boneco-molde (HumanoidDescription); daqui saem cópias. A roupa do jogador fica guardada e volta igual.
 -- Item que não carregar é ignorado com aviso no Output, e o jogo tenta de novo na próxima vez.
@@ -18,7 +18,8 @@ local worn: { [Player]: Worn } = {}
 local pieces: { [string]: { [string]: Instance } } = {} -- modo -> molde de cada item, pronto para copiar
 local loading: { [string]: boolean } = {}
 
-local FIELD: { [string]: string } = { Shirt = "Shirt", Pants = "Pants", Manto = "BackAccessory", MangaDireita = "ShouldersAccessory", MangaEsquerda = "ShouldersAccessory", Rosto = "FaceAccessory" }
+local FIELD: { [string]: string } = { Shirt = "Shirt", Pants = "Pants", Manto = "BackAccessory", MangaDireita = "ShouldersAccessory", MangaEsquerda = "ShouldersAccessory", Rosto = "FaceAccessory", Cabelo = "HairAccessory" }
+local TOP: { [Enum.AccessoryType]: boolean } = { [Enum.AccessoryType.Hair] = true, [Enum.AccessoryType.Hat] = true } -- o cabelo e o chapéu do jogador atravessariam o do modo
 
 -- um item de cada vez: se um saiu da loja, os outros continuam
 local function fetch(mode: string, slot: string, id: number)
@@ -154,7 +155,7 @@ function RoupaSabio.wear(player: Player, mode: string)
 		if (thing:IsA("Shirt") and set.Shirt) or (thing:IsA("Pants") and set.Pants) or (thing:IsA("ShirtGraphic") and set.Shirt) then
 			thing.Parent = nil
 			table.insert(w.stored, thing)
-		elseif set.Manto and thing:IsA("Accessory") and (thing.AccessoryType == Enum.AccessoryType.Back or thing.AccessoryType == Enum.AccessoryType.Shoulder) then
+		elseif thing:IsA("Accessory") and ((set.Manto and (thing.AccessoryType == Enum.AccessoryType.Back or thing.AccessoryType == Enum.AccessoryType.Shoulder)) or (set.Cabelo and TOP[thing.AccessoryType])) then
 			local handle = thing:FindFirstChild("Handle") -- capa, asa ou ombreira do jogador atravessaria o manto
 			if handle and handle:IsA("BasePart") then
 				w.hidden[handle] = handle.Transparency

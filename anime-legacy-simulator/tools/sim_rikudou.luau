@@ -102,7 +102,7 @@ game:GetService("Players").CreateHumanoidModelFromDescriptionAsync = function(_,
 		end
 		x.Parent = m
 	end
-	put("Shirt", d.Shirt, "S") put("Pants", d.Pants, "P") put("Accessory", d.BackAccessory, "A") put("Accessory", d.ShouldersAccessory, "A") put("Accessory", d.FaceAccessory, "A")
+	put("Shirt", d.Shirt, "S") put("Pants", d.Pants, "P") put("Accessory", d.BackAccessory, "A") put("Accessory", d.ShouldersAccessory, "A") put("Accessory", d.FaceAccessory, "A") put("Accessory", d.HairAccessory, "A")
 	return m
 end
 SIM.classMethods.Humanoid.AddAccessory = function(self, x) x.Parent = self.Parent end
@@ -110,6 +110,21 @@ local function dressed(char)
 	local n = 0
 	for _, x in ipairs(char:GetChildren()) do if x:GetAttribute("RoupaSabio") then n += 1 end end
 	return n
+end
+local function own(kind) -- um acessório do próprio jogador
+	local x, h = Instance.new("Accessory"), Instance.new("Part")
+	x.AccessoryType, h.Name = kind, "Handle"
+	h.Parent = x
+	x.Parent = p.Character
+	return x
+end
+local ownHair, ownHat = own(Enum.AccessoryType.Hair), own(Enum.AccessoryType.Hat)
+for _, name in ipairs({ "Torso", "Left Arm", "Right Arm", "Left Leg", "Right Leg" }) do -- o boneco do teste é R15: ganha os membros do R6, onde a calça e a pele acesa se prendem
+	if not p.Character:FindFirstChild(name) then
+		local limb = Instance.new("Part")
+		limb.Name, limb.Size = name, if name == "Torso" then V(2, 2, 1) else V(1, 2, 1)
+		limb.CFrame, limb.Parent = p.Character.HumanoidRootPart.CFrame, p.Character
+	end
 end
 local skin0 = p.Character.Head.Color
 print("LIGAR")
@@ -123,12 +138,12 @@ check(attr("Rikudou") == true and not p.Character.HumanoidRootPart.Anchored, "o 
 check(math.abs(left("RikudouUntil") - sun.Duration) < 1.5, "dura 100 segundos", left("RikudouUntil"))
 SIM.frames(30)
 check(Olhar.stage(p.Character) == Olhar.Sun, "os olhos do desenho aparecem no rosto", Olhar.stage(p.Character))
-check(workspace:FindFirstChild("PlumasRikudou", true) ~= nil and workspace:FindFirstChild("LuzRikudou", true) ~= nil, "a luz do corpo e as plumas aparecem")
+check(workspace:FindFirstChild("PlumasRikudou", true) == nil and workspace:FindFirstChild("LuzRikudou", true) ~= nil and workspace:FindFirstChild("HaloRikudou", true) ~= nil, "a luz do corpo aparece, sem as caudas nas costas")
 SIM.frames(90)
 do
 	local asked = 0
 	for _, id in pairs(GameConfig.RoupaModos.Rikudou) do asked += if shop[id] then 1 else 0 end
-	check(asked == 6 and dressed(p.Character) == 6, "camisa, calça, manto, as duas mangas e as listras do rosto no corpo", asked .. " / " .. dressed(p.Character))
+	check(asked == 7 and dressed(p.Character) == 7, "camisa, calça, manto, as duas mangas, as listras do rosto e o cabelo no corpo", asked .. " / " .. dressed(p.Character))
 	check(p.Character.Head.Color == GameConfig.PeleModos.Rikudou, "a pele fica amarela")
 	local seen = true
 	for _, x in ipairs(p.Character:GetChildren()) do
@@ -138,12 +153,22 @@ do
 	local home, orbs, back = workspace:FindFirstChild("OrbesRikudou", true), 0, true
 	local root = p.Character.HumanoidRootPart
 	for _, x in ipairs(home and home:GetChildren() or {}) do
-		if x.Name == "Eclipse" then
+		if x.Name == "Orbe" then
 			orbs += 1
 			back = back and root.CFrame:PointToObjectSpace(x.Position).Z > 0.8
 		end
 	end
-	check(orbs == 9 and back, "nove esferas negras, todas atrás do corpo", orbs)
+	check(orbs == 9 and #home:GetChildren() == 9 and back, "nove esferas negras lisas, sem anel, todas atrás do corpo", orbs)
+	check(ownHair.Handle.Transparency == 1 and ownHat.Handle.Transparency == 1, "o cabelo e o chapéu do jogador saem para o do modo entrar")
+	SIM.frames(40)
+	local suit, hold, neon = p.Character:FindFirstChild("CorpoRikudou"), {}, true
+	for _, x in ipairs(suit and suit:GetChildren() or {}) do
+		local w = x:FindFirstChildOfClass("Weld")
+		hold[x.Name .. (w and w.Part0.Name or "?")] = true
+		neon = neon and x.Material == Enum.Material.Neon and not x.Anchored and not x.CanCollide
+	end
+	check(hold["CalcaELeft Leg"] and hold["CalcaDRight Leg"] and hold.CinturaTorso, "a calça 3D está presa nas duas pernas e na cintura")
+	check(neon and hold["MaoLeft Arm"] and hold["MaoRight Arm"] and hold["PeELeft Leg"] and hold["PeDRight Leg"] and hold.CabecaHead, "a pele acesa cobre o rosto, as mãos e os pés")
 end
 check(shows(fox.Label) and not shows(toad.Label), "a tecla G agora mostra a Kurama, sem botão repetido")
 
@@ -322,7 +347,7 @@ check(attr("Sabio") == true and attr("Rikudou") ~= true and left("RikudouUntil")
 SIM.frames(60)
 check(giant() == nil and Temas.Mouths[p.Character] == nil, "e a Kurama vai embora com ele")
 check(workspace:FindFirstChild("OrbesRikudou", true) == nil and p.Character.Head.Color == skin0, "as esferas somem e a pele volta à cor de antes")
-check(workspace:FindFirstChild("PlumasRikudou", true) == nil and workspace:FindFirstChild("LuzRikudou", true) == nil, "a luz e as plumas somem, sem sobra")
+check(p.Character:FindFirstChild("CorpoRikudou") == nil and workspace:FindFirstChild("LuzRikudou", true) == nil and workspace:FindFirstChild("HaloRikudou", true) == nil and ownHair.Handle.Transparency == 0 and ownHat.Handle.Transparency == 0, "a luz, a calça e a pele acesa somem sem sobra, e o cabelo do jogador volta")
 check(Olhar.stage(p.Character) == Olhar.Sage, "o rosto passa para o do Modo Sábio", Olhar.stage(p.Character))
 check(shows(toad.Label) and not shows(fox.Label), "a tecla G volta a mostrar o Gamabunta")
 SIM.run(math.max(0, left(sun.Id .. "ReadyAt")) + 0.5)

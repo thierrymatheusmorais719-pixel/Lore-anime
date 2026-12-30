@@ -430,8 +430,9 @@ GameConfig.RoupaModos = { Sabio = {
 	MangaDireita = 73187951861644, -- (R) Naruto Six Paths Sleeve GLOWING, 3D (Fijis Domain)
 	MangaEsquerda = 96595095782033, -- (L) Naruto Six Paths Sleeve GLOWING, 3D (Fijis Domain)
 	Rosto = 122387425568912, -- Naruto's Whisker Marks: três listras de cada lado (iEycest)
+	Cabelo = 121633646464953, -- Naruto Six Path: cabelo de pontas laranja com a faixa na testa, 3D (Anicore)
 } } :: { [string]: { [string]: number } }
--- a cor da pele enquanto o modo está ligado
+-- a cor da pele enquanto o modo está ligado; por cima dela o SabioCliente põe a pele acesa (rosto, mãos e pés) e a calça 3D (malhas SeaMeshes.Rikudou)
 GameConfig.PeleModos = { Rikudou = Color3.fromRGB(255, 214, 64) } :: { [string]: Color3 }
 -- GAMABUNTA (tecla G, só com o Modo Sábio): o sapo do arquivo do dono do jogo cai do céu e leva você na cabeça. Os números dele estão em GameConfig.Guardioes.Gamabunta
 GameConfig.Gamabunta = { Id = "Gamabunta", Name = "Gamabunta", Label = "Gamabunta", Key = Enum.KeyCode.G, Kind = "Toad", Color = Color3.fromRGB(226, 96, 78), Cooldown = 70,
