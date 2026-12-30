@@ -21,6 +21,7 @@ local LobbyConfig = require(Modules:WaitForChild("LobbyConfig"))
 local LobbyUi = require(Modules:WaitForChild("LobbyUi"))
 local Remotes = ReplicatedStorage:WaitForChild("Remotes")
 local CrewRequest = Remotes:WaitForChild("CrewRequest") :: RemoteEvent
+local AparenciaRequest = Remotes:WaitForChild("AparenciaRequest") :: RemoteEvent
 local player = Players.LocalPlayer
 local playerGui = player:WaitForChild("PlayerGui")
 local NAME = "Início"
@@ -187,6 +188,10 @@ local function begin()
 		color = function(index: number)
 			CrewRequest:FireServer("Cor", index)
 		end,
+		look = function(id: string, index: number)
+			AparenciaRequest:FireServer(id, index)
+		end,
+		turn = c.turn,
 		option = function(key: string, value: string)
 			(Remotes:WaitForChild("SetOption") :: RemoteEvent):FireServer(key, value)
 		end,
@@ -197,13 +202,16 @@ local function begin()
 		page = c.shot,
 	}, started)
 	tela = t
-	for _, name in ipairs({ "Graphics", "Music", "FxLow", "SomOff", "Hero", "Cor", "Level" }) do
+	for _, name in ipairs({ "Graphics", "Music", "FxLow", "SomOff", "Hero", "Cor", "Level", "Aparencia" }) do
 		table.insert(links, player:GetAttributeChangedSignal(name):Connect(t.refresh)) -- mostra o que o servidor aceitou
 	end
 	table.insert(links, player:GetAttributeChangedSignal("Hero"):Connect(function()
 		c.hero(true)
 	end))
 	table.insert(links, player:GetAttributeChangedSignal("Cor"):Connect(function()
+		c.hero(false)
+	end))
+	table.insert(links, player:GetAttributeChangedSignal("AparenciaVez"):Connect(function()
 		c.hero(false)
 	end))
 	if started then -- a proteção do servidor é só da primeira vez: apanhou, volta para o jogo

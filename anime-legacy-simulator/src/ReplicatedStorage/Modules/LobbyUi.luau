@@ -10,6 +10,7 @@ local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
 local Modules = script.Parent
 local Audio = require(Modules:WaitForChild("Audio"))
+local AparenciaConfig = require(Modules:WaitForChild("AparenciaConfig"))
 local CrewConfig = require(Modules:WaitForChild("CrewConfig"))
 local DayCycle = require(Modules:WaitForChild("DayCycle"))
 local GameConfig = require(Modules:WaitForChild("GameConfig"))
@@ -17,6 +18,7 @@ local Graphics = require(Modules:WaitForChild("Graphics"))
 local LobbyArte = require(Modules:WaitForChild("LobbyArte"))
 local LobbyConfig = require(Modules:WaitForChild("LobbyConfig"))
 local SeaConfig = require(Modules:WaitForChild("SeaConfig"))
+local Modelos = require(Modules:WaitForChild("Modelos"))
 local WeatherConfig = require(Modules:WaitForChild("WeatherConfig"))
 
 local LobbyUi = {}
@@ -29,6 +31,8 @@ export type Actions = {
 	play: () -> (),
 	hero: (index: number) -> (),
 	color: (index: number) -> (),
+	look: (id: string, index: number) -> (), -- escolha da página APARÊNCIA; "Limpar" volta tudo ao avatar
+	turn: (back: boolean) -> (), -- personagem de costas, para ver a capa
 	option: (key: string, value: string) -> (), -- opção guardada no servidor (Graphics, Music)
 	toggle: (attribute: string) -> (), -- opção só desta tela (FxLow, SomOff)
 	buy: (pass: CrewConfig.Pass, say: (text: string) -> ()) -> (),
@@ -638,8 +642,10 @@ function LobbyUi.create(gui: ScreenGui, actions: Actions, again: boolean): Tela
 	end
 
 	------------------------------------------------------------ páginas de dentro
+	local tab = "Cabelo" -- aba aberta na página APARÊNCIA
+	local redraw: () -> ()
 	local PW, PH = 460, 452
-	local function inner(name: string, title: string, art: string): Frame
+	local function inner(name: string, title: string, art: string, back: string?): Frame
 		local small, k, w, h = measure()
 		if small then
 			k = math.clamp(math.min((h - 16) / (PH + 6), (w - 20) / (PW + 20)), 0.4, 1.4)
@@ -648,7 +654,7 @@ function LobbyUi.create(gui: ScreenGui, actions: Actions, again: boolean): Tela
 		local box = glass(f, name, 0, 0, PW, PH)
 		heading(box, PW, title, art, false)
 		local b = button(box, "Voltar", 14, PH - 60, 150, 46, { title = "VOLTAR", art = "Voltar", color = C.Teal }, function()
-			open("Inicio")
+			open(back or "Inicio")
 		end)
 		table.insert(home, b)
 		return box
@@ -716,8 +722,130 @@ function LobbyUi.create(gui: ScreenGui, actions: Actions, again: boolean): Tela
 			end)
 			table.insert(home, b)
 		end
-		local tip = text(box, "Aviso", 180, PH - 60, PW - 196, 46, "O herói muda as artes J e U.\nSeus poderes e seu nível continuam iguais.", 11, C.Dim, BODY)
-		tip.TextWrapped = true
+		text(box, "Aviso", 150, 306, PW - 164, 24, "O herói muda as artes J e U. Poderes e nível não mudam.", 10, C.Dim, BODY)
+		table.insert(home, button(box, "Aparencia", 178, PH - 60, PW - 192, 46, { title = "APARÊNCIA", art = "Heroi", color = C.Gold }, function()
+			open("Aparencia")
+		end))
+	end
+
+	-- a própria peça dentro do botão, enquadrada pelo tamanho dela
+	local LIMB_AT: { [string]: CFrame } = { ["Right Arm"] = CFrame.new(1.5, 0, 0), ["Left Arm"] = CFrame.new(-1.5, 0, 0), ["Right Leg"] = CFrame.new(0.5, -2, 0), ["Left Leg"] = CFrame.new(-0.5, -2, 0) }
+	local function showcase(parent: Instance, slot: AparenciaConfig.Slot, name: string, hair: Color3)
+		local shelf = Modelos.find("Aparencia", 0)
+		local box = shelf and shelf:FindFirstChild(slot.Id)
+		local source = box and box:FindFirstChild(name)
+		if not source then
+			return
+		end
+		local view = make("ViewportFrame", parent, "Peca", 3, 3, 52, 52) :: ViewportFrame
+		view.Ambient, view.LightColor, view.LightDirection = Color3.fromRGB(150, 150, 160), C.White, Vector3.new(0.4, -1, 0.8)
+		local model = Instance.new("Model")
+		for _, piece in ipairs(source:GetChildren()) do
+			if piece:IsA("BasePart") then
+				local part = piece:Clone()
+				part.CFrame = (LIMB_AT[piece.Name] or CFrame.identity) * piece.CFrame
+				part.Anchored = true
+				if slot.Id == "Cabelo" or slot.Id == "Barba" then
+					part.Color = hair:Lerp(C.White, 0.12)
+				end
+				part.Parent = model
+			end
+		end
+		model.Parent = view
+		local at, size = model:GetBoundingBox()
+		local far = math.max(size.Magnitude, 0.6) * 1.12
+		local lens = Instance.new("Camera")
+		lens.FieldOfView = 50
+		-- a frente do corpo é -Z; a capa se vê por trás
+		lens.CFrame = CFrame.lookAt(at.Position + Vector3.new(0.45, 0.22, if slot.Id == "Costas" then 1 else -1).Unit * far, at.Position)
+		lens.Parent = view
+		view.CurrentCamera = lens
+	end
+
+	-- APARÊNCIA: abas em cima, uma fileira por tipo de peça. O personagem da cena muda na hora em que o servidor aceita
+	local rolls: { [string]: number } = {} -- onde cada fileira estava, para não voltar ao começo a cada toque
+	local function lookPage()
+		local box = inner("Aparencia", "APARÊNCIA", "Heroi", "Personagem")
+		local look = AparenciaConfig.decode(player:GetAttribute("Aparencia"))
+		local tw = (PW - 28 - 18) / #AparenciaConfig.Groups
+		for i, g in ipairs(AparenciaConfig.Groups) do
+			local on = g.Id == tab
+			local b = make("TextButton", box, "Aba" .. g.Id, 14 + (i - 1) * (tw + 6) + tw / 2, 74, tw, 32) :: TextButton
+			b.AnchorPoint = Vector2.new(0.5, 0.5)
+			b.Text, b.Font, b.TextSize, b.TextColor3 = g.Name, TITLE, 20, if on then C.Night else C.Foam
+			b.BackgroundColor3, b.BackgroundTransparency = if on then C.Gold else C.Deep, if on then 0 else 0.2
+			round(b, 8)
+			stroke(b, C.Gold, 1.5, if on then 0 else 0.6)
+			react(b, 1.05)
+			b.Activated:Connect(function()
+				if tab ~= g.Id then
+					tab = g.Id
+					Audio.play("BotaoTroca", 0.6)
+					actions.page(tab)
+					actions.turn(false)
+					redraw()
+				end
+			end)
+			table.insert(home, b)
+		end
+		local row = 0
+		for _, slot in ipairs(AparenciaConfig.Slots) do
+			if slot.Group == tab then
+				local y = 98 + row * 97
+				row += 1
+				local mine = look[slot.Id] or AparenciaConfig.default(slot.Id)
+				text(box, "Tipo" .. slot.Id, 18, y, PW - 36, 20, slot.Name, 14, C.Gold, BOLD)
+				local strip = make("ScrollingFrame", box, "Fileira" .. slot.Id, 14, y + 20, PW - 28, 74) :: ScrollingFrame
+				strip.ScrollingDirection = Enum.ScrollingDirection.X
+				strip.ScrollBarThickness, strip.ScrollBarImageColor3 = 5, C.Teal
+				strip.ElasticBehavior = Enum.ElasticBehavior.WhenScrollable
+				local first, count = if slot.None then 0 else 1, AparenciaConfig.count(slot)
+				strip.CanvasSize = U2((count - first + 1) * 66 + 6, 0)
+				strip.CanvasPosition = Vector2.new(rolls[slot.Id] or math.max(0, (mine - first) * 66 - 180), 0)
+				strip:GetPropertyChangedSignal("CanvasPosition"):Connect(function()
+					rolls[slot.Id] = strip.CanvasPosition.X
+				end)
+				for i = first, count do
+					local on = i == mine
+					local b = make("TextButton", strip, slot.Id .. i, 6 + (i - first) * 66 + 29, 34, 58, 58) :: TextButton
+					b.AnchorPoint = Vector2.new(0.5, 0.5)
+					b.Text = ""
+					b.BackgroundColor3, b.BackgroundTransparency = if slot.Colors and i > 0 then slot.Colors[i] else C.Deep:Lerp(C.White, 0.16), 0
+					round(b, 10)
+					stroke(b, if on then C.Gold else C.Night, if on then 3 else 1.5, if on then 0 else 0.35)
+					if i == 0 then
+						local none = text(b, "Nenhum", 0, 0, 58, 58, slot.None :: string, 13, C.Foam, BOLD)
+						none.TextXAlignment = Enum.TextXAlignment.Center
+					elseif slot.Icons then
+						local pic = make("ImageLabel", b, "Peca", -9, if slot.Id == "Olhos" then 0 elseif slot.Id == "Boca" then -20 else -9, 76, 76) :: ImageLabel
+						pic.Image = AparenciaConfig.icon(slot, i)
+						b.BackgroundColor3 = Color3.fromRGB(237, 194, 158) -- o rosto é desenhado em preto fino: um fundo cor de pele deixa ver
+						b.ClipsDescendants = true
+					elseif slot.Models then
+						showcase(b, slot, slot.Models[i], (AparenciaConfig.slot("CorCabelo") :: any).Colors[look.CorCabelo or 1])
+					end
+					if on and i > 0 then
+						local seal = make("Frame", b, "Escolhido", 38, 2, 18, 18) :: Frame
+						seal.BackgroundColor3, seal.BackgroundTransparency, seal.ZIndex = C.Gold, 0, 4
+						round(seal, 9)
+						icon(seal, 3, 3, 12, "Certo", C.Night).ZIndex = 5
+					end
+					react(b, 1.07)
+					b.Activated:Connect(function()
+						actions.turn(slot.Id == "Costas")
+						if not on then
+							Audio.play("Train", 0.3, 1.2)
+							actions.look(slot.Id, i)
+						end
+					end)
+					table.insert(home, b)
+				end
+			end
+		end
+		table.insert(home, button(box, "Limpar", 178, PH - 60, PW - 192, 46, { title = "VOLTAR AO MEU AVATAR", color = C.Coral }, function()
+			actions.turn(false)
+			actions.look("Limpar", 0)
+		end))
 	end
 
 	local function shopPage()
@@ -764,7 +892,7 @@ function LobbyUi.create(gui: ScreenGui, actions: Actions, again: boolean): Tela
 		end
 	end
 
-	local PAGES: { [string]: () -> () } = { Inicio = startPage, Personagem = heroPage, Loja = shopPage, Ajustes = settingsPage }
+	local PAGES: { [string]: () -> () } = { Inicio = startPage, Personagem = heroPage, Aparencia = lookPage, Loja = shopPage, Ajustes = settingsPage }
 	local function draw()
 		clear()
 		PAGES[page]()
@@ -776,12 +904,14 @@ function LobbyUi.create(gui: ScreenGui, actions: Actions, again: boolean): Tela
 			end
 		end
 	end
+	redraw = draw
 	open = function(name: string)
 		if dead or leaving or name == page or not PAGES[name] then
 			return
 		end
 		page = name
-		actions.page(name)
+		actions.page(if name == "Aparencia" then tab else name)
+		actions.turn(false)
 		-- o que está na tela sai e o novo entra por cima
 		local old = table.clone(groups)
 		table.clear(groups)

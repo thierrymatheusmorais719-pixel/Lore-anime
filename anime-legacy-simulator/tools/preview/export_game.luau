@@ -247,6 +247,20 @@ local function emit(obj, r)
 		end
 		table.insert(parts, string.format('"im":%d,"ic":%s,"it":%s,"fit":%s', pictures[image], col(obj.ImageColor3 or Color3.new(1, 1, 1)), num(obj.ImageTransparency or 0), if obj.ScaleType == Enum.ScaleType.Stretch then "false" else "true"))
 	end
+	local id = cls == "ImageLabel" and string.match(tostring(obj.Image or ""), "id[=:]/*(%d%d%d%d%d%d+)") -- imagem do catálogo: a miniatura guardada em data/tex
+	if cls == "ViewportFrame" and obj.Name == "Peca" then -- peça da página APARÊNCIA: a miniatura da maior malha dela
+		local most = -1
+		for _, d in ipairs(obj:GetDescendants()) do
+			local mesh = if d.ClassName == "MeshPart" then d.MeshId elseif d.ClassName == "UnionOperation" then "id=356292040" else (d:FindFirstChildOfClass("SpecialMesh") or {}).MeshId
+			local own = d:IsA("BasePart") and mesh and string.match(mesh, "(%d%d%d%d%d%d+)")
+			if own and d.Size.Magnitude > most then
+				id, most = own, d.Size.Magnitude
+			end
+		end
+	end
+	if id then
+		table.insert(parts, string.format('"cat":"id_%s"', id))
+	end
 	if cls == "ViewportFrame" and obj:GetAttribute("Species") then
 		table.insert(parts, '"sp":' .. jstr(obj:GetAttribute("Species")))
 	end

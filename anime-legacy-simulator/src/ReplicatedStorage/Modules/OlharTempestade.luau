@@ -844,6 +844,13 @@ local function covering(model: Model, head: BasePart): { any }
 	for _, d in ipairs(head:GetChildren()) do
 		if d:IsA("Decal") then
 			table.insert(list, d)
+		elseif d.Name == "AparenciaRosto" then -- a cabeça clássica da página APARÊNCIA, com o rosto escolhido
+			table.insert(list, d)
+			for _, x in ipairs(d:GetChildren()) do
+				if x:IsA("Decal") then
+					table.insert(list, x)
+				end
+			end
 		end
 	end
 	for _, item in ipairs(model:GetChildren()) do

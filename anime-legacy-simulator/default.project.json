@@ -25,7 +25,8 @@
         "OrbeRoxo": { "$path": "tools/modelos/OrbeRoxo.rbxmx" },
         "CorteZoro1": { "$path": "tools/modelos/CorteZoro1.rbxmx" },
         "CorteZoro2": { "$path": "tools/modelos/CorteZoro2.rbxmx" },
-        "CorteZoro3": { "$path": "tools/modelos/CorteZoro3.rbxmx" }
+        "CorteZoro3": { "$path": "tools/modelos/CorteZoro3.rbxmx" },
+        "Aparencia": { "$path": "tools/modelos/Aparencia.rbxmx" }
       },
       "Remotes": {
         "$className": "Folder",
@@ -37,6 +38,7 @@
         "QuestRequest": { "$className": "RemoteEvent" },
         "BoatRequest": { "$className": "RemoteEvent" },
         "MountRequest": { "$className": "RemoteEvent" },
+        "AparenciaRequest": { "$className": "RemoteEvent" },
         "CrewRequest": { "$className": "RemoteEvent" },
         "EquipPower": { "$className": "RemoteEvent" },
         "JourneyRequest": { "$className": "RemoteEvent" },

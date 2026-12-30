@@ -38,6 +38,7 @@ end
 
 export type Cena = {
 	step: (dt: number) -> (), -- move a cena e a câmera
+	turn: (back: boolean) -> (), -- vira o personagem de costas ou de frente, para mostrar a capa
 	shot: (name: string) -> (), -- leva a câmera até outra tomada
 	hero: (cheer: boolean) -> (), -- refaz o personagem (herói ou faixa mudou)
 	leave: (inside: () -> (), done: () -> ()) -> (), -- entra no portal: `inside` no clarão, `done` quando a câmera chega ao jogo
@@ -317,6 +318,7 @@ function LobbyCena.open(player: Player): Cena
 	local cheerAt = -10
 	local leaveAt: number? = nil
 	local ground = CF(FLOOR)
+	local yaw, yawGoal = 0, 0 -- giro do personagem na página APARÊNCIA
 	local tint = dust(kit.at(host(FLOOR + V(0, 0.2, 0))), TEX.glow, C.Teal, { Rate = 0, Lifetime = NumberRange.new(0.7, 1.3), Speed = NumberRange.new(7, 15), SpreadAngle = Vector2.new(38, 38), EmissionDirection = Enum.NormalId.Top, Drag = 2, Size = seq(0, 0.7, 1, 0), LightEmission = 1 })
 	local wave = dust(kit.at(host(FLOOR + V(0, 0.15, 0))), TEX.ring, C.Teal, { Rate = 0, Lifetime = NumberRange.new(0.8), Speed = NumberRange.new(0.01), SpreadAngle = Vector2.zero, EmissionDirection = Enum.NormalId.Top, Orientation = Enum.ParticleOrientation.VelocityPerpendicular, Size = seq(0, 2, 1, 25), Transparency = seq(0, 0.1, 1, 1), LightEmission = 1 })
 	local function heroNow(): (CrewConfig.Hero, number)
@@ -344,7 +346,7 @@ function LobbyCena.open(player: Player): Cena
 			avatar.model:Destroy()
 		end
 		avatar = new
-		new.root.CFrame = PLACE * ground * CF(0, new.stand, 0)
+		new.root.CFrame = PLACE * ground * CF(0, new.stand, 0) * ANG(0, yaw, 0)
 		new.model.Parent = folder
 		if new.r15 then
 			new.r15 = HeroMoves.play(new.model, sample, math.huge, true)
@@ -438,7 +440,7 @@ function LobbyCena.open(player: Player): Cena
 		local air = math.clamp((t - plan.Jump) / (plan.Inside - plan.Jump), 0, 1)
 		spot += V(0, (center.Y - 6 - FLOOR.Y) * sin(air * pi / 2), 0)
 		if avatar then
-			local turn = pi * ease(t / plan.Turn)
+			local turn = yaw + (pi - yaw) * ease(t / plan.Turn)
 			avatar.root.CFrame = PLACE * CF(spot) * ANG(0, turn, 0) * CF(0, avatar.stand, 0)
 		end
 		rush = 1 + 7 * ease(t / plan.Inside)
@@ -528,8 +530,12 @@ function LobbyCena.open(player: Player): Cena
 				local flow = sin(clock * 2.6 + tail.phase) * 0.12 + sin(clock * 1.1 + tail.phase) * 0.1
 				tail.weld.C0 = tail.base * ANG(-0.42 - rush * 0.05 + flow, 0, flow * 0.8)
 			end
+			if math.abs(yawGoal - yaw) > 0.002 and not leaveAt then
+				yaw += (yawGoal - yaw) * (1 - math.exp(-dt * 7))
+				avatar.root.CFrame = PLACE * ground * CF(0, avatar.stand, 0) * ANG(0, yaw, 0)
+			end
 			if not avatar.r15 and not leaveAt then -- corpo diferente, sem poses de junta: ele inteiro respira de leve
-				avatar.root.CFrame = PLACE * ground * CF(0, avatar.stand + sin(clock * 1.7) * 0.03, 0) * ANG(0, sin(clock * 0.6) * 0.12, 0)
+				avatar.root.CFrame = PLACE * ground * CF(0, avatar.stand + sin(clock * 1.7) * 0.03, 0) * ANG(0, yaw + sin(clock * 0.6) * 0.12, 0)
 			end
 		end
 	end
@@ -583,6 +589,9 @@ function LobbyCena.open(player: Player): Cena
 					land(0, root)
 				end
 			end
+		end,
+		turn = function(back: boolean)
+			yawGoal = if back then pi * 0.86 else 0
 		end,
 		shot = function(name: string)
 			goal = LobbyConfig.Shots[name] or LobbyConfig.Shots.Inicio

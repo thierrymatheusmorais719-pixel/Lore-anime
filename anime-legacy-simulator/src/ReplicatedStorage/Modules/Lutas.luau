@@ -124,6 +124,7 @@ local LIMB: { [string]: { string } } = {
 	Torso = { "Torso", "UpperTorso" }, Head = { "Head" }, RightArm = { "Right Arm", "RightLowerArm" }, LeftArm = { "Left Arm", "LeftLowerArm" },
 	RightLeg = { "Right Leg", "RightLowerLeg" }, LeftLeg = { "Left Leg", "LeftLowerLeg" }, RightHand = { "RightHand" }, LeftHand = { "LeftHand" },
 }
+local OWN: { [string]: { string } } = { Cabelo = { "Head" }, Camisa = { "Torso", "RightArm", "LeftArm" }, Calca = { "RightLeg", "LeftLeg" } } -- opção da página APARÊNCIA -> membros
 local SHAPES: { [string]: Enum.PartType } = { Block = Enum.PartType.Block, Ball = Enum.PartType.Ball, Cylinder = Enum.PartType.Cylinder, Wedge = Enum.PartType.Wedge }
 type Float = { weld: Weld, home: CFrame, host: BasePart, move: (clock: number, home: CFrame, host: BasePart) -> CFrame }
 local floating: { [Model]: { Float } } = setmetatable({}, { __mode = "k" }) :: any
@@ -345,7 +346,16 @@ function Lutas.dress(char: Model, id: string, still: boolean?): Model?
 		model.Parent = char
 		return model
 	end
-	if art.Cabelo then -- a roupa traz cabelo: o cabelo e o chapéu do jogador somem enquanto ela estiver no corpo (strip devolve)
+	-- o que o jogador escolheu na página APARÊNCIA vale mais que a roupa do lutador: ela deixa livre o cabelo, o tronco e os braços ou as pernas
+	local own: { [string]: boolean } = {}
+	for slot, limbs in pairs(OWN) do
+		if char:GetAttribute("Aparencia" .. slot) then
+			for _, limb in ipairs(limbs) do
+				own[limb] = true
+			end
+		end
+	end
+	if art.Cabelo and not own.Head then -- a roupa traz cabelo: o cabelo e o chapéu do jogador somem enquanto ela estiver no corpo (strip devolve)
 		local hidden: any = {}
 		gearHidden[char] = hidden
 		for _, item in ipairs(char:GetChildren()) do
@@ -359,6 +369,9 @@ function Lutas.dress(char: Model, id: string, still: boolean?): Model?
 	local list: { Float } = {}
 	-- add(peça do corpo, forma ou malha, tamanho, lugar, cor, material, balanço)
 	art.Traje(function(limb: string, shape: string, size: Vector3, cf: CFrame, color: Color3, material: Enum.Material?, move: ((clock: number, home: CFrame, host: BasePart) -> CFrame)?)
+		if own[limb] then
+			return
+		end
 		local host: BasePart? = nil
 		for _, name in ipairs(LIMB[limb]) do
 			local found = char:FindFirstChild(name)
@@ -465,6 +478,11 @@ function Lutas.start()
 				task.spawn(art.Element.charge, root.Position, 6, 0.45, power.AuraColor, power.SecondaryColor or power.AuraColor)
 			end
 			dress(who)
+		end)
+		who:GetAttributeChangedSignal("AparenciaVez"):Connect(function() -- o servidor trocou a aparência: a roupa do lutador se ajusta
+			if not (who:GetAttribute("EquippedPower") == "MolaRubra" and who:GetAttribute("Awakened")) then
+				dress(who)
+			end
 		end)
 		who.CharacterAdded:Connect(function()
 			dress(who)

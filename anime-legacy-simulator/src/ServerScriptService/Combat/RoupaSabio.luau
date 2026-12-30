@@ -13,7 +13,7 @@ local TAG = "RoupaSabio" -- atributo das peças que este módulo colocou
 local PATIENCE = 15 -- segundos esperando cada resposta da loja
 
 local RoupaSabio = {}
-type Worn = { char: Model, added: { Instance }, stored: { Instance }, hidden: { [BasePart]: number }, skin: { { any } } }
+type Worn = { char: Model, added: { Instance }, stored: { Instance }, hidden: { [any]: number }, skin: { { any } } }
 local worn: { [Player]: Worn } = {}
 local pieces: { [string]: { [string]: Instance } } = {} -- modo -> molde de cada item, pronto para copiar
 local loading: { [string]: boolean } = {}
@@ -159,6 +159,23 @@ function RoupaSabio.wear(player: Player, mode: string)
 			if handle and handle:IsA("BasePart") then
 				w.hidden[handle] = handle.Transparency
 				handle.Transparency = 1
+				for _, d in ipairs(handle:GetDescendants()) do -- capa de mais de uma malha
+					if d:IsA("BasePart") then
+						w.hidden[d] = d.Transparency
+						d.Transparency = 1
+					end
+				end
+			end
+		elseif thing:IsA("Folder") and thing.Name == "Aparencia" then -- camisa e calça da página APARÊNCIA
+			for _, piece in ipairs(thing:GetChildren()) do
+				if (piece:GetAttribute("Aparencia") == "Camisa" and set.Shirt) or (piece:GetAttribute("Aparencia") == "Calca" and set.Pants) then
+					for _, d in ipairs({ piece, table.unpack(piece:GetDescendants()) }) do
+						if d:IsA("BasePart") or d:IsA("Decal") then
+							w.hidden[d] = d.Transparency
+							d.Transparency = 1
+						end
+					end
+				end
 			end
 		end
 	end

@@ -14,10 +14,11 @@ local SUITS: { [string]: Suit } = {
 }
 local LIMBS = { "Head", "Torso", "Right Arm", "Left Arm", "Right Leg", "Left Leg" }
 local TONES = { "HeadColor3", "TorsoColor3", "RightArmColor3", "LeftArmColor3", "RightLegColor3", "LeftLegColor3" }
-local OLD, WORN = "Antes_", "RoupaModelo"
+local OLD, PUT, WORN = "Antes_", "Posto_", "RoupaModelo" -- valor de antes e valor que a roupa pôs, em cada peça
 
 local function set(item: Instance, name: string, value: any)
 	local any: any = item
+	item:SetAttribute(PUT .. name, value)
 	if item:GetAttribute(OLD .. name) == nil then
 		item:SetAttribute(OLD .. name, any[name])
 	end
@@ -64,6 +65,12 @@ function RoupaModelo.wear(char: Model, name: string, suit: Instance): boolean
 					set(d, "Transparency", 1)
 				end
 			end
+		elseif item:IsA("Folder") and item.Name == "Aparencia" then -- camisa e calça da página APARÊNCIA
+			for _, d in ipairs(item:GetDescendants()) do
+				if d:IsA("BasePart") or d:IsA("Decal") then
+					set(d, "Transparency", 1)
+				end
+			end
 		end
 	end
 	for _, limb in ipairs(LIMBS) do
@@ -72,6 +79,10 @@ function RoupaModelo.wear(char: Model, name: string, suit: Instance): boolean
 			set(part, "Color", look.Skin)
 			if table.find(look.Hide, limb) then
 				set(part, "Transparency", 1)
+			end
+			local face = part:FindFirstChild("AparenciaRosto") -- a cabeça clássica que segura o rosto escolhido
+			if face and face:IsA("BasePart") then
+				set(face, "Color", look.Skin)
 			end
 		end
 	end
@@ -86,8 +97,13 @@ function RoupaModelo.strip(char: Model)
 	for _, d in ipairs(char:GetDescendants()) do
 		for name, value in pairs(d:GetAttributes()) do
 			if string.sub(name, 1, #OLD) == OLD then
-				(d :: any)[string.sub(name, #OLD + 1)] = value
+				local key = string.sub(name, #OLD + 1)
+				local put, now = d:GetAttribute(PUT .. key), (d :: any)[key]
+				if put == now or (type(now) == "number" and type(put) == "number" and math.abs(now - put) < 0.01) or (typeof(now) == "Color3" and typeof(put) == "Color3" and now:ToHex() == put:ToHex()) then
+					(d :: any)[key] = value -- se o servidor já trocou (cor da pele nova), fica o dele
+				end
 				d:SetAttribute(name, nil)
+				d:SetAttribute(PUT .. key, nil)
 			end
 		end
 	end

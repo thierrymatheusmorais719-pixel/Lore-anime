@@ -21,6 +21,10 @@ LobbyConfig.Shots = {
 	Chegada = { Eye = V(3, 40, -34), Look = V(0, 33, 0), Fov = 74 }, -- a câmera nasce na boca do portal e recua
 	Inicio = { Eye = V(0.4, 3.4, -125), Look = V(1, 5.7, -110), Fov = 45 },
 	Personagem = { Eye = V(1.4, 3.5, -120.5), Look = V(2.5, 3.6, -110), Fov = 41 },
+	Cabelo = { Eye = V(1.1, 5.3, -115.6), Look = V(1.7, 5, -110), Fov = 41 }, -- APARÊNCIA: uma tomada por aba
+	Rosto = { Eye = V(1, 5.1, -114.6), Look = V(1.35, 4.9, -110), Fov = 41 },
+	Roupa = { Eye = V(1.4, 4.2, -118.6), Look = V(2.3, 3.7, -110), Fov = 41 },
+	Corpo = { Eye = V(1.4, 3.9, -119.4), Look = V(2.4, 3.6, -110), Fov = 41 },
 	Loja = { Eye = V(15, 6, -88), Look = V(9, 27, 0), Fov = 50 },
 	Ajustes = { Eye = V(8, 5.5, -101), Look = V(6, 21, 0), Fov = 54 },
 } :: { [string]: Shot }

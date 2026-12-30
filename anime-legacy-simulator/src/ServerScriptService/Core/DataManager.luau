@@ -16,6 +16,7 @@ local RunService = game:GetService("RunService")
 local Modules = ReplicatedStorage:WaitForChild("Modules")
 local GameConfig = require(Modules:WaitForChild("GameConfig"))
 local NumberFormat = require(Modules:WaitForChild("NumberFormat"))
+local AparenciaConfig = require(Modules:WaitForChild("AparenciaConfig"))
 local LevelConfig = require(Modules:WaitForChild("LevelConfig"))
 local QuestConfig = require(Modules:WaitForChild("QuestConfig"))
 local MountConfig = require(Modules:WaitForChild("MountConfig"))
@@ -42,6 +43,7 @@ export type PlayerData = {
 	Mounts: { [string]: boolean }, -- montarias compradas (MountConfig)
 	Clan: string, -- Id do clã ("" = nenhum); quem confere se ainda é membro é o ClanService
 	Options: { [string]: string }, -- escolhas da janela Gráficos (LevelConfig.Options)
+	Aparencia: string, -- escolhas da página APARÊNCIA (AparenciaConfig.encode)
 	Journey: Journey,
 }
 
@@ -133,6 +135,7 @@ local function defaultData(): PlayerData
 		Mounts = {},
 		Clan = "",
 		Options = {},
+		Aparencia = "",
 		Journey = { Records = {}, Day = 0, Today = {}, Done = {}, GiftDay = 0, Streak = 0, Feats = {}, Title = "" },
 	}
 end
@@ -200,6 +203,7 @@ local function reconcile(raw: any): PlayerData
 		local v = if type(raw.Options) == "table" then raw.Options[key] else nil
 		d.Options[key] = if table.find(list, v) then v else list[1]
 	end
+	d.Aparencia = AparenciaConfig.encode(AparenciaConfig.decode(raw.Aparencia)) -- opção que não existe mais é ignorada
 	local old, j = raw.Journey, d.Journey
 	if type(old) == "table" then
 		for _, item in ipairs(JornadaConfig.Records) do
@@ -273,6 +277,7 @@ local function sync(player: Player)
 	for key, list in pairs(LevelConfig.Options) do
 		player:SetAttribute(key, d.Options[key] or list[1])
 	end
+	player:SetAttribute("Aparencia", d.Aparencia)
 	local spent = 0
 	for _, stat in ipairs(LevelConfig.Stats) do
 		local amount = d.Stats[stat.Id] or 0
@@ -553,6 +558,15 @@ function DataManager.setOption(player: Player, key: string, value: string)
 	local list = LevelConfig.Options[key]
 	if d and list and table.find(list, value) and d.Options[key] ~= value then
 		d.Options[key] = value
+		changed(player)
+	end
+end
+
+function DataManager.setLook(player: Player, look: AparenciaConfig.Look)
+	local d = DataManager.get(player)
+	local text = AparenciaConfig.encode(look)
+	if d and d.Aparencia ~= text then
+		d.Aparencia = text
 		changed(player)
 	end
 end

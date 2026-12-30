@@ -156,6 +156,13 @@ async function main() {
       Object.assign(img.style, { width: '100%', height: '100%', objectFit: 'contain', display: 'block' });
       d.appendChild(img);
     }
+    if (it.cat) { // imagem do catálogo do Roblox
+      const img = document.createElement('img');
+      img.src = `data/tex/${it.cat}.png`;
+      loads.push(new Promise(res => { img.onload = res; img.onerror = () => { img.remove(); res(); }; }));
+      Object.assign(img.style, { width: '100%', height: '100%', objectFit: 'contain', display: 'block' });
+      d.appendChild(img);
+    }
     if (it.im) { // imagem desenhada pelo jogo (EditableImage), pintada com ImageColor3
       loads.push(picture(it.im).then(p => {
         const c = document.createElement('canvas'); c.width = p.w; c.height = p.h;

@@ -1020,6 +1020,9 @@ function SIM.addPlayer(name, userId)
 	p.Name = name
 	p.DisplayName = name
 	p.UserId = userId
+	p.HasAppearanceLoaded = function() -- no simulador o corpo já nasce vestido
+		return true
+	end
 	p.CameraMinZoomDistance, p.CameraMaxZoomDistance = 0.5, 128 -- padrão do Roblox
 	p.Parent = Players
 	table.insert(SIM.players, p)

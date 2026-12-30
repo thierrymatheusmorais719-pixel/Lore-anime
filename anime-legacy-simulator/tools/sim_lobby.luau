@@ -260,6 +260,51 @@ check(press("Voltar"), "VOLTAR")
 frames(3)
 check(find("Jogar", "GuiButton") ~= nil and camAt("Inicio") < 1.6, "volta para o começo", camAt("Inicio"))
 
+local AparenciaConfig = require(RS.Modules.AparenciaConfig)
+press("Personagem")
+frames(1)
+check(press("Aparencia"), "APARÊNCIA abre de dentro do personagem")
+frames(3)
+check(camAt("Cabelo") < 1.6, "a câmera chega perto da cabeça", camAt("Cabelo"))
+for _, group in ipairs(AparenciaConfig.Groups) do
+	press("Aba" .. group.Id)
+	frames(2.5)
+	local fine, count = camAt(group.Id) < 1.6, 0
+	for _, slot in ipairs(AparenciaConfig.Slots) do
+		if slot.Group == group.Id then
+			local last = AparenciaConfig.count(slot)
+			fine = fine and find(slot.Id .. last, "GuiButton") ~= nil and (find(slot.Id .. "0", "GuiButton") ~= nil) == (slot.None ~= nil)
+			press(slot.Id .. last)
+			frames(0.7)
+			count += 1
+			fine = fine and AparenciaConfig.decode(p:GetAttribute("Aparencia"))[slot.Id] == last and find(slot.Id .. last, "GuiButton"):FindFirstChild("Escolhido") ~= nil
+		end
+	end
+	check(fine, "aba " .. group.Name .. ": " .. count .. " fileiras, e a última opção de cada uma pega", p:GetAttribute("Aparencia"))
+end
+local dolls = 0
+for _, d in ipairs(scene():GetChildren()) do
+	dolls += if d.Name == "Personagem" then 1 else 0
+end
+check(dolls == 1, "um personagem só na cena depois de tantas trocas", dolls)
+press("AbaRoupa")
+frames(1)
+press("Costas2")
+frames(2)
+local back = scene().Personagem.PrimaryPart.CFrame.LookVector.Z
+check(back > 0.5, "ao escolher a capa o personagem vira de costas", back)
+press("AbaCabelo")
+frames(2)
+check(scene().Personagem.PrimaryPart.CFrame.LookVector.Z < -0.5, "e volta de frente na outra aba", scene().Personagem.PrimaryPart.CFrame.LookVector.Z)
+check(press("Limpar"), "VOLTAR AO MEU AVATAR")
+frames(0.7)
+check(p:GetAttribute("Aparencia") == "", "tudo volta ao avatar", p:GetAttribute("Aparencia"))
+press("Voltar")
+frames(1)
+check(find("Hero1", "GuiButton") ~= nil, "o botão de voltar leva à página do personagem")
+press("Voltar")
+frames(1)
+
 press("Loja")
 frames(3)
 check(camAt("Loja") < 1.6, "LOJA: a câmera vira para o portal", camAt("Loja"))

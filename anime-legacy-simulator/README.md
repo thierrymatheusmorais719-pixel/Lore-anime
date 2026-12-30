@@ -902,7 +902,7 @@ Ao entrar, o jogador vê o seu próprio avatar diante de um portal gigante. Volt
 | Botão | O que faz |
 |---|---|
 | **JOGAR** | a tela sai voando, o avatar corre e salta para dentro do portal, e a câmera desce até ele na ilha (uns 3 s, sem tela preta) |
-| **PERSONALIZAR** | troca o herói (artes J e U) e a cor da faixa; cada herói tem a sua pose |
+| **PERSONALIZAR** | troca o herói (artes J e U) e a cor da faixa; cada herói tem a sua pose. O botão **APARÊNCIA** abre cabelo, rosto, roupa, capa, pele e raça |
 | **LOJA** | os passes de enfeite. Enquanto o `Id` em `CrewConfig.Passes` for 0, aparece "ainda não está à venda" |
 | Alto-falante e engrenagem | liga e desliga a música; gráficos, música, efeitos e som de combate |
 | **NOVIDADES** | textos em `LobbyConfig.News` (é só trocar ali) |
@@ -1395,6 +1395,26 @@ O mar usa as três ondas de Gerstner, as cores e as imagens da água do arquivo 
 `converter.py agua <arquivo>`), dentro do mar que o jogo já tinha: por isso barcos, bichos, nado, tempestade e rastro continuam na mesma água que se vê.
 Para ondas maiores ou menores: `SETTINGS` no começo de `SeaWaves`. Ficaram de fora do arquivo o nado, o mergulho, a corrida, o voo, a luz, o barco e os
 bichos dele, que brigariam com os do jogo, e o redemoinho. Teste: `tools/sim_waves.luau`.
+
+### As esferas do Naruto e do Gojo
+O Rasengan usa a esfera de `RasenganOS.rbxm` e o Azul, o Vermelho e o Vazio Roxo usam as de `gojo.rbxm` (`Orbe*.rbxmx`; refazer com `converter.py esferas`).
+Só a aparência mudou: nomes, dano, alcance e tempos são os de antes.
+
+### O clique das espadas e os cortes do Zoro
+Quem luta de espada usa os golpes de `Sword_combo.rbxm` (`EspadaPack`). O Zoro usa os três golpes e os três cortes verdes de `greenslashos.rbxm`
+(`ZoroPack`, `VfxZoro`, `CorteZoro1/2/3.rbxmx`; refazer com `converter.py cortes`). Ficaram de fora as malhas de vento (a imagem delas só existe dentro do
+plugin em que foram feitas) e a aura em volta do corpo. Teste: `tools/sim_espada.luau`.
+
+### Personalizar o personagem (`AparenciaConfig`)
+Tela inicial > PERSONALIZAR > **APARÊNCIA**: cabelo, barba, cor do cabelo, olhos, boca, nariz, camisa, calça, capa, cor da pele, raça (orelhas e chifres) e gola,
+com as peças de `Character_Customization.rbxl` (`Aparencia.rbxmx`; refazer com `converter.py aparencia <arquivo>`). É de graça e só muda o visual.
+- **Servidor**: `AparenciaService` confere cada pedido, `DataManager` guarda junto com o resto do progresso e `Aparencia` veste o corpo R6: todos veem.
+- **0 = o que é do avatar**. O que sai do corpo fica guardado e volta igual. Durante um modo do Naruto a escolha fica travada.
+- **Com os lutadores**: cabelo, camisa e calça escolhidos valem mais que a roupa simples do lutador. O modelo do Goku cobre tudo.
+- **Peça nova**: o modelo na pasta do tipo em `Modelos.Aparencia`, medido a partir do membro, e o nome e a imagem em `AparenciaConfig`.
+- Ficaram de fora do arquivo: o salvamento, os três personagens, os nomes e o sorteio de classe e raça com atributos (o jogo já tem os seus), a raça anão
+  e um nariz cuja imagem o Roblox bloqueou.
+Teste: `tools/sim_aparencia.luau` e a parte da página em `tools/sim_lobby.luau`.
 
 ## Animações R6
 

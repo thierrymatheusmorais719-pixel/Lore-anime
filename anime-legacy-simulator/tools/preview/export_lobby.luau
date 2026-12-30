@@ -2,7 +2,8 @@
 -- O avatar é o boneco do simulador (no Roblox aparece o do jogador). Uso: CENA=lobby python3 tools/preview/make_preview.py ... 'lob_'
 local RS = game:GetService("ReplicatedStorage")
 local V, rgb = Vector3.new, Color3.fromRGB
-local PHONE = PART == "celular"
+local PHONE = PART == "celular" or PART == "aparenciacel"
+local LOOKS = PART == "aparencia" or PART == "aparenciacel"
 RS:SetAttribute("PularMenu", nil)
 local VW, VH = 1600, 900
 local Input = game:GetService("UserInputService")
@@ -36,7 +37,7 @@ for _, b in ipairs({ { "BossKraken", true, 0 }, { "BossImperador", true }, { "Bo
 	m.Parent = enemies
 end
 local remotes = RS:FindFirstChild("Remotes") or bag("Remotes", RS)
-for _, n in ipairs({ "CrewRequest", "CrewEffect", "SetOption" }) do
+for _, n in ipairs({ "AparenciaRequest", "CrewRequest", "CrewEffect", "SetOption" }) do
 	local r = Instance.new("RemoteEvent")
 	r.Name, r.Parent = n, remotes
 end
@@ -67,7 +68,7 @@ end
 for k, v in pairs({ Hero = HERO or 1, Cor = 2, Level = 27, Music = "Baixa", Graphics = "Alto" }) do
 	lp:SetAttribute(k, v)
 end
-local me = SIM.makeR15(1)
+local me = if LOOKS then SIM.makeR6(1) else SIM.makeR15(1)
 me.Name, me.Parent = lp.Name, workspace
 me.Humanoid.HipHeight = 2
 me:PivotTo(CFrame.new(0, 3, 0))
@@ -75,7 +76,7 @@ lp.Character = me
 local LOOK = { UpperTorso = rgb(38, 42, 58), LowerTorso = rgb(30, 32, 44), RightUpperArm = rgb(38, 42, 58), LeftUpperArm = rgb(38, 42, 58), RightUpperLeg = rgb(30, 32, 44), LeftUpperLeg = rgb(30, 32, 44), RightLowerLeg = rgb(30, 32, 44), LeftLowerLeg = rgb(30, 32, 44), RightFoot = rgb(20, 20, 26), LeftFoot = rgb(20, 20, 26) }
 for _, p in ipairs(me:GetChildren()) do
 	if p:IsA("BasePart") then
-		p.Color = LOOK[p.Name] or rgb(234, 188, 152)
+		p.Color = LOOK[p.Name] or (if LOOKS and p.Name == "Torso" then rgb(38, 42, 58) elseif LOOKS and string.find(p.Name, "Leg") then rgb(30, 32, 44) else rgb(234, 188, 152))
 	end
 end
 local pg = SIM.setupClient(lp, VW, VH)
@@ -114,16 +115,23 @@ local function shoot(name)
 	if model then
 		local all, cfs = __MOCK_SOLVE(model)
 		for _, d in ipairs(all) do
-			if d.Name ~= "HumanoidRootPart" and cfs[d] then
-				table.insert(list, part(if d.Name == "Head" then "Head" elseif d:FindFirstChildOfClass("SpecialMesh") then "Ellipsoid" else "Rounded", d, cfs[d]))
+			local own = LOOKS and (d:IsA("MeshPart") or d:IsA("UnionOperation") or d:FindFirstChildOfClass("SpecialMesh")) and (d:FindFirstAncestor("Aparencia") or d:FindFirstAncestorWhichIsA("Accessory"))
+			if d.Name ~= "HumanoidRootPart" and cfs[d] and not own and not (LOOKS and (d.Transparency or 0) >= 1) then -- as malhas da página APARÊNCIA só existem no Roblox: na foto elas ficam de fora, para não virarem caixas
+				for _, x in ipairs(d:GetChildren()) do -- rosto da página APARÊNCIA
+					if x:IsA("Decal") and string.find(x.Name, "Aparencia", 1, true) then
+						table.insert(list, part("Rosto:" .. string.match(x.Texture, "%d+$"), { Size = V(1.25, 1.25, 1.25), Color = d.Color }, cfs[d]))
+					end
+				end
+				local skull = LOOKS and (d.Name == "Head" or d.Name == "AparenciaRosto") -- a cabeça clássica tem 1,2 de lado, não os 2 da peça
+				table.insert(list, if skull then part("Head", { Size = V(1.2, 1.08, 1.2), Color = d.Color }, cfs[d]) else part(if d.Name == "Head" then "Head" elseif d:FindFirstChildOfClass("SpecialMesh") then "Ellipsoid" else "Rounded", d, cfs[d]))
 			end
 		end
 	end
 	local head = model and model:FindFirstChild("Head")
-	if head then -- olhos simples: o rosto de verdade é o do avatar, que só existe no Roblox
+	if head and not head:FindFirstChild("AparenciaOlhos", true) then -- olhos simples: o rosto de verdade é o do avatar, que só existe no Roblox
 		local _, cfs = __MOCK_SOLVE(model)
 		for _, e in ipairs({ { -0.2, 0.24, 0.34 }, { 0.2, 0.24, 0.34 } }) do
-			table.insert(list, part("Ellipsoid", { Size = V(0.15, 0.3, 0.1), Color = rgb(24, 24, 32) }, cfs[head] * CFrame.new(e[1], 0.06, -head.Size.Z / 2 - 0.0)))
+			table.insert(list, part("Ellipsoid", { Size = V(0.15, 0.3, 0.1), Color = rgb(24, 24, 32) }, cfs[head] * CFrame.new(e[1], 0.06, -(if LOOKS then 0.6 else head.Size.Z / 2))))
 		end
 	end
 	local cam = workspace.CurrentCamera
@@ -140,6 +148,38 @@ local function press(name)
 		end
 	end
 	error("botão não encontrado: " .. name)
+end
+if PART == "aparencia" or PART == "aparenciacel" then -- a página APARÊNCIA: o vestir é o módulo REAL do servidor
+	local Aparencia, Config = require(game:GetService("ServerScriptService").Social.Aparencia), require(RS.Modules.AparenciaConfig)
+	remotes.AparenciaRequest.OnServerEvent:Connect(function(who, id, index)
+		local look = Config.decode(who:GetAttribute("Aparencia"))
+		look[id] = index
+		who:SetAttribute("Aparencia", Config.encode(look))
+		Aparencia.apply(who.Character, look)
+		who:SetAttribute("AparenciaVez", (who:GetAttribute("AparenciaVez") or 0) + 1)
+	end)
+	local t = if PHONE then "lobac_" else "loba_"
+	frames(390, 1 / 30)
+	press("Personagem")
+	frames(60, 1 / 30)
+	shoot(t .. "0_personagem")
+	press("Aparencia")
+	press("Cabelo4") press("CorCabelo6")
+	frames(110, 1 / 30)
+	shoot(t .. "1_cabelo")
+	press("AbaRosto") press("Olhos5") press("Boca2") press("Nariz1")
+	frames(110, 1 / 30)
+	shoot(t .. "2_rosto")
+	press("AbaRoupa") press("Camisa4") press("Calca2")
+	frames(110, 1 / 30)
+	shoot(t .. "3_roupa")
+	press("Costas1")
+	frames(110, 1 / 30)
+	shoot(t .. "4_capa")
+	press("AbaCorpo") press("Raca2") press("Pele9")
+	frames(110, 1 / 30)
+	shoot(t .. "5_corpo")
+	return
 end
 local tag = if PHONE then "lobc_" elseif PART == "reserva" then "lobr_" else "lob_"
 frames(390, 1 / 30)
