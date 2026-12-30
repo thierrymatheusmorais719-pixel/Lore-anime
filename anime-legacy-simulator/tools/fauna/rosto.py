@@ -1,4 +1,4 @@
-"""O rosto da página APARÊNCIA em relevo de verdade, cada parte separada: olhos, sobrancelhas e bocas. Modelos originais do jogo.
+"""O rosto da página APARÊNCIA, cada parte separada: olhos e sobrancelhas em relevo, bocas desenhadas (lisas). Modelos originais do jogo.
 Cada peça é desenhada numa folha plana e dobrada em volta da cabeça clássica (raio 0,6). Os olhos usam as mesmas curvas e a mesma íris do olhar que
 acende (OlharTempestade: `lids` e `IRIS`): quando ele entra, o contorno não muda de lugar, só o desenho de dentro.
 Uso: python tools/fauna/rosto.py [foto.png]"""
@@ -16,6 +16,7 @@ WOOD = V(226, 190, 128)
 
 class Relief:
     def __init__(s): s.P, s.C, s.T = [], [], []
+    drawn = False
     face = False  # True = medidas do olhar (x e y de -1 a 1, y = 0 no meio dos olhos)
     def bend(s, x, y, z):
         if s.face: x *= R; a = math.asin(np.clip(x / R, -1, 1)); r = R + z; return V(-math.sin(a) * r, R * (y + .08), -math.cos(a) * r)
@@ -37,121 +38,112 @@ class Relief:
         for i, t in enumerate(ts / at[-1]):
             d = D[i] / max(1e-9, np.linalg.norm(D[i])); m = V(-d[1], d[0]); k = (1 if not taper else min(1, .16 + min(t, 1 - t) / taper)) * (wide(t) if wide else 1); rows.append([(*(L[i] + m * w * k * u), h * k * v, color * (1.25 if v > .9 else 1)) for u, v in ((-1, -.3), (-.75, .65), (0, 1), (.75, .65), (1, -.3))])
         return s.grid(rows)
-    def open(s, up, low, w, teeth=0., under=0., n_teeth=8, tongue=0., rim=.017, fangs=(), jag=False, n=28, clench=False, lip=INK, out=0., hot=WINE):
-        """Boca aberta entre as curvas up(x) e low(x), x de -1 a 1. teeth/under = quanto da abertura os dentes de cima e de baixo cobrem."""
-        xs = np.linspace(-1, 1, n + 1); U, L = np.array([up(x) for x in xs]), np.array([low(x) for x in xs]); rows = []
-        for j in range(9): f = j / 8; rows.append([(x * w, u + (l - u) * f, .003, DEEP + (hot - DEEP) * ease(.35, 1, f)) for x, u, l in zip(xs, U, L)])
-        s.grid(rows)
-        if tongue: # língua: um monte arredondado que sobe do fundo
-            rows = []; big = max(U - L)
-            for j in range(9):
-                f = j / 8; row = []
-                for i in range(21):
-                    x = -1 + i / 10; e = tongue * math.sqrt(max(0, 1 - x * x)); xx = x * .62; l, u = low(xx), up(xx); y = l + min(e * big, (u - l) * .8) * f; hump = math.sqrt(max(0, 1 - (2 * f - 1) ** 2 * .92)) * math.sqrt(max(0, 1 - x * x)); row.append((xx * w, y, .004 + .03 * hump, TONGUE * (.8 + .22 * hump) * (.86 if i == 10 else 1)))
-                rows.append(row)
-            s.grid(rows)
-        for top, size in ((True, teeth), (False, under)):
-            if not size: continue
-            m = n_teeth * 4; xs2 = np.linspace(-.97, .97, m + 1); rows = []
-            for j in range(5):
-                f = j / 4; row = []
-                for i, x in enumerate(xs2):
-                    u, l = up(x), low(x); gap = u - l; c = (i % 4) / 4; edge = min(c, 1 - c) * 2 # 0 na divisa entre dentes
-                    long = size * gap if clench else min(size * max(U - L), gap * .96)
-                    if jag: long *= .35 + .75 * edge
-                    else: long *= .93 + .07 * ease(0, .5, edge)
-                    y = u - long * f if top else l + long * f; bulge = .019 * (.55 + .45 * ease(0, .45, edge)) * (1 - .5 * f * f)
-                    row.append((x * w, y, .004 + bulge, GAP + (TOOTH - GAP) * ease(0, .34, edge) * (1 - .12 * (1 - f))))
-                rows.append(row)
-            rows.append([(x, y, .003, GAP) for x, y, z, c in rows[-1]]); s.grid(rows)
-        for x, size, top in fangs: s.fang(x * w, (up if top else low)(x), size * (-1 if top else 1))
-        s.line([(x * w, u) for x, u in zip(xs[::4], U[::4])], rim, rim, lip, .12, n + 1); s.line([(x * w, l) for x, l in zip(xs[::4], L[::4])], rim * .92, rim, lip, .12, n + 1)
-        return s
-    def fang(s, x, y, long, wide=.026):
-        rows = []
-        for f in (0, .3, .6, .85, 1): k = (1 - f) ** .8; rows.append([(x + wide * k * u, y + long * f, .006 + .03 * k * v + .006, TOOTH * (1 if v > .4 else .86)) for u, v in ((-1, 0), (-.6, .7), (0, 1), (.6, .7), (1, 0))])
-        return s.grid(rows)
     def done(s):
         P, T = np.array(s.P), np.array(s.T); f = np.cross(P[T[:, 1]] - P[T[:, 0]], P[T[:, 2]] - P[T[:, 0]]); ok = np.linalg.norm(f, axis=1) > 1e-10; T, f = T[ok], f[ok]
         c = P[T].mean(1) * (1, 0, 1); flip = np.einsum("ij,ij->i", f, c) < 0  # tudo olha para fora da cabeça
         T[flip] = T[flip][:, [0, 2, 1]]; f[flip] *= -1; N = np.zeros_like(P)
         for j in range(3): np.add.at(N, T[:, j], f)
         N /= np.maximum(1e-9, np.linalg.norm(N, axis=1))[:, None]; bad = np.linalg.norm(N, axis=1) < .5; N[bad] = (P[bad] * (1, 0, 1)) / R
+        if s.drawn: N = P * (1, 0, 1); N /= np.linalg.norm(N, axis=1)[:, None]  # desenho: pega a mesma luz da pele, sem volume
         m = type("M", (), {})(); m.P = [V(-p[0], p[2], p[1]) for p in P]; m.N = [V(-n[0], n[2], n[1]) for n in N]; m.T = [tuple(int(i) for i in t) for t in T]; m.G = [0] * len(m.T); m.C = {id(p): np.clip(c / 255, 0, 1) for p, c in zip(m.P, s.C)}; return m
 
-arch = lambda x: 1 - x * x
+class Drawn(Relief):
+    """Boca DESENHADA: tudo liso e colado na cabeça, em cores chapadas, como traço de anime. As camadas só se separam o bastante para não piscarem."""
+    drawn = True
+    def __init__(s): super().__init__(); s.level = 0
+    def flat(s, rows, color):
+        s.level += 1; z = .003 + .0018 * s.level; return s.grid([[(x, y, z, color) for x, y in row] for row in rows])
+    def between(s, up, low, w, color, x0=-1., x1=1., n=48): return s.flat([[(x * w, a(x)) for x in np.linspace(x0, x1, n + 1)] for a in (up, low)], color)
+    def stroke(s, pts, w=.016, color=INK, taper=.3, n=44, up=None):
+        """Traço liso com as pontas finas."""
+        from scipy.interpolate import PchipInterpolator, CubicSpline
+        q = np.array(pts, float); at = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(q, axis=0), axis=1))]); ts = np.linspace(0, at[-1], n); L = (CubicSpline if len(q) > 2 else PchipInterpolator)(at, q)(ts); D = np.gradient(L, axis=0); D /= np.maximum(1e-9, np.linalg.norm(D, axis=1))[:, None]
+        k = [w * (1 if not taper else min(1, .1 + (min(t, 1 - t) / taper) ** .8)) for t in ts / at[-1]]
+        return s.flat([[(L[i][0] - D[i][1] * k[i] * u, L[i][1] + D[i][0] * k[i] * u) for u in (-1, 1)] for i in range(n)], color)
+    def open(s, up, low, w, teeth=0., under=0., tongue=0., rim=.0125, clench=0, fangs=(), jag=0, fill=WINE):
+        """Boca aberta entre up(x) e low(x), x de -1 a 1. teeth/under = altura da faixa de dentes; clench = dentes fechados, em quantos."""
+        s.between(up, low, w, fill)
+        if tongue: top = lambda x: min(up(x), low(x) + tongue * math.sqrt(max(0, 1 - (x / .66) ** 2))); s.between(top, low, w, TONGUE, -.66, .66); m = low(0) + tongue; s.stroke([(0, m - .02), (0, m - tongue * .55)], .005, TONGUE * .78, .5, 8)
+        if clench:
+            s.between(lambda x: up(x), low, w, TOOTH, -.985, .985); mid = lambda x: (up(x) + low(x)) / 2
+            if jag:
+                saw = lambda x: mid(x) + (up(x) - low(x)) * .26 * (abs((x + 1) / 2 * jag % 1 * 2 - 1) * 2 - 1); xs = np.linspace(-1, 1, jag * 2 + 1); s.flat([[(x * w, saw(x) + sd * .0085) for x in xs] for sd in (-1, 1)], INK)
+            else:
+                for x in np.linspace(-1, 1, clench + 1)[1:-1]: s.flat([[(x * w - .0032, y), (x * w + .0032, y)] for y in (up(x), low(x))], ASH); s.level -= 1
+                s.level += 1
+                s.stroke([(x * w, mid(x)) for x in np.linspace(-1, 1, 9)], .006, INK, .1)
+        if teeth: s.between(up, lambda x: max(low(x), up(x) - teeth), w, TOOTH)
+        if under: s.between(lambda x: min(up(x), low(x) + under), low, w, TOOTH)
+        for x, size in fangs: s.fang(x * w, up(x) - max(0, teeth) + .004 if size > 0 else low(x), -size)
+        c = lambda f: [(x * w, f(x)) for x in -np.cos(np.linspace(0, math.pi, 21))]
+        s.stroke(c(up), rim, INK, .1, 60); s.stroke(c(low), rim * .8, INK, .1, 60); return s
+    def fang(s, x, y, long, wide=.024, edge=False):
+        tri = lambda k, z=0: [[(x - wide * (1 - f) * k, y + long * f * k), (x + wide * (1 - f) * k, y + long * f * k)] for f in (0, .5, 1)]
+        if edge: s.flat(tri(1.42), INK)
+        return s.flat(tri(1), TOOTH)
+
+ASH = V(150, 136, 140)
+arch = lambda x: max(0., 1 - x * x)
 STYLES = {}
 def style(name):
     def keep(f): STYLES[name] = f; return f
     return keep
 @style("Sorrisao")
-def _(m): m.open(lambda x: .045 * x * x + .02, lambda x: .065 - .19 * arch(x) ** .62 if abs(x) < 1 else .065, .25, teeth=.32, tongue=.42)
+def _(m): m.open(lambda x: .045 * x * x + .02, lambda x: .065 - .19 * arch(x) ** .62, .25, teeth=.045, tongue=.062)
 @style("DentesFechados")
-def _(m): m.open(lambda x: .05 * x * x + .035, lambda x: .085 - .145 * arch(x) ** .5 if abs(x) < 1 else .085, .27, teeth=.5, under=.5, n_teeth=9, clench=True); m.line([(-.255, .025), (0, -.012), (.255, .025)], .006, .024, INK * 1.3)
+def _(m): m.open(lambda x: .05 * x * x + .035, lambda x: .085 - .145 * arch(x) ** .5, .27, clench=8)
 @style("Confiante")
-def _(m): m.line([(-.17, -.02), (-.05, -.03), (.08, -.005), (.19, .07)], .017, .018); m.line([(.2, .045), (.225, .085), (.215, .12)], .011, .012); m.line([(-.05, -.095), (.03, -.092)], .009, .009)
+def _(m): m.stroke([(-.17, -.02), (-.05, -.03), (.08, -.005), (.19, .07)], .016); m.stroke([(.2, .045), (.225, .085), (.215, .12)], .01); m.stroke([(-.05, -.095), (.03, -.092)], .008)
 @style("Grito")
-def _(m): m.open(lambda x: .115 - .05 * x * x, lambda x: .065 - .3 * arch(x) ** .42 if abs(x) < 1 else .065, .19, teeth=.2, under=.13, tongue=.4, n_teeth=6, fangs=((-.62, .085, True), (.62, .085, True)))
+def _(m): m.open(lambda x: .115 - .05 * x * x, lambda x: .065 - .3 * arch(x) ** .42, .19, teeth=.05, under=.03, tongue=.12, fangs=((-.6, .05), (.6, .05)))
 @style("Rangendo")
 def _(m):
-    m.open(lambda x: .06 - .02 * x * x + .012 * math.cos(x * 9), lambda x: -.075 + .02 * x * x - .008 * math.cos(x * 7), .21, teeth=.5, under=.5, n_teeth=7, clench=True); m.line([(-.2, -.006), (-.07, .008), (.07, -.004), (.2, -.006)], .007, .025, INK * 1.3)
-    for sd in (-1, 1): m.line([(sd * .21, .062), (sd * .222, -.005), (sd * .21, -.07)], .015, .017)
+    m.open(lambda x: .06 - .02 * x * x + .012 * math.cos(x * 9), lambda x: -.075 + .02 * x * x - .008 * math.cos(x * 7), .21, clench=6)
+    for sd in (-1, 1): m.stroke([(sd * .207, .058), (sd * .216, -.005), (sd * .207, -.066)], .015, taper=.2)
 @style("Presas")
-def _(m): m.open(lambda x: .05 * x * x + .01, lambda x: .062 - .15 * arch(x) ** .6 if abs(x) < 1 else .062, .23, teeth=.24, tongue=.3, fangs=((-.6, .1, True), (.6, .1, True), (-.42, .05, False), (.42, .05, False)))
+def _(m): m.open(lambda x: .05 * x * x + .01, lambda x: .062 - .16 * arch(x) ** .6, .23, tongue=.05, fangs=((-.58, .075), (.58, .075), (-.4, -.04), (.4, -.04)))
 @style("Canino")
-def _(m): m.line([(-.17, .03), (-.06, -.025), (.06, -.025), (.18, .045)], .016, .017); m.fang(.1, -.018, -.075, .03)
+def _(m): m.fang(.1, -.012, -.07, .026, True); m.stroke([(-.17, .03), (-.06, -.025), (.06, -.025), (.18, .045)], .015)
 @style("Lingua")
 def _(m):
-    m.open(lambda x: .05 * x * x + .01, lambda x: .062 - .13 * arch(x) ** .6 if abs(x) < 1 else .062, .2, teeth=.34); rows = []
-    for j in range(13):
-        f = j / 12; k = 1 if f < .5 else math.sqrt(max(0, 1 - ((f - .5) / .5) ** 2)); rows.append([(.045 + .066 * k * u, -.005 - .2 * f, .008 + .05 * math.sqrt(max(0, 1 - u * u)) * max(.15, k) * (.6 + .4 * math.sin(f * 2.6)), TONGUE * (.8 if u == 0 else 1.05 if abs(u) < .7 else .9)) for u in np.linspace(-1, 1, 11)])
-    m.grid(rows)
+    m.open(lambda x: .05 * x * x + .01, lambda x: .062 - .13 * arch(x) ** .6, .2, teeth=.034)
+    for grow, color in ((.0125, INK), (0, TONGUE)): m.flat([[(.045 + (.06 + grow) * k * u, -.03 - (.165 + grow) * f) for u in (-1, 1)] for f, k in ((f, 1 if f < .6 else math.sqrt(max(0, 1 - ((f - .6) / .4) ** 2))) for f in np.concatenate([[0], np.linspace(.6, 1, 14)]))], color)
+    m.stroke([(.045, -.045), (.047, -.13)], .006, TONGUE * .78, .5, 10)
 @style("Serio")
-def _(m): m.line([(-.15, 0), (-.05, .008), (.05, .008), (.15, 0)], .017, .018); m.line([(-.045, -.07), (.045, -.07)], .009, .009)
+def _(m): m.stroke([(-.15, 0), (-.05, .008), (.05, .008), (.15, 0)], .015); m.stroke([(-.045, -.07), (.045, -.07)], .008)
 @style("Bravo")
-def _(m): m.line([(-.17, -.05), (-.08, .005), (0, .018), (.08, .005), (.17, -.05)], .018, .018); m.line([(-.05, -.06), (0, -.05), (.05, -.06)], .009, .009)
+def _(m): m.stroke([(-.17, -.05), (-.08, .005), (0, .018), (.08, .005), (.17, -.05)], .016); m.stroke([(-.05, -.06), (0, -.05), (.05, -.06)], .008)
 @style("Espanto")
-def _(m): m.open(lambda x: .075 * arch(x) ** .5 if abs(x) < 1 else 0, lambda x: -.095 * arch(x) ** .5 if abs(x) < 1 else 0, .08, tongue=.35, n=28)
+def _(m): m.open(lambda x: .075 * arch(x) ** .5, lambda x: -.095 * arch(x) ** .5, .08, tongue=.055)
 @style("Gato")
-def _(m): m.line([(-.17, .035), (-.13, -.02), (-.07, -.03), (0, .03)], .016, .017, taper=.3); m.line([(0, .03), (.07, -.03), (.13, -.02), (.17, .035)], .016, .017, taper=.3)
+def _(m): m.stroke([(-.17, .035), (-.13, -.02), (-.07, -.03), (0, .03)], .015); m.stroke([(0, .03), (.07, -.03), (.13, -.02), (.17, .035)], .015)
 @style("Tubarao")
-def _(m): m.open(lambda x: .06 * x * x + .04, lambda x: .1 - .2 * arch(x) ** .55 if abs(x) < 1 else .1, .29, teeth=.62, under=.62, n_teeth=9, jag=True, clench=True)
+def _(m): m.open(lambda x: .06 * x * x + .04, lambda x: .1 - .2 * arch(x) ** .55, .29, clench=9, jag=9)
 @style("Perverso")
 def _(m):
-    m.open(lambda x: .16 * x * x - .005, lambda x: .155 - .235 * arch(x) ** .48 if abs(x) < 1 else .155, .35, teeth=.5, under=.5, n_teeth=12, clench=True, n=52); m.line([(-.335, .125), (-.17, .0), (0, -.043), (.17, .0), (.335, .125)], .006, .025, INK * 1.3)
-    for sd in (-1, 1): m.line([(sd * .345, .12), (sd * .375, .17), (sd * .365, .215)], .012, .013)
+    m.open(lambda x: .16 * x * x - .005, lambda x: .155 - .235 * arch(x) ** .48, .35, clench=11)
+    for sd in (-1, 1): m.stroke([(sd * .345, .12), (sd * .375, .17), (sd * .365, .215)], .012)
 @style("Nervoso")
-def _(m): m.line([(x, .024 * math.sin(i * math.pi / 1 + math.pi / 2)) for i, x in enumerate(np.linspace(-.18, .18, 8))], .016, .017, n=56, taper=.12)
+def _(m): m.stroke([(x, .024 * (-1) ** i) for i, x in enumerate(np.linspace(-.18, .18, 8))], .014, taper=.1, n=90)
 @style("Bico")
 def _(m):
-    for y0, y1, h in ((.012, .05, .036), (-.012, -.055, .042)):
-        rows = []
-        for j in range(7): f = j / 6; rows.append([(x * .075, y0 + (y1 - y0) * f * math.sqrt(max(0, 1 - x * x)) * (1 - .22 * math.exp(-(x / .22) ** 2) * (y1 > 0)), .004 + h * math.sin(math.pi * (.18 + .82 * f)) * math.sqrt(max(0, 1 - x * x)), LIP * (.86 + .2 * math.sin(math.pi * f))) for x in np.linspace(-1, 1, 21)])
-        m.grid(rows)
-    m.line([(-.08, 0), (0, .004), (.08, 0)], .012, .022)
+    a = lambda x: math.sqrt(arch(x)); m.between(lambda x: .05 * a(x) * (1 - .25 * math.exp(-(x / .22) ** 2)), lambda x: 0, .075, LIP * .88); m.between(lambda x: 0, lambda x: -.055 * a(x), .075, LIP); m.stroke([(-.085, 0), (0, .004), (.085, 0)], .011)
 @style("Labios")
 def _(m):
-    for y1, h, top in ((.05, .03, True), (-.07, .038, False)):
-        rows = []
-        for j in range(8):
-            f = j / 7; row = []
-            for x in np.linspace(-1, 1, 33): k = max(0, 1 - x * x) ** (.8 if top else .6); dip = 1 - .3 * math.exp(-(x / .14) ** 2) if top else 1; row.append((x * .16, .022 * x * x + y1 * f * k * dip, .004 + h * math.sin(math.pi * (.15 + .85 * f)) * k ** .6, LIP * (.84 + .26 * math.sin(math.pi * f) ** 2)))
-            rows.append(row)
-        m.grid(rows)
-    m.line([(-.165, .024), (-.06, .0), (0, -.005), (.06, .0), (.165, .024)], .009, .02)
+    s = lambda x: .022 * x * x; m.between(lambda x: s(x) + .05 * arch(x) ** .8 * (1 - .32 * math.exp(-(x / .14) ** 2)), s, .16, LIP * .86); m.between(s, lambda x: s(x) - .07 * arch(x) ** .6, .16, LIP); m.stroke([(-.03, -.036), (.04, -.036)], .007, LIP * 1.25, .5, 12); m.stroke([(-.17, .024), (-.06, .0), (0, -.005), (.06, .0), (.17, .024)], .009)
 @style("Gargalhada")
-def _(m): m.open(lambda x: .1 + .015 * x * x, lambda x: .115 - .29 * arch(x) ** .5 if abs(x) < 1 else .115, .23, teeth=.24, tongue=.5, n_teeth=8)
+def _(m): m.open(lambda x: .1 + .015 * x * x, lambda x: .115 - .29 * arch(x) ** .5, .23, teeth=.052, tongue=.12)
 @style("Palito")
-def _(m): m.line([(-.15, .005), (-.03, -.01), (.07, .0), (.16, .03)], .017, .018); m.line([(.05, .0), (.31, -.075)], .012, .05, WOOD, .1, 14)
+def _(m): m.stroke([(.05, .002), (.316, -.077)], .0165, INK, 0, 8); m.stroke([(.055, .0), (.308, -.0745)], .0095, WOOD, 0, 8); m.stroke([(-.15, .005), (-.03, -.01), (.07, .0), (.16, .03)], .016)
 @style("Sangue")
 def _(m):
-    m.line([(-.16, -.015), (-.04, .01), (.06, .005), (.17, -.02)], .017, .018); m.line([(.145, -.02), (.152, -.09), (.143, -.17), (.147, -.235)], .014, .014, BLOOD, .16); m.line([(.115, -.022), (.112, -.075), (.115, -.115)], .009, .01, BLOOD, .2)
+    m.stroke([(.145, -.02), (.151, -.09), (.144, -.17), (.147, -.235)], .012, BLOOD, .12); m.stroke([(.147, -.2), (.147, -.25)], .017, BLOOD, .5, 14); m.stroke([(.11, -.015), (.108, -.07), (.111, -.115)], .008, BLOOD, .2); m.stroke([(-.16, -.015), (-.04, .01), (.06, .005), (.17, -.02)], .016)
 @style("Costurada")
 def _(m):
-    m.line([(-.23, .05), (-.1, -.01), (.1, -.01), (.23, .05)], .015, .016)
-    for x in np.linspace(-.2, .2, 8): y = -.018 + 1.3 * x * x; m.line([(x - .012, y + .05), (x + .012, y - .05)], .01, .026, INK * 1.4, .3, 10)
+    m.stroke([(-.23, .05), (-.1, -.01), (.1, -.01), (.23, .05)], .013)
+    for x in np.linspace(-.2, .2, 8): y = -.018 + 1.3 * x * x; m.stroke([(x - .012, y + .05), (x + .012, y - .05)], .0085, INK, .3, 8); m.level -= 1
 @style("CantoDentes")
-def _(m): f = lambda x: .1 * ((x + 1) / 2) ** 1.7; m.open(lambda x: f(x) + .012, lambda x: f(x) + .008 - .095 * (max(0, arch(x)) ** .6) * (.25 + .75 * (x + 1) / 2), .21, teeth=.55, under=.0, n_teeth=7, clench=True); m.line([(.215, .085), (.24, .125), (.228, .165)], .011, .012)
+def _(m): f = lambda x: .1 * ((x + 1) / 2) ** 1.7; m.open(lambda x: f(x) + .012, lambda x: f(x) + .008 - .095 * arch(x) ** .6 * (.25 + .75 * (x + 1) / 2), .21, clench=6); m.stroke([(.215, .085), (.24, .125), (.228, .165)], .01)
 
 MOUTHS = STYLES
 # ================================================================ olhos
@@ -257,7 +249,7 @@ SKIN, HAIR = (237, 194, 158), (40, 32, 36)
 HUE = dict(zip(EYES, [(150, 30, 34), (92, 58, 36), (52, 128, 220), (60, 150, 90), (120, 70, 190), (70, 170, 225), (214, 92, 140), (236, 150, 30), (240, 186, 40), (255, 255, 255), (205, 208, 230), (150, 160, 190)]))
 def main():
     reset(); made = {}
-    for n, f in MOUTHS.items(): m = Relief(); f(m); made["Boca" + n] = m.done()
+    for n, f in MOUTHS.items(): m = Drawn(); f(m); made["Boca" + n] = m.done()
     for n, f in EYES.items():
         b, i = f(); made["Olhos" + n] = b.done()
         if i.P: made["Olhos" + n + "Iris"] = i.done()

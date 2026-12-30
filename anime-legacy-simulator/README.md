@@ -1432,13 +1432,13 @@ com as peças de `Character_Customization.rbxl` (`Aparencia.rbxmx`; refazer com 
 - **Com os lutadores**: cabelo, camisa e calça escolhidos valem mais que a roupa simples do lutador. O modelo do Goku cobre tudo.
 - **Cabelos**: os 4 do arquivo e mais 57 da loja do Roblox, nenhum com bandana. `Catalogo` pede cada um ao Roblox uma vez por servidor; se ele não vier, fica
   o do avatar e o jogador é avisado. Em "Natural" vale a cor da loja; com uma cor escolhida, `Catalogo.paint` tira a imagem e pinta o cabelo inteiro.
-- **Rosto em partes**: 60 olhos, 34 bocas, 12 sobrancelhas e 10 narizes, cada um escolhido sozinho. 12 olhos, 22 bocas e as sobrancelhas são modelos 3D
-  próprios (`tools/fauna/rosto.py`, espécie `Rosto` em `SeaMeshes`); os outros são imagens. A sobrancelha segue a cor do cabelo e o olho 3D tem cor própria.
+- **Rosto em partes**: 60 olhos, 34 bocas, 12 sobrancelhas e 10 narizes, cada um escolhido sozinho. 12 olhos, 22 bocas e as sobrancelhas são modelos
+  próprios (`tools/fauna/rosto.py`, espécie `Rosto` em `SeaMeshes`): olhos e sobrancelhas em relevo, bocas lisas, desenhadas. Os outros são imagens. A sobrancelha segue a cor do cabelo e o olho 3D tem cor própria.
 - **Junto com o olhar que acende** (`OlharTempestade`, Modo Sábio): o olho 3D usa o mesmo contorno e a mesma íris. Só o olho troca; a boca e a sobrancelha do
   jogador ficam, e o desenho do olhar entra sem as dele.
 - **Olhos vivos**: `Palpebra` põe as pálpebras 3D e `PiscaClient` pisca, aperta quando apanha e fecha quando cai. Olho 3D traz a pálpebra pronta; imagem de
   olhos diz em `Lids` onde eles ficam. O rosto que já vem no avatar ("Meu") não pisca: o jogo não sabe onde estão os olhos dele.
-- **Sem malhas liberadas** (*Game Settings > Security > Allow Mesh / Image APIs*) os olhos 3D viram uma imagem, e a boca e a sobrancelha 3D não aparecem.
+- **Sem malhas liberadas** (*Game Settings > Security > Allow Mesh / Image APIs*) os olhos 3D viram uma imagem, e as bocas novas e a sobrancelha não aparecem.
 - **Opção nova** entra no fim da lista (o que está salvo é a posição). Cabelo da loja: o número em `Items`. Modelo 3D: um `@style` em `rosto.py` e o nome em
   `Meshes`. Imagem: o número em `Icons` (muda a posição dos `Meshes`) e os olhos em `Lids`.
 - **Peça nova**: o modelo na pasta do tipo em `Modelos.Aparencia`, medido a partir do membro, e o nome e a imagem em `AparenciaConfig`.

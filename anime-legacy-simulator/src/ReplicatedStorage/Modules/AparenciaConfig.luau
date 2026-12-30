@@ -4,7 +4,7 @@
 -- (Character_Customization): os modelos moram em ReplicatedStorage > Modelos > Aparencia, uma pasta por tipo e um modelo por opção.
 -- 0 = fica o que já é do avatar do Roblox. Nada aqui dá força: é só visual e é de graça.
 -- Os cabelos de `Items` são itens da loja do Roblox e as imagens de olhos de fora do arquivo são decalques públicos: cada número foi conferido lá.
--- Olhos, sobrancelhas e bocas de `Meshes` são modelos 3D próprios (tools/fauna/rosto.py). Os olhos têm o mesmo contorno e a mesma íris do olhar que acende
+-- Olhos, sobrancelhas e bocas de `Meshes` são modelos próprios (tools/fauna/rosto.py): os olhos e as sobrancelhas em relevo, as bocas lisas, como desenho. Os olhos têm o mesmo contorno e a mesma íris do olhar que acende
 -- (OlharTempestade): quando ele entra, só muda o desenho de dentro.
 -- O que o jogador escolheu é salvo pela posição na lista: opção nova entra sempre no FIM.
 
