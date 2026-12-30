@@ -525,6 +525,8 @@ local function newInstance(className)
 		t._props.CFrame = cf(0, 0, 0)
 		t._props.Transparency = 0
 		t._props.Color = c3(0.6, 0.6, 0.6)
+	elseif className == "Decal" then
+		t._props.Transparency = 0
 	elseif className == "Motor6D" then
 		t._props.C0 = cf(0, 0, 0)
 		t._props.C1 = cf(0, 0, 0)
@@ -646,6 +648,9 @@ function Inst.Clone(self)
 		for k, v in pairs(src._attrs) do
 			c._attrs[k] = v
 		end
+		if __MOCK_TAGS then
+			__MOCK_TAGS(src, c) -- a cópia leva as etiquetas
+		end
 		for _, ch in ipairs(src._children) do
 			copy(ch).Parent = c
 		end
@@ -671,6 +676,9 @@ function Inst.Destroy(self)
 		local signal = rawget(inst._props, "Destroying")
 		if signal then
 			signal:Fire()
+		end
+		if __MOCK_TAGS then
+			__MOCK_TAGS(inst, nil)
 		end
 		for _, c in ipairs(inst:GetChildren()) do
 			leaving(c)

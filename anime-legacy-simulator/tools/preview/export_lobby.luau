@@ -123,12 +123,19 @@ local function shoot(name)
 					end
 				end
 				local skull = LOOKS and (d.Name == "Head" or d.Name == "AparenciaRosto") -- a cabeça clássica tem 1,2 de lado, não os 2 da peça
+				local mesh = d.Parent.Name == "Palpebras" and d:FindFirstChildOfClass("SpecialMesh")
+				if mesh and mesh.Scale.Y == 0 then
+					continue
+				elseif mesh then -- pálpebra: o tamanho e o lugar vêm da malha
+					table.insert(list, part("Ellipsoid", { Size = d.Size * mesh.Scale, Color = d.Color }, cfs[d] * CFrame.new(mesh.Offset)))
+					continue
+				end
 				table.insert(list, if skull then part("Head", { Size = V(1.2, 1.08, 1.2), Color = d.Color }, cfs[d]) else part(if d.Name == "Head" then "Head" elseif d:FindFirstChildOfClass("SpecialMesh") then "Ellipsoid" else "Rounded", d, cfs[d]))
 			end
 		end
 	end
 	local head = model and model:FindFirstChild("Head")
-	if head and not head:FindFirstChild("AparenciaOlhos", true) then -- olhos simples: o rosto de verdade é o do avatar, que só existe no Roblox
+	if head and not head:FindFirstChild("AparenciaOlhos", true) and not head:FindFirstChild("AparenciaRostoTodo", true) then -- olhos simples: o rosto de verdade é o do avatar, que só existe no Roblox
 		local _, cfs = __MOCK_SOLVE(model)
 		for _, e in ipairs({ { -0.2, 0.24, 0.34 }, { 0.2, 0.24, 0.34 } }) do
 			table.insert(list, part("Ellipsoid", { Size = V(0.15, 0.3, 0.1), Color = rgb(24, 24, 32) }, cfs[head] * CFrame.new(e[1], 0.06, -(if LOOKS then 0.6 else head.Size.Z / 2))))
@@ -150,11 +157,24 @@ local function press(name)
 	error("botão não encontrado: " .. name)
 end
 if PART == "aparencia" or PART == "aparenciacel" then -- a página APARÊNCIA: o vestir é o módulo REAL do servidor
+	-- a loja do Roblox não existe aqui: o cabelo comprado entra vazio (na foto ele só aparece no botão)
+	game:GetService("Players").CreateHumanoidModelFromDescriptionAsync = function()
+		local m, x, h = Instance.new("Model"), Instance.new("Accessory"), Instance.new("Part")
+		h.Name, h.Transparency, h.Parent, x.Parent = "Handle", 1, x, m
+		return m
+	end
+	SIM.classMethods.Humanoid.AddAccessory = function(self, x)
+		x.Parent = self.Parent
+	end
+	for _, s in ipairs(GAME.client) do
+		if s.Name == "PiscaClient" then SIM.runScript(s) end
+	end
 	local Aparencia, Config = require(game:GetService("ServerScriptService").Social.Aparencia), require(RS.Modules.AparenciaConfig)
 	remotes.AparenciaRequest.OnServerEvent:Connect(function(who, id, index)
 		local look = Config.decode(who:GetAttribute("Aparencia"))
-		look[id] = index
+		Config.choose(look, id, index)
 		who:SetAttribute("Aparencia", Config.encode(look))
+		Aparencia.load(look)
 		Aparencia.apply(who.Character, look)
 		who:SetAttribute("AparenciaVez", (who:GetAttribute("AparenciaVez") or 0) + 1)
 	end)
@@ -163,13 +183,31 @@ if PART == "aparencia" or PART == "aparenciacel" then -- a página APARÊNCIA: o
 	press("Personagem")
 	frames(60, 1 / 30)
 	shoot(t .. "0_personagem")
+	local function lids(shut) -- a piscada parada no ponto da foto
+		local folder = workspace.Santuario.Personagem:FindFirstChild("Palpebras", true)
+		require(RS.Modules.Palpebra).set(folder, shut)
+	end
 	press("Aparencia")
-	press("Cabelo4") press("CorCabelo6")
+	press("Cabelo5")
 	frames(110, 1 / 30)
 	shoot(t .. "1_cabelo")
-	press("AbaRosto") press("Olhos5") press("Boca2") press("Nariz1")
+	press("AbaRosto") press("RostoTodo1")
 	frames(110, 1 / 30)
-	shoot(t .. "2_rosto")
+	lids(0) shoot(t .. "2_rosto")
+	press("RostoTodo4")
+	frames(110, 1 / 30)
+	lids(0) shoot(t .. "2b_rosto")
+	press("AbaOlhos") press("Olhos12")
+	frames(110, 1 / 30)
+	lids(0) shoot(t .. "2c_olhos_abertos")
+	lids(0.55) shoot(t .. "2d_olhos_meio")
+	lids(0.25) shoot(t .. "2d1_olhos") lids(0.8) shoot(t .. "2d2_olhos") -- quadros do vídeo da piscada
+	lids(1) shoot(t .. "2e_olhos_fechados")
+	press("AbaBoca") press("Boca17") press("Nariz4")
+	frames(110, 1 / 30)
+	lids(0) shoot(t .. "2f_boca")
+	press("AbaCabelo") press("Cabelo4") press("CorCabelo6")
+	frames(110, 1 / 30)
 	press("AbaRoupa") press("Camisa4") press("Calca2")
 	frames(110, 1 / 30)
 	shoot(t .. "3_roupa")

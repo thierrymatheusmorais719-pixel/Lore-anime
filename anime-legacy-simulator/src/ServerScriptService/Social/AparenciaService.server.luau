@@ -16,11 +16,24 @@ local Aparencia = require(script.Parent:WaitForChild("Aparencia"))
 local AparenciaRequest = DataManager.remote("AparenciaRequest", "RemoteEvent") :: RemoteEvent
 local PATIENCE = 10 -- segundos esperando o avatar do Roblox terminar de carregar
 
-local function wear(player: Player, char: Model)
+local function wear(player: Player, char: Model, born: boolean?)
+	local value = player:GetAttribute("Aparencia")
+	local look = AparenciaConfig.decode(value)
+	if not Aparencia.ready(look) then -- cabelo da loja que este servidor ainda não tem
+		if born then
+			Aparencia.apply(char, look) -- quem acabou de nascer já veste o resto
+		end
+		if not Aparencia.load(look) then
+			DataManager.notify(player, "Este cabelo não carregou do Roblox. Escolha de novo daqui a pouco.", Color3.fromRGB(255, 206, 118))
+		end
+		if player:GetAttribute("Aparencia") ~= value then
+			return -- escolheu outra coisa enquanto a loja respondia
+		end
+	end
 	if player.Character ~= char or not char.Parent then
 		return
 	end
-	if Aparencia.apply(char, AparenciaConfig.decode(player:GetAttribute("Aparencia"))) then
+	if Aparencia.apply(char, look) then
 		player:SetAttribute("AparenciaVez", ((player:GetAttribute("AparenciaVez") or 0) :: number) + 1) -- avisa as telas que o corpo mudou
 	end
 end
@@ -32,7 +45,7 @@ local function born(player: Player, char: Model)
 	end
 	ready[char] = true
 	if player:GetAttribute("Aparencia") then
-		wear(player, char)
+		wear(player, char, true)
 	end
 end
 
@@ -48,7 +61,7 @@ AparenciaRequest.OnServerEvent:Connect(function(player: Player, id: any, index: 
 	if id == "Limpar" then
 		look = {}
 	elseif AparenciaConfig.valid(id, index) then
-		look[id] = index
+		AparenciaConfig.choose(look, id, index)
 	else
 		return
 	end

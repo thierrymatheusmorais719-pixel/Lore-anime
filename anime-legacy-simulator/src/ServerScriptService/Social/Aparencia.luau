@@ -2,12 +2,15 @@
 -- Aparencia (ModuleScript) — ServerScriptService > Social > Aparencia
 -- Põe no corpo R6 as escolhas da página APARÊNCIA (AparenciaConfig). Roda no servidor, então todos veem. O que é do avatar e sai do corpo fica
 -- guardado e volta igual quando o jogador escolhe "Meu" de novo. Cabelo, barba, capa, gola e raça entram como acessórios; camisa e calça são
--- peças em volta de cada membro, na pasta "Aparencia" do personagem.
+-- peças em volta de cada membro, na pasta "Aparencia" do personagem. Cabelo da loja do Roblox vem de Catalogo, e todo rosto escolhido ganha pálpebras.
 
+local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Modules = ReplicatedStorage:WaitForChild("Modules")
 local AparenciaConfig = require(Modules:WaitForChild("AparenciaConfig"))
+local Catalogo = require(script.Parent:WaitForChild("Catalogo"))
 local Modelos = require(Modules:WaitForChild("Modelos"))
+local Palpebra = require(Modules:WaitForChild("Palpebra"))
 
 local Aparencia = {}
 local TAG = "Aparencia" -- atributo do que este módulo pôs no corpo (o valor é o tipo da peça)
@@ -69,6 +72,33 @@ local function accessory(host: BasePart, id: string, source: Instance, tint: Col
 		return nil
 	end
 	return item
+end
+
+-- os itens da loja que esta aparência usa
+local function items(look: AparenciaConfig.Look): { number }
+	local list = {}
+	for _, slot in ipairs(AparenciaConfig.Slots) do
+		local id = AparenciaConfig.item(slot, look[slot.Id] or 0)
+		if id then
+			table.insert(list, id)
+		end
+	end
+	return list
+end
+function Aparencia.ready(look: AparenciaConfig.Look): boolean
+	for _, id in ipairs(items(look)) do
+		if not Catalogo.has(id) then
+			return false
+		end
+	end
+	return true
+end
+function Aparencia.load(look: AparenciaConfig.Look): boolean -- espera a loja; false = algum item não veio
+	local fine = true
+	for _, id in ipairs(items(look)) do
+		fine = Catalogo.load(id) and fine
+	end
+	return fine
 end
 
 function Aparencia.strip(char: Model): boolean -- havia alguma coisa para tirar?
@@ -133,8 +163,9 @@ function Aparencia.apply(char: Model, look: AparenciaConfig.Look): boolean -- o 
 		end
 	end
 
-	-- rosto: olhos, boca e nariz são três imagens na mesma face da cabeça. Escolheu um, os outros dois também são os da lista
-	local face = false
+	-- rosto: olhos, boca e nariz são três imagens na mesma face da cabeça. Escolheu um, os outros dois também são os da lista. O rosto completo é uma só
+	local whole = look.RostoTodo or 0
+	local face = whole > 0
 	for _, id in ipairs(AparenciaConfig.Face) do
 		face = face or (look[id] or 0) > 0
 	end
@@ -161,7 +192,7 @@ function Aparencia.apply(char: Model, look: AparenciaConfig.Look): boolean -- o 
 			add(shell, head)
 			host = shell
 		end
-		for _, id in ipairs(AparenciaConfig.Face) do
+		for _, id in ipairs(if whole > 0 then { "RostoTodo" } else AparenciaConfig.Face) do
 			local slot = AparenciaConfig.slot(id) :: AparenciaConfig.Slot
 			local index = look[id] or 0
 			if index == 0 and id == "Olhos" then
@@ -171,6 +202,11 @@ function Aparencia.apply(char: Model, look: AparenciaConfig.Look): boolean -- o 
 				local d = Instance.new("Decal")
 				d.Name, d.Face, d.Texture = "Aparencia" .. id, Enum.NormalId.Front, AparenciaConfig.icon(slot, index)
 				add(d, host)
+				if slot.Lids then
+					local lids = Palpebra.create(host, slot.Lids[index])
+					add(lids, host)
+					CollectionService:AddTag(lids, Palpebra.Tag)
+				end
 			end
 		end
 	end
@@ -181,9 +217,11 @@ function Aparencia.apply(char: Model, look: AparenciaConfig.Look): boolean -- o 
 	for _, slot in ipairs(AparenciaConfig.Slots) do
 		local index = look[slot.Id] or 0
 		local box = shelf and slot.Kind == "Peca" and index > 0 and shelf:FindFirstChild(slot.Id)
-		local source = box and box:FindFirstChild((slot.Models :: { string })[index])
-		if source then
-			if slot.Id == "Camisa" or slot.Id == "Calca" then
+		local shop = AparenciaConfig.item(slot, index)
+		local source = box and not shop and box:FindFirstChild((slot.Models :: { string })[index])
+		local bought = shop and Catalogo.copy(shop) -- se a loja não respondeu, fica o do avatar
+		if source or bought then
+			if source and (slot.Id == "Camisa" or slot.Id == "Calca") then
 				local folder = clothes or Instance.new("Folder")
 				clothes = folder
 				folder.Name = TAG
@@ -206,7 +244,14 @@ function Aparencia.apply(char: Model, look: AparenciaConfig.Look): boolean -- o 
 						end
 					end
 				end
-				local item = accessory(if slot.Id == "Costas" then torso else head, slot.Id, source, if slot.Id == "Cabelo" or slot.Id == "Barba" then hair else nil)
+				local human = char:FindFirstChildOfClass("Humanoid")
+				if bought and human then
+					bought.Name = TAG .. slot.Id
+					bought:SetAttribute(TAG, slot.Id)
+					table.insert(w.added, bought)
+					human:AddAccessory(bought) -- o Roblox prende pelo ponto certo da cabeça
+				end
+				local item = source and accessory(if slot.Id == "Costas" then torso else head, slot.Id, source, if slot.Id == "Cabelo" or slot.Id == "Barba" then hair else nil)
 				if item then
 					add(item, char)
 				end

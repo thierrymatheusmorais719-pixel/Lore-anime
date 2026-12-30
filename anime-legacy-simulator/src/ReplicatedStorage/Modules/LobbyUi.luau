@@ -762,17 +762,17 @@ function LobbyUi.create(gui: ScreenGui, actions: Actions, again: boolean): Tela
 		view.CurrentCamera = lens
 	end
 
-	-- APARÊNCIA: abas em cima, uma fileira por tipo de peça. O personagem da cena muda na hora em que o servidor aceita
+	-- APARÊNCIA: abas em cima, uma fileira por tipo de peça (ou uma grade, quando há muitas opções). O personagem da cena muda na hora em que o servidor aceita
 	local rolls: { [string]: number } = {} -- onde cada fileira estava, para não voltar ao começo a cada toque
 	local function lookPage()
 		local box = inner("Aparencia", "APARÊNCIA", "Heroi", "Personagem")
 		local look = AparenciaConfig.decode(player:GetAttribute("Aparencia"))
-		local tw = (PW - 28 - 18) / #AparenciaConfig.Groups
+		local tw = (PW - 28 - 6 * (#AparenciaConfig.Groups - 1)) / #AparenciaConfig.Groups
 		for i, g in ipairs(AparenciaConfig.Groups) do
 			local on = g.Id == tab
 			local b = make("TextButton", box, "Aba" .. g.Id, 14 + (i - 1) * (tw + 6) + tw / 2, 74, tw, 32) :: TextButton
 			b.AnchorPoint = Vector2.new(0.5, 0.5)
-			b.Text, b.Font, b.TextSize, b.TextColor3 = g.Name, TITLE, 20, if on then C.Night else C.Foam
+			b.Text, b.Font, b.TextSize, b.TextColor3 = g.Name, TITLE, 17, if on then C.Night else C.Foam
 			b.BackgroundColor3, b.BackgroundTransparency = if on then C.Gold else C.Deep, if on then 0 else 0.2
 			round(b, 8)
 			stroke(b, C.Gold, 1.5, if on then 0 else 0.6)
@@ -788,26 +788,34 @@ function LobbyUi.create(gui: ScreenGui, actions: Actions, again: boolean): Tela
 			end)
 			table.insert(home, b)
 		end
-		local row = 0
+		local y = 98
+		local bought = AparenciaConfig.item(AparenciaConfig.slot("Cabelo") :: any, look.Cabelo or 0) ~= nil
 		for _, slot in ipairs(AparenciaConfig.Slots) do
 			if slot.Group == tab then
-				local y = 98 + row * 97
-				row += 1
 				local mine = look[slot.Id] or AparenciaConfig.default(slot.Id)
-				text(box, "Tipo" .. slot.Id, 18, y, PW - 36, 20, slot.Name, 14, C.Gold, BOLD)
-				local strip = make("ScrollingFrame", box, "Fileira" .. slot.Id, 14, y + 20, PW - 28, 74) :: ScrollingFrame
-				strip.ScrollingDirection = Enum.ScrollingDirection.X
+				local order = AparenciaConfig.order(slot)
+				local place = (table.find(order, mine) or 1) - 1
+				local columns = if slot.Grid then 6 else #order
+				text(box, "Tipo" .. slot.Id, 18, y, PW - 36, 20, if slot.Id == "CorCabelo" and bought then "COR DA BARBA (ESTE CABELO JÁ TEM A SUA COR)" else slot.Name, 14, C.Gold, BOLD)
+				local tall = slot.Grid or 74
+				local strip = make("ScrollingFrame", box, "Fileira" .. slot.Id, 14, y + 20, PW - 28, tall) :: ScrollingFrame
+				y += tall + 23
+				strip.ScrollingDirection = if slot.Grid then Enum.ScrollingDirection.Y else Enum.ScrollingDirection.X
 				strip.ScrollBarThickness, strip.ScrollBarImageColor3 = 5, C.Teal
 				strip.ElasticBehavior = Enum.ElasticBehavior.WhenScrollable
-				local first, count = if slot.None then 0 else 1, AparenciaConfig.count(slot)
-				strip.CanvasSize = U2((count - first + 1) * 66 + 6, 0)
-				strip.CanvasPosition = Vector2.new(rolls[slot.Id] or math.max(0, (mine - first) * 66 - 180), 0)
+				if slot.Grid then
+					strip.CanvasSize = U2(0, math.ceil(#order / columns) * 66 + 6)
+					strip.CanvasPosition = Vector2.new(0, rolls[slot.Id] or math.max(0, math.floor(place / columns) * 66 - tall / 2 + 34))
+				else
+					strip.CanvasSize = U2(#order * 66 + 6, 0)
+					strip.CanvasPosition = Vector2.new(rolls[slot.Id] or math.max(0, place * 66 - 180), 0)
+				end
 				strip:GetPropertyChangedSignal("CanvasPosition"):Connect(function()
-					rolls[slot.Id] = strip.CanvasPosition.X
+					rolls[slot.Id] = if slot.Grid then strip.CanvasPosition.Y else strip.CanvasPosition.X
 				end)
-				for i = first, count do
+				for n, i in ipairs(order) do
 					local on = i == mine
-					local b = make("TextButton", strip, slot.Id .. i, 6 + (i - first) * 66 + 29, 34, 58, 58) :: TextButton
+					local b = make("TextButton", strip, slot.Id .. i, (if slot.Grid then 14 else 6) + (n - 1) % columns * 66 + 29, 34 + math.floor((n - 1) / columns) * 66, 58, 58) :: TextButton
 					b.AnchorPoint = Vector2.new(0.5, 0.5)
 					b.Text = ""
 					b.BackgroundColor3, b.BackgroundTransparency = if slot.Colors and i > 0 then slot.Colors[i] else C.Deep:Lerp(C.White, 0.16), 0
@@ -817,10 +825,15 @@ function LobbyUi.create(gui: ScreenGui, actions: Actions, again: boolean): Tela
 						local none = text(b, "Nenhum", 0, 0, 58, 58, slot.None :: string, 13, C.Foam, BOLD)
 						none.TextXAlignment = Enum.TextXAlignment.Center
 					elseif slot.Icons then
-						local pic = make("ImageLabel", b, "Peca", -9, if slot.Id == "Olhos" then 0 elseif slot.Id == "Boca" then -20 else -9, 76, 76) :: ImageLabel
+						local pic = (if slot.Id == "RostoTodo" then make("ImageLabel", b, "Peca", -3, 0, 64, 64) else make("ImageLabel", b, "Peca", -9, if slot.Id == "Olhos" then 0 elseif slot.Id == "Boca" then -20 else -9, 76, 76)) :: ImageLabel
 						pic.Image = AparenciaConfig.icon(slot, i)
 						b.BackgroundColor3 = Color3.fromRGB(237, 194, 158) -- o rosto é desenhado em preto fino: um fundo cor de pele deixa ver
 						b.ClipsDescendants = true
+					elseif AparenciaConfig.item(slot, i) then
+						local pic = make("ImageLabel", b, "Peca", 2, 2, 54, 54) :: ImageLabel
+						pic.Image = string.format("rbxthumb://type=Asset&id=%d&w=420&h=420", AparenciaConfig.item(slot, i) :: number) -- a foto do item, na maior resolução que o Roblox dá
+						pic.ScaleType = Enum.ScaleType.Fit
+						b.BackgroundColor3 = Color3.fromRGB(150, 164, 182) -- claro o bastante para cabelo preto, escuro o bastante para branco
 					elseif slot.Models then
 						showcase(b, slot, slot.Models[i], (AparenciaConfig.slot("CorCabelo") :: any).Colors[look.CorCabelo or 1])
 					end

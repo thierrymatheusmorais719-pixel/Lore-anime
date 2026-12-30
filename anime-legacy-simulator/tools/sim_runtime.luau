@@ -799,7 +799,24 @@ end }
 game.JobId = "sim-job-1"
 -- etiquetas (CollectionService)
 do
-	local tags, signals = {}, {}
+	local tags, signals, gone = {}, {}, {}
+	__MOCK_TAGS = function(inst, copy) -- cópia: mesmas etiquetas, avisadas quando ela já está no lugar. Sem cópia: a peça foi destruída
+		for tag, set in pairs(tags) do
+			if set[inst] and copy then
+				set[copy] = true
+				SIM.task.defer(function()
+					if signals[tag] and set[copy] and copy:IsDescendantOf(game) then
+						signals[tag]:Fire(copy)
+					end
+				end)
+			elseif set[inst] then
+				set[inst] = nil
+				if gone[tag] then
+					gone[tag]:Fire(inst)
+				end
+			end
+		end
+	end
 	services.CollectionService = {
 		AddTag = function(_, inst, tag)
 			tags[tag] = tags[tag] or {}
@@ -823,6 +840,10 @@ do
 		GetInstanceAddedSignal = function(_, tag)
 			signals[tag] = signals[tag] or Signal()
 			return signals[tag]
+		end,
+		GetInstanceRemovedSignal = function(_, tag)
+			gone[tag] = gone[tag] or Signal()
+			return gone[tag]
 		end,
 	}
 end

@@ -261,6 +261,13 @@ frames(3)
 check(find("Jogar", "GuiButton") ~= nil and camAt("Inicio") < 1.6, "volta para o começo", camAt("Inicio"))
 
 local AparenciaConfig = require(RS.Modules.AparenciaConfig)
+game:GetService("Players").CreateHumanoidModelFromDescriptionAsync = function(_, d) -- a loja simulada
+	SIM.task.wait(0.2)
+	local m, x, h = Instance.new("Model"), Instance.new("Accessory"), Instance.new("Part")
+	h.Name, h.Parent, x.Name, x.Parent = "Handle", x, "Loja" .. d.HairAccessory, m
+	return m
+end
+SIM.classMethods.Humanoid.AddAccessory = function(self, x) x.Parent = self.Parent end
 press("Personagem")
 frames(1)
 check(press("Aparencia"), "APARÊNCIA abre de dentro do personagem")

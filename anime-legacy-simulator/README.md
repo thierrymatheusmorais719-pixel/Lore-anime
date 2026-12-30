@@ -1430,6 +1430,12 @@ com as peças de `Character_Customization.rbxl` (`Aparencia.rbxmx`; refazer com 
 - **Servidor**: `AparenciaService` confere cada pedido, `DataManager` guarda junto com o resto do progresso e `Aparencia` veste o corpo R6: todos veem.
 - **0 = o que é do avatar**. O que sai do corpo fica guardado e volta igual. Durante um modo do Naruto a escolha fica travada.
 - **Com os lutadores**: cabelo, camisa e calça escolhidos valem mais que a roupa simples do lutador. O modelo do Goku cobre tudo.
+- **Cabelos**: os 4 do arquivo e mais 45 da loja do Roblox (Naruto, Sasuke, Kakashi, Ituchi, Madara, Pain, Gaara, Hinata, Sakura e outros). `Catalogo` pede
+  cada um ao Roblox uma vez por servidor; se ele não vier, fica o do avatar e o jogador é avisado. Estes já têm cor própria.
+- **Rostos**: 31 completos (aba ROSTO), 48 olhos, 27 bocas e 10 narizes. O completo e as partes não se misturam: escolher um tira o outro.
+- **Olhos vivos**: `Palpebra` põe duas pálpebras 3D sobre os olhos escolhidos e `PiscaClient` pisca, aperta quando apanha e fecha quando cai. Cada imagem
+  de olhos diz em `Lids` onde eles ficam. O rosto que já vem no avatar ("Meu") não pisca: o jogo não sabe onde estão os olhos dele.
+- **Opção nova** entra no fim da lista (o que está salvo é a posição). Cabelo da loja: o número em `Items`. Rosto: o número da imagem em `Icons` e os olhos em `Lids`.
 - **Peça nova**: o modelo na pasta do tipo em `Modelos.Aparencia`, medido a partir do membro, e o nome e a imagem em `AparenciaConfig`.
 - Ficaram de fora do arquivo: o salvamento, os três personagens, os nomes e o sorteio de classe e raça com atributos (o jogo já tem os seus), a raça anão
   e um nariz cuja imagem o Roblox bloqueou.
