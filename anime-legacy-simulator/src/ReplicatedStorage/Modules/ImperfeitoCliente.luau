@@ -24,7 +24,7 @@ ImperfeitoCliente.Scale = 1.35
 ImperfeitoCliente.Lift = 0 -- quanto a câmera do dono sobe agora (o ClientController aplica)
 export type Tools = { rest: (time: number) -> (), face: (dir: Vector3) -> () }
 local tools: Tools? = nil
-type Shown = { handle: GuardiaoOsso.Handle?, model: Model, on: boolean, plate: boolean }
+type Shown = { handle: GuardiaoOsso.Handle?, model: Model, on: boolean, stage: number } -- stage = a fase que está desenhada (1 = ossos, 3 = desperto, 2 = armadura)
 local shown: { [Player]: Shown } = {}
 local me = Players.LocalPlayer
 
@@ -35,6 +35,10 @@ function ImperfeitoCliente.riding(who: Player): boolean
 	return shown[who] ~= nil and ImperfeitoCliente.left(who) > 0
 end
 
+local function stageOf(who: Player): number -- a fase que o servidor diz que está em campo
+	local stage = who:GetAttribute("ImperfeitoFase")
+	return if stage == 2 or stage == 3 then stage else 1
+end
 function ImperfeitoCliente.dressed(who: Player): boolean
 	return who:GetAttribute("ImperfeitoFase") == 2
 end
@@ -45,6 +49,7 @@ function ImperfeitoCliente.reach(who: Player): number
 	return if ImperfeitoCliente.dressed(who) then plate.Reach elseif ImperfeitoCliente.awakened(who) then awake.Reach else arm.Reach
 end
 -- a câmera do dono: com a armadura ela abre e sobe, e volta ao que era quando acaba
+local NEAR = 30 -- o mais perto que a roda do mouse chega: logo atrás das costas dele
 local zoomBefore: { number }? = nil
 local function widen(on: boolean, lift: number?)
 	ImperfeitoCliente.Lift = if on then lift or 22 else 0
@@ -54,7 +59,7 @@ local function widen(on: boolean, lift: number?)
 		me.CameraMinZoomDistance = 48
 		task.delay(0.4, function()
 			if zoomBefore then
-				me.CameraMinZoomDistance = 6 -- abriu uma vez; dali em diante a roda do mouse é do jogador
+				me.CameraMinZoomDistance = NEAR -- abriu uma vez; dali em diante a roda do mouse é do jogador, sem entrar no corpo
 			end
 		end)
 	elseif not on and zoomBefore then
@@ -62,6 +67,16 @@ local function widen(on: boolean, lift: number?)
 		zoomBefore = nil
 		me.CameraMinZoomDistance, me.CameraMaxZoomDistance = old[1], old[2] -- de uma vez: o Vigia inteiro pode estar chegando e guarda estes valores
 	end
+end
+
+-- a câmera está DENTRO do corpo? Só aí ele some da tela do dono; do lado de fora, por mais perto que seja, ele é sólido
+local function inside(root: BasePart, back: number, half: Vector3): number
+	local eye = workspace.CurrentCamera
+	if not eye then
+		return 0
+	end
+	local at = root.CFrame:PointToObjectSpace(eye.CFrame.Position) - V(0, half.Y + kit.GROUND.Y, back)
+	return if math.abs(at.X) < half.X and math.abs(at.Y) < half.Y and math.abs(at.Z) < half.Z then 1 else 0
 end
 
 local function dismiss(who: Player)
@@ -84,7 +99,7 @@ local function raise(who: Player, blow: number)
 	end
 	local armored = ImperfeitoCliente.dressed(who) and GuardiaoOsso.plateReady()
 	local third = ImperfeitoCliente.awakened(who) and GuardiaoDesperto.ready()
-	local s: Shown = { model = model, on = true, plate = armored }
+	local s: Shown = { model = model, on = true, stage = stageOf(who) }
 	shown[who] = s
 	local born = os.clock()
 	local back = if third then GuardiaoDesperto.Back elseif armored then GuardiaoOsso.plateBack(ImperfeitoCliente.Scale) else GuardiaoOsso.back()
@@ -103,33 +118,22 @@ local function raise(who: Player, blow: number)
 		local feet = root.Position + kit.GROUND
 		return CFrame.lookAt(feet, feet + dir) * CF(0, 0, back)
 	end
-	if third then
-		local mine = who == me
-		s.handle = GuardiaoDesperto.show(place, blow, awake.Duration + 0.5, if mine then function(): number
-			local eye = workspace.CurrentCamera
-			local middle = root.Position - root.CFrame.LookVector * GuardiaoDesperto.Back + UP * 11
-			return if eye and (eye.CFrame.Position - middle).Magnitude < 24 then 1 else 0 -- a câmera entrou no corpo: ele some da tela do dono
-		end else nil)
-		if mine then
-			widen(true, 15)
-		end
-		return
-	end
-	if not armored then
-		s.handle = GuardiaoOsso.show(place, ImperfeitoCliente.Scale, blow, (if ImperfeitoCliente.dressed(who) then plate.Duration else tech.Duration) + 0.5)
-		return
-	end
 	local mine = who == me
-	s.handle = GuardiaoOsso.showPlate(place, ImperfeitoCliente.Scale, blow, plate.Duration + 0.5, if mine then function(): number
-		local eye = workspace.CurrentCamera
-		if not eye then
-			return 0
-		end
-		local gap = eye.CFrame.Position - (root.Position + UP * 12) -- só quando a câmera chega dentro ou colada no corpo; de longe ele é sólido
-		return if gap.Magnitude < 27 then 1 else 0
-	end else nil)
-	if mine then
-		widen(true)
+	-- o desenho dura o que a fase durar, qualquer que seja o modelo que este aparelho conseguiu montar
+	local life = math.max(ImperfeitoCliente.left(who), if ImperfeitoCliente.dressed(who) then plate.Duration elseif ImperfeitoCliente.awakened(who) then awake.Duration else tech.Duration) + 0.5
+	if third then
+		s.handle = GuardiaoDesperto.show(place, blow, life, if mine then function(): number
+			return inside(root, back, V(13, 11, 6))
+		end else nil)
+	elseif armored then
+		s.handle = GuardiaoOsso.showPlate(place, ImperfeitoCliente.Scale, blow, life, if mine then function(): number
+			return inside(root, back, V(12, 14, 6))
+		end else nil)
+	else
+		s.handle = GuardiaoOsso.show(place, ImperfeitoCliente.Scale, blow, life)
+	end
+	if mine and (third or armored) then
+		widen(true, if third then 15 else nil)
 	end
 end
 
@@ -169,7 +173,10 @@ end
 
 -- a tecla G, já aceita pelo servidor
 function ImperfeitoCliente.call(who: Player, pos: Vector3, dir: Vector3)
-	if ImperfeitoCliente.dressed(who) or ImperfeitoCliente.awakened(who) then
+	local s = shown[who]
+	if s and s.stage == stageOf(who) then
+		return -- o aviso chegou antes da fase nova: quem troca o corpo é o atributo, em watch()
+	elseif ImperfeitoCliente.dressed(who) or ImperfeitoCliente.awakened(who) then
 		dress(who, pos, dir)
 		return
 	end
@@ -298,6 +305,13 @@ function ImperfeitoCliente.punch(who: Player, pos: Vector3, dir: Vector3, step: 
 end
 
 local function watch(who: Player)
+	local function change() -- o corpo desenhado não é o da fase de agora: troca, mesmo que o aviso do golpe tenha se perdido ou chegado antes
+		local s = shown[who]
+		local root = who.Character and who.Character:FindFirstChild("HumanoidRootPart")
+		if s and s.stage ~= stageOf(who) and ImperfeitoCliente.left(who) > 0.5 and root and root:IsA("BasePart") then
+			dress(who, root.Position, root.CFrame.LookVector)
+		end
+	end
 	local function check()
 		if ImperfeitoCliente.left(who) <= 0 then
 			dismiss(who)
@@ -305,11 +319,15 @@ local function watch(who: Player)
 		end
 		task.delay(0.5, function() -- quem entrou agora no servidor vê os ossos já em volta
 			if ImperfeitoCliente.left(who) > 0.5 then
+				change()
 				raise(who, 0.5)
 			end
 		end)
 	end
 	who:GetAttributeChangedSignal("ImperfeitoUntil"):Connect(check)
+	who:GetAttributeChangedSignal("ImperfeitoFase"):Connect(function()
+		task.delay(0.1, change)
+	end)
 	who.CharacterRemoving:Connect(function()
 		dismiss(who)
 	end)

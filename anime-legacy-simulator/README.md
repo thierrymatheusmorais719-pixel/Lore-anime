@@ -1651,6 +1651,9 @@ e dá para ir de carro. Um canal leva os barcos até o porto da Vila. Floresta, 
 
 ## Guardião do Arco Voltaico: quatro formas
 
+A forma desenhada segue o atributo `ImperfeitoFase`: se o aviso do golpe chega antes dele ou se perde, o corpo troca do mesmo jeito. O corpo só some da tela do dono quando a câmera está dentro dele, e a roda do mouse para em 30 studs. Teste: `tools/sim_formas.luau`.
+
+
 Com os olhos acesos (tecla Y até o fim): **G** traz os ossos, **G** de novo traz o **Desperto** (o modelo do arquivo .blend do dono do jogo), **G** mais uma vez veste a armadura e **C** chama o guardião inteiro.
 Tempo, defesa e dano do Desperto ficam em `GameConfig.ImperfeitoDesperto`; o desenho, em `Modules/GuardiaoDesperto`. Para trocar o modelo:
 `python -I tools/fauna/guardiao_dono.py arquivo.blend src/ReplicatedStorage/Modules/SeaMeshes`.
