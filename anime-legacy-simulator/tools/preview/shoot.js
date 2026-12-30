@@ -184,7 +184,7 @@ for (const m of require('fs').readFileSync(path.join(__dirname, '../../src/Repli
         await page.evaluate(i => window.show(i), i);
         await page.screenshot({ path: path.join(dir, `f${String(i).padStart(4, '0')}.jpg`), type: 'jpeg', quality: 92 });
       }
-      if (phone) await page.setViewportSize({ width: 1600, height: 900 });
+      await page.setViewportSize({ width: 1600, height: 900 });
     console.log('ok', name);
       continue;
     }
