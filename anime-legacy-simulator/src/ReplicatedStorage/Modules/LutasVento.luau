@@ -12,6 +12,8 @@ local HeroMoves = require(script.Parent:WaitForChild("HeroMoves"))
 local PosePoderes = require(script.Parent:WaitForChild("PosePoderes"))
 local Movimento = require(script.Parent:WaitForChild("VfxMovimento"))
 local PowerConfig = require(script.Parent:WaitForChild("PowerConfig"))
+local VfxMalha = require(script.Parent:WaitForChild("VfxMalha"))
+local VfxDesenho = require(script.Parent:WaitForChild("VfxDesenho"))
 local OrbeRachada = require(script.Parent:WaitForChild("OrbeRachada"))
 local kit, Formas, V, CF, ANG, rand, TAU = K.kit, K.Formas, K.V, K.CF, K.ANG, K.rand, K.TAU
 local rad, sin, cos = math.rad, math.sin, math.cos
@@ -27,67 +29,78 @@ local LutasVento = {}
 --------------------------------------------------------------------------------
 -- PEÇAS
 --------------------------------------------------------------------------------
--- ESFERA DE VENTO: miolo claro, casca azul e fitas que correm em volta. Devolve a função que a move a cada quadro
+-- ESFERA DE VENTO: miolo branco, casca da cor e fitas esculpidas correndo em dois sentidos. Devolve a função que a move a cada quadro
+local FAR = CF(0, -500, 0)
 local function sphere(life: number, look: Look, bands: number): (at: Vector3, size: number) -> ()
 	local folder = kit.folder()
-	local heart = kit.solid(Enum.PartType.Ball, Enum.Material.Neon, look.hot, V(0.1, 0.1, 0.1), CF(0, -500, 0), life)
-	local skin = kit.solid(Enum.PartType.Ball, Enum.Material.Neon, look.c, V(0.1, 0.1, 0.1), CF(0, -500, 0), life)
-	skin.Transparency = 0.45
+	local heart = kit.solid(Enum.PartType.Ball, Enum.Material.Neon, Color3.new(1, 1, 1), V(0.1, 0.1, 0.1), FAR, life)
+	local skin = kit.solid(Enum.PartType.Ball, Enum.Material.Neon, look.c, V(0.1, 0.1, 0.1), FAR, life)
+	skin.Transparency = 0.3
 	heart.Parent, skin.Parent = folder, folder
 	if bands > 6 then -- as pequenas, nas mãos dos clones, não acendem o chão
 		kit.light(heart, look.c, 14, life, true)
 	end
+	local fast = VfxMalha.new("Redemoinho", FAR, V(0.1, 0.1, 0.1), { Color = look.hot, Life = life })
+	local slow = if bands > 6 then VfxMalha.new("Redemoinho", FAR, V(0.1, 0.1, 0.1), { Color = look.c:Lerp(K.BLACK, 0.25), Life = life }) else nil
 	local list = {}
-	for i = 1, K.many(bands) do
-		list[i] = K.piece("Folha", CF(0, -500, 0), V(0.05, 0.05, 0.05), if i % 3 == 0 then look.line else look.hot, life, false)
+	if not fast then -- sem a malha: folhas de luz
+		for i = 1, K.many(bands) do
+			list[i] = K.piece("Folha", FAR, V(0.05, 0.05, 0.05), if i % 3 == 0 then look.line else look.hot, life, false)
+		end
 	end
 	return function(at, size)
 		local now = os.clock()
-		heart.Size, heart.CFrame = Vector3.one * size * (0.66 + 0.04 * sin(now * 30)), CF(at)
-		skin.Size, skin.CFrame = Vector3.one * size, CF(at)
+		heart.Size, heart.CFrame = Vector3.one * size * (0.52 + 0.05 * sin(now * 30)), CF(at)
+		skin.Size, skin.CFrame = Vector3.one * size * 0.94, CF(at)
+		if fast then
+			fast.move(CF(at) * ANG(0.5, 0, 0.35) * ANG(0, now * 19, 0), Vector3.one * size * 0.53)
+		end
+		if slow then
+			slow.move(CF(at) * ANG(1.9, 0.6, 0) * ANG(0, -now * 13, 0), Vector3.one * size * 0.5)
+		end
 		for i, p in ipairs(list) do -- cada fita corre numa volta diferente, rente à casca
 			p.move(CF(at) * ANG(i * 1.1, i * 2.4, 0) * ANG(0, now * (13 + i % 3 * 3), 0) * CF(0, 0, -size * 0.52) * ANG(0, rad(90), 0), V(size * 0.16, size * 0.5, size * 0.34))
 		end
 	end
 end
--- DISCO: a esfera no meio e três foices curvas girando deitadas, finas na ponta; a faixa de luz da ponta fecha o círculo
-local STEPS = 5 -- gomos de cada foice
+-- DISCO: a esfera no meio, quatro lâminas compridas que afinam até a ponta e a espiral de vento entre elas, girando deitados
 local function disc(life: number, look: Look, dark: boolean?): (cf: CFrame, size: number) -> ()
 	local core = if dark then nil else sphere(life, look, 8)
-	local blades: { { p: K.Piece, arm: number, j: number } } = {}
-	local tips: { Attachment } = {}
-	for arm = 1, 3 do
-		for j = 1, STEPS do
-			local p = K.piece("Lamina", CF(0, -500, 0), V(0.05, 0.05, 0.05), if j <= 2 then look.c else look.hot, life, false)
-			table.insert(blades, { p = p, arm = arm, j = j })
-			if j == STEPS then
-				local a, b = kit.at(p.part, V(0, 0, 0)), kit.at(p.part, V(0, 0, 1))
-				local line = Instance.new("Trail")
-				line.Attachment0, line.Attachment1, line.Lifetime = a, b, 0.09
-				line.Color, line.LightEmission, line.LightInfluence, line.MinLength = ColorSequence.new(look.c), 0.8, 0, 0.1
-				line.Transparency, line.WidthScale = NumberSequence.new(0.35, 1), NumberSequence.new(1, 0.3)
-				line.Parent = p.part
-				tips[arm] = b
-			end
+	local blades: { { p: K.Piece, back: boolean } } = {}
+	for arm = 1, 8 do -- cada lâmina: uma tinta escura por baixo e a clara por cima
+		local back = arm <= 4
+		local p = K.piece("Lamina", FAR, V(0.05, 0.05, 0.05), if back then look.c else look.hot, life, false)
+		table.insert(blades, { p = p, back = back })
+		if not back then
+			local a, b = kit.at(p.part, V(0, 0, 0)), kit.at(p.part, V(0, 0, 0))
+			local line = Instance.new("Trail")
+			line.Attachment0, line.Attachment1, line.Lifetime = a, b, 0.07
+			line.Color, line.LightEmission, line.LightInfluence, line.MinLength = ColorSequence.new(look.hot, look.c), 0.8, 0, 0.1
+			line.Transparency = NumberSequence.new(0.45, 1)
+			line.Parent = p.part
 		end
 	end
-	local function bend(k: number): Vector3 -- a curva da foice, do centro (0) à ponta (1), num disco de tamanho 1
-		local a, r = k * 1.35, 0.1 + 0.4 * k
-		return V(sin(a) * r, 0, -cos(a) * r)
-	end
+	local wind = VfxMalha.new("Vortice", FAR, V(0.1, 0.1, 0.1), { Color = look.c, Life = life, Alpha = 0.15 })
+	local rim = VfxMalha.new("Onda", FAR, V(0.1, 0.1, 0.1), { Color = look.line, Life = life })
 	return function(cf, size)
 		local now = os.clock()
 		if core then
-			core(cf.Position, size * 0.3)
+			core(cf.Position, size * 0.34)
 		end
-		for _, one in ipairs(blades) do
-			local from, to = bend((one.j - 1) / STEPS) * size, bend(one.j / STEPS) * size
-			local turn = cf * ANG(0, now * 22 + one.arm * TAU / 3, 0)
-			local thick = size * (0.2 - 0.165 * ((one.j - 0.5) / STEPS)) / 0.3
-			one.p.move(turn * CFrame.lookAt((from + to) / 2, to), V(thick, size * 0.16, (to - from).Magnitude * 0.72))
+		for i, one in ipairs(blades) do
+			local long = size * (if one.back then 0.56 else 0.5)
+			local wide = size * (if one.back then 0.62 else 0.36)
+			one.p.move(cf * ANG(0, now * 24 + i * TAU / 4 - (if one.back then 0.12 else 0), 0) * CF(0, if one.back then -size * 0.012 else 0, -long * 0.52), V(wide, size * 0.16, long * 0.5))
+			local tip, foot = one.p.part:FindFirstChildOfClass("Trail"), one.p.part.Size
+			if tip and tip.Attachment0 and tip.Attachment1 then
+				tip.Attachment0.Position, tip.Attachment1.Position = V(0, 0, -foot.Z * 0.48), V(0, 0, -foot.Z * 0.1)
+			end
 		end
-		for _, tip in ipairs(tips) do
-			tip.Position = V(0, 0, size * 0.1)
+		if wind then
+			wind.move(cf * ANG(0, now * 15, 0), V(size * 0.42, size * 0.1, size * 0.42))
+		end
+		if rim then
+			rim.move(cf * ANG(0, -now * 9, 0), V(size * 0.52, size * 0.05, size * 0.52))
 		end
 	end
 end
@@ -106,15 +119,22 @@ local function palm(s: K.Scene, name: string): () -> Vector3
 		return s.pos + s.dir * 2 + K.side(s.dir) * x
 	end
 end
--- ESTOURO DE VENTO: a esfera incha, vira espiral e varre o chão
+-- ESTOURO DE VENTO: a esfera abre em espirais que saem na direção do golpe, a fumaça desenhada rola para fora e o chão racha
 local function gust(at: Vector3, ground: Vector3, dir: Vector3, r: number, look: Look, big: boolean)
-	local ball = kit.solid(Enum.PartType.Ball, Enum.Material.Neon, look.hot, Vector3.one * r * 0.4, CF(at), 0.4)
-	ball.Transparency = 0.3
-	kit.tween(ball, 0.3, { Size = Vector3.one * r * 1.25, Transparency = 1 }, Enum.EasingStyle.Quart, Enum.EasingDirection.Out)
+	local drawn = VfxDesenho.boom(at, look.c, r * (if big then 0.8 else 0.62), 0.42, look.hot, nil, "Espiral")
+	local ball = kit.solid(Enum.PartType.Ball, Enum.Material.Neon, Color3.new(1, 1, 1), Vector3.one * r * 0.4, CF(at), 0.3)
+	ball.Transparency = 0.1
+	kit.tween(ball, 0.2, { Size = Vector3.one * r * 0.95, Transparency = 1 }, Enum.EasingStyle.Quart, Enum.EasingDirection.Out)
 	Formas.starburst(at, math.clamp(r * 0.15, 1, 3), look.c, 0.24)
-	Formas.windDome(at, r, if big then 14 else 8, math.clamp(r * 0.09, 0.4, 2), look.hot, 0.5)
-	for i = 1, if big then 4 else 2 do
-		Formas.swirl(K.aim(at + dir * (i - 1) * r * 0.25, dir) * ANG(rad(-90), 0, 0), r * (0.5 + i * 0.16), 5, r * 0.05, if i % 2 == 0 then look.line else look.c, 0.36 + i * 0.05)
+	local lie = K.aim(at, dir) * ANG(rad(-90), 0, 0) -- o eixo das espirais aponta para onde o golpe vai
+	for i = 1, if big then 3 else 2 do
+		local k = i * 0.3
+		if not VfxMalha.burst("Vortice", lie * CF(0, r * (k - 0.2), 0), { Color = if i == 2 then look.c else look.hot, Life = 0.34 + i * 0.07, From = V(0.25, 0.2, 0.25) * r, To = V(1.15 - k * 0.5, 0.5, 1.15 - k * 0.5) * r, Turn = 7 - i, Hold = 0.3 }) then
+			Formas.swirl(lie * CF(0, (i - 1) * r * 0.25, 0), r * (0.5 + i * 0.16), 5, r * 0.05, if i % 2 == 0 then look.line else look.c, 0.36 + i * 0.05)
+		end
+	end
+	if not drawn then
+		Formas.windDome(at, r, if big then 14 else 8, math.clamp(r * 0.09, 0.4, 2), look.hot, 0.5)
 	end
 	kit.groundRing(ground + V(0, 0.3, 0), look.hot, r * 1.5, 0.45, if big then 2 else 1)
 	kit.cracks(ground, r * 0.8, look.c, if big then 11 else 6, 1.6)
@@ -369,10 +389,16 @@ local function shuriken(look: Look, scale: number, dark: boolean): K.Draw
 			local mid = ground + UP * radius * 0.35
 			Audio.play("Blast", 0.9, if dark then 0.7 else 1.1, goal)
 			gust(mid, ground, s.dir, radius, look, true)
-			local ball = kit.solid(Enum.PartType.Ball, Enum.Material.Neon, look.c, Vector3.one * radius * 0.6, CF(mid), total + 0.5) -- a cúpula onde o vento corta
-			ball.Transparency = if dark then 0.8 else 0.72
-			kit.tween(ball, 0.25, { Size = Vector3.one * radius * 1.9 }, Enum.EasingStyle.Quart, Enum.EasingDirection.Out)
-			task.delay(total, kit.tween, ball, 0.4, { Size = Vector3.one * radius * 2.3, Transparency = 1 })
+			local cage = {} -- a cúpula onde o vento corta: fitas soltas girando em sentidos contrários, sem bolha
+			for i, color in ipairs({ look.c, look.hot, look.line }) do
+				cage[i] = VfxMalha.new(if i == 1 and radius < 14 then "Rede" else "Redemoinho", CF(mid), Vector3.one, { Color = color, Life = total + 0.5 })
+			end
+			ride(total + 0.35, function(t)
+				local open = K.out(math.min(1, t * 4)) * (if t > 0.7 then math.max(0.01, 1 - ((t - 0.7) / 0.3) ^ 2) else 1)
+				for i, one in pairs(cage) do
+					one.move(CF(mid) * ANG(i * 0.8, 0, i * 0.5) * ANG(0, (if i == 2 then 26 else -17 - i) * t * total, 0), V(1, 0.8, 1) * radius * (1.04 - i * 0.06) * open)
+				end
+			end)
 			local move, core = disc(total + 0.2, look, dark), shell(total + 0.2)
 			ride(total + 0.18, function(t)
 				move(CF(mid) * ANG(t * 2, 0, rad(12)), radius * (if dark then 1.25 else 1.5) * math.min(1, 0.4 + t * 4) * (if t > 0.8 then (1 - t) / 0.2 + 0.01 else 1))

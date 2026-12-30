@@ -84,7 +84,11 @@ def export(luau, part=None):
     proc = subprocess.run([sys.executable, os.path.join(HERE, "..", "run_sim.py"), luau, scene],
                           capture_output=True, text=True)
     scenes = 0
-    for line in proc.stdout.splitlines():
+    lines = proc.stdout.splitlines()
+    for i, line in enumerate(lines): # um erro de script some no meio das cenas: mostra
+        if "ERRO NO" in line or "attempt to" in line and "ERRO NO" not in line:
+            print("ERRO de script:", " | ".join(x[:160] for x in lines[i:i + 4]))
+    for line in lines:
         if line.startswith("SCENE ") or line.startswith("UISCENE "):
             kind, name, js = line.split(" ", 2)
             json.loads(js)  # valida

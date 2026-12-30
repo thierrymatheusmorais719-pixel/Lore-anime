@@ -7,9 +7,11 @@
 
 local K = require(script.Parent:WaitForChild("LutaKit"))
 local VfxBijudama = require(script.Parent:WaitForChild("VfxBijudama"))
+local VfxDesenho = require(script.Parent:WaitForChild("VfxDesenho"))
+local VfxMalha = require(script.Parent:WaitForChild("VfxMalha"))
 local kit, Formas, V, CF, ANG, rand, TAU = K.kit, K.Formas, K.V, K.CF, K.ANG, K.rand, K.TAU
 local rad, sin, cos = math.rad, math.sin, math.cos
-local UP = Vector3.yAxis
+local UP, WHITE = Vector3.yAxis, Color3.new(1, 1, 1)
 local INKY, WINE = Color3.fromRGB(24, 14, 22), Color3.fromRGB(96, 10, 18)
 type Along = (t: number) -> CFrame
 
@@ -39,7 +41,7 @@ end
 local function jolt(ground: Vector3, r: number, n: number, c: Color3, hot: Color3)
 	for i = 1, n do
 		local out = K.polar(i / n * TAU + rand(-0.3, 0.3), r, 0.3)
-		kit.bolt(ground + V(0, 0.4, 0), ground + out, if i % 2 == 0 then hot else c, 0.18, 0.3, 1)
+		kit.bolt(ground + V(0, 0.4, 0), ground + out, if i % 2 == 0 then hot else c, 0.3, 0.3, 1)
 	end
 end
 local pack = {
@@ -57,7 +59,19 @@ local pack = {
 			local way = K.aim(p + V(0, r * 0.08, 0), dir) * ANG(0, turn, 0)
 			wolf(function(t) return way * CF(0, sin(t * math.pi) * r * 0.16, r * 0.5 - K.out(t) * r * 1.05) end, math.clamp(r * (if big then 0.36 else 0.34), 2, 9), 0.42, c, hot)
 		end
-		jolt(ground, r * 0.7, if big then 8 else 4, c, hot)
+		-- a marca da mordida: três garras de luz, e o raio que arrebenta em pontas para todo lado
+		local face = K.aim(p + V(0, r * 0.1, 0), dir) * ANG(0, rad(90), 0)
+		for k = -1, 1 do
+			task.delay((k + 1) * 0.03, function()
+				VfxDesenho.slash(face * CF(0, 0, k * r * 0.24) * ANG(rad(62 + k * 9), 0, 0), c, r * (0.95 - math.abs(k) * 0.18), r * 0.1, 0.34, WHITE)
+			end)
+		end
+		VfxMalha.burst("Coroa", CF(p), { Color = hot, Life = 0.24, From = V(1, 1, 1) * r * 0.15, To = V(1, 1, 1) * r * (if big then 0.75 else 0.5), Turn = 0.5 })
+		for k = 1, if big then 9 else 5 do
+			local out = K.polar(k * 2.4 + i, r * rand(0.75, 1.1), rand(0, 0.8) * r)
+			kit.bolt(p, p + out, if k % 2 == 0 then hot else c, math.clamp(r * 0.035, 0.24, 0.7), 0.28, 2)
+		end
+		jolt(ground, r * 0.9, if big then 8 else 4, c, hot)
 		if big then
 			kit.bolt(p + V(rand(-4, 4), 38, rand(-4, 4)), ground, hot, 1, 0.35, 3)
 			kit.cracks(ground, r * 0.7, c, 8, 1.5)
@@ -65,6 +79,15 @@ local pack = {
 		end
 	end,
 	wave = function(along: Along, width: number, time: number, big: boolean, c: Color3, hot: Color3)
+		task.spawn(function() -- o fio de raio que a mão deixa atrás de si, grosso e quebrado
+			local last = along(0).Position
+			for k = 1, 7 do
+				task.wait(time / 7)
+				local now = (along(k / 7) * CF(rand(-0.2, 0.2) * width, rand(-0.15, 0.2) * width, 0)).Position
+				kit.bolt(last, now, hot, math.clamp(width * 0.07, 0.35, 1), 0.34, 2)
+				last = now
+			end
+		end)
 		wolf(along, width * 0.55, time + 0.1, hot, c)
 		for _, s in ipairs({ -1, 1 }) do -- dois companheiros correm ao lado, um pouco atrás
 			wolf(function(t) return along(math.max(0, t - 0.08)) * CF(s * width * (0.55 + 0.1 * sin(t * 9)), -width * 0.08, width * 0.35) end, width * (if big then 0.3 else 0.22), time + 0.1, c, hot)
@@ -105,10 +128,14 @@ local jade = {
 	burst = function(p: Vector3, ground: Vector3, dir: Vector3, r: number, i: number, big: boolean, c: Color3, hot: Color3)
 		local cf = K.aim(p + V(0, 0.8, 0), dir)
 		for k = 1, if big then 4 else 2 do -- cortes cruzados, cada um num ângulo
-			local host = kit.anchor(cf * CF(rand(-0.1, 0.1) * r, rand(-0.05, 0.15) * r, 0), 0.4)
-			Formas.arc(host, ANG(0, 0, rad(38 + k * 74 + i * 31)), r * 0.8, -2.5, 1.9, r * 0.16, c, 0.12, 0.34)
-			Formas.arc(host, ANG(0, 0, rad(38 + k * 74 + i * 31)), r * 0.84, -2.4, 1.7, r * 0.04, hot, 0, 0.3)
+			local home = cf * CF(rand(-0.1, 0.1) * r, rand(-0.05, 0.15) * r, 0) * ANG(0, rad(90), 0) * ANG(rad(38 + k * 74 + i * 31), 0, 0)
+			task.delay((k - 1) * 0.04, function()
+				VfxDesenho.slash(home, c, r * (1.05 - k * 0.07), r * (if k % 2 == 1 then 0.3 else 0.1), 0.36, hot:Lerp(WHITE, 0.6))
+			end)
 		end
+		-- ele some antes da lâmina parar: fica a fumaça branca e o ar girando
+		VfxDesenho.poof(p, r * (if big then 0.5 else 0.34))
+		VfxMalha.burst("Vortice", CF(p) * ANG(rad(90), 0, 0) * ANG(0, i, 0), { Color = hot, Life = 0.4, From = V(0.25, 0.1, 0.25) * r, To = V(0.8, 0.16, 0.8) * r, Turn = 6, Hold = 0.2 })
 		needles(p, dir, r, if big then 12 else 4, 0.32, hot)
 		if big then
 			drill(function(t) return CF(p + V(0, r * (0.9 - t), 0)) * ANG(rad(-90), 0, 0) end, r * 0.62, 0.55, c, hot)
@@ -173,7 +200,7 @@ local crows = {
 		end })
 	end,
 	burst = function(p: Vector3, ground: Vector3, dir: Vector3, r: number, i: number, big: boolean, c: Color3, hot: Color3)
-		flock({ n = if big then 18 else 7, size = math.clamp(r * 0.12, 1, 2.6), life = if big then 1 else 0.6, glow = c, at = function(k, t)
+		flock({ n = if big then 18 else 7, size = math.clamp(r * 0.16, 1.4, 3.4), life = if big then 1.1 else 0.7, glow = c, at = function(k, t)
 			local a = k * 2.399 + i
 			if big then -- o redemoinho: sobe girando e abre
 				return CF(ground) * ANG(0, -(a + t * 6), 0) * CF(r * (0.25 + 0.55 * t) * (0.6 + 0.4 * sin(k)), 1 + (k % 6) * r * 0.12 + t * r * 0.35, 0) * ANG(rad(12), 0, rad(-18))
@@ -181,7 +208,12 @@ local crows = {
 			local way = K.aim(p, (dir + K.polar(a, 0.9, 0.35 + 0.3 * sin(k))).Unit)
 			return way * CF(0, t * r * 0.2, r * 0.3 - K.out(t) * r)
 		end })
-		kit.blaze(ground, r * (if big then 0.55 else 0.3), r * (if big then 0.7 else 0.4), c, hot, if big then 0.9 else 0.45)
+		local face = K.aim(p + V(0, 0.6, 0), dir) * ANG(0, rad(90), 0) -- a asa que se fecha: um corte negro de fio rubro
+		VfxDesenho.slash(face * ANG(rad(if i % 2 == 0 then 28 else -28), 0, 0), WINE, r, r * 0.3, 0.42, c)
+		if big then
+			VfxDesenho.slash(face * ANG(rad(70), 0, 0), INKY, r * 0.9, r * 0.3, 0.5, hot)
+		end
+		kit.blaze(ground, r * (if big then 0.55 else 0.4), r * (if big then 0.8 else 0.6), c, hot, if big then 0.9 else 0.55)
 		if big then
 			Formas.swirl(CF(ground + V(0, 1, 0)), r * 0.8, 5, 0.7, c, 0.6)
 			kit.scorch(ground, r * 0.5, 3)
@@ -189,7 +221,7 @@ local crows = {
 		end
 	end,
 	wave = function(along: Along, width: number, time: number, big: boolean, c: Color3, hot: Color3)
-		flock({ n = if big then 14 else 8, size = math.clamp(width * 0.18, 1, 2.4), life = time + 0.12, glow = hot, at = function(i, t)
+		flock({ n = if big then 16 else 10, size = math.clamp(width * 0.24, 1.3, 3), life = time + 0.12, glow = hot, at = function(i, t)
 			local a = i * 2.399 + t * 8
 			return along(math.max(0, t - (i % 4) * 0.03)) * CF(cos(a) * width * 0.42, sin(a) * width * 0.3 + 0.5, (i % 5) * 0.7) * ANG(0, 0, cos(a) * 0.5)
 		end })

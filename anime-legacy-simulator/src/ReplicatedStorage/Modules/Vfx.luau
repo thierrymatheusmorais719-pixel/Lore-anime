@@ -481,11 +481,25 @@ local function energy(pos: Vector3, color: Color3, count: number, speed: number,
 		Size = seq(0, size * 0.5, 0.35, size, 1, size * 1.3), RotSpeed = NumberRange.new(-160, 160), Transparency = seq(0, 0, 0.5, 0.15, 1, 1), Brightness = 5, ZOffset = 0.5 }):Emit(count)
 end
 
+-- formas esculpidas para o anel e para a explosão: quem preenche é o VfxMalha, quando a malha chega. Sem ela, valem as fitas e partículas
+export type Sculpt = {
+	ring: (center: CFrame, color: Color3, from: number, to: number, time: number, width: number) -> boolean,
+	dome: (pos: Vector3, color: Color3, radius: number, time: number) -> (),
+	boom: (pos: Vector3, color: Color3, radius: number, time: number, hot: Color3?) -> boolean, -- a fumaça da explosão em desenho 2D (VfxDesenho)
+	dust: (ground: Vector3, radius: number, tint: Color3) -> boolean, -- e a poeira
+	slash: (cf: CFrame, color: Color3, radius: number, width: number, time: number) -> boolean, -- o corte em meia-lua
+}
+local sculpt: Sculpt? = nil
+function Vfx.setSculpt(shapes: Sculpt)
+	sculpt = shapes
+end
+
 -- Poeira que se espalha rente ao chão
 local function dust(ground: Vector3, radius: number, color: Color3)
 	local a = at(anchor(CFrame.new(ground + Vector3.new(0, 0.8, 0)), 3.1))
 	local tint = soil(ground).color:Lerp(color, 0.55)
-	if radius >= 3 then -- rolos de poeira desenhados, que correm para fora
+	local drawn = sculpt ~= nil and radius >= 4 and sculpt.dust(ground, radius, tint)
+	if radius >= 3 and not drawn then -- rolos de poeira desenhados, que correm para fora
 		local count = math.ceil(math.clamp(3 + radius * 0.22, 4, 8) * Graphics.Current.Effects)
 		local spin = math.random() * 6
 		for i = 1, count do
@@ -498,24 +512,17 @@ local function dust(ground: Vector3, radius: number, color: Color3)
 	end
 	-- duas camadas: a baixa corre rente ao chão, a alta fica flutuando e recebe a luz do cenário
 	for order, layer in ipairs({ { 1.1, 2.4, 0.5, 1.3, 2 }, { 0.5, 1.2, 0.85, 3, 5 } }) do
+		if drawn and order == 2 then
+			break -- com os rolos desenhados, basta um véu baixo
+		end
 		emitter(a, TEX.smoke, tint:Lerp(WHITE, 0.08 * order), { Lifetime = NumberRange.new(layer[4] * 0.6, layer[4]), Speed = NumberRange.new(radius * layer[1], radius * layer[2]), Drag = 3.4, SpreadAngle = Vector2.new(6 * order, 180),
 			EmissionDirection = Enum.NormalId.Front, Acceleration = Vector3.new(0, layer[5], 0), Size = seq(0, radius * 0.1, 0.3, radius * 0.5 * layer[3], 1, radius * layer[3]),
-			RotSpeed = NumberRange.new(-28, 28), Transparency = seq(0, 0.35, 0.3, 0.6, 1, 1), LightEmission = 0, LightInfluence = 1, WindAffectsDrag = true }):Emit(math.floor(9 + radius * 0.8))
+			RotSpeed = NumberRange.new(-28, 28), Transparency = seq(0, if drawn then 0.7 else 0.35, 0.3, if drawn then 0.8 else 0.6, 1, 1), LightEmission = 0, LightInfluence = 1, WindAffectsDrag = true }):Emit(math.floor((9 + radius * 0.8) * (if drawn then 0.5 else 1)))
 	end
 end
 
 -- Anel fino de energia: 4 arcos de Beam que crescem juntos. `plane` define a inclinação (padrão: deitado no chão)
 local ARC = 0.5523 -- distância dos pontos de controle que faz 4 curvas virarem um círculo
--- formas esculpidas para o anel e para a explosão: quem preenche é o VfxMalha, quando a malha chega. Sem ela, valem as fitas e partículas
-export type Sculpt = {
-	ring: (center: CFrame, color: Color3, from: number, to: number, time: number, width: number) -> boolean,
-	dome: (pos: Vector3, color: Color3, radius: number, time: number) -> (),
-}
-local sculpt: Sculpt? = nil
-function Vfx.setSculpt(shapes: Sculpt)
-	sculpt = shapes
-end
-
 local function ring(center: CFrame, color: Color3, from: number, to: number, time: number, width: number)
 	if sculpt and sculpt.ring(center, color, from, to, time, width) then
 		return
@@ -566,6 +573,9 @@ end
 
 -- Corte: lua crescente que nasce fina, abre e some
 local function slash(cf: CFrame, color: Color3, radius: number, width: number, time: number)
+	if sculpt and sculpt.slash(cf, color, radius, width, time) then
+		return
+	end
 	local host = anchor(cf, time + 0.1)
 	local HALF = math.rad(72)
 	local function point(angle: number): Attachment
@@ -871,15 +881,16 @@ local function dome(pos: Vector3, color: Color3, radius: number, time: number)
 	local host = anchor(CFrame.new(pos), time * 2 + 0.6)
 	local a = at(host)
 	local strong = vivid(color)
-	-- corpo da explosão: fumaça cheia na cor do poder, que escurece ao se abrir (antes era uma bolha transparente)
-	emitter(a, TEX.smoke, strong, { Color = ColorSequence.new({ ColorSequenceKeypoint.new(0, color:Lerp(WHITE, 0.6)), ColorSequenceKeypoint.new(0.35, strong), ColorSequenceKeypoint.new(1, strong:Lerp(BLACK, 0.72)) }),
+	-- corpo da explosão: tufos em desenho 2D na cor do poder; sem a malha, fumaça cheia que escurece ao se abrir
+	local drawn = sculpt ~= nil and sculpt.boom(pos, strong, radius, time)
+	if not drawn then emitter(a, TEX.smoke, strong, { Color = ColorSequence.new({ ColorSequenceKeypoint.new(0, color:Lerp(WHITE, 0.6)), ColorSequenceKeypoint.new(0.35, strong), ColorSequenceKeypoint.new(1, strong:Lerp(BLACK, 0.72)) }),
 		Lifetime = NumberRange.new(time * 0.8, time * 1.7), Speed = NumberRange.new(radius * 0.8, radius * 3.2), Drag = 4.5, Size = seq(0, radius * 0.3, 0.3, radius * 0.75, 1, radius), RotSpeed = NumberRange.new(-60, 60),
-		Transparency = seq(0, 0, 0.45, 0.12, 1, 1), LightEmission = 0.25, Brightness = 2 }):Emit(math.clamp(math.ceil(radius * 0.7), 8, 18))
+		Transparency = seq(0, 0, 0.45, 0.12, 1, 1), LightEmission = 0.25, Brightness = 2 }):Emit(math.clamp(math.ceil(radius * 0.7), 8, 18)) end
 	emitter(a, TEX.glow, WHITE, { Lifetime = NumberRange.new(time * 0.5), Speed = NumberRange.new(0), Size = seq(0, radius * 0.5, 0.15, radius * 1.25, 1, 0), Transparency = seq(0, 0, 0.5, 0.1, 1, 1),
 		LightEmission = 1, Brightness = 6, ZOffset = 1 }):Emit(2)
 	-- línguas de energia abrindo em todas as direções
 	emitter(a, TEX.energy, color, { Color = ColorSequence.new(color:Lerp(WHITE, 0.75), strong), Lifetime = NumberRange.new(time * 0.45, time * 1.1), Speed = NumberRange.new(radius * 1.6, radius * 5.4), Drag = 5,
-		Size = seq(0, radius * 0.25, 0.25, radius * 0.75, 1, radius * 0.95), RotSpeed = NumberRange.new(-160, 160), Transparency = seq(0, 0, 0.35, 0.3, 1, 1), Brightness = 5, ZOffset = 0.5 }):Emit(math.clamp(math.ceil(radius * 0.9), 10, 26))
+		Size = seq(0, radius * 0.25, 0.25, radius * 0.75, 1, radius * 0.95), RotSpeed = NumberRange.new(-160, 160), Transparency = seq(0, 0, 0.35, 0.3, 1, 1), Brightness = 5, ZOffset = 0.5 }):Emit(if drawn then 5 else math.clamp(math.ceil(radius * 0.9), 10, 26))
 	-- frente da onda: riscos finos saindo juntos
 	emitter(a, TEX.glow, color:Lerp(WHITE, 0.5), { Lifetime = NumberRange.new(time * 0.35, time * 0.7), Speed = NumberRange.new(radius * 4.6, radius * 6), Drag = 4, Size = seq(0, radius * 0.1, 1, 0), Squash = seq(0, 5, 1, 7),
 		Rotation = NumberRange.new(0), Orientation = Enum.ParticleOrientation.VelocityParallel, Transparency = seq(0, 0, 0.7, 0.2, 1, 1), LightEmission = 1, Brightness = 5, ZOffset = 0.6 }):Emit(28)
@@ -920,9 +931,13 @@ end
 
 -- Nuvens de explosão: fumaça colorida em três camadas (contorno escuro, cor do poder e miolo quente)
 local function puffs(center: Vector3, spread: number, size: number, hot: Color3, color: Color3, count: number, life: number)
+	-- a fumaça em desenho 2D fica por trás; as chamas do arquivo do dono vão por cima, em menor número
+	local drawn = sculpt ~= nil and sculpt.boom(center + Vector3.new(0, size * 0.35, 0), color, math.clamp(spread * 0.7 + size * 0.7, 1.5, 34), life, hot)
 	local a = at(anchor(CFrame.new(center + Vector3.new(0, size * 0.35, 0)), life * 2.6 + 0.5))
 	-- fumaça: recebe a luz do cenário, sobe e se desfaz bem depois do clarão
-	smoke(a, spread, size, math.ceil(count * 1.2), life * 2.4, Color3.fromRGB(74, 70, 72):Lerp(color, 0.12))
+	if not drawn then
+		smoke(a, spread, size, math.ceil(count * 1.2), life * 2.4, Color3.fromRGB(74, 70, 72):Lerp(color, 0.12))
+	end
 	-- bola de fogo: rolos de chama, um grande no meio e os outros se abrindo em volta
 	local heat = ColorSequence.new(hot:Lerp(color, 0.4), color)
 	local function roll(many: number, wide: number, reach: number, front: number)
@@ -930,8 +945,8 @@ local function puffs(center: Vector3, spread: number, size: number, hot: Color3,
 			Acceleration = Vector3.new(0, size * 2, 0), Size = seq(0, wide * 0.55, 0.25, wide, 1, wide * 1.15), RotSpeed = NumberRange.new(-30, 30), Transparency = seq(0, 0, 0.7, 0.05, 1, 1), ZOffset = front }):Emit(many)
 	end
 	local rich = Graphics.Current.Effects
-	roll(2, math.min(size * 4.2, 46), spread * 0.1, 0.4)
-	roll(math.ceil(math.clamp(count * 0.5, 4, 8) * rich), math.min(size * 2.6, 34), spread * 1.3, 0.6)
+	roll(if drawn then 1 else 2, math.min(size * (if drawn then 2.6 else 4.2), 46), spread * 0.1, 0.4)
+	roll(math.ceil(math.clamp(count * 0.5, 4, 8) * rich * (if drawn then 0.5 else 1)), math.min(size * 2.6, 34), spread * 1.3, 0.6)
 	emitter(a, TEX.flame, color, { Color = heat, Lifetime = NumberRange.new(life * 0.5, life * 1.1), Speed = NumberRange.new(spread * 1.6, spread * 5), Drag = 4, SpreadAngle = Vector2.new(80, 180), EmissionDirection = Enum.NormalId.Top,
 		Size = seq(0, size * 0.3, 0.3, size * 0.55, 1, 0), RotSpeed = NumberRange.new(-90, 90), Transparency = seq(0, 0, 0.7, 0.1, 1, 1), ZOffset = 0.8 }):Emit(math.ceil(count * rich))
 end

@@ -7,6 +7,7 @@
 -- E gelo (malha "Glaciar"): Cristal1..3 cachos em pé (altura 1, base na origem) · Lanca comprida (ponta no LookVector) · Placa cacos no chão
 -- E a casca dos domínios (malha "Cupula": Caco1..32 que se encaixam numa meia esfera, e Trinca nas emendas) e o altar (malha "Santuario").
 -- E a nuvem de explosão em estilo de desenho (malha "Nuvem"): Nuvem1..3 é o corpo e Miolo1..3 as manchas claras por cima dele.
+-- E o corte de espada (malha "Corte"): meia-lua deitada de raio 1 que avança para +ângulo, com o meio em +X; Luz é a faixa clara do fio.
 -- E a fera de raio do Sasuke (malha "Fera", usada pelo VfxFera) e o inchaço do braço de borracha (malha "Borracha", usada pelo módulo Borracha).
 -- E as peças dos lutadores (malha "Lutas"): folha, pétala, pena, espada, punho, lanterna... comprimento 2, com a ponta no LookVector.
 -- Enquanto a malha não chega (ou se o Roblox não liberar), ready() é false, new() devolve nil e o poder usa só as partículas e fitas dele.
@@ -32,6 +33,7 @@ export type Shape = { move: (cf: CFrame, size: Vector3) -> (), part: BasePart }
 local ICE = { "Cristal1", "Cristal2", "Cristal3", "Lanca", "Placa" }
 
 local EXTRA: { [string]: { string } } = { Santuario = { "Altar", "Fogo", "Pano", "Ceu", "Crescente", "Fio", "Tufo", "Espiga" }, Cupula = { "Trinca" }, Nuvem = { "Nuvem1", "Nuvem2", "Nuvem3", "Miolo1", "Miolo2", "Miolo3" },
+	Corte = { "Largo", "LargoLuz", "Fino", "FinoLuz" },
 	Duelos = { "Corvo", "Lobo", "PunhoTronco", "Espinho", "Rocha" },
 	Lutas = { "Folha", "Petala", "Pena", "Lamina", "Punho", "Braco", "Lanterna", "Estrela", "Respingo1", "Respingo2", "Gota", "Carpa", "Bobina" },
 	Fera = { "Cabeca", "Mandibula", "Galhada", "Crina", "Gomo", "GomoB", "Rabo", "Pata" },
@@ -178,7 +180,9 @@ end
 -- empresta as formas para os anéis e as explosões de TODOS os poderes (Vfx.kit.ring e Vfx.kit.dome)
 local CROWD = 26 -- acima disso, anéis e explosões voltam a ser só fitas e partículas, para não pesar
 function VfxMalha.lend()
+	local VfxDesenho = require(script.Parent:WaitForChild("VfxDesenho")) :: any -- só aqui: ele também precisa deste módulo
 	Vfx.setSculpt({
+		boom = VfxDesenho.boom, dust = VfxDesenho.dust, slash = VfxDesenho.slash,
 		ring = function(center: CFrame, color: Color3, from: number, to: number, time: number, width: number): boolean
 			local big = math.max(from, to)
 			-- círculo que quase não muda de tamanho é aviso de área: continua uma linha limpa, fácil de ler

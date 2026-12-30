@@ -5,6 +5,7 @@
 -- Uso: Clones.act(modelo, { life = 1, path = função do lugar da raiz, pose = função da pose }).
 
 local K = require(script.Parent:WaitForChild("LutaKit"))
+local VfxDesenho = require(script.Parent:WaitForChild("VfxDesenho"))
 local kit, CF, ANG = K.kit, K.CF, K.ANG
 local rad, sin = math.rad, math.sin
 
@@ -32,6 +33,9 @@ local KEEP: { [string]: boolean } = { Shirt = true, Pants = true, ShirtGraphic =
 
 -- NUVEM: fumaça clara e folhas de ar que marcam a chegada e a saída
 function Clones.puff(at: Vector3, size: number)
+	if VfxDesenho.poof(at, size) then
+		return
+	end
 	local host = kit.anchor(CF(at), 1.4)
 	kit.smoke(kit.at(host), size * 0.5, size, 7, 0.7, Color3.fromRGB(238, 240, 246))
 end
