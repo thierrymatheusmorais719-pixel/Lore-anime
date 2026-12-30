@@ -921,14 +921,19 @@ if REAL then -- expansão de domínio com o ClientController real: sinal de mão
 			p:SetAttribute("ChargeId", "")
 			fire:FireClient(p, p, "Vendaval", a.Id, ORIGIN, AHEAD, a.Size * 2, 0.45, 1)
 			run(28)
-			fire:FireClient(p, p, "Vendaval", a.Id, ORIGIN, AHEAD, "tiro", 150, 1)
-			run(30)
-			side("6voa")
-			local last = 30
-			for i, f in ipairs({ 72, 80, 94, 104, 112, 124, 150, 200 }) do
+			fire:FireClient(p, p, "Vendaval", a.Id, ORIGIN, AHEAD, "tiro", 480, 1)
+			local last = 0
+			if FILTRO == "filme" then -- quadro a quadro, para vídeo (PARTES=rikudou-kurama-filme)
+				for i = 1, 88 do
+					run(4)
+					export(string.format("luta_filme_bj%02d", i), V(-680, 190, -40), V(0, 95, -300), 66)
+				end
+				return
+			end
+			for i, f in ipairs({ 60, 122, 136, 146, 154, 172, 212, 272, 322 }) do
 				run(f - last)
 				last = f
-				export("luta_rikudou_k_7estouro" .. i, V(-420, 130, 40), V(0, 90, -150), 58)
+				export("luta_rikudou_k_7estouro" .. i, V(-680, 190, -40), V(0, 95, -300), 66)
 			end
 		end
 		return

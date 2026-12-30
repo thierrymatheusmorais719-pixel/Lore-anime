@@ -473,7 +473,8 @@ function LutaKit.orb(o: Orb): Draw
 		local a = s.ability
 		if s.more == "tiro" then
 			local dist = if type(s.time) == "number" then s.time else a.Range
-			local time = dist / a.Speed
+			local far = if a.Boca and dist > a.Range then a.Boca else nil -- saiu da boca do guardião: a mesma conta do servidor
+			local time = dist / (if far then far.Speed else a.Speed)
 			o.fly(s, function(t)
 				return LutaKit.aim(s.pos + s.dir * (3 + (dist - 3) * t) + V(0, 2 * (1 - t), 0), s.dir)
 			end, time)
@@ -483,7 +484,7 @@ function LutaKit.orb(o: Orb): Draw
 			end
 			task.wait(time)
 			local goal = s.pos + s.dir * dist
-			o.boom(s, goal, floorOf(goal), a.Size)
+			o.boom(s, goal, if a.Boca then Formas.land(goal, 40) else floorOf(goal), a.Size)
 			LutaKit.hit(s, if a.Slot == "V" then 2 else 1.1, goal)
 			return
 		end

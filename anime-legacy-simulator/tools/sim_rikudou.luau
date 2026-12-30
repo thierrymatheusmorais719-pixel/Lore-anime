@@ -147,6 +147,8 @@ do
 end
 check(shows(fox.Label) and not shows(toad.Label), "a tecla G agora mostra a Kurama, sem botão repetido")
 
+local rest = list[3].Cooldown
+list[3].Cooldown = 5 -- só até o teste da distância: vários tiros sem gastar o tempo do modo
 print("GOLPES") -- os outros dois (V e F) ficam em sim_naruto
 for i = 1, 3 do
 	local a = list[i]
@@ -199,7 +201,7 @@ check(#steps == 1 and hits() - n == 1, "o clique vira uma garra dela, uma de cad
 local mouth = Temas.Mouths[p.Character]
 check(mouth ~= nil and mouth().Y - p.Character.HumanoidRootPart.Position.Y > 20, "a Bijudama tem de onde sair: a boca dela", mouth and tostring(mouth()))
 do
-	stand(60) care() SIM.run(8) stand(60) care()
+	stand(60) care() SIM.run(1) stand(60) care()
 	fire("TechniqueRequest", list[3].Id, EAST)
 	local near = 1e9
 	for _ = 1, 80 do
@@ -211,8 +213,20 @@ do
 	end
 	check(near < 3, "a esfera se junta na boca dela", near)
 	n = hits()
-	SIM.run(2.5)
-	check(hits() > n, "e acerta o alvo", hits() - n)
+	local m2, dist = #SIM.messages(p, "PowerEffect"), nil
+	SIM.run(3.6)
+	check(hits() - n == 1, "e acerta uma vez quem está no caminho, sem parar nele", hits() - n)
+	for _, x in ipairs(SIM.messages(p, "PowerEffect")) do if x[3] == list[3].Id and x[6] == "tiro" then dist = x[7] end end
+	local lip = ((mouth() - p.Character.HumanoidRootPart.Position) * V(1, 0, 1)).Magnitude
+	check(dist and dist >= list[3].Boca.From and dist - lip > 170, "ela cai bem longe da boca", string.format("%s de quem usa, boca a %.0f", tostring(dist), lip))
+	p:SetAttribute("Stamina", 100)
+	stand(400) care()
+	SIM.frames(10)
+	list[3].Cooldown = rest
+	n = hits()
+	fire("TechniqueRequest", list[3].Id, EAST)
+	SIM.run(4.5)
+	check(hits() - n == 1, "e estoura em quem está lá longe", hits() - n)
 end
 
 print("CORPO")
@@ -331,7 +345,7 @@ do
 		local power = Cine.rumble().Magnitude
 		if power > 0.001 then shaken = t end
 		for _, d in ipairs(workspace:GetDescendants()) do
-			if d:IsA("BasePart") and d.Shape == Enum.PartType.Ball and d.Size.X > list[3].Size and d.Transparency < 0.95 and (d.Position - ground).Magnitude < 20 then until_ = t break end
+			if d:IsA("BasePart") and d.Name:match("^NuvemNuvem") and d.Transparency < 0.95 and d.Size.X > 4 and ((d.Position - ground) * V(1, 0, 1)).Magnitude < list[3].Size * 0.4 then until_ = t break end
 		end
 		if i % 20 == 0 then
 			for _, d in ipairs(workspace:GetDescendants()) do
@@ -345,7 +359,7 @@ do
 	check(Cine.rumble().Magnitude == 0, "depois a câmera fica quieta")
 	SIM.run(8)
 	local left_ = 0
-	for _, d in ipairs(workspace:GetDescendants()) do if d.Name == "OndaDePoeira" then left_ += 1 end end
+	for _, d in ipairs(workspace:GetDescendants()) do if d.Name == "OndaDePoeira" or d.Name:match("^NuvemNuvem") or d.Name:match("^NuvemMiolo") or d.Name:match("^CupulaCaco") then left_ += 1 end end
 	check(left_ == 0, "e a poeira não deixa sobra", left_)
 end
 

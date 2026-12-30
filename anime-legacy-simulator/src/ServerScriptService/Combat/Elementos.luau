@@ -114,6 +114,39 @@ local function meet(c: Cast, origin: Vector3, half: number): number
 	return best
 end
 
+-- tiro da boca do guardião: passa por quem está perto e estoura no primeiro inimigo depois de From (ou no fim do alcance)
+type Boca = { From: number, Range: number, Speed: number }
+local function beyond(c: Cast, origin: Vector3, far: Boca): number
+	local best = far.Range
+	for _, foe in ipairs(Targets.each(c.player, origin, Targets.lane(c.dir, far.Range, c.size * 0.4))) do
+		local along = ((foe.root.Position - origin) * FLAT):Dot(c.dir) - (foe.config.Reach or 0)
+		if along >= far.From then
+			best = math.min(best, along)
+		end
+	end
+	return best
+end
+-- a viagem dela: acerta uma vez cada inimigo por onde passa. Espera até chegar
+local function sweepTo(c: Cast, origin: Vector3, dist: number, speed: number, hit: { [any]: boolean })
+	local started = os.clock()
+	repeat
+		task.wait(0.1)
+		local front = math.min(dist, (os.clock() - started) * speed)
+		local foes = {}
+		if alive(c) then
+			for _, foe in ipairs(Targets.each(c.player, origin, Targets.lane(c.dir, front, c.size * 0.4))) do
+				if not hit[foe.root] then
+					hit[foe.root] = true
+					table.insert(foes, foe)
+				end
+			end
+			if #foes > 0 then
+				strikeAll(c, foes, origin)
+			end
+		end
+	until front >= dist
+end
+
 --------------------------------------------------------------------------------
 -- AS FORMAS
 --------------------------------------------------------------------------------
@@ -527,13 +560,29 @@ function shapes.Orb(c)
 		if not alive(c) then
 			return
 		end
-		local dist = meet(c, origin, 5)
+		local far = if a.Boca and ((c.player:GetAttribute("GuardiaoUntil") or 0) :: number) > workspace:GetServerTimeNow() then a.Boca else nil
+		local dist = if far then beyond(c, origin, far) else meet(c, origin, 5)
 		combat.effect:FireAllClients(c.player, c.power.Id, a.Id, origin, c.dir, "tiro", dist, c.grow)
-		task.wait(dist / a.Speed)
+		local hit: { [any]: boolean } = {}
+		if far then
+			sweepTo(c, origin, dist, far.Speed, hit)
+		else
+			task.wait(dist / a.Speed)
+		end
 		if alive(c) then
-			smash(c, origin + c.dir * dist)
 			local at = origin + c.dir * dist
-			strikeAll(c, Targets.around(c.player, at, c.size), at)
+			if a.Boca then -- longe assim o chão já é outro: desce ou sobe até ele
+				local ground = workspace:Raycast(at + Vector3.new(0, 40, 0), Vector3.new(0, -100, 0), Linha.params())
+				at = if ground then ground.Position + Vector3.new(0, 3, 0) else at
+			end
+			smash(c, at)
+			local foes = {}
+			for _, foe in ipairs(Targets.around(c.player, at, c.size)) do
+				if not hit[foe.root] then -- quem a esfera já acertou no caminho não toma duas vezes
+					table.insert(foes, foe)
+				end
+			end
+			strikeAll(c, foes, at)
 			for _ = 1, (a :: any).Cortes or 0 do -- a cúpula fica aberta e continua cortando quem está dentro
 				task.wait(a.Interval)
 				if not alive(c) then

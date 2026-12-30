@@ -91,8 +91,14 @@ local function try(a, far)
 	fire("TechniqueRequest", a.Id, EAST)
 	local most, clean, dressed = 0, true, true
 	local frames = math.round((a.CastTime + a.Hits * a.Interval + (a.Cortes or 0) * a.Interval + 1.2) * 60)
+	if a.Corre then frames += math.round(a.Corre.Time * 60) end
 	for f = 1, frames do
 		SIM.frames(1)
+		if a.Corre and f > a.CastTime * 60 then -- golpe de correr: o jogador anda até o alvo, na velocidade que o servidor deu
+			local root = p.Character.HumanoidRootPart
+			local gap = (BOSS.HumanoidRootPart.Position - root.Position) * V(1, 0, 1)
+			if gap.Magnitude > 3 and hits() == n then root.CFrame = CFrame.lookAt(root.Position, root.Position + gap) + gap.Unit * (p.Character.Humanoid.WalkSpeed / 60) end
+		end
 		if f % 4 == 0 and WANT[a.Id] then
 			local c, k = clones()
 			most, clean = math.max(most, c), clean and k

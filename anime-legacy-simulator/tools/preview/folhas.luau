@@ -152,7 +152,11 @@ RAPOSA_CENA = function(collect, terrain, list, mats, mood)
 	fire("FoxBurst", goal, V(0, C.Sphere.Radius, C.Sphere.Crater))
 	SIM.frames(27)
 	shot("raposa_explosao", foot + face * 435 - side * 68 + V(0, 54, 0), goal + V(0, 109, 0))
-	SIM.frames(230)
+	for i, n in ipairs({ 11, 27, 60 }) do
+		SIM.frames(n)
+		shot("raposa_explosao" .. i + 1, foot + face * 560 - side * 120 + V(0, 90, 0), goal + V(0, 120, 0))
+	end
+	SIM.frames(132)
 	fire("FoxLeap", goal, V(0.7, C.Leap.Radius, 1.7))
 	SIM.frames(76)
 	shot("raposa_salto", foot + face * 252 + side * 150 + V(0, 22, 0), foot + face * 88 - side * 61 + V(0, 190, 0))

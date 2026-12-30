@@ -18,6 +18,7 @@ local Vfx = require(Modules:WaitForChild("Vfx"))
 local Formas = require(Modules:WaitForChild("VfxFormas"))
 local CameraCine = require(Modules:WaitForChild("CameraCine"))
 local OrbeRachada = require(Modules:WaitForChild("OrbeRachada"))
+local VfxCogumelo = require(Modules:WaitForChild("VfxCogumelo"))
 local PowerEffect = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("PowerEffect") :: RemoteEvent
 local kit = Vfx.kit
 local TEX = kit.TEX
@@ -613,26 +614,17 @@ function EFFECT.FoxBurst(ground, extra)
 	Formas.starburst(ground + V(0, 10, 0), radius * 0.42, VIOLET, 0.35)
 	Formas.crater(ground, radius * 0.55, VIOLET, life) -- fica um tempo no chão e some
 	kit.cracks(ground, radius * 0.95, VIOLET, 14, 6)
-	Formas.windDome(ground + V(0, 2, 0), radius * 1.5, 18, 1.1, PALE, 0.9)
-	for i = 0, 2 do
+	for i = 0, 1 do
 		task.delay(i * 0.12, kit.groundRing, ground + V(0, 0.6, 0), if i == 1 then VIOLET else PALE, radius * (1 + i * 0.4), 0.8, 2.8)
 	end
 	kit.rocks(ground, radius * 0.45, 24, 3.6)
 	kit.debris(ground, radius * 0.4, 26, 80, 2.4)
 	kit.embers(ground + V(0, 6, 0), VIOLET, 90, 80, -8)
 	dustCloud(ground, radius * 0.75, 40)
-	-- o fogo do pacote do dono, tingido de roxo: miolo, coroa em volta e a coluna que sobe
-	local function boom(at: Vector3, size: number, color: Color3?)
-		kit.pack("Explosao", at, { Scale = size / 10, Color = color or VIOLET, Hot = PALE })
-	end
-	boom(ground + V(0, radius * 0.3, 0), radius * 0.95, rgb(226, 140, 255))
-	for i = 1, 5 do
-		local a = i / 5 * math.pi * 2
-		task.delay(0.07 + i * 0.015, boom, ground + V(math.cos(a) * radius * 0.62, radius * 0.16, math.sin(a) * radius * 0.62), radius * 0.52, if i % 2 == 0 then rgb(104, 26, 200) else nil)
-	end
-	for i = 1, 3 do
-		task.delay(0.1 + i * 0.09, boom, ground + V(0, radius * (0.3 + i * 0.42), 0), radius * (0.78 - i * 0.08), if i == 1 then rgb(206, 104, 255) else nil)
-	end
+	-- a casca que arrebenta e o cogumelo que rola, os mesmos da Bijudama do Naruto
+	VfxCogumelo.erupt(ground, radius * 0.9, 3.2, function(p)
+		return Formas.land(p, 40)
+	end)
 	kit.light(kit.anchor(CF(ground + V(0, 14, 0)), 1.2), VIOLET, 60, 1)
 	-- sobra fogo roxo no chão por alguns segundos
 	local burn = shape("SphereFire", Enum.PartType.Block, VIOLET, Enum.Material.SmoothPlastic, 1, V(radius * 0.95, 1, radius * 0.95), CF(ground + V(0, 1.4, 0)), 6)

@@ -46,7 +46,7 @@ local pieces: { [string]: SeaMesh.Piece } = {}
 local prefix: { [string]: string } = {}
 local frozen = false
 local whole = false
-task.spawn(function()
+task.defer(function() -- depois que o módulo inteiro existe: com as malhas já prontas nada aqui espera
 	local found = SeaMesh.pieces("Energia")
 	for _, name in ipairs(NAMES) do
 		local piece = found[name]

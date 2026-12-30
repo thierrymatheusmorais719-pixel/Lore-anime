@@ -36,6 +36,7 @@ export type Ability = {
 	Awake: boolean?, -- só existe com o poder desperto (Habilidades/Despertar)
 	Status: string?, -- efeito de MoveConfig.Status
 	Corre: { Time: number, Touch: number }?, -- em Dash: em vez de avançar em linha reta, a pessoa corre por `Time` segundos para onde quiser (Speed = studs/s) e o golpe estoura no primeiro alvo a `Touch` studs
+	Boca: { From: number, Range: number, Speed: number }?, -- em Orb: com o guardião em campo sai da boca dele, passa por cima de quem está perto (acertando) e só estoura entre From e Range (From maior que o Range normal)
 	Queda: { Wait: number, Range: number, Size: number, Share: number }?, -- em Lane: `Wait` segundos depois de sair, o golpe cai a `Range` studs num raio de `Size`, com `Share` vezes o dano
 	Cena: { After: number, Evade: boolean?, Rivals: number? }?, -- em Burst e Strikes: cena longa (CastTime até bater + After); quem está na área fica preso até a batida (outro jogador, só nos últimos `Rivals` segundos). Evade = quem usa não apanha durante a cena
 	Gigante: boolean?, -- em Burst: chama o Vigia da Tempestade (GameConfig.Vigia) e bate em tudo da frente dele até a ponta das lâminas
@@ -428,7 +429,7 @@ PowerConfig.SunKits = {
 	Vendaval = {
 		ability("Z", "VendavalRikudouZ", "Garras do Sol", "Garras", "🦊", "Lane", { Cost = 18, Cooldown = 3.2, Damage = 10, CastTime = 0.26, Range = 84, Size = 15, Speed = 165, Push = 16, HyperArmor = true, Marca = 17 }),
 		ability("X", "VendavalRikudouX", "Nove Caudas", "Caudas", "🔥", "Strikes", { Cost = 30, Cooldown = 9, Damage = 3.1, CastTime = 0.45, Range = 34, Size = 30, Hits = 9, Interval = 0.11, Push = 6, HyperArmor = true, Status = "Queimadura", Marca = 17 }),
-		ability("C", "VendavalRikudouC", "Bijudama", "Bijudama", "🌑", "Orb", { Cost = 50, Cooldown = 15, Damage = 32, CastTime = 1.5, Range = 150, Size = 44, Speed = 130, Push = 34, Segura = true, Cheia = 2.6, HyperArmor = true, Breaks = true, Status = "Repulsao", Marca = 17 }),		ability("V", "VendavalRikudouV", "Rasen Shuriken Bijudama", "Shuriken", "✹", "Orb", { Cost = 80, Cooldown = 24, Damage = 14, CastTime = 1.1, Range = 140, Size = 32, Speed = 135, Hits = 1, Cortes = 7, Interval = 0.12, Push = 5, HyperArmor = true, Breaks = true, Status = "Queimadura", Marca = 17 }),
+		ability("C", "VendavalRikudouC", "Bijudama", "Bijudama", "🌑", "Orb", { Cost = 50, Cooldown = 15, Damage = 32, CastTime = 1.5, Range = 230, Boca = { From = 300, Range = 520, Speed = 260 }, Size = 44, Speed = 130, Push = 34, Segura = true, Cheia = 2.6, HyperArmor = true, Breaks = true, Status = "Repulsao", Marca = 17 }),		ability("V", "VendavalRikudouV", "Rasen Shuriken Bijudama", "Shuriken", "✹", "Orb", { Cost = 80, Cooldown = 24, Damage = 14, CastTime = 1.1, Range = 140, Size = 32, Speed = 135, Hits = 1, Cortes = 7, Interval = 0.12, Push = 5, HyperArmor = true, Breaks = true, Status = "Queimadura", Marca = 17 }),
 		ability("F", "VendavalRikudouF", "Muralha das Orbes", "Orbes", "⛨", "Shield", { Cost = 38, Cooldown = 18, Damage = 9, Size = 20, Hits = 9, Duration = 6, Push = 14, Marca = 17 }),
 	},
 }
