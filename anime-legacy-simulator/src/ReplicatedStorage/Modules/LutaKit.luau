@@ -128,7 +128,7 @@ function LutaKit.swarm(o: Swarm)
 		local full = if type(size) == "number" then V(size, size, size) else size
 		local color: Color3 = pick(o.color, i)
 		local p = LutaKit.piece(pick(o.mesh, i), o.at(i, 0), full * 0.02, color, o.life + 0.4, o.matte, o.alpha)
-		if o.trail and Graphics.Current.Effects >= 0.6 then
+		if o.trail and Graphics.Current.Effects >= 0.6 and (Graphics.Busy == 0 or i % 2 == 0) then
 			local a, b = kit.at(p.part, V(-o.trail / 2, 0, 0)), kit.at(p.part, V(o.trail / 2, 0, 0))
 			local line = Instance.new("Trail")
 			line.Attachment0, line.Attachment1 = a, b

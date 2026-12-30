@@ -228,6 +228,44 @@ for id, kit in pairs(PowerConfig.Extra) do
 		check(most > 6 and left == 0, id .. "/" .. a.Id .. ": efeito aparece e some", most .. " / " .. left)
 	end
 end
+-- VÁLVULA: com a tela lotada os golpes novos levam menos enfeite; quando esvazia, volta ao normal
+do
+	local Graphics = require(RS.Modules.Graphics)
+	local full = Graphics.Current.Effects
+	check(Graphics.Busy == 0 and full > 0, "tela folgada: quantidade de efeitos cheia", full)
+	local pile = {}
+	for i = 1, 1300 do
+		pile[i] = Instance.new("Part")
+		pile[i].Parent = folder
+	end
+	check(Graphics.Busy == 1 and Graphics.Current.Effects >= math.min(full, 0.6) and Graphics.Current.Effects <= full, "tela lotada: menos enfeite, nunca abaixo do mínimo", Graphics.Current.Effects)
+	for _, one in ipairs(pile) do
+		one:Destroy()
+	end
+	check(Graphics.Busy == 0 and Graphics.Current.Effects == full, "a tela esvaziou: volta tudo", Graphics.Current.Effects)
+	local Faisca, Varia, kit = require(RS.Modules.VfxFaisca), require(RS.Modules.VfxVaria), require(RS.Modules.Vfx).kit
+	local before = #folder:GetChildren()
+	for _ = 1, 300 do
+		kit.bolt(V(0, 3, 0), V(12, 3, 0), Color3.fromRGB(80, 160, 255), 0.5, 0.2, 2)
+	end
+	check(#folder:GetChildren() - before <= Faisca.Most, "raios: limite ao mesmo tempo", #folder:GetChildren() - before)
+	SIM.frames(40, 1 / 30)
+	check(#folder:GetChildren() == before, "raios: nada fica acumulado", #folder:GetChildren())
+	local same, old = 0, nil
+	for _ = 1, 60 do
+		local now = Varia.turn("teste", 3)
+		same += if now == old then 1 else 0
+		old = now
+	end
+	check(same == 0, "a forma do acerto nunca repete duas vezes seguidas", same)
+	local wrong = 0
+	for _, list in pairs(Varia.Looks) do
+		for _, name in ipairs(list) do
+			wrong += if Varia.Forms[name] then 0 else 1
+		end
+	end
+	check(wrong == 0, "toda forma sorteada existe", wrong)
+end
 -- PACOTE DE EFEITOS (VfxPacote): os cinco efeitos do arquivo enviado pelo dono do jogo
 do
 	local Pacote = require(RS.Modules.VfxPacote)

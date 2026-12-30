@@ -225,7 +225,7 @@ def video(acts, folder, first, last):
     def flipped(c): from clipes import mirrored; return {k: v for k, v in mirrored(c).items()}
     combo = [("Punch%d" % i, .42) for i in (1, 2, 3, 4)] + [("CombatIdle", .32)]; whole = sum(d for _, d in combo)
     hop = [("Jump", .34), ("Apex", .2), ("Fall", .26), ("LandSoft", .34), ("Idle", .86)]
-    gap, high = 5.6, 7.2; sc = bpy.context.scene; stage((gap, -40, 9), (gap, 0, -high / 2 + .2), 17.4, (800, 676)); sc.render.image_settings.file_format = "PNG"
+    gap, high = 5.6, 7.2; sc = bpy.context.scene; stage((gap, -40, 9), (gap, 0, -high / 2 + .2), 17.4, (800, 676)); sc.cycles.samples = 4; sc.render.use_persistent_data = True; sc.render.image_settings.file_format = "PNG"
     for r in (0, 1):
         o = bpy.data.objects.new("chao%d" % r, solid("box", (3 * gap, 5.4, .1), .02)); o.data.materials.append(material("chao", (.5, .52, .5))); o.location = (gap, 0, -r * high - 3.05); sc.collection.objects.link(o)
     man = [{n: bpy.data.objects.new(n + str(i), limb(n)) for n in SIZE} for i in range(6)]

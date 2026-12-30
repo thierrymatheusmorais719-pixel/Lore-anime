@@ -1188,6 +1188,21 @@ Mecânica adaptada do pacote "FREE Swim System" (@skaterstudios / @momentumcash)
   O afogamento era decidido pelo jogador; agora é pelo servidor.
 - **Teste**: `python3 tools/run_sim.py luau tools/sim_nado.luau` (simulador, não é o Roblox Studio).
 
+## Golpes: variação e peso na luta cheia
+
+- **Acerto que varia** (`VfxVaria`, malhas `Estouro` feitas por `tools/fauna/estouros.py`): cada lutador tem duas ou três formas 3D próprias
+  para o momento do acerto. Elas se revezam sem repetir a última, com ângulo e tom um pouco diferentes.
+- **Raio 3D em todo o jogo** (`VfxFaisca`): qualquer poder que usa `kit.bolt` ganhou o raio em malha, com até 56 ao mesmo tempo.
+- **Válvula** (`Graphics.watch`): com muita gente soltando poder junto, os golpes novos levam menos enfeite; a tela esvazia e volta tudo.
+- **Animação R6**: poses em `tools/anim/clipes.py`; `python r6.py video pasta 0 120` grava os bonecos em movimento.
+
+| Objetos de efeito na tela ao mesmo tempo | Antes | Agora |
+|---|---|---|
+| Luta com 8 pessoas soltando golpes pesados (pico) | 2633 | 1030 |
+| O golpe mais pesado do jogo (pico) | 1723 | 891 |
+
+Contado no simulador com `tools/medir_golpes.luau`: não é FPS.
+
 ## Desempenho na placa de vídeo: menos peças, sombras e triângulos
 
 O desenho pesava bem mais que os scripts. O que mudou:

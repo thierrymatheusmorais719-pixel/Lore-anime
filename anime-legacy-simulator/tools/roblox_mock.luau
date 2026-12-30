@@ -446,6 +446,12 @@ Inst.__newindex = function(t, k, v)
 			end
 		end
 		t._props.Parent = v
+		if old then -- como no Roblox: ChildRemoved avisa o pai antigo, com a peça já fora
+			local cr = rawget(old._props, "ChildRemoved")
+			if cr and cr.Fire then
+				cr:Fire(t)
+			end
+		end
 		if v then
 			table.insert(v._children, t)
 			if v._childByName[t._props.Name] == nil then

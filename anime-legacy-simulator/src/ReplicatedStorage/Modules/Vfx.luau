@@ -1662,6 +1662,7 @@ end
 --------------------------------------------------------------------------------
 function Vfx.start(parent: Folder)
 	folder = parent
+	Graphics.watch(parent)
 	VfxFlip.start(workspace)
 	VfxPacote.preload()
 	VfxCombate.preload()
