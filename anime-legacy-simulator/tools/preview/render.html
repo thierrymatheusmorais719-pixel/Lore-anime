@@ -249,7 +249,8 @@ await Promise.all([...new Set(list.filter(e => e.k !== 'flip').map(e => e.tex).f
 // O Roblox mistura em sRGB e satura no branco; aqui a cor é limitada para o Bloom não estourar
 const lin = (r, g, b, k) => { const c = new THREE.Color().setRGB(Math.min(1, r), Math.min(1, g), Math.min(1, b), THREE.SRGBColorSpace); return c.multiplyScalar(k); };
 // LightEmission do Roblox: 0 = mistura normal, 1 = soma com o fundo
-const blend = (m, le) => { m.blending = THREE.CustomBlending; m.blendSrc = THREE.OneFactor; m.blendDst = THREE.OneMinusSrcAlphaFactor; m.premultipliedAlpha = false;
+const blend = (m, le) => { le = Math.max(-1, Math.min(1, le)); // arquivos de VFX trazem valores como -20, que só o Roblox aceita
+  m.blending = THREE.CustomBlending; m.blendSrc = THREE.OneFactor; m.blendDst = THREE.OneMinusSrcAlphaFactor; m.premultipliedAlpha = false;
   m.onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader.replace('#include <dithering_fragment>', `gl_FragColor.rgb *= gl_FragColor.a; gl_FragColor.a *= ${(1 - le).toFixed(3)};`); };
   m.customProgramCacheKey = () => 'le' + le.toFixed(3); return m; };
 const cx = new THREE.Vector3(), cy = new THREE.Vector3(), cz = new THREE.Vector3(); camera.updateMatrixWorld(); camera.matrixWorld.extractBasis(cx, cy, cz);

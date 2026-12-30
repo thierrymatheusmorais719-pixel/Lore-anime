@@ -255,7 +255,7 @@ local Luta: any = {
 		{ 1, P(58, 28, V(-54, 24, 0), V(38, -18, 0), V(58, 0, 6), 0, V(-50, 0, -40), 20, { ahead = 0.6 }), true }, { 1.55, P(48, 26, V(-38, 18, 0), V(26, -14, 0), V(54, 0, 10), 14, V(-40, 0, -36), 30, { ahead = 0.5 }) },
 	},
 	Draw = K.luta({
-		blow = function(here, dir, step, _color) brush(here, dir, ({ 12, -16, 40, 0, 86 })[step] or 0, if step == 2 then -1 else 1, if step >= 3 then 4.8 else 4) end,
+		blow = function(here, dir, step, _color) brush(here, dir, ({ 14, -13, 4, 0, 20 })[step] or 0, if step == 2 then -1 else 1, if step >= 3 then 4.8 else 4) end,
 		flurry = function(here, dir, n, _color) brush(here + V(0, rand(-0.4, 0.8), 0), dir, n * 70 % 180 - 90, if n % 2 == 0 then -1 else 1, 4) end,
 		final = function(center, ground, dir, radius, _color)
 			splash(center, ground, radius * 0.9)

@@ -21,7 +21,7 @@ me.Parent = workspace
 me:PivotTo(CFrame.new(0, 3, 0))
 p.Character = me
 local fxFolder = Instance.new("Folder")
-local REAL = PART == "aura" or PART == "sinal" or PART == "onda" or PART == "guerra" or PART == "elem" or PART == "quadro" or PART == "regente" or PART == "luta" or PART == "segurar" or PART == "pacote" or PART == "dash" or PART == "kame" or PART == "orbes" or PART == "golpes" or PART == "gear5" or PART == "punho" or PART == "fogo" or PART == "roupa" or PART == "vigia" or PART == "imperfeito" or PART == "armadura" or PART == "animaossos" or PART == "animaarmadura" or PART == "animamadara" or PART == "vigiagolpes" or PART == "pisada" or PART == "olhar" or PART == "olharmadara" or PART == "raposa" or PART == "guardioes" or PART == "sabio" or PART == "rikudou" or PART == "vento" or PART == "animakakashi" or PART == "animashisui" or PART == "animaituchi" or PART == "animagamabunta" or PART == "animadourada" or PART == "animakurama" -- roda o ClientController de verdade
+local REAL = PART == "aura" or PART == "sinal" or PART == "onda" or PART == "guerra" or PART == "elem" or PART == "quadro" or PART == "regente" or PART == "luta" or PART == "segurar" or PART == "pacote" or PART == "dash" or PART == "kame" or PART == "clique" or PART == "orbes" or PART == "golpes" or PART == "gear5" or PART == "punho" or PART == "fogo" or PART == "roupa" or PART == "vigia" or PART == "imperfeito" or PART == "armadura" or PART == "animaossos" or PART == "animaarmadura" or PART == "animamadara" or PART == "vigiagolpes" or PART == "pisada" or PART == "olhar" or PART == "olharmadara" or PART == "raposa" or PART == "guardioes" or PART == "sabio" or PART == "rikudou" or PART == "vento" or PART == "animakakashi" or PART == "animashisui" or PART == "animaituchi" or PART == "animagamabunta" or PART == "animadourada" or PART == "animakurama" -- roda o ClientController de verdade
 fxFolder.Name = if REAL then "Antiga" else "LocalFx" -- no sinal, quem cria a pasta é o ClientController
 fxFolder.Parent = workspace
 require(RS.Modules.Vfx).start(fxFolder)
@@ -491,6 +491,32 @@ if REAL then -- expansão de domínio com o ClientController real: sinal de mão
 			shot("roxo2", 1.85, V(5, 4, -13), V(0, 4, -2), 56)
 			shot("roxo3", 2.45, V(-34, 16, 14), V(0, 7, -36), 62)
 			shot("roxo4", 2.8, V(12, 12, 22), V(0, 8, -50), 66)
+		end
+	end
+	if PART == "clique" then -- a sequência de cliques de um espadachim (GUERRA = Id), cada golpe em dois momentos. FILTRO = "quadros": todos os quadros, para vídeo
+		p:SetAttribute("EquippedPower", GUERRA)
+		SIM.frames(240)
+		local tag, n = "luta_clique_" .. string.lower(GUERRA) .. "_", 0
+		if FILTRO == "quadros" then
+			SIM.frames(30)
+			for step, move in ipairs(GameConfig.Chain) do
+				RS.Remotes.PowerEffect:FireClient(p, p, "", "Hit", V(0, 3, -6), step, true)
+				for _ = 1, if move.Radius > 0 then 40 else math.round(math.max(0.42, move.Time) * 30) do
+					SIM.frames(2)
+					n += 1
+					export(string.format("%sq%03d", tag, n), V(-10, 6, -7), V(0, 3.2, -1.5), 56)
+				end
+			end
+			return
+		end
+		for step, move in ipairs(GameConfig.Chain) do
+			RS.Remotes.PowerEffect:FireClient(p, p, "", "Hit", V(0, 3, -6), step, true)
+			local first = if move.Radius > 0 then 24 elseif move.Hits > 1 then 12 else 6
+			SIM.frames(first)
+			export(tag .. step .. "a", V(-9, 6, -7), V(0, 3, -1), 56)
+			SIM.frames(if move.Radius > 0 then 10 else 5)
+			export(tag .. step .. "b", V(-9, 6, -7), V(0, 3, -1), 56)
+			SIM.frames(260)
 		end
 	end
 	if PART == "dash" then -- o vento do dash (DashVento + VfxMovimento.dash), de lado e de trás, no começo e no meio

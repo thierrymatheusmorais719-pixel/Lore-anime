@@ -1192,13 +1192,14 @@ local function fight(who: any, mine: boolean, pos: Vector3, step: number, landed
 	if not blade and HeroMoves.r6(model) then -- no R6 o primeiro soco é de esquerda; no espelho, de direita
 		left = (step % 2 == 1) ~= other
 	end
-	local posed = not blade and not seated and Peso.Socos[step] ~= nil and HeroMoves.clip(model, Peso.Socos[step] .. (if other then "B" else ""), time, final) or HeroMoves.play(model, function(t)
+	local cuts = if blade and Peso.Espada.has(model) then (luta and luta.Clips or Peso.Espada.Clips) else nil -- espada na mão, no R6: a animação do arquivo do dono
+	local posed = cuts ~= nil and not seated and HeroMoves.clip(model, cuts[step], nil, true) or not blade and not seated and Peso.Socos[step] ~= nil and HeroMoves.clip(model, Peso.Socos[step] .. (if other then "B" else ""), time, final) or HeroMoves.play(model, function(t)
 		if seated and final then
 			return HeroPose.combo(4, t / HeroPose.ComboTime) -- no barco não dá para saltar
 		end
 		return if blade then blade(t) else HeroPose.golpe(move, pose, t)
 	end, if seated and final then HeroPose.ComboTime else time, final)
-	if posed and model then -- a mão ou o pé deste golpe risca o ar
+	if posed and model and not cuts then -- a mão ou o pé deste golpe risca o ar
 		Peso.Rastro.play(model, color, math.min(time, 0.45), if luta then luta.Limbs[step] elseif step == 3 and not blade and HeroMoves.r6(model) then { if other then "RightFoot" else "LeftFoot" } elseif step == 3 or final then nil else { if left then "LeftHand" else "RightHand" })
 	end
 	if blade then

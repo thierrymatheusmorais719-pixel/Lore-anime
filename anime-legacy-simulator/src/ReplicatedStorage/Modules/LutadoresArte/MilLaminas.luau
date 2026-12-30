@@ -248,7 +248,7 @@ local Luta: any = {
 				Formas.thrust(here + dir * 2 + V(0, 0.8, 0), dir, 8, 0.5, color, 0.2)
 				return
 			end
-			local tilt = ({ 0, 0, 0, 0, 84 })[step] or 0
+			local tilt = ({ 0, 0, 0, 0, 20 })[step] or 0
 			local way = if step == 2 then -1 else 1
 			sword(at, 2.3, 0.36, function(t) return ANG(0, 0, rad(tilt + (if step == 1 then 14 elseif step == 2 then -14 else 0))) * ANG(0, way * (1.5 - 3 * K.out(math.min(1, t * 1.5))), 0) * CF(0, 0, -3.6) end, if step == 5 then AMBER else STEEL)
 			kit.slash(K.aim(here + dir * 2.6 + V(0, 0.8, 0), dir) * ANG(0, rad(90), 0) * ANG(rad(tilt), 0, 0), color, if step == 5 then 5 else 4.2, 0.45, 0.28)

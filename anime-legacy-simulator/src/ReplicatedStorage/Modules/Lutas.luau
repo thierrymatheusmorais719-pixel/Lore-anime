@@ -16,6 +16,7 @@ local RoupaModelo = require(script.Parent:WaitForChild("RoupaModelo"))
 local Espada = require(script.Parent:WaitForChild("Espada"))
 local Marcas = require(script.Parent:WaitForChild("LutasMarcas"))
 local ArcoArtes = require(script.Parent:WaitForChild("ArcoArtes"))
+local VfxZoro = require(script.Parent:WaitForChild("VfxZoro"))
 
 local Lutas = {}
 export type Style = Espada.Luta & { Sound: string, Limbs: { any }, Draw: (where: () -> Vector3?, target: Vector3, step: number, color: Color3, landed: boolean, onBoom: (center: Vector3) -> ()) -> () }
@@ -71,6 +72,10 @@ local function estiloNovo(spec: any, base: Art): Art
 		for id, move in pairs(ArcoArtes.Poses) do
 			moves[id] = move
 		end
+	end
+	if n == 4 then -- o clique do Zoro: animação e cortes do arquivo do dono do jogo
+		luta = table.clone(base.Luta)
+		luta.Clips, luta.Draw = VfxZoro.Clips, VfxZoro.draw
 	end
 	if Marcas.Punches[n] then
 		luta = table.clone(base.Luta)

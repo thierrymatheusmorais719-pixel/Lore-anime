@@ -4,6 +4,8 @@ Uso (Python com numpy e zstandard):  python converter.py portal <Portal.rbxm>
                                       python converter.py agua <WaterSystemV5.rbxl>
                                       python converter.py goku <Goku-Character-Model-Free.rbxl>
                                       python converter.py esferas <RasenganOS.rbxm> <gojo.rbxm>
+                                      python converter.py cortes <greenslashos.rbxm>
+                                      python converter.py aparencia <Character_Customization.rbxl>
 Malhas, imagens, partículas, cores e tempos saem do arquivo como estão; só mudam o lugar, o tamanho e o que é de física.
 Também guarda em cascos.json a forma aproximada de cada malha (a casca de colisão que vem no arquivo), usada só nas fotos fora do Roblox.
 """
@@ -23,10 +25,13 @@ TIPOS = {
     "NumberRange": "Lifetime Speed RotSpeed Rotation FlipbookFramerate", "NumberSequence": "Size Squash", "ColorSequence": "", "Content": "MeshId TextureID Texture", "Ref": "Attachment0 Attachment1",
 }
 TIPO = {n: t for t, ns in TIPOS.items() for n in ns.split()}
+TIPO.update(AssetId="Content", TextureId="Content", UsePartColor="bool", MeshType="token", Scale="Vector3", Offset="Vector3", VertexColor="Vector3")
 CLASSES = {
     "MeshPart": "Anchored CanCollide CanTouch CanQuery CastShadow CFrame Color3uint8 Material MeshId TextureID size InitialSize Transparency Reflectance DoubleSided CollisionFidelity RenderFidelity Massless",
     "Part": "Anchored CanCollide CanTouch CanQuery CastShadow CFrame Color3uint8 Material size Transparency shape Massless",
     "Attachment": "CFrame", "Model": "", "Folder": "",
+    "UnionOperation": "Anchored CanCollide CanTouch CanQuery CastShadow CFrame Color3uint8 Material AssetId size InitialSize Transparency UsePartColor Massless",
+    "SpecialMesh": "MeshId TextureId MeshType Scale Offset VertexColor", "Decal": "Texture Face Transparency",
     "ParticleEmitter": "Acceleration Brightness Color Drag EmissionDirection Enabled FlipbookFramerate FlipbookLayout FlipbookMode FlipbookStartRandom Lifetime LightEmission LightInfluence LockedToPart Orientation Rate RotSpeed Rotation Shape ShapeInOut ShapePartial ShapeStyle Size Speed SpreadAngle Squash Texture TimeScale Transparency VelocityInheritance WindAffectsDrag ZOffset",
     "Beam": "Attachment0 Attachment1 Brightness Color CurveSize0 CurveSize1 Enabled FaceCamera LightEmission LightInfluence Segments Texture TextureLength TextureMode TextureSpeed Transparency Width0 Width1 ZOffset",
     "PointLight": "Brightness Color Enabled Range Shadows", "SpotLight": "Angle Brightness Color Enabled Face Range Shadows",
@@ -73,7 +78,7 @@ class Escritor:
         o = self.O[r]; c = o["c"]
         if c not in CLASSES: return None
         p = dict(o["p"])
-        if c in ("MeshPart", "Part"):
+        if c in ("MeshPart", "Part", "UnionOperation"):
             m = self.inv @ matriz(p["CFrame"]); m[:3, 3] *= self.k
             p.update(CFrame=m, Anchored=True, CanCollide=False, CanTouch=False, CanQuery=False, Massless=True, CollisionFidelity=2)
             p["size"] = [v * self.k for v in p["size"]]
@@ -192,5 +197,83 @@ def esferas(rasengan, gojo):
             return p
         w = Escritor(O, base, 1, muda); w.item(w.raiz, r, novo); w.grava(novo + ".rbxmx")
 
+def cortes(path):
+    """Os três cortes verdes do Zoro (SlashVFX4, 5 e 6). Em cada um a origem é o meio do círculo do corte, +Y é o eixo em que ele gira e -Z é a frente no
+    meio do giro. Peças: Arco (as faixas de luz, que giram), Folha (as folhas de corte) e Brasa (faíscas e fumaça em volta). A quantidade de
+    partículas de cada estouro (EmitCount) vai em Rate, porque aqui nada fica ligado: quem solta é o VfxZoro.
+    Ficam de fora, para o clique ser leve: metade das brasas dos dois primeiros cortes, as repetidas da mesma peça e as duas imagens em grade 4x2 e 3x4;
+    e as malhas de vento, que só têm imagem dentro do plugin em que o efeito foi feito."""
+    O, _ = ler(path); eixo = lambda m, i: np.array(m)[:3, i]
+    for i, nome in enumerate(("SlashVFX4", "SlashVFX5", "SlashVFX6")):
+        grupo = acha(O, nome, "Model"); arcos, todos = [], []
+        def anda(r):
+            for f in O[r]["k"]: todos.append(f); anda(f)
+        anda(grupo)
+        for r in todos: # cada Beamslash vai de Start a End girando em volta do próprio eixo
+            k = {O[f]["p"].get("Name"): f for f in O[r]["k"]} if O[r]["c"] == "Model" else {}
+            if "Start" not in k or not any(O[f]["c"] == "Beam" for a in O[k["Start"]]["k"] for f in [a] + O[a]["k"]): continue
+            A, B = matriz(O[k["Start"]]["p"]["CFrame"]), matriz(O[k["End"]]["p"]["CFrame"]); R = A[:3, :3].T @ B[:3, :3]
+            arcos.append((k["Start"], A, np.degrees(np.arctan2(R[0, 2], R[0, 0]))))
+        sinal = 1 if sum(a[2] for a in arcos) > 0 else -1; print(nome, "giros", [round(a[2]) for a in arcos])
+        y = sum(eixo(a[1], 1) for a in arcos) * sinal; y /= np.linalg.norm(y); meio = np.mean([a[1][:3, 3] for a in arcos], axis=0); frente = np.zeros(3)
+        for r, A, g_ in arcos[:4]: # a barriga do arco no meio do giro (abs: sempre pelo sentido da maioria)
+            at = next(O[f]["p"]["CFrame"] for f in O[r]["k"] if O[f]["c"] == "Attachment" and O[f]["p"]["Name"] == "0"); d = A[:3, :3] @ np.array(giro(at[1])).reshape(3, 3)[:, 0]
+            v = np.radians(abs(g_) / 2); frente += d * np.cos(v) + np.cross(y, d) * np.sin(v)
+        z = -(frente - y * (frente @ y)); z /= np.linalg.norm(z); base = np.eye(4); base[:3, 0], base[:3, 1], base[:3, 2], base[:3, 3] = np.cross(y, z), y, z, meio
+        vistos = set()
+        def muda(o, p):
+            if o["c"] == "ParticleEmitter":
+                if p["FlipbookLayout"] == 4:
+                    grade = (p["FlipbookSizeX"], p["FlipbookSizeY"])
+                    if grade not in ((4, 4), (2, 2)): return None
+                    p["FlipbookLayout"] = 2 if grade == (4, 4) else 1
+                chave = (o["up"], p["Name"]); p["Texture"] = p["TextureContent"]
+                if O[o["up"]]["p"]["Name"].lower().startswith("spec") and chave in vistos and p["Name"] != "Sideways Spec 4": return None
+                vistos.add(chave); p["Rate"] = float((o["p"].get("AttributesSerialize") or {}).get("EmitCount", 1)); p["Brightness"] = min(p["Brightness"], 50)
+            if o["c"] == "Beam": p["Texture"] = p["TextureContent"]; p["Brightness"] = min(p["Brightness"], 2.2) # o arquivo tem 10: no clique, um golpe atrás do outro, tampava o personagem
+            if o["c"] in ("Part", "Attachment", "Beam", "ParticleEmitter"): return p
+        w = Escritor(O, base, 1, muda); raiz = ET.SubElement(w.raiz, "Item", {"class": "Model", "referent": "RAIZ"}); ET.SubElement(ET.SubElement(raiz, "Properties"), "string", name="Name").text = "CorteZoro%d" % (i + 1)
+        for r, A, g_ in arcos: w.item(raiz, r, "Arco")
+        w.item(raiz, acha(O, "Slashformori", "Part", grupo), "Folha"); salto = 1 if i == 2 else 2
+        for n in ("Specs", "tuffspecs"):
+            pecas = sorted((f for f in O[acha(O, n, "Model", grupo)]["k"] if O[f]["c"] == "Part"), key=lambda f: O[f]["p"]["Name"])
+            for f in pecas[::salto]: w.item(raiz, f, "Brasa")
+        w.grava("CorteZoro%d.rbxmx" % (i + 1))
+
+def aparencia(path):
+    """As peças de vestir da tela de personalizar: uma pasta por tipo, um modelo por opção, e cada peça medida a partir do membro do R6 em que vai
+    (atributo não: o nome da peça é o nome do membro). Os blocos invisíveis que só serviam de régua no arquivo ficam de fora. Rostos e cores não são
+    peças: os números das imagens estão em AparenciaConfig. A raça "Dwarf" do arquivo fica de fora: é só um cilindro solto na frente do quadril."""
+    O, SS = ler(path); conteudo = acha(O, "Content", "Folder"); w = Escritor(O); raiz = ET.SubElement(w.raiz, "Item", {"class": "Folder", "referent": "RAIZ"})
+    ET.SubElement(ET.SubElement(raiz, "Properties"), "string", name="Name").text = "Aparencia"; conta = [0]
+    def caixa(pai, classe, nome):
+        conta[0] += 1; e = ET.SubElement(pai, "Item", {"class": classe, "referent": "C%d" % conta[0]}); ET.SubElement(ET.SubElement(e, "Properties"), "string", name="Name").text = nome; return e
+    def pecas(r):
+        if "CFrame" in O[r]["p"] and "size" in O[r]["p"]: yield r
+        for f in O[r]["k"]: yield from pecas(f)
+    membros = {"Head": (0, 1.5, 0), "Torso": (0, 0, 0), "Right Arm": (1.5, 0, 0), "Left Arm": (-1.5, 0, 0), "Right Leg": (.5, -2, 0), "Left Leg": (-.5, -2, 0)}
+    def membro(tipo, nome):
+        if tipo in ("Hair", "FacialHair", "Hats", "Races"): return "Head"
+        n = nome.lower().replace(" ", "").replace("righarm", "rightarm") # um dos nomes veio sem o "t"
+        return next((m for m in membros if n.startswith(m.lower().replace(" ", ""))), "Torso")
+    cores = {}
+    for tipo, pasta in (("Hair", "Cabelo"), ("FacialHair", "Barba"), ("Hats", "Chapeu"), ("Back", "Costas"), ("Shirts", "Camisa"), ("Pants", "Calca"), ("Races", "Raca")):
+        g_ = caixa(raiz, "Folder", pasta); fonte = acha(O, tipo, "Folder", conteudo)
+        for m in sorted(O[fonte]["k"], key=lambda r: O[r]["p"]["Name"]):
+            nome = O[m]["p"]["Name"]
+            if nome in ("Human", "Dwarf"): continue
+            ps = list(pecas(m)); regua = next(r for r in ps if O[r]["p"]["Name"] in ("Handle", "Torso")); base = matriz(O[regua]["p"]["CFrame"]); e = caixa(g_, "Model", nome)
+            for r in ps:
+                p = O[r]["p"]
+                if p["Transparency"] >= 1: continue
+                onde = membro(tipo, p["Name"]); d = np.eye(4)
+                if tipo in ("Shirts", "Pants"): d[:3, 3] = membros[onde] # a régua dessas é o tronco; das outras, o próprio membro
+                w.inv = np.linalg.inv(base @ d); filho = w.item(e, r, onde, False)
+                for f in O[r]["k"]:
+                    if O[f]["c"] in ("SpecialMesh", "Decal"): w.item(filho, f)
+                if O[r]["c"] == "MeshPart": cores[p["Name"]] = [round(255 * v) for v in p["Color3uint8"]] if not p["TextureID"] else [92, 78, 70]
+                print("  %-7s %-6s %-10s" % (pasta, nome, onde), np.round((w.inv @ matriz(p["CFrame"]))[:3, 3], 2))
+    w.grava("Aparencia.rbxmx")
+
 if __name__ == "__main__":
-    {"portal": portal, "kamehameha": kamehameha, "goku": goku, "agua": agua, "esferas": esferas}[sys.argv[1]](*sys.argv[2:])
+    {"portal": portal, "kamehameha": kamehameha, "goku": goku, "agua": agua, "esferas": esferas, "cortes": cortes, "aparencia": aparencia}[sys.argv[1]](*sys.argv[2:])

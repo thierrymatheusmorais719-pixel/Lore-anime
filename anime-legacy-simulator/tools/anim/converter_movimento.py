@@ -1,7 +1,8 @@
 """Lê o pacote de movimento do dono do jogo ("35+ General Movement Animations Pack", .rbxm com KeyframeSequence) e gera
 src/ReplicatedStorage/Modules/AnimationSystem/MovimentoPack.luau.
 Uso (Python com numpy):  python -I converter_movimento.py pacote.rbxm saida.luau [dash]
-Com "dash" no fim, lê o sistema de dash do dono e gera o DashPack.luau; com "golpes", lê o kamehameha.rbxm e gera o GolpePack.luau.
+Com "dash" no fim, lê o sistema de dash do dono e gera o DashPack.luau; com "golpes", lê o kamehameha.rbxm e gera o GolpePack.luau;
+com "espadas", lê o Sword_combo.rbxm e gera o EspadaPack.luau; com "zoro", lê o greenslashos.rbxm e gera o ZoroPack.luau.
 Cada quadro guarda posição e giro das seis peças (42 números), porque neste pacote braços e pernas também saem do lugar da junta. Assim a pose
 no jogo é a do arquivo; o erro medido sai no fim.
 PLAN: nome no jogo -> (nome no arquivo, repete?, tipo de passada, "pose" (uma pose só; a respiração é do jogo) ou None, descrição).
@@ -155,6 +156,56 @@ RITMO={} # nome -> pontos (segundo no jogo, segundo no arquivo): acerta a soltur
 if sys.argv[3:]==["golpes"]:
     NOME="GolpePack"; PLAN={"Kamehameha":("Kamehameha",False,None,"Energy Wave (Goku): junta, segura e solta aos 1,6 s"),"KamehamehaRapido":("Kamehameha",False,None,"Ultimate Energy Wave (Goku): só a soltura, aos 0,21 s")}
     RITMO={"Kamehameha":[(0,0),(.62,1.05),(1.08,1.95),(1.6,2.5),(3.1,3)],"KamehamehaRapido":[(0,2),(.21,2.5),(1.05,3)]}
+# Cortes de espada: cada golpe do clique é feito de trechos do arquivo, [(segundo no jogo, segundo no arquivo), ...]. O corte bate perto de 0,11 s, junto com o
+# dano do servidor (o sexto golpe, aos 0,5 s). Entre um trecho e o seguinte a pose passa de um para o outro.
+TRECHOS={}; PUNHO=None
+if sys.argv[3:]==["espadas"]:
+    NOME="EspadaPack"; PUNHO="Hilt"; a,b,c=[(0,.5),(.07,.6)],[(0,1.04),(.07,1.15)],[(0,1.75),(.07,1.86)]; em=lambda s,d: [(x+d,y) for x,y in s]
+    TRECHOS={"Espada1":("Sword combo","corte 1 (marca Hit de 0,57 s)",[[(0,.45),(.1,.5667),(.16,.63),(.44,.8)]]),
+     "Espada2":("Sword combo","corte 2 (marca Hit de 1,12 s)",[[(0,1.0),(.1,1.1167),(.17,1.17),(.46,1.33)]]),
+     "Espada3":("Sword combo","corte 3 (marca Hit de 1,83 s)",[[(0,1.7),(.12,1.8333),(.2,1.97),(.5,2.15)]]),
+     "Espada4":("Sword combo","rajada: os três cortes seguidos, duas vezes",[a,em(b,.11),em(a,.22),em(b,.33),em(a,.44),em(c,.55)+[(.95,2.15)]]),
+     "Espada5":("Sword combo","estocada em avanço (marcas Hit de 3,03 s e Release)",[[(0,2.86),(.12,3.0333),(.17,3.05)],[(.21,3.2),(.33,3.32),(.55,3.45)]]),
+     "Espada6":("Sword combo","corte final do arquivo, de cima para baixo",[[(0,4.68),(.4,5.0),(.52,5.1),(.75,5.25),(1.25,5.7)]])}
+if sys.argv[3:]==["zoro"]:
+    NOME="ZoroPack"; PUNHO="HandleKtana"; a,b=[(0,.17),(.07,.29)],[(0,.61),(.07,.71)]; em=lambda s,d: [(x+d,y) for x,y in s]
+    TRECHOS={"Zoro1":("KatanaSlashes","corte 1",[[(0,.12),(.1,.24),(.17,.32),(.46,.5)]]),
+     "Zoro2":("KatanaSlashes","corte 2",[[(0,.56),(.1,.66),(.18,.75),(.46,.95)]]),
+     "Zoro3":("KatanaSlashes","corte 3",[[(0,2.47),(.12,2.6),(.19,2.67),(.5,2.95)]]),
+     "Zoro4":("KatanaSlashes","rajada: os cortes 1 e 2 seguidos, três vezes",[a,em(b,.11),em(a,.22),em(b,.33),em(a,.44),em(b,.55)+[(.95,1.0)]]),
+     "Zoro5":("KatanaSlashes","corte 2 com a preparação, de baixo para cima",[[(0,.5),(.12,.66),(.2,.76),(.56,1.1)]]),
+     "Zoro6":("KatanaSlashes","corte 3 com a espada erguida antes",[[(0,2.0),(.42,2.5),(.5,2.6),(.57,2.67),(.9,2.95),(1.3,3.4)]])}
+if TRECHOS: PLAN={k:(v[0],False,None,v[1]) for k,v in TRECHOS.items()}
+mao={} # giro do punho dentro da mão ao longo do arquivo
+def punho(t): # lâmina para -Z e fio para -Y, no espaço do braço
+    p0,a,b=J[PUNHO]; m=(a@at(mao["k"],t)@np.linalg.inv(b))[:3,:3]
+    frente,cima=(m[:,2],m[:,0]) if PUNHO=="Hilt" else (m[:,0],m[:,2]*FIO)
+    z=-frente; return np.array([np.cross(cima,z),cima,z]).T
+FIO=1
+ESP=np.array([[1,0,0],[0,math.cos(math.radians(-55)),-math.sin(math.radians(-55))],[0,math.sin(math.radians(-55)),math.cos(math.radians(-55))]]) # Espada.Grip: como a mão do jogo já segura o cabo
+if PUNHO:
+    K=[]; src=next(iter(PLAN.values()))[0]
+    for r,ob in O.items():
+        if ob['c']=='KeyframeSequence' and nm(r)==src:
+            for k in ob['k']:
+                st=list(O[k]['k']) if O[k]['c']=='Keyframe' else []
+                while st:
+                    q=st.pop(); st+=O[q]['k']
+                    if O[q]['c']=='Pose' and nm(q)==PUNHO: K.append((O[k]['p']['Time'],M(O[q]['p']['CFrame'])))
+    mao["k"]=sorted(K,key=lambda x:x[0])
+def local(tr,t): # as juntas num instante do arquivo
+    return {**{n:at(tr[n],t) for n in PARTS},"mao":(lambda m:(m.__setitem__((slice(3),slice(3)),punho(t)),m)[1])(np.eye(4))}
+def trecho(tr,segs,t):
+    for i,s in enumerate(segs):
+        if t<=s[-1][0] or i==len(segs)-1:
+            if t>=s[0][0]: return local(tr,float(np.interp(t,*zip(*s))))
+            A,B=local(tr,segs[i-1][-1][1]),local(tr,s[0][1]); k=(t-segs[i-1][-1][0])/(s[0][0]-segs[i-1][-1][0]); return {n:at([(0,A[n]),(1,B[n])],k) for n in A}
+def monta(L): # sem o caminho que o corpo anda no arquivo (quem move o personagem é o jogo) e com o pé acima do chão
+    P={"HumanoidRootPart":np.eye(4)}
+    for n in PARTS: p,a,b=J[n]; P[n]=P[p]@a@L[n]@np.linalg.inv(b)
+    d=np.array([P["Torso"][0,3],0,P["Torso"][2,3]]); low=min((P[n]@np.array([x,-1,z,1]))[1] for n in("Right Leg","Left Leg") for x in(-.5,.5) for z in(-.5,.5)); d[1]=min(0,low+3.05)
+    for n in PARTS: P[n]=P[n].copy(); P[n][:3,3]-=d
+    P["mao"]=L["mao"]; return P
 ORDER=["Torso","Head","Right Arm","Left Arm","Right Leg","Left Leg"]
 def quat(R): # a conta estável: parte do maior dos quatro
     t=np.array([R[0,0]-R[1,1]-R[2,2],R[1,1]-R[0,0]-R[2,2],R[2,2]-R[0,0]-R[1,1],np.trace(R)]); k=int(np.argmax(t)); a=math.sqrt(1+t[k])/2; b=.25/a
@@ -192,21 +243,32 @@ o=["--!strict","-- %s (ModuleScript) — ReplicatedStorage > Modules > Animation
 "-- Cada quadro tem 42 números, em milésimos: para tronco, cabeça, braço direito, braço esquerdo, perna direita e perna esquerda, a posição",
 "-- (x, y, z) e o giro (quatérnio). Tronco e pernas em volta do personagem; cabeça e braços em volta do tronco.",
 "-- AnimationConfig.Troca diz onde cada animação entra.","",
-"export type Clip = { Time: number, Loop: boolean, Count: number, Stride: number?, Wide: boolean?, Data: { number } }","local Clips: { [string]: Clip } = {}"]
+"export type Clip = { Time: number, Loop: boolean, Count: number, Stride: number?, Wide: boolean?, Hand: { number }?, Data: { number } }","local Clips: { [string]: Clip } = {}"]
 passo="Walk1" if "Walk1" in SEQ else "Walk"; first,up,_=cycle(passo,"frente") if passo in SEQ else (0,0,0); lead=(up-first)%1
 for name,(src,loop,kind,note) in PLAN.items():
-    T,tr=SEQ[src][1:]; ph,stride=0,None; ritmo=RITMO.get(name); T=ritmo[-1][0] if ritmo else T
+    T,tr=SEQ[src][1:]; ph,stride=0,None; ritmo=RITMO.get(name); T=ritmo[-1][0] if ritmo else TRECHOS[name][2][-1][-1][0] if TRECHOS else T
     pose=kind=="pose"; kind=None if pose else kind
     if kind:
         ph,up,stride=cycle(src,kind)
         if kind!="frente": ph=(up-lead)%1 # de lado: o pé direito sobe na mesma hora em que sobe no andar
     n=2 if pose else 48 if kind else max(8,round(T*60)); rows=[]; prev={}
     def quadro(u):
+        if TRECHOS: return monta(trecho(tr,TRECHOS[name][2],u*T))
         if ritmo: return fk(tr,float(np.interp(u*T,*zip(*ritmo))))
         return fk(tr,T*(1 if src=="Walk Stop" else 0)) if pose else fk(tr,((u+ph)%1)*T if loop else u*T)
     for i in range(n+1): rows.append(row(quadro(i/n),prev))
     err=max(far(quadro(i/n),rows[i]) for i in range(n+1)); mid=max(far(quadro((i+.5)/n),[(a+b)/2 for a,b in zip(rows[i],rows[i+1])]) for i in range(n))
+    lam=""
+    if PUNHO: # o giro da espada na mão, quatro números por quadro; e quanto o fio vai na frente no corte (1 = de fio, 0 = de lado)
+        W=[(quadro(i/n),) for i in range(n+1)]; H=[];pv=None;fio=[]
+        for (P,) in W:
+            q=quat(P["mao"][:3,:3]@ESP.T); q=-q if pv is not None and np.dot(pv,q)<0 else q; pv=q; H+=[round(x*1000) for x in q]
+        ponta=[P["Right Arm"]@np.block([[P["mao"][:3,:3],np.array([[0],[-1],[0]])],[np.zeros((1,3)),1]]) for (P,) in W]
+        for i in range(n):
+            v=(ponta[i+1]@np.array([0,0,-4,1])-ponta[i]@np.array([0,0,-4,1]))[:3]; fio.append((np.linalg.norm(v),float(-ponta[i][:3,1]@v/max(1e-6,np.linalg.norm(v)))))
+        lam=" Hand = { %s },"%", ".join(map(str,H)); print("     ponta: pico %.0f studs/s em %.2f s, fio à frente %.2f"%(max(fio)[0]*n/T,fio.index(max(fio))*T/n,np.average([f for _,f in fio],weights=[v for v,_ in fio])))
+        eixo=sum(np.cross(ponta[i][:3,2],ponta[i+1][:3,2]) for i in range(max(1,fio.index(max(fio))-4),min(n,fio.index(max(fio))+5))); print("     eixo do giro",(eixo/np.linalg.norm(eixo)).round(2))
     if loop: A,B=back(rows[0]),back(rows[-1]); assert max(np.abs(A[k]-B[k]).max() for k in ORDER)<.05,name
     print("%-10s %-16s T %.3f quadros %d erro no quadro %.3f, entre quadros %.3f studs%s"%(name,src,T,n,err,mid," | passada %.2f (natural a %.1f studs/s)"%(stride,stride/T) if stride else ""))
-    o.append("Clips.%s = { Time = %g, Loop = %s, Count = %d, %sWide = true, Data = { %s } } -- %s"%(name,round(T,4),str(loop).lower(),n,"Stride = %g, "%round(stride,2) if stride else "",", ".join(str(x) for r in rows for x in r),note))
+    o.append("Clips.%s = { Time = %g, Loop = %s, Count = %d, %sWide = true,%s Data = { %s } } -- %s"%(name,round(T,4),str(loop).lower(),n,"Stride = %g, "%round(stride,2) if stride else "",lam,", ".join(str(x) for r in rows for x in r),note))
 texto="\n".join(o+["","return Clips",""]); open(sys.argv[2],"w",encoding="utf-8").write(texto); print(len(texto)//1024,"KB")

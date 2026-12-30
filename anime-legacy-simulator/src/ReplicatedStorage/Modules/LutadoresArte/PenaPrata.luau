@@ -255,8 +255,8 @@ local Luta: any = {
 				Formas.thrust(here + dir * 1.6 + V(0, 0.7, 0), dir, 9, 0.5, SNOW, 0.2)
 				quill(function(t) return at * CF(0, 0, -2 - 4 * K.out(t)) end, V(1, 1, 1) * 1.3, 0.24, 0.6, LILAC)
 			else
-				kit.slash(at * ANG(0, rad(90), 0) * ANG(rad(({ 0, 10, -14, 0, 86 })[step] or 0), 0, 0), SNOW, if step >= 3 then 5.4 else 4.6, 0.42, 0.28)
-				kit.slash(at * ANG(0, rad(90), 0) * ANG(rad(({ 0, 16, -20, 0, 80 })[step] or 0), 0, 0), color, if step >= 3 then 4.8 else 4, 0.22, 0.34)
+				kit.slash(at * ANG(0, rad(90), 0) * ANG(rad(({ 14, -13, 4, 0, 20 })[step] or 0), 0, 0), SNOW, if step >= 3 then 5.4 else 4.6, 0.42, 0.28)
+				kit.slash(at * ANG(0, rad(90), 0) * ANG(rad(({ 14, -7, -2, 0, 26 })[step] or 0), 0, 0), color, if step >= 3 then 4.8 else 4, 0.22, 0.34)
 			end
 			molt(here + dir * 4, 2, 3, 2, 1.1)
 		end,

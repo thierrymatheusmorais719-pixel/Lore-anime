@@ -22,7 +22,10 @@
         "OrbeRasengan": { "$path": "tools/modelos/OrbeRasengan.rbxmx" },
         "OrbeAzul": { "$path": "tools/modelos/OrbeAzul.rbxmx" },
         "OrbeVermelho": { "$path": "tools/modelos/OrbeVermelho.rbxmx" },
-        "OrbeRoxo": { "$path": "tools/modelos/OrbeRoxo.rbxmx" }
+        "OrbeRoxo": { "$path": "tools/modelos/OrbeRoxo.rbxmx" },
+        "CorteZoro1": { "$path": "tools/modelos/CorteZoro1.rbxmx" },
+        "CorteZoro2": { "$path": "tools/modelos/CorteZoro2.rbxmx" },
+        "CorteZoro3": { "$path": "tools/modelos/CorteZoro3.rbxmx" }
       },
       "Remotes": {
         "$className": "Folder",

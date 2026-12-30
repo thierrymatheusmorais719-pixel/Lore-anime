@@ -259,7 +259,8 @@ local FINAL: { any } = {
 }
 
 -- jeito de lutar: Cuts = golpes 1, 2, 3 e 5; Flurry = rajada; Final = o sexto (tempos até 1 = antes do impacto, depois em segundos)
-export type Luta = { Guard: BanditPose.Pose, Cuts: { { any } }, Flurry: { BanditPose.Pose }, Final: { any } }
+-- Clips = animação de cada golpe no R6; sem ela, a dos espadachins (Espada.Clips)
+export type Luta = { Clips: { string }?, Guard: BanditPose.Pose, Cuts: { { any } }, Flurry: { BanditPose.Pose }, Final: { any } }
 local OWN: Luta = { Guard = GUARD, Cuts = CUTS, Flurry = FLURRY :: any, Final = FINAL }
 local seated: { [any]: boolean } = {}
 local function seatAll(l: Luta)
@@ -278,6 +279,8 @@ local function seatAll(l: Luta)
 	PoseChao.seat(l.Guard)
 end
 
+-- no R6, quem tem espada na mão corta com as animações do dono do jogo (AnimationSystem > EspadaPack), uma por golpe da sequência
+Espada.Clips = { "Espada1", "Espada2", "Espada3", "Espada4", "Espada5", "Espada6" }
 Espada.CutTime = 0.42
 -- pose do golpe `step` da sequência no segundo t (mesma conta do HeroPose.golpe); sem `style`, a luta de espada
 function Espada.golpe(move: GameConfig.Blow, step: number, style: Luta?): (t: number) -> BanditPose.Pose
@@ -309,7 +312,7 @@ end
 --------------------------------------------------------------------------------
 -- O CORTE NO AR: meia-lua no ângulo de cada golpe; mesma assinatura do VfxSocos.golpe
 --------------------------------------------------------------------------------
-local TILT = { 38, 4, 88, 0, -78 } -- inclinação da meia-lua de cada golpe
+local TILT = { 14, -13, 4, 0, 20 } -- inclinação da meia-lua de cada golpe: a mesma da lâmina nas animações
 function Espada.efeito(where: () -> Vector3?, target: Vector3, step: number, color: Color3, _landed: boolean, onBoom: (center: Vector3) -> ())
 	local from, move = where(), GameConfig.Chain[step]
 	if not from or not move then

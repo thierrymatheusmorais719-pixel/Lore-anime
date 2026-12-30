@@ -30,6 +30,18 @@ def refs(b,n):
     for x in ints(b,n): a+=x; r.append(a)
     return r
 
+def atributos(b): # {nome: valor} dos tipos usados aqui; um tipo desconhecido encerra a leitura
+    r={}
+    if len(b)<4: return r
+    txt=lambda q: (b[q+4:q+4+struct.unpack('<I',b[q:q+4])[0]].decode('utf8','replace'),q+4+struct.unpack('<I',b[q:q+4])[0])
+    FIXO={3:'<?',5:'<f',6:'<d',0x0f:'<3f',0x10:'<2f',0x11:'<3f',0x1b:'<2f'}; q=4
+    for _ in range(struct.unpack('<I',b[:4])[0]):
+        k,q=txt(q); t=b[q]; q+=1
+        if t==2: r[k],q=txt(q)
+        elif t in FIXO: v=struct.unpack_from(FIXO[t],b,q); q+=struct.calcsize(FIXO[t]); r[k]=v[0] if len(v)==1 else v
+        else: r[k]='?%d'%t; break
+    return r
+
 def ler(path):
     d=open(path,'rb').read(); p=32; C=[]
     while p<len(d):
@@ -53,7 +65,7 @@ def ler(path):
             t=struct.unpack('<I',b[:4])[0]; k,q=s(b,4); k=k.decode(); ty=b[q]; q+=1; R=T[t][1]; n=len(R); v=None; e=b[q:]
             if ty==1:
                 v=[];
-                for _ in R: x,q=s(b,q); v.append(x.decode('utf8','replace') if len(x)<200000 else len(x))
+                for _ in R: x,q=s(b,q); v.append(atributos(x) if k=='AttributesSerialize' else x.decode('utf8','replace') if len(x)<200000 else len(x))
             elif ty==2: v=[bool(x) for x in e[:n]]
             elif ty==3: v=ints(e,n)
             elif ty==4: v=fl(e,n)
