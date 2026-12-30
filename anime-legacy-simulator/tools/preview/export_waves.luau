@@ -26,7 +26,7 @@ local p = SIM.addPlayer("Jogador", 1)
 SIM.localPlayer = p
 p.Character = SIM.makeCharacter(p)
 SIM.setupClient(p, 1600, 900)
-local boat = require(game:GetService("ServerScriptService").World.Boats.BoatFactory).build(BoatConfig.get("Navio"), CFrame.new(1700, SeaConfig.Water, -1300) * CFrame.Angles(0, math.rad(60), 0), BoatConfig.Colors[1])
+local boat = require(game:GetService("ServerScriptService").World.Boats.BoatFactory).build(BoatConfig.get("Navio"), CFrame.new(0, SeaConfig.Water, 4750) * CFrame.Angles(0, math.rad(60), 0), BoatConfig.Colors[1])
 boat.Parent = folder
 workspace.CurrentCamera.CFrame = CFrame.new(boat.Chassis.Position)
 for _, s in ipairs(GAME.client) do
@@ -113,9 +113,10 @@ for frame = 1, 480 do
 	if frame > (if STORM then 476 else 180) and frame % 2 == 0 then -- 30 quadros por segundo
 		local m, o = SIM.lastMesh.batch, workspace.OceanSurface.Position
 		local side = math.sqrt(#m.points)
-		local h, nx, nz, c, al = {}, {}, {}, {}, {}
+		local h, nx, nz, c, al, px, pz = {}, {}, {}, {}, {}, {}, {}
 		for i, q in ipairs(m.points) do
 			h[i], nx[i], nz[i] = q.Y, m.normals[i].X, m.normals[i].Z
+			px[i], pz[i] = q.X, q.Z
 			local color = m.colors[i]
 			if not colorIds[color] then
 				table.insert(colors, c3(color))
@@ -148,8 +149,8 @@ for frame = 1, 480 do
 				table.insert(rates, d.Rate)
 			end
 		end
-		table.insert(frames, string.format('{"o":%s,"b":%s,"r":%s,"h":%s,"nx":%s,"nz":%s,"c":%s,"a":%s,"w":%s,"lv":[%s]}', join({ o.X, o.Y, o.Z }, "%.1f"), join({ cf.p.X, cf.p.Y, cf.p.Z }, "%.3f"),
-			join({ table.unpack(cf.r) }, "%.4f"), join(h, "%.2f"), join(nx, "%.2f"), join(nz, "%.2f"), join(c, "%d"), join(al, "%.2f"), wakeJson(), table.concat(cloth, ",")))
+		table.insert(frames, string.format('{"o":%s,"b":%s,"r":%s,"px":%s,"pz":%s,"h":%s,"nx":%s,"nz":%s,"c":%s,"a":%s,"w":%s,"lv":[%s]}', join({ o.X, o.Y, o.Z }, "%.1f"), join({ cf.p.X, cf.p.Y, cf.p.Z }, "%.3f"),
+			join({ table.unpack(cf.r) }, "%.4f"), join(px, "%.1f"), join(pz, "%.1f"), join(h, "%.2f"), join(nx, "%.2f"), join(nz, "%.2f"), join(c, "%d"), join(al, "%.2f"), wakeJson(), table.concat(cloth, ",")))
 	end
 end
 local function hex(content, alpha) -- a imagem que o OceanClient fez, ponto a ponto
@@ -168,8 +169,8 @@ for _, d in ipairs(STORM and workspace.WeatherFx:GetDescendants() or {}) do -- r
 	end
 end
 local weather = require(RS.Modules.WeatherConfig).get(TEMPO)
-print(string.format('SCENE %s {"player":{"p":[%.1f,%.1f,%.1f],"aura":[255,255,255],"awake":false,"hide":true},"parts":[%s],"boards":[],"fx":[],"vfx":[%s],"waves":{"sails":[%s],"axis":%s,"colors":[%s],"tile":96,"tint":"%s","relief":"%s","foam":"%s","frames":[%s]},"moods":[{"haze":%s,"decay":%s,"shade":%s,"tint":%s,"clock":%.2f,"storm":{"sun":%.2f,"gray":%.2f},%s}]}',
-	if STORM then "tempestade" else "ondas",	chassis.Position.X, SeaConfig.Water, chassis.Position.Z, table.concat(parts, ","), vfx, table.concat(sails, ","), join(axis, "%.2f"), table.concat(colors, ","), hex(SIM.lastMaps.ColorMap), hex(SIM.lastMaps.NormalMap), hex(require(RS.Modules.FoamTexture).get(), true), table.concat(frames, ","), c3(mood.Haze), c3(mood.Decay), c3(mood.Shade), c3(mood.Tint), mood.Clock, weather.Sun, weather.Gray, SIM.cloudJson("Mar", TEMPO)))
+print(string.format('SCENE %s {"player":{"p":[%.1f,%.1f,%.1f],"aura":[255,255,255],"awake":false,"hide":true},"parts":[%s],"boards":[],"fx":[],"vfx":[%s],"waves":{"sails":[%s],"axis":%s,"colors":[%s],"tile":48,"foam":"%s","frames":[%s]},"moods":[{"haze":%s,"decay":%s,"shade":%s,"tint":%s,"clock":%.2f,"storm":{"sun":%.2f,"gray":%.2f},%s}]}',
+	if STORM then "tempestade" else "ondas",	chassis.Position.X, SeaConfig.Water, chassis.Position.Z, table.concat(parts, ","), vfx, table.concat(sails, ","), join(axis, "%.2f"), table.concat(colors, ","), hex(require(RS.Modules.FoamTexture).get(), true), table.concat(frames, ","), c3(mood.Haze), c3(mood.Decay), c3(mood.Shade), c3(mood.Tint), mood.Clock, weather.Sun, weather.Gray, SIM.cloudJson("Mar", TEMPO)))
 for _, e in ipairs(SIM.errors) do
 	print("ERRO: " .. e)
 end

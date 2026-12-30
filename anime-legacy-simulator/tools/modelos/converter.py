@@ -1,6 +1,7 @@
 """Transforma os modelos enviados pelo dono do jogo em arquivos que entram no jogo pelo Rojo (ReplicatedStorage > Modelos).
 Uso (Python com numpy e zstandard):  python converter.py portal <Portal.rbxm>
                                       python converter.py kamehameha <Goku-Character-Model-Free.rbxl>
+                                      python converter.py agua <WaterSystemV5.rbxl>
                                       python converter.py goku <Goku-Character-Model-Free.rbxl>
 Malhas, imagens, partículas, cores e tempos saem do arquivo como estão; só mudam o lugar, o tamanho e o que é de física.
 Também guarda em cascos.json a forma aproximada de cada malha (a casca de colisão que vem no arquivo), usada só nas fotos fora do Roblox.
@@ -150,6 +151,16 @@ def kamehameha(path):
                 w.inv = np.linalg.inv(quadro(p)); w.item(g_, r)
         w.grava(nome + ".rbxmx")
 
+def agua(path):
+    """As imagens da água (Gerstner > Appearance). No arquivo a água é meio transparente; no jogo existe a água do Terrain logo embaixo, então aqui a
+    imagem vai por cima da cor da peça (AlphaMode Overlay): as mesmas imagens e a mesma cor, sem uma água aparecendo dentro da outra."""
+    O, SS = ler(path); r = acha(O, "Appearance", "SurfaceAppearance", acha(O, "Gerstner")); p = O[r]["p"]
+    raiz = ET.Element("roblox", version="4"); ps = ET.SubElement(ET.SubElement(raiz, "Item", {"class": "SurfaceAppearance", "referent": "AGUA"}), "Properties")
+    ET.SubElement(ps, "string", name="Name").text = "Agua"; ET.SubElement(ps, "token", name="AlphaMode").text = "0"; cor = ET.SubElement(ps, "Color3", name="Color")
+    for eixo, x in zip("RGB", p["Color"]): ET.SubElement(cor, eixo).text = g(x)
+    for n in ("ColorMap", "MetalnessMap", "NormalMap", "RoughnessMap"): ET.SubElement(ET.SubElement(ps, "Content", name=n), "url").text = p[n]; print("  ", n, p[n])
+    ET.ElementTree(raiz).write(os.path.join(AQUI, "Agua.rbxmx"), encoding="utf-8")
+
 def goku(path):
     """O boneco R6Goku: roupa, braços e cabelo separados pelo membro do R6 a que pertencem, cada peça medida a partir do meio do membro. A cabeça, o
     tronco e as pernas lisas e sem textura do arquivo (o manequim) ficam de fora: no jogo quem está embaixo é o corpo do próprio jogador."""
@@ -170,4 +181,4 @@ def goku(path):
         "LeftArm.010", "LeftArm.011", "LeftLeg.002", "LeftLeg.006")}, "LeftLeg.003": [190, 70, 50], "LeftLeg.007": [190, 70, 50], "LeftArm.009": pele, "LeftArm.012": pele, "Head.001": cabelo})
 
 if __name__ == "__main__":
-    {"portal": portal, "kamehameha": kamehameha, "goku": goku}[sys.argv[1]](*sys.argv[2:])
+    {"portal": portal, "kamehameha": kamehameha, "goku": goku, "agua": agua}[sys.argv[1]](*sys.argv[2:])

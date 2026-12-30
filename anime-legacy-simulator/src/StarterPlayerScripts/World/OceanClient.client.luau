@@ -2,8 +2,9 @@
 --!optimize 2
 -- OceanClient (LocalScript) — StarterPlayer > StarterPlayerScripts > World > OceanClient
 -- Mar com ondas 3D em volta da câmera: uma malha que sobe e desce (conta do SeaWaves), espuma nas cristas e na
--- arrebentação, borrifo e barcos parados balançando. Placas iguais continuam o mar até o horizonte: uma cor só. São duas camadas da mesma malha: água com relevo fino (imagem feita
--- aqui mesmo, por conta) e, por cima, a cor das cristas e a espuma. Sem permissão de malhas, usa a água do Roblox com ondas mais fortes.
+-- arrebentação, borrifo e barcos parados balançando. Placas iguais continuam o mar até o horizonte: uma cor só. São três camadas da mesma malha: a
+-- água com as imagens do WaterSystemV5 (ReplicatedStorage > Modelos > Agua), a cor das cristas e a renda da espuma. Sem permissão de malhas, usa a
+-- água do Roblox com ondas mais fortes.
 
 local AssetService = game:GetService("AssetService")
 local Players = game:GetService("Players")
@@ -16,6 +17,7 @@ local SeaContact = require(Modules:WaitForChild("SeaContact"))
 local SeaWaves = require(Modules:WaitForChild("SeaWaves"))
 local SeaTerrain = require(Modules:WaitForChild("SeaTerrain"))
 local SandConfig = require(Modules:WaitForChild("SandConfig"))
+local Modelos = require(Modules:WaitForChild("Modelos"))
 local FoamTexture = require(Modules:WaitForChild("FoamTexture"))
 local Visao = require(Modules:WaitForChild("Visao"))
 
@@ -80,19 +82,21 @@ do
 	end
 end
 
--- cores prontas: do vale escuro à crista clara, e da água à espuma
+-- cores prontas: do vale escuro à crista clara, e da água à espuma. `sheet` é a cor e a força da camada de cima; `palette`, a água já misturada
 local TONES, FOAMS = 14, 8
 local SHALLOW = SandConfig.Shallow
-local DEEP, MID, CREST, FOAM = SeaConfig.Deep, SeaConfig.Mid, rgb(22, 68, 114), rgb(232, 244, 252)
-local palette: { Color3 } = {}
-local paletteAlpha: { number } = {} -- com relevo fino, a camada de cima só desenha a espuma
+local DEEP, CREST, FOAM = SeaConfig.Deep, SeaConfig.Crest, rgb(232, 244, 252)
+local LIGHT = 0.62 -- quanto a crista mais alta clareia; do vale até ela a cor sobe devagar, sem mancha
+local TINT_CLEAR = 0.3 -- transparência da camada da cor
+local palette: { Color3 }, sheet: { Color3 }, sheetAlpha: { number } = {}, {}, {}
 for t = 0, TONES - 1 do
-	local k = t / (TONES - 1)
-	local water = if k < 0.5 then DEEP:Lerp(MID, k * 2) else MID:Lerp(CREST, (k - 0.5) * 2)
+	local crest = t / (TONES - 1)
 	for f = 0, FOAMS - 1 do
-		local foam = f / (FOAMS - 1)
-		palette[t * FOAMS + f + 1] = water:Lerp(FOAM, foam)
-		paletteAlpha[t * FOAMS + f + 1] = foam
+		local foam, i = f / (FOAMS - 1), t * FOAMS + f + 1
+		palette[i] = DEEP:Lerp(CREST, crest):Lerp(FOAM, foam)
+		local clear = math.min(1, crest / (1 - TINT_CLEAR))
+		local all = 1 - (1 - clear) * (1 - foam)
+		sheet[i], sheetAlpha[i] = CREST:Lerp(FOAM, if all > 0 then foam / all else 0), all
 	end
 end
 
@@ -104,80 +108,11 @@ local pointIds: { number }, normalIds: { number }, colorIds: { number } = table.
 local alphas: { number } = table.create(COUNT, 1)
 local mesh: any = nil
 local surface: MeshPart? = nil -- água
-local cover: MeshPart? = nil -- cristas e espuma (só existe com o relevo fino)
+local tint: MeshPart? = nil -- a cor das cristas e do raso
+local cover: MeshPart? = nil -- a renda da espuma (as duas só existem com as imagens da água)
 
--- RELEVO FINO: marolas em uma imagem que se repete a cada TILE studs sem emenda (números de onda inteiros)
-local TILE = CELL * 12
-local PIXELS = 512
-local function rippleImages(): (Content, Content, Content)
-	local size = Vector2.new(PIXELS, PIXELS)
-	local random = Random.new(7)
-	local turn = 2 * math.pi / PIXELS
-	local waves = {}
-	for i = 1, 30 do
-		local n = 2 + i * i * 0.055 + i * 0.6 -- quantas ondinhas cabem na imagem
-		local a = math.rad(24 + random:NextNumber(-80, 80))
-		local x, z = math.round(math.cos(a) * n), math.round(math.sin(a) * n)
-		if x == 0 and z == 0 then
-			x = 1
-		end
-		local len = math.sqrt(x * x + z * z)
-		local gain = 0.55 / n ^ 0.45
-		-- seno e cosseno de cada coluna prontos: a conta por ponto vira só soma e multiplicação
-		local s, c = table.create(PIXELS, 0), table.create(PIXELS, 0)
-		local phase = random:NextNumber(0, 6.28)
-		for p = 1, PIXELS do
-			local t = (p - 1) * x * turn + phase
-			s[p], c[p] = math.sin(t), math.cos(t)
-		end
-		waves[i] = { z = z, s = s, c = c, gain = gain, gx = gain * x / len, gz = gain * z / len }
-	end
-	local relief, tint = buffer.create(PIXELS * PIXELS * 4), buffer.create(PIXELS * PIXELS * 4)
-	local height, slopeX, slopeZ = table.create(PIXELS, 0), table.create(PIXELS, 0), table.create(PIXELS, 0)
-	for z = 0, PIXELS - 1 do
-		for x = 1, PIXELS do
-			height[x], slopeX[x], slopeZ[x] = 0, 0, 0
-		end
-		for _, r in ipairs(waves) do
-			local sz, cz = math.sin(z * r.z * turn), math.cos(z * r.z * turn)
-			local s, c, gain, gx, gz = r.s, r.c, r.gain, r.gx, r.gz
-			for x = 1, PIXELS do
-				local up = 0.5 + 0.5 * (s[x] * cz + c[x] * sz)
-				local d = up * (c[x] * cz - s[x] * sz)
-				height[x] += gain * up * up
-				slopeX[x] += gx * d
-				slopeZ[x] += gz * d
-			end
-		end
-		for x = 1, PIXELS do
-			local at = (z * PIXELS + x - 1) * 4
-			local n = Vector3.new(-slopeX[x], slopeZ[x], 2.3).Unit -- verde aponta para o topo da imagem (-Z)
-			buffer.writeu8(relief, at, (n.X * 0.5 + 0.5) * 255 // 1)
-			buffer.writeu8(relief, at + 1, (n.Y * 0.5 + 0.5) * 255 // 1)
-			buffer.writeu8(relief, at + 2, (n.Z * 0.5 + 0.5) * 255 // 1)
-			buffer.writeu8(relief, at + 3, 255)
-			local c = DEEP:Lerp(MID, math.clamp(height[x] * 0.42 - 0.45, 0, 1))
-			buffer.writeu8(tint, at, c.R * 255 // 1)
-			buffer.writeu8(tint, at + 1, c.G * 255 // 1)
-			buffer.writeu8(tint, at + 2, c.B * 255 // 1)
-			buffer.writeu8(tint, at + 3, 255)
-		end
-		if z % 6 == 0 then
-			task.wait()
-		end
-	end
-	local smooth = buffer.create(16 * 16 * 4)
-	buffer.fill(smooth, 0, 30) -- pouca aspereza: água brilha
-	local function image(pixels: buffer, s: Vector2): Content
-		local img = AssetService:CreateEditableImage({ Size = s })
-		if not img then
-			error("sem memória para a imagem do mar")
-		end
-		img:WritePixelsBuffer(Vector2.zero, s, pixels)
-		return Content.fromObject(img)
-	end
-	return image(tint, size), image(relief, size), image(smooth, Vector2.new(16, 16))
-end
+local TILE = CELL * 12 -- a malha anda aos pulos deste tamanho
+local IMAGE = 48 -- studs de uma imagem da água até ela se repetir, como no arquivo (cabe um número inteiro de vezes no pulo)
 
 -- MAR LONGE: oito placas com a mesma água em volta da malha. Sem elas apareceria um quadrado de outra cor no horizonte.
 local FAR_AT, FAR_SIZE = TILE * 20, 2048
@@ -194,7 +129,7 @@ local function farSea(look: SurfaceAppearance)
 			local x, z = (i / n - 0.5) * FAR_SIZE, (k / n - 0.5) * FAR_SIZE
 			-- dois cantos escondidos embaixo dão espessura à caixa da placa
 			table.insert(ids, plate:AddVertex(Vector3.new(x, if i == 0 and k == 0 then -1 else 0, z)))
-			table.insert(uvs, plate:AddUV(Vector2.new(x / TILE, z / TILE)))
+			table.insert(uvs, plate:AddUV(Vector2.new(x / IMAGE, z / IMAGE)))
 		end
 	end
 	for k = 0, n - 1 do
@@ -210,6 +145,7 @@ local function farSea(look: SurfaceAppearance)
 	local first = AssetService:CreateMeshPartAsync(Content.fromObject(plate), { CollisionFidelity = Enum.CollisionFidelity.Box })
 	first.Name = "OceanFar"
 	first.Material = Enum.Material.SmoothPlastic
+	first.Color = DEEP:Lerp(CREST, LIGHT * 0.2) -- a cor da água lisa
 	first.Reflectance = 0.06
 	first.Anchored, first.CastShadow = true, false
 	first.CanCollide, first.CanTouch, first.CanQuery = false, false, false
@@ -237,7 +173,7 @@ local function build()
 			normals[n] = Vector3.yAxis
 			colors[n] = palette[1]
 			pointIds[n], normalIds[n], colorIds[n] = mesh:AddVertex(points[n]), mesh:AddNormal(normals[n]), mesh:AddColor(colors[n], 1)
-			uvIds[n] = mesh:AddUV(Vector2.new(axis[i] / TILE, axis[k] / TILE))
+			uvIds[n] = mesh:AddUV(Vector2.new(axis[i] / IMAGE, axis[k] / IMAGE))
 		end
 		if k % 12 == 0 then
 			task.wait()
@@ -280,25 +216,23 @@ local function build()
 		return part
 	end
 	local water = layer("OceanSurface")
-	-- a SurfaceAppearance não usa as cores dos vértices; por isso a espuma vai em outra camada
+	-- a SurfaceAppearance não mostra as cores dos vértices; por isso a cor das cristas e a espuma vão em camadas por cima
 	local rich, problem = pcall(function()
-		local color, relief, rough = rippleImages()
-		local look = AssetService:CreateSurfaceAppearanceAsync({ ColorMap = color, NormalMap = relief, RoughnessMap = rough })
-		local top = layer("OceanFoam")
-		top.Transparency = 0.02 -- liga a mistura suave da transparência dos vértices
-		top.Reflectance = 0
-		look.Parent = water
-		top.TextureContent = FoamTexture.get()
-		-- esta camada só tem espuma: a cor é sempre a mesma e o que muda é a transparência
-		for i = 1, COUNT do
-			colors[i] = FOAM
+		local look = Modelos.copy("Agua")
+		if not look or not look:IsA("SurfaceAppearance") then
+			error("falta Modelos > Agua")
 		end
-		mesh:BatchSetValues(colorIds, colors)
-		cover = top
+		local crest, lace = layer("OceanTint"), layer("OceanFoam")
+		crest.Transparency, lace.Transparency = TINT_CLEAR, 0.02 -- liga a mistura suave da transparência dos vértices
+		crest.Reflectance, lace.Reflectance = 0, 0
+		lace.TextureContent = FoamTexture.get()
+		look.Parent = water
+		water.Color = DEEP
+		tint, cover = crest, lace
 		farSea(look)
 	end)
 	if not rich then
-		warn("Mar sem relevo fino: " .. tostring(problem))
+		warn("Mar sem as imagens da água: " .. tostring(problem))
 	end
 	surface = water
 end
@@ -309,7 +243,6 @@ end
 local strength: { number } = table.create(COUNT, 0)
 local coast: { number } = table.create(COUNT, 1e3) -- studs até a beira da ilha mais próxima (arrebentação)
 local shallow: { number } = table.create(COUNT, 0) -- quanto a água é rasa ali (turquesa), 0 a SandConfig.ShallowAlpha
-local shallowNear = false
 local seaAround = false -- há ondas perto da câmera?
 local originX, originZ = 0, 0
 local knownX, knownZ = math.huge, math.huge -- onde a força das ondas foi calculada
@@ -326,8 +259,6 @@ local function moveTo(x: number, z: number)
 	local near = SeaWaves.zonesNear(x, z, REACH)
 	local shores = SeaTerrain.shoresNear(x, z, REACH)
 	seaAround = false
-	local before = shallowNear
-	shallowNear = false
 	for k = 1, SIDE do
 		for i = 1, SIDE do
 			local s = SeaWaves.strength(x + axis[i], z + axis[k], near)
@@ -337,14 +268,7 @@ local function moveTo(x: number, z: number)
 			local n = (k - 1) * SIDE + i
 			local near2 = math.clamp(1 - math.max(coast[n], 0) / SandConfig.ShallowReach, 0, 1)
 			shallow[n] = if coast[n] < 1e3 and #shores > 0 then near2 * near2 * (3 - 2 * near2) * SandConfig.ShallowAlpha else 0
-			shallowNear = shallowNear or shallow[n] > 0
 		end
-	end
-	if before and not shallowNear and cover then -- saiu da costa: a camada volta a ser só espuma
-		for n = 1, COUNT do
-			colors[n] = FOAM
-		end
-		mesh:BatchSetValues(colorIds, colors)
 	end
 end
 
@@ -402,7 +326,7 @@ local function compute(first: number, last: number)
 		local far, ra, rb = culling and math.abs(axis[k]) > CORE, rowA[k], rowB[k]
 		for w, wave in ipairs(WAVES) do
 			local a = wave.Z * z - wave.Speed * frameTime
-			rowSin[w], rowCos[w], rowGain[w] = math.sin(a), math.cos(a), wave.Height * detail[w][k]
+			rowSin[w], rowCos[w], rowGain[w] = math.sin(a), math.cos(a), wave.Height * 0.5 * detail[w][k]
 		end
 		for i = 2, SIDE - 1 do
 			if culling and (far or math.abs(axis[i]) > CORE) then
@@ -421,49 +345,48 @@ local function compute(first: number, last: number)
 			end
 			local power = math.max(strength[n] * storm, 0.05) -- perto do cais sobra uma marola
 			local x = originX + axis[i]
-			local h, dx, dz = 0, 0, 0
+			local h, level, dx, dz, px, pz, pinch = 0, 0, 0, 0, 0, 0, 0
 			for w = 1, waveCount do
 				local sx, cx, sz, cz = sinX[w][i], cosX[w][i], rowSin[w], rowCos[w]
 				local wave = WAVES[w]
-				local s = 0.5 + 0.5 * (sx * cz + cx * sz)
+				local s, c = sx * cz + cx * sz, cx * cz - sx * sz
 				local gain = rowGain[w] * detail[w][i]
-				h += gain * s * s
-				local d = gain * s * (cx * cz - sx * sz) -- derivada de s² é s·cos(fase)
-				dx += d * wave.X
-				dz += d * wave.Z
+				local part = detail[w][k] * detail[w][i]
+				h += gain
+				level += gain * s
+				dx += gain * c * wave.X -- inclinação da água
+				dz += gain * c * wave.Z
+				px += part * c * wave.PushX -- a água anda para os lados e aperta a crista
+				pz += part * c * wave.PushZ
+				pinch += part * s * (wave.X * wave.PushX + wave.Z * wave.PushZ)
 			end
 			local all = power * edge[i] * edgeK
 			if calm.Amount > 0 then
 				all *= SeaWaves.calmAt(x, z)
 			end
-			-- marola fina: só na luz (normal), sem mexer na altura
-			local ripple = math.sin(x * 0.17 + z * 0.05 - frameTime * 2.3) * 0.045
-			local ripple2 = math.sin(z * 0.15 - x * 0.07 - frameTime * 1.9) * 0.045
-			points[n] = Vector3.new(axis[i], rise + h * all, axis[k])
-			normals[n] = Vector3.new(-dx * all * 1.35 + ripple, 1, -dz * all * 1.35 + ripple2).Unit
+			h += level -- a água toda mais alta: o vale fica na linha d'água
+			points[n] = Vector3.new(axis[i] + px * all, rise + h * all, axis[k] + pz * all)
+			normals[n] = Vector3.new(-dx * all, math.max(0.15, 1 - pinch * all), -dz * all).Unit
 			-- espuma: em cima das cristas altas, quebrada em manchas que andam devagar
 			local tall = h * all / swell
 			local patch = 0.5 + 0.27 * math.sin(x * 0.061 + z * 0.023 + frameTime * 0.21) + 0.23 * math.sin(z * 0.083 - x * 0.037 - frameTime * 0.17)
-			local foam = math.clamp((tall - 0.74 + 0.34 * patch) * 2.6, 0, 1)
+			local foam = math.clamp((tall - 0.86 + 0.34 * patch) * 2.4, 0, 1)
 			if shore < 46 then -- arrebentação: faixas de espuma que correm para a praia
 				local run = 0.5 + 0.5 * math.sin(shore * 0.2 + frameTime * 1.05 + 1.4 * math.sin(x * 0.045 + z * 0.038))
 				foam = math.max(foam, run * run * math.clamp((46 - shore) / 40, 0, 1) * 0.95, math.clamp(1 - math.abs(shore - 1) / 9, 0, 1) * 0.9)
 			end
-			local tone = math.clamp(tall * 1.25, 0, 1)
+			local high = math.clamp(0.5 + level * all / swell, 0, 1.3) -- 0 no fundo do vale, 0,5 na água lisa, 1 na crista; a tempestade passa de 1
+			local tone = math.min(1, high * high * (0.6 + 0.4 * high) * LIGHT)
 			local pick = (tone * (TONES - 1) + 0.5) // 1 * FOAMS + (foam * (FOAMS - 1) + 0.5) // 1 + 1
-			if not cover then
-				colors[n] = palette[pick]
-			end
-			alphas[n] = paletteAlpha[pick]
 			local turquoise = shallow[n]
-			if turquoise > 0 then -- raso: turquesa por baixo da espuma
-				local white = paletteAlpha[pick]
-				if cover then
-					colors[n] = SHALLOW:Lerp(FOAM, white)
-					alphas[n] = math.max(white, turquoise)
-				else
-					colors[n] = palette[pick]:Lerp(SHALLOW, turquoise * (1 - white))
+			if cover then
+				colors[n], alphas[n] = sheet[pick], sheetAlpha[pick]
+				if turquoise > 0 then -- raso: turquesa por baixo da espuma
+					alphas[n] = math.max(sheetAlpha[pick], turquoise)
+					colors[n] = SHALLOW:Lerp(sheet[pick], sheetAlpha[pick])
 				end
+			else
+				colors[n] = if turquoise > 0 then palette[pick]:Lerp(SHALLOW, turquoise * (1 - foam)) else palette[pick]
 			end
 		end
 	end
@@ -485,7 +408,10 @@ local function makeRoom()
 					local inside = 1 - along * along - across * across
 					local front = math.exp(-((along - 1.05) ^ 2) * 7 - across * across * 0.9)
 					points[n] += Vector3.new(0, 1.5 * b.Bow * front - b.Depth * math.clamp(inside * 1.6, 0, 1), 0)
-					alphas[n] = math.max(alphas[n], 0.75 * b.Bow * math.max(front, math.exp(-inside * inside * 5)))
+					local wash = 0.75 * b.Bow * math.max(front, math.exp(-inside * inside * 5))
+					if wash > alphas[n] then
+						alphas[n], colors[n] = wash, FOAM
+					end
 				end
 			end
 		end
@@ -498,20 +424,15 @@ local function commit()
 	SeaWaves.Screen = screen
 	mesh:BatchSetValues(pointIds, points)
 	mesh:BatchSetValues(normalIds, normals)
-	if not cover then
-		mesh:BatchSetValues(colorIds, colors)
-	end
+	mesh:BatchSetValues(colorIds, colors)
 	if surface then
 		surface.CFrame = CFrame.new(originX, WATER, originZ)
 		surface.Parent = workspace
 	end
-	if cover then
-		if shallowNear then
-			mesh:BatchSetValues(colorIds, colors)
-		end
+	if tint and cover then
 		mesh:BatchSetValues(colorIds, alphas)
-		cover.CFrame = CFrame.new(originX, WATER + 0.06, originZ)
-		cover.Parent = workspace
+		tint.CFrame, cover.CFrame = CFrame.new(originX, WATER + 0.05, originZ), CFrame.new(originX, WATER + 0.1, originZ)
+		tint.Parent, cover.Parent = workspace, workspace
 	end
 	for _, plate in ipairs(plates) do
 		plate.part.CFrame = CFrame.new(originX + plate.x, WATER + SeaWaves.Rise - 0.55, originZ + plate.z)
@@ -683,7 +604,7 @@ else
 end
 
 -- a malha segue a câmera aos pulos de uma imagem inteira (não se nota) e desliza devagar com o vento, levando as marolas
-local WIND_X, WIND_Z = 5.2, 2.3
+local WIND_X, WIND_Z = 4, 4 -- o passo das imagens no arquivo: uma imagem a cada 12 segundos
 local slice, slices = 0, 2
 local smoothDt, sprayClock = 1 / 60, 0
 RunService.RenderStepped:Connect(function(dt: number)

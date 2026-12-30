@@ -1390,6 +1390,12 @@ Com o Goku equipado, o corpo R6 veste o modelo `R6Goku` enviado pelo dono (`tool
 `converter.py goku <arquivo>`). A roupa, o cabelo e os braços do avatar somem e voltam ao trocar de personagem; o rosto continua sendo o do jogador,
 porque o modelo não traz rosto. Para outro personagem: um modelo em `Modelos` com uma pasta por membro, uma linha em `SUITS` e `Modelo = "Nome"` na ficha.
 
+### A água (WaterSystemV5)
+O mar usa as três ondas de Gerstner, as cores e as imagens da água do arquivo do dono (`SeaWaves`, `SeaConfig`, `tools/modelos/Agua.rbxmx`; refazer com
+`converter.py agua <arquivo>`), dentro do mar que o jogo já tinha: por isso barcos, bichos, nado, tempestade e rastro continuam na mesma água que se vê.
+Para ondas maiores ou menores: `SETTINGS` no começo de `SeaWaves`. Ficaram de fora do arquivo o nado, o mergulho, a corrida, o voo, a luz, o barco e os
+bichos dele, que brigariam com os do jogo, e o redemoinho. Teste: `tools/sim_waves.luau`.
+
 ## Animações R6
 
 O **jogador** agora é R6 (o arquivo do jogo já vem com `StarterPlayer.GameSettingsAvatar = R6`). Inimigos e moradores continuam R15.

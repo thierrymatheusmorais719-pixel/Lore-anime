@@ -117,7 +117,7 @@ local function shape(w: Wake, from: Vector3, now: number, eye: Vector3)
 			local x, z = mark.x + mark.side.X * off, mark.z + mark.side.Z * off
 			local crest = raise * fade * math.exp(-d / 90) * math.min(1.6, W / 8.4)
 			local n = (r - 1) * COLS + c
-			w.points[n] = Vector3.new(x - center.X, math.max(SeaWaves.height(x, z, now), 0.35) + lift + crest, z - center.Z)
+			w.points[n] = Vector3.new(x - center.X, math.max(SeaWaves.height(x, z, now), 0.35) + lift + 0.4 + crest, z - center.Z)
 			w.alphas[n] = math.clamp(alpha, 0, 1)
 			w.uvs[n] = Vector2.new(off / TILE, mark.along / TILE)
 		end

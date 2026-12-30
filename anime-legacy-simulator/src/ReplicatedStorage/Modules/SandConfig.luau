@@ -9,7 +9,7 @@ local SandConfig = {}
 SandConfig.Dry = Color3.fromRGB(240, 214, 150) -- dourada
 SandConfig.Wet = Color3.fromRGB(168, 134, 88) -- molhada, escura
 SandConfig.WetHeight = 1.7 -- studs acima da água até onde a onda molha
-SandConfig.Shallow = Color3.fromRGB(38, 176, 186) -- turquesa do raso; o mar aberto continua azul-escuro
+SandConfig.Shallow = Color3.fromRGB(60, 186, 171) -- a cor da água rasa do WaterSystemV5
 SandConfig.ShallowReach = 78 -- studs da beira até sumir o turquesa
 SandConfig.ShallowAlpha = 0.72
 

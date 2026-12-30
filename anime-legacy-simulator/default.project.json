@@ -14,6 +14,7 @@
       "Modules": { "$path": "src/ReplicatedStorage/Modules" },
       "Modelos": {
         "$className": "Folder",
+        "Agua": { "$path": "tools/modelos/Agua.rbxmx" },
         "PortalMenu": { "$path": "tools/modelos/PortalMenu.rbxmx" },
         "Goku": { "$path": "tools/modelos/Goku.rbxmx" },
         "Kamehameha": { "$path": "tools/modelos/Kamehameha.rbxmx" },

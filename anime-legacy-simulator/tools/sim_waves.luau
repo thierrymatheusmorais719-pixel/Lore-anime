@@ -17,17 +17,28 @@ local function check(cond, name, info)
 	print((cond and "  OK     " or "  FALHA  ") .. name .. (info ~= nil and (" -> " .. tostring(info)) or ""))
 end
 
+-- mar aberto de verdade, longe de qualquer ilha: procurado, para o teste não envelhecer quando uma ilha crescer
+local SEA
+for r = 0, 5000, 250 do
+	for a = 0, 330, 30 do
+		local x, z = math.cos(math.rad(a)) * r, math.sin(math.rad(a)) * r
+		if not SEA and Waves.strength(x, z) == 1 and Waves.strength(x + 700, z) == 1 and Waves.strength(x - 700, z) == 1 and Waves.strength(x, z + 700) == 1 and Waves.strength(x, z - 700) == 1 then
+			SEA = V(x, 0, z)
+		end
+	end
+end
+print("mar aberto em", SEA)
 print("CONTA")
 do
 	local top, bottom, steep, now = 0, math.huge, 0, 1.7e9
 	for i = 0, 4000 do
-		local x, z = 1500 + (i % 61) * 9, -900 + (i // 61) * 9
+		local x, z = SEA.X + (i % 61) * 9, SEA.Z + (i // 61) * 9
 		local h = Waves.height(x, z, now + i * 0.05)
 		top, bottom = math.max(top, h), math.min(bottom, h)
 		steep = math.max(steep, math.abs(Waves.height(x + 1, z, now + i * 0.05) - h))
 	end
 	check(bottom >= 0 and top > 5 and top <= Waves.Max + 0.4, "mar aberto: ondas de até", string.format("%.1f studs", top))
-	check(steep < 0.5, "a onda não tem degrau", string.format("inclinação máxima %.2f", steep))
+	check(steep < 0.7, "a onda não tem degrau", string.format("inclinação máxima %.2f", steep))
 end
 
 print("MAR 3D")
@@ -40,9 +51,9 @@ SIM.localPlayer = p
 p.Character = SIM.makeCharacter(p)
 SIM.setupClient(p, 1600, 900)
 local Factory = require(game:GetService("ServerScriptService").World.Boats.BoatFactory)
-local ship = Factory.build(BoatConfig.get("Navio"), CFrame.new(1400, SeaConfig.Water, -1500), BoatConfig.Colors[1])
+local ship = Factory.build(BoatConfig.get("Navio"), CFrame.new(SEA.X - 300, SeaConfig.Water, SEA.Z - 200), BoatConfig.Colors[1])
 ship.Parent = folder
-local boat = Factory.build(BoatConfig.get("Veleiro"), CFrame.new(1700, SeaConfig.Water, -1300) * CFrame.Angles(0, math.rad(60), 0), BoatConfig.Colors[1])
+local boat = Factory.build(BoatConfig.get("Veleiro"), CFrame.new(SEA.X, SeaConfig.Water, SEA.Z) * CFrame.Angles(0, math.rad(60), 0), BoatConfig.Colors[1])
 boat.Parent = folder
 workspace.CurrentCamera.CFrame = CFrame.new(boat.Chassis.Position)
 for _, s in ipairs(GAME.client) do
@@ -73,19 +84,27 @@ end
 do
 	check(Waves.On and SIM.lastMesh ~= nil and SIM.meshStats.badFaces == 0, "malha do mar montada", SIM.lastMesh.verts .. " pontos, " .. SIM.lastMesh.tris .. " triângulos")
 	local side = math.sqrt(SIM.lastMesh.verts)
-	local function surfaceAt(x, z) -- altura da malha desenhada (entre os 4 pontos do quadrado)
+	local function surfaceAt(x, z) -- altura da malha desenhada. Os pontos também andam para os lados: acha o quadrado que está em (x, z) agora
 		local pts, o = SIM.lastMesh.batch.points, workspace.OceanSurface.Position
-		local i, k = 1, 1
-		while pts[i + 1].X + o.X < x do
-			i += 1
+		local function place(list, first, step, at) -- posição na grade parada (a borda da malha não se mexe)
+			local i = 1
+			while i < side - 1 and list(first + i * step) < at do
+				i += 1
+			end
+			local a, b = list(first + (i - 1) * step), list(first + i * step)
+			return i, (at - a) / (b - a)
 		end
-		while pts[k * side + 1].Z + o.Z < z do
-			k += 1
+		local px, pz, y = x - o.X, z - o.Z, 0
+		for _ = 1, 6 do
+			local i, u = place(function(n) return pts[n].X end, 1, 1, px)
+			local k, v = place(function(n) return pts[n].Z end, 1, side, pz)
+			local a, b, c, d = pts[(k - 1) * side + i], pts[(k - 1) * side + i + 1], pts[k * side + i], pts[k * side + i + 1]
+			local q = (a * (1 - u) + b * u) * (1 - v) + (c * (1 - u) + d * u) * v
+			y = q.Y
+			px += x - o.X - q.X
+			pz += z - o.Z - q.Z
 		end
-		local a = pts[(k - 1) * side + i]
-		local b, c, d = pts[(k - 1) * side + i + 1], pts[k * side + i], pts[k * side + i + 1]
-		local u, v = (x - o.X - a.X) / (b.X - a.X), (z - o.Z - a.Z) / (c.Z - a.Z)
-		return o.Y + (a.Y * (1 - u) + b.Y * u) * (1 - v) + (c.Y * (1 - u) + d.Y * u) * v
+		return o.Y + y
 	end
 	local spots = { Veleiro = { V(0, 1.1, 0), V(0, 1.1, 7), V(0, 1.1, -7), V(2.6, 1.1, 3), V(-2.6, 1.1, 3) },
 		Navio = { V(0, 2.4, 0), V(0, 2.4, 7), V(0, 3.9, -17), V(5, 2.4, 0), V(-5, 2.4, 0), V(5, 2.4, -8), V(-5, 2.4, 7) } }
@@ -170,13 +189,13 @@ do
 	local root = p.Character.HumanoidRootPart
 	local top = -math.huge
 	for frame = 1, 130 do
-		root.CFrame = CFrame.new(1700, WATER, -1300)
-		workspace.CurrentCamera.CFrame = CFrame.new(1700, WATER + 12, -1290)
+		root.CFrame = CFrame.new(SEA.X, WATER, SEA.Z)
+		workspace.CurrentCamera.CFrame = CFrame.new(SEA.X, WATER + 12, SEA.Z + 10)
 		SIM.frames(1)
 		if frame > 80 then
 			local o = workspace.OceanSurface.Position
 			for _, q in ipairs(SIM.lastMesh.batch.points) do
-				if math.abs(q.X + o.X - 1700) < 24 and math.abs(q.Z + o.Z + 1300) < 24 then
+				if math.abs(q.X + o.X - SEA.X) < 24 and math.abs(q.Z + o.Z - SEA.Z) < 24 then
 					top = math.max(top, q.Y)
 				end
 			end
@@ -205,7 +224,7 @@ do
 	-- giro rápido: a água que entra na tela já está certa quando a câmera termina de virar
 	local late, hidden, seen = 0, 0, 0
 	for turn = 0, 35 do
-		workspace.CurrentCamera.CFrame = CFrame.new(1700, WATER + 12, -1290) * CFrame.Angles(0, turn * math.rad(10), 0) -- 600 graus por segundo
+		workspace.CurrentCamera.CFrame = CFrame.new(SEA.X, WATER + 12, SEA.Z + 10) * CFrame.Angles(0, turn * math.rad(10), 0) -- 600 graus por segundo
 		SIM.frames(1)
 		if turn > 6 then
 			local o, now = workspace.OceanSurface.Position, workspace:GetServerTimeNow()

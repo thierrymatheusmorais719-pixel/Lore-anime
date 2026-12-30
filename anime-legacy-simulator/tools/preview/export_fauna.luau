@@ -106,7 +106,7 @@ local function hex(content, alpha)
 	end
 	return table.concat(out)
 end
-local maps = string.format('"tint":"%s","relief":"%s","foam":"%s"', hex(SIM.lastMaps.ColorMap), hex(SIM.lastMaps.NormalMap), hex(foam, true))
+local maps = string.format('"foam":"%s"', hex(foam, true))
 
 -- filma `count` quadros (30 por segundo). `each(i)` mexe na câmera antes de cada quadro
 local function film(name, count, options, each, real)
@@ -118,7 +118,7 @@ local function film(name, count, options, each, real)
 		look(eye, target)
 		SIM.frames(2)
 		local m, o = SIM.lastMesh.batch, workspace.OceanSurface.Position
-		local h, nx, nz, c, al = {}, {}, {}, {}, {}
+		local h, nx, nz, c, al, px, pz = {}, {}, {}, {}, {}, {}, {}
 		for j, q in ipairs(m.points) do
 			h[j], nx[j], nz[j] = q.Y, m.normals[j].X, m.normals[j].Z
 			local color = m.colors[j]
@@ -154,8 +154,8 @@ local function film(name, count, options, each, real)
 		end
 		table.clear(splashes)
 		local cf = chassis.CFrame
-		table.insert(frames, string.format('{"o":%s,"b":%s,"r":%s,"h":%s,"nx":%s,"nz":%s,"c":%s,"a":%s,"w":null,"m":[%s],"s":[%s],"cam":%s}', join({ o.X, o.Y, o.Z }, "%.1f"), join({ cf.p.X, cf.p.Y, cf.p.Z }, "%.3f"),
-			join({ table.unpack(cf.r) }, "%.4f"), join(h, "%.2f"), join(nx, "%.2f"), join(nz, "%.2f"), join(c, "%d"), join(al, "%.2f"), table.concat(moving, ","), table.concat(jets, ","), join({ eye.X, eye.Y, eye.Z, target.X, target.Y, target.Z }, "%.2f")))
+		table.insert(frames, string.format('{"o":%s,"b":%s,"r":%s,"px":%s,"pz":%s,"h":%s,"nx":%s,"nz":%s,"c":%s,"a":%s,"w":null,"m":[%s],"s":[%s],"cam":%s}', join({ o.X, o.Y, o.Z }, "%.1f"), join({ cf.p.X, cf.p.Y, cf.p.Z }, "%.3f"),
+			join({ table.unpack(cf.r) }, "%.4f"), join(px, "%.1f"), join(pz, "%.1f"), join(h, "%.2f"), join(nx, "%.2f"), join(nz, "%.2f"), join(c, "%d"), join(al, "%.2f"), table.concat(moving, ","), table.concat(jets, ","), join({ eye.X, eye.Y, eye.Z, target.X, target.Y, target.Z }, "%.2f")))
 	end
 	local mood = Scenery.Moods.Mar
 	local near = camera.CFrame.Position
@@ -168,7 +168,7 @@ local function film(name, count, options, each, real)
 		local far2 = eye.Position + eye.LookVector * 60
 		cam = string.format('"cam":{"p":%s,"l":%s,"f":60},', join({ eye.X, eye.Y, eye.Z }, "%.2f"), join({ far2.X, far2.Y, far2.Z }, "%.2f"))
 	end
-	print(string.format('SCENE %s {"player":{"p":[%.1f,%.1f,%.1f],"aura":[255,255,255],"awake":false,"hide":true},"parts":[%s],"boards":[],"fx":[],"vfx":[%s],%s"waves":{"axis":%s,"colors":[%s],"tile":96,%s,"still":true,%s"movers":[%s],"frames":[%s]},"moods":[{"haze":%s,"decay":%s,"shade":%s,"tint":%s,"clock":%.2f,%s}]}',
+	print(string.format('SCENE %s {"player":{"p":[%.1f,%.1f,%.1f],"aura":[255,255,255],"awake":false,"hide":true},"parts":[%s],"boards":[],"fx":[],"vfx":[%s],%s"waves":{"axis":%s,"colors":[%s],"tile":48,%s,"still":true,%s"movers":[%s],"frames":[%s]},"moods":[{"haze":%s,"decay":%s,"shade":%s,"tint":%s,"clock":%.2f,%s}]}',
 		name, near.X, WATER, near.Z, table.concat(if options == "" then shipParts() else {}, ","), vfx, cam, join(axis, "%.2f"), table.concat(colors, ","), maps, options, table.concat(movers, ","), table.concat(frames, ","), c3(mood.Haze), c3(mood.Decay), c3(mood.Shade), c3(mood.Tint), mood.Clock, SIM.cloudJson("Mar")))
 end
 
@@ -190,7 +190,7 @@ local function center(kind) -- centro do bicho (ou do cardume) mais perto
 	return n > 0 and sum / n or nil
 end
 local PART = PART or "bichos" -- make_preview roda as três partes ao mesmo tempo
-local far = V(1700, WATER + 20, 900) -- mar aberto
+local far = V(0, WATER + 20, 4750) -- mar aberto
 local function visit(kind, name, offset, count, options, ready, face)
 	local c = center(kind)
 	for _ = 1, 1500 do
