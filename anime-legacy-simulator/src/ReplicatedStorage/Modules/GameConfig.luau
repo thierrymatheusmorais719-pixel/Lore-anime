@@ -426,6 +426,9 @@ GameConfig.RoupaModos = { Sabio = {
 }, Rikudou = {
 	Shirt = 6408547485, -- Naruto Sage of Six Paths (Fashion House For Beautiful People)
 	Pants = 11860158057, -- NARUTO SIX PATHS (DFS_CLOTHES)
+	Manto = 94148271655655, -- Naruto Six Paths Jacket GLOWING, 3D (Fijis Domain)
+	MangaDireita = 73187951861644, -- (R) Naruto Six Paths Sleeve GLOWING, 3D (Fijis Domain)
+	MangaEsquerda = 96595095782033, -- (L) Naruto Six Paths Sleeve GLOWING, 3D (Fijis Domain)
 	Rosto = 122387425568912, -- Naruto's Whisker Marks: três listras de cada lado (iEycest)
 } } :: { [string]: { [string]: number } }
 -- a cor da pele enquanto o modo está ligado

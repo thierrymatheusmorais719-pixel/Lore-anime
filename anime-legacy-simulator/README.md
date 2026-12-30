@@ -490,7 +490,7 @@ mãos primeiro). Os cliques alternam dois cortes de espada, a palma e a cabeçad
 
 **Modo Rikudou** (lutador `Vendaval`, tecla **P**, `GameConfig.ModoRikudou`): 2,6 segundos juntando luz e o modo dura 100 segundos, com 35% a mais de dano. O corpo ganha
 uma luz dourada, nove caudas de luz saem das costas e os olhos (o mesmo desenho do Modo Sábio) brilham. Só um modo fica ligado: começar o outro troca, e o gigante do primeiro vai embora.
-A pele fica amarela e ele veste camisa, calça e as listras do rosto da loja do Roblox (`Combat/RoupaSabio`). Atrás dos ombros abre a **Coroa de Eclipses**, desenho deste jogo: nove esferas negras em leque, cada uma com um anel dourado que gira (`SabioCliente`).
+A pele fica amarela e ele veste camisa, calça, manto 3D, duas mangas 3D e as listras do rosto da loja do Roblox (`Combat/RoupaSabio`). Atrás dos ombros abre a **Coroa de Eclipses**, desenho deste jogo: nove esferas negras em leque, cada uma com um anel dourado que gira (`SabioCliente`).
 
 | Tecla | Golpe | O que faz |
 |---|---|---|

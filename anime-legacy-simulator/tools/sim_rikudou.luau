@@ -128,7 +128,7 @@ SIM.frames(90)
 do
 	local asked = 0
 	for _, id in pairs(GameConfig.RoupaModos.Rikudou) do asked += if shop[id] then 1 else 0 end
-	check(asked == 3 and dressed(p.Character) == 3, "camisa, calça e as listras do rosto no corpo", asked .. " / " .. dressed(p.Character))
+	check(asked == 6 and dressed(p.Character) == 6, "camisa, calça, manto, as duas mangas e as listras do rosto no corpo", asked .. " / " .. dressed(p.Character))
 	check(p.Character.Head.Color == GameConfig.PeleModos.Rikudou, "a pele fica amarela")
 	local seen = true
 	for _, x in ipairs(p.Character:GetChildren()) do
