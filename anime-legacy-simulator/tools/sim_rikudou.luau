@@ -179,7 +179,11 @@ local function span()
 	return lo - (p.Character.HumanoidRootPart.Position.Y - 3), hi - lo
 end
 local low, tall = span()
-check(tall > 140 and tall < 200, "tem cerca de 45 metros", tall)
+local ear = -1e9
+for _, part in ipairs(g:GetChildren()) do if string.sub(part.Name, 1, 6) == "Orelha" then ear = math.max(ear, part.Position.Y + part.Size.Y / 2) end end
+ear -= p.Character.HumanoidRootPart.Position.Y - 3
+check(ear > 95 and ear < 175 and tall > 250, "tem o tamanho do arquivo: orelhas a uns 35 metros e as caudas bem acima", ear .. " / " .. tall)
+check(math.abs(low) < 6, "e as patas no chão", low)
 local clear = 0
 for _, part in ipairs(g:GetChildren()) do if part:IsA("BasePart") and part.Transparency > 0.02 and part.Transparency < 0.98 then clear += 1 end end
 check(clear == 0, "ela é sólida, sem parte meio transparente", clear)
@@ -193,7 +197,7 @@ local steps = {}
 for k, x in ipairs(SIM.messages(p, "PowerEffect")) do if k > m and x[3] == "DonoSoco" then table.insert(steps, x[6]) end end
 check(#steps == 1 and hits() - n == 1, "o clique vira uma garra dela, uma de cada vez", #steps .. " / " .. hits() - n)
 local mouth = Temas.Mouths[p.Character]
-check(mouth ~= nil and mouth().Y - p.Character.HumanoidRootPart.Position.Y > 60, "a Bijudama tem de onde sair: a boca dela", mouth and tostring(mouth()))
+check(mouth ~= nil and mouth().Y - p.Character.HumanoidRootPart.Position.Y > 20, "a Bijudama tem de onde sair: a boca dela", mouth and tostring(mouth()))
 do
 	stand(60) care() SIM.run(8) stand(60) care()
 	fire("TechniqueRequest", list[3].Id, EAST)
@@ -212,67 +216,85 @@ do
 end
 
 print("CORPO")
-do -- juntas ligadas, pé firme, boca, caudas acima do chão e movimento macio
-	local Raposa, J = require(RS.Modules.GuardiaoRaposa), require(RS.Modules.KuramaJuntas)
-	local f = Raposa.new(CFrame.new(), 1, 0.5)
+do -- quatro patas, pé firme, caudas acima do chão, emenda das juntas e movimento macio. Medidas do arquivo: 1 = 1 metro
+	local Raposa, J = require(RS.Modules.GuardiaoRaposa), require(RS.Modules.KuramaJuntas).At
+	local f = Raposa.new(CFrame.new(), 1, 0.5, 20)
 	local dt, at, clock = 1 / 60, CFrame.new(), os.clock()
-	local jerk, last, finite, live, sink, slide, lands, foot = 0, nil, true, false, 1e9, 0, 0, nil
-	local function step(speed)
+	local jerk, last, finite, live, sink, lands = 0, nil, true, false, 1e9, 0
+	local function step(speed, turn)
 		if live then SIM.frames(1) clock = os.clock() else clock += dt end
-		at += V(0, 0, -speed * dt)
+		at = at * CFrame.Angles(0, turn or 0, 0) * CFrame.new(0, 0, -speed * dt)
 		local root = f.step(at, dt, clock)
 		lands += #f.landed
-		local head = (root * f.bones.Cabeca).Position
+		local head = (root * f.bones.Cabeca * J.Cabeca)
 		if last then jerk = math.max(jerk, (head - last).Magnitude) end
 		last = head
-		for name, cf in pairs(f.bones) do
-			finite = finite and cf.X == cf.X and cf.Position.Magnitude < 60
-			local tip = J[string.sub(name, 1, 6) .. "z"]
-			if string.sub(name, 1, 5) == "Cauda" and string.sub(name, 7, 7) == "f" and tip then sink = math.min(sink, (root * cf * tip).Y) end
+		for name, cf in pairs(f.bones) do finite = finite and cf.X == cf.X and cf.Position.Magnitude < 140 end
+		for i = 1, 9 do
+			local n = "Cauda" .. string.char(64 + i)
+			sink = math.min(sink, (f.bones[n .. "e"] * J[n .. "z"]).Y)
 		end
 		return root
 	end
-	for _ = 1, 200 do step(0) end
+	for _ = 1, 260 do step(0) end
 	jerk, finite, sink = 0, true, 1e9
 	for _ = 1, 300 do step(0) end
-	local tail0, move = f.bones.CaudaAf.Position, 0
-	for _ = 1, 120 do step(0) move = math.max(move, (f.bones.CaudaAf.Position - tail0).Magnitude) end
-	check(move > 0.3, "parada, as caudas ondulam", move)
+	local function paw(root, n) return root * f.bones[n] * J[n] end
+	local home = step(0)
+	local off = 0
+	for _, n in ipairs({ "MaoD", "MaoE", "PeD", "PeE" }) do off = math.max(off, (f.bones[n] * J[n] - J[n]).Magnitude) end
+	check(off < 1, "parada, as quatro patas estão onde o arquivo põe", off)
+	local tail0, move = f.bones.CaudaEe * J.CaudaEz, 0
+	for _ = 1, 120 do step(0) move = math.max(move, (f.bones.CaudaEe * J.CaudaEz - tail0).Magnitude) end
+	check(move > 1.5, "parada, as caudas ondulam", move)
 	lands = 0
-	for _ = 1, 360 do step(5) end
-	check(lands >= 8, "andando, ela pisa de verdade com as quatro patas", lands .. " passos em 6 s")
-	local function wrist(root, n) return (root * f.bones["Mao" .. n] * J["Mao" .. n]) end
-	local slide, high, still, near, spine, lo, hi = 0, 0, {}, 0, 0, 99, -99
+	for _ = 1, 360 do step(6.7) end
+	check(lands >= 8, "andando, ela pisa com as quatro patas, uma de cada vez", lands .. " passos em 6 s")
+	local slide, high, still, near, flat, reach, lo, hi = 0, 0, {}, 0, 1, 0, 99, -99
 	for _ = 1, 360 do
-		local root = step(2.4)
-		spine = math.max(spine, (root * f.bones.Tronco).UpVector.Y)
-		for _, n in ipairs({ "D", "E" }) do
-			local w = wrist(root, n)
-			if w.Y < (if n == "D" then 2.35 else 1.99) then
+		local root = step(6.7)
+		flat = math.min(flat, (root * f.bones.Torax).UpVector.Y)
+		for _, n in ipairs({ "MaoD", "MaoE", "PeD", "PeE" }) do
+			local w = paw(root, n)
+			local up = w.Y - J[n].Y
+			if up < 0.05 then
 				near += 1
-				if still[n] then slide = math.max(slide, math.abs(w.Z - still[n].Z)) end
+				if still[n] then slide = math.max(slide, ((w - still[n]) * V(1, 0, 1)).Magnitude) end
 				still[n] = w
 			else still[n] = nil end
-			high = math.max(high, w.Y)
+			high = math.max(high, up)
 		end
-		local y = (root * f.bones.Quadril).LookVector.X
+		for _, s in ipairs({ { "BracoD", "AntebracoD" }, { "BracoE", "AntebracoE" }, { "CoxaD", "PernaD" }, { "TarsoE", "PeE" } }) do -- a junta é o mesmo ponto nos dois ossos
+			reach = math.max(reach, (f.bones[s[1]] * J[s[2]] - f.bones[s[2]] * J[s[2]]).Magnitude)
+		end
+		local y = f.bones.Quadril.LookVector.X
 		lo, hi = math.min(lo, y), math.max(hi, y)
 	end
-	check(spine < 0.55, "andando, o corpo dela fica deitado, nas quatro patas", spine)
-	check(near > 360 and high > 3, "as mãos pisam no chão e se levantam a cada passo", near .. " / " .. high)
-	check(slide < 0.06, "e a mão no chão não escorrega", slide)
-	check(hi - lo > 0.15, "o quadril balança a cada passo", hi - lo)
-	for _ = 1, 240 do step(0) end
-	local root = step(0)
-	check((root * f.bones.Tronco).UpVector.Y > 0.9 and wrist(root, "D").Y > 4, "parada, ela se levanta de novo", (root * f.bones.Tronco).UpVector.Y)
+	check(flat > 0.9, "andando, o corpo fica deitado, nas quatro patas", flat)
+	check(near > 450 and high > 3, "as patas ficam no chão e se levantam a cada passo", near .. " / " .. high)
+	check(slide < 0.12, "e a pata no chão não escorrega", slide)
+	check(reach < 0.05, "as juntas das pernas não se soltam", reach)
+	check(hi - lo > 0.08, "o quadril balança a cada passo", hi - lo)
+	for _ = 1, 200 do step(6.7, math.rad(0.8)) end
+	for _ = 1, 240 do step(17) end
+	for _ = 1, 300 do step(0) end
 	SIM.run(15)
 	live = true
-	for _, name in ipairs({ "D", "E", "D2", "E2", "Dois", "Caudas", "Bijudama" }) do
+	local calm = jerk
+	for _ = 1, 90 do step(0) end -- o relógio do jogo pulou: esta emenda não conta
+	jerk = calm
+	local blow, was = 0, last
+	for _, name in ipairs({ "D", "E", "D", "E", "Dois", "Caudas", "Bijudama", "Carrega", "Solta" }) do
 		f.gesture(name, 0.5)
-		for _ = 1, 110 do step(0) end
+		for q = 1, 110 do
+			local before = jerk
+			step(0)
+			if name == "Solta" or q > 12 and q < 40 then jerk, blow = before, math.max(blow, (last - was).Magnitude) end -- o bote em si é rápido de propósito
+			was = last
+		end
 	end
 	check(finite, "nenhuma peça escapa do lugar")
-	check(jerk < 1.2, "nada de pulo seco: a cabeça se move macia", jerk)
+	check(jerk < 2.4 and blow < 8, "nada de pulo seco: a cabeça se move macia, e no bote vai rápida", string.format("%.2f / %.2f", jerk, blow))
 	check(sink > -0.6, "as caudas não entram no chão", sink)
 end
 
@@ -293,6 +315,40 @@ SIM.run(math.max(0, left(sun.Id .. "ReadyAt")) + 0.5)
 stand(300)
 fire("TechniqueRequest", sun.Id, EAST)
 SIM.frames(260)
+print("EXPLOSÃO")
+do
+	local Boom, Cine, K = require(RS.Modules.VfxBijudama), require(RS.Modules.CameraCine), require(RS.Modules.LutaKit)
+	SIM.run(8)
+	local ground = p.Character.HumanoidRootPart.Position + V(0, -3, -120)
+	workspace.CurrentCamera.CFrame = CFrame.lookAt(ground + V(0, 40, 260), ground)
+	local scene = { element = "Sombra", ability = list[3], c = Color3.new(1, 0, 1), hot = Color3.new(1, 1, 1), model = p.Character, pos = ground, dir = V(0, 0, -1), more = "tiro", time = 60 }
+	task.spawn(Boom.boom, scene, ground, ground, list[3].Size)
+	local radius, until_, shaken, far, first = 0, 0, 0, 0, nil
+	for i = 1, 330 do
+		SIM.frames(1)
+		workspace.CurrentCamera.CFrame = CFrame.lookAt(ground + V(0, 40, 260), ground)
+		local t = i / 60
+		local power = Cine.rumble().Magnitude
+		if power > 0.001 then shaken = t end
+		for _, d in ipairs(workspace:GetDescendants()) do
+			if d:IsA("BasePart") and d.Shape == Enum.PartType.Ball and d.Size.X > list[3].Size and d.Transparency < 0.95 and (d.Position - ground).Magnitude < 20 then until_ = t break end
+		end
+		if i % 20 == 0 then
+			for _, d in ipairs(workspace:GetDescendants()) do
+				if d.Name == "OndaDePoeira" then far = math.max(far, ((d.Position - ground) * V(1, 0, 1)).Magnitude) end
+			end
+		end
+	end
+	check(until_ > 3.5 and until_ < 4.3, "a explosão dura 4 segundos", until_)
+	check(shaken > 3.7 and shaken < 4.2, "e o chão treme do começo ao fim", shaken)
+	check(far > list[3].Size * 4, "a onda de poeira corre muito além da explosão", far)
+	check(Cine.rumble().Magnitude == 0, "depois a câmera fica quieta")
+	SIM.run(8)
+	local left_ = 0
+	for _, d in ipairs(workspace:GetDescendants()) do if d.Name == "OndaDePoeira" then left_ += 1 end end
+	check(left_ == 0, "e a poeira não deixa sobra", left_)
+end
+
 print("SEGURAR A BIJUDAMA")
 do
 	local C, a = require(game:GetService("ReplicatedStorage").Modules.CargaConfig), list[3]

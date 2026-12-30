@@ -189,9 +189,43 @@ def nivel():
 SONS = {"SinalMao": lambda: tsu(), "SinalFim": tsu_fim, "OlhoAtiva": olhos, "MeteoroQueda": queda, "MeteoroExplosao": explosao,
     "CorteAr": corte_ar, "Toque": toque, "Peso": peso, "Hit": hit, "Crit": crit, "Dash": dash, "Block": bloqueio, "Parry": aparar, "Break": quebra,
     "Impact": impacto, "Slam": pancada, "Blast": estouro, "Fogo": fogo, "Gelo": gelo, "Raio": raio, "RaioPassaro": passaro, "Energia": energia, "Sombra": sombra, "Vento": vento, "Lamina": espada, "Chute": chute, "Awaken": despertar, "LevelUp": nivel}
+# ---------------------------------------------------------------- Naruto
+def rasengan(sec=4.):
+    """A esfera girando na palma, sem voz: vento que dá voltas, cada vez uma camada, e um zunido grave de energia. O fim emenda no começo."""
+    n = int(sec * SR); t = np.arange(n) / SR; f = np.fft.rfftfreq(n, 1 / SR); out = np.zeros(n) # ruído feito em círculo: não tem emenda
+    def loop(lo, hi): return level(np.fft.irfft(np.fft.rfft(rng.standard_normal(n)) / (1 + (lo / (f + 1e-6)) ** 8) / (1 + (f / hi) ** 8), n), 1)
+    for lo, hi, turns, g in ((260, 700, 36, .9), (700, 1900, 52, .8), (1900, 4600, 76, .42), (5000, 10500, 104, .16)): # voltas inteiras em `sec`
+        w = .5 + .5 * np.sin(2 * np.pi * turns * t / sec + 1.2 * np.sin(2 * np.pi * 2 * t / sec)); out += loop(lo, hi) * (.28 + .72 * w ** 2) * g
+    for hz, g in ((110, .3), (165, .16), (220, .14), (440, .05), (662, .035)): # o zunido, com o tremor das voltas
+        k = round(hz * sec); out += np.sin(2 * np.pi * k * t / sec + 2.2 * np.sin(2 * np.pi * 36 * t / sec)) * g
+    return level(drive(out, 1.3), .8)
+def rasengan_golpe():
+    """A esfera entrando no alvo: moe por um instante, abre num estouro de ar e o vento se espalha."""
+    sec = 2.6; t = T(sec); out = np.zeros(len(t)); grind = rasengan(1.)[:int(.42 * SR)]; add(out, grind * np.linspace(.5, 1, len(grind)) ** 2, 0, .8)
+    add(out, level(band(noise(.25), 600, 11000), 1) * np.exp(-T(.25) / .02), .4, .8); u = T(2.1)
+    add(out, drive(sweep(u, 210, 46, .1) * env(u, .002, .42), 3), .4, 1.); add(out, level(band(noise(2.1), 90, 1500), 1) * env(u, .004, .34), .4, 1.1)
+    add(out, level(band(noise(2.1), 500, 4200), 1) * np.interp(u, (0, .12, .5, 2.1), (0, 1, .35, 0)) * (.6 + .4 * np.sin(2 * np.pi * 9 * u * np.exp(-u))), .42, .5)
+    return level(sala(drive(out, 1.2), 1., .16, 60, 5000)[:len(t)] * np.interp(t, (0, 1.9, sec), (1, 1, 0)), .95)
+def bijudama(sec=7.5):
+    """A Bijudama explodindo, no estilo dos animes: o som é sugado, um instante de silêncio, o estalo, o soco grave e quatro segundos de estrondo que rola e desmorona."""
+    t = T(sec); out = np.zeros(len(t)); hit = .62; s = T(.56)
+    add(out, level(band(noise(.56), 300, 5200), 1) * (s / .56) ** 3, 0, .5); add(out, np.sin(2 * np.pi * np.cumsum(90 + 900 * (s / .56) ** 3) / SR) * (s / .56) ** 2.4, 0, .28) # sugada
+    for at, g in ((0, 1.), (.045, .6), (.13, .45)): add(out, level(band(noise(.35), 700, 14000), 1) * np.exp(-T(.35) / .022), hit + at, g)
+    u = T(sec - hit); add(out, drive(sweep(u, 230, 30, .2) * env(u, .002, 1.1), 3.6), hit, 1.25); add(out, drive(sweep(u, 120, 24, .5) * env(u, .03, 1.9), 2.6), hit + .12, 1.)
+    add(out, drive(level(band(noise(len(u) / SR), 50, 1100), 1) * env(u, .004, .8), 4), hit, 1.1)
+    roll = np.clip(level(band(noise(len(u) / SR), 2.5, 14), 1), -1, 1) # o estrondo em ondas
+    add(out, level(band(noise(len(u) / SR), 32, 380), 1) * (.62 + .6 * roll) * np.interp(u, (0, .3, 3.2, 4.4, u[-1]), (0, 1, .7, .3, 0)), hit, 1.7)
+    for i, f in enumerate((62, 93, 124, 187)): add(out, np.sin(2 * np.pi * f * u + 3 * np.sin(2 * np.pi * (5 + i) * u)) * env(u, .06, 1.5), hit, .2) # a energia zunindo por baixo
+    for k in range(9): # estouros menores acompanham, cada vez mais fracos
+        v = T(1.); add(out, drive(sweep(v, 150, 38, .1) * env(v, .003, .22) + level(band(noise(1.), 80, 1800), 1) * env(v, .003, .16), 2), hit + .45 + k * .4 + rng.uniform(-.1, .1), .62 * .86 ** k)
+    add(out, level(band(noise(len(u) / SR), 900, 5200), 1) * np.interp(u, (0, .4, 1.6, 3.6, u[-1]), (0, .3, 1, .5, 0)), hit, .2); pedras(out, 130, 1.4, 4., .36) # a onda de poeira e as pedras
+    return level(room(drive(out, 1.25), 2.2, .17, 36, 2800)[:len(t)] * np.interp(t, (0, sec - 1.6, sec), (1, 1, 0)), .97)
+SONS |= {"Rasengan": rasengan, "RasenganGolpe": rasengan_golpe, "BijudamaExplode": bijudama}
 def save(x, path):
     raw = (np.clip(x, -1, 1) * 32767).astype("<i2").tobytes()
-    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-f", "s16le", "-ar", str(SR), "-ac", "1", "-i", "-", "-c:a", "libvorbis", "-q:a", "6", "-map_metadata", "-1", "-fflags", "+bitexact", "-flags:a", "+bitexact", path], input=raw, check=True)
+    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-f", "s16le", "-ar", str(SR), "-ac", "1", "-i", "-", *(("-c:a", "libmp3lame", "-b:a", "192k") if path.endswith(".mp3") else ("-c:a", "libvorbis", "-q:a", "6")), "-map_metadata", "-1", "-fflags", "+bitexact", "-flags:a", "+bitexact", path], input=raw, check=True)
 if __name__ == "__main__":
     out = sys.argv[1] if len(sys.argv) > 1 else os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "sons"); os.makedirs(out, exist_ok=True)
-    for name, make in SONS.items(): save(make(), os.path.join(out, name + ".ogg")); print("ok", name)
+    for name, make in SONS.items():
+        if len(sys.argv) > 2 and name not in sys.argv[2:]: continue # só os pedidos
+        save(make(), os.path.join(out, name + (".mp3" if name in ("Rasengan", "RasenganGolpe", "BijudamaExplode") else ".ogg"))); print("ok", name)

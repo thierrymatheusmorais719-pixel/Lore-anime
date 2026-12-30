@@ -63,7 +63,7 @@ function GuardiaoDono.show(rule: GameConfig.Guardian, place: () -> CFrame?, blow
 	local model = Instance.new("Model")
 	model.Name = species
 	local hop = if toad then GuardiaoSapo.new(at, scale, blow) else nil
-	local fox = if species == "Kurama" then GuardiaoRaposa.new(at, scale, blow) else nil
+	local fox = if species == "Kurama" then GuardiaoRaposa.new(at, scale, blow, rule.Back) else nil
 	local own = hop or fox -- estes já revezam os golpes sozinhos
 	local body: any = if species == GIANT then GuardiaoCorpo.new(at, scale, blow) else own
 	local rig: Anima.Rig? = (Gestos :: any)[species]
@@ -73,14 +73,17 @@ function GuardiaoDono.show(rule: GameConfig.Guardian, place: () -> CFrame?, blow
 	end
 	local links, world, joints = Gestos.Parent[species], {} :: { [string]: CFrame }, { Corpo = Vector3.zero } :: { [string]: Vector3 }
 	local side = 0
-	type Limb = { part: BasePart, joint: Vector3, off: Vector3, size: Vector3, name: string }
+	type Limb = { part: BasePart, joint: Vector3, off: Vector3, size: Vector3, name: string, tail: string?, loose: boolean }
 	local limbs: { Limb } = {}
+	local parts, spots = {}, {} -- todas as peças andam numa chamada só: bem mais leve que uma por uma
+	local hidden: { [string]: boolean }, nearest = {}, {} :: { [string]: number }
 	for key, piece in pairs(SeaMesh.pieces(species)) do
 		local name = string.match(key, "^(%a+)") :: string
 		if not (low and name == "Faisca") then
 			local part = SeaMesh.clone(piece, scale, model)
 			part.Name, part.CastShadow, part.Transparency = key, toad, 1
-			table.insert(limbs, { part = part, joint = piece.joint * scale, off = (piece.center - (if body then Vector3.zero else piece.joint)) * scale, size = piece.size * scale, name = if name == "Glow" then "Cabeca" else name })
+			table.insert(limbs, { part = part, joint = piece.joint * scale, off = (piece.center - (if body then Vector3.zero else piece.joint)) * scale, size = piece.size * scale, name = if name == "Glow" then "Cabeca" else name, tail = if species == "Kurama" then string.match(name, "Cauda%u") else nil, loose = string.match(name, "Cauda%u[a-b]") == nil })
+			parts[#limbs] = part
 		end
 	end
 	for _, l in ipairs(limbs) do
@@ -176,7 +179,22 @@ function GuardiaoDono.show(rule: GameConfig.Guardian, place: () -> CFrame?, blow
 			end
 		end
 		grown = size
-		for _, l in ipairs(limbs) do
+		local eye = workspace.CurrentCamera
+		if fox and veil and eye then -- a cauda que passa entre a câmera do dono e ele some só na tela dele
+			local from = eye.CFrame.Position
+			local way = core - from
+			table.clear(nearest)
+			for i, l in ipairs(limbs) do
+				if l.tail and l.loose and spots[i] then -- a raiz, na garupa, não conta
+					local k = math.clamp((spots[i].Position - from):Dot(way) / math.max(1, way:Dot(way)), 0, 0.92)
+					nearest[l.tail] = math.min(nearest[l.tail] or math.huge, (spots[i].Position - from - way * k).Magnitude)
+				end
+			end
+			for tail, far in pairs(nearest) do
+				hidden[tail] = far < scale * (if hidden[tail] then 8 else 6)
+			end
+		end
+		for i, l in ipairs(limbs) do
 			if grow then
 				l.part.Size = l.size * size
 			end
@@ -185,11 +203,12 @@ function GuardiaoDono.show(rule: GameConfig.Guardian, place: () -> CFrame?, blow
 				off += V(0, math.sin(now * 1.6) * 0.6, 0)
 			end
 			local bone = if body then body.bones[l.name] else nil
-			l.part.CFrame = if anima then (world[l.name] or base) * CF(off * size) elseif bone then base * (CF(bone.Position * scale * size) * bone.Rotation) * CF(off * size) elseif spin then base * CF(l.joint * size) * turn(spin) * CF(off * size) else base * CF((l.joint + off) * size)
-			local shown = if hop and (l.name == "Espada" or l.name == "Cabo") then (if hop.armed == (l.name == "Espada") then 1 else 0) elseif l.name == "Agulhas" then (if open > 0.3 then 1 else 0) else 1 -- as agulhas só existem com o peito aberto, como no arquivo
+			spots[i] = if anima then (world[l.name] or base) * CF(off * size) elseif bone then base * (CF(bone.Position * scale * size) * bone.Rotation) * CF(off * size) elseif spin then base * CF(l.joint * size) * turn(spin) * CF(off * size) else base * CF((l.joint + off) * size)
+			local shown = if hop and (l.name == "Espada" or l.name == "Cabo") then (if hop.armed == (l.name == "Espada") then 1 else 0) elseif l.tail and hidden[l.tail] then 0 elseif l.name == "Agulhas" then (if open > 0.3 then 1 else 0) else 1 -- as agulhas só existem com o peito aberto, como no arquivo
 			-- inteiro ou nada: meio transparente, o Roblox mistura as camadas da armadura e a pintura parece quebrada
 			l.part.Transparency = 1 - (1 - veiled) * math.min(1, rise * 4) * (1 - out) * shown
 		end
+		workspace:BulkMoveTo(parts, spots, Enum.BulkMoveMode.FireCFrameChanged)
 		rim.OutlineTransparency = 1 - 0.35 * rise * (1 - out) * (1 - veiled)
 		host.CFrame = base * CF(0, tall * 0.45, 0)
 		core = if rule.Ride then base * ((if body then body.bones.Cabeca * rule.Ride else rule.Ride) * scale * size) else (base * CF(0, tall * 0.7, 0)).Position

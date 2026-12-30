@@ -36,6 +36,28 @@ function CameraCine.shake(power: number, time: number)
 	quakeUntil = os.clock() + time
 end
 
+-- TERREMOTO na câmera normal: balanço contínuo que perde força até o fim. Cresce com a distância da câmera, para aparecer também quando ela está
+-- longe, atrás de um guardião. Quem soma isto ao CameraOffset é o ClientController
+local strength, since, span = 0, 0, 1
+function CameraCine.earthquake(power: number, time: number)
+	local now = os.clock()
+	if power >= strength * math.max(0, 1 - (now - since) / span) then
+		strength, since, span = power, now, time
+	end
+end
+function CameraCine.rumble(): Vector3
+	local now = os.clock()
+	local left = 1 - (now - since) / span
+	if left <= 0 or strength <= 0 then
+		return Vector3.zero
+	end
+	local eye = workspace.CurrentCamera
+	local focus: CFrame? = if eye then eye.Focus else nil
+	local away = if focus then (eye.CFrame.Position - focus.Position).Magnitude else 12
+	local p = strength * (0.15 + 0.85 * left) * math.min(1, left * 8) * math.clamp(away / 45, 0.35, 5)
+	return Vector3.new(math.noise(now * 11, 1.5), math.noise(now * 13, 7.5) * 1.2, math.noise(now * 9, 13.5) * 0.5) * p
+end
+
 local function smooth(k: number): number
 	k = math.clamp(k, 0, 1)
 	return k * k * (3 - 2 * k)

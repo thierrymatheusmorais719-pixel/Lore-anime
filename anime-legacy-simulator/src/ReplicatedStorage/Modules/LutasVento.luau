@@ -8,9 +8,14 @@ local K = require(script.Parent:WaitForChild("LutaKit"))
 local Audio = require(script.Parent:WaitForChild("Audio"))
 local Clones = require(script.Parent:WaitForChild("Clones"))
 local VfxBijudama = require(script.Parent:WaitForChild("VfxBijudama"))
+local HeroMoves = require(script.Parent:WaitForChild("HeroMoves"))
+local PosePoderes = require(script.Parent:WaitForChild("PosePoderes"))
+local Movimento = require(script.Parent:WaitForChild("VfxMovimento"))
+local PowerConfig = require(script.Parent:WaitForChild("PowerConfig"))
 local OrbeRachada = require(script.Parent:WaitForChild("OrbeRachada"))
 local kit, Formas, V, CF, ANG, rand, TAU = K.kit, K.Formas, K.V, K.CF, K.ANG, K.rand, K.TAU
 local rad, sin, cos = math.rad, math.sin, math.cos
+local P = PosePoderes.P
 local rgb = Color3.fromRGB
 local UP = Vector3.yAxis
 local BLUE, ICE, GOLD, INK, VIOLET = rgb(28, 128, 255), rgb(206, 244, 255), rgb(255, 196, 64), rgb(8, 6, 12), rgb(150, 70, 255)
@@ -172,24 +177,110 @@ end
 local Draw: { [string]: K.Draw } = {}
 LutasVento.Draw = Draw
 
--- RASENGAN: a esfera nasce na palma, entra no alvo e abre em espiral
-Draw.VendavalBaseZ = K.burst({
-	cast = function(s, _ground, _radius, time)
-		local at, move = palm(s, "Right Arm"), sphere(time + 0.12, AIR, 9)
-		Audio.play("Vento", 0.5, 1.3, if s.mine then nil else s.pos)
-		ride(time + 0.1, function(t)
-			move(at() + s.dir * 0.4, 0.5 + 2.5 * math.min(1, t * 1.6))
-		end)
-	end,
-	hit = function(s, ground, radius)
-		local spot = s.pos + s.dir * 1.5
-		local move = sphere(0.3, AIR, 9)
-		ride(0.28, function(t)
-			move(spot + s.dir * 3 * t, 3 + radius * 0.5 * t)
-		end)
-		gust(spot, ground, s.dir, radius, AIR, false)
-	end,
-})
+-- RASENGAN NA CORRIDA: a esfera nasce na palma e vai junto com a mão enquanto a pessoa corre para onde quiser; estoura no primeiro alvo.
+-- Quem decide a velocidade, o toque e o fim é o servidor (Combat.Elementos)
+local RUN = "Rasengan" -- nome da pose, para encerrar só ela
+local runs: { [Model]: number } = setmetatable({}, { __mode = "k" }) :: any
+local THRUST = P(40, 38, V(-28, 46, 0), V(12, -40, 0), V(94, 0, 0), 0, V(-50, 0, -34), 26, { ahead = 0.7 })
+local function carryPose(t: number, cast: number, high: boolean): any
+	if t < cast then -- a esquerda gira em volta da palma direita, formando a esfera
+		local k = ease(t / (cast * 0.7))
+		return P(8 + 16 * k, 16, V(-14 * k, -22 * k, 0), V(8 * k, 18 * k, 0), V(48 * k, 14 * k, 8), 62 * k, V(62 * k + sin(t * 40) * 10, 40 * k, 0), 60 * k)
+	end
+	local u = (t - cast) * 12.5
+	if high then -- a esfera grande vai erguida acima da cabeça
+		return P(16, 14, V(-20 + 2 * sin(u), -8 + 4 * sin(u * 0.5), 0), V(16, 6, 0), V(168 + 3 * sin(u), 0, 8), 6, V(30 * sin(u), 0, -22), 60)
+	end
+	-- correndo: corpo para a frente, a mão da esfera aberta para trás e para o lado
+	return P(18, 14, V(-32 + 2 * sin(u), -10 + 5 * sin(u * 0.5), 0), V(28, 8, 0), V(-30 + 4 * sin(u), 0, 40), 24, V(26 * sin(u), 0, -16), 62)
+end
+local function carry(look: Look, size: number, bands: number): K.Draw
+	return function(s)
+		local model = s.model
+		if not model then
+			return
+		end
+		local serial = (runs[model] or 0) + 1
+		runs[model] = serial
+		if type(s.more) == "string" then
+			HeroMoves.stop(model, RUN)
+			if s.more == "bate" then
+				local r = if type(s.time) == "number" then s.time else s.ability.Size
+				local ground = K.floor(s.pos)
+				HeroMoves.play(model, function() return THRUST end, 0.55, true)
+				Audio.play("RasenganGolpe", 1, 1, if s.mine then nil else s.pos)
+				Audio.play("Impact", 0.7, 0.85, if s.mine then nil else s.pos)
+				local move = sphere(0.34, look, bands)
+				ride(0.32, function(t) -- entra no alvo, incha e só então abre
+					move(s.pos + s.dir * r * 0.35 * t, size * (1 + 1.2 * ease(t)))
+				end)
+				task.wait(0.12)
+				gust(s.pos, ground, s.dir, r, look, size > 4)
+				Formas.thrust(s.pos, s.dir, r * 2.2, r * 0.3, look.hot, 0.34)
+				if size > 4 then
+					Formas.crater(ground, r * 0.4, look.c, 5)
+				end
+				K.hit(s, if size > 4 then 1.6 else 1.2, s.pos)
+			end
+			return
+		end
+		local root = model:FindFirstChild("HumanoidRootPart")
+		if not root or not root:IsA("BasePart") then
+			return
+		end
+		local cast = if type(s.time) == "number" then s.time else s.ability.CastTime
+		local life = cast + (if type(s.more) == "number" then s.more else 5)
+		local base: any = PowerConfig.ability("Vendaval", s.ability.Id)
+		local full = size * math.clamp(s.ability.Size / (if base then base.Size else s.ability.Size), 1, 2) -- carregada: esfera maior
+		HeroMoves.play(model, function(t)
+			return carryPose(t, cast, size > 4)
+		end, life + 0.3, false, RUN)
+		local host = kit.anchor(root.CFrame, life + 0.5)
+		local hush, sings = Audio.loop("Rasengan", host, if s.mine then 0.8 else 0.55)
+		local move, at = sphere(life + 0.3, look, bands), palm(s, "Right Arm")
+		local high = size > 4
+		local start, due, ghost, gone = os.clock(), 0, 0, false
+		while runs[model] == serial and root.Parent and os.clock() - start < life do
+			local t = os.clock() - start
+			local grown = full * (0.12 + 0.88 * ease(t / cast))
+			local hand = at()
+			local away = (hand - root.Position).Unit * grown * 0.36 -- maior que a mão: fica encostada nela, fora do corpo
+			local p = hand + (if high then away:Lerp(UP * grown * 0.5, ease((t - cast * 0.5) / (cast * 0.5))) else away)
+			host.CFrame = CF(p)
+			move(p, grown * (1 + 0.03 * sin(t * 44)))
+			if t >= cast and not gone then
+				gone = true
+				local foot = K.floor(root.Position)
+				kit.dust(foot, 5, kit.soil(foot).color)
+				kit.groundRing(foot + V(0, 0.3, 0), look.hot, 8, 0.4, 0.7)
+				Audio.play("Dash", 0.7, 0.9, if s.mine then nil else p)
+			end
+			if t >= due then
+				due = t + 0.12
+				local low = K.floor(p)
+				if p.Y - low.Y < full + 4 then -- o vento da esfera risca o chão
+					kit.cutLine(low + V(0, 0.2, 0), root.CFrame.LookVector, full * 1.6, 0.24, look.hot, 0.5)
+				end
+				Formas.swirl(CF(p) * ANG(rand(0, TAU), rand(0, TAU), 0), full * 0.8, 3, full * 0.05, look.hot, 0.2)
+				if not sings() then -- reserva enquanto o som não carrega
+					Audio.play("Vento", 0.3, 1.5, if s.mine then nil else p)
+				end
+			end
+			if gone and t >= ghost and root.AssemblyLinearVelocity.Magnitude > 8 then
+				ghost = t + 0.2
+				Movimento.afterimage(model, look.c, 0.3)
+				kit.dust(K.floor(root.Position), 3, kit.soil(root.Position).color)
+			end
+			task.wait()
+		end
+		hush()
+		move(V(0, -500, 0), 0.05)
+		if runs[model] == serial then
+			HeroMoves.stop(model, RUN)
+		end
+	end
+end
+Draw.VendavalBaseZ = carry(AIR, 2.7, 9)
 
 -- JUTSU CLONES DAS SOMBRAS: um clone por golpe, cada um vindo de um lado; o último chega pelo alto
 Draw.VendavalBaseX = K.burst({
@@ -484,6 +575,128 @@ Draw.VendavalAltaF = K.guard({
 			end })
 		end
 		gust(s.pos, ground, UP, radius * 0.6, SUN, false)
+	end,
+})
+
+--------------------------------------------------------------------------------
+-- MODO SÁBIO: a energia da natureza deixa tudo maior, com o dourado e o laranja da pintura dos olhos
+--------------------------------------------------------------------------------
+local WISE: Look = { c = rgb(40, 150, 255), hot = rgb(255, 246, 210), line = rgb(255, 150, 40) }
+local AMBER, OIL = rgb(255, 170, 60), rgb(196, 128, 34)
+
+-- GRANDE RASENGAN SÁBIO: a corrida com uma esfera do tamanho do corpo
+Draw.VendavalSenninZ = carry(WISE, 6.5, 14)
+
+-- PUNHO DO SAPO: o soco para no ar; quem bate é o punho de energia em volta dele, que ninguém vê chegar
+local function toadFist(s: K.Scene, center: Vector3, i: number, big: boolean)
+	local side = K.side(s.dir)
+	local x = if i % 2 == 0 then 1 else -1
+	local from = s.pos + side * x * 2.4 + V(0, 0.4, 0) - s.dir
+	local goal = center + side * x * (if big then 0 else 1.6) + V(0, 2.6 + i % 3 * 0.7, 0)
+	local size = if big then 5.5 else 3
+	K.swarm({ n = 1, mesh = "Punho", size = size, color = AMBER, alpha = 0.12, life = 0.36, fade = 0.55, scale = function(t) return 0.5 + 0.6 * K.out(t) end, at = function(_i, t)
+		return K.aim(from:Lerp(goal, K.out(t)), goal - from)
+	end })
+	Formas.windDome(goal, size * 1.1, 6, size * 0.08, WISE.hot, 0.28) -- o ar empurrado
+	Formas.starburst(goal + s.dir * size * 0.6, size * 0.2, AMBER, 0.16)
+	if big then
+		Formas.thrust(goal, s.dir, size * 2.6, size * 0.3, WISE.hot, 0.22)
+	end
+end
+Draw.VendavalSenninX = K.burst({
+	cast = function(s, _ground, _radius, time)
+		Audio.play("Energia", 0.5, 1.3, if s.mine then nil else s.pos)
+		K.swarm({ n = K.many(12), mesh = "Gota", size = 0.45, color = AMBER, life = time + 0.05, at = function(i, t)
+			return CF(s.pos) * ANG(i * 1.9, i * 2.4 + t * 5, 0) * CF(0, 0, 1 + 6 * (1 - t))
+		end })
+	end,
+	hit = function(s, ground, _radius, i)
+		local last = i == s.ability.Hits
+		toadFist(s, ground, i, last)
+		Audio.play(if last then "Peso" else "Hit", 0.6, 0.8 + i % 3 * 0.07, if s.mine then nil else ground)
+	end,
+	finish = function(s, ground, radius)
+		kit.groundRing(ground + V(0, 0.3, 0), WISE.hot, radius * 1.3, 0.4, 1.5)
+		kit.cracks(ground, radius * 0.9, AMBER, 8, 1.8)
+		kit.debris(ground, radius * 0.4, 8, 42, 1.1)
+		kit.dust(ground, radius, kit.soil(ground).color)
+	end,
+})
+
+-- RASEN SHURIKEN SÁBIO: o disco mais largo de todos, azul e dourado
+Draw.VendavalSenninC = shuriken(WISE, 15, false)
+
+-- ÓLEO, VENTO E FOGO: o óleo se espalha pelo chão, o vento passa por cima e o fogo toma tudo
+Draw.VendavalSenninV = K.cone({
+	cast = function(s, time)
+		local a = s.ability
+		local mouth = s.pos + V(0, 1.6, 0) + s.dir * 1.2
+		Audio.play("Vento", 0.7, 0.8, if s.mine then nil else s.pos)
+		local n = K.many(26)
+		K.swarm({ n = n, mesh = "Gota", size = function() return rand(0.9, 1.7) end, matte = true, color = OIL, life = time, scale = function() return 1 end, at = function(i, t)
+			local now = math.clamp(t * 1.5 - i / n * 0.5, 0, 1)
+			local turn = (i * 0.618 % 1 - 0.5) * rad(a.Size) * 0.9
+			local out = (K.aim(V(0, 0, 0), s.dir) * ANG(0, turn, 0)).LookVector
+			local far = a.Range * (0.25 + 0.65 * (i * 0.377 % 1))
+			local p = mouth + out * far * now
+			return K.aim(p + V(0, sin(now * math.pi) * 7 - (mouth.Y - K.floor(s.pos).Y) * now, 0), out + V(0, 1 - 2 * now, 0))
+		end })
+		task.delay(time * 0.5, function() -- as poças brilhando no chão
+			for i = 1, 7 do
+				local out = (K.aim(V(0, 0, 0), s.dir) * ANG(0, (i % 3 - 1) * rad(a.Size) * 0.3, 0)).LookVector
+				local g = K.floor(s.pos + out * a.Range * i / 8)
+				local pool = kit.solid(Enum.PartType.Cylinder, Enum.Material.Glass, OIL, V(0.12, 1, 1), CF(g + V(0, 0.08, 0)) * ANG(0, 0, rad(90)), 1.6)
+				kit.tween(pool, 0.3, { Size = V(0.12, 5 + i * 1.3, 5 + i * 1.3) })
+			end
+		end)
+	end,
+	blow = function(s, mouth, open)
+		local a = s.ability
+		Audio.play("Fogo", 1, 0.75, if s.mine then nil else mouth)
+		Audio.play("Blast", 0.7, 0.9, if s.mine then nil else mouth)
+		for i = -2, 2 do -- o sopro do vento abre o caminho
+			local out = (K.aim(V(0, 0, 0), s.dir) * ANG(0, open * i / 2.4, 0)).LookVector
+			Formas.thrust(mouth, out, a.Range * 0.95, 2.6, WISE.hot, 0.35)
+			task.spawn(function()
+				for j = 1, 5 do -- e o fogo corre por cima do óleo, cada vez mais alto
+					task.wait(0.055)
+					local far = a.Range * (j - 0.4) / 5
+					local g = K.floor(mouth + out * far)
+					kit.pack("Explosao", g + V(0, 1.5 + j * 1.2, 0), { Scale = 0.5 + j * 0.34, Color = rgb(255, 120, 30), Hot = rgb(255, 232, 150) })
+					if j % 2 == 1 then
+						kit.scorch(g, 3 + j, 6)
+					end
+				end
+			end)
+		end
+		Formas.swirl(K.aim(mouth + s.dir * a.Range * 0.3, s.dir) * ANG(rad(-90), 0, 0), a.Range * 0.28, 6, 1.6, rgb(255, 170, 60), 0.6)
+		task.wait(0.3)
+		local mid = K.floor(mouth + s.dir * a.Range * 0.55)
+		kit.embers(mid + V(0, 4, 0), rgb(255, 150, 50), 50, 40, -6)
+		kit.light(kit.anchor(CF(mid + V(0, 8, 0)), 1.2), rgb(255, 140, 50), 50, 1)
+		kit.dust(mid, a.Range * 0.4, kit.soil(mid).color)
+	end,
+})
+
+-- CANTO DOS SAPOS: as ondas de som saem do corpo, uma por acerto, em anéis dourados e verdes
+Draw.VendavalSenninF = K.burst({
+	cast = function(s, ground, radius, time)
+		Audio.play("RegentePortal", 0.6, 1.4, if s.mine then nil else s.pos)
+		for i = 1, 3 do
+			task.delay(time * i / 4, kit.groundRing, ground + V(0, 0.3, 0), AMBER, radius * 0.25 * i, 0.35, 0.8)
+		end
+	end,
+	hit = function(s, ground, radius, i)
+		local tint = if i % 2 == 0 then AMBER else rgb(120, 226, 120)
+		Audio.play("Energia", 0.6, 0.6 + i % 2 * 0.22, if s.mine then nil else s.pos)
+		Formas.windDome(s.pos, radius * 0.95, 10, 0.7, tint, 0.55)
+		kit.groundRing(ground + V(0, 0.4, 0), tint, radius * 1.05, 0.55, 1.6)
+		for j = 1, 3 do -- as cristas de cada onda, uma dentro da outra e cada vez mais altas
+			task.delay(j * 0.06, kit.ring, CF(s.pos + V(0, j * 1.6 - 2, 0)), if j == 2 then WISE.hot else tint, radius * (1 - j * 0.12), radius * (0.95 - j * 0.12), 0.5, 0.25)
+		end
+	end,
+	finish = function(_s, ground, radius)
+		kit.dust(ground, radius * 0.6, kit.soil(ground).color)
 	end,
 })
 

@@ -224,7 +224,7 @@ function CargaClient.press(id: string): boolean
 	local powerId = me:GetAttribute("EquippedPower")
 	local power = if type(powerId) == "string" then GameConfig.getPower(powerId) else nil
 	local ready = workspace:GetServerTimeNow() >= ((me:GetAttribute(id .. "ReadyAt") or 0) :: number)
-	if not power or not ready or not CargaConfig.allows(powerId, id, me:GetAttribute("Awakened") == true, GameConfig.modeOf(me)) then
+	if not power or not ready or not CargaConfig.allows(powerId, id, me:GetAttribute("Awakened") == true, GameConfig.kitOf(me)) then
 		return false
 	end
 	local mine: Hold = { id = id, at = os.clock(), sent = false, seen = false }

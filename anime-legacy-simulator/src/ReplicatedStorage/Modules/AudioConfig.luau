@@ -21,6 +21,7 @@ end
 local BEEFY, BEEFY2, BOXE, SOCO_AR = id("9117969687"), id("9117969717"), id("9113565281"), id("9120728815") -- Punch Kit Beefy Hit 2 e 3, Boxing Hits 1, Whoosh Heavy Punches 1
 local ZUNIDO, SALTO, TACO = id("9120742716"), id("9114890978"), id("9113305311") -- Whoosh Thick Quick, Jump Swish 1, Baseball Bat Swing 3
 local TROVAO, TROVAO2, RAJADA = id("9125401975"), id("9125402735"), id("9120705982") -- Boom Impact Deep Distant (dois), Whoosh Explosion 1
+local ESTRONDO, DESABA = id("1841354531"), id("9125486602") -- Deep Gaia Extra Oomph Rolling Impact, Destroy Building Long Bursts Of Destruction
 local EXPLODE, GRAVE, FEIXE = id("1840977366"), id("9045206449"), id("1841310110") -- Explosive Hit 5, Rocket Punch Bass Drop, Fierce Energy Blast 1
 local SINO, CLANGOR, MARRETA, BATIDA = id("1837829449"), id("9125819216"), id("9116908179"), id("9116546968") -- Metallic Ring Hit 01, Metal Clangs, Metal Whomps, Metal Crash 8
 local GELO, FAISCA, CARGA_RAIO = id("9114857307"), id("9116278972"), id("9125980459") -- Ice Chunk Drop, Quick Electrical Bursts 45, Electric Charge Up
@@ -58,6 +59,8 @@ AudioConfig.Sounds = {
 	Break = { layer(GLASS, 0.8, 0.8), pack(BATIDA, 0.45, 0.95, 0, nil, 1.4, 0.15), pack(TROVAO, 0.5, 1.1, 0, "Graves", 1.4) },
 	Impact = { pack(RAJADA, 0.6, 1.05, 0, nil, 1.3), pack(TROVAO, 0.5, 1.15, 0, "Graves", 2) }, -- golpe de poder acertando
 	Blast = { pack(EXPLODE, 0.9, 0.9, 0, nil, 4, 0.27), pack(TROVAO2, 0.9, 0.8, 0, "Graves", 2.9), pack(RAJADA, 0.5, 0.75) }, -- explosão grande
+	-- a Bijudama estourando: estalo, soco grave, o estrondo que rola pelo chão e as coisas desabando por uns 4 segundos (bibliotecas liberadas: APMOfficial e ProSoundEffects)
+	BijudamaExplode = { pack(EXPLODE, 1, 0.8, 0, nil, 4, 0.27), pack(TROVAO2, 1, 0.7, 0, "Graves", 4), pack(ESTRONDO, 1, 0.9, 0.05, "Graves", 7), pack(GRAVE, 0.9, 0.7, 0.45, "Graves", 3, 0.28), pack(DESABA, 0.55, 0.8, 0.6, nil, 3.6) },
 	Slam = { pack(MARRETA, 0.7, 0.7, 0, nil, 1.2), pack(TROVAO, 0.9, 0.85, 0, "Graves", 2.6, nil, { TROVAO2 }) },
 	Roar = { layer(ROAR, 1, 0.9), layer(DEEP, 0.7, 0.7, 0.1, "Graves") },
 	-- sinais de mão: um "tsu" seco por troca; no último as palmas se fecham com peso
@@ -96,7 +99,9 @@ AudioConfig.Sounds = {
 
 -- SONS CONTÍNUOS (Audio.loop): tocam presos numa peça, em volta, até serem parados. Chidori = som público da loja do Roblox
 -- (enviado por outro usuário em 2020; o nome e o acesso público foram conferidos, o som em si precisa ser ouvido no Studio). Para trocar, mude o número aqui
-AudioConfig.Loops = { Chidori = "rbxassetid://4669616835" } :: { [string]: string }
+AudioConfig.Loops = { Chidori = "rbxassetid://4669616835",
+	Rasengan = "rbxassetid://92653885435236", -- "looped pefect rasengan", 5 s (enviado por dominikaras11): a esfera girando na mão
+} :: { [string]: string }
 
 -- UM SOM PARA CADA JUTSU DO SASUKE (e os dos olhos do Madara): sons públicos da loja do Roblox, enviados por outros usuários (o nome de cada um está ao lado). O número, o
 -- nome e o acesso público foram conferidos; o som em si precisa ser ouvido no Studio. Para trocar um, mude só o Id.
@@ -121,6 +126,15 @@ AudioConfig.Jutsus = {
 	SusanooImperfeito = { Id = id("136471288492524"), Volume = 1, Reserva = "Awaken" }, -- Naruto - Susanoo 1
 	SusanooPerfeito = { Id = id("106566975780710"), Volume = 1, Reserva = "Ultimate" }, -- Uchiha Sasuke Susanoo
 	SusanooEspadas = { Id = id("139184198755432"), Volume = 1, Reserva = "Lamina" }, -- Susanoo9
+	-- NARUTO: nomes sem indicação de voz; confira ouvindo no Studio
+	RasenganGolpe = { Id = id("123663354394349"), Volume = 1, Reserva = "Impact" }, -- Rasengan Sound Effect
+	VendavalAltaZ = { Id = id("123439840664538"), Volume = 0.9, Reserva = "Vento" }, -- rasengan sound
+	VendavalBaseC = { Id = id("111618118109225"), Volume = 0.9, Reserva = "Vento" }, -- RasenShuriken Casting
+	VendavalSenninC = { Id = id("111618118109225"), Volume = 1, Reserva = "Vento" },
+	VendavalRikudouV = { Id = id("100282243671099"), Volume = 1, Reserva = "Vento" }, -- Naruto Tailed beast Rasenshuriken SFX
+	VendavalBaseX = { Id = id("138194498356995"), Volume = 0.9, Reserva = "Dash" }, -- naruto-shadow-clone-jutsu-free-sound-effect
+	VendavalBaseV = { Id = id("138194498356995"), Volume = 1, Reserva = "Dash" },
+	BijudamaAnime = { Id = id("140022818065319"), Volume = 1, Reserva = "Blast" }, -- Anime Explosion: toca por cima do BijudamaExplode
 } :: { [string]: Jutsu }
 
 -- SONS FEITOS PARA ESTE JOGO (arquivos na pasta sons/, gerados por tools/sons/sons.py). O Roblox só toca áudio enviado à conta de quem
@@ -144,6 +158,9 @@ AudioConfig.Proprios = {
 	-- pancadas grandes
 	Impact = "",
 	Slam = "",
+	BijudamaExplode = "", -- sons/BijudamaExplode.mp3: a explosão de anime feita para este jogo
+	Rasengan = "", -- sons/Rasengan.mp3: a esfera girando na mão, sem voz, emenda sozinha
+	RasenganGolpe = "", -- sons/RasenganGolpe.mp3
 	Blast = "",
 	-- elementos e força
 	Fogo = "",

@@ -49,7 +49,7 @@ function CargaConfig.full(powerId: any, id: any): number
 	return if ability and ability.Cheia then ability.Cheia else CargaConfig.Full
 end
 
--- `mode` = o modo ligado (GameConfig.modeOf)
+-- `mode` = o modo ligado (GameConfig.kitOf)
 function CargaConfig.allows(powerId: any, id: any, awake: boolean?, mode: string?): boolean
 	local power = if type(powerId) == "string" then GameConfig.getPower(powerId) else nil
 	if not power or type(id) ~= "string" then

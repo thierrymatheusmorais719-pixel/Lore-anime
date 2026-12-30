@@ -79,8 +79,9 @@ check(count() == before, "explosão longe demais não toca")
 do -- um som para cada jutsu do Sasuke, com reserva se o arquivo não vier
 	local PowerConfig = require(RS.Modules.PowerConfig)
 	local seen, twice, orphan = {}, 0, 0
-	for _, j in pairs(AudioConfig.Jutsus) do
-		twice += if seen[j.Id] then 1 else 0
+	for name, j in pairs(AudioConfig.Jutsus) do
+		local wind = string.sub(name, 1, 8) == "Vendaval" -- golpes irmãos do Naruto dividem o som de propósito
+		twice += if seen[j.Id] and not wind then 1 else 0
 		orphan += if AudioConfig.Sounds[j.Reserva] then 0 else 1
 		seen[j.Id] = true
 	end

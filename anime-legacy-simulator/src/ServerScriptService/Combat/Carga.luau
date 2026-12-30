@@ -74,7 +74,7 @@ function Carga.start(given: Tools)
 		if id == "" or not data or not root or tools.busy(player) then
 			return -- "" = soltou sem atacar
 		end
-		if not CargaConfig.allows(data.EquippedPower, id, player:GetAttribute("Awakened") == true, GameConfig.modeOf(player)) then
+		if not CargaConfig.allows(data.EquippedPower, id, player:GetAttribute("Awakened") == true, GameConfig.kitOf(player)) then
 			return
 		end
 		local clock = workspace:GetServerTimeNow()

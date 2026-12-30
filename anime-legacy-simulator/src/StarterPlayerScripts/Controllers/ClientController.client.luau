@@ -552,7 +552,7 @@ RunService.RenderStepped:Connect(function()
 		liftNow = lift
 	end
 	local knock = if impactBus then impactBus:offset() * shakeScale() else Vector3.zero
-	local high = Vector3.new(0, liftNow, 0) + knock
+	local high = Vector3.new(0, liftNow, 0) + knock + CameraCine.rumble() * shakeScale()
 	if os.clock() < shakeUntil then
 		local p = shakePower
 		hum.CameraOffset = high + Vector3.new((math.random() - 0.5) * p, (math.random() - 0.5) * p, (math.random() - 0.5) * p * 0.5)
@@ -1736,7 +1736,7 @@ do
 		local powerId = attr("EquippedPower", GameConfig.DefaultPowerId) :: string
 		local hero, heroIndex = CrewConfig.hero(attr("Hero", 1))
 		local awake = attr("Awakened", false) == true
-		local id, mode = powerId .. heroIndex .. (if awake then "+" else ""), GameConfig.modeOf(player)
+		local id, mode = powerId .. heroIndex .. (if awake then "+" else ""), GameConfig.kitOf(player)
 		id ..= mode or ""
 		if not lists[id] then
 			local power = GameConfig.getPower(powerId) or GameConfig.getPower(GameConfig.DefaultPowerId) :: any

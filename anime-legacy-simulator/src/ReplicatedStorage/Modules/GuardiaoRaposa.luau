@@ -1,43 +1,29 @@
 --!strict
 -- GuardiaoRaposa (ModuleScript) — ReplicatedStorage > Modules > GuardiaoRaposa
--- O corpo da Kurama dourada (SeaMeshes/Kurama*), a forma gigante do Modo Rikudou: quadril, tronco, cabeça, mandíbula, braço, antebraço, mão, garras, coxa, canela, pé e nove caudas
--- de seis gomos. Parada e nos golpes ela fica de pé, como no arquivo do dono do jogo; para andar ela desce e vai nas quatro patas, e se levanta de novo quando para.
--- Cada pata fica pregada no chão enquanto o corpo passa por cima dela (Passadas); o tronco, os braços, a cabeça e as caudas vão por molas,
--- cada parte um pouco depois da outra; nas caudas uma onda nasce na base e chega na ponta por último. Só conta, no CLIENTE; quem desenha é o GuardiaoDono.
--- Medidas do modelo (tools/fauna/kurama_dono.py): frente = -Z, D = lado direito dela = +X.
+-- O corpo da Kurama dourada (SeaMeshes/Kurama*), a forma gigante do Modo Rikudou, com o esqueleto do arquivo do dono do jogo: sempre nas quatro patas.
+-- Por baixo de tudo toca a animação "Alerta" do arquivo. Por cima dela: cada pata fica pregada no chão enquanto o corpo passa (Passadas), a coluna serpenteia, a cabeça
+-- fica firme, as nove caudas ondulam da raiz para a ponta e cada golpe é uma pose do corpo todo, puxada por molas. Onde dois ossos dividem a pele, as fatias
+-- (Dobra*) giram aos poucos de um para o outro. Só conta, no CLIENTE; quem desenha é o GuardiaoDono.
+-- Medidas do modelo (tools/fauna/kurama_chakra.py): 1 = 1 metro do arquivo; frente = -Z, D = lado direito dela = +X.
 
 local Passadas = require(script.Parent:WaitForChild("Passadas"))
-local J = require(script.Parent:WaitForChild("KuramaJuntas")) :: { [string]: Vector3 }
+local CarMesh = require(script.Parent:WaitForChild("CarMesh"))
+local Juntas = require(script.Parent:WaitForChild("KuramaJuntas"))
+local J: { [string]: Vector3 } = Juntas.At
 local V, CF = Vector3.new, CFrame.new
-local ZERO, UP = Vector3.zero, Vector3.yAxis
+local ZERO = Vector3.zero
 local rad, sin, cos, clamp, exp = math.rad, math.sin, math.cos, math.clamp, math.exp
 local TAU = math.pi * 2
 
 local GuardiaoRaposa = {}
-local LONGER = V(0, 1.5, 0) -- o quanto o corpo foi esticado (kurama_dono.py, LONGER): ombros, braços e cabeça sobem isto
-GuardiaoRaposa.Mouth = V(0.15, 8.35, -4.7) + LONGER -- na frente da boca, onde a Bijudama se junta
+GuardiaoRaposa.Mouth = V(0, 9.5, -42) -- na frente da boca, onde a Bijudama se junta
 
--- um momento de um golpe. hip = lugar do quadril; pelvis, body e head = giros; D e E = onde fica cada pulso (medido no tronco); RD e RE = giro da mão; grip = garras fechadas (D, E, 0);
--- jaw = abertura da boca; tails = (para cima e para a frente, abertas em leque, força da onda)
-type Pose = { hip: Vector3?, pelvis: Vector3?, body: Vector3?, head: Vector3?, jaw: Vector3?, D: Vector3?, E: Vector3?, RD: Vector3?, RE: Vector3?, grip: Vector3?, tails: Vector3? }
+-- um momento de um golpe. hip = para onde o quadril vai; pelvis, chest, neck e head = giros (x + ergue a frente, y + vira para a esquerda dela); jaw = abertura da boca;
+-- D e E = para onde a pata da frente vai, contado do lugar dela no chão (sem dizer, ela fica plantada); RD e RE = giro da pata; tails = (por cima do corpo, abertas em leque, força da onda)
+type Pose = { hip: Vector3?, pelvis: Vector3?, chest: Vector3?, neck: Vector3?, head: Vector3?, jaw: Vector3?, D: Vector3?, E: Vector3?, RD: Vector3?, RE: Vector3?, free: Vector3?, tails: Vector3? }
 type Key = { t: number, pose: Pose, power: number? } -- t em frações do tempo da batida; power > 1 = chega acelerando
 export type Body = { bones: { [string]: CFrame }, landed: { Vector3 }, gesture: (name: string, hit: number) -> (), step: (at: CFrame, dt: number, now: number) -> CFrame, jolt: (power: number) -> () }
 
-local HAND = { D = V(3.75, 6.5, -3), E = V(-3.75, 6.5, -3) } -- de pé: os braços caem na frente do corpo, dobrados, com as garras prontas
--- NAS QUATRO PATAS: quanto o quadril e o tronco se deitam (graus), para onde o quadril vai e onde cada pata descansa no chão
-local LEAN, STOOP, SINK = -30, -70, V(0, -1.05, 2.1)
-local BACK, FRONT = V(2.75, 0, 2.3), V(2.5, 0, -3)
-local WRIST = { D = 2.3, E = 1.94 } -- altura do pulso com os dedos apoiados no chão, como pata de raposa
--- giro que deita a mão: a palma vira para baixo e os dedos para a frente, um pouco inclinados (as duas mãos do arquivo estão em poses diferentes)
-local function frame(fingers: Vector3, palm: Vector3): CFrame
-	local back = -fingers.Unit
-	local up = -(palm - fingers.Unit * palm:Dot(fingers.Unit)).Unit
-	return CFrame.fromMatrix(ZERO, up:Cross(back), up, back)
-end
-local FLATHAND = {
-	D = frame(V(0.1, -1.4, -1), V(0, -1, 0)) * frame(V(1.4, -0.48, -1.59), V(-0.67, 0.11, -0.73)):Inverse(),
-	E = frame(V(-0.1, -1.4, -1), V(0, -1, 0)) * frame(V(-1.4, -0.19, -0.53), V(0.39, 0.12, -0.91)):Inverse(),
-}
 local function mirror(p: Pose): Pose -- o mesmo momento com o outro lado do corpo
 	local function flip(v: Vector3?): Vector3?
 		return if v then V(-v.X, v.Y, v.Z) else nil
@@ -45,7 +31,7 @@ local function mirror(p: Pose): Pose -- o mesmo momento com o outro lado do corp
 	local function spin(v: Vector3?): Vector3?
 		return if v then V(v.X, -v.Y, -v.Z) else nil
 	end
-	return { hip = flip(p.hip), pelvis = spin(p.pelvis), body = spin(p.body), head = spin(p.head), jaw = p.jaw, D = flip(p.E), E = flip(p.D), RD = spin(p.RE), RE = spin(p.RD), grip = if p.grip then V(p.grip.Y, p.grip.X, 0) else nil, tails = p.tails }
+	return { hip = flip(p.hip), pelvis = spin(p.pelvis), chest = spin(p.chest), neck = spin(p.neck), head = spin(p.head), jaw = p.jaw, D = flip(p.E), E = flip(p.D), RD = spin(p.RE), RE = spin(p.RD), tails = p.tails }
 end
 local function other(keys: { Key }): { Key }
 	local out = {}
@@ -54,68 +40,77 @@ local function other(keys: { Key }): { Key }
 	end
 	return out
 end
-local RAKE: { Key } = { -- ergue a garra atrás da cabeça e rasga de cima até o outro lado
-	{ t = 0.6, pose = { hip = V(0.3, 0.1, 0.5), pelvis = V(4, -12, 0), body = V(10, -26, -6), head = V(-4, 32, 0), jaw = V(4, 0, 0), D = V(5.4, 12.4, 0.8), E = V(-5.2, 6.6, -3.4), RD = V(0, -20, 30), grip = V(-22, 10, 0), tails = V(-3, 6, 1) } },
-	{ t = 1, power = 2.4, pose = { hip = V(-0.4, -0.8, -1.3), pelvis = V(-8, 12, 0), body = V(-24, 30, 6), head = V(18, -34, 0), jaw = V(12, 0, 0), D = V(0.2, 5.2, -5.2), E = V(-6.4, 7.2, 1), RD = V(0, 30, -10), grip = V(34, -10, 0), tails = V(3, -3, 1.5) } },
-	{ t = 1.35, pose = { hip = V(-0.5, -0.9, -1.3), pelvis = V(-9, 16, 0), body = V(-26, 40, 8), head = V(20, -44, 0), jaw = V(6, 0, 0), D = V(-1.4, 4.6, -4.4), E = V(-6.6, 7, 1.2), RD = V(0, 34, -14), grip = V(40, -6, 0), tails = V(2, -2, 1.4) } }, { t = 2.5, pose = {} } }
-local UPPER: { Key } = { -- junta a garra embaixo e sobe rasgando
-	{ t = 0.55, pose = { hip = V(0.3, -1, 0.4), pelvis = V(-6, -14, 0), body = V(-14, -30, 6), head = V(12, 34, 0), D = V(5.8, 4.4, 0.6), E = V(-5.4, 7.8, -2.8), RD = V(0, -24, -20), grip = V(-16, 6, 0), tails = V(1, -2, 1) } },
-	{ t = 1, power = 2, pose = { hip = V(-0.3, 0.2, -1.2), pelvis = V(2, 12, 0), body = V(6, 28, -8), head = V(-4, -26, 0), jaw = V(12, 0, 0), D = V(3, 10.4, -4.8), E = V(-6.3, 6.2, 1.4), RD = V(0, 16, 26), grip = V(30, -14, 0), tails = V(-4, 4, 1.4) } },
-	{ t = 1.4, pose = { hip = V(-0.3, 0.4, -1.2), pelvis = V(4, 16, 0), body = V(12, 34, -10), head = V(-8, -32, 0), jaw = V(8, 0, 0), D = V(1.8, 12, -3.6), E = V(-6.4, 6, 1.6), RD = V(0, 20, 30), grip = V(34, -14, 0), tails = V(-3, 4, 1.3) } }, { t = 2.5, pose = {} } }
+local RAKE: { Key } = { -- ergue a pata ao lado da cabeça e rasga de cima até o outro lado
+	{ t = 0.58, pose = { hip = V(-3, 1, 4), pelvis = V(9, -6, 3), chest = V(7, -14, -8), neck = V(2, 14, 0), head = V(-4, 12, 4), jaw = V(6, 0, 0), D = V(7, 33, 3), RD = V(40, 0, -12), tails = V(-3, 3, 1.2) } },
+	{ t = 1, power = 2.4, pose = { hip = V(2, 0.5, -6), pelvis = V(-3, 7, -2), chest = V(-5, 20, 7), neck = V(5, -14, 0), head = V(4, -12, -4), jaw = V(18, 0, 0), D = V(-20, 1.5, -25), RD = V(-14, 34, 0), tails = V(4, -2, 1.6) } },
+	{ t = 1.35, pose = { hip = V(2, 0.5, -5), pelvis = V(-3, 9, -2), chest = V(-4, 25, 8), neck = V(5, -18, 0), head = V(4, -14, -4), jaw = V(12, 0, 0), D = V(-29, 4, -17), RD = V(-10, 52, 0), tails = V(3, -2, 1.4) } }, { t = 2.4, pose = {} } }
+local SWEEP: { Key } = { -- cruza a pata por baixo do peito e varre para fora
+	{ t = 0.55, pose = { hip = V(2, -2, 2), pelvis = V(-2, 6, 0), chest = V(-6, 17, 5), neck = V(8, -12, 0), head = V(0, -8, 0), jaw = V(2, 0, 0), D = V(-25, 7, -9), RD = V(12, 40, 0), tails = V(2, 2, 1) } },
+	{ t = 1, power = 2.2, pose = { hip = V(-2, 0, -6), pelvis = V(4, -7, 0), chest = V(5, -18, -7), neck = V(2, 12, 0), head = V(2, 12, 0), jaw = V(18, 0, 0), D = V(3, 9, -29), RD = V(20, -14, 0), tails = V(-3, 5, 1.6) } },
+	{ t = 1.35, pose = { hip = V(-2, 0, -4), pelvis = V(5, -9, 0), chest = V(6, -23, -8), neck = V(2, 16, 0), head = V(2, 14, 0), jaw = V(10, 0, 0), D = V(16, 13, -16), RD = V(24, -34, 0), tails = V(-2, 4, 1.4) } }, { t = 2.4, pose = {} } }
 local MOVES: { [string]: { Key } } = {
-	D = RAKE, E = other(RAKE), D2 = UPPER, E2 = other(UPPER),
-	Dois = { -- as duas garras do alto até o chão
-		{ t = 0.6, pose = { hip = V(0, 0.3, 0.6), pelvis = V(8, 0, 0), body = V(20, 0, 0), head = V(-10, 0, 0), jaw = V(10, 0, 0), D = V(4.6, 13, 0.4), E = V(-4.6, 13, 0.4), grip = V(-20, -20, 0), tails = V(-4, 6, 1) } },
-		{ t = 1, power = 2.6, pose = { hip = V(0, -1.3, -1.3), pelvis = V(-14, 0, 0), body = V(-38, 0, 0), head = V(34, 0, 0), jaw = V(14, 0, 0), D = V(2.4, 4.8, -5.2), E = V(-2.4, 4.8, -5.2), grip = V(34, 34, 0), tails = V(5, 0, 1.6) } },
-		{ t = 1.6, pose = { hip = V(0, -1.4, -1.3), pelvis = V(-14, 0, 0), body = V(-40, 0, 0), head = V(34, 0, 0), D = V(2.4, 4.6, -5.2), E = V(-2.4, 4.6, -5.2), grip = V(36, 36, 0), tails = V(4, 0, 1.3) } }, { t = 2.8, pose = {} } },
-	Caudas = { -- as nove caudas passam por cima dos ombros e cravam na frente
-		{ t = 0.5, pose = { hip = V(0, -0.5, 0.3), pelvis = V(6, 0, 0), body = V(6, 0, 0), head = V(4, 0, 0), D = V(6.2, 6, 0.2), E = V(-6.2, 6, 0.2), grip = V(-14, -14, 0), tails = V(-6, 9, 1.2) } },
-		{ t = 1, power = 1.8, pose = { hip = V(0, -1.1, -0.8), pelvis = V(-10, 0, 0), body = V(-22, 0, 0), head = V(20, 0, 0), jaw = V(12, 0, 0), D = V(5.4, 5, -2.8), E = V(-5.4, 5, -2.8), tails = V(22, -16, 0.6) } },
-		{ t = 2.6, pose = { hip = V(0, -1.1, -0.8), pelvis = V(-10, 0, 0), body = V(-20, 0, 0), head = V(18, 0, 0), jaw = V(8, 0, 0), D = V(5.4, 5, -2.8), E = V(-5.4, 5, -2.8), tails = V(20, -13, 2.4) } }, { t = 4.2, pose = {} } },
-	Bijudama = { -- joga a cabeça para trás, junta a esfera na boca com as caudas apontadas para ela e dispara
-		{ t = 0.22, pose = { hip = V(0, -0.4, 0.4), pelvis = V(4, 0, 0), body = V(12, 0, 0), head = V(12, 0, 0), jaw = V(16, 0, 0), D = V(4.4, 5.2, -2.2), E = V(-4.4, 5.2, -2.2), grip = V(-20, -20, 0), tails = V(4, 7, 1) } },
-		{ t = 0.88, pose = { hip = V(0, -0.7, 0.6), pelvis = V(5, 0, 0), body = V(14, 0, 0), head = V(6, 0, 0), jaw = V(20, 0, 0), D = V(4.4, 4.8, -2), E = V(-4.4, 4.8, -2), grip = V(20, 20, 0), tails = V(8, 5, 0.6) } },
-		{ t = 1, power = 2, pose = { hip = V(0, -0.9, -1.2), pelvis = V(-8, 0, 0), body = V(-20, 0, 0), head = V(16, 0, 0), jaw = V(22, 0, 0), D = V(4.9, 5, -0.4), E = V(-4.9, 5, -0.4), grip = V(-20, -20, 0), tails = V(-6, 8, 1.8) } },
-		{ t = 1.3, pose = { hip = V(0, -0.6, 0.5), pelvis = V(2, 0, 0), body = V(-8, 0, 0), head = V(8, 0, 0), jaw = V(14, 0, 0), D = V(4.6, 5.2, -1.4), E = V(-4.6, 5.2, -1.4), tails = V(-3, 5, 1.6) } }, { t = 1.9, pose = {} } },
+	D = RAKE, E = other(RAKE), D2 = SWEEP, E2 = other(SWEEP),
+	Dois = { -- empina e crava as duas patas no chão
+		{ t = 0.62, pose = { hip = V(0, 3, 5), pelvis = V(24, 0, 0), chest = V(12, 0, 0), neck = V(-6, 0, 0), head = V(-14, 0, 0), jaw = V(12, 0, 0), D = V(-3, 40, 2), E = V(3, 40, 2), RD = V(30, 0, 0), RE = V(30, 0, 0), tails = V(-4, 6, 1.2) } },
+		{ t = 1, power = 2.6, pose = { hip = V(0, -3, -6), pelvis = V(-5, 0, 0), chest = V(-9, 0, 0), neck = V(4, 0, 0), head = V(10, 0, 0), jaw = V(20, 0, 0), D = V(-5, 0, -20), E = V(5, 0, -20), tails = V(7, 0, 1.7) } },
+		{ t = 1.6, pose = { hip = V(0, -3.4, -6), pelvis = V(-5, 0, 0), chest = V(-10, 0, 0), neck = V(5, 0, 0), head = V(10, 0, 0), jaw = V(16, 0, 0), D = V(-5, 0, -20), E = V(5, 0, -20), tails = V(5, 0, 1.4) } }, { t = 2.7, pose = {} } },
+	Caudas = { -- as nove caudas passam por cima do corpo e cravam na frente
+		{ t = 0.5, pose = { hip = V(0, -2, 2), pelvis = V(5, 0, 0), chest = V(3, 0, 0), neck = V(-4, 0, 0), jaw = V(4, 0, 0), tails = V(-9, 8, 1) } },
+		{ t = 1, power = 1.8, pose = { hip = V(0, -4, -4), pelvis = V(-9, 0, 0), chest = V(-3, 0, 0), neck = V(5, 0, 0), head = V(8, 0, 0), jaw = V(20, 0, 0), tails = V(27, -13, 0.5) } },
+		{ t = 2.6, pose = { hip = V(0, -4, -4), pelvis = V(-9, 0, 0), chest = V(-3, 0, 0), neck = V(5, 0, 0), head = V(8, 0, 0), jaw = V(14, 0, 0), tails = V(24, -10, 2) } }, { t = 4.2, pose = {} } },
+	Bijudama = { -- recua com a boca aberta, aperta a esfera e dispara com o corpo todo
+		{ t = 0.22, pose = { hip = V(0, -2, 4), pelvis = V(3, 0, 0), chest = V(6, 0, 0), neck = V(10, 0, 0), head = V(4, 0, 0), jaw = V(22, 0, 0), tails = V(8, 6, 1) } },
+		{ t = 0.88, pose = { hip = V(0, -3, 6), pelvis = V(3, 0, 0), chest = V(8, 0, 0), neck = V(13, 0, 0), head = V(2, 0, 0), jaw = V(24, 0, 0), tails = V(11, 4, 0.6) } },
+		{ t = 1, power = 2, pose = { hip = V(0, 0, -7), pelvis = V(-2, 0, 0), chest = V(-3, 0, 0), neck = V(1, 0, 0), head = V(4, 0, 0), jaw = V(28, 0, 0), tails = V(-8, 7, 2) } },
+		{ t = 1.3, pose = { hip = V(0, 1, 5), pelvis = V(3, 0, 0), chest = V(5, 0, 0), neck = V(8, 0, 0), head = V(6, 0, 0), jaw = V(18, 0, 0), tails = V(-3, 5, 1.7) } }, { t = 1.9, pose = {} } },
 	Carrega = { -- enquanto a Bijudama é segurada: finca as patas, abre a boca e aponta as nove caudas para a esfera
-		{ t = 0.5, pose = { hip = V(0, -0.7, 0.4), pelvis = V(4, 0, 0), body = V(2, 0, 0), head = V(6, 0, 0), jaw = V(20, 0, 0), D = V(4.4, 5, -2.2), E = V(-4.4, 5, -2.2), grip = V(-16, -16, 0), tails = V(6, 6, 0.8) } },
-		{ t = 3, pose = { hip = V(0, -1.1, 0.8), pelvis = V(6, 0, 0), body = V(4, 0, 0), head = V(4, 0, 0), jaw = V(24, 0, 0), D = V(4.6, 4.6, -2), E = V(-4.6, 4.6, -2), grip = V(24, 24, 0), tails = V(9, 4, 1.4) } },
-		{ t = 6.2, pose = { hip = V(0, -1.1, 0.8), pelvis = V(6, 0, 0), body = V(4, 0, 0), head = V(4, 0, 0), jaw = V(24, 0, 0), D = V(4.6, 4.6, -2), E = V(-4.6, 4.6, -2), grip = V(24, 24, 0), tails = V(9, 4, 1.4) } }, { t = 6.6, pose = {} } },
+		{ t = 0.5, pose = { hip = V(0, -2, 3), pelvis = V(2, 0, 0), chest = V(6, 0, 0), neck = V(9, 0, 0), head = V(3, 0, 0), jaw = V(20, 0, 0), tails = V(7, 6, 0.8) } },
+		{ t = 3, pose = { hip = V(0, -3.5, 6), pelvis = V(3, 0, 0), chest = V(8, 0, 0), neck = V(12, 0, 0), head = V(1, 0, 0), jaw = V(26, 0, 0), tails = V(12, 3, 1.4) } },
+		{ t = 6.2, pose = { hip = V(0, -3.5, 6), pelvis = V(3, 0, 0), chest = V(8, 0, 0), neck = V(12, 0, 0), head = V(1, 0, 0), jaw = V(26, 0, 0), tails = V(12, 3, 1.4) } }, { t = 6.6, pose = {} } },
 	Solta = { { t = 0.5, pose = {} } }, -- desistiu
-	Chegada = { -- nasce encolhida, com as caudas em volta do corpo; abre tudo de uma vez e ruge
-		{ t = 0.01, pose = { hip = V(0, -1.6, 0.2), pelvis = V(-14, 0, 0), body = V(-44, 0, 0), head = V(-16, 0, 0), D = V(3, 6, -4.6), E = V(-3, 6, -4.6), grip = V(30, 30, 0), tails = V(15, -7, 0.2) } },
-		{ t = 0.66, pose = { hip = V(0, -1.6, 0.2), pelvis = V(-14, 0, 0), body = V(-44, 0, 0), head = V(-16, 0, 0), D = V(3, 6, -4.6), E = V(-3, 6, -4.6), grip = V(30, 30, 0), tails = V(15, -7, 0.2) } },
-		{ t = 1, power = 1.6, pose = { hip = V(0, 0.2, 0), pelvis = V(4, 0, 0), body = V(16, 0, 0), head = V(14, 0, 0), jaw = V(20, 0, 0), D = V(6.6, 10.6, 0.6), E = V(-6.6, 10.6, 0.6), grip = V(-24, -24, 0), tails = V(-3, 8, 1.8) } },
-		{ t = 1.7, pose = { hip = V(0, 0.1, 0), pelvis = V(4, 0, 0), body = V(17, 0, 0), head = V(16, 0, 0), jaw = V(22, 0, 0), D = V(6.7, 10.2, 0.8), E = V(-6.7, 10.2, 0.8), grip = V(-20, -20, 0), tails = V(-2, 7, 2.2) } }, { t = 2.7, pose = {} } },
+	Chegada = { -- nasce encolhida, com as caudas por cima do corpo; empina, abre tudo de uma vez e ruge
+		{ t = 0.01, pose = { hip = V(0, -7, 3), pelvis = V(-3, 0, 0), chest = V(-6, 0, 0), neck = V(-12, 0, 0), head = V(-10, 0, 0), jaw = V(-6, 0, 0), tails = V(20, -9, 0.2) } },
+		{ t = 0.62, pose = { hip = V(0, -7, 3), pelvis = V(-3, 0, 0), chest = V(-6, 0, 0), neck = V(-12, 0, 0), head = V(-10, 0, 0), jaw = V(-6, 0, 0), tails = V(20, -9, 0.2) } },
+		{ t = 1, power = 1.6, pose = { hip = V(0, 3, 1), pelvis = V(7, 0, 0), chest = V(9, 0, 0), neck = V(14, 0, 0), head = V(6, 0, 0), jaw = V(26, 0, 0), tails = V(-5, 9, 1.8) } },
+		{ t = 1.8, pose = { hip = V(0, 3, 0), pelvis = V(7, 0, 0), chest = V(9, 0, 0), neck = V(16, 0, 0), head = V(8, 0, 0), jaw = V(28, 0, 0), tails = V(-4, 8, 2.2) } }, { t = 2.8, pose = {} } },
 }
-for _, keys in pairs(MOVES) do -- os pulsos foram medidos no corpo antes de esticar
+for _, keys in pairs(MOVES) do
 	for _, k in ipairs(keys) do
-		k.pose.D = if k.pose.D then k.pose.D + LONGER else nil
-		k.pose.E = if k.pose.E then k.pose.E + LONGER else nil
+		k.pose.free = V(if k.pose.D then 1 else 0, if k.pose.E then 1 else 0, 0)
 	end
 end
 GuardiaoRaposa.Moves = MOVES
 
--- as juntas em fatias (tools/fauna/kurama_dono.py, BENDS): as fatias seguem uma curva que sai reta da parte de cima, passa perto da junta e
--- entra reta na parte de baixo, como uma mangueira dobrando
-type Bend = { name: string, up: string, low: string, at: Vector3, from: Vector3, mid: Vector3, to: Vector3, t: number, k: number }
-local BENDS: { Bend } = {}
-for _, side in ipairs({ "D", "E" }) do
-	for _, b in ipairs({ { "Braco", "Tronco", 16 }, { "Ante", "Braco", 8 }, { "Mao", "Ante", 6 }, { "Canela", "Coxa", 6 } } :: { { any } }) do
-		for k = 1, b[3] do
-			local name = "Dobra" .. b[1] .. side .. string.char(96 + k)
-			local low = b[1] .. side
-			local from, mid, to, at = J["Ini" .. low], J[low], J["Fim" .. low], J[name]
-			local p, q, d = (mid - from).Magnitude, (to - mid).Magnitude, (at - from).Magnitude -- em repouso a fatia fica no lugar exato do arquivo
-			local t = if math.abs(q - p) < 0.001 then d / (2 * p) else (math.sqrt(p * p + (q - p) * d) - p) / (q - p)
-			table.insert(BENDS, { name = name, up = b[2] .. (if b[2] == "Tronco" then "" else side), low = low, at = at, from = from, mid = mid, to = to, t = t, k = t * q / ((1 - t) * p + t * q) })
+-- a animação do arquivo
+local order: { string } = Juntas.Bones
+local slot: { [string]: number } = {}
+for i, name in ipairs(order) do
+	slot[name] = i
+end
+local clip = Juntas.Clip
+local frames: { { CFrame } } = {}
+do
+	local data, at = CarMesh.decode(clip.Data), 0
+	for f = 1, clip.Frames do
+		local pose = table.create(#order)
+		for i = 1, #order do
+			local function read(k: number): number
+				return buffer.readi16(data, at + k * 2)
+			end
+			pose[i] = CF(read(0) / 200, read(1) / 200, read(2) / 200, read(3) / 32767, read(4) / 32767, read(5) / 32767, read(6) / 32767)
+			at += 14
 		end
+		frames[f] = pose
 	end
 end
--- quanto `rel` gira em volta do eixo `u` (radianos)
-local function twist(rel: CFrame, u: Vector3): number
-	local r, t, b = rel.RightVector, rel.UpVector, -rel.LookVector
-	return 2 * math.atan2(V(t.Z - b.Y, b.X - r.Z, r.Y - t.X):Dot(u), 1 + r.X + t.Y + b.Z)
+
+-- as fatias entre dois ossos
+type Slice = { name: string, up: string, low: string, at: Vector3, k: number }
+local SLICES: { Slice } = {}
+for low, n in pairs(Juntas.Slices) do
+	for k = 1, n - 1 do
+		table.insert(SLICES, { name = "Dobra" .. low .. string.char(96 + k), up = Juntas.Up[low], low = low, at = J[low], k = k / n })
+	end
 end
 
 local function smooth(x: number): number
@@ -124,9 +119,6 @@ local function smooth(x: number): number
 end
 local function turn(d: Vector3): CFrame
 	return CFrame.fromOrientation(rad(d.X), rad(d.Y), rad(d.Z))
-end
-local function about(pivot: Vector3, spin: CFrame): CFrame -- gira em volta de um ponto
-	return CF(pivot) * spin * CF(-pivot)
 end
 local function pulse(c: number, every: number, long: number): number
 	local t = c % every
@@ -146,164 +138,150 @@ local function sample(keys: { Key }, field: string, u: number, rest: Vector3): V
 	return rest
 end
 
--- as caudas: de cada junta, para onde ela aponta e os dois eixos em que ela dobra
-type Tail = { names: { string }, joints: { Vector3 }, lift: Vector3, sway: Vector3, seed: number, side: number, low: number, ends: { Vector3 }, along: { Vector3 } }
+-- as patas: traseira direita, dianteira direita, traseira esquerda, dianteira esquerda. rest = onde pisa parada (como no arquivo), walk = onde pisa andando (mais para baixo do corpo)
+type Leg = { up: string, low: string, heel: string?, foot: string, from: string, side: number, front: boolean, rest: Vector3, walk: Vector3, turn: number, trot: number, bend: Vector3, bent: Vector3 }
+local LEGS: { Leg } = {}
+for _, l in ipairs({ { "D", false, 0, 0 }, { "D", true, 0.75, 0.5 }, { "E", false, 0.5, 0.5 }, { "E", true, 0.25, 0 } }) do
+	local q, front = l[1] :: string, l[2] :: boolean
+	local side = if q == "D" then 1 else -1
+	local foot, heel = (if front then "Mao" else "Pe") .. q, if front then nil else "Tarso" .. q
+	local up, low = (if front then "Braco" else "Coxa") .. q, (if front then "Antebraco" else "Perna") .. q
+	table.insert(LEGS, { up = up, low = low, heel = heel, foot = foot, from = if front then "Torax" else "Quadril", side = side, front = front, turn = l[3] :: number, trot = l[4] :: number,
+		rest = J[foot] * V(1, 0, 1), walk = if front then V(12.5 * side, 0, -17) else V(11.5 * side, 0, 32),
+		bend = (J[low] - (J[up] + J[heel or foot]) / 2).Unit, bent = if front then V(0.8 * side, 0.75, 0.75).Unit else V(0.35 * side, 0.15, -1).Unit }) -- para que lado o joelho aponta: parada (como no arquivo) e andando
+end
+
+-- as caudas
+type Tail = { names: { string }, ends: { Vector3 }, side: number, low: number, seed: number }
 local TAILS: { Tail } = {}
 for i = 1, 9 do
 	local base = "Cauda" .. string.char(64 + i)
-	local names, joints = {}, {}
-	for g = 1, 6 do
+	local names, ends = {}, {}
+	for g = 1, 5 do
 		names[g] = base .. string.char(96 + g)
-		joints[g] = J[names[g]]
+		ends[g] = J[base .. (if g < 5 then string.char(97 + g) else "z")]
 	end
-	local way = (J[base .. "z"] - joints[1]).Unit
-	local lift = way:Cross(UP) -- girar nele sobe a ponta
-	lift = if lift.Magnitude > 0.1 then lift.Unit else V(1, 0, 0)
-	TAILS[i] = { names = names, joints = joints, lift = lift, sway = lift:Cross(way).Unit, seed = i * 2.4, side = clamp(way.X * 1.3, -1, 1), low = clamp(1 - way.Y * 3, 0, 1), ends = table.move(joints, 2, 6, 1, {}), along = {} }
-	TAILS[i].ends[6] = J[base .. "z"]
-	for g = 1, 6 do -- para onde a cauda corre em cada junta
-		TAILS[i].along[g] = (TAILS[i].ends[g] - joints[math.max(1, g - 1)]).Unit
-	end
+	local way = (ends[5] - J[names[1]]).Unit
+	TAILS[i] = { names = names, ends = ends, side = clamp(way.X * 1.2, -1, 1), low = clamp(1 - way.Y * 2, 0, 1), seed = i * 1.37 }
 end
 
 type Spring = { x: Vector3, v: Vector3, freq: number, damp: number }
-local FIELDS = { -- os campos que um golpe pode mudar
-	 "hip", "pelvis", "body", "head", "jaw", "D", "E", "RD", "RE", "grip", "tails" }
+local FIELDS = { "hip", "pelvis", "chest", "neck", "head", "jaw", "D", "E", "RD", "RE", "free", "tails" } -- o que um golpe pode mudar
+local REACH, LIFT = 7, 5.5
 
--- `scale` = studs por unidade do modelo; `blow` = segundos da chegada
-function GuardiaoRaposa.new(at: CFrame, scale: number, blow: number): Body
-	local walk = Passadas.new(at, { { home = V(J.PeD.X, 0, 0) * scale, turn = 0 }, { home = V(J.PeE.X, 0, 0) * scale, turn = 0.5 },
-		{ home = FRONT * scale, turn = 0.75 }, { home = FRONT * V(-1, 1, 1) * scale, turn = 0.25 } }, -- pés e depois mãos: D, E, D, E
-		{ reach = 1.35 * scale, lift = 0.95 * scale, duty = 0.62, girth = 3.6 * scale, slow = 0.6, fast = 1.6 })
+-- `scale` = studs por unidade do modelo; `blow` = segundos da chegada; `back` = quanto o meio do corpo fica atrás do dono (o corpo vira em volta do dono)
+function GuardiaoRaposa.new(at: CFrame, scale: number, blow: number, back: number): Body
+	local homes = {}
+	for n, l in ipairs(LEGS) do
+		homes[n] = { home = l.rest * scale, turn = l.turn }
+	end
+	local walk = Passadas.new(at, homes, { reach = REACH * scale, lift = LIFT * scale, duty = 0.7, girth = 26 * scale, slow = 0.42, fast = 1.7 })
 	local bones: { [string]: CFrame } = {}
 	local springs: { [string]: Spring } = {}
 	local keys: { Key }?, struck, hitTime = MOVES.Chegada, os.clock(), blow
 	local function spring(name: string, freq: number, damp: number)
-		local rest = if name == "D" then HAND.D elseif name == "E" then HAND.E elseif name == "tails" then V(0, 0, 1) else ZERO
+		local rest = if name == "tails" then V(0, 0, 1) else ZERO
 		springs[name] = { x = (MOVES.Chegada[1].pose :: any)[name] or rest, v = ZERO, freq = freq, damp = damp } -- já nasce encolhida
 	end
-	spring("hip", 2.6, 0.7) -- o quadril puxa; o tronco, a cabeça e as mãos chegam depois e passam um pouco do ponto
-	spring("pelvis", 2.4, 0.7)
-	spring("body", 2.1, 0.6)
-	spring("head", 2, 0.55)
-	spring("jaw", 4, 0.6)
-	spring("D", 2, 0.58)
-	spring("E", 1.9, 0.58)
-	spring("RD", 2.2, 0.5)
-	spring("RE", 2.2, 0.5)
-	spring("grip", 2.8, 0.5)
-	spring("tails", 1.5, 0.6)
-	spring("low", 0.95, 0.72) -- o quanto ela está nas quatro patas (X = quadril, Y = tronco, Z = cabeça): o tronco desce um pouco depois e passa do ponto
-	springs.low.x = ZERO
+	spring("hip", 2.2, 0.7) -- o quadril puxa; o peito, o pescoço e a cabeça chegam depois, um de cada vez, e passam um pouco do ponto
+	spring("pelvis", 2.1, 0.7)
+	spring("chest", 1.9, 0.62)
+	spring("neck", 1.8, 0.56)
+	spring("head", 1.9, 0.52)
+	spring("jaw", 3.6, 0.6)
+	spring("D", 2.2, 0.66)
+	spring("E", 2.2, 0.66)
+	spring("RD", 2.2, 0.55)
+	spring("RE", 2.2, 0.55)
+	spring("free", 3, 0.95)
+	spring("tails", 1.3, 0.6)
 	local self = { bones = bones, landed = {} } :: any
 	local sideStep: { [string]: number } = { D = 0, E = 0 }
 	local heading: number? = nil
-	local last, soft, swirl, drag, dip = at.Position, ZERO, 0, ZERO, 0
-	local wave = 0
+	local last, soft, swirl, drag, dip, chestDip = at.Position, ZERO, 0, ZERO, 0, 0
+	local wave, clock, stand = 0, 0, 0
 	local raise = table.create(9, 0)
-	local loose = 0 -- 1 = braços à vontade, com a pata virada para baixo; 0 = no meio de um golpe
-	local down, moved, chest = 0, -10, 0 -- 0 = de pé, 1 = nas quatro patas; a última hora em que andou; o peso caindo nas mãos
+	local extra: { [string]: CFrame } = {}
 
 	self.gesture = function(name: string, hit: number)
-		if name == "D" or name == "E" then -- cada garra alterna entre dois golpes
+		if name == "D" or name == "E" then -- cada pata alterna entre dois golpes
 			sideStep[name] += 1
 			name = if sideStep[name] % 2 == 0 then name .. "2" else name
 		end
 		keys, struck, hitTime = MOVES[name] or MOVES.Dois, os.clock(), math.max(0.15, hit)
 	end
 	self.jolt = function(power: number)
-		springs.body.v += V(40 * power, 0, 24 * power * (if walk.phase < 0.5 then 1 else -1))
-		springs.head.v += V(60 * power, 0, 0)
-		springs.hip.v += V(0, -3 * power, 2 * power)
+		springs.chest.v += V(30 * power, 0, 40 * power * (if walk.phase < 0.5 then 1 else -1))
+		springs.neck.v += V(60 * power, 0, 0)
+		springs.hip.v += V(0, -10 * power, 14 * power)
 	end
 	self.step = function(goal: CFrame, dt: number, now: number): CFrame
 		dt = clamp(dt, 1 / 240, 0.1)
-		-- o corpo vira macio, em vez de girar duro com o dono
+		-- o corpo vira macio em volta do dono, em vez de girar duro com ele
 		local look = goal.LookVector
 		local want = math.atan2(-look.X, -look.Z)
 		local facing = heading or want
 		local off = (want - facing + math.pi) % TAU - math.pi
-		facing += off * (1 - exp(-dt * 6))
+		facing += off * (1 - exp(-dt * 4))
 		heading = facing
-		swirl += (clamp(off * 1.6, -1, 1) - swirl) * (1 - exp(-dt * 5))
-		local root = CF(goal.Position) * CFrame.Angles(0, facing, 0)
-		local raw = (goal.Position - last) / dt
-		last = goal.Position
+		swirl += (clamp(off * 1.3, -1, 1) - swirl) * (1 - exp(-dt * 4))
+		local pivot = goal * V(0, 0, -back)
+		local root = CF(pivot) * CFrame.Angles(0, facing, 0) * CF(0, 0, back)
+		local raw = (pivot - last) / dt
+		last = pivot
 		if raw.Magnitude > 1500 then -- teleporte
 			raw = ZERO
 		end
 		soft = soft:Lerp(raw, 1 - exp(-dt * 6))
 		local flow = root:VectorToObjectSpace(soft) / scale -- em medidas do modelo por segundo
-		local rush = clamp((flow.Magnitude - 2) / 3, 0, 1)
+		local rush = clamp((flow.Magnitude - 9) / 9, 0, 1)
 		local u = (now - struck) / hitTime
 		if keys and u >= keys[#keys].t then
 			keys = nil
 		end
-		-- andou: desce para as quatro patas. Parou (ou vai golpear): fica de pé
-		if walk.speed > 0.3 * scale then
-			moved = now
-		end
-		local fours = if keys and u < keys[#keys].t * 0.7 then 0 elseif now - moved < 0.7 then 1 else 0
-		down += (fours - down) * (1 - exp(-dt * (if keys then 9 else 4)))
-		local settle = smooth(down)
-		loose += ((if keys and keys ~= MOVES.Carrega and keys ~= MOVES.Bijudama and keys ~= MOVES.Caudas then 0 else 1) - loose) * (1 - exp(-dt * 7))
-		for i, s in ipairs({ 1, -1 }) do -- de pé as pernas ficam abertas; nas quatro patas os pés vão para trás e mais para perto
-			walk.feet[i].home = V(J.PeD.X * s, 0, 0):Lerp(BACK * V(s, 1, 1), settle) * scale
-			walk.feet[i + 2].turn = (if i == 1 then 0.75 else 0.25) - 0.25 * rush -- andando, uma pata de cada vez; correndo, em diagonal
+
+		-- as patas: parada, abertas como no arquivo; andando, embaixo do corpo. Uma de cada vez; correndo, em diagonal
+		stand += ((if walk.speed > 1.5 * scale then 1 else 0) - stand) * (1 - exp(-dt * 2.6))
+		local up = smooth(stand)
+		walk.rules.duty = 0.7 - 0.12 * rush
+		for n, l in ipairs(LEGS) do
+			walk.feet[n].home = l.rest:Lerp(l.walk, up) * scale
+			walk.feet[n].turn = l.turn + ((if l.trot == 0 and l.turn > 0 then 0 else l.trot) - l.turn) * rush
 		end
 		Passadas.step(walk, root, dt)
 		table.clear(self.landed)
 		for _, f in ipairs(walk.landed) do
-			if f == walk.feet[1] or f == walk.feet[2] then
-				table.insert(self.landed, f.plant)
+			table.insert(self.landed, f.plant)
+			if f == walk.feet[1] or f == walk.feet[3] then
 				dip = 1 -- o peso cai em cima da perna
-			elseif down > 0.6 then
-				table.insert(self.landed, f.plant)
-				chest = 1
+			else
+				chestDip = 1
 			end
 		end
 		dip *= exp(-dt * 5)
-		chest *= exp(-dt * 5)
-		local going = clamp(walk.speed / (0.9 * scale), 0, 1)
-
-		-- parada: respira fundo, muda o peso de perna, olha em volta, e de vez em quando rosna. Andando: o quadril gira com a passada e o tronco volta ao contrário
+		chestDip *= exp(-dt * 5)
+		local going = clamp(walk.speed / (4 * scale), 0, 1)
 		local calm = 1 - going
+
+		-- parada: a animação do arquivo, mais o peso mudando de lado, a cabeça olhando em volta e um rosnado de vez em quando.
+		-- Andando: o quadril balança para a pata que está no chão, o peito responde ao contrário e a cabeça fica firme. Correndo, a coluna encolhe e estica
 		local a = walk.phase * TAU
 		local breath, drift = sin(now * 1.35), sin(now * 0.47)
 		local growl = pulse(now, 7.3, 1.3) * calm
-		local swing = sin(a - 0.5) * going
+		local sway = sin(a - 0.4) * going
+		local flex = sin(a * 2 + 0.6) * rush
 		local aim: { [string]: Vector3 } = {
-			hip = V(0.4 * drift * calm - 0.3 * cos(a - 0.6) * going, -0.2 + 0.13 * breath - 0.2 * going + 0.12 * cos(a * 2 - 0.5) * going - 0.28 * dip, 0),
-			pelvis = V(-3 * going - 4 * rush, 7 * sin(a) * going + 4 * drift * calm, -3 * cos(a - 0.6) * going + 3 * drift * calm - clamp(flow.X, -4, 4)),
-			body = V(-13 + 4 * breath - 6 * going - 9 * rush - 3 * dip + 3 * growl, -11 * swing - 8 * drift * calm + 6 * swirl, 3 * cos(a - 0.9) * going - 4.5 * drift * calm - 4 * swirl),
-			head = V(11 - 2 * breath + 7 * going + 11 * rush + 4 * dip - 5 * growl, 5 * swing + 15 * sin(now * 0.39) * calm + 14 * swirl, 4 * sin(now * 0.31) * calm),
-			jaw = V(-3 + 2 * breath + 9 * growl, 0, 0),
-			D = HAND.D + V(-0.2 * going + 0.25 * sin(now * 0.8) * calm, 0.55 * sin(now * 1.35 - 0.7) * calm - 0.5 * going, -0.1 * breath + 1.1 * swing), -- cada braço vai com a perna do outro lado
-			E = HAND.E + V(0.3 * going, 0.55 * sin(now * 1.35 - 1.3) * calm - 1.3 * going, -0.9 * swing - 0.5 * going),
-			RD = V(4 * sin(now * 0.9), 6 * sin(now * 1.35 - 0.9), 5 * breath), RE = V(4 * sin(now * 0.8 + 1), -6 * sin(now * 1.35 - 1.2), -5 * breath),
-			grip = V(5 + 9 * sin(now * 1.1), 5 + 9 * sin(now * 0.95 + 2), 0),
-			tails = V(-0.4 + 0.9 * breath - 1.4 * rush, 2.4 * sin(now * 0.6), 1.35 + 0.35 * going),
-			low = V(fours, fours, fours),
+			hip = V(1.2 * sway + 1.1 * drift * calm, 7.5 * up - 0.5 * calm + 0.4 * breath * calm + 0.7 * cos(a * 2) * going - 0.9 * dip + 1.1 * flex, -0.8 * flex),
+			pelvis = V(1.6 * sin(a * 2 - 0.6) * going + 5 * flex + 1.5 * dip, 4 * sway + 1.5 * drift * calm - 3 * swirl, 3 * sway - 1.6 * drift * calm),
+			chest = V(-1.8 * sin(a * 2 - 1.2) * going - 7 * flex - 2.5 * chestDip + 1.2 * breath * calm, -6.5 * sway + 7 * swirl, -4 * sway - 3 * swirl),
+			neck = V(2 * sin(a * 2 - 1.9) * going + 4 * flex + 1.8 * chestDip + 3 * growl + 3 * up, 2 * sway + 7 * sin(now * 0.39) * calm + 14 * swirl, 2 * sway),
+			head = V(-1.4 * sin(a * 2 - 2.3) * going + 3 * flex - 2 * growl, 2.5 * sway + 6 * sin(now * 0.39 - 0.5) * calm + 12 * swirl, 3 * sin(now * 0.31) * calm + 5 * swirl),
+			jaw = V(-5 + 1.5 * breath + 13 * growl + 5 * rush, 0, 0),
+			tails = V(0.6 * breath - 4 * rush, 2 * sin(now * 0.6) - 3 * rush, 1 + 0.35 * going + 0.5 * rush),
 		}
-		if settle > 0.001 then
-			-- NAS QUATRO PATAS: o quadril balança de um lado para o outro, a coluna serpenteia ao contrário dele, o peito afunda em cada mão que pisa e a cabeça fica firme olhando
-			-- para a frente. Correndo, a coluna encolhe e estica
-			local flex = sin(a * 2 + 0.6) * rush
-			local prowl: { [string]: Vector3 } = {
-				hip = SINK * springs.low.x.X + V(-0.34 * cos(a - 0.6) * going, 0.13 * cos(a * 2 - 0.5) * going - 0.22 * dip + 0.25 * flex, 0.2 * flex),
-				pelvis = V(5 * flex + 2 * dip, 10 * sin(a) * going - 5 * swirl, -6 * cos(a - 0.6) * going),
-				body = V(-8 * flex - 5 * chest + 1.5 * breath, -17 * swing + 13 * swirl, 7 * cos(a - 1.1) * going - 5 * swirl),
-				head = V(5 * chest + 4 * flex - 3 * cos(a * 2 - 1.4) * going - 2 * breath, 8 * swing + 20 * swirl + 5 * sin(now * 0.7), -4 * cos(a - 1.5) * going + 7 * swirl),
-				jaw = V(2 + 3 * breath + 7 * rush, 0, 0),
-				grip = V(-42, -42, 0), -- os dedos se abrem para trás: pisam deitados
-				tails = V(-5 - 3 * rush, 8 + 3 * sin(now * 0.8) + 5 * rush, 1.5 + 0.7 * rush),
-			}
-			for field, v in pairs(prowl) do
-				aim[field] = aim[field]:Lerp(v, settle)
-			end
-		end
-		if keys then
-			for _, field in ipairs(FIELDS) do
+		for _, field in ipairs(FIELDS) do
+			aim[field] = aim[field] or ZERO
+			if keys then
 				aim[field] = sample(keys, field, u, aim[field])
 			end
 		end
@@ -311,8 +289,7 @@ function GuardiaoRaposa.new(at: CFrame, scale: number, blow: number): Body
 		local n = math.ceil(dt * 120)
 		local h = dt / n
 		for name, s in pairs(springs) do
-			local tail = name == "tails" or name == "low"
-			local w = TAU * (s.freq + ((if tail then 4.5 else 8) - s.freq) * snap)
+			local w = TAU * (s.freq + ((if name == "tails" then 4 else 7.5) - s.freq) * snap)
 			local d = s.damp + (0.92 - s.damp) * snap
 			for _ = 1, n do
 				s.v += ((aim[name] - s.x) * w * w - s.v * (2 * d * w)) * h
@@ -320,85 +297,100 @@ function GuardiaoRaposa.new(at: CFrame, scale: number, blow: number): Body
 			end
 		end
 
-		-- de dentro para fora
-		-- o quanto ela se deita fica por baixo dos outros giros: assim virar e balançar continuam em volta do que está em pé no mundo
-		local lie = springs.low.x
-		local tilt, bow, gaze = CFrame.Angles(rad(LEAN * lie.X), 0, 0), CFrame.Angles(rad(STOOP * lie.Y), 0, 0), CFrame.Angles(rad(-4 * lie.Z), 0, 0)
-		local hips = CF(springs.hip.x) * about(J.Quadril, turn(springs.pelvis.x) * tilt)
-		local torso = hips * about(J.Tronco, tilt:Inverse() * turn(springs.body.x) * bow)
-		local head = torso * about(J.Cabeca, bow:Inverse() * turn(springs.head.x) * gaze)
-		local hold = smooth((down - 0.3) / 0.6) -- o quanto as mãos já são patas
-		bones.Quadril, bones.Tronco, bones.Cabeca = hips, torso, head
-		bones.Queixo = head * about(J.Queixo, turn(V(-clamp(springs.jaw.x.X, -4, 24), 0, 0)))
-		for i, name in ipairs({ "D", "E" }) do
-			local s = if i == 1 then 1 else -1
-			local paw = walk.feet[i + 2]
-			local reachOut, bent = torso * springs[name].x, torso:VectorToWorldSpace(V(0.45 * s, -0.35, 0.8))
-			local shoulder, flick = torso * J["Braco" .. name], 0
-			if hold > 0 then
-				local k = paw.swing
-				local spot = root:PointToObjectSpace(paw.at) / scale
-				flick = if k > 0 then (-48 * sin(math.pi * math.min(1, k * 1.5)) * (1 - k) + 26 * math.max(0, sin(math.pi * (k * 1.6 - 0.6)))) * math.min(1, paw.lift / (0.2 * scale)) else 0 -- no ar os dedos caem; antes de pisar eles abrem para a frente
-				reachOut = reachOut:Lerp(spot + V(0, WRIST[name] + 0.012 * math.max(0, -flick), 0), hold)
-				bent = bent:Lerp(V(0.55 * s, 0.15, 1), hold)
-				shoulder += V(0, 0, clamp((spot.Z - FRONT.Z) * 0.16, -0.3, 0.3) * hold) -- a omoplata escorrega junto com o braço
-				local gap = reachOut - shoulder
-				local long = ((J["Ante" .. name] - J["Braco" .. name]).Magnitude + (J["Mao" .. name] - J["Ante" .. name]).Magnitude) * 0.985
-				if gap.Magnitude > long then -- o passo ficou longe: o ombro cede um pouco, em vez de a pata sair do chão
-					shoulder += gap.Unit * math.min(0.6, gap.Magnitude - long) * hold
+		-- a animação do arquivo por baixo
+		clock = (clock + dt * (1 + 0.4 * rush)) % clip.Time
+		local x = clock / clip.Time * clip.Frames
+		local i = math.floor(x)
+		local from, to, mix = frames[i % clip.Frames + 1], frames[(i + 1) % clip.Frames + 1], x - i
+		local function rest(name: string): CFrame
+			return from[slot[name]]:Lerp(to[slot[name]], mix)
+		end
+		-- de dentro para fora: cada osso gira na junta dele, já levado por quem o carrega
+		local function spin(name: string, r: CFrame, base: CFrame?)
+			local own = rest(name)
+			local q = own * J[name]
+			local more = (base or extra[Juntas.Up[name]]) * CF(q) * r * CF(-q)
+			extra[name] = more
+			bones[name] = more * own
+		end
+		extra.Raiz = CF(springs.hip.x)
+		bones.Raiz = extra.Raiz * rest("Raiz")
+		spin("Quadril", turn(springs.pelvis.x))
+		spin("Torax", turn(springs.chest.x))
+		spin("Pescoco", turn(springs.neck.x))
+		spin("Cabeca", turn(springs.head.x))
+		spin("Mandibula", turn(V(-clamp(springs.jaw.x.X, -9, 30), 0, 0)))
+		local pin = 10 * clamp((springs.jaw.x.X - 8) / 14, 0, 1) + 5 * rush -- orelhas para trás quando ataca
+		local twitch = math.max(0, sin(now * 0.8) - 0.93) * 90 * sin(now * 30) * calm
+		spin("OrelhaD", turn(V(pin, twitch * 0.2, 0)))
+		spin("OrelhaE", turn(V(pin, 0, 0)))
+		bones.Olhos = bones.Cabeca
+
+		for k, l in ipairs(LEGS) do
+			local f = walk.feet[k]
+			local base = bones[l.from]
+			local ankle, hip = J[l.foot], base * J[l.up]
+			local spot = root:PointToObjectSpace(f.at) / scale
+			local air = math.min(1, f.lift / (0.25 * LIFT * scale))
+			local behind = clamp((spot.Z - f.home.Z / scale) / REACH, -1.4, 1.4) -- quanto a pata está para trás do lugar dela
+			local roll = if f.down then -14 * math.max(0, behind) * going else (-46 * sin(math.pi * math.min(1, f.swing * 1.5)) * (1 - f.swing) + 20 * math.max(0, sin(math.pi * (f.swing * 1.6 - 0.6)))) * air -- sai pela ponta, cai no ar e abre para pisar
+			local spinPaw = turn(V(roll, 0, 0))
+			local goalAt = spot + V(0, ankle.Y + 6 * sin(rad(clamp(-roll, 0, 80))), 0)
+			if l.front then
+				local name = if l.side > 0 then "D" else "E"
+				local loose = clamp(if l.side > 0 then springs.free.x.X else springs.free.x.Y, 0, 1)
+				goalAt = goalAt:Lerp(l.rest + V(0, ankle.Y, 0) + springs[name].x, loose)
+				spinPaw = spinPaw:Lerp(turn(springs["R" .. name].x), loose)
+			end
+			local bend = l.bend:Lerp(l.bent, up)
+			local first = J[l.heel or l.foot]
+			local tilt, full = CFrame.identity, (first - J[l.up]).Magnitude
+			local aimed = goalAt
+			if l.heel then -- pata de trás: o calcanhar inclina quando a pata fica para trás, e cede se o corpo está baixo, em vez de a coxa dobrar toda
+				local lean = roll * 0.8 - 9 * behind * going
+				for more = 0, 7 do
+					tilt = turn(V(lean + more * 7, 0, 0))
+					aimed = goalAt + tilt * (first - ankle)
+					if (aimed - hip).Magnitude >= full * 0.93 then
+						break
+					end
 				end
 			end
-			local upper, fore, tip = Passadas.limb(torso, J["Braco" .. name], J["Ante" .. name], J["Mao" .. name], shoulder, reachOut, bent)
-			bones["Braco" .. name], bones["Ante" .. name] = upper, fore
-			local wrist = fore.Rotation * turn(springs["R" .. name].x)
-			wrist = wrist:Lerp(turn(springs["R" .. name].x) * FLATHAND[name], loose) -- de pé, as costas da pata ficam para a frente e as garras para baixo
-			wrist = if hold > 0 then wrist:Lerp(turn(V(flick, 0, 0)) * FLATHAND[name], hold) else wrist
-			local hand = CF(tip) * wrist * CF(-J["Mao" .. name])
-			bones["Mao" .. name] = hand
-			local along = (J["Mao" .. name] - J["Ante" .. name]).Unit
-			bones["Ante" .. name] = fore * about(J["Ante" .. name], CFrame.fromAxisAngle(along, twist(fore.Rotation:Inverse() * wrist, along) * 0.55)) -- o antebraço gira junto com a mão
-			local grip = if i == 1 then springs.grip.x.X else springs.grip.x.Y
-			bones["Dedos" .. name] = hand * about(J["Dedos" .. name], turn(V(0, s * grip, 0)))
-			-- perna: o pé fica plantado no mundo; ao sair do chão o calcanhar sobe primeiro e a ponta por último
-			local foot, hock = walk.feet[i], J["Pe" .. name]
-			local spot = root:PointToObjectSpace(foot.at) / scale
-			local k = foot.swing
-			local roll = if k > 0 then (-30 * sin(math.pi * math.min(1, k * 1.7)) * (1 - k) + 14 * math.max(0, sin(math.pi * (k * 1.5 - 0.5)))) * math.min(1, foot.lift / (0.2 * scale)) else 0
-			local heel = V(0, hock.Y, hock.Z) -- do ponto no chão até o tornozelo
-			local toe = V(0, 0, -1.2)
-			local ankle = spot + toe + turn(V(roll, 0, 0)) * (heel - toe)
-			local thigh, shin, reach = Passadas.limb(hips, J["Coxa" .. name], J["Canela" .. name], hock, hips * J["Coxa" .. name], ankle, (hips:VectorToWorldSpace(V(0.75 * s, 0.35, -0.85))):Lerp(V(0.5 * s, 0.2, -1), settle))
-			bones["Coxa" .. name], bones["Canela" .. name] = thigh, shin
-			bones["Pe" .. name] = CF(reach) * turn(V(roll, 0, 0)) * CF(-hock)
-		end
-
-		for _, b in ipairs(BENDS) do
-			local up, low = bones[b.up], bones[b.low]
-			bones[b.name] = CF((up * b.from):Lerp(up * b.mid, b.t):Lerp((low * b.mid):Lerp(low * b.to, b.t), b.t)) * up.Rotation:Lerp(low.Rotation, b.k) * CF(-b.at)
+			local limit = ((J[l.low] - J[l.up]).Magnitude + (first - J[l.low]).Magnitude) * 0.985
+			local gap = aimed - hip
+			if gap.Magnitude > limit then -- passo longe demais: o ombro cede um pouco, em vez de a pata sair do lugar
+				hip += gap.Unit * math.min(3.5, gap.Magnitude - limit)
+			end
+			local upper, lower, reached = Passadas.limb(base, J[l.up], J[l.low], first, hip, aimed, base:VectorToWorldSpace(bend))
+			bones[l.up], bones[l.low] = upper, lower
+			if l.heel then
+				bones[l.heel] = CF(reached) * tilt * CF(-first)
+				bones[l.foot] = CF(reached + tilt * (ankle - first)) * turn(V(roll * 0.6, 0, 0)) * CF(-ankle)
+			else
+				bones[l.foot] = CF(reached) * spinPaw * CF(-ankle)
+			end
 		end
 
 		-- as caudas: a onda corre da base para a ponta; ao andar e virar elas ficam para trás e chegam depois
 		local curl, fan, force = springs.tails.x.X, springs.tails.x.Y, clamp(springs.tails.x.Z, 0, 3)
-		wave += dt * (1.5 + 0.9 * going + 0.8 * math.max(0, force - 1))
-		drag = drag:Lerp(V(clamp(-flow.X * 1.4, -5, 5) - 5 * swirl, clamp(flow.Z * -0.6, -3, 3), 0), 1 - exp(-dt * 2.4))
-		for i, t in ipairs(TAILS) do
-			local up, floor = hips, 99
-			for g, name in ipairs(t.names) do
-				local joint, late = t.joints[g], wave - g * 0.62 + t.seed
-				local swell = 0.55 + 0.16 * g -- a ponta mexe mais que a base
-				local bend = (3.6 * sin(late) + 1.6 * sin(late * 1.7 + 1)) * swell * force
-				local side = (5.2 * sin(late * 0.83 + t.seed) + 2 * sin(late * 1.4)) * swell * force
-				bend = bend * (1 - 0.6 * t.low) + (1.6 + math.max(0, -springs.hip.x.Y) * 1.7) * t.low -- as de baixo não entram no chão
-				bend += raise[i]
-				local open = if g <= 3 then fan * t.side else 0
-				local spin = t.lift * bend + t.sway * side + V(-curl + drag.Y, drag.X * 0.5 - open, 0)
-				spin -= t.along[g] * spin:Dot(t.along[g]) -- dobra sem torcer em volta de si mesma: a faixa escura continua reta de um gomo para o outro
-				local much = spin.Magnitude
-				up = up * CF(joint) * (if much > 1e-3 then CFrame.fromAxisAngle(spin / much, rad(much)) else CFrame.identity) * CF(-joint)
-				bones[name] = up
-				floor = math.min(floor, (up * t.ends[g]).Y - (if g < #t.names then 0.75 else 0.2)) -- a grossura da cauda
+		wave += dt * (1.15 + 0.7 * going + 0.8 * math.max(0, force - 1))
+		drag = drag:Lerp(V(clamp(-flow.X * 0.5, -5, 5) - 5 * swirl, clamp(flow.Z * -0.16, -3, 3), 0), 1 - exp(-dt * 2.4))
+		for t, tail in ipairs(TAILS) do
+			local floor = 99
+			for g, name in ipairs(tail.names) do
+				local late = wave - g * 0.75 + tail.seed
+				local swell = (0.5 + 0.24 * g) * force -- a ponta mexe mais que a base
+				local px = 3.4 * swell * sin(late * 1.3) - curl * (if g == 1 then 0.7 else 1) + drag.Y - raise[t] * (if g <= 2 then 1 else 0.4)
+				local py = 3 * swell * sin(late + tail.seed * 0.7) + drag.X * 0.6 + (if g <= 2 then fan * tail.side else 0)
+				spin(name, turn(V(px, py, 0)))
+				floor = math.min(floor, (bones[name] * tail.ends[g]).Y - (if g < 5 then 4 else 1)) -- a grossura da cauda
 			end
-			raise[i] = clamp(raise[i] + (0.25 - floor) * 14 * dt, 0, 16) -- chegando perto do chão, a cauda inteira se ergue aos poucos
+			raise[t] = clamp(raise[t] + (1 - floor) * 5 * dt, 0, 14) -- chegando perto do chão, a cauda inteira se ergue aos poucos
+		end
+
+		for _, s in ipairs(SLICES) do
+			local one, two = bones[s.up], bones[s.low]
+			bones[s.name] = CF((one * s.at):Lerp(two * s.at, s.k)) * one.Rotation:Lerp(two.Rotation, s.k) * CF(-s.at)
 		end
 		return root
 	end

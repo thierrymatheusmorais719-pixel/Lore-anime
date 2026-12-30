@@ -108,6 +108,7 @@ check((cast(normal, 6)), "os golpes normais continuam saindo")
 
 print("JUNTAR ENERGIA")
 stand(300)
+SIM.run(4) -- sem resto de armadura de quem acabou de entrar
 local before = hurt()
 fire("TechniqueRequest", sage.Id, EAST)
 SIM.frames(60)
@@ -154,8 +155,25 @@ end
 
 print("GOLPES")
 for _, a in ipairs(list) do
-	local seen, n = cast(a, if a.Slot == "Z" then 30 else 27)
+	local seen, n = cast(a, if a.Shape == "Dash" then 9 elseif a.Shape == "Burst" then a.Range + 6 else 30)
 	check(seen and n > 0, a.Slot .. " " .. a.Name .. ": sai e acerta", n)
+end
+check(#list == 5, "as cinco teclas têm golpe próprio do Modo Sábio", #list)
+do -- a esfera vai junto: anda para onde quiser e só estoura no primeiro alvo
+	stand(60) care() SIM.run(7) stand(60) care()
+	p:SetAttribute("Stamina", 100)
+	local from, n, hum = #SIM.messages(p, "PowerEffect"), hits(), p.Character:FindFirstChildOfClass("Humanoid")
+	local slow = hum.WalkSpeed
+	fire("TechniqueRequest", list[1].Id, EAST)
+	SIM.frames(60)
+	check(hum.WalkSpeed > slow * 1.5 and not p.Character.HumanoidRootPart.Anchored and hits() == n, "com a esfera na mão ele corre solto", hum.WalkSpeed)
+	stand(9)
+	SIM.frames(20)
+	local bang = false
+	for k, x in ipairs(SIM.messages(p, "PowerEffect")) do if k > from and x[3] == list[1].Id and x[6] == "bate" then bang = true end end
+	check(bang and hits() > n, "e ela estoura ao encostar no inimigo", hits() - n)
+	SIM.frames(20)
+	check(hum.WalkSpeed <= slow * 1.05, "depois a velocidade volta", hum.WalkSpeed)
 end
 check((cast(normal, 6)) == false, "o Z normal dá lugar ao do Modo Sábio")
 
@@ -174,9 +192,12 @@ end
 check(low() > 25, "ele vem caindo do céu", low())
 SIM.frames(70)
 check(hits() > n, "a queda acerta quem está perto", hits() - n)
-SIM.frames(60)
-check(math.abs(low()) < 4, "e pousa no chão", low())
-check(math.abs(hurt() - before * rule.Guard) < 0.05, "em cima dele entra menos dano")
+for _ = 1, 60 do
+	workspace.CurrentCamera.CFrame = CFrame.lookAt(p.Character.HumanoidRootPart.Position + V(-110, 60, 0), p.Character.HumanoidRootPart.Position) -- de longe: de perto ele some da tela do dono
+	SIM.frames(1)
+end
+check(math.abs(low()) < 4, "e pousa no chão", low() .. " / " .. #g:GetChildren() .. " / " .. left("GuardiaoUntil"))
+check(math.abs(hurt() - before * rule.Guard) < 0.05, "em cima dele entra menos dano", hurt() .. " / " .. before)
 stand(26) care()
 local m = #SIM.messages(p, "PowerEffect")
 n = hits()
@@ -194,7 +215,19 @@ for _ = 1, 90 do
 end
 check(high - deep > 8 and high - deep < 26 and foot > 3, "andando, ele vai aos pulos, com os dois pés fora do chão", string.format("corpo sobe %.1f, pés %.1f", high - deep, foot))
 SIM.frames(60)
-check(math.abs(low()) < 4, "e para no chão")
+check(math.abs(low()) < 4, "e para no chão", low())
+do -- com ele em campo, os golpes da natureza de antes continuam no jogo
+	local wild = PowerConfig.ToadKits.Vendaval
+	check(GameConfig.kitOf(p) == "Gamabunta" and PowerConfig.slot("Vendaval", "Z", false, "Gamabunta") == wild[1] and PowerConfig.slot("Vendaval", "V", false, "Gamabunta") == list[4], "com o Gamabunta, Z, X e C são os da natureza; V e F, os do modo")
+	for _, a in ipairs(wild) do
+		p:SetAttribute("Stamina", 100)
+		stand(if a.Slot == "Z" then 30 else 27) care()
+		local n = hits()
+		fire("TechniqueRequest", a.Id, EAST)
+		SIM.run(a.CastTime + 1.4) -- sem espera a mais: ele só fica 45 segundos
+		check(hits() > n, a.Slot .. " " .. a.Name .. ": sai e acerta", hits() - n)
+	end
+end
 do -- o corpo de sapo: juntas ligadas, perna que estica, pé que não escorrega, pálpebra e a espada
 	local Sapo = require(RS.Modules.GuardiaoSapo)
 	local frog = Sapo.new(CFrame.new(0, 0, 0), 1, 0.5)
@@ -254,6 +287,13 @@ SIM.frames(60)
 check(giant() == nil, "vai embora no tempo dele", time)
 
 print("FIM")
+do -- liga de novo do zero, para medir o fim e a recarga
+	SIM.run(math.max(0, left("SabioUntil"), left(sage.Id .. "ReadyAt")) + 1)
+	stand(300)
+	fire("TechniqueRequest", sage.Id, EAST)
+	SIM.frames(260)
+	check(attr("Sabio") == true, "depois da recarga, liga de novo")
+end
 SIM.run(math.max(0, left("SabioUntil")) + 1)
 SIM.frames(30)
 check(attr("Sabio") ~= true and Olhar.stage(p.Character) == 0, "o modo acaba e o rosto volta ao normal")

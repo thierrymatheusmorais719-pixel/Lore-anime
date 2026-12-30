@@ -1,7 +1,8 @@
 --!strict
 -- VfxBijudama (ModuleScript) — ReplicatedStorage > Modules > VfxBijudama
 -- A BIJUDAMA do Modo Rikudou, do começo ao fim: a esfera rachada cresce enquanto a tecla é segurada (na boca da Kurama, se ela estiver em campo),
--- voa rasgando o ar e estoura em etapas: a esfera é sugada, incha até virar uma cúpula negra rachada, a cúpula se parte num clarão e sobe uma coluna de luz.
+-- voa rasgando o ar, para no lugar, encolhe e estoura por 4 SEGUNDOS: clarão, a cúpula negra rachada, a cúpula de luz que continua crescendo com a coluna subindo ao céu,
+-- o chão tremendo do começo ao fim e uma parede de poeira que sai da explosão e passa por cima de tudo em volta.
 -- Só desenho, no CLIENTE: o tempo segurando, o raio e o dano são do servidor (Combat.Carga e Combat.Elementos).
 
 local K = require(script.Parent:WaitForChild("LutaKit"))
@@ -10,6 +11,7 @@ local OrbeRachada = require(script.Parent:WaitForChild("OrbeRachada"))
 local Graphics = require(script.Parent:WaitForChild("Graphics"))
 local GuiService = game:GetService("GuiService")
 local Lighting = game:GetService("Lighting")
+local AudioConfig = require(script.Parent:WaitForChild("AudioConfig"))
 local PowerConfig = require(script.Parent:WaitForChild("PowerConfig"))
 local kit, Formas, V, CF, ANG, TAU = K.kit, K.Formas, K.V, K.CF, K.ANG, K.TAU
 local rgb = Color3.fromRGB
@@ -17,6 +19,7 @@ local UP = Vector3.yAxis
 local VIOLET, BLOOD, PALE, DEEP = rgb(150, 70, 255), rgb(255, 40, 70), rgb(240, 220, 255), rgb(84, 20, 190)
 
 local VfxBijudama = {}
+VfxBijudama.Last = 4 -- segundos de explosão
 VfxBijudama.Id = "VendavalRikudouC"
 VfxBijudama.Mouths = {} :: { [Model]: () -> Vector3 } -- quem está com a Kurama em campo: a frente da boca dela (GuardiaoCliente)
 
@@ -43,6 +46,9 @@ local function near(p: Vector3, far: number, power: number, time: number)
 	if d < far then
 		local CameraCine = require(script.Parent:WaitForChild("CameraCine")) -- só na hora: a câmera precisa do jogador já na tela
 		CameraCine.shake(power * (1 - 0.7 * d / far), time)
+		if CameraCine.Tremble and not CameraCine.Active then
+			CameraCine.Tremble(power * (1 - 0.7 * d / far), time)
+		end
 	end
 end
 
@@ -144,9 +150,9 @@ function VfxBijudama.fly(s: K.Scene, along: (t: number) -> CFrame, time: number)
 		local born, ringAt = os.clock(), 0
 		while os.clock() - born < time do
 			local k = (os.clock() - born) / time
-			local p = from:Lerp(goal, math.min(1, k / 0.88))
-			orb.set(p, size * (1 - 0.6 * math.clamp((k - 0.88) / 0.12, 0, 1)), if k < 0.88 then -way else Vector3.zero) -- no alvo ela é sugada para dentro: um respiro antes do estouro
-			if k >= ringAt and k < 0.88 then -- o ar se abre em anéis atrás dela
+			local p = from:Lerp(goal, math.min(1, k / 0.8))
+			orb.set(p, size * (1 - 0.6 * math.clamp((k - 0.8) / 0.2, 0, 1)), if k < 0.8 then -way else Vector3.zero) -- no alvo ela é sugada para dentro: um respiro antes do estouro
+			if k >= ringAt and k < 0.8 then -- o ar se abre em anéis atrás dela
 				ringAt = k + 0.22
 				kit.ring(K.aim(p, way) * ANG(math.rad(90), 0, 0), PALE, size * 1.5, size * 1.38, 0.4, 0.35)
 				kit.dust(K.floor(p), size * 0.6, kit.soil(p).color)
@@ -157,6 +163,12 @@ function VfxBijudama.fly(s: K.Scene, along: (t: number) -> CFrame, time: number)
 	end)
 end
 
+-- o chão embaixo deste ponto, medido um pouco de cima para acompanhar morro; sem chão ali, fica na altura do próprio ponto
+local function land(p: Vector3): Vector3
+	local top = p + UP * 14
+	local g = K.floor(top)
+	return if math.abs(g.Y - (top.Y + kit.GROUND.Y)) < 0.01 then p else g
+end
 -- uma bola de luz lisa que cresce e se apaga
 local function shine(at: Vector3, color: Color3, from: number, to: number, time: number, alpha: number)
 	local ball = kit.solid(Enum.PartType.Ball, Enum.Material.Neon, color, Vector3.one * from, CF(at), time + 0.1)
@@ -207,6 +219,97 @@ function VfxBijudama.glare(ground: Vector3, radius: number, force: number)
 	kit.light(kit.anchor(CF(ground + UP * radius * 0.5), 0.9), Color3.new(1, 1, 1), 60, 0.8)
 end
 
+-- O TREMOR: começa forte e vai baixando até a explosão acabar. Quem está longe sente menos
+function VfxBijudama.quake(ground: Vector3, reach: number, power: number, time: number)
+	local cam = workspace.CurrentCamera
+	local d = if cam then (cam.CFrame.Position - ground).Magnitude else 0
+	if d >= reach then
+		return
+	end
+	power *= (1 - 0.7 * d / reach) * (if GuiService.ReducedMotionEnabled then 0.25 else 1)
+	local CameraCine = require(script.Parent:WaitForChild("CameraCine"))
+	CameraCine.shake(power, time) -- durante uma cena
+	CameraCine.earthquake(power, time) -- com a câmera normal
+end
+
+-- A ONDA DE POEIRA: uma parede de rolos de poeira sai da explosão, rente ao chão, e corre para todos os lados até sumir lá longe
+function VfxBijudama.wave(ground: Vector3, from: number, to: number, soil: Color3, time: number)
+	local n = K.many(22)
+	local size = math.clamp(from * 0.55, 10, 58)
+	local tint = soil:Lerp(Color3.new(1, 1, 1), 0.22)
+	local hosts: { BasePart }, emitters: { ParticleEmitter }, heights = {}, {}, table.create(n, ground.Y)
+	local function place(i: number, k: number): Vector3
+		local a = i / n * TAU
+		return V(ground.X, heights[i], ground.Z) + V(math.cos(a), 0, math.sin(a)) * (from + (to - from) * k)
+	end
+	for i = 1, n do
+		local host = kit.anchor(CF(place(i, 0)), time + 2.6)
+		host.Name = "OndaDePoeira"
+		local out = V(math.cos(i / n * TAU), 0, math.sin(i / n * TAU))
+		local e = kit.emitter(kit.at(host), kit.TEX.smoke, if i % 3 == 0 then tint:Lerp(soil, 0.7) else tint, { Rate = 11, Lifetime = NumberRange.new(1, 1.7), Speed = NumberRange.new(size * 0.3, size * 0.95), SpreadAngle = Vector2.new(30, 30),
+			Acceleration = out * size * 0.5 + V(0, size * 0.12, 0), Drag = 1.2, Size = kit.seq(0, size * 0.45, 0.35, size, 1, size * 1.35), RotSpeed = NumberRange.new(-50, 50), Rotation = NumberRange.new(-180, 180),
+			Transparency = kit.seq(0, 0.4, 0.12, 0.08, 0.55, 0.4, 1, 1), LightEmission = 0, LightInfluence = 1 })
+		hosts[i], emitters[i] = host, e
+	end
+	local cam, passed, turn = workspace.CurrentCamera, false, 0
+	task.spawn(function()
+		Formas.animate(time, function(t)
+			local k = 1 - (1 - t) ^ 1.7 -- sai com tudo e vai perdendo força
+			turn = turn % n + 1 -- o chão é medido em um rolo por quadro: barato, e a poeira acompanha morro e ladeira
+			heights[turn] = land(place(turn, k)).Y
+			for i, host in ipairs(hosts) do
+				host.CFrame = CF(place(i, k) + UP * size * 0.2)
+			end
+			if cam and not passed and ((cam.CFrame.Position - ground) * K.FLAT).Magnitude < from + (to - from) * k then
+				passed = true
+				if t > 0.02 then -- a parede chega em quem está olhando: um tranco
+					near(cam.CFrame.Position, 10, 1.5, 0.45)
+					Audio.play("Vento", 0.8, 0.6)
+				end
+			end
+		end)
+		for _, e in ipairs(emitters) do
+			e.Enabled = false
+		end
+	end)
+end
+
+-- A CÚPULA DE LUZ: fica no lugar da explosão até o fim, crescendo sempre e perdendo a cor; a coluna atravessa o céu e ondas saem do pé dela
+local function sustain(ground: Vector3, radius: number, time: number)
+	local center = ground + UP * radius * 0.1
+	local layers = { { rgb(255, 250, 255), 1.15, 1.75, 0.1 }, { rgb(206, 130, 255), 1.4, 2.3, 0.35 }, { DEEP, 1.6, 2.8, 0.55 } } -- do miolo para fora: cor, diâmetro no começo e no fim, transparência
+	local balls = {}
+	for i, l in ipairs(layers) do
+		balls[i] = kit.solid(Enum.PartType.Ball, Enum.Material.Neon, l[1] :: Color3, Vector3.one * radius * (l[2] :: number), CF(center), time + 0.2)
+	end
+	local pillar = kit.solid(Enum.PartType.Cylinder, Enum.Material.Neon, PALE, V(radius * 7, 1, 1), CF(ground + UP * radius * 3.5) * ANG(0, 0, math.rad(90)), time + 0.2)
+	local halo = kit.solid(Enum.PartType.Cylinder, Enum.Material.Neon, VIOLET, V(radius * 7, 1, 1), pillar.CFrame, time + 0.2)
+	local beatAt, beat = 0.1, 0
+	Formas.animate(time, function(t)
+		local fade = math.clamp((t - 0.62) / 0.38, 0, 1) ^ 1.5
+		for i, l in ipairs(layers) do
+			local a, b, alpha = l[2] :: number, l[3] :: number, l[4] :: number
+			balls[i].Size = Vector3.one * radius * (a + (b - a) * K.out(t)) * (1 + 0.012 * math.sin(t * 60 + i))
+			balls[i].Transparency = alpha + (1 - alpha) * fade
+		end
+		local wide = radius * (0.34 + 0.2 * math.sin(math.min(1, t * 1.4) * math.pi)) * (1 - fade)
+		pillar.Size, halo.Size = V(radius * 7, wide, wide), V(radius * 7, wide * 1.7, wide * 1.7)
+		pillar.Transparency, halo.Transparency = 0.1 + 0.9 * fade, 0.6 + 0.4 * fade
+		if t >= beatAt and t < 0.8 then -- a cada batida, uma onda, fogo na beira e pedras para o alto
+			beat += 1
+			beatAt = t + 0.12
+			local r = radius * (1.1 + 0.16 * beat)
+			kit.groundRing(ground + V(0, 0.6, 0), if beat % 2 == 0 then BLOOD else PALE, r * 1.5, 0.8, 4)
+			for i = 1, 5 do
+				local at = land(ground + K.polar(beat * 1.3 + i * TAU / 5, r * 0.8))
+				kit.pack("Explosao", at + UP * radius * 0.2, { Scale = radius * 0.11, Color = if i % 2 == 0 then DEEP else rgb(214, 130, 255), Hot = PALE })
+				kit.debris(at, radius * 0.2, 3, 60, 2)
+			end
+			Formas.swirl(CF(ground + UP * radius * (0.3 + 0.25 * beat)), radius * (1.25 - 0.06 * beat), 5, radius * 0.05, if beat % 2 == 0 then VIOLET else PALE, 0.7)
+		end
+	end)
+end
+
 function VfxBijudama.boom(s: K.Scene, _goal: Vector3, ground: Vector3, radius: number)
 	local big = chargeOf(s.ability)
 	local soil = kit.soil(ground).color
@@ -215,8 +318,18 @@ function VfxBijudama.boom(s: K.Scene, _goal: Vector3, ground: Vector3, radius: n
 	-- 0. o clarão, assim que ela toca o chão
 	VfxBijudama.glare(ground, radius, 0.85 + 0.15 * big)
 	-- 1. a cúpula negra rachada brota do chão e engole tudo; o chão abre e as ondas correm
-	Audio.play("Blast", 1, 0.5 - 0.1 * big, ground)
-	near(ground, 700, 2.6 + big, 0.9 + 0.5 * big)
+	local cam = workspace.CurrentCamera
+	local heard = if cam then 1 - (cam.CFrame.Position - ground).Magnitude / 1400 else 1 -- ouvida de muito longe, mais baixa
+	if heard > 0 then
+		Audio.play("BijudamaExplode", 1.1 * heard)
+		if (AudioConfig.Proprios.BijudamaExplode or "") == "" then
+			Audio.play("BijudamaAnime", 0.9 * heard)
+		end
+		Audio.duck()
+	end
+	local last = VfxBijudama.Last
+	VfxBijudama.quake(ground, 1100, 2.6 + big, last)
+	VfxBijudama.wave(ground, radius * 0.9, radius * (4.6 + big), soil, last - 0.3)
 	shine(ground + UP * radius * 0.1, PALE, radius * 0.3, radius * 2.1, 0.3, 0.1)
 	Formas.crater(ground, radius * 0.5, VIOLET, 9)
 	kit.cracks(ground, radius * 1.05, VIOLET, 14, 6)
@@ -233,10 +346,7 @@ function VfxBijudama.boom(s: K.Scene, _goal: Vector3, ground: Vector3, radius: n
 	end)
 	dome.destroy()
 	-- 2. a cúpula se parte: clarão, fogo roxo em coroa, e a coluna de luz sobe ao céu
-	Audio.play("Blast", 1, 0.8, ground)
-	near(ground, 700, 2 + big, 0.7)
-	shine(ground + UP * radius * 0.12, PALE, radius * 1.5, radius * 2.5, 0.35, 0.05)
-	shine(ground + UP * radius * 0.12, VIOLET, radius * 1.4, radius * 3, 0.55, 0.45)
+	task.spawn(sustain, ground, radius, last - swell)
 	Formas.starburst(ground + UP * radius * 0.35, radius * 0.4, VIOLET, 0.3)
 	Formas.windDome(ground + UP * 2, radius * 1.5, 16, 1.6 + big, PALE, 0.9)
 	Formas.thrust(ground, UP, radius * 5, radius * 0.55, VIOLET, 0.95)
@@ -270,7 +380,7 @@ function VfxBijudama.boom(s: K.Scene, _goal: Vector3, ground: Vector3, radius: n
 			local r = radius * (1 + ring * 0.45)
 			kit.groundRing(ground + V(0, 0.6, 0), if ring == 2 then BLOOD else PALE, r * 1.25, 0.7, 4)
 			for i = 1, 6 do
-				local at = K.floor(ground + V(math.cos(i * 1.05 + ring), 0, math.sin(i * 1.05 + ring)) * r + UP * 6)
+				local at = land(ground + V(math.cos(i * 1.05 + ring), 0, math.sin(i * 1.05 + ring)) * r)
 				kit.dust(at, radius * 0.5, soil)
 			end
 		end)

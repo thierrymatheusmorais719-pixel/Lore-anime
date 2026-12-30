@@ -167,7 +167,8 @@ end
 
 -- som contínuo preso em `part`. Devolve (parar, está tocando?): se o arquivo não carregar, quem chamou usa o som de reserva
 function Audio.loop(name: string, part: BasePart, volume: number, pitch: number?): (() -> (), () -> boolean)
-	local id = AudioConfig.Loops[name]
+	local own = AudioConfig.Proprios[name]
+	local id = if own and own ~= "" then own else AudioConfig.Loops[name]
 	local me = game:GetService("Players").LocalPlayer
 	if not id or (me and me:GetAttribute("SomOff")) then
 		return function() end, function()

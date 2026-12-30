@@ -795,6 +795,20 @@ if REAL then -- expansão de domínio com o ClientController real: sinal de mão
 		if GUERRA == "alta" then p:SetAttribute("Awakened", true) end
 		SIM.frames(700)
 		for _, a in ipairs(if GUERRA == "base" then kit.Abilities elseif GUERRA == "alta" then kit.Awake else { PC.SunKits.Vendaval[4], PC.SunKits.Vendaval[5] }) do
+			if a.Corre then -- junta, corre e bate
+				fire:FireClient(p, p, "Vendaval", a.Id, ORIGIN, AHEAD, a.Corre.Time, a.CastTime)
+				SIM.frames(17)
+				export("luta_vento_base_Z1", V(-8, 4, -8), V(0, 2.5, 0), 60)
+				local home = me:GetPivot()
+				for f = 1, 50 do me:PivotTo(home + AHEAD * f * 0.83) SIM.frames(1) end
+				export("luta_vento_base_Z2", AHEAD * 41 + V(-11, 5, -7), AHEAD * 41 + V(0, 3, 0), 60)
+				fire:FireClient(p, p, "Vendaval", a.Id, me:GetPivot().Position + AHEAD * 4, AHEAD, "bate", a.Size)
+				SIM.frames(20)
+				export("luta_vento_base_Z3", AHEAD * 41 + V(-20, 9, 7), AHEAD * 45 + V(0, 3, 0), 60)
+				SIM.frames(300)
+				me:PivotTo(home)
+				continue
+			end
 			local at = ORIGIN + AHEAD * (if a.Shape == "Burst" then a.Range else 0)
 			local guard = a.Shape == "Counter" or a.Shape == "Shield"
 			fire:FireClient(p, p, "Vendaval", a.Id, at, AHEAD, if guard then a.Duration elseif a.Shape == "Dash" then a.Range else a.Size, if a.Shape == "Dash" then a.Range / a.Speed else a.CastTime)
@@ -821,9 +835,9 @@ if REAL then -- expansão de domínio com o ClientController real: sinal de mão
 			SIM.frames(28)
 			fire:FireClient(p, p, "Vendaval", a.Id, ORIGIN, AHEAD, "tiro", 130, 0.5)
 			local last = 0
-			for i, f in ipairs({ 50, 63, 69, 78, 96, 120 }) do
+			for i, f in ipairs({ 50, 66, 84, 110, 150, 195, 245, 295 }) do
 				SIM.frames(f - last) last = f
-				export("luta_vento_rikudou_bomba" .. i, V(-190, 60, 40), V(0, 40, -110), 62)
+				export("luta_vento_rikudou_bomba" .. i, V(-300, 80, 120), V(0, 60, -110), 66)
 			end
 		end
 		return
@@ -877,7 +891,7 @@ if REAL then -- expansão de domínio com o ClientController real: sinal de mão
 				SIM.frames(300)
 			end
 		else
-			local eye = CFrame.lookAt(V(0, 90, 260), V(0, 80, 0))
+			local eye = CFrame.lookAt(V(-300, 110, -330), V(0, 80, 0))
 			local function run(n) for _ = 1, n do workspace.CurrentCamera.CFrame = eye SIM.frames(1) workspace.CurrentCamera.CFrame = eye end end
 			local function look(name, x, y, z, ty) export("luta_rikudou_k_" .. name, V(x, y, z), V(0, ty or 78, 0), 56) end
 			p:SetAttribute("Rikudou", true)
@@ -885,11 +899,16 @@ if REAL then -- expansão de domínio com o ClientController real: sinal de mão
 			p:SetAttribute("GuardiaoTempo", 75)
 			p:SetAttribute("GuardiaoUntil", now() + 75)
 			run(260)
-			look("1frente", -60, 60, -230)
-			export("luta_rikudou_k_2dono", V(-34, 160, -66), V(0, 138, -20), 50)
+			look("1frente", -170, 90, -330, 90)
+			for n, d in ipairs({ 250, 470, 620 }) do -- como quem joga vê: atrás e acima do dono, perto, no padrão e longe
+				eye = CFrame.lookAt(V(0, 92 + d * 0.34, d * 0.94), V(0, 92, 0))
+				run(40)
+				export("luta_rikudou_k_2dono" .. n, eye.Position, V(0, 92, 0), 70)
+			end
 			-- a Bijudama: segura (três tamanhos), solta e estoura
 			local a, Carga = kit[3], require(RS.Modules.CargaClient)
-			local function side(name) export("luta_rikudou_k_" .. name, V(-330, 120, -150), V(0, 80, -40), 50) end
+			local function side(name) export("luta_rikudou_k_" .. name, V(-380, 130, -260), V(0, 90, 0), 58) end
+			eye = CFrame.lookAt(V(-380, 130, -260), V(0, 90, 0))
 			Carga.press(a.Id)
 			run(16)
 			p:SetAttribute("ChargeId", a.Id)
@@ -946,19 +965,34 @@ if REAL then -- expansão de domínio com o ClientController real: sinal de mão
 			p:SetAttribute("Sabio", true)
 			SIM.frames(60)
 			for _, a in ipairs(require(RS.Modules.PowerConfig).SageKits.Vendaval) do
-				local far = a.Shape ~= "Lane"
+				if a.Corre then -- corre com a esfera e estoura
+					fire:FireClient(p, p, "Vendaval", a.Id, ORIGIN, AHEAD, a.Corre.Time, a.CastTime)
+					SIM.frames(20)
+					export("luta_sabio_g_Z1", V(-11, 6, -9), V(0, 3, 0), 60)
+					local home = me:GetPivot()
+					for f = 1, 50 do me:PivotTo(home + AHEAD * f * 0.9) SIM.frames(1) end
+					export("luta_sabio_g_Z2", AHEAD * 45 + V(-15, 7, -9), AHEAD * 45 + V(0, 4, 0), 60)
+					fire:FireClient(p, p, "Vendaval", a.Id, me:GetPivot().Position + AHEAD * 4, AHEAD, "bate", a.Size)
+					SIM.frames(22)
+					export("luta_sabio_g_Z3", AHEAD * 45 + V(-34, 14, 10), AHEAD * 50 + V(0, 4, 0), 60)
+					SIM.frames(300)
+					me:PivotTo(home)
+					continue
+				end
+				local far = a.Shape == "Burst"
 				local at = if far then ORIGIN + AHEAD * a.Range else ORIGIN
 				fire:FireClient(p, p, "Vendaval", a.Id, at, AHEAD, a.Size, a.CastTime)
 				local gone = 0
-				for k, t in ipairs(if a.Slot == "Z" then { a.CastTime + 0.22, a.CastTime + 0.52 } elseif a.Slot == "X" then { 0.35, 0.9 } else { 0.8, 1.05, 1.5 }) do
+				local shot = false
+				for k, t in ipairs(if a.Slot == "X" then { 0.62, 0.74, 0.86 } elseif a.Slot == "C" then { 0.7, 1.15, 1.6 } elseif a.Slot == "V" then { 0.6, 1.12, 1.35 } else { 0.5, 0.95, 1.5 }) do
+					if a.Slot == "C" and not shot and t > a.CastTime then
+						SIM.frames(math.round(a.CastTime * 60) - gone)
+						gone, shot = math.round(a.CastTime * 60), true
+						fire:FireClient(p, p, "Vendaval", a.Id, ORIGIN, AHEAD, "tiro", 60)
+					end
 					SIM.frames(math.round(t * 60) - gone)
 					gone = math.round(t * 60)
-					if a.Slot == "X" and k == 2 then
-						for n = 1, 4 do fire:FireClient(p, p, "Vendaval", a.Id, at + V(n * 6 - 15, 0, (n % 2) * 9 - 4), AHEAD, "golpe") end
-						SIM.frames(12)
-						gone += 12
-					end
-					export("luta_sabio_g_" .. a.Slot .. k, if far then V(-34, 20, 12) else V(-30, 12, 14), V(0, 5, -22), 62)
+					export("luta_sabio_g_" .. a.Slot .. k, if a.Slot == "X" then V(-17, 7, 7) elseif a.Slot == "F" then V(-44, 24, 34) else V(-44, 20, 24), V(0, 4, if a.Slot == "X" then -7 elseif a.Slot == "F" then 0 else -30), 62)
 				end
 				SIM.frames(400)
 			end
@@ -1230,7 +1264,7 @@ if REAL then -- expansão de domínio com o ClientController real: sinal de mão
 				RS.Remotes.PowerEffect:FireClient(p, p, who[2], "DonoSoco", pos, (CFrame.Angles(0, yaw, 0)).LookVector, (i - 1) % 2 + 1)
 				go(100, 0, 0, 0)
 			end
-			local a = require(RS.Modules.PowerConfig).SageKits.Vendaval[3]
+			local a = require(RS.Modules.PowerConfig).ToadKits.Vendaval[3]
 			RS.Remotes.PowerEffect:FireClient(p, p, who[2], a.Id, pos, (CFrame.Angles(0, yaw, 0)).LookVector, a.Size, a.CastTime)
 			go(170, 0, 0, 0)
 			return

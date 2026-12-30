@@ -409,8 +409,9 @@ Só na ilha em que ele cai, o servidor abre um buraco de verdade e o cenário em
 
 A pasta `sons/` traz efeitos feitos só para este jogo, por programa (`tools/sons/sons.py`): `SinalMao`, `SinalFim`, `OlhoAtiva` (os olhos do Madaro Utchira acendendo), `MeteoroQueda`, `MeteoroExplosao`,
 golpes (`CorteAr`, `Toque`, `Peso`, `Hit`, `Crit`, `Dash`, `Block`, `Parry`, `Break`), pancadas (`Impact`, `Slam`, `Blast`), elementos (`Fogo`, `Gelo`, `Raio`, `Energia`), `Awaken` e `LevelUp`.
-O Roblox só toca áudio que foi enviado à conta de quem publica o jogo. Para ligar um deles: em *create.roblox.com* envie o arquivo `.ogg` como Áudio,
+O Roblox só toca áudio que foi enviado à conta de quem publica o jogo. Para ligar um deles: em *create.roblox.com* envie o arquivo `.ogg` ou `.mp3` como Áudio,
 copie o número e cole em `AudioConfig.Proprios`, assim: `SinalMao = "rbxassetid://NUMERO"`. Enquanto o campo estiver vazio, o jogo usa sons do catálogo do Roblox.
+Os do Naruto são `Rasengan.mp3` (a esfera girando, sem voz, emenda sozinha), `RasenganGolpe.mp3` e `BijudamaExplode.mp3`.
 
 ### 1.7.4 Poder Regente do Crepúsculo (Secreto, 0,2%)
 
@@ -439,13 +440,15 @@ Personagem, guerreiros, nomes e cenas originais. Quem usa comanda guardas de um 
 
 **Golpes do Naruto (Vendaval)** — números em `PowerConfig`, dano no servidor (`Combat/Elementos`), desenho em `LutasVento` e `Clones`:
 
-| Tecla | Normal | Chakra Desperto (Q) | Modo Rikudou (P) |
-|---|---|---|---|
-| Z | Rasengan | Rasengan Gigante | Garras do Sol |
-| X | Jutsu Clones das Sombras | Barragem de Clones | Nove Caudas |
-| C | Rasen Shuriken (corta 6 vezes) | Rasengan Duplo | Bijudama |
-| V | Jutsu Multiclones das Sombras | Chuva de Rasengans | Rasen Shuriken Bijudama (corta 7 vezes) |
-| F | Jutsu de Substituição | Revide dos Clones | Muralha das Orbes |
+| Tecla | Normal | Chakra Desperto (Q) | Modo Sábio (Y) | Modo Rikudou (P) |
+|---|---|---|---|---|
+| Z | Rasengan (anda e corre com ele) | Rasengan Gigante | Grande Rasengan Sábio (também correndo) | Garras do Sol |
+| X | Jutsu Clones das Sombras | Barragem de Clones | Punho do Sapo | Nove Caudas |
+| C | Rasen Shuriken (corta 6 vezes) | Rasengan Duplo | Rasen Shuriken Sábio (corta 8 vezes) | Bijudama |
+| V | Jutsu Multiclones das Sombras | Chuva de Rasengans | Óleo, Vento e Fogo | Rasen Shuriken Bijudama (corta 7 vezes) |
+| F | Jutsu de Substituição | Revide dos Clones | Canto dos Sapos | Muralha das Orbes |
+
+O Rasengan usa `Corre` no `PowerConfig`: a esfera fica na mão por até 5 segundos, você anda para onde quiser e ela estoura no primeiro inimigo que encostar (quem decide é o servidor).
 
 Os clones são cópias do corpo do jogador, com a roupa dele, só na tela: sem colisão e no máximo 18 ao mesmo tempo (`Clones.Most`). A Bijudama solta um clarão ao tocar o chão (`VfxBijudama.glare`), mais fraco com "Reduzir movimento" ou efeitos no mínimo. Teste: `tools/sim_naruto.luau`.
 
@@ -480,9 +483,10 @@ dano. Os olhos são o desenho `Olhos_Sabio.svg` do dono do jogo: `OlhosSabio` pi
 
 | Tecla | Golpe | O que faz |
 |---|---|---|
-| Z | Punho de Tronco | um punho de madeira cresce em linha reta |
-| X | Jardim de Espinhos | raízes com espinhos brotam embaixo dos inimigos, 7 acertos e sangramento |
-| C | Queda da Montanha | uma rocha cai do céu, racha o chão, atordoa e quebra defesa |
+| Z X C V F | golpes do Modo Sábio | os da tabela acima (`PowerConfig.SageKits`) |
+| Z, com o Gamabunta | Punho de Tronco | um punho de madeira cresce em linha reta |
+| X, com o Gamabunta | Jardim de Espinhos | raízes com espinhos brotam embaixo dos inimigos, 7 acertos e sangramento |
+| C, com o Gamabunta | Queda da Montanha | uma rocha cai do céu, racha o chão, atordoa e quebra defesa |
 | G | Gamabunta | chama o sapo |
 
 ![Olhos do Modo Sábio, abertos e piscando](preview/modo_sabio_olhos.png)
@@ -514,14 +518,14 @@ A pele fica amarela e ele veste camisa, calça, manto 3D, duas mangas 3D e as li
 
 ![Modo Rikudou](preview/modo_rikudou.png)
 
-**Kurama** é o modelo do arquivo `Kurama_V9` do dono do jogo (`tools/fauna/kurama_dono.py`), com 45 metros até as orelhas e até 75 segundos em campo. O arquivo é uma peça só; aqui
-ele foi separado em cabeça, mandíbula, braços, mãos, garras, pernas e nove caudas de seis gomos (`GuardiaoRaposa`). Para andar ela desce e vai nas **quatro patas** (uma de cada vez; correndo, em diagonal),
-com cada pata presa no chão, e se levanta quando para ou vai golpear. As caudas ondulam da base para a
-ponta e se erguem perto do chão, e os cliques alternam quatro golpes de garra. Não é a Enko, a raposa chefe do mapa.
-O corpo foi esticado 1,5 unidade do modelo no conversor (`LONGER`), com a mesma textura; as patas da frente e de trás são esculpidas, com quatro garras curvas; de pé, os braços caem dobrados na frente do corpo.
+**Kurama** é o modelo do arquivo `Kurama_V7_Chakra.blend` do dono do jogo, no tamanho do arquivo: 76,5 metros do focinho à garupa (1 stud = 0,28 m), nove caudas e até 75 segundos em campo.
+`tools/fauna/kurama_chakra.py` corta a peça única em ossos sem reduzir a malha (cerca de 242 mil triângulos), com as listras negras recortadas no próprio modelo, e grava `SeaMeshes/Kurama*` e `KuramaJuntas`.
+`GuardiaoRaposa` a move sempre nas **quatro patas**: parada, usa a animação do arquivo; andando, uma pata de cada vez, presa no chão; correndo, em diagonal. Os cliques alternam quatro golpes de garra.
+Na tela do dono, some só a cauda que passa entre a câmera e ele. Não é a Enko, a raposa chefe do mapa.
 
 A **Bijudama** é o `VfxBijudama` (cliente). O tempo segurando é medido no servidor (`Combat.Carga`; `Segura` e `Cheia` no `PowerConfig`) e só vale com o Modo Rikudou ligado.
 Na boca da Kurama a esfera vai de 18 a 60 studs. O estouro vem em etapas: a esfera se encolhe, vira uma cúpula negra rachada, a cúpula se parte num clarão, sobe a coluna de luz e o cogumelo roxo; cratera e pedras somem em até 9 s.
+A explosão dura **4 segundos** (`VfxBijudama.Last`): a cúpula de luz fica no lugar, a câmera treme do começo ao fim (`CameraCine.earthquake`, bem mais fraco com "Reduzir movimento") e uma parede de poeira corre pelo chão para todos os lados (`VfxBijudama.wave`).
 
 ![Bijudama](preview/bijudama.png)
 

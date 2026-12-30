@@ -137,7 +137,7 @@ PowerConfig.Fighters = { "EcoJade", "FioCobre", "PenaPrata", "MilLaminas", "Barr
 local novos: any = {
 Vendaval={Id="Vendaval", Bare=true, Name="Naruto", Despertar="Chakra Desperto", Base="EcoJade",Index=1, Element="Vento", Rarity="Raro", Symbol="folha", Sound="Vento", AuraColor=Color3.fromHex("ff9624"),SecondaryColor=Color3.fromHex("fff2ac"),Style={"Mobilidade · Vento","Q · Chakra Desperto. Concentre energia na mão e combine golpes com cópias."},
 Abilities={
-ability("Z","VendavalBaseZ","Rasengan","Rasengan","✹","Burst",{Cost=18,Cooldown=4,Damage=6.5,CastTime=0.28,Range=4,Size=8,Speed=110,Hits=1,Duration=0,Interval=0.09,Push=14,HyperArmor=true,Breaks=false,Marca=1}),
+ability("Z","VendavalBaseZ","Rasengan","Rasengan","✹","Dash",{Cost=18,Cooldown=5,Damage=9,CastTime=0.4,Range=39,Size=9,Speed=50,Segura=true,Corre={Time=5,Touch=5},Hits=1,Duration=0,Interval=0.09,Push=14,HyperArmor=true,Breaks=false,Marca=1}),
 ability("X","VendavalBaseX","Jutsu Clones das Sombras","Clones","✹","Burst",{Cost=28,Cooldown=8,Damage=2,CastTime=0.42,Range=7,Size=11,Speed=110,Hits=5,Duration=0,Interval=0.15,Push=1,HyperArmor=false,Breaks=false,Marca=1}),
 ability("C","VendavalBaseC","Rasen Shuriken","Shuriken","✹","Orb",{Cost=45,Cooldown=13,Damage=6,CastTime=0.75,Range=95,Size=17,Speed=120,Hits=1,Cortes=6,Duration=0,Interval=0.12,Push=3,HyperArmor=true,Breaks=false,Marca=1,Status="Sangramento"}),
 ability("V","VendavalBaseV","Jutsu Multiclones das Sombras","Multiclones","✹","Burst",{Cost=80,Cooldown=26,Damage=2.9,CastTime=0.95,Range=9,Size=24,Speed=148,Hits=10,Duration=0,Interval=0.13,Push=2,HyperArmor=true,Breaks=true,Marca=1}),
@@ -146,7 +146,7 @@ ability("Z","VendavalAltaZ","Rasengan Gigante","Gigante","☀","Orb",{Cost=18,Co
 ability("X","VendavalAltaX","Barragem de Clones","Barragem","✹","Burst",{Cost=28,Cooldown=6,Damage=2.2,CastTime=0.4,Range=7,Size=12,Speed=122,Hits=6,Duration=0,Interval=0.13,Push=1,HyperArmor=false,Breaks=false,Marca=1}),
 ability("C","VendavalAltaC","Rasengan Duplo","Duplo","➤","Dash",{Cost=40,Cooldown=10,Damage=15,CastTime=0.14,Range=39,Size=10,Speed=110,Hits=1,Duration=0,Interval=0.09,Push=9,HyperArmor=true,Breaks=false,Marca=1,Status="Sangramento"}),
 ability("V","VendavalAltaV","Chuva de Rasengans","Chuva","✹","Burst",{Cost=80,Cooldown=25,Damage=4.2,CastTime=1.15,Range=9,Size=32,Speed=122,Hits=8,Duration=0,Interval=0.13,Push=4,HyperArmor=true,Breaks=true,Marca=1,Status="Sangramento"}),
-ability("F","VendavalAltaF","Revide dos Clones","Revide","↺","Counter",{Cost=38,Cooldown=16,Damage=10,CastTime=0.15,Range=0,Size=21,Speed=107,Hits=1,Duration=1.25,Interval=0.09,Push=9,HyperArmor=false,Breaks=false,Marca=1})}, Texts={VendavalBaseZ="Uma esfera de vento gira na palma e joga o alvo longe.",VendavalBaseX="Cinco clones correm de todos os lados, cada um com um golpe.",VendavalBaseC="Um disco de vento que voa, abre uma cúpula e continua cortando lá dentro.",VendavalBaseV="Uma multidão de clones cerca a área e ataca em ondas.",VendavalBaseF="O próximo golpe acerta um tronco no seu lugar, e você revida.",VendavalAltaZ="Uma esfera enorme cresce acima da cabeça e é atirada.",VendavalAltaX="Os clones chutam para o alto, um atrás do outro, e o último desce.",VendavalAltaC="Avança com uma esfera em cada mão e um clone de cada lado.",VendavalAltaV="Os clones saltam para o céu e caem, cada um com uma esfera.",VendavalAltaF="O golpe defendido estoura em clones que saem socando."}},
+ability("F","VendavalAltaF","Revide dos Clones","Revide","↺","Counter",{Cost=38,Cooldown=16,Damage=10,CastTime=0.15,Range=0,Size=21,Speed=107,Hits=1,Duration=1.25,Interval=0.09,Push=9,HyperArmor=false,Breaks=false,Marca=1})}, Texts={VendavalBaseZ="A esfera de vento gira na palma: corra com ela para onde quiser por 5 segundos. Estoura no primeiro inimigo ou parede que tocar.",VendavalBaseX="Cinco clones correm de todos os lados, cada um com um golpe.",VendavalBaseC="Um disco de vento que voa, abre uma cúpula e continua cortando lá dentro.",VendavalBaseV="Uma multidão de clones cerca a área e ataca em ondas.",VendavalBaseF="O próximo golpe acerta um tronco no seu lugar, e você revida.",VendavalAltaZ="Uma esfera enorme cresce acima da cabeça e é atirada.",VendavalAltaX="Os clones chutam para o alto, um atrás do outro, e o último desce.",VendavalAltaC="Avança com uma esfera em cada mão e um clone de cada lado.",VendavalAltaV="Os clones saltam para o céu e caem, cada um com uma esfera.",VendavalAltaF="O golpe defendido estoura em clones que saem socando."}},
 ArcoVoltaico={Id="ArcoVoltaico", Bare=true, Saque=true, Name="Sasuke", Despertar="Poder Ocular", Base="FioCobre",Index=2, Element="Raio", Rarity="Raro", Symbol="bobina", Sound="Raio", AuraColor=Color3.fromHex("6958fa"),SecondaryColor=Color3.fromHex("b7faff"),Style={"Descarga · Raio","Q · Poder Ocular. Una descargas, chamas e deslocamento."},
 Abilities={
 ability("Z","ArcoVoltaicoBaseZ","Chidori","Chidori","➤","Dash",{Cost=18,Cooldown=6,Damage=10,CastTime=0.45,Range=39,Size=9,Speed=54,Hits=1,Duration=0,Interval=0.09,Push=20,HyperArmor=false,Breaks=false,Marca=2,Segura=true,Status="Eletrificado",Corre={Time=4,Touch=5}}),
@@ -404,9 +404,19 @@ for id, list in pairs(awakeLists) do
 	end
 end
 PowerConfig.AwakeKits = awakeSlot
--- as especiais do Modo Sábio (GameConfig.ModoSabio, tecla Y do Vendaval): entram no lugar das teclas Z, X e C enquanto ele durar
-local sageSlot: { [string]: { [string]: { [string]: Ability } } } = { Sabio = {}, Rikudou = {} } -- modo -> poder -> tecla
+-- as especiais do Modo Sábio (GameConfig.ModoSabio, tecla Y do Vendaval): entram no lugar das cinco teclas enquanto ele durar
+local sageSlot: { [string]: { [string]: { [string]: Ability } } } = { Sabio = {}, Gamabunta = {}, Rikudou = {} } -- modo -> poder -> tecla
 PowerConfig.SageKits = {
+	Vendaval = {
+		ability("Z", "VendavalSenninZ", "Grande Rasengan Sábio", "Rasengan", "🌀", "Dash", { Cost = 22, Cooldown = 6, Damage = 14, CastTime = 0.5, Range = 48, Size = 18, Speed = 58, Push = 24, HyperArmor = true, Marca = 16, Corre = { Time = 5, Touch = 8 } }),
+		ability("X", "VendavalSenninX", "Punho do Sapo", "Punho", "👊", "Burst", { Cost = 26, Cooldown = 6, Damage = 3.2, CastTime = 0.24, Range = 9, Size = 12, Hits = 6, Interval = 0.11, Push = 5, HyperArmor = true, Marca = 16 }),
+		ability("C", "VendavalSenninC", "Rasen Shuriken Sábio", "Shuriken", "✹", "Orb", { Cost = 46, Cooldown = 15, Damage = 11, CastTime = 0.9, Range = 135, Size = 27, Speed = 130, Hits = 1, Cortes = 8, Interval = 0.12, Push = 4, HyperArmor = true, Breaks = true, Status = "Sangramento", Marca = 16 }),
+		ability("V", "VendavalSenninV", "Óleo, Vento e Fogo", "Óleo", "🔥", "Cone", { Cost = 78, Cooldown = 24, Damage = 34, CastTime = 0.9, Range = 66, Size = 64, Push = 18, HyperArmor = true, Breaks = true, Status = "Queimadura", Marca = 16 }),
+		ability("F", "VendavalSenninF", "Canto dos Sapos", "Canto", "🐸", "Burst", { Cost = 38, Cooldown = 18, Damage = 2.6, CastTime = 0.6, Range = 0, Size = 34, Hits = 4, Interval = 0.32, Push = 0, HyperArmor = true, Status = "Atordoado", Marca = 16 }),
+	},
+}
+-- com o Gamabunta em campo (tecla G), Z, X e C são os golpes da natureza, dados junto com ele; V e F continuam os do Modo Sábio
+PowerConfig.ToadKits = {
 	Vendaval = {
 		ability("Z", "VendavalSabioZ", "Punho de Tronco", "Tronco", "👊", "Lane", { Cost = 18, Cooldown = 3.5, Damage = 8, CastTime = 0.24, Range = 64, Size = 11, Speed = 130, Push = 14, HyperArmor = true, Marca = 16 }),
 		ability("X", "VendavalSabioX", "Jardim de Espinhos", "Espinhos", "🌿", "Strikes", { Cost = 28, Cooldown = 8, Damage = 2.6, CastTime = 0.4, Range = 26, Size = 24, Hits = 7, Interval = 0.1, Push = 4, HyperArmor = true, Status = "Sangramento", Marca = 16 }),
@@ -422,7 +432,7 @@ PowerConfig.SunKits = {
 		ability("F", "VendavalRikudouF", "Muralha das Orbes", "Orbes", "⛨", "Shield", { Cost = 38, Cooldown = 18, Damage = 9, Size = 20, Hits = 9, Duration = 6, Push = 14, Marca = 17 }),
 	},
 }
-for mode, kitsOf in pairs({ Sabio = PowerConfig.SageKits, Rikudou = PowerConfig.SunKits } :: { [string]: { [string]: { Ability } } }) do
+for mode, kitsOf in pairs({ Sabio = PowerConfig.SageKits, Gamabunta = PowerConfig.ToadKits, Rikudou = PowerConfig.SunKits } :: { [string]: { [string]: { Ability } } }) do
 	for id, list in pairs(kitsOf) do
 		sageSlot[mode][id] = {}
 		for _, a in ipairs(list) do
@@ -432,6 +442,16 @@ for mode, kitsOf in pairs({ Sabio = PowerConfig.SageKits, Rikudou = PowerConfig.
 		end
 	end
 end
+for id, wise in pairs(sageSlot.Sabio) do
+	for slot, a in pairs(wise) do
+		sageSlot.Gamabunta[id][slot] = sageSlot.Gamabunta[id][slot] or a
+	end
+end
+fighterTexts.VendavalSenninZ = "Uma esfera enorme na palma: corra com ela para onde quiser. Estoura no primeiro inimigo ou parede."
+fighterTexts.VendavalSenninX = "Seis socos com a energia da natureza em volta do punho: acertam mesmo sem encostar."
+fighterTexts.VendavalSenninC = "O disco de vento cresce, voa longe e corta oito vezes dentro da cúpula."
+fighterTexts.VendavalSenninV = "Cospe óleo, sopra o vento e o fogo toma tudo à frente. Deixa queimando."
+fighterTexts.VendavalSenninF = "Quatro ondas de som saem do corpo e atordoam quem está em volta."
 fighterTexts.VendavalRikudouZ = "Três garras de luz dourada rasgam o chão em linha reta."
 fighterTexts.VendavalRikudouX = "Nove caudas douradas descem do alto, uma atrás da outra."
 fighterTexts.VendavalRikudouC = "Segure: a esfera negra cresce até ficar enorme. Solte para disparar; com a Kurama em campo, sai da boca dela."
@@ -444,7 +464,7 @@ fighterTexts.VendavalSabioC = "Uma rocha enorme cai do céu e racha o chão."
 function PowerConfig.kit(powerId: any): Kit?
 	return if type(powerId) == "string" then kits[powerId] else nil
 end
--- `awake` = com o poder desperto, a especial entra no lugar da normal; `mode` = o modo ligado (GameConfig.modeOf: "Sabio" ou "Rikudou"); as dele vêm antes de todas
+-- `awake` = com o poder desperto, a especial entra no lugar da normal; `mode` = o modo ligado (GameConfig.kitOf: "Sabio", "Gamabunta" ou "Rikudou"); as dele vêm antes de todas
 function PowerConfig.slot(powerId: any, slot: string, awake: boolean?, mode: string?): Ability?
 	local wise = if mode and type(powerId) == "string" then sageSlot[mode][powerId] else nil
 	if wise and wise[slot] then
