@@ -132,7 +132,10 @@ if ((data.waves && data.waves.movers) || data.parts.some(p => p.s.startsWith('Se
 if (data.parts.some(p => p.s.startsWith('Dono:'))) { // modelos do dono: só a casca de colisão de cada malha, com uma cor média (a malha e a imagem de verdade moram no Roblox)
   const cascos = await (await fetch('data/cascos.json')).json();
   for (const key of new Set(data.parts.map(p => p.s).filter(s => s.startsWith('Dono:')))) { const m = cascos[key.slice(5)]; if (!m) continue;
-    const g = new THREE.BufferGeometry(), c = new THREE.Color(`rgb(${m.c})`), pos = m.f.flatMap(i => [0, 1, 2].map(k => m.v[i * 3 + k] / 999)); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.computeVertexNormals();
+    const g = new THREE.BufferGeometry(), c = new THREE.Color(`rgb(${m.c})`), tri = [], P = i => [0, 1, 2].map(k => m.v[i * 3 + k] / 999);
+    for (let i = 0; i < m.f.length; i += 3) { const [a, b, d] = [P(m.f[i]), P(m.f[i + 1]), P(m.f[i + 2])], u = b.map((x, k) => x - a[k]), w = d.map((x, k) => x - a[k]); /* triangulo sem area nao tem normal e pintava a foto de preto */
+      if (Math.hypot(u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]) > 1e-9) tri.push(...a, ...b, ...d); }
+    const pos = tri; g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.computeVertexNormals();
     g.setAttribute('color', new THREE.Float32BufferAttribute(pos.map((_, i) => [c.r, c.g, c.b][i % 3]), 3)); GEO[key] = g; } }
 const headShape = new THREE.CapsuleGeometry(.5, .12, 10, 24);
 const ROUGH = { Grass: .95, Wood: .8, WoodPlanks: .85, Slate: .9, Rock: .92, Ground: .95, Pebble: .9, Marble: .35, Brick: .9 };

@@ -12,13 +12,14 @@ local PosePoderes = require(script.Parent:WaitForChild("PosePoderes"))
 local VfxElementos = require(script.Parent:WaitForChild("VfxElementos"))
 local VfxMalha = require(script.Parent:WaitForChild("VfxMalha"))
 local RoupaVento = require(script.Parent:WaitForChild("RoupaVento"))
+local RoupaModelo = require(script.Parent:WaitForChild("RoupaModelo"))
 local Espada = require(script.Parent:WaitForChild("Espada"))
 local Marcas = require(script.Parent:WaitForChild("LutasMarcas"))
 local ArcoArtes = require(script.Parent:WaitForChild("ArcoArtes"))
 
 local Lutas = {}
 export type Style = Espada.Luta & { Sound: string, Limbs: { any }, Draw: (where: () -> Vector3?, target: Vector3, step: number, color: Color3, landed: boolean, onBoom: (center: Vector3) -> ()) -> () }
-type Art = { Element: any, Elemento: any, Vfx: { [string]: any }, Poses: { [string]: any }, Luta: Style, Traje: (add: any) -> (), Cabelo: boolean? }
+type Art = { Element: any, Elemento: any, Vfx: { [string]: any }, Poses: { [string]: any }, Luta: Style, Traje: (add: any) -> (), Cabelo: boolean?, Modelo: string? }
 local arts: { [string]: Art } = {}
 Lutas.Arts = arts
 local function estiloNovo(spec: any, base: Art): Art
@@ -81,7 +82,7 @@ local function estiloNovo(spec: any, base: Art): Art
 			vfx[a.Id] = Marcas.draw(n, a)
 		end
 	end
-	return {Cabelo=vento,Luta=luta,Traje=dress,Poses=moves,Vfx=vfx,Element=Marcas.of(n).element,Elemento=Marcas.element(n)}
+	return {Cabelo=vento,Modelo=spec.Modelo,Luta=luta,Traje=dress,Poses=moves,Vfx=vfx,Element=Marcas.of(n).element,Elemento=Marcas.element(n)}
 end
 
 for _, id in ipairs(PowerConfig.Fighters) do
@@ -319,6 +320,7 @@ function Lutas.strip(char: Model)
 		gearHidden[char]=nil
 	end
 	floating[char] = nil
+	RoupaModelo.strip(char)
 	local old = char:FindFirstChild("Traje")
 	if old then
 		old:Destroy()
@@ -333,6 +335,11 @@ function Lutas.dress(char: Model, id: string, still: boolean?): Model?
 	end
 	local model = Instance.new("Model")
 	model.Name = "Traje"
+	if art.Modelo then -- o lutador tem um modelo inteiro do dono do jogo
+		RoupaModelo.wear(char, art.Modelo, model)
+		model.Parent = char
+		return model
+	end
 	if art.Cabelo then -- a roupa traz cabelo: o cabelo e o chapéu do jogador somem enquanto ela estiver no corpo (strip devolve)
 		local hidden: any = {}
 		gearHidden[char] = hidden
@@ -459,7 +466,7 @@ function Lutas.start()
 		end)
 		who.CharacterAppearanceLoaded:Connect(function() -- o cabelo do avatar chega depois do corpo
 			local art = arts[who:GetAttribute("EquippedPower") :: any]
-			if art and art.Cabelo then
+			if art and (art.Cabelo or art.Modelo) then
 				dress(who)
 			end
 		end)

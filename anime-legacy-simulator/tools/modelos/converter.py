@@ -1,6 +1,7 @@
 """Transforma os modelos enviados pelo dono do jogo em arquivos que entram no jogo pelo Rojo (ReplicatedStorage > Modelos).
 Uso (Python com numpy e zstandard):  python converter.py portal <Portal.rbxm>
                                       python converter.py kamehameha <Goku-Character-Model-Free.rbxl>
+                                      python converter.py goku <Goku-Character-Model-Free.rbxl>
 Malhas, imagens, partículas, cores e tempos saem do arquivo como estão; só mudam o lugar, o tamanho e o que é de física.
 Também guarda em cascos.json a forma aproximada de cada malha (a casca de colisão que vem no arquivo), usada só nas fotos fora do Roblox.
 """
@@ -149,5 +150,24 @@ def kamehameha(path):
                 w.inv = np.linalg.inv(quadro(p)); w.item(g_, r)
         w.grava(nome + ".rbxmx")
 
+def goku(path):
+    """O boneco R6Goku: roupa, braços e cabelo separados pelo membro do R6 a que pertencem, cada peça medida a partir do meio do membro. A cabeça, o
+    tronco e as pernas lisas e sem textura do arquivo (o manequim) ficam de fora: no jogo quem está embaixo é o corpo do próprio jogador."""
+    O, SS = ler(path); m = acha(O, "R6Goku"); k = 2 / 1.9936; meio = np.array(O[acha(O, "Torso", "MeshPart", m)]["p"]["CFrame"][0])
+    membros = {"Head": (0, 1.5), "Torso": (0, 0), "Right Arm": (1.5, 0), "Left Arm": (-1.5, 0), "Right Leg": (.5, -2), "Left Leg": (-.5, -2)}
+    w = Escritor(O, None, k); raiz = ET.SubElement(w.raiz, "Item", {"class": "Model", "referent": "RAIZ"}); ET.SubElement(ET.SubElement(raiz, "Properties"), "string", name="Name").text = "Goku"
+    pasta = {}
+    for i, n in enumerate(membros):
+        pasta[n] = ET.SubElement(raiz, "Item", {"class": "Folder", "referent": "M%d" % i}); ET.SubElement(ET.SubElement(pasta[n], "Properties"), "string", name="Name").text = n
+    for r in O[m]["k"]:
+        p = O[r]["p"]
+        if not p["TextureID"]: continue
+        d = (np.array(p["CFrame"][0]) - meio) * k; n = min(membros, key=lambda q: abs(d[0] - membros[q][0]) * 3 + abs(d[1] - membros[q][1])); base = np.eye(4); base[:3, 3] = meio + np.array(membros[n] + (0,)) / k
+        w.inv = np.linalg.inv(base); w.item(pasta[n], r, p["Name"].replace(".", "_")); print("  %-13s %-10s" % (p["Name"], n), np.round(d - np.array(membros[n] + (0,)), 2))
+    w.grava("Goku.rbxmx")
+    laranja, azul, pele, cabelo = [222, 104, 44], [38, 62, 140], [226, 178, 160], [34, 34, 36]
+    cascos({r: O[r] for r in O[m]["k"]}, SS, {**{n: laranja for n in ("Torso.002", "Torso.004", "LeftArm.001", "LeftArm.008", "LeftLeg.001", "LeftLeg.005")}, **{n: azul for n in ("Torso.001", "Torso.003", "LeftArm.002", "LeftArm.003",
+        "LeftArm.010", "LeftArm.011", "LeftLeg.002", "LeftLeg.006")}, "LeftLeg.003": [190, 70, 50], "LeftLeg.007": [190, 70, 50], "LeftArm.009": pele, "LeftArm.012": pele, "Head.001": cabelo})
+
 if __name__ == "__main__":
-    {"portal": portal, "kamehameha": kamehameha}[sys.argv[1]](*sys.argv[2:])
+    {"portal": portal, "kamehameha": kamehameha, "goku": goku}[sys.argv[1]](*sys.argv[2:])

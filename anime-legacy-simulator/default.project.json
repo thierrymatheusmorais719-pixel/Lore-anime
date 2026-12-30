@@ -15,6 +15,7 @@
       "Modelos": {
         "$className": "Folder",
         "PortalMenu": { "$path": "tools/modelos/PortalMenu.rbxmx" },
+        "Goku": { "$path": "tools/modelos/Goku.rbxmx" },
         "Kamehameha": { "$path": "tools/modelos/Kamehameha.rbxmx" },
         "KamehamehaRapido": { "$path": "tools/modelos/KamehamehaRapido.rbxmx" }
       },

@@ -620,6 +620,9 @@ end
 function Inst.GetAttribute(self, k)
 	return self._attrs[k]
 end
+function Inst.GetAttributes(self)
+	return table.clone(self._attrs)
+end
 -- Clone: copia a subárvore (propriedades, atributos e filhos) e remapeia referências internas
 -- (ex.: Part0/Part1 de Motor6D, PrimaryPart, Attachment0/1 de Trail) para as cópias, como o Roblox.
 function Inst.Clone(self)

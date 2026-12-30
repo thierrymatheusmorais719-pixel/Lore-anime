@@ -119,7 +119,37 @@ SIM.frames(24)
 check(lit(group("Saida"), "Beam") == 20, "o feixe do modo desperto sai logo", lit(group("Saida"), "Beam"))
 SIM.frames(400)
 check(group("Saida") == nil, "e some logo")
---FIM
+
+-- 6. O MODELO NO CORPO: veste, esconde o que é do avatar, e devolve tudo ao trocar
+local Lutas = require(RS.Modules.Lutas)
+local body = SIM.makeR6(1)
+body.Parent = workspace
+local shirt, pants, hat, tones = Instance.new("Shirt"), Instance.new("Pants"), Instance.new("Accessory"), Instance.new("BodyColors")
+shirt.ShirtTemplate, pants.PantsTemplate, tones.HeadColor3 = "rbxassetid://1", "rbxassetid://2", Color3.new(1, 0, 0)
+local handle = Instance.new("Part")
+handle.Name, handle.Parent = "Handle", hat
+for _, x in ipairs({ shirt, pants, hat, tones }) do x.Parent = body end
+local arm = body["Right Arm"]
+arm.Color, arm.Transparency = Color3.new(0, 1, 0), 0
+for _ = 1, 2 do Lutas.dress(body, "Zenite") end -- duas vezes: não pode duplicar nem perder o valor de antes
+local pieces, welds, limbs = 0, 0, {}
+for _, d in ipairs(body.Traje:GetChildren()) do
+	pieces += 1
+	local w = d:FindFirstChildOfClass("Weld")
+	if w and w.Part0.Parent == body and w.Part1 == d and not d.Anchored and not d.CanCollide and d.Massless then welds += 1 limbs[w.Part0.Name] = (limbs[w.Part0.Name] or 0) + 1 end
+end
+check(pieces == 19 and welds == 19, "as 19 peças do modelo presas no corpo", pieces .. " / " .. welds)
+check(limbs.Head == 1 and limbs.Torso == 4 and limbs["Right Arm"] == 4 and limbs["Left Arm"] == 4 and limbs["Right Leg"] == 3 and limbs["Left Leg"] == 3, "cada uma no seu membro")
+check(shirt.ShirtTemplate == "" and pants.PantsTemplate == "" and handle.Transparency == 1 and arm.Transparency == 1 and body.Torso.Transparency == 0, "a roupa e o cabelo do avatar somem")
+local old = 0
+for _, d in ipairs(body.Traje:GetChildren()) do if string.sub(d.Name, 1, 5) == "Lutas" then old += 1 end end
+check(old == 0, "nada da skin antiga", old)
+local copy = body:Clone() -- o retrato das janelas copia o corpo já vestido
+Lutas.strip(copy)
+check(copy.Shirt.ShirtTemplate == "rbxassetid://1" and copy["Right Arm"].Transparency == 0 and copy:FindFirstChild("Traje") == nil, "a cópia da janela também volta ao normal")
+Lutas.strip(body)
+check(shirt.ShirtTemplate == "rbxassetid://1" and pants.PantsTemplate == "rbxassetid://2" and handle.Transparency == 0 and arm.Transparency == 0 and arm.Color.G == 1 and tones.HeadColor3.R == 1 and body:FindFirstChild("Traje") == nil, "ao trocar de personagem o avatar volta inteiro")
+body:Destroy() copy:Destroy()
 check(#SIM.errors == 0, "nenhum erro de script", SIM.errors[1])
 print(string.format("RESULTADO GOKU: %d OK, %d FALHAS, %d erros de script", ok, bad, #SIM.errors))
 for _, e in ipairs(SIM.errors) do print("ERRO: " .. e) end

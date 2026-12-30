@@ -102,7 +102,7 @@ local function export(name, eye, look, fov)
 			table.insert(list, part("Sea:Dedos/" .. (if d.Name == "SignFinger" then "Falange" else "Palma"), d.Size, cfs[d], d.Color, "SmoothPlastic", 0))
 		elseif string.sub(d.Name, 1, 5) == "Lutas" and cfs[d] then
 			table.insert(list, cloth(d, cfs[d]))
-		elseif (d.Parent == me or d.Parent and d.Parent.Name == "Clone") and BICOLOR[d.Name] and (d.LocalTransparencyModifier or 0) < 1 then -- manga e mão, calça e bota
+		elseif (d.Parent == me or d.Parent and d.Parent.Name == "Clone") and BICOLOR[d.Name] and (d.Transparency or 0) < 1 and (d.LocalTransparencyModifier or 0) < 1 then -- manga e mão, calça e bota
 			local tone, tip = BICOLOR[d.Name][1], BICOLOR[d.Name][2]
 			table.insert(list, part("Rounded", V(1, 1.42, 1), cfs[d] * CFrame.new(0, 0.29, 0), tone, "Fabric", 0))
 			table.insert(list, part("Rounded", V(0.96, 0.64, 0.96), cfs[d] * CFrame.new(0, -0.68, 0), tip, "Fabric", 0))
@@ -111,6 +111,8 @@ local function export(name, eye, look, fov)
 			if cfs[d] and (d.Transparency or 0) < 1 then
 				table.insert(list, part(if string.sub(d.Name, 1, 5) == "Sabre" then "Sea:Sabre/" .. d.Name else "Block", d.Size, cfs[d], d.Color, d.Material.Name, d.Transparency or 0))
 			end
+		elseif d.Parent and d.Parent.Name == "Traje" and d.ClassName == "MeshPart" and type(d.MeshId) == "string" and d.MeshId ~= "" and cfs[d] then -- modelo do dono: forma aproximada (cascos.json)
+			table.insert(list, part("Dono:" .. string.match(d.MeshId, "%d+$"), d.Size, cfs[d], d.Color, "SmoothPlastic", 0))
 		elseif d.Parent and d.Parent.Name == "Traje" and d.Name == "Part" and cfs[d] then
 			table.insert(list, part("Rounded", d.Size, cfs[d], d.Color, "SmoothPlastic", 0))
 		elseif string.sub(d.Name, 1, 4) == "Tufo" and cfs[d] then
@@ -228,7 +230,7 @@ if PART == "roupa" then
 	Lutas.dress(me, GUERRA)
 	for i, o in ipairs({ { "Idle", 0.2, 25, 11, 3.8, 3.2 }, { "Run", 0.3, 60, 12, 3.8, 3 }, { "Idle", 0.5, 205, 11, 4, 3.2 }, { "Idle", 0.2, 30, 6, 5, 4.7 } }) do
 		me:PivotTo(CFrame.new(0, 3, 0))
-		Adapter.apply(rig, Adapter.solve(Library.sample(o[1], o[2], Library.new()), Adapter.body()))
+		Adapter.apply(rig, Library.body(o[1], o[2], Adapter.body()))
 		local dir = CFrame.Angles(0, math.rad(o[3]), 0).LookVector
 		export("luta_roupa_" .. GUERRA .. i, V(0, o[5], 0) + dir * o[4], V(0, o[6], 0), 38)
 	end

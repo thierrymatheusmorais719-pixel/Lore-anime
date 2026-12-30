@@ -1385,6 +1385,11 @@ animação de `kamehameha.rbxm` (`GolpePack`, feita por `converter_movimento.py 
 1,6 s (`CastTime`), cresce na velocidade do golpe, para em parede e apaga. `Firma` = segundos plantado depois de soltar. O dano, o alcance e os
 nomes não mudaram. Teste: `python3 tools/run_sim.py <luau> tools/sim_goku.luau`.
 
+### O modelo do Goku (`RoupaModelo`)
+Com o Goku equipado, o corpo R6 veste o modelo `R6Goku` enviado pelo dono (`tools/modelos/Goku.rbxmx`, 19 peças soldadas nos membros; refazer com
+`converter.py goku <arquivo>`). A roupa, o cabelo e os braços do avatar somem e voltam ao trocar de personagem; o rosto continua sendo o do jogador,
+porque o modelo não traz rosto. Para outro personagem: um modelo em `Modelos` com uma pasta por membro, uma linha em `SUITS` e `Modelo = "Nome"` na ficha.
+
 ## Animações R6
 
 O **jogador** agora é R6 (o arquivo do jogo já vem com `StarterPlayer.GameSettingsAvatar = R6`). Inimigos e moradores continuam R15.
