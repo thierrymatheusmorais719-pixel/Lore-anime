@@ -418,7 +418,7 @@ PowerConfig.SunKits = {
 	Vendaval = {
 		ability("Z", "VendavalRikudouZ", "Garras do Sol", "Garras", "🦊", "Lane", { Cost = 18, Cooldown = 3.2, Damage = 10, CastTime = 0.26, Range = 84, Size = 15, Speed = 165, Push = 16, HyperArmor = true, Marca = 17 }),
 		ability("X", "VendavalRikudouX", "Nove Caudas", "Caudas", "🔥", "Strikes", { Cost = 30, Cooldown = 9, Damage = 3.1, CastTime = 0.45, Range = 34, Size = 30, Hits = 9, Interval = 0.11, Push = 6, HyperArmor = true, Status = "Queimadura", Marca = 17 }),
-		ability("C", "VendavalRikudouC", "Bijudama", "Bijudama", "🌑", "Orb", { Cost = 50, Cooldown = 15, Damage = 32, CastTime = 1.5, Range = 140, Size = 36, Speed = 130, Push = 34, HyperArmor = true, Breaks = true, Status = "Repulsao", Marca = 17 }),
+		ability("C", "VendavalRikudouC", "Bijudama", "Bijudama", "🌑", "Orb", { Cost = 50, Cooldown = 15, Damage = 32, CastTime = 1.5, Range = 150, Size = 44, Speed = 130, Push = 34, Segura = true, Cheia = 2.6, HyperArmor = true, Breaks = true, Status = "Repulsao", Marca = 17 }),
 	},
 }
 for mode, kitsOf in pairs({ Sabio = PowerConfig.SageKits, Rikudou = PowerConfig.SunKits } :: { [string]: { [string]: { Ability } } }) do
@@ -433,7 +433,7 @@ for mode, kitsOf in pairs({ Sabio = PowerConfig.SageKits, Rikudou = PowerConfig.
 end
 fighterTexts.VendavalRikudouZ = "Três garras de luz dourada rasgam o chão em linha reta."
 fighterTexts.VendavalRikudouX = "Nove caudas douradas descem do alto, uma atrás da outra."
-fighterTexts.VendavalRikudouC = "Junta uma esfera negra e dispara; com a Kurama em campo, sai da boca dela."
+fighterTexts.VendavalRikudouC = "Segure: a esfera negra cresce até ficar enorme. Solte para disparar; com a Kurama em campo, sai da boca dela."
 fighterTexts.VendavalSabioZ = "Um punho de tronco cresce do braço e corre em linha reta."
 fighterTexts.VendavalSabioX = "Raízes com espinhos brotam do chão embaixo dos inimigos."
 fighterTexts.VendavalSabioC = "Uma rocha enorme cai do céu e racha o chão."

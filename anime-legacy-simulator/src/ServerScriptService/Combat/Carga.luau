@@ -8,6 +8,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerScriptService = game:GetService("ServerScriptService")
 local CargaConfig = require(ReplicatedStorage:WaitForChild("Modules"):WaitForChild("CargaConfig"))
+local GameConfig = require(ReplicatedStorage:WaitForChild("Modules"):WaitForChild("GameConfig"))
 local DataManager = require(ServerScriptService:WaitForChild("Core"):WaitForChild("DataManager"))
 local RemoteGuard = require(ServerScriptService:WaitForChild("Core"):WaitForChild("RemoteGuard"))
 local Speeds = require(script.Parent:WaitForChild("Speeds"))
@@ -57,7 +58,7 @@ function Carga.take(player: Player, id: string, powerId: string): number
 		end
 		return 0
 	end
-	return math.clamp((os.clock() - c.at) / CargaConfig.Full, 0, 1)
+	return math.clamp((os.clock() - c.at) / CargaConfig.full(powerId, id), 0, 1)
 end
 
 function Carga.start(given: Tools)
@@ -73,7 +74,7 @@ function Carga.start(given: Tools)
 		if id == "" or not data or not root or tools.busy(player) then
 			return -- "" = soltou sem atacar
 		end
-		if not CargaConfig.allows(data.EquippedPower, id, player:GetAttribute("Awakened") == true) then
+		if not CargaConfig.allows(data.EquippedPower, id, player:GetAttribute("Awakened") == true, GameConfig.modeOf(player)) then
 			return
 		end
 		local clock = workspace:GetServerTimeNow()

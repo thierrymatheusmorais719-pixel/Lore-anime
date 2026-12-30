@@ -70,19 +70,20 @@ local function own(model: Model, root: BasePart, power: GameConfig.Power, id: st
 		return nil
 	end
 	local life, over = CargaConfig.Limit, false
+	local whole = CargaConfig.full(power.Id, id)
 	local color = power.AuraColor
 	local hot = power.SecondaryColor or color
 	local who = Players:GetPlayerFromCharacter(model)
 	local tick, clean = SegurarPoder.start(style, model, root, life + 0.6, color, hot, who ~= nil and who:GetAttribute("Awakened") == true, mine)
 	local t0 = os.clock()
 	HeroMoves.play(model, function(t)
-		return style.pose(t, math.min(1, t / CargaConfig.Full))
+		return style.pose(t, math.min(1, t / whole))
 	end, life, false) -- as pernas ficam livres: dá para andar segurando
 	task.spawn(function()
 		local full = false
 		while not over and root.Parent and os.clock() - t0 < life do
 			local t = os.clock() - t0
-			local k = math.min(1, t / CargaConfig.Full)
+			local k = math.min(1, t / whole)
 			tick(t, k)
 			if k >= 1 and not full then
 				full = true
@@ -115,6 +116,7 @@ local function gather(who: any, power: GameConfig.Power, id: string, mine: boole
 		return special
 	end
 	local life = CargaConfig.Limit
+	local whole = CargaConfig.full(power.Id, id)
 	local tint = TINT[power.Id] and TINT[power.Id][id]
 	local color = tint or power.AuraColor
 	local hot = (tint or power.SecondaryColor or power.AuraColor):Lerp(WHITE, 0.45)
@@ -128,13 +130,13 @@ local function gather(who: any, power: GameConfig.Power, id: string, mine: boole
 	local orb = VfxOrbe.new(host.CFrame, { Color = color, Hot = hot, Size = 1.5, Life = life })
 	local ring = VfxMalha.new("Onda", root.CFrame, V(0.1, 0.1, 0.1), { Color = color, Life = life, Alpha = 0.55 })
 	HeroMoves.play(model, function(t) -- braços erguidos juntando energia: fica no ponto mais alto da pose, tremendo cada vez mais
-		return MovePose.hurl(math.min(t, 0.4) + (if t > 0.4 then 0.015 * math.sin(t * 50) * math.min(1, t / CargaConfig.Full) else 0), 1)
+		return MovePose.hurl(math.min(t, 0.4) + (if t > 0.4 then 0.015 * math.sin(t * 50) * math.min(1, t / whole) else 0), 1)
 	end, life, false)
 	task.spawn(function()
 		local t0 = os.clock()
 		while not over and root.Parent and os.clock() - t0 < life do
 			local t = os.clock() - t0
-			local k = math.min(1, t / CargaConfig.Full)
+			local k = math.min(1, t / whole)
 			local size = 0.35 + 1.5 * k + (if full then 0.12 * math.sin(t * 16) else 0)
 			local hands = root.CFrame * CFrame.new(0, 3.6 + size * 0.75, -0.2)
 			host.CFrame = hands
@@ -222,11 +224,12 @@ function CargaClient.press(id: string): boolean
 	local powerId = me:GetAttribute("EquippedPower")
 	local power = if type(powerId) == "string" then GameConfig.getPower(powerId) else nil
 	local ready = workspace:GetServerTimeNow() >= ((me:GetAttribute(id .. "ReadyAt") or 0) :: number)
-	if not power or not ready or not CargaConfig.allows(powerId, id, me:GetAttribute("Awakened") == true) then
+	if not power or not ready or not CargaConfig.allows(powerId, id, me:GetAttribute("Awakened") == true, GameConfig.modeOf(me)) then
 		return false
 	end
 	local mine: Hold = { id = id, at = os.clock(), sent = false, seen = false }
 	hold = mine
+	local whole = CargaConfig.full(powerId, id)
 	task.spawn(function()
 		while hold == mine do
 			local t = os.clock() - mine.at
@@ -239,7 +242,7 @@ function CargaClient.press(id: string): boolean
 				stage.sound("Skill", 0.35, 0.6)
 			end
 			if mine.sent then
-				local k = math.clamp((t - CargaConfig.Tap) / CargaConfig.Full, 0, 1)
+				local k = math.clamp((t - CargaConfig.Tap) / whole, 0, 1)
 				fill.Size = UDim2.fromScale(k, 1)
 				word.Text = if k >= 1 then "MÁXIMO" else string.format("Tamanho x%.1f", CargaConfig.size(k))
 				local held = me:GetAttribute("ChargeId") == id
@@ -248,7 +251,7 @@ function CargaClient.press(id: string): boolean
 					finish() -- o servidor cancelou (apanhou, ficou sem poder...) ou não aceitou
 					return
 				end
-				if t >= CargaConfig.Tap + CargaConfig.Full + CargaConfig.Rest then
+				if t >= CargaConfig.Tap + whole + CargaConfig.Rest then
 					CargaClient.release(id) -- cheia há tempo demais: sai sozinho
 					return
 				end

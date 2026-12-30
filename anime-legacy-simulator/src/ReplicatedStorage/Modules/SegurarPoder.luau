@@ -10,6 +10,7 @@ local K = require(script.Parent:WaitForChild("LutaKit"))
 local Audio = require(script.Parent:WaitForChild("Audio"))
 local Poses = require(script.Parent:WaitForChild("PosePoderes"))
 local VfxOrbe = require(script.Parent:WaitForChild("VfxOrbe"))
+local VfxBijudama = require(script.Parent:WaitForChild("VfxBijudama"))
 local kit, Formas, V, CF, ANG, rand, TAU = K.kit, K.Formas, K.V, K.CF, K.ANG, K.rand, K.TAU
 local P, D = Poses.P, Poses.D
 local TEX = kit.TEX
@@ -775,6 +776,14 @@ STYLE.Sombra = {
 	end,
 }
 
+-- BIJUDAMA (Modo Rikudou): braços erguidos sustentando a esfera, que cresce até ficar enorme
+STYLE.Bijudama = {
+	pose = STYLE.Azul.pose,
+	make = function(h)
+		return VfxBijudama.hold(h.root, h.life, h.keep)
+	end,
+}
+
 --------------------------------------------------------------------------------
 -- QUEM USA O QUÊ (o número é o Marca da ficha; por Id = golpe com efeito só dele)
 --------------------------------------------------------------------------------
@@ -782,7 +791,7 @@ local BY_MARK: { [number]: string } = { "Vento", "Raios", "Lua", "TresLaminas", 
 local BY_ID: { [string]: string } = {
 	ParalaxeBaseX = "Vermelho", ParalaxeAltaX = "Vermelho", ParalaxeAltaC = "Roxo", ParalaxeAltaV = "Dominio",
 	ArcoVoltaicoBaseX = "Fogo", ArcoVoltaicoBaseC = "RaiosDuplos", ArcoVoltaicoAltaZ = "LancaRaio", ArcoVoltaicoAltaX = "ChamaNegra", ArcoVoltaicoAltaC = "Costelas", ArcoVoltaicoAltaV = "Tempestade",
-	RupturaBaseV = "Arco", RupturaAltaC = "Arco",
+	RupturaBaseV = "Arco", RupturaAltaC = "Arco", VendavalRikudouC = "Bijudama",
 }
 
 local SegurarPoder = {}

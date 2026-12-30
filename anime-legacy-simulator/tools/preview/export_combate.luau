@@ -843,12 +843,30 @@ if REAL then -- expansão de domínio com o ClientController real: sinal de mão
 			run(260)
 			look("1frente", -60, 60, -230)
 			export("luta_rikudou_k_2dono", V(-34, 160, -66), V(0, 138, -20), 50)
-			local a = kit[3]
-			fire:FireClient(p, p, "Vendaval", a.Id, ORIGIN, AHEAD, a.Size, a.CastTime)
-			run(76)
-			look("3bijudama", -150, 90, -190)
-			run(34)
-			look("4dispara", -190, 90, -110)
+			-- a Bijudama: segura (três tamanhos), solta e estoura
+			local a, Carga = kit[3], require(RS.Modules.CargaClient)
+			local function side(name) export("luta_rikudou_k_" .. name, V(-330, 120, -150), V(0, 80, -40), 50) end
+			Carga.press(a.Id)
+			run(16)
+			p:SetAttribute("ChargeId", a.Id)
+			run(30)
+			side("3segura")
+			run(66)
+			side("4cresce")
+			run(66)
+			side("5cheia")
+			p:SetAttribute("ChargeId", "")
+			fire:FireClient(p, p, "Vendaval", a.Id, ORIGIN, AHEAD, a.Size * 2, 0.45, 1)
+			run(28)
+			fire:FireClient(p, p, "Vendaval", a.Id, ORIGIN, AHEAD, "tiro", 150, 1)
+			run(30)
+			side("6voa")
+			local last = 30
+			for i, f in ipairs({ 72, 80, 94, 104, 112, 124, 150, 200 }) do
+				run(f - last)
+				last = f
+				export("luta_rikudou_k_7estouro" .. i, V(-420, 130, 40), V(0, 90, -150), 58)
+			end
 		end
 		return
 	end

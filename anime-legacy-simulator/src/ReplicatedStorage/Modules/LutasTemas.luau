@@ -6,11 +6,10 @@
 -- Tudo desenho original do jogo. Só no CLIENTE: dano, alcance e tempos ficam na ficha (PowerConfig) e no servidor.
 
 local K = require(script.Parent:WaitForChild("LutaKit"))
-local OrbeRachada = require(script.Parent:WaitForChild("OrbeRachada"))
+local VfxBijudama = require(script.Parent:WaitForChild("VfxBijudama"))
 local kit, Formas, V, CF, ANG, rand, TAU = K.kit, K.Formas, K.V, K.CF, K.ANG, K.rand, K.TAU
 local rad, sin, cos = math.rad, math.sin, math.cos
 local UP = Vector3.yAxis
-local VIOLET, BLOOD = Color3.fromRGB(150, 70, 255), Color3.fromRGB(255, 40, 70)
 local INKY, WINE = Color3.fromRGB(24, 14, 22), Color3.fromRGB(96, 10, 18)
 type Along = (t: number) -> CFrame
 
@@ -251,7 +250,7 @@ local root = {
 -- 17. SOL (Modo Rikudou e a Kurama): garras de luz dourada, caudas que descem do alto e a Bijudama
 --------------------------------------------------------------------------------
 local AMBER, SEAL = Color3.fromRGB(255, 112, 14), Color3.fromRGB(64, 22, 14)
-LutasTemas.Mouths = {} :: { [Model]: () -> Vector3 } -- quem está com a Kurama em campo: a frente da boca dela (GuardiaoCliente)
+LutasTemas.Mouths = VfxBijudama.Mouths -- quem está com a Kurama em campo: a frente da boca dela (GuardiaoCliente)
 -- três riscos de garra lado a lado; `at` = o meio deles
 local function claws(at: Along, size: number, life: number, c: Color3, hot: Color3)
 	K.swarm({ n = 6, mesh = "Lamina", size = function(i) return V(size * 0.3, size * 0.5, size * (if i > 3 then 0.36 else 0.5)) end, life = life, trail = size * 0.24, glow = c, scale = up,
@@ -377,62 +376,8 @@ LutasTemas.Special = {
 			kit.dust(ground, 6, kit.soil(ground).color)
 		end,
 	}),
-	-- BIJUDAMA: a mesma esfera rachada da Enko. Com a Kurama em campo ela se junta na boca dela e desce de lá até o alvo
-	VendavalRikudouC = K.orb({
-		hold = function(s, spot, time)
-			local mouth = s.model and LutasTemas.Mouths[s.model]
-			local size = if mouth then 15 else 5
-			local orb = OrbeRachada.new(kit.folder())
-			local born = os.clock()
-			local function here(): Vector3
-				return if mouth then mouth() else spot.Position + V(0, 5.5, 0) + s.dir * 2
-			end
-			K.swarm({ n = K.many(16), mesh = "Gota", size = size * 0.09, life = time, color = function(i) return if i % 2 == 0 then VIOLET else BLOOD end, at = function(i, t)
-				local near = (i / 16 + t * 2.6) % 1 -- a energia vem de todos os lados e some dentro dela
-				return CF(here()) * ANG(i * 1.9, i * 2.4 + t * 4, 0) * CF(0, 0, size * (0.5 + 2 * (1 - near)))
-			end })
-			task.spawn(function()
-				while os.clock() - born < time do
-					local k = (os.clock() - born) / time
-					orb.set(here(), size * (0.15 + 0.85 * k ^ 0.7), Vector3.zero)
-					task.wait()
-				end
-				orb.destroy()
-			end)
-		end,
-		fly = function(s, along, time)
-			local mouth = s.model and LutasTemas.Mouths[s.model]
-			local from = if mouth then mouth() else nil
-			local size = if from then 15 else 7
-			local orb = OrbeRachada.new(kit.folder())
-			local born, last = os.clock(), from or along(0).Position
-			kit.flash(last, VIOLET, if from then 7 else 3)
-			task.spawn(function()
-				while os.clock() - born < time do
-					local k = (os.clock() - born) / time
-					local p = along(k).Position + V(0, size * 0.25, 0)
-					p = if from then from:Lerp(p, k) else p
-					orb.set(p, size, if (p - last).Magnitude > 0.01 then (last - p).Unit else Vector3.zero)
-					last = p
-					task.wait()
-				end
-				orb.destroy()
-			end)
-		end,
-		boom = function(s, goal, ground, radius)
-			kit.flash(goal, VIOLET, radius * 0.3)
-			Formas.windDome(ground + UP * 6, radius * 0.8, 6, 3, VIOLET, 0.6)
-			kit.groundRing(ground + V(0, 0.4, 0), BLOOD, radius * 1.5, 0.6, 2.6)
-			kit.groundRing(ground + V(0, 0.4, 0), VIOLET, radius * 1.1, 0.45, 1.8)
-			kit.cracks(ground, radius * 0.95, VIOLET, 13, 3)
-			kit.debris(ground, radius * 0.5, 16, 60, 1.8)
-			kit.rocks(ground, radius * 0.7, 9, 3)
-			kit.dust(ground, radius * 1.2, kit.soil(ground).color)
-			if s.mine then
-				s.mine.shake(2.2, 0.6)
-			end
-		end,
-	}),
+	-- BIJUDAMA: cresce enquanto a tecla é segurada, sai da boca da Kurama e estoura em cúpula (VfxBijudama)
+	VendavalRikudouC = K.orb({ hold = VfxBijudama.cast, fly = VfxBijudama.fly, boom = VfxBijudama.boom }),
 	-- QUEDA DA MONTANHA: a rocha desce do céu, racha o chão e se parte
 	VendavalSabioC = K.burst({
 		cast = function(s, ground, radius, time)

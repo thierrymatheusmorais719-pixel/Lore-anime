@@ -1156,7 +1156,7 @@ GameConfig.Guardioes = {
 		Charge = 1.1, Radius = 34, Blast = 10, Shock = 22, Reach = 58, Half = 15, Damage = 3.5, Push = 13, Every = 0.95, Hit = 0.45, Guard = 0.32 },
 	Gamabunta = { Species = "Gamabunta", Name = "Gamabunta", Index = 0, Scale = 4.2, Height = 38, Hover = 0, Back = 4, Ride = Vector3.new(0, 9.7, -2.6), Lift = 30, Zoom = { 40, 74, 180 }, Color = Color3.fromRGB(226, 96, 78), Pale = Color3.fromRGB(236, 224, 200),
 		Charge = 1.1, Radius = 42, Blast = 12, Shock = 26, Reach = 58, Half = 17, Damage = 3.8, Push = 18, Every = 1, Hit = 0.46, Guard = 0.36, Power = "Vendaval", Needs = "Sabio", Time = 45, Toad = true },
-	Kurama = { Species = "Kurama", Name = "Kurama", Index = 17, Scale = 12.92, Height = 160.7, Hover = 0, Back = 12, Ride = Vector3.new(-0.1, 10.45, -2.1), Lift = 112, Zoom = { 74, 215, 430 }, Color = Color3.fromRGB(255, 170, 30), Pale = Color3.fromRGB(255, 232, 150),
+	Kurama = { Species = "Kurama", Name = "Kurama", Index = 17, Scale = 12.92, Height = 180, Hover = 0, Back = 12, Ride = Vector3.new(-0.1, 11.95, -2.1), Lift = 126, Zoom = { 74, 215, 430 }, Color = Color3.fromRGB(255, 170, 30), Pale = Color3.fromRGB(255, 232, 150),
 		Charge = 1.6, Radius = 60, Blast = 13, Shock = 28, Reach = 104, Half = 24, Damage = 5, Push = 20, Every = 1.15, Hit = 0.55, Guard = 0.32, Power = "Vendaval", Needs = "Rikudou", Time = 75 }, -- 45 metros até a ponta das orelhas
 } :: { [string]: Guardian }
 function GameConfig.guardianGuard(owner: Instance): number

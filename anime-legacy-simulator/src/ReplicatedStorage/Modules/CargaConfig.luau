@@ -43,17 +43,24 @@ function CargaConfig.slow(powerId: any, id: any): number
 end
 
 -- este golpe pode ser carregado? Avanço, teleporte, escudo, domínio, gigante e meteoro não
-function CargaConfig.allows(powerId: any, id: any, awake: boolean?): boolean
+-- segundos até a carga máxima deste golpe (PowerConfig: Cheia); o normal é Full
+function CargaConfig.full(powerId: any, id: any): number
+	local ability: any = PowerConfig.ability(powerId, id)
+	return if ability and ability.Cheia then ability.Cheia else CargaConfig.Full
+end
+
+-- `mode` = o modo ligado (GameConfig.modeOf)
+function CargaConfig.allows(powerId: any, id: any, awake: boolean?, mode: string?): boolean
 	local power = if type(powerId) == "string" then GameConfig.getPower(powerId) else nil
 	if not power or type(id) ~= "string" then
 		return false
 	end
 	local ability = PowerConfig.ability(power.Id, id)
 	if ability then
-		if (ability :: any).Sage then
-			return false -- os golpes do Modo Sábio saem na hora
+		if (ability :: any).Sage and not (ability :: any).Segura then
+			return false -- os golpes dos modos Sábio e Rikudou saem na hora, menos a Bijudama
 		end
-		return (SHAPES[ability.Shape] == true or (ability :: any).Segura == true) and PowerConfig.allowed(power.Id, ability, awake == true)
+		return (SHAPES[ability.Shape] == true or (ability :: any).Segura == true) and PowerConfig.allowed(power.Id, ability, awake == true, mode)
 	end
 	if power.Id == "RegenteCrepusculo" then
 		return false -- a legião tem o ritmo dela

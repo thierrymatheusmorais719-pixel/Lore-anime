@@ -9,6 +9,8 @@ local GameConfig = require(script.Parent:WaitForChild("GameConfig"))
 local PowerConfig = require(script.Parent:WaitForChild("PowerConfig"))
 local GuardiaoDono = require(script.Parent:WaitForChild("GuardiaoDono"))
 local LutasTemas = require(script.Parent:WaitForChild("LutasTemas"))
+local OrbeRachada = require(script.Parent:WaitForChild("OrbeRachada"))
+local VfxBijudama = require(script.Parent:WaitForChild("VfxBijudama"))
 local Vfx = require(script.Parent:WaitForChild("Vfx"))
 local VfxFormas = require(script.Parent:WaitForChild("VfxFormas"))
 local HeroMoves = require(script.Parent:WaitForChild("HeroMoves"))
@@ -242,6 +244,17 @@ local function watch(who: Player)
 	end)
 	who:GetAttributeChangedSignal("EquippedPower"):Connect(function() -- quem escolheu um deles já deixa o modelo pronto
 		task.spawn(preload, who)
+	end)
+	who:GetAttributeChangedSignal("RikudouCarga"):Connect(function() -- enquanto ele junta a luz, a esfera da Bijudama já vai carregando
+		task.spawn(OrbeRachada.preload)
+	end)
+	local charging = false
+	who:GetAttributeChangedSignal("ChargeId"):Connect(function() -- segurando a Bijudama: a Kurama abre a boca e sustenta a esfera
+		local s, now = shown[who], who:GetAttribute("ChargeId") == VfxBijudama.Id
+		if s and s.handle and now ~= charging then
+			s.handle.gesture(if now then "Carrega" else "Solta", 1)
+		end
+		charging = now
 	end)
 	who.CharacterRemoving:Connect(function()
 		dismiss(who)

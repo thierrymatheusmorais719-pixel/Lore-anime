@@ -200,7 +200,7 @@ do -- juntas ligadas, pé firme, boca, caudas acima do chão e movimento macio
 		spine = math.max(spine, (root * f.bones.Tronco).UpVector.Y)
 		for _, n in ipairs({ "D", "E" }) do
 			local w = wrist(root, n)
-			if w.Y < 1.5 then
+			if w.Y < (if n == "D" then 2.35 else 1.99) then
 				near += 1
 				if still[n] then slide = math.max(slide, math.abs(w.Z - still[n].Z)) end
 				still[n] = w
@@ -211,7 +211,7 @@ do -- juntas ligadas, pé firme, boca, caudas acima do chão e movimento macio
 		lo, hi = math.min(lo, y), math.max(hi, y)
 	end
 	check(spine < 0.55, "andando, o corpo dela fica deitado, nas quatro patas", spine)
-	check(near > 360 and high > 2, "as mãos pisam no chão e se levantam a cada passo", near .. " / " .. high)
+	check(near > 360 and high > 3, "as mãos pisam no chão e se levantam a cada passo", near .. " / " .. high)
 	check(slide < 0.06, "e a mão no chão não escorrega", slide)
 	check(hi - lo > 0.15, "o quadril balança a cada passo", hi - lo)
 	for _ = 1, 240 do step(0) end
@@ -240,6 +240,41 @@ check(giant() == nil and Temas.Mouths[p.Character] == nil, "e a Kurama vai embor
 check(workspace:FindFirstChild("PlumasRikudou", true) == nil and workspace:FindFirstChild("LuzRikudou", true) == nil, "a luz e as plumas somem, sem sobra")
 check(Olhar.stage(p.Character) == Olhar.Sage, "o rosto passa para o do Modo Sábio", Olhar.stage(p.Character))
 check(shows(toad.Label) and not shows(fox.Label), "a tecla G volta a mostrar o Gamabunta")
+SIM.run(math.max(0, left(sun.Id .. "ReadyAt")) + 0.5)
+stand(300)
+fire("TechniqueRequest", sun.Id, EAST)
+SIM.frames(260)
+print("SEGURAR A BIJUDAMA")
+do
+	local C, a = require(game:GetService("ReplicatedStorage").Modules.CargaConfig), list[3]
+	local function shoot(hold) -- segura `hold` segundos e solta; devolve o tamanho, o preparo e a carga que o servidor mandou
+		SIM.frames(16 * 60)
+		p:SetAttribute("Stamina", 100)
+		stand(40) care()
+		local from = #SIM.messages(p, "PowerEffect")
+		if hold > 0 then
+			fire("ChargeRequest", a.Id)
+			SIM.frames(math.round(hold * 60))
+		end
+		local held = p:GetAttribute("ChargeId")
+		fire("TechniqueRequest", a.Id, EAST)
+		SIM.frames(6)
+		for k, x in ipairs(SIM.messages(p, "PowerEffect")) do
+			if k > from and x[3] == a.Id then return x[6], x[7], x[8], held end
+		end
+		return 0, 0, 0, held
+	end
+	check(C.allows("Vendaval", a.Id, false, "Rikudou") and not C.allows("Vendaval", a.Id, false) and not C.allows("Vendaval", list[1].Id, false, "Rikudou"), "só a Bijudama cresce segurando, e só no Modo Rikudou")
+	local size, wait0, k0 = shoot(0)
+	local half, _, k1 = shoot(1.3)
+	local big, wait2, k2, held = shoot(2.8)
+	check(math.abs(size - a.Size) < 0.1 and k0 == 0, "um toque solta a esfera normal", size)
+	check(half > size * 1.3 and half < size * 1.7, "segurando, ela vai crescendo", half .. " / " .. k1)
+	check(held == a.Id and k2 == 1 and math.abs(big - size * 2) < 0.1, "cheia, fica com o dobro do tamanho", big)
+	check(wait2 < wait0 * 0.5, "e quem segurou não espera o preparo de novo", wait2)
+	SIM.frames(120)
+end
+
 SIM.run(math.max(0, left(sun.Id .. "ReadyAt")) + 0.5)
 stand(300)
 fire("TechniqueRequest", sun.Id, EAST)

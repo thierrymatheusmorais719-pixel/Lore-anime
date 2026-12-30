@@ -519,10 +519,11 @@ end
 
 function shapes.Orb(c)
 	local a = c.ability
-	combat.hold(c.player, c.root, c.dir, a.CastTime + 0.15)
+	local cast = if (a :: any).Segura then math.max(0.45, a.CastTime * (1 - c.grow)) else a.CastTime -- quem já segurou não espera tudo de novo
+	combat.hold(c.player, c.root, c.dir, cast + 0.15)
 	local origin = c.root.Position
-	show(c, origin, c.size, a.CastTime)
-	task.delay(a.CastTime, function()
+	show(c, origin, c.size, cast)
+	task.delay(cast, function()
 		if not alive(c) then
 			return
 		end

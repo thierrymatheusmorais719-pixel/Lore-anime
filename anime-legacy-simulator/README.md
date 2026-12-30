@@ -492,7 +492,7 @@ uma luz dourada, nove caudas de luz saem das costas e os olhos (o mesmo desenho 
 |---|---|---|
 | Z | Garras do Sol | três garras de luz rasgam o chão em linha reta |
 | X | Nove Caudas | nove caudas descem do alto, uma atrás da outra, e queimam |
-| C | Bijudama | junta a esfera e dispara; com a Kurama em campo, ela sai da boca dela e quebra defesa |
+| C | Bijudama | **segure**: a esfera cresce por 2,6 s até o dobro do tamanho e do alcance (+50% de dano); solte para disparar. Com a Kurama em campo, sai da boca dela e quebra defesa |
 | G | Kurama | chama a raposa dourada (neste modo ela fica no lugar do Gamabunta na barra) |
 
 ![Modo Rikudou](preview/modo_rikudou.png)
@@ -501,6 +501,12 @@ uma luz dourada, nove caudas de luz saem das costas e os olhos (o mesmo desenho 
 ele foi separado em cabeça, mandíbula, braços, mãos, garras, pernas e nove caudas de seis gomos (`GuardiaoRaposa`). Para andar ela desce e vai nas **quatro patas** (uma de cada vez; correndo, em diagonal),
 com cada pata presa no chão, e se levanta quando para ou vai golpear. As caudas ondulam da base para a
 ponta e se erguem perto do chão, e os cliques alternam quatro golpes de garra. Não é a Enko, a raposa chefe do mapa.
+O corpo foi esticado 1,5 unidade do modelo no conversor (`LONGER`), com a mesma textura; as patas da frente e de trás são esculpidas, com quatro garras curvas; de pé, os braços caem dobrados na frente do corpo.
+
+A **Bijudama** é o `VfxBijudama` (cliente). O tempo segurando é medido no servidor (`Combat.Carga`; `Segura` e `Cheia` no `PowerConfig`) e só vale com o Modo Rikudou ligado.
+Na boca da Kurama a esfera vai de 18 a 60 studs. O estouro vem em etapas: a esfera se encolhe, vira uma cúpula negra rachada, a cúpula se parte num clarão, sobe a coluna de luz e o cogumelo roxo; cratera e pedras somem em até 9 s.
+
+![Bijudama](preview/bijudama.png)
 
 ![Kurama dourada](preview/kurama_dourada.png)
 
@@ -780,6 +786,7 @@ Sem ninguém na clareira por 10 segundos, ela volta a dormir e recupera a vida. 
 | `FoxConfig` | ReplicatedStorage > Modules | Tamanho, arena e golpes |
 | `FoxPose` | ReplicatedStorage > Modules | Corpo, patas e nove caudas independentes de nove gomos |
 | `OrbeRachada` | ReplicatedStorage > Modules | A bola preta rachada do sopro |
+| `VfxBijudama` | ReplicatedStorage > Modules | A Bijudama do Modo Rikudou: cresce segurando, voa e estoura |
 | `FoxBoss` | ServerScriptService > Combat | Cérebro e dano (tudo no servidor) |
 | `FoxClient` | StarterPlayerScripts > World | Desenho, aura, avisos e efeitos |
 | `GroundWarn` | ReplicatedStorage > Modules | Avisos vermelhos no chão e na água |
