@@ -14,6 +14,7 @@ local GameConfig = require(script.Parent:WaitForChild("GameConfig"))
 local Infinito = require(script.Parent:WaitForChild("VfxInfinito"))
 local VfxOrbe = require(script.Parent:WaitForChild("VfxOrbe"))
 local VfxMalha = require(script.Parent:WaitForChild("VfxMalha"))
+local VfxVaria = require(script.Parent:WaitForChild("VfxVaria"))
 local VfxDesenho = require(script.Parent:WaitForChild("VfxDesenho"))
 local Audio = require(script.Parent:WaitForChild("Audio"))
 local Temas = require(script.Parent:WaitForChild("LutasTemas"))
@@ -494,16 +495,17 @@ THEMES[10] = {
 	ring = { mesh = "Placa", n = 8, size = V(1.2, 1.2, 1.2), at = function(i, n, _t, clock) return ANG(0, i / n * TAU + math.floor(clock * 3) * rad(22.5), 0) * CF(0, 0.4, -4) end },
 }
 
--- 11. AR RACHADO: rachaduras em zigue-zague aparecem paradas no ar, seguram um instante e estouram em lascas
+-- 11. O AR CORTADO: riscos retos e finíssimos atravessam o alvo em ângulos sorteados, um atrás do outro, seguram um instante e o ar se solta em lascas
 local function fracture(p: Vector3, cf: CFrame, r: number, arms: number, life: number, c: Color3, hot: Color3)
+	local lean = rand(0, TAU)
 	for i = 1, arms do
-		local a = i / arms * TAU + rand(-0.3, 0.3)
-		local points = { p }
-		for k = 1, 3 do
-			local wide = a + rand(-0.35, 0.35)
-			points[k + 1] = p + cf:VectorToWorldSpace(V(cos(wide) * r * k / 3, sin(wide) * r * k / 3, rand(-0.4, 0.4)))
-		end
-		K.wire(points, if i % 2 == 0 then hot else c, math.min(0.3, r * 0.022), life, life * 0.2)
+		local a = lean + i * 2.399 + rand(-0.2, 0.2)
+		local way = cf:VectorToWorldSpace(V(cos(a), sin(a), rand(-0.25, 0.25))).Unit
+		local mid = p + cf:VectorToWorldSpace(V(-sin(a), cos(a), 0)) * rand(-0.22, 0.22) * r
+		local long = r * rand(0.65, 1.1)
+		task.delay((i - 1) * math.min(0.03, life * 0.06), function()
+			K.wire({ mid - way * long, mid + way * long }, if i % 2 == 0 then hot else c, math.min(0.26, r * 0.02), life, math.min(0.07, life * 0.2))
+		end)
 	end
 end
 THEMES[11] = {
@@ -521,15 +523,14 @@ THEMES[11] = {
 		end
 	end,
 	wave = function(along, width, time, _big, c, hot)
-		local points = {}
-		for i = 0, 9 do
-			points[i + 1] = (along(i / 9) * CF((if i % 2 == 0 then 1 else -1) * width * 0.22, 1 + (i % 3) * width * 0.12, 0)).Position
-		end
-		K.wire(points, hot, math.min(0.4, width * 0.045), time + 0.35, time)
+		local roll = rand(0.3, 1.1) * (if math.random() < 0.5 then -1 else 1)
+		VfxDesenho.fly(along, width * 0.62, time, c, hot, roll, true) -- o corte grande, cada vez num ângulo
+		VfxDesenho.fly(function(t) return along(t) * CF(0, 0, width * 0.16) end, width * 0.42, time, hot, c, -roll * 0.8, false)
 		task.spawn(function()
-			for i = 2, 10, 2 do
+			for i = 1, 4 do -- por onde passa, o ar abre em riscos
 				task.wait(time / 5)
-				fracture(points[i], along(0).Rotation, width * 0.5, 4, 0.35, c, hot)
+				local at = along(i / 5)
+				fracture(at.Position, at.Rotation, width * 0.42, 3, 0.3, c, hot)
 			end
 		end)
 	end,
@@ -598,15 +599,28 @@ for index, form in pairs({ [1] = "Espiral", [3] = "Jato", [4] = "Jato", [6] = "C
 end
 local BARE: { [Theme]: boolean } = { [THEMES[5]] = true } -- a borracha não solta fumaça colorida
 local CLEAN: { [Theme]: boolean } = { [THEMES[4]] = true, [THEMES[14]] = true } -- as lâminas do 4 são só corte limpo; o jade traz a fumaça branca dele
+-- a fumaça também se reveza: num golpe abre do jeito do personagem, no seguinte de outro jeito
+local OTHER: { [string]: string } = { Espiral = "Anel", Jato = "Espiral", Coluna = "Anel", Anel = "Espiral" }
+local function puff(theme: Theme): string?
+	local own = FORMS[theme]
+	return if VfxVaria.turn(theme, 3) < 3 then own else OTHER[own or "Anel"]
+end
+local INDEX: { [Theme]: number } = {}
+for index, theme in pairs(THEMES) do
+	INDEX[theme] = index
+end
 local function strike(theme: Theme, p: Vector3, ground: Vector3, dir: Vector3, r: number, i: number, big: boolean, c: Color3, hot: Color3)
 	theme.burst(p, ground, dir, r, i, big, c, hot)
+	if big or i <= 1 or i % 2 == 0 then -- a forma do acerto, uma diferente a cada golpe
+		VfxVaria.impact(INDEX[theme], p, ground, dir, r, big, c, hot)
+	end
 	if BARE[theme] then
 		return
 	end
 	local floor = p.Y - ground.Y < r * 0.8 + 4
 	if big then
 		if not CLEAN[theme] then
-			VfxDesenho.boom(p:Lerp(ground, 0.4) + V(0, r * 0.12, 0), c, r * 0.72, 0.5, hot, nil, FORMS[theme], dir)
+			VfxDesenho.boom(p:Lerp(ground, 0.4) + V(0, r * 0.12, 0), c, r * 0.72, 0.5, hot, nil, puff(theme), dir)
 		end
 		Formas.starburst(p, math.clamp(r * 0.14, 1, 3), hot, 0.2)
 		kit.groundRing(ground + V(0, 0.3, 0), hot, r * 1.4, 0.45, 1.8)
@@ -615,7 +629,7 @@ local function strike(theme: Theme, p: Vector3, ground: Vector3, dir: Vector3, r
 		kit.dust(ground, r, kit.soil(ground).color)
 	elseif i <= 1 or i % 3 == 0 then -- nos golpes repetidos, só de vez em quando
 		if not CLEAN[theme] then
-			VfxDesenho.boom(p + dir * r * 0.2, c, r * (if i <= 1 then 0.6 else 0.42), 0.34, hot, nil, FORMS[theme], dir)
+			VfxDesenho.boom(p + dir * r * 0.2, c, r * (if i <= 1 then 0.6 else 0.42), 0.34, hot, nil, puff(theme), dir)
 		end
 		Formas.starburst(p + dir * r * 0.3, math.clamp(r * 0.1, 0.6, 1.6), hot, 0.14)
 		if floor then

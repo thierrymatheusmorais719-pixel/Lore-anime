@@ -512,9 +512,10 @@ local function moving(actor: Actor, k: number, dt: number)
 	put("Walk", u, k * front * (1 - run))
 	local w = k * front * run
 	if w > 0.001 then
-		Library.sample("Run", u, buffer)
-		if pack and actor.player then -- cada personagem corre do seu jeito: os mais rápidos levam os braços para trás
-			local style = (perfisCorrida[actor.player:GetAttribute("EquippedPower") :: any] or 0) / 55 * Config.EstiloBracos
+		local power = if actor.player then actor.player:GetAttribute("EquippedPower") :: any else nil
+		Library.sample(if power and Config.CorridaNinja[power] and not Config.CorridaDoPacote then "RunNinja" else "Run", u, buffer)
+		if pack and power and Config.CorridaDoPacote then -- cada personagem corre do seu jeito: os mais rápidos levam os braços para trás
+			local style = (perfisCorrida[power] or 0) / 55 * Config.EstiloBracos
 			for i = 1, 6 do
 				buffer[9 + i] += (BACK[i] - buffer[9 + i]) * style
 			end

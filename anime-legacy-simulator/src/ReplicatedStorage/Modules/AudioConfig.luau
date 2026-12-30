@@ -63,6 +63,7 @@ AudioConfig.Sounds = {
 	BijudamaExplode = { pack(EXPLODE, 1, 0.8, 0, nil, 4, 0.27), pack(TROVAO2, 1, 0.7, 0, "Graves", 4), pack(ESTRONDO, 1, 0.9, 0.05, "Graves", 7), pack(GRAVE, 0.9, 0.7, 0.45, "Graves", 3, 0.28), pack(DESABA, 0.55, 0.8, 0.6, nil, 3.6) },
 	Slam = { pack(MARRETA, 0.7, 0.7, 0, nil, 1.2), pack(TROVAO, 0.9, 0.85, 0, "Graves", 2.6, nil, { TROVAO2 }) },
 	Roar = { layer(ROAR, 1, 0.9), layer(DEEP, 0.7, 0.7, 0.1, "Graves") },
+	RugidoRaposa = { layer(ROAR, 1, 0.52), layer(ROAR, 0.7, 0.74, 0.06), layer(DEEP, 0.9, 0.55, 0, "Graves"), pack(ESTRONDO, 0.45, 0.8, 0.1, "Graves", 3) }, -- a Kurama: o rugido bem grave, em duas vozes, e o chão vibrando
 	-- sinais de mão: um "tsu" seco por troca; no último as palmas se fecham com peso
 	SinalMao = { layer(WHOOSH, 0.9, 2.5, 0, nil, 0.1), layer(SLASH, 0.3, 2.1, 0, nil, 0.08) },
 	SinalFim = { layer(WHOOSH, 0.9, 1.9, 0, nil, 0.16), layer(HIT, 0.55, 1.5, 0, nil, 0.3), layer(DEEP, 0.6, 1, 0.02, "Graves", 0.9) },

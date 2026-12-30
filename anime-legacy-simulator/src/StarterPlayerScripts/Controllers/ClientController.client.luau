@@ -1164,6 +1164,7 @@ local function specialEffect(who: any, mine: boolean, power: GameConfig.Power, k
 end
 
 Peso.Socos = { [1] = "Punch1", [2] = "Punch2", [3] = "Punch3", [5] = "Punch4" } -- no R6, os golpes desenhados no Blender
+Peso.Lado = setmetatable({}, { __mode = "k" }) :: any -- uma sequência começa pela esquerda e a seguinte pela direita, no espelho
 -- LUTA: pose, efeitos e som de um golpe da sequência, nos mesmos tempos do servidor
 local lastSent, nextSwing = 0, 0 -- ritmo dos seus golpes (ver "segurar o clique")
 local function fight(who: any, mine: boolean, pos: Vector3, step: number, landed: boolean, color: Color3)
@@ -1183,14 +1184,22 @@ local function fight(who: any, mine: boolean, pos: Vector3, step: number, landed
 	local pose, time = step, HeroPose.golpeTime(move)
 	local luta = Peso.Lutas.of(who) -- lutador com jeito próprio de lutar
 	local blade = if (luta or Peso.Espada.has(model)) and not (seated and final) then Peso.Espada.golpe(move, step, luta) else nil -- quem usa espada corta em vez de socar
-	local posed = not blade and not seated and Peso.Socos[step] ~= nil and HeroMoves.clip(model, Peso.Socos[step], time, final) or HeroMoves.play(model, function(t)
+	if model and step == 1 then
+		Peso.Lado[model] = not Peso.Lado[model]
+	end
+	local other = model ~= nil and Peso.Lado[model] == true and not blade and HeroMoves.r6(model)
+	local left = step % 2 == 0
+	if not blade and HeroMoves.r6(model) then -- no R6 o primeiro soco é de esquerda; no espelho, de direita
+		left = (step % 2 == 1) ~= other
+	end
+	local posed = not blade and not seated and Peso.Socos[step] ~= nil and HeroMoves.clip(model, Peso.Socos[step] .. (if other then "B" else ""), time, final) or HeroMoves.play(model, function(t)
 		if seated and final then
 			return HeroPose.combo(4, t / HeroPose.ComboTime) -- no barco não dá para saltar
 		end
 		return if blade then blade(t) else HeroPose.golpe(move, pose, t)
 	end, if seated and final then HeroPose.ComboTime else time, final)
 	if posed and model then -- a mão ou o pé deste golpe risca o ar
-		Peso.Rastro.play(model, color, math.min(time, 0.45), if luta then luta.Limbs[step] elseif step == 3 and not blade and HeroMoves.r6(model) then { "LeftFoot" } elseif step == 3 or final then nil else { if step % 2 == 0 then "LeftHand" else "RightHand" })
+		Peso.Rastro.play(model, color, math.min(time, 0.45), if luta then luta.Limbs[step] elseif step == 3 and not blade and HeroMoves.r6(model) then { if other then "RightFoot" else "LeftFoot" } elseif step == 3 or final then nil else { if left then "LeftHand" else "RightHand" })
 	end
 	if blade then
 		Peso.Espada.swing(model, if final then move.Delay + 0.12 elseif move.Hits > 1 then move.Hits * move.Interval else 0.24)

@@ -190,7 +190,7 @@ check(an > 10 and a < 0.45, "correndo, o pé apoiado acompanha o chão", string.
 check(bn > 10 and b < 0.45, "andando, o pé apoiado acompanha o chão", string.format("%.2f (%d)", b, bn))
 go(1, 0, 0, 0, true)
 
--- CORRIDA NINJA: corpo deitado para a frente e os dois braços soltos para trás; curva deita o corpo
+-- CORRIDA: disparada com os braços cortando o ar; os ninjas correm com os dois braços soltos para trás; curva deita o corpo
 local function arms(power) -- média da posição das mãos numa volta (Z+ = atrás) e o quanto elas balançam
 	local old = p:GetAttribute("EquippedPower")
 	p:SetAttribute("EquippedPower", power)
@@ -206,8 +206,8 @@ local function arms(power) -- média da posição das mãos numa volta (Z+ = atr
 	return sum, hi - lo, tilt
 end
 local calm, swing, tilt = arms("Nenhum")
-local fast = arms("RastroSolar")
-check(tilt < -0.45 and tilt > -0.7, "corrida: tronco inclinado, sem deitar no chão", tilt)
+local fast, sway, low = arms("Vendaval")
+check(tilt < -0.33 and tilt > -0.55 and low < tilt - 0.15, "corrida: tronco inclinado, sem deitar no chão", tilt)
 do -- ANDAR na velocidade normal (16): ereto, e cada braço balança ao contrário da perna do mesmo lado
 	go(1, 0, 0, 16, true)
 	local up, lo, hi, against, n = 0, 9, -9, 0, 60
@@ -221,8 +221,8 @@ do -- ANDAR na velocidade normal (16): ereto, e cada braço balança ao contrár
 	check(Controller.state(me) == "Walk" and up > 0.97, "andando: corpo ereto", up)
 	check(lo < -0.5 and hi > 0.6 and against > 0.6, "andando: os braços balançam para a frente e para trás, ao contrário das pernas", string.format("%.2f a %.2f, %.2f", lo, hi, against))
 end
-check(calm > 0.4 and swing > 0.15 and swing < 1.4, "corrida: a mão fica atrás do corpo, com um balanço pequeno (studs)", string.format("%.2f / %.2f", calm, swing))
-check(fast > calm, "corrida: o personagem rápido leva os braços ainda mais para trás", string.format("%.2f contra %.2f", fast, calm))
+check(swing > 2 and swing < 4.2, "corrida: os braços vão da frente para trás do corpo (studs)", string.format("%.2f / %.2f", calm, swing))
+check(fast > calm + 0.3 and fast > 0.4 and sway < 1.4, "corrida ninja: as mãos ficam atrás do corpo, com um balanço pequeno", string.format("%.2f contra %.2f, %.2f", fast, calm, sway))
 for _ = 1, 40 do
 	root.CFrame *= CFrame.Angles(0, 0.05, 0)
 	go(1 / 60, 0, 0, 26, true)
@@ -258,7 +258,7 @@ check(Controller.state(me) ~= "Punch4" and Controller.Actors[me].layer == nil, "
 do
 	local Clips = Library.Clips
 	local D = require(A.AnimationDefinitions)
-	check(Clips.Run == D.Run and Clips.Idle == D.Idle and Clips.Point == D.PackPoint and D.PackRun ~= nil, "a corrida é a ninja, o gesto é do pacote e as animações dele continuam guardadas")
+	check(Clips.Run == D.Run and Clips.Idle == D.Idle and Clips.Point == D.PackPoint and D.PackRun ~= nil, "a corrida é a do jogo, o gesto é do pacote e as animações dele continuam guardadas")
 	local u, v = Library.sample("Jump", 0.4, Library.new()), Library.sample("JumpB", 0.4, Library.new())
 	check(math.abs(u[10] - v[13]) < 1e-6 and math.abs(u[11] + v[14]) < 1e-6 and math.abs(u[16] - v[20]) < 1e-6 and math.abs(u[5] + v[5]) < 1e-6, "versão espelhada correta")
 	local feet = {}

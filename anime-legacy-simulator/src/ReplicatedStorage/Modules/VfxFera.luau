@@ -8,6 +8,7 @@
 local Lighting = game:GetService("Lighting")
 local K = require(script.Parent:WaitForChild("LutaKit"))
 local VfxMalha = require(script.Parent:WaitForChild("VfxMalha"))
+local VfxFaisca = require(script.Parent:WaitForChild("VfxFaisca"))
 local Graphics = require(script.Parent:WaitForChild("Graphics"))
 local CameraCine = require(script.Parent:WaitForChild("CameraCine"))
 local Scenery = require(script.Parent:WaitForChild("Scenery"))
@@ -31,6 +32,17 @@ end
 
 -- um raio que anda pelo chão, do centro para fora: uma fita só, em zigue-zague, que acende pedaço por pedaço (leve: dezenas ao mesmo tempo)
 function VfxFera.creep(center: Vector3, a: number, reach: number, width: number, steps: number, wait: number)
+	if VfxMalha.has("Estalo3") then -- raio 3D rastejando: dois trechos que seguem o chão, um continuando o outro
+		local tints = { body = if math.floor(a * 7) % 3 == 0 then SKY else BLUE, core = VfxFaisca.Blue.core }
+		local lead = K.floor(center) + V(0, 0.4, 0)
+		for i = 1, 2 do
+			local spot = K.floor(center + K.polar(a + rand(-0.22, 0.22), reach * i / 2 * rand(0.88, 1.04), 2)) + V(0, 0.4, 0)
+			VfxFaisca.bolt(lead, spot, math.clamp(width * 0.8, 0.2, 0.8), 0.24 + 0.1 * i, tints)
+			lead = spot
+			task.wait(steps * wait * 0.5)
+		end
+		return
+	end
 	local n = steps * 2
 	local life = n * wait * 0.5 + 0.26
 	local first = K.floor(center) + V(0, 0.4, 0)

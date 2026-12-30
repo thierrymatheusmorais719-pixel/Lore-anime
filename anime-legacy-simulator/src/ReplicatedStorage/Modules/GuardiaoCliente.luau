@@ -18,6 +18,8 @@ local HeroPose = require(script.Parent:WaitForChild("HeroPose"))
 local CameraCine = require(script.Parent:WaitForChild("CameraCine"))
 local SabioCliente = require(script.Parent:WaitForChild("SabioCliente"))
 local Audio = require(script.Parent:WaitForChild("Audio"))
+local VfxRugido = require(script.Parent:WaitForChild("VfxRugido"))
+local GuardiaoRaposa = require(script.Parent:WaitForChild("GuardiaoRaposa"))
 local kit = Vfx.kit
 local V, CF = Vector3.new, CFrame.new
 local UP, FLAT = Vector3.yAxis, V(1, 0, 1)
@@ -179,6 +181,21 @@ local function raise(who: Player, blow: number, fresh: boolean)
 	end else nil)
 	if s.handle.mouth then
 		LutasTemas.Mouths[model] = s.handle.mouth
+	end
+	local mouth = s.handle.mouth
+	if mouth and fresh then -- a Kurama chega rugindo
+		local from, to = GuardiaoRaposa.Roar[1] * blow, GuardiaoRaposa.Roar[2] * blow
+		task.delay(math.max(0, from - (os.clock() - born)), function()
+			local function alive(): boolean
+				return s.on and shown[who] == s and body.Parent ~= nil
+			end
+			if alive() then
+				VfxRugido.play(mouth, function(): Vector3
+					local flat = body.CFrame.LookVector * FLAT
+					return (if flat.Magnitude > 0.05 then flat.Unit else V(0, 0, -1)) + V(0, 0.04, 0)
+				end, (body.Position + kit.GROUND).Y, rule.Height, to - from, rule.Color, rule.Pale, mine, alive)
+			end
+		end)
 	end
 	if rule.Ride then
 		board(s, body, blow)

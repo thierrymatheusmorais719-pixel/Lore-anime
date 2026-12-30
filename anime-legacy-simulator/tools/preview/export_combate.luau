@@ -77,7 +77,7 @@ local function export(name, eye, look, fov)
 				local _, solved = __MOCK_SOLVE(me)
 				d.CFrame = (solved[weld.Part0] or weld.Part0.CFrame) * weld.C0 * weld.C1:Inverse()
 			end
-			table.insert(list, part(if own then own elseif d.Name == "Head" and d.Parent.Name == "Clone" then "Head" elseif d.Name == "SphereCore" then "Sea:Orbe/Casca" elseif d.Name == "SphereFlame" then "Sea:Orbe/Chama1" elseif string.sub(d.Name, 1, 7) == "Energia" then "Sea:Energia/" .. string.sub(d.Name, 8) elseif string.sub(d.Name, 1, 7) == "Glaciar" then "Sea:Glaciar/" .. string.sub(d.Name, 8) elseif string.sub(d.Name, 1, 6) == "Duelos" then "Sea:Duelos/" .. string.sub(d.Name, 7) elseif string.sub(d.Name, 1, 5) == "Lutas" and not SOLID[string.sub(d.Name, 6)] then "Sea:Lutas/" .. string.sub(d.Name, 6) elseif string.sub(d.Name, 1, 4) == "Fera" then "Sea:Fera/" .. string.sub(d.Name, 5) elseif string.sub(d.Name, 1, 8) == "Borracha" then "Sea:Borracha/" .. string.sub(d.Name, 9) elseif string.sub(d.Name, 1, 5) == "Corte" then "Sea:Corte/" .. string.sub(d.Name, 6) elseif string.sub(d.Name, 1, 6) == "Faisca" then "Sea:Faisca/" .. string.sub(d.Name, 7) elseif string.sub(d.Name, 1, 5) == "Nuvem" then "Sea:Nuvem/" .. string.sub(d.Name, 6) elseif string.sub(d.Name, 1, 6) == "Cupula" then "Sea:Cupula/" .. string.sub(d.Name, 7) elseif string.sub(d.Name, 1, 9) == "Santuario" then "Sea:Santuario/" .. string.sub(d.Name, 10) elseif string.sub(d.Name, 1, 6) == "Rochas" then "Sea:Rochas/" .. string.sub(d.Name, 7) elseif string.sub(d.Name, 1, 3) == "Lua" then "Sea:Lua/" .. string.sub(d.Name, 4) elseif string.sub(d.Name, 1, 7) == "Meteoro" then "Sea:Meteoro/" .. string.sub(d.Name, 8) elseif string.sub(d.Name, 1, 6) == "Zenite" and (d.Name == "ZeniteRock" or d.Name == "ZeniteGlow") then "Sea:Meteoro/" .. string.sub(d.Name, 7) elseif string.sub(d.Name, 1, 8) == "Explosao" then "Sea:Explosao/" .. string.sub(d.Name, 9) elseif giant then "Sea:Colosso/" .. (if string.find(d.Name, "Sword") then "Sword" else d.Name) else d.Shape and d.Shape.Name or "Block", d.Size, d.CFrame, d.Color, d.Material.Name, d.Transparency or 0))
+			table.insert(list, part(if own then own elseif d.Name == "Head" and d.Parent.Name == "Clone" then "Head" elseif d.Name == "SphereCore" then "Sea:Orbe/Casca" elseif d.Name == "SphereFlame" then "Sea:Orbe/Chama1" elseif string.sub(d.Name, 1, 7) == "Energia" then "Sea:Energia/" .. string.sub(d.Name, 8) elseif string.sub(d.Name, 1, 7) == "Glaciar" then "Sea:Glaciar/" .. string.sub(d.Name, 8) elseif string.sub(d.Name, 1, 6) == "Duelos" then "Sea:Duelos/" .. string.sub(d.Name, 7) elseif string.sub(d.Name, 1, 5) == "Lutas" and not SOLID[string.sub(d.Name, 6)] then "Sea:Lutas/" .. string.sub(d.Name, 6) elseif string.sub(d.Name, 1, 4) == "Fera" then "Sea:Fera/" .. string.sub(d.Name, 5) elseif string.sub(d.Name, 1, 8) == "Borracha" then "Sea:Borracha/" .. string.sub(d.Name, 9) elseif string.sub(d.Name, 1, 5) == "Corte" then "Sea:Corte/" .. string.sub(d.Name, 6) elseif string.sub(d.Name, 1, 7) == "Estouro" then "Sea:Estouro/" .. string.sub(d.Name, 8) elseif string.sub(d.Name, 1, 5) == "Sopro" then "Sea:Sopro/" .. string.sub(d.Name, 6) elseif string.sub(d.Name, 1, 6) == "Faisca" then "Sea:Faisca/" .. string.sub(d.Name, 7) elseif string.sub(d.Name, 1, 5) == "Nuvem" then "Sea:Nuvem/" .. string.sub(d.Name, 6) elseif string.sub(d.Name, 1, 6) == "Cupula" then "Sea:Cupula/" .. string.sub(d.Name, 7) elseif string.sub(d.Name, 1, 9) == "Santuario" then "Sea:Santuario/" .. string.sub(d.Name, 10) elseif string.sub(d.Name, 1, 6) == "Rochas" then "Sea:Rochas/" .. string.sub(d.Name, 7) elseif string.sub(d.Name, 1, 3) == "Lua" then "Sea:Lua/" .. string.sub(d.Name, 4) elseif string.sub(d.Name, 1, 7) == "Meteoro" then "Sea:Meteoro/" .. string.sub(d.Name, 8) elseif string.sub(d.Name, 1, 6) == "Zenite" and (d.Name == "ZeniteRock" or d.Name == "ZeniteGlow") then "Sea:Meteoro/" .. string.sub(d.Name, 7) elseif string.sub(d.Name, 1, 8) == "Explosao" then "Sea:Explosao/" .. string.sub(d.Name, 9) elseif giant then "Sea:Colosso/" .. (if string.find(d.Name, "Sword") then "Sword" else d.Name) else d.Shape and d.Shape.Name or "Block", d.Size, d.CFrame, d.Color, d.Material.Name, d.Transparency or 0))
 		end
 	end
 	local waves = workspace:FindFirstChild("OndasGear5")
@@ -124,6 +124,7 @@ local function export(name, eye, look, fov)
 		eye, look, fov = cf.Position, cf.Position + cf.LookVector * 20, camera.FieldOfView
 	end
 	local g = game:GetService("Lighting"):FindFirstChild("VazioRoxoLuz") or game:GetService("Lighting"):FindFirstChild("PunhoLuz") or game:GetService("Lighting"):FindFirstChild("VigiaCrepusculo") or camera:FindFirstChild("ZeniteTons") or camera:FindFirstChild("RegenteTons") or camera:FindFirstChild("LuaVermelhaTons")
+	g = game:GetService("Lighting"):FindFirstChild("ClaraoBijudama") or g
 	local grade = if g and g.TintColor then string.format('"grade":[%d,%d,%d,%.3f,%.3f],', g.TintColor.R * 255, g.TintColor.G * 255, g.TintColor.B * 255, g.Brightness or 0, g.Contrast or 0) else ""
 	local gui = p.PlayerGui:FindFirstChild("ImpactFrames")
 	local panel = gui and gui.Enabled and gui:FindFirstChild("ImpactPanel")
@@ -891,6 +892,26 @@ if REAL then -- expansão de domínio com o ClientController real: sinal de mão
 				SIM.frames(300)
 			end
 		else
+			if GUERRA == "rugido" then -- a chegada rugindo, de lado e como o dono vê (PARTES=rikudou-rugido)
+				local cam = workspace.CurrentCamera
+				local own = CFrame.lookAt(V(0, 92 + 160, 440), V(0, 92, 0))
+				p:SetAttribute("Rikudou", true)
+				cam.CFrame = own
+				SIM.frames(300)
+				p:SetAttribute("Guardiao", "Kurama")
+				p:SetAttribute("GuardiaoTempo", 75)
+				p:SetAttribute("GuardiaoUntil", now() + 75)
+				local gone = 0
+				for i, t in ipairs({ 1.2, 1.9, 2.3, 2.7, 3.2, 4.4 }) do
+					SIM.frames(math.round(t * 60) - gone)
+					gone = math.round(t * 60)
+					cam.CFrame = own
+					export("luta_rug_lado" .. i, V(-270, 70, -210), V(0, 70, -70), 58)
+					export("luta_rug_dono" .. i, own.Position, V(0, 92, 0), cam.FieldOfView)
+					print("LINHA FOV", t, cam.FieldOfView)
+				end
+				return
+			end
 			local eye = CFrame.lookAt(V(-300, 110, -330), V(0, 80, 0))
 			local function run(n) for _ = 1, n do workspace.CurrentCamera.CFrame = eye SIM.frames(1) workspace.CurrentCamera.CFrame = eye end end
 			local function look(name, x, y, z, ty) export("luta_rikudou_k_" .. name, V(x, y, z), V(0, ty or 78, 0), 56) end

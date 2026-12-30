@@ -3,6 +3,7 @@
 Uso (Blender como módulo `bpy`, ou `blender -b -P r6.py -- <argumentos>`):
   python r6.py exportar                 clipes.py -> Blender (curvas) -> src/.../AnimationSystem/AnimationDefinitions.luau e tools/anim/AnimacoesR6.rbxmx
   python r6.py foto saida.png Run Jump 6  folha com 6 poses de cada clipe
+  python r6.py video pasta 0 120        um PNG por quadro com seis bonecos em movimento (juntar com o ffmpeg)
   python r6.py blend saida.blend        o arquivo do Blender com o boneco e uma Action por clipe, para editar à mão
 
 Blender: X = direita, Y = frente, Z = cima (o Roblox usa X, -Z, Y). Os pés são metas no chão: a perna reta do R6 aponta para a meta e, quando
@@ -202,7 +203,7 @@ def photo(acts, path, names, count=8):
         return pose(dict(move=v[:3], torso=v[3:6], head=v[6:9], ra=v[9:12], la=v[12:15], rl=v[15:19], ll=v[19:23], spin=v[23]))
     data = [(r, i, look(n, i)) for r, n in enumerate(names) for i in range(count)]
     for r, i, P in data:
-        turn = Matrix.Rotation(rad(-122), 4, "Z"); at = Vector((i * gap, 0, -r * high))
+        turn = Matrix.Rotation(rad(float(os.environ.get("VISTA", -122))), 4, "Z"); at = Vector((i * gap, 0, -r * high))
         for n in P: P[n] = RB.inverted() @ turn @ RB @ P[n]
         body(P, at, "_%d_%d" % (r, i))
     import bmesh
@@ -210,6 +211,40 @@ def photo(acts, path, names, count=8):
         me = bpy.data.meshes.new("chao"); bm = bmesh.new(); bmesh.ops.create_cube(bm, size=1); bmesh.ops.scale(bm, vec=(count * gap, 5, .1), verts=bm.verts); bm.to_mesh(me); bm.free(); me.materials.append(material("chao", (.5, .52, .5))); o = bpy.data.objects.new("chao", me); o.location = ((count - 1) * gap / 2, 0, -r * high - 3.05); bpy.context.scene.collection.objects.link(o)
     cx, cz = (count - 1) * gap / 2, -(len(names) - 1) * high / 2; W, Hh = count * gap, len(names) * high
     stage((cx, -40, cz + 7), (cx, 0, cz), max(W, Hh), (1600, int(1600 * Hh / W))); sc = bpy.context.scene; sc.render.filepath = path; bpy.ops.render.render(write_still=True)
+def video(acts, folder, first, last):
+    """seis bonecos em movimento (parado, trote, disparada, corrida ninja, sequência de golpes e pulo): um PNG por quadro, a 30 por segundo"""
+    def mix(a, b, k): return {n: tuple(x + (y - x) * k for x, y in zip(a[n], b[n])) if isinstance(a[n], tuple) else a[n] + (b[n] - a[n]) * k for n in a}
+    def at(n, u): return {k: tuple(v) if hasattr(v, "__len__") else v for k, v in sample(acts, n, u).items()}
+    def chain(t, parts, fade=.09):
+        total = sum(d for _, d in parts); t %= total; back = parts[-1]
+        for n, d in parts:
+            if t < d:
+                now = at(n, t / d if not CLIPS[n]["loop"] else t / CLIPS[n]["time"] % 1)
+                return mix(at(back[0], .999 if not CLIPS[back[0]]["loop"] else 0), now, min(1, t / fade)), n, t / d
+            t -= d; back = (n, d)
+    def flipped(c): from clipes import mirrored; return {k: v for k, v in mirrored(c).items()}
+    combo = [("Punch%d" % i, .42) for i in (1, 2, 3, 4)] + [("CombatIdle", .32)]; whole = sum(d for _, d in combo)
+    hop = [("Jump", .34), ("Apex", .2), ("Fall", .26), ("LandSoft", .34), ("Idle", .86)]
+    gap, high = 5.6, 7.2; sc = bpy.context.scene; stage((gap, -40, 9), (gap, 0, -high / 2 + .2), 17.4, (800, 676)); sc.render.image_settings.file_format = "PNG"
+    for r in (0, 1):
+        o = bpy.data.objects.new("chao%d" % r, solid("box", (3 * gap, 5.4, .1), .02)); o.data.materials.append(material("chao", (.5, .52, .5))); o.location = (gap, 0, -r * high - 3.05); sc.collection.objects.link(o)
+    man = [{n: bpy.data.objects.new(n + str(i), limb(n)) for n in SIZE} for i in range(6)]
+    lines = [[bpy.data.objects.new("faixa", solid("box", (3.2, .12, .02), .005)) for _ in range(3)] for _ in range(6)]
+    for g in man:
+        for o in g.values(): sc.collection.objects.link(o)
+    for g in lines:
+        for o in g: o.data.materials.append(material("faixa", (.8, .8, .78))); sc.collection.objects.link(o)
+    for f in range(first, last):
+        t = f / 30; up = 0; sets = [(at("Idle", t / 2.6 % 1), 0)]
+        for n, v in (("Walk", 16), ("Run", 26), ("RunNinja", 28)): sets.append((at(n, t * v / STRIDE[n] % 1), v))
+        c, _, _ = chain(t, combo); sets.append((flipped(c) if int(t / whole) % 2 else c, 0))
+        c, n, u = chain(t, hop, .07); air = {"Jump": .34 * u, "Apex": .34 + .2 * u, "Fall": .54 + .26 * u}.get(n); up = 0 if air is None else 17.5 * air * (.8 - air) * (2.6 / 2.8); sets.insert(2, (c, 0))
+        for i, (ch, v) in enumerate(sets):
+            P = pose(solve(ch)); base = Vector((i % 3 * gap, 0, -(i // 3) * high)); turn = Matrix.Rotation(rad(-62), 4, "Z") if i != 5 else Matrix.Rotation(rad(-118), 4, "Z")
+            for n, m in P.items(): man[i][n].matrix_world = T(base.x, base.y, base.z + (up if i == 2 else 0)) @ turn @ RB @ m @ RB.inverted()
+            for j, o in enumerate(lines[i]): # riscos no chão andando para trás, na velocidade do corpo
+                y = (j * 7 - t * v) % 21 - 10.5; q = turn @ Vector((0, y, 0)); o.matrix_world = T(base.x + q.x, base.y + q.y, base.z - 2.99) @ turn; o.hide_render = v == 0 or abs(q.x) > gap / 2 - .3 or abs(q.y) > 2.4
+        sc.render.filepath = os.path.join(folder, "q%04d.png" % f); bpy.ops.render.render(write_still=True)
 def blend(acts, path):
     """boneco com as peças animadas quadro a quadro: uma Action por clipe em cada peça"""
     sc = bpy.context.scene; sc.render.fps = RATE; obj = {}
@@ -230,4 +265,5 @@ if __name__ == "__main__":
     acts = build()
     if a[0] == "exportar": export(acts)
     elif a[0] == "foto": photo(acts, os.path.abspath(a[1]), [n for n in a[2:] if not n.isdigit()] or list(CLIPS), next((int(n) for n in a[2:] if n.isdigit()), 8))
+    elif a[0] == "video": video(acts, os.path.abspath(a[1]), int(a[2]), int(a[3]))
     elif a[0] == "blend": blend(acts, a[1])

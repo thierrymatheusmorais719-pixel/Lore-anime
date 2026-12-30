@@ -13,6 +13,7 @@ local VfxMalha = require(script.Parent:WaitForChild("VfxMalha"))
 local VfxFlip = require(script.Parent:WaitForChild("VfxFlip"))
 local ImpactoSolo = require(script.Parent:WaitForChild("ImpactoSolo"))
 local VfxResto = require(script.Parent:WaitForChild("VfxResto"))
+local VfxVaria = require(script.Parent:WaitForChild("VfxVaria"))
 local VfxPacote = require(script.Parent:WaitForChild("VfxPacote"))
 local kit = Vfx.kit
 local TEX = kit.TEX
@@ -373,6 +374,8 @@ for name, el in pairs(ELEMENT) do
 	local burst = el.impact
 	el.impact = function(p, ground, size, c, hot)
 		burst(p, ground, size, c, hot)
+		local a = math.random() * TAU
+		VfxVaria.impact(name, p, ground, polar(a, 1), size, size >= 14, c, hot) -- a forma do acerto, uma diferente a cada golpe
 		if size >= 9 then
 			VfxResto.play({ Position = p, Ground = ground, Radius = math.min(size, 40) * 0.62, Color = c, Hot = hot, Time = math.clamp(size * 0.4, 4, 10), Form = LINGER[name] })
 		end

@@ -601,7 +601,15 @@ local function slash(cf: CFrame, color: Color3, radius: number, width: number, t
 end
 
 -- Raio elétrico: canal fino e tortuoso que afina até a ponta, pisca duas vezes e se ramifica, com brilho difuso em volta
+-- com a malha pronta, todo raio do jogo é o raio 3D do VfxFaisca (e custa muito menos peças); sem ela, o de feixes abaixo
+local realBolt: ((from: Vector3, to: Vector3, color: Color3, width: number, life: number) -> boolean)? = nil
+function Vfx.setBolt(fn: (from: Vector3, to: Vector3, color: Color3, width: number, life: number) -> boolean)
+	realBolt = fn
+end
 local function bolt(from: Vector3, to: Vector3, color: Color3, width: number, life: number, branches: number)
+	if realBolt and realBolt(from, to, color, width, life) then
+		return
+	end
 	local host = anchor(CFrame.new(from), life + 0.1)
 	local dist = (to - from).Magnitude
 	local dir = if dist > 0.01 then (to - from) / dist else Vector3.yAxis

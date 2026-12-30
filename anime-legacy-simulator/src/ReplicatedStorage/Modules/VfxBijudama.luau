@@ -178,13 +178,14 @@ local function shine(at: Vector3, color: Color3, from: number, to: number, time:
 	kit.tween(ball, time, { Size = Vector3.one * to, Transparency = 1 }, Enum.EasingStyle.Quart, Enum.EasingDirection.Out)
 end
 
--- CLARÃO: no instante do toque tudo fica branco e volta aos poucos; raios de luz saem rente ao chão e um facho sobe. Um só por explosão, sem piscar.
+-- CLARÃO: no instante do toque tudo fica claro e, na mesma hora, o ambiente inteiro se tinge de ROXO e volta aos poucos; raios de luz saem rente ao chão e um facho sobe. Um só por explosão, sem piscar.
 -- `force` = 0 a 1: quanto a tela clareia para quem está perto (menos com "Reduzir movimento" ou efeitos no mínimo)
+local WHITE, HAZE = Color3.new(1, 1, 1), rgb(196, 122, 255) -- o tom do ambiente
 local grade: ColorCorrectionEffect?, serial = nil, 0
 function VfxBijudama.glare(ground: Vector3, radius: number, force: number)
 	local cam = workspace.CurrentCamera
 	local d = if cam then (cam.CFrame.Position - ground).Magnitude else 0
-	local reach = 160 + radius * 6
+	local reach = 1200 + radius * 6 -- a luz tinge o céu inteiro: quem está em cima da Kurama, bem longe, também vê
 	if d < reach then
 		if GuiService.ReducedMotionEnabled or Graphics.Current.Effects < 0.6 then
 			force *= 0.4
@@ -200,10 +201,12 @@ function VfxBijudama.glare(ground: Vector3, radius: number, force: number)
 		local mine, light = serial, g :: ColorCorrectionEffect
 		local top = force * (1 - 0.6 * d / reach)
 		task.spawn(function()
-			Formas.animate(1.1, function(t)
+			Formas.animate(2.6, function(t)
 				if mine == serial then
-					local k = if t < 0.05 then t / 0.05 elseif t < 0.14 then 1 else (1 - (t - 0.14) / 0.86) ^ 2.6
-					light.Brightness, light.Contrast, light.Saturation = 0.62 * top * k, 0.25 * top * k, -0.5 * top * k
+					local k = if t < 0.02 then t / 0.02 elseif t < 0.05 then 1 else (1 - (t - 0.05) / 0.95) ^ 6 -- o estalo claro
+					local dye = if t < 0.03 then t / 0.03 elseif t < 0.22 then 1 else (1 - (t - 0.22) / 0.78) ^ 1.7 -- o roxo, que demora mais a sair
+					light.Brightness, light.Contrast = (0.42 * k + 0.07 * dye) * top, (0.2 * k + 0.12 * dye) * top
+					light.Saturation, light.TintColor = 0.15 * dye * top, WHITE:Lerp(HAZE, math.min(1, dye * top))
 				end
 			end)
 			if mine == serial then
@@ -212,12 +215,13 @@ function VfxBijudama.glare(ground: Vector3, radius: number, force: number)
 			end
 		end)
 	end
-	shine(ground + UP * radius * 0.15, Color3.new(1, 1, 1), radius * 0.5, radius * 3.2, 0.5, 0)
-	kit.emitter(kit.at(kit.anchor(CF(ground + UP * 0.6), 0.9)), kit.TEX.glow, Color3.new(1, 1, 1), { Lifetime = NumberRange.new(0.6), Speed = NumberRange.new(0.01), SpreadAngle = Vector2.zero, EmissionDirection = Enum.NormalId.Top, -- o chão aceso, sem borda
+	shine(ground + UP * radius * 0.15, WHITE, radius * 0.5, radius * 3.2, 0.5, 0)
+	shine(ground + UP * radius * 0.15, VIOLET, radius * 1.4, radius * 7, 1.1, 0.55) -- a luz roxa que corre para fora
+	kit.emitter(kit.at(kit.anchor(CF(ground + UP * 0.6), 0.9)), kit.TEX.glow, VIOLET:Lerp(WHITE, 0.45), { Lifetime = NumberRange.new(0.8), Speed = NumberRange.new(0.01), SpreadAngle = Vector2.zero, EmissionDirection = Enum.NormalId.Top, -- o chão aceso, sem borda
 		Orientation = Enum.ParticleOrientation.VelocityPerpendicular, Size = kit.seq(0, radius * 2, 0.4, radius * 6, 1, radius * 7), Transparency = kit.seq(0, 0, 0.3, 0.25, 1, 1), LightEmission = 1, Brightness = 3 }):Emit(1)
 	Formas.spikes(ground + UP * radius * 0.2, Color3.new(1, 1, 1), 14, radius * 0.3, radius * 4.4, radius * 0.26, 0.5)
 	Formas.thrust(ground, UP, radius * 7, radius * 0.3, PALE, 0.6)
-	kit.light(kit.anchor(CF(ground + UP * radius * 0.5), 0.9), Color3.new(1, 1, 1), 60, 0.8)
+	kit.light(kit.anchor(CF(ground + UP * radius * 0.5), 1.5), VIOLET:Lerp(WHITE, 0.3), 60, 1.4)
 end
 
 -- O TREMOR: começa forte e vai baixando até a explosão acabar. Quem está longe sente menos

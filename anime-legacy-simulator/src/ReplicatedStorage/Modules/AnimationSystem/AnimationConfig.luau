@@ -8,7 +8,7 @@ local Config = {}
 Config.Ativo = true -- false = volta para a animação padrão do Roblox (o script Animate só é desligado, nunca apagado)
 
 -- PACOTE R6 do dono do jogo: em cada estado, qual animação do pacote toca no lugar da nossa.
--- Parado, andar, correr e pular usam a postura ninja desenhada para este jogo (tools/anim/clipes.py), como o dono pediu; o gesto de apontar é do
+-- Parado, andar, correr e pular usam as poses desenhadas para este jogo (tools/anim/clipes.py), como o dono pediu; o gesto de apontar é do
 -- pacote. Para voltar a andar e correr com o pacote, mude CorridaDoPacote para true: as animações dele continuam guardadas
 Config.Pacote = true
 Config.CorridaDoPacote = false
@@ -19,8 +19,10 @@ if Config.CorridaDoPacote then
 		WalkStop = "PackStop", Jump = "PackJump", Rise = "PackFall", Apex = "PackFall", Fall = "PackFall", Point = "PackPoint",
 	}
 end
-Config.Espelha = { "Jump", "Rise", "Apex", "Fall", "WalkStop" } -- estes também têm a versão espelhada, para o pulo não sair sempre com a mesma perna
-Config.EstiloBracos = if Config.CorridaDoPacote then 0.7 else 0.6 -- quanto os braços vão mais para trás na corrida dos personagens rápidos
+Config.Espelha = { "Jump", "Rise", "Apex", "Fall", "WalkStop", "Punch1", "Punch2", "Punch3", "Punch4" } -- estes também têm a versão espelhada: o pulo não sai
+-- sempre com a mesma perna, e uma sequência de socos começa pela esquerda e a outra pela direita
+Config.EstiloBracos = 0.7 -- só na corrida do pacote: quanto os braços vão mais para trás nos personagens rápidos
+Config.CorridaNinja = { Vendaval = true, ArcoVoltaico = true, Trovoada = true, Miragem = true, Corvos = true } :: { [string]: boolean } -- estes correm com os braços para trás
 
 -- velocidade (studs/s)
 Config.Parado = 1.2 -- abaixo disto está parado

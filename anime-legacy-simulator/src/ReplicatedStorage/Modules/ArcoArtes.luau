@@ -322,9 +322,9 @@ end
 local function wheel(p: Vector3, r: number) -- o corte em roda, em quatro meias-luas
 	for i = 1, 4 do
 		local face = CF(p) * ANG(0, i * TAU / 4, 0)
-		VfxDesenho.slash(face * ANG(0, 0, rad(6)), if i % 2 == 0 then DEEP else ELECTRIC, r, r * 0.3, 0.42, SKY)
+		VfxDesenho.slash(face * ANG(0, 0, rad(6)), if i % 2 == 0 then DEEP else ELECTRIC, r, r * 0.17, 0.36, SKY)
 		if i % 2 == 0 then
-			VfxDesenho.slash(face * ANG(0, 0, rad(-9)), ELECTRIC, r * 0.8, r * 0.1, 0.3, WHITE)
+			VfxDesenho.slash(face * ANG(0, 0, rad(-9)), ELECTRIC, r * 0.78, r * 0.05, 0.26, WHITE)
 		end
 	end
 end

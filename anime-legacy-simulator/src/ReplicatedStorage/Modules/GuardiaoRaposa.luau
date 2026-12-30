@@ -72,8 +72,12 @@ local MOVES: { [string]: { Key } } = {
 		{ t = 0.01, pose = { hip = V(0, -7, 3), pelvis = V(-3, 0, 0), chest = V(-6, 0, 0), neck = V(-12, 0, 0), head = V(-10, 0, 0), jaw = V(-6, 0, 0), tails = V(20, -9, 0.2) } },
 		{ t = 0.62, pose = { hip = V(0, -7, 3), pelvis = V(-3, 0, 0), chest = V(-6, 0, 0), neck = V(-12, 0, 0), head = V(-10, 0, 0), jaw = V(-6, 0, 0), tails = V(20, -9, 0.2) } },
 		{ t = 1, power = 1.6, pose = { hip = V(0, 3, 1), pelvis = V(7, 0, 0), chest = V(9, 0, 0), neck = V(14, 0, 0), head = V(6, 0, 0), jaw = V(26, 0, 0), tails = V(-5, 9, 1.8) } },
-		{ t = 1.8, pose = { hip = V(0, 3, 0), pelvis = V(7, 0, 0), chest = V(9, 0, 0), neck = V(16, 0, 0), head = V(8, 0, 0), jaw = V(28, 0, 0), tails = V(-4, 8, 2.2) } }, { t = 2.8, pose = {} } },
+		{ t = 1.2, pose = { hip = V(0, 2, -4), pelvis = V(4, 0, 0), chest = V(3, 3, 0), neck = V(6, 4, 0), head = V(4, 5, 3), jaw = V(30, 0, 0), tails = V(-6, 10, 2.4) } }, -- joga o rugido para a frente, balançando a cabeça
+		{ t = 1.55, pose = { hip = V(0, 2, -4), pelvis = V(4, 0, 0), chest = V(3, -4, 0), neck = V(5, -6, 0), head = V(4, -7, -4), jaw = V(30, 0, 0), tails = V(-6, 9, 2.6) } },
+		{ t = 1.95, pose = { hip = V(0, 2, -4), pelvis = V(4, 0, 0), chest = V(4, 3, 0), neck = V(7, 5, 0), head = V(5, 6, 3), jaw = V(29, 0, 0), tails = V(-5, 9, 2.4) } },
+		{ t = 2.25, pose = { hip = V(0, 1, -2), pelvis = V(4, 0, 0), chest = V(4, 0, 0), neck = V(6, 0, 0), head = V(4, 0, 0), jaw = V(22, 0, 0), tails = V(-3, 6, 1.8) } }, { t = 3.1, pose = {} } },
 }
+GuardiaoRaposa.Roar = { 1.02, 2.2 } -- de quando até quando ela ruge na chegada, em tempos da chegada
 for _, keys in pairs(MOVES) do
 	for _, k in ipairs(keys) do
 		k.pose.free = V(if k.pose.D then 1 else 0, if k.pose.E then 1 else 0, 0)

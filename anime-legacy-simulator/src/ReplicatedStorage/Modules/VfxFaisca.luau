@@ -15,7 +15,7 @@ local TAU = math.pi * 2
 local STEP = 1 / 25 -- tempo de cada caminho
 
 local VfxFaisca = {}
-VfxFaisca.Most = 34 -- raios ao mesmo tempo (uma peça cada)
+VfxFaisca.Most = 56 -- raios ao mesmo tempo (uma peça e um halo cada)
 
 export type Tints = { body: Color3, core: Color3 }
 VfxFaisca.Blue = { body = Color3.fromRGB(60, 140, 255), core = Color3.fromRGB(112, 178, 255) } :: Tints
@@ -156,5 +156,15 @@ function VfxFaisca.star(p: Spot, radius: number | () -> number, life: number, ti
 		item.life = math.min(item.life, os.clock() - item.born + 0.06)
 	end else nil
 end
+
+-- todo kit.bolt do jogo passa por aqui. Com a tela cheia o raio a mais só não aparece (true), em vez de voltar ao desenho pesado
+Vfx.setBolt(function(from, to, color, width, life)
+	if not VfxMalha.has("Estalo3") then
+		return false
+	end
+	local pale = math.min(color.R, color.G, color.B)
+	VfxFaisca.bolt(from, to, math.clamp(width * 0.95, 0.14, 1.2), math.max(life, 0.1), { body = color, core = color:Lerp(Color3.new(1, 1, 1), if pale < 0.35 then 0.3 else 0.05) })
+	return true
+end)
 
 return VfxFaisca
