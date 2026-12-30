@@ -22,8 +22,9 @@ const T = {}, L = new THREE.TextureLoader(); for (const n of new Set(data.cenas.
 const srgb = (r, g, b) => new THREE.Color().setRGB(r, g, b, THREE.SRGBColorSpace);
 const mistura = (m, le) => { m.blending = THREE.CustomBlending; m.blendSrc = THREE.OneFactor; m.blendDst = THREE.OneMinusSrcAlphaFactor; m.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <dithering_fragment>', `gl_FragColor.rgb *= gl_FragColor.a; gl_FragColor.a *= ${(1 - le).toFixed(3)};`); }; m.customProgramCacheKey = () => 'le' + le.toFixed(3); return m; };
 const comp = new EffectComposer(R, new THREE.WebGLRenderTarget(W * devicePixelRatio, H * devicePixelRatio, { type: THREE.HalfFloatType, samples: 4 })); comp.setPixelRatio(devicePixelRatio); comp.addPass(new RenderPass(sc, cam)); const bloom = new UnrealBloomPass(new THREE.Vector2(W, H), .32, .5, 1.02); comp.addPass(bloom); comp.addPass(new OutputPass());
+const LUZ = [0, 1, 2, 3].map(() => { const l = new THREE.PointLight(0xffffff, 0, 10, 1.3); sc.add(l); return l; }); // quantidade fixa: mudar o número de luzes recompila tudo
 let grupo = null; const amb = dia ? .95 : .5;
-window.draw = i => { const c = data.cenas[i]; if (grupo) { sc.remove(grupo); grupo.traverse(o => { if (o.material) { if (o.userData.map) o.material.map.dispose(); o.material.dispose(); } if (o.userData.g) o.geometry.dispose(); }); } grupo = new THREE.Group(); sc.add(grupo);
+window.draw = i => { const c = data.cenas[i]; if (grupo) { sc.remove(grupo); grupo.traverse(o => { if (o.material) { if (o.userData.map) o.material.map.dispose(); } if (o.userData.g) o.geometry.dispose(); }); } grupo = new THREE.Group(); sc.add(grupo);
   const k = c.cam; cam.position.set(k[0], k[1], k[2]); cam.fov = k[6]; cam.updateProjectionMatrix(); cam.lookAt(k[3], k[4], k[5]); cam.updateMatrixWorld(); sol.target.position.set(k[3], 0, k[5]); sol.position.set(k[3] + 30, 60, k[5] - 26);
   const cx = new THREE.Vector3(), cy = new THREE.Vector3(), cz = new THREE.Vector3(); cam.matrixWorld.extractBasis(cx, cy, cz);
   for (const [g, mat, x] of c.pecas) { const geo = typeof g === 'number' ? G[g] : F[g], cor = srgb(x[15], x[16], x[17]), tr = x[18]; let m;
@@ -31,8 +32,8 @@ window.draw = i => { const c = data.cenas[i]; if (grupo) { sc.remove(grupo); gru
     if (tr > .01) { m.transparent = true; m.opacity = 1 - tr; m.depthWrite = tr < .3; } const o = new THREE.Mesh(geo, m); o.matrixAutoUpdate = false; o.matrix.set(x[3] * x[12], x[4] * x[13], x[5] * x[14], x[0], x[6] * x[12], x[7] * x[13], x[8] * x[14], x[1], x[9] * x[12], x[10] * x[13], x[11] * x[14], x[2], 0, 0, 0, 1);
     if (typeof g === 'number' && !geo.userData.flat && !geo.attributes.normal) { const s = geo.userData.s, w = geo.clone().scale(s.x, s.y, s.z); w.computeVertexNormals(); const n = w.attributes.normal; for (let j = 0; j < n.count; j++) n.setXYZ(j, n.getX(j) * s.x, n.getY(j) * s.y, n.getZ(j) * s.z); geo.setAttribute('normal', n); }
     o.castShadow = mat !== 'Neon' && tr < .4; o.receiveShadow = true; grupo.add(o); }
-  let luzes = 0; for (const f of c.fx) { const x = f.x;
-    if (f.k === 'l') { if (luzes++ < 6) { const l = new THREE.PointLight(srgb(x[3], x[4], x[5]), x[6] * x[7] * 1.3, x[7] * 1.2, 1.3); l.position.set(x[0], x[1], x[2]); grupo.add(l); } }
+  LUZ.forEach(l => { l.intensity = 0; }); let luzes = 0; for (const f of c.fx) { const x = f.x;
+    if (f.k === 'l') { const l = LUZ[luzes++]; if (l) { l.color.copy(srgb(x[3], x[4], x[5])); l.intensity = x[6] * x[7] * 1.3; l.distance = x[7] * 1.2; l.position.set(x[0], x[1], x[2]); } }
     else if (f.k === 'p') { let map = T[f.t], g = x[14]; const li = x[12] * (1 - x[10]), cor = srgb(x[6], x[7], x[8]).multiplyScalar(1 - li * (1 - amb)); const m = mistura(new THREE.MeshBasicMaterial({ transparent: true, opacity: x[9], depthWrite: false, fog: false, side: 2, color: cor }), x[10]); m.map = map; const o = new THREE.Mesh(quad, m);
       if (g > 0) { m.map = map.clone(); m.map.needsUpdate = true; m.map.repeat.set(1 / g, 1 / g); m.map.offset.set(x[13] % g / g, 1 - (Math.floor(x[13] / g) + 1) / g); o.userData.map = 1; }
       // Squash do Roblox: positivo estica na vertical e afina na horizontal; com VelocityParallel o eixo do movimento é o horizontal da imagem, então positivo afina
