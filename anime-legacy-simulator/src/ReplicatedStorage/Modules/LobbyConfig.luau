@@ -27,6 +27,7 @@ LobbyConfig.Shots = {
 	Boca = { Eye = V(0.9, 5, -113.8), Look = V(1.14, 4.8, -110), Fov = 41 },
 	Roupa = { Eye = V(1.4, 4.2, -118.6), Look = V(2.3, 3.7, -110), Fov = 41 },
 	Calca = { Eye = V(1.4, 3, -119), Look = V(2.35, 2.5, -110), Fov = 41 },
+	Extras = { Eye = V(1.3, 4.6, -118), Look = V(2.15, 4.2, -110), Fov = 41 },
 	Corpo = { Eye = V(1.4, 3.9, -119.4), Look = V(2.4, 3.6, -110), Fov = 41 },
 	Loja = { Eye = V(15, 6, -88), Look = V(9, 27, 0), Fov = 50 },
 	Ajustes = { Eye = V(8, 5.5, -101), Look = V(6, 21, 0), Fov = 54 },

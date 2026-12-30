@@ -365,7 +365,7 @@ function Lutas.dress(char: Model, id: string, still: boolean?): Model?
 		local hidden: any = {}
 		gearHidden[char] = hidden
 		for _, item in ipairs(char:GetChildren()) do
-			local handle = item:IsA("Accessory") and (item.AccessoryType == Enum.AccessoryType.Hair or item.AccessoryType == Enum.AccessoryType.Hat) and item:FindFirstChild("Handle")
+			local handle = item:IsA("Accessory") and (item.AccessoryType == Enum.AccessoryType.Hair or item.AccessoryType == Enum.AccessoryType.Hat) and item:GetAttribute("Aparencia") ~= "Cabeca" and item:FindFirstChild("Handle") -- bandana ou chapéu escolhido na página fica
 			if handle and handle:IsA("BasePart") then
 				hidden[handle] = handle.Transparency
 				handle.Transparency = 1

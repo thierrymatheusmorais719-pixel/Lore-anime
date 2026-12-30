@@ -2,7 +2,7 @@
 -- Aparencia (ModuleScript) — ServerScriptService > Social > Aparencia
 -- Põe no corpo R6 as escolhas da página APARÊNCIA (AparenciaConfig). Roda no servidor, então todos veem. O que é do avatar e sai do corpo fica
 -- guardado e volta igual quando o jogador escolhe "Meu" de novo. Cabelo, barba, capa, gola e raça entram como acessórios; camisa e calça são
--- peças em volta de cada membro, na pasta "Aparencia" do personagem. Cabelo, camisa e calça da loja do Roblox vêm de Catalogo, já na cor escolhida. Olhos, sobrancelha e boca desenhados
+-- peças em volta de cada membro, na pasta "Aparencia" do personagem. O que é da loja do Roblox vem de Catalogo, já na cor escolhida. Olhos, sobrancelha e boca desenhados
 -- são malhas do próprio jogo (SeaMesh) presas na cabeça, e todo rosto escolhido ganha pálpebras.
 
 local CollectionService = game:GetService("CollectionService")
@@ -18,7 +18,7 @@ local Aparencia = {}
 local TAG = "Aparencia" -- atributo do que este módulo pôs no corpo (o valor é o tipo da peça)
 local LIMBS = { "Head", "Torso", "Left Arm", "Right Arm", "Left Leg", "Right Leg" }
 local TONES = { "HeadColor3", "TorsoColor3", "LeftArmColor3", "RightArmColor3", "LeftLegColor3", "RightLegColor3" }
-local REPLACES: { [string]: Enum.AccessoryType } = { Cabelo = Enum.AccessoryType.Hair, Costas = Enum.AccessoryType.Back } -- o que sai do avatar para a peça entrar
+local REPLACES: { [string]: Enum.AccessoryType } = { Cabelo = Enum.AccessoryType.Hair, Costas = Enum.AccessoryType.Back, Mascara = Enum.AccessoryType.Face, Cabeca = Enum.AccessoryType.Hat, Chapeu = Enum.AccessoryType.Neck } -- o que sai do avatar para a peça entrar
 local HOOKS = { Head = { "HatAttachment", "HairAttachment", "FaceCenterAttachment" }, Torso = { "BodyBackAttachment", "NeckAttachment", "BodyFrontAttachment" } }
 
 type Worn = { added: { Instance }, stored: { Instance }, values: { { any } } }
@@ -284,8 +284,8 @@ function Aparencia.apply(char: Model, look: AparenciaConfig.Look): boolean -- o 
 	local clothes: Folder? = nil
 	for _, slot in ipairs(AparenciaConfig.Slots) do
 		local index = look[slot.Id] or 0
-		local box = shelf and slot.Kind == "Peca" and index > 0 and shelf:FindFirstChild(slot.Id)
 		local shop = AparenciaConfig.item(slot, index)
+		local box = shelf and slot.Models and index > 0 and shelf:FindFirstChild(slot.Id)
 		local source = box and not shop and box:FindFirstChild((slot.Models :: { string })[index])
 		local bought = shop and Catalogo.copy(shop) -- se a loja não respondeu, fica o do avatar
 		if source or bought then

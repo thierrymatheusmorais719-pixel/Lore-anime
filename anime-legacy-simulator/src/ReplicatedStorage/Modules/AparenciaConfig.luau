@@ -3,7 +3,7 @@
 -- Tudo o que o jogador pode escolher na página APARÊNCIA da tela inicial. As peças, os rostos e as cores são do arquivo do dono do jogo
 -- (Character_Customization): os modelos moram em ReplicatedStorage > Modelos > Aparencia, uma pasta por tipo e um modelo por opção.
 -- 0 = fica o que já é do avatar do Roblox. Nada aqui dá força: é só visual e é de graça.
--- Os cabelos, as camisas e as calças de `Items` são itens da loja do Roblox e as imagens de olhos de fora do arquivo são decalques públicos: cada número foi conferido lá.
+-- Os cabelos, as roupas e os acessórios de `Items` são itens da loja do Roblox e as imagens de olhos de fora do arquivo são decalques públicos: cada número foi conferido lá.
 -- Olhos, sobrancelhas e bocas de `Meshes` são modelos próprios (tools/fauna/rosto.py), lisos e colados na cabeça, como desenho. Os olhos têm o mesmo contorno e a mesma íris do olhar que acende
 -- (OlharTempestade): quando ele entra, só muda o desenho de dentro.
 -- O que o jogador escolheu é salvo pela posição na lista: opção nova entra sempre no FIM.
@@ -18,7 +18,7 @@ export type Slot = {
 	Kind: string, -- "Peca" (modelo ou item da loja), "Rosto" (imagem ou desenho na cabeça) ou "Cor"
 	None: string?, -- o que se lê na opção 0; sem isto, não existe opção 0
 	Models: { string }?, -- nome do modelo de cada opção, na pasta com o nome do Id
-	Items: { number }?, -- cabelos, camisas ou calças da loja do Roblox, contados depois dos Models
+	Items: { number }?, -- itens da loja do Roblox, contados depois dos Models
 	Icons: { number }?, -- imagem de cada opção do rosto
 	Meshes: { string }?, -- desenhos (malhas lisas) da espécie AparenciaConfig.Relief (SeaMesh), contadas depois das imagens
 	Tones: { Color3 }?, -- a cor da íris de cada desenho quando o jogador não escolhe outra
@@ -27,7 +27,7 @@ export type Slot = {
 	New: number?, -- a página mostra desta opção em diante primeiro
 	Grid: number?, -- altura da grade na página; sem isto, é uma fileira que corre para o lado
 }
-AparenciaConfig.Groups = { { Id = "Cabelo", Name = "CABELO" }, { Id = "Olhos", Name = "OLHOS" }, { Id = "Boca", Name = "BOCA" }, { Id = "Rosto", Name = "ROSTO" }, { Id = "Roupa", Name = "CAMISA" }, { Id = "Calca", Name = "CALÇA" }, { Id = "Corpo", Name = "CORPO" } }
+AparenciaConfig.Groups = { { Id = "Cabelo", Name = "CABELO" }, { Id = "Olhos", Name = "OLHOS" }, { Id = "Boca", Name = "BOCA" }, { Id = "Rosto", Name = "ROSTO" }, { Id = "Roupa", Name = "CAMISA" }, { Id = "Calca", Name = "CALÇA" }, { Id = "Extras", Name = "EXTRAS" }, { Id = "Corpo", Name = "CORPO" } }
 AparenciaConfig.Slots = {
 	{ Id = "Cabelo", Name = "CABELO", Group = "Cabelo", Kind = "Peca", None = "Meu", New = 5, Grid = 173, Models = { "1", "2", "3", "4" }, Items = {
 		74833836590761, 127913498519334, 17886186638, 105230931440034, 110448127856669, 76561931830904, -- Naruto, sem bandana
@@ -95,12 +95,39 @@ AparenciaConfig.Slots = {
 		12276958540, 97215153165355, -- Itigo e Jinwoo
 		10171769104, 13143860710, 14001872393, 784543820, 5839114155, -- quimonos e ninjas
 	} },
-	{ Id = "Costas", Name = "CAPA", Group = "Roupa", Kind = "Peca", None = "Minha", Models = { "1", "2", "3" } },
+	{ Id = "Costas", Name = "CAPA E COSTAS", Group = "Extras", Kind = "Peca", None = "Minha", New = 4, Models = { "1", "2", "3" }, Items = {
+		99704123826968, 89567598583898, 18676131650, 16151406348, 112576078097599, -- Akatsuki
+		16395048994, 92134270175398, 72894007579804, 118941510337906, -- mantos de Hokage
+		133305368652552, 17713980087, 18404884161, 17477653483, 18404900602, 99698804226687, -- haoris
+		100702805655239, 86245789533528, 130878053388670, 18963654032, 98223635982841, 115304616344871, 17563630511, 14986650005, -- capas
+		94053885596250, 132588905880627, 103033846671579, 92739849554882, 15825564113, 132624091628141, 18892197707, -- leque, cabaça, pergaminho e corvos
+		8614601213, 111842601634176, 128613525396793, 101641664387318, 15233836233, 110430906403764, -- espadas
+	} },
+	{ Id = "Mascara", Name = "MÁSCARA", Group = "Extras", Kind = "Peca", None = "Minha", Items = {
+		140303005027285, 13894601332, 12492504872, 14498737206, 118907799205117, -- pano
+		76549742922803, 89950236379025, 75749198199192, -- Anbu
+		14194512385, 12369449268, 14194577842, 72618833085975, 74970669, 13327405558, 15042748626, -- vendas e tapa-olhos
+		15990926277, 108587973911095, 13716590852, 111141954116264, -- raposa
+		84359238282312, 15099074650, 95044939308986, 15097014609, 140716646005034, 124794344270891, -- oni
+		139669946803055, 12579972399, 107005344210715, 17771051336, -- hollow
+		15228411104, 13582681410, -- gás
+	} },
+	{ Id = "Cabeca", Name = "BANDANA, CHAPÉU E CHIFRES", Group = "Extras", Kind = "Peca", None = "Meu", Items = {
+		130140825811059, 13948108233, 13969123400, 97123769610272, 81679902674806, 100108223951417, 103033163661038, 91246363806050, 118221669013633, 12599269068, -- bandanas
+		17851330971, 17417000395, 109079925598760, 13013859123, 131721213154579, 14052959892, 135778857451639, -- chapéus de palha e da Akatsuki
+		93479051247887, 117370446900420, 121999253966356, -- Hokage
+		9299798376, 8261789087, 95484542421857, 8937494639, -- samurai
+		73043426906022, 80030931146150, 137082276664383, 106189263908032, 14339774050, -- chifres
+		18446943569, 18446978333, 13753948822, -- kasas
+	} },
 	{ Id = "Pele", Name = "COR DA PELE", Group = "Corpo", Kind = "Cor", None = "Minha", Colors = {
 		rgb(255, 223, 196), rgb(237, 194, 158), rgb(209, 168, 129), rgb(173, 126, 89), rgb(120, 80, 50), rgb(80, 50, 30), rgb(200, 200, 255), rgb(100, 200, 100), rgb(200, 80, 80), rgb(80, 80, 100),
 	} },
 	{ Id = "Raca", Name = "RAÇA (ORELHAS E CHIFRES)", Group = "Corpo", Kind = "Peca", None = "Humano", Models = { "Elf", "Demon", "Beast" } },
-	{ Id = "Chapeu", Name = "GOLA", Group = "Corpo", Kind = "Peca", None = "Sem", Models = { "1" } },
+	{ Id = "Chapeu", Name = "GOLA, CACHECOL E COLAR", Group = "Roupa", Kind = "Peca", None = "Meu", New = 2, Models = { "1" }, Items = {
+		88193484414201, 16756754569, 753986964, 2544503690, 74513963368621, 14501509753, 16020652106, 15801993159, 106988391191839, 15968661868, -- cachecóis
+		18453905523, 140330443643017, 136130905427180, 107115315597622, -- colares
+	} },
 } :: { Slot }
 AparenciaConfig.Face = { "Olhos", "Boca", "Nariz", "Sobrancelha" } -- as partes do rosto, cada uma escolhida sozinha
 AparenciaConfig.Relief = "Rosto" -- a espécie dos desenhos em SeaMeshes

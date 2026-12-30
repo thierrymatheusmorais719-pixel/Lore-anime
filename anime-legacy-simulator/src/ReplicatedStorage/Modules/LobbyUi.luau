@@ -795,12 +795,17 @@ function LobbyUi.create(gui: ScreenGui, actions: Actions, again: boolean): Tela
 	local function lookPage()
 		local box = inner("Aparencia", "APARÊNCIA", "Heroi", "Personagem")
 		local look = AparenciaConfig.decode(player:GetAttribute("Aparencia"))
-		local tw = (PW - 28 - 6 * (#AparenciaConfig.Groups - 1)) / #AparenciaConfig.Groups
-		for i, g in ipairs(AparenciaConfig.Groups) do
+		local letters, x = 0, 14 -- cada aba tem a largura do nome dela
+		for _, g in ipairs(AparenciaConfig.Groups) do
+			letters += utf8.len(g.Name) :: number
+		end
+		local pad = (PW - 28 - 4 * (#AparenciaConfig.Groups - 1) - letters * 10) / #AparenciaConfig.Groups
+		for _, g in ipairs(AparenciaConfig.Groups) do
+			local tw = (utf8.len(g.Name) :: number) * 10 + pad
 			local on = g.Id == tab
-			local b = make("TextButton", box, "Aba" .. g.Id, 14 + (i - 1) * (tw + 6) + tw / 2, 74, tw, 32) :: TextButton
+			local b = make("TextButton", box, "Aba" .. g.Id, x + tw / 2, 74, tw, 32) :: TextButton
 			b.AnchorPoint = Vector2.new(0.5, 0.5)
-			b.Text, b.Font, b.TextSize, b.TextColor3 = g.Name, TITLE, 13, if on then C.Night else C.Foam
+			b.Text, b.Font, b.TextSize, b.TextColor3 = g.Name, TITLE, 12, if on then C.Night else C.Foam
 			b.BackgroundColor3, b.BackgroundTransparency = if on then C.Gold else C.Deep, if on then 0 else 0.2
 			round(b, 8)
 			stroke(b, C.Gold, 1.5, if on then 0 else 0.6)
@@ -815,6 +820,7 @@ function LobbyUi.create(gui: ScreenGui, actions: Actions, again: boolean): Tela
 				end
 			end)
 			table.insert(home, b)
+			x += tw + 4
 		end
 		local y = 98
 		local tint = (AparenciaConfig.slot("CorCabelo") :: any).Colors[look.CorCabelo or 0] or AparenciaConfig.Dark
@@ -862,7 +868,7 @@ function LobbyUi.create(gui: ScreenGui, actions: Actions, again: boolean): Tela
 						b.ClipsDescendants = true
 					elseif AparenciaConfig.item(slot, i) then
 						local pic = if slot.Id == "Camisa" then make("ImageLabel", b, "Peca", -22, -18, 98, 98) elseif slot.Id == "Calca" then make("ImageLabel", b, "Peca", -34, -64, 146, 146) else make("ImageLabel", b, "Peca", 2, 2, 54, 54) -- a foto da roupa traz o manequim inteiro: aqui só aparece a parte dela
-						b.ClipsDescendants = slot.Id ~= "Cabelo"
+						b.ClipsDescendants = slot.Id == "Camisa" or slot.Id == "Calca"
 						pic.Image = string.format("rbxthumb://type=Asset&id=%d&w=420&h=420", AparenciaConfig.item(slot, i) :: number) -- a foto do item, na maior resolução que o Roblox dá
 						pic.ScaleType = Enum.ScaleType.Fit
 						b.BackgroundColor3 = Color3.fromRGB(150, 164, 182) -- claro o bastante para cabelo preto, escuro o bastante para branco

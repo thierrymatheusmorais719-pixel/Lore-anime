@@ -16,7 +16,7 @@ local DM = require(SSS.Core.DataManager)
 local asked, broken = {}, {}
 game:GetService("Players").CreateHumanoidModelFromDescriptionAsync = function(_, d)
 	local kind = if (tonumber(d.Shirt) or 0) > 0 then "Shirt" elseif (tonumber(d.Pants) or 0) > 0 then "Pants" else nil
-	local id = tonumber(if kind then d[kind] else d.HairAccessory)
+	local id = tonumber(if kind then d[kind] else d.HairAccessory or d.BackAccessory or d.FaceAccessory or d.HatAccessory or d.NeckAccessory)
 	asked[id] = (asked[id] or 0) + 1
 	SIM.task.wait(0.3)
 	if broken[id] then error("HTTP 500") end
@@ -35,7 +35,7 @@ SIM.classMethods.Humanoid.AddAccessory = function(self, x) x.Parent = self.Paren
 -- 1. AS PEÇAS: toda opção da ficha existe no modelo, sem script
 local shelf = RS.Modelos.Aparencia
 for _, slot in ipairs(Config.Slots) do
-	if slot.Kind == "Peca" then
+	if slot.Models then
 		local fine = true
 		for _, name in ipairs(slot.Models) do
 			local m = shelf[slot.Id]:FindFirstChild(name)
@@ -300,6 +300,32 @@ do
 	ask("Camisa", 0) ask("Calca", 0)
 	SIM.run(0.5)
 	check(select(2, count("Shirt")) == mineShirt and count("Pants") == 0, "ao tirar, a minha camisa volta")
+end
+-- acessórios da loja: cada um tira só o do mesmo tipo, e o do avatar volta
+do
+	local KIND = { Costas = "Back", Mascara = "Face", Cabeca = "Hat", Chapeu = "Neck" }
+	local fine, back = true, true
+	for id, kind in pairs(KIND) do
+		local old = Instance.new("Accessory")
+		old.Name, old.AccessoryType, old.Parent = "Meu" .. kind, Enum.AccessoryType[kind], me
+		local slot = Config.slot(id)
+		ask(id, Config.count(slot))
+		SIM.run(1)
+		local new = me:FindFirstChild("Aparencia" .. id)
+		fine = fine and new ~= nil and new.AccessoryType == Enum.AccessoryType[kind] and asked[slot.Items[#slot.Items]] == 1 and old.Parent == nil
+	end
+	check(fine, "capa, máscara, chapéu e cachecol da loja entram no lugar dos meus")
+	local Lutas = require(game:GetService("ReplicatedStorage").Modules.Lutas)
+	Lutas.dress(me, "Vendaval")
+	check(me.AparenciaCabeca.Handle.Transparency == 0, "a bandana escolhida continua com o cabelo do lutador")
+	Lutas.strip(me)
+	for id, kind in pairs(KIND) do ask(id, 0) SIM.run(0.4) end
+	for id, kind in pairs(KIND) do
+		local old = me:FindFirstChild("Meu" .. kind)
+		back = back and old ~= nil and me:FindFirstChild("Aparencia" .. id) == nil
+		if old then old:Destroy() end
+	end
+	check(back, "e os meus voltam")
 end
 -- a cor em cabelo da loja: a imagem sai e a forma fica na cor
 ask("Cabelo", 6)

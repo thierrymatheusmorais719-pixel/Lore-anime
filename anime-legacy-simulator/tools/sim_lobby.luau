@@ -270,7 +270,7 @@ game:GetService("Players").CreateHumanoidModelFromDescriptionAsync = function(_,
 		return m
 	end
 	local m, x, h = Instance.new("Model"), Instance.new("Accessory"), Instance.new("Part")
-	h.Name, h.Parent, x.Name, x.Parent = "Handle", x, "Loja" .. d.HairAccessory, m
+	h.Name, h.Parent, x.Name, x.Parent = "Handle", x, "Loja", m
 	return m
 end
 SIM.classMethods.Humanoid.AddAccessory = function(self, x) x.Parent = self.Parent end
@@ -300,7 +300,7 @@ for _, d in ipairs(scene():GetChildren()) do
 	dolls += if d.Name == "Personagem" then 1 else 0
 end
 check(dolls == 1, "um personagem só na cena depois de tantas trocas", dolls)
-press("AbaRoupa")
+press("AbaExtras")
 frames(1)
 press("Costas2")
 frames(2)

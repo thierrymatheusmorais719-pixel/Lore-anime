@@ -1,12 +1,14 @@
 --!strict
 -- Catalogo (ModuleScript) — ServerScriptService > Social > Catalogo
--- Traz da loja do Roblox os cabelos, as camisas e as calças que a página APARÊNCIA oferece (AparenciaConfig, `Items`). O próprio Roblox monta o item num boneco-molde R6 e daqui
+-- Traz da loja do Roblox os cabelos, as roupas e os acessórios que a página APARÊNCIA oferece (AparenciaConfig, `Items`). O próprio Roblox monta o item num boneco-molde R6 e daqui
 -- saem cópias: cada item é pedido uma vez só por servidor. O que não carregar pode ser pedido de novo depois de RETRY segundos.
 
 local Players = game:GetService("Players")
 local Catalogo = {}
 local PATIENCE, RETRY = 12, 20 -- segundos
-local FIELD: { [string]: string } = { Cabelo = "HairAccessory", Camisa = "Shirt", Calca = "Pants" } -- onde cada tipo entra no HumanoidDescription
+local FIELD: { [string]: string } = { Cabelo = "HairAccessory", Camisa = "Shirt", Calca = "Pants", Costas = "BackAccessory", Mascara = "FaceAccessory", Cabeca = "HatAccessory", Chapeu = "NeckAccessory" } -- onde cada tipo entra no HumanoidDescription
+local CLOTH = { Shirt = true, Pants = true } -- o resto é acessório, e o corpo escolhe pelo tipo o que sai e o que some nos modos do Naruto
+local TYPE: { [string]: Enum.AccessoryType } = { Cabelo = Enum.AccessoryType.Hair, Costas = Enum.AccessoryType.Back, Mascara = Enum.AccessoryType.Face, Cabeca = Enum.AccessoryType.Hat, Chapeu = Enum.AccessoryType.Neck }
 local molds: { [number]: Instance } = {}
 local loading: { [number]: boolean } = {}
 local failed: { [number]: number } = {}
@@ -35,7 +37,7 @@ function Catalogo.paint(item: Instance, color: Color3)
 	end
 end
 
--- espera o item chegar; false = não veio. `slot` = Cabelo, Camisa ou Calca
+-- espera o item chegar; false = não veio. `slot` = o Id do tipo na página
 function Catalogo.load(id: number, slot: string): boolean
 	if molds[id] then
 		return true
@@ -49,10 +51,10 @@ function Catalogo.load(id: number, slot: string): boolean
 			local ok, result = pcall(function()
 				local ask = Instance.new("HumanoidDescription")
 				local field = FIELD[slot];
-				(ask :: any)[field] = if slot == "Cabelo" then tostring(id) else id
+				(ask :: any)[field] = if CLOTH[field] then id else tostring(id)
 				return Players:CreateHumanoidModelFromDescriptionAsync(ask, Enum.HumanoidRigType.R6)
 			end)
-			local item = ok and result:FindFirstChildOfClass(if slot == "Cabelo" then "Accessory" else FIELD[slot])
+			local item = ok and result:FindFirstChildOfClass(if CLOTH[FIELD[slot]] then FIELD[slot] else "Accessory")
 			if item then
 				for _, d in ipairs(item:GetDescendants()) do
 					if d:IsA("Weld") or d:IsA("LuaSourceContainer") then
@@ -63,7 +65,7 @@ function Catalogo.load(id: number, slot: string): boolean
 				end
 				item.Parent = nil
 				if item:IsA("Accessory") then
-					item.AccessoryType = Enum.AccessoryType.Hair
+					item.AccessoryType = TYPE[slot]
 				end
 				molds[id], failed[id] = item, nil
 			else

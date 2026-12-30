@@ -155,7 +155,7 @@ function RoupaSabio.wear(player: Player, mode: string)
 		if (thing:IsA("Shirt") and set.Shirt) or (thing:IsA("Pants") and set.Pants) or (thing:IsA("ShirtGraphic") and set.Shirt) then
 			thing.Parent = nil
 			table.insert(w.stored, thing)
-		elseif thing:IsA("Accessory") and ((set.Manto and (thing.AccessoryType == Enum.AccessoryType.Back or thing.AccessoryType == Enum.AccessoryType.Shoulder)) or (set.Cabelo and TOP[thing.AccessoryType])) then
+		elseif thing:IsA("Accessory") and (thing.AccessoryType == Enum.AccessoryType.Back or thing.AccessoryType == Enum.AccessoryType.Shoulder or (set.Cabelo and TOP[thing.AccessoryType])) then
 			local handle = thing:FindFirstChild("Handle") -- capa, asa ou ombreira do jogador atravessaria o manto
 			if handle and handle:IsA("BasePart") then
 				w.hidden[handle] = handle.Transparency
