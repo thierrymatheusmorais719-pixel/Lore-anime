@@ -262,7 +262,8 @@ do
 	local D = require(A.AnimationDefinitions)
 	local P = require(A.MovimentoPack)
 	check(Clips.Run == P.MovRun3 and Clips.Walk == P.MovWalk2 and Clips.Jog == P.MovJog and Clips.Jump == P.MovJump and Clips.Climb == P.MovClimb, "andar, trote, corrida, pulo e escalada são os do pacote de movimento")
-	check(Clips.Idle == D.Idle and Clips.Point == D.PackPoint and D.Run ~= nil and D.PackRun ~= nil, "o que o pacote não tem continua, e as animações antigas estão guardadas")
+	check(Clips.Idle == P.MovIdle and Clips.CombatIdle == P.MovGuard and Clips.IdleAjusta == P.MovIdle, "parado e em guarda também são do pacote")
+	check(Clips.Fall == D.Fall and Clips.Point == D.PackPoint and D.Idle ~= nil and D.Run ~= nil and D.PackRun ~= nil, "o que o pacote não tem continua, e as animações antigas estão guardadas")
 	local function mirrored(name, twin, u)
 		local a, b = Library.body(name, u, Adapter.body()), Library.body(twin, u, Adapter.body())
 		local worst = 0

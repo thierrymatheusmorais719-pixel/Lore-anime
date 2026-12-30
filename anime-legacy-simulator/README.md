@@ -1395,6 +1395,8 @@ peças; a pose montada no jogo difere menos de 0,01 stud da do arquivo.
 
 | No jogo | No pacote |
 | --- | --- |
+| Parado | a pose em pé em que o Walk Stop termina (o pacote não traz um parado próprio); a respiração é do jogo |
+| Em guarda, depois de lutar | Crouch Idle |
 | Andar devagar (até 8 studs/s) | Walk2 |
 | Velocidade normal (16) | Run4 |
 | Corrida (Shift) | Run3 |
@@ -1406,10 +1408,10 @@ peças; a pose montada no jogo difere menos de 0,01 stud da do arquivo.
 | Esquiva para os lados | RightDash1, RightDash2, DashRight3 e as três da esquerda, em rodízio |
 | Esquiva para trás | DashBack |
 
-- **O pacote não tem**: parado, guarda de luta, andar de costas, arrancada, freada da corrida, queda, pulo no ar, esquiva para a frente, bloqueio, dano, golpes, nado e sentar.
+- **O pacote não tem**: andar de costas, arrancada, freada da corrida, queda, pulo no ar, esquiva para a frente, bloqueio, dano, golpes, nado e sentar.
   Nesses o jogo usa as poses anteriores.
 - **Guardadas no `MovimentoPack` para trocar em `AnimationConfig.Troca`**: Walk1, Run1 e Run2.
-- **Fora do jogo, porque não existe o movimento**: agachar (2), saltar obstáculo (2), mergulho no chão (3) e DashSwing. RightDash3 é igual a RightDash1.
+- **Fora do jogo, porque não existe o movimento**: Crouch Walk, saltar obstáculo (2), mergulho no chão (3) e DashSwing. RightDash3 é igual a RightDash1.
 - **Voltar como era**: `AnimationConfig.MovimentoPack = false`.
 - **Gerar de novo**: `python -I tools/anim/converter_movimento.py pacote.rbxm src/ReplicatedStorage/Modules/AnimationSystem/MovimentoPack.luau`.
 

@@ -19,11 +19,12 @@ if Config.CorridaDoPacote then
 		WalkStop = "PackStop", Jump = "PackJump", Rise = "PackFall", Apex = "PackFall", Fall = "PackFall", Point = "PackPoint",
 	}
 end
--- PACOTE DE MOVIMENTO do dono do jogo ("35+ General Movement"): é a animação atual do jogador. O que o pacote não tem (parado, guarda, queda,
+-- PACOTE DE MOVIMENTO do dono do jogo ("35+ General Movement"): é a animação atual do jogador. O que o pacote não tem (queda,
 -- andar de costas, arrancada, freada, esquiva para a frente, golpes, nado, sentar) continua com as poses do jogo. false = volta tudo ao que era antes
 Config.MovimentoPack = true
 if Config.MovimentoPack then
 	for state, name in pairs({
+		Idle = "MovIdle", IdleAjusta = "MovIdle", IdlePeso = "MovIdle", CombatIdle = "MovGuard", -- parado e em guarda
 		Walk = "MovWalk2", Jog = "MovJog", Run = "MovRun3", RunNinja = "MovRun3", -- também há MovWalk, MovRun1 e MovRun2: basta trocar o nome (o pé escorrega mais nelas)
 		 SideR = "MovSideR", SideL = "MovSideL", WalkStop = "MovStop",
 		Jump = "MovJump", Climb = "MovClimb", LandSoft = "MovLand1", LandSoftB = "MovLand3", LandHard = "MovLand2", LandRoll = "MovRollR", LandRollB = "MovRollL",

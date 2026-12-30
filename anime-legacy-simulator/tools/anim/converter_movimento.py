@@ -3,7 +3,7 @@ src/ReplicatedStorage/Modules/AnimationSystem/MovimentoPack.luau.
 Uso (Python com numpy):  python -I converter_movimento.py pacote.rbxm saida.luau
 Cada quadro guarda posição e giro das seis peças (42 números), porque neste pacote braços e pernas também saem do lugar da junta. Assim a pose
 no jogo é a do arquivo; o erro medido sai no fim.
-PLAN: nome no jogo -> (nome no arquivo, repete?, tipo de passada ou None, descrição).
+PLAN: nome no jogo -> (nome no arquivo, repete?, tipo de passada, "pose" (uma pose só; a respiração é do jogo) ou None, descrição).
 """
 import math
 import numpy as np
@@ -136,6 +136,7 @@ def fk(tr,t):
     return P
 
 PLAN={
+ "MovIdle":("Walk Stop",True,"pose","parado: a pose em pé em que o Walk Stop termina (o pacote não tem um parado próprio)"), "MovGuard":("Crouch Idle",True,"pose","guarda de luta: a pose do Crouch Idle"),
  "MovWalk":("Walk1",True,"frente","andar"), "MovWalk2":("Walk2",True,"frente","andar 2"), "MovJog":("Run4",True,"frente","trote (velocidade normal)"),
  "MovRun1":("Run1",True,"frente","corrida 1"), "MovRun2":("Run2",True,"frente","corrida 2, mais baixa"), "MovRun3":("Run3",True,"frente","corrida 3, bem deitada"),
  "MovSideR":("Walk Right",True,"direita","passo para a direita"), "MovSideL":("Walk Left",True,"esquerda","passo para a esquerda"),
@@ -186,11 +187,12 @@ o=["--!strict","-- MovimentoPack (ModuleScript) — ReplicatedStorage > Modules 
 first,up,_=cycle("Walk1","frente"); lead=(up-first)%1
 for name,(src,loop,kind,note) in PLAN.items():
     T,tr=SEQ[src][1:]; ph,stride=0,None
+    pose=kind=="pose"; kind=None if pose else kind
     if kind:
         ph,up,stride=cycle(src,kind)
         if kind!="frente": ph=(up-lead)%1 # de lado: o pé direito sobe na mesma hora em que sobe no andar
-    n=48 if kind else max(8,round(T*60)); rows=[]; prev={}
-    def quadro(u): return fk(tr,((u+ph)%1)*T if loop else u*T)
+    n=2 if pose else 48 if kind else max(8,round(T*60)); rows=[]; prev={}
+    def quadro(u): return fk(tr,T*(1 if src=="Walk Stop" else 0)) if pose else fk(tr,((u+ph)%1)*T if loop else u*T)
     for i in range(n+1): rows.append(row(quadro(i/n),prev))
     err=max(far(quadro(i/n),rows[i]) for i in range(n+1)); mid=max(far(quadro((i+.5)/n),[(a+b)/2 for a,b in zip(rows[i],rows[i+1])]) for i in range(n))
     if loop: A,B=back(rows[0]),back(rows[-1]); assert max(np.abs(A[k]-B[k]).max() for k in ORDER)<.05,name
