@@ -8,6 +8,8 @@
 local K = require(script.Parent:WaitForChild("LutaKit"))
 local VfxMalha = require(script.Parent:WaitForChild("VfxMalha"))
 local OrbeRachada = require(script.Parent:WaitForChild("OrbeRachada"))
+local Modelos = require(script.Parent:WaitForChild("Modelos"))
+local Graphics = require(script.Parent:WaitForChild("Graphics"))
 local kit, Formas, V, CF, ANG, TAU = K.kit, K.Formas, K.V, K.CF, K.ANG, K.TAU
 local rgb = Color3.fromRGB
 local UP = Vector3.yAxis
@@ -177,9 +179,121 @@ local function upheaval(ground: Vector3, radius: number, time: number, land: (Ve
 	end
 end
 
+-- 5: o fogo do arquivo: a bola de lava, as chamas em volta, as colunas de luz para cima e as ondas no chão. `late` = segundos até a casca ceder,
+-- `time` = quanto tempo queima. As chamas do arquivo demoram a aparecer: aqui elas correm FAST vezes mais rápido e acendem um pouco antes, dentro da casca
+local FLAME = "rbxassetid://400367266"
+local FAST, WIDE = 1.7, 10 -- WIDE = diâmetro da bola no arquivo
+local function resized(seq: NumberSequence, k: number): NumberSequence
+	local list = {}
+	for i, p in ipairs(seq.Keypoints) do
+		list[i] = NumberSequenceKeypoint.new(p.Time, p.Value * k, p.Envelope * k)
+	end
+	return NumberSequence.new(list)
+end
+local function faster(r: NumberRange, k: number): NumberRange
+	return NumberRange.new(r.Min * k, r.Max * k)
+end
+function VfxCogumelo.fire(ground: Vector3, radius: number, late: number, time: number)
+	local model = Modelos.copy("FogoBijudama", 2)
+	if not model or not model:IsA("Model") then
+		return
+	end
+	local balls: { { p: BasePart, alpha: number, wide: number, spin: number } } = {}
+	local clouds: { { e: ParticleEmitter, size: NumberSequence, speed: NumberRange, push: Vector3, z: number } } = {}
+	local beams: { { b: Beam, a: number, z: number, c0: number, c1: number } } = {}
+	local points: { { a: Attachment, at: CFrame } } = {}
+	local rate = math.min(1, Graphics.Current.Effects) * 0.7 -- cada chama aqui é enorme: menos delas enchem o mesmo lugar
+	for _, d in ipairs(model:GetDescendants()) do
+		if d:IsA("BasePart") then
+			local skin = d:FindFirstChildOfClass("Attachment") ~= nil -- a pele acesa, por fora; a lava, por dentro
+			table.insert(balls, { p = d, alpha = d.Transparency, wide = if skin then 0.84 else 0.8, spin = if skin then 0 else 1 }) -- só a lava gira: a pele leva as chamas. Um pouco menores que no arquivo, para o fogo aparecer por cima delas
+		elseif d:IsA("ParticleEmitter") then
+			if d.Name == "InnerFire" then -- as chamas coladas na bola: pequenas, ficam todas e somam luz até o amarelo, como no arquivo
+				d.Rate *= math.min(1, Graphics.Current.Effects) * FAST -- vivem menos tempo aqui: nascem mais, para a bola ficar coberta
+			else
+				d.Rate *= rate
+			end
+			if d.Name == "Trail" or d.Name == "Fire" then
+				d.LightEmission *= 0.15 -- na frente do céu claro do jogo a chama toda somada à luz virava branco: assim ela fica laranja de dia
+			end
+			d.Lifetime, d.Drag, d.RotSpeed = faster(d.Lifetime, 1 / FAST), d.Drag * FAST, faster(d.RotSpeed, FAST)
+			table.insert(clouds, { e = d, size = d.Size, speed = faster(d.Speed, FAST), push = d.Acceleration * FAST * FAST, z = d.ZOffset })
+		elseif d:IsA("Beam") then
+			if string.find(d.Texture, "5228741725", 1, true) then -- as colunas de fogo: a imagem delas tem fundo preto e só serve somada à luz, que some no céu claro.
+				d.Texture, d.LightEmission = FLAME, 0.2 -- no lugar, a outra chama do mesmo efeito, que tem fundo transparente
+				d.Color = ColorSequence.new(rgb(255, 214, 150), rgb(255, 120, 50))
+			end
+			table.insert(beams, { b = d, a = d.Width0, z = d.Width1, c0 = d.CurveSize0, c1 = d.CurveSize1 })
+		elseif d:IsA("Attachment") then
+			table.insert(points, { a = d, at = d.CFrame })
+		elseif d:IsA("PointLight") then
+			d.Brightness *= 1.5
+		end
+	end
+	local full = radius * 2.6 / WIDE
+	local last, lit, dying = 0, false, false
+	local center = ground + UP * radius * 0.85
+	local function grow(k: number)
+		if math.abs(k - last) < last * 0.05 then
+			return -- as partículas só são refeitas quando o tamanho muda de verdade
+		end
+		last = k
+		for _, q in ipairs(points) do
+			q.a.CFrame = CF(q.at.Position * k) * q.at.Rotation
+		end
+		for _, q in ipairs(clouds) do
+			q.e.Size, q.e.Speed = resized(q.size, k), faster(q.speed, k)
+			q.e.Acceleration, q.e.ZOffset = q.push * k, q.z * k
+		end
+	end
+	local born = os.clock()
+	local function hot(on: boolean)
+		for _, q in ipairs(clouds) do
+			q.e.Enabled = on
+		end
+	end
+	for _, b in ipairs(balls) do
+		b.p.CFrame, b.p.Size = CF(center), Vector3.one * 0.1
+	end
+	model.Parent = kit.folder()
+	task.delay(late + time + 2, model.Destroy, model) -- aconteça o que acontecer, não fica nada para trás
+	Formas.animate(late + time, function()
+		local now = os.clock() - born - late
+		local open = math.clamp((now + 0.25) / 0.6, 0, 1)
+		local gone = ramp(now, time * 0.62, time) -- o fim: a bola murcha e as colunas afinam
+		if now > -0.25 and not lit then
+			lit = true
+			hot(true)
+		end
+		if gone > 0.35 and not dying then
+			dying = true
+			hot(false) -- as últimas chamas terminam sozinhas
+		end
+		grow(full * math.max(0.05, K.rise(open)))
+		local size = full * WIDE * math.max(0.002, K.rise(open) * (1 - gone) ^ 0.6 * (1 + 0.025 * math.sin(now * 31)))
+		for _, b in ipairs(balls) do
+			b.p.Size, b.p.CFrame = Vector3.one * size * b.wide, CF(center) * ANG(now * 0.7 * b.spin, now * 1.3 * b.spin, 0)
+			b.p.Transparency = if now < 0 then 1 else b.alpha + (1 - b.alpha) * gone
+		end
+		local wide = full * ramp(now, 0, 0.18) * (1 - gone) ^ 1.5
+		for _, q in ipairs(beams) do
+			q.b.Enabled = wide > 0.01
+			q.b.Width0, q.b.Width1 = q.a * wide, q.z * wide
+			q.b.CurveSize0, q.b.CurveSize1 = q.c0 * full, q.c1 * full
+		end
+	end)
+	for _, b in ipairs(balls) do
+		b.p.Transparency = 1
+	end
+	hot(false)
+	task.wait(1) -- tempo das chamas que ainda estão no ar
+	model:Destroy()
+end
+
 -- a explosão inteira. Não segura quem chama
 function VfxCogumelo.erupt(ground: Vector3, radius: number, time: number, land: (Vector3) -> Vector3)
 	local swell = VfxCogumelo.Swell
+	local rise = swell + (time - swell) * 0.36 -- primeiro o fogo, inteiro à vista; depois a nuvem sobe de dentro dele
 	local crust, earth = shell(ground + UP * radius * 0.04, radius), upheaval(ground, radius, time, land)
 	local smoke: ((number) -> ())? = nil
 	local bolts = { 0.55, 0.95, 1.4, 1.9 }
@@ -188,10 +302,10 @@ function VfxCogumelo.erupt(ground: Vector3, radius: number, time: number, land: 
 			local now = t * time
 			crust(now)
 			earth(now)
-			if now >= swell then
-				local live = smoke or cloud(ground, radius, time - swell)
+			if now >= rise then
+				local live = smoke or cloud(ground, radius, time - rise)
 				smoke = live
-				live(now - swell)
+				live(now - rise)
 			end
 			if bolts[1] and now > swell + bolts[1] and t < 0.7 then -- raios do chapéu até o chão
 				table.remove(bolts, 1)
@@ -200,6 +314,7 @@ function VfxCogumelo.erupt(ground: Vector3, radius: number, time: number, land: 
 			end
 		end)
 	end)
+	task.spawn(VfxCogumelo.fire, ground, radius, swell, (time - swell) * 0.56)
 	-- o instante em que a casca cede
 	task.delay(swell, function()
 		Formas.starburst(ground + UP * radius * 0.5, radius * 0.45, VIOLET, 0.25)

@@ -204,7 +204,7 @@ function VfxBijudama.glare(ground: Vector3, radius: number, force: number)
 			Formas.animate(2.6, function(t)
 				if mine == serial then
 					local k = if t < 0.02 then t / 0.02 elseif t < 0.05 then 1 else (1 - (t - 0.05) / 0.95) ^ 6 -- o estalo claro
-					local dye = if t < 0.03 then t / 0.03 elseif t < 0.22 then 1 else (1 - (t - 0.22) / 0.78) ^ 1.7 -- o roxo, que demora mais a sair
+					local dye = if t < 0.03 then t / 0.03 elseif t < 0.17 then 1 else (1 - (t - 0.17) / 0.83) ^ 3 -- o roxo: cheio até a casca ceder; depois sai, para o fogo aparecer na cor dele
 					light.Brightness, light.Contrast = (0.42 * k + 0.07 * dye) * top, (0.2 * k + 0.12 * dye) * top
 					light.Saturation, light.TintColor = 0.15 * dye * top, WHITE:Lerp(HAZE, math.min(1, dye * top))
 				end

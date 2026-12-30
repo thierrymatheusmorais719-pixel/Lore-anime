@@ -6,7 +6,7 @@ ENUM = {"EmissionDirection": ("NormalId", "Right Top Back Left Bottom Front"), "
         "FlipbookLayout": ("ParticleFlipbookLayout", "None Grid2x2 Grid4x4 Grid8x8"), "FlipbookMode": ("ParticleFlipbookMode", "Loop OneShot PingPong Random"), "TextureMode": ("TextureMode", "Stretch Wrap Static"), "shape": ("PartType", "Ball Block Cylinder Wedge CornerWedge"),
         "Shape": ("ParticleEmitterShape", "Box Sphere Cylinder Disc"), "ShapeInOut": ("ParticleEmitterShapeInOut", "Outward Inward InAndOut"), "ShapeStyle": ("ParticleEmitterShapeStyle", "Volume Surface")}
 NOME = {"size": "Size", "shape": "Shape", "Color3uint8": "Color"}
-MATERIAL = {256: "Plastic", 272: "SmoothPlastic", 288: "Neon"}
+MATERIAL = {256: "Plastic", 272: "SmoothPlastic", 288: "Neon", 1072: "CrackedLava"}
 
 def valor(e):
     t, n, x = e.tag, e.get("name"), (e.text or "").strip()

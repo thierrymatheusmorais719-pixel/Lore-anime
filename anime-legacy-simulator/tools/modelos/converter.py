@@ -6,6 +6,7 @@ Uso (Python com numpy e zstandard):  python converter.py portal <Portal.rbxm>
                                       python converter.py esferas <RasenganOS.rbxm> <gojo.rbxm>
                                       python converter.py cortes <greenslashos.rbxm>
                                       python converter.py aparencia <Character_Customization.rbxl>
+                                      python converter.py bijudama <VFXPack.rbxl>
 Malhas, imagens, partículas, cores e tempos saem do arquivo como estão; só mudam o lugar, o tamanho e o que é de física.
 Também guarda em cascos.json a forma aproximada de cada malha (a casca de colisão que vem no arquivo), usada só nas fotos fora do Roblox.
 """
@@ -275,5 +276,16 @@ def aparencia(path):
                 print("  %-7s %-6s %-10s" % (pasta, nome, onde), np.round((w.inv @ matriz(p["CFrame"]))[:3, 3], 2))
     w.grava("Aparencia.rbxmx")
 
+def bijudama(path):
+    """O fogo da explosão da Bijudama: o efeito "Meteor" do pacote (o número 28 da folha de teste). A origem é o meio da bola de lava, no tamanho do arquivo
+    (bola de 10 studs); quem põe no tamanho da explosão, faz crescer e apaga é o VfxCogumelo.fire. Tudo sai desligado."""
+    O, _ = ler(path) # o pacote tem dois com este nome: vale o que traz a bola de lava
+    r = next(r for r in O if O[r]["p"].get("Name") == "Meteor" and O[r]["c"] == "Model" and sum(O[f]["c"] == "Part" for f in O[r]["k"]) == 2); base = np.eye(4); base[:3, 3] = next(O[f]["p"]["CFrame"][0] for f in O[r]["k"] if O[f]["c"] == "Part")
+    def muda(o, p):
+        if "Enabled" in p: p["Enabled"] = False
+        if o["c"] == "PointLight": p["Shadows"] = False
+        return p
+    w = Escritor(O, base, 1, muda); w.item(w.raiz, r, "FogoBijudama"); w.grava("FogoBijudama.rbxmx")
+
 if __name__ == "__main__":
-    {"portal": portal, "kamehameha": kamehameha, "goku": goku, "agua": agua, "esferas": esferas, "cortes": cortes, "aparencia": aparencia}[sys.argv[1]](*sys.argv[2:])
+    {"portal": portal, "kamehameha": kamehameha, "goku": goku, "agua": agua, "esferas": esferas, "cortes": cortes, "aparencia": aparencia, "bijudama": bijudama}[sys.argv[1]](*sys.argv[2:])

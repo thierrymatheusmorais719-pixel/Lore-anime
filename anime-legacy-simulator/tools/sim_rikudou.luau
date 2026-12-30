@@ -363,12 +363,29 @@ do
 	local scene = { element = "Sombra", ability = list[3], c = Color3.new(1, 0, 1), hot = Color3.new(1, 1, 1), model = p.Character, pos = ground, dir = V(0, 0, -1), more = "tiro", time = 60 }
 	task.spawn(Boom.boom, scene, ground, ground, list[3].Size)
 	local radius, until_, shaken, far, first = 0, 0, 0, 0, nil
+	local fireFrom, fireTo, fireWide, flames, cloudAt = nil, 0, 0, 0, nil -- o fogo do arquivo (FogoBijudama)
 	for i = 1, 330 do
 		SIM.frames(1)
 		workspace.CurrentCamera.CFrame = CFrame.lookAt(ground + V(0, 40, 260), ground)
 		local t = i / 60
 		local power = Cine.rumble().Magnitude
 		if power > 0.001 then shaken = t end
+		local fireball = workspace:FindFirstChild("FogoBijudama", true)
+		if fireball then
+			local lit = 0
+			for _, d in ipairs(fireball:GetDescendants()) do
+				if d:IsA("ParticleEmitter") and d.Enabled then lit += 1 end
+				if d:IsA("BasePart") and d.Transparency < 0.9 and d.Size.X > 4 then
+					fireFrom, fireTo, fireWide = fireFrom or t, t, math.max(fireWide, d.Size.X)
+				end
+			end
+			flames = math.max(flames, lit)
+		end
+		if not cloudAt and workspace:FindFirstChild("NuvemNuvem1", true) and fireFrom then
+			for _, d in ipairs(workspace:GetDescendants()) do
+				if d.Name:match("^NuvemMiolo") and d:IsA("BasePart") and d.Size.X > 4 and ((d.Position - ground) * V(1, 0, 1)).Magnitude < list[3].Size * 0.4 then cloudAt = t break end
+			end
+		end
 		for _, d in ipairs(workspace:GetDescendants()) do
 			if d:IsA("BasePart") and d.Name:match("^NuvemNuvem") and d.Transparency < 0.95 and d.Size.X > 4 and ((d.Position - ground) * V(1, 0, 1)).Magnitude < list[3].Size * 0.4 then until_ = t break end
 		end
@@ -380,6 +397,10 @@ do
 	end
 	check(until_ > 3.5 and until_ < 4.3, "a explosão dura 4 segundos", until_)
 	check(shaken > 3.7 and shaken < 4.2, "e o chão treme do começo ao fim", shaken)
+	check(fireFrom ~= nil and fireFrom < 0.7 and fireTo > 1.8 and fireTo < 2.9, "o fogo aparece quando a casca cede e queima por uns 2 segundos", tostring(fireFrom) .. " a " .. fireTo)
+	check(fireWide > list[3].Size * 1.8 and flames == 9, "a bola de fogo é do tamanho da explosão, com as 9 chamas do arquivo", fireWide .. ", " .. flames)
+	check(cloudAt ~= nil and cloudAt > fireFrom + 0.8 and cloudAt < fireTo, "e o cogumelo sobe de dentro do fogo", cloudAt)
+	check(workspace:FindFirstChild("FogoBijudama", true) == nil, "o fogo some por completo")
 	check(far > list[3].Size * 4, "a onda de poeira corre muito além da explosão", far)
 	check(Cine.rumble().Magnitude == 0, "depois a câmera fica quieta")
 	SIM.run(8)

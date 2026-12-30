@@ -530,6 +530,10 @@ A **Bijudama** é o `VfxBijudama` (cliente). O tempo segurando é medido no serv
 Na boca da Kurama a esfera vai de 18 a 60 studs. O estouro vem em etapas: a esfera se encolhe, vira uma cúpula negra rachada, a cúpula se parte num clarão, sobe a coluna de luz e o cogumelo roxo; cratera e pedras somem em até 9 s.
 A explosão dura **4 segundos** (`VfxBijudama.Last`): a cúpula de luz fica no lugar, a câmera treme do começo ao fim (`CameraCine.earthquake`, bem mais fraco com "Reduzir movimento") e uma parede de poeira corre pelo chão para todos os lados (`VfxBijudama.wave`).
 
+Quando a casca negra cede, aparece o **fogo** do pacote de efeitos do dono do jogo (`Modelos > FogoBijudama`, o efeito número 28): uma bola de lava em chamas com o dobro do raio da
+explosão, por uns 2 segundos; o cogumelo roxo sobe de dentro dela. Quem monta é o `VfxCogumelo.fire`, usado também na Bijudama da raposa. De dia as chamas somadas à luz viravam branco,
+então as colunas usam a outra imagem de fogo do mesmo efeito, que tem fundo transparente.
+
 ![Bijudama](preview/bijudama.png)
 
 ![Kurama dourada](preview/kurama_dourada.png)
