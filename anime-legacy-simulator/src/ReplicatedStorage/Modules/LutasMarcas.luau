@@ -24,6 +24,7 @@ local ArcoArtes = require(script.Parent:WaitForChild("ArcoArtes"))
 local VfxArtes = require(script.Parent:WaitForChild("VfxArtes"))
 local Borracha = require(script.Parent:WaitForChild("Borracha"))
 local CenaPunho = require(script.Parent:WaitForChild("CenaPunho"))
+local VfxKame = require(script.Parent:WaitForChild("VfxKame"))
 local HandSign = require(script.Parent:WaitForChild("HandSign"))
 local HeroPose = require(script.Parent:WaitForChild("HeroPose"))
 local kit, Formas, V, CF, ANG, rand, TAU = K.kit, K.Formas, K.V, K.CF, K.ANG, K.rand, K.TAU
@@ -842,6 +843,8 @@ local CHAMAS: K.Draw = K.orb({
 
 local SPECIAL: { [string]: K.Draw } = {
 	ParalaxeBaseZ = azul(1), ParalaxeAltaZ = azul(1.35), ParalaxeBaseX = vermelho(1), ParalaxeAltaX = vermelho(1.2), ParalaxeAltaC = ROXO, ArcoVoltaicoAltaX = CHAMAS,
+	-- o feixe azul do arquivo do dono do jogo; o do modo desperto é o mesmo, menor e rápido
+	ZeniteBaseV = VfxKame.draw({ Model = "Kamehameha", Stay = 0.55, Power = 2, Reach = 1.6 }), ZeniteAltaZ = VfxKame.draw({ Model = "KamehamehaRapido", Stay = 0.16, Power = 1, Reach = 1 }),
 	MolaRubraAltaZ = CenaPunho.combo, MolaRubraAltaV = CenaPunho.final,
 	ParalaxeAltaV = function() end, -- a expansão de domínio é uma cena do ClientController
 	-- o Vigia da Tempestade levanta atrás de quem usa, corta com uma lâmina e crava as duas; sem a malha dele vem o guardião de ossos

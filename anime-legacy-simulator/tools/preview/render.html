@@ -292,11 +292,12 @@ for (const e of list) {
     const curve = new THREE.CubicBezierCurve3(...q4); const N = 24; const pos = [], uv = [], col = [], idx = [];
     for (let i = 0; i <= N; i++) { const t = i / N; const p = curve.getPoint(t), d = curve.getTangent(t); const side = d.cross(camera.position.clone().sub(p)).normalize();
       let w = (e.w[0] + (e.w[1] - e.w[0]) * t) / 2; { const to = camera.position.clone().sub(p), dd = to.length(), z = Math.min(e.z, dd - 1); if (z) { p.addScaledVector(to, z / dd); w *= (dd - z) / dd; } } const k = t * 4, j = Math.min(3, Math.floor(k)), f = k - j; const c = e.c[j].map((x, n) => x + (e.c[j + 1][n] - x) * f);
-      const l = lin(c[0], c[1], c[2], e.tex === "fire_main" ? e.br : Math.min(1.5, .7 + e.br * .3));
-      for (const s of [-1, 1]) { pos.push(p.x + side.x * w * s, p.y + side.y * w * s, p.z + side.z * w * s); uv.push(e.rep > 0 ? t * e.rep : t, (s + 1) / 2); col.push(l.r, l.g, l.b, c[3]); }
+      const l = lin(c[0], c[1], c[2], e.tex === "fire_main" ? e.br : e.tex.startsWith("id_") ? Math.min(6, e.br) : Math.min(1.5, .7 + e.br * .3));
+      for (const s of [-1, 1]) { pos.push(p.x + side.x * w * s, p.y + side.y * w * s, p.z + side.z * w * s); const u = (e.rep > 0 ? t * e.rep : t) - (e.off || 0); if (e.tex.startsWith('id_')) uv.push((s + 1) / 2, u); else uv.push(u, (s + 1) / 2); /* imagem da loja: o comprimento do feixe é a altura da imagem */ col.push(l.r, l.g, l.b, c[3]); }
       if (i < N) { const o = i * 2; idx.push(o, o + 1, o + 2, o + 1, o + 3, o + 2); } }
     const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
     geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 4)); geo.setIndex(idx);
+    if (T[e.tex]) T[e.tex].wrapS = T[e.tex].wrapT = THREE.RepeatWrapping;
     const m = new THREE.Mesh(geo, blend(new THREE.MeshBasicMaterial({ map: T[e.tex] || null, vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide, fog: false }), e.le));
     m.renderOrder = 5 + e.z; m.frustumCulled = false; sc.add(m);
   }

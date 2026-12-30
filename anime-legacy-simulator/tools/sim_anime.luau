@@ -495,9 +495,9 @@ do
 						local k, t = sample(c, i / 4), sample(al, i / 4)
 						table.insert(cols, "[" .. f(k.R, k.G, k.B, 1 - t) .. "]")
 					end
-					table.insert(out, string.format('{"k":"beam","b":[%s],"w":[%s],"c":[%s],"br":%s,"tex":"%s","le":%s,"z":%s,"rep":%s}',
+					table.insert(out, string.format('{"k":"beam","b":[%s],"w":[%s],"c":[%s],"br":%s,"tex":"%s","le":%s,"z":%s,"rep":%s,"off":%s}',
 						f(a.X, a.Y, a.Z, p1.X, p1.Y, p1.Z, p2.X, p2.Y, p2.Z, b.X, b.Y, b.Z), f(d.Width0, d.Width1), table.concat(cols, ","), f(d.Brightness or 1),
-						tex(d.Texture), f(d.LightEmission or 0), f(d.ZOffset or 0), f(d.TextureMode == Enum.TextureMode.Wrap and (a.Position - b.Position).Magnitude / (d.TextureLength or 1) or 0)))
+						tex(d.Texture), f(d.LightEmission or 0), f(d.ZOffset or 0), f(d.TextureMode == Enum.TextureMode.Wrap and (a.Position - b.Position).Magnitude / (d.TextureLength or 1) or d.TextureLength or 0), f((d.TextureSpeed or 0) * SIM.now % 1)))
 				elseif d.ClassName == "BillboardGui" and d.Name == "Quadro" and d.Enabled then -- efeito desenhado quadro a quadro
 					local p, b, c = world(d.Adornee).Position, d:GetChildren()[1], d:GetChildren()[2]
 					local cell = b.ImageRectSize.Y -- X negativo = espelhado

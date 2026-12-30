@@ -21,7 +21,7 @@ me.Parent = workspace
 me:PivotTo(CFrame.new(0, 3, 0))
 p.Character = me
 local fxFolder = Instance.new("Folder")
-local REAL = PART == "aura" or PART == "sinal" or PART == "onda" or PART == "guerra" or PART == "elem" or PART == "quadro" or PART == "regente" or PART == "luta" or PART == "segurar" or PART == "pacote" or PART == "dash" or PART == "golpes" or PART == "gear5" or PART == "punho" or PART == "fogo" or PART == "roupa" or PART == "vigia" or PART == "imperfeito" or PART == "armadura" or PART == "animaossos" or PART == "animaarmadura" or PART == "animamadara" or PART == "vigiagolpes" or PART == "pisada" or PART == "olhar" or PART == "olharmadara" or PART == "raposa" or PART == "guardioes" or PART == "sabio" or PART == "rikudou" or PART == "vento" or PART == "animakakashi" or PART == "animashisui" or PART == "animaituchi" or PART == "animagamabunta" or PART == "animadourada" or PART == "animakurama" -- roda o ClientController de verdade
+local REAL = PART == "aura" or PART == "sinal" or PART == "onda" or PART == "guerra" or PART == "elem" or PART == "quadro" or PART == "regente" or PART == "luta" or PART == "segurar" or PART == "pacote" or PART == "dash" or PART == "kame" or PART == "golpes" or PART == "gear5" or PART == "punho" or PART == "fogo" or PART == "roupa" or PART == "vigia" or PART == "imperfeito" or PART == "armadura" or PART == "animaossos" or PART == "animaarmadura" or PART == "animamadara" or PART == "vigiagolpes" or PART == "pisada" or PART == "olhar" or PART == "olharmadara" or PART == "raposa" or PART == "guardioes" or PART == "sabio" or PART == "rikudou" or PART == "vento" or PART == "animakakashi" or PART == "animashisui" or PART == "animaituchi" or PART == "animagamabunta" or PART == "animadourada" or PART == "animakurama" -- roda o ClientController de verdade
 fxFolder.Name = if REAL then "Antiga" else "LocalFx" -- no sinal, quem cria a pasta é o ClientController
 fxFolder.Parent = workspace
 require(RS.Modules.Vfx).start(fxFolder)
@@ -435,6 +435,21 @@ if REAL then -- expansão de domínio com o ClientController real: sinal de mão
 			SIM.frames(shot[3])
 			export("pacote_" .. n, V(10, 9, 14), V(0, 5, -10), 60)
 			SIM.frames(400)
+		end
+	end
+	if PART == "kame" then -- o feixe do Goku: juntando, soltando, cheio e no fim, de lado e pela câmera de quem usa. GUERRA = "alta": o do desperto
+		p:SetAttribute("EquippedPower", "Zenite")
+		SIM.frames(90)
+		local high = GUERRA == "alta"
+		local a = require(RS.Modules.PowerConfig).ability("Zenite", if high then "ZeniteAltaZ" else "ZeniteBaseV")
+		local side, back = { V(27, 9, 12), V(0, 5, -14), 60 }, { V(7, 9, 19), V(0, 5, -22), 70 }
+		local gone = 0
+		RS.Remotes.PowerEffect:FireClient(p, p, "Zenite", a.Id, ORIGIN, AHEAD, a.Size, a.CastTime)
+		for n, shot in ipairs(if high then { { 0.36, back }, { 0.55, side } } else { { 0.55, { V(9, 5, -9), V(0, 3.4, 0), 50 } }, { 1.4, { V(9, 5, -9), V(0, 3.4, 0), 50 } }, { 1.75, back }, { 2.2, back }, { 2.35, side }, { 2.5, { V(24, 14, -128), V(0, 4, -100), 60 } } }) do
+			local f = math.round(shot[1] * 60)
+			SIM.frames(f - gone)
+			gone = f
+			export((if high then "kamealta_" else "kame_") .. n, shot[2][1] :: any, shot[2][2] :: any, shot[2][3] :: any)
 		end
 	end
 	if PART == "dash" then -- o vento do dash (DashVento + VfxMovimento.dash), de lado e de trás, no começo e no meio

@@ -1,5 +1,6 @@
 """Transforma os modelos enviados pelo dono do jogo em arquivos que entram no jogo pelo Rojo (ReplicatedStorage > Modelos).
 Uso (Python com numpy e zstandard):  python converter.py portal <Portal.rbxm>
+                                      python converter.py kamehameha <Goku-Character-Model-Free.rbxl>
 Malhas, imagens, partículas, cores e tempos saem do arquivo como estão; só mudam o lugar, o tamanho e o que é de física.
 Também guarda em cascos.json a forma aproximada de cada malha (a casca de colisão que vem no arquivo), usada só nas fotos fora do Roblox.
 """
@@ -120,5 +121,33 @@ def portal(path):
     pedra, raiz = [112, 134, 122], [124, 84, 52]
     cascos(O, SS, {"platform": [88, 118, 98], "PreArc": pedra, "Stupeni": [128, 146, 138], "tree": raiz, "Arc": pedra, "LOW": [98, 124, 108]})
 
+def quadro(p): # ponto do mundo vira a origem; o feixe do arquivo vai para -X, aqui a frente é -Z
+    m = np.eye(4); m[:3, 0], m[:3, 1], m[:3, 2], m[:3, 3] = (0, 0, -1), (0, 1, 0), (1, 0, 0), p
+    return m
+def kamehameha(path):
+    """O feixe azul (a segunda versão do arquivo, de brilho 50) em cinco grupos, cada um com a origem no eixo do feixe: Carga (nas mãos), Saida
+    (boca), Ponta (fim), Solta (estouro da saída) e Faisca (faíscas ao longo). O código do jogo põe cada grupo no lugar."""
+    O, _ = ler(path); pasta = O[acha(O, "WaveCollision")]["up"]; f = O[pasta]["k"]; faixa, feixe = [x for x in f if O[x]["c"] == "Model"][1:3]
+    onde = lambda r: np.array(O[r]["p"]["CFrame"][0]); por = lambda n: acha(O, n, None, pasta); partes = O[feixe]["k"]
+    A, B = onde(partes[0]), onde(partes[1])
+    def muda(o, p):
+        if "Brightness" in p: p["Brightness"] = min(p["Brightness"], 50) # o arquivo tem valores de 1000, que viram um borrão branco
+        if "Enabled" in p and o["c"] != "PointLight": p["Enabled"] = False # o código liga na hora certa
+        return p
+    chao = [x for x in f if O[x]["c"] == "Part" and O[x]["p"]["Name"] == "Part"]
+    caixa = next(x for x in O[faixa]["k"] if O[x]["p"]["size"][0] > 60); boca = next(x for x in O[faixa]["k"] if any(O[y]["p"]["Name"] == "a0" for y in O[x]["k"]))
+    # (grupo, peças, recuo em studs a partir da boca)
+    planos = [("Carga", [por("Charge"), por("ChargeGather")], None), ("Saida", [partes[0], partes[3], por("WaveStart")], A), ("Ponta", [partes[1], partes[2], por("WaveCollision")], B),
+              ("Solta", [por("Blast"), boca] + chao, A), ("Faisca", [caixa], None)]
+    for nome, k in (("Kamehameha", 1.15), ("KamehamehaRapido", 0.62)):
+        w = Escritor(O, None, k, muda); raiz = ET.SubElement(w.raiz, "Item", {"class": "Model", "referent": "RAIZ"}); ET.SubElement(ET.SubElement(raiz, "Properties"), "string", name="Name").text = nome
+        for i, (grupo, pecas, eixo) in enumerate(planos):
+            g_ = ET.SubElement(raiz, "Item", {"class": "Model", "referent": "G%d" % i}); ET.SubElement(ET.SubElement(g_, "Properties"), "string", name="Name").text = grupo
+            for r in pecas: # centraliza no eixo do feixe (no arquivo cada peça ficou uns palmos fora) e guarda só o recuo ao longo dele
+                p = onde(r).copy()
+                if eixo is not None: p[0] = eixo[0]
+                w.inv = np.linalg.inv(quadro(p)); w.item(g_, r)
+        w.grava(nome + ".rbxmx")
+
 if __name__ == "__main__":
-    {"portal": portal}[sys.argv[1]](*sys.argv[2:])
+    {"portal": portal, "kamehameha": kamehameha}[sys.argv[1]](*sys.argv[2:])

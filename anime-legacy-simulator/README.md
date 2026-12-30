@@ -1379,6 +1379,12 @@ Em `vfx-lab/` há um lugar separado do jogo para criar e testar efeitos: seis ef
 `ReplicatedStorage.Modelos`. Nenhum script do arquivo entra no jogo: só peças, partículas, feixes e luzes. O módulo `Modelos` entrega a cópia.
 As malhas e texturas são carregadas pelo Roblox pelos números do próprio arquivo; as fotos do simulador usam uma forma aproximada (`cascos.json`).
 
+### O feixe do Goku (`VfxKame`)
+**Energy Wave** (V) e, no Despertar, **Ultimate Energy Wave** (Z) usam as peças do arquivo do Goku enviado pelo dono (20 feixes e as partículas) e a
+animação de `kamehameha.rbxm` (`GolpePack`, feita por `converter_movimento.py <arquivo> <saída> golpes`). A energia junta entre as mãos, sai aos
+1,6 s (`CastTime`), cresce na velocidade do golpe, para em parede e apaga. `Firma` = segundos plantado depois de soltar. O dano, o alcance e os
+nomes não mudaram. Teste: `python3 tools/run_sim.py <luau> tools/sim_goku.luau`.
+
 ## Animações R6
 
 O **jogador** agora é R6 (o arquivo do jogo já vem com `StarterPlayer.GameSettingsAvatar = R6`). Inimigos e moradores continuam R15.

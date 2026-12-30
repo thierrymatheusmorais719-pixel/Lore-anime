@@ -38,6 +38,7 @@ export type Ability = {
 	Corre: { Time: number, Touch: number }?, -- em Dash: em vez de avançar em linha reta, a pessoa corre por `Time` segundos para onde quiser (Speed = studs/s) e o golpe estoura no primeiro alvo a `Touch` studs
 	Boca: { From: number, Range: number, Speed: number }?, -- em Orb: com o guardião em campo sai da boca dele, passa por cima de quem está perto (acertando) e só estoura entre From e Range (From maior que o Range normal)
 	Queda: { Wait: number, Range: number, Size: number, Share: number }?, -- em Lane: `Wait` segundos depois de sair, o golpe cai a `Range` studs num raio de `Size`, com `Share` vezes o dano
+	Firma: number?, -- em Lane: segundos plantado no lugar depois de soltar (o feixe sai das mãos)
 	Cena: { After: number, Evade: boolean?, Rivals: number? }?, -- em Burst e Strikes: cena longa (CastTime até bater + After); quem está na área fica preso até a batida (outro jogador, só nos últimos `Rivals` segundos). Evade = quem usa não apanha durante a cena
 	Gigante: boolean?, -- em Burst: chama o Vigia da Tempestade (GameConfig.Vigia) e bate em tudo da frente dele até a ponta das lâminas
 	Dominio: boolean?, -- em Burst: cúpula de Duration segundos que prende quem está dentro
@@ -225,7 +226,7 @@ Abilities={
 ability("Z","ZeniteBaseZ","Energy Blast","Energy","✧","Bolt",{Cost=18,Cooldown=4,Damage=1.5,CastTime=0.21,Range=84,Size=6,Speed=145,Hits=4,Duration=0,Interval=0.09,Push=2,HyperArmor=false,Breaks=false,Marca=8}),
 ability("X","ZeniteBaseX","Martial Arts Combo","Martial","✹","Burst",{Cost=28,Cooldown=7,Damage=1.8,CastTime=0.3,Range=4,Size=10,Speed=110,Hits=5,Duration=0,Interval=0.13,Push=1,HyperArmor=false,Breaks=false,Marca=8}),
 ability("C","ZeniteBaseC","Instant Movement","Instant","✦","Blink",{Cost=40,Cooldown=11,Damage=13,CastTime=0.16,Range=32,Size=11,Speed=100,Hits=1,Duration=0,Interval=0.09,Push=9,HyperArmor=true,Breaks=false,Marca=8}),
-ability("V","ZeniteBaseV","Energy Wave","Energy","⚔","Lane",{Cost=80,Cooldown=26,Damage=28,CastTime=1.15,Range=108,Size=16,Speed=142,Hits=1,Duration=0,Interval=0.09,Push=26,HyperArmor=true,Breaks=true,Marca=8}),
+ability("V","ZeniteBaseV","Energy Wave","Energy","⚔","Lane",{Cost=80,Cooldown=26,Damage=28,CastTime=1.6,Firma=1.3,Range=108,Size=16,Speed=142,Hits=1,Duration=0,Interval=0.09,Push=26,HyperArmor=true,Breaks=true,Marca=8}),
 ability("F","ZeniteBaseF","Levitar","Levitar","↑","Fly",{Cost=38,Cooldown=17,Damage=0,CastTime=0.15,Range=0,Size=10,Speed=73,Hits=1,Duration=6,Interval=0.09,Push=9,HyperArmor=false,Breaks=false,Marca=8})}, Awake={
 ability("Z","ZeniteAltaZ","Ultimate Energy Wave","Ultimate","⚔","Lane",{Cost=18,Cooldown=3,Damage=7,CastTime=0.21,Range=68,Size=11,Speed=154,Hits=1,Duration=0,Interval=0.09,Push=9,HyperArmor=false,Breaks=false,Marca=8}),
 ability("X","ZeniteAltaX","Rapid Combat","Rapid","✹","Burst",{Cost=28,Cooldown=6,Damage=2.2,CastTime=0.3,Range=4,Size=10,Speed=122,Hits=5,Duration=0,Interval=0.13,Push=1,HyperArmor=false,Breaks=false,Marca=8}),

@@ -14,7 +14,9 @@
       "Modules": { "$path": "src/ReplicatedStorage/Modules" },
       "Modelos": {
         "$className": "Folder",
-        "PortalMenu": { "$path": "tools/modelos/PortalMenu.rbxmx" }
+        "PortalMenu": { "$path": "tools/modelos/PortalMenu.rbxmx" },
+        "Kamehameha": { "$path": "tools/modelos/Kamehameha.rbxmx" },
+        "KamehamehaRapido": { "$path": "tools/modelos/KamehamehaRapido.rbxmx" }
       },
       "Remotes": {
         "$className": "Folder",

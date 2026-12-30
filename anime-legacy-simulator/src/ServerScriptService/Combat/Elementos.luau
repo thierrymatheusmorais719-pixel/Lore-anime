@@ -429,7 +429,7 @@ end
 function shapes.Lane(c)
 	local a = c.ability
 	local drop = a.Queda
-	combat.hold(c.player, c.root, c.dir, a.CastTime + (if drop then drop.Wait + 0.5 else 0))
+	combat.hold(c.player, c.root, c.dir, a.CastTime + (if drop then drop.Wait + 0.5 else a.Firma or 0))
 	local origin = c.root.Position
 	show(c, origin, c.size, a.CastTime)
 	if drop then -- segundo tempo: a pancada de cima para baixo

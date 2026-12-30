@@ -10,6 +10,7 @@
 
 local BanditPose = require(script.Parent:WaitForChild("BanditPose"))
 local HeroMoves = require(script.Parent:WaitForChild("HeroMoves"))
+local PRIORITY = require(script.Parent:WaitForChild("AnimationSystem"):WaitForChild("AnimationConfig")).Prioridade
 local HeroPose = require(script.Parent:WaitForChild("HeroPose"))
 local GameConfig = require(script.Parent:WaitForChild("GameConfig"))
 local RastroMaos = require(script.Parent:WaitForChild("RastroMaos"))
@@ -579,7 +580,12 @@ function PosePoderes.get(powerId: string, id: string, cast: number, info: Info?)
 end
 
 -- toca a animação do golpe. false = não há animação para ele ou o avatar é R6 (quem chama usa a antiga)
+-- golpes com animação própria do dono do jogo (GolpePack): já traz a soltura no CastTime da habilidade
+local CLIPES: { [string]: string } = { ZeniteBaseV = "Kamehameha", ZeniteAltaZ = "KamehamehaRapido" }
 function PosePoderes.play(model: Model?, powerId: string, id: string, cast: number, info: Info?): boolean
+	if CLIPES[id] and HeroMoves.clip(model, CLIPES[id], nil, true, PRIORITY.Habilidade) then
+		return true
+	end
 	local sample, total, legs = PosePoderes.get(powerId, id, cast, info)
 	if not sample or not HeroMoves.play(model, sample, total, legs) then
 		return false

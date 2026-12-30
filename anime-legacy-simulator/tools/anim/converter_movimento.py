@@ -1,7 +1,7 @@
 """Lê o pacote de movimento do dono do jogo ("35+ General Movement Animations Pack", .rbxm com KeyframeSequence) e gera
 src/ReplicatedStorage/Modules/AnimationSystem/MovimentoPack.luau.
 Uso (Python com numpy):  python -I converter_movimento.py pacote.rbxm saida.luau [dash]
-Com "dash" no fim, lê o sistema de dash do dono e gera o DashPack.luau.
+Com "dash" no fim, lê o sistema de dash do dono e gera o DashPack.luau; com "golpes", lê o kamehameha.rbxm e gera o GolpePack.luau.
 Cada quadro guarda posição e giro das seis peças (42 números), porque neste pacote braços e pernas também saem do lugar da junta. Assim a pose
 no jogo é a do arquivo; o erro medido sai no fim.
 PLAN: nome no jogo -> (nome no arquivo, repete?, tipo de passada, "pose" (uma pose só; a respiração é do jogo) ou None, descrição).
@@ -151,6 +151,10 @@ NOME="MovimentoPack"
 if sys.argv[3:]==["dash"]:
     NOME="DashPack"; PLAN={"DashFrente1":("Dash1",False,None,"dash para a frente 1"),"DashFrente2":("Dash2",False,None,"dash para a frente 2"),"DashDireita":("DashRight",False,None,"dash para a direita"),
      "DashEsquerda":("DashLeft",False,None,"dash para a esquerda"),"DashTras":("BackDash",False,None,"dash para trás")}
+RITMO={} # nome -> pontos (segundo no jogo, segundo no arquivo): acerta a soltura com o CastTime da habilidade sem mudar nenhuma pose
+if sys.argv[3:]==["golpes"]:
+    NOME="GolpePack"; PLAN={"Kamehameha":("Kamehameha",False,None,"Energy Wave (Goku): junta, segura e solta aos 1,6 s"),"KamehamehaRapido":("Kamehameha",False,None,"Ultimate Energy Wave (Goku): só a soltura, aos 0,21 s")}
+    RITMO={"Kamehameha":[(0,0),(.62,1.05),(1.08,1.95),(1.6,2.5),(3.1,3)],"KamehamehaRapido":[(0,2),(.21,2.5),(1.05,3)]}
 ORDER=["Torso","Head","Right Arm","Left Arm","Right Leg","Left Leg"]
 def quat(R): # a conta estável: parte do maior dos quatro
     t=np.array([R[0,0]-R[1,1]-R[2,2],R[1,1]-R[0,0]-R[2,2],R[2,2]-R[0,0]-R[1,1],np.trace(R)]); k=int(np.argmax(t)); a=math.sqrt(1+t[k])/2; b=.25/a
@@ -189,15 +193,17 @@ o=["--!strict","-- %s (ModuleScript) — ReplicatedStorage > Modules > Animation
 "-- (x, y, z) e o giro (quatérnio). Tronco e pernas em volta do personagem; cabeça e braços em volta do tronco.",
 "-- AnimationConfig.Troca diz onde cada animação entra.","",
 "export type Clip = { Time: number, Loop: boolean, Count: number, Stride: number?, Wide: boolean?, Data: { number } }","local Clips: { [string]: Clip } = {}"]
-first,up,_=cycle("Walk1" if "Walk1" in SEQ else "Walk","frente"); lead=(up-first)%1
+passo="Walk1" if "Walk1" in SEQ else "Walk"; first,up,_=cycle(passo,"frente") if passo in SEQ else (0,0,0); lead=(up-first)%1
 for name,(src,loop,kind,note) in PLAN.items():
-    T,tr=SEQ[src][1:]; ph,stride=0,None
+    T,tr=SEQ[src][1:]; ph,stride=0,None; ritmo=RITMO.get(name); T=ritmo[-1][0] if ritmo else T
     pose=kind=="pose"; kind=None if pose else kind
     if kind:
         ph,up,stride=cycle(src,kind)
         if kind!="frente": ph=(up-lead)%1 # de lado: o pé direito sobe na mesma hora em que sobe no andar
     n=2 if pose else 48 if kind else max(8,round(T*60)); rows=[]; prev={}
-    def quadro(u): return fk(tr,T*(1 if src=="Walk Stop" else 0)) if pose else fk(tr,((u+ph)%1)*T if loop else u*T)
+    def quadro(u):
+        if ritmo: return fk(tr,float(np.interp(u*T,*zip(*ritmo))))
+        return fk(tr,T*(1 if src=="Walk Stop" else 0)) if pose else fk(tr,((u+ph)%1)*T if loop else u*T)
     for i in range(n+1): rows.append(row(quadro(i/n),prev))
     err=max(far(quadro(i/n),rows[i]) for i in range(n+1)); mid=max(far(quadro((i+.5)/n),[(a+b)/2 for a,b in zip(rows[i],rows[i+1])]) for i in range(n))
     if loop: A,B=back(rows[0]),back(rows[-1]); assert max(np.abs(A[k]-B[k]).max() for k in ORDER)<.05,name
