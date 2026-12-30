@@ -8,6 +8,7 @@
 -- E a casca dos domínios (malha "Cupula": Caco1..32 que se encaixam numa meia esfera, e Trinca nas emendas) e o altar (malha "Santuario").
 -- E a nuvem de explosão em estilo de desenho (malha "Nuvem"): Nuvem1..3 é o corpo e Miolo1..3 as manchas claras por cima dele.
 -- E o corte de espada (malha "Corte"): meia-lua deitada de raio 1 que avança para +ângulo, com o meio em +X; Luz é a faixa clara do fio.
+-- E o raio de verdade (malha "Faisca", usada pelo VfxFaisca): Fio1..3 vai de um ponto a outro, Estalo1..3 sai para todos os lados.
 -- E a fera de raio do Sasuke (malha "Fera", usada pelo VfxFera) e o inchaço do braço de borracha (malha "Borracha", usada pelo módulo Borracha).
 -- E as peças dos lutadores (malha "Lutas"): folha, pétala, pena, espada, punho, lanterna... comprimento 2, com a ponta no LookVector.
 -- Enquanto a malha não chega (ou se o Roblox não liberar), ready() é false, new() devolve nil e o poder usa só as partículas e fitas dele.
@@ -34,6 +35,7 @@ local ICE = { "Cristal1", "Cristal2", "Cristal3", "Lanca", "Placa" }
 
 local EXTRA: { [string]: { string } } = { Santuario = { "Altar", "Fogo", "Pano", "Ceu", "Crescente", "Fio", "Tufo", "Espiga" }, Cupula = { "Trinca" }, Nuvem = { "Nuvem1", "Nuvem2", "Nuvem3", "Miolo1", "Miolo2", "Miolo3" },
 	Corte = { "Largo", "LargoLuz", "Fino", "FinoLuz" },
+	Faisca = { "Fio1", "Fio2", "Fio3", "Estalo1", "Estalo2", "Estalo3" },
 	Duelos = { "Corvo", "Lobo", "PunhoTronco", "Espinho", "Rocha" },
 	Lutas = { "Folha", "Petala", "Pena", "Lamina", "Punho", "Braco", "Lanterna", "Estrela", "Respingo1", "Respingo2", "Gota", "Carpa", "Bobina" },
 	Fera = { "Cabeca", "Mandibula", "Galhada", "Crina", "Gomo", "GomoB", "Rabo", "Pata" },

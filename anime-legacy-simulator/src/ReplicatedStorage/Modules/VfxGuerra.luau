@@ -8,6 +8,8 @@
 local Vfx = require(script.Parent:WaitForChild("Vfx"))
 local Formas = require(script.Parent:WaitForChild("VfxFormas"))
 local Colosso = require(script.Parent:WaitForChild("Colosso"))
+local VfxDesenho = require(script.Parent:WaitForChild("VfxDesenho"))
+local VfxArtes = require(script.Parent:WaitForChild("VfxArtes"))
 local kit = Vfx.kit
 local TEX = kit.TEX
 local V, rand = Vector3.new, Formas.rand
@@ -18,7 +20,6 @@ local VfxGuerra = {}
 local INDIGO, SKY, ICE = Color3.fromRGB(62, 104, 246), Color3.fromRGB(120, 190, 255), Color3.fromRGB(214, 240, 255)
 local FIRE, GOLD, EMBER = Color3.fromRGB(255, 92, 20), Color3.fromRGB(255, 196, 90), Color3.fromRGB(190, 34, 8)
 local SOOT, SMOKE = Color3.fromRGB(26, 22, 24), Color3.fromRGB(84, 76, 78)
-local DUST = Color3.fromRGB(180, 172, 164)
 
 local function smoke(pos: Vector3, spread: number, size: number, count: number, life: number, color: Color3)
 	kit.smoke(kit.at(kit.anchor(CFrame.new(pos), life + 0.6)), spread, size, count, life, color)
@@ -47,6 +48,15 @@ function VfxGuerra.skill(pos: Vector3, radius: number)
 		task.delay((wave - 1) * 0.13, function()
 			local r = radius * (0.2 + wave * 0.25)
 			local count = 4 + wave * 3
+			local many = 4 + wave * 2
+			VfxArtes.fires(many, 0.8 + wave * 0.12, r * math.pi / many * 1.15, function(i) -- a onda tem corpo: uma coroa de labaredas que corre para fora
+				return 6 + wave * 2.6 + (i % 3) * 1.4
+			end, function(i, t)
+				local a = (i + wave * 0.5) / many * math.pi * 2
+				local out = V(math.cos(a), 0, math.sin(a))
+				local spot = ground + out * (r * (0.7 + 0.45 * math.sqrt(t)))
+				return CFrame.lookAt(spot, spot + out)
+			end)
 			for i = 1, count do
 				local a = (i + wave * 0.5) / count * math.pi * 2
 				local spot = ground + V(math.cos(a), 0, math.sin(a)) * r
@@ -61,12 +71,13 @@ function VfxGuerra.skill(pos: Vector3, radius: number)
 		end)
 	end
 	kit.pack("Explosao", pos + V(0, radius * 0.15, 0), { Scale = radius / 13, Color = FIRE, Hot = GOLD })
+	VfxDesenho.boom(pos + V(0, 2, 0), FIRE, radius * 0.5, 0.6, GOLD, nil, "Coluna")
 	kit.pack("Rachadura", ground + V(0, 0.3, 0), { Scale = radius / 9, Color = FIRE, Hot = GOLD })
 	kit.scorch(ground, radius * 0.95, 3)
 	kit.cracks(ground, radius * 0.9, FIRE, 9, 2)
 	kit.embers(pos, GOLD, 110, radius * 2.6, 12)
 	kit.sparks(pos, GOLD, 60, radius * 3)
-	kit.dust(ground, radius * 0.9, DUST)
+	kit.dust(ground, radius * 0.9, kit.soil(ground).color)
 	task.delay(0.5, function()
 		smoke(ground + V(0, 6, 0), radius, 11, 18, 2.6, SOOT)
 	end)
@@ -148,18 +159,26 @@ function VfxGuerra.merge(origin: Vector3, dir: Vector3, length: number, width: n
 		kit.flash(start + V(0, 8, 0), SKY, width * 0.9)
 		kit.dome(start + V(0, 4, 0), INDIGO, width * 1.3, 0.6)
 		kit.groundRing(ground, SKY, width * 2.6, 0.6, 1.4)
-		kit.dust(start, width * 1.8, DUST)
+		kit.dust(start, width * 1.8, kit.soil(start).color)
 		kit.debris(start, width * 0.7, 30, 60, 2)
 		rift(start, dir, length, speed, 46, 2.6)
+		for k = 0, 1 do -- a lâmina que corre: uma lua em pé, com a sombra dela logo atrás
+			VfxDesenho.fly(function(t)
+				local at = start + dir * (length * t - k * 5) + V(0, 14, 0)
+				return CFrame.lookAt(at, at + dir)
+			end, 24 - k * 4, length / speed, if k == 0 then INDIGO else INDIGO:Lerp(SOOT, 0.55), ICE, math.rad(90), true)
+		end
+		VfxDesenho.boom(start + V(0, 5, 0), INDIGO, width * 0.8, 0.55, ICE, nil, "Jato", dir)
 		task.wait(length / speed)
 		local last = start + dir * length
 		kit.dome(last + V(0, 6, 0), SKY, width * 1.6, 0.8)
 		Formas.starburst(last + V(0, 6, 0), width * 0.4, SKY, 0.2)
 		Formas.crater(last, width, INDIGO, 3.4)
+		VfxDesenho.boom(last + V(0, 6, 0), INDIGO, width * 1.2, 0.7, ICE, nil, "Coluna")
 		kit.puffs(last + V(0, 3, 0), width, width * 0.5, ICE, INDIGO, 12, 0.9)
 		kit.debris(last, width, 34, 60, 2)
 		kit.embers(last + V(0, 6, 0), SKY, 80, 60, 8)
-		kit.dust(last, width * 1.8, DUST)
+		kit.dust(last, width * 1.8, kit.soil(last).color)
 	end)
 end
 
@@ -174,7 +193,7 @@ function VfxGuerra.titan(who: any, where: () -> CFrame?, pos: Vector3, time: num
 		kit.dome(pos, INDIGO, 26 * M, 0.9)
 		kit.groundRing(ground, SKY, 46 * M, 0.8, 2)
 		kit.cracks(ground, 30 * M, SKY, 13, 3)
-		kit.dust(ground, 34 * M, DUST)
+		kit.dust(ground, 34 * M, kit.soil(ground).color)
 		kit.debris(ground, 16, 40, 58, 1.8)
 		Formas.swirl(CFrame.new(pos + V(0, 16 * U, 0)), 20 * U, 10 * M, 1.4, ICE, 1.1)
 		for i = 1, 10 do
@@ -207,7 +226,7 @@ function VfxGuerra.slash(who: any, pos: Vector3, dir: Vector3, step: number, rea
 		local hit = ground + dir * reach * 0.5
 		kit.flash(hit + V(0, 5, 0), SKY, 7 * M)
 		kit.groundRing(hit, SKY, 26 * M, 0.45, 1)
-		kit.dust(hit, 22 * M, DUST)
+		kit.dust(hit, 22 * M, kit.soil(hit).color)
 		kit.debris(hit, 12 * M, 20, 46, 1.7)
 		kit.sparks(hit + V(0, 3, 0), SKY, 60, 110)
 		kit.embers(hit + V(0, 4, 0), SKY, 30, 40, 6)

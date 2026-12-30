@@ -10,6 +10,8 @@ local K = require(script.Parent:WaitForChild("LutaKit"))
 local Audio = require(script.Parent:WaitForChild("Audio"))
 local Poses = require(script.Parent:WaitForChild("PosePoderes"))
 local VfxOrbe = require(script.Parent:WaitForChild("VfxOrbe"))
+local VfxFaisca = require(script.Parent:WaitForChild("VfxFaisca"))
+local VfxMalha = require(script.Parent:WaitForChild("VfxMalha"))
 local VfxBijudama = require(script.Parent:WaitForChild("VfxBijudama"))
 local kit, Formas, V, CF, ANG, rand, TAU = K.kit, K.Formas, K.V, K.CF, K.ANG, K.rand, K.TAU
 local P, D = Poses.P, Poses.D
@@ -249,18 +251,38 @@ STYLE.Dominio = {
 --------------------------------------------------------------------------------
 -- a mão tomada por raios: descargas para todo lado, arcos girando no punho e fios que batem no chão, com o canto agudo da eletricidade
 local ELECTRIC, SKY = rgb(58, 160, 255), rgb(206, 246, 255)
+-- Com a malha "Faisca" os raios são os canais em 3D (VfxFaisca): duas descargas vivas na mão e fios que chicoteiam o ar e o chão. Sem ela, os de fita.
 local function storm(h: Hold, hand: () -> CFrame, sound: boolean): Tick
+	local drawn = VfxMalha.has("Estalo3")
 	local ball = host(h, h.root.CFrame)
 	local main, hot = if h.awake then h.c else ELECTRIC, SKY
 	local light = lamp(h, ball, main, 30)
-	kit.emitter(kit.at(ball), TEX.star, hot, { Rate = 46, Lifetime = NumberRange.new(0.06, 0.13), Speed = NumberRange.new(0), Rotation = NumberRange.new(-180, 180), LockedToPart = true, Size = kit.seq(0, 2.6, 1, 1.2), LightEmission = 1, Brightness = 5 })
-	kit.emitter(kit.at(ball), TEX.glow, main, { Rate = 16, Lifetime = NumberRange.new(0.2), Speed = NumberRange.new(0), LockedToPart = true, Size = kit.seq(0, 3.6, 1, 4.4), Transparency = kit.seq(0, 0.45, 1, 1), LightEmission = 1, Brightness = 2 })
+	if not drawn then
+		kit.emitter(kit.at(ball), TEX.star, hot, { Rate = 46, Lifetime = NumberRange.new(0.06, 0.13), Speed = NumberRange.new(0), Rotation = NumberRange.new(-180, 180), LockedToPart = true, Size = kit.seq(0, 2.6, 1, 1.2), LightEmission = 1, Brightness = 5 })
+		kit.emitter(kit.at(ball), TEX.glow, main, { Rate = 16, Lifetime = NumberRange.new(0.2), Speed = NumberRange.new(0), LockedToPart = true, Size = kit.seq(0, 3.6, 1, 4.4), Transparency = kit.seq(0, 0.45, 1, 1), LightEmission = 1, Brightness = 2 })
+		for i = 1, 4 do -- os arcos no punho
+			Formas.arc(ball, ANG(i * 1.3, 0, i * 0.7), 0.85 + i * 0.12, 0, 5.2, 0.2, if i % 2 == 0 then hot else main, 0.05, h.life)
+		end
+	end
 	kit.emitter(kit.at(ball), TEX.glow, hot, { Rate = 60, Lifetime = NumberRange.new(0.15, 0.4), Speed = NumberRange.new(8, 26), SpreadAngle = Vector2.new(180, 180), Size = kit.seq(0, 0.2, 1, 0), Squash = kit.seq(0, 3, 1, 2),
 		Rotation = NumberRange.new(0), Orientation = Enum.ParticleOrientation.VelocityParallel, Acceleration = V(0, -40, 0), LightEmission = 1, Brightness = 5 })
-	for i = 1, 4 do -- os arcos no punho
-		Formas.arc(ball, ANG(i * 1.3, 0, i * 0.7), 0.85 + i * 0.12, 0, 5.2, 0.2, if i % 2 == 0 then hot else main, 0.05, h.life)
-	end
 	local tip = h.root.Position
+	local tints: VfxFaisca.Tints = if h.awake then { body = main, core = hot:Lerp(WHITE, 0.4) } else VfxFaisca.Blue
+	local size = 1
+	local function here(): Vector3
+		return tip
+	end
+	if drawn then -- o miolo aceso, a coroa de descargas maior e o ar que brilha em volta da mão
+		kit.emitter(kit.at(ball), TEX.glow, main, { Rate = 20, Lifetime = NumberRange.new(0.1, 0.18), Speed = NumberRange.new(0), LockedToPart = true, Rotation = NumberRange.new(-180, 180), Size = kit.seq(0, 2.2, 1, 3.2), Transparency = kit.seq(0, 0.55, 1, 1), LightEmission = 1, Brightness = 2 })
+		for i = 1, 2 do
+			local stop = VfxFaisca.star(here, function()
+				return size * (if i == 1 then 1.5 else 3)
+			end, h.life, tints)
+			if stop then
+				h.keep(stop)
+			end
+		end
+	end
 	local hush, sings = function() end, function(): boolean
 		return true
 	end
@@ -269,17 +291,26 @@ local function storm(h: Hold, hand: () -> CFrame, sound: boolean): Tick
 		h.keep(hush)
 	end
 	return all(function(t, k)
-		tip = past(hand(), 0.35)
+		tip, size = past(hand(), 0.35), 0.55 + 0.75 * k
 		ball.CFrame = CF(tip) * ANG(t * 13, t * 19, t * 7)
-		light.Brightness = (1.4 + 1.8 * k) * (0.7 + 0.3 * sin(t * 53))
-	end, every(0.04, function(_t, k)
+		light.Brightness = (1.4 + 1.8 * k) * (0.7 + 0.3 * sin(t * 53)) * (if drawn then 0.5 else 1)
+	end, every(if drawn then 0.06 else 0.04, function(_t, k)
 		local long = 1.8 + 3 * k
+		if drawn then
+			local reach = kit.randomDir() * long * rand(0.8, 1.35)
+			VfxFaisca.bolt(here, function()
+				return tip + reach
+			end, 0.7 + 0.3 * k, 0.12, tints)
+			return
+		end
 		for i = 1, if h.mine then 3 else 2 do
 			kit.bolt(tip, tip + kit.randomDir() * long * rand(0.6, 1.15), if i == 1 then hot else main, 0.12 + 0.08 * k, 0.09, if i == 1 then 1 else 0)
 		end
 	end), every(0.11, function(_t, k)
 		local foot = h.ground() + K.polar(rand(0, TAU), rand(1, 3 + 3 * k), 0.1)
-		kit.bolt(tip, foot, main, 0.18 + 0.1 * k, 0.12, 2)
+		if not drawn or not VfxFaisca.bolt(here, foot, 0.8 + 0.4 * k, 0.14, tints) then
+			kit.bolt(tip, foot, main, 0.18 + 0.1 * k, 0.12, 2)
+		end
 		kit.sparks(foot, hot, 3, 16)
 		if sound and not sings() then -- reserva enquanto o som do Chidori não carrega
 			Audio.play("RaioPassaro", 0.32 + 0.2 * k, 0.94 + 0.16 * k, if h.mine then nil else tip)

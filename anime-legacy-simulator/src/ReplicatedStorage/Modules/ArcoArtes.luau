@@ -11,13 +11,15 @@ local Movimento = require(script.Parent:WaitForChild("VfxMovimento"))
 local HeroMoves = require(script.Parent:WaitForChild("HeroMoves"))
 local Espada = require(script.Parent:WaitForChild("Espada"))
 local VfxFera = require(script.Parent:WaitForChild("VfxFera"))
+local VfxFaisca = require(script.Parent:WaitForChild("VfxFaisca"))
+local VfxDesenho = require(script.Parent:WaitForChild("VfxDesenho"))
+local VfxMalha = require(script.Parent:WaitForChild("VfxMalha"))
 local Audio = require(script.Parent:WaitForChild("Audio"))
 local kit, Formas, V, CF, ANG, rand, TAU = K.kit, K.Formas, K.V, K.CF, K.ANG, K.rand, K.TAU
 local P = PosePoderes.P
 local rad, sin = math.rad, math.sin
 local rgb = Color3.fromRGB
-local WHITE, SKY, ELECTRIC, DEEP = Color3.new(1, 1, 1), rgb(206, 240, 255), rgb(58, 150, 255), rgb(30, 74, 190)
-local FLAT = V(1, 0, 1)
+local WHITE, SKY, ELECTRIC, DEEP = Color3.new(1, 1, 1), rgb(150, 216, 255), rgb(44, 128, 255), rgb(26, 58, 190)
 
 local ArcoArtes = {}
 type Scene = K.Scene
@@ -34,9 +36,23 @@ local function from(s: Scene): Vector3?
 	return if s.mine then nil else s.pos
 end
 local function hue(i: number): Color3
-	return if i % 3 == 0 then SKY else ELECTRIC
+	return if i % 4 == 0 then SKY elseif i % 4 == 2 then DEEP else ELECTRIC
+end
+-- O ESTOURO do raio: pontas esculpidas em duas tintas (a azul-escura maior, por trás, faz o contorno) e a fumaça azul para onde o golpe vai
+local function burst(p: Vector3, r: number, way: Vector3?)
+	for i, look in ipairs({ { DEEP, 1 }, { ELECTRIC, 0.74 }, { SKY, 0.4 } } :: { { any } }) do
+		VfxMalha.burst("Coroa", CF(p) * ANG(i * 0.7, 0, i * 0.4), { Color = look[1], Life = 0.36 - i * 0.03, From = V(1, 1, 1) * r * 0.2, To = V(1, 1, 1) * r * look[2], Turn = 0.4 })
+	end
+	VfxDesenho.boom(p, DEEP, r * 0.8, 0.42, ELECTRIC, nil, if way then "Jato" else "Anel", way)
 end
 local creep = VfxFera.creep
+-- poeira de verdade, macia e iluminada pelo sol: rente ao chão para todo lado ou, com `way`, soprada para onde o golpe vai
+local function haze(ground: Vector3, r: number, n: number, way: Vector3?)
+	local tint = kit.soil(ground).color:Lerp(WHITE, 0.25)
+	local host = kit.anchor(if way then CFrame.lookAt(ground + V(0, 0.8, 0), ground + V(0, 0.8, 0) + way) else CF(ground + V(0, 0.8, 0)), 2)
+	kit.emitter(kit.at(host), kit.TEX.smoke, tint, { Lifetime = NumberRange.new(0.6, 1.4), Speed = NumberRange.new(r * 0.6, r * 2.4), Drag = 3.6, EmissionDirection = Enum.NormalId.Front, SpreadAngle = if way then Vector2.new(24, 10) else Vector2.new(180, 8),
+		Acceleration = V(0, 2.4, 0), Size = kit.seq(0, r * 0.12, 0.3, r * 0.4, 1, r * 0.75), Rotation = NumberRange.new(-180, 180), RotSpeed = NumberRange.new(-30, 30), Transparency = kit.seq(0, 0.5, 0.4, 0.75, 1, 1), LightEmission = 0, LightInfluence = 1 }):Emit(n)
+end
 -- o chão continua estalando por um instante depois do golpe
 local function linger(center: Vector3, radius: number, n: number)
 	task.spawn(function()
@@ -76,18 +92,46 @@ local function stab(s: Scene) -- a mão entra no alvo e a energia sai do outro l
 	HeroMoves.play(s.model, function(t)
 		return if t < 0.34 then THRUST else THRUST_END
 	end, 0.6, true)
-	kit.flash(pos, SKY, 3.6)
-	Formas.starburst(pos, r * 0.7, WHITE, 0.2)
-	Formas.thrust(pos - dir * 2, dir, r * 2.3, 2.6, SKY, 0.3)
-	for i = 1, 14 do
-		kit.bolt(pos, pos + (dir * 1.5 + kit.randomDir()) * rand(r * 0.6, r * 1.3), hue(i), rand(0.3, 0.6), rand(0.2, 0.34), 1)
-	end
-	kit.groundRing(ground, SKY, r * 1.2, 0.4, 1)
-	kit.cracks(ground, r * 0.8, ELECTRIC, 8, 2.2)
+	local soil = kit.soil(ground).color
+	-- 1. o contato: o estalo abre na mão
+	VfxFaisca.star(pos, r * 0.45, 0.12)
 	kit.scorch(ground, r * 0.6, 4)
-	kit.gash(ground + V(0, 0.1, 0), dir, r * 1.4, 1, kit.soil(ground).color:Lerp(K.BLACK, 0.5), ELECTRIC, DEEP, 2.2)
-	kit.debris(ground, r * 0.4, 7, 30, 0.8)
-	kit.dust(ground, r * 0.7, kit.soil(ground).color)
+	kit.gash(ground + V(0, 0.1, 0), dir, r * 1.4, 1, soil:Lerp(K.BLACK, 0.5), ELECTRIC, DEEP, 2.2)
+	-- 2. atravessa: os raios furam o alvo e saem do outro lado, com a poeira atrás deles
+	task.delay(0.05, function()
+		local heart = pos + dir * r * 0.35
+		VfxFaisca.star(heart, r * 1.1, 0.3)
+		VfxFaisca.star(heart, r * 0.6, 0.36)
+		for i = 1, 8 do -- a coroa: descargas para todo lado, de tamanhos diferentes
+			local a = i / 8 * TAU + rand(-0.25, 0.25)
+			local side = dir:Cross(Vector3.yAxis)
+			local way = (side * math.cos(a) + Vector3.yAxis * math.sin(a) + dir * rand(0.1, 0.7)).Unit
+			VfxFaisca.bolt(heart, heart + way * r * (if i % 3 == 0 then 1.5 else rand(0.7, 1.1)), rand(0.8, 1.2), rand(0.2, 0.36))
+		end
+		kit.light(kit.anchor(CF(heart), 0.4), VfxFaisca.Blue.body, r * 4, 0.35)
+		for i = 1, 6 do
+			local way = (dir * 2.4 + kit.randomDir() * (if i == 1 then 0.1 else 1)).Unit
+			local far = r * (if i == 1 then 2.6 else rand(1.2, 2.1))
+			if not VfxFaisca.bolt(pos, pos + way * far, if i == 1 then 2 else rand(0.9, 1.4), if i == 1 then 0.44 else rand(0.24, 0.4)) then
+				kit.bolt(pos, pos + way * far, hue(i), 0.5, 0.28, 1)
+			end
+		end
+		kit.cracks(ground, r * 0.8, ELECTRIC, 8, 2.2)
+		kit.debris(ground, r * 0.4, 7, 30, 0.8)
+		haze(ground, r * 0.8, 12)
+		haze(ground, r * 1.3, 10, dir)
+	end)
+	-- 3. sobra: a carga pula do alvo para o chão em volta
+	task.spawn(function()
+		for i = 1, 7 do
+			task.wait(0.075)
+			local way = K.polar(rand(0, TAU), r * rand(0.5, 1.1), 0)
+			VfxFaisca.bolt(pos + dir * 1.5, K.floor(pos + way), 0.9, 0.16)
+			if i % 3 == 0 then
+				VfxFaisca.star(pos + dir * r * 0.12 * i + V(0, rand(-0.5, 1.5), 0), r * 0.3, 0.14)
+			end
+		end
+	end)
 	linger(ground, r, 12)
 	Audio.play("ChidoriGolpe", 1, 1, from(s))
 	Audio.play("Impact", 0.7, 0.9, from(s))
@@ -121,13 +165,12 @@ local function chidori(s: Scene, _el: any)
 	local start, due, ghost, launched = os.clock(), 0, 0, false
 	local last = palm(s)
 	local foot = K.floor(root.Position)
-	kit.groundRing(foot, ELECTRIC, 6, 0.4, 0.5)
 	while runs[model] == serial and root.Parent and os.clock() - start < life do
 		local t = os.clock() - start
 		tick(t, math.min(1, 0.35 + 0.4 * t / cast) * big)
 		if t >= cast and not launched then -- a arrancada
 			launched = true
-			kit.dust(foot, 5, kit.soil(foot).color)
+			haze(foot, 5, 10)
 			kit.cracks(foot, 5, ELECTRIC, 6, 1.6)
 			kit.debris(foot, 2, 5, 20, 0.6)
 			Audio.play("Dash", 0.8, 0.8, from(s))
@@ -141,16 +184,20 @@ local function chidori(s: Scene, _el: any)
 			local now = palm(s)
 			local moved = (now - last).Magnitude
 			if launched and moved > 1.2 and moved < 14 then -- o caminho da mão fica riscado no ar e no chão
-				kit.bolt(last, now, SKY, 0.36 * big, 0.3, 1)
+				local back = (last - now).Unit
+				if not VfxFaisca.bolt(now, last + back * (2.5 + 2 * big) + kit.randomDir() * 0.8, 1.1 * big, 0.26) then
+					kit.bolt(last, now, SKY, 0.36 * big, 0.3, 1)
+				end
 				foot = K.floor(root.Position)
 				local low = K.floor(now) + V(0, 0.2, 0)
-				kit.bolt(now, low - root.CFrame.LookVector * rand(1, 4), ELECTRIC, 0.26 * big, 0.2, 2)
 				kit.sparks(low, SKY, 4, 22)
-				kit.cutLine(low, (now - last) * FLAT, moved * 1.6, 0.22, ELECTRIC, 0.7)
 				if t >= ghost then
 					ghost = t + 0.16
 					Movimento.afterimage(model, ELECTRIC, 0.32)
+					VfxFaisca.bolt(now, low + back * rand(2, 5), 1 * big, 0.22)
 					kit.scorch(low, 1.4, 2.2)
+					kit.debris(low, 0.6, 2, 16, 0.4)
+					haze(low, 2.4, 3)
 				end
 			end
 			last = now
@@ -179,7 +226,7 @@ local corrente = K.burst({
 	end,
 	hit = function(s, ground, radius, i)
 		local turn = i * 0.37
-		kit.flash(ground + V(0, 1.4, 0), SKY, 1.6)
+		VfxMalha.burst("Coroa", CF(ground) * ANG(0, turn, 0), { Color = if i % 2 == 0 then ELECTRIC else DEEP, Life = 0.3, From = V(0.2, 0.2, 0.2) * radius, To = V(0.8, 0.5, 0.8) * radius, Turn = 0.6 })
 		for k = 1, 8 do
 			task.spawn(creep, s.pos, turn + k / 8 * TAU, radius * 1.1, 0.62, 3, 0.03)
 		end
@@ -197,6 +244,7 @@ local corrente = K.burst({
 		kit.cracks(ground, radius * 0.8, ELECTRIC, 9, 2)
 		kit.scorch(ground, radius * 0.6, 3)
 		kit.dust(ground, radius * 0.7, kit.soil(ground).color)
+		burst(ground + V(0, 1.5, 0), radius * 0.75)
 		linger(s.pos, radius, 12)
 	end,
 })
@@ -229,13 +277,15 @@ local passo = K.blink({
 		local a, dist = s.pos, (goal - s.pos).Magnitude
 		for i = 1, 5 do
 			local face = K.aim(a + s.dir * dist * (i - 0.5) / 5 + V(0, 0.6, 0), s.dir)
-			crescent(face, 5.4, if i % 2 == 0 then 44 else -44, SKY, 0.34)
-			crescent(face, 5, if i % 2 == 0 then 50 else -50, ELECTRIC, 0.7)
+			local roll = if i % 2 == 0 then 44 else -44
+			VfxDesenho.slash(face * ANG(0, rad(90), 0) * ANG(rad(roll), 0, 0), INK:Lerp(DEEP, 0.35), 7, 2.2, 0.42, SKY)
+			crescent(face, 5.6, roll + 9, ELECTRIC, 0.5)
 			kit.sparks(face.Position, SKY, 5, 30)
 			Audio.play("Lamina", 0.6, 1 + i * 0.06, from(s))
 			task.wait(0.035)
 		end
 		local mid = K.floor(a + s.dir * dist * 0.5)
+		burst(goal, 6, s.dir)
 		kit.gash(K.floor(a + s.dir * 2) + V(0, 0.1, 0), s.dir, dist, 0.9, kit.soil(mid).color:Lerp(K.BLACK, 0.5), ELECTRIC, DEEP, 2)
 		for k = 1, 6 do
 			local p = K.floor(a + s.dir * dist * k / 6)
@@ -272,8 +322,10 @@ end
 local function wheel(p: Vector3, r: number) -- o corte em roda, em quatro meias-luas
 	for i = 1, 4 do
 		local face = CF(p) * ANG(0, i * TAU / 4, 0)
-		kit.slash(face * ANG(0, 0, rad(6)), if i % 2 == 0 then SKY else ELECTRIC, r, 0.7, 0.34)
-		kit.slash(face * ANG(0, 0, rad(-9)), WHITE, r * 0.84, 0.24, 0.26)
+		VfxDesenho.slash(face * ANG(0, 0, rad(6)), if i % 2 == 0 then DEEP else ELECTRIC, r, r * 0.3, 0.42, SKY)
+		if i % 2 == 0 then
+			VfxDesenho.slash(face * ANG(0, 0, rad(-9)), ELECTRIC, r * 0.8, r * 0.1, 0.3, WHITE)
+		end
 	end
 end
 local function retorno(s: Scene, _el: any)
@@ -287,8 +339,8 @@ local function retorno(s: Scene, _el: any)
 			for k = 1, 10 do
 				task.spawn(creep, s.pos, k / 10 * TAU, r, 0.55, 3, 0.03)
 			end
-			kit.flash(s.pos, SKY, 3)
-			kit.groundRing(ground, SKY, r, 0.4, 0.9)
+			burst(s.pos, r * 0.4)
+			kit.groundRing(ground, ELECTRIC, r, 0.4, 0.7)
 			kit.dust(ground, r * 0.5, kit.soil(ground).color)
 			Audio.play("Lamina", 0.9, 0.9, from(s))
 			Audio.play("RetornoCorte", 1, 1, from(s))
@@ -329,7 +381,7 @@ local lanca = K.lane({
 		local keep = 0.24
 		local life = time + keep
 		local layers = {}
-		for i, l in ipairs({ { 0.36, SKY, 0 }, { 0.95, ELECTRIC, 0.45 }, { 1.9, DEEP, 0.78 } }) do -- miolo claro, corpo e o brilho em volta
+		for i, l in ipairs({ { 0.5, SKY, 0 }, { 1.3, ELECTRIC, 0.35 }, { 2.3, DEEP, 0.6 } }) do -- miolo claro, corpo e o brilho em volta
 			local rod = kit.solid(Enum.PartType.Block, Enum.Material.Neon, l[2] :: Color3, V(0.1, 0.1, 0.1), along(0), life + 0.2)
 			rod.Transparency = l[3] :: number
 			layers[i] = { rod = rod, w = l[1] :: number }
@@ -372,7 +424,7 @@ local lanca = K.lane({
 		end
 	end,
 	finish = function(s, goal, ground, width)
-		kit.flash(goal, SKY, 3)
+		burst(goal, width * 0.7, s.dir)
 		kit.cracks(ground, width * 0.6, ELECTRIC, 7, 1.8)
 		kit.scorch(ground, width * 0.4, 3)
 		kit.debris(ground, width * 0.3, 5, 24, 0.7)
@@ -396,7 +448,7 @@ local function gaiola(s: Scene, _el: any)
 				kit.bolt(s.pos + out * WIDE * 0.6 + V(0, 5, 0), K.floor(s.pos + out * r), hue(k), 0.9, 0.34, 2)
 				task.spawn(creep, s.pos + out * WIDE, k / BARS * TAU, r * 0.6, 0.5, 2, 0.04)
 			end
-			kit.flash(s.pos, SKY, 4)
+			burst(s.pos, r * 0.5)
 			kit.groundRing(ground, SKY, r, 0.45, 1.2)
 			kit.cracks(ground, r * 0.6, ELECTRIC, 9, 2)
 			kit.dust(ground, r * 0.6, kit.soil(ground).color)

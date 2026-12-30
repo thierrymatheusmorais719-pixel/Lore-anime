@@ -189,7 +189,7 @@ THEMES[4] = {
 		local face = K.aim(p, dir) * ANG(0, rad(90), 0)
 		for k = -1, 1 do -- as três lâminas do leque cortam uma depois da outra
 			task.delay((k + 1) * 0.045, function()
-				VfxDesenho.slash(face * ANG(rad(k * 38 + (if i % 2 == 0 then 24 else -24)), 0, 0), if k == 0 then hot else c, r * (0.9 - math.abs(k) * 0.12), r * (if k == 0 then 0.3 else 0.1), 0.36, WHITE)
+				VfxDesenho.slash(face * ANG(rad(k * 38 + (if i % 2 == 0 then 24 else -24)), 0, 0), if k == 0 then c else c:Lerp(rgb(6, 40, 20), 0.35), r * (0.9 - math.abs(k) * 0.12), r * (if k == 0 then 0.3 else 0.1), 0.36, hot)
 			end)
 		end
 		rain(p, r * 0.8, if big then 18 else 7, hot)
@@ -201,7 +201,7 @@ THEMES[4] = {
 	end,
 	wave = function(along, width, time, _big, c, hot)
 		for k = -1, 1 do -- três meias-luas em leque, a do meio na frente
-			VfxDesenho.fly(function(t) return along(t) * CF(k * width * 0.3, 1, math.abs(k) * 2.4) end, width * (0.62 - math.abs(k) * 0.14), time, if k == 0 then hot else c, WHITE, rad(90 + k * 34), k == 0)
+			VfxDesenho.fly(function(t) return along(t) * CF(k * width * 0.3, 1, math.abs(k) * 2.4) end, width * (0.62 - math.abs(k) * 0.14), time, if k == 0 then c else c:Lerp(rgb(6, 40, 20), 0.35), hot, rad(90 + k * 34), k == 0)
 		end
 		rain(along(0.5).Position, width, 12, hot)
 	end,
@@ -597,7 +597,7 @@ for index, form in pairs({ [1] = "Espiral", [3] = "Jato", [4] = "Jato", [6] = "C
 	end
 end
 local BARE: { [Theme]: boolean } = { [THEMES[5]] = true } -- a borracha não solta fumaça colorida
-local CLEAN: { [Theme]: boolean } = { [THEMES[14]] = true } -- o jade traz a fumaça branca dele, sem a colorida
+local CLEAN: { [Theme]: boolean } = { [THEMES[4]] = true, [THEMES[14]] = true } -- as lâminas do 4 são só corte limpo; o jade traz a fumaça branca dele
 local function strike(theme: Theme, p: Vector3, ground: Vector3, dir: Vector3, r: number, i: number, big: boolean, c: Color3, hot: Color3)
 	theme.burst(p, ground, dir, r, i, big, c, hot)
 	if BARE[theme] then

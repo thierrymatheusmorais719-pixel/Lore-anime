@@ -7,6 +7,8 @@ local Vfx = require(script.Parent:WaitForChild("Vfx"))
 local Formas = require(script.Parent:WaitForChild("VfxFormas"))
 local VfxImpacto = require(script.Parent:WaitForChild("VfxImpacto"))
 local SeaMesh = require(script.Parent:WaitForChild("SeaMesh"))
+local K = require(script.Parent:WaitForChild("LutaKit"))
+local VfxMalha = require(script.Parent:WaitForChild("VfxMalha"))
 local Colosso = require(script.Parent:WaitForChild("Colosso"))
 local kit = Vfx.kit
 local U, M = Colosso.Grow, math.sqrt(Colosso.Grow) -- U = altura do corpo dele; M = o que acontece no chão, que não precisa crescer tanto
@@ -18,7 +20,7 @@ local VfxArtes = {}
 local INDIGO, VIOLET, SKY, ICE = Color3.fromRGB(70, 88, 246), Color3.fromRGB(124, 70, 236), Color3.fromRGB(120, 190, 255), Color3.fromRGB(214, 240, 255)
 local GOLD, AMBER, LAVA = Color3.fromRGB(255, 212, 120), Color3.fromRGB(255, 164, 60), Color3.fromRGB(255, 96, 24)
 local FLAME = Color3.fromRGB(226, 48, 10) -- corpo do fogo das artes Katon
-local SOOT, SMOKE, DUST = Color3.fromRGB(26, 22, 30), Color3.fromRGB(84, 78, 90), Color3.fromRGB(180, 172, 164)
+local SOOT, SMOKE = Color3.fromRGB(26, 22, 30), Color3.fromRGB(84, 78, 90)
 
 local function flatOf(dir: Vector3): Vector3
 	local f = V(dir.X, 0, dir.Z)
@@ -52,6 +54,20 @@ local function flame(cf: CFrame, width: number, height: number, rate: number, li
 		layer(TEX.smoke, { Color = ColorSequence.new(SOOT, SMOKE), Rate = rate * 0.22, Lifetime = NumberRange.new(0.9, 1.7), Speed = NumberRange.new(height * 0.8, height * 1.3),
 			Size = kit.seq(0, height * 0.4, 1, height * 1.4), Transparency = kit.seq(0, 1, 0.25, 0.6, 1, 1), LightEmission = 0, LightInfluence = 1, ZOffset = -1 }),
 	} }
+end
+-- PAREDE DE FOGO ESCULPIDA: folhas de chama já pintadas (do amarelo embaixo ao vermelho nas pontas), por trás das chamas soltas.
+-- `at(i, t)` = o pé da folha i em cada momento, de frente para onde o fogo vai; `tall(i)` = altura; `wide` = meia largura de cada folha
+function VfxArtes.fires(n: number, life: number, wide: number, tall: (i: number) -> number, at: (i: number, t: number) -> CFrame)
+	if not VfxMalha.has("Chama") then
+		return
+	end
+	K.swarm({ n = n, mesh = "Chama", life = life, color = Color3.new(1, 1, 1), size = function(i)
+		return V(wide, tall(i), wide * 0.8)
+	end, scale = function(t, i)
+		return math.min(1, 0.25 + t * 8) * (1 - math.max(0, (t - 0.72) / 0.28) ^ 2) * (0.92 + 0.08 * math.sin(t * life * 17 + i * 2.3))
+	end, at = function(i, t)
+		return at(i, t) * CFrame.new(math.sin(t * life * 10 + i * 2) * wide * 0.08, -0.4, 0) * CFrame.Angles(math.sin(t * life * 9 + i) * 0.1 - 0.12, if i % 2 == 0 then math.pi else 0, 0)
+	end })
 end
 local function quench(f: Flame)
 	for _, e in ipairs(f.list) do
@@ -239,6 +255,13 @@ function VfxArtes.wall(origin: Vector3, dir: Vector3, half: number, range: numbe
 		kit.emitter(crest, TEX.glow, GOLD, { Rate = 60, Lifetime = NumberRange.new(0.6, 1.4), Speed = NumberRange.new(8, 30), EmissionDirection = Enum.NormalId.Top, SpreadAngle = Vector2.new(40, 40), Acceleration = V(0, 10, 0), Size = kit.seq(0, 0.7, 1, 0),
 			Transparency = kit.seq(0, 0, 1, 1), LightEmission = 1, Brightness = 4 })
 		crest.Size = V(half * 2, 1, 2)
+		local whole = travel + 0.5
+		VfxArtes.fires(7, whole, half / 7 * 1.5, function(i)
+			return 17 + (i * 5 % 4) * 2.4
+		end, function(i, t)
+			local k = math.min(1, t * whole / travel)
+			return face * CFrame.new(((i - 0.5) / 7 * 2 - 1) * half, 0, -range * k - 3 - math.sin(k * 9 + i) * 1.8)
+		end)
 		local nextMark = 6
 		Formas.animate(travel, function(t)
 			local far = range * t
@@ -250,7 +273,7 @@ function VfxArtes.wall(origin: Vector3, dir: Vector3, half: number, range: numbe
 			while far >= nextMark do
 				local spot = ground + dir * nextMark
 				kit.scorch(spot, half * 0.8, 3)
-				kit.dust(spot, half * 0.5, DUST)
+				kit.dust(spot, half * 0.5, kit.soil(spot).color)
 				local cf = CFrame.lookAt(spot, spot + dir)
 				for s = -1, 1 do
 					if not kit.gash((cf * CFrame.new(s * half * 0.6 + rand(-3, 3), 0.12, 5)).Position, (dir + V(rand(-0.4, 0.4), 0, rand(-0.4, 0.4))).Unit, 10, 2.2, SOOT, AMBER, Color3.fromRGB(70, 16, 6), 2.8) then
@@ -301,6 +324,14 @@ function VfxArtes.tide(origin: Vector3, dir: Vector3, reach: number, degrees: nu
 		end
 		kit.light(front[3].f.host, LAVA, 50, travel + 0.3, true)
 		kit.light(front[7].f.host, AMBER, 50, travel + 0.3, true)
+		local whole = travel + 0.35
+		VfxArtes.fires(9, whole, math.rad(degrees) * reach / 9 * 0.5, function(i)
+			return 12 + (i * 5 % 4) * 2
+		end, function(i, t)
+			local d = ray((i - 0.5) / 9 * 2 - 1)
+			local spot = ground + d * (reach * math.min(1, t * whole / travel) + 1 + (i % 2) * 2.4)
+			return CFrame.lookAt(spot, spot + d)
+		end)
 		local row = 0
 		Formas.animate(travel, function(t)
 			local far = reach * t
@@ -384,7 +415,7 @@ function VfxArtes.mirrorBurst(pos: Vector3, radius: number, strong: boolean)
 	kit.groundRing(ground, color, radius, 0.45, 1.4)
 	kit.groundRing(ground, INDIGO, radius * 1.2, 0.65, 0.7)
 	kit.cracks(ground, radius * 0.7, color, 10, 1.8)
-	kit.dust(ground, radius * 0.9, DUST)
+	kit.dust(ground, radius * 0.9, kit.soil(ground).color)
 	kit.debris(ground, radius * 0.5, if strong then 28 else 14, 46, 1.2)
 	kit.sparks(pos, color, 70, 100)
 end
@@ -765,7 +796,7 @@ function ARSENAL.CorteColossal(pos, dir, art)
 			kit.sparks(at + V(0, 2, 0), GOLD, 16, 90)
 			kit.debris(at, 5, 6, 44, 1.5)
 			if i % 2 == 0 then
-				kit.dust(at, 15, DUST)
+				kit.dust(at, 15, kit.soil(at).color)
 				slabs(at, V(-d.Z, 0, d.X), 3 * M, 5 * M)
 			end
 		end)
@@ -789,7 +820,7 @@ function ARSENAL.ImpactoTerrestre(pos, dir, art)
 				local d = V(math.cos(a), 0, math.sin(a))
 				slabs(ground + d * r, V(-d.Z, 0, d.X), 1.4 * M, (4.5 - wave) * M)
 			end
-			kit.dust(ground, r, DUST)
+			kit.dust(ground, r, kit.soil(ground).color)
 		end)
 	end
 	kit.cracks(ground, art.Width, GOLD, 16, 3.4)
@@ -820,7 +851,7 @@ local function runner(pos: Vector3, dir: Vector3, art: any, radius: number, widt
 					for s = -1, 1 do
 						gash(spot + side * s * art.Width * 0.6 + dir * rand(-3, 3), dir, 13 * M, 0.4 * M, 2)
 					end
-					kit.dust(spot, art.Width * 0.8, DUST)
+					kit.dust(spot, art.Width * 0.8, kit.soil(spot).color)
 					kit.debris(spot, art.Width * 0.7, 8, 36, 1.2)
 				else
 					gash(spot, dir, 11 * M, 2 * M, 3.2)
@@ -851,7 +882,7 @@ function ARSENAL.CorteVertical(pos, dir, art)
 	kit.groundRing(hit, GOLD, 36 * M, 0.5, 1.6)
 	warp(hit + V(0, 6 * M, 0), 30 * M, 0.5)
 	chunks(hit, 8 * M, 16, 66, 2.6)
-	kit.dust(hit, 26 * M, DUST)
+	kit.dust(hit, 26 * M, kit.soil(hit).color)
 	runner(pos, dir, art, 27 * M, 3.4 * M, 18 * M, 0, false)
 end
 function ARSENAL.GolpeSupremo(pos, dir, art)
@@ -878,7 +909,7 @@ function ARSENAL.GolpeSupremo(pos, dir, art)
 			slabs(ground + d * art.Width * 0.62, V(-d.Z, 0, d.X), 2, 8)
 		end)
 	end
-	kit.dust(ground, art.Width * 1.2, DUST)
+	kit.dust(ground, art.Width * 1.2, kit.soil(ground).color)
 	kit.sparks(ground + V(0, 6, 0), GOLD, 140, 260)
 	kit.embers(ground + V(0, 8, 0), GOLD, 130, 90, 14)
 	task.delay(0.3, function()
@@ -902,7 +933,7 @@ function VfxArtes.cut(pos: Vector3, dir: Vector3, radius: number, roll: number)
 	kit.flash(hit + V(0, 5, 0), GOLD, 8)
 	kit.groundRing(hit, SKY, radius * 0.7, 0.45, 1.2)
 	gash(hit, (dir + V(-dir.Z, 0, dir.X) * (if roll > 0 then 1 else -1)).Unit, 44 * M, 1.2 * M, 2.4)
-	kit.dust(hit, 24 * M, DUST)
+	kit.dust(hit, 24 * M, kit.soil(hit).color)
 	kit.debris(hit, 12, 18, 48, 1.8)
 	kit.sparks(hit + V(0, 3, 0), GOLD, 50, 110)
 end
@@ -916,7 +947,7 @@ function VfxArtes.gather(center: Vector3, tips: () -> { Vector3 }, time: number,
 		kit.sigil(ground, INDIGO, GOLD, 40 * M, time)
 		Formas.swirl(CFrame.new(center + V(0, 20 * U, 0)), 34 * M, 12 * M, 1.8, GOLD, time * 0.6)
 	end
-	kit.dust(ground, if big then 34 else 18, DUST)
+	kit.dust(ground, if big then 34 else 18, kit.soil(ground).color)
 	task.spawn(function()
 		local finish = os.clock() + time * 0.9
 		while os.clock() < finish do
@@ -934,7 +965,7 @@ function VfxArtes.dashTrail(pos: Vector3, dir: Vector3)
 		return
 	end
 	local ground = pos + kit.GROUND
-	kit.dust(ground, 14, DUST)
+	kit.dust(ground, 14, kit.soil(ground).color)
 	gash(ground, dir, 12 * M, 0.7 * M, 2)
 	kit.debris(ground, 8, 7, 34, 1.3)
 	kit.ring(CFrame.lookAt(pos + V(0, 24 * U, 0), pos + V(0, 24 * U, 0) + dir) * CFrame.Angles(math.rad(90), 0, 0), SKY, 12 * M, 28 * M, 0.4, 0.8)
