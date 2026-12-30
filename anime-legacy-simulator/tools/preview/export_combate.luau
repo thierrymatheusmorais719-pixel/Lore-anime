@@ -21,7 +21,7 @@ me.Parent = workspace
 me:PivotTo(CFrame.new(0, 3, 0))
 p.Character = me
 local fxFolder = Instance.new("Folder")
-local REAL = PART == "aura" or PART == "sinal" or PART == "onda" or PART == "guerra" or PART == "elem" or PART == "quadro" or PART == "regente" or PART == "luta" or PART == "segurar" or PART == "pacote" or PART == "dash" or PART == "kame" or PART == "clique" or PART == "orbes" or PART == "golpes" or PART == "gear5" or PART == "punho" or PART == "fogo" or PART == "roupa" or PART == "vigia" or PART == "imperfeito" or PART == "armadura" or PART == "animaossos" or PART == "animaarmadura" or PART == "animamadara" or PART == "vigiagolpes" or PART == "pisada" or PART == "olhar" or PART == "olharmadara" or PART == "raposa" or PART == "guardioes" or PART == "sabio" or PART == "rikudou" or PART == "vento" or PART == "animakakashi" or PART == "animashisui" or PART == "animaituchi" or PART == "animagamabunta" or PART == "animadourada" or PART == "animakurama" -- roda o ClientController de verdade
+local REAL = PART == "aura" or PART == "sinal" or PART == "onda" or PART == "guerra" or PART == "elem" or PART == "quadro" or PART == "regente" or PART == "luta" or PART == "segurar" or PART == "pacote" or PART == "dash" or PART == "kame" or PART == "clique" or PART == "orbes" or PART == "golpes" or PART == "gear5" or PART == "punho" or PART == "fogo" or PART == "roupa" or PART == "vigia" or PART == "imperfeito" or PART == "armadura" or PART == "animaossos" or PART == "animaarmadura" or PART == "animamadara" or PART == "vigiagolpes" or PART == "pisada" or PART == "olhar" or PART == "olharmadara" or PART == "nasce" or PART == "eclipse" or PART == "raposa" or PART == "guardioes" or PART == "sabio" or PART == "rikudou" or PART == "vento" or PART == "animakakashi" or PART == "animashisui" or PART == "animaituchi" or PART == "animagamabunta" or PART == "animadourada" or PART == "animakurama" -- roda o ClientController de verdade
 fxFolder.Name = if REAL then "Antiga" else "LocalFx" -- no sinal, quem cria a pasta é o ClientController
 fxFolder.Parent = workspace
 require(RS.Modules.Vfx).start(fxFolder)
@@ -1156,6 +1156,65 @@ if REAL then -- expansão de domínio com o ClientController real: sinal de mão
 				look("h_" .. a.Slot .. "2", -1.3, 0.55, -1.1, 0.42, -0.3)
 				scene(2)
 				run(200)
+			end
+		end
+		return
+	end
+	if PART == "nasce" then -- os guardiões se formando peça a peça (GuardiaoForma): os ossos, a armadura e o Desperto
+		local base = CFrame.lookAt(ORIGIN, ORIGIN + AHEAD) + V(0, -3, 0)
+		local Osso = require(RS.Modules.GuardiaoOsso)
+		task.spawn(Osso.preload)
+		task.spawn(Osso.preloadPlate)
+		SIM.frames(300)
+		local span = 1.6 -- segundos da chegada
+		local eye = CFrame.lookAt((base * CFrame.new(0, 25, 80)).Position, base.Position)
+		for _, stage in ipairs({ { 1, "ossos", 40, 13 }, { 3, "desperto", 62, 17 } }) do
+			p:SetAttribute("ImperfeitoFase", stage[1])
+			p:SetAttribute("ImperfeitoUntil", workspace:GetServerTimeNow() + 28)
+			RS.Remotes.PowerEffect:FireClient(p, p, "ArcoVoltaico", "GuardiaoImperfeito", ORIGIN, AHEAD)
+			local before = 0
+			for n, at in ipairs({ 0.22, 0.42, 0.62, 0.9, 1.5 }) do
+				for _ = 1, math.round((at - before) * span * 60) do
+					workspace.CurrentCamera.CFrame = eye
+					SIM.frames(1)
+					workspace.CurrentCamera.CFrame = eye
+				end
+				before = at
+				export("luta_nasce_" .. stage[2] .. n, (base * CFrame.new(-stage[3] * 0.45, stage[4], -stage[3])).Position, (base * CFrame.new(0, stage[4] * 0.8, 0)).Position, 50)
+			end
+			p:SetAttribute("ImperfeitoUntil", 0)
+			p:SetAttribute("ImperfeitoFase", 0)
+			for _ = 1, 240 do workspace.CurrentCamera.CFrame = eye SIM.frames(1) end
+		end
+		return
+	end
+	if PART == "eclipse" then -- a Queda do Eclipse, passo a passo
+		local base = CFrame.lookAt(ORIGIN, ORIGIN + AHEAD) + V(0, -3, 0)
+		local tech
+		for _, t in ipairs(GameConfig.getPower("GuerraIndigo").Techniques) do if t.Id == "QuedaEclipse" then tech = t end end
+		p:SetAttribute("EquippedPower", "GuerraIndigo")
+		SIM.frames(300)
+		local start = ORIGIN + AHEAD * 34
+		local prey = { Character = p.Character:Clone() }
+		prey.Character.Name = "Alvo"
+		prey.Character.Parent = workspace
+		local eye = CFrame.lookAt((base * CFrame.new(-34, 9, 2)).Position, (base * CFrame.new(0, 10, -15)).Position)
+		local function put(at)
+			prey.Character:PivotTo(prey.Character:GetPivot() + (at - prey.Character.HumanoidRootPart.Position))
+			workspace.CurrentCamera.CFrame = eye
+		end
+		put(start)
+		RS.Remotes.PowerEffect:FireClient(p, p, "GuerraIndigo", "QuedaEclipse", ORIGIN, start - ORIGIN, prey.Character, false)
+		local land, before = ORIGIN + AHEAD * 13, 0
+		local shots = { [0.4] = 1, [0.75] = 2, [1.15] = 3, [1.55] = 4, [1.88] = 5, [2.3] = 6 }
+		for i = 1, 140 do
+			local t = i / 60 - tech.Charge
+			if math.abs(t) < 0.009 then RS.Remotes.PowerEffect:FireClient(p, p, "GuerraIndigo", "EclipsePuxa", land, AHEAD, prey.Character) end
+			local come, up, drop = math.clamp(t / tech.Speed, 0, 1), math.clamp((t - tech.Speed * 0.7) / ((tech.Duration - 0.14 - tech.Speed) * 0.6), 0, 1), math.clamp((t - tech.Duration + 0.14) / 0.14, 0, 1)
+			put(start:Lerp(land, come * come * (3 - 2 * come)) + V(0, 15 * (1 - (1 - up) ^ 2) * (1 - drop * drop), 0))
+			SIM.frames(1)
+			for at, n in pairs(shots) do
+				if math.abs(i / 60 - at) < 0.009 then export("luta_eclipse_" .. n, eye.Position, eye.Position + eye.LookVector * 30, 68) end
 			end
 		end
 		return

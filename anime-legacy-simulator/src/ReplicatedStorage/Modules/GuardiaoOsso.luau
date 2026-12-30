@@ -11,6 +11,7 @@ local Vfx = require(script.Parent:WaitForChild("Vfx"))
 local Graphics = require(script.Parent:WaitForChild("Graphics"))
 local SeaMesh = require(script.Parent:WaitForChild("SeaMesh"))
 local Anima = require(script.Parent:WaitForChild("GuardiaoAnima"))
+local GuardiaoForma = require(script.Parent:WaitForChild("GuardiaoForma"))
 local kit = Vfx.kit
 local V, CF, ANG = Vector3.new, CFrame.new, CFrame.Angles
 local rad, sin, cos = math.rad, math.sin, math.cos
@@ -20,6 +21,7 @@ GuardiaoOsso.Ivory = Color3.fromRGB(240, 232, 250) -- osso
 GuardiaoOsso.Lilac = Color3.fromRGB(196, 160, 255) -- roxo claro
 GuardiaoOsso.Deep = Color3.fromRGB(134, 92, 214) -- fundo dos olhos e das juntas
 GuardiaoOsso.Violet = Color3.fromRGB(150, 62, 240) -- a labareda em volta da forma imperfeita
+GuardiaoOsso.Pale = Color3.fromRGB(230, 210, 255) -- o contorno e o branco quente de quando ele nasce
 GuardiaoOsso.Royal, GuardiaoOsso.Shine = Color3.fromRGB(146, 88, 238), Color3.fromRGB(214, 180, 255) -- as cores do gigante perfeito (VigiaAlado.Lilac e Pale)
 
 type Bone = { name: string, group: string, shape: Enum.PartType, size: Vector3, cf: CFrame, color: Color3, glow: boolean }
@@ -298,6 +300,11 @@ local function showMesh(place: CFrame | () -> CFrame?, scale: number, blow: numb
 	local back = if armored then GuardiaoOsso.plateBack(scale) else GuardiaoOsso.back()
 	local rig = if armored then Anima.Armadura else Anima.Ossos
 	local anima = Anima.new(rig, at, back)
+	local spots: { Vector3 } = {}
+	for i in ipairs(parts) do
+		spots[i] = centers[i].Position + (pieces[ORDER[i]].joint * k)
+	end
+	local forge = GuardiaoForma.begin({ host = host, rim = rim, parts = parts, centers = spots, names = ORDER, color = tone, pale = GuardiaoOsso.Pale, tall = 9 * k, blow = blow, low = low, lamp = lamp })
 	local lastClock = os.clock()
 	Anima.enter(anima, lastClock, blow)
 	local blowAt, blowHit, blowArm, blowRange = -9, 0.3, 1, 30
@@ -353,7 +360,8 @@ local function showMesh(place: CFrame | () -> CFrame?, scale: number, blow: numb
 				item.trail.Enabled = item.arm == blowArm and cut > (if armored then 0.2 else 0.55) and cut < 1.35
 			end
 			workspace:BulkMoveTo(parts, frames, Enum.BulkMoveMode.FireCFrameChanged)
-			local alpha = math.max(1 - t / (blow * 0.4), 1 - (stop - clock) / LEAVE, 0)
+			local alpha = math.max(1 - (stop - clock) / LEAVE, 0)
+			forge.step(at)
 			if veil then -- a câmera do dono passa por dentro do corpo: ele fica translúcido para não tapar a luta
 				seen += (veil() - seen) * 0.25
 				seen = if seen < 0.02 then 0 elseif seen > 0.98 then 1 else seen
@@ -362,6 +370,7 @@ local function showMesh(place: CFrame | () -> CFrame?, scale: number, blow: numb
 			for i, bit in ipairs(parts) do
 				local name = ORDER[i]
 				local gone = if not armored then 0 elseif name == "Escudo" then bow elseif name == "AnteE" or name == "Arco" then 1 - bow elseif name == "Espada" then 1 - blade elseif name == "Fogo" then math.max(bow, blade) else 0
+				gone = if forge.seen(i) < 1 then 1 else gone
 				gone = if gone < 0.03 then 0 elseif gone > 0.97 then 1 else gone
 				bit.Transparency = math.clamp(1 - (1 - math.max(alpha, seen)) * (1 - gone), 0, 1)
 			end

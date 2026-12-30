@@ -376,6 +376,20 @@ HeroPose.Artes = {
 		arms(p, V(92 * up - 22 * wipe, 40 * up - 70 * wipe, 10 * up + 30 * wipe), 118 * up - 40 * wipe, V(0, 60 * up, 0), V(-14 * up, 0, -12 * up), 20 * up)
 		return p
 	end,
+	QuedaEclipse = function(t: number, charge: number, last: number): Pose -- abre a mão para o alvo, fecha e puxa, ergue o punho e desce com o corpo inteiro. `last` = a batida
+		local p: Pose = {}
+		local reach, pull = smooth(t / (charge * 0.7)), smooth((t - charge) / 0.22)
+		local lift, slam = smooth((t - charge - 0.34) / 0.34), smooth((t - last + 0.16) / 0.14)
+		local off = 1 - smooth((t - last - 0.45) / 0.35)
+		local shake = sin(t * 60) * 1.6 * lift * (1 - slam)
+		local aim, back, high = reach * (1 - pull), pull * (1 - lift), lift * (1 - slam)
+		stance(p, "Left", (14 * reach + 6 * pull - 8 * lift + 34 * slam) * off, (14 + 6 * slam) * reach * off)
+		p.Waist = V((-6 * aim + 10 * back + 16 * high - 52 * slam) * off, (22 * aim - 34 * back + 6 * high) * off, 0)
+		p.Neck = V((4 * aim - 4 * back + 20 * high - 4 * slam) * off, (-20 * aim + 30 * back - 6 * high) * off, 0)
+		arms(p, V((94 * aim + 34 * back + 176 * high + 58 * slam) * off + shake, (6 * aim - 20 * back) * off, (4 * aim + 26 * back + 8 * high) * off), (2 * aim + 104 * back + 14 * high + 8 * slam) * off,
+			V((26 * aim - 30 * back + 30 * high) * off, 0, 0), V((-22 * reach - 26 * slam) * off, 0, (-20 * reach - 22 * slam) * off), (52 * reach - 20 * slam) * off)
+		return p
+	end,
 	Dreno = function(t: number, charge: number, last: number): Pose -- uma palma puxa, a outra recolhe no peito
 		local p: Pose = {}
 		local up, off = smooth(t / charge), smooth((t - last + 0.3) / 0.3)

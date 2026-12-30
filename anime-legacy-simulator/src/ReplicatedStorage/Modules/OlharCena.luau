@@ -290,6 +290,50 @@ function OlharCena.play(model: Model?, mine: boolean, pos: Vector3, dir: Vector3
 			strand(root, root + UP * rand(1.6, 2.6 + 1.4 * u) + lean, lean * -1.7 + UP * rand(-0.4, 0.4), rand(0.3, 0.5) + 0.3 * u, if i % 3 == 0 then BLOOD elseif i % 3 == 1 then GORE else SOOT, rand(0.6, 0.95))
 		end)
 	end
+	-- a energia: raios finos correm pelo corpo e pelo chão, e pedrinhas se soltam e sobem tremendo
+	local tone = if final == O.War then Color3.fromRGB(176, 70, 255) else Color3.fromRGB(255, 40, 52)
+	local soil = kit.soil(feet).color
+	for i = 0, if low then 5 else 13 do
+		at(O.Hands + 0.4 + i * (O.Burst - O.Hands - 0.6) / (if low then 5 else 13), function()
+			local a, b = rand(0, 6.28), rand(0, 6.28)
+			local from = feet + V(math.cos(a) * 1.3, rand(1.5, 5), math.sin(a) * 1.3)
+			kit.bolt(from, from + V(rand(-1.6, 1.6), rand(-2, 1.4), rand(-1.6, 1.6)), tone, 0.1, 0.22, 0)
+			if i % 2 == 0 then
+				kit.bolt(feet + V(math.cos(b), 0.15, math.sin(b)), feet + V(math.cos(b), 0.02, math.sin(b)) * rand(5, 9), tone, 0.16, 0.3, 1)
+			end
+		end)
+	end
+	local stones: { { part: Part, home: Vector3, wait: number, high: number, turn: number } } = {}
+	at(O.Hands + 0.6, function()
+		for i = 1, if low then 10 else 26 do
+			local a, far = i * 2.4, rand(2.2, 7)
+			local home = VfxFormas.land(feet + V(math.cos(a), 0, math.sin(a)) * far + UP, 6)
+			local p = blob(kit.folder(), Enum.PartType.Block, V(rand(0.12, 0.38), rand(0.1, 0.28), rand(0.12, 0.34)), CFrame.new(home), soil:Lerp(SOOT, rand(0.15, 0.4)))
+			p.Name, p.Material, p.Reflectance = "OlharPedra", Enum.Material.Slate, 0
+			stones[i] = { part = p, home = home, wait = rand(0, 1.6), high = rand(1.5, 5.5), turn = rand(-2, 2) }
+		end
+		local began, blast = os.clock(), O.Burst - O.Hands - 0.6
+		task.spawn(function()
+			while true do
+				local t = os.clock() - began
+				if t > blast + 1.3 or lasts[body] ~= turn then
+					break
+				end
+				local fly = math.max(0, t - blast)
+				for _, s in ipairs(stones) do -- sobem devagar e, no estouro, são jogadas para longe
+					local u = math.clamp((math.min(t, blast) - s.wait) / 2.2, 0, 1)
+					local away = (s.home - feet) * V(1, 0, 1)
+					local spot = s.home + UP * (s.high * u * u * (3 - 2 * u) + math.sin(t * 9 + s.wait * 7) * 0.12 * u) + away.Unit * fly * 26 + UP * (fly * 9 - 26 * fly * fly)
+					s.part.CFrame = CFrame.new(V(spot.X, math.max(spot.Y, s.home.Y), spot.Z)) * CFrame.Angles(s.turn * (u + fly * 5), s.turn * t, 0)
+				end
+				task.wait()
+			end
+			for _, s in ipairs(stones) do
+				kit.tween(s.part, 0.5, { Size = V(0.05, 0.05, 0.05) })
+				task.delay(0.5, s.part.Destroy, s.part)
+			end
+		end)
+	end)
 	for i = 0, 6 do -- cada batida do coração, cada vez mais forte
 		at(O.Hands + 0.25 + i * 0.55, function()
 			Audio.play("Impact", 0.26 + 0.05 * i, 0.5, where)
@@ -311,8 +355,21 @@ function OlharCena.play(model: Model?, mine: boolean, pos: Vector3, dir: Vector3
 			end
 		end
 		kit.groundRing(feet + UP * 0.2, Color3.fromRGB(255, 244, 240), 22, 0.45, 0.8)
-		kit.dust(feet, 9, Color3.fromRGB(206, 188, 160))
-		shake(1.2, 0.45)
+		kit.groundRing(feet + UP * 0.25, tone, 34, 0.6, 1.6)
+		kit.dust(feet, 14, kit.soil(feet).color)
+		kit.cracks(feet, 15, tone, 7, 3)
+		kit.rocks(feet, 8, 8, 1.1)
+		VfxFormas.windDome(feet + UP * 3, 15, 5, 1.6, tone, 0.5)
+		for i = 1, if low then 4 else 8 do -- uma coroa de raios cai em volta, um depois do outro
+			local a = i / (if low then 4 else 8) * math.pi * 2 + rand(-0.2, 0.2)
+			task.delay(i * 0.035, function()
+				local spot = VfxFormas.land(feet + V(math.cos(a), 0, math.sin(a)) * rand(9, 14) + UP * 2, 14)
+				kit.bolt(spot + V(rand(-3, 3), rand(17, 24), rand(-3, 3)), spot, tone, 0.55, 0.42, 2)
+				kit.flash(spot + UP * 0.5, tone, 2)
+			end)
+		end
+		Audio.play("Slam", 0.7, 0.8, where)
+		shake(1.7, 0.6)
 	end)
 	at(O.Lines, function()
 		Audio.play("Lamina", 0.35, 1.5, where)
@@ -320,6 +377,10 @@ function OlharCena.play(model: Model?, mine: boolean, pos: Vector3, dir: Vector3
 	at(O.Open - 0.1, function() -- o corte do som cai no instante em que os olhos abrem
 		Audio.play("Sharingan", 0.9, 1, where)
 		shake(0.35, 0.25)
+		task.delay(O.Second, function()
+			Audio.play("Lamina", 0.5, 1.25, where)
+			shake(0.35, 0.25)
+		end)
 	end)
 	at(O.Evolve - 0.1, function() -- e, mais grave, quando as gotas viram a estrela
 		if final == O.War then
@@ -355,8 +416,10 @@ function OlharCena.play(model: Model?, mine: boolean, pos: Vector3, dir: Vector3
 		{ At = 0, Eye = near(5, 0.4, 4.8), Look = near(0, 0, 4.4), Fov = 42, Cut = true }, -- o rosto, de olhos fechados
 		{ At = 0.6, Eye = near(5.4, 0.2, 4.8), Look = near(0, 0, 4.2), Fov = 42 },
 		{ At = O.Hands + 0.45, Eye = near(14, 1.2, 6.4), Look = near(0, 0, 3), Fov = 46 }, -- recua com a dor e fica olhando de longe
-		{ At = O.Burst - 0.05, Eye = near(12.4, -0.8, 6), Look = near(0, 0, 2.8), Fov = 46 },
-		{ At = O.Burst + 0.2, Eye = near(15.5, 0, 6.2), Look = near(0, 0, 3.4), Fov = 52 }, -- o estouro empurra a câmera
+		{ At = 2.7, Eye = near(8.6, 2.6, 2), Look = near(0, 0, 4.2), Fov = 48 }, -- desce e olha de baixo no grito
+		{ At = 3.3, Eye = near(8.2, 2.2, 2.2), Look = near(0, 0, 4), Fov = 46 },
+		{ At = O.Burst - 0.05, Eye = near(9.6, -0.8, 5), Look = near(0, 0, 2.4), Fov = 42 },
+		{ At = O.Burst + 0.2, Eye = near(17.5, 0, 6.6), Look = near(0, 0, 4), Fov = 60 }, -- o estouro empurra a câmera
 		{ At = O.Lines, Eye = near(15, 0, 5.8), Look = near(0, 0, 3.9), Fov = 48 }, -- a pessoa no meio, os olhos dos lados
 		{ At = O.Fade, Eye = near(14.4, 0, 5.6), Look = near(0, 0, 3.9), Fov = 48 },
 		{ At = O.Fade + 0.5, Eye = near(5, 0.5, 4.9), Look = near(0, 0, 4.2), Fov = 42 }, -- corre para o rosto: olhos acesos e o sangue descendo

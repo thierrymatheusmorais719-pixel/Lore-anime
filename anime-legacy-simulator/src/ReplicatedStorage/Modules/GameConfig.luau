@@ -53,7 +53,7 @@ export type Power = {
 --   Eye   olhos que ligam e desligam: DamageMultiplier = quanto o dano deste poder cresce
 --   Legion, Commander, Siege e Reign: o poder Regente do Crepúsculo; os guerreiros e os números deles ficam em LegiaoConfig
 --   Drain   Range = máximo de alvos, a cada TickInterval; tudo que bate em você também vira energia
-export type ArtKind = "Guardian" | "Wall" | "Wave" | "Twin" | "Counter" | "Shades" | "Gaze" | "Drain" | "Eye" | "Legion" | "Commander" | "Siege" | "Reign" | "Sage" | "Toad"
+export type ArtKind = "Guardian" | "Wall" | "Wave" | "Twin" | "Counter" | "Shades" | "Gaze" | "Drain" | "Eclipse" | "Eye" | "Legion" | "Commander" | "Siege" | "Reign" | "Sage" | "Toad"
 -- Golpes do Colosso (só com ele em campo; o clique continua sendo a sequência de cortes). Charge = segundos até bater:
 --   Arc      leque: Range = alcance, Width = abertura em graus
 --   Round    círculo de raio Width, Range studs à frente
@@ -349,6 +349,9 @@ GameConfig.Powers = {
 				DamageMultiplier = 26, Radius = 14, Range = 60, Speed = 0.5, Charge = 0.7, Push = 0, Duration = 4, TickInterval = 0 },
 			{ Id = "Dreno", Name = "Caminho Pretta", Label = "Pretta", Key = Enum.KeyCode.Seven, Kind = "Drain", Color = Color3.fromRGB(96, 120, 250), Cooldown = 24,
 				DamageMultiplier = 2.5, Radius = 28, Range = 6, Speed = 0, Charge = 0.4, Push = 0, Duration = 3, TickInterval = 0.3 },
+			-- fios de luz agarram o alvo da mira, um eclipse o ergue e cai junto com ele. Speed = segundos do puxão; Duration = do puxão até a batida; quem está em volta (Radius) leva metade
+			{ Id = "QuedaEclipse", Name = "Queda do Eclipse", Label = "Eclipse", Key = Enum.KeyCode.Eight, Kind = "Eclipse", Color = Color3.fromRGB(172, 108, 255), Cooldown = 20,
+				DamageMultiplier = 28, Radius = 18, Range = 70, Speed = 0.42, Charge = 0.5, Push = 12, Duration = 1.3, TickInterval = 0 },
 			-- liga e desliga os olhos: enquanto acesos, todo dano deste poder é DamageMultiplier vezes maior
 			{ Id = "OlhoEterno", Name = "Olho do Eclipse", Label = "Olhos", Key = Enum.KeyCode.Y, Kind = "Eye", Color = Color3.fromRGB(214, 20, 30), Cooldown = 12, -- a mesma cena do Olhar da Tempestade
 				DamageMultiplier = 1.15, Radius = 0, Range = 0, Speed = 0, Charge = 8.8, Push = 0, Duration = 0, TickInterval = 0 },
@@ -400,10 +403,10 @@ GameConfig.OlharFases = { Bonus = { 1.04, 1.08, 1.11 }, Every = 1.5, Missing = "
 -- GUARDIÃO IMPERFEITO (tecla G, com os olhos acesos): a forma que vem antes do Vigia da tecla C. Charge = segundos até os braços fecharem (a primeira batida, em círculo de
 -- raio Radius); Duration = segundos em campo. Com ele, o dano recebido é multiplicado por Guard e o clique vira o soco do braço (ImperfeitoBraco)
 GameConfig.Imperfeito = { Id = "GuardiaoImperfeito", Name = "Guardião Imperfeito", Label = "Imperfeito", Key = Enum.KeyCode.G, Kind = "Guardian", Color = Color3.fromRGB(170, 104, 255), Cooldown = 34,
-	DamageMultiplier = 7, Radius = 22, Range = 0, Speed = 0, Charge = 0.9, Push = 16, Duration = 25, TickInterval = 0 } :: Technique
+	DamageMultiplier = 7, Radius = 22, Range = 0, Speed = 0, Charge = 1.6, Push = 16, Duration = 25, TickInterval = 0 } :: Technique
 GameConfig.ImperfeitoBraco = { Reach = 30, Half = 8, Damage = 2.2, Push = 9, Every = 0.7, Hit = 0.3, Guard = 0.5 }
 -- GUARDIÃO DESPERTO (o modelo enviado pelo dono do jogo): a segunda fase da tecla G, depois dos ossos e antes da armadura. Os campos são os mesmos da armadura
-GameConfig.ImperfeitoDesperto = { Name = "Guardião Desperto", After = 2.5, Charge = 1, Duration = 28, Radius = 26, Blast = 8, Shock = 18, Reach = 40, Half = 10, Damage = 2.8, Push = 11, Every = 0.85, Hit = 0.4, Guard = 0.42 }
+GameConfig.ImperfeitoDesperto = { Name = "Guardião Desperto", After = 2.5, Charge = 1.7, Duration = 28, Radius = 26, Blast = 8, Shock = 18, Reach = 40, Half = 10, Damage = 2.8, Push = 11, Every = 0.85, Hit = 0.4, Guard = 0.42 }
 -- GUARDIÃO DE ARMADURA: a terceira fase da tecla G, entre o Desperto e o Vigia inteiro. After = segundos com a forma anterior em campo até poder vestir. Charge, Radius, Blast
 -- e Shock = a chegada (segundos, raio, dano e empurrão). O clique alterna a palma do fogo negro e a batida do escudo
 GameConfig.ImperfeitoArmadura = { Name = "Guardião de Armadura", After = 2.5, Charge = 1.1, Duration = 30, Radius = 30, Blast = 9, Shock = 22, Reach = 50, Half = 12, Damage = 3.75, Push = 14, Every = 1, Hit = 0.5, Guard = 0.35 } -- golpes mais lentos e mais fortes: o dano por segundo é o mesmo

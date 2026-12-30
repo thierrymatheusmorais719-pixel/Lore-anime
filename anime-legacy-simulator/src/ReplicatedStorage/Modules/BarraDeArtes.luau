@@ -1,7 +1,7 @@
 --!strict
 -- BarraDeArtes (ModuleScript) — ReplicatedStorage > Modules > BarraDeArtes
 -- Fileira de golpes em círculos: moldura de ferro, desenho do golpe, tecla embaixo, recarga que gira como um relógio, onda de luz quando
--- o golpe volta e um anel aceso no último que foi usado. Serve aos golpes do poder (Z X C V F J U), às artes (1 a 7 e Y) e ao arsenal do
+-- o golpe volta e um anel aceso no último que foi usado. Serve aos golpes do poder (Z X C V F J U), às artes (1 a 8 e Y) e ao arsenal do
 -- Colosso. Funciona com teclas, mouse e toque. Roda só no CLIENTE; os desenhos vêm do HudArte.
 
 local TweenService = game:GetService("TweenService")
@@ -19,9 +19,9 @@ type Slot = {
 }
 
 local SIZE, GAP = 48, 12
-local MAX = 8
+local MAX = 9
 local WHITE = Color3.new(1, 1, 1)
-local KEYS: { [Enum.KeyCode]: string } = { [Enum.KeyCode.One] = "1", [Enum.KeyCode.Two] = "2", [Enum.KeyCode.Three] = "3", [Enum.KeyCode.Four] = "4", [Enum.KeyCode.Five] = "5", [Enum.KeyCode.Six] = "6", [Enum.KeyCode.Seven] = "7" }
+local KEYS: { [Enum.KeyCode]: string } = { [Enum.KeyCode.One] = "1", [Enum.KeyCode.Two] = "2", [Enum.KeyCode.Three] = "3", [Enum.KeyCode.Four] = "4", [Enum.KeyCode.Five] = "5", [Enum.KeyCode.Six] = "6", [Enum.KeyCode.Seven] = "7", [Enum.KeyCode.Eight] = "8" }
 local CUT = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0), NumberSequenceKeypoint.new(0.499, 0), NumberSequenceKeypoint.new(0.501, 1), NumberSequenceKeypoint.new(1, 1) })
 
 export type Bar = {

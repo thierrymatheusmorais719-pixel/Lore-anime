@@ -707,6 +707,66 @@ function displace(state: EnemyState, target: Vector3, time: number)
 	end)
 end
 
+-- Carrega um inimigo pelo ar: vem até `front` em `pull` segundos, sobe `height` e bate no chão aos `total` segundos. Devolve onde ele vai bater, ou nil se ele é
+-- pesado demais para ser carregado (chefes e bichos do mar) ou já está no ar. Enquanto dura, nenhum outro golpe empurra nem lança ele
+local FALL = 0.14
+local function carry(state: EnemyState, front: Vector3, height: number, pull: number, total: number): Vector3?
+	if state.config.IsBoss or SeaCreatures.is(state.config) or state.aloft or state.root.Anchored or not state.alive then
+		return nil
+	end
+	local from, home = state.root.Position, state.spawnPart.Position
+	local rel = Vector3.new(front.X - home.X, 0, front.Z - home.Z)
+	if rel.Magnitude > 45 then
+		rel = rel.Unit * 45 -- nunca para fora da ilha
+	end
+	local to = Vector3.new(home.X + rel.X, from.Y, home.Z + rel.Z)
+	local solid: { Instance } = { workspace.Terrain }
+	for _, name in ipairs({ "Islands", "Sea" }) do
+		local folder = workspace:FindFirstChild(name)
+		if folder then
+			table.insert(solid, folder)
+		end
+	end
+	wallParams.FilterDescendantsInstances = solid
+	local wall = if (to - from).Magnitude > 0.5 then workspace:Raycast(from, to - from, wallParams) else nil
+	if wall then
+		to = from + (to - from).Unit * math.max(0, (wall.Position - from).Magnitude - 2 * state.config.Scale)
+	end
+	local roof = workspace:Raycast(to, Vector3.new(0, height + 4, 0), wallParams)
+	if roof then
+		height = math.max(0, roof.Position.Y - to.Y - 4)
+	end
+	local started = os.clock()
+	local flight = { owner = nil, hits = 0, started = started, floatUntil = math.huge, nextHit = math.huge, floor = from.Y }
+	state.aloft = flight
+	state.moveId += 1 -- cancela empurrões antigos
+	state.heldUntil = math.max(state.heldUntil, started + total + 1)
+	Reacoes.set(state.model, "Lancado", total)
+	task.spawn(function()
+		while state.aloft == flight and state.alive and state.model.Parent do
+			local t = os.clock() - started
+			local come = math.clamp(t / pull, 0, 1)
+			local up = math.clamp((t - pull * 0.7) / math.max(0.1, (total - FALL - pull) * 0.6), 0, 1)
+			local drop = math.clamp((t - total + FALL) / FALL, 0, 1)
+			local spot = from:Lerp(to, come * come * (3 - 2 * come)) + Vector3.new(0, height * (1 - (1 - up) ^ 2) * (1 - drop * drop), 0)
+			state.model:PivotTo(state.model:GetPivot() + (spot - state.root.Position))
+			state.root.AssemblyLinearVelocity = Vector3.zero
+			if t >= total then
+				break
+			end
+			task.wait()
+		end
+		if state.aloft == flight then
+			state.aloft = nil
+			if state.alive then
+				state.model:SetAttribute("QuedaForte", true)
+				Reacoes.set(state.model, "Caido", 1)
+			end
+		end
+	end)
+	return to
+end
+
 -- o jogador ainda está no jogo? (golpes que demoram a chegar)
 local function present(player: Player): boolean
 	return player.Parent ~= nil and DataManager.get(player) ~= nil
@@ -1494,13 +1554,14 @@ Guarda.onParry = function(player: Player)
 	registerHit(player, MoveConfig.Block.ParryEnergy) -- defesa perfeita enche o Despertar
 end
 
--- ARTES (Muralha, Maré, Tengai Shinsen: Gêmeos, Espelho, Sombras, Olhar e Dreno): as regras ficam no módulo ArtesGuerra
+-- ARTES (Muralha, Maré, Tengai Shinsen: Gêmeos, Espelho, Sombras, Olhar, Dreno e Queda do Eclipse): as regras ficam no módulo ArtesGuerra
 local combatTools: ArtesGuerra.Combat = {
 	enemies = enemies :: any,
 	effect = PowerEffect,
 	root = rootOf,
 	hold = hold,
 	displace = displace :: any,
+	carry = carry :: any,
 	push = push :: any,
 	damage = damageEnemy :: any,
 	registerHit = registerHit,

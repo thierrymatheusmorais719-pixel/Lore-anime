@@ -129,13 +129,15 @@ do
 		end
 		local orb = gui and gui:FindFirstChild("OlhoD")
 		if orb and orb.Visible and not seen.lines then seen.lines = t end
+		local first = gui and gui:FindFirstChild("OlhoE")
+		if first and first.Visible and first:FindFirstChild("Iris").Visible and not seen.first then seen.first = t end
 		if orb and orb.Visible and orb:FindFirstChild("Iris").Visible and not seen.open then seen.open = t end
 		if t < Olhar.Time and Cine.Active then cine = true end
 		if workspace:FindFirstChild("OlharGota", true) then drops += 1 end
 	end
 	for _, d in ipairs(workspace:GetDescendants()) do if d.Name == "OlharMancha" then stains += 1 end end
 	check(p:GetAttribute("Olho") == true and cine and seen.gui and gone and gone < Olhar.Time + 0.3, "a cena toca na tela de quem usou e termina sozinha", tostring(seen.gui) .. " / " .. tostring(gone))
-	check(seen.lines and seen.open and math.abs(seen.lines - Olhar.Lines) < 0.06 and math.abs(seen.open - Olhar.Open) < 0.06, "os traços se desenham e depois os dois olhos abrem", tostring(seen.lines) .. " / " .. tostring(seen.open))
+	check(seen.lines and seen.open and math.abs(seen.lines - Olhar.Lines) < 0.06 and seen.first and math.abs(seen.first - Olhar.Open) < 0.06 and math.abs(seen.open - Olhar.Open - Olhar.Second) < 0.06, "os traços se desenham, abre um olho e logo depois o outro", tostring(seen.lines) .. " / " .. tostring(seen.first) .. " / " .. tostring(seen.open))
 	check(plate and seen.lit and math.abs(seen.lit - Olhar.Open) < 0.06 and seen.blood and seen.blood > seen.lit, "o rosto acende junto com os da tela e depois o sangue desce", tostring(seen.lit) .. " / " .. tostring(seen.blood))
 	check(seen.phase == 3 and seen.evolve and math.abs(seen.evolve - Olhar.Evolve) < 0.06, "abre com três gotas, que viram a estrela", tostring(seen.phase) .. " / " .. tostring(seen.evolve))
 	check(p.Character.Head:FindFirstChild("OlharIrisD", true).ImageContent.Object.writes > (seen.star or 1e9) + 60, "o desenho fica colado na cabeca e a estrela gira sem parar")

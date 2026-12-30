@@ -295,6 +295,59 @@ check(Guarda.block(p) and Guarda.block(p) and fx(p, "DrenoGolpe") >= 2, "Dreno: 
 SIM.run(4)
 check(not Guarda.block(p), "Dreno: a guarda acaba")
 
+-- QUEDA DO ECLIPSE: puxa, ergue e esmaga
+do
+	local eclipse = artOf("QuedaEclipse")
+	local prey = near(34)
+	SIM.run(0.5)
+	prey = near(34)
+	SIM.clearMessages(p)
+	fire("TechniqueRequest", p, "QuedaEclipse", EAST)
+	SIM.run(eclipse.Charge * 0.5)
+	local _, sent = fx(p, "QuedaEclipse")
+	check(sent ~= nil and hits() == 0, "Eclipse: começa sem dano")
+	local victim = sent and sent[6]
+	local floor, far = pos(victim).Y, flat(pos(victim), p.Character.HumanoidRootPart.Position)
+	local top, close = 0, far
+	for _ = 1, 30 do
+		SIM.run(0.05)
+		top = math.max(top, pos(victim).Y - floor)
+		close = math.min(close, flat(pos(victim), p.Character.HumanoidRootPart.Position))
+	end
+	check(close < far - 5, "Eclipse: o alvo vem na direção de quem usou", string.format("%.0f -> %.0f", far, close))
+	check(top > 8, "Eclipse: o alvo sai do chão", top)
+	SIM.run(0.4)
+	check(hits() >= 1, "Eclipse: o dano sai na batida", hits())
+	check(math.abs(pos(victim).Y - floor) < 1.5, "Eclipse: termina no chão", pos(victim).Y - floor)
+	local before = hits()
+	fire("TechniqueRequest", p, "QuedaEclipse", EAST)
+	SIM.run(2.5)
+	check(fx(p, "QuedaEclipse") == 1 and hits() == before, "Eclipse: recarga no servidor")
+	check(p.Character.HumanoidRootPart.Anchored == false, "Eclipse: quem usou volta a andar")
+	-- chefe: não sai do lugar, mas leva o golpe
+	SIM.run(20)
+	local big = enemies("BossImperador")[1]
+	if big then
+		SIM.teleport(p, pos(big) + Vector3.new(-24, 0, 0))
+		SIM.clearMessages(p)
+		fire("TechniqueRequest", p, "QuedaEclipse", EAST)
+		SIM.run(0.6)
+		local high = pos(big).Y
+		SIM.run(0.9)
+		check(pos(big).Y - high < 2, "Eclipse: o chefe é pesado demais para subir", pos(big).Y - high)
+		SIM.run(0.8)
+		check(hits() >= 1, "Eclipse: mas leva o dano", hits())
+	end
+	-- sem ninguém na mira: não gasta a recarga
+	SIM.run(20)
+	SIM.teleport(p, Vector3.new(0, 900, 0))
+	SIM.clearMessages(p)
+	fire("TechniqueRequest", p, "QuedaEclipse", EAST)
+	SIM.run(0.1)
+	check(fx(p, "QuedaEclipse") == 0 and (p:GetAttribute("QuedaEclipseReadyAt") or 0) - workspace:GetServerTimeNow() < 1, "Eclipse: sem alvo não gasta a recarga")
+	near(12)
+end
+
 -- ARSENAL DO COLOSSO
 fire("TechniqueRequest", p, "CorteColossal", EAST)
 SIM.run(0.2)

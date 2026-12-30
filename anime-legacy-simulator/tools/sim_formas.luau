@@ -66,7 +66,7 @@ call() -- o servidor já passou de fase, mas o atributo ainda não chegou
 SIM.frames(3)
 phase(3, awake.Duration)
 eye(60, 25)
-SIM.run(2)
+SIM.frames(math.ceil((awake.Charge + 0.6) * 60)) -- o tempo de ele se formar
 check(seen("Desperto") and solid("Imperfeito") == nil, "o Desperto entra no lugar dos ossos", tostring(solid("Desperto")) .. " / " .. tostring(solid("Imperfeito")))
 call()
 SIM.frames(3)
@@ -81,7 +81,7 @@ phase(1, tech.Duration)
 SIM.run(1.5)
 phase(3, awake.Duration)
 eye(60, 25)
-SIM.run(2)
+SIM.frames(math.ceil((awake.Charge + 0.6) * 60)) -- o tempo de ele se formar
 check(seen("Desperto") and solid("Imperfeito") == nil, "só com a fase o Desperto aparece", tostring(solid("Desperto")) .. " / " .. tostring(solid("Imperfeito")))
 
 print("A CÂMERA PERTO")

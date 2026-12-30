@@ -7,6 +7,7 @@
 --   Counter  Utchira Gaeshi: guarda curta que anula golpes e devolve uma onda de impacto
 --   Shades   Limbo: Hengokku: cópias de quem usou atacam os inimigos por perto
 --   Gaze     Noite da Lua Rubra: um inimigo fica preso numa ilusão e leva o dano quando ela se quebra
+--   Eclipse  Queda do Eclipse: puxa o alvo da mira, ergue e esmaga no chão; quem está em volta leva metade
 --   Eye      olhos acesos: dano maior enquanto estiverem ligados
 --   Drain    Caminho Pretta: suga os inimigos em volta; cura, enche a energia e absorve os golpes recebidos
 -- O CombatAndTrainServer confere poder equipado e recarga antes de chamar, e empresta as funções de dano (start).
@@ -30,6 +31,7 @@ export type Combat = {
 	root: (player: Player) -> BasePart?,
 	hold: (player: Player, root: BasePart, direction: Vector3, time: number) -> (),
 	displace: (foe: Foe, target: Vector3, time: number) -> (),
+	carry: (foe: Foe, front: Vector3, height: number, pull: number, total: number) -> Vector3?, -- nil = pesado demais
 	push: (foe: Foe, from: Vector3, distance: number) -> (),
 	damage: (player: Player, foe: Foe, amount: number, kind: string) -> number,
 	registerHit: (player: Player, energy: number) -> (),
@@ -345,12 +347,12 @@ end
 --------------------------------------------------------------------------------
 -- OLHAR DA ILUSÃO
 --------------------------------------------------------------------------------
-local function gaze(player: Player, power: Power, tech: Tech, root: BasePart, dir: Vector3): boolean
-	local origin = root.Position
+-- quem está mais perto e mais no centro da mira
+local function aimed(player: Player, origin: Vector3, dir: Vector3, range: number): Foe?
 	local best: Foe?, score = nil, math.huge
 	for _, foe in ipairs(each(player, origin, function(rel, pad)
 		local flat = rel * FLAT
-		return rel.Magnitude <= tech.Range + pad and (flat.Magnitude <= 4 + pad or flat.Unit:Dot(dir) > 0.7)
+		return rel.Magnitude <= range + pad and (flat.Magnitude <= 4 + pad or flat.Unit:Dot(dir) > 0.7)
 	end)) do
 		local flat = (foe.root.Position - origin) * FLAT
 		local aim = if flat.Magnitude > 0.1 then flat.Unit:Dot(dir) else 1
@@ -359,6 +361,12 @@ local function gaze(player: Player, power: Power, tech: Tech, root: BasePart, di
 			best, score = foe, s
 		end
 	end
+	return best
+end
+
+local function gaze(player: Player, power: Power, tech: Tech, root: BasePart, dir: Vector3): boolean
+	local origin = root.Position
+	local best = aimed(player, origin, dir, tech.Range)
 	if not best then
 		return false
 	end
@@ -379,6 +387,66 @@ local function gaze(player: Player, power: Power, tech: Tech, root: BasePart, di
 			hurt(player, foe, tech.DamageMultiplier, "ult")
 			award(player, 1)
 		end
+	end)
+	return true
+end
+
+--------------------------------------------------------------------------------
+-- QUEDA DO ECLIPSE: agarra o alvo da mira, ergue e esmaga. Quem é pesado demais não sai do lugar: o eclipse cai em cima dele
+--------------------------------------------------------------------------------
+local FRONT, LIFT = 13, 15 -- onde ele bate (à frente de quem usou) e até que altura sobe, em studs
+local function eclipse(player: Player, power: Power, tech: Tech, root: BasePart, dir: Vector3): boolean
+	local origin = root.Position
+	local foe = aimed(player, origin, dir, tech.Range)
+	if not foe then
+		return false
+	end
+	combat.hold(player, root, dir, tech.Charge + tech.Duration + 0.25)
+	combat.effect:FireAllClients(player, power.Id, tech.Id, origin, foe.root.Position - origin, foe.model, foe.config.IsBoss)
+	task.delay(tech.Charge, function()
+		if not foe.alive or not foe.root.Parent or not combat.owns(player, power.Id) then
+			combat.effect:FireAllClients(player, power.Id, "EclipseFim", origin)
+			return
+		end
+		local spot = foe.root.Position
+		local rival = foe.rival
+		if rival then
+			if Guarda.block(rival) then -- defendeu: os fios se partem
+				combat.effect:FireAllClients(player, power.Id, "EclipseFim", origin)
+				return
+			end
+			-- o corpo do adversário é do aparelho dele: aqui só vão os empurrões, no mesmo tempo dos outros
+			Guarda.stun(rival, tech.Duration)
+			spot = origin + dir * FRONT
+			local pull = (spot - foe.root.Position) * FLAT / tech.Speed
+			combat.effect:FireClient(rival, nil, "", "Shove", origin, (if pull.Magnitude > 160 then pull.Unit * 160 else pull) + Vector3.new(0, 24, 0))
+			task.delay(tech.Speed, function()
+				combat.effect:FireClient(rival, nil, "", "Shove", origin, Vector3.new(0, 62, 0))
+			end)
+			task.delay(tech.Duration - 0.14, function()
+				combat.effect:FireClient(rival, nil, "", "Shove", origin, Vector3.new(0, -130, 0))
+			end)
+		else
+			stun(foe, tech.Duration)
+			spot = combat.carry(foe, origin + dir * FRONT, LIFT, tech.Speed, tech.Duration) or spot
+		end
+		combat.effect:FireAllClients(player, power.Id, "EclipsePuxa", spot, dir, foe.model)
+		task.wait(tech.Duration)
+		if not combat.owns(player, power.Id) then
+			return
+		end
+		local hits = 0
+		if foe.alive and hurt(player, foe, tech.DamageMultiplier, "ult") then
+			hits += 1
+		end
+		for _, other in ipairs(around(player, spot, tech.Radius)) do
+			if other.model ~= foe.model then
+				hurt(player, other, tech.DamageMultiplier * 0.5, "skill")
+				shove(other, spot, tech.Push)
+				hits += 1
+			end
+		end
+		award(player, hits)
 	end)
 	return true
 end
@@ -440,7 +508,7 @@ function ArtesGuerra.eyeBonus(player: Player, powerId: string?): number
 	return 1
 end
 
-ArtesGuerra.casts = { Wall = wall, Wave = wave, Twin = twin, Counter = counter, Shades = shades, Gaze = gaze, Drain = drain, Eye = eye } :: { [string]: Cast }
+ArtesGuerra.casts = { Wall = wall, Wave = wave, Twin = twin, Counter = counter, Shades = shades, Gaze = gaze, Drain = drain, Eclipse = eclipse, Eye = eye } :: { [string]: Cast }
 
 --------------------------------------------------------------------------------
 -- ARSENAL DO COLOSSO (GameConfig.Arsenal). `inField` = o Colosso ainda é o mesmo que começou o golpe

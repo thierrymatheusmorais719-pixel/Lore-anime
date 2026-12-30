@@ -383,7 +383,17 @@ def finish(art): # redondo, com beira macia, e só COLORS cores
     y, x = np.mgrid[0:SIDE, 0:SIDE]; d = np.hypot(x + .5 - SIDE / 2, y + .5 - SIDE / 2); a = np.clip(SIDE / 2 - .2 - d, 0, 1); lvl = np.round(a * 3).astype(np.uint8) # 2 bits de borda + 6 de cor
     return ids | (lvl << 6), pal
 def render(name): return name, finish(ICONS[name]())
+# ícone da Queda do Eclipse: fica numa folha só dele (python3 icones_cor.py --folha 11 GuerraIndigo.QuedaEclipse), sem refazer as outras
+def eclipse(art, x, y, r): # o Eclipse: lua escura, coroa de luz e quatro pontas
+    d, a = np.hypot(X - x, Y - y) / r, np.arctan2(Y - y, X - x); ray = np.clip(1 - np.abs(np.sin(2 * a + .8)) * 5 * d, 0, 1) * (d < 1.5) * np.clip(1.7 - d, 0, 1)
+    art.over(np.clip(1.5 - d, 0, 1) * .8, VIO).over(ray, WHITE).over(np.clip(1 - np.abs(d - .84) / .13, 0, 1), C(255, 224, 170))
+    return art.over(nd.gaussian_filter((d < .78).astype(float), 1.5), C(18, 8, 34))
+simple("GuerraIndigo.QuedaEclipse", lambda: eclipse(A("roxo", 20), 0, .3, .5).fire(lambda p: [p.stroke([(k * .8, .1), (k * .16, -.72)], .05, .13) for k in (-1, 1)], LILAC, WHITE, .07).cel(lambda p: p.poly((-1, -.7), (-.4, -.62), (-.14, -.86), (.14, -.86), (.4, -.62), (1, -.7), (1, -1), (-1, -1)), C(104, 92, 126), C(40, 30, 66)))
+def leaf(part, k): # escreve uma folha
+    data = b"".join(p.tobytes() + i.tobytes() for _, (i, p) in part)
+    (ROOT / ("src/ReplicatedStorage/Modules/HudArt/Cores%d.luau" % k)).write_text("--!strict\n-- Ícones coloridos dos golpes, desenhados por tools/hud/icones_cor.py (não edite à mão)\nreturn {\n\tSize = %d,\n\tColors = %d,\n\tNames = { %s },\n\tData = \"%s\",\n}\n" % (SIDE, COLORS, ", ".join('"%s"' % n for n, _ in part), base64.b64encode(data).decode()))
 def main():
+    if len(sys.argv) > 3 and sys.argv[1] == "--folha": return leaf([render(n) for n in sys.argv[3:]], int(sys.argv[2]))
     from multiprocessing import Pool
     names = list(ICONS); only = [a for a in sys.argv[1:] if not a.endswith(".png")]; names = [n for n in names if not only or any(o in n for o in only)]
     with Pool(4) as pool: got = pool.map(render, names, chunksize=4)

@@ -1653,6 +1653,12 @@ e dá para ir de carro. Um canal leva os barcos até o porto da Vila. Floresta, 
 
 A forma desenhada segue o atributo `ImperfeitoFase`: se o aviso do golpe chega antes dele ou se perde, o corpo troca do mesmo jeito. O corpo só some da tela do dono quando a câmera está dentro dele, e a roda do mouse para em 30 studs. Teste: `tools/sim_formas.luau`.
 
+**Guardiões se formando peça a peça** (`GuardiaoForma`): uma labareda sobe atrás do dono, as peças surgem de baixo para cima em brasa e esfriam para a cor delas, e os olhos acendem por último. Vale para os ossos, o Desperto e os guardiões do Despertar (`GuardiaoDono`), menos o sapo e a raposa, que têm a chegada deles. O tempo é o `Charge` de `GameConfig.Imperfeito` (1,6 s) e `GameConfig.ImperfeitoDesperto` (1,7 s): o golpe da chegada sai quando ele termina de se formar.
+
+**Queda do Eclipse** (tecla 8 do GuerraIndigo; regras em `ArtesGuerra`, desenho em `VfxEclipse`): fios de luz agarram o alvo da mira, um eclipse o ergue e os dois caem juntos. O servidor escolhe o alvo, carrega o inimigo (`carry`), confere a recarga e dá o dano; quem está em volta leva metade. Chefes são pesados demais para sair do lugar, mas levam o golpe. Sem alvo, a recarga não é gasta.
+
+**Teste mais rígido**: o simulador agora acusa erro quando o código põe `nil` em cor, tamanho ou texto, como o Roblox faz, e `python3 tools/campos.py` procura campos de módulo usados e nunca criados.
+
 
 Com os olhos acesos (tecla Y até o fim): **G** traz os ossos, **G** de novo traz o **Desperto** (o modelo do arquivo .blend do dono do jogo), **G** mais uma vez veste a armadura e **C** chama o guardião inteiro.
 Tempo, defesa e dano do Desperto ficam em `GameConfig.ImperfeitoDesperto`; o desenho, em `Modules/GuardiaoDesperto`. Para trocar o modelo:

@@ -10,6 +10,7 @@ local VfxArtes = require(script.Parent:WaitForChild("VfxArtes"))
 local OlharTempestade = require(script.Parent:WaitForChild("OlharTempestade"))
 local OlharCena = require(script.Parent:WaitForChild("OlharCena"))
 local ImperfeitoCliente = require(script.Parent:WaitForChild("ImperfeitoCliente"))
+local VfxEclipse = require(script.Parent:WaitForChild("VfxEclipse"))
 local VfxGuerra = require(script.Parent:WaitForChild("VfxGuerra"))
 local VfxExplosao = require(script.Parent:WaitForChild("VfxExplosao"))
 local VfxZenite = require(script.Parent:WaitForChild("VfxZenite"))
@@ -344,6 +345,45 @@ function PLAY.Dreno(who, _mine, tech, pos, _extra)
 	end
 end
 
+function PLAY.QuedaEclipse(who, mine, tech, pos, extra, victim, heavy) -- `heavy` = chefe: não sai do lugar
+	local hit = tech.Charge + tech.Duration
+	pose(who, "QuedaEclipse", tech.Charge, hit, hit + 0.8, true)
+	local spot = pos + extra
+	local dir = flat(extra)
+	VfxEclipse.play(who, function(): Vector3?
+		local model = stage.hero(who)
+		local arm = model and (model:FindFirstChild("RightHand") or model:FindFirstChild("Right Arm"))
+		if arm and arm:IsA("BasePart") then
+			return arm.Position + (if arm.Name == "Right Arm" then arm.CFrame.UpVector * -arm.Size.Y * 0.5 else Vector3.zero)
+		end
+		return pos + dir * 1.6
+	end, function(): Vector3?
+		local root = typeof(victim) == "Instance" and victim:FindFirstChild("HumanoidRootPart")
+		if root and root:IsA("BasePart") then
+			spot = root.Position
+		end
+		return spot
+	end, tech.Charge, tech.Speed, tech.Duration, tech.Radius, heavy == true, function(ground)
+		thud(ground, 1, 0.42)
+		noise(ground, "Slam", 0.9, 0.9)
+		rumble(ground, 2.4, 0.6, 170)
+		if mine then
+			CameraCine.shake(1.3, 0.45)
+			ImpactFrames.play(ground, ImpactFrames.Light)
+			stage.flash(VfxEclipse.Crown, 0.4)
+		end
+	end)
+	noise(pos, "Train", 0.6, 0.6)
+	task.delay(tech.Charge, noise, spot, "Dash", 0.8, 0.6)
+	task.delay(tech.Charge + tech.Speed, noise, pos, "Awaken", 0.7, 0.45)
+	if mine then
+		stage.face(dir)
+		stage.rest(hit)
+		stage.punch(-7, tech.Charge + tech.Speed)
+		task.delay(hit, stage.punch, 11, 0.4)
+	end
+end
+
 function PLAY.OlharTempestade(who, mine, _tech, pos, extra)
 	local fase = if typeof(who) == "Instance" and who:IsA("Player") then who:GetAttribute("Gotas") else nil
 	if typeof(fase) == "number" and fase > 0 then
@@ -389,6 +429,10 @@ local function follow(who: any, mine: boolean, power: GameConfig.Power, kind: st
 	elseif kind == "DrenoGolpe" then
 		VfxArtes.absorb(pos)
 		noise(pos, "Awaken", 0.6, 1.5)
+	elseif kind == "EclipsePuxa" then
+		VfxEclipse.pulled(who, pos)
+	elseif kind == "EclipseFim" then
+		VfxEclipse.stop(who)
 	elseif kind == "DrenoFim" then
 		VfxArtes.endDrain(who)
 		HeroMoves.stop(stage.hero(who) :: any)

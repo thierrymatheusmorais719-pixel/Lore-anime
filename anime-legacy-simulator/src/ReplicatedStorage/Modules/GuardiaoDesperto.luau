@@ -8,6 +8,7 @@ local Vfx = require(script.Parent:WaitForChild("Vfx"))
 local SeaMesh = require(script.Parent:WaitForChild("SeaMesh"))
 local Graphics = require(script.Parent:WaitForChild("Graphics"))
 local GuardiaoOsso = require(script.Parent:WaitForChild("GuardiaoOsso"))
+local GuardiaoForma = require(script.Parent:WaitForChild("GuardiaoForma"))
 local kit = Vfx.kit
 local V, CF = Vector3.new, CFrame.new
 
@@ -64,6 +65,11 @@ function GuardiaoDesperto.show(place: () -> CFrame?, blow: number, life: number,
 	rim.FillTransparency, rim.OutlineTransparency, rim.OutlineColor = 1, 1, GuardiaoOsso.Pale
 	rim.DepthMode, rim.Adornee, rim.Parent = Enum.HighlightDepthMode.Occluded, model, host
 
+	local spots: { Vector3 } = {}
+	for i in ipairs(parts) do
+		spots[i] = centers[i].Position
+	end
+	local forge = GuardiaoForma.begin({ host = host, rim = rim, parts = parts, centers = spots, names = ORDER, color = GuardiaoOsso.Violet, pale = GuardiaoOsso.Pale, tall = 12 * scale, blow = blow, low = low, lamp = lamp })
 	local born = os.clock()
 	local gone: number? = nil
 	local struck, hitAt, shaken, veiled = -10, 0.4, 0, 0
@@ -90,7 +96,7 @@ function GuardiaoDesperto.show(place: () -> CFrame?, blow: number, life: number,
 		local lunge = if t < hitAt then -0.25 * math.sin(math.pi * math.min(1, t / (hitAt * 0.6))) + ease((t - hitAt * 0.55) / (hitAt * 0.45)) else 1 - ease((t - hitAt) / 0.35)
 		shaken = math.max(0, shaken - dt * 3)
 		veiled += ((if veil then veil() else 0) - veiled) * math.min(1, dt * 8)
-		local size = 0.25 + 0.75 * rise
+		local size = 0.72 + 0.28 * rise
 		local base = at * CF(math.sin(now * 46) * 0.35 * shaken, 0, -5 * lunge) * CFrame.Angles(math.rad(-7 * lunge), 0, 0) -- a base não sai do chão
 		for i, part in ipairs(parts) do
 			local center = centers[i].Position * size
@@ -99,8 +105,9 @@ function GuardiaoDesperto.show(place: () -> CFrame?, blow: number, life: number,
 				center += V(0, math.sin(now * 1.6) * 0.5, 0)
 			end
 			part.CFrame = base * CF(center)
-			part.Transparency = 1 - (1 - veiled) * math.min(1, rise * 4) * (1 - out)
+			part.Transparency = 1 - (1 - veiled) * forge.seen(i) * (1 - out)
 		end
+		forge.step(base)
 		rim.OutlineTransparency = 1 - 0.4 * rise * (1 - out) * (1 - veiled)
 		host.CFrame = base * CF(0, 11, 0)
 	end)

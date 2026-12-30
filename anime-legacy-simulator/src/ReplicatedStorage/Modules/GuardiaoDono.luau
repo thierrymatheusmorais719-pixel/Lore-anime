@@ -16,6 +16,7 @@ local Gestos = require(script.Parent:WaitForChild("GuardiaoGestos"))
 local GuardiaoSapo = require(script.Parent:WaitForChild("GuardiaoSapo"))
 local GuardiaoRaposa = require(script.Parent:WaitForChild("GuardiaoRaposa"))
 local Audio = require(script.Parent:WaitForChild("Audio"))
+local GuardiaoForma = require(script.Parent:WaitForChild("GuardiaoForma"))
 local kit = Vfx.kit
 local V, CF = Vector3.new, CFrame.new
 local ZERO = Vector3.zero
@@ -106,6 +107,14 @@ function GuardiaoDono.show(rule: GameConfig.Guardian, place: () -> CFrame?, blow
 	rim.FillTransparency, rim.OutlineTransparency, rim.OutlineColor = 1, 1, rule.Pale
 	rim.DepthMode, rim.Adornee, rim.Parent = Enum.HighlightDepthMode.Occluded, model, host
 
+	local forge: GuardiaoForma.Forge? = nil -- o sapo e a raposa têm a chegada deles
+	if not own then
+		local places: { Vector3 }, names: { string } = {}, {}
+		for i, l in ipairs(limbs) do
+			places[i], names[i] = l.off + (if body then ZERO else l.joint), if string.sub(l.part.Name, 1, 4) == "Glow" then "Glow" else l.name
+		end
+		forge = GuardiaoForma.begin({ host = host, rim = rim, parts = parts, centers = places, names = names, color = rule.Color, pale = rule.Pale, tall = tall, blow = blow, low = low, lamp = lamp })
+	end
 	local born = os.clock()
 	local gone: number? = nil
 	local shaken, veiled, lean, grown = 0, 0, 0, -1
@@ -146,7 +155,7 @@ function GuardiaoDono.show(rule: GameConfig.Guardian, place: () -> CFrame?, blow
 		pose.AsaD, pose.AsaE = V(0, beat * 4, beat * 9), V(0, -beat * 4, -beat * 9)
 		pose.PortaD, pose.PortaE = ZERO, ZERO
 		local open = math.clamp(math.abs(if anima and anima.slot.PortaD then anima.x[anima.slot.PortaD + 2] else 0) / 57, 0, 1)
-		local size = if toad then 1 else 0.2 + 0.8 * rise
+		local size = if toad then 1 elseif forge then 0.7 + 0.3 * rise else 0.2 + 0.8 * rise
 		local float = if rule.Hover > 0 then rule.Hover + math.sin(now * 1.3) * 1.2 else 0
 		local base = at * CF(math.sin(now * 46) * 0.4 * shaken, float * rise, 0) * turn(pose.Corpo)
 		local grow = size ~= grown
@@ -206,9 +215,12 @@ function GuardiaoDono.show(rule: GameConfig.Guardian, place: () -> CFrame?, blow
 			spots[i] = if anima then (world[l.name] or base) * CF(off * size) elseif bone then base * (CF(bone.Position * scale * size) * bone.Rotation) * CF(off * size) elseif spin then base * CF(l.joint * size) * turn(spin) * CF(off * size) else base * CF((l.joint + off) * size)
 			local shown = if hop and (l.name == "Espada" or l.name == "Cabo") then (if hop.armed == (l.name == "Espada") then 1 else 0) elseif l.tail and hidden[l.tail] then 0 elseif l.name == "Agulhas" then (if open > 0.3 then 1 else 0) else 1 -- as agulhas só existem com o peito aberto, como no arquivo
 			-- inteiro ou nada: meio transparente, o Roblox mistura as camadas da armadura e a pintura parece quebrada
-			l.part.Transparency = 1 - (1 - veiled) * math.min(1, rise * 4) * (1 - out) * shown
+			l.part.Transparency = 1 - (1 - veiled) * (if forge then forge.seen(i) else math.min(1, rise * 4)) * (1 - out) * shown
 		end
 		workspace:BulkMoveTo(parts, spots, Enum.BulkMoveMode.FireCFrameChanged)
+		if forge then
+			forge.step(at)
+		end
 		rim.OutlineTransparency = 1 - 0.35 * rise * (1 - out) * (1 - veiled)
 		host.CFrame = base * CF(0, tall * 0.45, 0)
 		core = if rule.Ride then base * ((if body then body.bones.Cabeca * rule.Ride else rule.Ride) * scale * size) else (base * CF(0, tall * 0.7, 0)).Position

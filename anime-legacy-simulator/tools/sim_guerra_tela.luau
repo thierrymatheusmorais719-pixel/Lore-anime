@@ -144,7 +144,7 @@ do
 local function show(kind, extra, more, time)
 	Remotes.PowerEffect:FireClient(p, p, "GuerraIndigo", kind, root.Position, extra, more, time)
 end
-for _, k in ipairs({ { "Muralha", 60, 700 }, { "Mare", 80, 800 }, { "Queda", 200, 900 }, { "Espelho", 30, 500 }, { "Sombras", 100, 1000 }, { "Olhar", 100, 700 }, { "Dreno", 80, 600 } }) do
+for _, k in ipairs({ { "Muralha", 60, 700 }, { "Mare", 80, 800 }, { "Queda", 200, 900 }, { "Espelho", 30, 500 }, { "Sombras", 100, 1000 }, { "Olhar", 100, 700 }, { "Dreno", 80, 600 }, { "QuedaEclipse", 100, 700 } }) do
 	show(k[1], Vector3.new(40, 0, 0), nil, 3)
 	SIM.frames(k[2])
 	check(#folder:GetDescendants() > 5, k[1] .. ": efeito na tela", #folder:GetDescendants())
@@ -203,7 +203,7 @@ local function slots()
 	return n
 end
 SIM.frames(5)
-check(bar.Visible and slots() == 8, "barra: 7 artes e os olhos", slots())
+check(bar.Visible and slots() == 9, "barra: 8 artes e os olhos", slots())
 
 -- PÉS: andando e correndo, o pé apoiado não desliza
 p:SetAttribute("TitanUntil", workspace:GetServerTimeNow() + 60)
