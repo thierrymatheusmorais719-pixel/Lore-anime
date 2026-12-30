@@ -162,16 +162,20 @@ do
 	local one = doll(true)
 	Aparencia.apply(one, Config.decode("Olhos=12"))
 	local lids = one.Head:FindFirstChild("Palpebras")
-	check(one.Head.AparenciaOlhos:IsA("Decal") and lids and #lids:GetChildren() == 4, "olhos de imagem têm duas pálpebras")
+	check(one.Head.AparenciaOlhos:IsA("Decal") and lids and #lids:GetChildren() == 2 and lids.Palpebra:IsA("MeshPart"), "olhos de imagem têm duas pálpebras lisas")
 	local all, cfs = __MOCK_SOLVE(one)
 	local a = cfs[one.Head]:Inverse() * cfs[lids:GetChildren()[1]]
 	check(a.Position.X > 0.2 and a.Position.Y > 0.1 and a.Position.Z < -0.5 and a.LookVector.Z < -0.7 and a.LookVector.X > 0.1, "a pálpebra fica na frente da cabeça, virada para fora", a.Position)
-	local mesh = lids.Palpebra.SpecialMesh or lids.Palpebra:FindFirstChildOfClass("SpecialMesh")
-	check(mesh.Scale.Magnitude == 0, "aberta, ela some")
+	local rim = a * CFrame.new(0, 0, -lids:GetChildren()[1].Size.Z / 2)
+	local out = Vector3.new(rim.Position.X, 0, rim.Position.Z).Magnitude
+	check(out > 0.6 and out < 0.625, "a folha encosta na cabeça, sem relevo", out)
+	local mesh = lids:GetChildren()[1]
+	local full0 = mesh:GetAttribute("Cheia").Y
+	check(mesh.Transparency == 1, "aberta, ela some")
 	Palpebra.set(lids, 0.5)
-	local top = mesh.Offset.Y + mesh.Scale.Y * lids.Palpebra.Size.Y / 2
+	local top = mesh.Weld.C0.Position.Y + mesh.Size.Y / 2
 	Palpebra.set(lids, 1)
-	check(math.abs(top - lids.Palpebra.Size.Y / 2) < 1e-4 and mesh.Scale.Y == 1 and mesh.Offset.Y == 0, "ela desce de cima para baixo até fechar", top)
+	check(math.abs(top - mesh.Weld.C0.Position.Y - full0 / 2) < 1e-4 and math.abs(mesh.Size.Y - full0) < 1e-6 and mesh.Transparency == 0, "ela desce de cima para baixo até fechar", top)
 	Palpebra.set(lids, 0)
 	for _, s in ipairs(GAME.client) do
 		if s.Name == "PiscaClient" then SIM.runScript(s) end
@@ -181,7 +185,7 @@ do
 		local n, was = 0, 0
 		for _ = 1, seconds * 30 do
 			SIM.frames(1, 1 / 30)
-			local now = mesh.Scale.Y
+			local now = 1 - mesh.Transparency
 			if now > 0 and was == 0 then n += 1 end
 			was = now
 		end
@@ -194,7 +198,7 @@ do
 	check(lids.Palpebra.Color == one.Head.Color, "a pálpebra acompanha a cor da pele")
 	one.Humanoid.Health = 0
 	SIM.frames(9, 1 / 30)
-	check(mesh.Scale.Y == 1, "caiu: olhos fechados")
+	check(mesh.Transparency == 0 and math.abs(mesh.Size.Y - full0) < 1e-6, "caiu: olhos fechados")
 	one.Humanoid.Health = 100
 	one.Head.AparenciaOlhos.Transparency = 1
 	SIM.frames(15, 1 / 30)
@@ -205,25 +209,26 @@ do
 	workspace.CurrentCamera.CFrame = CFrame.new(one.Head.Position + Vector3.new(0, 0, -10))
 	Aparencia.apply(one, {})
 	check(not one:FindFirstChild("Palpebras", true) and one.Head:FindFirstChild("face"), "ao tirar o rosto as pálpebras saem junto")
-	-- os olhos em relevo: peças separadas, cor própria, a mesma piscada
+	-- os olhos desenhados: peças separadas, cor própria, a mesma piscada
 	local look3 = {}
 	Config.choose(look3, "Olhos", 49)
-	check(look3.Sobrancelha == 1, "olho 3D escolhido traz uma sobrancelha")
+	check(look3.Sobrancelha == 1, "olho desenhado escolhido traz uma sobrancelha")
 	Config.choose(look3, "Sobrancelha", 0) Config.choose(look3, "Olhos", 50)
 	check(look3.Sobrancelha == 0, "quem tirou a sobrancelha não ganha outra ao trocar de olho")
 	Aparencia.apply(one, Config.decode("Olhos=49,CorOlhos=6,Boca=15,Sobrancelha=2,CorCabelo=6"))
 	local h = one.Head
 	check(h.AparenciaOlhos:IsA("MeshPart") and h.AparenciaOlhosIris.Color == Config.slot("CorOlhos").Colors[6] and h.AparenciaBoca:IsA("MeshPart") and h.AparenciaSobrancelha.Color == Config.slot("CorCabelo").Colors[6], "olhos, íris, boca e sobrancelha são peças separadas, cada uma na sua cor")
-	local lid = h.Palpebras.Palpebra
+	local lid, eyeW = h.Palpebras.Traco, h.AparenciaOlhos.Weld
 	local spot = select(2, __MOCK_SOLVE(one))
 	local eye = spot[h]:Inverse() * spot[h.AparenciaOlhos]
-	check(#h.Palpebras:GetChildren() == 1 and lid.Transparency == 1 and eye.Position.Z < -0.4 and math.abs(eye.Position.X) < 0.02, "uma pálpebra para os dois olhos, escondida enquanto abertos", eye.Position)
-	local full = lid:GetAttribute("Cheia").Y
-	local function top() return lid.Weld.C0.Position.Y + lid.Size.Y / 2 end
-	Palpebra.set(h.Palpebras, 0.5) local half = top()
+	check(#h.Palpebras:GetChildren() == 1 and lid.Transparency == 1 and eye.Position.Z < -0.4 and math.abs(eye.Position.X) < 0.02, "um traço para os dois olhos, escondido enquanto abertos", eye.Position)
+	local full, was0 = h.AparenciaOlhos.Size, eyeW.C0.Position
+	Palpebra.set(h.Palpebras, 0.5)
+	check(math.abs(h.AparenciaOlhos.Size.Y - full.Y / 2) < 1e-4 and math.abs(h.AparenciaOlhosIris.Size.Y / h.AparenciaOlhosIris:GetAttribute("Cheia").Y - 0.5) < 1e-4 and lid.Transparency == 1 and eyeW.C0.Position.Y < was0.Y, "no meio da piscada o olho e a íris achatam juntos, para baixo")
 	Palpebra.set(h.Palpebras, 1)
-	check(math.abs(half - top()) < 1e-4 and math.abs(lid.Size.Y - full) < 1e-4 and lid.Transparency == 0, "ela também desce de cima para baixo", half - top())
+	check(lid.Transparency == 0 and eyeW.C0.Position.Z > was0.Z + 0.1, "fechado, fica só o traço")
 	Palpebra.set(h.Palpebras, 0)
+	check((h.AparenciaOlhos.Size - full).Magnitude < 1e-4 and (eyeW.C0.Position - was0).Magnitude < 1e-4 and lid.Transparency == 1, "e volta igual")
 	local blinks, was = 0, 1
 	for _ = 1, 600 do SIM.frames(1, 1 / 30) if lid.Transparency == 0 and was == 1 then blinks += 1 end was = lid.Transparency end
 	check(blinks >= 3 and blinks <= 12, "e pisca sozinha", blinks)

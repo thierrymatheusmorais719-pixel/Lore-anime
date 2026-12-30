@@ -2,7 +2,7 @@
 -- Aparencia (ModuleScript) — ServerScriptService > Social > Aparencia
 -- Põe no corpo R6 as escolhas da página APARÊNCIA (AparenciaConfig). Roda no servidor, então todos veem. O que é do avatar e sai do corpo fica
 -- guardado e volta igual quando o jogador escolhe "Meu" de novo. Cabelo, barba, capa, gola e raça entram como acessórios; camisa e calça são
--- peças em volta de cada membro, na pasta "Aparencia" do personagem. Cabelo da loja do Roblox vem de Catalogo, já na cor escolhida. Olhos, sobrancelha e boca em relevo
+-- peças em volta de cada membro, na pasta "Aparencia" do personagem. Cabelo da loja do Roblox vem de Catalogo, já na cor escolhida. Olhos, sobrancelha e boca desenhados
 -- são malhas do próprio jogo (SeaMesh) presas na cabeça, e todo rosto escolhido ganha pálpebras.
 
 local CollectionService = game:GetService("CollectionService")
@@ -87,12 +87,12 @@ local function items(look: AparenciaConfig.Look): { number }
 	end
 	return list
 end
--- os relevos do rosto; são montados uma vez, e até lá o rosto espera
+-- os desenhos do rosto (malhas lisas); são montados uma vez, e até lá o rosto espera
 local carved: SeaMesh.Pieces? = nil
 local function relief(look: AparenciaConfig.Look): boolean -- esta aparência usa algum?
 	for _, id in ipairs(AparenciaConfig.Face) do
 		if (look[id] or 0) > 0 then
-			return true -- mesmo com imagens, os olhos ou a sobrancelha podem ser os de reserva, em relevo
+			return true -- mesmo com imagens, a piscada é uma folha destas, e os olhos ou a sobrancelha podem ser os de reserva
 		end
 	end
 	return false
@@ -182,7 +182,7 @@ function Aparencia.apply(char: Model, look: AparenciaConfig.Look): boolean -- o 
 	end
 
 	local hair = color("CorCabelo")
-	-- rosto: cada parte é uma imagem ou um relevo na mesma face da cabeça. Escolheu uma, as outras também são as da lista
+	-- rosto: cada parte é uma imagem ou um desenho em malha lisa na mesma face da cabeça. Escolheu uma, as outras também são as da lista
 	local face = false
 	for _, id in ipairs(AparenciaConfig.Face) do
 		face = face or (look[id] or 0) > 0
@@ -210,7 +210,7 @@ function Aparencia.apply(char: Model, look: AparenciaConfig.Look): boolean -- o 
 			add(shell, head)
 			host = shell
 		end
-		-- um relevo na cabeça; nil = o Roblox não liberou malhas (a forma de reserva não serve de rosto)
+		-- um desenho na cabeça; nil = o Roblox não liberou malhas (a forma de reserva não serve de rosto)
 		local k = host.Size.X / 2
 		local function carve(name: string, tint: Color3?): (BasePart?, CFrame)
 			local piece = carved and carved[name]
@@ -232,6 +232,7 @@ function Aparencia.apply(char: Model, look: AparenciaConfig.Look): boolean -- o 
 				return false
 			end
 			part.Name = "Aparencia" .. id
+			Palpebra.mark(part, at)
 			part:SetAttribute("Relevo", id) -- o olhar que acende esconde os olhos e deixa o resto (OlharTempestade)
 			fasten(host, part, at)
 			add(part, host)
@@ -266,7 +267,9 @@ function Aparencia.apply(char: Model, look: AparenciaConfig.Look): boolean -- o 
 				d.Name, d.Face, d.Texture = "Aparencia" .. id, Enum.NormalId.Front, AparenciaConfig.icon(slot, index)
 				add(d, host)
 				if slot.Lids then
-					local lids = Palpebra.create(host, slot.Lids[index])
+					local left, at = carve("PalpebraLisa")
+					local right = carve("PalpebraLisa")
+					local lids = if left and right then Palpebra.flat(host, { left, right }, at, slot.Lids[index]) else Palpebra.create(host, slot.Lids[index])
 					add(lids, host)
 					CollectionService:AddTag(lids, Palpebra.Tag)
 				end

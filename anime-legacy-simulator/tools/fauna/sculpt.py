@@ -258,6 +258,7 @@ def photo(items, path, cam, look, lens=45, size=(900, 600), glow=()):
                 c = np.clip(np.array(paint[g], float) * (shade(m.P[i], m.N[i], g) if shade else 1) / 255, 0, 1) ** 2.2; data += [*c, 1]
         col.data.foreach_set("color", data); me.normals_split_custom_set_from_vertices([tuple(n) for n in m.N])
         o = bpy.data.objects.new("f%d" % k, me); sc.collection.objects.link(o)
+        if getattr(m, "drawn", False): o.visible_shadow = o.visible_diffuse = o.visible_glossy = False  # desenho colado: no jogo também não faz sombra
         if mat is not None: o.matrix_world = [list(r) for r in np.array(mat).T] if False else __import__("mathutils").Matrix(np.array(mat).tolist())
         mt = bpy.data.materials.new("m"); mt.use_nodes = True; nt = mt.node_tree; b = nt.nodes["Principled BSDF"]; a = nt.nodes.new("ShaderNodeVertexColor"); a.layer_name = "Col"
         nt.links.new(a.outputs[0], b.inputs["Base Color"]); b.inputs["Roughness"].default_value = .5

@@ -126,7 +126,7 @@ local function shoot(name)
 					end
 				end
 				local skull = LOOKS and (d.Name == "Head" or d.Name == "AparenciaRosto") -- a cabeça clássica tem 1,2 de lado, não os 2 da peça
-				if d:GetAttribute("Relevo") or d:GetAttribute("Cheia") then -- olhos, boca e sobrancelha em relevo
+				if d:GetAttribute("Relevo") or d:GetAttribute("Cheia") then -- olhos, boca, sobrancelha e piscada desenhados
 					table.insert(list, part(d:GetAttribute("Malha"), d, cfs[d]))
 					continue
 				end
@@ -223,6 +223,10 @@ if LOOKS then -- a página APARÊNCIA: o vestir é o módulo REAL do servidor
 	lids(0.55) shoot(t .. "2d_olhos_meio")
 	lids(0.25) shoot(t .. "2d1_olhos") lids(0.8) shoot(t .. "2d2_olhos") -- quadros do vídeo da piscada
 	lids(1) shoot(t .. "2e_olhos_fechados")
+	press("Olhos12") -- olho de imagem: a folha da cor da pele desce por cima
+	frames(110, 1 / 30)
+	lids(0.55) shoot(t .. "2h_imagem_meio") lids(1) shoot(t .. "2i_imagem_fechado")
+	press("Olhos49")
 	press("AbaBoca") press("Boca13")
 	frames(110, 1 / 30)
 	lids(0) shoot(t .. "2f_boca")

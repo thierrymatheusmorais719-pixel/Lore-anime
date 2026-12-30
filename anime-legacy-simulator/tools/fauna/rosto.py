@@ -1,4 +1,4 @@
-"""O rosto da página APARÊNCIA, cada parte separada: olhos e sobrancelhas em relevo, bocas desenhadas (lisas). Modelos originais do jogo.
+"""O rosto da página APARÊNCIA, cada parte separada: olhos, pálpebras, sobrancelhas e bocas, tudo DESENHADO: liso e colado na cabeça. Modelos originais do jogo.
 Cada peça é desenhada numa folha plana e dobrada em volta da cabeça clássica (raio 0,6). Os olhos usam as mesmas curvas e a mesma íris do olhar que
 acende (OlharTempestade: `lids` e `IRIS`): quando ele entra, o contorno não muda de lugar, só o desenho de dentro.
 Uso: python tools/fauna/rosto.py [foto.png]"""
@@ -22,7 +22,7 @@ class Relief:
         if s.face: x *= R; a = math.asin(np.clip(x / R, -1, 1)); r = R + z; return V(-math.sin(a) * r, R * (y + .08), -math.cos(a) * r)
         a = x / R; r = R + z; return V(-math.sin(a) * r, LEVEL + y, -math.cos(a) * r)  # quem olha de frente vê o +X do corpo à esquerda
     def grid(s, rows, close=False):
-        """rows: linhas de (x, y, relevo, cor)."""
+        """rows: linhas de (x, y, distância da cabeça, cor)."""
         k = len(s.P); n = len(rows[0])
         for row in rows:
             for x, y, z, c in row: s.P.append(s.bend(x, y, z)); s.C.append(np.array(c, float))
@@ -30,14 +30,6 @@ class Relief:
             for j in range(n if close else n - 1):
                 a, b, c, d = k + i * n + j, k + i * n + (j + 1) % n, k + (i + 1) * n + j, k + (i + 1) * n + (j + 1) % n; s.T += [(a, b, c), (b, d, c)]
         return s
-    def line(s, pts, w=.018, h=.016, color=INK, taper=.25, n=30, wide=None):
-        """Traço em relevo, redondo, com as pontas finas."""
-        pts = [np.array(p, float) for p in pts]; at = np.concatenate([[0], np.cumsum([np.linalg.norm(b - a) for a, b in zip(pts, pts[1:])])]); ts = np.linspace(0, at[-1], n)
-        from scipy.interpolate import PchipInterpolator, CubicSpline
-        q = np.array(pts); f = (CubicSpline if len(pts) > 2 else PchipInterpolator)(at, q); L = f(ts); D = np.gradient(L, axis=0); rows = []
-        for i, t in enumerate(ts / at[-1]):
-            d = D[i] / max(1e-9, np.linalg.norm(D[i])); m = V(-d[1], d[0]); k = (1 if not taper else min(1, .16 + min(t, 1 - t) / taper)) * (wide(t) if wide else 1); rows.append([(*(L[i] + m * w * k * u), h * k * v, color * (1.25 if v > .9 else 1)) for u, v in ((-1, -.3), (-.75, .65), (0, 1), (.75, .65), (1, -.3))])
-        return s.grid(rows)
     def done(s):
         P, T = np.array(s.P), np.array(s.T); f = np.cross(P[T[:, 1]] - P[T[:, 0]], P[T[:, 2]] - P[T[:, 0]]); ok = np.linalg.norm(f, axis=1) > 1e-10; T, f = T[ok], f[ok]
         c = P[T].mean(1) * (1, 0, 1); flip = np.einsum("ij,ij->i", f, c) < 0  # tudo olha para fora da cabeça
@@ -45,20 +37,20 @@ class Relief:
         for j in range(3): np.add.at(N, T[:, j], f)
         N /= np.maximum(1e-9, np.linalg.norm(N, axis=1))[:, None]; bad = np.linalg.norm(N, axis=1) < .5; N[bad] = (P[bad] * (1, 0, 1)) / R
         if s.drawn: N = P * (1, 0, 1); N /= np.linalg.norm(N, axis=1)[:, None]  # desenho: pega a mesma luz da pele, sem volume
-        m = type("M", (), {})(); m.P = [V(-p[0], p[2], p[1]) for p in P]; m.N = [V(-n[0], n[2], n[1]) for n in N]; m.T = [tuple(int(i) for i in t) for t in T]; m.G = [0] * len(m.T); m.C = {id(p): np.clip(c / 255, 0, 1) for p, c in zip(m.P, s.C)}; return m
+        m = type("M", (), {})(); m.drawn = s.drawn; m.P = [V(-p[0], p[2], p[1]) for p in P]; m.N = [V(-n[0], n[2], n[1]) for n in N]; m.T = [tuple(int(i) for i in t) for t in T]; m.G = [0] * len(m.T); m.C = {id(p): np.clip(c / 255, 0, 1) for p, c in zip(m.P, s.C)}; return m
 
 class Drawn(Relief):
-    """Boca DESENHADA: tudo liso e colado na cabeça, em cores chapadas, como traço de anime. As camadas só se separam o bastante para não piscarem."""
+    """DESENHO: tudo liso e colado na cabeça, em cores chapadas, como traço de anime. As camadas só se separam o bastante para não piscarem."""
     drawn = True
-    def __init__(s): super().__init__(); s.level = 0
+    def __init__(s, face=False, level=0): super().__init__(); s.face, s.level = face, level
     def flat(s, rows, color):
         s.level += 1; z = .003 + .0018 * s.level; return s.grid([[(x, y, z, color) for x, y in row] for row in rows])
     def between(s, up, low, w, color, x0=-1., x1=1., n=48): return s.flat([[(x * w, a(x)) for x in np.linspace(x0, x1, n + 1)] for a in (up, low)], color)
-    def stroke(s, pts, w=.016, color=INK, taper=.3, n=44, up=None):
+    def stroke(s, pts, w=.016, color=INK, taper=.3, n=44, wide=None):
         """Traço liso com as pontas finas."""
         from scipy.interpolate import PchipInterpolator, CubicSpline
         q = np.array(pts, float); at = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(q, axis=0), axis=1))]); ts = np.linspace(0, at[-1], n); L = (CubicSpline if len(q) > 2 else PchipInterpolator)(at, q)(ts); D = np.gradient(L, axis=0); D /= np.maximum(1e-9, np.linalg.norm(D, axis=1))[:, None]
-        k = [w * (1 if not taper else min(1, .1 + (min(t, 1 - t) / taper) ** .8)) for t in ts / at[-1]]
+        k = [w * (1 if not taper else min(1, .1 + (min(t, 1 - t) / taper) ** .8)) * (wide(t) if wide else 1) for t in ts / at[-1]]
         return s.flat([[(L[i][0] - D[i][1] * k[i] * u, L[i][1] + D[i][0] * k[i] * u) for u in (-1, 1)] for i in range(n)], color)
     def open(s, up, low, w, teeth=0., under=0., tongue=0., rim=.0125, clench=0, fangs=(), jag=0, fill=WINE):
         """Boca aberta entre up(x) e low(x), x de -1 a 1. teeth/under = altura da faixa de dentes; clench = dentes fechados, em quantos."""
@@ -149,53 +141,48 @@ MOUTHS = STYLES
 # ================================================================ olhos
 STYLES = EYES = {}
 IRIS = (.405, .04, .178)  # OlharTempestade.IRIS
-WHITE = V(250, 248, 246)
+WHITE, SHADE = V(250, 248, 246), V(198, 200, 214)
 def lids(low0=-.135, slope=.2, up=.222, low=.105, pu=.72, pl=.8, cut=9.):
     """As duas pálpebras, na conta de OlharTempestade.lids. cut = teto reto (olho de sono)."""
     def f(t): t = np.clip(t, 0, 1); b = low0 + slope * t; return min(b + up * math.sin(math.pi * t ** .86) ** pu, cut + slope * .5 * t), b - low * math.sin(math.pi * t ** .92) ** pl
     return f
-def disc(m, sd, f, r, z, color, cx=IRIS[0], cy=IRIS[1], sx=1., sy=1., rings=2, n=28, pad=.004):
-    """Disco recortado pelas pálpebras. color(raio 0..1, ângulo)."""
+def disc(m, sd, f, r, color, cx=IRIS[0], cy=IRIS[1], sx=1., sy=1., floor=-9., hole=0., n=44, pad=.004):
+    """Disco chapado, recortado pelas pálpebras. floor = corta por baixo; hole = vira anel."""
     rows = []
-    for j in range(rings + 1):
+    for q in (hole, (1 + hole) / 2, 1):
         row = []
-        for i in range(n + 1):
-            a = i / n * math.tau; q = j / rings; x, y = cx + math.cos(a) * r * q * sx, cy + math.sin(a) * r * q * sy; u, l = f((x - .085) / .655); row.append((sd * x, min(max(y, l + pad), max(l + pad, u - pad)), z, color(q, a)))
+        for a in np.linspace(0, math.tau, n + 1): x, y = cx + math.cos(a) * r * q * sx, max(floor, cy + math.sin(a) * r * q * sy); u, l = f((x - .085) / .655); row.append((sd * x, min(max(y, l + pad), max(l + pad, u - pad))))
         rows.append(row)
-    m.grid(rows)
+    m.flat(rows, color)
 def eye(f, pupil="redonda", lash=1., tail=1., under=1., lashes=0, pattern=None, glint=True, size=1.):
-    """(peça de baixo: branco, pupila, brilho e traço; peça da íris, em cinza para o jogo pintar)."""
-    base, iris = Relief(), Relief(); base.lids = f; base.face = iris.face = True; ts = np.linspace(.0, 1., 27); X = lambda t: .085 + .655 * t
+    """(folha de baixo: branco, pupila, brilho e traço; folha da íris, em cinza para o jogo pintar). As duas se encaixam pelas camadas."""
+    base, iris = Drawn(True), Drawn(True); base.lids = f; base.tail, base.lashes = tail, lashes; ts = np.linspace(0, 1, 41); X = lambda t: .085 + .655 * t; r = IRIS[2] * size; G = lambda k: V(255, 255, 255) * k
     for sd in (-1, 1):
-        rows = []
-        for j in range(6): q = j / 5; rows.append([(sd * X(t), f(t)[1] + (f(t)[0] - f(t)[1]) * q, .003 + .006 * math.sin(math.pi * t), WHITE * (1 - .3 * ease(.55, 1, q)) * (1 - .1 * ease(.2, 0, t))) for t in ts])
-        base.grid(rows)
+        base.level = 0; base.flat([[(sd * X(t), f(t)[i]) for t in ts] for i in (0, 1)], WHITE); base.flat([[(sd * X(t), max(f(t)[1], f(t)[0] - d)) for t in ts] for d in (0, .05)], SHADE)  # sombra da pálpebra, de borda dura
         if pupil != "sem":
-            lit = lambda q, a: V(255, 255, 255) * ((.34 if q > .88 else .62 + .38 * ease(.0, -.9, math.sin(a)) * q) * (1 + .1 * math.sin(a * 17) * q) if pattern is None else (.3 if q > .9 else .86 + .14 * ease(.2, -.9, math.sin(a))))
-            disc(iris, sd, f, IRIS[2] * size, .0135, lit, rings=6, n=36)
-            if pupil == "redonda": disc(base, sd, f, IRIS[2] * (.42 if pattern is None else .26) * size, .017, lambda q, a: INK * .6)
-            if pupil == "fenda": disc(base, sd, f, IRIS[2] * .86, .017, lambda q, a: INK * .6, sx=.24)
-            if pupil == "deitada": disc(base, sd, f, IRIS[2] * .72, .017, lambda q, a: INK * .6, sy=.34)
-            if pattern == "anel": ring(base, sd, f, IRIS[2] * .66)
-            if glint: disc(base, 1, f if sd > 0 else (lambda t: f(t)), .036, .021, lambda q, a: WHITE, IRIS[0] - .062 * 1, IRIS[1] + .062, n=12, rings=1) if sd > 0 else mirror_glint(base, f)
-        up = [(sd * X(t), f(t)[0]) for t in np.linspace(0, 1, 15)]; lo = [(sd * X(t), f(t)[1]) for t in np.linspace(0, 1, 15)]
-        if tail: up.append((sd * X(1.09), f(1)[0] + .045 * tail))
-        base.line(up, .03 * lash, .02, INK, .3, 28, wide=lambda t: .45 + .75 * ease(0, .75, t)); base.line(lo, .013 * under, .012, INK * 1.2, .2, 22)
-        for k in range(lashes): t = .62 + .4 * k / max(1, lashes - 1); u = f(min(t, 1))[0]; base.line([(sd * X(t), u), (sd * (X(t) + .035 + .03 * k), u + .05), (sd * (X(t) + .06 + .05 * k), u + .11 - .012 * k)], .014, .014, INK, .5, 9)
+            iris.level = 2; pale = pattern or pupil == "nenhuma"; disc(iris, sd, f, r, G(.5 if pale else .3)); disc(iris, sd, f, r * .87, G(.95 if pale else .8))
+            if not pale: disc(iris, sd, f, r * .87, G(.52), floor=IRIS[1] + r * .2); disc(iris, sd, f, r * .52, G(1.), cy=IRIS[1] - r * .52, sy=.5)
+            base.level = 6
+            if pupil == "redonda": disc(base, sd, f, r * (.26 if pattern else .42), INK * .6)
+            if pupil == "fenda": disc(base, sd, f, r * .84, INK * .6, sx=.24)
+            if pupil == "deitada": disc(base, sd, f, r * .7, INK * .6, sy=.34)
+            if pattern == "anel": base.level -= 1; disc(base, sd, f, r * .7, INK, hole=.84)
+            if glint: disc(base, sd, f, .04, WHITE, IRIS[0] - .064 * sd, IRIS[1] + .064, n=20); base.level -= 1; disc(base, sd, f, .02, WHITE, IRIS[0] + .068 * sd, IRIS[1] - .062, n=14)  # o brilho cai do mesmo lado nos dois olhos
+        base.level = 8; base.stroke([(sd * X(t), f(t)[1]) for t in np.linspace(0, 1, 15)], .011 * under, INK, .2, 40)
+        up = [(sd * X(t), f(t)[0]) for t in np.linspace(0, 1, 15)] + ([(sd * X(1.09), f(1)[0] + .045 * tail)] if tail else [])
+        base.stroke(up, .03 * lash, INK, .3, 48, wide=lambda t: .45 + .75 * ease(0, .75, t))
+        for k in range(lashes): t = .62 + .4 * k / max(1, lashes - 1); u = f(min(t, 1))[0]; base.level = 9; base.stroke([(sd * X(t), u), (sd * (X(t) + .035 + .03 * k), u + .05), (sd * (X(t) + .06 + .05 * k), u + .11 - .012 * k)], .014, INK, .5, 14)
     return base, iris
-def mirror_glint(m, f): disc(m, -1, f, .036, .021, lambda q, a: WHITE, IRIS[0] + .062, IRIS[1] + .062, n=12, rings=1)  # o brilho cai do mesmo lado nos dois olhos
-def lid(f):
-    """Os dois olhos fechados: pele (branca aqui, o jogo pinta na cor do corpo) por cima do olho todo e o traço dos cílios na beira de baixo."""
-    m = Relief(); m.face = True; ts = np.linspace(-.045, 1.05, 21); X = lambda t: .085 + .655 * t
+def lid(f, tail=1., lashes=0):
+    """Os dois olhos fechados: só o traço, com os cílios. O jogo achata o olho aberto e troca por este desenho (Palpebra), como em desenho animado."""
+    m = Drawn(True); X = lambda t: .085 + .655 * t; shut = lambda t: f(t)[1] + (f(t)[0] - f(t)[1]) * .1
     for sd in (-1, 1):
-        rows = []
-        for j in range(7): q = j / 6; rows.append([(sd * X(t), f(t)[1] - .03 + (f(t)[0] + .055 - f(t)[1] + .03) * q, .004 + .031 * min(1, math.sin(math.pi * q) * 1.9) * ease(-.045, .02, t) * ease(1.05, .98, t), V(255, 255, 255) * (1 - .12 * ease(.25, 0, q))) for t in ts])
-        m.grid(rows); m.line([(sd * X(t), f(t)[1] + (f(t)[0] - f(t)[1]) * .1) for t in np.linspace(.01, .99, 13)], .03, .056, V(24, 18, 24), .3, 26, wide=lambda t: .5 + .7 * ease(0, .7, t))
+        m.level = 1; m.stroke([(sd * X(t), shut(t)) for t in np.linspace(.0, 1, 13)] + ([(sd * X(1.08), shut(1) + .03 * tail)] if tail else []), .026, INK, .3, 44, wide=lambda t: .5 + .7 * ease(0, .7, t))
+        for k in range(lashes): t = .6 + .36 * k / max(1, lashes - 1); m.level = 0; m.stroke([(sd * X(t), shut(t)), (sd * (X(t) + .03 + .02 * k), shut(t) - .055 + .012 * k)], .013, INK, .5, 8)
     return m
-def ring(m, sd, f, r, w=.011):
-    rows = []
-    for q in (r - w, r, r + w): rows.append([(lambda x, y: (sd * x, min(max(y, f((x - .085) / .655)[1] + .004), f((x - .085) / .655)[0] - .004), .0165, INK))(IRIS[0] + math.cos(a) * q, IRIS[1] + math.sin(a) * q) for a in np.linspace(0, math.tau, 41)])
-    m.grid(rows)
+def plain_lid():
+    """A pálpebra dos olhos que são imagem: um lado só, no meio da frente, com 0,4 x 0,2 stud. Palpebra.flat ajusta ao tamanho de cada olho."""
+    m = Drawn(level=4); y0 = -LEVEL; a = np.linspace(0, math.pi, 37); m.flat([[(-math.cos(q) * .2, y0 + s * math.sin(q) * .1) for q in a] for s in (1, 0, -1)], V(255, 255, 255)); m.stroke([(-math.cos(q) * .196, y0 - math.sin(q) * .09) for q in np.linspace(0, math.pi, 17)], .0105, INK, .25, 40); return m
 STORM = lids()
 style("Tempestade")(lambda: eye(STORM))
 style("Calmo")(lambda: eye(lids(-.075, .06, .2, .105), lash=.9, tail=.5))
@@ -211,34 +198,35 @@ style("Perolado")(lambda: eye(lids(-.085, .08, .23, .12), "nenhuma", tail=.6, gl
 style("Anel")(lambda: eye(STORM, pattern="anel"))
 # ================================================================ sobrancelhas (em cinza: a cor é a do cabelo)
 STYLES = BROWS = {}
-def brow(pts, w=.036, h=.03, wide=None, other=None, taper=.4):
-    m = Relief(); m.face = True
-    for sd in (-1, 1): p = other if other and sd > 0 else pts; m.line([(sd * x, y) for x, y in p], w, h, V(212, 212, 212), taper, 24, wide)
+GRAY = V(212, 212, 212)
+def brow(pts, w=.036, wide=None, other=None, taper=.4):
+    m = Drawn(True)
+    for sd in (-1, 1): m.stroke([(sd * x, y) for x, y in (other if other and sd > 0 else pts)], w, GRAY, taper, 36, wide)
     return m
 fat = lambda t: .5 + .6 * math.sin(math.pi * min(1, t * .9 + .12))
 FIRM = [(.1, .285), (.26, .345), (.45, .42), (.6, .455), (.72, .44)]  # a mesma do olhar
 style("Firme")(lambda: brow(FIRM, wide=fat))
 style("Reta")(lambda: brow([(.13, .35), (.4, .365), (.7, .36)], .034, wide=fat))
-style("Grossa")(lambda: brow([(.12, .33), (.3, .385), (.52, .42), (.72, .37)], .066, .042, wide=fat, taper=.22))
-style("Fina")(lambda: brow([(.14, .33), (.4, .43), (.7, .37)], .016, .018))
-style("Brava")(lambda: brow([(.07, .225), (.3, .335), (.52, .44), (.74, .53)], .043, .034, wide=fat))
+style("Grossa")(lambda: brow([(.12, .33), (.3, .385), (.52, .42), (.72, .37)], .062, wide=fat, taper=.22))
+style("Fina")(lambda: brow([(.14, .33), (.4, .43), (.7, .37)], .015))
+style("Brava")(lambda: brow([(.07, .225), (.3, .335), (.52, .44), (.74, .53)], .042, wide=fat))
 style("Triste")(lambda: brow([(.13, .46), (.35, .43), (.56, .36), (.72, .27)], .032, wide=fat))
-style("Arqueada")(lambda: brow([(.13, .34), (.32, .46), (.52, .49), (.74, .35)], .026, .024, wide=fat))
+style("Arqueada")(lambda: brow([(.13, .34), (.32, .46), (.52, .49), (.74, .35)], .026, wide=fat))
 style("Desafio")(lambda: brow([(.1, .275), (.3, .33), (.52, .38), (.72, .38)], .036, wide=fat, other=[(.12, .39), (.3, .5), (.52, .56), (.74, .47)]))
-style("Curta")(lambda: brow([(.24, .42), (.34, .45), (.45, .44)], .05, .036, taper=.45))
+style("Curta")(lambda: brow([(.24, .42), (.34, .45), (.45, .44)], .05, taper=.45))
 @style("Riscada")
-def _():
-    m = Relief(); m.face = True; G = V(212, 212, 212); m.line([(-x, y) for x, y in FIRM], .036, .03, G, .4, 34, fat); m.line([(x, y) for x, y in FIRM[:2]] + [(.4, .4)], .034, .03, G, .3, 20); m.line([(.47, .427), (.6, .455), (.72, .44)], .03, .03, G, .4, 18); return m
+def _(): m = Drawn(True); m.stroke([(-x, y) for x, y in FIRM], .036, GRAY, .4, 36, fat); m.stroke(FIRM[:2] + [(.4, .4)], .034, GRAY, .3, 24); m.stroke([(.47, .427), (.6, .455), (.72, .44)], .03, GRAY, .4, 22); return m
 @style("Relampago")
 def _():
-    m = Relief(); m.face = True
+    m = Drawn(True)
     for sd in (-1, 1):
-        for a, b, c in (((.08, .27), (.36, .40), (.62, .60)), ((.3, .355), (.52, .43), (.78, .515)), ((.2, .31), (.46, .365), (.72, .40))): m.line([(sd * p[0], p[1]) for p in (a, b, c)], .036, .034, V(212, 212, 212), .5, 22)
+        m.level = 0
+        for pts in (((.08, .27), (.36, .40), (.62, .60)), ((.3, .355), (.52, .43), (.78, .515)), ((.2, .31), (.46, .365), (.72, .40))): m.stroke([(sd * x, y) for x, y in pts], .036, GRAY, .5, 28)
     return m
 @style("Dupla")
 def _():
-    m = Relief(); m.face = True
-    for sd in (-1, 1): m.line([(sd * x, y + .03) for x, y in FIRM], .02, .024, V(212, 212, 212), .35, 34); m.line([(sd * x, y - .035) for x, y in FIRM[1:]], .015, .022, V(212, 212, 212), .4, 28)
+    m = Drawn(True)
+    for sd in (-1, 1): m.stroke([(sd * x, y + .03) for x, y in FIRM], .02, GRAY, .35, 36); m.stroke([(sd * x, y - .035) for x, y in FIRM[1:]], .015, GRAY, .4, 30)
     return m
 
 def head_mesh():
@@ -253,13 +241,14 @@ def main():
     for n, f in EYES.items():
         b, i = f(); made["Olhos" + n] = b.done()
         if i.P: made["Olhos" + n + "Iris"] = i.done()
-        made["Olhos" + n + "Palpebra"] = lid(b.lids).done()
+        made["Olhos" + n + "Palpebra"] = lid(b.lids, b.tail, b.lashes).done()
     for n, f in BROWS.items(): made["Sobrancelha" + n] = f().done()
+    made["PalpebraLisa"] = plain_lid().done()
     if len(sys.argv) < 2: export("Rosto", [(n, m, {0: V(255, 255, 255)}, lambda p, q, g, C=m.C: C[id(p)]) for n, m in made.items()], FOLDER, "Modelo original do jogo"); return
     head = head_mesh()
     def place(names, T): return [(made[n], {0: V(*c)}, lambda p, q, g, C=made[n].C: C[id(p)], T) for n, c in names if n in made] + [(head, {0: V(*SKIN)}, None, T)]
     def at(k, cols, a=0, dx=1.35, dz=1.32, rows=4): a = math.radians(a); return np.array([[math.cos(a), -math.sin(a), 0, (k % cols - (cols - 1) / 2) * dx], [math.sin(a), math.cos(a), 0, 0], [0, 0, 1, ((rows - 1) / 2 - k // cols) * dz], [0, 0, 0, 1]])
-    eyes = lambda e, shut=False: [("Olhos" + e, (255, 255, 255)), ("Olhos" + e + "Iris", HUE[e])] + ([("Olhos" + e + "Palpebra", SKIN)] if shut else [])
+    eyes = lambda e, shut=False: [("Olhos" + e + "Palpebra", (255, 255, 255))] if shut else [("Olhos" + e, (255, 255, 255)), ("Olhos" + e + "Iris", HUE[e])]
     M_, E_, B_ = list(MOUTHS), list(EYES), list(BROWS)
     if os.path.isdir(sys.argv[1]):  # miniaturas para as fotos da página (tools/preview): uma por opção
         from PIL import Image

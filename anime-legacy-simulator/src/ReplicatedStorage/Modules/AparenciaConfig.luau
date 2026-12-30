@@ -4,7 +4,7 @@
 -- (Character_Customization): os modelos moram em ReplicatedStorage > Modelos > Aparencia, uma pasta por tipo e um modelo por opção.
 -- 0 = fica o que já é do avatar do Roblox. Nada aqui dá força: é só visual e é de graça.
 -- Os cabelos de `Items` são itens da loja do Roblox e as imagens de olhos de fora do arquivo são decalques públicos: cada número foi conferido lá.
--- Olhos, sobrancelhas e bocas de `Meshes` são modelos próprios (tools/fauna/rosto.py): os olhos e as sobrancelhas em relevo, as bocas lisas, como desenho. Os olhos têm o mesmo contorno e a mesma íris do olhar que acende
+-- Olhos, sobrancelhas e bocas de `Meshes` são modelos próprios (tools/fauna/rosto.py), lisos e colados na cabeça, como desenho. Os olhos têm o mesmo contorno e a mesma íris do olhar que acende
 -- (OlharTempestade): quando ele entra, só muda o desenho de dentro.
 -- O que o jogador escolheu é salvo pela posição na lista: opção nova entra sempre no FIM.
 
@@ -15,13 +15,13 @@ export type Slot = {
 	Id: string,
 	Name: string,
 	Group: string, -- aba da página
-	Kind: string, -- "Peca" (modelo ou item da loja), "Rosto" (imagem ou relevo na cabeça) ou "Cor"
+	Kind: string, -- "Peca" (modelo ou item da loja), "Rosto" (imagem ou desenho na cabeça) ou "Cor"
 	None: string?, -- o que se lê na opção 0; sem isto, não existe opção 0
 	Models: { string }?, -- nome do modelo de cada opção, na pasta com o nome do Id
 	Items: { number }?, -- acessórios da loja do Roblox, contados depois dos Models
 	Icons: { number }?, -- imagem de cada opção do rosto
-	Meshes: { string }?, -- peças em relevo da espécie AparenciaConfig.Relief (SeaMesh), contadas depois das imagens
-	Tones: { Color3 }?, -- a cor da íris de cada relevo quando o jogador não escolhe outra
+	Meshes: { string }?, -- desenhos (malhas lisas) da espécie AparenciaConfig.Relief (SeaMesh), contadas depois das imagens
+	Tones: { Color3 }?, -- a cor da íris de cada desenho quando o jogador não escolhe outra
 	Lids: { { number } }?, -- onde ficam os olhos em cada imagem: { centro do da esquerda, centro do da direita, altura, largura, alto }, numa folha de 240 x 240
 	Colors: { Color3 }?,
 	New: number?, -- a página mostra desta opção em diante primeiro
@@ -59,7 +59,7 @@ AparenciaConfig.Slots = {
 	}, Meshes = { "OlhosTempestade", "OlhosCalmo", "OlhosDecidido", "OlhosSonolento", "OlhosAfiado", "OlhosRedondo", "OlhosCilios", "OlhosFera", "OlhosEremita", "OlhosVazio", "OlhosPerolado", "OlhosAnel" }, Tones = {
 		rgb(150, 30, 34), rgb(92, 58, 36), rgb(52, 128, 220), rgb(60, 150, 90), rgb(120, 70, 190), rgb(70, 170, 225), rgb(214, 92, 140), rgb(236, 150, 30), rgb(240, 186, 40), rgb(255, 255, 255), rgb(205, 208, 230), rgb(150, 160, 190),
 	} },
-	{ Id = "CorOlhos", Name = "COR DOS OLHOS (MODELOS 3D)", Group = "Olhos", Kind = "Cor", None = "Natural", Colors = {
+	{ Id = "CorOlhos", Name = "COR DOS OLHOS (12 PRIMEIROS)", Group = "Olhos", Kind = "Cor", None = "Natural", Colors = {
 		rgb(24, 20, 24), rgb(92, 58, 36), rgb(170, 112, 44), rgb(240, 186, 40), rgb(236, 110, 24), rgb(196, 24, 28), rgb(214, 92, 140), rgb(120, 70, 190), rgb(40, 80, 200), rgb(70, 170, 225), rgb(60, 190, 170), rgb(60, 150, 90), rgb(150, 210, 60), rgb(150, 160, 190), rgb(236, 238, 246),
 	} },
 	{ Id = "Boca", Name = "BOCA", Group = "Boca", Kind = "Rosto", None = "Sem", New = 13, Grid = 270, Icons = { 9508428078, 9508618129, 9508619686, 9508623341, 9508625513, 9508627299, 9508637788, 9508658405, 9508660230, 9508662225, 9508664359, 9508666514 },
@@ -77,7 +77,7 @@ AparenciaConfig.Slots = {
 	{ Id = "Chapeu", Name = "GOLA", Group = "Corpo", Kind = "Peca", None = "Sem", Models = { "1" } },
 } :: { Slot }
 AparenciaConfig.Face = { "Olhos", "Boca", "Nariz", "Sobrancelha" } -- as partes do rosto, cada uma escolhida sozinha
-AparenciaConfig.Relief = "Rosto" -- a espécie dos relevos em SeaMeshes
+AparenciaConfig.Relief = "Rosto" -- a espécie dos desenhos em SeaMeshes
 AparenciaConfig.Dark = rgb(20, 20, 20) -- "Natural" no que não tem cor própria: barba, sobrancelha e os cabelos do arquivo
 
 export type Look = { [string]: number }
@@ -95,11 +95,11 @@ end
 function AparenciaConfig.item(slot: Slot, index: number): number?
 	return if slot.Items then slot.Items[index - #(slot.Models or {})] else nil
 end
--- o relevo desta opção, ou nil se ela é uma imagem
+-- o desenho desta opção, ou nil se ela é uma imagem
 function AparenciaConfig.mesh(slot: Slot, index: number): string?
 	return if slot.Meshes then slot.Meshes[index - #(slot.Icons or {})] else nil
 end
--- a íris de um relevo de olhos: a cor escolhida ou a dele
+-- a íris de um olho desenhado: a cor escolhida ou a dele
 function AparenciaConfig.iris(look: { [string]: number }, slot: Slot, index: number): Color3
 	local color = ((byId.CorOlhos :: Slot).Colors :: { Color3 })[look.CorOlhos or 0]
 	return color or (slot.Tones :: { Color3 })[index - #(slot.Icons or {})]
@@ -128,7 +128,7 @@ function AparenciaConfig.icon(slot: Slot, index: number): string
 	return "rbxassetid://" .. (slot.Icons :: { number })[index]
 end
 
--- anota uma escolha já conferida. Os olhos em relevo não trazem sobrancelha (as imagens trazem): quem passa a usar um ganha a primeira, e pode tirar depois
+-- anota uma escolha já conferida. Os olhos desenhados não trazem sobrancelha (as imagens trazem): quem passa a usar um ganha a primeira, e pode tirar depois
 function AparenciaConfig.choose(look: Look, id: string, index: number)
 	local eyes = byId.Olhos
 	if id == "Olhos" and AparenciaConfig.mesh(eyes, index) and not AparenciaConfig.mesh(eyes, look.Olhos or 0) and (look.Sobrancelha or 0) == 0 then
