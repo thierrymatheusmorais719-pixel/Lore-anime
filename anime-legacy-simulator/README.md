@@ -474,6 +474,9 @@ dano. Os olhos são o desenho `Olhos_Sabio.svg` do dono do jogo: `OlhosSabio` pi
 
 ![Olhos do Modo Sábio, abertos e piscando](preview/modo_sabio_olhos.png)
 
+Fora do modo ele usa a roupa e o cabelo do próprio jogador. Quando o Modo Sábio liga, o servidor (`Combat/RoupaSabio`) veste itens da loja do Roblox, com os números em `GameConfig.RoupaSabio`: camisa, calça, manto 3D e duas mangas 3D.
+No fim do modo a roupa do jogador volta. O corpo é R6, que não aceita camisa 3D "de vestir por cima" (layered clothing); por isso o 3D vem de acessórios rígidos. Os itens são de criadores da loja; se um sair do ar, os outros continuam e o Output avisa.
+
 **Gamabunta** (tecla **G**, só com o Modo Sábio ligado) é o modelo do arquivo `Gamabunta_V6` do dono do jogo, sem mudar forma nem cores (`tools/fauna/gama_dono.py`). A lâmina da espada e as pálpebras foram acrescentados.
 Tem 38 studs, cai do céu acertando quem está embaixo e fica até 45 segundos: você luta em cima da cabeça dele, o clique vira patada, ele anda aos pulos e você
 recebe menos dano.

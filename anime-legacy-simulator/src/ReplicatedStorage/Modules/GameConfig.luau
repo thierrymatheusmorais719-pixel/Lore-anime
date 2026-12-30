@@ -416,6 +416,14 @@ end
 -- as teclas Z, X e C viram os golpes da natureza (PowerConfig.SageKits) e a tecla G pode chamar o Gamabunta
 GameConfig.ModoSabio = { Id = "ModoSabio", Name = "Modo Sábio", Label = "Sábio", Key = Enum.KeyCode.Y, Kind = "Sage", Color = Color3.fromRGB(96, 206, 104), Cooldown = 100,
 	DamageMultiplier = 1.2, Radius = 14, Range = 0, Speed = 0, Charge = 3, Push = 0, Duration = 80, TickInterval = 0 } :: Technique
+-- a roupa que o Modo Sábio veste (RoupaSabio): itens da loja do Roblox, conferidos no catálogo. Para trocar, basta mudar o número
+GameConfig.RoupaSabio = {
+	Shirt = 2194165473, -- Naruto Uzumaki Sage Mode Top (Naruto Clothing)
+	Pants = 6866101182, -- Naruto pants (LOJA DO KODAK)
+	Manto = 17837323425, -- Naruto Sage Cloak, 3D (Late UGC)
+	MangaDireita = 17837349666, -- Naruto Sage Cloak Right Sleeve, 3D (Late UGC)
+	MangaEsquerda = 17837336496, -- Naruto Sage Cloak Left Sleeve, 3D (Late UGC)
+} :: { [string]: number }
 -- GAMABUNTA (tecla G, só com o Modo Sábio): o sapo do arquivo do dono do jogo cai do céu e leva você na cabeça. Os números dele estão em GameConfig.Guardioes.Gamabunta
 GameConfig.Gamabunta = { Id = "Gamabunta", Name = "Gamabunta", Label = "Gamabunta", Key = Enum.KeyCode.G, Kind = "Toad", Color = Color3.fromRGB(226, 96, 78), Cooldown = 70,
 	DamageMultiplier = 1, Radius = 42, Range = 0, Speed = 0, Charge = 1.1, Push = 26, Duration = 45, TickInterval = 0 } :: Technique

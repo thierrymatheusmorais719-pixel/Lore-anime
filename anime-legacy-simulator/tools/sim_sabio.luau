@@ -62,7 +62,41 @@ local function hurt()
 end
 local function giant() return workspace:FindFirstChild("Gamabunta", true) end
 
+-- a loja simulada: devolve um boneco com o item pedido, como o Roblox
+local shop = {}
+game:GetService("Players").CreateHumanoidModelFromDescriptionAsync = function(_, d, rig)
+	SIM.task.wait(0.3)
+	local m = Instance.new("Model")
+	local function put(class, id, name)
+		if not id or id == 0 or id == "" then return end
+		shop[tonumber(id)] = rig
+		local x = Instance.new(class)
+		x.Name = name .. id
+		if class == "Accessory" then
+			local h = Instance.new("Part") h.Name = "Handle" h.Parent = x
+			local w = Instance.new("Weld") w.Name = "AccessoryWeld" w.Parent = h
+		end
+		x.Parent = m
+	end
+	put("Shirt", d.Shirt, "S") put("Pants", d.Pants, "P") put("Accessory", d.BackAccessory, "A") put("Accessory", d.ShouldersAccessory, "A")
+	return m
+end
+SIM.classMethods.Humanoid.AddAccessory = function(self, x) x.Parent = self.Parent end
+local function dressed(char)
+	local n = 0
+	for _, x in ipairs(char:GetChildren()) do if x:GetAttribute("RoupaSabio") then n += 1 end end
+	return n
+end
+local mine = Instance.new("Shirt")
+mine.Name = "MinhaCamisa"
+mine.Parent = p.Character
+
 print("ANTES")
+do
+	local suit = p.Character:FindFirstChild("Traje")
+	check(suit == nil or #suit:GetChildren() == 0, "sem a roupa e o cabelo verdes")
+	check(dressed(p.Character) == 0 and mine.Parent == p.Character, "fora do modo fica a roupa do jogador")
+end
 stand(300)
 fire("TechniqueRequest", toad.Id, EAST)
 SIM.frames(20)
@@ -82,6 +116,18 @@ SIM.frames(150)
 check(attr("Sabio") == true and not p.Character.HumanoidRootPart.Anchored, "em 3 segundos o modo começa e solta o corpo")
 check(math.abs(left("SabioUntil") - sage.Duration) < 1.5, "dura 80 segundos", left("SabioUntil"))
 check(Olhar.masked(p.Character), "o rosto está pintado")
+SIM.frames(90)
+do
+	local asked, r6 = 0, true
+	for _, id in pairs(GameConfig.RoupaSabio) do asked += if shop[id] then 1 else 0 end
+	for _, rig in pairs(shop) do r6 = r6 and rig == Enum.HumanoidRigType.R6 end
+	check(asked == 5 and r6, "os 5 itens foram pedidos à loja, para corpo R6", asked)
+	check(dressed(p.Character) == 5, "camisa, calça, manto e as duas mangas no corpo", dressed(p.Character))
+	check(mine.Parent == nil, "a camisa do jogador fica guardada")
+	local loose = 0
+	for _, d in ipairs(p.Character:GetDescendants()) do if d.Name == "AccessoryWeld" and d.Parent.Parent:GetAttribute("RoupaSabio") then loose += 1 end end
+	check(loose == 0, "sem solda velha apontando para o molde", loose)
+end
 check(Olhar.stage(p.Character) == Olhar.Sage, "os olhos do desenho aparecem no rosto", Olhar.stage(p.Character))
 local seenLids = {}
 local names = {}
@@ -211,6 +257,7 @@ print("FIM")
 SIM.run(math.max(0, left("SabioUntil")) + 1)
 SIM.frames(30)
 check(attr("Sabio") ~= true and Olhar.stage(p.Character) == 0, "o modo acaba e o rosto volta ao normal")
+check(dressed(p.Character) == 0 and mine.Parent == p.Character, "a roupa do modo sai e a do jogador volta", dressed(p.Character))
 check((cast(normal, 6)), "e o Z normal volta")
 fire("TechniqueRequest", sage.Id, EAST)
 SIM.frames(20)

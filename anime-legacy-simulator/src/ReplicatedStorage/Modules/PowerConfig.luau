@@ -135,7 +135,7 @@ PowerConfig.Powers = {
 --------------------------------------------------------------------------------
 PowerConfig.Fighters = { "EcoJade", "FioCobre", "PenaPrata", "MilLaminas", "BarroVivo", "LanternaFesta", "PunhoCometa", "TintaViva" }
 local novos: any = {
-Vendaval={Id="Vendaval", Name="Naruto", Despertar="Chakra Desperto", Base="EcoJade",Index=1, Element="Vento", Rarity="Raro", Symbol="folha", Sound="Vento", AuraColor=Color3.fromHex("ff9624"),SecondaryColor=Color3.fromHex("fff2ac"),Style={"Mobilidade · Vento","Q · Chakra Desperto. Concentre energia na mão e combine golpes com cópias."},
+Vendaval={Id="Vendaval", Bare=true, Name="Naruto", Despertar="Chakra Desperto", Base="EcoJade",Index=1, Element="Vento", Rarity="Raro", Symbol="folha", Sound="Vento", AuraColor=Color3.fromHex("ff9624"),SecondaryColor=Color3.fromHex("fff2ac"),Style={"Mobilidade · Vento","Q · Chakra Desperto. Concentre energia na mão e combine golpes com cópias."},
 Abilities={
 ability("Z","VendavalBaseZ","Rasengan","Rasengan","✹","Burst",{Cost=18,Cooldown=4,Damage=6,CastTime=0.21,Range=3,Size=7,Speed=110,Hits=1,Duration=0,Interval=0.09,Push=9,HyperArmor=false,Breaks=false,Marca=1}),
 ability("X","VendavalBaseX","Shadow Clone Combo","Shadow","✹","Burst",{Cost=28,Cooldown=7,Damage=1.8,CastTime=0.3,Range=4,Size=10,Speed=110,Hits=5,Duration=0,Interval=0.13,Push=1,HyperArmor=false,Breaks=false,Marca=1}),

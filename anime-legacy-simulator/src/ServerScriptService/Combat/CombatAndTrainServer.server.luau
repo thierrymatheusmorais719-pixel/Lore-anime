@@ -34,6 +34,7 @@ local Vigia = require(script.Parent:WaitForChild("VigiaCampo"))
 local Imperfeito = require(script.Parent:WaitForChild("ImperfeitoCampo"))
 local Guardiao = require(script.Parent:WaitForChild("GuardiaoCampo"))
 local Sabio = require(script.Parent:WaitForChild("SabioCampo"))
+local RoupaSabio = require(script.Parent:WaitForChild("RoupaSabio"))
 local Carga = require(script.Parent:WaitForChild("Carga"))
 local CargaConfig = require(ReplicatedStorage:WaitForChild("Modules"):WaitForChild("CargaConfig"))
 local Stamina = require(script.Parent:WaitForChild("Stamina"))
@@ -1533,6 +1534,7 @@ Guardiao.start({ effect = PowerEffect, root = function(player: Player): BasePart
 end, busy = function(player: Player): boolean
 	return os.clock() < busyUntil(player)
 end })
+RoupaSabio.start()
 Sabio.start({ hold = hold, root = function(player: Player): BasePart?
 	return if present(player) then rootOf(player) else nil
 end })
