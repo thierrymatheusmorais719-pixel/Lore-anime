@@ -263,6 +263,12 @@ check(find("Jogar", "GuiButton") ~= nil and camAt("Inicio") < 1.6, "volta para o
 local AparenciaConfig = require(RS.Modules.AparenciaConfig)
 game:GetService("Players").CreateHumanoidModelFromDescriptionAsync = function(_, d) -- a loja simulada
 	SIM.task.wait(0.2)
+	local class = if (tonumber(d.Shirt) or 0) > 0 then "Shirt" elseif (tonumber(d.Pants) or 0) > 0 then "Pants" else nil
+	if class then
+		local m = Instance.new("Model")
+		Instance.new(class).Parent = m
+		return m
+	end
 	local m, x, h = Instance.new("Model"), Instance.new("Accessory"), Instance.new("Part")
 	h.Name, h.Parent, x.Name, x.Parent = "Handle", x, "Loja" .. d.HairAccessory, m
 	return m

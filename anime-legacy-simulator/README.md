@@ -1432,6 +1432,8 @@ com as peças de `Character_Customization.rbxl` (`Aparencia.rbxmx`; refazer com 
 - **Com os lutadores**: cabelo, camisa e calça escolhidos valem mais que a roupa simples do lutador. O modelo do Goku cobre tudo.
 - **Cabelos**: os 4 do arquivo e mais 57 da loja do Roblox, nenhum com bandana. `Catalogo` pede cada um ao Roblox uma vez por servidor; se ele não vier, fica
   o do avatar e o jogador é avisado. Em "Natural" vale a cor da loja; com uma cor escolhida, `Catalogo.paint` tira a imagem e pinta o cabelo inteiro.
+- **Camisas e calças**: as 4 camisas e 2 calças 3D do arquivo e mais 68 camisas e 51 calças da loja (Naruto, Sasuke, Akatsuki, Kakashi, Minato, Goku, quimonos...). As da loja são a
+  roupa comum do Roblox (`Shirt` e `Pants`), uma só de cada por corpo: a do avatar fica guardada e volta.
 - **Rosto em partes**: 60 olhos, 34 bocas, 12 sobrancelhas e 10 narizes, cada um escolhido sozinho. 12 olhos, 22 bocas e as sobrancelhas são desenhos
   próprios (`tools/fauna/rosto.py`, espécie `Rosto` em `SeaMeshes`): malhas lisas, coladas na cabeça, sem relevo. Os outros são imagens. A sobrancelha segue a cor do cabelo e o olho desenhado tem cor própria.
 - **Junto com o olhar que acende** (`OlharTempestade`, Modo Sábio): o olho desenhado usa o mesmo contorno e a mesma íris. Só o olho troca; a boca e a sobrancelha do

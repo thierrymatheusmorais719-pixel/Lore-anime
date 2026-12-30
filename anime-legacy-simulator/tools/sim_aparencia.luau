@@ -15,10 +15,16 @@ local DM = require(SSS.Core.DataManager)
 -- a loja simulada: devolve um boneco com o item pedido, como o Roblox; o número em `broken` falha
 local asked, broken = {}, {}
 game:GetService("Players").CreateHumanoidModelFromDescriptionAsync = function(_, d)
-	local id = tonumber(d.HairAccessory)
+	local kind = if (tonumber(d.Shirt) or 0) > 0 then "Shirt" elseif (tonumber(d.Pants) or 0) > 0 then "Pants" else nil
+	local id = tonumber(if kind then d[kind] else d.HairAccessory)
 	asked[id] = (asked[id] or 0) + 1
 	SIM.task.wait(0.3)
 	if broken[id] then error("HTTP 500") end
+	if kind then
+		local m, x = Instance.new("Model"), Instance.new(kind)
+		x[kind .. "Template"], x.Name, x.Parent = "rbxassetid://" .. id, "Loja" .. id, m
+		return m
+	end
 	local m, x, h, w = Instance.new("Model"), Instance.new("Accessory"), Instance.new("Part"), Instance.new("Weld")
 	h.Name, h.Parent, w.Parent, x.Name, x.Parent = "Handle", x, h, "Loja" .. id, m
 	local skin = Instance.new("SpecialMesh") skin.TextureId, skin.Parent = "rbxassetid://1", h
@@ -267,6 +273,34 @@ ask("Olhos", 12) ask("Boca", 14)
 check(me.Head:FindFirstChild("AparenciaOlhos") and me.Head:FindFirstChild("AparenciaBoca"), "olhos e boca novos")
 ask("RostoTodo", 2)
 check(me.Head:FindFirstChild("AparenciaBoca") ~= nil, "pedido de rosto pronto é ignorado")
+-- camisa e calça da loja: a roupa comum do Roblox, uma só de cada
+do
+	local tops, legs = Config.slot("Camisa").Items, Config.slot("Calca").Items
+	local function count(class) local n, last = 0, nil for _, x in ipairs(me:GetChildren()) do if x:IsA(class) then n += 1 last = x end end return n, last end
+	local mineShirt = me:FindFirstChildOfClass("Shirt")
+	ask("Camisa", 5) ask("Calca", 3)
+	SIM.run(1.5)
+	local n, shirt = count("Shirt")
+	local k, pants = count("Pants")
+	check(n == 1 and shirt.ShirtTemplate == "rbxassetid://" .. tops[1] and k == 1 and pants.PantsTemplate == "rbxassetid://" .. legs[1] and me:GetAttribute("AparenciaCamisa") and me:GetAttribute("AparenciaCalca"), "camisa e calça da loja entram no lugar das minhas", n .. " / " .. k)
+	ask("Camisa", 2)
+	SIM.run(1)
+	n, shirt = count("Shirt")
+	check(n == 1 and shirt == mineShirt and me:FindFirstChild("Aparencia") ~= nil and count("Pants") == 1, "a camisa 3D do arquivo troca de lugar com a da loja, e a calça fica")
+	broken[tops[2]] = true
+	ask("Camisa", 6)
+	SIM.run(1)
+	check(select(2, count("Shirt")) == mineShirt and me:FindFirstChild("Aparencia") == nil, "se a camisa não carrega, fica a do avatar")
+	ask("Camisa", 4 + #tops) ask("Calca", 2 + #legs)
+	SIM.run(1.5)
+	n, shirt = count("Shirt")
+	check(n == 1 and shirt.ShirtTemplate == "rbxassetid://" .. tops[#tops], "a última camisa da lista também veste")
+	ask("Camisa", 5 + #tops)
+	check(Config.decode(p:GetAttribute("Aparencia")).Camisa == 4 + #tops, "camisa que não existe é ignorada")
+	ask("Camisa", 0) ask("Calca", 0)
+	SIM.run(0.5)
+	check(select(2, count("Shirt")) == mineShirt and count("Pants") == 0, "ao tirar, a minha camisa volta")
+end
 -- a cor em cabelo da loja: a imagem sai e a forma fica na cor
 ask("Cabelo", 6)
 SIM.run(1)

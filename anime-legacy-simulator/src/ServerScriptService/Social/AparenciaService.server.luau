@@ -19,12 +19,12 @@ local PATIENCE = 10 -- segundos esperando o avatar do Roblox terminar de carrega
 local function wear(player: Player, char: Model, born: boolean?)
 	local value = player:GetAttribute("Aparencia")
 	local look = AparenciaConfig.decode(value)
-	if not Aparencia.ready(look) then -- cabelo da loja que este servidor ainda não tem
+	if not Aparencia.ready(look) then -- item da loja que este servidor ainda não tem
 		if born then
 			Aparencia.apply(char, look) -- quem acabou de nascer já veste o resto
 		end
 		if not Aparencia.load(look) then
-			DataManager.notify(player, "Este cabelo não carregou do Roblox. Escolha de novo daqui a pouco.", Color3.fromRGB(255, 206, 118))
+			DataManager.notify(player, "Este item não carregou do Roblox. Escolha de novo daqui a pouco.", Color3.fromRGB(255, 206, 118))
 		end
 		if player:GetAttribute("Aparencia") ~= value then
 			return -- escolheu outra coisa enquanto a loja respondia

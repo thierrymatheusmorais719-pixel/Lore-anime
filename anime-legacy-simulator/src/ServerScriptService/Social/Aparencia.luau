@@ -2,7 +2,7 @@
 -- Aparencia (ModuleScript) — ServerScriptService > Social > Aparencia
 -- Põe no corpo R6 as escolhas da página APARÊNCIA (AparenciaConfig). Roda no servidor, então todos veem. O que é do avatar e sai do corpo fica
 -- guardado e volta igual quando o jogador escolhe "Meu" de novo. Cabelo, barba, capa, gola e raça entram como acessórios; camisa e calça são
--- peças em volta de cada membro, na pasta "Aparencia" do personagem. Cabelo da loja do Roblox vem de Catalogo, já na cor escolhida. Olhos, sobrancelha e boca desenhados
+-- peças em volta de cada membro, na pasta "Aparencia" do personagem. Cabelo, camisa e calça da loja do Roblox vêm de Catalogo, já na cor escolhida. Olhos, sobrancelha e boca desenhados
 -- são malhas do próprio jogo (SeaMesh) presas na cabeça, e todo rosto escolhido ganha pálpebras.
 
 local CollectionService = game:GetService("CollectionService")
@@ -77,12 +77,12 @@ local function accessory(host: BasePart, id: string, source: Instance, tint: Col
 end
 
 -- os itens da loja que esta aparência usa
-local function items(look: AparenciaConfig.Look): { number }
+local function items(look: AparenciaConfig.Look): { { id: number, slot: string } }
 	local list = {}
 	for _, slot in ipairs(AparenciaConfig.Slots) do
 		local id = AparenciaConfig.item(slot, look[slot.Id] or 0)
 		if id then
-			table.insert(list, id)
+			table.insert(list, { id = id, slot = slot.Id })
 		end
 	end
 	return list
@@ -101,8 +101,8 @@ function Aparencia.ready(look: AparenciaConfig.Look): boolean
 	if not carved and relief(look) then
 		return false
 	end
-	for _, id in ipairs(items(look)) do
-		if not Catalogo.has(id) then
+	for _, item in ipairs(items(look)) do
+		if not Catalogo.has(item.id) then
 			return false
 		end
 	end
@@ -113,8 +113,11 @@ function Aparencia.load(look: AparenciaConfig.Look): boolean -- espera a loja; f
 	if not carved and relief(look) then
 		carved = SeaMesh.pieces(AparenciaConfig.Relief)
 	end
-	for _, id in ipairs(items(look)) do
-		fine = Catalogo.load(id) and fine
+	for _, item in ipairs(items(look)) do -- todos de uma vez
+		task.spawn(Catalogo.load, item.id, item.slot)
+	end
+	for _, item in ipairs(items(look)) do
+		fine = Catalogo.load(item.id, item.slot) and fine
 	end
 	return fine
 end
@@ -286,7 +289,16 @@ function Aparencia.apply(char: Model, look: AparenciaConfig.Look): boolean -- o 
 		local source = box and not shop and box:FindFirstChild((slot.Models :: { string })[index])
 		local bought = shop and Catalogo.copy(shop) -- se a loja não respondeu, fica o do avatar
 		if source or bought then
-			if source and (slot.Id == "Camisa" or slot.Id == "Calca") then
+			if bought and not bought:IsA("Accessory") then -- camisa ou calça da loja: é a roupa comum do Roblox, uma só por corpo
+				for _, item in ipairs(char:GetChildren()) do
+					if item.ClassName == bought.ClassName or (slot.Id == "Camisa" and item:IsA("ShirtGraphic")) then
+						store(item)
+					end
+				end
+				bought.Name = TAG .. slot.Id
+				bought:SetAttribute(TAG, slot.Id)
+				add(bought, char)
+			elseif source and (slot.Id == "Camisa" or slot.Id == "Calca") then
 				local folder = clothes or Instance.new("Folder")
 				clothes = folder
 				folder.Name = TAG
@@ -310,7 +322,7 @@ function Aparencia.apply(char: Model, look: AparenciaConfig.Look): boolean -- o 
 					end
 				end
 				local human = char:FindFirstChildOfClass("Humanoid")
-				if bought and human then
+				if bought and human and bought:IsA("Accessory") then
 					bought.Name = TAG .. slot.Id
 					bought:SetAttribute(TAG, slot.Id)
 					if hair and slot.Id == "Cabelo" then

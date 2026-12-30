@@ -3,7 +3,7 @@
 -- Tudo o que o jogador pode escolher na página APARÊNCIA da tela inicial. As peças, os rostos e as cores são do arquivo do dono do jogo
 -- (Character_Customization): os modelos moram em ReplicatedStorage > Modelos > Aparencia, uma pasta por tipo e um modelo por opção.
 -- 0 = fica o que já é do avatar do Roblox. Nada aqui dá força: é só visual e é de graça.
--- Os cabelos de `Items` são itens da loja do Roblox e as imagens de olhos de fora do arquivo são decalques públicos: cada número foi conferido lá.
+-- Os cabelos, as camisas e as calças de `Items` são itens da loja do Roblox e as imagens de olhos de fora do arquivo são decalques públicos: cada número foi conferido lá.
 -- Olhos, sobrancelhas e bocas de `Meshes` são modelos próprios (tools/fauna/rosto.py), lisos e colados na cabeça, como desenho. Os olhos têm o mesmo contorno e a mesma íris do olhar que acende
 -- (OlharTempestade): quando ele entra, só muda o desenho de dentro.
 -- O que o jogador escolheu é salvo pela posição na lista: opção nova entra sempre no FIM.
@@ -18,7 +18,7 @@ export type Slot = {
 	Kind: string, -- "Peca" (modelo ou item da loja), "Rosto" (imagem ou desenho na cabeça) ou "Cor"
 	None: string?, -- o que se lê na opção 0; sem isto, não existe opção 0
 	Models: { string }?, -- nome do modelo de cada opção, na pasta com o nome do Id
-	Items: { number }?, -- acessórios da loja do Roblox, contados depois dos Models
+	Items: { number }?, -- cabelos, camisas ou calças da loja do Roblox, contados depois dos Models
 	Icons: { number }?, -- imagem de cada opção do rosto
 	Meshes: { string }?, -- desenhos (malhas lisas) da espécie AparenciaConfig.Relief (SeaMesh), contadas depois das imagens
 	Tones: { Color3 }?, -- a cor da íris de cada desenho quando o jogador não escolhe outra
@@ -27,7 +27,7 @@ export type Slot = {
 	New: number?, -- a página mostra desta opção em diante primeiro
 	Grid: number?, -- altura da grade na página; sem isto, é uma fileira que corre para o lado
 }
-AparenciaConfig.Groups = { { Id = "Cabelo", Name = "CABELO" }, { Id = "Olhos", Name = "OLHOS" }, { Id = "Boca", Name = "BOCA" }, { Id = "Rosto", Name = "ROSTO" }, { Id = "Roupa", Name = "ROUPA" }, { Id = "Corpo", Name = "CORPO" } }
+AparenciaConfig.Groups = { { Id = "Cabelo", Name = "CABELO" }, { Id = "Olhos", Name = "OLHOS" }, { Id = "Boca", Name = "BOCA" }, { Id = "Rosto", Name = "ROSTO" }, { Id = "Roupa", Name = "CAMISA" }, { Id = "Calca", Name = "CALÇA" }, { Id = "Corpo", Name = "CORPO" } }
 AparenciaConfig.Slots = {
 	{ Id = "Cabelo", Name = "CABELO", Group = "Cabelo", Kind = "Peca", None = "Meu", New = 5, Grid = 173, Models = { "1", "2", "3", "4" }, Items = {
 		74833836590761, 127913498519334, 17886186638, 105230931440034, 110448127856669, 76561931830904, -- Naruto, sem bandana
@@ -67,8 +67,34 @@ AparenciaConfig.Slots = {
 	{ Id = "Sobrancelha", Name = "SOBRANCELHA", Group = "Rosto", Kind = "Rosto", None = "Sem", Meshes = { "SobrancelhaFirme", "SobrancelhaReta", "SobrancelhaGrossa", "SobrancelhaFina", "SobrancelhaBrava", "SobrancelhaTriste", "SobrancelhaArqueada", "SobrancelhaDesafio", "SobrancelhaCurta", "SobrancelhaRiscada", "SobrancelhaRelampago", "SobrancelhaDupla" } },
 	{ Id = "Nariz", Name = "NARIZ", Group = "Rosto", Kind = "Rosto", None = "Sem", Icons = { 9508617933, 9508619489, 9508623147, 9508625342, 9508626974, 9508637540, 9508658253, 9508659912, 9508661999, 9508666335 } },
 	{ Id = "Barba", Name = "BARBA", Group = "Rosto", Kind = "Peca", None = "Sem", Models = { "1", "2", "3", "4", "5", "6", "7" } },
-	{ Id = "Camisa", Name = "CAMISA", Group = "Roupa", Kind = "Peca", None = "Minha", Models = { "1", "2", "3", "4" } },
-	{ Id = "Calca", Name = "CALÇA", Group = "Roupa", Kind = "Peca", None = "Minha", Models = { "1", "2" } },
+	{ Id = "Camisa", Name = "CAMISA", Group = "Roupa", Kind = "Peca", None = "Minha", New = 5, Grid = 173, Models = { "1", "2", "3", "4" }, Items = {
+		14723964438, 9735009082, 5354414651, 9059490767, 7271671205, 13322043082, -- Naruto
+		80744261896924, 5923861475, 5140449508, 2198745572, 13355523173, -- Sasuke
+		9620281125, 139354659425198, 4868153366, 5318628719, 14875826611, 11761282638, -- Akatsuki, Ituchi e Pain
+		117779671362649, 5517284700, 5110481706, 493998925, 5757366539, 84572020733047, -- Kakashi, Anbu e Shisui
+		14991227718, 6398612812, 738281925, 17085738771, 6559599786, 113213934104061, 14556534874, -- Madara, Obito e Minato
+		2209839723, 6357529021, 5090324497, 6861702200, 5140378892, 1041822793, 11555451511, 4802272816, 6728071201, -- Sakura, Hinata, Gaara, Lee, Boruto e Shikamaru
+		106327005251133, 6484306153, 6506717696, 2497976839, -- Goku e Vegeta
+		13270982207, 122461055739256, 86779744094671, 15417479111, -- Gojo e Sukuna
+		11647159612, 5315501271, 6783959244, 10225642764, -- Luffy e Zoro
+		135963555478164, 6496431531, 11807059394, 11648130621, -- caçadores de demônios
+		114462665897456, 4576142033, 137423123259542, 89120478437765, -- Itigo e Jinwoo
+		7835464374, 8399310617, 96410272894486, 7191723379, 5185456787, 3662109735, 11826795453, 12064902109, 4534997240, -- quimonos e ninjas
+	} },
+	{ Id = "Calca", Name = "CALÇA", Group = "Calca", Kind = "Peca", None = "Minha", New = 3, Grid = 270, Models = { "1", "2" }, Items = {
+		6001814325, 5354415744, 6144072221, 6510178614, 6151205182, -- Naruto
+		7586428964, 117459909331949, 5140510951, 5923862292, 126473424327997, -- Sasuke
+		5848645859, 6256383480, 6989310139, 14875830059, 5919325044, 7127910482, -- Akatsuki, Ituchi e Pain
+		97465465995219, 3578543169, 16261315446, 5757374058, -- Kakashi, Anbu e Shisui
+		14991230638, 1367607208, 6871617897, 6861393729, 4584646790, -- Madara, Obito e Minato
+		4591288191, 9974381851, 4767703667, 12308906866, 10431147507, 12709915915, 5059143011, -- Sakura, Hinata, Gaara, Lee, Boruto e Shikamaru
+		6076284562, 15863486908, 11401208393, -- Goku e Vegeta
+		74719484994500, 14691817846, 15147315250, -- Gojo e Sukuna
+		12473690592, 7387345451, 10641653863, -- Luffy e Zoro
+		4765112138, 6286234318, 9266196833, -- caçadores de demônios
+		12276958540, 97215153165355, -- Itigo e Jinwoo
+		10171769104, 13143860710, 14001872393, 784543820, 5839114155, -- quimonos e ninjas
+	} },
 	{ Id = "Costas", Name = "CAPA", Group = "Roupa", Kind = "Peca", None = "Minha", Models = { "1", "2", "3" } },
 	{ Id = "Pele", Name = "COR DA PELE", Group = "Corpo", Kind = "Cor", None = "Minha", Colors = {
 		rgb(255, 223, 196), rgb(237, 194, 158), rgb(209, 168, 129), rgb(173, 126, 89), rgb(120, 80, 50), rgb(80, 50, 30), rgb(200, 200, 255), rgb(100, 200, 100), rgb(200, 80, 80), rgb(80, 80, 100),

@@ -800,7 +800,7 @@ function LobbyUi.create(gui: ScreenGui, actions: Actions, again: boolean): Tela
 			local on = g.Id == tab
 			local b = make("TextButton", box, "Aba" .. g.Id, 14 + (i - 1) * (tw + 6) + tw / 2, 74, tw, 32) :: TextButton
 			b.AnchorPoint = Vector2.new(0.5, 0.5)
-			b.Text, b.Font, b.TextSize, b.TextColor3 = g.Name, TITLE, 17, if on then C.Night else C.Foam
+			b.Text, b.Font, b.TextSize, b.TextColor3 = g.Name, TITLE, 13, if on then C.Night else C.Foam
 			b.BackgroundColor3, b.BackgroundTransparency = if on then C.Gold else C.Deep, if on then 0 else 0.2
 			round(b, 8)
 			stroke(b, C.Gold, 1.5, if on then 0 else 0.6)
@@ -861,7 +861,8 @@ function LobbyUi.create(gui: ScreenGui, actions: Actions, again: boolean): Tela
 						b.BackgroundColor3 = FLESH -- o rosto é desenhado em preto fino: um fundo cor de pele deixa ver
 						b.ClipsDescendants = true
 					elseif AparenciaConfig.item(slot, i) then
-						local pic = make("ImageLabel", b, "Peca", 2, 2, 54, 54) :: ImageLabel
+						local pic = if slot.Id == "Camisa" then make("ImageLabel", b, "Peca", -22, -18, 98, 98) elseif slot.Id == "Calca" then make("ImageLabel", b, "Peca", -34, -64, 146, 146) else make("ImageLabel", b, "Peca", 2, 2, 54, 54) -- a foto da roupa traz o manequim inteiro: aqui só aparece a parte dela
+						b.ClipsDescendants = slot.Id ~= "Cabelo"
 						pic.Image = string.format("rbxthumb://type=Asset&id=%d&w=420&h=420", AparenciaConfig.item(slot, i) :: number) -- a foto do item, na maior resolução que o Roblox dá
 						pic.ScaleType = Enum.ScaleType.Fit
 						b.BackgroundColor3 = Color3.fromRGB(150, 164, 182) -- claro o bastante para cabelo preto, escuro o bastante para branco

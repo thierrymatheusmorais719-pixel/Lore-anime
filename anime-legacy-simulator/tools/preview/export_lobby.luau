@@ -167,7 +167,13 @@ local function press(name)
 end
 if LOOKS then -- a página APARÊNCIA: o vestir é o módulo REAL do servidor
 	-- a loja do Roblox não existe aqui: o cabelo comprado entra vazio (na foto ele só aparece no botão)
-	game:GetService("Players").CreateHumanoidModelFromDescriptionAsync = function()
+	game:GetService("Players").CreateHumanoidModelFromDescriptionAsync = function(_, ask)
+		local class = if (tonumber(ask.Shirt) or 0) > 0 then "Shirt" elseif (tonumber(ask.Pants) or 0) > 0 then "Pants" else nil
+		if class then
+			local m = Instance.new("Model")
+			Instance.new(class).Parent = m
+			return m
+		end
 		local m, x, h = Instance.new("Model"), Instance.new("Accessory"), Instance.new("Part")
 		h.Name, h.Transparency, h.Parent, x.Parent = "Handle", 1, x, m
 		return m
@@ -235,7 +241,10 @@ if LOOKS then -- a página APARÊNCIA: o vestir é o módulo REAL do servidor
 	lids(0) shoot(t .. "2g_sobrancelha")
 	press("AbaCabelo") press("CorCabelo13") press("Cabelo4") press("CorCabelo6")
 	frames(110, 1 / 30)
-	press("AbaRoupa") press("Camisa4") press("Calca2")
+	press("AbaCalca") press("Calca3")
+	frames(110, 1 / 30)
+	shoot(t .. "3b_calca")
+	press("Calca2") press("AbaRoupa") press("Camisa5")
 	frames(110, 1 / 30)
 	shoot(t .. "3_roupa")
 	press("Costas1")
