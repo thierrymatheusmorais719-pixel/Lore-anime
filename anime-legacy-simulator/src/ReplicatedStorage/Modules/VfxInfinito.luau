@@ -18,6 +18,8 @@ local TEX = kit.TEX
 local halo = kit.halo
 local V = Vector3.new
 
+local VfxGolpes = require(script.Parent:WaitForChild("VfxGolpes"))
+
 local VfxInfinito = {}
 
 local WHITE, BLACK = Color3.new(1, 1, 1), Color3.new(0, 0, 0)
@@ -86,15 +88,20 @@ end
 --------------------------------------------------------------------------------
 -- ATRAÇÃO AZUL
 --------------------------------------------------------------------------------
--- `rest` = segundos que a nuvem da explosão fica no ar (padrão 13); `palm` e `lead` = a esfera sai deste ponto e leva `lead` segundos até o centro
-function VfxInfinito.pull(center: Vector3, radius: number, time: number, rest: number?, palm: Vector3?, lead: number?)
+-- `rest` = segundos que a nuvem da explosão fica no ar (padrão 13); `palm` e `lead` = a esfera sai deste ponto e leva `lead` segundos até o centro;
+-- `pack` = o redemoinho e a explosão são os efeitos do pacote do dono do jogo, no lugar das bolhas e da fumaça
+function VfxInfinito.pull(center: Vector3, radius: number, time: number, rest: number?, palm: Vector3?, lead: number?, pack: boolean?)
 	if not kit.visible(center) then
 		return
 	end
 	local ground = center + kit.GROUND
 	local spot = center + Vector3.new(0, 3, 0)
 	local blue = orb(BLUE, ICE, math.clamp(radius * 0.42, 6, 10), CFrame.new(palm or spot), time + 0.3, "OrbeAzul")
-	inflow(spot, radius, 60, time * 1.3, ICE)
+	inflow(spot, radius, if pack then 26 else 60, time * 1.3, ICE)
+	local here = palm or spot
+	if pack then
+		VfxGolpes.ride("Redemoinho", function() return CFrame.new(here) end, math.clamp(radius * 1.15, 10, 26), time)
+	end
 	for i = 0, 3 do -- anéis que fecham no chão e no ar
 		task.delay(i * time * 0.2, function()
 			kit.ring(CFrame.new(ground + Vector3.new(0, 0.4, 0)), i % 2 == 0 and BLUE or ICE, radius, 2, time * 0.7, 0.5)
@@ -112,6 +119,7 @@ function VfxInfinito.pull(center: Vector3, radius: number, time: number, rest: n
 		animate(time, function(t)
 			local near = if palm and lead then math.clamp(t * time / lead, 0, 1) else 1
 			local at = if palm then palm:Lerp(spot, near * near) else spot
+			here = at
 			blue.move(CFrame.new(at), t < 0.85 and math.min(1, 0.25 + t * 2) or (1 - t) / 0.15)
 		end)
 		kit.flash(spot, BLUE, 7)
@@ -120,6 +128,14 @@ function VfxInfinito.pull(center: Vector3, radius: number, time: number, rest: n
 			task.delay(0.16, VfxMalha.burst, "Onda", CFrame.new(spot) * CFrame.Angles(0.25, 0, 0.15), { Color = BLUE, Life = 0.6, From = V(1, 1, 1), To = V(radius * 0.8, radius * 0.5, radius * 0.8), Turn = -1.8, Shade = true })
 		else
 			kit.dome(spot, BLUE, radius * 0.7, 0.55)
+		end
+		if pack and VfxGolpes.hit("Azul", CFrame.new(spot), radius * 1.9) then
+			VfxGolpes.hit("Bolha", CFrame.new(spot), radius * 2.2)
+			kit.streaks(spot, ICE, 30, radius * 5, 0.8)
+			kit.cracks(ground, radius * 0.6, ICE, 8, 1.2)
+			kit.scorch(ground, radius * 0.45, 2)
+			kit.dust(ground, radius * 0.6, DUST)
+			return
 		end
 		kit.burst(spot, BLUE, 18, radius * 0.75, 2, 0.6, -0.5)
 		kit.burst(spot, ICE, 10, radius * 0.5, 1.2, 0.5, -0.5)
@@ -137,8 +153,8 @@ end
 --------------------------------------------------------------------------------
 -- REPULSÃO VERMELHA
 --------------------------------------------------------------------------------
--- `path` = direção x distância até a explosão
-function VfxInfinito.repel(origin: Vector3, path: Vector3, radius: number, charge: number, speed: number, rest: number?)
+-- `path` = direção x distância até a explosão; `pack` = como no azul
+function VfxInfinito.repel(origin: Vector3, path: Vector3, radius: number, charge: number, speed: number, rest: number?, pack: boolean?)
 	if not kit.visible(origin) or path.Magnitude < 0.1 then
 		return
 	end
@@ -148,6 +164,10 @@ function VfxInfinito.repel(origin: Vector3, path: Vector3, radius: number, charg
 	local travel = dist / speed
 	local red = orb(RED, ORANGE, 4.4, face, charge + travel + 0.1, "OrbeVermelho")
 	inflow(start, 7, 16, charge * 1.4, ORANGE)
+	local here = face
+	if pack then
+		VfxGolpes.ride("Puxao", function() return here end, 9, charge + travel)
+	end
 	kit.ring(face * CFrame.Angles(math.rad(90), 0, 0), RED, 5, 0.6, charge, 0.25)
 	task.spawn(function()
 		animate(charge, function(t)
@@ -163,6 +183,7 @@ function VfxInfinito.repel(origin: Vector3, path: Vector3, radius: number, charg
 		end
 		local nextRing = 8
 		animate(travel, function(t)
+			here = face * CFrame.new(0, 0, -dist * t)
 			red.move(face * CFrame.new(0, 0, -dist * t) * CFrame.Angles(0, 0, t * 20), 1)
 			if dist * t >= nextRing then
 				kit.ring(face * CFrame.new(0, 0, -nextRing) * CFrame.Angles(math.rad(90), 0, 0), RED, 0.8, 4, 0.35, 0.2)
@@ -179,6 +200,16 @@ function VfxInfinito.repel(origin: Vector3, path: Vector3, radius: number, charg
 			task.delay(0.07, VfxMalha.burst, "Onda", CFrame.new(ground + V(0, 1, 0)), { Color = RED, Life = 0.8, From = V(1, 1, 1), To = V(radius * 1.7, radius * 1.2, radius * 1.7), Turn = -1.2 })
 		else
 			kit.dome(hit, RED, radius * 1.2, 0.6)
+		end
+		if pack and VfxGolpes.hit("Estilhaco", CFrame.lookAt(hit, hit + dir), radius * 4) then
+			VfxGolpes.hit("Bolha", CFrame.new(hit), radius * 3, RED)
+			kit.streaks(hit, ORANGE, 50, radius * 11, 1.1)
+			kit.scorch(ground, radius, 2.2)
+			kit.groundRing(ground, RED, radius * 1.5, 0.6, 1)
+			kit.dust(ground, radius, DUST)
+			kit.cracks(ground, radius, ORANGE, 10, 1.4)
+			kit.rocks(ground, radius * 0.6, 12, 2.2)
+			return
 		end
 		kit.burst(hit, RED, 22, radius * 1.4, 2.8, 0.75, -0.35)
 		kit.burst(hit, ORANGE, 12, radius * 0.9, 1.8, 0.6, -0.35)

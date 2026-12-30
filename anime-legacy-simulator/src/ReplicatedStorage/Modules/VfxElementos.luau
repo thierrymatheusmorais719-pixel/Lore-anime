@@ -5,6 +5,7 @@
 -- Roda só no CLIENTE e não desenha nada longe da câmera.
 
 local Vfx = require(script.Parent:WaitForChild("Vfx"))
+local VfxGolpes = require(script.Parent:WaitForChild("VfxGolpes"))
 local Formas = require(script.Parent:WaitForChild("VfxFormas"))
 local VfxOrbe = require(script.Parent:WaitForChild("VfxOrbe"))
 local Movimento = require(script.Parent:WaitForChild("VfxMovimento"))
@@ -1062,9 +1063,15 @@ local function finish(s: Scene, el: Element) -- fim do escudo ou contra-golpe
 	end
 	local ground = floorOf(s.pos)
 	if s.more == "quebra" then
-		kit.dome(s.pos, s.c, radius, 0.5)
 		Formas.windDome(s.pos, radius * 0.9, 7, 1.2, s.hot, 0.5)
-		el.impact(s.pos, ground, radius * 0.8, s.c, s.hot)
+		if VfxGolpes.clean(s.ability) then -- a bolha que se abre é o efeito do pacote; sem as nuvens do elemento
+			kit.groundRing(ground, s.c, radius * 1.2, 0.5, 1)
+			kit.cracks(ground, radius * 0.6, s.hot, 8, 1.2)
+			kit.streaks(s.pos, s.hot, 26, radius * 5, 0.7)
+		else
+			kit.dome(s.pos, s.c, radius, 0.5)
+			el.impact(s.pos, ground, radius * 0.8, s.c, s.hot)
+		end
 		if s.mine then
 			s.mine.shake(1.6, 0.4)
 			s.mine.punch(10, 0.5)
@@ -1330,7 +1337,8 @@ function VfxElementos.play(s: Scene)
 		s.c=Color3.fromRGB(112,170,84); s.hot=Color3.fromRGB(226,240,190)
 	elseif n==9 then s.element="Vento"
 	elseif n==10 then
-		s.c=if title:find("Blue") then Color3.fromRGB(25,107,255) elseif title:find("Red") then Color3.fromRGB(255,28,53) else Color3.fromRGB(146,61,255)
+		s.c=if title:find("Blue") then Color3.fromRGB(25,107,255) elseif title:find("Red") then Color3.fromRGB(255,28,53) elseif title:find("Hollow") or title:find("Domain") then Color3.fromRGB(146,61,255) else Color3.fromRGB(45,130,255) -- o roxo é só do Vazio e do domínio
+		if not title:find("Red") and not title:find("Hollow") then s.hot=Color3.fromRGB(200,240,255) end
 	elseif n==11 then
 		s.c=Color3.fromRGB(178,9,18) s.hot=Color3.fromRGB(255,210,190)
 	end
@@ -1351,6 +1359,7 @@ function VfxElementos.play(s: Scene)
 			task.spawn(art.extra, s) -- soma ao desenho de sempre (ex.: a mão cheia de raios)
 		end
 		task.spawn(form, s, el)
+		task.spawn(VfxGolpes.play, s) -- os efeitos do pacote do dono do jogo, nos lutadores de anime
 	end
 end
 

@@ -20,6 +20,7 @@ local kit = Vfx.kit
 local TEX = kit.TEX
 local V, rand, animate = Vector3.new, Formas.rand, Formas.animate
 
+local VfxGolpes = require(script.Parent:WaitForChild("VfxGolpes"))
 local VfxVazio = {}
 
 local WHITE, BLACK = Color3.new(1, 1, 1), Color3.new(0, 0, 0)
@@ -229,7 +230,7 @@ end
 -- A HABILIDADE
 --------------------------------------------------------------------------------
 -- origin = quem usou; length/width/charge/speed vêm do GameConfig; stage só existe para quem usou
-function VfxVazio.play(origin: Vector3, dir: Vector3, length: number, width: number, charge: number, speed: number, stage: Stage?)
+function VfxVazio.play(origin: Vector3, dir: Vector3, length: number, width: number, charge: number, speed: number, stage: Stage?, pack: boolean?)
 	if not kit.visible(origin) then
 		return
 	end
@@ -307,6 +308,9 @@ function VfxVazio.play(origin: Vector3, dir: Vector3, length: number, width: num
 		end
 		local small = VfxOrbe.new(seed, { Color = PURPLE, Hot = PINK, Second = ICE, Size = 3.4, Life = charge * (1 - meet) + 0.06, Dark = true, Orbits = 3, Zigzags = 5, Splinters = 10, Model = "OrbeRoxo" })
 		local rest = charge * (1 - meet)
+		if pack then -- raios roxos do pacote em volta da esfera, na mão e no voo
+			VfxGolpes.ride("Raios", function() return seed end, 6, rest)
+		end
 		animate(rest, function(t)
 			-- incha, treme e se aperta antes de sair
 			small.move(seed, if t < 0.65 then 0.5 + 0.75 * math.sin(t / 0.65 * math.pi / 2) else 1.25 - 0.6 * ((t - 0.65) / 0.35) ^ 2)
@@ -330,6 +334,11 @@ function VfxVazio.play(origin: Vector3, dir: Vector3, length: number, width: num
 		kit.dust(V(origin.X, ground, origin.Z), width * 0.8, Color3.fromRGB(150, 120, 170))
 		kit.rocks(V(origin.X, ground, origin.Z), 5, 9, 1.8)
 		local violet = VfxOrbe.new(path, { Color = PURPLE, Hot = PINK, Second = ICE, Size = size, Life = travel + 0.3, Dark = true, Orbits = 3, Zigzags = 6, Splinters = 12, Model = "OrbeRoxo" })
+		local here = path
+		if pack then
+			VfxGolpes.ride("Raios", function() return here end, size * 1.25, travel)
+			VfxGolpes.hit("EstilhacoRoxo", path, width * 1.8)
+		end
 		-- rastro: três fitas de energia presas na esfera, mais riscos azuis e vermelhos que se soltam dela
 		local tail = kit.anchor(path, travel + 0.9)
 		local tailAtt, headAtt = kit.at(tail), kit.at(violet.host)
@@ -348,6 +357,7 @@ function VfxVazio.play(origin: Vector3, dir: Vector3, length: number, width: num
 		animate(travel, function(t)
 			local along = length * t
 			local grow = 0.3 + 0.7 * math.min(1, t * 5) ^ 0.6
+			here = path * CFrame.new(0, 0, -along)
 			violet.move(path * CFrame.new(0, 0, -along) * CFrame.Angles(0, 0, t * 9), grow)
 			tailAtt.Position = V(0, 0, -math.max(0, along - 46)) -- o rastro acompanha: não vira uma fita sem fim
 			while along >= done do
@@ -375,6 +385,10 @@ function VfxVazio.play(origin: Vector3, dir: Vector3, length: number, width: num
 		mood(Color3.fromRGB(214, 190, 252), 0, 0.26, 0.08)
 		violet.move(path * CFrame.new(0, 0, -length), 0.02)
 		blast(tip, land, width)
+		if pack then
+			VfxGolpes.hit("EstilhacoRoxo", CFrame.lookAt(tip, tip + dir), width * 4)
+			VfxGolpes.ride("Tempestade", function() return CFrame.new(tip) end, width * 3, 0.9)
+		end
 
 		-- 5: finalização
 		task.wait(0.5)

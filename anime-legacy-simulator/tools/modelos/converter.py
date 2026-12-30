@@ -7,6 +7,7 @@ Uso (Python com numpy e zstandard):  python converter.py portal <Portal.rbxm>
                                       python converter.py cortes <greenslashos.rbxm>
                                       python converter.py aparencia <Character_Customization.rbxl>
                                       python converter.py bijudama <VFXPack.rbxl>
+                                      python converter.py golpes <VFXPack.rbxl>
 Malhas, imagens, partículas, cores e tempos saem do arquivo como estão; só mudam o lugar, o tamanho e o que é de física.
 Também guarda em cascos.json a forma aproximada de cada malha (a casca de colisão que vem no arquivo), usada só nas fotos fora do Roblox.
 """
@@ -278,7 +279,7 @@ def aparencia(path):
 
 def bijudama(path):
     """O fogo da explosão da Bijudama: o efeito "Meteor" do pacote (o número 28 da folha de teste). A origem é o meio da bola de lava, no tamanho do arquivo
-    (bola de 10 studs); quem põe no tamanho da explosão, faz crescer e apaga é o VfxCogumelo.fire. Tudo sai desligado."""
+    (bola de 10 studs); quem põe no tamanho da explosão, faz crescer e apaga é o VfxDomoLuz.fire. Tudo sai desligado."""
     O, _ = ler(path) # o pacote tem dois com este nome: vale o que traz a bola de lava
     r = next(r for r in O if O[r]["p"].get("Name") == "Meteor" and O[r]["c"] == "Model" and sum(O[f]["c"] == "Part" for f in O[r]["k"]) == 2); base = np.eye(4); base[:3, 3] = next(O[f]["p"]["CFrame"][0] for f in O[r]["k"] if O[f]["c"] == "Part")
     def muda(o, p):
@@ -287,5 +288,35 @@ def bijudama(path):
         return p
     w = Escritor(O, base, 1, muda); w.item(w.raiz, r, "FogoBijudama"); w.grava("FogoBijudama.rbxmx")
 
+# efeito no jogo: (número na folha de teste, peça do arquivo que carrega as partículas, "estoura" de uma vez ou "fica" ligado, partículas que não entram)
+GOLPES = {
+    "BolaDeFogo": (77, 6104, "fica", ("Smoke",)), "Hiken": (5, 245, "fica", ()), "Chama": (57, 3551, "fica", ()), "Choque": (27, 2043, "fica", ("ParticleEmitter",)),
+    "FogoGrande": (11, 714, "estoura", ()), "AcertoFogo": (67, 5895, "estoura", ()), "GiroFogo": (78, 6144, "estoura", ()),
+    "Riscos": (12, 1003, "estoura", ()), "Corte": (72, 6010, "estoura", ()), "Aneis": (44, 2631, "estoura", ()),
+    "Faisca": (13, 1166, "estoura", ()), "Estrela": (14, 1174, "estoura", ()), "Soco": (71, 5990, "estoura", ()), "SocoForte": (70, 5967, "estoura", ("Blood",)),
+    "Azul": (41, 2580, "estoura", ()), "Escuro": (58, 3560, "estoura", ()), "Impacto": (95, 9541, "estoura", ()), "Estilhaco": (24, 1645, "estoura", ()),
+    "Redemoinho": (56, 3537, "fica", ()), "Puxao": (4, 227, "fica", ()), "Bolha": (47, 2657, "estoura", ("Main Spark", "Main Spark 2")), # esses dois usam imagem que só existe no lugar do autor
+    "Raios": (26, 2016, "fica", ()), "Tempestade": (19, 1220, "fica", ()), "EstilhacoRoxo": (23, 1639, "estoura", ()),
+}
+def golpes(path):
+    """Os efeitos do pacote usados nos ataques, todos num arquivo só: cada um é uma peça invisível de 1 stud com as partículas do arquivo, desligadas. O que
+    estoura leva em Rate quantas partículas soltar (o EmitCount do arquivo; sem ele, uma conta pela quantidade por segundo). Quem usa é o VfxGolpes."""
+    O, _ = ler(path); w = Escritor(O); pasta = ET.SubElement(w.raiz, "Item", {"class": "Folder", "referent": "GOLPES"}); ET.SubElement(ET.SubElement(pasta, "Properties"), "string", name="Name").text = "Golpes"
+    for nome, (n, r, tipo, fora) in GOLPES.items():
+        raiz = r if O[r]["c"] in ("Part", "MeshPart") else next(f for f in O[r]["k"] if O[f]["c"] == "Part"); soma, largo = 0, 0
+        def muda(o, p):
+            nonlocal soma, largo
+            if o["c"] in ("Part", "MeshPart"): p.update(size=[1, 1, 1], Transparency=1, CastShadow=False, shape=1, Massless=True); return p
+            if o["c"] == "Attachment": return p
+            if o["c"] != "ParticleEmitter" or o["p"]["Name"] in fora: return None
+            p["Texture"] = "rbxassetid://" + re.sub(r"\D", "", p["Texture"]); p["Enabled"] = False; anda = max(abs(v) for v in p["Speed"]); a = p.get("AttributesSerialize") or {}
+            if tipo == "estoura": p["Rate"] = min(8, a["EmitCount"]) if a.get("EmitCount") else max(1, min(24, round(p["Rate"] * .1))) if anda > 1 else max(1, min(3, round(p["Rate"] * .06)))
+            else: p["Rate"] = min(150, p["Rate"]) # o arquivo pede até 2000 por segundo
+            soma += p["Rate"]; largo = max(largo, max(b for _, b, _ in p["Size"]) * .7 + 2 * anda * p["Lifetime"][1] * .6)
+            return p
+        w.muda, w.inv = muda, np.linalg.inv(matriz(O[raiz]["p"]["CFrame"])); classe = O[raiz]["c"]; O[raiz]["c"] = "Part"; w.item(pasta, raiz, nome); O[raiz]["c"] = classe
+        print("  %-11s nº %-3d %-8s %5.0f partículas  %5.1f studs" % (nome, n, tipo, soma, largo))
+    w.grava("Golpes.rbxmx")
+
 if __name__ == "__main__":
-    {"portal": portal, "kamehameha": kamehameha, "goku": goku, "agua": agua, "esferas": esferas, "cortes": cortes, "aparencia": aparencia, "bijudama": bijudama}[sys.argv[1]](*sys.argv[2:])
+    {"portal": portal, "kamehameha": kamehameha, "goku": goku, "agua": agua, "esferas": esferas, "cortes": cortes, "aparencia": aparencia, "bijudama": bijudama, "golpes": golpes}[sys.argv[1]](*sys.argv[2:])

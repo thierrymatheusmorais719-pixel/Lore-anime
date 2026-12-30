@@ -9,6 +9,7 @@
 -- E a nuvem de explosão em estilo de desenho (malha "Nuvem"): Nuvem1..3 é o corpo e Miolo1..3 as manchas claras por cima dele.
 -- E o corte de espada (malha "Corte"): meia-lua deitada de raio 1 que avança para +ângulo, com o meio em +X; Luz é a faixa clara do fio.
 -- E o raio de verdade (malha "Faisca", usada pelo VfxFaisca): Fio1..3 vai de um ponto a outro, Estalo1..3 sai para todos os lados.
+-- E a cúpula da Bijudama (malha "EstouroLuz", usada pelo VfxDomoLuz): Luz1 e Luz2 línguas e fios em volta de uma esfera de raio 1, Luz3 a franja no chão.
 -- E a onda de ar de um rugido (malha "Sopro"): Sopro1..2, cone de raio 1 com a frente no LookVector e a parte de trás rasgada.
 -- E as formas do instante do acerto (malha "Estouro", usadas pelo VfxVaria): estrela, coroa, redemoinho e corte que atravessa.
 -- E a fera de raio do Sasuke (malha "Fera", usada pelo VfxFera) e o inchaço do braço de borracha (malha "Borracha", usada pelo módulo Borracha).
@@ -40,6 +41,7 @@ local EXTRA: { [string]: { string } } = { Santuario = { "Altar", "Fogo", "Pano",
 	Faisca = { "Fio1", "Fio2", "Fio3", "Estalo1", "Estalo2", "Estalo3" },
 	Estouro = { "EstouroPonta1", "EstouroPonta2", "EstouroCoroa1", "EstouroCoroa2", "EstouroGiro1", "EstouroRacha1" },
 	Sopro = { "Sopro1", "Sopro2" },
+	EstouroLuz = { "Luz1", "Luz2", "Luz3" },
 	Duelos = { "Corvo", "Lobo", "PunhoTronco", "Espinho", "Rocha" },
 	Lutas = { "Folha", "Petala", "Pena", "Lamina", "Punho", "Braco", "Lanterna", "Estrela", "Respingo1", "Respingo2", "Gota", "Carpa", "Bobina" },
 	Fera = { "Cabeca", "Mandibula", "Galhada", "Crina", "Gomo", "GomoB", "Rabo", "Pata" },

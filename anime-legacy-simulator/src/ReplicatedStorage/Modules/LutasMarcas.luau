@@ -13,6 +13,7 @@ local VigiaChegada = require(script.Parent:WaitForChild("VigiaChegada"))
 local GameConfig = require(script.Parent:WaitForChild("GameConfig"))
 local Infinito = require(script.Parent:WaitForChild("VfxInfinito"))
 local VfxMalha = require(script.Parent:WaitForChild("VfxMalha"))
+local VfxGolpes = require(script.Parent:WaitForChild("VfxGolpes"))
 local VfxVaria = require(script.Parent:WaitForChild("VfxVaria"))
 local VfxDesenho = require(script.Parent:WaitForChild("VfxDesenho"))
 local Audio = require(script.Parent:WaitForChild("Audio"))
@@ -611,7 +612,8 @@ for index, theme in pairs(THEMES) do
 end
 local function strike(theme: Theme, p: Vector3, ground: Vector3, dir: Vector3, r: number, i: number, big: boolean, c: Color3, hot: Color3)
 	theme.burst(p, ground, dir, r, i, big, c, hot)
-	if big or i <= 1 or i % 2 == 0 then -- a forma do acerto, uma diferente a cada golpe
+	local packed = VfxGolpes.covers(INDEX[theme]) -- o acerto é o efeito do pacote: a forma, a fumaça e a estrela genéricas saem da frente dele
+	if not packed and (big or i <= 1 or i % 2 == 0) then -- a forma do acerto, uma diferente a cada golpe
 		VfxVaria.impact(INDEX[theme], p, ground, dir, r, big, c, hot)
 	end
 	if BARE[theme] then
@@ -619,19 +621,23 @@ local function strike(theme: Theme, p: Vector3, ground: Vector3, dir: Vector3, r
 	end
 	local floor = p.Y - ground.Y < r * 0.8 + 4
 	if big then
-		if not CLEAN[theme] then
+		if not CLEAN[theme] and not packed then
 			VfxDesenho.boom(p:Lerp(ground, 0.4) + V(0, r * 0.12, 0), c, r * 0.72, 0.5, hot, nil, puff(theme), dir)
 		end
-		Formas.starburst(p, math.clamp(r * 0.14, 1, 3), hot, 0.2)
+		if not packed then
+			Formas.starburst(p, math.clamp(r * 0.14, 1, 3), hot, 0.2)
+		end
 		kit.groundRing(ground + V(0, 0.3, 0), hot, r * 1.4, 0.45, 1.8)
 		kit.cracks(ground, r * 0.8, c, 9, 1.6)
 		kit.debris(ground, r * 0.35, 9, 38, 1.1)
 		kit.dust(ground, r, kit.soil(ground).color)
 	elseif i <= 1 or i % 3 == 0 then -- nos golpes repetidos, só de vez em quando
-		if not CLEAN[theme] then
+		if not CLEAN[theme] and not packed then
 			VfxDesenho.boom(p + dir * r * 0.2, c, r * (if i <= 1 then 0.6 else 0.42), 0.34, hot, nil, puff(theme), dir)
 		end
-		Formas.starburst(p + dir * r * 0.3, math.clamp(r * 0.1, 0.6, 1.6), hot, 0.14)
+		if not packed then
+			Formas.starburst(p + dir * r * 0.3, math.clamp(r * 0.1, 0.6, 1.6), hot, 0.14)
+		end
 		if floor then
 			kit.dust(ground, r * 0.7, kit.soil(ground).color)
 			kit.debris(ground, r * 0.25, 4, 26, 0.8)
@@ -721,7 +727,7 @@ end
 local function azul(): K.Draw
 	return K.burst({
 		cast = function(s, _ground, radius, time)
-			task.spawn(Infinito.pull, s.pos, radius * 0.9, time + 0.5, 3, palm(s), time)
+			task.spawn(Infinito.pull, s.pos, radius * 0.9, time + 0.5, 3, palm(s), time, true)
 		end,
 		hit = function(s, ground, radius)
 			kit.debris(ground, radius * 0.5, 6, 20, 0.8)
@@ -735,7 +741,7 @@ end
 local function vermelho(big: number): K.Draw
 	return K.burst({
 		cast = function(s, _ground, radius, time)
-			Infinito.repel(s.pos - s.dir * (s.ability.Range + 1), s.dir * 5, radius * 0.55 * big, time, 70, 3)
+			Infinito.repel(s.pos - s.dir * (s.ability.Range + 1), s.dir * 5, radius * 0.55 * big, time, 70, 3, true)
 		end,
 		hit = function(s, ground, radius)
 			for i = -2, 2 do -- o chão é arrancado em leque, para a frente
@@ -754,7 +760,7 @@ local function ROXO(s: K.Scene)
 	local lens = s.mine
 	VfxVazio.play(s.pos, s.dir, a.Range, width, cast, a.Speed, if lens then { sound = function(name: string, volume: number, pitch: number)
 		Audio.play(name, volume, pitch)
-	end, flash = lens.flash } else nil)
+	end, flash = lens.flash } else nil, true)
 end
 
 -- o que se soma ao desenho original do golpe
@@ -832,7 +838,36 @@ local CHAMAS: K.Draw = K.orb({
 	end,
 })
 
+-- BOLA DE FOGO: a esfera em chamas e a explosão são os efeitos do arquivo do dono (VfxGolpes: BolaDeFogo, FogoGrande e AcertoFogo); aqui fica o que o fogo faz no chão
+local BOLA: K.Draw = K.orb({
+	hold = function() end, -- antes de sair valem os sinais de mão (HOLD)
+	fly = function(_s, along, time)
+		local host = kit.anchor(along(0), time + 0.2)
+		kit.light(host, rgb(255, 140, 50), 34, time, true)
+		task.spawn(function()
+			local done = 0
+			Formas.animate(time, function(t)
+				host.CFrame = along(t)
+				if t * 7 >= done then -- o chão fica chamuscado por onde ela passa
+					done += 1
+					kit.scorch(K.floor(host.Position), 2.6, 2.4)
+				end
+			end)
+		end)
+	end,
+	boom = function(_s, goal, ground, radius)
+		kit.light(kit.anchor(CF(goal), 0.9), rgb(255, 130, 40), 50, 0.8)
+		kit.groundRing(ground + V(0, 0.3, 0), rgb(255, 170, 80), radius * 1.3, 0.45, 1.6)
+		kit.scorch(ground, radius * 0.85, 5)
+		kit.cracks(ground, radius * 0.7, rgb(255, 96, 24), 8, 1.6)
+		kit.debris(ground, radius * 0.4, 8, 32, 1)
+		kit.dust(ground, radius * 0.8, kit.soil(ground).color)
+		kit.embers(ground + V(0, 2, 0), rgb(255, 130, 40), 26, 26, 6)
+	end,
+})
+
 local SPECIAL: { [string]: K.Draw } = {
+	ArcoVoltaicoBaseX = BOLA,
 	ParalaxeBaseZ = azul(), ParalaxeAltaZ = azul(), ParalaxeBaseX = vermelho(1), ParalaxeAltaX = vermelho(1.2), ParalaxeAltaC = ROXO, ArcoVoltaicoAltaX = CHAMAS,
 	-- o feixe azul do arquivo do dono do jogo; o do modo desperto é o mesmo, menor e rápido
 	ZeniteBaseV = VfxKame.draw({ Model = "Kamehameha", Stay = 0.55, Power = 2, Reach = 1.6 }), ZeniteAltaZ = VfxKame.draw({ Model = "KamehamehaRapido", Stay = 0.16, Power = 1, Reach = 1 }),

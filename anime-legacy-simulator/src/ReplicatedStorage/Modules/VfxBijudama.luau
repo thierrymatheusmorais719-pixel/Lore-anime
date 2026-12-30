@@ -1,7 +1,7 @@
 --!strict
 -- VfxBijudama (ModuleScript) — ReplicatedStorage > Modules > VfxBijudama
 -- A BIJUDAMA do Modo Rikudou, do começo ao fim: a esfera rachada cresce enquanto a tecla é segurada (na boca da Kurama, se ela estiver em campo),
--- voa rasgando o ar, para no lugar, encolhe e estoura por 4 SEGUNDOS: clarão, a casca negra que incha e arrebenta em cacos, o cogumelo que rola (VfxCogumelo),
+-- voa rasgando o ar, para no lugar, encolhe e estoura por 4 SEGUNDOS: clarão, a cúpula de luz que abre de uma vez, segura fervendo e rompe em fogo (VfxDomoLuz),
 -- o chão tremendo do começo ao fim e uma parede de poeira que sai da explosão e passa por cima de tudo em volta.
 -- Só desenho, no CLIENTE: o tempo segurando, o raio e o dano são do servidor (Combat.Carga e Combat.Elementos).
 
@@ -9,7 +9,7 @@ local K = require(script.Parent:WaitForChild("LutaKit"))
 local Audio = require(script.Parent:WaitForChild("Audio"))
 local OrbeRachada = require(script.Parent:WaitForChild("OrbeRachada"))
 local Graphics = require(script.Parent:WaitForChild("Graphics"))
-local VfxCogumelo = require(script.Parent:WaitForChild("VfxCogumelo"))
+local VfxDomoLuz = require(script.Parent:WaitForChild("VfxDomoLuz"))
 local VfxMalha = require(script.Parent:WaitForChild("VfxMalha"))
 local GuiService = game:GetService("GuiService")
 local Lighting = game:GetService("Lighting")
@@ -180,7 +180,7 @@ end
 
 -- CLARÃO: no instante do toque tudo fica claro e, na mesma hora, o ambiente inteiro se tinge de ROXO e volta aos poucos; raios de luz saem rente ao chão e um facho sobe. Um só por explosão, sem piscar.
 -- `force` = 0 a 1: quanto a tela clareia para quem está perto (menos com "Reduzir movimento" ou efeitos no mínimo)
-local WHITE, HAZE = Color3.new(1, 1, 1), rgb(196, 122, 255) -- o tom do ambiente
+local WHITE, HAZE = Color3.new(1, 1, 1), rgb(206, 146, 255) -- o tom do ambiente
 local grade: ColorCorrectionEffect?, serial = nil, 0
 function VfxBijudama.glare(ground: Vector3, radius: number, force: number)
 	local cam = workspace.CurrentCamera
@@ -204,8 +204,8 @@ function VfxBijudama.glare(ground: Vector3, radius: number, force: number)
 			Formas.animate(2.6, function(t)
 				if mine == serial then
 					local k = if t < 0.02 then t / 0.02 elseif t < 0.05 then 1 else (1 - (t - 0.05) / 0.95) ^ 6 -- o estalo claro
-					local dye = if t < 0.03 then t / 0.03 elseif t < 0.17 then 1 else (1 - (t - 0.17) / 0.83) ^ 3 -- o roxo: cheio até a casca ceder; depois sai, para o fogo aparecer na cor dele
-					light.Brightness, light.Contrast = (0.42 * k + 0.07 * dye) * top, (0.2 * k + 0.12 * dye) * top
+					local dye = if t < 0.03 then t / 0.03 elseif t < 0.17 then 1 else (1 - (t - 0.17) / 0.83) ^ 3 -- o roxo: cheio enquanto a cúpula abre; depois sai, para o fogo aparecer na cor dele
+					light.Brightness, light.Contrast = (0.42 * k - 0.09 * dye) * top, (0.2 * k + 0.18 * dye) * top -- passado o estalo, tudo em volta escurece em roxo e a cúpula é a única luz
 					light.Saturation, light.TintColor = 0.15 * dye * top, WHITE:Lerp(HAZE, math.min(1, dye * top))
 				end
 			end)
@@ -311,7 +311,7 @@ function VfxBijudama.boom(s: K.Scene, _goal: Vector3, ground: Vector3, radius: n
 	radius *= 1.12 + 0.2 * big -- o clarão passa um pouco do círculo do dano
 	-- 0. o clarão, assim que ela toca o chão
 	VfxBijudama.glare(ground, radius, 0.85 + 0.15 * big)
-	-- 1. a cúpula negra rachada brota do chão e engole tudo; o chão abre e as ondas correm
+	-- 1. a cúpula de luz abre e engole tudo; o chão racha e as ondas correm
 	local cam = workspace.CurrentCamera
 	local heard = if cam then 1 - (cam.CFrame.Position - ground).Magnitude / 1400 else 1 -- ouvida de muito longe, mais baixa
 	if heard > 0 then
@@ -324,7 +324,7 @@ function VfxBijudama.boom(s: K.Scene, _goal: Vector3, ground: Vector3, radius: n
 	local last = VfxBijudama.Last
 	VfxBijudama.quake(ground, 1100, 2.6 + big, last)
 	VfxBijudama.wave(ground, radius * 0.9, radius * (4.6 + big), soil, last - 0.3)
-	VfxCogumelo.erupt(ground, radius, last, land)
+	VfxDomoLuz.erupt(ground, radius, last, land)
 	Formas.crater(ground, radius * 0.5, VIOLET, 9)
 	kit.cracks(ground, radius * 1.05, VIOLET, 14, 6)
 	for i = 0, 1 do
@@ -334,8 +334,8 @@ function VfxBijudama.boom(s: K.Scene, _goal: Vector3, ground: Vector3, radius: n
 	kit.rocks(ground, radius * 0.6, 18, 3.4)
 	kit.dust(ground, radius * 1.4, soil)
 	kit.light(kit.anchor(CF(ground + UP * radius * 0.4), 2.6), VIOLET, 60, 2.4)
-	-- 2. a casca cede: brasas e meteoros saem com os cacos
-	task.wait(VfxCogumelo.Swell)
+	-- 2. a cúpula rompe: brasas e meteoros saem com o fogo
+	task.wait(VfxDomoLuz.open(last))
 	VfxBijudama.quake(ground, 700, 1.2 + big, 0.5)
 	Formas.windDome(ground + UP * 2, radius * 1.7, 14, 1.6 + big, PALE, 0.8)
 	Formas.meteors(ground + UP * radius * 0.4, VIOLET, 12, radius * 2.2, 1.6 + big, ground.Y)

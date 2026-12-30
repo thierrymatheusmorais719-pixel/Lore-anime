@@ -18,7 +18,7 @@ local Vfx = require(Modules:WaitForChild("Vfx"))
 local Formas = require(Modules:WaitForChild("VfxFormas"))
 local CameraCine = require(Modules:WaitForChild("CameraCine"))
 local OrbeRachada = require(Modules:WaitForChild("OrbeRachada"))
-local VfxCogumelo = require(Modules:WaitForChild("VfxCogumelo"))
+local VfxDomoLuz = require(Modules:WaitForChild("VfxDomoLuz"))
 local PowerEffect = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("PowerEffect") :: RemoteEvent
 local kit = Vfx.kit
 local TEX = kit.TEX
@@ -621,8 +621,8 @@ function EFFECT.FoxBurst(ground, extra)
 	kit.debris(ground, radius * 0.4, 26, 80, 2.4)
 	kit.embers(ground + V(0, 6, 0), VIOLET, 90, 80, -8)
 	dustCloud(ground, radius * 0.75, 40)
-	-- a casca que arrebenta e o cogumelo que rola, os mesmos da Bijudama do Naruto
-	VfxCogumelo.erupt(ground, radius * 0.9, 3.2, function(p)
+	-- a cúpula de luz que rompe em fogo, a mesma da Bijudama do Naruto
+	VfxDomoLuz.erupt(ground, radius * 0.9, 3.2, function(p)
 		return Formas.land(p, 40)
 	end)
 	kit.light(kit.anchor(CF(ground + V(0, 14, 0)), 1.2), VIOLET, 60, 1)

@@ -14,6 +14,7 @@ local VfxMalha = require(script.Parent:WaitForChild("VfxMalha"))
 local RoupaVento = require(script.Parent:WaitForChild("RoupaVento"))
 local RoupaModelo = require(script.Parent:WaitForChild("RoupaModelo"))
 local Espada = require(script.Parent:WaitForChild("Espada"))
+local VfxGolpes = require(script.Parent:WaitForChild("VfxGolpes"))
 local Marcas = require(script.Parent:WaitForChild("LutasMarcas"))
 local ArcoArtes = require(script.Parent:WaitForChild("ArcoArtes"))
 local VfxZoro = require(script.Parent:WaitForChild("VfxZoro"))
@@ -108,6 +109,11 @@ for _, id in ipairs(PowerConfig.Fighters) do
 			VfxElementos.Arts[a.Id] = { draw = Marcas.draw(a.Marca, a), element = Marcas.element(a.Marca), extra = Marcas.extra(a.Id), hold = Marcas.hold(a.Id) }
 		end
 	end
+end
+
+-- o clique que acertou: o efeito do pacote do dono do jogo, no lugar do acerto
+function Lutas.bate(who: any, from: Vector3, target: Vector3, step: number, delay: number)
+	VfxGolpes.punch(who, from, target, step, delay)
 end
 
 -- jeito de lutar de um jogador; nil = a luta comum

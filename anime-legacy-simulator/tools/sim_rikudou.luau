@@ -363,7 +363,8 @@ do
 	local scene = { element = "Sombra", ability = list[3], c = Color3.new(1, 0, 1), hot = Color3.new(1, 1, 1), model = p.Character, pos = ground, dir = V(0, 0, -1), more = "tiro", time = 60 }
 	task.spawn(Boom.boom, scene, ground, ground, list[3].Size)
 	local radius, until_, shaken, far, first = 0, 0, 0, 0, nil
-	local fireFrom, fireTo, fireWide, flames, cloudAt = nil, 0, 0, 0, nil -- o fogo do arquivo (FogoBijudama)
+	local fireFrom, fireTo, fireWide, flames = nil, 0, 0, 0 -- o fogo do arquivo (FogoBijudama)
+	local domeAt, domeWide, domeTop, broke, mushroom = nil, 0, 0, nil, false
 	for i = 1, 330 do
 		SIM.frames(1)
 		workspace.CurrentCamera.CFrame = CFrame.lookAt(ground + V(0, 40, 260), ground)
@@ -376,36 +377,44 @@ do
 			for _, d in ipairs(fireball:GetDescendants()) do
 				if d:IsA("ParticleEmitter") and d.Enabled then lit += 1 end
 				if d:IsA("BasePart") and d.Transparency < 0.9 and d.Size.X > 4 then
-					fireFrom, fireTo, fireWide = fireFrom or t, t, math.max(fireWide, d.Size.X)
+					fireFrom, fireWide = fireFrom or t, math.max(fireWide, d.Size.X)
 				end
+				if d:IsA("Beam") and d.Enabled then fireTo = t end -- a bola se desfaz antes; as colunas de fogo ficam até o fim
 			end
 			flames = math.max(flames, lit)
 		end
-		if not cloudAt and workspace:FindFirstChild("NuvemNuvem1", true) and fireFrom then
-			for _, d in ipairs(workspace:GetDescendants()) do
-				if d.Name:match("^NuvemMiolo") and d:IsA("BasePart") and d.Size.X > 4 and ((d.Position - ground) * V(1, 0, 1)).Magnitude < list[3].Size * 0.4 then cloudAt = t break end
+		local core = workspace:FindFirstChild("DomoMiolo", true)
+		if core and core.Transparency < 0.5 then
+			domeWide, domeTop = math.max(domeWide, core.Size.X), math.max(domeTop, core.Position.Y + core.Size.Y / 2 - ground.Y)
+			if core.Size.X > list[3].Size * 1.8 then domeAt = domeAt or t end
+			broke = t
+		end
+		if not mushroom and i % 10 == 0 then
+			for _, d in ipairs(workspace:GetDescendants()) do -- o cogumelo de antes: nuvem no alto, acima da cúpula
+				if d:IsA("BasePart") and d.Name:match("^NuvemNuvem") and d.Transparency < 0.95 and d.Position.Y - ground.Y > list[3].Size then mushroom = true break end
 			end
 		end
-		for _, d in ipairs(workspace:GetDescendants()) do
-			if d:IsA("BasePart") and d.Name:match("^NuvemNuvem") and d.Transparency < 0.95 and d.Size.X > 4 and ((d.Position - ground) * V(1, 0, 1)).Magnitude < list[3].Size * 0.4 then until_ = t break end
-		end
+		if core then until_ = t end
 		if i % 20 == 0 then
 			for _, d in ipairs(workspace:GetDescendants()) do
 				if d.Name == "OndaDePoeira" then far = math.max(far, ((d.Position - ground) * V(1, 0, 1)).Magnitude) end
 			end
 		end
 	end
-	check(until_ > 3.5 and until_ < 4.3, "a explosão dura 4 segundos", until_)
+	check(until_ > 3.5 and until_ < 4.7, "a explosão dura 4 segundos", until_)
 	check(shaken > 3.7 and shaken < 4.2, "e o chão treme do começo ao fim", shaken)
-	check(fireFrom ~= nil and fireFrom < 0.7 and fireTo > 1.8 and fireTo < 2.9, "o fogo aparece quando a casca cede e queima por uns 2 segundos", tostring(fireFrom) .. " a " .. fireTo)
+	check(domeAt ~= nil and domeAt < 0.6, "a cúpula de luz abre de uma vez", domeAt)
+	check(domeWide > list[3].Size * 2.2 and domeTop > list[3].Size, "e engole a área inteira do golpe", domeWide .. ", " .. domeTop)
+	check(broke ~= nil and broke > 1.9 and broke < 2.4, "ela segura aberta e rompe no meio da explosão", broke)
+	check(not mushroom, "não tem mais cogumelo")
+	check(fireFrom ~= nil and fireFrom > 1.4 and fireFrom < 2.3 and fireTo > 3 and fireTo < 4.2, "o fogo aparece quando a cúpula rompe e queima até o fim", tostring(fireFrom) .. " a " .. fireTo)
 	check(fireWide > list[3].Size * 1.8 and flames == 9, "a bola de fogo é do tamanho da explosão, com as 9 chamas do arquivo", fireWide .. ", " .. flames)
-	check(cloudAt ~= nil and cloudAt > fireFrom + 0.8 and cloudAt < fireTo, "e o cogumelo sobe de dentro do fogo", cloudAt)
 	check(workspace:FindFirstChild("FogoBijudama", true) == nil, "o fogo some por completo")
 	check(far > list[3].Size * 4, "a onda de poeira corre muito além da explosão", far)
 	check(Cine.rumble().Magnitude == 0, "depois a câmera fica quieta")
 	SIM.run(8)
 	local left_ = 0
-	for _, d in ipairs(workspace:GetDescendants()) do if d.Name == "OndaDePoeira" or d.Name:match("^NuvemNuvem") or d.Name:match("^NuvemMiolo") or d.Name:match("^CupulaCaco") then left_ += 1 end end
+	for _, d in ipairs(workspace:GetDescendants()) do if d.Name == "OndaDePoeira" or d.Name:match("^NuvemNuvem") or d.Name:match("^NuvemMiolo") or d.Name:match("^Domo") or d.Name:match("^EstouroLuz") then left_ += 1 end end
 	check(left_ == 0, "e a poeira não deixa sobra", left_)
 end
 

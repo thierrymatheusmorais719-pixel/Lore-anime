@@ -1214,6 +1214,9 @@ local function fight(who: any, mine: boolean, pos: Vector3, step: number, landed
 			playSound("Ultimate", 0.8, 0.7)
 		end
 	end)
+	if landed then
+		Peso.Lutas.bate(who, from, pos, step, move.Delay + 0.1)
+	end
 	if not mine then
 		return
 	end

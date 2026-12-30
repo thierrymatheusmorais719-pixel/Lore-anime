@@ -527,12 +527,12 @@ Atrás dos ombros flutuam nove esferas negras lisas, sem anel. Os raios de luz e
 Na tela do dono, some só a cauda que passa entre a câmera e ele. Não é a Enko, a raposa chefe do mapa.
 
 A **Bijudama** é o `VfxBijudama` (cliente). O tempo segurando é medido no servidor (`Combat.Carga`; `Segura` e `Cheia` no `PowerConfig`) e só vale com o Modo Rikudou ligado.
-Na boca da Kurama a esfera vai de 18 a 60 studs. O estouro vem em etapas: a esfera se encolhe, vira uma cúpula negra rachada, a cúpula se parte num clarão, sobe a coluna de luz e o cogumelo roxo; cratera e pedras somem em até 9 s.
+Na boca da Kurama a esfera vai de 18 a 60 studs. Ao tocar o chão ela vira uma **cúpula de luz** (`VfxDomoLuz`): abre de uma vez com o clarão roxo, segura por volta de 2 segundos com
+raios e pedras flutuando em volta e então se rompe. As malhas da cúpula vêm de `tools/fauna/domo.py`. A luz passa um pouco da área que dá dano. Não há mais nuvem de cogumelo.
 A explosão dura **4 segundos** (`VfxBijudama.Last`): a cúpula de luz fica no lugar, a câmera treme do começo ao fim (`CameraCine.earthquake`, bem mais fraco com "Reduzir movimento") e uma parede de poeira corre pelo chão para todos os lados (`VfxBijudama.wave`).
 
-Quando a casca negra cede, aparece o **fogo** do pacote de efeitos do dono do jogo (`Modelos > FogoBijudama`, o efeito número 28): uma bola de lava em chamas com o dobro do raio da
-explosão, por uns 2 segundos; o cogumelo roxo sobe de dentro dela. Quem monta é o `VfxCogumelo.fire`, usado também na Bijudama da raposa. De dia as chamas somadas à luz viravam branco,
-então as colunas usam a outra imagem de fogo do mesmo efeito, que tem fundo transparente.
+Quando a cúpula se rompe, sobe o **fogo** do pacote de efeitos do dono do jogo (`Modelos > FogoBijudama`, o efeito número 28). Quem monta é o `VfxDomoLuz.fire`; a raposa do mapa
+usa a mesma explosão. De dia as chamas somadas à luz viravam branco, então as colunas usam a outra imagem de fogo do mesmo efeito, que tem fundo transparente.
 
 ![Bijudama](preview/bijudama.png)
 
@@ -815,6 +815,8 @@ Sem ninguém na clareira por 10 segundos, ela volta a dormir e recupera a vida. 
 | `FoxPose` | ReplicatedStorage > Modules | Corpo, patas e nove caudas independentes de nove gomos |
 | `OrbeRachada` | ReplicatedStorage > Modules | A bola preta rachada do sopro |
 | `VfxBijudama` | ReplicatedStorage > Modules | A Bijudama do Modo Rikudou: cresce segurando, voa e estoura |
+| `VfxDomoLuz` | ReplicatedStorage > Modules | A cúpula de luz e o fogo da explosão da Bijudama (Kurama e raposa do mapa) |
+| `VfxGolpes` | ReplicatedStorage > Modules | Os efeitos do pacote nos ataques dos lutadores de anime |
 | `FoxBoss` | ServerScriptService > Combat | Cérebro e dano (tudo no servidor) |
 | `FoxClient` | StarterPlayerScripts > World | Desenho, aura, avisos e efeitos |
 | `GroundWarn` | ReplicatedStorage > Modules | Avisos vermelhos no chão e na água |
@@ -1410,6 +1412,17 @@ Só a aparência mudou: nomes, dano, alcance e tempos são os de antes.
 Quem luta de espada usa os golpes de `Sword_combo.rbxm` (`EspadaPack`). O Zoro usa os três golpes e os três cortes verdes de `greenslashos.rbxm`
 (`ZoroPack`, `VfxZoro`, `CorteZoro1/2/3.rbxmx`; refazer com `converter.py cortes`). Ficaram de fora as malhas de vento (a imagem delas só existe dentro do
 plugin em que foram feitas) e a aura em volta do corpo. Teste: `tools/sim_espada.luau`.
+
+### Efeitos do pacote nos ataques
+
+Os ataques de Naruto, Sasuke, Itigo, Zoro, Luffy (sem o despertar), Shinra, Benimaru, Goku, Tanjiro, Gojo, Sukuna, Sung Jinwoo, Kakashi, Shisui e Ituchi usam 24 efeitos do `VFXPack.rbxl` do dono do jogo
+(`tools/modelos/Golpes.rbxmx`; refazer com `converter.py golpes <arquivo>`). A tabela `PLANO`, no `VfxGolpes`, diz qual efeito aparece em cada golpe: `voa` (junto do que anda), `bate` (em cada acerto) e `fim`.
+Para trocar um efeito, basta mudar o nome, o tamanho (em raios do golpe) ou a cor na tabela. A **Bola de Fogo** do Sasuke é o efeito 77 voando e o 11 com o 67 na explosão.
+No Gojo, o Azul, o Vermelho e o Vazio Roxo chamam o pacote de dentro da própria cena (`VfxInfinito` e `VfxVazio`, opção `pack`); as esferas continuam as do `gojo.rbxm` e o domínio não mudou.
+Ficam de fora o Gear 5, o Madara, os lutadores de nome próprio e os golpes que já têm efeito próprio (Chidori, Kirin, Susanoo, Rasengan, Bijudama, Kamehameha).
+É só desenho: o dano continua no servidor. No máximo 16 desses efeitos ao mesmo tempo. Teste: `python3 tools/run_sim.py <luau> tools/sim_golpes.luau`.
+
+![Efeitos do pacote nos ataques](preview/golpes_pacote.png)
 
 ### Personalizar o personagem (`AparenciaConfig`)
 Tela inicial > PERSONALIZAR > **APARÊNCIA**: cabelo, barba, cor do cabelo, olhos, boca, nariz, camisa, calça, capa, cor da pele, raça (orelhas e chifres) e gola,
