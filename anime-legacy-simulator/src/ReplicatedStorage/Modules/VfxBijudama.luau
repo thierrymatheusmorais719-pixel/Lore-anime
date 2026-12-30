@@ -7,6 +7,9 @@
 local K = require(script.Parent:WaitForChild("LutaKit"))
 local Audio = require(script.Parent:WaitForChild("Audio"))
 local OrbeRachada = require(script.Parent:WaitForChild("OrbeRachada"))
+local Graphics = require(script.Parent:WaitForChild("Graphics"))
+local GuiService = game:GetService("GuiService")
+local Lighting = game:GetService("Lighting")
 local PowerConfig = require(script.Parent:WaitForChild("PowerConfig"))
 local kit, Formas, V, CF, ANG, TAU = K.kit, K.Formas, K.V, K.CF, K.ANG, K.TAU
 local rgb = Color3.fromRGB
@@ -161,11 +164,56 @@ local function shine(at: Vector3, color: Color3, from: number, to: number, time:
 	kit.tween(ball, time, { Size = Vector3.one * to, Transparency = 1 }, Enum.EasingStyle.Quart, Enum.EasingDirection.Out)
 end
 
+-- CLARÃO: no instante do toque tudo fica branco e volta aos poucos; raios de luz saem rente ao chão e um facho sobe. Um só por explosão, sem piscar.
+-- `force` = 0 a 1: quanto a tela clareia para quem está perto (menos com "Reduzir movimento" ou efeitos no mínimo)
+local grade: ColorCorrectionEffect?, serial = nil, 0
+function VfxBijudama.glare(ground: Vector3, radius: number, force: number)
+	local cam = workspace.CurrentCamera
+	local d = if cam then (cam.CFrame.Position - ground).Magnitude else 0
+	local reach = 160 + radius * 6
+	if d < reach then
+		if GuiService.ReducedMotionEnabled or Graphics.Current.Effects < 0.6 then
+			force *= 0.4
+		end
+		local g = grade
+		if not g or not g.Parent then
+			g = Instance.new("ColorCorrectionEffect")
+			g.Name = "ClaraoBijudama"
+			g.Parent = Lighting
+			grade = g
+		end
+		serial += 1
+		local mine, light = serial, g :: ColorCorrectionEffect
+		local top = force * (1 - 0.6 * d / reach)
+		task.spawn(function()
+			Formas.animate(1.1, function(t)
+				if mine == serial then
+					local k = if t < 0.05 then t / 0.05 elseif t < 0.14 then 1 else (1 - (t - 0.14) / 0.86) ^ 2.6
+					light.Brightness, light.Contrast, light.Saturation = 0.62 * top * k, 0.25 * top * k, -0.5 * top * k
+				end
+			end)
+			if mine == serial then
+				light:Destroy()
+				grade = nil
+			end
+		end)
+	end
+	shine(ground + UP * radius * 0.15, Color3.new(1, 1, 1), radius * 0.5, radius * 3.2, 0.5, 0)
+	local lit = kit.solid(Enum.PartType.Cylinder, Enum.Material.Neon, Color3.new(1, 1, 1), V(0.3, radius, radius), CF(ground + UP * 0.3) * ANG(0, 0, math.rad(90)), 0.75) -- o chão aceso
+	lit.Transparency = 0.1
+	kit.tween(lit, 0.7, { Size = V(0.3, radius * 6, radius * 6), Transparency = 1 }, Enum.EasingStyle.Quart, Enum.EasingDirection.Out)
+	Formas.spikes(ground + UP * radius * 0.2, Color3.new(1, 1, 1), 14, radius * 0.3, radius * 4.4, radius * 0.26, 0.5)
+	Formas.thrust(ground, UP, radius * 7, radius * 0.3, PALE, 0.6)
+	kit.light(kit.anchor(CF(ground + UP * radius * 0.5), 0.9), Color3.new(1, 1, 1), 60, 0.8)
+end
+
 function VfxBijudama.boom(s: K.Scene, _goal: Vector3, ground: Vector3, radius: number)
 	local big = chargeOf(s.ability)
 	local soil = kit.soil(ground).color
 	radius *= 1.12 + 0.2 * big -- o clarão passa um pouco do círculo do dano
 	local swell = 0.42 + 0.2 * big -- segundos em que a cúpula cresce
+	-- 0. o clarão, assim que ela toca o chão
+	VfxBijudama.glare(ground, radius, 0.85 + 0.15 * big)
 	-- 1. a cúpula negra rachada brota do chão e engole tudo; o chão abre e as ondas correm
 	Audio.play("Blast", 1, 0.5 - 0.1 * big, ground)
 	near(ground, 700, 2.6 + big, 0.9 + 0.5 * big)
@@ -211,6 +259,22 @@ function VfxBijudama.boom(s: K.Scene, _goal: Vector3, ground: Vector3, radius: n
 	task.delay(0.42, kit.ring, CF(high), PALE, radius * 1.5, radius * 1.38, 0.7, 0.3) -- o anel de nuvem em volta da coluna
 	kit.light(kit.anchor(CF(ground + UP * radius * 0.4), 1.4), VIOLET, 60, 1.2)
 	task.delay(0.35, kit.dust, ground, radius * 1.7, soil)
+	-- 3. a parede de poeira corre pelo chão muito além da explosão, e estouros menores acompanham
+	local far = K.many(12)
+	K.swarm({ n = far, mesh = "Rocha", size = function() return radius * K.rand(0.05, 0.11) end, matte = true, color = soil, life = 1.3, at = function(i, t)
+		local a, go = i / far * TAU + 0.2, K.out(t)
+		return CF(ground + V(math.cos(a), 0, math.sin(a)) * radius * (0.8 + 1.7 * go) + UP * radius * 0.7 * math.sin(math.min(1, t * 1.05) * math.pi)) * ANG(t * 9 + i, i, t * 7)
+	end })
+	for ring = 1, 3 do
+		task.delay(0.12 * ring, function()
+			local r = radius * (1 + ring * 0.45)
+			kit.groundRing(ground + V(0, 0.6, 0), if ring == 2 then BLOOD else PALE, r * 1.25, 0.7, 4)
+			for i = 1, 6 do
+				local at = K.floor(ground + V(math.cos(i * 1.05 + ring), 0, math.sin(i * 1.05 + ring)) * r + UP * 6)
+				kit.dust(at, radius * 0.5, soil)
+			end
+		end)
+	end
 end
 
 return VfxBijudama

@@ -17,6 +17,7 @@ local VfxMalha = require(script.Parent:WaitForChild("VfxMalha"))
 local Audio = require(script.Parent:WaitForChild("Audio"))
 local Temas = require(script.Parent:WaitForChild("LutasTemas"))
 local VfxVazio = require(script.Parent:WaitForChild("VfxVazio"))
+local LutasVento = require(script.Parent:WaitForChild("LutasVento"))
 local ArcoArtes = require(script.Parent:WaitForChild("ArcoArtes"))
 local VfxArtes = require(script.Parent:WaitForChild("VfxArtes"))
 local Borracha = require(script.Parent:WaitForChild("Borracha"))
@@ -790,6 +791,9 @@ local SPECIAL: { [string]: K.Draw } = {
 	}),
 }
 
+for id, draw in pairs(LutasVento.Draw) do -- esfera, disco e clones do Vendaval
+	SPECIAL[id] = draw
+end
 for id, draw in pairs(ArcoArtes.Draw) do -- os golpes do ArcoVoltaico com cena própria
 	SPECIAL[id] = draw
 end

@@ -437,6 +437,19 @@ Personagem, guerreiros, nomes e cenas originais. Quem usa comanda guardas de um 
 
 ### 1.7.5 Kakashi, Shisui, Ituchi, Modo Sábio, Gamabunta, Modo Rikudou e Kurama
 
+**Golpes do Naruto (Vendaval)** — números em `PowerConfig`, dano no servidor (`Combat/Elementos`), desenho em `LutasVento` e `Clones`:
+
+| Tecla | Normal | Chakra Desperto (Q) | Modo Rikudou (P) |
+|---|---|---|---|
+| Z | Rasengan | Rasengan Gigante | Garras do Sol |
+| X | Jutsu Clones das Sombras | Barragem de Clones | Nove Caudas |
+| C | Rasen Shuriken (corta 6 vezes) | Rasengan Duplo | Bijudama |
+| V | Jutsu Multiclones das Sombras | Chuva de Rasengans | Rasen Shuriken Bijudama (corta 7 vezes) |
+| F | Jutsu de Substituição | Revide dos Clones | Muralha das Orbes |
+
+Os clones são cópias do corpo do jogador, com a roupa dele, só na tela: sem colisão e no máximo 18 ao mesmo tempo (`Clones.Most`). A Bijudama solta um clarão ao tocar o chão (`VfxBijudama.glare`), mais fraco com "Reduzir movimento" ou efeitos no mínimo. Teste: `tools/sim_naruto.luau`.
+
+
 **Kakashi, Shisui e Ituchi** são lutadores grátis (lista *Fighters* do `PowerConfig`, Ids `Trovoada`, `Miragem` e `Corvos`). No Despertar (Q) o guardião
 do arquivo `.blend` enviado pelo dono do jogo aparece em volta deles por 100 segundos. Tamanho, alcance e dano de cada um: `GameConfig.Guardioes`.
 

@@ -532,7 +532,15 @@ function shapes.Orb(c)
 		task.wait(dist / a.Speed)
 		if alive(c) then
 			smash(c, origin + c.dir * dist)
-			strikeAll(c, Targets.around(c.player, origin + c.dir * dist, c.size), origin + c.dir * dist)
+			local at = origin + c.dir * dist
+			strikeAll(c, Targets.around(c.player, at, c.size), at)
+			for _ = 1, (a :: any).Cortes or 0 do -- a cúpula fica aberta e continua cortando quem está dentro
+				task.wait(a.Interval)
+				if not alive(c) then
+					return
+				end
+				strikeAll(c, Targets.around(c.player, at, c.size), at, 0.4)
+			end
 		end
 	end)
 	return true

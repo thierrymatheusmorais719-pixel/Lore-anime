@@ -98,7 +98,7 @@ function LutaKit.piece(name: string, cf: CFrame, size: Vector3, color: Color3, l
 		return made
 	end
 	local plain = PLAIN[name] or V(1, 1, 1)
-	local p = kit.solid(Enum.PartType.Block, if matte then Enum.Material.SmoothPlastic else Enum.Material.Neon, color, plain * size, cf, life)
+	local p = kit.solid(if name == "Esfera" then Enum.PartType.Ball elseif name == "Anel" then Enum.PartType.Cylinder else Enum.PartType.Block, if matte then Enum.Material.SmoothPlastic else Enum.Material.Neon, color, plain * size, cf, life)
 	p.Transparency = alpha or 0
 	return { part = p, move = function(to: CFrame, s: Vector3)
 		p.CFrame, p.Size = to, plain * s

@@ -147,8 +147,9 @@ do
 end
 check(shows(fox.Label) and not shows(toad.Label), "a tecla G agora mostra a Kurama, sem botão repetido")
 
-print("GOLPES")
-for _, a in ipairs(list) do
+print("GOLPES") -- os outros dois (V e F) ficam em sim_naruto
+for i = 1, 3 do
+	local a = list[i]
 	local seen, n = cast(a, if a.Slot == "Z" then 30 else 27)
 	check(seen and n > 0, a.Slot .. " " .. a.Name .. ": sai e acerta", n)
 end

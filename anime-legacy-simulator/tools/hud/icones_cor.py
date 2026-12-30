@@ -227,10 +227,19 @@ def fists(art, *at, light=SKIN, dark=C(190, 110, 80)):
     return art
 def kick(art, c): return boot(art.fire(crescent(.8, 230, 390, .4, -.06, .06), c, YEL), .3, .02, .66, 24)
 def slashes(art, c, n=3, core=WHITE): return art.fire(lambda p: [p.stroke([(-.86 + i * .3, .4 + i * .22), (-.1 + i * .16, -.02 + i * .16), (.5 + i * .3 - .3, -.86 + i * .3)], .02, .16) or p.arc(-.3 + i * .22, -.3 + i * .22, .78, 10, 80, .2) for i in range(n)], c, core, .08)
+def foices(art, c, core, r=.92, n=3): # o disco de vento: foices em volta de uma esfera
+    return art.fire(lambda p: [p.poly(*[P(k * 360 / n + a, r * (.42 + .58 * a / 95)) for a in range(0, 96, 8)], *[P(k * 360 / n + a, r * (.36 + .3 * a / 95)) for a in range(88, -1, -8)]) for k in range(n)], c, core, .08)
 hero("Vendaval",
-    lambda: rasen(A("azul", 22).cel(hand(0, -.52, .8), SKIN, C(200, 130, 90)), 0, .18, .46), lambda: NARU(NARU(NARU(A("ceu", 18), -.52, .02, .62), .52, .02, .62), 0, -.2, .86), lambda: fists(A("ouro", 22), (-.42, .38, .5), (.44, .34, .5), (-.02, -.26, .74)),
-    lambda: rasen(speed(A("ceu", 0), SKY), .34, 0, .44), lambda: NARU(A("ouro", 0).fire(swirl(3, .95, .16, 220, 0, 0, .3), ORANGE, YEL, .07), 0, -.06, .82), lambda: rasen(A("azul", 26, 3).fire(crescent(.88, 20, 160, .12), WHITE), 0, 0, .7), lambda: NARU(NARU(NARU(NARU(A("fogo", 20), -.6, .24, .5), .6, .24, .5), -.3, -.16, .62), .34, -.18, .66),
-    lambda: NARU(fire_man(A("fogo", 0)), 0, -.24, .7), lambda: rasen(A("sangue", 24, 2).fire(burst(12, .94, .6), ORANGE, YEL), 0, 0, .5, C(255, 90, 90)), lambda: A("ceu").fire(swirl(4, .92, .2, -240), CYAN, WHITE).cel(lambda p: p.poly((0, .7), (.4, .2), (.16, .2), (.16, -.6), (-.16, -.6), (-.16, .2), (-.4, .2)), WHITE, SKY))
+    lambda: rasen(A("azul", 22).cel(hand(0, -.52, .8), SKIN, C(200, 130, 90)), 0, .18, .46),
+    lambda: NARU(NARU(NARU(A("ceu", 18), -.52, .02, .62), .52, .02, .62), 0, -.2, .86),
+    lambda: rasen(foices(A("azul", 0), SKY, WHITE), 0, 0, .34),
+    lambda: NARU(NARU(NARU(NARU(NARU(NARU(A("ouro", 22, 3), -.62, .42, .4), .62, .42, .4), 0, .5, .4), -.4, .02, .54), .4, .02, .54), 0, -.36, .72),
+    lambda: A("verde", 0).fire(swirl(3, .95, .14, 220, 0, 0, .3), WHITE, WHITE, .05).cel(lambda p: p.poly((-.34, .66), (.34, .66), (.34, -.7), (-.34, -.7)), C(196, 140, 88), C(110, 70, 40)).cel(lambda p: p.poly((-.38, .16), (.38, .16), (.38, -.1), (-.38, -.1)), ORANGE, C(190, 70, 10), .03).cel(lambda p: p.arc(0, .64, .2, 0, 360, .1), C(230, 186, 130), C(150, 100, 60), .02),
+    lambda: rasen(A("fogo", 26, 3).fire(crescent(.88, 20, 160, .12), YEL).cel(hand(0, -.86, .5), SKIN, C(200, 130, 90)), 0, .12, .68, C(255, 170, 60)),
+    lambda: NARU(NARU(kick(A("fogo", 20), ORANGE), -.56, .46, .44), -.5, -.42, .44),
+    lambda: rasen(rasen(speed(A("ouro", 0), ORANGE), -.4, -.1, .42), .42, .14, .42, C(255, 170, 60)),
+    lambda: rasen(rasen(rasen(A("noite", 24, 2).fire(lambda p: [p.stroke([(x + .2, 1), (x, y)], .02, .1) for x, y in ((-.46, .2), (.08, -.3), (.5, .3))], SKY, WHITE, .06), -.46, .2, .3), .5, .3, .3, C(255, 170, 60)), .04, -.34, .44),
+    lambda: NARU(A("sangue", 0).fire(burst(12, .94, .6), ORANGE, YEL), 0, -.1, .8))
 BONE, BLACKB = C(240, 236, 224), C(58, 60, 78)
 moonsword = lambda art, x=-.34, y=-.36, a=50, s=1.: sword(art, x, y, a, s, C(110, 112, 136), C(22, 20, 32), WINE, C(150, 24, 40))
 hero("Umbral",
@@ -346,6 +355,8 @@ simple("Kurama", lambda: raposa(A("ouro", 24, 5)))
 simple("VendavalRikudouZ", lambda: A("fogo", 24, 2).cel(lambda p: [p.poly((x - .1, .8 - d), (x + .3, .1), (x - .06, -.84 + d), (x + .06, .1)) for x, d in ((-.62, .16), (-.12, 0), (.38, .16))], C(255, 240, 150), SUN2))
 simple("VendavalRikudouX", lambda: caudas(A("noite", 22, 2), 9, .12, .1, 1., -.62))
 simple("VendavalRikudouC", lambda: A("noite", 24, 4).glow(ball(.56), C(170, 90, 255), .3).cel(ball(.56), C(60, 24, 90), C(10, 4, 18)).fire(lambda p: (D.bolt(p, -.16, .0, .8), D.bolt(p, .2, .1, .6)), RUBRO, WHITE, .06))
+simple("VendavalRikudouV", lambda: foices(A("noite", 24, 5), C(176, 90, 255), YEL).cel(ball(.34), C(60, 24, 90), C(10, 4, 18)).fire(lambda p: D.bolt(p, 0, 0, .5), RUBRO, WHITE, .05))
+simple("VendavalRikudouF", lambda: ninja(A("ouro", 0), 0, -.12, .56, SUN, SUN2).cel(lambda p: [p.disc(*P(90 + k * 40, .74), .17) for k in range(9)], C(70, 60, 90), C(8, 6, 12), .03))
 hero("Corvos",
     lambda: corvos(A("sangue", 0), (-.44, .42, .42, 20), (-.4, -.46, .42, -14), (.2, 0, .78, 4)), lambda: corvos(A("noite", 0).fire(crescent(.8, 200, 330, .2, 0, .08), RUBRO, YEL), (0, -.02, .86, 60)), lambda: corvos(A("sangue", 0).fire(flames((0, -.8, 1.6, .42), (-.5, -.8, 1.1, .26, -.1), (.5, -.8, 1.1, .26, .1)), RUBRO, YEL), (0, .24, .5, 90)),
     lambda: corvos(A("sangue", 0).fire(swirl(3, .95, .16, 260, 0, 0, .2), RUBRO, YEL, .08), (-.4, .44, .36, 40), (.46, .34, .36, -60), (.36, -.46, .36, -150), (-.46, -.36, .36, 130)), lambda: corvos(dome(A("sangue", 0), RUBRO, False), (0, 0, .7, 90)),

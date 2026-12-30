@@ -21,7 +21,7 @@ me.Parent = workspace
 me:PivotTo(CFrame.new(0, 3, 0))
 p.Character = me
 local fxFolder = Instance.new("Folder")
-local REAL = PART == "aura" or PART == "sinal" or PART == "onda" or PART == "guerra" or PART == "elem" or PART == "quadro" or PART == "regente" or PART == "luta" or PART == "segurar" or PART == "pacote" or PART == "golpes" or PART == "gear5" or PART == "punho" or PART == "fogo" or PART == "roupa" or PART == "vigia" or PART == "imperfeito" or PART == "armadura" or PART == "animaossos" or PART == "animaarmadura" or PART == "animamadara" or PART == "vigiagolpes" or PART == "pisada" or PART == "olhar" or PART == "olharmadara" or PART == "raposa" or PART == "guardioes" or PART == "sabio" or PART == "rikudou" or PART == "animakakashi" or PART == "animashisui" or PART == "animaituchi" or PART == "animagamabunta" or PART == "animadourada" or PART == "animakurama" -- roda o ClientController de verdade
+local REAL = PART == "aura" or PART == "sinal" or PART == "onda" or PART == "guerra" or PART == "elem" or PART == "quadro" or PART == "regente" or PART == "luta" or PART == "segurar" or PART == "pacote" or PART == "golpes" or PART == "gear5" or PART == "punho" or PART == "fogo" or PART == "roupa" or PART == "vigia" or PART == "imperfeito" or PART == "armadura" or PART == "animaossos" or PART == "animaarmadura" or PART == "animamadara" or PART == "vigiagolpes" or PART == "pisada" or PART == "olhar" or PART == "olharmadara" or PART == "raposa" or PART == "guardioes" or PART == "sabio" or PART == "rikudou" or PART == "vento" or PART == "animakakashi" or PART == "animashisui" or PART == "animaituchi" or PART == "animagamabunta" or PART == "animadourada" or PART == "animakurama" -- roda o ClientController de verdade
 fxFolder.Name = if REAL then "Antiga" else "LocalFx" -- no sinal, quem cria a pasta é o ClientController
 fxFolder.Parent = workspace
 require(RS.Modules.Vfx).start(fxFolder)
@@ -77,7 +77,7 @@ local function export(name, eye, look, fov)
 				local _, solved = __MOCK_SOLVE(me)
 				d.CFrame = (solved[weld.Part0] or weld.Part0.CFrame) * weld.C0 * weld.C1:Inverse()
 			end
-			table.insert(list, part(if own then own elseif d.Name == "SphereCore" then "Sea:Orbe/Casca" elseif d.Name == "SphereFlame" then "Sea:Orbe/Chama1" elseif string.sub(d.Name, 1, 7) == "Energia" then "Sea:Energia/" .. string.sub(d.Name, 8) elseif string.sub(d.Name, 1, 7) == "Glaciar" then "Sea:Glaciar/" .. string.sub(d.Name, 8) elseif string.sub(d.Name, 1, 6) == "Duelos" then "Sea:Duelos/" .. string.sub(d.Name, 7) elseif string.sub(d.Name, 1, 5) == "Lutas" and not SOLID[string.sub(d.Name, 6)] then "Sea:Lutas/" .. string.sub(d.Name, 6) elseif string.sub(d.Name, 1, 4) == "Fera" then "Sea:Fera/" .. string.sub(d.Name, 5) elseif string.sub(d.Name, 1, 8) == "Borracha" then "Sea:Borracha/" .. string.sub(d.Name, 9) elseif string.sub(d.Name, 1, 5) == "Nuvem" then "Sea:Nuvem/" .. string.sub(d.Name, 6) elseif string.sub(d.Name, 1, 6) == "Cupula" then "Sea:Cupula/" .. string.sub(d.Name, 7) elseif string.sub(d.Name, 1, 9) == "Santuario" then "Sea:Santuario/" .. string.sub(d.Name, 10) elseif string.sub(d.Name, 1, 6) == "Rochas" then "Sea:Rochas/" .. string.sub(d.Name, 7) elseif string.sub(d.Name, 1, 3) == "Lua" then "Sea:Lua/" .. string.sub(d.Name, 4) elseif string.sub(d.Name, 1, 7) == "Meteoro" then "Sea:Meteoro/" .. string.sub(d.Name, 8) elseif string.sub(d.Name, 1, 6) == "Zenite" and (d.Name == "ZeniteRock" or d.Name == "ZeniteGlow") then "Sea:Meteoro/" .. string.sub(d.Name, 7) elseif string.sub(d.Name, 1, 8) == "Explosao" then "Sea:Explosao/" .. string.sub(d.Name, 9) elseif giant then "Sea:Colosso/" .. (if string.find(d.Name, "Sword") then "Sword" else d.Name) else d.Shape and d.Shape.Name or "Block", d.Size, d.CFrame, d.Color, d.Material.Name, d.Transparency or 0))
+			table.insert(list, part(if own then own elseif d.Name == "Head" and d.Parent.Name == "Clone" then "Head" elseif d.Name == "SphereCore" then "Sea:Orbe/Casca" elseif d.Name == "SphereFlame" then "Sea:Orbe/Chama1" elseif string.sub(d.Name, 1, 7) == "Energia" then "Sea:Energia/" .. string.sub(d.Name, 8) elseif string.sub(d.Name, 1, 7) == "Glaciar" then "Sea:Glaciar/" .. string.sub(d.Name, 8) elseif string.sub(d.Name, 1, 6) == "Duelos" then "Sea:Duelos/" .. string.sub(d.Name, 7) elseif string.sub(d.Name, 1, 5) == "Lutas" and not SOLID[string.sub(d.Name, 6)] then "Sea:Lutas/" .. string.sub(d.Name, 6) elseif string.sub(d.Name, 1, 4) == "Fera" then "Sea:Fera/" .. string.sub(d.Name, 5) elseif string.sub(d.Name, 1, 8) == "Borracha" then "Sea:Borracha/" .. string.sub(d.Name, 9) elseif string.sub(d.Name, 1, 5) == "Nuvem" then "Sea:Nuvem/" .. string.sub(d.Name, 6) elseif string.sub(d.Name, 1, 6) == "Cupula" then "Sea:Cupula/" .. string.sub(d.Name, 7) elseif string.sub(d.Name, 1, 9) == "Santuario" then "Sea:Santuario/" .. string.sub(d.Name, 10) elseif string.sub(d.Name, 1, 6) == "Rochas" then "Sea:Rochas/" .. string.sub(d.Name, 7) elseif string.sub(d.Name, 1, 3) == "Lua" then "Sea:Lua/" .. string.sub(d.Name, 4) elseif string.sub(d.Name, 1, 7) == "Meteoro" then "Sea:Meteoro/" .. string.sub(d.Name, 8) elseif string.sub(d.Name, 1, 6) == "Zenite" and (d.Name == "ZeniteRock" or d.Name == "ZeniteGlow") then "Sea:Meteoro/" .. string.sub(d.Name, 7) elseif string.sub(d.Name, 1, 8) == "Explosao" then "Sea:Explosao/" .. string.sub(d.Name, 9) elseif giant then "Sea:Colosso/" .. (if string.find(d.Name, "Sword") then "Sword" else d.Name) else d.Shape and d.Shape.Name or "Block", d.Size, d.CFrame, d.Color, d.Material.Name, d.Transparency or 0))
 		end
 	end
 	local waves = workspace:FindFirstChild("OndasGear5")
@@ -102,7 +102,7 @@ local function export(name, eye, look, fov)
 			table.insert(list, part("Sea:Dedos/" .. (if d.Name == "SignFinger" then "Falange" else "Palma"), d.Size, cfs[d], d.Color, "SmoothPlastic", 0))
 		elseif string.sub(d.Name, 1, 5) == "Lutas" and cfs[d] then
 			table.insert(list, cloth(d, cfs[d]))
-		elseif d.Parent == me and BICOLOR[d.Name] and (d.LocalTransparencyModifier or 0) < 1 then -- manga e mão, calça e bota
+		elseif (d.Parent == me or d.Parent and d.Parent.Name == "Clone") and BICOLOR[d.Name] and (d.LocalTransparencyModifier or 0) < 1 then -- manga e mão, calça e bota
 			local tone, tip = BICOLOR[d.Name][1], BICOLOR[d.Name][2]
 			table.insert(list, part("Rounded", V(1, 1.42, 1), cfs[d] * CFrame.new(0, 0.29, 0), tone, "Fabric", 0))
 			table.insert(list, part("Rounded", V(0.96, 0.64, 0.96), cfs[d] * CFrame.new(0, -0.68, 0), tip, "Fabric", 0))
@@ -116,7 +116,7 @@ local function export(name, eye, look, fov)
 		elseif string.sub(d.Name, 1, 4) == "Tufo" and cfs[d] then
 			table.insert(list, part("Ball", d.Size, cfs[d], d.Color, "SmoothPlastic", 0))
 		elseif d.Name ~= "HumanoidRootPart" and cfs[d] and (d.Transparency or 0) < 1 and (d.LocalTransparencyModifier or 0) < 1 then
-			table.insert(list, part(if d.Name == "Head" or d.Name == "OlharRosto" then "Head" else "Rounded", if d.Name == "OlharRosto" or d.Name == "Head" and d.Parent == me then V(1.2, 1.2, 1.2) else d.Size, cfs[d], LOOK[if d.Name == "OlharRosto" then "Head" else d.Name] or (if REAL then rgb(234, 188, 152) else rgb(214, 208, 204)), "Fabric", 0))
+			table.insert(list, part(if d.Name == "Head" or d.Name == "OlharRosto" then "Head" else "Rounded", if d.Name == "OlharRosto" or d.Name == "Head" and (d.Parent == me or d.Parent.Name == "Clone") then V(1.2, 1.2, 1.2) else d.Size, cfs[d], LOOK[if d.Name == "OlharRosto" then "Head" else d.Name] or (if REAL then rgb(234, 188, 152) else rgb(214, 208, 204)), "Fabric", 0))
 		end
 	end
 	if not eye then
@@ -328,7 +328,7 @@ if PART == "poses" then
 						low, who = y, d.Name
 					end
 					local tone = if d.Name == "Head" then rgb(234, 188, 152) elseif string.find(d.Name, "Right") then rgb(214, 96, 60) elseif string.find(d.Name, "Left") then rgb(60, 120, 214) else rgb(52, 58, 80)
-					table.insert(list, part(if d.Name == "Head" then "Head" else "Rounded", if d.Name == "Head" and d.Parent == me then V(1.2, 1.2, 1.2) else d.Size, cfs[d], tone, "Fabric", 0))
+					table.insert(list, part(if d.Name == "Head" then "Head" else "Rounded", if d.Name == "Head" and (d.Parent == me or d.Parent.Name == "Clone") then V(1.2, 1.2, 1.2) else d.Size, cfs[d], tone, "Fabric", 0))
 				end
 			end
 			if GUERRA == "LaminaVentania" then
@@ -781,6 +781,50 @@ if REAL then -- expansão de domínio com o ClientController real: sinal de mão
 		end
 		for _, e in ipairs(SIM.errors) do
 			print("ERRO: " .. e)
+		end
+		return
+	end
+	if PART == "vento" then -- os golpes do Vendaval. GUERRA = "base", "alta" ou "rikudou"
+		local fire, PC = RS.Remotes.PowerEffect, require(RS.Modules.PowerConfig)
+		local kit = PC.kit("Vendaval")
+		p:SetAttribute("EquippedPower", "Vendaval")
+		for name, c in pairs({ Torso = rgb(44, 49, 68), ["Right Arm"] = rgb(38, 42, 58), ["Left Arm"] = rgb(38, 42, 58), ["Right Leg"] = rgb(30, 32, 44), ["Left Leg"] = rgb(30, 32, 44), Head = rgb(234, 188, 152) }) do
+			if me:FindFirstChild(name) then me[name].Color = c end -- os clones copiam a cor do corpo
+		end
+		if GUERRA == "rikudou" then p:SetAttribute("Rikudou", true) end
+		if GUERRA == "alta" then p:SetAttribute("Awakened", true) end
+		SIM.frames(700)
+		for _, a in ipairs(if GUERRA == "base" then kit.Abilities elseif GUERRA == "alta" then kit.Awake else { PC.SunKits.Vendaval[4], PC.SunKits.Vendaval[5] }) do
+			local at = ORIGIN + AHEAD * (if a.Shape == "Burst" then a.Range else 0)
+			local guard = a.Shape == "Counter" or a.Shape == "Shield"
+			fire:FireClient(p, p, "Vendaval", a.Id, at, AHEAD, if guard then a.Duration elseif a.Shape == "Dash" then a.Range else a.Size, if a.Shape == "Dash" then a.Range / a.Speed else a.CastTime)
+			local wait = if a.Shape == "Orb" then { a.CastTime * 0.8, a.CastTime + 0.2, a.CastTime + 0.55, a.CastTime + 0.95 } elseif guard then { 0.6, 1.1, 1.3 } elseif a.Shape == "Dash" then { 0.18, 0.42 }
+				else { a.CastTime * 0.75, a.CastTime + a.Interval * a.Hits * 0.5, a.CastTime + a.Interval * a.Hits + 0.08 }
+			local gone, shot = 0, false
+			for k, t in ipairs(wait) do
+				local goal = math.round(t * 60)
+				local mark = if a.Shape == "Orb" then math.round(a.CastTime * 60) else 60
+				if not shot and goal > mark and (guard or a.Shape == "Orb") then
+					SIM.frames(mark - gone) gone, shot = mark, true
+					fire:FireClient(p, p, "Vendaval", a.Id, ORIGIN, AHEAD, if guard then "quebra" else "tiro", if guard then a.Size else 45)
+				end
+				SIM.frames(goal - gone) gone = goal
+				local view = if GUERRA == "alta" and a.Slot == "V" and k == 1 then 12 else 0
+				local far = if a.Slot == "V" or a.Shape == "Orb" then 1.7 else 1
+				export("luta_vento_" .. GUERRA .. "_" .. a.Slot .. k, V(-20 * far, 9 * far, 6 * far), V(0, 3 * far + view, if a.Shape == "Orb" then -22 else -7), 60)
+			end
+			SIM.frames(300)
+		end
+		if GUERRA == "rikudou" then -- o clarão da Bijudama no chão, de longe
+			local a = PC.SunKits.Vendaval[3]
+			fire:FireClient(p, p, "Vendaval", a.Id, ORIGIN, AHEAD, a.Size, 0.45, 0.5)
+			SIM.frames(28)
+			fire:FireClient(p, p, "Vendaval", a.Id, ORIGIN, AHEAD, "tiro", 130, 0.5)
+			local last = 0
+			for i, f in ipairs({ 50, 63, 69, 78, 96, 120 }) do
+				SIM.frames(f - last) last = f
+				export("luta_vento_rikudou_bomba" .. i, V(-190, 60, 40), V(0, 40, -110), 62)
+			end
 		end
 		return
 	end
