@@ -138,6 +138,7 @@ def main():
         for m in re.finditer(r'Name = "([\w-]+)".*?Data = "(.*?)"', open(os.path.join(folder, f), encoding="utf-8").read(), re.S):
             beasts["Sea:%s/%s" % (re.sub(r"\d+\.luau$", "", f), m[1])] = m[2]
     json.dump(beasts, open(os.path.join(DATA, "sea.json"), "w"))
+    shutil.copy(os.path.join(HERE, "..", "modelos", "cascos.json"), os.path.join(DATA, "cascos.json")) # forma aproximada dos modelos do dono
     # fontes locais (Fredoka One ~ FredokaOne do Roblox; Montserrat ~ Gotham)
     fonts(nm)
     # servidor HTTP: /vendor/three -> node_modules/three ; /preview -> esta pasta

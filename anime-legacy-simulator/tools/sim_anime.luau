@@ -469,6 +469,9 @@ do
 	end
 	local function world(att)
 		local host = att.Parent
+		if host and host.ClassName == "Attachment" and not att:IsA("BasePart") then -- ponto dentro de ponto
+			return world(host) * (att.CFrame or CFrame.new())
+		end
 		return att:IsA("BasePart") and att.CFrame or host.CFrame * (att.CFrame or CFrame.new(att.Position or Vector3.zero))
 	end
 	local DIR = { Top = Vector3.yAxis, Bottom = -Vector3.yAxis, Front = -Vector3.zAxis, Back = Vector3.zAxis, Right = Vector3.xAxis, Left = -Vector3.xAxis }

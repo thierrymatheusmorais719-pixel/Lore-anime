@@ -12,6 +12,10 @@
     "Lighting": { "$properties": { "Technology": "Future" } },
     "ReplicatedStorage": {
       "Modules": { "$path": "src/ReplicatedStorage/Modules" },
+      "Modelos": {
+        "$className": "Folder",
+        "PortalMenu": { "$path": "tools/modelos/PortalMenu.rbxmx" }
+      },
       "Remotes": {
         "$className": "Folder",
         "AttackRequest": { "$className": "RemoteEvent" },

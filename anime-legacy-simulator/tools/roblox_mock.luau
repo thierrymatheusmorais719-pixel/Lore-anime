@@ -218,7 +218,10 @@ local function lookAt(pos, target)
 	return cf(pos.X, pos.Y, pos.Z, { right.X, u.X, back.X, right.Y, u.Y, back.Y, right.Z, u.Z, back.Z })
 end
 CFrame = {
-	new = function(a, b, c, qx, qy, qz, qw)
+	new = function(a, b, c, qx, qy, qz, qw, ...)
+		if ... ~= nil then -- 12 números: posição e a matriz do giro, linha por linha
+			return cf(a, b, c, { qx, qy, qz, qw, ... })
+		end
 		if qw ~= nil then
 			-- quatérnio (x, y, z, w) -> matriz
 			local l = math.sqrt(qx * qx + qy * qy + qz * qz + qw * qw)

@@ -12,6 +12,8 @@ Uso: python3 tools/run_sim.py [caminho/do/luau] [cenario.luau]
 O simulador NÃO é o Roblox: não há renderização, colisão real, rede, nem o motor de física.
 """
 import os, re, subprocess, sys, tempfile
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "modelos"))
+from no_simulador import modelos
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 SRC = os.path.join(HERE, "..", "src")
@@ -32,6 +34,7 @@ def main():
             "local SSS = game:GetService('ServerScriptService')",
             "local Modules = Instance.new('Folder'); Modules.Name = 'Modules'; Modules.Parent = RS",
             "GAME = { server = {}, client = {} }"]
+    tree.append(modelos()) # os modelos prontos (.rbxmx) que o Rojo põe em ReplicatedStorage > Modelos
     mods = os.path.join(SRC, "ReplicatedStorage", "Modules")
     for f in sorted(os.listdir(mods)):
         if f.endswith(".luau"):

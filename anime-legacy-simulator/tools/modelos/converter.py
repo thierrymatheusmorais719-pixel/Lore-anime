@@ -1,0 +1,124 @@
+"""Transforma os modelos enviados pelo dono do jogo em arquivos que entram no jogo pelo Rojo (ReplicatedStorage > Modelos).
+Uso (Python com numpy e zstandard):  python converter.py portal <Portal.rbxm>
+Malhas, imagens, partículas, cores e tempos saem do arquivo como estão; só mudam o lugar, o tamanho e o que é de física.
+Também guarda em cascos.json a forma aproximada de cada malha (a casca de colisão que vem no arquivo), usada só nas fotos fora do Roblox.
+"""
+import json, os, re, struct, sys
+import numpy as np
+import xml.etree.ElementTree as ET
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from ler_rbx import giro, ler
+AQUI = os.path.dirname(os.path.abspath(__file__))
+
+TIPOS = {
+    "bool": "Anchored CanCollide CanTouch CanQuery CastShadow Massless DoubleSided Enabled LockedToPart FlipbookStartRandom WindAffectsDrag FaceCamera Shadows",
+    "float": "Transparency Reflectance Brightness Drag LightEmission LightInfluence Rate ShapePartial TimeScale VelocityInheritance ZOffset Width0 Width1 CurveSize0 CurveSize1 TextureLength TextureSpeed Range Angle",
+    "int": "Segments",
+    "token": "Material shape EmissionDirection FlipbookLayout FlipbookMode Orientation Shape ShapeInOut ShapeStyle TextureMode Face CollisionFidelity RenderFidelity",
+    "Vector3": "size InitialSize Acceleration", "Vector2": "SpreadAngle", "CoordinateFrame": "CFrame",
+    "NumberRange": "Lifetime Speed RotSpeed Rotation FlipbookFramerate", "NumberSequence": "Size Squash", "ColorSequence": "", "Content": "MeshId TextureID Texture", "Ref": "Attachment0 Attachment1",
+}
+TIPO = {n: t for t, ns in TIPOS.items() for n in ns.split()}
+CLASSES = {
+    "MeshPart": "Anchored CanCollide CanTouch CanQuery CastShadow CFrame Color3uint8 Material MeshId TextureID size InitialSize Transparency Reflectance DoubleSided CollisionFidelity RenderFidelity Massless",
+    "Part": "Anchored CanCollide CanTouch CanQuery CastShadow CFrame Color3uint8 Material size Transparency shape Massless",
+    "Attachment": "CFrame", "Model": "", "Folder": "",
+    "ParticleEmitter": "Acceleration Brightness Color Drag EmissionDirection Enabled FlipbookFramerate FlipbookLayout FlipbookMode FlipbookStartRandom Lifetime LightEmission LightInfluence LockedToPart Orientation Rate RotSpeed Rotation Shape ShapeInOut ShapePartial ShapeStyle Size Speed SpreadAngle Squash Texture TimeScale Transparency VelocityInheritance WindAffectsDrag ZOffset",
+    "Beam": "Attachment0 Attachment1 Brightness Color CurveSize0 CurveSize1 Enabled FaceCamera LightEmission LightInfluence Segments Texture TextureLength TextureMode TextureSpeed Transparency Width0 Width1 ZOffset",
+    "PointLight": "Brightness Color Enabled Range Shadows", "SpotLight": "Angle Brightness Color Enabled Face Range Shadows",
+}
+g = lambda x: "%g" % round(float(x), 5)
+
+def matriz(cf):
+    m = np.eye(4); m[:3, :3] = np.array(giro(cf[1])).reshape(3, 3); m[:3, 3] = cf[0]
+    return m
+def estica(p, k): # partículas e luzes crescem junto com o modelo
+    p = dict(p)
+    p["Size"] = [[a, b * k, c * k] for a, b, c in p["Size"]]
+    p["Speed"] = [v * k for v in p["Speed"]]; p["Acceleration"] = [v * k for v in p["Acceleration"]]; p["ZOffset"] *= k
+    return p
+
+class Escritor:
+    """Escreve um .rbxmx. `base` é o ponto que vira o meio do modelo; `k`, quanto ele cresce."""
+    def __init__(self, objetos, base=None, k=1.0, muda=None):
+        self.O, self.inv, self.k, self.muda = objetos, np.linalg.inv(base) if base is not None else np.eye(4), k, muda or (lambda o, p: p)
+        self.raiz = ET.Element("roblox", version="4"); self.refs = set()
+    def valor(self, pai, nome, v):
+        tipo = TIPO.get(nome)
+        if nome == "Transparency" and isinstance(v, list): tipo = "NumberSequence"
+        if nome == "Color": tipo = "ColorSequence" if isinstance(v, list) else "Color3"
+        if nome == "Color3uint8": tipo = "Color3uint8"
+        e = ET.SubElement(pai, tipo, name=nome)
+        if tipo == "bool": e.text = str(bool(v)).lower()
+        elif tipo == "float": e.text = g(v)
+        elif tipo in ("int", "token"): e.text = str(v)
+        elif tipo in ("Vector3", "Vector2"):
+            for eixo, x in zip("XYZ", v): ET.SubElement(e, eixo).text = g(x)
+        elif tipo == "CoordinateFrame":
+            for n, x in zip(["X", "Y", "Z"] + ["R%d%d" % (a, b) for a in range(3) for b in range(3)], list(v[:3, 3]) + list(v[:3, :3].reshape(9))): ET.SubElement(e, n).text = g(x)
+        elif tipo == "NumberRange": e.text = "%s %s" % (g(v[0]), g(v[1]))
+        elif tipo in ("NumberSequence", "ColorSequence"): e.text = " ".join(g(x) for ponto in v for x in ponto)
+        elif tipo == "Color3":
+            for eixo, x in zip("RGB", v): ET.SubElement(e, eixo).text = g(x)
+        elif tipo == "Color3uint8": e.text = str(0xFF000000 | round(v[0] * 255) << 16 | round(v[1] * 255) << 8 | round(v[2] * 255))
+        elif tipo == "Content":
+            m = re.search(r"(\d+)\s*$", v or "")
+            ET.SubElement(e, "url" if m else "null").text = "rbxassetid://" + m[1] if m else None
+        elif tipo == "Ref": e.text = "R%d" % v if v in self.O else "null"
+    def item(self, pai, r, nome=None, filhos=True):
+        o = self.O[r]; c = o["c"]
+        if c not in CLASSES: return None
+        p = dict(o["p"])
+        if c in ("MeshPart", "Part"):
+            m = self.inv @ matriz(p["CFrame"]); m[:3, 3] *= self.k
+            p.update(CFrame=m, Anchored=True, CanCollide=False, CanTouch=False, CanQuery=False, Massless=True, CollisionFidelity=2)
+            p["size"] = [v * self.k for v in p["size"]]
+            if p.get("TextureID") is None: p["TextureID"] = ""
+        elif c == "Attachment":
+            m = matriz(p["CFrame"]); m[:3, 3] *= self.k; p["CFrame"] = m
+        elif c == "ParticleEmitter": p = estica(p, self.k)
+        elif c in ("PointLight", "SpotLight"): p["Range"] = min(60, p["Range"] * self.k)
+        elif c == "Beam":
+            for n in ("Width0", "Width1", "CurveSize0", "CurveSize1", "TextureLength", "ZOffset"): p[n] = p[n] * self.k
+        p = self.muda(o, p)
+        if p is None: return None
+        e = ET.SubElement(pai, "Item", {"class": c, "referent": "R%d" % r}); props = ET.SubElement(e, "Properties")
+        ET.SubElement(props, "string", name="Name").text = nome or p.get("Nome") or o["p"].get("Name")
+        for n in CLASSES[c].split():
+            if n in p: self.valor(props, n, p[n])
+        if filhos:
+            for f in o["k"]: self.item(e, f)
+        return e
+    def grava(self, nome):
+        ET.indent(self.raiz, " "); ET.ElementTree(self.raiz).write(os.path.join(AQUI, nome), encoding="utf-8", xml_declaration=False)
+        print(nome, sum(1 for _ in self.raiz.iter("Item")), "objetos")
+
+def acha(O, nome, classe=None, dentro=None):
+    def filhos(r):
+        for f in O[r]["k"]:
+            yield f; yield from filhos(f)
+    return next(r for r in (filhos(dentro) if dentro is not None else O) if O[r]["p"].get("Name") == nome and (not classe or O[r]["c"] == classe))
+
+def cascos(O, SS, cores):
+    arq = os.path.join(AQUI, "cascos.json"); todos = json.load(open(arq)) if os.path.exists(arq) else {}
+    for r, o in O.items():
+        p = o["p"]
+        if o["c"] != "MeshPart" or p["Name"] not in cores: continue
+        b = SS[p["PhysicalConfigData"][1]]; q = 51; V, F = [], []
+        while q + 48 <= len(b):
+            q += 40; n = struct.unpack("<I", b[q:q + 4])[0]; q += 8; vs = struct.unpack("<%df" % n, b[q:q + 4 * n]); q += 4 * n
+            m = struct.unpack("<I", b[q:q + 4])[0]; q += 4; ix = struct.unpack("<%dI" % m, b[q:q + 4 * m]); q += 4 * m
+            k = len(V) // 3; V += [round(v / p["InitialSize"][i % 3] * 999) for i, v in enumerate(vs)]; F += [k + i for i in ix]
+        todos[re.search(r"(\d+)$", p["MeshId"])[1]] = {"v": V, "f": F, "c": cores[p["Name"]]}
+    json.dump(todos, open(arq, "w"), separators=(",", ":"))
+
+def portal(path):
+    """O portal do menu: a boca fica no meio (0,0,0), a frente aponta para -Z e tudo cresce 4,6 vezes (o arco fica com 61 studs de altura)."""
+    O, SS = ler(path); m = acha(O, "AncPortal"); boca = acha(O, "Portal", "Part", m)
+    base = matriz(O[boca]["p"]["CFrame"]); base = base @ matriz((O[O[boca]["k"][0]]["p"]["CFrame"][0], ("id", 2))) @ np.diag([-1.0, 1, -1, 1])
+    w = Escritor(O, base, 4.6); e = w.item(w.raiz, m, "PortalMenu"); w.grava("PortalMenu.rbxmx")
+    pedra, raiz = [112, 134, 122], [124, 84, 52]
+    cascos(O, SS, {"platform": [88, 118, 98], "PreArc": pedra, "Stupeni": [128, 146, 138], "tree": raiz, "Arc": pedra, "LOW": [98, 124, 108]})
+
+if __name__ == "__main__":
+    {"portal": portal}[sys.argv[1]](*sys.argv[2:])

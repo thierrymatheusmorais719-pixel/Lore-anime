@@ -181,10 +181,20 @@ for _ = 1, 360 do -- 12 s de espera: a pose anda e nunca dá tranco
 end
 check(moved > 0.1, "o personagem respira, olha em volta e gesticula", moved)
 check(jump < 0.35, "nenhum tranco na animação", jump)
-local tide = scene():FindFirstChild("LobbyMare1")
-local a = tide.CFrame
-frames(0.5)
-check((a:Inverse() * tide.CFrame).LookVector:Dot(V(0, 0, -1)) > 0.99 and (a.RightVector - tide.CFrame.RightVector).Magnitude > 0.02, "a energia do portal gira")
+local gate = scene():FindFirstChild("Portal")
+local stone, sparks = 0, 0
+for _, d in ipairs(gate and gate:GetDescendants() or {}) do
+	if d.ClassName == "MeshPart" then
+		stone += (string.find(d.MeshId, "rbxassetid://%d+") and d.Anchored and not d.CanCollide) and 1 or 0
+	elseif d.ClassName == "ParticleEmitter" then
+		sparks += (d.Enabled and d.Rate > 0) and 1 or 0
+	end
+end
+check(stone == 6, "o portal do arquivo do dono está no menu, com as 6 malhas", stone)
+check(sparks == 38, "a energia do portal está ligada", sparks)
+local arc = gate and gate:FindFirstChild("Arc")
+check(arc and ((PLACE * CFrame.new(LobbyConfig.Portal)):Inverse() * arc.Position).Magnitude < 6, "o arco fica em volta do ponto por onde o personagem entra")
+check(scene():FindFirstChild("LobbyAro") == nil, "o portal antigo saiu")
 local rays = 0
 for _, d in ipairs(scene():GetDescendants()) do
 	if d.ClassName == "ParticleEmitter" or d.ClassName == "Beam" then
@@ -420,7 +430,7 @@ for _, d in ipairs(scene():GetChildren()) do
 		ground = ground or (d.Size.Y > 25 and math.abs(c.Z - LobbyConfig.Floor.Z) < 1 and math.abs(c.Y + d.Size.X / 2 - LobbyConfig.Floor.Y) < 0.1)
 	end
 end
-check(blocks > 80 and ground, "o portal e o piso de reserva aparecem", blocks)
+check(blocks > 9 and ground and scene():FindFirstChild("Portal") ~= nil, "sem as malhas do jogo, o portal continua e o piso de reserva aparece", blocks)
 press("Jogar")
 frames(4)
 check(scene() == nil and walking, "e o JOGAR funciona igual")

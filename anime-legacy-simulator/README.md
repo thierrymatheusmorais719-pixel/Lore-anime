@@ -910,8 +910,10 @@ Ao entrar, o jogador vê o seu próprio avatar diante de um portal gigante. Volt
 
 - `LobbyConfig` guarda cores, tomadas da câmera, tempos e notícias; `LobbyPose`, as poses; `LobbyCena`, a cena 3D; `LobbyUi`, a tela;
   `MainMenu` liga os botões ao jogo. As peças 3D saem de `tools/fauna/lobby.py` e os desenhos (logo, JOGAR, ícones) de `tools/lobby/desenhar.py`.
-- A logo, o botão JOGAR e os ícones usam `EditableImage`, e o portal usa `EditableMesh`. Se o Roblox recusar as imagens, entram letras no
-  lugar; se recusar as malhas, o portal e o piso são montados com peças comuns (mais simples). A permissão fica em **Game Settings > Security > Allow Mesh / Image APIs**.
+- O portal é o modelo enviado pelo dono do jogo (`Portal.rbxm`): arco de pedra com raízes e a energia girando dentro. Ele fica pronto em
+  `ReplicatedStorage.Modelos.PortalMenu` e entra no menu por `Modelos.copy`. Para trocar: `python tools/modelos/converter.py portal <arquivo.rbxm>`.
+- A logo, o botão JOGAR e os ícones usam `EditableImage`, e o piso usa `EditableMesh`. Se o Roblox recusar as imagens, entram letras no
+  lugar; se recusar as malhas, o piso é montado com peças comuns (mais simples). A permissão fica em **Game Settings > Security > Allow Mesh / Image APIs**.
 - Reabrir a tela no meio do jogo não protege de ataques: levar dano fecha a tela.
 - Para testar sem ela: em `ReplicatedStorage`, atributo `PularMenu` = true.
 
@@ -1371,6 +1373,11 @@ Ainda é preciso testar no Studio, de preferência com **Test > Start** usando 2
 ## Laboratório de VFX
 
 Em `vfx-lab/` há um lugar separado do jogo para criar e testar efeitos: seis efeitos prontos, painel, guia do zero ao mestre e o método para fazer um novo a partir de uma frase. Comece por [vfx-lab/README.md](vfx-lab/README.md).
+
+## Modelos enviados pelo dono (`tools/modelos`)
+`converter.py` lê um arquivo do Roblox (`.rbxm`/`.rbxl`), escolhe as peças, acerta tamanho e centro e grava um `.rbxmx` que o Rojo põe em
+`ReplicatedStorage.Modelos`. Nenhum script do arquivo entra no jogo: só peças, partículas, feixes e luzes. O módulo `Modelos` entrega a cópia.
+As malhas e texturas são carregadas pelo Roblox pelos números do próprio arquivo; as fotos do simulador usam uma forma aproximada (`cascos.json`).
 
 ## Animações R6
 

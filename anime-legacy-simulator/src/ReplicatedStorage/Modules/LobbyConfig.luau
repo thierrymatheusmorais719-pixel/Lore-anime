@@ -10,8 +10,9 @@ local LobbyConfig = {}
 LobbyConfig.Place = CFrame.new(0, 6000, 0)
 
 -- medidas a partir do Place; o portal olha para -Z e o personagem fica de costas para ele
-LobbyConfig.Portal = V(0, 34, 0) -- meio do redemoinho
-LobbyConfig.Radius = 27 -- raio de dentro do aro
+LobbyConfig.Portal = V(0, 34, 0) -- meio da boca do portal (modelo PortalMenu)
+LobbyConfig.Radius = 16 -- meia largura da boca
+LobbyConfig.PortalColor = rgb(85, 170, 255) -- a cor das luzes que vieram no portal
 LobbyConfig.Floor = V(0, 0.75, -110) -- onde o personagem pisa
 LobbyConfig.Water = -1.6
 

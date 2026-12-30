@@ -108,7 +108,7 @@ local function shoot(name)
 	local model = scene and scene:FindFirstChild("Personagem")
 	for _, d in ipairs(scene and scene:GetDescendants() or {}) do
 		if d:IsA("BasePart") and (d.Transparency or 0) < 1 and not (model and d:IsDescendantOf(model)) and d.Name ~= "Lente" then
-			table.insert(list, part(d:GetAttribute("Malha") or (if d.Shape == Enum.PartType.Cylinder then "Cylinder" else "Block"), d, d.CFrame))
+			table.insert(list, part(d:GetAttribute("Malha") or (if d.ClassName == "MeshPart" and d.MeshId then "Dono:" .. string.match(d.MeshId, "%d+$") elseif d.Shape == Enum.PartType.Cylinder then "Cylinder" else "Block"), d, d.CFrame))
 		end
 	end
 	if model then

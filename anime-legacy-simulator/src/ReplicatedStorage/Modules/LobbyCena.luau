@@ -1,8 +1,9 @@
 --!strict
 -- LobbyCena (ModuleScript) — ReplicatedStorage > Modules > LobbyCena
 -- O Santuário das Nove Marés, a cena 3D da tela inicial: o portal, a água, os faróis, a baleia e o personagem do jogador, com a
--- câmera e a luz. Tudo é criado só na tela de quem está no menu e apagado ao entrar no jogo. As malhas vêm de SeaMeshes.Lobby
--- (tools/fauna/lobby.py). Quem abre, move a cada quadro (step) e fecha é o MainMenu. No gráfico Baixo saem reflexo, baleia e luzes.
+-- câmera e a luz. Tudo é criado só na tela de quem está no menu e apagado ao entrar no jogo. O portal é o modelo do dono do jogo
+-- (ReplicatedStorage > Modelos > PortalMenu); as outras malhas vêm de SeaMeshes.Lobby (tools/fauna/lobby.py). Quem abre, move a cada
+-- quadro (step) e fecha é o MainMenu. No gráfico Baixo saem reflexo, baleia e luzes.
 
 local GuiService = game:GetService("GuiService")
 local UserInputService = game:GetService("UserInputService")
@@ -14,9 +15,11 @@ local LobbyConfig = require(Modules:WaitForChild("LobbyConfig"))
 local LobbyPose = require(Modules:WaitForChild("LobbyPose"))
 local Olhar = require(Modules:WaitForChild("Olhar"))
 local Scenery = require(Modules:WaitForChild("Scenery"))
+local Modelos = require(Modules:WaitForChild("Modelos"))
 local SeaMesh = require(Modules:WaitForChild("SeaMesh"))
 local SeaPose = require(Modules:WaitForChild("SeaPose"))
 local kit = require(Modules:WaitForChild("Vfx")).kit
+local ContentProvider = game:GetService("ContentProvider")
 
 local LobbyCena = {}
 local V, CF, ANG = Vector3.new, CFrame.new, CFrame.Angles
@@ -105,8 +108,7 @@ function LobbyCena.open(player: Player): Cena
 	local rich, fine = level.Lights, level.Effects >= 1
 	local amount = level.Effects * (if player:GetAttribute("FxLow") then 0.5 else 1)
 	local closed = false
-	local clock, rush = 0, 1 -- `rush`: rapidez do redemoinho
-	local spin = 0
+	local clock, rush = 0, 1 -- `rush`: rapidez da energia do portal
 	local movers: { Mover } = {}
 	local glows: { { part: BasePart, base: number, wave: number, speed: number, phase: number } } = {}
 	local lights: { { light: PointLight, base: number, phase: number } } = {}
@@ -165,26 +167,38 @@ function LobbyCena.open(player: Player): Cena
 		end
 	end
 
+	-- o portal do dono do jogo: arco de pedra, raízes, escada, plataforma e toda a energia, como no arquivo. O meio da boca é o `center`
 	local center: Vector3 = LobbyConfig.Portal
+	local energy: { { emitter: ParticleEmitter, rate: number } } = {}
 	local function gate(at: CFrame, copy: boolean)
-		local dim = if copy then 0.35 else 0
-		put("Aro", at, 1)
-		shine(put("Runas", at, 1), dim, 0.28, 1.6, 0)
-		shine(put("Poco", at, 1), dim, 0, 0, 0)
-		if not copy then
-			shine(put("Mare1", at, 1, function()
-				return ANG(0, 0, spin * 0.22)
-			end), 0.3, 0.12, 0.9, 1)
+		local model = Modelos.copy("PortalMenu")
+		if not model then
+			warn("LobbyCena: falta o modelo PortalMenu em ReplicatedStorage > Modelos")
+			return
+		elseif closed then
+			model:Destroy()
+			return
 		end
-		shine(put("Mare2", at, 1, function(t)
-			return CF(0, 0, sin(t * 0.9) * 0.4) * ANG(0, 0, spin * 0.4)
-		end), 0.12 + dim, 0.1, 1.3, 2)
-		shine(put("Mare3", at, 1, function(t)
-			return CF(0, 0, sin(t * 1.3 + 1) * 0.5) * ANG(0, 0, spin * 0.66)
-		end), dim, 0.18, 2.1, 0)
+		model.Name = if copy then "PortalReflexo" else "Portal"
+		for _, d in ipairs(model:GetDescendants()) do
+			if d:IsA("BasePart") then
+				d.CFrame = PLACE * at * d.CFrame
+				d.CastShadow = false
+			elseif d:IsA("ParticleEmitter") then
+				if copy then
+					d:Destroy() -- o reflexo é só a pedra; a energia já ilumina a água
+				else
+					d.Rate *= amount
+					table.insert(energy, { emitter = d, rate = d.Rate })
+				end
+			elseif d:IsA("Light") and (copy or not rich) then
+				d:Destroy()
+			end
+		end
+		model.Parent = folder
 	end
 
-	-- reserva: se o Roblox não liberar malhas criadas pelo jogo, o portal e o piso são montados com peças comuns
+	-- reserva: se o Roblox não liberar malhas criadas pelo jogo, o piso e o caminho são montados com peças comuns
 	local function plain()
 		local function block(at: CFrame, size: Vector3, color: Color3, glow: number?, round: boolean?): Part
 			local p = host(Vector3.zero, size, "Reserva")
@@ -199,16 +213,6 @@ function LobbyCena.open(player: Player): Cena
 			return p
 		end
 		local flat = ANG(0, 0, pi / 2) -- cilindro deitado
-		for i = 0, 35 do
-			local a = i / 36 * 2 * pi
-			local spot = CF(center) * ANG(0, 0, a)
-			block(spot * CF(R + 3, 0, 0), V(5.4, (R + 6) * 2 * pi / 36, 7), if i % 4 == 0 then C.Gold:Lerp(C.Night, 0.35) else Color3.fromRGB(66 + i % 3 * 12, 78 + i % 3 * 12, 104 + i % 3 * 12))
-			block(spot * CF(R, 0, -1), V(0.8, R * 2 * pi / 36 + 0.2, 4), C.Teal, 0)
-		end
-		block(CF(center) * ANG(0, pi / 2, 0), V(0.6, R * 2, R * 2), Color3.fromRGB(24, 84, 150), 0.1, true) -- o redemoinho de partículas gira na frente
-		for i = 0, 3 do
-			block(CF(0, -3 + i * 1.6, 0) * flat, V(1.7, 56 - i * 8, 56 - i * 8), Color3.fromRGB(70 + i * 10, 84 + i * 10, 112 + i * 10), nil, true)
-		end
 		block(CF(FLOOR - V(0, 1.9, 0)) * flat, V(3.7, 26, 26), Color3.fromRGB(74, 88, 116), nil, true)
 		block(CF(FLOOR - V(0, 1.02, 0)) * flat, V(2.02, 21, 21), C.Teal, 0.2, true)
 		block(CF(FLOOR - V(0, 1, 0)) * flat, V(2.04, 20.4, 20.4), Color3.fromRGB(92, 106, 134), nil, true)
@@ -219,7 +223,13 @@ function LobbyCena.open(player: Player): Cena
 
 	-- as malhas podem demorar um instante; luz, água e partículas já estão lá enquanto isso
 	local whale: SeaPose.Rig? = nil
-	local ready = false
+	gate(CF(center), false)
+	if fine then
+		gate(CF(center * V(1, 0, 1) + V(0, 2 * LobbyConfig.Water - center.Y, 0)) * ANG(0, 0, pi), true)
+	end
+	task.spawn(function() -- pedra e imagens do portal na frente da fila de download
+		pcall(ContentProvider.PreloadAsync, ContentProvider, { folder })
+	end)
 	task.spawn(function()
 		local _, first = next(SeaMesh.pieces("Lobby"))
 		if closed then
@@ -227,11 +237,8 @@ function LobbyCena.open(player: Player): Cena
 		end
 		if not first or first.part:FindFirstChildOfClass("SpecialMesh") then -- o SeaMesh só tem bolas no lugar das malhas
 			plain()
-			ready = true
 			return
 		end
-		gate(CF(center), false)
-		put("Escada", CF(0, 0, 0), 1)
 		put("Piso", CF(FLOOR - V(0, 0.75, 0)), 1)
 		shine(put("PisoLuz", CF(FLOOR - V(0, 0.75, 0)), 1), 0.1, 0.25, 1.2, 0)
 		for i, side in ipairs({ 1, -1 }) do
@@ -261,10 +268,6 @@ function LobbyCena.open(player: Player): Cena
 				return CF(0, sin(t * 0.8 + n * 0.9) * 0.22, 0) * ANG(sin(t * 0.6 + n) * 0.02, 0, 0)
 			end)
 		end
-		if fine then
-			gate(CF(center * V(1, 0, 1) + V(0, 2 * LobbyConfig.Water - center.Y, 0)) * ANG(0, 0, pi), true)
-		end
-		ready = true
 		if rich and not still then
 			local rig = SeaPose.new("Baleia", 1.7, folder)
 			if closed then
@@ -275,55 +278,21 @@ function LobbyCena.open(player: Player): Cena
 		end
 	end)
 
-	-- luz: o portal pinta tudo de azul-esverdeado por trás e um farol quente ilumina o rosto do personagem
-	local portalLight = lamp(center + V(0, 0, -16), C.Teal, 60, 5.5)
-	lamp(center + V(0, -22, -30), C.Teal, 60, 3.4)
+	-- luz: o portal pinta tudo de azul por trás e um farol quente ilumina o rosto do personagem
+	local portalLight = lamp(center + V(0, 0, -16), LobbyConfig.PortalColor, 60, 5.5)
+	lamp(center + V(0, -22, -30), LobbyConfig.PortalColor, 60, 3.4)
+	lamp(center + V(-26, 14, -30), Color3.fromRGB(214, 236, 255), 60, 3) -- luar na pedra do arco
+	lamp(center + V(26, 14, -30), Color3.fromRGB(214, 236, 255), 60, 3)
 	lamp(FLOOR + V(-5.5, 6.5, -8), Color3.fromRGB(255, 224, 188), 22, 2.3, true) -- principal, na frente
 	lamp(FLOOR + V(5, 7, 8), C.Teal, 20, 5, true) -- contorno, por trás
 	lamp(V(17.5, 9, -98), C.Gold, 26, 2.2)
 	lamp(V(-17.5, 9, -98), C.Gold, 26, 2.2)
 
-	-- o portal: halo, energia que gira, faíscas sugadas para dentro
+	-- faíscas sugadas para dentro do portal quando o personagem corre para ele
 	local mouth = host(center + V(0, 0, -3), V(R * 2, R * 2, 0.4), "Boca")
-	local middle = kit.at(mouth)
-	dust(middle, TEX.glow, C.Teal, { Rate = 1.4 / amount, Lifetime = NumberRange.new(2.4), Speed = NumberRange.new(0), Size = seq(0, 58, 0.5, 74, 1, 60), Transparency = seq(0, 1, 0.5, 0.8, 1, 1), RotSpeed = NumberRange.new(10), LightEmission = 1, ZOffset = -6 })
-	dust(middle, TEX.vortex, C.Foam, { Rate = 1.6 / amount, Lifetime = NumberRange.new(2), Speed = NumberRange.new(0), Size = seq(0, 46, 1, 12), Transparency = seq(0, 1, 0.4, 0.62, 1, 1), RotSpeed = NumberRange.new(95, 130), LightEmission = 1 })
-	dust(middle, TEX.glow, C.White, { Rate = 3 / amount, Lifetime = NumberRange.new(0.9), Speed = NumberRange.new(0), Size = seq(0, 9, 0.5, 13, 1, 8), Transparency = seq(0, 1, 0.5, 0.35, 1, 1), LightEmission = 1, ZOffset = 1 })
-	local pull = dust(mouth, TEX.star, C.Foam, { Rate = 46, Lifetime = NumberRange.new(1.4, 2.4), Speed = NumberRange.new(9, 15), Size = seq(0, 0, 0.3, 1.1, 1, 0.2), Transparency = seq(0, 1, 0.2, 0.1, 1, 0.6), LightEmission = 1, RotSpeed = NumberRange.new(-90, 90) })
+	local pull = dust(mouth, TEX.star, C.Foam, { Rate = 0, Lifetime = NumberRange.new(0.7, 1.2), Speed = NumberRange.new(12, 20), Size = seq(0, 0, 0.3, 1.1, 1, 0.2), Transparency = seq(0, 1, 0.2, 0.1, 1, 0.6), LightEmission = 1, RotSpeed = NumberRange.new(-90, 90) })
 	pull.Shape, pull.ShapeStyle, pull.ShapeInOut = Enum.ParticleEmitterShape.Disc, Enum.ParticleEmitterShapeStyle.Surface, Enum.ParticleEmitterShapeInOut.Inward
 	pull.EmissionDirection = Enum.NormalId.Front
-	-- anéis de energia correndo pelo aro
-	local hoops: { { host: BasePart, speed: number } } = {}
-	for i, ring in ipairs({ { 27.4, 0.9, C.Teal, 0.8 }, { 25.4, 0.35, C.Foam, -1.3 }, { 30.4, 0.5, C.Gold, 0.45 } } :: { { any } }) do
-		local ball = host(center + V(0, 0, -3.6 - i * 0.5))
-		local dots = {}
-		for k = 0, 3 do
-			local a = k * pi / 2
-			local dot = kit.at(ball)
-			dot.CFrame = ANG(0, 0, a + pi / 2) + V(cos(a), sin(a), 0) * ring[1]
-			dots[k + 1] = dot
-		end
-		for k = 1, 4 do
-			local b = kit.beam(ball, dots[k], dots[k % 4 + 1], ColorSequence.new(ring[3]), ring[2] * 2.2, ring[2] * 2.2, seq(0, 0.35, 0.5, if k % 2 == 0 then 0.15 else 0.75, 1, 0.35), TEX.energy)
-			b.CurveSize0, b.CurveSize1, b.Segments = ring[1] * kit.ARC, ring[1] * kit.ARC, 14
-			b.TextureMode, b.TextureLength, b.TextureSpeed = Enum.TextureMode.Wrap, 16, 0.8 * math.sign(ring[4])
-		end
-		table.insert(hoops, { host = ball, speed = ring[4] })
-	end
-	-- a maré corre de runa em runa: um clarão que dá a volta no aro
-	local runes: { ParticleEmitter } = {}
-	for i = 0, 8 do
-		local a = pi - (i * 5 + 2.5) / 45 * 2 * pi
-		table.insert(runes, dust(kit.at(host(center + V(cos(a) * 31.2, sin(a) * 31.2, -6))), TEX.glow, C.Teal, { Rate = 0, Lifetime = NumberRange.new(1.1), Speed = NumberRange.new(0), Size = seq(0, 4, 0.2, 13, 1, 8), Transparency = seq(0, 0.6, 0.2, 0.25, 1, 1), LightEmission = 1 }))
-	end
-	-- distorção: uma lâmina de vidro quase invisível na frente do redemoinho torce o que se vê por trás
-	local lens: Part? = nil
-	if fine then
-		local glass = host(center + V(0, 0, -2.2), V(0.6, R * 1.5, R * 1.5), "Lente")
-		glass.Shape, glass.Material, glass.Color, glass.Transparency = Enum.PartType.Cylinder, Enum.Material.Glass, C.Foam, 0.93
-		glass.CFrame = PLACE * CF(center + V(0, 0, -2.2)) * ANG(0, pi / 2, 0)
-		lens = glass
-	end
 
 	-- ar: gotas que sobem da água, luzes soltas, bruma rente ao mar e ondulações em volta do piso
 	dust(host(V(0, 0, -62), V(70, 1, 90)), TEX.glow, C.Teal, { Rate = 26, Lifetime = NumberRange.new(5, 9), Speed = NumberRange.new(1, 2.6), EmissionDirection = Enum.NormalId.Top, Size = seq(0, 0, 0.2, 0.42, 1, 0), Transparency = seq(0, 1, 0.2, 0.15, 1, 0.5), LightEmission = 1, Acceleration = V(0, 0.35, 0.9) }).SpreadAngle = Vector2.new(12, 12)
@@ -523,9 +492,8 @@ function LobbyCena.open(player: Player): Cena
 	--------------------------------------------------------------------------------
 	-- cada quadro
 	--------------------------------------------------------------------------------
-	local runeClock, runeAt = 0, 0
+	local paced = 1
 	local function live(dt: number)
-		spin += dt * rush
 		for _, m in ipairs(movers) do
 			m.part.CFrame = m.base * m.move(clock) * m.offset
 		end
@@ -540,19 +508,11 @@ function LobbyCena.open(player: Player): Cena
 		if portalLight then
 			portalLight.Brightness *= 1 + (rush - 1) * 0.12
 		end
-		for _, h in ipairs(hoops) do
-			h.host.CFrame = PLACE * CF(center + V(0, 0, -4)) * ANG(0, 0, spin * h.speed)
-		end
-		if lens then
-			local k = 1 + 0.05 * sin(clock * 1.9)
-			lens.CFrame = PLACE * CF(center + V(sin(clock * 0.7) * 0.8, cos(clock * 0.9) * 0.8, -2.2)) * ANG(0, pi / 2 + sin(clock * 0.8) * 0.05, 0)
-			lens.Size = V(0.6, R * 1.5 * k, R * 1.5 * k)
-		end
-		runeClock += dt * rush
-		if ready and runeClock > 0.42 then
-			runeClock = 0
-			runeAt = runeAt % #runes + 1
-			runes[runeAt]:Emit(1)
+		if math.abs(rush - paced) > 0.4 then -- a energia do portal corre junto com o personagem
+			paced = rush
+			for _, e in ipairs(energy) do
+				e.emitter.Rate = e.rate * (1 + (rush - 1) * 0.2)
+			end
 		end
 		if whale then -- dá a volta por trás do portal, nadando no ar
 			local a = clock * 0.055 + 0.6
@@ -637,7 +597,7 @@ function LobbyCena.open(player: Player): Cena
 			leaveAt = clock
 			tint:Emit(math.ceil(30 * amount))
 			wave:Emit(1)
-			pull.Rate *= 3
+			pull.Rate = 120 * amount
 		end,
 		close = function()
 			if closed then
