@@ -1,6 +1,6 @@
 --!strict
 -- BeachClient (LocalScript) — StarterPlayer > StarterPlayerScripts > World > BeachClient
--- Pegadas na areia (somem com o vento; na areia molhada a onda apaga logo), areia levantada ao correr, água espirrada no raso
+-- Pegadas na areia e na neve (somem com o vento; na areia molhada a onda apaga logo), areia levantada ao correr, água espirrada no raso
 -- e o brilho do sol na água. Tudo reaproveitado e só na tela de cada um.
 
 local Lighting = game:GetService("Lighting")
@@ -35,7 +35,8 @@ type Print = { part: Part, born: number, life: number }
 local prints: { Print } = {}
 local nextPrint = 0
 local HIDDEN = CFrame.new(0, -5000, 0)
-local function stamp(cf: CFrame, wet: boolean, scale: number)
+local SNOW: { [Enum.Material]: boolean } = { [Enum.Material.Snow] = true, [Enum.Material.Glacier] = true }
+local function stamp(cf: CFrame, wet: boolean, scale: number, snow: boolean)
 	nextPrint = nextPrint % S.Max + 1
 	local item = prints[nextPrint]
 	if not item then
@@ -51,7 +52,8 @@ local function stamp(cf: CFrame, wet: boolean, scale: number)
 	end
 	item.born, item.life = os.clock(), if wet then S.WetLife else S.DryLife
 	item.part.Size = Vector3.new(0.72, 0.05, 1.35) * scale
-	item.part.Color = (if wet then SandConfig.Wet else SandConfig.Dry):Lerp(Color3.new(0, 0, 0), 0.3)
+	item.part.Material = if snow then Enum.Material.Snow else Enum.Material.Sand
+	item.part.Color = if snow then Color3.fromRGB(176, 192, 220) else (if wet then SandConfig.Wet else SandConfig.Dry):Lerp(Color3.new(0, 0, 0), 0.3)
 	item.part.Transparency = 0.35
 	item.part.CFrame = cf
 end
@@ -77,6 +79,7 @@ local function puff(color: Color3, size: number, rise: number, texture: string, 
 	return e
 end
 local sand = puff(SandConfig.Dry, 1.7, 5, SMOKE, 0)
+local powder = puff(Color3.fromRGB(246, 250, 255), 2, 6, SMOKE, 0)
 local splash = puff(Color3.fromRGB(226, 246, 250), 1.3, 13, SMOKE, 0.15)
 
 local walked: { [Player]: { at: Vector3, side: number } } = {}
@@ -103,7 +106,8 @@ local function walk(p: Player, eye: Vector3)
 	mem.side = -mem.side
 	local floor = hum.FloorMaterial
 	local wet = floor == Enum.Material.Mud
-	if (floor ~= Enum.Material.Sand and not wet) or move.Magnitude > 30 then
+	local snow = SNOW[floor] == true
+	if (floor ~= Enum.Material.Sand and not wet and not snow) or move.Magnitude > 30 then
 		return
 	end
 	local dir = move.Unit
@@ -111,7 +115,7 @@ local function walk(p: Player, eye: Vector3)
 	local spot = foot + Vector3.new(-dir.Z, 0, dir.X) * mem.side * 0.55 * root.Size.X / 2
 	local fast = root.AssemblyLinearVelocity.Magnitude > 20
 	puffHost.CFrame = CFrame.new(foot + Vector3.new(0, 0.2, 0))
-	if foot.Y < SeaConfig.Water + SeaWaves.Rise * 0.5 + 0.2 then
+	if not snow and foot.Y < SeaConfig.Water + SeaWaves.Rise * 0.5 + 0.2 then
 		splash:Emit(if fast then 9 else 4) -- pisando na água rasa
 		return
 	end
@@ -122,9 +126,11 @@ local function walk(p: Player, eye: Vector3)
 	if hit then
 		local up = hit.Normal
 		local ahead = (dir - up * dir:Dot(up)).Unit
-		stamp(CFrame.fromMatrix(hit.Position + up * 0.015, ahead:Cross(up), up, -ahead), wet, root.Size.X / 2)
+		stamp(CFrame.fromMatrix(hit.Position + up * 0.015, ahead:Cross(up), up, -ahead), wet, root.Size.X / 2, snow)
 	end
-	if fast and not wet then
+	if snow then
+		powder:Emit(if fast then 7 else 2)
+	elseif fast and not wet then
 		sand:Emit(5)
 	end
 end

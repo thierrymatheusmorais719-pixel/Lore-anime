@@ -21,7 +21,7 @@ me.Parent = workspace
 me:PivotTo(CFrame.new(0, 3, 0))
 p.Character = me
 local fxFolder = Instance.new("Folder")
-local REAL = PART == "aura" or PART == "sinal" or PART == "onda" or PART == "guerra" or PART == "elem" or PART == "quadro" or PART == "regente" or PART == "luta" or PART == "segurar" or PART == "pacote" or PART == "dash" or PART == "kame" or PART == "clique" or PART == "orbes" or PART == "golpes" or PART == "gear5" or PART == "punho" or PART == "fogo" or PART == "roupa" or PART == "vigia" or PART == "imperfeito" or PART == "armadura" or PART == "animaossos" or PART == "animaarmadura" or PART == "animamadara" or PART == "vigiagolpes" or PART == "pisada" or PART == "olhar" or PART == "olharmadara" or PART == "nasce" or PART == "eclipse" or PART == "raposa" or PART == "guardioes" or PART == "sabio" or PART == "rikudou" or PART == "vento" or PART == "animakakashi" or PART == "animashisui" or PART == "animaituchi" or PART == "animagamabunta" or PART == "animadourada" or PART == "animakurama" -- roda o ClientController de verdade
+local REAL = PART == "aura" or PART == "sinal" or PART == "onda" or PART == "guerra" or PART == "elem" or PART == "quadro" or PART == "regente" or PART == "luta" or PART == "segurar" or PART == "pacote" or PART == "dash" or PART == "kame" or PART == "clique" or PART == "orbes" or PART == "golpes" or PART == "gear5" or PART == "punho" or PART == "fogo" or PART == "roupa" or PART == "vigia" or PART == "imperfeito" or PART == "armadura" or PART == "animaossos" or PART == "animaarmadura" or PART == "animamadara" or PART == "vigiagolpes" or PART == "pisada" or PART == "olhar" or PART == "olharmadara" or PART == "nasce" or PART == "destroco" or PART == "neve" or PART == "eclipse" or PART == "raposa" or PART == "guardioes" or PART == "sabio" or PART == "rikudou" or PART == "vento" or PART == "animakakashi" or PART == "animashisui" or PART == "animaituchi" or PART == "animagamabunta" or PART == "animadourada" or PART == "animakurama" -- roda o ClientController de verdade
 fxFolder.Name = if REAL then "Antiga" else "LocalFx" -- no sinal, quem cria a pasta é o ClientController
 fxFolder.Parent = workspace
 require(RS.Modules.Vfx).start(fxFolder)
@@ -1157,6 +1157,46 @@ if REAL then -- expansão de domínio com o ClientController real: sinal de mão
 				scene(2)
 				run(200)
 			end
+		end
+		return
+	end
+	if PART == "neve" then -- rajadas e véu rente ao chão, com o clima de verdade
+		ground.Color, ground.Material = rgb(232, 238, 248), Enum.Material.Snow
+		workspace.Raycast = function(_, from, dir)
+			return if dir.Y < 0 then { Distance = from.Y, Position = V(from.X, 0, from.Z), Normal = V(0, 1, 0), Instance = ground, Material = Enum.Material.Snow } else nil
+		end
+		require(RS.Modules.Scenery).applyMood("Neve")
+		for _, s in ipairs(GAME.client) do
+			if s.Name == "WeatherClient" then SIM.runScript(s) end
+		end
+		local eye = CFrame.lookAt(V(9, 6, 16), V(0, 4, -20))
+		workspace.CurrentCamera.CFrame = eye
+		fxFolder = workspace.WeatherFx
+		for n, wait in ipairs({ 360, 240 }) do
+			for _ = 1, wait do workspace.CurrentCamera.CFrame = eye SIM.frames(1) end
+			local streak = fxFolder:FindFirstChild("Streak", true)
+			for _ = 1, 2400 do -- 1 = calmaria, 2 = pico da rajada
+				if (n == 1) == ((streak.Rate or 0) < 12) and (n == 1 or streak.Rate > 36) then break end
+				workspace.CurrentCamera.CFrame = eye
+				SIM.frames(1)
+			end
+			print("rajada", n, streak.Rate)
+			export("luta_neve_" .. n, eye.Position, eye.Position + eye.LookVector * 40, 62)
+		end
+		return
+	end
+	if PART == "destroco" then -- o estrago do golpe de gigante
+		local D = require(RS.Modules.VfxDestroco)
+		local ground = ORIGIN + V(0, -3, 0) + AHEAD * 30
+		local eye = CFrame.lookAt(ground + V(-52, 22, 40), ground + V(0, 8, 0))
+		workspace.CurrentCamera.CFrame = eye
+		SIM.frames(60)
+		D.smash(ground, 34, 1.4)
+		local before = 0
+		for n, at in ipairs({ 0.15, 0.5, 1.2, 3 }) do
+			for _ = 1, math.round((at - before) * 60) do workspace.CurrentCamera.CFrame = eye SIM.frames(1) end
+			before = at
+			export("luta_destroco_" .. n, eye.Position, eye.Position + eye.LookVector * 40, 60)
 		end
 		return
 	end

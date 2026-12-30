@@ -10,6 +10,7 @@ local Formas = require(script.Parent:WaitForChild("VfxFormas"))
 local Colosso = require(script.Parent:WaitForChild("Colosso"))
 local VfxDesenho = require(script.Parent:WaitForChild("VfxDesenho"))
 local VfxArtes = require(script.Parent:WaitForChild("VfxArtes"))
+local VfxDestroco = require(script.Parent:WaitForChild("VfxDestroco"))
 local kit = Vfx.kit
 local TEX = kit.TEX
 local V, rand = Vector3.new, Formas.rand
@@ -194,7 +195,7 @@ function VfxGuerra.titan(who: any, where: () -> CFrame?, pos: Vector3, time: num
 		kit.groundRing(ground, SKY, 46 * M, 0.8, 2)
 		kit.cracks(ground, 30 * M, SKY, 13, 3)
 		kit.dust(ground, 34 * M, kit.soil(ground).color)
-		kit.debris(ground, 16, 40, 58, 1.8)
+		VfxDestroco.smash(ground, 34 * M, 1.6)
 		Formas.swirl(CFrame.new(pos + V(0, 16 * U, 0)), 20 * U, 10 * M, 1.4, ICE, 1.1)
 		for i = 1, 10 do
 			local a = i / 10 * math.pi * 2
@@ -227,7 +228,7 @@ function VfxGuerra.slash(who: any, pos: Vector3, dir: Vector3, step: number, rea
 		kit.flash(hit + V(0, 5, 0), SKY, 7 * M)
 		kit.groundRing(hit, SKY, 26 * M, 0.45, 1)
 		kit.dust(hit, 22 * M, kit.soil(hit).color)
-		kit.debris(hit, 12 * M, 20, 46, 1.7)
+		VfxDestroco.smash(hit, 24 * M, if kind == 2 then 1.4 else 1)
 		kit.sparks(hit + V(0, 3, 0), SKY, 60, 110)
 		kit.embers(hit + V(0, 4, 0), SKY, 30, 40, 6)
 		local across = V(-dir.Z, 0, dir.X)

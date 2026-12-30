@@ -8,6 +8,7 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local GameConfig = require(ReplicatedStorage:WaitForChild("Modules"):WaitForChild("GameConfig"))
+local Crateras = require(script.Parent.Parent:WaitForChild("World"):WaitForChild("Crateras"))
 local DataManager = require(game:GetService("ServerScriptService"):WaitForChild("Core"):WaitForChild("DataManager"))
 local Linha = require(script.Parent:WaitForChild("Linha"))
 local Targets = require(script.Parent:WaitForChild("ArtesGuerra")).Targets
@@ -94,6 +95,7 @@ function GuardiaoCampo.punch(player: Player, root: BasePart, target: { alive: bo
 	task.delay(rule.Hit, function()
 		local here = tools.root(player)
 		if here and fields[player] == field then
+			Crateras.trample(here.Position + dir * rule.Reach * 0.72, rule.Half * 1.6)
 			Targets.award(player, math.min(1, strike(player, here.Position, dir, rule.Damage, rule.Push, function(rel, pad)
 				local side = rel * FLAT
 				local along = side:Dot(dir)

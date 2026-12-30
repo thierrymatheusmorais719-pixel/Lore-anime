@@ -17,6 +17,7 @@ local OlharTempestade = require(script.Parent:WaitForChild("OlharTempestade"))
 local OlharCena = require(script.Parent:WaitForChild("OlharCena"))
 local Audio = require(script.Parent:WaitForChild("Audio"))
 local VigiaArtes = require(script.Parent:WaitForChild("VigiaArtes"))
+local VfxDestroco = require(script.Parent:WaitForChild("VfxDestroco"))
 local kit = Vfx.kit
 local V = Vector3.new
 
@@ -113,7 +114,7 @@ function VigiaCliente.crash(tip: Vector3, ground: Vector3, radius: number, heavy
 	kit.groundRing(floor + V(0, 0.3, 0), VigiaAlado.Pale, radius * 1.3, 0.6, 1.4)
 	kit.dust(floor, radius * (if heavy then 1.4 else 0.9), soil)
 	VigiaArtes.clouds(floor, radius * (if heavy then 1.1 else 0.7), if heavy then 7 else 4)
-	kit.debris(floor, radius * 0.5, if heavy then 12 else 6, 46, 1.6)
+	VfxDestroco.smash(floor, radius * (if heavy then 1.7 else 1.2), if heavy then 1.4 else 1)
 	if heavy then
 		kit.cracks(floor, radius, VigiaAlado.Lilac, 10, 1.8)
 		kit.scorch(floor, radius * 0.6, 3)

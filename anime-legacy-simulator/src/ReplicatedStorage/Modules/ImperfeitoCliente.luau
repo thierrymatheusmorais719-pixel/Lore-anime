@@ -12,6 +12,7 @@ local VfxFormas = require(script.Parent:WaitForChild("VfxFormas"))
 local HeroMoves = require(script.Parent:WaitForChild("HeroMoves"))
 local CameraCine = require(script.Parent:WaitForChild("CameraCine"))
 local Audio = require(script.Parent:WaitForChild("Audio"))
+local VfxDestroco = require(script.Parent:WaitForChild("VfxDestroco"))
 local kit = Vfx.kit
 local V, CF = Vector3.new, CFrame.new
 local UP = Vector3.yAxis
@@ -162,7 +163,7 @@ local function dress(who: Player, pos: Vector3, dir: Vector3)
 		end
 		Audio.play("Slam", 1, 0.58, where)
 		kit.groundRing(feet + UP * 0.3, PALE, plate.Radius * 1.3, 0.55, 2)
-		kit.dust(feet, plate.Radius, kit.soil(feet).color)
+		VfxDestroco.smash(feet, plate.Radius, 1.4)
 		kit.debris(feet, 16, 10, 46, 1.8)
 		VfxFormas.windDome(feet + UP * 9, plate.Radius, 6, 3, PALE, 0.7)
 		if mine then
@@ -200,7 +201,7 @@ function ImperfeitoCliente.call(who: Player, pos: Vector3, dir: Vector3)
 		end
 		Audio.play("Slam", 0.9, 0.7, where)
 		kit.groundRing(feet + UP * 0.3, PALE, tech.Radius, 0.5, 1.6)
-		kit.dust(feet, tech.Radius * 0.8, kit.soil(feet).color)
+		VfxDestroco.smash(feet, tech.Radius * 0.9, 1.2)
 		kit.debris(feet, 12, 8, 40, 1.4)
 		VfxFormas.windDome(feet + UP * 6, tech.Radius, 5, 3, PALE, 0.6)
 		if mine then
@@ -296,7 +297,7 @@ function ImperfeitoCliente.punch(who: Player, pos: Vector3, dir: Vector3, step: 
 				CameraCine.shake(1, 0.35)
 			end
 		end
-		kit.dust(goal, 12, kit.soil(goal).color)
+		VfxDestroco.smash(goal, 17, 1)
 		kit.debris(goal, 6, 5, 34, 1.1)
 		if mine then
 			CameraCine.shake(0.45, 0.22)

@@ -262,6 +262,18 @@ function Crateras.sweep(center: Vector3, radius: number, widest: number, inward:
 	return #fell
 end
 
+-- GOLPE DE GIGANTE: derruba o que está de pé em volta da batida. No máximo uma vez a cada `Rest` segundos no servidor inteiro, porque procurar as peças custa
+local TRAMPLE = { Rest = 0.8, Widest = 44, Most = 30 }
+local trampled = 0
+function Crateras.trample(center: Vector3, radius: number)
+	local now = os.clock()
+	if now - trampled < TRAMPLE.Rest then
+		return
+	end
+	trampled = now
+	task.spawn(Crateras.sweep, center, math.min(radius, TRAMPLE.Most), TRAMPLE.Widest, false)
+end
+
 function Crateras.open(pit: Pit?)
 	if not pit or pit.opened then
 		return

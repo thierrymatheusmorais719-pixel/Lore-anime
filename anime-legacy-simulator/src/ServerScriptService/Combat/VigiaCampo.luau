@@ -8,6 +8,7 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local GameConfig = require(ReplicatedStorage:WaitForChild("Modules"):WaitForChild("GameConfig"))
+local Crateras = require(script.Parent.Parent:WaitForChild("World"):WaitForChild("Crateras"))
 local DataManager = require(game:GetService("ServerScriptService"):WaitForChild("Core"):WaitForChild("DataManager"))
 local Linha = require(script.Parent:WaitForChild("Linha"))
 local Duelo = require(script.Parent:WaitForChild("Duelo"))
@@ -87,6 +88,7 @@ function VigiaCampo.slash(player: Player, root: BasePart, target: Foe?): boolean
 		if not here or fields[player] ~= field then
 			return
 		end
+		Crateras.trample(here.Position + direction * blow.Reach * 0.6, blow.Half * 1.2)
 		local function under(rel: Vector3, pad: number): boolean
 			local side = rel * FLAT
 			local along = side:Dot(direction)

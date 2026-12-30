@@ -100,6 +100,30 @@ for x = -2, 2 do
 	end
 end
 
+-- NEVE DE CHÃO: oito nascentes baixas em volta da câmera. O vento vem em rajadas: riscos de neve correm rente ao chão e um véu branco passa devagar mais atrás
+type Drift = { part: Part, a: number, far: number, open: boolean, streak: ParticleEmitter, veil: ParticleEmitter }
+local drifts: { Drift } = {}
+for i = 1, if LIGHT < 1 then 5 else 8 do
+	local part = ghost("Drift", V(26, 0.4, 26))
+	local function blow(name: string, props: { [string]: any }): ParticleEmitter
+		local e = Instance.new("ParticleEmitter")
+		e.Name = name
+		e.Texture = TEX .. "smoke_main.dds"
+		e.Color = ColorSequence.new(rgb(206, 220, 242), rgb(232, 240, 252)) -- mais azul que o chão, senão some no branco
+		e.LightInfluence = 0.85
+		e.Rate = 0
+		for key, value in pairs(props) do
+			(e :: any)[key] = value
+		end
+		e.Parent = part
+		return e
+	end
+	drifts[i] = { part = part, a = i * 2.4, far = 14 + i * 7, open = false, streak = blow("Streak", { Size = range(2.4, 6.5), Squash = NumberSequence.new(-1.3), Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.25, 0.25), NumberSequenceKeypoint.new(1, 1) }),
+		Speed = NumberRange.new(1, 3), Lifetime = NumberRange.new(0.9, 1.6), SpreadAngle = Vector2.new(20, 20) }),
+		veil = blow("Veil", { Size = range(16, 30), Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.35, 0.68), NumberSequenceKeypoint.new(1, 1) }),
+		Speed = NumberRange.new(0.5, 2), Lifetime = NumberRange.new(4, 6), Rotation = NumberRange.new(0, 360), RotSpeed = NumberRange.new(-6, 6), SpreadAngle = Vector2.new(30, 30) }) }
+end
+local driftTurn, blowing = 0, false
 local cast = RaycastParams.new()
 cast.FilterType = Enum.RaycastFilterType.Exclude
 cast.FilterDescendantsInstances = { folder }
@@ -431,6 +455,33 @@ RunService.Heartbeat:Connect(function(dt: number)
 		end
 		rainSound.Volume = if wet then (0.15 + power * 0.5) * (1 - shelter * 0.45) else 0
 		muffle.HighGain, muffle.MidGain = -22 * shelter, -7 * shelter
+		if snowing then
+			blowing = true
+			-- a força da rajada sai do relógio do servidor: todo mundo sente a mesma
+			local now = workspace:GetServerTimeNow() % 3600
+			local gust = math.clamp(math.sin(now * 0.55) * 0.6 + math.sin(now * 0.21 + 1) * 0.6, 0, 1)
+			local air = WeatherConfig.wind(math.max(weather.Wind, 9))
+			driftTurn = driftTurn % #drifts + 1
+			local d = drifts[driftTurn] -- uma por vez: um raio só a cada passada
+			local look = camera.CFrame.LookVector * V(1, 0, 1)
+			local spot = eye + look * 20 + V(math.cos(d.a), 0, math.sin(d.a)) * d.far
+			local hit = workspace:Raycast(spot + V(0, 30, 0), V(0, -90, 0), cast)
+			d.open = hit ~= nil and hit.Position.Y > SeaConfig.Water
+			if hit then
+				d.part.CFrame = CF(hit.Position + V(0, 0.7, 0))
+			end
+			for _, each in ipairs(drifts) do
+				each.streak.Rate = if each.open then (8 + 34 * gust) * LIGHT * (1 - shelter) else 0
+				each.streak.Acceleration = air * (1.4 + 2.4 * gust)
+				each.veil.Rate = if each.open then (1 + 1.4 * math.max(gust, power)) * LIGHT * (1 - shelter) else 0
+				each.veil.Acceleration = air * 0.22
+			end
+		elseif blowing then
+			blowing = false
+			for _, each in ipairs(drifts) do
+				each.streak.Rate, each.veil.Rate = 0, 0
+			end
+		end
 		if fall > 0.02 then
 			local wind = WeatherConfig.wind(weather.Wind)
 			local look = camera.CFrame.LookVector * V(1, 0, 1)

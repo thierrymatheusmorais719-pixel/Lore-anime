@@ -864,6 +864,7 @@ local function titanSlash(player: Player, titan: Titan, root: BasePart, target: 
 		if not here or titans[player] ~= titan then
 			return
 		end
+		Crateras.trample(here.Position + direction * tech.Radius * 0.5, 28)
 		local dmg = math.clamp(hitDamage(player) * tech.DamageMultiplier * momentMultiplier(player), 1, Combat.MaxDamagePerHit)
 		local hits = 0
 		for _, state in pairs(enemies) do

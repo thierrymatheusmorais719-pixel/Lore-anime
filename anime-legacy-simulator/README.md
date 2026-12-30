@@ -1657,6 +1657,10 @@ A forma desenhada segue o atributo `ImperfeitoFase`: se o aviso do golpe chega a
 
 **Queda do Eclipse** (tecla 8 do GuerraIndigo; regras em `ArtesGuerra`, desenho em `VfxEclipse`): fios de luz agarram o alvo da mira, um eclipse o ergue e os dois caem juntos. O servidor escolhe o alvo, carrega o inimigo (`carry`), confere a recarga e dá o dano; quem está em volta leva metade. Chefes são pesados demais para sair do lugar, mas levam o golpe. Sem alvo, a recarga não é gasta.
 
+**Poeira e destruição dos gigantes** (`VfxDestroco` na tela, `Crateras.trample` no servidor): soco, corte e chegada dos guardiões, do Vigia, do Colosso e da raposa Enko levantam uma parede de poeira da cor do chão, arrancam lajes e soltam pedaços que quicam e afundam em 6 s. No servidor, árvores e pedras em volta caem e voltam depois (`Cratera.Life`); lojas, missões e prédios grandes ficam. Limites: 3 estragos na tela ao mesmo tempo, uma busca de peças a cada 0,8 s no servidor inteiro. Teste: `tools/sim_destroco.luau`.
+
+**Vento de neve** (`WeatherClient`): no pico gelado, riscos de neve correm rente ao chão em rajadas (a mesma para todos os jogadores) com um véu branco atrás. O `BeachClient` deixa pegadas e levanta neve de quem anda.
+
 **Teste mais rígido**: o simulador agora acusa erro quando o código põe `nil` em cor, tamanho ou texto, como o Roblox faz, e `python3 tools/campos.py` procura campos de módulo usados e nunca criados.
 
 

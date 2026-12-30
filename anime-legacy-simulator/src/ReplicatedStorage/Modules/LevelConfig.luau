@@ -32,7 +32,7 @@ function LevelConfig.need(level: number): number
 	return math.floor(45 + 28 * level ^ 1.55)
 end
 -- XP por derrotar um inimigo: cresce com a vida dele, sem explodir
-function LevelConfig.reward(config: GameConfig.EnemyConfig): number
+function LevelConfig.reward(config: GameConfig.Enemy): number
 	return math.floor(9 * config.MaxHealth ^ 0.3 * (if config.IsBoss then 3 else 1))
 end
 function LevelConfig.points(level: number): number

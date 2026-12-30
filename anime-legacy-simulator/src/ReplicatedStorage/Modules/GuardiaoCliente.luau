@@ -20,6 +20,7 @@ local SabioCliente = require(script.Parent:WaitForChild("SabioCliente"))
 local Audio = require(script.Parent:WaitForChild("Audio"))
 local VfxRugido = require(script.Parent:WaitForChild("VfxRugido"))
 local GuardiaoRaposa = require(script.Parent:WaitForChild("GuardiaoRaposa"))
+local VfxDestroco = require(script.Parent:WaitForChild("VfxDestroco"))
 local kit = Vfx.kit
 local V, CF = Vector3.new, CFrame.new
 local UP, FLAT = Vector3.yAxis, V(1, 0, 1)
@@ -143,7 +144,7 @@ local function raise(who: Player, blow: number, fresh: boolean)
 			Audio.play("Slam", 1, 0.6, where)
 			kit.groundRing(ground + UP * 0.3, rule.Pale, rule.Radius * 1.3, 0.55, 2)
 			kit.dust(ground, rule.Radius, kit.soil(ground).color)
-			kit.debris(ground, 16, 10, 46, 1.8)
+			VfxDestroco.smash(ground, rule.Radius * 0.9, 1.4)
 			if not rule.Toad then
 				VfxFormas.windDome(ground + UP * 9, rule.Radius, 6, 3, rule.Pale, 0.7)
 			end
@@ -232,6 +233,7 @@ function GuardiaoCliente.punch(who: Player, pos: Vector3, dir: Vector3, step: nu
 			CameraCine.shake(0.7, 0.28)
 		end
 		if kit.visible(goal) then
+			VfxDestroco.smash(goal, rule.Half * 1.9, 1)
 			LutasTemas.smash(rule.Index, goal, dir, rule.Half, step, rule.Color, rule.Pale)
 		end
 	end)
