@@ -474,7 +474,7 @@ dano. Os olhos são o desenho `Olhos_Sabio.svg` do dono do jogo: `OlhosSabio` pi
 
 ![Olhos do Modo Sábio, abertos e piscando](preview/modo_sabio_olhos.png)
 
-Fora do modo ele usa a roupa e o cabelo do próprio jogador. Quando o Modo Sábio liga, o servidor (`Combat/RoupaSabio`) veste itens da loja do Roblox, com os números em `GameConfig.RoupaSabio`: camisa, calça, manto 3D e duas mangas 3D.
+Fora do modo ele usa a roupa e o cabelo do próprio jogador. Quando o Modo Sábio liga, o servidor (`Combat/RoupaSabio`) veste itens da loja do Roblox, com os números em `GameConfig.RoupaModos`: camisa, calça, manto 3D e duas mangas 3D.
 No fim do modo a roupa do jogador volta. O corpo é R6, que não aceita camisa 3D "de vestir por cima" (layered clothing); por isso o 3D vem de acessórios rígidos. Os itens são de criadores da loja; se um sair do ar, os outros continuam e o Output avisa.
 
 **Gamabunta** (tecla **G**, só com o Modo Sábio ligado) é o modelo do arquivo `Gamabunta_V6` do dono do jogo, sem mudar forma nem cores (`tools/fauna/gama_dono.py`). A lâmina da espada e as pálpebras foram acrescentados.
@@ -490,6 +490,7 @@ mãos primeiro). Os cliques alternam dois cortes de espada, a palma e a cabeçad
 
 **Modo Rikudou** (lutador `Vendaval`, tecla **P**, `GameConfig.ModoRikudou`): 2,6 segundos juntando luz e o modo dura 100 segundos, com 35% a mais de dano. O corpo ganha
 uma luz dourada, nove caudas de luz saem das costas e os olhos (o mesmo desenho do Modo Sábio) brilham. Só um modo fica ligado: começar o outro troca, e o gigante do primeiro vai embora.
+A pele fica amarela e ele veste camisa, calça e as listras do rosto da loja do Roblox (`Combat/RoupaSabio`). Atrás dos ombros abre a **Coroa de Eclipses**, desenho deste jogo: nove esferas negras em leque, cada uma com um anel dourado que gira (`SabioCliente`).
 
 | Tecla | Golpe | O que faz |
 |---|---|---|

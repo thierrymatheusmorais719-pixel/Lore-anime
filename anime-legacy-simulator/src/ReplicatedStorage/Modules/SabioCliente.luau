@@ -187,6 +187,60 @@ local function plumes(root: BasePart): Instance
 	end)
 	return home
 end
+-- COROA DE ECLIPSES: nove esferas negras em leque atrás dos ombros, cada uma com um anel dourado inclinado que gira. A do meio é a maior; respiram uma depois da outra
+local INK, SEAM = Color3.fromRGB(5, 4, 8), Color3.fromRGB(255, 196, 64)
+local function eclipses(root: BasePart): Instance
+	local home = Instance.new("Folder")
+	home.Name = "OrbesRikudou"
+	local list: { { BasePart } } = {}
+	local function make(shape: Enum.PartType, material: Enum.Material, color: Color3, name: string): BasePart
+		local p = Instance.new("Part")
+		p.Name, p.Shape, p.Material, p.Color = name, shape, material, color
+		p.Anchored, p.CanCollide, p.CanTouch, p.CanQuery, p.CastShadow = true, false, false, false, false
+		p.Size, p.CFrame = V(0.05, 0.05, 0.05), root.CFrame
+		p.Parent = home
+		return p
+	end
+	for i = 1, 9 do
+		local orb = make(Enum.PartType.Ball, Enum.Material.SmoothPlastic, INK, "Eclipse")
+		orb.Reflectance = 0.02
+		list[i] = { orb, make(Enum.PartType.Cylinder, Enum.Material.Neon, SEAM, "Anel") }
+	end
+	home.Parent = kit.folder()
+	local born = os.clock()
+	local lean = V(0, 0, 0)
+	local link: RBXScriptConnection
+	link = RunService.Heartbeat:Connect(function(dt: number)
+		if not home.Parent or not root.Parent then
+			link:Disconnect()
+			home:Destroy()
+			return
+		end
+		local eye = workspace.CurrentCamera
+		local far = eye and (eye.CFrame.Position - root.Position).Magnitude > 260
+		local now = os.clock()
+		local speed = root.CFrame:VectorToObjectSpace(root.AssemblyLinearVelocity)
+		local want = V(math.clamp(-speed.X, -30, 30), math.clamp(-speed.Y, -30, 30), math.clamp(-speed.Z, -30, 30)) * 0.02
+		lean = lean:Lerp(want, math.min(1, (dt or 1 / 60) * 6)) -- correndo, o leque fica um pouco para trás
+		for i, pair in ipairs(list) do
+			local t = (i - 5) / 4 -- -1 a 1, da esquerda para a direita
+			local k = math.clamp((now - born - math.abs(t) * 0.35) / 0.4, 0, 1) -- abre do meio para as pontas
+			k = k * (2 - k)
+			local way = t * 1.95
+			local size = (0.92 - 0.34 * math.abs(t)) * k + 0.01
+			local out = 2.75 * k + 0.08 * math.sin(now * 1.7 + i * 0.9)
+			local at = root.CFrame * CF(V(math.sin(way) * out, 0.55 + math.cos(way) * out, 1.55 + 0.35 * math.abs(t)) + lean * (1 + math.abs(t)))
+			if far then
+				at = root.CFrame * CF(0, 0, 1.5)
+			end
+			pair[1].Size = V(size, size, size)
+			pair[1].CFrame = at
+			pair[2].Size = V(size * 0.05, size * 1.55, size * 1.55)
+			pair[2].CFrame = at * ANG(0, 0, -way) * ANG(0.35 * math.sin(now * 1.3 + i), 0, math.rad(68)) -- o eixo do cilindro é o X
+		end
+	end)
+	return home
+end
 local function shineOn(who: Player, fresh: boolean)
 	clear(who)
 	local root = rootOf(who)
@@ -195,19 +249,19 @@ local function shineOn(who: Player, fresh: boolean)
 		return
 	end
 	task.spawn(wear, who, "Rikudou", Olhar.Sun)
-	local coat = Instance.new("Highlight") -- a luz do corpo: fraca, para a roupa continuar à vista
+	local coat = Instance.new("Highlight") -- a luz do corpo: amarela e forte, mas a roupa e o rosto continuam à vista
 	coat.Name = "LuzRikudou"
-	coat.FillColor, coat.FillTransparency, coat.OutlineColor, coat.OutlineTransparency = GOLD, 0.74, LIGHT, 0.25
+	coat.FillColor, coat.FillTransparency, coat.OutlineColor, coat.OutlineTransparency = Color3.fromRGB(255, 218, 60), 0.6, LIGHT, 0.1
 	coat.DepthMode, coat.Adornee = Enum.HighlightDepthMode.Occluded, model
 	coat.Parent = kit.folder()
 	local lamp = Instance.new("PointLight")
-	lamp.Name, lamp.Color, lamp.Range, lamp.Brightness, lamp.Shadows = "LuzRikudou", GOLD, 14, 0.9, false
+	lamp.Name, lamp.Color, lamp.Range, lamp.Brightness, lamp.Shadows = "LuzRikudou", GOLD, 16, 1.6, false
 	lamp.Parent = root
 	local host = Instance.new("Attachment")
 	host.Name, host.Position = "FaiscasRikudou", V(0, -1, 0)
 	host.Parent = root
 	kit.emitter(host, kit.TEX.star, GOLD, { Rate = 7, Lifetime = NumberRange.new(0.8, 1.4), Speed = NumberRange.new(1, 3), SpreadAngle = Vector2.new(180, 180), Size = kit.seq(0, 0, 0.3, 0.26, 1, 0), LightEmission = 0.6 })
-	glow[who] = { coat, lamp, host, plumes(root) }
+	glow[who] = { coat, lamp, host, plumes(root), eclipses(root) }
 	if fresh then
 		local ground = root.Position + kit.GROUND
 		Audio.play("Slam", 0.7, 1.15, if who == me then nil else ground)

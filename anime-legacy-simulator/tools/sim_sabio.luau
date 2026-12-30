@@ -119,7 +119,7 @@ check(Olhar.masked(p.Character), "o rosto está pintado")
 SIM.frames(90)
 do
 	local asked, r6 = 0, true
-	for _, id in pairs(GameConfig.RoupaSabio) do asked += if shop[id] then 1 else 0 end
+	for _, id in pairs(GameConfig.RoupaModos.Sabio) do asked += if shop[id] then 1 else 0 end
 	for _, rig in pairs(shop) do r6 = r6 and rig == Enum.HumanoidRigType.R6 end
 	check(asked == 5 and r6, "os 5 itens foram pedidos à loja, para corpo R6", asked)
 	check(dressed(p.Character) == 5, "camisa, calça, manto e as duas mangas no corpo", dressed(p.Character))

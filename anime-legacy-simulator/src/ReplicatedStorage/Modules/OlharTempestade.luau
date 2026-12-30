@@ -848,7 +848,7 @@ local function covering(model: Model, head: BasePart): { any }
 	end
 	for _, item in ipairs(model:GetChildren()) do
 		local handle = item:IsA("Accessory") and item:FindFirstChild("Handle")
-		if handle and handle:IsA("BasePart") and (COVERS[(item :: Accessory).AccessoryType] or handle:FindFirstChild("FaceFrontAttachment") or handle:FindFirstChild("FaceCenterAttachment")) then
+		if handle and handle:IsA("BasePart") and not item:GetAttribute("RoupaSabio") and (COVERS[(item :: Accessory).AccessoryType] or handle:FindFirstChild("FaceFrontAttachment") or handle:FindFirstChild("FaceCenterAttachment")) then
 			table.insert(list, handle)
 			for _, d in ipairs(handle:GetDescendants()) do
 				if d:IsA("Decal") or d:IsA("BasePart") then

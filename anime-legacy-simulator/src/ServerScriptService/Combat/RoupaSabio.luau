@@ -1,27 +1,27 @@
 --!strict
 -- RoupaSabio (ModuleScript) — ServerScriptService > Combat > RoupaSabio
--- A ROUPA DO MODO SÁBIO: itens da loja do Roblox (GameConfig.RoupaSabio) que entram no corpo quando o modo liga e saem quando ele acaba.
+-- A ROUPA DOS MODOS SÁBIO E RIKUDOU: itens da loja do Roblox (GameConfig.RoupaModos) que entram no corpo quando o modo liga e saem quando ele acaba.
+-- No Modo Rikudou a pele também fica amarela (GameConfig.PeleModos).
 -- O personagem é R6: nele o Roblox não veste camisa 3D "por cima" (layered clothing), então o volume vem de acessórios 3D rígidos (manto e mangas) sobre camisa e calça.
 -- O próprio Roblox monta os itens num boneco-molde (HumanoidDescription); daqui saem cópias. A roupa do jogador fica guardada e volta igual.
 -- Item que não carregar é ignorado com aviso no Output, e o jogo tenta de novo na próxima vez.
 
 local Players = game:GetService("Players")
 local GameConfig = require(game:GetService("ReplicatedStorage"):WaitForChild("Modules"):WaitForChild("GameConfig"))
-local ITEMS: { [string]: number } = GameConfig.RoupaSabio
-local OWNER, MODE = "Vendaval", "Sabio"
+local OWNER = "Vendaval"
 local TAG = "RoupaSabio" -- atributo das peças que este módulo colocou
 local PATIENCE = 15 -- segundos esperando cada resposta da loja
 
 local RoupaSabio = {}
-type Worn = { char: Model, added: { Instance }, stored: { Instance }, hidden: { [BasePart]: number } }
+type Worn = { char: Model, added: { Instance }, stored: { Instance }, hidden: { [BasePart]: number }, skin: { { any } } }
 local worn: { [Player]: Worn } = {}
-local pieces: { [string]: Instance } = {} -- o molde de cada item, pronto para copiar
-local loading = false
+local pieces: { [string]: { [string]: Instance } } = {} -- modo -> molde de cada item, pronto para copiar
+local loading: { [string]: boolean } = {}
 
-local FIELD: { [string]: string } = { Shirt = "Shirt", Pants = "Pants", Manto = "BackAccessory", MangaDireita = "ShouldersAccessory", MangaEsquerda = "ShouldersAccessory" }
+local FIELD: { [string]: string } = { Shirt = "Shirt", Pants = "Pants", Manto = "BackAccessory", MangaDireita = "ShouldersAccessory", MangaEsquerda = "ShouldersAccessory", Rosto = "FaceAccessory" }
 
 -- um item de cada vez: se um saiu da loja, os outros continuam
-local function fetch(slot: string, id: number)
+local function fetch(mode: string, slot: string, id: number)
 	local model: Model?, err: string?, done = nil, "sem resposta", false
 	task.spawn(function()
 		local ok, result = pcall(function()
@@ -60,7 +60,7 @@ local function fetch(slot: string, id: number)
 			end
 		end
 		found:SetAttribute(TAG, true)
-		pieces[slot] = found
+		pieces[mode][slot] = found
 	else
 		warn(string.format("[RoupaSabio] %s (%d) não carregou: %s", slot, id, if model then "item vazio" else err or "?"))
 	end
@@ -68,17 +68,18 @@ local function fetch(slot: string, id: number)
 		model:Destroy()
 	end
 end
-function RoupaSabio.preload()
-	while loading do
+function RoupaSabio.preload(mode: string)
+	while loading[mode] do
 		task.wait()
 	end
-	loading = true
+	loading[mode] = true
+	pieces[mode] = pieces[mode] or {}
 	local left = 0
-	for slot, id in pairs(ITEMS) do
-		if not pieces[slot] then
+	for slot, id in pairs(GameConfig.RoupaModos[mode]) do
+		if not pieces[mode][slot] then
 			left += 1
 			task.spawn(function()
-				fetch(slot, id)
+				fetch(mode, slot, id)
 				left -= 1
 			end)
 		end
@@ -86,7 +87,7 @@ function RoupaSabio.preload()
 	while left > 0 do
 		task.wait()
 	end
-	loading = false
+	loading[mode] = false
 end
 
 function RoupaSabio.strip(player: Player)
@@ -103,6 +104,11 @@ function RoupaSabio.strip(player: Player)
 			handle.Transparency = alpha
 		end
 	end
+	for _, one in ipairs(w.skin) do
+		if one[1].Parent then
+			one[1][one[2]] = one[3]
+		end
+	end
 	for _, thing in ipairs(w.stored) do
 		if w.char.Parent then
 			thing.Parent = w.char
@@ -111,21 +117,44 @@ function RoupaSabio.strip(player: Player)
 		end
 	end
 end
-function RoupaSabio.wear(player: Player)
-	RoupaSabio.preload()
+local LIMBS = { "Head", "Torso", "LeftArm", "RightArm", "LeftLeg", "RightLeg" }
+local function tint(w: Worn, color: Color3)
+	local function paint(thing: any, key: string)
+		table.insert(w.skin, { thing, key, thing[key] })
+		thing[key] = color
+	end
+	local body = w.char:FindFirstChildOfClass("BodyColors")
+	for _, name in ipairs(LIMBS) do
+		if body then
+			paint(body, name .. "Color3")
+		end
+	end
+	for _, part in ipairs(w.char:GetChildren()) do
+		if part:IsA("BasePart") and part.Name ~= "HumanoidRootPart" then
+			paint(part, "Color")
+		end
+	end
+end
+function RoupaSabio.wear(player: Player, mode: string)
+	local skin = GameConfig.PeleModos[mode]
+	RoupaSabio.preload(mode)
 	local char = player.Character
 	local human = char and char:FindFirstChildOfClass("Humanoid")
-	if not char or not human or human.Health <= 0 or player:GetAttribute(MODE) ~= true then
+	if not char or not human or human.Health <= 0 or player:GetAttribute(mode) ~= true then
 		return -- o modo acabou enquanto a loja respondia
 	end
 	RoupaSabio.strip(player)
-	local w: Worn = { char = char, added = {}, stored = {}, hidden = {} }
+	local w: Worn = { char = char, added = {}, stored = {}, hidden = {}, skin = {} }
 	worn[player] = w
+	local set = pieces[mode]
+	if skin then
+		tint(w, skin)
+	end
 	for _, thing in ipairs(char:GetChildren()) do
-		if (thing:IsA("Shirt") and pieces.Shirt) or (thing:IsA("Pants") and pieces.Pants) or (thing:IsA("ShirtGraphic") and pieces.Shirt) then
+		if (thing:IsA("Shirt") and set.Shirt) or (thing:IsA("Pants") and set.Pants) or (thing:IsA("ShirtGraphic") and set.Shirt) then
 			thing.Parent = nil
 			table.insert(w.stored, thing)
-		elseif pieces.Manto and thing:IsA("Accessory") and (thing.AccessoryType == Enum.AccessoryType.Back or thing.AccessoryType == Enum.AccessoryType.Shoulder) then
+		elseif set.Manto and thing:IsA("Accessory") and (thing.AccessoryType == Enum.AccessoryType.Back or thing.AccessoryType == Enum.AccessoryType.Shoulder) then
 			local handle = thing:FindFirstChild("Handle") -- capa, asa ou ombreira do jogador atravessaria o manto
 			if handle and handle:IsA("BasePart") then
 				w.hidden[handle] = handle.Transparency
@@ -133,7 +162,7 @@ function RoupaSabio.wear(player: Player)
 			end
 		end
 	end
-	for _, piece in pairs(pieces) do
+	for _, piece in pairs(set) do
 		local copy = piece:Clone()
 		table.insert(w.added, copy)
 		if copy:IsA("Accessory") then
@@ -144,24 +173,31 @@ function RoupaSabio.wear(player: Player)
 	end
 end
 
+local function ready()
+	for mode in pairs(GameConfig.RoupaModos) do
+		task.spawn(RoupaSabio.preload, mode)
+	end
+end
 local function watch(player: Player)
 	player:GetAttributeChangedSignal("EquippedPower"):Connect(function()
 		if player:GetAttribute("EquippedPower") == OWNER then
-			task.spawn(RoupaSabio.preload) -- já deixa pronta para quando o modo ligar
+			ready() -- já deixa pronta para quando o modo ligar
 		end
 	end)
-	player:GetAttributeChangedSignal(MODE):Connect(function()
-		if player:GetAttribute(MODE) == true then
-			task.spawn(RoupaSabio.wear, player)
-		else
-			RoupaSabio.strip(player)
-		end
-	end)
+	for mode in pairs(GameConfig.RoupaModos) do
+		player:GetAttributeChangedSignal(mode):Connect(function()
+			if player:GetAttribute(mode) == true then
+				task.spawn(RoupaSabio.wear, player, mode)
+			elseif not GameConfig.modeOf(player) then
+				RoupaSabio.strip(player)
+			end
+		end)
+	end
 	player.CharacterRemoving:Connect(function()
 		RoupaSabio.strip(player)
 	end)
 	if player:GetAttribute("EquippedPower") == OWNER then
-		task.spawn(RoupaSabio.preload)
+		ready()
 	end
 end
 function RoupaSabio.start()

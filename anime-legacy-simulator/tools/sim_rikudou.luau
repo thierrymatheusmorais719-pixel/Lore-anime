@@ -86,6 +86,32 @@ check(left("GuardiaoUntil") <= 0 and left(fox.Id .. "ReadyAt") < 2, "sem o modo 
 local list = PowerConfig.SunKits.Vendaval
 check((cast(list[1], 20)) == false, "sem o modo, os golpes dele não saem")
 
+-- a loja simulada: devolve um boneco com o item pedido, como o Roblox
+local shop = {}
+game:GetService("Players").CreateHumanoidModelFromDescriptionAsync = function(_, d, rig)
+	SIM.task.wait(0.3)
+	local m = Instance.new("Model")
+	local function put(class, id, name)
+		if not id or id == 0 or id == "" then return end
+		shop[tonumber(id)] = rig
+		local x = Instance.new(class)
+		x.Name = name .. id
+		if class == "Accessory" then
+			local h = Instance.new("Part") h.Name = "Handle" h.Parent = x
+			local w = Instance.new("Weld") w.Name = "AccessoryWeld" w.Parent = h
+		end
+		x.Parent = m
+	end
+	put("Shirt", d.Shirt, "S") put("Pants", d.Pants, "P") put("Accessory", d.BackAccessory, "A") put("Accessory", d.ShouldersAccessory, "A") put("Accessory", d.FaceAccessory, "A")
+	return m
+end
+SIM.classMethods.Humanoid.AddAccessory = function(self, x) x.Parent = self.Parent end
+local function dressed(char)
+	local n = 0
+	for _, x in ipairs(char:GetChildren()) do if x:GetAttribute("RoupaSabio") then n += 1 end end
+	return n
+end
+local skin0 = p.Character.Head.Color
 print("LIGAR")
 stand(300)
 local before = hurt()
@@ -98,6 +124,27 @@ check(math.abs(left("RikudouUntil") - sun.Duration) < 1.5, "dura 100 segundos", 
 SIM.frames(30)
 check(Olhar.stage(p.Character) == Olhar.Sun, "os olhos do desenho aparecem no rosto", Olhar.stage(p.Character))
 check(workspace:FindFirstChild("PlumasRikudou", true) ~= nil and workspace:FindFirstChild("LuzRikudou", true) ~= nil, "a luz do corpo e as plumas aparecem")
+SIM.frames(90)
+do
+	local asked = 0
+	for _, id in pairs(GameConfig.RoupaModos.Rikudou) do asked += if shop[id] then 1 else 0 end
+	check(asked == 3 and dressed(p.Character) == 3, "camisa, calça e as listras do rosto no corpo", asked .. " / " .. dressed(p.Character))
+	check(p.Character.Head.Color == GameConfig.PeleModos.Rikudou, "a pele fica amarela")
+	local seen = true
+	for _, x in ipairs(p.Character:GetChildren()) do
+		if x:IsA("Accessory") and x:GetAttribute("RoupaSabio") then seen = seen and x.Handle.Transparency == 0 end
+	end
+	check(seen, "e a pintura dos olhos não esconde as listras")
+	local home, orbs, back = workspace:FindFirstChild("OrbesRikudou", true), 0, true
+	local root = p.Character.HumanoidRootPart
+	for _, x in ipairs(home and home:GetChildren() or {}) do
+		if x.Name == "Eclipse" then
+			orbs += 1
+			back = back and root.CFrame:PointToObjectSpace(x.Position).Z > 0.8
+		end
+	end
+	check(orbs == 9 and back, "nove esferas negras, todas atrás do corpo", orbs)
+end
 check(shows(fox.Label) and not shows(toad.Label), "a tecla G agora mostra a Kurama, sem botão repetido")
 
 print("GOLPES")
@@ -237,6 +284,7 @@ SIM.frames(230)
 check(attr("Sabio") == true and attr("Rikudou") ~= true and left("RikudouUntil") <= 0, "ligar o Modo Sábio desliga este")
 SIM.frames(60)
 check(giant() == nil and Temas.Mouths[p.Character] == nil, "e a Kurama vai embora com ele")
+check(workspace:FindFirstChild("OrbesRikudou", true) == nil and p.Character.Head.Color == skin0, "as esferas somem e a pele volta à cor de antes")
 check(workspace:FindFirstChild("PlumasRikudou", true) == nil and workspace:FindFirstChild("LuzRikudou", true) == nil, "a luz e as plumas somem, sem sobra")
 check(Olhar.stage(p.Character) == Olhar.Sage, "o rosto passa para o do Modo Sábio", Olhar.stage(p.Character))
 check(shows(toad.Label) and not shows(fox.Label), "a tecla G volta a mostrar o Gamabunta")
