@@ -1,7 +1,7 @@
 --!strict
 -- LutasVento (ModuleScript) — ReplicatedStorage > Modules > LutasVento
 -- O desenho dos golpes do Vendaval (Naruto): a esfera de vento na mão, o disco cortante, os clones e a multidão deles, e os dois golpes a mais
--- do Modo Rikudou. Desenho próprio do jogo: esfera azul com fitas douradas, disco de três foices, fumaça clara e esferas negras com anel.
+-- do Modo Rikudou. Desenho próprio do jogo: a esfera do Rasengan do arquivo do dono do jogo, disco de três foices, fumaça clara e esferas negras com anel.
 -- Só no CLIENTE: dano, alcance e tempos ficam na ficha (PowerConfig) e no servidor (Combat.Elementos).
 
 local K = require(script.Parent:WaitForChild("LutaKit"))
@@ -15,6 +15,7 @@ local PowerConfig = require(script.Parent:WaitForChild("PowerConfig"))
 local VfxMalha = require(script.Parent:WaitForChild("VfxMalha"))
 local VfxDesenho = require(script.Parent:WaitForChild("VfxDesenho"))
 local OrbeRachada = require(script.Parent:WaitForChild("OrbeRachada"))
+local OrbeModelo = require(script.Parent:WaitForChild("OrbeModelo"))
 local kit, Formas, V, CF, ANG, rand, TAU = K.kit, K.Formas, K.V, K.CF, K.ANG, K.rand, K.TAU
 local rad, sin, cos = math.rad, math.sin, math.cos
 local P = PosePoderes.P
@@ -29,9 +30,16 @@ local LutasVento = {}
 --------------------------------------------------------------------------------
 -- PEÇAS
 --------------------------------------------------------------------------------
--- ESFERA DE VENTO: miolo branco, casca da cor e fitas esculpidas correndo em dois sentidos. Devolve a função que a move a cada quadro
+-- ESFERA DO RASENGAN: a do arquivo do dono do jogo (OrbeModelo). Devolve a função que a move a cada quadro. A de baixo é a reserva, para o
+-- caso de o modelo não chegar: miolo branco, casca da cor e fitas esculpidas correndo em dois sentidos
 local FAR = CF(0, -500, 0)
 local function sphere(life: number, look: Look, bands: number): (at: Vector3, size: number) -> ()
+	local ready = OrbeModelo.new("OrbeRasengan", FAR, 1, life, BLUE, bands <= 6)
+	if ready then
+		return function(at, size)
+			ready.move(CF(at), size)
+		end
+	end
 	local folder = kit.folder()
 	local heart = kit.solid(Enum.PartType.Ball, Enum.Material.Neon, Color3.new(1, 1, 1), V(0.1, 0.1, 0.1), FAR, life)
 	local skin = kit.solid(Enum.PartType.Ball, Enum.Material.Neon, look.c, V(0.1, 0.1, 0.1), FAR, life)

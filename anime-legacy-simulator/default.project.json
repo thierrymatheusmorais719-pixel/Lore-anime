@@ -18,7 +18,11 @@
         "PortalMenu": { "$path": "tools/modelos/PortalMenu.rbxmx" },
         "Goku": { "$path": "tools/modelos/Goku.rbxmx" },
         "Kamehameha": { "$path": "tools/modelos/Kamehameha.rbxmx" },
-        "KamehamehaRapido": { "$path": "tools/modelos/KamehamehaRapido.rbxmx" }
+        "KamehamehaRapido": { "$path": "tools/modelos/KamehamehaRapido.rbxmx" },
+        "OrbeRasengan": { "$path": "tools/modelos/OrbeRasengan.rbxmx" },
+        "OrbeAzul": { "$path": "tools/modelos/OrbeAzul.rbxmx" },
+        "OrbeVermelho": { "$path": "tools/modelos/OrbeVermelho.rbxmx" },
+        "OrbeRoxo": { "$path": "tools/modelos/OrbeRoxo.rbxmx" }
       },
       "Remotes": {
         "$className": "Folder",

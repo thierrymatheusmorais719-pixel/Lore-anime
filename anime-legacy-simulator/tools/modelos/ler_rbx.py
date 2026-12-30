@@ -79,6 +79,10 @@ def ler(path):
             elif ty==26: v=[(e[i]/255,e[n+i]/255,e[2*n+i]/255) for i in range(n)]
             elif ty==27: v=[zz(struct.unpack('>Q',x)[0]) for x in inter(e,n,8)]
             elif ty==28: v=[('SS',struct.unpack('>I',x)[0]) for x in inter(e,n)]
+            elif ty==34: # Content: endereço de imagem/malha no formato novo
+                tipos=ints(e,n); m=struct.unpack('<I',e[4*n:4*n+4])[0]; q=4*n+4; uris=[]
+                for _ in range(m): x,q=s(e,q); uris.append(x.decode('utf8','replace'))
+                it=iter(uris); v=[next(it,'') if t==1 else '' for t in tipos]
             else: v=['?%d'%ty]*n
             for r,x in zip(R,v): O[r]['p'][k]=x
         elif nm=='PRNT':

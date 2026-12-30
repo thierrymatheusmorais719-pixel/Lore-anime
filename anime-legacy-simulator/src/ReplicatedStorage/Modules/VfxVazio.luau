@@ -249,7 +249,7 @@ function VfxVazio.play(origin: Vector3, dir: Vector3, length: number, width: num
 	local born, meet = 0.24, 0.8 -- frações da carga: quando a azul nasce e quando as duas se juntam
 	levitate(origin, ground, charge)
 	kit.groundRing(V(origin.X, ground, origin.Z), RED, 11, 0.7, 0.4)
-	local red = VfxOrbe.new(redAt, { Color = RED, Hot = ROSE, Size = 2.5, Life = charge * meet + 0.12, Orbits = 2, Splinters = 7 })
+	local red = VfxOrbe.new(redAt, { Color = RED, Hot = ROSE, Size = 2.8, Life = charge * meet + 0.12, Orbits = 2, Splinters = 7, Model = "OrbeVermelho" })
 	gather(function()
 		return redAt.Position
 	end, ground, ROSE, charge * 0.4)
@@ -268,7 +268,7 @@ function VfxVazio.play(origin: Vector3, dir: Vector3, length: number, width: num
 			red.move(middle * CFrame.new(off + wobble), (1 - (1 - grow) ^ 3) * (1 + 0.15 * join))
 			if t >= born then
 				if not blue then
-					blue = VfxOrbe.new(blueAt, { Color = BLUE, Hot = ICE, Size = 2.5, Life = charge * (meet - born) + 0.12, Orbits = 2, Splinters = 7 })
+					blue = VfxOrbe.new(blueAt, { Color = BLUE, Hot = ICE, Size = 2.8, Life = charge * (meet - born) + 0.12, Orbits = 2, Splinters = 7, Model = "OrbeAzul" })
 					gather(function()
 						return blueAt.Position
 					end, ground, ICE, charge * 0.34)
@@ -292,8 +292,6 @@ function VfxVazio.play(origin: Vector3, dir: Vector3, length: number, width: num
 		-- a fusão
 		local seed = face * CFrame.new(0, 1.2, -3.4)
 		VfxMalha.burst("Coroa", seed, { Color = PINK, Life = 0.45, From = V(1, 1, 1) * 0.6, To = V(1, 1, 1) * 7, Shade = true })
-		VfxMalha.burst("Vortice", seed * CFrame.Angles(math.rad(90), 0, 0), { Color = ICE, Life = 0.7, From = V(1, 1, 1) * 7, To = V(1, 1, 1) * 1.5, Turn = 5, Hold = 0.6 }) -- azul para dentro
-		VfxMalha.burst("Onda", seed * CFrame.Angles(math.rad(90), 0, 0), { Color = ROSE, Life = 0.6, From = V(1, 1, 1), To = V(1, 1, 1) * 8, Turn = -1.5 }) -- vermelho para fora
 		mood(Color3.fromRGB(176, 154, 236), -0.09, 0.36, 0.1)
 		kit.flash(seed.Position, PINK, 4.5)
 		Formas.spikes(seed.Position, WHITE, 16, 0.6, 8, 0.7, 0.3)
@@ -307,7 +305,7 @@ function VfxVazio.play(origin: Vector3, dir: Vector3, length: number, width: num
 			stage.flash(PINK, 0.35)
 			CameraCine.shake(0.7, 0.35)
 		end
-		local small = VfxOrbe.new(seed, { Color = PURPLE, Hot = PINK, Second = ICE, Size = 3.4, Life = charge * (1 - meet) + 0.06, Dark = true, Orbits = 3, Zigzags = 5, Splinters = 10 })
+		local small = VfxOrbe.new(seed, { Color = PURPLE, Hot = PINK, Second = ICE, Size = 3.4, Life = charge * (1 - meet) + 0.06, Dark = true, Orbits = 3, Zigzags = 5, Splinters = 10, Model = "OrbeRoxo" })
 		local rest = charge * (1 - meet)
 		animate(rest, function(t)
 			-- incha, treme e se aperta antes de sair
@@ -331,7 +329,7 @@ function VfxVazio.play(origin: Vector3, dir: Vector3, length: number, width: num
 		end
 		kit.dust(V(origin.X, ground, origin.Z), width * 0.8, Color3.fromRGB(150, 120, 170))
 		kit.rocks(V(origin.X, ground, origin.Z), 5, 9, 1.8)
-		local violet = VfxOrbe.new(path, { Color = PURPLE, Hot = PINK, Second = ICE, Size = size, Life = travel + 0.3, Dark = true, Orbits = 3, Zigzags = 6, Splinters = 12 })
+		local violet = VfxOrbe.new(path, { Color = PURPLE, Hot = PINK, Second = ICE, Size = size, Life = travel + 0.3, Dark = true, Orbits = 3, Zigzags = 6, Splinters = 12, Model = "OrbeRoxo" })
 		-- rastro: três fitas de energia presas na esfera, mais riscos azuis e vermelhos que se soltam dela
 		local tail = kit.anchor(path, travel + 0.9)
 		local tailAtt, headAtt = kit.at(tail), kit.at(violet.host)
@@ -346,18 +344,11 @@ function VfxVazio.play(origin: Vector3, dir: Vector3, length: number, width: num
 			kit.emitter(violet.host, TEX.glow, tone, { Rate = 26, Lifetime = NumberRange.new(0.3, 0.6), Speed = NumberRange.new(size * 0.8, size * 3), Drag = 1.5, Size = kit.seq(0, size * 0.09, 1, 0), Squash = kit.seq(0, 3, 1, 3), Rotation = NumberRange.new(0),
 				Orientation = Enum.ParticleOrientation.VelocityParallel, LightEmission = 0.7, Brightness = 3, Transparency = kit.seq(0, 0, 0.7, 0.2, 1, 1) })
 		end
-		local shell = VfxMalha.new("Cauda", path, V(1, 1, 1), { Color = PINK, Life = travel + 0.05 })
-		local shadow = VfxMalha.new("Cauda", path, V(1, 1, 1), { Color = Color3.fromRGB(26, 4, 48), Life = travel + 0.05, Matte = true, Alpha = 0.15 })
-		local done, nextRing = 0, 12
+		local done = 0
 		animate(travel, function(t)
 			local along = length * t
 			local grow = 0.3 + 0.7 * math.min(1, t * 5) ^ 0.6
 			violet.move(path * CFrame.new(0, 0, -along) * CFrame.Angles(0, 0, t * 9), grow)
-			local nose, wide = path * CFrame.new(0, 0, -along), size * 0.62 * grow
-			if shell and shadow then -- o ar se abre em volta dela em fitas
-				shell.move(nose * CFrame.Angles(0, 0, t * 11), V(wide, wide, wide * (1 + t)))
-				shadow.move(nose * CFrame.Angles(0, 0, -t * 8), V(wide, wide, wide * (1.3 + t)) * 1.08)
-			end
 			tailAtt.Position = V(0, 0, -math.max(0, along - 46)) -- o rastro acompanha: não vira uma fita sem fim
 			while along >= done do
 				local mid = origin + dir * (done + 7)
@@ -366,13 +357,6 @@ function VfxVazio.play(origin: Vector3, dir: Vector3, length: number, width: num
 					kit.bolt(start + dir * done + V(0, size * 0.45, 0), V(mid.X, ground, mid.Z) + V(-dir.Z, 0, dir.X) * width * rand(-1.3, 1.3), PINK, 0.24, 0.25, 1)
 				end
 				done += 6
-			end
-			if along >= nextRing then -- o ar se abre em anéis por onde ela passa
-				nextRing += 17
-				local gate = path * CFrame.new(0, 0, -along) * CFrame.Angles(math.rad(90), 0, 0)
-				if not VfxMalha.burst("Onda", gate, { Color = if nextRing % 2 == 0 then ICE else PINK, Life = 0.55, From = V(1, 1, 1) * size * 0.5, To = V(1, 1, 1) * size * 1.3, Turn = 1.2 }) then
-					kit.ring(gate, if nextRing % 2 == 0 then ICE else PINK, size * 0.55, size * 1.25, 0.5, 0.3)
-				end
 			end
 		end)
 

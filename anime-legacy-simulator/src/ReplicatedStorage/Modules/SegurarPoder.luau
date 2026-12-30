@@ -94,8 +94,8 @@ local function inflow(part: BasePart, color: Color3, rate: number, reach: number
 	return kit.emitter(kit.at(part), TEX.glow, color, { Rate = rate, Lifetime = NumberRange.new(0.3, 0.5), Speed = NumberRange.new(-reach * 2.6, -reach * 1.8), Shape = Enum.ParticleEmitterShape.Sphere, SpreadAngle = Vector2.new(180, 180),
 		Size = kit.seq(0, 0, 0.5, 0.34, 1, 0.08), Squash = kit.seq(0, 2.4, 1, 1), Rotation = NumberRange.new(0), Orientation = Enum.ParticleOrientation.VelocityParallel, LightEmission = 1, Brightness = 4 })
 end
-local function orb(h: Hold, color: Color3, hot: Color3, size: number, dark: boolean?): VfxOrbe.Orb
-	local o = VfxOrbe.new(h.root.CFrame, { Color = color, Hot = hot:Lerp(WHITE, 0.3), Size = size, Life = h.life, Dark = dark, Zigzags = if dark then 3 else 0 })
+local function orb(h: Hold, color: Color3, hot: Color3, size: number, dark: boolean?, model: string?): VfxOrbe.Orb
+	local o = VfxOrbe.new(h.root.CFrame, { Color = color, Hot = hot:Lerp(WHITE, 0.3), Size = size, Life = h.life, Dark = dark, Zigzags = if dark then 3 else 0, Model = model })
 	h.keep(o.stop)
 	return o
 end
@@ -123,16 +123,11 @@ STYLE.Azul = {
 		return P(8, 10, V(-4, 22, 0), V(0, -20, 0), V(86 + shake(t, k, 1.2), 0, 4), 6, V(-14, 0, -16), 28, { rw = V(-62, 0, 0) })
 	end,
 	make = function(h)
-		local ball = orb(h, BLUE, ICE, 2)
+		local ball = orb(h, BLUE, ICE, 2, false, "OrbeAzul")
 		local core = host(h, h.root.CFrame)
 		local flow = inflow(core, ICE, 60, 6)
 		local light = lamp(h, core, BLUE, 26)
 		local center, size = h.root.Position, 0
-		local lay = CFrame.identity
-		local disc = group(h, 3, named("Vortice"), V(1, 1, 1), function(i) return if i == 1 then BLUE elseif i == 2 then ICE else rgb(6, 18, 60) end, false, function(i, t, _k)
-			local spin = t * (if i == 2 then -7 else 9) + i * 2
-			return CF(center) * lay * ANG(rad(90 + (i - 2) * 14), 0, 0) * ANG(0, spin, 0), size * ({ 1.25, 0.95, 1.45 })[i]
-		end)
 		local stones = {}
 		local soil = kit.soil(h.ground())
 		for i = 1, K.many(12) do -- pedaços do chão que sobem em espiral e somem dentro dela
@@ -144,10 +139,8 @@ STYLE.Azul = {
 			local hand = h.right()
 			size = (0.6 + 0.75 * k) * (if h.awake then 1.25 else 1) * (1 + 0.04 * sin(t * 17))
 			center = past(hand, 0.25 + size * 0.8)
-			lay = h.root.CFrame.Rotation
 			core.CFrame = CF(center)
-			ball.move(CF(center) * ANG(t * 3, t * 5, 0), size * 0.62)
-			disc(t, k)
+			ball.move(CF(center), size * 0.8)
 			flow.Rate, light.Brightness = 50 + 70 * k, 0.7 + 1.1 * k
 			local foot, reach = h.ground(), 5 + 5 * k
 			for i, p in ipairs(stones) do
@@ -168,7 +161,7 @@ STYLE.Vermelho = {
 		return P(12, -14, V(2, -30 + 8 * k, 0), V(-2, 28, 0), V(78 + 10 * k + shake(t, k, 2.6), 18, 14), mix(62, 22, k), V(-28, 0, -24), 48, { rw = V(-40, 0, 0) })
 	end,
 	make = function(h)
-		local ball = orb(h, RED, ROSE, 1.5)
+		local ball = orb(h, RED, ROSE, 1.5, false, "OrbeVermelho")
 		local core = host(h, h.root.CFrame)
 		local light = lamp(h, core, RED, 22)
 		local center = h.root.Position
@@ -179,7 +172,7 @@ STYLE.Vermelho = {
 			local beat = 1 + 0.16 * max(0, sin(t * (10 + 14 * k))) ^ 3 -- bate como um coração, cada vez mais rápido
 			center = past(h.right(), 0.35 + size * 0.5)
 			core.CFrame = CF(center)
-			ball.move(CF(center) * ANG(t * 9, 0, t * 11), size * beat * 0.8)
+			ball.move(CF(center), size * beat)
 			light.Brightness = (0.7 + 1.1 * k) * beat
 		end, every(0.2, function(_t, k) -- ondas que saem da mão
 			kit.ring(K.aim(center, h.root.CFrame.LookVector) * ANG(rad(90), 0, 0), if rand(0, 1) < 0.4 then ROSE else RED, 0.4, 1.4 + 1.3 * k, 0.26, 0.12 + 0.1 * k)
@@ -197,7 +190,7 @@ STYLE.Roxo = {
 		return D(10, 8, V(-4, 0, 0), V(2, 0, 0), V(mix(66, 84, shut) + shake(t, k, 1.8), mix(-6, 24, shut), mix(46, 4, shut)), mix(24, 12, shut), -40)
 	end,
 	make = function(h)
-		local blue, red, void = orb(h, BLUE, ICE, 1.5), orb(h, RED, ROSE, 1.5), orb(h, PURPLE, rgb(230, 190, 255), 2.4, true)
+		local blue, red, void = orb(h, BLUE, ICE, 1.5, false, "OrbeAzul"), orb(h, RED, ROSE, 1.5, false, "OrbeVermelho"), orb(h, PURPLE, rgb(230, 190, 255), 2.4, true, "OrbeRoxo")
 		local core = host(h, h.root.CFrame)
 		local light, flow = lamp(h, core, PURPLE, 26), inflow(core, rgb(210, 160, 255), 0, 6)
 		local a, b = Vector3.zero, Vector3.zero
@@ -479,30 +472,33 @@ STYLE.Tempestade = {
 --------------------------------------------------------------------------------
 -- OS OUTROS PERSONAGENS
 --------------------------------------------------------------------------------
--- NARUTO: a palma para cima com a esfera de vento; a outra mão gira em cima dela, e folhas correm em volta
-STYLE.Vento = {
-	pose = function(t, k)
-		local stir = t * 15
-		return P(12, 14, V(-6, 26, 0), V(-6, -18, 0), V(30 + shake(t, k, 1.4), 0, 26), 66, V(58 + 8 * sin(stir), 40 + 10 * cos(stir), 0), 58, { rw = V(40, 0, 0) })
-	end,
-	make = function(h)
-		local ball = orb(h, h.c:Lerp(rgb(40, 150, 255), if h.awake then 0 else 0.8), WHITE, 1.7)
-		local center = h.root.Position
-		local leaves = group(h, 8, named("Folha"), V(0.5, 0.5, 0.5), function(i) return if i % 2 == 0 then h.hot else h.c end, false, function(i, t, k)
-			local tilt = ANG(i * 0.8, 0, i * 1.1)
-			return CF(center) * tilt * ANG(0, t * 13 + i / 8 * TAU, 0) * CF(0, 0, -(0.9 + 1.1 * k)) * ANG(0, rad(90), 0), 0.5 + 0.7 * k
-		end)
-		return all(function(t, k)
-			local size = 0.45 + 0.75 * k
-			center = past(h.right(), 0.4 + size * 0.7) + V(0, size * 0.3, 0)
-			ball.move(CF(center) * ANG(0, t * 14, 0), size)
-		end, leaves, every(0.22, function(_t, k)
-			Formas.swirl(CF(h.ground() + V(0, 0.5, 0)), 2.4 + 2.4 * k, 4, 0.18, h.hot, 0.3)
-		end), every(0.6, function(_t, k)
-			kit.dust(h.ground(), 2 + 2 * k, kit.soil(h.ground()).color)
-		end))
-	end,
-}
+-- NARUTO: a palma para cima com a esfera e a outra mão girando em cima dela. A do Naruto é a do arquivo do dono; a do Shisui é de vento, com folhas em volta
+local function vento(model: string?): Style
+	return {
+		pose = function(t, k)
+			local stir = t * 15
+			return P(12, 14, V(-6, 26, 0), V(-6, -18, 0), V(30 + shake(t, k, 1.4), 0, 26), 66, V(58 + 8 * sin(stir), 40 + 10 * cos(stir), 0), 58, { rw = V(40, 0, 0) })
+		end,
+		make = function(h)
+			local ball = orb(h, h.c:Lerp(rgb(40, 150, 255), if h.awake then 0 else 0.8), WHITE, 1.7, false, model)
+			local center = h.root.Position
+			local leaves = if model then function() end else group(h, 8, named("Folha"), V(0.5, 0.5, 0.5), function(i) return if i % 2 == 0 then h.hot else h.c end, false, function(i, t, k)
+				local tilt = ANG(i * 0.8, 0, i * 1.1)
+				return CF(center) * tilt * ANG(0, t * 13 + i / 8 * TAU, 0) * CF(0, 0, -(0.9 + 1.1 * k)) * ANG(0, rad(90), 0), 0.5 + 0.7 * k
+			end)
+			return all(function(t, k)
+				local size = 0.45 + 0.75 * k
+				center = past(h.right(), 0.4 + size * 0.7) + V(0, size * 0.3, 0)
+				ball.move(CF(center) * ANG(0, t * 14, 0), size)
+			end, leaves, every(0.22, function(_t, k)
+				Formas.swirl(CF(h.ground() + V(0, 0.5, 0)), 2.4 + 2.4 * k, 4, 0.18, h.hot, 0.3)
+			end), every(0.6, function(_t, k)
+				kit.dust(h.ground(), 2 + 2 * k, kit.soil(h.ground()).color)
+			end))
+		end,
+	}
+end
+STYLE.Vento, STYLE.Rasengan = vento(), vento("OrbeRasengan")
 -- ITIGO: a lâmina para trás e uma lua preta de borda vermelha crescendo no punho; penas sobem
 STYLE.Lua = {
 	pose = function(t, k)
@@ -818,7 +814,7 @@ STYLE.Bijudama = {
 --------------------------------------------------------------------------------
 -- QUEM USA O QUÊ (o número é o Marca da ficha; por Id = golpe com efeito só dele)
 --------------------------------------------------------------------------------
-local BY_MARK: { [number]: string } = { "Vento", "Raios", "Lua", "TresLaminas", "Punho", "Pes", "Brasa", "Constelacao", "Agua", "Azul", "Cortes", "Sombra", "Raios", "Vento", "Brasa", "Vento" }
+local BY_MARK: { [number]: string } = { "Rasengan", "Raios", "Lua", "TresLaminas", "Punho", "Pes", "Brasa", "Constelacao", "Agua", "Azul", "Cortes", "Sombra", "Raios", "Vento", "Brasa", "Rasengan" }
 local BY_ID: { [string]: string } = {
 	ParalaxeBaseX = "Vermelho", ParalaxeAltaX = "Vermelho", ParalaxeAltaC = "Roxo", ParalaxeAltaV = "Dominio",
 	ArcoVoltaicoBaseX = "Fogo", ArcoVoltaicoBaseC = "RaiosDuplos", ArcoVoltaicoAltaZ = "LancaRaio", ArcoVoltaicoAltaX = "ChamaNegra", ArcoVoltaicoAltaC = "Costelas", ArcoVoltaicoAltaV = "Tempestade",

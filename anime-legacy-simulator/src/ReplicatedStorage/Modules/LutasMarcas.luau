@@ -12,7 +12,6 @@ local VigiaCliente = require(script.Parent:WaitForChild("VigiaCliente"))
 local VigiaChegada = require(script.Parent:WaitForChild("VigiaChegada"))
 local GameConfig = require(script.Parent:WaitForChild("GameConfig"))
 local Infinito = require(script.Parent:WaitForChild("VfxInfinito"))
-local VfxOrbe = require(script.Parent:WaitForChild("VfxOrbe"))
 local VfxMalha = require(script.Parent:WaitForChild("VfxMalha"))
 local VfxVaria = require(script.Parent:WaitForChild("VfxVaria"))
 local VfxDesenho = require(script.Parent:WaitForChild("VfxDesenho"))
@@ -709,7 +708,7 @@ local function draws(theme: Theme): { [string]: K.Draw }
 end
 
 -- golpes com cena própria, por Id. `nil` nos personagens 2 e 10 = o desenho original deles (VfxElementos), que é como o dono quer
-local ICE, BLUE, RED = rgb(176, 232, 255), rgb(24, 104, 255), rgb(255, 22, 34)
+local RED = rgb(255, 22, 34)
 local function handOf(s: K.Scene): BasePart?
 	local arm = s.model and (s.model:FindFirstChild("Right Arm") or s.model:FindFirstChild("RightHand"))
 	return if arm and arm:IsA("BasePart") then arm else nil
@@ -719,18 +718,10 @@ local function palm(s: K.Scene): Vector3
 	return if arm then (K.limb(arm) * CF(0, -arm.Size.Y / 2 - 0.4, 0)).Position else s.pos + s.dir * 2
 end
 -- AZUL: a esfera sai da palma, vai até o ponto e o redemoinho puxa tudo para ela antes de implodir
-local function azul(big: number): K.Draw
+local function azul(): K.Draw
 	return K.burst({
 		cast = function(s, _ground, radius, time)
-			local from, goal = palm(s), s.pos + V(0, 3, 0)
-			local ball = VfxOrbe.new(CF(from), { Color = BLUE, Hot = ICE:Lerp(WHITE, 0.3), Size = 3.4 * big, Life = time + 0.2 })
-			task.spawn(Infinito.pull, s.pos, radius * 0.9, time + 0.5, 3)
-			task.spawn(function()
-				Formas.animate(time, function(t)
-					ball.move(CF(from:Lerp(goal, t * t)) * ANG(t * 9, t * 12, 0), 0.6 + 0.4 * t)
-				end)
-				ball.stop()
-			end)
+			task.spawn(Infinito.pull, s.pos, radius * 0.9, time + 0.5, 3, palm(s), time)
 		end,
 		hit = function(s, ground, radius)
 			kit.debris(ground, radius * 0.5, 6, 20, 0.8)
@@ -842,7 +833,7 @@ local CHAMAS: K.Draw = K.orb({
 })
 
 local SPECIAL: { [string]: K.Draw } = {
-	ParalaxeBaseZ = azul(1), ParalaxeAltaZ = azul(1.35), ParalaxeBaseX = vermelho(1), ParalaxeAltaX = vermelho(1.2), ParalaxeAltaC = ROXO, ArcoVoltaicoAltaX = CHAMAS,
+	ParalaxeBaseZ = azul(), ParalaxeAltaZ = azul(), ParalaxeBaseX = vermelho(1), ParalaxeAltaX = vermelho(1.2), ParalaxeAltaC = ROXO, ArcoVoltaicoAltaX = CHAMAS,
 	-- o feixe azul do arquivo do dono do jogo; o do modo desperto é o mesmo, menor e rápido
 	ZeniteBaseV = VfxKame.draw({ Model = "Kamehameha", Stay = 0.55, Power = 2, Reach = 1.6 }), ZeniteAltaZ = VfxKame.draw({ Model = "KamehamehaRapido", Stay = 0.16, Power = 1, Reach = 1 }),
 	MolaRubraAltaZ = CenaPunho.combo, MolaRubraAltaV = CenaPunho.final,

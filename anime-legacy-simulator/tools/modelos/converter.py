@@ -3,6 +3,7 @@ Uso (Python com numpy e zstandard):  python converter.py portal <Portal.rbxm>
                                       python converter.py kamehameha <Goku-Character-Model-Free.rbxl>
                                       python converter.py agua <WaterSystemV5.rbxl>
                                       python converter.py goku <Goku-Character-Model-Free.rbxl>
+                                      python converter.py esferas <RasenganOS.rbxm> <gojo.rbxm>
 Malhas, imagens, partículas, cores e tempos saem do arquivo como estão; só mudam o lugar, o tamanho e o que é de física.
 Também guarda em cascos.json a forma aproximada de cada malha (a casca de colisão que vem no arquivo), usada só nas fotos fora do Roblox.
 """
@@ -180,5 +181,16 @@ def goku(path):
     cascos({r: O[r] for r in O[m]["k"]}, SS, {**{n: laranja for n in ("Torso.002", "Torso.004", "LeftArm.001", "LeftArm.008", "LeftLeg.001", "LeftLeg.005")}, **{n: azul for n in ("Torso.001", "Torso.003", "LeftArm.002", "LeftArm.003",
         "LeftArm.010", "LeftArm.011", "LeftLeg.002", "LeftLeg.006")}, "LeftLeg.003": [190, 70, 50], "LeftLeg.007": [190, 70, 50], "LeftArm.009": pele, "LeftArm.012": pele, "Head.001": cabelo})
 
+def esferas(rasengan, gojo):
+    """As esferas de energia: a do Rasengan e as três do Gojo (azul, vermelha e roxa). Cada uma vira uma peça invisível de 1 stud com as partículas do
+    arquivo, no tamanho do arquivo; o tamanho de cada golpe é conta do OrbeModelo. O boneco que vinha segurando a esfera fica de fora."""
+    for path, nome, novo in ((rasengan, "Rasengan", "OrbeRasengan"), (gojo, "Blue", "OrbeAzul"), (gojo, "Red", "OrbeVermelho"), (gojo, "HollowPurple", "OrbeRoxo")):
+        O, _ = ler(path); r = acha(O, nome, "Part"); base = np.eye(4); base[:3, 3] = O[r]["p"]["CFrame"][0]
+        def muda(o, p):
+            if o["c"] == "Part": p["Transparency"] = 1
+            if "Brightness" in p: p["Brightness"] = min(p["Brightness"], 50)
+            return p
+        w = Escritor(O, base, 1, muda); w.item(w.raiz, r, novo); w.grava(novo + ".rbxmx")
+
 if __name__ == "__main__":
-    {"portal": portal, "kamehameha": kamehameha, "goku": goku, "agua": agua}[sys.argv[1]](*sys.argv[2:])
+    {"portal": portal, "kamehameha": kamehameha, "goku": goku, "agua": agua, "esferas": esferas}[sys.argv[1]](*sys.argv[2:])

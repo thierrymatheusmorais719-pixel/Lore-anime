@@ -28,8 +28,8 @@ local GOLD = Color3.fromRGB(255, 200, 120)
 local DUST = Color3.fromRGB(190, 180, 170)
 
 -- esfera de energia em camadas (módulo VfxOrbe)
-local function orb(color: Color3, second: Color3, size: number, cf: CFrame, life: number): VfxOrbe.Orb
-	return VfxOrbe.new(cf, { Color = color, Hot = second:Lerp(WHITE, 0.35), Size = size * 0.85, Life = life })
+local function orb(color: Color3, second: Color3, size: number, cf: CFrame, life: number, model: string): VfxOrbe.Orb
+	return VfxOrbe.new(cf, { Color = color, Hot = second:Lerp(WHITE, 0.35), Size = size * 0.85, Life = life, Model = model })
 end
 
 -- chama fn(0..1) a cada quadro durante `time` segundos; quem chama fica esperando
@@ -86,31 +86,15 @@ end
 --------------------------------------------------------------------------------
 -- ATRAÇÃO AZUL
 --------------------------------------------------------------------------------
--- `rest` = segundos que a nuvem da explosão fica no ar (padrão 13)
-function VfxInfinito.pull(center: Vector3, radius: number, time: number, rest: number?)
+-- `rest` = segundos que a nuvem da explosão fica no ar (padrão 13); `palm` e `lead` = a esfera sai deste ponto e leva `lead` segundos até o centro
+function VfxInfinito.pull(center: Vector3, radius: number, time: number, rest: number?, palm: Vector3?, lead: number?)
 	if not kit.visible(center) then
 		return
 	end
 	local ground = center + kit.GROUND
 	local spot = center + Vector3.new(0, 3, 0)
-	local blue = orb(BLUE, ICE, 7, CFrame.new(spot), time + 0.3)
+	local blue = orb(BLUE, ICE, math.clamp(radius * 0.42, 6, 10), CFrame.new(palm or spot), time + 0.3, "OrbeAzul")
 	inflow(spot, radius, 60, time * 1.3, ICE)
-	if VfxMalha.ready() then -- redemoinho: braços rasgados que giram cada vez mais rápido e se fecham no centro
-		local arms = {}
-		for i, q in ipairs({ { "Vortice", 1, Color3.fromRGB(60, 150, 255), 0, false }, { "Vortice", 0.8, ICE, 0.45, false }, { "Vortice", 1.06, Color3.fromRGB(4, 14, 44), 0.12, true }, { "Redemoinho", 0.42, ICE, 0, false } }) do
-			local shape = VfxMalha.new(q[1] :: string, CFrame.new(spot), V(0.1, 0.1, 0.1), { Color = q[3] :: Color3, Life = time + 0.1, Matte = q[5] :: boolean, Alpha = if q[5] then 0.3 else 0 })
-			if shape then
-				table.insert(arms, { shape = shape, size = q[2] :: number, lag = q[4] :: number, i = i })
-			end
-		end
-		task.spawn(animate, time, function(t: number)
-			local open = math.min(1, t * 5) * (1 - math.max(0, (t - 0.45) / 0.55) ^ 2 * 0.93)
-			for _, q in ipairs(arms) do
-				local tilt = if q.i == 2 then CFrame.Angles(0.24, 0, 0.16) elseif q.i == 4 then CFrame.Angles(t * 4, 0, t * 3) else CFrame.Angles(0.1, 0, -0.06)
-				q.shape.move(CFrame.new(spot) * tilt * CFrame.Angles(0, (t * 3 + t * t * 7) + q.lag, 0), V(1, if q.i == 4 then 1 else 1.3, 1) * radius * 0.8 * q.size * open)
-			end
-		end)
-	end
 	for i = 0, 3 do -- anéis que fecham no chão e no ar
 		task.delay(i * time * 0.2, function()
 			kit.ring(CFrame.new(ground + Vector3.new(0, 0.4, 0)), i % 2 == 0 and BLUE or ICE, radius, 2, time * 0.7, 0.5)
@@ -126,7 +110,9 @@ function VfxInfinito.pull(center: Vector3, radius: number, time: number, rest: n
 	end
 	task.spawn(function()
 		animate(time, function(t)
-			blue.move(CFrame.new(spot) * CFrame.Angles(t * 5, t * 9, 0), t < 0.85 and math.min(1, t * 2.2) or (1 - t) / 0.15)
+			local near = if palm and lead then math.clamp(t * time / lead, 0, 1) else 1
+			local at = if palm then palm:Lerp(spot, near * near) else spot
+			blue.move(CFrame.new(at), t < 0.85 and math.min(1, 0.25 + t * 2) or (1 - t) / 0.15)
 		end)
 		kit.flash(spot, BLUE, 7)
 		if VfxMalha.ready() then
@@ -160,7 +146,7 @@ function VfxInfinito.repel(origin: Vector3, path: Vector3, radius: number, charg
 	local start = origin + dir * 3 + Vector3.new(0, 0.8, 0)
 	local face = CFrame.lookAt(start, start + dir)
 	local travel = dist / speed
-	local red = orb(RED, ORANGE, 3.4, face, charge + travel + 0.1)
+	local red = orb(RED, ORANGE, 4.4, face, charge + travel + 0.1, "OrbeVermelho")
 	inflow(start, 7, 16, charge * 1.4, ORANGE)
 	kit.ring(face * CFrame.Angles(math.rad(90), 0, 0), RED, 5, 0.6, charge, 0.25)
 	task.spawn(function()
@@ -175,16 +161,9 @@ function VfxInfinito.repel(origin: Vector3, path: Vector3, radius: number, charg
 			local b = kit.beam(tail, tailAtt, headAtt, ColorSequence.new(layer[2] :: Color3), 0, layer[1] :: number, kit.seq(0, 1, 1, layer[3] :: number))
 			b.ZOffset = order * 0.1
 		end
-		local cone = VfxMalha.new("Cauda", face, V(1, 1, 1), { Color = ORANGE, Life = travel + 0.05 })
-		local cone2 = VfxMalha.new("Cauda", face, V(1, 1, 1), { Color = Color3.fromRGB(70, 0, 12), Life = travel + 0.05, Matte = true, Alpha = 0.2 })
 		local nextRing = 8
 		animate(travel, function(t)
 			red.move(face * CFrame.new(0, 0, -dist * t) * CFrame.Angles(0, 0, t * 20), 1)
-			local nose = face * CFrame.new(0, 0, -dist * t)
-			if cone and cone2 then
-				cone.move(nose * CFrame.Angles(0, 0, t * 24), V(2.5, 2.5, 3.4 + t * 2))
-				cone2.move(nose * CFrame.Angles(0, 0, -t * 17), V(2.8, 2.8, 4.6 + t * 2))
-			end
 			if dist * t >= nextRing then
 				kit.ring(face * CFrame.new(0, 0, -nextRing) * CFrame.Angles(math.rad(90), 0, 0), RED, 0.8, 4, 0.35, 0.2)
 				nextRing += 9

@@ -8,6 +8,7 @@
 local Vfx = require(script.Parent:WaitForChild("Vfx"))
 local Formas = require(script.Parent:WaitForChild("VfxFormas"))
 local VfxMalha = require(script.Parent:WaitForChild("VfxMalha"))
+local OrbeModelo = require(script.Parent:WaitForChild("OrbeModelo"))
 local kit = Vfx.kit
 local TEX = kit.TEX
 
@@ -26,6 +27,7 @@ export type Look = {
 	Zigzags: number?, -- raios na superfície (padrão 0)
 	Splinters: number?, -- lascas pretas (padrão 6)
 	Second: Color3?, -- cor de alguns aros
+	Model: string?, -- esfera pronta do arquivo do dono do jogo (OrbeModelo); as outras opções ficam só de reserva
 }
 export type Orb = { move: (cf: CFrame, scale: number) -> (), host: Part, stop: () -> () } -- stop = some antes da hora, com todas as peças
 
@@ -33,6 +35,10 @@ local STEPS = 15 -- pedaços de cada raio
 
 function VfxOrbe.new(cf: CFrame, look: Look): Orb
 	local size, life, color, hot = look.Size, look.Life, look.Color, look.Hot
+	local ready = if look.Model then OrbeModelo.new(look.Model, cf, size, life, color) else nil
+	if ready then
+		return ready
+	end
 	local r = size / 2
 	local dark = look.Dark == true
 	local host = kit.anchor(cf, life)

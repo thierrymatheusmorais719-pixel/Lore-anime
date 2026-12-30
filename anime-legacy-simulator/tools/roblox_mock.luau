@@ -313,7 +313,15 @@ local function ctor(name)
 		return { __type = name, ... }
 	end }
 end
-NumberSequence = ctor("NumberSequence")
+NumberSequence = { new = function(a, b)
+	local seq = { __type = "NumberSequence", a, b }
+	local list = if type(a) == "number" then { { 0, a }, { 1, b or a } } else a
+	seq.Keypoints = {}
+	for i, k in ipairs(list) do
+		seq.Keypoints[i] = { Time = k[1], Value = k[2], Envelope = k[3] or 0 }
+	end
+	return seq
+end }
 NumberSequenceKeypoint = ctor("NumberSequenceKeypoint")
 ColorSequence = { new = function(a, b)
 	local seq = { __type = "ColorSequence", a, b }
