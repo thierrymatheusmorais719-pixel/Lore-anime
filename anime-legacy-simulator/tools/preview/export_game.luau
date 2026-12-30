@@ -258,6 +258,9 @@ local function emit(obj, r)
 			end
 		end
 	end
+	if cls == "ViewportFrame" and obj:GetAttribute("Relevo") then -- relevo do rosto: a miniatura feita por tools/fauna/rosto.py
+		id = "rosto" .. obj:GetAttribute("Relevo")
+	end
 	if id then
 		table.insert(parts, string.format('"cat":"id_%s"', id))
 	end

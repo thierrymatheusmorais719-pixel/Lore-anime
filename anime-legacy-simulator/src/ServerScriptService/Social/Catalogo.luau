@@ -18,6 +18,22 @@ function Catalogo.copy(id: number): Accessory?
 	return if mold then mold:Clone() else nil
 end
 
+-- deixa o item inteiro de uma cor só: a imagem que vem por cima da malha sai e fica a forma do cabelo, com a luz do jogo
+function Catalogo.paint(item: Accessory, color: Color3)
+	for _, d in ipairs(item:GetDescendants()) do
+		if d:IsA("SurfaceAppearance") then
+			d:Destroy()
+		elseif d:IsA("BasePart") then
+			d.Color = color
+			if d:IsA("MeshPart") then
+				d.TextureID = ""
+			end
+		elseif d:IsA("SpecialMesh") then
+			d.TextureId, d.VertexColor = "", Vector3.one
+		end
+	end
+end
+
 -- espera o item chegar; false = não veio
 function Catalogo.load(id: number): boolean
 	if molds[id] then

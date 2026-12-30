@@ -20,8 +20,8 @@ local function hidden(e: Eyes): boolean -- cabeça escondida, ou outro olhar por
 	if e.head.Transparency >= 0.9 then
 		return true
 	end
-	local face = e.head:FindFirstChild("AparenciaRostoTodo") or e.head:FindFirstChild("AparenciaOlhos")
-	return face ~= nil and face:IsA("Decal") and face.Transparency >= 0.5
+	local face = e.head:FindFirstChild("AparenciaOlhos")
+	return face ~= nil and (face:IsA("Decal") or face:IsA("BasePart")) and face.Transparency >= 0.5
 end
 local function step()
 	local now = os.clock()

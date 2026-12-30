@@ -3,7 +3,8 @@
 local RS = game:GetService("ReplicatedStorage")
 local V, rgb = Vector3.new, Color3.fromRGB
 local PHONE = PART == "celular" or PART == "aparenciacel"
-local LOOKS = PART == "aparencia" or PART == "aparenciacel"
+local LIT = PART == "aparenciaolhar" -- só o olho: apagado, com as três gotas e com a estrela
+local LOOKS = PART == "aparencia" or PART == "aparenciacel" or LIT
 RS:SetAttribute("PularMenu", nil)
 local VW, VH = 1600, 900
 local Input = game:GetService("UserInputService")
@@ -52,6 +53,7 @@ SeaMesh.pieces = function(name)
 	local list = pieces(name)
 	for piece, p in pairs(list) do
 		kind[p] = "Sea:" .. name .. "/" .. piece
+		if name == "Rosto" then p.part:SetAttribute("Malha", kind[p]) end -- o servidor copia a peça direto
 	end
 	return list
 end
@@ -104,6 +106,7 @@ end
 local function part(shape, p, cf)
 	return string.format('{"s":"%s","z":%s,"p":%s,"r":%s,"c":[%d,%d,%d],"m":"%s","t":%.3f}', shape, j({ p.Size.X, p.Size.Y, p.Size.Z }, "%.3f"), j({ cf.p.X, cf.p.Y, cf.p.Z }, "%.3f"), j({ table.unpack(cf.r) }, "%.4f"), p.Color.R * 255, p.Color.G * 255, p.Color.B * 255, p.Material and p.Material.Name or "SmoothPlastic", p.Transparency or 0)
 end
+--#ROSTO
 local function shoot(name)
 	local list, scene = {}, workspace:FindFirstChild("Santuario")
 	local model = scene and scene:FindFirstChild("Personagem")
@@ -123,6 +126,10 @@ local function shoot(name)
 					end
 				end
 				local skull = LOOKS and (d.Name == "Head" or d.Name == "AparenciaRosto") -- a cabeça clássica tem 1,2 de lado, não os 2 da peça
+				if d:GetAttribute("Relevo") or d:GetAttribute("Cheia") then -- olhos, boca e sobrancelha em relevo
+					table.insert(list, part(d:GetAttribute("Malha"), d, cfs[d]))
+					continue
+				end
 				local mesh = d.Parent.Name == "Palpebras" and d:FindFirstChildOfClass("SpecialMesh")
 				if mesh and mesh.Scale.Y == 0 then
 					continue
@@ -135,7 +142,7 @@ local function shoot(name)
 		end
 	end
 	local head = model and model:FindFirstChild("Head")
-	if head and not head:FindFirstChild("AparenciaOlhos", true) and not head:FindFirstChild("AparenciaRostoTodo", true) then -- olhos simples: o rosto de verdade é o do avatar, que só existe no Roblox
+	if head and not head:FindFirstChild("AparenciaOlhos", true) then -- olhos simples: o rosto de verdade é o do avatar, que só existe no Roblox
 		local _, cfs = __MOCK_SOLVE(model)
 		for _, e in ipairs({ { -0.2, 0.24, 0.34 }, { 0.2, 0.24, 0.34 } }) do
 			table.insert(list, part("Ellipsoid", { Size = V(0.15, 0.3, 0.1), Color = rgb(24, 24, 32) }, cfs[head] * CFrame.new(e[1], 0.06, -(if LOOKS then 0.6 else head.Size.Z / 2))))
@@ -143,7 +150,9 @@ local function shoot(name)
 	end
 	local cam = workspace.CurrentCamera
 	local eye, look = cam.CFrame.Position, cam.CFrame.Position + cam.CFrame.LookVector * 20
-	print(string.format('SCENE %s {"cam":{"p":%s,"l":%s,"f":%.1f},"player":{"p":[0,3,0],"aura":[255,255,255],"awake":false,"hide":true},"parts":[%s],"boards":[],"fx":[],"vfx":[%s],"moods":[{"haze":[44,92,132],"decay":[16,24,62],"shade":[74,104,150],"tint":[238,248,255],"clock":23,"night":1,"sun":0.55}]}',
+	local shell = head and head:FindFirstChild("OlharFolha", true)
+	local face = if shell then litFace(shell, select(2, __MOCK_SOLVE(model))[head], j) else ""
+	print(string.format('SCENE %s {' .. face .. '"cam":{"p":%s,"l":%s,"f":%.1f},"player":{"p":[0,3,0],"aura":[255,255,255],"awake":false,"hide":true},"parts":[%s],"boards":[],"fx":[],"vfx":[%s],"moods":[{"haze":[44,92,132],"decay":[16,24,62],"shade":[74,104,150],"tint":[238,248,255],"clock":23,"night":1,"sun":0.55}]}',
 		name, j({ eye.X, eye.Y, eye.Z }, "%.2f"), j({ look.X, look.Y, look.Z }, "%.2f"), cam.FieldOfView, table.concat(list, ","), table.concat(SIM.exportFx({ scene or Instance.new("Folder") }), ",")))
 	snapshot(name .. (if PHONE then "_celular" else ""))
 end
@@ -156,7 +165,7 @@ local function press(name)
 	end
 	error("botão não encontrado: " .. name)
 end
-if PART == "aparencia" or PART == "aparenciacel" then -- a página APARÊNCIA: o vestir é o módulo REAL do servidor
+if LOOKS then -- a página APARÊNCIA: o vestir é o módulo REAL do servidor
 	-- a loja do Roblox não existe aqui: o cabelo comprado entra vazio (na foto ele só aparece no botão)
 	game:GetService("Players").CreateHumanoidModelFromDescriptionAsync = function()
 		local m, x, h = Instance.new("Model"), Instance.new("Accessory"), Instance.new("Part")
@@ -178,7 +187,7 @@ if PART == "aparencia" or PART == "aparenciacel" then -- a página APARÊNCIA: o
 		Aparencia.apply(who.Character, look)
 		who:SetAttribute("AparenciaVez", (who:GetAttribute("AparenciaVez") or 0) + 1)
 	end)
-	local t = if PHONE then "lobac_" else "loba_"
+	local t = if PHONE then "lobac_" elseif LIT then "lobo_" else "loba_"
 	frames(390, 1 / 30)
 	press("Personagem")
 	frames(60, 1 / 30)
@@ -188,25 +197,39 @@ if PART == "aparencia" or PART == "aparenciacel" then -- a página APARÊNCIA: o
 		require(RS.Modules.Palpebra).set(folder, shut)
 	end
 	press("Aparencia")
+	if LIT then
+		press("AbaOlhos") press("Olhos49") press("CorOlhos1") press("AbaBoca") press("Boca15") press("AbaOlhos")
+		frames(110, 1 / 30)
+		lids(0) shoot(t .. "1_apagado")
+		local O, who = require(RS.Modules.OlharTempestade), workspace.Santuario.Personagem
+		task.spawn(O.preload)
+		for _ = 1, 4000 do
+			frames(5, 1 / 30)
+			if O.image("Respingo3") then break end
+		end
+		for i, stage in ipairs({ 3, 4, 6 }) do
+			O.mask(who, false, stage)
+			frames(3, 1 / 30)
+			shoot(t .. (i + 1) .. "_aceso")
+		end
+		return
+	end
 	press("Cabelo5")
 	frames(110, 1 / 30)
 	shoot(t .. "1_cabelo")
-	press("AbaRosto") press("RostoTodo1")
-	frames(110, 1 / 30)
-	lids(0) shoot(t .. "2_rosto")
-	press("RostoTodo4")
-	frames(110, 1 / 30)
-	lids(0) shoot(t .. "2b_rosto")
-	press("AbaOlhos") press("Olhos12")
+	press("AbaOlhos") press("Olhos49") press("CorOlhos10")
 	frames(110, 1 / 30)
 	lids(0) shoot(t .. "2c_olhos_abertos")
 	lids(0.55) shoot(t .. "2d_olhos_meio")
 	lids(0.25) shoot(t .. "2d1_olhos") lids(0.8) shoot(t .. "2d2_olhos") -- quadros do vídeo da piscada
 	lids(1) shoot(t .. "2e_olhos_fechados")
-	press("AbaBoca") press("Boca17") press("Nariz4")
+	press("AbaBoca") press("Boca13")
 	frames(110, 1 / 30)
 	lids(0) shoot(t .. "2f_boca")
-	press("AbaCabelo") press("Cabelo4") press("CorCabelo6")
+	press("AbaRosto") press("Sobrancelha5")
+	frames(110, 1 / 30)
+	lids(0) shoot(t .. "2g_sobrancelha")
+	press("AbaCabelo") press("CorCabelo13") press("Cabelo4") press("CorCabelo6")
 	frames(110, 1 / 30)
 	press("AbaRoupa") press("Camisa4") press("Calca2")
 	frames(110, 1 / 30)

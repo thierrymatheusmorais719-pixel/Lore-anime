@@ -247,7 +247,7 @@ function SeaMesh.stock()
 			table.insert(names, species)
 		end
 	end
-	for _, species in ipairs({ "Lobby", "Corais", "Folhagem", "Mata", "Longe", "Palhaco", "Cirurgiao", "Golfinho", "AguaViva", "PeixeEspada", "TubaraoBranco", "Baleia", "Guardioes" }) do
+	for _, species in ipairs({ "Lobby", "Rosto", "Corais", "Folhagem", "Mata", "Longe", "Palhaco", "Cirurgiao", "Golfinho", "AguaViva", "PeixeEspada", "TubaraoBranco", "Baleia", "Guardioes" }) do
 		add(species)
 	end
 	local first = #names -- até aqui é o que se vê ao entrar

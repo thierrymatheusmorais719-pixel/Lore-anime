@@ -2,7 +2,8 @@
 -- Aparencia (ModuleScript) — ServerScriptService > Social > Aparencia
 -- Põe no corpo R6 as escolhas da página APARÊNCIA (AparenciaConfig). Roda no servidor, então todos veem. O que é do avatar e sai do corpo fica
 -- guardado e volta igual quando o jogador escolhe "Meu" de novo. Cabelo, barba, capa, gola e raça entram como acessórios; camisa e calça são
--- peças em volta de cada membro, na pasta "Aparencia" do personagem. Cabelo da loja do Roblox vem de Catalogo, e todo rosto escolhido ganha pálpebras.
+-- peças em volta de cada membro, na pasta "Aparencia" do personagem. Cabelo da loja do Roblox vem de Catalogo, já na cor escolhida. Olhos, sobrancelha e boca em relevo
+-- são malhas do próprio jogo (SeaMesh) presas na cabeça, e todo rosto escolhido ganha pálpebras.
 
 local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -11,6 +12,7 @@ local AparenciaConfig = require(Modules:WaitForChild("AparenciaConfig"))
 local Catalogo = require(script.Parent:WaitForChild("Catalogo"))
 local Modelos = require(Modules:WaitForChild("Modelos"))
 local Palpebra = require(Modules:WaitForChild("Palpebra"))
+local SeaMesh = require(Modules:WaitForChild("SeaMesh"))
 
 local Aparencia = {}
 local TAG = "Aparencia" -- atributo do que este módulo pôs no corpo (o valor é o tipo da peça)
@@ -85,7 +87,20 @@ local function items(look: AparenciaConfig.Look): { number }
 	end
 	return list
 end
+-- os relevos do rosto; são montados uma vez, e até lá o rosto espera
+local carved: SeaMesh.Pieces? = nil
+local function relief(look: AparenciaConfig.Look): boolean -- esta aparência usa algum?
+	for _, id in ipairs(AparenciaConfig.Face) do
+		if (look[id] or 0) > 0 then
+			return true -- mesmo com imagens, os olhos ou a sobrancelha podem ser os de reserva, em relevo
+		end
+	end
+	return false
+end
 function Aparencia.ready(look: AparenciaConfig.Look): boolean
+	if not carved and relief(look) then
+		return false
+	end
 	for _, id in ipairs(items(look)) do
 		if not Catalogo.has(id) then
 			return false
@@ -95,6 +110,9 @@ function Aparencia.ready(look: AparenciaConfig.Look): boolean
 end
 function Aparencia.load(look: AparenciaConfig.Look): boolean -- espera a loja; false = algum item não veio
 	local fine = true
+	if not carved and relief(look) then
+		carved = SeaMesh.pieces(AparenciaConfig.Relief)
+	end
 	for _, id in ipairs(items(look)) do
 		fine = Catalogo.load(id) and fine
 	end
@@ -163,9 +181,9 @@ function Aparencia.apply(char: Model, look: AparenciaConfig.Look): boolean -- o 
 		end
 	end
 
-	-- rosto: olhos, boca e nariz são três imagens na mesma face da cabeça. Escolheu um, os outros dois também são os da lista. O rosto completo é uma só
-	local whole = look.RostoTodo or 0
-	local face = whole > 0
+	local hair = color("CorCabelo")
+	-- rosto: cada parte é uma imagem ou um relevo na mesma face da cabeça. Escolheu uma, as outras também são as da lista
+	local face = false
 	for _, id in ipairs(AparenciaConfig.Face) do
 		face = face or (look[id] or 0) > 0
 	end
@@ -192,11 +210,56 @@ function Aparencia.apply(char: Model, look: AparenciaConfig.Look): boolean -- o 
 			add(shell, head)
 			host = shell
 		end
-		for _, id in ipairs(if whole > 0 then { "RostoTodo" } else AparenciaConfig.Face) do
+		-- um relevo na cabeça; nil = o Roblox não liberou malhas (a forma de reserva não serve de rosto)
+		local k = host.Size.X / 2
+		local function carve(name: string, tint: Color3?): (BasePart?, CFrame)
+			local piece = carved and carved[name]
+			if not piece or not piece.part:IsA("MeshPart") then
+				return nil, CFrame.identity
+			end
+			local part = piece.part:Clone()
+			part.Size = piece.size * k
+			free(part)
+			part.CastShadow = false
+			if tint then
+				part.Color = tint
+			end
+			return part, CFrame.new(piece.center * k)
+		end
+		local function stick(id: string, name: string, tint: Color3?): boolean
+			local part, at = carve(name, tint)
+			if not part then
+				return false
+			end
+			part.Name = "Aparencia" .. id
+			part:SetAttribute("Relevo", id) -- o olhar que acende esconde os olhos e deixa o resto (OlharTempestade)
+			fasten(host, part, at)
+			add(part, host)
+			return true
+		end
+		local auto = (look.Olhos or 0) == 0 -- sem olhos, o rosto ficaria vazio
+		for _, id in ipairs(AparenciaConfig.Face) do
 			local slot = AparenciaConfig.slot(id) :: AparenciaConfig.Slot
 			local index = look[id] or 0
-			if index == 0 and id == "Olhos" then
-				index = 1 -- sem olhos, o rosto ficaria vazio
+			if auto and index == 0 then
+				index = if id == "Olhos" then slot.New :: number elseif id == "Sobrancelha" then 1 else 0
+			end
+			local mesh = AparenciaConfig.mesh(slot, index)
+			if mesh then
+				local tint = if id == "Sobrancelha" then hair or AparenciaConfig.Dark else nil
+				local done = stick(id, mesh, tint)
+				if done and id == "Olhos" then
+					if carved and carved[mesh .. "Iris"] then
+						stick("OlhosIris", mesh .. "Iris", AparenciaConfig.iris(look, slot, index))
+					end
+					local part, at = carve(mesh .. "Palpebra")
+					if part then
+						local lids = Palpebra.carved(host, part, at)
+						add(lids, host)
+						CollectionService:AddTag(lids, Palpebra.Tag)
+					end
+				end
+				index = if not done and id == "Olhos" then 1 else 0 -- sem malha, os olhos são uma imagem
 			end
 			if index > 0 then
 				local d = Instance.new("Decal")
@@ -212,7 +275,6 @@ function Aparencia.apply(char: Model, look: AparenciaConfig.Look): boolean -- o 
 	end
 
 	local shelf = Modelos.find("Aparencia", 5)
-	local hair = color("CorCabelo")
 	local clothes: Folder? = nil
 	for _, slot in ipairs(AparenciaConfig.Slots) do
 		local index = look[slot.Id] or 0
@@ -248,10 +310,13 @@ function Aparencia.apply(char: Model, look: AparenciaConfig.Look): boolean -- o 
 				if bought and human then
 					bought.Name = TAG .. slot.Id
 					bought:SetAttribute(TAG, slot.Id)
+					if hair and slot.Id == "Cabelo" then
+						Catalogo.paint(bought, hair)
+					end
 					table.insert(w.added, bought)
 					human:AddAccessory(bought) -- o Roblox prende pelo ponto certo da cabeça
 				end
-				local item = source and accessory(if slot.Id == "Costas" then torso else head, slot.Id, source, if slot.Id == "Cabelo" or slot.Id == "Barba" then hair else nil)
+				local item = source and accessory(if slot.Id == "Costas" then torso else head, slot.Id, source, if slot.Id == "Cabelo" or slot.Id == "Barba" then hair or AparenciaConfig.Dark else nil)
 				if item then
 					add(item, char)
 				end

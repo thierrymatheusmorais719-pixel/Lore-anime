@@ -78,7 +78,7 @@ def export(luau, part=None):
         scene = os.path.join(DATA, "_parte_%s.luau" % part)
         open(scene, "w", encoding="utf-8").write("PART, GUERRA, FILTRO = '%s', '%s', '%s'\nFILTRO = if FILTRO == '' then nil else FILTRO\n" % tuple((part + "--").split("-")[:3]) + code)
     # a foto usa outra câmera, não a do simulador: aqui ninguém fica parado por estar "fora da tela"
-    code = open(scene, encoding="utf-8").read()
+    code = open(scene, encoding="utf-8").read().replace("--#ROSTO", open(os.path.join(HERE, "rosto_aceso.luau"), encoding="utf-8").read())
     scene = os.path.join(DATA, "_visto_%s" % os.path.basename(scene).lstrip("_"))
     open(scene, "w", encoding="utf-8").write('require(game:GetService("ReplicatedStorage").Modules.Visao).look = function() end\n' + code)
     proc = subprocess.run([sys.executable, os.path.join(HERE, "..", "run_sim.py"), luau, scene],

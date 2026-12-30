@@ -18,6 +18,7 @@ local Graphics = require(Modules:WaitForChild("Graphics"))
 local LobbyArte = require(Modules:WaitForChild("LobbyArte"))
 local LobbyConfig = require(Modules:WaitForChild("LobbyConfig"))
 local SeaConfig = require(Modules:WaitForChild("SeaConfig"))
+local SeaMesh = require(script.Parent:WaitForChild("SeaMesh"))
 local Modelos = require(Modules:WaitForChild("Modelos"))
 local WeatherConfig = require(Modules:WaitForChild("WeatherConfig"))
 
@@ -762,6 +763,33 @@ function LobbyUi.create(gui: ScreenGui, actions: Actions, again: boolean): Tela
 		view.CurrentCamera = lens
 	end
 
+	-- um relevo do rosto dentro do botão, visto de frente. A malha pode ainda estar vindo do servidor: o botão já funciona e ela entra quando chegar
+	local FLESH = Color3.fromRGB(237, 194, 158)
+	local function carved(parent: Instance, name: string, iris: Color3?, tint: Color3?)
+		local view = make("ViewportFrame", parent, "Peca", 3, 3, 52, 52) :: ViewportFrame
+		view.Ambient, view.LightColor, view.LightDirection = Color3.fromRGB(190, 190, 195), Color3.fromRGB(120, 120, 120), Vector3.new(0.3, -1, 1)
+		view:SetAttribute("Relevo", name)
+		task.spawn(function()
+			local pieces = SeaMesh.pieces(AparenciaConfig.Relief)
+			local main = pieces[name]
+			if not view.Parent or not main or not main.part:IsA("MeshPart") then
+				return
+			end
+			for suffix, color in pairs({ [""] = tint or C.White, Iris = iris or C.White }) do
+				local piece = pieces[name .. suffix]
+				if piece then
+					local part, at = SeaMesh.clone(piece, 1, view)
+					part.Anchored, part.Color, part.CFrame = true, color, at
+				end
+			end
+			local lens = Instance.new("Camera")
+			lens.FieldOfView = 20
+			lens.CFrame = CFrame.lookAt(Vector3.new(0, main.center.Y, -0.6 - math.max(main.size.X, main.size.Y, 0.3) * 0.56 / math.tan(math.rad(10))), Vector3.new(0, main.center.Y, 0))
+			lens.Parent = view
+			view.CurrentCamera = lens
+		end)
+	end
+
 	-- APARÊNCIA: abas em cima, uma fileira por tipo de peça (ou uma grade, quando há muitas opções). O personagem da cena muda na hora em que o servidor aceita
 	local rolls: { [string]: number } = {} -- onde cada fileira estava, para não voltar ao começo a cada toque
 	local function lookPage()
@@ -789,14 +817,14 @@ function LobbyUi.create(gui: ScreenGui, actions: Actions, again: boolean): Tela
 			table.insert(home, b)
 		end
 		local y = 98
-		local bought = AparenciaConfig.item(AparenciaConfig.slot("Cabelo") :: any, look.Cabelo or 0) ~= nil
+		local tint = (AparenciaConfig.slot("CorCabelo") :: any).Colors[look.CorCabelo or 0] or AparenciaConfig.Dark
 		for _, slot in ipairs(AparenciaConfig.Slots) do
 			if slot.Group == tab then
 				local mine = look[slot.Id] or AparenciaConfig.default(slot.Id)
 				local order = AparenciaConfig.order(slot)
 				local place = (table.find(order, mine) or 1) - 1
 				local columns = if slot.Grid then 6 else #order
-				text(box, "Tipo" .. slot.Id, 18, y, PW - 36, 20, if slot.Id == "CorCabelo" and bought then "COR DA BARBA (ESTE CABELO JÁ TEM A SUA COR)" else slot.Name, 14, C.Gold, BOLD)
+				text(box, "Tipo" .. slot.Id, 18, y, PW - 36, 20, slot.Name, 14, C.Gold, BOLD)
 				local tall = slot.Grid or 74
 				local strip = make("ScrollingFrame", box, "Fileira" .. slot.Id, 14, y + 20, PW - 28, tall) :: ScrollingFrame
 				y += tall + 23
@@ -824,10 +852,13 @@ function LobbyUi.create(gui: ScreenGui, actions: Actions, again: boolean): Tela
 					if i == 0 then
 						local none = text(b, "Nenhum", 0, 0, 58, 58, slot.None :: string, 13, C.Foam, BOLD)
 						none.TextXAlignment = Enum.TextXAlignment.Center
+					elseif AparenciaConfig.mesh(slot, i) then
+						b.BackgroundColor3 = FLESH
+						carved(b, AparenciaConfig.mesh(slot, i) :: string, if slot.Id == "Olhos" then AparenciaConfig.iris(look, slot, i) else nil, if slot.Id == "Sobrancelha" then tint else nil)
 					elseif slot.Icons then
-						local pic = (if slot.Id == "RostoTodo" then make("ImageLabel", b, "Peca", -3, 0, 64, 64) else make("ImageLabel", b, "Peca", -9, if slot.Id == "Olhos" then 0 elseif slot.Id == "Boca" then -20 else -9, 76, 76)) :: ImageLabel
+						local pic = make("ImageLabel", b, "Peca", -9, if slot.Id == "Olhos" then 0 elseif slot.Id == "Boca" then -20 else -9, 76, 76) :: ImageLabel
 						pic.Image = AparenciaConfig.icon(slot, i)
-						b.BackgroundColor3 = Color3.fromRGB(237, 194, 158) -- o rosto é desenhado em preto fino: um fundo cor de pele deixa ver
+						b.BackgroundColor3 = FLESH -- o rosto é desenhado em preto fino: um fundo cor de pele deixa ver
 						b.ClipsDescendants = true
 					elseif AparenciaConfig.item(slot, i) then
 						local pic = make("ImageLabel", b, "Peca", 2, 2, 54, 54) :: ImageLabel
@@ -835,7 +866,7 @@ function LobbyUi.create(gui: ScreenGui, actions: Actions, again: boolean): Tela
 						pic.ScaleType = Enum.ScaleType.Fit
 						b.BackgroundColor3 = Color3.fromRGB(150, 164, 182) -- claro o bastante para cabelo preto, escuro o bastante para branco
 					elseif slot.Models then
-						showcase(b, slot, slot.Models[i], (AparenciaConfig.slot("CorCabelo") :: any).Colors[look.CorCabelo or 1])
+						showcase(b, slot, slot.Models[i], tint)
 					end
 					if on and i > 0 then
 						local seal = make("Frame", b, "Escolhido", 38, 2, 18, 18) :: Frame

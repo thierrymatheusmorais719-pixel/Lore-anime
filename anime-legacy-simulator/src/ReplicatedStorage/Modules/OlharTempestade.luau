@@ -417,6 +417,7 @@ local function splat(seed: number): Paint
 end
 
 local images: { [string]: Content } = {}
+local sheets: { [string]: buffer } = {} -- os desenhos do rosto, para tirar deles a boca ou a sobrancelha (fitted)
 local state: { [string]: string } = {} -- "Rosto" e "Tela": pintando, pronto, falhou
 local function paint(name: string, wide: number, high: number, box: { number }, how: Paint, twin: string?, rows: { { number } }?): (buffer, EditableImage)
 	local pixels = buffer.create(wide * high * 4)
@@ -671,13 +672,13 @@ end
 function OlharTempestade.preload(mine: boolean?)
 	make("Rosto", function()
 		paint("Pele", 128, 128, FACE, patch)
-		paint("Fechados", FACE_SIZE, FACE_SIZE, FACE, shut, nil, { { -0.3, 0.5 }, { -0.7, -0.5 } })
-		paint("Acesos", FACE_SIZE, FACE_SIZE, FACE, lit, nil, { { -0.3, 0.55 }, { -0.7, -0.5 } })
+		sheets.Fechados = paint("Fechados", FACE_SIZE, FACE_SIZE, FACE, shut, nil, { { -0.3, 0.5 }, { -0.7, -0.5 } })
+		sheets.Acesos = paint("Acesos", FACE_SIZE, FACE_SIZE, FACE, lit, nil, { { -0.3, 0.55 }, { -0.7, -0.5 } })
 		for kind = 1, #LOOPS - 1 do
 			paintSpin(kind)
 		end
 		paintSage()
-		paint("SabioBoca", FACE_SIZE, FACE_SIZE, FACE, function(x: number, y: number, px: number) -- as sobrancelhas sobem para dar lugar à pintura
+		sheets.SabioBoca = paint("SabioBoca", FACE_SIZE, FACE_SIZE, FACE, function(x: number, y: number, px: number) -- as sobrancelhas sobem para dar lugar à pintura
 			local brow, lip = bar(abs(x), y, -0.13, px), mouth(x, y, px)
 			if lip > brow then
 				return MOUTH[1], MOUTH[2], MOUTH[3], lip
@@ -739,13 +740,38 @@ end
 -- Cabeça que não é a clássica (rosto dentro da textura, malha própria): enquanto os olhos estão acesos ela fica escondida e no lugar entra uma cabeça
 -- padrão, na mesma cor de pele. Máscaras e óculos também saem da frente
 type Layer = { ImageLabel }
-type Mask = { head: BasePart, sheet: Part?, shell: Model, guis: { SurfaceGui }, tall: number, hidden: { { any } }, lid: number?, shut: Layer, lit: Layer, blood: Layer, iris: { [string]: Layer }, beads: { Layer }, bled: number, lamp: PointLight, halo: { [string]: Layer }, sparks: { [string]: ParticleEmitter }, red: EditableImage?, wet: number, stage: number, bornAt: number, openAt: number }
+type Mask = { brow: boolean, lips: boolean, head: BasePart, sheet: Part?, shell: Model, guis: { SurfaceGui }, tall: number, hidden: { { any } }, lid: number?, shut: Layer, lit: Layer, blood: Layer, iris: { [string]: Layer }, beads: { Layer }, bled: number, lamp: PointLight, halo: { [string]: Layer }, sparks: { [string]: ParticleEmitter }, red: EditableImage?, wet: number, stage: number, bornAt: number, openAt: number }
 local masks: { [Model]: Mask } = {}
 local RADIUS, OVER = 0.6, 0.012 -- a cabeça clássica é um cilindro de 1,2 de lado a lado; a casca fica um fio acima dela
 -- as duas voltas da casca: altura e raio em cima e embaixo (a de baixo entra com a curva do queixo), quantas tiras e até que lado vai (seno)
 local ROWS = { { 0.42, RADIUS, -0.4, RADIUS, 10, 0.9 }, { -0.4, RADIUS, -0.57, 0.53, 6, 0.62 } }
 local SHARP = 2 -- pontos da tela de cada tira por ponto do desenho
 local FULL = FACE_SIZE * SHARP
+-- quem escolheu boca ou sobrancelha na página APARÊNCIA continua com as suas: o desenho do rosto entra sem elas. Cada versão é feita uma vez, quando alguém precisa
+local BROWS: { [string]: number } = { Fechados = 0.1, Acesos = 0.247, SabioBoca = 0.2 } -- daqui para cima só há sobrancelha
+local LIPS = -0.4 -- daqui para baixo só há boca
+local function fitted(name: string, brow: boolean, lips: boolean): Content?
+	local pixels = sheets[name]
+	if not pixels or not (brow or lips) then
+		return images[name]
+	end
+	local key = name .. (if brow then "B" else "") .. (if lips then "L" else "")
+	if not images[key] then
+		local copy = buffer.create(buffer.len(pixels))
+		local from = if brow then math.ceil((FACE[4] - BROWS[name]) / 2 * FACE_SIZE) else 0
+		local to = if lips then math.floor((FACE[4] - LIPS) / 2 * FACE_SIZE) else FACE_SIZE
+		buffer.copy(copy, from * FACE_SIZE * 4, pixels, from * FACE_SIZE * 4, (to - from) * FACE_SIZE * 4)
+		local ok, img = pcall(function()
+			return AssetService:CreateEditableImage({ Size = Vector2.new(FACE_SIZE, FACE_SIZE) })
+		end)
+		if not ok or not img then
+			return images[name]
+		end
+		img:WritePixelsBuffer(Vector2.zero, Vector2.new(FACE_SIZE, FACE_SIZE), copy)
+		images[key] = Content.fromObject(img)
+	end
+	return images[key]
+end
 local HALO = 0.44 -- até onde vai a luz em volta da íris
 local LAP = 2 -- cada tira passa este tanto por cima das vizinhas: sem fresta entre elas
 -- põe um desenho pequeno no lugar certo do rosto, na tira em que ele está
@@ -841,16 +867,19 @@ local COVERS = { [Enum.AccessoryType.Face] = true, [Enum.AccessoryType.Eyebrow] 
 -- tudo o que ficaria por cima dos olhos: o rosto da skin, máscaras, óculos, sobrancelhas
 local function covering(model: Model, head: BasePart): { any }
 	local list: { any } = {}
+	local function mine(d: Instance) -- da página APARÊNCIA só saem os olhos: boca, nariz e sobrancelha são dela mesmo com o olhar aceso
+		if (d:IsA("Decal") or d:IsA("BasePart")) and string.sub(d.Name, 1, 14) == "AparenciaOlhos" then
+			table.insert(list, d)
+		end
+	end
 	for _, d in ipairs(head:GetChildren()) do
-		if d:IsA("Decal") then
-			table.insert(list, d)
-		elseif d.Name == "AparenciaRosto" then -- a cabeça clássica da página APARÊNCIA, com o rosto escolhido
-			table.insert(list, d)
+		mine(d)
+		if d.Name == "AparenciaRosto" then -- a cabeça clássica da página APARÊNCIA, com o rosto escolhido
 			for _, x in ipairs(d:GetChildren()) do
-				if x:IsA("Decal") then
-					table.insert(list, x)
-				end
+				mine(x)
 			end
+		elseif d:IsA("Decal") and string.sub(d.Name, 1, 9) ~= "Aparencia" then
+			table.insert(list, d)
 		end
 	end
 	for _, item in ipairs(model:GetChildren()) do
@@ -927,7 +956,7 @@ local function shines(stage: number): boolean
 	return stage == OlharTempestade.Star or stage == OlharTempestade.War or stage == OlharTempestade.Sun
 end
 local function light(m: Mask, stage: number)
-	put(m.lit, if drawn(stage) then images.SabioBoca else images.Acesos, true) -- os olhos do Sábio vêm inteiros no desenho: embaixo fica só a boca
+	put(m.lit, fitted(if drawn(stage) then "SabioBoca" else "Acesos", m.brow, m.lips), true) -- os olhos do Sábio vêm inteiros no desenho: embaixo fica só a boca
 	m.lamp.Color = if drawn(stage) then rgb(255, 184, 92) else rgb(255, 120, 110)
 	for i, side in ipairs(BOTH) do
 		local kind = PAIRS[stage][i]
@@ -1063,7 +1092,10 @@ function OlharTempestade.mask(model: Model, scene: boolean, stage: number?)
 		thing.Transparency = 1
 	end
 	local carrier: BasePart, sheet: Part? = head, nil
-	if not classic(head) then
+	local classicFace = head:FindFirstChild("AparenciaRosto")
+	if classicFace and classicFace:IsA("BasePart") then
+		carrier = classicFace -- a cabeça da página APARÊNCIA já é a clássica
+	elseif not classic(head) then
 		table.insert(hidden, { head, head.Transparency })
 		head.Transparency = 1
 		sheet = newHead(model, head)
@@ -1072,6 +1104,10 @@ function OlharTempestade.mask(model: Model, scene: boolean, stage: number?)
 	local shape = carrier:FindFirstChildOfClass("SpecialMesh")
 	local tall = carrier.Size.Y * (if shape then shape.Scale.Y / 1.25 else 1)
 	local shell, guis, layers = shellOf(carrier, tall)
+	local own = { Boca = carrier:FindFirstChild("AparenciaBoca") ~= nil, Sobrancelha = carrier:FindFirstChild("AparenciaSobrancelha") ~= nil }
+	if own.Boca or own.Sobrancelha then
+		put(layers.Fechados, fitted("Fechados", own.Sobrancelha, own.Boca), true)
+	end
 	local lamp = Instance.new("PointLight")
 	lamp.Color, lamp.Range, lamp.Brightness, lamp.Shadows = rgb(255, 120, 110), 4, 0, false
 	lamp.Parent = carrier
@@ -1090,7 +1126,7 @@ function OlharTempestade.mask(model: Model, scene: boolean, stage: number?)
 		spot.Parent = carrier
 		sparks[side] = e
 	end
-	local m: Mask = { head = head, sheet = sheet, shell = shell, guis = guis, tall = tall, hidden = hidden, shut = layers.Fechados, lit = layers.Acesos, blood = layers.Sangue, iris = { E = layers.IrisE, D = layers.IrisD }, beads = { layers.Conta1, layers.Conta2 }, bled = 0, lamp = lamp, halo = { E = layers.HaloE, D = layers.HaloD }, sparks = sparks, red = nil, wet = 0, stage = 0, bornAt = os.clock(), openAt = 0 }
+	local m: Mask = { brow = own.Sobrancelha, lips = own.Boca, head = head, sheet = sheet, shell = shell, guis = guis, tall = tall, hidden = hidden, shut = layers.Fechados, lit = layers.Acesos, blood = layers.Sangue, iris = { E = layers.IrisE, D = layers.IrisD }, beads = { layers.Conta1, layers.Conta2 }, bled = 0, lamp = lamp, halo = { E = layers.HaloE, D = layers.HaloD }, sparks = sparks, red = nil, wet = 0, stage = 0, bornAt = os.clock(), openAt = 0 }
 	masks[model] = m
 	spinFaces()
 	if not scene then

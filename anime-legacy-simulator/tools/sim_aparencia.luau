@@ -21,6 +21,7 @@ game:GetService("Players").CreateHumanoidModelFromDescriptionAsync = function(_,
 	if broken[id] then error("HTTP 500") end
 	local m, x, h, w = Instance.new("Model"), Instance.new("Accessory"), Instance.new("Part"), Instance.new("Weld")
 	h.Name, h.Parent, w.Parent, x.Name, x.Parent = "Handle", x, h, "Loja" .. id, m
+	local skin = Instance.new("SpecialMesh") skin.TextureId, skin.Parent = "rbxassetid://1", h
 	return m
 end
 SIM.classMethods.Humanoid.AddAccessory = function(self, x) x.Parent = self.Parent end
@@ -45,11 +46,23 @@ end
 check(scripts == 0 and low > -1, "nenhum script, e nada preso na cabeça fica abaixo dela", low)
 check(Config.encode(Config.decode("Cabelo=2,Olhos=99,Xis=1,Barba=3,Pele=0")) == "Cabelo=2,Barba=3", "texto salvo com opção que não existe é limpo", Config.encode(Config.decode("Cabelo=2,Olhos=99,Xis=1,Barba=3,Pele=0")))
 
-local seen, twice, flat = {}, 0, true
+local seen, twice, flat, solid = {}, 0, true, true
+local carved = nil
+SIM.task.spawn(function() carved = require(RS.Modules.SeaMesh).pieces(Config.Relief) end)
+for _ = 1, 40 do if not carved then SIM.run(1) end end
+SIM.task.spawn(Aparencia.load, { Olhos = 49 })
+SIM.run(0.2)
 for _, slot in ipairs(Config.Slots) do
 	for _, id in ipairs(slot.Items or slot.Icons or {}) do
 		if seen[id] then twice += 1 end
 		seen[id] = true
+	end
+	for i, name in ipairs(slot.Meshes or {}) do
+		local p = carved[name]
+		solid = solid and p ~= nil and p.part:IsA("MeshPart") and Config.mesh(slot, i + #(slot.Icons or {})) == name and p.size.Magnitude < 1.6 and p.center.Z < -0.3
+		if slot.Id == "Olhos" then
+			solid = solid and carved[name .. "Palpebra"] ~= nil and slot.Tones[i] ~= nil and Config.iris({}, slot, i + #slot.Icons) == slot.Tones[i] and Config.iris({ CorOlhos = 3 }, slot, i + #slot.Icons) == Config.slot("CorOlhos").Colors[3]
+		end
 	end
 	if slot.Lids then
 		flat = flat and #slot.Lids == #slot.Icons
@@ -59,11 +72,13 @@ for _, slot in ipairs(Config.Slots) do
 	for _, i in ipairs(order) do all[i] = true end
 	flat = flat and #order == Config.count(slot) + (if slot.None then 1 else 0) and all[1] and all[Config.count(slot)]
 end
+check(solid, "todo relevo do rosto existe, fica na frente da cabeça, e todo olho tem pálpebra e cor")
+check(Config.slot("RostoTodo") == nil and Config.encode(Config.decode("RostoTodo=3,Boca=2")) == "Boca=2", "o rosto pronto saiu, e quem tinha um salvo não perde o resto")
 check(twice == 0, "nenhuma opção repetida", twice)
 check(flat, "toda imagem com olhos diz onde eles ficam, e a página mostra todas as opções uma vez")
-local hairs, faces, eyes = Config.count(Config.slot("Cabelo")), Config.count(Config.slot("RostoTodo")), Config.count(Config.slot("Olhos"))
-print("        cabelos " .. hairs .. ", rostos completos " .. faces .. ", olhos " .. eyes .. ", bocas " .. Config.count(Config.slot("Boca")))
-check(Config.item(Config.slot("Cabelo"), 4) == nil and Config.item(Config.slot("Cabelo"), 5) == 14777992630, "os quatro cabelos antigos continuam nos mesmos números")
+local hairs, faces, eyes = Config.count(Config.slot("Cabelo")), Config.count(Config.slot("Sobrancelha")), Config.count(Config.slot("Olhos"))
+print("        cabelos " .. hairs .. ", sobrancelhas " .. faces .. ", olhos " .. eyes .. ", bocas " .. Config.count(Config.slot("Boca")))
+check(Config.item(Config.slot("Cabelo"), 4) == nil and Config.item(Config.slot("Cabelo"), 5) == 74833836590761, "os quatro cabelos antigos continuam nos mesmos números")
 
 -- 2. O CORPO
 local function doll(mesh)
@@ -99,7 +114,7 @@ local w = handle:FindFirstChildOfClass("Weld")
 local a = handle:FindFirstChild("HatAttachment")
 local byWeld, byHook = w.C0.Position, (body.Head.HatAttachment.CFrame * a.CFrame:Inverse()).Position
 check((byWeld - byHook).Magnitude < 1e-3, "o encaixe do Roblox e a solda dão no mesmo lugar", (byWeld - byHook).Magnitude)
-check(body.Head:FindFirstChild("face") == nil and body.Head.AparenciaOlhos.Texture == "rbxassetid://9508627651" and body.Head.AparenciaBoca ~= nil and body.Head:FindFirstChild("AparenciaNariz") == nil, "olhos e boca novos no lugar do rosto")
+check(body.Head:FindFirstChild("face") == nil and body.Head.AparenciaOlhos.Texture == "rbxassetid://9508627651" and body.Head.AparenciaBoca ~= nil and body.Head:FindFirstChild("AparenciaNariz") == nil and body.Head:FindFirstChild("AparenciaSobrancelha") == nil, "olhos e boca novos no lugar do rosto")
 check(body.Head.Color == Config.slot("Pele").Colors[4] and body.BodyColors.HeadColor3 == Config.slot("Pele").Colors[4], "a pele muda no corpo todo")
 local kinds = {}
 for _, x in ipairs(body.Aparencia:GetChildren()) do kinds[x:GetAttribute("Aparencia")] = (kinds[x:GetAttribute("Aparencia")] or 0) + 1 end
@@ -145,9 +160,9 @@ check(odd.Head.Transparency == 0 and odd.Head:FindFirstChild("AparenciaRosto") =
 do
 	local Palpebra = require(RS.Modules.Palpebra)
 	local one = doll(true)
-	Aparencia.apply(one, Config.decode("RostoTodo=1"))
+	Aparencia.apply(one, Config.decode("Olhos=12"))
 	local lids = one.Head:FindFirstChild("Palpebras")
-	check(one.Head:FindFirstChild("AparenciaRostoTodo") and not one.Head:FindFirstChild("AparenciaOlhos") and lids and #lids:GetChildren() == 4, "rosto completo é uma imagem só, com duas pálpebras")
+	check(one.Head.AparenciaOlhos:IsA("Decal") and lids and #lids:GetChildren() == 4, "olhos de imagem têm duas pálpebras")
 	local all, cfs = __MOCK_SOLVE(one)
 	local a = cfs[one.Head]:Inverse() * cfs[lids:GetChildren()[1]]
 	check(a.Position.X > 0.2 and a.Position.Y > 0.1 and a.Position.Z < -0.5 and a.LookVector.Z < -0.7 and a.LookVector.X > 0.1, "a pálpebra fica na frente da cabeça, virada para fora", a.Position)
@@ -181,15 +196,39 @@ do
 	SIM.frames(9, 1 / 30)
 	check(mesh.Scale.Y == 1, "caiu: olhos fechados")
 	one.Humanoid.Health = 100
-	one.Head.AparenciaRostoTodo.Transparency = 1
+	one.Head.AparenciaOlhos.Transparency = 1
 	SIM.frames(15, 1 / 30)
 	check(watch(8) == 0, "com outro olhar por cima do rosto, não pisca")
-	one.Head.AparenciaRostoTodo.Transparency = 0
+	one.Head.AparenciaOlhos.Transparency = 0
 	workspace.CurrentCamera.CFrame = CFrame.new(0, 0, 900)
 	check(watch(8) == 0, "de longe, não gasta nada")
 	workspace.CurrentCamera.CFrame = CFrame.new(one.Head.Position + Vector3.new(0, 0, -10))
 	Aparencia.apply(one, {})
 	check(not one:FindFirstChild("Palpebras", true) and one.Head:FindFirstChild("face"), "ao tirar o rosto as pálpebras saem junto")
+	-- os olhos em relevo: peças separadas, cor própria, a mesma piscada
+	local look3 = {}
+	Config.choose(look3, "Olhos", 49)
+	check(look3.Sobrancelha == 1, "olho 3D escolhido traz uma sobrancelha")
+	Config.choose(look3, "Sobrancelha", 0) Config.choose(look3, "Olhos", 50)
+	check(look3.Sobrancelha == 0, "quem tirou a sobrancelha não ganha outra ao trocar de olho")
+	Aparencia.apply(one, Config.decode("Olhos=49,CorOlhos=6,Boca=15,Sobrancelha=2,CorCabelo=6"))
+	local h = one.Head
+	check(h.AparenciaOlhos:IsA("MeshPart") and h.AparenciaOlhosIris.Color == Config.slot("CorOlhos").Colors[6] and h.AparenciaBoca:IsA("MeshPart") and h.AparenciaSobrancelha.Color == Config.slot("CorCabelo").Colors[6], "olhos, íris, boca e sobrancelha são peças separadas, cada uma na sua cor")
+	local lid = h.Palpebras.Palpebra
+	local spot = select(2, __MOCK_SOLVE(one))
+	local eye = spot[h]:Inverse() * spot[h.AparenciaOlhos]
+	check(#h.Palpebras:GetChildren() == 1 and lid.Transparency == 1 and eye.Position.Z < -0.4 and math.abs(eye.Position.X) < 0.02, "uma pálpebra para os dois olhos, escondida enquanto abertos", eye.Position)
+	local full = lid:GetAttribute("Cheia").Y
+	local function top() return lid.Weld.C0.Position.Y + lid.Size.Y / 2 end
+	Palpebra.set(h.Palpebras, 0.5) local half = top()
+	Palpebra.set(h.Palpebras, 1)
+	check(math.abs(half - top()) < 1e-4 and math.abs(lid.Size.Y - full) < 1e-4 and lid.Transparency == 0, "ela também desce de cima para baixo", half - top())
+	Palpebra.set(h.Palpebras, 0)
+	local blinks, was = 0, 1
+	for _ = 1, 600 do SIM.frames(1, 1 / 30) if lid.Transparency == 0 and was == 1 then blinks += 1 end was = lid.Transparency end
+	check(blinks >= 3 and blinks <= 12, "e pisca sozinha", blinks)
+	Aparencia.apply(one, Config.decode("Boca=1"))
+	check(h.AparenciaBoca:IsA("Decal") and h.AparenciaOlhos:IsA("MeshPart") and h.AparenciaSobrancelha:IsA("MeshPart"), "só a boca escolhida: o rosto não fica sem olhos nem sobrancelha")
 	one:Destroy()
 end
 
@@ -204,7 +243,7 @@ ask("Cabelo", 2)
 check(p:GetAttribute("Aparencia") == "Cabelo=2" and me:FindFirstChild("AparenciaCabelo") ~= nil and p:GetAttribute("AparenciaVez") == 1, "o servidor guarda e veste", p:GetAttribute("Aparencia"))
 for _, bad_ in ipairs({ { "Cabelo", 99 }, { "Cabelo", -1 }, { "Cabelo", 1.5 }, { "Cabelo", 0 / 0 }, { "Coroa", 1 }, { "Cabelo", "1" }, { nil, nil }, { "CorCabelo", 0 }, { { Cabelo = 1 }, 1 } }) do ask(bad_[1], bad_[2]) end
 check(p:GetAttribute("Aparencia") == "Cabelo=2", "pedido inventado é ignorado", p:GetAttribute("Aparencia"))
--- cabelo da loja e rosto completo
+-- cabelo da loja
 local ids = Config.slot("Cabelo").Items
 ask("Cabelo", 5)
 SIM.run(0.5)
@@ -222,9 +261,17 @@ check(me:FindFirstChild("AparenciaCabelo") == nil and me:FindFirstChild("CabeloD
 ask("Olhos", 12) ask("Boca", 14)
 check(me.Head:FindFirstChild("AparenciaOlhos") and me.Head:FindFirstChild("AparenciaBoca"), "olhos e boca novos")
 ask("RostoTodo", 2)
-check(Config.decode(p:GetAttribute("Aparencia")).Olhos == nil and me.Head:FindFirstChild("AparenciaRostoTodo") and not me.Head:FindFirstChild("AparenciaBoca"), "o rosto completo tira as partes", p:GetAttribute("Aparencia"))
-ask("Boca", 14)
-check(Config.decode(p:GetAttribute("Aparencia")).RostoTodo == nil and me.Head:FindFirstChild("AparenciaBoca") and not me.Head:FindFirstChild("AparenciaRostoTodo"), "e uma parte tira o rosto completo", p:GetAttribute("Aparencia"))
+check(me.Head:FindFirstChild("AparenciaBoca") ~= nil, "pedido de rosto pronto é ignorado")
+-- a cor em cabelo da loja: a imagem sai e a forma fica na cor
+ask("Cabelo", 6)
+SIM.run(1)
+me.AparenciaCabelo.Handle.Color = Color3.new(1, 1, 1)
+ask("CorCabelo", 13)
+SIM.run(1)
+check(me.AparenciaCabelo.Handle.Color == Config.slot("CorCabelo").Colors[13] and me.AparenciaCabelo.Handle.SpecialMesh.TextureId == "", "o cabelo da loja muda de cor", tostring(me.AparenciaCabelo.Handle.Color))
+ask("CorCabelo", 0)
+SIM.run(1)
+check(me.AparenciaCabelo.Handle.SpecialMesh.TextureId == "rbxassetid://1", "Natural devolve a cor da loja")
 ask("Limpar", 0) ask("Cabelo", 2)
 p:SetAttribute("Rikudou", true)
 SIM.run(1)
