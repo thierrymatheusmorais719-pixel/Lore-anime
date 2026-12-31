@@ -2,6 +2,7 @@
 -- Chegada: ele cresce, a câmera chega no rosto, os olhos acendem em vermelho e voltam a ser pretos antes do primeiro golpe.
 -- Golpes (GameConfig.VigiaArsenal): só com ele em campo, dano no servidor, recarga, área, poses e nada sobrando na tela.
 local ok, bad = 0, 0
+local legsFirst, cocoonSeen = false, false
 local function check(c, name, extra)
 	if c then ok += 1 print("  OK    " .. name) else bad += 1 print("  FALHA " .. name .. (extra ~= nil and ("  (" .. tostring(extra) .. ")") or "")) end
 end
@@ -246,6 +247,8 @@ for i = 1, math.ceil((rule.Arrive + 0.2) * 60) do
 	local vulto, dim = giant:FindFirstChild("VigiaVulto"), game:GetService("Lighting"):FindFirstChild("VigiaCrepusculo")
 	if vulto and not ghost then ghost = t elseif ghost and not vulto and not ghostGone then ghostGone = t end
 	if dim and not dusk then dusk = t elseif dusk and not dim and not duskGone then duskGone = t end
+	if giant.DGarra.Transparency < 0.5 and giant.Cabeca.Transparency > 0.99 then legsFirst = true end
+	cocoonSeen = cocoonSeen or workspace:FindFirstChild("Casulo", true) ~= nil
 	if t < rule.Birth and giant.Tronco.Transparency < 1 then safe = false end -- o gigante só aparece depois das costelas
 	if t > rule.Birth + 1.6 and t < rule.Birth + 2.5 and not onWing() then bare = false end
 	if t > rule.Arrive - 0.4 and inHand() then lit = true end
@@ -265,7 +268,9 @@ check(safe, "o gigante só nasce depois das costelas")
 check(ghost and ghost >= rule.Birth - 0.05 and ghostGone and redAt and ghostGone < rule.Arrive, "ele se forma como vulto de luz roxa e recupera as cores", tostring(ghost) .. " / " .. tostring(ghostGone))
 check(dusk and duskGone and duskGone < rule.Arrive, "o mundo escurece em violeta e volta ao normal antes do golpe", tostring(duskGone))
 check(bare and lit, "nasce com as katanas nas asas e pega as duas para o primeiro corte")
-check(small < big * 0.25, "ele cresce: começa pequeno e chega ao tamanho inteiro", small .. " -> " .. big)
+check(small < big * 0.8, "ele cresce até o tamanho inteiro", small .. " -> " .. big)
+check(legsFirst, "ele se forma de baixo para cima: as pernas aparecem antes da cabeça")
+check(cocoonSeen and workspace:FindFirstChild("Casulo", true) == nil, "o casulo de luz aparece em volta dele e some depois")
 check(math.abs(big - require(M.SeaMesh).pieces("Vigia").Cabeca.size.Y * 0.86 * Vigia.Scale) < 0.01, "termina no tamanho certo", big)
 check(cine and near < 4 and front > 0.98, "a câmera chega no rosto dele com os olhos acesos", near .. " / " .. front)
 check(redAt and blackAt and redAt < blackAt and blackAt < rule.Arrive, "os olhos acendem em vermelho e voltam a ser pretos antes do golpe", tostring(redAt) .. " / " .. tostring(blackAt))

@@ -1,7 +1,7 @@
 --!strict
 -- GuardiaoForma (ModuleScript) — ReplicatedStorage > Modules > GuardiaoForma
 -- O nascimento dos guardiões: uma parede de labareda sobe atrás, as peças surgem uma a uma, de baixo para cima, brancas de tão quentes e soltando faíscas; depois o branco esfria,
--- a cor aparece num estouro e os olhos acendem por último. Só desenho, no CLIENTE. Quem usa: GuardiaoOsso, GuardiaoDesperto e GuardiaoDono, que continuam donos do modelo.
+-- a cor aparece num estouro e os olhos acendem por último. Só desenho, no CLIENTE. Quem usa: GuardiaoOsso, GuardiaoDesperto, GuardiaoDono, VigiaAlado e Colosso, que continuam donos do modelo.
 
 local Vfx = require(script.Parent:WaitForChild("Vfx"))
 local kit = Vfx.kit
@@ -16,16 +16,70 @@ export type Forge = {
 	step: (base: CFrame) -> (), -- uma vez por quadro, com o chão embaixo dele
 	done: () -> boolean,
 }
-type Options = { host: BasePart, rim: Highlight, parts: { BasePart }, centers: { Vector3 }, names: { string }, color: Color3, pale: Color3, tall: number, blow: number, low: boolean, lamp: PointLight? }
+type Options = { host: BasePart, rim: Highlight, parts: { BasePart }, centers: { Vector3 }, names: { string }, color: Color3, pale: Color3, tall: number, blow: number, low: boolean, lamp: PointLight?,
+	wait: number?, foot: number? } -- `wait` = segundos até começar; `foot` = altura do chão medida a partir do `host` (padrão: meio corpo abaixo)
 
 local function ease(x: number): number
 	x = math.clamp(x, 0, 1)
 	return x * x * (3 - 2 * x)
 end
 
+-- O CASULO: fitas de luz que brotam em volta do guardião, sobem torcendo e se fecham em cima dele enquanto as peças aparecem; quando ele fica pronto, abrem como uma flor e somem
+local OPEN = 0.45 -- quanto a abertura dura, em partes da chegada
+local function cocoon(o: Options): (t: number, base: CFrame) -> ()
+	local count = if o.low then 5 else 9
+	local bud: BasePart? = nil
+	local ribbons: { { a: Attachment, b: Attachment, beam: Beam } } = {}
+	local over = false
+	local function axis(at: Vector3, way: Vector3): CFrame -- a curva da fita sai pelo eixo X do ponto
+		return CFrame.lookAt(at, at + way) * CFrame.Angles(0, math.pi / 2, 0)
+	end
+	return function(t: number, base: CFrame)
+		if over or t < 0 then
+			return
+		end
+		if t >= 1 + OPEN then
+			over = true
+			if bud then
+				bud:Destroy()
+			end
+			return
+		end
+		local host = bud
+		if not host then
+			host = kit.anchor(base, o.blow * (1 + OPEN) + 1)
+			host.Name = "Casulo"
+			bud = host
+			for i = 1, count do
+				local a, b = kit.at(host), kit.at(host)
+				local tone = if i % 3 == 0 then o.pale else o.color
+				local e = kit.beam(host, a, b, ColorSequence.new(tone, o.pale), o.tall * 0.1, o.tall * 0.012, kit.seq(0, 1, 1, 1))
+				e.LightEmission, e.Segments = 0.25, 20
+				ribbons[i] = { a = a, b = b, beam = e }
+			end
+		end
+		(host :: BasePart).CFrame = base
+		local up, open = ease(t / GuardiaoForma.Built), ease((t - 1) / OPEN)
+		local tall = o.tall * (0.12 + 1.03 * up) * (1 - 0.45 * open)
+		local wide = o.tall * (0.34 + 0.16 * math.sin(math.pi * math.min(1, up)) + 0.1 * open)
+		local tip = o.tall * (0.3 - 0.24 * up + 0.95 * open)
+		local veil = 0.3 + 0.7 * math.max(open, 1 - math.min(1, t * 8))
+		local alpha = kit.seq(0, 1, 0.15, veil, 0.8, math.min(1, veil + 0.1), 1, math.min(1, veil + 0.4))
+		for i, r in ipairs(ribbons) do
+			local turn = i / count * math.pi * 2 + t * 1.5
+			local low, high = V(math.cos(turn), 0, math.sin(turn)), V(math.cos(turn + 1.1 * up), 0, math.sin(turn + 1.1 * up))
+			r.a.CFrame = axis(low * wide, (V(0, 1, 0) + low * 0.5).Unit)
+			r.b.CFrame = axis(high * tip + V(0, tall, 0), (V(0, 1, 0) + high * (-0.9 + 2 * open)).Unit)
+			r.beam.CurveSize0, r.beam.CurveSize1 = tall * 0.45, tall * 0.4
+			r.beam.Transparency = alpha
+		end
+	end
+end
+
 -- `centers` = o meio de cada peça, para saber quem nasce primeiro; `rim` = o contorno que o modelo já tem: o branco usa o mesmo, sem gastar outro
 function GuardiaoForma.begin(o: Options): Forge
-	local count, started = #o.parts, os.clock()
+	local count, started = #o.parts, os.clock() + (o.wait or 0)
+	local aura = cocoon(o)
 	local rank: { number }, order: { number } = table.create(count, 0), {}
 	local eyes: { [number]: boolean } = {}
 	for i = 1, count do
@@ -52,7 +106,7 @@ function GuardiaoForma.begin(o: Options): Forge
 	for i, x in ipairs(if o.low then { 0 } else { -1, 0, 1 }) do
 		local spot = kit.at(o.host, V(0, 0, 0))
 		spot.Name = "Parede" .. i
-		spot.Position = o.host.CFrame:VectorToObjectSpace(V(0, 0, 0)) + V(x * wide, -o.tall * 0.4, o.tall * 0.16)
+		spot.Position = o.host.CFrame:VectorToObjectSpace(V(0, 0, 0)) + V(x * wide, (o.foot or -o.tall * 0.5) + o.tall * 0.1, o.tall * 0.16)
 		for n, color in ipairs({ o.color, o.pale }) do
 			table.insert(wall, kit.emitter(spot, kit.TEX.energy, color, { Rate = (if o.low then 12 else 30) / n, Lifetime = NumberRange.new(0.45, 0.85), Speed = NumberRange.new(o.tall * 0.55, o.tall * 1.05), SpreadAngle = Vector2.new(16, 16), Rotation = NumberRange.new(-20, 20),
 				ZOffset = -o.tall * 0.12, LightEmission = 0.6, LightInfluence = 0, Size = kit.seq(0, o.tall * 0.12, 0.3, o.tall * (if n == 1 then 0.34 else 0.2), 1, 0), Transparency = kit.seq(0, 0.35, 0.35, 0.2, 1, 1) }))
@@ -62,6 +116,12 @@ function GuardiaoForma.begin(o: Options): Forge
 	local chips = kit.emitter(spark, kit.TEX.glow, o.pale, { Lifetime = NumberRange.new(0.3, 0.7), Speed = NumberRange.new(o.tall * 0.25, o.tall * 0.8), SpreadAngle = Vector2.new(180, 180), Acceleration = V(0, -o.tall * 0.9, 0), Drag = 1.5, LightEmission = 1, LightInfluence = 0,
 		Size = kit.seq(0, o.tall * 0.022, 0.6, o.tall * 0.014, 1, 0), Transparency = kit.seq(0, 0, 0.7, 0.2, 1, 1) })
 	chips.Enabled = false
+	if o.wait then
+		for _, f in ipairs(wall) do
+			f.Enabled = false
+		end
+	end
+	local lit = o.wait == nil
 
 	local outline = o.rim.OutlineColor
 	local born: { [number]: boolean } = {}
@@ -73,10 +133,17 @@ function GuardiaoForma.begin(o: Options): Forge
 	return { seen = function(i: number): number
 		return if part() >= rank[i] then 1 else 0
 	end, step = function(base: CFrame)
-		if ended then
+		local t = part()
+		aura(t, base)
+		if ended or t < 0 then
 			return
 		end
-		local t = part()
+		if not lit then
+			lit = true
+			for _, f in ipairs(wall) do
+				f.Enabled = true
+			end
+		end
 		for i, p in ipairs(o.parts) do
 			if not born[i] and t >= rank[i] then
 				born[i] = true

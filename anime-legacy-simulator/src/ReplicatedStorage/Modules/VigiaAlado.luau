@@ -13,6 +13,7 @@ local Vfx = require(script.Parent:WaitForChild("Vfx"))
 local Graphics = require(script.Parent:WaitForChild("Graphics"))
 local HeroMoves = require(script.Parent:WaitForChild("HeroMoves"))
 local HeroPose = require(script.Parent:WaitForChild("HeroPose"))
+local GuardiaoForma = require(script.Parent:WaitForChild("GuardiaoForma"))
 local kit = Vfx.kit
 local V, CF, ANG = Vector3.new, CFrame.new, CFrame.Angles
 local rad, sin = math.rad, math.sin
@@ -53,6 +54,7 @@ type Key = { at: number, pose: Pose, cut: boolean? }
 type Limb = { part: BasePart, name: string, parent: string?, joint: Vector3, center: Vector3, size: Vector3 }
 type Leg = { side: number, hip: Vector3, knee: Vector3, ankle: Vector3, thigh: number, shin: number, y: number, goal: number, seen: number, down: boolean }
 type Giant = {
+	forge: GuardiaoForma.Forge?,
 	model: Model, host: BasePart, limbs: { Limb }, parts: { BasePart }, frames: { CFrame }, trails: { Trail }, rim: Highlight, mist: ParticleEmitter, halos: { ParticleEmitter }, legs: { Leg },
 	where: () -> CFrame?, scale: number, born: number, rise: number, finish: number, leaveAt: number?, base: CFrame, yaw: number, speed: number, turning: number, stride: number, core: Vector3, shown: number,
 	arrive: number?, wait: number, grown: number, face: CFrame, glow: { BasePart }, red: number, ember: PointLight?, lend: { from: number, back: number }?, lent: number, flare: { Part },
@@ -413,9 +415,17 @@ function VigiaAlado.summon(rider: Model, where: () -> CFrame?, life: number, siz
 		parts[i] = l.part
 	end
 	local now = os.clock() + (wait or 0)
+	local forge: GuardiaoForma.Forge? = nil
+	if arrive then -- a primeira vez de cada Despertar: ele se forma peça a peça
+		local centers: { Vector3 }, names: { string } = {}, {}
+		for i, l in ipairs(limbs) do
+			centers[i], names[i] = if VEIL[l.name] or string.sub(l.name, 2) == "Cabo" then V(0, 13, 0) else l.center, l.name -- as espadas, presas nas asas, por último
+		end
+		forge = GuardiaoForma.begin({ host = host, rim = rim, parts = parts, centers = centers, names = names, color = VigiaAlado.Lilac, pale = VigiaAlado.Pale, tall = 12 * scale, blow = rise or 1.7, low = low, wait = wait })
+	end
 	local g: Giant = {
 		model = model, host = host, limbs = limbs, parts = parts, frames = table.create(#limbs, CFrame.identity), trails = trails, rim = rim, mist = mist, legs = legs, where = where, scale = scale, born = now, rise = rise or 0.8, finish = os.clock() + life,
-		base = base, yaw = yaw, speed = 0, turning = 0, stride = 0, core = (base * CF(CORE * scale)).Position, shown = -1, arrive = arrive, wait = wait or 0, grown = 0.18,
+		forge = forge, base = base, yaw = yaw, speed = 0, turning = 0, stride = 0, core = (base * CF(CORE * scale)).Position, shown = -1, arrive = arrive, wait = wait or 0, grown = 0.18,
 		armed = false, borrow = { from = 0, till = 0 }, grab = 0, stance = 0, aside = 0, flaps = {}, drawn = 0, fists = fists, shines = shines, bare = true, lamp = lamp, owner = game:GetService("Players"):GetPlayerFromCharacter(rider), block = 0, face = base, glow = glow, red = 0, ember = ember, lend = nil, lent = 0, halos = halos, flare = {}, pose = table.clone(BORN), start = table.clone(BORN), keys = { { at = 0.9, pose = CALM } }, moveAt = now, last = 0.9, hits = {}, blades = {}, done = 0, low = false,
 	}
 	giants[rider] = g
@@ -640,7 +650,8 @@ local function update(rider: Model, g: Giant, dt: number, now: number)
 		g.lamp.Enabled = true
 	end
 	local rise = if g.arrive then smooth(age / g.rise) else 1 - (1 - math.clamp(age / g.rise, 0, 1)) ^ 3
-	local grown = 0.18 + 0.82 * rise -- cresce enquanto sobe
+	local forge = g.forge
+	local grown = if forge then 0.72 + 0.28 * rise else 0.18 + 0.82 * rise -- cresce enquanto sobe
 	local scale = g.scale * grown
 	if grown ~= g.grown then
 		g.grown = grown
@@ -782,7 +793,7 @@ local function update(rider: Model, g: Giant, dt: number, now: number)
 	-- encaixa peça por peça, da cintura para as pontas
 	local fly = acting(g, "Voo", Vector3.zero, clock)
 	local spin = if g.keys and clock < g.last then acting(g, "Giro", Vector3.zero, clock).Y else 0 -- termina sempre numa volta inteira
-	local base = g.base * CF(fly.X * scale, (fly.Y - 4 * (1 - rise) + gone * gone * 0.6) * scale, fly.Z * scale) * ANG(0, rad(spin), 0)
+	local base = g.base * CF(fly.X * scale, (fly.Y - (if forge then 0 else 4) * (1 - rise) + gone * gone * 0.6) * scale, fly.Z * scale) * ANG(0, rad(spin), 0)
 	for i, l in ipairs(g.limbs) do
 		local rel = world[l.name]
 		if not rel and FLAPS[string.sub(l.name, 2)] then
@@ -814,15 +825,19 @@ local function update(rider: Model, g: Giant, dt: number, now: number)
 	local shown = smooth(age / (if g.arrive then 0.3 else g.rise * 0.7)) * (1 - smooth(gone))
 	-- na Lança Relâmpago a espada da direita se desfaz e a energia dela vira a lança; depois acende de novo
 	local lent = if g.lend then smooth((now - g.lend.from) / 0.2) * (1 - smooth((now - g.lend.back) / 0.4)) else 0
-	if shown ~= g.shown or lent ~= g.lent or drawn ~= g.drawn then
+	local forging = forge ~= nil and not forge.done()
+	if forging or shown ~= g.shown or lent ~= g.lent or drawn ~= g.drawn then
 		g.shown, g.lent, g.drawn = shown, lent, drawn
-		for _, p in ipairs(g.parts) do
+		for i, p in ipairs(g.parts) do
 			if p.Name ~= "Glow" then
 				local here = if p.Name == "DRaio" or p.Name == "DNucleo" then 1 - lent else 1
-				p.Transparency = 1 - (1 - (VEIL[p.Name] or CLEAR)) * shown * here * (if BLADE[p.Name] then steel else 1) -- guardada na asa, a lâmina não aparece
+				p.Transparency = 1 - (1 - (VEIL[p.Name] or CLEAR)) * shown * here * (if forging and forge then forge.seen(i) else 1) * (if BLADE[p.Name] then steel else 1) -- guardada na asa, a lâmina não aparece
 			end
 		end
 		g.rim.FillTransparency, g.rim.OutlineTransparency = 1, 1 - 0.4 * shown
+	end
+	if forge then
+		forge.step(g.base)
 	end
 
 	-- OLHOS: pretos. Só na chegada acendem em vermelho, e apagam antes do primeiro golpe

@@ -205,7 +205,7 @@ function VfxGuerra.titan(who: any, where: () -> CFrame?, pos: Vector3, time: num
 		end
 		kit.embers(pos, SKY, 120, 70, 24)
 	end
-	Colosso.summon(who, where, time, step)
+	Colosso.summon(who, where, time, step, true)
 end
 
 -- corte do colosso: arco enorme de luz e a marca no chão, `delay` segundos depois de começar

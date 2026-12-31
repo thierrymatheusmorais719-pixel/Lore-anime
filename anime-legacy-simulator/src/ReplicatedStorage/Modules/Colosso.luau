@@ -10,6 +10,7 @@ local Vfx = require(script.Parent:WaitForChild("Vfx"))
 local VfxMalha = require(script.Parent:WaitForChild("VfxMalha"))
 local Graphics = require(script.Parent:WaitForChild("Graphics"))
 local VfxFormas = require(script.Parent:WaitForChild("VfxFormas"))
+local GuardiaoForma = require(script.Parent:WaitForChild("GuardiaoForma"))
 local kit = Vfx.kit
 local TEX = kit.TEX
 
@@ -37,6 +38,7 @@ type Pose = ColossoPoses.Pose
 type Foot = { name: string, side: number, at: Vector3, from: Vector3, u: number?, yaw: number, turn: number, tilt: number, heel: number, low: number, goal: number } -- `heel` = graus que o calcanhar levantou; `at` = onde pisa no mundo; `u` = progresso do passo no ar
 export type Limb = { part: BasePart, name: string, parent: string?, joint: Vector3, center: Vector3, size: Vector3, late: number }
 export type Giant = {
+	forge: GuardiaoForma.Forge?,
 	limbs: { Limb }, host: BasePart, model: Model, where: () -> CFrame?, born: number, leaveAt: number?, finish: number, base: CFrame, yaw: number, speed: number, stride: number,
 	pose: Pose, start: Pose, move: ColossoPoses.Move?, moveAt: number, pace: number, core: Vector3, flames: { ParticleEmitter }, grown: boolean, size: number,
 	feet: { Foot }, way: Vector3, lean: Vector3, hipTurn: Vector3, hipNow: Vector3, calm: number, sink: number, blades: { any }, glow: { BasePart }, guard: number, jolt: number, drawn: number, armedTill: number, flaps: { [string]: number }, step: ((pos: Vector3, power: number) -> ())?, nextPulse: number,
@@ -79,6 +81,7 @@ end
 
 local LATE: { [string]: number } = { Torso = 0, Head = 0.3, Glow = 0.75, Linha = 0.3, Upper = 0.18, Fore = 0.32, Mao = 0.36, Punho = 0.36, Aba = 0.1, Lado = 0.1, Rabo = 0.1, Bainha = 0.55, Cabo = 0.55, Thigh = 0.12, Shin = 0.22, Foot = 0.26, Wing = 0.5, Sword = 0.6 }
 local GROW = 1.15
+local FORGE = 1.9 -- segundos se formando peça a peça, quando vem para ficar
 
 local function remove(key: any, g: Giant)
 	if giants[key] == g then
@@ -92,7 +95,8 @@ local function remove(key: any, g: Giant)
 end
 
 -- `step` é chamado a cada pisada (posição, força de 0 a 1). `where` devolve a posição do dono (no chão: o meio do corpo dele); nil = sumiu e o colosso se desfaz
-function Colosso.summon(key: any, where: () -> CFrame?, time: number, step: ((pos: Vector3, power: number) -> ())?)
+-- `form` = nasce peça a peça dentro do casulo de luz (o golpe rápido do Horizonte só cresce)
+function Colosso.summon(key: any, where: () -> CFrame?, time: number, step: ((pos: Vector3, power: number) -> ())?, form: boolean?)
 	local start = where()
 	if not start then
 		return
@@ -177,7 +181,16 @@ function Colosso.summon(key: any, where: () -> CFrame?, time: number, step: ((po
 		local at = (base * CFrame.new(ANKLE.X * SCALE * (3 - 2 * i), 0, 0)).Position
 		feet[i] = { name = name, side = 3 - 2 * i, at = at, from = at, yaw = yaw, turn = yaw, tilt = 0, heel = 0, low = 0, goal = 0 }
 	end
+	local forge: GuardiaoForma.Forge? = nil
+	if form then
+		local parts: { BasePart }, centers: { Vector3 }, names: { string } = {}, {}, {}
+		for i, l in ipairs(limbs) do
+			parts[i], centers[i], names[i] = l.part, l.center, l.name
+		end
+		forge = GuardiaoForma.begin({ host = host, rim = rim, parts = parts, centers = centers, names = names, color = INDIGO, pale = ICE, tall = Colosso.Height, blow = FORGE, low = Graphics.Current.Effects < 0.6, foot = 0 })
+	end
 	giants[key] = {
+		forge = forge,
 		limbs = limbs, host = host, model = model, where = where, born = os.clock(), finish = os.clock() + time, base = base, yaw = yaw, speed = 0, stride = 0, pose = table.clone(IDLE), start = table.clone(IDLE), move = nil, moveAt = 0, pace = 1,
 		core = base * (CORE * SCALE), flames = flames, grown = false, size = SCALE, feet = feet, way = base.LookVector, lean = Vector3.zero, hipTurn = Vector3.zero, hipNow = Vector3.zero, sink = 0, calm = 0, blades = blades, glow = glow, guard = 0, jolt = 0, drawn = 0, armedTill = 0, flaps = {}, step = step, nextPulse = 0,
 	}
@@ -438,7 +451,9 @@ local function update(key: any, g: Giant, dt: number, now: number)
 			end
 		end
 	end
-	local size = SCALE * (0.35 + 0.65 * (1 - (1 - math.clamp(age / GROW, 0, 1)) ^ 4))
+	local forge = g.forge
+	local least = if forge then 0.72 else 0.35
+	local size = SCALE * (least + (1 - least) * (1 - (1 - math.clamp(age / GROW, 0, 1)) ^ 4))
 	g.size = size
 	walkFeet(g, dt, travelled, now)
 
@@ -557,7 +572,7 @@ local function update(key: any, g: Giant, dt: number, now: number)
 		world[mark .. "Foot"] = CFrame.new(ankle) * CFrame.Angles(0, wrap(f.yaw - heading(g.base)), 0) * CFrame.Angles(rad(f.tilt - f.heel), 0, 0) * CFrame.new(-ankle0)
 	end
 	-- encaixa peça por peça, da cintura para as pontas
-	for _, l in ipairs(g.limbs) do
+	for i, l in ipairs(g.limbs) do
 		local rel = world[l.name]
 		local kind = string.sub(l.name, 2)
 		if not rel and FLAPS[kind] then
@@ -579,6 +594,9 @@ local function update(key: any, g: Giant, dt: number, now: number)
 			shown = if g.drawn > 0.5 then shown else 0
 		elseif kind == "Mao" or kind == "Cabo" then
 			shown = if g.drawn > 0.5 then 0 else shown
+		end
+		if forge and age < FORGE then
+			shown *= forge.seen(i)
 		end
 		l.part.Transparency = 1 - (1 - CLEAR) * shown
 	end
@@ -615,6 +633,9 @@ local function update(key: any, g: Giant, dt: number, now: number)
 		rim.OutlineColor = LINE:Lerp(Color3.new(1, 1, 1), power * 0.8)
 		rim.FillTransparency = 1 - (0.05 + 0.02 * breath + 0.12 * power) * smooth(age / 0.8) * (1 - gone)
 		rim.OutlineTransparency = 1 - smooth(age / 0.5) * (1 - gone)
+	end
+	if forge then
+		forge.step(g.base)
 	end
 	g.host.CFrame = g.base
 	g.core = g.base * ((world.Head * CORE) * size)

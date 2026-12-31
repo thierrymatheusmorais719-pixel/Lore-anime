@@ -21,7 +21,7 @@ me.Parent = workspace
 me:PivotTo(CFrame.new(0, 3, 0))
 p.Character = me
 local fxFolder = Instance.new("Folder")
-local REAL = PART == "aura" or PART == "sinal" or PART == "onda" or PART == "guerra" or PART == "elem" or PART == "quadro" or PART == "regente" or PART == "luta" or PART == "segurar" or PART == "pacote" or PART == "dash" or PART == "kame" or PART == "clique" or PART == "orbes" or PART == "golpes" or PART == "gear5" or PART == "punho" or PART == "fogo" or PART == "roupa" or PART == "vigia" or PART == "imperfeito" or PART == "armadura" or PART == "animaossos" or PART == "animaarmadura" or PART == "animamadara" or PART == "vigiagolpes" or PART == "pisada" or PART == "olhar" or PART == "olharmadara" or PART == "nasce" or PART == "destroco" or PART == "neve" or PART == "eclipse" or PART == "raposa" or PART == "guardioes" or PART == "sabio" or PART == "rikudou" or PART == "vento" or PART == "animakakashi" or PART == "animashisui" or PART == "animaituchi" or PART == "animagamabunta" or PART == "animadourada" or PART == "animakurama" -- roda o ClientController de verdade
+local REAL = PART == "aura" or PART == "sinal" or PART == "onda" or PART == "guerra" or PART == "elem" or PART == "quadro" or PART == "regente" or PART == "luta" or PART == "segurar" or PART == "pacote" or PART == "dash" or PART == "kame" or PART == "clique" or PART == "orbes" or PART == "golpes" or PART == "gear5" or PART == "punho" or PART == "fogo" or PART == "roupa" or PART == "vigia" or PART == "imperfeito" or PART == "armadura" or PART == "animaossos" or PART == "animaarmadura" or PART == "animamadara" or PART == "vigiagolpes" or PART == "pisada" or PART == "olhar" or PART == "olharmadara" or PART == "nasce" or PART == "nasce2" or PART == "destroco" or PART == "neve" or PART == "eclipse" or PART == "raposa" or PART == "guardioes" or PART == "sabio" or PART == "rikudou" or PART == "vento" or PART == "animakakashi" or PART == "animashisui" or PART == "animaituchi" or PART == "animagamabunta" or PART == "animadourada" or PART == "animakurama" -- roda o ClientController de verdade
 fxFolder.Name = if REAL then "Antiga" else "LocalFx" -- no sinal, quem cria a pasta é o ClientController
 fxFolder.Parent = workspace
 require(RS.Modules.Vfx).start(fxFolder)
@@ -1225,6 +1225,26 @@ if REAL then -- expansão de domínio com o ClientController real: sinal de mão
 			p:SetAttribute("ImperfeitoUntil", 0)
 			p:SetAttribute("ImperfeitoFase", 0)
 			for _ = 1, 240 do workspace.CurrentCamera.CFrame = eye SIM.frames(1) end
+		end
+		return
+	end
+	if PART == "nasce2" then -- os dois gigantes se formando dentro do casulo
+		local base = CFrame.lookAt(ORIGIN, ORIGIN + AHEAD) + V(0, -3, 0)
+		local at = function() return CFrame.lookAt(ORIGIN, ORIGIN + AHEAD) end
+		local Vigia, Colosso = require(RS.Modules.VigiaAlado), require(RS.Modules.Colosso)
+		task.spawn(Vigia.preload)
+		task.spawn(Colosso.preload)
+		SIM.frames(400)
+		for _, g in ipairs({ { "sasuke", 1.7, 160, function() Vigia.summon(me, at, 40, nil, 1.7, 4.2, 0.01) end }, { "madara", 1.9, 214, function() Vigia.finish(me) SIM.frames(120) Colosso.summon(p, at, 40, nil, true) end } }) do
+			local far = g[3]
+			local eye = CFrame.lookAt((base * CFrame.new(-far * 0.5, far * 0.3, -far * 1.35)).Position, (base * CFrame.new(0, far * 0.5, 0)).Position)
+			g[4]()
+			local before = 0
+			for n, t in ipairs({ 0.2, 0.42, 0.62, 0.95, 1.2, 1.7 }) do
+				for _ = 1, math.round((t - before) * g[2] * 60) do workspace.CurrentCamera.CFrame = eye SIM.frames(1) end
+				before = t
+				export("luta_nasce2_" .. g[1] .. n, eye.Position, eye.Position + eye.LookVector * 40, 55)
+			end
 		end
 		return
 	end

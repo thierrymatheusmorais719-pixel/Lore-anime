@@ -1655,6 +1655,8 @@ A forma desenhada segue o atributo `ImperfeitoFase`: se o aviso do golpe chega a
 
 **Guardiões se formando peça a peça** (`GuardiaoForma`): uma labareda sobe atrás do dono, as peças surgem de baixo para cima em brasa e esfriam para a cor delas, e os olhos acendem por último. Vale para os ossos, o Desperto e os guardiões do Despertar (`GuardiaoDono`), menos o sapo e a raposa, que têm a chegada deles. O tempo é o `Charge` de `GameConfig.Imperfeito` (1,6 s) e `GameConfig.ImperfeitoDesperto` (1,7 s): o golpe da chegada sai quando ele termina de se formar.
 
+Também vale para o Vigia (na chegada do Despertar) e para o Colosso (tecla G). Todas as formas se montam dentro do **casulo de luz**: 9 fitas (5 no gráfico baixo) sobem torcendo, fecham em cima do guardião e abrem como uma flor quando ele fica pronto.
+
 **Queda do Eclipse** (tecla 8 do GuerraIndigo; regras em `ArtesGuerra`, desenho em `VfxEclipse`): fios de luz agarram o alvo da mira, um eclipse o ergue e os dois caem juntos. O servidor escolhe o alvo, carrega o inimigo (`carry`), confere a recarga e dá o dano; quem está em volta leva metade. Chefes são pesados demais para sair do lugar, mas levam o golpe. Sem alvo, a recarga não é gasta.
 
 **Poeira e destruição dos gigantes** (`VfxDestroco` na tela, `Crateras.trample` no servidor): soco, corte e chegada dos guardiões, do Vigia, do Colosso e da raposa Enko levantam uma parede de poeira da cor do chão, arrancam lajes e soltam pedaços que quicam e afundam em 6 s. No servidor, árvores e pedras em volta caem e voltam depois (`Cratera.Life`); lojas, missões e prédios grandes ficam. Limites: 3 estragos na tela ao mesmo tempo, uma busca de peças a cada 0,8 s no servidor inteiro. Teste: `tools/sim_destroco.luau`.
