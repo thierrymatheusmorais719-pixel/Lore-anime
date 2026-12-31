@@ -127,7 +127,7 @@ ReplicatedStorage
 │   ├── Janelas                  (pasta — Loja, Festa, Cla, Arvore, Personagem, Jornada)
 │   ├── BarArt                   (pasta — o desenho das barras, gerado por tools/barras)
 │   ├── VfxInfinito              (ModuleScript — esferas, véu e domínio do Infinito Celeste)
-│   ├── HandSign                 (ModuleScript — as mãos com dedos quadrados e juntas que dobram: sinais dos domínios e do meteoro)
+│   ├── HandSign                 (ModuleScript — as mãos com dedos quadrados e juntas que dobram: sinais dos domínios e do meteoro; no R6 cada mão sai do seu braço e as duas se juntam na frente do peito)
 │   ├── VoidTravel               (ModuleScript — a viagem para o vazio: túnel de estrelas e campo de visão que abre)
 │   ├── SailCloth                (ModuleScript — a física do pano das velas)
 │   ├── Colosso                  (ModuleScript — o guerreiro gigante da Madaro Utchira: corpo, andar e golpes)

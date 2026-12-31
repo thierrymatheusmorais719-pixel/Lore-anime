@@ -1919,9 +1919,14 @@ if REAL then -- expansão de domínio com o ClientController real: sinal de mão
 			use("ac", B[3], V(-50, 17, 10), V(0, 14, -50), 64, 250, { 58, 62, 80, 120, 200, 230 })
 			if not film or film == "" or film == "dom" then
 				FOE:PivotTo(CFrame.lookAt(V(6, 3, -10), V(0, 3, 0)))
+				for _, arm in ipairs({ "Right Arm", "Left Arm" }) do me[arm].Color = Color3.fromRGB(234, 188, 152) end -- os dedos usam a cor do braço
 				fire:FireClient(p, p, id, B[4].Id, ORIGIN, AHEAD, B[4].Size, B[4].CastTime)
 				n = 0
 				for f = 1, 440 do
+					if not film and (f == 12 or f == 58) then -- as mãos do sinal, de perto
+						export("luta_suk_sinal_" .. f .. "a", V(0.4, 4.6, -7), V(0, 3.4, 0), 40)
+						export("luta_suk_sinal_" .. f .. "b", V(-5, 5.2, -4.6), V(0, 3.4, -0.4), 40)
+					end
 					if f >= 100 then workspace.CurrentCamera.CFrame = CFrame.lookAt(V(3, 7, 21), V(0, 10, -24)) end -- o reflexo na água é feito para a câmera
 					SIM.frames(1)
 					if f >= 100 then workspace.CurrentCamera.CFrame = CFrame.lookAt(V(3, 7, 21), V(0, 10, -24)) end

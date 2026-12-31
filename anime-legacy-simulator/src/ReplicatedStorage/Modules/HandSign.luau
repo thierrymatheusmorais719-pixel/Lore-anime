@@ -2,7 +2,7 @@
 -- HandSign (ModuleScript) — ReplicatedStorage > Modules > HandSign
 -- Mãos com DEDOS para os sinais. A mão do avatar R15 é um bloco só: durante o sinal ela some (só nesta tela) e entram uma palma e
 -- cinco dedos quadrados, no jeito do avatar, cada um com três pedaços e juntas que dobram de verdade. Tudo na cor da pele do
--- jogador e preso no punho. Cada sinal é uma tabela de ângulos (SHAPES): trocar de sinal é dobrar os dedos de um para o outro.
+-- jogador. No R15 as duas saem do punho direito, que na pose encosta no esquerdo; no R6 cada mão nasce do SEU braço (`follow`). Cada sinal é uma tabela de ângulos (SHAPES): trocar de sinal é dobrar os dedos de um para o outro.
 -- A pose dos braços é o HeroPose.sign / HeroPose.seals.
 
 local RunService = game:GetService("RunService")
@@ -96,13 +96,60 @@ local function mirror(cf: CFrame): CFrame
 	return CF(-x, y, z, a, -b, -c, -d, e, f, -g, h, i)
 end
 
-type Rig = { palm: BasePart, welds: { { weld: Weld, index: number, left: boolean } }, base: CFrame, scale: number, shape: Shape }
+type Hand = { weld: Weld, left: boolean, base: CFrame, spot: CFrame, tip: BasePart } -- a palma; os dedos se prendem nela
+-- Arms = só no R6: a junta e o tamanho de cada braço
+type Arms = { right: Motor6D, left: Motor6D, size: Vector3 }
+type Rig = { palm: BasePart, hands: { Hand }, welds: { { weld: Weld, index: number, left: boolean } }, scale: number, shape: Shape, arms: Arms?, parts: { BasePart } }
 
 local function pose(rig: Rig, shape: Shape)
 	rig.shape = shape
 	local spots, other = layout(shape, rig.scale, false), layout(shape, rig.scale, true)
-	for _, w in ipairs(rig.welds) do
-		w.weld.C0 = rig.base * (if w.left then mirror(other[w.index]) else spots[w.index])
+	for _, h in ipairs(rig.hands) do
+		h.spot = if h.left then mirror(other[1]) else spots[1]
+		h.weld.C0 = h.base * h.spot
+	end
+	for _, w in ipairs(rig.welds) do -- os dedos ficam em volta da própria palma
+		w.weld.C0 = if w.left then mirror(spots[1]:Inverse() * other[w.index]) else spots[1]:Inverse() * spots[w.index]
+	end
+end
+
+local function armsOf(model: Model): Arms?
+	local torso, right, left = model:FindFirstChild("Torso"), model:FindFirstChild("Right Arm"), model:FindFirstChild("Left Arm")
+	if not torso or not right or not left or not right:IsA("BasePart") or not model:FindFirstChild("LeftHand") then
+		return nil
+	end
+	local found: { [Instance]: Motor6D } = {}
+	for _, m in ipairs(torso:GetChildren()) do
+		if m:IsA("Motor6D") and m.Part1 then
+			found[m.Part1] = m
+		end
+	end
+	return if found[right] and found[left] then { right = found[right], left = found[left], size = right.Size } else nil
+end
+local function inTorso(m: Motor6D): CFrame
+	return m.C0 * m.Transform * m.C1:Inverse()
+end
+-- R6: com os braços juntos na frente do peito as mãos se fecham no meio, cada uma saindo do seu braço; se os braços se afastam, cada mão vai com o dela.
+-- As contas são no espaço do tronco. Só duas soldas mudam por quadro
+local function follow(rig: Rig)
+	local arms = rig.arms
+	if not arms or #rig.hands < 2 then
+		return
+	end
+	local r, l, tip = inTorso(arms.right), inTorso(arms.left), V(0, -arms.size.Y / 2, 0)
+	local er, el = r * tip, l * tip
+	local apart = math.clamp(((er - el).Magnitude / arms.size.X - 1.45) / 0.8, 0, 1)
+	local out = -(r.UpVector + l.UpVector) -- para onde os dois braços apontam juntos
+	local ahead = V(0, math.max(0, out.Y), out.Z)
+	ahead = if ahead.Magnitude > 0.1 then ahead.Unit else V(0, 0, -1)
+	local up = (V(0, 1, 0) + ahead * 0.4).Unit -- os dedos sobem um pouco inclinados para a frente
+	local clasp = CFrame.fromMatrix((er + el) / 2 + ahead * 0.34 * arms.size.X + V(0, 0.2 * arms.size.X, 0), V(1, 0, 0), up)
+	for _, h in ipairs(rig.hands) do
+		local arm, own = if h.left then l else r, if h.left then el else er
+		local weld = h.tip:FindFirstChildOfClass("Weld")
+		local grip = if weld then arm * weld.C0 else arm * CF(tip)
+		h.base = grip:Inverse() * clasp:Lerp(CF(own) * arm.Rotation * TURN, apart)
+		h.weld.C0 = h.base * h.spot
 	end
 end
 
@@ -112,9 +159,11 @@ local function build(model: Model, right: BasePart, both: boolean): Rig?
 		return nil
 	end
 	local s = math.clamp(right.Size.X, 0.6, 3) * BIG
-	local rig: any = { welds = {}, base = CF(0, right.Size.Y * 0.5, 0) * TURN, scale = s, shape = SHAPES.Aberta }
+	local arms = if both then armsOf(model) else nil
+	local rig: any = { welds = {}, hands = {}, parts = {}, scale = s, shape = SHAPES.Aberta, arms = arms }
 	for side = 1, if both then 2 else 1 do
 		local home: Instance = model
+		local tip: BasePart = if side == 2 and arms then model:FindFirstChild("LeftHand") :: any else right
 		for i = 1, 16 do
 			local palm = i == 1
 			local p = SeaMesh.clone(if palm then pieces.Palma else pieces.Falange, s, home)
@@ -129,12 +178,17 @@ local function build(model: Model, right: BasePart, both: boolean): Rig?
 				p.Name = "SignFinger"
 				p.Size = V(wide, (BONES[f][b] + THICK * 0.28) * s, wide * 1.04)
 			end
-			p.Color = right.Color
+			p.Color = (if arms then (if side == 2 then arms.left else arms.right).Part1 :: BasePart else right).Color
 			p.Anchored, p.Massless = false, true
 			local weld = Instance.new("Weld")
-			weld.Part0, weld.Part1 = right, p
+			weld.Part0, weld.Part1 = if palm then tip else home :: any, p
 			weld.Parent = p
-			table.insert(rig.welds, { weld = weld, index = i, left = side == 2 })
+			table.insert(rig.parts, p)
+			if palm then
+				table.insert(rig.hands, { weld = weld, left = side == 2, base = CF(0, right.Size.Y * 0.5, 0) * TURN, spot = CF(), tip = tip })
+			else
+				table.insert(rig.welds, { weld = weld, index = i, left = side == 2 })
+			end
 		end
 	end
 	return rig
@@ -174,6 +228,7 @@ function HandSign.show(model: Model?, kind: Kind, time: number, color: Color3): 
 		open.Hold = goal.Hold
 	end
 	pose(rig, open)
+	follow(rig)
 	local hidden: { any } = if both then { right, left } else { right }
 	-- a energia do poder ilumina os dedos por trás
 	local lamp = kit.light(rig.palm :: any, color, 7, time, true)
@@ -187,14 +242,17 @@ function HandSign.show(model: Model?, kind: Kind, time: number, color: Color3): 
 		veil(hidden, not over)
 		if over then
 			link:Disconnect()
-			for _, w in ipairs(rig.welds) do
-				(w.weld.Part1 :: any):Destroy()
+			for _, p in ipairs(rig.parts) do
+				p:Destroy()
 			end
-		elseif not done then
+			return
+		end
+		if not done then
 			local k = (t - 0.12) / 0.3
 			pose(rig, blend(open, goal, glide(k)))
 			done = k >= 1
 		end
+		follow(rig)
 	end)
 	return rig.palm
 end
@@ -208,6 +266,7 @@ function HandSign.sequence(model: Model?, steps: { { any } }, time: number, colo
 		rig = build(model, right, true)
 		if rig then
 			pose(rig, SHAPES.Aberta)
+			follow(rig)
 		end
 	end
 	local t0, n = os.clock(), 0
@@ -240,13 +299,14 @@ function HandSign.sequence(model: Model?, steps: { { any } }, time: number, colo
 				moving = false
 				pose(rig, SHAPES[steps[n][2]])
 			end
+			follow(rig)
 		end
 		veil({ right, left }, rig ~= nil and not over)
 		if over then
 			link:Disconnect()
 			if rig then
-				for _, w in ipairs(rig.welds) do
-					(w.weld.Part1 :: any):Destroy()
+				for _, p in ipairs(rig.parts) do
+					p:Destroy()
 				end
 			end
 		end
