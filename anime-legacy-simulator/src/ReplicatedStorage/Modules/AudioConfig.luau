@@ -148,7 +148,8 @@ AudioConfig.Jutsus = {
 -- A MÚSICA DA EXPANSÃO DE DOMÍNIO do Sukuna (Audio.song): toca do momento em que a cúpula fecha até ela quebrar, no lugar da música do lugar.
 -- Id = a que o dono do jogo escolheu ("Fukuma Mizushi", de Yoshimasa Terui). Ela não está na loja do Roblox: quem publica o jogo precisa enviar o áudio na própria conta e colar
 -- o número aqui, entre as aspas. Reserva = enquanto o Id está vazio ou não carrega: "Malevolent Shrine", de Crocodairu, música pública da loja (número, nome e acesso conferidos)
-AudioConfig.Dominio = { Id = "", Reserva = "rbxassetid://87832758720863", Volume = 0.7 }
+-- Arquivo = só no Roblox Studio e com o Id vazio: o MP3 do dono, copiado para a pasta content/sounds do Studio no computador dele. No jogo publicado não existe: lá só vale o Id
+AudioConfig.Dominio = { Id = "", Arquivo = "rbxasset://sounds/cf84487ad2e22c2af1bdcd0a8a574e0a.mp3", Reserva = "rbxassetid://87832758720863", Volume = 0.7 }
 
 -- SONS FEITOS PARA ESTE JOGO (arquivos na pasta sons/, gerados por tools/sons/sons.py). O Roblox só toca áudio enviado à conta de quem
 -- publica o jogo: envie o arquivo (Criar > Áudio) e cole aqui o "rbxassetid://NUMERO". Vazio = usa as camadas de cima.

@@ -200,10 +200,13 @@ end
 
 -- A MÚSICA DE UM MOMENTO (a expansão de domínio): entra inteira e cala a música do lugar até acabar. Devolve (parar, volume de 0 a 1)
 local songs = 0
-function Audio.song(song: { Id: string, Reserva: string, Volume: number }): (() -> (), (share: number) -> ())
+function Audio.song(song: { Id: string, Arquivo: string?, Reserva: string, Volume: number }): (() -> (), (share: number) -> ())
 	local s = Instance.new("Sound")
 	s.Name = "MusicaDominio"
 	local own = if string.match(song.Id, "^%d+$") then "rbxassetid://" .. song.Id else song.Id -- aceita só o número também
+	if own == "" and song.Arquivo and game:GetService("RunService"):IsStudio() then
+		own = song.Arquivo -- teste no Studio, com o arquivo do computador
+	end
 	s.SoundId, s.Looped, s.Volume, s.SoundGroup = if own ~= "" then own else song.Reserva, true, song.Volume, bus("Dominio", master)
 	s.Parent = buses.Musica.Parent
 	songs += 1
@@ -211,8 +214,9 @@ function Audio.song(song: { Id: string, Reserva: string, Volume: number }): (() 
 	s:Play()
 	local over = false
 	if own ~= "" then
-		task.delay(3, function() -- não carregou (o Roblox bloqueou, ou o áudio não foi liberado para este jogo)
+		task.delay(if own == song.Arquivo then 1 else 3, function() -- não carregou (arquivo fora da pasta, áudio bloqueado ou não liberado para este jogo)
 			if not over and not s.IsLoaded then
+				warn("[Música do domínio] não carregou: " .. own .. " — tocando a reserva")
 				s.SoundId = song.Reserva
 				s:Play()
 			end

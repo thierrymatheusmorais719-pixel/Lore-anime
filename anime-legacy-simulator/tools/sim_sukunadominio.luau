@@ -164,7 +164,7 @@ do
 			end
 			bands = math.max(bands, count)
 			local s = game:GetService("SoundService"):FindFirstChild("MusicaDominio", true)
-			if s and s.Volume > 0.3 then song += 6 / 60 ids[s.SoundId] = true end
+			if s and s.Volume > 0.3 and s.IsPlaying ~= false then song += 6 / 60 ids[s.SoundId] = true end
 			if pieces().SukunaPreparo then cutsSeen += 1 cutAt = i / 60 end
 		end
 		local gui = p.PlayerGui:FindFirstChild("QuadrosDominio")
