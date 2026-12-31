@@ -527,12 +527,11 @@ Atrás dos ombros flutuam nove esferas negras lisas, sem anel. Os raios de luz e
 Na tela do dono, some só a cauda que passa entre a câmera e ele. Não é a Enko, a raposa chefe do mapa.
 
 A **Bijudama** é o `VfxBijudama` (cliente). O tempo segurando é medido no servidor (`Combat.Carga`; `Segura`, `Cheia` (tempo), `Esfera` (vezes que ela cresce) e `Cresce` (raio do estouro) no `PowerConfig`) e só vale com o Modo Rikudou ligado.
-Na boca da Kurama a esfera vai de 18 a 180 studs (sem ela, de 6 a 60). Ao tocar o chão ela vira uma **cúpula de luz** (`VfxDomoLuz`): abre de uma vez com o clarão roxo, segura por volta de 2 segundos com
-raios e pedras flutuando em volta e então se rompe. As malhas da cúpula vêm de `tools/fauna/domo.py`. A luz passa um pouco da área que dá dano. Não há mais nuvem de cogumelo.
-A explosão dura **4 segundos** (`VfxBijudama.Last`): a cúpula de luz fica no lugar, a câmera treme do começo ao fim (`CameraCine.earthquake`, bem mais fraco com "Reduzir movimento") e uma parede de poeira corre pelo chão para todos os lados (`VfxBijudama.wave`).
+Na boca da Kurama a esfera vai de 18 a 180 studs (sem ela, de 6 a 60). Ao tocar o chão, toca a **explosão rosa** do arquivo do dono do jogo (`VfxExplosaoRosa`, ver
+"A explosão rosa da Bijudama"), com o clarão roxo, o chão se erguendo e as pedras em volta. A luz passa um pouco da área que dá dano. Não há mais nuvem de cogumelo.
+A explosão dura **4 segundos** (`VfxBijudama.Last`): a câmera treme do começo ao fim (`CameraCine.earthquake`, bem mais fraco com "Reduzir movimento") e uma parede de poeira corre pelo chão para todos os lados (`VfxBijudama.wave`).
 
-Quando a cúpula se rompe, sobe o **fogo** do pacote de efeitos do dono do jogo (`Modelos > FogoBijudama`, o efeito número 28). Quem monta é o `VfxDomoLuz.fire`; a raposa do mapa
-usa a mesma explosão. De dia as chamas somadas à luz viravam branco, então as colunas usam a outra imagem de fogo do mesmo efeito, que tem fundo transparente.
+Se o modelo ainda não chegou no aparelho do jogador, entra a explosão de antes, no `VfxDomoLuz`: a cúpula de luz (malhas de `tools/fauna/domo.py`) e o fogo laranja do pacote (`Modelos > FogoBijudama`, efeito 28). A raposa do mapa usa a mesma explosão.
 
 ![Bijudama](preview/bijudama.png)
 
@@ -541,7 +540,7 @@ usa a mesma explosão. De dia as chamas somadas à luz viravam branco, então as
 ![Kurama nas quatro patas](preview/kurama_quatro_patas.png)
 
 - Regras no servidor: `Combat/GuardiaoCampo` (guardiões, sapo e Kurama) e `Combat/SabioCampo` (os dois modos). Desenho: `GuardiaoCliente`, `GuardiaoDono`, `SabioCliente`, `OlharTempestade` (rosto), `LutasTemas` (golpes).
-- Testes: `tools/sim_guardioes.luau`, `tools/sim_sabio.luau` e `tools/sim_rikudou.luau`.
+- Testes: `tools/sim_guardioes.luau`, `tools/sim_sabio.luau`, `tools/sim_rikudou.luau` e `tools/sim_explosao.luau`.
 
 ### 1.8 Porto Aurora: a cidade com carros
 
@@ -817,7 +816,8 @@ Sem ninguém na clareira por 10 segundos, ela volta a dormir e recupera a vida. 
 | `FoxPose` | ReplicatedStorage > Modules | Corpo, patas e nove caudas independentes de nove gomos |
 | `OrbeRachada` | ReplicatedStorage > Modules | A esfera preta e branca de núcleo roxo (sopro e Bijudama) |
 | `VfxBijudama` | ReplicatedStorage > Modules | A Bijudama do Modo Rikudou: cresce segurando, voa e estoura |
-| `VfxDomoLuz` | ReplicatedStorage > Modules | A cúpula de luz e o fogo da explosão da Bijudama (Kurama e raposa do mapa) |
+| `VfxExplosaoRosa` | ReplicatedStorage > Modules | A explosão da Bijudama, do arquivo do dono do jogo (Kurama e raposa do mapa) |
+| `VfxDomoLuz` | ReplicatedStorage > Modules | O chão e as pedras em volta da explosão, e a cúpula de reserva |
 | `VfxGolpes` | ReplicatedStorage > Modules | Os efeitos do pacote nos ataques dos lutadores de anime |
 | `FoxBoss` | ServerScriptService > Combat | Cérebro e dano (tudo no servidor) |
 | `FoxClient` | StarterPlayerScripts > World | Desenho, aura, avisos e efeitos |
@@ -1414,6 +1414,12 @@ Só a aparência mudou: nomes, dano, alcance e tempos são os de antes.
 Quem luta de espada usa os golpes de `Sword_combo.rbxm` (`EspadaPack`). O Zoro usa os três golpes e os três cortes verdes de `greenslashos.rbxm`
 (`ZoroPack`, `VfxZoro`, `CorteZoro1/2/3.rbxmx`; refazer com `converter.py cortes`). Ficaram de fora as malhas de vento (a imagem delas só existe dentro do
 plugin em que foram feitas) e a aura em volta do corpo. Teste: `tools/sim_espada.luau`.
+
+### A explosão rosa da Bijudama
+Vem de `JaxelosOSExplosion.rbxm`, enviado pelo dono (`ExplosaoRosa.rbxmx`; refazer com `converter.py explosao <arquivo>`). Entram só as três partes da explosão: `Toque`, `Orbe` e `Coluna`.
+Ficam de fora a carga, o projétil, o som e os filtros de cor da tela. O azul virou roxo claro, o roxo virou rosa e o preto virou rosa forte (função `rosa`, no conversor); as pedras continuam da cor delas.
+O arquivo não traz script: a ordem, o crescimento e os giros estão nas tabelas `PHASE` e `MOVE` do `VfxExplosaoRosa`. Para ela ficar maior ou menor, `Wide`; para a coluna subir antes ou depois, `Beam`.
+Na coluna saem 45% das partículas pedidas pelo arquivo, menos transparentes, e ela tem 60% da altura. Teste: `tools/sim_explosao.luau`.
 
 ### Efeitos do pacote nos ataques
 

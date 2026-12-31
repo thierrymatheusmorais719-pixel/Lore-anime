@@ -20,6 +20,7 @@ local kit, Formas, V, CF, ANG, TAU = K.kit, K.Formas, K.V, K.CF, K.ANG, K.TAU
 local rgb = Color3.fromRGB
 local UP = Vector3.yAxis
 local VIOLET, BLOOD, PALE = rgb(150, 70, 255), rgb(255, 40, 70), rgb(240, 220, 255)
+local PINK, LILAC = rgb(255, 128, 222), rgb(214, 104, 255) -- as cores da explosão
 
 local VfxBijudama = {}
 VfxBijudama.Last = 4 -- segundos de explosão
@@ -196,7 +197,8 @@ end
 -- `force` = 0 a 1: quanto a tela clareia para quem está perto (menos com "Reduzir movimento" ou efeitos no mínimo)
 local WHITE, HAZE = Color3.new(1, 1, 1), rgb(206, 146, 255) -- o tom do ambiente
 local grade: ColorCorrectionEffect?, serial = nil, 0
-function VfxBijudama.glare(ground: Vector3, radius: number, force: number)
+function VfxBijudama.glare(ground: Vector3, radius: number, force: number, tone: Color3?)
+	local hue = tone or VIOLET
 	local cam = workspace.CurrentCamera
 	local d = if cam then (cam.CFrame.Position - ground).Magnitude else 0
 	local reach = 1200 + radius * 6 -- a luz tinge o céu inteiro: quem está em cima da Kurama, bem longe, também vê
@@ -230,12 +232,12 @@ function VfxBijudama.glare(ground: Vector3, radius: number, force: number)
 		end)
 	end
 	shine(ground + UP * radius * 0.15, WHITE, radius * 0.5, radius * 3.2, 0.5, 0)
-	shine(ground + UP * radius * 0.15, VIOLET, radius * 1.4, radius * 7, 1.1, 0.55) -- a luz roxa que corre para fora
-	kit.emitter(kit.at(kit.anchor(CF(ground + UP * 0.6), 0.9)), kit.TEX.glow, VIOLET:Lerp(WHITE, 0.45), { Lifetime = NumberRange.new(0.8), Speed = NumberRange.new(0.01), SpreadAngle = Vector2.zero, EmissionDirection = Enum.NormalId.Top, -- o chão aceso, sem borda
+	shine(ground + UP * radius * 0.15, hue, radius * 1.4, radius * 7, 1.1, 0.55) -- a luz roxa que corre para fora
+	kit.emitter(kit.at(kit.anchor(CF(ground + UP * 0.6), 0.9)), kit.TEX.glow, hue:Lerp(WHITE, 0.45), { Lifetime = NumberRange.new(0.8), Speed = NumberRange.new(0.01), SpreadAngle = Vector2.zero, EmissionDirection = Enum.NormalId.Top, -- o chão aceso, sem borda
 		Orientation = Enum.ParticleOrientation.VelocityPerpendicular, Size = kit.seq(0, radius * 2, 0.4, radius * 6, 1, radius * 7), Transparency = kit.seq(0, 0, 0.3, 0.25, 1, 1), LightEmission = 1, Brightness = 3 }):Emit(1)
 	Formas.spikes(ground + UP * radius * 0.2, Color3.new(1, 1, 1), 14, radius * 0.3, radius * 4.4, radius * 0.26, 0.5)
 	Formas.thrust(ground, UP, radius * 7, radius * 0.3, PALE, 0.6)
-	kit.light(kit.anchor(CF(ground + UP * radius * 0.5), 1.5), VIOLET:Lerp(WHITE, 0.3), 60, 1.4)
+	kit.light(kit.anchor(CF(ground + UP * radius * 0.5), 1.5), hue:Lerp(WHITE, 0.3), 60, 1.4)
 end
 
 -- O TREMOR: começa forte e vai baixando até a explosão acabar. Quem está longe sente menos
@@ -324,8 +326,8 @@ function VfxBijudama.boom(s: K.Scene, _goal: Vector3, ground: Vector3, radius: n
 	local soil = kit.soil(ground).color
 	radius *= 1.12 + 0.2 * big -- o clarão passa um pouco do círculo do dano
 	-- 0. o clarão, assim que ela toca o chão
-	VfxBijudama.glare(ground, radius, 0.85 + 0.15 * big)
-	-- 1. a cúpula de luz abre e engole tudo; o chão racha e as ondas correm
+	VfxBijudama.glare(ground, radius, 0.85 + 0.15 * big, if VfxDomoLuz.pink() then LILAC else nil)
+	-- 1. a explosão abre e engole tudo; o chão racha e as ondas correm
 	local cam = workspace.CurrentCamera
 	local heard = if cam then 1 - (cam.CFrame.Position - ground).Magnitude / 1400 else 1 -- ouvida de muito longe, mais baixa
 	if heard > 0 then
@@ -347,10 +349,15 @@ function VfxBijudama.boom(s: K.Scene, _goal: Vector3, ground: Vector3, radius: n
 	kit.debris(ground, radius * 0.5, 24, 84, 2.2)
 	kit.rocks(ground, radius * 0.6, 18, 3.4)
 	kit.dust(ground, radius * 1.4, soil)
-	kit.light(kit.anchor(CF(ground + UP * radius * 0.4), 2.6), VIOLET, 60, 2.4)
-	-- 2. a cúpula rompe: brasas e meteoros saem com o fogo
+	kit.light(kit.anchor(CF(ground + UP * radius * 0.4), 2.6), PINK, 60, 2.4)
+	-- 2. o momento mais forte: a coluna de luz sobe, e com ela brasas e meteoros
 	task.wait(VfxDomoLuz.open(last))
 	VfxBijudama.quake(ground, 700, 1.2 + big, 0.5)
+	if VfxDomoLuz.pink() then -- a explosão do arquivo já traz os próprios anéis, ventos e fumaça
+		Formas.meteors(ground + UP * radius * 0.4, PINK, 12, radius * 2.2, 1.6 + big, ground.Y)
+		kit.embers(ground + UP * 6, PINK, 60, 80, -8)
+		return
+	end
 	Formas.windDome(ground + UP * 2, radius * 1.7, 14, 1.6 + big, PALE, 0.8)
 	Formas.meteors(ground + UP * radius * 0.4, VIOLET, 12, radius * 2.2, 1.6 + big, ground.Y)
 	kit.embers(ground + UP * 6, VIOLET, 60, 80, -8)

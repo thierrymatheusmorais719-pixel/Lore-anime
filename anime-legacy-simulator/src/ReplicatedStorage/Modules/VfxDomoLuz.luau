@@ -1,6 +1,7 @@
 --!strict
 -- VfxDomoLuz (ModuleScript) — ReplicatedStorage > Modules > VfxDomoLuz
--- O corpo da explosão da Bijudama: uma CÚPULA DE LUZ que engole tudo, no ritmo das explosões de energia dos desenhos japoneses.
+-- O corpo da explosão da Bijudama: a explosão rosa do arquivo do dono do jogo (VfxExplosaoRosa), com o chão se erguendo e as pedras flutuando em volta.
+-- Se esse modelo ainda não chegou no aparelho do jogador, entra no lugar a CÚPULA DE LUZ de antes, feita por código:
 --   1. um ponto branco com um risco de luz para cima e para os lados   2. a cúpula abre de uma vez, branca por dentro e roxa na borda, com línguas de energia girando
 --   3. ela SEGURA aberta: ferve, solta raios, o chão se ergue em volta e as pedras flutuam   4. rompe num clarão, o fogo do pacote queima lá dentro e a poeira varre tudo
 -- Um laço só move tudo, e tudo some afinando. Só desenho, no CLIENTE. Usada pela Bijudama do Naruto (VfxBijudama) e pela da raposa (FoxClient).
@@ -9,6 +10,7 @@ local K = require(script.Parent:WaitForChild("LutaKit"))
 local VfxMalha = require(script.Parent:WaitForChild("VfxMalha"))
 local Modelos = require(script.Parent:WaitForChild("Modelos"))
 local Graphics = require(script.Parent:WaitForChild("Graphics"))
+local VfxExplosaoRosa = require(script.Parent:WaitForChild("VfxExplosaoRosa"))
 local kit, Formas, V, CF, ANG, TAU = K.kit, K.Formas, K.V, K.CF, K.ANG, K.TAU
 local rgb = Color3.fromRGB
 local UP = Vector3.yAxis
@@ -18,9 +20,13 @@ local EMBER = rgb(255, 84, 140)
 
 local VfxDomoLuz = {}
 VfxDomoLuz.Wide = 1.75 -- raio da cúpula aberta, em raios da explosão
--- segundos em que a cúpula fica fechada, para uma explosão de `time` segundos: depois disso ela rompe
+-- a explosão do arquivo já pode tocar?
+function VfxDomoLuz.pink(): boolean
+	return VfxExplosaoRosa.ready()
+end
+-- segundos até o momento mais forte, para uma explosão de `time` segundos: a coluna de luz sobe (ou, na de reserva, a cúpula rompe)
 function VfxDomoLuz.open(time: number): number
-	return time * 0.5
+	return time * (if VfxDomoLuz.pink() then VfxExplosaoRosa.Beam else 0.5)
 end
 
 type Form = { move: (cf: CFrame, size: Vector3) -> (), part: BasePart }
@@ -243,6 +249,15 @@ end
 -- a explosão inteira. Não segura quem chama
 function VfxDomoLuz.erupt(ground: Vector3, radius: number, time: number, land: (Vector3) -> Vector3)
 	local open = VfxDomoLuz.open(time)
+	if VfxDomoLuz.pink() then
+		local earth = upheaval(ground, radius, time, land)
+		floating(ground, radius, time)
+		task.spawn(Formas.animate, time, function(t)
+			earth(t * time)
+		end)
+		task.spawn(VfxExplosaoRosa.play, ground, radius, time)
+		return
+	end
 	local light, earth = dome(ground, radius, time), upheaval(ground, radius, time, land)
 	-- o risco de luz do primeiro instante: para cima e deitado, atravessando o ponto do impacto
 	Formas.thrust(ground, UP, radius * 7, radius * 0.16, Color3.new(1, 1, 1), 0.45)
