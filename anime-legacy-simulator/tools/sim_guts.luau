@@ -59,7 +59,7 @@ local foes = workspace.Enemies
 local used = {}
 local function foesAhead(a) -- inimigos nos lugares por onde o golpe passa
 	local list = {}
-	local spots = ({ Z = { 10 }, X = { 8, 16 }, C = { 8, 40 }, V = { 6, 20 }, F = { 8 } })[a.Slot] or {}
+	local spots = ({ Z = { 10 }, X = { 8, 16 }, C = { 8, 14, 20, 26, 40 }, V = { 6, 20 }, F = { 8 } })[a.Slot] or {}
 	for _, m in ipairs(foes:GetChildren()) do
 		local h = m:FindFirstChildOfClass("Humanoid")
 		if #list < #spots and not used[m] and h and h.Health > 0 and m.PrimaryPart and m.PrimaryPart.Anchored == false then

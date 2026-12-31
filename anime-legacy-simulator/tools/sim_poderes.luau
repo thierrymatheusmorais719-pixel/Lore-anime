@@ -54,7 +54,9 @@ for kind in pairs(MoveConfig.Status) do
 	end)
 end
 local EAST = V(1, 0, 0)
+local lair = boss.HumanoidRootPart.CFrame
 local function near(d)
+	boss.HumanoidRootPart.CFrame = lair -- longe de casa ele volta andando e sai do alcance no meio do golpe
 	SIM.teleport(p, boss.HumanoidRootPart.Position - EAST * d)
 	p.Character.HumanoidRootPart.CFrame = CFrame.lookAt(p.Character.HumanoidRootPart.Position, p.Character.HumanoidRootPart.Position + EAST)
 end
