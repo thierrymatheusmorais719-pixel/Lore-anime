@@ -4,7 +4,7 @@
 --   skill   Desmantelar: três cortes em arco giram em volta de você e abrem o chão
 --   repel   Fuga: flecha de fogo que é puxada, voa reta e explode
 --   merge   Corte: uma lua cheia vira crescente gigante e atravessa tudo
---   domain  Expansão de Domínio: Santuário Malevolente: o Santuário da Ceifa (altar de foices, desenho original) sob uma lua de sangue, com
+--   domain  Expansão de Domínio: Santuário Malevolente: o templo das quatro bocas, modelo do dono do jogo (malha "Templo", tools/fauna/templo_dono.py), sob uma lua de sangue, com
 --           juncos vermelhos, névoa e cortes em ondas. A casca preta (VfxCupula) fica inteira e só quebra no fim, toda de uma vez
 
 local Vfx = require(script.Parent:WaitForChild("Vfx"))
@@ -379,36 +379,41 @@ function VfxCeifa.domain(key: any, center: Vector3, facing: Vector3, radius: num
 		local flat = Vector3.new(facing.X, 0, facing.Z)
 		local ahead = flat.Magnitude > 0.05 and flat.Unit or Vector3.new(0, 0, -1)
 
-		-- o Santuário da Ceifa sobe do chão, na frente de quem abriu o domínio
-		local foot = ground + ahead * radius * 0.62
+		-- o Santuário Malevolente (modelo do dono do jogo) sobe do chão, na frente de quem abriu o domínio, com a fachada virada para ele
+		local foot = ground + ahead * radius * 0.53
 		local home = CFrame.lookAt(foot, ground)
-		local size = radius * 0.0205
-		local altar = VfxMalha.new("Altar", home, Vector3.one * size, { Color = WHITE, Life = life, Matte = true })
-		local fire = VfxMalha.new("Fogo", home, Vector3.one * size, { Color = WHITE, Life = life })
-		local cloth = VfxMalha.new("Pano", home, Vector3.one * size, { Color = WHITE, Life = life, Matte = true })
-		if altar and fire and cloth then
-			for _, shape in ipairs({ altar, fire, cloth }) do
+		local size = radius * 0.051 -- o templo tem 11,5 medidas de altura
+		local temple: { VfxMalha.Shape } = {}
+		for i = 1, VfxMalha.temple() do
+			local shape = VfxMalha.new("Templo" .. i, home, Vector3.one * size, { Color = WHITE, Life = life, Matte = true })
+			if shape then
+				table.insert(temple, shape)
 				table.insert(pieces, shape.part)
 			end
-			altar.part.CastShadow = true
-			local lamp = kit.anchor(home * CFrame.new(0, 8.9 * size, 0), life)
-			table.insert(effects, lamp)
-			kit.light(lamp, AMBER, 34, life, true)
-			kit.emitter(kit.at(lamp), TEX.energy, AMBER, { Rate = 16, Lifetime = NumberRange.new(0.5, 0.9), Speed = NumberRange.new(3, 6), SpreadAngle = Vector2.new(24, 24), EmissionDirection = Enum.NormalId.Top,
-				Size = kit.seq(0, 2.6 * size, 0.3, 3.2 * size, 1, 0.3), RotSpeed = NumberRange.new(-120, 120), Transparency = kit.seq(0, 0.5, 0.4, 0.45, 1, 1), Brightness = 3 })
+		end
+		if #temple > 0 then
+			-- luz vermelha no fundo das bocas e luz quente na fachada, para o templo aparecer no escuro do domínio
+			for _, l in ipairs({ { Vector3.new(0, 3.4, -1.6), CRIMSON, 9, 0.7 }, { Vector3.new(-5.5, 6.5, -11), AMBER, 14, 0.3 }, { Vector3.new(5.5, 7.5, -11), WHITE, 15, 0.26 } }) do
+				local lamp = kit.anchor(home * CFrame.new(l[1] :: Vector3 * size), life)
+				table.insert(effects, lamp)
+				local light = kit.light(lamp, l[2] :: Color3, math.min(60, (l[3] :: number) * size), life, true)
+				light.Brightness *= l[4] :: number
+			end
+			-- bafo que sai da boca da frente
+			local breath = kit.emitter(kit.at(kit.anchor(home * CFrame.new(0, 2.6 * size, -2.6 * size), life)), TEX.smoke, Color3.fromRGB(150, 30, 34), { Rate = 7, Lifetime = NumberRange.new(1.4, 2.4),
+				Speed = NumberRange.new(1.2 * size, 2.2 * size), SpreadAngle = Vector2.new(16, 16), EmissionDirection = Enum.NormalId.Front, Size = kit.seq(0, 0.7 * size, 1, 2.6 * size),
+				RotSpeed = NumberRange.new(-30, 30), Transparency = kit.seq(0, 1, 0.2, 0.75, 1, 1), LightEmission = 0.2 })
+			table.insert(effects, breath)
 			kit.dust(foot, radius * 0.4, Color3.fromRGB(80, 40, 40))
 			task.spawn(function()
 				local t0 = os.clock()
-				while not ended and altar.part.Parent do
-					local t = os.clock() - t0
-					local rise = math.min(1, t / 0.7)
-					local cf = home * CFrame.new(0, -30 * size * (1 - rise) ^ 3, 0)
-					if rise < 1 then
-						altar.move(cf, Vector3.one * size)
+				local rise = 0
+				while rise < 1 and not ended do
+					rise = math.min(1, (os.clock() - t0) / 0.7)
+					local cf = home * CFrame.new(0, -11.6 * size * (1 - rise) ^ 3, 0)
+					for _, shape in ipairs(temple) do
+						shape.move(cf, Vector3.one * size)
 					end
-					fire.move(cf, Vector3.one * size)
-					fire.part.Color = WHITE:Lerp(AMBER, 0.18 + 0.18 * math.sin(t * 9) * math.sin(t * 5.3)) -- a brasa respira
-					cloth.move(cf * CFrame.new(0, 14.8 * size, -5.4 * size) * CFrame.Angles(0.035 * math.sin(t * 1.7), 0, 0.02 * math.sin(t * 1.1 + 1)) * CFrame.new(0, -14.8 * size, 5.4 * size), Vector3.one * size)
 					task.wait()
 				end
 			end)
@@ -431,7 +436,7 @@ function VfxCeifa.domain(key: any, center: Vector3, facing: Vector3, radius: num
 		for i = 1, 62 do
 			local a, r = i * 2.39996, radius * (0.26 + 0.68 * math.sqrt(i / 62))
 			local at = ground + Vector3.new(math.cos(a) * r, 0, math.sin(a) * r)
-			if (at - foot).Magnitude > 17 * size then
+			if (at - foot).Magnitude > 6.6 * size then
 				local h = 2.6 + r / radius * 4.6 + math.random() * 1.6
 				local base = CFrame.new(at) * CFrame.Angles(0, math.random() * 6, 0)
 				local s = Vector3.new(h * 1.5, h, h * 1.5)
@@ -506,9 +511,10 @@ function VfxCeifa.domain(key: any, center: Vector3, facing: Vector3, radius: num
 			local whole = host or e
 			whole:Destroy()
 		end
-		for _, p in ipairs(pieces) do -- o altar e os juncos afundam na terra
+		for _, p in ipairs(pieces) do -- o templo e os juncos afundam na terra, inteiros
 			if p.Parent then
-				kit.tween(p, 0.7, { CFrame = p.CFrame - Vector3.new(0, p.Size.Y + 2, 0) }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+				local deep = if string.sub(p.Name, 1, 6) == "Templo" then radius * 0.6 else p.Size.Y + 2
+				kit.tween(p, 0.7, { CFrame = p.CFrame - Vector3.new(0, deep, 0) }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
 				kit.expire(p, 0.72)
 			end
 		end

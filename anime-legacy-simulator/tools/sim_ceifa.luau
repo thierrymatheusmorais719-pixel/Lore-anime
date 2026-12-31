@@ -186,10 +186,27 @@ local function shells()
 	end
 	return n, chunks
 end
-check(folder:FindFirstChild("SantuarioAltar") ~= nil and folder:FindFirstChild("SantuarioCeu") ~= nil, "Domínio: o Santuário da Ceifa aparece dentro dele")
+local function templeCheck() -- o templo do arquivo do dono: todos os pedaços, juntos, em pé no chão e com a fachada virada para quem abriu
+	local n, low, high, turned, same = 0, 1e9, -1e9, true, nil
+	for _, x in ipairs(folder:GetChildren()) do
+		if string.sub(x.Name, 1, 12) == "TemploTemplo" then
+			n += 1
+			low, high = math.min(low, x.Position.Y - x.Size.Y / 2), math.max(high, x.Position.Y + x.Size.Y / 2)
+			turned = turned and x.CFrame.LookVector.X < -0.99
+			same = same or x.CFrame.Rotation
+		end
+	end
+	check(n == require(RS.Modules.VfxMalha).temple() and n > 20, "Domínio: o templo aparece inteiro", n)
+	check(math.abs(low - (root.Position.Y - 3)) < 1.5 and high - low > 20, "Domínio: o templo está em pé no chão", string.format("%.1f a %.1f, chão %.1f", low, high, root.Position.Y - 3))
+	check(turned, "Domínio: a fachada olha para quem abriu o domínio")
+	check(folder:FindFirstChild("SantuarioAltar") == nil and folder:FindFirstChild("SantuarioCeu") ~= nil, "Domínio: o altar antigo não existe mais e o céu continua")
+end
 local whole, first, born = true, nil, 0
 for i = 1, math.floor((tech.Duration + 2) * 60) do
 	SIM.frames(1)
+	if i == 90 then -- já acabou de subir do chão
+		templeCheck()
+	end
 	local n, chunks = shells()
 	if n == 0 and chunks == 0 and not first then
 		whole = false

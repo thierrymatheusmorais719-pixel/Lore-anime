@@ -1395,7 +1395,7 @@ Ainda é preciso testar no Studio, de preferência com **Test > Start** usando 2
 - **VfxResto**: a nuvem da explosão fica no ar, encolhe, sobe e fica transparente até sumir. Vermelho e Azul: 13 s. Vazio Roxo: 15 s (o máximo). Fuga: 11 s. Explosões grandes dos poderes de elemento: 4 a 10 s. No máximo 6 restos ao mesmo tempo (3 na qualidade baixa, onde também duram menos).
 - **VfxCupula**: a casca preta dos domínios. Fica inteira o tempo todo, racha no último meio segundo e quebra em 32 cacos no mesmo instante.
 - **Causa do sumiço da esfera**: o serviço `Debris` do Roblox guarda no máximo 1.000 objetos e apaga os mais antigos. Os efeitos não o usam mais (`Vfx.kit.expire`).
-- **Domínios**: 16 s (eram 8), com pulsos de 2,6x (eram 4x). O Santuário da Ceifa (`tools/fauna/santuario.py`) é um desenho original.
+- **Domínios**: 16 s (eram 8), com pulsos de 2,6x (eram 4x). O céu, a lua e os juncos são de `tools/fauna/santuario.py`; o templo é o modelo do dono do jogo (veja "Sukuna").
 - **Ataque carregado** (`CargaConfig`, `Combat/Carga`, `CargaClient`): segurar a tecla ou o botão por até 1,6 s aumenta o golpe até 2x no tamanho e 1,5x no dano. Toque rápido = golpe normal. O servidor mede o tempo. Quem carrega anda mais devagar e perde a carga se for atordoado. Avanço, teleporte, escudo, voo, raio em cadeia, domínios, gigante, meteoro e as artes do Regente não carregam.
 - Malhas novas: `tools/fauna/cupula.py`, `santuario.py` e `nuvem.py`. Teste: `tools/sim_carga.luau`.
 
@@ -1437,7 +1437,7 @@ Refeito com seis arquivos do dono do jogo (`VfxSukuna`, `SukunaPack`, `QuadrosDo
 - **Dismantle (Z)**: o salto de `dismantlejump.rbxm`. O arquivo só traz a animação; os cortes que voam são feitos no código. O recuo de 14 studs do arquivo não entra: o personagem gira no lugar.
 - **Flame Arrow (V)** e **Infernal Arrow (C desperto)**: a flecha de `bigfugaboi.rbxm`, das mãos até o alvo. A explosão é o **pilar de fogo** de `FlameImpactPillar.rbxm` (`SukunaPilar`), 1,7 vez o que o raio do golpe pediria (`GROW`), por 3 s.
   O arquivo traz duas cortinas iguais no mesmo lugar e centenas de partículas repetidas: aqui vai uma cortina, com menos partículas e menos brilho (cheio, virava um tubo branco). As cúpulas que crescem junto são feitas no código.
-- **Malevolent Domain (V desperto)**: agora é expansão de domínio de verdade (prende e corta oito vezes; o dano de cada corte é o mesmo de antes), com o santuário do `VfxCeifa` e os 18 quadros de `Frames.rbxm`
+- **Malevolent Domain (V desperto)**: agora é expansão de domínio de verdade (prende e corta oito vezes; o dano de cada corte é o mesmo de antes), com o santuário do arquivo `Santuario_Malevolente_V2.blend` do dono do jogo (forma e cores do arquivo; 297 mil triângulos viraram 170 mil, `tools/fauna/templo_dono.py`, malha `Templo`, posto pelo `VfxCeifa`) e os 18 quadros de `Frames.rbxm`
   em tela cheia para quem abre e quem fica dentro. Vale também para o poder Rei das Maldições. Com clarões, tremor ou câmera reduzidos nos Ajustes, a tela só escurece uma vez.
 - Tempos que mudaram para a animação caber: Dismantle 0,21 → 0,55 s (sem ser interrompido), Cleave 0,3 → 0,45 s, Enhanced Cleave 0,21 → 0,35 s. Dano, alcance e recarga ficaram iguais.
 - Refazer: `converter.py sukuna <chute> <cleave> <fuga> <pilar>` e `converter_movimento.py <chute> <saída> sukuna <cleave> <desmantelar>`. Teste: `tools/sim_sukuna.luau`.

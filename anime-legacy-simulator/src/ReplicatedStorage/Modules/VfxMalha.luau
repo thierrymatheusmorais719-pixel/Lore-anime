@@ -5,7 +5,7 @@
 --   Labareda línguas de fogo em pé (altura 1, base na origem) · Chama parede de fogo já pintada, do amarelo ao vermelho (largura 2 em X; use cor branca)
 --   Coroa explosão de pontas · Cauda casca que se abre em fitas para trás (a frente é o LookVector) · Disco matéria girando · Cosmo / Estrelas céu
 -- E gelo (malha "Glaciar"): Cristal1..3 cachos em pé (altura 1, base na origem) · Lanca comprida (ponta no LookVector) · Placa cacos no chão
--- E a casca dos domínios (malha "Cupula": Caco1..32 que se encaixam numa meia esfera, e Trinca nas emendas) e o altar (malha "Santuario").
+-- E a casca dos domínios (malha "Cupula": Caco1..32 que se encaixam numa meia esfera, e Trinca nas emendas) o céu e os juncos (malha "Santuario") e o templo (malha "Templo").
 -- E a nuvem de explosão em estilo de desenho (malha "Nuvem"): Nuvem1..3 é o corpo e Miolo1..3 as manchas claras por cima dele.
 -- E o corte de espada (malha "Corte"): meia-lua deitada de raio 1 que avança para +ângulo, com o meio em +X; Luz é a faixa clara do fio.
 -- E o raio de verdade (malha "Faisca", usada pelo VfxFaisca): Fio1..3 vai de um ponto a outro, Estalo1..3 sai para todos os lados.
@@ -36,7 +36,7 @@ export type Shape = { move: (cf: CFrame, size: Vector3) -> (), part: BasePart }
 
 local ICE = { "Cristal1", "Cristal2", "Cristal3", "Lanca", "Placa" }
 
-local EXTRA: { [string]: { string } } = { Santuario = { "Altar", "Fogo", "Pano", "Ceu", "Crescente", "Fio", "Tufo", "Espiga" }, Cupula = { "Trinca" }, Nuvem = { "Nuvem1", "Nuvem2", "Nuvem3", "Miolo1", "Miolo2", "Miolo3" },
+local EXTRA: { [string]: { string } } = { Templo = {}, Santuario = { "Ceu", "Crescente", "Fio", "Tufo", "Espiga" }, Cupula = { "Trinca" }, Nuvem = { "Nuvem1", "Nuvem2", "Nuvem3", "Miolo1", "Miolo2", "Miolo3" },
 	Corte = { "Largo", "LargoLuz", "Fino", "FinoLuz" },
 	Faisca = { "Fio1", "Fio2", "Fio3", "Estalo1", "Estalo2", "Estalo3" },
 	Estouro = { "EstouroPonta1", "EstouroPonta2", "EstouroCoroa1", "EstouroCoroa2", "EstouroGiro1", "EstouroRacha1" },
@@ -50,6 +50,9 @@ local EXTRA: { [string]: { string } } = { Santuario = { "Altar", "Fogo", "Pano",
 	Vento = { "VentoJaqueta", "VentoManga", "VentoPerna", "VentoTouca", "VentoCacho1", "VentoCacho2", "VentoCacho3", "VentoCacho4", "VentoCacho5", "VentoCacho6", "VentoCacho7", "VentoCacho8", "VentoFita" } }
 for i = 1, 32 do
 	table.insert(EXTRA.Cupula, "Caco" .. i)
+end
+for i = 1, 40 do -- o Santuário Malevolente do arquivo do dono: uma malha só, em pedaços (todos com o meio do chão na origem e a frente em -Z)
+	table.insert(EXTRA.Templo, "Templo" .. i)
 end
 
 local pieces: { [string]: SeaMesh.Piece } = {}
@@ -97,6 +100,15 @@ end
 -- esta forma já chegou? (as do domínio são as últimas da fila)
 function VfxMalha.has(name: string): boolean
 	return whole and pieces[name] ~= nil
+end
+
+-- todos os pedaços do templo do domínio já chegaram? devolve quantos são (0 = ainda não)
+function VfxMalha.temple(): number
+	local n = 0
+	while pieces["Templo" .. (n + 1)] do
+		n += 1
+	end
+	return if whole then n else 0
 end
 
 -- cópia da peça original de uma forma, para prender no corpo (roupa dos lutadores); nil se ainda não chegou

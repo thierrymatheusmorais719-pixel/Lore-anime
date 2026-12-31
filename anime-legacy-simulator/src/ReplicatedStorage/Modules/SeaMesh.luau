@@ -259,7 +259,7 @@ function SeaMesh.stock()
 		add(species)
 	end
 	local first = #names -- até aqui é o que se vê ao entrar
-	for _, species in ipairs({ "Imperfeito", "Desperto", "Armadura", "Vigia", "GuardiaoKakashi", "GuardiaoShisui", "GuardiaoItuchi", "Gamabunta", "Kurama", "Raposa", "Wano" }) do
+	for _, species in ipairs({ "Imperfeito", "Desperto", "Armadura", "Vigia", "GuardiaoKakashi", "GuardiaoShisui", "GuardiaoItuchi", "Gamabunta", "Kurama", "Raposa", "Wano", "Templo" }) do
 		add(species)
 	end
 	local rest = {}
