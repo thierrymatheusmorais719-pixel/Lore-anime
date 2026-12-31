@@ -192,6 +192,44 @@ local function export(name, eye, look, fov)
 		name, grade, j({ eye.X, eye.Y, eye.Z }, "%.2f"), j({ look.X, look.Y, look.Z }, "%.2f"), fov, table.concat(list, ","), table.concat(boards, ","), table.concat(SIM.exportFx({ fxFolder, me, workspace:FindFirstChild("Quadros") or fxFolder }), ",")))
 end
 
+-- A AURA DE CADA LUTADOR (PART = "auras-jogo", ou "auras-jogo<poder>"): a do pacote, pelo módulo do jogo, com a roupa dele
+if PART == "auras" and string.sub(GUERRA, 1, 4) == "jogo" then
+	local Pack, Lutas = require(RS.Modules.VfxAuraPack), require(RS.Modules.Lutas)
+	for _, mold in ipairs(RS.Modelos.Auras:GetChildren()) do
+		if GUERRA == "jogo" or GUERRA == "jogo" .. mold.Name then
+			pcall(Lutas.dress, me, mold.Name)
+			local a = Pack.new(me, me.HumanoidRootPart, mold.Name, fxFolder)
+			camera.CFrame = CFrame.lookAt(V(4, 5.5, -13), V(0, 3.4, 0))
+			for _ = 1, 100 do
+				Pack.step(a, 1 / 60, camera, false)
+				SIM.frames(1)
+			end
+			export("luta_aura_J" .. mold.Name, V(4, 5.5, -13), V(0, 3.4, 0), 50)
+			Pack.destroy(a)
+			SIM.frames(5)
+		end
+	end
+	return
+end
+
+-- FOLHA DE AURAS (PART = "auras-<começo do nome>", com MODELOS_EXTRA): cada candidata em volta do corpo, de frente
+if PART == "auras" then
+	for _, mold in ipairs(RS.Modelos:GetChildren()) do
+		if mold:IsA("Model") and string.match(mold.Name, "^" .. GUERRA) then
+			local m = mold:Clone()
+			for _, d in ipairs(m:GetDescendants()) do
+				if d:IsA("BasePart") then d.CFrame, d.Transparency = me.HumanoidRootPart.CFrame * d.CFrame, 1 end
+			end
+			m.Parent = fxFolder
+			SIM.frames(100)
+			export("luta_aura_" .. mold.Name, V(4, 5.5, -13), V(0, 3.4, 0), 50)
+			m:Destroy()
+			SIM.frames(5)
+		end
+	end
+	return
+end
+
 -- A ROUPA DE UM LUTADOR (PART = "roupa-<poder>"): parado, de frente, de lado, de costas, e o rosto de perto
 if PART == "roupa" then
 	local Adapter, Library, Lutas = require(RS.Modules.AnimationSystem.R6RigAdapter), require(RS.Modules.AnimationSystem.ProceduralPoseLibrary), require(RS.Modules.Lutas)

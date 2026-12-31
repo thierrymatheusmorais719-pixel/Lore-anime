@@ -1016,7 +1016,8 @@ Copie cada arquivo para o objeto de mesmo nome. O tipo do objeto está no nome d
 
 **GachaAndRebirthServer** cuida do Gacha, do Rebirth e das ilhas:
 - Roleta com peso, sorteada no servidor.
-- Aura 2.5D desenhada quadro a quadro (`VfxAura` + `AuraClient`): só existe durante o Despertar, no jogo e em todos os jogadores. Fora dele não há fogo, luz nem contorno no personagem, e por isso também não aparece no menu.
+- **Aura de cada personagem** (`VfxAuraPack` + `Modelos/Auras`): 16 auras do pacote de 200 efeitos do dono, uma para cada personagem de anime, só durante o Despertar (a do Ichigo, amarela, no Bankai). Partículas, imagens e tempos do arquivo; Goku, Kakashi, Gojo, Tanjiro, Benimaru e Shisui receberam a própria cor. Limite de 230 partículas vivas por personagem, menos no gráfico baixo. Gerado por `tools/modelos/converter.py auras`.
+- Aura 2.5D desenhada quadro a quadro (`VfxAura` + `AuraClient`), para quem não está no pacote: só existe durante o Despertar, no jogo e em todos os jogadores. Fora dele não há fogo, luz nem contorno no personagem, e por isso também não aparece no menu.
 - Anúncio das raridades altas.
 - Rebirth com custo progressivo.
 - Compra de ilhas, viagem e Portais.

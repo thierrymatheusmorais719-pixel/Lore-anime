@@ -32,6 +32,7 @@
         "ExplosaoRosa": { "$path": "tools/modelos/ExplosaoRosa.rbxmx" },
         "GarraFogo": { "$path": "tools/modelos/GarraFogo.rbxmx" },
         "AuraRubra": { "$path": "tools/modelos/AuraRubra.rbxmx" },
+        "Auras": { "$path": "tools/modelos/Auras.rbxmx" },
         "SukunaChute": { "$path": "tools/modelos/SukunaChute.rbxmx" },
         "SukunaCleave": { "$path": "tools/modelos/SukunaCleave.rbxmx" },
         "SukunaFuga": { "$path": "tools/modelos/SukunaFuga.rbxmx" },

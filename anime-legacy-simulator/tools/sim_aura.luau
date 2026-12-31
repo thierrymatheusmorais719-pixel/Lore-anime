@@ -61,6 +61,83 @@ local function auras()
 	return n, shown
 end
 workspace.CurrentCamera.CFrame = CFrame.lookAt(p.Character.HumanoidRootPart.Position + Vector3.new(0, 3, 14), p.Character.HumanoidRootPart.Position)
+-- quem está no pacote de auras do dono do jogo
+local Pack = require(RS.Modules.VfxAuraPack)
+local function pack(who)
+	for _, f in ipairs(workspace.Auras:GetChildren()) do
+		if f.Name == "AuraDoPacote" then
+			for _, w in ipairs(f:GetDescendants()) do
+				if w:IsA("Weld") and w.Part0.Parent == who.Character then
+					return f
+				end
+			end
+		end
+	end
+	return nil
+end
+local function census(f)
+	local n, live, alive, lost = 0, 0, 0, 0
+	for _, d in ipairs(f and f:GetDescendants() or {}) do
+		if d:IsA("ParticleEmitter") then
+			n += 1
+			live += if d.Enabled then 1 else 0
+			alive += d.Rate * d.Lifetime.Max
+		elseif d:IsA("BasePart") then
+			local w = d:FindFirstChildWhichIsA("Weld")
+			lost += if w and w.Part1 == d and w.Part0 and not d.Anchored and not d.CanCollide and d.Transparency == 1 then 0 else 1
+		end
+	end
+	return n, live, alive, lost
+end
+local FIGHTERS = { "Vendaval", "ArcoVoltaico", "Umbral", "Moncao", "MolaRubra", "RastroSolar", "Fornalha", "Zenite", "Estuario", "Paralaxe", "Ruptura", "Penumbra", "Trovoada", "Miragem", "Corvos", "GuerraIndigo" }
+local missing, heavy, loose, off, twice, most = {}, {}, 0, 0, 0, 0
+p:SetAttribute("Awakened", true)
+for _, id in ipairs(FIGHTERS) do -- troca de personagem ainda desperto: sai uma aura e entra a outra
+	p:SetAttribute("EquippedPower", id)
+	SIM.frames(3)
+	local f = pack(p)
+	local total, live, alive, lost = census(f)
+	if total == 0 then
+		table.insert(missing, id)
+	end
+	if alive > Pack.Max * 1.25 then
+		table.insert(heavy, id .. " " .. math.floor(alive))
+	end
+	most = math.max(most, alive)
+	loose += lost
+	off += total - live
+	twice += #workspace.Auras:GetChildren() - 1
+end
+check(#missing == 0, "os 16 personagens de anime têm a aura do pacote", table.concat(missing, ", "))
+check(#heavy == 0, string.format("nenhuma passa do limite de partículas (a mais cheia: %d)", most), table.concat(heavy, ", "))
+check(loose == 0, "toda peça da aura está presa num membro, invisível e sem colisão", loose)
+check(off == 0 and twice == 0, "tudo ligado e só uma aura por vez", off .. "/" .. twice)
+p:SetAttribute("EquippedPower", "Umbral")
+SIM.frames(3)
+p.Character:SetAttribute("EmCena", true)
+SIM.frames(3)
+check(select(2, census(pack(p))) == 0, "durante a cena do Bankai a aura fica apagada")
+p.Character:SetAttribute("EmCena", nil)
+SIM.frames(3)
+check(select(2, census(pack(p))) > 0, "a cena acabou: a aura amarela acende")
+p.Character.Head.LocalTransparencyModifier = 1
+SIM.frames(2)
+check(select(2, census(pack(p))) == 0, "a do pacote também some em primeira pessoa")
+p.Character.Head.LocalTransparencyModifier = 0
+SIM.frames(2)
+local Graphics = require(RS.Modules.Graphics)
+local before, was = select(3, census(pack(p))), Graphics.Current.Effects
+Graphics.Current.Effects = 0.4
+SIM.frames(2)
+check(select(3, census(pack(p))) < before * 0.75, "gráfico baixo: menos partículas", select(3, census(pack(p))) .. " de " .. before)
+Graphics.Current.Effects = was
+p:SetAttribute("Awakened", false)
+SIM.frames(3)
+check(select(2, census(pack(p))) == 0, "acabou o Despertar: para de soltar partículas na hora")
+SIM.frames(240)
+check(#workspace.Auras:GetChildren() == 0, "e a aura do pacote é apagada", #workspace.Auras:GetChildren())
+p:SetAttribute("EquippedPower", "Nenhum") -- quem não está no pacote continua com a aura desenhada
+other:SetAttribute("EquippedPower", "Nenhum")
 check(Flip.sheet("Aura") ~= nil, "a folha da aura carrega")
 check(#workspace.Auras:GetChildren() == 0, "parado no jogo: nenhuma aura", #workspace.Auras:GetChildren())
 p:SetAttribute("Awakened", true)

@@ -1,6 +1,6 @@
 --!strict
 -- AuraClient (LocalScript) — StarterPlayer > StarterPlayerScripts > Controllers > AuraClient
--- Liga a aura 2.5D (VfxAura) em quem está DESPERTO e desliga quando o Despertar acaba. Fora do Despertar ninguém tem aura.
+-- Liga a aura do personagem (VfxAuraPack, do pacote do dono do jogo; quem não está nele usa a desenhada, VfxAura) em quem está DESPERTO e desliga quando o Despertar acaba. Fora do Despertar ninguém tem aura.
 -- Quem decide é o servidor: ele escreve o atributo Awakened no Player; aqui fica só o desenho, em todos os jogadores.
 
 local Players = game:GetService("Players")
@@ -9,6 +9,7 @@ local RunService = game:GetService("RunService")
 local Modules = ReplicatedStorage:WaitForChild("Modules")
 local GameConfig = require(Modules:WaitForChild("GameConfig"))
 local VfxAura = require(Modules:WaitForChild("VfxAura"))
+local VfxAuraPack = require(Modules:WaitForChild("VfxAuraPack"))
 local VfxRegente = require(Modules:WaitForChild("VfxRegente"))
 
 local host = Instance.new("Folder")
@@ -16,6 +17,7 @@ host.Name = "Auras"
 host.Parent = workspace
 
 local auras: { [Player]: VfxAura.Aura } = {}
+local packs: { [Player]: VfxAuraPack.Aura } = {}
 
 local function colors(player: Player): (Color3, Color3)
 	local power = GameConfig.getPower((player:GetAttribute("EquippedPower") or GameConfig.DefaultPowerId) :: any)
@@ -31,7 +33,38 @@ local function colors(player: Player): (Color3, Color3)
 	return color, color:Lerp(Color3.new(1, 1, 1), 0.82)
 end
 
+-- a aura do pacote; devolve se este personagem tem uma
+local function packed(player: Player, char: Model?, root: Instance?, on: boolean, hidden: boolean, dt: number, camera: Camera): boolean
+	local a = packs[player]
+	local id = player:GetAttribute("EquippedPower") :: any
+	if a and (a.root ~= root or not a.root.Parent or (on and (a.leaving ~= nil or a.id ~= id))) then -- renasceu, trocou de personagem ou despertou de novo
+		VfxAuraPack.destroy(a)
+		packs[player] = nil
+		a = nil :: any
+	end
+	if not a and on and id and char and root and root:IsA("BasePart") then
+		a = VfxAuraPack.new(char, root, id, host) :: any
+		packs[player] = a
+	end
+	if not a then
+		return false
+	end
+	if not on then
+		VfxAuraPack.leave(a)
+	end
+	if not VfxAuraPack.step(a, dt, camera, hidden) then
+		VfxAuraPack.destroy(a)
+		packs[player] = nil
+	end
+	return true
+end
+
 Players.PlayerRemoving:Connect(function(player: Player)
+	local pack = packs[player]
+	packs[player] = nil
+	if pack then
+		VfxAuraPack.destroy(pack)
+	end
 	local a = auras[player]
 	auras[player] = nil
 	if a then
@@ -47,15 +80,24 @@ RunService.RenderStepped:Connect(function(dt: number)
 	for _, player in ipairs(Players:GetPlayers()) do
 		local a = auras[player]
 		local on = player:GetAttribute("Awakened") == true
-		if not a and not on then
+		if not a and not packs[player] and not on then
 			continue
 		end
 		local char = player.Character
 		on = on and not (char and char:GetAttribute("EmCena")) -- a cena do Bankai não leva aura por cima
-		if not a and not on then
+		if not a and not packs[player] and not on then
 			continue
 		end
 		local root = char and char:FindFirstChild("HumanoidRootPart")
+		local head = char and char:FindFirstChild("Head")
+		local hidden = VfxRegente.dressed(char) or not head or not head:IsA("BasePart") or head.Transparency >= 0.95 or head.LocalTransparencyModifier >= 0.9
+		if packed(player, char, root, on, hidden, math.min(dt, 0.1), camera) then
+			if a then -- trocou de personagem no meio: a desenhada sai
+				VfxAura.destroy(a)
+				auras[player] = nil
+			end
+			continue
+		end
 		if a and (a.root ~= root or not a.root.Parent or (on and a.leaving)) then -- renasceu, trocou de corpo ou despertou de novo
 			VfxAura.destroy(a)
 			auras[player] = nil
@@ -72,8 +114,6 @@ RunService.RenderStepped:Connect(function(dt: number)
 			else
 				VfxAura.recolor(a, colors(player))
 			end
-			local head = (char :: Model):FindFirstChild("Head")
-			local hidden = VfxRegente.dressed(char) or not head or not head:IsA("BasePart") or head.Transparency >= 0.95 or head.LocalTransparencyModifier >= 0.9
 			if not VfxAura.step(a, math.min(dt, 0.1), camera, hidden, host) then
 				VfxAura.destroy(a)
 				auras[player] = nil

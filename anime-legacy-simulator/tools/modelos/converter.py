@@ -11,6 +11,7 @@ Uso (Python com numpy e zstandard):  python converter.py portal <Portal.rbxm>
                                       python converter.py explosao <JaxelosOSExplosion.rbxm>
                                       python converter.py garra <Fire_Slash_Attack_VFX.rbxm>
                                       python converter.py aura <VFXPack.rbxl>
+                                      python converter.py auras <200_VFX_PACK_HIGH_QUALITY.rbxl>
                                       python converter.py ichigo <IchigomovesetNXmesis.rbxm> <IchigoAnims.rbxm> <Bankai_OS.rbxl>
                                       python converter.py sukuna <Sukuna_Spin_kick_OS_.rbxm> <SukunaCleaveVFX.rbxm> <bigfugaboi.rbxm>
 Malhas, imagens, partículas, cores e tempos saem do arquivo como estão; só mudam o lugar, o tamanho e o que é de física.
@@ -409,6 +410,51 @@ def aura(path):
         return p
     w = Escritor(O, matriz(O[r]["p"]["CFrame"]), 1, muda); w.item(w.raiz, r, "AuraRubra"); w.grava("AuraRubra.rbxmx")
 
+# de quem é cada aura do pacote de 200 efeitos: número do boneco no arquivo, e a cor nova quando a do arquivo não é a do personagem (None = como veio)
+AURAS = {"Umbral": (10165, None), "Ruptura": (38539, None), "Vendaval": (9649, None), "ArcoVoltaico": (349, None), "Penumbra": (56610, None), "GuerraIndigo": (51636, None),
+         "Moncao": (67420, None), "Miragem": (10032, "12c46a"), "MolaRubra": (27022, None), "RastroSolar": (27129, None), "Corvos": (61680, None), "Estuario": (71205, "1f9dff"),
+         "Zenite": (9918, "8fdcff"), "Trovoada": (71339, "4aa8ff"), "Paralaxe": (26804, "6fb2ff"), "Fornalha": (26611, "ff3a1c")}
+SUAVE = {"Miragem": 0.4, "Zenite": 0.6, "Paralaxe": 0.65} # estas tapavam o corpo: quanto da força do arquivo fica
+FORA = {"12402878994", "129596865128056", "90967051533696", # imagens que o Roblox bloqueou: apareceriam vazias
+        "2065072762"} # os corações da aura rosa, que virou a de fogo do Benimaru
+def auras(path):
+    """As auras do Despertar (VfxAuraPack), do pacote de 200 efeitos do dono: Auras > <Id do personagem> > <membro do R6> > peças invisíveis com os emissores,
+    medidas a partir do membro. O boneco, os sons e os ossos ficam de fora."""
+    O, _ = ler(path); fx = ("ParticleEmitter", "Beam", "Trail"); membros = ("Head", "Torso", "Right Arm", "Left Arm", "Right Leg", "Left Leg", "HumanoidRootPart")
+    def desc(r):
+        for f in O[r]["k"]: yield f; yield from desc(f)
+    def imagem(p): m = re.search(r"(?:id=|assetid://)(\d+)", str(p.get("TextureContent", ""))); return m[1] if m else None
+    w = Escritor(O); topo = ET.SubElement(w.raiz, "Item", {"class": "Folder", "referent": "AURAS"}); ET.SubElement(ET.SubElement(topo, "Properties"), "string", name="Name").text = "Auras"
+    for dono, (r, cor) in AURAS.items():
+        dentro = set(desc(r)); tom = [int(cor[i:i + 2], 16) / 255 for i in (0, 2, 4)] if cor else None
+        def pinta(c): # o brilho de cada ponto continua o do arquivo; o que é quase branco fica claro, o preto fica preto
+            v = max(c); s_ = (v - min(c)) / v if v > 0 else 0; m = 0.45 if s_ < 0.15 and v > 0.9 else 0.12; return [v * (t + (1 - t) * m) for t in tom]
+        def muda(o, p):
+            c = o["c"]
+            if c in ("Part", "MeshPart"): p.update(Transparency=1, CastShadow=False, Anchored=False)
+            if c in ("Beam", "Trail") and any(p.get(k) not in dentro for k in ("Attachment0", "Attachment1")): return None
+            if c in fx:
+                i = imagem(p)
+                if i is None or i in FORA: return None
+                p["Texture"] = "rbxassetid://" + i; p["Enabled"] = False; p["Brightness"] = min(p["Brightness"], 6)
+                if dono in SUAVE: p["Brightness"] = min(p["Brightness"], 1.5); p["Transparency"] = [[k[0], 1 - (1 - k[1]) * SUAVE[dono], k[2] * SUAVE[dono]] for k in p["Transparency"]]
+            if c == "PointLight": p.update(Shadows=False, Enabled=False, Range=min(16, p["Range"]), Brightness=min(2, p["Brightness"]))
+            if tom and "Color" in p: p["Color"] = [[k[0]] + pinta(k[1:4]) + [0] for k in p["Color"]] if c in fx else tuple(pinta(p["Color"]))
+            return p
+        w.muda = muda; g_ = ET.SubElement(topo, "Item", {"class": "Folder", "referent": "A" + dono}); ET.SubElement(ET.SubElement(g_, "Properties"), "string", name="Name").text = dono
+        pasta = {}; pontas = {O[x]["p"].get(k) for x in dentro if O[x]["c"] in ("Beam", "Trail") for k in ("Attachment0", "Attachment1")}
+        for x in sorted(x for x in dentro if O[x]["c"] in ("Part", "MeshPart")):
+            if not any(y in pontas for y in O[x]["k"]) and not any(O[y]["c"] in fx for y in O[x]["k"]) and not any(O[z]["c"] in fx for y in O[x]["k"] if O[y]["c"] == "Attachment" for z in desc(y)): continue
+            m = x
+            while m != r and not (O[m]["p"]["Name"] in membros and O[m]["c"] == "Part"): m = O[m]["up"]
+            if m == r: m = next(y for y in O[r]["k"] if O[y]["p"]["Name"] == "HumanoidRootPart" and O[y]["c"] == "Part") # peça solta no boneco: segue o corpo
+            n = O[m]["p"]["Name"]
+            if n not in pasta:
+                pasta[n] = ET.SubElement(g_, "Item", {"class": "Folder", "referent": "A%s%d" % (dono, len(pasta))}); ET.SubElement(ET.SubElement(pasta[n], "Properties"), "string", name="Name").text = n
+            w.inv = np.linalg.inv(matriz(O[m]["p"]["CFrame"])); k0 = O[x]["k"]; O[x]["k"] = [y for y in k0 if O[y]["c"] in fx + ("Attachment", "PointLight")]; w.item(pasta[n], x, "Aura"); O[x]["k"] = k0
+        e = [i.get("class") for i in g_.iter("Item")]; print("  %-13s %3d emissores, %2d faixas, em %s" % (dono, e.count("ParticleEmitter"), e.count("Beam"), ", ".join(pasta)))
+    w.grava("Auras.rbxmx")
+
 def sukuna(chute, cleave, fuga, pilar):
     """Os golpes do Sukuna (VfxSukuna), dos três arquivos do dono. Cada momento do golpe vira uma peça invisível com os emissores dele, cada um no seu ponto:
     SukunaChute = Corpo (no tronco de quem chuta) e Acerto (no chão, onde o pé desce); SukunaCleave = Preparo, Braco e Solta; SukunaFuga = Flecha (ponta na origem, voa para -Z) e Chao;
@@ -734,4 +780,4 @@ def ichigo(golpes, anims, bankai):
     open(destino, "w", encoding="utf-8").write("\n".join(L)); print("IchigoDados", os.path.getsize(destino) // 1024, "KB")
 
 if __name__ == "__main__":
-    {"portal": portal, "kamehameha": kamehameha, "goku": goku, "agua": agua, "esferas": esferas, "cortes": cortes, "aparencia": aparencia, "bijudama": bijudama, "golpes": golpes, "explosao": explosao, "garra": garra, "aura": aura, "sukuna": sukuna, "ichigo": ichigo}[sys.argv[1]](*sys.argv[2:])
+    {"portal": portal, "kamehameha": kamehameha, "goku": goku, "agua": agua, "esferas": esferas, "cortes": cortes, "aparencia": aparencia, "bijudama": bijudama, "golpes": golpes, "explosao": explosao, "garra": garra, "aura": aura, "auras": auras, "sukuna": sukuna, "ichigo": ichigo}[sys.argv[1]](*sys.argv[2:])

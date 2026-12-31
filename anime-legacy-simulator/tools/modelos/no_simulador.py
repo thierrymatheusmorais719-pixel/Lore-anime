@@ -33,7 +33,8 @@ def modelos():
     out = ["do local pasta = Instance.new('Folder'); pasta.Name = 'Modelos'; pasta.Parent = RS"]
     # só o que está na lista do default.project.json: um modelo esquecido lá não vai para o jogo, e aqui também não pode aparecer
     lista = json.load(open(os.path.join(AQUI, "..", "..", "default.project.json")))["tree"]["ReplicatedStorage"]["Modelos"]
-    for arq in sorted(os.path.basename(v["$path"]) for v in lista.values() if isinstance(v, dict)):
+    extra = os.environ.get("MODELOS_EXTRA") # pasta com candidatos, só para a folha de fotos (PARTES=auras-<filtro>): nunca vai para o jogo
+    for arq in sorted(os.path.basename(v["$path"]) for v in lista.values() if isinstance(v, dict)) + (sorted(os.path.join(extra, a) for a in os.listdir(extra) if a.endswith(".rbxmx")) if extra else []):
         out.append("do local P, D = { [0] = pasta }, {}"); conta = [0]; ids = {}; depois = []
         def anda(item, pai):
             conta[0] += 1; k = conta[0]; ids[item.get("referent")] = k
