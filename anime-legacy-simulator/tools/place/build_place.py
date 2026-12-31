@@ -48,7 +48,13 @@ def main():
     count = lambda n: 1 + sum(map(count, n["children"]))
     for name, tree in trees.items():
         assert len(list(found["/Workspace/" + name].iter("Item"))) == count(tree), "mapa incompleto: " + name
-    print("OK: %d scripts iguais a src/, ilhas com %d objetos, cidade com %d" % (total, count(trees["Islands"]), count(trees["Maps"])))
+    # cada modelo de tools/modelos tem de estar no arquivo, inteiro
+    folder = os.path.join(GAME, "tools", "modelos"); models = sorted(f for f in os.listdir(folder) if f.endswith(".rbxmx"))
+    for f in models:
+        want = sum(1 for _ in ET.parse(os.path.join(folder, f)).getroot().iter("Item")); item = found.get("/ReplicatedStorage/Modelos/" + f[:-6])
+        assert item is not None, "modelo fora do jogo (falta em default.project.json): " + f
+        assert sum(1 for _ in item.iter("Item")) == want, "modelo incompleto no jogo: " + f
+    print("OK: %d scripts iguais a src/, %d modelos inteiros, ilhas com %d objetos, cidade com %d" % (total, len(models), count(trees["Islands"]), count(trees["Maps"])))
 
 if __name__ == "__main__":
     main()

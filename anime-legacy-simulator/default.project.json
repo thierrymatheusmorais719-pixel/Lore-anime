@@ -28,7 +28,8 @@
         "CorteZoro3": { "$path": "tools/modelos/CorteZoro3.rbxmx" },
         "Aparencia": { "$path": "tools/modelos/Aparencia.rbxmx" },
         "FogoBijudama": { "$path": "tools/modelos/FogoBijudama.rbxmx" },
-        "Golpes": { "$path": "tools/modelos/Golpes.rbxmx" }
+        "Golpes": { "$path": "tools/modelos/Golpes.rbxmx" },
+        "ExplosaoRosa": { "$path": "tools/modelos/ExplosaoRosa.rbxmx" }
       },
       "Remotes": {
         "$className": "Folder",

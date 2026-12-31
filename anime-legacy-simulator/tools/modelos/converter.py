@@ -348,6 +348,8 @@ def explosao(path):
                 img = re.sub(r"\D", "", p["Texture"]); p["Enabled"] = False; p["Transparency"] = [[a, min(1, max(0, b)), 0] for a, b, _ in p["Transparency"]]
                 if img == "113958093145382": img = "14447188478"; p["Color"] = [[a, .4, .5, 1, e] for a, *_, e in p["Color"]] # este brilho já é azul na própria imagem: no lugar, o outro brilho do mesmo arquivo
                 p["Texture"] = "rbxassetid://" + img if img else ""
+                for n in ("Size", "Squash"): # o arquivo repete o último ponto no mesmo instante
+                    if p.get(n): p[n] = [q for i, q in enumerate(p[n]) if i + 1 == len(p[n]) or p[n][i + 1][0] > q[0]]
                 if img not in PEDRAS: p["Color"] = [[a, *rosa((b, d, e), c == "ParticleEmitter"), f] for a, b, d, e, f in p["Color"]]
                 if img not in FUNDO_PRETO: p["LightEmission"] = max(0, min(.55, p["LightEmission"])) # toda somada à luz, na frente do céu claro ela ficava branca em vez de rosa
                 if c == "Beam": return p

@@ -1387,6 +1387,7 @@ Em `vfx-lab/` há um lugar separado do jogo para criar e testar efeitos: seis ef
 ## Modelos enviados pelo dono (`tools/modelos`)
 `converter.py` lê um arquivo do Roblox (`.rbxm`/`.rbxl`), escolhe as peças, acerta tamanho e centro e grava um `.rbxmx` que o Rojo põe em
 `ReplicatedStorage.Modelos`. Nenhum script do arquivo entra no jogo: só peças, partículas, feixes e luzes. O módulo `Modelos` entrega a cópia.
+Modelo novo precisa de uma linha em `default.project.json`; sem ela, a montagem do jogo para com erro.
 As malhas e texturas são carregadas pelo Roblox pelos números do próprio arquivo; as fotos do simulador usam uma forma aproximada (`cascos.json`).
 
 ### O feixe do Goku (`VfxKame`)
