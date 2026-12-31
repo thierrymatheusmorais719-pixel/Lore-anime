@@ -14,9 +14,9 @@
       "Modules": { "$path": "src/ReplicatedStorage/Modules" },
       "SonsDoIchigo": {
         "$className": "Folder",
-        "getsugatensho": { "$className": "Sound", "$properties": { "Volume": 1.3 } },
-        "ichigoscreamNX": { "$className": "Sound", "$properties": { "Volume": 1.3 } },
-        "ichigocero": { "$className": "Sound", "$properties": { "Volume": 1.3 } }
+        "getsugatensho": { "$className": "Sound", "$properties": { "SoundId": "rbxassetid://118901728021685", "Volume": 1.3 } },
+        "ichigoscreamNX": { "$className": "Sound", "$properties": { "SoundId": "rbxassetid://74470246465539", "Volume": 1.3 } },
+        "ichigocero": { "$className": "Sound", "$properties": { "SoundId": "rbxassetid://89354424644801", "Volume": 1.3 } }
       },
       "SonsDoShinra": {
         "$className": "Folder",
