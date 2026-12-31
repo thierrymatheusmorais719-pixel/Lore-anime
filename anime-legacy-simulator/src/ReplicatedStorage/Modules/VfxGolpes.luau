@@ -91,11 +91,8 @@ local PLANO: { [string]: Plan } = {
 	EstuarioAltaC = { voa = { "Chama", 0.8 }, bate = { "AcertoFogo", 1.8 } }, EstuarioAltaV = { voa = { "Hiken", 0.6 }, fim = { "FogoGrande", 1.8 } },
 	-- GOJO: o azul, o vermelho e o Vazio Roxo chamam o pacote de dentro da própria cena (VfxInfinito e VfxVazio); o domínio continua como era
 	ParalaxeBaseC = { bate = { "Bolha", 1.6 }, fim = { "Azul", 0.8 } }, ParalaxeBaseV = { voa = { "Redemoinho", 0.8 }, bate = { "Azul", 1.5 } }, ParalaxeBaseF = { bate = { "Bolha", 1.2 }, fim = { "Azul", 0.7 } }, ParalaxeAltaF = { bate = { "Bolha", 1.4 }, fim = { "Azul", 0.8 } },
-	-- SUKUNA: cortes vermelhos e a flecha de fogo
-	RupturaBaseZ = { fim = { "Corte", 1.9, RED } }, RupturaBaseX = { bate = { "Riscos", 1.4, RED } }, RupturaBaseC = { bate = { "SocoForte", 0.8 }, outro = { "Riscos", 0.9, RED } },
-	RupturaBaseV = { voa = { "Hiken", 0.32 }, bate = { "FogoGrande", 1.4 } }, RupturaBaseF = { bate = { "Riscos", 1, RED } },
-	RupturaAltaZ = { fim = { "Riscos", 2.1, RED } }, RupturaAltaX = { bate = { "SocoForte", 0.9 }, outro = { "Corte", 1, RED } }, RupturaAltaC = { voa = { "Hiken", 0.5 }, bate = { "FogoGrande", 1.8 } },
-	RupturaAltaV = { bate = { "Riscos", 0.7, RED }, outro = { "Aneis", 0.8, RED } },
+	-- SUKUNA: os cortes, o chute e a flecha são dos arquivos dele (VfxSukuna); daqui vem só a explosão da flecha e a guarda
+	RupturaBaseV = { bate = { "FogoGrande", 1.4 } }, RupturaBaseF = { bate = { "Riscos", 1, RED } }, RupturaAltaC = { bate = { "FogoGrande", 1.8 } },
 	-- SUNG JINWOO: impacto roxo, estrela e a bomba de sombra
 	PenumbraBaseZ = { fim = { "Estrela", 1.9, PURPLE } }, PenumbraBaseX = { bate = { "Impacto", 1.8, PURPLE } }, PenumbraBaseC = { bate = { "Impacto", 1.4, PURPLE } }, PenumbraBaseV = { bate = { "Escuro", 1.3 }, fim = { "Impacto", 0.8, PURPLE } },
 	PenumbraBaseF = { bate = { "Impacto", 1, PURPLE } }, PenumbraAltaZ = { bate = { "Impacto", 0.6, PURPLE }, outro = { "Estrela", 0.6, PURPLE } }, PenumbraAltaX = { bate = { "Estrela", 1.8, PURPLE } },
@@ -365,7 +362,7 @@ end
 local PUNCH: { [string]: { Look } } = {
 	Vendaval = { { "Soco", 4 }, { "SocoForte", 9 } }, ArcoVoltaico = { { "Riscos", 5, AZURE }, { "Faisca", 9 } }, Umbral = { { "Riscos", 5, RED }, { "Corte", 10, RED } },
 	MolaRubra = { { "Soco", 4 }, { "SocoForte", 9 } }, RastroSolar = { { "GiroFogo", 4.5 }, { "AcertoFogo", 11 } }, Fornalha = { { "GiroFogo", 4.5 }, { "AcertoFogo", 11 } },
-	Zenite = { { "Soco", 4.5 }, { "SocoForte", 10 } }, Estuario = { { "Riscos", 5, WATER }, { "Aneis", 10, WATER } }, Paralaxe = { { "Soco", 4.5, AZURE }, { "Azul", 10 } }, Ruptura = { { "SocoForte", 4 }, { "Riscos", 10, RED } },
+	Zenite = { { "Soco", 4.5 }, { "SocoForte", 10 } }, Estuario = { { "Riscos", 5, WATER }, { "Aneis", 10, WATER } }, Paralaxe = { { "Soco", 4.5, AZURE }, { "Azul", 10 } },
 	Penumbra = { { "Impacto", 4.5, PURPLE }, { "Impacto", 11, PURPLE } }, Trovoada = { { "Faisca", 4.5 }, { "Faisca", 10 } }, Miragem = { { "Riscos", 5, JADE }, { "Corte", 10, JADE } }, Corvos = { { "Riscos", 5, RED }, { "Corte", 10, RED } },
 }
 VfxGolpes.Punch = PUNCH

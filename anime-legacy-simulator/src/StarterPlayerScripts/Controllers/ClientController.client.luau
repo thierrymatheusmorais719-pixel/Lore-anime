@@ -36,7 +36,7 @@ local HeroMoves = require(Modules:WaitForChild("HeroMoves"))
 local PosePoderes = require(Modules:WaitForChild("PosePoderes"))
 local HeroPose = require(Modules:WaitForChild("HeroPose"))
 -- o que dá peso ao golpe (numa tabela só: um script do Roblox aceita no máximo 200 variáveis locais)
-local Peso = { Carga = require(Modules:WaitForChild("CargaClient")), Tamanho = require(Modules:WaitForChild("CargaConfig")), Quadros = require(Modules:WaitForChild("ImpactFrames")), Pausa = require(Modules:WaitForChild("HitStop")), Rastro = require(Modules:WaitForChild("RastroMaos")), Solo = require(Modules:WaitForChild("ImpactoSolo")), Espada = require(Modules:WaitForChild("Espada")), Cine = require(Modules:WaitForChild("CameraCine")), Lutas = require(Modules:WaitForChild("Lutas")), Caudas = require(Modules:WaitForChild("QuatroCaudas")), Fera = require(Modules:WaitForChild("VfxFera")), Ajustes = require(Modules:WaitForChild("Ajustes")) }
+local Peso = { Santuario = require(Modules:WaitForChild("QuadrosDominio")), Sukuna = require(Modules:WaitForChild("VfxSukuna")), Carga = require(Modules:WaitForChild("CargaClient")), Tamanho = require(Modules:WaitForChild("CargaConfig")), Quadros = require(Modules:WaitForChild("ImpactFrames")), Pausa = require(Modules:WaitForChild("HitStop")), Rastro = require(Modules:WaitForChild("RastroMaos")), Solo = require(Modules:WaitForChild("ImpactoSolo")), Espada = require(Modules:WaitForChild("Espada")), Cine = require(Modules:WaitForChild("CameraCine")), Lutas = require(Modules:WaitForChild("Lutas")), Caudas = require(Modules:WaitForChild("QuatroCaudas")), Fera = require(Modules:WaitForChild("VfxFera")), Ajustes = require(Modules:WaitForChild("Ajustes")) }
 local HandSign = require(Modules:WaitForChild("HandSign"))
 local VoidTravel = require(Modules:WaitForChild("VoidTravel"))
 local StatusBars = require(Modules:WaitForChild("StatusBars"))
@@ -831,6 +831,16 @@ local function expand(who: any, mine: boolean, power: GameConfig.Power, tech: Ga
 			Vfx.kit.flash(hands.Position + Vector3.new(0, 0.5, 0), tech.Color, 0.55)
 		end
 	end)
+	if fx == VfxCeifa then -- os quadros de impacto do santuário: para quem abriu e para quem vai ficar dentro
+		task.delay(math.max(0, charge - Peso.Santuario.Lead), function()
+			local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+			if opening[who] == serial and (mine or root and root:IsA("BasePart") and (root.Position - pos).Magnitude <= tech.Radius) then
+				Peso.Santuario.play(function()
+					return opening[who] == serial
+				end)
+			end
+		end)
+	end
 	task.delay(charge, function()
 		if opening[who] ~= serial then
 			return
@@ -976,6 +986,9 @@ local function warmTitan(who: Player)
 			task.delay(4, ArtesClient.preload, who == player)
 		elseif who:GetAttribute("EquippedPower") == "ArcoVoltaico" then
 			task.delay(3, VigiaCliente.preload, who == player)
+		elseif who:GetAttribute("EquippedPower") == "Ruptura" or who:GetAttribute("EquippedPower") == "CeifaLunar" then -- quem está por perto também vê os quadros do domínio
+			task.delay(2, Peso.Santuario.preload)
+			task.delay(2.5, Peso.Sukuna.preload)
 		end
 	end
 	check()
@@ -1005,13 +1018,15 @@ do
 		end
 	end
 	function elementEffect(who, mine, power, ability, pos, dir, more, time)
-		if ability.Dominio then -- expansão de domínio: a mesma cena de sinal, câmera e cúpula do VfxInfinito
+		if ability.Dominio then -- expansão de domínio: a mesma cena de sinal, câmera e cúpula do VfxInfinito (Gojo) ou do VfxCeifa (Sukuna)
+			local shrine = power.Id == "Ruptura"
+			local fx: any = if shrine then VfxCeifa else VfxInfinito
 			if more == "fim" then
 				opening[who] = nil
-				VfxInfinito.endDomain(who)
+				fx.endDomain(who)
 			elseif type(more) ~= "string" then
-				expand(who, mine, power, { Name = ability.Name, Sign = "Cruzados", Color = Color3.fromRGB(110, 50, 200), Charge = if type(time) == "number" then time else ability.CastTime,
-					Radius = if type(more) == "number" then more else ability.Size, Duration = ability.Duration } :: any, VfxInfinito, pos, dir)
+				expand(who, mine, power, { Name = ability.Name, Sign = if shrine then "Selo" else "Cruzados", Color = if shrine then Color3.fromRGB(130, 10, 22) else Color3.fromRGB(110, 50, 200), Charge = if type(time) == "number" then time else ability.CastTime,
+					Radius = if type(more) == "number" then more else ability.Size, Duration = ability.Duration } :: any, fx, pos, dir)
 			end
 			return
 		end
@@ -1192,7 +1207,7 @@ local function fight(who: any, mine: boolean, pos: Vector3, step: number, landed
 	if not blade and HeroMoves.r6(model) then -- no R6 o primeiro soco é de esquerda; no espelho, de direita
 		left = (step % 2 == 1) ~= other
 	end
-	local cuts = if blade and Peso.Espada.has(model) then (luta and luta.Clips or Peso.Espada.Clips) else nil -- espada na mão, no R6: a animação do arquivo do dono
+	local cuts = if blade and (Peso.Espada.has(model) or luta and luta.Livre) then (luta and luta.Clips or Peso.Espada.Clips) else nil -- espada na mão, no R6: a animação do arquivo do dono
 	local posed = cuts ~= nil and not seated and HeroMoves.clip(model, cuts[step], nil, true) or not blade and not seated and Peso.Socos[step] ~= nil and HeroMoves.clip(model, Peso.Socos[step] .. (if other then "B" else ""), time, final) or HeroMoves.play(model, function(t)
 		if seated and final then
 			return HeroPose.combo(4, t / HeroPose.ComboTime) -- no barco não dá para saltar

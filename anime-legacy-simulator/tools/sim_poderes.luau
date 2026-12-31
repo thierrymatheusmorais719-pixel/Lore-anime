@@ -223,7 +223,7 @@ for id, kit in pairs(PowerConfig.Extra) do
 			SIM.frames(6, 1 / 30)
 		end
 		peak = math.max(peak, most)
-		SIM.frames(340, 1 / 30)
+		SIM.frames(if id == "Ruptura" then 800 else 340, 1 / 30) -- as peças do Sukuna ficam guardadas 20 s para o próximo golpe
 		local left = #folder:GetChildren()
 		check(most > 6 and left == 0, id .. "/" .. a.Id .. ": efeito aparece e some", most .. " / " .. left)
 	end

@@ -43,7 +43,7 @@ end
 Config.PassoTrote = 0.84 -- na velocidade normal o trote dá passos um pouco mais rápidos que o exato, para não parecer câmera lenta
 Config.TroteComeca, Config.TroteCheio = 8, 13 -- studs/s: devagar é o andar do pacote; na velocidade normal (16), o trote dele
 
-Config.Espelha = { "Jump", "Rise", "Apex", "Fall", "WalkStop", "Punch1", "Punch2", "Punch3", "Punch4" } -- estes também têm a versão espelhada: o pulo não sai
+Config.Espelha = { "Jump", "Rise", "Apex", "Fall", "WalkStop", "Punch1", "Punch2", "Punch3", "Punch4", "SukunaCorte" } -- estes também têm a versão espelhada: o pulo não sai
 -- sempre com a mesma perna, e uma sequência de socos começa pela esquerda e a outra pela direita
 Config.EstiloBracos = 0.7 -- só na corrida do pacote: quanto os braços vão mais para trás nos personagens rápidos
 Config.CorridaNinja = { Vendaval = true, ArcoVoltaico = true, Trovoada = true, Miragem = true, Corvos = true } :: { [string]: boolean } -- estes correm com os braços para trás

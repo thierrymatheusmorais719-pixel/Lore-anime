@@ -139,7 +139,7 @@ for _, id in ipairs(PowerConfig.Fighters) do
 				peak, heavy = top - before, x.Id
 			end
 			if top - before < 8 then table.insert(silent, x.Id) end
-			SIM.frames(300)
+			SIM.frames(if id == "Ruptura" then 1500 else 300) -- as peças do Sukuna ficam guardadas 20 s para o próximo golpe
 		end
 	end
 	check(#silent == 0, id .. ": todo golpe aparece na tela", table.concat(silent, " "))
@@ -147,7 +147,7 @@ for _, id in ipairs(PowerConfig.Fighters) do
 		fire:FireClient(a, a, "", "Hit", V(0, 3, -6), step, true)
 		SIM.frames(50)
 	end
-	SIM.frames(420)
+	SIM.frames(if id == "Ruptura" then 1500 else 420)
 	check(#fx:GetDescendants() <= rest + 4, id .. ": nada sobra depois dos golpes", (#fx:GetDescendants() - rest) .. " peças")
 	check(peak < 1500, id .. ": no máximo " .. peak .. " objetos por golpe (" .. heavy .. ")")
 	check(#SIM.errors == errors, id .. ": nenhum erro de script", SIM.errors[#SIM.errors])

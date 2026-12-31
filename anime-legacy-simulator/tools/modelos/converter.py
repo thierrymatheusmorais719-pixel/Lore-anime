@@ -11,6 +11,7 @@ Uso (Python com numpy e zstandard):  python converter.py portal <Portal.rbxm>
                                       python converter.py explosao <JaxelosOSExplosion.rbxm>
                                       python converter.py garra <Fire_Slash_Attack_VFX.rbxm>
                                       python converter.py aura <VFXPack.rbxl>
+                                      python converter.py sukuna <Sukuna_Spin_kick_OS_.rbxm> <SukunaCleaveVFX.rbxm> <bigfugaboi.rbxm>
 Malhas, imagens, partículas, cores e tempos saem do arquivo como estão; só mudam o lugar, o tamanho e o que é de física.
 Também guarda em cascos.json a forma aproximada de cada malha (a casca de colisão que vem no arquivo), usada só nas fotos fora do Roblox.
 """
@@ -402,5 +403,55 @@ def aura(path):
         return p
     w = Escritor(O, matriz(O[r]["p"]["CFrame"]), 1, muda); w.item(w.raiz, r, "AuraRubra"); w.grava("AuraRubra.rbxmx")
 
+def sukuna(chute, cleave, fuga):
+    """Os golpes do Sukuna (VfxSukuna), dos três arquivos do dono. Cada momento do golpe vira uma peça invisível com os emissores dele, cada um no seu ponto:
+    SukunaChute = Corpo (no tronco de quem chuta) e Acerto (no chão, onde o pé desce); SukunaCleave = Preparo, Braco e Solta; SukunaFuga = Flecha (ponta na origem, voa para -Z) e Chao.
+    Rate diz quantas partículas cada estouro solta (o EmitCount do arquivo); na flecha, que fica ligada, é a do arquivo."""
+    def mundo(O, r): # no arquivo há ponto dentro de ponto e pasta dentro de ponto: aqui vale o lugar final
+        if O[r]["c"] in ("Part", "MeshPart"): return matriz(O[r]["p"]["CFrame"])
+        u = O[r]["up"]
+        return mundo(O, u) @ matriz(O[r]["p"]["CFrame"]) if O[r]["c"] == "Attachment" else mundo(O, u)
+    def dentro(O, r):
+        for f in O[r]["k"]: yield f; yield from dentro(O, f)
+    def peca(w, pai, r, nome, base, solta, tamanho=(1, 1, 1)):
+        O = w.O; e = ET.SubElement(pai, "Item", {"class": "Part", "referent": "P%d" % r}); props = ET.SubElement(e, "Properties"); ET.SubElement(props, "string", name="Name").text = nome
+        for n, v in dict(Anchored=True, CanCollide=False, CanTouch=False, CanQuery=False, CastShadow=False, Massless=True, CFrame=np.eye(4), size=tamanho, Transparency=1).items(): w.valor(props, n, v)
+        pontos = {}
+        for f in dentro(O, r):
+            if O[f]["c"] != "ParticleEmitter": continue
+            u = O[f]["up"]
+            while O[u]["c"] not in ("Attachment", "Part", "MeshPart"): u = O[u]["up"]
+            if O[u]["c"] == "Part" and u != r: continue # emissor espalhado numa caixa: vai na peça própria dele
+            alvo = e
+            if O[u]["c"] == "Attachment":
+                if u not in pontos:
+                    a = pontos[u] = ET.SubElement(e, "Item", {"class": "Attachment", "referent": "A%d" % u}); q = ET.SubElement(a, "Properties"); ET.SubElement(q, "string", name="Name").text = O[u]["p"]["Name"].strip() or "Ponto"; w.valor(q, "CFrame", np.linalg.inv(base) @ mundo(O, u))
+                alvo = pontos[u]
+            p = O[f]["p"]; guarda = dict(p); p["Texture"] = "rbxassetid://" + re.sub(r"\D", "", p["Texture"])
+            if p.get("FlipbookLayout") == 4: p["FlipbookLayout"] = 2 # "Custom" de 4 por 4 é a grade 4x4 comum
+            if solta: p["Enabled"] = False; p["Rate"] = max(1, round((p.get("AttributesSerialize") or {}).get("EmitCount", 1)))
+            w.item(alvo, f, "".join(c for c in p["Name"] if c.isalnum()) or "Emissor"); O[f]["p"] = guarda
+        return e
+    def modelo(w, nome):
+        m = ET.SubElement(w.raiz, "Item", {"class": "Model", "referent": nome}); ET.SubElement(ET.SubElement(m, "Properties"), "string", name="Name").text = nome; return m
+    def eixo(p): m = np.eye(4); m[:3, 3] = p; return m
+    # o chute
+    O, _ = ler(chute); w = Escritor(O); m = modelo(w, "SukunaChute"); t = O[acha(O, "12", "Attachment")]["up"]
+    peca(w, m, t, "Corpo", matriz(O[t]["p"]["CFrame"]), True); h = acha(O, "Hit", "Part"); q = mundo(O, acha(O, "sukunahit1", "Attachment"))[:3, 3]
+    peca(w, m, h, "Acerto", eixo((q[0], 0, q[2])), True); w.grava("SukunaChute.rbxmx")
+    # o cleave
+    O, _ = ler(cleave); w = Escritor(O); m = modelo(w, "SukunaCleave"); base = matriz(O[acha(O, "HumanoidRootPart", "Part")]["p"]["CFrame"])
+    for nome, ponto in (("Preparo", "Prepare"), ("Solta", "Release")): peca(w, m, acha(O, ponto, "Attachment"), nome, base, True)
+    b = O[acha(O, "StartupArm", "Attachment")]["up"]; peca(w, m, b, "Braco", matriz(O[b]["p"]["CFrame"]), True)
+    n = acha(O, "Smoke", "Part"); peca(w, m, n, "Neblina", base, True, O[n]["p"]["size"]); w.grava("SukunaCleave.rbxmx")
+    # a flecha de fogo: as faixas de luz ficam presas em pontos de uma peça só
+    O, _ = ler(fuga); w = Escritor(O); m = modelo(w, "SukunaFuga"); n = acha(O, "walahimainpart"); base = eixo(O[n]["p"]["CFrame"][0]); e = peca(w, m, n, "Flecha", base, False)
+    for f in dentro(O, acha(O, "arou")):
+        if O[f]["c"] != "Beam": continue
+        for k in ("Attachment0", "Attachment1"):
+            u = O[f]["p"][k]; a = ET.SubElement(e, "Item", {"class": "Attachment", "referent": "R%d" % u}); q = ET.SubElement(a, "Properties"); ET.SubElement(q, "string", name="Name").text = "Faixa"; w.valor(q, "CFrame", np.linalg.inv(base) @ mundo(O, u))
+        w.item(e, f, "Faixa")
+    n = acha(O, "flor", "Part"); peca(w, m, n, "Chao", matriz(O[n]["p"]["CFrame"]), False, O[n]["p"]["size"]); w.grava("SukunaFuga.rbxmx")
+
 if __name__ == "__main__":
-    {"portal": portal, "kamehameha": kamehameha, "goku": goku, "agua": agua, "esferas": esferas, "cortes": cortes, "aparencia": aparencia, "bijudama": bijudama, "golpes": golpes, "explosao": explosao, "garra": garra, "aura": aura}[sys.argv[1]](*sys.argv[2:])
+    {"portal": portal, "kamehameha": kamehameha, "goku": goku, "agua": agua, "esferas": esferas, "cortes": cortes, "aparencia": aparencia, "bijudama": bijudama, "golpes": golpes, "explosao": explosao, "garra": garra, "aura": aura, "sukuna": sukuna}[sys.argv[1]](*sys.argv[2:])

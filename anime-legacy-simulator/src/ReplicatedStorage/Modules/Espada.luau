@@ -259,8 +259,8 @@ local FINAL: { any } = {
 }
 
 -- jeito de lutar: Cuts = golpes 1, 2, 3 e 5; Flurry = rajada; Final = o sexto (tempos até 1 = antes do impacto, depois em segundos)
--- Clips = animação de cada golpe no R6; sem ela, a dos espadachins (Espada.Clips)
-export type Luta = { Clips: { string }?, Guard: BanditPose.Pose, Cuts: { { any } }, Flurry: { BanditPose.Pose }, Final: { any } }
+-- Clips = animação de cada golpe no R6; sem ela, a dos espadachins (Espada.Clips). Livre = os Clips valem de mãos vazias
+export type Luta = { Clips: { string }?, Livre: boolean?, Guard: BanditPose.Pose, Cuts: { { any } }, Flurry: { BanditPose.Pose }, Final: { any } }
 local OWN: Luta = { Guard = GUARD, Cuts = CUTS, Flurry = FLURRY :: any, Final = FINAL }
 local seated: { [any]: boolean } = {}
 local function seatAll(l: Luta)

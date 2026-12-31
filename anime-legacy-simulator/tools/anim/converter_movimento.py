@@ -2,7 +2,7 @@
 src/ReplicatedStorage/Modules/AnimationSystem/MovimentoPack.luau.
 Uso (Python com numpy):  python -I converter_movimento.py pacote.rbxm saida.luau [dash]
 Com "dash" no fim, lê o sistema de dash do dono e gera o DashPack.luau; com "golpes", lê o kamehameha.rbxm e gera o GolpePack.luau;
-com "espadas", lê o Sword_combo.rbxm e gera o EspadaPack.luau; com "zoro", lê o greenslashos.rbxm e gera o ZoroPack.luau.
+com "sukuna" e mais dois arquivos (chute, cleave e desmantelar, nesta ordem), gera o SukunaPack.luau; com "espadas", lê o Sword_combo.rbxm e gera o EspadaPack.luau; com "zoro", lê o greenslashos.rbxm e gera o ZoroPack.luau.
 Cada quadro guarda posição e giro das seis peças (42 números), porque neste pacote braços e pernas também saem do lugar da junta. Assim a pose
 no jogo é a do arquivo; o erro medido sai no fim.
 PLAN: nome no jogo -> (nome no arquivo, repete?, tipo de passada, "pose" (uma pose só; a respiração é do jogo) ou None, descrição).
@@ -27,6 +27,13 @@ def lz4(b,n):
                 if x!=255: break
         for _ in range(m+4): o.append(o[-off])
     return bytes(o)
+if sys.argv[3:4]==["sukuna"] and len(sys.argv)>4: # três arquivos num pacote só: cada um é lido por este mesmo programa e as linhas dos clipes são juntadas
+    import subprocess,os,tempfile
+    linhas=[]; cabeca=None
+    for arq,parte in zip([sys.argv[1]]+sys.argv[4:],("chute","cleave","desmantelar")):
+        t=tempfile.mktemp(); print(subprocess.run([sys.executable,"-I",os.path.abspath(__file__),arq,t,"sukuna-"+parte],check=True,capture_output=True,text=True).stdout.strip())
+        tx=open(t,encoding="utf-8").read().split("\n"); os.remove(t); cabeca=cabeca or [l for l in tx if not l.startswith("Clips.") and l not in("return Clips","")]; linhas+=[l for l in tx if l.startswith("Clips.")]
+    open(sys.argv[2],"w",encoding="utf-8").write("\n".join(cabeca+linhas+["","return Clips",""])); sys.exit()
 d=open(sys.argv[1],'rb').read(); p=32; C=[]
 while p<len(d):
     nm=d[p:p+4].rstrip(b'\0').decode(); c,u,_=struct.unpack('<III',d[p+4:p+16]); p+=16; r=d[p:p+(c or u)]; p+=len(r)
@@ -115,6 +122,7 @@ for r,o in O.items():
             if O[q]['c']=='Pose' and nm(q) in tr and O[q]['p'].get('Weight',1)>0: tr[nm(q)].append((O[k]['p']['Time'],M(O[q]['p']['CFrame'])))
             st+=O[q]['k']
     for n in tr: tr[n].sort(key=lambda x:x[0])
+    if nm(r) in SEQ and len(SEQ[nm(r)][2]['Torso'])>len(tr['Torso']): continue # o mesmo nome aparece em dois corpos (quem bate e quem apanha): fica a animação completa
     SEQ[nm(r)]=(o['p'].get('Loop'),max(t[-1][0] for t in tr.values() if t),tr)
 def orth(m):
     u,_,v=np.linalg.svd(m[:3,:3]); m=m.copy(); m[:3,:3]=u@v; return m
@@ -175,6 +183,20 @@ if sys.argv[3:]==["zoro"]:
      "Zoro4":("KatanaSlashes","rajada: os cortes 1 e 2 seguidos, três vezes",[a,em(b,.11),em(a,.22),em(b,.33),em(a,.44),em(b,.55)+[(.95,1.0)]]),
      "Zoro5":("KatanaSlashes","corte 2 com a preparação, de baixo para cima",[[(0,.5),(.12,.66),(.2,.76),(.56,1.1)]]),
      "Zoro6":("KatanaSlashes","corte 3 com a espada erguida antes",[[(0,2.0),(.42,2.5),(.5,2.6),(.57,2.67),(.9,2.95),(1.3,3.4)]])}
+# SUKUNA: o corte do cleave vai em 0,78 s no arquivo e o do salto em 1,17 s; o chute desce em 0,97 s. Aqui cada um cai na hora do dano
+if sys.argv[3:]==["sukuna-chute"]:
+    TRECHOS={"SukunaChute":("Spin Kick","sexto golpe do clique: gira nas mãos e o calcanhar desce aos 0,5 s",[[(0,.1),(.06,.24),(.33,.73),(.43,.9),(.5,.97),(.62,1.05),(1.1,1.4)]])}
+if sys.argv[3:]==["sukuna-cleave"]:
+    g=[(0,.67),(.1,.8)]; em=lambda s,d: [(x+d,y) for x,y in s]
+    TRECHOS={"SukunaCleave":("ANIM","cleave: a mão sobe e corta aos 0,45 s",[[(0,.07),(.3,.6),(.45,.79),(.56,.9),(1.15,1.7)]]),
+     "SukunaCleaveRapido":("ANIM","cleave maior (Despertar): solta aos 0,35 s",[[(0,.25),(.22,.6),(.35,.79),(.46,.9),(.95,1.6)]]),
+     "SukunaCorte":("ANIM","um corte solto do clique, aos 0,11 s",[[(0,.62),(.11,.79),(.2,.9),(.5,1.3)]]),
+     "SukunaRajada":("ANIM","a rajada do clique: o corte repetido",[em(g,.22*i) for i in range(3)]+[[(.66,.7),(.74,.85),(.95,1.2)]]),
+     "SukunaCombo":("ANIM","as cinco cortadas seguidas, a primeira aos 0,3 s e uma a cada 0,13 s",[[(0,.3),(.2,.62),(.3,.8)]]+[em([(0,.68),(.07,.8)],.36+.13*i) for i in range(3)]+[[(.75,.68),(.82,.8),(.95,.95),(1.35,1.7)]]),
+     "SukunaComboLento":("ANIM","o mesmo, com a primeira aos 0,43 s",[[(0,.07),(.3,.62),(.43,.8)]]+[em([(0,.68),(.07,.8)],.49+.13*i) for i in range(3)]+[[(.88,.68),(.95,.8),(1.08,.95),(1.5,1.7)]])}
+if sys.argv[3:]==["sukuna-desmantelar"]:
+    TRECHOS={"SukunaDesmantelar":("Eclipse Animation","desmantelar: o mortal e o corte de cabeça para baixo, aos 0,55 s",[[(0,.2),(.3,.8),(.55,1.17),(.68,1.32),(.95,1.7),(1.25,2.1)]])}
+if sys.argv[3:4] and sys.argv[3].startswith("sukuna"): NOME="SukunaPack"
 if TRECHOS: PLAN={k:(v[0],False,None,v[1]) for k,v in TRECHOS.items()}
 mao={} # giro do punho dentro da mão ao longo do arquivo
 def punho(t): # lâmina para -Z e fio para -Y, no espaço do braço
@@ -194,7 +216,7 @@ if PUNHO:
                     if O[q]['c']=='Pose' and nm(q)==PUNHO: K.append((O[k]['p']['Time'],M(O[q]['p']['CFrame'])))
     mao["k"]=sorted(K,key=lambda x:x[0])
 def local(tr,t): # as juntas num instante do arquivo
-    return {**{n:at(tr[n],t) for n in PARTS},"mao":(lambda m:(m.__setitem__((slice(3),slice(3)),punho(t)),m)[1])(np.eye(4))}
+    return {**{n:at(tr[n],t) for n in PARTS},"mao":np.eye(4) if not PUNHO else (lambda m:(m.__setitem__((slice(3),slice(3)),punho(t)),m)[1])(np.eye(4))}
 def trecho(tr,segs,t):
     for i,s in enumerate(segs):
         if t<=s[-1][0] or i==len(segs)-1:

@@ -18,6 +18,7 @@ local VfxGolpes = require(script.Parent:WaitForChild("VfxGolpes"))
 local Marcas = require(script.Parent:WaitForChild("LutasMarcas"))
 local ArcoArtes = require(script.Parent:WaitForChild("ArcoArtes"))
 local VfxZoro = require(script.Parent:WaitForChild("VfxZoro"))
+local VfxSukuna = require(script.Parent:WaitForChild("VfxSukuna"))
 
 local Lutas = {}
 export type Style = Espada.Luta & { Sound: string, Limbs: { any }, Draw: (where: () -> Vector3?, target: Vector3, step: number, color: Color3, landed: boolean, onBoom: (center: Vector3) -> ()) -> () }
@@ -77,6 +78,16 @@ local function estiloNovo(spec: any, base: Art): Art
 	if n == 4 then -- o clique do Zoro: animação e cortes do arquivo do dono do jogo
 		luta = table.clone(base.Luta)
 		luta.Clips, luta.Draw = VfxZoro.Clips, VfxZoro.draw
+	end
+	if n == 11 then -- Sukuna luta de mãos vazias: o clique vai até o chute do arquivo do dono do jogo
+		luta = table.clone(base.Luta)
+		luta.Clips, luta.Draw, luta.Livre = VfxSukuna.Clips, VfxSukuna.draw, true
+		for id, cast in pairs({ RupturaBaseV = 1, RupturaAltaC = 0.7 }) do -- a flecha: um braço aponta, o outro puxa até o rosto; na soltura ele abre para trás
+			local function bow(pull: number, twist: number): any
+				return P(20, 24, v(2, -56 - twist, 0), v(0, 52 + twist, 0), v(90, -24, 40), pull, v(92, 54, 0), 2)
+			end
+			moves[id] = { Keys = { { 0.3, bow(40, 0) }, { 0.92, bow(128, 6) }, { 1, P(26, 30, v(-6, -70, 0), v(4, 64, 0), v(78, 60, 70), 24, v(92, 62, 0), 0), true }, { 1.45, base.Luta.Guard } }, Legs = true, Shake = 1.6 * cast }
+		end
 	end
 	if Marcas.Punches[n] then
 		luta = table.clone(base.Luta)

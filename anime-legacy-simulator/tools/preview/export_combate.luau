@@ -1874,6 +1874,63 @@ if REAL then -- expansão de domínio com o ClientController real: sinal de mão
 			end
 			return
 		end
+		if FILTRO and string.sub(FILTRO, 1, 6) == "sukuna" then -- PARTES=luta-Ruptura-sukuna (tiras) ou -sukunafilme<parte> (15 quadros por segundo, para vídeo)
+			local film, kit = string.match(FILTRO, "filme(.*)"), PowerConfig.kit(id)
+			local folder = workspace:FindFirstChild("Enemies") or Instance.new("Folder")
+			folder.Name, folder.Parent = "Enemies", workspace
+			FOE = SIM.makeR15(1)
+			FOE.Name, FOE.Parent = "Bandido", folder
+			FOE:PivotTo(CFrame.lookAt(V(0, 3, -6), V(0, 3, 0)))
+			SIM.frames(30)
+			local n = 0
+			local function shoot(tag2, eye, look, fov, total, at, during) -- `at` = quadros (a 60 por segundo) das fotos
+				n = 0
+				for f = 1, total do
+					if during then during(f) end
+					SIM.frames(1)
+					if film and f % 4 == 0 or not film and table.find(at, f) then
+						n += 1
+						export(string.format("luta_suk_%s_%03d", tag2, if film then n else f), eye, look, fov)
+					end
+				end
+				SIM.frames(150)
+			end
+			local function use(tag2, a, eye, look, fov, total, at, dist)
+				if film and film ~= "" and film ~= tag2 then return end
+				fire:FireClient(p, p, id, a.Id, if a.Shape == "Burst" then ORIGIN + AHEAD * a.Range else ORIGIN, AHEAD, a.Size, a.CastTime)
+				shoot(tag2, eye, look, fov, total, at, function(f)
+					if a.Shape == "Orb" and f == math.round(a.CastTime * 60) then fire:FireClient(p, p, id, a.Id, ORIGIN, AHEAD, "tiro", dist or 60) end
+				end)
+			end
+			if not film or film == "" or film == "m1" then
+				for step, move in ipairs(GameConfig.Chain) do
+					fire:FireClient(p, p, "", "Hit", V(0, 3, -6), step, true)
+					shoot("m" .. step, V(-10, 5.5, 5), V(0, 3.2, -3), 58, if film then math.round(move.Time * 60) else 70, if step == 6 then { 6, 14, 20, 27, 31, 34, 40, 50 } elseif step == 4 then { 8, 16, 24, 36 } else { 6, 9, 14 })
+				end
+			end
+			local A, B = kit.Abilities, kit.Awake
+			use("z", A[1], V(-20, 9, 13), V(2, 5, -14), 62, 78, { 10, 20, 28, 33, 36, 42, 50, 62 })
+			use("x", A[2], V(-24, 13, 14), V(0, 4, -5), 60, 66, { 10, 20, 26, 28, 31, 36, 46, 60 })
+			use("c", A[3], V(-14, 7, 7), V(0, 3.4, -5), 58, 78, { 14, 26, 29, 36, 44, 52, 58, 66 })
+			use("v", A[4], V(-17, 7, 9), V(0, 4, -9), 62, 68, { 20, 45, 66 })
+			use("v2", A[4], V(-46, 19, 6), V(0, 9, -48), 64, 170, { 74, 84, 94, 102, 106, 114, 130, 160 })
+			use("az", B[1], V(-22, 10, 14), V(2, 5, -16), 62, 78, { 12, 20, 23, 28, 36, 44, 50, 60 })
+			use("ax", B[2], V(-14, 7, 7), V(0, 3.4, -5), 58, 70, { 14, 20, 26, 34, 42, 50, 54 })
+			use("ac", B[3], V(-46, 19, 6), V(0, 9, -48), 64, 120, { 20, 34, 44, 58, 64, 72, 90 })
+			if not film or film == "" or film == "dom" then
+				FOE:PivotTo(CFrame.lookAt(V(6, 3, -10), V(0, 3, 0)))
+				fire:FireClient(p, p, id, B[4].Id, ORIGIN, AHEAD, B[4].Size, B[4].CastTime)
+				n = 0
+				for f = 1, 440 do
+					SIM.frames(1)
+					if film and f % 4 == 0 or not film and table.find({ 30, 60, 110, 125, 160, 240, 400 }, f) then
+						n += 1
+						if f < 110 then export(string.format("luta_suk_dom_%03d", if film then n else f)) else export(string.format("luta_suk_dom_%03d", if film then n else f), V(3, 7, 21), V(0, 10, -24), 72) end
+					end
+				end
+			end
+			return
+		end
 		if FILTRO == "bola" then -- a Bola de Fogo inteira, 15 quadros por segundo, para vídeo (PARTES=luta-ArcoVoltaico-bola)
 			local a = PowerConfig.kit(id).Abilities[2]
 			fire:FireClient(p, p, id, a.Id, ORIGIN, AHEAD, a.Size, a.CastTime)

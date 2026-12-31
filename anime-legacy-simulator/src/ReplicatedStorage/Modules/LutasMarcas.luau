@@ -25,6 +25,7 @@ local VfxArtes = require(script.Parent:WaitForChild("VfxArtes"))
 local Borracha = require(script.Parent:WaitForChild("Borracha"))
 local CenaPunho = require(script.Parent:WaitForChild("CenaPunho"))
 local VfxKame = require(script.Parent:WaitForChild("VfxKame"))
+local VfxSukuna = require(script.Parent:WaitForChild("VfxSukuna"))
 local HandSign = require(script.Parent:WaitForChild("HandSign"))
 local HeroPose = require(script.Parent:WaitForChild("HeroPose"))
 local kit, Formas, V, CF, ANG, rand, TAU = K.kit, K.Formas, K.V, K.CF, K.ANG, K.rand, K.TAU
@@ -913,6 +914,9 @@ local SPECIAL: { [string]: K.Draw } = {
 	}),
 }
 
+for id, draw in pairs(VfxSukuna.Draw) do -- os golpes do Ruptura, com os arquivos do dono do jogo
+	SPECIAL[id] = draw
+end
 for id, draw in pairs(LutasVento.Draw) do -- esfera, disco e clones do Vendaval
 	SPECIAL[id] = draw
 end
