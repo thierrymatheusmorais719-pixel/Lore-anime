@@ -1,6 +1,6 @@
 --!strict
 -- VfxExplosaoRosa (ModuleScript) — ReplicatedStorage > Modules > VfxExplosaoRosa
--- A explosão da Bijudama: o arquivo do dono do jogo (ReplicatedStorage > Modelos > ExplosaoRosa, feito por tools/modelos/converter.py), em rosa e roxo claro.
+-- A explosão da Bijudama: o arquivo do dono do jogo (ReplicatedStorage > Modelos > ExplosaoRosa, feito por tools/modelos/converter.py), nas cores do anime: miolo branco, borda amarelo bem claro e brilho dourado. (O nome ficou de quando ela era rosa.)
 -- O arquivo traz as peças paradas, sem script: a ordem e o movimento são daqui.
 --   1. Toque: a bola pequena com riscos, que aperta e incha   2. Orbe: a esfera grande com estrelas, anéis, cones de vento e as ondas no chão
 --   3. Coluna: a coluna de luz sobe até o céu, com vento girando, fumaça e pedras; no fim ela afina e some
@@ -17,7 +17,7 @@ VfxExplosaoRosa.Name = "ExplosaoRosa"
 VfxExplosaoRosa.Wide = 34 -- 1 raio de explosão vale 34 studs do arquivo: a esfera fica com 3 raios de largura e as ondas, com 6
 VfxExplosaoRosa.Beam = 0.42 -- quando a coluna sobe, em partes da duração
 local MOST = 2048 -- lado máximo de uma peça no Roblox
-local BEAM, FOOT = 91, Color3.fromRGB(255, 138, 226) -- largura do miolo da coluna no arquivo e a cor do pé dela
+local BEAM, FOOT = 91, Color3.fromRGB(255, 232, 158) -- largura do miolo da coluna no arquivo e a cor do pé dela
 local FEWER, THICKER = 0.45, 1.7 -- a coluna pede mais de mil partículas por segundo, quase todas transparentes: menos da metade delas, menos transparentes, dá o mesmo desenho
 
 type Phase = { from: number, to: number, burn: number } -- em partes da duração: começa, acaba e para de soltar partículas

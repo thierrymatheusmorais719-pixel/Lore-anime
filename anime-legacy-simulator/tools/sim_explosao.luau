@@ -1,4 +1,4 @@
--- Testes da explosão da Bijudama: a do arquivo do dono do jogo, em rosa (VfxExplosaoRosa), e a cúpula de reserva (VfxDomoLuz), para quando o modelo não chegou.
+-- Testes da explosão da Bijudama: a do arquivo do dono do jogo, branca e dourada (VfxExplosaoRosa), e a cúpula de reserva (VfxDomoLuz), para quando o modelo não chegou.
 local ok, bad = 0, 0
 local function check(c, name, extra)
 	if c then ok += 1 print("  OK    " .. name) else bad += 1 print("  FALHA " .. name .. (extra ~= nil and ("  (" .. tostring(extra) .. ")") or "")) end
@@ -19,7 +19,7 @@ do
 	local ground = p.Character.HumanoidRootPart.Position + V(0, -3, -120)
 	workspace.CurrentCamera.CFrame = CFrame.lookAt(ground + V(0, 40, 260), ground)
 	local scene = { element = "Sombra", ability = list[3], c = Color3.new(1, 0, 1), hot = Color3.new(1, 1, 1), model = p.Character, pos = ground, dir = V(0, 0, -1), more = "tiro", time = 60 }
-	-- a explosão do arquivo do dono do jogo, em rosa
+	-- a explosão do arquivo do dono do jogo, branca e dourada
 	do
 		local Dome, Pink = require(RS.Modules.VfxDomoLuz), require(RS.Modules.VfxExplosaoRosa)
 		check(Dome.pink(), "a explosão do arquivo está pronta para tocar")
@@ -49,7 +49,7 @@ do
 						local c = if d:IsA("MeshPart") then d.Color elseif (d:IsA("ParticleEmitter") or d:IsA("Beam")) then d.Color.Keypoints[1].Value else nil
 						if c then
 							all += 1
-							if c.B > c.R + 0.35 then blue += 1 end
+							if c.B > c.G + 0.02 and c.B > 0.3 then blue += 1 end
 						end
 					end
 				end
@@ -64,7 +64,7 @@ do
 		for _ in pairs(seen) do n += 1 end
 		check(groups.Toque and groups.Orbe and groups.Coluna and groups.Toque < groups.Orbe and groups.Orbe < groups.Coluna, "as três partes tocam na ordem: toque, esfera e coluna", tostring(groups.Toque) .. " " .. tostring(groups.Orbe) .. " " .. tostring(groups.Coluna))
 		check(n == 13, "todas as malhas do arquivo aparecem", n)
-		check(all > 100 and blue == 0, "nada ficou azul: tudo rosa ou roxo claro", blue .. " de " .. all)
+		check(all > 100 and blue == 0, "nada ficou azul, roxo nem rosa: tudo branco, amarelo claro ou dourado", blue .. " de " .. all)
 		check(beamFrom ~= nil and beamFrom > Boom.Last * 0.4 and beamFrom < Boom.Last * 0.5 and beamTo > Boom.Last - 0.4 and beamTo < Boom.Last + 0.2, "a coluna de luz sobe no meio e dura até o fim", tostring(beamFrom) .. " a " .. beamTo)
 		check(beamWide > list[3].Size * 2.4 and top > list[3].Size * 8, "larga como a área do golpe e alta até o céu", beamWide .. ", " .. top)
 		check(wild == 0, "nenhuma peça passa do limite do Roblox")

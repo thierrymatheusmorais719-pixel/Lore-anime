@@ -20,7 +20,7 @@ local kit, Formas, V, CF, ANG, TAU = K.kit, K.Formas, K.V, K.CF, K.ANG, K.TAU
 local rgb = Color3.fromRGB
 local UP = Vector3.yAxis
 local VIOLET, BLOOD, PALE = rgb(150, 70, 255), rgb(255, 40, 70), rgb(240, 220, 255)
-local PINK, LILAC = rgb(255, 128, 222), rgb(214, 104, 255) -- as cores da explosão
+local LIGHT, GOLD = rgb(255, 240, 178), rgb(255, 206, 110) -- as cores da explosão no anime: luz amarela bem clara e o brilho dourado em volta
 
 local VfxBijudama = {}
 VfxBijudama.Last = 7 -- segundos de explosão
@@ -224,13 +224,15 @@ function VfxBijudama.glare(ground: Vector3, radius: number, force: number, tone:
 		serial += 1
 		local mine, light = serial, g :: ColorCorrectionEffect
 		local top = force * (1 - 0.6 * d / reach)
+		local hold = if tone then 0.08 else 0.17
+		local rest = if tone then 0.55 else 1 -- com a explosão dourada o roxo é mais leve: carregado, ele deixava a luz dela marrom
 		task.spawn(function()
 			Formas.animate(2.6, function(t)
 				if mine == serial then
 					local k = if t < 0.02 then t / 0.02 elseif t < 0.05 then 1 else (1 - (t - 0.05) / 0.95) ^ 6 -- o estalo claro
-					local dye = if t < 0.03 then t / 0.03 elseif t < 0.17 then 1 else (1 - (t - 0.17) / 0.83) ^ 3 -- o roxo: cheio enquanto a cúpula abre; depois sai, para o fogo aparecer na cor dele
+					local dye = if t < 0.03 then t / 0.03 elseif t < hold then 1 else (1 - (t - hold) / (1 - hold)) ^ 3 -- o roxo: cheio enquanto a cúpula abre; depois sai, para o fogo aparecer na cor dele
 					light.Brightness, light.Contrast = (0.42 * k - 0.09 * dye) * top, (0.2 * k + 0.18 * dye) * top -- passado o estalo, tudo em volta escurece em roxo e a cúpula é a única luz
-					light.Saturation, light.TintColor = 0.15 * dye * top, WHITE:Lerp(HAZE, math.min(1, dye * top))
+					light.Saturation, light.TintColor = 0.15 * dye * top, WHITE:Lerp(HAZE, math.min(1, dye * top * rest))
 				end
 			end)
 			if mine == serial then
@@ -334,7 +336,7 @@ function VfxBijudama.boom(s: K.Scene, _goal: Vector3, ground: Vector3, radius: n
 	local soil = kit.soil(ground).color
 	radius *= 1.12 + 0.2 * big -- o clarão passa um pouco do círculo do dano
 	-- 0. o clarão, assim que ela toca o chão
-	VfxBijudama.glare(ground, radius, 0.85 + 0.15 * big, if VfxDomoLuz.pink() then LILAC else nil)
+	VfxBijudama.glare(ground, radius, 0.85 + 0.15 * big, if VfxDomoLuz.pink() then GOLD else nil)
 	-- 1. a explosão abre e engole tudo; o chão racha e as ondas correm
 	local cam = workspace.CurrentCamera
 	local heard = if cam then 1 - (cam.CFrame.Position - ground).Magnitude / 1400 else 1 -- ouvida de muito longe, mais baixa
@@ -357,14 +359,14 @@ function VfxBijudama.boom(s: K.Scene, _goal: Vector3, ground: Vector3, radius: n
 	kit.debris(ground, radius * 0.5, 24, 84, 2.2)
 	kit.rocks(ground, radius * 0.6, 18, 3.4)
 	kit.dust(ground, radius * 1.4, soil)
-	kit.light(kit.anchor(CF(ground + UP * radius * 0.4), 2.6), PINK, 60, 2.4)
+	kit.light(kit.anchor(CF(ground + UP * radius * 0.4), 2.6), LIGHT, 60, 2.4)
 	-- 2. o momento mais forte: a coluna de luz sobe, e com ela brasas e meteoros
 	task.wait(VfxDomoLuz.open(last))
 	VfxBijudama.quake(ground, 700, 1.2 + big, 1.2)
 	if VfxDomoLuz.pink() then -- a explosão do arquivo já traz os próprios anéis, ventos e fumaça
-		Formas.meteors(ground + UP * radius * 0.4, PINK, 12, radius * 2.2, 1.6 + big, ground.Y)
-		kit.embers(ground + UP * 6, PINK, 60, 80, -8)
-		kit.light(kit.anchor(CF(ground + UP * radius * 0.4), last * 0.5), PINK, 60, 2.4)
+		Formas.meteors(ground + UP * radius * 0.4, LIGHT, 12, radius * 2.2, 1.6 + big, ground.Y)
+		kit.embers(ground + UP * 6, LIGHT, 60, 80, -8)
+		kit.light(kit.anchor(CF(ground + UP * radius * 0.4), last * 0.5), LIGHT, 60, 2.4)
 		return
 	end
 	Formas.windDome(ground + UP * 2, radius * 1.7, 14, 1.6 + big, PALE, 0.8)

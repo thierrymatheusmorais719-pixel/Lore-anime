@@ -319,18 +319,18 @@ def golpes(path):
         print("  %-11s nº %-3d %-8s %5.0f partículas  %5.1f studs" % (nome, n, tipo, soma, largo))
     w.grava("Golpes.rbxmx")
 
-# a explosão rosa: só as três partes "Explosion" do arquivo. (nome no jogo, x e z do meio de cada uma no arquivo). A carga, o projétil, o som e os filtros de tela não entram
+# a explosão da Bijudama (a pasta se chama ExplosaoRosa porque ela já foi rosa): só as três partes "Explosion" do arquivo. (nome no jogo, x e z do meio de cada uma no arquivo). A carga, o projétil, o som e os filtros de tela não entram
 EXPLOSAO, CHAO = {152: ("Toque", 1326.5, 96.0), 6: ("Orbe", 1325.6, 263.7), 61: ("Coluna", 1326.6, 561.1)}, 79.7
 BAIXA = .6 # a coluna de luz tem 500 studs de alto por 93 de largo no arquivo; aqui, 300 de alto
 FUNDO_PRETO = {"15501861373", "8133845150", "18837564141", "76154961046581"} # imagens sem transparência: só servem somadas à luz
 PEDRAS = {"136581833933602", "97316834357134"}
-def rosa(c, risco=False):
-    """O azul do arquivo vira roxo claro e o roxo vira rosa, com a mesma luz de antes; cinza ganha um fio de rosa. O preto vira roxo vivo; só os riscos finos de
-    dentro da coluna (`risco`) ficam num rosa escuro, para a luz ter contraste."""
+def dourada(c, risco=False):
+    """As cores da explosão no anime: miolo branco, borda amarelo bem claro e brilho dourado em volta. O roxo do arquivo vira o amarelo claro, o azul vira o dourado,
+    cinza ganha um fio de amarelo. O preto vira dourado; só os riscos finos de dentro da coluna (`risco`) ficam num dourado mais forte, para a luz ter contraste."""
     h, s, v = colorsys.rgb_to_hsv(*c)
-    if v < .1: return (.66, .14, .62) if risco else (.96, .42, .87)
-    if s < .12: return (c[0], c[1] * .74, c[2] * .95)
-    return colorsys.hsv_to_rgb((288 if h * 360 < 242 else 318) / 360, min(.76, s * .9), max(v, .55))
+    if v < .1: return (.96, .74, .34) if risco else (1, .82, .42)
+    if s < .12: return (c[0], c[1] * .97, c[2] * .84)
+    return colorsys.hsv_to_rgb((43 if h * 360 < 242 else 50) / 360, min(.5, s * .65) if h * 360 < 242 else min(.36, s * .45), 1)
 def explosao(path):
     """Cada parte sai com a origem no chão, no meio dela, no tamanho do arquivo (a esfera tem 100 studs). Tudo desligado: quem põe no tamanho, acende em ordem e apaga é o VfxExplosaoRosa."""
     O, SS = ler(path); w = Escritor(O); pasta = ET.SubElement(w.raiz, "Item", {"class": "Folder", "referent": "EXPLOSAO"}); ET.SubElement(ET.SubElement(pasta, "Properties"), "string", name="Name").text = "ExplosaoRosa"
@@ -341,7 +341,7 @@ def explosao(path):
             if c in ("Part", "MeshPart"):
                 m = p["CFrame"].copy(); m[1, 3] *= alto; t = list(p["size"])
                 if alto != 1 and max(t) > 300: t[t.index(max(t))] *= alto
-                p.update(CFrame=m, size=t, CastShadow=False, Color3uint8=rosa(p["Color3uint8"]), Reflectance=0)
+                p.update(CFrame=m, size=t, CastShadow=False, Color3uint8=dourada(p["Color3uint8"]), Reflectance=0)
             elif c == "Attachment":
                 m = p["CFrame"].copy(); m[0, 3] *= alto if abs(m[0, 3]) > 100 and abs(m[2, 3]) < 1 and O[o["up"]]["c"] == "Part" and O[o["up"]]["p"]["Name"] != "BeamWind" else 1; p["CFrame"] = m
             elif c in ("ParticleEmitter", "Beam"):
@@ -350,8 +350,8 @@ def explosao(path):
                 p["Texture"] = "rbxassetid://" + img if img else ""
                 for n in ("Size", "Squash"): # o arquivo repete o último ponto no mesmo instante
                     if p.get(n): p[n] = [q for i, q in enumerate(p[n]) if i + 1 == len(p[n]) or p[n][i + 1][0] > q[0]]
-                if img not in PEDRAS: p["Color"] = [[a, *rosa((b, d, e), c == "ParticleEmitter"), f] for a, b, d, e, f in p["Color"]]
-                if img not in FUNDO_PRETO: p["LightEmission"] = max(0, min(.55, p["LightEmission"])) # toda somada à luz, na frente do céu claro ela ficava branca em vez de rosa
+                if img not in PEDRAS: p["Color"] = [[a, *dourada((b, d, e), c == "ParticleEmitter"), f] for a, b, d, e, f in p["Color"]]
+                if img not in FUNDO_PRETO: p["LightEmission"] = max(0, min(.75, p["LightEmission"])) # toda somada à luz, na frente do céu claro ela sumia
                 if c == "Beam": return p
                 p["Speed"] = [v * alto if v > 400 else v for v in p["Speed"]]; a = p.get("AttributesSerialize") or {}
                 if "EmitDuration" not in a: p["Nome"], p["Rate"] = "Uma", a.get("EmitCount", 1) # nasce de uma vez só: Rate diz quantas

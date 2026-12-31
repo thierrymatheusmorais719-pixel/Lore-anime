@@ -29,7 +29,7 @@
       <R21>0</R21>
       <R22>1</R22>
      </CoordinateFrame>
-     <Color3uint8 name="Color3uint8">4294923724</Color3uint8>
+     <Color3uint8 name="Color3uint8">4294963626</Color3uint8>
      <token name="Material">288</token>
      <Vector3 name="size">
       <X>35</X>
@@ -67,7 +67,7 @@
         <Z>0</Z>
        </Vector3>
        <float name="Brightness">1.615</float>
-       <ColorSequence name="Color">0 1 0.35056 0.80517 0 1 1 0.35056 0.80517 0</ColorSequence>
+       <ColorSequence name="Color">0 1 0.94588 0.67528 0 1 1 0.94588 0.67528 0</ColorSequence>
        <float name="Drag">0</float>
        <token name="EmissionDirection">1</token>
        <bool name="Enabled">false</bool>
@@ -76,7 +76,7 @@
        <token name="FlipbookMode">0</token>
        <bool name="FlipbookStartRandom">false</bool>
        <NumberRange name="Lifetime">0.8 0.8</NumberRange>
-       <float name="LightEmission">0.55</float>
+       <float name="LightEmission">0.75</float>
        <float name="LightInfluence">0</float>
        <bool name="LockedToPart">false</bool>
        <token name="Orientation">0</token>
@@ -113,7 +113,7 @@
         <Z>0</Z>
        </Vector3>
        <float name="Brightness">1.25</float>
-       <ColorSequence name="Color">0 0.856 0.28 1 0 1 0.856 0.28 1 0</ColorSequence>
+       <ColorSequence name="Color">0 1 0.85833 0.5 0 1 1 0.85833 0.5 0</ColorSequence>
        <float name="Drag">0</float>
        <token name="EmissionDirection">1</token>
        <bool name="Enabled">false</bool>
@@ -159,7 +159,7 @@
         <Z>0</Z>
        </Vector3>
        <float name="Brightness">1.25</float>
-       <ColorSequence name="Color">0 1 0.35056 0.80517 0 1 1 0.35056 0.80517 0</ColorSequence>
+       <ColorSequence name="Color">0 1 0.94588 0.67528 0 1 1 0.94588 0.67528 0</ColorSequence>
        <float name="Drag">0</float>
        <token name="EmissionDirection">1</token>
        <bool name="Enabled">false</bool>
@@ -205,7 +205,7 @@
         <Z>0</Z>
        </Vector3>
        <float name="Brightness">10</float>
-       <ColorSequence name="Color">0 1 0.35056 0.80517 0 1 1 0.35056 0.80517 0</ColorSequence>
+       <ColorSequence name="Color">0 1 0.94588 0.67528 0 1 1 0.94588 0.67528 0</ColorSequence>
        <float name="Drag">0</float>
        <token name="EmissionDirection">1</token>
        <bool name="Enabled">false</bool>
@@ -214,7 +214,7 @@
        <token name="FlipbookMode">1</token>
        <bool name="FlipbookStartRandom">false</bool>
        <NumberRange name="Lifetime">0.1 0.2</NumberRange>
-       <float name="LightEmission">0.55</float>
+       <float name="LightEmission">0.75</float>
        <float name="LightInfluence">0</float>
        <bool name="LockedToPart">false</bool>
        <token name="Orientation">0</token>
@@ -251,7 +251,7 @@
         <Z>0</Z>
        </Vector3>
        <float name="Brightness">10</float>
-       <ColorSequence name="Color">0 0.856 0.28 1 0 1 0.856 0.28 1 0</ColorSequence>
+       <ColorSequence name="Color">0 1 0.85833 0.5 0 1 1 0.85833 0.5 0</ColorSequence>
        <float name="Drag">0</float>
        <token name="EmissionDirection">1</token>
        <bool name="Enabled">false</bool>
@@ -260,7 +260,7 @@
        <token name="FlipbookMode">1</token>
        <bool name="FlipbookStartRandom">false</bool>
        <NumberRange name="Lifetime">0.1 0.2</NumberRange>
-       <float name="LightEmission">0.55</float>
+       <float name="LightEmission">0.75</float>
        <float name="LightInfluence">0</float>
        <bool name="LockedToPart">false</bool>
        <token name="Orientation">0</token>
@@ -297,7 +297,7 @@
         <Z>0</Z>
        </Vector3>
        <float name="Brightness">1.3</float>
-       <ColorSequence name="Color">0 1 0.31879 0.79564 0 1 1 0.31879 0.79564 0</ColorSequence>
+       <ColorSequence name="Color">0 1 0.94323 0.65939 0 1 1 0.94323 0.65939 0</ColorSequence>
        <float name="Drag">0</float>
        <token name="EmissionDirection">1</token>
        <bool name="Enabled">false</bool>
@@ -306,7 +306,7 @@
        <token name="FlipbookMode">0</token>
        <bool name="FlipbookStartRandom">false</bool>
        <NumberRange name="Lifetime">0.8 0.8</NumberRange>
-       <float name="LightEmission">0.55</float>
+       <float name="LightEmission">0.75</float>
        <float name="LightInfluence">0</float>
        <bool name="LockedToPart">false</bool>
        <token name="Orientation">0</token>
@@ -343,7 +343,7 @@
         <Z>0</Z>
        </Vector3>
        <float name="Brightness">1.3</float>
-       <ColorSequence name="Color">0 1 0.30475 0.79143 0 1 1 0.30475 0.79143 0</ColorSequence>
+       <ColorSequence name="Color">0 1 0.94206 0.65237 0 1 1 0.94206 0.65237 0</ColorSequence>
        <float name="Drag">0</float>
        <token name="EmissionDirection">1</token>
        <bool name="Enabled">false</bool>
@@ -352,7 +352,7 @@
        <token name="FlipbookMode">0</token>
        <bool name="FlipbookStartRandom">false</bool>
        <NumberRange name="Lifetime">0.8 0.8</NumberRange>
-       <float name="LightEmission">0.55</float>
+       <float name="LightEmission">0.75</float>
        <float name="LightInfluence">0</float>
        <bool name="LockedToPart">false</bool>
        <token name="Orientation">0</token>
@@ -389,7 +389,7 @@
         <Z>0</Z>
        </Vector3>
        <float name="Brightness">2.865</float>
-       <ColorSequence name="Color">0 1 0.35056 0.80517 0 1 1 0.35056 0.80517 0</ColorSequence>
+       <ColorSequence name="Color">0 1 0.94588 0.67528 0 1 1 0.94588 0.67528 0</ColorSequence>
        <float name="Drag">0</float>
        <token name="EmissionDirection">1</token>
        <bool name="Enabled">false</bool>
@@ -398,7 +398,7 @@
        <token name="FlipbookMode">0</token>
        <bool name="FlipbookStartRandom">false</bool>
        <NumberRange name="Lifetime">0.8 0.8</NumberRange>
-       <float name="LightEmission">0.55</float>
+       <float name="LightEmission">0.75</float>
        <float name="LightInfluence">0</float>
        <bool name="LockedToPart">false</bool>
        <token name="Orientation">0</token>
@@ -450,7 +450,7 @@
       <R21>1</R21>
       <R22>0</R22>
      </CoordinateFrame>
-     <Color3uint8 name="Color3uint8">4292895487</Color3uint8>
+     <Color3uint8 name="Color3uint8">4294958989</Color3uint8>
      <token name="Material">288</token>
      <Content name="MeshId">
       <url>rbxassetid://6553177537</url>
@@ -503,7 +503,7 @@
       <R21>0</R21>
       <R22>0</R22>
      </CoordinateFrame>
-     <Color3uint8 name="Color3uint8">4292562431</Color3uint8>
+     <Color3uint8 name="Color3uint8">4294957952</Color3uint8>
      <token name="Material">288</token>
      <Content name="MeshId">
       <url>rbxassetid://119622513058728</url>
@@ -551,7 +551,7 @@
       <R21>0</R21>
       <R22>1</R22>
      </CoordinateFrame>
-     <Color3uint8 name="Color3uint8">4287710117</Color3uint8>
+     <Color3uint8 name="Color3uint8">4294959250</Color3uint8>
      <token name="Material">288</token>
      <Content name="MeshId">
       <url>rbxassetid://4681227436</url>
@@ -599,7 +599,7 @@
       <R21>0</R21>
       <R22>1</R22>
      </CoordinateFrame>
-     <Color3uint8 name="Color3uint8">4288903325</Color3uint8>
+     <Color3uint8 name="Color3uint8">4288912779</Color3uint8>
      <token name="Material">256</token>
      <Vector3 name="size">
       <X>50</X>
@@ -653,7 +653,7 @@
        <Ref name="Attachment0">R29</Ref>
        <Ref name="Attachment1">R11</Ref>
        <float name="Brightness">1</float>
-       <ColorSequence name="Color">0 0.96 0.42 0.87 0 1 0.96 0.42 0.87 0</ColorSequence>
+       <ColorSequence name="Color">0 1 0.82 0.42 0 1 1 0.82 0.42 0</ColorSequence>
        <float name="CurveSize0">0</float>
        <float name="CurveSize1">-90</float>
        <bool name="Enabled">false</bool>
@@ -698,7 +698,7 @@
        <Ref name="Attachment0">R24</Ref>
        <Ref name="Attachment1">R13</Ref>
        <float name="Brightness">1</float>
-       <ColorSequence name="Color">0 0.96 0.42 0.87 0 1 0.96 0.42 0.87 0</ColorSequence>
+       <ColorSequence name="Color">0 1 0.82 0.42 0 1 1 0.82 0.42 0</ColorSequence>
        <float name="CurveSize0">0</float>
        <float name="CurveSize1">-90</float>
        <bool name="Enabled">false</bool>
@@ -762,7 +762,7 @@
        <Ref name="Attachment0">R27</Ref>
        <Ref name="Attachment1">R16</Ref>
        <float name="Brightness">1</float>
-       <ColorSequence name="Color">0 0.96 0.42 0.87 0 1 0.96 0.42 0.87 0</ColorSequence>
+       <ColorSequence name="Color">0 1 0.82 0.42 0 1 1 0.82 0.42 0</ColorSequence>
        <float name="CurveSize0">0</float>
        <float name="CurveSize1">-90</float>
        <bool name="Enabled">false</bool>
@@ -807,7 +807,7 @@
        <Ref name="Attachment0">R28</Ref>
        <Ref name="Attachment1">R18</Ref>
        <float name="Brightness">1</float>
-       <ColorSequence name="Color">0 0.96 0.42 0.87 0 1 0.96 0.42 0.87 0</ColorSequence>
+       <ColorSequence name="Color">0 1 0.82 0.42 0 1 1 0.82 0.42 0</ColorSequence>
        <float name="CurveSize0">0</float>
        <float name="CurveSize1">-90</float>
        <bool name="Enabled">false</bool>
@@ -852,7 +852,7 @@
        <Ref name="Attachment0">R30</Ref>
        <Ref name="Attachment1">R20</Ref>
        <float name="Brightness">1</float>
-       <ColorSequence name="Color">0 0.96 0.42 0.87 0 1 0.96 0.42 0.87 0</ColorSequence>
+       <ColorSequence name="Color">0 1 0.82 0.42 0 1 1 0.82 0.42 0</ColorSequence>
        <float name="CurveSize0">0</float>
        <float name="CurveSize1">-90</float>
        <bool name="Enabled">false</bool>
@@ -897,7 +897,7 @@
        <Ref name="Attachment0">R33</Ref>
        <Ref name="Attachment1">R22</Ref>
        <float name="Brightness">1</float>
-       <ColorSequence name="Color">0 0.96 0.42 0.87 0 1 0.96 0.42 0.87 0</ColorSequence>
+       <ColorSequence name="Color">0 1 0.82 0.42 0 1 1 0.82 0.42 0</ColorSequence>
        <float name="CurveSize0">0</float>
        <float name="CurveSize1">-90</float>
        <bool name="Enabled">false</bool>
@@ -961,7 +961,7 @@
        <Ref name="Attachment0">R15</Ref>
        <Ref name="Attachment1">R25</Ref>
        <float name="Brightness">1</float>
-       <ColorSequence name="Color">0 0.96 0.42 0.87 0 1 0.96 0.42 0.87 0</ColorSequence>
+       <ColorSequence name="Color">0 1 0.82 0.42 0 1 1 0.82 0.42 0</ColorSequence>
        <float name="CurveSize0">0</float>
        <float name="CurveSize1">-90</float>
        <bool name="Enabled">false</bool>
@@ -1082,7 +1082,7 @@
        <Ref name="Attachment0">R10</Ref>
        <Ref name="Attachment1">R31</Ref>
        <float name="Brightness">1</float>
-       <ColorSequence name="Color">0 0.96 0.42 0.87 0 1 0.96 0.42 0.87 0</ColorSequence>
+       <ColorSequence name="Color">0 1 0.82 0.42 0 1 1 0.82 0.42 0</ColorSequence>
        <float name="CurveSize0">0</float>
        <float name="CurveSize1">-90</float>
        <bool name="Enabled">false</bool>
@@ -1145,7 +1145,7 @@
       <R21>0</R21>
       <R22>1</R22>
      </CoordinateFrame>
-     <Color3uint8 name="Color3uint8">4288903325</Color3uint8>
+     <Color3uint8 name="Color3uint8">4288912779</Color3uint8>
      <token name="Material">288</token>
      <Content name="MeshId">
       <url>rbxassetid://94786095125597</url>
@@ -1193,7 +1193,7 @@
       <R21>0</R21>
       <R22>1</R22>
      </CoordinateFrame>
-     <Color3uint8 name="Color3uint8">4288903325</Color3uint8>
+     <Color3uint8 name="Color3uint8">4288912779</Color3uint8>
      <token name="Material">288</token>
      <Content name="MeshId">
       <url>rbxassetid://94786095125597</url>
@@ -1241,7 +1241,7 @@
       <R21>0</R21>
       <R22>1</R22>
      </CoordinateFrame>
-     <Color3uint8 name="Color3uint8">4294490348</Color3uint8>
+     <Color3uint8 name="Color3uint8">4294504912</Color3uint8>
      <token name="Material">272</token>
      <Content name="MeshId">
       <url>rbxassetid://4681227436</url>
@@ -1289,7 +1289,7 @@
       <R21>0</R21>
       <R22>0</R22>
      </CoordinateFrame>
-     <Color3uint8 name="Color3uint8">4294490348</Color3uint8>
+     <Color3uint8 name="Color3uint8">4294504912</Color3uint8>
      <token name="Material">256</token>
      <Content name="MeshId">
       <url>rbxassetid://643098245</url>
@@ -1337,7 +1337,7 @@
       <R21>0</R21>
       <R22>1</R22>
      </CoordinateFrame>
-     <Color3uint8 name="Color3uint8">4292494591</Color3uint8>
+     <Color3uint8 name="Color3uint8">4294957952</Color3uint8>
      <token name="Material">288</token>
      <Vector3 name="size">
       <X>100</X>
@@ -1357,7 +1357,7 @@
        <Z>0</Z>
       </Vector3>
       <float name="Brightness">17.2</float>
-      <ColorSequence name="Color">0 0.87999 0.39997 1 0 1 0.4664 0.132 0.55 0</ColorSequence>
+      <ColorSequence name="Color">0 1 0.87722 0.56664 0 1 1 0.85833 0.5 0</ColorSequence>
       <float name="Drag">0</float>
       <token name="EmissionDirection">1</token>
       <bool name="Enabled">false</bool>
@@ -1403,7 +1403,7 @@
        <Z>0</Z>
       </Vector3>
       <float name="Brightness">10.265</float>
-      <ColorSequence name="Color">0 1 0.29413 0.78824 0 1 0.55 0.132 0.4246 0</ColorSequence>
+      <ColorSequence name="Color">0 1 0.94118 0.64707 0 1 1 0.94 0.64 0</ColorSequence>
       <float name="Drag">0</float>
       <token name="EmissionDirection">1</token>
       <bool name="Enabled">false</bool>
@@ -1412,7 +1412,7 @@
       <token name="FlipbookMode">0</token>
       <bool name="FlipbookStartRandom">false</bool>
       <NumberRange name="Lifetime">0.05 0.075</NumberRange>
-      <float name="LightEmission">0.55</float>
+      <float name="LightEmission">0.75</float>
       <float name="LightInfluence">0</float>
       <bool name="LockedToPart">false</bool>
       <token name="Orientation">1</token>
@@ -1449,7 +1449,7 @@
        <Z>0</Z>
       </Vector3>
       <float name="Brightness">4.325</float>
-      <ColorSequence name="Color">0 1 0.39997 0.81999 0 1 1 0.39997 0.81999 0</ColorSequence>
+      <ColorSequence name="Color">0 1 0.95 0.69998 0 1 1 0.95 0.69998 0</ColorSequence>
       <float name="Drag">0</float>
       <token name="EmissionDirection">1</token>
       <bool name="Enabled">false</bool>
@@ -1495,7 +1495,7 @@
        <Z>0</Z>
       </Vector3>
       <float name="Brightness">17.2</float>
-      <ColorSequence name="Color">0 0.87999 0.39997 1 0 1 0.4664 0.132 0.55 0</ColorSequence>
+      <ColorSequence name="Color">0 1 0.87722 0.56664 0 1 1 0.85833 0.5 0</ColorSequence>
       <float name="Drag">0</float>
       <token name="EmissionDirection">1</token>
       <bool name="Enabled">false</bool>
@@ -1504,7 +1504,7 @@
       <token name="FlipbookMode">0</token>
       <bool name="FlipbookStartRandom">false</bool>
       <NumberRange name="Lifetime">0.05 0.075</NumberRange>
-      <float name="LightEmission">0.55</float>
+      <float name="LightEmission">0.75</float>
       <float name="LightInfluence">0</float>
       <bool name="LockedToPart">false</bool>
       <token name="Orientation">1</token>
@@ -1555,7 +1555,7 @@
       <R21>0</R21>
       <R22>0</R22>
      </CoordinateFrame>
-     <Color3uint8 name="Color3uint8">4294274014</Color3uint8>
+     <Color3uint8 name="Color3uint8">4294955371</Color3uint8>
      <token name="Material">288</token>
      <Content name="MeshId">
       <url>rbxassetid://903888897</url>
@@ -1603,7 +1603,7 @@
       <R21>0</R21>
       <R22>1</R22>
      </CoordinateFrame>
-     <Color3uint8 name="Color3uint8">4288903325</Color3uint8>
+     <Color3uint8 name="Color3uint8">4288912779</Color3uint8>
      <token name="Material">1376</token>
      <Content name="MeshId">
       <url>rbxassetid://4616842913</url>
@@ -1655,7 +1655,7 @@
         <Z>0</Z>
        </Vector3>
        <float name="Brightness">8.75</float>
-       <ColorSequence name="Color">0 1 0.33292 0.79988 0 1 1 0.33292 0.79988 0</ColorSequence>
+       <ColorSequence name="Color">0 1 0.94441 0.66646 0 1 1 0.94441 0.66646 0</ColorSequence>
        <float name="Drag">0</float>
        <token name="EmissionDirection">1</token>
        <bool name="Enabled">false</bool>
@@ -1701,7 +1701,7 @@
         <Z>0</Z>
        </Vector3>
        <float name="Brightness">0.3</float>
-       <ColorSequence name="Color">0 0.88142 0.40708 1 0 1 0.88142 0.40708 1 0</ColorSequence>
+       <ColorSequence name="Color">0 1 0.87867 0.57178 0 1 1 0.87867 0.57178 0</ColorSequence>
        <float name="Drag">0</float>
        <token name="EmissionDirection">1</token>
        <bool name="Enabled">false</bool>
@@ -1747,7 +1747,7 @@
         <Z>0</Z>
        </Vector3>
        <float name="Brightness">1.875</float>
-       <ColorSequence name="Color">0 0.8574 0.28702 1 0 1 0.8574 0.28702 1 0</ColorSequence>
+       <ColorSequence name="Color">0 1 0.85833 0.5 0 1 1 0.85833 0.5 0</ColorSequence>
        <float name="Drag">0</float>
        <token name="EmissionDirection">1</token>
        <bool name="Enabled">false</bool>
@@ -1756,7 +1756,7 @@
        <token name="FlipbookMode">0</token>
        <bool name="FlipbookStartRandom">false</bool>
        <NumberRange name="Lifetime">1 1</NumberRange>
-       <float name="LightEmission">0.55</float>
+       <float name="LightEmission">0.7</float>
        <float name="LightInfluence">0</float>
        <bool name="LockedToPart">true</bool>
        <token name="Orientation">0</token>
@@ -1793,7 +1793,7 @@
         <Z>0</Z>
        </Vector3>
        <float name="Brightness">0.625</float>
-       <ColorSequence name="Color">0 0.87153 0.35767 1 0 1 0.87153 0.35767 1 0</ColorSequence>
+       <ColorSequence name="Color">0 1 0.86856 0.53609 0 1 1 0.86856 0.53609 0</ColorSequence>
        <float name="Drag">0</float>
        <token name="EmissionDirection">1</token>
        <bool name="Enabled">false</bool>
@@ -1839,7 +1839,7 @@
         <Z>0</Z>
        </Vector3>
        <float name="Brightness">3.44</float>
-       <ColorSequence name="Color">0 1 0.3259 0.79777 0 1 1 0.3259 0.79777 0</ColorSequence>
+       <ColorSequence name="Color">0 1 0.94383 0.66295 0 1 1 0.94383 0.66295 0</ColorSequence>
        <float name="Drag">0</float>
        <token name="EmissionDirection">1</token>
        <bool name="Enabled">false</bool>
@@ -1848,7 +1848,7 @@
        <token name="FlipbookMode">0</token>
        <bool name="FlipbookStartRandom">false</bool>
        <NumberRange name="Lifetime">1 1</NumberRange>
-       <float name="LightEmission">0.55</float>
+       <float name="LightEmission">0.75</float>
        <float name="LightInfluence">0</float>
        <bool name="LockedToPart">true</bool>
        <token name="Orientation">0</token>
@@ -1885,7 +1885,7 @@
         <Z>0</Z>
        </Vector3>
        <float name="Brightness">1.25</float>
-       <ColorSequence name="Color">0 0.88142 0.40708 1 0 1 0.88142 0.40708 1 0</ColorSequence>
+       <ColorSequence name="Color">0 1 0.87867 0.57178 0 1 1 0.87867 0.57178 0</ColorSequence>
        <float name="Drag">0</float>
        <token name="EmissionDirection">1</token>
        <bool name="Enabled">false</bool>
@@ -1931,7 +1931,7 @@
         <Z>0</Z>
        </Vector3>
        <float name="Brightness">9.375</float>
-       <ColorSequence name="Color">0 1 0.29764 0.78929 0 1 1 0.29764 0.78929 0</ColorSequence>
+       <ColorSequence name="Color">0 1 0.94147 0.64882 0 1 1 0.94147 0.64882 0</ColorSequence>
        <float name="Drag">0</float>
        <token name="EmissionDirection">1</token>
        <bool name="Enabled">false</bool>
@@ -1977,7 +1977,7 @@
         <Z>0</Z>
        </Vector3>
        <float name="Brightness">1.25</float>
-       <ColorSequence name="Color">0 0.88142 0.40708 1 0 1 0.88142 0.40708 1 0</ColorSequence>
+       <ColorSequence name="Color">0 1 0.87867 0.57178 0 1 1 0.87867 0.57178 0</ColorSequence>
        <float name="Drag">0</float>
        <token name="EmissionDirection">1</token>
        <bool name="Enabled">false</bool>
@@ -2042,7 +2042,7 @@
         <Z>0</Z>
        </Vector3>
        <float name="Brightness">0.3</float>
-       <ColorSequence name="Color">0 0.87506 0.37531 1 0 1 0.87506 0.37531 1 0</ColorSequence>
+       <ColorSequence name="Color">0 1 0.87217 0.54883 0 1 1 0.87217 0.54883 0</ColorSequence>
        <float name="Drag">0</float>
        <token name="EmissionDirection">1</token>
        <bool name="Enabled">false</bool>
@@ -2088,7 +2088,7 @@
         <Z>0</Z>
        </Vector3>
        <float name="Brightness">0.315</float>
-       <ColorSequence name="Color">0 0.86871 0.34354 1 0 1 0.86871 0.34354 1 0</ColorSequence>
+       <ColorSequence name="Color">0 1 0.86567 0.52589 0 1 1 0.86567 0.52589 0</ColorSequence>
        <float name="Drag">0</float>
        <token name="EmissionDirection">1</token>
        <bool name="Enabled">false</bool>
@@ -2134,7 +2134,7 @@
         <Z>0</Z>
        </Vector3>
        <float name="Brightness">2.815</float>
-       <ColorSequence name="Color">0 0.856 0.28 1 0 1 0.856 0.28 1 0</ColorSequence>
+       <ColorSequence name="Color">0 1 0.85833 0.5 0 1 1 0.85833 0.5 0</ColorSequence>
        <float name="Drag">0</float>
        <token name="EmissionDirection">1</token>
        <bool name="Enabled">false</bool>
@@ -2180,7 +2180,7 @@
         <Z>0</Z>
        </Vector3>
        <float name="Brightness">2.815</float>
-       <ColorSequence name="Color">0 0.856 0.28 1 0 1 0.856 0.28 1 0</ColorSequence>
+       <ColorSequence name="Color">0 1 0.85833 0.5 0 1 1 0.85833 0.5 0</ColorSequence>
        <float name="Drag">0</float>
        <token name="EmissionDirection">1</token>
        <bool name="Enabled">false</bool>
@@ -2226,7 +2226,7 @@
         <Z>0</Z>
        </Vector3>
        <float name="Brightness">0.315</float>
-       <ColorSequence name="Color">0 0.86941 0.34705 1 0 1 0.86941 0.34705 1 0</ColorSequence>
+       <ColorSequence name="Color">0 1 0.86639 0.52842 0 1 1 0.86639 0.52842 0</ColorSequence>
        <float name="Drag">0</float>
        <token name="EmissionDirection">1</token>
        <bool name="Enabled">false</bool>
@@ -2287,7 +2287,7 @@
       <R21>0</R21>
       <R22>1</R22>
      </CoordinateFrame>
-     <Color3uint8 name="Color3uint8">4294490348</Color3uint8>
+     <Color3uint8 name="Color3uint8">4294504912</Color3uint8>
      <token name="Material">272</token>
      <Content name="MeshId">
       <url>rbxassetid://4681227436</url>
@@ -2340,7 +2340,7 @@
       <R21>0</R21>
       <R22>1</R22>
      </CoordinateFrame>
-     <Color3uint8 name="Color3uint8">4287375525</Color3uint8>
+     <Color3uint8 name="Color3uint8">4294957952</Color3uint8>
      <token name="Material">256</token>
      <Vector3 name="size">
       <X>239.6</X>
@@ -2360,7 +2360,7 @@
        <Z>0</Z>
       </Vector3>
       <float name="Brightness">10</float>
-      <ColorSequence name="Color">0 0.892 0.46 1 0 1 0.892 0.46 1 0</ColorSequence>
+      <ColorSequence name="Color">0 1 0.8895 0.61 0 1 1 0.8895 0.61 0</ColorSequence>
       <float name="Drag">0</float>
       <token name="EmissionDirection">3</token>
       <bool name="Enabled">false</bool>
@@ -2406,7 +2406,7 @@
        <Z>0</Z>
       </Vector3>
       <float name="Brightness">1.875</float>
-      <ColorSequence name="Color">0 0.88282 0.4141 1 0 1 0.88282 0.4141 1 0</ColorSequence>
+      <ColorSequence name="Color">0 1 0.88011 0.57685 0 1 1 0.88011 0.57685 0</ColorSequence>
       <float name="Drag">2.25</float>
       <token name="EmissionDirection">1</token>
       <bool name="Enabled">false</bool>
@@ -2415,7 +2415,7 @@
       <token name="FlipbookMode">1</token>
       <bool name="FlipbookStartRandom">false</bool>
       <NumberRange name="Lifetime">0.3 0.6</NumberRange>
-      <float name="LightEmission">0.55</float>
+      <float name="LightEmission">0.75</float>
       <float name="LightInfluence">0</float>
       <bool name="LockedToPart">false</bool>
       <token name="Orientation">2</token>
@@ -2452,7 +2452,7 @@
        <Z>0</Z>
       </Vector3>
       <float name="Brightness">1.875</float>
-      <ColorSequence name="Color">0 0.88282 0.4141 1 0 1 0.88282 0.4141 1 0</ColorSequence>
+      <ColorSequence name="Color">0 1 0.88011 0.57685 0 1 1 0.88011 0.57685 0</ColorSequence>
       <float name="Drag">2.25</float>
       <token name="EmissionDirection">1</token>
       <bool name="Enabled">false</bool>
@@ -2461,7 +2461,7 @@
       <token name="FlipbookMode">1</token>
       <bool name="FlipbookStartRandom">false</bool>
       <NumberRange name="Lifetime">0.3 0.6</NumberRange>
-      <float name="LightEmission">0.55</float>
+      <float name="LightEmission">0.75</float>
       <float name="LightInfluence">0</float>
       <bool name="LockedToPart">false</bool>
       <token name="Orientation">2</token>
@@ -2498,7 +2498,7 @@
        <Z>0</Z>
       </Vector3>
       <float name="Brightness">1.875</float>
-      <ColorSequence name="Color">0 1 0.50941 0.85282 0 1 1 0.50941 0.85282 0</ColorSequence>
+      <ColorSequence name="Color">0 1 0.95912 0.75471 0 1 1 0.95912 0.75471 0</ColorSequence>
       <float name="Drag">2.25</float>
       <token name="EmissionDirection">1</token>
       <bool name="Enabled">false</bool>
@@ -2507,7 +2507,7 @@
       <token name="FlipbookMode">1</token>
       <bool name="FlipbookStartRandom">false</bool>
       <NumberRange name="Lifetime">0.3 0.6</NumberRange>
-      <float name="LightEmission">0.55</float>
+      <float name="LightEmission">0.75</float>
       <float name="LightInfluence">0</float>
       <bool name="LockedToPart">false</bool>
       <token name="Orientation">2</token>
@@ -2544,7 +2544,7 @@
        <Z>0</Z>
       </Vector3>
       <float name="Brightness">1.875</float>
-      <ColorSequence name="Color">0 0.88282 0.4141 1 0 1 0.88282 0.4141 1 0</ColorSequence>
+      <ColorSequence name="Color">0 1 0.88011 0.57685 0 1 1 0.88011 0.57685 0</ColorSequence>
       <float name="Drag">2.25</float>
       <token name="EmissionDirection">1</token>
       <bool name="Enabled">false</bool>
@@ -2553,7 +2553,7 @@
       <token name="FlipbookMode">1</token>
       <bool name="FlipbookStartRandom">false</bool>
       <NumberRange name="Lifetime">0.3 0.6</NumberRange>
-      <float name="LightEmission">0.55</float>
+      <float name="LightEmission">0.75</float>
       <float name="LightInfluence">0</float>
       <bool name="LockedToPart">false</bool>
       <token name="Orientation">2</token>
@@ -2608,7 +2608,7 @@
         <Z>0</Z>
        </Vector3>
        <float name="Brightness">0.315</float>
-       <ColorSequence name="Color">0 0.892 0.46 1 0 1 0.892 0.46 1 0</ColorSequence>
+       <ColorSequence name="Color">0 1 0.8895 0.61 0 1 1 0.8895 0.61 0</ColorSequence>
        <float name="Drag">0</float>
        <token name="EmissionDirection">1</token>
        <bool name="Enabled">false</bool>
@@ -2617,7 +2617,7 @@
        <token name="FlipbookMode">0</token>
        <bool name="FlipbookStartRandom">false</bool>
        <NumberRange name="Lifetime">1 1</NumberRange>
-       <float name="LightEmission">0.55</float>
+       <float name="LightEmission">0.75</float>
        <float name="LightInfluence">0</float>
        <bool name="LockedToPart">true</bool>
        <token name="Orientation">1</token>
@@ -2655,7 +2655,7 @@
        <Z>0</Z>
       </Vector3>
       <float name="Brightness">10</float>
-      <ColorSequence name="Color">0 0.892 0.46 1 0 1 0.892 0.46 1 0</ColorSequence>
+      <ColorSequence name="Color">0 1 0.8895 0.61 0 1 1 0.8895 0.61 0</ColorSequence>
       <float name="Drag">0</float>
       <token name="EmissionDirection">3</token>
       <bool name="Enabled">false</bool>
@@ -2701,7 +2701,7 @@
        <Z>0</Z>
       </Vector3>
       <float name="Brightness">10</float>
-      <ColorSequence name="Color">0 1 0.33292 0.79988 0 1 1 0.33292 0.79988 0</ColorSequence>
+      <ColorSequence name="Color">0 1 0.94441 0.66646 0 1 1 0.94441 0.66646 0</ColorSequence>
       <float name="Drag">0</float>
       <token name="EmissionDirection">3</token>
       <bool name="Enabled">false</bool>
@@ -2747,7 +2747,7 @@
        <Z>0</Z>
       </Vector3>
       <float name="Brightness">1.875</float>
-      <ColorSequence name="Color">0 1 0.50941 0.85282 0 1 1 0.50941 0.85282 0</ColorSequence>
+      <ColorSequence name="Color">0 1 0.95912 0.75471 0 1 1 0.95912 0.75471 0</ColorSequence>
       <float name="Drag">2.25</float>
       <token name="EmissionDirection">1</token>
       <bool name="Enabled">false</bool>
@@ -2756,7 +2756,7 @@
       <token name="FlipbookMode">1</token>
       <bool name="FlipbookStartRandom">false</bool>
       <NumberRange name="Lifetime">0.3 0.6</NumberRange>
-      <float name="LightEmission">0.55</float>
+      <float name="LightEmission">0.75</float>
       <float name="LightInfluence">0</float>
       <bool name="LockedToPart">false</bool>
       <token name="Orientation">2</token>
@@ -2793,7 +2793,7 @@
        <Z>0</Z>
       </Vector3>
       <float name="Brightness">1.875</float>
-      <ColorSequence name="Color">0 1 0.50941 0.85282 0 1 1 0.50941 0.85282 0</ColorSequence>
+      <ColorSequence name="Color">0 1 0.95912 0.75471 0 1 1 0.95912 0.75471 0</ColorSequence>
       <float name="Drag">2.25</float>
       <token name="EmissionDirection">1</token>
       <bool name="Enabled">false</bool>
@@ -2802,7 +2802,7 @@
       <token name="FlipbookMode">1</token>
       <bool name="FlipbookStartRandom">false</bool>
       <NumberRange name="Lifetime">0.3 0.6</NumberRange>
-      <float name="LightEmission">0.55</float>
+      <float name="LightEmission">0.75</float>
       <float name="LightInfluence">0</float>
       <bool name="LockedToPart">false</bool>
       <token name="Orientation">2</token>
@@ -2839,7 +2839,7 @@
        <Z>0</Z>
       </Vector3>
       <float name="Brightness">1.875</float>
-      <ColorSequence name="Color">0 1 0.50941 0.85282 0 1 1 0.50941 0.85282 0</ColorSequence>
+      <ColorSequence name="Color">0 1 0.95912 0.75471 0 1 1 0.95912 0.75471 0</ColorSequence>
       <float name="Drag">2.25</float>
       <token name="EmissionDirection">1</token>
       <bool name="Enabled">false</bool>
@@ -2848,7 +2848,7 @@
       <token name="FlipbookMode">1</token>
       <bool name="FlipbookStartRandom">false</bool>
       <NumberRange name="Lifetime">0.3 0.6</NumberRange>
-      <float name="LightEmission">0.55</float>
+      <float name="LightEmission">0.75</float>
       <float name="LightInfluence">0</float>
       <bool name="LockedToPart">false</bool>
       <token name="Orientation">2</token>
@@ -2885,7 +2885,7 @@
        <Z>0</Z>
       </Vector3>
       <float name="Brightness">1.875</float>
-      <ColorSequence name="Color">0 0.88282 0.4141 1 0 1 0.88282 0.4141 1 0</ColorSequence>
+      <ColorSequence name="Color">0 1 0.88011 0.57685 0 1 1 0.88011 0.57685 0</ColorSequence>
       <float name="Drag">2.25</float>
       <token name="EmissionDirection">1</token>
       <bool name="Enabled">false</bool>
@@ -2894,7 +2894,7 @@
       <token name="FlipbookMode">1</token>
       <bool name="FlipbookStartRandom">false</bool>
       <NumberRange name="Lifetime">0.3 0.6</NumberRange>
-      <float name="LightEmission">0.55</float>
+      <float name="LightEmission">0.75</float>
       <float name="LightInfluence">0</float>
       <bool name="LockedToPart">false</bool>
       <token name="Orientation">2</token>
@@ -2931,7 +2931,7 @@
        <Z>0</Z>
       </Vector3>
       <float name="Brightness">1.875</float>
-      <ColorSequence name="Color">0 1 0.50941 0.85282 0 1 1 0.50941 0.85282 0</ColorSequence>
+      <ColorSequence name="Color">0 1 0.95912 0.75471 0 1 1 0.95912 0.75471 0</ColorSequence>
       <float name="Drag">2.25</float>
       <token name="EmissionDirection">1</token>
       <bool name="Enabled">false</bool>
@@ -2940,7 +2940,7 @@
       <token name="FlipbookMode">1</token>
       <bool name="FlipbookStartRandom">false</bool>
       <NumberRange name="Lifetime">0.3 0.6</NumberRange>
-      <float name="LightEmission">0.55</float>
+      <float name="LightEmission">0.75</float>
       <float name="LightInfluence">0</float>
       <bool name="LockedToPart">false</bool>
       <token name="Orientation">2</token>
@@ -2977,7 +2977,7 @@
        <Z>0</Z>
       </Vector3>
       <float name="Brightness">10</float>
-      <ColorSequence name="Color">0 1 0.33292 0.79988 0 1 1 0.33292 0.79988 0</ColorSequence>
+      <ColorSequence name="Color">0 1 0.94441 0.66646 0 1 1 0.94441 0.66646 0</ColorSequence>
       <float name="Drag">0</float>
       <token name="EmissionDirection">3</token>
       <bool name="Enabled">false</bool>
@@ -3023,7 +3023,7 @@
        <Z>0</Z>
       </Vector3>
       <float name="Brightness">1.875</float>
-      <ColorSequence name="Color">0 0.88282 0.4141 1 0 1 0.88282 0.4141 1 0</ColorSequence>
+      <ColorSequence name="Color">0 1 0.88011 0.57685 0 1 1 0.88011 0.57685 0</ColorSequence>
       <float name="Drag">2.25</float>
       <token name="EmissionDirection">1</token>
       <bool name="Enabled">false</bool>
@@ -3032,7 +3032,7 @@
       <token name="FlipbookMode">1</token>
       <bool name="FlipbookStartRandom">false</bool>
       <NumberRange name="Lifetime">0.3 0.6</NumberRange>
-      <float name="LightEmission">0.55</float>
+      <float name="LightEmission">0.75</float>
       <float name="LightInfluence">0</float>
       <bool name="LockedToPart">false</bool>
       <token name="Orientation">2</token>
@@ -3087,7 +3087,7 @@
         <Z>0</Z>
        </Vector3>
        <float name="Brightness">0.94</float>
-       <ColorSequence name="Color">0 0.3137 0.23214 0.29801 0 1 0.3137 0.23214 0.29801 0</ColorSequence>
+       <ColorSequence name="Color">0 0.3137 0.30429 0.26351 0 1 0.3137 0.30429 0.26351 0</ColorSequence>
        <float name="Drag">13</float>
        <token name="EmissionDirection">3</token>
        <bool name="Enabled">false</bool>
@@ -3096,7 +3096,7 @@
        <token name="FlipbookMode">1</token>
        <bool name="FlipbookStartRandom">false</bool>
        <NumberRange name="Lifetime">0.3 0.5</NumberRange>
-       <float name="LightEmission">0.55</float>
+       <float name="LightEmission">0.75</float>
        <float name="LightInfluence">0</float>
        <bool name="LockedToPart">true</bool>
        <token name="Orientation">3</token>
@@ -3133,7 +3133,7 @@
         <Z>0</Z>
        </Vector3>
        <float name="Brightness">0.94</float>
-       <ColorSequence name="Color">0 0.3176 0.23502 0.30172 0 1 0.3176 0.23502 0.30172 0</ColorSequence>
+       <ColorSequence name="Color">0 0.3176 0.30807 0.26678 0 1 0.3176 0.30807 0.26678 0</ColorSequence>
        <float name="Drag">13</float>
        <token name="EmissionDirection">3</token>
        <bool name="Enabled">false</bool>
@@ -3142,7 +3142,7 @@
        <token name="FlipbookMode">0</token>
        <bool name="FlipbookStartRandom">false</bool>
        <NumberRange name="Lifetime">0.3 0.5</NumberRange>
-       <float name="LightEmission">0.55</float>
+       <float name="LightEmission">0.75</float>
        <float name="LightInfluence">0</float>
        <bool name="LockedToPart">true</bool>
        <token name="Orientation">3</token>
@@ -3179,7 +3179,7 @@
         <Z>0</Z>
        </Vector3>
        <float name="Brightness">0.94</float>
-       <ColorSequence name="Color">0 0.3137 0.23214 0.29801 0 1 0.3137 0.23214 0.29801 0</ColorSequence>
+       <ColorSequence name="Color">0 0.3137 0.30429 0.26351 0 1 0.3137 0.30429 0.26351 0</ColorSequence>
        <float name="Drag">13</float>
        <token name="EmissionDirection">3</token>
        <bool name="Enabled">false</bool>
@@ -3188,7 +3188,7 @@
        <token name="FlipbookMode">1</token>
        <bool name="FlipbookStartRandom">false</bool>
        <NumberRange name="Lifetime">0.3 0.5</NumberRange>
-       <float name="LightEmission">0.55</float>
+       <float name="LightEmission">0.75</float>
        <float name="LightInfluence">0</float>
        <bool name="LockedToPart">true</bool>
        <token name="Orientation">0</token>
@@ -3225,7 +3225,7 @@
         <Z>0</Z>
        </Vector3>
        <float name="Brightness">2.5</float>
-       <ColorSequence name="Color">0 0.3137 0.23214 0.29801 0 1 0.3137 0.23214 0.29801 0</ColorSequence>
+       <ColorSequence name="Color">0 0.3137 0.30429 0.26351 0 1 0.3137 0.30429 0.26351 0</ColorSequence>
        <float name="Drag">13</float>
        <token name="EmissionDirection">4</token>
        <bool name="Enabled">false</bool>
@@ -3234,7 +3234,7 @@
        <token name="FlipbookMode">1</token>
        <bool name="FlipbookStartRandom">false</bool>
        <NumberRange name="Lifetime">0.3 2</NumberRange>
-       <float name="LightEmission">0.55</float>
+       <float name="LightEmission">0.75</float>
        <float name="LightInfluence">0</float>
        <bool name="LockedToPart">true</bool>
        <token name="Orientation">0</token>
@@ -3317,7 +3317,7 @@
         <Z>0</Z>
        </Vector3>
        <float name="Brightness">0.94</float>
-       <ColorSequence name="Color">0 0.3137 0.23214 0.29801 0 1 0.3137 0.23214 0.29801 0</ColorSequence>
+       <ColorSequence name="Color">0 0.3137 0.30429 0.26351 0 1 0.3137 0.30429 0.26351 0</ColorSequence>
        <float name="Drag">13</float>
        <token name="EmissionDirection">3</token>
        <bool name="Enabled">false</bool>
@@ -3326,7 +3326,7 @@
        <token name="FlipbookMode">1</token>
        <bool name="FlipbookStartRandom">false</bool>
        <NumberRange name="Lifetime">0.3 0.5</NumberRange>
-       <float name="LightEmission">0.55</float>
+       <float name="LightEmission">0.75</float>
        <float name="LightInfluence">0</float>
        <bool name="LockedToPart">true</bool>
        <token name="Orientation">0</token>
@@ -3363,7 +3363,7 @@
         <Z>0</Z>
        </Vector3>
        <float name="Brightness">0.94</float>
-       <ColorSequence name="Color">0 0.3137 0.23214 0.29801 0 1 0.3137 0.23214 0.29801 0</ColorSequence>
+       <ColorSequence name="Color">0 0.3137 0.30429 0.26351 0 1 0.3137 0.30429 0.26351 0</ColorSequence>
        <float name="Drag">13</float>
        <token name="EmissionDirection">3</token>
        <bool name="Enabled">false</bool>
@@ -3372,7 +3372,7 @@
        <token name="FlipbookMode">1</token>
        <bool name="FlipbookStartRandom">false</bool>
        <NumberRange name="Lifetime">0.3 0.5</NumberRange>
-       <float name="LightEmission">0.55</float>
+       <float name="LightEmission">0.75</float>
        <float name="LightInfluence">0</float>
        <bool name="LockedToPart">true</bool>
        <token name="Orientation">0</token>
@@ -3409,7 +3409,7 @@
         <Z>0</Z>
        </Vector3>
        <float name="Brightness">2.5</float>
-       <ColorSequence name="Color">0 0.3137 0.23214 0.29801 0 1 0.3137 0.23214 0.29801 0</ColorSequence>
+       <ColorSequence name="Color">0 0.3137 0.30429 0.26351 0 1 0.3137 0.30429 0.26351 0</ColorSequence>
        <float name="Drag">13</float>
        <token name="EmissionDirection">4</token>
        <bool name="Enabled">false</bool>
@@ -3418,7 +3418,7 @@
        <token name="FlipbookMode">1</token>
        <bool name="FlipbookStartRandom">false</bool>
        <NumberRange name="Lifetime">0.3 2</NumberRange>
-       <float name="LightEmission">0.55</float>
+       <float name="LightEmission">0.75</float>
        <float name="LightInfluence">0</float>
        <bool name="LockedToPart">true</bool>
        <token name="Orientation">0</token>
@@ -3455,7 +3455,7 @@
         <Z>0</Z>
        </Vector3>
        <float name="Brightness">2.5</float>
-       <ColorSequence name="Color">0 0.3137 0.23214 0.29801 0 1 0.3137 0.23214 0.29801 0</ColorSequence>
+       <ColorSequence name="Color">0 0.3137 0.30429 0.26351 0 1 0.3137 0.30429 0.26351 0</ColorSequence>
        <float name="Drag">13</float>
        <token name="EmissionDirection">4</token>
        <bool name="Enabled">false</bool>
@@ -3464,7 +3464,7 @@
        <token name="FlipbookMode">1</token>
        <bool name="FlipbookStartRandom">false</bool>
        <NumberRange name="Lifetime">0.3 2</NumberRange>
-       <float name="LightEmission">0.55</float>
+       <float name="LightEmission">0.75</float>
        <float name="LightInfluence">0</float>
        <bool name="LockedToPart">true</bool>
        <token name="Orientation">0</token>
@@ -3501,7 +3501,7 @@
         <Z>0</Z>
        </Vector3>
        <float name="Brightness">0.94</float>
-       <ColorSequence name="Color">0 0.3176 0.23502 0.30172 0 1 0.3176 0.23502 0.30172 0</ColorSequence>
+       <ColorSequence name="Color">0 0.3176 0.30807 0.26678 0 1 0.3176 0.30807 0.26678 0</ColorSequence>
        <float name="Drag">13</float>
        <token name="EmissionDirection">3</token>
        <bool name="Enabled">false</bool>
@@ -3510,7 +3510,7 @@
        <token name="FlipbookMode">1</token>
        <bool name="FlipbookStartRandom">false</bool>
        <NumberRange name="Lifetime">0.3 0.5</NumberRange>
-       <float name="LightEmission">0.55</float>
+       <float name="LightEmission">0.75</float>
        <float name="LightInfluence">0</float>
        <bool name="LockedToPart">true</bool>
        <token name="Orientation">3</token>
@@ -3547,7 +3547,7 @@
         <Z>0</Z>
        </Vector3>
        <float name="Brightness">0.94</float>
-       <ColorSequence name="Color">0 0.3176 0.23502 0.30172 0 1 0.3176 0.23502 0.30172 0</ColorSequence>
+       <ColorSequence name="Color">0 0.3176 0.30807 0.26678 0 1 0.3176 0.30807 0.26678 0</ColorSequence>
        <float name="Drag">13</float>
        <token name="EmissionDirection">3</token>
        <bool name="Enabled">false</bool>
@@ -3593,7 +3593,7 @@
         <Z>0</Z>
        </Vector3>
        <float name="Brightness">0.94</float>
-       <ColorSequence name="Color">0 0.3137 0.23214 0.29801 0 1 0.3137 0.23214 0.29801 0</ColorSequence>
+       <ColorSequence name="Color">0 0.3137 0.30429 0.26351 0 1 0.3137 0.30429 0.26351 0</ColorSequence>
        <float name="Drag">13</float>
        <token name="EmissionDirection">3</token>
        <bool name="Enabled">false</bool>
@@ -3602,7 +3602,7 @@
        <token name="FlipbookMode">1</token>
        <bool name="FlipbookStartRandom">false</bool>
        <NumberRange name="Lifetime">0.3 0.5</NumberRange>
-       <float name="LightEmission">0.55</float>
+       <float name="LightEmission">0.75</float>
        <float name="LightInfluence">0</float>
        <bool name="LockedToPart">true</bool>
        <token name="Orientation">0</token>
@@ -3639,7 +3639,7 @@
         <Z>0</Z>
        </Vector3>
        <float name="Brightness">2.5</float>
-       <ColorSequence name="Color">0 0.3137 0.23214 0.29801 0 1 0.3137 0.23214 0.29801 0</ColorSequence>
+       <ColorSequence name="Color">0 0.3137 0.30429 0.26351 0 1 0.3137 0.30429 0.26351 0</ColorSequence>
        <float name="Drag">13</float>
        <token name="EmissionDirection">4</token>
        <bool name="Enabled">false</bool>
@@ -3648,7 +3648,7 @@
        <token name="FlipbookMode">1</token>
        <bool name="FlipbookStartRandom">false</bool>
        <NumberRange name="Lifetime">0.3 2</NumberRange>
-       <float name="LightEmission">0.55</float>
+       <float name="LightEmission">0.75</float>
        <float name="LightInfluence">0</float>
        <bool name="LockedToPart">true</bool>
        <token name="Orientation">0</token>
@@ -3685,7 +3685,7 @@
         <Z>0</Z>
        </Vector3>
        <float name="Brightness">1</float>
-       <ColorSequence name="Color">0 1 0.74 0.95 0 1 1 0.74 0.95 0</ColorSequence>
+       <ColorSequence name="Color">0 1 0.97 0.84 0 1 1 0.97 0.84 0</ColorSequence>
        <float name="Drag">0</float>
        <token name="EmissionDirection">1</token>
        <bool name="Enabled">false</bool>
@@ -3694,7 +3694,7 @@
        <token name="FlipbookMode">1</token>
        <bool name="FlipbookStartRandom">false</bool>
        <NumberRange name="Lifetime">7 7</NumberRange>
-       <float name="LightEmission">0.55</float>
+       <float name="LightEmission">0.75</float>
        <float name="LightInfluence">0</float>
        <bool name="LockedToPart">true</bool>
        <token name="Orientation">3</token>
@@ -3778,7 +3778,7 @@
        <Z>0</Z>
       </Vector3>
       <float name="Brightness">10</float>
-      <ColorSequence name="Color">0 1 0.33292 0.79988 0 1 1 0.33292 0.79988 0</ColorSequence>
+      <ColorSequence name="Color">0 1 0.94441 0.66646 0 1 1 0.94441 0.66646 0</ColorSequence>
       <float name="Drag">0</float>
       <token name="EmissionDirection">3</token>
       <bool name="Enabled">false</bool>
@@ -3824,7 +3824,7 @@
        <Z>0</Z>
       </Vector3>
       <float name="Brightness">10</float>
-      <ColorSequence name="Color">0 0.892 0.46 1 0 1 0.892 0.46 1 0</ColorSequence>
+      <ColorSequence name="Color">0 1 0.8895 0.61 0 1 1 0.8895 0.61 0</ColorSequence>
       <float name="Drag">0</float>
       <token name="EmissionDirection">3</token>
       <bool name="Enabled">false</bool>
@@ -3884,7 +3884,7 @@
       <R21>0</R21>
       <R22>1</R22>
      </CoordinateFrame>
-     <Color3uint8 name="Color3uint8">4294274014</Color3uint8>
+     <Color3uint8 name="Color3uint8">4294955371</Color3uint8>
      <token name="Material">288</token>
      <Vector3 name="size">
       <X>1</X>
@@ -3938,12 +3938,12 @@
        <Ref name="Attachment0">R99</Ref>
        <Ref name="Attachment1">R98</Ref>
        <float name="Brightness">1</float>
-       <ColorSequence name="Color">0 1 0.43885 0.83166 0 1 1 0.43885 0.83166 0</ColorSequence>
+       <ColorSequence name="Color">0 1 0.95324 0.71942 0 1 1 0.95324 0.71942 0</ColorSequence>
        <float name="CurveSize0">0</float>
        <float name="CurveSize1">0</float>
        <bool name="Enabled">false</bool>
        <bool name="FaceCamera">true</bool>
-       <float name="LightEmission">0.55</float>
+       <float name="LightEmission">0.6</float>
        <float name="LightInfluence">0</float>
        <int name="Segments">10</int>
        <Content name="Texture">
@@ -3964,12 +3964,12 @@
        <Ref name="Attachment0">R99</Ref>
        <Ref name="Attachment1">R98</Ref>
        <float name="Brightness">5.13</float>
-       <ColorSequence name="Color">0 0.86095 0.30475 1 0 1 0.86095 0.30475 1 0</ColorSequence>
+       <ColorSequence name="Color">0 1 0.85833 0.5 0 1 1 0.85833 0.5 0</ColorSequence>
        <float name="CurveSize0">0</float>
        <float name="CurveSize1">0</float>
        <bool name="Enabled">false</bool>
        <bool name="FaceCamera">true</bool>
-       <float name="LightEmission">0.55</float>
+       <float name="LightEmission">0.75</float>
        <float name="LightInfluence">0</float>
        <int name="Segments">10</int>
        <Content name="Texture">
@@ -3990,12 +3990,12 @@
        <Ref name="Attachment0">R99</Ref>
        <Ref name="Attachment1">R98</Ref>
        <float name="Brightness">50</float>
-       <ColorSequence name="Color">0 0.848 0.24 1 0 1 0.848 0.24 1 0</ColorSequence>
+       <ColorSequence name="Color">0 1 0.85833 0.5 0 1 1 0.85833 0.5 0</ColorSequence>
        <float name="CurveSize0">0</float>
        <float name="CurveSize1">0</float>
        <bool name="Enabled">false</bool>
        <bool name="FaceCamera">true</bool>
-       <float name="LightEmission">0.55</float>
+       <float name="LightEmission">0.75</float>
        <float name="LightInfluence">0</float>
        <int name="Segments">10</int>
        <Content name="Texture">
@@ -4035,7 +4035,7 @@
        <Ref name="Attachment0">R103</Ref>
        <Ref name="Attachment1">R98</Ref>
        <float name="Brightness">1</float>
-       <ColorSequence name="Color">0 0.848 0.24 1 0 1 0.848 0.24 1 0</ColorSequence>
+       <ColorSequence name="Color">0 1 0.85833 0.5 0 1 1 0.85833 0.5 0</ColorSequence>
        <float name="CurveSize0">0</float>
        <float name="CurveSize1">0</float>
        <bool name="Enabled">false</bool>
@@ -4061,12 +4061,12 @@
        <Ref name="Attachment0">R103</Ref>
        <Ref name="Attachment1">R98</Ref>
        <float name="Brightness">10</float>
-       <ColorSequence name="Color">0 0.86235 0.31177 1 0 1 0.86235 0.31177 1 0</ColorSequence>
+       <ColorSequence name="Color">0 1 0.85917 0.50294 0 1 1 0.85917 0.50294 0</ColorSequence>
        <float name="CurveSize0">0</float>
        <float name="CurveSize1">0</float>
        <bool name="Enabled">false</bool>
        <bool name="FaceCamera">true</bool>
-       <float name="LightEmission">0.55</float>
+       <float name="LightEmission">0.7</float>
        <float name="LightInfluence">0</float>
        <int name="Segments">10</int>
        <Content name="Texture">
@@ -4087,7 +4087,7 @@
        <Ref name="Attachment0">R103</Ref>
        <Ref name="Attachment1">R98</Ref>
        <float name="Brightness">7.18</float>
-       <ColorSequence name="Color">0 1 0.43885 0.83166 0 1 1 0.43885 0.83166 0</ColorSequence>
+       <ColorSequence name="Color">0 1 0.95324 0.71942 0 1 1 0.95324 0.71942 0</ColorSequence>
        <float name="CurveSize0">0</float>
        <float name="CurveSize1">0</float>
        <bool name="Enabled">false</bool>
@@ -4113,7 +4113,7 @@
        <Ref name="Attachment0">R103</Ref>
        <Ref name="Attachment1">R98</Ref>
        <float name="Brightness">1</float>
-       <ColorSequence name="Color">0 1 0.43885 0.83166 0 1 1 0.43885 0.83166 0</ColorSequence>
+       <ColorSequence name="Color">0 1 0.95324 0.71942 0 1 1 0.95324 0.71942 0</ColorSequence>
        <float name="CurveSize0">0</float>
        <float name="CurveSize1">0</float>
        <bool name="Enabled">false</bool>
@@ -4139,7 +4139,7 @@
        <Ref name="Attachment0">R103</Ref>
        <Ref name="Attachment1">R98</Ref>
        <float name="Brightness">1</float>
-       <ColorSequence name="Color">0 0.848 0.24 1 0 1 0.848 0.24 1 0</ColorSequence>
+       <ColorSequence name="Color">0 1 0.85833 0.5 0 1 1 0.85833 0.5 0</ColorSequence>
        <float name="CurveSize0">0</float>
        <float name="CurveSize1">0</float>
        <bool name="Enabled">false</bool>
@@ -4165,7 +4165,7 @@
        <Ref name="Attachment0">R103</Ref>
        <Ref name="Attachment1">R98</Ref>
        <float name="Brightness">1</float>
-       <ColorSequence name="Color">0 0.848 0.24 1 0 1 0.848 0.24 1 0</ColorSequence>
+       <ColorSequence name="Color">0 1 0.85833 0.5 0 1 1 0.85833 0.5 0</ColorSequence>
        <float name="CurveSize0">0</float>
        <float name="CurveSize1">0</float>
        <bool name="Enabled">false</bool>
@@ -4191,12 +4191,12 @@
        <Ref name="Attachment0">R103</Ref>
        <Ref name="Attachment1">R98</Ref>
        <float name="Brightness">10</float>
-       <ColorSequence name="Color">0 0.86235 0.31177 1 0 1 0.86235 0.31177 1 0</ColorSequence>
+       <ColorSequence name="Color">0 1 0.85917 0.50294 0 1 1 0.85917 0.50294 0</ColorSequence>
        <float name="CurveSize0">0</float>
        <float name="CurveSize1">0</float>
        <bool name="Enabled">false</bool>
        <bool name="FaceCamera">true</bool>
-       <float name="LightEmission">0.55</float>
+       <float name="LightEmission">0.75</float>
        <float name="LightInfluence">0</float>
        <int name="Segments">10</int>
        <Content name="Texture">
@@ -4217,7 +4217,7 @@
        <Ref name="Attachment0">R103</Ref>
        <Ref name="Attachment1">R98</Ref>
        <float name="Brightness">1</float>
-       <ColorSequence name="Color">0 0.848 0.24 1 0 1 0.848 0.24 1 0</ColorSequence>
+       <ColorSequence name="Color">0 1 0.85833 0.5 0 1 1 0.85833 0.5 0</ColorSequence>
        <float name="CurveSize0">0</float>
        <float name="CurveSize1">0</float>
        <bool name="Enabled">false</bool>
@@ -4243,7 +4243,7 @@
        <Ref name="Attachment0">R103</Ref>
        <Ref name="Attachment1">R98</Ref>
        <float name="Brightness">2.05</float>
-       <ColorSequence name="Color">0 0.87999 0.39997 1 0 1 0.87999 0.39997 1 0</ColorSequence>
+       <ColorSequence name="Color">0 1 0.87722 0.56664 0 1 1 0.87722 0.56664 0</ColorSequence>
        <float name="CurveSize0">0</float>
        <float name="CurveSize1">0</float>
        <bool name="Enabled">false</bool>
@@ -4287,7 +4287,7 @@
       <R21>0</R21>
       <R22>-1</R22>
      </CoordinateFrame>
-     <Color3uint8 name="Color3uint8">4292761855</Color3uint8>
+     <Color3uint8 name="Color3uint8">4294958471</Color3uint8>
      <token name="Material">288</token>
      <Content name="MeshId">
       <url>rbxassetid://13643725880</url>
@@ -4354,7 +4354,7 @@
       <R21>0</R21>
       <R22>1</R22>
      </CoordinateFrame>
-     <Color3uint8 name="Color3uint8">4294490348</Color3uint8>
+     <Color3uint8 name="Color3uint8">4294504912</Color3uint8>
      <token name="Material">272</token>
      <Content name="MeshId">
       <url>rbxassetid://1474874211</url>
@@ -4402,7 +4402,7 @@
       <R21>0</R21>
       <R22>1</R22>
      </CoordinateFrame>
-     <Color3uint8 name="Color3uint8">4288903325</Color3uint8>
+     <Color3uint8 name="Color3uint8">4288912779</Color3uint8>
      <token name="Material">256</token>
      <Vector3 name="size">
       <X>0.1</X>
@@ -4437,12 +4437,12 @@
        <Ref name="Attachment0">R117</Ref>
        <Ref name="Attachment1">R131</Ref>
        <float name="Brightness">0.125</float>
-       <ColorSequence name="Color">0 0.5843 0.43238 0.55509 0 1 0.5843 0.43238 0.55509 0</ColorSequence>
+       <ColorSequence name="Color">0 0.5843 0.56677 0.49081 0 1 0.5843 0.56677 0.49081 0</ColorSequence>
        <float name="CurveSize0">0</float>
        <float name="CurveSize1">0</float>
        <bool name="Enabled">false</bool>
        <bool name="FaceCamera">false</bool>
-       <float name="LightEmission">0.55</float>
+       <float name="LightEmission">0.7</float>
        <float name="LightInfluence">0</float>
        <int name="Segments">15</int>
        <Content name="Texture">
@@ -4482,12 +4482,12 @@
        <Ref name="Attachment0">R119</Ref>
        <Ref name="Attachment1">R131</Ref>
        <float name="Brightness">0.125</float>
-       <ColorSequence name="Color">0 0.5843 0.43238 0.55509 0 1 0.5843 0.43238 0.55509 0</ColorSequence>
+       <ColorSequence name="Color">0 0.5843 0.56677 0.49081 0 1 0.5843 0.56677 0.49081 0</ColorSequence>
        <float name="CurveSize0">0</float>
        <float name="CurveSize1">0</float>
        <bool name="Enabled">false</bool>
        <bool name="FaceCamera">false</bool>
-       <float name="LightEmission">0.55</float>
+       <float name="LightEmission">0.7</float>
        <float name="LightInfluence">0</float>
        <int name="Segments">15</int>
        <Content name="Texture">
@@ -4527,12 +4527,12 @@
        <Ref name="Attachment0">R121</Ref>
        <Ref name="Attachment1">R131</Ref>
        <float name="Brightness">0.125</float>
-       <ColorSequence name="Color">0 0.5843 0.43238 0.55509 0 1 0.5843 0.43238 0.55509 0</ColorSequence>
+       <ColorSequence name="Color">0 0.5843 0.56677 0.49081 0 1 0.5843 0.56677 0.49081 0</ColorSequence>
        <float name="CurveSize0">0</float>
        <float name="CurveSize1">0</float>
        <bool name="Enabled">false</bool>
        <bool name="FaceCamera">false</bool>
-       <float name="LightEmission">0.55</float>
+       <float name="LightEmission">0.7</float>
        <float name="LightInfluence">0</float>
        <int name="Segments">15</int>
        <Content name="Texture">
@@ -4572,12 +4572,12 @@
        <Ref name="Attachment0">R123</Ref>
        <Ref name="Attachment1">R131</Ref>
        <float name="Brightness">0.125</float>
-       <ColorSequence name="Color">0 0.5843 0.43238 0.55509 0 1 0.5843 0.43238 0.55509 0</ColorSequence>
+       <ColorSequence name="Color">0 0.5843 0.56677 0.49081 0 1 0.5843 0.56677 0.49081 0</ColorSequence>
        <float name="CurveSize0">0</float>
        <float name="CurveSize1">0</float>
        <bool name="Enabled">false</bool>
        <bool name="FaceCamera">false</bool>
-       <float name="LightEmission">0.55</float>
+       <float name="LightEmission">0.7</float>
        <float name="LightInfluence">0</float>
        <int name="Segments">15</int>
        <Content name="Texture">
@@ -4617,12 +4617,12 @@
        <Ref name="Attachment0">R125</Ref>
        <Ref name="Attachment1">R131</Ref>
        <float name="Brightness">0.125</float>
-       <ColorSequence name="Color">0 0.5843 0.43238 0.55509 0 1 0.5843 0.43238 0.55509 0</ColorSequence>
+       <ColorSequence name="Color">0 0.5843 0.56677 0.49081 0 1 0.5843 0.56677 0.49081 0</ColorSequence>
        <float name="CurveSize0">0</float>
        <float name="CurveSize1">0</float>
        <bool name="Enabled">false</bool>
        <bool name="FaceCamera">false</bool>
-       <float name="LightEmission">0.55</float>
+       <float name="LightEmission">0.7</float>
        <float name="LightInfluence">0</float>
        <int name="Segments">15</int>
        <Content name="Texture">
@@ -4662,12 +4662,12 @@
        <Ref name="Attachment0">R127</Ref>
        <Ref name="Attachment1">R131</Ref>
        <float name="Brightness">0.125</float>
-       <ColorSequence name="Color">0 0.5843 0.43238 0.55509 0 1 0.5843 0.43238 0.55509 0</ColorSequence>
+       <ColorSequence name="Color">0 0.5843 0.56677 0.49081 0 1 0.5843 0.56677 0.49081 0</ColorSequence>
        <float name="CurveSize0">0</float>
        <float name="CurveSize1">0</float>
        <bool name="Enabled">false</bool>
        <bool name="FaceCamera">false</bool>
-       <float name="LightEmission">0.55</float>
+       <float name="LightEmission">0.7</float>
        <float name="LightInfluence">0</float>
        <int name="Segments">15</int>
        <Content name="Texture">
@@ -4707,12 +4707,12 @@
        <Ref name="Attachment0">R129</Ref>
        <Ref name="Attachment1">R131</Ref>
        <float name="Brightness">0.125</float>
-       <ColorSequence name="Color">0 0.5843 0.43238 0.55509 0 1 0.5843 0.43238 0.55509 0</ColorSequence>
+       <ColorSequence name="Color">0 0.5843 0.56677 0.49081 0 1 0.5843 0.56677 0.49081 0</ColorSequence>
        <float name="CurveSize0">0</float>
        <float name="CurveSize1">0</float>
        <bool name="Enabled">false</bool>
        <bool name="FaceCamera">false</bool>
-       <float name="LightEmission">0.55</float>
+       <float name="LightEmission">0.7</float>
        <float name="LightInfluence">0</float>
        <int name="Segments">15</int>
        <Content name="Texture">
@@ -4770,7 +4770,7 @@
       <R21>0</R21>
       <R22>1</R22>
      </CoordinateFrame>
-     <Color3uint8 name="Color3uint8">4287375525</Color3uint8>
+     <Color3uint8 name="Color3uint8">4294957952</Color3uint8>
      <token name="Material">256</token>
      <Vector3 name="size">
       <X>239.6</X>
@@ -4790,7 +4790,7 @@
        <Z>0</Z>
       </Vector3>
       <float name="Brightness">10</float>
-      <ColorSequence name="Color">0 0.892 0.46 1 0 1 0.892 0.46 1 0</ColorSequence>
+      <ColorSequence name="Color">0 1 0.8895 0.61 0 1 1 0.8895 0.61 0</ColorSequence>
       <float name="Drag">0</float>
       <token name="EmissionDirection">3</token>
       <bool name="Enabled">false</bool>
@@ -4836,7 +4836,7 @@
        <Z>0</Z>
       </Vector3>
       <float name="Brightness">0</float>
-      <ColorSequence name="Color">0 0.66 0.14 0.62 0 1 0.66 0.14 0.62 0</ColorSequence>
+      <ColorSequence name="Color">0 0.96 0.74 0.34 0 1 0.96 0.74 0.34 0</ColorSequence>
       <float name="Drag">0</float>
       <token name="EmissionDirection">3</token>
       <bool name="Enabled">false</bool>
@@ -4882,7 +4882,7 @@
        <Z>0</Z>
       </Vector3>
       <float name="Brightness">15</float>
-      <ColorSequence name="Color">0 1 0.29764 0.78929 0 1 1 0.29764 0.78929 0</ColorSequence>
+      <ColorSequence name="Color">0 1 0.94147 0.64882 0 1 1 0.94147 0.64882 0</ColorSequence>
       <float name="Drag">2.25</float>
       <token name="EmissionDirection">3</token>
       <bool name="Enabled">false</bool>
@@ -4891,7 +4891,7 @@
       <token name="FlipbookMode">0</token>
       <bool name="FlipbookStartRandom">false</bool>
       <NumberRange name="Lifetime">0.5 1.25</NumberRange>
-      <float name="LightEmission">0.55</float>
+      <float name="LightEmission">0.75</float>
       <float name="LightInfluence">0</float>
       <bool name="LockedToPart">false</bool>
       <token name="Orientation">0</token>
@@ -4928,7 +4928,7 @@
        <Z>0</Z>
       </Vector3>
       <float name="Brightness">0</float>
-      <ColorSequence name="Color">0 0.66 0.14 0.62 0 1 0.66 0.14 0.62 0</ColorSequence>
+      <ColorSequence name="Color">0 0.96 0.74 0.34 0 1 0.96 0.74 0.34 0</ColorSequence>
       <float name="Drag">0</float>
       <token name="EmissionDirection">3</token>
       <bool name="Enabled">false</bool>
@@ -4974,7 +4974,7 @@
        <Z>0</Z>
       </Vector3>
       <float name="Brightness">15</float>
-      <ColorSequence name="Color">0 0.8546 0.27298 1 0 1 0.8546 0.27298 1 0</ColorSequence>
+      <ColorSequence name="Color">0 1 0.85833 0.5 0 1 1 0.85833 0.5 0</ColorSequence>
       <float name="Drag">2.25</float>
       <token name="EmissionDirection">3</token>
       <bool name="Enabled">false</bool>
@@ -4983,7 +4983,7 @@
       <token name="FlipbookMode">0</token>
       <bool name="FlipbookStartRandom">false</bool>
       <NumberRange name="Lifetime">0.5 1.25</NumberRange>
-      <float name="LightEmission">0.55</float>
+      <float name="LightEmission">0.75</float>
       <float name="LightInfluence">0</float>
       <bool name="LockedToPart">false</bool>
       <token name="Orientation">0</token>
@@ -5020,7 +5020,7 @@
        <Z>0</Z>
       </Vector3>
       <float name="Brightness">10</float>
-      <ColorSequence name="Color">0 0.892 0.46 1 0 1 0.892 0.46 1 0</ColorSequence>
+      <ColorSequence name="Color">0 1 0.8895 0.61 0 1 1 0.8895 0.61 0</ColorSequence>
       <float name="Drag">0</float>
       <token name="EmissionDirection">3</token>
       <bool name="Enabled">false</bool>
@@ -5066,7 +5066,7 @@
        <Z>0</Z>
       </Vector3>
       <float name="Brightness">10</float>
-      <ColorSequence name="Color">0 1 0.33292 0.79988 0 1 1 0.33292 0.79988 0</ColorSequence>
+      <ColorSequence name="Color">0 1 0.94441 0.66646 0 1 1 0.94441 0.66646 0</ColorSequence>
       <float name="Drag">0</float>
       <token name="EmissionDirection">3</token>
       <bool name="Enabled">false</bool>
@@ -5112,7 +5112,7 @@
        <Z>0</Z>
       </Vector3>
       <float name="Brightness">15</float>
-      <ColorSequence name="Color">0 0.8546 0.27298 1 0 1 0.8546 0.27298 1 0</ColorSequence>
+      <ColorSequence name="Color">0 1 0.85833 0.5 0 1 1 0.85833 0.5 0</ColorSequence>
       <float name="Drag">2.25</float>
       <token name="EmissionDirection">3</token>
       <bool name="Enabled">false</bool>
@@ -5121,7 +5121,7 @@
       <token name="FlipbookMode">0</token>
       <bool name="FlipbookStartRandom">false</bool>
       <NumberRange name="Lifetime">0.5 1.25</NumberRange>
-      <float name="LightEmission">0.55</float>
+      <float name="LightEmission">0.75</float>
       <float name="LightInfluence">0</float>
       <bool name="LockedToPart">false</bool>
       <token name="Orientation">0</token>
@@ -5158,7 +5158,7 @@
        <Z>0</Z>
       </Vector3>
       <float name="Brightness">10</float>
-      <ColorSequence name="Color">0 1 0.33292 0.79988 0 1 1 0.33292 0.79988 0</ColorSequence>
+      <ColorSequence name="Color">0 1 0.94441 0.66646 0 1 1 0.94441 0.66646 0</ColorSequence>
       <float name="Drag">0</float>
       <token name="EmissionDirection">3</token>
       <bool name="Enabled">false</bool>
@@ -5204,7 +5204,7 @@
        <Z>0</Z>
       </Vector3>
       <float name="Brightness">15</float>
-      <ColorSequence name="Color">0 0.8546 0.27298 1 0 1 0.8546 0.27298 1 0</ColorSequence>
+      <ColorSequence name="Color">0 1 0.85833 0.5 0 1 1 0.85833 0.5 0</ColorSequence>
       <float name="Drag">2.25</float>
       <token name="EmissionDirection">3</token>
       <bool name="Enabled">false</bool>
@@ -5213,7 +5213,7 @@
       <token name="FlipbookMode">0</token>
       <bool name="FlipbookStartRandom">false</bool>
       <NumberRange name="Lifetime">0.5 4</NumberRange>
-      <float name="LightEmission">0.55</float>
+      <float name="LightEmission">0.75</float>
       <float name="LightInfluence">0</float>
       <bool name="LockedToPart">false</bool>
       <token name="Orientation">0</token>
@@ -5250,7 +5250,7 @@
        <Z>0</Z>
       </Vector3>
       <float name="Brightness">15</float>
-      <ColorSequence name="Color">0 1 0.29764 0.78929 0 1 1 0.29764 0.78929 0</ColorSequence>
+      <ColorSequence name="Color">0 1 0.94147 0.64882 0 1 1 0.94147 0.64882 0</ColorSequence>
       <float name="Drag">2.25</float>
       <token name="EmissionDirection">3</token>
       <bool name="Enabled">false</bool>
@@ -5259,7 +5259,7 @@
       <token name="FlipbookMode">0</token>
       <bool name="FlipbookStartRandom">false</bool>
       <NumberRange name="Lifetime">0.5 4</NumberRange>
-      <float name="LightEmission">0.55</float>
+      <float name="LightEmission">0.75</float>
       <float name="LightInfluence">0</float>
       <bool name="LockedToPart">false</bool>
       <token name="Orientation">0</token>
@@ -5296,7 +5296,7 @@
        <Z>0</Z>
       </Vector3>
       <float name="Brightness">10</float>
-      <ColorSequence name="Color">0 1 0.33292 0.79988 0 1 1 0.33292 0.79988 0</ColorSequence>
+      <ColorSequence name="Color">0 1 0.94441 0.66646 0 1 1 0.94441 0.66646 0</ColorSequence>
       <float name="Drag">0</float>
       <token name="EmissionDirection">3</token>
       <bool name="Enabled">false</bool>
@@ -5342,7 +5342,7 @@
        <Z>0</Z>
       </Vector3>
       <float name="Brightness">15</float>
-      <ColorSequence name="Color">0 1 0.29764 0.78929 0 1 1 0.29764 0.78929 0</ColorSequence>
+      <ColorSequence name="Color">0 1 0.94147 0.64882 0 1 1 0.94147 0.64882 0</ColorSequence>
       <float name="Drag">2.25</float>
       <token name="EmissionDirection">3</token>
       <bool name="Enabled">false</bool>
@@ -5351,7 +5351,7 @@
       <token name="FlipbookMode">0</token>
       <bool name="FlipbookStartRandom">false</bool>
       <NumberRange name="Lifetime">0.5 1.25</NumberRange>
-      <float name="LightEmission">0.55</float>
+      <float name="LightEmission">0.75</float>
       <float name="LightInfluence">0</float>
       <bool name="LockedToPart">false</bool>
       <token name="Orientation">0</token>
@@ -5388,7 +5388,7 @@
        <Z>0</Z>
       </Vector3>
       <float name="Brightness">10</float>
-      <ColorSequence name="Color">0 0.892 0.46 1 0 1 0.892 0.46 1 0</ColorSequence>
+      <ColorSequence name="Color">0 1 0.8895 0.61 0 1 1 0.8895 0.61 0</ColorSequence>
       <float name="Drag">0</float>
       <token name="EmissionDirection">3</token>
       <bool name="Enabled">false</bool>
@@ -5448,7 +5448,7 @@
       <R21>0</R21>
       <R22>-1</R22>
      </CoordinateFrame>
-     <Color3uint8 name="Color3uint8">4294274014</Color3uint8>
+     <Color3uint8 name="Color3uint8">4294955371</Color3uint8>
      <token name="Material">288</token>
      <Content name="MeshId">
       <url>rbxassetid://13643725880</url>
@@ -5515,7 +5515,7 @@
       <R21>0</R21>
       <R22>0</R22>
      </CoordinateFrame>
-     <Color3uint8 name="Color3uint8">4294490348</Color3uint8>
+     <Color3uint8 name="Color3uint8">4294504912</Color3uint8>
      <token name="Material">256</token>
      <Content name="MeshId">
       <url>rbxassetid://643098245</url>
@@ -5563,7 +5563,7 @@
       <R21>0</R21>
       <R22>1</R22>
      </CoordinateFrame>
-     <Color3uint8 name="Color3uint8">4294490348</Color3uint8>
+     <Color3uint8 name="Color3uint8">4294504912</Color3uint8>
      <token name="Material">272</token>
      <Content name="MeshId">
       <url>rbxassetid://1474874211</url>
@@ -5611,7 +5611,7 @@
       <R21>0</R21>
       <R22>1</R22>
      </CoordinateFrame>
-     <Color3uint8 name="Color3uint8">4294490348</Color3uint8>
+     <Color3uint8 name="Color3uint8">4294504912</Color3uint8>
      <token name="Material">272</token>
      <Content name="MeshId">
       <url>rbxassetid://1474874211</url>
