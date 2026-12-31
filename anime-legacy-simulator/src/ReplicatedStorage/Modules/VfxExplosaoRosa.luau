@@ -15,16 +15,16 @@ local kit, Formas, V, CF, ANG = K.kit, K.Formas, K.V, K.CF, K.ANG
 local VfxExplosaoRosa = {}
 VfxExplosaoRosa.Name = "ExplosaoRosa"
 VfxExplosaoRosa.Wide = 34 -- 1 raio de explosão vale 34 studs do arquivo: a esfera fica com 3 raios de largura e as ondas, com 6
-VfxExplosaoRosa.Beam = 0.4 -- quando a coluna sobe, em partes da duração
+VfxExplosaoRosa.Beam = 0.42 -- quando a coluna sobe, em partes da duração
 local MOST = 2048 -- lado máximo de uma peça no Roblox
 local BEAM, FOOT = 91, Color3.fromRGB(255, 138, 226) -- largura do miolo da coluna no arquivo e a cor do pé dela
 local FEWER, THICKER = 0.45, 1.7 -- a coluna pede mais de mil partículas por segundo, quase todas transparentes: menos da metade delas, menos transparentes, dá o mesmo desenho
 
 type Phase = { from: number, to: number, burn: number } -- em partes da duração: começa, acaba e para de soltar partículas
 local PHASE: { [string]: Phase } = {
-	Toque = { from = 0, to = 0.17, burn = 0.13 },
-	Orbe = { from = 0.1, to = 0.46, burn = 0.36 },
-	Coluna = { from = VfxExplosaoRosa.Beam, to = 1, burn = 0.8 },
+	Toque = { from = 0, to = 0.12, burn = 0.09 },
+	Orbe = { from = 0.07, to = 0.47, burn = 0.41 },
+	Coluna = { from = VfxExplosaoRosa.Beam, to = 1, burn = 0.86 },
 }
 -- como cada malha se mexe: tamanho no começo e no fim (deitado, em pé), voltas por segundo, quanto demora para abrir e quando começa a sumir (0 a 1 da parte dela)
 type Move = { a: Vector3, b: Vector3, spin: number, open: number, fade: number, late: number?, up: number? }
@@ -86,7 +86,7 @@ function VfxExplosaoRosa.play(ground: Vector3, radius: number, time: number): bo
 	if not model then
 		return false
 	end
-	local k, pace = radius / VfxExplosaoRosa.Wide, 4 / time -- o ritmo do arquivo serve para 4 segundos
+	local k, pace = radius / VfxExplosaoRosa.Wide, math.max(1, 4 / time) -- mais curta que 4 segundos, tudo acelera; mais longa, as partículas ficam no ritmo do arquivo e só continuam saindo
 	local quality = math.min(1, Graphics.Current.Effects)
 	local meshes: { Mesh }, strips: { Strip }, spouts: { Spout } = {}, {}, {}
 	local tops: { { a: Attachment, at: Vector3 } } = {} -- a ponta da coluna, que sobe
@@ -114,7 +114,9 @@ function VfxExplosaoRosa.play(ground: Vector3, radius: number, time: number): bo
 				local once = if d.Name == "Uma" then math.max(1, math.floor(d.Rate + 0.5)) else 0
 				d.Size, d.Speed, d.Acceleration, d.ZOffset = grown(d.Size, k), span(d.Speed, k * pace), d.Acceleration * k * pace * pace, d.ZOffset * k
 				d.Lifetime, d.Drag, d.RotSpeed = span(d.Lifetime, 1 / pace), d.Drag * pace, span(d.RotSpeed, pace)
-				if once == 0 then
+				if once > 0 then -- as que nascem uma vez só precisam durar a parte inteira
+					d.Lifetime = if group.Name == "Orbe" then NumberRange.new((ph.to - ph.from) * time * 0.92) else span(d.Lifetime, math.max(1, time / 4))
+				else
 					local many = group.Name == "Coluna" and d.Rate >= 40
 					d.Rate *= quality * pace * (if many then FEWER else 1)
 					if many and d.Transparency.Keypoints[1].Value > 0.5 then
@@ -170,12 +172,12 @@ function VfxExplosaoRosa.play(ground: Vector3, radius: number, time: number): bo
 				end
 			end
 		end
-		local rise = K.out(ramp(now, PHASE.Coluna.from, PHASE.Coluna.from + 0.07))
+		local rise = K.out(ramp(now, PHASE.Coluna.from, PHASE.Coluna.from + 0.05))
 		for _, q in ipairs(tops) do
 			q.a.Position = q.at * math.max(0.02, rise)
 		end
 		local function open(ph: Phase): number -- a largura dos feixes: abre com um tranco, treme e no fim afina
-			return K.out(ramp(now, ph.from, ph.from + 0.06)) * (1 - ramp(now, ph.burn, ph.to) ^ 1.5) * (1 + 0.03 * math.sin(now * time * 41))
+			return K.out(ramp(now, ph.from, ph.from + 0.045)) * (1 - ramp(now, ph.burn, ph.to) ^ 1.5) * (1 + 0.03 * math.sin(now * time * 41))
 		end
 		local base = open(PHASE.Coluna)
 		foot.Transparency = if base > 0.01 then 0.3 else 1

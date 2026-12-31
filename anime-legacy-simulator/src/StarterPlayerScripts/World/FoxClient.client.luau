@@ -621,7 +621,7 @@ function EFFECT.FoxBurst(ground, extra)
 	kit.embers(ground + V(0, 6, 0), VIOLET, 90, 80, -8)
 	dustCloud(ground, radius * 0.75, 40)
 	-- a cúpula de luz que rompe em fogo, a mesma da Bijudama do Naruto
-	VfxDomoLuz.erupt(ground, radius * 0.9, 3.2, function(p)
+	VfxDomoLuz.erupt(ground, radius * 0.9, 5.6, function(p)
 		return Formas.land(p, 40)
 	end)
 	kit.light(kit.anchor(CF(ground + V(0, 14, 0)), 1.2), VIOLET, 60, 1)

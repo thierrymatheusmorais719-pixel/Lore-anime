@@ -529,7 +529,7 @@ Na tela do dono, some só a cauda que passa entre a câmera e ele. Não é a Enk
 A **Bijudama** é o `VfxBijudama` (cliente). O tempo segurando é medido no servidor (`Combat.Carga`; `Segura`, `Cheia` (tempo), `Esfera` (vezes que ela cresce) e `Cresce` (raio do estouro) no `PowerConfig`) e só vale com o Modo Rikudou ligado.
 Na boca da Kurama a esfera vai de 18 a 180 studs (sem ela, de 6 a 60). Ao tocar o chão, toca a **explosão rosa** do arquivo do dono do jogo (`VfxExplosaoRosa`, ver
 "A explosão rosa da Bijudama"), com o clarão roxo, o chão se erguendo e as pedras em volta. A luz passa um pouco da área que dá dano. Não há mais nuvem de cogumelo.
-A explosão dura **4 segundos** (`VfxBijudama.Last`): a câmera treme do começo ao fim (`CameraCine.earthquake`, bem mais fraco com "Reduzir movimento") e uma parede de poeira corre pelo chão para todos os lados (`VfxBijudama.wave`).
+A explosão dura **7 segundos** (`VfxBijudama.Last`): a câmera treme do começo ao fim (`CameraCine.earthquake`, bem mais fraco com "Reduzir movimento") e uma parede de poeira corre pelo chão para todos os lados (`VfxBijudama.wave`).
 
 Se o modelo ainda não chegou no aparelho do jogador, entra a explosão de antes, no `VfxDomoLuz`: a cúpula de luz (malhas de `tools/fauna/domo.py`) e o fogo laranja do pacote (`Modelos > FogoBijudama`, efeito 28). A raposa do mapa usa a mesma explosão.
 

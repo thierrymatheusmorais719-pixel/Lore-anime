@@ -1028,7 +1028,7 @@ if REAL then -- expansão de domínio com o ClientController real: sinal de mão
 				end
 				return
 			end
-			for i, f in ipairs({ 60, 122, 134, 150, 172, 215, 244, 262, 300 }) do
+			for i, f in ipairs({ 142, 172, 208, 256, 304, 346, 406, 466, 526 }) do
 				run(f - last)
 				last = f
 				export("luta_rikudou_k_7estouro" .. i, V(-680, 190, -40), V(0, 95, -300), 66)

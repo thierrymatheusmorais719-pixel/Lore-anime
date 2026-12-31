@@ -26,7 +26,7 @@ do
 		task.spawn(Boom.boom, scene, ground, ground, list[3].Size)
 		local seen, groups, burst, beamFrom, beamTo, beamWide, top, last, wild, oldDome, far, shaken = {}, {}, 0, nil, 0, 0, 0, 0, 0, false, 0, 0
 		local all, blue = 0, 0
-		for i = 1, 330 do
+		for i = 1, 60 * (Boom.Last + 2) do
 			SIM.frames(1)
 			workspace.CurrentCamera.CFrame = CFrame.lookAt(ground + V(0, 40, 260), ground)
 			local t = i / 60
@@ -65,13 +65,13 @@ do
 		check(groups.Toque and groups.Orbe and groups.Coluna and groups.Toque < groups.Orbe and groups.Orbe < groups.Coluna, "as três partes tocam na ordem: toque, esfera e coluna", tostring(groups.Toque) .. " " .. tostring(groups.Orbe) .. " " .. tostring(groups.Coluna))
 		check(n == 13, "todas as malhas do arquivo aparecem", n)
 		check(all > 100 and blue == 0, "nada ficou azul: tudo rosa ou roxo claro", blue .. " de " .. all)
-		check(beamFrom ~= nil and beamFrom > 1.4 and beamFrom < 2 and beamTo > 3.6 and beamTo < 4.2, "a coluna de luz sobe no meio e dura até o fim", tostring(beamFrom) .. " a " .. beamTo)
+		check(beamFrom ~= nil and beamFrom > Boom.Last * 0.4 and beamFrom < Boom.Last * 0.5 and beamTo > Boom.Last - 0.4 and beamTo < Boom.Last + 0.2, "a coluna de luz sobe no meio e dura até o fim", tostring(beamFrom) .. " a " .. beamTo)
 		check(beamWide > list[3].Size * 2.4 and top > list[3].Size * 8, "larga como a área do golpe e alta até o céu", beamWide .. ", " .. top)
 		check(wild == 0, "nenhuma peça passa do limite do Roblox")
 		check(burst <= 60, "as partículas ficam dentro do limite", burst)
 		check(not oldDome, "a cúpula e o fogo laranja de antes não aparecem por cima")
-		check(last > 3.9 and last < 4.9 and workspace:FindFirstChild(Pink.Name, true) == nil and workspace:FindFirstChild("PeDaColuna", true) == nil, "dura 4 segundos e some por completo", last)
-		check(shaken > 3.7 and shaken < 4.2 and far > list[3].Size * 4, "o chão treme do começo ao fim e a onda de poeira corre longe", shaken .. ", " .. far)
+		check(last > Boom.Last - 0.1 and last < Boom.Last + 0.9 and workspace:FindFirstChild(Pink.Name, true) == nil and workspace:FindFirstChild("PeDaColuna", true) == nil, "dura " .. Boom.Last .. " segundos e some por completo", last)
+		check(shaken > Boom.Last - 0.4 and shaken < Boom.Last + 0.2 and far > list[3].Size * 4, "o chão treme do começo ao fim e a onda de poeira corre longe", shaken .. ", " .. far)
 		SIM.run(8)
 		RS.Modelos:FindFirstChild(Pink.Name).Name = "Guardada" -- daqui para baixo, a explosão de reserva: o modelo não chegou
 		check(not Dome.pink(), "sem o modelo, entra a cúpula de reserva")
@@ -80,7 +80,7 @@ do
 	local radius, until_, shaken, far, first = 0, 0, 0, 0, nil
 	local fireFrom, fireTo, fireWide, flames = nil, 0, 0, 0 -- o fogo do arquivo (FogoBijudama)
 	local domeAt, domeWide, domeTop, broke, mushroom = nil, 0, 0, nil, false
-	for i = 1, 330 do
+	for i = 1, 60 * (Boom.Last + 2) do
 		SIM.frames(1)
 		workspace.CurrentCamera.CFrame = CFrame.lookAt(ground + V(0, 40, 260), ground)
 		local t = i / 60
@@ -116,13 +116,13 @@ do
 			end
 		end
 	end
-	check(until_ > 3.5 and until_ < 4.7, "a explosão dura 4 segundos", until_)
-	check(shaken > 3.7 and shaken < 4.2, "e o chão treme do começo ao fim", shaken)
+	check(until_ > Boom.Last - 0.5 and until_ < Boom.Last + 0.7, "a de reserva dura o mesmo tempo", until_)
+	check(shaken > Boom.Last - 0.4 and shaken < Boom.Last + 0.2, "e o chão treme do começo ao fim", shaken)
 	check(domeAt ~= nil and domeAt < 0.6, "a cúpula de luz abre de uma vez", domeAt)
 	check(domeWide > list[3].Size * 2.2 and domeTop > list[3].Size, "e engole a área inteira do golpe", domeWide .. ", " .. domeTop)
-	check(broke ~= nil and broke > 1.9 and broke < 2.4, "ela segura aberta e rompe no meio da explosão", broke)
+	check(broke ~= nil and broke > Boom.Last * 0.47 and broke < Boom.Last * 0.6, "ela segura aberta e rompe no meio da explosão", broke)
 	check(not mushroom, "não tem mais cogumelo")
-	check(fireFrom ~= nil and fireFrom > 1.4 and fireFrom < 2.3 and fireTo > 3 and fireTo < 4.2, "o fogo aparece quando a cúpula rompe e queima até o fim", tostring(fireFrom) .. " a " .. fireTo)
+	check(fireFrom ~= nil and fireFrom > Boom.Last * 0.35 and fireFrom < Boom.Last * 0.58 and fireTo > Boom.Last * 0.75 and fireTo < Boom.Last + 0.2, "o fogo aparece quando a cúpula rompe e queima até o fim", tostring(fireFrom) .. " a " .. fireTo)
 	check(fireWide > list[3].Size * 1.8 and flames == 9, "a bola de fogo é do tamanho da explosão, com as 9 chamas do arquivo", fireWide .. ", " .. flames)
 	check(workspace:FindFirstChild("FogoBijudama", true) == nil, "o fogo some por completo")
 	check(far > list[3].Size * 4, "a onda de poeira corre muito além da explosão", far)

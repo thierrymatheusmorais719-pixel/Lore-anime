@@ -23,7 +23,7 @@ local VIOLET, BLOOD, PALE = rgb(150, 70, 255), rgb(255, 40, 70), rgb(240, 220, 2
 local PINK, LILAC = rgb(255, 128, 222), rgb(214, 104, 255) -- as cores da explosão
 
 local VfxBijudama = {}
-VfxBijudama.Last = 4 -- segundos de explosão
+VfxBijudama.Last = 7 -- segundos de explosão
 VfxBijudama.Id = "VendavalRikudouC"
 VfxBijudama.Mouths = {} :: { [Model]: () -> Vector3 } -- quem está com a Kurama em campo: a frente da boca dela (GuardiaoCliente)
 
@@ -339,10 +339,10 @@ function VfxBijudama.boom(s: K.Scene, _goal: Vector3, ground: Vector3, radius: n
 	end
 	local last = VfxBijudama.Last
 	VfxBijudama.quake(ground, 1100, 2.6 + big, last)
-	VfxBijudama.wave(ground, radius * 0.9, radius * (4.6 + big), soil, last - 0.3)
+	VfxBijudama.wave(ground, radius * 0.9, radius * (4.6 + big), soil, last - 2)
 	VfxDomoLuz.erupt(ground, radius, last, land)
 	Formas.crater(ground, radius * 0.5, VIOLET, 9)
-	kit.cracks(ground, radius * 1.05, VIOLET, 14, 6)
+	kit.cracks(ground, radius * 1.05, VIOLET, 14, last + 2)
 	for i = 0, 1 do
 		task.delay(i * 0.16, kit.groundRing, ground + V(0, 0.6, 0), if i == 0 then PALE else BLOOD, radius * (1.05 + i * 0.5), 0.8, 3 + big * 2)
 	end
@@ -352,10 +352,11 @@ function VfxBijudama.boom(s: K.Scene, _goal: Vector3, ground: Vector3, radius: n
 	kit.light(kit.anchor(CF(ground + UP * radius * 0.4), 2.6), PINK, 60, 2.4)
 	-- 2. o momento mais forte: a coluna de luz sobe, e com ela brasas e meteoros
 	task.wait(VfxDomoLuz.open(last))
-	VfxBijudama.quake(ground, 700, 1.2 + big, 0.5)
+	VfxBijudama.quake(ground, 700, 1.2 + big, 1.2)
 	if VfxDomoLuz.pink() then -- a explosão do arquivo já traz os próprios anéis, ventos e fumaça
 		Formas.meteors(ground + UP * radius * 0.4, PINK, 12, radius * 2.2, 1.6 + big, ground.Y)
 		kit.embers(ground + UP * 6, PINK, 60, 80, -8)
+		kit.light(kit.anchor(CF(ground + UP * radius * 0.4), last * 0.5), PINK, 60, 2.4)
 		return
 	end
 	Formas.windDome(ground + UP * 2, radius * 1.7, 14, 1.6 + big, PALE, 0.8)
