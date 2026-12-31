@@ -20,7 +20,7 @@ for _, s in ipairs(GAME.client) do
 end
 SIM.frames(300)
 print("NOMES E PODERES")
-local NAMES = { Vendaval = "Naruto", ArcoVoltaico = "Sasuke", Umbral = "Itigo", Moncao = "Zoro", MolaRubra = "Luffy", RastroSolar = "Shinra", Fornalha = "Benimaru", Zenite = "Goku", Estuario = "Tanjiro", Paralaxe = "Gojo", Ruptura = "Sukuna", Penumbra = "Sung Jinwoo" }
+local NAMES = { Vendaval = "Naruto", ArcoVoltaico = "Sasuke", Umbral = "Ichigo", Moncao = "Zoro", MolaRubra = "Luffy", RastroSolar = "Shinra", Fornalha = "Benimaru", Zenite = "Goku", Estuario = "Tanjiro", Paralaxe = "Gojo", Ruptura = "Sukuna", Penumbra = "Sung Jinwoo" }
 for id, name in pairs(NAMES) do
 	local p = GameConfig.getPower(id)
 	check(p ~= nil and p.Name == name, id .. ": o nome do arquivo do dono continua", p and p.Name)

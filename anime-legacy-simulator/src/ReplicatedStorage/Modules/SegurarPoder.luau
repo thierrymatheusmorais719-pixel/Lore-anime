@@ -1,7 +1,7 @@
 --!strict
 -- SegurarPoder (ModuleScript) — ReplicatedStorage > Modules > SegurarPoder
 -- O que aparece enquanto um personagem SEGURA um golpe: cada um tem a sua pose e o seu efeito, preso na mão (ou no pé, no corpo, no chão).
---   Naruto: esfera de vento na palma · Sasuke: a mão cheia de raios · Itigo: lua preta no punho · Zoro: três lâminas em cruz · Luffy: o punho
+--   Naruto: esfera de vento na palma · Sasuke: a mão cheia de raios · Ichigo: lua preta no punho · Zoro: três lâminas em cruz · Luffy: o punho
 --   incha · Shinra: fogo nos pés · Benimaru: braços em brasa · Goku: energia entre as mãos · Tanjiro: água subindo pelo corpo ·
 --   Gojo: azul na palma, vermelho na mão, os dois se juntando · Sukuna: o ar cortado em volta dos dedos · Sung Jinwoo: sombra no chão
 -- A mão é a do próprio corpo R6 (quadrada). Só desenho, no CLIENTE: o tempo e o tamanho da carga são do servidor (Combat.Carga).
@@ -499,7 +499,7 @@ local function vento(model: string?): Style
 	}
 end
 STYLE.Vento, STYLE.Rasengan = vento(), vento("OrbeRasengan")
--- ITIGO: a lâmina para trás e uma lua preta de borda vermelha crescendo no punho; penas sobem
+-- ICHIGO: a lâmina para trás e uma lua preta de borda vermelha crescendo no punho; penas sobem
 STYLE.Lua = {
 	pose = function(t, k)
 		return P(18, 18, V(4, -52, 0), V(0, 46, 0), V(mix(40, 128, k) + shake(t, k, 2), -20, 40), 46, V(50, 30, 0), 70)

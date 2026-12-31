@@ -524,7 +524,7 @@ def sukuna(chute, cleave, fuga, pilar):
     c = next(f for f in O[n]["k"] if O[f]["c"] == "Part"); q = matriz(O[c]["p"]["CFrame"]); peca(w, m, c, "Raios", q, False, O[c]["p"]["size"], poucas, np.linalg.inv(centro) @ q); w.grava("SukunaPilar.rbxmx")
 
 def ichigo(golpes, anims, bankai):
-    """Os golpes, as três espadas e a cena do Bankai do Itigo (VfxIchigo e CenaBankai), dos três arquivos do dono.
+    """Os golpes, as três espadas e a cena do Bankai do Ichigo (VfxIchigo e CenaBankai), dos três arquivos do dono.
     IchigoGetsuga, IchigoScream, IchigoCero e IchigoCarga: peças em volta do corpo de quem usa (a origem é o meio do corpo, a frente é -Z). Cada peça, faixa e emissor tem um nome só dele, e
     os tempos do arquivo (espera, duração, tamanhos, curvas já calculadas) vão para IchigoDados.luau com esse nome. As curvas do arquivo são curvas de Bézier guardadas em bytes.
     IchigoBankai: as peças da cena, com a linha do tempo dela (câmera, espadas, liga e desliga, estouros) no mesmo IchigoDados. IchigoEspadas: a do golpe, a selada e a da Bankai."""

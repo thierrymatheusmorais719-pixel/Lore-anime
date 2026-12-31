@@ -117,6 +117,38 @@ do -- um som para cada jutsu do Sasuke, com reserva se o arquivo não vier
 	Audio.play("KirinDesce", 1)
 	SIM.run(0.1)
 	check(not heard(j.Id) and heard(AudioConfig.Sounds.Roar[1].Id), "se o arquivo não carregar, toca a reserva")
+	-- os áudios do dono para o Ichigo
+	local shelf = Instance.new("Folder")
+	shelf.Name, shelf.Parent = "SonsDoIchigo", RS
+	local n = 0
+	for key, name in pairs(AudioConfig.Dono) do
+		local own = Instance.new("Sound")
+		own.Name, own.SoundId, own.Volume, own.Parent = name, "", 1.3, shelf
+		Audio.play(key, 1)
+		SIM.run(0.1)
+		check(heard(AudioConfig.Jutsus[key].Id), name .. " vazio: toca o som público do Ichigo")
+		n += 1
+		local number = "55500" .. n
+		own.SoundId = number
+		SIM.run(0.1)
+		Audio.play(key, 1)
+		SIM.run(0.1)
+		local loud, tone
+		for _, a in ipairs(workspace.AudioHost:GetChildren()) do
+			local s = a:FindFirstChildOfClass("Sound")
+			if s.SoundId == "rbxassetid://" .. number then
+				loud, tone = s.Volume, s.PlaybackSpeed
+			end
+		end
+		check(loud == 1.3 and tone == 1, name .. " com número: toca o do dono, no volume dele e sem mudar o tom", tostring(loud) .. "/" .. tostring(tone))
+		Audio.missing("rbxassetid://" .. number, Enum.AssetFetchStatus.Failure)
+		for _, a in ipairs(workspace.AudioHost:GetChildren()) do
+			a:FindFirstChildOfClass("Sound"):Stop()
+		end
+		Audio.play(key, 1)
+		SIM.run(0.1)
+		check(not heard("rbxassetid://" .. number) and heard(AudioConfig.Jutsus[key].Id), name .. " bloqueado: volta o público")
+	end
 end
 for _ = 1, 200 do
 	Audio.play("Impact", 1, 1, far + Vector3.new(0, 0, 40))

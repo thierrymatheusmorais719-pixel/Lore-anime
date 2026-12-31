@@ -1,6 +1,6 @@
 --!strict
 -- CenaBankai (ModuleScript) — ReplicatedStorage > Modules > CenaBankai
--- A CENA DO DESPERTAR DO ITIGO, igual à do arquivo Bankai_OS.rbxl do dono do jogo: o corpo (AnimationSystem > BankaiPack), a câmera, as duas espadas e todos os efeitos
+-- A CENA DO DESPERTAR DO ICHIGO, igual à do arquivo Bankai_OS.rbxl do dono do jogo: o corpo (AnimationSystem > BankaiPack), a câmera, as duas espadas e todos os efeitos
 -- (Modelos > IchigoBankai e IchigoEspadas) com a hora de cada um tirada do arquivo (IchigoDados.Bankai, 60 quadros por segundo). O arquivo não tem som: os daqui são os do jogo.
 -- Todos em volta veem o corpo e os efeitos; a câmera é só de quem despertou. Não há nome nem título na tela. Só desenho: a proteção e o corpo parado são do servidor.
 

@@ -1,4 +1,4 @@
--- Testes do Itigo segurando a Zangetsu (ichigo_stuff.rbxm do dono do jogo): parado, andar, correr, de lado, sacar, e nada disso no Bankai nem em outro lutador.
+-- Testes do Ichigo segurando a Zangetsu (ichigo_stuff.rbxm do dono do jogo): parado, andar, correr, de lado, sacar, e nada disso no Bankai nem em outro lutador.
 local ok, bad = 0, 0
 local function check(c, name, extra)
 	if c then ok += 1 print("  OK    " .. name) else bad += 1 print("  FALHA " .. name .. (if extra ~= nil then "  (" .. tostring(extra) .. ")" else "")) end
@@ -62,12 +62,12 @@ for _, n in ipairs({ "ZangetsuParado", "ZangetsuAnda", "ZangetsuCorre", "Zangets
 	local r = c and c.Count + 1
 	check(c and #c.Data == r * 42 and #c.Hand == r * 4 and #c.Grip == r * 3, n .. ": todos os quadros do corpo, do giro e do lugar do cabo")
 end
-print("ITIGO")
+print("ICHIGO")
 walk(me, 0, 0, 90)
-check(near(me, "ZangetsuParado") > 0.3, "sem o Itigo, o parado é o de todos", near(me, "ZangetsuParado"))
+check(near(me, "ZangetsuParado") > 0.3, "sem o Ichigo, o parado é o de todos", near(me, "ZangetsuParado"))
 p:SetAttribute("EquippedPower", "Umbral")
 SIM.frames(8)
-check(saw[#saw] == "ZangetsuSaca", "ao virar Itigo ele saca a espada", saw[#saw])
+check(saw[#saw] == "ZangetsuSaca", "ao virar Ichigo ele saca a espada", saw[#saw])
 check(Espada.has(me), "e a espada está na mão")
 check(near(me, "ZangetsuSaca") < 0.9, "a mão segue a animação de sacar", near(me, "ZangetsuSaca"))
 SIM.frames(120)
@@ -116,7 +116,7 @@ print("OS OUTROS")
 q:SetAttribute("EquippedPower", "Moncao") walk(other, 0, -16, 90)
 check(near(other, "ZangetsuCorre") > 0.3, "outro espadachim corre como antes", near(other, "ZangetsuCorre"))
 q:SetAttribute("EquippedPower", "Umbral") walk(other, 0, -16, 120)
-check(near(other, "ZangetsuCorre") < 0.3, "o Itigo de outro jogador também aparece assim", near(other, "ZangetsuCorre"))
+check(near(other, "ZangetsuCorre") < 0.3, "o Ichigo de outro jogador também aparece assim", near(other, "ZangetsuCorre"))
 p:SetAttribute("EquippedPower", "Moncao") walk(me, 0, 0, 120)
 check(near(me, "ZangetsuParado") > 0.3, "trocou de lutador: volta o parado de todos")
 local n = 0

@@ -443,7 +443,7 @@ GameConfig.RoupaLutadores = { Ruptura = { -- Sukuna: o kimono claro de gola azul
 	{ Name = "Manga2", Slot = "Manga", Id = 71566406956366 }, -- Sukuna Robe R6: a outra manga, 3D (jjk base)
 	{ Name = "Camisa", Slot = "Camisa", Id = 16189439236 }, -- Sukuna Kimono (+) (lnfinity Community)
 	{ Name = "Calca", Slot = "Calca", Id = 16189486026 }, -- Sukuna Kimono (-) (lnfinity Community)
-}, Umbral = { -- Itigo. Forma = "Normal" (uniforme preto de shinigami) ou "Desperto" (o casaco rasgado da Bankai); sem Forma, vale nas duas
+}, Umbral = { -- Ichigo. Forma = "Normal" (uniforme preto de shinigami) ou "Desperto" (o casaco rasgado da Bankai); sem Forma, vale nas duas
 	{ Name = "Cabelo", Slot = "Cabelo", Id = 14472872375 }, -- Ichigo Hair: laranja, 3D (Face Emporium)
 	{ Name = "Manga1", Slot = "Manga", Id = 119367053216973 }, -- Ichigo Shinigami Right R6: manga, 3D (Debi Anime)
 	{ Name = "Manga2", Slot = "Manga", Id = 119637815844714 }, -- Ichigo Shinigami Left R6: a outra manga, 3D (Debi Anime)
@@ -1181,7 +1181,7 @@ GameConfig.Awakening = {
 	Gear5Duration = 150,
 	Long = { MolaRubra = 150, Umbral = 60, ArcoVoltaico = 150, Trovoada = 100, Miragem = 100, Corvos = 100 } :: { [string]: number }, -- quem fica desperto por mais tempo
 	BankaiSwap = 3.43, -- segundo da cena em que a espada selada e o uniforme viram os da Bankai
-	BankaiScene = 9.92, -- duração da cena do Itigo (CenaBankai), a do arquivo do dono: o corpo fica parado e protegido durante ela
+	BankaiScene = 9.92, -- duração da cena do Ichigo (CenaBankai), a do arquivo do dono: o corpo fica parado e protegido durante ela
 	Gear5Scene = 7, -- duração da cena (CenaGear5): o corpo fica parado e protegido durante ela
 	DamageMultiplier = 2, -- dano x2 enquanto desperto
 	KiMultiplier = 2, -- treino x2 enquanto desperto

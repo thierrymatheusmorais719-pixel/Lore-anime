@@ -1,4 +1,4 @@
--- Testes da roupa do Itigo (Umbral) que vem da loja do Roblox: uniforme no normal, casaco no Despertar, cabelo nas duas. Servidor REAL e cliente REAL, loja simulada.
+-- Testes da roupa do Ichigo (Umbral) que vem da loja do Roblox: uniforme no normal, casaco no Despertar, cabelo nas duas. Servidor REAL e cliente REAL, loja simulada.
 local ok, bad = 0, 0
 local function check(c, name, extra)
 	if c then ok += 1 print("  OK    " .. name) else bad += 1 print("  FALHA " .. name .. (extra ~= nil and ("  (" .. tostring(extra) .. ")") or "")) end

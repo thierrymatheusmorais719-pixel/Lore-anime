@@ -78,7 +78,7 @@ AparenciaConfig.Slots = {
 		13270982207, 122461055739256, 86779744094671, 15417479111, -- Gojo e Sukuna
 		11647159612, 5315501271, 6783959244, 10225642764, -- Luffy e Zoro
 		135963555478164, 6496431531, 11807059394, 11648130621, -- caçadores de demônios
-		114462665897456, 4576142033, 137423123259542, 89120478437765, -- Itigo e Jinwoo
+		114462665897456, 4576142033, 137423123259542, 89120478437765, -- Ichigo e Jinwoo
 		7835464374, 8399310617, 96410272894486, 7191723379, 5185456787, 3662109735, 11826795453, 12064902109, 4534997240, -- quimonos e ninjas
 	} },
 	{ Id = "Calca", Name = "CALÇA", Group = "Calca", Kind = "Peca", None = "Minha", New = 3, Grid = 270, Models = { "1", "2" }, Items = {
@@ -92,7 +92,7 @@ AparenciaConfig.Slots = {
 		74719484994500, 14691817846, 15147315250, -- Gojo e Sukuna
 		12473690592, 7387345451, 10641653863, -- Luffy e Zoro
 		4765112138, 6286234318, 9266196833, -- caçadores de demônios
-		12276958540, 97215153165355, -- Itigo e Jinwoo
+		12276958540, 97215153165355, -- Ichigo e Jinwoo
 		10171769104, 13143860710, 14001872393, 784543820, 5839114155, -- quimonos e ninjas
 	} },
 	{ Id = "Costas", Name = "CAPA E COSTAS", Group = "Extras", Kind = "Peca", None = "Minha", New = 4, Models = { "1", "2", "3" }, Items = {

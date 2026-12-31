@@ -115,9 +115,9 @@ AudioConfig.Loops = { Chidori = "rbxassetid://4669616835",
 export type Jutsu = { Id: string, Volume: number, Reserva: string, Pitch: number? }
 AudioConfig.Jutsus = {
 	SantuarioDominio = { Id = id("8181034930"), Volume = 0.9, Reserva = "Awaken" }, -- o som que vem no arquivo dos quadros do domínio do dono
-	ItigoGetsuga = { Id = id("110110979725604"), Volume = 0.9, Reserva = "Lamina" }, -- os três sons do arquivo de golpes do dono: getsugatensho,
-	ItigoScream = { Id = id("100014388803699"), Volume = 0.9, Reserva = "Sombra" }, -- ichigoscreamNX
-	ItigoCero = { Id = id("83003837789100"), Volume = 0.9, Reserva = "Energia" }, -- e ichigocero
+	IchigoGetsuga = { Id = id("77859653502415"), Volume = 0.9, Reserva = "Lamina" }, -- público: "Getsuga Tenshou TYBW", 5 s. Só toca enquanto o do dono (AudioConfig.Dono) não estiver no lugar
+	IchigoScream = { Id = id("17496290473"), Volume = 0.9, Reserva = "Sombra" }, -- público: "Ichigo scream", 5 s. Só toca enquanto o do dono (AudioConfig.Dono) não estiver no lugar
+	IchigoCero = { Id = id("77217250852830"), Volume = 0.9, Reserva = "Energia" }, -- público: "Ichigo New Move Cero", 9 s. Só toca enquanto o do dono (AudioConfig.Dono) não estiver no lugar
 	Esquiva = { Id = id("79833203443837"), Volume = 0.5, Reserva = "Dash" }, -- o som do dash do arquivo do dono: "speed woosh compressed cloth sfx dash"
 	ChidoriGolpe = { Id = id("138216093081324"), Volume = 0.9, Reserva = "Raio" }, -- sasuke_chidori (correndo, toca Loops.Chidori)
 	ArcoVoltaicoBaseX = { Id = id("111332839433993"), Volume = 0.9, Reserva = "Fogo" }, -- Sasuke fire style fireball jutsu
@@ -147,6 +147,11 @@ AudioConfig.Jutsus = {
 	VendavalBaseV = { Id = id("138194498356995"), Volume = 1, Reserva = "Dash" },
 	BijudamaAnime = { Id = id("140022818065319"), Volume = 1, Reserva = "Blast" }, -- Anime Explosion: toca por cima do BijudamaExplode
 } :: { [string]: Jutsu }
+
+-- OS ÁUDIOS DO DONO DO JOGO para os golpes do Ichigo. Cada um é um objeto Sound em ReplicatedStorage > SonsDoIchigo; basta colar no SoundId dele o número do MP3
+-- importado na conta que publica o jogo (o Roblox não toca áudio privado de outra conta: os números que vinham no arquivo dos golpes são privados do autor).
+-- Com número, toca este, no volume do Sound e sem mudar o tom; vazio ou bloqueado, toca o de Jutsus
+AudioConfig.Dono = { IchigoGetsuga = "getsugatensho", IchigoScream = "ichigoscreamNX", IchigoCero = "ichigocero" } :: { [string]: string }
 
 -- A MÚSICA DA EXPANSÃO DE DOMÍNIO do Sukuna (Audio.song): toca do momento em que a cúpula fecha até ela quebrar, no lugar da música do lugar.
 -- Id = a que o dono do jogo escolheu ("Fukuma Mizushi", de Yoshimasa Terui). Ela não está na loja do Roblox: quem publica o jogo precisa enviar o áudio na própria conta e colar

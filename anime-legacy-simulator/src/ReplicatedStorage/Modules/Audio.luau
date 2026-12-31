@@ -116,8 +116,22 @@ function Audio.missing(file: string, status: Enum.AssetFetchStatus)
 		broken[file] = true
 	end
 end
+-- o áudio que o dono do jogo pôs em ReplicatedStorage > SonsDoIchigo; nil = ainda vazio, ou o Roblox não deixou tocar
+local function owner(name: string): (string?, number)
+	local shelf = AudioConfig.Dono[name] and game:GetService("ReplicatedStorage"):FindFirstChild("SonsDoIchigo")
+	local s = shelf and shelf:FindFirstChild(AudioConfig.Dono[name])
+	local number = s and s:IsA("Sound") and string.match(s.SoundId, "%d+")
+	if not number then
+		return nil, 0
+	end
+	local file = "rbxassetid://" .. number -- aceita só o número também
+	return if broken[file] then nil else file, (s :: Sound).Volume
+end
 task.spawn(function()
 	local files = {}
+	for name in pairs(AudioConfig.Dono) do
+		table.insert(files, (owner(name)))
+	end
 	for _, j in pairs(AudioConfig.Jutsus) do
 		table.insert(files, j.Id)
 	end
@@ -137,7 +151,9 @@ function Audio.play(name: string, volume: number?, pitch: number?, pos: Vector3?
 	end
 	local own = AudioConfig.Proprios[name]
 	local jutsu = AudioConfig.Jutsus[name]
-	local layers: { AudioConfig.Layer }? = if own and own ~= "" then { { Id = own, Volume = 1, Pitch = 1 } }
+	local mine, loud = owner(name)
+	local layers: { AudioConfig.Layer }? = if mine then { { Id = mine, Volume = loud, Pitch = 1 } }
+		elseif own and own ~= "" then { { Id = own, Volume = 1, Pitch = 1 } }
 		elseif jutsu and not broken[jutsu.Id] then { { Id = jutsu.Id, Volume = jutsu.Volume, Pitch = jutsu.Pitch or 1 } }
 		else AudioConfig.Sounds[if jutsu then jutsu.Reserva else name]
 	if not layers then
@@ -152,7 +168,7 @@ function Audio.play(name: string, volume: number?, pitch: number?, pos: Vector3?
 		return -- vinte inimigos atingidos no mesmo instante = um som
 	end
 	last[name] = now
-	local tone = (pitch or 1) * (0.97 + math.random() * 0.06) -- um pouco diferente a cada vez
+	local tone = if mine then pitch or 1 else (pitch or 1) * (0.97 + math.random() * 0.06) -- um pouco diferente a cada vez
 	for _, layer in ipairs(layers) do
 		if layer.Delay and layer.Delay > 0 then
 			task.delay(layer.Delay, start, layer, volume or 0.5, tone, pos)

@@ -1,4 +1,4 @@
--- Testes do ITIGO com os arquivos do dono do jogo: servidor REAL e cliente REAL no simulador (Getsuga, Scream, Cero, a cena do Bankai, as espadas e a limpeza).
+-- Testes do ICHIGO com os arquivos do dono do jogo: servidor REAL e cliente REAL no simulador (Getsuga, Scream, Cero, a cena do Bankai, as espadas e a limpeza).
 local ok, bad = 0, 0
 local function check(c, name, extra)
 	if c then ok += 1 print("  OK    " .. name) else bad += 1 print("  FALHA " .. name .. (extra ~= nil and ("  (" .. tostring(extra) .. ")") or "")) end
@@ -145,14 +145,14 @@ local function test(a, d, want, clipName, piece, song)
 	if a.Slot == "Z" then check(seen.Espada and hidden > 30, a.Name .. ": a espada do arquivo corta na mão esquerda", hidden) end
 	if a.Slot == "V" then check(seen.IchigoCarga, a.Name .. ": a carga aparece na frente do rosto") end
 end
-test(A[1], 25, 1, "IchigoGetsuga", "IchigoGetsuga", "ItigoGetsuga")
-test(A[2], 9, 10, "IchigoScream", "IchigoScream", "ItigoScream")
-test(A[4], 60, 10, "IchigoCero", "IchigoCero", "ItigoCero")
+test(A[1], 25, 1, "IchigoGetsuga", "IchigoGetsuga", "IchigoGetsuga")
+test(A[2], 9, 10, "IchigoScream", "IchigoScream", "IchigoScream")
+test(A[4], 60, 10, "IchigoCero", "IchigoCero", "IchigoCero")
 check(use(A[4], 40, 5, 40) == 0, "Cero: quem está fora da linha não leva")
 awake = true
-test(B[1], 25, 1, "IchigoGetsuga", "IchigoGetsuga", "ItigoGetsuga")
-test(B[2], 9, 10, "IchigoScream", "IchigoScream", "ItigoScream")
-test(B[4], 60, 10, "IchigoCero", "IchigoCero", "ItigoCero")
+test(B[1], 25, 1, "IchigoGetsuga", "IchigoGetsuga", "IchigoGetsuga")
+test(B[2], 9, 10, "IchigoScream", "IchigoScream", "IchigoScream")
+test(B[4], 60, 10, "IchigoCero", "IchigoCero", "IchigoCero")
 awake = false
 p:SetAttribute("Awakened", false)
 SIM.run(2)

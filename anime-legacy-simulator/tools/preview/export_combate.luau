@@ -70,7 +70,7 @@ local function export(name, eye, look, fov)
 		local s = 0.5 + i * 7 % 5 * 0.35
 		table.insert(list, part("Block", V(s * 1.6, s, s), CFrame.new(math.cos(a) * r, s * 0.2, math.sin(a) * r - 30) * CFrame.Angles(a, a * 2, 0), rgb(88, 92, 90), "Slate", 0))
 	end
-	local function owned(d, cf) -- malha dos arquivos do Itigo: forma aproximada (cascos.json), do tamanho e com a transparência de agora
+	local function owned(d, cf) -- malha dos arquivos do Ichigo: forma aproximada (cascos.json), do tamanho e com a transparência de agora
 		local mesh, image = d:FindFirstChildOfClass("SpecialMesh"), d:FindFirstChildOfClass("Decal")
 		local id = string.match(if mesh then mesh.MeshId else d.MeshId or "", "%d+$")
 		local clear = if image and image.Transparency < 1 then math.max(math.min(d.Transparency, image.Transparency), 0.35) else d.Transparency

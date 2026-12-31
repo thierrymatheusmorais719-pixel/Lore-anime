@@ -12,6 +12,12 @@
     "Lighting": { "$properties": { "Technology": "Future" } },
     "ReplicatedStorage": {
       "Modules": { "$path": "src/ReplicatedStorage/Modules" },
+      "SonsDoIchigo": {
+        "$className": "Folder",
+        "getsugatensho": { "$className": "Sound", "$properties": { "Volume": 1.3 } },
+        "ichigoscreamNX": { "$className": "Sound", "$properties": { "Volume": 1.3 } },
+        "ichigocero": { "$className": "Sound", "$properties": { "Volume": 1.3 } }
+      },
       "Modelos": {
         "$className": "Folder",
         "Agua": { "$path": "tools/modelos/Agua.rbxmx" },

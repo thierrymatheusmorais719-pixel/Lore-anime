@@ -1,6 +1,6 @@
 --!strict
 -- VfxIchigo (ModuleScript) — ReplicatedStorage > Modules > VfxIchigo
--- OS GOLPES DO ITIGO (Getsuga, Scream e Cero), com os efeitos, as animações, a espada e os sons dos arquivos do dono do jogo: modelos em ReplicatedStorage > Modelos
+-- OS GOLPES DO ICHIGO (Getsuga, Scream e Cero), com os efeitos, as animações, a espada e os sons dos arquivos do dono do jogo: modelos em ReplicatedStorage > Modelos
 -- (IchigoGetsuga, IchigoScream, IchigoCero, IchigoCarga e IchigoEspadas), tempos no IchigoDados e corpo no AnimationSystem > IchigoPack. Tudo sai no tempo e na cor
 -- do arquivo, sem nada desenhado por cima. No Despertar os mesmos golpes ficam maiores. Só desenho: dano, alcance e tempo são do servidor. Roda só no CLIENTE.
 
@@ -99,7 +99,7 @@ end
 -- GETSUGA: a espada na mão esquerda corta e a onda sai na marca do arquivo (0,98 s)
 --------------------------------------------------------------------------------
 local function getsuga(s: K.Scene)
-	Audio.play("ItigoGetsuga", 1, 1, if s.mine then nil else s.pos)
+	Audio.play("IchigoGetsuga", 1, 1, if s.mine then nil else s.pos)
 	shade(s.model, 0.2)
 	if s.model then
 		Espada.veil(s.model, 1.56)
@@ -115,7 +115,7 @@ end
 -- SCREAM: o grito prende o olhar e varre tudo em volta por 2,4 s
 --------------------------------------------------------------------------------
 local function scream(s: K.Scene)
-	Audio.play("ItigoScream", 1, 1, if s.mine then nil else s.pos)
+	Audio.play("IchigoScream", 1, 1, if s.mine then nil else s.pos)
 	local cast = castOf(s)
 	if s.mine then
 		s.mine.punch(-14, cast)
@@ -134,7 +134,7 @@ end
 --------------------------------------------------------------------------------
 local CHARGE = 1.5 -- segundos entre as duas marcas do arquivo
 local function cero(s: K.Scene)
-	Audio.play("ItigoCero", 1, 1, if s.mine then nil else s.pos)
+	Audio.play("IchigoCero", 1, 1, if s.mine then nil else s.pos)
 	local cast = castOf(s)
 	task.wait(math.max(0, cast - CHARGE))
 	local head = limb(s.model, "Head")

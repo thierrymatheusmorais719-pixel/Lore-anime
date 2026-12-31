@@ -141,7 +141,7 @@ for _, id in ipairs(PowerConfig.Fighters) do
 				peak, heavy = top - before, x.Id
 			end
 			if top - before < 8 then table.insert(silent, x.Id) end
-			SIM.frames(if id == "Umbral" then 2100 elseif id == "Ruptura" then 1500 else 300) -- as peças do Sukuna (20 s) e do Itigo (25 s) ficam guardadas para o próximo golpe
+			SIM.frames(if id == "Umbral" then 2100 elseif id == "Ruptura" then 1500 else 300) -- as peças do Sukuna (20 s) e do Ichigo (25 s) ficam guardadas para o próximo golpe
 		end
 	end
 	check(#silent == 0, id .. ": todo golpe aparece na tela", table.concat(silent, " "))

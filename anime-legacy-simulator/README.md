@@ -1456,7 +1456,9 @@ Ficam de fora a carga, o projétil, o som e os filtros de cor da tela. As cores 
 O arquivo não traz script: a ordem, o crescimento e os giros estão nas tabelas `PHASE` e `MOVE` do `VfxExplosaoRosa`. Para ela ficar maior ou menor, `Wide`; para a coluna subir antes ou depois, `Beam`.
 Na coluna saem 45% das partículas pedidas pelo arquivo, menos transparentes, e ela tem 60% da altura. Teste: `tools/sim_explosao.luau`.
 
-### Itigo: Getsuga, Scream, Cero e a cena da Bankai
+### Ichigo: Getsuga, Scream, Cero e a cena da Bankai
+
+- **Áudios do dono** (`getsugatensho`, `ichigoscreamNX`, `ichigocero`): importar os MP3 na conta que publica o jogo e colar cada número no `SoundId` do objeto de mesmo nome em `ReplicatedStorage > SonsDoIchigo`. Enquanto vazio, toca um som público do Ichigo (`AudioConfig.Jutsus`).
 Refeito com três arquivos do dono do jogo: `IchigomovesetNXmesis.rbxm` (golpes e sons), `IchigoAnims.rbxm` (animações) e `Bankai_OS.rbxl` (cena). Saíram os golpes antigos das teclas Z, X e V.
 - **Teclas**: Z Getsuga, X Scream, C Flash Step (no Despertar, Flash Assault), V Cero, F Parada longa (no Despertar, Manto lunar). O dano é do servidor e sai na marca do arquivo: 0,98 s, 1,15 s e 1,82 s. O Cero usa o campo `Reto` do `PowerConfig`: em vez de um círculo, uma faixa de 260 studs para a frente.
 - **Efeitos**: `VfxArquivo` toca qualquer efeito com os tempos do arquivo (tamanho, giro, transparência, faixas e estouros, guardados em `IchigoDados`), e `VfxIchigo` diz qual em cada golpe. Nada é desenhado por cima. As cópias ficam guardadas 25 s para o golpe seguinte.
@@ -1468,7 +1470,7 @@ Refeito com três arquivos do dono do jogo: `IchigomovesetNXmesis.rbxm` (golpes 
 
 ### Efeitos do pacote nos ataques
 
-Os ataques de Naruto, Sasuke, Itigo, Zoro, Luffy (sem o despertar), Shinra, Benimaru, Goku, Tanjiro, Gojo, Sukuna, Sung Jinwoo, Kakashi, Shisui e Ituchi usam 24 efeitos do `VFXPack.rbxl` do dono do jogo
+Os ataques de Naruto, Sasuke, Ichigo, Zoro, Luffy (sem o despertar), Shinra, Benimaru, Goku, Tanjiro, Gojo, Sukuna, Sung Jinwoo, Kakashi, Shisui e Ituchi usam 24 efeitos do `VFXPack.rbxl` do dono do jogo
 (`tools/modelos/Golpes.rbxmx`; refazer com `converter.py golpes <arquivo>`). A tabela `PLANO`, no `VfxGolpes`, diz qual efeito aparece em cada golpe: `voa` (junto do que anda), `bate` (em cada acerto) e `fim`.
 Para trocar um efeito, basta mudar o nome, o tamanho (em raios do golpe) ou a cor na tabela. A **Bola de Fogo** do Sasuke é o efeito 77 voando e o 11 com o 67 na explosão.
 No Gojo, o Azul, o Vermelho e o Vazio Roxo chamam o pacote de dentro da própria cena (`VfxInfinito` e `VfxVazio`, opção `pack`); as esferas continuam as do `gojo.rbxm` e o domínio não mudou.
