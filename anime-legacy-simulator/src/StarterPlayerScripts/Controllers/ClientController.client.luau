@@ -1707,17 +1707,19 @@ do
 			end
 			return other
 		end
-		if id == "Vendaval" then -- a tecla G é uma só: no Modo Rikudou ela mostra a Kurama; fora dele, o Gamabunta
-			local hidden = if attr("Rikudou", false) == true then "Gamabunta" else "Kurama"
-			local other = lists[id .. hidden]
+		if id == "Vendaval" then -- a tecla G é uma só: no Modo Rikudou ela mostra a Kurama; na forma de Quatro Caudas, ninguém; fora deles, o Gamabunta
+			local alone = attr("QuatroCaudas", false) == true
+			local hidden = if alone or attr("Rikudou", false) == true then "Gamabunta" else "Kurama"
+			local key = id .. (if alone then "4" else hidden)
+			local other = lists[key]
 			if not other then
 				other = {}
 				for _, item in ipairs(lists[id]) do
-					if item.Id ~= hidden then
+					if item.Id ~= hidden and not (alone and item.Id == "Kurama") then
 						table.insert(other, item)
 					end
 				end
-				lists[id .. hidden] = other
+				lists[key] = other
 			end
 			return other
 		end

@@ -807,7 +807,14 @@ STYLE.Sombra = {
 STYLE.Bijudama = {
 	pose = STYLE.Azul.pose,
 	make = function(h)
-		return VfxBijudama.hold(h.root, h.life, h.keep)
+		return VfxBijudama.hold(h.root, h.life, h.keep, "VendavalRikudouC")
+	end,
+}
+-- a das Quatro Caudas: a mesma esfera, menor, na frente da boca; quem a sustenta são as caudas (QuatroCaudas)
+STYLE.BijudamaCaudas = {
+	pose = STYLE.Azul.pose,
+	make = function(h)
+		return VfxBijudama.hold(h.root, h.life, h.keep, "VendavalCaudasC")
 	end,
 }
 
@@ -818,7 +825,7 @@ local BY_MARK: { [number]: string } = { "Rasengan", "Raios", "Lua", "TresLaminas
 local BY_ID: { [string]: string } = {
 	ParalaxeBaseX = "Vermelho", ParalaxeAltaX = "Vermelho", ParalaxeAltaC = "Roxo", ParalaxeAltaV = "Dominio",
 	ArcoVoltaicoBaseX = "Fogo", ArcoVoltaicoBaseC = "RaiosDuplos", ArcoVoltaicoAltaZ = "LancaRaio", ArcoVoltaicoAltaX = "ChamaNegra", ArcoVoltaicoAltaC = "Costelas", ArcoVoltaicoAltaV = "Tempestade",
-	RupturaBaseV = "Arco", RupturaAltaC = "Arco", VendavalRikudouC = "Bijudama",
+	RupturaBaseV = "Arco", RupturaAltaC = "Arco", VendavalRikudouC = "Bijudama", VendavalCaudasC = "BijudamaCaudas",
 }
 
 local SegurarPoder = {}

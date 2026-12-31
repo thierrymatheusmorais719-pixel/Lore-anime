@@ -164,6 +164,9 @@ local WET: { [string]: boolean } = { Palhaco = true, Cirurgiao = true, Tartaruga
 
 local cache: { [string]: Pieces } = {}
 local loading: { [string]: boolean } = {}
+function SeaMesh.loaded(species: string): boolean -- já dá para usar sem esperar?
+	return cache[species] ~= nil
+end
 function SeaMesh.pieces(species: string): Pieces
 	while loading[species] do
 		task.wait() -- outro script já está montando esta espécie

@@ -1,8 +1,9 @@
 --!strict
 -- SabioCampo (ModuleScript) — ServerScriptService > Combat > SabioCampo
--- OS DOIS MODOS do Vendaval, regras do SERVIDOR: o Modo Sábio (tecla Y, GameConfig.ModoSabio) e o Modo Rikudou (tecla P, GameConfig.ModoRikudou). Nos dois ele fica parado juntando
+-- OS MODOS do Vendaval, regras do SERVIDOR: o Modo Sábio (tecla Y, GameConfig.ModoSabio), o Modo Rikudou (tecla P, GameConfig.ModoRikudou) e as Quatro Caudas (tecla 4,
+-- GameConfig.ModoQuatroCaudas). Em todos ele fica parado juntando
 -- energia e o modo começa; cair no meio cancela. Só um fica ligado: começar o outro troca. A tecla G chama o gigante do modo (Gamabunta ou Kurama), com as regras do GuardiaoCampo.
--- Publica no Player, com o nome do modo na frente (Sabio ou Rikudou): <modo>Carga (hora do servidor em que a energia fica pronta; 0 = não está juntando), <modo> (ligado?) e
+-- Publica no Player, com o nome do modo na frente (Sabio, Rikudou ou QuatroCaudas): <modo>Carga (hora do servidor em que a energia fica pronta; 0 = não está juntando), <modo> (ligado?) e
 -- <modo>Until (quando acaba). O desenho é do SabioCliente.
 
 local Players = game:GetService("Players")

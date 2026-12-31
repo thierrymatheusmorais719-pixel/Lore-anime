@@ -21,7 +21,7 @@ me.Parent = workspace
 me:PivotTo(CFrame.new(0, 3, 0))
 p.Character = me
 local fxFolder = Instance.new("Folder")
-local REAL = PART == "aura" or PART == "sinal" or PART == "onda" or PART == "guerra" or PART == "elem" or PART == "quadro" or PART == "regente" or PART == "luta" or PART == "segurar" or PART == "pacote" or PART == "dash" or PART == "kame" or PART == "clique" or PART == "orbes" or PART == "esfera" or PART == "golpes" or PART == "gear5" or PART == "punho" or PART == "fogo" or PART == "roupa" or PART == "vigia" or PART == "imperfeito" or PART == "armadura" or PART == "animaossos" or PART == "animaarmadura" or PART == "animamadara" or PART == "vigiagolpes" or PART == "pisada" or PART == "olhar" or PART == "olharmadara" or PART == "nasce" or PART == "nasce2" or PART == "destroco" or PART == "neve" or PART == "eclipse" or PART == "raposa" or PART == "guardioes" or PART == "sabio" or PART == "rikudou" or PART == "vento" or PART == "animakakashi" or PART == "animashisui" or PART == "animaituchi" or PART == "animagamabunta" or PART == "animadourada" or PART == "animakurama" -- roda o ClientController de verdade
+local REAL = PART == "aura" or PART == "sinal" or PART == "onda" or PART == "guerra" or PART == "elem" or PART == "quadro" or PART == "regente" or PART == "luta" or PART == "segurar" or PART == "pacote" or PART == "dash" or PART == "kame" or PART == "clique" or PART == "orbes" or PART == "esfera" or PART == "golpes" or PART == "gear5" or PART == "punho" or PART == "fogo" or PART == "roupa" or PART == "vigia" or PART == "imperfeito" or PART == "armadura" or PART == "animaossos" or PART == "animaarmadura" or PART == "animamadara" or PART == "vigiagolpes" or PART == "pisada" or PART == "olhar" or PART == "olharmadara" or PART == "nasce" or PART == "nasce2" or PART == "destroco" or PART == "neve" or PART == "eclipse" or PART == "raposa" or PART == "guardioes" or PART == "sabio" or PART == "rikudou" or PART == "quatro" or PART == "vento" or PART == "animakakashi" or PART == "animashisui" or PART == "animaituchi" or PART == "animagamabunta" or PART == "animadourada" or PART == "animakurama" -- roda o ClientController de verdade
 fxFolder.Name = if REAL then "Antiga" else "LocalFx" -- no sinal, quem cria a pasta é o ClientController
 fxFolder.Parent = workspace
 require(RS.Modules.Vfx).start(fxFolder)
@@ -72,7 +72,7 @@ local function export(name, eye, look, fov)
 	for _, d in ipairs(fxFolder:GetDescendants()) do
 		if d:IsA("BasePart") and (d.Transparency or 0) < 1 then
 			local giant = d.Parent and d.Parent.Name == "Colosso"
-			local own = if d.Parent and ({ GuardiaoKakashi = 1, GuardiaoShisui = 1, GuardiaoItuchi = 1, Gamabunta = 1, Kurama = 1 })[d.Parent.Name] then "Sea:" .. d.Parent.Name .. "/" .. d.Name elseif d.Parent and d.Parent.Name == "Desperto" then "Sea:Desperto/" .. d.Name elseif d.Parent and d.Parent.Name == "Enko" then "Sea:Raposa/" .. d.Name elseif d.Parent and d.Parent.Name == "Vigia" and d.Name ~= "Brilho" then "Sea:Vigia/" .. (if ({ Raio = 1, Nucleo = 1, Cabo = 1 })[string.sub(d.Name, 2)] then string.sub(d.Name, 2) else d.Name) elseif d.Parent and d.Parent.Name == "Imperfeito" then "Sea:Imperfeito/" .. d.Name elseif d.Parent and d.Parent.Name == "Armadura" then (if string.sub(d.Name, 1, 5) == "Corda" then "Block" else "Sea:Armadura/" .. (if string.sub(d.Name, 1, 6) == "Flecha" then "Flecha" else d.Name)) elseif string.sub(d.Name, 1, 7) == "Regente" then "Sea:Regente/" .. string.sub(d.Name, 8) elseif d.Parent and string.sub(d.Parent.Name, 1, 6) == "Legiao" then "Sea:" .. d.Parent.Name .. "/" .. d.Name else nil
+			local own = if d.Parent and (d.Parent.Name == "QuatroCaudas" or d.Parent.Name == "CaudaSolta") then "Sea:QuatroCaudas/" .. d.Name elseif d.Parent and ({ GuardiaoKakashi = 1, GuardiaoShisui = 1, GuardiaoItuchi = 1, Gamabunta = 1, Kurama = 1 })[d.Parent.Name] then "Sea:" .. d.Parent.Name .. "/" .. d.Name elseif d.Parent and d.Parent.Name == "Desperto" then "Sea:Desperto/" .. d.Name elseif d.Parent and d.Parent.Name == "Enko" then "Sea:Raposa/" .. d.Name elseif d.Parent and d.Parent.Name == "Vigia" and d.Name ~= "Brilho" then "Sea:Vigia/" .. (if ({ Raio = 1, Nucleo = 1, Cabo = 1 })[string.sub(d.Name, 2)] then string.sub(d.Name, 2) else d.Name) elseif d.Parent and d.Parent.Name == "Imperfeito" then "Sea:Imperfeito/" .. d.Name elseif d.Parent and d.Parent.Name == "Armadura" then (if string.sub(d.Name, 1, 5) == "Corda" then "Block" else "Sea:Armadura/" .. (if string.sub(d.Name, 1, 6) == "Flecha" then "Flecha" else d.Name)) elseif string.sub(d.Name, 1, 7) == "Regente" then "Sea:Regente/" .. string.sub(d.Name, 8) elseif d.Parent and string.sub(d.Parent.Name, 1, 6) == "Legiao" then "Sea:" .. d.Parent.Name .. "/" .. d.Name else nil
 			local weld = d:FindFirstChildOfClass("Weld")
 			if own and weld and weld.Part0 and d.Parent.Name == "TrajeRegente" then -- preso no avatar: a pose do corpo decide o lugar
 				local _, solved = __MOCK_SOLVE(me)
@@ -918,6 +918,92 @@ if REAL then -- expansão de domínio com o ClientController real: sinal de mão
 				export("luta_vento_rikudou_bomba" .. i, V(-300, 80, 120), V(0, 60, -110), 66)
 			end
 		end
+		return
+	end
+	if PART == "quatro" then -- a forma de Quatro Caudas do Vendaval. GUERRA = "corpo", "golpes" ou "bijudama"
+		local fire, now = RS.Remotes.PowerEffect, function() return workspace:GetServerTimeNow() end
+		local kit = require(RS.Modules.PowerConfig).TailKits.Vendaval
+		local cam, root = workspace.CurrentCamera, me.HumanoidRootPart
+		local eyeAt = V(-9, 6, -13)
+		local function run(n) for _ = 1, n do cam.CFrame = CFrame.lookAt(eyeAt, V(0, 2, 0)) SIM.frames(1) end cam.CFrame = CFrame.lookAt(eyeAt, V(0, 2, 0)) end
+		local function look(name, at, to, fov) export("luta_quatro_" .. name, at, to, fov or 50) end
+		p:SetAttribute("EquippedPower", "Vendaval")
+		SIM.frames(700)
+		if GUERRA == "corpo" then
+			p:SetAttribute("QuatroCaudasCarga", now() + 2.2)
+			run(100)
+			look("a_junta", V(-6, 5, -11), V(0, 1.6, 0), 50)
+			run(32)
+			p:SetAttribute("QuatroCaudasCarga", 0)
+			p:SetAttribute("QuatroCaudasUntil", now() + 90)
+			p:SetAttribute("QuatroCaudas", true)
+			run(12)
+			look("b_estoura", V(-10, 7, -17), V(0, 3, 0), 56)
+			run(120)
+			look("c_frente", V(-7, 4.6, -11), V(0, 3, 0))
+			look("d_lado", V(-15, 5, 1), V(0, 3.2, 1))
+			look("e_rosto", V(-1.8, 2.6, -6), V(0, 2, -1.5), 40)
+			look("f_costas", V(7, 7, 13), V(0, 3, 0))
+			look("f_caudas", V(4, 6.5, 9), V(-0.5, 5, 1.5), 50)
+			local at = root.CFrame
+			for i = 1, 70 do -- correndo
+				at = at * CFrame.new(0, 0, -22 / 60)
+				root.CFrame, root.AssemblyLinearVelocity = at, at.LookVector * 22
+				eyeAt = at.Position + V(-14, 3, -3)
+				cam.CFrame = CFrame.lookAt(eyeAt, at.Position)
+				SIM.frames(1)
+				if i == 50 or i == 58 or i == 66 then look("g_corre" .. i, at.Position + V(-15, 3, -4), at.Position + V(0, 0, 0)) end
+			end
+			return
+		end
+		p:SetAttribute("QuatroCaudas", true)
+		run(90)
+		if GUERRA == "golpes" then
+			for _, a in ipairs(kit) do
+				if a.Slot ~= "C" then
+					local far = a.Shape == "Strikes"
+					local at = if far then ORIGIN + AHEAD * a.Range else ORIGIN
+					fire:FireClient(p, p, "Vendaval", a.Id, at, AHEAD, if a.Shape == "Shield" then a.Duration else a.Size, a.CastTime)
+					local gone = 0
+					for k, t in ipairs(if a.Slot == "Z" then { a.CastTime + 0.12, a.CastTime + 0.3 } elseif far then { 0.35, 0.75 } elseif a.Slot == "V" then { a.CastTime + 0.12, a.CastTime + 0.3 } else { 0.8, 2 }) do
+						run(math.round(t * 60) - gone)
+						gone = math.round(t * 60)
+						if far and k == 2 then
+							for n = 1, 4 do
+								fire:FireClient(p, p, "Vendaval", a.Id, at + V(n * 8 - 20, 0, (n % 2) * 10 - 5), AHEAD, "golpe")
+								run(5)
+								gone += 5
+							end
+							run(4)
+							gone += 4
+						end
+						look("h_" .. a.Slot .. k, if a.Slot == "F" then V(-9, 5, -13) else V(-26, 12, 12), if a.Slot == "F" then V(0, 3, 0) else V(0, 4, -16), 58)
+					end
+					run(260)
+				end
+			end
+			return
+		end
+		local a = kit[3] -- a Bijudama: segura, solta, voa e estoura
+		require(RS.Modules.CargaClient).press(a.Id)
+		run(16)
+		p:SetAttribute("ChargeId", a.Id)
+		run(66)
+		look("i_carga1", V(-10, 5, -14), V(0, 3, -2.5), 50)
+		run(170)
+		look("i_carga2", V(-17, 7, -11), V(0, 5, -3.5), 58)
+		look("i_carga3", V(-24, 8, 4), V(0, 5, -4), 54)
+		p:SetAttribute("ChargeId", "")
+		local big = require(RS.Modules.CargaConfig).grown(a, 1)
+		fire:FireClient(p, p, "Vendaval", a.Id, ORIGIN, AHEAD, big.Size, 0.45, 1)
+		run(20)
+		look("i_segura", V(-24, 8, 4), V(0, 5, -4), 54)
+		run(7)
+		fire:FireClient(p, p, "Vendaval", a.Id, ORIGIN, AHEAD, "tiro", 150, 1)
+		run(14)
+		look("j_tiro", V(-34, 12, 16), V(0, 6, -20), 62)
+		run(120)
+		look("k_estouro", V(-330, 110, 230), V(0, 70, -120), 62)
 		return
 	end
 	if PART == "rikudou" then -- o Modo Rikudou do Vendaval e a Kurama. GUERRA = "rosto", "golpes" ou "kurama"

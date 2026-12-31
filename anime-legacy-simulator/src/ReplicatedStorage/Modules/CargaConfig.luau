@@ -71,7 +71,7 @@ function CargaConfig.allows(powerId: any, id: any, awake: boolean?, mode: string
 	local ability = PowerConfig.ability(power.Id, id)
 	if ability then
 		if (ability :: any).Sage and not (ability :: any).Segura then
-			return false -- os golpes dos modos Sábio e Rikudou saem na hora, menos a Bijudama
+			return false -- os golpes dos modos do Vendaval saem na hora, menos as Bijudamas
 		end
 		return (SHAPES[ability.Shape] == true or (ability :: any).Segura == true) and PowerConfig.allowed(power.Id, ability, awake == true, mode)
 	end

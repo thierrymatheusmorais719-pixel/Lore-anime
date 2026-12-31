@@ -363,6 +363,22 @@ simple("VendavalRikudouX", lambda: caudas(A("noite", 22, 2), 9, .12, .1, 1., -.6
 simple("VendavalRikudouC", lambda: A("noite", 24, 4).glow(ball(.56), C(170, 90, 255), .3).cel(ball(.56), C(60, 24, 90), C(10, 4, 18)).fire(lambda p: (D.bolt(p, -.16, .0, .8), D.bolt(p, .2, .1, .6)), RUBRO, WHITE, .06))
 simple("VendavalRikudouV", lambda: foices(A("noite", 24, 5), C(176, 90, 255), YEL).cel(ball(.34), C(60, 24, 90), C(10, 4, 18)).fire(lambda p: D.bolt(p, 0, 0, .5), RUBRO, WHITE, .05))
 simple("VendavalRikudouF", lambda: ninja(A("ouro", 0), 0, -.12, .56, SUN, SUN2).cel(lambda p: [p.disc(*P(90 + k * 40, .74), .17) for k in range(9)], C(70, 60, 90), C(8, 6, 12), .03))
+# Quatro Caudas (desenhos originais)
+BLOD, BLOD2 = C(226, 34, 34), C(104, 4, 14)
+def fera(art, s=1., y=0.): # a cara preta de orelhas compridas, olhos redondos acesos e a fila de dentes
+    P = lambda *q: [(a * s, b * s + y) for a, b in q]; dot = lambda p, x, h, r: p.disc(x * s, h * s + y, r * s)
+    art.cel(lambda p: (p.poly(*P((-.5, .1), (-.14, .36), (-.62, .96))), p.poly(*P((.62, .96), (.14, .36), (.5, .1))), p.disc(0, -.1 * s + y, .56 * s)), C(56, 12, 18), C(14, 2, 6))
+    return art.cel(lambda p: [dot(p, k * .23, .06, .13) for k in (-1, 1)], WHITE, C(255, 214, 200), .01).cel(lambda p: [p.poly(*P((-.32 + .16 * k, -.26), (-.2 + .16 * k, -.26), (-.26 + .16 * k, -.42))) for k in range(5)], WHITE, C(255, 214, 200), .008)
+def rabos(art, r0, r1, y, w=.24): # quatro caudas grossas
+    def tail(p, a): c, s = math.cos(a), math.sin(a); p.stroke([(r0 * c, y + r0 * s), (r1 * .62 * c, y + r1 * .8 * s), (r1 * c * .86, y + r1 * 1.3 * s)], w, .02)
+    return art.cel(lambda p: [tail(p, a) for a in np.linspace(.1, .9, 4) * math.pi], BLOD, BLOD2)
+# folha própria: python3 icones_cor.py --folha 12 ModoQuatroCaudas VendavalCaudasZ VendavalCaudasX VendavalCaudasC VendavalCaudasV VendavalCaudasF
+simple("ModoQuatroCaudas", lambda: fera(rabos(A("sangue", 26, 6), .1, .98, -.5), .78, -.26))
+simple("VendavalCaudasZ", lambda: A("noite", 24, 6).cel(lambda p: [p.poly((x - .1, .8 - d), (x + .3, .1), (x - .06, -.84 + d), (x + .06, .1)) for x, d in ((-.62, .16), (-.12, 0), (.38, .16))], C(255, 120, 96), BLOD2))
+simple("VendavalCaudasX", lambda: rabos(A("noite", 22, 7), .1, 1., -.7, .27))
+simple("VendavalCaudasC", lambda: fera(A("noite", 24, 8), .72, .34).glow(ball(.36, 0, -.42), C(170, 90, 255), .3).cel(ball(.36, 0, -.42), C(60, 24, 90), C(10, 4, 18)).fire(lambda p: D.bolt(p, 0, -.42, .5), RUBRO, WHITE, .05))
+simple("VendavalCaudasV", lambda: fera(A("noite", 24, 9), .74, -.02).cel(lambda p: [p.stroke([(k * r * math.cos(a), r * math.sin(a) - .05) for a in np.linspace(-.6, .6, 9)], .045, .045) for k in (-1, 1) for r in (.7, .88)], C(255, 120, 96), BLOD))
+simple("VendavalCaudasF", lambda: fera(A("noite", 20, 10), .62, -.06).cel(lambda p: [p.disc(*P(90 + k * 36, .78), .1 + .035 * (k % 3)) for k in range(10)], C(255, 96, 72), BLOD2, .02))
 hero("Corvos",
     lambda: corvos(A("sangue", 0), (-.44, .42, .42, 20), (-.4, -.46, .42, -14), (.2, 0, .78, 4)), lambda: corvos(A("noite", 0).fire(crescent(.8, 200, 330, .2, 0, .08), RUBRO, YEL), (0, -.02, .86, 60)), lambda: corvos(A("sangue", 0).fire(flames((0, -.8, 1.6, .42), (-.5, -.8, 1.1, .26, -.1), (.5, -.8, 1.1, .26, .1)), RUBRO, YEL), (0, .24, .5, 90)),
     lambda: corvos(A("sangue", 0).fire(swirl(3, .95, .16, 260, 0, 0, .2), RUBRO, YEL, .08), (-.4, .44, .36, 40), (.46, .34, .36, -60), (.36, -.46, .36, -150), (-.46, -.36, .36, 130)), lambda: corvos(dome(A("sangue", 0), RUBRO, False), (0, 0, .7, 90)),

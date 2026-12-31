@@ -26,6 +26,9 @@ local VfxBijudama = {}
 VfxBijudama.Last = 7 -- segundos de explosão
 VfxBijudama.Id = "VendavalRikudouC"
 VfxBijudama.Mouths = {} :: { [Model]: () -> Vector3 } -- quem está com a Kurama em campo: a frente da boca dela (GuardiaoCliente)
+-- quem está na forma de Quatro Caudas (QuatroCaudas): a boca, o aviso de que a esfera está na frente dela (com o lugar e o diâmetro) e o de que ela saiu
+VfxBijudama.Snouts = {} :: { [Model]: { mouth: () -> Vector3, hold: (at: Vector3, size: number) -> (), fire: () -> () } }
+local START: { [string]: number } = { VendavalRikudouC = 6, VendavalCaudasC = 2.4 } -- diâmetro da esfera sem carga nenhuma
 
 -- o chakra que ela puxa para se formar: o negativo em bolas vermelhas, o positivo em bolhas azuis de luz, de vários tamanhos
 local function tint(i: number): Color3
@@ -35,12 +38,12 @@ local function bulk(i: number): number
 	return 0.55 + (i * 7 % 11) * 0.11
 end
 -- diâmetro da esfera com a carga `k` (0 a 1): cheia, ela tem dez vezes o tamanho do começo (PowerConfig: Esfera). Na boca da Kurama tudo é o dobro
-local function sizeOf(k: number, giant: boolean): number
-	return (if giant then 13 else 6) * CargaConfig.shown(k, PowerConfig.ability("Vendaval", VfxBijudama.Id))
+local function sizeOf(k: number, giant: boolean, id: string): number
+	return (if giant then 13 else START[id] or 6) * CargaConfig.shown(k, PowerConfig.ability("Vendaval", id))
 end
 -- a carga com que o golpe saiu, tirada do tamanho dele
 local function chargeOf(ability: any): number
-	local base: any = PowerConfig.ability("Vendaval", VfxBijudama.Id)
+	local base: any = PowerConfig.ability("Vendaval", ability.Id)
 	return if base then CargaConfig.chargeOf(ability, base) else 0
 end
 -- onde fica o meio da esfera: na frente da boca, ou acima da cabeça de quem usa. Quanto maior, mais longe
@@ -54,6 +57,13 @@ local function spot(model: Model?, body: CFrame, size: number): Vector3
 				at = V(at.X, math.max(at.Y, ground.Y + size * 0.53), at.Z)
 			end
 		end
+		return at
+	end
+	local snout = model and VfxBijudama.Snouts[model]
+	if snout then
+		local at = snout.mouth() + body.LookVector * (size * 0.5 + 0.35)
+		at = V(at.X, math.max(at.Y, K.floor(body.Position).Y + size * 0.53), at.Z) -- grande, ela sobe em vez de afundar no chão
+		snout.hold(at, size)
 		return at
 	end
 	return body.Position + V(0, 4.2 + size * 0.55, 0) + body.LookVector * 1.5
@@ -71,7 +81,7 @@ local function near(p: Vector3, far: number, power: number, time: number)
 end
 
 -- ENQUANTO SEGURA (SegurarPoder): a esfera cresce com a carga; gotas pretas, brancas e roxas entram nela, anéis se fecham em volta e o chão treme e solta pedras
-function VfxBijudama.hold(root: BasePart, life: number, keep: (thing: any) -> ()): (t: number, k: number) -> ()
+function VfxBijudama.hold(root: BasePart, life: number, keep: (thing: any) -> (), id: string?): (t: number, k: number) -> ()
 	local model = root.Parent :: Model
 	local orb: OrbeRachada.Orbe?, over = nil, false
 	task.spawn(function() -- na primeira vez a malha ainda pode estar chegando: o resto do efeito não espera por ela
@@ -98,7 +108,7 @@ function VfxBijudama.hold(root: BasePart, life: number, keep: (thing: any) -> ()
 	local ringAt, stoneAt, full = 0.25, 0.3, false
 	return function(t, k)
 		local giant = VfxBijudama.Mouths[model] ~= nil
-		local size = sizeOf(k, giant) * math.min(1, 0.2 + t * 2.2) * (1 + (if k >= 1 then 0.035 * math.sin(t * 26) else 0.015 * math.sin(t * 19)))
+		local size = sizeOf(k, giant, id or VfxBijudama.Id) * math.min(1, 0.2 + t * 2.2) * (1 + (if k >= 1 then 0.035 * math.sin(t * 26) else 0.015 * math.sin(t * 19)))
 		local at = spot(model, root.CFrame, size)
 		if orb then
 			orb.set(at, size, Vector3.zero)
@@ -134,7 +144,7 @@ function VfxBijudama.cast(s: K.Scene, body: CFrame, time: number)
 	local model = s.model
 	local root = model and model:FindFirstChild("HumanoidRootPart")
 	local orb = OrbeRachada.new(kit.folder())
-	local size = sizeOf(k, model ~= nil and VfxBijudama.Mouths[model] ~= nil)
+	local size = sizeOf(k, model ~= nil and VfxBijudama.Mouths[model] ~= nil, s.ability.Id)
 	K.swarm({ n = K.many(28), mesh = "Esfera", alpha = 0.2, size = function(i) return size * 0.1 * bulk(i) end, life = time, color = tint, at = function(i, t)
 		local close = (i * 0.618 + t * 2.6) % 1
 		return CF(orb.Position) * ANG(i * 1.9, i * 2.4 + t * 4, 0) * CF(0, 0, size * (0.5 + 1.6 * (1 - close)))
@@ -154,11 +164,15 @@ end
 function VfxBijudama.fly(s: K.Scene, along: (t: number) -> CFrame, time: number)
 	local model = s.model
 	local giant = model ~= nil and VfxBijudama.Mouths[model] ~= nil
-	local size = sizeOf(chargeOf(s.ability), giant)
+	local size = sizeOf(chargeOf(s.ability), giant, s.ability.Id)
 	local orb = OrbeRachada.new(kit.folder())
-	local from = if giant then spot(model, K.aim(s.pos, s.dir), size) else along(0).Position + V(0, size * 0.4, 0)
+	local snout = model and VfxBijudama.Snouts[model]
+	local from = if giant or snout then spot(model, K.aim(s.pos, s.dir), size) else along(0).Position + V(0, size * 0.4, 0)
 	local goal = Formas.land(along(1).Position, 40) + V(0, size * 0.52, 0) -- encosta no chão sem afundar
 	local way = if (goal - from).Magnitude > 1 then (goal - from).Unit else s.dir
+	if snout then
+		snout.fire()
+	end
 	kit.flash(from, VIOLET, size * 0.4)
 	Formas.thrust(from, way, size * 4, size * 0.8, VIOLET, 0.35)
 	Formas.windDome(from, size * 1.6, 9, size * 0.06, PALE, 0.45)

@@ -410,7 +410,7 @@ for id, list in pairs(awakeLists) do
 end
 PowerConfig.AwakeKits = awakeSlot
 -- as especiais do Modo Sábio (GameConfig.ModoSabio, tecla Y do Vendaval): entram no lugar das cinco teclas enquanto ele durar
-local sageSlot: { [string]: { [string]: { [string]: Ability } } } = { Sabio = {}, Gamabunta = {}, Rikudou = {} } -- modo -> poder -> tecla
+local sageSlot: { [string]: { [string]: { [string]: Ability } } } = { Sabio = {}, Gamabunta = {}, Rikudou = {}, QuatroCaudas = {} } -- modo -> poder -> tecla
 PowerConfig.SageKits = {
 	Vendaval = {
 		ability("Z", "VendavalSenninZ", "Grande Rasengan Sábio", "Rasengan", "🌀", "Dash", { Cost = 22, Cooldown = 6, Damage = 14, CastTime = 0.5, Range = 48, Size = 18, Speed = 58, Push = 24, HyperArmor = true, Marca = 16, Corre = { Time = 5, Touch = 8 } }),
@@ -437,7 +437,17 @@ PowerConfig.SunKits = {
 		ability("F", "VendavalRikudouF", "Muralha das Orbes", "Orbes", "⛨", "Shield", { Cost = 38, Cooldown = 18, Damage = 9, Size = 20, Hits = 9, Duration = 6, Push = 14, Marca = 17 }),
 	},
 }
-for mode, kitsOf in pairs({ Sabio = PowerConfig.SageKits, Gamabunta = PowerConfig.ToadKits, Rikudou = PowerConfig.SunKits } :: { [string]: { [string]: { Ability } } }) do
+-- e as da forma de Quatro Caudas (GameConfig.ModoQuatroCaudas, tecla 4)
+PowerConfig.TailKits = {
+	Vendaval = {
+		ability("Z", "VendavalCaudasZ", "Garra de Chakra", "Garra", "🐾", "Lane", { Cost = 18, Cooldown = 3, Damage = 9, CastTime = 0.24, Range = 68, Size = 13, Speed = 165, Push = 15, HyperArmor = true, Marca = 18 }),
+		ability("X", "VendavalCaudasX", "Açoite das Quatro Caudas", "Açoite", "🦊", "Strikes", { Cost = 28, Cooldown = 8, Damage = 6, CastTime = 0.35, Range = 24, Size = 22, Hits = 4, Interval = 0.18, Push = 9, HyperArmor = true, Status = "Queimadura", Marca = 18 }),
+		ability("C", "VendavalCaudasC", "Bijudama", "Bijudama", "🌑", "Orb", { Cost = 46, Cooldown = 13, Damage = 27, CastTime = 1.2, Range = 190, Size = 30, Speed = 150, Push = 30, Segura = true, Cheia = 4, Esfera = 4, Cresce = 1.6, HyperArmor = true, Breaks = true, Status = "Repulsao", Marca = 18 }),
+		ability("V", "VendavalCaudasV", "Rugido da Fera", "Rugido", "🔊", "Cone", { Cost = 70, Cooldown = 22, Damage = 29, CastTime = 0.7, Range = 62, Size = 84, Push = 34, HyperArmor = true, Breaks = true, Status = "Atordoado", Marca = 18 }),
+		ability("F", "VendavalCaudasF", "Manto de Chakra", "Manto", "⛨", "Shield", { Cost = 36, Cooldown = 17, Damage = 8, Size = 18, Hits = 6, Duration = 5, Push = 14, Marca = 18 }),
+	},
+}
+for mode, kitsOf in pairs({ Sabio = PowerConfig.SageKits, Gamabunta = PowerConfig.ToadKits, Rikudou = PowerConfig.SunKits, QuatroCaudas = PowerConfig.TailKits } :: { [string]: { [string]: { Ability } } }) do
 	for id, list in pairs(kitsOf) do
 		sageSlot[mode][id] = {}
 		for _, a in ipairs(list) do
@@ -462,6 +472,11 @@ fighterTexts.VendavalRikudouX = "Nove caudas douradas descem do alto, uma atrás
 fighterTexts.VendavalRikudouC = "Segure: a esfera negra cresce até 10 vezes. Solte para disparar; com a Kurama em campo, sai da boca dela."
 fighterTexts.VendavalRikudouV = "O disco de vento com uma Bijudama no meio: voa, abre a cúpula e corta sete vezes."
 fighterTexts.VendavalRikudouF = "Nove orbes negras giram em volta do corpo e seguram nove golpes; quando quebra, elas voam para fora."
+fighterTexts.VendavalCaudasZ = "A garra da fera se estica em chakra vermelho e rasga o chão em linha reta."
+fighterTexts.VendavalCaudasX = "As quatro caudas descem uma atrás da outra e batem no chão. Deixa queimando."
+fighterTexts.VendavalCaudasC = "Segure: as caudas se juntam na frente da boca e a esfera negra cresce. Solte para disparar."
+fighterTexts.VendavalCaudasV = "Um rugido que varre tudo à frente, quebra a guarda e atordoa."
+fighterTexts.VendavalCaudasF = "O manto borbulha em volta do corpo e segura seis golpes; quando quebra, estoura."
 fighterTexts.VendavalSabioZ = "Um punho de tronco cresce do braço e corre em linha reta."
 fighterTexts.VendavalSabioX = "Raízes com espinhos brotam do chão embaixo dos inimigos."
 fighterTexts.VendavalSabioC = "Uma rocha enorme cai do céu e racha o chão."
@@ -469,7 +484,7 @@ fighterTexts.VendavalSabioC = "Uma rocha enorme cai do céu e racha o chão."
 function PowerConfig.kit(powerId: any): Kit?
 	return if type(powerId) == "string" then kits[powerId] else nil
 end
--- `awake` = com o poder desperto, a especial entra no lugar da normal; `mode` = o modo ligado (GameConfig.kitOf: "Sabio", "Gamabunta" ou "Rikudou"); as dele vêm antes de todas
+-- `awake` = com o poder desperto, a especial entra no lugar da normal; `mode` = o modo ligado (GameConfig.kitOf: "Sabio", "Gamabunta", "Rikudou" ou "QuatroCaudas"); as dele vêm antes de todas
 function PowerConfig.slot(powerId: any, slot: string, awake: boolean?, mode: string?): Ability?
 	local wise = if mode and type(powerId) == "string" then sageSlot[mode][powerId] else nil
 	if wise and wise[slot] then

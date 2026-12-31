@@ -447,9 +447,13 @@ GameConfig.ModoRikudou = { Id = "ModoRikudou", Name = "Modo Rikudou", Label = "R
 -- KURAMA (tecla G, só com o Modo Rikudou): a raposa dourada do arquivo do dono do jogo. Os números dela estão em GameConfig.Guardioes.Kurama
 GameConfig.Kurama = { Id = "Kurama", Name = "Kurama", Label = "Kurama", Key = Enum.KeyCode.G, Kind = "Toad", Color = Color3.fromRGB(255, 212, 74), Cooldown = 100,
 	DamageMultiplier = 1, Radius = 60, Range = 0, Speed = 0, Charge = 1.6, Push = 28, Duration = 75, TickInterval = 0 } :: Technique
+-- QUATRO CAUDAS (tecla 4 do Vendaval): o corpo do arquivo do dono do jogo toma o lugar do personagem, de quatro patas (QuatroCaudas). As cinco teclas viram os golpes da fera
+-- (PowerConfig.TailKits) e a Bijudama sai da boca dela. Também não fica ligado junto com os outros modos; nele a tecla G não chama ninguém
+GameConfig.ModoQuatroCaudas = { Id = "ModoQuatroCaudas", Name = "Quatro Caudas", Label = "4 Caudas", Key = Enum.KeyCode.Four, Kind = "Sage", Color = Color3.fromRGB(224, 28, 30), Cooldown = 120,
+	DamageMultiplier = 1.28, Radius = 16, Range = 0, Speed = 0, Charge = 2.2, Push = 0, Duration = 90, TickInterval = 0 } :: Technique
 -- os modos do Vendaval: o Id da técnica -> o atributo do Player que diz que ele está ligado (com "Carga" e "Until" no fim, a preparação e a hora de acabar)
-GameConfig.Modos = { ModoSabio = "Sabio", ModoRikudou = "Rikudou" } :: { [string]: string }
-function GameConfig.modeOf(player: Instance): string? -- "Sabio", "Rikudou" ou nil
+GameConfig.Modos = { ModoSabio = "Sabio", ModoRikudou = "Rikudou", ModoQuatroCaudas = "QuatroCaudas" } :: { [string]: string }
+function GameConfig.modeOf(player: Instance): string? -- "Sabio", "Rikudou", "QuatroCaudas" ou nil
 	for _, name in pairs(GameConfig.Modos) do
 		if player:GetAttribute(name) == true then
 			return name
@@ -458,7 +462,7 @@ function GameConfig.modeOf(player: Instance): string? -- "Sabio", "Rikudou" ou n
 	return nil
 end
 -- quais golpes estão nas teclas: os do modo ligado ou, no Modo Sábio com o Gamabunta em campo, os que ele dá junto
-function GameConfig.kitOf(player: Instance): string? -- "Sabio", "Gamabunta", "Rikudou" ou nil
+function GameConfig.kitOf(player: Instance): string? -- "Sabio", "Gamabunta", "Rikudou", "QuatroCaudas" ou nil
 	local mode = GameConfig.modeOf(player)
 	local till = player:GetAttribute("GuardiaoUntil")
 	if mode == "Sabio" and player:GetAttribute("Guardiao") == "Gamabunta" and type(till) == "number" and till > workspace:GetServerTimeNow() then
@@ -470,7 +474,7 @@ for _, power in ipairs(GameConfig.Powers) do
 	if power.Id == "ArcoVoltaico" then
 		power.Techniques = { GameConfig.OlharTempestade, GameConfig.Imperfeito }
 	elseif power.Id == "Vendaval" then
-		power.Techniques = { GameConfig.ModoSabio, GameConfig.ModoRikudou, GameConfig.Gamabunta, GameConfig.Kurama }
+		power.Techniques = { GameConfig.ModoSabio, GameConfig.ModoRikudou, GameConfig.ModoQuatroCaudas, GameConfig.Gamabunta, GameConfig.Kurama }
 	end
 end
 
