@@ -424,7 +424,7 @@ function EFFECT.FoxLeap(spot, extra)
 	Audio.play("Blast", 0.9, 0.8, spot)
 end
 
--- O SOPRO: massa preta e branca com núcleo roxo (OrbeRachada). Cresce na boca dela, voa com o fogo deitado para trás e estoura no chão.
+-- O SOPRO: bola lisa, roxo quase preto com manchas de fumaça (OrbeRachada). Cresce na boca dela, voa com o fogo deitado para trás e estoura no chão.
 local VIOLET, PALE, SOOT = rgb(168, 60, 255), rgb(232, 190, 255), rgb(26, 14, 38)
 local held: OrbeRachada.Orbe? = nil
 
@@ -498,11 +498,11 @@ function EFFECT.FoxCharge(foot, extra)
 			one.bead.CFrame = CF(tip:Lerp(center, u * u))
 		end
 	end
-	-- a energia preta e a branca (oito para duas) saem do corpo e do chão em volta e sobem em espiral até a boca
+	-- a energia vermelha e a azul saem do corpo e do chão em volta e sobem em espiral até a boca
 	local motes: { { part: Part, seed: number, turn: number, wide: number } } = {}
 	for i = 1, math.max(8, math.floor(30 * Graphics.Current.Effects)) do
-		local white = i % 5 == 0
-		table.insert(motes, { part = shape("SphereMote", Enum.PartType.Ball, if white then rgb(240, 244, 255) else rgb(16, 8, 26), if white then Enum.Material.Neon else Enum.Material.SmoothPlastic, 1, Vector3.one, CF(foot), time + 0.7),
+		local red = i % 2 == 0
+		table.insert(motes, { part = shape("SphereMote", Enum.PartType.Ball, if red then rgb(136, 6, 20) else rgb(70, 150, 255), Enum.Material.Neon, 1, Vector3.one, CF(foot), time + 0.7),
 			seed = i * 0.618 % 1, turn = i * i * 1.13, wide = 60 + i * 37 % 90 })
 	end
 	local function gather(k: number, center: Vector3)

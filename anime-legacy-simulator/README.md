@@ -779,14 +779,14 @@ as quatro patas pisam uma de cada vez e não escorregam (`Passadas`; na fúria, 
 para a ponta e cada golpe é uma pose do corpo inteiro. Por dentro das juntas das patas há uma bola de pelo, para nada abrir quando dobra;
 `RaposaMovimento` guarda os quadros. Tamanho e alcance dos golpes ficam em `FoxConfig`. A raposa anterior está em `guardado/raposa_antiga`.
 
-O sopro (`OrbeRachada`, malha de `tools/fauna/orbe.py`) é uma massa preta e branca (80% e 20%), densa e líquida, com um núcleo roxo
-aceso no meio e sem rachadura. As paredes e os veios são malhas viradas para dentro: de qualquer lado se vê o fundo dela e o núcleo na frente. Antes de sair ela ondula mole;
-no voo fica firme e o fogo roxo sai só de trás. As gotas que a formam são pretas, brancas e roxas. É a mesma na Bijudama do Modo Rikudou e no disco negro. No chão ela estoura com o fogo do
+O sopro (`OrbeRachada`, malha de `tools/fauna/orbe.py`) é uma bola lisa e redonda, roxo quase preto, com manchas macias de fumaça roxa
+que correm devagar e um contorno fino de luz (referência: a do anime). Antes de sair ela respira; no voo fica firme e deixa um rastro de fumaça roxa. Ela se forma puxando
+bolas vermelhas escuras e bolhas azuis. É a mesma na Bijudama do Modo Rikudou e no disco negro. No chão ela estoura com o fogo do
 arquivo "5 vfxs" tingido de roxo.
 
 ![](preview/enko_orbe.png)
 
-A esfera em etapas: ela firma as patas e ergue a boca; bolas de energia preta e branca (8 para 2) sobem em espiral; a esfera cresce além da conta; a mira trava, ela baixa a cabeça
+A esfera em etapas: ela firma as patas e ergue a boca; bolas de energia vermelha e azul sobem em espiral; a esfera cresce além da conta; a mira trava, ela baixa a cabeça
 e a esfera é espremida até ficar densa; o corpo joga para a frente, atira e o tranco a empurra para trás.
 
 ![A esfera em etapas](preview/enko_esfera_etapas.png)
@@ -814,7 +814,7 @@ Sem ninguém na clareira por 10 segundos, ela volta a dormir e recupera a vida. 
 |---|---|---|
 | `FoxConfig` | ReplicatedStorage > Modules | Tamanho, arena e golpes |
 | `FoxPose` | ReplicatedStorage > Modules | Corpo, patas e nove caudas independentes de nove gomos |
-| `OrbeRachada` | ReplicatedStorage > Modules | A esfera preta e branca de núcleo roxo (sopro e Bijudama) |
+| `OrbeRachada` | ReplicatedStorage > Modules | A esfera escura com manchas roxas (sopro e Bijudama) |
 | `VfxBijudama` | ReplicatedStorage > Modules | A Bijudama do Modo Rikudou: cresce segurando, voa e estoura |
 | `VfxExplosaoRosa` | ReplicatedStorage > Modules | A explosão da Bijudama, do arquivo do dono do jogo (Kurama e raposa do mapa) |
 | `VfxDomoLuz` | ReplicatedStorage > Modules | O chão e as pedras em volta da explosão, e a cúpula de reserva |

@@ -27,9 +27,12 @@ VfxBijudama.Last = 7 -- segundos de explosão
 VfxBijudama.Id = "VendavalRikudouC"
 VfxBijudama.Mouths = {} :: { [Model]: () -> Vector3 } -- quem está com a Kurama em campo: a frente da boca dela (GuardiaoCliente)
 
--- as gotas que ela puxa são da mesma massa: preta, com uma branca e uma roxa em cada cinco
+-- o chakra que ela puxa para se formar: o negativo em bolas vermelhas, o positivo em bolhas azuis de luz, de vários tamanhos
 local function tint(i: number): Color3
-	return if i % 5 == 0 then rgb(232, 226, 245) elseif i % 5 == 2 then VIOLET else rgb(10, 7, 16)
+	return if i % 2 == 0 then (if i % 4 == 0 then rgb(136, 6, 20) else rgb(84, 3, 14)) else rgb(70, 150, 255)
+end
+local function bulk(i: number): number
+	return 0.55 + (i * 7 % 11) * 0.11
 end
 -- diâmetro da esfera com a carga `k` (0 a 1): cheia, ela tem dez vezes o tamanho do começo (PowerConfig: Esfera). Na boca da Kurama tudo é três vezes maior
 local function sizeOf(k: number, giant: boolean): number
@@ -87,8 +90,8 @@ function VfxBijudama.hold(root: BasePart, life: number, keep: (thing: any) -> ()
 		end
 	end)
 	local drops = {}
-	for i = 1, K.many(22) do
-		local piece = K.piece("Gota", root.CFrame, V(0.1, 0.1, 0.1), tint(i), life, false)
+	for i = 1, K.many(46) do
+		local piece = K.piece("Esfera", root.CFrame, V(0.1, 0.1, 0.1), tint(i), life, false, if i % 2 == 0 then 0 else 0.45)
 		keep(piece.part)
 		drops[i] = piece
 	end
@@ -101,10 +104,10 @@ function VfxBijudama.hold(root: BasePart, life: number, keep: (thing: any) -> ()
 			orb.set(at, size, Vector3.zero)
 		end
 		for i, piece in ipairs(drops) do
-			local close = (i / #drops + t * (1.3 + k)) % 1 -- vêm de todos os lados e somem dentro dela
-			local far = size * (0.45 + 1.7 * (1 - close) ^ 1.4)
-			local s = size * (0.085 - 0.04 * k) * math.min(1, close * 5) * (1.2 - 0.6 * close)
-			piece.move(CF(at) * ANG(i * 1.9, i * 2.4 + t * 2.6, 0) * CF(0, 0, far) * ANG(math.rad(90), 0, 0), V(s, s * 2.6, s))
+			local close = (i * 0.618 + t * (0.8 + 0.7 * k)) % 1 -- vêm de todos os lados e somem dentro dela
+			local far = size * (0.45 + 1.5 * (1 - close) ^ 1.4)
+			local s = size * bulk(i) * (0.17 - 0.105 * k) * math.min(1, close * 5) * (1.2 - 0.6 * close)
+			piece.move(CF(at) * ANG(i * 1.9, i * 2.4 + t * 2.6, 0) * CF(0, 0, far), V(s, s, s))
 		end
 		local ground = K.floor(root.Position)
 		if t > ringAt then
@@ -132,8 +135,8 @@ function VfxBijudama.cast(s: K.Scene, body: CFrame, time: number)
 	local root = model and model:FindFirstChild("HumanoidRootPart")
 	local orb = OrbeRachada.new(kit.folder())
 	local size = sizeOf(k, model ~= nil and VfxBijudama.Mouths[model] ~= nil)
-	K.swarm({ n = K.many(16), mesh = "Gota", size = size * 0.09, life = time, color = tint, at = function(i, t)
-		local close = (i / 16 + t * 2.6) % 1
+	K.swarm({ n = K.many(28), mesh = "Esfera", alpha = 0.2, size = function(i) return size * 0.1 * bulk(i) end, life = time, color = tint, at = function(i, t)
+		local close = (i * 0.618 + t * 2.6) % 1
 		return CF(orb.Position) * ANG(i * 1.9, i * 2.4 + t * 4, 0) * CF(0, 0, size * (0.5 + 1.6 * (1 - close)))
 	end })
 	task.spawn(function()
@@ -161,6 +164,9 @@ function VfxBijudama.fly(s: K.Scene, along: (t: number) -> CFrame, time: number)
 	Formas.windDome(from, size * 1.6, 9, size * 0.06, PALE, 0.45)
 	Audio.play("Blast", 0.7, 1.25, from)
 	near(from, 420, 1.4, 0.4)
+	local tail = kit.anchor(CF(from), time + 1.3) -- o rastro: fumaça roxa que fica para trás
+	local smoke = kit.emitter(kit.at(tail), kit.TEX.smoke, rgb(96, 36, 170), { Rate = 34, Lifetime = NumberRange.new(0.5, 0.9), Speed = NumberRange.new(size * 0.05, size * 0.2), SpreadAngle = Vector2.new(180, 180),
+		Size = kit.seq(0, size * 0.42, 1, size * 0.12), Rotation = NumberRange.new(-180, 180), Transparency = kit.seq(0, 0.35, 1, 1), LightEmission = 0.4 })
 	task.spawn(function()
 		local born, ringAt = os.clock(), 0
 		while os.clock() - born < time do
@@ -174,8 +180,10 @@ function VfxBijudama.fly(s: K.Scene, along: (t: number) -> CFrame, time: number)
 				kit.ring(K.aim(p, way) * ANG(math.rad(90), 0, 0), PALE, size * 1.5, size * 1.38, 0.4, 0.35)
 				kit.dust(K.floor(p), size * 0.6, kit.soil(p).color)
 			end
+			tail.CFrame = CF(p - way * size * 0.3)
 			task.wait()
 		end
+		smoke.Enabled = false
 		orb.destroy()
 	end)
 end

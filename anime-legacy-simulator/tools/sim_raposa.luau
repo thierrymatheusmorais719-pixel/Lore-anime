@@ -352,7 +352,7 @@ do
 			most = math.max(most, #fx:GetDescendants())
 		end
 	end
-	for _, name in ipairs({ "Warning", "ClawScar", "SphereCore", "SphereHeart", "SphereTrail", "SphereFire", "SmallSphere", "SweepBeam" }) do
+	for _, name in ipairs({ "Warning", "ClawScar", "SphereCore", "SphereRim", "SphereTrail", "SphereFire", "SmallSphere", "SweepBeam" }) do
 		check(seen[name], "aparece: " .. name)
 	end
 	check(not bubble, "nenhuma bolha transparente nos golpes")

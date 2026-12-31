@@ -388,13 +388,13 @@ do
 		task.wait(0.5)
 		for i, k in ipairs({ 0, 0.5, 1 }) do
 			step(3, k)
-			for _, d in ipairs(workspace:GetDescendants()) do if d.Name == "SphereHeart" then drawn[i] = d.Size.X end end
+			for _, d in ipairs(workspace:GetDescendants()) do if d.Name == "SphereCore" then drawn[i] = d.Size.X end end
 		end
 		for _, x in ipairs(waste) do if type(x) == "function" then x() else x:Destroy() end end
 	end)
 	SIM.frames(60)
 	check(drawn[3] and drawn[3] / drawn[1] > 9 and drawn[3] / drawn[1] < 11 and drawn[2] > drawn[1] * 4, "a esfera desenhada cresce dez vezes", drawn[3] and string.format("%.1f -> %.1f -> %.1f", drawn[1], drawn[2], drawn[3]))
-	check(workspace:FindFirstChild("SphereHeart", true) == nil, "e some inteira ao soltar")
+	check(workspace:FindFirstChild("SphereCore", true) == nil, "e some inteira ao soltar")
 	check(wait2 < wait0 * 0.5, "e quem segurou não espera o preparo de novo", wait2)
 	SIM.frames(120)
 end
