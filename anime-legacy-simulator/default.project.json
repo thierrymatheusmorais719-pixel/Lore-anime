@@ -34,7 +34,8 @@
         "AuraRubra": { "$path": "tools/modelos/AuraRubra.rbxmx" },
         "SukunaChute": { "$path": "tools/modelos/SukunaChute.rbxmx" },
         "SukunaCleave": { "$path": "tools/modelos/SukunaCleave.rbxmx" },
-        "SukunaFuga": { "$path": "tools/modelos/SukunaFuga.rbxmx" }
+        "SukunaFuga": { "$path": "tools/modelos/SukunaFuga.rbxmx" },
+        "SukunaPilar": { "$path": "tools/modelos/SukunaPilar.rbxmx" }
       },
       "Remotes": {
         "$className": "Folder",

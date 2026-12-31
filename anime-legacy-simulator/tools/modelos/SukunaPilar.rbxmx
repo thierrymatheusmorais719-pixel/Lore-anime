@@ -1,0 +1,4055 @@
+<roblox version="4">
+ <Item class="Model" referent="SukunaPilar">
+  <Properties>
+   <string name="Name">SukunaPilar</string>
+  </Properties>
+  <Item class="Part" referent="P0">
+   <Properties>
+    <string name="Name">Coluna</string>
+    <bool name="Anchored">true</bool>
+    <bool name="CanCollide">false</bool>
+    <bool name="CanTouch">false</bool>
+    <bool name="CanQuery">false</bool>
+    <bool name="CastShadow">false</bool>
+    <bool name="Massless">true</bool>
+    <CoordinateFrame name="CFrame">
+     <X>0</X>
+     <Y>139.505</Y>
+     <Z>0</Z>
+     <R00>0</R00>
+     <R01>0</R01>
+     <R02>1</R02>
+     <R10>1</R10>
+     <R11>0</R11>
+     <R12>0</R12>
+     <R20>0</R20>
+     <R21>1</R21>
+     <R22>0</R22>
+    </CoordinateFrame>
+    <Vector3 name="size">
+     <X>279.01</X>
+     <Y>72.88</Y>
+     <Z>116.57</Z>
+    </Vector3>
+    <float name="Transparency">1</float>
+   </Properties>
+   <Item class="Attachment" referent="A153">
+    <Properties>
+     <string name="Name">attachment51</string>
+     <CoordinateFrame name="CFrame">
+      <X>-138.427</X>
+      <Y>0</Y>
+      <Z>0</Z>
+      <R00>0</R00>
+      <R01>1</R01>
+      <R02>0</R02>
+      <R10>-1</R10>
+      <R11>0</R11>
+      <R12>0</R12>
+      <R20>0</R20>
+      <R21>0</R21>
+      <R22>1</R22>
+     </CoordinateFrame>
+    </Properties>
+    <Item class="ParticleEmitter" referent="R154">
+     <Properties>
+      <string name="Name">BreakingReturningAOE</string>
+      <Vector3 name="Acceleration">
+       <X>0</X>
+       <Y>0</Y>
+       <Z>0</Z>
+      </Vector3>
+      <float name="Brightness">8</float>
+      <ColorSequence name="Color">0 1 1 0.1922 0 0.0579 1 0.5608 0 0 1 1 0 0 0</ColorSequence>
+      <float name="Drag">0</float>
+      <token name="EmissionDirection">1</token>
+      <bool name="Enabled">true</bool>
+      <NumberRange name="FlipbookFramerate">16 16</NumberRange>
+      <token name="FlipbookLayout">2</token>
+      <token name="FlipbookMode">1</token>
+      <bool name="FlipbookStartRandom">false</bool>
+      <NumberRange name="Lifetime">0.1641 0.1641</NumberRange>
+      <float name="LightEmission">0</float>
+      <float name="LightInfluence">0</float>
+      <bool name="LockedToPart">false</bool>
+      <token name="Orientation">3</token>
+      <float name="Rate">85.3138</float>
+      <NumberRange name="RotSpeed">0 0</NumberRange>
+      <NumberRange name="Rotation">0 360</NumberRange>
+      <token name="Shape">0</token>
+      <token name="ShapeInOut">0</token>
+      <float name="ShapePartial">1</float>
+      <token name="ShapeStyle">0</token>
+      <NumberSequence name="Size">0 50.6846 0 1 202.738 0</NumberSequence>
+      <NumberRange name="Speed">0.0031 0.0031</NumberRange>
+      <Vector2 name="SpreadAngle">
+       <X>180</X>
+       <Y>180</Y>
+      </Vector2>
+      <NumberSequence name="Squash">0 0 0 1 0 0</NumberSequence>
+      <Content name="Texture">
+       <url>rbxassetid://13795988483</url>
+      </Content>
+      <float name="TimeScale">1</float>
+      <NumberSequence name="Transparency">0 0 0 1 1 0</NumberSequence>
+      <float name="VelocityInheritance">0</float>
+      <bool name="WindAffectsDrag">false</bool>
+      <float name="ZOffset">-1</float>
+     </Properties>
+    </Item>
+    <Item class="ParticleEmitter" referent="R155">
+     <Properties>
+      <string name="Name">Circle1</string>
+      <Vector3 name="Acceleration">
+       <X>0</X>
+       <Y>0</Y>
+       <Z>0</Z>
+      </Vector3>
+      <float name="Brightness">8</float>
+      <ColorSequence name="Color">0 1 1 0.1922 0 0.5 1 0.5608 0 0 1 1 0 0 0</ColorSequence>
+      <float name="Drag">0</float>
+      <token name="EmissionDirection">1</token>
+      <bool name="Enabled">true</bool>
+      <NumberRange name="FlipbookFramerate">16 16</NumberRange>
+      <token name="FlipbookLayout">2</token>
+      <token name="FlipbookMode">1</token>
+      <bool name="FlipbookStartRandom">false</bool>
+      <NumberRange name="Lifetime">0.2272 0.2272</NumberRange>
+      <float name="LightEmission">0</float>
+      <float name="LightInfluence">0</float>
+      <bool name="LockedToPart">false</bool>
+      <token name="Orientation">3</token>
+      <float name="Rate">61.6197</float>
+      <NumberRange name="RotSpeed">1100.19 1100.19</NumberRange>
+      <NumberRange name="Rotation">0 360</NumberRange>
+      <token name="Shape">0</token>
+      <token name="ShapeInOut">0</token>
+      <float name="ShapePartial">1</float>
+      <token name="ShapeStyle">0</token>
+      <NumberSequence name="Size">0 50 0 1 150 0</NumberSequence>
+      <NumberRange name="Speed">132.023 132.023</NumberRange>
+      <Vector2 name="SpreadAngle">
+       <X>180</X>
+       <Y>180</Y>
+      </Vector2>
+      <NumberSequence name="Squash">0 0 0 1 0 0</NumberSequence>
+      <Content name="Texture">
+       <url>rbxassetid://16877832428</url>
+      </Content>
+      <float name="TimeScale">1</float>
+      <NumberSequence name="Transparency">0 0 0 1 1 0</NumberSequence>
+      <float name="VelocityInheritance">0</float>
+      <bool name="WindAffectsDrag">false</bool>
+      <float name="ZOffset">-1.2</float>
+     </Properties>
+    </Item>
+    <Item class="ParticleEmitter" referent="R156">
+     <Properties>
+      <string name="Name">Darkoutlineblurryflame</string>
+      <Vector3 name="Acceleration">
+       <X>0</X>
+       <Y>0</Y>
+       <Z>0</Z>
+      </Vector3>
+      <float name="Brightness">8</float>
+      <ColorSequence name="Color">0 1 1 0.1922 0 0.0579 1 0.5608 0 0 1 1 0 0 0</ColorSequence>
+      <float name="Drag">0</float>
+      <token name="EmissionDirection">1</token>
+      <bool name="Enabled">true</bool>
+      <NumberRange name="FlipbookFramerate">16 16</NumberRange>
+      <token name="FlipbookLayout">2</token>
+      <token name="FlipbookMode">1</token>
+      <bool name="FlipbookStartRandom">false</bool>
+      <NumberRange name="Lifetime">0.1641 0.1641</NumberRange>
+      <float name="LightEmission">0</float>
+      <float name="LightInfluence">0</float>
+      <bool name="LockedToPart">false</bool>
+      <token name="Orientation">3</token>
+      <float name="Rate">85.3138</float>
+      <NumberRange name="RotSpeed">0 0</NumberRange>
+      <NumberRange name="Rotation">0 360</NumberRange>
+      <token name="Shape">0</token>
+      <token name="ShapeInOut">0</token>
+      <float name="ShapePartial">1</float>
+      <token name="ShapeStyle">0</token>
+      <NumberSequence name="Size">0 50.6846 0 1 202.738 0</NumberSequence>
+      <NumberRange name="Speed">0.0031 0.0031</NumberRange>
+      <Vector2 name="SpreadAngle">
+       <X>180</X>
+       <Y>180</Y>
+      </Vector2>
+      <NumberSequence name="Squash">0 0 0 1 0 0</NumberSequence>
+      <Content name="Texture">
+       <url>rbxassetid://139229808188396</url>
+      </Content>
+      <float name="TimeScale">1</float>
+      <NumberSequence name="Transparency">0 0 0 1 1 0</NumberSequence>
+      <float name="VelocityInheritance">0</float>
+      <bool name="WindAffectsDrag">false</bool>
+      <float name="ZOffset">-1.1</float>
+     </Properties>
+    </Item>
+    <Item class="ParticleEmitter" referent="R157">
+     <Properties>
+      <string name="Name">Largeimpact</string>
+      <Vector3 name="Acceleration">
+       <X>0</X>
+       <Y>0</Y>
+       <Z>0</Z>
+      </Vector3>
+      <float name="Brightness">8</float>
+      <ColorSequence name="Color">0 1 1 0.1922 0 0.0579 1 0.5608 0 0 1 1 0 0 0</ColorSequence>
+      <float name="Drag">0</float>
+      <token name="EmissionDirection">1</token>
+      <bool name="Enabled">true</bool>
+      <NumberRange name="FlipbookFramerate">4 4</NumberRange>
+      <token name="FlipbookLayout">1</token>
+      <token name="FlipbookMode">1</token>
+      <bool name="FlipbookStartRandom">false</bool>
+      <NumberRange name="Lifetime">0.1641 0.1641</NumberRange>
+      <float name="LightEmission">0</float>
+      <float name="LightInfluence">0</float>
+      <bool name="LockedToPart">false</bool>
+      <token name="Orientation">3</token>
+      <float name="Rate">85.3138</float>
+      <NumberRange name="RotSpeed">0 0</NumberRange>
+      <NumberRange name="Rotation">0 360</NumberRange>
+      <token name="Shape">0</token>
+      <token name="ShapeInOut">0</token>
+      <float name="ShapePartial">1</float>
+      <token name="ShapeStyle">0</token>
+      <NumberSequence name="Size">0 50.6846 0 1 202.738 0</NumberSequence>
+      <NumberRange name="Speed">0.0031 0.0031</NumberRange>
+      <Vector2 name="SpreadAngle">
+       <X>180</X>
+       <Y>180</Y>
+      </Vector2>
+      <NumberSequence name="Squash">0 0 0 1 0 0</NumberSequence>
+      <Content name="Texture">
+       <url>rbxassetid://16924349086</url>
+      </Content>
+      <float name="TimeScale">1</float>
+      <NumberSequence name="Transparency">0 0 0 1 1 0</NumberSequence>
+      <float name="VelocityInheritance">0</float>
+      <bool name="WindAffectsDrag">false</bool>
+      <float name="ZOffset">-1.3</float>
+     </Properties>
+    </Item>
+    <Item class="ParticleEmitter" referent="R158">
+     <Properties>
+      <string name="Name">demonHunterentangleShotblackHole</string>
+      <Vector3 name="Acceleration">
+       <X>0</X>
+       <Y>0</Y>
+       <Z>0</Z>
+      </Vector3>
+      <float name="Brightness">8</float>
+      <ColorSequence name="Color">0 1 1 0.1922 0 0.0579 1 0.5608 0 0 1 1 0 0 0</ColorSequence>
+      <float name="Drag">0</float>
+      <token name="EmissionDirection">1</token>
+      <bool name="Enabled">true</bool>
+      <NumberRange name="FlipbookFramerate">4 4</NumberRange>
+      <token name="FlipbookLayout">0</token>
+      <token name="FlipbookMode">1</token>
+      <bool name="FlipbookStartRandom">false</bool>
+      <NumberRange name="Lifetime">0.1641 0.1641</NumberRange>
+      <float name="LightEmission">0</float>
+      <float name="LightInfluence">0</float>
+      <bool name="LockedToPart">false</bool>
+      <token name="Orientation">3</token>
+      <float name="Rate">85.3138</float>
+      <NumberRange name="RotSpeed">0 0</NumberRange>
+      <NumberRange name="Rotation">0 0</NumberRange>
+      <token name="Shape">0</token>
+      <token name="ShapeInOut">0</token>
+      <float name="ShapePartial">1</float>
+      <token name="ShapeStyle">0</token>
+      <NumberSequence name="Size">0 0 0 1 300 0</NumberSequence>
+      <NumberRange name="Speed">0.0031 0.0031</NumberRange>
+      <Vector2 name="SpreadAngle">
+       <X>0</X>
+       <Y>0</Y>
+      </Vector2>
+      <NumberSequence name="Squash">0 0 0 1 0 0</NumberSequence>
+      <Content name="Texture">
+       <url>rbxassetid://92482022441049</url>
+      </Content>
+      <float name="TimeScale">1</float>
+      <NumberSequence name="Transparency">0 0 0 1 1 0</NumberSequence>
+      <float name="VelocityInheritance">0</float>
+      <bool name="WindAffectsDrag">false</bool>
+      <float name="ZOffset">-1.3</float>
+     </Properties>
+    </Item>
+    <Item class="ParticleEmitter" referent="R159">
+     <Properties>
+      <string name="Name">Circle21</string>
+      <Vector3 name="Acceleration">
+       <X>0</X>
+       <Y>0</Y>
+       <Z>0</Z>
+      </Vector3>
+      <float name="Brightness">8</float>
+      <ColorSequence name="Color">0 0 0 0 0 0.0579 0 0 0 0 1 0 0 0 0</ColorSequence>
+      <float name="Drag">0</float>
+      <token name="EmissionDirection">1</token>
+      <bool name="Enabled">true</bool>
+      <NumberRange name="FlipbookFramerate">4 4</NumberRange>
+      <token name="FlipbookLayout">0</token>
+      <token name="FlipbookMode">1</token>
+      <bool name="FlipbookStartRandom">false</bool>
+      <NumberRange name="Lifetime">0.1641 0.1641</NumberRange>
+      <float name="LightEmission">0</float>
+      <float name="LightInfluence">0</float>
+      <bool name="LockedToPart">false</bool>
+      <token name="Orientation">3</token>
+      <float name="Rate">85.3138</float>
+      <NumberRange name="RotSpeed">0 0</NumberRange>
+      <NumberRange name="Rotation">0 360</NumberRange>
+      <token name="Shape">0</token>
+      <token name="ShapeInOut">0</token>
+      <float name="ShapePartial">1</float>
+      <token name="ShapeStyle">0</token>
+      <NumberSequence name="Size">0 50.6846 0 1 202.738 0</NumberSequence>
+      <NumberRange name="Speed">0.0031 0.0031</NumberRange>
+      <Vector2 name="SpreadAngle">
+       <X>180</X>
+       <Y>180</Y>
+      </Vector2>
+      <NumberSequence name="Squash">0 0 0 1 0 0</NumberSequence>
+      <Content name="Texture">
+       <url>rbxassetid://16878089168</url>
+      </Content>
+      <float name="TimeScale">1</float>
+      <NumberSequence name="Transparency">0 0 0 1 1 0</NumberSequence>
+      <float name="VelocityInheritance">0</float>
+      <bool name="WindAffectsDrag">false</bool>
+      <float name="ZOffset">-1.3</float>
+     </Properties>
+    </Item>
+    <Item class="ParticleEmitter" referent="R160">
+     <Properties>
+      <string name="Name">BreakingReturningAOE</string>
+      <Vector3 name="Acceleration">
+       <X>0</X>
+       <Y>0</Y>
+       <Z>0</Z>
+      </Vector3>
+      <float name="Brightness">8</float>
+      <ColorSequence name="Color">0 1 1 0.1922 0 0.0579 1 0.5608 0 0 1 1 0 0 0</ColorSequence>
+      <float name="Drag">0</float>
+      <token name="EmissionDirection">1</token>
+      <bool name="Enabled">true</bool>
+      <NumberRange name="FlipbookFramerate">16 16</NumberRange>
+      <token name="FlipbookLayout">2</token>
+      <token name="FlipbookMode">1</token>
+      <bool name="FlipbookStartRandom">false</bool>
+      <NumberRange name="Lifetime">0.1641 0.1641</NumberRange>
+      <float name="LightEmission">0</float>
+      <float name="LightInfluence">0</float>
+      <bool name="LockedToPart">false</bool>
+      <token name="Orientation">3</token>
+      <float name="Rate">85.3138</float>
+      <NumberRange name="RotSpeed">0 0</NumberRange>
+      <NumberRange name="Rotation">0 360</NumberRange>
+      <token name="Shape">0</token>
+      <token name="ShapeInOut">0</token>
+      <float name="ShapePartial">1</float>
+      <token name="ShapeStyle">0</token>
+      <NumberSequence name="Size">0 50.6846 0 1 202.738 0</NumberSequence>
+      <NumberRange name="Speed">0.0031 0.0031</NumberRange>
+      <Vector2 name="SpreadAngle">
+       <X>180</X>
+       <Y>180</Y>
+      </Vector2>
+      <NumberSequence name="Squash">0 0 0 1 0 0</NumberSequence>
+      <Content name="Texture">
+       <url>rbxassetid://13795988483</url>
+      </Content>
+      <float name="TimeScale">1</float>
+      <NumberSequence name="Transparency">0 0 0 1 1 0</NumberSequence>
+      <float name="VelocityInheritance">0</float>
+      <bool name="WindAffectsDrag">false</bool>
+      <float name="ZOffset">-1</float>
+     </Properties>
+    </Item>
+    <Item class="ParticleEmitter" referent="R161">
+     <Properties>
+      <string name="Name">Darkoutlineblurryflame</string>
+      <Vector3 name="Acceleration">
+       <X>0</X>
+       <Y>0</Y>
+       <Z>0</Z>
+      </Vector3>
+      <float name="Brightness">8</float>
+      <ColorSequence name="Color">0 1 1 0.1922 0 0.0579 1 0.5608 0 0 1 1 0 0 0</ColorSequence>
+      <float name="Drag">0</float>
+      <token name="EmissionDirection">1</token>
+      <bool name="Enabled">true</bool>
+      <NumberRange name="FlipbookFramerate">16 16</NumberRange>
+      <token name="FlipbookLayout">2</token>
+      <token name="FlipbookMode">1</token>
+      <bool name="FlipbookStartRandom">false</bool>
+      <NumberRange name="Lifetime">0.1641 0.1641</NumberRange>
+      <float name="LightEmission">0</float>
+      <float name="LightInfluence">0</float>
+      <bool name="LockedToPart">false</bool>
+      <token name="Orientation">3</token>
+      <float name="Rate">85.3138</float>
+      <NumberRange name="RotSpeed">0 0</NumberRange>
+      <NumberRange name="Rotation">0 360</NumberRange>
+      <token name="Shape">0</token>
+      <token name="ShapeInOut">0</token>
+      <float name="ShapePartial">1</float>
+      <token name="ShapeStyle">0</token>
+      <NumberSequence name="Size">0 50.6846 0 1 202.738 0</NumberSequence>
+      <NumberRange name="Speed">0.0031 0.0031</NumberRange>
+      <Vector2 name="SpreadAngle">
+       <X>0</X>
+       <Y>0</Y>
+      </Vector2>
+      <NumberSequence name="Squash">0 0 0 1 0 0</NumberSequence>
+      <Content name="Texture">
+       <url>rbxassetid://139229808188396</url>
+      </Content>
+      <float name="TimeScale">1</float>
+      <NumberSequence name="Transparency">0 0 0 1 1 0</NumberSequence>
+      <float name="VelocityInheritance">0</float>
+      <bool name="WindAffectsDrag">false</bool>
+      <float name="ZOffset">-1.1</float>
+     </Properties>
+    </Item>
+   </Item>
+   <Item class="ParticleEmitter" referent="R314">
+    <Properties>
+     <string name="Name">Star102</string>
+     <Vector3 name="Acceleration">
+      <X>0</X>
+      <Y>0</Y>
+      <Z>0</Z>
+     </Vector3>
+     <float name="Brightness">15</float>
+     <ColorSequence name="Color">0 0 0 0 0 1 0 0 0 0</ColorSequence>
+     <float name="Drag">0</float>
+     <token name="EmissionDirection">1</token>
+     <bool name="Enabled">true</bool>
+     <NumberRange name="FlipbookFramerate">1 1</NumberRange>
+     <token name="FlipbookLayout">0</token>
+     <token name="FlipbookMode">0</token>
+     <bool name="FlipbookStartRandom">false</bool>
+     <NumberRange name="Lifetime">0.063 0.063</NumberRange>
+     <float name="LightEmission">0</float>
+     <float name="LightInfluence">0</float>
+     <bool name="LockedToPart">false</bool>
+     <token name="Orientation">0</token>
+     <float name="Rate">61.5769</float>
+     <NumberRange name="RotSpeed">0 0</NumberRange>
+     <NumberRange name="Rotation">0 0</NumberRange>
+     <token name="Shape">0</token>
+     <token name="ShapeInOut">0</token>
+     <float name="ShapePartial">1</float>
+     <token name="ShapeStyle">0</token>
+     <NumberSequence name="Size">0 5 0 1 30 0</NumberSequence>
+     <NumberRange name="Speed">7.9401 7.9401</NumberRange>
+     <Vector2 name="SpreadAngle">
+      <X>0</X>
+      <Y>0</Y>
+     </Vector2>
+     <NumberSequence name="Squash">0 0 0 1 3 0</NumberSequence>
+     <Content name="Texture">
+      <url>rbxassetid://17391818367</url>
+     </Content>
+     <float name="TimeScale">1</float>
+     <NumberSequence name="Transparency">0 0 0 1 0 0</NumberSequence>
+     <float name="VelocityInheritance">0</float>
+     <bool name="WindAffectsDrag">false</bool>
+     <float name="ZOffset">5</float>
+    </Properties>
+   </Item>
+   <Item class="ParticleEmitter" referent="R315">
+    <Properties>
+     <string name="Name">Star102</string>
+     <Vector3 name="Acceleration">
+      <X>0</X>
+      <Y>0</Y>
+      <Z>0</Z>
+     </Vector3>
+     <float name="Brightness">15</float>
+     <ColorSequence name="Color">0 1 0 0 0 1 1 0.3176 0 0</ColorSequence>
+     <float name="Drag">0</float>
+     <token name="EmissionDirection">1</token>
+     <bool name="Enabled">true</bool>
+     <NumberRange name="FlipbookFramerate">1 1</NumberRange>
+     <token name="FlipbookLayout">0</token>
+     <token name="FlipbookMode">0</token>
+     <bool name="FlipbookStartRandom">false</bool>
+     <NumberRange name="Lifetime">0.0388 0.0388</NumberRange>
+     <float name="LightEmission">0</float>
+     <float name="LightInfluence">0</float>
+     <bool name="LockedToPart">false</bool>
+     <token name="Orientation">0</token>
+     <float name="Rate">257.763</float>
+     <NumberRange name="RotSpeed">0 0</NumberRange>
+     <NumberRange name="Rotation">0 0</NumberRange>
+     <token name="Shape">0</token>
+     <token name="ShapeInOut">0</token>
+     <float name="ShapePartial">1</float>
+     <token name="ShapeStyle">0</token>
+     <NumberSequence name="Size">0 5 0 1 30 0</NumberSequence>
+     <NumberRange name="Speed">12.8882 12.8882</NumberRange>
+     <Vector2 name="SpreadAngle">
+      <X>0</X>
+      <Y>0</Y>
+     </Vector2>
+     <NumberSequence name="Squash">0 0 0 1 0 0</NumberSequence>
+     <Content name="Texture">
+      <url>rbxassetid://17391818367</url>
+     </Content>
+     <float name="TimeScale">1</float>
+     <NumberSequence name="Transparency">0 0 0 1 0 0</NumberSequence>
+     <float name="VelocityInheritance">0</float>
+     <bool name="WindAffectsDrag">false</bool>
+     <float name="ZOffset">5</float>
+    </Properties>
+   </Item>
+   <Item class="ParticleEmitter" referent="R316">
+    <Properties>
+     <string name="Name">LightningNew2</string>
+     <Vector3 name="Acceleration">
+      <X>0</X>
+      <Y>0</Y>
+      <Z>0</Z>
+     </Vector3>
+     <float name="Brightness">15</float>
+     <ColorSequence name="Color">0 1 0 0 0 1 1 0.3176 0 0</ColorSequence>
+     <float name="Drag">0</float>
+     <token name="EmissionDirection">1</token>
+     <bool name="Enabled">true</bool>
+     <NumberRange name="FlipbookFramerate">16 16</NumberRange>
+     <token name="FlipbookLayout">2</token>
+     <token name="FlipbookMode">1</token>
+     <bool name="FlipbookStartRandom">false</bool>
+     <NumberRange name="Lifetime">0.039 0.039</NumberRange>
+     <float name="LightEmission">0</float>
+     <float name="LightInfluence">0</float>
+     <bool name="LockedToPart">false</bool>
+     <token name="Orientation">0</token>
+     <float name="Rate">257.763</float>
+     <NumberRange name="RotSpeed">0 0</NumberRange>
+     <NumberRange name="Rotation">0 360</NumberRange>
+     <token name="Shape">0</token>
+     <token name="ShapeInOut">0</token>
+     <float name="ShapePartial">1</float>
+     <token name="ShapeStyle">0</token>
+     <NumberSequence name="Size">0 0 0 1 50 0</NumberSequence>
+     <NumberRange name="Speed">12.8882 12.8882</NumberRange>
+     <Vector2 name="SpreadAngle">
+      <X>0</X>
+      <Y>0</Y>
+     </Vector2>
+     <NumberSequence name="Squash">0 0 0 1 0 0</NumberSequence>
+     <Content name="Texture">
+      <url>rbxassetid://86186431822396</url>
+     </Content>
+     <float name="TimeScale">1</float>
+     <NumberSequence name="Transparency">0 0 0 1 0 0</NumberSequence>
+     <float name="VelocityInheritance">0</float>
+     <bool name="WindAffectsDrag">false</bool>
+     <float name="ZOffset">5</float>
+    </Properties>
+   </Item>
+   <Item class="ParticleEmitter" referent="R317">
+    <Properties>
+     <string name="Name">Darkoutlineblurryflame</string>
+     <Vector3 name="Acceleration">
+      <X>0</X>
+      <Y>0</Y>
+      <Z>0</Z>
+     </Vector3>
+     <float name="Brightness">100</float>
+     <ColorSequence name="Color">0 1 0 0 0 1 1 0.3176 0 0</ColorSequence>
+     <float name="Drag">0</float>
+     <token name="EmissionDirection">1</token>
+     <bool name="Enabled">true</bool>
+     <NumberRange name="FlipbookFramerate">16 16</NumberRange>
+     <token name="FlipbookLayout">2</token>
+     <token name="FlipbookMode">1</token>
+     <bool name="FlipbookStartRandom">false</bool>
+     <NumberRange name="Lifetime">0.25 0.25</NumberRange>
+     <float name="LightEmission">0</float>
+     <float name="LightInfluence">0</float>
+     <bool name="LockedToPart">false</bool>
+     <token name="Orientation">0</token>
+     <float name="Rate">56</float>
+     <NumberRange name="RotSpeed">0 0</NumberRange>
+     <NumberRange name="Rotation">0 360</NumberRange>
+     <token name="Shape">0</token>
+     <token name="ShapeInOut">0</token>
+     <float name="ShapePartial">1</float>
+     <token name="ShapeStyle">0</token>
+     <NumberSequence name="Size">0 0 0 0.0557 0.5768 0 0.1074 1.5989 0 0.1549 2.9338 0 0.244 5.9266 0 0.2893 7.3799 0 0.3366 8.7253 0 0.3861 9.9327 0 0.4375 10.9891 0 0.4906 11.8939 0 0.5451 12.6549 0 0.6005 13.2837 0 0.6567 13.7936 0 0.7133 14.1975 0 0.7704 14.5073 0 0.8276 14.7337 0 0.885 14.8861 0 0.9425 14.9726 0 1 15 0</NumberSequence>
+     <NumberRange name="Speed">12.8882 12.8882</NumberRange>
+     <Vector2 name="SpreadAngle">
+      <X>0</X>
+      <Y>0</Y>
+     </Vector2>
+     <NumberSequence name="Squash">0 0 0 1 0 0</NumberSequence>
+     <Content name="Texture">
+      <url>rbxassetid://139229808188396</url>
+     </Content>
+     <float name="TimeScale">1</float>
+     <NumberSequence name="Transparency">0 0 0 1 1 0</NumberSequence>
+     <float name="VelocityInheritance">0</float>
+     <bool name="WindAffectsDrag">false</bool>
+     <float name="ZOffset">5</float>
+    </Properties>
+   </Item>
+   <Item class="Attachment" referent="A318">
+    <Properties>
+     <string name="Name">attachment86</string>
+     <CoordinateFrame name="CFrame">
+      <X>-137.416</X>
+      <Y>0</Y>
+      <Z>0</Z>
+      <R00>0</R00>
+      <R01>1</R01>
+      <R02>0</R02>
+      <R10>-1</R10>
+      <R11>0</R11>
+      <R12>0</R12>
+      <R20>0</R20>
+      <R21>0</R21>
+      <R22>1</R22>
+     </CoordinateFrame>
+    </Properties>
+    <Item class="ParticleEmitter" referent="R319">
+     <Properties>
+      <string name="Name">LightningNew2</string>
+      <Vector3 name="Acceleration">
+       <X>0</X>
+       <Y>0</Y>
+       <Z>0</Z>
+      </Vector3>
+      <float name="Brightness">100</float>
+      <ColorSequence name="Color">0 1 0.502 0 0 0.3567 1 0.1882 0 0 0.7517 0.0292 0.0003 0 0 1 0 0 0 0</ColorSequence>
+      <float name="Drag">0</float>
+      <token name="EmissionDirection">1</token>
+      <bool name="Enabled">true</bool>
+      <NumberRange name="FlipbookFramerate">16 16</NumberRange>
+      <token name="FlipbookLayout">2</token>
+      <token name="FlipbookMode">1</token>
+      <bool name="FlipbookStartRandom">false</bool>
+      <NumberRange name="Lifetime">0.875 0.875</NumberRange>
+      <float name="LightEmission">0</float>
+      <float name="LightInfluence">0</float>
+      <bool name="LockedToPart">false</bool>
+      <token name="Orientation">0</token>
+      <float name="Rate">70</float>
+      <NumberRange name="RotSpeed">0 0</NumberRange>
+      <NumberRange name="Rotation">0 360</NumberRange>
+      <token name="Shape">0</token>
+      <token name="ShapeInOut">0</token>
+      <float name="ShapePartial">1</float>
+      <token name="ShapeStyle">0</token>
+      <NumberSequence name="Size">0 0 0 0.0557 0.5768 0 0.1074 1.5989 0 0.1549 2.9338 0 0.244 5.9266 0 0.2893 7.3799 0 0.3366 8.7253 0 0.3861 9.9327 0 0.4375 10.9891 0 0.4906 11.8939 0 0.5451 12.6549 0 0.6005 13.2837 0 0.6567 13.7936 0 0.7133 14.1975 0 0.7704 14.5073 0 0.8276 14.7337 0 0.885 14.8861 0 0.9425 14.9726 0 1 15 0</NumberSequence>
+      <NumberRange name="Speed">150 150</NumberRange>
+      <Vector2 name="SpreadAngle">
+       <X>90</X>
+       <Y>90</Y>
+      </Vector2>
+      <NumberSequence name="Squash">0 0 0 1 0 0</NumberSequence>
+      <Content name="Texture">
+       <url>rbxassetid://86186431822396</url>
+      </Content>
+      <float name="TimeScale">1</float>
+      <NumberSequence name="Transparency">0 0 0 0.0567 0.0103 0 0.1134 0.0241 0 0.1699 0.0416 0 0.2262 0.0635 0 0.2822 0.0903 0 0.3378 0.1225 0 0.3929 0.1607 0 0.4474 0.2055 0 0.501 0.257 0 0.5537 0.3155 0 0.6054 0.3806 0 0.656 0.4515 0 0.7057 0.527 0 0.7548 0.6058 0 0.9009 0.847 0 1 1 0</NumberSequence>
+      <float name="VelocityInheritance">0</float>
+      <bool name="WindAffectsDrag">false</bool>
+      <float name="ZOffset">-0.1</float>
+     </Properties>
+    </Item>
+   </Item>
+   <Item class="ParticleEmitter" referent="R320">
+    <Properties>
+     <string name="Name">Star102</string>
+     <Vector3 name="Acceleration">
+      <X>0</X>
+      <Y>0</Y>
+      <Z>0</Z>
+     </Vector3>
+     <float name="Brightness">15</float>
+     <ColorSequence name="Color">0 0 0 0 0 1 0 0 0 0</ColorSequence>
+     <float name="Drag">0</float>
+     <token name="EmissionDirection">1</token>
+     <bool name="Enabled">true</bool>
+     <NumberRange name="FlipbookFramerate">1 1</NumberRange>
+     <token name="FlipbookLayout">0</token>
+     <token name="FlipbookMode">0</token>
+     <bool name="FlipbookStartRandom">false</bool>
+     <NumberRange name="Lifetime">0.063 0.063</NumberRange>
+     <float name="LightEmission">0</float>
+     <float name="LightInfluence">0</float>
+     <bool name="LockedToPart">false</bool>
+     <token name="Orientation">0</token>
+     <float name="Rate">61.5769</float>
+     <NumberRange name="RotSpeed">0 0</NumberRange>
+     <NumberRange name="Rotation">0 0</NumberRange>
+     <token name="Shape">0</token>
+     <token name="ShapeInOut">0</token>
+     <float name="ShapePartial">1</float>
+     <token name="ShapeStyle">0</token>
+     <NumberSequence name="Size">0 5 0 1 30 0</NumberSequence>
+     <NumberRange name="Speed">7.9401 7.9401</NumberRange>
+     <Vector2 name="SpreadAngle">
+      <X>0</X>
+      <Y>0</Y>
+     </Vector2>
+     <NumberSequence name="Squash">0 0 0 1 3 0</NumberSequence>
+     <Content name="Texture">
+      <url>rbxassetid://17391818367</url>
+     </Content>
+     <float name="TimeScale">1</float>
+     <NumberSequence name="Transparency">0 0 0 1 0 0</NumberSequence>
+     <float name="VelocityInheritance">0</float>
+     <bool name="WindAffectsDrag">false</bool>
+     <float name="ZOffset">5</float>
+    </Properties>
+   </Item>
+   <Item class="ParticleEmitter" referent="R321">
+    <Properties>
+     <string name="Name">Star102</string>
+     <Vector3 name="Acceleration">
+      <X>0</X>
+      <Y>0</Y>
+      <Z>0</Z>
+     </Vector3>
+     <float name="Brightness">15</float>
+     <ColorSequence name="Color">0 0 0 0 0 1 0 0 0 0</ColorSequence>
+     <float name="Drag">0</float>
+     <token name="EmissionDirection">1</token>
+     <bool name="Enabled">true</bool>
+     <NumberRange name="FlipbookFramerate">1 1</NumberRange>
+     <token name="FlipbookLayout">0</token>
+     <token name="FlipbookMode">0</token>
+     <bool name="FlipbookStartRandom">false</bool>
+     <NumberRange name="Lifetime">0.063 0.063</NumberRange>
+     <float name="LightEmission">0</float>
+     <float name="LightInfluence">0</float>
+     <bool name="LockedToPart">false</bool>
+     <token name="Orientation">0</token>
+     <float name="Rate">61.5769</float>
+     <NumberRange name="RotSpeed">0 0</NumberRange>
+     <NumberRange name="Rotation">0 0</NumberRange>
+     <token name="Shape">0</token>
+     <token name="ShapeInOut">0</token>
+     <float name="ShapePartial">1</float>
+     <token name="ShapeStyle">0</token>
+     <NumberSequence name="Size">0 5 0 1 30 0</NumberSequence>
+     <NumberRange name="Speed">7.9401 7.9401</NumberRange>
+     <Vector2 name="SpreadAngle">
+      <X>0</X>
+      <Y>0</Y>
+     </Vector2>
+     <NumberSequence name="Squash">0 0 0 1 3 0</NumberSequence>
+     <Content name="Texture">
+      <url>rbxassetid://17391818367</url>
+     </Content>
+     <float name="TimeScale">1</float>
+     <NumberSequence name="Transparency">0 0 0 1 0 0</NumberSequence>
+     <float name="VelocityInheritance">0</float>
+     <bool name="WindAffectsDrag">false</bool>
+     <float name="ZOffset">5</float>
+    </Properties>
+   </Item>
+   <Item class="Attachment" referent="R3">
+    <Properties>
+     <string name="Name">Faixa</string>
+     <CoordinateFrame name="CFrame">
+      <X>-139.137</X>
+      <Y>36.575</Y>
+      <Z>-0.005</Z>
+      <R00>1</R00>
+      <R01>0</R01>
+      <R02>0</R02>
+      <R10>0</R10>
+      <R11>0</R11>
+      <R12>1</R12>
+      <R20>0</R20>
+      <R21>-1</R21>
+      <R22>0</R22>
+     </CoordinateFrame>
+    </Properties>
+   </Item>
+   <Item class="Attachment" referent="R8">
+    <Properties>
+     <string name="Name">Faixa</string>
+     <CoordinateFrame name="CFrame">
+      <X>139.467</X>
+      <Y>36.575</Y>
+      <Z>0.005</Z>
+      <R00>1</R00>
+      <R01>0</R01>
+      <R02>0</R02>
+      <R10>0</R10>
+      <R11>0</R11>
+      <R12>1</R12>
+      <R20>0</R20>
+      <R21>-1</R21>
+      <R22>0</R22>
+     </CoordinateFrame>
+    </Properties>
+   </Item>
+   <Item class="Beam" referent="R4">
+    <Properties>
+     <string name="Name">Faixa</string>
+     <Ref name="Attachment0">R3</Ref>
+     <Ref name="Attachment1">R8</Ref>
+     <float name="Brightness">1.1</float>
+     <ColorSequence name="Color">0 0.9529 0.7412 0.2549 0 0.5025 0.9141 0.2009 0.1375 0 1 0.9529 0.7412 0.2549 0</ColorSequence>
+     <float name="CurveSize0">0</float>
+     <float name="CurveSize1">0</float>
+     <bool name="Enabled">true</bool>
+     <bool name="FaceCamera">false</bool>
+     <float name="LightEmission">0.35</float>
+     <float name="LightInfluence">0</float>
+     <int name="Segments">10</int>
+     <Content name="Texture">
+      <url>rbxassetid://15811506507</url>
+     </Content>
+     <float name="TextureLength">1</float>
+     <token name="TextureMode">0</token>
+     <float name="TextureSpeed">-3.3595</float>
+     <NumberSequence name="Transparency">0 0 0 0.55 0.05 0 1 1 0</NumberSequence>
+     <float name="Width0">30</float>
+     <float name="Width1">30</float>
+     <float name="ZOffset">0</float>
+    </Properties>
+   </Item>
+   <Item class="Beam" referent="R5">
+    <Properties>
+     <string name="Name">Faixa</string>
+     <Ref name="Attachment0">R3</Ref>
+     <Ref name="Attachment1">R8</Ref>
+     <float name="Brightness">1.1</float>
+     <ColorSequence name="Color">0 0.9529 0.7412 0.2549 0 0.4975 0.8934 0.2048 0.1481 0 1 0.9529 0.7412 0.2549 0</ColorSequence>
+     <float name="CurveSize0">0</float>
+     <float name="CurveSize1">0</float>
+     <bool name="Enabled">true</bool>
+     <bool name="FaceCamera">false</bool>
+     <float name="LightEmission">0.35</float>
+     <float name="LightInfluence">0</float>
+     <int name="Segments">10</int>
+     <Content name="Texture">
+      <url>rbxassetid://85772363699785</url>
+     </Content>
+     <float name="TextureLength">1</float>
+     <token name="TextureMode">0</token>
+     <float name="TextureSpeed">-6.7189</float>
+     <NumberSequence name="Transparency">0 0 0 0.55 0.05 0 1 1 0</NumberSequence>
+     <float name="Width0">30</float>
+     <float name="Width1">30</float>
+     <float name="ZOffset">0</float>
+    </Properties>
+   </Item>
+   <Item class="Beam" referent="R6">
+    <Properties>
+     <string name="Name">Faixa</string>
+     <Ref name="Attachment0">R3</Ref>
+     <Ref name="Attachment1">R8</Ref>
+     <float name="Brightness">1.5</float>
+     <ColorSequence name="Color">0 0.9316 0.4763 0.1873 0 0.4959 1 0.102 0 0 1 0.9316 0.4763 0.1873 0</ColorSequence>
+     <float name="CurveSize0">0</float>
+     <float name="CurveSize1">0</float>
+     <bool name="Enabled">true</bool>
+     <bool name="FaceCamera">false</bool>
+     <float name="LightEmission">0</float>
+     <float name="LightInfluence">0</float>
+     <int name="Segments">10</int>
+     <Content name="Texture">
+      <url>rbxassetid://16511723109</url>
+     </Content>
+     <float name="TextureLength">1</float>
+     <token name="TextureMode">0</token>
+     <float name="TextureSpeed">-3.3595</float>
+     <NumberSequence name="Transparency">0 0 0 0.55 0.05 0 1 1 0</NumberSequence>
+     <float name="Width0">30</float>
+     <float name="Width1">30</float>
+     <float name="ZOffset">0</float>
+    </Properties>
+   </Item>
+   <Item class="Beam" referent="R7">
+    <Properties>
+     <string name="Name">Faixa</string>
+     <Ref name="Attachment0">R3</Ref>
+     <Ref name="Attachment1">R8</Ref>
+     <float name="Brightness">1.1</float>
+     <ColorSequence name="Color">0 0.8113 0.5796 0.2126 0 0.5 1 0.2588 0 0 1 0.8113 0.5796 0.2126 0</ColorSequence>
+     <float name="CurveSize0">0</float>
+     <float name="CurveSize1">0</float>
+     <bool name="Enabled">true</bool>
+     <bool name="FaceCamera">false</bool>
+     <float name="LightEmission">0.35</float>
+     <float name="LightInfluence">0</float>
+     <int name="Segments">10</int>
+     <Content name="Texture">
+      <url>rbxassetid://18762827354</url>
+     </Content>
+     <float name="TextureLength">1</float>
+     <token name="TextureMode">0</token>
+     <float name="TextureSpeed">-10.0784</float>
+     <NumberSequence name="Transparency">0 0 0 0.55 0.05 0 1 1 0</NumberSequence>
+     <float name="Width0">30</float>
+     <float name="Width1">30</float>
+     <float name="ZOffset">0</float>
+    </Properties>
+   </Item>
+   <Item class="Attachment" referent="R10">
+    <Properties>
+     <string name="Name">Faixa</string>
+     <CoordinateFrame name="CFrame">
+      <X>-139.137</X>
+      <Y>35.088</Y>
+      <Z>10.5931</Z>
+      <R00>1</R00>
+      <R01>0</R01>
+      <R02>0</R02>
+      <R10>0</R10>
+      <R11>0.3907</R11>
+      <R12>0.9205</R12>
+      <R20>0</R20>
+      <R21>-0.9205</R21>
+      <R22>0.3907</R22>
+     </CoordinateFrame>
+    </Properties>
+   </Item>
+   <Item class="Attachment" referent="R15">
+    <Properties>
+     <string name="Name">Faixa</string>
+     <CoordinateFrame name="CFrame">
+      <X>139.467</X>
+      <Y>35.084</Y>
+      <Z>10.6023</Z>
+      <R00>1</R00>
+      <R01>0</R01>
+      <R02>0</R02>
+      <R10>0</R10>
+      <R11>0.3907</R11>
+      <R12>0.9205</R12>
+      <R20>0</R20>
+      <R21>-0.9205</R21>
+      <R22>0.3907</R22>
+     </CoordinateFrame>
+    </Properties>
+   </Item>
+   <Item class="Beam" referent="R11">
+    <Properties>
+     <string name="Name">Faixa</string>
+     <Ref name="Attachment0">R10</Ref>
+     <Ref name="Attachment1">R15</Ref>
+     <float name="Brightness">1.1</float>
+     <ColorSequence name="Color">0 0.8113 0.5796 0.2126 0 0.5 1 0.2588 0 0 1 0.8113 0.5796 0.2126 0</ColorSequence>
+     <float name="CurveSize0">0</float>
+     <float name="CurveSize1">0</float>
+     <bool name="Enabled">true</bool>
+     <bool name="FaceCamera">false</bool>
+     <float name="LightEmission">0.35</float>
+     <float name="LightInfluence">0</float>
+     <int name="Segments">10</int>
+     <Content name="Texture">
+      <url>rbxassetid://18762827354</url>
+     </Content>
+     <float name="TextureLength">1</float>
+     <token name="TextureMode">0</token>
+     <float name="TextureSpeed">-10.0784</float>
+     <NumberSequence name="Transparency">0 0 0 0.55 0.05 0 1 1 0</NumberSequence>
+     <float name="Width0">30</float>
+     <float name="Width1">30</float>
+     <float name="ZOffset">0</float>
+    </Properties>
+   </Item>
+   <Item class="Beam" referent="R12">
+    <Properties>
+     <string name="Name">Faixa</string>
+     <Ref name="Attachment0">R10</Ref>
+     <Ref name="Attachment1">R15</Ref>
+     <float name="Brightness">1.1</float>
+     <ColorSequence name="Color">0 0.9529 0.7412 0.2549 0 0.5025 0.9141 0.2009 0.1375 0 1 0.9529 0.7412 0.2549 0</ColorSequence>
+     <float name="CurveSize0">0</float>
+     <float name="CurveSize1">0</float>
+     <bool name="Enabled">true</bool>
+     <bool name="FaceCamera">false</bool>
+     <float name="LightEmission">0.35</float>
+     <float name="LightInfluence">0</float>
+     <int name="Segments">10</int>
+     <Content name="Texture">
+      <url>rbxassetid://15811506507</url>
+     </Content>
+     <float name="TextureLength">1</float>
+     <token name="TextureMode">0</token>
+     <float name="TextureSpeed">-3.3595</float>
+     <NumberSequence name="Transparency">0 0 0 0.55 0.05 0 1 1 0</NumberSequence>
+     <float name="Width0">30</float>
+     <float name="Width1">30</float>
+     <float name="ZOffset">0</float>
+    </Properties>
+   </Item>
+   <Item class="Beam" referent="R13">
+    <Properties>
+     <string name="Name">Faixa</string>
+     <Ref name="Attachment0">R10</Ref>
+     <Ref name="Attachment1">R15</Ref>
+     <float name="Brightness">1.5</float>
+     <ColorSequence name="Color">0 0.9316 0.4763 0.1873 0 0.4959 1 0.102 0 0 1 0.9316 0.4763 0.1873 0</ColorSequence>
+     <float name="CurveSize0">0</float>
+     <float name="CurveSize1">0</float>
+     <bool name="Enabled">true</bool>
+     <bool name="FaceCamera">false</bool>
+     <float name="LightEmission">0</float>
+     <float name="LightInfluence">0</float>
+     <int name="Segments">10</int>
+     <Content name="Texture">
+      <url>rbxassetid://16511723109</url>
+     </Content>
+     <float name="TextureLength">1</float>
+     <token name="TextureMode">0</token>
+     <float name="TextureSpeed">-3.3595</float>
+     <NumberSequence name="Transparency">0 0 0 0.55 0.05 0 1 1 0</NumberSequence>
+     <float name="Width0">30</float>
+     <float name="Width1">30</float>
+     <float name="ZOffset">0</float>
+    </Properties>
+   </Item>
+   <Item class="Beam" referent="R14">
+    <Properties>
+     <string name="Name">Faixa</string>
+     <Ref name="Attachment0">R10</Ref>
+     <Ref name="Attachment1">R15</Ref>
+     <float name="Brightness">1.1</float>
+     <ColorSequence name="Color">0 0.9529 0.7412 0.2549 0 0.4975 0.8934 0.2048 0.1481 0 1 0.9529 0.7412 0.2549 0</ColorSequence>
+     <float name="CurveSize0">0</float>
+     <float name="CurveSize1">0</float>
+     <bool name="Enabled">true</bool>
+     <bool name="FaceCamera">false</bool>
+     <float name="LightEmission">0.35</float>
+     <float name="LightInfluence">0</float>
+     <int name="Segments">10</int>
+     <Content name="Texture">
+      <url>rbxassetid://85772363699785</url>
+     </Content>
+     <float name="TextureLength">1</float>
+     <token name="TextureMode">0</token>
+     <float name="TextureSpeed">-6.7189</float>
+     <NumberSequence name="Transparency">0 0 0 0.55 0.05 0 1 1 0</NumberSequence>
+     <float name="Width0">30</float>
+     <float name="Width1">30</float>
+     <float name="ZOffset">0</float>
+    </Properties>
+   </Item>
+   <Item class="Attachment" referent="R17">
+    <Properties>
+     <string name="Name">Faixa</string>
+     <CoordinateFrame name="CFrame">
+      <X>-139.137</X>
+      <Y>31.1411</Y>
+      <Z>-19.7292</Z>
+      <R00>1</R00>
+      <R01>0</R01>
+      <R02>0</R02>
+      <R10>0</R10>
+      <R11>-0.4848</R11>
+      <R12>0.8746</R12>
+      <R20>0</R20>
+      <R21>-0.8746</R21>
+      <R22>-0.4848</R22>
+     </CoordinateFrame>
+    </Properties>
+   </Item>
+   <Item class="Attachment" referent="R22">
+    <Properties>
+     <string name="Name">Faixa</string>
+     <CoordinateFrame name="CFrame">
+      <X>139.467</X>
+      <Y>31.146</Y>
+      <Z>-19.7204</Z>
+      <R00>1</R00>
+      <R01>0</R01>
+      <R02>0</R02>
+      <R10>0</R10>
+      <R11>-0.4848</R11>
+      <R12>0.8746</R12>
+      <R20>0</R20>
+      <R21>-0.8746</R21>
+      <R22>-0.4848</R22>
+     </CoordinateFrame>
+    </Properties>
+   </Item>
+   <Item class="Beam" referent="R18">
+    <Properties>
+     <string name="Name">Faixa</string>
+     <Ref name="Attachment0">R17</Ref>
+     <Ref name="Attachment1">R22</Ref>
+     <float name="Brightness">1.1</float>
+     <ColorSequence name="Color">0 0.8113 0.5796 0.2126 0 0.5 1 0.2588 0 0 1 0.8113 0.5796 0.2126 0</ColorSequence>
+     <float name="CurveSize0">0</float>
+     <float name="CurveSize1">0</float>
+     <bool name="Enabled">true</bool>
+     <bool name="FaceCamera">false</bool>
+     <float name="LightEmission">0.35</float>
+     <float name="LightInfluence">0</float>
+     <int name="Segments">10</int>
+     <Content name="Texture">
+      <url>rbxassetid://18762827354</url>
+     </Content>
+     <float name="TextureLength">1</float>
+     <token name="TextureMode">0</token>
+     <float name="TextureSpeed">-10.0784</float>
+     <NumberSequence name="Transparency">0 0 0 0.55 0.05 0 1 1 0</NumberSequence>
+     <float name="Width0">30</float>
+     <float name="Width1">30</float>
+     <float name="ZOffset">0</float>
+    </Properties>
+   </Item>
+   <Item class="Beam" referent="R19">
+    <Properties>
+     <string name="Name">Faixa</string>
+     <Ref name="Attachment0">R17</Ref>
+     <Ref name="Attachment1">R22</Ref>
+     <float name="Brightness">1.1</float>
+     <ColorSequence name="Color">0 0.9529 0.7412 0.2549 0 0.5025 0.9141 0.2009 0.1375 0 1 0.9529 0.7412 0.2549 0</ColorSequence>
+     <float name="CurveSize0">0</float>
+     <float name="CurveSize1">0</float>
+     <bool name="Enabled">true</bool>
+     <bool name="FaceCamera">false</bool>
+     <float name="LightEmission">0.35</float>
+     <float name="LightInfluence">0</float>
+     <int name="Segments">10</int>
+     <Content name="Texture">
+      <url>rbxassetid://15811506507</url>
+     </Content>
+     <float name="TextureLength">1</float>
+     <token name="TextureMode">0</token>
+     <float name="TextureSpeed">-3.3595</float>
+     <NumberSequence name="Transparency">0 0 0 0.55 0.05 0 1 1 0</NumberSequence>
+     <float name="Width0">30</float>
+     <float name="Width1">30</float>
+     <float name="ZOffset">0</float>
+    </Properties>
+   </Item>
+   <Item class="Beam" referent="R20">
+    <Properties>
+     <string name="Name">Faixa</string>
+     <Ref name="Attachment0">R17</Ref>
+     <Ref name="Attachment1">R22</Ref>
+     <float name="Brightness">1.5</float>
+     <ColorSequence name="Color">0 0.9316 0.4763 0.1873 0 0.4959 1 0.102 0 0 1 0.9316 0.4763 0.1873 0</ColorSequence>
+     <float name="CurveSize0">0</float>
+     <float name="CurveSize1">0</float>
+     <bool name="Enabled">true</bool>
+     <bool name="FaceCamera">false</bool>
+     <float name="LightEmission">0</float>
+     <float name="LightInfluence">0</float>
+     <int name="Segments">10</int>
+     <Content name="Texture">
+      <url>rbxassetid://16511723109</url>
+     </Content>
+     <float name="TextureLength">1</float>
+     <token name="TextureMode">0</token>
+     <float name="TextureSpeed">-3.3595</float>
+     <NumberSequence name="Transparency">0 0 0 0.55 0.05 0 1 1 0</NumberSequence>
+     <float name="Width0">30</float>
+     <float name="Width1">30</float>
+     <float name="ZOffset">0</float>
+    </Properties>
+   </Item>
+   <Item class="Beam" referent="R21">
+    <Properties>
+     <string name="Name">Faixa</string>
+     <Ref name="Attachment0">R17</Ref>
+     <Ref name="Attachment1">R22</Ref>
+     <float name="Brightness">1.1</float>
+     <ColorSequence name="Color">0 0.9529 0.7412 0.2549 0 0.4975 0.8934 0.2048 0.1481 0 1 0.9529 0.7412 0.2549 0</ColorSequence>
+     <float name="CurveSize0">0</float>
+     <float name="CurveSize1">0</float>
+     <bool name="Enabled">true</bool>
+     <bool name="FaceCamera">false</bool>
+     <float name="LightEmission">0.35</float>
+     <float name="LightInfluence">0</float>
+     <int name="Segments">10</int>
+     <Content name="Texture">
+      <url>rbxassetid://85772363699785</url>
+     </Content>
+     <float name="TextureLength">1</float>
+     <token name="TextureMode">0</token>
+     <float name="TextureSpeed">-6.7189</float>
+     <NumberSequence name="Transparency">0 0 0 0.55 0.05 0 1 1 0</NumberSequence>
+     <float name="Width0">30</float>
+     <float name="Width1">30</float>
+     <float name="ZOffset">0</float>
+    </Properties>
+   </Item>
+   <Item class="Attachment" referent="R24">
+    <Properties>
+     <string name="Name">Faixa</string>
+     <CoordinateFrame name="CFrame">
+      <X>-139.137</X>
+      <Y>34.9786</Y>
+      <Z>-9.7389</Z>
+      <R00>1</R00>
+      <R01>0</R01>
+      <R02>0</R02>
+      <R10>0</R10>
+      <R11>-0.1045</R11>
+      <R12>0.9945</R12>
+      <R20>0</R20>
+      <R21>-0.9945</R21>
+      <R22>-0.1045</R22>
+     </CoordinateFrame>
+    </Properties>
+   </Item>
+   <Item class="Attachment" referent="R29">
+    <Properties>
+     <string name="Name">Faixa</string>
+     <CoordinateFrame name="CFrame">
+      <X>139.467</X>
+      <Y>34.9797</Y>
+      <Z>-9.729</Z>
+      <R00>1</R00>
+      <R01>0</R01>
+      <R02>0</R02>
+      <R10>0</R10>
+      <R11>-0.1045</R11>
+      <R12>0.9945</R12>
+      <R20>0</R20>
+      <R21>-0.9945</R21>
+      <R22>-0.1045</R22>
+     </CoordinateFrame>
+    </Properties>
+   </Item>
+   <Item class="Beam" referent="R25">
+    <Properties>
+     <string name="Name">Faixa</string>
+     <Ref name="Attachment0">R24</Ref>
+     <Ref name="Attachment1">R29</Ref>
+     <float name="Brightness">1.1</float>
+     <ColorSequence name="Color">0 0.8113 0.5796 0.2126 0 0.5 1 0.2588 0 0 1 0.8113 0.5796 0.2126 0</ColorSequence>
+     <float name="CurveSize0">0</float>
+     <float name="CurveSize1">0</float>
+     <bool name="Enabled">true</bool>
+     <bool name="FaceCamera">false</bool>
+     <float name="LightEmission">0.35</float>
+     <float name="LightInfluence">0</float>
+     <int name="Segments">10</int>
+     <Content name="Texture">
+      <url>rbxassetid://18762827354</url>
+     </Content>
+     <float name="TextureLength">1</float>
+     <token name="TextureMode">0</token>
+     <float name="TextureSpeed">-10.0784</float>
+     <NumberSequence name="Transparency">0 0 0 0.55 0.05 0 1 1 0</NumberSequence>
+     <float name="Width0">30</float>
+     <float name="Width1">30</float>
+     <float name="ZOffset">0</float>
+    </Properties>
+   </Item>
+   <Item class="Beam" referent="R26">
+    <Properties>
+     <string name="Name">Faixa</string>
+     <Ref name="Attachment0">R24</Ref>
+     <Ref name="Attachment1">R29</Ref>
+     <float name="Brightness">1.1</float>
+     <ColorSequence name="Color">0 0.9529 0.7412 0.2549 0 0.5025 0.9141 0.2009 0.1375 0 1 0.9529 0.7412 0.2549 0</ColorSequence>
+     <float name="CurveSize0">0</float>
+     <float name="CurveSize1">0</float>
+     <bool name="Enabled">true</bool>
+     <bool name="FaceCamera">false</bool>
+     <float name="LightEmission">0.35</float>
+     <float name="LightInfluence">0</float>
+     <int name="Segments">10</int>
+     <Content name="Texture">
+      <url>rbxassetid://15811506507</url>
+     </Content>
+     <float name="TextureLength">1</float>
+     <token name="TextureMode">0</token>
+     <float name="TextureSpeed">-3.3595</float>
+     <NumberSequence name="Transparency">0 0 0 0.55 0.05 0 1 1 0</NumberSequence>
+     <float name="Width0">30</float>
+     <float name="Width1">30</float>
+     <float name="ZOffset">0</float>
+    </Properties>
+   </Item>
+   <Item class="Beam" referent="R27">
+    <Properties>
+     <string name="Name">Faixa</string>
+     <Ref name="Attachment0">R24</Ref>
+     <Ref name="Attachment1">R29</Ref>
+     <float name="Brightness">1.5</float>
+     <ColorSequence name="Color">0 0.9316 0.4763 0.1873 0 0.4959 1 0.102 0 0 1 0.9316 0.4763 0.1873 0</ColorSequence>
+     <float name="CurveSize0">0</float>
+     <float name="CurveSize1">0</float>
+     <bool name="Enabled">true</bool>
+     <bool name="FaceCamera">false</bool>
+     <float name="LightEmission">0</float>
+     <float name="LightInfluence">0</float>
+     <int name="Segments">10</int>
+     <Content name="Texture">
+      <url>rbxassetid://16511723109</url>
+     </Content>
+     <float name="TextureLength">1</float>
+     <token name="TextureMode">0</token>
+     <float name="TextureSpeed">-3.3595</float>
+     <NumberSequence name="Transparency">0 0 0 0.55 0.05 0 1 1 0</NumberSequence>
+     <float name="Width0">30</float>
+     <float name="Width1">30</float>
+     <float name="ZOffset">0</float>
+    </Properties>
+   </Item>
+   <Item class="Beam" referent="R28">
+    <Properties>
+     <string name="Name">Faixa</string>
+     <Ref name="Attachment0">R24</Ref>
+     <Ref name="Attachment1">R29</Ref>
+     <float name="Brightness">1.1</float>
+     <ColorSequence name="Color">0 0.9529 0.7412 0.2549 0 0.4975 0.8934 0.2048 0.1481 0 1 0.9529 0.7412 0.2549 0</ColorSequence>
+     <float name="CurveSize0">0</float>
+     <float name="CurveSize1">0</float>
+     <bool name="Enabled">true</bool>
+     <bool name="FaceCamera">false</bool>
+     <float name="LightEmission">0.35</float>
+     <float name="LightInfluence">0</float>
+     <int name="Segments">10</int>
+     <Content name="Texture">
+      <url>rbxassetid://85772363699785</url>
+     </Content>
+     <float name="TextureLength">1</float>
+     <token name="TextureMode">0</token>
+     <float name="TextureSpeed">-6.7189</float>
+     <NumberSequence name="Transparency">0 0 0 0.55 0.05 0 1 1 0</NumberSequence>
+     <float name="Width0">30</float>
+     <float name="Width1">30</float>
+     <float name="ZOffset">0</float>
+    </Properties>
+   </Item>
+   <Item class="Attachment" referent="R32">
+    <Properties>
+     <string name="Name">Faixa</string>
+     <CoordinateFrame name="CFrame">
+      <X>-139.137</X>
+      <Y>15.2007</Y>
+      <Z>-34.4285</Z>
+      <R00>1</R00>
+      <R01>0</R01>
+      <R02>0</R02>
+      <R10>0</R10>
+      <R11>-0.9272</R11>
+      <R12>0.3746</R12>
+      <R20>0</R20>
+      <R21>-0.3746</R21>
+      <R22>-0.9272</R22>
+     </CoordinateFrame>
+    </Properties>
+   </Item>
+   <Item class="Attachment" referent="R37">
+    <Properties>
+     <string name="Name">Faixa</string>
+     <CoordinateFrame name="CFrame">
+      <X>139.467</X>
+      <Y>15.21</Y>
+      <Z>-34.4247</Z>
+      <R00>1</R00>
+      <R01>0</R01>
+      <R02>0</R02>
+      <R10>0</R10>
+      <R11>-0.9272</R11>
+      <R12>0.3746</R12>
+      <R20>0</R20>
+      <R21>-0.3746</R21>
+      <R22>-0.9272</R22>
+     </CoordinateFrame>
+    </Properties>
+   </Item>
+   <Item class="Beam" referent="R33">
+    <Properties>
+     <string name="Name">Faixa</string>
+     <Ref name="Attachment0">R32</Ref>
+     <Ref name="Attachment1">R37</Ref>
+     <float name="Brightness">1.1</float>
+     <ColorSequence name="Color">0 0.8113 0.5796 0.2126 0 0.5 1 0.2588 0 0 1 0.8113 0.5796 0.2126 0</ColorSequence>
+     <float name="CurveSize0">0</float>
+     <float name="CurveSize1">0</float>
+     <bool name="Enabled">true</bool>
+     <bool name="FaceCamera">false</bool>
+     <float name="LightEmission">0.35</float>
+     <float name="LightInfluence">0</float>
+     <int name="Segments">10</int>
+     <Content name="Texture">
+      <url>rbxassetid://18762827354</url>
+     </Content>
+     <float name="TextureLength">1</float>
+     <token name="TextureMode">0</token>
+     <float name="TextureSpeed">-10.0784</float>
+     <NumberSequence name="Transparency">0 0 0 0.55 0.05 0 1 1 0</NumberSequence>
+     <float name="Width0">30</float>
+     <float name="Width1">30</float>
+     <float name="ZOffset">0</float>
+    </Properties>
+   </Item>
+   <Item class="Beam" referent="R34">
+    <Properties>
+     <string name="Name">Faixa</string>
+     <Ref name="Attachment0">R32</Ref>
+     <Ref name="Attachment1">R37</Ref>
+     <float name="Brightness">1.1</float>
+     <ColorSequence name="Color">0 0.9529 0.7412 0.2549 0 0.5025 0.9141 0.2009 0.1375 0 1 0.9529 0.7412 0.2549 0</ColorSequence>
+     <float name="CurveSize0">0</float>
+     <float name="CurveSize1">0</float>
+     <bool name="Enabled">true</bool>
+     <bool name="FaceCamera">false</bool>
+     <float name="LightEmission">0.35</float>
+     <float name="LightInfluence">0</float>
+     <int name="Segments">10</int>
+     <Content name="Texture">
+      <url>rbxassetid://15811506507</url>
+     </Content>
+     <float name="TextureLength">1</float>
+     <token name="TextureMode">0</token>
+     <float name="TextureSpeed">-3.3595</float>
+     <NumberSequence name="Transparency">0 0 0 0.55 0.05 0 1 1 0</NumberSequence>
+     <float name="Width0">30</float>
+     <float name="Width1">30</float>
+     <float name="ZOffset">0</float>
+    </Properties>
+   </Item>
+   <Item class="Beam" referent="R35">
+    <Properties>
+     <string name="Name">Faixa</string>
+     <Ref name="Attachment0">R32</Ref>
+     <Ref name="Attachment1">R37</Ref>
+     <float name="Brightness">1.5</float>
+     <ColorSequence name="Color">0 0.9316 0.4763 0.1873 0 0.4959 1 0.102 0 0 1 0.9316 0.4763 0.1873 0</ColorSequence>
+     <float name="CurveSize0">0</float>
+     <float name="CurveSize1">0</float>
+     <bool name="Enabled">true</bool>
+     <bool name="FaceCamera">false</bool>
+     <float name="LightEmission">0</float>
+     <float name="LightInfluence">0</float>
+     <int name="Segments">10</int>
+     <Content name="Texture">
+      <url>rbxassetid://16511723109</url>
+     </Content>
+     <float name="TextureLength">1</float>
+     <token name="TextureMode">0</token>
+     <float name="TextureSpeed">-3.3595</float>
+     <NumberSequence name="Transparency">0 0 0 0.55 0.05 0 1 1 0</NumberSequence>
+     <float name="Width0">30</float>
+     <float name="Width1">30</float>
+     <float name="ZOffset">0</float>
+    </Properties>
+   </Item>
+   <Item class="Beam" referent="R36">
+    <Properties>
+     <string name="Name">Faixa</string>
+     <Ref name="Attachment0">R32</Ref>
+     <Ref name="Attachment1">R37</Ref>
+     <float name="Brightness">1.1</float>
+     <ColorSequence name="Color">0 0.9529 0.7412 0.2549 0 0.4975 0.8934 0.2048 0.1481 0 1 0.9529 0.7412 0.2549 0</ColorSequence>
+     <float name="CurveSize0">0</float>
+     <float name="CurveSize1">0</float>
+     <bool name="Enabled">true</bool>
+     <bool name="FaceCamera">false</bool>
+     <float name="LightEmission">0.35</float>
+     <float name="LightInfluence">0</float>
+     <int name="Segments">10</int>
+     <Content name="Texture">
+      <url>rbxassetid://85772363699785</url>
+     </Content>
+     <float name="TextureLength">1</float>
+     <token name="TextureMode">0</token>
+     <float name="TextureSpeed">-6.7189</float>
+     <NumberSequence name="Transparency">0 0 0 0.55 0.05 0 1 1 0</NumberSequence>
+     <float name="Width0">30</float>
+     <float name="Width1">30</float>
+     <float name="ZOffset">0</float>
+    </Properties>
+   </Item>
+   <Item class="Attachment" referent="R39">
+    <Properties>
+     <string name="Name">Faixa</string>
+     <CoordinateFrame name="CFrame">
+      <X>-139.137</X>
+      <Y>24.47</Y>
+      <Z>-29.0796</Z>
+      <R00>1</R00>
+      <R01>0</R01>
+      <R02>0</R02>
+      <R10>0</R10>
+      <R11>-0.7071</R11>
+      <R12>0.7071</R12>
+      <R20>0</R20>
+      <R21>-0.7071</R21>
+      <R22>-0.7071</R22>
+     </CoordinateFrame>
+    </Properties>
+   </Item>
+   <Item class="Attachment" referent="R44">
+    <Properties>
+     <string name="Name">Faixa</string>
+     <CoordinateFrame name="CFrame">
+      <X>139.467</X>
+      <Y>24.4771</Y>
+      <Z>-29.0725</Z>
+      <R00>1</R00>
+      <R01>0</R01>
+      <R02>0</R02>
+      <R10>0</R10>
+      <R11>-0.7071</R11>
+      <R12>0.7071</R12>
+      <R20>0</R20>
+      <R21>-0.7071</R21>
+      <R22>-0.7071</R22>
+     </CoordinateFrame>
+    </Properties>
+   </Item>
+   <Item class="Beam" referent="R40">
+    <Properties>
+     <string name="Name">Faixa</string>
+     <Ref name="Attachment0">R39</Ref>
+     <Ref name="Attachment1">R44</Ref>
+     <float name="Brightness">1.1</float>
+     <ColorSequence name="Color">0 0.8113 0.5796 0.2126 0 0.5 1 0.2588 0 0 1 0.8113 0.5796 0.2126 0</ColorSequence>
+     <float name="CurveSize0">0</float>
+     <float name="CurveSize1">0</float>
+     <bool name="Enabled">true</bool>
+     <bool name="FaceCamera">false</bool>
+     <float name="LightEmission">0.35</float>
+     <float name="LightInfluence">0</float>
+     <int name="Segments">10</int>
+     <Content name="Texture">
+      <url>rbxassetid://18762827354</url>
+     </Content>
+     <float name="TextureLength">1</float>
+     <token name="TextureMode">0</token>
+     <float name="TextureSpeed">-10.0784</float>
+     <NumberSequence name="Transparency">0 0 0 0.55 0.05 0 1 1 0</NumberSequence>
+     <float name="Width0">30</float>
+     <float name="Width1">30</float>
+     <float name="ZOffset">0</float>
+    </Properties>
+   </Item>
+   <Item class="Beam" referent="R41">
+    <Properties>
+     <string name="Name">Faixa</string>
+     <Ref name="Attachment0">R39</Ref>
+     <Ref name="Attachment1">R44</Ref>
+     <float name="Brightness">1.1</float>
+     <ColorSequence name="Color">0 0.9529 0.7412 0.2549 0 0.5025 0.9141 0.2009 0.1375 0 1 0.9529 0.7412 0.2549 0</ColorSequence>
+     <float name="CurveSize0">0</float>
+     <float name="CurveSize1">0</float>
+     <bool name="Enabled">true</bool>
+     <bool name="FaceCamera">false</bool>
+     <float name="LightEmission">0.35</float>
+     <float name="LightInfluence">0</float>
+     <int name="Segments">10</int>
+     <Content name="Texture">
+      <url>rbxassetid://15811506507</url>
+     </Content>
+     <float name="TextureLength">1</float>
+     <token name="TextureMode">0</token>
+     <float name="TextureSpeed">-3.3595</float>
+     <NumberSequence name="Transparency">0 0 0 0.55 0.05 0 1 1 0</NumberSequence>
+     <float name="Width0">30</float>
+     <float name="Width1">30</float>
+     <float name="ZOffset">0</float>
+    </Properties>
+   </Item>
+   <Item class="Beam" referent="R42">
+    <Properties>
+     <string name="Name">Faixa</string>
+     <Ref name="Attachment0">R39</Ref>
+     <Ref name="Attachment1">R44</Ref>
+     <float name="Brightness">1.5</float>
+     <ColorSequence name="Color">0 0.9316 0.4763 0.1873 0 0.4959 1 0.102 0 0 1 0.9316 0.4763 0.1873 0</ColorSequence>
+     <float name="CurveSize0">0</float>
+     <float name="CurveSize1">0</float>
+     <bool name="Enabled">true</bool>
+     <bool name="FaceCamera">false</bool>
+     <float name="LightEmission">0</float>
+     <float name="LightInfluence">0</float>
+     <int name="Segments">10</int>
+     <Content name="Texture">
+      <url>rbxassetid://16511723109</url>
+     </Content>
+     <float name="TextureLength">1</float>
+     <token name="TextureMode">0</token>
+     <float name="TextureSpeed">-3.3595</float>
+     <NumberSequence name="Transparency">0 0 0 0.55 0.05 0 1 1 0</NumberSequence>
+     <float name="Width0">30</float>
+     <float name="Width1">30</float>
+     <float name="ZOffset">0</float>
+    </Properties>
+   </Item>
+   <Item class="Beam" referent="R43">
+    <Properties>
+     <string name="Name">Faixa</string>
+     <Ref name="Attachment0">R39</Ref>
+     <Ref name="Attachment1">R44</Ref>
+     <float name="Brightness">1.1</float>
+     <ColorSequence name="Color">0 0.9529 0.7412 0.2549 0 0.4975 0.8934 0.2048 0.1481 0 1 0.9529 0.7412 0.2549 0</ColorSequence>
+     <float name="CurveSize0">0</float>
+     <float name="CurveSize1">0</float>
+     <bool name="Enabled">true</bool>
+     <bool name="FaceCamera">false</bool>
+     <float name="LightEmission">0.35</float>
+     <float name="LightInfluence">0</float>
+     <int name="Segments">10</int>
+     <Content name="Texture">
+      <url>rbxassetid://85772363699785</url>
+     </Content>
+     <float name="TextureLength">1</float>
+     <token name="TextureMode">0</token>
+     <float name="TextureSpeed">-6.7189</float>
+     <NumberSequence name="Transparency">0 0 0 0.55 0.05 0 1 1 0</NumberSequence>
+     <float name="Width0">30</float>
+     <float name="Width1">30</float>
+     <float name="ZOffset">0</float>
+    </Properties>
+   </Item>
+   <Item class="Attachment" referent="R46">
+    <Properties>
+     <string name="Name">Faixa</string>
+     <CoordinateFrame name="CFrame">
+      <X>-139.137</X>
+      <Y>-5.1228</Y>
+      <Z>-36.7791</Z>
+      <R00>1</R00>
+      <R01>0</R01>
+      <R02>0</R02>
+      <R10>0</R10>
+      <R11>-0.9925</R11>
+      <R12>-0.1219</R12>
+      <R20>0</R20>
+      <R21>0.1219</R21>
+      <R22>-0.9925</R22>
+     </CoordinateFrame>
+    </Properties>
+   </Item>
+   <Item class="Attachment" referent="R51">
+    <Properties>
+     <string name="Name">Faixa</string>
+     <CoordinateFrame name="CFrame">
+      <X>139.467</X>
+      <Y>-5.1128</Y>
+      <Z>-36.7803</Z>
+      <R00>1</R00>
+      <R01>0</R01>
+      <R02>0</R02>
+      <R10>0</R10>
+      <R11>-0.9925</R11>
+      <R12>-0.1219</R12>
+      <R20>0</R20>
+      <R21>0.1219</R21>
+      <R22>-0.9925</R22>
+     </CoordinateFrame>
+    </Properties>
+   </Item>
+   <Item class="Beam" referent="R47">
+    <Properties>
+     <string name="Name">Faixa</string>
+     <Ref name="Attachment0">R46</Ref>
+     <Ref name="Attachment1">R51</Ref>
+     <float name="Brightness">1.1</float>
+     <ColorSequence name="Color">0 0.8113 0.5796 0.2126 0 0.5 1 0.2588 0 0 1 0.8113 0.5796 0.2126 0</ColorSequence>
+     <float name="CurveSize0">0</float>
+     <float name="CurveSize1">0</float>
+     <bool name="Enabled">true</bool>
+     <bool name="FaceCamera">false</bool>
+     <float name="LightEmission">0.35</float>
+     <float name="LightInfluence">0</float>
+     <int name="Segments">10</int>
+     <Content name="Texture">
+      <url>rbxassetid://18762827354</url>
+     </Content>
+     <float name="TextureLength">1</float>
+     <token name="TextureMode">0</token>
+     <float name="TextureSpeed">-10.0784</float>
+     <NumberSequence name="Transparency">0 0 0 0.55 0.05 0 1 1 0</NumberSequence>
+     <float name="Width0">30</float>
+     <float name="Width1">30</float>
+     <float name="ZOffset">0</float>
+    </Properties>
+   </Item>
+   <Item class="Beam" referent="R48">
+    <Properties>
+     <string name="Name">Faixa</string>
+     <Ref name="Attachment0">R46</Ref>
+     <Ref name="Attachment1">R51</Ref>
+     <float name="Brightness">1.1</float>
+     <ColorSequence name="Color">0 0.9529 0.7412 0.2549 0 0.5025 0.9141 0.2009 0.1375 0 1 0.9529 0.7412 0.2549 0</ColorSequence>
+     <float name="CurveSize0">0</float>
+     <float name="CurveSize1">0</float>
+     <bool name="Enabled">true</bool>
+     <bool name="FaceCamera">false</bool>
+     <float name="LightEmission">0.35</float>
+     <float name="LightInfluence">0</float>
+     <int name="Segments">10</int>
+     <Content name="Texture">
+      <url>rbxassetid://15811506507</url>
+     </Content>
+     <float name="TextureLength">1</float>
+     <token name="TextureMode">0</token>
+     <float name="TextureSpeed">-3.3595</float>
+     <NumberSequence name="Transparency">0 0 0 0.55 0.05 0 1 1 0</NumberSequence>
+     <float name="Width0">30</float>
+     <float name="Width1">30</float>
+     <float name="ZOffset">0</float>
+    </Properties>
+   </Item>
+   <Item class="Beam" referent="R49">
+    <Properties>
+     <string name="Name">Faixa</string>
+     <Ref name="Attachment0">R46</Ref>
+     <Ref name="Attachment1">R51</Ref>
+     <float name="Brightness">1.5</float>
+     <ColorSequence name="Color">0 0.9316 0.4763 0.1873 0 0.4959 1 0.102 0 0 1 0.9316 0.4763 0.1873 0</ColorSequence>
+     <float name="CurveSize0">0</float>
+     <float name="CurveSize1">0</float>
+     <bool name="Enabled">true</bool>
+     <bool name="FaceCamera">false</bool>
+     <float name="LightEmission">0</float>
+     <float name="LightInfluence">0</float>
+     <int name="Segments">10</int>
+     <Content name="Texture">
+      <url>rbxassetid://16511723109</url>
+     </Content>
+     <float name="TextureLength">1</float>
+     <token name="TextureMode">0</token>
+     <float name="TextureSpeed">-3.3595</float>
+     <NumberSequence name="Transparency">0 0 0 0.55 0.05 0 1 1 0</NumberSequence>
+     <float name="Width0">30</float>
+     <float name="Width1">30</float>
+     <float name="ZOffset">0</float>
+    </Properties>
+   </Item>
+   <Item class="Beam" referent="R50">
+    <Properties>
+     <string name="Name">Faixa</string>
+     <Ref name="Attachment0">R46</Ref>
+     <Ref name="Attachment1">R51</Ref>
+     <float name="Brightness">1.1</float>
+     <ColorSequence name="Color">0 0.9529 0.7412 0.2549 0 0.4975 0.8934 0.2048 0.1481 0 1 0.9529 0.7412 0.2549 0</ColorSequence>
+     <float name="CurveSize0">0</float>
+     <float name="CurveSize1">0</float>
+     <bool name="Enabled">true</bool>
+     <bool name="FaceCamera">false</bool>
+     <float name="LightEmission">0.35</float>
+     <float name="LightInfluence">0</float>
+     <int name="Segments">10</int>
+     <Content name="Texture">
+      <url>rbxassetid://85772363699785</url>
+     </Content>
+     <float name="TextureLength">1</float>
+     <token name="TextureMode">0</token>
+     <float name="TextureSpeed">-6.7189</float>
+     <NumberSequence name="Transparency">0 0 0 0.55 0.05 0 1 1 0</NumberSequence>
+     <float name="Width0">30</float>
+     <float name="Width1">30</float>
+     <float name="ZOffset">0</float>
+    </Properties>
+   </Item>
+   <Item class="Attachment" referent="R53">
+    <Properties>
+     <string name="Name">Faixa</string>
+     <CoordinateFrame name="CFrame">
+      <X>-139.137</X>
+      <Y>5.5776</Y>
+      <Z>-36.5947</Z>
+      <R00>1</R00>
+      <R01>0</R01>
+      <R02>0</R02>
+      <R10>0</R10>
+      <R11>-0.9613</R11>
+      <R12>0.2756</R12>
+      <R20>0</R20>
+      <R21>-0.2756</R21>
+      <R22>-0.9613</R22>
+     </CoordinateFrame>
+    </Properties>
+   </Item>
+   <Item class="Attachment" referent="R58">
+    <Properties>
+     <string name="Name">Faixa</string>
+     <CoordinateFrame name="CFrame">
+      <X>139.467</X>
+      <Y>5.5872</Y>
+      <Z>-36.592</Z>
+      <R00>1</R00>
+      <R01>0</R01>
+      <R02>0</R02>
+      <R10>0</R10>
+      <R11>-0.9613</R11>
+      <R12>0.2756</R12>
+      <R20>0</R20>
+      <R21>-0.2756</R21>
+      <R22>-0.9613</R22>
+     </CoordinateFrame>
+    </Properties>
+   </Item>
+   <Item class="Beam" referent="R54">
+    <Properties>
+     <string name="Name">Faixa</string>
+     <Ref name="Attachment0">R53</Ref>
+     <Ref name="Attachment1">R58</Ref>
+     <float name="Brightness">1.1</float>
+     <ColorSequence name="Color">0 0.8113 0.5796 0.2126 0 0.5 1 0.2588 0 0 1 0.8113 0.5796 0.2126 0</ColorSequence>
+     <float name="CurveSize0">0</float>
+     <float name="CurveSize1">0</float>
+     <bool name="Enabled">true</bool>
+     <bool name="FaceCamera">false</bool>
+     <float name="LightEmission">0.35</float>
+     <float name="LightInfluence">0</float>
+     <int name="Segments">10</int>
+     <Content name="Texture">
+      <url>rbxassetid://18762827354</url>
+     </Content>
+     <float name="TextureLength">1</float>
+     <token name="TextureMode">0</token>
+     <float name="TextureSpeed">-10.0784</float>
+     <NumberSequence name="Transparency">0 0 0 0.55 0.05 0 1 1 0</NumberSequence>
+     <float name="Width0">30</float>
+     <float name="Width1">30</float>
+     <float name="ZOffset">0</float>
+    </Properties>
+   </Item>
+   <Item class="Beam" referent="R55">
+    <Properties>
+     <string name="Name">Faixa</string>
+     <Ref name="Attachment0">R53</Ref>
+     <Ref name="Attachment1">R58</Ref>
+     <float name="Brightness">1.1</float>
+     <ColorSequence name="Color">0 0.9529 0.7412 0.2549 0 0.5025 0.9141 0.2009 0.1375 0 1 0.9529 0.7412 0.2549 0</ColorSequence>
+     <float name="CurveSize0">0</float>
+     <float name="CurveSize1">0</float>
+     <bool name="Enabled">true</bool>
+     <bool name="FaceCamera">false</bool>
+     <float name="LightEmission">0.35</float>
+     <float name="LightInfluence">0</float>
+     <int name="Segments">10</int>
+     <Content name="Texture">
+      <url>rbxassetid://15811506507</url>
+     </Content>
+     <float name="TextureLength">1</float>
+     <token name="TextureMode">0</token>
+     <float name="TextureSpeed">-3.3595</float>
+     <NumberSequence name="Transparency">0 0 0 0.55 0.05 0 1 1 0</NumberSequence>
+     <float name="Width0">30</float>
+     <float name="Width1">30</float>
+     <float name="ZOffset">0</float>
+    </Properties>
+   </Item>
+   <Item class="Beam" referent="R56">
+    <Properties>
+     <string name="Name">Faixa</string>
+     <Ref name="Attachment0">R53</Ref>
+     <Ref name="Attachment1">R58</Ref>
+     <float name="Brightness">1.5</float>
+     <ColorSequence name="Color">0 0.9316 0.4763 0.1873 0 0.4959 1 0.102 0 0 1 0.9316 0.4763 0.1873 0</ColorSequence>
+     <float name="CurveSize0">0</float>
+     <float name="CurveSize1">0</float>
+     <bool name="Enabled">true</bool>
+     <bool name="FaceCamera">false</bool>
+     <float name="LightEmission">0</float>
+     <float name="LightInfluence">0</float>
+     <int name="Segments">10</int>
+     <Content name="Texture">
+      <url>rbxassetid://16511723109</url>
+     </Content>
+     <float name="TextureLength">1</float>
+     <token name="TextureMode">0</token>
+     <float name="TextureSpeed">-3.3595</float>
+     <NumberSequence name="Transparency">0 0 0 0.55 0.05 0 1 1 0</NumberSequence>
+     <float name="Width0">30</float>
+     <float name="Width1">30</float>
+     <float name="ZOffset">0</float>
+    </Properties>
+   </Item>
+   <Item class="Beam" referent="R57">
+    <Properties>
+     <string name="Name">Faixa</string>
+     <Ref name="Attachment0">R53</Ref>
+     <Ref name="Attachment1">R58</Ref>
+     <float name="Brightness">1.1</float>
+     <ColorSequence name="Color">0 0.9529 0.7412 0.2549 0 0.4975 0.8934 0.2048 0.1481 0 1 0.9529 0.7412 0.2549 0</ColorSequence>
+     <float name="CurveSize0">0</float>
+     <float name="CurveSize1">0</float>
+     <bool name="Enabled">true</bool>
+     <bool name="FaceCamera">false</bool>
+     <float name="LightEmission">0.35</float>
+     <float name="LightInfluence">0</float>
+     <int name="Segments">10</int>
+     <Content name="Texture">
+      <url>rbxassetid://85772363699785</url>
+     </Content>
+     <float name="TextureLength">1</float>
+     <token name="TextureMode">0</token>
+     <float name="TextureSpeed">-6.7189</float>
+     <NumberSequence name="Transparency">0 0 0 0.55 0.05 0 1 1 0</NumberSequence>
+     <float name="Width0">30</float>
+     <float name="Width1">30</float>
+     <float name="ZOffset">0</float>
+    </Properties>
+   </Item>
+   <Item class="Attachment" referent="R61">
+    <Properties>
+     <string name="Name">Faixa</string>
+     <CoordinateFrame name="CFrame">
+      <X>-139.137</X>
+      <Y>-25.7904</Y>
+      <Z>-27.1141</Z>
+      <R00>1</R00>
+      <R01>0</R01>
+      <R02>0</R02>
+      <R10>0</R10>
+      <R11>-0.7193</R11>
+      <R12>-0.6947</R12>
+      <R20>0</R20>
+      <R21>0.6947</R21>
+      <R22>-0.7193</R22>
+     </CoordinateFrame>
+    </Properties>
+   </Item>
+   <Item class="Attachment" referent="R66">
+    <Properties>
+     <string name="Name">Faixa</string>
+     <CoordinateFrame name="CFrame">
+      <X>139.467</X>
+      <Y>-25.7831</Y>
+      <Z>-27.1211</Z>
+      <R00>1</R00>
+      <R01>0</R01>
+      <R02>0</R02>
+      <R10>0</R10>
+      <R11>-0.7193</R11>
+      <R12>-0.6947</R12>
+      <R20>0</R20>
+      <R21>0.6947</R21>
+      <R22>-0.7193</R22>
+     </CoordinateFrame>
+    </Properties>
+   </Item>
+   <Item class="Beam" referent="R62">
+    <Properties>
+     <string name="Name">Faixa</string>
+     <Ref name="Attachment0">R61</Ref>
+     <Ref name="Attachment1">R66</Ref>
+     <float name="Brightness">1.1</float>
+     <ColorSequence name="Color">0 0.8113 0.5796 0.2126 0 0.5 1 0.2588 0 0 1 0.8113 0.5796 0.2126 0</ColorSequence>
+     <float name="CurveSize0">0</float>
+     <float name="CurveSize1">0</float>
+     <bool name="Enabled">true</bool>
+     <bool name="FaceCamera">false</bool>
+     <float name="LightEmission">0.35</float>
+     <float name="LightInfluence">0</float>
+     <int name="Segments">10</int>
+     <Content name="Texture">
+      <url>rbxassetid://18762827354</url>
+     </Content>
+     <float name="TextureLength">1</float>
+     <token name="TextureMode">0</token>
+     <float name="TextureSpeed">-10.0784</float>
+     <NumberSequence name="Transparency">0 0 0 0.55 0.05 0 1 1 0</NumberSequence>
+     <float name="Width0">30</float>
+     <float name="Width1">30</float>
+     <float name="ZOffset">0</float>
+    </Properties>
+   </Item>
+   <Item class="Beam" referent="R63">
+    <Properties>
+     <string name="Name">Faixa</string>
+     <Ref name="Attachment0">R61</Ref>
+     <Ref name="Attachment1">R66</Ref>
+     <float name="Brightness">1.1</float>
+     <ColorSequence name="Color">0 0.9529 0.7412 0.2549 0 0.5025 0.9141 0.2009 0.1375 0 1 0.9529 0.7412 0.2549 0</ColorSequence>
+     <float name="CurveSize0">0</float>
+     <float name="CurveSize1">0</float>
+     <bool name="Enabled">true</bool>
+     <bool name="FaceCamera">false</bool>
+     <float name="LightEmission">0.35</float>
+     <float name="LightInfluence">0</float>
+     <int name="Segments">10</int>
+     <Content name="Texture">
+      <url>rbxassetid://15811506507</url>
+     </Content>
+     <float name="TextureLength">1</float>
+     <token name="TextureMode">0</token>
+     <float name="TextureSpeed">-3.3595</float>
+     <NumberSequence name="Transparency">0 0 0 0.55 0.05 0 1 1 0</NumberSequence>
+     <float name="Width0">30</float>
+     <float name="Width1">30</float>
+     <float name="ZOffset">0</float>
+    </Properties>
+   </Item>
+   <Item class="Beam" referent="R64">
+    <Properties>
+     <string name="Name">Faixa</string>
+     <Ref name="Attachment0">R61</Ref>
+     <Ref name="Attachment1">R66</Ref>
+     <float name="Brightness">1.5</float>
+     <ColorSequence name="Color">0 0.9316 0.4763 0.1873 0 0.4959 1 0.102 0 0 1 0.9316 0.4763 0.1873 0</ColorSequence>
+     <float name="CurveSize0">0</float>
+     <float name="CurveSize1">0</float>
+     <bool name="Enabled">true</bool>
+     <bool name="FaceCamera">false</bool>
+     <float name="LightEmission">0</float>
+     <float name="LightInfluence">0</float>
+     <int name="Segments">10</int>
+     <Content name="Texture">
+      <url>rbxassetid://16511723109</url>
+     </Content>
+     <float name="TextureLength">1</float>
+     <token name="TextureMode">0</token>
+     <float name="TextureSpeed">-3.3595</float>
+     <NumberSequence name="Transparency">0 0 0 0.55 0.05 0 1 1 0</NumberSequence>
+     <float name="Width0">30</float>
+     <float name="Width1">30</float>
+     <float name="ZOffset">0</float>
+    </Properties>
+   </Item>
+   <Item class="Beam" referent="R65">
+    <Properties>
+     <string name="Name">Faixa</string>
+     <Ref name="Attachment0">R61</Ref>
+     <Ref name="Attachment1">R66</Ref>
+     <float name="Brightness">1.1</float>
+     <ColorSequence name="Color">0 0.9529 0.7412 0.2549 0 0.4975 0.8934 0.2048 0.1481 0 1 0.9529 0.7412 0.2549 0</ColorSequence>
+     <float name="CurveSize0">0</float>
+     <float name="CurveSize1">0</float>
+     <bool name="Enabled">true</bool>
+     <bool name="FaceCamera">false</bool>
+     <float name="LightEmission">0.35</float>
+     <float name="LightInfluence">0</float>
+     <int name="Segments">10</int>
+     <Content name="Texture">
+      <url>rbxassetid://85772363699785</url>
+     </Content>
+     <float name="TextureLength">1</float>
+     <token name="TextureMode">0</token>
+     <float name="TextureSpeed">-6.7189</float>
+     <NumberSequence name="Transparency">0 0 0 0.55 0.05 0 1 1 0</NumberSequence>
+     <float name="Width0">30</float>
+     <float name="Width1">30</float>
+     <float name="ZOffset">0</float>
+    </Properties>
+   </Item>
+   <Item class="Attachment" referent="R68">
+    <Properties>
+     <string name="Name">Faixa</string>
+     <CoordinateFrame name="CFrame">
+      <X>-139.137</X>
+      <Y>-17.1338</Y>
+      <Z>-33.4065</Z>
+      <R00>1</R00>
+      <R01>0</R01>
+      <R02>0</R02>
+      <R10>0</R10>
+      <R11>-0.9336</R11>
+      <R12>-0.3584</R12>
+      <R20>0</R20>
+      <R21>0.3584</R21>
+      <R22>-0.9336</R22>
+     </CoordinateFrame>
+    </Properties>
+   </Item>
+   <Item class="Attachment" referent="R73">
+    <Properties>
+     <string name="Name">Faixa</string>
+     <CoordinateFrame name="CFrame">
+      <X>139.467</X>
+      <Y>-17.1245</Y>
+      <Z>-33.41</Z>
+      <R00>1</R00>
+      <R01>0</R01>
+      <R02>0</R02>
+      <R10>0</R10>
+      <R11>-0.9336</R11>
+      <R12>-0.3584</R12>
+      <R20>0</R20>
+      <R21>0.3584</R21>
+      <R22>-0.9336</R22>
+     </CoordinateFrame>
+    </Properties>
+   </Item>
+   <Item class="Beam" referent="R69">
+    <Properties>
+     <string name="Name">Faixa</string>
+     <Ref name="Attachment0">R68</Ref>
+     <Ref name="Attachment1">R73</Ref>
+     <float name="Brightness">1.1</float>
+     <ColorSequence name="Color">0 0.8113 0.5796 0.2126 0 0.5 1 0.2588 0 0 1 0.8113 0.5796 0.2126 0</ColorSequence>
+     <float name="CurveSize0">0</float>
+     <float name="CurveSize1">0</float>
+     <bool name="Enabled">true</bool>
+     <bool name="FaceCamera">false</bool>
+     <float name="LightEmission">0.35</float>
+     <float name="LightInfluence">0</float>
+     <int name="Segments">10</int>
+     <Content name="Texture">
+      <url>rbxassetid://18762827354</url>
+     </Content>
+     <float name="TextureLength">1</float>
+     <token name="TextureMode">0</token>
+     <float name="TextureSpeed">-10.0784</float>
+     <NumberSequence name="Transparency">0 0 0 0.55 0.05 0 1 1 0</NumberSequence>
+     <float name="Width0">30</float>
+     <float name="Width1">30</float>
+     <float name="ZOffset">0</float>
+    </Properties>
+   </Item>
+   <Item class="Beam" referent="R70">
+    <Properties>
+     <string name="Name">Faixa</string>
+     <Ref name="Attachment0">R68</Ref>
+     <Ref name="Attachment1">R73</Ref>
+     <float name="Brightness">1.1</float>
+     <ColorSequence name="Color">0 0.9529 0.7412 0.2549 0 0.5025 0.9141 0.2009 0.1375 0 1 0.9529 0.7412 0.2549 0</ColorSequence>
+     <float name="CurveSize0">0</float>
+     <float name="CurveSize1">0</float>
+     <bool name="Enabled">true</bool>
+     <bool name="FaceCamera">false</bool>
+     <float name="LightEmission">0.35</float>
+     <float name="LightInfluence">0</float>
+     <int name="Segments">10</int>
+     <Content name="Texture">
+      <url>rbxassetid://15811506507</url>
+     </Content>
+     <float name="TextureLength">1</float>
+     <token name="TextureMode">0</token>
+     <float name="TextureSpeed">-3.3595</float>
+     <NumberSequence name="Transparency">0 0 0 0.55 0.05 0 1 1 0</NumberSequence>
+     <float name="Width0">30</float>
+     <float name="Width1">30</float>
+     <float name="ZOffset">0</float>
+    </Properties>
+   </Item>
+   <Item class="Beam" referent="R71">
+    <Properties>
+     <string name="Name">Faixa</string>
+     <Ref name="Attachment0">R68</Ref>
+     <Ref name="Attachment1">R73</Ref>
+     <float name="Brightness">1.5</float>
+     <ColorSequence name="Color">0 0.9316 0.4763 0.1873 0 0.4959 1 0.102 0 0 1 0.9316 0.4763 0.1873 0</ColorSequence>
+     <float name="CurveSize0">0</float>
+     <float name="CurveSize1">0</float>
+     <bool name="Enabled">true</bool>
+     <bool name="FaceCamera">false</bool>
+     <float name="LightEmission">0</float>
+     <float name="LightInfluence">0</float>
+     <int name="Segments">10</int>
+     <Content name="Texture">
+      <url>rbxassetid://16511723109</url>
+     </Content>
+     <float name="TextureLength">1</float>
+     <token name="TextureMode">0</token>
+     <float name="TextureSpeed">-3.3595</float>
+     <NumberSequence name="Transparency">0 0 0 0.55 0.05 0 1 1 0</NumberSequence>
+     <float name="Width0">30</float>
+     <float name="Width1">30</float>
+     <float name="ZOffset">0</float>
+    </Properties>
+   </Item>
+   <Item class="Beam" referent="R72">
+    <Properties>
+     <string name="Name">Faixa</string>
+     <Ref name="Attachment0">R68</Ref>
+     <Ref name="Attachment1">R73</Ref>
+     <float name="Brightness">1.1</float>
+     <ColorSequence name="Color">0 0.9529 0.7412 0.2549 0 0.4975 0.8934 0.2048 0.1481 0 1 0.9529 0.7412 0.2549 0</ColorSequence>
+     <float name="CurveSize0">0</float>
+     <float name="CurveSize1">0</float>
+     <bool name="Enabled">true</bool>
+     <bool name="FaceCamera">false</bool>
+     <float name="LightEmission">0.35</float>
+     <float name="LightInfluence">0</float>
+     <int name="Segments">10</int>
+     <Content name="Texture">
+      <url>rbxassetid://85772363699785</url>
+     </Content>
+     <float name="TextureLength">1</float>
+     <token name="TextureMode">0</token>
+     <float name="TextureSpeed">-6.7189</float>
+     <NumberSequence name="Transparency">0 0 0 0.55 0.05 0 1 1 0</NumberSequence>
+     <float name="Width0">30</float>
+     <float name="Width1">30</float>
+     <float name="ZOffset">0</float>
+    </Properties>
+   </Item>
+   <Item class="Attachment" referent="R75">
+    <Properties>
+     <string name="Name">Faixa</string>
+     <CoordinateFrame name="CFrame">
+      <X>-139.137</X>
+      <Y>-36.2041</Y>
+      <Z>-9.5038</Z>
+      <R00>1</R00>
+      <R01>0</R01>
+      <R02>0</R02>
+      <R10>0</R10>
+      <R11>-0.2924</R11>
+      <R12>-0.9563</R12>
+      <R20>0</R20>
+      <R21>0.9563</R21>
+      <R22>-0.2924</R22>
+     </CoordinateFrame>
+    </Properties>
+   </Item>
+   <Item class="Attachment" referent="R80">
+    <Properties>
+     <string name="Name">Faixa</string>
+     <CoordinateFrame name="CFrame">
+      <X>139.467</X>
+      <Y>-36.2011</Y>
+      <Z>-9.5134</Z>
+      <R00>1</R00>
+      <R01>0</R01>
+      <R02>0</R02>
+      <R10>0</R10>
+      <R11>-0.2924</R11>
+      <R12>-0.9563</R12>
+      <R20>0</R20>
+      <R21>0.9563</R21>
+      <R22>-0.2924</R22>
+     </CoordinateFrame>
+    </Properties>
+   </Item>
+   <Item class="Beam" referent="R76">
+    <Properties>
+     <string name="Name">Faixa</string>
+     <Ref name="Attachment0">R75</Ref>
+     <Ref name="Attachment1">R80</Ref>
+     <float name="Brightness">1.1</float>
+     <ColorSequence name="Color">0 0.8113 0.5796 0.2126 0 0.5 1 0.2588 0 0 1 0.8113 0.5796 0.2126 0</ColorSequence>
+     <float name="CurveSize0">0</float>
+     <float name="CurveSize1">0</float>
+     <bool name="Enabled">true</bool>
+     <bool name="FaceCamera">false</bool>
+     <float name="LightEmission">0.35</float>
+     <float name="LightInfluence">0</float>
+     <int name="Segments">10</int>
+     <Content name="Texture">
+      <url>rbxassetid://18762827354</url>
+     </Content>
+     <float name="TextureLength">1</float>
+     <token name="TextureMode">0</token>
+     <float name="TextureSpeed">-10.0784</float>
+     <NumberSequence name="Transparency">0 0 0 0.55 0.05 0 1 1 0</NumberSequence>
+     <float name="Width0">30</float>
+     <float name="Width1">30</float>
+     <float name="ZOffset">0</float>
+    </Properties>
+   </Item>
+   <Item class="Beam" referent="R77">
+    <Properties>
+     <string name="Name">Faixa</string>
+     <Ref name="Attachment0">R75</Ref>
+     <Ref name="Attachment1">R80</Ref>
+     <float name="Brightness">1.1</float>
+     <ColorSequence name="Color">0 0.9529 0.7412 0.2549 0 0.5025 0.9141 0.2009 0.1375 0 1 0.9529 0.7412 0.2549 0</ColorSequence>
+     <float name="CurveSize0">0</float>
+     <float name="CurveSize1">0</float>
+     <bool name="Enabled">true</bool>
+     <bool name="FaceCamera">false</bool>
+     <float name="LightEmission">0.35</float>
+     <float name="LightInfluence">0</float>
+     <int name="Segments">10</int>
+     <Content name="Texture">
+      <url>rbxassetid://15811506507</url>
+     </Content>
+     <float name="TextureLength">1</float>
+     <token name="TextureMode">0</token>
+     <float name="TextureSpeed">-3.3595</float>
+     <NumberSequence name="Transparency">0 0 0 0.55 0.05 0 1 1 0</NumberSequence>
+     <float name="Width0">30</float>
+     <float name="Width1">30</float>
+     <float name="ZOffset">0</float>
+    </Properties>
+   </Item>
+   <Item class="Beam" referent="R78">
+    <Properties>
+     <string name="Name">Faixa</string>
+     <Ref name="Attachment0">R75</Ref>
+     <Ref name="Attachment1">R80</Ref>
+     <float name="Brightness">1.5</float>
+     <ColorSequence name="Color">0 0.9316 0.4763 0.1873 0 0.4959 1 0.102 0 0 1 0.9316 0.4763 0.1873 0</ColorSequence>
+     <float name="CurveSize0">0</float>
+     <float name="CurveSize1">0</float>
+     <bool name="Enabled">true</bool>
+     <bool name="FaceCamera">false</bool>
+     <float name="LightEmission">0</float>
+     <float name="LightInfluence">0</float>
+     <int name="Segments">10</int>
+     <Content name="Texture">
+      <url>rbxassetid://16511723109</url>
+     </Content>
+     <float name="TextureLength">1</float>
+     <token name="TextureMode">0</token>
+     <float name="TextureSpeed">-3.3595</float>
+     <NumberSequence name="Transparency">0 0 0 0.55 0.05 0 1 1 0</NumberSequence>
+     <float name="Width0">30</float>
+     <float name="Width1">30</float>
+     <float name="ZOffset">0</float>
+    </Properties>
+   </Item>
+   <Item class="Beam" referent="R79">
+    <Properties>
+     <string name="Name">Faixa</string>
+     <Ref name="Attachment0">R75</Ref>
+     <Ref name="Attachment1">R80</Ref>
+     <float name="Brightness">1.1</float>
+     <ColorSequence name="Color">0 0.9529 0.7412 0.2549 0 0.4975 0.8934 0.2048 0.1481 0 1 0.9529 0.7412 0.2549 0</ColorSequence>
+     <float name="CurveSize0">0</float>
+     <float name="CurveSize1">0</float>
+     <bool name="Enabled">true</bool>
+     <bool name="FaceCamera">false</bool>
+     <float name="LightEmission">0.35</float>
+     <float name="LightInfluence">0</float>
+     <int name="Segments">10</int>
+     <Content name="Texture">
+      <url>rbxassetid://85772363699785</url>
+     </Content>
+     <float name="TextureLength">1</float>
+     <token name="TextureMode">0</token>
+     <float name="TextureSpeed">-6.7189</float>
+     <NumberSequence name="Transparency">0 0 0 0.55 0.05 0 1 1 0</NumberSequence>
+     <float name="Width0">30</float>
+     <float name="Width1">30</float>
+     <float name="ZOffset">0</float>
+    </Properties>
+   </Item>
+   <Item class="Attachment" referent="R82">
+    <Properties>
+     <string name="Name">Faixa</string>
+     <CoordinateFrame name="CFrame">
+      <X>-139.137</X>
+      <Y>-31.6834</Y>
+      <Z>-19.2041</Z>
+      <R00>1</R00>
+      <R01>0</R01>
+      <R02>0</R02>
+      <R10>0</R10>
+      <R11>-0.6428</R11>
+      <R12>-0.766</R12>
+      <R20>0</R20>
+      <R21>0.766</R21>
+      <R22>-0.6428</R22>
+     </CoordinateFrame>
+    </Properties>
+   </Item>
+   <Item class="Attachment" referent="R87">
+    <Properties>
+     <string name="Name">Faixa</string>
+     <CoordinateFrame name="CFrame">
+      <X>139.467</X>
+      <Y>-31.677</Y>
+      <Z>-19.2117</Z>
+      <R00>1</R00>
+      <R01>0</R01>
+      <R02>0</R02>
+      <R10>0</R10>
+      <R11>-0.6428</R11>
+      <R12>-0.766</R12>
+      <R20>0</R20>
+      <R21>0.766</R21>
+      <R22>-0.6428</R22>
+     </CoordinateFrame>
+    </Properties>
+   </Item>
+   <Item class="Beam" referent="R83">
+    <Properties>
+     <string name="Name">Faixa</string>
+     <Ref name="Attachment0">R82</Ref>
+     <Ref name="Attachment1">R87</Ref>
+     <float name="Brightness">1.1</float>
+     <ColorSequence name="Color">0 0.8113 0.5796 0.2126 0 0.5 1 0.2588 0 0 1 0.8113 0.5796 0.2126 0</ColorSequence>
+     <float name="CurveSize0">0</float>
+     <float name="CurveSize1">0</float>
+     <bool name="Enabled">true</bool>
+     <bool name="FaceCamera">false</bool>
+     <float name="LightEmission">0.35</float>
+     <float name="LightInfluence">0</float>
+     <int name="Segments">10</int>
+     <Content name="Texture">
+      <url>rbxassetid://18762827354</url>
+     </Content>
+     <float name="TextureLength">1</float>
+     <token name="TextureMode">0</token>
+     <float name="TextureSpeed">-10.0784</float>
+     <NumberSequence name="Transparency">0 0 0 0.55 0.05 0 1 1 0</NumberSequence>
+     <float name="Width0">30</float>
+     <float name="Width1">30</float>
+     <float name="ZOffset">0</float>
+    </Properties>
+   </Item>
+   <Item class="Beam" referent="R84">
+    <Properties>
+     <string name="Name">Faixa</string>
+     <Ref name="Attachment0">R82</Ref>
+     <Ref name="Attachment1">R87</Ref>
+     <float name="Brightness">1.1</float>
+     <ColorSequence name="Color">0 0.9529 0.7412 0.2549 0 0.5025 0.9141 0.2009 0.1375 0 1 0.9529 0.7412 0.2549 0</ColorSequence>
+     <float name="CurveSize0">0</float>
+     <float name="CurveSize1">0</float>
+     <bool name="Enabled">true</bool>
+     <bool name="FaceCamera">false</bool>
+     <float name="LightEmission">0.35</float>
+     <float name="LightInfluence">0</float>
+     <int name="Segments">10</int>
+     <Content name="Texture">
+      <url>rbxassetid://15811506507</url>
+     </Content>
+     <float name="TextureLength">1</float>
+     <token name="TextureMode">0</token>
+     <float name="TextureSpeed">-3.3595</float>
+     <NumberSequence name="Transparency">0 0 0 0.55 0.05 0 1 1 0</NumberSequence>
+     <float name="Width0">30</float>
+     <float name="Width1">30</float>
+     <float name="ZOffset">0</float>
+    </Properties>
+   </Item>
+   <Item class="Beam" referent="R85">
+    <Properties>
+     <string name="Name">Faixa</string>
+     <Ref name="Attachment0">R82</Ref>
+     <Ref name="Attachment1">R87</Ref>
+     <float name="Brightness">1.5</float>
+     <ColorSequence name="Color">0 0.9316 0.4763 0.1873 0 0.4959 1 0.102 0 0 1 0.9316 0.4763 0.1873 0</ColorSequence>
+     <float name="CurveSize0">0</float>
+     <float name="CurveSize1">0</float>
+     <bool name="Enabled">true</bool>
+     <bool name="FaceCamera">false</bool>
+     <float name="LightEmission">0</float>
+     <float name="LightInfluence">0</float>
+     <int name="Segments">10</int>
+     <Content name="Texture">
+      <url>rbxassetid://16511723109</url>
+     </Content>
+     <float name="TextureLength">1</float>
+     <token name="TextureMode">0</token>
+     <float name="TextureSpeed">-3.3595</float>
+     <NumberSequence name="Transparency">0 0 0 0.55 0.05 0 1 1 0</NumberSequence>
+     <float name="Width0">30</float>
+     <float name="Width1">30</float>
+     <float name="ZOffset">0</float>
+    </Properties>
+   </Item>
+   <Item class="Beam" referent="R86">
+    <Properties>
+     <string name="Name">Faixa</string>
+     <Ref name="Attachment0">R82</Ref>
+     <Ref name="Attachment1">R87</Ref>
+     <float name="Brightness">1.1</float>
+     <ColorSequence name="Color">0 0.9529 0.7412 0.2549 0 0.4975 0.8934 0.2048 0.1481 0 1 0.9529 0.7412 0.2549 0</ColorSequence>
+     <float name="CurveSize0">0</float>
+     <float name="CurveSize1">0</float>
+     <bool name="Enabled">true</bool>
+     <bool name="FaceCamera">false</bool>
+     <float name="LightEmission">0.35</float>
+     <float name="LightInfluence">0</float>
+     <int name="Segments">10</int>
+     <Content name="Texture">
+      <url>rbxassetid://85772363699785</url>
+     </Content>
+     <float name="TextureLength">1</float>
+     <token name="TextureMode">0</token>
+     <float name="TextureSpeed">-6.7189</float>
+     <NumberSequence name="Transparency">0 0 0 0.55 0.05 0 1 1 0</NumberSequence>
+     <float name="Width0">30</float>
+     <float name="Width1">30</float>
+     <float name="ZOffset">0</float>
+    </Properties>
+   </Item>
+   <Item class="Attachment" referent="R90">
+    <Properties>
+     <string name="Name">Faixa</string>
+     <CoordinateFrame name="CFrame">
+      <X>-139.137</X>
+      <Y>-35.0738</Y>
+      <Z>13.111</Z>
+      <R00>1</R00>
+      <R01>0</R01>
+      <R02>0</R02>
+      <R10>0</R10>
+      <R11>0.3584</R11>
+      <R12>-0.9336</R12>
+      <R20>0</R20>
+      <R21>0.9336</R21>
+      <R22>0.3584</R22>
+     </CoordinateFrame>
+    </Properties>
+   </Item>
+   <Item class="Attachment" referent="R95">
+    <Properties>
+     <string name="Name">Faixa</string>
+     <CoordinateFrame name="CFrame">
+      <X>139.467</X>
+      <Y>-35.0774</Y>
+      <Z>13.1016</Z>
+      <R00>1</R00>
+      <R01>0</R01>
+      <R02>0</R02>
+      <R10>0</R10>
+      <R11>0.3584</R11>
+      <R12>-0.9336</R12>
+      <R20>0</R20>
+      <R21>0.9336</R21>
+      <R22>0.3584</R22>
+     </CoordinateFrame>
+    </Properties>
+   </Item>
+   <Item class="Beam" referent="R91">
+    <Properties>
+     <string name="Name">Faixa</string>
+     <Ref name="Attachment0">R90</Ref>
+     <Ref name="Attachment1">R95</Ref>
+     <float name="Brightness">1.1</float>
+     <ColorSequence name="Color">0 0.8113 0.5796 0.2126 0 0.5 1 0.2588 0 0 1 0.8113 0.5796 0.2126 0</ColorSequence>
+     <float name="CurveSize0">0</float>
+     <float name="CurveSize1">0</float>
+     <bool name="Enabled">true</bool>
+     <bool name="FaceCamera">false</bool>
+     <float name="LightEmission">0.35</float>
+     <float name="LightInfluence">0</float>
+     <int name="Segments">10</int>
+     <Content name="Texture">
+      <url>rbxassetid://18762827354</url>
+     </Content>
+     <float name="TextureLength">1</float>
+     <token name="TextureMode">0</token>
+     <float name="TextureSpeed">-10.0784</float>
+     <NumberSequence name="Transparency">0 0 0 0.55 0.05 0 1 1 0</NumberSequence>
+     <float name="Width0">30</float>
+     <float name="Width1">30</float>
+     <float name="ZOffset">0</float>
+    </Properties>
+   </Item>
+   <Item class="Beam" referent="R92">
+    <Properties>
+     <string name="Name">Faixa</string>
+     <Ref name="Attachment0">R90</Ref>
+     <Ref name="Attachment1">R95</Ref>
+     <float name="Brightness">1.1</float>
+     <ColorSequence name="Color">0 0.9529 0.7412 0.2549 0 0.5025 0.9141 0.2009 0.1375 0 1 0.9529 0.7412 0.2549 0</ColorSequence>
+     <float name="CurveSize0">0</float>
+     <float name="CurveSize1">0</float>
+     <bool name="Enabled">true</bool>
+     <bool name="FaceCamera">false</bool>
+     <float name="LightEmission">0.35</float>
+     <float name="LightInfluence">0</float>
+     <int name="Segments">10</int>
+     <Content name="Texture">
+      <url>rbxassetid://15811506507</url>
+     </Content>
+     <float name="TextureLength">1</float>
+     <token name="TextureMode">0</token>
+     <float name="TextureSpeed">-3.3595</float>
+     <NumberSequence name="Transparency">0 0 0 0.55 0.05 0 1 1 0</NumberSequence>
+     <float name="Width0">30</float>
+     <float name="Width1">30</float>
+     <float name="ZOffset">0</float>
+    </Properties>
+   </Item>
+   <Item class="Beam" referent="R93">
+    <Properties>
+     <string name="Name">Faixa</string>
+     <Ref name="Attachment0">R90</Ref>
+     <Ref name="Attachment1">R95</Ref>
+     <float name="Brightness">1.5</float>
+     <ColorSequence name="Color">0 0.9316 0.4763 0.1873 0 0.4959 1 0.102 0 0 1 0.9316 0.4763 0.1873 0</ColorSequence>
+     <float name="CurveSize0">0</float>
+     <float name="CurveSize1">0</float>
+     <bool name="Enabled">true</bool>
+     <bool name="FaceCamera">false</bool>
+     <float name="LightEmission">0</float>
+     <float name="LightInfluence">0</float>
+     <int name="Segments">10</int>
+     <Content name="Texture">
+      <url>rbxassetid://16511723109</url>
+     </Content>
+     <float name="TextureLength">1</float>
+     <token name="TextureMode">0</token>
+     <float name="TextureSpeed">-3.3595</float>
+     <NumberSequence name="Transparency">0 0 0 0.55 0.05 0 1 1 0</NumberSequence>
+     <float name="Width0">30</float>
+     <float name="Width1">30</float>
+     <float name="ZOffset">0</float>
+    </Properties>
+   </Item>
+   <Item class="Beam" referent="R94">
+    <Properties>
+     <string name="Name">Faixa</string>
+     <Ref name="Attachment0">R90</Ref>
+     <Ref name="Attachment1">R95</Ref>
+     <float name="Brightness">1.1</float>
+     <ColorSequence name="Color">0 0.9529 0.7412 0.2549 0 0.4975 0.8934 0.2048 0.1481 0 1 0.9529 0.7412 0.2549 0</ColorSequence>
+     <float name="CurveSize0">0</float>
+     <float name="CurveSize1">0</float>
+     <bool name="Enabled">true</bool>
+     <bool name="FaceCamera">false</bool>
+     <float name="LightEmission">0.35</float>
+     <float name="LightInfluence">0</float>
+     <int name="Segments">10</int>
+     <Content name="Texture">
+      <url>rbxassetid://85772363699785</url>
+     </Content>
+     <float name="TextureLength">1</float>
+     <token name="TextureMode">0</token>
+     <float name="TextureSpeed">-6.7189</float>
+     <NumberSequence name="Transparency">0 0 0 0.55 0.05 0 1 1 0</NumberSequence>
+     <float name="Width0">30</float>
+     <float name="Width1">30</float>
+     <float name="ZOffset">0</float>
+    </Properties>
+   </Item>
+   <Item class="Attachment" referent="R97">
+    <Properties>
+     <string name="Name">Faixa</string>
+     <CoordinateFrame name="CFrame">
+      <X>-139.137</X>
+      <Y>-37.4835</Y>
+      <Z>2.6839</Z>
+      <R00>1</R00>
+      <R01>0</R01>
+      <R02>0</R02>
+      <R10>0</R10>
+      <R11>-0.0349</R11>
+      <R12>-0.9994</R12>
+      <R20>0</R20>
+      <R21>0.9994</R21>
+      <R22>-0.0349</R22>
+     </CoordinateFrame>
+    </Properties>
+   </Item>
+   <Item class="Attachment" referent="R102">
+    <Properties>
+     <string name="Name">Faixa</string>
+     <CoordinateFrame name="CFrame">
+      <X>139.467</X>
+      <Y>-37.4832</Y>
+      <Z>2.6739</Z>
+      <R00>1</R00>
+      <R01>0</R01>
+      <R02>0</R02>
+      <R10>0</R10>
+      <R11>-0.0349</R11>
+      <R12>-0.9994</R12>
+      <R20>0</R20>
+      <R21>0.9994</R21>
+      <R22>-0.0349</R22>
+     </CoordinateFrame>
+    </Properties>
+   </Item>
+   <Item class="Beam" referent="R98">
+    <Properties>
+     <string name="Name">Faixa</string>
+     <Ref name="Attachment0">R97</Ref>
+     <Ref name="Attachment1">R102</Ref>
+     <float name="Brightness">1.1</float>
+     <ColorSequence name="Color">0 0.8113 0.5796 0.2126 0 0.5 1 0.2588 0 0 1 0.8113 0.5796 0.2126 0</ColorSequence>
+     <float name="CurveSize0">0</float>
+     <float name="CurveSize1">0</float>
+     <bool name="Enabled">true</bool>
+     <bool name="FaceCamera">false</bool>
+     <float name="LightEmission">0.35</float>
+     <float name="LightInfluence">0</float>
+     <int name="Segments">10</int>
+     <Content name="Texture">
+      <url>rbxassetid://18762827354</url>
+     </Content>
+     <float name="TextureLength">1</float>
+     <token name="TextureMode">0</token>
+     <float name="TextureSpeed">-10.0784</float>
+     <NumberSequence name="Transparency">0 0 0 0.55 0.05 0 1 1 0</NumberSequence>
+     <float name="Width0">30</float>
+     <float name="Width1">30</float>
+     <float name="ZOffset">0</float>
+    </Properties>
+   </Item>
+   <Item class="Beam" referent="R99">
+    <Properties>
+     <string name="Name">Faixa</string>
+     <Ref name="Attachment0">R97</Ref>
+     <Ref name="Attachment1">R102</Ref>
+     <float name="Brightness">1.1</float>
+     <ColorSequence name="Color">0 0.9529 0.7412 0.2549 0 0.5025 0.9141 0.2009 0.1375 0 1 0.9529 0.7412 0.2549 0</ColorSequence>
+     <float name="CurveSize0">0</float>
+     <float name="CurveSize1">0</float>
+     <bool name="Enabled">true</bool>
+     <bool name="FaceCamera">false</bool>
+     <float name="LightEmission">0.35</float>
+     <float name="LightInfluence">0</float>
+     <int name="Segments">10</int>
+     <Content name="Texture">
+      <url>rbxassetid://15811506507</url>
+     </Content>
+     <float name="TextureLength">1</float>
+     <token name="TextureMode">0</token>
+     <float name="TextureSpeed">-3.3595</float>
+     <NumberSequence name="Transparency">0 0 0 0.55 0.05 0 1 1 0</NumberSequence>
+     <float name="Width0">30</float>
+     <float name="Width1">30</float>
+     <float name="ZOffset">0</float>
+    </Properties>
+   </Item>
+   <Item class="Beam" referent="R100">
+    <Properties>
+     <string name="Name">Faixa</string>
+     <Ref name="Attachment0">R97</Ref>
+     <Ref name="Attachment1">R102</Ref>
+     <float name="Brightness">1.5</float>
+     <ColorSequence name="Color">0 0.9316 0.4763 0.1873 0 0.4959 1 0.102 0 0 1 0.9316 0.4763 0.1873 0</ColorSequence>
+     <float name="CurveSize0">0</float>
+     <float name="CurveSize1">0</float>
+     <bool name="Enabled">true</bool>
+     <bool name="FaceCamera">false</bool>
+     <float name="LightEmission">0</float>
+     <float name="LightInfluence">0</float>
+     <int name="Segments">10</int>
+     <Content name="Texture">
+      <url>rbxassetid://16511723109</url>
+     </Content>
+     <float name="TextureLength">1</float>
+     <token name="TextureMode">0</token>
+     <float name="TextureSpeed">-3.3595</float>
+     <NumberSequence name="Transparency">0 0 0 0.55 0.05 0 1 1 0</NumberSequence>
+     <float name="Width0">30</float>
+     <float name="Width1">30</float>
+     <float name="ZOffset">0</float>
+    </Properties>
+   </Item>
+   <Item class="Beam" referent="R101">
+    <Properties>
+     <string name="Name">Faixa</string>
+     <Ref name="Attachment0">R97</Ref>
+     <Ref name="Attachment1">R102</Ref>
+     <float name="Brightness">1.1</float>
+     <ColorSequence name="Color">0 0.9529 0.7412 0.2549 0 0.4975 0.8934 0.2048 0.1481 0 1 0.9529 0.7412 0.2549 0</ColorSequence>
+     <float name="CurveSize0">0</float>
+     <float name="CurveSize1">0</float>
+     <bool name="Enabled">true</bool>
+     <bool name="FaceCamera">false</bool>
+     <float name="LightEmission">0.35</float>
+     <float name="LightInfluence">0</float>
+     <int name="Segments">10</int>
+     <Content name="Texture">
+      <url>rbxassetid://85772363699785</url>
+     </Content>
+     <float name="TextureLength">1</float>
+     <token name="TextureMode">0</token>
+     <float name="TextureSpeed">-6.7189</float>
+     <NumberSequence name="Transparency">0 0 0 0.55 0.05 0 1 1 0</NumberSequence>
+     <float name="Width0">30</float>
+     <float name="Width1">30</float>
+     <float name="ZOffset">0</float>
+    </Properties>
+   </Item>
+   <Item class="Attachment" referent="R104">
+    <Properties>
+     <string name="Name">Faixa</string>
+     <CoordinateFrame name="CFrame">
+      <X>-139.137</X>
+      <Y>-22.9323</Y>
+      <Z>29.5778</Z>
+      <R00>1</R00>
+      <R01>0</R01>
+      <R02>0</R02>
+      <R10>0</R10>
+      <R11>0.766</R11>
+      <R12>-0.6428</R12>
+      <R20>0</R20>
+      <R21>0.6428</R21>
+      <R22>0.766</R22>
+     </CoordinateFrame>
+    </Properties>
+   </Item>
+   <Item class="Attachment" referent="R109">
+    <Properties>
+     <string name="Name">Faixa</string>
+     <CoordinateFrame name="CFrame">
+      <X>139.467</X>
+      <Y>-22.94</Y>
+      <Z>29.5712</Z>
+      <R00>1</R00>
+      <R01>0</R01>
+      <R02>0</R02>
+      <R10>0</R10>
+      <R11>0.766</R11>
+      <R12>-0.6428</R12>
+      <R20>0</R20>
+      <R21>0.6428</R21>
+      <R22>0.766</R22>
+     </CoordinateFrame>
+    </Properties>
+   </Item>
+   <Item class="Beam" referent="R105">
+    <Properties>
+     <string name="Name">Faixa</string>
+     <Ref name="Attachment0">R104</Ref>
+     <Ref name="Attachment1">R109</Ref>
+     <float name="Brightness">1.1</float>
+     <ColorSequence name="Color">0 0.8113 0.5796 0.2126 0 0.5 1 0.2588 0 0 1 0.8113 0.5796 0.2126 0</ColorSequence>
+     <float name="CurveSize0">0</float>
+     <float name="CurveSize1">0</float>
+     <bool name="Enabled">true</bool>
+     <bool name="FaceCamera">false</bool>
+     <float name="LightEmission">0.35</float>
+     <float name="LightInfluence">0</float>
+     <int name="Segments">10</int>
+     <Content name="Texture">
+      <url>rbxassetid://18762827354</url>
+     </Content>
+     <float name="TextureLength">1</float>
+     <token name="TextureMode">0</token>
+     <float name="TextureSpeed">-10.0784</float>
+     <NumberSequence name="Transparency">0 0 0 0.55 0.05 0 1 1 0</NumberSequence>
+     <float name="Width0">30</float>
+     <float name="Width1">30</float>
+     <float name="ZOffset">0</float>
+    </Properties>
+   </Item>
+   <Item class="Beam" referent="R106">
+    <Properties>
+     <string name="Name">Faixa</string>
+     <Ref name="Attachment0">R104</Ref>
+     <Ref name="Attachment1">R109</Ref>
+     <float name="Brightness">1.1</float>
+     <ColorSequence name="Color">0 0.9529 0.7412 0.2549 0 0.5025 0.9141 0.2009 0.1375 0 1 0.9529 0.7412 0.2549 0</ColorSequence>
+     <float name="CurveSize0">0</float>
+     <float name="CurveSize1">0</float>
+     <bool name="Enabled">true</bool>
+     <bool name="FaceCamera">false</bool>
+     <float name="LightEmission">0.35</float>
+     <float name="LightInfluence">0</float>
+     <int name="Segments">10</int>
+     <Content name="Texture">
+      <url>rbxassetid://15811506507</url>
+     </Content>
+     <float name="TextureLength">1</float>
+     <token name="TextureMode">0</token>
+     <float name="TextureSpeed">-3.3595</float>
+     <NumberSequence name="Transparency">0 0 0 0.55 0.05 0 1 1 0</NumberSequence>
+     <float name="Width0">30</float>
+     <float name="Width1">30</float>
+     <float name="ZOffset">0</float>
+    </Properties>
+   </Item>
+   <Item class="Beam" referent="R107">
+    <Properties>
+     <string name="Name">Faixa</string>
+     <Ref name="Attachment0">R104</Ref>
+     <Ref name="Attachment1">R109</Ref>
+     <float name="Brightness">1.5</float>
+     <ColorSequence name="Color">0 0.9316 0.4763 0.1873 0 0.4959 1 0.102 0 0 1 0.9316 0.4763 0.1873 0</ColorSequence>
+     <float name="CurveSize0">0</float>
+     <float name="CurveSize1">0</float>
+     <bool name="Enabled">true</bool>
+     <bool name="FaceCamera">false</bool>
+     <float name="LightEmission">0</float>
+     <float name="LightInfluence">0</float>
+     <int name="Segments">10</int>
+     <Content name="Texture">
+      <url>rbxassetid://16511723109</url>
+     </Content>
+     <float name="TextureLength">1</float>
+     <token name="TextureMode">0</token>
+     <float name="TextureSpeed">-3.3595</float>
+     <NumberSequence name="Transparency">0 0 0 0.55 0.05 0 1 1 0</NumberSequence>
+     <float name="Width0">30</float>
+     <float name="Width1">30</float>
+     <float name="ZOffset">0</float>
+    </Properties>
+   </Item>
+   <Item class="Beam" referent="R108">
+    <Properties>
+     <string name="Name">Faixa</string>
+     <Ref name="Attachment0">R104</Ref>
+     <Ref name="Attachment1">R109</Ref>
+     <float name="Brightness">1.1</float>
+     <ColorSequence name="Color">0 0.9529 0.7412 0.2549 0 0.4975 0.8934 0.2048 0.1481 0 1 0.9529 0.7412 0.2549 0</ColorSequence>
+     <float name="CurveSize0">0</float>
+     <float name="CurveSize1">0</float>
+     <bool name="Enabled">true</bool>
+     <bool name="FaceCamera">false</bool>
+     <float name="LightEmission">0.35</float>
+     <float name="LightInfluence">0</float>
+     <int name="Segments">10</int>
+     <Content name="Texture">
+      <url>rbxassetid://85772363699785</url>
+     </Content>
+     <float name="TextureLength">1</float>
+     <token name="TextureMode">0</token>
+     <float name="TextureSpeed">-6.7189</float>
+     <NumberSequence name="Transparency">0 0 0 0.55 0.05 0 1 1 0</NumberSequence>
+     <float name="Width0">30</float>
+     <float name="Width1">30</float>
+     <float name="ZOffset">0</float>
+    </Properties>
+   </Item>
+   <Item class="Attachment" referent="R111">
+    <Properties>
+     <string name="Name">Faixa</string>
+     <CoordinateFrame name="CFrame">
+      <X>-139.137</X>
+      <Y>-30.0951</Y>
+      <Z>21.6262</Z>
+      <R00>1</R00>
+      <R01>0</R01>
+      <R02>0</R02>
+      <R10>0</R10>
+      <R11>0.454</R11>
+      <R12>-0.891</R12>
+      <R20>0</R20>
+      <R21>0.891</R21>
+      <R22>0.454</R22>
+     </CoordinateFrame>
+    </Properties>
+   </Item>
+   <Item class="Attachment" referent="R116">
+    <Properties>
+     <string name="Name">Faixa</string>
+     <CoordinateFrame name="CFrame">
+      <X>139.467</X>
+      <Y>-30.0996</Y>
+      <Z>21.6174</Z>
+      <R00>1</R00>
+      <R01>0</R01>
+      <R02>0</R02>
+      <R10>0</R10>
+      <R11>0.454</R11>
+      <R12>-0.891</R12>
+      <R20>0</R20>
+      <R21>0.891</R21>
+      <R22>0.454</R22>
+     </CoordinateFrame>
+    </Properties>
+   </Item>
+   <Item class="Beam" referent="R112">
+    <Properties>
+     <string name="Name">Faixa</string>
+     <Ref name="Attachment0">R111</Ref>
+     <Ref name="Attachment1">R116</Ref>
+     <float name="Brightness">1.1</float>
+     <ColorSequence name="Color">0 0.8113 0.5796 0.2126 0 0.5 1 0.2588 0 0 1 0.8113 0.5796 0.2126 0</ColorSequence>
+     <float name="CurveSize0">0</float>
+     <float name="CurveSize1">0</float>
+     <bool name="Enabled">true</bool>
+     <bool name="FaceCamera">false</bool>
+     <float name="LightEmission">0.35</float>
+     <float name="LightInfluence">0</float>
+     <int name="Segments">10</int>
+     <Content name="Texture">
+      <url>rbxassetid://18762827354</url>
+     </Content>
+     <float name="TextureLength">1</float>
+     <token name="TextureMode">0</token>
+     <float name="TextureSpeed">-10.0784</float>
+     <NumberSequence name="Transparency">0 0 0 0.55 0.05 0 1 1 0</NumberSequence>
+     <float name="Width0">30</float>
+     <float name="Width1">30</float>
+     <float name="ZOffset">0</float>
+    </Properties>
+   </Item>
+   <Item class="Beam" referent="R113">
+    <Properties>
+     <string name="Name">Faixa</string>
+     <Ref name="Attachment0">R111</Ref>
+     <Ref name="Attachment1">R116</Ref>
+     <float name="Brightness">1.1</float>
+     <ColorSequence name="Color">0 0.9529 0.7412 0.2549 0 0.5025 0.9141 0.2009 0.1375 0 1 0.9529 0.7412 0.2549 0</ColorSequence>
+     <float name="CurveSize0">0</float>
+     <float name="CurveSize1">0</float>
+     <bool name="Enabled">true</bool>
+     <bool name="FaceCamera">false</bool>
+     <float name="LightEmission">0.35</float>
+     <float name="LightInfluence">0</float>
+     <int name="Segments">10</int>
+     <Content name="Texture">
+      <url>rbxassetid://15811506507</url>
+     </Content>
+     <float name="TextureLength">1</float>
+     <token name="TextureMode">0</token>
+     <float name="TextureSpeed">-3.3595</float>
+     <NumberSequence name="Transparency">0 0 0 0.55 0.05 0 1 1 0</NumberSequence>
+     <float name="Width0">30</float>
+     <float name="Width1">30</float>
+     <float name="ZOffset">0</float>
+    </Properties>
+   </Item>
+   <Item class="Beam" referent="R114">
+    <Properties>
+     <string name="Name">Faixa</string>
+     <Ref name="Attachment0">R111</Ref>
+     <Ref name="Attachment1">R116</Ref>
+     <float name="Brightness">1.5</float>
+     <ColorSequence name="Color">0 0.9316 0.4763 0.1873 0 0.4959 1 0.102 0 0 1 0.9316 0.4763 0.1873 0</ColorSequence>
+     <float name="CurveSize0">0</float>
+     <float name="CurveSize1">0</float>
+     <bool name="Enabled">true</bool>
+     <bool name="FaceCamera">false</bool>
+     <float name="LightEmission">0</float>
+     <float name="LightInfluence">0</float>
+     <int name="Segments">10</int>
+     <Content name="Texture">
+      <url>rbxassetid://16511723109</url>
+     </Content>
+     <float name="TextureLength">1</float>
+     <token name="TextureMode">0</token>
+     <float name="TextureSpeed">-3.3595</float>
+     <NumberSequence name="Transparency">0 0 0 0.55 0.05 0 1 1 0</NumberSequence>
+     <float name="Width0">30</float>
+     <float name="Width1">30</float>
+     <float name="ZOffset">0</float>
+    </Properties>
+   </Item>
+   <Item class="Beam" referent="R115">
+    <Properties>
+     <string name="Name">Faixa</string>
+     <Ref name="Attachment0">R111</Ref>
+     <Ref name="Attachment1">R116</Ref>
+     <float name="Brightness">1.1</float>
+     <ColorSequence name="Color">0 0.9529 0.7412 0.2549 0 0.4975 0.8934 0.2048 0.1481 0 1 0.9529 0.7412 0.2549 0</ColorSequence>
+     <float name="CurveSize0">0</float>
+     <float name="CurveSize1">0</float>
+     <bool name="Enabled">true</bool>
+     <bool name="FaceCamera">false</bool>
+     <float name="LightEmission">0.35</float>
+     <float name="LightInfluence">0</float>
+     <int name="Segments">10</int>
+     <Content name="Texture">
+      <url>rbxassetid://85772363699785</url>
+     </Content>
+     <float name="TextureLength">1</float>
+     <token name="TextureMode">0</token>
+     <float name="TextureSpeed">-6.7189</float>
+     <NumberSequence name="Transparency">0 0 0 0.55 0.05 0 1 1 0</NumberSequence>
+     <float name="Width0">30</float>
+     <float name="Width1">30</float>
+     <float name="ZOffset">0</float>
+    </Properties>
+   </Item>
+   <Item class="Attachment" referent="R119">
+    <Properties>
+     <string name="Name">Faixa</string>
+     <CoordinateFrame name="CFrame">
+      <X>-139.137</X>
+      <Y>16.0562</Y>
+      <Z>33.157</Z>
+      <R00>1</R00>
+      <R01>0</R01>
+      <R02>0</R02>
+      <R10>0</R10>
+      <R11>0.9063</R11>
+      <R12>0.4226</R12>
+      <R20>0</R20>
+      <R21>-0.4226</R21>
+      <R22>0.9063</R22>
+     </CoordinateFrame>
+    </Properties>
+   </Item>
+   <Item class="Attachment" referent="R124">
+    <Properties>
+     <string name="Name">Faixa</string>
+     <CoordinateFrame name="CFrame">
+      <X>139.467</X>
+      <Y>16.047</Y>
+      <Z>33.1613</Z>
+      <R00>1</R00>
+      <R01>0</R01>
+      <R02>0</R02>
+      <R10>0</R10>
+      <R11>0.9063</R11>
+      <R12>0.4226</R12>
+      <R20>0</R20>
+      <R21>-0.4226</R21>
+      <R22>0.9063</R22>
+     </CoordinateFrame>
+    </Properties>
+   </Item>
+   <Item class="Beam" referent="R120">
+    <Properties>
+     <string name="Name">Faixa</string>
+     <Ref name="Attachment0">R119</Ref>
+     <Ref name="Attachment1">R124</Ref>
+     <float name="Brightness">1.1</float>
+     <ColorSequence name="Color">0 0.8113 0.5796 0.2126 0 0.5 1 0.2588 0 0 1 0.8113 0.5796 0.2126 0</ColorSequence>
+     <float name="CurveSize0">0</float>
+     <float name="CurveSize1">0</float>
+     <bool name="Enabled">true</bool>
+     <bool name="FaceCamera">false</bool>
+     <float name="LightEmission">0.35</float>
+     <float name="LightInfluence">0</float>
+     <int name="Segments">10</int>
+     <Content name="Texture">
+      <url>rbxassetid://18762827354</url>
+     </Content>
+     <float name="TextureLength">1</float>
+     <token name="TextureMode">0</token>
+     <float name="TextureSpeed">-10.0784</float>
+     <NumberSequence name="Transparency">0 0 0 0.55 0.05 0 1 1 0</NumberSequence>
+     <float name="Width0">30</float>
+     <float name="Width1">30</float>
+     <float name="ZOffset">0</float>
+    </Properties>
+   </Item>
+   <Item class="Beam" referent="R121">
+    <Properties>
+     <string name="Name">Faixa</string>
+     <Ref name="Attachment0">R119</Ref>
+     <Ref name="Attachment1">R124</Ref>
+     <float name="Brightness">1.1</float>
+     <ColorSequence name="Color">0 0.9529 0.7412 0.2549 0 0.5025 0.9141 0.2009 0.1375 0 1 0.9529 0.7412 0.2549 0</ColorSequence>
+     <float name="CurveSize0">0</float>
+     <float name="CurveSize1">0</float>
+     <bool name="Enabled">true</bool>
+     <bool name="FaceCamera">false</bool>
+     <float name="LightEmission">0.35</float>
+     <float name="LightInfluence">0</float>
+     <int name="Segments">10</int>
+     <Content name="Texture">
+      <url>rbxassetid://15811506507</url>
+     </Content>
+     <float name="TextureLength">1</float>
+     <token name="TextureMode">0</token>
+     <float name="TextureSpeed">-3.3595</float>
+     <NumberSequence name="Transparency">0 0 0 0.55 0.05 0 1 1 0</NumberSequence>
+     <float name="Width0">30</float>
+     <float name="Width1">30</float>
+     <float name="ZOffset">0</float>
+    </Properties>
+   </Item>
+   <Item class="Beam" referent="R122">
+    <Properties>
+     <string name="Name">Faixa</string>
+     <Ref name="Attachment0">R119</Ref>
+     <Ref name="Attachment1">R124</Ref>
+     <float name="Brightness">1.5</float>
+     <ColorSequence name="Color">0 0.9316 0.4763 0.1873 0 0.4959 1 0.102 0 0 1 0.9316 0.4763 0.1873 0</ColorSequence>
+     <float name="CurveSize0">0</float>
+     <float name="CurveSize1">0</float>
+     <bool name="Enabled">true</bool>
+     <bool name="FaceCamera">false</bool>
+     <float name="LightEmission">0</float>
+     <float name="LightInfluence">0</float>
+     <int name="Segments">10</int>
+     <Content name="Texture">
+      <url>rbxassetid://16511723109</url>
+     </Content>
+     <float name="TextureLength">1</float>
+     <token name="TextureMode">0</token>
+     <float name="TextureSpeed">-3.3595</float>
+     <NumberSequence name="Transparency">0 0 0 0.55 0.05 0 1 1 0</NumberSequence>
+     <float name="Width0">30</float>
+     <float name="Width1">30</float>
+     <float name="ZOffset">0</float>
+    </Properties>
+   </Item>
+   <Item class="Beam" referent="R123">
+    <Properties>
+     <string name="Name">Faixa</string>
+     <Ref name="Attachment0">R119</Ref>
+     <Ref name="Attachment1">R124</Ref>
+     <float name="Brightness">1.1</float>
+     <ColorSequence name="Color">0 0.9529 0.7412 0.2549 0 0.4975 0.8934 0.2048 0.1481 0 1 0.9529 0.7412 0.2549 0</ColorSequence>
+     <float name="CurveSize0">0</float>
+     <float name="CurveSize1">0</float>
+     <bool name="Enabled">true</bool>
+     <bool name="FaceCamera">false</bool>
+     <float name="LightEmission">0.35</float>
+     <float name="LightInfluence">0</float>
+     <int name="Segments">10</int>
+     <Content name="Texture">
+      <url>rbxassetid://85772363699785</url>
+     </Content>
+     <float name="TextureLength">1</float>
+     <token name="TextureMode">0</token>
+     <float name="TextureSpeed">-6.7189</float>
+     <NumberSequence name="Transparency">0 0 0 0.55 0.05 0 1 1 0</NumberSequence>
+     <float name="Width0">30</float>
+     <float name="Width1">30</float>
+     <float name="ZOffset">0</float>
+    </Properties>
+   </Item>
+   <Item class="Attachment" referent="R126">
+    <Properties>
+     <string name="Name">Faixa</string>
+     <CoordinateFrame name="CFrame">
+      <X>-139.137</X>
+      <Y>5.6526</Y>
+      <Z>36.2942</Z>
+      <R00>1</R00>
+      <R01>0</R01>
+      <R02>0</R02>
+      <R10>0</R10>
+      <R11>0.9994</R11>
+      <R12>0.0349</R12>
+      <R20>0</R20>
+      <R21>-0.0349</R21>
+      <R22>0.9994</R22>
+     </CoordinateFrame>
+    </Properties>
+   </Item>
+   <Item class="Attachment" referent="R131">
+    <Properties>
+     <string name="Name">Faixa</string>
+     <CoordinateFrame name="CFrame">
+      <X>139.467</X>
+      <Y>5.6427</Y>
+      <Z>36.2946</Z>
+      <R00>1</R00>
+      <R01>0</R01>
+      <R02>0</R02>
+      <R10>0</R10>
+      <R11>0.9994</R11>
+      <R12>0.0349</R12>
+      <R20>0</R20>
+      <R21>-0.0349</R21>
+      <R22>0.9994</R22>
+     </CoordinateFrame>
+    </Properties>
+   </Item>
+   <Item class="Beam" referent="R127">
+    <Properties>
+     <string name="Name">Faixa</string>
+     <Ref name="Attachment0">R126</Ref>
+     <Ref name="Attachment1">R131</Ref>
+     <float name="Brightness">1.1</float>
+     <ColorSequence name="Color">0 0.8113 0.5796 0.2126 0 0.5 1 0.2588 0 0 1 0.8113 0.5796 0.2126 0</ColorSequence>
+     <float name="CurveSize0">0</float>
+     <float name="CurveSize1">0</float>
+     <bool name="Enabled">true</bool>
+     <bool name="FaceCamera">false</bool>
+     <float name="LightEmission">0.35</float>
+     <float name="LightInfluence">0</float>
+     <int name="Segments">10</int>
+     <Content name="Texture">
+      <url>rbxassetid://18762827354</url>
+     </Content>
+     <float name="TextureLength">1</float>
+     <token name="TextureMode">0</token>
+     <float name="TextureSpeed">-10.0784</float>
+     <NumberSequence name="Transparency">0 0 0 0.55 0.05 0 1 1 0</NumberSequence>
+     <float name="Width0">30</float>
+     <float name="Width1">30</float>
+     <float name="ZOffset">0</float>
+    </Properties>
+   </Item>
+   <Item class="Beam" referent="R128">
+    <Properties>
+     <string name="Name">Faixa</string>
+     <Ref name="Attachment0">R126</Ref>
+     <Ref name="Attachment1">R131</Ref>
+     <float name="Brightness">1.1</float>
+     <ColorSequence name="Color">0 0.9529 0.7412 0.2549 0 0.5025 0.9141 0.2009 0.1375 0 1 0.9529 0.7412 0.2549 0</ColorSequence>
+     <float name="CurveSize0">0</float>
+     <float name="CurveSize1">0</float>
+     <bool name="Enabled">true</bool>
+     <bool name="FaceCamera">false</bool>
+     <float name="LightEmission">0.35</float>
+     <float name="LightInfluence">0</float>
+     <int name="Segments">10</int>
+     <Content name="Texture">
+      <url>rbxassetid://15811506507</url>
+     </Content>
+     <float name="TextureLength">1</float>
+     <token name="TextureMode">0</token>
+     <float name="TextureSpeed">-3.3595</float>
+     <NumberSequence name="Transparency">0 0 0 0.55 0.05 0 1 1 0</NumberSequence>
+     <float name="Width0">30</float>
+     <float name="Width1">30</float>
+     <float name="ZOffset">0</float>
+    </Properties>
+   </Item>
+   <Item class="Beam" referent="R129">
+    <Properties>
+     <string name="Name">Faixa</string>
+     <Ref name="Attachment0">R126</Ref>
+     <Ref name="Attachment1">R131</Ref>
+     <float name="Brightness">1.5</float>
+     <ColorSequence name="Color">0 0.9316 0.4763 0.1873 0 0.4959 1 0.102 0 0 1 0.9316 0.4763 0.1873 0</ColorSequence>
+     <float name="CurveSize0">0</float>
+     <float name="CurveSize1">0</float>
+     <bool name="Enabled">true</bool>
+     <bool name="FaceCamera">false</bool>
+     <float name="LightEmission">0</float>
+     <float name="LightInfluence">0</float>
+     <int name="Segments">10</int>
+     <Content name="Texture">
+      <url>rbxassetid://16511723109</url>
+     </Content>
+     <float name="TextureLength">1</float>
+     <token name="TextureMode">0</token>
+     <float name="TextureSpeed">-3.3595</float>
+     <NumberSequence name="Transparency">0 0 0 0.55 0.05 0 1 1 0</NumberSequence>
+     <float name="Width0">30</float>
+     <float name="Width1">30</float>
+     <float name="ZOffset">0</float>
+    </Properties>
+   </Item>
+   <Item class="Beam" referent="R130">
+    <Properties>
+     <string name="Name">Faixa</string>
+     <Ref name="Attachment0">R126</Ref>
+     <Ref name="Attachment1">R131</Ref>
+     <float name="Brightness">1.1</float>
+     <ColorSequence name="Color">0 0.9529 0.7412 0.2549 0 0.4975 0.8934 0.2048 0.1481 0 1 0.9529 0.7412 0.2549 0</ColorSequence>
+     <float name="CurveSize0">0</float>
+     <float name="CurveSize1">0</float>
+     <bool name="Enabled">true</bool>
+     <bool name="FaceCamera">false</bool>
+     <float name="LightEmission">0.35</float>
+     <float name="LightInfluence">0</float>
+     <int name="Segments">10</int>
+     <Content name="Texture">
+      <url>rbxassetid://85772363699785</url>
+     </Content>
+     <float name="TextureLength">1</float>
+     <token name="TextureMode">0</token>
+     <float name="TextureSpeed">-6.7189</float>
+     <NumberSequence name="Transparency">0 0 0 0.55 0.05 0 1 1 0</NumberSequence>
+     <float name="Width0">30</float>
+     <float name="Width1">30</float>
+     <float name="ZOffset">0</float>
+    </Properties>
+   </Item>
+   <Item class="Attachment" referent="R133">
+    <Properties>
+     <string name="Name">Faixa</string>
+     <CoordinateFrame name="CFrame">
+      <X>-139.137</X>
+      <Y>31.6359</Y>
+      <Z>19.8964</Z>
+      <R00>1</R00>
+      <R01>0</R01>
+      <R02>0</R02>
+      <R10>0</R10>
+      <R11>0.5878</R11>
+      <R12>0.809</R12>
+      <R20>0</R20>
+      <R21>-0.809</R21>
+      <R22>0.5878</R22>
+     </CoordinateFrame>
+    </Properties>
+   </Item>
+   <Item class="Attachment" referent="R138">
+    <Properties>
+     <string name="Name">Faixa</string>
+     <CoordinateFrame name="CFrame">
+      <X>139.467</X>
+      <Y>31.6299</Y>
+      <Z>19.9046</Z>
+      <R00>1</R00>
+      <R01>0</R01>
+      <R02>0</R02>
+      <R10>0</R10>
+      <R11>0.5878</R11>
+      <R12>0.809</R12>
+      <R20>0</R20>
+      <R21>-0.809</R21>
+      <R22>0.5878</R22>
+     </CoordinateFrame>
+    </Properties>
+   </Item>
+   <Item class="Beam" referent="R134">
+    <Properties>
+     <string name="Name">Faixa</string>
+     <Ref name="Attachment0">R133</Ref>
+     <Ref name="Attachment1">R138</Ref>
+     <float name="Brightness">1.1</float>
+     <ColorSequence name="Color">0 0.8113 0.5796 0.2126 0 0.5 1 0.2588 0 0 1 0.8113 0.5796 0.2126 0</ColorSequence>
+     <float name="CurveSize0">0</float>
+     <float name="CurveSize1">0</float>
+     <bool name="Enabled">true</bool>
+     <bool name="FaceCamera">false</bool>
+     <float name="LightEmission">0.35</float>
+     <float name="LightInfluence">0</float>
+     <int name="Segments">10</int>
+     <Content name="Texture">
+      <url>rbxassetid://18762827354</url>
+     </Content>
+     <float name="TextureLength">1</float>
+     <token name="TextureMode">0</token>
+     <float name="TextureSpeed">-10.0784</float>
+     <NumberSequence name="Transparency">0 0 0 0.55 0.05 0 1 1 0</NumberSequence>
+     <float name="Width0">30</float>
+     <float name="Width1">30</float>
+     <float name="ZOffset">0</float>
+    </Properties>
+   </Item>
+   <Item class="Beam" referent="R135">
+    <Properties>
+     <string name="Name">Faixa</string>
+     <Ref name="Attachment0">R133</Ref>
+     <Ref name="Attachment1">R138</Ref>
+     <float name="Brightness">1.1</float>
+     <ColorSequence name="Color">0 0.9529 0.7412 0.2549 0 0.5025 0.9141 0.2009 0.1375 0 1 0.9529 0.7412 0.2549 0</ColorSequence>
+     <float name="CurveSize0">0</float>
+     <float name="CurveSize1">0</float>
+     <bool name="Enabled">true</bool>
+     <bool name="FaceCamera">false</bool>
+     <float name="LightEmission">0.35</float>
+     <float name="LightInfluence">0</float>
+     <int name="Segments">10</int>
+     <Content name="Texture">
+      <url>rbxassetid://15811506507</url>
+     </Content>
+     <float name="TextureLength">1</float>
+     <token name="TextureMode">0</token>
+     <float name="TextureSpeed">-3.3595</float>
+     <NumberSequence name="Transparency">0 0 0 0.55 0.05 0 1 1 0</NumberSequence>
+     <float name="Width0">30</float>
+     <float name="Width1">30</float>
+     <float name="ZOffset">0</float>
+    </Properties>
+   </Item>
+   <Item class="Beam" referent="R136">
+    <Properties>
+     <string name="Name">Faixa</string>
+     <Ref name="Attachment0">R133</Ref>
+     <Ref name="Attachment1">R138</Ref>
+     <float name="Brightness">1.5</float>
+     <ColorSequence name="Color">0 0.9316 0.4763 0.1873 0 0.4959 1 0.102 0 0 1 0.9316 0.4763 0.1873 0</ColorSequence>
+     <float name="CurveSize0">0</float>
+     <float name="CurveSize1">0</float>
+     <bool name="Enabled">true</bool>
+     <bool name="FaceCamera">false</bool>
+     <float name="LightEmission">0</float>
+     <float name="LightInfluence">0</float>
+     <int name="Segments">10</int>
+     <Content name="Texture">
+      <url>rbxassetid://16511723109</url>
+     </Content>
+     <float name="TextureLength">1</float>
+     <token name="TextureMode">0</token>
+     <float name="TextureSpeed">-3.3595</float>
+     <NumberSequence name="Transparency">0 0 0 0.55 0.05 0 1 1 0</NumberSequence>
+     <float name="Width0">30</float>
+     <float name="Width1">30</float>
+     <float name="ZOffset">0</float>
+    </Properties>
+   </Item>
+   <Item class="Beam" referent="R137">
+    <Properties>
+     <string name="Name">Faixa</string>
+     <Ref name="Attachment0">R133</Ref>
+     <Ref name="Attachment1">R138</Ref>
+     <float name="Brightness">1.1</float>
+     <ColorSequence name="Color">0 0.9529 0.7412 0.2549 0 0.4975 0.8934 0.2048 0.1481 0 1 0.9529 0.7412 0.2549 0</ColorSequence>
+     <float name="CurveSize0">0</float>
+     <float name="CurveSize1">0</float>
+     <bool name="Enabled">true</bool>
+     <bool name="FaceCamera">false</bool>
+     <float name="LightEmission">0.35</float>
+     <float name="LightInfluence">0</float>
+     <int name="Segments">10</int>
+     <Content name="Texture">
+      <url>rbxassetid://85772363699785</url>
+     </Content>
+     <float name="TextureLength">1</float>
+     <token name="TextureMode">0</token>
+     <float name="TextureSpeed">-6.7189</float>
+     <NumberSequence name="Transparency">0 0 0 0.55 0.05 0 1 1 0</NumberSequence>
+     <float name="Width0">30</float>
+     <float name="Width1">30</float>
+     <float name="ZOffset">0</float>
+    </Properties>
+   </Item>
+   <Item class="Attachment" referent="R140">
+    <Properties>
+     <string name="Name">Faixa</string>
+     <CoordinateFrame name="CFrame">
+      <X>-139.137</X>
+      <Y>24.2034</Y>
+      <Z>27.5966</Z>
+      <R00>1</R00>
+      <R01>0</R01>
+      <R02>0</R02>
+      <R10>0</R10>
+      <R11>0.8572</R11>
+      <R12>0.515</R12>
+      <R20>0</R20>
+      <R21>-0.515</R21>
+      <R22>0.8572</R22>
+     </CoordinateFrame>
+    </Properties>
+   </Item>
+   <Item class="Attachment" referent="R145">
+    <Properties>
+     <string name="Name">Faixa</string>
+     <CoordinateFrame name="CFrame">
+      <X>139.467</X>
+      <Y>24.1948</Y>
+      <Z>27.6016</Z>
+      <R00>1</R00>
+      <R01>0</R01>
+      <R02>0</R02>
+      <R10>0</R10>
+      <R11>0.8572</R11>
+      <R12>0.515</R12>
+      <R20>0</R20>
+      <R21>-0.515</R21>
+      <R22>0.8572</R22>
+     </CoordinateFrame>
+    </Properties>
+   </Item>
+   <Item class="Beam" referent="R141">
+    <Properties>
+     <string name="Name">Faixa</string>
+     <Ref name="Attachment0">R140</Ref>
+     <Ref name="Attachment1">R145</Ref>
+     <float name="Brightness">1.1</float>
+     <ColorSequence name="Color">0 0.8113 0.5796 0.2126 0 0.5 1 0.2588 0 0 1 0.8113 0.5796 0.2126 0</ColorSequence>
+     <float name="CurveSize0">0</float>
+     <float name="CurveSize1">0</float>
+     <bool name="Enabled">true</bool>
+     <bool name="FaceCamera">false</bool>
+     <float name="LightEmission">0.35</float>
+     <float name="LightInfluence">0</float>
+     <int name="Segments">10</int>
+     <Content name="Texture">
+      <url>rbxassetid://18762827354</url>
+     </Content>
+     <float name="TextureLength">1</float>
+     <token name="TextureMode">0</token>
+     <float name="TextureSpeed">-10.0784</float>
+     <NumberSequence name="Transparency">0 0 0 0.55 0.05 0 1 1 0</NumberSequence>
+     <float name="Width0">30</float>
+     <float name="Width1">30</float>
+     <float name="ZOffset">0</float>
+    </Properties>
+   </Item>
+   <Item class="Beam" referent="R142">
+    <Properties>
+     <string name="Name">Faixa</string>
+     <Ref name="Attachment0">R140</Ref>
+     <Ref name="Attachment1">R145</Ref>
+     <float name="Brightness">1.1</float>
+     <ColorSequence name="Color">0 0.9529 0.7412 0.2549 0 0.5025 0.9141 0.2009 0.1375 0 1 0.9529 0.7412 0.2549 0</ColorSequence>
+     <float name="CurveSize0">0</float>
+     <float name="CurveSize1">0</float>
+     <bool name="Enabled">true</bool>
+     <bool name="FaceCamera">false</bool>
+     <float name="LightEmission">0.35</float>
+     <float name="LightInfluence">0</float>
+     <int name="Segments">10</int>
+     <Content name="Texture">
+      <url>rbxassetid://15811506507</url>
+     </Content>
+     <float name="TextureLength">1</float>
+     <token name="TextureMode">0</token>
+     <float name="TextureSpeed">-3.3595</float>
+     <NumberSequence name="Transparency">0 0 0 0.55 0.05 0 1 1 0</NumberSequence>
+     <float name="Width0">30</float>
+     <float name="Width1">30</float>
+     <float name="ZOffset">0</float>
+    </Properties>
+   </Item>
+   <Item class="Beam" referent="R143">
+    <Properties>
+     <string name="Name">Faixa</string>
+     <Ref name="Attachment0">R140</Ref>
+     <Ref name="Attachment1">R145</Ref>
+     <float name="Brightness">1.5</float>
+     <ColorSequence name="Color">0 0.9316 0.4763 0.1873 0 0.4959 1 0.102 0 0 1 0.9316 0.4763 0.1873 0</ColorSequence>
+     <float name="CurveSize0">0</float>
+     <float name="CurveSize1">0</float>
+     <bool name="Enabled">true</bool>
+     <bool name="FaceCamera">false</bool>
+     <float name="LightEmission">0</float>
+     <float name="LightInfluence">0</float>
+     <int name="Segments">10</int>
+     <Content name="Texture">
+      <url>rbxassetid://16511723109</url>
+     </Content>
+     <float name="TextureLength">1</float>
+     <token name="TextureMode">0</token>
+     <float name="TextureSpeed">-3.3595</float>
+     <NumberSequence name="Transparency">0 0 0 0.55 0.05 0 1 1 0</NumberSequence>
+     <float name="Width0">30</float>
+     <float name="Width1">30</float>
+     <float name="ZOffset">0</float>
+    </Properties>
+   </Item>
+   <Item class="Beam" referent="R144">
+    <Properties>
+     <string name="Name">Faixa</string>
+     <Ref name="Attachment0">R140</Ref>
+     <Ref name="Attachment1">R145</Ref>
+     <float name="Brightness">1.1</float>
+     <ColorSequence name="Color">0 0.9529 0.7412 0.2549 0 0.4975 0.8934 0.2048 0.1481 0 1 0.9529 0.7412 0.2549 0</ColorSequence>
+     <float name="CurveSize0">0</float>
+     <float name="CurveSize1">0</float>
+     <bool name="Enabled">true</bool>
+     <bool name="FaceCamera">false</bool>
+     <float name="LightEmission">0.35</float>
+     <float name="LightInfluence">0</float>
+     <int name="Segments">10</int>
+     <Content name="Texture">
+      <url>rbxassetid://85772363699785</url>
+     </Content>
+     <float name="TextureLength">1</float>
+     <token name="TextureMode">0</token>
+     <float name="TextureSpeed">-6.7189</float>
+     <NumberSequence name="Transparency">0 0 0 0.55 0.05 0 1 1 0</NumberSequence>
+     <float name="Width0">30</float>
+     <float name="Width1">30</float>
+     <float name="ZOffset">0</float>
+    </Properties>
+   </Item>
+   <Item class="Attachment" referent="R147">
+    <Properties>
+     <string name="Name">Faixa</string>
+     <CoordinateFrame name="CFrame">
+      <X>-139.137</X>
+      <Y>-8.1268</Y>
+      <Z>36.2271</Z>
+      <R00>1</R00>
+      <R01>0</R01>
+      <R02>0</R02>
+      <R10>0</R10>
+      <R11>0.9962</R11>
+      <R12>-0.0872</R12>
+      <R20>0</R20>
+      <R21>0.0872</R21>
+      <R22>0.9962</R22>
+     </CoordinateFrame>
+    </Properties>
+   </Item>
+   <Item class="Attachment" referent="R152">
+    <Properties>
+     <string name="Name">Faixa</string>
+     <CoordinateFrame name="CFrame">
+      <X>139.467</X>
+      <Y>-8.1367</Y>
+      <Z>36.2263</Z>
+      <R00>1</R00>
+      <R01>0</R01>
+      <R02>0</R02>
+      <R10>0</R10>
+      <R11>0.9962</R11>
+      <R12>-0.0872</R12>
+      <R20>0</R20>
+      <R21>0.0872</R21>
+      <R22>0.9962</R22>
+     </CoordinateFrame>
+    </Properties>
+   </Item>
+   <Item class="Beam" referent="R148">
+    <Properties>
+     <string name="Name">Faixa</string>
+     <Ref name="Attachment0">R147</Ref>
+     <Ref name="Attachment1">R152</Ref>
+     <float name="Brightness">1.1</float>
+     <ColorSequence name="Color">0 0.8113 0.5796 0.2126 0 0.5 1 0.2588 0 0 1 0.8113 0.5796 0.2126 0</ColorSequence>
+     <float name="CurveSize0">0</float>
+     <float name="CurveSize1">0</float>
+     <bool name="Enabled">true</bool>
+     <bool name="FaceCamera">false</bool>
+     <float name="LightEmission">0.35</float>
+     <float name="LightInfluence">0</float>
+     <int name="Segments">10</int>
+     <Content name="Texture">
+      <url>rbxassetid://18762827354</url>
+     </Content>
+     <float name="TextureLength">1</float>
+     <token name="TextureMode">0</token>
+     <float name="TextureSpeed">-10.0784</float>
+     <NumberSequence name="Transparency">0 0 0 0.55 0.05 0 1 1 0</NumberSequence>
+     <float name="Width0">30</float>
+     <float name="Width1">30</float>
+     <float name="ZOffset">0</float>
+    </Properties>
+   </Item>
+   <Item class="Beam" referent="R149">
+    <Properties>
+     <string name="Name">Faixa</string>
+     <Ref name="Attachment0">R147</Ref>
+     <Ref name="Attachment1">R152</Ref>
+     <float name="Brightness">1.1</float>
+     <ColorSequence name="Color">0 0.9529 0.7412 0.2549 0 0.5025 0.9141 0.2009 0.1375 0 1 0.9529 0.7412 0.2549 0</ColorSequence>
+     <float name="CurveSize0">0</float>
+     <float name="CurveSize1">0</float>
+     <bool name="Enabled">true</bool>
+     <bool name="FaceCamera">false</bool>
+     <float name="LightEmission">0.35</float>
+     <float name="LightInfluence">0</float>
+     <int name="Segments">10</int>
+     <Content name="Texture">
+      <url>rbxassetid://15811506507</url>
+     </Content>
+     <float name="TextureLength">1</float>
+     <token name="TextureMode">0</token>
+     <float name="TextureSpeed">-3.3595</float>
+     <NumberSequence name="Transparency">0 0 0 0.55 0.05 0 1 1 0</NumberSequence>
+     <float name="Width0">30</float>
+     <float name="Width1">30</float>
+     <float name="ZOffset">0</float>
+    </Properties>
+   </Item>
+   <Item class="Beam" referent="R150">
+    <Properties>
+     <string name="Name">Faixa</string>
+     <Ref name="Attachment0">R147</Ref>
+     <Ref name="Attachment1">R152</Ref>
+     <float name="Brightness">1.5</float>
+     <ColorSequence name="Color">0 0.9316 0.4763 0.1873 0 0.4959 1 0.102 0 0 1 0.9316 0.4763 0.1873 0</ColorSequence>
+     <float name="CurveSize0">0</float>
+     <float name="CurveSize1">0</float>
+     <bool name="Enabled">true</bool>
+     <bool name="FaceCamera">false</bool>
+     <float name="LightEmission">0</float>
+     <float name="LightInfluence">0</float>
+     <int name="Segments">10</int>
+     <Content name="Texture">
+      <url>rbxassetid://16511723109</url>
+     </Content>
+     <float name="TextureLength">1</float>
+     <token name="TextureMode">0</token>
+     <float name="TextureSpeed">-3.3595</float>
+     <NumberSequence name="Transparency">0 0 0 0.55 0.05 0 1 1 0</NumberSequence>
+     <float name="Width0">30</float>
+     <float name="Width1">30</float>
+     <float name="ZOffset">0</float>
+    </Properties>
+   </Item>
+   <Item class="Beam" referent="R151">
+    <Properties>
+     <string name="Name">Faixa</string>
+     <Ref name="Attachment0">R147</Ref>
+     <Ref name="Attachment1">R152</Ref>
+     <float name="Brightness">1.1</float>
+     <ColorSequence name="Color">0 0.9529 0.7412 0.2549 0 0.4975 0.8934 0.2048 0.1481 0 1 0.9529 0.7412 0.2549 0</ColorSequence>
+     <float name="CurveSize0">0</float>
+     <float name="CurveSize1">0</float>
+     <bool name="Enabled">true</bool>
+     <bool name="FaceCamera">false</bool>
+     <float name="LightEmission">0.35</float>
+     <float name="LightInfluence">0</float>
+     <int name="Segments">10</int>
+     <Content name="Texture">
+      <url>rbxassetid://85772363699785</url>
+     </Content>
+     <float name="TextureLength">1</float>
+     <token name="TextureMode">0</token>
+     <float name="TextureSpeed">-6.7189</float>
+     <NumberSequence name="Transparency">0 0 0 0.55 0.05 0 1 1 0</NumberSequence>
+     <float name="Width0">30</float>
+     <float name="Width1">30</float>
+     <float name="ZOffset">0</float>
+    </Properties>
+   </Item>
+  </Item>
+  <Item class="Part" referent="P328">
+   <Properties>
+    <string name="Name">Raios</string>
+    <bool name="Anchored">true</bool>
+    <bool name="CanCollide">false</bool>
+    <bool name="CanTouch">false</bool>
+    <bool name="CanQuery">false</bool>
+    <bool name="CastShadow">false</bool>
+    <bool name="Massless">true</bool>
+    <CoordinateFrame name="CFrame">
+     <X>0.5</X>
+     <Y>47</Y>
+     <Z>-0.97</Z>
+     <R00>1</R00>
+     <R01>0</R01>
+     <R02>0</R02>
+     <R10>0</R10>
+     <R11>1</R11>
+     <R12>0</R12>
+     <R20>0</R20>
+     <R21>0</R21>
+     <R22>1</R22>
+    </CoordinateFrame>
+    <Vector3 name="size">
+     <X>160</X>
+     <Y>94</Y>
+     <Z>167</Z>
+    </Vector3>
+    <float name="Transparency">1</float>
+   </Properties>
+   <Item class="ParticleEmitter" referent="R329">
+    <Properties>
+     <string name="Name">Star102</string>
+     <Vector3 name="Acceleration">
+      <X>0</X>
+      <Y>0</Y>
+      <Z>0</Z>
+     </Vector3>
+     <float name="Brightness">15</float>
+     <ColorSequence name="Color">0 1 0 0 0 1 1 0.3176 0 0</ColorSequence>
+     <float name="Drag">0</float>
+     <token name="EmissionDirection">1</token>
+     <bool name="Enabled">true</bool>
+     <NumberRange name="FlipbookFramerate">1 1</NumberRange>
+     <token name="FlipbookLayout">0</token>
+     <token name="FlipbookMode">0</token>
+     <bool name="FlipbookStartRandom">false</bool>
+     <NumberRange name="Lifetime">0.0388 0.0388</NumberRange>
+     <float name="LightEmission">0</float>
+     <float name="LightInfluence">0</float>
+     <bool name="LockedToPart">false</bool>
+     <token name="Orientation">0</token>
+     <float name="Rate">257.763</float>
+     <NumberRange name="RotSpeed">0 0</NumberRange>
+     <NumberRange name="Rotation">0 0</NumberRange>
+     <token name="Shape">0</token>
+     <token name="ShapeInOut">0</token>
+     <float name="ShapePartial">1</float>
+     <token name="ShapeStyle">0</token>
+     <NumberSequence name="Size">0 5 0 1 30 0</NumberSequence>
+     <NumberRange name="Speed">12.8882 12.8882</NumberRange>
+     <Vector2 name="SpreadAngle">
+      <X>0</X>
+      <Y>0</Y>
+     </Vector2>
+     <NumberSequence name="Squash">0 0 0 1 0 0</NumberSequence>
+     <Content name="Texture">
+      <url>rbxassetid://17391818367</url>
+     </Content>
+     <float name="TimeScale">1</float>
+     <NumberSequence name="Transparency">0 0 0 1 0 0</NumberSequence>
+     <float name="VelocityInheritance">0</float>
+     <bool name="WindAffectsDrag">false</bool>
+     <float name="ZOffset">5</float>
+    </Properties>
+   </Item>
+   <Item class="ParticleEmitter" referent="R330">
+    <Properties>
+     <string name="Name">LightningNew2</string>
+     <Vector3 name="Acceleration">
+      <X>0</X>
+      <Y>0</Y>
+      <Z>0</Z>
+     </Vector3>
+     <float name="Brightness">15</float>
+     <ColorSequence name="Color">0 1 0 0 0 1 1 0.3176 0 0</ColorSequence>
+     <float name="Drag">0</float>
+     <token name="EmissionDirection">1</token>
+     <bool name="Enabled">true</bool>
+     <NumberRange name="FlipbookFramerate">16 16</NumberRange>
+     <token name="FlipbookLayout">2</token>
+     <token name="FlipbookMode">1</token>
+     <bool name="FlipbookStartRandom">false</bool>
+     <NumberRange name="Lifetime">0.039 0.039</NumberRange>
+     <float name="LightEmission">0</float>
+     <float name="LightInfluence">0</float>
+     <bool name="LockedToPart">false</bool>
+     <token name="Orientation">0</token>
+     <float name="Rate">257.763</float>
+     <NumberRange name="RotSpeed">0 0</NumberRange>
+     <NumberRange name="Rotation">0 360</NumberRange>
+     <token name="Shape">0</token>
+     <token name="ShapeInOut">0</token>
+     <float name="ShapePartial">1</float>
+     <token name="ShapeStyle">0</token>
+     <NumberSequence name="Size">0 0 0 1 50 0</NumberSequence>
+     <NumberRange name="Speed">12.8882 12.8882</NumberRange>
+     <Vector2 name="SpreadAngle">
+      <X>0</X>
+      <Y>0</Y>
+     </Vector2>
+     <NumberSequence name="Squash">0 0 0 1 0 0</NumberSequence>
+     <Content name="Texture">
+      <url>rbxassetid://86186431822396</url>
+     </Content>
+     <float name="TimeScale">1</float>
+     <NumberSequence name="Transparency">0 0 0 1 0 0</NumberSequence>
+     <float name="VelocityInheritance">0</float>
+     <bool name="WindAffectsDrag">false</bool>
+     <float name="ZOffset">5</float>
+    </Properties>
+   </Item>
+   <Item class="ParticleEmitter" referent="R331">
+    <Properties>
+     <string name="Name">Newfixedlightningarc</string>
+     <Vector3 name="Acceleration">
+      <X>0</X>
+      <Y>0</Y>
+      <Z>0</Z>
+     </Vector3>
+     <float name="Brightness">15</float>
+     <ColorSequence name="Color">0 1 0 0 0 1 1 0.3176 0 0</ColorSequence>
+     <float name="Drag">0</float>
+     <token name="EmissionDirection">1</token>
+     <bool name="Enabled">true</bool>
+     <NumberRange name="FlipbookFramerate">16 16</NumberRange>
+     <token name="FlipbookLayout">2</token>
+     <token name="FlipbookMode">1</token>
+     <bool name="FlipbookStartRandom">false</bool>
+     <NumberRange name="Lifetime">0.039 0.039</NumberRange>
+     <float name="LightEmission">0</float>
+     <float name="LightInfluence">0</float>
+     <bool name="LockedToPart">false</bool>
+     <token name="Orientation">0</token>
+     <float name="Rate">257.763</float>
+     <NumberRange name="RotSpeed">0 0</NumberRange>
+     <NumberRange name="Rotation">0 360</NumberRange>
+     <token name="Shape">0</token>
+     <token name="ShapeInOut">0</token>
+     <float name="ShapePartial">1</float>
+     <token name="ShapeStyle">0</token>
+     <NumberSequence name="Size">0 0 0 1 50 0</NumberSequence>
+     <NumberRange name="Speed">12.8882 12.8882</NumberRange>
+     <Vector2 name="SpreadAngle">
+      <X>0</X>
+      <Y>0</Y>
+     </Vector2>
+     <NumberSequence name="Squash">0 0 0 1 0 0</NumberSequence>
+     <Content name="Texture">
+      <url>rbxassetid://15826927544</url>
+     </Content>
+     <float name="TimeScale">1</float>
+     <NumberSequence name="Transparency">0 0 0 1 0 0</NumberSequence>
+     <float name="VelocityInheritance">0</float>
+     <bool name="WindAffectsDrag">false</bool>
+     <float name="ZOffset">5</float>
+    </Properties>
+   </Item>
+   <Item class="ParticleEmitter" referent="R332">
+    <Properties>
+     <string name="Name">GreyscaledNoLELightning</string>
+     <Vector3 name="Acceleration">
+      <X>0</X>
+      <Y>0</Y>
+      <Z>0</Z>
+     </Vector3>
+     <float name="Brightness">15</float>
+     <ColorSequence name="Color">0 1 0 0 0 1 1 0.3176 0 0</ColorSequence>
+     <float name="Drag">0</float>
+     <token name="EmissionDirection">1</token>
+     <bool name="Enabled">true</bool>
+     <NumberRange name="FlipbookFramerate">16 16</NumberRange>
+     <token name="FlipbookLayout">2</token>
+     <token name="FlipbookMode">1</token>
+     <bool name="FlipbookStartRandom">false</bool>
+     <NumberRange name="Lifetime">0.039 0.039</NumberRange>
+     <float name="LightEmission">0</float>
+     <float name="LightInfluence">0</float>
+     <bool name="LockedToPart">false</bool>
+     <token name="Orientation">0</token>
+     <float name="Rate">257.763</float>
+     <NumberRange name="RotSpeed">0 0</NumberRange>
+     <NumberRange name="Rotation">0 360</NumberRange>
+     <token name="Shape">0</token>
+     <token name="ShapeInOut">0</token>
+     <float name="ShapePartial">1</float>
+     <token name="ShapeStyle">0</token>
+     <NumberSequence name="Size">0 0 0 1 50 0</NumberSequence>
+     <NumberRange name="Speed">12.8882 12.8882</NumberRange>
+     <Vector2 name="SpreadAngle">
+      <X>0</X>
+      <Y>0</Y>
+     </Vector2>
+     <NumberSequence name="Squash">0 0 0 1 0 0</NumberSequence>
+     <Content name="Texture">
+      <url>rbxassetid://16503876723</url>
+     </Content>
+     <float name="TimeScale">1</float>
+     <NumberSequence name="Transparency">0 0 0 1 0 0</NumberSequence>
+     <float name="VelocityInheritance">0</float>
+     <bool name="WindAffectsDrag">false</bool>
+     <float name="ZOffset">5</float>
+    </Properties>
+   </Item>
+   <Item class="ParticleEmitter" referent="R333">
+    <Properties>
+     <string name="Name">GreyscaleFlameBurst</string>
+     <Vector3 name="Acceleration">
+      <X>0</X>
+      <Y>0</Y>
+      <Z>0</Z>
+     </Vector3>
+     <float name="Brightness">15</float>
+     <ColorSequence name="Color">0 1 0 0 0 1 1 0.3176 0 0</ColorSequence>
+     <float name="Drag">0</float>
+     <token name="EmissionDirection">1</token>
+     <bool name="Enabled">true</bool>
+     <NumberRange name="FlipbookFramerate">16 16</NumberRange>
+     <token name="FlipbookLayout">2</token>
+     <token name="FlipbookMode">1</token>
+     <bool name="FlipbookStartRandom">false</bool>
+     <NumberRange name="Lifetime">0.039 0.039</NumberRange>
+     <float name="LightEmission">0</float>
+     <float name="LightInfluence">0</float>
+     <bool name="LockedToPart">false</bool>
+     <token name="Orientation">0</token>
+     <float name="Rate">257.763</float>
+     <NumberRange name="RotSpeed">0 0</NumberRange>
+     <NumberRange name="Rotation">0 360</NumberRange>
+     <token name="Shape">0</token>
+     <token name="ShapeInOut">0</token>
+     <float name="ShapePartial">1</float>
+     <token name="ShapeStyle">0</token>
+     <NumberSequence name="Size">0 0 0 1 50 0</NumberSequence>
+     <NumberRange name="Speed">12.8882 12.8882</NumberRange>
+     <Vector2 name="SpreadAngle">
+      <X>0</X>
+      <Y>0</Y>
+     </Vector2>
+     <NumberSequence name="Squash">0 0 0 1 0 0</NumberSequence>
+     <Content name="Texture">
+      <url>rbxassetid://15433989948</url>
+     </Content>
+     <float name="TimeScale">1</float>
+     <NumberSequence name="Transparency">0 0 0 1 0 0</NumberSequence>
+     <float name="VelocityInheritance">0</float>
+     <bool name="WindAffectsDrag">false</bool>
+     <float name="ZOffset">5</float>
+    </Properties>
+   </Item>
+   <Item class="ParticleEmitter" referent="R334">
+    <Properties>
+     <string name="Name">Wideflame</string>
+     <Vector3 name="Acceleration">
+      <X>0</X>
+      <Y>0</Y>
+      <Z>0</Z>
+     </Vector3>
+     <float name="Brightness">15</float>
+     <ColorSequence name="Color">0 1 0 0 0 1 1 0.3176 0 0</ColorSequence>
+     <float name="Drag">0</float>
+     <token name="EmissionDirection">1</token>
+     <bool name="Enabled">true</bool>
+     <NumberRange name="FlipbookFramerate">16 16</NumberRange>
+     <token name="FlipbookLayout">2</token>
+     <token name="FlipbookMode">1</token>
+     <bool name="FlipbookStartRandom">false</bool>
+     <NumberRange name="Lifetime">0.039 0.039</NumberRange>
+     <float name="LightEmission">0</float>
+     <float name="LightInfluence">0</float>
+     <bool name="LockedToPart">false</bool>
+     <token name="Orientation">0</token>
+     <float name="Rate">257.763</float>
+     <NumberRange name="RotSpeed">0 0</NumberRange>
+     <NumberRange name="Rotation">0 360</NumberRange>
+     <token name="Shape">0</token>
+     <token name="ShapeInOut">0</token>
+     <float name="ShapePartial">1</float>
+     <token name="ShapeStyle">0</token>
+     <NumberSequence name="Size">0 0 0 1 50 0</NumberSequence>
+     <NumberRange name="Speed">12.8882 12.8882</NumberRange>
+     <Vector2 name="SpreadAngle">
+      <X>0</X>
+      <Y>0</Y>
+     </Vector2>
+     <NumberSequence name="Squash">0 0 0 1 0 0</NumberSequence>
+     <Content name="Texture">
+      <url>rbxassetid://99210306068588</url>
+     </Content>
+     <float name="TimeScale">1</float>
+     <NumberSequence name="Transparency">0 0 0 1 0 0</NumberSequence>
+     <float name="VelocityInheritance">0</float>
+     <bool name="WindAffectsDrag">false</bool>
+     <float name="ZOffset">5</float>
+    </Properties>
+   </Item>
+  </Item>
+ </Item>
+</roblox>

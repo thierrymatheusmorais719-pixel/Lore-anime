@@ -62,16 +62,16 @@ Hero.clip = function(model, names, ...) table.insert(played, if type(names) == "
 
 print("ARQUIVOS")
 local missing, on = {}, 0
-for _, n in ipairs({ "SukunaChute", "SukunaCleave", "SukunaFuga" }) do
+for _, n in ipairs({ "SukunaChute", "SukunaCleave", "SukunaFuga", "SukunaPilar" }) do
 	local m = RS.Modelos:FindFirstChild(n)
 	if not m then table.insert(missing, n) else
 		for _, d in ipairs(m:GetDescendants()) do
 			if d:IsA("ParticleEmitter") and (d.Texture or "") == "" then table.insert(missing, n .. " sem imagem") end
-			if d:IsA("ParticleEmitter") and d.Enabled and n ~= "SukunaFuga" then on += 1 end
+			if d:IsA("ParticleEmitter") and d.Enabled and n ~= "SukunaFuga" and n ~= "SukunaPilar" then on += 1 end
 		end
 	end
 end
-check(#missing == 0 and on == 0, "os três modelos chegaram, com imagem e desligados", table.concat(missing, ", ") .. on)
+check(#missing == 0 and on == 0, "os quatro modelos chegaram com imagem; os de golpe, desligados", table.concat(missing, ", ") .. on)
 local gone = {}
 for _, n in ipairs(Sukuna.Clips) do if not Library.Clips[n] then table.insert(gone, n) end end
 for id, n in pairs(Sukuna.Poses) do if not Library.Clips[n] then table.insert(gone, id) end end
@@ -100,7 +100,7 @@ local function near(d)
 end
 local function pieces() -- peças dos arquivos à vista
 	local seen = {}
-	for _, d in ipairs(folder:GetChildren()) do if d.Name:match("^Sukuna") then seen[d.Name] = (seen[d.Name] or 0) + 1 end end
+	for _, d in ipairs(folder:GetChildren()) do if d.Name:match("^Sukuna") or d.Name == "GolpeFogoGrande" then seen[d.Name] = (seen[d.Name] or 0) + 1 end end
 	return seen
 end
 
@@ -152,6 +152,15 @@ local function test(a, d, want, at, clipName, piece)
 	check(first >= at - 0.05 and first <= at + 0.45, a.Name .. ": o dano sai junto com a animação", first)
 	if clipName then check(table.find(played, clipName) ~= nil, a.Name .. ": toca " .. clipName, table.concat(played, ", ")) end
 	check(seen[piece], a.Name .. ": mostra a peça " .. piece)
+	if a.Shape == "Orb" then -- a explosão é o pilar de fogo do arquivo, e ele apaga
+		check(seen.SukunaColuna and seen.SukunaRaios and not seen.GolpeFogoGrande, a.Name .. ": explode no pilar de fogo")
+		SIM.run(4)
+		local burning = 0
+		for _, d in ipairs(folder:GetDescendants()) do
+			if (d:IsA("Beam") or d:IsA("ParticleEmitter")) and d.Enabled and d:FindFirstAncestorWhichIsA("BasePart").Name:match("^Sukuna") then burning += 1 end
+		end
+		check(burning == 0, a.Name .. ": o pilar apaga no fim", burning)
+	end
 end
 test(A[1], 14, 1, A[1].CastTime, "SukunaDesmantelar", "SukunaBraco")
 test(A[2], 7, 1, A[2].CastTime, "SukunaCleave", "SukunaSolta")

@@ -403,9 +403,10 @@ def aura(path):
         return p
     w = Escritor(O, matriz(O[r]["p"]["CFrame"]), 1, muda); w.item(w.raiz, r, "AuraRubra"); w.grava("AuraRubra.rbxmx")
 
-def sukuna(chute, cleave, fuga):
+def sukuna(chute, cleave, fuga, pilar):
     """Os golpes do Sukuna (VfxSukuna), dos três arquivos do dono. Cada momento do golpe vira uma peça invisível com os emissores dele, cada um no seu ponto:
-    SukunaChute = Corpo (no tronco de quem chuta) e Acerto (no chão, onde o pé desce); SukunaCleave = Preparo, Braco e Solta; SukunaFuga = Flecha (ponta na origem, voa para -Z) e Chao.
+    SukunaChute = Corpo (no tronco de quem chuta) e Acerto (no chão, onde o pé desce); SukunaCleave = Preparo, Braco e Solta; SukunaFuga = Flecha (ponta na origem, voa para -Z) e Chao;
+    SukunaPilar = Coluna (cortina de chamas, estouros do chão e raios; meio do chão na origem, em pé) e Raios (a caixa de faíscas em volta).
     Rate diz quantas partículas cada estouro solta (o EmitCount do arquivo); na flecha, que fica ligada, é a do arquivo."""
     def mundo(O, r): # no arquivo há ponto dentro de ponto e pasta dentro de ponto: aqui vale o lugar final
         if O[r]["c"] in ("Part", "MeshPart"): return matriz(O[r]["p"]["CFrame"])
@@ -413,9 +414,9 @@ def sukuna(chute, cleave, fuga):
         return mundo(O, u) @ matriz(O[r]["p"]["CFrame"]) if O[r]["c"] == "Attachment" else mundo(O, u)
     def dentro(O, r):
         for f in O[r]["k"]: yield f; yield from dentro(O, f)
-    def peca(w, pai, r, nome, base, solta, tamanho=(1, 1, 1)):
+    def peca(w, pai, r, nome, base, solta, tamanho=(1, 1, 1), ritmo=None, lugar=None):
         O = w.O; e = ET.SubElement(pai, "Item", {"class": "Part", "referent": "P%d" % r}); props = ET.SubElement(e, "Properties"); ET.SubElement(props, "string", name="Name").text = nome
-        for n, v in dict(Anchored=True, CanCollide=False, CanTouch=False, CanQuery=False, CastShadow=False, Massless=True, CFrame=np.eye(4), size=tamanho, Transparency=1).items(): w.valor(props, n, v)
+        for n, v in dict(Anchored=True, CanCollide=False, CanTouch=False, CanQuery=False, CastShadow=False, Massless=True, CFrame=np.eye(4) if lugar is None else lugar, size=tamanho, Transparency=1).items(): w.valor(props, n, v)
         pontos = {}
         for f in dentro(O, r):
             if O[f]["c"] != "ParticleEmitter": continue
@@ -428,7 +429,8 @@ def sukuna(chute, cleave, fuga):
                     a = pontos[u] = ET.SubElement(e, "Item", {"class": "Attachment", "referent": "A%d" % u}); q = ET.SubElement(a, "Properties"); ET.SubElement(q, "string", name="Name").text = O[u]["p"]["Name"].strip() or "Ponto"; w.valor(q, "CFrame", np.linalg.inv(base) @ mundo(O, u))
                 alvo = pontos[u]
             p = O[f]["p"]; guarda = dict(p); p["Texture"] = "rbxassetid://" + re.sub(r"\D", "", p["Texture"])
-            if p.get("FlipbookLayout") == 4: p["FlipbookLayout"] = 2 # "Custom" de 4 por 4 é a grade 4x4 comum
+            if p.get("FlipbookLayout") == 4: p["FlipbookLayout"] = {2: 1, 4: 2, 8: 3}[p["FlipbookSizeX"]] # "Custom" de 4 por 4 é a grade 4x4 comum
+            if ritmo: p["Rate"] = min(p["Rate"], ritmo(p))
             if solta: p["Enabled"] = False; p["Rate"] = max(1, round((p.get("AttributesSerialize") or {}).get("EmitCount", 1)))
             w.item(alvo, f, "".join(c for c in p["Name"] if c.isalnum()) or "Emissor"); O[f]["p"] = guarda
         return e
@@ -452,6 +454,22 @@ def sukuna(chute, cleave, fuga):
             u = O[f]["p"][k]; a = ET.SubElement(e, "Item", {"class": "Attachment", "referent": "R%d" % u}); q = ET.SubElement(a, "Properties"); ET.SubElement(q, "string", name="Name").text = "Faixa"; w.valor(q, "CFrame", np.linalg.inv(base) @ mundo(O, u))
         w.item(e, f, "Faixa")
     n = acha(O, "flor", "Part"); peca(w, m, n, "Chao", matriz(O[n]["p"]["CFrame"]), False, O[n]["p"]["size"]); w.grava("SukunaFuga.rbxmx")
+    # a explosão da flecha: o pilar de fogo. No arquivo as cortinas são duas, iguais e no mesmo lugar: aqui vai uma
+    O, _ = ler(pilar); w = Escritor(O); m = modelo(w, "SukunaPilar"); n = acha(O, "PillarOfFire", "Part"); base = matriz(O[n]["p"]["CFrame"]); centro = eixo((base[0, 3], 0, base[2, 3]))
+    poucas = lambda p: 14 / p["Lifetime"][1] if p["Lifetime"][1] < 0.3 else 70 # centenas de partículas iguais no mesmo ponto não mudam a imagem, só pesam
+    e = peca(w, m, n, "Coluna", base, False, O[n]["p"]["size"], poucas, np.linalg.inv(centro) @ base); vistos = {}
+    for f in dentro(O, n):
+        if O[f]["c"] != "Beam": continue
+        p = O[f]["p"]; pontos = [np.linalg.inv(base) @ mundo(O, p[k]) for k in ("Attachment0", "Attachment1")]; onde = tuple(round(float(v)) for v in pontos[0][:3, 3])
+        if (onde, p["Texture"]) in vistos: continue
+        vistos[onde, p["Texture"]] = True
+        p["Brightness"], p["LightEmission"] = (1.1, 0.35) if p["LightEmission"] > 0.5 else (1.5, 0) # no arquivo é 3 e tudo soma luz: as chamas viravam um tubo branco
+        p["Transparency"] = [[0, 0, 0], [0.55, 0.05, 0], [1, 1, 0]] # a ponta de cima some no ar, em vez de acabar cortada
+        for k, q0 in zip(("Attachment0", "Attachment1"), pontos):
+            if p[k] in vistos: continue
+            vistos[p[k]] = True; a = ET.SubElement(e, "Item", {"class": "Attachment", "referent": "R%d" % p[k]}); q = ET.SubElement(a, "Properties"); ET.SubElement(q, "string", name="Name").text = "Faixa"; w.valor(q, "CFrame", q0)
+        w.item(e, f, "Faixa")
+    c = next(f for f in O[n]["k"] if O[f]["c"] == "Part"); q = matriz(O[c]["p"]["CFrame"]); peca(w, m, c, "Raios", q, False, O[c]["p"]["size"], poucas, np.linalg.inv(centro) @ q); w.grava("SukunaPilar.rbxmx")
 
 if __name__ == "__main__":
     {"portal": portal, "kamehameha": kamehameha, "goku": goku, "agua": agua, "esferas": esferas, "cortes": cortes, "aparencia": aparencia, "bijudama": bijudama, "golpes": golpes, "explosao": explosao, "garra": garra, "aura": aura, "sukuna": sukuna}[sys.argv[1]](*sys.argv[2:])

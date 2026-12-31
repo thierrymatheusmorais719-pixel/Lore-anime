@@ -92,7 +92,7 @@ local PLANO: { [string]: Plan } = {
 	-- GOJO: o azul, o vermelho e o Vazio Roxo chamam o pacote de dentro da própria cena (VfxInfinito e VfxVazio); o domínio continua como era
 	ParalaxeBaseC = { bate = { "Bolha", 1.6 }, fim = { "Azul", 0.8 } }, ParalaxeBaseV = { voa = { "Redemoinho", 0.8 }, bate = { "Azul", 1.5 } }, ParalaxeBaseF = { bate = { "Bolha", 1.2 }, fim = { "Azul", 0.7 } }, ParalaxeAltaF = { bate = { "Bolha", 1.4 }, fim = { "Azul", 0.8 } },
 	-- SUKUNA: os cortes, o chute e a flecha são dos arquivos dele (VfxSukuna); daqui vem só a explosão da flecha e a guarda
-	RupturaBaseV = { bate = { "FogoGrande", 1.4 } }, RupturaBaseF = { bate = { "Riscos", 1, RED } }, RupturaAltaC = { bate = { "FogoGrande", 1.8 } },
+	RupturaBaseF = { bate = { "Riscos", 1, RED } },
 	-- SUNG JINWOO: impacto roxo, estrela e a bomba de sombra
 	PenumbraBaseZ = { fim = { "Estrela", 1.9, PURPLE } }, PenumbraBaseX = { bate = { "Impacto", 1.8, PURPLE } }, PenumbraBaseC = { bate = { "Impacto", 1.4, PURPLE } }, PenumbraBaseV = { bate = { "Escuro", 1.3 }, fim = { "Impacto", 0.8, PURPLE } },
 	PenumbraBaseF = { bate = { "Impacto", 1, PURPLE } }, PenumbraAltaZ = { bate = { "Impacto", 0.6, PURPLE }, outro = { "Estrela", 0.6, PURPLE } }, PenumbraAltaX = { bate = { "Estrela", 1.8, PURPLE } },

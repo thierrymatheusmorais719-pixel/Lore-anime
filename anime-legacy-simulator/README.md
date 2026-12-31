@@ -1431,15 +1431,16 @@ O Rasengan usa a esfera de `RasenganOS.rbxm` e o Azul, o Vermelho e o Vazio Roxo
 Só a aparência mudou: nomes, dano, alcance e tempos são os de antes.
 
 ### Sukuna: chute, cleave, desmantelar, fuga e domínio
-Refeito com cinco arquivos do dono do jogo (`VfxSukuna`, `SukunaPack`, `QuadrosDominio`; modelos `SukunaChute`, `SukunaCleave` e `SukunaFuga`). Ele luta de mãos vazias.
+Refeito com seis arquivos do dono do jogo (`VfxSukuna`, `SukunaPack`, `QuadrosDominio`; modelos `SukunaChute`, `SukunaCleave`, `SukunaFuga` e `SukunaPilar`). Ele luta de mãos vazias.
 - **Clique**: dois socos, corte com cada mão, rajada de cortes e, no sexto, o chute giratório (`Sukuna_Spin_kick_OS_.rbxm`), com o calcanhar descendo aos 0,5 s, na hora do dano.
 - **Cleave (X)**, **Cursed Combo (C)** e, no Despertar, **Enhanced Cleave (Z)** e **Cursed Barrage (X)**: animação e partículas de `SukunaCleaveVFX.rbxm`, mais os talhos que ficam no chão.
 - **Dismantle (Z)**: o salto de `dismantlejump.rbxm`. O arquivo só traz a animação; os cortes que voam são feitos no código. O recuo de 14 studs do arquivo não entra: o personagem gira no lugar.
-- **Flame Arrow (V)** e **Infernal Arrow (C desperto)**: a flecha de `bigfugaboi.rbxm`, das mãos até o alvo; a explosão grande é a do `VFXPack.rbxl`.
+- **Flame Arrow (V)** e **Infernal Arrow (C desperto)**: a flecha de `bigfugaboi.rbxm`, das mãos até o alvo. A explosão é o **pilar de fogo** de `FlameImpactPillar.rbxm` (`SukunaPilar`), do tamanho do raio do golpe, por 3 s.
+  O arquivo traz duas cortinas iguais no mesmo lugar e centenas de partículas repetidas: aqui vai uma cortina, com menos partículas e menos brilho (cheio, virava um tubo branco). As cúpulas que crescem junto são feitas no código.
 - **Malevolent Domain (V desperto)**: agora é expansão de domínio de verdade (prende e corta oito vezes; o dano de cada corte é o mesmo de antes), com o santuário do `VfxCeifa` e os 18 quadros de `Frames.rbxm`
   em tela cheia para quem abre e quem fica dentro. Vale também para o poder Rei das Maldições. Com clarões, tremor ou câmera reduzidos nos Ajustes, a tela só escurece uma vez.
 - Tempos que mudaram para a animação caber: Dismantle 0,21 → 0,55 s (sem ser interrompido), Cleave 0,3 → 0,45 s, Enhanced Cleave 0,21 → 0,35 s. Dano, alcance e recarga ficaram iguais.
-- Refazer: `converter.py sukuna <chute> <cleave> <fuga>` e `converter_movimento.py <chute> <saída> sukuna <cleave> <desmantelar>`. Teste: `tools/sim_sukuna.luau`.
+- Refazer: `converter.py sukuna <chute> <cleave> <fuga> <pilar>` e `converter_movimento.py <chute> <saída> sukuna <cleave> <desmantelar>`. Teste: `tools/sim_sukuna.luau`.
 
 ### O clique das espadas e os cortes do Zoro
 Quem luta de espada usa os golpes de `Sword_combo.rbxm` (`EspadaPack`). O Zoro usa os três golpes e os três cortes verdes de `greenslashos.rbxm`

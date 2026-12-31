@@ -23,6 +23,7 @@ VfxSukuna.Poses = { RupturaBaseZ = "SukunaDesmantelar", RupturaBaseX = "SukunaCl
 local INK, WHITE, BLOOD, COAL = Color3.fromRGB(8, 6, 10), Color3.new(1, 1, 1), Color3.fromRGB(196, 12, 24), Color3.fromRGB(40, 8, 12)
 local FIRE, WARM = Color3.fromRGB(255, 84, 24), Color3.fromRGB(255, 208, 120)
 local MOST = 8 -- cópias de cada peça ao mesmo tempo, somando todos os jogadores
+local FEW: { [string]: number } = { Coluna = 3, Raios = 3 } -- o pilar de fogo é o mais pesado: menos cópias
 local IDLE = 20 -- segundos sem uso até apagar as peças guardadas
 local QUICK = 0.45 -- no clique só entram as partículas que duram menos que isto: a luta continua visível
 
@@ -79,7 +80,10 @@ local function resize(rig: Rig, k: number)
 		p.spot.CFrame = CF(p.home.Position * k) * p.home.Rotation
 	end
 	for _, b in ipairs(rig.bands) do
-		b.beam.Width0, b.beam.Width1, b.beam.TextureLength = b.w0 * k, b.w1 * k, b.long * k
+		b.beam.Width0, b.beam.Width1 = b.w0 * k, b.w1 * k
+		if b.beam.TextureMode ~= Enum.TextureMode.Stretch then -- esticada, a imagem já acompanha o tamanho
+			b.beam.TextureLength = b.long * k
+		end
 	end
 end
 local function put(rig: Rig, at: CFrame)
@@ -99,7 +103,7 @@ local function take(model: string, piece: string): Rig?
 			return rig
 		end
 	end
-	if #list >= MOST then
+	if #list >= (FEW[piece] or MOST) then
 		return nil -- briga cheia: este golpe fica só com o resto do desenho
 	end
 	local rig = build(model, piece)
@@ -158,7 +162,7 @@ local fire = VfxSukuna.fire
 
 -- deixa uma de cada pronta, para o primeiro golpe não atrasar
 function VfxSukuna.preload()
-	for _, p in ipairs({ { "SukunaChute", "Corpo" }, { "SukunaChute", "Acerto" }, { "SukunaCleave", "Preparo" }, { "SukunaCleave", "Solta" }, { "SukunaCleave", "Neblina" }, { "SukunaCleave", "Braco" }, { "SukunaFuga", "Flecha" }, { "SukunaFuga", "Chao" } }) do
+	for _, p in ipairs({ { "SukunaChute", "Corpo" }, { "SukunaChute", "Acerto" }, { "SukunaCleave", "Preparo" }, { "SukunaCleave", "Solta" }, { "SukunaCleave", "Neblina" }, { "SukunaCleave", "Braco" }, { "SukunaFuga", "Flecha" }, { "SukunaFuga", "Chao" }, { "SukunaPilar", "Coluna" }, { "SukunaPilar", "Raios" } }) do
 		local rig = take(p[1], p[2])
 		if rig then
 			rest(rig, 0)
@@ -435,6 +439,65 @@ local function burn(piece: string, time: number, at: (t: number) -> (CFrame, num
 		lit(rig, false)
 	end)
 end
+-- PILAR DE FOGO (arquivo do dono): sobe do chão, fica `time` segundos e afina até sumir. `radius` = raio da explosão no servidor
+local PILLAR = 3 -- segundos (no arquivo são 4: aqui a luta continua em volta)
+local function swell(ground: Vector3, radius: number, color: Color3, clear: number) -- a onda em cúpula que o arquivo solta junto
+	local ball = kit.solid(Enum.PartType.Ball, Enum.Material.Neon, color, V(1, 1, 1) * radius * 0.45, CF(ground), 0.6)
+	ball.Transparency = clear
+	kit.tween(ball, 0.5, { Size = V(1, 0.9, 1) * radius * 2, Transparency = 1 })
+end
+local function pillar(ground: Vector3, radius: number, time: number)
+	if Graphics.Current.Effects <= 0 or not kit.visible(ground) then
+		return
+	end
+	local k = radius / 100
+	local rig, storm = take("SukunaPilar", "Coluna"), take("SukunaPilar", "Raios")
+	if storm then
+		resize(storm, k)
+		put(storm, CF(ground))
+		rest(storm, time + 1)
+		lit(storm, true)
+		task.delay(time, lit, storm, false)
+	end
+	if rig then
+		resize(rig, k)
+		put(rig, CF(ground))
+		rest(rig, time + 1.2)
+		lit(rig, true)
+		if Graphics.Current.Effects < 0.6 then -- gráfico baixo: metade das faixas
+			for i, b in ipairs(rig.bands) do
+				b.beam.Enabled = i % 2 == 1
+			end
+		end
+		local function shape(tall: number, thick: number) -- no arquivo o pilar está deitado no eixo X da peça
+			for _, p in ipairs(rig.pins) do
+				local at = p.home.Position * k
+				p.spot.CFrame = CF(-rig.wide.X / 2 * k + (at.X + rig.wide.X / 2 * k) * tall, at.Y * thick, at.Z * thick) * p.home.Rotation
+			end
+			for _, b in ipairs(rig.bands) do
+				b.beam.Width0, b.beam.Width1 = b.w0 * k * thick, b.w1 * k * thick
+			end
+		end
+		task.spawn(function()
+			K.Formas.animate(0.22, function(t)
+				shape(0.05 + 0.95 * t, 1.35 - 0.35 * t)
+			end)
+			shape(1, 1)
+			task.wait(math.max(0, time - 0.22 - 0.4))
+			K.Formas.animate(0.4, function(t)
+				shape(1, math.max(0.02, 1 - t * t))
+			end)
+			lit(rig, false)
+			shape(1, 1)
+		end)
+	end
+	task.spawn(function()
+		for i = 1, K.many(math.floor((time - 0.6) / 0.35)) do
+			swell(ground, radius, if i % 2 == 1 then FIRE else COAL, if i % 2 == 1 then 0.75 else 0.5)
+			task.wait(0.35)
+		end
+	end)
+end
 local function fuga(size: number): K.Draw
 	return K.orb({
 		hold = function(s, spot, time) -- nasce entre as mãos e cresce até a soltura
@@ -474,13 +537,9 @@ local function fuga(size: number): K.Draw
 				end
 			end)
 		end,
-		boom = function(_s, goal, ground, radius) -- a explosão grande é o fogo do pacote do dono (VfxGolpes); aqui, a coroa de chamas e o chão em brasa
-			kit.light(kit.anchor(CF(goal + V(0, 4, 0)), 1.6), FIRE, 60, 1.5)
-			burn("Chao", 2.6, function() return CF(ground + V(0, 0.2, 0)), radius / 7 end)
-			for i = 1, K.many(14) do
-				local a = i / 14 * K.TAU
-				task.delay(0.05 + (i % 3) * 0.05, kit.tongue, ground + K.polar(a, radius * rand(0.35, 0.8)), radius * rand(0.2, 0.36), V(0, 0, 0), FIRE, WARM, rand(1.4, 2.4), 1)
-			end
+		boom = function(_s, goal, ground, radius) -- o pilar de fogo do arquivo do dono; o chão racha e fica queimado
+			pillar(ground, radius, PILLAR)
+			kit.light(kit.anchor(CF(goal + V(0, 6, 0)), PILLAR + 0.1), FIRE, 60, PILLAR)
 			kit.groundRing(ground + V(0, 0.3, 0), WARM, radius * 1.25, 0.5, 1.6)
 			kit.scorch(ground, radius * 0.85, 7)
 			kit.cracks(ground, radius * 0.8, FIRE, 11, 2.6)
