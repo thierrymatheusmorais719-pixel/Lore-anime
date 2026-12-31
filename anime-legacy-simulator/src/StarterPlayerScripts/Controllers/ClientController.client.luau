@@ -1526,10 +1526,12 @@ Net.PowerEffect.OnClientEvent:Connect(function(who: any, powerId: any, kind: any
 			PosePoderes.play(heroOf(who), power.Id, "Awaken", if gear then gear.Time else .28)
 		end
 		if mine and not bankai then
-			cutIn(if ficha then ficha.Despertar else "DESPERTAR!", power.Name .. "  ·  dano x" .. GameConfig.Awakening.DamageMultiplier, color)
-			screenFlash(Color3.new(1, 1, 1), if gear then 0.25 else 0.8)
-			playSound("Awaken", 0.9)
-			shake(1.4, 0.6)
+			if not gear then -- a cena do Gear 5 é limpa, sem título
+				cutIn(if ficha then ficha.Despertar else "DESPERTAR!", power.Name .. "  ·  dano x" .. GameConfig.Awakening.DamageMultiplier, color)
+				screenFlash(Color3.new(1, 1, 1), 0.8)
+				playSound("Awaken", 0.9)
+				shake(1.4, 0.6)
+			end
 			local char = player.Character
 			local root = char and char:FindFirstChild("HumanoidRootPart") :: BasePart?
 			local body = root and root.CFrame

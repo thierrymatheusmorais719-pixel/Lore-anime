@@ -25,7 +25,7 @@ local LutasVento = require(script.Parent:WaitForChild("LutasVento"))
 local ArcoArtes = require(script.Parent:WaitForChild("ArcoArtes"))
 local VfxArtes = require(script.Parent:WaitForChild("VfxArtes"))
 local Borracha = require(script.Parent:WaitForChild("Borracha"))
-local CenaPunho = require(script.Parent:WaitForChild("CenaPunho"))
+local VfxNika = require(script.Parent:WaitForChild("VfxNika"))
 local VfxKame = require(script.Parent:WaitForChild("VfxKame"))
 local VfxSukuna = require(script.Parent:WaitForChild("VfxSukuna"))
 local VfxIchigo = require(script.Parent:WaitForChild("VfxIchigo"))
@@ -875,7 +875,6 @@ local SPECIAL: { [string]: K.Draw } = {
 	ParalaxeBaseZ = azul(), ParalaxeAltaZ = azul(), ParalaxeBaseX = vermelho(1), ParalaxeAltaX = vermelho(1.2), ParalaxeAltaC = ROXO, ArcoVoltaicoAltaX = CHAMAS,
 	-- o feixe azul do arquivo do dono do jogo; o do modo desperto é o mesmo, menor e rápido
 	ZeniteBaseV = VfxKame.draw({ Model = "Kamehameha", Stay = 0.55, Power = 2, Reach = 1.6 }), ZeniteAltaZ = VfxKame.draw({ Model = "KamehamehaRapido", Stay = 0.16, Power = 1, Reach = 1 }),
-	MolaRubraAltaZ = CenaPunho.combo, MolaRubraAltaV = CenaPunho.final,
 	ParalaxeAltaV = function() end, -- a expansão de domínio é uma cena do ClientController
 	-- o Vigia da Tempestade levanta atrás de quem usa, corta com uma lâmina e crava as duas; sem a malha dele vem o guardião de ossos
 	ArcoVoltaicoAltaC = K.burst({ -- s.pos = onde as lâminas batem. Da primeira vez chama o gigante; com ele em campo, só repete o golpe
@@ -917,6 +916,9 @@ local SPECIAL: { [string]: K.Draw } = {
 	}),
 }
 
+for id, draw in pairs(VfxNika.Draw) do -- os golpes do Gear 5
+	SPECIAL[id] = draw
+end
 for id, draw in pairs(VfxShikai.Draw) do -- o Umbral sem a Bankai: Getsuga azul, combo, passo, guarda e o Getsuga gigante
 	SPECIAL[id] = draw
 end
@@ -995,7 +997,6 @@ end
 
 local EXTRA: { [string]: Extra } = {
 	MolaRubraBaseZ = soco(1.5, 0.1), MolaRubraBaseX = rajada(1.3, 12), MolaRubraBaseC = agarra(1.4), MolaRubraBaseV = pisao,
-	MolaRubraAltaX = rajada(1.9, 13), MolaRubraAltaC = agarra(1.9),
 	ArcoVoltaicoBaseX = sopro,
 }
 for id, draw in pairs(VfxRastro.Extra) do -- a decolagem do Shinra
@@ -1036,6 +1037,11 @@ end
 LutasMarcas.Punches = {
 	[5] = K.luta({
 		blow = function(here, dir, step, color)
+			local model = Borracha.at(here)
+			if model and VfxNika.awake(model) then
+				VfxNika.blow(model, here, dir, step)
+				return
+			end
 			local x = if step % 2 == 0 then -0.9 else 0.9
 			local home = K.aim(here + V(0, 0.8, 0), dir) * CF(x, 0, -0.6)
 			local far = home * CF(0, 0, -7)
@@ -1045,6 +1051,11 @@ LutasMarcas.Punches = {
 			kit.flash(far.Position, WHITE, if step >= 3 then 0.6 else 0.45)
 		end,
 		flurry = function(here, dir, n, color)
+			local model = Borracha.at(here)
+			if model and VfxNika.awake(model) then
+				VfxNika.flurry(model, here, dir, n)
+				return
+			end
 			local home = K.aim(here + V(0, rand(0.2, 1.4), 0), dir) * CF(if n % 2 == 0 then 0.9 else -0.9, 0, -0.4)
 			local far = home * CF(rand(-1.4, 1.4), rand(-0.6, 1.2), -rand(6, 8))
 			task.spawn(Borracha.stretch, Borracha.at(here), { limb = if n % 2 == 0 then "Right Arm" else "Left Arm", goal = function()
@@ -1053,6 +1064,11 @@ LutasMarcas.Punches = {
 			kit.flash(far.Position, WHITE, 0.35)
 		end,
 		final = function(center, ground, dir, radius, color)
+			local model = Borracha.at(center - dir * 8) or Borracha.at(center)
+			if model and VfxNika.awake(model) then
+				VfxNika.final(center, ground, dir, radius)
+				return
+			end
 			THEMES[5].burst(center, ground, dir, radius, 1, true, color, WHITE)
 			kit.dust(ground, radius * 0.6, kit.soil(ground).color)
 		end,

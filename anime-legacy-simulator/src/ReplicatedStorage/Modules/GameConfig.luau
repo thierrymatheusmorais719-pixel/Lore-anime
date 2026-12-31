@@ -459,14 +459,19 @@ GameConfig.RoupaLutadores = { Ruptura = { -- Sukuna: o kimono claro de gola azul
 	{ Name = "Bandana", Slot = "Manga", Id = 130157760857154 }, -- Zoro: a bandana preta amarrada no braço, 3D (Clarity of Magic)
 	{ Name = "Camisa", Slot = "Camisa", Id = 7933695816 }, -- Zoro (Pre-Timeskip) + (Rens Anime)
 	{ Name = "Calca", Slot = "Calca", Id = 7933703491 }, -- Zoro (Pre-Timeskip) - (Rens Anime)
-}, MolaRubra = { -- Luffy fora do Gear 5: casaco vermelho aberto, faixa amarela, bermuda azul e chapéu de palha
-	{ Name = "Cabelo", Slot = "Cabelo", Id = 94346454082925 }, -- Luffy + One Piece: cabelo com o chapéu de palha, 3D (Anime Shonen UGC)
-	{ Name = "Casaco", Slot = "Frente", Id = 17622907975 }, -- Luffy +: casaco aberto de botões dourados, 3D (Clarity of Magic)
-	{ Name = "Manga1", Slot = "Manga", Id = 17622903113 }, -- Luffy Sleeve (R), 3D (Clarity of Magic)
-	{ Name = "Manga2", Slot = "Manga", Id = 17622896846 }, -- Luffy Sleeve (L), 3D (Clarity of Magic)
-	{ Name = "Faixa", Slot = "Cintura", Id = 128309807485881 }, -- Luffy Sash: faixa amarela, 3D (Anime Infinite)
-	{ Name = "Camisa", Slot = "Camisa", Id = 17555763162 }, -- luffy Shirt (Anime Uniforms)
-	{ Name = "Calca", Slot = "Calca", Id = 7404606676 }, -- LUFFY PANTS ($Niceee$)
+}, MolaRubra = { -- Luffy. Forma = "Desperto" é o Gear 5. Fora dele: casaco vermelho aberto, faixa amarela, bermuda azul e chapéu de palha
+	{ Name = "Cabelo", Slot = "Cabelo", Id = 94346454082925, Forma = "Normal" }, -- Luffy + One Piece: cabelo com o chapéu de palha, 3D (Anime Shonen UGC)
+	{ Name = "Casaco", Slot = "Frente", Id = 17622907975, Forma = "Normal" }, -- Luffy +: casaco aberto de botões dourados, 3D (Clarity of Magic)
+	{ Name = "Manga1", Slot = "Manga", Id = 17622903113, Forma = "Normal" }, -- Luffy Sleeve (R), 3D (Clarity of Magic)
+	{ Name = "Manga2", Slot = "Manga", Id = 17622896846, Forma = "Normal" }, -- Luffy Sleeve (L), 3D (Clarity of Magic)
+	{ Name = "Faixa", Slot = "Cintura", Id = 128309807485881, Forma = "Normal" }, -- Luffy Sash: faixa amarela, 3D (Anime Infinite)
+	{ Name = "Camisa", Slot = "Camisa", Id = 17555763162, Forma = "Normal" }, -- luffy Shirt (Anime Uniforms)
+	{ Name = "Calca", Slot = "Calca", Id = 7404606676, Forma = "Normal" }, -- LUFFY PANTS ($Niceee$)
+	{ Name = "Cabeca5", Slot = "Cabeca", Id = 18433822213, Forma = "Desperto", Rosto = true }, -- Luffy Gear 5: cabelo branco com o rosto sorrindo, 3D (animegodzz)
+	{ Name = "Colete5", Slot = "Frente", Id = 18433703624, Forma = "Desperto" }, -- Luffy Gear 5: colete branco aberto, cicatriz no peito e faixa roxa, 3D (animegodzz)
+	{ Name = "Manga5D", Slot = "Manga", Id = 18938763263, Forma = "Desperto" }, -- Luffy Gear 5 Right Sleeve, 3D (Late UGC)
+	{ Name = "Manga5E", Slot = "Manga", Id = 18938739893, Forma = "Desperto" }, -- Luffy Gear 5 Left Sleeve, 3D (Late UGC)
+	{ Name = "Calca5", Slot = "Calca", Id = 11359439857, Forma = "Desperto" }, -- Luffy Gear 5 Pants (Vvurr Studios)
 }, RastroSolar = { -- Shinra. Forma = "Normal" (uniforme preto de bombeiro com faixas azuis) ou "Desperto" (o segundo Despertar, Shinra Banshoman)
 	{ Name = "Cabelo", Slot = "Cabelo", Id = 127200651176482, Forma = "Normal" }, -- Shinra Hair, 3D (Fijis Domain)
 	{ Name = "Jaqueta", Slot = "Costas", Id = 109486929565264, Forma = "Normal" }, -- Fire Force Jacket, 3D (Fijis Domain)
@@ -504,7 +509,9 @@ GameConfig.RoupaLutadores = { Ruptura = { -- Sukuna: o kimono claro de gola azul
 } } :: { [string]: { { Name: string, Slot: string, Id: number, Forma: string? } } }
 -- SEGUNDO DESPERTAR DO SHINRA (tecla Ctrl já desperto, com a barra cheia outra vez). O atributo do Player com este nome diz que ele está ligado; acaba junto com o Despertar.
 -- As fitas das costas são do FitasBansho (com física): as da loja (107370773074074 e 77257098938508) são duras e não balançam. A voz fica em ReplicatedStorage > SonsDoShinra
-GameConfig.Banshoman = { Power = "RastroSolar", Attribute = "Banshoman", Time = 90, Scene = 9.4, Swap = 3.7, Skin = Color3.fromRGB(66, 76, 79) }
+-- a cor da pele que combina com as peças da forma desperta que mostram o corpo
+GameConfig.PeleDesperta = { RastroSolar = Color3.fromRGB(66, 76, 79), MolaRubra = Color3.fromRGB(214, 168, 136) } :: { [string]: Color3 }
+GameConfig.Banshoman = { Power = "RastroSolar", Attribute = "Banshoman", Time = 90, Scene = 9.4, Swap = 3.7 }
 -- a cor da pele enquanto o modo está ligado; por cima dela o SabioCliente põe a pele acesa (rosto, mãos e pés) e a calça 3D (malhas SeaMeshes.Rikudou)
 GameConfig.PeleModos = { Rikudou = Color3.fromRGB(255, 214, 64) } :: { [string]: Color3 }
 -- GAMABUNTA (tecla G, só com o Modo Sábio): o sapo do arquivo do dono do jogo cai do céu e leva você na cabeça. Os números dele estão em GameConfig.Guardioes.Gamabunta
@@ -1238,7 +1245,8 @@ GameConfig.Awakening = {
 	BankaiSwap = 3.43, -- segundo da cena em que a espada selada e o uniforme viram os da Bankai
 	BankaiScene = 9.92, -- duração da cena do Ichigo (CenaBankai), a do arquivo do dono: o corpo fica parado e protegido durante ela
 	AzulScene = 2.1, -- segundos da cena das chamas azuis do Shinra (CenaBansho.azul)
-	Gear5Scene = 7, -- duração da cena (CenaGear5): o corpo fica parado e protegido durante ela
+	Gear5Swap = 2.6, -- segundo da cena do Gear 5 em que a nuvem estoura e aparecem a roupa branca, o cabelo e a nuvem
+	Gear5Scene = 8.4, -- duração da cena (CenaGear5): o corpo fica parado e protegido durante ela
 	DamageMultiplier = 2, -- dano x2 enquanto desperto
 	KiMultiplier = 2, -- treino x2 enquanto desperto
 	UltimateCooldownMultiplier = 0.5, -- recarga do golpe final pela metade

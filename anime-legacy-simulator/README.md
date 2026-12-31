@@ -1574,7 +1574,7 @@ peças; a pose montada no jogo difere menos de 0,01 stud da do arquivo.
   molas e bolhas, rastro de sol, forja, constelação, rio, lentes, ar rachado e sombra). Dano, alcance e tempos continuam na ficha.
 - **Chão de borracha** (`R6AnimationController`): no Gear 5 o piso afunda numa cova redonda de 30 studs, sobe e se acalma; o pulo sai mais alto. Só o desenho mexe, a
   colisão fica no lugar. Usa malha editável; onde ela não é permitida, monta a mesma cova com peças. Ajustes: `RUBBER` (raio), `DEEP` (força) e `WAVE` (duração).
-- **Cena do Gear 5** (`CenaGear5`, 7 s): afunda, é lançado, a roupa branca aparece, mergulha, o chão ondula e ele quica. Cena original deste jogo.
+- **Cena do Gear 5** (`CenaGear5`, 8,4 s, sem texto na tela): o coração bate, a nuvem engole o corpo, estoura com a skin nova, ele sobe numa nuvem, desce num raio e estica o braço para o céu. Cena original deste jogo.
 - **Forma imperfeita do Vigia** (`GuardiaoOsso`, malha `SeaMeshes/Imperfeito`, feita por `tools/fauna/imperfeito.py`): meio corpo de ossos roxos acesos, crânio de chifres com olhos amarelos, costelas atrás de quem chama, braço direito já com carne protegendo a frente e esquerdo só de osso. Oito peças, 54 539 triângulos. Aparece na chegada do Vigia da Tempestade, antes do gigante: sobe do chão, abre os braços, fecha a guarda e grita. Só desenho, sem dano nem colisão. O Vigia de Marfim, abaixo, virou a reserva de aparelhos que não montam malhas.
 - **Vigia de Marfim** (`GuardiaoOsso`): guardião original feito só de ossos, marfim com luz lilás, na especial C do Despertar de `ArcoVoltaico`. Cada osso é uma peça com
   nome e grupo: para continuar o modelo, acrescente linhas `rod(...)` ou `knob(...)` em `bones()`.
@@ -1620,15 +1620,15 @@ O V abre uma cúpula de 5 s (`Dominio` na ficha): quem está dentro fica preso e
 **Corpo de borracha** (`Borracha`, MolaRubra): braço, mão e pé esticam até onde o golpe acerta. O braço é um tubo liso, de uma cor só, com o punho fechado na
 ponta; quando a mão cresce ele engrossa aos poucos (peça `Funil`). O cabelo do Despertar foi separado em mechas que balançam (`Borracha.sway`). Só desenho: o alcance e o dano continuam os do servidor.
 
-**Punho em dois tempos e cena do golpe final** (`CenaPunho`, teclas Z e V do MolaRubra no Despertar). Z: soco reto de longe e, 1 s depois, a mão desce de
-cima e abre uma cratera (`Queda` na ficha; recarga 3 → 5 s, dano 7 → 5 no soco e 8 na descida). V: cena de 4,3 s (salto, energia no peito, céu vermelho,
-punho que cresce entre as nuvens, queda e "BOOM!") e 1,5 s de saída (`Cena` na ficha; recarga 25 → 28 s, dano 32 → 34). O servidor prende quem estava na área
-até a batida e cancela tudo se o dono morrer ou trocar de poder. O céu e as nuvens só existem na tela de quem usa. As malhas saem de `tools/fauna/borracha.py`.
+**Golpes do Gear 5** (`VfxNika`; desenho próprio, dano sempre no servidor). Z Catavento: soco girado e, depois, um pé gigante cai da nuvem. X Tempestade de Punhos: 8 socos de dentro de um anel de nuvem. C Estilingue: agarra longe e se atira. V Trovão Gigante: sobe na nuvem, pega um raio e desce o punho gigante. F Corpo de Nuvem: defesa; ao quebrar, os braços varrem em volta. O clique também muda.
+
+**Nuvem e cabelo com física** (`NuvemGear5`): corrente de 14 elos por integração de Verlet, em passo fixo de 1/60 s, que fica para trás na corrida, sobe na queda, não entra no tronco nem no chão e vai junto no teleporte; 10 mechas presas à cabeça balançam com mola. Testes: `tools/sim_nika.luau`.
+V e a descida do Z (`Queda` na ficha) seguem com o dano calculado no servidor, que cancela tudo se o dono morrer ou trocar de poder. As malhas novas saem de `tools/fauna/nika.py` e as de borracha de `tools/fauna/borracha.py`.
 
 **Roupas da loja nos lutadores de anime** (`GameConfig.RoupaLutadores`): Zoro, Luffy, Shinra, Benimaru, Tanjiro e Sung Jinwoo não usam mais a roupa feita à
 mão neste projeto. Vestem itens 3D da loja do Roblox (cabelo, peito ou casaco e mangas) sobre camisa e calça comuns; para trocar uma peça basta mudar o número.
-O servidor pede as peças uma por vez (`Social/RoupaLoja`, `GAP`) e repete as que falharem. No Gear 5 o Luffy veste a roupa branca do arquivo do dono e depois
-volta ao casaco vermelho. O desenho antigo (`RoupaVento`) continua no projeto, sem uso. Teste: `tools/sim_roupas_loja.luau`; o encaixe das malhas só se vê no Roblox.
+O servidor pede as peças uma por vez (`Social/RoupaLoja`, `GAP`) e repete as que falharem. No Gear 5 o Luffy troca para os itens da loja com
+`Forma = "Desperto"` e no fim volta ao casaco vermelho. O desenho antigo (`RoupaVento`) continua no projeto, sem uso. Teste: `tools/sim_roupas_loja.luau`; o encaixe das malhas só se vê no Roblox.
 
 **Shinra (RastroSolar): dois Despertares** (golpes em `VfxRastro`, malhas de `tools/fauna/rastro.py`). Kit normal de fogo laranja; o 1º Despertar troca para as
 chamas azuis (`CenaBansho.azul`, 2,1 s); com a barra cheia de novo, a mesma tecla faz o 2º, Shinra Banshoman (`CenaBansho.play`, 9,4 s, sem texto na tela), que troca os

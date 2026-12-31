@@ -28,6 +28,7 @@ export type Arm = {
 	slim: number?, -- grossura do pulso perto da mão (padrão 0,7; menor = mão maior que o braço)
 	hot: Color3?, glow: Color3?, -- cor do braço quente e da brasa na mão
 	alive: (() -> boolean)?, -- falso = recolhe na hora
+	sole: Vector3?, -- na perna: para onde a sola do pé olha (padrão: a direção em que ela estica)
 }
 type Rig = { draw: (points: { Vector3 }, thin: number, size: number, dir: Vector3, heat: number) -> (), clear: () -> () }
 
@@ -75,7 +76,14 @@ local function rig(host: BasePart, leg: boolean, life: number, hot: Color3?, glo
 		joints[i].Name = "Junta"
 	end
 	local fist = if leg then nil else K.piece("Punho", host.CFrame, V(0.05, 0.05, 0.05), skin, life + 0.3, true)
-	local foot = if leg then kit.solid(Enum.PartType.Block, Enum.Material.SmoothPlastic, skin, small, host.CFrame, life + 0.3) else nil
+	local bare = leg and VfxMalha.has("Pe") -- pé de verdade com a sandália; sem a malha, um bloco
+	local head = host.Parent and host.Parent:FindFirstChild("Head")
+	local toes = if bare then K.piece("Pe", host.CFrame, small, if head and head:IsA("BasePart") then head.Color else skin, life + 0.3, true) else nil
+	local straw = if bare then K.piece("Sandalia", host.CFrame, small, Color3.fromRGB(214, 172, 92), life + 0.3, true) else nil
+	for _, one in ipairs({ toes, straw } :: { any }) do
+		one.part.CastShadow = true
+	end
+	local foot = if leg and not bare then kit.solid(Enum.PartType.Block, Enum.Material.SmoothPlastic, skin, small, host.CFrame, life + 0.3) else nil
 	if fist then
 		fist.part.CastShadow = true
 	end
@@ -121,6 +129,10 @@ local function rig(host: BasePart, leg: boolean, life: number, hot: Color3?, glo
 		if fist then
 			fist.move(K.aim(tip, way) * CF(0, 0, -0.42 * size), V(1, 1, 1) * 0.56 * size)
 			fist.part.Color = if hot then skin:Lerp(if glow then hot:Lerp(glow, 0.72) else hot, heat) else skin -- a mão é a parte mais quente
+		elseif toes and straw then -- a sola bate de frente
+			local at = K.aim(tip, dir) * ANG(rad(90), 0, 0) * CF(0, 0.29 * size, -0.3 * size)
+			toes.move(at, V(1, 1, 1) * 0.86 * size)
+			straw.move(at, V(1, 1, 1) * 0.86 * size)
 		elseif foot then
 			foot.Size = V(1.08, 0.62, 1.7) * size
 			foot.CFrame = K.aim(tip, dir) * ANG(rad(90), 0, 0) * CF(0, 0, -0.3 * size) -- a sola bate de frente
@@ -136,6 +148,10 @@ local function rig(host: BasePart, leg: boolean, life: number, hot: Color3?, glo
 		end
 		if fist then
 			fist.part:Destroy()
+		end
+		if toes and straw then
+			toes.part:Destroy()
+			straw.part:Destroy()
 		end
 		if foot then
 			foot:Destroy()
@@ -195,7 +211,8 @@ function Borracha.arm(model: Model?, o: Arm)
 		return
 	end
 	local body: Model = model
-	local arm = rig(host, false, o.life, o.hot, o.glow, o.slim)
+	local leg = string.find(o.limb, "Leg") ~= nil
+	local arm = rig(host, leg, o.life, o.hot, o.glow, o.slim)
 	local points: { Vector3 } = {}
 	local last, lag = 0, o.lag or 15
 	K.Formas.animate(o.life, function(t: number)
@@ -222,7 +239,7 @@ function Borracha.arm(model: Model?, o: Arm)
 		local reach = hand - from
 		local size = o.size(now)
 		local thin = math.max(0.55, 1 - reach.Magnitude * 0.006) * (0.82 + 0.18 * math.min(size, 7))
-		arm.draw(points, thin, size, if reach.Magnitude > 0.1 then reach.Unit else V(0, 0, -1), if o.tint then math.clamp(o.tint(now), 0, 1) else 0)
+		arm.draw(points, thin, size, if o.sole then o.sole elseif reach.Magnitude > 0.1 then reach.Unit else V(0, 0, -1), if o.tint then math.clamp(o.tint(now), 0, 1) else 0)
 	end)
 	arm.clear()
 end

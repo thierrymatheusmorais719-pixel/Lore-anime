@@ -29,6 +29,7 @@ function RoupaLoja.start()
 						piece.Name = item.Name
 						piece:SetAttribute("Slot", item.Slot)
 						piece:SetAttribute("Forma", item.Forma)
+						piece:SetAttribute("Rosto", item.Rosto)
 						piece.Parent = shelf
 						return
 					end

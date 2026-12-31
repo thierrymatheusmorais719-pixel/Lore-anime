@@ -1,4 +1,4 @@
--- Testes do pedido "Gear 5": chão de borracha, cena de 7 s, guardião de ossos, golpes próprios dos doze, poderes aposentados e nomes.
+-- Testes do pedido "Gear 5": chão de borracha, cena de 8,4 s, guardião de ossos, golpes próprios dos doze, poderes aposentados e nomes.
 local ok, bad = 0, 0
 local function check(c, name, extra)
 	if c then ok += 1 print("  OK    " .. name) else bad += 1 print("  FALHA " .. name .. (extra ~= nil and ("  (" .. tostring(extra) .. ")") or "")) end
@@ -179,7 +179,7 @@ end
 trial()
 local rest = sunk()
 check(Piso.count() == 0 and tile.LocalTransparencyModifier == 0, "parado no Gear 5: o piso fica quieto e visível", Piso.count())
-pass(7.2, 203, 0) -- a cena
+pass(8.6, 203, 0) -- a cena
 check(Piso.count() == 0 and math.abs(sunk() - rest) < 0.4, "na cena o corpo não afunda no chão", sunk() - rest)
 root.AssemblyLinearVelocity = V(0, 50, 0)
 pass(0.1, 206, 50)

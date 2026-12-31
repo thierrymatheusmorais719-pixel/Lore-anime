@@ -95,7 +95,12 @@ check(char:GetAttribute("EmCena") == nil and not char:FindFirstChild("BocaBansho
 local function low() local y = 1e9 for _, b in ipairs(Fitas.points(char)) do for _, q in ipairs(b) do y = math.min(y, q.Y) end end return y end
 local torso = char.Torso
 SIM.frames(120)
-local still = torso.CFrame:PointToObjectSpace(Fitas.points(char)[2][9])
+local function mean() -- lugar médio em 3 s: o vento é sorteado, um quadro só não serve de medida
+	local sum = Vector3.zero
+	for _ = 1, 45 do SIM.frames(4) sum += torso.CFrame:PointToObjectSpace(Fitas.points(char)[2][9]) end
+	return sum / 45
+end
+local still = mean()
 check(still.Z > 0.4 and still.Y < -1.5, "paradas: caem atrás do corpo", still)
 local worst, stretch, sway, before = 1e9, 0, 0, Fitas.points(char)[2][9]
 for i = 1, 60 do
@@ -115,7 +120,7 @@ local run = torso.CFrame:PointToObjectSpace(Fitas.points(char)[2][9])
 check(run.Z > still.Z + 1, "correndo: elas ficam para trás, esticadas no ar", string.format("%.1f -> %.1f", still.Z, run.Z))
 check(stretch < 1.35, "o tecido não estica como borracha", stretch)
 SIM.frames(240)
-local again = torso.CFrame:PointToObjectSpace(Fitas.points(char)[2][9])
+local again = mean()
 check(math.abs(again.Z - still.Z) < 1.2, "parou: elas voltam a cair", again.Z)
 push(Vector3.new(400, 0, 0)) SIM.frames(3)
 check((Fitas.points(char)[1][9] - torso.Position).Magnitude < 12, "teleporte: elas vão junto")

@@ -105,17 +105,17 @@ local COVERS: { [Enum.AccessoryType]: boolean } = { [Enum.AccessoryType.Back] = 
 local HAIR: { [Enum.AccessoryType]: boolean } = { [Enum.AccessoryType.Hair] = true, [Enum.AccessoryType.Hat] = true }
 local FACE: { [Enum.AccessoryType]: boolean } = { [Enum.AccessoryType.Face] = true }
 RoupaModelo.Form = "RoupaDesperta" -- atributo do corpo: true = veste as peças de Forma "Desperto"
--- a pele do Shinra Banshoman (cabeça, tronco e braços) na cor das peças dele, e sem a camisa do avatar, que apareceria nas frestas
+-- a pele da forma desperta (cabeça, tronco e braços) na cor das peças dela (GameConfig.PeleDesperta), e sem a camisa do avatar, que apareceria nas frestas
 local SKINS: { { string } } = { { "Head", "HeadColor3", "Head" }, { "Torso", "TorsoColor3", "Torso" }, { "Right Arm", "RightArmColor3", "Torso" }, { "Left Arm", "LeftArmColor3", "Torso" } }
-local function tint(char: Model, own: { [string]: boolean }, robe: boolean)
+local function tint(char: Model, own: { [string]: boolean }, robe: boolean, skin: Color3)
 	local tones = char:FindFirstChildOfClass("BodyColors")
 	for _, s in ipairs(SKINS) do
 		local part = char:FindFirstChild(s[1])
 		if part and part:IsA("BasePart") and not own[s[3]] then
 			if tones then
-				set(tones, s[2], GameConfig.Banshoman.Skin)
+				set(tones, s[2], skin)
 			end
-			set(part, "Color", GameConfig.Banshoman.Skin)
+			set(part, "Color", skin)
 		end
 	end
 	if robe and not own.Torso then
@@ -178,6 +178,7 @@ function RoupaModelo.shop(char: Model, id: string, suit: Instance, own: { [strin
 				weld.Part0, weld.Part1, weld.C0 = host, part, at
 				weld.Parent = part
 				part.Parent = suit
+				mask = mask or piece:GetAttribute("Rosto") == true -- a cabeça inteira da loja já traz o rosto
 				if FACE[piece.AccessoryType] then
 					mask = true
 				elseif HAIR[piece.AccessoryType] then
@@ -196,8 +197,9 @@ function RoupaModelo.shop(char: Model, id: string, suit: Instance, own: { [strin
 			end
 		end
 	end
-	if form == "Desperto" and id == GameConfig.Banshoman.Power then
-		tint(char, own, robe)
+	local skin = GameConfig.PeleDesperta[id]
+	if form == "Desperto" and skin then
+		tint(char, own, robe, skin)
 	end
 	if robe or wig or mask then -- capa, ombreira ou cinto do avatar atravessaria a roupa; o cabelo e o chapéu dele, o cabelo do lutador
 		for _, item in ipairs(char:GetChildren()) do

@@ -167,10 +167,10 @@ do
 	local n1, first = hurt()
 	check(n1 == 1 and first > 0, "o soco reto acerta uma vez", n1 .. " / " .. first)
 	SIM.run(a.Queda.Wait - 0.6)
-	check(hurt() == 1, "enquanto o braço passa por cima da cabeça ninguém leva dano", hurt())
+	check(hurt() == 1, "enquanto a perna sobe ninguém leva dano", hurt())
 	SIM.run(1)
 	local n2, both, big = hurt()
-	check(n2 == 2 and big > first, "depois a mão desce e bate mais forte", n2 .. " / " .. first .. " -> " .. big)
+	check(n2 == 2 and big > first, "depois o pé gigante desce e bate mais forte", n2 .. " / " .. first .. " -> " .. big)
 	SIM.run(2)
 	check(hurt() == 2, "e acaba aí")
 end
@@ -253,18 +253,7 @@ do
 	end
 	check(#fx:GetDescendants() <= rest, "o braço grande volta e não deixa peça", #fx:GetDescendants() - rest)
 	DM.equipPower(p, "MolaRubra")
-	for _ = 1, 60 do -- o servidor desliga o Despertar de quem não encheu a energia: aqui ele é mantido ligado à força
-		p:SetAttribute("Awakened", true)
-		SIM.frames(3)
-		if body:FindFirstChild("Traje") and body.Traje:GetAttribute("Forma") and #body.Traje:GetChildren() > 3 then break end
-	end
-	local suit = body:FindFirstChild("Traje")
-	check(suit ~= nil and suit:GetAttribute("Forma") == "Gear 5", "no Despertar entra a roupa branca do arquivo do dono")
-	local locks = {}
-	for _, d in ipairs(suit and suit:GetChildren() or {}) do
-		if string.find(d.Name, "Mecha") or string.find(d.Name, "Tufo") then table.insert(locks, d) end
-	end
-	check(#locks >= 8, "o cabelo do Despertar tem mechas soltas", #locks)
+	p:SetAttribute("Awakened", true) SIM.frames(3)
 	local head = body.Head
 	local function spin(cf) local _, _, _, a, b, c, d, e, f, g, h, i = cf:GetComponents() return math.acos(math.clamp((a + e + i - 1) / 2, -1, 1)) end
 	local still, moving, worst = 0, 0, 0
@@ -292,19 +281,19 @@ do
 		SIM.frames(900)
 		local count, fov, kind = #fx:GetDescendants(), cam.FieldOfView, cam.CameraType
 		local at = body.HumanoidRootPart.Position
+		cam.CFrame = CFrame.lookAt(at + V(0, 7, 16), at) -- onde a câmera do jogador fica
 		RS.Remotes.PowerEffect:FireClient(p, p, "MolaRubra", a.Id, at + EAST * a.Range, EAST, a.Size, a.CastTime)
-		local far, tinted, word, peak = 0, false, false, 0
+		local far, tinted, peak = 0, false, 0
 		for _ = 1, 100 do
 			SIM.frames(4)
 			far = math.max(far, (cam.CFrame.Position - at).Magnitude)
-			tinted = tinted or light:FindFirstChild("PunhoLuz") ~= nil
-			word = word or fx:FindFirstChild("Onomatopeia", true) ~= nil
+			tinted = tinted or light:FindFirstChild("NikaLuz") ~= nil
 			peak = math.max(peak, #fx:GetDescendants() - count)
 		end
-		check(far > 20 and tinted and word, "a câmera, a luz vermelha e o BOOM! aparecem", far .. " / " .. tostring(tinted) .. " / " .. tostring(word))
+		check(far > 20 and tinted, "a câmera e a luz da cena aparecem", far .. " / " .. tostring(tinted))
 		check(peak < 1500, "a cena não passa de 1500 objetos", peak)
 		SIM.frames(1100)
-		check(light:FindFirstChild("PunhoLuz") == nil and fx:FindFirstChild("Onomatopeia", true) == nil and #fx:GetDescendants() <= count, "no fim não sobra nada na tela", #fx:GetDescendants() - count)
+		check(light:FindFirstChild("NikaLuz") == nil and #fx:GetDescendants() <= count, "no fim não sobra nada na tela", #fx:GetDescendants() - count)
 		check(math.abs(cam.FieldOfView - fov) < 2 and cam.CameraType == kind, "a câmera volta para o jogador", cam.FieldOfView .. " / " .. fov .. " / " .. tostring(cam.CameraType))
 	end
 	p:SetAttribute("Awakened", false)

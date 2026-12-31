@@ -21,7 +21,7 @@ me.Parent = workspace
 me:PivotTo(CFrame.new(0, 3, 0))
 p.Character = me
 local fxFolder = Instance.new("Folder")
-local REAL = PART == "aura" or PART == "sinal" or PART == "onda" or PART == "guerra" or PART == "elem" or PART == "quadro" or PART == "regente" or PART == "luta" or PART == "shinra" or PART == "zangetsu" or PART == "segurar" or PART == "pacote" or PART == "dash" or PART == "kame" or PART == "clique" or PART == "orbes" or PART == "esfera" or PART == "golpes" or PART == "gear5" or PART == "punho" or PART == "fogo" or PART == "roupa" or PART == "vigia" or PART == "imperfeito" or PART == "armadura" or PART == "animaossos" or PART == "animaarmadura" or PART == "animamadara" or PART == "vigiagolpes" or PART == "pisada" or PART == "olhar" or PART == "olharmadara" or PART == "nasce" or PART == "nasce2" or PART == "destroco" or PART == "neve" or PART == "eclipse" or PART == "raposa" or PART == "guardioes" or PART == "sabio" or PART == "rikudou" or PART == "quatro" or PART == "vento" or PART == "animakakashi" or PART == "animashisui" or PART == "animaituchi" or PART == "animagamabunta" or PART == "animadourada" or PART == "animakurama" -- roda o ClientController de verdade
+local REAL = PART == "aura" or PART == "sinal" or PART == "onda" or PART == "guerra" or PART == "elem" or PART == "quadro" or PART == "regente" or PART == "luta" or PART == "shinra" or PART == "zangetsu" or PART == "segurar" or PART == "pacote" or PART == "dash" or PART == "kame" or PART == "clique" or PART == "orbes" or PART == "esfera" or PART == "golpes" or PART == "gear5" or PART == "nika" or PART == "fogo" or PART == "roupa" or PART == "vigia" or PART == "imperfeito" or PART == "armadura" or PART == "animaossos" or PART == "animaarmadura" or PART == "animamadara" or PART == "vigiagolpes" or PART == "pisada" or PART == "olhar" or PART == "olharmadara" or PART == "nasce" or PART == "nasce2" or PART == "destroco" or PART == "neve" or PART == "eclipse" or PART == "raposa" or PART == "guardioes" or PART == "sabio" or PART == "rikudou" or PART == "quatro" or PART == "vento" or PART == "animakakashi" or PART == "animashisui" or PART == "animaituchi" or PART == "animagamabunta" or PART == "animadourada" or PART == "animakurama" -- roda o ClientController de verdade
 fxFolder.Name = if REAL then "Antiga" else "LocalFx" -- no sinal, quem cria a pasta é o ClientController
 fxFolder.Parent = workspace
 require(RS.Modules.Vfx).start(fxFolder)
@@ -89,7 +89,7 @@ local function export(name, eye, look, fov)
 				local _, solved = __MOCK_SOLVE(me)
 				d.CFrame = (solved[weld.Part0] or weld.Part0.CFrame) * weld.C0 * weld.C1:Inverse()
 			end
-			table.insert(list, part(if own then own elseif d.Parent and d.Parent.Parent and d.Parent.Parent.Name == "ExplosaoRosa" and d.ClassName == "MeshPart" then "Dono:" .. string.match(d.MeshId, "%d+$") elseif string.sub(d.Name, 1, 10) == "EstouroLuz" then "Sea:EstouroLuz/" .. string.sub(d.Name, 11) elseif d.Name == "Head" and d.Parent.Name == "Clone" then "Head" elseif d.Name == "SphereCore" then "Sea:Orbe/Massa" elseif d.Name == "SphereMist" then "Sea:Orbe/Massa" elseif d.Name == "SphereRim" then "Sea:Orbe/Borda" elseif d.Name == "SphereHalo" then "Sea:Orbe/Halo" elseif string.sub(d.Name, 1, 7) == "Energia" then "Sea:Energia/" .. string.sub(d.Name, 8) elseif string.sub(d.Name, 1, 7) == "Glaciar" then "Sea:Glaciar/" .. string.sub(d.Name, 8) elseif string.sub(d.Name, 1, 6) == "Rastro" then "Sea:Rastro/" .. string.sub(d.Name, 7) elseif string.sub(d.Name, 1, 6) == "Duelos" then "Sea:Duelos/" .. string.sub(d.Name, 7) elseif string.sub(d.Name, 1, 5) == "Lutas" and not SOLID[string.sub(d.Name, 6)] then "Sea:Lutas/" .. string.sub(d.Name, 6) elseif string.sub(d.Name, 1, 4) == "Fera" then "Sea:Fera/" .. string.sub(d.Name, 5) elseif string.sub(d.Name, 1, 8) == "Borracha" then "Sea:Borracha/" .. string.sub(d.Name, 9) elseif string.sub(d.Name, 1, 7) == "Reflexo" then "Sea:Reflexo/" .. string.sub(d.Name, 8) elseif string.sub(d.Name, 1, 6) == "Templo" then "Sea:Templo/" .. string.sub(d.Name, 7) elseif string.sub(d.Name, 1, 5) == "Corte" then "Sea:Corte/" .. string.sub(d.Name, 6) elseif string.sub(d.Name, 1, 7) == "Estouro" then "Sea:Estouro/" .. string.sub(d.Name, 8) elseif string.sub(d.Name, 1, 5) == "Sopro" then "Sea:Sopro/" .. string.sub(d.Name, 6) elseif string.sub(d.Name, 1, 6) == "Faisca" then "Sea:Faisca/" .. string.sub(d.Name, 7) elseif string.sub(d.Name, 1, 5) == "Nuvem" then "Sea:Nuvem/" .. string.sub(d.Name, 6) elseif string.sub(d.Name, 1, 6) == "Cupula" then "Sea:Cupula/" .. string.sub(d.Name, 7) elseif string.sub(d.Name, 1, 9) == "Santuario" then "Sea:Santuario/" .. string.sub(d.Name, 10) elseif string.sub(d.Name, 1, 6) == "Rochas" then "Sea:Rochas/" .. string.sub(d.Name, 7) elseif string.sub(d.Name, 1, 3) == "Lua" then "Sea:Lua/" .. string.sub(d.Name, 4) elseif string.sub(d.Name, 1, 7) == "Meteoro" then "Sea:Meteoro/" .. string.sub(d.Name, 8) elseif string.sub(d.Name, 1, 6) == "Zenite" and (d.Name == "ZeniteRock" or d.Name == "ZeniteGlow") then "Sea:Meteoro/" .. string.sub(d.Name, 7) elseif string.sub(d.Name, 1, 8) == "Explosao" then "Sea:Explosao/" .. string.sub(d.Name, 9) elseif giant then "Sea:Colosso/" .. (if string.find(d.Name, "Sword") then "Sword" else d.Name) else d.Shape and d.Shape.Name or "Block", d.Size, d.CFrame, d.Color, if d.Material.Name ~= "Neon" and d.Parent and d.Parent.Parent and d.Parent.Parent.Name == "ExplosaoRosa" then "Vento" else d.Material.Name, d.Transparency or 0))
+			table.insert(list, part(if own then own elseif d.Parent and d.Parent.Parent and d.Parent.Parent.Name == "ExplosaoRosa" and d.ClassName == "MeshPart" then "Dono:" .. string.match(d.MeshId, "%d+$") elseif string.sub(d.Name, 1, 10) == "EstouroLuz" then "Sea:EstouroLuz/" .. string.sub(d.Name, 11) elseif d.Name == "Head" and d.Parent.Name == "Clone" then "Head" elseif d.Name == "SphereCore" then "Sea:Orbe/Massa" elseif d.Name == "SphereMist" then "Sea:Orbe/Massa" elseif d.Name == "SphereRim" then "Sea:Orbe/Borda" elseif d.Name == "SphereHalo" then "Sea:Orbe/Halo" elseif string.sub(d.Name, 1, 7) == "Energia" then "Sea:Energia/" .. string.sub(d.Name, 8) elseif string.sub(d.Name, 1, 7) == "Glaciar" then "Sea:Glaciar/" .. string.sub(d.Name, 8) elseif string.sub(d.Name, 1, 6) == "Rastro" then "Sea:Rastro/" .. string.sub(d.Name, 7) elseif string.sub(d.Name, 1, 4) == "Nika" then "Sea:Nika/" .. string.sub(d.Name, 5) elseif string.sub(d.Name, 1, 6) == "Duelos" then "Sea:Duelos/" .. string.sub(d.Name, 7) elseif string.sub(d.Name, 1, 5) == "Lutas" and not SOLID[string.sub(d.Name, 6)] then "Sea:Lutas/" .. string.sub(d.Name, 6) elseif string.sub(d.Name, 1, 4) == "Fera" then "Sea:Fera/" .. string.sub(d.Name, 5) elseif string.sub(d.Name, 1, 8) == "Borracha" then "Sea:Borracha/" .. string.sub(d.Name, 9) elseif string.sub(d.Name, 1, 7) == "Reflexo" then "Sea:Reflexo/" .. string.sub(d.Name, 8) elseif string.sub(d.Name, 1, 6) == "Templo" then "Sea:Templo/" .. string.sub(d.Name, 7) elseif string.sub(d.Name, 1, 5) == "Corte" then "Sea:Corte/" .. string.sub(d.Name, 6) elseif string.sub(d.Name, 1, 7) == "Estouro" then "Sea:Estouro/" .. string.sub(d.Name, 8) elseif string.sub(d.Name, 1, 5) == "Sopro" then "Sea:Sopro/" .. string.sub(d.Name, 6) elseif string.sub(d.Name, 1, 6) == "Faisca" then "Sea:Faisca/" .. string.sub(d.Name, 7) elseif string.sub(d.Name, 1, 5) == "Nuvem" then "Sea:Nuvem/" .. string.sub(d.Name, 6) elseif string.sub(d.Name, 1, 6) == "Cupula" then "Sea:Cupula/" .. string.sub(d.Name, 7) elseif string.sub(d.Name, 1, 9) == "Santuario" then "Sea:Santuario/" .. string.sub(d.Name, 10) elseif string.sub(d.Name, 1, 6) == "Rochas" then "Sea:Rochas/" .. string.sub(d.Name, 7) elseif string.sub(d.Name, 1, 3) == "Lua" then "Sea:Lua/" .. string.sub(d.Name, 4) elseif string.sub(d.Name, 1, 7) == "Meteoro" then "Sea:Meteoro/" .. string.sub(d.Name, 8) elseif string.sub(d.Name, 1, 6) == "Zenite" and (d.Name == "ZeniteRock" or d.Name == "ZeniteGlow") then "Sea:Meteoro/" .. string.sub(d.Name, 7) elseif string.sub(d.Name, 1, 8) == "Explosao" then "Sea:Explosao/" .. string.sub(d.Name, 9) elseif giant then "Sea:Colosso/" .. (if string.find(d.Name, "Sword") then "Sword" else d.Name) else d.Shape and d.Shape.Name or "Block", d.Size, d.CFrame, d.Color, if d.Material.Name ~= "Neon" and d.Parent and d.Parent.Parent and d.Parent.Parent.Name == "ExplosaoRosa" then "Vento" else d.Material.Name, d.Transparency or 0))
 		end
 	end
 	local waves = workspace:FindFirstChild("OndasGear5")
@@ -109,8 +109,15 @@ local function export(name, eye, look, fov)
 	local sleeve, skin, pants, boot = rgb(38, 42, 58), rgb(234, 188, 152), rgb(30, 32, 44), rgb(74, 80, 100)
 	local BICOLOR = { ["Right Arm"] = { sleeve, skin }, ["Left Arm"] = { sleeve, skin }, ["Right Leg"] = { pants, boot }, ["Left Leg"] = { pants, boot } }
 	local LOOK = { Torso = rgb(44, 49, 68), UpperTorso = rgb(38, 42, 58), LowerTorso = rgb(30, 32, 44), RightUpperArm = rgb(38, 42, 58), LeftUpperArm = rgb(38, 42, 58), RightUpperLeg = rgb(30, 32, 44), LeftUpperLeg = rgb(30, 32, 44), RightLowerLeg = rgb(30, 32, 44), LeftLowerLeg = rgb(30, 32, 44) }
+	if NIKA then -- Gear 5: branco no lugar da roupa da loja
+		for _, limb in ipairs({ "Right Arm", "Left Arm" }) do BICOLOR[limb] = { NIKA[1], skin } end
+		for _, limb in ipairs({ "Right Leg", "Left Leg" }) do BICOLOR[limb] = { NIKA[2], NIKA[2] } end
+		LOOK.Torso = NIKA[1]
+	end
 	for _, d in ipairs(all) do
-		if cfs[d] and d.Parent and (d.Parent.Name == "EspadaDaCena" or d.Name == "Lamina" and (d:FindFirstChildOfClass("SpecialMesh") or d.ClassName == "MeshPart")) then
+		if d.Parent and d.Parent.Name == "NuvemGear5" and d.Parent.Parent == me then
+			if (d.LocalTransparencyModifier or 0) < 1 then table.insert(list, part("Sea:Nika/" .. string.sub(d.Name, 5), d.Size, if d.Anchored then d.CFrame else cfs[d], d.Color, "SmoothPlastic", 0)) end
+		elseif cfs[d] and d.Parent and (d.Parent.Name == "EspadaDaCena" or d.Name == "Lamina" and (d:FindFirstChildOfClass("SpecialMesh") or d.ClassName == "MeshPart")) then
 			table.insert(list, (owned(d, cfs[d])))
 		elseif string.sub(d.Name, 1, 4) == "Sign" and cfs[d] then
 			table.insert(list, part("Sea:Dedos/" .. (if d.Name == "SignFinger" then "Falange" else "Palma"), d.Size, cfs[d], d.Color, "SmoothPlastic", 0))
@@ -143,7 +150,7 @@ local function export(name, eye, look, fov)
 		local cf = camera.CFrame
 		eye, look, fov = cf.Position, cf.Position + cf.LookVector * 20, camera.FieldOfView
 	end
-	local g = game:GetService("Lighting"):FindFirstChild("VazioRoxoLuz") or game:GetService("Lighting"):FindFirstChild("PunhoLuz") or game:GetService("Lighting"):FindFirstChild("VigiaCrepusculo") or camera:FindFirstChild("ZeniteTons") or camera:FindFirstChild("RegenteTons") or camera:FindFirstChild("LuaVermelhaTons")
+	local g = game:GetService("Lighting"):FindFirstChild("VazioRoxoLuz") or game:GetService("Lighting"):FindFirstChild("NikaLuz") or game:GetService("Lighting"):FindFirstChild("VigiaCrepusculo") or camera:FindFirstChild("ZeniteTons") or camera:FindFirstChild("RegenteTons") or camera:FindFirstChild("LuaVermelhaTons")
 	g = game:GetService("Lighting"):FindFirstChild("ClaraoBijudama") or game:GetService("Lighting"):FindFirstChild("CenaQuatroCaudas") or g
 	local grade = if g and g.TintColor then string.format('"grade":[%d,%d,%d,%.3f,%.3f],', g.TintColor.R * 255, g.TintColor.G * 255, g.TintColor.B * 255, g.Brightness or 0, g.Contrast or 0) else ""
 	local gui = p.PlayerGui:FindFirstChild("ImpactFrames")
@@ -667,7 +674,7 @@ if REAL then -- expansão de domínio com o ClientController real: sinal de mão
 			end
 		end
 	end
-	if PART == "gear5" or PART == "punho" then -- a cena do Gear 5 e o chão de borracha (GUERRA = "pecas": sem malha editável)
+	if PART == "gear5" then -- a cena do Gear 5 e o chão de borracha (GUERRA = "pecas": sem malha editável)
 		local fire, Asset = RS.Remotes.PowerEffect, game:GetService("AssetService")
 		local create, mesh = Asset.CreateEditableMesh, nil
 		ground.Shape, ground.Transparency, ground.LocalTransparencyModifier, ground.Anchored = Enum.PartType.Block, 0, 0, true
@@ -733,30 +740,6 @@ if REAL then -- expansão de domínio com o ClientController real: sinal de mão
 			for i, q in ipairs(mesh.at) do local w = part.CFrame:PointToWorldSpace(q) table.insert(v, string.format("%.2f,%.3f,%.2f", w.X, w.Y, w.Z)) end
 			for _, t in ipairs(mesh.tris3) do table.insert(f, string.format("%d,%d,%d", t[1] - 1, t[2] - 1, t[3] - 1)) end
 			return OUT .. string.format('"rubber":{"v":[%s],"i":[%s]},', table.concat(v, ","), table.concat(f, ","))
-		end
-		if PART == "punho" then -- Luffy no Despertar: o soco com pancada (Z) e a cena do golpe final (V), com a câmera da própria cena
-			local PowerConfig = require(RS.Modules.PowerConfig)
-			local fire = RS.Remotes.PowerEffect
-			me:FindFirstChildOfClass("Humanoid").Health = 100
-			p:SetAttribute("EquippedPower", "MolaRubra")
-			for _, d in ipairs(me:GetChildren()) do if d:IsA("BasePart") then d.Color = rgb(234, 188, 152) end end
-			p:SetAttribute("Awakened", true)
-			p:SetAttribute("AwakenUntil", workspace:GetServerTimeNow() + 150)
-			SIM.frames(900) -- o chão de borracha da cena do Despertar assenta
-			for _, o in ipairs({ { "Z", "MolaRubraAltaZ", { 0.2, 0.4, 0.5, 0.75, 1, 1.16, 1.28, 1.36, 1.43, 1.6, 1.9 } }, { "V", "MolaRubraAltaV", { 0.22, 0.6, 1.1, 1.35, 1.6, 1.85, 2.2, 2.55, 2.8, 3.2, 3.6, 3.9, 4.15, 4.34, 4.5, 4.8, 5.2, 5.6 } } }) do
-				if GUERRA == "" or GUERRA == o[1] then
-					local a = PowerConfig.ability("MolaRubra", o[2])
-					fire:FireClient(p, p, "MolaRubra", a.Id, if o[1] == "V" then ORIGIN + AHEAD * a.Range else ORIGIN, AHEAD, a.Size, a.CastTime)
-					local now = 0
-					for i, t in ipairs(o[3]) do
-						SIM.frames(math.round((t - now) * 60)) now = t
-						local name = string.format("luta_punho_%s%02d", o[1], i)
-						if o[1] == "V" then export(name) else export(name, V(-46, 17, 3), V(0, 9, -14), 62) end
-					end
-					SIM.frames(600)
-				end
-			end
-			return
 		end
 		local tag = "luta_gear5" .. (if GUERRA == "pecas" then "p" else "") .. "_"
 		local root = me.HumanoidRootPart
@@ -974,6 +957,80 @@ if REAL then -- expansão de domínio com o ClientController real: sinal de mão
 		end
 		return
 	end
+	if PART == "nika" then -- o Gear 5. GUERRA = uma tecla ("Z", "X", "C", "V", "F"), "clique", "cena" ou "nuvem" (a física). A roupa da loja não aparece aqui: só a cor
+		local fire = RS.Remotes.PowerEffect
+		p:SetAttribute("EquippedPower", "MolaRubra")
+		local function pale() NIKA = { rgb(244, 245, 250), rgb(240, 241, 247) } end
+		NIKA = { rgb(206, 44, 44), rgb(64, 96, 180) }
+		for n, c in pairs({ Head = 1, ["Right Arm"] = 1, ["Left Arm"] = 1, ["Right Leg"] = 2, ["Left Leg"] = 2 }) do me[n].Color = if c == 1 then rgb(234, 188, 152) else rgb(244, 245, 250) end
+		SIM.frames(240)
+		p:SetAttribute("AwakenedUntil", workspace:GetServerTimeNow() + 150) p:SetAttribute("AwakenedDuration", 150)
+		p:SetAttribute("Awakened", true)
+		if GUERRA == "cena" then
+			fire:FireClient(p, p, "MolaRubra", "Awaken", ORIGIN)
+			local list = { 20, 37, 64, 84, 106, 128, 150, 160, 176, 200, 212, 236, 246, 262, 300, 316, 330, 338, 352, 380, 420, 428, 450, 490 }
+			for f = 1, list[#list] do
+				SIM.frames(1)
+				if f == 157 then pale() end
+				if table.find(list, f) then export(string.format("luta_nika_cena_%03d", f)) end
+			end
+			return
+		end
+		SIM.frames(400) pale() SIM.frames(120)
+		if GUERRA == "nuvem" then -- parado (três lados), correndo, freando, virando e caindo
+			local Ani = require(RS.Modules.AnimationSystem.R6AnimationController)
+			Ani.detach(me) Ani.attach(me, p, true)
+			me.Humanoid.FloorMaterial = Enum.Material.Grass
+			SIM.frames(200)
+			local n = 0
+			local function snap(x, y, z) n += 1 local o = me:GetPivot().Position - ORIGIN export("luta_nika_nuvem_" .. n, o + V(x, y, z), o + V(0, 3.2, 0), 46) end
+			snap(-4, 4.4, -10) snap(5, 5, 10) snap(-11, 4.4, 0)
+			for f = 1, 90 do
+				me.HumanoidRootPart.AssemblyLinearVelocity = V(0, 0, -24)
+				me:PivotTo(me:GetPivot() + V(0, 0, -0.4)) SIM.frames(1)
+			end
+			snap(-11, 4.4, 1)
+			me.HumanoidRootPart.AssemblyLinearVelocity = V()
+			SIM.frames(9) snap(-11, 4.4, 0)
+			me.Humanoid.FloorMaterial = Enum.Material.Air
+			for f = 1, 30 do me:PivotTo(me:GetPivot() + V(0, 0.5, 0)) SIM.frames(1) end
+			for f = 1, 24 do me:PivotTo(me:GetPivot() - V(0, 0.6, 0)) SIM.frames(1) end
+			snap(-4, 4.4, -10)
+			return
+		end
+		local folder = workspace:FindFirstChild("Enemies") or Instance.new("Folder")
+		folder.Name, folder.Parent = "Enemies", workspace
+		FOE = SIM.makeR15(1)
+		FOE.Name, FOE.Parent = "Bandido", folder
+		if GUERRA == "clique" then
+			FOE:PivotTo(CFrame.lookAt(V(0, 3, -9), V(0, 3, 0)))
+			local Nika = require(RS.Modules.VfxNika)
+			for step = 1, 5 do
+				Nika.blow(me, ORIGIN, AHEAD, step)
+				SIM.frames(8)
+				export("luta_nika_clique_" .. step, V(-13, 7, -11), V(0, 3, -4), 52)
+				SIM.frames(60)
+			end
+			return
+		end
+		local a = require(RS.Modules.PowerConfig).slot("MolaRubra", GUERRA, true)
+		FOE:PivotTo(CFrame.lookAt(V(0, 3, -({ Z = 24, X = 9, C = 26, V = 24, F = 7 })[GUERRA]), V(0, 3, 0)))
+		local at = ORIGIN + AHEAD * (if a.Shape == "Burst" then a.Range else 0)
+		fire:FireClient(p, p, "MolaRubra", a.Id, at, AHEAD, if a.Shape == "Shield" then a.Duration else a.Size, a.CastTime)
+		local list = ({ Z = { 10, 20, 27, 34, 38, 44, 60, 76, 84, 90, 96, 106 }, X = { 14, 22, 28, 34, 46, 58, 63, 70 }, C = { 2, 5, 9, 13, 17, 20, 28 }, V = { 16, 40, 58, 76, 100, 116, 128, 150, 180, 214, 236, 250, 258, 264, 276, 300, 330 }, F = { 14, 40, 47, 54, 62, 72 } })[GUERRA]
+		local views = { Z = { V(-34, 16, 6), V(0, 9, -14) }, X = { V(-15, 8, -14), V(0, 3.5, -5) }, C = { V(-32, 13, -8), V(0, 3, -22) }, V = { V(-46, 20, 14), V(0, 12, -14) }, F = { V(-14, 9, -14), V(0, 3, 0) } }
+		local n = 0
+		for f = 1, list[#list] do
+			if GUERRA == "F" and f == 44 then fire:FireClient(p, p, "MolaRubra", a.Id, ORIGIN, AHEAD, "quebra", a.Size) end
+			SIM.frames(1)
+			if GUERRA == "C" then me:PivotTo(CFrame.lookAt(V(0, 3, -math.min(a.Range, a.Speed * f / 60)), V(0, 3, -200))) end
+			if table.find(list, f) then
+				local name = string.format("luta_nika_%s_%03d", GUERRA, f)
+				if GUERRA == "V" then export(name) else export(name, views[GUERRA][1], views[GUERRA][2], 60) end
+			end
+		end
+		return
+	end
 	if PART == "zangetsu" then -- o Ichigo sem a Bankai. GUERRA = uma tecla ("Z", "X", "C", "V", "F") ou "clique"
 		local fire = RS.Remotes.PowerEffect
 		p:SetAttribute("EquippedPower", "Umbral")
@@ -1047,7 +1104,7 @@ if REAL then -- expansão de domínio com o ClientController real: sinal de mão
 		p:SetAttribute("EquippedPower", "RastroSolar")
 		local function skin(limbs, body, legs) for _, n in ipairs(limbs) do me[n].Color = body end me["Right Leg"].Color, me["Left Leg"].Color = legs, legs end
 		skin({ "Torso", "Right Arm", "Left Arm" }, rgb(34, 38, 48), rgb(26, 28, 36))
-		local function grey() skin({ "Head", "Torso", "Right Arm", "Left Arm" }, GameConfig.Banshoman.Skin, rgb(20, 20, 24)) end
+		local function grey() skin({ "Head", "Torso", "Right Arm", "Left Arm" }, GameConfig.PeleDesperta.RastroSolar, rgb(20, 20, 24)) end
 		SIM.frames(240)
 		local function wake(second)
 			p:SetAttribute("AwakenedUntil", workspace:GetServerTimeNow() + 90) p:SetAttribute("AwakenedDuration", 90)

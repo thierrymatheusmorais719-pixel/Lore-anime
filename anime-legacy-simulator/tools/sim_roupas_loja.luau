@@ -8,9 +8,9 @@ local RS, SSS = game:GetService("ReplicatedStorage"), game:GetService("ServerScr
 local GameConfig = require(RS.Modules.GameConfig)
 local PowerConfig = require(RS.Modules.PowerConfig)
 local SIX = { "Moncao", "MolaRubra", "RastroSolar", "Fornalha", "Estuario", "Penumbra" }
-local FIELD = { Cabelo = "HairAccessory", Manga = "ShouldersAccessory", Frente = "FrontAccessory", Cintura = "WaistAccessory", Costas = "BackAccessory", Mascara = "FaceAccessory", Camisa = "Shirt", Calca = "Pants" }
-local POINT = { Cabelo = "HairAttachment", Frente = "BodyFrontAttachment", Cintura = "WaistCenterAttachment", Costas = "BodyBackAttachment", Mascara = "FaceFrontAttachment" }
-local LIMB = { Cabelo = "Head", Frente = "Torso", Cintura = "Torso", Costas = "Torso", Mascara = "Head" }
+local FIELD = { Cabelo = "HairAccessory", Manga = "ShouldersAccessory", Frente = "FrontAccessory", Cintura = "WaistAccessory", Costas = "BackAccessory", Mascara = "FaceAccessory", Cabeca = "HatAccessory", Camisa = "Shirt", Calca = "Pants" }
+local POINT = { Cabelo = "HairAttachment", Frente = "BodyFrontAttachment", Cintura = "WaistCenterAttachment", Costas = "BodyBackAttachment", Mascara = "FaceFrontAttachment", Cabeca = "HatAttachment" }
+local LIMB = { Cabelo = "Head", Frente = "Torso", Cintura = "Torso", Costas = "Torso", Mascara = "Head", Cabeca = "Head" }
 local KNOWN, seen, twice = {}, {}, 0
 for _, list in pairs(GameConfig.RoupaLutadores) do
 	for _, item in ipairs(list) do
@@ -41,7 +41,7 @@ game:GetService("Players").CreateHumanoidModelFromDescriptionAsync = function(_,
 		elseif item then
 			local x, h, a = Instance.new("Accessory"), Instance.new("Part"), Instance.new("Attachment")
 			h.Name, h.Parent, x.Parent = "Handle", x, m
-			a.Name, a.CFrame, a.Parent = POINT[slot] or (if item.Name == "Manga1" then "RightShoulderAttachment" else "LeftShoulderAttachment"), CFrame.new(), h
+			a.Name, a.CFrame, a.Parent = POINT[slot] or (if item.Name == "Manga1" or item.Name == "Manga5D" then "RightShoulderAttachment" else "LeftShoulderAttachment"), CFrame.new(), h
 			return m
 		end
 	end
@@ -73,10 +73,10 @@ for _, s in ipairs(GAME.client) do
 	if s.Name == "ClientController" then SIM.runScript(s) end
 end
 local Lutas = require(RS.Modules.Lutas)
-local function look(who, id) -- confere tudo de um lutador; devolve o que estiver errado
+local function look(who, id, form) -- confere tudo de um lutador; devolve o que estiver errado
 	local suit, wrong, solid = who:FindFirstChild("Traje"), {}, 0
 	for _, item in ipairs(GameConfig.RoupaLutadores[id]) do
-		if item.Forma == "Desperto" then continue end -- a do Shinra Banshoman é do sim_shinra
+		if item.Forma and item.Forma ~= (form or "Normal") then continue end -- a do Shinra Banshoman é do sim_shinra
 		if item.Slot == "Camisa" or item.Slot == "Calca" then
 			local c = who:FindFirstChildOfClass(FIELD[item.Slot])
 			if not c or c[c.ClassName .. "Template"] ~= "rbxassetid://" .. item.Id then table.insert(wrong, item.Name) end
@@ -84,7 +84,7 @@ local function look(who, id) -- confere tudo de um lutador; devolve o que estive
 			solid += 1
 			local part = suit and suit:FindFirstChild(item.Name)
 			local weld = part and part:FindFirstChildOfClass("Weld")
-			local limb = LIMB[item.Slot] or (if item.Name == "Manga1" then "Right Arm" else "Left Arm")
+			local limb = LIMB[item.Slot] or (if item.Name == "Manga1" or item.Name == "Manga5D" then "Right Arm" else "Left Arm")
 			if not weld or not weld.Part0 or weld.Part0.Name ~= limb or part.Anchored or part.CanCollide then table.insert(wrong, item.Name) end
 		end
 	end
@@ -110,15 +110,15 @@ p:SetAttribute("AwakenedUntil", workspace:GetServerTimeNow() + GameConfig.Awaken
 p:SetAttribute("Awakened", true)
 SIM.frames(60)
 check(look(char, "MolaRubra") == "", "no começo da cena do Gear 5 ele ainda está de casaco vermelho", look(char, "MolaRubra"))
-for _ = 1, 60 do
-	SIM.frames(10)
-	if char:FindFirstChild("Traje") and char.Traje:GetAttribute("Forma") then break end
-end
-local suit = char:FindFirstChild("Traje")
-check(suit and suit:GetAttribute("Forma") == "Gear 5" and suit:FindFirstChild("Casaco") == nil and suit:FindFirstChild("Cabelo") == nil and hair.Transparency == 1, "no Gear 5 só fica a roupa branca")
-check(shirt.ShirtTemplate == "rbxassetid://7", "e a camisa do casaco sai")
+SIM.frames(120)
+check(look(char, "MolaRubra", "Desperto") == "", "no meio da cena entra a skin 3D do Gear 5, cada peça no membro certo", look(char, "MolaRubra", "Desperto"))
+check(char.Traje:FindFirstChild("Casaco") == nil and char.Traje:FindFirstChild("Cabelo") == nil and hair.Transparency == 1, "o casaco vermelho e o chapéu saem")
+check(char:FindFirstChildOfClass("Shirt").ShirtTemplate == "" and char.Head.Color == GameConfig.PeleDesperta.MolaRubra, "o peito aberto não mostra a camisa do avatar e a pele combina com as peças")
+local Nuvem = require(RS.Modules.NuvemGear5)
+check(Nuvem.has(char) and #char.NuvemGear5:GetChildren() == Nuvem.Half * 2 + 10, "a nuvem e as mechas do cabelo aparecem", char:FindFirstChild("NuvemGear5") and #char.NuvemGear5:GetChildren())
 p:SetAttribute("Awakened", false)
 SIM.frames(120)
+check(not Nuvem.has(char) and char:FindFirstChild("NuvemGear5") == nil, "no fim a nuvem some sem deixar peça")
 check(look(char, "MolaRubra") == "", "no fim do Gear 5 volta o casaco vermelho com o chapéu", look(char, "MolaRubra"))
 DM.givePower(p, "Vendaval")
 DM.equipPower(p, "Vendaval")
