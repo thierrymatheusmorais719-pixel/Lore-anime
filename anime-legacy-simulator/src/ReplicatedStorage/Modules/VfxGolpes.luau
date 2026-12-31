@@ -61,8 +61,8 @@ local PLANO: { [string]: Plan } = {
 	ArcoVoltaicoBaseC = { bate = { "Faisca", 0.9 }, fim = { "Choque", 0.9 } }, ArcoVoltaicoBaseV = { bate = { "Riscos", 1.2, AZURE } }, ArcoVoltaicoBaseF = { bate = { "Faisca", 1 } },
 	ArcoVoltaicoAltaZ = { fim = { "Faisca", 1.8 } }, ArcoVoltaicoAltaX = { bate = { "Escuro", 1.7 } },
 	-- ICHIGO: cortes vermelhos e a energia que se parte em cacos
-	-- ICHIGO: Getsuga, Scream e Cero são só os arquivos dele (VfxIchigo); daqui vêm o passo, o avanço e a guarda
-	UmbralBaseC = { bate = { "Corte", 1.3, RED } }, UmbralBaseF = { bate = { "Corte", 1, RED } }, UmbralAltaC = { bate = { "Corte", 1.6, RED } },
+	-- ICHIGO: Getsuga, Scream e Cero são só os arquivos dele (VfxIchigo); daqui vem o avanço. Sem a Bankai, o VfxShikai chama o pacote sozinho
+	UmbralAltaC = { bate = { "Corte", 1.6, RED } },
 	-- ZORO: cortes, riscos cruzados e anéis de lâmina, no verde dele
 	MoncaoBaseZ = { bate = { "Riscos", 1.3, GREEN }, fim = { "Corte", 1.6, GREEN } }, MoncaoBaseX = { bate = { "Aneis", 1.5, GREEN } }, MoncaoBaseC = { fim = { "Corte", 1.9, GREEN } },
 	MoncaoBaseV = { bate = { "Riscos", 1.8, GREEN } }, MoncaoBaseF = { bate = { "Faisca", 0.9, GREEN } },
@@ -367,9 +367,10 @@ function VfxGolpes.punch(who: any, from: Vector3, target: Vector3, step: number,
 		return
 	end
 	local look = pair[if step >= 5 then 2 else 1]
+	local tint = if id == "Umbral" and not who:GetAttribute("Awakened") then AZURE else look[3] -- Ichigo sem a Bankai é azul
 	local way = (target - from) * Vector3.new(1, 0.3, 1)
 	task.delay(delay, function()
-		VfxGolpes.hit(look[1], aim(target, if way.Magnitude > 0.1 then way.Unit else Vector3.new(0, 0, -1)), look[2], look[3])
+		VfxGolpes.hit(look[1], aim(target, if way.Magnitude > 0.1 then way.Unit else Vector3.new(0, 0, -1)), look[2], tint)
 	end)
 end
 

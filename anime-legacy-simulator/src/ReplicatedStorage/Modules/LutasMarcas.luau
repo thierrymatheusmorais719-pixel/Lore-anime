@@ -19,6 +19,7 @@ local VfxDesenho = require(script.Parent:WaitForChild("VfxDesenho"))
 local Audio = require(script.Parent:WaitForChild("Audio"))
 local Temas = require(script.Parent:WaitForChild("LutasTemas"))
 local VfxVazio = require(script.Parent:WaitForChild("VfxVazio"))
+local VfxShikai = require(script.Parent:WaitForChild("VfxShikai"))
 local VfxRastro = require(script.Parent:WaitForChild("VfxRastro"))
 local LutasVento = require(script.Parent:WaitForChild("LutasVento"))
 local ArcoArtes = require(script.Parent:WaitForChild("ArcoArtes"))
@@ -916,7 +917,10 @@ local SPECIAL: { [string]: K.Draw } = {
 	}),
 }
 
-for id, draw in pairs(VfxIchigo.Draw) do -- Getsuga, Scream e Cero do Umbral, com os arquivos do dono do jogo
+for id, draw in pairs(VfxShikai.Draw) do -- o Umbral sem a Bankai: Getsuga azul, combo, passo, guarda e o Getsuga gigante
+	SPECIAL[id] = draw
+end
+for id, draw in pairs(VfxIchigo.Draw) do -- Getsuga, Scream e Cero da Bankai, com os arquivos do dono do jogo
 	SPECIAL[id] = draw
 end
 for id, draw in pairs(VfxSukuna.Draw) do -- os golpes do Ruptura, com os arquivos do dono do jogo

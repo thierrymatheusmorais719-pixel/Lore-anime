@@ -21,7 +21,7 @@ me.Parent = workspace
 me:PivotTo(CFrame.new(0, 3, 0))
 p.Character = me
 local fxFolder = Instance.new("Folder")
-local REAL = PART == "aura" or PART == "sinal" or PART == "onda" or PART == "guerra" or PART == "elem" or PART == "quadro" or PART == "regente" or PART == "luta" or PART == "shinra" or PART == "segurar" or PART == "pacote" or PART == "dash" or PART == "kame" or PART == "clique" or PART == "orbes" or PART == "esfera" or PART == "golpes" or PART == "gear5" or PART == "punho" or PART == "fogo" or PART == "roupa" or PART == "vigia" or PART == "imperfeito" or PART == "armadura" or PART == "animaossos" or PART == "animaarmadura" or PART == "animamadara" or PART == "vigiagolpes" or PART == "pisada" or PART == "olhar" or PART == "olharmadara" or PART == "nasce" or PART == "nasce2" or PART == "destroco" or PART == "neve" or PART == "eclipse" or PART == "raposa" or PART == "guardioes" or PART == "sabio" or PART == "rikudou" or PART == "quatro" or PART == "vento" or PART == "animakakashi" or PART == "animashisui" or PART == "animaituchi" or PART == "animagamabunta" or PART == "animadourada" or PART == "animakurama" -- roda o ClientController de verdade
+local REAL = PART == "aura" or PART == "sinal" or PART == "onda" or PART == "guerra" or PART == "elem" or PART == "quadro" or PART == "regente" or PART == "luta" or PART == "shinra" or PART == "zangetsu" or PART == "segurar" or PART == "pacote" or PART == "dash" or PART == "kame" or PART == "clique" or PART == "orbes" or PART == "esfera" or PART == "golpes" or PART == "gear5" or PART == "punho" or PART == "fogo" or PART == "roupa" or PART == "vigia" or PART == "imperfeito" or PART == "armadura" or PART == "animaossos" or PART == "animaarmadura" or PART == "animamadara" or PART == "vigiagolpes" or PART == "pisada" or PART == "olhar" or PART == "olharmadara" or PART == "nasce" or PART == "nasce2" or PART == "destroco" or PART == "neve" or PART == "eclipse" or PART == "raposa" or PART == "guardioes" or PART == "sabio" or PART == "rikudou" or PART == "quatro" or PART == "vento" or PART == "animakakashi" or PART == "animashisui" or PART == "animaituchi" or PART == "animagamabunta" or PART == "animadourada" or PART == "animakurama" -- roda o ClientController de verdade
 fxFolder.Name = if REAL then "Antiga" else "LocalFx" -- no sinal, quem cria a pasta é o ClientController
 fxFolder.Parent = workspace
 require(RS.Modules.Vfx).start(fxFolder)
@@ -970,6 +970,34 @@ if REAL then -- expansão de domínio com o ClientController real: sinal de mão
 			for i, f in ipairs({ 50, 66, 84, 110, 150, 195, 245, 295 }) do
 				SIM.frames(f - last) last = f
 				export("luta_vento_rikudou_bomba" .. i, V(-300, 80, 120), V(0, 60, -110), 66)
+			end
+		end
+		return
+	end
+	if PART == "zangetsu" then -- o Ichigo sem a Bankai. GUERRA = uma tecla ("Z", "X", "C", "V", "F") ou "clique"
+		local fire = RS.Remotes.PowerEffect
+		p:SetAttribute("EquippedPower", "Umbral")
+		for _, n in ipairs({ "Torso", "Right Arm", "Left Arm", "Right Leg", "Left Leg" }) do me[n].Color = rgb(24, 24, 30) end
+		SIM.frames(300)
+		local a = require(RS.Modules.PowerConfig).slot("Umbral", GUERRA, false)
+		local folder = workspace:FindFirstChild("Enemies") or Instance.new("Folder")
+		folder.Name, folder.Parent = "Enemies", workspace
+		FOE = SIM.makeR15(1)
+		FOE.Name, FOE.Parent = "Bandido", folder
+		local far = if GUERRA == "Z" then 40 elseif GUERRA == "V" then 60 elseif GUERRA == "C" then 20 else 7
+		FOE:PivotTo(CFrame.lookAt(V(0, 3, -far), V(0, 3, 0)))
+		local at = ORIGIN + AHEAD * (if a.Shape == "Burst" then a.Range else 0)
+		fire:FireClient(p, p, "Umbral", a.Id, at, AHEAD, if a.Shape == "Counter" then a.Duration elseif a.Shape == "Blink" then a.Range else a.Size, a.CastTime)
+		if GUERRA == "C" then me:PivotTo(CFrame.lookAt(V(0, 3, -a.Range), V(0, 3, -a.Range - 5))) end
+		local list = ({ Z = { 24, 48, 56, 62, 68, 76, 84, 96 }, X = { 14, 25, 39, 54, 68, 84, 97, 104, 112 }, C = { 3, 8, 14, 19, 24, 32 }, V = { 20, 55, 84, 97, 104, 114, 128, 144, 156 }, F = { 14, 40, 48, 54, 62 } })[GUERRA]
+		local views = { Z = { V(-19, 9, 7), V(0, 5, -13) }, X = { V(-14, 8, -13), V(0, 3.5, -3) }, C = { V(-26, 11, -4), V(0, 3, -17) }, V = { V(-40, 17, 16), V(0, 10, -26) }, F = { V(-13, 8, -13), V(0, 3, 0) } }
+		for f = 1, list[#list] do
+			if GUERRA == "F" and f == 44 then fire:FireClient(p, p, "Umbral", a.Id, ORIGIN, AHEAD, "quebra", a.Size) end
+			SIM.frames(1)
+			if table.find(list, f) then
+				export(string.format("luta_zang_%s_%03d", GUERRA, f), views[GUERRA][1], views[GUERRA][2], 60)
+				if GUERRA == "Z" and f == 68 then export("luta_zang_Z_frente", V(-13, 6, -46), V(0, 5, -14), 60) end
+				if GUERRA == "V" and f == 114 then export("luta_zang_V_frente", V(-20, 8, -84), V(0, 11, -26), 60) end
 			end
 		end
 		return

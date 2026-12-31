@@ -43,7 +43,7 @@ local EXTRA: { [string]: { string } } = { Templo = {}, Reflexo = {}, Santuario =
 	Estouro = { "EstouroPonta1", "EstouroPonta2", "EstouroCoroa1", "EstouroCoroa2", "EstouroGiro1", "EstouroRacha1" },
 	Sopro = { "Sopro1", "Sopro2" },
 	EstouroLuz = { "Luz1", "Luz2", "Luz3" },
-	Rastro = { "Fogo1", "Fogo2", "Fogo3", "FogoLuz1", "FogoLuz2", "FogoLuz3", "Cometa", "CometaLuz", "Mare", "MareEspuma", "Fenda", "Flor", "FlorMiolo" },
+	Rastro = { "Fogo1", "Fogo2", "Fogo3", "FogoLuz1", "FogoLuz2", "FogoLuz3", "Cometa", "CometaLuz", "Mare", "MareEspuma", "Fenda", "Flor", "FlorMiolo", "Getsuga", "GetsugaLuz" },
 	Duelos = { "Corvo", "Lobo", "PunhoTronco", "Espinho", "Rocha" },
 	Lutas = { "Folha", "Petala", "Pena", "Lamina", "Punho", "Braco", "Lanterna", "Estrela", "Respingo1", "Respingo2", "Gota", "Carpa", "Bobina" },
 	Fera = { "Cabeca", "Mandibula", "Galhada", "Crina", "Gomo", "GomoB", "Rabo", "Pata" },

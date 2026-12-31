@@ -203,7 +203,7 @@ if sys.argv[3:4] and sys.argv[3].startswith("sukuna"): NOME="SukunaPack"
 QPS={}
 if sys.argv[3:]==["ichigo"]: NOME="IchigoPack"; PLAN={"IchigoGetsuga":("Getsuga",False,None,"Getsuga: o corte com a espada na mão esquerda, aos 0,98 s"),"IchigoScream":("Scream",False,None,"Scream: o grito, aos 1,15 s"),"IchigoCero":("Ichigo",False,None,"Cero: junta a carga aos 0,32 s e solta aos 1,82 s")}; QPS={"IchigoScream":30,"IchigoCero":30}
 if sys.argv[3:]==["bankai"]: NOME="BankaiPack"; PLAN={"IchigoBankai":("KeyframeSequence",False,None,"a cena do Bankai inteira")}
-if sys.argv[3:]==["zangetsu"]: NOME="ZangetsuPack"; PUNHO="handle"; PLAN={"ZangetsuParado":("idle",True,None,"parado"),"ZangetsuAnda":("walk",True,"frente","andar"),"ZangetsuCorre":("run",True,"frente","correr"),"ZangetsuSaca":("equip",False,None,"sacar a espada")}; QPS={"ZangetsuParado":20}
+if sys.argv[3:]==["zangetsu"]: NOME="ZangetsuPack"; PUNHO="handle"; PLAN={"ZangetsuParado":("idle",True,None,"parado"),"ZangetsuAnda":("walk",True,"frente","andar"),"ZangetsuCorre":("run",True,"frente","correr"),"ZangetsuSaca":("equip",False,None,"sacar a espada"),"ZangetsuGiro":("skill1",False,None,"avança girando a espada")}; QPS={"ZangetsuParado":20}
 if TRECHOS: PLAN={k:(v[0],False,None,v[1]) for k,v in TRECHOS.items()}
 mao={} # giro do punho dentro da mão ao longo do arquivo
 def punho(t): # lâmina para -Z e fio para -Y, no espaço do braço

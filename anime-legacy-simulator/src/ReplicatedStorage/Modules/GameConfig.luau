@@ -27,6 +27,7 @@ export type Power = {
 	SkillRadius: number, -- raio da área (studs)
 	SkillWindup: number?, -- segundos parado antes de a Skill sair (sem isto sai na hora)
 	SecondaryColor: Color3, -- segunda cor dos efeitos (núcleo do raio, faíscas)
+	CorNormal: { Color3 }?, -- { cor, miolo } de quem luta com outra cor antes do Despertar (Ichigo: azul; a Bankai é vermelha)
 	UltimateName: string, -- golpe final (tecla R): raio na direção em que o jogador olha
 	UltimateCooldown: number, -- segundos
 	UltimateDamageMultiplier: number, -- dano = dano do golpe x este valor
@@ -1385,6 +1386,15 @@ end
 
 function GameConfig.getPower(id: string): Power?
 	return powersById[id]
+end
+
+-- as cores de luta agora: antes do Despertar valem as de CorNormal, se o lutador tiver
+function GameConfig.cores(power: Power, awake: boolean): (Color3, Color3)
+	local plain = power.CorNormal
+	if plain and not awake then
+		return plain[1], plain[2]
+	end
+	return power.AuraColor, power.SecondaryColor or power.AuraColor
 end
 
 -- os poderes que todo jogador já tem

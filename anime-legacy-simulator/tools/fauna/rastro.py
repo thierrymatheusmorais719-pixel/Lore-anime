@@ -1,4 +1,4 @@
-"""Peças dos golpes do Shinra: línguas de fogo (e o miolo claro de cada uma), o cometa de fogo com caudas, a onda gigante com a crista de espuma e o rasgo no ar.
+"""Peças dos golpes do Shinra e o Getsuga azul do Ichigo: línguas de fogo (e o miolo claro de cada uma), o cometa de fogo com caudas, a onda gigante com a crista de espuma e o rasgo no ar.
 Desenhos originais do jogo. Claras: o golpe dá a cor. Fogo e onda ficam em pé com a base na origem (altura 1); o cometa tem comprimento 2, com a ponta na frente (-Y).
 
 Uso: python rastro.py pasta_saida [foto.png]
@@ -72,6 +72,20 @@ def flor(core=False): # flor aberta de cinco pétalas, com o miolo à parte; rai
         high = .1 + .34 * r ** 1.7 - .1 * w ** 2 * r - .2 * np.clip(r - .8, 0, 1) # taça que se abre
         return smax((r - edge) * .7, (np.abs(p[:, 2] - high) - .045 * (1.15 - .6 * r)) * .7, .03)
     return sculpt(f, (-1.1, -1.1, -.15), (1.1, 1.1, .7), .034, 1300)
+def getsuga(thin=1.): # lua crescente em pé (altura 2), a barriga para a frente (-Y), com línguas de energia rasgadas para trás
+    g = np.random.default_rng(11); licks = []
+    if thin == 1:
+        for i in range(13):
+            a = -1.32 + i * 2.64 / 12; z = .97 * math.sin(a); y = .3 + .52 - 1.02 * math.sqrt(max(0, 1 - (z / 1.02) ** 2)) - .06 # nasce na beirada de dentro
+            L = g.uniform(.45, .95) * (1.05 - .3 * abs(a)); w = .1 * (1.1 - .45 * abs(a)); s = g.uniform(-1, 1)
+            licks.append([(.03 * s * r, y + L * r, z * (1 + .12 * r) + .09 * s * math.sin(r * 4.4), w * (1 - r) ** .8 + .004) for r in np.linspace(0, 1, 8)])
+    def f(p):
+        y, z = p[:, 1], p[:, 2]; out = np.hypot(y - .3, z) - 1.; inn = np.hypot(y - .3 - .5 * thin - .02, z) - (1.02 if thin == 1 else 1.0) # barriga: a sobra entre dois círculos
+        flat = smax(out, -inn, .015); deep = np.clip(-out, 0, 1)
+        d = smax(flat * .8, np.abs(p[:, 0]) - (.02 + .2 * np.sqrt(np.clip(deep, 0, .3))) * thin, .03)
+        for q in licks: d = smin(d, chain(p, q, .02), .04)
+        return d
+    return sculpt(f, (-.35, -.8, -1.1), (.35, 1.75, 1.15), .026, 2400 if thin == 1 else 500)
 def fenda(): # o rasgo no ar: comprido em X (de -1 a 1), alto em Z, com as beiradas em lascas
     g = np.random.default_rng(5); xs = np.linspace(-1, 1, 23); h = lambda x: (1 - abs(x) ** 1.5) * (1 + (.22 if g.random() < .5 else -.18) * g.random())
     pts = [(x, h(x) if 0 < i < 22 else 0.) for i, x in enumerate(xs)] + [(x, -h(x)) for x in xs[-2:0:-1]]
@@ -81,11 +95,11 @@ up = lambda p, n, g: .82 + .18 * max(0, n[2])
 def main():
     reset(); tone = lambda p, n, g: .74 + .26 * min(1, max(0, p[2])) # a onda clareia para o alto
     out = [("Fogo%d" % (i + 1), lingua(s), up) for i, s in enumerate((3, 8, 14))] + [("FogoLuz%d" % (i + 1), lingua(s, .5, .72), up) for i, s in enumerate((3, 8, 14))]
-    out += [("Cometa", cometa(), up), ("CometaLuz", cometa(.62), up), ("Mare", onda(), tone), ("MareEspuma", espuma(), up), ("Flor", flor(), lambda p, n, g: .7 + .3 * min(1, math.hypot(p[0], p[1]) / .7)), ("FlorMiolo", flor(True), up), ("Fenda", fenda(), lambda p, n, g: 1.)]
+    out += [("Cometa", cometa(), up), ("CometaLuz", cometa(.62), up), ("Mare", onda(), tone), ("MareEspuma", espuma(), up), ("Flor", flor(), lambda p, n, g: .7 + .3 * min(1, math.hypot(p[0], p[1]) / .7)), ("FlorMiolo", flor(True), up), ("Getsuga", getsuga(), up), ("GetsugaLuz", getsuga(.55), up), ("Fenda", fenda(), lambda p, n, g: 1.)]
     export("Rastro", [(n, m, INK, t, V(0, 0, 0), None) for n, m, t in out], sys.argv[1], "Modelo original do jogo")
     if len(sys.argv) > 2:
         shots = []
-        for i, ((n, m, t), c) in enumerate(zip(out[:10], [(255, 98, 20)] * 3 + [(255, 224, 120)] * 3 + [(255, 98, 20), (255, 224, 120), (28, 150, 214), (222, 250, 255)])):
+        for i, ((n, m, t), c) in enumerate(zip(out[:8] + [o for o in out if o[0].startswith('Getsuga')], [(255, 98, 20)] * 3 + [(255, 224, 120)] * 3 + [(255, 98, 20), (255, 224, 120), (28, 120, 255), (222, 250, 255)])):
             M = np.eye(4); M[:3, 3] = (i * 1.2 - 4, 0, .4) if i < 6 else (-3 if i == 6 else -1.6, 0, -1.2) if i < 8 else (1.6, 0, -1.8); s = 1.3 if i < 6 else 1; a = -.9 if i in (6, 7) else -.35 if i > 7 else 0
             M[:3, :3] = np.array([[math.cos(a), -math.sin(a), 0], [math.sin(a), math.cos(a), 0], [0, 0, 1]]) * s; shots.append((m, {"base": c}, t, M))
         photo(shots, sys.argv[2], (0, -20, 1.6), (0, 0, -.2), 48, (1300, 800))

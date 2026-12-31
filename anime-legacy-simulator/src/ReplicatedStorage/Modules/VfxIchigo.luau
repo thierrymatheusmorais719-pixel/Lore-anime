@@ -158,8 +158,9 @@ local function cero(s: K.Scene)
 	end
 end
 
-VfxIchigo.Draw = { UmbralBaseZ = getsuga, UmbralAltaZ = getsuga, UmbralBaseX = scream, UmbralAltaX = scream, UmbralBaseV = cero, UmbralAltaV = cero } :: { [string]: K.Draw }
-VfxIchigo.Poses = { UmbralBaseZ = "IchigoGetsuga", UmbralAltaZ = "IchigoGetsuga", UmbralBaseX = "IchigoScream", UmbralAltaX = "IchigoScream", UmbralBaseV = "IchigoCero", UmbralAltaV = "IchigoCero" }
+-- só na Bankai; sem ela os golpes são os do VfxShikai
+VfxIchigo.Draw = { UmbralAltaZ = getsuga, UmbralAltaX = scream, UmbralAltaV = cero } :: { [string]: K.Draw }
+VfxIchigo.Poses = { UmbralAltaZ = "IchigoGetsuga", UmbralAltaX = "IchigoScream", UmbralAltaV = "IchigoCero" }
 
 function VfxIchigo.preload()
 	VfxArquivo.preload("IchigoGetsuga", Dados.Getsuga)

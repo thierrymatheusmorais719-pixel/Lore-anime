@@ -583,7 +583,7 @@ end
 -- golpes com animação própria do dono do jogo (GolpePack): já traz a soltura no CastTime da habilidade
 local CLIPES: { [string]: string } = { ZeniteBaseV = "Kamehameha", ZeniteAltaZ = "KamehamehaRapido",
 	RupturaBaseZ = "SukunaDesmantelar", RupturaBaseX = "SukunaCleave", RupturaBaseC = "SukunaComboLento", RupturaAltaZ = "SukunaCleaveRapido", RupturaAltaX = "SukunaCombo", -- as do Sukuna: SukunaPack
-	UmbralBaseZ = "IchigoGetsuga", UmbralAltaZ = "IchigoGetsuga", UmbralBaseX = "IchigoScream", UmbralAltaX = "IchigoScream", UmbralBaseV = "IchigoCero", UmbralAltaV = "IchigoCero" } -- as do Ichigo: IchigoPack
+	UmbralAltaZ = "IchigoGetsuga", UmbralBaseX = "ZangetsuGiro", UmbralAltaX = "IchigoScream", UmbralAltaV = "IchigoCero" } -- as do Ichigo: IchigoPack e ZangetsuPack
 function PosePoderes.play(model: Model?, powerId: string, id: string, cast: number, info: Info?): boolean
 	if CLIPES[id] and HeroMoves.clip(model, CLIPES[id], nil, true, PRIORITY.Habilidade) then
 		return true
@@ -594,7 +594,7 @@ function PosePoderes.play(model: Model?, powerId: string, id: string, cast: numb
 	end
 	local power = GameConfig.getPower(powerId)
 	if power and id ~= "Awaken" then
-		RastroMaos.play(model, power.AuraColor, math.min(total, cast + 0.6, 6)) -- a mão risca o ar na cor do poder
+		RastroMaos.play(model, (GameConfig.cores(power, model ~= nil and string.find(id, "Base") == nil)), math.min(total, cast + 0.6, 6)) -- a mão risca o ar na cor do poder
 	end
 	return true
 end

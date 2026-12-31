@@ -145,10 +145,34 @@ local function test(a, d, want, clipName, piece, song)
 	if a.Slot == "Z" then check(seen.Espada and hidden > 30, a.Name .. ": a espada do arquivo corta na mão esquerda", hidden) end
 	if a.Slot == "V" then check(seen.IchigoCarga, a.Name .. ": a carga aparece na frente do rosto") end
 end
-test(A[1], 25, 1, "IchigoGetsuga", "IchigoGetsuga", "IchigoGetsuga")
-test(A[2], 9, 10, "IchigoScream", "IchigoScream", "IchigoScream")
-test(A[4], 60, 10, "IchigoCero", "IchigoCero", "IchigoCero")
-check(use(A[4], 40, 5, 40) == 0, "Cero: quem está fora da linha não leva")
+-- sem a Bankai: golpes próprios, azuis; o grito e o Cero não existem aqui
+local function base(a, d, want, whole)
+	local n, first, last, seen, _, fixed = use(a, d, whole)
+	print(string.format("     %s: %d acertos, de %.2f a %.2f s, parado %.2f s", a.Name, n, first, last, fixed))
+	check(n >= want, a.Name .. ": acerta " .. want .. " vez(es)", n)
+	if a.CastTime > 0.2 then check(first >= a.CastTime - 0.05 and first <= a.CastTime + 0.6, a.Name .. ": o dano sai na hora da pancada", first) end
+	check(next(seen) == nil, a.Name .. ": não usa nada da Bankai")
+	check(char.Katana.Lamina.Transparency == 0, a.Name .. ": a espada continua na mão")
+	local left = 0
+	for _, x in ipairs(folder:GetChildren()) do if x:IsA("BasePart") and string.find(x.Name, "Getsuga") and x.Transparency < 0.99 and x.Position.Y > -100 then left += 1 end end
+	check(left == 0, a.Name .. ": a lua some no fim", left)
+end
+for _, a in ipairs(A) do check(a.Name ~= "Scream" and a.Name ~= "Cero", "sem a Bankai: " .. a.Slot .. " não é grito nem Cero") end
+check(B[2].Name == "Scream" and B[4].Name == "Cero", "na Bankai o grito e o Cero continuam")
+base(A[1], 25, 1, 3)
+base(A[2], 7, 6, 4)
+check(table.find(played, "ZangetsuGiro") ~= nil, "combo: toca a animação do arquivo do dono", table.concat(played, ", "))
+base(A[3], 15, 1, 2.5)
+base(A[4], 60, 1, 5)
+check(use(A[4], 40, 5, 40) == 0, "Getsuga gigante: quem está fora da linha não leva")
+do -- a guarda só devolve se alguém bater nela (os inimigos do mapa podem bater durante o teste)
+	local was = #SIM.messages(p, "PowerEffect")
+	local n, back = use(A[5], 6, 2.5), false
+	for k, m in ipairs(SIM.messages(p, "PowerEffect")) do
+		if k > was then for _, v in pairs(m) do back = back or v == "quebra" end end
+	end
+	check(n == 0 or back, "guarda: só machuca quando devolve um golpe", n)
+end
 awake = true
 test(B[1], 25, 1, "IchigoGetsuga", "IchigoGetsuga", "IchigoGetsuga")
 test(B[2], 9, 10, "IchigoScream", "IchigoScream", "IchigoScream")

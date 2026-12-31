@@ -259,7 +259,7 @@ function Poderes.create(gui: Instance): (Frame, () -> ())
 				Lutas.dress(copy, chosen.Id, true)
 			end
 			if copy and chosen.Weapon == "Espada" then
-				Espada.build(copy, chosen.AuraColor, chosen.SecondaryColor or chosen.AuraColor)
+				Espada.build(copy, GameConfig.cores(chosen, false))
 			end
 		end)
 		turn()

@@ -1383,10 +1383,10 @@ Net.PowerEffect.OnClientEvent:Connect(function(who: any, powerId: any, kind: any
 	if kind == "Hit" and typeof(pos) == "Vector3" then
 		local attacker = typeof(who) == "Instance" and who:IsA("Player") and GameConfig.getPower(who:GetAttribute("EquippedPower")) or nil
 		local step = if type(extra) == "number" then math.clamp(math.floor(extra), 1, #GameConfig.Chain) else 1
-		fight(who, mine, pos, step, landed == true, attacker and attacker.AuraColor or Color3.fromRGB(255, 240, 200))
+		fight(who, mine, pos, step, landed == true, if attacker then (GameConfig.cores(attacker, who:GetAttribute("Awakened") == true)) else Color3.fromRGB(255, 240, 200))
 	elseif type(kind) == "string" and closers[kind] and typeof(pos) == "Vector3" then
 		local attacker = typeof(who) == "Instance" and who:IsA("Player") and GameConfig.getPower(who:GetAttribute("EquippedPower")) or nil
-		closers[kind](who, mine, pos, attacker and attacker.AuraColor or Color3.fromRGB(255, 240, 200), extra, landed)
+		closers[kind](who, mine, pos, if attacker then (GameConfig.cores(attacker, who:GetAttribute("Awakened") == true)) else Color3.fromRGB(255, 240, 200), extra, landed)
 	elseif kind == "VigiaArte" then
 		if typeof(pos) == "Vector3" and typeof(extra) == "Vector3" and typeof(who) == "Instance" and who:IsA("Player") then
 			VigiaCliente.art(who, pos, extra, landed)
@@ -1832,7 +1832,7 @@ do
 			for i, slot in ipairs(PowerConfig.Order) do
 				local a = PowerConfig.slot(powerId, slot, awake, mode)
 				local tech = power.Techniques and ((slot == "X" and power.Techniques[1]) or (slot == "C" and power.Techniques[2]))
-				local item: any = { Slot = slot, Key = PowerConfig.Keys[slot], Color = power.AuraColor }
+				local item: any = { Slot = slot, Key = PowerConfig.Keys[slot], Color = (GameConfig.cores(power, awake)) }
 				if a then
 					item.Id, item.Label, item.Cooldown = a.Id, a.Label, a.Cooldown
 				elseif tech then

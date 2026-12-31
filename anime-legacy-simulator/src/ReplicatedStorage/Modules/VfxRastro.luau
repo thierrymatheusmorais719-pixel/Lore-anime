@@ -664,6 +664,7 @@ end
 local P, D = PosePoderes.P, PosePoderes.D
 local Poses: { [string]: any } = {}
 VfxRastro.Poses = Poses
+VfxRastro.Pecas = { crescent = crescent, sprays = sprays, bloom = bloom, ground = ground } -- usadas também pelo VfxShikai
 local POCKET_R, POCKET_L = V(-14, 0, 16), V(-14, 0, -16) -- braços soltos para trás no chute
 local COIL = P(38, 20, V(-18, 30, 0), V(8, -26, 0), V(-30, 0, 30), 40, V(40, 0, -20), 50, { up = -0.4 })
 local THRUST = P(20, 0, V(24, 10, 0), V(-18, -8, 0), POCKET_R, 16, POCKET_L, 16, { root = V(-34, 0, 0), rh = V(96, 0, 6), rk = 2, lh = V(-6, 0, -8), lk = 84, up = 1, ahead = 0.8 })

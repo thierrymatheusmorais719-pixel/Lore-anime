@@ -231,6 +231,16 @@ function Espada.has(char: Model?): boolean
 	return char ~= nil and swords[char] ~= nil
 end
 
+-- a mão que segura e, dentro dela, o começo e a ponta da lâmina
+function Espada.blade(char: Model?): (BasePart?, CFrame, CFrame)
+	local s = char and swords[char]
+	local hand = s and s.tip.Parent :: BasePart?
+	if not s or not hand then
+		return nil, CFrame.new(), CFrame.new()
+	end
+	return hand, s.base.CFrame, s.tip.CFrame
+end
+
 -- acende o rastro da lâmina por `time` segundos; faíscas onde ela encostar em algo sólido
 function Espada.swing(char: Model?, time: number)
 	local s = char and swords[char]
@@ -454,7 +464,8 @@ function Espada.start()
 			local awake = who:GetAttribute("Awakened") == true
 			local scene = ((who:GetAttribute("AwakenedUntil") or 0) :: number) - workspace:GetServerTimeNow() - GameConfig.awakenTime(power.Id) + GameConfig.Awakening.BankaiScene
 			local skin = if skins then skins[if awake then 2 else 1] else nil
-			local first = Espada.build(char, power.AuraColor, power.SecondaryColor or power.AuraColor, power.Saque, skin)
+			local main, core = GameConfig.cores(power, awake)
+			local first = Espada.build(char, main, core, power.Saque, skin)
 			if skins and awake then
 				hidden = math.max(hidden, scene) -- a cena do despertar tem a espada dela
 			end

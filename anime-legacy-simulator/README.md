@@ -1456,6 +1456,10 @@ Ficam de fora a carga, o projétil, o som e os filtros de cor da tela. As cores 
 O arquivo não traz script: a ordem, o crescimento e os giros estão nas tabelas `PHASE` e `MOVE` do `VfxExplosaoRosa`. Para ela ficar maior ou menor, `Wide`; para a coluna subir antes ou depois, `Beam`.
 Na coluna saem 45% das partículas pedidas pelo arquivo, menos transparentes, e ela tem 60% da altura. Teste: `tools/sim_explosao.luau`.
 
+### Ichigo sem a Bankai (`VfxShikai`)
+
+Kit normal azul, com desenho próprio: Z Getsuga Tensho (lua esculpida em `tools/fauna/rastro.py`), X Zangetsu Combo (animação `skill1` do arquivo do dono, em `ZangetsuPack.ZangetsuGiro`), C Flash Step, V Great Getsuga e F Zangetsu Guard. Riscos, cortes e estilhaços vêm do pacote do dono, pintados de azul. O grito e o Cero existem só na Bankai. A cor de antes do Despertar fica em `PowerConfig` (`CorNormal`) e é lida por `GameConfig.cores`. Teste: `tools/sim_ichigo.luau`; fotos: `PARTES=zangetsu-Z` (ou X, C, V, F).
+
 ### Ichigo: Getsuga, Scream, Cero e a cena da Bankai
 
 - **Áudios do dono** (`getsugatensho`, `ichigoscreamNX`, `ichigocero`): importar os MP3 na conta que publica o jogo e colar cada número no `SoundId` do objeto de mesmo nome em `ReplicatedStorage > SonsDoIchigo`. Enquanto vazio, toca um som público do Ichigo (`AudioConfig.Jutsus`).

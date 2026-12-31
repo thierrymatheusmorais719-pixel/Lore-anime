@@ -35,7 +35,9 @@ local stage: Stage
 local me = Players.LocalPlayer
 
 -- golpes que têm cor própria, diferente da cor do poder
+local ICHIGO = Color3.fromRGB(30, 118, 255) -- sem a Bankai, azul
 local TINT: { [string]: { [string]: Color3 } } = {
+	Umbral = { UmbralBaseZ = ICHIGO, UmbralBaseX = ICHIGO, UmbralBaseC = ICHIGO, UmbralBaseV = ICHIGO, UmbralBaseF = ICHIGO },
 	InfinitoCeleste = { Skill = Color3.fromRGB(40, 120, 255), Repulsao = Color3.fromRGB(255, 34, 30), Ultimate = Color3.fromRGB(150, 50, 255) },
 	CeifaLunar = { Lanterna = Color3.fromRGB(255, 120, 30) },
 }

@@ -17,6 +17,7 @@ local Marcas = require(script.Parent:WaitForChild("LutasMarcas"))
 local ArcoArtes = require(script.Parent:WaitForChild("ArcoArtes"))
 local VfxZoro = require(script.Parent:WaitForChild("VfxZoro"))
 local VfxSukuna = require(script.Parent:WaitForChild("VfxSukuna"))
+local VfxShikai = require(script.Parent:WaitForChild("VfxShikai"))
 local VfxRastro = require(script.Parent:WaitForChild("VfxRastro"))
 local FitasBansho = require(script.Parent:WaitForChild("FitasBansho"))
 
@@ -61,6 +62,11 @@ local function estiloNovo(spec: any, base: { Luta: Style }): Art
 	if n == 4 then -- o clique do Zoro: animação e cortes do arquivo do dono do jogo
 		luta = table.clone(base.Luta)
 		luta.Clips, luta.Draw = VfxZoro.Clips, VfxZoro.draw
+	end
+	if n == 3 then -- Ichigo sem a Bankai
+		for id, move in pairs(VfxShikai.Poses) do
+			moves[id] = move
+		end
 	end
 	if n == 6 then -- Shinra: as poses das três formas
 		for id, move in pairs(VfxRastro.Poses) do

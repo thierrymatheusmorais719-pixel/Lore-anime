@@ -1327,8 +1327,8 @@ function VfxElementos.play(s: Scene)
 		s.c=Color3.fromRGB(57,139,255) s.hot=Color3.fromRGB(190,255,255)
 	elseif n==3 then
 		s.element="Vento"
-		s.c=if s.ability.Awake then Color3.fromRGB(178,0,13) else Color3.fromRGB(239,18,45)
-		s.hot=if s.ability.Awake then Color3.fromRGB(255,42,31) else Color3.fromRGB(255,184,163)
+		s.c=if s.ability.Awake then Color3.fromRGB(178,0,13) else Color3.fromRGB(30,118,255) -- sem a Bankai a energia é azul
+		s.hot=if s.ability.Awake then Color3.fromRGB(255,42,31) else Color3.fromRGB(206,242,255)
 	elseif n==4 and s.ability.Awake then
 		s.c=Color3.fromRGB(36,155,64) s.hot=Color3.fromRGB(161,255,81)
 	elseif n==5 and s.ability.Awake then
