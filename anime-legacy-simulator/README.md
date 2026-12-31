@@ -521,13 +521,13 @@ Atrás dos ombros flutuam nove esferas negras lisas, sem anel. Os raios de luz e
 
 ![Modo Rikudou](preview/modo_rikudou.png)
 
-**Kurama** é o modelo do arquivo `Kurama_V7_Chakra.blend` do dono do jogo, no tamanho do arquivo: 76,5 metros do focinho à garupa (1 stud = 0,28 m), nove caudas e até 75 segundos em campo.
+**Kurama** é o modelo do arquivo `Kurama_V7_Chakra.blend` do dono do jogo, com 70% do tamanho do arquivo: 53,5 metros do focinho à garupa (1 stud = 0,28 m), em amarelo claro (`tools/fauna/amarelo_chakra.py`), nove caudas e até 75 segundos em campo.
 `tools/fauna/kurama_chakra.py` corta a peça única em ossos sem reduzir a malha (cerca de 242 mil triângulos), com as listras negras recortadas no próprio modelo, e grava `SeaMeshes/Kurama*` e `KuramaJuntas`.
 `GuardiaoRaposa` a move sempre nas **quatro patas**: parada, usa a animação do arquivo; andando, uma pata de cada vez, presa no chão; correndo, em diagonal. Os cliques alternam quatro golpes de garra.
 Na tela do dono, some só a cauda que passa entre a câmera e ele. Não é a Enko, a raposa chefe do mapa.
 
 A **Bijudama** é o `VfxBijudama` (cliente). O tempo segurando é medido no servidor (`Combat.Carga`; `Segura`, `Cheia` (tempo), `Esfera` (vezes que ela cresce) e `Cresce` (raio do estouro) no `PowerConfig`) e só vale com o Modo Rikudou ligado.
-Na boca da Kurama a esfera vai de 18 a 180 studs (sem ela, de 6 a 60). Ao tocar o chão, toca a **explosão rosa** do arquivo do dono do jogo (`VfxExplosaoRosa`, ver
+Na boca da Kurama a esfera vai de 13 a 130 studs (sem ela, de 6 a 60). Ao tocar o chão, toca a **explosão rosa** do arquivo do dono do jogo (`VfxExplosaoRosa`, ver
 "A explosão rosa da Bijudama"), com o clarão roxo, o chão se erguendo e as pedras em volta. A luz passa um pouco da área que dá dano. Não há mais nuvem de cogumelo.
 A explosão dura **7 segundos** (`VfxBijudama.Last`): a câmera treme do começo ao fim (`CameraCine.earthquake`, bem mais fraco com "Reduzir movimento") e uma parede de poeira corre pelo chão para todos os lados (`VfxBijudama.wave`).
 

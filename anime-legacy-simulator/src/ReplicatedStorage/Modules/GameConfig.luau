@@ -445,7 +445,7 @@ GameConfig.Gamabunta = { Id = "Gamabunta", Name = "Gamabunta", Label = "Gamabunt
 GameConfig.ModoRikudou = { Id = "ModoRikudou", Name = "Modo Rikudou", Label = "Rikudou", Key = Enum.KeyCode.P, Kind = "Sage", Color = Color3.fromRGB(255, 186, 46), Cooldown = 140,
 	DamageMultiplier = 1.35, Radius = 18, Range = 0, Speed = 0, Charge = 2.6, Push = 0, Duration = 100, TickInterval = 0 } :: Technique
 -- KURAMA (tecla G, só com o Modo Rikudou): a raposa dourada do arquivo do dono do jogo. Os números dela estão em GameConfig.Guardioes.Kurama
-GameConfig.Kurama = { Id = "Kurama", Name = "Kurama", Label = "Kurama", Key = Enum.KeyCode.G, Kind = "Toad", Color = Color3.fromRGB(255, 168, 30), Cooldown = 100,
+GameConfig.Kurama = { Id = "Kurama", Name = "Kurama", Label = "Kurama", Key = Enum.KeyCode.G, Kind = "Toad", Color = Color3.fromRGB(255, 212, 74), Cooldown = 100,
 	DamageMultiplier = 1, Radius = 60, Range = 0, Speed = 0, Charge = 1.6, Push = 28, Duration = 75, TickInterval = 0 } :: Technique
 -- os modos do Vendaval: o Id da técnica -> o atributo do Player que diz que ele está ligado (com "Carga" e "Until" no fim, a preparação e a hora de acabar)
 GameConfig.Modos = { ModoSabio = "Sabio", ModoRikudou = "Rikudou" } :: { [string]: string }
@@ -1186,8 +1186,8 @@ GameConfig.Guardioes = {
 		Charge = 1.1, Radius = 34, Blast = 10, Shock = 22, Reach = 58, Half = 15, Damage = 3.5, Push = 13, Every = 0.95, Hit = 0.45, Guard = 0.32 },
 	Gamabunta = { Species = "Gamabunta", Name = "Gamabunta", Index = 0, Scale = 4.2, Height = 38, Hover = 0, Back = 4, Ride = Vector3.new(0, 9.7, -2.6), Lift = 30, Zoom = { 40, 74, 180 }, Color = Color3.fromRGB(226, 96, 78), Pale = Color3.fromRGB(236, 224, 200),
 		Charge = 1.1, Radius = 42, Blast = 12, Shock = 26, Reach = 58, Half = 17, Damage = 3.8, Push = 18, Every = 1, Hit = 0.46, Guard = 0.36, Power = "Vendaval", Needs = "Sabio", Time = 45, Toad = true },
-	Kurama = { Species = "Kurama", Name = "Kurama", Index = 17, Scale = 3.571, Height = 128, Hover = 0, Back = 74, Ride = Vector3.new(0, 25.2, -20), Lift = 92, Zoom = { 90, 470, 640 }, Color = Color3.fromRGB(255, 170, 30), Pale = Color3.fromRGB(255, 232, 150),
-		Charge = 1.6, Radius = 60, Blast = 13, Shock = 28, Reach = 104, Half = 24, Damage = 5, Push = 20, Every = 1.15, Hit = 0.55, Guard = 0.32, Power = "Vendaval", Needs = "Rikudou", Time = 75 }, -- do tamanho do arquivo do dono: 76,5 metros do focinho à garupa (1 stud = 0,28 m)
+	Kurama = { Species = "Kurama", Name = "Kurama", Index = 17, Scale = 2.5, Height = 90, Hover = 0, Back = 52, Ride = Vector3.new(0, 25.2, -20), Lift = 65, Zoom = { 70, 330, 470 }, Color = Color3.fromRGB(255, 212, 74), Pale = Color3.fromRGB(255, 243, 180),
+		Charge = 1.6, Radius = 60, Blast = 13, Shock = 28, Reach = 80, Half = 20, Damage = 5, Push = 20, Every = 1.15, Hit = 0.55, Guard = 0.32, Power = "Vendaval", Needs = "Rikudou", Time = 75 }, -- 53,5 metros do focinho à garupa (1 stud = 0,28 m): 70% do arquivo do dono, a pedido dele. O alcance da patada acompanha
 } :: { [string]: Guardian }
 function GameConfig.guardianGuard(owner: Instance): number
 	local id = owner:GetAttribute("Guardiao")

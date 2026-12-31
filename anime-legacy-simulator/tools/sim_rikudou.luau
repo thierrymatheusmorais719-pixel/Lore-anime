@@ -209,7 +209,7 @@ local low, tall = span()
 local ear = -1e9
 for _, part in ipairs(g:GetChildren()) do if string.sub(part.Name, 1, 6) == "Orelha" then ear = math.max(ear, part.Position.Y + part.Size.Y / 2) end end
 ear -= p.Character.HumanoidRootPart.Position.Y - 3
-check(ear > 95 and ear < 175 and tall > 250, "tem o tamanho do arquivo: orelhas a uns 35 metros e as caudas bem acima", ear .. " / " .. tall)
+check(ear > 66 and ear < 123 and tall > 175 and tall < 300, "tem o tamanho pedido (70% do arquivo): orelhas a uns 24 metros e as caudas bem acima", ear .. " / " .. tall)
 check(math.abs(low) < 6, "e as patas no chão", low)
 local clear = 0
 for _, part in ipairs(g:GetChildren()) do if part:IsA("BasePart") and part.Transparency > 0.02 and part.Transparency < 0.98 then clear += 1 end end

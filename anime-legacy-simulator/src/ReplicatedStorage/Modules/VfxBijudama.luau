@@ -34,9 +34,9 @@ end
 local function bulk(i: number): number
 	return 0.55 + (i * 7 % 11) * 0.11
 end
--- diâmetro da esfera com a carga `k` (0 a 1): cheia, ela tem dez vezes o tamanho do começo (PowerConfig: Esfera). Na boca da Kurama tudo é três vezes maior
+-- diâmetro da esfera com a carga `k` (0 a 1): cheia, ela tem dez vezes o tamanho do começo (PowerConfig: Esfera). Na boca da Kurama tudo é o dobro
 local function sizeOf(k: number, giant: boolean): number
-	return (if giant then 18 else 6) * CargaConfig.shown(k, PowerConfig.ability("Vendaval", VfxBijudama.Id))
+	return (if giant then 13 else 6) * CargaConfig.shown(k, PowerConfig.ability("Vendaval", VfxBijudama.Id))
 end
 -- a carga com que o golpe saiu, tirada do tamanho dele
 local function chargeOf(ability: any): number
@@ -112,18 +112,18 @@ function VfxBijudama.hold(root: BasePart, life: number, keep: (thing: any) -> ()
 		local ground = K.floor(root.Position)
 		if t > ringAt then
 			ringAt = t + 0.5 - 0.22 * k
-			kit.groundRing(ground + V(0, 0.4, 0), if k >= 1 then BLOOD else VIOLET, math.max((if giant then 46 else 14) * (0.7 + 0.6 * k), size * 0.75), 0.45, 1 + k)
+			kit.groundRing(ground + V(0, 0.4, 0), if k >= 1 then BLOOD else VIOLET, math.max((if giant then 33 else 14) * (0.7 + 0.6 * k), size * 0.75), 0.45, 1 + k)
 			near(at, 420, 0.25 + 0.55 * k, 0.3)
 		end
 		if t > stoneAt then
 			stoneAt = t + 0.4
-			kit.debris(ground, math.max(if giant then 26 else 6, size * 0.35), 3 + math.floor(4 * k), 26 + 22 * k, 1)
+			kit.debris(ground, math.max(if giant then 19 else 6, size * 0.35), 3 + math.floor(4 * k), 26 + 22 * k, 1)
 		end
 		if k >= 1 and not full then -- cheia: um estalo de luz avisa que é a hora
 			full = true
 			kit.flash(at, VIOLET, size * 0.35)
 			Formas.windDome(at, size * 0.9, 7, size * 0.05, PALE, 0.4)
-			kit.cracks(ground, math.max(if giant then 40 else 12, size * 0.4), VIOLET, 8, 2)
+			kit.cracks(ground, math.max(if giant then 29 else 12, size * 0.4), VIOLET, 8, 2)
 		end
 	end
 end

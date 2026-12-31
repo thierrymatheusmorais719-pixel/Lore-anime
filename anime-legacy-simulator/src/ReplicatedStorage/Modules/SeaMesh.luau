@@ -32,7 +32,8 @@ local SKINS: { [string]: { [string]: Skin } } = {
 local NEON: { [string]: boolean } = { Glow = true, Raio = true, Nucleo = true } -- olhos acesos e lâminas de energia: brilham sozinhos
 local ENERGY: { [string]: boolean } = { Vigia = true, Imperfeito = true, Desperto = true, Armadura = true, Colosso = true, GuardiaoKakashi = true, GuardiaoShisui = true, GuardiaoItuchi = true, Kurama = true, Rikudou = true } -- corpo inteiro de energia: tudo aceso; nos olhos, o preto não emite luz e só o ponto vermelho brilha
 local CALM, SPARK = Color3.fromRGB(162, 162, 162), Color3.fromRGB(206, 206, 206) -- o Neon clareia conforme a cor: um cinza por cima baixa o brilho dos guardiões sem mudar o tom (branco = brilho total)
-local CALMER = Color3.fromRGB(136, 136, 136) -- a Kurama já é amarela clara: precisa de menos ainda para o desenho dela não estourar
+local CALMER = Color3.fromRGB(136, 136, 136) -- a pele acesa do Modo Rikudou já é clara: precisa de menos ainda para o desenho não estourar
+local HONEY = Color3.fromRGB(152, 152, 152) -- a Kurama: um pouco mais acesa, para o amarelo sair claro e não puxar para o mostarda
 function SeaMesh.skinOf(species: string, piece: string): Skin?
 	if NEON[piece] or piece == "Olhos" or piece == "Dentes" or piece == "Presas" then
 		return nil -- lisos
@@ -198,7 +199,7 @@ function SeaMesh.pieces(species: string): Pieces
 			p.Size = size
 			p.Material = if NEON[entry.Name] or ENERGY[species] then Enum.Material.Neon else Enum.Material.SmoothPlastic
 			if ENERGY[species] then
-				p.Color = if NEON[entry.Name] or entry.Name == "Olhos" then SPARK elseif species == "Kurama" or species == "Rikudou" then CALMER else CALM
+				p.Color = if NEON[entry.Name] or entry.Name == "Olhos" then SPARK elseif species == "Kurama" then HONEY elseif species == "Rikudou" then CALMER else CALM
 			end
 			p.Reflectance = if WET[species] and entry.Name ~= "Glow" then 0.07 else 0
 			local skin = if SERVER then nil else SeaMesh.skinOf(species, entry.Name)

@@ -3,6 +3,7 @@
 # As listras pretas da imagem são recortadas na própria malha (linha nítida de perto) e a luz do material é gravada em cada ponto.
 # Cada osso vira uma peça; onde dois ossos dividem a pele, ela sai em fatias, e cada fatia gira um pouco mais que a anterior: a dobra fica redonda.
 # uso: python -I tools/fauna/kurama_chakra.py Kurama_V7_Chakra.blend src/ReplicatedStorage/Modules
+from amarelo_chakra import amarelo
 import base64, os, re, struct, sys, tempfile, time
 import bpy
 import numpy as np
@@ -128,7 +129,7 @@ for name, parts in sorted(pieces.items()):
     V, F = np.vstack(V), np.vstack(F); _, first, inv = np.unique(np.round(V, 3), axis=0, return_index=True, return_inverse=True); V, F = V[first], inv.reshape(-1)[F]
     for bit, (v, f) in enumerate(cut(V, F), 1):
         lo, hi = v[:, :3].min(0), v[:, :3].max(0); hi = np.maximum(hi, lo + .05); raw = np.zeros(len(v), dtype=[("p", "<u2", 3), ("n", "i1", 3), ("c", "u1", 3)])
-        raw["p"] = np.round((v[:, :3] - lo) / (hi - lo) * 65535); raw["n"] = np.round(np.clip(v[:, 3:6], -1, 1) * 127); raw["c"] = np.clip(v[:, 6:], 0, 255)
+        raw["p"] = np.round((v[:, :3] - lo) / (hi - lo) * 65535); raw["n"] = np.round(np.clip(v[:, 3:6], -1, 1) * 127); v[:, 6:] = amarelo(v[:, 6:], name); raw["c"] = np.clip(v[:, 6:], 0, 255)
         data = struct.pack("<HH", len(v), len(f)) + raw.tobytes() + f.astype("<u2").tobytes(); total += len(f)
         lines.append('\t{ Name = "%s", Min = %s, Max = %s, Color = Color3.fromRGB(%d, %d, %d), Data = "%s" },' % (name + ("_p%d" % bit if bit > 1 else ""), vec(lo), vec(hi), *v[:, 6:].mean(0), base64.b64encode(data).decode()))
 for old in os.listdir(folder):
