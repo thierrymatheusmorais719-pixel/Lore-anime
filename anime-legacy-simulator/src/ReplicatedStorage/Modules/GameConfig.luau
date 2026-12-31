@@ -27,6 +27,7 @@ export type Power = {
 	SkillRadius: number, -- raio da área (studs)
 	SkillWindup: number?, -- segundos parado antes de a Skill sair (sem isto sai na hora)
 	SecondaryColor: Color3, -- segunda cor dos efeitos (núcleo do raio, faíscas)
+	SemGolpes: boolean?, -- lutador que ainda não tem habilidades: só a luta comum
 	CorNormal: { Color3 }?, -- { cor, miolo } de quem luta com outra cor antes do Despertar (Ichigo: azul; a Bankai é vermelha)
 	UltimateName: string, -- golpe final (tecla R): raio na direção em que o jogador olha
 	UltimateCooldown: number, -- segundos
@@ -499,6 +500,32 @@ GameConfig.RoupaLutadores = { Ruptura = { -- Sukuna: o kimono claro de gola azul
 	{ Name = "Manga2", Slot = "Manga", Id = 131941757546587 }, -- (L) Tanjiro Haori Sleeve, 3D (Fijis Domain)
 	{ Name = "Camisa", Slot = "Camisa", Id = 129764433803364 }, -- Tanjiro Shirt [+] (Salvatory)
 	{ Name = "Calca", Slot = "Calca", Id = 17555935816 }, -- Tanjiro Pants (Anime Uniforms)
+}, Berserque = { -- Guts: a armadura preta, a capa rasgada e o espadão nas costas
+	{ Name = "Cabelo", Slot = "Cabelo", Id = 120859189677320 }, -- Guts: preto com a mecha branca, 3D (Cosplay Culture)
+	{ Name = "Peito", Slot = "Frente", Id = 121422593470141 }, -- Guts Berserker Armor Chestplate, 3D (Smooths Medieval Fortress)
+	{ Name = "Manga1", Slot = "Manga", Id = 110789016179796 }, -- Guts Berserker Armor Right Shoulder, 3D (Smooths Medieval Fortress)
+	{ Name = "Manga2", Slot = "Manga", Id = 111576908533094 }, -- Guts Berserker Armor Left Shoulder, 3D (Smooths Medieval Fortress)
+	{ Name = "Cinto", Slot = "Cintura", Id = 73160896918131 }, -- Guts Berserker Armor Waist, 3D (Smooths Medieval Fortress)
+	{ Name = "Espadao", Slot = "Costas", Id = 118999529172642 }, -- Guts Berserker Dragonslayer With Cape: capa e espadão, 3D (Smooths Medieval Fortress)
+	{ Name = "Calca", Slot = "Calca", Id = 5661272183 }, -- Guts (Pants)
+}, Algoz = { -- Toji: camiseta preta, calça clara, a maldição no ombro e a adaga na cintura
+	{ Name = "Cabelo", Slot = "Cabelo", Id = 116400922002083 }, -- Toji Hair, 3D (rhulk)
+	{ Name = "Peito", Slot = "Frente", Id = 16259574490 }, -- Toji / Gojo Shirt Torso, 3D (Underscore Z)
+	{ Name = "Manga1", Slot = "Manga", Id = 16259590708 }, -- Toji / Gojo Shirt Right Sleeve, 3D (Underscore Z)
+	{ Name = "Manga2", Slot = "Manga", Id = 16259581308 }, -- Toji / Gojo Shirt Left Sleeve, 3D (Underscore Z)
+	{ Name = "Calca3D", Slot = "Cintura", Id = 82571593390503 }, -- Toji/Gojo Fushiguro [Pants], 3D (Debi Anime)
+	{ Name = "Adaga", Slot = "Cintura", Id = 18921742486 }, -- Toji Dagger [Right], 3D (Kens UGCs)
+	{ Name = "Maldicao", Slot = "Manga", Id = 126684714382930 }, -- Toji Worm: a maldição que guarda as armas, 3D (Taka)
+	{ Name = "Camisa", Slot = "Camisa", Id = 6554446483 }, -- Toji Fushiguro (Kaitou's Designs!)
+	{ Name = "Calca", Slot = "Calca", Id = 14046356547 }, -- Toji Fushiguro - (Vincendus' Designs)
+}, Cavaleira = { -- Saber: o vestido azul de armadura e a Excalibur na cintura
+	{ Name = "Cabelo", Slot = "Cabelo", Id = 80821187405229 }, -- Artoria Pendragon Hair: loiro, trança e laço, 3D (Sapturnal)
+	{ Name = "Vestido", Slot = "Costas", Id = 71985029733054 }, -- Artoria Pendragon Dress: armadura e saia, 3D (Sapturnal)
+	{ Name = "Manga1", Slot = "Manga", Id = 132976570901465 }, -- Artoria Pendragon Right, 3D (Sapturnal)
+	{ Name = "Manga2", Slot = "Manga", Id = 80534184065629 }, -- Artoria Pendragon Left, 3D (Sapturnal)
+	{ Name = "Excalibur", Slot = "Cintura", Id = 116346497159642 }, -- Artoria Pendragon Excalibur, 3D (Sapturnal)
+	{ Name = "Camisa", Slot = "Camisa", Id = 4604437006 }, -- Saber | Fate (Koi Productions)
+	{ Name = "Calca", Slot = "Calca", Id = 16035007008 }, -- Saber (Fate) (-) (Anime Store)
 }, Penumbra = { -- Sung Jinwoo: o casaco preto comprido
 	{ Name = "Cabelo", Slot = "Cabelo", Id = 125146532897960 }, -- Sung Jin Woo Hair, 3D (Fijis Domain)
 	{ Name = "Casaco", Slot = "Costas", Id = 16188991498 }, -- Solo Sung Hooded Coat, 3D (chikn ugc)
@@ -1454,7 +1481,7 @@ function GameConfig.validate(): { string }
 		if not GameConfig.Rarities[p.Rarity] then
 			table.insert(problems, "Poder " .. p.Id .. " com raridade desconhecida: " .. p.Rarity)
 		end
-		if p.UltimateCooldown <= 0 or p.UltimateLength <= 0 or p.UltimateWidth <= 0 then
+		if not p.SemGolpes and (p.UltimateCooldown <= 0 or p.UltimateLength <= 0 or p.UltimateWidth <= 0) then
 			table.insert(problems, "Poder " .. p.Id .. " com golpe final inválido")
 		end
 		for _, t in ipairs(p.Techniques or {}) do

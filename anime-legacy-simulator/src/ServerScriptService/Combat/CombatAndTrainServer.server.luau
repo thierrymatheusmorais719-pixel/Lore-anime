@@ -1222,7 +1222,7 @@ SkillRequest.OnServerEvent:Connect(function(player: Player)
 		return
 	end
 	local power = GameConfig.getPower(data.EquippedPower)
-	if not power then
+	if not power or power.SemGolpes then
 		return
 	end
 	local quick = PowerConfig.slot(power.Id, "Z", isAwakened(player), GameConfig.kitOf(player))
@@ -1314,6 +1314,10 @@ AwakenRequest.OnServerEvent:Connect(function(player: Player)
 	if not data or not root then
 		return
 	end
+	local chosen = GameConfig.getPower(data.EquippedPower)
+	if chosen and chosen.SemGolpes then
+		return
+	end
 	local f = fighter(player)
 	local bansho = GameConfig.Banshoman
 	local second = isAwakened(player) and data.EquippedPower == bansho.Power and player:GetAttribute(bansho.Attribute) ~= true
@@ -1356,7 +1360,7 @@ UltimateRequest.OnServerEvent:Connect(function(player: Player, dir: any)
 		return
 	end
 	local power = GameConfig.getPower(data.EquippedPower)
-	if not power then
+	if not power or power.SemGolpes then
 		return
 	end
 	local supreme = PowerConfig.slot(power.Id, "V", isAwakened(player))

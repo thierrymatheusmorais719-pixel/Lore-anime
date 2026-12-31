@@ -23,7 +23,7 @@ local NuvemGear5 = require(script.Parent:WaitForChild("NuvemGear5"))
 
 local Lutas = {}
 export type Style = Espada.Luta & { Sound: string, Limbs: { any }, Draw: (where: () -> Vector3?, target: Vector3, step: number, color: Color3, landed: boolean, onBoom: (center: Vector3) -> ()) -> () }
-type Art = { Element: any, Elemento: any, Vfx: { [string]: any }, Poses: { [string]: any }, Luta: Style, Modelo: string?, Loja: boolean? }
+type Art = { Element: any?, Elemento: any, Vfx: { [string]: any }, Poses: { [string]: any }, Luta: Style?, Modelo: string?, Loja: boolean? }
 local arts: { [string]: Art } = {}
 Lutas.Arts = arts
 local function estiloNovo(spec: any, base: { Luta: Style }): Art
@@ -103,6 +103,10 @@ end
 
 for _, id in ipairs(PowerConfig.Fighters) do
 	local spec = PowerConfig.Expansao[id]
+	if spec.SemGolpes then -- só a roupa: o clique é a luta comum do jogo até as habilidades chegarem
+		arts[id] = { Vfx = {}, Poses = {}, Loja = spec.Loja, Modelo = spec.Modelo }
+		continue
+	end
 	local art = estiloNovo(spec, (require :: any)(script.Parent:WaitForChild("EstilosLuta"):WaitForChild(spec.Base)))
 	arts[id] = art
 	PosePoderes.Moves[id] = art.Poses
@@ -255,7 +259,7 @@ function Lutas.start()
 			end
 			local art, power = arts[id :: any], GameConfig.getPower(id :: any)
 			local root = char and char.PrimaryPart
-			if char and art and power and root then -- entrada: um golpe no ar e o material dele em volta
+			if char and art and art.Element and power and root then -- entrada: um golpe no ar e o material dele em volta
 				PosePoderes.play(char, power.Id, "Entrada", 0.45)
 				task.spawn(art.Element.charge, root.Position, 6, 0.45, power.AuraColor, power.SecondaryColor or power.AuraColor)
 			end

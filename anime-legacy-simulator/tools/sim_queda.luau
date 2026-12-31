@@ -54,7 +54,7 @@ for _, power in ipairs(GameConfig.Powers) do
 			test(power.Id, a.Id, cast, { Hits = a.Hits, Interval = a.Interval })
 		end
 	end
-	if not OWN[power.Id] then
+	if not OWN[power.Id] and not power.SemGolpes then
 		if not PowerConfig.slot(power.Id, "Z") then
 			test(power.Id, "Skill", if power.Pull then power.Pull.Time else 0)
 		end

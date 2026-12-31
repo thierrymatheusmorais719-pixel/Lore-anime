@@ -289,7 +289,7 @@ for _, power in ipairs(GameConfig.Powers) do
 	DM.givePower(a, power.Id)
 	DM.equipPower(a, power.Id) SIM.frames(6)
 	local names, twice, missing = {}, nil, nil
-	for _, s in ipairs(PowerConfig.Order) do
+	for _, s in ipairs(if power.SemGolpes then {} else PowerConfig.Order) do
 		local item = PowerConfig.slot(power.Id, s)
 		local tech = power.Techniques and ((s == "X" and power.Techniques[1]) or (s == "C" and power.Techniques[2]))
 		local art = HudArte.skill(if item then item.Id elseif tech then tech.Id elseif s == "V" then "Ultimate" else "Skill", power.Id)

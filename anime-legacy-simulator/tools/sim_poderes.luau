@@ -69,7 +69,7 @@ for id, kit in pairs(PowerConfig.Extra) do
 		check(slots[a.Slot] == 1 and a.Cooldown > 0 and a.Cost > 0 and (a.Status == nil or MoveConfig.Status[a.Status] ~= nil), id .. "/" .. a.Id .. ": ficha certa")
 	end
 	local power = GameConfig.getPower(id)
-	for _, slot in ipairs(PowerConfig.Order) do
+	for _, slot in ipairs(if power.SemGolpes then {} else PowerConfig.Order) do
 		local has = slots[slot] or slot == "Z" or slot == "V" or (power.Techniques and power.Techniques[slot == "X" and 1 or 2] ~= nil and slot ~= "F")
 		if not has then
 			check(false, id .. ": falta a tecla " .. slot)

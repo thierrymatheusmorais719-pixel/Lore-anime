@@ -190,7 +190,7 @@ end
 -- andar e correr em qualquer direção, com os pés no mesmo compasso
 local perfisCorrida: {[string]: number} = {
  Vendaval=48, ArcoVoltaico=37, Umbral=22, Moncao=30, MolaRubra=17,
- RastroSolar=55, Fornalha=12, Zenite=32, Estuario=28, Paralaxe=20, Ruptura=26, Penumbra=43, Trovoada=34, Miragem=51, Corvos=24
+ RastroSolar=55, Fornalha=12, Zenite=32, Estuario=28, Paralaxe=20, Ruptura=26, Penumbra=43, Trovoada=34, Miragem=51, Corvos=24, Berserque=14, Algoz=52, Cavaleira=36
 }
 -- Ciclo R6. A fase acompanha a distância percorrida e não reinicia na diagonal.
 local function passada(p: {number}, phase: number, forward: number, side: number, run: number, speed: number, estilo: number)

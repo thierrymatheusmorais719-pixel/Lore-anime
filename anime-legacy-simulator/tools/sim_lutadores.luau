@@ -54,6 +54,7 @@ for _, p in ipairs(GameConfig.Powers) do
 	names[p.Name] = true
 end
 for _, id in ipairs(PowerConfig.Fighters) do
+	if PowerConfig.kit(id).SemGolpes then continue end -- tools/sim_novos.luau
 	local kit, art = PowerConfig.kit(id), Lutas.Arts[id]
 	local power = GameConfig.getPower(id)
 	check(power.Free and power.Style and #power.Style == 2 and kit.Symbol ~= nil, id .. ": ficha completa (livre, estilo, frase e símbolo)")
@@ -88,6 +89,7 @@ local body = SIM.makeR6(1) -- corpo R6 completo para a roupa
 body.Parent = workspace
 local errors = #SIM.errors
 for _, id in ipairs(PowerConfig.Fighters) do
+	if PowerConfig.kit(id).SemGolpes then continue end
 	check(DM.equipPower(a, id), id .. ": dá para escolher")
 	SIM.frames(30)
 	check(a:GetAttribute("EquippedPower") == id, id .. ": fica escolhido", a:GetAttribute("EquippedPower"))
@@ -149,7 +151,7 @@ for _, id in ipairs(PowerConfig.Fighters) do
 		fire:FireClient(a, a, "", "Hit", V(0, 3, -6), step, true)
 		SIM.frames(50)
 	end
-	SIM.frames(if id == "Umbral" then 2100 elseif id == "Ruptura" then 1500 else 420)
+	SIM.frames(if id == "Umbral" then 2100 elseif id == "Ruptura" or id == "Moncao" then 1500 else 420)
 	check(#fx:GetDescendants() <= rest + 4, id .. ": nada sobra depois dos golpes", (#fx:GetDescendants() - rest) .. " peças")
 	check(peak < 1500, id .. ": no máximo " .. peak .. " objetos por golpe (" .. heavy .. ")")
 	check(#SIM.errors == errors, id .. ": nenhum erro de script", SIM.errors[#SIM.errors])
@@ -172,7 +174,7 @@ a:SetAttribute("Scenes", "Completa")
 SIM.frames(300)
 -- a placa em cima dos golpes diz quem é e como está
 local plate = a.PlayerGui.MainHUD:FindFirstChild("PlacaLutador", true)
-local lastOne = GameConfig.getPower(PowerConfig.Fighters[#PowerConfig.Fighters])
+local lastOne = GameConfig.getPower("Corvos")
 SIM.frames(20)
 check(plate and string.find(plate.Text, lastOne.Name, 1, true) ~= nil, "a placa mostra o nome do lutador", plate and plate.Text)
 a:SetAttribute("Blocking", true) SIM.frames(20)

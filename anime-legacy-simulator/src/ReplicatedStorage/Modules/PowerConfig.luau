@@ -325,10 +325,15 @@ ability("Z","CorvosAltaZ","Corte Rubro","Corte","⚔","Lane",{Cost=18,Speed=150,
 ability("X","CorvosAltaX","Revoada","Revoada","🐦","Dash",{Cost=28,Speed=155,Hits=1,Duration=0,Interval=0.1,Push=9,Marca=15,Cooldown=6,Damage=11,CastTime=0.14,Range=44,Size=11}),
 ability("C","CorvosAltaC","Espiral Rubra","Espiral","🌀","Burst",{Cost=40,Speed=120,Hits=1,Duration=0,Interval=0.1,Push=14,Marca=15,Cooldown=10,Damage=15,CastTime=0.42,Range=4,Size=20,HyperArmor=true,Status="Queimadura"}),
 ability("V","CorvosAltaV","Noite dos Corvos","Noite","🌑","Strikes",{Cost=80,Speed=120,Hits=8,Duration=0,Interval=0.14,Push=4,Marca=15,Cooldown=25,Damage=4.2,CastTime=1.05,Range=24,Size=36,HyperArmor=true,Breaks=true,Status="Queimadura"}),
-ability("F","CorvosAltaF","Escudo Rubro","Escudo","⛨","Shield",{Cost=38,Speed=120,Hits=5,Duration=5,Interval=0.1,Push=6,Marca=15,Cooldown=16,Damage=6,CastTime=0.15,Range=0,Size=18})}, Texts={CorvosBaseZ="Cinco corvos voam até o alvo e estouram em fogo.",CorvosBaseX="O corpo se desfaz em corvos e se junta à frente.",CorvosBaseC="Uma rajada de fogo e penas em leque.",CorvosBaseV="Um redemoinho de corvos e fogo que explode onde chega.",CorvosBaseF="Quem bate acerta só penas, e o bando responde.",CorvosAltaZ="A espada do guardião solta uma onda de fogo e corvos.",CorvosAltaX="Avança dentro do bando e queima o caminho.",CorvosAltaC="Fogo e corvos abrem em espiral em volta.",CorvosAltaV="O bando inteiro mergulha em chamas sobre a área.",CorvosAltaF="O escudo do guardião cobre você e estoura se quebrar."}}
+ability("F","CorvosAltaF","Escudo Rubro","Escudo","⛨","Shield",{Cost=38,Speed=120,Hits=5,Duration=5,Interval=0.1,Push=6,Marca=15,Cooldown=16,Damage=6,CastTime=0.15,Range=0,Size=18})}, Texts={CorvosBaseZ="Cinco corvos voam até o alvo e estouram em fogo.",CorvosBaseX="O corpo se desfaz em corvos e se junta à frente.",CorvosBaseC="Uma rajada de fogo e penas em leque.",CorvosBaseV="Um redemoinho de corvos e fogo que explode onde chega.",CorvosBaseF="Quem bate acerta só penas, e o bando responde.",CorvosAltaZ="A espada do guardião solta uma onda de fogo e corvos.",CorvosAltaX="Avança dentro do bando e queima o caminho.",CorvosAltaC="Fogo e corvos abrem em espiral em volta.",CorvosAltaV="O bando inteiro mergulha em chamas sobre a área.",CorvosAltaF="O escudo do guardião cobre você e estoura se quebrar."}},
+-- Guts, Toji e Saber: só o personagem e a roupa. SemGolpes = ainda sem habilidade nenhuma (o dono do jogo vai mandar): nenhuma tecla de poder nem Despertar.
+-- Para ligar: preencha Abilities, Awake e Texts como nos outros, dê uma Base (EstilosLuta) e apague o SemGolpes.
+Berserque={Id="Berserque", Loja=true, SemGolpes=true, Name="Guts", Despertar="", Index=19, Element="Energia", Rarity="Raro", Symbol="CorteColossal", Sound="Lamina", AuraColor=Color3.fromHex("9c1a22"),SecondaryColor=Color3.fromHex("e8d8d0"),Style={"Espadão · corpo a corpo","O Espadachim Negro. As habilidades ainda vão chegar."}, Abilities={}, Awake={}, Texts={}},
+Algoz={Id="Algoz", Loja=true, SemGolpes=true, Name="Toji", Despertar="", Index=20, Element="Energia", Rarity="Raro", Symbol="garra", Sound="Lamina", AuraColor=Color3.fromHex("5b7f74"),SecondaryColor=Color3.fromHex("d8e8e0"),Style={"Armas · velocidade","O caçador sem energia. As habilidades ainda vão chegar."}, Abilities={}, Awake={}, Texts={}},
+Cavaleira={Id="Cavaleira", Loja=true, SemGolpes=true, Name="Saber", Despertar="", Index=21, Element="Energia", Rarity="Raro", Symbol="CorteVertical", Sound="Lamina", AuraColor=Color3.fromHex("2f6fe0"),SecondaryColor=Color3.fromHex("ffe08a"),Style={"Espada sagrada · luz","A dona da Excalibur. As habilidades ainda vão chegar."}, Abilities={}, Awake={}, Texts={}},
 }
 PowerConfig.Expansao = novos
-for _, id in ipairs({"Vendaval","ArcoVoltaico","Umbral","Moncao","MolaRubra","RastroSolar","Fornalha","Zenite","Estuario","Paralaxe","Ruptura","Penumbra","Trovoada","Miragem","Corvos"}) do table.insert(PowerConfig.Fighters,id) end
+for _, id in ipairs({"Vendaval","ArcoVoltaico","Umbral","Moncao","MolaRubra","RastroSolar","Fornalha","Zenite","Estuario","Paralaxe","Ruptura","Penumbra","Trovoada","Miragem","Corvos","Berserque","Algoz","Cavaleira"}) do table.insert(PowerConfig.Fighters,id) end
 local fighterAwake: { [string]: { Ability } } = {}
 local fighterTexts: { [string]: string } = {}
 for _, id in ipairs(PowerConfig.Fighters) do
@@ -554,9 +559,10 @@ end
 function PowerConfig.asPowers(): { any }
 	local list = {}
 	for _, p in ipairs(PowerConfig.Powers) do
-		local z, v = bySlot[p.Id].Z, bySlot[p.Id].V
+		local none = { Name = "", Cooldown = 1, Damage = 0, Size = 0, Range = 0 } -- lutador que ainda não tem golpes (SemGolpes)
+		local z, v = bySlot[p.Id].Z or none, bySlot[p.Id].V or none
 		table.insert(list, {
-			Id = p.Id, Name = p.Name, Rarity = p.Rarity, Chance = p.Chance, KiMultiplier = p.KiMultiplier, AuraColor = p.AuraColor, SecondaryColor = p.SecondaryColor, CorNormal = p.CorNormal, Weapon = p.Weapon, Saque = p.Saque, Free = p.Free, Style = p.Style,
+			Id = p.Id, Name = p.Name, Rarity = p.Rarity, Chance = p.Chance, KiMultiplier = p.KiMultiplier, AuraColor = p.AuraColor, SecondaryColor = p.SecondaryColor, CorNormal = p.CorNormal, Weapon = p.Weapon, Saque = p.Saque, Free = p.Free, Style = p.Style, SemGolpes = p.SemGolpes,
 			SkillName = z.Name, SkillCooldown = z.Cooldown, SkillDamageMultiplier = z.Damage, SkillRadius = z.Size,
 			UltimateName = v.Name, UltimateCooldown = v.Cooldown, UltimateDamageMultiplier = v.Damage, UltimateLength = math.max(v.Range, v.Size), UltimateWidth = v.Size,
 		})

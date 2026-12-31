@@ -44,6 +44,9 @@ type Line = { slot: string, name: string, icon: string, text: string, facts: str
 -- as habilidades de um poder, na ordem das teclas
 function Poderes.skills(power: GameConfig.Power, awake: boolean): { Line }
 	local list: { Line } = {}
+	if power.SemGolpes then
+		return list
+	end
 	for _, slot in ipairs(PowerConfig.Order) do
 		local a = PowerConfig.slot(power.Id, slot, awake)
 		if a then
@@ -290,9 +293,11 @@ function Poderes.create(gui: Instance): (Frame, () -> ())
 		choose.BackgroundColor3 = if chosen.Id == equipped or not has then C.gray else C.green
 		normal.BackgroundColor3, awake.BackgroundColor3 = if special then C.gray else C.accent, if special then C.orange else C.gray
 		local own = PowerConfig.AwakeKits[chosen.Id] ~= nil
-		local empty = special and not own
+		local soon = chosen.SemGolpes == true -- lutador que ainda não tem habilidades
+		normal.Visible, awake.Visible = not soon, not soon
+		local empty = soon or (special and not own)
 		note.Visible, list.Visible = empty, not empty
-		note.Text = "No Despertar, este poder mantém as próprias artes, com o dobro do dano e metade da recarga no golpe final."
+		note.Text = if soon then "As habilidades deste lutador ainda vão chegar. Por enquanto ele luta com os golpes comuns." else "No Despertar, este poder mantém as próprias artes, com o dobro do dano e metade da recarga no golpe final."
 		local now = chosen.Id .. tostring(special)
 		if not empty and now ~= shown then
 			shown = now

@@ -7,7 +7,7 @@ end
 local RS, SSS = game:GetService("ReplicatedStorage"), game:GetService("ServerScriptService")
 local GameConfig = require(RS.Modules.GameConfig)
 local PowerConfig = require(RS.Modules.PowerConfig)
-local SIX = { "Moncao", "MolaRubra", "RastroSolar", "Fornalha", "Estuario", "Penumbra" }
+local SIX = { "Moncao", "MolaRubra", "RastroSolar", "Fornalha", "Estuario", "Penumbra", "Berserque", "Algoz", "Cavaleira" }
 local FIELD = { Cabelo = "HairAccessory", Manga = "ShouldersAccessory", Frente = "FrontAccessory", Cintura = "WaistAccessory", Costas = "BackAccessory", Mascara = "FaceAccessory", Cabeca = "HatAccessory", Camisa = "Shirt", Calca = "Pants" }
 local POINT = { Cabelo = "HairAttachment", Frente = "BodyFrontAttachment", Cintura = "WaistCenterAttachment", Costas = "BodyBackAttachment", Mascara = "FaceFrontAttachment", Cabeca = "HatAttachment" }
 local LIMB = { Cabelo = "Head", Frente = "Torso", Cintura = "Torso", Costas = "Torso", Mascara = "Head", Cabeca = "Head" }

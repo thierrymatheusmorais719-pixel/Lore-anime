@@ -68,6 +68,9 @@ function CargaConfig.allows(powerId: any, id: any, awake: boolean?, mode: string
 	if not power or type(id) ~= "string" then
 		return false
 	end
+	if power.SemGolpes then
+		return false
+	end
 	local ability = PowerConfig.ability(power.Id, id)
 	if ability then
 		if (ability :: any).Sage and not (ability :: any).Segura then

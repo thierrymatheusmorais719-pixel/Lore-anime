@@ -1630,6 +1630,10 @@ mão neste projeto. Vestem itens 3D da loja do Roblox (cabelo, peito ou casaco e
 O servidor pede as peças uma por vez (`Social/RoupaLoja`, `GAP`) e repete as que falharem. No Gear 5 o Luffy troca para os itens da loja com
 `Forma = "Desperto"` e no fim volta ao casaco vermelho. O desenho antigo (`RoupaVento`) continua no projeto, sem uso. Teste: `tools/sim_roupas_loja.luau`; o encaixe das malhas só se vê no Roblox.
 
+**Guts, Toji e Saber** (`Berserque`, `Algoz`, `Cavaleira`): por enquanto só o personagem e a roupa da loja, sem habilidades (`SemGolpes` em `PowerConfig.Expansao`).
+O clique é a luta comum; os botões de golpe e o Despertar ficam escondidos e o servidor recusa. Para ligar: preencher `Abilities`, `Awake`, `Texts` e `Base` e apagar
+o `SemGolpes`. Teste: `tools/sim_novos.luau`.
+
 **Shinra (RastroSolar): dois Despertares** (golpes em `VfxRastro`, malhas de `tools/fauna/rastro.py`). Kit normal de fogo laranja; o 1º Despertar troca para as
 chamas azuis (`CenaBansho.azul`, 2,1 s); com a barra cheia de novo, a mesma tecla faz o 2º, Shinra Banshoman (`CenaBansho.play`, 9,4 s, sem texto na tela), que troca os
 golpes por `PowerConfig.BanshoKits.RastroSolar` e veste os itens da loja listados com `Forma = "Desperto"` em `GameConfig.RoupaLutadores`. O servidor decide a troca

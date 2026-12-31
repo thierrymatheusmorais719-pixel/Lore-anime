@@ -1831,7 +1831,7 @@ do
 		if not lists[id] then
 			local power = GameConfig.getPower(powerId) or GameConfig.getPower(GameConfig.DefaultPowerId) :: any
 			local list = {}
-			for i, slot in ipairs(PowerConfig.Order) do
+			for i, slot in ipairs(if power.SemGolpes then {} else PowerConfig.Order) do -- sem habilidades: nenhum botão
 				local a = PowerConfig.slot(powerId, slot, awake, mode)
 				local tech = power.Techniques and ((slot == "X" and power.Techniques[1]) or (slot == "C" and power.Techniques[2]))
 				local item: any = { Slot = slot, Key = PowerConfig.Keys[slot], Color = (GameConfig.cores(power, awake)) }
@@ -1913,6 +1913,7 @@ RunService.RenderStepped:Connect(function()
 	arts.bar.update(left)
 	-- energia / despertar
 	local color = power and power.AuraColor or C.orange
+	awaken.Visible = not (power and power.SemGolpes)
 	if attr("Awakened", false) == true then
 		local remain = math.max(0, (attr("AwakenedUntil", 0) :: number) - now)
 		local duration=attr("AwakenedDuration",GameConfig.Awakening.Duration) :: number
@@ -2043,6 +2044,10 @@ UserInputService.TouchTap:Connect(function(points, processed)
 end)
 
 local function useAwaken()
+	local chosen = GameConfig.getPower(attr("EquippedPower", GameConfig.DefaultPowerId) :: string)
+	if chosen and chosen.SemGolpes then
+		return
+	end
 	local again = attr("EquippedPower", "") == GameConfig.Banshoman.Power and attr(GameConfig.Banshoman.Attribute, false) ~= true -- o Shinra tem um segundo Despertar
 	if (attr("Awakened", false) == true and not again) or (attr("Energy", 0) :: number) < GameConfig.Awakening.MaxEnergy then
 		pop(awaken, 0.05)
