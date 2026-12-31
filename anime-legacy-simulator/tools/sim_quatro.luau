@@ -113,8 +113,8 @@ do
 	local names = {}
 	for _, n in ipairs({ "Tronco", "BracoD", "BracoE", "PernaD", "PernaE", "Cabeca", "Glow", "Cauda1", "Cauda4" }) do if count(n) ~= 1 then table.insert(names, n) end end
 	local gomos = 0
-	for i = 1, 32 do gomos += count("Gomo" .. i) end
-	check(#names == 0 and gomos == 128, "corpo, cabeça, rosto aceso e quatro caudas de 32 fatias", table.concat(names, ",") .. " " .. gomos)
+	for i = 1, 36 do gomos += count("Gomo" .. i) end
+	check(#names == 0 and gomos == 144, "corpo, cabeça, rosto aceso e quatro caudas de 36 fatias", table.concat(names, ",") .. " " .. gomos)
 	check(form().Glow.Material == Enum.Material.Neon and form().Tronco.Material == Enum.Material.SmoothPlastic, "só os olhos e os dentes acendem")
 	local fixed = true
 	for _, d in ipairs(form():GetChildren()) do if d:IsA("BasePart") then fixed = fixed and d.Anchored and not d.CanCollide and not d.CanQuery and not d.CanTouch end end
@@ -170,15 +170,15 @@ end
 
 do -- caudas lisas: cada fatia começa onde a anterior acaba, com a mesma direção e quase sem dobra seca
 	local gap, bend, twist, rows = 0, 0, 0, {}
-	for j = 1, 32 do rows[j] = {} end
+	for j = 1, 36 do rows[j] = {} end
 	for _, d in ipairs(form():GetChildren()) do local j = tonumber(string.match(d.Name, "^Gomo(%d+)$")) if j then table.insert(rows[j], d) end end
-	for i = 1, 4 do for j = 2, 30 do
+	for i = 1, 4 do for j = 2, 34 do
 		local a, b = rows[j - 1][i], rows[j][i]
 		local x, y = a.CFrame * CFrame.new(0, 0, -a.Size.Z / 3.2), b.CFrame * CFrame.new(0, 0, b.Size.Z / 3.2)
 		gap, bend = math.max(gap, (x.Position - y.Position).Magnitude), math.max(bend, math.deg(math.acos(math.clamp(x.LookVector:Dot(y.LookVector), -1, 1))))
 		twist = math.max(twist, math.deg(math.acos(math.clamp(x.RightVector:Dot(y.RightVector), -1, 1))))
 	end end
-	check(gap < 0.03 and bend < 16 and twist < 16, "as fatias das caudas se encaixam sem degrau e sem torcer", string.format("%.3f studs, %.1f e %.1f graus", gap, bend, twist))
+	check(gap < 0.03 and bend < 12 and twist < 12, "as fatias das caudas se encaixam sem degrau e sem torcer", string.format("%.3f studs, %.1f e %.1f graus", gap, bend, twist))
 end
 
 print("GOLPES")
@@ -194,7 +194,9 @@ end
 check(attr("QuatroCaudas") == true, "a forma continua ligada")
 check((cast(PowerConfig.slot("Vendaval", "Z", false), 6)) == false and (cast(PowerConfig.SunKits.Vendaval[1], 20)) == false, "os Z normal e do Modo Rikudou dão lugar ao dela")
 
-check(workspace:FindFirstChild("CaudaSolta", true) == nil, "as caudas dos golpes somem depois")
+SIM.run(4)
+frames(2)
+check(workspace:FindFirstChild("CaudaSolta", true) == nil and workspace:FindFirstChild("FeraGolpe", true) == nil, "as caudas, as mãos e os cacos dos golpes somem depois")
 
 print("BIJUDAMA")
 do
@@ -218,7 +220,7 @@ do
 			if i == 240 then -- as pontas das caudas chegam perto da casca
 				tips = 0
 				local last = {}
-				for _, d in ipairs(form():GetChildren()) do if d.Name == "Gomo32" then table.insert(last, d) end end
+				for _, d in ipairs(form():GetChildren()) do if d.Name == "Gomo36" then table.insert(last, d) end end
 				for q = 1, #last do tips = math.max(tips, (last[q].Position - ball.Position).Magnitude - ball.Size.X / 2) end
 			end
 		end

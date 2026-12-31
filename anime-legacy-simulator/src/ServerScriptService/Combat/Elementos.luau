@@ -19,6 +19,7 @@ local StatusEffect = require(script.Parent:WaitForChild("StatusEffect"))
 local Elementos = {}
 type Ability = PowerConfig.Ability
 type Foe = ArtesGuerra.Foe
+local Aereo = require(script.Parent:WaitForChild("Aereo"))
 local Linha = require(script.Parent:WaitForChild("Linha"))
 local Speeds = require(script.Parent:WaitForChild("Speeds"))
 local VigiaCampo = require(script.Parent:WaitForChild("VigiaCampo"))
@@ -43,8 +44,8 @@ local function alive(c: Cast): boolean
 	return combat.owns(c.player, c.power.Id)
 end
 
--- dano, empurrão e efeito de estado em um alvo
-local function strike(c: Cast, foe: Foe, from: Vector3, share: number?): boolean
+-- dano, empurrão e efeito de estado em um alvo. `push` = empurrão só deste acerto (o normal é o Push da habilidade)
+local function strike(c: Cast, foe: Foe, from: Vector3, share: number?, push: number?): boolean
 	local a = c.ability
 	if not Linha.clear(from, foe.root.Position) then
 		return false -- há uma parede no meio
@@ -53,11 +54,11 @@ local function strike(c: Cast, foe: Foe, from: Vector3, share: number?): boolean
 	if multiplier <= 0 or not Targets.hurt(c.player, foe, multiplier, if a.Slot == "V" then "ult" else "skill", a.Breaks) then
 		return false
 	end
-	if (a :: any).Pull then
+	if (a :: any).Pull and not push then
 		local delta=(foe.root.Position-from)*FLAT
 		if delta.Magnitude>1 then Targets.shove(foe,foe.root.Position+delta,math.min(18,delta.Magnitude)) end
-	elseif a.Push > 0 then
-		Targets.shove(foe, from, a.Push)
+	elseif (push or a.Push) > 0 then
+		Targets.shove(foe, from, push or a.Push)
 	end
 	if a.Status then
 		if foe.rival then
@@ -68,10 +69,10 @@ local function strike(c: Cast, foe: Foe, from: Vector3, share: number?): boolean
 	end
 	return true
 end
-local function strikeAll(c: Cast, foes: { Foe }, from: Vector3, share: number?): number
+local function strikeAll(c: Cast, foes: { Foe }, from: Vector3, share: number?, push: number?): number
 	local hits = 0
 	for _, foe in ipairs(foes) do
-		if strike(c, foe, from, share) then
+		if strike(c, foe, from, share, push) then
 			hits += 1
 		end
 	end
@@ -406,18 +407,55 @@ function shapes.Burst(c)
 	elseif a.Cena then
 		return scene(c)
 	end
-	combat.hold(c.player, c.root, c.dir, a.CastTime + 0.1)
+	combat.hold(c.player, c.root, c.dir, a.CastTime + 0.1 + (a.Firma or 0))
 	local center = c.root.Position + c.dir * a.Range
+	if a.Prende then -- mira na cabeça de quem está mais perto do meio
+		local best = math.huge
+		local goal = center
+		for _, foe in ipairs(Targets.around(c.player, center, c.size)) do
+			local gap = ((foe.root.Position - center) * FLAT).Magnitude
+			if gap < best and Linha.clear(c.root.Position, foe.root.Position) then
+				best, goal = gap, foe.root.Position
+			end
+		end
+		local way = (goal - c.root.Position) * FLAT
+		if way.Magnitude > 2 then
+			center, c.dir = goal, way.Unit
+			c.root.CFrame = CFrame.lookAt(c.root.Position, c.root.Position + c.dir)
+		end
+	end
 	show(c, center, c.size, a.CastTime)
+	local last = a.Fecha
+	if last then
+		Guarda.armor(c.player, a.CastTime + (a.Firma or 0))
+	end
+	if a.Prende then
+		seize(c, Targets.around(c.player, center, c.size), a.CastTime + 0.25)
+	end
 	task.delay(a.CastTime, function()
-		if alive(c) then
+		if alive(c) and not last then
 			smash(c, center)
 		end
 		for i = 1, a.Hits do
 			if not alive(c) then
 				return
 			end
-			strikeAll(c, Targets.around(c.player, center, c.size), if a.Range > 0 then center - c.dir * 0.5 else center)
+			local foes, from = Targets.around(c.player, center, c.size), if a.Range > 0 then center - c.dir * 0.5 else center
+			if last and i == a.Hits then -- a última pancada é a que quebra tudo e joga longe
+				smash(c, center)
+				strikeAll(c, foes, from, last.Share, last.Push)
+				return
+			end
+			if a.Prende then -- outro jogador só fica preso na primeira vez (seize, lá em cima)
+				local held = {}
+				for _, foe in ipairs(foes) do
+					if not foe.rival then
+						table.insert(held, foe)
+					end
+				end
+				seize(c, held, a.Interval + 0.25)
+			end
+			strikeAll(c, foes, from)
 			if i < a.Hits then
 				task.wait(a.Interval)
 			end
@@ -444,6 +482,7 @@ function shapes.Lane(c)
 	task.delay(a.CastTime, function()
 		local done: { [Model]: boolean } = {}
 		local started, hits, swept = os.clock(), 0, 4
+		local first: Foe? = nil
 		repeat
 			if not alive(c) then
 				break
@@ -458,12 +497,24 @@ function shapes.Lane(c)
 					done[foe.model] = true
 					if strike(c, foe, origin) then
 						hits += 1
+						first = first or foe
 					end
 				end
 			end
 			task.wait(0.06)
-		until front >= a.Range
+		until front >= a.Range or (a.Esmaga ~= nil and first ~= nil)
 		Targets.award(c.player, hits)
+		local crush = a.Esmaga
+		if crush and alive(c) then -- as mãos brotam do chão embaixo do primeiro que foi pego (ou no fim do caminho)
+			local spot = if first then first.root.Position else origin + c.dir * a.Range
+			seize(c, Targets.around(c.player, spot, crush.Size), crush.Wait + 0.2)
+			combat.effect:FireAllClients(c.player, c.power.Id, a.Id, spot, c.dir, "esmaga", nil, c.grow)
+			task.wait(crush.Wait)
+			if alive(c) then
+				smash(c, spot)
+				strikeAll(c, Targets.around(c.player, spot, crush.Size), spot, crush.Share)
+			end
+		end
 	end)
 	return true
 end
@@ -545,6 +596,75 @@ function shapes.Strikes(c)
 			combat.effect:FireAllClients(c.player, c.power.Id, a.Id, spot, c.dir, "golpe", nil, c.grow)
 			strikeAll(c, Targets.around(c.player, spot, 7 * CargaConfig.size(c.grow, a)), spot)
 			task.wait(a.Interval)
+		end
+	end)
+	return true
+end
+
+-- SURRA NO AR: avança até o inimigo mais perto à frente, lança ele para cima, bate Hits vezes no ar e crava no chão, estourando em volta. Chefes e
+-- quem não pode ser lançado apanham no chão
+function shapes.Surra(c)
+	local a = c.ability
+	local origin = c.root.Position
+	local found: Foe?, gap = nil, math.huge
+	for _, foe in ipairs(Targets.around(c.player, origin, a.Range)) do
+		local rel = (foe.root.Position - origin) * FLAT
+		if rel.Magnitude < gap and (rel.Magnitude < 7 or rel.Unit:Dot(c.dir) > 0.3) and Linha.clear(origin, foe.root.Position) then
+			found, gap = foe, rel.Magnitude
+		end
+	end
+	if not found then
+		return false
+	end
+	local foe: Foe = found
+	local rel = (foe.root.Position - origin) * FLAT
+	c.dir = if rel.Magnitude > 0.5 then rel.Unit else c.dir
+	local total = a.CastTime + a.Hits * a.Interval + 0.55
+	Guarda.armor(c.player, total)
+	Guarda.evade(c.player, a.CastTime)
+	combat.hold(c.player, c.root, c.dir, total)
+	show(c, origin, foe.model, a.CastTime)
+	local near = reachOf(origin, c.dir, math.max(0, gap - 5 - (foe.config.Reach or 0)))
+	c.root.CFrame = CFrame.lookAt(origin + c.dir * near, origin + c.dir * (near + 1))
+	seize(c, { foe }, a.CastTime + 0.3)
+	task.delay(a.CastTime, function()
+		if not alive(c) or not foe.alive then
+			return
+		end
+		local state: any = foe
+		local up = not foe.rival and not foe.config.IsBoss and Aereo.launch(state, c.player)
+		local spot = foe.root.Position
+		for _ = 1, a.Hits do
+			if not alive(c) then
+				return
+			elseif not foe.alive or not foe.root.Parent then
+				break
+			end
+			if up and state.aloft then
+				state.aloft.floatUntil = math.max(state.aloft.floatUntil, os.clock() + a.Interval + 0.35)
+			elseif not foe.rival then
+				seize(c, { foe }, a.Interval + 0.35)
+			end
+			if strike(c, foe, c.root.Position, nil, 0) then
+				Targets.award(c.player, 1)
+			end
+			spot = foe.root.Position
+			task.wait(a.Interval)
+		end
+		if not alive(c) then
+			return
+		end
+		local floor = workspace:Raycast(spot + Vector3.new(0, 2, 0), Vector3.new(0, -60, 0), Linha.params())
+		local ground = if floor then floor.Position + Vector3.new(0, 3, 0) else Vector3.new(spot.X, origin.Y, spot.Z)
+		if up and state.aloft then
+			Aereo.slam(state, 0.18)
+		end
+		combat.effect:FireAllClients(c.player, c.power.Id, a.Id, ground, c.dir, "crava", nil, c.grow)
+		task.wait(0.18)
+		if alive(c) then
+			local rule = a.Fecha :: { Share: number, Push: number }
+			smash(c, ground)
+			strikeAll(c, Targets.around(c.player, ground, c.size), ground, rule.Share, rule.Push)
 		end
 	end)
 	return true

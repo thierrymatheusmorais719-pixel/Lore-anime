@@ -16,6 +16,7 @@
 --   Chain    raio que salta por até Hits inimigos: Range = alcance do primeiro, Size = alcance de cada salto
 --   Strikes  Hits golpes do céu nos inimigos a Size do ponto Range à frente
 --   Orb      esfera carregada (CastTime) que voa em linha e explode com raio Size
+--   Surra    avança até o inimigo mais perto à frente (Range), lança, bate Hits vezes no ar e crava no chão num raio de Size
 --   Fly      voo por Duration segundos      Shield  segura Hits golpes por Duration      Counter  o primeiro golpe recebido volta em área
 
 local PowerConfig = {}
@@ -41,7 +42,10 @@ export type Ability = {
 	Esfera: number?, -- quantas vezes a esfera desenhada cresce com a carga cheia
 	Cresce: number?, -- quanto a carga cheia soma ao raio do golpe (3 = quatro vezes); o normal é CargaConfig.Size
 	Queda: { Wait: number, Range: number, Size: number, Share: number }?, -- em Lane: `Wait` segundos depois de sair, o golpe cai a `Range` studs num raio de `Size`, com `Share` vezes o dano
-	Firma: number?, -- em Lane: segundos plantado no lugar depois de soltar (o feixe sai das mãos)
+	Firma: number?, -- em Lane e Burst: segundos plantado no lugar depois de soltar (o feixe sai das mãos)
+	Esmaga: { Wait: number, Size: number, Share: number }?, -- em Lane: para no primeiro que pega e, `Wait` segundos depois, esmaga ali num raio de `Size`, com `Share` vezes o dano
+	Prende: boolean?, -- em Burst: quem está na área fica preso até a última pancada
+	Fecha: { Share: number, Push: number }?, -- em Burst e Surra: a última pancada, com `Share` vezes o dano e outro empurrão
 	Cena: { After: number, Evade: boolean?, Rivals: number? }?, -- em Burst e Strikes: cena longa (CastTime até bater + After); quem está na área fica preso até a batida (outro jogador, só nos últimos `Rivals` segundos). Evade = quem usa não apanha durante a cena
 	Gigante: boolean?, -- em Burst: chama o Vigia da Tempestade (GameConfig.Vigia) e bate em tudo da frente dele até a ponta das lâminas
 	Dominio: boolean?, -- em Burst: cúpula de Duration segundos que prende quem está dentro
@@ -440,11 +444,11 @@ PowerConfig.SunKits = {
 -- e as da forma de Quatro Caudas (GameConfig.ModoQuatroCaudas, tecla 4)
 PowerConfig.TailKits = {
 	Vendaval = {
-		ability("Z", "VendavalCaudasZ", "Garra de Chakra", "Garra", "🐾", "Lane", { Cost = 18, Cooldown = 3, Damage = 9, CastTime = 0.24, Range = 68, Size = 13, Speed = 165, Push = 15, HyperArmor = true, Marca = 18 }),
-		ability("X", "VendavalCaudasX", "Açoite das Quatro Caudas", "Açoite", "🦊", "Strikes", { Cost = 28, Cooldown = 8, Damage = 6, CastTime = 0.35, Range = 24, Size = 22, Hits = 4, Interval = 0.18, Push = 9, HyperArmor = true, Status = "Queimadura", Marca = 18 }),
+		ability("Z", "VendavalCaudasZ", "Mãos da Fera", "Mãos", "🐾", "Lane", { Cost = 18, Cooldown = 4, Damage = 5, CastTime = 0.24, Range = 68, Size = 9, Speed = 165, Push = 0, Esmaga = { Wait = 0.32, Size = 10, Share = 1.1 }, HyperArmor = true, Marca = 18 }),
+		ability("X", "VendavalCaudasX", "Martelo de Concreto", "Concreto", "🧱", "Burst", { Cost = 32, Cooldown = 10, Damage = 6, CastTime = 1.1, Range = 13, Size = 12, Hits = 3, Interval = 0.62, Push = 0, Prende = true, Firma = 1.35, Fecha = { Share = 1.8, Push = 26 }, HyperArmor = true, Breaks = true, Marca = 18 }),
 		ability("C", "VendavalCaudasC", "Bijudama", "Bijudama", "🌑", "Orb", { Cost = 46, Cooldown = 13, Damage = 27, CastTime = 1.2, Range = 190, Size = 30, Speed = 150, Push = 30, Segura = true, Cheia = 4, Esfera = 4, Cresce = 1.6, HyperArmor = true, Breaks = true, Status = "Repulsao", Marca = 18 }),
-		ability("V", "VendavalCaudasV", "Rugido da Fera", "Rugido", "🔊", "Cone", { Cost = 70, Cooldown = 22, Damage = 29, CastTime = 0.7, Range = 62, Size = 84, Push = 34, HyperArmor = true, Breaks = true, Status = "Atordoado", Marca = 18 }),
-		ability("F", "VendavalCaudasF", "Manto de Chakra", "Manto", "⛨", "Shield", { Cost = 36, Cooldown = 17, Damage = 8, Size = 18, Hits = 6, Duration = 5, Push = 14, Marca = 18 }),
+		ability("V", "VendavalCaudasV", "Fúria da Fera", "Fúria", "🦊", "Surra", { Cost = 70, Cooldown = 22, Damage = 1.5, CastTime = 0.32, Range = 46, Size = 15, Speed = 130, Hits = 12, Interval = 0.12, Push = 0, Fecha = { Share = 9, Push = 24 }, HyperArmor = true, Breaks = true, Marca = 18 }),
+		ability("F", "VendavalCaudasF", "Broca Carmesim", "Broca", "🌀", "Burst", { Cost = 36, Cooldown = 14, Damage = 1.3, CastTime = 0.4, Range = 0, Size = 14, Hits = 9, Interval = 0.12, Push = 0, Pull = true, Firma = 1.1, Fecha = { Share = 6, Push = 28 }, HyperArmor = true, Marca = 18 }),
 	},
 }
 for mode, kitsOf in pairs({ Sabio = PowerConfig.SageKits, Gamabunta = PowerConfig.ToadKits, Rikudou = PowerConfig.SunKits, QuatroCaudas = PowerConfig.TailKits } :: { [string]: { [string]: { Ability } } }) do
@@ -472,11 +476,11 @@ fighterTexts.VendavalRikudouX = "Nove caudas douradas descem do alto, uma atrás
 fighterTexts.VendavalRikudouC = "Segure: a esfera negra cresce até 10 vezes. Solte para disparar; com a Kurama em campo, sai da boca dela."
 fighterTexts.VendavalRikudouV = "O disco de vento com uma Bijudama no meio: voa, abre a cúpula e corta sete vezes."
 fighterTexts.VendavalRikudouF = "Nove orbes negras giram em volta do corpo e seguram nove golpes; quando quebra, elas voam para fora."
-fighterTexts.VendavalCaudasZ = "A garra da fera se estica em chakra vermelho e rasga o chão em linha reta."
-fighterTexts.VendavalCaudasX = "As quatro caudas descem uma atrás da outra e batem no chão. Deixa queimando."
+fighterTexts.VendavalCaudasZ = "A mão de chakra se estica e agarra o primeiro que encontrar; outras duas brotam do chão e esmagam."
+fighterTexts.VendavalCaudasX = "As caudas arrancam um bloco de concreto do chão e batem três vezes na cabeça do inimigo. Na última, o bloco se parte."
 fighterTexts.VendavalCaudasC = "Segure: as caudas se juntam na frente da boca e a esfera negra cresce. Solte para disparar."
-fighterTexts.VendavalCaudasV = "Um rugido que varre tudo à frente, quebra a guarda e atordoa."
-fighterTexts.VendavalCaudasF = "O manto borbulha em volta do corpo e segura seis golpes; quando quebra, estoura."
+fighterTexts.VendavalCaudasV = "Avança, joga o inimigo para o alto, rasga doze vezes no ar e crava no chão."
+fighterTexts.VendavalCaudasF = "A fera gira como uma broca, puxa quem está perto e estoura em volta."
 fighterTexts.VendavalSabioZ = "Um punho de tronco cresce do braço e corre em linha reta."
 fighterTexts.VendavalSabioX = "Raízes com espinhos brotam do chão embaixo dos inimigos."
 fighterTexts.VendavalSabioC = "Uma rocha enorme cai do céu e racha o chão."

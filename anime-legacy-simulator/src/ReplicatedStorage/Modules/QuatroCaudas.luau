@@ -15,18 +15,29 @@ local sin, cos, clamp, pi = math.sin, math.cos, math.clamp, math.pi
 
 local QuatroCaudas = {}
 QuatroCaudas.Name = "QuatroCaudas"
-QuatroCaudas.Far = 175 -- studs: daqui para longe, as caudas inteiras do arquivo
-local LINKS = 32 -- fatias de cada cauda (Gomo1..32): a grossura de cada uma já vem na malha, tirada da mesma conta de `tail`
+QuatroCaudas.Far = 130 -- studs: daqui para longe, as caudas inteiras do arquivo
+local LINKS = 36 -- fatias de cada cauda (Gomo1..36): a grossura de cada uma já vem na malha, tirada da mesma conta de `tail`
 local LIMBS = { "Tronco", "BracoD", "BracoE", "PernaD", "PernaE", "Cabeca", "Glow" }
 local ROOTS = { V(0.32, -0.61112, 0.27), V(0.133, -0.41066, 0.257), V(-0.1664, -0.46206, 0.315), V(-0.3337, -0.651212, 0.283) } -- onde cada cauda nasce, a partir do meio do tronco
 local MOUTH = V(0, -0.28, -0.66) -- a boca, a partir da junta da cabeça
 
 type Bit = { part: BasePart, center: CFrame }
 type Strand = { links: { BasePart }, wide: { Vector3 }, shape: { Vector3 }, off: { number } } -- fatias, medida atual, medida da malha e o quanto o centro dela foge do meio
+-- UM GOLPE feito com o corpo dela (VfxFera). `t` = segundos desde o começo; os lugares são do mundo
+export type Act = {
+	Time: number,
+	body: ((t: number, home: CFrame) -> CFrame)?, -- onde o corpo aparece (home = onde ele está de verdade)
+	tail: ((i: number, t: number) -> (Vector3?, Vector3?, number, number))?, -- ponta da cauda i, para onde ela faz a curva, quanto do caminho já foi (0 a 1) e a grossura
+	rear: ((t: number) -> number)?, -- 0 = de quatro, 1 = de pé
+	slash: ((t: number, side: number) -> number)?, -- giro do braço (radianos), no lugar da pose do corpo
+	born: number?,
+}
+type Aim = { tip: Vector3, bend: Vector3, weight: number, fat: number }
 type Form = {
 	model: Model, root: BasePart, home: Model, k: number, limbs: { [string]: Bit }, whole: { Bit }, strands: { Strand }, parts: { BasePart }, frames: { CFrame },
 	hidden: { any }, dirty: boolean, wire: RBXScriptConnection, far: boolean?, walk: number, run: number, jump: number, phase: number, dx: number, dz: number, blow: number, gather: number,
 	kick: number, heldAt: number, orb: number, ball: Vector3, mouth: Vector3, fade: number, skip: number, last: number,
+	act: Act?, aims: { Aim? },
 }
 local forms: { [Model]: Form } = {}
 local loop: RBXScriptConnection? = nil
@@ -102,8 +113,14 @@ local function tail(f: Form, i: number, t: number, start: Vector3, u: number, or
 		p2 = p2:Lerp(V(side * ((if high then 2.34 else 5.12) + spread) + 0.19 * swing, (if high then 7.55 else 1.14) + spread + 0.25 * swing, -4.76), close)
 		p3 = p3:Lerp(f.ball + V(side * (if high then 0.52 else 0.96), if high then 0.84 else -0.26, 0.55 * clamp(orb - 1, 0, 1)).Unit * (orb + 0.05), close) -- a ponta encosta na casca da esfera
 	end
+	local fat = 1 - 0.29 * close
+	local aim = f.aims[i]
+	if aim then -- num golpe, a cauda de verdade vai até lá
+		p1 = p1:Lerp(start:Lerp(aim.bend, 0.55), aim.weight)
+		p2, p3, fat = p2:Lerp(aim.bend, aim.weight), p3:Lerp(aim.tip, aim.weight), fat + (aim.fat - fat) * aim.weight
+	end
 	local v = 1 - u
-	return start * (v ^ 3) + p1 * (3 * u * v * v) + p2 * (3 * u * u * v) + p3 * (u ^ 3), girth(u) * (1 - 0.29 * close)
+	return start * (v ^ 3) + p1 * (3 * u * v * v) + p2 * (3 * u * u * v) + p3 * (u ^ 3), girth(u) * fat
 end
 
 -- `count` fatias seguidas, da base para a ponta
@@ -117,13 +134,18 @@ local function strand(pieces: any, home: Instance, k: number, count: number): St
 	end
 	return s
 end
+-- onde começa a fatia j: mais curtas perto da ponta, que é onde a cauda mais dobra (a mesma conta de tools/fauna/quatro_caudas.py)
+local function place(j: number): number
+	local q = j / LINKS
+	return q * (1.3 - 0.3 * q)
+end
 -- encosta as fatias umas nas outras ao longo de `curve` (u de 0 a 1 -> lugar e grossura), sem torcer: o lado de cada uma vem da anterior
 local function lay(s: Strand, floor: CFrame, k: number, curve: (u: number) -> (Vector3, number), put: (part: BasePart, cf: CFrame) -> ())
-	local count = #s.links
+	local top = place(#s.links)
 	local a, ra = curve(0)
 	local side = V(1, 0, 0)
 	for j, link in ipairs(s.links) do
-		local b, rb = curve(j / count)
+		local b, rb = curve(place(j) / top)
 		local gap = b - a
 		local long = gap.Magnitude
 		if long < 0.004 then
@@ -151,7 +173,8 @@ function QuatroCaudas.rope(life: number, share: number, curve: (u: number, t: nu
 	end
 	local home = Instance.new("Folder")
 	home.Name = "CaudaSolta"
-	local s = strand(pieces, home, 1, math.floor(LINKS * share))
+	local count = math.floor(LINKS * share)
+	local s, top = strand(pieces, home, 1, count), place(count)
 	local parts: { BasePart }, frames: { CFrame } = {}, {}
 	local born = os.clock()
 	local function draw()
@@ -159,7 +182,7 @@ function QuatroCaudas.rope(life: number, share: number, curve: (u: number, t: nu
 		local n = 0
 		lay(s, CF(), 1, function(u)
 			local p, fat = curve(u, t)
-			return p, girth(u * share) * fat
+			return p, girth(u * top) * fat
 		end, function(part, cf)
 			n += 1
 			parts[n], frames[n] = part, cf
@@ -240,12 +263,21 @@ local function step(f: Form, dt: number)
 	local held = now - f.heldAt < 0.2
 	f.gather += ((if held then 1 else 0) - f.gather) * (1 - math.exp(-dt * (if held then 3.2 else 4.5)))
 	f.kick = math.max(0, f.kick - dt * 2.6)
-	f.blow += ((if not held and HeroMoves.busy(f.model) then 1 else 0) - f.blow) * (1 - math.exp(-dt * 16))
+	local act = f.act
+	local age = if act then now - (act.born :: number) else 0
+	if act and age > act.Time then
+		act, f.act = nil, nil
+	end
+	f.blow += ((if act and act.rear then act.rear(age) elseif not held and HeroMoves.busy(f.model) then 1 else 0) - f.blow) * (1 - math.exp(-dt * 16))
 	local t = now % 800
 	local m = pose(f, t, stride)
 	local shift = CF()
 	if f.blow > 0.02 then
 		for name, side in pairs({ BracoD = 1, BracoE = -1 }) do
+			if act and act.slash then
+				m[name] = m[name]:Lerp(CF(m.Tronco * V(side * 1.35 * k, 0.62 * k, 0)) * CFrame.Angles(act.slash(age, side), 0, side * 0.25) * CF(0, -0.55 * k, 0), f.blow)
+				continue
+			end
 			local arm, body = limbOf(f, if side > 0 then "Right Shoulder" else "Left Shoulder")
 			if arm and body then
 				local shoulder = m.Tronco * V(side * 1.35 * k, 0.62 * k, 0)
@@ -255,6 +287,17 @@ local function step(f: Form, dt: number)
 		end
 	end
 	local base = f.root.CFrame * shift
+	if act and act.body then
+		base = act.body(age, base)
+	end
+	local ground = base * CF(0, -3 * k, 0)
+	for i = 1, 4 do
+		local tip, bend, weight, fat = nil :: Vector3?, nil :: Vector3?, 0, 1
+		if act and act.tail then
+			tip, bend, weight, fat = act.tail(i, age)
+		end
+		f.aims[i] = if tip and weight > 0.001 then { tip = ground:PointToObjectSpace(tip) / k, bend = ground:PointToObjectSpace(bend or tip) / k, weight = math.min(weight, 1), fat = fat } else nil
+	end
 	local n = 0
 	local function put(part: BasePart, cf: CFrame)
 		n += 1
@@ -267,7 +310,7 @@ local function step(f: Form, dt: number)
 	local own = game:GetService("Players").LocalPlayer
 	if own and own.Character == f.model and eye then
 		local back = f.root.CFrame:PointToObjectSpace(eye.CFrame.Position)
-		local want = if away < 2.2 * k then 1 elseif back.Z > 0 then 0.6 * clamp(back.Z / away * 1.6 - 0.5, 0, 1) else 0
+		local want = if act and act.tail then 0 elseif away < 2.2 * k then 1 elseif back.Z > 0 then 0.6 * clamp(back.Z / away * 1.6 - 0.5, 0, 1) else 0
 		if math.abs(want - f.fade) > 0.04 or want ~= f.fade and (want == 0 or want == 1) then
 			f.fade = want
 			for _, row in ipairs(f.strands) do
@@ -281,7 +324,7 @@ local function step(f: Form, dt: number)
 		end
 	end
 	f.mouth = base * m.Cabeca * (MOUTH * k)
-	local far = away > QuatroCaudas.Far
+	local far = away > QuatroCaudas.Far and not act
 	if far ~= f.far then
 		f.far = far
 		for i, bit in ipairs(f.whole) do
@@ -296,10 +339,9 @@ local function step(f: Form, dt: number)
 			put(bit.part, base * m["Cauda" .. i] * bit.center)
 		end
 	else
-		local floor = base * CF(0, -3 * k, 0)
 		for i in ipairs(f.strands) do
 			local start = m["Cauda" .. i].Position / k + V(0, 3, 0)
-			lay(f.strands[i], floor, k, function(u)
+			lay(f.strands[i], ground, k, function(u)
 				return tail(f, i, t, start, u, f.orb)
 			end, put)
 		end
@@ -335,6 +377,7 @@ function QuatroCaudas.wear(model: Model): boolean
 	elseif not root or not root:IsA("BasePart") or not torso or not torso:IsA("BasePart") then
 		return false
 	end
+	task.spawn(SeaMesh.pieces, "FeraGolpes") -- as peças dos golpes já ficam prontas
 	local pieces = SeaMesh.pieces("QuatroCaudas") -- na primeira vez pode esperar a estante do servidor
 	if not model.Parent or forms[model] or not pieces.Tronco or not pieces.Tronco.part:IsA("MeshPart") then
 		return forms[model] ~= nil
@@ -352,7 +395,7 @@ function QuatroCaudas.wear(model: Model): boolean
 	end
 	local f: Form = {
 		model = model, root = root, home = home, k = k, limbs = {}, whole = {}, strands = {}, parts = {}, frames = {}, hidden = {}, dirty = true, wire = nil :: any, far = nil,
-		walk = 0, run = 0, jump = 0, phase = 0, dx = 0, dz = -1, blow = 0, gather = 0, kick = 0, heldAt = -9, orb = 0.1, ball = V(0, 2, -3.79), mouth = root.Position, fade = 0, skip = 0, last = 0,
+		walk = 0, run = 0, jump = 0, phase = 0, dx = 0, dz = -1, blow = 0, gather = 0, kick = 0, heldAt = -9, orb = 0.1, ball = V(0, 2, -3.79), mouth = root.Position, fade = 0, skip = 0, last = 0, act = nil, aims = {},
 	}
 	for _, name in ipairs(LIMBS) do
 		f.limbs[name] = make(name)
@@ -394,6 +437,16 @@ function QuatroCaudas.wear(model: Model): boolean
 			end
 		end
 	end)
+	return true
+end
+-- começa um golpe com o corpo dela; um novo toma o lugar do anterior
+function QuatroCaudas.act(model: Model?, act: Act): boolean
+	local f = if model then forms[model] else nil
+	if not f then
+		return false
+	end
+	act.born = os.clock()
+	f.act = act
 	return true
 end
 function QuatroCaudas.worn(model: Model?): boolean

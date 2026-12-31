@@ -540,7 +540,22 @@ Se o modelo ainda não chegou no aparelho do jogador, entra a explosão de antes
 ![Kurama nas quatro patas](preview/kurama_quatro_patas.png)
 
 - Regras no servidor: `Combat/GuardiaoCampo` (guardiões, sapo e Kurama) e `Combat/SabioCampo` (os dois modos). Desenho: `GuardiaoCliente`, `GuardiaoDono`, `SabioCliente`, `OlharTempestade` (rosto), `LutasTemas` (golpes).
-- Testes: `tools/sim_guardioes.luau`, `tools/sim_sabio.luau`, `tools/sim_rikudou.luau` e `tools/sim_explosao.luau`.
+**Forma de Quatro Caudas** (lutador `Vendaval`, tecla **4**, `GameConfig.ModoQuatroCaudas`): 2,2 segundos com o chakra borbulhando e a forma dura 90 segundos, com 28% a mais de dano e recarga de 120. O corpo é o modelo 3D do dono do jogo
+(`Kurama_R6_V5.zip` → `tools/fauna/quatro_caudas.py` → `SeaMeshes/QuatroCaudas1` a `6`), vestido só na tela por cima do personagem R6: juntas, colisão e dano não mudam. Anda de quatro patas e as caudas são 36 fatias encaixadas, sem emenda
+(`QuatroCaudas`). Os golpes usam o corpo e as caudas de verdade (`QuatroCaudas.act`), com desenhos próprios (`VfxFera`; mão, garras e bloco em seis cacos em `tools/fauna/quatro_golpes.py` → `SeaMeshes/FeraGolpes1` a `3`):
+
+| Tecla | Golpe | O que o servidor faz (`Combat/Elementos`, números no `PowerConfig.TailKits`) |
+|---|---|---|
+| Clique | Garras: lados alternados, seis rasgos, um de baixo para cima e as duas patas | A mesma sequência de sempre (`GameConfig.Chain`) |
+| Z | **Mãos da Fera**: o braço se estica e agarra; duas mãos brotam do chão e esmagam | `Lane` com `Esmaga`: para no primeiro que pega e bate de novo ali |
+| X | **Martelo de Concreto**: as caudas arrancam um bloco do chão e batem três vezes na cabeça; na última ele se parte | `Burst` com `Prende` (segura até o fim; outro jogador só no começo) e `Fecha` (a última pancada) |
+| C | **Bijudama**: segure para crescer | `Orb` com carga medida no servidor |
+| V | **Fúria da Fera**: joga para o alto, rasga doze vezes e crava no chão | `Surra`: avança, lança (`Aereo`), 12 acertos e estouro. Chefe apanha no chão |
+| F | **Broca Carmesim**: gira, puxa quem está perto e estoura | `Burst` em volta com `Pull` e `Fecha` |
+
+![Quatro Caudas](preview/quatro_caudas.png)
+
+- Testes: `tools/sim_guardioes.luau`, `tools/sim_sabio.luau`, `tools/sim_rikudou.luau`, `tools/sim_explosao.luau` e `tools/sim_quatro.luau`.
 
 ### 1.8 Porto Aurora: a cidade com carros
 

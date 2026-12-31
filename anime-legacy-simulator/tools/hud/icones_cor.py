@@ -374,11 +374,22 @@ def rabos(art, r0, r1, y, w=.24): # quatro caudas grossas
     return art.cel(lambda p: [tail(p, a) for a in np.linspace(.1, .9, 4) * math.pi], BLOD, BLOD2)
 # folha própria: python3 icones_cor.py --folha 12 ModoQuatroCaudas VendavalCaudasZ VendavalCaudasX VendavalCaudasC VendavalCaudasV VendavalCaudasF
 simple("ModoQuatroCaudas", lambda: fera(rabos(A("sangue", 26, 6), .1, .98, -.5), .78, -.26))
-simple("VendavalCaudasZ", lambda: A("noite", 24, 6).cel(lambda p: [p.poly((x - .1, .8 - d), (x + .3, .1), (x - .06, -.84 + d), (x + .06, .1)) for x, d in ((-.62, .16), (-.12, 0), (.38, .16))], C(255, 120, 96), BLOD2))
-simple("VendavalCaudasX", lambda: rabos(A("noite", 22, 7), .1, 1., -.7, .27))
+def garra(art, s=1., y=0.): # a mão de chakra aberta, vista por cima, com quatro garras e o polegar
+    P = lambda *q: [(a * s, b * s + y) for a, b in q]
+    dedos = [((-.36, -.02), (-.6, .32), (-.66, .54)), ((-.13, .1), (-.2, .5), (-.22, .72)), ((.13, .1), (.2, .5), (.22, .72)), ((.36, -.02), (.58, .32), (.64, .54)), ((.36, -.34), (.68, -.2), (.82, .0))]
+    art.cel(lambda p: ([p.stroke(P(*d), .125 * s, .1 * s) for d in dedos], p.disc(0, -.2 * s + y, .42 * s), p.poly(*P((-.26, -.4), (.26, -.4), (.36, -1), (-.36, -1)))), BLOD, BLOD2)
+    return art.cel(lambda p: [p.stroke(P(d[2], (d[2][0] * .98, d[2][1] + .14), (d[2][0] * .7, d[2][1] + .34)), .095 * s, .01) for d in dedos], C(255, 214, 130), C(255, 110, 50), .02)
+simple("VendavalCaudasZ", lambda: garra(A("noite", 24, 6), .98, .02))
+simple("VendavalCaudasX", lambda: rabos(A("noite", 22, 7), .1, .92, -.86, .22).cel(lambda p: [p.stroke([(x, .2), (x + .03, .98)], .035, .035) for x in (-.5, .02, .5)], C(150, 84, 52), C(96, 48, 30), .008)
+    .cel(lambda p: p.poly((-.82, .16), (-.7, .74), (-.2, .82), (.3, .74), (.8, .8), (.86, .2), (.46, .04), (.1, .14), (-.36, .02)), C(206, 201, 190), C(120, 114, 106)).cel(lambda p: (p.stroke([(-.06, .78), (.06, .5), (-.1, .32), (.02, .12)], .035, .02), p.stroke([(.06, .5), (.4, .38)], .025, .008), p.stroke([(-.1, .32), (-.46, .44)], .025, .008)), C(62, 56, 52), C(40, 34, 32), .004))
 simple("VendavalCaudasC", lambda: fera(A("noite", 24, 8), .72, .34).glow(ball(.36, 0, -.42), C(170, 90, 255), .3).cel(ball(.36, 0, -.42), C(60, 24, 90), C(10, 4, 18)).fire(lambda p: D.bolt(p, 0, -.42, .5), RUBRO, WHITE, .05))
-simple("VendavalCaudasV", lambda: fera(A("noite", 24, 9), .74, -.02).cel(lambda p: [p.stroke([(k * r * math.cos(a), r * math.sin(a) - .05) for a in np.linspace(-.6, .6, 9)], .045, .045) for k in (-1, 1) for r in (.7, .88)], C(255, 120, 96), BLOD))
-simple("VendavalCaudasF", lambda: fera(A("noite", 20, 10), .62, -.06).cel(lambda p: [p.disc(*P(90 + k * 36, .78), .1 + .035 * (k % 3)) for k in range(10)], C(255, 96, 72), BLOD2, .02))
+def rasgos(art, k=1): # quatro garras no ar, uma dentro da outra
+    def moon(p, r, w):
+        T = np.linspace(-1.15, 1.15, 15); out = [(k * (r * math.cos(a) - .34), r * math.sin(a)) for a in T]; inn = [(k * ((r - w * math.cos(a / 1.15 * 1.57)) * math.cos(a) - .34), (r - w * math.cos(a / 1.15 * 1.57)) * math.sin(a)) for a in T[::-1]]; p.poly(*(out + inn))
+    return art.cel(lambda p: [moon(p, r, w) for r, w in ((1.16, .2), (.9, .16), (.67, .13), (.46, .1))], C(255, 190, 80), C(236, 40, 24), .035)
+simple("VendavalCaudasV", lambda: fera(rasgos(A("noite", 24, 9)), .5, -.02).cel(lambda p: [p.poly((-.98, y), (-.52, y + .035), (-.52, y - .035)) for y in (.42, .1, -.22, -.52)], WHITE, C(255, 214, 200), .01))
+simple("VendavalCaudasF", lambda: A("noite", 22, 10).cel(lambda p: p.poly((-.62, .62), (.62, .62), (.0, -.94)), BLOD, BLOD2)
+    .cel(lambda p: [p.poly((-w - .14, y + .1), (0, y - .1), (w + .14, y + .14), (w + .02, y - .04), (0, y - .24), (-w - .02, y - .06)) for y, w in ((.62, .66), (.28, .5), (-.06, .34), (-.38, .2))], C(255, 206, 96), C(240, 60, 28), .025))
 hero("Corvos",
     lambda: corvos(A("sangue", 0), (-.44, .42, .42, 20), (-.4, -.46, .42, -14), (.2, 0, .78, 4)), lambda: corvos(A("noite", 0).fire(crescent(.8, 200, 330, .2, 0, .08), RUBRO, YEL), (0, -.02, .86, 60)), lambda: corvos(A("sangue", 0).fire(flames((0, -.8, 1.6, .42), (-.5, -.8, 1.1, .26, -.1), (.5, -.8, 1.1, .26, .1)), RUBRO, YEL), (0, .24, .5, 90)),
     lambda: corvos(A("sangue", 0).fire(swirl(3, .95, .16, 260, 0, 0, .2), RUBRO, YEL, .08), (-.4, .44, .36, 40), (.46, .34, .36, -60), (.36, -.46, .36, -150), (-.46, -.36, .36, 130)), lambda: corvos(dome(A("sangue", 0), RUBRO, False), (0, 0, .7, 90)),

@@ -48,13 +48,13 @@ def caco(i):
     m = sculpt(f, (-1.6, -1.6, -.7), (1.6, 1.6, .7), .034, 1500); P, N, T = arrays(m)
     iron, inside = (bars(P) < np.maximum(block(P), cell(P)) - .004)[:, None], np.clip(1 - np.abs(cell(P)) / .05, 0, 1)[:, None]
     n = np.array([noise(p, 9) for p in P])[:, None]; stone = np.array([noise(p + 3, 21) for p in P])[:, None] > .42
-    face = V(150, 147, 140) * (.86 + .16 * n) * (.74 + .26 * np.clip(N[:, 2:3], 0, 1)); raw_ = np.where(stone, V(118, 104, 90), V(176, 171, 160)) * (.84 + .2 * n)
+    face = V(192, 188, 179) * (.86 + .16 * n) * (.86 + .14 * np.clip(N[:, 2:3], 0, 1)); raw_ = np.where(stone, V(140, 126, 110), V(214, 208, 194)) * (.84 + .2 * n)
     return P, N, np.where(iron, V(104, 58, 36) * (.8 + .3 * n), face * (1 - inside) + raw_ * inside), T
 
 def rasgo(): # quatro garras no ar: meias-luas que afinam nas pontas, amarelas por dentro, vermelhas por fora e com contorno preto
     Ps, Ns, Cs, Ts, at = [], [], [], [], 0
     for g in range(4):
-        rad_, wide, a0, a1, lift = 1 - g * .17, .062 - g * .006, -1.32 + g * .13, 1.22 - g * .1, (g - 1.5) * .11
+        rad_, wide, a0, a1, lift = 1 - g * .17, .05 - g * .005, -1.32 + g * .13, 1.22 - g * .1, (g - 1.5) * .11
         for shell in (0, 1):
             n, k = 26, 6; P, N, C = [], [], []
             for i in range(n + 1):

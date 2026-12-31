@@ -61,6 +61,11 @@ AudioConfig.Sounds = {
 	Blast = { pack(EXPLODE, 0.9, 0.9, 0, nil, 4, 0.27), pack(TROVAO2, 0.9, 0.8, 0, "Graves", 2.9), pack(RAJADA, 0.5, 0.75) }, -- explosão grande
 	-- a Bijudama estourando: estalo, soco grave, o estrondo que rola pelo chão e as coisas desabando por uns 4 segundos (bibliotecas liberadas: APMOfficial e ProSoundEffects)
 	BijudamaExplode = { pack(EXPLODE, 1, 0.8, 0, nil, 4, 0.27), pack(TROVAO2, 1, 0.7, 0, "Graves", 4), pack(ESTRONDO, 1, 0.9, 0.05, "Graves", 7), pack(GRAVE, 0.9, 0.7, 0.45, "Graves", 3, 0.28), pack(DESABA, 0.55, 0.8, 0.6, nil, 3.6) },
+	-- os golpes da forma de quatro caudas: pedra arrancada ou se partindo, pancada pesada, garra e broca
+	FeraPedra = { pack(DESABA, 0.75, 1.15, 0, nil, 2.2), pack(MARRETA, 0.4, 0.6, 0, nil, 0.8) },
+	FeraBate = { pack(BEEFY2, 0.8, 0.7, 0, nil, 0.8), pack(BATIDA, 0.3, 0.7, 0, nil, 1, 0.15), pack(TROVAO, 0.9, 0.95, 0, "Graves", 2.2, nil, { TROVAO2 }) },
+	FeraGarra = { pack(ZUNIDO, 0.7, 0.9, 0, nil, 0.4, nil, { TACO }), pack(BOXE, 0.7, 0.95, 0.03, nil, 0.4, nil, { BEEFY }) },
+	FeraBroca = { pack(RAJADA, 0.7, 1.25, 0, nil, 1.2), pack(ZUNIDO, 0.5, 0.6, 0.2, nil, 0.9) },
 	Slam = { pack(MARRETA, 0.7, 0.7, 0, nil, 1.2), pack(TROVAO, 0.9, 0.85, 0, "Graves", 2.6, nil, { TROVAO2 }) },
 	Roar = { layer(ROAR, 1, 0.9), layer(DEEP, 0.7, 0.7, 0.1, "Graves") },
 	RugidoRaposa = { layer(ROAR, 1, 0.52), layer(ROAR, 0.7, 0.74, 0.06), layer(DEEP, 0.9, 0.55, 0, "Graves"), pack(ESTRONDO, 0.45, 0.8, 0.1, "Graves", 3) }, -- a Kurama: o rugido bem grave, em duas vozes, e o chão vibrando

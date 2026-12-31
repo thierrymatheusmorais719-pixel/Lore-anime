@@ -8,7 +8,7 @@
 
 local K = require(script.Parent:WaitForChild("LutaKit"))
 local VfxBijudama = require(script.Parent:WaitForChild("VfxBijudama"))
-local QuatroCaudas = require(script.Parent:WaitForChild("QuatroCaudas"))
+local VfxFera = require(script.Parent:WaitForChild("VfxFera"))
 local VfxDesenho = require(script.Parent:WaitForChild("VfxDesenho"))
 local VfxMalha = require(script.Parent:WaitForChild("VfxMalha"))
 local kit, Formas, V, CF, ANG, rand, TAU = K.kit, K.Formas, K.V, K.CF, K.ANG, K.rand, K.TAU
@@ -354,23 +354,6 @@ local function boil(p: Vector3, n: number, spread: number, size: number, c: Colo
 			return CF(p + K.polar(i * 2.399, spread * math.sqrt((i % n + 0.5) / n), t * (1.4 + i % 3)))
 		end })
 end
--- o braço de chakra: sai do corpo, estica até a mão aberta de quatro garras que corre pelo caminho, e volta
-local function arm(along: Along, width: number, life: number, c: Color3, hot: Color3)
-	local reach = life - 0.25
-	local function hand(t: number): CFrame
-		return along(math.min(1, t * life / reach)) * CF(0, width * 0.06, 0)
-	end
-	local home = along(0) * CF(0, 0, 2)
-	QuatroCaudas.rope(life, 0.72, function(u, t) -- faz uma onda no caminho e afina antes de sumir
-		local wave = sin(u * math.pi)
-		return home.Position:Lerp(hand(t).Position, u) + V(0, wave * (2.4 + sin(t * 14 + u * 5)), 0) + home.RightVector * sin(u * 7 - t * 16) * wave * 1.1, width * 0.13 * math.max(0.03, 1 - math.clamp((t - 0.82) / 0.18, 0, 1) ^ 2)
-	end)
-	K.swarm({ n = 1, mesh = "Esfera", life = life, size = width * 0.3, matte = true, color = Color3.fromRGB(104, 2, 8), scale = up, at = function(_i, t) return hand(t) end })
-	K.swarm({ n = 4, mesh = "Espinho", life = life, size = width * 0.3, trail = width * 0.12, glow = hot, color = function(i) return if i % 2 == 0 then hot else c end, scale = up, at = function(i, t)
-		local k = i - 2.5 -- quatro garras abertas em leque, curvadas para o chão
-		return hand(t) * CF(k * width * 0.13, width * 0.05 - math.abs(k) * width * 0.03, -width * 0.24) * ANG(0, -k * 0.24, 0) * ANG(rad(-108), 0, 0)
-	end })
-end
 local fera = {
 	hold = function(p: Vector3, _dir: Vector3, size: number, _time: number, c: Color3, hot: Color3)
 		boil(p - V(0, 2, 0), 10, size * 0.45, 0.9, c, hot)
@@ -384,7 +367,7 @@ local fera = {
 		kit.dust(ground, r * 0.7, kit.soil(ground).color)
 	end,
 	wave = function(along: Along, width: number, time: number, _big: boolean, c: Color3, hot: Color3)
-		arm(along, width, time + 0.25, c, hot)
+		claws(along, width, time + 0.25, c, hot, GORE)
 	end,
 	mark = function(ground: Vector3, dir: Vector3, size: number, _k: number, c: Color3, hot: Color3)
 		local side = K.side(dir)
@@ -467,49 +450,8 @@ LutasTemas.Special = {
 			kit.dust(ground, 6, kit.soil(ground).color)
 		end,
 	}),
-	-- AÇOITE: as quatro caudas da fera descem uma atrás da outra, cada uma de um lado
-	VendavalCaudasX = K.strikes({
-		cast = function(s, ground, radius, total)
-			fera.hold(s.pos, s.dir, 8, 0.4, s.c, s.hot)
-			kit.groundRing(ground + V(0, 0.3, 0), s.c, radius, total * 0.8, 1)
-		end,
-		fall = function(s, ground)
-			local from, lean = s.pos - s.dir * 2.4 - V(0, 0.8, 0), K.side(s.dir) * rand(-9, 9)
-			local top = from:Lerp(ground, 0.4) + V(0, 15, 0) + lean
-			local drawn = QuatroCaudas.rope(0.6, 1, function(u, t) -- a cauda se ergue, desce de uma vez e volta
-				local down, back = math.min(1, t / 0.34), math.clamp((t - 0.6) / 0.4, 0, 1)
-				local tip = (from + V(0, 22, 0) + lean):Lerp(ground, down * down):Lerp(from, back * back)
-				local mid = top:Lerp(from, back * back)
-				return from:Lerp(mid, u):Lerp(mid:Lerp(tip, u), u), 1.5 * (1 - 0.97 * back ^ 3)
-			end)
-			if not drawn then lash(ground, s.pos - s.dir * 3 + K.side(s.dir) * rand(-3, 3), 2.3, 0.55, Color3.fromRGB(96, 4, 12), Color3.fromRGB(150, 8, 16), Color3.fromRGB(232, 24, 26)) end
-			task.wait(0.18)
-			boil(ground, 8, 5, 1.1, s.c, s.hot)
-			kit.groundRing(ground + V(0, 0.3, 0), s.hot, 11, 0.3, 0.9)
-			kit.cracks(ground, 7, s.c, 6, 1.3)
-			kit.debris(ground, 2, 5, 30, 0.9)
-			kit.dust(ground, 7, kit.soil(ground).color)
-		end,
-	}),
-	-- RUGIDO DA FERA: ondas de ar que abrem em leque a partir da boca e arrastam o chão
-	VendavalCaudasV = K.cone({
-		cast = function(s, time) fera.hold(s.pos, s.dir, 9, time, s.c, s.hot) end,
-		blow = function(s, mouth, open)
-			local reach = s.ability.Range
-			local snout = s.model and VfxBijudama.Snouts[s.model]
-			local Rugido = require(script.Parent:WaitForChild("VfxRugido")) -- só na hora: a câmera precisa do jogador já na tela
-			task.spawn(Rugido.play, function(): Vector3 return if snout then snout.mouth() else mouth end, function(): Vector3 return s.dir end, K.floor(mouth).Y, reach * 0.62, 0.85, s.c, s.hot, s.mine ~= nil, function(): boolean return true end)
-			local ground = K.floor(mouth)
-			for i = -2, 2 do
-				local way = K.aim(Vector3.zero, s.dir):VectorToWorldSpace(V(sin(i * open * 0.45), 0, -cos(i * open * 0.45)))
-				local at = K.floor(mouth + way * reach * 0.55)
-				kit.dust(at, 11, kit.soil(at).color)
-				kit.debris(at, 5, 4, 36, 1)
-			end
-			kit.cracks(ground + s.dir * 4, 15, s.c, 9, 1.6)
-			boil(ground + s.dir * 4, 10, 6, 1.2, s.c, s.hot)
-		end,
-	}),
+	-- QUATRO CAUDAS: os golpes feitos com o corpo da fera (VfxFera)
+	VendavalCaudasZ = VfxFera.maos, VendavalCaudasX = VfxFera.martelo, VendavalCaudasV = VfxFera.furia, VendavalCaudasF = VfxFera.broca,
 	VendavalCaudasC = K.orb({ hold = VfxBijudama.cast, fly = VfxBijudama.fly, boom = VfxBijudama.boom }),
 	-- BIJUDAMA: cresce enquanto a tecla é segurada, sai da boca da Kurama e estoura em cúpula (VfxBijudama)
 	VendavalRikudouC = K.orb({ hold = VfxBijudama.cast, fly = VfxBijudama.fly, boom = VfxBijudama.boom }),

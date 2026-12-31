@@ -1,522 +1,583 @@
 --!strict
 -- VfxFera (ModuleScript) — ReplicatedStorage > Modules > VfxFera
--- O KIRIN: a cena do golpe supremo do Sasuke no Despertar. O céu do próprio jogo fecha (as nuvens de verdade do Roblox), os raios acendem lá em
--- cima, um buraco se abre entre as nuvens e por ele desce um qilin feito de raio (bicho da mitologia: meio cervo, meio dragão). Ele dá a volta no
--- céu, para sobre o alvo, mergulha e vira uma explosão de energia.
--- Modelo original deste jogo (tools/fauna/fera.py). Só desenho: dano, tempo e alcance são do servidor (Elementos). Roda só no CLIENTE.
+-- OS GOLPES da forma de quatro caudas do Vendaval, na tela de quem está vendo: a sequência de garras do clique, as Mãos da Fera (Z), o Martelo de Concreto (X), a Fúria (V) e a
+-- Broca (F). Quem se mexe é o corpo dela mesmo (QuatroCaudas.act): as caudas do modelo agarram, erguem e batem. As peças (mão, punho, garras e o bloco em seis cacos) são desenhos
+-- próprios do jogo (SeaMeshes.FeraGolpes). Dano, alcance e quem fica preso são do servidor (Elementos); os tempos daqui são os mesmos de lá.
 
-local Lighting = game:GetService("Lighting")
-local K = require(script.Parent:WaitForChild("LutaKit"))
-local VfxMalha = require(script.Parent:WaitForChild("VfxMalha"))
-local VfxFaisca = require(script.Parent:WaitForChild("VfxFaisca"))
-local Graphics = require(script.Parent:WaitForChild("Graphics"))
-local CameraCine = require(script.Parent:WaitForChild("CameraCine"))
-local Scenery = require(script.Parent:WaitForChild("Scenery"))
-local WeatherConfig = require(script.Parent:WaitForChild("WeatherConfig"))
 local Audio = require(script.Parent:WaitForChild("Audio"))
-local kit, Formas, V, CF, ANG, rand, TAU = K.kit, K.Formas, K.V, K.CF, K.ANG, K.rand, K.TAU
-local rad, sin, cos = math.rad, math.sin, math.cos
-local rgb = Color3.fromRGB
+local K = require(script.Parent:WaitForChild("LutaKit"))
+local QuatroCaudas = require(script.Parent:WaitForChild("QuatroCaudas"))
+local SeaMesh = require(script.Parent:WaitForChild("SeaMesh"))
+local kit, Formas = K.kit, K.Formas
+local V, CF, ANG, rand = K.V, K.CF, K.ANG, K.rand
+local sin, cos, clamp, pi, rad = math.sin, math.cos, math.clamp, math.pi, math.rad
+local INK, BLOOD, HOT, PALE = Color3.fromRGB(16, 0, 4), Color3.fromRGB(196, 12, 18), Color3.fromRGB(255, 96, 52), Color3.fromRGB(255, 236, 222)
+local CEMENT = Color3.fromRGB(168, 163, 152)
 
 local VfxFera = {}
-VfxFera.Sky = 230 -- altura do buraco nas nuvens
--- os momentos da cena, em segundos, para uma batida em 20 (outra duração estica tudo por igual)
-VfxFera.Marks = { Cloud = 2.6, Inside = 5.2, Open = 8.2, Emerge = 9, Follow = 12.4, Wide = 15.2, Stop = 17.2, Dive = 18.3, Hit = 20 }
-local MARKS = VfxFera.Marks
-local WHITE, SKY, BLUE, DEEP = Color3.new(1, 1, 1), rgb(206, 240, 255), rgb(72, 160, 255), rgb(30, 74, 190)
 
-local function smooth(t: number): number
-	t = math.clamp(t, 0, 1)
-	return t * t * (3 - 2 * t)
+local function soft(q: number): number
+	q = clamp(q, 0, 1)
+	return q * q * (3 - 2 * q)
+end
+local function pass(t: number, a: number, b: number): number -- 0 antes de a, 1 depois de b
+	return clamp((t - a) / (b - a), 0, 1)
 end
 
--- um raio que anda pelo chão, do centro para fora: uma fita só, em zigue-zague, que acende pedaço por pedaço (leve: dezenas ao mesmo tempo)
-function VfxFera.creep(center: Vector3, a: number, reach: number, width: number, steps: number, wait: number)
-	if VfxMalha.has("Estalo3") then -- raio 3D rastejando: dois trechos que seguem o chão, um continuando o outro
-		local tints = { body = if math.floor(a * 7) % 3 == 0 then SKY else BLUE, core = VfxFaisca.Blue.core }
-		local lead = K.floor(center) + V(0, 0.4, 0)
-		for i = 1, 2 do
-			local spot = K.floor(center + K.polar(a + rand(-0.22, 0.22), reach * i / 2 * rand(0.88, 1.04), 2)) + V(0, 0.4, 0)
-			VfxFaisca.bolt(lead, spot, math.clamp(width * 0.8, 0.2, 0.8), 0.24 + 0.1 * i, tints)
-			lead = spot
-			task.wait(steps * wait * 0.5)
+--------------------------------------------------------------------------------
+-- PEÇAS: um laço só move todas as de um golpe. `at(i, t)` = lugar, tamanho e transparência; t em segundos
+--------------------------------------------------------------------------------
+type Place = (i: number, t: number) -> (CFrame, number, number)
+local function props(names: { string }, life: number, at: Place, neon: boolean?)
+	task.spawn(function()
+		local pieces = SeaMesh.pieces("FeraGolpes")
+		local home = Instance.new("Folder")
+		home.Name = "FeraGolpe"
+		local parts: { BasePart }, frames: { CFrame }, sizes: { number }, bases: { any } = {}, {}, {}, {}
+		for i, name in ipairs(names) do
+			local piece = pieces[name]
+			if piece then
+				local part = SeaMesh.clone(piece, 1, home)
+				part.Name, part.Anchored, part.CanCollide, part.CanTouch, part.CanQuery, part.CastShadow = name, true, false, false, false, not neon
+				part.Material = if neon then Enum.Material.Neon else Enum.Material.SmoothPlastic
+				table.insert(parts, part)
+				table.insert(bases, { piece = piece, i = i })
+				table.insert(sizes, 0)
+			end
+		end
+		local born = os.clock()
+		local function draw()
+			local t = os.clock() - born
+			for n, part in ipairs(parts) do
+				local b = bases[n]
+				local cf, size, clear = at(b.i, t)
+				size = math.max(size, 0.02)
+				if math.abs(size - sizes[n]) > 0.01 * size then
+					sizes[n] = size
+					part.Size = b.piece.size * size
+				end
+				if math.abs(part.Transparency - clear) > 0.02 then
+					part.Transparency = clear
+				end
+				frames[n] = cf * CF(b.piece.center * size)
+			end
+			workspace:BulkMoveTo(parts, frames, Enum.BulkMoveMode.FireCFrameChanged)
+		end
+		draw()
+		home.Parent = kit.folder()
+		while home.Parent and os.clock() - born < life do
+			task.wait()
+			draw()
+		end
+		home:Destroy()
+	end)
+end
+
+-- RASGO: as quatro garras no ar, com contorno preto. `cf` olha para onde o golpe vai; `roll` = inclinação do corte
+local function rip(cf: CFrame, size: number, roll: number, flip: number, life: number, follow: (() -> Vector3)?)
+	props({ "Rasgo" }, life, function(_, t)
+		local q = t / life
+		local go = 1 - (1 - math.min(1, q / 0.55)) ^ 3
+		local here = if follow then CF(follow()) * cf.Rotation else cf
+		-- some só no finzinho: meio transparente, o contorno preto tomaria a cor toda
+		return here * ANG(0, 0, roll) * ANG(0, 0, if flip < 0 then pi else 0) * ANG(0, 1.15 - 1.75 * go, 0) * CF(0, 0, size * 0.25), size * (0.62 + 0.38 * go) * (1 - 0.35 * pass(q, 0.6, 1) ^ 2), pass(q, 0.84, 1)
+	end, true)
+end
+-- anel de vento branco, em pé no meio do caminho (`axis` = para onde o vento vai)
+local function gust(at: Vector3, axis: Vector3, from: number, to: number, life: number)
+	kit.ring(K.aim(at, axis) * ANG(rad(90), 0, 0), PALE, from, to, life, math.max(0.18, to * 0.05))
+end
+-- riscos pretos e vermelhos de velocidade, de um ponto ao outro
+local function dashes(from: Vector3, to: Vector3, n: number, spread: number, wide: number, life: number)
+	local host = kit.anchor(CF(from), life + 0.1)
+	for i = 1, n do
+		local off = V(rand(-1, 1), rand(-0.7, 1), rand(-1, 1)) * spread
+		local a, b = kit.at(host, off), kit.at(host, (to - from) * rand(0.75, 1.05) + off * 0.5)
+		local dark = i % 3 ~= 0
+		local line = kit.beam(host, a, b, ColorSequence.new(if dark then INK else BLOOD), 0, wide * rand(0.5, 1.2), NumberSequence.new(if dark then 0.1 else 0))
+		line.LightEmission, line.Segments = if dark then 0 else 0.8, 1
+		kit.tween(a, life, { Position = b.Position }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+		kit.tween(line, life, { Width1 = 0 }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+	end
+end
+-- o chão sente: poeira, pedras, rachaduras e onda
+local function slam(ground: Vector3, radius: number, power: number)
+	local soil = kit.soil(ground)
+	kit.dust(ground, radius, soil.color)
+	kit.cracks(ground, radius * 0.95, BLOOD, math.floor(6 + 4 * power), 1.6)
+	kit.debris(ground, radius * 0.4, math.floor(5 + 7 * power), 30 + 16 * power, 1 + 0.4 * power)
+	kit.groundRing(ground + V(0, 0.3, 0), PALE, radius * 1.25, 0.34, 1 + power * 0.4)
+end
+local function shake(s: any, at: Vector3, power: number, time: number)
+	local lens = s.mine
+	if lens then
+		lens.shake(power, time)
+		lens.punch(2 + power * 2, 0.22)
+	else
+		K.hit(s, power * 0.5, at)
+	end
+end
+-- cacos soltos: voam, giram, quicam uma vez e param no chão até sumir
+local function scatter(names: { string }, frames: { CFrame }, sizes: number, from: Vector3, force: number, floor: number, life: number)
+	local shot = {}
+	for i, cf in ipairs(frames) do
+		local out = (cf.Position - from) * V(1, 0, 1)
+		out = if out.Magnitude > 0.2 then out.Unit else V(rand(-1, 1), 0, rand(-1, 1)).Unit
+		shot[i] = { p = cf.Position, v = out * force * rand(0.55, 1.05) + V(0, force * rand(0.65, 1.15), 0), r = cf.Rotation, axis = V(rand(-1, 1), rand(-1, 1), rand(-1, 1) + 0.01).Unit, spin = rand(5, 12), hops = 0 }
+	end
+	local rest = sizes * 0.42
+	props(names, life, function(i, t)
+		local b = shot[i]
+		local dt = math.min(t - (b.last or 0), 0.06)
+		b.last = t
+		if b.hops < 3 then
+			b.v += V(0, -92 * dt, 0)
+			b.p += b.v * dt
+			b.r = CFrame.fromAxisAngle(b.axis, b.spin * dt) * b.r
+			if b.p.Y < floor + rest and b.v.Y < 0 then
+				b.p, b.hops = V(b.p.X, floor + rest, b.p.Z), b.hops + 1
+				b.v, b.spin = b.v * V(0.45, -0.3, 0.45), b.spin * 0.45
+			end
+		end
+		local last = pass(t, life - 0.5, life)
+		return CF(b.p - V(0, rest * 2 * last, 0)) * b.r, sizes * (1 - 0.5 * last), 0
+	end)
+end
+
+--------------------------------------------------------------------------------
+-- CLIQUE: garras que alternam de lado, seis rasgos seguidos, um de baixo para cima e o final com as duas patas
+--------------------------------------------------------------------------------
+local function lunge(model: Model?, turn: number, leap: number, time: number)
+	QuatroCaudas.act(model, { Time = time, body = function(t, home)
+		local q = sin(pi * clamp(t / time, 0, 1))
+		return home * CF(0, leap * q, -1.3 * q) * ANG(0, turn * sin(2 * pi * clamp(t / time, 0, 1)), 0)
+	end })
+end
+local TILT = { 0.42, 0.5, 0.12 }
+function VfxFera.luta(model: Model?): any
+	return K.luta({
+		blow = function(here, dir, step, _color)
+			local look = K.aim(here + dir * 2.4 + V(0, 0.4, 0), dir)
+			local flip = if step % 2 == 0 then -1 else 1
+			if step >= 5 then -- de baixo para cima
+				lunge(model, 0.15, 2.6, 0.34)
+				rip(look, 8, rad(-82), 1, 0.4)
+				rip(look * CF(0, 1, -1.4), 5.4, rad(-98), -1, 0.34)
+				gust(here + dir * 4, V(0, 1, 0), 2, 8, 0.32)
+				kit.dust(K.floor(here + dir * 4), 6, kit.soil(here).color)
+			else
+				lunge(model, flip * 0.42, 0.5, 0.26)
+				rip(look, 6.4 + step * 0.5, flip * TILT[clamp(step, 1, 3)], flip, 0.34)
+			end
+			Formas.spikes(here + dir * 5.4, INK, 5, 0.5, 4.2, 0.4, 0.2)
+			kit.sparks(here + dir * 5, HOT, 7, 24)
+		end,
+		flurry = function(here, dir, n, _color)
+			local flip = if n % 2 == 0 then -1 else 1
+			lunge(model, flip * 0.5, 0.3, 0.14)
+			rip(K.aim(here + dir * 2.6 + V(0, rand(-0.6, 1.2), 0), dir), rand(5.4, 6.8), flip * rand(0.2, 0.9), flip, 0.24)
+			dashes(here + dir * 1.5, here + dir * 9, 3, 2.2, 0.3, 0.16)
+			if n % 2 == 0 then
+				gust(here + dir * 5.5, dir, 1.4, 5, 0.22)
+			end
+		end,
+		final = function(center, ground, dir, radius, _color)
+			lunge(model, 0, 1.2, 0.36)
+			local look = K.aim(center - dir * 1.6 + V(0, 0.8, 0), dir)
+			rip(look, 8.6, rad(48), 1, 0.42)
+			rip(look, 8.6, rad(-48), -1, 0.42)
+			Formas.spikes(center, INK, 11, 1.5, radius * 0.95, 0.85, 0.3)
+			gust(center, dir, 3, radius * 0.8, 0.34)
+			slam(ground, radius, 1.1)
+			kit.sparks(center, HOT, 16, 40)
+		end,
+	})
+end
+
+--------------------------------------------------------------------------------
+-- Z: MÃOS DA FERA. O braço de chakra corre, agarra quem encontrar primeiro e duas mãos brotam do chão e esmagam ali
+--------------------------------------------------------------------------------
+type Grab = { spot: Vector3?, at: number }
+local grabs: { [Model]: Grab } = setmetatable({}, { __mode = "k" }) :: any
+local function wrist(cf: CFrame, up: Vector3, out: Vector3): CFrame -- dedos para `up`, a palma virada contra `out`
+	return CFrame.fromMatrix(cf.Position, out:Cross(-up), out, -up)
+end
+local function crush(s: any)
+	local a = s.ability
+	local wait, size = a.Esmaga.Wait, a.Esmaga.Size
+	local ground = K.floor(s.pos)
+	local side = K.side(s.dir)
+	if s.model and grabs[s.model] then
+		grabs[s.model].spot = s.pos
+	end
+	Audio.play("FeraPedra", 0.7, 1.2, ground)
+	kit.cracks(ground, size * 0.8, BLOOD, 7, 1.2)
+	kit.dust(ground, size * 0.6, kit.soil(ground).color)
+	kit.debris(ground, size * 0.3, 7, 34, 1)
+	props({ "Mao", "Mao" }, wait + 0.75, function(i, t)
+		local way = side * (if i == 1 then 1 else -1)
+		local rise, shut, gone = K.out(pass(t, 0, wait * 0.6)), pass(t, wait * 0.62, wait) ^ 2, soft(pass(t, wait + 0.3, wait + 0.75))
+		local high = -9 + 13.2 * rise - 1.6 * shut - 12 * gone
+		local lean = 0.3 - 0.95 * shut -- abre para fora e fecha em cima dele
+		local up = (V(0, 1, 0) * cos(lean) + way * sin(lean)).Unit
+		local out = (way * cos(lean) - V(0, 1, 0) * sin(lean)).Unit
+		return wrist(CF(ground + way * (size * (0.62 - 0.36 * shut)) + V(0, high, 0)), up, out), size * 0.33, 0
+	end)
+	task.wait(wait)
+	Audio.play("FeraBate", 0.9, 1.05, ground)
+	slam(ground, size, 1.2)
+	Formas.spikes(ground + V(0, 3.4, 0), INK, 10, 1, size * 0.95, 0.8, 0.28)
+	gust(ground + V(0, 3.4, 0), V(0, 1, 0), 3, size * 1.1, 0.34)
+	kit.sparks(ground + V(0, 3.4, 0), HOT, 16, 40)
+	shake(s, ground, 1.1, 0.3)
+end
+function VfxFera.maos(s: any)
+	if s.more == "esmaga" then
+		return crush(s)
+	end
+	local a = s.ability
+	local cast = if type(s.time) == "number" then s.time else a.CastTime
+	local run, wide = a.Range / a.Speed, a.Size
+	local grab: Grab = { spot = nil, at = 0 }
+	if s.model then
+		grabs[s.model] = grab
+	end
+	local side = K.side(s.dir)
+	local root = s.pos + V(0, 0.4, 0) + side * 1.2
+	QuatroCaudas.act(s.model, { Time = cast + run + 0.7, rear = function(t) return if t < cast + run + 0.3 then 0.85 else 0 end, body = function(t, home) -- recua, solta o braço e volta
+		return home * CF(0, 0, 1.4 * soft(t / cast) * (1 - pass(t, cast, cast + 0.07)) - 1.5 * pass(t, cast, cast + 0.07) * (1 - pass(t, cast + run, cast + run + 0.4)))
+	end, slash = function(t, arm)
+		return if arm < 0 then 0.5 else -0.9 + 2.6 * K.out(pass(t, cast * 0.7, cast + 0.08))
+	end })
+	kit.dust(K.floor(s.pos), 5, kit.soil(s.pos).color)
+	task.wait(cast)
+	shake(s, s.pos + s.dir * 6, 0.5, 0.2)
+	local far = root + s.dir * a.Range
+	local total = run + 0.75
+	local function hand(t: number): Vector3 -- para em quem pegou; depois volta
+		local reach = root:Lerp(far, math.min(1, t / run))
+		local spot = grab.spot
+		if spot then
+			if grab.at == 0 then
+				grab.at = t
+			end
+			reach = reach:Lerp(spot + V(0, 1, 0), pass(t, grab.at, grab.at + 0.08))
+		end
+		return reach:Lerp(root, soft(pass(t, total - 0.34, total)))
+	end
+	QuatroCaudas.rope(total, 0.6, function(u, q)
+		local t = q * total
+		local tip = hand(t)
+		local wave = sin(u * pi)
+		local loose = 1 - 0.6 * pass(t, run, run + 0.2)
+		return root:Lerp(tip, u) + V(0, wave * (1.3 + 0.9 * sin(t * 15 + u * 5)) * loose, 0) + side * (sin(u * 8 - t * 20) * wave * 0.9 * loose), 1.75 * (1 - 0.95 * pass(t, total - 0.2, total))
+	end)
+	props({ "Mao" }, total, function(_, t)
+		local tip = hand(t)
+		local fold = pass(t, run, run + 0.1) * (if grab.spot then 0.6 else 0.2)
+		return K.aim(tip, s.dir) * ANG(-fold, 0, sin(t * 14) * 0.1), wide * 0.36 * (0.5 + 0.5 * pass(t, 0, 0.1)) * (1 - 0.8 * pass(t, total - 0.2, total)), 0
+	end)
+	dashes(root, root + s.dir * a.Range * 0.6, 6, 2.4, 0.45, 0.3)
+	local rings = 5
+	for i = 1, rings do -- o ar abre em anéis por onde a mão passa
+		local at = root + s.dir * a.Range * i / (rings + 1)
+		if grab.spot and (at - s.pos):Dot(s.dir) > (grab.spot - s.pos):Dot(s.dir) then
+			break
+		end
+		gust(at, s.dir, 1.6, wide * (0.75 + 0.12 * i), 0.36)
+		kit.dust(K.floor(at), wide * 0.6, kit.soil(at).color)
+		task.wait(run / rings)
+	end
+end
+
+--------------------------------------------------------------------------------
+-- X: MARTELO DE CONCRETO. As caudas entram no chão, arrancam um bloco com ferro e tudo, erguem e batem na cabeça do inimigo até ele se partir
+--------------------------------------------------------------------------------
+local CACOS = { "Caco1", "Caco2", "Caco3", "Caco4", "Caco5", "Caco6" }
+local HEART = { V(0.62, 0.09, -0.6), V(-0.5, -0.07, -0.72), V(-0.02, 0.05, 0.05), V(0.74, -0.09, 0.52), V(-0.72, 0.11, 0.32), V(-0.1, -0.05, 0.84) } -- o meio de cada caco, para eles se afastarem
+local GRIP = { V(-1, 0.1, 0.55), V(-0.95, 0.35, -0.5), V(0.95, 0.35, -0.5), V(1, 0.1, 0.55) } -- onde cada cauda segura
+function VfxFera.martelo(s: any)
+	local a = s.ability
+	local cast, hits, gap = if type(s.time) == "number" then s.time else a.CastTime, a.Hits, a.Interval
+	local radius = if type(s.more) == "number" then s.more else a.Size
+	local ground = K.floor(s.pos)
+	local home = K.floor(s.pos - s.dir * math.max(2, a.Range * 0.52)) -- o buraco de onde ele sai: entre ela e o alvo
+	local size = clamp(radius * 0.4, 4, 7.5)
+	local last = cast + (hits - 1) * gap
+	local face = K.aim(V(0, 0, 0), s.dir).Rotation
+	local side = K.side(s.dir)
+	local head = ground + V(0, 4.6 + size * 0.45, 0) -- a parte de baixo do bloco para na cabeça
+	local high = ground - s.dir * (size * 0.75) + V(0, 12 + size * 1.9, 0)
+	local function block(t: number): CFrame
+		local buried = CF(home - V(0, size * 0.62, 0)) * face
+		if t < cast then -- treme preso, solta de uma vez e sobe de lado
+			local tug, up = pass(t, 0.22, 0.42), K.out(pass(t, 0.42, cast - 0.17))
+			local low = buried * CF(sin(t * 90) * 0.12 * tug * (1 - up), size * 0.2 * tug, 0) * ANG(0.1 * tug, 0, 0)
+			local top = CF(high) * face * ANG(0.75, 0.25, 0.1)
+			local lift = low:Lerp(top, up)
+			lift += V(0, sin(up * pi) * 2.5, 0) + side * (sin(up * pi) * 3)
+			local fall = pass(t, cast - 0.13, cast) ^ 2
+			return lift:Lerp(CF(head) * face, fall)
+		end
+		local n = math.min(hits - 1, math.floor((t - cast) / gap))
+		local q = (t - cast - n * gap) / gap
+		if n >= hits - 1 then
+			return CF(head) * face
+		end
+		local up = K.out(pass(q, 0.1, 0.6)) * (1 - pass(q, 0.79, 1) ^ 2)
+		local goal = if n == hits - 2 then head - V(0, 2.2, 0) else head
+		return CF(head:Lerp(goal, pass(q, 0.7, 1)):Lerp(high + V(0, 1.5 * n, 0), up)) * face * ANG(0.62 * up, (if n % 2 == 0 then -0.3 else 0.3) * up, 0)
+	end
+	local open = { 0, 0.05, 0.12, 0.18 } -- quanto os cacos já se separaram depois de cada batida
+	local function beat(t: number): number
+		return if t < cast then 0 else math.min(hits, math.floor((t - cast) / gap) + 1)
+	end
+	QuatroCaudas.act(s.model, { Time = last + 0.75, tail = function(i, t)
+		local cf = block(math.min(t, last))
+		local g = GRIP[5 - i]
+		local tip = (cf * CF(g * size)).Position
+		local back = 1 - soft(pass(t, last + 0.08, last + 0.7))
+		if t > last then
+			tip = tip:Lerp(ground + V(0, 1, 0) + side * ((i - 2.5) * 3), pass(t, last, last + 0.1))
+		end
+		local out = side * (if g.X > 0 then 1 else -1) * size * 1.1
+		return tip, tip - s.dir * (size * 0.55) + out + V(0, 3.4, 0), soft(pass(t, 0.02, 0.26)) * back, 1.35
+	end, rear = function(t)
+		return if t < 0.2 then 0 elseif t < cast - 0.1 then 0.8 elseif t < last then 0.45 else 0
+	end, slash = function(t, arm) -- os braços abrem para equilibrar o peso
+		return 0.5 + 0.25 * sin(t * 9 + arm)
+	end, body = function(t, base)
+		local q = if t < cast then 0 else sin(pi * pass((t - cast) % gap, 0, gap * 0.45)) * (if t < last + gap * 0.45 then 1 else 0)
+		return base * CF(0, -0.5 * q, 0.5 * soft(t / cast) * (1 - pass(t, last, last + 0.5))) * ANG(-0.16 * q, 0, 0)
+	end })
+	props(CACOS, last + 0.02, function(i, t)
+		local wide = open[math.min(#open, beat(t) + 1)] * size
+		local jolt = if t > cast and (t - cast) % gap < 0.1 then 0.12 else 0
+		return block(t) * CF(HEART[i] * wide) * ANG(HEART[i].Z * wide * 0.03, rand(-jolt, jolt) * 0.3, HEART[i].X * wide * 0.03), size, 0
+	end)
+	-- arrancando
+	task.wait(0.22)
+	Audio.play("FeraPedra", 0.8, 0.95, home)
+	kit.cracks(home, size * 1.7, BLOOD, 9, last + 1)
+	kit.dust(home, size * 1.2, kit.soil(home).color)
+	shake(s, home, 0.45, 0.25)
+	task.wait(0.22)
+	kit.scorch(home, size * 1.25, last + 3) -- a marca de onde ele saiu
+	kit.debris(home, size * 0.8, 14, 38, 1.4)
+	kit.rocks(home, size * 1.25, 8, 1.6)
+	kit.dust(home, size * 1.8, kit.soil(home).color)
+	gust(home + V(0, 2, 0), V(0, 1, 0), size * 0.8, size * 2.2, 0.36)
+	task.wait(cast - 0.44)
+	for n = 1, hits do
+		local final = n == hits
+		local at = ground + V(0, 4.6, 0)
+		Audio.play("FeraBate", if final then 1 else 0.8, 1.05 - n * 0.08, ground)
+		Formas.spikes(at, INK, if final then 14 else 8, 1.4, radius * (if final then 1.15 else 0.7), if final then 1 else 0.6, 0.26)
+		gust(at, V(0, 1, 0), 3, radius * (if final then 1.5 else 0.9), 0.36)
+		kit.smoke(kit.at(kit.anchor(CF(at), 2.6)), radius * 0.5, size * (if final then 0.8 else 0.5), if final then 14 else 7, 1, CEMENT) -- pó de cimento
+		slam(ground, radius * (0.6 + 0.2 * n), 0.4 + 0.5 * n)
+		shake(s, ground, 0.6 + 0.45 * n, 0.22 + 0.08 * n)
+		if final then
+			local frames, big = {}, block(last)
+			for i, h in ipairs(HEART) do
+				frames[i] = big * CF(h * size * 1.2)
+			end
+			Audio.play("FeraPedra", 1, 0.8, ground)
+			scatter(CACOS, frames, size * 0.86, at - V(0, 2, 0), 30, ground.Y, 3.2)
+			local bits, spots = {}, {}
+			for i = 1, K.many(8) do
+				bits[i], spots[i] = CACOS[i % 6 + 1], CF(at + V(rand(-1, 1), rand(0, 1), rand(-1, 1)) * size) * ANG(i, i * 2, 0)
+			end
+			scatter(bits, spots, size * 0.3, at - V(0, 2, 0), 46, ground.Y, 2.4)
+			Formas.crater(ground, radius * 0.75, BLOOD, 3)
+			if s.mine then
+				s.mine.impact(0.7, at, BLOOD)
+			end
+		else
+			local bits, spots = {}, {}
+			for i = 1, 4 do
+				bits[i], spots[i] = CACOS[(i + n) % 6 + 1], CF(at + V(rand(-1, 1), 0.3, rand(-1, 1)) * size) * ANG(i, n, 0)
+			end
+			scatter(bits, spots, size * 0.24, at, 34, ground.Y, 1.8) -- lascas que pulam a cada batida
+			task.wait(gap)
+		end
+	end
+end
+
+--------------------------------------------------------------------------------
+-- V: FÚRIA DA FERA. Avança, joga para o alto, rasga por todos os lados e crava no chão
+--------------------------------------------------------------------------------
+type Dive = { at: number, spot: Vector3 }
+local dives: { [Model]: Dive } = setmetatable({}, { __mode = "k" }) :: any
+function VfxFera.furia(s: any)
+	if s.more == "crava" then
+		local ground = K.floor(s.pos)
+		if s.model then
+			dives[s.model] = { at = os.clock(), spot = s.pos }
+		end
+		task.wait(0.18)
+		local radius = s.ability.Size
+		Audio.play("FeraBate", 1, 0.85, ground)
+		slam(ground, radius, 1.8)
+		Formas.crater(ground, radius * 0.7, BLOOD, 2.6)
+		Formas.spikes(ground + V(0, 2, 0), INK, 14, 2, radius * 1.15, 1.1, 0.3)
+		for i = 1, 3 do
+			gust(ground + V(0, 0.8 + i * 2.4, 0), V(0, 1, 0), 3, radius * (1.7 - i * 0.35), 0.3 + i * 0.07)
+		end
+		rip(CF(ground + V(0, 3, 0)) * K.aim(V(0, 0, 0), s.dir).Rotation, radius * 0.85, 0.25, 1, 0.45)
+		rip(CF(ground + V(0, 3, 0)) * K.aim(V(0, 0, 0), -s.dir).Rotation, radius * 0.85, -0.25, 1, 0.45)
+		kit.sparks(ground + V(0, 2, 0), HOT, 24, 54)
+		shake(s, ground, 1.8, 0.45)
+		if s.mine then
+			s.mine.impact(0.8, ground, BLOOD)
 		end
 		return
 	end
-	local n = steps * 2
-	local life = n * wait * 0.5 + 0.26
-	local first = K.floor(center) + V(0, 0.4, 0)
-	local host = kit.anchor(CF(first), life + 0.1)
-	local color = if math.floor(a * 7) % 3 == 0 then SKY else BLUE
-	local last = kit.at(host)
-	local strands: { Beam } = {}
-	for i = 1, n do
-		local spot = K.floor(center + K.polar(a + (if i % 2 == 0 then 1 else -1) * rand(0.06, 0.3), reach * i / n * rand(0.88, 1.04), 2)) + V(0, 0.35 + rand(0, 0.7), 0)
-		local tip = kit.at(host, spot - first)
-		local w = width * (1.1 - 0.7 * i / n)
-		for order, l in ipairs({ { 3.4, color, 0.72 }, { 0.8, WHITE, 0 } }) do
-			local b = kit.beam(host, last, tip, ColorSequence.new(l[2] :: Color3), w * (l[1] :: number), w * (l[1] :: number) * 0.8, NumberSequence.new(l[3] :: number))
-			b.Segments, b.ZOffset, b.Enabled = 1, order * 0.1, false
-			table.insert(strands, b)
+	local a = s.ability
+	local cast = if type(s.time) == "number" then s.time else a.CastTime
+	local foe = if typeof(s.more) == "Instance" and s.more:IsA("Model") then s.more else nil
+	local mark = foe and (foe:FindFirstChild("HumanoidRootPart") or foe.PrimaryPart)
+	local lost = s.pos + s.dir * a.Range * 0.5
+	local reach = if foe then clamp(foe:GetExtentsSize().Magnitude * 0.3, 2.5, 16) else 3
+	local function there(): Vector3
+		if mark and mark:IsA("BasePart") and mark.Parent then
+			lost = mark.Position
 		end
-		last = tip
+		return lost
 	end
-	for i = 1, n do
-		strands[i * 2 - 1].Enabled, strands[i * 2].Enabled = true, true
-		task.wait(wait * 0.5)
+	if s.model then
+		dives[s.model] = nil
 	end
-	for _, b in ipairs(strands) do
-		kit.tween(b, 0.2, { Width0 = 0, Width1 = 0 })
+	local total = cast + a.Hits * a.Interval
+	local spots = {}
+	for i = 0, a.Hits + 2 do -- cada pulo vai para outro lado dele, uma vez por cima e outra por baixo
+		spots[i] = V(cos(i * 2.35), if i % 2 == 0 then 0.42 else -0.12, sin(i * 2.35)) * (reach + 4.2)
 	end
-end
-
---------------------------------------------------------------------------------
--- CÉU
---------------------------------------------------------------------------------
--- fecha o céu do jogo só na tela de quem está perto; ao soltar, volta o tempo que estava fazendo
-local dark = 0
-local function dusk(): () -> ()
-	if Scenery.held() then
-		return function() end
+	local function jump(t: number): Vector3
+		local n = clamp((t - cast) / a.Interval, 0, a.Hits + 1.99)
+		local i = math.floor(n)
+		return (spots[i] :: Vector3):Lerp(spots[i + 1], K.out(n - i))
 	end
-	dark += 1
-	local mine = dark
-	local look = Scenery.look(Scenery.current(), WeatherConfig.get("Tempestade"), Lighting.ClockTime)
-	look.Atmosphere.Density, look.Atmosphere.Haze = 0.2, 0.8 -- sem neblina: o alto do céu precisa aparecer
-	look.Lighting.Brightness, look.Lighting.ExposureCompensation = 0.9, -0.35
-	look.Clouds.Color, look.Clouds.Cover, look.Clouds.Density = rgb(58, 64, 88), 0.94, 0.9
-	Scenery.hold(look, 2.6)
-	return function()
-		if mine == dark and Scenery.held() then
-			Scenery.hold(nil, 2.5)
+	local leap: Vector3? = nil
+	QuatroCaudas.act(s.model, { Time = total + 1.1, rear = function(t) return if t < total then 1 else 0 end, slash = function(t, arm)
+		return if t < cast then 0.4 else 1.3 + 1.5 * sin(t / a.Interval * pi + (if arm > 0 then 0 else pi))
+	end, body = function(t, home)
+		local goal = there()
+		if t < cast then -- agacha e dispara
+			local q = pass(t, cast * 0.3, cast) ^ 2
+			return CFrame.lookAt(s.pos:Lerp(goal + jump(cast), q), goal * V(1, 0, 1) + V(0, s.pos:Lerp(goal, q).Y, 0) + s.dir * 0.1)
 		end
-	end
-end
-
-local CLOUD = { rgb(44, 50, 74), rgb(60, 68, 98), rgb(32, 36, 56) }
-type Puff = { host: BasePart, a: number, near: number, far: number, y: number, e: ParticleEmitter }
--- o teto de nuvens macias em volta do lugar por onde ele desce: começa fechado e se abre em roda
-local function ceiling(top: Vector3, life: number): { Puff }
-	local list: { Puff } = {}
-	local n = K.many(38)
-	for i = 1, n do
-		local inner = i <= n * 0.55
-		local a = i * 2.39996
-		local far = if inner then rand(66, 84) else rand(104, 180)
-		local host = kit.anchor(CF(top), life + 6, V(34, 8, 34))
-		local size = if inner then rand(58, 74) else rand(92, 122)
-		local e = kit.emitter(host, kit.TEX.smoke, CLOUD[i % 3 + 1], { Rate = 2.6, Lifetime = NumberRange.new(4, 5.5), Speed = NumberRange.new(0, 1.5), SpreadAngle = Vector2.new(180, 180), LockedToPart = true,
-			Size = kit.seq(0, size * 0.8, 1, size * 1.15), Transparency = kit.seq(0, 1, 0.2, 0.12, 0.8, 0.18, 1, 1), Rotation = NumberRange.new(-180, 180), RotSpeed = NumberRange.new(-5, 5), LightEmission = 0.08, LightInfluence = 0.5 })
-		table.insert(list, { host = host, a = a, near = if inner then 54 * math.sqrt(i / (n * 0.55)) else far * 0.72, far = far, y = rand(-7, 9), e = e })
-	end
-	return list
-end
--- relâmpago dentro das nuvens
-local function sheet(top: Vector3, reach: number, power: number)
-	local at = top + K.polar(rand(0, TAU), reach * rand(0.3, 1), rand(-4, 8))
-	kit.flash(at, SKY, rand(8, 13))
-	kit.bolt(at, top + K.polar(rand(0, TAU), reach * rand(0.4, 1.1), rand(-6, 4)), if rand(0, 1) < 0.5 then SKY else BLUE, rand(1, 2) * power, 0.26, 2)
-end
-
---------------------------------------------------------------------------------
--- O CAMINHO: sai de cima das nuvens, atravessa o buraco, dá a volta no céu descendo, para no alto e mergulha
---------------------------------------------------------------------------------
-type Course = { at: (dist: number) -> Vector3, out: number, stop: number, hit: number }
-local function course(ground: Vector3, dir: Vector3): Course
-	local top = VfxFera.Sky
-	local base = math.atan2(-dir.Z, -dir.X) + rad(40)
-	local keys = { V(0, top + 230, 0), V(0, top + 90, 0), V(0, top + 24, 0), K.polar(base, 16, top - 14) }
-	local COUNT = 10
-	for i = 1, COUNT do
-		local u = i / COUNT
-		table.insert(keys, K.polar(base + rad(56) * i, 34 + 56 * sin(math.pi * math.min(1, u * 1.05)) - 6 * u, top - 34 - 92 * smooth(u)))
-	end
-	table.insert(keys, K.polar(base + rad(56) * (COUNT + 1), 9, 118))
-	local stopKey = #keys
-	table.insert(keys, V(0, 96, 0))
-	table.insert(keys, V(0, 46, 0))
-	table.insert(keys, V(0, 0, 0))
-	local hitKey = #keys
-	table.insert(keys, V(0, -70, 0))
-	table.insert(keys, V(0, -160, 0))
-	-- curva suave por todos os pontos, medida em studs para o corpo não esticar nem encolher
-	local points, length = { keys[1] }, { 0 }
-	local mark: { [number]: number } = { [1] = 0 }
-	for i = 1, #keys - 1 do
-		local p0, p1, p2, p3 = keys[math.max(1, i - 1)], keys[i], keys[i + 1], keys[math.min(#keys, i + 2)]
-		for k = 1, 16 do
-			local t = k / 16
-			local q = 0.5 * (2 * p1 + (p2 - p0) * t + (2 * p0 - 5 * p1 + 4 * p2 - p3) * t * t + (3 * p1 - p0 - 3 * p2 + p3) * t * t * t)
-			table.insert(length, length[#length] + (q - points[#points]).Magnitude)
-			table.insert(points, q)
-		end
-		mark[i + 1] = length[#length]
-	end
-	return {
-		at = function(dist: number): Vector3
-			local low, high = 1, #points
-			while high - low > 1 do
-				local mid = (low + high) // 2
-				if length[mid] <= dist then
-					low = mid
-				else
-					high = mid
-				end
+		local dive = s.model and dives[s.model]
+		if not dive then
+			if t > total + 0.3 then -- o aviso não veio (o golpe foi cortado): volta para o lugar
+				return CFrame.lookAt((goal + jump(total)):Lerp(home.Position, soft(pass(t, total + 0.3, total + 0.7))), home.Position + home.LookVector * 60)
 			end
-			local span = math.max(0.001, length[high] - length[low])
-			return ground + points[low]:Lerp(points[high], (dist - length[low]) / span)
-		end,
-		out = mark[2], stop = mark[stopKey], hit = mark[hitKey],
-	}
-end
--- quantos studs a cabeça já andou no segundo t (contado na régua de 20 segundos)
-local function travelled(c: Course, t: number): number
-	local M = MARKS
-	if t < M.Stop then
-		local u = math.clamp((t - M.Emerge + 0.6) / (M.Stop - M.Emerge + 0.6), 0, 1)
-		return c.out + (c.stop - c.out) * (u + 0.09 * sin(u * math.pi)) -- chega já perdendo velocidade
-	end
-	local rest = (c.hit - c.stop) * 0.1
-	if t < M.Dive then
-		return c.stop + rest * smooth((t - M.Stop) / (M.Dive - M.Stop))
-	end
-	local u = (t - M.Dive) / (M.Hit - M.Dive)
-	return c.stop + rest + (c.hit - c.stop - rest) * u ^ 2.6
-end
-
---------------------------------------------------------------------------------
--- O CORPO
---------------------------------------------------------------------------------
--- Fios de raio trançados em volta de um miolo escuro (a cor já vem pintada na malha). Várias vezes por segundo cada gomo troca de desenho girando
--- de 60 em 60 graus: a trança continua inteira e o corpo todo estala, como raio, em vez de parecer um boneco
-local BODY = 22 -- gomos
-local BIG = 13 -- tamanho da cabeça, em studs
-type Part = { shape: K.Piece, back: number, size: number, turn: CFrame, side: number, jaw: boolean, braid: boolean, wild: number, roll: CFrame, swell: number }
-local JAW = CF(0, -0.3, 0.1)
-
-local function build(hidden: CFrame, life: number): { Part }
-	local parts: { Part } = {}
-	local function add(name: string, back: number, size: number, turn: CFrame?, side: number?, wild: number?)
-		local braid = string.sub(name, 1, 4) == "Gomo"
-		local one: Part = { shape = K.piece(name, hidden, V(0.05, 0.05, 0.05), WHITE, life), back = back, size = size, turn = turn or CFrame.identity, side = side or 0, jaw = name == "Mandibula",
-			braid = braid, wild = wild or 0, roll = CFrame.identity, swell = 1 }
-		table.insert(parts, one)
-	end
-	add("Cabeca", 0, BIG)
-	add("Mandibula", 0, BIG, JAW)
-	add("Galhada", 0, BIG * 1.05, nil, nil, 1.6)
-	add("Crina", 0, BIG * 1.1, CF(0, 0, 0.4), nil, 5)
-	for _, s in ipairs({ -1, 1 }) do
-		local eye = kit.solid(Enum.PartType.Ball, Enum.Material.Neon, WHITE, V(0.1, 0.1, 0.1), hidden, life)
-		table.insert(parts, { shape = { part = eye, move = function(cf: CFrame, size: Vector3)
-			eye.CFrame, eye.Size = cf, size * 0.13
-		end }, back = 0, size = BIG, turn = CF(0.3 * s, 0.2, -0.36), side = 0, jaw = false, braid = false, wild = 0, roll = CFrame.identity, swell = 1 })
-	end
-	local back = BIG * 0.62
-	local spine: { Attachment } = {}
-	for i = 1, BODY do
-		local k = i / BODY
-		local thick = BIG * (1.06 - 0.72 * k ^ 1.4)
-		add(if i % 2 == 0 then "Gomo" else "GomoB", back, thick)
-		table.insert(spine, kit.at(parts[#parts].shape.part))
-		if i == 3 or i == 11 then
-			for _, s in ipairs({ -1, 1 }) do
-				add("Pata", back, BIG * (if i == 3 then 1.25 else 1.05), CF(0.3 * s, -0.16, 0), s)
-			end
+			local p = goal + jump(t)
+			leap = p
+			local look = goal - p
+			return CFrame.lookAt(p, p + V(look.X, look.Y * 0.4, look.Z)) * ANG(0, 0, sin(t * 21) * 0.3)
 		end
-		back += thick * 0.4 + BIG * (1.06 - 0.72 * math.min(1, (i + 1) / BODY) ^ 1.4) * 0.4 -- um gomo encosta no outro: o fio continua
-	end
-	add("Rabo", back, BIG * 0.52, nil, nil, 6)
-	if Graphics.Current.Effects >= 0.6 then -- a luz macia em volta do corpo
-		for i = 1, BODY - 1 do
-			local w = BIG * 1.9 * (1 - 0.6 * i / BODY)
-			local b = kit.beam(parts[1].shape.part, spine[i], spine[i + 1], ColorSequence.new(BLUE), w, w, NumberSequence.new(0.93))
-			b.Segments, b.ZOffset = 1, -2
+		local d = os.clock() - dive.at
+		local from = leap or home.Position
+		local hit = dive.spot
+		if d < 0.18 then -- por cima dele, até o chão
+			local q = d / 0.18
+			return CFrame.lookAt(from:Lerp(hit + V(0, 9, 0), math.min(1, q * 2)):Lerp(hit + V(0, 1, 0), pass(q, 0.45, 1) ^ 2), hit - V(0, 3, 0) + s.dir * 2) * ANG(-0.5, 0, 0)
 		end
-	end
-	return parts
-end
--- o estalo: cada peça sorteia outro jeito de estar
-local function crackle(parts: { Part })
-	for _, one in ipairs(parts) do
-		if one.braid then
-			one.roll, one.swell = ANG(0, 0, math.random(0, 5) * TAU / 6), rand(0.95, 1.07)
-		elseif one.wild > 0 then
-			one.roll, one.swell = ANG(rad(rand(-one.wild, one.wild)), rad(rand(-one.wild, one.wild)), rad(rand(-one.wild, one.wild))), rand(0.96, 1.05)
+		local q = soft(pass(d, 0.42, 0.85))
+		local rest = CFrame.lookAt(hit, hit + s.dir)
+		return rest:Lerp(home, q) + V(0, sin(q * pi) * 4, 0)
+	end })
+	slam(K.floor(s.pos), 7, 0.4)
+	dashes(s.pos - s.dir * 2, there(), 9, 2.6, 0.55, cast + 0.1)
+	task.wait(cast)
+	shake(s, there(), 0.6, 0.2)
+	gust(there() - V(0, 1, 0), V(0, 1, 0), 2, reach + 9, 0.34)
+	kit.dust(K.floor(there()), reach + 5, kit.soil(there()).color)
+	for i = 1, a.Hits do
+		if s.model and dives[s.model] then
+			break
 		end
-	end
-end
-
--- põe cada peça no lugar com a cabeça em `head` studs do caminho. Devolve os pontos do corpo que estão à vista
-local function pose(parts: { Part }, c: Course, head: number, now: number, open: number, ceil: number, floorY: number, spots: { Vector3 })
-	table.clear(spots)
-	for _, one in ipairs(parts) do
-		local d = head - one.back
-		local p, q = c.at(d), c.at(d + 2.5)
-		local way = q - p
-		way = if way.Magnitude > 0.01 then way.Unit else V(0, -1, 0)
-		local up = if math.abs(way.Y) > 0.93 then V(way.Z, 0, -way.X) + V(0.2, 0, 0.1) else Vector3.yAxis
-		local side = way:Cross(up)
-		side = if side.Magnitude > 0.01 then side.Unit else Vector3.xAxis
-		p += side * sin(now * 5 - one.back * 0.055) * BIG * 0.24 * math.clamp(one.back / 30, 0, 1) -- o corpo ondula, a cabeça não
-		local seen = smooth((ceil + 16 - p.Y) / 22) * (1 - smooth((floorY - p.Y) / 8)) -- dentro da nuvem, ou já dentro do chão, não aparece
-		local size = one.size * math.max(0.002, seen)
-		local turn = one.turn
-		if one.jaw then
-			turn = JAW * ANG(-open, 0, 0)
-		elseif one.side ~= 0 then -- as pernas remam
-			turn = one.turn * ANG(rad(22) * sin(now * 5 + one.side + one.back * 0.1), 0, 0)
+		local goal = there()
+		local from = goal + (spots[i] :: Vector3)
+		local look = K.aim(from:Lerp(goal, 0.35), (goal - from) * V(1, 0.4, 1))
+		local flip = if i % 2 == 0 then -1 else 1
+		rip(look, clamp(reach * 1.15 + 3, 5.5, 14), flip * rand(0.15, 1), flip, 0.24)
+		dashes(from, goal * 2 - from, 3, 1.6, 0.36, 0.16)
+		kit.sparks(goal, HOT, 6, 26)
+		if i % 3 == 0 then
+			gust(goal, goal - from, 2, reach + 5.5, 0.26)
+			Formas.spikes(goal, INK, 6, 1, reach + 4, 0.5, 0.2)
+			shake(s, goal, 0.35, 0.12)
 		end
-		local girth = size * one.swell
-		one.shape.move(CFrame.lookAt(p, p + way, up) * CF(turn.Position * size) * turn.Rotation * one.roll, V(girth, girth, if one.braid then size else girth)) -- o comprimento do gomo não muda: a trança não abre
-		if seen > 0.6 and one.back > 0 then
-			table.insert(spots, p)
+		if i % 2 == 0 then
+			Audio.play("FeraGarra", 0.55, 0.95 + i * 0.03, goal)
 		end
+		task.wait(a.Interval)
 	end
 end
 
 --------------------------------------------------------------------------------
--- A EXPLOSÃO DE ENERGIA
+-- F: BROCA CARMESIM. Ela sobe girando como uma broca, as caudas abrem em hélice, puxa quem está perto e estoura
 --------------------------------------------------------------------------------
-function VfxFera.land(ground: Vector3, radius: number, mine: boolean)
-	local where = if mine then nil else ground
-	local top = ground + V(0, VfxFera.Sky, 0)
-	kit.flash(ground + V(0, 6, 0), WHITE, 13)
-	kit.pillar(ground, BLUE, SKY, radius * 0.62, VfxFera.Sky)
-	for i = 1, 3 do
-		kit.bolt(top + K.polar(i * TAU / 3, 8), ground + K.polar(i * TAU / 3, 2), if i % 2 == 0 then SKY else BLUE, if i == 1 then 7 else 3.4, 0.5, if i == 1 then 2 else 0)
+function VfxFera.broca(s: any)
+	local a = s.ability
+	local cast = if type(s.time) == "number" then s.time else a.CastTime
+	local radius = if type(s.more) == "number" then s.more else a.Size
+	local ground = K.floor(s.pos)
+	local last = cast + (a.Hits - 1) * a.Interval
+	local function turn(t: number): number -- pega velocidade e trava no estouro
+		local q = math.min(t, last)
+		return -(9 * q * q + 5 * q)
 	end
-	-- a esfera de energia: três peles que incham uma atrás da outra, seguram pulsando e então se desfazem, com raios correndo por cima
-	local full = radius * 0.74 -- para antes de quem usou
-	for i, l in ipairs({ { 1, DEEP, 0.86 }, { 0.9, BLUE, 0.78 }, { 0.5, SKY, 0.5 } }) do
-		local reach = full * (l[1] :: number)
-		local skin = kit.solid(Enum.PartType.Ball, Enum.Material.Neon, l[2] :: Color3, V(6, 6, 6), CF(ground), 2.6)
-		skin.Transparency = l[3] :: number
-		kit.tween(skin, 0.4 + i * 0.05, { Size = V(1, 1, 1) * reach * 2 }, Enum.EasingStyle.Quint)
-		task.delay(0.5, kit.tween, skin, 0.9, { Size = V(1, 1, 1) * reach * 2.14 }, Enum.EasingStyle.Sine)
-		task.delay(1.2 - i * 0.2, kit.tween, skin, 0.9, { Transparency = 1 }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
-		if i == 2 then
-			task.spawn(function()
-				for step = 1, 14 do
-					local r = full * math.min(1.04, 0.5 + step * 0.12)
-					for _ = 1, 1 + step % 2 do
-						local a, h = rand(0, TAU), rand(0.1, 1.2)
-						local function on(x: number, y: number): Vector3
-							return ground + V(cos(x) * cos(y), sin(y), sin(x) * cos(y)) * r
-						end
-						kit.bolt(on(a, h), on(a + rand(0.4, 0.9), math.clamp(h + rand(-0.4, 0.4), 0, 1.4)), if step % 2 == 0 then SKY else WHITE, 1, 0.16, 1)
-					end
-					task.wait(0.07)
-				end
-			end)
+	local function up(t: number): number
+		return 4.2 * soft(pass(t, cast * 0.4, cast + 0.1)) * (1 - pass(t, last - 0.12, last) ^ 2)
+	end
+	QuatroCaudas.act(s.model, { Time = last + 0.6, body = function(t, home)
+		local tuck = soft(pass(t, 0, cast)) * (1 - soft(pass(t, last - 0.05, last + 0.2)))
+		return CF(home.Position + V(0, up(t), 0)) * ANG(0, turn(t) * tuck, 0) * home.Rotation * ANG(-1.1 * tuck, 0, 0)
+	end, tail = function(i, t)
+		local w = soft(pass(t, 0, cast)) * (1 - soft(pass(t, last + 0.12, last + 0.55)))
+		local spin = turn(t) + i * pi / 2
+		local wide = radius * (0.42 + 0.3 * pass(t, last - 0.06, last + 0.06))
+		local base = s.pos + V(0, up(t), 0)
+		return base + K.polar(-spin, wide, -2 + (i % 2) * 1.4 - 1.2 * pass(t, last - 0.1, last)), base + K.polar(-spin + 0.95, wide * 0.8, 3), w, 1.1
+	end })
+	kit.dust(ground, radius * 0.5, kit.soil(ground).color)
+	-- as garras viram um cone de rasgos em volta dela, estreito no chão e largo em cima
+	props({ "Rasgo", "Rasgo", "Rasgo", "Rasgo", "Rasgo", "Rasgo" }, last + 0.1, function(i, t)
+		local level = math.floor((i - 1) / 2)
+		local show = pass(t, cast * 0.45 + level * 0.08, cast + level * 0.08)
+		return CF(ground + V(0, 0.9 + level * 2.6, 0)) * ANG(0, turn(t) * (1.25 - level * 0.12) + i * pi + level * 0.8, 0) * ANG(0.1, 0, 0.12 - level * 0.05), radius * (0.3 + level * 0.17) * (0.02 + 0.98 * show), 0
+	end, true)
+	task.wait(cast)
+	Audio.play("FeraBroca", 0.8, 1, ground)
+	for i = 1, a.Hits - 1 do
+		if i % 2 == 1 then
+			Formas.spikes(ground + V(0, 1.4, 0), INK, 6, radius * 0.25, radius * 0.9, 0.6, 0.2)
+			kit.debris(ground, radius * 0.3, 4, 30, 0.9)
+			kit.dust(ground, radius * 0.75, kit.soil(ground).color)
+			kit.groundRing(ground + V(0, 0.3, 0), HOT, radius * 0.8, 0.26, 0.8)
+		else
+			gust(ground + V(0, 1 + i * 0.7, 0), V(0, 1, 0), radius * 0.9, radius * 0.35, 0.24) -- o vento entra junto com quem é puxado
+			shake(s, ground, 0.35, 0.12)
 		end
+		task.wait(a.Interval)
 	end
-	-- o miolo: luz macia que enche a esfera, e as labaredas de energia que sobem em volta
-	local core = kit.anchor(CF(ground + V(0, full * 0.3, 0)), 2.8)
-	local soft = { Lifetime = NumberRange.new(1.5, 1.9), Speed = NumberRange.new(0, 2), SpreadAngle = Vector2.new(180, 180), LightEmission = 1, LightInfluence = 0, Brightness = 2.4 }
-	for i, l in ipairs({ { BLUE, 3.4, 0.35 }, { SKY, 2, 0.1 }, { WHITE, 1.1, 0 } }) do
-		local o = table.clone(soft) :: any
-		local reach = full * (l[2] :: number)
-		o.Size = kit.seq(0, reach * 0.3, 0.12, reach, 0.7, reach * 1.1, 1, reach * 0.6)
-		o.Transparency = kit.seq(0, l[3] :: number, 0.6, (l[3] :: number) + 0.15, 1, 1)
-		o.ZOffset = i
-		kit.emitter(core, kit.TEX.glow, l[1] :: Color3, o):Emit(1)
+	Audio.play("FeraBate", 1, 0.95, ground)
+	slam(ground, radius, 1.6)
+	local host = kit.anchor(CF(ground + V(0, 0.35, 0)), 1)
+	for i = 1, 8 do -- o redemoinho preto e vermelho que fica no chão
+		Formas.arc(host, CF(0, i * 0.03, 0), radius * (0.3 + i * 0.09), i * 1.9, 2.4, radius * 0.11, if i % 2 == 0 then BLOOD else INK, 0.1, 0.55 + i * 0.04)
 	end
-	kit.emitter(core, kit.TEX.energy, SKY, { Lifetime = NumberRange.new(0.5, 1.1), Speed = NumberRange.new(full * 0.8, full * 1.9), Drag = 2.4, SpreadAngle = Vector2.new(180, 180), Rotation = NumberRange.new(-180, 180), RotSpeed = NumberRange.new(-90, 90),
-		Size = kit.seq(0, full * 0.35, 1, full * 0.8), Transparency = kit.seq(0, 0.1, 0.5, 0.4, 1, 1), Brightness = 4 }):Emit(K.many(26))
-	kit.burst(ground + V(0, 2, 0), SKY, 16, full * 1.5, 3.4, 0.6, 0.05)
-	for i, l in ipairs({ { SKY, 1.15, 1.25, 0 }, { BLUE, 1.5, 0.9, 0.22 } }) do
-		task.delay(l[4] :: number, VfxMalha.burst, "Coroa", CF(ground), { Color = l[1] :: Color3, Life = 1.2, From = V(4, 4, 4), To = V(radius * (l[2] :: number), radius * (l[3] :: number), radius * (l[2] :: number)), Turn = if i == 1 then 0.5 else -0.4 })
+	kit.tween(host, 0.9, { CFrame = host.CFrame * ANG(0, -3.4, 0) }, Enum.EasingStyle.Quart)
+	for i = 0, 3 do
+		rip(CF(ground + V(0, 2.6, 0)) * ANG(0, i * pi / 2, 0), radius * 0.8, 0.12, 1, 0.42)
 	end
-	VfxMalha.burst("Onda", CF(ground + V(0, 1.2, 0)), { Color = BLUE, Life = 1.2, From = V(3, 3, 3), To = V(radius * 1.7, radius * 0.7, radius * 1.7), Turn = -1.4 })
-	for i = 1, 3 do -- ondas de choque, uma atrás da outra
-		task.delay((i - 1) * 0.16, kit.groundRing, ground, if i == 2 then BLUE else SKY, radius * (0.9 + i * 0.3), 0.8, 2)
-	end
-	kit.cracks(ground, radius * 0.85, BLUE, 14, 5)
-	kit.scorch(ground, radius * 0.7, 9)
-	kit.rocks(ground, radius * 0.5, 9, 3)
-	kit.debris(ground, radius * 0.5, 9, 52, 1.3)
-	task.delay(0.9, kit.dust, ground, radius * 0.5, kit.soil(ground).color) -- a poeira só depois, para não tapar a energia
-	Audio.play("Blast", 1, 0.7, where)
-	Audio.play("KirinQueda", 1, 1, where)
-	task.delay(0.2, Audio.play, "Slam", 1, 0.6, where)
-	for i = 1, 8 do -- a descarga corre pelo chão em todas as direções
-		task.spawn(VfxFera.creep, ground, i / 8 * TAU, radius * 1.35, 2.2, 3, 0.08)
-	end
-	task.spawn(function() -- o chão continua estalando por um instante
-		for i = 1, 26 do
-			task.wait(0.12)
-			local p = K.floor(ground + K.polar(rand(0, TAU), rand(1, radius * 0.8), 3))
-			kit.bolt(p, p + K.polar(rand(0, TAU), rand(1, 5), rand(2, 8) * (1 - i / 30)), if i % 2 == 0 then SKY else DEEP, 0.4, 0.18, 1)
-			if i % 5 == 1 then
-				Audio.play("RaioPassaro", 0.3, 0.9, p)
-			end
-		end
-	end)
-end
-
---------------------------------------------------------------------------------
--- CÂMERA DE QUEM USOU
---------------------------------------------------------------------------------
-local function film(o: Scene, c: Course, slow: number)
-	local M = MARKS
-	local face = K.aim(o.hero, o.dir)
-	local function at(x: number, y: number, z: number): Vector3
-		return face:PointToWorldSpace(V(x, y, z))
-	end
-	local goal, top = o.ground, o.ground + V(0, VfxFera.Sky, 0)
-	local function headAt(t: number): Vector3
-		return c.at(travelled(c, t))
-	end
-	local shots = {
-		{ At = 0, Eye = at(2.6, -1.2, -6.4), Look = at(0, 2, 0), Fov = 50, Roll = 4, Cut = true }, -- de baixo: a mão sobe e o céu fecha atrás
-		{ At = M.Cloud - 0.05, Eye = at(1.7, -1.7, -5.4), Look = at(0, 4.6, 0), Fov = 58, Roll = 1 },
-		{ At = M.Cloud, Eye = at(5, 3, 15), Look = at(0, 30, -20), Fov = 70, Cut = true }, -- por trás: o olhar sobe até as nuvens
-		{ At = M.Inside - 0.05, Eye = at(3, 1.4, 11), Look = goal + V(0, 170, 0), Fov = 76, Roll = -3 },
-		{ At = M.Inside, Eye = top - V(0, 44, 0) + o.dir * -120, Look = top + V(0, 6, 0), Fov = 62, Cut = true }, -- lá em cima: as nuvens acendem por dentro
-		{ At = M.Open + 0.4, Eye = top - V(0, 58, 0) + o.dir * -96, Look = top + V(0, 2, 0), Fov = 66 },
-		{ At = M.Open + 0.45, Eye = goal + V(0, 66, 0) + o.dir * -34, Look = top, Fov = 58, Cut = true }, -- de baixo do buraco: ele se abre e a cabeça aparece
-		{ At = M.Follow - 0.05, Eye = goal + V(0, 84, 0) + o.dir * -46, Look = top - V(0, 40, 0), Fov = 76, Roll = 5 },
-		{ At = M.Follow, Eye = top, Look = top, Fov = 72, Cut = true, Move = function(u: number) -- voando ao lado dele
-			local t = M.Follow + (M.Wide - M.Follow) * u
-			local head = headAt(t)
-			local out = (head - goal) * V(1, 0, 1)
-			out = if out.Magnitude > 1 then out.Unit else o.dir
-			local way = (headAt(t + 0.15) - head)
-			way = if way.Magnitude > 0.01 then way.Unit else o.dir
-			return head + out * (54 - 8 * u) + V(0, 6 - 10 * u, 0) + way * 30, head - way * 8
-		end },
-		{ At = M.Wide, Eye = at(13, 2, 24), Look = goal + V(0, 104, 0), Fov = 84, Cut = true }, -- a pessoa pequena, ele enorme no céu
-		{ At = M.Stop + 0.2, Eye = at(9, 1, 20), Look = goal + V(0, 112, 0), Fov = 80 },
-		{ At = M.Stop + 0.25, Eye = at(-3.4, 0.4, -7), Look = at(0, 1.8, 0), Fov = 44, Roll = -4, Cut = true }, -- o rosto e a mão, um instante antes
-		{ At = M.Dive - 0.05, Eye = at(-2.8, 0.6, -5.8), Look = at(0, 2.2, 0), Fov = 40, Roll = -2 },
-		{ At = M.Dive, Eye = at(7, 1, 17), Look = goal + V(0, 88, 0), Fov = 78, Cut = true }, -- o mergulho
-		{ At = M.Hit - 0.12, Eye = at(8, 3, 20), Look = goal + V(0, 20, 0), Fov = 74, Roll = -3 },
-		{ At = M.Hit + 0.5, Eye = at(9, 5, 26), Look = goal + V(0, 18, 0), Fov = 82 },
-		{ At = M.Hit + 2.4, Eye = at(11, 8, 36), Look = goal + V(0, 15, 0), Fov = 76 },
-	}
-	for _, s in ipairs(shots) do
-		s.At *= slow
-	end
-	CameraCine.play(shots :: any, (M.Hit + 2.4) * slow)
-end
-
---------------------------------------------------------------------------------
--- A CENA
---------------------------------------------------------------------------------
--- hit = segundos até a batida, os mesmos do servidor; struck = chamada no instante da batida
-export type Scene = { ground: Vector3, hero: Vector3, dir: Vector3, radius: number, hit: number, mine: boolean, model: Model?, struck: ((ground: Vector3) -> ())? }
-
-function VfxFera.scene(o: Scene)
-	local slow = o.hit / MARKS.Hit
-	local ground, top = o.ground, o.ground + V(0, VfxFera.Sky, 0)
-	local human = o.model and o.model:FindFirstChildOfClass("Humanoid")
-	local function lives(): boolean -- quem morre ou sai no meio desfaz a cena
-		return o.model == nil or (human ~= nil and human.Health > 0 and o.model.Parent ~= nil)
-	end
-	local path = course(ground, o.dir)
-	local where = if o.mine then nil else ground
-	local light = dusk()
-	if o.mine then
-		film(o, path, slow)
-	end
-	local puffs = ceiling(top, o.hit + 1)
-	local parts: { Part }? = nil
-	local glow = kit.anchor(CF(top), o.hit + 1)
-	local lamp = kit.light(glow, BLUE, 60, o.hit + 1, true)
-	lamp.Brightness = 0
-	local spots: { Vector3 } = table.create(BODY)
-	local flashAt, boltAt, growl, opened, whole, snapAt = 1.2, 0, 0, false, true, 0
-	Audio.play("Raio", 0.5, 0.5, where)
-	Formas.animate(o.hit, function(k: number)
-		local real = k * o.hit
-		local t = k * MARKS.Hit
-		if not whole then
-			return
-		elseif not lives() then
-			whole = false
-			return
-		end
-		-- as nuvens: giram devagar e, na hora, correm para fora
-		local wide = smooth((t - MARKS.Open) / 3.2)
-		for _, p in ipairs(puffs) do
-			local a = p.a + t * 0.05 + wide * 0.35
-			p.host.CFrame = CF(top + V(cos(a), 0, sin(a)) * (p.near + (p.far - p.near) * wide) + V(0, p.y + 6 * wide, 0))
-		end
-		if t >= flashAt then -- relâmpagos cada vez mais seguidos até abrir; depois só na beira
-			flashAt = t + (if t < MARKS.Open then math.max(0.16, 0.7 - 0.07 * t) else 0.3)
-			sheet(top, if t < MARKS.Open then 62 else 104, if t < MARKS.Open then 1.4 else 1)
-			if t > growl then
-				growl = t + 1.1
-				Audio.play("Raio", 0.4, rand(0.5, 0.7), where)
-			end
-		end
-		if t >= MARKS.Open and not opened then
-			opened = true
-			kit.flash(top - V(0, 8, 0), WHITE, 13)
-			kit.pillar(ground, DEEP, BLUE, 16, VfxFera.Sky) -- a luz que desce pelo buraco
-			Audio.play("KirinDesce", 1, 1, where)
-			Audio.play("Blast", 0.5, 0.6, where)
-			if o.mine then
-				CameraCine.shake(0.6, 1.2)
-			end
-		end
-		if t < MARKS.Emerge - 0.4 then
-			return
-		end
-		local body = parts or build(CF(ground - V(0, 60, 0)), (MARKS.Hit - MARKS.Emerge + 1.6) * slow)
-		parts = body
-		if real >= snapAt then
-			snapAt = real + 0.075
-			crackle(body)
-		end
-		local head = travelled(path, t)
-		local angry = math.max(smooth((t - MARKS.Stop) / 0.5), 1 - smooth((t - MARKS.Emerge - 1.6) / 0.8)) -- ruge ao aparecer e antes de descer
-		pose(body, path, head, real, rad(8 + 30 * angry + 4 * sin(real * 26)), top.Y, ground.Y, spots)
-		local nose = path.at(head)
-		glow.CFrame = CF(nose)
-		lamp.Brightness = 4 * smooth((t - MARKS.Emerge) / 1)
-		if t >= boltAt then -- raios que correm pelo corpo e escapam
-			boltAt = t + 0.07
-			for _ = 1, if Graphics.Current.Effects >= 0.6 then 3 else 1 do
-				local a = spots[math.random(1, math.max(1, #spots))]
-				if a then
-					kit.bolt(a, a + kit.randomDir() * BIG * rand(1.2, 2.4), if rand(0, 1) < 0.5 then SKY else BLUE, 0.8, 0.14, 0)
-				end
-			end
-			if #spots > 6 then -- um fio de luz pela espinha
-				local i = math.random(1, #spots - 5)
-				kit.bolt(spots[i], spots[i + 5], WHITE, 0.9, 0.14, 0)
-			end
-			if t > MARKS.Dive then
-				kit.bolt(nose, ground + K.polar(rand(0, TAU), rand(2, o.radius * 0.8)), BLUE, 0.9, 0.12, 1)
-			end
-		end
-		if t > MARKS.Stop and growl < 90 then
-			growl = 99
-			Audio.play("Roar", 0.6, 0.62, where)
-		end
-	end)
-	for _, one in ipairs(parts or {}) do
-		one.shape.part:Destroy()
-	end
-	lamp.Brightness = 0
-	if whole then
-		VfxFera.land(ground, o.radius, o.mine)
-		if o.struck then
-			o.struck(ground)
-		end
-		if o.mine then
-			CameraCine.shake(1.6, 1.4)
-		end
-		task.wait(2.2 * slow)
-	elseif o.mine then
-		CameraCine.stop()
-	end
-	for _, p in ipairs(puffs) do
-		p.e.Enabled = false
-	end
-	light()
+	Formas.spikes(ground + V(0, 2, 0), INK, 14, 2, radius * 1.2, 1, 0.3)
+	gust(ground + V(0, 1.5, 0), V(0, 1, 0), 3, radius * 1.45, 0.42)
+	kit.sparks(ground + V(0, 2, 0), HOT, 22, 50)
+	shake(s, ground, 1.4, 0.35)
 end
 
 return VfxFera

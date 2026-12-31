@@ -35,13 +35,14 @@ for node in doc["nodes"]:
 # os gomos: fatias exatas de uma cauda só, da base (1) à ponta (GOMOS), com a grossura da conta do QuatroCaudas.luau. Cada fatia já nasce com o afinamento, a normal e a cor do lugar dela:
 # encostadas, formam uma superfície lisa. Nas duas bocas ela entra um pouco na vizinha, para a curva não abrir fresta. Medida: largura média = 1, comprimento = 1, ponta em -Z.
 # A cor é o degradê do arquivo: miolo escuro e beirada acesa. A beirada são duas cascas viradas do avesso, que só aparecem em volta da silhueta, cada uma mais clara que a de dentro
-GOMOS, around, over = 32, 18, .3
+GOMOS, around, over = 36, 18, .3
+place = lambda q: q * (1.3 - .3 * q) # onde cada fatia começa: mais curtas perto da ponta, que é onde a cauda mais dobra
 thick = lambda u: .35 * (1 - u) + .675 * np.sin(np.pi * np.clip(u, 0, 1)) ** .85 + .026
 def slice_(g, rows, fat, extra, near, far, back):
-    a, b = g / GOMOS, (g + 1) / GOMOS; wide = thick(a) + thick(b); long = 7.6 / GOMOS / wide # 7.6 = comprimento de uma cauda, em studs: só para a inclinação da normal
+    a, b = place(g / GOMOS), place((g + 1) / GOMOS); wide = thick(a) + thick(b); long = 7.6 * (b - a) / wide # 7.6 = comprimento de uma cauda, em studs: só para a inclinação da normal
     z = np.concatenate([[-over], np.linspace(0, 1, rows + 1), [1 + over]]); P, N, C = [], [], []
     for q in z:
-        u = np.clip(a + (b - a) * q, 0, 1); r = thick(u) / wide * fat * (1 if 0 <= q <= 1 else .965) + extra / wide; slope = (thick(min(u + .004, 1)) - thick(max(u - .004, 0))) / .008 / GOMOS / wide / long
+        u = np.clip(a + (b - a) * q, 0, 1); r = thick(u) / wide * fat * (1 if 0 <= q <= 1 else .965) + extra / wide; slope = (thick(min(u + .004, 1)) - thick(max(u - .004, 0))) / .008 * (b - a) / wide / long
         for j in range(around + 1): t = 2 * np.pi * j / around; P.append((r * np.cos(t), r * np.sin(t), .5 - q)); N.append((np.cos(t), np.sin(t), slope)); C.append(np.array(near) * (1 - u) + np.array(far) * u)
     w = around + 1; T = [t for i in range(len(z) - 1) for j in range(around) for t in ((i * w + j, i * w + j + 1, (i + 1) * w + j), (i * w + j + 1, (i + 1) * w + j + 1, (i + 1) * w + j))]
     P, N, C, T = np.array(P), np.array(N), np.array(C, float), np.array(T); N /= np.linalg.norm(N, axis=1)[:, None]

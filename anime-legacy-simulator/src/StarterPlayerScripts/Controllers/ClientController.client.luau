@@ -36,7 +36,7 @@ local HeroMoves = require(Modules:WaitForChild("HeroMoves"))
 local PosePoderes = require(Modules:WaitForChild("PosePoderes"))
 local HeroPose = require(Modules:WaitForChild("HeroPose"))
 -- o que dá peso ao golpe (numa tabela só: um script do Roblox aceita no máximo 200 variáveis locais)
-local Peso = { Carga = require(Modules:WaitForChild("CargaClient")), Tamanho = require(Modules:WaitForChild("CargaConfig")), Quadros = require(Modules:WaitForChild("ImpactFrames")), Pausa = require(Modules:WaitForChild("HitStop")), Rastro = require(Modules:WaitForChild("RastroMaos")), Solo = require(Modules:WaitForChild("ImpactoSolo")), Espada = require(Modules:WaitForChild("Espada")), Cine = require(Modules:WaitForChild("CameraCine")), Lutas = require(Modules:WaitForChild("Lutas")), Ajustes = require(Modules:WaitForChild("Ajustes")) }
+local Peso = { Carga = require(Modules:WaitForChild("CargaClient")), Tamanho = require(Modules:WaitForChild("CargaConfig")), Quadros = require(Modules:WaitForChild("ImpactFrames")), Pausa = require(Modules:WaitForChild("HitStop")), Rastro = require(Modules:WaitForChild("RastroMaos")), Solo = require(Modules:WaitForChild("ImpactoSolo")), Espada = require(Modules:WaitForChild("Espada")), Cine = require(Modules:WaitForChild("CameraCine")), Lutas = require(Modules:WaitForChild("Lutas")), Caudas = require(Modules:WaitForChild("QuatroCaudas")), Fera = require(Modules:WaitForChild("VfxFera")), Ajustes = require(Modules:WaitForChild("Ajustes")) }
 local HandSign = require(Modules:WaitForChild("HandSign"))
 local VoidTravel = require(Modules:WaitForChild("VoidTravel"))
 local StatusBars = require(Modules:WaitForChild("StatusBars"))
@@ -1199,14 +1199,18 @@ local function fight(who: any, mine: boolean, pos: Vector3, step: number, landed
 		end
 		return if blade then blade(t) else HeroPose.golpe(move, pose, t)
 	end, if seated and final then HeroPose.ComboTime else time, final)
-	if posed and model and not cuts then -- a mão ou o pé deste golpe risca o ar
+	local beast = model ~= nil and Peso.Caudas.worn(model) -- a forma de quatro caudas luta com as garras dela
+	if posed and model and not cuts and not beast then -- a mão ou o pé deste golpe risca o ar
 		Peso.Rastro.play(model, color, math.min(time, 0.45), if luta then luta.Limbs[step] elseif step == 3 and not blade and HeroMoves.r6(model) then { if other then "RightFoot" else "LeftFoot" } elseif step == 3 or final then nil else { if left then "LeftHand" else "RightHand" })
 	end
 	if blade then
 		Peso.Espada.swing(model, if final then move.Delay + 0.12 elseif move.Hits > 1 then move.Hits * move.Interval else 0.24)
 		soundAt(if luta then luta.Sound else "Lamina", from, if mine then 0.6 else 0.35, 1.12 - step * 0.04)
 	end
-	;(if blade then (if luta then luta.Draw else Peso.Espada.efeito) else VfxSocos.golpe)(where, pos, step, color, false, function(center)
+	if beast then
+		soundAt("FeraGarra", from, if mine then 0.7 else 0.4, 1.08 - step * 0.04)
+	end
+	;(if beast then Peso.Fera.luta(model) elseif blade then (if luta then luta.Draw else Peso.Espada.efeito) else VfxSocos.golpe)(where, pos, step, color, false, function(center)
 		if mine then
 			Peso.Quadros.strike(center, color, 2)
 			screenFlash(Color3.new(1, 1, 1), 0.45)
@@ -1214,7 +1218,7 @@ local function fight(who: any, mine: boolean, pos: Vector3, step: number, landed
 			playSound("Ultimate", 0.8, 0.7)
 		end
 	end)
-	if landed then
+	if landed and not beast then
 		Peso.Lutas.bate(who, from, pos, step, move.Delay + 0.1)
 	end
 	if not mine then
