@@ -4,8 +4,8 @@
 --   skill   Desmantelar: três cortes em arco giram em volta de você e abrem o chão
 --   repel   Fuga: flecha de fogo que é puxada, voa reta e explode
 --   merge   Corte: uma lua cheia vira crescente gigante e atravessa tudo
---   domain  Expansão de Domínio: Santuário Malevolente: o templo das quatro bocas, modelo do dono do jogo (malha "Templo", tools/fauna/templo_dono.py), sob uma lua de sangue, com
---           juncos vermelhos, sobre água escura que reflete tudo (VfxAgua), e os cortes do arquivo do dono (VfxSukuna) o tempo todo. A casca preta (VfxCupula) fica inteira e só quebra no fim, toda de uma vez
+--   domain  Expansão de Domínio: Santuário Malevolente: o templo das quatro bocas, modelo do dono do jogo (malha "Templo", tools/fauna/templo_dono.py), sozinho
+--           sobre água escura que o reflete (VfxAgua), e os cortes do arquivo do dono (VfxSukuna) o tempo todo. A casca preta (VfxCupula) fica inteira e só quebra no fim, toda de uma vez
 
 local Vfx = require(script.Parent:WaitForChild("Vfx"))
 local VfxInfinito = require(script.Parent:WaitForChild("VfxInfinito"))
@@ -324,11 +324,6 @@ function VfxCeifa.endDomain(key: any)
 	end
 end
 
--- quanto um junco se deita `t` segundos depois de a onda passar por ele (0 = em pé)
-local function gust(t: number): number
-	return if t <= 0 then 0 elseif t < 0.2 then t / 0.2 elseif t < 0.45 then 1 else math.max(0, 1 - (t - 0.45) / 0.6)
-end
-
 -- céu de painéis, para quando a malha não chegou
 local function bands(ground: Vector3, radius: number, life: number, keep: (p: BasePart) -> ())
 	local SIDES, BANDS = 24, 12
@@ -420,41 +415,11 @@ function VfxCeifa.domain(key: any, center: Vector3, facing: Vector3, radius: num
 			end)
 		end
 
-		-- lua crescente enorme por trás do altar
-		local spot = ground + ahead * radius * 0.7 + Vector3.new(0, radius * 0.6, 0)
-		local moonFace = CFrame.lookAt(spot, center) * CFrame.Angles(0, 0, 0.5)
-		local moon = crescent(moonFace, radius * 0.27, Color3.fromRGB(176, 8, 16), life)
-		for _, p in ipairs(moon.parts) do
-			table.insert(sky, p)
-		end
-		-- o piso de água, com o templo e a lua refletidos
-		local pool = VfxAgua.new(ground, radius, { Life = life, Temple = home, Scale = size, Front = 2.2, Moon = { At = spot, Radius = radius * 0.27, Color = Color3.fromRGB(176, 8, 16) } })
+		-- o piso de água, com o templo refletido
+		local pool = VfxAgua.new(ground, radius, { Life = life, Temple = home, Scale = size, Front = 2.2 })
 		water = pool
 		for _, p in ipairs(pool.parts) do
 			table.insert(sky, p)
-		end
-		local glow = kit.emitter(kit.at(kit.anchor(moonFace * CFrame.new(radius * 0.1, 0, -1), life)), TEX.glow, CRIMSON, { Rate = 0.5, Lifetime = NumberRange.new(6), Speed = NumberRange.new(0),
-			Size = kit.seq(0, radius * 0.8, 1, radius * 0.9), Transparency = kit.seq(0, 1, 0.3, 0.92, 0.7, 0.92, 1, 1) })
-		glow:Emit(1)
-		table.insert(effects, glow)
-
-		-- touceiras de junco escuro com espiga vermelha, mais altas perto da borda
-		local reeds: { { stem: VfxMalha.Shape, ear: VfxMalha.Shape, base: CFrame, size: Vector3, r: number, seed: number } } = {}
-		for i = 1, 62 do
-			local a, r = i * 2.39996, radius * (0.6 + 0.35 * math.sqrt(i / 62)) -- só na beira: o meio é água limpa
-			local at = ground + Vector3.new(math.cos(a) * r, 0, math.sin(a) * r)
-			if (at - foot).Magnitude > 6.6 * size then
-				local h = 2.6 + r / radius * 4.6 + math.random() * 1.6
-				local base = CFrame.new(at) * CFrame.Angles(0, math.random() * 6, 0)
-				local s = Vector3.new(h * 1.5, h, h * 1.5)
-				local stem = VfxMalha.new("Tufo", base, s, { Color = Color3.fromRGB(96, 34, 34), Life = life, Matte = true })
-				local ear = VfxMalha.new("Espiga", base, s, { Color = if i % 4 == 0 then ROSE else Color3.fromRGB(170, 12, 20), Life = life })
-				if stem and ear then
-					table.insert(pieces, stem.part)
-					table.insert(pieces, ear.part)
-					table.insert(reeds, { stem = stem, ear = ear, base = base, size = s, r = r, seed = math.random() * 6 })
-				end
-			end
 		end
 		-- brasas no ar
 		local flies = kit.emitter(kit.at(kit.anchor(CFrame.new(ground + Vector3.new(0, 5, 0)), life)), TEX.star, HONEY, { Rate = 26, Lifetime = NumberRange.new(2, 3.5),
@@ -469,28 +434,11 @@ function VfxCeifa.domain(key: any, center: Vector3, facing: Vector3, radius: num
 			table.insert(effects, mist)
 		end
 
-		-- a cada onda os juncos se deitam do centro para fora
-		local waveAt = os.clock()
-		task.spawn(function() -- um relógio só mexe todas as touceiras
-			while not ended and #reeds > 0 and reeds[1].stem.part.Parent do
-				local now = os.clock()
-				for _, reed in ipairs(reeds) do
-					local lean = 0.6 * gust(now - waveAt - reed.r / radius * 0.45) + 0.05 * math.sin(now * 1.6 + reed.seed)
-					local cf = CFrame.lookAt(reed.base.Position, reed.base.Position + (reed.base.Position - ground)) * CFrame.Angles(-lean, 0, 0) * reed.base.Rotation
-					reed.stem.move(cf, reed.size)
-					reed.ear.move(cf, reed.size)
-				end
-				task.wait()
-			end
-		end)
 		-- OS CORTES: os mesmos do Dismantle e do Cleave (arquivo do dono), sem parar, cada hora num lugar da cúpula; de tempos em tempos o estouro inteiro atravessa o domínio
 		task.spawn(function()
 			local t0, n = os.clock(), 0
 			while not ended and os.clock() - t0 < duration - 1.4 do
 				n += 1
-				if n % 5 == 1 then
-					waveAt = os.clock()
-				end
 				local a = n * 2.39996 + math.random() * 0.6
 				local r = radius * (0.12 + 0.62 * math.sqrt(math.random()))
 				local p = center + Vector3.new(math.cos(a) * r, 1 + math.random() * 7, math.sin(a) * r)
@@ -529,7 +477,7 @@ function VfxCeifa.domain(key: any, center: Vector3, facing: Vector3, radius: num
 			local whole = host or e
 			whole:Destroy()
 		end
-		for _, p in ipairs(pieces) do -- o templo e os juncos afundam na terra, inteiros
+		for _, p in ipairs(pieces) do -- o templo afunda na água, inteiro
 			if p.Parent then
 				local deep = if string.sub(p.Name, 1, 6) == "Templo" then radius * 0.6 else p.Size.Y + 2
 				kit.tween(p, 0.7, { CFrame = p.CFrame - Vector3.new(0, deep, 0) }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)

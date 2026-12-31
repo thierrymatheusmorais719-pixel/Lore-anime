@@ -158,7 +158,10 @@ do
 		if i % 6 == 0 then
 			if folder:FindFirstChild("AguaDominio") then pool = true end
 			local count = 0
-			for _, d in ipairs(folder:GetChildren()) do if d.Name:match("^ReflexoReflexo") then count += 1 end end
+			for _, d in ipairs(folder:GetChildren()) do
+				if d.Name:match("^ReflexoReflexo") then count += 1 end
+				if d.Name:match("Tufo") or d.Name:match("Espiga") or d.Name:match("Crescente") or d.Name:match("SantuarioFio") then PLANTS = true end
+			end
 			bands = math.max(bands, count)
 			local s = game:GetService("SoundService"):FindFirstChild("MusicaDominio", true)
 			if s and s.Volume > 0.3 then song += 6 / 60 ids[s.SoundId] = true end
@@ -182,6 +185,7 @@ do
 	check(dome, "a cúpula do santuário abre")
 	check(PULSES >= 45 and PULSES <= 47, "corta uma vez por segundo, do começo ao fim", PULSES)
 	check(B[4].Duration == 47 and B[4].Hits * B[4].Interval < 47 and B[4].Cooldown ~= nil, "o domínio dura 47 segundos")
+	check(not PLANTS, "sem folhas e sem lua no domínio")
 	check(pool and bands == 34, "o piso é de água e o templo aparece refletido nela", bands)
 	check(song > 45.5 and song < 48.5 and ids[require(RS.Modules.AudioConfig).Dominio.Reserva], "a música toca o domínio inteiro", song)
 	SIM.run(2)

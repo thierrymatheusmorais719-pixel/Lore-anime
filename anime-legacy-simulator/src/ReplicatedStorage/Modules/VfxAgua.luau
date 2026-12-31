@@ -1,6 +1,6 @@
 --!strict
 -- VfxAgua (ModuleScript) — ReplicatedStorage > Modules > VfxAgua
--- O PISO DE ÁGUA do domínio do Sukuna: um espelho escuro que tampa o chão do jogo e reflete o Santuário Malevolente e a lua. O Roblox não reflete objetos sozinho, então a
+-- O PISO DE ÁGUA do domínio do Sukuna: um espelho escuro que tampa o chão do jogo e reflete o Santuário Malevolente. O Roblox não reflete objetos sozinho, então a
 -- fachada do templo vem fatiada em faixas deitadas (malha "Reflexo", tools/fauna/reflexo_templo.py) e, a cada quadro, cada faixa vai para o ponto da água onde o olho veria
 -- aquela altura do templo: um ponto a `h` de altura, visto de `e` de altura a `d` de distância, aparece na água a d*h/(e+h) dele, e e/(e+h) do tamanho. As faixas
 -- balançam como água, e quem anda por cima solta anéis. Um laço só, sem dano nem colisão. Roda só no CLIENTE.
@@ -22,7 +22,6 @@ local MOST = 26 -- anéis ao mesmo tempo
 export type Look = {
 	Life: number,
 	Temple: CFrame?, Scale: number?, Front: number?, -- o meio do pé do templo, quantas vezes a malha, e a que distância do meio fica a fachada
-	Moon: { At: Vector3, Radius: number, Color: Color3 }?,
 }
 export type Water = { stop: () -> (), parts: { BasePart } }
 
@@ -47,15 +46,6 @@ function VfxAgua.new(ground: Vector3, radius: number, look: Look): Water
 			i += 1
 		end
 	end
-	local moon = look.Moon
-	local disc: VfxMalha.Shape? = nil
-	if moon then
-		disc = VfxMalha.new("Crescente", CF(ground), Vector3.one * 0.05, { Color = moon.Color:Lerp(WATER, 0.45), Life = life })
-		if disc then
-			table.insert(parts, disc.part)
-		end
-	end
-
 	-- onde na água o olho vê o reflexo de um ponto a `h` de altura e `d` de distância: (quanto anda para perto do olho, quanto encolhe)
 	local function mirror(h: number, d: number, eye: number): (number, number)
 		local k = eye / (eye + h)
@@ -85,15 +75,6 @@ function VfxAgua.new(ground: Vector3, radius: number, look: Look): Water
 					local sway = math.sin(now * 1.9 - i * 0.85) * 0.05 + math.sin(now * 3.1 + i * 1.7) * 0.022 -- a água balança a imagem, mais longe do pé
 					row.move(face * CF(sway * scale * k * math.min(1, i / 6), 0.02 + i * 0.0012, -z0), V(scale * k, 1, math.max(0.02, (z1 - z0) / VfxAgua.Row * 1.04)))
 				end
-			end
-		end
-		if disc and moon then
-			local flat = V(eye.X - moon.At.X, 0, eye.Z - moon.At.Z)
-			if flat.Magnitude > 0.5 then
-				local z, k = mirror(moon.At.Y - top, flat.Magnitude, e)
-				local face = CFrame.lookAt(V(moon.At.X, top + 0.012, moon.At.Z), V(moon.At.X, top + 0.012, moon.At.Z) + flat)
-				local s = moon.Radius * k * 1.1
-				disc.move(face * CF(math.sin(now * 1.3) * 0.2, 0, -z) * ANG(math.rad(-90), 0, 0) * ANG(0, 0, 0.5), V(s, s, 0.05))
 			end
 		end
 	end
