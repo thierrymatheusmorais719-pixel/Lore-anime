@@ -12,6 +12,10 @@ local function litFace(faceHost, headFrame, list)
 			if o and o.pixels then
 				local ox, oy, w, h = 0, 0, N, N
 				local seen, tint = 1 - (d.ImageTransparency or 0), d.ImageColor3 or Color3.new(1, 1, 1)
+				local flat = d.Parent:FindFirstChild("OlharFechados")
+				if flat and d.Size.Y.Offset ~= FULL then -- os olhos piscando (OlharTempestade.paper): a folha encolhe na altura
+					oy, h = (d.Position.Y.Offset - flat.Position.Y.Offset) / FULL * N, d.Size.Y.Offset / FULL * N
+				end
 				if d:GetAttribute("X") then -- os desenhos pequenos: o lugar deles no rosto
 					ox, oy = (d.Position.X.Offset + d:GetAttribute("X")) / FULL * N, (d.Position.Y.Offset + d:GetAttribute("Y")) / FULL * N
 					w, h = d.Size.X.Offset / FULL * N, d.Size.Y.Offset / FULL * N
@@ -41,7 +45,7 @@ local function litFace(faceHost, headFrame, list)
 		local strips = {} -- cada tira: lugar, tamanho e o pedaço do desenho que ela mostra
 		for _, s in ipairs(faceHost:GetChildren()) do
 			local gu, at = s:FindFirstChildOfClass("SurfaceGui"), s:FindFirstChildOfClass("Weld").C0
-			local l = gu.OlharAcesos
+			local l = gu.OlharFechados
 			local W, H = l.Size.X.Offset, l.Size.Y.Offset
 			local x, y = -l.Position.X.Offset, -l.Position.Y.Offset
 			table.insert(strips, string.format('{"cf":%s,"s":%s,"uv":%s}', list({ (headFrame * at):GetComponents() }, "%.5f"), list({ s.Size.X, s.Size.Y, s.Size.Z }, "%.5f"), list({ x / W, y / H, (x + gu.CanvasSize.X) / W, (y + gu.CanvasSize.Y) / H }, "%.5f")))

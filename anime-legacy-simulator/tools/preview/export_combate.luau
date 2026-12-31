@@ -131,7 +131,7 @@ local function export(name, eye, look, fov)
 		eye, look, fov = cf.Position, cf.Position + cf.LookVector * 20, camera.FieldOfView
 	end
 	local g = game:GetService("Lighting"):FindFirstChild("VazioRoxoLuz") or game:GetService("Lighting"):FindFirstChild("PunhoLuz") or game:GetService("Lighting"):FindFirstChild("VigiaCrepusculo") or camera:FindFirstChild("ZeniteTons") or camera:FindFirstChild("RegenteTons") or camera:FindFirstChild("LuaVermelhaTons")
-	g = game:GetService("Lighting"):FindFirstChild("ClaraoBijudama") or g
+	g = game:GetService("Lighting"):FindFirstChild("ClaraoBijudama") or game:GetService("Lighting"):FindFirstChild("CenaQuatroCaudas") or g
 	local grade = if g and g.TintColor then string.format('"grade":[%d,%d,%d,%.3f,%.3f],', g.TintColor.R * 255, g.TintColor.G * 255, g.TintColor.B * 255, g.Brightness or 0, g.Contrast or 0) else ""
 	local gui = p.PlayerGui:FindFirstChild("ImpactFrames")
 	local panel = gui and gui.Enabled and gui:FindFirstChild("ImpactPanel")
@@ -929,6 +929,7 @@ if REAL then -- expansão de domínio com o ClientController real: sinal de mão
 		local function look(name, at, to, fov) export("luta_quatro_" .. name, at, to, fov or 50) end
 		p:SetAttribute("EquippedPower", "Vendaval")
 		SIM.frames(700)
+		skinMaps("QuatroCaudas", { "Fera" })
 		if GUERRA == "corpo" then
 			p:SetAttribute("QuatroCaudas", true)
 			run(12)
@@ -949,7 +950,7 @@ if REAL then -- expansão de domínio com o ClientController real: sinal de mão
 			end
 			return
 		end
-		if GUERRA == "filme" then -- a cena inteira quadro a quadro, 10 por segundo (FILTRO "A" ou "B" = metades), e o galope (FILTRO "G")
+		if GUERRA == "filme" then -- a cena inteira quadro a quadro, 15 por segundo (FILTRO "A", "B" ou "C" = um terço cada), e o galope (FILTRO "G")
 			SIM.steady = true
 			local function snap(name)
 				local c = cam.CFrame
@@ -973,16 +974,16 @@ if REAL then -- expansão de domínio com o ClientController real: sinal de mão
 				return
 			end
 			p:SetAttribute("QuatroCaudasCarga", now() + 8.6)
-			for i = 1, 90 do
-				SIM.frames(6)
-				if (i <= 45) == (FILTRO == "A") then snap(string.format("vc_%03d", i)) end
+			for i = 1, 132 do -- 15 por segundo; FILTRO "A", "B" ou "C" = um terço cada
+				SIM.frames(4)
+				if (if i <= 44 then "A" elseif i <= 88 then "B" else "C") == FILTRO then snap(string.format("vc_%03d", i)) end
 			end
 			return
 		end
 		if GUERRA == "cena" then -- a transformação, pela câmera dela
 			p:SetAttribute("QuatroCaudasCarga", now() + 8.6)
 			local gone = 0
-			for i, t in ipairs({ 0.35, 1.3, 1.6, 3.5, 4.1, 4.55, 4.78, 5.5, 5.95, 6.6, 6.9, 7.15, 7.46, 7.62, 8.1 }) do
+			for i, t in ipairs({ 0.35, 1.25, 1.6, 2, 2.3, 2.85, 3.15, 3.55, 4, 4.55, 4.78, 5.4, 5.8, 6.25, 6.6, 6.96, 7.2, 7.46, 7.62, 8.1 }) do
 				while gone < t do gone += 1 / 60 SIM.frames(1) end
 				local c = cam.CFrame
 				look(string.format("n_%02d", i), c.Position, c.Position + c.LookVector * 10, cam.FieldOfView)

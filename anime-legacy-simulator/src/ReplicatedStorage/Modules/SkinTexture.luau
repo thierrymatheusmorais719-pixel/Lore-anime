@@ -1,7 +1,7 @@
 --!strict
 -- SkinTexture (ModuleScript) — ReplicatedStorage > Modules > SkinTexture
 -- Desenha, por conta, imagens de superfície que se repetem sem emenda: Couro (rugas e poros), Pano (trama de fios), Cabelo (fios compridos),
--- Escama (células claras com a beira roxa, das asas de energia), Pelo (tracinhos curvos entalhados) e Aco (riscos de lixa e gastos). São claras e quase sem cor: a cor vem da pintura da malha e a imagem só põe o relevo por cima.
+-- Escama (células claras com a beira roxa, das asas de energia), Pelo (tracinhos curvos entalhados), Fera (fios compridos e finos, escuros entre um e outro) e Aco (riscos de lixa e gastos). São claras e quase sem cor: a cor vem da pintura da malha e a imagem só põe o relevo por cima.
 -- Roda no CLIENTE; cada imagem é feita uma vez. Se o Roblox não liberar a criação de imagens, devolve nil e a malha fica só com a pintura.
 
 local AssetService = game:GetService("AssetService")
@@ -10,10 +10,10 @@ local FoamTexture = require(script.Parent:WaitForChild("FoamTexture"))
 local SkinTexture = {}
 SkinTexture.Calm = Vector2.new(0.004, 0.004) -- cantinho liso da imagem Pelo: as partes sem pelo usam só ele
 local PIXELS = 256
-local FINE: { [string]: number } = { Pelo = 512, Pele = 512 } -- pontos por lado das que precisam de traço fino
+local FINE: { [string]: number } = { Pelo = 512, Pele = 512, Fera = 512 } -- pontos por lado das que precisam de traço fino
 local EDGE: { [string]: Color3 } = { Escama = Color3.fromRGB(156, 70, 244) } -- imagem de duas cores: branca no meio e esta na beira
 local WARM: { [string]: boolean } = { Pelo = true, Pele = true } -- a sombra dos traços puxa para o marrom, em vez do cinza
-export type Look = "Wano" | "Couro" | "Pano" | "Cabelo" | "Aco" | "Pelo" | "Pele" | "Escama"
+export type Look = "Wano" | "Couro" | "Pano" | "Cabelo" | "Aco" | "Pelo" | "Fera" | "Pele" | "Escama"
 type Field = (number, number) -> number
 
 local made: { [string]: Content } = {}
@@ -116,6 +116,19 @@ local FIELD: { [string]: () -> (Field, number, number) } = {
 			local cut = buffer.readf32(carved, (v * size // 1 % size * size + u * size // 1 % size) * 4)
 			return 0.6 + cut * 0.85 + (tone(u, v) - 0.5) * 0.2 + (wide(u, v) - 0.5) * 0.16
 		end, 0.9, 0.56
+	end,
+	Fera = function() -- fios de pincel: quase tudo corre no mesmo sentido, com vãos escuros entre as mechas
+		local size = FINE.Fera
+		local carved = buffer.create(size * size * 4)
+		strokes(484, 0.2, 0.0036, 71, carved, size)
+		task.wait()
+		strokes(196, 0.3, 0.0068, 72, carved, size)
+		task.wait()
+		local wide = FoamTexture.blotches(5, 73)
+		return function(u, v)
+			local cut = buffer.readf32(carved, (v * size // 1 % size * size + u * size // 1 % size) * 4)
+			return 1.3 + (if cut < 0 then cut * 1.5 else cut * 1.7) + (wide(u, v) - 0.5) * 0.5
+		end, 0.35, 0.12
 	end,
 	Pele = function() -- rosto e mãos: poros, manchas suaves e uns poucos riscos de pelo
 		local size = FINE.Pele

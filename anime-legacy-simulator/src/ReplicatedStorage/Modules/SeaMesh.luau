@@ -29,7 +29,11 @@ local SKINS: { [string]: { [string]: Skin } } = {
 		Cabo = { look = "Aco", tile = 1 }, -- o corpo e as asas são lisos: as nuvens de cor dele já vêm pintadas na malha
 	},
 }
-local NEON: { [string]: boolean } = { Glow = true, Raio = true, Nucleo = true } -- olhos acesos e lâminas de energia: brilham sozinhos
+SKINS.QuatroCaudas = { [""] = { look = "Fera", tile = 1.5, up = true }, Mao = { look = "Fera", tile = 1.5 }, Pe = { look = "Fera", tile = 1.5 } } -- o pelo riscado da fera
+for j = 1, 36 do
+	SKINS.QuatroCaudas["Gomo" .. j] = { look = "Fera", tile = 2.4 }
+end
+local NEON: { [string]: boolean } = { Glow = true, Goela = true, Raio = true, Nucleo = true } -- olhos acesos e lâminas de energia: brilham sozinhos
 local ENERGY: { [string]: boolean } = { Vigia = true, Imperfeito = true, Desperto = true, Armadura = true, Colosso = true, GuardiaoKakashi = true, GuardiaoShisui = true, GuardiaoItuchi = true, Kurama = true, Rikudou = true } -- corpo inteiro de energia: tudo aceso; nos olhos, o preto não emite luz e só o ponto vermelho brilha
 local CALM, SPARK = Color3.fromRGB(162, 162, 162), Color3.fromRGB(206, 206, 206) -- o Neon clareia conforme a cor: um cinza por cima baixa o brilho dos guardiões sem mudar o tom (branco = brilho total)
 local CALMER = Color3.fromRGB(136, 136, 136) -- a pele acesa do Modo Rikudou já é clara: precisa de menos ainda para o desenho não estourar

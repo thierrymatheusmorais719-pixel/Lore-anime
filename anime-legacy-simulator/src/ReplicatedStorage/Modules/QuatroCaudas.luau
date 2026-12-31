@@ -1,10 +1,10 @@
 --!strict
 -- QuatroCaudas (ModuleScript) — ReplicatedStorage > Modules > QuatroCaudas
--- O CORPO da forma de quatro caudas do Vendaval, na tela de quem está vendo: o modelo do dono do jogo (SeaMeshes.QuatroCaudas) no lugar do personagem, de quatro patas.
--- O ANDAR é de bicho, por contas daqui: as patas ficam presas ao ombro e ao quadril e plantadas no chão enquanto o corpo passa por cima delas; correndo ela galopa (as de trás
--- empurram, o corpo estica, as da frente recebem e o lombo sobe); nas curvas o corpo deita e a cabeça vira antes; as caudas têm peso, atrasam e chicoteiam. As caudas que se juntam na
--- Bijudama seguem o controlador que veio com o modelo. O corpo normal some só na tela (nada muda no servidor, nas juntas R6 nem nas colisões).
--- Um laço só move todos. De longe as caudas viram as peças inteiras do arquivo, bem mais leves. Quem liga e desliga é o SabioCliente.
+-- O CORPO da forma de quatro caudas do Vendaval, na tela de quem está vendo: a fera de blocos escuros (SeaMeshes.QuatroCaudas) no lugar do personagem, de quatro patas.
+-- O ANDAR é de bicho, por contas daqui: cada pata fica plantada no chão enquanto o corpo passa por cima dela, e o cotovelo e o joelho dobram sozinhos para alcançá-la; correndo ela
+-- galopa (as de trás empurram, a cintura estica, as da frente recebem e o lombo encolhe); nas curvas o corpo deita e a cabeça vira antes; as caudas têm peso, atrasam e chicoteiam.
+-- A boca abre de verdade: o queixo é uma peça. O corpo normal some só na tela (nada muda no servidor, nas juntas R6 nem nas colisões).
+-- Um laço só move todos. De longe as caudas viram peças inteiras, bem mais leves. Quem liga e desliga é o SabioCliente.
 
 local RunService = game:GetService("RunService")
 local HeroMoves = require(script.Parent:WaitForChild("HeroMoves"))
@@ -22,7 +22,9 @@ local QuatroCaudas = {}
 QuatroCaudas.Name = "QuatroCaudas"
 QuatroCaudas.Far = 130 -- studs: daqui para longe, as caudas inteiras do arquivo
 local LINKS = 36 -- fatias de cada cauda (Gomo1..36): a grossura de cada uma já vem na malha, tirada da mesma conta de `tail`
-local LIMBS = { "Tronco", "BracoD", "BracoE", "PernaD", "PernaE", "Cabeca", "Glow" }
+local LIMBS = { "Tronco", "Quadril", "BracoD", "AnteD", "MaoD", "BracoE", "AnteE", "MaoE", "PernaD", "CanelaD", "PeD", "PernaE", "CanelaE", "PeE", "Cabeca", "Queixo", "Goela", "Glow" }
+local ARM, FORE, THIGH, SHIN, SOLE = 0.9, 0.92, 0.88, 0.92, 0.26 -- comprimento dos ossos e altura do pulso: os mesmos números de tools/fauna/fera_corpo.py
+local WAIST, HINGE = V(0, -0.14, 0), V(0, -0.16, 0.3) -- onde a cintura dobra (a partir do meio do tronco) e onde o queixo gira (a partir do meio da cabeça)
 local ROOTS = { V(0.32, -0.61112, 0.27), V(0.133, -0.41066, 0.257), V(-0.1664, -0.46206, 0.315), V(-0.3337, -0.651212, 0.283) } -- onde cada cauda nasce, a partir do meio do tronco
 local MOUTH = V(0, -0.28, -0.66) -- a boca, a partir da junta da cabeça
 
@@ -37,7 +39,8 @@ export type Act = {
 	slash: ((t: number, side: number) -> number)?, -- giro do braço (radianos), no lugar da pose do corpo
 	mold: ((t: number, m: { [string]: CFrame }, k: number) -> ())?, -- mexe na pose pronta antes de ela aparecer (CenaQuatroCaudas)
 	grow: ((i: number, t: number) -> number)?, -- quanto da cauda i já nasceu (0 a 1)
-	face: ((t: number) -> number)?, -- quanto os olhos e os dentes estão acesos (0 a 1)
+	face: ((t: number) -> (number, number))?, -- quanto os olhos e a boca estão acesos (0 a 1)
+	jaw: ((t: number) -> number)?, -- quanto a boca está aberta (0 a 1)
 	born: number?,
 }
 type Aim = { tip: Vector3, bend: Vector3, weight: number, fat: number }
@@ -46,7 +49,7 @@ type Form = {
 	hidden: { any }, dirty: boolean, wire: RBXScriptConnection, far: boolean?, walk: number, run: number, jump: number, phase: number, dx: number, dz: number, blow: number, gather: number,
 	kick: number, heldAt: number, orb: number, ball: Vector3, mouth: Vector3, fade: number, skip: number, last: number,
 	act: Act?, aims: { Aim? }, aura: BasePart?, flame: boolean,
-	yaw: number, off: number, turn: number, drive: number, last_pace: number, gait: number, air: number, landed: number, landing: number, falling: boolean, grown: { number }, tails: { Tail }, speed: Vector3, lit: number,
+	yaw: number, off: number, turn: number, drive: number, last_pace: number, gait: number, air: number, landed: number, landing: number, falling: boolean, grown: { number }, tails: { Tail }, speed: Vector3, lit: number, ember: number, jaw: number, wind: number, head: CFrame,
 }
 type Tail = { p1: Vector3, p2: Vector3, p3: Vector3, o2: Vector3, v2: Vector3, o3: Vector3, v3: Vector3 } -- pontos da curva e o quanto a cauda ainda está atrasada em relação a eles
 local forms: { [Model]: Form } = {}
@@ -59,8 +62,7 @@ end
 
 -- A POSE de quatro patas. `t` = relógio; f.walk, f.run, f.jump = 0 a 1; f.phase = onde está o passo; `stance` = parte da volta em que a pata está no chão. Tudo a partir do meio do
 -- corpo do jogador
-local SHOULDER, HIP = V(1.22, 0.76, 0.02), V(0.56, -0.86, 0.02) -- onde as patas se prendem, no tronco
-local REACH = 2.24 -- até onde a pata estica antes de sair do chão
+local SHOULDER, HIP = V(1.42, 0.52, 0.04), V(0.5, -0.42, 0.02) -- onde as patas se prendem: o ombro no tronco, a bacia no quadril
 local function pose(f: Form, t: number, stride: number, stance: number): { [string]: CFrame }
 	local k, w, j, run, phase = f.k, f.walk, f.jump, f.run, f.phase
 	local a = 2 * pi * phase
@@ -71,60 +73,92 @@ local function pose(f: Form, t: number, stride: number, stance: number): { [stri
 	local search = clamp(roam * 1.7, -1, 1) * still
 	local land = f.landed
 	-- o lombo: parada, agachada e respirando; no passo, balança; no galope, a frente sobe quando as de trás empurram e desce quando as da frente recebem
-	local high = 1.8 - 0.1 * still + 0.05 * breath * still + 0.075 * trot * cos(2 * a - 0.6) + gallop * (0.15 * cos(2 * a - 5.4) + 0.12 * cos(a - 5.8)) + 0.24 * j - 0.62 * land + 0.24 * f.blow
-	local pitch = -1.76 - 0.045 * still + 0.035 * breath * still + 0.06 * trot * cos(2 * a) + 0.31 * gallop * cos(a - 1.45) + 0.42 * f.air * j + 0.1 * land + f.drive + 0.3 * f.blow
-	local sway = 0.13 * trot * sin(a + 0.48) + 0.07 * sin(t * 0.93) * still
+	local high = 1.74 - 0.08 * still + 0.045 * breath * still + 0.07 * trot * cos(2 * a - 0.6) + gallop * (0.15 * cos(2 * a - 5.4) + 0.12 * cos(a - 5.8)) + 0.24 * j - 0.62 * land + 0.24 * f.blow
+	local pitch = -1.47 + 0.03 * breath * still + 0.05 * trot * cos(2 * a) + 0.27 * gallop * cos(a - 1.45) + 0.42 * f.air * j + 0.1 * land + f.drive + 0.3 * f.blow
+	local sway = 0.13 * trot * sin(a + 0.48) + 0.08 * sin(t * 0.93) * still
 	local surge = -0.2 * gallop * cos(a - 2.5) + 0.1 * f.blow + 0.12 * land
-	local twist = 0.13 * trot * cos(a) + 0.07 * gallop * sin(a) + 0.06 * search -- os ombros vão para um lado e o quadril para o outro
-	local roll = 0.1 * trot * sin(a) + 0.07 * gallop * sin(a + 0.9) + 0.035 * sin(t * 0.93 + 0.7) * still
+	local twist = 0.15 * trot * cos(a) + 0.07 * gallop * sin(a) + 0.06 * search + f.wind -- os ombros vão para um lado e o quadril para o outro
+	local roll = 0.1 * trot * sin(a) + 0.07 * gallop * sin(a + 0.9) + 0.04 * sin(t * 0.93 + 0.7) * still
 	local m: { [string]: CFrame } = {}
 	local floor = CF(0, -3 * k, 0)
 	local lean = CFrame.Angles(0, 0, clamp(f.turn * (0.03 + 0.05 * w), -0.4, 0.4))
 	local body = floor * lean * CF(sway * k, high * k, surge * k) * CFrame.Angles(0, twist, 0)
 	m.Tronco = body * CFrame.Angles(pitch, 0, 0) * CFrame.Angles(0, roll, 0)
+	-- a cintura: no galope encolhe e estica como mola; andando e nas curvas o quadril chega depois do peito
+	local curl = 0.3 + 0.03 * sin(t * 2.3 - 0.8) * still + 0.34 * gallop * cos(a - 4.4) + 0.05 * trot * cos(2 * a - 1.2) + 0.22 * land - 0.2 * j * f.air - 0.3 * f.drive - 0.12 * f.blow
+	m.Quadril = m.Tronco * CF(WAIST * k) * CFrame.Angles(curl, 0, clamp(f.turn * 0.05, -0.3, 0.3) - 0.13 * trot * cos(a - 0.5) - 0.5 * f.wind) * CFrame.Angles(0, -1.6 * roll, 0)
 	-- a cabeça sai do pescoço, mas olha para onde vai: vira antes do corpo e quase não sente o sobe e desce
 	local neck = m.Tronco * V(0, 0.91 * k, 0)
-	local nod = -0.03 + 0.05 * breath * still - 0.13 * gallop * cos(a - 2.3) - 0.05 * trot * cos(2 * a - 1) + 0.16 * f.gather + 0.14 * f.kick + 0.28 * f.air * j - 0.3 * land + 0.1 * search * sin(t * 1.9)
+	local nod = -0.06 + 0.05 * breath * still - 0.13 * gallop * cos(a - 2.3) - 0.05 * trot * cos(2 * a - 1) + 0.16 * f.gather + 0.14 * f.kick + 0.28 * f.air * j - 0.3 * land + 0.1 * search * sin(t * 1.9)
 	local look = clamp(-f.off * 0.7 + f.turn * 0.09, -0.75, 0.75) + 0.5 * search - twist * 0.8
-	m.Cabeca = CF(neck) * CFrame.Angles(0, look, 0) * CFrame.Angles(nod, 0, -0.16 * search + 0.05 * trot * sin(a)) * CF(0, (0.08 + 0.23 * f.gather + 0.12 * f.kick) * k, (-0.53 + 0.105 * f.kick) * k)
-	m.Glow = m.Cabeca
-	-- uma pata: no apoio ela fica parada no chão enquanto o corpo avança; no ar, dobra para cima e vai buscar a frente
+	m.Cabeca = CF(neck) * CFrame.Angles(0, look, 0) * CFrame.Angles(nod, 0, -0.16 * search + 0.05 * trot * sin(a)) * CF(0, (0.38 + 0.15 * f.gather + 0.1 * f.kick) * k, (-0.5 + 0.105 * f.kick) * k)
+	-- uma pata: no apoio ela fica parada no chão enquanto o corpo avança; no fim do apoio o calcanhar solta primeiro; no ar ela vai buscar a frente e chega com os dedos levantados
 	local function paw(front: boolean, side: number, delay: number): CFrame
 		local q = (phase - delay) % 1
 		local u = clamp((q - stance) / (1 - stance), 0, 1)
 		local lift = sin(pi * u ^ 0.85) ^ 1.6 * w
 		local offset = (stance * 0.5 - q + 0.62 * ease(u) + 0.38 * u) * stride * w
-		local socket = m.Tronco * (V(side * (if front then SHOULDER.X else HIP.X), if front then SHOULDER.Y else HIP.Y, SHOULDER.Z) * k)
-		local rest = if front then V(side * (1.5 - 0.2 * gallop), 0, -1.28 + 0.36 * gallop) else V(side * (0.94 - 0.2 * gallop), 0, 1.5 - 0.42 * gallop)
-		local spot = rest + V(f.dx, 0, f.dz) * offset + V(0, lift * (if front then 0.46 + 0.4 * run else 0.36 + 0.34 * run), 0)
+		local rest = if front then V(side * (1.72 - 0.3 * gallop), 0, -1.12 + 0.3 * gallop) else V(side * (0.98 - 0.22 * gallop), 0, 1.02 - 0.3 * gallop)
+		local spot = rest + V(f.dx, 0, f.dz) * offset + V(0, lift * (if front then 0.5 + 0.4 * run else 0.4 + 0.34 * run), 0)
+		local peel = (0.5 + 0.25 * run) * w * (if u > 0 then 1 - ease(u * 1.7) else clamp((q / stance - 0.66) / 0.34, 0, 1) ^ 2) - 0.34 * w * sin(pi * u) * u
 		if j > 0 then -- no ar: subindo, tudo vai para trás; caindo, as da frente procuram o chão
 			local up = clamp(f.air, -1, 1)
-			spot = spot:Lerp(if front then V(side * 1.25, 1.3 - 0.4 * up, -1.9 + 1.1 * up) else V(side * 0.8, 1.05 + 0.1 * up, 1.75 + 0.55 * up), j)
+			spot = spot:Lerp(if front then V(side * 1.5, 0.95 - 0.4 * up, -1.7 + 1.1 * up) else V(side * 0.85, 0.7 + 0.1 * up, 1.5 + 0.55 * up), j)
+			peel += (0.55 + 0.3 * up - peel) * j
 		end
-		local foot = floor * (spot * k)
-		local gap = socket - foot
-		local way = gap.Unit
-		if gap.Magnitude > REACH * k then
-			foot = socket - way * REACH * k
-		end
-		local right = V(1, 0, 0) - way * way.X
-		right = if right.Magnitude > 0.05 then right.Unit else V(0, 0, 1)
-		local back = right:Cross(way)
-		foot += V(0, 0.46 * k * (math.abs(right.Y) + math.abs(back.Y)) * (1 - 0.6 * j), 0) -- quem encosta no chão é a quina, sem afundar
-		return CFrame.fromMatrix(foot + way * k, right, way, back)
+		return floor * CF(spot * k) * CFrame.Angles(0, side * -0.16, 0) * CF(0, 0, -0.42 * k) * CFrame.Angles(-peel, 0, 0) * CF(0, SOLE * k, 0.42 * k)
 	end
 	local delay, pair = 0.377 + 0.075 * run, 0.5 - 0.39 * run
-	m.PernaD, m.BracoD, m.PernaE, m.BracoE = paw(false, 1, 0), paw(true, 1, delay), paw(false, -1, pair), paw(true, -1, pair + delay)
+	m.PeD, m.MaoD, m.PeE, m.MaoE = paw(false, 1, 0), paw(true, 1, delay), paw(false, -1, pair), paw(true, -1, pair + delay)
 	for i, spot in ipairs(ROOTS) do
 		local wave = pi * t + i * 1.43
-		m["Cauda" .. i] = CF(m.Tronco * (spot * k)) * CFrame.Angles(-0.38 + 0.067 * sin(wave) + 0.076 * w * sin(2 * a - i * 0.48) - 0.22 * j - 0.16 * w * run, 0.103 * cos(wave) + 0.095 * w * sin(a - i * 0.39), 0.056 * sin(wave + 0.95) + 0.05 * w * cos(a - i * 0.4))
+		m["Cauda" .. i] = CF(m.Quadril * ((spot - WAIST) * k)) * CFrame.Angles(0.067 * sin(wave) + 0.076 * w * sin(2 * a - i * 0.48) - 0.22 * j - 0.16 * w * run, 0.103 * cos(wave) + 0.095 * w * sin(a - i * 0.39), 0)
 	end
 	return m
 end
+-- DOIS OSSOS até a pata: dá o lugar do cotovelo (ou do joelho). `pole` = para que lado a junta aponta; `knee` = 1 quando ela aponta para trás (braço), -1 para a frente (perna)
+local function bend(m: { [string]: CFrame }, upper: string, lower: string, hand: string, socket: Vector3, l1: number, l2: number, pole: Vector3, knee: number)
+	local goal = m[hand]
+	local gap = goal.Position - socket
+	local long, all = gap.Magnitude, l1 + l2
+	local way = if long > 0.001 then gap / long else V(0, -1, 0)
+	if long > all * 1.07 then -- não alcança: a pata sai do chão e vem junto
+		long = all * 1.07
+		goal = CF(socket + way * long) * goal.Rotation
+		m[hand] = goal
+	end
+	local out = pole - way * pole:Dot(way)
+	out = if out.Magnitude > 0.02 then out.Unit else V(0, 0, knee)
+	local joint: Vector3
+	if long >= all * 0.999 then
+		joint = socket + way * (long * l1 / all) -- esticada até o fim, as peças ainda cedem um pouco
+	else
+		local near = clamp((l1 * l1 + long * long - l2 * l2) / (2 * l1 * math.max(long, 0.05)), -1, 1)
+		joint = socket + way * (l1 * near) + out * (l1 * math.sqrt(1 - near * near))
+	end
+	local function limb(from: Vector3, to: Vector3): CFrame
+		local up = (from - to).Unit
+		local right = up:Cross(out * knee).Unit
+		return CFrame.fromMatrix(from, right, up, right:Cross(up))
+	end
+	m[upper], m[lower] = limb(socket, joint), limb(joint, goal.Position)
+end
+local function solve(f: Form, m: { [string]: CFrame })
+	local k = f.k
+	for letter, side in pairs({ D = 1, E = -1 }) do
+		local wild = f.blow
+		bend(m, "Braco" .. letter, "Ante" .. letter, "Mao" .. letter, m.Tronco * (V(side * SHOULDER.X, SHOULDER.Y, SHOULDER.Z) * k), ARM * k, FORE * k, V(side * (0.3 + 0.8 * wild), 0.1 - 0.4 * wild, 1 - 0.7 * wild), 1)
+		bend(m, "Perna" .. letter, "Canela" .. letter, "Pe" .. letter, m.Quadril * (V(side * HIP.X, HIP.Y, HIP.Z) * k), THIGH * k, SHIN * k, V(side * 0.4, 0.15, -1), -1)
+	end
+	local gape = CF(HINGE * k)
+	m.Glow = m.Cabeca
+	m.Queixo = m.Cabeca * gape * CFrame.Angles(-0.6 * f.jaw, 0, 0)
+	m.Goela = m.Cabeca * gape * CFrame.Angles(-0.3 * f.jaw, 0, 0) * CF(-HINGE * k) * CF(0, -0.29 * k, -0.05 * k)
+end
 
--- a grossura ao longo da cauda (u = 0 na base, 1 na ponta): a mesma conta que fez as fatias em tools/fauna/quatro_caudas.py
+-- a grossura ao longo da cauda (u = 0 na base, 1 na ponta): a mesma conta que fez as fatias em tools/fauna/fera_corpo.py
 local function girth(u: number): number
-	return 0.35 * (1 - u) + 0.675 * sin(pi * u) ^ 0.85 + 0.026
+	return (0.27 + 0.2 * ease(u / 0.4)) * (1 - clamp((u - 0.66) / 0.34, 0, 1) ^ 1.7) + 0.012
 end
 
 -- para onde a cauda `i` quer ir agora: cada uma varre do chão até por cima do corpo no próprio tempo, a base primeiro e a ponta por último (é isso que faz o chicote). Correndo, elas
@@ -212,7 +246,7 @@ local function strand(pieces: any, home: Instance, k: number, count: number): St
 	end
 	return s
 end
--- onde começa a fatia j: mais curtas perto da ponta, que é onde a cauda mais dobra (a mesma conta de tools/fauna/quatro_caudas.py)
+-- onde começa a fatia j: mais curtas perto da ponta, que é onde a cauda mais dobra (a mesma conta de tools/fauna/fera_corpo.py)
 local function place(j: number): number
 	local q = j / LINKS
 	return q * (1.3 - 0.3 * q)
@@ -386,33 +420,45 @@ local function step(f: Form, dt: number)
 	end
 	f.blow += ((if act and act.rear then act.rear(age) elseif not held and HeroMoves.busy(f.model) then 1 else 0) - f.blow) * (1 - math.exp(-dt * 16))
 	local t = now % 800
+	local wind = if act and act.slash then clamp((act.slash(age, 1) - act.slash(age, -1)) * 0.14, -0.42, 0.42) * f.blow else 0
+	f.wind += (wind - f.wind) * (1 - math.exp(-dt * 20)) -- o ombro vai junto com o braço que bate
+	local gape = if act and act.jaw then act.jaw(age) else math.max(0.72 * f.gather, 1.3 * f.kick, 0.4 * f.blow, 0.05 + 0.04 * sin(t * 4.6) * (1 - f.walk) + 0.14 * f.run * f.walk)
+	f.jaw += (clamp(gape, 0, 1) - f.jaw) * (1 - math.exp(-dt * 22))
 	local m = pose(f, t, stride, stance)
 	local shift = CF()
 	if f.blow > 0.02 then
-		for name, side in pairs({ BracoD = 1, BracoE = -1 }) do
+		for name, side in pairs({ MaoD = 1, MaoE = -1 }) do
+			local shoulder = CF(m.Tronco * V(side * SHOULDER.X * k, SHOULDER.Y * k, 0))
+			local swing: CFrame? = nil
 			if act and act.slash then
-				m[name] = m[name]:Lerp(CF(m.Tronco * V(side * 1.35 * k, 0.62 * k, 0)) * CFrame.Angles(act.slash(age, side), 0, side * 0.25) * CF(0, -0.55 * k, 0), f.blow)
-				continue
+				swing = CFrame.Angles(act.slash(age, side), 0, side * 0.25)
+			else
+				local arm, body = limbOf(f, if side > 0 then "Right Shoulder" else "Left Shoulder")
+				if arm and body then
+					swing = arm.Rotation
+					shift = CF(body.Position * f.blow) -- o avanço e o pulo do golpe
+				end
 			end
-			local arm, body = limbOf(f, if side > 0 then "Right Shoulder" else "Left Shoulder")
-			if arm and body then
-				local shoulder = m.Tronco * V(side * 1.35 * k, 0.62 * k, 0)
-				m[name] = m[name]:Lerp(CF(shoulder) * arm.Rotation * CF(0, -0.55 * k, 0), f.blow)
-				shift = CF(body.Position * f.blow) -- o avanço e o pulo do golpe
+			if swing then -- a mão acompanha a linha do braço, com as unhas para a frente
+				m[name] = m[name]:Lerp(shoulder * swing * CF(0, -1.66 * k, 0) * CFrame.Angles(-1.35, 0, 0), f.blow)
 			end
 		end
 	end
 	if act and act.mold then
 		act.mold(age, m, k)
 	end
+	solve(f, m)
 	local base = f.root.CFrame * shift * CFrame.Angles(0, f.off, 0)
 	if act and act.body then
 		base = act.body(age, base)
 	end
-	local lit = if act and act.face then act.face(age) else 1
-	if math.abs(lit - f.lit) > 0.02 then
-		f.lit = lit
-		f.limbs.Glow.part.Transparency = 1 - lit
+	local lit, mouth = 1, 1
+	if act and act.face then
+		lit, mouth = act.face(age)
+	end
+	if math.abs(lit - f.lit) > 0.02 or math.abs(mouth - f.ember) > 0.02 then
+		f.lit, f.ember = lit, mouth
+		f.limbs.Glow.part.Transparency, f.limbs.Goela.part.Transparency = 1 - lit, 1 - mouth
 	end
 	local ground = base * CF(0, -3 * k, 0)
 	for i = 1, 4 do
@@ -428,6 +474,7 @@ local function step(f: Form, dt: number)
 		n += 1
 		f.parts[n], f.frames[n] = part, cf
 	end
+	f.limbs.Goela.part.Size = V(0.82, 0.13 + 0.4 * f.jaw, 1.06) * k -- a luz de dentro da boca cresce com ela
 	for name, bit in pairs(f.limbs) do
 		put(bit.part, base * m[name] * bit.center)
 	end
@@ -448,7 +495,8 @@ local function step(f: Form, dt: number)
 			end
 		end
 	end
-	f.mouth = base * m.Cabeca * (MOUTH * k)
+	f.head = base * m.Cabeca
+	f.mouth = f.head * (MOUTH * k)
 	local far = away > QuatroCaudas.Far and not act
 	if far ~= f.far then
 		f.far = far
@@ -535,7 +583,7 @@ function QuatroCaudas.wear(model: Model): boolean
 		model = model, root = root, home = home, k = k, limbs = {}, whole = {}, strands = {}, parts = {}, frames = {}, hidden = {}, dirty = true, wire = nil :: any, far = nil,
 		walk = 0, run = 0, jump = 0, phase = 0, dx = 0, dz = -1, blow = 0, gather = 0, kick = 0, heldAt = -9, orb = 0.1, ball = V(0, 2, -3.79), mouth = root.Position, fade = 0, skip = 0, last = 0, act = nil, aims = {}, aura = nil, flame = false,
 		yaw = math.atan2(-root.CFrame.LookVector.X, -root.CFrame.LookVector.Z), off = 0, turn = 0, drive = 0, last_pace = 0, gait = 0, air = 0, landed = 0, landing = 0, falling = false, grown = { 1, 1, 1, 1 }, tails = {},
-		speed = root.AssemblyLinearVelocity, lit = 1,
+		speed = root.AssemblyLinearVelocity, lit = 1, ember = 1, jaw = 0, wind = 0, head = root.CFrame,
 	}
 	for _, name in ipairs(LIMBS) do
 		f.limbs[name] = make(name)
@@ -548,9 +596,6 @@ function QuatroCaudas.wear(model: Model): boolean
 	edge.Name, edge.FillTransparency, edge.OutlineColor, edge.OutlineTransparency = "Contorno", 1, Color3.fromRGB(255, 26, 30), 0.25
 	edge.DepthMode, edge.Adornee = Enum.HighlightDepthMode.Occluded, home
 	edge.Parent = home
-	local lamp = Instance.new("PointLight")
-	lamp.Name, lamp.Color, lamp.Brightness, lamp.Range, lamp.Shadows = "Reflexo", Color3.fromRGB(255, 30, 24), 1, 12 * k, false
-	lamp.Parent = f.limbs.Tronco.part
 	home.Parent = K.kit.folder()
 	f.wire = model.DescendantAdded:Connect(function()
 		f.dirty = true
@@ -577,7 +622,7 @@ function QuatroCaudas.wear(model: Model): boolean
 				d.Speed = if big then NumberRange.new(2, 4) else NumberRange.new(5, 12)
 				d.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, (if big then 3.2 else 2) * k), NumberSequenceKeypoint.new(0.4, (if big then 5.4 else 4) * k), NumberSequenceKeypoint.new(1, (if big then 4 else 1.4) * k) })
 				d.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.25, if big then 0.45 else 0.12), NumberSequenceKeypoint.new(0.6, if big then 0.55 else 0.3), NumberSequenceKeypoint.new(1, 1) })
-				d.ZOffset = if many then 0.6 else -1 -- a maioria queima atrás dela: o rosto e as patas continuam à vista
+				d.ZOffset = if many then -0.3 else -1.2 -- queima atrás dela: o rosto e as patas continuam à vista
 				d.Parent = made
 			end
 		end
@@ -617,6 +662,11 @@ function QuatroCaudas.act(model: Model?, act: Act): boolean
 	act.born = os.clock()
 	f.act = act
 	return true
+end
+-- onde a cabeça está agora (o meio dela, olhando para -Z), para a câmera da cena
+function QuatroCaudas.head(model: Model): CFrame?
+	local f = forms[model]
+	return if f then f.head else nil
 end
 function QuatroCaudas.worn(model: Model?): boolean
 	return model ~= nil and forms[model] ~= nil

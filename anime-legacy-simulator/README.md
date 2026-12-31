@@ -540,8 +540,8 @@ Se o modelo ainda não chegou no aparelho do jogador, entra a explosão de antes
 ![Kurama nas quatro patas](preview/kurama_quatro_patas.png)
 
 - Regras no servidor: `Combat/GuardiaoCampo` (guardiões, sapo e Kurama) e `Combat/SabioCampo` (os dois modos). Desenho: `GuardiaoCliente`, `GuardiaoDono`, `SabioCliente`, `OlharTempestade` (rosto), `LutasTemas` (golpes).
-**Forma de Quatro Caudas** (lutador `Vendaval`, tecla **4**, `GameConfig.ModoQuatroCaudas`): uma cena de 8,6 segundos e a forma dura 90 segundos, com 28% a mais de dano e recarga de 120. O corpo é o modelo 3D do dono do jogo
-(`Kurama_R6_V5.zip` → `tools/fauna/quatro_caudas.py` → `SeaMeshes/QuatroCaudas1` a `6`), vestido só na tela por cima do personagem R6: juntas, colisão e dano não mudam. Anda de quatro patas e as caudas são 36 fatias encaixadas, sem emenda
+**Forma de Quatro Caudas** (lutador `Vendaval`, tecla **4**, `GameConfig.ModoQuatroCaudas`): uma cena de 8,6 segundos e a forma dura 90 segundos, com 28% a mais de dano e recarga de 120. O corpo é desenhado por contas, no estilo do vídeo de referência do dono
+(`tools/fauna/fera_corpo.py` → `quatro_caudas.py` → `SeaMeshes/QuatroCaudas1` a `5`): blocos quase pretos com manchas vermelhas, cotovelo, joelho e cintura que dobram, patas com unhas pequenas e um queixo que abre. É vestido só na tela por cima do personagem R6: juntas, colisão e dano não mudam. Anda de quatro patas e as caudas são 36 fatias encaixadas, sem emenda
 (`QuatroCaudas`). Os golpes usam o corpo e as caudas de verdade (`QuatroCaudas.act`), com desenhos próprios (`VfxFera`; mão, garras e bloco em seis cacos em `tools/fauna/quatro_golpes.py` → `SeaMeshes/FeraGolpes1` a `3`):
 
 | Tecla | Golpe | O que o servidor faz (`Combat/Elementos`, números no `PowerConfig.TailKits`) |
@@ -555,8 +555,8 @@ Se o modelo ainda não chegou no aparelho do jogador, entra a explosão de antes
 
 ![Quatro Caudas](preview/quatro_caudas.png)
 
-- **A cena** (`CenaQuatroCaudas`): o corpo cai de quatro, os olhos mudam (desenho 2D pintado no próprio jogo), o casulo se fecha e se rompe com a pata, as caudas nascem uma a uma e ela ruge. Câmera, barras, olhos e cor da tela só para quem se transforma; com "Reduzir movimento" a câmera fica livre. O servidor segura e protege o jogador durante a cena (`Shielded` → `CenaProtegida`, um ForceField invisível). Se for interrompida, tudo volta ao normal.
-- **Andar** (`QuatroCaudas.pose`): passo e galope em que cada pata pisa e sai do chão, corpo que inclina na curva e na freada, e caudas com peso (`whip`).
+- **A cena** (`CenaQuatroCaudas`): ele cai de quatro; a câmera cola no rosto e os olhos, desenhados na própria cabeça (`OlharTempestade.paper`), fecham azuis e abrem vermelhos; o fogo toma a tela; uma coluna de chakra negro sobe com um anel vermelho no chão; a pata rompe o casulo; as caudas nascem uma a uma; no close acendem só os olhos, depois a boca aparece e se abre; e ela ruge de boca toda aberta. Os efeitos usam as imagens de fundo transparente do pacote do dono (`ART`). Todos em volta veem o rosto e os efeitos. Câmera, barras e cor da tela só para quem se transforma; com "Reduzir movimento" a câmera fica livre. O servidor segura e protege o jogador durante a cena (`Shielded` → `CenaProtegida`, um ForceField invisível). Se for interrompida, tudo volta ao normal.
+- **Andar** (`QuatroCaudas.pose` e `bend`): cada pata fica plantada e o cotovelo e o joelho se dobram sozinhos para alcançá-la; passo e galope em que cada pata pisa e sai do chão, corpo que inclina na curva e na freada, e caudas com peso (`whip`).
 - **Aura** (`Modelos/AuraRubra`): emissores do "Kaioken x20" do pacote do dono, com as duas chamas de fundo transparente do mesmo pacote.
 
 - Testes: `tools/sim_guardioes.luau`, `tools/sim_sabio.luau`, `tools/sim_rikudou.luau`, `tools/sim_explosao.luau`, `tools/sim_quatro.luau` e `tools/sim_quatro_golpes.luau`.

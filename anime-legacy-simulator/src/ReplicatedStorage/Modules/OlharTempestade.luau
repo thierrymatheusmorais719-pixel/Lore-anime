@@ -1030,6 +1030,27 @@ local function covering(model: Model, head: BasePart): { any }
 	end
 	return list
 end
+-- tira da frente o rosto da skin (e a cabeça inteira, se ela não for a clássica) e diz em que cabeça a casca vai: { o que ficou escondido }, a cabeça, a cabeça padrão criada, a altura
+local function bare(model: Model, head: BasePart): ({ { any } }, BasePart, Part?, number)
+	local hidden: { { any } } = {}
+	for _, thing in ipairs(covering(model, head)) do
+		table.insert(hidden, { thing, thing.Transparency })
+		thing.Transparency = 1
+	end
+	local carrier: BasePart, sheet: Part? = head, nil
+	local classicFace = head:FindFirstChild("AparenciaRosto")
+	if classicFace and classicFace:IsA("BasePart") then
+		carrier = classicFace -- a cabeça da página APARÊNCIA já é a clássica
+	elseif not classic(head) then
+		table.insert(hidden, { head, head.Transparency })
+		head.Transparency = 1
+		sheet = newHead(model, head)
+		carrier = sheet :: Part
+	end
+	local shape = carrier:FindFirstChildOfClass("SpecialMesh")
+	local tall = carrier.Size.Y * (if shape then shape.Scale.Y / 1.25 else 1)
+	return hidden, carrier, sheet, tall
+end
 function OlharTempestade.unmask(model: Model)
 	local m = masks[model]
 	if m then
@@ -1209,6 +1230,60 @@ local function spinFaces()
 		spinning = false
 	end)
 end
+-- O MESMO ROSTO DE TIRAS para a cena de outro módulo (CenaQuatroCaudas): três folhas, uma por cima da outra, que quem chamou pinta. A terceira é a dos olhos, e pisca.
+-- Os desenhos têm de ser quadrados, no enquadramento `OlharTempestade.Face`
+OlharTempestade.Face = FACE
+export type Paper = {
+	head: BasePart,
+	put: (sheet: number, content: Content?, seen: boolean, clear: number?) -> (), -- clear = transparência
+	lid: (open: number, line: number) -> (), -- 1 = olho aberto, 0 = fechado; `line` = altura em que a pálpebra se fecha
+	glow: (amount: number) -> (), -- 0 = pintura comum, 1 = acesa no escuro
+	done: () -> (),
+}
+function OlharTempestade.paper(model: Model): Paper?
+	local head = model:FindFirstChild("Head")
+	if not head or not head:IsA("BasePart") then
+		return nil
+	end
+	OlharTempestade.unmask(model)
+	local hidden, carrier, sheet, tall = bare(model, head)
+	local shell, guis, layers = shellOf(carrier, tall)
+	local rows = { layers.Fechados, layers.Sangue, layers.Acesos }
+	local top: { number } = {}
+	for i, l in ipairs(layers.Acesos) do
+		top[i] = l.Position.Y.Offset
+	end
+	return {
+		head = carrier,
+		put = function(n, content, seen, clear)
+			put(rows[n], content, seen)
+			for _, l in ipairs(rows[n]) do
+				l.ImageTransparency = clear or 0
+			end
+		end,
+		lid = function(open, line)
+			local k = clamp(open, 0.02, 1)
+			local y = (FACE[4] - line) / 2 * FULL * (1 - k)
+			for i, l in ipairs(rows[3]) do
+				l.Position, l.Size = UDim2.fromOffset(l.Position.X.Offset, math.round(top[i] + y)), UDim2.fromOffset(FULL, math.round(FULL * k))
+			end
+		end,
+		glow = function(amount)
+			for _, g in ipairs(guis) do
+				g.LightInfluence = 1 - amount
+			end
+		end,
+		done = function()
+			shell:Destroy()
+			if sheet then
+				sheet:Destroy()
+			end
+			for _, h in ipairs(hidden) do
+				h[1].Transparency = h[2]
+			end
+		end,
+	}
+end
 -- `scene` = true: começa de olhos fechados e segue os tempos da cena até a fase `stage`. Sem ela: já acesos, na fase `stage` (sem dizer = a estrela). Fica no rosto até `unmask`
 function OlharTempestade.mask(model: Model, scene: boolean, stage: number?)
 	local worn = masks[model]
@@ -1221,23 +1296,7 @@ function OlharTempestade.mask(model: Model, scene: boolean, stage: number?)
 		return
 	end
 	OlharTempestade.unmask(model)
-	local hidden: { { any } } = {}
-	for _, thing in ipairs(covering(model, head)) do
-		table.insert(hidden, { thing, thing.Transparency })
-		thing.Transparency = 1
-	end
-	local carrier: BasePart, sheet: Part? = head, nil
-	local classicFace = head:FindFirstChild("AparenciaRosto")
-	if classicFace and classicFace:IsA("BasePart") then
-		carrier = classicFace -- a cabeça da página APARÊNCIA já é a clássica
-	elseif not classic(head) then
-		table.insert(hidden, { head, head.Transparency })
-		head.Transparency = 1
-		sheet = newHead(model, head)
-		carrier = sheet :: Part
-	end
-	local shape = carrier:FindFirstChildOfClass("SpecialMesh")
-	local tall = carrier.Size.Y * (if shape then shape.Scale.Y / 1.25 else 1)
+	local hidden, carrier, sheet, tall = bare(model, head)
 	local shell, guis, layers = shellOf(carrier, tall)
 	local own = { Boca = carrier:FindFirstChild("AparenciaBoca") ~= nil, Sobrancelha = carrier:FindFirstChild("AparenciaSobrancelha") ~= nil }
 	if own.Boca or own.Sobrancelha then

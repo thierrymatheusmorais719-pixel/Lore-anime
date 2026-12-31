@@ -1,4 +1,4 @@
--- Testes da forma de QUATRO CAUDAS (tecla 4 do Vendaval): servidor REAL e cliente REAL no simulador. O modelo é o do arquivo do dono do jogo.
+-- Testes da forma de QUATRO CAUDAS (tecla 4 do Vendaval): servidor REAL e cliente REAL no simulador. O corpo é o de tools/fauna/fera_corpo.py, no estilo do vídeo do dono do jogo.
 local ok, bad = 0, 0
 local function check(c, name, extra)
 	if c then ok += 1 print("  OK    " .. name) else bad += 1 print("  FALHA " .. name .. (extra ~= nil and ("  (" .. tostring(extra) .. ")") or "")) end
@@ -93,6 +93,13 @@ local function frames(n, from) for _ = 1, n do eye(from or V(-9, 5, -12)) SIM.fr
 local function count(name) local n = 0 for _, d in ipairs(form():GetChildren()) do if d.Name == name then n += 1 end end return n end
 local function hiddenBody() for _, d in ipairs(char:GetDescendants()) do if d:IsA("BasePart") and d.LocalTransparencyModifier ~= 1 then return false, d.Name end end return true end
 
+local SeaMesh = require(RS.Modules.SeaMesh)
+local function core(part) -- o quadro da peça antes de a malha ser centralizada: a origem dele é a junta
+	local spare, center = SeaMesh.clone(SeaMesh.pieces("QuatroCaudas")[part.Name], 1, nil)
+	spare:Destroy()
+	return part.CFrame * center:Inverse(), center
+end
+
 print("ANTES")
 stand(300)
 SIM.frames(30)
@@ -110,19 +117,41 @@ do -- A CENA
 	local veil, gui = char:FindFirstChild("CenaProtegida"), p.PlayerGui:FindFirstChild("CenaQuatroCaudas")
 	check(veil ~= nil and veil:IsA("ForceField") and not veil.Visible, "durante a cena ninguém o machuca (escudo invisível do servidor)")
 	check(gui ~= nil and Lighting:FindFirstChild("CenaQuatroCaudas") ~= nil and require(RS.Modules.CameraCine).Active, "a cena tem câmera, barras e cor próprias")
-	check(require(RS.Modules.CenaQuatroCaudas).preload() == "pronto", "os olhos da cena já estavam pintados")
+	check(require(RS.Modules.CenaQuatroCaudas).preload() == "pronto", "o rosto da cena já estava pintado")
 	local off = 0
 	for _, g in ipairs(p.PlayerGui:GetChildren()) do if g:IsA("ScreenGui") and g ~= gui and g.Enabled then off += 1 end end
 	check(off == 0, "o resto da tela sai da frente", off)
-	SIM.frames(170) -- 3,7 s: o casulo
+	local shell, shown = nil, 0 -- os olhos são da cabeça dele, não da tela
+	local function sheets(name) local n = 0 for _, d in ipairs(shell and shell:GetDescendants() or {}) do if d.Name == name and d.Visible then n += 1 end end return n end
+	for _, d in ipairs(gui:GetDescendants()) do if d:IsA("ImageLabel") then shown += 1 end end
+	SIM.frames(60) -- 1,85 s: olhos azuis
+	shell = char.Head:FindFirstChild("OlharFolha", true)
+	local calm = shell and shell:FindFirstChild("OlharAcesos", true)
+	local blue = calm and calm.ImageContent
+	check(shell ~= nil and shell:IsDescendantOf(char.Head) and sheets("OlharAcesos") > 3 and blue ~= nil and shown == 0, "os olhos estão desenhados na cabeça dele, e não há imagem nenhuma na tela", shown)
+	local shut = 1e9
+	for _ = 1, 36 do SIM.frames(1) shut = math.min(shut, calm.Size.Y.Offset) end -- 2,45 s
+	check(shut < calm.Size.X.Offset * 0.1 and calm.Size.Y.Offset > calm.Size.X.Offset * 0.9 and calm.ImageContent ~= blue, "eles piscam fechados e abrem com outro desenho, o vermelho", shut)
+	SIM.frames(74) -- 3,7 s: o casulo
+	check(char.Head:FindFirstChild("OlharFolha", true) == nil and char.Head:FindFirstChild("LuzDoRosto", true) == nil, "quando a fera nasce, o rosto desenhado sai da cabeça")
 	check(form() ~= nil and attr("QuatroCaudas") ~= true and form().Glow.Transparency == 1, "a fera nasce dentro do casulo, com o rosto apagado")
 	local function long(i) return (form()["Cauda" .. i].Position - form().Tronco.Position).Magnitude end
 	SIM.frames(70)
 	local small = 0
 	for i = 1, 4 do small = math.max(small, long(i)) end
-	SIM.frames(120) -- 6,8 s
+	local function mouth() -- em graus: quanto o queixo está aberto
+		local a, b = form().Cabeca.CFrame.LookVector, form().Queixo.CFrame.LookVector
+		return math.deg(math.acos(math.clamp(a:Dot(b), -1, 1)))
+	end
+	SIM.frames(75) -- 6,1 s
 	check(form().Glow.Transparency == 1, "a cabeça ainda está baixa e apagada")
-	SIM.frames(45) -- 7,6 s: o rugido
+	SIM.frames(38) -- 6,75 s
+	check(form().Glow.Transparency == 0 and form().Goela.Transparency == 1 and mouth() < 2, "no close, primeiro só os dois olhos: a boca está fechada e no escuro", mouth())
+	SIM.frames(27) -- 7,2 s
+	local growl = mouth()
+	check(form().Goela.Transparency == 0 and growl > 8, "depois a boca aparece e se abre na frente da câmera", growl)
+	SIM.frames(25) -- 7,6 s: o rugido
+	check(mouth() > growl + 6, "e no rugido ela abre inteira", mouth())
 	check(form().Glow.Transparency == 0 and attr("QuatroCaudas") ~= true and root.Anchored, "no rugido o rosto está aceso, e ele ainda não anda")
 	SIM.frames(four.Charge * 60 // 1 - 455 - 110)
 end
@@ -130,7 +159,7 @@ SIM.frames(110)
 check(attr("QuatroCaudas") == true and not root.Anchored and math.abs(left("QuatroCaudasUntil") - four.Duration) < 1.5, "a forma começa, solta o corpo e dura 90 segundos", left("QuatroCaudasUntil"))
 SIM.frames(30)
 frames(5)
-check(form() ~= nil and Caudas.worn(char), "o modelo do arquivo aparece")
+check(form() ~= nil and Caudas.worn(char), "a fera aparece")
 root.AssemblyLinearVelocity = V(0, 0, 0) -- o simulador não freia: sobrou o empurrão de um chefe de antes da forma
 frames(40)
 do
@@ -143,11 +172,11 @@ do
 end
 do
 	local names = {}
-	for _, n in ipairs({ "Tronco", "BracoD", "BracoE", "PernaD", "PernaE", "Cabeca", "Glow", "Cauda1", "Cauda4" }) do if count(n) ~= 1 then table.insert(names, n) end end
+	for _, n in ipairs({ "Tronco", "Quadril", "BracoD", "AnteD", "MaoD", "BracoE", "AnteE", "MaoE", "PernaD", "CanelaD", "PeD", "PernaE", "CanelaE", "PeE", "Cabeca", "Queixo", "Glow", "Goela", "Cauda1", "Cauda4" }) do if count(n) ~= 1 then table.insert(names, n) end end
 	local gomos = 0
 	for i = 1, 36 do gomos += count("Gomo" .. i) end
-	check(#names == 0 and gomos == 144, "corpo, cabeça, rosto aceso e quatro caudas de 36 fatias", table.concat(names, ",") .. " " .. gomos)
-	check(form().Glow.Material == Enum.Material.Neon and form().Tronco.Material == Enum.Material.SmoothPlastic, "só os olhos e os dentes acendem")
+	check(#names == 0 and gomos == 144, "corpo com cotovelos, joelhos, patas, cintura e queixo, e quatro caudas de 36 fatias", table.concat(names, ",") .. " " .. gomos)
+	check(form().Glow.Material == Enum.Material.Neon and form().Tronco.Material == Enum.Material.SmoothPlastic, "só os olhos e a boca acendem")
 	local fixed = true
 	for _, d in ipairs(form():GetChildren()) do if d:IsA("BasePart") then fixed = fixed and d.Anchored and not d.CanCollide and not d.CanQuery and not d.CanTouch end end
 	check(fixed, "nenhuma peça bate, segura golpe ou entra na física")
@@ -157,7 +186,7 @@ do
 	local feet = root.Position.Y - 3
 	local function low(name) local d = form()[name] local c, z = d.CFrame, d.Size / 2 return d.Position.Y - math.abs(c.RightVector.Y) * z.X - math.abs(c.UpVector.Y) * z.Y - math.abs(c.LookVector.Y) * z.Z - feet end
 	local worst = 0
-	for _, n in ipairs({ "BracoD", "BracoE", "PernaD", "PernaE" }) do worst = math.max(worst, math.abs(low(n))) end
+	for _, n in ipairs({ "MaoD", "MaoE", "PeD", "PeE" }) do worst = math.max(worst, math.abs(low(n))) end
 	check(worst < 0.4, "parada, as quatro patas estão no chão", worst)
 	local h, t = root.CFrame:PointToObjectSpace(form().Cabeca.Position), root.CFrame:PointToObjectSpace(form().Tronco.Position)
 	check(h.Z < -0.8 and math.abs(form().Tronco.CFrame.UpVector.Y) < 0.35, "o corpo fica deitado, com a cabeça na frente", tostring(h) .. " " .. tostring(t))
@@ -172,7 +201,7 @@ do -- andando: nada pula, e as patas alternam
 		root.CFrame, root.AssemblyLinearVelocity = at, at.LookVector * speed
 		frames(1, V(-14, 6, 0))
 		if i > 10 then
-			for _, n in ipairs({ "BracoD", "BracoE", "PernaD", "PernaE", "Cabeca" }) do
+			for _, n in ipairs({ "MaoD", "MaoE", "PeD", "PeE", "Cabeca" }) do
 				local here = root.CFrame:PointToObjectSpace(form()[n].Position)
 				if last and last[n] then jerk = math.max(jerk, (here - last[n]).Magnitude) end
 				last = last or {}
@@ -184,7 +213,16 @@ do -- andando: nada pula, e as patas alternam
 	end
 	root.AssemblyLinearVelocity = V(0, 0, 0)
 	local least = 9
-	for _, n in ipairs({ "BracoD", "BracoE", "PernaD", "PernaE" }) do least = math.min(least, up[n][2] - up[n][1]) end
+	for _, n in ipairs({ "MaoD", "MaoE", "PeD", "PeE" }) do least = math.min(least, up[n][2] - up[n][1]) end
+	do -- cotovelo e joelho: o fim de um osso é o começo do outro
+		local apart = 0
+		for _, side in ipairs({ "D", "E" }) do
+			for _, q in ipairs({ { "Braco", 0.9, "Ante" }, { "Ante", 0.92, "Mao" }, { "Perna", 0.88, "Canela" }, { "Canela", 0.92, "Pe" } }) do
+				apart = math.max(apart, (core(form()[q[1] .. side]) * V(0, -q[2], 0) - core(form()[q[3] .. side]).Position).Magnitude)
+			end
+		end
+		check(apart < 0.08, "cotovelos, joelhos e pulsos continuam presos enquanto ela corre", apart)
+	end
 	check(least > 0.15, "andando e correndo, as quatro patas se levantam", least)
 	check(jerk < 0.75, "sem nenhum pulo de um quadro para o outro", jerk)
 end
@@ -206,7 +244,12 @@ do -- caudas lisas: cada fatia começa onde a anterior acaba, com a mesma direç
 	for _, d in ipairs(form():GetChildren()) do local j = tonumber(string.match(d.Name, "^Gomo(%d+)$")) if j then table.insert(rows[j], d) end end
 	for i = 1, 4 do for j = 2, 34 do
 		local a, b = rows[j - 1][i], rows[j][i]
-		local x, y = a.CFrame * CFrame.new(0, 0, -a.Size.Z / 3.2), b.CFrame * CFrame.new(0, 0, b.Size.Z / 3.2)
+		local function edge(part, way) -- a ponta da fatia, sem contar as mechas que passam dela
+			local long = part.Size.Z / SeaMesh.pieces("QuatroCaudas")[part.Name].size.Z
+			local _, center = core(part)
+			return part.CFrame * CFrame.new(0, 0, (way / 2 - center.Position.Z) * long)
+		end
+		local x, y = edge(a, -1), edge(b, 1)
 		gap, bend = math.max(gap, (x.Position - y.Position).Magnitude), math.max(bend, math.deg(math.acos(math.clamp(x.LookVector:Dot(y.LookVector), -1, 1))))
 		twist = math.max(twist, math.deg(math.acos(math.clamp(x.RightVector:Dot(y.RightVector), -1, 1))))
 	end end
