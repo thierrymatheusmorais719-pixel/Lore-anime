@@ -46,6 +46,7 @@ local function chargeOf(ability: any): number
 	local base: any = PowerConfig.ability("Vendaval", ability.Id)
 	return if base then CargaConfig.chargeOf(ability, base) else 0
 end
+VfxBijudama.charge = chargeOf -- 0 a 1: quanto a tecla foi segurada
 -- onde fica o meio da esfera: na frente da boca, ou acima da cabeça de quem usa. Quanto maior, mais longe
 local function spot(model: Model?, body: CFrame, size: number): Vector3
 	local mouth = model and VfxBijudama.Mouths[model]

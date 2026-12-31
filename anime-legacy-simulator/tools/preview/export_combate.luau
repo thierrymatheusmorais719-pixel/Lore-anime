@@ -930,15 +930,8 @@ if REAL then -- expansão de domínio com o ClientController real: sinal de mão
 		p:SetAttribute("EquippedPower", "Vendaval")
 		SIM.frames(700)
 		if GUERRA == "corpo" then
-			p:SetAttribute("QuatroCaudasCarga", now() + 2.2)
-			run(100)
-			look("a_junta", V(-6, 5, -11), V(0, 1.6, 0), 50)
-			run(32)
-			p:SetAttribute("QuatroCaudasCarga", 0)
-			p:SetAttribute("QuatroCaudasUntil", now() + 90)
 			p:SetAttribute("QuatroCaudas", true)
 			run(12)
-			look("b_estoura", V(-10, 7, -17), V(0, 3, 0), 56)
 			run(120)
 			look("c_frente", V(-7, 4.6, -11), V(0, 3, 0))
 			look("d_lado", V(-15, 5, 1), V(0, 3.2, 1))
@@ -956,8 +949,68 @@ if REAL then -- expansão de domínio com o ClientController real: sinal de mão
 			end
 			return
 		end
+		if GUERRA == "filme" then -- a cena inteira quadro a quadro, 10 por segundo (FILTRO "A" ou "B" = metades), e o galope (FILTRO "G")
+			SIM.steady = true
+			local function snap(name)
+				local c = cam.CFrame
+				look(name, c.Position, c.Position + c.LookVector * 10, cam.FieldOfView)
+			end
+			if FILTRO == "G" then
+				p:SetAttribute("QuatroCaudas", true)
+				run(80)
+				local at, yaw = root.CFrame, 0
+				for i = 1, 300 do
+					local speed = if i < 50 then 0 elseif i < 120 then 8 else 24
+					yaw = if i > 220 then 0.03 else 0
+					at = at * CFrame.Angles(0, yaw, 0) * CFrame.new(0, 0, -speed / 60)
+					root.CFrame, root.AssemblyLinearVelocity = at, at.LookVector * speed
+					cam.CFrame = CFrame.lookAt(at.Position + V(-14, 5, -5), at.Position + V(0, 0.5, 0))
+					cam.FieldOfView = 55
+					SIM.frames(1)
+					cam.CFrame = CFrame.lookAt(at.Position + V(-14, 5, -5), at.Position + V(0, 0.5, 0))
+					if i % 5 == 0 then snap(string.format("vg_%03d", i // 5)) end
+				end
+				return
+			end
+			p:SetAttribute("QuatroCaudasCarga", now() + 8.6)
+			for i = 1, 90 do
+				SIM.frames(6)
+				if (i <= 45) == (FILTRO == "A") then snap(string.format("vc_%03d", i)) end
+			end
+			return
+		end
+		if GUERRA == "cena" then -- a transformação, pela câmera dela
+			p:SetAttribute("QuatroCaudasCarga", now() + 8.6)
+			local gone = 0
+			for i, t in ipairs({ 0.35, 1.3, 1.6, 3.5, 4.1, 4.55, 4.78, 5.5, 5.95, 6.6, 6.9, 7.15, 7.46, 7.62, 8.1 }) do
+				while gone < t do gone += 1 / 60 SIM.frames(1) end
+				local c = cam.CFrame
+				look(string.format("n_%02d", i), c.Position, c.Position + c.LookVector * 10, cam.FieldOfView)
+			end
+			return
+		end
 		p:SetAttribute("QuatroCaudas", true)
 		run(90)
+		if GUERRA == "andar" then -- o jeito de andar, quadro a quadro: parada, andando, galopando, na curva e no pulo
+			local n = 0
+			local function shot(kind) n += 1 local at = root.Position look(string.format("w_%s%02d", kind, n), at + V(-15, 4.5, -5), at + V(0, 1.4, 0), 46) end
+			for _ = 1, 4 do run(26) shot("a_parada") end
+			local at = root.CFrame
+			local function go(frames, speed, every, kind, turn)
+				for i = 1, frames do
+					at = at * CFrame.Angles(0, turn or 0, 0) * CFrame.new(0, 0, -speed / 60)
+					root.CFrame, root.AssemblyLinearVelocity = at, at.LookVector * speed
+					eyeAt = at.Position + V(-14, 3, -3)
+					cam.CFrame = CFrame.lookAt(eyeAt, at.Position)
+					SIM.frames(1)
+					if kind and i % every == 0 then shot(kind) end
+				end
+			end
+			go(40, 9) go(40, 9, 10, "b_andando")
+			go(70, 24) go(32, 24, 4, "c_correndo")
+			go(24, 24, 12, "d_curva", 0.055)
+			return
+		end
 		if GUERRA == "golpes" then
 			local folder = workspace:FindFirstChild("Enemies") or Instance.new("Folder")
 			folder.Name, folder.Parent = "Enemies", workspace
@@ -977,9 +1030,11 @@ if REAL then -- expansão de domínio com o ClientController real: sinal de mão
 			local side, wide = V(-15, 7, -9), V(-25, 10, 3)
 			if not FILTRO or FILTRO == "M" then
 				foe(ORIGIN + AHEAD * 6)
-				for _, k in ipairs({ 1, 2, 5, 4, 6 }) do
+				eyeAt = ORIGIN + V(11, 8, 3) -- as garras viram a frente para a câmera de quem joga
+				run(3)
+				for _, k in ipairs({ 1, 2, 3, 5, 4, 6 }) do
 					fire:FireClient(p, p, "Vendaval", "Hit", ORIGIN + AHEAD * 6, k, true)
-					film("l_M" .. k, { { ({ 9, 10, 9, [5] = 10, [4] = 21, [6] = 48 })[k], V(-11, 7, -11), V(0, 3, -4), 50 } })
+					film("l_M" .. k, if k <= 3 then { { 7, V(11, 8, 3), V(0, 3, -5), 52 }, { 11, V(11, 8, 3), V(0, 3, -5), 52 } } else { { ({ [5] = 9, [4] = 25, [6] = 50 })[k], V(11, 8, 3), V(0, 3, -5), 52 } })
 				end
 			end
 			if not FILTRO or FILTRO == "Z" then
@@ -1030,8 +1085,11 @@ if REAL then -- expansão de domínio com o ClientController real: sinal de mão
 		fire:FireClient(p, p, "Vendaval", a.Id, ORIGIN, AHEAD, "tiro", 150, 1)
 		run(14)
 		look("j_tiro", V(-34, 12, 16), V(0, 6, -20), 62)
-		run(120)
-		look("k_estouro", V(-330, 110, 230), V(0, 70, -120), 62)
+		local gone = 0
+		for i, f in ipairs({ 40, 58, 72, 90, 120, 170, 260, 430 }) do -- o estouro dela, do clarão aos blocos afundando
+			while gone < f do gone += 1 run(1) end
+			look("k_" .. i .. "estouro", V(-250, 90, 170), V(0, 50, -130), 62)
+		end
 		return
 	end
 	if PART == "rikudou" then -- o Modo Rikudou do Vendaval e a Kurama. GUERRA = "rosto", "golpes" ou "kurama"

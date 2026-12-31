@@ -1492,6 +1492,8 @@ Net.PowerEffect.OnClientEvent:Connect(function(who: any, powerId: any, kind: any
 			local mineNow = GameConfig.getPower(player:GetAttribute("EquippedPower") :: any)
 			if flat.Magnitude <= radius and ((player:GetAttribute("ShieldUntil") or 0) :: number) > workspace:GetServerTimeNow() then
 				shake(0.5, 0.2) -- de guarda: a onda não empurra
+			elseif flat.Magnitude <= radius and root.Anchored then
+				shake(0.4, 0.2) -- preso numa cena ou preparando um golpe: sem isto ele saía voando quando fosse solto
 			elseif flat.Magnitude <= radius and mineNow and mineNow.InfinityRadius then
 				-- Véu Infinito: a onda para na barreira e não empurra
 				VfxInfinito.barrier(root.Position, -flat, mineNow.InfinityRadius, true)

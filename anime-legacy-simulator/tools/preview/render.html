@@ -282,6 +282,10 @@ for (const e of list.filter(e => e.k === 'flip')) for (const [i, l] of ['corpo',
 }
 for (const e of list) {
   if (e.k === 'light' || e.k === 'flip') continue;
+  if (e.k === 'folha') { // SurfaceGui na frente de uma peça: a frente é o -Z dela
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: T[e.tex], transparent: true, opacity: e.c[3], depthWrite: false, side: THREE.FrontSide, fog: false, color: new THREE.Color().setRGB(e.c[0], e.c[1], e.c[2], THREE.SRGBColorSpace).multiplyScalar(e.br) }));
+    const c = e.m, M = new THREE.Matrix4().set(c[3], c[4], c[5], c[0], c[6], c[7], c[8], c[1], c[9], c[10], c[11], c[2], 0, 0, 0, 1);
+    m.matrixAutoUpdate = false; m.matrix.copy(M).multiply(new THREE.Matrix4().makeRotationY(Math.PI)).multiply(new THREE.Matrix4().makeRotationZ(-e.r * Math.PI / 180)).scale(new THREE.Vector3(e.s, e.s, 1)); m.renderOrder = 5 + e.z; m.frustumCulled = false; sc.add(m); continue; }
   if (e.k === 'p') {
     const [r, g, b, a] = e.c;
     let map = T[e.tex] || tex; const own = e.tex.startsWith("id_"); // imagem do catálogo

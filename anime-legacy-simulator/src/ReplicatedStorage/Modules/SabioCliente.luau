@@ -14,6 +14,8 @@ local CameraCine = require(script.Parent:WaitForChild("CameraCine"))
 local Audio = require(script.Parent:WaitForChild("Audio"))
 local SeaMesh = require(script.Parent:WaitForChild("SeaMesh"))
 local QuatroCaudas = require(script.Parent:WaitForChild("QuatroCaudas"))
+local CenaQuatroCaudas = require(script.Parent:WaitForChild("CenaQuatroCaudas"))
+local VfxGarra = require(script.Parent:WaitForChild("VfxGarra"))
 local kit, V, CF, ANG, TAU = K.kit, K.V, K.CF, K.ANG, K.TAU
 local LEAF, PALE = GameConfig.ModoSabio.Color, Color3.fromRGB(214, 255, 190)
 local GOLD, LIGHT, EMBER = GameConfig.ModoRikudou.Color, Color3.fromRGB(255, 236, 160), Color3.fromRGB(255, 122, 20)
@@ -284,67 +286,26 @@ local function shineOn(who: Player, fresh: boolean)
 	end
 end
 
--- QUATRO CAUDAS: ele cai de quatro com a cabeça baixa enquanto o chakra vermelho borbulha em volta; quando estoura, quem está ali é a fera
-local RED, HEAT, GORE = GameConfig.ModoQuatroCaudas.Color, Color3.fromRGB(255, 96, 72), Color3.fromRGB(58, 2, 10)
-local function crouching(t: number, time: number): { [string]: Vector3 }
-	local k = math.clamp(t / 0.45, 0, 1)
-	k = k * k * (3 - 2 * k)
-	local shiver = math.sin(t * 47) * 1.6 * (t / time) -- treme cada vez mais
-	local p: { [string]: Vector3 } = { Move = V(0, -1.05 * k, 0.2 * k), Root = V(-38 * k + shiver, 0, shiver), Waist = V(-26 * k, 0, 0), Neck = V((if t > time - 0.35 then 34 else -14) * k + shiver, 0, 0) }
-	for side, s in pairs({ Right = 1, Left = -1 }) do
-		p[side .. "Shoulder"], p[side .. "Elbow"], p[side .. "Wrist"] = V(72 * k + shiver, 0, s * 20 * k), V(14 * k, 0, 0), V(-30 * k, 0, 0)
-		p[side .. "Hip"], p[side .. "Knee"] = V(88 * k, 0, s * 16 * k), V(-84 * k, 0, 0)
-	end
-	return p
-end
+-- QUATRO CAUDAS: a transformação inteira é uma cena (CenaQuatroCaudas); quando o servidor liga o modo, a fera já está no lugar do corpo
+local RED, GORE = GameConfig.ModoQuatroCaudas.Color, Color3.fromRGB(58, 2, 10)
 local function boiling(who: Player, time: number)
 	local root = rootOf(who)
-	if not root or time <= 0.1 then
-		return
-	end
-	local ground = root.Position + kit.GROUND
-	HeroMoves.play(who.Character, function(t) return crouching(t, time) end, time, true, "ModoSabio")
-	Audio.play("RegenteCarga", 0.6, 0.7, if who == me then nil else ground)
-	if who == me and tools then
-		tools.rest(time)
-		CameraCine.shake(0.35, time)
-	end
-	kit.ring(CF(ground + V(0, 0.3, 0)), RED, 7, 6.6, time, 0.35)
-	K.swarm({ n = K.many(40), mesh = "Esfera", size = function(i) return 0.24 + i % 5 * 0.13 end, life = time, color = function(i) return if i % 5 == 0 then HEAT elseif i % 2 == 0 then RED else GORE end,
-		scale = function(t) return math.min(1, t * 5) end, at = function(i, t)
-			local up = (i * 0.618 + t * time * 0.75) % 1 -- as bolhas nascem no chão e sobem coladas no corpo
-			return CF(ground) * ANG(0, i * 2.399 + t * 2, 0) * CF((3.4 - 1.9 * up) * (1.15 - 0.4 * t), up * 5.6 - 0.4, 0)
-		end })
-	task.wait(time * 0.45)
-	if who:GetAttribute("QuatroCaudasCarga") ~= 0 then
-		kit.cracks(ground, 10, RED, 8, 1.6)
-		kit.dust(ground, 8, kit.soil(ground).color)
+	if root and time > 0.1 then
+		if who == me and tools then
+			tools.rest(time)
+		end
+		CenaQuatroCaudas.play(who, root, time)
 	end
 end
-local function beast(who: Player, fresh: boolean)
-	clear(who)
+local function beast(who: Player, _fresh: boolean)
 	local model, root = who.Character, rootOf(who)
 	if not root or not model then
 		return
 	end
-	HeroMoves.stop(model, "ModoSabio")
-	if fresh then
-		local ground = root.Position + kit.GROUND
-		Audio.play("RugidoRaposa", 1, 1.3, if who == me then nil else ground)
-		Audio.play("Slam", 0.7, 0.9, if who == me then nil else ground)
-		kit.flash(root.Position, HEAT, 3.2)
-		kit.groundRing(ground + V(0, 0.3, 0), HEAT, 22, 0.5, 1.6)
-		kit.groundRing(ground + V(0, 0.3, 0), RED, 14, 0.7, 1.2)
-		kit.cracks(ground, 13, RED, 10, 1.8)
-		kit.debris(ground, 5, 10, 36, 1.1)
-		kit.dust(ground, 13, kit.soil(ground).color)
-		K.swarm({ n = K.many(16), mesh = "Esfera", size = function(i) return 0.4 + i % 3 * 0.35 end, life = 0.6, color = function(i) return if i % 3 == 0 then HEAT elseif i % 2 == 0 then RED else GORE end, scale = function(t) return 1 - t * t end, at = function(i, t)
-			return CF(ground + K.polar(i / 16 * TAU, 1.5 + 12 * K.out(t), 1 + 7 * t * (1.3 - t)))
-		end })
-		if who == me then
-			CameraCine.shake(1.2, 0.5)
-		end
+	if not QuatroCaudas.worn(model) then -- quem entrou agora no servidor não viu a cena
+		clear(who)
 	end
+	HeroMoves.stop(model, "ModoSabio")
 	local worn = QuatroCaudas.wear(model) -- na primeira vez pode esperar a malha
 	if who:GetAttribute("QuatroCaudas") ~= true or who.Character ~= model then
 		QuatroCaudas.drop(model)
@@ -367,6 +328,12 @@ local function watch(who: Player)
 			task.delay(2, Olhar.preload, false)
 			task.delay(3, SeaMesh.pieces, "Rikudou")
 			task.delay(4, SeaMesh.pieces, "QuatroCaudas")
+			if who == me then
+				task.delay(6, function()
+					CenaQuatroCaudas.preload()
+					VfxGarra.preload()
+				end)
+			end
 		end
 	end
 	who:GetAttributeChangedSignal("EquippedPower"):Connect(ready)
@@ -378,6 +345,11 @@ local function watch(who: Player)
 				task.spawn(look.gather, who, left)
 			elseif who:GetAttribute(mode) ~= true and who.Character then
 				HeroMoves.stop(who.Character, "ModoSabio")
+				task.delay(0.3, function() -- interrompida no meio da cena: a fera que já apareceu vai embora
+					if mode == "QuatroCaudas" and who:GetAttribute("QuatroCaudasCarga") == 0 and who:GetAttribute(mode) ~= true and who.Character then
+						QuatroCaudas.drop(who.Character)
+					end
+				end)
 			end
 		end)
 		who:GetAttributeChangedSignal(mode):Connect(function()

@@ -1,8 +1,9 @@
 --!strict
 -- QuatroCaudas (ModuleScript) — ReplicatedStorage > Modules > QuatroCaudas
 -- O CORPO da forma de quatro caudas do Vendaval, na tela de quem está vendo: o modelo do dono do jogo (SeaMeshes.QuatroCaudas) no lugar do personagem, de quatro patas.
--- Os passos, a corrida, o pulo e as caudas que se juntam na Bijudama seguem as contas do controlador que veio com o modelo. O que é daqui: os golpes (a pata da frente acompanha o braço
--- que está batendo), a carga da Bijudama do jogo (cresce enquanto se segura) e o corpo normal escondido só na tela (nada muda no servidor, nas juntas R6 nem nas colisões).
+-- O ANDAR é de bicho, por contas daqui: as patas ficam presas ao ombro e ao quadril e plantadas no chão enquanto o corpo passa por cima delas; correndo ela galopa (as de trás
+-- empurram, o corpo estica, as da frente recebem e o lombo sobe); nas curvas o corpo deita e a cabeça vira antes; as caudas têm peso, atrasam e chicoteiam. As caudas que se juntam na
+-- Bijudama seguem o controlador que veio com o modelo. O corpo normal some só na tela (nada muda no servidor, nas juntas R6 nem nas colisões).
 -- Um laço só move todos. De longe as caudas viram as peças inteiras do arquivo, bem mais leves. Quem liga e desliga é o SabioCliente.
 
 local RunService = game:GetService("RunService")
@@ -10,6 +11,10 @@ local HeroMoves = require(script.Parent:WaitForChild("HeroMoves"))
 local SeaMesh = require(script.Parent:WaitForChild("SeaMesh"))
 local VfxBijudama = require(script.Parent:WaitForChild("VfxBijudama"))
 local K = require(script.Parent:WaitForChild("LutaKit"))
+local Modelos = require(script.Parent:WaitForChild("Modelos"))
+local Graphics = require(script.Parent:WaitForChild("Graphics"))
+local AURA = ColorSequence.new(Color3.fromRGB(255, 22, 16), Color3.fromRGB(150, 0, 12)) -- as chamas da aura, da base para a ponta
+local FLARE = ColorSequence.new(Color3.fromRGB(255, 48, 30), Color3.fromRGB(205, 0, 12))
 local V, CF = Vector3.new, CFrame.new
 local sin, cos, clamp, pi = math.sin, math.cos, math.clamp, math.pi
 
@@ -30,6 +35,9 @@ export type Act = {
 	tail: ((i: number, t: number) -> (Vector3?, Vector3?, number, number))?, -- ponta da cauda i, para onde ela faz a curva, quanto do caminho já foi (0 a 1) e a grossura
 	rear: ((t: number) -> number)?, -- 0 = de quatro, 1 = de pé
 	slash: ((t: number, side: number) -> number)?, -- giro do braço (radianos), no lugar da pose do corpo
+	mold: ((t: number, m: { [string]: CFrame }, k: number) -> ())?, -- mexe na pose pronta antes de ela aparecer (CenaQuatroCaudas)
+	grow: ((i: number, t: number) -> number)?, -- quanto da cauda i já nasceu (0 a 1)
+	face: ((t: number) -> number)?, -- quanto os olhos e os dentes estão acesos (0 a 1)
 	born: number?,
 }
 type Aim = { tip: Vector3, bend: Vector3, weight: number, fat: number }
@@ -37,8 +45,10 @@ type Form = {
 	model: Model, root: BasePart, home: Model, k: number, limbs: { [string]: Bit }, whole: { Bit }, strands: { Strand }, parts: { BasePart }, frames: { CFrame },
 	hidden: { any }, dirty: boolean, wire: RBXScriptConnection, far: boolean?, walk: number, run: number, jump: number, phase: number, dx: number, dz: number, blow: number, gather: number,
 	kick: number, heldAt: number, orb: number, ball: Vector3, mouth: Vector3, fade: number, skip: number, last: number,
-	act: Act?, aims: { Aim? },
+	act: Act?, aims: { Aim? }, aura: BasePart?, flame: boolean,
+	yaw: number, off: number, turn: number, drive: number, last_pace: number, gait: number, air: number, landed: number, landing: number, falling: boolean, grown: { number }, tails: { Tail }, speed: Vector3, lit: number,
 }
+type Tail = { p1: Vector3, p2: Vector3, p3: Vector3, o2: Vector3, v2: Vector3, o3: Vector3, v3: Vector3 } -- pontos da curva e o quanto a cauda ainda está atrasada em relação a eles
 local forms: { [Model]: Form } = {}
 local loop: RBXScriptConnection? = nil
 
@@ -47,42 +57,63 @@ local function ease(q: number): number
 	return q * q * (3 - 2 * q)
 end
 
--- A POSE de quatro patas. `t` = relógio; f.walk, f.run, f.jump = 0 a 1; f.phase = onde está o passo. Frames a partir do meio do corpo do jogador
-local function pose(f: Form, t: number, stride: number): { [string]: CFrame }
-	local k, w, j, run, phase, dx, dz = f.k, f.walk, f.jump, f.run, f.phase, f.dx, f.dz
+-- A POSE de quatro patas. `t` = relógio; f.walk, f.run, f.jump = 0 a 1; f.phase = onde está o passo; `stance` = parte da volta em que a pata está no chão. Tudo a partir do meio do
+-- corpo do jogador
+local SHOULDER, HIP = V(1.22, 0.76, 0.02), V(0.56, -0.86, 0.02) -- onde as patas se prendem, no tronco
+local REACH = 2.24 -- até onde a pata estica antes de sair do chão
+local function pose(f: Form, t: number, stride: number, stance: number): { [string]: CFrame }
+	local k, w, j, run, phase = f.k, f.walk, f.jump, f.run, f.phase
 	local a = 2 * pi * phase
-	local breath = sin(t * pi)
-	local sway = (0.11 - 0.05 * run) * w * sin(a + 0.48)
-	local rise = 0.039 * breath * (1 - w) - (0.067 + 0.064 * run) * w * sin(2 * a + 0.33) + 0.19 * j
-	local function at(x: number, y: number, z: number, rx: number, ry: number, rz: number): CFrame
-		return CF(x * k, (y - 3) * k, z * k) * CFrame.Angles(rx, ry, rz)
-	end
+	local still = (1 - w) * (1 - j)
+	local trot, gallop = (1 - run) * w, run * w
+	local breath = sin(t * 2.3)
+	local roam = sin(t * 0.71) + 0.55 * sin(t * 1.37 + 1.1) -- parada, ela procura: a cabeça vai para um lado, espera, e vai para o outro
+	local search = clamp(roam * 1.7, -1, 1) * still
+	local land = f.landed
+	-- o lombo: parada, agachada e respirando; no passo, balança; no galope, a frente sobe quando as de trás empurram e desce quando as da frente recebem
+	local high = 1.8 - 0.1 * still + 0.05 * breath * still + 0.075 * trot * cos(2 * a - 0.6) + gallop * (0.15 * cos(2 * a - 5.4) + 0.12 * cos(a - 5.8)) + 0.24 * j - 0.62 * land + 0.24 * f.blow
+	local pitch = -1.76 - 0.045 * still + 0.035 * breath * still + 0.06 * trot * cos(2 * a) + 0.31 * gallop * cos(a - 1.45) + 0.42 * f.air * j + 0.1 * land + f.drive + 0.3 * f.blow
+	local sway = 0.13 * trot * sin(a + 0.48) + 0.07 * sin(t * 0.93) * still
+	local surge = -0.2 * gallop * cos(a - 2.5) + 0.1 * f.blow + 0.12 * land
+	local twist = 0.13 * trot * cos(a) + 0.07 * gallop * sin(a) + 0.06 * search -- os ombros vão para um lado e o quadril para o outro
+	local roll = 0.1 * trot * sin(a) + 0.07 * gallop * sin(a + 0.9) + 0.035 * sin(t * 0.93 + 0.7) * still
 	local m: { [string]: CFrame } = {}
-	m.Tronco = at(sway, 1.82 + rise + 0.24 * f.blow, 0.1 * f.blow, -1.74 + 0.061 * w * cos(2 * a) + 0.1 * j + 0.3 * f.blow, 0.071 * w * sin(a), 0.113 * w * cos(a)) -- batendo, ele levanta a frente
+	local floor = CF(0, -3 * k, 0)
+	local lean = CFrame.Angles(0, 0, clamp(f.turn * (0.03 + 0.05 * w), -0.4, 0.4))
+	local body = floor * lean * CF(sway * k, high * k, surge * k) * CFrame.Angles(0, twist, 0)
+	m.Tronco = body * CFrame.Angles(pitch, 0, 0) * CFrame.Angles(0, roll, 0)
+	-- a cabeça sai do pescoço, mas olha para onde vai: vira antes do corpo e quase não sente o sobe e desce
 	local neck = m.Tronco * V(0, 0.91 * k, 0)
-	local lean = neck.X / k
-	local head = 1.74 + 0.027 * breath * (1 - w) + 0.33 * rise + 0.14 * j - 0.13 * run * w + 0.23 * f.gather + 0.12 * f.kick + 0.42 * f.blow
-	m.Cabeca = at(0.76 * lean, head, neck.Z / k - 0.528 + 0.105 * f.kick, -0.034 + 0.017 * sin(a) * w + 0.16 * f.gather + 0.14 * f.kick, -0.34 * lean, -0.018 * w * cos(a))
+	local nod = -0.03 + 0.05 * breath * still - 0.13 * gallop * cos(a - 2.3) - 0.05 * trot * cos(2 * a - 1) + 0.16 * f.gather + 0.14 * f.kick + 0.28 * f.air * j - 0.3 * land + 0.1 * search * sin(t * 1.9)
+	local look = clamp(-f.off * 0.7 + f.turn * 0.09, -0.75, 0.75) + 0.5 * search - twist * 0.8
+	m.Cabeca = CF(neck) * CFrame.Angles(0, look, 0) * CFrame.Angles(nod, 0, -0.16 * search + 0.05 * trot * sin(a)) * CF(0, (0.08 + 0.23 * f.gather + 0.12 * f.kick) * k, (-0.53 + 0.105 * f.kick) * k)
 	m.Glow = m.Cabeca
-	-- uma pata: no apoio ela fica parada no chão enquanto o corpo avança; no ar, sobe e volta para a frente
+	-- uma pata: no apoio ela fica parada no chão enquanto o corpo avança; no ar, dobra para cima e vai buscar a frente
 	local function paw(front: boolean, side: number, delay: number): CFrame
 		local q = (phase - delay) % 1
-		local stance = 0.6 - 0.25 * run
 		local u = clamp((q - stance) / (1 - stance), 0, 1)
-		local lift = sin(pi * u) ^ 2 * w
-		local offset = (stance * 0.5 - q + ease(u)) * stride * w
-		local x0, z0 = side * (if front then 1.16 else 0.54), if front then -0.55 else 0.66
-		local x = x0 + dx * offset + side * ((if front then 0.45 else 0.18) + 0.13 * lift)
-		local z = z0 + dz * offset + (if front then -0.86 else 0.92) * (1 + 0.21 * j)
-		local vx, vz = x - x0 - sway - 0.32 * dx * offset, z - z0 - 0.23 * dz * offset
-		local short = 1.66 / (1.66 ^ 6 + (vx * vx + vz * vz) ^ 3) ^ (1 / 6)
-		local roll = math.asin(0.5 * vx * short)
-		local pitch = math.asin(clamp(-0.5 * vz * short / cos(roll), -1, 1))
-		local c, r = cos(pitch), if front then 0.052 else 0.044
-		local high = (1 - r) * c * cos(roll) + (0.5 - r) * (math.abs(sin(pitch)) + c * math.abs(sin(roll))) + r
-		return at(x - sin(roll), high + lift * ((if front then 0.32 else 0.26) + 0.19 * run) + j * 0.57, z + sin(pitch) * cos(roll), pitch, 0, roll)
+		local lift = sin(pi * u ^ 0.85) ^ 1.6 * w
+		local offset = (stance * 0.5 - q + 0.62 * ease(u) + 0.38 * u) * stride * w
+		local socket = m.Tronco * (V(side * (if front then SHOULDER.X else HIP.X), if front then SHOULDER.Y else HIP.Y, SHOULDER.Z) * k)
+		local rest = if front then V(side * (1.5 - 0.2 * gallop), 0, -1.28 + 0.36 * gallop) else V(side * (0.94 - 0.2 * gallop), 0, 1.5 - 0.42 * gallop)
+		local spot = rest + V(f.dx, 0, f.dz) * offset + V(0, lift * (if front then 0.46 + 0.4 * run else 0.36 + 0.34 * run), 0)
+		if j > 0 then -- no ar: subindo, tudo vai para trás; caindo, as da frente procuram o chão
+			local up = clamp(f.air, -1, 1)
+			spot = spot:Lerp(if front then V(side * 1.25, 1.3 - 0.4 * up, -1.9 + 1.1 * up) else V(side * 0.8, 1.05 + 0.1 * up, 1.75 + 0.55 * up), j)
+		end
+		local foot = floor * (spot * k)
+		local gap = socket - foot
+		local way = gap.Unit
+		if gap.Magnitude > REACH * k then
+			foot = socket - way * REACH * k
+		end
+		local right = V(1, 0, 0) - way * way.X
+		right = if right.Magnitude > 0.05 then right.Unit else V(0, 0, 1)
+		local back = right:Cross(way)
+		foot += V(0, 0.46 * k * (math.abs(right.Y) + math.abs(back.Y)) * (1 - 0.6 * j), 0) -- quem encosta no chão é a quina, sem afundar
+		return CFrame.fromMatrix(foot + way * k, right, way, back)
 	end
-	local delay, pair = 0.377 + 0.052 * run, 0.5 - 0.36 * run
+	local delay, pair = 0.377 + 0.075 * run, 0.5 - 0.39 * run
 	m.PernaD, m.BracoD, m.PernaE, m.BracoE = paw(false, 1, 0), paw(true, 1, delay), paw(false, -1, pair), paw(true, -1, pair + delay)
 	for i, spot in ipairs(ROOTS) do
 		local wave = pi * t + i * 1.43
@@ -96,18 +127,60 @@ local function girth(u: number): number
 	return 0.35 * (1 - u) + 0.675 * sin(pi * u) ^ 0.85 + 0.026
 end
 
+-- para onde a cauda `i` quer ir agora: cada uma varre do chão até por cima do corpo no próprio tempo, a base primeiro e a ponta por último (é isso que faz o chicote). Correndo, elas
+-- se deitam para trás e ondulam com o galope
+local LOW, HIGH = { 16, 47, 53, 21 }, { 50, 16, 13, 47 } -- graus: altura do meio do balanço e o quanto abre para o lado
+local function heading(side: number, open: number, rise: number): Vector3
+	return V(side * sin(open) * cos(rise), sin(rise), cos(open) * cos(rise))
+end
+local function want(f: Form, i: number, t: number, start: Vector3): (Vector3, Vector3, Vector3)
+	local side = if i <= 2 then 1 else -1
+	local go = f.walk * (0.35 + 0.65 * f.run)
+	local slow, beat = t * 2 * pi / 1.9 + i * 2.1 + 0.5 * sin(t * 0.6 + i), 2 * pi * f.phase + i * 0.9
+	local function wave(late: number): number
+		return (1 - go) * 36 * (sin(slow - late) + 0.22 * sin(2 * slow - late + 0.7)) + go * 19 * sin(beat - late)
+	end
+	local base = math.rad(LOW[i] * (1 - 0.62 * go)) - 0.45 * f.air * f.jump
+	local open = math.rad(HIGH[i] * (1 - 0.6 * go) + (1 - go) * 15 * sin(slow * 0.5 + i * 1.7) + go * 8 * sin(beat * 1 + i * 2.1))
+	local p1 = start + heading(side, open * 0.8, base + math.rad(8 + 0.55 * wave(0))) * 2.7
+	local p2 = p1 + heading(side, open, base + math.rad(4 + 1.15 * wave(1.15))) * 3.1
+	local p3 = p2 + heading(side, open * 1.25, base + math.rad(16 * (1 - go) + 1.7 * wave(2.5))) * 3.3
+	return V(p1.X, math.max(p1.Y, 0.7), p1.Z), V(p2.X, math.max(p2.Y, 0.55), p2.Z), V(p3.X, math.max(p3.Y, 0.32), p3.Z)
+end
+-- O PESO das caudas: quando o corpo vira, arranca ou para, elas ficam para trás, passam do ponto e voltam. `spin` = quanto o corpo girou neste quadro; `jolt` = quanto a velocidade mudou
+local function whip(f: Form, i: number, t: number, start: Vector3, dt: number, spin: number, jolt: Vector3)
+	local tail = f.tails[i]
+	local p1, p2, p3 = want(f, i, t, start)
+	local back = CFrame.Angles(0, -spin, 0)
+	tail.o2 += (back * p2 - p2) * 0.75
+	tail.o3 += back * p3 - p3
+	tail.v2 -= jolt * 0.28
+	tail.v3 -= jolt * 0.6
+	local n = math.ceil(dt / 0.03)
+	for _ = 1, n do
+		local h = dt / n
+		tail.v2 += (tail.o2 * -120 - tail.v2 * 12) * h
+		tail.v3 += ((tail.o3 - tail.o2 * 0.6) * -62 - tail.v3 * 7.5) * h
+		tail.o2 += tail.v2 * h
+		tail.o3 += tail.v3 * h
+	end
+	local function short(v: Vector3, most: number): Vector3
+		return if v.Magnitude > most then v.Unit * most else v
+	end
+	tail.o2, tail.o3 = short(tail.o2, 2.4), short(tail.o3, 4.6)
+	p2, p3 = p2 + tail.o2, p3 + tail.o3
+	tail.p1, tail.p2, tail.p3 = p1, V(p2.X, math.max(p2.Y, 0.5), p2.Z), V(p3.X, math.max(p3.Y, 0.3), p3.Z)
+end
+
 -- um ponto da cauda `i` (u = 0 na base, 1 na ponta) e a grossura ali. Pés em y = 0. Carregando, ela dá a volta por cima e aponta para a esfera
 local function tail(f: Form, i: number, t: number, start: Vector3, u: number, orb: number): (Vector3, number)
 	local side, high = if i <= 2 then 1 else -1, i == 2 or i == 3
-	local a = t * pi * 0.75 + i * 1.45 - u * 4.7
-	local speed = f.walk * f.run
-	local swing = sin(a) + 0.27 * sin(2 * a + 0.4)
 	local close = ease(f.gather * (1.25 + 0.05 * i) - 0.09 * (i - 1) - 0.12 * u) -- uma depois da outra, a base antes da ponta
-	local reach, height = if high then 2.25 else 6.12, if high then 8.32 else 5.56
-	local p1 = start + V(side * (if high then 0.76 else 2.7), if high then 2.34 else 0.38, 2.42)
-	local p2 = V(side * (if high then 1.42 else 4.82) + swing * 0.48, height - 0.72 - speed * 2.25, 5.55 + speed * 0.35)
-	local p3 = V(side * reach * (1 - 0.54 * speed) + swing * 0.98, height + 0.87 * cos(a) - speed * 2.86, 3.22 + speed * 5.24 + 0.62 * sin(a))
+	local row = f.tails[i]
+	local p1, p2, p3 = row.p1, row.p2, row.p3
 	if close > 0 then
+		local a = t * pi * 0.75 + i * 1.45 - u * 4.7
+		local swing = sin(a) + 0.27 * sin(2 * a + 0.4)
 		local spread = 1.34 * sin(close * pi)
 		p1 = p1:Lerp(V(side * ((if high then 1.8 else 4.82) + spread), if high then 8.82 else 2.76, 1.56), close)
 		p2 = p2:Lerp(V(side * ((if high then 2.34 else 5.12) + spread) + 0.19 * swing, (if high then 7.55 else 1.14) + spread + 0.25 * swing, -4.76), close)
@@ -118,6 +191,11 @@ local function tail(f: Form, i: number, t: number, start: Vector3, u: number, or
 	if aim then -- num golpe, a cauda de verdade vai até lá
 		p1 = p1:Lerp(start:Lerp(aim.bend, 0.55), aim.weight)
 		p2, p3, fat = p2:Lerp(aim.bend, aim.weight), p3:Lerp(aim.tip, aim.weight), fat + (aim.fat - fat) * aim.weight
+	end
+	local grown = f.grown[i]
+	if grown < 1 then -- nascendo: curta e fina, sai do corpo já na direção certa
+		p1, p2, p3 = start:Lerp(p1, grown), start:Lerp(p2, grown), start:Lerp(p3, grown)
+		fat *= 0.25 + 0.75 * grown
 	end
 	local v = 1 - u
 	return start * (v ^ 3) + p1 * (3 * u * v * v) + p2 * (3 * u * u * v) + p3 * (u ^ 3), girth(u) * fat
@@ -242,7 +320,7 @@ local function step(f: Form, dt: number)
 	f.last = 0
 	veil(f, 1)
 	local k, now = f.k, os.clock()
-	local speed = f.root.AssemblyLinearVelocity
+	local speed = if f.root.Anchored then Vector3.zero else f.root.AssemblyLinearVelocity
 	local flat = V(speed.X, 0, speed.Z)
 	local pace = flat.Magnitude / k
 	local human = f.model:FindFirstChildOfClass("Humanoid")
@@ -251,15 +329,53 @@ local function step(f: Form, dt: number)
 	f.walk += ((if air then 0 else clamp((pace - 0.12) / 1.22, 0, 1)) - f.walk) * soft
 	f.jump += ((if air then 1 else 0) - f.jump) * soft
 	f.run += (ease((pace - 5.4) / 8.6) - f.run) * (1 - math.exp(-dt * 9))
-	local stride = 3.2 + 1.66 * f.run
+	-- o corpo gira macio atrás de para onde o jogador virou; `turn` = com que pressa está virando
+	local ahead = f.root.CFrame.LookVector
+	local yaw = math.atan2(-ahead.X, -ahead.Z)
+	local spin = (yaw - f.yaw + pi) % (2 * pi) - pi
+	f.yaw = yaw
+	if math.abs(spin) > 2.6 and pace < 0.5 or f.act ~= nil then -- foi virado de uma vez (golpe, teletransporte)
+		f.off = 0
+	else
+		f.off = clamp(f.off - spin, -1.25, 1.25)
+	end
+	local before = f.off
+	f.off *= math.exp(-dt * 10)
+	local moved = f.off - before + (if f.act then spin else 0) -- quanto o corpo que aparece girou neste quadro
+	f.turn += (clamp(moved / math.max(dt, 0.004), -7, 7) - f.turn) * (1 - math.exp(-dt * 9))
+	-- arrancando, a frente sobe; freando, ela abaixa e as patas seguram
+	local change = clamp((pace - f.last_pace) / math.max(dt, 0.004), -90, 90)
+	f.last_pace = pace
+	f.drive += (clamp(change * 0.0045, -0.3, 0.24) - f.drive) * (1 - math.exp(-dt * 8))
+	local jolt = f.root.CFrame:VectorToObjectSpace(speed - f.speed) / k
+	f.speed = speed
+	if jolt.Magnitude > 45 then
+		jolt = jolt.Unit * 45
+	end
+	-- no ar, e a mola de quando cai
+	f.air += (clamp(speed.Y / (34 * k), -1, 1) - f.air) * (1 - math.exp(-dt * 10))
+	if air then
+		f.falling = f.falling or speed.Y < -14
+	elseif f.falling then
+		f.falling = false
+		f.landing += 7
+	end
+	for _ = 1, 3 do
+		f.landing += (f.landed * -190 - f.landing * 17) * dt / 3
+		f.landed = clamp(f.landed + f.landing * dt / 3, -0.25, 1)
+	end
+	-- o tamanho da passada acompanha a pressa: a pata nunca escorrega no chão
+	f.gait += (pace - f.gait) * (1 - math.exp(-dt * 9)) -- arrancando de repente a passada cresce aos poucos: sem isto a pata trocava de lugar num quadro só
+	local beat = 1.3 + 1.15 * f.run + 0.022 * math.max(0, f.gait - 14)
+	local stride = clamp(f.gait / beat, 1.6, 13)
 	if pace > 0.12 and not air then
 		local dir = f.root.CFrame:VectorToObjectSpace(flat.Unit)
-		local turn = 1 - math.exp(-dt * 21)
-		f.dx += (dir.X - f.dx) * turn
-		f.dz += (dir.Z - f.dz) * turn
-		stride *= 1 - 0.42 * math.abs(f.dx) - 0.16 * math.max(0, f.dz)
+		local swing = 1 - math.exp(-dt * 21)
+		f.dx += (dir.X - f.dx) * swing
+		f.dz += (dir.Z - f.dz) * swing
 		f.phase = (f.phase + dt * math.min(pace / stride, 3.4)) % 1
 	end
+	local stance = math.min(0.6 - 0.18 * f.run, 2.7 / stride)
 	local held = now - f.heldAt < 0.2
 	f.gather += ((if held then 1 else 0) - f.gather) * (1 - math.exp(-dt * (if held then 3.2 else 4.5)))
 	f.kick = math.max(0, f.kick - dt * 2.6)
@@ -270,7 +386,7 @@ local function step(f: Form, dt: number)
 	end
 	f.blow += ((if act and act.rear then act.rear(age) elseif not held and HeroMoves.busy(f.model) then 1 else 0) - f.blow) * (1 - math.exp(-dt * 16))
 	local t = now % 800
-	local m = pose(f, t, stride)
+	local m = pose(f, t, stride, stance)
 	local shift = CF()
 	if f.blow > 0.02 then
 		for name, side in pairs({ BracoD = 1, BracoE = -1 }) do
@@ -286,12 +402,21 @@ local function step(f: Form, dt: number)
 			end
 		end
 	end
-	local base = f.root.CFrame * shift
+	if act and act.mold then
+		act.mold(age, m, k)
+	end
+	local base = f.root.CFrame * shift * CFrame.Angles(0, f.off, 0)
 	if act and act.body then
 		base = act.body(age, base)
 	end
+	local lit = if act and act.face then act.face(age) else 1
+	if math.abs(lit - f.lit) > 0.02 then
+		f.lit = lit
+		f.limbs.Glow.part.Transparency = 1 - lit
+	end
 	local ground = base * CF(0, -3 * k, 0)
 	for i = 1, 4 do
+		f.grown[i] = if act and act.grow then act.grow(i, age) else 1
 		local tip, bend, weight, fat = nil :: Vector3?, nil :: Vector3?, 0, 1
 		if act and act.tail then
 			tip, bend, weight, fat = act.tail(i, age)
@@ -310,16 +435,16 @@ local function step(f: Form, dt: number)
 	local own = game:GetService("Players").LocalPlayer
 	if own and own.Character == f.model and eye then
 		local back = f.root.CFrame:PointToObjectSpace(eye.CFrame.Position)
-		local want = if act and act.tail then 0 elseif away < 2.2 * k then 1 elseif back.Z > 0 then 0.6 * clamp(back.Z / away * 1.6 - 0.5, 0, 1) else 0
-		if math.abs(want - f.fade) > 0.04 or want ~= f.fade and (want == 0 or want == 1) then
-			f.fade = want
+		local clear = if act and (act.tail or act.mold) then 0 elseif away < 2.2 * k then 1 elseif back.Z > 0 then 0.6 * clamp(back.Z / away * 1.6 - 0.5, 0, 1) else 0
+		if math.abs(clear - f.fade) > 0.04 or clear ~= f.fade and (clear == 0 or clear == 1) then
+			f.fade = clear
 			for _, row in ipairs(f.strands) do
 				for _, link in ipairs(row.links) do
-					link.LocalTransparencyModifier = want
+					link.LocalTransparencyModifier = clear
 				end
 			end
 			for _, bit in pairs(f.limbs) do
-				bit.part.LocalTransparencyModifier = if want == 1 then 1 else 0
+				bit.part.LocalTransparencyModifier = if clear == 1 then 1 else 0
 			end
 		end
 	end
@@ -334,6 +459,18 @@ local function step(f: Form, dt: number)
 			end
 		end
 	end
+	if f.aura then
+		local burn = not far and f.fade < 1 and f.lit > 0.5
+		if burn ~= f.flame then
+			f.flame = burn
+			for _, d in ipairs(f.aura:GetDescendants()) do
+				if d:IsA("ParticleEmitter") then
+					d.Enabled = burn
+				end
+			end
+		end
+		put(f.aura, base * CF(0, -1.7 * k, 0.2 * k))
+	end
 	if far then
 		for i, bit in ipairs(f.whole) do
 			put(bit.part, base * m["Cauda" .. i] * bit.center)
@@ -341,6 +478,7 @@ local function step(f: Form, dt: number)
 	else
 		for i in ipairs(f.strands) do
 			local start = m["Cauda" .. i].Position / k + V(0, 3, 0)
+			whip(f, i, t, start, dt, moved, jolt)
 			lay(f.strands[i], ground, k, function(u)
 				return tail(f, i, t, start, u, f.orb)
 			end, put)
@@ -395,12 +533,15 @@ function QuatroCaudas.wear(model: Model): boolean
 	end
 	local f: Form = {
 		model = model, root = root, home = home, k = k, limbs = {}, whole = {}, strands = {}, parts = {}, frames = {}, hidden = {}, dirty = true, wire = nil :: any, far = nil,
-		walk = 0, run = 0, jump = 0, phase = 0, dx = 0, dz = -1, blow = 0, gather = 0, kick = 0, heldAt = -9, orb = 0.1, ball = V(0, 2, -3.79), mouth = root.Position, fade = 0, skip = 0, last = 0, act = nil, aims = {},
+		walk = 0, run = 0, jump = 0, phase = 0, dx = 0, dz = -1, blow = 0, gather = 0, kick = 0, heldAt = -9, orb = 0.1, ball = V(0, 2, -3.79), mouth = root.Position, fade = 0, skip = 0, last = 0, act = nil, aims = {}, aura = nil, flame = false,
+		yaw = math.atan2(-root.CFrame.LookVector.X, -root.CFrame.LookVector.Z), off = 0, turn = 0, drive = 0, last_pace = 0, gait = 0, air = 0, landed = 0, landing = 0, falling = false, grown = { 1, 1, 1, 1 }, tails = {},
+		speed = root.AssemblyLinearVelocity, lit = 1,
 	}
 	for _, name in ipairs(LIMBS) do
 		f.limbs[name] = make(name)
 	end
 	for i = 1, 4 do
+		f.tails[i] = { p1 = V(0, 1, 2), p2 = V(0, 1, 4), p3 = V(0, 1, 6), o2 = V(0, 0, 0), v2 = V(0, 0, 0), o3 = V(0, 0, 0), v3 = V(0, 0, 0) }
 		f.whole[i], f.strands[i] = make("Cauda" .. i, true), strand(pieces, home, k, LINKS)
 	end
 	local edge = Instance.new("Highlight") -- o fio vermelho em volta, como no arquivo
@@ -415,6 +556,34 @@ function QuatroCaudas.wear(model: Model): boolean
 		f.dirty = true
 	end)
 	forms[model] = f
+	task.spawn(function() -- A AURA: as chamas vermelhas em ponta do pacote do dono (Modelos > AuraRubra), uma metade em cada ponta do corpo deitado
+		local made = Modelos.copy("AuraRubra", 4)
+		if not made or not made:IsA("BasePart") or forms[model] ~= f then
+			return
+		end
+		made.Name, made.CFrame, made.CastShadow = "Aura", root.CFrame, false
+		made.Size = V(3.4, 0.8, 5) * k -- as chamas nascem no corpo inteiro, da cabeça à raiz das caudas
+		local share = 0.42 * math.clamp(Graphics.Current.Effects, 0.3, 1)
+		for _, d in ipairs(made:GetDescendants()) do
+			if d:IsA("ParticleEmitter") then
+				-- a chama do arquivo tem fundo preto e só funciona somada à luz (de dia vira rosa); no lugar dela vão as duas chamas de fundo transparente do MESMO pacote
+				local big, many = d.Rate < 80, d.Rate > 200
+				d.Texture = if big then "rbxassetid://250186345" else "rbxassetid://1882230139"
+				d.Color = if many then AURA else FLARE
+				d.Rate *= share * (if many then 0.2 elseif big then 0.55 else 0.55) -- o arquivo pede 820 por segundo
+				d.LightEmission = 0.3
+				d.Orientation, d.Rotation = Enum.ParticleOrientation.FacingCameraWorldUp, NumberRange.new(-6, 6) -- sempre em pé, com a ponta para cima
+				d.Lifetime, d.Drag, d.SpreadAngle = NumberRange.new(0.35, 0.6), 2, Vector2.new(8, 8)
+				d.Speed = if big then NumberRange.new(2, 4) else NumberRange.new(5, 12)
+				d.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, (if big then 3.2 else 2) * k), NumberSequenceKeypoint.new(0.4, (if big then 5.4 else 4) * k), NumberSequenceKeypoint.new(1, (if big then 4 else 1.4) * k) })
+				d.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.25, if big then 0.45 else 0.12), NumberSequenceKeypoint.new(0.6, if big then 0.55 else 0.3), NumberSequenceKeypoint.new(1, 1) })
+				d.ZOffset = if many then 0.6 else -1 -- a maioria queima atrás dela: o rosto e as patas continuam à vista
+				d.Parent = made
+			end
+		end
+		made.Parent = home
+		f.aura = made
+	end)
 	VfxBijudama.Snouts[model] = {
 		mouth = function()
 			return f.mouth

@@ -9,6 +9,8 @@ Uso (Python com numpy e zstandard):  python converter.py portal <Portal.rbxm>
                                       python converter.py bijudama <VFXPack.rbxl>
                                       python converter.py golpes <VFXPack.rbxl>
                                       python converter.py explosao <JaxelosOSExplosion.rbxm>
+                                      python converter.py garra <Fire_Slash_Attack_VFX.rbxm>
+                                      python converter.py aura <VFXPack.rbxl>
 Malhas, imagens, partículas, cores e tempos saem do arquivo como estão; só mudam o lugar, o tamanho e o que é de física.
 Também guarda em cascos.json a forma aproximada de cada malha (a casca de colisão que vem no arquivo), usada só nas fotos fora do Roblox.
 """
@@ -376,5 +378,29 @@ def explosao(path):
         todos[malha] = {"v": V, "f": F, "c": [255, 255, 255]}
     json.dump(todos, open(arq, "w"), separators=(",", ":"))
 
+def garra(path):
+    """O clique da forma de Quatro Caudas (VfxGarra): o corte de fogo do arquivo do dono. As três imagens de corte (New42, New90 e New132) viram as quatro garras;
+    as chamas, os riscos e o círculo de faíscas saem como no arquivo. Nada fica ligado: Rate diz quantas partículas cada estouro solta."""
+    O, _ = ler(path); base = matriz(next(O[r]["p"]["CFrame"] for r in O if O[r]["c"] == "Part" and any(O[f]["c"] == "PointLight" for f in O[r]["k"])))
+    quantas = {"Moving Forward Line": 1, "Circle10": 1, "Fire Dispersing": 3, "Glowing sharp flame": 3}
+    def muda(o, p):
+        if "Enabled" in p: p["Enabled"] = False
+        if o["c"] == "PointLight": p["Shadows"] = False
+        if o["c"] == "Attachment" and not o["k"]: return None
+        if o["c"] == "ParticleEmitter": p["Rate"] = quantas.get(o["p"]["Name"], 0)
+        return p
+    w = Escritor(O, base, 1, muda); w.item(w.raiz, next(r for r in O if O[r]["c"] == "Model"), "GarraFogo"); w.grava("GarraFogo.rbxmx")
+
+def aura(path):
+    """A aura vermelha das Quatro Caudas: o efeito 38 da folha de teste do pacote ("Kaioken x20"), chamas em ponta que sobem em volta do corpo. Quem liga e segue a fera é o QuatroCaudas."""
+    O, _ = ler(path); r = next(r for r in O if O[r]["p"].get("Name") == "Kaioken x20" and O[r]["c"] == "Part")
+    def muda(o, p):
+        if o["c"] == "PointLight": return None
+        if o["c"] == "Part": p.update(size=[1, 1, 1], Transparency=1, CastShadow=False)
+        if "Enabled" in p: p["Enabled"] = False
+        if o["c"] == "ParticleEmitter": p["Texture"] = "rbxassetid://" + re.sub(r"\D", "", p["Texture"])
+        return p
+    w = Escritor(O, matriz(O[r]["p"]["CFrame"]), 1, muda); w.item(w.raiz, r, "AuraRubra"); w.grava("AuraRubra.rbxmx")
+
 if __name__ == "__main__":
-    {"portal": portal, "kamehameha": kamehameha, "goku": goku, "agua": agua, "esferas": esferas, "cortes": cortes, "aparencia": aparencia, "bijudama": bijudama, "golpes": golpes, "explosao": explosao}[sys.argv[1]](*sys.argv[2:])
+    {"portal": portal, "kamehameha": kamehameha, "goku": goku, "agua": agua, "esferas": esferas, "cortes": cortes, "aparencia": aparencia, "bijudama": bijudama, "golpes": golpes, "explosao": explosao, "garra": garra, "aura": aura}[sys.argv[1]](*sys.argv[2:])

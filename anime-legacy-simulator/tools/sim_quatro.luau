@@ -100,15 +100,47 @@ check(four.Key == Enum.KeyCode.Four and shows(four.Label), "o botão da tecla 4 
 check((cast(kit[1], 20)) == false, "sem a forma, os golpes dela não saem")
 
 print("VIRAR A FERA")
+p.PlayerGui.MainHUD.Enabled = true
 stand(300)
 fire("TechniqueRequest", four.Id, EAST)
 SIM.frames(50)
 check(attr("QuatroCaudas") ~= true and left("QuatroCaudasCarga") > 1 and root.Anchored and form() == nil, "4: fica parado enquanto o chakra borbulha", left("QuatroCaudasCarga"))
+do -- A CENA
+	local Lighting = game:GetService("Lighting")
+	local veil, gui = char:FindFirstChild("CenaProtegida"), p.PlayerGui:FindFirstChild("CenaQuatroCaudas")
+	check(veil ~= nil and veil:IsA("ForceField") and not veil.Visible, "durante a cena ninguém o machuca (escudo invisível do servidor)")
+	check(gui ~= nil and Lighting:FindFirstChild("CenaQuatroCaudas") ~= nil and require(RS.Modules.CameraCine).Active, "a cena tem câmera, barras e cor próprias")
+	check(require(RS.Modules.CenaQuatroCaudas).preload() == "pronto", "os olhos da cena já estavam pintados")
+	local off = 0
+	for _, g in ipairs(p.PlayerGui:GetChildren()) do if g:IsA("ScreenGui") and g ~= gui and g.Enabled then off += 1 end end
+	check(off == 0, "o resto da tela sai da frente", off)
+	SIM.frames(170) -- 3,7 s: o casulo
+	check(form() ~= nil and attr("QuatroCaudas") ~= true and form().Glow.Transparency == 1, "a fera nasce dentro do casulo, com o rosto apagado")
+	local function long(i) return (form()["Cauda" .. i].Position - form().Tronco.Position).Magnitude end
+	SIM.frames(70)
+	local small = 0
+	for i = 1, 4 do small = math.max(small, long(i)) end
+	SIM.frames(120) -- 6,8 s
+	check(form().Glow.Transparency == 1, "a cabeça ainda está baixa e apagada")
+	SIM.frames(45) -- 7,6 s: o rugido
+	check(form().Glow.Transparency == 0 and attr("QuatroCaudas") ~= true and root.Anchored, "no rugido o rosto está aceso, e ele ainda não anda")
+	SIM.frames(four.Charge * 60 // 1 - 455 - 110)
+end
 SIM.frames(110)
 check(attr("QuatroCaudas") == true and not root.Anchored and math.abs(left("QuatroCaudasUntil") - four.Duration) < 1.5, "a forma começa, solta o corpo e dura 90 segundos", left("QuatroCaudasUntil"))
 SIM.frames(30)
 frames(5)
 check(form() ~= nil and Caudas.worn(char), "o modelo do arquivo aparece")
+root.AssemblyLinearVelocity = V(0, 0, 0) -- o simulador não freia: sobrou o empurrão de um chefe de antes da forma
+frames(40)
+do
+	local still = 0
+	for _, g in ipairs(p.PlayerGui:GetChildren()) do if g:IsA("ScreenGui") and g.Enabled then still += 1 end end
+	check(not char:FindFirstChild("CenaProtegida") and not p.PlayerGui:FindFirstChild("CenaQuatroCaudas") and not game:GetService("Lighting"):FindFirstChild("CenaQuatroCaudas") and not require(RS.Modules.CameraCine).Active and still == 1, "acabou a cena: a tela, a cor, a câmera e o escudo voltam ao normal", still)
+	local aura, lit = form():FindFirstChild("Aura"), 0
+	for _, d in ipairs(if aura then aura:GetDescendants() else {}) do if d:IsA("ParticleEmitter") and d.Enabled then lit += 1 end end
+	check(lit == 5, "a aura vermelha do pacote está acesa em volta dela", lit)
+end
 do
 	local names = {}
 	for _, n in ipairs({ "Tronco", "BracoD", "BracoE", "PernaD", "PernaE", "Cabeca", "Glow", "Cauda1", "Cauda4" }) do if count(n) ~= 1 then table.insert(names, n) end end

@@ -14,7 +14,7 @@ local OWNER = "Vendaval"
 
 local SabioCampo = {}
 export type Tools = { root: (player: Player) -> BasePart?, hold: (player: Player, root: BasePart, dir: Vector3, time: number) -> () }
-type Field = { mode: string, tech: GameConfig.Technique, ready: number, finish: number, root: BasePart, on: boolean }
+type Field = { mode: string, tech: GameConfig.Technique, ready: number, finish: number, root: BasePart, on: boolean, shield: ForceField? }
 local tools: Tools
 local fields: { [Player]: Field } = {}
 
@@ -26,9 +26,17 @@ function SabioCampo.bonus(player: Player): number
 	local f = fields[player]
 	return if f and f.on then f.tech.DamageMultiplier else 1
 end
+-- tira a proteção da cena
+local function bare(f: Field)
+	if f.shield then
+		f.shield:Destroy()
+		f.shield = nil
+	end
+end
 function SabioCampo.leave(player: Player)
 	local f = fields[player]
 	if f then
+		bare(f)
 		fields[player] = nil
 		if player.Parent then
 			player:SetAttribute(f.mode .. "Carga", 0)
@@ -50,7 +58,15 @@ function SabioCampo.sage(player: Player, _power: any, tech: GameConfig.Technique
 	end
 	SabioCampo.leave(player) -- o outro modo dá lugar a este
 	local now = os.clock()
-	fields[player] = { mode = mode, tech = tech, ready = now + tech.Charge, finish = now + tech.Charge + tech.Duration, root = root, on = false }
+	local shield: ForceField? = nil
+	if tech.Shielded then -- a transformação é uma cena longa, sem poder andar nem se defender: ninguém o machuca (nem ele bate) até ela acabar
+		local veil = Instance.new("ForceField")
+		veil.Name, veil.Visible = "CenaProtegida", false
+		veil.Parent = root.Parent
+		game:GetService("Debris"):AddItem(veil, tech.Charge + 1)
+		shield = veil
+	end
+	fields[player] = { shield = shield, mode = mode, tech = tech, ready = now + tech.Charge, finish = now + tech.Charge + tech.Duration, root = root, on = false }
 	player:SetAttribute(mode .. "Carga", workspace:GetServerTimeNow() + tech.Charge)
 	tools.hold(player, root, dir, tech.Charge)
 	return true, nil
@@ -85,6 +101,7 @@ function SabioCampo.step(now: number)
 			SabioCampo.leave(player)
 		elseif not f.on and now >= f.ready then
 			f.on = true
+			bare(f)
 			player:SetAttribute(f.mode .. "Carga", 0)
 			player:SetAttribute(f.mode .. "Until", workspace:GetServerTimeNow() + f.finish - now)
 			player:SetAttribute(f.mode, true)

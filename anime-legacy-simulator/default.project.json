@@ -29,7 +29,9 @@
         "Aparencia": { "$path": "tools/modelos/Aparencia.rbxmx" },
         "FogoBijudama": { "$path": "tools/modelos/FogoBijudama.rbxmx" },
         "Golpes": { "$path": "tools/modelos/Golpes.rbxmx" },
-        "ExplosaoRosa": { "$path": "tools/modelos/ExplosaoRosa.rbxmx" }
+        "ExplosaoRosa": { "$path": "tools/modelos/ExplosaoRosa.rbxmx" },
+        "GarraFogo": { "$path": "tools/modelos/GarraFogo.rbxmx" },
+        "AuraRubra": { "$path": "tools/modelos/AuraRubra.rbxmx" }
       },
       "Remotes": {
         "$className": "Folder",

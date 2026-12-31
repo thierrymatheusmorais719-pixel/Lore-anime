@@ -8,6 +8,7 @@ local Audio = require(script.Parent:WaitForChild("Audio"))
 local K = require(script.Parent:WaitForChild("LutaKit"))
 local QuatroCaudas = require(script.Parent:WaitForChild("QuatroCaudas"))
 local SeaMesh = require(script.Parent:WaitForChild("SeaMesh"))
+local VfxGarra = require(script.Parent:WaitForChild("VfxGarra"))
 local kit, Formas = K.kit, K.Formas
 local V, CF, ANG, rand = K.V, K.CF, K.ANG, K.rand
 local sin, cos, clamp, pi, rad = math.sin, math.cos, math.clamp, math.pi, math.rad
@@ -153,29 +154,31 @@ local function lunge(model: Model?, turn: number, leap: number, time: number)
 		return home * CF(0, leap * q, -1.3 * q) * ANG(0, turn * sin(2 * pi * clamp(t / time, 0, 1)), 0)
 	end })
 end
-local TILT = { 0.42, 0.5, 0.12 }
+-- a patada de fogo do arquivo do dono (VfxGarra); se o modelo não chegou, o rasgo desenhado aqui
+local function paw(at: Vector3, dir: Vector3, size: number, swipe: VfxGarra.Swipe, life: number, heat: number, boom: boolean?)
+	if not VfxGarra.swipe(at, dir, size, swipe, life, heat, boom) and kit.visible(at) then
+		rip(K.aim(at, dir), size * 0.9, rad((swipe.from + swipe.to) / 2), if swipe.from > 90 then 1 else -1, life)
+	end
+end
+local COMBO = { VfxGarra.Down, VfxGarra.Back, VfxGarra.Wide }
 function VfxFera.luta(model: Model?): any
 	return K.luta({
 		blow = function(here, dir, step, _color)
-			local look = K.aim(here + dir * 2.4 + V(0, 0.4, 0), dir)
 			local flip = if step % 2 == 0 then -1 else 1
 			if step >= 5 then -- de baixo para cima
 				lunge(model, 0.15, 2.6, 0.34)
-				rip(look, 8, rad(-82), 1, 0.4)
-				rip(look * CF(0, 1, -1.4), 5.4, rad(-98), -1, 0.34)
+				paw(here + dir * 3 + V(0, 1.6, 0), dir, 10, VfxGarra.Up, 0.34, 1.6, true)
 				gust(here + dir * 4, V(0, 1, 0), 2, 8, 0.32)
 				kit.dust(K.floor(here + dir * 4), 6, kit.soil(here).color)
 			else
 				lunge(model, flip * 0.42, 0.5, 0.26)
-				rip(look, 6.4 + step * 0.5, flip * TILT[clamp(step, 1, 3)], flip, 0.34)
+				paw(here + dir * 3 + V(0, 0.7, 0), dir, 7.6 + step * 0.5, COMBO[clamp(step, 1, 3)], 0.3, 1)
 			end
-			Formas.spikes(here + dir * 5.4, INK, 5, 0.5, 4.2, 0.4, 0.2)
-			kit.sparks(here + dir * 5, HOT, 7, 24)
 		end,
 		flurry = function(here, dir, n, _color)
 			local flip = if n % 2 == 0 then -1 else 1
 			lunge(model, flip * 0.5, 0.3, 0.14)
-			rip(K.aim(here + dir * 2.6 + V(0, rand(-0.6, 1.2), 0), dir), rand(5.4, 6.8), flip * rand(0.2, 0.9), flip, 0.24)
+			paw(here + dir * rand(2.8, 3.8) + V(0, rand(0, 1.6), 0), dir, rand(6.4, 7.8), if flip > 0 then VfxGarra.Down else VfxGarra.Back, 0.24, 0.6)
 			dashes(here + dir * 1.5, here + dir * 9, 3, 2.2, 0.3, 0.16)
 			if n % 2 == 0 then
 				gust(here + dir * 5.5, dir, 1.4, 5, 0.22)
@@ -183,13 +186,11 @@ function VfxFera.luta(model: Model?): any
 		end,
 		final = function(center, ground, dir, radius, _color)
 			lunge(model, 0, 1.2, 0.36)
-			local look = K.aim(center - dir * 1.6 + V(0, 0.8, 0), dir)
-			rip(look, 8.6, rad(48), 1, 0.42)
-			rip(look, 8.6, rad(-48), -1, 0.42)
-			Formas.spikes(center, INK, 11, 1.5, radius * 0.95, 0.85, 0.3)
+			paw(center - dir * 1.4 + V(0, 1, 0), dir, 11, VfxGarra.Down, 0.4, 2, true) -- as duas patas, cruzadas
+			paw(center - dir * 1.2 + V(0, 1, 0), dir, 11, VfxGarra.Back, 0.4, 2)
+			Formas.spikes(center, INK, 9, 1.5, radius * 0.8, 0.7, 0.26)
 			gust(center, dir, 3, radius * 0.8, 0.34)
 			slam(ground, radius, 1.1)
-			kit.sparks(center, HOT, 16, 40)
 		end,
 	})
 end

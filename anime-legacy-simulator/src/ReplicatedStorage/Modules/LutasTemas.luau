@@ -8,6 +8,7 @@
 
 local K = require(script.Parent:WaitForChild("LutaKit"))
 local VfxBijudama = require(script.Parent:WaitForChild("VfxBijudama"))
+local VfxEstouroRubro = require(script.Parent:WaitForChild("VfxEstouroRubro"))
 local VfxFera = require(script.Parent:WaitForChild("VfxFera"))
 local VfxDesenho = require(script.Parent:WaitForChild("VfxDesenho"))
 local VfxMalha = require(script.Parent:WaitForChild("VfxMalha"))
@@ -452,7 +453,7 @@ LutasTemas.Special = {
 	}),
 	-- QUATRO CAUDAS: os golpes feitos com o corpo da fera (VfxFera)
 	VendavalCaudasZ = VfxFera.maos, VendavalCaudasX = VfxFera.martelo, VendavalCaudasV = VfxFera.furia, VendavalCaudasF = VfxFera.broca,
-	VendavalCaudasC = K.orb({ hold = VfxBijudama.cast, fly = VfxBijudama.fly, boom = VfxBijudama.boom }),
+	VendavalCaudasC = K.orb({ hold = VfxBijudama.cast, fly = VfxEstouroRubro.fly, boom = VfxEstouroRubro.boom }),
 	-- BIJUDAMA: cresce enquanto a tecla é segurada, sai da boca da Kurama e estoura em cúpula (VfxBijudama)
 	VendavalRikudouC = K.orb({ hold = VfxBijudama.cast, fly = VfxBijudama.fly, boom = VfxBijudama.boom }),
 	-- QUEDA DA MONTANHA: a rocha desce do céu, racha o chão e se parte

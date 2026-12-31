@@ -78,6 +78,7 @@ export type Technique = {
 	Range: number, -- Repel: alcance da esfera
 	Speed: number, -- Repel: studs por segundo; Titan: segundos entre um corte e outro
 	Charge: number, -- segundos até disparar (Domain: tempo do sinal de mão)
+	Shielded: boolean?, -- modos: ninguém o machuca durante o Charge (a cena da transformação)
 	Signs: number?, -- Repel com sinais de mão: segundos da sequência, já contados dentro de Fall
 	Fall: number?, -- Repel com cena de câmera: segundos do pedido até a batida (sem isto, Charge + distância / Speed)
 	Sign: string?, -- Domain: sinal de mão, "Cruzados" ou "Selo" (ver HandSign)
@@ -449,8 +450,8 @@ GameConfig.Kurama = { Id = "Kurama", Name = "Kurama", Label = "Kurama", Key = En
 	DamageMultiplier = 1, Radius = 60, Range = 0, Speed = 0, Charge = 1.6, Push = 28, Duration = 75, TickInterval = 0 } :: Technique
 -- QUATRO CAUDAS (tecla 4 do Vendaval): o corpo do arquivo do dono do jogo toma o lugar do personagem, de quatro patas (QuatroCaudas). As cinco teclas viram os golpes da fera
 -- (PowerConfig.TailKits) e a Bijudama sai da boca dela. Também não fica ligado junto com os outros modos; nele a tecla G não chama ninguém
-GameConfig.ModoQuatroCaudas = { Id = "ModoQuatroCaudas", Name = "Quatro Caudas", Label = "4 Caudas", Key = Enum.KeyCode.Four, Kind = "Sage", Color = Color3.fromRGB(224, 28, 30), Cooldown = 120,
-	DamageMultiplier = 1.28, Radius = 16, Range = 0, Speed = 0, Charge = 2.2, Push = 0, Duration = 90, TickInterval = 0 } :: Technique
+GameConfig.ModoQuatroCaudas = { Id = "ModoQuatroCaudas", Shielded = true, Name = "Quatro Caudas", Label = "4 Caudas", Key = Enum.KeyCode.Four, Kind = "Sage", Color = Color3.fromRGB(224, 28, 30), Cooldown = 120,
+	DamageMultiplier = 1.28, Radius = 16, Range = 0, Speed = 0, Charge = 8.6, Push = 0, Duration = 90, TickInterval = 0 } :: Technique
 -- os modos do Vendaval: o Id da técnica -> o atributo do Player que diz que ele está ligado (com "Carga" e "Until" no fim, a preparação e a hora de acabar)
 GameConfig.Modos = { ModoSabio = "Sabio", ModoRikudou = "Rikudou", ModoQuatroCaudas = "QuatroCaudas" } :: { [string]: string }
 function GameConfig.modeOf(player: Instance): string? -- "Sabio", "Rikudou", "QuatroCaudas" ou nil

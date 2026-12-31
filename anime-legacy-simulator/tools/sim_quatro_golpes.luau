@@ -58,7 +58,7 @@ local function frames(n, from) for _ = 1, n do eye(from or V(-9, 5, -12)) SIM.fr
 
 stand(300)
 fire("TechniqueRequest", four.Id, EAST)
-SIM.frames(200)
+SIM.run(four.Charge + 1)
 check(Caudas.worn(char), "a forma está ligada")
 for _, a in ipairs(kit) do a.Cooldown = 1 end
 do -- contra um inimigo comum: o concreto prende e bate três vezes, a fúria joga para o alto e crava, a broca puxa
@@ -129,9 +129,43 @@ do -- contra um inimigo comum: o concreto prende e bate três vezes, a fúria jo
 	local _, there = near(5)
 	RS.Remotes.PowerEffect:FireClient(p, p, "Vendaval", "Hit", there.Position, 1, true)
 	frames(9)
-	local claw = workspace:FindFirstChild("Rasgo", true)
-	check(claw ~= nil and claw.Material == Enum.Material.Neon, "o clique usa as garras da fera")
+	local function claws(lit) -- as garras do arquivo do dono: folhas com imagem
+		local n = 0
+		for _, d in ipairs(workspace:GetDescendants()) do
+			if d.Name == "GarraFolha" and (not lit or d:FindFirstChildOfClass("SurfaceGui").Enabled) then n += 1 end
+		end
+		return n
+	end
+	check(claws(true) >= 4, "o clique usa as garras de fogo do arquivo, as quatro de uma vez", claws(true))
+	for i = 1, 30 do
+		RS.Remotes.PowerEffect:FireClient(p, p, "Vendaval", "Hit", there.Position, i % 6 + 1, true)
+		frames(4)
+	end
+	check(claws() <= 32, "clicando sem parar, nunca passa de oito jogos de garras", claws())
+	SIM.run(26)
+	check(claws() == 0, "sem golpes, as garras saem do jogo", claws())
+	-- a explosão vermelha da Bijudama dela
+	local function count(name) local n = 0 for _, d in ipairs(workspace:GetDescendants()) do if d.Name == name then n += 1 end end return n end
+	local C = kit[3]
+	RS.Remotes.PowerEffect:FireClient(p, p, "Vendaval", C.Id, there.Position, EAST, C.Size, 0.3, 0)
+	frames(20)
+	RS.Remotes.PowerEffect:FireClient(p, p, "Vendaval", C.Id, there.Position, EAST, "tiro", 60, 0)
+	local most = 0
+	for _ = 1, 150 do frames(1) most = math.max(most, count("BlocoRubro")) end
+	check(most > 20, "a Bijudama dela parte o chão em blocos (explosão própria)", most)
+	SIM.run(9)
+	check(count("BlocoRubro") == 0 and not game:GetService("Lighting"):FindFirstChild("ClaraoRubro"), "e tudo some no fim", count("BlocoRubro"))
+	-- a cena interrompida no meio
+	p:SetAttribute("QuatroCaudas", false)
+	SIM.run(2)
+	p.PlayerGui.MainHUD.Enabled = true
+	p:SetAttribute("QuatroCaudasCarga", workspace:GetServerTimeNow() + four.Charge)
 	SIM.run(5)
+	check(form() ~= nil and p.PlayerGui.MainHUD.Enabled == false, "a cena está no meio, com a fera já no lugar")
+	p:SetAttribute("QuatroCaudasCarga", 0)
+	SIM.run(1.2)
+	check(form() == nil and p.PlayerGui.MainHUD.Enabled and not p.PlayerGui:FindFirstChild("CenaQuatroCaudas") and not game:GetService("Lighting"):FindFirstChild("CenaQuatroCaudas") and not require(RS.Modules.CameraCine).Active, "interrompida, a tela, a câmera e o corpo voltam ao normal")
+	SIM.run(3)
 end
 check(workspace:FindFirstChild("CaudaSolta", true) == nil and workspace:FindFirstChild("FeraGolpe", true) == nil, "as caudas, as mãos e os cacos dos golpes somem depois")
 print(string.format("RESULTADO GOLPES DA FERA: %d OK, %d FALHAS, %d erros de script", ok, bad, #SIM.errors))

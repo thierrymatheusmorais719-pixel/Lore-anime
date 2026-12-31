@@ -498,6 +498,13 @@ do
 					table.insert(out, string.format('{"k":"beam","b":[%s],"w":[%s],"c":[%s],"br":%s,"tex":"%s","le":%s,"z":%s,"rep":%s,"off":%s}',
 						f(a.X, a.Y, a.Z, p1.X, p1.Y, p1.Z, p2.X, p2.Y, p2.Z, b.X, b.Y, b.Z), f(d.Width0, d.Width1), table.concat(cols, ","), f(d.Brightness or 1),
 						tex(d.Texture), f(d.LightEmission or 0), f(d.ZOffset or 0), f(d.TextureMode == Enum.TextureMode.Wrap and (a.Position - b.Position).Magnitude / (d.TextureLength or 1) or d.TextureLength or 0), f((d.TextureSpeed or 0) * SIM.now % 1)))
+				elseif d.ClassName == "SurfaceGui" and d.Parent.Name == "GarraFolha" and d.Enabled then -- imagens na frente de uma peça fina (VfxGarra)
+					local cf, z = world(d.Parent), d.Parent.Size
+					for _, l in ipairs(d:GetChildren()) do
+						if l.ClassName == "ImageLabel" and l.ImageTransparency < 0.99 then
+							table.insert(out, string.format('{"k":"folha","m":[%s],"s":%s,"r":%s,"c":[%s],"br":%s,"tex":"%s","z":%s}', f(cf:GetComponents()), f(z.X * l.Size.X.Scale), f(l.Rotation), f(l.ImageColor3.R, l.ImageColor3.G, l.ImageColor3.B, 1 - l.ImageTransparency), f(d.Brightness), tex(l.Image), f(l.ZIndex)))
+						end
+					end
 				elseif d.ClassName == "BillboardGui" and d.Name == "Quadro" and d.Enabled then -- efeito desenhado quadro a quadro
 					local p, b, c = world(d.Adornee).Position, d:GetChildren()[1], d:GetChildren()[2]
 					local cell = b.ImageRectSize.Y -- X negativo = espelhado
