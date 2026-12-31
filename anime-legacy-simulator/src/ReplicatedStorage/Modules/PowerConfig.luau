@@ -37,6 +37,9 @@ export type Ability = {
 	Status: string?, -- efeito de MoveConfig.Status
 	Corre: { Time: number, Touch: number }?, -- em Dash: em vez de avançar em linha reta, a pessoa corre por `Time` segundos para onde quiser (Speed = studs/s) e o golpe estoura no primeiro alvo a `Touch` studs
 	Boca: { From: number, Range: number, Speed: number }?, -- em Orb: com o guardião em campo sai da boca dele, passa por cima de quem está perto (acertando) e só estoura entre From e Range (From maior que o Range normal)
+	Cheia: number?, -- segundos segurando até a carga cheia (o normal é CargaConfig.Full)
+	Esfera: number?, -- quantas vezes a esfera desenhada cresce com a carga cheia
+	Cresce: number?, -- quanto a carga cheia soma ao raio do golpe (3 = quatro vezes); o normal é CargaConfig.Size
 	Queda: { Wait: number, Range: number, Size: number, Share: number }?, -- em Lane: `Wait` segundos depois de sair, o golpe cai a `Range` studs num raio de `Size`, com `Share` vezes o dano
 	Firma: number?, -- em Lane: segundos plantado no lugar depois de soltar (o feixe sai das mãos)
 	Cena: { After: number, Evade: boolean?, Rivals: number? }?, -- em Burst e Strikes: cena longa (CastTime até bater + After); quem está na área fica preso até a batida (outro jogador, só nos últimos `Rivals` segundos). Evade = quem usa não apanha durante a cena
@@ -430,7 +433,7 @@ PowerConfig.SunKits = {
 	Vendaval = {
 		ability("Z", "VendavalRikudouZ", "Garras do Sol", "Garras", "🦊", "Lane", { Cost = 18, Cooldown = 3.2, Damage = 10, CastTime = 0.26, Range = 84, Size = 15, Speed = 165, Push = 16, HyperArmor = true, Marca = 17 }),
 		ability("X", "VendavalRikudouX", "Nove Caudas", "Caudas", "🔥", "Strikes", { Cost = 30, Cooldown = 9, Damage = 3.1, CastTime = 0.45, Range = 34, Size = 30, Hits = 9, Interval = 0.11, Push = 6, HyperArmor = true, Status = "Queimadura", Marca = 17 }),
-		ability("C", "VendavalRikudouC", "Bijudama", "Bijudama", "🌑", "Orb", { Cost = 50, Cooldown = 15, Damage = 32, CastTime = 1.5, Range = 230, Boca = { From = 300, Range = 520, Speed = 260 }, Size = 44, Speed = 130, Push = 34, Segura = true, Cheia = 2.6, HyperArmor = true, Breaks = true, Status = "Repulsao", Marca = 17 }),		ability("V", "VendavalRikudouV", "Rasen Shuriken Bijudama", "Shuriken", "✹", "Orb", { Cost = 80, Cooldown = 24, Damage = 14, CastTime = 1.1, Range = 140, Size = 32, Speed = 135, Hits = 1, Cortes = 7, Interval = 0.12, Push = 5, HyperArmor = true, Breaks = true, Status = "Queimadura", Marca = 17 }),
+		ability("C", "VendavalRikudouC", "Bijudama", "Bijudama", "🌑", "Orb", { Cost = 50, Cooldown = 15, Damage = 32, CastTime = 1.5, Range = 230, Boca = { From = 300, Range = 520, Speed = 260 }, Size = 44, Speed = 130, Push = 34, Segura = true, Cheia = 5, Esfera = 10, Cresce = 3, HyperArmor = true, Breaks = true, Status = "Repulsao", Marca = 17 }),		ability("V", "VendavalRikudouV", "Rasen Shuriken Bijudama", "Shuriken", "✹", "Orb", { Cost = 80, Cooldown = 24, Damage = 14, CastTime = 1.1, Range = 140, Size = 32, Speed = 135, Hits = 1, Cortes = 7, Interval = 0.12, Push = 5, HyperArmor = true, Breaks = true, Status = "Queimadura", Marca = 17 }),
 		ability("F", "VendavalRikudouF", "Muralha das Orbes", "Orbes", "⛨", "Shield", { Cost = 38, Cooldown = 18, Damage = 9, Size = 20, Hits = 9, Duration = 6, Push = 14, Marca = 17 }),
 	},
 }
@@ -456,7 +459,7 @@ fighterTexts.VendavalSenninV = "Cospe óleo, sopra o vento e o fogo toma tudo à
 fighterTexts.VendavalSenninF = "Quatro ondas de som saem do corpo e atordoam quem está em volta."
 fighterTexts.VendavalRikudouZ = "Três garras de luz dourada rasgam o chão em linha reta."
 fighterTexts.VendavalRikudouX = "Nove caudas douradas descem do alto, uma atrás da outra."
-fighterTexts.VendavalRikudouC = "Segure: a esfera negra cresce até ficar enorme. Solte para disparar; com a Kurama em campo, sai da boca dela."
+fighterTexts.VendavalRikudouC = "Segure: a esfera negra cresce até 10 vezes. Solte para disparar; com a Kurama em campo, sai da boca dela."
 fighterTexts.VendavalRikudouV = "O disco de vento com uma Bijudama no meio: voa, abre a cúpula e corta sete vezes."
 fighterTexts.VendavalRikudouF = "Nove orbes negras giram em volta do corpo e seguram nove golpes; quando quebra, elas voam para fora."
 fighterTexts.VendavalSabioZ = "Um punho de tronco cresce do braço e corre em linha reta."

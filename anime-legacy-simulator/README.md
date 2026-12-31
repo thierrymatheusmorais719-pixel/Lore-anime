@@ -516,7 +516,7 @@ Atrás dos ombros flutuam nove esferas negras lisas, sem anel. Os raios de luz e
 |---|---|---|
 | Z | Garras do Sol | três garras de luz rasgam o chão em linha reta |
 | X | Nove Caudas | nove caudas descem do alto, uma atrás da outra, e queimam |
-| C | Bijudama | **segure**: a esfera cresce por 2,6 s até o dobro do tamanho e do alcance (+50% de dano); solte para disparar. Com a Kurama em campo, sai da boca dela e quebra defesa |
+| C | Bijudama | **segure**: a esfera cresce por 5 s até 10 vezes o tamanho; o estouro pega até 4 vezes mais longe (+50% de dano); solte para disparar. Com a Kurama em campo, sai da boca dela e quebra defesa |
 | G | Kurama | chama a raposa dourada (neste modo ela fica no lugar do Gamabunta na barra) |
 
 ![Modo Rikudou](preview/modo_rikudou.png)
@@ -526,8 +526,8 @@ Atrás dos ombros flutuam nove esferas negras lisas, sem anel. Os raios de luz e
 `GuardiaoRaposa` a move sempre nas **quatro patas**: parada, usa a animação do arquivo; andando, uma pata de cada vez, presa no chão; correndo, em diagonal. Os cliques alternam quatro golpes de garra.
 Na tela do dono, some só a cauda que passa entre a câmera e ele. Não é a Enko, a raposa chefe do mapa.
 
-A **Bijudama** é o `VfxBijudama` (cliente). O tempo segurando é medido no servidor (`Combat.Carga`; `Segura` e `Cheia` no `PowerConfig`) e só vale com o Modo Rikudou ligado.
-Na boca da Kurama a esfera vai de 18 a 60 studs. Ao tocar o chão ela vira uma **cúpula de luz** (`VfxDomoLuz`): abre de uma vez com o clarão roxo, segura por volta de 2 segundos com
+A **Bijudama** é o `VfxBijudama` (cliente). O tempo segurando é medido no servidor (`Combat.Carga`; `Segura`, `Cheia` (tempo), `Esfera` (vezes que ela cresce) e `Cresce` (raio do estouro) no `PowerConfig`) e só vale com o Modo Rikudou ligado.
+Na boca da Kurama a esfera vai de 18 a 180 studs (sem ela, de 6 a 60). Ao tocar o chão ela vira uma **cúpula de luz** (`VfxDomoLuz`): abre de uma vez com o clarão roxo, segura por volta de 2 segundos com
 raios e pedras flutuando em volta e então se rompe. As malhas da cúpula vêm de `tools/fauna/domo.py`. A luz passa um pouco da área que dá dano. Não há mais nuvem de cogumelo.
 A explosão dura **4 segundos** (`VfxBijudama.Last`): a cúpula de luz fica no lugar, a câmera treme do começo ao fim (`CameraCine.earthquake`, bem mais fraco com "Reduzir movimento") e uma parede de poeira corre pelo chão para todos os lados (`VfxBijudama.wave`).
 
@@ -780,7 +780,9 @@ as quatro patas pisam uma de cada vez e não escorregam (`Passadas`; na fúria, 
 para a ponta e cada golpe é uma pose do corpo inteiro. Por dentro das juntas das patas há uma bola de pelo, para nada abrir quando dobra;
 `RaposaMovimento` guarda os quadros. Tamanho e alcance dos golpes ficam em `FoxConfig`. A raposa anterior está em `guardado/raposa_antiga`.
 
-O sopro (`OrbeRachada`, malha de `tools/fauna/orbe.py`) é uma bola preta com rachaduras roxas e fogo roxo esculpido. No chão ela estoura com o fogo do
+O sopro (`OrbeRachada`, malha de `tools/fauna/orbe.py`) é uma massa preta e branca (80% e 20%), densa e líquida, com um núcleo roxo
+aceso no meio e sem rachadura. As paredes e os veios são malhas viradas para dentro: de qualquer lado se vê o fundo dela e o núcleo na frente. Antes de sair ela ondula mole;
+no voo fica firme e o fogo roxo sai só de trás. As gotas que a formam são pretas, brancas e roxas. É a mesma na Bijudama do Modo Rikudou e no disco negro. No chão ela estoura com o fogo do
 arquivo "5 vfxs" tingido de roxo.
 
 ![](preview/enko_orbe.png)
@@ -813,7 +815,7 @@ Sem ninguém na clareira por 10 segundos, ela volta a dormir e recupera a vida. 
 |---|---|---|
 | `FoxConfig` | ReplicatedStorage > Modules | Tamanho, arena e golpes |
 | `FoxPose` | ReplicatedStorage > Modules | Corpo, patas e nove caudas independentes de nove gomos |
-| `OrbeRachada` | ReplicatedStorage > Modules | A bola preta rachada do sopro |
+| `OrbeRachada` | ReplicatedStorage > Modules | A esfera preta e branca de núcleo roxo (sopro e Bijudama) |
 | `VfxBijudama` | ReplicatedStorage > Modules | A Bijudama do Modo Rikudou: cresce segurando, voa e estoura |
 | `VfxDomoLuz` | ReplicatedStorage > Modules | A cúpula de luz e o fogo da explosão da Bijudama (Kurama e raposa do mapa) |
 | `VfxGolpes` | ReplicatedStorage > Modules | Os efeitos do pacote nos ataques dos lutadores de anime |

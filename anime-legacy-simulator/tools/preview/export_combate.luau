@@ -21,7 +21,7 @@ me.Parent = workspace
 me:PivotTo(CFrame.new(0, 3, 0))
 p.Character = me
 local fxFolder = Instance.new("Folder")
-local REAL = PART == "aura" or PART == "sinal" or PART == "onda" or PART == "guerra" or PART == "elem" or PART == "quadro" or PART == "regente" or PART == "luta" or PART == "segurar" or PART == "pacote" or PART == "dash" or PART == "kame" or PART == "clique" or PART == "orbes" or PART == "golpes" or PART == "gear5" or PART == "punho" or PART == "fogo" or PART == "roupa" or PART == "vigia" or PART == "imperfeito" or PART == "armadura" or PART == "animaossos" or PART == "animaarmadura" or PART == "animamadara" or PART == "vigiagolpes" or PART == "pisada" or PART == "olhar" or PART == "olharmadara" or PART == "nasce" or PART == "nasce2" or PART == "destroco" or PART == "neve" or PART == "eclipse" or PART == "raposa" or PART == "guardioes" or PART == "sabio" or PART == "rikudou" or PART == "vento" or PART == "animakakashi" or PART == "animashisui" or PART == "animaituchi" or PART == "animagamabunta" or PART == "animadourada" or PART == "animakurama" -- roda o ClientController de verdade
+local REAL = PART == "aura" or PART == "sinal" or PART == "onda" or PART == "guerra" or PART == "elem" or PART == "quadro" or PART == "regente" or PART == "luta" or PART == "segurar" or PART == "pacote" or PART == "dash" or PART == "kame" or PART == "clique" or PART == "orbes" or PART == "esfera" or PART == "golpes" or PART == "gear5" or PART == "punho" or PART == "fogo" or PART == "roupa" or PART == "vigia" or PART == "imperfeito" or PART == "armadura" or PART == "animaossos" or PART == "animaarmadura" or PART == "animamadara" or PART == "vigiagolpes" or PART == "pisada" or PART == "olhar" or PART == "olharmadara" or PART == "nasce" or PART == "nasce2" or PART == "destroco" or PART == "neve" or PART == "eclipse" or PART == "raposa" or PART == "guardioes" or PART == "sabio" or PART == "rikudou" or PART == "vento" or PART == "animakakashi" or PART == "animashisui" or PART == "animaituchi" or PART == "animagamabunta" or PART == "animadourada" or PART == "animakurama" -- roda o ClientController de verdade
 fxFolder.Name = if REAL then "Antiga" else "LocalFx" -- no sinal, quem cria a pasta é o ClientController
 fxFolder.Parent = workspace
 require(RS.Modules.Vfx).start(fxFolder)
@@ -78,7 +78,7 @@ local function export(name, eye, look, fov)
 				local _, solved = __MOCK_SOLVE(me)
 				d.CFrame = (solved[weld.Part0] or weld.Part0.CFrame) * weld.C0 * weld.C1:Inverse()
 			end
-			table.insert(list, part(if own then own elseif string.sub(d.Name, 1, 10) == "EstouroLuz" then "Sea:EstouroLuz/" .. string.sub(d.Name, 11) elseif d.Name == "Head" and d.Parent.Name == "Clone" then "Head" elseif d.Name == "SphereCore" then "Sea:Orbe/Casca" elseif d.Name == "SphereFlame" then "Sea:Orbe/Chama1" elseif string.sub(d.Name, 1, 7) == "Energia" then "Sea:Energia/" .. string.sub(d.Name, 8) elseif string.sub(d.Name, 1, 7) == "Glaciar" then "Sea:Glaciar/" .. string.sub(d.Name, 8) elseif string.sub(d.Name, 1, 6) == "Duelos" then "Sea:Duelos/" .. string.sub(d.Name, 7) elseif string.sub(d.Name, 1, 5) == "Lutas" and not SOLID[string.sub(d.Name, 6)] then "Sea:Lutas/" .. string.sub(d.Name, 6) elseif string.sub(d.Name, 1, 4) == "Fera" then "Sea:Fera/" .. string.sub(d.Name, 5) elseif string.sub(d.Name, 1, 8) == "Borracha" then "Sea:Borracha/" .. string.sub(d.Name, 9) elseif string.sub(d.Name, 1, 5) == "Corte" then "Sea:Corte/" .. string.sub(d.Name, 6) elseif string.sub(d.Name, 1, 7) == "Estouro" then "Sea:Estouro/" .. string.sub(d.Name, 8) elseif string.sub(d.Name, 1, 5) == "Sopro" then "Sea:Sopro/" .. string.sub(d.Name, 6) elseif string.sub(d.Name, 1, 6) == "Faisca" then "Sea:Faisca/" .. string.sub(d.Name, 7) elseif string.sub(d.Name, 1, 5) == "Nuvem" then "Sea:Nuvem/" .. string.sub(d.Name, 6) elseif string.sub(d.Name, 1, 6) == "Cupula" then "Sea:Cupula/" .. string.sub(d.Name, 7) elseif string.sub(d.Name, 1, 9) == "Santuario" then "Sea:Santuario/" .. string.sub(d.Name, 10) elseif string.sub(d.Name, 1, 6) == "Rochas" then "Sea:Rochas/" .. string.sub(d.Name, 7) elseif string.sub(d.Name, 1, 3) == "Lua" then "Sea:Lua/" .. string.sub(d.Name, 4) elseif string.sub(d.Name, 1, 7) == "Meteoro" then "Sea:Meteoro/" .. string.sub(d.Name, 8) elseif string.sub(d.Name, 1, 6) == "Zenite" and (d.Name == "ZeniteRock" or d.Name == "ZeniteGlow") then "Sea:Meteoro/" .. string.sub(d.Name, 7) elseif string.sub(d.Name, 1, 8) == "Explosao" then "Sea:Explosao/" .. string.sub(d.Name, 9) elseif giant then "Sea:Colosso/" .. (if string.find(d.Name, "Sword") then "Sword" else d.Name) else d.Shape and d.Shape.Name or "Block", d.Size, d.CFrame, d.Color, d.Material.Name, d.Transparency or 0))
+			table.insert(list, part(if own then own elseif string.sub(d.Name, 1, 10) == "EstouroLuz" then "Sea:EstouroLuz/" .. string.sub(d.Name, 11) elseif d.Name == "Head" and d.Parent.Name == "Clone" then "Head" elseif d.Name == "SphereCore" then "Sea:Orbe/Parede" elseif d.Name == "SphereThread" then "Sea:Orbe/Fios" elseif d.Name == "SphereGlow" then "Sea:Orbe/Brilho" elseif d.Name == "SphereHalo" then "Sea:Orbe/Halo" elseif d.Name == "SphereFlame" then "Sea:Orbe/Chama1" elseif string.sub(d.Name, 1, 7) == "Energia" then "Sea:Energia/" .. string.sub(d.Name, 8) elseif string.sub(d.Name, 1, 7) == "Glaciar" then "Sea:Glaciar/" .. string.sub(d.Name, 8) elseif string.sub(d.Name, 1, 6) == "Duelos" then "Sea:Duelos/" .. string.sub(d.Name, 7) elseif string.sub(d.Name, 1, 5) == "Lutas" and not SOLID[string.sub(d.Name, 6)] then "Sea:Lutas/" .. string.sub(d.Name, 6) elseif string.sub(d.Name, 1, 4) == "Fera" then "Sea:Fera/" .. string.sub(d.Name, 5) elseif string.sub(d.Name, 1, 8) == "Borracha" then "Sea:Borracha/" .. string.sub(d.Name, 9) elseif string.sub(d.Name, 1, 5) == "Corte" then "Sea:Corte/" .. string.sub(d.Name, 6) elseif string.sub(d.Name, 1, 7) == "Estouro" then "Sea:Estouro/" .. string.sub(d.Name, 8) elseif string.sub(d.Name, 1, 5) == "Sopro" then "Sea:Sopro/" .. string.sub(d.Name, 6) elseif string.sub(d.Name, 1, 6) == "Faisca" then "Sea:Faisca/" .. string.sub(d.Name, 7) elseif string.sub(d.Name, 1, 5) == "Nuvem" then "Sea:Nuvem/" .. string.sub(d.Name, 6) elseif string.sub(d.Name, 1, 6) == "Cupula" then "Sea:Cupula/" .. string.sub(d.Name, 7) elseif string.sub(d.Name, 1, 9) == "Santuario" then "Sea:Santuario/" .. string.sub(d.Name, 10) elseif string.sub(d.Name, 1, 6) == "Rochas" then "Sea:Rochas/" .. string.sub(d.Name, 7) elseif string.sub(d.Name, 1, 3) == "Lua" then "Sea:Lua/" .. string.sub(d.Name, 4) elseif string.sub(d.Name, 1, 7) == "Meteoro" then "Sea:Meteoro/" .. string.sub(d.Name, 8) elseif string.sub(d.Name, 1, 6) == "Zenite" and (d.Name == "ZeniteRock" or d.Name == "ZeniteGlow") then "Sea:Meteoro/" .. string.sub(d.Name, 7) elseif string.sub(d.Name, 1, 8) == "Explosao" then "Sea:Explosao/" .. string.sub(d.Name, 9) elseif giant then "Sea:Colosso/" .. (if string.find(d.Name, "Sword") then "Sword" else d.Name) else d.Shape and d.Shape.Name or "Block", d.Size, d.CFrame, d.Color, d.Material.Name, d.Transparency or 0))
 		end
 	end
 	local waves = workspace:FindFirstChild("OndasGear5")
@@ -412,6 +412,26 @@ if REAL then -- expansão de domínio com o ClientController real: sinal de mão
 			gone = f
 			export((if high then "kamealta_" else "kame_") .. n, shot[2][1] :: any, shot[2][2] :: any, shot[2][3] :: any)
 		end
+	end
+	if PART == "esfera" then -- a esfera da Bijudama sozinha: mole antes de sair (de três lados) e esticada no voo
+		local orb: any = nil
+		task.spawn(function() orb = require(RS.Modules.OrbeRachada).new(require(RS.Modules.Vfx).kit.folder()) end)
+		for _ = 1, 900 do if orb then break end SIM.frames(1) end
+		local at, n = ORIGIN + V(0, 16, 0), 0
+		local function shot(wind, eye)
+			for _ = 1, 50 do
+				SIM.frames(1)
+				orb.set(at, 20, wind)
+			end
+			n += 1
+			export("esfera_" .. n, at + eye, at, 50)
+		end
+		shot(V(0, 0, 0), V(0, 2, -32))
+		shot(V(0, 0, 0), V(-26, 12, -16))
+		shot(V(0, 0, 0), V(30, -6, 6))
+		shot(V(0, 0, -1), V(-32, 4, -6))
+		orb.destroy()
+		return
 	end
 	if PART == "orbes" then -- as esferas dos arquivos do dono (OrbeModelo). GUERRA = "naruto" ou "gojo"
 		local PC = require(RS.Modules.PowerConfig)
@@ -992,12 +1012,12 @@ if REAL then -- expansão de domínio com o ClientController real: sinal de mão
 			p:SetAttribute("ChargeId", a.Id)
 			run(30)
 			side("3segura")
-			run(66)
+			run(130)
 			side("4cresce")
-			run(66)
+			run(150)
 			side("5cheia")
 			p:SetAttribute("ChargeId", "")
-			fire:FireClient(p, p, "Vendaval", a.Id, ORIGIN, AHEAD, a.Size * 2, 0.45, 1)
+			fire:FireClient(p, p, "Vendaval", a.Id, ORIGIN, AHEAD, a.Size * 4, 0.45, 1)
 			run(28)
 			fire:FireClient(p, p, "Vendaval", a.Id, ORIGIN, AHEAD, "tiro", 480, 1)
 			local last = 0

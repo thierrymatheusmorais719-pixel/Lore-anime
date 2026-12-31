@@ -737,7 +737,7 @@ Draw.VendavalSenninF = K.burst({
 --------------------------------------------------------------------------------
 -- MODO RIKUDOU
 --------------------------------------------------------------------------------
--- RASEN SHURIKEN BIJUDAMA: a esfera negra rachada no meio do disco, com foices de luz roxa e dourada
+-- RASEN SHURIKEN BIJUDAMA: a esfera negra no meio do disco, com foices de luz roxa e dourada
 Draw.VendavalRikudouV = shuriken({ c = VIOLET, hot = rgb(255, 214, 110), line = rgb(255, 60, 90) }, 16, true)
 
 -- MURALHA DAS ORBES: nove esferas negras lisas correm em volta do corpo; ao quebrar, saem todas para fora

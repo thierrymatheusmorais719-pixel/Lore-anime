@@ -1,6 +1,6 @@
 --!strict
 -- VfxBijudama (ModuleScript) — ReplicatedStorage > Modules > VfxBijudama
--- A BIJUDAMA do Modo Rikudou, do começo ao fim: a esfera rachada cresce enquanto a tecla é segurada (na boca da Kurama, se ela estiver em campo),
+-- A BIJUDAMA do Modo Rikudou, do começo ao fim: a esfera cresce enquanto a tecla é segurada (na boca da Kurama, se ela estiver em campo),
 -- voa rasgando o ar, para no lugar, encolhe e estoura por 4 SEGUNDOS: clarão, a cúpula de luz que abre de uma vez, segura fervendo e rompe em fogo (VfxDomoLuz),
 -- o chão tremendo do começo ao fim e uma parede de poeira que sai da explosão e passa por cima de tudo em volta.
 -- Só desenho, no CLIENTE: o tempo segurando, o raio e o dano são do servidor (Combat.Carga e Combat.Elementos).
@@ -15,6 +15,7 @@ local GuiService = game:GetService("GuiService")
 local Lighting = game:GetService("Lighting")
 local AudioConfig = require(script.Parent:WaitForChild("AudioConfig"))
 local PowerConfig = require(script.Parent:WaitForChild("PowerConfig"))
+local CargaConfig = require(script.Parent:WaitForChild("CargaConfig"))
 local kit, Formas, V, CF, ANG, TAU = K.kit, K.Formas, K.V, K.CF, K.ANG, K.TAU
 local rgb = Color3.fromRGB
 local UP = Vector3.yAxis
@@ -25,20 +26,31 @@ VfxBijudama.Last = 4 -- segundos de explosão
 VfxBijudama.Id = "VendavalRikudouC"
 VfxBijudama.Mouths = {} :: { [Model]: () -> Vector3 } -- quem está com a Kurama em campo: a frente da boca dela (GuardiaoCliente)
 
--- diâmetro da esfera com a carga `k` (0 a 1): na boca da Kurama ela é enorme
+-- as gotas que ela puxa são da mesma massa: preta, com uma branca e uma roxa em cada cinco
+local function tint(i: number): Color3
+	return if i % 5 == 0 then rgb(232, 226, 245) elseif i % 5 == 2 then VIOLET else rgb(10, 7, 16)
+end
+-- diâmetro da esfera com a carga `k` (0 a 1): cheia, ela tem dez vezes o tamanho do começo (PowerConfig: Esfera). Na boca da Kurama tudo é três vezes maior
 local function sizeOf(k: number, giant: boolean): number
-	return if giant then 18 + 42 * k else 6 + 13 * k
+	return (if giant then 18 else 6) * CargaConfig.shown(k, PowerConfig.ability("Vendaval", VfxBijudama.Id))
 end
 -- a carga com que o golpe saiu, tirada do tamanho dele
 local function chargeOf(ability: any): number
 	local base: any = PowerConfig.ability("Vendaval", VfxBijudama.Id)
-	return if base then math.clamp(ability.Size / base.Size - 1, 0, 1) else 0
+	return if base then CargaConfig.chargeOf(ability, base) else 0
 end
 -- onde fica o meio da esfera: na frente da boca, ou acima da cabeça de quem usa. Quanto maior, mais longe
 local function spot(model: Model?, body: CFrame, size: number): Vector3
 	local mouth = model and VfxBijudama.Mouths[model]
 	if mouth then
-		return mouth() + body.LookVector * size * 0.42
+		local at = mouth() + body.LookVector * math.max(size * 0.42, size * 0.5 - 6) -- encosta na boca sem engolir a cabeça
+		if size > 40 then -- muito grande, ela sobe em vez de afundar no chão
+			local ground = Formas.land(at, 200)
+			if ground ~= at then
+				at = V(at.X, math.max(at.Y, ground.Y + size * 0.53), at.Z)
+			end
+		end
+		return at
 	end
 	return body.Position + V(0, 4.2 + size * 0.55, 0) + body.LookVector * 1.5
 end
@@ -54,7 +66,7 @@ local function near(p: Vector3, far: number, power: number, time: number)
 	end
 end
 
--- ENQUANTO SEGURA (SegurarPoder): a esfera cresce com a carga; pingos roxos e vermelhos entram nela, anéis se fecham em volta e o chão treme e solta pedras
+-- ENQUANTO SEGURA (SegurarPoder): a esfera cresce com a carga; gotas pretas, brancas e roxas entram nela, anéis se fecham em volta e o chão treme e solta pedras
 function VfxBijudama.hold(root: BasePart, life: number, keep: (thing: any) -> ()): (t: number, k: number) -> ()
 	local model = root.Parent :: Model
 	local orb: OrbeRachada.Orbe?, over = nil, false
@@ -75,7 +87,7 @@ function VfxBijudama.hold(root: BasePart, life: number, keep: (thing: any) -> ()
 	end)
 	local drops = {}
 	for i = 1, K.many(22) do
-		local piece = K.piece("Gota", root.CFrame, V(0.1, 0.1, 0.1), if i % 2 == 0 then VIOLET else BLOOD, life, false)
+		local piece = K.piece("Gota", root.CFrame, V(0.1, 0.1, 0.1), tint(i), life, false)
 		keep(piece.part)
 		drops[i] = piece
 	end
@@ -90,24 +102,24 @@ function VfxBijudama.hold(root: BasePart, life: number, keep: (thing: any) -> ()
 		for i, piece in ipairs(drops) do
 			local close = (i / #drops + t * (1.3 + k)) % 1 -- vêm de todos os lados e somem dentro dela
 			local far = size * (0.45 + 1.7 * (1 - close) ^ 1.4)
-			local s = size * 0.085 * math.min(1, close * 5) * (1.2 - 0.6 * close)
+			local s = size * (0.085 - 0.04 * k) * math.min(1, close * 5) * (1.2 - 0.6 * close)
 			piece.move(CF(at) * ANG(i * 1.9, i * 2.4 + t * 2.6, 0) * CF(0, 0, far) * ANG(math.rad(90), 0, 0), V(s, s * 2.6, s))
 		end
 		local ground = K.floor(root.Position)
 		if t > ringAt then
 			ringAt = t + 0.5 - 0.22 * k
-			kit.groundRing(ground + V(0, 0.4, 0), if k >= 1 then BLOOD else VIOLET, (if giant then 46 else 14) * (0.7 + 0.6 * k), 0.45, 1 + k)
+			kit.groundRing(ground + V(0, 0.4, 0), if k >= 1 then BLOOD else VIOLET, math.max((if giant then 46 else 14) * (0.7 + 0.6 * k), size * 0.75), 0.45, 1 + k)
 			near(at, 420, 0.25 + 0.55 * k, 0.3)
 		end
 		if t > stoneAt then
 			stoneAt = t + 0.4
-			kit.debris(ground, if giant then 26 else 6, 3 + math.floor(4 * k), 26 + 22 * k, 1)
+			kit.debris(ground, math.max(if giant then 26 else 6, size * 0.35), 3 + math.floor(4 * k), 26 + 22 * k, 1)
 		end
 		if k >= 1 and not full then -- cheia: um estalo de luz avisa que é a hora
 			full = true
 			kit.flash(at, VIOLET, size * 0.35)
 			Formas.windDome(at, size * 0.9, 7, size * 0.05, PALE, 0.4)
-			kit.cracks(ground, if giant then 40 else 12, VIOLET, 8, 2)
+			kit.cracks(ground, math.max(if giant then 40 else 12, size * 0.4), VIOLET, 8, 2)
 		end
 	end
 end
@@ -119,7 +131,7 @@ function VfxBijudama.cast(s: K.Scene, body: CFrame, time: number)
 	local root = model and model:FindFirstChild("HumanoidRootPart")
 	local orb = OrbeRachada.new(kit.folder())
 	local size = sizeOf(k, model ~= nil and VfxBijudama.Mouths[model] ~= nil)
-	K.swarm({ n = K.many(16), mesh = "Gota", size = size * 0.09, life = time, color = function(i) return if i % 2 == 0 then VIOLET else BLOOD end, at = function(i, t)
+	K.swarm({ n = K.many(16), mesh = "Gota", size = size * 0.09, life = time, color = tint, at = function(i, t)
 		local close = (i / 16 + t * 2.6) % 1
 		return CF(orb.Position) * ANG(i * 1.9, i * 2.4 + t * 4, 0) * CF(0, 0, size * (0.5 + 1.6 * (1 - close)))
 	end })
@@ -141,7 +153,7 @@ function VfxBijudama.fly(s: K.Scene, along: (t: number) -> CFrame, time: number)
 	local size = sizeOf(chargeOf(s.ability), giant)
 	local orb = OrbeRachada.new(kit.folder())
 	local from = if giant then spot(model, K.aim(s.pos, s.dir), size) else along(0).Position + V(0, size * 0.4, 0)
-	local goal = Formas.land(along(1).Position, 40) + V(0, size * 0.2, 0)
+	local goal = Formas.land(along(1).Position, 40) + V(0, size * 0.52, 0) -- encosta no chão sem afundar
 	local way = if (goal - from).Magnitude > 1 then (goal - from).Unit else s.dir
 	kit.flash(from, VIOLET, size * 0.4)
 	Formas.thrust(from, way, size * 4, size * 0.8, VIOLET, 0.35)
@@ -153,7 +165,9 @@ function VfxBijudama.fly(s: K.Scene, along: (t: number) -> CFrame, time: number)
 		while os.clock() - born < time do
 			local k = (os.clock() - born) / time
 			local p = from:Lerp(goal, math.min(1, k / 0.8))
-			orb.set(p, size * (1 - 0.6 * math.clamp((k - 0.8) / 0.2, 0, 1)), if k < 0.8 then -way else Vector3.zero) -- no alvo ela é sugada para dentro: um respiro antes do estouro
+			local suck = math.clamp((k - 0.8) / 0.2, 0, 1)
+			p -= V(0, size * 0.32 * suck, 0) -- encolhendo, ela desce junto
+			orb.set(p, size * (1 - 0.6 * suck), if k < 0.8 then -way else Vector3.zero) -- no alvo ela é sugada para dentro: um respiro antes do estouro
 			if k >= ringAt and k < 0.8 then -- o ar se abre em anéis atrás dela
 				ringAt = k + 0.22
 				kit.ring(K.aim(p, way) * ANG(math.rad(90), 0, 0), PALE, size * 1.5, size * 1.38, 0.4, 0.35)

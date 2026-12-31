@@ -1,44 +1,57 @@
-"""Orbe do sopro da Enko, desenho próprio do jogo: placas pretas de casca, separadas por rachaduras tortas (a luz roxa é uma bola acesa por baixo,
-que aparece só onde a casca abriu), e as línguas de fogo roxo que saem dela, esculpidas em volume. Raio 1 (a casca); chama com 1 de altura.
+"""Esfera do sopro da Enko e da Bijudama, desenho próprio do jogo: bola preta com um núcleo roxo aceso no meio, sem rachadura. A parede e os fios são virados
+para dentro, então de qualquer lado se vê o fundo preto de líquido grosso (80% preto, 20% branco) e, na frente dele, o núcleo. Mais as línguas de fogo roxo do voo.
+Raio 1 (a parede); chama com 1 de altura.
 
-Uso: python orbe.py pasta_saida [foto.png]
+Uso: python orbe.py pasta_saida
 """
 import sys
-from scipy.spatial import SphericalVoronoi
+from scipy.spatial import ConvexHull
 from sculpt import *
 
 rng = np.random.default_rng(11)
 W3 = {"base": (255, 255, 255)}
 unit = lambda v: np.asarray(v, float) / max(1e-9, np.linalg.norm(v))
-def wob(p, s): return math.sin(p[0] * s + 1.7 * math.sin(p[1] * s * .8)) * math.sin(p[1] * s * 1.1 + 2) + math.sin(p[2] * s * 1.3 + 1.2 * math.sin(p[0] * s * .6)) * .6
-def crack(a, b, n=3): # beirada quebrada entre dois cantos: igual para as duas placas vizinhas
-    r = np.random.default_rng(int(abs(a @ (3.1, 5.7, 9.3) + b @ (3.1, 5.7, 9.3)) * 1e6) % 2 ** 32); flip = tuple(a) > tuple(b); pts = [b, a] if flip else [a, b]; amp = .2 * np.linalg.norm(a - b)
-    for _ in range(n):
-        out = [pts[0]]
-        for p, q in zip(pts, pts[1:]): side = unit(np.cross(p, q)); out += [unit((p + q) / 2 + side * amp * r.uniform(-1, 1)), q]
-        pts, amp = out, amp * .5
-    return pts[::-1] if flip else pts
-def casca(count=38):
-    i = np.arange(count) + .5; z = 1 - 2 * i / count; a = i * 2.39996; r = np.sqrt(1 - z * z); P = np.column_stack([r * np.cos(a), r * np.sin(a), z]) + rng.normal(0, .13, (count, 3)); P /= np.linalg.norm(P, axis=1, keepdims=True)
-    sv = SphericalVoronoi(P); sv.sort_vertices_of_regions(); m = Mesh(); C = []
-    for c, reg in zip(P, sv.regions):
-        rim = []
-        for k in range(len(reg)): rim += crack(sv.vertices[reg[k]], sv.vertices[reg[(k + 1) % len(reg)]], 2)[:-1]
-        mid = unit(np.mean(rim, 0)); high = 1 + rng.uniform(-.015, .03); edge = []
-        for p in rim: # a rachadura é larga em uns lugares e um fio em outros
-            wide = .012 + .05 * max(0, .5 + .5 * wob(p, 2.6)) ** 1.6; way = mid - p; edge.append(unit(p + unit(way) * min(wide, np.linalg.norm(way) * .6)))
-        n = len(edge); rows, tone = [], []
-        for t, h, s in ((.42, 1.0, .5), (.8, .996, .62), (.96, .982, 1.0), (1, .955, 1.6), (1, .8, 2.6)): rows.append([unit(mid + (p - mid) * t) * (h * high + .012 * wob(p * t + mid, 9) * (t < .95)) for p in edge]); tone.append(s)
-        V_ = [mid * high] + [p for row in rows for p in row]; T = [(0, 1 + k, 1 + (k + 1) % n) for k in range(n)]
-        for q in range(4):
-            for k in range(n): a, b = 1 + q * n + k, 1 + q * n + (k + 1) % n; T += [(a, a + n, b + n), (a, b + n, b)]
-        V_ = np.array(V_); N = np.zeros_like(V_); T2 = []
-        for t in T:
-            g = np.cross(V_[t[1]] - V_[t[0]], V_[t[2]] - V_[t[0]]); w = np.mean(V_[list(t)], 0); s = 1 if g @ (w - mid * .6) > 0 else -1; T2.append(t if s > 0 else (t[0], t[2], t[1]))
-            for q in t: N[q] += g * s
-        N /= np.maximum(np.linalg.norm(N, axis=1, keepdims=True), 1e-9); m.add(V_, N, T2, "base"); C += [.42] + [s for s in tone for _ in range(n)]
-    table = {tuple(np.round(p, 4)): c for p, c in zip(m.P, C)}
-    def look(p, n, g): c = table[tuple(np.round(p, 4))]; return np.clip(np.array((20, 14, 28)) * c + max(0, c - 1) * np.array((44, 6, 78)), 0, 255) / 255
+def bola(n, r=1.): # pontos espalhados por igual na esfera e os triângulos virados PARA DENTRO: de fora só se vê o fundo dela, nunca a parte da frente
+    i = np.arange(n) + .5; z = 1 - 2 * i / n; a = i * 2.39996; q = np.sqrt(1 - z * z); P = np.column_stack([q * np.cos(a), q * np.sin(a), z]); T = []
+    for t in ConvexHull(P).simplices:
+        s = np.cross(P[t[1]] - P[t[0]], P[t[2]] - P[t[0]]) @ P[t[0]]; T.append(tuple(int(k) for k in (t if s < 0 else t[::-1])))
+    return P * r, T
+def lento(P): # onda larga e lisa: serve para entortar tudo como um líquido grosso
+    x, y, z = P.T; return np.column_stack([np.sin(2.1 * y + 1.3 * np.sin(1.7 * z)), np.sin(2.4 * z + 1.1 * np.sin(1.9 * x) + 1), np.sin(1.9 * x + 1.4 * np.sin(2.2 * y) + 2)])
+def torto(P): # a mesma correnteza entorta tudo junto: os veios dobram lado a lado e nunca se cruzam
+    Q = P + .17 * lento(P * .9 + .6); Q = Q + .06 * lento(Q * 2.2 + 1.7); return Q / np.linalg.norm(Q, axis=1, keepdims=True)
+def parede(): # a massa: preta, ondulada como líquido pesado, quase sem cor nas dobras
+    P, T = bola(5200); lump = 1 + .034 * (lento(P * 1.25)[:, 0] + .6 * lento(P * 2 + 2)[:, 1]); H = P * lump[:, None]; k = np.clip((lump - lump.min()) / (lump.max() - lump.min()), 0, 1) ** 2.4
+    m = Mesh(); m.add(H, -P, T, "base"); table = {tuple(np.round(p, 6)): (np.array((4, 3, 8.)) * (1 - q) + np.array((17, 8, 38.)) * q) / 255 for p, q in zip(m.P, k)}
+    return m, lambda p, n, g: table[tuple(np.round(p, 6))]
+BRANCO = .2 # a medida pedida: 80% preto, 20% branco (somando as duas camadas de veios que o jogo desenha: uma inteira e uma a 0,82)
+def fios(n=34): # os veios brancos: fitas lisas que nascem e morrem em ponta, engrossam e afinam; beirada roxa, meio branco
+    r = np.random.default_rng(12); todos = []; N = 44; PALE, EDGE = np.array((226, 220, 242.)), np.array((66, 26, 150.))
+    for k in range(n):
+        z0 = -.93 + 1.86 * (k + .5) / n; a0 = k * 2.4 + r.uniform(-.4, .4); span = r.uniform(1.3, 3.4); s = r.uniform(0, 6); wide = r.choice((.008, .016, .03, .046), p=(.3, .32, .24, .14)); lean = r.uniform(-.05, .05); A = a0 + span * np.linspace(0, 1, N + 1); z = np.clip(z0 + lean * np.linspace(-1, 1, N + 1), -.97, .97); q = np.sqrt(1 - z * z)
+        todos.append((torto(np.column_stack([q * np.cos(A), q * np.sin(A), z])), wide, s))
+    def monta(grow):
+        m = Mesh(); tone = []; area = 0
+        for line, wide, s in todos:
+            V_, T, rows = [], [], []
+            for i, p in enumerate(line):
+                way = unit(line[min(N, i + 1)] - line[max(0, i - 1)]); side = np.cross(p, way); w = grow * wide * math.sin(math.pi * (i / N) ** .75) ** .7 * (1 + .45 * math.sin(i * .21 + s)) + .0006
+                for e, c in ((1, EDGE), (.66, PALE), (-.66, PALE), (-1, EDGE)): V_.append(unit(p + side * w * e) * .93); tone.append(c / 255)
+                if i: area += 2 * .66 * w * np.linalg.norm(line[i] - line[i - 1])
+            for i in range(N):
+                for e in range(3): x = 4 * i + e; T += [(x, x + 4, x + 1), (x + 1, x + 4, x + 5)]
+            V_ = np.array(V_); mid = T[3 * N]; g = np.cross(V_[mid[1]] - V_[mid[0]], V_[mid[2]] - V_[mid[0]])
+            if g @ V_[mid[0]] > 0: T = [(x, z, y) for x, y, z in T]
+            m.add(V_, -V_, T, "base")
+        return m, tone, area / (4 * math.pi) * (1 + .82 ** 2)
+    grow = 1.
+    for _ in range(4): m, tone, white = monta(grow); grow *= BRANCO / white
+    print("branco no total: %.1f%% (largura x%.2f)" % (100 * white, grow)); table = {tuple(np.round(p, 6)): c for p, c in zip(m.P, tone)}
+    return m, lambda p, n, g: table[tuple(np.round(p, 6))]
+def camadas(radii, inner, outer, n=520): # luz macia: bolas quase transparentes uma dentro da outra (de fora para dentro), só o fundo de cada uma
+    m = Mesh(); a, b = radii[-1], radii[0]
+    for r in radii: P, T = bola(n, r); m.add(P, -P / r, T, "base")
+    def look(p, n, g): k = (np.linalg.norm(p) - a) / (b - a); return (np.array(inner, float) * (1 - k) + np.array(outer, float) * k) / 255
     return m, look
 def chama(seed): # labareda: corpo cheio que torce para cima e solta duas pontas
     r = np.random.default_rng(seed); s = r.uniform(0, 6)
@@ -53,11 +66,8 @@ def chama(seed): # labareda: corpo cheio que torce para cima e solta duas pontas
     def look(p, n, g): k = float(np.clip(p[2] * 1.15 + .1 * math.sin(p[0] * 14 + s), 0, 1)); return (LOW + (MID - LOW) * min(1, k * 2.4) if k < .42 else MID + (TOP - MID) * (k - .42) / .58) / 255
     return m, look
 def main():
-    reset(); items = []; shots = []
-    for name, (m, look) in (("Casca", casca()), ("Chama1", chama(1)), ("Chama2", chama(5)), ("Chama3", chama(9))): items.append((name, m, W3, look, V(0, 0, 0), None))
-    export("Orbe", items, sys.argv[1], "Modelo original do jogo")
-    if len(sys.argv) > 2:
-        ball = sculpt(lambda p: np.linalg.norm(p, axis=1) - .9, (-1,) * 3, (1,) * 3, .06, 3000); shots = [(items[0][1], W3, items[0][3], None), (ball, {"base": (176, 70, 255)}, None, None)]
-        for k in range(3): M = np.eye(4); M[:3, 3] = V(1.7 + k * .9, 0, -.4); shots.append((items[1 + k][1], W3, items[1 + k][3], M))
-        photo(shots, sys.argv[2], (1.2, -7, 1.2), (1.2, 0, 0), 50, (1300, 700), (1, 2, 3, 4))
+    reset()
+    todos = (("Parede", parede()), ("Fios", fios()), ("Brilho", camadas(.13 + .42 * np.linspace(1, .05, 17) ** 1.9, (176, 96, 255), (58, 14, 150))), ("Halo", camadas(1.16 + .4 * np.linspace(1, 0, 14) ** 1.8, (140, 60, 255), (100, 30, 230))),
+             ("Chama1", chama(1)), ("Chama2", chama(5)), ("Chama3", chama(9)))
+    export("Orbe", [(name, m, W3, look, V(0, 0, 0), None) for name, (m, look) in todos], sys.argv[1], "Modelo original do jogo")
 if __name__ == "__main__": main()

@@ -424,7 +424,7 @@ function EFFECT.FoxLeap(spot, extra)
 	Audio.play("Blast", 0.9, 0.8, spot)
 end
 
--- O SOPRO: bola preta de rachaduras roxas (OrbeRachada). Cresce na boca dela, voa com o fogo deitado para trás e estoura no chão.
+-- O SOPRO: massa preta e branca com núcleo roxo (OrbeRachada). Cresce na boca dela, voa com o fogo deitado para trás e estoura no chão.
 local VIOLET, PALE, SOOT = rgb(168, 60, 255), rgb(232, 190, 255), rgb(26, 14, 38)
 local held: OrbeRachada.Orbe? = nil
 
@@ -669,7 +669,7 @@ function EFFECT.FoxDash(goal, extra)
 	end
 end
 
--- AS BIJUDAMAS MENORES: a mesma esfera rachada em tamanho pequeno; no gráfico baixo, só a bola preta com a chama roxa, porque caem várias juntas
+-- AS BIJUDAMAS MENORES: a mesma esfera em tamanho pequeno; no gráfico baixo, só a bola preta com a chama roxa, porque caem várias juntas
 local function small(): OrbeRachada.Orbe?
 	return if Graphics.Current.Effects >= 0.6 then OrbeRachada.new(folder) else nil
 end

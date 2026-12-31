@@ -543,7 +543,7 @@ function shapes.Strikes(c)
 			local q, r = math.random() * math.pi * 2, c.size * math.sqrt(math.random())
 			local spot = if target then target.root.Position else center + Vector3.new(math.cos(q) * r, 0, math.sin(q) * r)
 			combat.effect:FireAllClients(c.player, c.power.Id, a.Id, spot, c.dir, "golpe", nil, c.grow)
-			strikeAll(c, Targets.around(c.player, spot, 7 * CargaConfig.size(c.grow)), spot)
+			strikeAll(c, Targets.around(c.player, spot, 7 * CargaConfig.size(c.grow, a)), spot)
 			task.wait(a.Interval)
 		end
 	end)
@@ -681,7 +681,7 @@ function Elementos.cast(player: Player, power: GameConfig.Power, ability: Abilit
 	local grow = charge or 0
 	local c: Cast = {
 		player = player, power = power, ability = ability, root = root, dir = dir,
-		size = ability.Size * (if awake and ability.Shape ~= "Cone" then PowerConfig.Awake.Size else 1) * CargaConfig.size(grow),
+		size = ability.Size * (if awake and ability.Shape ~= "Cone" then PowerConfig.Awake.Size else 1) * CargaConfig.size(grow, ability),
 		extra = if awake and (ability.Shape == "Bolt" or ability.Shape == "Chain" or ability.Shape == "Strikes") then PowerConfig.Awake.Bolts else 0,
 		scale = (1 + ability.Scaling * (level - 1)) * CargaConfig.damage(grow),
 		grow = grow,

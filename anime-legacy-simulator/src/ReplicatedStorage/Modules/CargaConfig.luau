@@ -29,8 +29,16 @@ local CargaConfig = {
 
 local SHAPES: { [string]: boolean } = { Bolt = true, Burst = true, Lane = true, Cone = true, Orb = true, Strikes = true }
 
-function CargaConfig.size(k: number): number
-	return 1 + CargaConfig.Size * k
+function CargaConfig.size(k: number, ability: PowerConfig.Ability?): number
+	return 1 + ((ability and ability.Cresce) or CargaConfig.Size) * k
+end
+-- quantas vezes maior a pessoa VÊ o golpe (a Bijudama cresce mais do que o raio do estouro)
+function CargaConfig.shown(k: number, ability: PowerConfig.Ability?): number
+	return if ability and ability.Esfera then 1 + (ability.Esfera - 1) * k else CargaConfig.size(k, ability)
+end
+-- o caminho de volta: a carga de uma cópia feita por `grown`
+function CargaConfig.chargeOf(ability: PowerConfig.Ability, base: PowerConfig.Ability): number
+	return math.clamp((ability.Size / base.Size - 1) / (base.Cresce or CargaConfig.Size), 0, 1)
 end
 function CargaConfig.damage(k: number): number
 	return 1 + CargaConfig.Damage * k
@@ -47,6 +55,11 @@ end
 function CargaConfig.full(powerId: any, id: any): number
 	local ability: any = PowerConfig.ability(powerId, id)
 	return if ability and ability.Cheia then ability.Cheia else CargaConfig.Full
+end
+
+-- segundos até o servidor esquecer a carga: sempre sobra tempo depois de cheia
+function CargaConfig.limit(powerId: any, id: any): number
+	return math.max(CargaConfig.Limit, CargaConfig.full(powerId, id) + CargaConfig.Rest + 1.5)
 end
 
 -- `mode` = o modo ligado (GameConfig.kitOf)
@@ -84,9 +97,9 @@ function CargaConfig.grown(ability: PowerConfig.Ability, k: number): PowerConfig
 	end
 	local copy = table.clone(ability) :: any
 	if ability.Shape == "Cone" then
-		copy.Range = ability.Range * CargaConfig.size(k)
+		copy.Range = ability.Range * CargaConfig.size(k, ability)
 	else
-		copy.Size = ability.Size * CargaConfig.size(k)
+		copy.Size = ability.Size * CargaConfig.size(k, ability)
 	end
 	return copy
 end

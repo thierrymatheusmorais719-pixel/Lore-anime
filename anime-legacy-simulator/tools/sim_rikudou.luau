@@ -440,11 +440,25 @@ do
 	end
 	check(C.allows("Vendaval", a.Id, false, "Rikudou") and not C.allows("Vendaval", a.Id, false) and not C.allows("Vendaval", list[1].Id, false, "Rikudou"), "só a Bijudama cresce segurando, e só no Modo Rikudou")
 	local size, wait0, k0 = shoot(0)
-	local half, _, k1 = shoot(1.3)
-	local big, wait2, k2, held = shoot(2.8)
+	local half, _, k1 = shoot(2.5)
+	local big, wait2, k2, held = shoot(5.3)
 	check(math.abs(size - a.Size) < 0.1 and k0 == 0, "um toque solta a esfera normal", size)
-	check(half > size * 1.3 and half < size * 1.7, "segurando, ela vai crescendo", half .. " / " .. k1)
-	check(held == a.Id and k2 == 1 and math.abs(big - size * 2) < 0.1, "cheia, fica com o dobro do tamanho", big)
+	check(half > size * 2.2 and half < size * 2.8, "segurando, ela vai crescendo", half .. " / " .. k1)
+	check(held == a.Id and k2 == 1 and math.abs(big - size * 4) < 0.1, "cheia, o estouro pega quatro vezes mais longe", big)
+	SIM.frames(7 * 60) -- a esfera do último tiro já sumiu
+	local drawn, waste = {}, {}
+	task.spawn(function()
+		local step = require(game:GetService("ReplicatedStorage").Modules.VfxBijudama).hold(p.Character.HumanoidRootPart, 6, function(x) table.insert(waste, x) end)
+		task.wait(0.5)
+		for i, k in ipairs({ 0, 0.5, 1 }) do
+			step(3, k)
+			for _, d in ipairs(workspace:GetDescendants()) do if d.Name == "SphereHeart" then drawn[i] = d.Size.X end end
+		end
+		for _, x in ipairs(waste) do if type(x) == "function" then x() else x:Destroy() end end
+	end)
+	SIM.frames(60)
+	check(drawn[3] and drawn[3] / drawn[1] > 9 and drawn[3] / drawn[1] < 11 and drawn[2] > drawn[1] * 4, "a esfera desenhada cresce dez vezes", drawn[3] and string.format("%.1f -> %.1f -> %.1f", drawn[1], drawn[2], drawn[3]))
+	check(workspace:FindFirstChild("SphereHeart", true) == nil, "e some inteira ao soltar")
 	check(wait2 < wait0 * 0.5, "e quem segurou não espera o preparo de novo", wait2)
 	SIM.frames(120)
 end

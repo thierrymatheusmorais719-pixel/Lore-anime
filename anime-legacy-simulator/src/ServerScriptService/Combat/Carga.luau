@@ -96,7 +96,7 @@ function Carga.start(given: Tools)
 					return
 				end
 				local now = DataManager.get(player)
-				if os.clock() - mine.at > CargaConfig.Limit or not now or now.EquippedPower ~= mine.power or not tools.root(player) or tools.busy(player) then
+				if os.clock() - mine.at > CargaConfig.limit(mine.power, mine.id) or not now or now.EquippedPower ~= mine.power or not tools.root(player) or tools.busy(player) then
 					drop(player)
 				elseif mine.moves and os.clock() - mine.at >= (mine.beats + 1) * CargaConfig.Drag.Every and os.clock() - mine.at < CargaConfig.Full + CargaConfig.Rest + 0.4 then
 					mine.moves = tools.drag(player, mine.power, mine.id, math.clamp((os.clock() - mine.at) / CargaConfig.Full, 0, 1), mine.beats + 1)

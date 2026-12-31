@@ -60,7 +60,7 @@ local function reach(power: GameConfig.Power, id: string, k: number): number
 			end
 		end
 	end
-	return base * CargaConfig.size(k)
+	return base * CargaConfig.size(k, ability)
 end
 
 -- personagem com efeito de segurar próprio (SegurarPoder): a pose e o desenho são dele; aqui ficam o tempo, o aviso de cheio e o fim
@@ -69,7 +69,7 @@ local function own(model: Model, root: BasePart, power: GameConfig.Power, id: st
 	if not style then
 		return nil
 	end
-	local life, over = CargaConfig.Limit, false
+	local life, over = CargaConfig.limit(power.Id, id), false
 	local whole = CargaConfig.full(power.Id, id)
 	local color = power.AuraColor
 	local hot = power.SecondaryColor or color
@@ -115,7 +115,7 @@ local function gather(who: any, power: GameConfig.Power, id: string, mine: boole
 	if special then
 		return special
 	end
-	local life = CargaConfig.Limit
+	local life = CargaConfig.limit(power.Id, id)
 	local whole = CargaConfig.full(power.Id, id)
 	local tint = TINT[power.Id] and TINT[power.Id][id]
 	local color = tint or power.AuraColor
@@ -244,7 +244,8 @@ function CargaClient.press(id: string): boolean
 			if mine.sent then
 				local k = math.clamp((t - CargaConfig.Tap) / whole, 0, 1)
 				fill.Size = UDim2.fromScale(k, 1)
-				word.Text = if k >= 1 then "MÁXIMO" else string.format("Tamanho x%.1f", CargaConfig.size(k))
+				local big = CargaConfig.shown(k, PowerConfig.ability(power.Id, id))
+				word.Text = if k >= 1 then string.format("MÁXIMO x%d", math.round(big)) else string.format("Tamanho x%.1f", big)
 				local held = me:GetAttribute("ChargeId") == id
 				mine.seen = mine.seen or held
 				if (mine.seen and not held) or (not mine.seen and t > CargaConfig.Tap + 1) then
