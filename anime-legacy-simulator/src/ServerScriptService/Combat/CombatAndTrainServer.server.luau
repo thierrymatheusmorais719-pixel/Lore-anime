@@ -1317,17 +1317,19 @@ AwakenRequest.OnServerEvent:Connect(function(player: Player)
 	end
 	f.energy = 0
 	local gear=data.EquippedPower=="MolaRubra"
+	local bankai=data.EquippedPower=="Umbral"
+	local stage=if gear then Awakening.Gear5Scene elseif bankai then Awakening.BankaiScene else 1.2 -- segundos de cena
 	local duration = GameConfig.awakenTime(data.EquippedPower)
 	f.vigia = false
 	f.awakenUntil = os.clock() + duration
 	player:SetAttribute("AwakenedDuration",duration)
-	if gear and not root.Anchored and not titans[player] then
+	if (gear or bankai) and not root.Anchored and not titans[player] then
 		local direction=root.CFrame.LookVector*Vector3.new(1,0,1)
-		if direction.Magnitude>.01 then hold(player,root,direction.Unit,Awakening.Gear5Scene) end
+		if direction.Magnitude>.01 then hold(player,root,direction.Unit,stage) end
 	end
 	player:SetAttribute("Energy", 0)
 	player:SetAttribute("AwakenedUntil", workspace:GetServerTimeNow() + duration)
-	Guarda.evade(player, if gear then Awakening.Gear5Scene else 1.2) -- a cena da câmera dura isto: ninguém apanha sem enxergar
+	Guarda.evade(player, stage) -- a cena da câmera dura isto: ninguém apanha sem enxergar
 	player:SetAttribute("Awakened", true) -- o AuraClient de cada jogador desenha a aura
 	PowerEffect:FireAllClients(player, data.EquippedPower, "Awaken", root.Position)
 	Guardiao.call(player, data.EquippedPower, root, duration) -- Kakashi, Shisui e Ituchi: o guardião vem junto

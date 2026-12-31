@@ -2,7 +2,7 @@
 -- ProceduralPoseLibrary (ModuleScript) — ReplicatedStorage > Modules > AnimationSystem > ProceduralPoseLibrary
 -- Lê os clipes feitos no Blender (AnimationDefinitions) e entrega a pose de qualquer instante, já interpolada. Também dá nome às
 -- poses principais e faz as misturas. Uma pose são 24 números (ver AnimationDefinitions), em graus e studs. Os clipes largos ("Wide", do
--- MovimentoPack, do DashPack, do GolpePack, do EspadaPack, do ZoroPack e do SukunaPack) guardam a posição e o giro de cada peça; `Library.body` entrega qualquer um dos dois já como posição das peças.
+-- MovimentoPack, do DashPack, do GolpePack, do EspadaPack, do ZoroPack, do SukunaPack, do IchigoPack e do BankaiPack) guardam a posição e o giro de cada peça; `Library.body` entrega qualquer um dos dois já como posição das peças.
 
 local Definitions = require(script.Parent:WaitForChild("AnimationDefinitions"))
 local Movimento = require(script.Parent:WaitForChild("MovimentoPack"))
@@ -11,6 +11,8 @@ local Golpes = require(script.Parent:WaitForChild("GolpePack"))
 local Espadas = require(script.Parent:WaitForChild("EspadaPack"))
 local Zoro = require(script.Parent:WaitForChild("ZoroPack"))
 local Sukuna = require(script.Parent:WaitForChild("SukunaPack"))
+local Ichigo = require(script.Parent:WaitForChild("IchigoPack"))
+local Bankai = require(script.Parent:WaitForChild("BankaiPack"))
 local Adapter = require(script.Parent:WaitForChild("R6RigAdapter"))
 local Config = require(script.Parent:WaitForChild("AnimationConfig"))
 local Library = {}
@@ -50,7 +52,7 @@ end
 
 -- o que toca em cada estado: as animações do jogo, com as do pacote por cima (AnimationConfig.Troca)
 local Clips: { [string]: Clip } = table.clone(Definitions) :: any
-for _, pack in ipairs({ Movimento, Dash, Golpes, Espadas, Zoro, Sukuna } :: { { [string]: Clip } }) do
+for _, pack in ipairs({ Movimento, Dash, Golpes, Espadas, Zoro, Sukuna, Ichigo, Bankai } :: { { [string]: Clip } }) do
 	for name, clip in pairs(pack) do
 		Clips[name] = clip
 	end

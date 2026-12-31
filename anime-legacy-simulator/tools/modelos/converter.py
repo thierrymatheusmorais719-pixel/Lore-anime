@@ -11,12 +11,14 @@ Uso (Python com numpy e zstandard):  python converter.py portal <Portal.rbxm>
                                       python converter.py explosao <JaxelosOSExplosion.rbxm>
                                       python converter.py garra <Fire_Slash_Attack_VFX.rbxm>
                                       python converter.py aura <VFXPack.rbxl>
+                                      python converter.py ichigo <IchigomovesetNXmesis.rbxm> <IchigoAnims.rbxm> <Bankai_OS.rbxl>
                                       python converter.py sukuna <Sukuna_Spin_kick_OS_.rbxm> <SukunaCleaveVFX.rbxm> <bigfugaboi.rbxm>
 Malhas, imagens, partículas, cores e tempos saem do arquivo como estão; só mudam o lugar, o tamanho e o que é de física.
 Também guarda em cascos.json a forma aproximada de cada malha (a casca de colisão que vem no arquivo), usada só nas fotos fora do Roblox.
 """
 import colorsys, json, os, re, struct, sys
 import numpy as np
+from scipy.spatial.transform import Rotation, Slerp
 import xml.etree.ElementTree as ET
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from ler_rbx import giro, ler
@@ -31,13 +33,16 @@ TIPOS = {
     "NumberRange": "Lifetime Speed RotSpeed Rotation FlipbookFramerate", "NumberSequence": "Size Squash", "ColorSequence": "", "Content": "MeshId TextureID Texture", "Ref": "Attachment0 Attachment1",
 }
 TIPO = {n: t for t, ns in TIPOS.items() for n in ns.split()}
-TIPO.update(AssetId="Content", TextureId="Content", UsePartColor="bool", MeshType="token", Scale="Vector3", Offset="Vector3", VertexColor="Vector3")
+TIPO.update(AssetId="Content", TextureId="Content", UsePartColor="bool", MeshType="token", Scale="Vector3", Offset="Vector3", VertexColor="Vector3", Color3="Color3")
+TIPO.update({n: "float" for n in ("MinLength", "MaxLength")}, WidthScale="NumberSequence", AlphaMode="token", **{n: "Content" for n in ("ColorMap", "MetalnessMap", "NormalMap", "RoughnessMap")})
 CLASSES = {
     "MeshPart": "Anchored CanCollide CanTouch CanQuery CastShadow CFrame Color3uint8 Material MeshId TextureID size InitialSize Transparency Reflectance DoubleSided CollisionFidelity RenderFidelity Massless",
     "Part": "Anchored CanCollide CanTouch CanQuery CastShadow CFrame Color3uint8 Material size Transparency shape Massless",
     "Attachment": "CFrame", "Model": "", "Folder": "",
     "UnionOperation": "Anchored CanCollide CanTouch CanQuery CastShadow CFrame Color3uint8 Material AssetId size InitialSize Transparency UsePartColor Massless",
-    "SpecialMesh": "MeshId TextureId MeshType Scale Offset VertexColor", "Decal": "Texture Face Transparency",
+    "SpecialMesh": "MeshId TextureId MeshType Scale Offset VertexColor", "Decal": "Texture Face Transparency Color3",
+    "SurfaceAppearance": "ColorMap MetalnessMap NormalMap RoughnessMap AlphaMode",
+    "Trail": "Attachment0 Attachment1 Brightness Color Enabled FaceCamera Lifetime LightEmission LightInfluence MaxLength MinLength Texture TextureLength TextureMode Transparency WidthScale",
     "ParticleEmitter": "Acceleration Brightness Color Drag EmissionDirection Enabled FlipbookFramerate FlipbookLayout FlipbookMode FlipbookStartRandom Lifetime LightEmission LightInfluence LockedToPart Orientation Rate RotSpeed Rotation Shape ShapeInOut ShapePartial ShapeStyle Size Speed SpreadAngle Squash Texture TimeScale Transparency VelocityInheritance WindAffectsDrag ZOffset",
     "Beam": "Attachment0 Attachment1 Brightness Color CurveSize0 CurveSize1 Enabled FaceCamera LightEmission LightInfluence Segments Texture TextureLength TextureMode TextureSpeed Transparency Width0 Width1 ZOffset",
     "PointLight": "Brightness Color Enabled Range Shadows", "SpotLight": "Angle Brightness Color Enabled Face Range Shadows",
@@ -62,6 +67,7 @@ class Escritor:
         tipo = TIPO.get(nome)
         if nome == "Transparency" and isinstance(v, list): tipo = "NumberSequence"
         if nome == "Color": tipo = "ColorSequence" if isinstance(v, list) else "Color3"
+        if nome == "Lifetime" and isinstance(v, float): tipo = "float" # a do rastro é um número só
         if nome == "Color3uint8": tipo = "Color3uint8"
         e = ET.SubElement(pai, tipo, name=nome)
         if tipo == "bool": e.text = str(bool(v)).lower()
@@ -471,5 +477,261 @@ def sukuna(chute, cleave, fuga, pilar):
         w.item(e, f, "Faixa")
     c = next(f for f in O[n]["k"] if O[f]["c"] == "Part"); q = matriz(O[c]["p"]["CFrame"]); peca(w, m, c, "Raios", q, False, O[c]["p"]["size"], poucas, np.linalg.inv(centro) @ q); w.grava("SukunaPilar.rbxmx")
 
+def ichigo(golpes, anims, bankai):
+    """Os golpes, as três espadas e a cena do Bankai do Itigo (VfxIchigo e CenaBankai), dos três arquivos do dono.
+    IchigoGetsuga, IchigoScream, IchigoCero e IchigoCarga: peças em volta do corpo de quem usa (a origem é o meio do corpo, a frente é -Z). Cada peça, faixa e emissor tem um nome só dele, e
+    os tempos do arquivo (espera, duração, tamanhos, curvas já calculadas) vão para IchigoDados.luau com esse nome. As curvas do arquivo são curvas de Bézier guardadas em bytes.
+    IchigoBankai: as peças da cena, com a linha do tempo dela (câmera, espadas, liga e desliga, estouros) no mesmo IchigoDados. IchigoEspadas: a do golpe, a selada e a da Bankai."""
+    from collections import OrderedDict
+    N = lambda O, r: O[r]["p"].get("Name")
+    def dentro(O, r):
+        for f in O[r]["k"]: yield f; yield from dentro(O, f)
+    def mundo(O, r):
+        if O[r]["c"] in ("Part", "MeshPart"): return matriz(O[r]["p"]["CFrame"])
+        return mundo(O, O[r]["up"]) @ matriz(O[r]["p"]["CFrame"]) if O[r]["c"] == "Attachment" else mundo(O, O[r]["up"])
+    def eixo(p): m = np.eye(4); m[:3, 3] = p; return m
+    def limpa(t): return "rbxassetid://" + re.sub(r"^.*?(\d+)\D*$", r"\1", t) if t else ""
+    # ---- escrita do Luau
+    def lua(v):
+        if isinstance(v, bool): return str(v).lower()
+        if isinstance(v, (int, float, np.floating, np.integer)): return "%g" % round(float(v), 4)
+        if isinstance(v, str): return '"%s"' % v
+        if isinstance(v, np.ndarray) and v.shape == (4, 4): return "CF(%s)" % ", ".join("%g" % round(float(x), 4) for x in list(v[:3, 3]) + list(v[:3, :3].reshape(9)))
+        if isinstance(v, tuple): return "V(%s)" % ", ".join("%g" % round(float(x), 4) for x in v)
+        if isinstance(v, dict): return "{ %s }" % ", ".join("%s = %s" % (k, lua(x)) for k, x in v.items() if x is not None)
+        return "{ %s }" % ", ".join(lua(x) for x in v)
+    # ---- curvas
+    def curva(dado): # bytes -> função alfa(t); sem dado, a curva padrão do arquivo de origem
+        if dado is None: return None
+        b = dado.encode("utf8") if isinstance(dado, str) else dado; f = struct.unpack("<%df" % (len(b) // 4), b); pts = [f[i:i + 6] for i in range(0, len(f), 6)]
+        def alfa(t):
+            for a, c in zip(pts, pts[1:]):
+                if t <= c[0] or c is pts[-1]:
+                    P = [a[0], a[2], a[4], c[0]], [a[1], a[3], a[5], c[1]]; bz = lambda p, u: (1 - u) ** 3 * p[0] + 3 * (1 - u) ** 2 * u * p[1] + 3 * (1 - u) * u * u * p[2] + u ** 3 * p[3]
+                    lo, hi = 0., 1.
+                    for _ in range(40):
+                        m = (lo + hi) / 2; lo, hi = (m, hi) if bz(P[0], m) < t else (lo, m)
+                    return 1 - bz(P[1], lo)
+        return alfa
+    PADRAO = [None]
+    def pontos(a, nome, ritmo, n=12): # alfa em n+1 instantes iguais do tempo REAL (já com a aceleração do arquivo)
+        f = curva(a.get(nome)) or PADRAO[0]; l = [round(f(min(1, x)), 3) for x in ritmo]
+        return None if all(abs(l[i] - i / n) < .012 for i in range(n + 1)) else l
+    def tempo(a, dura, n=12): # o arquivo deixa o relógio do efeito começar mais rápido ou mais devagar: devolve a duração real e o andamento
+        s0, s1, d = a.get("Speed_Start", 1.), a.get("Speed_End", 1.), a.get("Speed_Duration", .1)
+        if s0 == s1: return dura / max(s0, .01), [i / n for i in range(n + 1)]
+        f = curva(a.get("Speed_Curve")) or PADRAO[0]; e = t = 0.; h = .002; L = [(0., 0.)]
+        while e < dura and t < 30: e += h * (s0 + (s1 - s0) * f(min(1, t / d))); t += h; L.append((t, min(1, e / dura)))
+        ts, es = zip(*L); return t, [float(np.interp(t * i / n, ts, es)) for i in range(n + 1)]
+    # ---- uma peça invisível com os emissores e as faixas dela
+    DADOS = OrderedDict(); conta = [0]
+    def novo(letra): conta[0] += 1; return "%s%d" % (letra, conta[0])
+    def cria(w, pai, classe, nome, **p):
+        e = ET.SubElement(pai, "Item", {"class": classe, "referent": "N%s%d" % (nome, id(p) % 10 ** 9 + conta[0] * 10 ** 9)}); props = ET.SubElement(e, "Properties"); ET.SubElement(props, "string", name="Name").text = nome
+        for n, v in p.items(): w.valor(props, n, v)
+        return e
+    SOLTO = dict(Anchored=True, CanCollide=False, CanTouch=False, CanQuery=False, CastShadow=False, Massless=True)
+    def particula(w, pai, f, **muda):
+        O = w.O; p = O[f]["p"]; guarda = dict(p); n = novo("P"); p["Texture"] = limpa(p["Texture"]); p["Enabled"] = False; p.update(muda)
+        if p.get("FlipbookLayout") == 4: p["FlipbookLayout"] = {2: 1, 4: 2, 8: 3}[p["FlipbookSizeX"]]
+        w.item(pai, f, n); O[f]["p"] = guarda; return n
+    def peca(w, m, r, base, dados, atraso=0, corta=lambda f: False, dentroDe=None):
+        """Os emissores e faixas presos em `r` (ou nos pontos dele). Peças dentro dele têm a sua própria vez."""
+        O = w.O; itens = []
+        def anda(x):
+            for f in O[x]["k"]:
+                if O[f]["c"] in ("Part", "MeshPart", "Model"): continue
+                if O[f]["c"] in ("ParticleEmitter", "Beam"): itens.append(f)
+                anda(f)
+        anda(r)
+        itens = [f for f in itens if not corta(f)]
+        if not itens: return None
+        n = novo("G"); lugar = np.linalg.inv(base) @ mundo(O, r); lugar[:3, :3] = lugar[:3, :3]
+        e = cria(w, m, "Part", n, CFrame=lugar, size=O[r]["p"]["size"], Transparency=1, **SOLTO); pts = {}; inv = np.linalg.inv(mundo(O, r))
+        def ponto(u):
+            if u not in pts:
+                a = pts[u] = ET.SubElement(e, "Item", {"class": "Attachment", "referent": "R%d" % u}); q = ET.SubElement(a, "Properties"); ET.SubElement(q, "string", name="Name").text = "Ponto"; w.valor(q, "CFrame", inv @ mundo(O, u))
+            return pts[u]
+        iguais = OrderedDict()
+        for f in itens:
+            p = O[f]["p"]
+            if O[f]["c"] == "Beam":
+                k = str([(x, v) for x, v in sorted(p.items()) if x not in ("Attachment0", "Attachment1", "Name", "UniqueId", "HistoryId")]) + str([np.round(mundo(O, p[x])[:3, 3], 1).tolist() for x in ("Attachment0", "Attachment1")]); iguais.setdefault(k, []).append(f); continue
+            u = O[f]["up"]
+            while O[u]["c"] not in ("Attachment", "Part", "MeshPart"): u = O[u]["up"]
+            a = p.get("AttributesSerialize") or {}; nome = particula(w, ponto(u) if O[u]["c"] == "Attachment" else e, f)
+            dados["particulas"][nome] = dict(espera=round(atraso + a.get("EmitDelay", 0), 3), conta=max(1, round(a.get("EmitCount", 1))), dura=a.get("EmitDuration", 0) or None, original=N(O, f))
+        for grupo in iguais.values(): # faixas iguais, uma em cima da outra: a partir da quarta a imagem não muda mais (as que somam luz ficam mais fortes em vez de repetidas)
+            f = grupo[0]; p = O[f]["p"]; guarda = dict(p); fica = min(len(grupo), 4); a = p.get("AttributesSerialize") or {}
+            p["Texture"] = limpa(p["Texture"]); p["Enabled"] = False
+            if p["LightEmission"] > .9: p["Brightness"] *= len(grupo) / fica
+            for u in (p["Attachment0"], p["Attachment1"]): ponto(u)
+            d = max(a.get("EffectDuration", (1, 1))); dura, ritmo = tempo(a, d)
+            L = [a.get("Width0_Start", a.get("StartWidth0", p["Width0"])), a.get("Width0_End", p["Width0"]), a.get("Width1_Start", p["Width1"]), a.get("Width1_End", p["Width1"])]; ts = a.get("Transparency_Scale_Start", 1), a.get("Transparency_Scale_End", 1)
+            for _ in range(fica):
+                nome = novo("F"); w.item(e, f, nome)
+                dados["faixas"][nome] = dict(espera=round(atraso + a.get("EmitDelay", 0), 3), dura=round(dura, 3), l=L, c0=pontos(a, "Width0_Curve", ritmo) if L[0] != L[1] else None, c1=pontos(a, "Width1_Curve", ritmo) if L[2] != L[3] else None, some=list(ts) if ts != (1, 1) else None, cs=pontos(a, "Transparency_Scale_Curve", ritmo) if ts[0] != ts[1] else None, original=N(O, f))
+            O[f]["p"] = guarda
+        return n
+    def malha(w, m, r, base, dados, SS): # um Model com Start e End: a peça vai de um ao outro
+        O = w.O; a = O[r]["p"].get("AttributesSerialize") or {}; ini, fim = [next(k for k in O[r]["k"] if N(O, k) == x) for x in ("Start", "End")]; pi, pf = O[ini]["p"], O[fim]["p"]
+        num = lambda x, d: x if isinstance(x, (int, float)) else d
+        dura, ritmo = tempo(a, max(a.get("EffectDuration", (1, 1)))); tags = O[r]["p"].get("Tags"); marca = SS[tags[1]] if isinstance(tags, tuple) and tags[0] == "SS" else b""
+        repete = "Enabled" in a and b"ConstantVFX" in marca and dura > 0; nome = novo("M"); decal = [k for k in O[ini]["k"] if O[k]["c"] == "Decal"]; sm = [next((k for k in O[x]["k"] if O[k]["c"] == "SpecialMesh"), None) for x in (ini, fim)]
+        st = a.get("Part_Transparency_Start", num(a.get("Mesh_StartTransparency"), 1 if decal else 0)); en = a.get("Part_Transparency_End", num(a.get("Mesh_EndTransparency"), 1 if decal else 0))
+        d = dict(espera=a.get("EmitDelay", 0), dura=round(dura, 3), ritmo=a.get("Rate", 5.) if repete else None, por=a.get("EmitDuration", 0) if repete else None, vezes=max(1, round(a.get("EmitCount", 1))), t0=tuple(pi["size"]), t1=tuple(pf["size"]), ct=pontos(a, "Part_Size_Curve", ritmo), a0=st, a1=en, ca=pontos(a, "Part_Transparency_Curve", ritmo) if st != en else None)
+        vai = np.linalg.inv(mundo(O, ini)) @ mundo(O, fim)
+        if not np.allclose(vai, np.eye(4), atol=1e-3): d.update(vai=vai, cv=pontos(a, "Part_CFrame_Curve", ritmo))
+        g0, g1 = a.get("MinInitRot", (0, 0, 0)), a.get("MaxInitRot", (0, 0, 0))
+        if any(g0) or any(g1): d.update(g0=tuple(g0), g1=tuple(g1), v0=a.get("Part_RotSpeed_Start", (0, 0))[0], v1=a.get("Part_RotSpeed_End", (0, 0))[0], cg=pontos(a, "Part_RotSpeed_Curve", ritmo), volta=a.get("RotAroundOrigin") or None)
+        if any(a.get("SpreadAngle", (0, 0, 0))): d["abre"] = tuple(a["SpreadAngle"])
+        if sm[0] and sm[1]: d.update(m0=tuple(O[sm[0]]["p"]["Scale"]), m1=tuple(O[sm[1]]["p"]["Scale"]), cm=pontos(a, "Mesh_Scale_Curve", ritmo))
+        guarda = dict(pi); pi["Transparency"] = 1; pi["CastShadow"] = False
+        e = w.item(m, ini, nome, False); O[ini]["p"] = guarda
+        for k in [sm[0]] + decal:
+            if k is None: continue
+            p = O[k]["p"]; g_ = dict(p)
+            if O[k]["c"] == "Decal":
+                da = p.get("AttributesSerialize") or {}; to = next((x for x in O[fim]["k"] if O[x]["c"] == "Decal" and N(O, x) == N(O, k)), k); d.update(d0=da.get("Transparency_Start", num(a.get("Decal_StartTransparency"), 0)), d1=da.get("Transparency_End", num(a.get("Decal_EndTransparency"), 1)), cd=pontos(da, "Transparency_Curve", ritmo), k0=tuple(p["Color3"]), k1=tuple(O[to]["p"]["Color3"])); p["Texture"] = limpa(p["Texture"]); p["Transparency"] = 1
+            w.item(e, k, "Imagem" if O[k]["c"] == "Decal" else "Malha"); O[k]["p"] = g_
+        d["original"] = N(O, r); dados["malhas"][nome] = d
+        peca(w, m, ini, base, dados, a.get("EmitDelay", 0)) # o que estava preso na malha: ela não sai do lugar nestes arquivos
+    def modelo(w, nome):
+        m = ET.SubElement(w.raiz, "Item", {"class": "Model", "referent": nome}); ET.SubElement(ET.SubElement(m, "Properties"), "string", name="Name").text = nome; return m
+    # ---- os três golpes e a carga
+    O, SS = ler(golpes)
+    PADRAO[0] = curva(struct.pack("<12f", 0, 1, .215, .39, .355, 0, 1, 0, 0, 0, 0, 0)) # sem curva no arquivo vale a saída cúbica
+    for nome, origem in (("Getsuga", "Getsuga"), ("Scream", "Scream"), ("Cero", "Cero"), ("Carga", "Bez")):
+        r = next(x for x in O if N(O, x) == origem and O[x]["c"] == ("Part" if origem == "Bez" else "Model")); base = mundo(O, r if origem == "Bez" else O[r]["p"]["PrimaryPart"]); w = Escritor(O, base); m = modelo(w, "Ichigo" + nome)
+        d = DADOS[nome] = OrderedDict(malhas=OrderedDict(), faixas=OrderedDict(), particulas=OrderedDict()); pares = set()
+        for x in [r] + list(dentro(O, r)):
+            if O[x]["c"] == "Model" and {"Start", "End"} <= {N(O, k) for k in O[x]["k"]}: malha(w, m, x, base, d, SS); pares |= set(O[x]["k"])
+        for x in [r] + list(dentro(O, r)):
+            if O[x]["c"] in ("Part", "MeshPart") and x not in pares and N(O, O[x]["up"]) != "Bez": peca(w, m, x, base, d)
+        if nome != "Carga": w.grava("Ichigo%s.rbxmx" % nome)
+        print("  ", nome, {k: len(v) for k, v in d.items()})
+    # ---- a carga: riscos que nascem na superfície de uma bola e se juntam no meio (só o Cero tem)
+    bez = next(x for x in O[r]["k"] if N(O, x) == "Bezier"); a = O[bez]["p"]["AttributesSerialize"]; pts = next(x for x in O[bez]["k"] if N(O, x) == "Points"); um = next(x for x in O[pts]["k"] if N(O, x) == "1"); m1 = matriz(O[um]["p"]["CFrame"])
+    curvo = (m1 @ matriz(O[O[um]["k"][0]]["p"]["CFrame"]))[:3, 3] - m1[:3, 3]; w.item(m, next(x for x in O[bez]["k"] if O[x]["c"] == "Part"), "Risco"); f = curva(a["Easing_Curve"])
+    d["riscos"] = dict(raio=O[r]["p"]["size"][0] / 2, curvo=tuple(curvo), dura=list(a["Duration"]), ritmo=a["Rate"], por=a["EmitDuration"], anda=[f(i / 12) for i in range(13)]); w.grava("IchigoCarga.rbxmx")
+    # ---- as espadas: a do golpe (no braço esquerdo), a selada e a da Bankai (no direito). Cada peça no lugar dela em volta do braço
+    A, _ = ler(anims); wE = Escritor(O); D = DADOS["espadas"] = OrderedDict()
+    cabo = next(x for x in O if O[x]["c"] == "MeshPart" and N(O, x) == "Handle" and N(O, O[x]["up"]) == "Getsuga"); mao = np.eye(4); mao[:3, :3] = [[0, 0, 1], [0, 1, 0], [-1, 0, 0]]; mao[:3, 3] = (-.001, -.7, -.339) # o C0 que o arquivo usa
+    m = modelo(wE, "IchigoEspadas"); g1 = ET.SubElement(m, "Item", {"class": "Model", "referent": "Golpe"}); ET.SubElement(ET.SubElement(g1, "Properties"), "string", name="Name").text = "Golpe"; wE.inv = mao @ np.linalg.inv(mundo(O, cabo))
+    for x in [cabo] + [k for k in O[cabo]["k"] if O[k]["c"] == "MeshPart"]:
+        e = wE.item(g1, x, None, False)
+        for k in O[x]["k"]:
+            if O[k]["c"] in ("SurfaceAppearance",) or (N(O, x) == "Blade" and O[k]["c"] == "Attachment"): wE.item(e, k)
+            if O[k]["c"] == "Folder":
+                for t in O[k]["k"]: wE.item(e, t, "Rastro")
+    q = [] # como a espada gira na mão durante o golpe
+    s = next(x for x in A if A[x]["c"] == "KeyframeSequence" and N(A, x) == "Getsuga")
+    for k in A[s]["k"]:
+        if A[k]["c"] == "Keyframe": q += [(A[k]["p"]["Time"], matriz(A[p]["p"]["CFrame"])) for p in dentro(A, k) if A[p]["c"] == "Pose" and N(A, p) == "Handle"]
+    D["Golpe"] = [dict(t=t, cf=mao @ x @ np.linalg.inv(mao)) for t, x in sorted(q, key=lambda v: v[0])]
+    B, _ = ler(bankai)
+    # ---- a linha do tempo da cena (o arquivo guarda tudo em pastas, um quadro por pasta, 60 por segundo)
+    import json
+    V = lambda r: B[r]["p"].get("Value"); de = lambda r, n: next((k for k in B[r]["k"] if N(B, k) == n), None)
+    sv = next(r for r, o in B.items() if o["c"] == "StringValue" and N(B, r) == "KeyframeSequence" and "Items" in str(V(r))); itens = json.loads(V(sv))["Items"]; pasta = {N(B, k): k for k in B[sv]["k"]}
+    def trilha(t):
+        saida = []
+        for k in B[t]["k"]:
+            if B[k]["c"] != "Folder": continue
+            e = de(k, "Eases"); z = B[e]["k"][0] if e else None; par = de(z, "Params") if z else None; vs = sorted((int(N(B, x)), V(x)) for x in B[de(k, "Values")]["k"])
+            saida.append((int(N(B, k)), vs, (V(de(z, "Type")), next((V(x) for x in B[par]["k"] if N(B, x) == "Direction"), "In") if par else "In") if z else ("Linear", "In")))
+        return sorted(saida, key=lambda x: x[0])
+    T = {"/".join(it["Path"]["InstanceNames"][2:]) + ":" + N(B, t): t for i, it in enumerate(itens, 1) for t in B[pasta[str(i)]]["k"]}
+    def suave(e, u):
+        F_ = {"Linear": lambda u: u, "Quad": lambda u: u ** 2, "Quart": lambda u: u ** 4, "Quint": lambda u: u ** 5, "Cubic": lambda u: u ** 3, "Sine": lambda u: 1 - np.cos(u * np.pi / 2), "Expo": lambda u: 0 if u <= 0 else 2 ** (10 * (u - 1))}[e[0]]
+        return F_(u) if e[1] == "In" else 1 - F_(1 - u) if e[1] == "Out" else F_(2 * u) / 2 if u < .5 else 1 - F_(2 - 2 * u) / 2
+    def mistura(x, y, u):
+        if isinstance(x, (int, float)): return x + (y - x) * u
+        a, b = matriz(x) if isinstance(x, tuple) else x, matriz(y) if isinstance(y, tuple) else y; s = Slerp([0, 1], Rotation.from_matrix([a[:3, :3], b[:3, :3]])); m = np.eye(4); m[:3, 3] = a[:3, 3] * (1 - u) + b[:3, 3] * u; m[:3, :3] = s(u).as_matrix(); return m
+    def no(tr, f): # o valor no quadro f
+        P = [(q0 + d, v, e if d == vs[-1][0] else ("Linear", "In")) for q0, vs, e in tr for d, v in vs]; i = max([j for j, p in enumerate(P) if p[0] <= f], default=0)
+        if i + 1 >= len(P): return mistura(P[i][1], P[i][1], 0)
+        return mistura(P[i][1], P[i + 1][1], suave(P[i][2], max(0, min(1, (f - P[i][0]) / (P[i + 1][0] - P[i][0])))))
+    FIM = 595; cam = next(x for x in T if x.endswith(":FieldOfView")); fov, cam = trilha(T[cam]), trilha(T[cam.replace("FieldOfView", "CFrame")])
+    quadros = []; ant = None
+    for f_ in range(FIM + 1):
+        c = no(cam, f_); q = Rotation.from_matrix(c[:3, :3]).as_quat(); q = -q if ant is not None and ant @ q < 0 else q; ant = q; quadros += [round(float(x) * 1000) for x in list(c[:3, 3]) + list(q) + [no(fov, f_)]]
+    cortes = [f_ for f_ in range(1, FIM + 1) if np.linalg.norm(np.array(quadros[f_ * 8:f_ * 8 + 3]) - quadros[f_ * 8 - 8:f_ * 8 - 5]) > 8000]; print("cortes da câmera nos quadros", cortes)
+    D2 = DADOS["Bankai"] = OrderedDict(dura=FIM / 60, corta=[f_ / 60 for f_ in cortes], troca=206 / 60, malhas=OrderedDict(), faixas=OrderedDict(), particulas=OrderedDict()); wB = Escritor(B); m = modelo(wB, "IchigoBankai"); lugar = {}; dono = {}
+    ws = next(r for r in B if B[r]["c"] == "Workspace"); achado = lambda *n: __import__("functools").reduce(lambda r, k: next(x for x in B[r]["k"] if N(B, x) == k), n, ws)
+    zero = lambda f: O and N(B, f) in ("Flare221New",) # apagada o tempo todo no arquivo
+    for nome, caminho in (("chao", ("Floor vfx",)), ("ar", ("Air vfx",)), ("feixe", ("BankaiBeam",)), ("corpo", ("R6", "HumanoidRootPart")), ("cabeca", ("R6", "Head")), ("tronco", ("R6", "Torso")), ("braco", ("R6", "Right Arm"))):
+        r = achado(*caminho); antes = set(D2["particulas"]) | set(D2["faixas"])
+        if nome == "ar": B[r]["p"]["CFrame"] = next(v for q0, vs, _ in trilha(T["Air vfx:CFrame"]) if q0 == 329 for d_, v in vs)
+        lugar[nome] = peca(wB, m, r, mundo(B, r) if nome in ("corpo", "cabeca", "tronco", "braco") else np.eye(4), D2, 0, zero)
+        for x in (set(D2["particulas"]) | set(D2["faixas"])) - antes: dono[x] = caminho[-1]
+    D2["lugar"] = lugar; liga, estoura = [], []; todos = {**D2["particulas"], **D2["faixas"]}
+    for n, dd in todos.items():
+        dono_, org = dono[n], dd["original"]; chave = lambda q: next((T[x] for x in T if x.endswith("/" + org + ":" + q) and (dono_ + "/" in x)), None)
+        en, em = chave("Enabled"), chave("Emit")
+        if em:
+            for q0, vs, _ in trilha(em):
+                if vs[0][1] > 0: estoura.append((round(q0 / 60, 4), n, round(vs[0][1])))
+        if en:
+            L = trilha(en)
+            for i, (q0, vs, _) in enumerate(L):
+                if vs[0][1]: liga.append((q0 / 60, (L[i + 1][0] if i + 1 < len(L) else FIM) / 60, n))
+        elif dono_ == "BankaiBeam": liga.append((130 / 60, 206 / 60, n)) # sempre aceso no arquivo, mas embaixo da terra até subir
+        elif dono_ == "Air vfx": liga.append((329 / 60, 526 / 60, n))
+        elif not em: print("  sem hora na cena:", dono_, org)
+    D2["liga"] = [list(x) for x in sorted(liga)]; D2["estoura"] = [list(x) for x in sorted(estoura)]; sobe = trilha(T["BankaiBeam:CFrame"]); base = no(sobe, 149)[1, 3]
+    D2["sobe"] = [round(float(no(sobe, f_)[1, 3] - base), 2) for f_ in range(130, 207)]; D2["sobeDesde"] = 130 / 60
+    for k in ("particulas", "faixas"): D2[k] = OrderedDict((n, dict(original=dd["original"])) for n, dd in D2[k].items())
+    D2.pop("malhas"); wB.grava("IchigoBankai.rbxmx"); print("   liga", len(liga), "estoura", len(estoura))
+    # as duas espadas da cena, em volta do braço direito, e as voltas que elas dão na mão
+    rig = next(t for i in pasta for t in B[pasta[i]]["k"] if N(B, t) == "Rig"); wE.O = B
+    for nome, mod, cabo in (("Selada", "Sword1", "Handle"), ("Bankai", "Sword2", "Handle2")):
+        g1 = ET.SubElement(m if False else next(wE.raiz.iter("Item")), "Item", {"class": "Model", "referent": nome}); ET.SubElement(ET.SubElement(g1, "Properties"), "string", name="Name").text = nome; s = achado(mod); h = de(s, cabo); solda = next(k for k in B[h]["k"] if B[k]["c"] == "Weld"); x = B[solda]["p"]["Part1"]
+        guarda = dict(B[x]["p"]); c = matriz(B[solda]["p"]["C0"]); B[x]["p"].update(CFrame=(tuple(c[:3, 3]), list(c[:3, :3].reshape(9))), Transparency=0); wE.inv = np.eye(4)
+        for k in dentro(B, x):
+            if B[k]["c"] == "Trail": B[k]["p"]["Texture"] = limpa(B[k]["p"]["Texture"])
+        wE.item(g1, x, "Lamina"); B[x]["p"] = guarda; j = next(k for k in B[rig]["k"] if V(de(k, "_hier")).endswith("." + cabo))
+        D[nome] = [dict(t=q0 / 60, cf=np.linalg.inv(matriz(vs[0][1]))) for q0, vs, _ in trilha(de(j, "_keyframes"))]
+    wE.grava("IchigoEspadas.rbxmx")
+    # ---- o módulo de dados
+    arq = os.path.join(AQUI, "cascos.json"); todos = json.load(open(arq)) # formas parecidas para as fotos fora do Roblox, feitas pela miniatura do catálogo
+    pi = np.pi
+    def tiras(cor, *listas): # cada lista = pares (borda, borda)
+        V, F = [], []
+        for l in listas:
+            F += [len(V) // 3 + i for k in range(len(l) - 1) for i in (2 * k, 2 * k + 1, 2 * k + 2, 2 * k + 1, 2 * k + 3, 2 * k + 2)]; V += [round(float(c) * 999) for par in l for p in par for c in p]
+        return {"v": V, "f": F, "c": cor}
+    volta = lambda f, a=0., b=2 * pi, n=40: [f(a + (b - a) * i / n, i) for i in range(n + 1)]
+    def bola(y0, eixo, n=10): # esfera (y0 = 0) ou meia esfera (y0 = -.5, a boca fica desse lado)
+        def ponto(t, k): v = k * pi / n / (2 if y0 else 1); y, r = (np.cos(v) + y0 if y0 else .5 * np.cos(v)), .5 * np.sin(v); return (y, r * np.sin(t), r * np.cos(t)) if eixo == 0 else (r * np.cos(t), y, r * np.sin(t))
+        return [volta(lambda t, i, k=k: (ponto(t, k), ponto(t, k + 1))) for k in range(n)]
+    branco = [255, 255, 255]
+    todos["554089739"] = tiras(branco, *bola(0, 1)); todos["122638957149603"] = tiras(branco, *bola(-.5, 1)); todos["8501563708"] = tiras(branco, *bola(-.5, 0))
+    todos["95063569401865"] = tiras(branco, volta(lambda t, i: ((.5 * np.cos(t), .5, .5 * np.sin(t)), (.44 * np.cos(t), -.5, .44 * np.sin(t)))))
+    todos["5774635802"] = tiras(branco, volta(lambda t, i: (((.36 + .06 * (i % 2)) * np.cos(t), .5 - .4 * (i % 2), (.36 + .06 * (i % 2)) * np.sin(t)), ((.5 - .05 * (i % 2)) * np.cos(t), -.5 + .5 * (i % 2), (.5 - .05 * (i % 2)) * np.sin(t))), n=60))
+    todos["5922911630"] = tiras(branco, *[volta(lambda t, i: ((.5 * np.cos(t), .3 * np.sin(k), .5 * np.sin(t)), ((.5 - .07 * np.sin(pi * i / 14)) * np.cos(t), .3 * np.sin(k) + .15 * np.sin(pi * i / 14), (.5 - .07 * np.sin(pi * i / 14)) * np.sin(t))), k * 1.3, k * 1.3 + .8, 14) for k in range(5)])
+    todos["5926607506"] = tiras(branco, *[volta(lambda t, i: tuple((r * np.sin(t) * np.cos(k * 1.05), -r * np.cos(t), r * np.sin(t) * np.sin(k * 1.05)) for r in (.5, .5 - .08 * np.sin(pi * i / 14))), .5, 2.3, 14) for k in range(6)])
+    def chapa(cor, contorno, grosso, caixa): # lâmina: contorno fechado (pares fio e costas) dos dois lados; caixa = tamanho e meio da malha
+        T, M0 = np.array(caixa[0], float), np.array(caixa[1], float); aqui = lambda q, z: tuple((np.array((*q, z)) - M0) / T)
+        return tiras(cor, *[[(aqui(f, z), aqui(c, z)) for f, c in contorno] for z in (grosso, -grosso)], *[[(aqui(par[k], grosso), aqui(par[k], -grosso)) for par in contorno] for k in (0, 1)])
+    g, d, e = np.array((-2.09, 1.54)), np.array((.805, -.593)), np.array((-.593, -.805)); q = lambda u, w: tuple(g + d * u + e * w)
+    todos["95973729416307"] = chapa([226, 220, 214], [(q(-1.1, .13), q(-1.1, -.13)), (q(.9, .13), q(.9, -.13)), (q(1.0, 1.35), q(1., -.25)), (q(3., 1.0), q(3., -.35)), (q(4.6, .6), q(4.6, -.2)), (q(5.6, .12), q(5.6, .1))], .07, ((1, 1, 1), (0, 0, 0)))
+    todos["13453531364"] = chapa([44, 40, 46], [((-.08, -3.37), (.08, -3.37)), ((-.08, -1.75), (.08, -1.75)), ((-.27, -1.74), (.27, -1.74)), ((-.27, -1.6), (.27, -1.6)), ((-.1, -1.59), (.1, -1.59)), ((-.08, 2.), (.1, 2.)), ((.2, 3.37), (.22, 3.37))], .04, ((.55, 6.75, .38), (0, 0, 0)))
+    todos["12226351697"] = chapa([225, 232, 240], [((-2.98, -.02), (-2.98, .03)), ((-2.4, -.09), (-2.6, .06)), ((2.98, -.09), (2.98, .07))], .019, ((5.958, .18, .038), (0, 0, 0)))
+    json.dump(todos, open(arq, "w"), separators=(",", ":"))
+    destino = os.path.join(AQUI, "..", "..", "src", "ReplicatedStorage", "Modules", "IchigoDados.luau"); L = ["--!strict", "-- IchigoDados (ModuleScript) — ReplicatedStorage > Modules > IchigoDados",
+        "-- GERADO por tools/modelos/converter.py (ichigo) a partir dos arquivos do dono do jogo. Não editar à mão: os tempos, tamanhos e curvas são os do arquivo.",
+        "-- Getsuga, Scream, Cero e Carga: `malhas` (vão do tamanho t0 ao t1 em `dura` segundos, depois de `espera`), `faixas` (largura l) e `particulas`, cada uma com o nome da peça no modelo.",
+        "-- As listas ct, cm, ca, cd, cv, cg, c0, c1 e cs são as curvas, em 13 pontos iguais no tempo (sem lista = reta). Bankai: a cena inteira. camera = 8 números por quadro, em milésimos (posição, giro, abertura).",
+        "local CF, V = CFrame.new, Vector3.new", "local Dados: { [string]: any } = {}"]
+    for nome, d in DADOS.items():
+        L.append("Dados.%s = {" % nome)
+        for k, v in d.items():
+            if isinstance(v, dict) and k in ("malhas", "faixas", "particulas"): L.append("\t%s = {" % k); L += ["\t\t%s = %s,%s" % (n, lua({a: b for a, b in x.items() if a != "original"}), " -- " + x["original"]) for n, x in v.items()]; L.append("\t},")
+            else: L.append("\t%s = %s," % (k, lua(v)))
+        L.append("}")
+    L += ["Dados.Bankai.camera = { %s }" % ", ".join(map(str, quadros)), "", "return Dados", ""]
+    open(destino, "w", encoding="utf-8").write("\n".join(L)); print("IchigoDados", os.path.getsize(destino) // 1024, "KB")
+
 if __name__ == "__main__":
-    {"portal": portal, "kamehameha": kamehameha, "goku": goku, "agua": agua, "esferas": esferas, "cortes": cortes, "aparencia": aparencia, "bijudama": bijudama, "golpes": golpes, "explosao": explosao, "garra": garra, "aura": aura, "sukuna": sukuna}[sys.argv[1]](*sys.argv[2:])
+    {"portal": portal, "kamehameha": kamehameha, "goku": goku, "agua": agua, "esferas": esferas, "cortes": cortes, "aparencia": aparencia, "bijudama": bijudama, "golpes": golpes, "explosao": explosao, "garra": garra, "aura": aura, "sukuna": sukuna, "ichigo": ichigo}[sys.argv[1]](*sys.argv[2:])

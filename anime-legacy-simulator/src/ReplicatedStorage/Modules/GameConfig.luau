@@ -443,7 +443,16 @@ GameConfig.RoupaLutadores = { Ruptura = { -- Sukuna: o kimono claro de gola azul
 	{ Name = "Manga2", Slot = "Manga", Id = 71566406956366 }, -- Sukuna Robe R6: a outra manga, 3D (jjk base)
 	{ Name = "Camisa", Slot = "Camisa", Id = 16189439236 }, -- Sukuna Kimono (+) (lnfinity Community)
 	{ Name = "Calca", Slot = "Calca", Id = 16189486026 }, -- Sukuna Kimono (-) (lnfinity Community)
-} } :: { [string]: { { Name: string, Slot: string, Id: number } } }
+}, Umbral = { -- Itigo. Forma = "Normal" (uniforme preto de shinigami) ou "Desperto" (o casaco rasgado da Bankai); sem Forma, vale nas duas
+	{ Name = "Cabelo", Slot = "Cabelo", Id = 14472872375 }, -- Ichigo Hair: laranja, 3D (Face Emporium)
+	{ Name = "Manga1", Slot = "Manga", Id = 119367053216973 }, -- Ichigo Shinigami Right R6: manga, 3D (Debi Anime)
+	{ Name = "Manga2", Slot = "Manga", Id = 119637815844714 }, -- Ichigo Shinigami Left R6: a outra manga, 3D (Debi Anime)
+	{ Name = "Peito", Slot = "Frente", Id = 102932607870669, Forma = "Normal" }, -- Ichigo Shinigami (Base Form): peito com a corrente vermelha, 3D (Debi Anime)
+	{ Name = "Hakama", Slot = "Cintura", Id = 134322331725770, Forma = "Normal" }, -- Ichigo Shinigami Waist (Base form): saia e faixa branca, 3D (Debi Anime)
+	{ Name = "Casaco", Slot = "Costas", Id = 131604361077716, Forma = "Desperto" }, -- Ichigo Bankai Cloak: casaco preto rasgado, forro vermelho, 3D (Debi Anime)
+	{ Name = "Camisa", Slot = "Camisa", Id = 13439163991 }, -- Ichigo Bankai + (Anime Infinite)
+	{ Name = "Calca", Slot = "Calca", Id = 13438706852 }, -- Ichigo Bankai - (Anime Infinite)
+} } :: { [string]: { { Name: string, Slot: string, Id: number, Forma: string? } } }
 -- a cor da pele enquanto o modo está ligado; por cima dela o SabioCliente põe a pele acesa (rosto, mãos e pés) e a calça 3D (malhas SeaMeshes.Rikudou)
 GameConfig.PeleModos = { Rikudou = Color3.fromRGB(255, 214, 64) } :: { [string]: Color3 }
 -- GAMABUNTA (tecla G, só com o Modo Sábio): o sapo do arquivo do dono do jogo cai do céu e leva você na cabeça. Os números dele estão em GameConfig.Guardioes.Gamabunta
@@ -1170,7 +1179,9 @@ GameConfig.Awakening = {
 	EnergyPerSkillHit = 3, -- por inimigo atingido pela Skill ou pelo golpe final
 	Duration = 15, -- segundos
 	Gear5Duration = 150,
-	Long = { MolaRubra = 150, ArcoVoltaico = 150, Trovoada = 100, Miragem = 100, Corvos = 100 } :: { [string]: number }, -- quem fica desperto por mais tempo
+	Long = { MolaRubra = 150, Umbral = 60, ArcoVoltaico = 150, Trovoada = 100, Miragem = 100, Corvos = 100 } :: { [string]: number }, -- quem fica desperto por mais tempo
+	BankaiSwap = 3.43, -- segundo da cena em que a espada selada e o uniforme viram os da Bankai
+	BankaiScene = 9.92, -- duração da cena do Itigo (CenaBankai), a do arquivo do dono: o corpo fica parado e protegido durante ela
 	Gear5Scene = 7, -- duração da cena (CenaGear5): o corpo fica parado e protegido durante ela
 	DamageMultiplier = 2, -- dano x2 enquanto desperto
 	KiMultiplier = 2, -- treino x2 enquanto desperto

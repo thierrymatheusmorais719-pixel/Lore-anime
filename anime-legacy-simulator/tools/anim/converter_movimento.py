@@ -2,7 +2,8 @@
 src/ReplicatedStorage/Modules/AnimationSystem/MovimentoPack.luau.
 Uso (Python com numpy):  python -I converter_movimento.py pacote.rbxm saida.luau [dash]
 Com "dash" no fim, lê o sistema de dash do dono e gera o DashPack.luau; com "golpes", lê o kamehameha.rbxm e gera o GolpePack.luau;
-com "sukuna" e mais dois arquivos (chute, cleave e desmantelar, nesta ordem), gera o SukunaPack.luau; com "espadas", lê o Sword_combo.rbxm e gera o EspadaPack.luau; com "zoro", lê o greenslashos.rbxm e gera o ZoroPack.luau.
+com "sukuna" e mais dois arquivos (chute, cleave e desmantelar, nesta ordem), gera o SukunaPack.luau; com "espadas", lê o Sword_combo.rbxm e gera o EspadaPack.luau; com "zoro", lê o greenslashos.rbxm e gera o ZoroPack.luau;
+com "ichigo", lê o IchigoAnims.rbxm e gera o IchigoPack.luau; com "bankai", lê o Bankai_OS.rbxl e gera o BankaiPack.luau (a cena do despertar).
 Cada quadro guarda posição e giro das seis peças (42 números), porque neste pacote braços e pernas também saem do lugar da junta. Assim a pose
 no jogo é a do arquivo; o erro medido sai no fim.
 PLAN: nome no jogo -> (nome no arquivo, repete?, tipo de passada, "pose" (uma pose só; a respiração é do jogo) ou None, descrição).
@@ -105,7 +106,7 @@ def M(v):
     if r[0]=='id': i=r[1]-1; x,y=AX[i//6],AX[i%6]; m[:3,:3]=np.array([x,y,np.cross(x,y)]).T
     else: m[:3,:3]=np.array(r).reshape(3,3)
     return m
-nm=lambda r:O[r]['p'].get('Name')
+nm=lambda r:O[r]['p'].get('Name') if r in O else None
 J={}
 for r,o in O.items():
     if o['c']=='Motor6D' and nm(o['p']['Part1']) not in J: J[nm(o['p']['Part1'])]=(nm(o['p']['Part0']),M(o['p']['C0']),M(o['p']['C1']))
@@ -197,6 +198,10 @@ if sys.argv[3:]==["sukuna-cleave"]:
 if sys.argv[3:]==["sukuna-desmantelar"]:
     TRECHOS={"SukunaDesmantelar":("Eclipse Animation","desmantelar: o mortal e o corte de cabeça para baixo, aos 0,55 s",[[(0,.2),(.3,.8),(.55,1.17),(.68,1.32),(.95,1.7),(1.25,2.1)]])}
 if sys.argv[3:4] and sys.argv[3].startswith("sukuna"): NOME="SukunaPack"
+# ICHIGO: os três golpes e o corpo da cena do Bankai, no tempo do arquivo (o som e os efeitos foram feitos para ele). 30 quadros por segundo nos longos
+QPS={}
+if sys.argv[3:]==["ichigo"]: NOME="IchigoPack"; PLAN={"IchigoGetsuga":("Getsuga",False,None,"Getsuga: o corte com a espada na mão esquerda, aos 0,98 s"),"IchigoScream":("Scream",False,None,"Scream: o grito, aos 1,15 s"),"IchigoCero":("Ichigo",False,None,"Cero: junta a carga aos 0,32 s e solta aos 1,82 s")}; QPS={"IchigoScream":30,"IchigoCero":30}
+if sys.argv[3:]==["bankai"]: NOME="BankaiPack"; PLAN={"IchigoBankai":("KeyframeSequence",False,None,"a cena do Bankai inteira")}
 if TRECHOS: PLAN={k:(v[0],False,None,v[1]) for k,v in TRECHOS.items()}
 mao={} # giro do punho dentro da mão ao longo do arquivo
 def punho(t): # lâmina para -Z e fio para -Y, no espaço do braço
@@ -273,7 +278,7 @@ for name,(src,loop,kind,note) in PLAN.items():
     if kind:
         ph,up,stride=cycle(src,kind)
         if kind!="frente": ph=(up-lead)%1 # de lado: o pé direito sobe na mesma hora em que sobe no andar
-    n=2 if pose else 48 if kind else max(8,round(T*60)); rows=[]; prev={}
+    n=2 if pose else 48 if kind else max(8,round(T*QPS.get(name,60))); rows=[]; prev={}
     def quadro(u):
         if TRECHOS: return monta(trecho(tr,TRECHOS[name][2],u*T))
         if ritmo: return fk(tr,float(np.interp(u*T,*zip(*ritmo))))

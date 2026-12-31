@@ -36,7 +36,7 @@ local HeroMoves = require(Modules:WaitForChild("HeroMoves"))
 local PosePoderes = require(Modules:WaitForChild("PosePoderes"))
 local HeroPose = require(Modules:WaitForChild("HeroPose"))
 -- o que dá peso ao golpe (numa tabela só: um script do Roblox aceita no máximo 200 variáveis locais)
-local Peso = { Santuario = require(Modules:WaitForChild("QuadrosDominio")), Sukuna = require(Modules:WaitForChild("VfxSukuna")), Carga = require(Modules:WaitForChild("CargaClient")), Tamanho = require(Modules:WaitForChild("CargaConfig")), Quadros = require(Modules:WaitForChild("ImpactFrames")), Pausa = require(Modules:WaitForChild("HitStop")), Rastro = require(Modules:WaitForChild("RastroMaos")), Solo = require(Modules:WaitForChild("ImpactoSolo")), Espada = require(Modules:WaitForChild("Espada")), Cine = require(Modules:WaitForChild("CameraCine")), Lutas = require(Modules:WaitForChild("Lutas")), Caudas = require(Modules:WaitForChild("QuatroCaudas")), Fera = require(Modules:WaitForChild("VfxFera")), Ajustes = require(Modules:WaitForChild("Ajustes")) }
+local Peso = { Santuario = require(Modules:WaitForChild("QuadrosDominio")), Sukuna = require(Modules:WaitForChild("VfxSukuna")), Bankai = require(Modules:WaitForChild("CenaBankai")), Carga = require(Modules:WaitForChild("CargaClient")), Tamanho = require(Modules:WaitForChild("CargaConfig")), Quadros = require(Modules:WaitForChild("ImpactFrames")), Pausa = require(Modules:WaitForChild("HitStop")), Rastro = require(Modules:WaitForChild("RastroMaos")), Solo = require(Modules:WaitForChild("ImpactoSolo")), Espada = require(Modules:WaitForChild("Espada")), Cine = require(Modules:WaitForChild("CameraCine")), Lutas = require(Modules:WaitForChild("Lutas")), Caudas = require(Modules:WaitForChild("QuatroCaudas")), Fera = require(Modules:WaitForChild("VfxFera")), Ajustes = require(Modules:WaitForChild("Ajustes")) }
 local HandSign = require(Modules:WaitForChild("HandSign"))
 local VoidTravel = require(Modules:WaitForChild("VoidTravel"))
 local StatusBars = require(Modules:WaitForChild("StatusBars"))
@@ -1447,7 +1447,16 @@ Net.PowerEffect.OnClientEvent:Connect(function(who: any, powerId: any, kind: any
 		end
 	elseif kind == "Awaken" and typeof(pos) == "Vector3" and power then
 		local gear = power.Id == "MolaRubra" and require(Modules:WaitForChild("CenaGear5")) or nil
-		if not gear then -- a cena do Gear 5 tem os próprios efeitos, todos claros
+		local bankai = power.Id == "Umbral" and typeof(who) == "Instance" and not titanOf[who] and Peso.Bankai or nil
+		if bankai then -- a cena do arquivo do dono: nada do jogo por cima, nem título na tela
+			if who.Character and (mine or Vfx.kit.visible(pos)) then
+				bankai.play(who, who.Character, if mine then { shake = shake, flash = screenFlash } else nil)
+			end
+			local root = mine and player.Character and player.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
+			if root and player:GetAttribute("Shake") ~= "Zero" then
+				Peso.Cine.play(bankai.shots(CFrame.lookAt(root.Position, root.Position + root.CFrame.LookVector * Vector3.new(1, 0, 1))), bankai.Time)
+			end
+		elseif not gear then -- a cena do Gear 5 tem os próprios efeitos, todos claros
 			Vfx.awaken(power, pos)
 		end
 		if gear and typeof(who) == "Instance" and who.Character and (mine or Vfx.kit.visible(pos)) then
@@ -1459,6 +1468,7 @@ Net.PowerEffect.OnClientEvent:Connect(function(who: any, powerId: any, kind: any
 			if avatar then
 				local rim=Instance.new("Highlight")
 				rim.Name="FormaDesperta"
+				rim.Enabled=not bankai
 				rim.DepthMode=Enum.HighlightDepthMode.Occluded
 				rim.FillColor=if ficha.Index==3 then Color3.fromRGB(45,0,4) elseif ficha.Index==12 then Color3.fromRGB(19,6,34) else power.AuraColor
 				rim.FillTransparency=if ficha.Index==5 then .97 elseif ficha.Index==3 then .38 else .76
@@ -1467,16 +1477,17 @@ Net.PowerEffect.OnClientEvent:Connect(function(who: any, powerId: any, kind: any
 				rim.Parent=avatar
 				game:GetService("Debris"):AddItem(rim, GameConfig.awakenTime(power.Id) * 2 + 5) -- quem apaga é o fim do Despertar, logo abaixo
 				task.spawn(function()
-					task.wait(.6)
+					task.wait(if bankai then bankai.Time else .6)
+					rim.Enabled=true
 					while rim.Parent and who.Character==avatar and who:GetAttribute("Awakened") do task.wait(.25) end
 					rim:Destroy()
 				end)
 			end
 		end
-		if not titanOf[who] then -- dentro do gigante o corpo flutua: não larga essa pose
+		if not titanOf[who] and not bankai then -- dentro do gigante o corpo flutua: não larga essa pose
 			PosePoderes.play(heroOf(who), power.Id, "Awaken", if gear then gear.Time else .28)
 		end
-		if mine then
+		if mine and not bankai then
 			cutIn(if ficha then ficha.Despertar else "DESPERTAR!", power.Name .. "  ·  dano x" .. GameConfig.Awakening.DamageMultiplier, color)
 			screenFlash(Color3.new(1, 1, 1), if gear then 0.25 else 0.8)
 			playSound("Awaken", 0.9)

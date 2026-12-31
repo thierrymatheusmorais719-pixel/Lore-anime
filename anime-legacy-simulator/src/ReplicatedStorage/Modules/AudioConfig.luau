@@ -115,6 +115,9 @@ AudioConfig.Loops = { Chidori = "rbxassetid://4669616835",
 export type Jutsu = { Id: string, Volume: number, Reserva: string, Pitch: number? }
 AudioConfig.Jutsus = {
 	SantuarioDominio = { Id = id("8181034930"), Volume = 0.9, Reserva = "Awaken" }, -- o som que vem no arquivo dos quadros do domínio do dono
+	ItigoGetsuga = { Id = id("110110979725604"), Volume = 0.9, Reserva = "Lamina" }, -- os três sons do arquivo de golpes do dono: getsugatensho,
+	ItigoScream = { Id = id("100014388803699"), Volume = 0.9, Reserva = "Sombra" }, -- ichigoscreamNX
+	ItigoCero = { Id = id("83003837789100"), Volume = 0.9, Reserva = "Energia" }, -- e ichigocero
 	Esquiva = { Id = id("79833203443837"), Volume = 0.5, Reserva = "Dash" }, -- o som do dash do arquivo do dono: "speed woosh compressed cloth sfx dash"
 	ChidoriGolpe = { Id = id("138216093081324"), Volume = 0.9, Reserva = "Raio" }, -- sasuke_chidori (correndo, toca Loops.Chidori)
 	ArcoVoltaicoBaseX = { Id = id("111332839433993"), Volume = 0.9, Reserva = "Fogo" }, -- Sasuke fire style fireball jutsu

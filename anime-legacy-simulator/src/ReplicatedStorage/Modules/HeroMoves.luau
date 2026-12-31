@@ -131,7 +131,7 @@ local function sampleClips(act: Act, t: number)
 	local clips = act.clips :: { string }
 	local name, u = clips[1], 0
 	if #clips == 1 then
-		u = if Library.Clips[name].Loop then t / Library.Clips[name].Time else t / act.time
+		u = if Library.Clips[name].Loop then t / Library.Clips[name].Time elseif act.time > 0 then t / act.time else 1 -- encerrada no meio: some pela última pose
 	else
 		for i, step in ipairs(clips) do
 			name = step

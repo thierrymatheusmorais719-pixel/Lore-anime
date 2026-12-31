@@ -35,7 +35,13 @@
         "SukunaChute": { "$path": "tools/modelos/SukunaChute.rbxmx" },
         "SukunaCleave": { "$path": "tools/modelos/SukunaCleave.rbxmx" },
         "SukunaFuga": { "$path": "tools/modelos/SukunaFuga.rbxmx" },
-        "SukunaPilar": { "$path": "tools/modelos/SukunaPilar.rbxmx" }
+        "SukunaPilar": { "$path": "tools/modelos/SukunaPilar.rbxmx" },
+        "IchigoGetsuga": { "$path": "tools/modelos/IchigoGetsuga.rbxmx" },
+        "IchigoScream": { "$path": "tools/modelos/IchigoScream.rbxmx" },
+        "IchigoCero": { "$path": "tools/modelos/IchigoCero.rbxmx" },
+        "IchigoCarga": { "$path": "tools/modelos/IchigoCarga.rbxmx" },
+        "IchigoBankai": { "$path": "tools/modelos/IchigoBankai.rbxmx" },
+        "IchigoEspadas": { "$path": "tools/modelos/IchigoEspadas.rbxmx" }
       },
       "Remotes": {
         "$className": "Folder",

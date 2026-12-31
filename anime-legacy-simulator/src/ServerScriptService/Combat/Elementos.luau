@@ -417,7 +417,7 @@ function shapes.Burst(c)
 		return scene(c)
 	end
 	combat.hold(c.player, c.root, c.dir, a.CastTime + 0.1 + (a.Firma or 0))
-	local center = c.root.Position + c.dir * a.Range
+	local center = c.root.Position + (if a.Reto then Vector3.zero else c.dir * a.Range)
 	if a.Prende then -- mira na cabeça de quem está mais perto do meio
 		local best = math.huge
 		local goal = center
@@ -449,7 +449,8 @@ function shapes.Burst(c)
 			if not alive(c) then
 				return
 			end
-			local foes, from = Targets.around(c.player, center, c.size), if a.Range > 0 then center - c.dir * 0.5 else center
+			local foes = if a.Reto then Targets.each(c.player, center, Targets.lane(c.dir, a.Range, c.size)) else Targets.around(c.player, center, c.size)
+			local from = if a.Range > 0 then center - c.dir * 0.5 else center
 			if last and i == a.Hits then -- a última pancada é a que quebra tudo e joga longe
 				smash(c, center)
 				strikeAll(c, foes, from, last.Share, last.Push)

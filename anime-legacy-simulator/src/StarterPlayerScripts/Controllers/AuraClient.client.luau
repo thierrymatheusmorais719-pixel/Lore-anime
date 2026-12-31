@@ -51,6 +51,10 @@ RunService.RenderStepped:Connect(function(dt: number)
 			continue
 		end
 		local char = player.Character
+		on = on and not (char and char:GetAttribute("EmCena")) -- a cena do Bankai não leva aura por cima
+		if not a and not on then
+			continue
+		end
 		local root = char and char:FindFirstChild("HumanoidRootPart")
 		if a and (a.root ~= root or not a.root.Parent or (on and a.leaving)) then -- renasceu, trocou de corpo ou despertou de novo
 			VfxAura.destroy(a)

@@ -29,7 +29,7 @@ function PlacaLutador.state(player: Player, now: number): State?
 		return if weak then { text = "Guarda fraca", color = RED } else { text = "Na guarda", color = BLUE }
 	elseif at("ShieldUntil") - now > 0 then
 		return { text = string.format("Protegido %.1f", at("ShieldUntil") - now), color = BLUE }
-	elseif player:GetAttribute("Awakened") == true then
+	elseif player:GetAttribute("Awakened") == true and not (player.Character and player.Character:GetAttribute("EmCena")) then -- a cena do despertar não leva escrita
 		return { text = "Desperto", color = GOLD }
 	end
 	return nil

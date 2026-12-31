@@ -47,6 +47,7 @@ const camera = new THREE.PerspectiveCamera(Number(q.get('fov') || 60), W / H, q.
 camera.position.set(...rel(q.get('pos') || '-20,12,14'));
 const look = new THREE.Vector3(...rel(q.get('look') || '12,2,-2'));
 if (data.cam) { camera.position.set(...data.cam.p); look.set(...data.cam.l); camera.fov = data.cam.f; camera.updateProjectionMatrix(); } // câmera escolhida pelo próprio jogo
+if (data.up) camera.up.set(...data.up); // câmera inclinada
 camera.lookAt(look);
 
 // clima da ilha mais perto da câmera (módulo Scenery), aproximado no céu, na névoa e na luz

@@ -33,7 +33,10 @@ def refs(b,n):
 def atributos(b): # {nome: valor} dos tipos usados aqui; um tipo desconhecido encerra a leitura
     r={}
     if len(b)<4: return r
-    txt=lambda q: (b[q+4:q+4+struct.unpack('<I',b[q:q+4])[0]].decode('utf8','replace'),q+4+struct.unpack('<I',b[q:q+4])[0])
+    def txt(q): # o que não é texto (curvas guardadas em bytes) fica como veio
+        f=q+4+struct.unpack('<I',b[q:q+4])[0]; x=b[q+4:f]
+        try: return x.decode('utf8'),f
+        except UnicodeDecodeError: return x,f
     FIXO={3:'<?',5:'<f',6:'<d',0x0f:'<3f',0x10:'<2f',0x11:'<3f',0x1b:'<2f'}; q=4
     for _ in range(struct.unpack('<I',b[:4])[0]):
         k,q=txt(q); t=b[q]; q+=1

@@ -48,6 +48,7 @@ local function cloth(d, cf) -- peça da roupa
 	return part(if SOLID[name] then name else (if string.sub(name, 1, 5) == "Vento" then "Sea:Vento/" else "Sea:Lutas/") .. name, d.Size, cf, d.Color, d.Material.Name, d.Transparency or 0)
 end
 local function export(name, eye, look, fov)
+	local chosen = eye
 	local list = if (ground.LocalTransparencyModifier or 0) >= 1 then {} else { part("Block", ground.Size, ground.CFrame, ground.Color, "Slate", 0) }
 	if HOLE and #list > 0 then -- o chão aberto: quatro placas em volta e uma grade com o fundo do buraco
 		local c, r, depth, q = HOLE.at, HOLE.r, HOLE.depth, 44
@@ -69,8 +70,18 @@ local function export(name, eye, look, fov)
 		local s = 0.5 + i * 7 % 5 * 0.35
 		table.insert(list, part("Block", V(s * 1.6, s, s), CFrame.new(math.cos(a) * r, s * 0.2, math.sin(a) * r - 30) * CFrame.Angles(a, a * 2, 0), rgb(88, 92, 90), "Slate", 0))
 	end
+	local function owned(d, cf) -- malha dos arquivos do Itigo: forma aproximada (cascos.json), do tamanho e com a transparência de agora
+		local mesh, image = d:FindFirstChildOfClass("SpecialMesh"), d:FindFirstChildOfClass("Decal")
+		local id = string.match(if mesh then mesh.MeshId else d.MeshId or "", "%d+$")
+		local clear = if image and image.Transparency < 1 then math.max(math.min(d.Transparency, image.Transparency), 0.35) else d.Transparency
+		if not id or clear >= 0.98 then return nil end
+		local wide = if not mesh then d.Size elseif id == "8501563708" then mesh.Scale * V(23, 30, 31) elseif id == "122638957149603" then mesh.Scale * V(4, 4, 4) else mesh.Scale
+		return part("Dono:" .. id, V(math.max(0.01, math.abs(wide.X)), math.max(0.01, math.abs(wide.Y)), math.max(0.01, math.abs(wide.Z))), cf, if d.Name == "Lamina" then rgb(255, 255, 255) elseif image and image.Transparency < 1 then image.Color3 else d.Color, d.Material.Name, clear)
+	end
 	for _, d in ipairs(fxFolder:GetDescendants()) do
-		if d:IsA("BasePart") and (d.Transparency or 0) < 1 then
+		if d:IsA("BasePart") and string.sub(d.Parent.Name, 1, 6) == "Ichigo" then
+			table.insert(list, (owned(d, d.CFrame)))
+		elseif d:IsA("BasePart") and (d.Transparency or 0) < 1 then
 			local giant = d.Parent and d.Parent.Name == "Colosso"
 			local own = if d.Parent and (d.Parent.Name == "QuatroCaudas" or d.Parent.Name == "CaudaSolta") then "Sea:QuatroCaudas/" .. d.Name elseif d.Parent and d.Parent.Name == "FeraGolpe" then "Sea:FeraGolpes/" .. d.Name elseif d.Parent and ({ GuardiaoKakashi = 1, GuardiaoShisui = 1, GuardiaoItuchi = 1, Gamabunta = 1, Kurama = 1 })[d.Parent.Name] then "Sea:" .. d.Parent.Name .. "/" .. d.Name elseif d.Parent and d.Parent.Name == "Desperto" then "Sea:Desperto/" .. d.Name elseif d.Parent and d.Parent.Name == "Enko" then "Sea:Raposa/" .. d.Name elseif d.Parent and d.Parent.Name == "Vigia" and d.Name ~= "Brilho" then "Sea:Vigia/" .. (if ({ Raio = 1, Nucleo = 1, Cabo = 1 })[string.sub(d.Name, 2)] then string.sub(d.Name, 2) else d.Name) elseif d.Parent and d.Parent.Name == "Imperfeito" then "Sea:Imperfeito/" .. d.Name elseif d.Parent and d.Parent.Name == "Armadura" then (if string.sub(d.Name, 1, 5) == "Corda" then "Block" else "Sea:Armadura/" .. (if string.sub(d.Name, 1, 6) == "Flecha" then "Flecha" else d.Name)) elseif string.sub(d.Name, 1, 7) == "Regente" then "Sea:Regente/" .. string.sub(d.Name, 8) elseif d.Parent and string.sub(d.Parent.Name, 1, 6) == "Legiao" then "Sea:" .. d.Parent.Name .. "/" .. d.Name else nil
 			local weld = d:FindFirstChildOfClass("Weld")
@@ -99,7 +110,9 @@ local function export(name, eye, look, fov)
 	local BICOLOR = { ["Right Arm"] = { sleeve, skin }, ["Left Arm"] = { sleeve, skin }, ["Right Leg"] = { pants, boot }, ["Left Leg"] = { pants, boot } }
 	local LOOK = { Torso = rgb(44, 49, 68), UpperTorso = rgb(38, 42, 58), LowerTorso = rgb(30, 32, 44), RightUpperArm = rgb(38, 42, 58), LeftUpperArm = rgb(38, 42, 58), RightUpperLeg = rgb(30, 32, 44), LeftUpperLeg = rgb(30, 32, 44), RightLowerLeg = rgb(30, 32, 44), LeftLowerLeg = rgb(30, 32, 44) }
 	for _, d in ipairs(all) do
-		if string.sub(d.Name, 1, 4) == "Sign" and cfs[d] then
+		if cfs[d] and d.Parent and (d.Parent.Name == "EspadaDaCena" or d.Name == "Lamina" and (d:FindFirstChildOfClass("SpecialMesh") or d.ClassName == "MeshPart")) then
+			table.insert(list, (owned(d, cfs[d])))
+		elseif string.sub(d.Name, 1, 4) == "Sign" and cfs[d] then
 			table.insert(list, part("Sea:Dedos/" .. (if d.Name == "SignFinger" then "Falange" else "Palma"), d.Size, cfs[d], d.Color, "SmoothPlastic", 0))
 		elseif string.sub(d.Name, 1, 5) == "Lutas" and cfs[d] then
 			table.insert(list, cloth(d, cfs[d]))
@@ -171,6 +184,9 @@ local function export(name, eye, look, fov)
 			local at, all = d.Parent.Position, d:FindFirstChildOfClass("Frame")
 			table.insert(boards, string.format('{"k":"gibi","p":[%.2f,%.2f,%.2f],"w":%.2f,"r":%.1f,"tx":"%s"}', at.X, at.Y, at.Z, d.Size.X.Scale * all.Size.X.Scale, all.Rotation, all:FindFirstChildOfClass("TextLabel").Text))
 		end
+	end
+	if not chosen and math.abs(camera.CFrame.RightVector.Y) > 0.001 then -- a câmera do jogo está inclinada
+		grade ..= string.format('"up":%s,', j({ camera.CFrame.UpVector.X, camera.CFrame.UpVector.Y, camera.CFrame.UpVector.Z }, "%.4f"))
 	end
 	print(string.format('SCENE %s {%s"cam":{"p":%s,"l":%s,"f":%.1f},"player":{"p":[0,3,0],"aura":[255,255,255],"awake":false,"hide":true},"parts":[%s],"boards":[%s],"fx":[],"vfx":[%s],"moods":[{"haze":[196,206,236],"decay":[110,120,170],"shade":[120,126,160],"tint":[245,244,255],"clock":15.4,' .. (if require(RS.Modules.Scenery).held() then '"clouds":[58,64,88,0.94,0.9],"storm":{"sun":0.3,"gray":0.8}' else SIM.cloudJson("Vila")) .. '}]}',
 		name, grade, j({ eye.X, eye.Y, eye.Z }, "%.2f"), j({ look.X, look.Y, look.Z }, "%.2f"), fov, table.concat(list, ","), table.concat(boards, ","), table.concat(SIM.exportFx({ fxFolder, me, workspace:FindFirstChild("Quadros") or fxFolder }), ",")))
@@ -1871,6 +1887,53 @@ if REAL then -- expansão de domínio com o ClientController real: sinal de mão
 					export(string.format("luta_gojo_%03d", n), if a.Shape == "Burst" then V(-34, 15, 14) else V(-24, 13, 20), if a.Shape == "Burst" then V(0, 4, -14) else V(6, 5, -30), 64)
 				end
 				SIM.frames(150)
+			end
+			return
+		end
+		if FILTRO and string.sub(FILTRO, 1, 6) == "ichigo" then -- PARTES=luta-Umbral-ichigo (tiras) ou -ichigofilme<parte> (15 quadros por segundo, para vídeo)
+			local film, kit = string.match(FILTRO, "filme(.*)"), PowerConfig.kit(id)
+			local folder = workspace:FindFirstChild("Enemies") or Instance.new("Folder")
+			folder.Name, folder.Parent = "Enemies", workspace
+			FOE = SIM.makeR15(1)
+			FOE.Name, FOE.Parent = "Bandido", folder
+			FOE:PivotTo(CFrame.lookAt(V(0, 3, -16), V(0, 3, 0)))
+			SIM.frames(30)
+			local function use(tag2, a, eye, look, fov, total, at)
+				if film and film ~= "" and film ~= tag2 then return end
+				fire:FireClient(p, p, id, a.Id, ORIGIN, AHEAD, a.Size, a.CastTime)
+				local n = 0
+				for f = 1, total do
+					SIM.frames(1)
+					if film and f % 4 == 0 or not film and table.find(at, f) then
+						n += 1
+						export(string.format("luta_ichi_%s_%03d", tag2, if film then n else f), eye, look, fov)
+					end
+				end
+				SIM.frames(200)
+			end
+			if not film then
+				export("luta_ichi_mao1", V(4, 4.6, -7.5), V(0.4, 2.8, 0), 46)
+				export("luta_ichi_mao2", V(8, 4, 1), V(0, 2.8, -1), 46)
+			end
+			local A = kit.Abilities
+			use("z", A[1], V(-22, 9, 14), V(0, 4, -12), 62, 100, { 14, 30, 44, 56, 60, 64, 72, 84 })
+			use("x", A[2], V(-26, 13, 18), V(0, 5, 0), 62, 250, { 30, 60, 70, 80, 110, 150, 200, 225 })
+			use("v", A[4], V(-34, 15, 24), V(0, 7, -26), 66, 290, { 30, 70, 100, 110, 116, 140, 200, 262 })
+			if not film or film == "" or film == "bankai" then
+				p:SetAttribute("AwakenedUntil", workspace:GetServerTimeNow() + GameConfig.awakenTime(id))
+				p:SetAttribute("AwakenedDuration", GameConfig.awakenTime(id))
+				p:SetAttribute("Awakened", true)
+				fire:FireClient(p, p, id, "Awaken", ORIGIN)
+				local n = 0
+				for f = 1, 600 do
+					SIM.frames(1)
+					if film and f % 4 == 0 or not film and table.find({ 20, 70, 100, 112, 135, 150, 164, 172, 190, 204, 212, 240, 300, 380, 440, 490, 500, 530, 570, 590 }, f) then
+						n += 1
+						export(string.format("luta_ichi_bankai_%03d", if film then n else f))
+					end
+				end
+				SIM.frames(120)
+				if not film then export("luta_ichi_mao3", V(4, 4.6, -7.5), V(0.4, 2.8, 0), 46) end
 			end
 			return
 		end

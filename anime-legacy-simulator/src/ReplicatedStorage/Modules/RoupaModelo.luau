@@ -96,9 +96,12 @@ local PLACE: { [string]: { any } } = { -- ponto de encaixe do acessório -> memb
 	BodyBackAttachment = { "Torso", CFrame.new(0, 0, 0.5) }, BodyFrontAttachment = { "Torso", CFrame.new(0, 0, -0.5) }, NeckAttachment = { "Torso", CFrame.new(0, 1, 0) },
 	WaistCenterAttachment = { "Torso", CFrame.new(0, -1, 0) }, WaistFrontAttachment = { "Torso", CFrame.new(0, -1, -0.5) }, WaistBackAttachment = { "Torso", CFrame.new(0, -1, 0.5) },
 	LeftCollarAttachment = { "Torso", CFrame.new(-1, 1, 0) }, RightCollarAttachment = { "Torso", CFrame.new(1, 1, 0) },
+	HairAttachment = { "Head", CFrame.new(0, 0.6, 0) }, HatAttachment = { "Head", CFrame.new(0, 0.6, 0) },
 	LeftShoulderAttachment = { "Left Arm", CFrame.new(0, 1, 0) }, RightShoulderAttachment = { "Right Arm", CFrame.new(0, 1, 0) },
 }
 local COVERS: { [Enum.AccessoryType]: boolean } = { [Enum.AccessoryType.Back] = true, [Enum.AccessoryType.Shoulder] = true, [Enum.AccessoryType.Neck] = true, [Enum.AccessoryType.Front] = true, [Enum.AccessoryType.Waist] = true }
+local HAIR: { [Enum.AccessoryType]: boolean } = { [Enum.AccessoryType.Hair] = true, [Enum.AccessoryType.Hat] = true }
+RoupaModelo.Form = "RoupaDesperta" -- atributo do corpo: true = veste as peças de Forma "Desperto"
 function RoupaModelo.shop(char: Model, id: string, suit: Instance, own: { [string]: boolean }): boolean
 	local depot = game:GetService("ReplicatedStorage"):FindFirstChild("RoupaLoja")
 	local shelf = depot and depot:FindFirstChild(id)
@@ -106,8 +109,13 @@ function RoupaModelo.shop(char: Model, id: string, suit: Instance, own: { [strin
 		return false
 	end
 	char:SetAttribute(WORN, true)
-	local robe = false
+	local robe, wig = false, false
+	local form = if char:GetAttribute(RoupaModelo.Form) then "Desperto" else "Normal"
 	for _, piece in ipairs(shelf:GetChildren()) do
+		local only = piece:GetAttribute("Forma")
+		if only and only ~= form then
+			continue
+		end
 		local cloth = piece:IsA("Shirt") or piece:IsA("Pants")
 		if cloth and not own[if piece:IsA("Shirt") then "Torso" else "RightLeg"] then
 			local key = piece.ClassName .. "Template"
@@ -125,7 +133,7 @@ function RoupaModelo.shop(char: Model, id: string, suit: Instance, own: { [strin
 					set(print, "Graphic", "")
 				end
 			end
-		elseif piece:IsA("Accessory") and not own.Torso then
+		elseif piece:IsA("Accessory") and not own[if HAIR[piece.AccessoryType] then "Head" else "Torso"] then
 			local handle = piece:FindFirstChild("Handle")
 			local hook, place = nil, nil
 			for _, d in ipairs(if handle then handle:GetChildren() else {}) do
@@ -145,13 +153,17 @@ function RoupaModelo.shop(char: Model, id: string, suit: Instance, own: { [strin
 				weld.Part0, weld.Part1, weld.C0 = host, part, at
 				weld.Parent = part
 				part.Parent = suit
-				robe = true
+				if HAIR[piece.AccessoryType] then
+					wig = true
+				else
+					robe = true
+				end
 			end
 		end
 	end
-	if robe then -- capa, ombreira ou cinto do avatar atravessaria o kimono
+	if robe or wig then -- capa, ombreira ou cinto do avatar atravessaria a roupa; o cabelo e o chapéu dele, o cabelo do lutador
 		for _, item in ipairs(char:GetChildren()) do
-			if item:IsA("Accessory") and COVERS[item.AccessoryType] and not item:GetAttribute("Aparencia") then
+			if item:IsA("Accessory") and (robe and COVERS[item.AccessoryType] or wig and HAIR[item.AccessoryType]) and not item:GetAttribute("Aparencia") then
 				for _, d in ipairs(item:GetDescendants()) do
 					if d:IsA("BasePart") then
 						set(d, "Transparency", 1)

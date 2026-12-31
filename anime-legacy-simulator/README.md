@@ -1455,6 +1455,15 @@ Ficam de fora a carga, o projétil, o som e os filtros de cor da tela. As cores 
 O arquivo não traz script: a ordem, o crescimento e os giros estão nas tabelas `PHASE` e `MOVE` do `VfxExplosaoRosa`. Para ela ficar maior ou menor, `Wide`; para a coluna subir antes ou depois, `Beam`.
 Na coluna saem 45% das partículas pedidas pelo arquivo, menos transparentes, e ela tem 60% da altura. Teste: `tools/sim_explosao.luau`.
 
+### Itigo: Getsuga, Scream, Cero e a cena da Bankai
+Refeito com três arquivos do dono do jogo: `IchigomovesetNXmesis.rbxm` (golpes e sons), `IchigoAnims.rbxm` (animações) e `Bankai_OS.rbxl` (cena). Saíram os golpes antigos das teclas Z, X e V.
+- **Teclas**: Z Getsuga, X Scream, C Flash Step (no Despertar, Flash Assault), V Cero, F Parada longa (no Despertar, Manto lunar). O dano é do servidor e sai na marca do arquivo: 0,98 s, 1,15 s e 1,82 s. O Cero usa o campo `Reto` do `PowerConfig`: em vez de um círculo, uma faixa de 260 studs para a frente.
+- **Efeitos**: `VfxArquivo` toca qualquer efeito com os tempos do arquivo (tamanho, giro, transparência, faixas e estouros, guardados em `IchigoDados`), e `VfxIchigo` diz qual em cada golpe. Nada é desenhado por cima. As cópias ficam guardadas 25 s para o golpe seguinte.
+- **Bankai (Ctrl)**: `CenaBankai` toca os 9,92 s do arquivo: corpo (`BankaiPack`, 60 quadros por segundo), câmera, efeitos e a troca da espada selada pela da Bankai aos 3,43 s. Nenhum título na tela. O corpo fica parado e protegido, e os inimigos de perto somem só na tela de quem despertou. O Despertar dele dura 60 s. O arquivo da cena não tem som: os que tocam são os do jogo.
+- **Espadas na mão**: a selada no normal e a da Bankai no Despertar (`Espada.Skins`).
+- **Roupa**: itens 3D da loja do Roblox (`GameConfig.RoupaLutadores.Umbral`). No normal, uniforme de shinigami; na Bankai, o casaco preto rasgado "Ichigo Bankai Cloak" (Debi Anime), que entra junto com a espada. Cabelo "Ichigo Hair" (Face Emporium) nas duas. Quem escolheu cabelo ou camisa na página APARÊNCIA fica com o dele.
+- Refazer: `converter.py ichigo <golpes> <animações> <cena>` e os modos `ichigo` e `bankai` de `converter_movimento.py`. Testes: `tools/sim_ichigo.luau` e `tools/sim_bankai_roupa.luau`.
+
 ### Efeitos do pacote nos ataques
 
 Os ataques de Naruto, Sasuke, Itigo, Zoro, Luffy (sem o despertar), Shinra, Benimaru, Goku, Tanjiro, Gojo, Sukuna, Sung Jinwoo, Kakashi, Shisui e Ituchi usam 24 efeitos do `VFXPack.rbxl` do dono do jogo

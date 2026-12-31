@@ -487,9 +487,35 @@ function Lutas.start()
 			end
 		end
 	end
+	-- a roupa da loja que muda no Despertar (GameConfig.RoupaLutadores, Forma): entra no meio da cena, junto com a espada nova, e sai quando ele acaba
+	local formed: { [Player]: number } = {}
+	local function form(who: Player)
+		local id, char = who:GetAttribute("EquippedPower") :: any, who.Character
+		if id ~= "Umbral" or not char then
+			return
+		end
+		local turn = (formed[who] or 0) + 1
+		formed[who] = turn
+		local awake = who:GetAttribute("Awakened") == true
+		if awake then
+			local gone = GameConfig.awakenTime(id) - (((who:GetAttribute("AwakenedUntil") or 0) :: number) - workspace:GetServerTimeNow())
+			local rest = GameConfig.Awakening.BankaiSwap - math.max(0, gone)
+			if rest > 0 then
+				task.wait(rest)
+			end
+		end
+		if formed[who] == turn and who.Character == char and char.Parent and who:GetAttribute("EquippedPower") == id and (char:GetAttribute(RoupaModelo.Form) == true) ~= awake then
+			char:SetAttribute(RoupaModelo.Form, if awake then true else nil)
+			Lutas.dress(char, id)
+		end
+	end
+	Players.PlayerRemoving:Connect(function(who)
+		formed[who] = nil
+	end)
 	local function watch(who: Player)
 		who:GetAttributeChangedSignal("Awakened"):Connect(function()
 			if who:GetAttribute("EquippedPower")=="MolaRubra" then dress(who) end
+			form(who)
 		end)
 		who:GetAttributeChangedSignal("EquippedPower"):Connect(function()
 			local char, id = who.Character, who:GetAttribute("EquippedPower")

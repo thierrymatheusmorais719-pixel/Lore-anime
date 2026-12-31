@@ -61,10 +61,8 @@ local PLANO: { [string]: Plan } = {
 	ArcoVoltaicoBaseC = { bate = { "Faisca", 0.9 }, fim = { "Choque", 0.9 } }, ArcoVoltaicoBaseV = { bate = { "Riscos", 1.2, AZURE } }, ArcoVoltaicoBaseF = { bate = { "Faisca", 1 } },
 	ArcoVoltaicoAltaZ = { fim = { "Faisca", 1.8 } }, ArcoVoltaicoAltaX = { bate = { "Escuro", 1.7 } },
 	-- ITIGO: cortes vermelhos e a energia que se parte em cacos
-	UmbralBaseZ = { fim = { "Corte", 1.9, RED } }, UmbralBaseX = { bate = { "Corte", 1.3, RED } }, UmbralBaseC = { bate = { "Riscos", 1, RED }, outro = { "Aneis", 0.9, RED }, fim = { "Corte", 1.6, RED } },
-	UmbralBaseV = { bate = { "Estilhaco", 1.2 } }, UmbralBaseF = { bate = { "Corte", 1, RED } },
-	UmbralAltaZ = { fim = { "Corte", 2, RED } }, UmbralAltaX = { bate = { "Corte", 1.6, RED } }, UmbralAltaC = { bate = { "Estilhaco", 1.5 } },
-	UmbralAltaV = { bate = { "Corte", 1, RED }, fim = { "Estilhaco", 1.9 } },
+	-- ITIGO: Getsuga, Scream e Cero são só os arquivos dele (VfxIchigo); daqui vêm o passo, o avanço e a guarda
+	UmbralBaseC = { bate = { "Corte", 1.3, RED } }, UmbralBaseF = { bate = { "Corte", 1, RED } }, UmbralAltaC = { bate = { "Corte", 1.6, RED } },
 	-- ZORO: cortes, riscos cruzados e anéis de lâmina, no verde dele
 	MoncaoBaseZ = { bate = { "Riscos", 1.3, GREEN }, fim = { "Corte", 1.6, GREEN } }, MoncaoBaseX = { bate = { "Aneis", 1.5, GREEN } }, MoncaoBaseC = { fim = { "Corte", 1.9, GREEN } },
 	MoncaoBaseV = { bate = { "Riscos", 1.8, GREEN } }, MoncaoBaseF = { bate = { "Faisca", 0.9, GREEN } },

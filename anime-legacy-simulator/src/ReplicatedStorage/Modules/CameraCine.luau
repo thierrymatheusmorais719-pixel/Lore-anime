@@ -17,7 +17,7 @@ export type Shot = {
 	Fov: number?,
 	Roll: number?, -- graus
 	Cut: boolean?, -- true = corte seco em vez de deslizar
-	Move: ((u: number) -> (Vector3, Vector3))?, -- olho e alvo a cada quadro, para seguir algo que se mexe (u = 0 a 1 até a próxima tomada)
+	Move: ((u: number) -> (Vector3, Vector3, number?, number?))?, -- olho e alvo a cada quadro (e, se quiser, abertura e inclinação), para seguir algo que se mexe (u = 0 a 1 até a próxima tomada)
 }
 
 local NAME = "CameraCine"
@@ -73,10 +73,13 @@ local function sample(shots: { Shot }, t: number): (Vector3, Vector3, number, nu
 	end
 	local k = if b == a or b.Cut then 0 else smooth((t - a.At) / math.max(0.01, b.At - a.At))
 	local eye, look = a.Eye:Lerp(b.Eye, k), a.Look:Lerp(b.Look, k)
+	local fov, roll = (a.Fov or 65) + ((b.Fov or 65) - (a.Fov or 65)) * k, (a.Roll or 0) + ((b.Roll or 0) - (a.Roll or 0)) * k
 	if a.Move then
-		eye, look = a.Move(if b == a then 1 else math.clamp((t - a.At) / math.max(0.01, b.At - a.At), 0, 1))
+		local wide: number?, tilt: number?
+		eye, look, wide, tilt = a.Move(if b == a then 1 else math.clamp((t - a.At) / math.max(0.01, b.At - a.At), 0, 1))
+		fov, roll = wide or fov, tilt or roll
 	end
-	return eye, look, (a.Fov or 65) + ((b.Fov or 65) - (a.Fov or 65)) * k, (a.Roll or 0) + ((b.Roll or 0) - (a.Roll or 0)) * k
+	return eye, look, fov, roll
 end
 
 function CameraCine.stop()

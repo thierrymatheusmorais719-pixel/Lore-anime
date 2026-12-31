@@ -6,9 +6,9 @@
 local Players = game:GetService("Players")
 local Catalogo = {}
 local PATIENCE, RETRY = 12, 20 -- segundos
-local FIELD: { [string]: string } = { Manga = "ShouldersAccessory", Cabelo = "HairAccessory", Camisa = "Shirt", Calca = "Pants", Costas = "BackAccessory", Mascara = "FaceAccessory", Cabeca = "HatAccessory", Chapeu = "NeckAccessory" } -- onde cada tipo entra no HumanoidDescription
+local FIELD: { [string]: string } = { Manga = "ShouldersAccessory", Cabelo = "HairAccessory", Camisa = "Shirt", Calca = "Pants", Costas = "BackAccessory", Mascara = "FaceAccessory", Cabeca = "HatAccessory", Frente = "FrontAccessory", Cintura = "WaistAccessory", Chapeu = "NeckAccessory" } -- onde cada tipo entra no HumanoidDescription
 local CLOTH = { Shirt = true, Pants = true } -- o resto é acessório, e o corpo escolhe pelo tipo o que sai e o que some nos modos do Naruto
-local TYPE: { [string]: Enum.AccessoryType } = { Manga = Enum.AccessoryType.Shoulder, Cabelo = Enum.AccessoryType.Hair, Costas = Enum.AccessoryType.Back, Mascara = Enum.AccessoryType.Face, Cabeca = Enum.AccessoryType.Hat, Chapeu = Enum.AccessoryType.Neck }
+local TYPE: { [string]: Enum.AccessoryType } = { Manga = Enum.AccessoryType.Shoulder, Cabelo = Enum.AccessoryType.Hair, Costas = Enum.AccessoryType.Back, Mascara = Enum.AccessoryType.Face, Cabeca = Enum.AccessoryType.Hat, Frente = Enum.AccessoryType.Front, Cintura = Enum.AccessoryType.Waist, Chapeu = Enum.AccessoryType.Neck }
 local molds: { [number]: Instance } = {}
 local loading: { [number]: boolean } = {}
 local failed: { [number]: number } = {}

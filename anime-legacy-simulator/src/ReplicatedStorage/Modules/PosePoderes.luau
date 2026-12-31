@@ -582,7 +582,8 @@ end
 -- toca a animação do golpe. false = não há animação para ele ou o avatar é R6 (quem chama usa a antiga)
 -- golpes com animação própria do dono do jogo (GolpePack): já traz a soltura no CastTime da habilidade
 local CLIPES: { [string]: string } = { ZeniteBaseV = "Kamehameha", ZeniteAltaZ = "KamehamehaRapido",
-	RupturaBaseZ = "SukunaDesmantelar", RupturaBaseX = "SukunaCleave", RupturaBaseC = "SukunaComboLento", RupturaAltaZ = "SukunaCleaveRapido", RupturaAltaX = "SukunaCombo" } -- as do Sukuna: SukunaPack
+	RupturaBaseZ = "SukunaDesmantelar", RupturaBaseX = "SukunaCleave", RupturaBaseC = "SukunaComboLento", RupturaAltaZ = "SukunaCleaveRapido", RupturaAltaX = "SukunaCombo", -- as do Sukuna: SukunaPack
+	UmbralBaseZ = "IchigoGetsuga", UmbralAltaZ = "IchigoGetsuga", UmbralBaseX = "IchigoScream", UmbralAltaX = "IchigoScream", UmbralBaseV = "IchigoCero", UmbralAltaV = "IchigoCero" } -- as do Itigo: IchigoPack
 function PosePoderes.play(model: Model?, powerId: string, id: string, cast: number, info: Info?): boolean
 	if CLIPES[id] and HeroMoves.clip(model, CLIPES[id], nil, true, PRIORITY.Habilidade) then
 		return true

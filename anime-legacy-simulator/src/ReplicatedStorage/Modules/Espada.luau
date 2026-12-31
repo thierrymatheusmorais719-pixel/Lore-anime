@@ -9,6 +9,7 @@ local GameConfig = require(script.Parent:WaitForChild("GameConfig"))
 local LegiaoPoses = require(script.Parent:WaitForChild("LegiaoPoses"))
 local PoseChao = require(script.Parent:WaitForChild("PoseChao"))
 local PosePoderes = require(script.Parent:WaitForChild("PosePoderes"))
+local Modelos = require(script.Parent:WaitForChild("Modelos"))
 local kit = require(script.Parent:WaitForChild("Vfx")).kit
 local Formas = require(script.Parent:WaitForChild("VfxFormas"))
 local VfxMalha = require(script.Parent:WaitForChild("VfxMalha"))
@@ -22,7 +23,7 @@ Espada.Length = 4.4 -- studs da guarda até a ponta
 --------------------------------------------------------------------------------
 -- A KATANA: cabo trançado, guarda redonda e lâmina curva com o fio aceso
 --------------------------------------------------------------------------------
-type Sword = { model: Model, tip: Attachment, base: Attachment, trails: { Trail }, till: number, sparkAt: number, drawn: { BasePart }?, resting: { BasePart }? } -- drawn / resting: espada de saque, na mão ou na bainha
+type Sword = { veil: number?, model: Model, tip: Attachment, base: Attachment, trails: { Trail }, till: number, sparkAt: number, drawn: { BasePart }?, resting: { BasePart }? } -- drawn / resting: espada de saque, na mão ou na bainha
 local swords: { [Model]: Sword } = setmetatable({}, { __mode = "k" }) :: any
 
 local function piece(model: Model, hand: BasePart, name: string, shape: Enum.PartType, material: Enum.Material, color: Color3, size: Vector3, cf: CFrame, shine: number?): Part
@@ -55,9 +56,39 @@ local function mesh(model: Model, host: BasePart, name: string, cf: CFrame, shin
 	return part
 end
 
+-- ESPADAS DO ARQUIVO do dono do jogo (Modelos > IchigoEspadas) no lugar da katana: a normal e a do Despertar. No espaço da malha: Cabo = onde a mão segura,
+-- Fura = para onde a lâmina vai, Fio = o lado que corta, Longa = da mão até a ponta
+Espada.Skins = { Umbral = { "Selada", "Bankai" } } :: { [string]: { string } }
+local SKIN: { [string]: { Cabo: Vector3, Fura: Vector3, Fio: Vector3, Longa: number } } = {
+	Selada = { Cabo = V(-2.09, 1.54, 0), Fura = V(0.805, -0.593, 0), Fio = V(-0.593, -0.805, 0), Longa = 5.6 },
+	Bankai = { Cabo = V(0, -2.5, 0), Fura = V(0, 1, 0), Fio = V(-1, 0, 0), Longa = 5.7 },
+}
+local function skinned(model: Model, hand: BasePart, grip: CFrame, name: string): CFrame?
+	local shelf = Modelos.find("IchigoEspadas", 2)
+	local mold = shelf and shelf:FindFirstChild(name)
+	local blade = mold and mold:FindFirstChild("Lamina")
+	if not blade then
+		return nil
+	end
+	local rule = SKIN[name]
+	local part = blade:Clone() :: BasePart
+	for _, d in ipairs(part:GetDescendants()) do
+		if d:IsA("Trail") then
+			d:Destroy() -- na luta quem risca o ar é o rastro da lâmina do jogo
+		end
+	end
+	local c0 = grip * CFrame.fromMatrix(rule.Cabo, rule.Fura:Cross(rule.Fio), -rule.Fio, -rule.Fura):Inverse()
+	part.Anchored, part.CFrame = false, hand.CFrame * c0
+	local w = Instance.new("Weld")
+	w.Part0, w.Part1, w.C0 = hand, part, c0
+	w.Parent = part
+	part.Parent = model
+	return grip * CFrame.new(0, 0, -rule.Longa)
+end
+
 -- a mão fecha em volta do cabo; a lâmina sai para a frente do punho (-Z da mão)
 -- `sheath` = espada reta que mora numa bainha nas costas e só aparece na mão enquanto corta
-function Espada.build(char: Model, color: Color3, glow: Color3, sheath: boolean?): Sword?
+function Espada.build(char: Model, color: Color3, glow: Color3, sheath: boolean?, skin: string?): Sword?
 	local hand = char:FindFirstChild("RightHand") or char:FindFirstChild("Right Arm") -- no R6 a mão é a ponta do braço
 	if not hand or not hand:IsA("BasePart") then
 		return nil
@@ -68,7 +99,10 @@ function Espada.build(char: Model, color: Color3, glow: Color3, sheath: boolean?
 	local ink, wrap, gold = Color3.fromRGB(28, 30, 40), color:Lerp(Color3.new(0, 0, 0), 0.45), Color3.fromRGB(214, 172, 92)
 	local fine = sheath and VfxMalha.has("SabreBainha") and VfxMalha.has("SabreCabo") and VfxMalha.has("SabreLamina")
 	local cf = grip * CFrame.new(0, 0, -0.44)
-	if fine then
+	local custom = if skin then skinned(model, hand, grip, skin) else nil
+	if custom then
+		cf = custom
+	elseif fine then
 		mesh(model, hand, "SabreLamina", cf, 0.14)
 		mesh(model, hand, "SabreCabo", cf, 0)
 		cf *= CFrame.new(0, 0, -Espada.Length)
@@ -156,6 +190,31 @@ function Espada.show(s: Sword, out: boolean)
 	end
 end
 Espada.Rest = 2.4 -- segundos na mão depois do último corte
+
+-- esconde a espada da mão por `time` segundos: o golpe ou a cena está usando a própria
+function Espada.veil(char: Model, time: number)
+	local s = swords[char]
+	if not s then
+		return
+	end
+	local till = os.clock() + time
+	s.veil = math.max(s.veil or 0, till)
+	for _, p in ipairs(s.model:GetChildren()) do
+		if p:IsA("BasePart") then
+			p.Transparency = 1
+		end
+	end
+	task.delay(time, function()
+		if s.veil == till and s.model.Parent then
+			s.veil = nil
+			for _, p in ipairs(s.model:GetChildren()) do
+				if p:IsA("BasePart") then
+					p.Transparency = 0
+				end
+			end
+		end
+	end)
+end
 
 function Espada.drop(char: Model)
 	local s = swords[char]
@@ -385,10 +444,21 @@ function Espada.start()
 		end
 		local power = GameConfig.getPower(who:GetAttribute("EquippedPower") :: any)
 		local human = char:WaitForChild("Humanoid", 8) :: Humanoid?
+		local hidden = if swords[char] then (swords[char].veil or 0) - os.clock() else 0 -- trocou no meio de um golpe que usa a própria espada: a nova também espera
 		Espada.drop(char)
 		if power and (power.Weapon == "Espada" or power.Saque) and char:WaitForChild(if human and human.RigType == Enum.HumanoidRigType.R6 then "Right Arm" else "RightHand", 8) and who.Character == char then
 			Espada.drop(char)
-			local first = Espada.build(char, power.AuraColor, power.SecondaryColor or power.AuraColor, power.Saque)
+			local skins = Espada.Skins[power.Id]
+			local awake = who:GetAttribute("Awakened") == true
+			local scene = ((who:GetAttribute("AwakenedUntil") or 0) :: number) - workspace:GetServerTimeNow() - GameConfig.awakenTime(power.Id) + GameConfig.Awakening.BankaiScene
+			local skin = if skins then skins[if awake then 2 else 1] else nil
+			local first = Espada.build(char, power.AuraColor, power.SecondaryColor or power.AuraColor, power.Saque, skin)
+			if skins and awake then
+				hidden = math.max(hidden, scene) -- a cena do despertar tem a espada dela
+			end
+			if first and hidden > 0.05 then
+				Espada.veil(char, hidden)
+			end
 			if power.Saque and first and not VfxMalha.has("SabreBainha") then -- a malha ainda está chegando: troca quando chegar
 				for _ = 1, 60 do
 					task.wait(1)
@@ -406,6 +476,11 @@ function Espada.start()
 	local function watch(who: Player)
 		who:GetAttributeChangedSignal("EquippedPower"):Connect(function()
 			dress(who)
+		end)
+		who:GetAttributeChangedSignal("Awakened"):Connect(function()
+			if Espada.Skins[who:GetAttribute("EquippedPower") :: any] then
+				dress(who)
+			end
 		end)
 		who.CharacterAdded:Connect(function()
 			dress(who)

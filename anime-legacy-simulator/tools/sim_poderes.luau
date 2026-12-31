@@ -223,7 +223,7 @@ for id, kit in pairs(PowerConfig.Extra) do
 			SIM.frames(6, 1 / 30)
 		end
 		peak = math.max(peak, most)
-		SIM.frames(if id == "Ruptura" then 800 else 340, 1 / 30) -- as peças do Sukuna ficam guardadas 20 s para o próximo golpe
+		SIM.frames(if id == "Ruptura" then 800 elseif id == "Umbral" then 1050 else 340, 1 / 30) -- as peças do Sukuna (20 s) e do Itigo (25 s) ficam guardadas para o próximo golpe
 		local left = #folder:GetChildren()
 		check(most > 6 and left == 0, id .. "/" .. a.Id .. ": efeito aparece e some", most .. " / " .. left)
 	end

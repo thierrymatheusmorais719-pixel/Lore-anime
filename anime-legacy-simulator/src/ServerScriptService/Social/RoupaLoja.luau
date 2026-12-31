@@ -25,6 +25,7 @@ function RoupaLoja.start()
 						local piece = Catalogo.copy(item.Id) :: Instance
 						piece.Name = item.Name
 						piece:SetAttribute("Slot", item.Slot)
+						piece:SetAttribute("Forma", item.Forma)
 						piece.Parent = shelf
 						return
 					end
