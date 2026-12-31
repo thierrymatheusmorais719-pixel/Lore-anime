@@ -71,9 +71,10 @@ for _, id in ipairs(PowerConfig.Fighters) do
 	for _, list in ipairs({ kit.Abilities, kit.Awake }) do
 		local used: { [string]: number } = {}
 		for _, a in ipairs(list) do
+			local form: string = if a.Shape == "Coreo" then ({ Z = "Lane", X = "Strikes", C = "Orb", V = "Dash", F = "Shield" } :: any)[a.Slot] else a.Shape -- golpes de caminho próprio: o desenho vem da tecla
 			-- o segundo e o terceiro golpes com a mesma forma usam outras montagens
-			HudArte.Skills[a.Id] = kit.Symbol .. "@" .. a.Shape .. (if used[a.Shape] then tostring(used[a.Shape] + 1) else "") .. (if list == kit.Awake then "+" else "")
-			used[a.Shape] = math.min(2, (used[a.Shape] or 0) + 1)
+			HudArte.Skills[a.Id] = kit.Symbol .. "@" .. form .. (if used[form] then tostring(used[form] + 1) else "") .. (if list == kit.Awake then "+" else "")
+			used[form] = math.min(2, (used[form] or 0) + 1)
 		end
 	end
 end

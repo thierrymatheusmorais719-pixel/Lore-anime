@@ -115,6 +115,39 @@ AudioConfig.Loops = { Chidori = "rbxassetid://4669616835",
 export type Jutsu = { Id: string, Volume: number, Reserva: string, Pitch: number? }
 AudioConfig.Jutsus = {
 	SantuarioDominio = { Id = id("8181034930"), Volume = 0.9, Reserva = "Awaken" }, -- o som que vem no arquivo dos quadros do domínio do dono
+	-- SABER: os 13 sons dos arquivos day1 a day4 são privados (só tocam na conta de quem os enviou); estes são públicos e parecidos
+	-- AIZEN: o arquivo dele veio sem som; estes são públicos
+	AizenPasso = { Id = id("72563828308412"), Volume = 0.8, Reserva = "Vento" }, -- flash step
+	AizenCorte = { Id = id("140180249061198"), Volume = 0.9, Reserva = "Lamina" }, -- Katana Slash Wind 2
+	AizenVidro = { Id = id("91948861735135"), Volume = 0.8, Reserva = "Impact" }, -- Glass Shatter
+	AizenLuz = { Id = id("118305780403320"), Volume = 0.8, Reserva = "Energia" }, -- light/aether magic charge
+	AizenTrovao = { Id = id("138040739274537"), Volume = 0.9, Reserva = "Raio" }, -- Thunder Spell
+	AizenEscuro = { Id = id("123008868498692"), Volume = 0.9, Reserva = "Energia" }, -- Dark Magic Opening Sci-fi SFX
+	AizenLancas = { Id = id("5696565116"), Volume = 0.8, Reserva = "Impact" }, -- Dark magic hit
+	AizenEsmaga = { Id = id("80984191739263"), Volume = 0.9, Reserva = "Blast" }, -- Dark Magic Energy Explosion Sci-fi SFX
+	AizenEscudo = { Id = id("135542215299934"), Volume = 0.8, Reserva = "Energia" }, -- Magic shield noise
+	AizenSobe = { Id = id("108916200405932"), Volume = 0.8, Reserva = "Energia" }, -- DivineConcentration
+	AizenEstrelas = { Id = id("111102990253594"), Volume = 0.8, Reserva = "Energia" }, -- holy
+	-- GUTS: os arquivos dele vieram sem som; estes são públicos
+	GutsGiro = { Id = id("101266427032050"), Volume = 0.9, Reserva = "Lamina" }, -- Heavy Sword Swing
+	GutsCorte = { Id = id("125914564702009"), Volume = 1, Reserva = "Lamina" }, -- Heavy Sword Swing 2
+	GutsSalto = { Id = id("134226529265025"), Volume = 0.9, Reserva = "Vento" }, -- Berserker Dash
+	GutsPancada = { Id = id("129405412975757"), Volume = 1, Reserva = "Slam" }, -- Mace_smash_ground3
+	GutsCanhao = { Id = id("72411732778781"), Volume = 0.9, Reserva = "Blast" }, -- Cannon Fire Shot Sound Effect
+	GutsElmo = { Id = id("9116547480"), Volume = 0.8, Reserva = "Impact" }, -- Metal Crash 5 (ProSoundEffects)
+	GutsFuria = { Id = id("75709943545394"), Volume = 0.8, Reserva = "Awaken" }, -- Roar_Aggressive_2
+	SaberCarga = { Id = id("112278050441304"), Volume = 0.8, Reserva = "Energia" }, -- 1.25s startup charge sfx
+	SaberCorte = { Id = id("110594287267319"), Volume = 0.9, Reserva = "Lamina" }, -- sword shing slash sfx impact
+	SaberMachados = { Id = id("135147718048141"), Volume = 0.8, Reserva = "Energia" }, -- Magic Holy Light Spell
+	SaberRaio = { Id = id("109264260607772"), Volume = 0.9, Reserva = "Raio" }, -- [SFX] Lightning Dash
+	SaberGiro = { Id = id("114660109509666"), Volume = 0.9, Reserva = "Lamina" }, -- sword spinning sfx
+	SaberChama = { Id = id("131894181879479"), Volume = 0.8, Reserva = "Fogo" }, -- 1.5 second startup flame charge
+	SaberChamaFim = { Id = id("105162879278263"), Volume = 0.9, Reserva = "Fogo" }, -- flame burst
+	SaberEstocada = { Id = id("105008832925620"), Volume = 0.9, Reserva = "Impact" }, -- stomp ground windup charge swing
+	SaberMergulho = { Id = id("123469386106339"), Volume = 0.9, Reserva = "Vento" }, -- Wind Spinning SFX
+	SaberPouso = { Id = id("93718042545578"), Volume = 0.8, Reserva = "Slam" }, -- [SFX] Ground Smash 4
+	SaberVoto = { Id = id("125077530928044"), Volume = 0.8, Reserva = "Energia" }, -- Holy light spell
+	SaberVotoFim = { Id = id("75300135616235"), Volume = 0.7, Reserva = "Awaken" }, -- [SFX] Magic Explosion 2
 	IchigoGetsuga = { Id = id("77859653502415"), Volume = 0.9, Reserva = "Lamina" }, -- público: "Getsuga Tenshou TYBW", 5 s. Só toca enquanto o do dono (AudioConfig.Dono) não estiver no lugar
 	IchigoScream = { Id = id("17496290473"), Volume = 0.9, Reserva = "Sombra" }, -- público: "Ichigo scream", 5 s. Só toca enquanto o do dono (AudioConfig.Dono) não estiver no lugar
 	IchigoCero = { Id = id("77217250852830"), Volume = 0.9, Reserva = "Energia" }, -- público: "Ichigo New Move Cero", 9 s. Só toca enquanto o do dono (AudioConfig.Dono) não estiver no lugar

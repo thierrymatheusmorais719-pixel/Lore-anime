@@ -134,7 +134,7 @@ function RoupaModelo.shop(char: Model, id: string, suit: Instance, own: { [strin
 		return false
 	end
 	char:SetAttribute(WORN, true)
-	local robe, wig, mask = false, false, false
+	local robe, wig, mask, lenses = false, false, false, false
 	local form = if char:GetAttribute(RoupaModelo.Form) then "Desperto" else "Normal"
 	for _, piece in ipairs(shelf:GetChildren()) do
 		local only = piece:GetAttribute("Forma")
@@ -180,7 +180,7 @@ function RoupaModelo.shop(char: Model, id: string, suit: Instance, own: { [strin
 				part.Parent = suit
 				mask = mask or piece:GetAttribute("Rosto") == true -- a cabeça inteira da loja já traz o rosto
 				if FACE[piece.AccessoryType] then
-					mask = true
+					mask, lenses = true, lenses or piece.Name == "Oculos"
 				elseif HAIR[piece.AccessoryType] then
 					wig = true
 				else
@@ -189,7 +189,7 @@ function RoupaModelo.shop(char: Model, id: string, suit: Instance, own: { [strin
 			end
 		end
 	end
-	if mask then -- o rosto inteiro é da loja: o desenho do avatar e os óculos dele ficariam por cima
+	if mask and not lenses then -- (óculos deixam o rosto à mostra) o rosto inteiro é da loja: o desenho do avatar e os óculos dele ficariam por cima
 		local head = char:FindFirstChild("Head")
 		for _, d in ipairs(if head then head:GetDescendants() else {}) do
 			if d:IsA("Decal") then

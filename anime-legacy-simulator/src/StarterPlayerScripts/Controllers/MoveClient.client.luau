@@ -17,6 +17,7 @@ local CameraFov = require(Modules:WaitForChild("CameraFov"))
 local Colosso = require(Modules:WaitForChild("Colosso"))
 local HeroPose = require(Modules:WaitForChild("HeroPose"))
 local PowerConfig = require(Modules:WaitForChild("PowerConfig"))
+local Coreo = require(Modules:WaitForChild("Coreo"))
 local HeroMoves = require(Modules:WaitForChild("HeroMoves"))
 local Animador = require(Modules:WaitForChild("AnimationSystem"):WaitForChild("R6AnimationController"))
 local Rank = Animador.Config.Prioridade
@@ -350,6 +351,39 @@ local function enemyAt(pos: Vector3): Model?
 	return best
 end
 
+-- GOLPE COREOGRAFADO (forma Coreo): o corpo avança, sobe e desce nos tempos de `Passos`, a mesma conta do servidor. `far` = até onde dá para avançar
+local choreoTurn = 0
+local function choreo(ability: any, dir: Vector3, far: number)
+	choreoTurn += 1
+	local turn = choreoTurn
+	local root, hum = body()
+	if not root or not hum or hum.SeatPart then
+		return
+	end
+	local turning = hum.AutoRotate
+	hum.AutoRotate = false
+	task.spawn(function()
+		local began, last, gone, high = os.clock(), 0, 0, 0
+		local total = Coreo.length(ability)
+		while turn == choreoTurn and root.Parent and hum.Health > 0 and not hum.SeatPart and last < total do
+			local dt = math.max(task.wait(), 1 / 240)
+			last = math.min(total, os.clock() - began)
+			local ahead, up, flying = Coreo.at(ability, last)
+			ahead = math.min(ahead, far)
+			local v = root.AssemblyLinearVelocity
+			root.AssemblyLinearVelocity = dir * math.min(160, (ahead - gone) / dt) + Vector3.new(0, if flying then math.clamp((up - high) / dt, -120, 120) else math.min(0, v.Y), 0)
+			gone, high = ahead, up
+			falling = 0 -- o pulo do golpe não conta como queda
+		end
+		if turn == choreoTurn then
+			hum.AutoRotate = turning
+			if root.Parent then
+				root.AssemblyLinearVelocity = Vector3.new(0, math.min(0, root.AssemblyLinearVelocity.Y), 0)
+			end
+		end
+	end)
+end
+
 PowerEffect.OnClientEvent:Connect(function(who: any, _power: any, kind: any, pos: any, extra: any, landed: any, time: any)
 	if typeof(pos) ~= "Vector3" then
 		return
@@ -361,6 +395,9 @@ PowerEffect.OnClientEvent:Connect(function(who: any, _power: any, kind: any, pos
 			dashDir, dashUntil, steer = extra, os.clock() + time, nil
 			dashSpeed = landed / time
 			CameraFov.punch(14, time + 0.3)
+		end
+		if mine and ability.Shape == "Coreo" and typeof(extra) == "Vector3" and type(landed) == "number" then
+			choreo(ability, extra, landed)
 		end
 		return
 	end

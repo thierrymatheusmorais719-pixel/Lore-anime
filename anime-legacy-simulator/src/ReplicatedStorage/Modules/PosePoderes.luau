@@ -565,6 +565,17 @@ end
 local CLIPES: { [string]: string } = { ZeniteBaseV = "Kamehameha", ZeniteAltaZ = "KamehamehaRapido",
 	RupturaBaseZ = "SukunaDesmantelar", RupturaBaseX = "SukunaCleave", RupturaBaseC = "SukunaComboLento", RupturaAltaZ = "SukunaCleaveRapido", RupturaAltaX = "SukunaCombo", -- as do Sukuna: SukunaPack
 	UmbralAltaZ = "IchigoGetsuga", UmbralBaseX = "ZangetsuGiro", UmbralAltaX = "IchigoScream", UmbralAltaV = "IchigoCero" } -- as do Ichigo: IchigoPack e ZangetsuPack
+for _, stage in ipairs({ "Base", "Alta" }) do -- a Saber: SaberPack
+	for slot, clip in pairs({ Z = "SaberDragao", X = "SaberMachados", C = "SaberChama", V = "SaberEstocada", F = "SaberVoto" }) do
+		CLIPES["Cavaleira" .. stage .. slot] = clip
+	end
+end
+for _, stage in ipairs({ "Base", "Alta" }) do -- o Guts: KatanaPack (cortes com peso) e GutsPack (a pancada)
+	for slot, clip in pairs({ Z = "Pesado1", X = "Pesado3", V = "GutsPancada" }) do
+		CLIPES["Berserque" .. stage .. slot] = clip
+	end
+end
+CLIPES.HipnoseBaseZ, CLIPES.HipnoseAltaZ = "Pesado1", "Pesado1" -- o Aizen: KatanaPack
 function PosePoderes.play(model: Model?, powerId: string, id: string, cast: number, info: Info?): boolean
 	if CLIPES[id] and HeroMoves.clip(model, CLIPES[id], nil, true, PRIORITY.Habilidade) then
 		return true

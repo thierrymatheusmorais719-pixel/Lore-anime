@@ -17,6 +17,7 @@
 --   Strikes  Hits golpes do céu nos inimigos a Size do ponto Range à frente
 --   Orb      esfera carregada (CastTime) que voa em linha e explode com raio Size
 --   Surra    avança até o inimigo mais perto à frente (Range), lança, bate Hits vezes no ar e crava no chão num raio de Size
+--   Coreo    golpe coreografado: o corpo segue `Passos` e acerta nas `Batidas` (ver o módulo Coreo); `Bencao` = fortalece quem usa por um tempo
 --   Fly      voo por Duration segundos      Shield  segura Hits golpes por Duration      Counter  o primeiro golpe recebido volta em área
 
 local PowerConfig = {}
@@ -326,14 +327,79 @@ ability("X","CorvosAltaX","Revoada","Revoada","🐦","Dash",{Cost=28,Speed=155,H
 ability("C","CorvosAltaC","Espiral Rubra","Espiral","🌀","Burst",{Cost=40,Speed=120,Hits=1,Duration=0,Interval=0.1,Push=14,Marca=15,Cooldown=10,Damage=15,CastTime=0.42,Range=4,Size=20,HyperArmor=true,Status="Queimadura"}),
 ability("V","CorvosAltaV","Noite dos Corvos","Noite","🌑","Strikes",{Cost=80,Speed=120,Hits=8,Duration=0,Interval=0.14,Push=4,Marca=15,Cooldown=25,Damage=4.2,CastTime=1.05,Range=24,Size=36,HyperArmor=true,Breaks=true,Status="Queimadura"}),
 ability("F","CorvosAltaF","Escudo Rubro","Escudo","⛨","Shield",{Cost=38,Speed=120,Hits=5,Duration=5,Interval=0.1,Push=6,Marca=15,Cooldown=16,Damage=6,CastTime=0.15,Range=0,Size=18})}, Texts={CorvosBaseZ="Cinco corvos voam até o alvo e estouram em fogo.",CorvosBaseX="O corpo se desfaz em corvos e se junta à frente.",CorvosBaseC="Uma rajada de fogo e penas em leque.",CorvosBaseV="Um redemoinho de corvos e fogo que explode onde chega.",CorvosBaseF="Quem bate acerta só penas, e o bando responde.",CorvosAltaZ="A espada do guardião solta uma onda de fogo e corvos.",CorvosAltaX="Avança dentro do bando e queima o caminho.",CorvosAltaC="Fogo e corvos abrem em espiral em volta.",CorvosAltaV="O bando inteiro mergulha em chamas sobre a área.",CorvosAltaF="O escudo do guardião cobre você e estoura se quebrar."}},
--- Guts, Toji e Saber: só o personagem e a roupa. SemGolpes = ainda sem habilidade nenhuma (o dono do jogo vai mandar): nenhuma tecla de poder nem Despertar.
+-- Guts e Toji: só o personagem e a roupa. SemGolpes = ainda sem habilidade nenhuma (o dono do jogo vai mandar): nenhuma tecla de poder nem Despertar.
 -- Para ligar: preencha Abilities, Awake e Texts como nos outros, dê uma Base (EstilosLuta) e apague o SemGolpes.
-Berserque={Id="Berserque", Loja=true, SemGolpes=true, Name="Guts", Despertar="", Index=19, Element="Energia", Rarity="Raro", Symbol="CorteColossal", Sound="Lamina", AuraColor=Color3.fromHex("9c1a22"),SecondaryColor=Color3.fromHex("e8d8d0"),Style={"Espadão · corpo a corpo","O Espadachim Negro. As habilidades ainda vão chegar."}, Abilities={}, Awake={}, Texts={}},
+Berserque={Id="Berserque", Loja=true, Name="Guts", Despertar="Armadura do Berserker", Base="MilLaminas", Index=19, Element="Energia", Weapon="Espada", Rarity="Raro", Symbol="CorteColossal", Sound="Lamina", AuraColor=Color3.fromHex("9c1a22"),SecondaryColor=Color3.fromHex("e8d8d0"),Style={"Espadão · corpo a corpo","O Espadachim Negro e o Matador de Dragões."},
+-- V é o golpe do arquivo GutsSlam do dono do jogo, nos segundos dele; os outros usam as mesmas peças. Desenho no VfxGuts, corpo no GutsPack e no KatanaPack
+Abilities={
+ability("Z","BerserqueBaseZ","Corte do Matador de Dragões","Corte","⚔","Coreo",{Cost=20,Cooldown=5,Damage=14,CastTime=0.45,Range=14,Size=11,Push=18,Marca=19,Breaks=true,Dura=0.95,
+	Passos={{De=0.3,Ate=0.5,Frente=8,Modo="Sai"}},Batidas={{Em=0.46,Raio=11,Frente=5}}}),
+ability("X","BerserqueBaseX","Três Cortes Pesados","Cortes","✦","Coreo",{Cost=30,Cooldown=9,Damage=7,CastTime=0.35,Range=20,Size=11,Push=2,Marca=19,Dura=1.6,
+	Passos={{De=0.24,Ate=0.4,Frente=5,Modo="Sai"},{De=0.64,Ate=0.8,Frente=5,Modo="Sai"},{De=1.08,Ate=1.24,Frente=6,Modo="Sai"}},Batidas={{Em=0.35,Raio=10,Frente=4},{Em=0.75,Raio=10,Frente=4},{Em=1.2,Raio=12,Frente=5,Parte=1.8,Empurra=20,Quebra=true}}}),
+ability("C","BerserqueBaseC","Canhão do Braço","Canhão","💥","Coreo",{Cost=36,Cooldown=14,Damage=12,CastTime=0.5,Range=45,Size=13,Push=20,Marca=19,Breaks=true,Status="Queimadura",Dura=0.95,
+	Batidas={{Em=0.5,Raio=5,Fila=10,Parte=0.6},{Em=0.74,Raio=13,Frente=40,Quebra=true}}}),
+ability("V","BerserqueBaseV","Queda do Espadão","Queda","☄","Coreo",{Cost=80,Cooldown=26,Damage=30,CastTime=0.9,Range=14,Size=17,Push=30,Marca=19,Breaks=true,Status="Atordoado",Dura=1.6,
+	Batidas={{Em=0.12,Raio=9,Parte=0.2,Empurra=4},{Em=0.917,Raio=17,Frente=6.5,Quebra=true}}}),
+ability("F","BerserqueBaseF","Fúria","Fúria","🔥","Coreo",{Cost=38,Cooldown=22,Damage=5,CastTime=0.8,Range=0,Size=13,Push=14,Marca=19,Dura=1.3,
+	Batidas={{Em=0.8,Raio=13}},Bencao={Em=0.8,Tempo=12,Dano=1.3,Guarda=0.85}})}, Awake={
+ability("Z","BerserqueAltaZ","Lâmina do Berserker","Corte","⚔","Coreo",{Cost=20,Cooldown=4,Damage=17.5,CastTime=0.45,Range=14,Size=11,Push=18,Marca=19,Breaks=true,Dura=0.95,
+	Passos={{De=0.3,Ate=0.5,Frente=8,Modo="Sai"}},Batidas={{Em=0.46,Raio=11,Frente=5}}}),
+ability("X","BerserqueAltaX","Cortes sem Dor","Cortes","✦","Coreo",{Cost=30,Cooldown=7,Damage=8.75,CastTime=0.35,Range=20,Size=11,Push=2,Marca=19,Dura=1.6,
+	Passos={{De=0.24,Ate=0.4,Frente=5,Modo="Sai"},{De=0.64,Ate=0.8,Frente=5,Modo="Sai"},{De=1.08,Ate=1.24,Frente=6,Modo="Sai"}},Batidas={{Em=0.35,Raio=10,Frente=4},{Em=0.75,Raio=10,Frente=4},{Em=1.2,Raio=12,Frente=5,Parte=1.8,Empurra=20,Quebra=true}}}),
+ability("C","BerserqueAltaC","Canhão à Queima-Roupa","Canhão","💥","Coreo",{Cost=36,Cooldown=11,Damage=15,CastTime=0.5,Range=45,Size=13,Push=20,Marca=19,Breaks=true,Status="Queimadura",Dura=0.95,
+	Batidas={{Em=0.5,Raio=5,Fila=10,Parte=0.6},{Em=0.74,Raio=13,Frente=40,Quebra=true}}}),
+ability("V","BerserqueAltaV","Matador de Dragões","Queda","☄","Coreo",{Cost=80,Cooldown=26,Damage=37.5,CastTime=0.9,Range=14,Size=17,Push=30,Marca=19,Breaks=true,Status="Atordoado",Dura=1.6,
+	Batidas={{Em=0.12,Raio=9,Parte=0.2,Empurra=4},{Em=0.917,Raio=17,Frente=6.5,Quebra=true}}}),
+ability("F","BerserqueAltaF","Armadura do Berserker","Fúria","🔥","Coreo",{Cost=38,Cooldown=18,Damage=6.25,CastTime=0.8,Range=0,Size=13,Push=14,Marca=19,Dura=1.3,
+	Batidas={{Em=0.8,Raio=13}},Bencao={Em=0.8,Tempo=16,Dano=1.4,Guarda=0.75}})}, Texts={BerserqueBaseZ="Prepara o espadão e corta tudo na frente de uma vez só.",BerserqueBaseX="Avança com três cortes, um para cada lado. O último racha o chão.",BerserqueBaseC="O braço de ferro abre, dispara uma bala de canhão e ela explode longe.",BerserqueBaseV="Salta e desce o Matador de Dragões com tudo: o chão racha em volta.",BerserqueBaseF="Entra em fúria: por um tempo bate mais forte e sente menos os golpes.",BerserqueAltaZ="Prepara o espadão e corta tudo na frente de uma vez só.",BerserqueAltaX="Avança com três cortes, um para cada lado. O último racha o chão.",BerserqueAltaC="O braço de ferro abre, dispara uma bala de canhão e ela explode longe.",BerserqueAltaV="Salta e desce o Matador de Dragões com tudo: o chão racha em volta.",BerserqueAltaF="Entra em fúria: por um tempo bate mais forte e sente menos os golpes."}},
 Algoz={Id="Algoz", Loja=true, SemGolpes=true, Name="Toji", Despertar="", Index=20, Element="Energia", Rarity="Raro", Symbol="garra", Sound="Lamina", AuraColor=Color3.fromHex("5b7f74"),SecondaryColor=Color3.fromHex("d8e8e0"),Style={"Armas · velocidade","O caçador sem energia. As habilidades ainda vão chegar."}, Abilities={}, Awake={}, Texts={}},
-Cavaleira={Id="Cavaleira", Loja=true, SemGolpes=true, Name="Saber", Despertar="", Index=21, Element="Energia", Rarity="Raro", Symbol="CorteVertical", Sound="Lamina", AuraColor=Color3.fromHex("2f6fe0"),SecondaryColor=Color3.fromHex("ffe08a"),Style={"Espada sagrada · luz","A dona da Excalibur. As habilidades ainda vão chegar."}, Abilities={}, Awake={}, Texts={}},
+Cavaleira={Id="Cavaleira", Loja=true, Name="Saber", Despertar="Luz da Excalibur", Base="MilLaminas", Index=21, Element="Energia", Weapon="Espada", Rarity="Raro", Symbol="CorteVertical", Sound="Lamina", AuraColor=Color3.fromHex("2f6fe0"),SecondaryColor=Color3.fromHex("ffe08a"),Style={"Espada sagrada · luz","A dona da Excalibur."},
+-- os golpes são os dos arquivos do dono do jogo (day1 a day4): corpo no SaberPack, efeitos em Modelos > Saber e desenho no VfxSaber. Os segundos abaixo são os dos arquivos
+Abilities={
+ability("Z","CavaleiraBaseZ","Corte do Dragão","Dragão","⚔","Coreo",{Cost=20,Cooldown=5,Damage=13,CastTime=0.875,Range=28,Size=9,Speed=133,Push=12,Marca=21,Breaks=true,Dura=1.2,
+	Passos={{De=0.4,Ate=0.68,Frente=8,Sobe=5,Modo="Sai"},{De=0.8,Ate=0.98,Sobe=-5,Modo="Entra"}},Batidas={{Em=0.9,Raio=9,Fila=30,Quebra=true}}}),
+ability("X","CavaleiraBaseX","Machados de Luz","Machados","✦","Coreo",{Cost=30,Cooldown=9,Damage=3.4,CastTime=0.57,Range=50,Size=9,Push=2,Marca=21,Status="Eletrificado",Dura=1.42,Esquiva={0.25,0.6},
+	Passos={{De=0.395,Ate=0.57,Frente=20,Modo="Sai"},{De=0.87,Ate=1.4,Frente=30,Modo="Sai"}},Batidas={{Em=0.58,Raio=10},{Em=0.92,Raio=9},{Em=1.02,Raio=9},{Em=1.14,Raio=9},{Em=1.4,Raio=11,Parte=1.8,Empurra=16}}}),
+ability("C","CavaleiraBaseC","Chama da Força","Chama","🔥","Coreo",{Cost=36,Cooldown=18,Damage=9,CastTime=1.25,Range=0,Size=16,Push=16,Marca=21,Status="Queimadura",Dura=1.7,
+	Batidas={{Em=1.25,Raio=16}},Bencao={Em=1.25,Tempo=12,Dano=1.25,Status="Queimadura"}}),
+ability("V","CavaleiraBaseV","Estocada de Luz","Estocada","☄","Coreo",{Cost=80,Cooldown=26,Damage=9,CastTime=0.9,Range=45,Size=13,Push=10,Marca=21,Breaks=true,Status="Atordoado",Dura=2.4,Esquiva={0.3,1.5},
+	Passos={{De=0.25,Ate=0.7,Sobe=7,Modo="Sai"},{De=0.9,Ate=1.45,Frente=45,Sobe=-6,Modo="Entra"},{De=1.45,Ate=1.8,Frente=7,Sobe=4,Modo="Sai"},{De=1.8,Ate=2.15,Frente=7,Sobe=-5,Modo="Entra"}},
+	Batidas={{Em=0.14,Raio=11,Parte=0.6,Empurra=0},{Em=1.2,Raio=11,Empurra=0},{Em=1.35,Raio=12,Empurra=0},{Em=1.45,Raio=17,Frente=6,Parte=2,Empurra=26,Quebra=true}}}),
+ability("F","CavaleiraBaseF","Voto Dourado","Voto","☀","Coreo",{Cost=38,Cooldown=24,Damage=0,CastTime=1.475,Range=0,Size=16,Marca=21,Dura=1.9,Bencao={Em=1.475,Tempo=14,Dano=1.12,Guarda=0.7}})}, Awake={
+ability("Z","CavaleiraAltaZ","Garra do Dragão","Dragão","⚔","Coreo",{Cost=20,Cooldown=4,Damage=16.25,CastTime=0.875,Range=28,Size=9,Speed=133,Push=12,Marca=21,Breaks=true,Dura=1.2,
+	Passos={{De=0.4,Ate=0.68,Frente=8,Sobe=5,Modo="Sai"},{De=0.8,Ate=0.98,Sobe=-5,Modo="Entra"}},Batidas={{Em=0.9,Raio=9,Fila=30,Quebra=true}}}),
+ability("X","CavaleiraAltaX","Tempestade de Machados","Machados","✦","Coreo",{Cost=30,Cooldown=7,Damage=4.25,CastTime=0.57,Range=50,Size=9,Push=2,Marca=21,Status="Eletrificado",Dura=1.42,Esquiva={0.25,0.6},
+	Passos={{De=0.395,Ate=0.57,Frente=20,Modo="Sai"},{De=0.87,Ate=1.4,Frente=30,Modo="Sai"}},Batidas={{Em=0.58,Raio=10},{Em=0.92,Raio=9},{Em=1.02,Raio=9},{Em=1.14,Raio=9},{Em=1.4,Raio=11,Parte=1.8,Empurra=16}}}),
+ability("C","CavaleiraAltaC","Chama Eterna","Chama","🔥","Coreo",{Cost=36,Cooldown=15,Damage=11.25,CastTime=1.25,Range=0,Size=16,Push=16,Marca=21,Status="Queimadura",Dura=1.7,
+	Batidas={{Em=1.25,Raio=16}},Bencao={Em=1.25,Tempo=16,Dano=1.35,Status="Queimadura"}}),
+ability("V","CavaleiraAltaV","Excalibur: Estocada Celeste","Estocada","☄","Coreo",{Cost=80,Cooldown=26,Damage=11.25,CastTime=0.9,Range=45,Size=13,Push=10,Marca=21,Breaks=true,Status="Atordoado",Dura=2.4,Esquiva={0.3,1.5},
+	Passos={{De=0.25,Ate=0.7,Sobe=7,Modo="Sai"},{De=0.9,Ate=1.45,Frente=45,Sobe=-6,Modo="Entra"},{De=1.45,Ate=1.8,Frente=7,Sobe=4,Modo="Sai"},{De=1.8,Ate=2.15,Frente=7,Sobe=-5,Modo="Entra"}},
+	Batidas={{Em=0.14,Raio=11,Parte=0.6,Empurra=0},{Em=1.2,Raio=11,Empurra=0},{Em=1.35,Raio=12,Empurra=0},{Em=1.45,Raio=17,Frente=6,Parte=2,Empurra=26,Quebra=true}}}),
+ability("F","CavaleiraAltaF","Voto da Rainha","Voto","☀","Coreo",{Cost=38,Cooldown=20,Damage=0,CastTime=1.475,Range=0,Size=16,Marca=21,Dura=1.9,Bencao={Em=1.475,Tempo=18,Dano=1.18,Guarda=0.6}})}, Texts={CavaleiraBaseZ="Salta e a lâmina solta um corte de dragão que atravessa tudo à frente.",CavaleiraBaseX="Some num raio, reaparece à frente e gira com um machado de luz em cada mão.",CavaleiraBaseC="Junta fogo na mão e espalha em volta. Por um tempo seus golpes doem mais e queimam.",CavaleiraBaseV="Sobe com a espada carregada e mergulha girando dentro da luz.",CavaleiraBaseF="Ergue a mão e o céu responde: por um tempo você leva menos dano e bate mais forte.",CavaleiraAltaZ="Salta e a lâmina solta um corte de dragão que atravessa tudo à frente.",CavaleiraAltaX="Some num raio, reaparece à frente e gira com um machado de luz em cada mão.",CavaleiraAltaC="Junta fogo na mão e espalha em volta. Por um tempo seus golpes doem mais e queimam.",CavaleiraAltaV="Sobe com a espada carregada e mergulha girando dentro da luz.",CavaleiraAltaF="Ergue a mão e o céu responde: por um tempo você leva menos dano e bate mais forte."}},
+Hipnose={Id="Hipnose", Loja=true, Name="Aizen", Despertar="Fusão com a Hogyoku", Base="MilLaminas", Index=22, Element="Energia", Weapon="Espada", Rarity="Raro", Symbol="CorteVertical", Sound="Lamina", AuraColor=Color3.fromHex("843ee2"),SecondaryColor=Color3.fromHex("dec8ff"),Style={"Ilusão · espada e magia","O capitão que engana os cinco sentidos."},
+-- a cena do Despertar é a do arquivo do dono do jogo (CenaAizen); os golpes têm desenho próprio (VfxAizen)
+Abilities={
+ability("Z","HipnoseBaseZ","Reflexo Quebrado","Reflexo","⚔","Coreo",{Cost=20,Cooldown=5,Damage=13,CastTime=0.34,Range=20,Size=9,Push=12,Marca=22,Breaks=true,Dura=0.8,Esquiva={0.05,0.34},
+	Passos={{De=0.08,Ate=0.3,Frente=18,Modo="Sai"}},Batidas={{Em=0.35,Raio=12,Frente=-5}}}),
+ability("X","HipnoseBaseX","Trovão Dourado","Trovão","⚡","Coreo",{Cost=30,Cooldown=9,Damage=12,CastTime=0.55,Range=46,Size=13,Push=16,Marca=22,Breaks=true,Status="Eletrificado",Dura=1.1,
+	Batidas={{Em=0.56,Raio=5,Fila=30,Parte=0.6},{Em=0.68,Raio=13,Frente=32,Quebra=true}}}),
+ability("C","HipnoseBaseC","Caixão Negro","Caixão","⬛","Coreo",{Cost=38,Cooldown=15,Damage=10,CastTime=0.8,Range=30,Size=11,Push=14,Marca=22,Breaks=true,Status="Atordoado",Dura=1.6,
+	Batidas={{Em=0.4,Raio=11,Frente=16,Parte=0.2,Empurra=0},{Em=0.95,Raio=11,Frente=16,Parte=0.8,Empurra=0},{Em=1.45,Raio=12,Frente=16,Parte=1.4,Quebra=true}}}),
+ability("V","HipnoseBaseV","Hipnose Completa","Hipnose","🌙","Coreo",{Cost=80,Cooldown=26,Damage=9,CastTime=0.7,Range=0,Size=20,Push=26,Marca=22,Breaks=true,Status="Atordoado",Dura=2.6,Esquiva={0.3,2.2},
+	Batidas={{Em=0.7,Raio=18,Parte=0.5,Empurra=0},{Em=0.95,Raio=18,Parte=0.5,Empurra=0},{Em=1.2,Raio=18,Parte=0.5,Empurra=0},{Em=1.45,Raio=18,Parte=0.5,Empurra=0},{Em=1.7,Raio=18,Parte=0.5,Empurra=0},{Em=2.2,Raio=20,Parte=2.2,Quebra=true}}}),
+ability("F","HipnoseBaseF","Muralha de Luz","Muralha","🛡","Coreo",{Cost=38,Cooldown=24,Damage=0,CastTime=0.6,Range=0,Size=12,Marca=22,Dura=1.1,Bencao={Em=0.6,Tempo=12,Dano=1.1,Guarda=0.7}})}, Awake={
+ability("Z","HipnoseAltaZ","Ilusão Perfeita","Ilusão","⚔","Coreo",{Cost=20,Cooldown=4,Damage=16.25,CastTime=0.34,Range=20,Size=9,Push=12,Marca=22,Breaks=true,Dura=0.8,Esquiva={0.05,0.34},
+	Passos={{De=0.08,Ate=0.3,Frente=18,Modo="Sai"}},Batidas={{Em=0.35,Raio=12,Frente=-5}}}),
+ability("X","HipnoseAltaX","Fragor","Fragor","⚡","Coreo",{Cost=30,Cooldown=7,Damage=15,CastTime=0.55,Range=46,Size=13,Push=16,Marca=22,Breaks=true,Status="Eletrificado",Dura=1.1,
+	Batidas={{Em=0.56,Raio=5,Fila=30,Parte=0.6},{Em=0.68,Raio=13,Frente=32,Quebra=true}}}),
+ability("C","HipnoseAltaC","Caixão Negro Completo","Caixão","⬛","Coreo",{Cost=38,Cooldown=12,Damage=12.5,CastTime=0.8,Range=30,Size=11,Push=14,Marca=22,Breaks=true,Status="Atordoado",Dura=1.6,
+	Batidas={{Em=0.4,Raio=11,Frente=16,Parte=0.2,Empurra=0},{Em=0.95,Raio=11,Frente=16,Parte=0.8,Empurra=0},{Em=1.45,Raio=12,Frente=16,Parte=1.4,Quebra=true}}}),
+ability("V","HipnoseAltaV","Hipnose Absoluta","Hipnose","🌙","Coreo",{Cost=80,Cooldown=26,Damage=11.25,CastTime=0.7,Range=0,Size=20,Push=26,Marca=22,Breaks=true,Status="Atordoado",Dura=2.6,Esquiva={0.3,2.2},
+	Batidas={{Em=0.7,Raio=18,Parte=0.5,Empurra=0},{Em=0.95,Raio=18,Parte=0.5,Empurra=0},{Em=1.2,Raio=18,Parte=0.5,Empurra=0},{Em=1.45,Raio=18,Parte=0.5,Empurra=0},{Em=1.7,Raio=18,Parte=0.5,Empurra=0},{Em=2.2,Raio=20,Parte=2.2,Quebra=true}}}),
+ability("F","HipnoseAltaF","Vontade da Hogyoku","Vontade","🛡","Coreo",{Cost=38,Cooldown=20,Damage=0,CastTime=0.6,Range=0,Size=12,Marca=22,Dura=1.1,Bencao={Em=0.6,Tempo=14,Dano=1.2,Guarda=0.6}})}, Texts={HipnoseBaseZ="Deixa um reflexo no lugar e passa cortando. O reflexo quebra quando o corte acerta.",HipnoseBaseX="Junta luz na palma e solta um trovão que estoura lá na frente.",HipnoseBaseC="Um caixão preto sobe do chão em volta do inimigo, fecha, e as lanças entram.",HipnoseBaseV="O mundo em volta vira espelho. Os reflexos cortam de todos os lados até o espelho quebrar.",HipnoseBaseF="Placas de luz giram em volta do corpo: você sente menos e bate um pouco mais forte.",HipnoseAltaZ="Deixa um reflexo no lugar e passa cortando. O reflexo quebra quando o corte acerta.",HipnoseAltaX="Junta luz na palma e solta um trovão que estoura lá na frente.",HipnoseAltaC="Um caixão preto sobe do chão em volta do inimigo, fecha, e as lanças entram.",HipnoseAltaV="O mundo em volta vira espelho. Os reflexos cortam de todos os lados até o espelho quebrar.",HipnoseAltaF="Placas de luz giram em volta do corpo: você sente menos e bate um pouco mais forte."}},
 }
 PowerConfig.Expansao = novos
-for _, id in ipairs({"Vendaval","ArcoVoltaico","Umbral","Moncao","MolaRubra","RastroSolar","Fornalha","Zenite","Estuario","Paralaxe","Ruptura","Penumbra","Trovoada","Miragem","Corvos","Berserque","Algoz","Cavaleira"}) do table.insert(PowerConfig.Fighters,id) end
+for _, id in ipairs({"Vendaval","ArcoVoltaico","Umbral","Moncao","MolaRubra","RastroSolar","Fornalha","Zenite","Estuario","Paralaxe","Ruptura","Penumbra","Trovoada","Miragem","Corvos","Berserque","Algoz","Cavaleira","Hipnose"}) do table.insert(PowerConfig.Fighters,id) end
 local fighterAwake: { [string]: { Ability } } = {}
 local fighterTexts: { [string]: string } = {}
 for _, id in ipairs(PowerConfig.Fighters) do
@@ -534,6 +600,7 @@ local FORMS: { [string]: string } = {
 	Bolt = "Dispara projéteis que explodem ao acertar.", Dash = "Avança acertando quem estiver no caminho.", Blink = "Some e reaparece à frente, acertando o caminho.",
 	Burst = "Acerta todos dentro da área.", Lane = "Uma onda que corre reto pelo chão.", Cone = "Acerta em leque tudo o que está à frente.",
 	Chain = "Um raio que salta de inimigo em inimigo.", Strikes = "Golpes que caem do céu sobre os inimigos.", Orb = "Carrega uma esfera e a lança para explodir.",
+	Coreo = "Uma sequência de golpes em movimento.",
 	Fly = "Voa por alguns segundos.", Shield = "Segura golpes; se quebrar, estoura em volta.", Counter = "O primeiro golpe recebido volta contra quem bateu.",
 }
 function PowerConfig.describe(a: Ability): (string, string)
@@ -542,7 +609,7 @@ function PowerConfig.describe(a: Ability): (string, string)
 		table.insert(facts, if a.Hits > 1 and a.Shape ~= "Shield" then string.format("%d x dano %g", a.Hits, a.Damage) else string.format("Dano %g", a.Damage))
 	end
 	table.insert(facts, string.format("Recarga %g s", a.Cooldown))
-	if a.Range > 0 or a.Shape == "Burst" then
+	if a.Range > 0 or a.Shape == "Burst" or (a.Shape == "Coreo" and a.Damage > 0) then
 		table.insert(facts, string.format("Alcance %d", math.floor(math.max(a.Range + (if a.Shape == "Burst" then a.Size else 0), 1))))
 	end
 	if a.Breaks then

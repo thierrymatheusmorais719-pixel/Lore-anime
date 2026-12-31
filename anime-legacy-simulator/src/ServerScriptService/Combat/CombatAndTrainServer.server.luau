@@ -28,6 +28,7 @@ local Duelo = require(script.Parent:WaitForChild("Duelo"))
 local Linha = require(ServerScriptService:WaitForChild("Combat"):WaitForChild("Linha"))
 local Aereo = require(script.Parent:WaitForChild("Aereo"))
 local Reacoes = require(script.Parent:WaitForChild("Reacoes"))
+local Bencao = require(script.Parent:WaitForChild("Bencao"))
 local Guarda = require(script.Parent:WaitForChild("Guarda"))
 local Elementos = require(script.Parent:WaitForChild("Elementos"))
 local Vigia = require(script.Parent:WaitForChild("VigiaCampo"))
@@ -96,7 +97,7 @@ local function momentMultiplier(player: Player): number
 	local combo = (os.clock() - f.lastHitAt <= Combat.ComboWindow) and f.combo or 0
 	local bonus = math.min(combo * Combat.ComboBonusPerHit, Combat.ComboMaxBonus)
 	local data = DataManager.get(player)
-	return (1 + bonus) * (isAwakened(player) and Awakening.DamageMultiplier or 1) * ArtesGuerra.eyeBonus(player, data and data.EquippedPower) * Sabio.bonus(player)
+	return (1 + bonus) * (isAwakened(player) and Awakening.DamageMultiplier or 1) * ArtesGuerra.eyeBonus(player, data and data.EquippedPower) * Sabio.bonus(player) * Bencao.power(player)
 end
 
 -- Registra uma ação que acertou: soma o combo e a energia (a energia não enche durante o despertar)
@@ -1326,8 +1327,8 @@ AwakenRequest.OnServerEvent:Connect(function(player: Player)
 	end
 	f.energy = 0
 	local gear=data.EquippedPower=="MolaRubra"
-	local bankai=data.EquippedPower=="Umbral"
-	local stage=if gear then Awakening.Gear5Scene elseif bankai then Awakening.BankaiScene elseif second then bansho.Scene elseif data.EquippedPower == bansho.Power then Awakening.AzulScene else 1.2 -- segundos de cena
+	local bankai=Awakening.Cenas[data.EquippedPower] -- cena de arquivo: segundos, ou nada
+	local stage=if gear then Awakening.Gear5Scene elseif bankai then bankai elseif second then bansho.Scene elseif data.EquippedPower == bansho.Power then Awakening.AzulScene else 1.2 -- segundos de cena
 	local duration = if second then bansho.Time else GameConfig.awakenTime(data.EquippedPower)
 	f.vigia = false
 	f.awakenUntil = os.clock() + duration

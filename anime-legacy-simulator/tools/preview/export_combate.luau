@@ -1,6 +1,7 @@
 -- COM PODERES APOSENTADOS
 -- Prévia do Vazio Roxo e dos golpes de combate (CENA=combate): efeitos, poses e câmera REAIS do jogo, num chão liso.
 -- O corpo é um boneco simples no lugar do avatar. PART = "vazio", "socos", "sinal" ou "guerra" (escolhido pelo make_preview.py).
+local LOOK_AIZEN = false
 local RS = game:GetService("ReplicatedStorage")
 local GameConfig = require(RS.Modules.GameConfig)
 local rgb, V = Color3.fromRGB, Vector3.new
@@ -76,11 +77,22 @@ local function export(name, eye, look, fov)
 		local clear = if image and image.Transparency < 1 then math.max(math.min(d.Transparency, image.Transparency), 0.35) else d.Transparency
 		if not id or clear >= 0.98 then return nil end
 		local wide = if not mesh then d.Size elseif id == "8501563708" then mesh.Scale * V(23, 30, 31) elseif id == "122638957149603" then mesh.Scale * V(4, 4, 4) else mesh.Scale
-		return part("Dono:" .. id, V(math.max(0.01, math.abs(wide.X)), math.max(0.01, math.abs(wide.Y)), math.max(0.01, math.abs(wide.Z))), cf, if d.Name == "Lamina" then rgb(255, 255, 255) elseif image and image.Transparency < 1 then image.Color3 else d.Color, d.Material.Name, clear)
+		return part("Dono:" .. id, V(math.max(0.01, math.abs(wide.X)), math.max(0.01, math.abs(wide.Y)), math.max(0.01, math.abs(wide.Z))), cf, if d.Name == "Lamina" and d.Parent.Name ~= "Espada" and (mesh or d.TextureID ~= "") then rgb(255, 255, 255) elseif image and image.Transparency < 1 then image.Color3 else d.Color, d.Material.Name, clear)
 	end
 	for _, d in ipairs(fxFolder:GetDescendants()) do
-		if d:IsA("BasePart") and string.sub(d.Parent.Name, 1, 6) == "Ichigo" then
+		if d:IsA("BasePart") and d.Name == "RealAxe" then -- o machado da Saber (malha 49846828 da loja): cabo e duas lâminas, só para dar a silhueta
+			if d.Transparency < 0.9 then
+				local weld = d:FindFirstChildOfClass("Weld")
+				local _, solved = __MOCK_SOLVE(me)
+				local cf = if weld and weld.Part0 then (solved[weld.Part0] or weld.Part0.CFrame) * weld.C0 else d.CFrame
+				table.insert(list, part("Block", V(0.22, 0.22, 5.8), cf, d.Color, d.Material.Name, d.Transparency))
+				table.insert(list, part("Block", V(0.12, 2.2, 1.5), cf * CFrame.new(0, 0, -2), d.Color, d.Material.Name, d.Transparency))
+			end
+		elseif d:IsA("BasePart") and (string.sub(d.Parent.Name, 1, 6) == "Ichigo" or string.sub(d.Parent.Name, 1, 4) == "Guts") then
 			table.insert(list, (owned(d, d.CFrame)))
+		elseif d:IsA("BasePart") and d.Name == "Estrelas" then -- o céu do arquivo: aqui só as partículas dele
+		elseif d:IsA("BasePart") and d.Name == "Hogyoku" then
+			if (d.LocalTransparencyModifier or 0) < 1 then table.insert(list, part("Ball", V(0.8, 0.8, 0.8), d.CFrame, rgb(120, 60, 220), "Neon", 0.2)) end
 		elseif d:IsA("BasePart") and d:GetAttribute("MalhaFoto") then -- desenhada como malha no fim
 		elseif d:IsA("BasePart") and d.Parent and string.sub(d.Parent.Name, 1, 4) == "Ator" and d:FindFirstChildOfClass("SpecialMesh") then -- caroço oval e cabeça dos atores da cena do Shinra
 			if d.Transparency < 1 then
@@ -115,6 +127,10 @@ local function export(name, eye, look, fov)
 	local sleeve, skin, pants, boot = rgb(38, 42, 58), rgb(234, 188, 152), rgb(30, 32, 44), rgb(74, 80, 100)
 	local BICOLOR = { ["Right Arm"] = { sleeve, skin }, ["Left Arm"] = { sleeve, skin }, ["Right Leg"] = { pants, boot }, ["Left Leg"] = { pants, boot } }
 	local LOOK = { Torso = rgb(44, 49, 68), UpperTorso = rgb(38, 42, 58), LowerTorso = rgb(30, 32, 44), RightUpperArm = rgb(38, 42, 58), LeftUpperArm = rgb(38, 42, 58), RightUpperLeg = rgb(30, 32, 44), LeftUpperLeg = rgb(30, 32, 44), RightLowerLeg = rgb(30, 32, 44), LeftLowerLeg = rgb(30, 32, 44) }
+	if LOOK_AIZEN then -- Aizen: o haori branco e a calça preta, no lugar da roupa da loja
+		for _, limb in ipairs({ "Right Arm", "Left Arm" }) do BICOLOR[limb] = { rgb(232, 230, 236), skin } end
+		LOOK.Torso = rgb(232, 230, 236)
+	end
 	if NIKA then -- Gear 5: branco no lugar da roupa da loja
 		for _, limb in ipairs({ "Right Arm", "Left Arm" }) do BICOLOR[limb] = { NIKA[1], skin } end
 		for _, limb in ipairs({ "Right Leg", "Left Leg" }) do BICOLOR[limb] = { NIKA[2], NIKA[2] } end
@@ -123,6 +139,10 @@ local function export(name, eye, look, fov)
 	for _, d in ipairs(all) do
 		if d.Parent and d.Parent.Name == "NuvemGear5" and d.Parent.Parent == me then
 			if (d.LocalTransparencyModifier or 0) < 1 then table.insert(list, part("Sea:Nika/" .. string.sub(d.Name, 5), d.Size, if d.Anchored then d.CFrame else cfs[d], d.Color, "SmoothPlastic", 0)) end
+		elseif d.Name == "OculosDaCena" then
+			if d.Transparency < 1 then for side = -1, 1, 2 do table.insert(list, part("Block", V(0.46, 0.3, 0.06), d.CFrame * CFrame.new(side * 0.3, 0, 0), rgb(30, 28, 32), "SmoothPlastic", 0)) end end
+		elseif d.Parent and d.Parent.Name == "ElmoBerserker" and d.ClassName == "MeshPart" then -- capacete do Guts, na cabeça da pose
+			table.insert(list, part("Dono:" .. string.match(d.MeshId, "%d+$"), d.Size, cfs[d] or d.CFrame, rgb(52, 50, 56), "Metal", 0))
 		elseif cfs[d] and d.Parent and (d.Parent.Name == "EspadaDaCena" or d.Name == "Lamina" and (d:FindFirstChildOfClass("SpecialMesh") or d.ClassName == "MeshPart")) then
 			table.insert(list, (owned(d, cfs[d])))
 		elseif string.sub(d.Name, 1, 4) == "Sign" and cfs[d] then
@@ -2208,6 +2228,110 @@ if REAL then -- expansão de domínio com o ClientController real: sinal de mão
 					export("luta_ichi_" .. go[1] .. "_" .. n, if n <= 2 then V(11, 5, -5) else V(-9, 5, -8), V(0, 3, 0), 50)
 				end
 			end
+			return
+		end
+		if FILTRO and (string.sub(FILTRO, 1, 5) == "saber" or string.sub(FILTRO, 1, 4) == "guts" or string.sub(FILTRO, 1, 5) == "aizen") then -- PARTES=luta-Cavaleira-saber (tiras) ou -saberfilme<tecla>: o corpo anda pela conta do Coreo, como no jogo
+			local film, kit, Coreo = string.match(FILTRO, "filme(.*)"), PowerConfig.kit(id), require(RS.Modules.Coreo)
+			local root = me.HumanoidRootPart
+			local start = root.CFrame
+			if string.sub(FILTRO, 1, 5) == "aizen" then LOOK_AIZEN = true end
+			if not film and FILTRO ~= "gutscena" and FILTRO ~= "aizencena" then
+				export((if string.sub(FILTRO, 1, 4) == "guts" then "luta_guts" elseif LOOK_AIZEN then "luta_aizen" else "luta_saber") .. "_mao1", V(5, 4.6, -7.5), V(0.4, 2.8, -1), 50)
+				export((if string.sub(FILTRO, 1, 4) == "guts" then "luta_guts" elseif LOOK_AIZEN then "luta_aizen" else "luta_saber") .. "_mao2", V(10, 4, -2), V(0, 2.8, -2), 50)
+			end
+			local n = 0
+			local function use(tag2, a, eye, look, fov, total, at)
+				if film and film ~= "" and film ~= tag2 then return end
+				fire:FireClient(p, p, id, a.Id, ORIGIN, AHEAD, Coreo.far(a), a.CastTime)
+				n = 0
+				for f = 1, total do
+					SIM.frames(1)
+					local ahead, up = Coreo.at(a, f / 60)
+					root.CFrame = start.Rotation + start.Position + AHEAD * ahead + V(0, up, 0)
+					local _, solved = __MOCK_SOLVE(me) -- o simulador não resolve as juntas: as partes do corpo e o que está preso nelas vão para o lugar da pose
+					for limb, cf in pairs(solved) do if limb.Parent == me then limb.CFrame = cf end end
+					for _, d in ipairs(workspace:FindFirstChild("LocalFx"):GetDescendants()) do
+						local weld = d:FindFirstChildOfClass("Weld")
+						if weld and weld.Part0 then d.CFrame = weld.Part0.CFrame * weld.C0 end
+					end
+					local go = AHEAD * ahead * 0.75 -- a câmera vai junto
+					if film and f % 4 == 0 or not film and table.find(at, f) then
+						n += 1
+						export(string.format("luta_%s_%s_%03d", if string.sub(FILTRO, 1, 4) == "guts" then "guts" elseif LOOK_AIZEN then "aizen" else "saber", tag2, if film then n else f), eye + go, look + go, fov)
+					end
+				end
+				root.CFrame = start
+				SIM.frames(260)
+			end
+			if LOOK_AIZEN then
+				if film == "cena" or FILTRO == "aizencena" then -- a cena do Despertar, pela câmera do arquivo. Os óculos da loja não chegam aqui: duas lentes simples no lugar
+					local suit = me:FindFirstChild("Traje") or Instance.new("Model")
+					suit.Name, suit.Parent = "Traje", me
+					local lens = Instance.new("Part")
+					lens.Name, lens.Size, lens.Color, lens.CFrame, lens.Parent = "Oculos", V(1.1, 0.3, 0.08), Color3.fromRGB(30, 28, 32), me.Head.CFrame * CFrame.new(0, 0.12, -0.62), suit
+					p:SetAttribute("AwakenedUntil", workspace:GetServerTimeNow() + GameConfig.awakenTime(id))
+					p:SetAttribute("AwakenedDuration", GameConfig.awakenTime(id))
+					p:SetAttribute("Awakened", true)
+					fire:FireClient(p, p, id, "Awaken", ORIGIN)
+					local k = 0
+					for f = 1, 450 do
+						SIM.frames(1)
+						local _, solved = __MOCK_SOLVE(me)
+						for limb, cf in pairs(solved) do if limb.Parent == me then limb.CFrame = cf end end
+						local glass = me:FindFirstChild("OculosDaCena")
+						if glass then glass.CFrame = me.Head.CFrame * glass:FindFirstChildOfClass("Weld").C0 end
+						if film and f % 4 == 0 or not film and table.find({ 24, 50, 66, 80, 96, 112, 130, 150, 172, 208, 222, 240, 262, 290, 330, 400 }, f) then
+							k += 1
+							export(string.format("luta_aizen_cena_%03d", if film then k else f))
+						end
+					end
+					return
+				end
+				local A = kit.Abilities
+				use("z", A[1], V(-18, 8, 6), V(0, 3, -8), 60, 60, { 6, 14, 21, 23, 26, 32 })
+				use("x", A[2], V(-26, 12, 4), V(0, 3, -18), 66, 80, { 12, 28, 35, 38, 42, 48, 56 })
+				use("c", A[3], V(-24, 13, 4), V(0, 7, -16), 62, 110, { 14, 28, 44, 54, 60, 86, 89, 94, 100 })
+				use("v", A[4], V(-26, 20, 24), V(0, 5, 0), 66, 150, { 14, 28, 44, 59, 74, 89, 104, 133, 137, 144 })
+				use("f", A[5], V(-10, 6, -13), V(0, 3.4, 0), 60, 100, { 20, 34, 40, 60, 90 })
+				return
+			end
+			if FILTRO and string.sub(FILTRO, 1, 4) == "guts" then
+				if film == "cena" or FILTRO == "gutscena" then -- a cena do Despertar, pela câmera do arquivo
+					p:SetAttribute("AwakenedUntil", workspace:GetServerTimeNow() + GameConfig.awakenTime(id))
+					p:SetAttribute("AwakenedDuration", GameConfig.awakenTime(id))
+					p:SetAttribute("Awakened", true)
+					fire:FireClient(p, p, id, "Awaken", ORIGIN)
+					local k = 0
+					for f = 1, 400 do
+						SIM.frames(1)
+						local _, solved = __MOCK_SOLVE(me)
+						for limb, cf in pairs(solved) do if limb.Parent == me then limb.CFrame = cf end end
+						local helm = me:FindFirstChild("ElmoBerserker")
+						for _, d in ipairs(if helm then helm:GetChildren() else {}) do
+							local weld = d:FindFirstChildOfClass("Weld")
+							if weld then d.CFrame = weld.Part0.CFrame * weld.C0 end
+						end
+						if film and f % 4 == 0 or not film and table.find({ 6, 20, 34, 46, 70, 100, 124, 150, 180, 200, 230, 262, 284, 310, 340, 368 }, f) then
+							k += 1
+							export(string.format("luta_guts_cena_%03d", if film then k else f))
+						end
+					end
+					return
+				end
+				local A = kit.Abilities
+				use("z", A[1], V(-17, 8, 7), V(0, 3, -8), 60, 60, { 12, 24, 27, 30, 34, 42 })
+				use("x", A[2], V(-17, 8, 7), V(0, 3, -8), 60, 96, { 16, 21, 24, 45, 48, 72, 75, 82 })
+				use("c", A[3], V(-26, 12, 4), V(0, 3, -20), 66, 90, { 14, 28, 31, 38, 46, 50, 58, 70 })
+				use("v", A[4], V(-22, 9, 8), V(0, 4, -8), 64, 100, { 5, 9, 14, 24, 40, 52, 54, 56, 60, 68, 80 })
+				use("f", A[5], V(-10, 6, -13), V(0, 3.4, 0), 60, 80, { 14, 30, 46, 50, 56, 66 })
+				return
+			end
+			local A = kit.Abilities
+			use("z", A[1], V(-19, 8, 9), V(0, 5, -8), 60, 90, { 12, 24, 36, 48, 53, 56, 60, 66 })
+			use("x", A[2], V(-17, 8, 4), V(0, 4, -6), 60, 150, { 8, 14, 17, 28, 35, 42, 56, 70, 84, 136 })
+			use("c", A[3], V(-10, 6, -10), V(0, 4, 0), 60, 110, { 20, 40, 60, 74, 77, 80, 88, 100 })
+			use("v", A[4], V(-20, 9, 5), V(0, 6, -7), 64, 150, { 9, 14, 30, 50, 62, 72, 82, 88, 94, 106 })
+			use("f", A[5], V(-13, 6, -12), V(0, 6, 0), 64, 170, { 20, 50, 80, 90, 94, 100, 120, 160 })
 			return
 		end
 		if FILTRO and string.sub(FILTRO, 1, 6) == "ichigo" then -- PARTES=luta-Umbral-ichigo (tiras) ou -ichigofilme<parte> (15 quadros por segundo, para vídeo)

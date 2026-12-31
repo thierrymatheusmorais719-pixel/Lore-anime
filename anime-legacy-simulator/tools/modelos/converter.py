@@ -115,6 +115,18 @@ class Escritor:
         ET.indent(self.raiz, " "); ET.ElementTree(self.raiz).write(os.path.join(AQUI, nome), encoding="utf-8", xml_declaration=False)
         print(nome, sum(1 for _ in self.raiz.iter("Item")), "objetos")
 
+class Pronto(Escritor): # nos arquivos novos a malha e as imagens vêm com o nome terminado em Content
+    def item(self, pai, r, nome=None, filhos=True):
+        p = self.O[r]["p"]; c = self.O[r]["c"]
+        if c == "SurfaceAppearance":
+            for k in ("ColorMap", "MetalnessMap", "NormalMap", "RoughnessMap"): p.setdefault(k, p.get(k + "Content") or "")
+        if c == "MeshPart":
+            for k, v in (("MeshId", "MeshContent"), ("TextureID", "TextureContent")): p[k] = p.get(k) or p.get(v) or ""
+        for k, v in {"Orientation": 0, "Brightness": 1.0, "Squash": [[0, 0, 0], [1, 0, 0]], "FlipbookStartRandom": False, "FlipbookFramerate": [1, 1], "WindAffectsDrag": False}.items():
+            if c == "ParticleEmitter": p.setdefault(k, v)
+        for k in CLASSES.get(c, "").split():
+            if p.get(k, 0) is None: del p[k]
+        return super().item(pai, r, nome, filhos)
 def acha(O, nome, classe=None, dentro=None):
     def filhos(r):
         for f in O[r]["k"]:
@@ -523,11 +535,8 @@ def sukuna(chute, cleave, fuga, pilar):
         w.item(e, f, "Faixa")
     c = next(f for f in O[n]["k"] if O[f]["c"] == "Part"); q = matriz(O[c]["p"]["CFrame"]); peca(w, m, c, "Raios", q, False, O[c]["p"]["size"], poucas, np.linalg.inv(centro) @ q); w.grava("SukunaPilar.rbxmx")
 
-def ichigo(golpes, anims, bankai):
-    """Os golpes, as três espadas e a cena do Bankai do Ichigo (VfxIchigo e CenaBankai), dos três arquivos do dono.
-    IchigoGetsuga, IchigoScream, IchigoCero e IchigoCarga: peças em volta do corpo de quem usa (a origem é o meio do corpo, a frente é -Z). Cada peça, faixa e emissor tem um nome só dele, e
-    os tempos do arquivo (espera, duração, tamanhos, curvas já calculadas) vão para IchigoDados.luau com esse nome. As curvas do arquivo são curvas de Bézier guardadas em bytes.
-    IchigoBankai: as peças da cena, com a linha do tempo dela (câmera, espadas, liga e desliga, estouros) no mesmo IchigoDados. IchigoEspadas: a do golpe, a selada e a da Bankai."""
+def oficina():
+    """As ferramentas para levar um efeito montado em peças Start/End (malhas, faixas, partículas) com os tempos dele: usadas em `ichigo`, `guts` e nos outros arquivos desse tipo."""
     from collections import OrderedDict
     N = lambda O, r: O[r]["p"].get("Name")
     def dentro(O, r):
@@ -644,6 +653,36 @@ def ichigo(golpes, anims, bankai):
         peca(w, m, ini, base, dados, a.get("EmitDelay", 0)) # o que estava preso na malha: ela não sai do lugar nestes arquivos
     def modelo(w, nome):
         m = ET.SubElement(w.raiz, "Item", {"class": "Model", "referent": nome}); ET.SubElement(ET.SubElement(m, "Properties"), "string", name="Name").text = nome; return m
+    def suave(e, u):
+        F_ = {"Linear": lambda u: u, "Quad": lambda u: u ** 2, "Quart": lambda u: u ** 4, "Quint": lambda u: u ** 5, "Cubic": lambda u: u ** 3, "Sine": lambda u: 1 - np.cos(u * np.pi / 2), "Expo": lambda u: 0 if u <= 0 else 2 ** (10 * (u - 1))}[e[0]]
+        return F_(u) if e[1] == "In" else 1 - F_(1 - u) if e[1] == "Out" else F_(2 * u) / 2 if u < .5 else 1 - F_(2 - 2 * u) / 2
+    def mistura(x, y, u):
+        if isinstance(x, (int, float)): return x + (y - x) * u
+        a, b = matriz(x) if isinstance(x, tuple) else x, matriz(y) if isinstance(y, tuple) else y; s = Slerp([0, 1], Rotation.from_matrix([a[:3, :3], b[:3, :3]])); m = np.eye(4); m[:3, 3] = a[:3, 3] * (1 - u) + b[:3, 3] * u; m[:3, :3] = s(u).as_matrix(); return m
+    def no(tr, f): # o valor no quadro f
+        P = [(q0 + d, v, e if d == vs[-1][0] else ("Linear", "In")) for q0, vs, e in tr for d, v in vs]; i = max([j for j, p in enumerate(P) if p[0] <= f], default=0)
+        if i + 1 >= len(P): return mistura(P[i][1], P[i][1], 0)
+        return mistura(P[i][1], P[i + 1][1], suave(P[i][2], max(0, min(1, (f - P[i][0]) / (P[i + 1][0] - P[i][0])))))
+    return __import__("types").SimpleNamespace(**{k: v for k, v in locals().items() if k != "OrderedDict"})
+def grava_dados(nome, DADOS, sobre, extra=()): # o módulo com os tempos: <nome>Dados.luau
+    lua = oficina().lua; destino = os.path.join(AQUI, "..", "..", "src", "ReplicatedStorage", "Modules", nome + "Dados.luau")
+    L = ["--!strict", "-- %sDados (ModuleScript) — ReplicatedStorage > Modules > %sDados" % (nome, nome)] + ["-- " + x for x in sobre] + ["local CF, V = CFrame.new, Vector3.new", "local Dados: { [string]: any } = {}"]
+    for n_, d in DADOS.items():
+        L.append("Dados.%s = {" % n_)
+        for k, v in d.items():
+            if isinstance(v, dict) and k in ("malhas", "faixas", "particulas"): L.append("\t%s = {" % k); L += ["\t\t%s = %s,%s" % (n, lua({a: b for a, b in x.items() if a != "original"}), " -- " + x["original"]) for n, x in v.items()]; L.append("\t},")
+            else: L.append("\t%s = %s," % (k, lua(v)))
+        L.append("}")
+    L += list(extra) + ["", "return Dados", ""]
+    if not any("CF(" in x or "V(" in x for x in L[2 + len(sobre) + 1:]): L.remove("local CF, V = CFrame.new, Vector3.new")
+    open(destino, "w", encoding="utf-8").write("\n".join(L)); print(nome + "Dados", os.path.getsize(destino) // 1024, "KB")
+def ichigo(golpes, anims, bankai):
+    """Os golpes, as três espadas e a cena do Bankai do Ichigo (VfxIchigo e CenaBankai), dos três arquivos do dono.
+    IchigoGetsuga, IchigoScream, IchigoCero e IchigoCarga: peças em volta do corpo de quem usa (a origem é o meio do corpo, a frente é -Z). Cada peça, faixa e emissor tem um nome só dele, e
+    os tempos do arquivo (espera, duração, tamanhos, curvas já calculadas) vão para IchigoDados.luau com esse nome. As curvas do arquivo são curvas de Bézier guardadas em bytes.
+    IchigoBankai: as peças da cena, com a linha do tempo dela (câmera, espadas, liga e desliga, estouros) no mesmo IchigoDados. IchigoEspadas: a do golpe, a selada e a da Bankai."""
+    from collections import OrderedDict
+    o = oficina(); N, dentro, mundo, eixo, limpa, curva, PADRAO, DADOS, peca, malha, modelo, suave, mistura, no = (getattr(o, k) for k in "N dentro mundo eixo limpa curva PADRAO DADOS peca malha modelo suave mistura no".split())
     # ---- os três golpes e a carga
     O, SS = ler(golpes)
     PADRAO[0] = curva(struct.pack("<12f", 0, 1, .215, .39, .355, 0, 1, 0, 0, 0, 0, 0)) # sem curva no arquivo vale a saída cúbica
@@ -688,16 +727,6 @@ def ichigo(golpes, anims, bankai):
             saida.append((int(N(B, k)), vs, (V(de(z, "Type")), next((V(x) for x in B[par]["k"] if N(B, x) == "Direction"), "In") if par else "In") if z else ("Linear", "In")))
         return sorted(saida, key=lambda x: x[0])
     T = {"/".join(it["Path"]["InstanceNames"][2:]) + ":" + N(B, t): t for i, it in enumerate(itens, 1) for t in B[pasta[str(i)]]["k"]}
-    def suave(e, u):
-        F_ = {"Linear": lambda u: u, "Quad": lambda u: u ** 2, "Quart": lambda u: u ** 4, "Quint": lambda u: u ** 5, "Cubic": lambda u: u ** 3, "Sine": lambda u: 1 - np.cos(u * np.pi / 2), "Expo": lambda u: 0 if u <= 0 else 2 ** (10 * (u - 1))}[e[0]]
-        return F_(u) if e[1] == "In" else 1 - F_(1 - u) if e[1] == "Out" else F_(2 * u) / 2 if u < .5 else 1 - F_(2 - 2 * u) / 2
-    def mistura(x, y, u):
-        if isinstance(x, (int, float)): return x + (y - x) * u
-        a, b = matriz(x) if isinstance(x, tuple) else x, matriz(y) if isinstance(y, tuple) else y; s = Slerp([0, 1], Rotation.from_matrix([a[:3, :3], b[:3, :3]])); m = np.eye(4); m[:3, 3] = a[:3, 3] * (1 - u) + b[:3, 3] * u; m[:3, :3] = s(u).as_matrix(); return m
-    def no(tr, f): # o valor no quadro f
-        P = [(q0 + d, v, e if d == vs[-1][0] else ("Linear", "In")) for q0, vs, e in tr for d, v in vs]; i = max([j for j, p in enumerate(P) if p[0] <= f], default=0)
-        if i + 1 >= len(P): return mistura(P[i][1], P[i][1], 0)
-        return mistura(P[i][1], P[i + 1][1], suave(P[i][2], max(0, min(1, (f - P[i][0]) / (P[i + 1][0] - P[i][0])))))
     FIM = 595; cam = next(x for x in T if x.endswith(":FieldOfView")); fov, cam = trilha(T[cam]), trilha(T[cam.replace("FieldOfView", "CFrame")])
     quadros = []; ant = None
     for f_ in range(FIM + 1):
@@ -765,19 +794,62 @@ def ichigo(golpes, anims, bankai):
     todos["13453531364"] = chapa([44, 40, 46], [((-.08, -3.37), (.08, -3.37)), ((-.08, -1.75), (.08, -1.75)), ((-.27, -1.74), (.27, -1.74)), ((-.27, -1.6), (.27, -1.6)), ((-.1, -1.59), (.1, -1.59)), ((-.08, 2.), (.1, 2.)), ((.2, 3.37), (.22, 3.37))], .04, ((.55, 6.75, .38), (0, 0, 0)))
     todos["12226351697"] = chapa([225, 232, 240], [((-2.98, -.02), (-2.98, .03)), ((-2.4, -.09), (-2.6, .06)), ((2.98, -.09), (2.98, .07))], .019, ((5.958, .18, .038), (0, 0, 0)))
     json.dump(todos, open(arq, "w"), separators=(",", ":"))
-    destino = os.path.join(AQUI, "..", "..", "src", "ReplicatedStorage", "Modules", "IchigoDados.luau"); L = ["--!strict", "-- IchigoDados (ModuleScript) — ReplicatedStorage > Modules > IchigoDados",
-        "-- GERADO por tools/modelos/converter.py (ichigo) a partir dos arquivos do dono do jogo. Não editar à mão: os tempos, tamanhos e curvas são os do arquivo.",
-        "-- Getsuga, Scream, Cero e Carga: `malhas` (vão do tamanho t0 ao t1 em `dura` segundos, depois de `espera`), `faixas` (largura l) e `particulas`, cada uma com o nome da peça no modelo.",
-        "-- As listas ct, cm, ca, cd, cv, cg, c0, c1 e cs são as curvas, em 13 pontos iguais no tempo (sem lista = reta). Bankai: a cena inteira. camera = 8 números por quadro, em milésimos (posição, giro, abertura).",
-        "local CF, V = CFrame.new, Vector3.new", "local Dados: { [string]: any } = {}"]
-    for nome, d in DADOS.items():
-        L.append("Dados.%s = {" % nome)
-        for k, v in d.items():
-            if isinstance(v, dict) and k in ("malhas", "faixas", "particulas"): L.append("\t%s = {" % k); L += ["\t\t%s = %s,%s" % (n, lua({a: b for a, b in x.items() if a != "original"}), " -- " + x["original"]) for n, x in v.items()]; L.append("\t},")
-            else: L.append("\t%s = %s," % (k, lua(v)))
-        L.append("}")
-    L += ["Dados.Bankai.camera = { %s }" % ", ".join(map(str, quadros)), "", "return Dados", ""]
-    open(destino, "w", encoding="utf-8").write("\n".join(L)); print("IchigoDados", os.path.getsize(destino) // 1024, "KB")
+    grava_dados("Ichigo", DADOS, ["GERADO por tools/modelos/converter.py (ichigo) a partir dos arquivos do dono do jogo. Não editar à mão: os tempos, tamanhos e curvas são os do arquivo.",
+        "Getsuga, Scream, Cero e Carga: `malhas` (vão do tamanho t0 ao t1 em `dura` segundos, depois de `espera`), `faixas` (largura l) e `particulas`, cada uma com o nome da peça no modelo.",
+        "As listas ct, cm, ca, cd, cv, cg, c0, c1 e cs são as curvas, em 13 pontos iguais no tempo (sem lista = reta). Bankai: a cena inteira. camera = 8 números por quadro, em milésimos (posição, giro, abertura)."],
+        ["Dados.Bankai.camera = { %s }" % ", ".join(map(str, quadros))])
+
+def camera(O, seq, base, fps=60, peca="Camera"): # a câmera guardada como boneco (peça presa no HumanoidRootPart dela): lugar e giro por quadro em volta de `base`, em milésimos
+    N = lambda r: O[r]["p"].get("Name"); K = []
+    for k in O[seq]["k"]:
+        st = list(O[k]["k"])
+        while st:
+            q = st.pop(); st += O[q]["k"]
+            if O[q]["c"] == "Pose" and N(q) == peca: K.append((O[k]["p"]["Time"], matriz(O[q]["p"]["CFrame"])))
+    K.sort(key=lambda x: x[0]); return [t for t, _ in K], [base @ m for _, m in K]
+def milesimos(M, fov): # uma lista de matrizes -> 8 números por quadro
+    s = []; ant = None
+    for i, c in enumerate(M):
+        q = Rotation.from_matrix(c[:3, :3]).as_quat(); q = -q if ant is not None and ant @ q < 0 else q; ant = q
+        s += [round(float(x) * 1000) for x in list(c[:3, 3]) + list(q) + [fov[i] if isinstance(fov, (list, tuple)) else fov]]
+    return s
+def cortes_de(q, longe=1500): # quadros em que a câmera salta de um lugar para outro
+    P = np.array(q).reshape(-1, 8)[:, :3]; return [i for i in range(1, len(P)) if np.linalg.norm(P[i] - P[i - 1]) > longe]
+def guts(golpe, espada, lugar):
+    """O golpe (GutsSlam), o espadão (Dragonslayer) e a cena do capacete (guts place) do Guts: GutsSalto, GutsCorte, GutsChao, GutsPancada, GutsCorpo e GutsDados.luau."""
+    from collections import OrderedDict
+    o = oficina(); N, dentro, mundo = o.N, o.dentro, o.mundo; O, SS = ler(golpe); o.PADRAO[0] = o.curva(struct.pack("<12f", 0, 1, .215, .39, .355, 0, 1, 0, 0, 0, 0, 0))
+    corpo = mundo(O, next(r for r in O if N(O, r) == "HumanoidRootPart")); D = o.DADOS
+    def debaixo(x, nome):
+        while x in O:
+            if N(O, x) == nome: return True
+            x = O[x].get("up")
+        return False
+    for nome, origem, vale in (("Salto", "Jump", lambda f: False), ("Corte", "Slash", lambda f: debaixo(f, "Ground")), ("Chao", "Slash", lambda f: not debaixo(f, "Ground")), ("Pancada", "Slam", lambda f: False)):
+        r = next(x for x in O if N(O, x) == origem and O[x]["c"] == "Part"); w = Pronto(O, corpo); m = o.modelo(w, "Guts" + nome); d = D[nome] = OrderedDict(malhas=OrderedDict(), faixas=OrderedDict(), particulas=OrderedDict()); pares = set()
+        for x in dentro(O, r):
+            if O[x]["c"] == "Model" and {"Start", "End"} <= {N(O, k) for k in O[x]["k"]}:
+                pares |= set(O[x]["k"])
+                if nome not in ("Corte", "Chao"): o.malha(w, m, x, corpo, d, SS)
+        for x in [r] + list(dentro(O, r)):
+            if O[x]["c"] in ("Part", "MeshPart") and x not in pares: o.peca(w, m, x, corpo, d, 0, vale)
+        w.grava("Guts%s.rbxmx" % nome); print("  ", nome, {k: len(v) for k, v in d.items()})
+    # ---- o espadão no espaço da mão (lâmina para -Z, fio para -Y) e o capacete em volta da cabeça
+    E, _ = ler(espada); w = Pronto(E); m = o.modelo(w, "GutsCorpo"); cabo = next(r for r in E if N(E, r) == "Handle"); mao = mundo(E, cabo).copy(); mao[:3, :3] = np.column_stack([(0, 0, 1), (1, 0, 0), (0, 1, 0)]) # x da mão = z da malha, y = x, z = y (a lâmina desce em -Y)
+    def grupo(nome): g = ET.SubElement(m, "Item", {"class": "Model", "referent": nome}); ET.SubElement(ET.SubElement(g, "Properties"), "string", name="Name").text = nome; return g
+    w.inv = np.linalg.inv(mao); g = grupo("Matador")
+    for r in E:
+        if E[r]["c"] == "MeshPart": w.item(g, r, "Lamina")
+    L, _ = ler(lugar); w.O = L; w.inv = np.linalg.inv(mundo(L, next(r for r in L if N(L, r) == "Head" and N(L, L[r]["up"]) == "guts rig with helm"))); g = grupo("Elmo")
+    for r, nome in ((next(r for r in L if N(L, r) == "node_0.001"), "Cima"), (next(r for r in L if N(L, r) == "node_0"), "Baixo")): L[r]["p"]["Name"] = nome; w.item(g, r, nome)
+    w.grava("GutsCorpo.rbxmx")
+    # ---- a cena: câmera e as duas metades do capacete, quadro a quadro
+    seq = lambda n: next(r for r in L if L[r]["c"] == "KeyframeSequence" and N(L, r).strip() == n); casa = np.linalg.inv(mundo(L, next(r for r in L if N(L, r) == "HumanoidRootPart" and N(L, L[r]["up"]) == "guts rig with helm"))) @ mundo(L, next(r for r in L if N(L, r) == "HumanoidRootPart" and N(L, L[r]["up"]) == "guts cam"))
+    ts, C = camera(L, seq("guts cutscene cam"), casa); q = milesimos(C, 70); c = cortes_de(q); print("cortes da câmera", c, "quadros", len(ts)); D["Cena"] = OrderedDict(dura=round(ts[-1], 3), corta=[x / 60 for x in c]); extra = ["Dados.Cena.camera = { %s }" % ", ".join(map(str, q))]
+    for nome, j in (("Cima", "helment top part"), ("Baixo", "helment bottomp part")): # o quanto cada metade sai do lugar em volta da cabeça
+        mt = next(r for r in L if L[r]["c"] == "Motor6D" and N(L, r) == j); c0 = matriz(L[mt]["p"]["C0"]); _, H = camera(L, seq("guts cutscene"), np.eye(4), peca=j); extra.append("Dados.Cena.%s = { %s }" % (nome, ", ".join(map(str, milesimos([c0 @ h @ np.linalg.inv(c0) for h in H], 0)))))
+    grava_dados("Guts", D, ["GERADO por tools/modelos/converter.py (guts) a partir dos arquivos do dono do jogo. Não editar à mão: os tempos, tamanhos e curvas são os do arquivo.",
+        "Salto, Corte, Chao e Pancada: como no IchigoDados. Cena: camera, Cima e Baixo (as metades do capacete em volta da cabeça) = 8 números por quadro, 60 por segundo, em milésimos (posição, giro, abertura)."], extra)
 
 if __name__ == "__main__":
-    {"portal": portal, "kamehameha": kamehameha, "goku": goku, "agua": agua, "esferas": esferas, "cortes": cortes, "aparencia": aparencia, "bijudama": bijudama, "golpes": golpes, "explosao": explosao, "garra": garra, "aura": aura, "auras": auras, "sukuna": sukuna, "ichigo": ichigo}[sys.argv[1]](*sys.argv[2:])
+    {"portal": portal, "kamehameha": kamehameha, "goku": goku, "agua": agua, "esferas": esferas, "cortes": cortes, "aparencia": aparencia, "bijudama": bijudama, "golpes": golpes, "explosao": explosao, "garra": garra, "aura": aura, "auras": auras, "sukuna": sukuna, "ichigo": ichigo, "guts": guts}[sys.argv[1]](*sys.argv[2:])

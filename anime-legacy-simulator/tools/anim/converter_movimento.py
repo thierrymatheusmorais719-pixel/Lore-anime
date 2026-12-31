@@ -2,7 +2,7 @@
 src/ReplicatedStorage/Modules/AnimationSystem/MovimentoPack.luau.
 Uso (Python com numpy):  python -I converter_movimento.py pacote.rbxm saida.luau [dash]
 Com "dash" no fim, lê o sistema de dash do dono e gera o DashPack.luau; com "golpes", lê o kamehameha.rbxm e gera o GolpePack.luau;
-com "sukuna" e mais dois arquivos (chute, cleave e desmantelar, nesta ordem), gera o SukunaPack.luau; com "espadas", lê o Sword_combo.rbxm e gera o EspadaPack.luau; com "zoro", lê o greenslashos.rbxm e gera o ZoroPack.luau;
+com "sukuna" e mais dois arquivos (chute, cleave e desmantelar, nesta ordem), gera o SukunaPack.luau; com "espadas", lê o Sword_combo.rbxm e gera o EspadaPack.luau; com "katana", lê o katanashit2.rbxm e gera o KatanaPack.luau (o clique de quem usa espada); com "zoro", lê o greenslashos.rbxm e gera o ZoroPack.luau;
 com "ichigo", lê o IchigoAnims.rbxm e gera o IchigoPack.luau; com "bankai", lê o Bankai_OS.rbxl e gera o BankaiPack.luau (a cena do despertar);
 com "zangetsu", lê o ichigo_stuff.rbxm e gera o ZangetsuPack.luau (parado, andar, correr e sacar com a espada na mão).
 Cada quadro guarda posição e giro das seis peças (42 números), porque neste pacote braços e pernas também saem do lugar da junta. Assim a pose
@@ -125,7 +125,7 @@ for r,o in O.items():
             st+=O[q]['k']
     for n in tr: tr[n].sort(key=lambda x:x[0])
     if nm(r) in SEQ and len(SEQ[nm(r)][2]['Torso'])>len(tr['Torso']): continue # o mesmo nome aparece em dois corpos (quem bate e quem apanha): fica a animação completa
-    SEQ[nm(r)]=(o['p'].get('Loop'),max(t[-1][0] for t in tr.values() if t),tr)
+    if any(tr.values()): SEQ[nm(r)]=(o['p'].get('Loop'),max(t[-1][0] for t in tr.values() if t),tr)
 def orth(m):
     u,_,v=np.linalg.svd(m[:3,:3]); m=m.copy(); m[:3,:3]=u@v; return m
 def at(K,t):
@@ -168,7 +168,7 @@ if sys.argv[3:]==["golpes"]:
     RITMO={"Kamehameha":[(0,0),(.62,1.05),(1.08,1.95),(1.6,2.5),(3.1,3)],"KamehamehaRapido":[(0,2),(.21,2.5),(1.05,3)]}
 # Cortes de espada: cada golpe do clique é feito de trechos do arquivo, [(segundo no jogo, segundo no arquivo), ...]. O corte bate perto de 0,11 s, junto com o
 # dano do servidor (o sexto golpe, aos 0,5 s). Entre um trecho e o seguinte a pose passa de um para o outro.
-TRECHOS={}; PUNHO=None
+TRECHOS={}; FURA=None; PUNHO=None
 if sys.argv[3:]==["espadas"]:
     NOME="EspadaPack"; PUNHO="Hilt"; a,b,c=[(0,.5),(.07,.6)],[(0,1.04),(.07,1.15)],[(0,1.75),(.07,1.86)]; em=lambda s,d: [(x+d,y) for x,y in s]
     TRECHOS={"Espada1":("Sword combo","corte 1 (marca Hit de 0,57 s)",[[(0,.45),(.1,.5667),(.16,.63),(.44,.8)]]),
@@ -177,6 +177,39 @@ if sys.argv[3:]==["espadas"]:
      "Espada4":("Sword combo","rajada: os três cortes seguidos, duas vezes",[a,em(b,.11),em(a,.22),em(b,.33),em(a,.44),em(c,.55)+[(.95,2.15)]]),
      "Espada5":("Sword combo","estocada em avanço (marcas Hit de 3,03 s e Release)",[[(0,2.86),(.12,3.0333),(.17,3.05)],[(.21,3.2),(.33,3.32),(.55,3.45)]]),
      "Espada6":("Sword combo","corte final do arquivo, de cima para baixo",[[(0,4.68),(.4,5.0),(.52,5.1),(.75,5.25),(1.25,5.7)]])}
+# KATANA NOVA (katanashit2.rbxm): uma sequência só, de 3,95 s. O arquivo corta em 0,47 · 0,78 · 1,48 · 1,76 · 2,13 · 2,65 s, sobe girando e desce em 3,43 s; cada clique fica com um pedaço, na ordem
+if sys.argv[3:]==["katana"]:
+    NOME="KatanaPack"; PUNHO="Handle"; em=lambda s,d: [(x+d,y) for x,y in s]; g=lambda a,b: [(0,a),(.075,b)]
+    TRECHOS={"Katana1":("movething","corte 1 (0,47 s do arquivo)",[[(0,.40),(.1,.475),(.17,.51),(.44,.66)]]),
+     "Katana2":("movething","corte 2 (0,78 s)",[[(0,.66),(.1,.775),(.18,.83),(.46,.92)]]),
+     "Katana3":("movething","corte 3 (1,48 s)",[[(0,1.36),(.12,1.485),(.2,1.56),(.5,1.68)]]),
+     "Katana4":("movething","rajada: seis cortes do meio do arquivo",[g(1.70,1.79),em(g(2.07,2.16),.11),em(g(.42,.5),.22),em(g(1.43,1.52),.33),em(g(.72,.81),.44),em(g(2.59,2.68),.55)+[(.95,2.74)]]),
+     "Katana5":("movething","corte 6 (2,65 s) já saindo do chão",[[(0,2.53),(.11,2.65),(.2,2.76),(.52,2.95)]]),
+     "Katana6":("movething","gira no ar e desce com tudo (3,43 s)",[[(0,2.95),(.36,3.33),(.5,3.43),(.6,3.5),(1.3,3.95)]]),
+     "Pesado1":("movething","um corte só, com peso: prepara devagar e corta aos 0,45 s (Guts)",[[(0,1.05),(.34,1.38),(.45,1.485),(.6,1.6),(1.0,1.7)]]),
+     "Pesado3":("movething","três cortes pesados, aos 0,35, 0,75 e 1,2 s (Guts)",[[(0,.2),(.27,.4),(.35,.475),(.5,.6),(.67,.69),(.75,.775),(.9,.88)],[(1.05,1.36),(1.2,1.485),(1.34,1.6),(1.7,1.72)]])}
+# GUTS: a pancada do GutsSlam (sobe aos 0,1 s e acerta o chão aos 0,9 s, como no arquivo) e o corpo da cena do capacete
+LIVRE=False
+def lua_moon(alvo): # as poses que só existem no Moon Animator: o valor guardado é o C1 da junta. alvo = nome do corpo na cena
+    for r,ob in O.items():
+        if ob['c']!='StringValue' or '"Items"' not in str(ob['p'].get('Value','')): continue
+        for i,it in enumerate(json.loads(ob['p']['Value'])['Items'],1):
+            if it['Path']['InstanceNames'][-1]!=alvo: continue
+            item=next(k for k in ob['k'] if nm(k)==str(i)); rig=next(k for k in O[item]['k'] if nm(k)=='Rig'); tr={n:[] for n in PARTS}
+            for jt in O[rig]['k']:
+                d={nm(k):k for k in O[jt]['k']}; n=O[d['_hier']]['p']['Value'].split('.')[-1]
+                if n not in tr: continue
+                c1=M(O[d['default']]['p']['Value'])
+                for bloco in O[d['_keyframes']]['k']:
+                    for v in O[next(k for k in O[bloco]['k'] if nm(k)=='Values')]['k']: tr[n].append(((int(nm(bloco))+int(nm(v)))/60,np.linalg.inv(M(O[v]['p']['Value']))@c1))
+                tr[n].sort(key=lambda x:x[0])
+            return tr
+if sys.argv[3:]==["guts"]: NOME="GutsPack"; PUNHO="Handle"; FURA="x"; TRECHOS={"GutsPancada":("s","salta e desce o espadão aos 0,9 s",[[(0,0),(1.15,1.15),(1.7,2.27)]])}
+if sys.argv[3:]==["guts-cena"]: NOME="GutsCenaPack"; PUNHO="ds handle"; LIVRE=True; TRECHOS={"GutsCena":("guts cutscene ","a cena do capacete inteira",[[(0,0),(6.25,6.25)]])}; 
+if sys.argv[3:]==["aizen"]: # a cena tem dois corpos: o primeiro anda até a tela escurecer (quadro 197) e o segundo, que só existe no Moon Animator, continua
+    NOME="AizenCenaPack"; LIVRE=True; um=SEQ["KeyframeSequence"][2]; dois,prova=lua_moon("aizen new"),lua_moon("Aizen Player"); C=197.5/60
+    print("conferencia Moon x KeyframeSequence:",round(max(np.abs(at(prova[n],t)-at(um[n],t)).max() for n in PARTS for t in np.linspace(0,7.4,40)),4))
+    SEQ["junto"]=(False,7.45,{n:[k for k in um[n] if k[0]<C]+[k for k in dois[n] if k[0]>C] for n in PARTS}); TRECHOS={"AizenCena":("junto","a cena do despertar inteira",[[(0,0),(7.45,7.45)]])}
 if sys.argv[3:]==["zoro"]:
     NOME="ZoroPack"; PUNHO="HandleKtana"; a,b=[(0,.17),(.07,.29)],[(0,.61),(.07,.71)]; em=lambda s,d: [(x+d,y) for x,y in s]
     TRECHOS={"Zoro1":("KatanaSlashes","corte 1",[[(0,.12),(.1,.24),(.17,.32),(.46,.5)]]),
@@ -208,8 +241,8 @@ if TRECHOS: PLAN={k:(v[0],False,None,v[1]) for k,v in TRECHOS.items()}
 mao={} # giro do punho dentro da mão ao longo do arquivo
 def punho(t): # lâmina para -Z e fio para -Y, no espaço do braço
     p0,a,b=J[PUNHO]; m=(a@at(mao["k"],t)@np.linalg.inv(b))[:3,:3]
-    if PUNHO=="handle": return m # neste arquivo o cabo já aponta a lâmina para -Z e o fio para -Y
-    frente,cima=(m[:,2],m[:,0]) if PUNHO=="Hilt" else (m[:,0],m[:,2]*FIO)
+    if PUNHO in("handle","ds handle"): return m # neste arquivo o cabo já aponta a lâmina para -Z e o fio para -Y
+    frente,cima=(-m[:,2],m[:,1]*FIO) if PUNHO=="Handle" and FURA!="x" else (m[:,2],m[:,0]) if PUNHO=="Hilt" else (m[:,0],m[:,2]*FIO)
     z=-frente; return np.array([np.cross(cima,z),cima,z]).T
 FIO=1
 ESP=np.array([[1,0,0],[0,math.cos(math.radians(-55)),-math.sin(math.radians(-55))],[0,math.sin(math.radians(-55)),math.cos(math.radians(-55))]]) # Espada.Grip: como a mão do jogo já segura o cabo
@@ -244,7 +277,7 @@ def trecho(tr,segs,t):
 def monta(L): # sem o caminho que o corpo anda no arquivo (quem move o personagem é o jogo) e com o pé acima do chão
     P={"HumanoidRootPart":np.eye(4)}
     for n in PARTS: p,a,b=J[n]; P[n]=P[p]@a@L[n]@np.linalg.inv(b)
-    d=np.array([P["Torso"][0,3],0,P["Torso"][2,3]]); low=min((P[n]@np.array([x,-1,z,1]))[1] for n in("Right Leg","Left Leg") for x in(-.5,.5) for z in(-.5,.5)); d[1]=min(0,low+3.05)
+    d=np.array([P["Torso"][0,3],0,P["Torso"][2,3]])*(0 if LIVRE else 1); low=min((P[n]@np.array([x,-1,z,1]))[1] for n in("Right Leg","Left Leg") for x in(-.5,.5) for z in(-.5,.5)); d[1]=min(0,low+3.05)
     for n in PARTS: P[n]=P[n].copy(); P[n][:3,3]-=d
     P["mao"]=L["mao"]; return P
 ORDER=["Torso","Head","Right Arm","Left Arm","Right Leg","Left Leg"]

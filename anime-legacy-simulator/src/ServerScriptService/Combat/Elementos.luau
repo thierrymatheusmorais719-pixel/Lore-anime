@@ -10,8 +10,10 @@ local Modules = ReplicatedStorage:WaitForChild("Modules")
 local GameConfig = require(Modules:WaitForChild("GameConfig"))
 local PowerConfig = require(Modules:WaitForChild("PowerConfig"))
 local CargaConfig = require(Modules:WaitForChild("CargaConfig"))
+local Coreo = require(Modules:WaitForChild("Coreo"))
 local DataManager = require(ServerScriptService:WaitForChild("Core"):WaitForChild("DataManager"))
 local ArtesGuerra = require(script.Parent:WaitForChild("ArtesGuerra"))
+local Bencao = require(script.Parent:WaitForChild("Bencao"))
 local Guarda = require(script.Parent:WaitForChild("Guarda"))
 local Stamina = require(script.Parent:WaitForChild("Stamina"))
 local StatusEffect = require(script.Parent:WaitForChild("StatusEffect"))
@@ -65,6 +67,14 @@ local function strike(c: Cast, foe: Foe, from: Vector3, share: number?, push: nu
 			StatusEffect.strike(c.player, foe.rival, a.Status)
 		else
 			StatusEffect.apply(c.player, foe :: any, a.Status, combat.amount(c.player, multiplier), from)
+		end
+	end
+	local blessed = Bencao.status(c.player) -- a chama da bênção queima junto com qualquer golpe
+	if blessed and blessed ~= a.Status then
+		if foe.rival then
+			StatusEffect.strike(c.player, foe.rival, blessed)
+		else
+			StatusEffect.apply(c.player, foe :: any, blessed, combat.amount(c.player, multiplier), from)
 		end
 	end
 	return true
@@ -782,6 +792,57 @@ function shapes.Counter(c)
 	end)
 	combat.busy(c.player, 0.25)
 	show(c, c.root.Position, a.Duration)
+	return true
+end
+
+-- GOLPE COREOGRAFADO: o corpo segue os `Passos` (quem anda é o cliente, pela mesma conta do Coreo) e cada `Batida` acerta onde o corpo está naquele segundo.
+-- `Bencao` = no segundo `Em`, fortalece quem usou. Morrer ou trocar de poder cancela o que falta
+function shapes.Coreo(c)
+	local a: any = c.ability
+	local origin = c.root.Position
+	local want = Coreo.far(a)
+	local far = if want > 0 then reachOf(origin, c.dir, want) else 0
+	local total = Coreo.length(a)
+	combat.busy(c.player, total)
+	Guarda.armor(c.player, total)
+	if a.Esquiva then -- os segundos em que o corpo está fora do alcance (sumiu ou está voando)
+		task.delay(a.Esquiva[1], function()
+			if alive(c) then
+				Guarda.evade(c.player, a.Esquiva[2] - a.Esquiva[1])
+			end
+		end)
+	end
+	show(c, origin, far, a.CastTime)
+	if a.Bencao then
+		task.delay(a.Bencao.Em, function()
+			if alive(c) then
+				Bencao.give(c.player, a.Id, a.Bencao)
+			end
+		end)
+	end
+	local list = table.clone(a.Batidas or {})
+	table.sort(list, function(x: any, y: any)
+		return x.Em < y.Em
+	end)
+	task.spawn(function()
+		local began = os.clock()
+		local grow = c.size / a.Size
+		for _, b: any in ipairs(list) do
+			task.wait(math.max(0, b.Em - (os.clock() - began)))
+			if not alive(c) then
+				return
+			end
+			local ahead = math.min(far, (Coreo.at(a, b.Em)))
+			local here = origin + c.dir * ahead
+			local center = here + c.dir * (b.Frente or 0)
+			local radius = b.Raio * grow
+			local foes = if b.Fila then Targets.each(c.player, here, Targets.lane(c.dir, b.Fila * grow, radius)) else Targets.around(c.player, center, radius)
+			if b.Quebra then
+				smash(c, if b.Fila then here + c.dir * b.Fila * 0.5 else center)
+			end
+			strikeAll(c, foes, here, b.Parte, b.Empurra)
+		end
+	end)
 	return true
 end
 

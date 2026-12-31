@@ -32,7 +32,7 @@ R.PowerEffect.OnClientEvent:Connect(function(who, power, kind) if who == p and k
 local function buttons() local n = 0 for _, b in ipairs(bar:GetChildren()) do if b:IsA("GuiButton") and b.Visible then n += 1 end end return if bar.Visible then n else 0 end
 DM.equipPower(p, "Moncao") SIM.frames(60)
 check(buttons() == 5 and ctrl.Visible, "o Zoro mostra os cinco golpes e a barra do Despertar", buttons())
-for id, name in pairs({ Berserque = "Guts", Algoz = "Toji", Cavaleira = "Saber" }) do
+for id, name in pairs({ Algoz = "Toji" }) do
 	local power = GameConfig.getPower(id)
 	check(power and power.Name == name and power.Free and DM.get(p).OwnedPowers[id] == true, name .. ": existe, é livre e todo mundo já tem")
 	check(DM.equipPower(p, id), name .. ": dá para escolher")

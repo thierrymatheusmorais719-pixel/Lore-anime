@@ -11,6 +11,7 @@ local GameConfig = require(ReplicatedStorage:WaitForChild("Modules"):WaitForChil
 local MoveConfig = require(ReplicatedStorage:WaitForChild("Modules"):WaitForChild("MoveConfig"))
 local DataManager = require(ServerScriptService:WaitForChild("Core"):WaitForChild("DataManager"))
 local Speeds = require(script.Parent:WaitForChild("Speeds"))
+local Bencao = require(script.Parent:WaitForChild("Bencao"))
 local PowerEffect = DataManager.remote("PowerEffect", "RemoteEvent") :: RemoteEvent
 local Block = MoveConfig.Block
 
@@ -224,7 +225,7 @@ function Guarda.hurt(root: BasePart, amount: number, blow: Blow?): string
 	if owner then
 		local pass
 		pass, what = Guarda.resolve(owner, blow)
-		amount *= pass
+		amount *= pass * Bencao.guard(owner)
 		if ((owner:GetAttribute("TitanUntil") or 0) :: number) > workspace:GetServerTimeNow() then
 			amount *= 0.4 -- a armadura do Colosso segura boa parte
 		elseif ((owner:GetAttribute("ImperfeitoUntil") or 0) :: number) > workspace:GetServerTimeNow() then

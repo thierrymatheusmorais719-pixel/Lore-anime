@@ -60,12 +60,32 @@ end
 
 -- ESPADAS DO ARQUIVO do dono do jogo (Modelos > IchigoEspadas) no lugar da katana: a normal e a do Despertar. No espaço da malha: Cabo = onde a mão segura,
 -- Fura = para onde a lâmina vai, Fio = o lado que corta, Longa = da mão até a ponta
-Espada.Skins = { Umbral = { "Selada", "Bankai" } } :: { [string]: { string } }
+Espada.Skins = { Umbral = { "Selada", "Bankai" }, Cavaleira = { "Excalibur", "Excalibur" }, Berserque = { "Matador", "Matador" } } :: { [string]: { string } }
 local SKIN: { [string]: { Cabo: Vector3, Fura: Vector3, Fio: Vector3, Longa: number } } = {
 	Selada = { Cabo = V(-2.09, 1.54, 0), Fura = V(0.805, -0.593, 0), Fio = V(-0.593, -0.805, 0), Longa = 5.6 },
 	Bankai = { Cabo = V(0, -2.5, 0), Fura = V(0, 1, 0), Fio = V(-1, 0, 0), Longa = 5.7 },
 }
+-- estas já vêm no espaço da mão (lâmina para -Z, fio para -Y): { modelo, de que pasta, da mão até a ponta }
+local INHAND: { [string]: { any } } = { Excalibur = { "Excalibur", "Saber", 7.9 }, Matador = { "Matador", "GutsCorpo", 9 } }
 local function skinned(model: Model, hand: BasePart, grip: CFrame, name: string): CFrame?
+	local whole = INHAND[name]
+	if whole then
+		local from = Modelos.find(whole[2], 2)
+		local pieces = from and from:FindFirstChild(whole[1])
+		if not pieces then
+			return nil
+		end
+		for _, mold in ipairs(pieces:GetChildren()) do
+			local part = mold:Clone() :: BasePart
+			local c0 = grip * part.CFrame
+			part.Anchored, part.CFrame = false, hand.CFrame * c0
+			local w = Instance.new("Weld")
+			w.Part0, w.Part1, w.C0 = hand, part, c0
+			w.Parent = part
+			part.Parent = model
+		end
+		return grip * CFrame.new(0, 0, -whole[3])
+	end
 	local shelf = Modelos.find("IchigoEspadas", 2)
 	local mold = shelf and shelf:FindFirstChild(name)
 	local blade = mold and mold:FindFirstChild("Lamina")
@@ -350,8 +370,9 @@ local function seatAll(l: Luta)
 	PoseChao.seat(l.Guard)
 end
 
--- no R6, quem tem espada na mão corta com as animações do dono do jogo (AnimationSystem > EspadaPack), uma por golpe da sequência
-Espada.Clips = { "Espada1", "Espada2", "Espada3", "Espada4", "Espada5", "Espada6" }
+-- no R6, quem tem espada na mão corta com as animações do dono do jogo (AnimationSystem > KatanaPack, do katanashit2), uma por golpe da sequência.
+-- As de antes continuam no EspadaPack (Espada1 a Espada6): para voltar, é só trocar os nomes aqui
+Espada.Clips = { "Katana1", "Katana2", "Katana3", "Katana4", "Katana5", "Katana6" }
 Espada.CutTime = 0.42
 -- pose do golpe `step` da sequência no segundo t (mesma conta do HeroPose.golpe); sem `style`, a luta de espada
 function Espada.golpe(move: GameConfig.Blow, step: number, style: Luta?): (t: number) -> BanditPose.Pose
@@ -383,7 +404,7 @@ end
 --------------------------------------------------------------------------------
 -- O CORTE NO AR: meia-lua no ângulo de cada golpe; mesma assinatura do VfxSocos.golpe
 --------------------------------------------------------------------------------
-local TILT = { 14, -13, 4, 0, 20 } -- inclinação da meia-lua de cada golpe: a mesma da lâmina nas animações
+local TILT = { 12, -29, 9, 0, 13 } -- inclinação da meia-lua de cada golpe: a mesma da lâmina nas animações (KatanaPack)
 function Espada.efeito(where: () -> Vector3?, target: Vector3, step: number, color: Color3, _landed: boolean, onBoom: (center: Vector3) -> ())
 	local from, move = where(), GameConfig.Chain[step]
 	if not from or not move then
@@ -466,7 +487,7 @@ function Espada.start()
 			local skin = if skins then skins[if awake then 2 else 1] else nil
 			local main, core = GameConfig.cores(power, awake)
 			local first = Espada.build(char, main, core, power.Saque, skin)
-			if skins and awake then
+			if skins and awake and power.Id == "Umbral" then
 				hidden = math.max(hidden, scene) -- a cena do despertar tem a espada dela
 			end
 			if first and hidden > 0.05 then

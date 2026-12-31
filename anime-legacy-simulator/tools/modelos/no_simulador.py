@@ -1,5 +1,5 @@
 """Escreve, em Luau, a montagem dos modelos de tools/modelos e de ReplicatedStorage > Modelos para o simulador (que não abre .rbxmx)."""
-import json, os, re
+import base64, json, os, re, struct
 import xml.etree.ElementTree as ET
 AQUI = os.path.dirname(os.path.abspath(__file__))
 ENUM = {"EmissionDirection": ("NormalId", "Right Top Back Left Bottom Front"), "Face": ("NormalId", "Right Top Back Left Bottom Front"), "Orientation": ("ParticleOrientation", "FacingCamera FacingCameraWorldUp VelocityParallel VelocityPerpendicular"),
@@ -29,17 +29,26 @@ def valor(e):
     if t == "Content": u = e.find("url"); return json.dumps(u.text if u is not None else "")
     return None
 
+def atributos(texto): # os números que vão junto da peça (EmitCount...)
+    b = base64.b64decode(texto); r, q = {}, 4
+    for _ in range(struct.unpack("<I", b[:4])[0]):
+        n = struct.unpack("<I", b[q:q + 4])[0]; k = b[q + 4:q + 4 + n].decode(); q += 4 + n + 1; r[k] = struct.unpack("<d", b[q:q + 8])[0]; q += 8
+    return r
+
 def modelos():
     out = ["do local pasta = Instance.new('Folder'); pasta.Name = 'Modelos'; pasta.Parent = RS"]
     # só o que está na lista do default.project.json: um modelo esquecido lá não vai para o jogo, e aqui também não pode aparecer
     lista = json.load(open(os.path.join(AQUI, "..", "..", "default.project.json")))["tree"]["ReplicatedStorage"]["Modelos"]
     extra = os.environ.get("MODELOS_EXTRA") # pasta com candidatos, só para a folha de fotos (PARTES=auras-<filtro>): nunca vai para o jogo
     for arq in sorted(os.path.basename(v["$path"]) for v in lista.values() if isinstance(v, dict)) + (sorted(os.path.join(extra, a) for a in os.listdir(extra) if a.endswith(".rbxmx")) if extra else []):
-        out.append("do local P, D = { [0] = pasta }, {}"); conta = [0]; ids = {}; depois = []
+        out.append("do local P, D = { [0] = pasta }, {}"); conta = [0]; ids = {}; depois = []; extras = []
         def anda(item, pai):
             conta[0] += 1; k = conta[0]; ids[item.get("referent")] = k
             ps = []
             for e in item.find("Properties"):
+                if e.tag == "BinaryString":
+                    extras.extend("P[%d]:SetAttribute(%s, %r)" % (k, json.dumps(n), v) for n, v in atributos(e.text).items())
+                    continue
                 if e.tag == "Ref":
                     if e.text != "null": depois.append((k, e.get("name"), e.text))
                     continue
@@ -50,5 +59,6 @@ def modelos():
         for item in ET.parse(os.path.join(AQUI, arq)).getroot().findall("Item"): anda(item, 0)
         out.append("for i, d in ipairs(D) do local o = Instance.new(d[1]); for k, v in pairs(d[3]) do o[k] = v end; P[i] = o end")
         out += ["P[%d].%s = P[%d]" % (k, n, ids[r]) for k, n, r in depois]
+        out += extras
         out.append("for i, d in ipairs(D) do P[i].Parent = P[d[2]] end end")
     return "\n".join(out + ["end"])

@@ -522,7 +522,7 @@ ArcoArtes.Poses = {
 --------------------------------------------------------------------------------
 -- A LUTA (clique): saque, volta, chute giratório, rajada de cortes, corte que sobe e a estocada que descarrega no chão
 --------------------------------------------------------------------------------
-local TILT = { 14, -13, 4, 0, 20 } -- a mesma inclinação da lâmina nas animações (Espada.Clips)
+local TILT = { 12, -29, 9, 0, 13 } -- a mesma inclinação da lâmina nas animações (Espada.Clips)
 local function fio(face: CFrame, r: number, n: number) -- o raio corre na beira do corte
 	for i = 1, n do
 		local a, b = rad(-60 + 120 * (i - 1) / n), rad(-60 + 120 * i / n)

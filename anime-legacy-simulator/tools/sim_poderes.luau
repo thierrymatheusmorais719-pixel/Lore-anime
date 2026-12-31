@@ -95,12 +95,12 @@ for _, power in ipairs(PowerConfig.Powers) do
 		fire("TechniqueRequest", p, a.Id, EAST)
 		local spent = breath - p:GetAttribute("Stamina")
 		fire("TechniqueRequest", p, a.Id, EAST)
-		SIM.run(a.CastTime + math.max(a.Hits * a.Interval, 0) + 1.6)
+		SIM.run((a.Dura or 0) + a.CastTime + math.max(a.Hits * a.Interval, 0) + 1.6)
 		local sent = count("PowerEffect", a.Id)
 		check(sent >= 1 and spent >= a.Cost - 1 and spent <= a.Cost + 0.1, a.Slot .. " " .. a.Name .. ": sai e gasta o fôlego certo", sent .. " / " .. spent)
 		if a.Shape == "Fly" then
 			check(p:GetAttribute("FlyUntil") > workspace:GetServerTimeNow(), a.Slot .. " " .. a.Name .. ": voando")
-		elseif a.Shape ~= "Shield" and a.Shape ~= "Counter" then
+		elseif a.Shape ~= "Shield" and a.Shape ~= "Counter" and not (a.Shape == "Coreo" and a.Damage == 0) then
 			local hits = count("DamageIndicator")
 			check(hits >= 1, a.Slot .. " " .. a.Name .. ": acerta", hits)
 			if a.Shape == "Burst" or a.Shape == "Bolt" then
@@ -223,7 +223,7 @@ for id, kit in pairs(PowerConfig.Extra) do
 			SIM.frames(6, 1 / 30)
 		end
 		peak = math.max(peak, most)
-		SIM.frames(if id == "Ruptura" then 800 elseif id == "Umbral" then 1050 else 340, 1 / 30) -- as peças do Sukuna (20 s) e do Ichigo (25 s) ficam guardadas para o próximo golpe
+		SIM.frames(if id == "Ruptura" or id == "Berserque" then 800 elseif id == "Umbral" then 1050 else 340, 1 / 30) -- as peças do Sukuna e do Guts (20 s) e do Ichigo (25 s) ficam guardadas para o próximo golpe
 		local left = #folder:GetChildren()
 		check(most > 6 and left == 0, id .. "/" .. a.Id .. ": efeito aparece e some", most .. " / " .. left)
 	end

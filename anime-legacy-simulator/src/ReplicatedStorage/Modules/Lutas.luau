@@ -15,6 +15,8 @@ local Marcas = require(script.Parent:WaitForChild("LutasMarcas"))
 local ArcoArtes = require(script.Parent:WaitForChild("ArcoArtes"))
 local VfxZoro = require(script.Parent:WaitForChild("VfxZoro"))
 local VfxSukuna = require(script.Parent:WaitForChild("VfxSukuna"))
+local VfxAizen = require(script.Parent:WaitForChild("VfxAizen"))
+local VfxGuts = require(script.Parent:WaitForChild("VfxGuts"))
 local VfxShikai = require(script.Parent:WaitForChild("VfxShikai"))
 local VfxNika = require(script.Parent:WaitForChild("VfxNika"))
 local VfxRastro = require(script.Parent:WaitForChild("VfxRastro"))
@@ -62,6 +64,20 @@ local function estiloNovo(spec: any, base: { Luta: Style }): Art
 	if n == 4 then -- o clique do Zoro: animação e cortes do arquivo do dono do jogo
 		luta = table.clone(base.Luta)
 		luta.Clips, luta.Draw = VfxZoro.Clips, VfxZoro.draw
+	end
+	if n == 19 then -- Guts
+		for id, move in pairs(VfxGuts.Poses) do
+			moves[id] = move
+		end
+	end
+	if n == 22 then -- Aizen
+		for id, move in pairs(VfxAizen.Poses) do
+			moves[id] = move
+		end
+	end
+	if n == 19 or n == 21 or n == 22 then -- Guts, Saber e Aizen cortam com a espada da mão: a meia-lua da própria lâmina, sem espadas soltas no ar
+		luta = table.clone(base.Luta)
+		luta.Draw = Espada.efeito
 	end
 	if n == 3 then -- Ichigo sem a Bankai
 		for id, move in pairs(VfxShikai.Poses) do
@@ -216,7 +232,7 @@ function Lutas.start()
 	local formed: { [Player]: number } = {}
 	-- lutador -> atributo que liga a roupa e o segundo da cena em que ela troca
 	local bansho = GameConfig.Banshoman
-	local FORMS: { [string]: { any } } = { Umbral = { "Awakened", GameConfig.Awakening.BankaiSwap }, MolaRubra = { "Awakened", GameConfig.Awakening.Gear5Swap }, [bansho.Power] = { bansho.Attribute, bansho.Swap } }
+	local FORMS: { [string]: { any } } = { Umbral = { "Awakened", GameConfig.Awakening.BankaiSwap }, MolaRubra = { "Awakened", GameConfig.Awakening.Gear5Swap }, Hipnose = { "Awakened", GameConfig.Awakening.AizenSwap }, [bansho.Power] = { bansho.Attribute, bansho.Swap } }
 	local function form(who: Player)
 		local id, char = who:GetAttribute("EquippedPower") :: any, who.Character
 		local rule = FORMS[id]

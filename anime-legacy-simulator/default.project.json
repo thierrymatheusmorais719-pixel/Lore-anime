@@ -52,7 +52,14 @@
         "IchigoCero": { "$path": "tools/modelos/IchigoCero.rbxmx" },
         "IchigoCarga": { "$path": "tools/modelos/IchigoCarga.rbxmx" },
         "IchigoBankai": { "$path": "tools/modelos/IchigoBankai.rbxmx" },
-        "IchigoEspadas": { "$path": "tools/modelos/IchigoEspadas.rbxmx" }
+        "IchigoEspadas": { "$path": "tools/modelos/IchigoEspadas.rbxmx" },
+        "Saber": { "$path": "tools/modelos/Saber.rbxmx" },
+        "Aizen": { "$path": "tools/modelos/Aizen.rbxmx" },
+        "GutsSalto": { "$path": "tools/modelos/GutsSalto.rbxmx" },
+        "GutsCorte": { "$path": "tools/modelos/GutsCorte.rbxmx" },
+        "GutsChao": { "$path": "tools/modelos/GutsChao.rbxmx" },
+        "GutsPancada": { "$path": "tools/modelos/GutsPancada.rbxmx" },
+        "GutsCorpo": { "$path": "tools/modelos/GutsCorpo.rbxmx" }
       },
       "Remotes": {
         "$className": "Folder",

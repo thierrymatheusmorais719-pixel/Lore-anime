@@ -1446,7 +1446,7 @@ Refeito com seis arquivos do dono do jogo (`VfxSukuna`, `SukunaPack`, `QuadrosDo
 - Refazer: `converter.py sukuna <chute> <cleave> <fuga> <pilar>` e `converter_movimento.py <chute> <saída> sukuna <cleave> <desmantelar>`. Teste: `tools/sim_sukuna.luau`.
 
 ### O clique das espadas e os cortes do Zoro
-Quem luta de espada usa os golpes de `Sword_combo.rbxm` (`EspadaPack`). O Zoro usa os três golpes e os três cortes verdes de `greenslashos.rbxm`
+Quem luta de espada usa os golpes de `katanashit2.rbxm` (`KatanaPack`; antes era o `Sword_combo.rbxm`, `EspadaPack`). O Zoro usa os três golpes e os três cortes verdes de `greenslashos.rbxm`
 (`ZoroPack`, `VfxZoro`, `CorteZoro1/2/3.rbxmx`; refazer com `converter.py cortes`). Ficaram de fora as malhas de vento (a imagem delas só existe dentro do
 plugin em que foram feitas) e a aura em volta do corpo. Teste: `tools/sim_espada.luau`.
 
@@ -1630,9 +1630,28 @@ mão neste projeto. Vestem itens 3D da loja do Roblox (cabelo, peito ou casaco e
 O servidor pede as peças uma por vez (`Social/RoupaLoja`, `GAP`) e repete as que falharem. No Gear 5 o Luffy troca para os itens da loja com
 `Forma = "Desperto"` e no fim volta ao casaco vermelho. O desenho antigo (`RoupaVento`) continua no projeto, sem uso. Teste: `tools/sim_roupas_loja.luau`; o encaixe das malhas só se vê no Roblox.
 
-**Guts, Toji e Saber** (`Berserque`, `Algoz`, `Cavaleira`): por enquanto só o personagem e a roupa da loja, sem habilidades (`SemGolpes` em `PowerConfig.Expansao`).
+**Guts** (`Berserque`): o espadão, a pancada do supremo e a cena do Despertar vêm dos arquivos do dono do jogo (Dragonslayer, GutsSlam e guts place), sem os scripts deles.
+`tools/modelos/converter.py guts` gera os modelos `Guts*.rbxmx` e o `GutsDados`; `tools/anim/converter_movimento.py` (modos `guts`, `guts-cena` e `katana`) gera `GutsPack`, `GutsCenaPack` e os cortes `Pesado1` e `Pesado3`.
+O V é o golpe do arquivo nos segundos dele; Z, X, C e F são deste jogo e usam as mesmas peças (`VfxGuts`). Dano, alcance e a fúria são do servidor (`Elementos` forma `Coreo`, `Combat/Bencao`).
+A cena (`CenaGuts`, 6,25 s, sem título) usa a câmera e o capacete do arquivo; o capacete fica até o Despertar acabar (60 s). O que as cenas de arquivo têm em comum está em `CenaArquivo`,
+e quanto cada uma dura no servidor está em `GameConfig.Awakening.Cenas`. Os arquivos vieram sem som: os sons são públicos (`AudioConfig.Jutsus`, `Guts*`). Teste: `tools/sim_guts.luau`.
+
+**Aizen** (`Hipnose`): lutador novo. A cena do Despertar (`CenaAizen`, 7,45 s, sem título nem fala) é a do arquivo do dono do jogo, sem os scripts, a roupa e o boneco dele.
+`tools/anim/converter_movimento.py` (modo `aizen`) gera `AizenCenaPack` (o corpo) e `tools/modelos/pecas.py aizen` gera `tools/modelos/Aizen.rbxmx` (luz, folhas, estrelas, cacos, Hogyoku) e `AizenDados` (câmera e óculos).
+A roupa é da loja (`GameConfig.RoupaLutadores.Hipnose`): de óculos antes; na cena ele tira os óculos, eles somem, e no escuro (`Awakening.AizenSwap`) entra a roupa branca, até o Despertar acabar (60 s).
+As pedras da cena são deste jogo: no arquivo são uniões, que não dá para extrair. Os cinco golpes têm desenho próprio (`VfxAizen`) e dano no servidor (forma `Coreo`). Sons públicos (`Aizen*`). Teste: `tools/sim_aizen.luau`.
+
+**Toji** (`Algoz`): por enquanto só o personagem e a roupa da loja, sem habilidades (`SemGolpes` em `PowerConfig.Expansao`).
 O clique é a luta comum; os botões de golpe e o Despertar ficam escondidos e o servidor recusa. Para ligar: preencher `Abilities`, `Awake`, `Texts` e `Base` e apagar
 o `SemGolpes`. Teste: `tools/sim_novos.luau`.
+
+**Saber** (`Cavaleira`): golpes, efeitos, animações e a Excalibur vêm dos arquivos day1 a day4 do dono do jogo (LightAxes, FlameGrant, GoldenVow, Dragonwound, LightThrust),
+com as cores e texturas de lá. `tools/modelos/pecas.py` tira as peças para `tools/modelos/Saber.rbxmx`; `VfxPecas` cria, segue e apaga essas peças; `VfxSaber` monta cada golpe.
+Os scripts dos arquivos não entram. O caminho e as batidas de cada golpe estão em `PowerConfig` (`Passos`, `Batidas`; conta em `Coreo`), e o dano sai do servidor (`Elementos`, forma `Coreo`).
+As bênçãos (Chama da Força, Voto Dourado) são do servidor (`Combat/Bencao`). Os sons dos arquivos são privados: no lugar há sons públicos (`AudioConfig.Jutsus`, `Saber*`). Teste: `tools/sim_saber.luau`.
+
+**Clique de espada**: quem luta de espada sem animação própria usa o `katanashit2.rbxm` (`AnimationSystem/KatanaPack`, gerado por `tools/anim/converter_movimento.py … katana`), um pedaço
+do arquivo por golpe da sequência. Os cortes de antes (`EspadaPack`) continuam no projeto; para voltar, trocar os nomes em `Espada.Clips`.
 
 **Shinra (RastroSolar): dois Despertares** (golpes em `VfxRastro`, malhas de `tools/fauna/rastro.py`). Kit normal de fogo laranja; o 1º Despertar troca para as
 chamas azuis (`CenaBansho.azul`, 2,1 s); com a barra cheia de novo, a mesma tecla faz o 2º, Shinra Banshoman (`CenaBansho.play`, 17,6 s, sem texto na tela; a ordem está no fim desta seção), que troca os

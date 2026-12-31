@@ -507,13 +507,13 @@ GameConfig.RoupaLutadores = { Ruptura = { -- Sukuna: o kimono claro de gola azul
 	{ Name = "Manga2", Slot = "Manga", Id = 131941757546587 }, -- (L) Tanjiro Haori Sleeve, 3D (Fijis Domain)
 	{ Name = "Camisa", Slot = "Camisa", Id = 129764433803364 }, -- Tanjiro Shirt [+] (Salvatory)
 	{ Name = "Calca", Slot = "Calca", Id = 17555935816 }, -- Tanjiro Pants (Anime Uniforms)
-}, Berserque = { -- Guts: a armadura preta, a capa rasgada e o espadão nas costas
+}, Berserque = { -- Guts: a armadura preta e a capa rasgada. O espadão está na mão: é o do arquivo do dono do jogo (Espada.Skins)
 	{ Name = "Cabelo", Slot = "Cabelo", Id = 120859189677320 }, -- Guts: preto com a mecha branca, 3D (Cosplay Culture)
 	{ Name = "Peito", Slot = "Frente", Id = 121422593470141 }, -- Guts Berserker Armor Chestplate, 3D (Smooths Medieval Fortress)
 	{ Name = "Manga1", Slot = "Manga", Id = 110789016179796 }, -- Guts Berserker Armor Right Shoulder, 3D (Smooths Medieval Fortress)
 	{ Name = "Manga2", Slot = "Manga", Id = 111576908533094 }, -- Guts Berserker Armor Left Shoulder, 3D (Smooths Medieval Fortress)
 	{ Name = "Cinto", Slot = "Cintura", Id = 73160896918131 }, -- Guts Berserker Armor Waist, 3D (Smooths Medieval Fortress)
-	{ Name = "Espadao", Slot = "Costas", Id = 118999529172642 }, -- Guts Berserker Dragonslayer With Cape: capa e espadão, 3D (Smooths Medieval Fortress)
+	{ Name = "Capa", Slot = "Costas", Id = 107871806207982 }, -- Guts Berserker Cape: só a capa, 3D (Smooths Medieval Fortress)
 	{ Name = "Calca", Slot = "Calca", Id = 5661272183 }, -- Guts (Pants)
 }, Algoz = { -- Toji: camiseta preta, calça clara, a maldição no ombro e a adaga na cintura
 	{ Name = "Cabelo", Slot = "Cabelo", Id = 116400922002083 }, -- Toji Hair, 3D (rhulk)
@@ -525,14 +525,24 @@ GameConfig.RoupaLutadores = { Ruptura = { -- Sukuna: o kimono claro de gola azul
 	{ Name = "Maldicao", Slot = "Manga", Id = 126684714382930 }, -- Toji Worm: a maldição que guarda as armas, 3D (Taka)
 	{ Name = "Camisa", Slot = "Camisa", Id = 6554446483 }, -- Toji Fushiguro (Kaitou's Designs!)
 	{ Name = "Calca", Slot = "Calca", Id = 14046356547 }, -- Toji Fushiguro - (Vincendus' Designs)
-}, Cavaleira = { -- Saber: o vestido azul de armadura e a Excalibur na cintura
+}, Cavaleira = { -- Saber: o vestido azul de armadura. A Excalibur está na mão: é a do arquivo do dono do jogo (Espada.Skins)
 	{ Name = "Cabelo", Slot = "Cabelo", Id = 80821187405229 }, -- Artoria Pendragon Hair: loiro, trança e laço, 3D (Sapturnal)
 	{ Name = "Vestido", Slot = "Costas", Id = 71985029733054 }, -- Artoria Pendragon Dress: armadura e saia, 3D (Sapturnal)
 	{ Name = "Manga1", Slot = "Manga", Id = 132976570901465 }, -- Artoria Pendragon Right, 3D (Sapturnal)
 	{ Name = "Manga2", Slot = "Manga", Id = 80534184065629 }, -- Artoria Pendragon Left, 3D (Sapturnal)
-	{ Name = "Excalibur", Slot = "Cintura", Id = 116346497159642 }, -- Artoria Pendragon Excalibur, 3D (Sapturnal)
 	{ Name = "Camisa", Slot = "Camisa", Id = 4604437006 }, -- Saber | Fate (Koi Productions)
 	{ Name = "Calca", Slot = "Calca", Id = 16035007008 }, -- Saber (Fate) (-) (Anime Store)
+}, Hipnose = { -- Aizen. "Normal" = o capitão de óculos; "Desperto" = cabelo para trás, roupa branca e a Hogyoku no peito, sem óculos (ele joga fora na cena). A espada está na mão e na bainha
+	{ Name = "Cabelo", Slot = "Cabelo", Id = 15837229676, Forma = "Normal" }, -- Aizen Disguised Hair, 3D
+	{ Name = "Oculos", Slot = "Mascara", Id = 115728597126510, Forma = "Normal" }, -- Sosuke Aizen Glasses, 3D
+	{ Name = "Haori", Slot = "Costas", Id = 99698804226687, Forma = "Normal" }, -- o haori branco de capitão, 3D
+	{ Name = "Camisa", Slot = "Camisa", Id = 18137212004, Forma = "Normal" }, -- Shihakusho +
+	{ Name = "Calca", Slot = "Calca", Id = 18137215216, Forma = "Normal" }, -- Shihakusho -
+	{ Name = "CabeloDesperto", Slot = "Cabelo", Id = 102676386795379, Forma = "Desperto" }, -- Aizen: para trás com a mecha, 3D
+	{ Name = "Manto", Slot = "Costas", Id = 129253986293846, Forma = "Desperto" }, -- a roupa branca, 3D
+	{ Name = "Hogyoku", Slot = "Frente", Id = 132746349719523, Forma = "Desperto" }, -- a Hogyoku no peito, 3D
+	{ Name = "CamisaDesperta", Slot = "Camisa", Id = 14533255339, Forma = "Desperto" }, -- Arrancar branca +
+	{ Name = "CalcaDesperta", Slot = "Calca", Id = 14533239682, Forma = "Desperto" }, -- Arrancar branca -
 }, Penumbra = { -- Sung Jinwoo: o casaco preto comprido
 	{ Name = "Cabelo", Slot = "Cabelo", Id = 125146532897960 }, -- Sung Jin Woo Hair, 3D (Fijis Domain)
 	{ Name = "Casaco", Slot = "Costas", Id = 16188991498 }, -- Solo Sung Hooded Coat, 3D (chikn ugc)
@@ -1275,9 +1285,11 @@ GameConfig.Awakening = {
 	EnergyPerSkillHit = 3, -- por inimigo atingido pela Skill ou pelo golpe final
 	Duration = 15, -- segundos
 	Gear5Duration = 150,
-	Long = { RastroSolar = 60, MolaRubra = 150, Umbral = 60, ArcoVoltaico = 150, Trovoada = 100, Miragem = 100, Corvos = 100 } :: { [string]: number }, -- quem fica desperto por mais tempo
+	Long = { RastroSolar = 60, MolaRubra = 150, Umbral = 60, ArcoVoltaico = 150, Berserque = 60, Hipnose = 60, Trovoada = 100, Miragem = 100, Corvos = 100 } :: { [string]: number }, -- quem fica desperto por mais tempo
 	BankaiSwap = 3.43, -- segundo da cena em que a espada selada e o uniforme viram os da Bankai
+	AizenSwap = 3.25, -- segundo da cena do Aizen, com a tela escura, em que a roupa de capitão vira a branca
 	BankaiScene = 9.92, -- duração da cena do Ichigo (CenaBankai), a do arquivo do dono: o corpo fica parado e protegido durante ela
+	Cenas = { Umbral = 9.92, Berserque = 6.25, Hipnose = 7.45 } :: { [string]: number }, -- cenas tiradas dos arquivos do dono (CenaBankai, CenaGuts, CenaAizen): segundos de corpo parado e protegido
 	AzulScene = 2.1, -- segundos da cena das chamas azuis do Shinra (CenaBansho.azul)
 	Gear5Swap = 2.6, -- segundo da cena do Gear 5 em que a nuvem estoura e aparecem a roupa branca, o cabelo e a nuvem
 	Gear5Scene = 8.4, -- duração da cena (CenaGear5): o corpo fica parado e protegido durante ela

@@ -28,6 +28,9 @@ local Borracha = require(script.Parent:WaitForChild("Borracha"))
 local VfxNika = require(script.Parent:WaitForChild("VfxNika"))
 local VfxKame = require(script.Parent:WaitForChild("VfxKame"))
 local VfxSukuna = require(script.Parent:WaitForChild("VfxSukuna"))
+local VfxAizen = require(script.Parent:WaitForChild("VfxAizen"))
+local VfxGuts = require(script.Parent:WaitForChild("VfxGuts"))
+local VfxSaber = require(script.Parent:WaitForChild("VfxSaber"))
 local VfxIchigo = require(script.Parent:WaitForChild("VfxIchigo"))
 local HandSign = require(script.Parent:WaitForChild("HandSign"))
 local HeroPose = require(script.Parent:WaitForChild("HeroPose"))
@@ -588,6 +591,7 @@ THEMES[12] = {
 	ring = { mesh = "Cristal1", n = 7, size = V(0.8, 2.4, 0.8), matte = true, color = function(i) return if i % 3 == 0 then rgb(130, 80, 220) else rgb(24, 14, 40) end, at = function(i, n, _t, clock) return ANG(0, i / n * TAU - clock * 1.5, 0) * CF(0, -2.6, -3.8) * ANG(rad(14), 0, 0) end },
 }
 
+THEMES[19], THEMES[21], THEMES[22] = THEMES[4], THEMES[4], THEMES[4] -- a Saber: os cortes limpos do clique
 for index, theme in pairs(Temas.List) do -- 13 matilha de raio · 14 jade · 15 corvos · 16 raiz (Modo Sábio)
 	THEMES[index] = theme
 end
@@ -923,6 +927,15 @@ for id, draw in pairs(VfxShikai.Draw) do -- o Umbral sem a Bankai: Getsuga azul,
 	SPECIAL[id] = draw
 end
 for id, draw in pairs(VfxIchigo.Draw) do -- Getsuga, Scream e Cero da Bankai, com os arquivos do dono do jogo
+	SPECIAL[id] = draw
+end
+for id, draw in pairs(VfxGuts.Draw) do -- os golpes do Guts, com os arquivos do dono do jogo
+	SPECIAL[id] = draw
+end
+for id, draw in pairs(VfxAizen.Draw) do -- os golpes do Aizen
+	SPECIAL[id] = draw
+end
+for id, draw in pairs(VfxSaber.Draw) do -- os golpes da Saber, com os arquivos do dono do jogo
 	SPECIAL[id] = draw
 end
 for id, draw in pairs(VfxSukuna.Draw) do -- os golpes do Ruptura, com os arquivos do dono do jogo

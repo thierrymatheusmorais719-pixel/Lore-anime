@@ -143,7 +143,7 @@ for _, id in ipairs(PowerConfig.Fighters) do
 				peak, heavy = top - before, x.Id
 			end
 			if top - before < 8 then table.insert(silent, x.Id) end
-			SIM.frames(if id == "Umbral" then 2100 elseif id == "Ruptura" then 1500 else 300) -- as peças do Sukuna (20 s) e do Ichigo (25 s) ficam guardadas para o próximo golpe
+			SIM.frames(if id == "Umbral" or id == "Berserque" then 2100 elseif id == "Ruptura" then 1500 else 300) -- as peças do Sukuna (20 s) e do Ichigo e do Guts (25 s) ficam guardadas para o próximo golpe
 		end
 	end
 	check(#silent == 0, id .. ": todo golpe aparece na tela", table.concat(silent, " "))
@@ -151,8 +151,10 @@ for _, id in ipairs(PowerConfig.Fighters) do
 		fire:FireClient(a, a, "", "Hit", V(0, 3, -6), step, true)
 		SIM.frames(50)
 	end
-	SIM.frames(if id == "Umbral" then 2100 elseif id == "Ruptura" or id == "Moncao" then 1500 else 420)
-	check(#fx:GetDescendants() <= rest + 4, id .. ": nada sobra depois dos golpes", (#fx:GetDescendants() - rest) .. " peças")
+	SIM.frames(if id == "Umbral" or id == "Berserque" then 2100 elseif id == "Ruptura" or id == "Moncao" then 1500 else 420)
+	local claw = fx:FindFirstChild("GarraFogo") -- uma garra de fogo fica pronta de propósito (VfxGarra.preload), para a primeira patada não atrasar
+	local left = #fx:GetDescendants() - rest - (if claw then #claw:GetDescendants() + 1 else 0)
+	check(left <= 4, id .. ": nada sobra depois dos golpes", left .. " peças")
 	check(peak < 1500, id .. ": no máximo " .. peak .. " objetos por golpe (" .. heavy .. ")")
 	check(#SIM.errors == errors, id .. ": nenhum erro de script", SIM.errors[#SIM.errors])
 	errors = #SIM.errors
@@ -174,7 +176,7 @@ a:SetAttribute("Scenes", "Completa")
 SIM.frames(300)
 -- a placa em cima dos golpes diz quem é e como está
 local plate = a.PlayerGui.MainHUD:FindFirstChild("PlacaLutador", true)
-local lastOne = GameConfig.getPower("Corvos")
+local lastOne = GameConfig.getPower(a:GetAttribute("EquippedPower"))
 SIM.frames(20)
 check(plate and string.find(plate.Text, lastOne.Name, 1, true) ~= nil, "a placa mostra o nome do lutador", plate and plate.Text)
 a:SetAttribute("Blocking", true) SIM.frames(20)
