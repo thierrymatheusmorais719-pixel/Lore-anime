@@ -3,7 +3,8 @@ src/ReplicatedStorage/Modules/AnimationSystem/MovimentoPack.luau.
 Uso (Python com numpy):  python -I converter_movimento.py pacote.rbxm saida.luau [dash]
 Com "dash" no fim, lê o sistema de dash do dono e gera o DashPack.luau; com "golpes", lê o kamehameha.rbxm e gera o GolpePack.luau;
 com "sukuna" e mais dois arquivos (chute, cleave e desmantelar, nesta ordem), gera o SukunaPack.luau; com "espadas", lê o Sword_combo.rbxm e gera o EspadaPack.luau; com "zoro", lê o greenslashos.rbxm e gera o ZoroPack.luau;
-com "ichigo", lê o IchigoAnims.rbxm e gera o IchigoPack.luau; com "bankai", lê o Bankai_OS.rbxl e gera o BankaiPack.luau (a cena do despertar).
+com "ichigo", lê o IchigoAnims.rbxm e gera o IchigoPack.luau; com "bankai", lê o Bankai_OS.rbxl e gera o BankaiPack.luau (a cena do despertar);
+com "zangetsu", lê o ichigo_stuff.rbxm e gera o ZangetsuPack.luau (parado, andar, correr e sacar com a espada na mão).
 Cada quadro guarda posição e giro das seis peças (42 números), porque neste pacote braços e pernas também saem do lugar da junta. Assim a pose
 no jogo é a do arquivo; o erro medido sai no fim.
 PLAN: nome no jogo -> (nome no arquivo, repete?, tipo de passada, "pose" (uma pose só; a respiração é do jogo) ou None, descrição).
@@ -202,10 +203,12 @@ if sys.argv[3:4] and sys.argv[3].startswith("sukuna"): NOME="SukunaPack"
 QPS={}
 if sys.argv[3:]==["ichigo"]: NOME="IchigoPack"; PLAN={"IchigoGetsuga":("Getsuga",False,None,"Getsuga: o corte com a espada na mão esquerda, aos 0,98 s"),"IchigoScream":("Scream",False,None,"Scream: o grito, aos 1,15 s"),"IchigoCero":("Ichigo",False,None,"Cero: junta a carga aos 0,32 s e solta aos 1,82 s")}; QPS={"IchigoScream":30,"IchigoCero":30}
 if sys.argv[3:]==["bankai"]: NOME="BankaiPack"; PLAN={"IchigoBankai":("KeyframeSequence",False,None,"a cena do Bankai inteira")}
+if sys.argv[3:]==["zangetsu"]: NOME="ZangetsuPack"; PUNHO="handle"; PLAN={"ZangetsuParado":("idle",True,None,"parado"),"ZangetsuAnda":("walk",True,"frente","andar"),"ZangetsuCorre":("run",True,"frente","correr"),"ZangetsuSaca":("equip",False,None,"sacar a espada")}; QPS={"ZangetsuParado":20}
 if TRECHOS: PLAN={k:(v[0],False,None,v[1]) for k,v in TRECHOS.items()}
 mao={} # giro do punho dentro da mão ao longo do arquivo
 def punho(t): # lâmina para -Z e fio para -Y, no espaço do braço
     p0,a,b=J[PUNHO]; m=(a@at(mao["k"],t)@np.linalg.inv(b))[:3,:3]
+    if PUNHO=="handle": return m # neste arquivo o cabo já aponta a lâmina para -Z e o fio para -Y
     frente,cima=(m[:,2],m[:,0]) if PUNHO=="Hilt" else (m[:,0],m[:,2]*FIO)
     z=-frente; return np.array([np.cross(cima,z),cima,z]).T
 FIO=1
@@ -220,6 +223,17 @@ if PUNHO:
                     q=st.pop(); st+=O[q]['k']
                     if O[q]['c']=='Pose' and nm(q)==PUNHO: K.append((O[k]['p']['Time'],M(O[q]['p']['CFrame'])))
     mao["k"]=sorted(K,key=lambda x:x[0])
+def pega(src): # os quadros do cabo na animação `src` (só os que valem) e o lugar dele no braço
+    K=[]
+    for r,ob in O.items():
+        if ob['c']=='KeyframeSequence' and nm(r)==src and not K:
+            for q in O:
+                if O[q]['c']=='Pose' and nm(q)==PUNHO and O[q]['p'].get('Weight',1)>0:
+                    k=q
+                    while O[k]['c']=='Pose': k=O[k]['up']
+                    if O[k]['c']=='Keyframe' and O[k]['up']==r: K.append((O[k]['p']['Time'],M(O[q]['p']['CFrame'])))
+    return sorted(K,key=lambda x:x[0])
+def cabo(t): m=np.eye(4); m[:3,:3]=punho(t); m[:3,3]=(J[PUNHO][1]@at(mao["k"],t))[:3,3]+np.array([0,1,0]); return m
 def local(tr,t): # as juntas num instante do arquivo
     return {**{n:at(tr[n],t) for n in PARTS},"mao":np.eye(4) if not PUNHO else (lambda m:(m.__setitem__((slice(3),slice(3)),punho(t)),m)[1])(np.eye(4))}
 def trecho(tr,segs,t):
@@ -270,7 +284,7 @@ o=["--!strict","-- %s (ModuleScript) — ReplicatedStorage > Modules > Animation
 "-- Cada quadro tem 42 números, em milésimos: para tronco, cabeça, braço direito, braço esquerdo, perna direita e perna esquerda, a posição",
 "-- (x, y, z) e o giro (quatérnio). Tronco e pernas em volta do personagem; cabeça e braços em volta do tronco.",
 "-- AnimationConfig.Troca diz onde cada animação entra.","",
-"export type Clip = { Time: number, Loop: boolean, Count: number, Stride: number?, Wide: boolean?, Hand: { number }?, Data: { number } }","local Clips: { [string]: Clip } = {}"]
+"export type Clip = { Time: number, Loop: boolean, Count: number, Stride: number?, Wide: boolean?, Hand: { number }?, Grip: { number }?, Data: { number } }","local Clips: { [string]: Clip } = {}"]
 passo="Walk1" if "Walk1" in SEQ else "Walk"; first,up,_=cycle(passo,"frente") if passo in SEQ else (0,0,0); lead=(up-first)%1
 for name,(src,loop,kind,note) in PLAN.items():
     T,tr=SEQ[src][1:]; ph,stride=0,None; ritmo=RITMO.get(name); T=ritmo[-1][0] if ritmo else TRECHOS[name][2][-1][-1][0] if TRECHOS else T
@@ -279,7 +293,9 @@ for name,(src,loop,kind,note) in PLAN.items():
         ph,up,stride=cycle(src,kind)
         if kind!="frente": ph=(up-lead)%1 # de lado: o pé direito sobe na mesma hora em que sobe no andar
     n=2 if pose else 48 if kind else max(8,round(T*QPS.get(name,60))); rows=[]; prev={}
+    if PUNHO=="handle": mao["k"]=pega(src)
     def quadro(u):
+        if PUNHO=="handle": t=((u+ph)%1)*T if loop else u*T; return {**fk(tr,t),"mao":cabo(t)}
         if TRECHOS: return monta(trecho(tr,TRECHOS[name][2],u*T))
         if ritmo: return fk(tr,float(np.interp(u*T,*zip(*ritmo))))
         return fk(tr,T*(1 if src=="Walk Stop" else 0)) if pose else fk(tr,((u+ph)%1)*T if loop else u*T)
@@ -293,7 +309,9 @@ for name,(src,loop,kind,note) in PLAN.items():
         ponta=[P["Right Arm"]@np.block([[P["mao"][:3,:3],np.array([[0],[-1],[0]])],[np.zeros((1,3)),1]]) for (P,) in W]
         for i in range(n):
             v=(ponta[i+1]@np.array([0,0,-4,1])-ponta[i]@np.array([0,0,-4,1]))[:3]; fio.append((np.linalg.norm(v),float(-ponta[i][:3,1]@v/max(1e-6,np.linalg.norm(v)))))
-        lam=" Hand = { %s },"%", ".join(map(str,H)); print("     ponta: pico %.0f studs/s em %.2f s, fio à frente %.2f"%(max(fio)[0]*n/T,fio.index(max(fio))*T/n,np.average([f for _,f in fio],weights=[v for v,_ in fio])))
+        lam=" Hand = { %s },"%", ".join(map(str,H))
+        if PUNHO=="handle": lam+=" Grip = { %s },"%", ".join(str(round(x*1000)) for (P,) in W for x in P["mao"][:3,3]+np.array([0,-.15,0])+P["mao"][:3,:3]@ESP.T@np.array([0,.1,0])) # lugar da ponta do braço (RightHand) que deixa o cabo onde está no arquivo
+        print("     ponta: pico %.0f studs/s em %.2f s, fio à frente %.2f"%(max(fio)[0]*n/T,fio.index(max(fio))*T/n,np.average([f for _,f in fio],weights=[v for v,_ in fio])))
         eixo=sum(np.cross(ponta[i][:3,2],ponta[i+1][:3,2]) for i in range(max(1,fio.index(max(fio))-4),min(n,fio.index(max(fio))+5))); print("     eixo do giro",(eixo/np.linalg.norm(eixo)).round(2))
     if loop: A,B=back(rows[0]),back(rows[-1]); assert max(np.abs(A[k]-B[k]).max() for k in ORDER)<.05,name
     print("%-10s %-16s T %.3f quadros %d erro no quadro %.3f, entre quadros %.3f studs%s"%(name,src,T,n,err,mid," | passada %.2f (natural a %.1f studs/s)"%(stride,stride/T) if stride else ""))

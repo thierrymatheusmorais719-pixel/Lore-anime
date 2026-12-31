@@ -1890,6 +1890,47 @@ if REAL then -- expansão de domínio com o ClientController real: sinal de mão
 			end
 			return
 		end
+		if FILTRO == "zangetsufilme" then -- o mesmo em vídeo (15 quadros por segundo): saca, para, anda, corre e para
+			local Ani = require(RS.Modules.AnimationSystem.R6AnimationController)
+			Ani.detach(me)
+			Ani.attach(me, p, true)
+			me.Humanoid.FloorMaterial = Enum.Material.Grass
+			SIM.frames(60)
+			require(RS.Modules.HeroMoves).clip(me, "ZangetsuSaca", nil, false, 2)
+			for f = 1, 440 do
+				me.HumanoidRootPart.AssemblyLinearVelocity = V(0, 0, if f < 110 or f > 390 then 0 elseif f < 250 then -4 else -16)
+				SIM.frames(1)
+				if f % 4 == 0 then export(string.format("luta_ichi_zan_%03d", f / 4), V(9, 5.5, -9), V(0, 4, 0), 50) end
+			end
+			return
+		end
+		if FILTRO == "zangetsu" then -- PARTES=luta-Umbral-zangetsu: segurando a espada (sacar, parado, andar, correr, de lado)
+			local Ani = require(RS.Modules.AnimationSystem.R6AnimationController)
+			Ani.detach(me)
+			Ani.attach(me, p, true)
+			local root = me.HumanoidRootPart
+			me.Humanoid.FloorMaterial = Enum.Material.Grass
+			SIM.frames(60)
+			require(RS.Modules.HeroMoves).clip(me, "ZangetsuSaca", nil, false, 2)
+			for f = 1, 52 do
+				SIM.frames(1)
+				if f % 7 == 1 then export(string.format("luta_ichi_saca_%02d", f), V(6, 5, -10), V(0, 3, 0), 50) end
+			end
+			SIM.frames(60)
+			export("luta_ichi_parado_a", V(6, 5, -10), V(0, 3, 0), 50)
+			export("luta_ichi_parado_b", V(11, 4, 1), V(0, 3, 0), 50)
+			export("luta_ichi_parado_c", V(-6, 5, 10), V(0, 3, 0), 50)
+			for _, go in ipairs({ { "anda", 4, 0 }, { "corre", 16, 0 }, { "disparada", 26, 0 }, { "lado", 0, 10 } }) do
+				local v = root.CFrame:VectorToWorldSpace(V(go[3], 0, -go[2]))
+				local function step(n) for _ = 1, n do root.AssemblyLinearVelocity = v SIM.frames(1) end end
+				step(70)
+				for n = 1, 4 do
+					step(if go[1] == "anda" then 16 else 10)
+					export("luta_ichi_" .. go[1] .. "_" .. n, if n <= 2 then V(11, 5, -5) else V(-9, 5, -8), V(0, 3, 0), 50)
+				end
+			end
+			return
+		end
 		if FILTRO and string.sub(FILTRO, 1, 6) == "ichigo" then -- PARTES=luta-Umbral-ichigo (tiras) ou -ichigofilme<parte> (15 quadros por segundo, para vídeo)
 			local film, kit = string.match(FILTRO, "filme(.*)"), PowerConfig.kit(id)
 			local folder = workspace:FindFirstChild("Enemies") or Instance.new("Folder")

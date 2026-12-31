@@ -9,6 +9,8 @@ local GameConfig = require(script.Parent:WaitForChild("GameConfig"))
 local LegiaoPoses = require(script.Parent:WaitForChild("LegiaoPoses"))
 local PoseChao = require(script.Parent:WaitForChild("PoseChao"))
 local PosePoderes = require(script.Parent:WaitForChild("PosePoderes"))
+local HeroMoves = require(script.Parent:WaitForChild("HeroMoves"))
+local AnimationConfig = require(script.Parent:WaitForChild("AnimationSystem"):WaitForChild("AnimationConfig"))
 local Modelos = require(script.Parent:WaitForChild("Modelos"))
 local kit = require(script.Parent:WaitForChild("Vfx")).kit
 local Formas = require(script.Parent:WaitForChild("VfxFormas"))
@@ -458,6 +460,10 @@ function Espada.start()
 			end
 			if first and hidden > 0.05 then
 				Espada.veil(char, hidden)
+			end
+			local style = AnimationConfig.Estilos[power.Id]
+			if first and style and not awake and hidden <= 0.05 then
+				HeroMoves.clip(char, style.Saca, nil, false, AnimationConfig.Prioridade.Dano) -- saca a espada; qualquer golpe passa por cima
 			end
 			if power.Saque and first and not VfxMalha.has("SabreBainha") then -- a malha ainda está chegando: troca quando chegar
 				for _ = 1, 60 do

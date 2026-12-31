@@ -40,6 +40,11 @@ if Config.DashPack then
 	Config.Troca.DashF, Config.Troca.DashR, Config.Troca.DashL, Config.Troca.DashB = "DashFrente1", "DashDireita", "DashEsquerda", "DashTras"
 	Config.Varia = { DashF = { "DashFrente1", "DashFrente2" } } -- para a frente são duas, que se revezam
 end
+-- JEITO DE ANDAR DE UM PERSONAGEM: as animações dele no lugar das de todos, só fora do Despertar. O Itigo segura a Zangetsu (ZangetsuPack, do dono
+-- do jogo): parado e em guarda, andando e correndo. `Saca` = toca quando a espada aparece na mão. Tire a linha do Umbral para voltar ao que era
+Config.Estilos = {
+	Umbral = { Idle = "ZangetsuParado", Walk = "ZangetsuAnda", Jog = "ZangetsuCorre", Run = "ZangetsuCorre", Saca = "ZangetsuSaca" },
+} :: { [string]: { Idle: string, Walk: string, Jog: string, Run: string, Saca: string } }
 Config.PassoTrote = 0.84 -- na velocidade normal o trote dá passos um pouco mais rápidos que o exato, para não parecer câmera lenta
 Config.TroteComeca, Config.TroteCheio = 8, 13 -- studs/s: devagar é o andar do pacote; na velocidade normal (16), o trote dele
 

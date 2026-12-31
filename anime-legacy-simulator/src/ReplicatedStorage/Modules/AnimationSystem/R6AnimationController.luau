@@ -493,17 +493,31 @@ local function passada(p: {number}, phase: number, forward: number, side: number
 	p[24]=0
 end
 
+-- quem tem jeito próprio de andar (AnimationConfig.Estilos), menos no Despertar
+type Style = { Idle: string, Walk: string, Jog: string, Run: string, Saca: string }
+local function styled(actor: Actor): Style?
+	local who = actor.player
+	if not who or not actor.moves then
+		return nil
+	end
+	local style = Config.Estilos[who:GetAttribute("EquippedPower") :: any]
+	return if style and who:GetAttribute("Awakened") ~= true then style else nil
+end
+local ALIKE: { [string]: string } = { CombatIdle = "Idle", IdleAjusta = "Idle", IdlePeso = "Idle", WalkStop = "Idle", RunStop = "Idle", RunStart = "Move" } -- com jeito próprio, estes estados usam o parado ou o passo dele
+
 local BACK = { -58, 8, 15, -58, -8, -15 } -- braços soltos para trás, de quem corre muito rápido
 local function moving(actor: Actor, k: number, dt: number)
+	local style = styled(actor)
 	local f, x, run = -actor.way.Z, actor.way.X, actor.run
 	local front, back, side = math.max(0, f) ^ 2, math.max(0, -f) ^ 2, x * x
 	local power = if actor.player then actor.player:GetAttribute("EquippedPower") :: any else nil
 	local ninja = power ~= nil and Config.CorridaNinja[power] == true and not Config.CorridaDoPacote
-	local sprint = if ninja then "RunNinja" else "Run"
+	local sprint = if style then style.Run elseif ninja then "RunNinja" else "Run"
+	local walk, trot = if style then style.Walk else "Walk", if style then style.Jog else "Jog"
 	local jog = if Clips.Jog then math.clamp((actor.speed - Config.TroteComeca) / (Config.TroteCheio - Config.TroteComeca), 0, 1) else 0
-	local slow = Clips.Walk.Stride :: number
+	local slow = Clips[walk].Stride :: number
 	if jog > 0 then
-		slow += (Clips.Jog.Stride :: number * Config.PassoTrote - slow) * jog
+		slow += (Clips[trot].Stride :: number * (if style then 1 else Config.PassoTrote) - slow) * jog
 	end
 	local stride = (front * (slow * (1 - run) + Clips[sprint].Stride :: number * run) + back * (Clips.Back.Stride :: number) + side * (Clips.SideR.Stride :: number)) * actor.rig.scale
 	local pack = Config.Pacote
@@ -522,15 +536,15 @@ local function moving(actor: Actor, k: number, dt: number)
 		blend(Adapter.solve(buffer,piece),k)
 		return
 	end
-	put("Walk", u, k * front * (1 - run) * (1 - jog))
-	put("Jog", u, k * front * (1 - run) * jog)
+	put(walk, u, k * front * (1 - run) * (1 - jog))
+	put(trot, u, k * front * (1 - run) * jog)
 	local w = k * front * run
 	if w > 0.001 then
 		if pack and power and Config.CorridaDoPacote and not Clips[sprint].Wide then -- cada personagem corre do seu jeito: os mais rápidos levam os braços para trás
 			Library.sample(sprint, u, buffer)
-			local style = (perfisCorrida[power] or 0) / 55 * Config.EstiloBracos
+			local arms = (perfisCorrida[power] or 0) / 55 * Config.EstiloBracos
 			for i = 1, 6 do
-				buffer[9 + i] += (BACK[i] - buffer[9 + i]) * style
+				buffer[9 + i] += (BACK[i] - buffer[9 + i]) * arms
 			end
 			blend(Adapter.solve(buffer, piece), w)
 		else
@@ -539,6 +553,11 @@ local function moving(actor: Actor, k: number, dt: number)
 	end
 	put("Back", u, k * back)
 	put(if x > 0 then "SideR" else "SideL", u, k * side)
+	if style and k * (back + side) > 0.001 then -- de lado e de costas, os pés são os de todos e o braço da espada é o do andar dele
+		Library.body(walk, u, piece)
+		local arm = k * (back + side) / total
+		sum.RA, sum.RH = sum.RA:Lerp(piece.RA, arm), sum.RH:Lerp(piece.RH, arm)
+	end
 end
 
 local function grow(key: string, k: number) -- movimento maior ou menor que o desenhado
@@ -548,9 +567,12 @@ local function grow(key: string, k: number) -- movimento maior ou menor que o de
 end
 local function gather(actor: Actor, dt: number)
 	total = 0
+	local style = styled(actor)
 	for name, track in pairs(actor.mixer.tracks) do
 		if name == "Move" then
 			moving(actor, track.weight, dt)
+		elseif style and name == "Idle" then
+			put(style.Idle, actor.clock / Clips[style.Idle].Time, track.weight)
 		else
 			local clip = Clips[name]
 			local start = if name == "RunStart" then 0.4 + 0.6 * actor.run else 1
@@ -563,7 +585,7 @@ local function gather(actor: Actor, dt: number)
 	local move = actor.mixer.tracks.Move
 	if move then
 		-- em combate e sem correr, os braços ficam meio em guarda
-		local guard = if actor.senses.combat then 0.5 * (1 - actor.run) * move.weight else 0
+		local guard = if actor.senses.combat and not style then 0.5 * (1 - actor.run) * move.weight else 0
 		if guard > 0.01 then
 			Library.body("CombatIdle", actor.clock / Clips.CombatIdle.Time, piece)
 			sum.RA, sum.LA = sum.RA:Lerp(piece.RA, guard), sum.LA:Lerp(piece.LA, guard)
@@ -630,6 +652,9 @@ local function animate(actor: Actor, dt: number)
 			actor.flip = not actor.flip
 		end
 		local node = if state == "LandHard" and actor.roll then "LandRoll" else Machine.node(state)
+		if styled(actor) then
+			node = ALIKE[node] or node
+		end
 		if actor.flip and Clips[node .. "B"] then
 			node ..= "B"
 		end

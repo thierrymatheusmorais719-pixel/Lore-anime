@@ -2,7 +2,7 @@
 -- ProceduralPoseLibrary (ModuleScript) — ReplicatedStorage > Modules > AnimationSystem > ProceduralPoseLibrary
 -- Lê os clipes feitos no Blender (AnimationDefinitions) e entrega a pose de qualquer instante, já interpolada. Também dá nome às
 -- poses principais e faz as misturas. Uma pose são 24 números (ver AnimationDefinitions), em graus e studs. Os clipes largos ("Wide", do
--- MovimentoPack, do DashPack, do GolpePack, do EspadaPack, do ZoroPack, do SukunaPack, do IchigoPack e do BankaiPack) guardam a posição e o giro de cada peça; `Library.body` entrega qualquer um dos dois já como posição das peças.
+-- MovimentoPack, do DashPack, do GolpePack, do EspadaPack, do ZoroPack, do SukunaPack, do IchigoPack, do BankaiPack e do ZangetsuPack) guardam a posição e o giro de cada peça; `Library.body` entrega qualquer um dos dois já como posição das peças.
 
 local Definitions = require(script.Parent:WaitForChild("AnimationDefinitions"))
 local Movimento = require(script.Parent:WaitForChild("MovimentoPack"))
@@ -13,6 +13,7 @@ local Zoro = require(script.Parent:WaitForChild("ZoroPack"))
 local Sukuna = require(script.Parent:WaitForChild("SukunaPack"))
 local Ichigo = require(script.Parent:WaitForChild("IchigoPack"))
 local Bankai = require(script.Parent:WaitForChild("BankaiPack"))
+local Zangetsu = require(script.Parent:WaitForChild("ZangetsuPack"))
 local Adapter = require(script.Parent:WaitForChild("R6RigAdapter"))
 local Config = require(script.Parent:WaitForChild("AnimationConfig"))
 local Library = {}
@@ -32,7 +33,7 @@ local FLIP = { -1, 1, 1, 1, -1, -1, 1, -1, -1, 1, -1, -1, 1, -1, -1, 1, -1, -1, 
 local WIDE = 42 -- 6 peças x (posição + quatérnio): tronco, cabeça, braço direito, braço esquerdo, perna direita, perna esquerda
 local SWAP = { 0, 0, 1, -1, 1, -1 }
 local SIDE = { -1, 1, 1, 1, -1, -1, 1 }
-type Clip = Espadas.Clip
+type Clip = Zangetsu.Clip
 local function mirror(clip: Clip): Clip
 	local data = table.create(#clip.Data, 0)
 	if clip.Wide then
@@ -52,7 +53,7 @@ end
 
 -- o que toca em cada estado: as animações do jogo, com as do pacote por cima (AnimationConfig.Troca)
 local Clips: { [string]: Clip } = table.clone(Definitions) :: any
-for _, pack in ipairs({ Movimento, Dash, Golpes, Espadas, Zoro, Sukuna, Ichigo, Bankai } :: { { [string]: Clip } }) do
+for _, pack in ipairs({ Movimento, Dash, Golpes, Espadas, Zoro, Sukuna, Ichigo, Bankai, Zangetsu } :: { { [string]: Clip } }) do
 	for name, clip in pairs(pack) do
 		Clips[name] = clip
 	end
@@ -117,6 +118,11 @@ function Library.body(name: string, u: number, out: Adapter.Body): Adapter.Body
 	if hand then -- a espada gira dentro da mão direita
 		local n, m = i * 4, i * 4 + 4
 		out.RH = CFrame.new(0, 0, 0, hand[n + 1] * j + hand[m + 1] * k, hand[n + 2] * j + hand[m + 2] * k, hand[n + 3] * j + hand[m + 3] * k, hand[n + 4] * j + hand[m + 4] * k)
+		local grip = clip.Grip
+		if grip then -- e o cabo muda de lugar no punho
+			local g, h = i * 3, i * 3 + 3
+			out.RH += Vector3.new(grip[g + 1] * j + grip[h + 1] * k, grip[g + 2] * j + grip[h + 2] * k, grip[g + 3] * j + grip[h + 3] * k)
+		end
 	end
 	return out
 end
