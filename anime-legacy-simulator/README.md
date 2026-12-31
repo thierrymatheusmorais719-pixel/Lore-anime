@@ -1626,6 +1626,13 @@ mão neste projeto. Vestem itens 3D da loja do Roblox (cabelo, peito ou casaco e
 O servidor pede as peças uma por vez (`Social/RoupaLoja`, `GAP`) e repete as que falharem. No Gear 5 o Luffy veste a roupa branca do arquivo do dono e depois
 volta ao casaco vermelho. O desenho antigo (`RoupaVento`) continua no projeto, sem uso. Teste: `tools/sim_roupas_loja.luau`; o encaixe das malhas só se vê no Roblox.
 
+**Shinra (RastroSolar): dois Despertares** (golpes em `VfxRastro`, malhas de `tools/fauna/rastro.py`). Kit normal de fogo laranja; o 1º Despertar troca para as
+chamas azuis (`CenaBansho.azul`, 2,1 s); com a barra cheia de novo, a mesma tecla faz o 2º, Shinra Banshoman (`CenaBansho.play`, 9,4 s, sem texto na tela), que troca os
+golpes por `PowerConfig.BanshoKits.RastroSolar` e veste os itens da loja listados com `Forma = "Desperto"` em `GameConfig.RoupaLutadores`. O servidor decide a troca
+(atributos `Banshoman` e `BanshomanAt`). As quatro fitas têm física própria (`FitasBansho`: vento, peso, corpo e chão). A boca que mexe é `RostoBansho`: quatro desenhos em cima do
+rosto da loja; com voz ela segue o volume do som, sem voz segue o tempo da fala. **Falta o áudio da voz**: ponha o Id no Sound `SoundService.SonsDoShinra.VozTransformacao`.
+Teste: `tools/sim_shinra.luau`. Fotos: `CENA=combate PARTES=shinra-base` (ou `alta`, `bansho`, `azul`, `cena`, `fitas`).
+
 **Vigia da Tempestade** (`VigiaAlado`, malhas de `tools/fauna/vigia.py`; tecla C, Spectral Warrior, do ArcoVoltaico no Despertar): o guardião de corpo inteiro,
 esculpido pela folha de referência do dono do jogo: dois braços, rosto pela imagem do dono (testa lisa com a pedra de cinco lados, sobrancelha pesada em V, chaminhas na testa, focinho em quina, três furos em pé de cada lado e um no queixo, `rosto` em `vigia.py`), sem dentes,
 e olhos pretos bravos, cabelo em labaredas, quimono com faixa e saia de pregas, ombreiras, duas asas de demônio, duas katanas de energia com guarda em estrela calça fofa presa no joelho, barra em sino e sapatos de bico virado. O corpo
@@ -1735,6 +1742,7 @@ Os lutadores de anime são livres para todos (não saem no gacha e não mudam as
   desenho dos golpes em `LutasMarcas`, `LutasTemas` e nos módulos `Vfx*`.
 - **O dano** é calculado no servidor (`Combat/Elementos`), igual ao dos outros poderes. A tela só desenha.
 - **Cena do golpe final**: `CameraCine.final`. Não prende quem joga; a câmera volta sozinha.
+- **Kirin do Sasuke**: `VfxKirin` (cena, nuvens, fera de raio). O `VfxFera` é só dos golpes das Quatro Caudas.
 - **Sons**: usam as camadas que já existiam no jogo (campo `Sound` da ficha). Nenhum Id foi inventado; para sons próprios, `AudioConfig.Proprios`.
 - **Placa** em cima dos golpes (`PlacaLutador`): nome do lutador e estado (Desperto, Na guarda, Guarda fraca, Protegido, Atordoado).
 - **Equilíbrio**: `python3 tools/run_sim.py <luau> tools/balanco.luau` imprime a tabela. Teste: `tools/sim_lutadores.luau`. Malhas: `tools/fauna/lutas.py`.

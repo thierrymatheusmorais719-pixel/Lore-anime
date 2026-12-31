@@ -466,13 +466,20 @@ GameConfig.RoupaLutadores = { Ruptura = { -- Sukuna: o kimono claro de gola azul
 	{ Name = "Faixa", Slot = "Cintura", Id = 128309807485881 }, -- Luffy Sash: faixa amarela, 3D (Anime Infinite)
 	{ Name = "Camisa", Slot = "Camisa", Id = 17555763162 }, -- luffy Shirt (Anime Uniforms)
 	{ Name = "Calca", Slot = "Calca", Id = 7404606676 }, -- LUFFY PANTS ($Niceee$)
-}, RastroSolar = { -- Shinra: uniforme preto de bombeiro com faixas azuis
-	{ Name = "Cabelo", Slot = "Cabelo", Id = 127200651176482 }, -- Shinra Hair, 3D (Fijis Domain)
-	{ Name = "Jaqueta", Slot = "Costas", Id = 109486929565264 }, -- Fire Force Jacket, 3D (Fijis Domain)
-	{ Name = "Manga1", Slot = "Manga", Id = 102584220797909 }, -- (R) Fire Force Sleeve, 3D (Fijis Domain)
-	{ Name = "Manga2", Slot = "Manga", Id = 106892613263843 }, -- (L) Fire Force Sleeve, 3D (Fijis Domain)
-	{ Name = "Camisa", Slot = "Camisa", Id = 15550041337 }, -- Fire Force [+] (Manga Showdown Anime Clothing)
-	{ Name = "Calca", Slot = "Calca", Id = 89764941251461 }, -- Shinra Kusakabe (HUMPHREY)
+}, RastroSolar = { -- Shinra. Forma = "Normal" (uniforme preto de bombeiro com faixas azuis) ou "Desperto" (o segundo Despertar, Shinra Banshoman)
+	{ Name = "Cabelo", Slot = "Cabelo", Id = 127200651176482, Forma = "Normal" }, -- Shinra Hair, 3D (Fijis Domain)
+	{ Name = "Jaqueta", Slot = "Costas", Id = 109486929565264, Forma = "Normal" }, -- Fire Force Jacket, 3D (Fijis Domain)
+	{ Name = "Manga1", Slot = "Manga", Id = 102584220797909, Forma = "Normal" }, -- (R) Fire Force Sleeve, 3D (Fijis Domain)
+	{ Name = "Manga2", Slot = "Manga", Id = 106892613263843, Forma = "Normal" }, -- (L) Fire Force Sleeve, 3D (Fijis Domain)
+	{ Name = "Camisa", Slot = "Camisa", Id = 15550041337, Forma = "Normal" }, -- Fire Force [+] (Manga Showdown Anime Clothing)
+	{ Name = "Calca", Slot = "Calca", Id = 89764941251461, Forma = "Normal" }, -- Shinra Kusakabe (HUMPHREY)
+	{ Name = "Chifres", Slot = "Cabelo", Id = 77769981464801, Forma = "Desperto" }, -- Shinra Banshoman Hair: cabelo branco com os chifres, 3D (shade's empire)
+	{ Name = "Rosto", Slot = "Mascara", Id = 99341311112460, Forma = "Desperto" }, -- Shinra Banshoman Face, 3D (shade's empire). A boca que fala é do RostoBansho, por cima
+	{ Name = "Corpo", Slot = "Frente", Id = 72242613086597, Forma = "Desperto" }, -- Shinra Banshoman Torso, 3D (shade's empire)
+	{ Name = "Braco1", Slot = "Manga", Id = 125024339947547, Forma = "Desperto" }, -- Shinra Banshoman Right Shoulder, 3D (shade's empire)
+	{ Name = "Braco2", Slot = "Manga", Id = 90233398123857, Forma = "Desperto" }, -- Shinra Banshoman Left Shoulder, 3D (shade's empire)
+	{ Name = "Saia", Slot = "Cintura", Id = 126661846587356, Forma = "Desperto" }, -- Shinra Banshoman Waist Cloak, 3D (shade's empire)
+	{ Name = "CalcaPreta", Slot = "Calca", Id = 17700207560, Forma = "Desperto" }, -- Black Formal Pants (fire clothing fr): as pernas pretas, a loja não tem as dele
 }, Fornalha = { -- Benimaru: kimono azul-escuro com um ombro de fora
 	{ Name = "Cabelo", Slot = "Cabelo", Id = 18608458957 }, -- Benimaru Hair, 3D (Blazy UGC)
 	{ Name = "Kimono", Slot = "Frente", Id = 75878844327024 }, -- Benimaru Shirt, 3D (Fijis Domain)
@@ -494,6 +501,9 @@ GameConfig.RoupaLutadores = { Ruptura = { -- Sukuna: o kimono claro de gola azul
 	{ Name = "Camisa", Slot = "Camisa", Id = 11295639594 }, -- All Black Shirt (unknown dark)
 	{ Name = "Calca", Slot = "Calca", Id = 17700207560 }, -- Black Formal Pants (fire clothing fr)
 } } :: { [string]: { { Name: string, Slot: string, Id: number, Forma: string? } } }
+-- SEGUNDO DESPERTAR DO SHINRA (tecla Ctrl já desperto, com a barra cheia outra vez). O atributo do Player com este nome diz que ele está ligado; acaba junto com o Despertar.
+-- As fitas das costas são do FitasBansho (com física): as da loja (107370773074074 e 77257098938508) são duras e não balançam. A voz fica em ReplicatedStorage > SonsDoShinra
+GameConfig.Banshoman = { Power = "RastroSolar", Attribute = "Banshoman", Time = 90, Scene = 9.4, Swap = 3.7, Skin = Color3.fromRGB(66, 76, 79) }
 -- a cor da pele enquanto o modo está ligado; por cima dela o SabioCliente põe a pele acesa (rosto, mãos e pés) e a calça 3D (malhas SeaMeshes.Rikudou)
 GameConfig.PeleModos = { Rikudou = Color3.fromRGB(255, 214, 64) } :: { [string]: Color3 }
 -- GAMABUNTA (tecla G, só com o Modo Sábio): o sapo do arquivo do dono do jogo cai do céu e leva você na cabeça. Os números dele estão em GameConfig.Guardioes.Gamabunta
@@ -526,6 +536,9 @@ function GameConfig.kitOf(player: Instance): string? -- "Sabio", "Gamabunta", "R
 	local till = player:GetAttribute("GuardiaoUntil")
 	if mode == "Sabio" and player:GetAttribute("Guardiao") == "Gamabunta" and type(till) == "number" and till > workspace:GetServerTimeNow() then
 		return "Gamabunta"
+	end
+	if not mode and player:GetAttribute(GameConfig.Banshoman.Attribute) == true then
+		return "Banshoman"
 	end
 	return mode
 end
@@ -1220,9 +1233,10 @@ GameConfig.Awakening = {
 	EnergyPerSkillHit = 3, -- por inimigo atingido pela Skill ou pelo golpe final
 	Duration = 15, -- segundos
 	Gear5Duration = 150,
-	Long = { MolaRubra = 150, Umbral = 60, ArcoVoltaico = 150, Trovoada = 100, Miragem = 100, Corvos = 100 } :: { [string]: number }, -- quem fica desperto por mais tempo
+	Long = { RastroSolar = 60, MolaRubra = 150, Umbral = 60, ArcoVoltaico = 150, Trovoada = 100, Miragem = 100, Corvos = 100 } :: { [string]: number }, -- quem fica desperto por mais tempo
 	BankaiSwap = 3.43, -- segundo da cena em que a espada selada e o uniforme viram os da Bankai
 	BankaiScene = 9.92, -- duração da cena do Ichigo (CenaBankai), a do arquivo do dono: o corpo fica parado e protegido durante ela
+	AzulScene = 2.1, -- segundos da cena das chamas azuis do Shinra (CenaBansho.azul)
 	Gear5Scene = 7, -- duração da cena (CenaGear5): o corpo fica parado e protegido durante ela
 	DamageMultiplier = 2, -- dano x2 enquanto desperto
 	KiMultiplier = 2, -- treino x2 enquanto desperto

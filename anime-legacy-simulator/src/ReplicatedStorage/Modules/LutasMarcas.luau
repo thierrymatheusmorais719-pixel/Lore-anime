@@ -19,6 +19,7 @@ local VfxDesenho = require(script.Parent:WaitForChild("VfxDesenho"))
 local Audio = require(script.Parent:WaitForChild("Audio"))
 local Temas = require(script.Parent:WaitForChild("LutasTemas"))
 local VfxVazio = require(script.Parent:WaitForChild("VfxVazio"))
+local VfxRastro = require(script.Parent:WaitForChild("VfxRastro"))
 local LutasVento = require(script.Parent:WaitForChild("LutasVento"))
 local ArcoArtes = require(script.Parent:WaitForChild("ArcoArtes"))
 local VfxArtes = require(script.Parent:WaitForChild("VfxArtes"))
@@ -921,6 +922,9 @@ end
 for id, draw in pairs(VfxSukuna.Draw) do -- os golpes do Ruptura, com os arquivos do dono do jogo
 	SPECIAL[id] = draw
 end
+for id, draw in pairs(VfxRastro.Draw) do -- os golpes do Shinra nas três formas
+	SPECIAL[id] = draw
+end
 for id, draw in pairs(LutasVento.Draw) do -- esfera, disco e clones do Vendaval
 	SPECIAL[id] = draw
 end
@@ -990,6 +994,9 @@ local EXTRA: { [string]: Extra } = {
 	MolaRubraAltaX = rajada(1.9, 13), MolaRubraAltaC = agarra(1.9),
 	ArcoVoltaicoBaseX = sopro,
 }
+for id, draw in pairs(VfxRastro.Extra) do -- a decolagem do Shinra
+	EXTRA[id] = draw
+end
 -- preparação própria de um golpe que, depois de sair, usa o desenho de sempre
 local HOLD: { [string]: Extra } = { ArcoVoltaicoBaseX = sinais }
 local ORIGINAL: { [number]: boolean } = { [2] = true, [10] = true } -- Sasuke e Gojo: os golpes sem cena própria usam o desenho de antes

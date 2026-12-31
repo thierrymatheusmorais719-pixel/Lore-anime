@@ -13,7 +13,7 @@ VfxAuraPack.Max = 230 -- partículas vivas ao mesmo tempo em volta de um persona
 VfxAuraPack.Far = 220 -- studs: mais longe que isto a aura descansa
 VfxAuraPack.Fade = 0.6 -- segundos para a luz apagar
 type Spark = { emitter: ParticleEmitter, rate: number }
-export type Aura = { root: BasePart, id: string, folder: Folder, sparks: { Spark }, bands: { Beam | Trail }, lights: { { light: PointLight, power: number } }, on: boolean, age: number, leaving: number?, life: number, effects: number }
+export type Aura = { root: BasePart, id: string, folder: Folder, sparks: { Spark }, bands: { Beam | Trail }, lights: { { light: PointLight, power: number } }, on: boolean, age: number, leaving: number?, life: number, tint: Color3?, effects: number }
 
 local function weigh(a: Aura) -- a mesma proporção entre os emissores, sem passar do limite
 	local alive = 0
@@ -40,8 +40,28 @@ local function switch(a: Aura, on: boolean)
 	end
 end
 
+-- a mesma aura em outra cor (chamas azuis e Banshoman do Shinra): troca só o tom; claro continua claro e escuro continua escuro
+local function recolor(folder: Instance, tint: Color3)
+	local hue, full = tint:ToHSV()
+	local function shift(c: Color3): Color3
+		local _, s, v = c:ToHSV()
+		return Color3.fromHSV(hue, math.min(1, s * full * 1.1), v)
+	end
+	for _, d in ipairs(folder:GetDescendants()) do
+		if d:IsA("ParticleEmitter") or d:IsA("Beam") or d:IsA("Trail") then
+			local keys = {}
+			for i, k in ipairs(d.Color.Keypoints) do
+				keys[i] = ColorSequenceKeypoint.new(k.Time, shift(k.Value))
+			end
+			d.Color = ColorSequence.new(keys)
+		elseif d:IsA("PointLight") then
+			d.Color = shift(d.Color)
+		end
+	end
+end
+
 -- nil quando o personagem não tem aura no pacote (ou o corpo não é R6)
-function VfxAuraPack.new(model: Model, root: BasePart, id: string, host: Instance): Aura?
+function VfxAuraPack.new(model: Model, root: BasePart, id: string, host: Instance, tint: Color3?): Aura?
 	local shelf = Modelos.find("Auras", 0.1)
 	local mold = shelf and shelf:FindFirstChild(id)
 	if not mold or not model:FindFirstChild("Torso") then
@@ -49,7 +69,7 @@ function VfxAuraPack.new(model: Model, root: BasePart, id: string, host: Instanc
 	end
 	local folder = Instance.new("Folder")
 	folder.Name = "AuraDoPacote"
-	local a: Aura = { root = root, id = id, folder = folder, sparks = {}, bands = {}, lights = {}, on = false, age = 0, leaving = nil, life = 0, effects = Graphics.Current.Effects }
+	local a: Aura = { root = root, id = id, tint = tint, folder = folder, sparks = {}, bands = {}, lights = {}, on = false, age = 0, leaving = nil, life = 0, effects = Graphics.Current.Effects }
 	for _, group in ipairs(mold:GetChildren()) do
 		local limb = model:FindFirstChild(group.Name)
 		if limb and limb:IsA("BasePart") then
@@ -74,6 +94,9 @@ function VfxAuraPack.new(model: Model, root: BasePart, id: string, host: Instanc
 		elseif d:IsA("PointLight") then
 			table.insert(a.lights, { light = d, power = d.Brightness })
 		end
+	end
+	if tint then
+		recolor(folder, tint)
 	end
 	weigh(a)
 	folder.Parent = host

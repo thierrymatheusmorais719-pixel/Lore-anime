@@ -35,7 +35,7 @@ local HeroMoves = require(Modules:WaitForChild("HeroMoves"))
 local PosePoderes = require(Modules:WaitForChild("PosePoderes"))
 local HeroPose = require(Modules:WaitForChild("HeroPose"))
 -- o que dá peso ao golpe (numa tabela só: um script do Roblox aceita no máximo 200 variáveis locais)
-local Peso = { Santuario = require(Modules:WaitForChild("QuadrosDominio")), Sukuna = require(Modules:WaitForChild("VfxSukuna")), Bankai = require(Modules:WaitForChild("CenaBankai")), Carga = require(Modules:WaitForChild("CargaClient")), Tamanho = require(Modules:WaitForChild("CargaConfig")), Quadros = require(Modules:WaitForChild("ImpactFrames")), Pausa = require(Modules:WaitForChild("HitStop")), Rastro = require(Modules:WaitForChild("RastroMaos")), Solo = require(Modules:WaitForChild("ImpactoSolo")), Espada = require(Modules:WaitForChild("Espada")), Cine = require(Modules:WaitForChild("CameraCine")), Lutas = require(Modules:WaitForChild("Lutas")), Caudas = require(Modules:WaitForChild("QuatroCaudas")), Fera = require(Modules:WaitForChild("VfxFera")), Ajustes = require(Modules:WaitForChild("Ajustes")) }
+local Peso = { Santuario = require(Modules:WaitForChild("QuadrosDominio")), Sukuna = require(Modules:WaitForChild("VfxSukuna")), Bankai = require(Modules:WaitForChild("CenaBankai")), Bansho = require(Modules:WaitForChild("CenaBansho")), Carga = require(Modules:WaitForChild("CargaClient")), Tamanho = require(Modules:WaitForChild("CargaConfig")), Quadros = require(Modules:WaitForChild("ImpactFrames")), Pausa = require(Modules:WaitForChild("HitStop")), Rastro = require(Modules:WaitForChild("RastroMaos")), Solo = require(Modules:WaitForChild("ImpactoSolo")), Espada = require(Modules:WaitForChild("Espada")), Cine = require(Modules:WaitForChild("CameraCine")), Lutas = require(Modules:WaitForChild("Lutas")), Caudas = require(Modules:WaitForChild("QuatroCaudas")), Fera = require(Modules:WaitForChild("VfxFera")), Ajustes = require(Modules:WaitForChild("Ajustes")) }
 local HandSign = require(Modules:WaitForChild("HandSign"))
 local VoidTravel = require(Modules:WaitForChild("VoidTravel"))
 local StatusBars = require(Modules:WaitForChild("StatusBars"))
@@ -1337,6 +1337,44 @@ end, sound = playSound, rest = stageTools.rest, face = faceTowards, step = Artes
 VigiaCliente.Imperfeito.start({ rest = stageTools.rest, face = faceTowards })
 VigiaCliente.Guardiao.start({ rest = stageTools.rest, face = faceTowards })
 
+-- os dois Despertares do Shinra: a cena (corpo, efeitos e câmera) e o contorno na cor da forma, que sai quando ela acaba
+function Peso.shinra(who: any, mine: boolean, second: boolean)
+	local char: Model? = typeof(who) == "Instance" and who.Character or nil
+	local root = char and char:FindFirstChild("HumanoidRootPart")
+	if not char or not root or not root:IsA("BasePart") or not (mine or Vfx.kit.visible(root.Position)) then
+		return
+	end
+	local scene = Peso.Bansho
+	local lens = if mine then { shake = shake, flash = screenFlash } else nil
+	local time = if second then scene.Time else scene.Azul
+	if second then
+		scene.play(who, char, lens)
+	else
+		scene.azul(who, char, lens)
+	end
+	if mine and player:GetAttribute("Shake") ~= "Zero" then
+		local body = CFrame.lookAt(root.Position, root.Position + root.CFrame.LookVector * Vector3.new(1, 0, 1))
+		Peso.Cine.play(if second then scene.shots(body, char) else scene.azulShots(body), time)
+	end
+	task.delay(time, function()
+		local function on(): boolean
+			return char.Parent ~= nil and who.Character == char and who:GetAttribute("Awakened") == true and (who:GetAttribute(GameConfig.Banshoman.Attribute) == true) == second
+		end
+		if not on() then
+			return
+		end
+		local rim = Instance.new("Highlight")
+		rim.Name, rim.DepthMode = "FormaDesperta", Enum.HighlightDepthMode.Occluded
+		rim.OutlineColor = if second then Color3.fromRGB(255, 232, 170) else Color3.fromRGB(70, 170, 255)
+		rim.FillColor, rim.FillTransparency, rim.OutlineTransparency = rim.OutlineColor, if second then 1 else 0.86, if second then 0.45 else 0.2
+		rim.Parent = char
+		while rim.Parent and on() and not (not second and char:GetAttribute("EmCena")) do
+			task.wait(0.25)
+		end
+		rim:Destroy()
+	end)
+end
+
 Net.PowerEffect.OnClientEvent:Connect(function(who: any, powerId: any, kind: any, pos: any, extra: any, landed: any, time: any, charge: any)
 	local mine = who == player
 	local power = type(powerId) == "string" and GameConfig.getPower(powerId) or nil
@@ -1443,6 +1481,8 @@ Net.PowerEffect.OnClientEvent:Connect(function(who: any, powerId: any, kind: any
 				shake(1.6, 0.55)
 			end)
 		end
+	elseif (kind == "Awaken" or kind == "Awaken2") and power and power.Id == GameConfig.Banshoman.Power and not titanOf[who] then -- Shinra: as duas cenas são do CenaBansho, sem título
+		Peso.shinra(who, mine, kind == "Awaken2")
 	elseif kind == "Awaken" and typeof(pos) == "Vector3" and power then
 		local gear = power.Id == "MolaRubra" and require(Modules:WaitForChild("CenaGear5")) or nil
 		local bankai = power.Id == "Umbral" and typeof(who) == "Instance" and not titanOf[who] and Peso.Bankai or nil
@@ -1876,7 +1916,13 @@ RunService.RenderStepped:Connect(function()
 		local duration=attr("AwakenedDuration",GameConfig.Awakening.Duration) :: number
 		local sec=math.ceil(remain)
 		local title=if duration>120 then string.format("%d:%02d",math.floor(sec/60),sec%60) else string.format(if touch then "DESPERTO  %ds" else "%ds",sec)
-		setEnergy(math.clamp(remain/math.max(1,duration),0,1), color,title)
+		if power and power.Id == GameConfig.Banshoman.Power and attr(GameConfig.Banshoman.Attribute, false) ~= true then -- a barra enche de novo: cheia, o segundo Despertar
+			local e = (attr("Energy", 0) :: number) / GameConfig.Awakening.MaxEnergy
+			title = if e >= 1 then (if touch then "BANSHOMAN!" else "Ctrl  " .. sec .. "s") else string.format("%ds  %d%%", sec, math.floor(e * 100))
+			setEnergy(math.clamp(e, 0, 1), if e >= 1 then Color3.fromRGB(255, 226, 150) else Color3.fromRGB(60, 160, 255), title)
+		else
+			setEnergy(math.clamp(remain/math.max(1,duration),0,1), color,title)
+		end
 	else
 		local e = attr("Energy", 0) :: number
 		local full = e >= GameConfig.Awakening.MaxEnergy
@@ -1995,7 +2041,8 @@ UserInputService.TouchTap:Connect(function(points, processed)
 end)
 
 local function useAwaken()
-	if attr("Awakened", false) == true or (attr("Energy", 0) :: number) < GameConfig.Awakening.MaxEnergy then
+	local again = attr("EquippedPower", "") == GameConfig.Banshoman.Power and attr(GameConfig.Banshoman.Attribute, false) ~= true -- o Shinra tem um segundo Despertar
+	if (attr("Awakened", false) == true and not again) or (attr("Energy", 0) :: number) < GameConfig.Awakening.MaxEnergy then
 		pop(awaken, 0.05)
 		return
 	end

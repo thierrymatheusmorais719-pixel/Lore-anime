@@ -1333,6 +1333,10 @@ function VfxElementos.play(s: Scene)
 		s.c=Color3.fromRGB(36,155,64) s.hot=Color3.fromRGB(161,255,81)
 	elseif n==5 and s.ability.Awake then
 		s.c=Color3.fromRGB(230,243,255) s.hot=Color3.fromRGB(255,255,255)
+	elseif n==6 and string.find(s.ability.Id,"Bansho") then -- Shinra Banshoman: dourado
+		s.c=Color3.fromRGB(255,206,84) s.hot=Color3.fromRGB(255,250,224)
+	elseif n==6 and s.ability.Awake then -- Shinra, chamas azuis
+		s.c=Color3.fromRGB(26,128,255) s.hot=Color3.fromRGB(176,244,255)
 	elseif n==16 then
 		s.c=Color3.fromRGB(112,170,84); s.hot=Color3.fromRGB(226,240,190)
 	elseif n==18 then

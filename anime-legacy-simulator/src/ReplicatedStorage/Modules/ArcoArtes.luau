@@ -1,7 +1,7 @@
 --!strict
 -- ArcoArtes (ModuleScript) — ReplicatedStorage > Modules > ArcoArtes
 -- As cenas do ArcoVoltaico: a corrida com o Chidori na mão, a corrente no chão, o passo sombrio, o contra-golpe, a lança de raio, a gaiola e o
--- Kirin (VfxFera); e a luta dele (clique): espada reta de saque com raio correndo no fio, chute giratório e a estocada final.
+-- Kirin (VfxKirin); e a luta dele (clique): espada reta de saque com raio correndo no fio, chute giratório e a estocada final.
 -- Só desenho e pose, no CLIENTE. Dano, alcance, velocidade da corrida e tempos são do servidor (Elementos) e da ficha (PowerConfig).
 
 local K = require(script.Parent:WaitForChild("LutaKit"))
@@ -10,7 +10,7 @@ local SegurarPoder = require(script.Parent:WaitForChild("SegurarPoder"))
 local Movimento = require(script.Parent:WaitForChild("VfxMovimento"))
 local HeroMoves = require(script.Parent:WaitForChild("HeroMoves"))
 local Espada = require(script.Parent:WaitForChild("Espada"))
-local VfxFera = require(script.Parent:WaitForChild("VfxFera"))
+local VfxKirin = require(script.Parent:WaitForChild("VfxKirin"))
 local VfxFaisca = require(script.Parent:WaitForChild("VfxFaisca"))
 local VfxDesenho = require(script.Parent:WaitForChild("VfxDesenho"))
 local VfxMalha = require(script.Parent:WaitForChild("VfxMalha"))
@@ -45,7 +45,7 @@ local function burst(p: Vector3, r: number, way: Vector3?)
 	end
 	VfxDesenho.boom(p, DEEP, r * 0.8, 0.42, ELECTRIC, nil, if way then "Jato" else "Anel", way)
 end
-local creep = VfxFera.creep
+local creep = VfxKirin.creep
 -- poeira de verdade, macia e iluminada pelo sol: rente ao chão para todo lado ou, com `way`, soprada para onde o golpe vai
 local function haze(ground: Vector3, r: number, n: number, way: Vector3?)
 	local tint = kit.soil(ground).color:Lerp(WHITE, 0.25)
@@ -478,14 +478,14 @@ local function gaiola(s: Scene, _el: any)
 end
 
 --------------------------------------------------------------------------------
--- KIRIN: a cena inteira mora no VfxFera
+-- KIRIN: a cena inteira mora no VfxKirin
 --------------------------------------------------------------------------------
 local function kirin(s: Scene, _el: any)
 	if type(s.more) == "string" then
 		return
 	end
 	local a = s.ability
-	VfxFera.scene({
+	VfxKirin.scene({
 		ground = K.floor(s.pos), hero = s.pos - s.dir * a.Range, dir = s.dir, radius = math.min(if type(s.more) == "number" then s.more else a.Size, 44),
 		hit = if type(s.time) == "number" then s.time else a.CastTime, mine = s.mine ~= nil, model = s.model,
 		struck = function(ground: Vector3)

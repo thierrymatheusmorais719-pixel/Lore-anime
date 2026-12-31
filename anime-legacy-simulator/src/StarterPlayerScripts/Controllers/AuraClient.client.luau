@@ -10,6 +10,7 @@ local Modules = ReplicatedStorage:WaitForChild("Modules")
 local GameConfig = require(Modules:WaitForChild("GameConfig"))
 local VfxAura = require(Modules:WaitForChild("VfxAura"))
 local VfxAuraPack = require(Modules:WaitForChild("VfxAuraPack"))
+local VfxRastro = require(Modules:WaitForChild("VfxRastro"))
 local VfxRegente = require(Modules:WaitForChild("VfxRegente"))
 
 local host = Instance.new("Folder")
@@ -24,7 +25,7 @@ local function colors(player: Player): (Color3, Color3)
 	if not power then
 		return Color3.fromRGB(255, 206, 96), Color3.new(1, 1, 1)
 	end
-	local color = power.AuraColor
+	local color = if power.Id == GameConfig.Banshoman.Power then VfxRastro.Blue.c else power.AuraColor -- o fogo do Shinra desperto é azul
 	local _, sat = color:ToHSV()
 	if sat < 0.15 then -- poder branco: a cor vem da segunda, senão a aura some no céu claro
 		local _, other = power.SecondaryColor:ToHSV()
@@ -37,13 +38,17 @@ end
 local function packed(player: Player, char: Model?, root: Instance?, on: boolean, hidden: boolean, dt: number, camera: Camera): boolean
 	local a = packs[player]
 	local id = player:GetAttribute("EquippedPower") :: any
-	if a and (a.root ~= root or not a.root.Parent or (on and (a.leaving ~= nil or a.id ~= id))) then -- renasceu, trocou de personagem ou despertou de novo
+	local tint: Color3? = nil
+	if id == GameConfig.Banshoman.Power then -- Shinra: azul na Pressão da Morte, dourada no Banshoman
+		tint = if player:GetAttribute(GameConfig.Banshoman.Attribute) == true then VfxRastro.Star.c else VfxRastro.Blue.c
+	end
+	if a and (a.root ~= root or not a.root.Parent or (on and (a.leaving ~= nil or a.id ~= id or a.tint ~= tint))) then -- renasceu, trocou de personagem ou despertou de novo
 		VfxAuraPack.destroy(a)
 		packs[player] = nil
 		a = nil :: any
 	end
 	if not a and on and id and char and root and root:IsA("BasePart") then
-		a = VfxAuraPack.new(char, root, id, host) :: any
+		a = VfxAuraPack.new(char, root, id, host, tint) :: any
 		packs[player] = a
 	end
 	if not a then

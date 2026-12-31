@@ -17,6 +17,8 @@ local Marcas = require(script.Parent:WaitForChild("LutasMarcas"))
 local ArcoArtes = require(script.Parent:WaitForChild("ArcoArtes"))
 local VfxZoro = require(script.Parent:WaitForChild("VfxZoro"))
 local VfxSukuna = require(script.Parent:WaitForChild("VfxSukuna"))
+local VfxRastro = require(script.Parent:WaitForChild("VfxRastro"))
+local FitasBansho = require(script.Parent:WaitForChild("FitasBansho"))
 
 local Lutas = {}
 export type Style = Espada.Luta & { Sound: string, Limbs: { any }, Draw: (where: () -> Vector3?, target: Vector3, step: number, color: Color3, landed: boolean, onBoom: (center: Vector3) -> ()) -> () }
@@ -60,6 +62,11 @@ local function estiloNovo(spec: any, base: { Luta: Style }): Art
 		luta = table.clone(base.Luta)
 		luta.Clips, luta.Draw = VfxZoro.Clips, VfxZoro.draw
 	end
+	if n == 6 then -- Shinra: as poses das três formas
+		for id, move in pairs(VfxRastro.Poses) do
+			moves[id] = move
+		end
+	end
 	if n == 11 then -- Sukuna luta de mãos vazias: o clique vai até o chute do arquivo do dono do jogo
 		luta = table.clone(base.Luta)
 		luta.Clips, luta.Draw, luta.Livre = VfxSukuna.Clips, VfxSukuna.draw, true
@@ -95,7 +102,7 @@ for _, id in ipairs(PowerConfig.Fighters) do
 			VfxElementos.Arts[a.Id] = { draw = art.Vfx[a.Id], element = art.Elemento, extra = Marcas.extra(a.Id), hold = Marcas.hold(a.Id) }
 		end
 	end
-	for _, kits: any in ipairs({ PowerConfig.SageKits, PowerConfig.ToadKits, PowerConfig.SunKits, PowerConfig.TailKits }) do -- os golpes dos modos do Vendaval: desenho e material próprios, para qualquer lutador
+	for _, kits: any in ipairs({ PowerConfig.SageKits, PowerConfig.ToadKits, PowerConfig.SunKits, PowerConfig.TailKits, PowerConfig.BanshoKits }) do -- os golpes dos modos do Vendaval: desenho e material próprios, para qualquer lutador
 		for _, a in ipairs(kits[id] or {}) do
 			VfxElementos.Arts[a.Id] = { draw = Marcas.draw(a.Marca, a), element = Marcas.element(a.Marca), extra = Marcas.extra(a.Id), hold = Marcas.hold(a.Id) }
 		end
@@ -318,6 +325,9 @@ function Lutas.strip(char: Model)
 		gearHidden[char]=nil
 	end
 	floating[char] = nil
+	if not char:GetAttribute(RoupaModelo.Form) then -- na troca do meio da cena elas continuam no ar
+		FitasBansho.off(char)
+	end
 	RoupaModelo.strip(char)
 	local old = char:FindFirstChild("Traje")
 	if old then
@@ -350,6 +360,9 @@ function Lutas.dress(char: Model, id: string, still: boolean?): Model?
 	if art.Loja then -- o lutador veste itens da loja do Roblox
 		RoupaModelo.shop(char, id, model, own)
 		model.Parent = char
+		if not still and id == GameConfig.Banshoman.Power and char:GetAttribute(RoupaModelo.Form) then
+			task.spawn(FitasBansho.on, char)
+		end
 		return model
 	end
 	return nil
@@ -393,17 +406,25 @@ function Lutas.start()
 	end
 	-- a roupa da loja que muda no Despertar (GameConfig.RoupaLutadores, Forma): entra no meio da cena, junto com a espada nova, e sai quando ele acaba
 	local formed: { [Player]: number } = {}
+	-- lutador -> atributo que liga a roupa e o segundo da cena em que ela troca
+	local bansho = GameConfig.Banshoman
+	local FORMS: { [string]: { any } } = { Umbral = { "Awakened", GameConfig.Awakening.BankaiSwap }, [bansho.Power] = { bansho.Attribute, bansho.Swap } }
 	local function form(who: Player)
 		local id, char = who:GetAttribute("EquippedPower") :: any, who.Character
-		if id ~= "Umbral" or not char then
+		local rule = FORMS[id]
+		if not rule or not char then
+			if char then
+				char:SetAttribute(RoupaModelo.Form, nil)
+			end
 			return
 		end
 		local turn = (formed[who] or 0) + 1
 		formed[who] = turn
-		local awake = who:GetAttribute("Awakened") == true
+		local awake = who:GetAttribute(rule[1]) == true
 		if awake then
-			local gone = GameConfig.awakenTime(id) - (((who:GetAttribute("AwakenedUntil") or 0) :: number) - workspace:GetServerTimeNow())
-			local rest = GameConfig.Awakening.BankaiSwap - math.max(0, gone)
+			local now = workspace:GetServerTimeNow()
+			local gone = if id == bansho.Power then now - ((who:GetAttribute("BanshomanAt") or 0) :: number) else GameConfig.awakenTime(id) - (((who:GetAttribute("AwakenedUntil") or 0) :: number) - now)
+			local rest = rule[2] - math.max(0, gone)
 			if rest > 0 then
 				task.wait(rest)
 			end
@@ -421,8 +442,14 @@ function Lutas.start()
 			if who:GetAttribute("EquippedPower")=="MolaRubra" then dress(who) end
 			form(who)
 		end)
+		who:GetAttributeChangedSignal(bansho.Attribute):Connect(function()
+			form(who)
+		end)
 		who:GetAttributeChangedSignal("EquippedPower"):Connect(function()
 			local char, id = who.Character, who:GetAttribute("EquippedPower")
+			if char then
+				char:SetAttribute(RoupaModelo.Form, nil) -- a roupa do Despertar é do lutador de antes
+			end
 			local art, power = arts[id :: any], GameConfig.getPower(id :: any)
 			local root = char and char.PrimaryPart
 			if char and art and power and root then -- entrada: um golpe no ar e o material dele em volta

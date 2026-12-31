@@ -4,6 +4,7 @@
 -- Enquanto a roupa está no corpo, o que é do avatar some (camisa, calça, cabelo, chapéus e os braços, que o modelo traz) e a pele fica no tom do
 -- modelo. O valor de antes fica guardado em atributos na própria peça: `strip` devolve tudo, até numa cópia do corpo (janelas). Só no CLIENTE.
 
+local GameConfig = require(script.Parent:WaitForChild("GameConfig"))
 local Modelos = require(script.Parent:WaitForChild("Modelos"))
 
 local RoupaModelo = {}
@@ -97,11 +98,35 @@ local PLACE: { [string]: { any } } = { -- ponto de encaixe do acessório -> memb
 	WaistCenterAttachment = { "Torso", CFrame.new(0, -1, 0) }, WaistFrontAttachment = { "Torso", CFrame.new(0, -1, -0.5) }, WaistBackAttachment = { "Torso", CFrame.new(0, -1, 0.5) },
 	LeftCollarAttachment = { "Torso", CFrame.new(-1, 1, 0) }, RightCollarAttachment = { "Torso", CFrame.new(1, 1, 0) },
 	HairAttachment = { "Head", CFrame.new(0, 0.6, 0) }, HatAttachment = { "Head", CFrame.new(0, 0.6, 0) },
+	FaceFrontAttachment = { "Head", CFrame.new(0, 0, -0.6) }, FaceCenterAttachment = { "Head", CFrame.new(0, 0, 0) },
 	LeftShoulderAttachment = { "Left Arm", CFrame.new(0, 1, 0) }, RightShoulderAttachment = { "Right Arm", CFrame.new(0, 1, 0) },
 }
 local COVERS: { [Enum.AccessoryType]: boolean } = { [Enum.AccessoryType.Back] = true, [Enum.AccessoryType.Shoulder] = true, [Enum.AccessoryType.Neck] = true, [Enum.AccessoryType.Front] = true, [Enum.AccessoryType.Waist] = true }
 local HAIR: { [Enum.AccessoryType]: boolean } = { [Enum.AccessoryType.Hair] = true, [Enum.AccessoryType.Hat] = true }
+local FACE: { [Enum.AccessoryType]: boolean } = { [Enum.AccessoryType.Face] = true }
 RoupaModelo.Form = "RoupaDesperta" -- atributo do corpo: true = veste as peças de Forma "Desperto"
+-- a pele do Shinra Banshoman (cabeça, tronco e braços) na cor das peças dele, e sem a camisa do avatar, que apareceria nas frestas
+local SKINS: { { string } } = { { "Head", "HeadColor3", "Head" }, { "Torso", "TorsoColor3", "Torso" }, { "Right Arm", "RightArmColor3", "Torso" }, { "Left Arm", "LeftArmColor3", "Torso" } }
+local function tint(char: Model, own: { [string]: boolean }, robe: boolean)
+	local tones = char:FindFirstChildOfClass("BodyColors")
+	for _, s in ipairs(SKINS) do
+		local part = char:FindFirstChild(s[1])
+		if part and part:IsA("BasePart") and not own[s[3]] then
+			if tones then
+				set(tones, s[2], GameConfig.Banshoman.Skin)
+			end
+			set(part, "Color", GameConfig.Banshoman.Skin)
+		end
+	end
+	if robe and not own.Torso then
+		for _, kind in ipairs({ "Shirt", "ShirtGraphic" }) do
+			local cloth = char:FindFirstChildOfClass(kind)
+			if cloth then
+				set(cloth, if kind == "Shirt" then "ShirtTemplate" else "Graphic", "")
+			end
+		end
+	end
+end
 function RoupaModelo.shop(char: Model, id: string, suit: Instance, own: { [string]: boolean }): boolean
 	local depot = game:GetService("ReplicatedStorage"):FindFirstChild("RoupaLoja")
 	local shelf = depot and depot:FindFirstChild(id)
@@ -109,7 +134,7 @@ function RoupaModelo.shop(char: Model, id: string, suit: Instance, own: { [strin
 		return false
 	end
 	char:SetAttribute(WORN, true)
-	local robe, wig = false, false
+	local robe, wig, mask = false, false, false
 	local form = if char:GetAttribute(RoupaModelo.Form) then "Desperto" else "Normal"
 	for _, piece in ipairs(shelf:GetChildren()) do
 		local only = piece:GetAttribute("Forma")
@@ -153,7 +178,9 @@ function RoupaModelo.shop(char: Model, id: string, suit: Instance, own: { [strin
 				weld.Part0, weld.Part1, weld.C0 = host, part, at
 				weld.Parent = part
 				part.Parent = suit
-				if HAIR[piece.AccessoryType] then
+				if FACE[piece.AccessoryType] then
+					mask = true
+				elseif HAIR[piece.AccessoryType] then
 					wig = true
 				else
 					robe = true
@@ -161,9 +188,20 @@ function RoupaModelo.shop(char: Model, id: string, suit: Instance, own: { [strin
 			end
 		end
 	end
-	if robe or wig then -- capa, ombreira ou cinto do avatar atravessaria a roupa; o cabelo e o chapéu dele, o cabelo do lutador
+	if mask then -- o rosto inteiro é da loja: o desenho do avatar e os óculos dele ficariam por cima
+		local head = char:FindFirstChild("Head")
+		for _, d in ipairs(if head then head:GetDescendants() else {}) do
+			if d:IsA("Decal") then
+				set(d, "Transparency", 1)
+			end
+		end
+	end
+	if form == "Desperto" and id == GameConfig.Banshoman.Power then
+		tint(char, own, robe)
+	end
+	if robe or wig or mask then -- capa, ombreira ou cinto do avatar atravessaria a roupa; o cabelo e o chapéu dele, o cabelo do lutador
 		for _, item in ipairs(char:GetChildren()) do
-			if item:IsA("Accessory") and (robe and COVERS[item.AccessoryType] or wig and HAIR[item.AccessoryType]) and not item:GetAttribute("Aparencia") then
+			if item:IsA("Accessory") and (robe and COVERS[item.AccessoryType] or mask and FACE[item.AccessoryType] or wig and HAIR[item.AccessoryType]) and not item:GetAttribute("Aparencia") then
 				for _, d in ipairs(item:GetDescendants()) do
 					if d:IsA("BasePart") then
 						set(d, "Transparency", 1)

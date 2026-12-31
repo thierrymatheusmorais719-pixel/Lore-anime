@@ -122,6 +122,7 @@ do -- um som para cada jutsu do Sasuke, com reserva se o arquivo não vier
 	shelf.Name, shelf.Parent = "SonsDoIchigo", RS
 	local n = 0
 	for key, name in pairs(AudioConfig.Dono) do
+		if not AudioConfig.Jutsus[key] then continue end -- a voz do Shinra não tem som público no lugar: vazia, fica sem voz (sim_shinra)
 		local own = Instance.new("Sound")
 		own.Name, own.SoundId, own.Volume, own.Parent = name, "", 1.3, shelf
 		Audio.play(key, 1)

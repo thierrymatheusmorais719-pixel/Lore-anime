@@ -125,8 +125,11 @@ function Audio.missing(file: string, status: Enum.AssetFetchStatus)
 end
 -- o áudio que o dono do jogo pôs em ReplicatedStorage > SonsDoIchigo; nil = ainda vazio, ou o Roblox não deixou tocar
 local function owner(name: string): (string?, number)
-	local shelf = AudioConfig.Dono[name] and game:GetService("ReplicatedStorage"):FindFirstChild("SonsDoIchigo")
-	local s = shelf and shelf:FindFirstChild(AudioConfig.Dono[name])
+	local s: Instance? = nil
+	for _, place in ipairs(if AudioConfig.Dono[name] then { "SonsDoIchigo", "SonsDoShinra" } else {}) do
+		local shelf = game:GetService("ReplicatedStorage"):FindFirstChild(place)
+		s = s or (shelf and shelf:FindFirstChild(AudioConfig.Dono[name]))
+	end
 	local number = s and s:IsA("Sound") and string.match(s.SoundId, "%d+")
 	if not number then
 		return nil, 0
@@ -231,6 +234,29 @@ function Audio.play(name: string, volume: number?, pitch: number?, pos: Vector3?
 	if name == "Blast" or name == "Ultimate" then
 		Audio.duck()
 	end
+end
+
+-- a voz de um personagem, com o Sound na mão de quem chamou (a boca lê o volume dele). nil = ainda sem áudio, ou som desligado. `near` = toca na tela inteira
+function Audio.voice(name: string, head: Instance?, near: boolean): Sound?
+	local file, loud = owner(name)
+	local me = game:GetService("Players").LocalPlayer
+	if not file or not loaded(file) or not head or (me and me:GetAttribute("SomOff")) then
+		return nil
+	end
+	local s = Instance.new("Sound")
+	s.Name = "Voz"
+	s.SoundId, s.Volume, s.SoundGroup = file, loud, buses.Efeitos
+	if not near then
+		s.RollOffMode = Enum.RollOffMode.InverseTapered
+		s.RollOffMinDistance, s.RollOffMaxDistance = FALL.Near, FALL.Far
+	end
+	s.Parent = if near then SoundService else head
+	s:Play()
+	s.Ended:Once(function()
+		s:Destroy()
+	end)
+	game:GetService("Debris"):AddItem(s, 20)
+	return s
 end
 
 -- som contínuo preso em `part`. Devolve (parar, está tocando?): se o arquivo não carregar, quem chamou usa o som de reserva

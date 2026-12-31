@@ -70,11 +70,7 @@ local PLANO: { [string]: Plan } = {
 	MoncaoAltaV = { bate = { "Riscos", 1.6, GREEN }, outro = { "Aneis", 1.8, GREEN }, fim = { "Corte", 2.4, GREEN } }, MoncaoAltaF = { bate = { "Corte", 1, GREEN } },
 	-- LUFFY sem despertar: só o impacto do punho. O Gear 5 (Alta) não entra aqui
 	MolaRubraBaseZ = { fim = { "Soco", 1.4 } }, MolaRubraBaseX = { bate = { "Soco", 0.8 }, fim = { "SocoForte", 1 } }, MolaRubraBaseC = { bate = { "Soco", 1.5 } }, MolaRubraBaseV = { bate = { "SocoForte", 1 } },
-	-- SHINRA: chamas nos pés e chutes que giram em fogo
-	RastroSolarBaseZ = { voa = { "Chama", 0.7 }, bate = { "AcertoFogo", 1.9 } }, RastroSolarBaseX = { voa = { "Chama", 0.8 }, bate = { "GiroFogo", 1.7 } },
-	RastroSolarBaseC = { bate = { "GiroFogo", 0.9 }, fim = { "AcertoFogo", 1.5 } }, RastroSolarBaseV = { voa = { "Chama", 0.7 }, bate = { "FogoGrande", 1.8 } },
-	RastroSolarAltaZ = { voa = { "Hiken", 0.8 }, bate = { "FogoGrande", 1.8 } }, RastroSolarAltaX = { bate = { "AcertoFogo", 1 }, outro = { "GiroFogo", 1 }, fim = { "FogoGrande", 1.6 } },
-	RastroSolarAltaC = { bate = { "GiroFogo", 1.5 } }, RastroSolarAltaV = { bate = { "FogoGrande", 1.3 } },
+	-- SHINRA: quem chama os efeitos do pacote é o VfxRastro, na cor de cada forma
 	-- BENIMARU: labaredas, a roda e as bolas de fogo
 	FornalhaBaseZ = { voa = { "Hiken", 0.12 }, bate = { "AcertoFogo", 0.17 } }, FornalhaBaseX = { bate = { "GiroFogo", 1.3 } }, FornalhaBaseC = { bate = { "FogoGrande", 1.4 } },
 	FornalhaBaseV = { voa = { "BolaDeFogo", 0.36 }, bate = { "FogoGrande", 1.4 } }, FornalhaBaseF = { bate = { "AcertoFogo", 1 } },

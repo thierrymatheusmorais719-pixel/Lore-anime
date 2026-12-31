@@ -8,13 +8,13 @@ local RS, SSS = game:GetService("ReplicatedStorage"), game:GetService("ServerScr
 local GameConfig = require(RS.Modules.GameConfig)
 local PowerConfig = require(RS.Modules.PowerConfig)
 local SIX = { "Moncao", "MolaRubra", "RastroSolar", "Fornalha", "Estuario", "Penumbra" }
-local FIELD = { Cabelo = "HairAccessory", Manga = "ShouldersAccessory", Frente = "FrontAccessory", Cintura = "WaistAccessory", Costas = "BackAccessory", Camisa = "Shirt", Calca = "Pants" }
-local POINT = { Cabelo = "HairAttachment", Frente = "BodyFrontAttachment", Cintura = "WaistCenterAttachment", Costas = "BodyBackAttachment" }
-local LIMB = { Cabelo = "Head", Frente = "Torso", Cintura = "Torso", Costas = "Torso" }
+local FIELD = { Cabelo = "HairAccessory", Manga = "ShouldersAccessory", Frente = "FrontAccessory", Cintura = "WaistAccessory", Costas = "BackAccessory", Mascara = "FaceAccessory", Camisa = "Shirt", Calca = "Pants" }
+local POINT = { Cabelo = "HairAttachment", Frente = "BodyFrontAttachment", Cintura = "WaistCenterAttachment", Costas = "BodyBackAttachment", Mascara = "FaceFrontAttachment" }
+local LIMB = { Cabelo = "Head", Frente = "Torso", Cintura = "Torso", Costas = "Torso", Mascara = "Head" }
 local KNOWN, seen, twice = {}, {}, 0
 for _, list in pairs(GameConfig.RoupaLutadores) do
 	for _, item in ipairs(list) do
-		if seen[item.Id] then twice += 1 end
+		if seen[item.Id] and item.Id ~= 17700207560 then twice += 1 end -- a calça preta lisa serve a mais de um
 		seen[item.Id] = true
 		KNOWN[FIELD[item.Slot] .. item.Id] = item
 	end
@@ -76,6 +76,7 @@ local Lutas = require(RS.Modules.Lutas)
 local function look(who, id) -- confere tudo de um lutador; devolve o que estiver errado
 	local suit, wrong, solid = who:FindFirstChild("Traje"), {}, 0
 	for _, item in ipairs(GameConfig.RoupaLutadores[id]) do
+		if item.Forma == "Desperto" then continue end -- a do Shinra Banshoman é do sim_shinra
 		if item.Slot == "Camisa" or item.Slot == "Calca" then
 			local c = who:FindFirstChildOfClass(FIELD[item.Slot])
 			if not c or c[c.ClassName .. "Template"] ~= "rbxassetid://" .. item.Id then table.insert(wrong, item.Name) end

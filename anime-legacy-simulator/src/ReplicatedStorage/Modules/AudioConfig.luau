@@ -151,7 +151,9 @@ AudioConfig.Jutsus = {
 -- OS ÁUDIOS DO DONO DO JOGO para os golpes do Ichigo. Cada um é um objeto Sound em ReplicatedStorage > SonsDoIchigo; basta colar no SoundId dele o número do MP3
 -- importado na conta que publica o jogo (o Roblox não toca áudio privado de outra conta: os números que vinham no arquivo dos golpes são privados do autor).
 -- Com número, toca este, no volume do Sound e sem mudar o tom; vazio ou bloqueado, toca o de Jutsus
-AudioConfig.Dono = { IchigoGetsuga = "getsugatensho", IchigoScream = "ichigoscreamNX", IchigoCero = "ichigocero" } :: { [string]: string }
+AudioConfig.Dono = { IchigoGetsuga = "getsugatensho", IchigoScream = "ichigoscreamNX", IchigoCero = "ichigocero",
+	-- a voz do Shinra na cena do Banshoman: Sound VozTransformacao em ReplicatedStorage > SonsDoShinra. Vazio = cena sem voz, com a boca mexendo do mesmo jeito
+	ShinraBanshoVoz = "VozTransformacao" } :: { [string]: string }
 
 -- A MÚSICA DA EXPANSÃO DE DOMÍNIO do Sukuna (Audio.song): toca do momento em que a cúpula fecha até ela quebrar, no lugar da música do lugar.
 -- Id = a que o dono do jogo escolheu ("Fukuma Mizushi", de Yoshimasa Terui). Ela não está na loja do Roblox: quem publica o jogo precisa enviar o áudio na própria conta e colar

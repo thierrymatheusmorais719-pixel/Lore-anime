@@ -114,7 +114,9 @@ local function registerHit(player: Player, energy: number)
 	if clock - ((player:GetAttribute("FightAt") or 0) :: number) > 1 then
 		player:SetAttribute("FightAt", clock) -- a música de combate acompanha esta hora
 	end
-	if not isAwakened(player) and energy > 0 then
+	-- o Shinra desperto continua juntando energia: a barra cheia outra vez chama o segundo Despertar
+	local second = player:GetAttribute("EquippedPower") == GameConfig.Banshoman.Power and player:GetAttribute(GameConfig.Banshoman.Attribute) ~= true
+	if (not isAwakened(player) or second) and energy > 0 then
 		f.energy = math.min(Awakening.MaxEnergy, f.energy + energy)
 		player:SetAttribute("Energy", f.energy)
 	end
@@ -420,7 +422,8 @@ task.spawn(function()
 	local event = ServerScriptService:WaitForChild("AdminFillEnergy", 60)
 	if event and event:IsA("BindableEvent") then
 		event.Event:Connect(function(player: Player)
-			if not isAwakened(player) then
+			local again = player:GetAttribute("EquippedPower") == GameConfig.Banshoman.Power and player:GetAttribute(GameConfig.Banshoman.Attribute) ~= true -- o Shinra enche de novo para o segundo Despertar
+			if not isAwakened(player) or again then
 				local f = fighter(player)
 				f.energy = Awakening.MaxEnergy
 				player:SetAttribute("Energy", f.energy)
@@ -1312,18 +1315,20 @@ AwakenRequest.OnServerEvent:Connect(function(player: Player)
 		return
 	end
 	local f = fighter(player)
-	if isAwakened(player) or f.energy < Awakening.MaxEnergy then
+	local bansho = GameConfig.Banshoman
+	local second = isAwakened(player) and data.EquippedPower == bansho.Power and player:GetAttribute(bansho.Attribute) ~= true
+	if (isAwakened(player) and not second) or f.energy < Awakening.MaxEnergy then
 		return -- energia não está cheia (o cliente não decide isso)
 	end
 	f.energy = 0
 	local gear=data.EquippedPower=="MolaRubra"
 	local bankai=data.EquippedPower=="Umbral"
-	local stage=if gear then Awakening.Gear5Scene elseif bankai then Awakening.BankaiScene else 1.2 -- segundos de cena
-	local duration = GameConfig.awakenTime(data.EquippedPower)
+	local stage=if gear then Awakening.Gear5Scene elseif bankai then Awakening.BankaiScene elseif second then bansho.Scene elseif data.EquippedPower == bansho.Power then Awakening.AzulScene else 1.2 -- segundos de cena
+	local duration = if second then bansho.Time else GameConfig.awakenTime(data.EquippedPower)
 	f.vigia = false
 	f.awakenUntil = os.clock() + duration
 	player:SetAttribute("AwakenedDuration",duration)
-	if (gear or bankai) and not root.Anchored and not titans[player] then
+	if (gear or bankai or data.EquippedPower == bansho.Power) and not root.Anchored and not titans[player] then
 		local direction=root.CFrame.LookVector*Vector3.new(1,0,1)
 		if direction.Magnitude>.01 then hold(player,root,direction.Unit,stage) end
 	end
@@ -1331,7 +1336,11 @@ AwakenRequest.OnServerEvent:Connect(function(player: Player)
 	player:SetAttribute("AwakenedUntil", workspace:GetServerTimeNow() + duration)
 	Guarda.evade(player, stage) -- a cena da câmera dura isto: ninguém apanha sem enxergar
 	player:SetAttribute("Awakened", true) -- o AuraClient de cada jogador desenha a aura
-	PowerEffect:FireAllClients(player, data.EquippedPower, "Awaken", root.Position)
+	if second then
+		player:SetAttribute("BanshomanAt", workspace:GetServerTimeNow()) -- antes do outro: quem escuta a troca já lê a hora dela
+		player:SetAttribute(bansho.Attribute, true)
+	end
+	PowerEffect:FireAllClients(player, data.EquippedPower, if second then "Awaken2" else "Awaken", root.Position)
 	Guardiao.call(player, data.EquippedPower, root, duration) -- Kakashi, Shisui e Ituchi: o guardião vem junto
 end)
 
@@ -1939,6 +1948,9 @@ task.spawn(function()
 				player:SetAttribute("Awakened", false)
 			end
 			local data = DataManager.get(player)
+			if player:GetAttribute(GameConfig.Banshoman.Attribute) == true and (player:GetAttribute("Awakened") ~= true or (data and data.EquippedPower) ~= GameConfig.Banshoman.Power) then
+				player:SetAttribute(GameConfig.Banshoman.Attribute, false)
+			end
 			ArtesGuerra.eyeBonus(player, data and data.EquippedPower) -- apaga os olhos de quem trocou de poder
 		end
 		for _, player in ipairs(Players:GetPlayers()) do

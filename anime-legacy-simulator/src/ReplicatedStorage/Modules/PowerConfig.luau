@@ -206,18 +206,18 @@ ability("X","MolaRubraAltaX","Elastic Barrage","Elastic","✹","Burst",{Cost=28,
 ability("C","MolaRubraAltaC","Awakened Rush","Awakened","➤","Dash",{Cost=40,Cooldown=10,Damage=15,CastTime=0.14,Range=39,Size=10,Speed=160,Hits=1,Duration=0,Interval=0.09,Push=9,HyperArmor=true,Breaks=false,Marca=5}),
 ability("V","MolaRubraAltaV","Final Awakening Strike","Final","⚔","Burst",{Cost=80,Cooldown=28,Damage=34,Cena={After=1.5},CastTime=4.3,Range=24,Size=26,Speed=154,Hits=1,Duration=0,Interval=0.09,Push=26,HyperArmor=true,Breaks=true,Marca=5}),
 ability("F","MolaRubraAltaF","Couraça flexível","Couraça","⛨","Shield",{Cost=38,Cooldown=16,Damage=6,CastTime=0.15,Range=0,Size=18,Speed=107,Hits=5,Duration=5,Interval=0.09,Push=2,HyperArmor=false,Breaks=false,Marca=5})}, Texts={MolaRubraBaseZ="Varre uma faixa à frente.",MolaRubraBaseX="Sequência de 5 impactos na área frontal.",MolaRubraBaseC="Avança atingindo alvos no trajeto.",MolaRubraBaseV="Libera uma onda de pressão ao redor.",MolaRubraBaseF="Devolve um ataque durante a guarda.",MolaRubraAltaZ="Soco de longe e, em seguida, a mão gigante desce abrindo uma cratera.",MolaRubraAltaX="Sequência de 5 impactos na área frontal.",MolaRubraAltaC="Avança atingindo alvos no trajeto.",MolaRubraAltaV="Salta, o punho cresce acima das nuvens e desce. Prende quem está na área.",MolaRubraAltaF="Ergue uma barreira temporária."}},
-RastroSolar={Id="RastroSolar", Loja=true, Name="Shinra", Despertar="Adolla Burst", Base="EcoJade",Index=6, Element="Fogo", Rarity="Raro", Symbol="estrela5", Sound="Fogo", AuraColor=Color3.fromHex("ff4b14"),SecondaryColor=Color3.fromHex("ffff9d"),Style={"Chute aéreo · Fogo","Ctrl · Adolla Burst. Chutes com propulsão e voo."},
+RastroSolar={Id="RastroSolar", Loja=true, Name="Shinra", Despertar="Pressão da Morte", Base="EcoJade",Index=6, Element="Fogo", Rarity="Raro", Symbol="estrela5", Sound="Fogo", AuraColor=Color3.fromHex("ff4b14"),SecondaryColor=Color3.fromHex("ffff9d"),Style={"Chute aéreo · Fogo","Ctrl · Adolla Burst. Chutes com propulsão e voo."},
 Abilities={
-ability("Z","RastroSolarBaseZ","Flame Kick","Flame","➤","Dash",{Cost=18,Cooldown=4,Damage=6,CastTime=0.14,Range=39,Size=8,Speed=148,Hits=1,Duration=0,Interval=0.09,Push=9,HyperArmor=false,Breaks=false,Marca=6,Status="Queimadura"}),
-ability("X","RastroSolarBaseX","Jet Dash","Jet","➤","Dash",{Cost=28,Cooldown=7,Damage=9,CastTime=0.14,Range=39,Size=8,Speed=148,Hits=1,Duration=0,Interval=0.09,Push=9,HyperArmor=false,Breaks=false,Marca=6}),
-ability("C","RastroSolarBaseC","Fire Combo","Fire","✹","Burst",{Cost=40,Cooldown=11,Damage=2.6,CastTime=0.43,Range=4,Size=10,Speed=110,Hits=5,Duration=0,Interval=0.13,Push=1,HyperArmor=true,Breaks=false,Marca=6,Status="Queimadura"}),
-ability("V","RastroSolarBaseV","Aerial Ignition","Aerial","➤","Dash",{Cost=80,Cooldown=26,Damage=28,CastTime=0.14,Range=39,Size=8,Speed=148,Hits=1,Duration=0,Interval=0.09,Push=26,HyperArmor=true,Breaks=true,Marca=6,Status="Queimadura"}),
+ability("Z","RastroSolarBaseZ","Chute a Jato","Jato","➤","Dash",{Cost=18,Cooldown=4,Damage=6.5,CastTime=0.16,Range=42,Size=9,Speed=150,Hits=1,Duration=0,Interval=0.09,Push=10,HyperArmor=false,Breaks=false,Marca=6,Status="Queimadura"}),
+ability("X","RastroSolarBaseX","Perseguição em Brasa","Perseguição","✹","Surra",{Cost=30,Cooldown=8,Damage=1.7,CastTime=0.26,Range=34,Size=12,Speed=150,Hits=5,Duration=0,Interval=0.13,Push=0,Fecha={Share=2.4,Push=14},HyperArmor=true,Breaks=false,Marca=6,Status="Queimadura"}),
+ability("C","RastroSolarBaseC","Subida Ardente","Subida","✹","Burst",{Cost=40,Cooldown=11,Damage=2.4,CastTime=0.45,Range=3,Size=14,Speed=110,Hits=4,Duration=0,Interval=0.12,Push=0,Fecha={Share=3,Push=18},Firma=0.4,HyperArmor=true,Breaks=false,Marca=6,Status="Queimadura"}),
+ability("V","RastroSolarBaseV","Mergulho Infernal","Mergulho","✹","Burst",{Cost=80,Cooldown=26,Damage=29,CastTime=1.2,Range=6,Size=30,Speed=148,Hits=1,Duration=0,Interval=0.09,Push=26,HyperArmor=true,Breaks=true,Marca=6,Status="Queimadura"}),
 ability("F","RastroSolarBaseF","Ignição","Ignição","↑","Fly",{Cost=38,Cooldown=17,Damage=0,CastTime=0.15,Range=0,Size=10,Speed=73,Hits=1,Duration=6,Interval=0.09,Push=9,HyperArmor=false,Breaks=false,Marca=6})}, Awake={
-ability("Z","RastroSolarAltaZ","Infernal Rush","Infernal","➤","Dash",{Cost=18,Cooldown=3,Damage=7,CastTime=0.14,Range=39,Size=10,Speed=160,Hits=1,Duration=0,Interval=0.09,Push=9,HyperArmor=false,Breaks=false,Marca=6}),
-ability("X","RastroSolarAltaX","Flame Barrage","Flame","✹","Burst",{Cost=28,Cooldown=6,Damage=2.2,CastTime=0.3,Range=4,Size=10,Speed=122,Hits=5,Duration=0,Interval=0.13,Push=1,HyperArmor=false,Breaks=false,Marca=6,Status="Queimadura"}),
-ability("C","RastroSolarAltaC","Adolla Acceleration","Adolla","✦","Blink",{Cost=40,Cooldown=10,Damage=15,CastTime=0.16,Range=32,Size=13,Speed=112,Hits=1,Duration=0,Interval=0.09,Push=9,HyperArmor=true,Breaks=false,Marca=6,Status="Queimadura"}),
-ability("V","RastroSolarAltaV","Final Ignition","Final","✹","Burst",{Cost=80,Cooldown=25,Damage=32,CastTime=1.15,Range=4,Size=36,Speed=122,Hits=1,Duration=0,Interval=0.09,Push=26,HyperArmor=true,Breaks=true,Marca=6,Status="Queimadura"}),
-ability("F","RastroSolarAltaF","Ascensão","Ascensão","↑","Fly",{Cost=38,Cooldown=16,Damage=0,CastTime=0.15,Range=0,Size=10,Speed=85,Hits=1,Duration=6,Interval=0.09,Push=9,HyperArmor=false,Breaks=false,Marca=6})}, Texts={RastroSolarBaseZ="Avança atingindo alvos no trajeto.",RastroSolarBaseX="Avança atingindo alvos no trajeto.",RastroSolarBaseC="Sequência de 5 impactos na área frontal.",RastroSolarBaseV="Avança atingindo alvos no trajeto.",RastroSolarBaseF="Ativa voo temporário.",RastroSolarAltaZ="Avança atingindo alvos no trajeto.",RastroSolarAltaX="Sequência de 5 impactos na área frontal.",RastroSolarAltaC="Deslocamento instantâneo que atinge o trajeto.",RastroSolarAltaV="Libera uma onda de pressão ao redor.",RastroSolarAltaF="Ativa voo temporário."}},
+ability("Z","RastroSolarAltaZ","Rastro Azul","Rastro","➤","Dash",{Cost=18,Cooldown=3,Damage=8,CastTime=0.14,Range=50,Size=11,Speed=190,Hits=1,Duration=0,Interval=0.09,Push=10,HyperArmor=true,Breaks=false,Marca=6,Status="Queimadura"}),
+ability("X","RastroSolarAltaX","Caçada Azul","Caçada","✹","Surra",{Cost=30,Cooldown=7,Damage=1.5,CastTime=0.22,Range=44,Size=14,Speed=190,Hits=9,Duration=0,Interval=0.1,Push=0,Fecha={Share=4,Push=18},HyperArmor=true,Breaks=false,Marca=6,Status="Queimadura"}),
+ability("C","RastroSolarAltaC","Prece de Fogo","Prece","✹","Burst",{Cost=40,Cooldown=11,Damage=2.2,CastTime=0.6,Range=0,Size=20,Speed=112,Hits=6,Duration=0,Interval=0.13,Push=0,Pull=true,Fecha={Share=4.5,Push=20},Firma=0.7,HyperArmor=true,Breaks=true,Marca=6,Status="Queimadura"}),
+ability("V","RastroSolarAltaV","Pressão da Morte","Pressão","✹","Burst",{Cost=80,Cooldown=26,Damage=34,CastTime=1.25,Range=6,Size=34,Speed=122,Hits=1,Duration=0,Interval=0.09,Push=30,HyperArmor=true,Breaks=true,Marca=6,Status="Queimadura"}),
+ability("F","RastroSolarAltaF","Ascensão","Ascensão","↑","Fly",{Cost=38,Cooldown=16,Damage=0,CastTime=0.15,Range=0,Size=10,Speed=85,Hits=1,Duration=6,Interval=0.09,Push=9,HyperArmor=false,Breaks=false,Marca=6})}, Texts={RastroSolarBaseZ="Os pés explodem em chamas: um chute que atravessa quem estiver na frente.", RastroSolarBaseX="Persegue o inimigo, joga ele para o alto e chuta cinco vezes no ar antes de cravar no chão.", RastroSolarBaseC="Gira num anel de fogo e sobe com um chute que lança todos em volta.", RastroSolarBaseV="Sobe em jato, mira e mergulha: a queda abre o chão em brasas.", RastroSolarBaseF="Os pés viram motores: voa por alguns segundos.", RastroSolarAltaZ="Tão rápido que só o risco azul aparece.", RastroSolarAltaX="Nove chutes azuis no ar, um de cada lado, e a queda.", RastroSolarAltaC="Junta o fogo de volta para o corpo, puxando todos, e solta uma coluna azul até o céu.", RastroSolarAltaV="O mundo escurece por um instante e a chama azul esmaga tudo em volta.", RastroSolarAltaF="Voa mais rápido, com chamas azuis nos pés."}},
 Fornalha={Id="Fornalha", Loja=true, Name="Benimaru", Despertar="Rei das Chamas", Base="LanternaFesta",Index=7, Element="Fogo", Rarity="Raro", Symbol="lanternaPapel", Sound="Fogo", AuraColor=Color3.fromHex("db1424"),SecondaryColor=Color3.fromHex("ff9829"),Style={"Área · Fogo","Ctrl · Rei das Chamas. Palmas e erupções de fogo."},
 Abilities={
 ability("Z","FornalhaBaseZ","Crimson Strike","Crimson","◢","Cone",{Cost=18,Cooldown=4,Damage=6,CastTime=0.21,Range=32,Size=94,Speed=100,Hits=1,Duration=0,Interval=0.09,Push=9,HyperArmor=false,Breaks=false,Marca=7}),
@@ -416,7 +416,7 @@ for id, list in pairs(awakeLists) do
 end
 PowerConfig.AwakeKits = awakeSlot
 -- as especiais do Modo Sábio (GameConfig.ModoSabio, tecla Y do Vendaval): entram no lugar das cinco teclas enquanto ele durar
-local sageSlot: { [string]: { [string]: { [string]: Ability } } } = { Sabio = {}, Gamabunta = {}, Rikudou = {}, QuatroCaudas = {} } -- modo -> poder -> tecla
+local sageSlot: { [string]: { [string]: { [string]: Ability } } } = { Sabio = {}, Gamabunta = {}, Rikudou = {}, QuatroCaudas = {}, Banshoman = {} } -- modo -> poder -> tecla
 PowerConfig.SageKits = {
 	Vendaval = {
 		ability("Z", "VendavalSenninZ", "Grande Rasengan Sábio", "Rasengan", "🌀", "Dash", { Cost = 22, Cooldown = 6, Damage = 14, CastTime = 0.5, Range = 48, Size = 18, Speed = 58, Push = 24, HyperArmor = true, Marca = 16, Corre = { Time = 5, Touch = 8 } }),
@@ -453,7 +453,17 @@ PowerConfig.TailKits = {
 		ability("F", "VendavalCaudasF", "Broca Carmesim", "Broca", "🌀", "Burst", { Cost = 36, Cooldown = 14, Damage = 1.3, CastTime = 0.4, Range = 0, Size = 14, Hits = 9, Interval = 0.12, Push = 0, Pull = true, Firma = 1.1, Fecha = { Share = 6, Push = 28 }, HyperArmor = true, Marca = 18 }),
 	},
 }
-for mode, kitsOf in pairs({ Sabio = PowerConfig.SageKits, Gamabunta = PowerConfig.ToadKits, Rikudou = PowerConfig.SunKits, QuatroCaudas = PowerConfig.TailKits } :: { [string]: { [string]: { Ability } } }) do
+-- e as do segundo Despertar do Shinra (GameConfig.Banshoman, tecla Ctrl já desperto)
+PowerConfig.BanshoKits = {
+	RastroSolar = {
+		ability("Z", "RastroSolarBanshoZ", "Maré Viva", "Maré", "🌊", "Lane", { Cost = 18, Cooldown = 4, Damage = 12, CastTime = 0.35, Range = 78, Size = 18, Speed = 120, Push = 22, HyperArmor = true, Marca = 6 }),
+		ability("X", "RastroSolarBanshoX", "Pilares do Mundo", "Pilares", "🗿", "Strikes", { Cost = 32, Cooldown = 9, Damage = 3.4, CastTime = 0.5, Range = 28, Size = 24, Hits = 10, Interval = 0.13, Push = 5, HyperArmor = true, Status = "Atordoado", Marca = 6 }),
+		ability("C", "RastroSolarBanshoC", "Queda das Estrelas", "Queda", "🌠", "Surra", { Cost = 44, Cooldown = 12, Damage = 1.9, CastTime = 0.24, Range = 56, Size = 22, Speed = 200, Hits = 11, Interval = 0.09, Push = 0, Fecha = { Share = 8, Push = 26 }, HyperArmor = true, Breaks = true, Marca = 6 }),
+		ability("V", "RastroSolarBanshoV", "Horizonte Rasgado", "Horizonte", "✂", "Burst", { Cost = 78, Cooldown = 26, Damage = 44, CastTime = 1.3, Range = 26, Size = 40, Push = 30, HyperArmor = true, Breaks = true, Marca = 6 }),
+		ability("F", "RastroSolarBanshoF", "Jardim da Criação", "Jardim", "🌸", "Burst", { Cost = 40, Cooldown = 18, Damage = 1.7, CastTime = 0.55, Range = 0, Size = 30, Hits = 14, Interval = 0.3, Push = 0, HyperArmor = true, Marca = 6 }),
+	},
+}
+for mode, kitsOf in pairs({ Banshoman = PowerConfig.BanshoKits, Sabio = PowerConfig.SageKits, Gamabunta = PowerConfig.ToadKits, Rikudou = PowerConfig.SunKits, QuatroCaudas = PowerConfig.TailKits } :: { [string]: { [string]: { Ability } } }) do
 	for id, list in pairs(kitsOf) do
 		sageSlot[mode][id] = {}
 		for _, a in ipairs(list) do
@@ -468,6 +478,11 @@ for id, wise in pairs(sageSlot.Sabio) do
 		sageSlot.Gamabunta[id][slot] = sageSlot.Gamabunta[id][slot] or a
 	end
 end
+fighterTexts.RastroSolarBanshoZ = "Uma onda gigante corre pelo chão, com um cardume de luz saltando dentro dela."
+fighterTexts.RastroSolarBanshoX = "Pilares de pedra brotam embaixo dos inimigos, um atrás do outro."
+fighterTexts.RastroSolarBanshoC = "Leva o inimigo ao céu, bate onze vezes e cai com ele como uma estrela."
+fighterTexts.RastroSolarBanshoV = "Um único gesto: o horizonte se parte em dois e o corte fica aberto no ar."
+fighterTexts.RastroSolarBanshoF = "Um jardim nasce em volta, cercado de fogo: quem ficar dentro perde vida até ele murchar."
 fighterTexts.VendavalSenninZ = "Uma esfera enorme na palma: corra com ela para onde quiser. Estoura no primeiro inimigo ou parede."
 fighterTexts.VendavalSenninX = "Seis socos com a energia da natureza em volta do punho: acertam mesmo sem encostar."
 fighterTexts.VendavalSenninC = "O disco de vento cresce, voa longe e corta oito vezes dentro da cúpula."

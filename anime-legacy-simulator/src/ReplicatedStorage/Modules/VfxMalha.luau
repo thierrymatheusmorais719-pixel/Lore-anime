@@ -12,8 +12,9 @@
 -- E a cúpula da Bijudama (malha "EstouroLuz", usada pelo VfxDomoLuz): Luz1 e Luz2 línguas e fios em volta de uma esfera de raio 1, Luz3 a franja no chão.
 -- E a onda de ar de um rugido (malha "Sopro"): Sopro1..2, cone de raio 1 com a frente no LookVector e a parte de trás rasgada.
 -- E as formas do instante do acerto (malha "Estouro", usadas pelo VfxVaria): estrela, coroa, redemoinho e corte que atravessa.
--- E a fera de raio do Sasuke (malha "Fera", usada pelo VfxFera) e o inchaço do braço de borracha (malha "Borracha", usada pelo módulo Borracha).
+-- E a fera de raio do Sasuke (malha "Fera", usada pelo VfxKirin) e o inchaço do braço de borracha (malha "Borracha", usada pelo módulo Borracha).
 -- E as peças dos lutadores (malha "Lutas"): folha, pétala, pena, espada, punho, lanterna... comprimento 2, com a ponta no LookVector.
+-- E o fogo e a onda do Shinra (malha "Rastro"): Fogo1..3 língua em pé (altura 1, base na origem) e FogoLuz1..3 o miolo dela; Cometa (ponta no LookVector) e Mare, a onda que dobra para a frente.
 -- Enquanto a malha não chega (ou se o Roblox não liberar), ready() é false, new() devolve nil e o poder usa só as partículas e fitas dele.
 
 local Vfx = require(script.Parent:WaitForChild("Vfx"))
@@ -42,6 +43,7 @@ local EXTRA: { [string]: { string } } = { Templo = {}, Reflexo = {}, Santuario =
 	Estouro = { "EstouroPonta1", "EstouroPonta2", "EstouroCoroa1", "EstouroCoroa2", "EstouroGiro1", "EstouroRacha1" },
 	Sopro = { "Sopro1", "Sopro2" },
 	EstouroLuz = { "Luz1", "Luz2", "Luz3" },
+	Rastro = { "Fogo1", "Fogo2", "Fogo3", "FogoLuz1", "FogoLuz2", "FogoLuz3", "Cometa", "CometaLuz", "Mare", "MareEspuma", "Fenda", "Flor", "FlorMiolo" },
 	Duelos = { "Corvo", "Lobo", "PunhoTronco", "Espinho", "Rocha" },
 	Lutas = { "Folha", "Petala", "Pena", "Lamina", "Punho", "Braco", "Lanterna", "Estrela", "Respingo1", "Respingo2", "Gota", "Carpa", "Bobina" },
 	Fera = { "Cabeca", "Mandibula", "Galhada", "Crina", "Gomo", "GomoB", "Rabo", "Pata" },

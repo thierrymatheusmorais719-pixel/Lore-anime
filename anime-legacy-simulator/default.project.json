@@ -18,6 +18,10 @@
         "ichigoscreamNX": { "$className": "Sound", "$properties": { "Volume": 1.3 } },
         "ichigocero": { "$className": "Sound", "$properties": { "Volume": 1.3 } }
       },
+      "SonsDoShinra": {
+        "$className": "Folder",
+        "VozTransformacao": { "$className": "Sound", "$properties": { "Volume": 1.3 } }
+      },
       "Modelos": {
         "$className": "Folder",
         "Agua": { "$path": "tools/modelos/Agua.rbxmx" },
