@@ -1476,6 +1476,7 @@ Kit normal azul, com desenho próprio: Z Getsuga Tensho (lua esculpida em `tools
 
 ### Ichigo: Getsuga, Scream, Cero e a cena da Bankai
 
+- **Falas** (`AudioConfig.Falas`): a voz do personagem por cima do som do golpe (`Audio.say`), no volume `VolumeFala`. Todo golpe tem som próprio em `AudioConfig.Jutsus`. Um áudio que ainda está baixando começa assim mesmo e, se não chegar em 0,35 s, toca a reserva. Foram escolhidos pelo nome e pela duração: ouvir no Studio.
 - **Áudios do dono** (`getsugatensho`, `ichigoscreamNX`, `ichigocero`): importar os MP3 na conta que publica o jogo e colar cada número no `SoundId` do objeto de mesmo nome em `ReplicatedStorage > SonsDoIchigo`. Os três números já estão no projeto (`default.project.json`); vazio ou bloqueado, toca um som público do Ichigo (`AudioConfig.Jutsus`).
 Refeito com três arquivos do dono do jogo: `IchigomovesetNXmesis.rbxm` (golpes e sons), `IchigoAnims.rbxm` (animações) e `Bankai_OS.rbxl` (cena). Saíram os golpes antigos das teclas Z, X e V.
 - **Teclas**: Z Getsuga, X Scream, C Flash Step (no Despertar, Flash Assault), V Cero, F Parada longa (no Despertar, Manto lunar). O dano é do servidor e sai na marca do arquivo: 0,98 s, 1,15 s e 1,82 s. O Cero usa o campo `Reto` do `PowerConfig`: em vez de um círculo, uma faixa de 260 studs para a frente.

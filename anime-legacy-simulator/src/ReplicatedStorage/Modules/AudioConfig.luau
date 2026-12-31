@@ -125,6 +125,128 @@ AudioConfig.Jutsus = {
 	V2Parede = { Id = id("88723299056484"), Volume = 0.8, Reserva = "Jump" }, -- hero wall jump
 	V2Longo = { Id = id("93462440374228"), Volume = 0.8, Reserva = "Jump" }, -- Wolverine Leap
 	SantuarioDominio = { Id = id("8181034930"), Volume = 0.9, Reserva = "Awaken" }, -- o som que vem no arquivo dos quadros do domínio do dono
+	-- UM SOM PARA CADA GOLPE dos outros lutadores: públicos da loja, escolhidos pelo nome e pela duração; precisam ser ouvidos no Studio
+	EstuarioBaseZ = { Id = id("103412522202472"), Volume = 0.9, Reserva = "Gelo" }, -- Water Surface Slash
+	EstuarioBaseX = { Id = id("88746212588079"), Volume = 0.9, Reserva = "Gelo" }, -- Water Slash
+	EstuarioBaseC = { Id = id("81010850783007"), Volume = 0.9, Reserva = "Gelo" }, -- Tanjiro Water Wheel
+	EstuarioBaseV = { Id = id("79385252533724"), Volume = 0.9, Reserva = "Gelo" }, -- water breathing slash 2
+	EstuarioBaseF = { Id = id("105571074253435"), Volume = 0.9, Reserva = "Gelo" }, -- water shield
+	EstuarioAltaZ = { Id = id("82769767468183"), Volume = 0.9, Reserva = "Fogo" }, -- Slash from Fire
+	EstuarioAltaX = { Id = id("74640045008496"), Volume = 0.9, Reserva = "Fogo" }, -- Hinokami Kagura Effect 1
+	EstuarioAltaC = { Id = id("93276571071794"), Volume = 0.9, Reserva = "Fogo" }, -- Flame Bursts Dash
+	EstuarioAltaV = { Id = id("98442135187044"), Volume = 0.9, Reserva = "Fogo" }, -- Hinokami Kagura sound effect(2)
+	EstuarioAltaF = { Id = id("130738136873051"), Volume = 0.9, Reserva = "Vento" }, -- steam burst
+	MoncaoBaseZ = { Id = id("80840142346735"), Volume = 0.9, Reserva = "Lamina" }, -- Zoro Three Sword Style
+	MoncaoBaseX = { Id = id("118431566107728"), Volume = 0.9, Reserva = "Vento" }, -- whirlwind swing
+	MoncaoBaseC = { Id = id("107551999088649"), Volume = 0.9, Reserva = "Lamina" }, -- 1080 Pound Phoenix
+	MoncaoBaseV = { Id = id("77393546660908"), Volume = 0.9, Reserva = "Lamina" }, -- zoro-onigiri loud
+	MoncaoBaseF = { Id = id("112773782841691"), Volume = 0.9, Reserva = "Block" }, -- sword_block
+	MoncaoAltaZ = { Id = id("130176426150743"), Volume = 0.9, Reserva = "Lamina" }, -- Demon king Swing/Slash
+	MoncaoAltaX = { Id = id("121211919585710"), Volume = 0.9, Reserva = "Vento" }, -- Anime Spinning Whirlwind
+	MoncaoAltaC = { Id = id("125039874669666"), Volume = 0.9, Reserva = "Lamina" }, -- sword rush2
+	MoncaoAltaV = { Id = id("103704429174253"), Volume = 0.9, Reserva = "Lamina" }, -- sword attack combo 2
+	MoncaoAltaF = { Id = id("18832443488"), Volume = 0.9, Reserva = "Block" }, -- sword block 1
+	MolaRubraBaseZ = { Id = id("9118745995"), Volume = 0.9, Reserva = "Mola" }, -- Rubber Stretch 16
+	MolaRubraBaseX = { Id = id("127116669150055"), Volume = 0.9, Reserva = "Chute" }, -- Luffy barrage sfx
+	MolaRubraBaseC = { Id = id("130084596277315"), Volume = 0.9, Reserva = "Mola" }, -- Luffy Gomu Shot
+	MolaRubraBaseV = { Id = id("130896140725074"), Volume = 0.9, Reserva = "Slam" }, -- Ground smash 1
+	MolaRubraBaseF = { Id = id("9118746214"), Volume = 0.9, Reserva = "Borracha" }, -- Rubber Stretch 19
+	MolaRubraAltaZ = { Id = id("85824813526659"), Volume = 0.9, Reserva = "Vento" }, -- whirlwind
+	MolaRubraAltaX = { Id = id("125311438703949"), Volume = 0.9, Reserva = "Chute" }, -- Luffy Gear 5 "Dawn Gatling"
+	MolaRubraAltaC = { Id = id("120603938153601"), Volume = 0.9, Reserva = "Mola" }, -- Rubber-stretching
+	MolaRubraAltaV = { Id = id("72827145254925"), Volume = 0.9, Reserva = "Raio" }, -- thunder crack
+	MolaRubraAltaF = { Id = id("9118745348"), Volume = 0.9, Reserva = "Borracha" }, -- Rubber Stretch 10
+	RastroSolarBaseZ = { Id = id("109587362658542"), Volume = 0.9, Reserva = "Fogo" }, -- Fire Kick 1
+	RastroSolarBaseX = { Id = id("99103887547716"), Volume = 0.9, Reserva = "Fogo" }, -- fire flame jet dash
+	RastroSolarBaseC = { Id = id("118763214453962"), Volume = 0.9, Reserva = "Fogo" }, -- jump firery flame dash
+	RastroSolarBaseV = { Id = id("110811984790106"), Volume = 0.9, Reserva = "Fogo" }, -- Final Fire Kick
+	RastroSolarBaseF = { Id = id("114683796807428"), Volume = 0.9, Reserva = "Fogo" }, -- Fire propulsion kick
+	RastroSolarAltaZ = { Id = id("88996238104858"), Volume = 0.9, Reserva = "Fogo" }, -- Shinra - Acceleration 1
+	RastroSolarAltaX = { Id = id("132792706046026"), Volume = 0.9, Reserva = "Fogo" }, -- Shinra - Acceleration 2
+	RastroSolarAltaC = { Id = id("110763499353253"), Volume = 0.9, Reserva = "Fogo" }, -- Fire Kicks 3
+	RastroSolarAltaV = { Id = id("85190749098054"), Volume = 0.9, Reserva = "Fogo" }, -- Fire kick 2
+	RastroSolarAltaF = { Id = id("86457257192248"), Volume = 0.9, Reserva = "Fogo" }, -- Flame Dash
+	FornalhaBaseZ = { Id = id("124591416604881"), Volume = 0.9, Reserva = "Fogo" }, -- Fire Slash 5
+	FornalhaBaseX = { Id = id("138343109838813"), Volume = 0.9, Reserva = "Fogo" }, -- Fire tornado
+	FornalhaBaseC = { Id = id("106490323368132"), Volume = 0.9, Reserva = "Blast" }, -- Benimaru Explosion
+	FornalhaBaseV = { Id = id("131820500986906"), Volume = 0.9, Reserva = "Fogo" }, -- Fire Bomb Blast Dance
+	FornalhaBaseF = { Id = id("121270202665965"), Volume = 0.9, Reserva = "Fogo" }, -- Wall O Fire
+	FornalhaAltaZ = { Id = id("129657123602947"), Volume = 0.9, Reserva = "Fogo" }, -- benimaru-crimson-moon
+	FornalhaAltaX = { Id = id("89736433148662"), Volume = 0.9, Reserva = "Fogo" }, -- fire blasters punch barrage
+	FornalhaAltaC = { Id = id("113470833395780"), Volume = 0.9, Reserva = "Fogo" }, -- Fire tornado 2
+	FornalhaAltaV = { Id = id("95207208558980"), Volume = 0.9, Reserva = "Fogo" }, -- Benimaru Crimson moon
+	FornalhaAltaF = { Id = id("122436139883032"), Volume = 0.9, Reserva = "Fogo" }, -- Wall O Fire End
+	ZeniteBaseZ = { Id = id("81487890423399"), Volume = 0.9, Reserva = "Energia" }, -- quick ki blast
+	ZeniteBaseX = { Id = id("99029602538910"), Volume = 0.9, Reserva = "Chute" }, -- punch combo
+	ZeniteBaseC = { Id = id("126970457850610"), Volume = 0.9, Reserva = "Dash" }, -- goku instant Transmission
+	ZeniteBaseF = { Id = id("5405455343"), Volume = 0.9, Reserva = "Energia" }, -- Levitate Spell
+	ZeniteAltaX = { Id = id("87361464437966"), Volume = 0.9, Reserva = "Chute" }, -- Dragon Ball Rapid Punches
+	ZeniteAltaC = { Id = id("128306247731006"), Volume = 0.9, Reserva = "Dash" }, -- instant transmission
+	ZeniteAltaV = { Id = id("140726534248280"), Volume = 0.9, Reserva = "Blast" }, -- Energy Explosion
+	ZeniteAltaF = { Id = id("122857054244512"), Volume = 0.9, Reserva = "Energia" }, -- Ki charge/ Ki aura
+	ParalaxeBaseZ = { Id = id("84553815017110"), Volume = 0.9, Reserva = "Energia" }, -- lapse blue release
+	ParalaxeBaseX = { Id = id("131267451700580"), Volume = 0.9, Reserva = "Energia" }, -- Gojo - Reversal Red 1
+	ParalaxeBaseC = { Id = id("74292212867322"), Volume = 0.9, Reserva = "Energia" }, -- gojo infinity activation 2
+	ParalaxeBaseV = { Id = id("74829825059770"), Volume = 0.9, Reserva = "Dash" }, -- gojoflashstep2
+	ParalaxeBaseF = { Id = id("121129821378890"), Volume = 0.9, Reserva = "Energia" }, -- Gojo INFINITY PUNCH
+	ParalaxeAltaZ = { Id = id("126795631700562"), Volume = 0.9, Reserva = "Energia" }, -- gojo max blue release
+	ParalaxeAltaX = { Id = id("101924044636419"), Volume = 0.9, Reserva = "Energia" }, -- Reversal Red Max Fire
+	ParalaxeAltaC = { Id = id("124668830823160"), Volume = 0.9, Reserva = "Blast" }, -- hollow purple shoot
+	ParalaxeAltaF = { Id = id("91432178949710"), Volume = 0.9, Reserva = "Energia" }, -- impact frames infinity
+	RupturaBaseZ = { Id = id("81148579745420"), Volume = 0.9, Reserva = "Lamina" }, -- Sukuna Slash Dismantle
+	RupturaBaseX = { Id = id("87571767920700"), Volume = 0.9, Reserva = "Lamina" }, -- Sukuna Cleave SFX
+	RupturaBaseC = { Id = id("87264555935521"), Volume = 0.9, Reserva = "Lamina" }, -- Sukuna - Slash/Dismantle Barrage
+	RupturaBaseV = { Id = id("75154004008813"), Volume = 0.9, Reserva = "Fogo" }, -- flame arrow fire sukuna
+	RupturaBaseF = { Id = id("99972181998608"), Volume = 0.9, Reserva = "Sombra" }, -- Cursed Energy Flame impact 1
+	RupturaAltaZ = { Id = id("85971103423417"), Volume = 0.9, Reserva = "Lamina" }, -- Sukuna Spiderweb Cleaves
+	RupturaAltaX = { Id = id("112891149928058"), Volume = 0.9, Reserva = "Sombra" }, -- Cursed Energy flame impact 3
+	RupturaAltaC = { Id = id("87206878776268"), Volume = 0.9, Reserva = "Fogo" }, -- sukuna fire arrow
+	RupturaAltaF = { Id = id("90789171931196"), Volume = 0.9, Reserva = "Sombra" }, -- Cursed Energy Burst
+	PenumbraBaseZ = { Id = id("118148309385073"), Volume = 0.9, Reserva = "Lamina" }, -- Dagger Slash
+	PenumbraBaseX = { Id = id("85507559854189"), Volume = 0.9, Reserva = "Lamina" }, -- toji katana slashes
+	PenumbraBaseC = { Id = id("125641973453400"), Volume = 0.9, Reserva = "Lamina" }, -- Slash - Dagger
+	PenumbraBaseV = { Id = id("116102922802624"), Volume = 0.9, Reserva = "Sombra" }, -- Dark fire impact
+	PenumbraBaseF = { Id = id("5763723309"), Volume = 0.9, Reserva = "Block" }, -- sword parry / clash
+	PenumbraAltaZ = { Id = id("112011013287068"), Volume = 0.9, Reserva = "Sombra" }, -- dark orb explosion
+	PenumbraAltaX = { Id = id("104193323767094"), Volume = 0.9, Reserva = "Sombra" }, -- shadow rush
+	PenumbraAltaC = { Id = id("132131993662682"), Volume = 0.9, Reserva = "Sombra" }, -- SPELL DARK EXPLOSION 3
+	PenumbraAltaV = { Id = id("126923924670875"), Volume = 0.9, Reserva = "Sombra" }, -- Explosion for Darkness
+	PenumbraAltaF = { Id = id("137580087669661"), Volume = 0.9, Reserva = "Block" }, -- Parry3
+	TrovoadaBaseZ = { Id = id("109153106197599"), Volume = 0.9, Reserva = "Raio" }, -- Chidori sound effect (short)
+	TrovoadaBaseX = { Id = id("104378094313822"), Volume = 0.9, Reserva = "Raio" }, -- Wolf_Howl
+	TrovoadaBaseC = { Id = id("86510597277141"), Volume = 0.9, Reserva = "Raio" }, -- Thundering leap
+	TrovoadaBaseV = { Id = id("89079094196786"), Volume = 0.9, Reserva = "Raio" }, -- Wolf howl
+	TrovoadaBaseF = { Id = id("140659406071068"), Volume = 0.9, Reserva = "Raio" }, -- electric-shield
+	TrovoadaAltaZ = { Id = id("111864481552723"), Volume = 0.9, Reserva = "Raio" }, -- kakashi chidori
+	TrovoadaAltaX = { Id = id("9120790529"), Volume = 0.9, Reserva = "Raio" }, -- Wolf Howl Two Versions 1
+	TrovoadaAltaC = { Id = id("96100657989254"), Volume = 0.9, Reserva = "Raio" }, -- kakashi-raikiri
+	TrovoadaAltaV = { Id = id("93403424380357"), Volume = 0.9, Reserva = "Raio" }, -- lightning strike
+	TrovoadaAltaF = { Id = id("112462021461927"), Volume = 0.9, Reserva = "Raio" }, -- electric-shield 2
+	MiragemBaseZ = { Id = id("108688312097046"), Volume = 0.9, Reserva = "Dash" }, -- Smoke_Teleport_Poof_4
+	MiragemBaseX = { Id = id("78846546894092"), Volume = 0.9, Reserva = "Energia" }, -- Illusion
+	MiragemBaseC = { Id = id("98013754273575"), Volume = 0.9, Reserva = "Vento" }, -- Wind Blade
+	MiragemBaseV = { Id = id("135746553318841"), Volume = 0.9, Reserva = "Vento" }, -- Drill_SFX
+	MiragemBaseF = { Id = id("112858066785153"), Volume = 0.9, Reserva = "Energia" }, -- magical shield bubble
+	MiragemAltaZ = { Id = id("80756835831375"), Volume = 0.9, Reserva = "Dash" }, -- smoke_poof01
+	MiragemAltaX = { Id = id("90639661273014"), Volume = 0.9, Reserva = "Energia" }, -- illusionary distortion
+	MiragemAltaC = { Id = id("100002915916715"), Volume = 0.9, Reserva = "Energia" }, -- Magic Needle
+	MiragemAltaV = { Id = id("124638358828432"), Volume = 0.9, Reserva = "Vento" }, -- Isshin Blade Wind
+	MiragemAltaF = { Id = id("96214624868270"), Volume = 0.9, Reserva = "Energia" }, -- magical shield bubble 2
+	CorvosBaseZ = { Id = id("5829815715"), Volume = 0.9, Reserva = "Sombra" }, -- crow caw
+	CorvosBaseX = { Id = id("139887585493497"), Volume = 0.9, Reserva = "Vento" }, -- wing flap
+	CorvosBaseC = { Id = id("139785851169304"), Volume = 0.9, Reserva = "Fogo" }, -- Fire Breath
+	CorvosBaseV = { Id = id("115199514069531"), Volume = 0.9, Reserva = "Sombra" }, -- crow
+	CorvosBaseF = { Id = id("89375750532612"), Volume = 0.9, Reserva = "Vento" }, -- Feather Shield
+	CorvosAltaZ = { Id = id("91732598199747"), Volume = 0.9, Reserva = "Lamina" }, -- red mist slash
+	CorvosAltaX = { Id = id("9113444620"), Volume = 0.9, Reserva = "Vento" }, -- Bird Wing Flaps Pigeon Two 1
+	CorvosAltaC = { Id = id("111384109778455"), Volume = 0.9, Reserva = "Fogo" }, -- Dragon Fire Breath 2
+	CorvosAltaV = { Id = id("89659350030351"), Volume = 0.9, Reserva = "Sombra" }, -- Crow Craw
+	CorvosAltaF = { Id = id("114647568991358"), Volume = 0.9, Reserva = "Vento" }, -- Wing Flap
+	VendavalBaseF = { Id = id("101786084555192"), Volume = 0.9, Reserva = "Dash" }, -- Shadow Clone Poof
+	VendavalAltaX = { Id = id("128355574885118"), Volume = 0.9, Reserva = "Dash" }, -- Shadow Clone Jutsu Summon
+	VendavalAltaC = { Id = id("112256359262191"), Volume = 0.9, Reserva = "Blast" }, -- Double Explosion 2.0
+	VendavalAltaV = { Id = id("118184367689178"), Volume = 0.9, Reserva = "Vento" }, -- Rasengan
+	VendavalAltaF = { Id = id("86449658498095"), Volume = 0.9, Reserva = "Dash" }, -- smoke_poof02
 	-- SABER: os 13 sons dos arquivos day1 a day4 são privados (só tocam na conta de quem os enviou); estes são públicos e parecidos
 	-- AIZEN: o arquivo dele veio sem som; estes são públicos
 	TanjiroRespira = { Id = id("9114554949"), Volume = 0.8, Reserva = "Vento" }, -- Gasp Deep Inhale And Exhale 4
@@ -162,13 +284,13 @@ AudioConfig.Jutsus = {
 	SaberPouso = { Id = id("93718042545578"), Volume = 0.8, Reserva = "Slam" }, -- [SFX] Ground Smash 4
 	SaberVoto = { Id = id("125077530928044"), Volume = 0.8, Reserva = "Energia" }, -- Holy light spell
 	SaberVotoFim = { Id = id("75300135616235"), Volume = 0.7, Reserva = "Awaken" }, -- [SFX] Magic Explosion 2
-	IchigoGetsuga = { Id = id("77859653502415"), Volume = 0.9, Reserva = "Lamina" }, -- público: "Getsuga Tenshou TYBW", 5 s. Só toca enquanto o do dono (AudioConfig.Dono) não estiver no lugar
+	IchigoGetsuga = { Id = id("81027600884786"), Volume = 0.9, Reserva = "Lamina" }, -- Getsuga Tensho SFX: só o corte; a fala está em Falas. Toca enquanto o do dono (AudioConfig.Dono) não carregar
 	IchigoScream = { Id = id("17496290473"), Volume = 0.9, Reserva = "Sombra" }, -- público: "Ichigo scream", 5 s. Só toca enquanto o do dono (AudioConfig.Dono) não estiver no lugar
 	IchigoCero = { Id = id("77217250852830"), Volume = 0.9, Reserva = "Energia" }, -- público: "Ichigo New Move Cero", 9 s. Só toca enquanto o do dono (AudioConfig.Dono) não estiver no lugar
 	Esquiva = { Id = id("79833203443837"), Volume = 0.5, Reserva = "Dash" }, -- o som do dash do arquivo do dono: "speed woosh compressed cloth sfx dash"
 	ChidoriGolpe = { Id = id("138216093081324"), Volume = 0.9, Reserva = "Raio" }, -- sasuke_chidori (correndo, toca Loops.Chidori)
-	ArcoVoltaicoBaseX = { Id = id("111332839433993"), Volume = 0.9, Reserva = "Fogo" }, -- Sasuke fire style fireball jutsu
-	ArcoVoltaicoBaseC = { Id = id("94259165893602"), Volume = 0.9, Reserva = "Raio" }, -- Sasuke chidori stream
+	ArcoVoltaicoBaseX = { Id = id("103227210722113"), Volume = 0.9, Reserva = "Fogo" }, -- Sasuke Fire Technique Fireball SFX 1 (a fala está em Falas)
+	ArcoVoltaicoBaseC = { Id = id("111294604377970"), Volume = 0.9, Reserva = "Raio" }, -- Sasuke Chidori SFX 2 (a fala está em Falas)
 	ArcoVoltaicoBaseV = { Id = id("113517313195760"), Volume = 0.9, Reserva = "Dash" }, -- Body flicker
 	RetornoCorte = { Id = id("96489352506304"), Volume = 0.9, Reserva = "Raio" }, -- electric_sword_cross
 	ArcoVoltaicoAltaZ = { Id = id("122951307323043"), Volume = 0.9, Reserva = "Raio" }, -- Chidori Katana
@@ -194,6 +316,32 @@ AudioConfig.Jutsus = {
 	VendavalBaseV = { Id = id("138194498356995"), Volume = 1, Reserva = "Dash" },
 	BijudamaAnime = { Id = id("140022818065319"), Volume = 1, Reserva = "Blast" }, -- Anime Explosion: toca por cima do BijudamaExplode
 } :: { [string]: Jutsu }
+
+-- AS FALAS: a voz do personagem por cima do som do golpe, alta e sem mudar o tom. Públicas da loja, escolhidas pelo nome (precisam ser ouvidas no Studio).
+-- Chave = o Id do golpe ou o nome do som. A do Getsuga só toca se o áudio do dono, que já tem a voz, não carregar. Para trocar uma fala, mude só o número
+AudioConfig.VolumeFala = 1.4
+AudioConfig.Falas = {
+	ArcoVoltaicoBaseZ = id("105728512625214"), -- Sasuke chidori
+	ArcoVoltaicoBaseX = id("111332839433993"), -- Sasuke fire style fireball jutsu
+	ArcoVoltaicoBaseC = id("94259165893602"), -- Sasuke chidori stream
+	ArcoVoltaicoBaseV = id("117709805939624"), -- Sasuke Voiceline Childs play
+	ArcoVoltaicoAltaZ = id("96229367463165"), -- Sasuke "chidori crush"
+	ArcoVoltaicoAltaX = id("138755263700170"), -- Sasuke - Take This, Amaterasu
+	ArcoVoltaicoAltaC = id("118536714344404"), -- Sasuke voiceline
+	ArcoVoltaicoAltaV = id("110641765440898"), -- Sasuke Kirin
+	IchigoGetsuga = id("121699486329251"), -- Ichigo - Getsuga Tensho
+	EstuarioBaseC = id("130736486515340"), -- Tanjiro water breathing Second Form (a segunda forma e a roda)
+	EstuarioBaseV = id("85670104766120"), -- Tanjiro 6 Water Breathing
+	EstuarioAltaZ = id("139267796647343"), -- Hinokami Kagura-Tanjiro
+	EstuarioAltaV = id("137153029808750"), -- Intense Hinokami Kagura-Tanjiro
+	MolaRubraBaseZ = id("112800529538909"), -- Luffy Gomu Gomu No
+	VendavalBaseZ = id("135726983892148"), -- naruto-voice-rasengan
+	ZeniteBaseV = id("113764412213518"), -- Goku - Kamehameha
+	ZeniteAltaZ = id("89951146435111"), -- Goku DBFZ kamehameha shout
+	RupturaBaseZ = id("112401600931306"), -- Sukuna "Kai" (Dismantle Voice Line)
+	RupturaBaseX = id("70862058300986"), -- Sukuna Voiceline Cleave
+	PenumbraAltaZ = id("137045520995122"), -- Sung Jin Woo Arise
+} :: { [string]: string }
 
 -- OS ÁUDIOS DO DONO DO JOGO para os golpes do Ichigo. Cada um é um objeto Sound em ReplicatedStorage > SonsDoIchigo; basta colar no SoundId dele o número do MP3
 -- importado na conta que publica o jogo (o Roblox não toca áudio privado de outra conta: os números que vinham no arquivo dos golpes são privados do autor).

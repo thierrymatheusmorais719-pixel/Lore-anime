@@ -74,7 +74,7 @@ local function voice(): Voice
 	return v
 end
 
-local function start(layer: AudioConfig.Layer, volume: number, pitch: number, pos: Vector3?)
+local function start(layer: AudioConfig.Layer, volume: number, pitch: number, pos: Vector3?): (Voice, number)
 	local v = voice()
 	v.serial += 1
 	v.at = os.clock()
@@ -113,9 +113,11 @@ local function start(layer: AudioConfig.Layer, volume: number, pitch: number, po
 			end
 		end)
 	end
+	return v, serial
 end
 
 local last: { [string]: number } = {}
+local LATE = 0.35 -- segundos esperando um som que ainda está baixando antes de tocar a reserva
 -- os sons dos jutsus são de outros usuários: baixa antes da luta e anota os que não vieram, para tocar a reserva no lugar
 local broken: { [string]: boolean } = {}
 function Audio.missing(file: string, status: Enum.AssetFetchStatus)
@@ -154,7 +156,7 @@ local function keep(file: string?, list: { Instance })
 	ready[file] = s
 	table.insert(list, s)
 end
--- false = ainda não chegou, e quem chamou toca a reserva
+-- false = ainda não chegou
 local function loaded(file: string): boolean
 	local s = ready[file]
 	return not broken[file] and (s == nil or s.IsLoaded ~= false)
@@ -165,6 +167,9 @@ task.spawn(function()
 		keep((owner(name)), first)
 	end
 	for _, file in pairs(AudioConfig.Proprios) do
+		keep(file, first)
+	end
+	for _, file in pairs(AudioConfig.Falas) do
 		keep(file, first)
 	end
 	for _, j in pairs(AudioConfig.Jutsus) do
@@ -186,6 +191,22 @@ task.spawn(function()
 			ContentProvider:PreloadAsync(list :: any, Audio.missing)
 		end)
 	end
+	if next(broken) then -- uma queda da internet não pode calar um golpe até o fim da partida: tenta os que falharam mais uma vez
+		task.wait(20)
+		local again: { Instance } = {}
+		for file in pairs(broken) do
+			if ready[file] then
+				table.insert(again, ready[file])
+			end
+		end
+		pcall(function()
+			ContentProvider:PreloadAsync(again :: any, function(file: string, status: Enum.AssetFetchStatus)
+				if status == Enum.AssetFetchStatus.Success then
+					broken[file] = nil
+				end
+			end)
+		end)
+	end
 	local lost = {}
 	for file in pairs(broken) do
 		table.insert(lost, file)
@@ -194,6 +215,22 @@ task.spawn(function()
 		warn("[Sons] o Roblox não entregou " .. #lost .. " de " .. (#first + #rest) .. " sons; toca a reserva no lugar: " .. table.concat(lost, ", "))
 	end
 end)
+-- A FALA do personagem neste golpe, por cima do som dele. Se o áudio ainda está baixando, ela sai um pouco depois; se não vier, não há fala
+local spoke: { [string]: number } = {}
+function Audio.say(name: string, pos: Vector3?)
+	local file = AudioConfig.Falas[name]
+	local me = game:GetService("Players").LocalPlayer
+	local camera = workspace.CurrentCamera
+	if not file or broken[file] or (me and me:GetAttribute("SomOff")) or (pos and camera and (camera.CFrame.Position - pos).Magnitude > FALL.Far) then
+		return
+	end
+	local now = os.clock()
+	if now - (spoke[name] or -1) < 0.3 then
+		return
+	end
+	spoke[name] = now
+	start({ Id = file, Volume = AudioConfig.VolumeFala, Pitch = 1 }, 1, 1, pos)
+end
 -- o som deste golpe: o dele, se tiver; senão, o do elemento
 function Audio.of(ability: string, element: string): string
 	return if AudioConfig.Jutsus[ability] then ability else element
@@ -207,10 +244,12 @@ function Audio.play(name: string, volume: number?, pitch: number?, pos: Vector3?
 	local own = AudioConfig.Proprios[name]
 	local jutsu = AudioConfig.Jutsus[name]
 	local mine, loud = owner(name)
-	local layers: { AudioConfig.Layer }? = if mine and loaded(mine) then { { Id = mine, Volume = loud, Pitch = 1 } }
-		elseif own and own ~= "" then { { Id = own, Volume = 1, Pitch = 1 } }
-		elseif jutsu and loaded(jutsu.Id) then { { Id = jutsu.Id, Volume = jutsu.Volume, Pitch = jutsu.Pitch or 1 } }
-		else AudioConfig.Sounds[if jutsu then jutsu.Reserva else name]
+	local common = AudioConfig.Sounds[if jutsu then jutsu.Reserva else name]
+	-- o som do golpe, do preferido para a reserva. O que ainda está baixando toca assim mesmo (o Roblox começa quando ele chega); se demorar, entra a reserva
+	local second: { AudioConfig.Layer }? = if own and own ~= "" then { { Id = own, Volume = 1, Pitch = 1 } }
+		elseif jutsu and not broken[jutsu.Id] then { { Id = jutsu.Id, Volume = jutsu.Volume, Pitch = jutsu.Pitch or 1 } }
+		else common
+	local layers = if mine then { { Id = mine, Volume = loud, Pitch = 1 } } else second
 	if not layers then
 		return
 	end
@@ -228,8 +267,28 @@ function Audio.play(name: string, volume: number?, pitch: number?, pos: Vector3?
 		if layer.Delay and layer.Delay > 0 then
 			task.delay(layer.Delay, start, layer, volume or 0.5, tone, pos)
 		else
-			start(layer, volume or 0.5, tone, pos)
+			local v, serial = start(layer, volume or 0.5, tone, pos)
+			if layers ~= common and not loaded(layer.Id) then
+				task.delay(LATE, function()
+					if v.serial ~= serial or loaded(layer.Id) then
+						return
+					end
+					-- não chegou a tempo: cala este (ele ainda serve no próximo golpe) e toca o seguinte da fila
+					v.serial += 1
+					v.sound:Stop()
+					local spare = if mine and second and second ~= common and loaded(second[1].Id) then second else common
+					for _, other in ipairs(spare or {}) do
+						start(other, volume or 0.5, tone, pos)
+					end
+					if mine then
+						Audio.say(name, pos)
+					end
+				end)
+			end
 		end
+	end
+	if not mine and AudioConfig.Falas[name] then
+		Audio.say(name, pos)
 	end
 	if name == "Blast" or name == "Ultimate" then
 		Audio.duck()

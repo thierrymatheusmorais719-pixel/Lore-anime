@@ -1050,6 +1050,7 @@ do
 			end
 			return -- continuação de um golpe que já começou
 		end
+		Audio.say(ability.Id, if mine then nil else pos) -- a fala do personagem, quando este golpe tem uma
 		if ability.Shape ~= "Coreo" then -- o golpe coreografado tem os próprios sons, no tempo certo
 			soundAt(Audio.of(ability.Id, if power.Id == "BestaInterior" then "Besta" elseif kit then (kit :: any).Sound or kit.Element else "Energia"), pos, if mine then 0.7 else 0.5)
 			if ability.Id == "ChuteExplosivo" then

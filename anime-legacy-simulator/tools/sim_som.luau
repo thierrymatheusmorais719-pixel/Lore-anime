@@ -117,6 +117,58 @@ do -- um som para cada jutsu do Sasuke, com reserva se o arquivo não vier
 	Audio.play("KirinDesce", 1)
 	SIM.run(0.1)
 	check(not heard(j.Id) and heard(AudioConfig.Sounds.Roar[1].Id), "se o arquivo não carregar, toca a reserva")
+	-- todo golpe de todo lutador: som próprio, no Jutsus ou dentro do efeito (Saber, Guts, Aizen e o Ichigo tocam os deles no tempo da animação)
+	local inside = { Umbral = true, Berserque = true, Cavaleira = true, Hipnose = true, Algoz = true }
+	local special = { ZeniteBaseV = "Kamehameha", ZeniteAltaZ = "Kamehameha", ParalaxeAltaV = "domínio", RupturaAltaV = "domínio", VendavalBaseZ = "RasenganGolpe" }
+	local mute, many = {}, 0
+	for _, who in ipairs({ "Vendaval", "ArcoVoltaico", "Umbral", "Moncao", "MolaRubra", "RastroSolar", "Fornalha", "Zenite", "Estuario", "Paralaxe", "Ruptura", "Penumbra", "Trovoada", "Miragem", "Corvos" }) do
+		for _, list in ipairs({ PowerConfig.kit(who).Abilities, PowerConfig.kit(who).Awake }) do
+			for _, a in ipairs(list) do
+				many += 1
+				if not inside[who] and not special[a.Id] and not AudioConfig.Jutsus[at[a.Id] or a.Id] then
+					table.insert(mute, a.Id)
+				end
+			end
+		end
+	end
+	check(#mute == 0, "todo golpe dos " .. many .. " tem som próprio", table.concat(mute, ","))
+	local stray = {}
+	for key in pairs(AudioConfig.Falas) do
+		if not PowerConfig.ability(string.match(key, "^(.-)Base") or string.match(key, "^(.-)Alta") or "", key) and not AudioConfig.Dono[key] then
+			table.insert(stray, key)
+		end
+	end
+	check(#stray == 0, "toda fala é de um golpe que existe", table.concat(stray, ","))
+	local function hush()
+		for _, a in ipairs(workspace.AudioHost:GetChildren()) do
+			a:FindFirstChildOfClass("Sound"):Stop()
+		end
+	end
+	-- áudio que ainda está baixando: a fala não pode sumir (era o defeito do Sasuke)
+	local stock = game:GetService("SoundService").SonsProntos
+	local function slow(id, state)
+		stock:FindFirstChild(string.match(id, "%d+$")).IsLoaded = state
+	end
+	local fire = AudioConfig.Jutsus.ArcoVoltaicoBaseX.Id
+	hush()
+	Audio.play("ArcoVoltaicoBaseX", 1)
+	SIM.run(0.1)
+	check(heard(fire) and heard(AudioConfig.Falas.ArcoVoltaicoBaseX), "Bola de Fogo do Sasuke: o fogo e a fala juntos")
+	hush()
+	SIM.run(1)
+	slow(fire, false)
+	Audio.play("ArcoVoltaicoBaseX", 1)
+	SIM.run(0.15)
+	check(heard(fire) and heard(AudioConfig.Falas.ArcoVoltaicoBaseX), "som atrasado: começa mesmo assim, e a fala sai")
+	SIM.run(0.4)
+	check(not heard(fire) and heard(AudioConfig.Sounds.Fogo[1].Id) or heard(AudioConfig.Sounds.Fogo[1].Alt[1]), "não chegou em 0,35 s: entra a reserva")
+	slow(fire, true)
+	hush()
+	Audio.play("IchigoGetsuga", 1)
+	SIM.run(0.1)
+	check(heard(AudioConfig.Falas.IchigoGetsuga), "sem o áudio do dono, a fala do Getsuga sai")
+	hush()
+	SIM.run(1)
 	-- os áudios do dono para o Ichigo
 	local shelf = Instance.new("Folder")
 	shelf.Name, shelf.Parent = "SonsDoIchigo", RS
@@ -130,6 +182,7 @@ do -- um som para cada jutsu do Sasuke, com reserva se o arquivo não vier
 		check(heard(AudioConfig.Jutsus[key].Id), name .. " vazio: toca o som público do Ichigo")
 		n += 1
 		local number = "55500" .. n
+		hush() -- a fala do teste de cima ainda estaria tocando
 		own.SoundId = number
 		SIM.run(0.1)
 		Audio.play(key, 1)
@@ -140,6 +193,9 @@ do -- um som para cada jutsu do Sasuke, com reserva se o arquivo não vier
 			if s.SoundId == "rbxassetid://" .. number then
 				loud, tone = s.Volume, s.PlaybackSpeed
 			end
+		end
+		if AudioConfig.Falas[key] then
+			check(not heard(AudioConfig.Falas[key]), name .. ": com o do dono, a voz não sai dobrada")
 		end
 		check(loud == 1.3 and tone == 1, name .. " com número: toca o do dono, no volume dele e sem mudar o tom", tostring(loud) .. "/" .. tostring(tone))
 		Audio.missing("rbxassetid://" .. number, Enum.AssetFetchStatus.Failure)
