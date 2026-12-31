@@ -129,7 +129,7 @@ function Personagem.create(gui: Instance): (Frame, () -> ())
 		lines.Folego.Text = tostring(number("StaminaMax", GameConfig.Stamina.Max))
 		lines.Ki.Text = NumberFormat.short(number("Ki", 0))
 		lines.Rebirth.Text = string.format("%s  (x%s)", NumberFormat.short(rebirths), tostring(GameConfig.getRebirthMultiplier(rebirths)))
-		hero.Text = "Artes de " .. CrewConfig.hero(player:GetAttribute("Hero")).Name
+		hero.Text = "Herói: " .. CrewConfig.hero(player:GetAttribute("Hero")).Name
 		local tag = player:GetAttribute("ClanTag")
 		clan.Text = if type(tag) == "string" then string.format("[%s] %s", tag, tostring(player:GetAttribute("ClanName"))) else "Sem clã"
 	end

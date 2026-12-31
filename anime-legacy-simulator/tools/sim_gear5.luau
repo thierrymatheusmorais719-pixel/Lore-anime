@@ -151,22 +151,6 @@ workspace.Raycast = function(_, from, dir)
 	end
 	return nil
 end
-local Asset = game:GetService("AssetService")
-local create = Asset.CreateEditableMesh
-local mesh: any = nil
-Asset.CreateEditableMesh = function(...)
-	mesh = create(...)
-	mesh.at, mesh.home = {}, {}
-	local add = mesh.AddVertex
-	mesh.AddVertex = function(self, p)
-		local id = add(self, p)
-		self.at[id], self.home[id] = p, p
-		return id
-	end
-	mesh.GetPosition = function(self, id) return self.at[id] end
-	mesh.SetPosition = function(self, id, p) self.at[id] = p end
-	return mesh
-end
 local Anim = require(M.AnimationSystem.R6AnimationController)
 Anim.attach(body, a, true)
 local hum = body:FindFirstChildOfClass("Humanoid")
@@ -180,70 +164,53 @@ local function pass(seconds, y, rise)
 		SIM.frames(1)
 	end
 end
-local function depth() -- o mais fundo e o mais alto da malha, e até onde ela se mexe
-	local low, high, far = 0, 0, 0
-	for id, p in pairs(mesh and mesh.at or {}) do
-		local d = p.Y - mesh.home[id].Y
-		low, high = math.min(low, d), math.max(high, d)
-		if math.abs(d) > 0.1 then far = math.max(far, math.sqrt(p.X ^ 2 + p.Z ^ 2)) end
-	end
-	return low, high, far
-end
 local function trial(name)
 	a:SetAttribute("EquippedPower", "MolaRubra")
 	a:SetAttribute("Awakened", true)
 	pass(0.4, 203, 0)
 	return name
 end
-local function used() -- nomes dos chãos elásticos no mundo
-	local n = 0
-	for _, c in ipairs(workspace:GetChildren()) do
-		if c.Name == "PisoElastico" or c.Name == "OndasGear5" then n += 1 end
-	end
-	return n
+local Piso = require(M.PisoBorracha)
+local solid, torso = tile.CFrame, body:FindFirstChild("Torso")
+local function sunk() -- o quanto o desenho do corpo saiu do lugar dele
+	local actor = Anim.Actors[body]
+	return actor.body.Torso.Position.Y
 end
 trial()
-check(used() == 1 and tile.LocalTransparencyModifier == 1, "Gear 5: o piso vira borracha", used())
+local rest = sunk()
+check(Piso.count() == 0 and tile.LocalTransparencyModifier == 0, "parado no Gear 5: o piso fica quieto e visível", Piso.count())
 pass(7.2, 203, 0) -- a cena
-local calm = depth()
-check(calm < -0.2 and calm > -1.2, "parado, só cede embaixo do pé", calm)
-pass(0.1, 206, 30) pass(0.5, 214, 5) pass(0.4, 208, -40)
-local low, high, far, circle = 0, 0, 0, true
-for _ = 1, 100 do
+check(Piso.count() == 0 and math.abs(sunk() - rest) < 0.4, "na cena o corpo não afunda no chão", sunk() - rest)
+root.AssemblyLinearVelocity = V(0, 50, 0)
+pass(0.1, 206, 50)
+check(Piso.count() == 2 and workspace:FindFirstChild("OndasGear5") ~= nil, "ao pular, o chão dá uma ondinha", Piso.count())
+check(root.AssemblyLinearVelocity.Y == 50, "e não joga o personagem para cima sozinho", root.AssemblyLinearVelocity.Y)
+pass(1.4, 214, 5) pass(0.4, 208, -70)
+pass(1 / 60, 203, 0)
+check(Piso.count() == 3, "caindo de alto: três dobras correm para fora", Piso.count())
+local low, near, high = 0, 1e9, 0
+for _ = 1, 50 do
 	pass(1 / 60, 203, 0)
-	local l, h, f = depth()
-	low, high, far = math.min(low, l), math.max(high, h), math.max(far, f)
-	local ring = {} -- mesma distância do pé = mesma altura
-	for id, p in pairs(mesh.at) do
-		local r = math.floor(math.sqrt(p.X ^ 2 + p.Z ^ 2) * 100 + 0.5)
-		local d = p.Y - mesh.home[id].Y
-		if ring[r] and math.abs(ring[r] - d) > 0.02 and r < 2300 then circle = false end
-		ring[r] = d
+	low = math.min(low, sunk() - rest)
+	for _, p in ipairs(workspace:FindFirstChild("OndasGear5") and workspace.OndasGear5:GetChildren() or {}) do
+		local top = p.Position.Y + p.Size.Y / 2
+		if top > 200.02 then
+			near, high = math.min(near, ((p.Position - V(3000, p.Position.Y, 3000))).Magnitude), math.max(high, top - 200)
+		end
 	end
 end
-print(string.format("  medidas: fundo %.1f, morro %.1f, alcance %.0f studs", low, high, far))
-check(low < -4, "ao cair, o chão afunda fundo", low)
-check(high > 1, "depois sobe como um morro", high)
-check(far > 18, "a onda pega um pedaço grande do piso", far)
-check(circle, "a cova é redonda")
-check(tile.CanCollide and tile.Size == V(160, 2, 160), "o piso de verdade (colisão) não muda")
+print(string.format("  medidas: corpo desceu %.2f, dobra mais perto a %.1f studs, altura %.2f", low, near, high))
+check(low > -1.6, "ao cair, o corpo não some dentro do chão", low)
+check(near > 3 and high > 0.3 and high < 1.6, "as dobras passam longe dos pés e são baixas", near .. " / " .. high)
+check(tile.CanCollide and tile.Size == V(160, 2, 160) and tile.CFrame == solid and tile.LocalTransparencyModifier == 0, "o piso de verdade não some, não muda e não sai do lugar")
 pass(1.5, 203, 0)
-check(select(2, depth()) < 0.05, "a onda se acalma", select(2, depth()))
+check(Piso.count() == 0 and workspace:FindFirstChild("OndasGear5") == nil, "depois não sobra nenhuma peça")
+for _ = 1, 12 do pass(0.1, 206, 50) pass(0.12, 203, 0) end
+check(Piso.count() <= 6, "pulando sem parar: no máximo seis dobras", Piso.count())
 a:SetAttribute("Awakened", false)
-pass(0.4, 203, 0)
-check(used() == 0 and tile.LocalTransparencyModifier == 0, "acabou o Gear 5: o piso volta ao normal e nada sobra", used())
--- quem joga num lugar sem malha editável vê a versão de peças
-Asset.CreateEditableMesh = function() error("sem permissão") end
-trial()
-local folder = workspace:FindFirstChild("OndasGear5")
-check(folder ~= nil and used() == 1, "sem malha editável: usa a versão de peças")
-check(folder and #folder:GetChildren() < 420, "com quantidade segura de peças", folder and #folder:GetChildren())
-pass(7.2, 203, 0)
-folder = workspace:FindFirstChild("OndasGear5")
-check(folder ~= nil, "e continua depois da cena")
-a:SetAttribute("Awakened", false)
-pass(0.4, 203, 0)
-check(used() == 0 and tile.LocalTransparencyModifier == 0, "e também some sozinha", used())
+pass(1.6, 203, 0)
+pass(0.1, 206, 50)
+check(Piso.count() == 0, "fora do Gear 5 o chão é normal", Piso.count())
 print("SONS DO PACK")
 local broken = {}
 for name, layers in pairs(AudioConfig.Sounds) do

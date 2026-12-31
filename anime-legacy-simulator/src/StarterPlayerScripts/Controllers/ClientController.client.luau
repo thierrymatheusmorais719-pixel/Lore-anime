@@ -29,7 +29,6 @@ local ArtesClient = require(Modules:WaitForChild("ArtesClient"))
 local RegenteClient = require(Modules:WaitForChild("RegenteClient"))
 local BarraDeArtes = require(Modules:WaitForChild("BarraDeArtes"))
 local PowerConfig = require(Modules:WaitForChild("PowerConfig"))
-local CrewConfig = require(Modules:WaitForChild("CrewConfig"))
 local VfxSocos = require(Modules:WaitForChild("VfxSocos"))
 local CameraCine = require(Modules:WaitForChild("CameraCine"))
 local HeroMoves = require(Modules:WaitForChild("HeroMoves"))
@@ -66,7 +65,6 @@ local Net = { -- numa tabela só: um script do Roblox aceita no máximo 200 vari
 	AwakenRequest = remote("AwakenRequest") :: RemoteEvent,
 	UltimateRequest = remote("UltimateRequest") :: RemoteEvent,
 	TechniqueRequest = remote("TechniqueRequest") :: RemoteEvent,
-	CrewRequest = Remotes:WaitForChild("CrewRequest") :: RemoteEvent,
 	SprintRequest = remote("SprintRequest") :: RemoteEvent,
 }
 
@@ -1778,7 +1776,6 @@ end
 
 --------------------------------------------------------------------------------
 -- GOLPES DO PODER: Z rápida, X movimento, C área, V suprema, F utilitária (PowerConfig + o que o poder já tinha).
--- J e U são as duas artes do personagem escolhido na tela inicial (CrewConfig)
 --------------------------------------------------------------------------------
 local moves = {} :: { bar: BarraDeArtes.Bar, now: () -> { any }, use: (slot: string) -> (), press: (slot: string) -> boolean, key: Enum.KeyCode? }
 do
@@ -1786,9 +1783,8 @@ do
 	local slots = table.clone(PowerConfig.Order) :: { string }
 	function moves.now(): { any }
 		local powerId = attr("EquippedPower", GameConfig.DefaultPowerId) :: string
-		local hero, heroIndex = CrewConfig.hero(attr("Hero", 1))
 		local awake = attr("Awakened", false) == true
-		local id, mode = powerId .. heroIndex .. (if awake then "+" else ""), GameConfig.kitOf(player)
+		local id, mode = powerId .. (if awake then "+" else ""), GameConfig.kitOf(player)
 		id ..= mode or ""
 		if not lists[id] then
 			local power = GameConfig.getPower(powerId) or GameConfig.getPower(GameConfig.DefaultPowerId) :: any
@@ -1810,10 +1806,6 @@ do
 				item.Art, item.Cor = HudArte.skill(item.Id, powerId), HudArte.color(item.Id, powerId)
 				list[i] = item
 			end
-			for _, art in ipairs(CrewConfig.Arts) do
-				local move = hero.Moves[art.Id]
-				table.insert(list, { Slot = art.Slot, Key = art.Key, Id = art.Id, Label = move.Label, Art = HudArte.skill(art.Id, nil, heroIndex), Cor = HudArte.color(art.Id, nil, heroIndex), Cooldown = art.Cooldown, Color = hero.Color })
-			end
 			lists[id] = list
 		end
 		return lists[id]
@@ -1828,8 +1820,6 @@ do
 						Net.SkillRequest:FireServer()
 					elseif item.Id == "Ultimate" then
 						Net.UltimateRequest:FireServer(Vector3.new(look.X, 0, look.Z))
-					elseif CrewConfig.art(item.Id) then
-						Net.CrewRequest:FireServer(item.Id, look)
 					else
 						Net.TechniqueRequest:FireServer(item.Id, look)
 					end
@@ -1837,9 +1827,6 @@ do
 				moves.bar.pop(item.Id, ready)
 			end
 		end
-	end
-	for _, art in ipairs(CrewConfig.Arts) do
-		table.insert(slots, art.Slot)
 	end
 	Peso.Carga.start({ gui = gui, touch = touch, hero = heroOf, use = moves.use, sound = playSound, shake = shake })
 	-- apertou a tecla (Z, X...) ou o botão: golpe que carrega espera soltar; os outros saem na hora

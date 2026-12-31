@@ -1,7 +1,7 @@
 --!strict
 -- PowerConfig (ModuleScript) — ReplicatedStorage > Modules > PowerConfig
 -- Habilidades dos poderes por TECLA: Z (rápida), X (movimento), C (área), V (suprema) e F (utilitária).
--- PARA CRIAR UM LUTADOR NOVO: um módulo em Lutadores (ficha), um em LutadoresArte (desenho) e o nome dele em PowerConfig.Fighters.
+-- PARA CRIAR UM LUTADOR NOVO: um bloco em `novos` (Base = o jeito de lutar no clique, de EstilosLuta), o Id na lista logo depois dele e o desenho em LutasMarcas.
 -- PARA CRIAR UM PODER NOVO: 1) copie um bloco de PowerConfig.Powers e troque Id, nome, raridade, chance, cores e as cinco habilidades;
 -- 2) tire a chance dele de outro poder em GameConfig.Powers (a soma precisa dar 100). O servidor (Elementos), os efeitos
 -- (VfxElementos) e os botões da tela leem tudo daqui, sem código novo.
@@ -144,7 +144,7 @@ PowerConfig.Powers = {
 --------------------------------------------------------------------------------
 -- OS LUTADORES: um módulo por lutador em Modules.Lutadores. São livres (Free): todo jogador já tem, sem sorteio
 --------------------------------------------------------------------------------
-PowerConfig.Fighters = { "EcoJade", "FioCobre", "PenaPrata", "MilLaminas", "BarroVivo", "LanternaFesta", "PunhoCometa", "TintaViva" }
+PowerConfig.Fighters = {} :: { string } -- a ordem em que aparecem; cheia mais abaixo
 local novos: any = {
 Vendaval={Id="Vendaval", Bare=true, Name="Naruto", Despertar="Chakra Desperto", Base="EcoJade",Index=1, Element="Vento", Rarity="Raro", Symbol="folha", Sound="Vento", AuraColor=Color3.fromHex("ff9624"),SecondaryColor=Color3.fromHex("fff2ac"),Style={"Mobilidade · Vento","Ctrl · Chakra Desperto. Concentre energia na mão e combine golpes com cópias."},
 Abilities={
@@ -332,7 +332,7 @@ for _, id in ipairs({"Vendaval","ArcoVoltaico","Umbral","Moncao","MolaRubra","Ra
 local fighterAwake: { [string]: { Ability } } = {}
 local fighterTexts: { [string]: string } = {}
 for _, id in ipairs(PowerConfig.Fighters) do
-	local f = novos[id] or (require :: any)(script.Parent:WaitForChild("Lutadores"):WaitForChild(id))(ability)
+	local f = novos[id]
 	f.Free, f.Chance, f.KiMultiplier = true, 0, 1
 	fighterAwake[id] = f.Awake
 	for skill, text in pairs(f.Texts) do

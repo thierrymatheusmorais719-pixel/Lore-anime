@@ -3,7 +3,6 @@
 -- Uma música para cada ilha, uma para o mar, uma de combate e a música de boss, que muda quando ele perde metade da vida. Troca sempre com
 -- transição suave. O volume vem da janela Gráficos (Música: Alta, Baixa ou Muda).
 
-local ContentProvider = game:GetService("ContentProvider")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
@@ -144,20 +143,6 @@ local function refresh()
 	TweenService:Create(new, TweenInfo.new(AudioConfig.Fade), { Volume = volume }):Play()
 end
 
-task.spawn(function() -- baixa os sons curtos antes, para o primeiro golpe não sair mudo
-	local list, seen = {}, {}
-	for _, layers in pairs(AudioConfig.Sounds) do
-		for _, layer in ipairs(layers) do
-			if not seen[layer.Id] then
-				seen[layer.Id] = true
-				table.insert(list, layer.Id)
-			end
-		end
-	end
-	pcall(function()
-		ContentProvider:PreloadAsync(list :: any)
-	end)
-end)
 player:GetAttributeChangedSignal("Music"):Connect(refresh)
 player:GetAttributeChangedSignal("MenuLocal"):Connect(refresh)
 while true do

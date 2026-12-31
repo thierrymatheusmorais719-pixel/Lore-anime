@@ -1625,9 +1625,7 @@ end, drag = Elementos.drag, spent = function(player: Player, powerId: string, id
 	end
 end })
 Legiao.start(combatTools)
-Tripulacao.start(combatTools, function(player: Player): boolean
-	return os.clock() < busyUntil(player) or titans[player] ~= nil
-end)
+Tripulacao.start()
 
 TechniqueRequest.OnServerEvent:Connect(function(player: Player, techId: any, dir: any)
 	if not RemoteGuard.allow(player, "TechniqueRequest", techId, dir) then

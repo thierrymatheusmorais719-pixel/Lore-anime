@@ -1,6 +1,6 @@
 --!strict
 -- Lutas (ModuleScript) — ReplicatedStorage > Modules > Lutas
--- Junta o desenho de cada lutador (LutadoresArte) ao jogo: registra poses e efeitos das habilidades, entrega o jeito de lutar (sequência de
+-- Junta o desenho de cada lutador (LutasMarcas e EstilosLuta) ao jogo: registra poses e efeitos das habilidades, entrega o jeito de lutar (sequência de
 -- cliques) e veste cada personagem com a roupa do lutador equipado. Trocar de lutador tira a roupa antiga. Roda no CLIENTE.
 
 local Players = game:GetService("Players")
@@ -10,8 +10,6 @@ local PowerConfig = require(script.Parent:WaitForChild("PowerConfig"))
 local Borracha = require(script.Parent:WaitForChild("Borracha"))
 local PosePoderes = require(script.Parent:WaitForChild("PosePoderes"))
 local VfxElementos = require(script.Parent:WaitForChild("VfxElementos"))
-local VfxMalha = require(script.Parent:WaitForChild("VfxMalha"))
-local RoupaVento = require(script.Parent:WaitForChild("RoupaVento"))
 local RoupaModelo = require(script.Parent:WaitForChild("RoupaModelo"))
 local Espada = require(script.Parent:WaitForChild("Espada"))
 local VfxGolpes = require(script.Parent:WaitForChild("VfxGolpes"))
@@ -22,10 +20,10 @@ local VfxSukuna = require(script.Parent:WaitForChild("VfxSukuna"))
 
 local Lutas = {}
 export type Style = Espada.Luta & { Sound: string, Limbs: { any }, Draw: (where: () -> Vector3?, target: Vector3, step: number, color: Color3, landed: boolean, onBoom: (center: Vector3) -> ()) -> () }
-type Art = { Element: any, Elemento: any, Vfx: { [string]: any }, Poses: { [string]: any }, Luta: Style, Traje: (add: any) -> (), Cabelo: boolean?, Modelo: string?, Loja: boolean? }
+type Art = { Element: any, Elemento: any, Vfx: { [string]: any }, Poses: { [string]: any }, Luta: Style, Modelo: string?, Loja: boolean? }
 local arts: { [string]: Art } = {}
 Lutas.Arts = arts
-local function estiloNovo(spec: any, base: Art): Art
+local function estiloNovo(spec: any, base: { Luta: Style }): Art
 	local v,P = Vector3.new,PosePoderes.P
 	local n = spec.Index
 	local moves: any = {}
@@ -51,23 +49,6 @@ local function estiloNovo(spec: any, base: Art): Art
 	end
 	for _,a in ipairs(spec.Abilities) do montar(a,false) end
 	for _,a in ipairs(spec.Awake) do montar(a,true) end
-	local vento = spec.Id=="MolaRubra"
-	local function dress(add: any)
-		if spec.Bare or spec.Loja then
-			return -- sem roupa feita à mão, a pedido do dono: aparece o avatar do jogador (Bare), ou os itens da loja (Loja)
-		end
-		if vento then
-			RoupaVento.wear(add)
-			return
-		end
-		base.Traje(function(limb,shape,size,cf,c,mat,motion)
-			local mix = if c.R+c.G+c.B>2 then spec.SecondaryColor else spec.AuraColor
-			add(limb,shape,size,cf,c:Lerp(mix,if mat==Enum.Material.Neon then .94 else .48),mat,motion)
-		end)
-		for i=1,2+n%3 do
-			add(if side==1 then "LeftArm" else "RightArm","Block",v(1.11,.052,1.11),CFrame.new(0,.87-i*.126,0),if i==1 then spec.SecondaryColor else spec.AuraColor,Enum.Material.Neon)
-		end
-	end
 	local luta = base.Luta
 	if n == 2 then -- luta e poses próprias, com a espada de saque
 		luta = ArcoArtes.Luta
@@ -99,20 +80,19 @@ local function estiloNovo(spec: any, base: Art): Art
 			vfx[a.Id] = Marcas.draw(n, a)
 		end
 	end
-	return {Cabelo=vento and not spec.Bare,Modelo=spec.Modelo,Loja=spec.Loja,Luta=luta,Traje=dress,Poses=moves,Vfx=vfx,Element=Marcas.of(n).element,Elemento=Marcas.element(n)}
+	return {Modelo=spec.Modelo,Loja=spec.Loja,Luta=luta,Poses=moves,Vfx=vfx,Element=Marcas.of(n).element,Elemento=Marcas.element(n)}
 end
 
 for _, id in ipairs(PowerConfig.Fighters) do
 	local spec = PowerConfig.Expansao[id]
-	local art: Art = (require :: any)(script.Parent:WaitForChild("LutadoresArte"):WaitForChild(if spec then spec.Base else id))
-	if spec then art=estiloNovo(spec,art) end
+	local art = estiloNovo(spec, (require :: any)(script.Parent:WaitForChild("EstilosLuta"):WaitForChild(spec.Base)))
 	arts[id] = art
 	PosePoderes.Moves[id] = art.Poses
 	art.Poses.Entrada = { Keys = { { 0.6, art.Luta.Cuts[3][1][2] }, { 1, art.Luta.Cuts[4][2][2], true }, { 1.5, art.Luta.Guard } } } -- quando o jogador escolhe este lutador
 	local kit: any = PowerConfig.kit(id)
 	for _, list in ipairs({ kit.Abilities, kit.Awake }) do
 		for _, a in ipairs(list) do
-			VfxElementos.Arts[a.Id] = { draw = art.Vfx[a.Id], element = if spec then art.Elemento else art.Element, extra = Marcas.extra(a.Id), hold = Marcas.hold(a.Id) }
+			VfxElementos.Arts[a.Id] = { draw = art.Vfx[a.Id], element = art.Elemento, extra = Marcas.extra(a.Id), hold = Marcas.hold(a.Id) }
 		end
 	end
 	for _, kits: any in ipairs({ PowerConfig.SageKits, PowerConfig.ToadKits, PowerConfig.SunKits, PowerConfig.TailKits }) do -- os golpes dos modos do Vendaval: desenho e material próprios, para qualquer lutador
@@ -137,12 +117,7 @@ end
 --------------------------------------------------------------------------------
 -- ROUPA: peças presas no corpo (R6; no R15 vai na peça mais parecida)
 --------------------------------------------------------------------------------
-local LIMB: { [string]: { string } } = {
-	Torso = { "Torso", "UpperTorso" }, Head = { "Head" }, RightArm = { "Right Arm", "RightLowerArm" }, LeftArm = { "Left Arm", "LeftLowerArm" },
-	RightLeg = { "Right Leg", "RightLowerLeg" }, LeftLeg = { "Left Leg", "LeftLowerLeg" }, RightHand = { "RightHand" }, LeftHand = { "LeftHand" },
-}
 local OWN: { [string]: { string } } = { Cabelo = { "Head" }, Camisa = { "Torso", "RightArm", "LeftArm" }, Calca = { "RightLeg", "LeftLeg" } } -- opção da página APARÊNCIA -> membros
-local SHAPES: { [string]: Enum.PartType } = { Block = Enum.PartType.Block, Ball = Enum.PartType.Ball, Cylinder = Enum.PartType.Cylinder, Wedge = Enum.PartType.Wedge }
 type Float = { weld: Weld, home: CFrame, host: BasePart, move: (clock: number, home: CFrame, host: BasePart) -> CFrame }
 local floating: { [Model]: { Float } } = setmetatable({}, { __mode = "k" }) :: any
 
@@ -377,65 +352,7 @@ function Lutas.dress(char: Model, id: string, still: boolean?): Model?
 		model.Parent = char
 		return model
 	end
-	if art.Cabelo and not own.Head then -- a roupa traz cabelo: o cabelo e o chapéu do jogador somem enquanto ela estiver no corpo (strip devolve)
-		local hidden: any = {}
-		gearHidden[char] = hidden
-		for _, item in ipairs(char:GetChildren()) do
-			local handle = item:IsA("Accessory") and (item.AccessoryType == Enum.AccessoryType.Hair or item.AccessoryType == Enum.AccessoryType.Hat) and item:GetAttribute("Aparencia") ~= "Cabeca" and item:FindFirstChild("Handle") -- bandana ou chapéu escolhido na página fica
-			if handle and handle:IsA("BasePart") then
-				hidden[handle] = handle.Transparency
-				handle.Transparency = 1
-			end
-		end
-	end
-	local list: { Float } = {}
-	-- add(peça do corpo, forma ou malha, tamanho, lugar, cor, material, balanço)
-	art.Traje(function(limb: string, shape: string, size: Vector3, cf: CFrame, color: Color3, material: Enum.Material?, move: ((clock: number, home: CFrame, host: BasePart) -> CFrame)?)
-		if own[limb] then
-			return
-		end
-		local host: BasePart? = nil
-		for _, name in ipairs(LIMB[limb]) do
-			local found = char:FindFirstChild(name)
-			if not host and found and found:IsA("BasePart") then
-				host = found
-			end
-		end
-		if not host then
-			return
-		end
-		local part: BasePart
-		local offset = cf
-		if SHAPES[shape] then
-			local p = Instance.new("Part")
-			p.Shape, p.Size = SHAPES[shape], size
-			part = p
-		else
-			local copy, full, center = VfxMalha.copy(shape)
-			if not copy then
-				return -- a malha ainda não chegou: a roupa é refeita quando chegar
-			end
-			part = copy
-			part.Size = full * size
-			offset = cf * CFrame.new(center * size)
-		end
-		part.Name = "Lutas" .. shape
-		part.Color, part.Material = color, material or Enum.Material.SmoothPlastic
-		part.Anchored, part.CanCollide, part.CanQuery, part.CanTouch, part.Massless = false, false, false, false, true
-		part.CFrame = host.CFrame * offset
-		local weld = Instance.new("Weld")
-		weld.Part0, weld.Part1, weld.C0 = host, part, offset
-		weld.Parent = part
-		part.Parent = model
-		if move and not still then
-			table.insert(list, { weld = weld, host = host, home = offset, move = move })
-		end
-	end)
-	model.Parent = char
-	if #list > 0 then
-		floating[char] = list
-	end
-	return model
+	return nil
 end
 
 function Lutas.start()
@@ -473,19 +390,6 @@ function Lutas.start()
 			return
 		end
 		Lutas.dress(char, power.Id)
-		if VfxMalha.has("Bobina") then
-			return
-		end
-		for _ = 1, 240 do -- as malhas ainda não chegaram: já vestiu as peças simples e completa quando chegarem
-			task.wait(0.5)
-			if not same() then
-				return
-			end
-			if VfxMalha.has("Bobina") then
-				Lutas.dress(char, power.Id)
-				return
-			end
-		end
 	end
 	-- a roupa da loja que muda no Despertar (GameConfig.RoupaLutadores, Forma): entra no meio da cena, junto com a espada nova, e sai quando ele acaba
 	local formed: { [Player]: number } = {}
@@ -537,7 +441,7 @@ function Lutas.start()
 		end)
 		who.CharacterAppearanceLoaded:Connect(function() -- o cabelo do avatar chega depois do corpo
 			local art = arts[who:GetAttribute("EquippedPower") :: any]
-			if art and (art.Cabelo or art.Modelo or art.Loja) then
+			if art and (art.Modelo or art.Loja) then
 				dress(who)
 			end
 		end)

@@ -931,7 +931,7 @@ Ao entrar, o jogador vê o seu próprio avatar diante de um portal gigante. Volt
 | Botão | O que faz |
 |---|---|
 | **JOGAR** | a tela sai voando, o avatar corre e salta para dentro do portal, e a câmera desce até ele na ilha (uns 3 s, sem tela preta) |
-| **PERSONALIZAR** | troca o herói (artes J e U) e a cor da faixa; cada herói tem a sua pose. O botão **APARÊNCIA** abre cabelo, rosto, roupa, capa, pele e raça |
+| **PERSONALIZAR** | troca o herói e a cor da faixa; cada herói tem a sua pose. O botão **APARÊNCIA** abre cabelo, rosto, roupa, capa, pele e raça |
 | **LOJA** | os passes de enfeite. Enquanto o `Id` em `CrewConfig.Passes` for 0, aparece "ainda não está à venda" |
 | Alto-falante e engrenagem | liga e desliga a música; gráficos, música, efeitos e som de combate |
 | **NOVIDADES** | textos em `LobbyConfig.News` (é só trocar ali) |
@@ -1108,7 +1108,7 @@ desenhada por `tools/hud/desenhar.py` e `tools/barras/desenhar.py` e guardada em
 |---|---|---|
 | Vida, energia, nível, XP, Ki, Ienes, Rebirth e efeitos com tempo | canto inferior esquerdo | `StatusBars`, `LevelClient` |
 | Festa, Clã, Habilidades (K), Personagem (L), Jornada (O), Menu, Loja (N) | menu lateral | `MenuLateral`, `JanelasClient` |
-| Golpes Z X C V F J U, com recarga e destaque | embaixo, no centro | `BarraDeArtes`, `ClientController` |
+| Golpes Z X C V F, com recarga e destaque | embaixo, no centro | `BarraDeArtes`, `ClientController` |
 | Atalhos, lugar, bússola, alvo da missão, jogadores online | faixa de cima | `TopoClient` |
 | Janelas | `Modules > Janelas` | `Loja`, `Festa`, `Cla`, `Arvore`, `Personagem`, `Jornada` |
 
@@ -1727,14 +1727,12 @@ Tempo, defesa e dano do Desperto ficam em `GameConfig.ImperfeitoDesperto`; o des
 
 ## Lutadores
 
-Oito personagens originais, livres para todos (não saem no gacha e não mudam as chances): **Eco de Jade** (chutes e folhas), **Fio de Cobre** (raio em
-linha reta), **Pena de Prata** (espada leve), **Dança das Mil Lâminas** (espadas no ar), **Barro Vivo** (braços que esticam), **Mestre das Lanternas**
-(fogos de festa), **Punho Cometa** (boxe e estrelas) e **Pincel Vivo** (tinta e carpas). Nomes, roupas, cores e golpes são criações deste jogo.
+Os lutadores de anime são livres para todos (não saem no gacha e não mudam as chances).
 
 - **Escolher**: tecla **L > Ver golpes**, aba **Lutadores**. Um por vez; trocar tira a roupa e os golpes do anterior.
 - **Cada um tem**: cinco golpes (Z X C V F), quatro especiais no Despertar, seis golpes de clique próprios, roupa, poses R6, ícones e cor.
-- **Um arquivo por lutador**: a ficha (nomes, dano, recarga, alcance, textos) em `Modules/Lutadores/<Id>`, o desenho (efeitos, poses, luta e roupa) em
-  `Modules/LutadoresArte/<Id>`. Para criar outro, copie os dois e ponha o Id em `PowerConfig.Fighters`.
+- **Onde fica**: a ficha (nomes, dano, recarga, alcance, textos) em `PowerConfig`, o jeito de lutar no clique em `Modules/EstilosLuta/<Id>` e o
+  desenho dos golpes em `LutasMarcas`, `LutasTemas` e nos módulos `Vfx*`.
 - **O dano** é calculado no servidor (`Combat/Elementos`), igual ao dos outros poderes. A tela só desenha.
 - **Cena do golpe final**: `CameraCine.final`. Não prende quem joga; a câmera volta sozinha.
 - **Sons**: usam as camadas que já existiam no jogo (campo `Sound` da ficha). Nenhum Id foi inventado; para sons próprios, `AudioConfig.Proprios`.

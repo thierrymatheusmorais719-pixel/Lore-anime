@@ -306,6 +306,9 @@ local function setup(model: Model)
 		return
 	end
 	hum:SetStateEnabled(Enum.HumanoidStateType.Swimming, false) -- quem nada agora é este script
+	for _, state in ipairs({ Enum.HumanoidStateType.FallingDown, Enum.HumanoidStateType.Ragdoll }) do -- o Roblox derrubava o boneco sozinho num tranco ou numa beirada
+		hum:SetStateEnabled(state, false)
+	end
 	local pin = Instance.new("Attachment")
 	pin.Name = "NadoCentro"
 	pin.Parent = root

@@ -38,7 +38,7 @@ end
 local old = { OwnedPowers = { AuraIniciante = true, ChamaAzul = true }, EquippedPower = "ChamaAzul", Ki = 50 }
 if DM.reconcile then
 	local new = DM.reconcile(old)
-	check(new.OwnedPowers.EcoJade and new.OwnedPowers.ChamaAzul and new.EquippedPower == "ChamaAzul", "quem já tinha salvo recebe os lutadores e não perde nada")
+	check(new.OwnedPowers.MolaRubra and new.OwnedPowers.ChamaAzul and new.EquippedPower == "ChamaAzul", "quem já tinha salvo recebe os lutadores e não perde nada")
 end
 -- o sorteio nunca entrega um lutador livre
 local total = 0
@@ -159,13 +159,13 @@ end
 local Cine = require(RS.Modules.CameraCine)
 local fov = workspace.CurrentCamera.FieldOfView
 SIM.frames(120)
-fire:FireClient(a, a, "EcoJade", "LotusMil", a.Character.PrimaryPart.Position, AHEAD, 22, 0.9)
+fire:FireClient(a, a, "RastroSolar", "RastroSolarBaseV", a.Character.PrimaryPart.Position, AHEAD, 22, 0.9)
 SIM.frames(10)
 check(Cine.Active, "o golpe final tem cena de câmera")
 SIM.frames(180)
 check(not Cine.Active and math.abs(workspace.CurrentCamera.FieldOfView - fov) < 0.6, "e a câmera volta sozinha", workspace.CurrentCamera.FieldOfView)
 a:SetAttribute("Scenes", "Simples")
-fire:FireClient(a, a, "EcoJade", "LotusMil", a.Character.PrimaryPart.Position, AHEAD, 22, 0.9)
+fire:FireClient(a, a, "RastroSolar", "RastroSolarBaseV", a.Character.PrimaryPart.Position, AHEAD, 22, 0.9)
 SIM.frames(10)
 check(not Cine.Active, "com a câmera Simples não há cena")
 a:SetAttribute("Scenes", "Completa")

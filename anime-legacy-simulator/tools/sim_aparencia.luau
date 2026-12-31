@@ -136,14 +136,6 @@ local p = SIM.addPlayer("Estiloso", 977)
 SIM.run(2)
 SIM.setupClient(p, 1600, 900)
 local Lutas = require(RS.Modules.Lutas)
-local function limbs(model)
-	local on = {}
-	for _, d in ipairs(model:GetDescendants()) do if d:IsA("Weld") and d.Part0 then on[d.Part0.Name] = (on[d.Part0.Name] or 0) + 1 end end
-	return on
-end
-local plain = doll(true)
-local free, mine = limbs(Lutas.dress(plain, "LanternaFesta")), limbs(Lutas.dress(body, "LanternaFesta"))
-check(free.Torso and free["Right Arm"] and free.Head and not mine.Torso and not mine["Right Arm"] and not mine["Right Leg"] and not mine.Head, "a camisa, a calça e o cabelo escolhidos valem mais que a roupa do lutador")
 Lutas.strip(body) Lutas.dress(body, "Zenite")
 check(body.Aparencia:FindFirstChildWhichIsA("BasePart").Transparency == 1 and handle.Transparency == 1, "com o Goku equipado, só aparece o modelo do Goku")
 local new = Color3.fromRGB(10, 20, 30)

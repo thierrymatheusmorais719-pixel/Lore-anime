@@ -34,7 +34,7 @@ d.Rebirths = 2
 for _, id in ipairs({ "ChamaAzul", "RelampagoRoxo", "VazioCeleste" }) do
 	DM.givePower(lp, id)
 end
-DM.equipPower(lp, "LanternaFesta")
+DM.equipPower(lp, "Fornalha")
 DM.unlockIsland(lp, "Floresta")
 lp.CharacterAdded:Fire(lp.Character)
 SIM.run(0.5)

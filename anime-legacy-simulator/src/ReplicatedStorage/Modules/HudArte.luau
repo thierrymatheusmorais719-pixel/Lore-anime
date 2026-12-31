@@ -52,8 +52,6 @@ HudArte.ByPower = {
 	GuerraIndigo = { Skill = "chama", Ultimate = "CorteColossal" },
 } :: { [string]: { [string]: string } }
 HudArte.Emblem = { ImperadorChamas = "chama", ZeroAbsoluto = "floco", SenhorTrovao = "tridente", BestaInterior = "fera", LaminaVentania = "CorteVertical", CoracaoSombrio = "mascara" } :: { [string]: string }
--- as duas artes de cada personagem (J e U)
-HudArte.ByHero = { { Arte = "orbita", Final = "sol" }, { Arte = "prisma", Final = "geada" }, { Arte = "raio", Final = "chuva" } } :: { { [string]: string } }
 -- símbolos de texto usados pelos módulos de dados -> desenho
 HudArte.FromText = {
 	["👊"] = "treino", ["🌀"] = "espirito", ["❤️"] = "vida", ["💨"] = "esquiva", ["🛡️"] = "defesa", ["⚡"] = "ki", ["¥"] = "yen", ["💀"] = "mascara", ["🐾"] = "garra",
@@ -86,9 +84,9 @@ function HudArte.power(powerId: string): string
 	return (mine and mine.Ultimate) or HudArte.Emblem[powerId] or HudArte.Skills.Ultimate
 end
 
--- desenho de um golpe; `hero` = número do personagem quando o golpe é uma arte dele
-function HudArte.skill(id: string, powerId: string?, hero: number?): string
-	local mine = if hero then HudArte.ByHero[hero] elseif powerId then HudArte.ByPower[powerId] else nil
+-- desenho de um golpe
+function HudArte.skill(id: string, powerId: string?): string
+	local mine = if powerId then HudArte.ByPower[powerId] else nil
 	return (mine and mine[id]) or HudArte.Skills[id] or id
 end
 
@@ -219,10 +217,10 @@ local function catalog(): { [string]: Painted }
 	return list :: any
 end
 -- nome do desenho colorido de um golpe, ou nil (os poderes antigos continuam com o sinal branco)
-function HudArte.color(id: string, powerId: string?, hero: number?): string?
+function HudArte.color(id: string, powerId: string?): string?
 	local list = catalog()
-	local mine = if hero then "Tripulacao" .. hero .. "." .. id else (powerId or "") .. "." .. id
-	return if list[mine] then mine elseif not hero and list[id] then id else nil
+	local mine = (powerId or "") .. "." .. id
+	return if list[mine] then mine elseif list[id] then id else nil
 end
 -- põe o desenho colorido na peça; false = não deu, e quem chama usa o sinal branco
 function HudArte.paint(icon: GuiObject, name: string): boolean

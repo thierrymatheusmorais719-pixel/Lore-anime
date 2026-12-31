@@ -36,7 +36,7 @@ if not buses.Graves:FindFirstChildOfClass("EchoSoundEffect") then
 	eq.Parent = buses.Graves
 end
 
-type Voice = { host: Attachment, sound: Sound, serial: number, at: number }
+type Voice = { host: Attachment, sound: Sound, serial: number, at: number, fade: Tween? }
 local voices: { Voice } = {}
 local anchor: Part? = nil
 local function voice(): Voice
@@ -52,7 +52,8 @@ local function voice(): Voice
 	end
 	local oldest: Voice? = nil
 	for _, v in ipairs(voices) do
-		if not v.sound.IsPlaying and os.clock() - v.at > 0.5 then
+		-- um som que ainda está baixando não conta como parado: pegar a voz dele calaria o golpe antes de sair
+		if not v.sound.IsPlaying and os.clock() - v.at > (if v.sound.IsLoaded == false then 5 else 0.5) then
 			return v
 		end
 		if not oldest or v.at < oldest.at then
@@ -78,6 +79,10 @@ local function start(layer: AudioConfig.Layer, volume: number, pitch: number, po
 	v.serial += 1
 	v.at = os.clock()
 	local serial, s = v.serial, v.sound
+	if v.fade then -- a voz era de um som que estava sumindo: sem isto o novo sairia mudo
+		v.fade:Cancel()
+		v.fade = nil
+	end
 	s:Stop()
 	local alt = layer.Alt
 	local pick = if alt then math.random(0, #alt) else 0
@@ -98,7 +103,9 @@ local function start(layer: AudioConfig.Layer, volume: number, pitch: number, po
 	if layer.Length then
 		task.delay(layer.Length, function()
 			if v.serial == serial then -- some em 0,06 s: parar de repente estala no ouvido
-				TweenService:Create(s, TweenInfo.new(0.06), { Volume = 0 }):Play()
+				local fade = TweenService:Create(s, TweenInfo.new(0.06), { Volume = 0 })
+				v.fade = fade
+				fade:Play()
 			end
 			task.wait(0.07)
 			if v.serial == serial then
@@ -127,17 +134,62 @@ local function owner(name: string): (string?, number)
 	local file = "rbxassetid://" .. number -- aceita só o número também
 	return if broken[file] then nil else file, (s :: Sound).Volume
 end
+-- OS SONS PRONTOS: cada arquivo fica num Sound de verdade, já baixado. O Roblox só baixa áudio a partir de um objeto Sound; com o número solto numa lista ele não vem
+-- (era por isso que o primeiro golpe saía mudo e os dos jutsus caíam no som de reserva)
+local ready: { [string]: Sound } = {}
+local shelf = SoundService:FindFirstChild("SonsProntos") or Instance.new("Folder")
+shelf.Name = "SonsProntos"
+shelf.Parent = SoundService
+local function keep(file: string?, list: { Instance })
+	if not file or file == "" or ready[file] then
+		return
+	end
+	local s = Instance.new("Sound")
+	s.Name = string.match(file, "[%w_]+$") or "Som"
+	s.SoundId, s.Volume = file, 0
+	s.Parent = shelf
+	ready[file] = s
+	table.insert(list, s)
+end
+-- false = ainda não chegou, e quem chamou toca a reserva
+local function loaded(file: string): boolean
+	local s = ready[file]
+	return not broken[file] and (s == nil or s.IsLoaded ~= false)
+end
 task.spawn(function()
-	local files = {}
+	local first: { Instance }, rest: { Instance } = {}, {}
 	for name in pairs(AudioConfig.Dono) do
-		table.insert(files, (owner(name)))
+		keep((owner(name)), first)
+	end
+	for _, file in pairs(AudioConfig.Proprios) do
+		keep(file, first)
 	end
 	for _, j in pairs(AudioConfig.Jutsus) do
-		table.insert(files, j.Id)
+		keep(j.Id, first)
 	end
-	pcall(function()
-		ContentProvider:PreloadAsync(files :: any, Audio.missing)
-	end)
+	for _, layers in pairs(AudioConfig.Sounds) do
+		for _, layer in ipairs(layers) do
+			keep(layer.Id, rest)
+			for _, alt in ipairs(layer.Alt or {}) do
+				keep(alt, rest)
+			end
+		end
+	end
+	for _, file in pairs(AudioConfig.Loops) do
+		keep(file, rest)
+	end
+	for _, list in ipairs({ rest, first }) do -- primeiro os curtos, que são a reserva de todos
+		pcall(function()
+			ContentProvider:PreloadAsync(list :: any, Audio.missing)
+		end)
+	end
+	local lost = {}
+	for file in pairs(broken) do
+		table.insert(lost, file)
+	end
+	if #lost > 0 then
+		warn("[Sons] o Roblox não entregou " .. #lost .. " de " .. (#first + #rest) .. " sons; toca a reserva no lugar: " .. table.concat(lost, ", "))
+	end
 end)
 -- o som deste golpe: o dele, se tiver; senão, o do elemento
 function Audio.of(ability: string, element: string): string
@@ -152,9 +204,9 @@ function Audio.play(name: string, volume: number?, pitch: number?, pos: Vector3?
 	local own = AudioConfig.Proprios[name]
 	local jutsu = AudioConfig.Jutsus[name]
 	local mine, loud = owner(name)
-	local layers: { AudioConfig.Layer }? = if mine then { { Id = mine, Volume = loud, Pitch = 1 } }
+	local layers: { AudioConfig.Layer }? = if mine and loaded(mine) then { { Id = mine, Volume = loud, Pitch = 1 } }
 		elseif own and own ~= "" then { { Id = own, Volume = 1, Pitch = 1 } }
-		elseif jutsu and not broken[jutsu.Id] then { { Id = jutsu.Id, Volume = jutsu.Volume, Pitch = jutsu.Pitch or 1 } }
+		elseif jutsu and loaded(jutsu.Id) then { { Id = jutsu.Id, Volume = jutsu.Volume, Pitch = jutsu.Pitch or 1 } }
 		else AudioConfig.Sounds[if jutsu then jutsu.Reserva else name]
 	if not layers then
 		return

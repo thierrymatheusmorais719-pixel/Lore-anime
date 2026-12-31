@@ -675,14 +675,6 @@ function LobbyUi.create(gui: ScreenGui, actions: Actions, again: boolean): Tela
 			local edge = stroke(b, if on then C.Gold else hero.Color, if on then 3 else 1.5, if on then 0 else 0.5)
 			text(b, "Nome", 16, 7, 170, 32, hero.Name, 30, C.White, TITLE)
 			text(b, "Estilo", 16, 42, 170, 18, hero.Style, 13, C.Foam, BOLD)
-			for n, art in ipairs(CrewConfig.Arts) do -- as duas artes dele
-				local y = 9 + (n - 1) * 28
-				local key = text(b, "Tecla", 190, y + 1, 24, 24, art.Slot, 14, C.Night, BOLD)
-				key.BackgroundColor3, key.BackgroundTransparency = C.Gold, 0
-				key.TextXAlignment = Enum.TextXAlignment.Center
-				round(key, 6)
-				text(b, "Arte", 222, y, 150, 26, hero.Moves[art.Id].Name, 15, C.White, BOLD)
-			end
 			if on then
 				local seal = make("Frame", b, "Escolhido", PW - 28 - 48, 20, 32, 32) :: Frame
 				seal.BackgroundColor3, seal.BackgroundTransparency = C.Gold, 0
@@ -723,7 +715,7 @@ function LobbyUi.create(gui: ScreenGui, actions: Actions, again: boolean): Tela
 			end)
 			table.insert(home, b)
 		end
-		text(box, "Aviso", 150, 306, PW - 164, 24, "O herói muda as artes J e U. Poderes e nível não mudam.", 10, C.Dim, BODY)
+		text(box, "Aviso", 150, 306, PW - 164, 24, "O herói muda só a pose e a cor. Poderes e nível não mudam.", 10, C.Dim, BODY)
 		table.insert(home, button(box, "Aparencia", 178, PH - 60, PW - 192, 46, { title = "APARÊNCIA", art = "Heroi", color = C.Gold }, function()
 			open("Aparencia")
 		end))
