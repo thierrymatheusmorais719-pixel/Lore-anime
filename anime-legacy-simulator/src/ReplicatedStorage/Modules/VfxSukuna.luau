@@ -441,6 +441,7 @@ local function burn(piece: string, time: number, at: (t: number) -> (CFrame, num
 end
 -- PILAR DE FOGO (arquivo do dono): sobe do chão, fica `time` segundos e afina até sumir. `radius` = raio da explosão no servidor
 local PILLAR = 3 -- segundos (no arquivo são 4: aqui a luta continua em volta)
+local GROW = 1.7 -- quanto o pilar é maior que o alcance pediria (o dano não muda)
 local function swell(ground: Vector3, radius: number, color: Color3, clear: number) -- a onda em cúpula que o arquivo solta junto
 	local ball = kit.solid(Enum.PartType.Ball, Enum.Material.Neon, color, V(1, 1, 1) * radius * 0.45, CF(ground), 0.6)
 	ball.Transparency = clear
@@ -450,7 +451,7 @@ local function pillar(ground: Vector3, radius: number, time: number)
 	if Graphics.Current.Effects <= 0 or not kit.visible(ground) then
 		return
 	end
-	local k = radius / 100
+	local k = radius / 100 * GROW
 	local rig, storm = take("SukunaPilar", "Coluna"), take("SukunaPilar", "Raios")
 	if storm then
 		resize(storm, k)

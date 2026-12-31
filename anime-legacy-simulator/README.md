@@ -1435,7 +1435,7 @@ Refeito com seis arquivos do dono do jogo (`VfxSukuna`, `SukunaPack`, `QuadrosDo
 - **Clique**: dois socos, corte com cada mão, rajada de cortes e, no sexto, o chute giratório (`Sukuna_Spin_kick_OS_.rbxm`), com o calcanhar descendo aos 0,5 s, na hora do dano.
 - **Cleave (X)**, **Cursed Combo (C)** e, no Despertar, **Enhanced Cleave (Z)** e **Cursed Barrage (X)**: animação e partículas de `SukunaCleaveVFX.rbxm`, mais os talhos que ficam no chão.
 - **Dismantle (Z)**: o salto de `dismantlejump.rbxm`. O arquivo só traz a animação; os cortes que voam são feitos no código. O recuo de 14 studs do arquivo não entra: o personagem gira no lugar.
-- **Flame Arrow (V)** e **Infernal Arrow (C desperto)**: a flecha de `bigfugaboi.rbxm`, das mãos até o alvo. A explosão é o **pilar de fogo** de `FlameImpactPillar.rbxm` (`SukunaPilar`), do tamanho do raio do golpe, por 3 s.
+- **Flame Arrow (V)** e **Infernal Arrow (C desperto)**: a flecha de `bigfugaboi.rbxm`, das mãos até o alvo. A explosão é o **pilar de fogo** de `FlameImpactPillar.rbxm` (`SukunaPilar`), 1,7 vez o que o raio do golpe pediria (`GROW`), por 3 s.
   O arquivo traz duas cortinas iguais no mesmo lugar e centenas de partículas repetidas: aqui vai uma cortina, com menos partículas e menos brilho (cheio, virava um tubo branco). As cúpulas que crescem junto são feitas no código.
 - **Malevolent Domain (V desperto)**: agora é expansão de domínio de verdade (prende e corta oito vezes; o dano de cada corte é o mesmo de antes), com o santuário do `VfxCeifa` e os 18 quadros de `Frames.rbxm`
   em tela cheia para quem abre e quem fica dentro. Vale também para o poder Rei das Maldições. Com clarões, tremor ou câmera reduzidos nos Ajustes, a tela só escurece uma vez.
