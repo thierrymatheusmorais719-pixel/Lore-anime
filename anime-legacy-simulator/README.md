@@ -1586,7 +1586,7 @@ peças; a pose montada no jogo difere menos de 0,01 stud da do arquivo.
 - Azul do Gojo (`Arrasta` na ficha): enquanto é segurado, a esfera vai com a pessoa, puxa quem está perto, dá dano pequeno e arranca árvores, pedras e enfeites. Tudo é decidido no servidor (`Carga` -> `Elementos.drag` -> `Crateras.sweep`); as medidas estão em `CargaConfig.Drag`. Desistir depois de arrastar gasta a recarga. Casas, lojas e chão ficam de pé, e o cenário volta sozinho depois de `Cratera.Life` + `Cratera.Close`.
 - `Arrasa` na ficha: o golpe também arranca o cenário quando acerta (azul, vermelho e roxo do Gojo).
 - `Segura` na ficha: deixa um avanço ser segurado (a mão de raios do Sasuke).
-- Sasuke e Gojo (`Bare`) não vestem roupa e voltaram ao desenho original da ficha (`LutasMarcas.ORIGINAL`), com reforços em `EXTRA` e cenas próprias em `SPECIAL`.
+- Sasuke e Gojo (`Bare`) não vestem roupa (aparece o avatar do jogador) e voltaram ao desenho original da ficha (`LutasMarcas.ORIGINAL`), com reforços em `EXTRA` e cenas próprias em `SPECIAL`.
 - Som `RaioPassaro`: canto agudo dos raios, feito com sons públicos do Roblox. Há uma versão própria em `sons/RaioPassaro.ogg`; para usá-la, envie o arquivo ao Roblox e ponha o id em `AudioConfig.Proprios.RaioPassaro`.
 - Teste: `tools/sim_segurar.luau`. Fotos: `CENA=combate PARTES=segurar-<Id>`.
 
@@ -1621,10 +1621,10 @@ cima e abre uma cratera (`Queda` na ficha; recarga 3 → 5 s, dano 7 → 5 no so
 punho que cresce entre as nuvens, queda e "BOOM!") e 1,5 s de saída (`Cena` na ficha; recarga 25 → 28 s, dano 32 → 34). O servidor prende quem estava na área
 até a batida e cancela tudo se o dono morrer ou trocar de poder. O céu e as nuvens só existem na tela de quem usa. As malhas saem de `tools/fauna/borracha.py`.
 
-**Traje Vento Livre** (`RoupaVento`, malhas de `tools/fauna/vento.py`): a roupa do MolaRubra fora do Despertar. Desenho original deste jogo: cabelo cor de
-cobre em 8 grupos de mechas que balançam, testeira, jaqueta verde-água com três rajadas de vento nas costas, faixa coral na cintura, faixas nos punhos, calça
-roxa e bota lisa. O cabelo e o chapéu do avatar somem enquanto ela está no corpo e voltam depois. No Despertar entra a roupa branca do arquivo do dono; no
-fim, o Traje volta. Sem malha editável, veste uma versão simples de peças.
+**Roupas da loja nos lutadores de anime** (`GameConfig.RoupaLutadores`): Zoro, Luffy, Shinra, Benimaru, Tanjiro e Sung Jinwoo não usam mais a roupa feita à
+mão neste projeto. Vestem itens 3D da loja do Roblox (cabelo, peito ou casaco e mangas) sobre camisa e calça comuns; para trocar uma peça basta mudar o número.
+O servidor pede as peças uma por vez (`Social/RoupaLoja`, `GAP`) e repete as que falharem. No Gear 5 o Luffy veste a roupa branca do arquivo do dono e depois
+volta ao casaco vermelho. O desenho antigo (`RoupaVento`) continua no projeto, sem uso. Teste: `tools/sim_roupas_loja.luau`; o encaixe das malhas só se vê no Roblox.
 
 **Vigia da Tempestade** (`VigiaAlado`, malhas de `tools/fauna/vigia.py`; tecla C, Spectral Warrior, do ArcoVoltaico no Despertar): o guardião de corpo inteiro,
 esculpido pela folha de referência do dono do jogo: dois braços, rosto pela imagem do dono (testa lisa com a pedra de cinco lados, sobrancelha pesada em V, chaminhas na testa, focinho em quina, três furos em pé de cada lado e um no queixo, `rosto` em `vigia.py`), sem dentes,

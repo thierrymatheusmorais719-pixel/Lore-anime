@@ -452,6 +452,47 @@ GameConfig.RoupaLutadores = { Ruptura = { -- Sukuna: o kimono claro de gola azul
 	{ Name = "Casaco", Slot = "Costas", Id = 131604361077716, Forma = "Desperto" }, -- Ichigo Bankai Cloak: casaco preto rasgado, forro vermelho, 3D (Debi Anime)
 	{ Name = "Camisa", Slot = "Camisa", Id = 13439163991 }, -- Ichigo Bankai + (Anime Infinite)
 	{ Name = "Calca", Slot = "Calca", Id = 13438706852 }, -- Ichigo Bankai - (Anime Infinite)
+}, Moncao = { -- Zoro: camisa branca, faixa verde na barriga e calça preta
+	{ Name = "Cabelo", Slot = "Cabelo", Id = 87967233668831 }, -- Zoro Hair: verde, com os brincos, 3D (Anicore)
+	{ Name = "Peito", Slot = "Frente", Id = 82506751019310 }, -- Zoro: camisa branca e faixa verde, 3D (Late UGC)
+	{ Name = "Bandana", Slot = "Manga", Id = 130157760857154 }, -- Zoro: a bandana preta amarrada no braço, 3D (Clarity of Magic)
+	{ Name = "Camisa", Slot = "Camisa", Id = 7933695816 }, -- Zoro (Pre-Timeskip) + (Rens Anime)
+	{ Name = "Calca", Slot = "Calca", Id = 7933703491 }, -- Zoro (Pre-Timeskip) - (Rens Anime)
+}, MolaRubra = { -- Luffy fora do Gear 5: casaco vermelho aberto, faixa amarela, bermuda azul e chapéu de palha
+	{ Name = "Cabelo", Slot = "Cabelo", Id = 94346454082925 }, -- Luffy + One Piece: cabelo com o chapéu de palha, 3D (Anime Shonen UGC)
+	{ Name = "Casaco", Slot = "Frente", Id = 17622907975 }, -- Luffy +: casaco aberto de botões dourados, 3D (Clarity of Magic)
+	{ Name = "Manga1", Slot = "Manga", Id = 17622903113 }, -- Luffy Sleeve (R), 3D (Clarity of Magic)
+	{ Name = "Manga2", Slot = "Manga", Id = 17622896846 }, -- Luffy Sleeve (L), 3D (Clarity of Magic)
+	{ Name = "Faixa", Slot = "Cintura", Id = 128309807485881 }, -- Luffy Sash: faixa amarela, 3D (Anime Infinite)
+	{ Name = "Camisa", Slot = "Camisa", Id = 17555763162 }, -- luffy Shirt (Anime Uniforms)
+	{ Name = "Calca", Slot = "Calca", Id = 7404606676 }, -- LUFFY PANTS ($Niceee$)
+}, RastroSolar = { -- Shinra: uniforme preto de bombeiro com faixas azuis
+	{ Name = "Cabelo", Slot = "Cabelo", Id = 127200651176482 }, -- Shinra Hair, 3D (Fijis Domain)
+	{ Name = "Jaqueta", Slot = "Costas", Id = 109486929565264 }, -- Fire Force Jacket, 3D (Fijis Domain)
+	{ Name = "Manga1", Slot = "Manga", Id = 102584220797909 }, -- (R) Fire Force Sleeve, 3D (Fijis Domain)
+	{ Name = "Manga2", Slot = "Manga", Id = 106892613263843 }, -- (L) Fire Force Sleeve, 3D (Fijis Domain)
+	{ Name = "Camisa", Slot = "Camisa", Id = 15550041337 }, -- Fire Force [+] (Manga Showdown Anime Clothing)
+	{ Name = "Calca", Slot = "Calca", Id = 89764941251461 }, -- Shinra Kusakabe (HUMPHREY)
+}, Fornalha = { -- Benimaru: kimono azul-escuro com um ombro de fora
+	{ Name = "Cabelo", Slot = "Cabelo", Id = 18608458957 }, -- Benimaru Hair, 3D (Blazy UGC)
+	{ Name = "Kimono", Slot = "Frente", Id = 75878844327024 }, -- Benimaru Shirt, 3D (Fijis Domain)
+	{ Name = "Manga1", Slot = "Manga", Id = 77970857831944 }, -- (L) Benimaru Sleeve, 3D (Fijis Domain)
+	{ Name = "Camisa", Slot = "Camisa", Id = 14635388233 }, -- Benimaru + (Anime Vein)
+	{ Name = "Calca", Slot = "Calca", Id = 17159752877 }, -- Benimaru (ZaspadaClothingTM)
+}, Estuario = { -- Tanjiro: casaco xadrez verde e preto sobre o uniforme
+	{ Name = "Cabelo", Slot = "Cabelo", Id = 16372226010 }, -- Tanjiro: cabelo vinho com os brincos, 3D (Anime Infinite)
+	{ Name = "Casaco", Slot = "Costas", Id = 111632754924528 }, -- Tanjiro Haori: casaco com o uniforme e o cinto, 3D (Fijis Domain)
+	{ Name = "Manga1", Slot = "Manga", Id = 81662291537125 }, -- (R) Tanjiro Haori Sleeve, 3D (Fijis Domain)
+	{ Name = "Manga2", Slot = "Manga", Id = 131941757546587 }, -- (L) Tanjiro Haori Sleeve, 3D (Fijis Domain)
+	{ Name = "Camisa", Slot = "Camisa", Id = 129764433803364 }, -- Tanjiro Shirt [+] (Salvatory)
+	{ Name = "Calca", Slot = "Calca", Id = 17555935816 }, -- Tanjiro Pants (Anime Uniforms)
+}, Penumbra = { -- Sung Jinwoo: o casaco preto comprido
+	{ Name = "Cabelo", Slot = "Cabelo", Id = 125146532897960 }, -- Sung Jin Woo Hair, 3D (Fijis Domain)
+	{ Name = "Casaco", Slot = "Costas", Id = 16188991498 }, -- Solo Sung Hooded Coat, 3D (chikn ugc)
+	{ Name = "Manga1", Slot = "Manga", Id = 16019808447 }, -- Sung Jinwoo Right Sleeve, 3D (smellyFartUGC)
+	{ Name = "Manga2", Slot = "Manga", Id = 16019933983 }, -- Sung Jinwoo Left Sleeve, 3D (smellyFartUGC)
+	{ Name = "Camisa", Slot = "Camisa", Id = 11295639594 }, -- All Black Shirt (unknown dark)
+	{ Name = "Calca", Slot = "Calca", Id = 17700207560 }, -- Black Formal Pants (fire clothing fr)
 } } :: { [string]: { { Name: string, Slot: string, Id: number, Forma: string? } } }
 -- a cor da pele enquanto o modo está ligado; por cima dela o SabioCliente põe a pele acesa (rosto, mãos e pés) e a calça 3D (malhas SeaMeshes.Rikudou)
 GameConfig.PeleModos = { Rikudou = Color3.fromRGB(255, 214, 64) } :: { [string]: Color3 }

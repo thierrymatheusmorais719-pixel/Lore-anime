@@ -142,7 +142,8 @@ local root = body.HumanoidRootPart
 body:PivotTo(CFrame.new(3000, 203, 3000))
 DM.equipPower(a, "MolaRubra")
 SIM.frames(20)
-check(body:FindFirstChild("Traje") ~= nil and #body.Traje:GetChildren() >= 12 and body.Traje:GetAttribute("Forma") == nil, "fora do Despertar ele veste o Traje Vento Livre")
+local before = body:FindFirstChild("Traje") -- a roupa dele é a da loja do Roblox (tools/sim_roupas_loja.luau); aqui a loja não existe
+check(before == nil or (#before:GetChildren() == 0 and before:GetAttribute("Forma") == nil), "fora do Despertar não sobra a roupa feita à mão")
 -- o simulador só tem o mar como chão: esta conta põe a laje de teste (no Roblox é o Raycast de verdade)
 workspace.Raycast = function(_, from, dir)
 	if dir.Y < 0 and from.Y >= 199.9 and from.Y + dir.Y <= 200 and math.abs(from.X - 3000) < 80 and math.abs(from.Z - 3000) < 80 then

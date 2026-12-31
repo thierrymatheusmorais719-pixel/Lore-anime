@@ -53,12 +53,12 @@ local function estiloNovo(spec: any, base: Art): Art
 	for _,a in ipairs(spec.Awake) do montar(a,true) end
 	local vento = spec.Id=="MolaRubra"
 	local function dress(add: any)
+		if spec.Bare or spec.Loja then
+			return -- sem roupa feita à mão, a pedido do dono: aparece o avatar do jogador (Bare), ou os itens da loja (Loja)
+		end
 		if vento then
 			RoupaVento.wear(add)
 			return
-		end
-		if spec.Bare or spec.Loja then
-			return -- por enquanto sem roupa: só a forma desperta veste
 		end
 		base.Traje(function(limb,shape,size,cf,c,mat,motion)
 			local mix = if c.R+c.G+c.B>2 then spec.SecondaryColor else spec.AuraColor
@@ -99,7 +99,7 @@ local function estiloNovo(spec: any, base: Art): Art
 			vfx[a.Id] = Marcas.draw(n, a)
 		end
 	end
-	return {Cabelo=vento,Modelo=spec.Modelo,Loja=spec.Loja,Luta=luta,Traje=dress,Poses=moves,Vfx=vfx,Element=Marcas.of(n).element,Elemento=Marcas.element(n)}
+	return {Cabelo=vento and not spec.Bare,Modelo=spec.Modelo,Loja=spec.Loja,Luta=luta,Traje=dress,Poses=moves,Vfx=vfx,Element=Marcas.of(n).element,Elemento=Marcas.element(n)}
 end
 
 for _, id in ipairs(PowerConfig.Fighters) do

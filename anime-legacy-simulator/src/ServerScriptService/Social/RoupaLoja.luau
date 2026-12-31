@@ -10,16 +10,19 @@ local Catalogo = require(script.Parent:WaitForChild("Catalogo"))
 
 local RoupaLoja = {}
 local TRIES, PAUSE = 10, 25 -- pedidos por peça e segundos entre eles (o Catalogo só aceita repetir depois de 20)
+local GAP = 0.05 -- segundos entre o primeiro pedido de uma peça e o da seguinte: a loja recusa muitos pedidos de uma vez
 
 function RoupaLoja.start()
 	local depot = Instance.new("Folder")
 	depot.Name = "RoupaLoja"
+	local turn = 0
 	for fighter, list in pairs(GameConfig.RoupaLutadores) do
 		local shelf = Instance.new("Folder")
 		shelf.Name = fighter
 		shelf.Parent = depot
 		for _, item in ipairs(list) do
-			task.spawn(function()
+			turn += 1
+			task.delay(turn * GAP, function()
 				for _ = 1, TRIES do
 					if Catalogo.load(item.Id, item.Slot) then
 						local piece = Catalogo.copy(item.Id) :: Instance

@@ -142,7 +142,7 @@ local function limbs(model)
 	return on
 end
 local plain = doll(true)
-local free, mine = limbs(Lutas.dress(plain, "Moncao")), limbs(Lutas.dress(body, "Moncao"))
+local free, mine = limbs(Lutas.dress(plain, "LanternaFesta")), limbs(Lutas.dress(body, "LanternaFesta"))
 check(free.Torso and free["Right Arm"] and free.Head and not mine.Torso and not mine["Right Arm"] and not mine["Right Leg"] and not mine.Head, "a camisa, a calça e o cabelo escolhidos valem mais que a roupa do lutador")
 Lutas.strip(body) Lutas.dress(body, "Zenite")
 check(body.Aparencia:FindFirstChildWhichIsA("BasePart").Transparency == 1 and handle.Transparency == 1, "com o Goku equipado, só aparece o modelo do Goku")
