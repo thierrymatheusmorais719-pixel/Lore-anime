@@ -436,6 +436,14 @@ GameConfig.RoupaModos = { Sabio = {
 	Rosto = 122387425568912, -- Naruto's Whisker Marks: três listras de cada lado (iEycest)
 	Cabelo = 121633646464953, -- Naruto Six Path: cabelo de pontas laranja com a faixa na testa, 3D (Anicore)
 } } :: { [string]: { [string]: number } }
+-- a roupa que o lutador veste o tempo todo (RoupaLoja traz da loja, RoupaModelo.shop veste). Para trocar, basta mudar o número.
+GameConfig.RoupaLutadores = { Ruptura = { -- Sukuna: o kimono claro de gola azul-marinho, faixa desenhada e cachecol
+	{ Name = "Kimono", Slot = "Costas", Id = 131680194188466 }, -- Sukuna Robe, 3D (jjk base)
+	{ Name = "Manga1", Slot = "Manga", Id = 97703645314580 }, -- Sukuna Robe R6: manga, 3D (jjk base)
+	{ Name = "Manga2", Slot = "Manga", Id = 71566406956366 }, -- Sukuna Robe R6: a outra manga, 3D (jjk base)
+	{ Name = "Camisa", Slot = "Camisa", Id = 16189439236 }, -- Sukuna Kimono (+) (lnfinity Community)
+	{ Name = "Calca", Slot = "Calca", Id = 16189486026 }, -- Sukuna Kimono (-) (lnfinity Community)
+} } :: { [string]: { { Name: string, Slot: string, Id: number } } }
 -- a cor da pele enquanto o modo está ligado; por cima dela o SabioCliente põe a pele acesa (rosto, mãos e pés) e a calça 3D (malhas SeaMeshes.Rikudou)
 GameConfig.PeleModos = { Rikudou = Color3.fromRGB(255, 214, 64) } :: { [string]: Color3 }
 -- GAMABUNTA (tecla G, só com o Modo Sábio): o sapo do arquivo do dono do jogo cai do céu e leva você na cabeça. Os números dele estão em GameConfig.Guardioes.Gamabunta

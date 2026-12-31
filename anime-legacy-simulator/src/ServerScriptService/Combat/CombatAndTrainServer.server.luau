@@ -1597,6 +1597,7 @@ end, busy = function(player: Player): boolean
 	return os.clock() < busyUntil(player)
 end })
 RoupaSabio.start()
+require(script.Parent.Parent:WaitForChild("Social"):WaitForChild("RoupaLoja")).start()
 Sabio.start({ hold = hold, root = function(player: Player): BasePart?
 	return if present(player) then rootOf(player) else nil
 end })

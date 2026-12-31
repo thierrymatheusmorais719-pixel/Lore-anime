@@ -14,6 +14,7 @@ local SUITS: { [string]: Suit } = {
 }
 local LIMBS = { "Head", "Torso", "Right Arm", "Left Arm", "Right Leg", "Left Leg" }
 local TONES = { "HeadColor3", "TorsoColor3", "RightArmColor3", "LeftArmColor3", "RightLegColor3", "LeftLegColor3" }
+local MADE = "RoupaCriada"
 local OLD, PUT, WORN = "Antes_", "Posto_", "RoupaModelo" -- valor de antes e valor que a roupa pôs, em cada peça
 
 local function set(item: Instance, name: string, value: any)
@@ -89,11 +90,89 @@ function RoupaModelo.wear(char: Model, name: string, suit: Instance): boolean
 	return true
 end
 
+-- roupa que veio da loja do Roblox (ReplicatedStorage > RoupaLoja > lutador, posta lá pelo servidor). `own` = membros que o jogador vestiu na página
+-- APARÊNCIA: esses ficam como estão. false = nada chegou ainda
+local PLACE: { [string]: { any } } = { -- ponto de encaixe do acessório -> membro do R6 e lugar padrão, para corpo sem o ponto
+	BodyBackAttachment = { "Torso", CFrame.new(0, 0, 0.5) }, BodyFrontAttachment = { "Torso", CFrame.new(0, 0, -0.5) }, NeckAttachment = { "Torso", CFrame.new(0, 1, 0) },
+	WaistCenterAttachment = { "Torso", CFrame.new(0, -1, 0) }, WaistFrontAttachment = { "Torso", CFrame.new(0, -1, -0.5) }, WaistBackAttachment = { "Torso", CFrame.new(0, -1, 0.5) },
+	LeftCollarAttachment = { "Torso", CFrame.new(-1, 1, 0) }, RightCollarAttachment = { "Torso", CFrame.new(1, 1, 0) },
+	LeftShoulderAttachment = { "Left Arm", CFrame.new(0, 1, 0) }, RightShoulderAttachment = { "Right Arm", CFrame.new(0, 1, 0) },
+}
+local COVERS: { [Enum.AccessoryType]: boolean } = { [Enum.AccessoryType.Back] = true, [Enum.AccessoryType.Shoulder] = true, [Enum.AccessoryType.Neck] = true, [Enum.AccessoryType.Front] = true, [Enum.AccessoryType.Waist] = true }
+function RoupaModelo.shop(char: Model, id: string, suit: Instance, own: { [string]: boolean }): boolean
+	local depot = game:GetService("ReplicatedStorage"):FindFirstChild("RoupaLoja")
+	local shelf = depot and depot:FindFirstChild(id)
+	if not shelf or #shelf:GetChildren() == 0 or not char:FindFirstChild("Torso") then
+		return false
+	end
+	char:SetAttribute(WORN, true)
+	local robe = false
+	for _, piece in ipairs(shelf:GetChildren()) do
+		local cloth = piece:IsA("Shirt") or piece:IsA("Pants")
+		if cloth and not own[if piece:IsA("Shirt") then "Torso" else "RightLeg"] then
+			local key = piece.ClassName .. "Template"
+			local there = char:FindFirstChildOfClass(piece.ClassName)
+			if not there then
+				there = Instance.new(piece.ClassName :: any) :: any
+				there:SetAttribute(MADE, true)
+				there.Name = piece.ClassName
+				there.Parent = char
+			end
+			set(there :: Instance, key, (piece :: any)[key])
+			if piece:IsA("Shirt") then
+				local print = char:FindFirstChildOfClass("ShirtGraphic")
+				if print then
+					set(print, "Graphic", "")
+				end
+			end
+		elseif piece:IsA("Accessory") and not own.Torso then
+			local handle = piece:FindFirstChild("Handle")
+			local hook, place = nil, nil
+			for _, d in ipairs(if handle then handle:GetChildren() else {}) do
+				if d:IsA("Attachment") and PLACE[d.Name] then
+					hook, place = d, PLACE[d.Name]
+				end
+			end
+			local host = place and char:FindFirstChild(place[1])
+			if handle and handle:IsA("BasePart") and hook and place and host and host:IsA("BasePart") then
+				local point = host:FindFirstChild(hook.Name)
+				local at = (if point and point:IsA("Attachment") then point.CFrame else place[2]) * hook.CFrame:Inverse()
+				local part = handle:Clone()
+				part.Name = piece.Name
+				part.Anchored, part.CanCollide, part.CanTouch, part.CanQuery, part.Massless = false, false, false, false, true
+				part.CFrame = host.CFrame * at
+				local weld = Instance.new("Weld")
+				weld.Part0, weld.Part1, weld.C0 = host, part, at
+				weld.Parent = part
+				part.Parent = suit
+				robe = true
+			end
+		end
+	end
+	if robe then -- capa, ombreira ou cinto do avatar atravessaria o kimono
+		for _, item in ipairs(char:GetChildren()) do
+			if item:IsA("Accessory") and COVERS[item.AccessoryType] and not item:GetAttribute("Aparencia") then
+				for _, d in ipairs(item:GetDescendants()) do
+					if d:IsA("BasePart") then
+						set(d, "Transparency", 1)
+					end
+				end
+			end
+		end
+	end
+	return true
+end
+
 function RoupaModelo.strip(char: Model)
 	if not char:GetAttribute(WORN) then
 		return
 	end
 	char:SetAttribute(WORN, nil)
+	for _, item in ipairs(char:GetChildren()) do
+		if item:GetAttribute(MADE) then
+			item:Destroy() -- camisa ou calça que o jogador não tinha
+		end
+	end
 	for _, d in ipairs(char:GetDescendants()) do
 		for name, value in pairs(d:GetAttributes()) do
 			if string.sub(name, 1, #OLD) == OLD then

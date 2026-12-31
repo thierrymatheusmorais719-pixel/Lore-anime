@@ -22,7 +22,7 @@ local VfxSukuna = require(script.Parent:WaitForChild("VfxSukuna"))
 
 local Lutas = {}
 export type Style = Espada.Luta & { Sound: string, Limbs: { any }, Draw: (where: () -> Vector3?, target: Vector3, step: number, color: Color3, landed: boolean, onBoom: (center: Vector3) -> ()) -> () }
-type Art = { Element: any, Elemento: any, Vfx: { [string]: any }, Poses: { [string]: any }, Luta: Style, Traje: (add: any) -> (), Cabelo: boolean?, Modelo: string? }
+type Art = { Element: any, Elemento: any, Vfx: { [string]: any }, Poses: { [string]: any }, Luta: Style, Traje: (add: any) -> (), Cabelo: boolean?, Modelo: string?, Loja: boolean? }
 local arts: { [string]: Art } = {}
 Lutas.Arts = arts
 local function estiloNovo(spec: any, base: Art): Art
@@ -57,7 +57,7 @@ local function estiloNovo(spec: any, base: Art): Art
 			RoupaVento.wear(add)
 			return
 		end
-		if spec.Bare then
+		if spec.Bare or spec.Loja then
 			return -- por enquanto sem roupa: só a forma desperta veste
 		end
 		base.Traje(function(limb,shape,size,cf,c,mat,motion)
@@ -99,7 +99,7 @@ local function estiloNovo(spec: any, base: Art): Art
 			vfx[a.Id] = Marcas.draw(n, a)
 		end
 	end
-	return {Cabelo=vento,Modelo=spec.Modelo,Luta=luta,Traje=dress,Poses=moves,Vfx=vfx,Element=Marcas.of(n).element,Elemento=Marcas.element(n)}
+	return {Cabelo=vento,Modelo=spec.Modelo,Loja=spec.Loja,Luta=luta,Traje=dress,Poses=moves,Vfx=vfx,Element=Marcas.of(n).element,Elemento=Marcas.element(n)}
 end
 
 for _, id in ipairs(PowerConfig.Fighters) do
@@ -372,6 +372,11 @@ function Lutas.dress(char: Model, id: string, still: boolean?): Model?
 			end
 		end
 	end
+	if art.Loja then -- o lutador veste itens da loja do Roblox
+		RoupaModelo.shop(char, id, model, own)
+		model.Parent = char
+		return model
+	end
 	if art.Cabelo and not own.Head then -- a roupa traz cabelo: o cabelo e o chapéu do jogador somem enquanto ela estiver no corpo (strip devolve)
 		local hidden: any = {}
 		gearHidden[char] = hidden
@@ -506,7 +511,7 @@ function Lutas.start()
 		end)
 		who.CharacterAppearanceLoaded:Connect(function() -- o cabelo do avatar chega depois do corpo
 			local art = arts[who:GetAttribute("EquippedPower") :: any]
-			if art and (art.Cabelo or art.Modelo) then
+			if art and (art.Cabelo or art.Modelo or art.Loja) then
 				dress(who)
 			end
 		end)
@@ -516,6 +521,35 @@ function Lutas.start()
 	for _, who in ipairs(Players:GetPlayers()) do
 		watch(who)
 	end
+	task.spawn(function() -- as roupas que vêm da loja do Roblox chegam depois: cada peça nova veste quem já está com o lutador
+		local depot = game:GetService("ReplicatedStorage"):WaitForChild("RoupaLoja", 60)
+		if not depot then
+			return
+		end
+		local waiting: { [string]: boolean } = {}
+		local function renew(piece: Instance)
+			local id = if piece.Parent then piece.Parent.Name else ""
+			local art = arts[id]
+			if not art or not art.Loja or waiting[id] then
+				return
+			end
+			waiting[id] = true
+			task.delay(0.5, function() -- as peças costumam chegar juntas: uma troca só
+				waiting[id] = nil
+				for _, who in ipairs(Players:GetPlayers()) do
+					if who:GetAttribute("EquippedPower") == id then
+						task.spawn(dress, who)
+					end
+				end
+			end)
+		end
+		depot.DescendantAdded:Connect(renew)
+		for _, shelf in ipairs(depot:GetChildren()) do
+			for _, piece in ipairs(shelf:GetChildren()) do
+				renew(piece)
+			end
+		end
+	end)
 	local due = 0
 	RunService.Heartbeat:Connect(function() -- peças que flutuam em volta do corpo, 30 vezes por segundo e só de perto
 		local clock = os.clock()
