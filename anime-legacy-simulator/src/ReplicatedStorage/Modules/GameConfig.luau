@@ -487,6 +487,13 @@ GameConfig.RoupaLutadores = { Ruptura = { -- Sukuna: o kimono claro de gola azul
 	{ Name = "Braco2", Slot = "Manga", Id = 90233398123857, Forma = "Desperto" }, -- Shinra Banshoman Left Shoulder, 3D (shade's empire)
 	{ Name = "Saia", Slot = "Cintura", Id = 126661846587356, Forma = "Desperto" }, -- Shinra Banshoman Waist Cloak, 3D (shade's empire)
 	{ Name = "CalcaPreta", Slot = "Calca", Id = 17700207560, Forma = "Desperto" }, -- Black Formal Pants (fire clothing fr): as pernas pretas, a loja não tem as dele
+}, Sho = { -- não é lutador: é o irmão do Shinra, que aparece só na cena do Shinra Banshoman (AtoresBansho)
+	{ Name = "Cabelo", Slot = "Cabelo", Id = 78322791636440, Rosto = true }, -- Sho Kusakabe: cabelo branco com o rosto, 3D (Afterglow Of The Calamity)
+	{ Name = "Capa", Slot = "Costas", Id = 121407160521123 }, -- Sho Kusakabe's Cape: capa branca com a cruz, 3D (Mangacat)
+	{ Name = "Camisa", Slot = "Camisa", Id = 6212542956 }, -- Sho Kusakabe + (+ unnormal club -)
+	{ Name = "Calca", Slot = "Calca", Id = 6212543370 }, -- Sho Kusakabe - (+ unnormal club -)
+}, ShinraGrito = { -- o rosto do Shinra na tela dividida da mesma cena
+	{ Name = "Rosto", Slot = "Mascara", Id = 116599916658413 }, -- Shinra Kusakabe Angry: gritando, com os dentes em ponta, 3D (Sapturnal)
 }, Fornalha = { -- Benimaru: kimono azul-escuro com um ombro de fora
 	{ Name = "Cabelo", Slot = "Cabelo", Id = 18608458957 }, -- Benimaru Hair, 3D (Blazy UGC)
 	{ Name = "Kimono", Slot = "Frente", Id = 75878844327024 }, -- Benimaru Shirt, 3D (Fijis Domain)
@@ -538,7 +545,7 @@ GameConfig.RoupaLutadores = { Ruptura = { -- Sukuna: o kimono claro de gola azul
 -- As fitas das costas são do FitasBansho (com física): as da loja (107370773074074 e 77257098938508) são duras e não balançam. A voz fica em ReplicatedStorage > SonsDoShinra
 -- a cor da pele que combina com as peças da forma desperta que mostram o corpo
 GameConfig.PeleDesperta = { RastroSolar = Color3.fromRGB(66, 76, 79), MolaRubra = Color3.fromRGB(214, 168, 136) } :: { [string]: Color3 }
-GameConfig.Banshoman = { Power = "RastroSolar", Attribute = "Banshoman", Time = 90, Scene = 9.4, Swap = 3.7 }
+GameConfig.Banshoman = { Power = "RastroSolar", Attribute = "Banshoman", Time = 98, Scene = 17.6, Swap = 9.8 }
 -- a cor da pele enquanto o modo está ligado; por cima dela o SabioCliente põe a pele acesa (rosto, mãos e pés) e a calça 3D (malhas SeaMeshes.Rikudou)
 GameConfig.PeleModos = { Rikudou = Color3.fromRGB(255, 214, 64) } :: { [string]: Color3 }
 -- GAMABUNTA (tecla G, só com o Modo Sábio): o sapo do arquivo do dono do jogo cai do céu e leva você na cabeça. Os números dele estão em GameConfig.Guardioes.Gamabunta

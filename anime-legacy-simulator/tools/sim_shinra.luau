@@ -68,28 +68,68 @@ RS.Remotes.AwakenRequest:FireServer() SIM.frames(5)
 check(p:GetAttribute("Banshoman") ~= true, "sem energia o segundo não sai (quem decide é o servidor)")
 ask()
 check(p:GetAttribute("Banshoman") == true and GameConfig.kitOf(p) == "Banshoman", "segundo Ctrl: Shinra Banshoman e os golpes dele")
-SIM.frames(120)
+-- a cena (17,6 s): os três, a tela dividida, as almas, o ovo, ele falando
+local at = 5 -- quadros já passados desde o pedido
+local function to(sec) local n = math.floor(sec * 60) - at if n > 0 then SIM.frames(n) at += n end end
+local function find(name) for _, d in ipairs(workspace:GetDescendants()) do if d.Name == name then return d end end return nil end
+local gui = p.PlayerGui
+local hud = {} for _, g in ipairs(gui:GetChildren()) do if g:IsA("ScreenGui") and g.Enabled then hud[g] = true end end
+to(1.8)
 check(not worn().Chifres and not Fitas.has(char), "no começo da cena ainda é a roupa de antes")
-SIM.frames(50)
-check(Fitas.has(char), "aos 2,6 s as fitas saem das costas")
-SIM.frames(65)
+local sho, mae = find("AtorSho"), find("AtorMae")
+check(sho and mae, "o Sho e a mãe aparecem ao lado dele")
+if sho and mae then
+	local r = char.HumanoidRootPart.CFrame
+	local a, b = r:PointToObjectSpace(sho.HumanoidRootPart.Position), r:PointToObjectSpace(mae.HumanoidRootPart.Position)
+	check(a.X > 4 and b.X < -4 and math.abs(a.X + b.X) < 0.5, "um de cada lado, ele no meio", { a, b })
+end
+to(4.2)
+local screen = gui:FindFirstChild("TelaBansho")
+check(screen ~= nil, "a tela da cena existe")
+local faces = 0
+for _, d in ipairs(screen and screen:GetDescendants() or {}) do if d:IsA("ViewportFrame") and d.CurrentCamera and d:FindFirstChildWhichIsA("Model") and d:FindFirstChildWhichIsA("Model"):FindFirstChild("Head") then faces += 1 end end
+check(faces == 3, "tela dividida: três janelas com a cabeça dos modelos do Roblox", faces)
+local shown = screen and screen:FindFirstChild("Sho", true)
+local dark = shown and shown.ImageColor3
+to(5.2)
+check(shown and dark.R < 0.5 and shown.ImageColor3.R > 0.9, "primeiro na sombra, depois gritando na luz", shown and shown.ImageColor3)
+local open = 0 for g in pairs(hud) do if g.Parent and g.Enabled then open += 1 end end
+check(open <= 1, "o resto da interface some durante a cena", open)
+local words = 0 for _, d in ipairs(screen and screen:GetDescendants() or {}) do if d:IsA("TextLabel") or d:IsA("TextButton") then words += 1 end end
+check(words == 0, "nada escrito na tela da cena", words)
+to(6.4)
+check(find("AlmaBansho") and find("CeuBansho"), "as três almas giram dentro do céu da cena")
+check(not find("AtorSho") and not find("AtorMae"), "os dois saem de cena quando as almas aparecem")
+check((char.Torso.LocalTransparencyModifier or 0) == 1, "ele vira alma: o corpo some")
+to(8.4)
+local egg = find("OvoBansho")
+check(egg ~= nil and find("ArcoAlma") and find("FumacaAlma"), "a esfera da ressonância aparece, com os arcos e a fumaça")
+to(9.6)
+check(not Fitas.has(char) and not worn().Chifres, "antes de nascer: nem fitas nem roupa nova")
+to(10.2)
 local w = worn()
-check(w.Chifres and w.Rosto and w.Corpo and w.Braco1 and w.Braco2 and w.Saia, "aos 3,7 s entra a roupa da loja inteira")
-check(Fitas.has(char), "as fitas seguem no corpo depois da troca")
-SIM.frames(30)
+check(w.Chifres and w.Rosto and w.Corpo and w.Braco1 and w.Braco2 and w.Saia, "aos 9,8 s ele nasce com a roupa da loja inteira")
+check(Fitas.has(char) and (char.Torso.LocalTransparencyModifier or 0) == 0, "as fitas saem das costas e o corpo volta a aparecer")
+to(10.8)
+check(not find("OvoBansho"), "a casca some")
 local lips = char:FindFirstChild("BocaBansho")
 check(lips ~= nil, "a boca que fala aparece")
 local seen, kinds = {}, 0
-for _ = 1, 110 do
-	SIM.frames(1)
+for _ = 1, 330 do
+	SIM.frames(1) at += 1
 	local g = lips and lips.Parent and lips:FindFirstChildOfClass("SurfaceGui")
 	for _, l in ipairs(g and g:GetChildren() or {}) do if l.Visible and not seen[l.Name] then seen[l.Name] = true kinds += 1 end end
 end
 check(kinds == 4, "ela passa pelos quatro desenhos", kinds)
 local function texts(root, list) for _, d in ipairs(root:GetDescendants()) do if d:IsA("TextLabel") and string.find(string.upper(d.Text or ""), "BANSHO") then table.insert(list, d.Text) end end return list end
 check(#texts(p.PlayerGui, {}) == 0, "nenhum título na tela durante a cena", table.concat(texts(p.PlayerGui, {}), "|"))
-SIM.frames(330)
+check(char:GetAttribute("EmCena") == true, "ainda em cena aos 16 s")
+to(18.2)
 check(char:GetAttribute("EmCena") == nil and not char:FindFirstChild("BocaBansho") and not char:FindFirstChild("VultoBansho"), "acabou a cena: nada dela fica")
+check(not gui:FindFirstChild("TelaBansho"), "a tela da cena fecha")
+for _, n in ipairs({ "CeuBansho", "AlmaBansho", "OvoBansho", "ArcoAlma", "FumacaAlma", "AtorSho", "AtorMae" }) do check(not find(n), "nada sobra no mapa: " .. n) end
+local back = true for g in pairs(hud) do if g.Parent and not g.Enabled then back = false end end
+check(back, "a interface volta")
 
 -- FITAS
 local function low() local y = 1e9 for _, b in ipairs(Fitas.points(char)) do for _, q in ipairs(b) do y = math.min(y, q.Y) end end return y end

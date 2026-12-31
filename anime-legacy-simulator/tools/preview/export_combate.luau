@@ -81,6 +81,12 @@ local function export(name, eye, look, fov)
 	for _, d in ipairs(fxFolder:GetDescendants()) do
 		if d:IsA("BasePart") and string.sub(d.Parent.Name, 1, 6) == "Ichigo" then
 			table.insert(list, (owned(d, d.CFrame)))
+		elseif d:IsA("BasePart") and d:GetAttribute("MalhaFoto") then -- desenhada como malha no fim
+		elseif d:IsA("BasePart") and d.Parent and string.sub(d.Parent.Name, 1, 4) == "Ator" and d:FindFirstChildOfClass("SpecialMesh") then -- caroço oval e cabeça dos atores da cena do Shinra
+			if d.Transparency < 1 then
+				local head = d.Name == "Head"
+				table.insert(list, part(if head then "Head" else "Ball", if head then V(1.2, 1.2, 1.2) else d.Size, d.CFrame, d.Color, d.Material.Name, 0))
+			end
 		elseif d:IsA("BasePart") and (d.Transparency or 0) < 1 then
 			local giant = d.Parent and d.Parent.Name == "Colosso"
 			local own = if d.Parent and (d.Parent.Name == "QuatroCaudas" or d.Parent.Name == "CaudaSolta") then "Sea:QuatroCaudas/" .. d.Name elseif d.Parent and d.Parent.Name == "FeraGolpe" then "Sea:FeraGolpes/" .. d.Name elseif d.Parent and ({ GuardiaoKakashi = 1, GuardiaoShisui = 1, GuardiaoItuchi = 1, Gamabunta = 1, Kurama = 1 })[d.Parent.Name] then "Sea:" .. d.Parent.Name .. "/" .. d.Name elseif d.Parent and d.Parent.Name == "Desperto" then "Sea:Desperto/" .. d.Name elseif d.Parent and d.Parent.Name == "Enko" then "Sea:Raposa/" .. d.Name elseif d.Parent and d.Parent.Name == "Vigia" and d.Name ~= "Brilho" then "Sea:Vigia/" .. (if ({ Raio = 1, Nucleo = 1, Cabo = 1 })[string.sub(d.Name, 2)] then string.sub(d.Name, 2) else d.Name) elseif d.Parent and d.Parent.Name == "Imperfeito" then "Sea:Imperfeito/" .. d.Name elseif d.Parent and d.Parent.Name == "Armadura" then (if string.sub(d.Name, 1, 5) == "Corda" then "Block" else "Sea:Armadura/" .. (if string.sub(d.Name, 1, 6) == "Flecha" then "Flecha" else d.Name)) elseif string.sub(d.Name, 1, 7) == "Regente" then "Sea:Regente/" .. string.sub(d.Name, 8) elseif d.Parent and string.sub(d.Parent.Name, 1, 6) == "Legiao" then "Sea:" .. d.Parent.Name .. "/" .. d.Name else nil
@@ -1080,8 +1086,9 @@ if REAL then -- expansão de domínio com o ClientController real: sinal de mão
 		end
 		RUBBER_MESH = function()
 			local suits = {}
-			local folder = me:FindFirstChild("FitasBansho")
-			for _, d in ipairs(folder and folder:GetChildren() or {}) do
+			local list = {}
+			for _, d in ipairs(workspace:GetDescendants()) do if d:IsA("BasePart") and d:GetAttribute("MalhaFoto") and d.Transparency < 1 then table.insert(list, d) end end
+			for _, d in ipairs(list) do
 				local m = MADE[d:GetAttribute("MalhaFoto") or 0]
 				if m then
 					local lo, hi = V(1e9, 1e9, 1e9), V(-1e9, -1e9, -1e9)
@@ -1093,10 +1100,10 @@ if REAL then -- expansão de domínio com o ClientController real: sinal de mão
 							local w = d.CFrame:PointToWorldSpace(V(q.X * d.Size.X / size.X, q.Y * d.Size.Y / size.Y, q.Z * d.Size.Z / size.Z))
 							local col = m.colors3[m.faces3[f][k]]
 							table.insert(v, string.format("%.3f,%.3f,%.3f", w.X, w.Y, w.Z))
-							table.insert(c, string.format("%.2f,%.2f,%.2f", col.R, col.G, col.B))
+							table.insert(c, string.format("%.2f,%.2f,%.2f", col.R * d.Color.R, col.G * d.Color.G, col.B * d.Color.B))
 						end
 					end
-					table.insert(suits, string.format('{"v":[%s],"c":[%s]}', table.concat(v, ","), table.concat(c, ",")))
+					table.insert(suits, string.format('{%s"v":[%s],"c":[%s]}', (if d.Name == "CeuBansho" then '"sky":1,' elseif d.Material == Enum.Material.Neon then '"lit":1,' else "") .. string.format('"o":%.2f,', 1 - d.Transparency), table.concat(v, ","), table.concat(c, ",")))
 				end
 			end
 			return '"suits":[' .. table.concat(suits, ",") .. "],"
@@ -1111,15 +1118,38 @@ if REAL then -- expansão de domínio com o ClientController real: sinal de mão
 			p:SetAttribute("Awakened", true)
 			if second then p:SetAttribute("BanshomanAt", workspace:GetServerTimeNow()) p:SetAttribute("Banshoman", true) end
 		end
+		local function settle() -- o simulador não resolve juntas nem soldas: monta os bonecos da cena como o Roblox faria
+			for _, m in ipairs(workspace:GetDescendants()) do
+				if m:IsA("Model") and string.sub(m.Name, 1, 4) == "Ator" then
+					for pass = 1, 3 do for _, j in ipairs(m:GetDescendants()) do
+						if (j:IsA("Motor6D") or j:IsA("Weld")) and j.Part0 and j.Part1 then j.Part1.CFrame = j.Part0.CFrame * j.C0 * (j.C1 or CFrame.new()):Inverse() end
+					end end
+				end
+			end
+		end
 		if GUERRA == "azul" or GUERRA == "cena" then
 			local cena = GUERRA == "cena"
 			wake(cena)
 			fire:FireClient(p, p, "RastroSolar", if cena then "Awaken2" else "Awaken", ORIGIN)
-			local list = if cena then { 30, 75, 100, 130, 158, 172, 200, 218, 224, 250, 280, 330, 366, 380, 420, 450, 470, 490, 500, 550 } else { 15, 36, 44, 50, 62, 80, 100, 120 }
+			local list = if cena then { 40, 66, 90, 130, 150, 170, 200, 358, 370, 384, 400, 414, 424, 434, 446, 460, 475, 490, 505, 520, 535, 550, 565, 580, 596, 615, 635, 710, 800, 850, 880, 920, 950, 980, 1022, 1040 } else { 15, 36, 44, 50, 62, 80, 100, 120 }
 			for f = 1, list[#list] do
 				SIM.frames(1)
-				if cena and f == 222 then grey() end
-				if table.find(list, f) then export(string.format("luta_shinra_%s_%03d", GUERRA, f)) end
+				if cena and f == 590 then grey() end
+				if table.find(list, f) then settle() export(string.format("luta_shinra_%s_%03d", GUERRA, f)) end
+			end
+			return
+		end
+		if GUERRA == "rostos" then -- as três janelas da tela dividida (TelaBansho), sem as roupas da loja
+			local Atores, Tela = require(RS.Modules.AtoresBansho), require(RS.Modules.TelaBansho)
+			me:PivotTo(CFrame.new(0, 3, 400))
+			for _, who in ipairs({ "Sho", "Shinra", "Mae" }) do
+				local actor, lens = Atores[string.lower(who)](require(RS.Modules.Vfx).kit.folder()), Tela.Lens[who]
+				local move = CFrame.new(0, 40, 0)
+				for _, d in ipairs(actor.model:GetDescendants()) do if d:IsA("BasePart") then d.Anchored = true d.CFrame = move * d.CFrame end end
+				local at, turn = actor.model.Head.Position + lens[2], math.rad(lens[1])
+				export("luta_shinra_rostos_" .. who, at + V(math.sin(turn), 0.03, -math.cos(turn)) * 5, at, math.deg(2 * math.atan(lens[3] / 10)))
+				if who == "Mae" then export("luta_shinra_rostos_MaeCorpo", V(-4, 41, -9), V(0, 40, 0), 34) export("luta_shinra_rostos_MaeCabeca", V(-1.6, 42.2, -5), V(0, 41.4, 0), 32) end
+				actor.destroy()
 			end
 			return
 		end

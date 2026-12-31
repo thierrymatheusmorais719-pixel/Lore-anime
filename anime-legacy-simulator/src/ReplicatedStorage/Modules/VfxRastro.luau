@@ -722,10 +722,14 @@ Poses.RastroSolarBanshoF = { Legs = true, Back = 0.5, Keys = { { 0.5, D(30, 6, V
 local LOW = P(18, 8, V(-26, 0, 0), V(-26, 0, 0), V(-4, 0, 8), 8, V(-4, 0, -8), 8)
 local BURST = D(10, 8, V(20, 0, 0), V(26, 0, 0), V(20, 0, 74), 14, -20)
 Poses.AzulCena = { Legs = true, Shake = 1, Back = 0.4, Keys = { { 0.12, LOW }, { 0.42, D(30, 8, V(-30, 0, 0), V(-20, 0, 0), V(20, 20, 20), 60, 20) }, { 0.46, BURST, true }, { 0.9, BURST }, { 1, STAND } } }
-local HANG = P(6, 4, V(-16, 0, 0), V(-24, 0, 0), V(-8, 0, 14), 12, V(-8, 0, -14), 12, { up = 2.4 })
 local ARCH = P(18, -8, V(30, 0, 0), V(28, 0, 0), V(-34, 0, 72), 12, V(-34, 0, -72), 12, { up = 3 })
 local CALM = P(8, 4, V(2, 0, 0), V(-4, 0, 0), V(-6, 0, 18), 14, V(-6, 0, -18), 14, { up = 3 })
-Poses.BanshoCena = { Legs = true, Back = 0.4, Keys = { { 0.04, LOW }, { 0.15, LOW }, { 0.285, HANG }, { 0.3, ARCH, true }, { 0.41, ARCH }, { 0.43, CALM }, { 0.68, CALM }, { 0.72, P(8, 4, V(6, -8, 0), V(2, 8, 0), V(6, 0, 26), 20, V(-10, 0, -22), 16, { up = 3 }) },
-	{ 0.86, D(14, -6, V(18, 0, 0), V(16, 0, 0), V(150, 0, 40), 12, -20, { up = 4.4 }) }, { 0.9, D(54, 22, V(-30, 0, 0), V(18, 0, 0), V(-30, 0, 50), 14, 0, { up = -0.2 }), true }, { 0.96, D(46, 20, V(-22, 0, 0), V(16, 0, 0), V(-26, 0, 44), 16, 0) }, { 1, STAND } } }
+-- de mãos dadas com a mãe (esquerda) e com o Sho (direita); sobem na luz; dentro do ovo; e o corpo novo parado no ar
+local ONE = P(12, 6, V(-4, 6, 0), V(-6, 14, 0), V(-30, 0, 8), 30, V(0, 0, -76), 4)
+local HOLD = P(16, 6, V(2, 0, 0), V(4, 0, 0), V(0, 0, 76), 4, V(0, 0, -76), 4)
+local LIFTED = P(6, 4, V(12, 0, 0), V(22, 0, 0), V(0, 0, 84), 4, V(0, 0, -84), 4, { up = 2.6 })
+local function sec(t: number): number return t / 17.6 end -- GameConfig.Banshoman.Scene
+Poses.BanshoCena = { Legs = true, Back = 0.4, Keys = { { sec(0.25), ONE, true }, { sec(1.12), ONE }, { sec(1.3), HOLD, true }, { sec(2.4), HOLD }, { sec(3.5), LIFTED }, { sec(5.8), LIFTED }, { sec(6), ARCH }, { sec(10.4), ARCH }, { sec(10.6), CALM },
+	{ sec(13.9), CALM }, { sec(14.2), P(8, 4, V(4, -6, 0), V(2, 6, 0), V(6, 0, 26), 20, V(-10, 0, -22), 16, { up = 3 }) }, { sec(16.8), CALM }, { sec(17), D(54, 22, V(-30, 0, 0), V(18, 0, 0), V(-30, 0, 50), 14, 0, { up = -0.2 }), true }, { sec(17.4), D(46, 20, V(-22, 0, 0), V(16, 0, 0), V(-26, 0, 44), 16, 0) }, { 1, STAND } } }
 
 return VfxRastro

@@ -1635,11 +1635,16 @@ O clique é a luta comum; os botões de golpe e o Despertar ficam escondidos e o
 o `SemGolpes`. Teste: `tools/sim_novos.luau`.
 
 **Shinra (RastroSolar): dois Despertares** (golpes em `VfxRastro`, malhas de `tools/fauna/rastro.py`). Kit normal de fogo laranja; o 1º Despertar troca para as
-chamas azuis (`CenaBansho.azul`, 2,1 s); com a barra cheia de novo, a mesma tecla faz o 2º, Shinra Banshoman (`CenaBansho.play`, 9,4 s, sem texto na tela), que troca os
+chamas azuis (`CenaBansho.azul`, 2,1 s); com a barra cheia de novo, a mesma tecla faz o 2º, Shinra Banshoman (`CenaBansho.play`, 17,6 s, sem texto na tela; a ordem está no fim desta seção), que troca os
 golpes por `PowerConfig.BanshoKits.RastroSolar` e veste os itens da loja listados com `Forma = "Desperto"` em `GameConfig.RoupaLutadores`. O servidor decide a troca
 (atributos `Banshoman` e `BanshomanAt`). As quatro fitas têm física própria (`FitasBansho`: vento, peso, corpo e chão). A boca que mexe é `RostoBansho`: quatro desenhos em cima do
 rosto da loja; com voz ela segue o volume do som, sem voz segue o tempo da fala. **Falta o áudio da voz**: ponha o Id no Sound `SoundService.SonsDoShinra.VozTransformacao`.
 Teste: `tools/sim_shinra.luau`. Fotos: `CENA=combate PARTES=shinra-base` (ou `alta`, `bansho`, `azul`, `cena`, `fitas`).
+
+**Ordem da cena do 2º Despertar:** a mãe e o Sho dão as mãos para ele → coluna dourada → tinta e tela dividida com o rosto dos três modelos → as três almas giram (ressonância) → a esfera de três cores
+tomba, cresce e racha → ele nasce de dentro, já com a roupa da loja (9,8 s) → fala, com o sorriso aceso entre um corte e outro → a câmera sobe pelo corpo → ele cai de pé. Arquivos: `AtoresBansho` (o Sho, com itens da loja,
+e a mãe), `MaeBansho` (as malhas dela), `TelaBansho` (tela dividida, sorriso e tinta; os três rostos são modelos em `ViewportFrame`), `OvoBansho` (almas, esfera, arcos e fumaça) e `CeuBansho` (os céus). Quem desliga a câmera de cinema vê
+a cena sem a tela dividida e sem os céus. **Jogo publicado:** ligue *Security > Allow Mesh / Image APIs* e *Avatar > R6* nas configurações da experiência; `AvisoDono` avisa só o dono quando falta uma delas.
 
 **Vigia da Tempestade** (`VigiaAlado`, malhas de `tools/fauna/vigia.py`; tecla C, Spectral Warrior, do ArcoVoltaico no Despertar): o guardião de corpo inteiro,
 esculpido pela folha de referência do dono do jogo: dois braços, rosto pela imagem do dono (testa lisa com a pedra de cinco lados, sobrancelha pesada em V, chaminhas na testa, focinho em quina, três furos em pé de cada lado e um no queixo, `rosto` em `vigia.py`), sem dentes,

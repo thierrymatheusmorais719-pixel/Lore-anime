@@ -1345,7 +1345,7 @@ function Peso.shinra(who: any, mine: boolean, second: boolean)
 		return
 	end
 	local scene = Peso.Bansho
-	local lens = if mine then { shake = shake, flash = screenFlash } else nil
+	local lens = if mine then { shake = shake, flash = screenFlash, cine = player:GetAttribute("Shake") ~= "Zero" and not require(Modules:WaitForChild("Ajustes")).calm() } else nil
 	local time = if second then scene.Time else scene.Azul
 	if second then
 		scene.play(who, char, lens)
