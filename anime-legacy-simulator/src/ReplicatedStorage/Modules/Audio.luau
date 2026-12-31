@@ -198,8 +198,51 @@ function Audio.loop(name: string, part: BasePart, volume: number, pitch: number?
 	end
 end
 
+-- A MÚSICA DE UM MOMENTO (a expansão de domínio): entra inteira e cala a música do lugar até acabar. Devolve (parar, volume de 0 a 1)
+local songs = 0
+function Audio.song(song: { Id: string, Reserva: string, Volume: number }): (() -> (), (share: number) -> ())
+	local s = Instance.new("Sound")
+	s.Name = "MusicaDominio"
+	local own = if string.match(song.Id, "^%d+$") then "rbxassetid://" .. song.Id else song.Id -- aceita só o número também
+	s.SoundId, s.Looped, s.Volume, s.SoundGroup = if own ~= "" then own else song.Reserva, true, song.Volume, bus("Dominio", master)
+	s.Parent = buses.Musica.Parent
+	songs += 1
+	TweenService:Create(buses.Musica, TweenInfo.new(0.4), { Volume = 0 }):Play()
+	s:Play()
+	local over = false
+	if own ~= "" then
+		task.delay(3, function() -- não carregou (o Roblox bloqueou, ou o áudio não foi liberado para este jogo)
+			if not over and not s.IsLoaded then
+				s.SoundId = song.Reserva
+				s:Play()
+			end
+		end)
+	end
+	return function()
+		if over then
+			return
+		end
+		over = true
+		songs -= 1
+		TweenService:Create(s, TweenInfo.new(1), { Volume = 0 }):Play()
+		if songs == 0 then
+			TweenService:Create(buses.Musica, TweenInfo.new(2), { Volume = 1 }):Play()
+		end
+		task.delay(1.1, function()
+			s:Destroy()
+		end)
+	end, function(share: number)
+		if not over then
+			s.Volume = song.Volume * share
+		end
+	end
+end
+
 -- abaixa a música por um instante para o golpe aparecer
 function Audio.duck()
+	if songs > 0 then
+		return -- a música do domínio não abaixa, e a do lugar continua calada
+	end
 	buses.Musica.Volume = 0.45
 	TweenService:Create(buses.Musica, TweenInfo.new(1.8, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { Volume = 1 }):Play()
 end

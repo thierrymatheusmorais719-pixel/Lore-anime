@@ -5,7 +5,7 @@
 --   repel   Fuga: flecha de fogo que é puxada, voa reta e explode
 --   merge   Corte: uma lua cheia vira crescente gigante e atravessa tudo
 --   domain  Expansão de Domínio: Santuário Malevolente: o templo das quatro bocas, modelo do dono do jogo (malha "Templo", tools/fauna/templo_dono.py), sob uma lua de sangue, com
---           juncos vermelhos, névoa e cortes em ondas. A casca preta (VfxCupula) fica inteira e só quebra no fim, toda de uma vez
+--           juncos vermelhos, sobre água escura que reflete tudo (VfxAgua), e os cortes do arquivo do dono (VfxSukuna) o tempo todo. A casca preta (VfxCupula) fica inteira e só quebra no fim, toda de uma vez
 
 local Vfx = require(script.Parent:WaitForChild("Vfx"))
 local VfxInfinito = require(script.Parent:WaitForChild("VfxInfinito"))
@@ -13,6 +13,10 @@ local VfxExplosao = require(script.Parent:WaitForChild("VfxExplosao"))
 local VfxCupula = require(script.Parent:WaitForChild("VfxCupula"))
 local VfxMalha = require(script.Parent:WaitForChild("VfxMalha"))
 local VfxResto = require(script.Parent:WaitForChild("VfxResto"))
+local VfxAgua = require(script.Parent:WaitForChild("VfxAgua"))
+local VfxSukuna = require(script.Parent:WaitForChild("VfxSukuna"))
+local Audio = require(script.Parent:WaitForChild("Audio"))
+local Ajustes = require(script.Parent:WaitForChild("Ajustes"))
 local kit = Vfx.kit
 local TEX = kit.TEX
 
@@ -354,6 +358,7 @@ function VfxCeifa.domain(key: any, center: Vector3, facing: Vector3, radius: num
 	local pieces: { BasePart } = {} -- afunda no chão quando a casca quebra
 	local effects: { Instance } = {}
 	local restore: () -> () = function() end
+	local water: VfxAgua.Water? = nil
 	local shell = VfxCupula.new(ground, radius, { Color = NIGHT, Glow = ROSE, Open = OPEN, Life = life })
 	kit.flash(center, CRIMSON, 9)
 	kit.groundRing(ground, ROSE, radius, OPEN, 1.4)
@@ -364,10 +369,6 @@ function VfxCeifa.domain(key: any, center: Vector3, facing: Vector3, radius: num
 		end
 		restore = VfxInfinito.hideScenery(center, radius)
 		kit.flash(center, WHITE, 10)
-		local floor = kit.solid(Enum.PartType.Cylinder, Enum.Material.SmoothPlastic, Color3.fromRGB(34, 9, 11), Vector3.new(0.3, radius * 2, radius * 2),
-			CFrame.new(ground + Vector3.new(0, 0.15, 0)) * CFrame.Angles(0, 0, math.rad(90)), life)
-		floor.Reflectance = 0.14 -- água rasa e escura
-		table.insert(sky, floor)
 		local heaven = VfxMalha.new("Ceu", CFrame.new(ground), Vector3.one * radius, { Color = WHITE, Life = life })
 		if heaven then
 			table.insert(sky, heaven.part)
@@ -426,15 +427,21 @@ function VfxCeifa.domain(key: any, center: Vector3, facing: Vector3, radius: num
 		for _, p in ipairs(moon.parts) do
 			table.insert(sky, p)
 		end
-		local glow = kit.emitter(kit.at(kit.anchor(moonFace * CFrame.new(radius * 0.1, 0, -1), life)), TEX.glow, CRIMSON, { Lifetime = NumberRange.new(life), Speed = NumberRange.new(0),
-			Size = kit.seq(0, radius * 0.8, 1, radius * 0.9), Transparency = kit.seq(0, 0.8, 0.9, 0.8, 1, 1) })
+		-- o piso de água, com o templo e a lua refletidos
+		local pool = VfxAgua.new(ground, radius, { Life = life, Temple = home, Scale = size, Front = 2.2, Moon = { At = spot, Radius = radius * 0.27, Color = Color3.fromRGB(176, 8, 16) } })
+		water = pool
+		for _, p in ipairs(pool.parts) do
+			table.insert(sky, p)
+		end
+		local glow = kit.emitter(kit.at(kit.anchor(moonFace * CFrame.new(radius * 0.1, 0, -1), life)), TEX.glow, CRIMSON, { Rate = 0.5, Lifetime = NumberRange.new(6), Speed = NumberRange.new(0),
+			Size = kit.seq(0, radius * 0.8, 1, radius * 0.9), Transparency = kit.seq(0, 1, 0.3, 0.92, 0.7, 0.92, 1, 1) })
 		glow:Emit(1)
 		table.insert(effects, glow)
 
 		-- touceiras de junco escuro com espiga vermelha, mais altas perto da borda
 		local reeds: { { stem: VfxMalha.Shape, ear: VfxMalha.Shape, base: CFrame, size: Vector3, r: number, seed: number } } = {}
 		for i = 1, 62 do
-			local a, r = i * 2.39996, radius * (0.26 + 0.68 * math.sqrt(i / 62))
+			local a, r = i * 2.39996, radius * (0.6 + 0.35 * math.sqrt(i / 62)) -- só na beira: o meio é água limpa
 			local at = ground + Vector3.new(math.cos(a) * r, 0, math.sin(a) * r)
 			if (at - foot).Magnitude > 6.6 * size then
 				local h = 2.6 + r / radius * 4.6 + math.random() * 1.6
@@ -453,16 +460,16 @@ function VfxCeifa.domain(key: any, center: Vector3, facing: Vector3, radius: num
 		local flies = kit.emitter(kit.at(kit.anchor(CFrame.new(ground + Vector3.new(0, 5, 0)), life)), TEX.star, HONEY, { Rate = 26, Lifetime = NumberRange.new(2, 3.5),
 			Speed = NumberRange.new(4, 13), Size = kit.seq(0, 0, 0.2, 0.7, 0.8, 0.6, 1, 0), Brightness = 3 })
 		table.insert(effects, flies)
-		-- névoa baixa que cobre o chão
+		-- névoa rala junto da borda: a água do meio fica limpa para se ver o reflexo
 		for i = 1, 6 do
 			local a = i / 6 * math.pi * 2
-			local mist = kit.emitter(kit.at(kit.anchor(CFrame.new(ground + Vector3.new(math.cos(a), 0.05, math.sin(a)) * radius * 0.55), life)), TEX.smoke, Color3.fromRGB(105, 26, 26), { Rate = 5,
+			local mist = kit.emitter(kit.at(kit.anchor(CFrame.new(ground + Vector3.new(math.cos(a), 0.05, math.sin(a)) * radius * 0.86), life)), TEX.smoke, Color3.fromRGB(105, 26, 26), { Rate = 3,
 				Lifetime = NumberRange.new(2.5, 4), Speed = NumberRange.new(0.8, 2.4), SpreadAngle = Vector2.new(0, 180), EmissionDirection = Enum.NormalId.Front, Size = kit.seq(0, 6, 1, 11),
 				RotSpeed = NumberRange.new(-12, 12), Transparency = kit.seq(0, 1, 0.25, 0.72, 0.7, 0.78, 1, 1), LightEmission = 0.1 })
 			table.insert(effects, mist)
 		end
 
-		-- colheita: a cada onda os juncos se deitam do centro para fora e luas passam cortando
+		-- a cada onda os juncos se deitam do centro para fora
 		local waveAt = os.clock()
 		task.spawn(function() -- um relógio só mexe todas as touceiras
 			while not ended and #reeds > 0 and reeds[1].stem.part.Parent do
@@ -476,22 +483,30 @@ function VfxCeifa.domain(key: any, center: Vector3, facing: Vector3, radius: num
 				task.wait()
 			end
 		end)
+		-- OS CORTES: os mesmos do Dismantle e do Cleave (arquivo do dono), sem parar, cada hora num lugar da cúpula; de tempos em tempos o estouro inteiro atravessa o domínio
 		task.spawn(function()
-			local t0 = os.clock()
-			local wave = 0
+			local t0, n = os.clock(), 0
 			while not ended and os.clock() - t0 < duration - 1.4 do
-				wave += 1
-				waveAt = os.clock()
-				kit.groundRing(ground, wave % 2 == 0 and PALE or CRIMSON, radius * 0.92, 0.9, 0.5)
-				for i = 1, 3 do
-					local a = wave * 0.9 + i * math.pi * 2 / 3
-					local out = Vector3.new(math.cos(a), 0, math.sin(a))
-					local across = Vector3.new(-out.Z, 0, out.X)
-					kit.blade(center + out * radius * 0.45 - across * radius * 0.4 + Vector3.new(0, 2, 0), across, radius * 0.8, 7, 1.3, i == 1 and PALE or CRIMSON, 0.55, math.rad(90))
-					gash(ground + out * radius * 0.45, across, radius * 0.7, 0.45, 1.8)
-					sparks(center + out * radius * 0.45, ROSE, 20, 50)
+				n += 1
+				if n % 5 == 1 then
+					waveAt = os.clock()
 				end
-				task.wait(1.15)
+				local a = n * 2.39996 + math.random() * 0.6
+				local r = radius * (0.12 + 0.62 * math.sqrt(math.random()))
+				local p = center + Vector3.new(math.cos(a) * r, 1 + math.random() * 7, math.sin(a) * r)
+				local turn = math.random() * math.pi * 2
+				local dir = Vector3.new(math.cos(turn), 0, math.sin(turn))
+				if n % 9 == 5 then
+					local from = center + Vector3.new(math.cos(a), 0, math.sin(a)) * radius * 0.6
+					VfxSukuna.release(from, (center - from).Unit, 1, true)
+					Audio.play("SusanooCorte", 0.35, 1.05, from)
+				else
+					VfxSukuna.slash(p, dir, 0.7 + math.random() * 0.3)
+					if n % 2 == 0 then
+						Audio.play("Lamina", 0.3, 0.9 + math.random() * 0.3, p)
+					end
+				end
+				task.wait(if Ajustes.calm() or Ajustes.flash() < 1 then 0.7 else 0.24) -- quem pediu menos clarões vê menos cortes
 			end
 		end)
 	end)
@@ -502,6 +517,9 @@ function VfxCeifa.domain(key: any, center: Vector3, facing: Vector3, radius: num
 		end
 		ended = true
 		restore()
+		if water then
+			water.stop()
+		end
 		shell.shatter() -- a casca inteira, no mesmo instante
 		for _, p in ipairs(sky) do
 			p:Destroy()

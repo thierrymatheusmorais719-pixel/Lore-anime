@@ -1,17 +1,17 @@
 --!strict
 -- VfxSukuna (ModuleScript) — ReplicatedStorage > Modules > VfxSukuna
 -- OS GOLPES DO SUKUNA, com os efeitos e as animações dos arquivos do dono do jogo (ReplicatedStorage > Modelos > SukunaChute, SukunaCleave e SukunaFuga, feitos por
--- tools/modelos; AnimationSystem > SukunaPack, feito por tools/anim). O clique termina no chute giratório; o Cleave solta o estouro do arquivo; o Dismantle é o salto do arquivo
--- (que veio sem efeito) com cortes que voam, montados aqui; a flecha de fogo nasce entre as mãos, voa e queima o chão. As peças são reaproveitadas e se apagam sozinhas
+-- tools/modelos; AnimationSystem > SukunaPack, feito por tools/anim). TODOS os cortes (clique, Cleave, Dismantle, combos e os do domínio) são só as partículas de SukunaCleaveVFX.rbxm, com as cores,
+-- as imagens e os tempos do arquivo: nada é desenhado por cima. O Dismantle é o salto do arquivo dismantlejump.rbxm, que veio sem efeito. A flecha de fogo nasce entre as mãos, voa e queima o chão. As peças são reaproveitadas e se apagam sozinhas
 -- depois de um tempo sem uso. Só desenho: dano, alcance e tempo são do servidor. Roda só no CLIENTE.
 
+local ContentProvider = game:GetService("ContentProvider")
 local K = require(script.Parent:WaitForChild("LutaKit"))
 local Audio = require(script.Parent:WaitForChild("Audio"))
 local GameConfig = require(script.Parent:WaitForChild("GameConfig"))
 local Graphics = require(script.Parent:WaitForChild("Graphics"))
 local ImpactoSolo = require(script.Parent:WaitForChild("ImpactoSolo"))
 local Modelos = require(script.Parent:WaitForChild("Modelos"))
-local VfxDesenho = require(script.Parent:WaitForChild("VfxDesenho"))
 local kit, V, CF, ANG, rand = K.kit, K.V, K.CF, K.ANG, K.rand
 local rad = math.rad
 
@@ -20,10 +20,10 @@ local VfxSukuna = {}
 VfxSukuna.Clips = { "Punch1", "Punch2", "SukunaCorte", "SukunaRajada", "SukunaCorteB", "SukunaChute" }
 VfxSukuna.Poses = { RupturaBaseZ = "SukunaDesmantelar", RupturaBaseX = "SukunaCleave", RupturaBaseC = "SukunaComboLento", RupturaAltaZ = "SukunaCleaveRapido", RupturaAltaX = "SukunaCombo" } -- animação de cada habilidade
 
-local INK, WHITE, BLOOD, COAL = Color3.fromRGB(8, 6, 10), Color3.new(1, 1, 1), Color3.fromRGB(196, 12, 24), Color3.fromRGB(40, 8, 12)
+local WHITE, BLOOD, COAL = Color3.new(1, 1, 1), Color3.fromRGB(196, 12, 24), Color3.fromRGB(40, 8, 12)
 local FIRE, WARM = Color3.fromRGB(255, 84, 24), Color3.fromRGB(255, 208, 120)
 local MOST = 8 -- cópias de cada peça ao mesmo tempo, somando todos os jogadores
-local FEW: { [string]: number } = { Coluna = 3, Raios = 3 } -- o pilar de fogo é o mais pesado: menos cópias
+local FEW: { [string]: number } = { Coluna = 3, Raios = 3, Preparo = 14 } -- o pilar de fogo é o mais pesado: menos cópias
 local IDLE = 20 -- segundos sem uso até apagar as peças guardadas
 local QUICK = 0.45 -- no clique só entram as partículas que duram menos que isto: a luta continua visível
 
@@ -33,7 +33,7 @@ local QUICK = 0.45 -- no clique só entram as partículas que duram menos que is
 type Item = { e: ParticleEmitter, count: number, size: NumberSequence, speed: NumberRange, push: Vector3, z: number, last: number }
 type Rig = {
 	part: BasePart, wide: Vector3, home: CFrame, items: { Item }, pins: { { spot: Attachment, home: CFrame } }, bands: { { beam: Beam, w0: number, w1: number, long: number } },
-	scale: number, free: number, used: number,
+	scale: number, free: number, used: number, fresh: boolean,
 }
 local rigs: { [string]: { Rig } } = {}
 
@@ -52,7 +52,7 @@ local function build(model: string, piece: string): Rig?
 	end
 	local part = found:Clone() :: BasePart
 	part.Name = "Sukuna" .. piece
-	local rig: Rig = { part = part, wide = part.Size, home = part.CFrame, items = {}, pins = {}, bands = {}, scale = 1, free = 0, used = 0 }
+	local rig: Rig = { part = part, wide = part.Size, home = part.CFrame, items = {}, pins = {}, bands = {}, scale = 1, free = 0, used = 0, fresh = true }
 	for _, d in ipairs(part:GetDescendants()) do
 		if d:IsA("ParticleEmitter") then
 			d.Enabled = false
@@ -137,12 +137,21 @@ function VfxSukuna.fire(model: string, piece: string, at: CFrame, k: number, lon
 	put(rig, at)
 	local last = 0
 	for _, i in ipairs(rig.items) do
-		if i.last <= (longest or math.huge) then
-			local n = if i.count <= 3 then i.count else i.count * share
-			n = math.floor(n + math.random())
-			i.e:Emit(math.max(1, n))
-			last = math.max(last, i.last)
+		last = if i.last <= (longest or math.huge) then math.max(last, i.last) else last
+	end
+	local function burst()
+		for _, i in ipairs(rig.items) do
+			if i.last <= (longest or math.huge) then
+				local n = if i.count <= 3 then i.count else math.floor(i.count * share + math.random())
+				i.e:Emit(math.max(1, n))
+			end
 		end
+	end
+	if rig.fresh then -- o Roblox pode ignorar o estouro no mesmo quadro em que a peça nasce
+		rig.fresh = false
+		task.delay(0.03, burst)
+	else
+		burst()
 	end
 	rest(rig, math.max(last, ride or 0) + 0.05)
 	if follow then
@@ -161,7 +170,21 @@ end
 local fire = VfxSukuna.fire
 
 -- deixa uma de cada pronta, para o primeiro golpe não atrasar
+local loaded = false
 function VfxSukuna.preload()
+	if not loaded then -- várias partículas duram menos de 0,1 s: sem a imagem baixada antes, o corte não aparece
+		loaded = true
+		task.spawn(function()
+			for _, name in ipairs({ "SukunaCleave", "SukunaChute", "SukunaFuga", "SukunaPilar" }) do
+				local shelf = Modelos.find(name, 10)
+				if shelf then
+					pcall(function()
+						ContentProvider:PreloadAsync(shelf:GetDescendants())
+					end)
+				end
+			end
+		end)
+	end
 	for _, p in ipairs({ { "SukunaChute", "Corpo" }, { "SukunaChute", "Acerto" }, { "SukunaCleave", "Preparo" }, { "SukunaCleave", "Solta" }, { "SukunaCleave", "Neblina" }, { "SukunaCleave", "Braco" }, { "SukunaFuga", "Flecha" }, { "SukunaFuga", "Chao" }, { "SukunaPilar", "Coluna" }, { "SukunaPilar", "Raios" } }) do
 		local rig = take(p[1], p[2])
 		if rig then
@@ -180,27 +203,27 @@ function VfxSukuna.count(): number -- peças guardadas agora (usado nos testes)
 end
 
 --------------------------------------------------------------------------------
--- OS CORTES (feitos aqui): folha preta de fio branco, com uma vermelha por trás
+-- OS CORTES DO ARQUIVO (SukunaCleaveVFX.rbxm). O arquivo tem dois momentos, e aqui eles saem iguais: `slash` = "Prepare", os cortes finos que piscam 7 studs à
+-- frente; `release` = "Release" com a névoa dela, o estouro que varre tudo para a frente. Tamanho 1 = o do arquivo
 --------------------------------------------------------------------------------
 local function limb(model: Model?, name: string): BasePart?
 	local part = model and model:FindFirstChild(name)
 	return if part and part:IsA("BasePart") then part else nil
 end
--- um corte no ar com o meio em `p`, cruzando a frente de quem olha para `dir`; `roll` em graus, 0 = deitado
-local function cut(p: Vector3, dir: Vector3, size: number, roll: number, time: number, dark: boolean)
-	local cf = K.aim(p - dir * size * 0.55, dir) * ANG(0, 0, rad(roll)) * ANG(0, rad(90), 0)
-	VfxDesenho.slash(cf, if dark then INK else BLOOD, size, size * 0.06, time, WHITE)
+local AHEAD = 7
+-- os cortes finos com o meio em `p`
+function VfxSukuna.slash(p: Vector3, dir: Vector3, k: number, longest: number?, roll: number?)
+	fire("SukunaCleave", "Preparo", K.aim(p - dir * AHEAD * k, dir) * ANG(0, 0, rad(roll or 0)), k, longest)
 end
--- a marca que ele deixa no chão, atravessada ao caminho
-local function mark(ground: Vector3, across: Vector3, long: number, life: number)
-	if not kit.gash(ground - across * long / 2, across, long, math.clamp(long * 0.05, 0.3, 1), COAL, BLOOD, INK, life) then
-		kit.cutLine(ground + V(0, 0.2, 0), across, long, 0.3, BLOOD, life * 0.5)
+-- o estouro inteiro saindo de `from` para `dir`; `bare` = sem a névoa
+function VfxSukuna.release(from: Vector3, dir: Vector3, k: number, bare: boolean?)
+	fire("SukunaCleave", "Solta", K.aim(from, dir), k)
+	if not bare then
+		fire("SukunaCleave", "Neblina", K.aim(from, dir), k)
 	end
 end
--- estouro curto de cortes do arquivo num alvo: a peça nasce 7 studs à frente do ponto dela
-local function snap(p: Vector3, dir: Vector3, k: number, roll: number, longest: number?)
-	fire("SukunaCleave", "Preparo", K.aim(p - dir * 7 * k, dir) * ANG(0, 0, rad(roll)), k, longest)
-end
+local slash, release = VfxSukuna.slash, VfxSukuna.release
+local LEAD = 0.115 -- no arquivo o estouro sai este tanto depois dos cortes finos
 
 --------------------------------------------------------------------------------
 -- CLIQUE
@@ -253,10 +276,7 @@ function VfxSukuna.draw(where: () -> Vector3?, target: Vector3, step: number, co
 				local here = where()
 				if here then
 					local p = here + dir * 3.6 + K.side(dir) * rand(-1, 1) + V(0, rand(-0.6, 1.2), 0)
-					if i % 2 == 1 then
-						snap(p, dir, 0.2, i * 67 % 180, QUICK)
-					end
-					cut(p, dir, 3.4, i * 67 % 180 - 90, 0.18, i % 2 == 0)
+					slash(p, dir, 0.24, QUICK, i * 67 % 180)
 				end
 			end)
 		end
@@ -264,11 +284,7 @@ function VfxSukuna.draw(where: () -> Vector3?, target: Vector3, step: number, co
 		task.delay(0.09, function()
 			local here = where() or from
 			local p = here + dir * 3.6 + V(0, 0.5, 0)
-			snap(p, dir, if step >= 3 then 0.28 else 0.2, ROLL[step], QUICK)
-			if step >= 3 then
-				cut(p, dir, 4.6, ROLL[step], 0.22, true)
-				cut(p + V(0, 0.4, 0), dir, 3.6, ROLL[step] + 14, 0.2, false)
-			end
+			slash(p, dir, if step >= 3 then 0.34 else 0.2, QUICK, ROLL[step])
 		end)
 	end
 end
@@ -289,113 +305,69 @@ local function sound(s: K.Scene, name: string, volume: number, pitch: number)
 	Audio.play(name, volume, pitch, if s.mine then nil else s.pos)
 end
 
--- CLEAVE (X): a mão corta e o ar em volta abre de uma vez
+-- CLEAVE (X): a mão acende, os cortes finos piscam e o ar da frente abre de uma vez
 local CLEAVE: K.Draw = K.burst({
-	cast = function(s, _ground, radius, time)
+	clean = true,
+	cast = function(s, _ground, _radius, time)
 		local feet = s.pos - s.dir * s.ability.Range
-		task.delay(time * 0.35, arm, s, 0.8, time * 0.65)
-		task.delay(time * 0.72, snap, feet + s.dir * 5, s.dir, radius / 26, 0)
+		task.delay(time * 0.35, arm, s, 1, time * 0.65)
+		task.delay(math.max(0, time - LEAD), slash, feet + s.dir * AHEAD, s.dir, 1)
 	end,
-	hit = function(s, ground, radius)
-		local feet = s.pos - s.dir * s.ability.Range
-		local k = radius / 19
-		fire("SukunaCleave", "Solta", K.aim(feet, s.dir), k)
-		fire("SukunaCleave", "Neblina", K.aim(feet, s.dir), k * 0.8)
+	hit = function(s)
+		release(s.pos - s.dir * s.ability.Range, s.dir, 1)
 		sound(s, "Slam", 0.6, 1.2)
-		for i, roll in ipairs({ -28, 34, 4 }) do
-			cut(s.pos + V(0, 0.8 + i * 0.3, 0), s.dir, radius * (1 - i * 0.12), roll, 0.3, i ~= 2)
-		end
-		local across = K.side(s.dir)
-		for i = 1, 4 do -- talhos no chão, um depois do outro
-			task.delay(i * 0.03, mark, ground + s.dir * (i * 3.4 - 7), (across + s.dir * rand(-0.5, 0.5)).Unit, radius * rand(0.9, 1.4), 2.6)
-		end
-		kit.dust(ground, radius * 0.7, kit.soil(ground).color)
-		kit.debris(ground, radius * 0.4, 9, 36, 0.9)
 	end,
 })
 
--- CORTES QUE VOAM pela faixa: `n` folhas grandes em ângulos diferentes, e o chão rasga por onde passam
-local function flying(n: number, wide: number)
-	return function(s: K.Scene, along: (t: number) -> CFrame, width: number, time: number)
-		sound(s, "SusanooCorte", 0.7, 1.15)
-		for i = 1, n do
-			task.delay((i - 1) * 0.045, function()
-				local roll = rad((i * 63) % 150 - 75)
-				VfxDesenho.fly(along, width * wide * (1 - (i - 1) * 0.1), time, if i % 3 == 0 then BLOOD else INK, WHITE, roll, i == 1)
-			end)
-		end
-	end
+-- os cortes correm pela faixa: a cada 9 studs piscam os cortes finos do arquivo, bem onde a onda está passando; no fim ela estoura
+local function running(cast: ((s: K.Scene, time: number) -> ())?): K.Draw
+	return K.lane({
+		clean = true,
+		cast = function(s, _ground, _width, time)
+			task.delay(time * 0.45, arm, s, 1, time * 0.55)
+			task.delay(math.max(0, time - LEAD), slash, s.pos + s.dir * AHEAD, s.dir, 1)
+			if cast then
+				cast(s, time)
+			end
+		end,
+		launch = function(s, along, _width, time)
+			sound(s, "SusanooCorte", 0.7, 1.15)
+			release(s.pos, s.dir, 1)
+			local n = math.max(3, math.floor(s.ability.Range / 9))
+			for i = 1, n do
+				task.delay(time * i / n, function()
+					slash(along(i / n).Position + V(0, 0.6, 0), s.dir, 1)
+				end)
+			end
+		end,
+		step = function() end,
+		finish = function(s, goal)
+			release(goal - s.dir * 6, s.dir, 1, true)
+		end,
+	})
 end
-local function torn(s: K.Scene, ground: Vector3, k: number, width: number)
-	local n = math.floor(k * 10 + 0.5)
-	mark(ground, (K.side(s.dir) + s.dir * rand(-0.9, 0.9)).Unit, width * rand(0.8, 1.5), 2.8)
-	if n % 2 == 0 then
-		kit.dust(ground, width * 0.45, kit.soil(ground).color)
-		kit.debris(ground, 2, 3, 24, 0.7)
-	end
-end
+-- DISMANTLE (Z): o salto do arquivo; de cabeça para baixo, a mão solta os cortes. ENHANCED CLEAVE (Z desperto): o mesmo, em pé
+local DISMANTLE: K.Draw = running(function(s)
+	kit.dust(K.floor(s.pos), 5, kit.soil(K.floor(s.pos)).color)
+end)
+local GREAT: K.Draw = running()
 
--- DISMANTLE (Z): o salto do arquivo; de cabeça para baixo, a mão solta os cortes
-local DISMANTLE: K.Draw = K.lane({
-	cast = function(s, ground, _width, time)
-		kit.dust(ground, 5, kit.soil(ground).color)
-		task.delay(time * 0.6, arm, s, 0.7, time * 0.4 + 0.1)
-	end,
-	launch = function(s, along, width, time)
-		snap(s.pos + s.dir * 4 + V(0, 2, 0), s.dir, 0.45, 40)
-		flying(4, 0.85)(s, along, width, time)
-	end,
-	step = torn,
-	finish = function(s, goal, ground, width)
-		snap(goal, s.dir, 0.8, 0)
-		snap(goal, s.dir, 0.6, 90)
-		cut(goal, s.dir, width, 38, 0.28, true)
-		cut(goal, s.dir, width, -38, 0.28, false)
-		kit.debris(ground, width * 0.4, 8, 34, 0.9)
-	end,
-})
-
--- ENHANCED CLEAVE (Z desperto): o estouro do Cleave sai da mão e a onda de cortes segue até o fim
-local GREAT: K.Draw = K.lane({
-	cast = function(s, _ground, _width, time)
-		task.delay(time * 0.25, arm, s, 1, time * 0.75)
-	end,
-	launch = function(s, along, width, time)
-		fire("SukunaCleave", "Solta", K.aim(s.pos, s.dir), 0.55)
-		fire("SukunaCleave", "Neblina", K.aim(s.pos, s.dir), 0.5)
-		flying(6, 1)(s, along, width, time)
-	end,
-	step = torn,
-	finish = function(s, goal, ground, width)
-		fire("SukunaCleave", "Solta", K.aim(goal, s.dir), width / 18)
-		for i = 0, 2 do
-			cut(goal, s.dir, width * 1.2, i * 60 - 60, 0.3, i ~= 1)
-		end
-		kit.cracks(ground, width, BLOOD, 9, 2)
-		kit.debris(ground, width * 0.5, 10, 38, 1)
-	end,
-})
-
--- CURSED COMBO (C) e CURSED BARRAGE (X desperto): cinco cortes seguidos, cada um num ângulo; o último abre em cruz
+-- CURSED COMBO (C) e CURSED BARRAGE (X desperto): cinco cortes seguidos, cada um num ângulo; o último é o estouro inteiro
 local function combo(big: number): K.Draw
 	return K.burst({
+		clean = true,
 		cast = function(s, _ground, _radius, time)
 			arm(s, 0.7, time)
 		end,
-		hit = function(s, ground, radius, i)
-			local final = i == s.ability.Hits
-			local roll = (i * 71) % 170 - 85
+		hit = function(s, _ground, _radius, i)
 			local p = s.pos + s.dir * rand(-0.5, 2) + K.side(s.dir) * rand(-1.6, 1.6) + V(0, rand(0, 1.4), 0)
-			snap(p, s.dir, (if final then 0.48 else 0.34) * big, roll, QUICK)
-			cut(p, s.dir, radius * (if final then 0.95 else 0.62) * big, roll, 0.22, i % 2 == 1)
 			sound(s, "Lamina", 0.4, 0.9 + i * 0.07)
-			if final then
-				cut(p, s.dir, radius * 0.95 * big, roll + 90, 0.26, false)
-				fire("SukunaCleave", "Neblina", K.aim(s.pos, s.dir), 0.4 * big)
-				kit.groundRing(ground, WHITE, radius * big, 0.3, 0.7)
-				kit.debris(ground, radius * 0.4, 7, 30, 0.8)
+			if i == s.ability.Hits then
+				slash(p, s.dir, 1)
+				release(s.pos - s.dir * s.ability.Range, s.dir, 1)
+			else
+				slash(p, s.dir, 0.5 * big, QUICK, (i * 71) % 170 - 85)
 			end
-			mark(ground + s.dir * rand(-3, 3), K.polar(rand(0, K.TAU), 1), radius * rand(0.6, 1), 2.2)
 		end,
 	})
 end

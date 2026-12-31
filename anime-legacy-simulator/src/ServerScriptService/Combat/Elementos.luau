@@ -306,14 +306,23 @@ local function domain(c: Cast): boolean
 		if not stands() then
 			return
 		end
-		for _ = 1, a.Hits do
+		for i = 1, a.Hits do
 			task.wait(a.Interval)
 			if not stands() then
 				return
 			end
 			local hits = 0
 			local foes = Targets.around(c.player, center, radius)
+			local rivals: { Foe } = {}
+			if a.Preso and i * a.Interval > a.Preso then -- domínio longo: jogador só fica preso no começo, depois pode lutar ou fugir; inimigo continua preso
+				for k = #foes, 1, -1 do
+					if foes[k].rival then
+						table.insert(rivals, table.remove(foes, k) :: Foe)
+					end
+				end
+			end
 			seize(c, foes, a.Interval + 0.2)
+			table.move(rivals, 1, #rivals, #foes + 1, foes)
 			for _, foe in ipairs(foes) do
 				if strike(c, foe, foe.root.Position) then -- lá dentro não há parede que proteja
 					hits += 1

@@ -36,7 +36,7 @@ export type Shape = { move: (cf: CFrame, size: Vector3) -> (), part: BasePart }
 
 local ICE = { "Cristal1", "Cristal2", "Cristal3", "Lanca", "Placa" }
 
-local EXTRA: { [string]: { string } } = { Templo = {}, Santuario = { "Ceu", "Crescente", "Fio", "Tufo", "Espiga" }, Cupula = { "Trinca" }, Nuvem = { "Nuvem1", "Nuvem2", "Nuvem3", "Miolo1", "Miolo2", "Miolo3" },
+local EXTRA: { [string]: { string } } = { Templo = {}, Reflexo = {}, Santuario = { "Ceu", "Crescente", "Fio", "Tufo", "Espiga" }, Cupula = { "Trinca" }, Nuvem = { "Nuvem1", "Nuvem2", "Nuvem3", "Miolo1", "Miolo2", "Miolo3" },
 	Corte = { "Largo", "LargoLuz", "Fino", "FinoLuz" },
 	Faisca = { "Fio1", "Fio2", "Fio3", "Estalo1", "Estalo2", "Estalo3" },
 	Estouro = { "EstouroPonta1", "EstouroPonta2", "EstouroCoroa1", "EstouroCoroa2", "EstouroGiro1", "EstouroRacha1" },
@@ -53,6 +53,7 @@ for i = 1, 32 do
 end
 for i = 1, 40 do -- o Santuário Malevolente do arquivo do dono: uma malha só, em pedaços (todos com o meio do chão na origem e a frente em -Z)
 	table.insert(EXTRA.Templo, "Templo" .. i)
+	table.insert(EXTRA.Reflexo, "Reflexo" .. i) -- a fachada dele vista na água (VfxAgua)
 end
 
 local pieces: { [string]: SeaMesh.Piece } = {}

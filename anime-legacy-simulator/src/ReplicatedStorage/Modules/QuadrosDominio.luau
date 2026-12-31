@@ -9,6 +9,7 @@ local Players = game:GetService("Players")
 local TweenService = game:GetService("TweenService")
 local Ajustes = require(script.Parent:WaitForChild("Ajustes"))
 local Audio = require(script.Parent:WaitForChild("Audio"))
+local AudioConfig = require(script.Parent:WaitForChild("AudioConfig"))
 
 local QuadrosDominio = {}
 QuadrosDominio.Images = {
@@ -107,6 +108,30 @@ function QuadrosDominio.play(still: () -> boolean)
 		if last then
 			last.Visible = false
 		end
+	end
+end
+
+-- A MÚSICA enquanto o domínio está de pé: só para quem está dentro (quem sai deixa de ouvir). `still` diz se ele continua valendo
+function QuadrosDominio.song(center: Vector3, radius: number, time: number, still: () -> boolean)
+	local function inside(): boolean
+		local char = Players.LocalPlayer.Character
+		local root = char and char:FindFirstChild("HumanoidRootPart")
+		return root ~= nil and root:IsA("BasePart") and (root.Position - center).Magnitude <= radius + 4
+	end
+	local stop: (() -> ())? = nil
+	local level: ((number) -> ())? = nil
+	local born = os.clock()
+	while still() and os.clock() - born < time - 0.1 do
+		local now = inside()
+		if now and not stop then
+			stop, level = Audio.song(AudioConfig.Dominio)
+		elseif level then
+			level(if now then 1 else 0)
+		end
+		task.wait(0.1)
+	end
+	if stop then
+		stop()
 	end
 end
 

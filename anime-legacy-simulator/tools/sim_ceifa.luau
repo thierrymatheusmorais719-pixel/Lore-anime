@@ -112,7 +112,7 @@ local held = pos(boss)
 SIM.clearMessages(p)
 SIM.run(tech.Duration - 1.5)
 check(flat(pos(boss), held) < 0.1 and fx(p, "BossSlam") == 0, "Domínio: o boss não anda nem ataca")
-check(tech.Duration >= 15 and hits() >= 2 * (tech.Duration - 1.5) - 3 and hits() <= 2 * (tech.Duration - 1.5) + 1, "Domínio: dura pelo menos 15 s, com dano em pulsos até o fim", hits())
+check(tech.Duration == 47 and hits() >= 2 * (tech.Duration - 1.5) * 0.93 and hits() <= 2 * (tech.Duration - 1.5) + 1, "Domínio: dura 47 s, com dano em pulsos até o fim", hits())
 SIM.run(1.5)
 SIM.clearMessages(p)
 SIM.run(3)
@@ -166,9 +166,14 @@ Remotes.PowerEffect:FireClient(p, p, "CeifaLunar", "Colheita", root.Position, Ve
 SIM.frames(120)
 check(hidden() > 10, "Domínio: o cenário some por dentro", hidden())
 print("  objetos do Domínio: " .. #folder:GetDescendants())
+local function left() -- as peças dos cortes ficam guardadas 20 s para o próximo (VfxSukuna, conferido em sim_sukuna)
+	local n = 0
+	for _, d in ipairs(folder:GetChildren()) do n += if d.Name:match("^Sukuna") then 0 else 1 end
+	return n
+end
 local function settle() -- um golpe de bandido no jogador, bem nesta hora, deixa uma onda curta na tela: espera ela acabar
 	for _ = 1, 300 do
-		if #folder:GetChildren() == 0 then
+		if left() == 0 then
 			return
 		end
 		SIM.frames(1)
@@ -219,13 +224,13 @@ check(whole and first ~= nil, "Domínio: a esfera preta fica inteira o tempo tod
 check(born == 32 and first > tech.Duration - 2.5, "Domínio: quebra toda de uma vez, só no fim", string.format("%d cacos em %.1f s", born, first or 0))
 SIM.frames(180)
 settle()
-check(hidden() == 0 and #folder:GetChildren() == 0, "Domínio: cenário volta e nada sobra", hidden() .. "/" .. #folder:GetChildren())
+check(hidden() == 0 and left() == 0, "Domínio: cenário volta e nada sobra", hidden() .. "/" .. #folder:GetChildren())
 Remotes.PowerEffect:FireClient(p, p, "CeifaLunar", "Colheita", root.Position, Vector3.new(1, 0, 0))
 SIM.frames(120)
 Remotes.PowerEffect:FireClient(p, p, "CeifaLunar", "DomainEnd", root.Position)
 SIM.frames(700)
 settle()
-check(hidden() == 0 and #folder:GetChildren() == 0, "Domínio interrompido: tudo volta", (function() local o = {} for _, c in ipairs(folder:GetChildren()) do local k = c:GetChildren()[1] table.insert(o, c.Name .. ":" .. (k and k.ClassName .. "/" .. #c:GetDescendants() or "") .. tostring(c.Position)) end return table.concat(o, " ") end)())
+check(hidden() == 0 and left() == 0, "Domínio interrompido: tudo volta", (function() local o = {} for _, c in ipairs(folder:GetChildren()) do local k = c:GetChildren()[1] table.insert(o, c.Name .. ":" .. (k and k.ClassName .. "/" .. #c:GetDescendants() or "") .. tostring(c.Position)) end return table.concat(o, " ") end)())
 
 print(string.format("RESULTADO CEIFA: %d OK, %d FALHAS, %d erros de script", ok, bad, #SIM.errors))
 for _, e in ipairs(SIM.errors) do

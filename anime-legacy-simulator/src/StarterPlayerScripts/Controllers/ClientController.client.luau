@@ -846,6 +846,11 @@ local function expand(who: any, mine: boolean, power: GameConfig.Power, tech: Ga
 			return
 		end
 		fx.domain(who, pos, dir, tech.Radius, tech.Duration)
+		if fx == VfxCeifa then
+			task.spawn(Peso.Santuario.song, pos, tech.Radius, tech.Duration, function(): boolean
+				return opening[who] == serial
+			end)
+		end
 		if mine then
 			cutIn(tech.Name, power.Name, tech.Color)
 			playSound("Awaken", 0.9)

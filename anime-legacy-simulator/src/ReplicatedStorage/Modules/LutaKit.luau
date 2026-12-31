@@ -219,13 +219,16 @@ end
 -- CÂMERA DE QUEM USOU
 --------------------------------------------------------------------------------
 -- força 1 = golpe comum, 2 = supremo
-function LutaKit.hit(s: Scene, power: number, at: Vector3?)
+function LutaKit.hit(s: Scene, power: number, at: Vector3?, clean: boolean?) -- clean = só o tremor: o efeito do golpe já traz o clarão dele
 	local lens = s.mine
 	if not lens then
 		return
 	end
 	lens.shake(math.min(2.4, power * 1.1), 0.2 + power * 0.28)
 	lens.punch(4 + power * 6, 0.3 + power * 0.22)
+	if clean then
+		return
+	end
 	lens.impact(math.min(1, power * 0.48), at or s.pos, s.c)
 	if power >= 2 then
 		lens.flash(s.hot, 0.28)
@@ -371,6 +374,7 @@ export type Burst = {
 	hit: ((s: Scene, ground: Vector3, radius: number, i: number) -> ())?, -- um por acerto
 	finish: ((s: Scene, ground: Vector3, radius: number) -> ())?, -- depois do último
 	power: number?,
+	clean: boolean?,
 }
 function LutaKit.burst(o: Burst): Draw
 	return function(s, el)
@@ -387,7 +391,7 @@ function LutaKit.burst(o: Burst): Draw
 			el.charge(s.pos, 5, cast, s.c, s.hot)
 		end
 		task.wait(cast)
-		LutaKit.hit(s, o.power or (if a.Slot == "V" then 2 else 1))
+		LutaKit.hit(s, o.power or (if a.Slot == "V" then 2 else 1), nil, o.clean)
 		for i = 1, a.Hits do
 			if o.hit then
 				o.hit(s, ground, radius, i)
@@ -410,6 +414,7 @@ export type Lane = {
 	launch: ((s: Scene, along: (t: number) -> CFrame, width: number, time: number) -> ())?, -- o corpo da onda
 	step: ((s: Scene, ground: Vector3, k: number, width: number) -> ())?, -- k de 0 a 1
 	finish: ((s: Scene, goal: Vector3, ground: Vector3, width: number) -> ())?,
+	clean: boolean?,
 }
 function LutaKit.lane(o: Lane): Draw
 	return function(s, el)
@@ -422,7 +427,7 @@ function LutaKit.lane(o: Lane): Draw
 			el.charge(s.pos + V(0, 1, 0), 3, cast, s.c, s.hot)
 		end
 		task.wait(cast)
-		LutaKit.hit(s, if a.Slot == "V" then 2 else 0.9, s.pos + s.dir * 8)
+		LutaKit.hit(s, if a.Slot == "V" then 2 else 0.9, s.pos + s.dir * 8, o.clean)
 		local time = a.Range / a.Speed
 		if o.launch then
 			o.launch(s, function(t)

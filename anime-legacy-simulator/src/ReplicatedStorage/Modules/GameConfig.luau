@@ -307,8 +307,8 @@ GameConfig.Powers = {
 		Techniques = {
 			{ Id = "Lanterna", Name = "Fuga", Label = "Fuga", Key = Enum.KeyCode.X, Kind = "Repel", Color = Color3.fromRGB(225, 120, 30), Cooldown = 8,
 				DamageMultiplier = 20, Radius = 17, Range = 50, Speed = 60, Charge = 0.35, Push = 12, Duration = 0, TickInterval = 0 },
-			{ Id = "Colheita", Name = "Expansão de Domínio: Santuário Malevolente", Label = "Santuário", Key = Enum.KeyCode.G, Kind = "Domain", Color = Color3.fromRGB(130, 10, 22), Cooldown = 60,
-				DamageMultiplier = 2.6, Radius = 46, Range = 0, Speed = 0, Charge = 1.25, Sign = "Selo", Push = 0, Duration = 16, TickInterval = 0.5 }, -- dura o dobro com pulsos mais fracos: o dano total quase não muda
+			{ Id = "Colheita", Name = "Expansão de Domínio: Santuário Malevolente", Label = "Santuário", Key = Enum.KeyCode.G, Kind = "Domain", Color = Color3.fromRGB(130, 10, 22), Cooldown = 90,
+				DamageMultiplier = 1.3, Radius = 46, Range = 0, Speed = 0, Charge = 1.25, Sign = "Selo", Push = 0, Duration = 47, TickInterval = 0.5 }, -- o tempo da música do domínio; pulsos mais fracos para o dano total não explodir
 		} :: { Technique },
 	},
 	{

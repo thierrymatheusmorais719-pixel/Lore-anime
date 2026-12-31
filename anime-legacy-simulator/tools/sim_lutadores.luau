@@ -98,7 +98,9 @@ for _, id in ipairs(PowerConfig.Fighters) do
 	if GameConfig.getPower(id).Bare or PowerConfig.kit(id).Bare then
 		check(suits == 0 or #body.Traje:GetChildren() == 0, id .. ": sem roupa, como o dono pediu", suits)
 	else
-		check(suits == 1 and #body.Traje:GetChildren() >= 12, id .. ": uma roupa só, completa", suits .. " / " .. (body:FindFirstChild("Traje") and #body.Traje:GetChildren() or 0))
+		if PowerConfig.kit(id).Loja then -- a roupa vem da loja do Roblox (tools/sim_kimono.luau)
+			check(suits <= 1, id .. ": no máximo uma roupa", suits)
+		else check(suits == 1 and #body.Traje:GetChildren() >= 12, id .. ": uma roupa só, completa", suits .. " / " .. (body:FindFirstChild("Traje") and #body.Traje:GetChildren() or 0)) end
 	end
 	local rest = #fx:GetDescendants()
 	local peak, heavy, silent = 0, "", {}

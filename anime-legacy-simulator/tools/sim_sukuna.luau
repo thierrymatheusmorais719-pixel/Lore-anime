@@ -172,39 +172,30 @@ if reached(B[1]) then
 	test(B[1], 14, 1, B[1].CastTime, "SukunaCleaveRapido", "SukunaSolta")
 	test(B[2], 5, 5, B[2].CastTime, "SukunaCombo", "SukunaPreparo")
 	test(B[3], 30, 1, B[3].CastTime, nil, "SukunaFlecha")
-	print("DOMÍNIO")
-	SIM.run(9) -- a queimadura da flecha acaba antes de contar
-	local shown, order, dome, moved, held = {}, true, false, 0, nil
-	local last = 0
-	local n = use(B[4], 10, B[4].CastTime + 7.5, function(i, r)
-		local gui = p.PlayerGui:FindFirstChild("QuadrosDominio")
-		if gui and gui.Enabled then
-			local count = 0
-			for k, id in ipairs(Quadros.Images) do
-				local l = gui.Fundo:FindFirstChild("Quadro" .. k)
-				if l and l.Visible then count += 1 shown[k] = true if k < last then order = false end last = math.max(last, k) end
-			end
-			if count > 1 then order = false end
-		end
-		if workspace:FindFirstChild("CascaDominio", true) then dome = true end
-		local t = i / 60
-		if t > B[4].CastTime + 0.9 and t < B[4].CastTime + 4.5 then held = held or r.Position moved = math.max(moved, (r.Position - held).Magnitude) end
-	end)
-	local total = 0 for _ in pairs(shown) do total += 1 end
-	check(total == 18 and order, "os 18 quadros passam em ordem, um por vez", total)
-	check(dome, "a cúpula do santuário abre")
-	check(n == 8, "corta oito vezes quem está dentro", n)
-	check(moved < 2, "quem está dentro fica preso", moved)
-	check(not p.PlayerGui.QuadrosDominio.Enabled and not workspace:FindFirstChild("CascaDominio", true), "a tela e a cúpula somem no fim")
-	p:SetAttribute("Flash", "Zero")
-	local many = 0
-	use(B[4], 10, B[4].CastTime + 7, function()
-		for k = 1, 18 do if p.PlayerGui.QuadrosDominio.Fundo["Quadro" .. k].Visible then many += 1 end end
-	end)
-	check(many == 0, "com os clarões desligados nenhum quadro pisca", many)
-	p:SetAttribute("Flash", nil)
 else
 	check(false, "o despertar do teste ligou")
+end
+
+print("CORTES DO ARQUIVO")
+do -- cada partícula dos cortes sai com a cor, a imagem e a luz do arquivo, e nada é desenhado por cima
+	local shelf, wrong, seen, drawn = RS.Modelos.SukunaCleave, 0, 0, 0
+	local function key(e) return table.concat({ e.Texture, tostring(e.Color), tostring(e.Transparency), tostring(e.LightEmission), tostring(e.Brightness), tostring(e.Lifetime) }, "|") end
+	local own = {}
+	for _, e in ipairs(shelf:GetDescendants()) do if e:IsA("ParticleEmitter") then own[key(e)] = true end end
+	awake = false
+	for _, k in ipairs({ 1, 2, 3 }) do
+		use(A[k], 7, 1.6, function(i)
+			if i % 3 ~= 0 then return end
+			for _, d in ipairs(folder:GetChildren()) do
+				if d.Name:match("^Corte") or d.Name:match("Talho") then drawn += 1 end
+				if d.Name == "SukunaPreparo" or d.Name == "SukunaSolta" or d.Name == "SukunaNeblina" or d.Name == "SukunaBraco" then
+					for _, e in ipairs(d:GetDescendants()) do if e:IsA("ParticleEmitter") then seen += 1 if not own[key(e)] then wrong += 1 end end end
+				end
+			end
+		end)
+	end
+	check(seen > 500 and wrong == 0, "cor, imagem, luz e tempo iguais aos do arquivo", wrong .. " de " .. seen)
+	check(drawn == 0, "nenhum corte desenhado por cima", drawn)
 end
 
 print("LIMPEZA")

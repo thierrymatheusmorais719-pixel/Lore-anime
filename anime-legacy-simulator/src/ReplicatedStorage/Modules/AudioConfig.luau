@@ -145,6 +145,11 @@ AudioConfig.Jutsus = {
 	BijudamaAnime = { Id = id("140022818065319"), Volume = 1, Reserva = "Blast" }, -- Anime Explosion: toca por cima do BijudamaExplode
 } :: { [string]: Jutsu }
 
+-- A MÚSICA DA EXPANSÃO DE DOMÍNIO do Sukuna (Audio.song): toca do momento em que a cúpula fecha até ela quebrar, no lugar da música do lugar.
+-- Id = a que o dono do jogo escolheu ("Fukuma Mizushi", de Yoshimasa Terui). Ela não está na loja do Roblox: quem publica o jogo precisa enviar o áudio na própria conta e colar
+-- o número aqui, entre as aspas. Reserva = enquanto o Id está vazio ou não carrega: "Malevolent Shrine", de Crocodairu, música pública da loja (número, nome e acesso conferidos)
+AudioConfig.Dominio = { Id = "", Reserva = "rbxassetid://87832758720863", Volume = 0.7 }
+
 -- SONS FEITOS PARA ESTE JOGO (arquivos na pasta sons/, gerados por tools/sons/sons.py). O Roblox só toca áudio enviado à conta de quem
 -- publica o jogo: envie o arquivo (Criar > Áudio) e cole aqui o "rbxassetid://NUMERO". Vazio = usa as camadas de cima.
 AudioConfig.Proprios = {
