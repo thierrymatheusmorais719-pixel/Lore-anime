@@ -35,7 +35,7 @@ local HeroMoves = require(Modules:WaitForChild("HeroMoves"))
 local PosePoderes = require(Modules:WaitForChild("PosePoderes"))
 local HeroPose = require(Modules:WaitForChild("HeroPose"))
 -- o que dá peso ao golpe (numa tabela só: um script do Roblox aceita no máximo 200 variáveis locais)
-local Peso = { Pecas = require(Modules:WaitForChild("VfxPecas")), Santuario = require(Modules:WaitForChild("QuadrosDominio")), Sukuna = require(Modules:WaitForChild("VfxSukuna")), Saber = require(Modules:WaitForChild("VfxSaber")), Guts = require(Modules:WaitForChild("VfxGuts")), Cenas = { Umbral = require(Modules:WaitForChild("CenaBankai")), Berserque = require(Modules:WaitForChild("CenaGuts")), Hipnose = require(Modules:WaitForChild("CenaAizen")) } :: { [string]: any }, Bansho = require(Modules:WaitForChild("CenaBansho")), Carga = require(Modules:WaitForChild("CargaClient")), Tamanho = require(Modules:WaitForChild("CargaConfig")), Quadros = require(Modules:WaitForChild("ImpactFrames")), Pausa = require(Modules:WaitForChild("HitStop")), Rastro = require(Modules:WaitForChild("RastroMaos")), Solo = require(Modules:WaitForChild("ImpactoSolo")), Espada = require(Modules:WaitForChild("Espada")), Cine = require(Modules:WaitForChild("CameraCine")), Lutas = require(Modules:WaitForChild("Lutas")), Caudas = require(Modules:WaitForChild("QuatroCaudas")), Fera = require(Modules:WaitForChild("VfxFera")), Ajustes = require(Modules:WaitForChild("Ajustes")) }
+local Peso = { Pecas = require(Modules:WaitForChild("VfxPecas")), Santuario = require(Modules:WaitForChild("QuadrosDominio")), Sukuna = require(Modules:WaitForChild("VfxSukuna")), Saber = require(Modules:WaitForChild("VfxSaber")), Guts = require(Modules:WaitForChild("VfxGuts")), Cenas = { Umbral = require(Modules:WaitForChild("CenaBankai")), Berserque = require(Modules:WaitForChild("CenaGuts")), Hipnose = require(Modules:WaitForChild("CenaAizen")), Estuario = require(Modules:WaitForChild("CenaTanjiro")) } :: { [string]: any }, Bansho = require(Modules:WaitForChild("CenaBansho")), Carga = require(Modules:WaitForChild("CargaClient")), Tamanho = require(Modules:WaitForChild("CargaConfig")), Quadros = require(Modules:WaitForChild("ImpactFrames")), Pausa = require(Modules:WaitForChild("HitStop")), Rastro = require(Modules:WaitForChild("RastroMaos")), Solo = require(Modules:WaitForChild("ImpactoSolo")), Espada = require(Modules:WaitForChild("Espada")), Cine = require(Modules:WaitForChild("CameraCine")), Lutas = require(Modules:WaitForChild("Lutas")), Caudas = require(Modules:WaitForChild("QuatroCaudas")), Fera = require(Modules:WaitForChild("VfxFera")), Ajustes = require(Modules:WaitForChild("Ajustes")) }
 local HandSign = require(Modules:WaitForChild("HandSign"))
 local VoidTravel = require(Modules:WaitForChild("VoidTravel"))
 local StatusBars = require(Modules:WaitForChild("StatusBars"))
@@ -995,6 +995,8 @@ local function warmTitan(who: Player)
 			task.delay(2, Peso.Guts.preload)
 		elseif who:GetAttribute("EquippedPower") == "Hipnose" then
 			task.delay(2, Peso.Pecas.preload, "Aizen")
+		elseif who:GetAttribute("EquippedPower") == "Estuario" then
+			task.delay(2, Peso.Pecas.preload, "Tanjiro")
 		elseif who:GetAttribute("EquippedPower") == "Ruptura" or who:GetAttribute("EquippedPower") == "CeifaLunar" then -- quem está por perto também vê os quadros do domínio
 			task.delay(2, Peso.Santuario.preload)
 			task.delay(2.5, Peso.Sukuna.preload)

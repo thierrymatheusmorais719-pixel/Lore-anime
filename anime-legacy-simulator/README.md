@@ -1157,6 +1157,20 @@ Outras imagens, geradas pela prévia (as cinco primeiras ainda mostram a tela an
 
 ### 4.3 Movimento e defesa (MoveConfig, MoveService, MoveClient)
 
+**Movimento V2** (`MovimentoV2`, `MovimentoV2Client`, `MovimentoV2Pack`): animações e sons do arquivo do dono (`OS_Movement_V2.rbxl`), regras escritas para este jogo.
+
+| Movimento | Como usar |
+|---|---|
+| Deslizar | correndo, Alt esquerdo (celular: botão ao lado da bota, só aparece correndo; controle: B). Ladeira abaixo acelera; pular no meio leva a velocidade |
+| Correr na parede | correndo e no ar, ao lado de uma parede. Espaço salta para longe dela; a mesma parede só vale de novo depois do chão |
+| Passar por cima | correndo contra mureta de 1,5 a 3,6 studs: sozinho. Andando: pulando. Três animações se revezam |
+| Subir a beirada | no ar, indo contra uma parede que acaba perto da cabeça |
+| Pulo longo | pular correndo na ponta de um lugar alto; cai rolando |
+| Rolamento | apertar deslizar pouco antes de cair, correndo |
+
+Não funcionam montado, sentado, na água, em cena, voando, de guarda, atordoado, no meio de um golpe ou dentro de um gigante. O fôlego é cobrado no servidor (`ManobraRequest`); nenhum protege de golpe
+nem dá dano. `MovimentoV2.Ativo = false` desliga; `AnimationConfig.MovimentoV2 = false` volta o andar anterior. Animações: `converter_movimento.py ARQUIVO.rbxl SAIDA.luau v2`. Teste: `tools/sim_movimentov2.luau`.
+
 - **Q** (ou dois toques em W/A/S/D): dash, do sistema enviado pelo dono do jogo ("Dash System :)"). Do arquivo: as cinco animações, 92 studs/s por 0,5 s
   (para trás, 0,52 s), a câmera curva o caminho, no ar a altura fica presa, para ao encostar na parede, vento com 28 partículas, rastros nos braços e
   pernas, sombras brancas, som e a abertura da câmera. Do jogo: custa 30 de fôlego e por 0,32 s nenhum golpe entra (a proteção vale no máximo uma vez a cada 1,1 s).
@@ -1629,6 +1643,16 @@ V e a descida do Z (`Queda` na ficha) seguem com o dano calculado no servidor, q
 mão neste projeto. Vestem itens 3D da loja do Roblox (cabelo, peito ou casaco e mangas) sobre camisa e calça comuns; para trocar uma peça basta mudar o número.
 O servidor pede as peças uma por vez (`Social/RoupaLoja`, `GAP`) e repete as que falharem. No Gear 5 o Luffy troca para os itens da loja com
 `Forma = "Desperto"` e no fim volta ao casaco vermelho. O desenho antigo (`RoupaVento`) continua no projeto, sem uso. Teste: `tools/sim_roupas_loja.luau`; o encaixe das malhas só se vê no Roblox.
+
+**Ichigo: clique e ataque da Bankai** (`Umbral`): o clique usa os cortes vermelhos e pretos do Crimson String (`VfxRubro`, animação `RubroPack`, peças `CortesRubros.rbxmx`), nas duas formas. As marcas no inimigo só aparecem quando o servidor diz que acertou.
+Na Bankai, a tecla **G** (`GameConfig.GetsugaFinal`) toca a cena do osichigo (14 s, `CenaIchigoFinal`, sem texto) e termina num corte que atravessa tudo na frente. O arquivo não traz efeito nem som: a energia e a onda são as do outro arquivo dele.
+Pede pelo menos 14 s de Bankai restando e recarrega em 45 s. Os inimigos comuns na frente ficam presos até o corte; os jogadores podem desviar. Para gerar de novo: `converter_movimento.py` (modos `crimson` e `osichigo`) e `pecas.py` (`crimson` e `ichigo`). Teste: `tools/sim_ichigofinal.luau`.
+
+**Sukuna: Dismantle Duplo** (tecla **G**, `GameConfig.CorteDuplo`, nas duas formas): os dois cortes de `sukuna_sigma_slash.blend`, no tempo do arquivo. Aos 0,53 s um corte desce e corre 62 studs para a frente; aos 1,83 s ele gira e abre um leque de 34 studs. O dano é do servidor (`ArtesGuerra`, tipo `Cuts`) e quem fica no meio dos dois pode sair antes do segundo.
+O arquivo só traz o corpo: os cortes na tela são os do `SukunaCleaveVFX` que o Sukuna já usa. Conversor: `tools/anim/converter_blend.py`. Teste: `tools/sim_sukunaduplo.luau`.
+
+**Tanjiro: cena do Despertar** (`Estuario`): `CenaTanjiro` toca a cena do arquivo do dono do jogo (3,85 s, sem texto): olhos fechados no escuro, os olhos abrem com a marca na testa, a aura sobe e sai o corte de fogo. O rosto com a marca fica até o Despertar acabar (60 s).
+As peças são de `tools/modelos/pecas.py tanjiro` (`Tanjiro.rbxmx` e `TanjiroDados`) e o corpo, de `converter_movimento.py` (modo `tanjiro`). O plugin de efeitos que vem no arquivo não entra: as filas de desenhos do corte são tocadas aqui. O arquivo não tem som: os sons são públicos. Teste: `tools/sim_tanjiro.luau`.
 
 **Guts** (`Berserque`): o espadão, a pancada do supremo e a cena do Despertar vêm dos arquivos do dono do jogo (Dragonslayer, GutsSlam e guts place), sem os scripts deles.
 `tools/modelos/converter.py guts` gera os modelos `Guts*.rbxmx` e o `GutsDados`; `tools/anim/converter_movimento.py` (modos `guts`, `guts-cena` e `katana`) gera `GutsPack`, `GutsCenaPack` e os cortes `Pesado1` e `Pesado3`.

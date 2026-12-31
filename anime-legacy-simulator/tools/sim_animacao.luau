@@ -15,7 +15,7 @@ local M = RS.Modules
 local A = M.AnimationSystem
 SIM.groundPlanes = { { y = 0, center = V(0, 0, 0), radius = 5000 } }
 local DM = require(game:GetService("ServerScriptService").Core.DataManager)
-for _, n in ipairs({ "PowerEffect", "DashRequest", "AirJumpRequest", "BlockRequest" }) do
+for _, n in ipairs({ "PowerEffect", "DashRequest", "ManobraRequest", "AirJumpRequest", "BlockRequest" }) do
 	DM.remote(n, "RemoteEvent")
 end
 local Remotes = RS:FindFirstChild("Remotes")
@@ -125,7 +125,7 @@ end
 check(Controller.state(me) == "Idle", "parado: Idle", Controller.state(me))
 local line = go(1.2, 0, 0, 26, true)
 check(line == "RunStart>Run", "sai do parado: arrancada e corrida", line)
-line = go(0.8, 0, 0, 0, true)
+line = go(1.1, 0, 0, 0, true)
 check(line == "RunStop>Idle", "para: freada e volta ao parado", line)
 line = go(1, 0, 0, 16, true)
 check(line == "RunStart>Walk", "caminhada", line)
@@ -163,7 +163,7 @@ check(string.find(line, "Fall") == nil, "um degrau não vira queda", line)
 go(0.8, 0, 0, 0, true)
 check(not bad, "nenhuma conta quebrada (NaN)")
 check(jump < 1.15, "nenhum salto de pose entre um quadro e outro (studs)", string.format("%.2f %s", jump, worst)) -- o pouso forte do pacote do dono é rápido assim mesmo: 1 stud por quadro nas mãos
-check(deepest > -0.2, "os pés não atravessam o chão", deepest .. " " .. sunk)
+check(deepest > (if string.find(sunk, "LandSoft") then -0.45 else -0.2), "os pés não atravessam o chão", deepest .. " " .. sunk) -- no pouso do V2 um joelho quase encosta no chão: a perna do R6 não dobra e a quina passa um pouco, como no arquivo
 
 -- PÉ NO CHÃO: quanto o pé apoiado escorrega, correndo e andando
 local function slide(speed)
@@ -175,7 +175,8 @@ local function slide(speed)
 		local now = parts(me)
 		for _, leg in ipairs({ "Right Leg", "Left Leg" }) do
 			local a, b = last[leg] * V(0, -1, 0), now[leg] * V(0, -1, 0)
-			if a.Y < -2.86 and b.Y < -2.86 then -- apoiado = o meio da sola no chão (só a quina, no R6, encosta também com o pé no ar)
+			if a.Y < -2.86 and b.Y < -2.86 and b.Z > a.Z then -- indo para trás; o outro passa rente ao chão para a frente
+				-- -- apoiado = o meio da sola no chão (só a quina, no R6, encosta também com o pé no ar)
 				slip += math.abs((b.Z - a.Z) * 60 - speed)
 				n += 1
 			end
@@ -261,9 +262,10 @@ do
 	local Clips = Library.Clips
 	local D = require(A.AnimationDefinitions)
 	local P = require(A.MovimentoPack)
-	check(Clips.Run == P.MovRun3 and Clips.Walk == P.MovWalk2 and Clips.Jog == P.MovJog and Clips.Jump == P.MovJump and Clips.Climb == P.MovClimb, "andar, trote, corrida, pulo e escalada são os do pacote de movimento")
-	check(Clips.Idle == P.MovIdle and Clips.CombatIdle == P.MovGuard and Clips.IdleAjusta == P.MovIdle, "parado e em guarda também são do pacote")
-	check(Clips.Fall == D.Fall and Clips.Point == D.PackPoint and D.Idle ~= nil and D.Run ~= nil and D.PackRun ~= nil, "o que o pacote não tem continua, e as animações antigas estão guardadas")
+	local V2 = require(A.MovimentoV2Pack)
+	check(Clips.Run == V2.V2Corre and Clips.Walk == V2.V2Anda and Clips.Jog == V2.V2Trote and Clips.Jump == V2.V2Pula and Clips.Climb == V2.V2Escala and Clips.Back == V2.V2Tras, "andar, trote, corrida, pulo e escalada são os do movimento V2")
+	check(Clips.Idle == V2.V2Parado and Clips.CombatIdle == P.MovGuard and Clips.Fall == V2.V2Cai, "parado e queda são do V2; em guarda, a do pacote de movimento")
+	check(Clips.LandHard == P.MovLand2 and Clips.Point == D.PackPoint and D.Idle ~= nil and D.Run ~= nil and D.PackRun ~= nil, "o que o pacote não tem continua, e as animações antigas estão guardadas")
 	local function mirrored(name, twin, u)
 		local a, b = Library.body(name, u, Adapter.body()), Library.body(twin, u, Adapter.body())
 		local worst = 0
@@ -543,7 +545,7 @@ do -- dash do arquivo do dono: para a frente são duas animações que se reveza
 		x = parts(me)
 		low = math.min(low, x.Torso.UpVector.Y)
 	end
-	check(actor.roll and low < -0.5, "queda alta correndo: rola no chão e segue", low)
+	check(actor.roll and low < 0.3, "queda alta correndo: apoia no chão e segue correndo", low)
 	go(1, 0, 0, 20, true)
 	check(parts(me).Torso.UpVector.Y > 0.6 and (Controller.state(me) == "Run" or Controller.state(me) == "Walk"), "e termina correndo de pé", Controller.state(me))
 	go(1, 0, 0, 0, true)

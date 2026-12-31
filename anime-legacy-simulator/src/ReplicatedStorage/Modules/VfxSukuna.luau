@@ -10,8 +10,10 @@ local K = require(script.Parent:WaitForChild("LutaKit"))
 local Audio = require(script.Parent:WaitForChild("Audio"))
 local GameConfig = require(script.Parent:WaitForChild("GameConfig"))
 local Graphics = require(script.Parent:WaitForChild("Graphics"))
+local HeroMoves = require(script.Parent:WaitForChild("HeroMoves"))
 local ImpactoSolo = require(script.Parent:WaitForChild("ImpactoSolo"))
 local Modelos = require(script.Parent:WaitForChild("Modelos"))
+local PRIORITY = require(script.Parent:WaitForChild("AnimationSystem"):WaitForChild("AnimationConfig")).Prioridade
 local kit, V, CF, ANG, rand = K.kit, K.V, K.CF, K.ANG, K.rand
 local rad = math.rad
 
@@ -521,6 +523,66 @@ local function fuga(size: number): K.Draw
 			kit.embers(ground + V(0, 3, 0), FIRE, 40, 40, 10)
 		end,
 	})
+end
+
+--------------------------------------------------------------------------------
+-- DISMANTLE DUPLO (tecla G, GameConfig.CorteDuplo): a animação do Blender do dono (SukunaCortePack) e os cortes finos e o estouro do arquivo dele, na hora de cada corte
+--------------------------------------------------------------------------------
+function VfxSukuna.twin(model: Model?, where: () -> Vector3?, pos: Vector3, dir: Vector3, tech: GameConfig.Technique, onCut: (i: number) -> ())
+	if model then
+		HeroMoves.clip(model, "SukunaDuplo", nil, true, PRIORITY.Habilidade)
+	end
+	local function alive(): Vector3?
+		local here = where()
+		local human = model and model:FindFirstChildOfClass("Humanoid")
+		return if here and (not human or human.Health > 0) then here else nil
+	end
+	local hand = limb(model, "Right Arm")
+	for i, cut in ipairs(tech.Cuts or {}) do
+		local before = if i == 1 then 0 else (tech.Cuts :: { GameConfig.Cut })[i - 1].At
+		local glow = math.min(0.4, (cut.At - before) * 0.6)
+		task.delay(cut.At - glow, function() -- a mão acende antes do corte
+			if hand and hand.Parent and alive() then
+				local function at(): CFrame?
+					return if hand.Parent then K.limb(hand) else nil
+				end
+				fire("SukunaCleave", "Braco", at() :: CFrame, 0.6, nil, at, glow)
+			end
+		end)
+		task.delay(math.max(0, cut.At - LEAD), function()
+			local here = alive()
+			if not here then
+				return
+			end
+			if cut.Arc then -- o que gira: os cortes finos deitados, abertos em leque
+				for n = -1, 1 do
+					local side = ANG(0, rad(n * cut.Arc / 3), 0):VectorToWorldSpace(dir)
+					slash(here + side * AHEAD, side, 1, nil, n * 12)
+				end
+			else
+				slash(here + dir * AHEAD, dir, 1, nil, 90)
+			end
+		end)
+		task.delay(cut.At, function()
+			local here = alive()
+			if not here then
+				return
+			end
+			onCut(i)
+			Audio.play(if cut.Arc then "SusanooCorte" else "Lamina", 0.7, if cut.Arc then 1.1 else 0.85, pos)
+			release(here, dir, if cut.Arc then 1.2 else 0.8, not cut.Arc) -- o primeiro sem a névoa: ele precisa continuar visível para o segundo
+			if cut.Arc then
+				return
+			end
+			local n = math.max(3, math.floor(cut.Range / 11)) -- o que desce corre pelo chão até o fim do alcance
+			for step = 1, n do
+				task.delay(step * 0.03, function()
+					local spot = here + dir * (cut.Range * step / n)
+					slash(spot + V(0, 0.6, 0), dir, 1, nil, 90)
+				end)
+			end
+		end)
+	end
 end
 
 VfxSukuna.Draw = {

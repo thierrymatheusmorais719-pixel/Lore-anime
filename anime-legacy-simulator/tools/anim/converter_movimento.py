@@ -2,8 +2,8 @@
 src/ReplicatedStorage/Modules/AnimationSystem/MovimentoPack.luau.
 Uso (Python com numpy):  python -I converter_movimento.py pacote.rbxm saida.luau [dash]
 Com "dash" no fim, lê o sistema de dash do dono e gera o DashPack.luau; com "golpes", lê o kamehameha.rbxm e gera o GolpePack.luau;
-com "sukuna" e mais dois arquivos (chute, cleave e desmantelar, nesta ordem), gera o SukunaPack.luau; com "espadas", lê o Sword_combo.rbxm e gera o EspadaPack.luau; com "katana", lê o katanashit2.rbxm e gera o KatanaPack.luau (o clique de quem usa espada); com "zoro", lê o greenslashos.rbxm e gera o ZoroPack.luau;
-com "ichigo", lê o IchigoAnims.rbxm e gera o IchigoPack.luau; com "bankai", lê o Bankai_OS.rbxl e gera o BankaiPack.luau (a cena do despertar);
+com "sukuna" e mais dois arquivos (chute, cleave e desmantelar, nesta ordem), gera o SukunaPack.luau; com "espadas", lê o Sword_combo.rbxm e gera o EspadaPack.luau; com "katana", lê o katanashit2.rbxm e gera o KatanaPack.luau (o clique de quem usa espada); com "crimson", lê o Crimson_String.rbxl e gera o RubroPack.luau (o clique do Ichigo); com "osichigo", lê o osichigo.rbxl e gera o IchigoFinalPack.luau; com "tanjiro", lê o tanjirothing.rbxl e gera o TanjiroCenaPack.luau; com "zoro", lê o greenslashos.rbxm e gera o ZoroPack.luau;
+com "v2", lê o OS_Movement_V2.rbxl e gera o MovimentoV2Pack.luau; com "ichigo", lê o IchigoAnims.rbxm e gera o IchigoPack.luau; com "bankai", lê o Bankai_OS.rbxl e gera o BankaiPack.luau (a cena do despertar);
 com "zangetsu", lê o ichigo_stuff.rbxm e gera o ZangetsuPack.luau (parado, andar, correr e sacar com a espada na mão).
 Cada quadro guarda posição e giro das seis peças (42 números), porque neste pacote braços e pernas também saem do lugar da junta. Assim a pose
 no jogo é a do arquivo; o erro medido sai no fim.
@@ -108,6 +108,16 @@ def M(v):
     else: m[:3,:3]=np.array(r).reshape(3,3)
     return m
 nm=lambda r:O[r]['p'].get('Name') if r in O else None
+if sys.argv[3:]==["crimson"]: # quem apanha tem uma animação com o mesmo nome: fica só a de quem corta. O cabo aponta a lâmina para -Z
+    for r,o in O.items():
+        if nm(r)=="Hilt": o['p']['Name']="ds handle"
+        if o['c']=='KeyframeSequence' and nm(O[o['up']]['up'])=="Target": o['p']['Name']="alvo"
+if sys.argv[3:]==["osichigo"]: # o cabo da espada deste arquivo também aponta a lâmina para -Z
+    for r,o in O.items():
+        if nm(r)=="Bankai_handle" and o['c'] in("Part","Pose"): o['p']['Name']="ds handle"
+if sys.argv[3:]==["tanjiro"]:
+    for r,o in O.items():
+        if nm(r)=="RightHilt" and o['c'] in("Part","Pose"): o['p']['Name']="ds handle"
 J={}
 for r,o in O.items():
     if o['c']=='Motor6D' and nm(o['p']['Part1']) not in J: J[nm(o['p']['Part1'])]=(nm(o['p']['Part0']),M(o['p']['C0']),M(o['p']['C1']))
@@ -124,6 +134,7 @@ for r,o in O.items():
             if O[q]['c']=='Pose' and nm(q) in tr and O[q]['p'].get('Weight',1)>0: tr[nm(q)].append((O[k]['p']['Time'],M(O[q]['p']['CFrame'])))
             st+=O[q]['k']
     for n in tr: tr[n].sort(key=lambda x:x[0])
+    if sys.argv[3:]==['v2'] and nm(O[o['up']]['up'])!='movement': continue # as conversas e o vendedor do arquivo não entram
     if nm(r) in SEQ and len(SEQ[nm(r)][2]['Torso'])>len(tr['Torso']): continue # o mesmo nome aparece em dois corpos (quem bate e quem apanha): fica a animação completa
     if any(tr.values()): SEQ[nm(r)]=(o['p'].get('Loop'),max(t[-1][0] for t in tr.values() if t),tr)
 def orth(m):
@@ -159,6 +170,16 @@ PLAN={
  "MovDashL1":("LeftDash1",False,None,"esquiva para a esquerda 1"), "MovDashL2":("LeftDash2",False,None,"esquiva para a esquerda 2"), "MovDashL3":("LeftDash3",False,None,"esquiva para a esquerda 3"),
 }
 NOME="MovimentoPack"
+if sys.argv[3:]==["v2"]: # MOVIMENTO V2 do dono do jogo (OS_Movement_V2.rbxl): o jeito de andar e as mecânicas novas (deslizar, parede, obstáculo, beirada, pulo longo)
+    NOME="MovimentoV2Pack"; PLAN={"V2Parado":("Idle",True,None,"parado"),"V2Anda":("Walk W",True,"frente","andar"),"V2Trote":("Jog W",True,"frente","trote (velocidade normal)"),"V2Corre":("Run",True,"frente","corrida"),
+     "V2Tras":("Jog S",True,"tras","de costas"),"V2LadoD":("Jog D",True,"direita","para a direita"),"V2LadoE":("Jog A",True,"esquerda","para a esquerda"),
+     "V2Para":("Jog W Stop",False,None,"parar do trote"),"V2ParaCorrida":("RunStop",False,None,"frear da corrida"),"V2Pula":("Jump",False,None,"pulo"),"V2Cai":("Fall",True,None,"no ar"),
+     "V2PulaCorrendo":("RunJump",False,None,"pulo correndo"),"V2CaiCorrendo":("RunFall",True,None,"no ar depois do pulo correndo"),"V2Pousa":("Land",False,None,"pouso"),"V2PousaTrote":("JogLand",False,None,"pouso no trote"),
+     "V2PousaCorrendo":("RunLand",False,None,"pouso correndo"),"V2Rola":("Roll",False,None,"rolamento"),"V2Escala":("Climb",True,None,"escada"),
+     "V2DeslizaEntra":("SlideStart",False,None,"entra no deslize"),"V2Desliza":("SlideLoop",True,None,"deslizando"),"V2ParedeE":("RunLeft",True,None,"corre na parede da esquerda"),"V2ParedeD":("RunRight",True,None,"corre na parede da direita"),
+     "V2SaltaE":("JumpLeft",False,None,"salta da parede da esquerda"),"V2SaltaD":("JumpRight",False,None,"salta da parede da direita"),
+     "V2Passa1":("Vault",False,None,"passa por cima 1"),"V2Passa2":("Vault2",False,None,"passa por cima 2"),"V2Passa3":("Vault3",False,None,"passa por cima 3"),
+     "V2Beira":("Normal",False,None,"sobe a beirada"),"V2BeiraRapida":("Fast",False,None,"sobe a beirada correndo"),"V2BeiraLonga":("Long",False,None,"agarra caindo e sobe"),"V2PuloLongo":("JumpLong",False,None,"pulo longo")}
 if sys.argv[3:]==["dash"]:
     NOME="DashPack"; PLAN={"DashFrente1":("Dash1",False,None,"dash para a frente 1"),"DashFrente2":("Dash2",False,None,"dash para a frente 2"),"DashDireita":("DashRight",False,None,"dash para a direita"),
      "DashEsquerda":("DashLeft",False,None,"dash para a esquerda"),"DashTras":("BackDash",False,None,"dash para trás")}
@@ -188,8 +209,21 @@ if sys.argv[3:]==["katana"]:
      "Katana6":("movething","gira no ar e desce com tudo (3,43 s)",[[(0,2.95),(.36,3.33),(.5,3.43),(.6,3.5),(1.3,3.95)]]),
      "Pesado1":("movething","um corte só, com peso: prepara devagar e corta aos 0,45 s (Guts)",[[(0,1.05),(.34,1.38),(.45,1.485),(.6,1.6),(1.0,1.7)]]),
      "Pesado3":("movething","três cortes pesados, aos 0,35, 0,75 e 1,2 s (Guts)",[[(0,.2),(.27,.4),(.35,.475),(.5,.6),(.67,.69),(.75,.775),(.9,.88)],[(1.05,1.36),(1.2,1.485),(1.34,1.6),(1.7,1.72)]])}
+# ICHIGO, o clique (Crimson_String.rbxl): os quatro cortes do arquivo batem em 0,567 · 1,15 · 1,72 · 2,787 s
+if sys.argv[3:]==["crimson"]:
+    NOME="RubroPack"; PUNHO="ds handle"; em=lambda s,d: [(x+d,y) for x,y in s]; a,b=[(0,.5),(.07,.59)],[(0,1.08),(.07,1.17)]
+    TRECHOS={"Rubro1":("Crimson String","corte 1",[[(0,.46),(.09,.567),(.17,.65),(.46,.88)]]),
+     "Rubro2":("Crimson String","corte 2",[[(0,1.04),(.09,1.15),(.17,1.24),(.46,1.46)]]),
+     "Rubro3":("Crimson String","corte 3",[[(0,1.6),(.1,1.72),(.18,1.8),(.5,2.1)]]),
+     "Rubro4":("Crimson String","rajada: os cortes 1 e 2, três vezes",[a,em(b,.11),em(a,.22),em(b,.33),em(a,.44),em(b,.55)+[(.95,1.46)]]),
+     "Rubro5":("Crimson String","corte 2 com mais preparação",[[(0,.95),(.1,1.15),(.18,1.24),(.56,1.5)]]),
+     "Rubro6":("Crimson String","a pancada final: ergue e desce aos 0,5 s",[[(0,2.2),(.3,2.55),(.5,2.787),(.62,2.9),(1.3,3.7)]])}
+# ICHIGO, o ataque da Bankai (osichigo.rbxl): a cena inteira, no tempo do arquivo
+if sys.argv[3:]==["osichigo"]: NOME="IchigoFinalPack"; PUNHO="ds handle"; LIVRE=True; TRECHOS={"IchigoFinal":("cutscene","Getsuga Tensho da Bankai: junta a energia, ergue a espada e corta",[[(0,0),(14.12,14.12)]])}
+# TANJIRO, a cena do despertar (tanjirothing.rbxl): o corpo inteiro, no tempo do arquivo
+if sys.argv[3:]==["tanjiro"]: NOME="TanjiroCenaPack"; PUNHO="ds handle"; LIVRE=True; TRECHOS={"TanjiroCena":("awakening","a cena do despertar inteira",[[(0,0),(3.85,3.85)]])}
 # GUTS: a pancada do GutsSlam (sobe aos 0,1 s e acerta o chão aos 0,9 s, como no arquivo) e o corpo da cena do capacete
-LIVRE=False
+if 'LIVRE' not in globals(): LIVRE=False
 def lua_moon(alvo): # as poses que só existem no Moon Animator: o valor guardado é o C1 da junta. alvo = nome do corpo na cena
     for r,ob in O.items():
         if ob['c']!='StringValue' or '"Items"' not in str(ob['p'].get('Value','')): continue
@@ -233,7 +267,7 @@ if sys.argv[3:]==["sukuna-desmantelar"]:
     TRECHOS={"SukunaDesmantelar":("Eclipse Animation","desmantelar: o mortal e o corte de cabeça para baixo, aos 0,55 s",[[(0,.2),(.3,.8),(.55,1.17),(.68,1.32),(.95,1.7),(1.25,2.1)]])}
 if sys.argv[3:4] and sys.argv[3].startswith("sukuna"): NOME="SukunaPack"
 # ICHIGO: os três golpes e o corpo da cena do Bankai, no tempo do arquivo (o som e os efeitos foram feitos para ele). 30 quadros por segundo nos longos
-QPS={}
+QPS={"IchigoFinal":30}
 if sys.argv[3:]==["ichigo"]: NOME="IchigoPack"; PLAN={"IchigoGetsuga":("Getsuga",False,None,"Getsuga: o corte com a espada na mão esquerda, aos 0,98 s"),"IchigoScream":("Scream",False,None,"Scream: o grito, aos 1,15 s"),"IchigoCero":("Ichigo",False,None,"Cero: junta a carga aos 0,32 s e solta aos 1,82 s")}; QPS={"IchigoScream":30,"IchigoCero":30}
 if sys.argv[3:]==["bankai"]: NOME="BankaiPack"; PLAN={"IchigoBankai":("KeyframeSequence",False,None,"a cena do Bankai inteira")}
 if sys.argv[3:]==["zangetsu"]: NOME="ZangetsuPack"; PUNHO="handle"; PLAN={"ZangetsuParado":("idle",True,None,"parado"),"ZangetsuAnda":("walk",True,"frente","andar"),"ZangetsuCorre":("run",True,"frente","correr"),"ZangetsuSaca":("equip",False,None,"sacar a espada"),"ZangetsuGiro":("skill1",False,None,"avança girando a espada")}; QPS={"ZangetsuParado":20}
@@ -306,7 +340,7 @@ def wave(f): # fase (0 a 1) em que a primeira harmônica de f tem o pico
     n=len(f); c=sum(f[i]*np.exp(-2j*math.pi*i/n) for i in range(n)); return (-np.angle(c)/(2*math.pi))%1
 def cycle(src,kind): # começo da volta (pé direito à frente) e quanto o chão anda numa volta
     T,tr=SEQ[src][1:]; N=240; X=[fk(tr,T*i/N) for i in range(N)]
-    ax,s=(2,1) if kind=="frente" else (0,-1 if kind=="direita" else 1); v=[]
+    ax,s=(2,1) if kind=="frente" else (2,-1) if kind=="tras" else (0,-1 if kind=="direita" else 1); v=[]
     for n in("Right Leg","Left Leg"): # o pé apoiado = perto do ponto mais baixo e indo para trás; a velocidade média dele nesse tempo é a do chão
         y=np.array([sole(x,n)[1] for x in X]); p=np.array([sole(x,n)[ax] for x in X]); step=[(p[(i+1)%N]-p[i])*N*s for i in range(N)]; low=y<y.min()+.13
         v+=[d for i,d in enumerate(step) if low[i] and low[(i+1)%N] and d>1]
@@ -318,7 +352,7 @@ o=["--!strict","-- %s (ModuleScript) — ReplicatedStorage > Modules > Animation
 "-- (x, y, z) e o giro (quatérnio). Tronco e pernas em volta do personagem; cabeça e braços em volta do tronco.",
 "-- AnimationConfig.Troca diz onde cada animação entra.","",
 "export type Clip = { Time: number, Loop: boolean, Count: number, Stride: number?, Wide: boolean?, Hand: { number }?, Grip: { number }?, Data: { number } }","local Clips: { [string]: Clip } = {}"]
-passo="Walk1" if "Walk1" in SEQ else "Walk"; first,up,_=cycle(passo,"frente") if passo in SEQ else (0,0,0); lead=(up-first)%1
+passo="Walk1" if "Walk1" in SEQ else "Walk W" if "Walk W" in SEQ else "Walk"; first,up,_=cycle(passo,"frente") if passo in SEQ else (0,0,0); lead=(up-first)%1
 for name,(src,loop,kind,note) in PLAN.items():
     T,tr=SEQ[src][1:]; ph,stride=0,None; ritmo=RITMO.get(name); T=ritmo[-1][0] if ritmo else TRECHOS[name][2][-1][-1][0] if TRECHOS else T
     pose=kind=="pose"; kind=None if pose else kind

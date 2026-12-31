@@ -31,6 +31,7 @@ local HudArte = require(Modules:WaitForChild("HudArte"))
 local Ui = require(Modules:WaitForChild("FantasyUi"))
 local Remotes = ReplicatedStorage:WaitForChild("Remotes")
 local DashRequest = Remotes:WaitForChild("DashRequest") :: RemoteEvent
+local MovimentoV2 = require(Modules:WaitForChild("MovimentoV2"))
 local AirJumpRequest = Remotes:WaitForChild("AirJumpRequest") :: RemoteEvent
 local BlockRequest = Remotes:WaitForChild("BlockRequest") :: RemoteEvent
 local PowerEffect = Remotes:WaitForChild("PowerEffect") :: RemoteEvent
@@ -76,6 +77,10 @@ local function dash(direction: Vector3?)
 	local now = os.clock()
 	if not root or not hum or hum.SeatPart or player:GetAttribute("Mount") or root.Anchored or stunned() or now - dashAt < Dash.Cooldown or number("Stamina", 0) < Dash.Cost then
 		return
+	end
+	local V2 = MovimentoV2.Modo
+	if V2.Agora == "Caminho" then
+		return -- no meio de uma subida ou de um salto por cima
 	end
 	local ahead = root.CFrame.LookVector * FLAT
 	local flat = (direction or hum.MoveDirection) * FLAT
@@ -141,6 +146,11 @@ local function airJump()
 	AirJumpRequest:FireServer()
 end
 UserInputService.JumpRequest:Connect(function()
+	local first = MovimentoV2.Modo.Pulo -- parede, mureta, deslize e pulo longo usam o espaço antes do pulo duplo
+	if first and first() then
+		jumpAt = os.clock()
+		return
+	end
 	if os.clock() - jumpAt > AirJump.Gap then
 		local _, hum = body()
 		if hum and hum.FloorMaterial == Enum.Material.Air and os.clock() - (jumpAt + 0) > AirJump.Gap then

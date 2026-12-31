@@ -40,6 +40,18 @@ if Config.DashPack then
 	Config.Troca.DashF, Config.Troca.DashR, Config.Troca.DashL, Config.Troca.DashB = "DashFrente1", "DashDireita", "DashEsquerda", "DashTras"
 	Config.Varia = { DashF = { "DashFrente1", "DashFrente2" } } -- para a frente são duas, que se revezam
 end
+-- MOVIMENTO V2 do dono do jogo (OS_Movement_V2.rbxl): parado, andar, trote, corrida, pulo, queda e pouso. É a animação atual do jogador. O que ele não tem
+-- (em guarda, arrancada, esquiva, nado) continua com as de cima. false = volta ao pacote anterior. Os movimentos novos (deslizar, parede...) estão em Modules > MovimentoV2
+Config.MovimentoV2 = true
+if Config.MovimentoV2 then
+	for state, name in pairs({
+		Idle = "V2Parado", IdleAjusta = "V2Parado", IdlePeso = "V2Parado", Walk = "V2Anda", Jog = "V2Trote", Run = "V2Corre", RunNinja = "V2Corre", Back = "V2Tras", SideR = "V2LadoD", SideL = "V2LadoE",
+		WalkStop = "V2Para", RunStop = "V2ParaCorrida", Jump = "V2Pula", Rise = "V2Cai", Apex = "V2Cai", Fall = "V2Cai", FallFast = "V2CaiCorrendo", LandSoft = "V2Pousa", LandSoftB = "V2Pousa",
+		LandRoll = "V2PousaCorrendo", LandRollB = "V2PousaCorrendo", Climb = "V2Escala",
+	}) do
+		Config.Troca[state] = name
+	end
+end
 -- JEITO DE ANDAR DE UM PERSONAGEM: as animações dele no lugar das de todos, só fora do Despertar. O Ichigo segura a Zangetsu (ZangetsuPack, do dono
 -- do jogo): parado e em guarda, andando e correndo. `Saca` = toca quando a espada aparece na mão. Tire a linha do Umbral para voltar ao que era
 Config.Estilos = {
@@ -87,7 +99,7 @@ Config.Variacao = { 9, 17 } -- de quantos em quantos segundos o parado faz um ge
 Config.Transicao = {
 	Idle = 0.22, CombatIdle = 0.18, IdleAjusta = 0.2, IdlePeso = 0.25, Move = 0.15, RunStart = 0.07, RunStop = 0.08,
 	WalkStop = 0.1, WalkStopB = 0.1, JumpB = 0.045, RiseB = 0.12, ApexB = 0.16, FallB = 0.18,
-	Jump = 0.045, Rise = 0.12, Apex = 0.16, Fall = 0.18, FallFast = 0.2, LandSoft = 0.05, LandHard = 0.045,
+	Jump = 0.045, Rise = 0.12, Apex = 0.16, Fall = 0.18, FallFast = 0.2, LandSoft = 0.05, LandHard = 0.09,
 	LandSoftB = 0.05, LandRoll = 0.05, LandRollB = 0.05,
 	Swim = 0.2, SwimIdle = 0.25, Dive = 0.1, Climb = 0.14, Sit = 0.15, Ride = 0.18,
 } :: { [string]: number }

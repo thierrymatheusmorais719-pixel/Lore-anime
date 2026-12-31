@@ -1710,6 +1710,11 @@ TechniqueRequest.OnServerEvent:Connect(function(player: Player, techId: any, dir
 				DataManager.notify(player, tech.Name .. " só no Despertar (tecla Ctrl)", tech.Color)
 				return
 			end
+			if tech.Kind == "Slash" and (root.Anchored or ((player:GetAttribute("AwakenedUntil") or 0) :: number) - workspace:GetServerTimeNow() < tech.Duration) then
+				ready[techId] = now + 0.6 -- a cena não caberia: não gasta a recarga
+				DataManager.notify(player, if root.Anchored then "Espere o golpe acabar" else "A Bankai já está acabando", tech.Color)
+				return
+			end
 			if tech.Cost and not Stamina.has(player, tech.Cost) then
 				ready[techId] = now + 0.6
 				DataManager.notify(player, "Energia insuficiente", Color3.fromRGB(255, 150, 150))

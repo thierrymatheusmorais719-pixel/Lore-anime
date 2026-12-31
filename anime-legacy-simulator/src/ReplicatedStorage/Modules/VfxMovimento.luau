@@ -166,6 +166,14 @@ function VfxMovimento.land(ground: Vector3, power: number)
 	end
 end
 
+-- deslizando no chão (ou saindo de um pulo longo e de um rolamento): terra do próprio lugar, solta atrás do pé
+function VfxMovimento.slide(root: BasePart, size: number)
+	local ground = Formas.floor(root.Position, root.Position.Y - 3)
+	if kit.visible(ground) and root.Position.Y - ground.Y < 5 then
+		kit.dust(ground - root.CFrame.LookVector * 1.2, size, kit.soil(ground).color)
+	end
+end
+
 -- defesa perfeita: cruz de luz dourada e chuva de faíscas
 function VfxMovimento.parry(pos: Vector3)
 	Audio.play("Parry", 0.8, 1, pos)

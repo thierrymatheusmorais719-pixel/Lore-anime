@@ -55,7 +55,7 @@ export type Power = {
 --   Eye   olhos que ligam e desligam: DamageMultiplier = quanto o dano deste poder cresce
 --   Legion, Commander, Siege e Reign: o poder Regente do Crepúsculo; os guerreiros e os números deles ficam em LegiaoConfig
 --   Drain   Range = máximo de alvos, a cada TickInterval; tudo que bate em você também vira energia
-export type ArtKind = "Guardian" | "Wall" | "Wave" | "Twin" | "Counter" | "Shades" | "Gaze" | "Drain" | "Eclipse" | "Eye" | "Legion" | "Commander" | "Siege" | "Reign" | "Sage" | "Toad"
+export type ArtKind = "Guardian" | "Wall" | "Wave" | "Twin" | "Counter" | "Shades" | "Gaze" | "Drain" | "Eclipse" | "Eye" | "Slash" | "Cuts" | "Legion" | "Commander" | "Siege" | "Reign" | "Sage" | "Toad"
 -- Golpes do Colosso (só com ele em campo; o clique continua sendo a sequência de cortes). Charge = segundos até bater:
 --   Arc      leque: Range = alcance, Width = abertura em graus
 --   Round    círculo de raio Width, Range studs à frente
@@ -66,6 +66,8 @@ export type TitanArt = { Id: string, Name: string, Label: string, Key: Enum.KeyC
 	Range: number, Width: number, Speed: number, Charge: number, Push: number }
 GameConfig.SupremeCuts = { 1.65, 2.3 } -- segundos dos dois primeiros cortes do Golpe Supremo (iguais aos do ColossoPoses)
 GameConfig.DashFinish = 0.05 -- segundos entre o fim da Investida e o corte
+-- um corte da arte "Cuts". At = segundo em que ele sai; Range = alcance; Width = metade da largura da faixa; Arc = em vez da faixa, um leque desta abertura (graus)
+export type Cut = { At: number, Range: number, Width: number, Arc: number?, Damage: number, Push: number }
 export type Technique = {
 	Id: string,
 	Name: string,
@@ -88,6 +90,7 @@ export type Technique = {
 	Duration: number, -- Domain e Titan
 	Awake: boolean?, -- só pode ser usada no Despertar
 	TickInterval: number, -- Domain: segundos entre pulsos de dano; Titan: do começo do corte até ele bater
+	Cuts: { Cut }?, -- Cuts: os cortes, em ordem
 }
 
 export type Enemy = {
@@ -418,6 +421,15 @@ function GameConfig.imperfeitoGuard(owner: Instance): number
 	local stage = owner:GetAttribute("ImperfeitoFase")
 	return if stage == 2 then GameConfig.ImperfeitoArmadura.Guard elseif stage == 3 then GameConfig.ImperfeitoDesperto.Guard else GameConfig.ImperfeitoBraco.Guard
 end
+-- O ATAQUE DA BANKAI (tecla G do Ichigo, só no Despertar): a cena do arquivo do dono do jogo. Charge = segundos até o corte (o do arquivo); Radius = metade da largura da onda;
+-- Range e Speed = até onde e com que velocidade ela corre; Duration = a cena inteira, com o corpo parado e protegido. Os inimigos na frente dele ficam presos até o corte
+GameConfig.GetsugaFinal = { Id = "GetsugaFinal", Name = "Getsuga Tensho da Bankai", Label = "Getsuga", Key = Enum.KeyCode.G, Kind = "Slash", Color = Color3.fromRGB(239, 18, 45), Cooldown = 45,
+	DamageMultiplier = 60, Radius = 9, Range = 130, Speed = 200, Charge = 12.08, Push = 34, Duration = 14.1, TickInterval = 0, Awake = true } :: Technique
+-- DISMANTLE DUPLO (tecla G do Sukuna, nas duas formas): os dois cortes da animação que o dono do jogo fez no Blender, no tempo dela. O primeiro desce e corre reto para a frente;
+-- o segundo gira o corpo e abre um leque largo. Duration = até o corpo ficar livre; os números de cada corte ficam em Cuts (Damage = multiplicador do dano)
+GameConfig.CorteDuplo = { Id = "CorteDuplo", Name = "Dismantle Duplo", Label = "Duplo", Key = Enum.KeyCode.G, Kind = "Cuts", Color = Color3.fromRGB(196, 12, 24), Cooldown = 18, Cost = 35,
+	DamageMultiplier = 26, Radius = 6, Range = 62, Speed = 0, Charge = 0.53, Push = 24, Duration = 2.05, TickInterval = 0,
+	Cuts = { { At = 0.53, Range = 62, Width = 6, Damage = 11, Push = 0 }, { At = 1.83, Range = 34, Width = 0, Arc = 150, Damage = 15, Push = 24 } } } :: Technique
 -- MODO SÁBIO (tecla Y do Vendaval): Charge = segundos parado juntando a energia da natureza; Duration = quanto dura. Com ele o dano deste poder é DamageMultiplier vezes maior,
 -- as cinco teclas viram os golpes do Modo Sábio (PowerConfig.SageKits) e a tecla G pode chamar o Gamabunta; com ele, Z, X e C são os da natureza (PowerConfig.ToadKits)
 GameConfig.ModoSabio = { Id = "ModoSabio", Name = "Modo Sábio", Label = "Sábio", Key = Enum.KeyCode.Y, Kind = "Sage", Color = Color3.fromRGB(96, 206, 104), Cooldown = 100,
@@ -554,7 +566,7 @@ GameConfig.RoupaLutadores = { Ruptura = { -- Sukuna: o kimono claro de gola azul
 -- SEGUNDO DESPERTAR DO SHINRA (tecla Ctrl já desperto, com a barra cheia outra vez). O atributo do Player com este nome diz que ele está ligado; acaba junto com o Despertar.
 -- As fitas das costas são do FitasBansho (com física): as da loja (107370773074074 e 77257098938508) são duras e não balançam. A voz fica em ReplicatedStorage > SonsDoShinra
 -- a cor da pele que combina com as peças da forma desperta que mostram o corpo
-GameConfig.PeleDesperta = { RastroSolar = Color3.fromRGB(66, 76, 79), MolaRubra = Color3.fromRGB(214, 168, 136) } :: { [string]: Color3 }
+GameConfig.PeleDesperta = { RastroSolar = Color3.fromRGB(66, 76, 79), MolaRubra = Color3.fromRGB(214, 168, 136), Estuario = Color3.fromRGB(230, 184, 144) } :: { [string]: Color3 }
 GameConfig.Banshoman = { Power = "RastroSolar", Attribute = "Banshoman", Time = 98, Scene = 17.6, Swap = 9.8 }
 -- a cor da pele enquanto o modo está ligado; por cima dela o SabioCliente põe a pele acesa (rosto, mãos e pés) e a calça 3D (malhas SeaMeshes.Rikudou)
 GameConfig.PeleModos = { Rikudou = Color3.fromRGB(255, 214, 64) } :: { [string]: Color3 }
@@ -597,6 +609,10 @@ end
 for _, power in ipairs(GameConfig.Powers) do
 	if power.Id == "ArcoVoltaico" then
 		power.Techniques = { GameConfig.OlharTempestade, GameConfig.Imperfeito }
+	elseif power.Id == "Umbral" then
+		power.Techniques = { GameConfig.GetsugaFinal }
+	elseif power.Id == "Ruptura" then
+		power.Techniques = { GameConfig.CorteDuplo }
 	elseif power.Id == "Vendaval" then
 		power.Techniques = { GameConfig.ModoSabio, GameConfig.ModoRikudou, GameConfig.ModoQuatroCaudas, GameConfig.Gamabunta, GameConfig.Kurama }
 	end
@@ -1285,11 +1301,12 @@ GameConfig.Awakening = {
 	EnergyPerSkillHit = 3, -- por inimigo atingido pela Skill ou pelo golpe final
 	Duration = 15, -- segundos
 	Gear5Duration = 150,
-	Long = { RastroSolar = 60, MolaRubra = 150, Umbral = 60, ArcoVoltaico = 150, Berserque = 60, Hipnose = 60, Trovoada = 100, Miragem = 100, Corvos = 100 } :: { [string]: number }, -- quem fica desperto por mais tempo
+	Long = { RastroSolar = 60, MolaRubra = 150, Umbral = 60, ArcoVoltaico = 150, Berserque = 60, Hipnose = 60, Estuario = 60, Trovoada = 100, Miragem = 100, Corvos = 100 } :: { [string]: number }, -- quem fica desperto por mais tempo
 	BankaiSwap = 3.43, -- segundo da cena em que a espada selada e o uniforme viram os da Bankai
 	AizenSwap = 3.25, -- segundo da cena do Aizen, com a tela escura, em que a roupa de capitão vira a branca
+	TanjiroSwap = 1.07, -- segundo da cena do Tanjiro em que os olhos abrem e a marca aparece
 	BankaiScene = 9.92, -- duração da cena do Ichigo (CenaBankai), a do arquivo do dono: o corpo fica parado e protegido durante ela
-	Cenas = { Umbral = 9.92, Berserque = 6.25, Hipnose = 7.45 } :: { [string]: number }, -- cenas tiradas dos arquivos do dono (CenaBankai, CenaGuts, CenaAizen): segundos de corpo parado e protegido
+	Cenas = { Umbral = 9.92, Berserque = 6.25, Hipnose = 7.45, Estuario = 3.85 } :: { [string]: number }, -- cenas tiradas dos arquivos do dono (CenaBankai, CenaGuts, CenaAizen, CenaTanjiro): segundos de corpo parado e protegido
 	AzulScene = 2.1, -- segundos da cena das chamas azuis do Shinra (CenaBansho.azul)
 	Gear5Swap = 2.6, -- segundo da cena do Gear 5 em que a nuvem estoura e aparecem a roupa branca, o cabelo e a nuvem
 	Gear5Scene = 8.4, -- duração da cena (CenaGear5): o corpo fica parado e protegido durante ela

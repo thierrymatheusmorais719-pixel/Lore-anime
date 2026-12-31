@@ -105,7 +105,8 @@ AudioConfig.Sounds = {
 
 -- SONS CONTÍNUOS (Audio.loop): tocam presos numa peça, em volta, até serem parados. Chidori = som público da loja do Roblox
 -- (enviado por outro usuário em 2020; o nome e o acesso público foram conferidos, o som em si precisa ser ouvido no Studio). Para trocar, mude o número aqui
-AudioConfig.Loops = { Chidori = "rbxassetid://4669616835",
+AudioConfig.Loops = { Desliza = "rbxassetid://85997295536139", -- o do arquivo de movimento V2 do dono do jogo
+	 Chidori = "rbxassetid://4669616835",
 	Rasengan = "rbxassetid://92653885435236", -- "looped pefect rasengan", 5 s (enviado por dominikaras11): a esfera girando na mão
 } :: { [string]: string }
 
@@ -114,9 +115,22 @@ AudioConfig.Loops = { Chidori = "rbxassetid://4669616835",
 -- Reserva = o som de AudioConfig.Sounds que toca se o arquivo não carregar. Chave = o Id do golpe, ou o nome do momento
 export type Jutsu = { Id: string, Volume: number, Reserva: string, Pitch: number? }
 AudioConfig.Jutsus = {
+	-- MOVIMENTO V2: os sons que vêm no arquivo do dono do jogo
+	V2Passo = { Id = id("89531866807365"), Volume = 0.6, Reserva = "Vento" }, -- o passo na grama
+	V2Rola = { Id = id("95346889229417"), Volume = 0.7, Reserva = "Vento" }, -- Roll
+	V2Passa1 = { Id = id("9120979794"), Volume = 0.7, Reserva = "Vento" }, -- Wrist Grab 36
+	V2Passa2 = { Id = id("9120977823"), Volume = 0.7, Reserva = "Vento" }, -- Wrist Grab 6
+	V2Beira = { Id = id("86496148560420"), Volume = 0.7, Reserva = "Vento" }, -- a subida normal e a longa
+	V2BeiraRapida = { Id = id("136224586361044"), Volume = 0.7, Reserva = "Vento" }, -- Clothes Movement
+	V2Parede = { Id = id("88723299056484"), Volume = 0.8, Reserva = "Jump" }, -- hero wall jump
+	V2Longo = { Id = id("93462440374228"), Volume = 0.8, Reserva = "Jump" }, -- Wolverine Leap
 	SantuarioDominio = { Id = id("8181034930"), Volume = 0.9, Reserva = "Awaken" }, -- o som que vem no arquivo dos quadros do domínio do dono
 	-- SABER: os 13 sons dos arquivos day1 a day4 são privados (só tocam na conta de quem os enviou); estes são públicos e parecidos
 	-- AIZEN: o arquivo dele veio sem som; estes são públicos
+	TanjiroRespira = { Id = id("9114554949"), Volume = 0.8, Reserva = "Vento" }, -- Gasp Deep Inhale And Exhale 4
+	TanjiroMarca = { Id = id("103911273184692"), Volume = 0.9, Reserva = "Fogo" }, -- fire_ignite_1
+	TanjiroCorte = { Id = id("138329677886038"), Volume = 1, Reserva = "Lamina" }, -- Fire Slash 1
+	TanjiroFogo = { Id = id("108425632427225"), Volume = 0.9, Reserva = "Fogo" }, -- Flame vent
 	AizenPasso = { Id = id("72563828308412"), Volume = 0.8, Reserva = "Vento" }, -- flash step
 	AizenCorte = { Id = id("140180249061198"), Volume = 0.9, Reserva = "Lamina" }, -- Katana Slash Wind 2
 	AizenVidro = { Id = id("91948861735135"), Volume = 0.8, Reserva = "Impact" }, -- Glass Shatter

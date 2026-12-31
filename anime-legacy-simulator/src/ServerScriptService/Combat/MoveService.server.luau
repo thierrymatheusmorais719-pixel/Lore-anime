@@ -7,6 +7,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerScriptService = game:GetService("ServerScriptService")
 local MoveConfig = require(ReplicatedStorage:WaitForChild("Modules"):WaitForChild("MoveConfig"))
+local MovimentoV2 = require(ReplicatedStorage:WaitForChild("Modules"):WaitForChild("MovimentoV2"))
 local DataManager = require(ServerScriptService:WaitForChild("Core"):WaitForChild("DataManager"))
 local RemoteGuard = require(ServerScriptService:WaitForChild("Core"):WaitForChild("RemoteGuard"))
 local Guarda = require(script.Parent:WaitForChild("Guarda"))
@@ -14,6 +15,7 @@ local Stamina = require(script.Parent:WaitForChild("Stamina"))
 
 local DashRequest = DataManager.remote("DashRequest", "RemoteEvent") :: RemoteEvent
 local AirJumpRequest = DataManager.remote("AirJumpRequest", "RemoteEvent") :: RemoteEvent
+local ManobraRequest = DataManager.remote("ManobraRequest", "RemoteEvent") :: RemoteEvent
 local BlockRequest = DataManager.remote("BlockRequest", "RemoteEvent") :: RemoteEvent
 local PowerEffect = DataManager.remote("PowerEffect", "RemoteEvent") :: RemoteEvent
 local Dash, AirJump = MoveConfig.Dash, MoveConfig.AirJump
@@ -80,6 +82,31 @@ AirJumpRequest.OnServerEvent:Connect(function(player: Player)
 	PowerEffect:FireAllClients(player, "", "AirJump", root.Position, nil, j.count)
 end)
 
+-- MOVIMENTO V2 (deslizar, parede, mureta, beirada, pulo longo, rolamento): o corpo já se moveu na máquina do jogador; aqui se cobra o fôlego e se avisa os outros.
+-- Nenhum destes protege de golpe nem dá dano
+local movedAt: { [Player]: number } = {}
+ManobraRequest.OnServerEvent:Connect(function(player: Player, kind: any)
+	if not RemoteGuard.allow(player, "ManobraRequest", kind) or type(kind) ~= "string" or not MovimentoV2.Ativo or not MovimentoV2.Mostra[kind] then
+		return
+	end
+	local root = body(player)
+	if not root then
+		return
+	end
+	if kind ~= "Fim" then
+		local now = os.clock()
+		if Guarda.stunned(player) or now - (movedAt[player] or -9) < 0.08 then
+			return
+		end
+		local cost = MovimentoV2.Custa[kind]
+		if cost and not Stamina.spend(player, cost) then
+			return
+		end
+		movedAt[player] = now
+	end
+	PowerEffect:FireAllClients(player, "", "Manobra", root.Position, nil, kind)
+end)
+
 -- GESTO: escreva /apontar no chat e o personagem aponta para a frente, na tela de todo mundo (animação do pacote R6)
 local pointAt: { [Player]: number } = {}
 local command = Instance.new("TextChatCommand")
@@ -121,5 +148,5 @@ task.spawn(function()
 end)
 
 Players.PlayerRemoving:Connect(function(player: Player)
-	dashAt[player], safeAt[player], jumps[player], pointAt[player] = nil, nil, nil, nil
+	dashAt[player], safeAt[player], jumps[player], pointAt[player], movedAt[player] = nil, nil, nil, nil, nil
 end)

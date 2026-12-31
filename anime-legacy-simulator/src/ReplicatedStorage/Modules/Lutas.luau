@@ -14,6 +14,7 @@ local VfxGolpes = require(script.Parent:WaitForChild("VfxGolpes"))
 local Marcas = require(script.Parent:WaitForChild("LutasMarcas"))
 local ArcoArtes = require(script.Parent:WaitForChild("ArcoArtes"))
 local VfxZoro = require(script.Parent:WaitForChild("VfxZoro"))
+local VfxRubro = require(script.Parent:WaitForChild("VfxRubro"))
 local VfxSukuna = require(script.Parent:WaitForChild("VfxSukuna"))
 local VfxAizen = require(script.Parent:WaitForChild("VfxAizen"))
 local VfxGuts = require(script.Parent:WaitForChild("VfxGuts"))
@@ -24,7 +25,7 @@ local FitasBansho = require(script.Parent:WaitForChild("FitasBansho"))
 local NuvemGear5 = require(script.Parent:WaitForChild("NuvemGear5"))
 
 local Lutas = {}
-export type Style = Espada.Luta & { Sound: string, Limbs: { any }, Draw: (where: () -> Vector3?, target: Vector3, step: number, color: Color3, landed: boolean, onBoom: (center: Vector3) -> ()) -> () }
+export type Style = Espada.Luta & { Sound: string, Limbs: { any }, Draw: (where: () -> Vector3?, target: Vector3, step: number, color: Color3, landed: boolean, onBoom: (center: Vector3) -> ()) -> (), Hit: ((from: Vector3, target: Vector3, step: number, delay: number) -> ())? } -- Hit = a batida própria de quem acerta (sem ela, a do VfxGolpes)
 type Art = { Element: any?, Elemento: any, Vfx: { [string]: any }, Poses: { [string]: any }, Luta: Style?, Modelo: string?, Loja: boolean? }
 local arts: { [string]: Art } = {}
 Lutas.Arts = arts
@@ -83,6 +84,8 @@ local function estiloNovo(spec: any, base: { Luta: Style }): Art
 		for id, move in pairs(VfxShikai.Poses) do
 			moves[id] = move
 		end
+		luta = table.clone(base.Luta) -- o clique: animação e cortes do arquivo do dono do jogo
+		luta.Clips, luta.Draw, luta.Hit = VfxRubro.Clips, VfxRubro.draw, VfxRubro.hit
 	end
 	if n == 5 then -- Luffy no Gear 5
 		for id, move in pairs(VfxNika.Poses) do
@@ -142,7 +145,12 @@ end
 
 -- o clique que acertou: o efeito do pacote do dono do jogo, no lugar do acerto
 function Lutas.bate(who: any, from: Vector3, target: Vector3, step: number, delay: number)
-	VfxGolpes.punch(who, from, target, step, delay)
+	local luta = Lutas.of(who)
+	if luta and luta.Hit then
+		luta.Hit(from, target, step, delay)
+	else
+		VfxGolpes.punch(who, from, target, step, delay)
+	end
 end
 
 -- jeito de lutar de um jogador; nil = a luta comum
@@ -232,7 +240,7 @@ function Lutas.start()
 	local formed: { [Player]: number } = {}
 	-- lutador -> atributo que liga a roupa e o segundo da cena em que ela troca
 	local bansho = GameConfig.Banshoman
-	local FORMS: { [string]: { any } } = { Umbral = { "Awakened", GameConfig.Awakening.BankaiSwap }, MolaRubra = { "Awakened", GameConfig.Awakening.Gear5Swap }, Hipnose = { "Awakened", GameConfig.Awakening.AizenSwap }, [bansho.Power] = { bansho.Attribute, bansho.Swap } }
+	local FORMS: { [string]: { any } } = { Umbral = { "Awakened", GameConfig.Awakening.BankaiSwap }, MolaRubra = { "Awakened", GameConfig.Awakening.Gear5Swap }, Hipnose = { "Awakened", GameConfig.Awakening.AizenSwap }, Estuario = { "Awakened", GameConfig.Awakening.TanjiroSwap }, [bansho.Power] = { bansho.Attribute, bansho.Swap } }
 	local function form(who: Player)
 		local id, char = who:GetAttribute("EquippedPower") :: any, who.Character
 		local rule = FORMS[id]

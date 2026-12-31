@@ -9,6 +9,8 @@
 --   Gaze     Noite da Lua Rubra: um inimigo fica preso numa ilusão e leva o dano quando ela se quebra
 --   Eclipse  Queda do Eclipse: puxa o alvo da mira, ergue e esmaga no chão; quem está em volta leva metade
 --   Eye      olhos acesos: dano maior enquanto estiverem ligados
+--   Slash    Getsuga Tensho da Bankai (Ichigo): a cena inteira parado e protegido; no corte, uma onda corre para a frente
+--   Cuts     Dismantle Duplo (Sukuna): cada corte de tech.Cuts sai na sua hora, em faixa reta ou em leque
 --   Drain    Caminho Pretta: suga os inimigos em volta; cura, enche a energia e absorve os golpes recebidos
 -- O CombatAndTrainServer confere poder equipado e recarga antes de chamar, e empresta as funções de dano (start).
 
@@ -508,7 +510,85 @@ function ArtesGuerra.eyeBonus(player: Player, powerId: string?): number
 	return 1
 end
 
-ArtesGuerra.casts = { Wall = wall, Wave = wave, Twin = twin, Counter = counter, Shades = shades, Gaze = gaze, Drain = drain, Eclipse = eclipse, Eye = eye } :: { [string]: Cast }
+--------------------------------------------------------------------------------
+-- O ATAQUE DA BANKAI (GameConfig.GetsugaFinal)
+--------------------------------------------------------------------------------
+local function slash(player: Player, power: Power, tech: Tech, root: BasePart, dir: Vector3): boolean
+	local origin = root.Position
+	local body = root.Parent
+	combat.hold(player, root, dir, tech.Duration)
+	Guarda.evade(player, tech.Duration + 0.2) -- a cena da câmera dura isto: ninguém apanha sem enxergar
+	combat.effect:FireAllClients(player, power.Id, tech.Id, origin, dir)
+	for _, foe in ipairs(each(player, origin, lane(dir, tech.Range * 0.5, tech.Radius))) do
+		if not foe.rival then -- no PvP ninguém fica preso: dá para sair da frente
+			stun(foe, tech.Charge + 0.3)
+		end
+	end
+	task.delay(tech.Charge, function()
+		if not combat.owns(player, power.Id) or root.Parent ~= body or not body or not body.Parent then
+			return
+		end
+		local caught = 0
+		local struck: { [Model]: boolean } = {}
+		local started = os.clock()
+		repeat
+			local front = math.min((os.clock() - started) * tech.Speed + 10, tech.Range)
+			for _, foe in ipairs(each(player, origin, lane(dir, front, tech.Radius))) do
+				if not struck[foe.model] and player.Parent then -- cada um uma vez, quando a onda chega
+					struck[foe.model] = true
+					caught += 1
+					hurt(player, foe, tech.DamageMultiplier, "ult", true)
+					shove(foe, foe.root.Position - dir, tech.Push)
+				end
+			end
+			task.wait(0.05)
+		until front >= tech.Range or not player.Parent
+		if player.Parent then
+			award(player, math.min(caught, 4))
+		end
+	end)
+	return true
+end
+
+--------------------------------------------------------------------------------
+-- CORTES EM SEQUÊNCIA (GameConfig.CorteDuplo)
+--------------------------------------------------------------------------------
+local function fan(dir: Vector3, length: number, degrees: number): Test -- leque aberto para `dir`; quem está colado em quem usou também leva
+	local edge = math.cos(math.rad(degrees / 2))
+	return function(rel, pad)
+		local flat = rel * FLAT
+		local far = flat.Magnitude
+		return far <= length + pad and math.abs(rel.Y) < 20 and (far <= pad + 3 or flat:Dot(dir) >= far * edge)
+	end
+end
+local function cuts(player: Player, power: Power, tech: Tech, root: BasePart, dir: Vector3): boolean
+	local body = root.Parent
+	combat.hold(player, root, dir, tech.Duration)
+	combat.effect:FireAllClients(player, power.Id, tech.Id, root.Position, dir)
+	local energized = 0
+	for _, cut in ipairs(tech.Cuts or {}) do
+		task.delay(cut.At, function()
+			local human = body and body:FindFirstChildOfClass("Humanoid")
+			if not player.Parent or not combat.owns(player, power.Id) or root.Parent ~= body or not human or human.Health <= 0 then
+				return
+			end
+			local from, caught = root.Position, 0
+			for _, foe in ipairs(each(player, from, if cut.Arc then fan(dir, cut.Range, cut.Arc) else lane(dir, cut.Range, cut.Width))) do
+				caught += 1
+				hurt(player, foe, cut.Damage, "skill", false)
+				if cut.Push > 0 then
+					shove(foe, from, cut.Push)
+				end
+			end
+			local gain = math.min(caught, 4 - energized) -- a arte inteira rende no máximo a energia de quatro acertos
+			energized += gain
+			award(player, gain)
+		end)
+	end
+	return true
+end
+
+ArtesGuerra.casts = { Slash = slash, Cuts = cuts, Wall = wall, Wave = wave, Twin = twin, Counter = counter, Shades = shades, Gaze = gaze, Drain = drain, Eclipse = eclipse, Eye = eye } :: { [string]: Cast }
 
 --------------------------------------------------------------------------------
 -- ARSENAL DO COLOSSO (GameConfig.Arsenal). `inField` = o Colosso ainda é o mesmo que começou o golpe

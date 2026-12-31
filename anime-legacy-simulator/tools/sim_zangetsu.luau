@@ -8,7 +8,7 @@ local RS, SSS = game:GetService("ReplicatedStorage"), game:GetService("ServerScr
 local M = RS.Modules
 SIM.groundPlanes = { { y = 0, center = V(0, 0, 0), radius = 5000 } }
 local DM = require(SSS.Core.DataManager)
-for _, n in ipairs({ "PowerEffect", "DashRequest", "AirJumpRequest", "BlockRequest" }) do DM.remote(n, "RemoteEvent") end
+for _, n in ipairs({ "PowerEffect", "DashRequest", "ManobraRequest", "AirJumpRequest", "BlockRequest" }) do DM.remote(n, "RemoteEvent") end
 if not workspace:FindFirstChild("Enemies") then local f = Instance.new("Folder") f.Name, f.Parent = "Enemies", workspace end
 local function put(p, x)
 	local c = SIM.makeR6(1)

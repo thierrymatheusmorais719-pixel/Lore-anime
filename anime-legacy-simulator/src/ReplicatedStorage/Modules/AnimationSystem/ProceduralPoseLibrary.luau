@@ -6,17 +6,22 @@
 
 local Definitions = require(script.Parent:WaitForChild("AnimationDefinitions"))
 local Movimento = require(script.Parent:WaitForChild("MovimentoPack"))
+local MovimentoV2 = require(script.Parent:WaitForChild("MovimentoV2Pack"))
 local Dash = require(script.Parent:WaitForChild("DashPack"))
 local Golpes = require(script.Parent:WaitForChild("GolpePack"))
 local Espadas = require(script.Parent:WaitForChild("EspadaPack"))
 local Zoro = require(script.Parent:WaitForChild("ZoroPack"))
 local Sukuna = require(script.Parent:WaitForChild("SukunaPack"))
+local SukunaCorte = require(script.Parent:WaitForChild("SukunaCortePack")) -- a tecla G do Sukuna
 local Ichigo = require(script.Parent:WaitForChild("IchigoPack"))
 local Bankai = require(script.Parent:WaitForChild("BankaiPack"))
 local Zangetsu = require(script.Parent:WaitForChild("ZangetsuPack"))
 local Saber = require(script.Parent:WaitForChild("SaberPack"))
 local Katana = require(script.Parent:WaitForChild("KatanaPack"))
+local Rubro = require(script.Parent:WaitForChild("RubroPack")) -- o clique do Ichigo
+local IchigoFinal = require(script.Parent:WaitForChild("IchigoFinalPack")) -- o ataque da Bankai
 local Guts = require(script.Parent:WaitForChild("GutsPack"))
+local TanjiroCena = require(script.Parent:WaitForChild("TanjiroCenaPack"))
 local AizenCena = require(script.Parent:WaitForChild("AizenCenaPack"))
 local GutsCena = require(script.Parent:WaitForChild("GutsCenaPack"))
 local Adapter = require(script.Parent:WaitForChild("R6RigAdapter"))
@@ -58,7 +63,7 @@ end
 
 -- o que toca em cada estado: as animações do jogo, com as do pacote por cima (AnimationConfig.Troca)
 local Clips: { [string]: Clip } = table.clone(Definitions) :: any
-for _, pack in ipairs({ Movimento, Dash, Golpes, Espadas, Zoro, Sukuna, Ichigo, Bankai, Zangetsu, Saber, Katana, Guts, GutsCena, AizenCena } :: { { [string]: Clip } }) do
+for _, pack in ipairs({ Movimento, MovimentoV2, Dash, Golpes, Espadas, Zoro, Sukuna, SukunaCorte, Ichigo, Bankai, Zangetsu, Saber, Katana, Guts, GutsCena, AizenCena, TanjiroCena, Rubro, IchigoFinal } :: { { [string]: Clip } }) do
 	for name, clip in pairs(pack) do
 		Clips[name] = clip
 	end

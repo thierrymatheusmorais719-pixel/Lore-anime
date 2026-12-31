@@ -20,6 +20,9 @@ local HeroMoves = require(script.Parent:WaitForChild("HeroMoves"))
 local HeroPose = require(script.Parent:WaitForChild("HeroPose"))
 local HandSign = require(script.Parent:WaitForChild("HandSign"))
 local CameraCine = require(script.Parent:WaitForChild("CameraCine"))
+local CenaIchigoFinal = require(script.Parent:WaitForChild("CenaIchigoFinal"))
+local VfxSukuna = require(script.Parent:WaitForChild("VfxSukuna"))
+local Ajustes = require(script.Parent:WaitForChild("Ajustes"))
 local ImpactFrames = require(script.Parent:WaitForChild("ImpactFrames"))
 
 local ArtesClient = {}
@@ -401,6 +404,26 @@ function PLAY.OlhoEterno(who, mine, _tech, pos, extra) -- os mesmos olhos e a me
 	OlharCena.play(stage.hero(who), mine, pos, flat(extra), OlharCena.War)
 end
 
+function PLAY.GetsugaFinal(who, mine, tech, pos, extra) -- a cena do arquivo do dono do jogo
+	if mine then
+		stage.rest(tech.Duration)
+	end
+	CenaIchigoFinal.play(who, stage.hero(who), pos, flat(extra), if mine then { shake = stage.shake, flash = stage.flash } else nil, not Ajustes.calm())
+end
+
+function PLAY.CorteDuplo(who, mine, tech, pos, extra) -- Sukuna: o corpo é o do arquivo do dono do jogo; os cortes são os mesmos dos outros golpes dele
+	local dir = flat(extra)
+	if mine then
+		stage.rest(tech.Duration)
+	end
+	VfxSukuna.twin(stage.hero(who), placeOf(who), pos, dir, tech, function(i)
+		thud(pos + dir * 6, if i == 1 then 0.45 else 0.6, 1.15)
+		if mine then
+			stage.shake(if i == 1 then 0.7 else 1.1, 0.25)
+		end
+	end)
+end
+
 -- avisos que vêm no meio de uma arte
 local function follow(who: any, mine: boolean, power: GameConfig.Power, kind: string, pos: Vector3, extra: any, more: any): boolean
 	if kind == "EspelhoOnda" then
@@ -463,7 +486,7 @@ function ArtesClient.play(who: any, mine: boolean, power: GameConfig.Power, kind
 				stage.face(extra)
 				if tech.Kind == "Twin" then
 					task.delay(tech.Charge, stage.cutIn, tech.Name, power.Name, tech.Color)
-				else
+				elseif tech.Kind ~= "Slash" then -- a cena não leva título
 					stage.notify(tech.Name .. "!", tech.Color)
 				end
 			end

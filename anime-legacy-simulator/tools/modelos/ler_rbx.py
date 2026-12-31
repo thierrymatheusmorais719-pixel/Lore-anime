@@ -42,6 +42,10 @@ def atributos(b): # {nome: valor} dos tipos usados aqui; um tipo desconhecido en
         k,q=txt(q); t=b[q]; q+=1
         if t==2: r[k],q=txt(q)
         elif t in FIXO: v=struct.unpack_from(FIXO[t],b,q); q+=struct.calcsize(FIXO[t]); r[k]=v[0] if len(v)==1 else v
+        elif t==0x17: n=struct.unpack_from('<I',b,q)[0]; v=struct.unpack_from('<%df'%(3*n),b,q+4); q+=4+12*n; r[k]=[[round(v[3*i+1],4),round(v[3*i+2],4),round(v[3*i],4)] for i in range(n)] # curva: tempo, valor, folga
+        elif t==0x19: n=struct.unpack_from('<I',b,q)[0]; v=struct.unpack_from('<%df'%(5*n),b,q+4); q+=4+20*n; r[k]=[[round(x,4) for x in v[5*i+1:5*i+5]] for i in range(n)] # cores: tempo, r, g, b
+        elif t==0x14: # lugar e giro
+            q+=12; i=b[q]; q+=1+(0 if i else 36); r[k]='CFrame'
         else: r[k]='?%d'%t; break
     return r
 

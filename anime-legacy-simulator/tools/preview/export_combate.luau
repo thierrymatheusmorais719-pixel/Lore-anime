@@ -90,6 +90,13 @@ local function export(name, eye, look, fov)
 			end
 		elseif d:IsA("BasePart") and (string.sub(d.Parent.Name, 1, 6) == "Ichigo" or string.sub(d.Parent.Name, 1, 4) == "Guts") then
 			table.insert(list, (owned(d, d.CFrame)))
+		elseif d:IsA("BasePart") and (d.Name == "OlhosFechados" or d.Name == "OlhosAbertos") then -- a cabeça do arquivo do Tanjiro: a clássica com o desenho dela na frente
+			local _, solved = __MOCK_SOLVE(me)
+			table.insert(list, part("Head", V(1.27, 1.27, 1.27), solved[me.Head] or me.Head.CFrame, rgb(230, 184, 144), "SmoothPlastic", 0))
+			table.insert(list, part(if d.Name == "OlhosFechados" then "Rosto:9000001" else "Rosto:9000002", V(1.31, 1.2, 1.31), solved[me.Head] or me.Head.CFrame, rgb(255, 255, 255), "SmoothPlastic", 0))
+		elseif d:IsA("BasePart") and (d.Name == "CorteFogo" or d.Name == "CorteBrasa") then -- a malha do corte é um cone raso: aqui um igual, com o desenho do instante
+			local mesh, image = d:FindFirstChildOfClass("SpecialMesh"), d:FindFirstChildOfClass("Decal")
+			table.insert(list, part("Leque:" .. string.match(image.Texture, "%d+$"), mesh.Scale * V(2, 0.5, 2), d.CFrame, image.Color3, "Neon", image.Transparency))
 		elseif d:IsA("BasePart") and d.Name == "Estrelas" then -- o céu do arquivo: aqui só as partículas dele
 		elseif d:IsA("BasePart") and d.Name == "Hogyoku" then
 			if (d.LocalTransparencyModifier or 0) < 1 then table.insert(list, part("Ball", V(0.8, 0.8, 0.8), d.CFrame, rgb(120, 60, 220), "Neon", 0.2)) end
@@ -178,6 +185,8 @@ local function export(name, eye, look, fov)
 	end
 	local g = game:GetService("Lighting"):FindFirstChild("VazioRoxoLuz") or game:GetService("Lighting"):FindFirstChild("NikaLuz") or game:GetService("Lighting"):FindFirstChild("VigiaCrepusculo") or camera:FindFirstChild("ZeniteTons") or camera:FindFirstChild("RegenteTons") or camera:FindFirstChild("LuaVermelhaTons")
 	g = game:GetService("Lighting"):FindFirstChild("ClaraoBijudama") or game:GetService("Lighting"):FindFirstChild("CenaQuatroCaudas") or g
+	local sun = game:GetService("Lighting"):FindFirstChild("CorDoTanjiro")
+	g = if sun and sun.Enabled then sun else g
 	local grade = if g and g.TintColor then string.format('"grade":[%d,%d,%d,%.3f,%.3f],', g.TintColor.R * 255, g.TintColor.G * 255, g.TintColor.B * 255, g.Brightness or 0, g.Contrast or 0) else ""
 	local gui = p.PlayerGui:FindFirstChild("ImpactFrames")
 	local panel = gui and gui.Enabled and gui:FindFirstChild("ImpactPanel")
@@ -582,6 +591,10 @@ if REAL then -- expansão de domínio com o ClientController real: sinal de mão
 			export(tag .. step .. "a", V(-9, 6, -7), V(0, 3, -1), 56)
 			SIM.frames(if move.Radius > 0 then 10 else 5)
 			export(tag .. step .. "b", V(-9, 6, -7), V(0, 3, -1), 56)
+			if move.Radius > 0 then -- depois do quadro de impacto
+				SIM.frames(8)
+				export(tag .. step .. "c", V(-13, 8, -9), V(0, 3, -4), 58)
+			end
 			SIM.frames(260)
 		end
 	end
@@ -2230,6 +2243,25 @@ if REAL then -- expansão de domínio com o ClientController real: sinal de mão
 			end
 			return
 		end
+		if FILTRO == "tanjirocena" then -- PARTES=luta-Estuario-tanjirocena: a cena do Despertar, pela câmera do arquivo
+			p:SetAttribute("AwakenedUntil", workspace:GetServerTimeNow() + GameConfig.awakenTime(id))
+			p:SetAttribute("AwakenedDuration", GameConfig.awakenTime(id))
+			p:SetAttribute("Awakened", true)
+			fire:FireClient(p, p, id, "Awaken", ORIGIN)
+			for f = 1, 300 do
+				SIM.frames(1)
+				local _, solved = __MOCK_SOLVE(me)
+				for limb, cf in pairs(solved) do if limb.Parent == me then limb.CFrame = cf end end
+				if table.find({ 12, 30, 52, 62, 66, 70, 80, 96, 112, 122, 126, 130, 136, 144, 170, 220 }, f) then
+					export(string.format("luta_tanjiro_cena_%03d", f))
+				end
+				if table.find({ 126, 132, 142 }, f) then
+					export(string.format("luta_tanjiro_fora_%03d", f), V(-13, 6, -15), V(0, 2, 0), 60)
+				end
+			end
+			export("luta_tanjiro_depois", V(-1.5, 4.6, -6), V(0, 3.6, 0), 45)
+			return
+		end
 		if FILTRO and (string.sub(FILTRO, 1, 5) == "saber" or string.sub(FILTRO, 1, 4) == "guts" or string.sub(FILTRO, 1, 5) == "aizen") then -- PARTES=luta-Cavaleira-saber (tiras) ou -saberfilme<tecla>: o corpo anda pela conta do Coreo, como no jogo
 			local film, kit, Coreo = string.match(FILTRO, "filme(.*)"), PowerConfig.kit(id), require(RS.Modules.Coreo)
 			local root = me.HumanoidRootPart
@@ -2332,6 +2364,71 @@ if REAL then -- expansão de domínio com o ClientController real: sinal de mão
 			use("c", A[3], V(-10, 6, -10), V(0, 4, 0), 60, 110, { 20, 40, 60, 74, 77, 80, 88, 100 })
 			use("v", A[4], V(-20, 9, 5), V(0, 6, -7), 64, 150, { 9, 14, 30, 50, 62, 72, 82, 88, 94, 106 })
 			use("f", A[5], V(-13, 6, -12), V(0, 6, 0), 64, 170, { 20, 50, 80, 90, 94, 100, 120, 160 })
+			return
+		end
+		if FILTRO == "v2" then -- PARTES=luta-Vendaval-v2: o movimento V2 (as posições saem das mesmas contas do jogo)
+			local C2, HM = require(RS.Modules.MovimentoV2), require(RS.Modules.HeroMoves)
+			local me = p.Character
+			local function wall(size, at)
+				local w = Instance.new("Part")
+				w.Anchored, w.Size, w.CFrame, w.Color, w.Material = true, size, CFrame.new(at), Color3.fromRGB(150, 142, 130), Enum.Material.Concrete
+				w.Parent = workspace:FindFirstChild("LocalFx") or workspace
+				return w
+			end
+			local function shot(name, clips, list, eye, look, path, face)
+				for i, f in ipairs(list) do
+					local spot = path(f / 60)
+					task.spawn(HM.clip, me, clips, if #clips > 1 then 9 else nil, true, 9)
+					for n = 1, f + 1 do
+						me:PivotTo(CFrame.lookAt(path(n / 60), path(n / 60) + (face or V(0, 0, -1))))
+						SIM.frames(1)
+					end
+					export("luta_v2_" .. name .. "_" .. i, spot + eye, spot + look, 50)
+					HM.stop(me)
+					SIM.frames(20)
+				end
+			end
+			local function still() return V(0, 3, 0) end
+			shot("desliza", { "V2DeslizaEntra", "V2Desliza" }, { 8, 40 }, V(-7, 2, -7), V(0, -0.6, 0), still)
+			local w = wall(V(16, 3, 1), V(0, 1.5, -4))
+			local v = { top = 3, over = V(0, 3, -4), land = V(0, 0, -6.1), height = 3 }
+			for k = 1, 3 do
+				shot("passa" .. k, { "V2Passa" .. k }, { 7, 15 }, V(-9, 2.5, -5), V(0, -0.5, 0), function(s) return C2.over(V(0, 3, 0), v, math.min(1, s / 0.38), 3) end)
+			end
+			w:Destroy()
+			w = wall(V(16, 9, 8), V(0, 4.5, -7))
+			local l = { edge = V(0, 9, -3), normal = V(0, 0, 1), stand = V(0, 12, -4.3) }
+			shot("beira", { "V2Beira" }, { 6, 22, 34 }, V(-9, 3.5, 6), V(0, 0, 0), function(s) return C2.hang(l, C2.Subidas.Normal, s) end)
+			w:Destroy()
+			w = wall(V(2, 24, 40), V(3.3, 12, 0))
+			shot("parede", { "V2ParedeD", "V2ParedeD" }, { 10, 26 }, V(-8, 1.5, -7), V(0, 0, 0), function() return V(0, 8, 0) end)
+			shot("salta", { "V2SaltaD" }, { 14 }, V(-8, 1.5, -8), V(0, 0, 0), function(s) return V(-s * 14, 8 + s * 14, 0) end)
+			w:Destroy()
+			shot("longo", { "V2PuloLongo" }, { 24, 50 }, V(-9, -1, -6), V(0, 0, 0), function() return V(0, 9, 0) end)
+			shot("rola", { "V2Rola" }, { 5, 12 }, V(-8, 2, -5), V(0, -0.8, 0), still)
+			return
+		end
+		if FILTRO == "duplo" then -- PARTES=luta-Ruptura-duplo: a tecla G do Sukuna
+			local tech = GameConfig.CorteDuplo
+			fire:FireClient(p, p, id, tech.Id, ORIGIN, AHEAD)
+			for f = 1, 150 do
+				SIM.frames(1)
+				if table.find({ 10, 20, 27, 31, 34, 38, 48, 80, 100, 107, 111, 116, 124, 140 }, f) then export(string.format("luta_suk_duplo_%03d", f), V(-13, 7, 9), V(0, 3, -9), 60) end
+				if table.find({ 14, 31, 109, 118 }, f) then export(string.format("luta_suk_duplof_%03d", f), V(5, 4.5, -9), V(0, 3, 0), 54) end
+			end
+			return
+		end
+		if FILTRO == "final" then -- PARTES=luta-Umbral-final: o ataque da Bankai (câmera da cena e uma de fora no corte)
+			local tech = GameConfig.GetsugaFinal
+			p:SetAttribute("AwakenedUntil", workspace:GetServerTimeNow() + 60)
+			p:SetAttribute("Awakened", true)
+			SIM.frames(260)
+			fire:FireClient(p, p, id, tech.Id, ORIGIN, AHEAD)
+			for f = 1, 860 do
+				SIM.frames(1)
+				if table.find({ 40, 200, 330, 470, 560, 640, 716, 727, 732, 740, 760, 800 }, f) then export(string.format("luta_final_%03d", f)) end
+				if table.find({ 640, 727, 735, 745, 760 }, f) then export(string.format("luta_final_fora_%03d", f), V(-34, 16, 20), V(0, 5, -26), 64) end
+			end
 			return
 		end
 		if FILTRO and string.sub(FILTRO, 1, 6) == "ichigo" then -- PARTES=luta-Umbral-ichigo (tiras) ou -ichigofilme<parte> (15 quadros por segundo, para vídeo)

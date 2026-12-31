@@ -116,7 +116,7 @@ local function chain(who)
 	end
 	return most, hurt
 end
-for _, o in ipairs({ { "Umbral", Espada.Clips }, { "Estuario", Espada.Clips }, { "Zenite", {} }, { "Moncao", Zoro.Clips } }) do
+for _, o in ipairs({ { "Umbral", require(RS.Modules.VfxRubro).Clips }, { "Estuario", Espada.Clips }, { "Zenite", {} }, { "Moncao", Zoro.Clips } }) do
 	local id, list = o[1], o[2]
 	local most, hurt = chain(id)
 	local n = 0

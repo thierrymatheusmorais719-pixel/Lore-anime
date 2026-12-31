@@ -16,7 +16,7 @@ local RS, SSS = game:GetService("ReplicatedStorage"), game:GetService("ServerScr
 local M = RS.Modules
 local Config, Nado, SeaConfig = require(M.NadoConfig), require(M.Nado), require(M.SeaConfig)
 local DM = require(SSS.Core.DataManager)
-for _, n in ipairs({ "PowerEffect", "DashRequest", "AirJumpRequest", "BlockRequest" }) do
+for _, n in ipairs({ "PowerEffect", "DashRequest", "ManobraRequest", "AirJumpRequest", "BlockRequest" }) do
 	DM.remote(n, "RemoteEvent")
 end
 if not workspace:FindFirstChild("Enemies") then
